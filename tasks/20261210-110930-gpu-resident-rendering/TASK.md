@@ -4,10 +4,11 @@
 - PRIORITY: 170
 - TAGS: gpu,display,graphics,investigation,design
 
-## State (10 December 2026)
+## State (15 December 2026)
 
-Open, not started: an investigation that ends in measurements, a design and a recommendation, not
-in merged code.
+Question 1 measured for the X desktop and question 3 prototyped as the window system (lane B,
+below; `tasks/20261210-112750-window-system/TASK.md`). The rest is open: the kernel library, the
+upstream GPU backends, the SDL game, the terminal and Ladybird measured alone.
 
 ## The owner (10 December 2026)
 
@@ -92,6 +93,49 @@ by every layer that needs them, rather than replacing programs:
 6. **A prototype that measures it.** For example, an SDL render driver on the kernel library with
    textures resident on the GPU and presented directly, on one SDL game, against today's path; and
    a throughput microbenchmark of batched primitives.
+
+## Measured (lane B, 15 December 2026)
+
+Xvfb `:154`, Chrome 156 and Firefox 159.0.1, RTX 5070, medians. Evidence:
+`work/evidence-2026-12-15/window-system/` (`x-desktop.mjs`, `bench.c`, `measure-ws.mjs`).
+
+**Today's path, the X desktop at 1600×900** (Ghostty typed into, a window dragged):
+- The page's paint of each frame, from an instrumented `display.mjs` served in its place:
+
+  | Part | Chrome | Firefox |
+  | --- | ---: | ---: |
+  | Copy out of shared memory | 0.60 ms | 0.50 ms |
+  | The alpha pass | 0.96 ms | 0.78 ms |
+  | `putImageData` | 0.37 ms | 0.42 ms |
+
+  About 2 ms of the runtime Worker's time a frame, 2.5-2.7 ms at the 95th percentile, whatever
+  changed. Typing ran at 38-39 frames/s, a drag at 43-50.
+- A program's `present` of a whole frame (display@0's copies into the kernel) took 1.0 ms.
+- Copies of the whole frame (5.76 MB): SDL's surface into the display library's buffer, the
+  buffer into packets, the packets into the kernel's mailbox, the mailbox into the framebuffer,
+  the framebuffer into an ImageData, `putImageData`. Six a frame, plus the alpha pass, for a key's
+  glyph.
+- Not measured: what the producers take (the X server's fb and pixman, GTK, Ghostty's glyphs), an
+  SDL game, the terminal alone, Ladybird.
+
+**The window system's path** (frames as files, composed on gpu@0 by a program):
+- Only the rows that change move: the program's `pwrite`, the manager's `pread`, gpu@0's
+  `WRITE_BUFFER`. One render pass per rectangle composes them, on the GPU. The page copies
+  nothing.
+- 16 changed rows are on the screen at the next display frame in both browsers: 16.9-17.0 ms
+  from damage to the manager's FRAME, 57-60 frames/s.
+- A whole 1600×900 frame each frame: Chrome 24-25 ms (42-45 frames/s), Firefox 16.9 ms (59.5).
+  Chrome's `writeBuffer` of 5.76 MB a frame is the difference. Programs that redraw everything
+  are where GPU-resident surfaces pay: a window naming a texture of its program's gpu@0 scope.
+  That is one lookup in the GPU Worker, which holds every scope on one device.
+
+**What this says:**
+- Composition on the GPU from damaged rows already removes the page's per-frame cost (about 2 ms
+  of copies and alpha) and the five whole-frame copies.
+- Moving the producers' drawing itself to the GPU (the kernel library, upstream GPU backends) is
+  the next gain, and matters for programs that change most of their pixels each frame.
+- The compositor needs no new contract: storage buffers, one pipeline, a render pass a rectangle.
+  Mojo kernels are not needed for it.
 
 ## Wayland as the surface protocol (the owner, 10 December 2026)
 

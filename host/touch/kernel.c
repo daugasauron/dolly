@@ -8,6 +8,7 @@
 #include <stdatomic.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 _Static_assert(
@@ -87,6 +88,23 @@ static int64_t acquire_packet(int pid, unsigned char *mailbox, uintptr_t request
   return dolly_kernel_respond(mailbox, &response, sizeof(response));
 }
 
+// At most CAPACITY of the lease's records, oldest first; how many, or a negative errno.
+static int take_records(dolly_touch_record *records, uint32_t capacity) {
+  uint32_t read = atomic_load_explicit(&touch_mailbox.read, memory_order_relaxed), count = 0;
+  const uint32_t write = atomic_load_explicit(&touch_mailbox.write, memory_order_acquire);
+  if (write - read > DOLLY_TOUCH_CAPACITY) return -EPROTO;
+  for (; read != write && count < capacity; ++read) {
+    const dolly_touch_record *record = &touch_mailbox.records[read & (DOLLY_TOUCH_CAPACITY - 1)];
+    // A press of labels since replaced is a press of nothing shown.
+    const int stale = record->phase == DOLLY_TOUCH_PRESS &&
+        ((uint32_t)record->x != atomic_load_explicit(&touch_mailbox.labels, memory_order_relaxed) ||
+         record->id >= touch_mailbox.label_count);
+    if (record->lease == lease_word(lease_generation) && !stale) records[count++] = *record;
+  }
+  atomic_store_explicit(&touch_mailbox.read, read, memory_order_release);
+  return (int)count;
+}
+
 static int64_t read_packet(int pid, unsigned char *mailbox, uintptr_t request_size,
                            uintptr_t response_capacity) {
   if (request_size != sizeof(dolly_touch_read_request)) return -EINVAL;
@@ -99,18 +117,9 @@ static int64_t read_packet(int pid, unsigned char *mailbox, uintptr_t request_si
   if (status != 0) return status;
   if (!listening()) return -ENOSYS;
   dolly_touch_read_response response = {0};
-  uint32_t read = atomic_load_explicit(&touch_mailbox.read, memory_order_relaxed);
-  const uint32_t write = atomic_load_explicit(&touch_mailbox.write, memory_order_acquire);
-  if (write - read > DOLLY_TOUCH_CAPACITY) return -EPROTO;
-  for (; read != write && response.count < request.capacity; ++read) {
-    const dolly_touch_record *record = &touch_mailbox.records[read & (DOLLY_TOUCH_CAPACITY - 1)];
-    // A press of labels since replaced is a press of nothing shown.
-    const int stale = record->phase == DOLLY_TOUCH_PRESS &&
-        ((uint32_t)record->x != atomic_load_explicit(&touch_mailbox.labels, memory_order_relaxed) ||
-         record->id >= touch_mailbox.label_count);
-    if (record->lease == lease_word(lease_generation) && !stale) response.records[response.count++] = *record;
-  }
-  atomic_store_explicit(&touch_mailbox.read, read, memory_order_release);
+  const int taken = take_records(response.records, request.capacity);
+  if (taken < 0) return taken;
+  response.count = (uint32_t)taken;
   if (response.count == 0 && dolly_kernel_deadline_pending(request.deadline_nanoseconds))
     return DOLLY_PROCESS_DISPATCH_DEFERRED;
   return dolly_kernel_respond(mailbox, &response, offsetof(dolly_touch_read_response, records) +
@@ -163,5 +172,60 @@ static void touch_release(int pid, int tid) {
   if (tid == 0) release_lease(pid);
 }
 
+/* /dev/touch: the records of the lease its opener holds, as READ reads them, from a descriptor
+ * poll waits on. Read: whole records, at least one; the end of the file once the lease ended. */
+typedef struct {
+  dolly_kernel_socket shared; /* First: the descriptor table names it. */
+  uint64_t generation;
+} touch_device;
+
+static int device_lease_held(const dolly_kernel_socket *socket) {
+  return lease_generation != 0 && ((const touch_device *)socket)->generation == lease_generation;
+}
+
+static int64_t device_receive(dolly_kernel_socket *socket, unsigned char *bytes, size_t size, int wait) {
+  if (!device_lease_held(socket)) return 0;
+  if (size < sizeof(dolly_touch_record)) return -EINVAL;
+  dolly_touch_record records[DOLLY_TOUCH_CAPACITY];
+  const size_t capacity = size / sizeof(dolly_touch_record);
+  const int taken = take_records(records, capacity < DOLLY_TOUCH_CAPACITY ? (uint32_t)capacity : DOLLY_TOUCH_CAPACITY);
+  if (taken < 0) return taken;
+  if (taken > 0) {
+    memcpy(bytes, records, (size_t)taken * sizeof(*records));
+    return (int64_t)taken * (int64_t)sizeof(*records);
+  }
+  return wait && !socket->nonblocking ? DOLLY_PROCESS_DISPATCH_DEFERRED : -EAGAIN;
+}
+
+static int64_t device_send(dolly_kernel_socket *socket, const unsigned char *bytes, size_t size, int wait) {
+  (void)socket, (void)bytes, (void)size, (void)wait;
+  return -EBADF;
+}
+
+/* Readable when the ring holds a record; one of another lease is dropped at the read. */
+static uint16_t device_poll(const dolly_kernel_socket *socket, uint16_t requested) {
+  if (!device_lease_held(socket)) return DOLLY_PROCESS_POLL_HANGUP;
+  return atomic_load_explicit(&touch_mailbox.read, memory_order_relaxed) !=
+                 atomic_load_explicit(&touch_mailbox.write, memory_order_acquire)
+             ? requested & DOLLY_PROCESS_POLL_READ : 0;
+}
+
+static void device_close(dolly_kernel_socket *socket) { free(socket); }
+
+static const dolly_kernel_socket_kind device_kind = {
+    DOLLY_PROCESS_FILE_CHARACTER_DEVICE, DOLLY_PROCESS_FD_STATUS_READ, device_close, device_receive, device_send, device_poll, NULL};
+
+static int open_device(int pid, uint32_t flags, dolly_kernel_socket **stream) {
+  if ((flags & (DOLLY_PROCESS_OPEN_READ | DOLLY_PROCESS_OPEN_WRITE)) != DOLLY_PROCESS_OPEN_READ) return -EINVAL;
+  if (lease_generation == 0 || pid != lease_owner) return -EPERM;
+  touch_device *device = calloc(1, sizeof(*device));
+  if (device == NULL) return -ENOMEM;
+  device->shared = (dolly_kernel_socket){&device_kind, 1, 0};
+  device->generation = lease_generation;
+  *stream = &device->shared;
+  return 1;
+}
+
 const dolly_kernel_module dolly_touch_kernel = {
-    DOLLY_TOUCH_ACQUIRE, DOLLY_TOUCH_BUTTONS, touch_call, touch_release};
+    DOLLY_TOUCH_ACQUIRE, DOLLY_TOUCH_BUTTONS, touch_call, touch_release,
+    .device_file = "touch", .open_device = open_device};

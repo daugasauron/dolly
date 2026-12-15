@@ -1,0 +1,61 @@
+/* The managers' text (text.h): the terminal's font, IosevkaTerm, which every image has, drawn by
+ * stb_truetype as the display library draws it. */
+#define STB_TRUETYPE_IMPLEMENTATION
+#include "stb_truetype.h"
+#include "text.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+
+static stbtt_fontinfo font;
+static unsigned char *font_bytes;
+
+int text_open(void) {
+  FILE *file = fopen("/usr/share/fonts/IosevkaTerm-SemiBold.ttf", "rb");
+  if (file == NULL) return -1;
+  fseek(file, 0, SEEK_END);
+  const long size = ftell(file);
+  fseek(file, 0, SEEK_SET);
+  font_bytes = malloc((size_t)size);
+  const int read = font_bytes && fread(font_bytes, 1, (size_t)size, file) == (size_t)size;
+  fclose(file);
+  return read && stbtt_InitFont(&font, font_bytes, 0) ? 0 : -1;
+}
+
+static uint32_t blend(uint32_t under, uint32_t over, unsigned coverage) {
+  uint32_t out = 0xff000000u;
+  for (int shift = 0; shift < 24; shift += 8) {
+    const unsigned a = under >> shift & 0xff, b = over >> shift & 0xff;
+    out |= (a + (b - a) * coverage / 255) << shift;
+  }
+  return out;
+}
+
+void text_draw(uint32_t *pixels, uint32_t width, uint32_t height, int x, int y, float size, const char *text, uint32_t colour) {
+  if (font_bytes == NULL) return;
+  const float scale = stbtt_ScaleForPixelHeight(&font, size);
+  int ascent;
+  stbtt_GetFontVMetrics(&font, &ascent, NULL, NULL);
+  const int baseline = y + (int)(ascent * scale);
+  for (const unsigned char *at = (const unsigned char *)text; *at; ++at) {
+    int advance, left, x0, y0, x1, y1;
+    stbtt_GetCodepointHMetrics(&font, *at, &advance, &left);
+    stbtt_GetCodepointBitmapBox(&font, *at, scale, scale, &x0, &y0, &x1, &y1);
+    const int glyph_width = x1 - x0, glyph_height = y1 - y0;
+    if (glyph_width > 0 && glyph_height > 0) {
+      unsigned char *coverage = malloc((size_t)glyph_width * glyph_height);
+      if (coverage == NULL) return;
+      stbtt_MakeCodepointBitmap(&font, coverage, glyph_width, glyph_height, glyph_width, scale, scale, *at);
+      for (int row = 0; row < glyph_height; ++row)
+        for (int column = 0; column < glyph_width; ++column) {
+          const int px = x + x0 + column, py = baseline + y0 + row;
+          if (px < 0 || py < 0 || px >= (int)width || py >= (int)height) continue;
+          uint32_t *pixel = &pixels[(size_t)py * width + px];
+          *pixel = blend(*pixel, colour, coverage[row * glyph_width + column]);
+        }
+      free(coverage);
+    }
+    x += (int)(advance * scale);
+    if (x >= (int)width) return;
+  }
+}

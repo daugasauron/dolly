@@ -212,6 +212,48 @@ static void release_modules(int pid, int tid) {
   }
 }
 
+/* The modules' device files, by the module's place in the table. */
+static ino_t device_nodes[sizeof(kernel_modules) / sizeof(*kernel_modules)];
+
+int dolly_kernel_make_device(const char *path, int directory, ino_t *node) {
+  struct stat devices, made;
+  if (stat("/dev", &devices) != 0 || chmod("/dev", 0755) != 0) return -errno;
+  int status = 0;
+  if (directory) {
+    if (mkdir(path, 0755) != 0 && errno != EEXIST) status = -errno;
+  } else {
+    const int file = open(path, O_WRONLY | O_CREAT, 0644);
+    if (file < 0) status = -errno;
+    else close(file);
+  }
+  chmod("/dev", devices.st_mode & 07777);
+  if (status == 0 && node != NULL) status = stat(path, &made) == 0 ? (*node = made.st_ino, 0) : -errno;
+  return status;
+}
+
+int dolly_kernel_devices_boot(void) {
+  for (size_t index = 0; index < sizeof(kernel_modules) / sizeof(*kernel_modules); ++index) {
+    if (kernel_modules[index]->device_file == NULL) continue;
+    char path[64];
+    snprintf(path, sizeof(path), "/dev/%s", kernel_modules[index]->device_file);
+    const int status = dolly_kernel_make_device(path, 0, &device_nodes[index]);
+    if (status != 0) return status;
+  }
+  return dolly_windows_boot();
+}
+
+/* The stream an open of a device file gives: a module's, or a window's. */
+static int device_open(int pid, int kernel_fd, uint32_t flags, dolly_kernel_socket **stream) {
+  struct stat opened;
+  *stream = NULL;
+  if (fstat(kernel_fd, &opened) != 0) return 0;
+  for (size_t index = 0; index < sizeof(kernel_modules) / sizeof(*kernel_modules); ++index) {
+    if (kernel_modules[index]->open_device != NULL && device_nodes[index] == opened.st_ino)
+      return kernel_modules[index]->open_device(pid, flags, stream);
+  }
+  return dolly_window_open(kernel_fd, flags, stream);
+}
+
 static const dolly_kernel_module *module_for(uint32_t operation) {
   for (size_t index = 0; index < sizeof(kernel_modules) / sizeof(*kernel_modules); ++index) {
     const dolly_kernel_module *module = kernel_modules[index];
@@ -2298,21 +2340,30 @@ static int64_t path_open_packet(dolly_kernel_process *process, uintptr_t request
     close(kernel_fd);
     return open_memory_list(process, request.flags);
   }
-  int stream = standard_stream(kernel_fd);
+  dolly_kernel_socket *device = NULL;
+  const int device_file = device_open(process->pid, kernel_fd, request.flags, &device);
+  if (device_file < 0) {
+    close(kernel_fd);
+    return device_file;
+  }
+  int stream = device != NULL ? -1 : standard_stream(kernel_fd);
   dolly_kernel_socket *terminal = NULL;
-  if (stream < 0 && controlling_terminal(kernel_fd)) {
+  if (stream < 0 && device == NULL && controlling_terminal(kernel_fd)) {
     stream = terminal_stream(process);
     if (stream < 0 && (terminal = dolly_kernel_boot_terminal()) == NULL) {
       close(kernel_fd);
       return -ENOMEM;
     }
   }
-  if (stream >= 0 || terminal != NULL) close(kernel_fd);
+  if (stream >= 0 || terminal != NULL || device != NULL) close(kernel_fd);
   if (stream >= 0) {
     result = copy_descriptor(process, process, (uint32_t)stream, (uint32_t)guest_fd);
     if (result != 0) return result;
   } else if (terminal != NULL) {
     place_stream(process, terminal, (uint32_t)guest_fd);
+  } else if (device != NULL) {
+    place_stream(process, device, (uint32_t)guest_fd);
+    dolly_kernel_socket_release(device);
   } else {
     process->fds[guest_fd].file = kernel_fd;
     process->fds[guest_fd].description = ++last_description;

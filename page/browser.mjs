@@ -36,7 +36,8 @@ pageStyle.replaceSync(`
   /* The page's notes over the display, the status line and the indicators (page-indicators.mjs): a column
      a corner, each note in the embedding's colours and its popups' font (docs/embedding.md) with a border
      of its state's colour (quiet, accent, alert). Only their links and buttons take the pointer. */
-  .dolly-terminal .page-corner { position: absolute; z-index: 7; display: flex; flex-direction: column; gap: 0.35rem;
+  /* In the frame's cell: a note at the bottom stays above input@0's bar, whose buttons it would cover. */
+  .dolly-terminal .page-corner { grid-area: 1 / 1 / 2 / 2; position: absolute; z-index: 7; display: flex; flex-direction: column; gap: 0.35rem;
     max-width: calc(100% - 1rem); pointer-events: none; }
   .dolly-terminal .page-corner[data-corner^="top"] { top: 0.5rem; }
   .dolly-terminal .page-corner[data-corner^="bottom"] { bottom: 0.5rem; }

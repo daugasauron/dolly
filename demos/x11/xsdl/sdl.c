@@ -55,6 +55,7 @@
 #include <X11/cursorfont.h>
 #include <SDL.h>
 #include <fcntl.h>
+#include <signal.h>
 #include <pthread.h>
 #include <termios.h>
 #include <unistd.h>
@@ -641,6 +642,11 @@ sdlQueueEvents(SDL_Event event)
             /* The browser ended the capture (its Escape), or the page lost the focus. */
             if (event.window.event == SDL_WINDOWEVENT_FOCUS_LOST && SDL_GetRelativeMouseMode())
                 sdlCaptureLost = TRUE;
+            /* A window manager's close (demos/windows): the server ends, as on SIGTERM. */
+            if (event.window.event == SDL_WINDOWEVENT_CLOSE) {
+                GiveUp(SIGTERM);
+                return FALSE;
+            }
             break;
         case SDL_QUIT:
             return FALSE;
