@@ -27,9 +27,9 @@ flowchart LR
   `libmojo-rt.a`, the compiler runtime over libc, and `libmojo-gpu.a`, the
   device side of `DeviceContext` over `gpu@0`. Their sources are the recipe's
   `FILE` bodies.
-- [`max/`](max): the Mojo package `max` as far as Dolly has it, `max.gpu`:
-  `max.gpu.host.DeviceContext`, the kernel-side names, `max.gpu.sync.barrier`
-  and `max.gpu.memory.AddressSpace`.
+- Upstream's packages `max` (`max/mojo/max`) and `layout` (`max/kernels/src/layout`,
+  `TileTensor`), unchanged: the recipe precompiles them into `max.mojoc` and
+  `layout.mojoc` beside `std.mojoc`.
 - [`test/fixtures/`](test/fixtures): the programs and kernels that
   [the mojo test](../test/mojo-browser.mjs) compiles and runs.
 
