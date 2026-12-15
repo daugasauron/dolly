@@ -81,6 +81,7 @@ recipes build on, or a `PACKAGE` recipes and sessions install
 - `amy`: `amy`, the package installer, and `dollyfile`, the recipe engine it runs.
 - `dollyfile`: `dollyfile`, the recipe engine alone: an image to build `FROM`.
 - `nena`: `nena`, which lists a session's host modules and enables or disables them.
+- `kernel`: Dolly's kernel, built by its own compiler: the seed's (`dist/dolly.wasm`).
 - `posix`: `grep`, `sed`, `sort`, `find`, `xargs`, `awk`, `sh` and other text tools.
 - `git`: `git`, with `diff`, `patch` and `vi` for its messages.
 - `git-http`: Git's HTTP and HTTPS remotes over the page's HTTP broker.

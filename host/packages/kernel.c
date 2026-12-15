@@ -18,7 +18,6 @@
 
 #include "process-kernel.h"
 
-#include <emscripten/atomic.h>
 #include <dolly/process.h>
 #include <dolly/packages.h>
 
@@ -134,7 +133,7 @@ static int64_t packages_fetch(int pid, const dolly_packages_request *request, co
   received += offset;
   // The page awaits this word before it sends the next chunk.
   atomic_store(&mailbox.consumed, chunk);
-  emscripten_atomic_notify((void *)&mailbox.consumed, EMSCRIPTEN_NOTIFY_ALL_WAITERS);
+  dolly_kernel_notify(&mailbox.consumed);
   const dolly_packages_progress progress = {.received = received, .size = size};
   if (!eof && status == 0) return dolly_kernel_respond(response, &progress, sizeof(progress));
   if (status == 0) {

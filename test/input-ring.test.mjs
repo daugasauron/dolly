@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
@@ -72,14 +72,11 @@ test("a wheel delta keeps its unit; a paste goes to the buffer or, under a lease
 });
 
 // Compiles source with the input kernel's files natively and runs it. The
-// kernel's one Emscripten call, the notify of its flags, is the probe's to define.
+// kernel's notify of its flags (kernel/sys.c) is the probe's to define.
 async function probe(source, ...files) {
   const input = resolve(import.meta.dirname, "../host/input"), run = promisify(execFile);
   const scratch = await mkdtemp(join(tmpdir(), "dolly-input-ring-"));
   try {
-    await mkdir(join(scratch, "emscripten"));
-    await writeFile(join(scratch, "emscripten/atomic.h"),
-      "#define EMSCRIPTEN_NOTIFY_ALL_WAITERS (-1)\nlong long emscripten_atomic_notify(void *address, long long count);\n");
     await writeFile(join(scratch, "probe.c"), source);
     await run("cc", ["-std=c11", "-D_XOPEN_SOURCE=700", "-I", await stagedIncludeDirectory(), "-I", input, "-I", resolve(input, "../../kernel"),
       "-I", scratch, join(scratch, "probe.c"), ...files.map(file => join(input, file)), "-o", join(scratch, "probe")]);
@@ -208,7 +205,7 @@ const dolly_terminal_output *dolly_kernel_terminal_output_device(void) { return 
 #define dolly_kernel_terminal_input_service dolly_input_kernel.terminal_input->service
 #define dolly_terminal_discard_pending_input dolly_input_kernel.terminal_input->discard
 static unsigned notified;
-long long emscripten_atomic_notify(void *address, long long count) { ++notified; return 0; }
+void dolly_kernel_notify(volatile void *address) { ++notified; }
 // A decoder whose key records are their action byte and which counts pointer records.
 static unsigned pointers;
 static int record(const dolly_input_event *event, unsigned char *output, size_t capacity, size_t *length) {

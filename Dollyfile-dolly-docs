@@ -5,8 +5,8 @@ REQUIRES HOST runtime@0
 # The platform as a program sees it: the documents and machine contracts of
 # this release at their repository paths, so their links to each other work.
 # The rows are checked against the documents' links (test/platform-documents.test.mjs).
-SOURCE /docs/architecture.md b189f6bcdc9956b8cc2590cfa746665cac633a693f648fec2d02b6042a22d25a /usr/share/doc/dolly/docs/architecture.md
-SOURCE /docs/kernel.md 3d32a4491ddef8420566503260182b4dc188f6b04fe8af1dcb984bbe5bdc587c /usr/share/doc/dolly/docs/kernel.md
+SOURCE /docs/architecture.md a1b08817d7790c1eaf7ac0442c0330908f1c68e64e709185cfd2c3953bd03719 /usr/share/doc/dolly/docs/architecture.md
+SOURCE /docs/kernel.md 5a13e1d424b69a4f7a1b97ac6b804195d58ba85cf33183287e521d8ae28e62ee /usr/share/doc/dolly/docs/kernel.md
 SOURCE /docs/process-model.md 878a365614a0177de6b0a75e0cc4d7e0517621658654f80b618260ef63b7beea /usr/share/doc/dolly/docs/process-model.md
 SOURCE /docs/browser-stack.md 287c0df42c421a00797d32807f54bd191575d5451c5e780629ecb9e05b18053d /usr/share/doc/dolly/docs/browser-stack.md
 SOURCE /docs/host-modules.md 8310e8fdc376c616861e9bbc88307ae296ecc2f6ac8c14829c15d87fc1df49ea /usr/share/doc/dolly/docs/host-modules.md
