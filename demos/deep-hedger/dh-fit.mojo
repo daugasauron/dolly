@@ -17,8 +17,8 @@ from std.pathlib import Path
 from std.sys import argv
 from std.time import perf_counter_ns, sleep
 
-from gpu import global_idx
-from gpu.host import DeviceBuffer, DeviceContext
+from max.gpu import global_idx
+from max.gpu.host import DeviceBuffer, DeviceContext
 
 # The generator: KERNELS hat-shaped densities of a day's shock on a fixed
 # grid, dense near zero and reaching +-20%. Their number is the model's one

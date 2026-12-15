@@ -23,13 +23,17 @@ flowchart LR
   bindings to Dolly's libc, and for WebGPU the kernel-side names
   (`thread_idx`, `block_idx`, `block_dim`, `grid_dim`, `global_idx`) and
   what a kernel prints.
+- [`patches/max.patch`](patches/max.patch): upstream's `max` on WebGPU:
+  `DeviceContext`'s launch of a kernel, whose arguments' pointers (a
+  `TileTensor`'s too) become buffer bindings, and Dolly's `enqueue_present`.
 - [`../Dollyfile-mojo`](../Dollyfile-mojo): besides the compiler,
-  `libmojo-rt.a`, the compiler runtime over libc, and `libmojo-gpu.a`, the
-  device side of `DeviceContext` over `gpu@0`. Their sources are the recipe's
-  `FILE` bodies.
-- Upstream's packages `max` (`max/mojo/max`) and `layout` (`max/kernels/src/layout`,
-  `TileTensor`), unchanged: the recipe precompiles them into `max.mojoc` and
-  `layout.mojoc` beside `std.mojoc`.
+  `libmojo-rt.a`, the compiler runtime over libc.
+- [`../Dollyfile-max`](../Dollyfile-max): upstream's packages `max`
+  (`max/mojo/max`) and `layout` (`max/kernels/src/layout`, `TileTensor`),
+  precompiled into `max.mojoc` and `layout.mojoc` beside `std.mojoc`, and
+  `libmojo-gpu.a`, the C functions upstream's `DeviceContext` calls
+  (`AsyncRT_*`) over `gpu@0`. The runtimes' sources are the recipes' `FILE`
+  bodies.
 - [`test/fixtures/`](test/fixtures): the programs and kernels that
   [the mojo test](../test/mojo-browser.mjs) compiles and runs.
 

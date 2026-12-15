@@ -47,13 +47,17 @@ if has_image mojo-compiler; then
     demos/mojo/port /tmp/mojo/port demos/mojo/bazel-to-cmake.py /tmp/mojo/bazel-to-cmake.py \
     demos/mojo/mojo-dolly.patch /tmp/mojo/mojo-dolly.patch demos/mojo/target/patches /tmp/mojo/target/patches
 fi
-if has_image mojo; then
+if has_image max; then
   mojo_dir="$(bash scripts/fetch-pinned-checkout.sh modular)"
-  # MAX's packages the mojo package precompiles: max (max.gpu and the rest) and layout, and
-  # Dolly's patch of max: DeviceContext's launch on WebGPU and enqueue_present.
+  # MAX's packages the max package precompiles: max (max.gpu and the rest) and layout, their
+  # commit's first 8 digits, which the compiler's version must have, and Dolly's patch of max:
+  # DeviceContext's launch on WebGPU and enqueue_present.
+  revision="$(mktemp)"
+  git -C "${mojo_dir}" rev-parse HEAD | cut -c1-8 > "${revision}"
   node scripts/build-source-tar.mjs "${static_dir}/mojo/mojo-max.tar.gz" \
     "${mojo_dir}/max/mojo/max" /tmp/mojo-max/max/mojo/max "${mojo_dir}/max/kernels/src/layout" /tmp/mojo-max/max/kernels/src/layout \
-    demos/mojo/target/patches/max.patch /tmp/mojo-max/max.patch
+    "${revision}" /tmp/mojo-max/REVISION demos/mojo/target/patches/max.patch /tmp/mojo-max/max.patch
+  rm -f "${revision}"
 fi
 # The xxhash package's sources: the library's, xxhsum's, its manual page and both licences.
 if has_image xxhash; then
