@@ -42,3 +42,23 @@ EXPORTS TOOL phone-shell
 EXPORTS TOOL solo
 EXPORTS TOOL nest
 EXPORTS TOOL launcher
+FILE /usr/share/man/cat1/wm.1
+    wm: a desktop's window manager over its window space (DOLLY_WINDOWS, else /dev/win). It
+    places and frames the windows there, composes them on the display and routes keys to the
+    focused window and the pointer to the window under it. It runs until SIGTERM ends it.
+FILE /usr/share/man/cat1/phone-shell.1
+    phone-shell [-home TITLE]: a phone's window manager over its window space (DOLLY_WINDOWS,
+    else /dev/win). One window is shown at a time, the window titled TITLE when none other is;
+    edge swipes go home, to the switcher, to the previous or next window, and back. It runs
+    until SIGTERM ends it.
+FILE /usr/share/man/cat1/solo.1
+    solo: the window manager of a screen with one window. It shows the newest window of its
+    window space (DOLLY_WINDOWS, else /dev/win) at the screen's size, scanned out with no copy,
+    and the one before when it goes. It runs until SIGTERM ends it.
+FILE /usr/share/man/cat1/nest.1
+    nest COMMAND: a window that is a window space of its own. It runs COMMAND with DOLLY_WINDOWS
+    set to that space and manages the windows there as wm does, composed into its own window.
+    When nest ends, its space closes and each window there is told CLOSE.
+FILE /usr/share/man/cat1/launcher.1
+    launcher COMMAND...: a phone's home screen, a window titled launcher with a tile for each
+    command; a tap on a tile starts its command.

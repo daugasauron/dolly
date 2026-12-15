@@ -27,3 +27,8 @@ SLOP CWD /tmp/terminal mojo build -I aretha -I tina -I whitney -I . terminal.moj
 SLOP rm -rf /tmp/terminal /tmp/terminal.tar /usr/lib/mojo-terminal
 FOLDER /usr/share/licenses/mojo-terminal
 EXPORTS TOOL terminal
+FILE /usr/share/man/cat1/terminal.1
+    terminal [COLUMNS ROWS]: a terminal in a window of its window space (DOLLY_WINDOWS, else
+    /dev/win): the shell ($SHELL, else /bin/slop) on a new pty of COLUMNS by ROWS (80 by 24),
+    as TERM=xterm-256color, its screen kept by libghostty-vt. It ends with the shell, when its
+    window is closed, or at SIGTERM.
