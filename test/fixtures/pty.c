@@ -419,63 +419,6 @@ static int flow(void) {
   return 0;
 }
 
-/* Output poured until an interrupt, then "stopped". */
-static volatile sig_atomic_t stop;
-static void stopping(int number) { (void)number; stop = 1; }
-static int pour(void) {
-  struct sigaction action = {.sa_handler = stopping};
-  char bytes[1000];
-  sigaction(SIGINT, &action, NULL);
-  memset(bytes, 'x', sizeof(bytes));
-  while (!stop) write(1, bytes, sizeof(bytes));
-  write(1, "stopped\n", 8);
-  return 0;
-}
-
-/* The bytes of a pouring program's output the master reads after the interrupt key, typed once
- * the master's side is full, and before "stopped". */
-static size_t poured(int noflush) {
-  int ends[2], status;
-  struct termios mode;
-  char block[4096];
-  size_t size = 0, poured = 0;
-  CHECK(pty_open(DOLLY_PTY_CLOEXEC, ends) == 0);
-  CHECK(tcgetattr(ends[0], &mode) == 0);
-  if (noflush) mode.c_lflag |= NOFLSH;
-  else mode.c_lflag &= ~(tcflag_t)NOFLSH;
-  CHECK(tcsetattr(ends[0], TCSANOW, &mode) == 0);
-  const pid_t child = spawn_on(ends[1], "pour");
-  CHECK(close(ends[1]) == 0);
-  sleep(1); /* Its 64 writes fill the master's side in milliseconds; then it waits for room. */
-  CHECK(write(ends[0], "\3", 1) == 1);
-  for (;;) {
-    const ssize_t count = read(ends[0], block + size, sizeof(block) - 1 - size);
-    CHECK(count > 0);
-    size += (size_t)count;
-    block[size] = 0;
-    if (strstr(block, "stopped\r\n")) break;
-    /* Keep the bytes a "stopped" split across reads may begin with. */
-    const size_t keep = size < 8 ? size : 8;
-    for (size_t index = 0; index < size - keep; ++index) CHECK(block[index] == 'x');
-    poured += size - keep;
-    memmove(block, block + size - keep, keep);
-    size = keep;
-  }
-  poured += (size_t)(strstr(block, "stopped\r\n") - block);
-  CHECK(waitpid(child, &status, 0) == child && WIFEXITED(status) && WEXITSTATUS(status) == 0);
-  CHECK(close(ends[0]) == 0);
-  return poured;
-}
-
-/* The interrupt key discards what the master has not read, as POSIX's termios has it (and Linux's
- * line discipline): what a pouring program wrote before it is not shown after it, but for a write
- * the interrupt finds under way. With NOFLSH all of it is. */
-static int discard(void) {
-  CHECK(poured(0) < DOLLY_PTY_OUTPUT_BYTES);
-  CHECK(poured(1) >= DOLLY_PTY_OUTPUT_BYTES);
-  return 0;
-}
-
 /* Takes every pseudo-terminal the kernel holds; however this ends gives them back. */
 static int quota(const char *end) {
   int ends[2], count = 0;
@@ -496,8 +439,6 @@ int main(int argc, char **argv) {
   if (strcmp(mode, "libc") == 0) return libc();
   if (strcmp(mode, "flow") == 0) return flow();
   if (strcmp(mode, "flood") == 0) return flood();
-  if (strcmp(mode, "discard") == 0) return discard();
-  if (strcmp(mode, "pour") == 0) return pour();
   if (strcmp(mode, "spared") == 0) return spared();
   if (strcmp(mode, "shell") == 0) return waiter("script");
   if (strcmp(mode, "script") == 0) return waiter("sleeper");

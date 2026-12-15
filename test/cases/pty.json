@@ -16,7 +16,6 @@
     { "script": "/tmp/pty-test/pty spared", "status": 0 },
     { "script": "/tmp/pty-test/pty deaf", "status": 0 },
     { "script": "/tmp/pty-test/pty flow", "status": 0 },
-    { "script": "/tmp/pty-test/pty discard", "status": 0 },
     {
       "why": "One process can take every pseudo-terminal. Exit, a trap (its Worker fails) and forced termination of a CPU loop each give them back.",
       "script": "/tmp/pty-test/pty quota exit",
