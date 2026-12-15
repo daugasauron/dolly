@@ -207,12 +207,32 @@ func paint_swatches() -> void:
 		swatch.add_theme_color_override("font_color", Look.YELLOW)
 
 
-## A door opened or shut, by a click on it (its "open"; a click on a window leaves it).
-func toggle_door(opening: Dictionary) -> void:
+## A door opened or shut, by a click on it (its "open"; a click on a window leaves it). A sliding
+## door of several leaves: the leaf clicked slides, open or shut ("slid"); the one that stays where
+## they stack, or the opening, slides them all.
+func toggle_door(opening: Dictionary, leaf := -1) -> void:
 	if opening.get("type", "door") != "door":
 		return
-	opening["open"] = Plan.opened(opening) == 0.0
-	say("The door is %s now." % ("open" if opening["open"] else "shut"))
+	var count := int(Plan.number(opening, "leaves", 1.0))
+	if count < 2:
+		opening["open"] = Plan.opened(opening) == 0.0
+		say("The door is %s now." % ("open" if opening["open"] else "shut"))
+		return
+	var places := Plan.leaf_places(opening)
+	var stack := count - 1 if opening.get("stack", "") == "end" else 0
+	var slid := []
+	for index in count:
+		slid.append(places[index] != index or index == stack)
+	if leaf >= 0 and leaf < count and leaf != stack:
+		slid[leaf] = not slid[leaf]
+	else:
+		var all_open := true
+		for index in count:
+			all_open = all_open and (index == stack or places[index] != index)
+		for index in count:
+			slid[index] = not all_open or index == stack
+	opening["slid"] = slid
+	say("%d of its %d leaves slid open." % [slid.count(true) - 1, count - 1])
 
 
 ## The chosen tile laid where a click was, as the Tiles view's target is: on the room's floor or

@@ -56,7 +56,7 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   and may add Blender Python for what sets the thing apart (`script=FILE`: its legs, arms or
   buttons).
 - Render, or `plan render` from the agent: Blender's Cycles renders the 3D view's camera, 1280
-  wide in the 3D view's shape at 32 samples, its grain blurred away along its surfaces by
+  wide in the 3D view's shape at 64 samples, its grain blurred away along its surfaces by
   Blender's compositor (this Blender has no denoiser); the picture covers the 3D view, the pen,
   its eraser and Clear all drawing on it, until Back to 3D at its bottom right (which asks first
   when the drawing is not saved); Save picture offers it as a PNG, drawing and all. From above,
@@ -67,8 +67,8 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   r2 floor=tiles`, `plan set w3 finish=#e8e4dc`, a wall's "bands" in the file), and the doors
   open or shut as the plan has them; `light=evening` renders it in the evening, lit by its lamps
   and a warm glow, the windows dark. A room "outdoors" (a balcony) has the sky over it and no
-  glow. About a minute;
-  `quality=final` takes twice the samples and twice as long, for a picture to keep. The first
+  glow. About two minutes; `quality=final` takes twice the samples and twice as long, for a
+  picture to keep, `quality=draft` half, for a quick look. The first
   render brings Blender into the session (`amy install blender`).
 - While the app works, a line over the 3D view says on what, how far and for how long: a render
   (its step, then Cycles' samples, with Cancel), a model coming or being made, Blender's first
@@ -79,9 +79,12 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   view, the middle one (or Shift and the right) slides it, the wheel (about a tenth a notch, in
   both views) or a pinch go in and out, the right button looks up as well as down, W A S D (or
   the arrows) move and Space, Shift go up and down, all eased. Standing in a room (the eye under
-  the walls' tops), going out stops 20 cm short of the wall behind; from over the walls, those
+  the walls' tops), going out stops 20 cm short of the wall behind; an eye outside the room it
+  looks into (come down outside the house) stays outside, the house's outside before it, walls
+  whole and windows glass in their frames, as in renders from there. From over the walls, those
   between the eye and what it looks at show cut, 15 cm of them standing with the cut dark red, the
-  rest a faint ghost, their doors with them. Q and E lower and raise the eye 10 cm a press
+  rest a faint ghost; what is in them or hangs on them (doors, frames, glass, an arch, a curtain, a
+  shutter) goes with them, in 3D and in renders. A wall's face looking out of the house is plain. Q and E lower and raise the eye 10 cm a press
   (held, it repeats), from 30 cm over the floor to far over the walls; its height shows in the
   corner, and Render takes it. Pieces overhead (a beam, a pendant: 180 cm up or more) show only
   while the eye is under them, as a cut-away from above, in the view and in its renders. A finger
@@ -106,19 +109,23 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   leaves about 45 cm wide against its side. A door hangs at its opening's start, or at its end
   ("hinge": "end"), and swings to its "side", with lever handles or round knobs ("handle":
   "knob"). A click on a door opens or shuts it, in the plan and
-  in 3D; a sliding one slides. An opening's "arch" (its rise in cm) lays an arched head of brick
+  in 3D; a sliding one slides: one of several "leaves", each on its own track, slides open to the
+  opening's start (or its end, "stack": "end") or shut, a click on its place in the plan or on it in
+  3D, the plan keeping where each stands ("slid"). An opening's "arch" (its rise in cm) lays an arched head of brick
   over it, as an old front door has. The plan keeps it ("open": true, false, or the degrees it stands
   open), and the render shows it so: a door's "panels" (2, 4 or 6) raise its leaf's panels on
   both faces, its "finish" (a tile or #RRGGBB) makes it, its lining and architraves oak or steel;
   an opening's frames a doorway in it, a window's its frame. A window's "blocks" (their
   size in cm) makes it glass blocks: frosted, in a grid of joints. `plan` names the pieces a
-  curtain goes through.
+  curtain goes through, and where a room's outline has no full wall: a hole, a room open to the
+  next, or one indoors closed only by a wall under 2 m (a room "outdoors", a balcony, may be).
 - A piece without a model may wear a tile, its "finish" (`plan set i3 finish=paint_white`: a beam,
   a shelf), in 3D and in renders, and be an L: its "notch" (width, depth in cm) cut from a front
   corner, the right one as one faces it (a negative width the left one), as a closet's shelf
   turning a corner. A made piece's finish dresses its main material: a curtain printed with a
   photo tile of the fabric. A room's "ceiling_heights" (cm, one for each of its points) slope its
-  ceiling in renders: under a stair, under a roof. Renders light the lamps: a catalog lamp has a warm bulb in its
+  ceiling in renders: under a stair, under a roof; its "floor_turn" (degrees) turns its floor's
+  tile, planks the other way, in 3D and in renders, which lay a floor's tile alike. Renders light the lamps: a catalog lamp has a warm bulb in its
   shade, and a piece of kind lamp without a model (a downlight, a fitting) glows and lights the
   room under it.
 - A model clicked in the Objects view shows its card: the model turning in a small view (brought
@@ -160,9 +167,11 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   their openings and glass, the models (boxes for the rest), the sky and the sun. Blender here is
   upstream's lite build: no denoiser (OpenImageDenoise needs ISPC kernels, which have no
   WebAssembly target). An edge-aware blur in Blender's compositor, guided by the normals and the
-  colours of the surfaces, takes the grain away instead: against a 512-sample denoised render of a
-  lamp-lit room, 34.6 dB PSNR at 32 samples (ffmpeg's nlmeans gave 28.8; 64 samples with it 32.6;
-  adaptive sampling to 128, 32.7 at 1.4 times the time), at no cost in time.
+  colours of the surfaces, takes the grain away instead. Against a 512-sample denoised render of a
+  lamp-lit room (the grain is what is left of fine detail over the reference's own, in levels of
+  255): 32 samples 0.34 of grain, PSNR 37.0; 64 samples, the default, 0.16 and 40.2 at 2.3 times
+  the time; 128, final, 0.08 and 43.2 at 4.6 times. A demodulated blur (the light passes blurred,
+  the surfaces' colours kept) left less grain (0.08 at 64) but biased the light (PSNR 34).
 - The image has no HTTP rows: the page's policy is the open one.
 - On gpu@0, with a flat of 26 pieces and 25 walls, idle, dragging or moving in 3D: Firefox draws 58
   to 59 frames a second, Chrome 55 to 60 under Xvfb (45 on a machine under load; 44 with the sun's

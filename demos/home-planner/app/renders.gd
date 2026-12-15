@@ -7,10 +7,12 @@ const Look := preload("res://look.gd")
 const REQUEST := "/tmp/home-planner/render.request" # "NUMBER PATH [from=… to=…]", which `plan render` waits for
 const PLACE := "/tmp/home-planner/render"
 const WIDE := 1280 # the picture's width; its height the 3D view's shape gives, which it fills
-# Dolly's Blender has no denoiser: render-scene smooths the 32 samples' grain with ffmpeg. An
-# eye-level room at 1280 by 508 took 17 s natively on four threads; at 48 samples, 39 s natively
-# and 2 minutes in Dolly.
-const SAMPLES := 32
+# Dolly's Blender has no denoiser: Blender's compositor blurs the grain along the surfaces. A
+# lamp-lit room at 1280 by 506, natively on six threads: 32 samples 10 s of Cycles, the grain left
+# 0.34 of a level over a 512-sample denoised render's; 64 samples 23 s, 0.16 (PSNR 37.0 to 40.2);
+# 128 samples about 45 s, 0.08 (43.2). In Dolly Cycles is about four and a half times slower: 64
+# samples about two minutes with the scene, final (twice) about four.
+const SAMPLES := 64
 # What OpenImageIO prints as Blender exits: its probe for an AVIF ("heif") reader, which Blender
 # makes when it reads an image's format and this build has none of. Nothing failed: a failed
 # render's last line is never these.
@@ -62,7 +64,8 @@ func _ready() -> void:
 
 ## A render from the 3D view's camera, or from a camera `plan render` names: "from=X,Y[,H]" and
 ## "to=X,Y[,H]", the plan's centimetres and heights (the eye's 160 cm, what it looks at 75 cm);
-## "quality=final" takes twice the samples, for a picture to keep.
+## "quality=final" takes twice the samples, for a picture to keep; "quality=draft" half, for a quick
+## look.
 func ask(to := "", named := PackedStringArray()) -> void:
 	if running != -1:
 		main.say("A render is running already: its line above the 3D view shows how far it is, and cancels it.")
@@ -86,7 +89,7 @@ func ask(to := "", named := PackedStringArray()) -> void:
 			camera["position"] = [point[0] / 100.0, (point[2] if point.size() > 2 else 160.0) / 100.0, point[1] / 100.0]
 		elif point.size() >= 2 and word.begins_with("to="):
 			camera["target"] = [point[0] / 100.0, (point[2] if point.size() > 2 else 75.0) / 100.0, point[1] / 100.0]
-	var samples := SAMPLES * (2 if "quality=final" in named else 1)
+	var samples := SAMPLES * 2 if "quality=final" in named else int(SAMPLES * 0.5) if "quality=draft" in named else SAMPLES
 	var size := [WIDE, roundi(WIDE * view.size.y / maxf(view.size.x, 1.0))]
 	# By day, or in the evening by the lamps' light (`plan render light=evening`).
 	var light := "evening" if "light=evening" in named else "day"

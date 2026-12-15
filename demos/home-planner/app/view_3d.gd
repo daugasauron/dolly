@@ -39,6 +39,8 @@ var overhead := {}
 var pickables: Array = [] # {kind, element, transform, half}
 var wall_pieces: Array = [] # [wall, MeshInstance3D, its material, its faint material]
 var faint := {} # wall id -> whether it is seen through now, which the pointer then passes too
+var hung := {} # an item's part key -> the wall it hangs on (a thin piece at a wall's face)
+var cut_hidden := {} # an item's part key -> whether it is gone with its wall, cut
 var held := {} # physical keycode -> whether it is down
 var materials := {}
 var meshes := {}
@@ -184,6 +186,19 @@ func material(colour: Color, glow := false) -> StandardMaterial3D:
 	return made
 
 
+## A tile as a floor wears it: by the floor's own coordinates (its size and turn in them), not laid
+## round every side as on walls.
+func floor_tile(tile: Material) -> Material:
+	var key := "floor %s" % tile.get_instance_id()
+	if not materials.has(key):
+		var made := tile.duplicate() as StandardMaterial3D
+		made.uv1_triplanar = false
+		made.uv1_world_triplanar = false
+		made.uv1_scale = Vector3.ONE
+		materials[key] = made
+	return materials[key]
+
+
 ## The face of a wall's cut, flat and unlit, the same everywhere, as a plan's section is drawn.
 func cut_face() -> StandardMaterial3D:
 	if not materials.has("cut"):
@@ -268,8 +283,9 @@ func add(node: Node3D) -> void:
 	making["nodes"].append(node)
 
 
-## The walls between the eye and what it looks at shown cut, 15 cm of them standing with the cut's
-## face dark and the rest a faint ghost, so that the rooms behind them show; doors in them too.
+## The walls between the eye and what it looks at, the eye over them, shown cut, 15 cm of them
+## standing with the cut's face dark and the rest a faint ghost, so that the rooms behind them show;
+## their doors, windows and what hangs on them too.
 func see_through() -> void:
 	var eye := Vector2(camera.position.x, camera.position.z)
 	var aim := Vector2(shown_target.x, shown_target.z)
@@ -278,15 +294,26 @@ func see_through() -> void:
 		var a := Plan.v2(wall.get("from")) / 100.0
 		var b := Plan.v2(wall.get("to")) / 100.0
 		var across := (b - a).orthogonal()
-		var between := signf((eye - a).dot(across)) != signf((aim - a).dot(across)) and eye.distance_to(aim) > 0.3
+		# From over the wall only: from outside under its top it stands whole, the house's outside.
+		var over := camera.position.y >= Plan.number(wall, "height", 240.0) / 100.0
+		var between := over and signf((eye - a).dot(across)) != signf((aim - a).dot(across)) and eye.distance_to(aim) > 0.3
 		faint[wall.get("id")] = between
 		var instance: MeshInstance3D = piece[1]
 		if piece[2] == null:
-			instance.visible = between # the wall cut low, its cut's face dark
+			# The wall cut low, its cut's face dark; what is mounted in it (a door, a frame, glass)
+			# gone with it.
+			instance.visible = between != (piece.size() > 4)
 			continue
 		var wanted: Material = piece[3] if between else piece[2]
 		if instance.material_override != wanted:
 			instance.material_override = wanted
+	# What hangs on a cut wall (a curtain, a shutter, a mirror) goes with it.
+	for part_key: String in hung:
+		var gone: bool = faint.get(hung[part_key], false)
+		cut_hidden[part_key] = gone
+		if not overhead.has(part_key):
+			for node: Node3D in parts.get(part_key, {}).get("nodes", []):
+				node.visible = not gone
 
 
 func lit(element: Dictionary) -> bool:
@@ -321,7 +348,11 @@ func build() -> void:
 		var signature := "%s %s %s %s %s" % [Plan.inline(wall), Plan.inline(openings), [lit(wall)] + openings.map(lit), finishes, tiles_here]
 		make_part("wall " + str(wall.get("id")), signature, wall_of.bind(wall, openings), seen)
 	overhead.clear()
+	hung.clear()
 	for item: Dictionary in main.plan.list("items"):
+		var on := hung_on(item)
+		if on != "":
+			hung["item " + str(item.get("id"))] = on
 		if Plan.number(item, "elevation", 0.0) >= 180.0:
 			overhead["item " + str(item.get("id"))] = Plan.number(item, "elevation", 0.0) / 100.0
 		var model_here: bool = item.has("model") and main.models.loaded.has(main.models.key(str(item.get("model")), item.get("size", [60, 60, 60])))
@@ -377,6 +408,11 @@ func floors_of(rooms: Array) -> void:
 		var triangles := Geometry2D.triangulate_polygon(points)
 		var colour: Color = Look.FLOORS[index % Look.FLOORS.size()]
 		tool.set_color(colour.lightened(0.18))
+		# The tile laid as renders lay it, at its real size from the plan's corner, turned by the
+		# room's "floor_turn" (degrees: planks the other way).
+		var tile: Material = main.models.tile(str(rooms[index].get("floor", "")))
+		var across := 100.0 / maxf(float((main.models.entry(str(rooms[index].get("floor", ""))).get("size", [100]) as Array)[0]), 1.0)
+		var turned := -deg_to_rad(Plan.number(rooms[index], "floor_turn", 0.0))
 		for corner in range(0, triangles.size(), 3):
 			var a := points[triangles[corner]]
 			var b := points[triangles[corner + 1]]
@@ -387,11 +423,11 @@ func floors_of(rooms: Array) -> void:
 				b = c
 				c = swap
 			for at: Vector2 in [a, b, c]:
+				tool.set_uv(Vector2(at.x, -at.y).rotated(turned) * across)
 				tool.add_vertex(Vector3(at.x, 0.002 * (index % 3), at.y))
 		var instance := MeshInstance3D.new()
 		instance.mesh = tool.commit()
-		var tile: Material = main.models.tile(str(rooms[index].get("floor", "")))
-		instance.material_override = tile if tile != null else coloured(false)
+		instance.material_override = floor_tile(tile) if tile != null else coloured(false)
 		add(instance)
 
 
@@ -420,10 +456,10 @@ func wall_of(wall: Dictionary, openings: Array) -> void:
 	# faces differ is two halves, one each. Each piece is pickable.
 	var own := str(wall.get("finish", "")) != "" or not (wall.get("bands", []) as Array).is_empty()
 	var dressing := func(at: float, side: float) -> Array:
-		var owner: Dictionary = wall
-		if not own:
-			var point: Vector3 = frame_of["start"] + frame_of["along"] * at + frame_of["across"] * side * (thick / 2.0 + 0.05)
-			owner = main.plan.room_at(Vector2(point.x, point.z) * 100.0)
+		# A face looking out of the house (into no room) is plain, the wall's own finish or not.
+		var point: Vector3 = frame_of["start"] + frame_of["along"] * at + frame_of["across"] * side * (thick / 2.0 + 0.05)
+		var room: Dictionary = main.plan.room_at(Vector2(point.x, point.z) * 100.0)
+		var owner: Dictionary = (wall if not room.is_empty() else {}) if own else room
 		return [str(owner.get("finish" if own else "walls", "")), (owner.get("bands" if own else "wall_bands", []) as Array).map(func(band: Dictionary) -> Array:
 			return [Plan.number(band, "from", 0.0) / 100.0, Plan.number(band, "to", 0.0) / 100.0, str(band.get("finish", ""))])]
 	# The stretches of a piece along which its faces look into the same rooms: one long wall behind a
@@ -435,7 +471,7 @@ func wall_of(wall: Dictionary, openings: Array) -> void:
 		var cut := from
 		var last: Array = faces_at.call(from + 0.005)
 		var at := from + 0.05
-		while not own and at < to - 0.005:
+		while at < to - 0.005:
 			if faces_at.call(at) != last:
 				var low := at - 0.05
 				var high := at
@@ -513,7 +549,8 @@ func wall_of(wall: Dictionary, openings: Array) -> void:
 		# it is selected or under the pointer.
 		making["pickables"].append({"kind": "opening", "element": opening, "transform": middle, "half": gap / 2.0})
 		if opening.get("type") == "window" or bright:
-			shape(UNIT, gap, middle, Color(Look.YELLOW, 0.5) if bright else Color(Look.GLASS, 0.35))
+			var pane := shape(UNIT, gap, middle, Color(Look.YELLOW, 0.5) if bright else Color(Look.GLASS, 0.35))
+			making["pieces"].append([wall, pane, null, null, "mounted"])
 		# A door's leaf as the plan has it ("open": true unless false, or degrees): open, square to the
 		# wall from its hinge (or as far as its degrees), to the side the plan draws its swing; shut,
 		# in its opening. A sliding one
@@ -529,7 +566,14 @@ func wall_of(wall: Dictionary, openings: Array) -> void:
 			# Hung at the opening's start, or at its end ("hinge": "end"), the leaf reaching back.
 			var reach: Vector3 = frame_of["along"] * (-1.0 if opening.get("hinge", "") == "end" else 1.0)
 			var knob: bool = opening.get("handle", "") == "knob"
-			if opening.get("sliding", false):
+			if opening.get("sliding", false) and int(Plan.number(opening, "leaves", 1.0)) > 1:
+				# Each leaf on its own track across the wall, where it stands; each its own target.
+				var places := Plan.leaf_places(opening)
+				var each := half * 2.0 / places.size()
+				for index in places.size():
+					var track: Vector3 = frame_of["across"] * (index - (places.size() - 1) / 2.0) * 0.045
+					door_leaf(tool, frame_of["start"] + frame_of["along"] * (at - half + each * float(places[index])) + track, frame_of["along"], each, sill, top, count, false, false, opening, index)
+			elif opening.get("sliding", false):
 				var aside: float = half * 2.0 if open else 0.0
 				var front: Vector3 = frame_of["across"] * (thick / 2.0 + 0.03)
 				door_leaf(tool, frame_of["start"] + frame_of["along"] * (at - half - aside) + front, frame_of["along"], half * 2.0, sill, top, count, true, knob, opening)
@@ -559,7 +603,7 @@ func wall_of(wall: Dictionary, openings: Array) -> void:
 			door.mesh = tool.commit()
 			door.material_override = coloured(bright)
 			add(door)
-			making["pieces"].append([wall, door, door.material_override, faint_of(door.material_override)])
+			making["pieces"].append([wall, door, null, null, "mounted"])
 		elif opening.get("type") == "opening" and str(opening.get("finish", "")) != "":
 			# A doorway with a "finish" framed in it, its architraves on both faces of the wall.
 			var tool := SurfaceTool.new()
@@ -574,7 +618,7 @@ func wall_of(wall: Dictionary, openings: Array) -> void:
 			var tile: Material = main.models.tile(str(opening["finish"]))
 			frame.material_override = tile if tile != null and not bright else coloured(bright)
 			add(frame)
-			making["pieces"].append([wall, frame, frame.material_override, faint_of(frame.material_override)])
+			making["pieces"].append([wall, frame, null, null, "mounted"])
 		if Plan.number(opening, "arch", 0.0) > 0.0:
 			arch_of(wall, frame_of, at, half, top, thick, Plan.number(opening, "arch", 0.0) / 100.0)
 		start = maxf(start, at + half)
@@ -621,19 +665,19 @@ func arch_of(wall: Dictionary, frame_of: Dictionary, at: float, half: float, top
 	var tile: Material = main.models.tile(str(wall.get("finish", "")))
 	voussoirs.material_override = tile if tile != null else coloured(false)
 	add(voussoirs)
-	making["pieces"].append([wall, voussoirs, voussoirs.material_override, faint_of(voussoirs.material_override)])
+	making["pieces"].append([wall, voussoirs, null, null, "mounted"])
 
 
 ## A door's leaf into a mesh: from its hinge along `way`, so wide, between two heights; its panels
 ## raised on both faces as render.py lays them (a six-panel door's rows), a lever handle (or a knob)
 ## on each face near its free edge. The leaf is its door's to the pointer: a click on it opens or
 ## shuts the door.
-func door_leaf(tool: SurfaceTool, hinge: Vector3, way: Vector3, width: float, bottom: float, top: float, count: int, handles: bool, knob := false, opening := {}) -> void:
+func door_leaf(tool: SurfaceTool, hinge: Vector3, way: Vector3, width: float, bottom: float, top: float, count: int, handles: bool, knob := false, opening := {}, leaf := -1) -> void:
 	var place := Transform3D(Basis(Vector3.UP, atan2(-way.z, way.x)), hinge + Vector3.UP * bottom)
 	var tall := top - bottom
 	if not opening.is_empty():
 		making["pickables"].append({"kind": "opening", "element": opening, "transform": place * Transform3D(Basis(), Vector3(width / 2.0, tall / 2.0, 0.0)),
-			"half": Vector3(width / 2.0, tall / 2.0, 0.04)})
+			"half": Vector3(width / 2.0, tall / 2.0, 0.04), "leaf": leaf})
 	add_box(tool, Vector3(0.0, 0.0, -0.02), Vector3(width, tall, 0.02), place, Furniture.WHITE)
 	if count > 0:
 		var columns := 1 if count in [1, 3] else 2
@@ -740,6 +784,29 @@ func item_of(item: Dictionary) -> void:
 	add(name_label(str(item.get("name", "")), Look.YELLOW, Vector3(at.x, lift + size_m.y + 0.12, at.y)))
 
 
+## The wall a thin piece hangs on (15 cm deep or less, its back at the wall's face: a curtain, a
+## shutter, a mirror), which goes with the wall when it is cut, as renders leave it out; else "".
+func hung_on(item: Dictionary) -> String:
+	var size_cm: Array = item.get("size", [60, 60, 60])
+	var depth := float(size_cm[1]) / 100.0 if size_cm.size() > 1 else 0.6
+	if depth > 0.15:
+		return ""
+	var turn := deg_to_rad(Plan.number(item, "rotation", 0.0))
+	var ahead := Vector2(-sin(turn), cos(turn))
+	var back := Plan.v2(item.get("at")) / 100.0 - ahead * depth / 2.0
+	for wall: Dictionary in main.plan.list("walls"):
+		var a := Plan.v2(wall.get("from")) / 100.0
+		var b := Plan.v2(wall.get("to")) / 100.0
+		var span := a.distance_to(b)
+		if span < 0.01:
+			continue
+		var way := (b - a) / span
+		var along := (back - a).dot(way)
+		if absf(ahead.dot(way)) < 0.3 and along >= -0.05 and along <= span + 0.05 and absf((back - a).cross(way)) <= Plan.number(wall, "thickness", 10.0) / 200.0 + 0.05:
+			return str(wall.get("id"))
+	return ""
+
+
 ## A piece's own surfaces to the pointer: a body of its mesh's triangles under its mesh, so that a
 ## click picks what is under it, not the box round it (an L-shaped sofa's empty corner).
 func collide(node: MeshInstance3D, pickable: Dictionary) -> void:
@@ -820,10 +887,15 @@ func _process(delta: float) -> void:
 	shown_yaw = lerp_angle(shown_yaw, yaw, ease)
 	shown_pitch = lerpf(shown_pitch, pitch, ease)
 	shown_distance = lerpf(shown_distance, distance, 1.0 - exp(-delta * 9.0))
-	camera.position = clear_of_walls(shown_target, shown_target + eye_offset(shown_yaw, shown_pitch, shown_distance))
+	var wished := shown_target + eye_offset(shown_yaw, shown_pitch, shown_distance)
+	# Kept in the room it stands in, the one it looks into; one outside it (come down outside the
+	# house, over the walls) stays there, the house's outside before it.
+	var standing: Dictionary = main.plan.room_at(Vector2(camera.position.x, camera.position.z) * 100.0)
+	var looking: Dictionary = main.plan.room_at(Vector2(shown_target.x, shown_target.z) * 100.0)
+	camera.position = clear_of_walls(shown_target, wished) if standing == looking else wished
 	camera.look_at(shown_target, Vector3.UP)
 	for part_key: String in overhead:
-		var under: bool = camera.position.y < overhead[part_key]
+		var under: bool = camera.position.y < overhead[part_key] and not cut_hidden.get(part_key, false)
 		for node: Node3D in parts.get(part_key, {}).get("nodes", []):
 			if node.visible != under:
 				node.visible = under
@@ -1159,7 +1231,7 @@ func release() -> void:
 				main.details.show_piece(drag["element"])
 			# A click on a door, not a drag: it opens or shuts.
 			elif drag["kind"] == "opening" and not drag.get("moved", false):
-				main.toggle_door(drag["element"])
+				main.toggle_door(drag["element"], int(drag.get("leaf", -1)))
 			main.edited(true)
 	drag = {}
 

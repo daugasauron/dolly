@@ -34,11 +34,12 @@ plan add KIND KEY=VALUE…  add one and print its id; KIND is wall, door, window
                         plan set i4 model=sofa_02; plan add item model=potted_plant_01 at=40,40
 plan rm ID…             remove elements (a wall takes its doors and windows); plan rm marks removes every mark
 plan shot [FILE]        a PNG of the plan and the 3D view as the person sees them, marks and all; read it to see it
-plan render [FILE] [from=X,Y[,H] to=X,Y[,H]] [quality=final]
+plan render [FILE] [from=X,Y[,H] to=X,Y[,H]] [quality=final|draft] [light=evening]
                         a realistic picture by Blender, which the app shows: from the 3D view's
                         camera, or from X,Y on the plan at H cm (160) towards X,Y at H (75);
-                        about a minute, a minute or two the first time; quality=final, for a
-                        picture to keep, takes twice the samples and about twice as long
+                        about two minutes, more the first time; quality=final, for a picture to
+                        keep, takes twice the samples and about twice as long, quality=draft half,
+                        for a quick look; light=evening lit by the lamps, the windows dark
 Values: numbers, x,y pairs, lists of numbers, or text. Each change is written to the file at once
 and shown in the app; the person's Ctrl+Z there undoes it.`;
 
@@ -239,11 +240,15 @@ function clashes(items) {
   return found;
 }
 
-// The stretches of a room's outline that no wall stands on (sampled every 5 cm, runs of 10 cm or
-// more): a hole in the walls, or a room open to the next one, which it names.
+// The stretches of a room's outline that no full wall stands on (sampled every 5 cm, runs of 10 cm
+// or more): a hole in the walls, a room open to the next one, which it names, or a room indoors
+// closed only by a low wall (under 2 m: a parapet, a balcony's railing) with the cold above it.
+// Only walls close a room: curtains and the other pieces never do.
 function gaps(plan) {
   const found = [];
-  const walled = (x, y) => plan.walls.some(wall => {
+  const LOW = 200;
+  const walls = room => plan.walls.filter(wall => room.outdoors || number(wall.height ?? 240) >= LOW);
+  const walledBy = (list, x, y) => list.some(wall => {
     const [ax, ay] = (wall.from ?? [0, 0]).map(number), [bx, by] = (wall.to ?? [0, 0]).map(number);
     const span = Math.hypot(bx - ax, by - ay);
     if (span < 0.5) return false;
@@ -253,6 +258,8 @@ function gaps(plan) {
   });
   for (const room of plan.rooms) {
     const pts = (room.points ?? []).map(p => [number(p[0]), number(p[1])]);
+    const full = walls(room);
+    const walled = (x, y) => walledBy(full, x, y);
     for (let i = 0; i < pts.length; i++) {
       const [a, b] = [pts[i], pts[(i + 1) % pts.length]];
       const span = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -268,7 +275,8 @@ function gaps(plan) {
           const [nx, ny] = [(b[1] - a[1]) / span * 8, -(b[0] - a[0]) / span * 8];
           const next = plan.rooms.find(other => other !== room && (inside(other.points ?? [], mx + nx, my + ny) || inside(other.points ?? [], mx - nx, my - ny)));
           const from = (d) => point([a[0] + (b[0] - a[0]) * d / span, a[1] + (b[1] - a[1]) * d / span]);
-          found.push(`  ${room.id} ${room.name ?? ""}: no wall from ${from(start - 5)} to ${from(at)}, ${Math.round(at - start + 5)} cm, ${next ? `open to ${next.id} ${next.name ?? ""}` : "open to nothing (a hole)"}`);
+          const low = walledBy(plan.walls, mx, my) ? " (only a wall under 2 m: open above it)" : "";
+          found.push(`  ${room.id} ${room.name ?? ""}: no wall from ${from(start - 5)} to ${from(at)}, ${Math.round(at - start + 5)} cm${low}, ${next ? `open to ${next.id} ${next.name ?? ""}` : "open to nothing (a hole)"}`);
         }
         start = null;
         if (done) break;
@@ -295,7 +303,7 @@ function show(path, plan) {
     lines.push(`  ${item.id}  ${item.name ?? ""}  at ${point(item.at)}  ${(item.size ?? []).map(round).join(" x ")}  rotation ${round(number(item.rotation))}${extra(item, ["id", "name", "at", "size", "rotation"])}`);
   }
   const open = gaps(plan);
-  if (open.length) lines.push("rooms' outlines with no wall (close a hole with a wall; a room open to the next may be meant):", ...open);
+  if (open.length) lines.push("rooms' outlines with no full wall (close a hole with a wall; a room open to the next may be meant):", ...open);
   const through = clashes(plan.items);
   if (through.length) lines.push("curtains through pieces (hang the curtain in front of the piece, or move it):", ...through);
   if (plan.notes.length) lines.push("notes:");
@@ -331,7 +339,7 @@ async function render(words) {
   const directory = "/tmp/home-planner";
   mkdirSync(join(directory, "render"), { recursive: true });
   const id = `${Date.now()}-${process.pid}`;
-  const named = words.filter(word => /^(from|to)=-?[\d.]+,-?[\d.]+(,-?[\d.]+)?$|^quality=final$/.test(word));
+  const named = words.filter(word => /^(from|to)=-?[\d.]+,-?[\d.]+(,-?[\d.]+)?$|^quality=(final|draft)$|^light=evening$/.test(word));
   const path = words.find(word => !word.includes("=")) ?? join(directory, "render", `render-${id}.png`);
   writeFileSync(join(directory, "render.request.part"), `${[id, path, ...named].join(" ")}\n`);
   renameSync(join(directory, "render.request.part"), join(directory, "render.request"));

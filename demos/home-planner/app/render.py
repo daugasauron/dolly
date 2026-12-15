@@ -107,7 +107,18 @@ WET = ("kitchen", "bath", "wash", "toilet", "wc", "shower", "laundry", "entrance
 
 def floor_of(room):
     name = room.get("floor") or ("tiles" if any(word in room.get("name", "").lower() for word in WET) else "floor")
-    return surface(name, (0.62, 0.55, 0.48) if name == "tiles" else (0.36, 0.23, 0.12), 0.45)
+    made = surface(name, (0.62, 0.55, 0.48) if name == "tiles" else (0.36, 0.23, 0.12), 0.45)
+    turn = room.get("floor_turn", 0)
+    if not turn or not made.node_tree.nodes.get("Mapping"):
+        return made
+    # Its "floor_turn" (degrees): the tile turned on the floor, planks the other way.
+    if (name, turn) not in TURNED:
+        TURNED[(name, turn)] = made.copy()
+        TURNED[(name, turn)].node_tree.nodes["Mapping"].inputs["Rotation"].default_value = (0, 0, -math.radians(turn))
+    return TURNED[(name, turn)]
+
+
+TURNED = {}
 
 
 GLASS = material("Glass", (0.0, 0.0, 0.0), glass=True)  # no colour of its own: what is behind it, and its reflections
@@ -159,12 +170,40 @@ eye, aim = (view["position"][0], view["position"][2]), (view["target"][0], view[
 tops = max([wall.get("height", 240) for wall in plan.get("walls", [])] or [240]) / 100
 inside = view["position"][1] < tops and in_room(*eye)
 
-# Walls: solid between and around their openings; windows hold glass. In the cutaway, a wall between
-# the eye and what it looks at is cut low, as the 3D view shows it faint, so the rooms behind show.
-def between(a, b):
-    across = (-(b[1] - a[1]), b[0] - a[0])
-    side = lambda point: (point[0] - a[0]) * across[0] + (point[1] - a[1]) * across[1]
-    return not inside and (side(eye) > 0) != (side(aim) > 0) and math.dist(eye, aim) > 0.3
+# Walls: solid between and around their openings; windows hold glass in their frames. From over the
+# walls, a wall between the eye and what it looks at is cut low, as the 3D view cuts it, so the
+# rooms behind show: all of it (its windows' sills too, its doors and what hangs on it go). From
+# outside under a wall's top it stands whole: the house's outside, its windows glass.
+def between(wall):
+    (ax, ay), (bx, by) = [(p[0] / 100, p[1] / 100) for p in (wall["from"], wall["to"])]
+    across = (-(by - ay), bx - ax)
+    side = lambda point: (point[0] - ax) * across[0] + (point[1] - ay) * across[1]
+    over = view["position"][1] >= wall.get("height", 240) / 100
+    return not inside and over and (side(eye) > 0) != (side(aim) > 0) and math.dist(eye, aim) > 0.3
+
+
+cut_walls = {wall["id"] for wall in plan.get("walls", []) if between(wall)}
+
+
+def hung_on(item):
+    """The wall a thin piece hangs on (15 cm deep or less, its back at the wall's face: a curtain, a
+    shutter, a mirror), which goes with the wall when it is cut; else None."""
+    width, depth = [v / 100 for v in (item.get("size") or [60, 60, 60])[:2]]
+    if depth > 0.15:
+        return None
+    turn = math.radians(item.get("rotation", 0))
+    ahead = (-math.sin(turn), math.cos(turn))
+    bx, by = item["at"][0] / 100 - ahead[0] * depth / 2, item["at"][1] / 100 - ahead[1] * depth / 2
+    for wall in plan.get("walls", []):
+        (ax, ay), (cx, cy) = [(p[0] / 100, p[1] / 100) for p in (wall["from"], wall["to"])]
+        span = math.hypot(cx - ax, cy - ay)
+        if span < 0.01:
+            continue
+        ux, uy = (cx - ax) / span, (cy - ay) / span
+        along, off = (bx - ax) * ux + (by - ay) * uy, abs((bx - ax) * uy - (by - ay) * ux)
+        if abs(ahead[0] * ux + ahead[1] * uy) < 0.3 and -0.05 <= along <= span + 0.05 and off <= wall.get("thickness", 10) / 200 + 0.05:
+            return wall["id"]
+    return None
 
 
 def finish(name):
@@ -176,7 +215,7 @@ for wall in plan.get("walls", []):
     length = math.hypot(bx - ax, by - ay) / 100
     if length < 0.01:
         continue
-    height = 0.15 if between((ax / 100, ay / 100), (bx / 100, by / 100)) else wall.get("height", 240) / 100
+    height = 0.15 if wall["id"] in cut_walls else wall.get("height", 240) / 100
     thick = wall.get("thickness", 10) / 100
     ux, uy = (bx - ax) / 100 / length, (by - ay) / 100 / length
     turn = math.atan2(uy, ux)  # about Blender's z, which is the app's y turned: plan y is Blender -y
@@ -186,7 +225,9 @@ for wall in plan.get("walls", []):
     # "wall_bands"); a wall whose faces differ is two halves, one for each.
     own = bool(wall.get("finish") or wall.get("bands"))
     def dressing(middle, side):
-        owner = wall if own else room_at(ax / 100 + ux * middle - uy * side * (thick / 2 + 0.05), ay / 100 + uy * middle + ux * side * (thick / 2 + 0.05)) or {}
+        # A face looking out of the house (into no room) is plain, the wall's own finish or not.
+        room = room_at(ax / 100 + ux * middle - uy * side * (thick / 2 + 0.05), ay / 100 + uy * middle + ux * side * (thick / 2 + 0.05))
+        owner = (wall if room else {}) if own else room or {}
         whole, bands = owner.get("finish" if own else "walls"), owner.get("bands" if own else "wall_bands", [])
         return (finish(whole) if whole else WALL), tuple((band.get("from", 0) / 100, band.get("to", 0) / 100, finish(band["finish"])) for band in bands if band.get("finish"))
     def layers(bottom, top, whole, bands):
@@ -199,7 +240,7 @@ for wall in plan.get("walls", []):
         to the centimetre)."""
         faces = lambda at: (dressing(at, 1), dressing(at, -1))
         cut, last, at = start, faces(start + 0.005), start + 0.05
-        while not own and at < end - 0.005:
+        while at < end - 0.005:
             if faces(at) != last:
                 low, high = at - 0.05, at
                 while high - low > 0.01:
@@ -233,9 +274,11 @@ for wall in plan.get("walls", []):
         sill = opening.get("sill", 0) / 100
         top = min(height, sill + opening.get("height", 205) / 100)
         piece(start, left, 0, height)
-        piece(left, right, 0, sill)
+        piece(left, right, 0, min(sill, height))
         piece(left, right, top, height)
-        if opening.get("type") == "window" and opening.get("blocks"):
+        if wall["id"] in cut_walls:
+            pass  # cut low: no glass, no frame
+        elif opening.get("type") == "window" and opening.get("blocks"):
             # Glass blocks ("blocks": their size in cm): frosted, in a grid of 1 cm joints.
             piece(left, right, sill, top, FROSTED, 0.08)
             size = opening["blocks"] / 100
@@ -368,6 +411,8 @@ for opening in plan.get("openings", []):
     # A door, or an opening with a "finish": a doorway framed in dark oak.
     if opening.get("type", "door") not in ("door", "opening") or not wall or opening.get("type") == "opening" and not opening.get("finish"):
         continue
+    if wall["id"] in cut_walls:
+        continue  # cut low with its wall
     (ax, ay), (bx, by) = [(point[0] / 100, point[1] / 100) for point in (wall["from"], wall["to"])]
     length = math.hypot(bx - ax, by - ay)
     if length < 0.01:
@@ -386,6 +431,18 @@ for opening in plan.get("openings", []):
     if opening.get("arch"):
         arch(ax, ay, ux, uy, at, half, top, wall, opening["arch"] / 100)
     if opening.get("type") == "opening":
+        continue
+    if opening.get("sliding") and opening.get("leaves", 1) > 1:
+        # Its leaves ("leaves"), each on its own track across the wall, where each stands ("slid"):
+        # shut in its own place, slid to the start, or the end ("stack": "end"), behind the one there.
+        count = int(opening["leaves"])
+        stack = count - 1 if opening.get("stack") == "end" else 0
+        slid = opening.get("slid") if isinstance(opening.get("slid"), list) else [open_] * count
+        each = 2 * half / count
+        for index in range(count):
+            place = stack if (slid[index] if index < len(slid) else open_) else index
+            start, track = at - half + each * place, (index - (count - 1) / 2) * 0.045
+            leaf((ax + ux * start + nx * track, ay + uy * start + ny * track), (ux, uy), each, sill, top, opening.get("panels", 0), made, False)
         continue
     if opening.get("sliding"):
         aside, front = (2 * half if open_ else 0), wall.get("thickness", 10) / 200 + 0.03
@@ -418,6 +475,8 @@ for opening in plan.get("openings", []):
 # Pieces: the real model (the app names its file, scale and turn) at its real size, the base of
 # its middle where it stands; others a box.
 for item in plan.get("items", []):
+    if hung_on(item) in cut_walls:
+        continue  # it goes with the wall it hangs on, cut low
     width, depth, tall = [v / 100 for v in (item.get("size") or [60, 60, 60])[:3]]
     x, y = item["at"][0] / 100, item["at"][1] / 100
     lift = item.get("elevation", 0) / 100

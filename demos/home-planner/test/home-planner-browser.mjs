@@ -49,7 +49,8 @@ const key = "sk-or-v1-home-planner-test-placeholder";
 const OPEN = "Open my plan.", LIST = "What is in the plan?", FIX = "Fix what I marked.", REAL = "Show a real model.",
   MADE = "Make a washing machine.", MINE = "Add the chair I may buy.", SEEN = "Make the sofa in my photos.",
   STAND = "Show me the room as I would stand in it.", PROCS = "Which programs run?",
-  HOW = "How does the render light a room?", PAINT = "Paint the box green.", NOTCH = "Cut a corner off the box.";
+  HOW = "How does the render light a room?", PAINT = "Paint the box green.", NOTCH = "Cut a corner off the box.",
+  OUTSIDE = "Show the house from outside.", DRAFT = "Render a quick picture of the living room.";
 
 // A real model as a catalog's server has one: a glTF cube 80 cm wide standing on the floor, its
 // texture a magenta JPEG, each file pinned in the catalog by its SHA-256 (which the app checks).
@@ -129,7 +130,9 @@ const plan = {
     { id: "w3", from: [400, 300], to: [0, 300], height: 250, thickness: 10 },
     { id: "w4", from: [0, 300], to: [0, 0], height: 250, thickness: 10 },
   ],
-  openings: [{ id: "o1", type: "door", wall: "w4", at: 150, width: 80, height: 205, sill: 0 }],
+  openings: [{ id: "o1", type: "door", wall: "w4", at: 150, width: 80, height: 205, sill: 0 },
+    { id: "o2", type: "window", wall: "w2", at: 150, width: 120, height: 120, sill: 90 },
+    { id: "o3", type: "door", wall: "w1", at: 280, width: 150, height: 205, sill: 0, sliding: true, leaves: 3, open: false }],
   rooms: [{ id: "r1", name: "Room", points: [[0, 0], [400, 0], [400, 300], [0, 300]] }],
   items: [{ id: "i1", name: "Box", at: [200, 150], size: [80, 80, 80], rotation: 0 }],
   notes: [], marks: [],
@@ -141,7 +144,7 @@ const parts = content => typeof content === "string" ? [{ type: "text", text: co
 const textOf = content => parts(content).map(part => part.text ?? "").join("");
 const imagesOf = content => parts(content).filter(part => part.type === "image_url").map(part => part.image_url.url);
 const lastPrompt = payload => payload.messages.findLastIndex(message => message.role === "user" &&
-  [OPEN, LIST, FIX, REAL, MADE, MINE, SEEN, STAND, PROCS, HOW, PAINT, NOTCH].some(said => textOf(message.content).startsWith(said)));
+  [OPEN, LIST, FIX, REAL, MADE, MINE, SEEN, STAND, PROCS, HOW, PAINT, NOTCH, OUTSIDE, DRAFT].some(said => textOf(message.content).startsWith(said)));
 const lastSaid = payload => textOf(payload.messages[lastPrompt(payload)]?.content ?? "");
 const toolResults = payload => payload.messages.slice(lastPrompt(payload) + 1).filter(message => message.role === "tool").map(message => textOf(message.content));
 
@@ -155,11 +158,13 @@ function next(payload) {
     : said.startsWith(MADE) ? [["bash", { command: "plan add item model=washing_machine at=330,240 && models get washing_machine 60,60,85" }]]
     : said.startsWith(MINE) ? [["bash", { command: "models add /home/dolly/plans/shop-chair.glb name=\"Shop chair\" category=chair size=80,80,80 && plan add item model=shop_chair at=90,220" }]]
     : said.startsWith(SEEN) ? [["bash", { command: "models make \"Green sofa\" kind=sofa size=200,90,80 colour=#30b040 material=fabric && plan add item model=green_sofa at=300,240" }]]
-    : said.startsWith(STAND) ? [["bash", { command: "plan set w1 finish=#2060e0 && plan set w2 finish=#2060e0 && plan set w3 finish=#2060e0 && plan set o1 panels=6 && plan render from=40,270 to=330,60,40 quality=final" }]]
+    : said.startsWith(STAND) ? [["bash", { command: "plan set w1 finish=#2060e0 && plan set w2 finish=#2060e0 && plan set w3 finish=#2060e0 && plan set w4 finish=#2060e0 && plan set o1 panels=6 && plan render from=40,270 to=330,60,40 quality=draft" }]]
     : said.startsWith(PROCS) ? [["bash", { command: "cat /proc/processes" }]]
     : said.startsWith(HOW) ? [["read", { path: "/usr/share/home-planner/app/render.py" }]]
     : said.startsWith(PAINT) ? [["bash", { command: "plan set i1 finish=#20c040" }]]
     : said.startsWith(NOTCH) ? [["bash", { command: "plan set i1 notch=40,40" }]]
+    : said.startsWith(DRAFT) ? [["bash", { command: "plan render from=60,450 to=400,100,100 quality=draft" }]]
+    : said.startsWith(OUTSIDE) ? [["bash", { command: "plan set w4 finish=#2060e0 && plan render from=620,150,150 to=200,150,120 quality=draft" }]]
     : [["bash", { command: "plan | grep Box && plan set w2 height=300 && plan rm marks && plan add chair at=330,60" }], ["bash", { command: "plan shot" }],
       ["read", { path: results[1]?.match(/(\S+\.png)/)?.[1] ?? "" }]];
   return steps[results.length];
@@ -217,7 +222,7 @@ for (const name of browsers) {
     ? await launchInstalledFirefox({ "dom.webgpu.allow-present-without-readback": false })
     : await chromium.launch({ channel: "chrome", headless: false,
       args: ["--no-sandbox", "--ozone-platform=x11", "--enable-unsafe-webgpu", "--use-angle=vulkan", "--enable-features=Vulkan,VulkanFromANGLE"] });
-  const deadline = setTimeout(() => void browser.close(), 600_000);
+  const deadline = setTimeout(() => void browser.close(), 1_800_000);
   const said = []; // the page's console, printed when the test fails
   try {
     const context = await browser.newContext({ viewport: { width: 1600, height: 900 } });
@@ -581,7 +586,70 @@ for (const name of browsers) {
     assert.ok(shutAlike < 0.005 && openAlike > 0.002, `a click on the open leaf in 3D shuts the door: ${shutAlike}, ${openAlike} (${JSON.stringify(leaf)})`);
     await page.mouse.click(doorAt.x, doorAt.y);
     await settled();
+    // Turned a quarter round (the right button), the eye west of the room over the walls: the door's
+    // wall is cut, and the door with it: shutting it from the plan changes nothing in 3D.
+    const turnBy = async by => {
+      const from = by > 0 ? view.x + 20 : view.x + view.width - 20; // the drag kept in the page
+      await page.mouse.move(from, view.y + 20);
+      await page.mouse.down({ button: "right" });
+      for (let step = 1; step <= 10; step++) { await page.mouse.move(from + by * step / 10, view.y + 20); await sleep(30); }
+      await page.mouse.up({ button: "right" });
+    };
+    await turnBy(262);
+    await sleep(2000); // the eye's height, shown in the corner a moment after a turn, gone
+    const westOpen = await settled();
+    await page.screenshot({ path: `build/home-planner-${name}-west-open.png` });
+    await page.mouse.click(doorAt.x, doorAt.y);
+    const westShut = await settled();
+    await page.screenshot({ path: `build/home-planner-${name}-west-shut.png` });
+    const cutDoor = await changed(westOpen, westShut);
+    assert.ok(cutDoor < 0.003, `a door in a cut wall is cut with it: shutting it changed ${cutDoor} of the 3D view`);
+    await page.mouse.click(doorAt.x, doorAt.y);
+    await turnBy(-262);
+    // A sliding door of three leaves: a click on the middle one's place in the plan slides it (the
+    // 3D view changes), and the plan keeps where each stands.
+    const leavesShut = await settled();
+    await page.mouse.click(room.left + 285 * perCm, room.top + 5 * perCm); // o3's middle leaf, on w1 at 280
+    const leafSlid = await changed(leavesShut, await settled());
+    assert.ok(leafSlid > 0.0005, `a click on a sliding door's leaf slides it: ${leafSlid}`);
+    const slidListed = await prompt(LIST, 1);
+    assert.match(slidListed.results[0], /o3 {2}door on w1 .*slid=\[true, true, false\]/, slidListed.results[0]);
 
+    // In the room (the plan framed and turned round, then in by the wheel), looking level (the right
+    // button, up), the eye stays in front of the wall behind it (the north one, nothing before it):
+    // going out with the wheel changes nothing. Then up over the walls, and a double click on nothing
+    // frames the plan again.
+    const tilt = async by => {
+      await page.mouse.move(view.x + 20, view.y + 20);
+      await page.mouse.down({ button: "right" });
+      for (let step = 1; step <= 10; step++) { await page.mouse.move(view.x + 20, view.y + 20 + by * step / 10); await sleep(30); }
+      await page.mouse.up({ button: "right" });
+    };
+    await page.mouse.dblclick(view.x + 20, view.y + 20);
+    await sleep(2000);
+    await turnBy(524);
+    await settled();
+    await page.mouse.move(view.x + view.width / 2, view.y + view.height / 2);
+    for (let notch = 0; notch < 16; notch++) { await page.mouse.wheel(0, -100); await sleep(150); }
+    await sleep(1000);
+    await tilt(-140);
+    // The pointer where the wheel turns, before the look: what it is over lights up. Out two notches
+    // to the wall behind, then two more.
+    await page.mouse.move(view.x + view.width / 2, view.y + view.height / 2);
+    for (let notch = 0; notch < 2; notch++) { await page.mouse.wheel(0, 100); await sleep(200); }
+    await sleep(2000); // the eye's height, shown in the corner a moment after a turn, gone
+    const standing = await settled();
+    await page.screenshot({ path: `build/home-planner-${name}-in-room.png` });
+    for (let notch = 0; notch < 2; notch++) { await page.mouse.wheel(0, 100); await sleep(200); }
+    const backedOff = await changed(standing, await settled());
+    await page.screenshot({ path: `build/home-planner-${name}-backed-off.png` });
+    assert.ok(backedOff < 0.01, `going out at eye level stops at the wall behind: ${backedOff}`);
+    for (let press = 0; press < 80; press++) { await page.keyboard.press("e"); await sleep(40); }
+    await turnBy(-524);
+    await sleep(1500);
+    await page.mouse.dblclick(view.x + 20, view.y + 20);
+    await sleep(2000);
+    await settled();
     // The box moved in 3D with the left button: where it is, by what changes when it is chosen in
     // the plan (nothing chosen, then the box); the lower half of that, under its name.
     await page.mouse.click(room.left + (room.right - room.left) * 0.9, room.top + (room.bottom - room.top) * 0.12);
@@ -767,6 +835,21 @@ for (const name of browsers) {
     await say("undo");
     await sleep(2500);
     await say("undo");
+    // From outside, under the walls' tops, the house's outside: the test room's east wall whole, its
+    // outside face plain, and its window a pane of glass in its frame, the far wall (made blue) seen
+    // through it.
+    const near = await settled();
+    const fromOutside = await prompt(OUTSIDE, 1, 300_000);
+    assert.match(fromOutside.results[0], /render: scene in [\d.]+ s/, fromOutside.results[0]);
+    await until(async () => await changed(near, await look()) > 0.3, "the picture from outside over the 3D view", 60_000);
+    await page.screenshot({ path: `build/home-planner-${name}-outside.png` });
+    const WALL_BLUE = "b > 110 && b > r + 50 && b > g + 20";
+    const band = (from, to) => ({ x: view.x + view.width * from, y: view.y + view.height * 0.3, width: view.width * (to - from), height: view.height * 0.3 });
+    const wallSide = await count(band(0.18, 0.31), WALL_BLUE), windowMiddle = await count(band(0.43, 0.57), WALL_BLUE);
+    assert.ok(wallSide.share < 0.1 && windowMiddle.share > 0.3, `from outside the wall stands, its window glass: ${JSON.stringify(wallSide)} ${JSON.stringify(windowMiddle)}`);
+    await page.mouse.click(1600 - 10 - 30, 900 - 10 - 18); // Back to 3D, at the picture's bottom right
+    await sleep(1500);
+    await settled();
     await sleep(2500);
     await page.mouse.click(pane.x, pane.y);
     const field = await settled();
@@ -819,44 +902,22 @@ for (const name of browsers) {
     const undone = await prompt(LIST, 1);
     assert.equal(plants(undone.results[0]), plants(relisted.results[0]) - 1, `undo took the plant away: ${undone.results[0]}`);
 
-    // Looking level (the right button, up) with the eye brought down under the walls' tops (Q, to the
-    // floor), the eye stays in front of the wall behind it: going further out with the wheel changes
-    // nothing. Then up over the walls, looking down, and a double click on nothing frames the plan.
-    const tilt = async by => {
-      await page.mouse.move(empty.x, empty.y);
-      await page.mouse.down({ button: "right" });
-      for (let step = 1; step <= 10; step++) { await page.mouse.move(empty.x, empty.y + by * step / 10); await sleep(30); }
-      await page.mouse.up({ button: "right" });
-    };
-    await tilt(-170);
-    await page.mouse.move(view.x + view.width / 2, view.y + view.height / 2);
-    for (let press = 0; press < 100; press++) { await page.keyboard.press("q"); await sleep(40); }
-    await sleep(2000);
-    const standing = await settled();
-    for (let notch = 0; notch < 3; notch++) { await page.mouse.wheel(0, 100); await sleep(200); }
-    const backedOff = await changed(standing, await settled());
-    assert.ok(backedOff < 0.01, `going out at eye level stops at the wall behind: ${backedOff}`);
-    for (let notch = 0; notch < 3; notch++) { await page.mouse.wheel(0, -100); await sleep(200); }
-    for (let press = 0; press < 120; press++) { await page.keyboard.press("e"); await sleep(40); }
-    await tilt(170);
-    await sleep(1500);
-    await page.mouse.dblclick(empty.x, empty.y);
-    await sleep(2000);
-    await settled();
-
-    // Render: Blender comes into the session from this server's package index (amy install
-    // blender) and renders the 3D view's camera; its picture covers the 3D view until clicked.
-    // While it works, the busy line over the 3D view says so (yellow on the panel), until the picture.
+    // Render: Blender renders a camera, as Render does the 3D view's (a draft of the example's living
+    // room at eye level, which the agent asks for: the same path at half the samples, which comes on a
+    // machine loaded by a round, and a picture unlike the 3D view from above); it covers the 3D view
+    // until clicked. While it works, the busy line over the 3D view says so (yellow on the panel),
+    // until the picture. Render itself is clicked below, and cancelled.
     const scene = await settled();
     const renderAsked = Date.now();
     const renderButton = { x: 1600 - 12 - 80 - 6 - 80 - 6 - 80 - 6 - 40, y: 32 };
     const busyLine = { x: 481, y: 458, width: 1119, height: 42 }, YELLOW = "r > 200 && g > 180 && b < 140";
     const busy = async () => (await count(busyLine, YELLOW)).found > 40;
-    await page.mouse.click(renderButton.x, renderButton.y);
-    await until(busy, "the busy line while Blender comes in and renders", 30_000);
+    const drafted = prompt(DRAFT, 1, 900_000);
+    await until(busy, "the busy line while Blender renders", 60_000);
     await page.screenshot({ path: `build/home-planner-${name}-busy.png` });
-    await until(async () => await changed(scene, await look()) > 0.3, "Blender's picture over the 3D view", 300_000);
+    await until(async () => await changed(scene, await look()) > 0.3, "Blender's picture over the 3D view", 900_000);
     const rendered = (Date.now() - renderAsked) / 1000;
+    assert.match((await drafted).results[0], /render: scene in [\d.]+ s, Cycles in [\d.]+ s, 1280x\d+, 32 samples/, "a draft: half the samples");
     await page.screenshot({ path: `build/home-planner-${name}-render.png` });
     await until(async () => !await busy(), "the busy line gone once the picture shows", 5_000);
     // A click leaves the picture; the pen draws on it; Back to 3D, at its bottom right, asks first
@@ -926,8 +987,8 @@ for (const name of browsers) {
     // person's own catalog on the floor (this server has none of the image catalog's textures); a
     // click shows the view again.
     const room3d = await settled();
-    const stand = await prompt(STAND, 1, 300_000);
-    assert.match(stand.results[0], /render: scene in [\d.]+ s, Cycles in [\d.]+ s, 1280x\d+, 64 samples/, stand.results[0]);
+    const stand = await prompt(STAND, 1, 600_000);
+    assert.match(stand.results[0], /render: scene in [\d.]+ s, Cycles in [\d.]+ s, 1280x\d+, 32 samples/, stand.results[0]);
     await until(async () => await changed(room3d, await look()) > 0.5, "the eye-level picture over the 3D view", 60_000);
     // The walls' finish, blue, which the model gave three of them before the render (and a door its
     // panels).

@@ -450,8 +450,9 @@ func release(point: Vector2) -> void:
 				# A click on a piece, not a drag: its card.
 				main.details.show_piece(drag["element"])
 			elif kind == "opening" and to_plan(point).distance_to(drag["start"]) < 2.0:
-				# A click on a door, not a drag: it opens or shuts.
-				main.toggle_door(drag["element"])
+				# A click on a door, not a drag: it opens or shuts; on a sliding door of several
+				# leaves, the leaf whose place it is slides.
+				main.toggle_door(drag["element"], leaf_at(drag["element"], to_plan(point)))
 			main.edited(true)
 	drag = {}
 	redraw()
@@ -625,6 +626,20 @@ func draw_wall(wall: Dictionary) -> void:
 		start = maxf(start, gap.y)
 
 
+## Which of a sliding door's leaves has its place under a point of the plan (in leaves' widths from
+## the opening's start); -1 for another door.
+func leaf_at(opening: Dictionary, at: Vector2) -> int:
+	var count := int(Plan.number(opening, "leaves", 1.0))
+	var wall: Dictionary = main.plan.wall_of(opening)
+	if count < 2 or wall.is_empty():
+		return -1
+	var ends := wall_line(wall)
+	var along := (ends[1] - ends[0]).normalized()
+	var width := Plan.number(opening, "width", 80.0)
+	var from := (at - (opening_middle(opening) - along * width / 2.0)).dot(along)
+	return clampi(int(floor(from / width * count)), 0, count - 1)
+
+
 func draw_opening(opening: Dictionary) -> void:
 	var wall: Dictionary = main.plan.wall_of(opening)
 	if wall.is_empty():
@@ -647,7 +662,15 @@ func draw_opening(opening: Dictionary) -> void:
 			var colour := Look.YELLOW if chosen else Look.GREY
 			var angle := Plan.opened(opening)
 			var open := angle > 0.0
-			if opening.get("sliding", false):
+			if opening.get("sliding", false) and int(Plan.number(opening, "leaves", 1.0)) > 1:
+				# Its leaves, each on its own track across the wall, where each stands.
+				var places := Plan.leaf_places(opening)
+				var each := width / places.size()
+				for index in places.size():
+					var track := along.orthogonal() * (index - (places.size() - 1) / 2.0) * 4.5
+					var from := a + along * each * float(places[index]) + track
+					draw_line(to_screen(from), to_screen(from + along * each), colour, 3.0)
+			elif opening.get("sliding", false):
 				# Its panel in front of the wall, in the opening or slid beside it.
 				var aside := along * (width if open else 0.0)
 				draw_line(to_screen(a - aside - half * 1.6), to_screen(b - aside - half * 1.6), colour, 3.0)

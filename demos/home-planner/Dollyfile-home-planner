@@ -40,10 +40,10 @@ INSTALL /Dollyfile-amy 182fd2993b6c5a7333819a907eec79c303f262b6a6afc7d8ca1eb0cd0
 # The app: a Godot project of scripts, which godot runs from its folder.
 SOURCE /dist/static/home-planner/project.godot 34cab3d1a1e8ec42fc2c1b6c655678e16f6cc69f626004cc4806c0a94dfe0fb2 /usr/share/home-planner/app/project.godot
 SOURCE /dist/static/home-planner/main.tscn 8fcb78b30d7faea215f59b82ad41c4a1ee6857c6072ab5c66644553d24f9d27e /usr/share/home-planner/app/main.tscn
-SOURCE /dist/static/home-planner/main.gd d049fc6bdc73d30d42f8dd53df3b57567eaadea6d6488a9ff0323539518c9a2f /usr/share/home-planner/app/main.gd
-SOURCE /dist/static/home-planner/plan.gd 1b86d1e9f8c0a3d81817479cc5e952a72821438029ae4ce52c623dca2a936e76 /usr/share/home-planner/app/plan.gd
-SOURCE /dist/static/home-planner/plan_view.gd 72e79bafb671229837fc79e77c0d25e93a19238fec0ca113d77dc70d4c0df701 /usr/share/home-planner/app/plan_view.gd
-SOURCE /dist/static/home-planner/view_3d.gd 9476029bee636e990dc93f6eb01910d2ecb857c32793efd1a5bb827b9f38c148 /usr/share/home-planner/app/view_3d.gd
+SOURCE /dist/static/home-planner/main.gd a12cbbafcc5f75b705f57e8d3b1d9f45c830ce4e50a046020acd8b2839a6206d /usr/share/home-planner/app/main.gd
+SOURCE /dist/static/home-planner/plan.gd ee38499f26db5ea8b35029d8bcebd3e2bd8b6294877145f6ae2b75917583c608 /usr/share/home-planner/app/plan.gd
+SOURCE /dist/static/home-planner/plan_view.gd 0dd4e0c2496f58e8623c738d7d91c8a17749079fb6ddcbbe6f8de0bca006c5b6 /usr/share/home-planner/app/plan_view.gd
+SOURCE /dist/static/home-planner/view_3d.gd c3984475d6b093fcbc336eb9f84cdb0b7c853cdf1d9414bfa6f972660cc87b19 /usr/share/home-planner/app/view_3d.gd
 SOURCE /dist/static/home-planner/agent.gd a9a3aa00ac40e5edfecd8d105cdcf2e4db56232df5a5475a18d9024208bdfce6 /usr/share/home-planner/app/agent.gd
 SOURCE /dist/static/home-planner/look.gd 3fe35014bf6105919180d42cc14ef3657eec35c16b0733b5b63456899b5d6a71 /usr/share/home-planner/app/look.gd
 SOURCE /dist/static/home-planner/furniture.gd 7e48b338802a26263982becb888937a1706ff893709062b4c4c60105137aa34b /usr/share/home-planner/app/furniture.gd
@@ -55,8 +55,8 @@ SOURCE /dist/static/home-planner/example.json 6edb381c5e25dd6105d9cc181782c7c196
 SOURCE /dist/static/home-planner/catalog.json 53da72a2525e7d7fedffead42443f6062e3465c4940cfb8b5dc193a7cbdadaf7 /usr/share/home-planner/app/catalog.json
 SOURCE /dist/static/home-planner/models.gd 4b75b7893f425d8fbd033a24cca0ed3b1cc8d64974514717ef9b638978b7b538 /usr/share/home-planner/app/models.gd
 # Renders: the scene Blender builds from the plan (render.py), and the app's side of them.
-SOURCE /dist/static/home-planner/render.py 7a3babf62e5fa251c8d0e60a72c81fc764e841bba3aab99d551895097db9744e /usr/share/home-planner/app/render.py
-SOURCE /dist/static/home-planner/renders.gd ee85105513cc85e9d342616edd2d3ae5137b9262690344591a7a84dc82c3328d /usr/share/home-planner/app/renders.gd
+SOURCE /dist/static/home-planner/render.py b323327ac3363acf14193afe1ee7ad9f137315289bbda3eceeac949ad51bf199 /usr/share/home-planner/app/render.py
+SOURCE /dist/static/home-planner/renders.gd 106cfa79a0fb8f1e9ff39f7ccd96cd5cd36a10c891888375a25b1012ec201b68 /usr/share/home-planner/app/renders.gd
 SOURCE /dist/static/home-planner/busy.gd a5670eaa8809b520f2802d690568a6480e14f293e42ba55fd3b83d69d49332c6 /usr/share/home-planner/app/busy.gd
 SOURCE /dist/static/home-planner/details.gd e34e411f440caf3da8331e93bdec57a5ea2715a280572a1d5400d156158f74dd /usr/share/home-planner/app/details.gd
 SOURCE /dist/static/home-planner/tiles.gd dd6e7ab5d2ae7968e46c2f66fffefede83ad4ab64725b4a7105539773c5aea08 /usr/share/home-planner/app/tiles.gd
@@ -68,7 +68,7 @@ SOURCE /dist/static/home-planner/convert.py 2d45eaed71b18a7fb4e55cac3725d7c49b5c
 FOLDER /usr/share/home-planner/app
 
 # The agent's tools.
-SOURCE /dist/static/home-planner/plan b4e3c478aeac556aa994c0a3a62987182e307bc8de50f8c0118e0cbb7ec9ddce /usr/bin/plan
+SOURCE /dist/static/home-planner/plan 552872322beaeb03fa2a2e9ce13c1de1a1af2b892dcfe3c2bfc773a3b8890831 /usr/bin/plan
 FILE /usr/bin/plan
 EXPORTS TOOL plan
 SOURCE /dist/static/home-planner/models 26a0c161a2f462a2445a70d2f9b56aa2a497d52c6dd244a43ef2aada0b3828aa /usr/bin/models

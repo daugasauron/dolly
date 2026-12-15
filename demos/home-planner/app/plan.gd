@@ -113,6 +113,20 @@ static func opened(opening: Dictionary) -> float:
 	return deg_to_rad(clampf(number(opening, "open", 90.0), 0.0, 180.0))
 
 
+## A sliding door's leaves ("leaves": how many, each on its own track): where each stands, in leaves'
+## widths from the opening's start: shut in its own place, slid ("slid": true or false for each,
+## else the door's "open") to the start, or to the end ("stack": "end"), behind the one there.
+static func leaf_places(opening: Dictionary) -> Array:
+	var count := maxi(1, int(number(opening, "leaves", 1.0)))
+	var stack := count - 1 if opening.get("stack", "") == "end" else 0
+	var slid: Variant = opening.get("slid", [])
+	var places := []
+	for index in count:
+		var open: bool = (slid as Array)[index] == true if slid is Array and index < (slid as Array).size() else opened(opening) > 0.0
+		places.append(stack if open else index)
+	return places
+
+
 func wall_of(opening: Dictionary) -> Dictionary:
 	for wall: Dictionary in data["walls"]:
 		if wall.get("id") == opening.get("wall"):
