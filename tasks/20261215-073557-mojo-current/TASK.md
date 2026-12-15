@@ -128,3 +128,27 @@ buffers beside its bytes, which a WebGPU one follows.
 - The build is now two stages: `mojo-compiler` (the compiler and standard library, half an hour)
   and the `mojo` package over it (MAX's packages and the runtime, minutes), so that Part B's
   iterations do not rebuild the compiler.
+## Part A built (lane A, 15 December, 10:30)
+
+`feature/mojo-current`: Mojo 1.2.0 (527d069e+dolly) built in Dolly by its own cc. 1.2.0 needed two
+more changes: two new pure virtuals of `TargetTraits`, and Crashpad's init signature. The compiler
+stage takes 18 to 20 minutes. Upstream's `max` and `layout` are unchanged; the package precompiles
+them in 11 and 24 seconds. aretha's `test/cpu.mojo` builds as written and passes. Its C ABI
+(`mojo build --emit object abi.mojo`, `ar`, `cc … -laretha`) gives the right pixels from C.
+
+`+simd128` is the target's default. aretha's frame, median µs over 30 frames, two of three runs
+after the first (evidence-2026-12-15/mojo/aretha-cpu-simd*.txt):
+
+| | fill | copy2 | over | thumb | masks |
+|---|---|---|---|---|---|
+| Chrome, scalar (`--target-features -simd128`) | 135–150 | 245–265 | 2355–2455 | 95–100 | 380–400 |
+| Chrome, simd128 | 90 | 170–175 | 735–745 | 85–90 | 145 |
+| Donna (wasmtime), scalar | 285 | 567 | 3124 | 96 | 519 |
+| Donna (wasmtime), simd128 | 684 | 311 | 727 | 85 | 147 |
+
+- `+relaxed-simd` matched simd128 within noise: LLVM used one relaxed instruction in the whole
+  program. It is not a default.
+- Fill is slower with SIMD only under wasmtime. The inner loop is one `v128.store` per 4 pixels,
+  its splat hoisted out of the loop. Cranelift's cost per iteration dominates: a fill 8 vectors
+  wide per step takes 148 µs there. In V8, SIMD fill is faster than scalar, and the wider step
+  gains little (75–110 µs).
