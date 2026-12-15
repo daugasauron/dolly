@@ -162,7 +162,7 @@ function next(payload) {
     : said.startsWith(PROCS) ? [["bash", { command: "cat /proc/processes" }]]
     : said.startsWith(HOW) ? [["read", { path: "/usr/share/home-planner/app/render.py" }]]
     : said.startsWith(PAINT) ? [["bash", { command: "plan set i1 finish=#20c040" }]]
-    : said.startsWith(NOTCH) ? [["bash", { command: "plan set i1 notch=40,40" }]]
+    : said.startsWith(NOTCH) ? [["bash", { command: "plan set i1 notch=-40,40" }]]
     : said.startsWith(DRAFT) ? [["bash", { command: "plan render from=60,450 to=400,100,100 quality=draft" }]]
     : said.startsWith(OUTSIDE) ? [["bash", { command: "plan set w4 finish=#2060e0 && plan render from=620,150,150 to=200,150,120 quality=draft" }]]
     : [["bash", { command: "plan | grep Box && plan set w2 height=300 && plan rm marks && plan add chair at=330,60" }], ["bash", { command: "plan shot" }],
@@ -845,7 +845,8 @@ for (const name of browsers) {
     await until(async () => (await count(view, GREEN)).found > 500, "the box in its green finish in 3D", 30_000);
     // A piece is picked by its own surfaces: an L cut from the box (its notch), a click where the
     // corner was (where the box's green left, what was behind it showing now) chooses nothing, the
-    // box green as it was. The plan framed first (a double click on nothing), its front to the eye.
+    // box green as it was. The plan framed first (a double click on nothing), its front to the eye;
+    // the corner cut is the front's left, in the room (the box was moved half through the east wall).
     await page.mouse.dblclick(view.x + 20, view.y + 20);
     await sleep(2000);
     const whole = await settled();
