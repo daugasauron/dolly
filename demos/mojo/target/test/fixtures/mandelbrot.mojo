@@ -15,14 +15,16 @@ comptime MAX_ITERATIONS = 200
 
 def mandelbrot(
     counts: Pointer[Int32, MutAnyOrigin],
-    width: Int,
-    height: Int,
+    columns: Int32,
+    rows: Int32,
     min_x: Float32,
     min_y: Float32,
     scale_x: Float32,
     scale_y: Float32,
 ):
     """Escape time of one point of the plane per thread."""
+    var width = Int(columns)
+    var height = Int(rows)
     var column = block_idx.x * block_dim.x + thread_idx.x
     var row = block_idx.y * block_dim.y + thread_idx.y
     if column >= width or row >= height:
@@ -44,9 +46,10 @@ def matmul(
     a: Pointer[Float32, MutAnyOrigin],
     b: Pointer[Float32, MutAnyOrigin],
     c: Pointer[Float32, MutAnyOrigin],
-    n: Int,
+    length: Int32,
 ):
     """One element of c = a b per thread, n by n."""
+    var n = Int(length)
     var column = block_idx.x * block_dim.x + thread_idx.x
     var row = block_idx.y * block_dim.y + thread_idx.y
     if column >= n or row >= n:
@@ -62,8 +65,8 @@ def main() raises:
     var counts = ctx.enqueue_create_buffer[DType.int32](WIDTH * HEIGHT)
     ctx.enqueue_function[mandelbrot](
         counts,
-        WIDTH,
-        HEIGHT,
+        Int32(WIDTH),
+        Int32(HEIGHT),
         Float32(-2.2),
         Float32(-1.2),
         Float32(3.2 / WIDTH),
@@ -92,7 +95,7 @@ def main() raises:
     a.enqueue_copy_from(av.unsafe_ptr())
     b.enqueue_copy_from(bv.unsafe_ptr())
     ctx.enqueue_function[matmul](
-        a, b, c, n, grid_dim=Dim(3, 3), block_dim=Dim(8, 8)
+        a, b, c, Int32(n), grid_dim=Dim(3, 3), block_dim=Dim(8, 8)
     )
     var cv = to_host(ctx, c)
     var wrong = 0

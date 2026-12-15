@@ -65,10 +65,10 @@ index 9eaa6a2..03ca3bc 100644
    }
 diff --git a/Mojo/lib/Compiler/ObjectCompiler/Target/Dolly/DollyBackend.cpp b/Mojo/lib/Compiler/ObjectCompiler/Target/Dolly/DollyBackend.cpp
 new file mode 100644
-index 0000000..e85b539
+index 0000000..7d51740
 --- /dev/null
 +++ b/Mojo/lib/Compiler/ObjectCompiler/Target/Dolly/DollyBackend.cpp
-@@ -0,0 +1,1663 @@
+@@ -0,0 +1,1696 @@
 +//===----------------------------------------------------------------------===//
 +// Added for Dolly, a POSIX-like userspace for wasm64 in the browser.
 +//
@@ -1117,6 +1117,34 @@ index 0000000..e85b539
 +  }
 +
 +  /// The value of a call, or empty for one that is only dropped.
++  /// Whether the f32 `value` is of one of the classes of `mask`, as
++  /// llvm.is.fpclass tests (FPClassTest), from its bits.
++  static std::string floatClass(const std::string &value, uint64_t mask) {
++    std::string bits = "bitcast<u32>(" + value + ")";
++    std::string exponent = "((" + bits + " >> 23u) & 255u)";
++    std::string fraction = "(" + bits + " & 8388607u)";
++    std::string negative = "(" + bits + " >= 2147483648u)";
++    std::string finite = "(" + exponent + " != 0u && " + exponent + " != 255u)";
++    std::string subnormal = "(" + exponent + " == 0u && " + fraction + " != 0u)";
++    const std::pair<uint64_t, std::string> classes[] = {
++        {1, "(" + exponent + " == 255u && " + fraction + " != 0u && (" + bits +
++                " & 4194304u) == 0u)"},
++        {2, "(" + exponent + " == 255u && (" + bits + " & 4194304u) != 0u)"},
++        {4, "(" + bits + " == 4286578688u)"},
++        {8, "(" + negative + " && " + finite + ")"},
++        {16, "(" + negative + " && " + subnormal + ")"},
++        {32, "(" + bits + " == 2147483648u)"},
++        {64, "(" + bits + " == 0u)"},
++        {128, "(!" + negative + " && " + subnormal + ")"},
++        {256, "(!" + negative + " && " + finite + ")"},
++        {512, "(" + bits + " == 2139095040u)"}};
++    std::string test;
++    for (const auto &[bit, expression] : classes)
++      if (mask & bit)
++        test += (test.empty() ? "" : " || ") + expression;
++    return test.empty() ? "false" : "(" + test + ")";
++  }
++
 +  std::string call(const CallInst &instruction) {
 +    const Function *callee = instruction.getCalledFunction();
 +    if (!callee) {
@@ -1198,6 +1226,11 @@ index 0000000..e85b539
 +        return "bitcast<f32>((bitcast<u32>(" + argument(0) +
 +               ") & 2147483647u) | (bitcast<u32>(" + argument(1) +
 +               ") & 2147483648u))";
++      break;
++    case Intrinsic::is_fpclass:
++      if (auto *mask = dyn_cast<ConstantInt>(instruction.getOperand(1));
++          mask && instruction.getOperand(0)->getType()->isFloatTy())
++        return floatClass(argument(0), mask->getZExtValue());
 +      break;
 +    case Intrinsic::minnum: case Intrinsic::minimum: return real("min", 2);
 +    case Intrinsic::maxnum: case Intrinsic::maximum: return real("max", 2);

@@ -14,8 +14,9 @@ def saxpy(
     y: Pointer[Float32, MutAnyOrigin],
     result: Pointer[Float32, MutAnyOrigin],
     a: Float32,
-    n: Int,
+    length: Int32,
 ):
+    var n = Int(length)
     var i = global_idx.x
     if i < n:
         result[unsafe_offset=i] = a * x[unsafe_offset=i] + y[unsafe_offset=i]
@@ -32,7 +33,7 @@ def main() raises:
             host[i] = Float32(i)
     y.enqueue_fill(0.5)
     ctx.enqueue_function[saxpy](
-        x, y, result, Float32(2), n, grid_dim=4, block_dim=256
+        x, y, result, Float32(2), Int32(n), grid_dim=4, block_dim=256
     )
     ctx.synchronize()
     var sums = to_host(ctx, result)

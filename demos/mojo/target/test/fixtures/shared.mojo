@@ -17,10 +17,11 @@ comptime BLOCK = 256
 def block_sum(
     values: Pointer[Float32, MutAnyOrigin],
     sums: Pointer[Float32, MutAnyOrigin],
-    n: Int,
+    length: Int32,
 ):
     """The sum of each block's values, folded in shared memory in eight
     steps with a barrier after each."""
+    var n = Int(length)
     var shared = stack_allocation[
         BLOCK, Float32, address_space=AddressSpace.SHARED
     ]()
@@ -69,7 +70,7 @@ def main() raises:
             host[i] = Float32(i % 97) - 40
             expected[i // BLOCK] += Float32(i % 97) - 40
     ctx.enqueue_function[block_sum](
-        values, sums, n, grid_dim=blocks, block_dim=BLOCK
+        values, sums, Int32(n), grid_dim=blocks, block_dim=BLOCK
     )
     var wrong = 0
     var got = to_host(ctx, sums)

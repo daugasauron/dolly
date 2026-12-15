@@ -47,6 +47,7 @@ FILE /tmp/mojo-gpu/gpu.c
      * prints. The launch's arguments come laid out so by max.gpu.host (_device_context_webgpu.mojo). */
     #define _GNU_SOURCE
     #include <dolly/gpu.h>
+    #include <dolly/runtime.h>
     #include <errno.h>
     #include <stdarg.h>
     #include <stdbool.h>
@@ -79,11 +80,11 @@ FILE /tmp/mojo-gpu/gpu.c
     
     static struct DeviceContext context;
     static dolly_gpu g;
-    static bool opened, batching, encoded;
+    static bool opened, batching, encoded, shown;
     static unsigned commands = 256;
     /* The first failure of a batch sent on the way, which the next call reports. */
     static const char *deferred;
-    static uint32_t surface[2], limits[6];
+    static uint32_t limits[6];
     static char name[241];
     /* gpu@0's objects' ids, which rise; 0 is none. A buffer's must fit above a device pointer's
      * offset. */
@@ -149,12 +150,22 @@ FILE /tmp/mojo-gpu/gpu.c
       memcpy(record + 8, &id, 8);
     }
     
+    /* The scope is offscreen and has no size, which dolly_gpu_open cannot ask: a program that only
+     * computes takes nothing from the page, and its frames are shown once it presents (SHOW), each
+     * at its own size. OPEN's reply: the scope, a surface's width and height, the device's name. */
     static const char *open_device(void) {
       if (opened) return NULL;
-      int n = dolly_gpu_open(&g, 0, 0);
-      if (n < 0) return gpu_failure("WebGPU");
-      /* OPEN's reply: the scope, the surface's width and height, then the device's name. */
-      memcpy(surface, g.reply + 8, sizeof surface);
+      memset(&g, 0, sizeof g);
+      uint32_t flags = DOLLY_GPU_OPEN_OFFSCREEN;
+      memcpy(g.packet + 40, &flags, 4);
+      int64_t n = dolly_device_request(DOLLY_GPU_PROCESS_OP, DOLLY_GPU_VERSION, DOLLY_GPU_OPEN, DOLLY_GPU_CLOSE, 0,
+                                       &g.sequence, g.packet, 48, g.reply, sizeof g.reply);
+      if (n >= 0 && n < 16) n = -EPROTO;
+      if (n < 0) {
+        errno = (int)-n;
+        return gpu_failure("WebGPU");
+      }
+      memcpy(&g.scope, g.reply, 8);
       memcpy(name, g.reply + 16, n - 16 < 240 ? n - 16 : 240);
       if (dolly_gpu_capabilities(&g) < 72) return gpu_failure("WebGPU's limits");
       uint32_t features;
@@ -799,18 +810,16 @@ FILE /tmp/mojo-gpu/gpu.c
     /* --- present: Dolly's own ---------------------------------------------------------------------- */
     
     /* Shows a buffer of width by height pixels, RGBA (a pixel's red in its word's low byte, rows
-     * packed), on the surface, scaled to it: a triangle over the surface whose fragments read it. */
+     * packed), as a frame of that size: a triangle over it whose fragments read the buffer. */
     static const char present_code[] =
-      "struct Frame { width: u32, height: u32, surface_width: u32, surface_height: u32, first: u32 }\n"
+      "struct Frame { width: u32, first: u32 }\n"
       "@group(0) @binding(0) var<storage, read> pixels: array<u32>;\n"
       "@group(0) @binding(1) var<storage, read> frame: Frame;\n"
       "@vertex fn vertex(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {\n"
       "  return vec4f(f32(i & 1u) * 4.0 - 1.0, f32(i >> 1u) * 4.0 - 1.0, 0.0, 1.0);\n"
       "}\n"
       "@fragment fn fragment(@builtin(position) at: vec4f) -> @location(0) vec4f {\n"
-      "  let x = min(u32(at.x) * frame.width / frame.surface_width, frame.width - 1u);\n"
-      "  let y = min(u32(at.y) * frame.height / frame.surface_height, frame.height - 1u);\n"
-      "  return unpack4x8unorm(pixels[frame.first + y * frame.width + x]);\n"
+      "  return unpack4x8unorm(pixels[frame.first + u32(at.y) * frame.width + u32(at.x)]);\n"
       "}\n";
     
     const char *mojo_gpu_present(const struct DeviceContext *ctx, const struct DeviceBuffer *buffer, uint32_t width,
@@ -821,7 +830,7 @@ FILE /tmp/mojo-gpu/gpu.c
       if (!width || !height || (uint64_t)width * height * 4 > buffer->bytes || buffer->offset % 4)
         return failure("a present of %u x %u pixels from a buffer of %llu bytes", width, height,
                        (unsigned long long)buffer->bytes);
-      if (!surface[0] || !surface[1]) return failure("the page has no surface to show it on");
+      if (width > 4096 || height > 2304) return failure("a frame of %u x %u: the page shows at most 4096 x 2304", width, height);
       if (!presenter) {
         uint64_t shader = next_id++;
         room(24 + sizeof present_code);
@@ -829,18 +838,20 @@ FILE /tmp/mojo-gpu/gpu.c
         presenter = next_id++;
         room(40 + 14);
         dolly_gpu_pipeline(&g, presenter, shader, "vertex", "fragment", 0);
-        const char *error = new_buffer(&frame, 32);
+        const char *error = new_buffer(&frame, 8);
         if (error) return error;
       }
-      const uint32_t values[8] = {width, height, surface[0], surface[1], (uint32_t)(buffer->offset / 4)};
+      const uint32_t values[2] = {width, (uint32_t)(buffer->offset / 4)};
       write_words(frame, 0, values, sizeof values);
       uint64_t bound[2] = {buffer->id, frame};
       uint64_t group = group_for(presenter, 2, bound);
       room(64);
-      dolly_gpu_draw(&g, presenter, group, 3, 1, surface[0], surface[1], 0);
+      dolly_gpu_draw(&g, presenter, group, 3, 1, width, height, 0);
       encoded = true;
-      send();
-      return outcome();
+      if (send() || shown) return outcome();
+      /* The page shows the scope's frames from the next one on. */
+      shown = dolly_gpu_show(&g, 1) >= 0;
+      return shown ? NULL : gpu_failure("showing frames on the page");
     }
 
 SLOP cc -O2 -Wall -Wextra -Werror -c /tmp/mojo-gpu/gpu.c -o /tmp/mojo-gpu/gpu.o
