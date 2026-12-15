@@ -1,0 +1,119 @@
+"""The terminal's painting: a screen's dirty rows of cells as whitney draws, with their damage.
+
+libghostty-vt's render state says which rows changed, and each cell's text, colours and style
+(`ghostty.mojo` reads them into `Cell`s). Each dirty row is painted again whole:
+- the row in the default background;
+- runs of cells sharing another background, a fill each;
+- each cell's text from the glyph atlas;
+- underlines and strikethroughs;
+- the cursor over its cell.
+The damage is the dirty rows, and the cursor's row before and after it moved.
+"""
+
+from aretha import Compositor, Draw, Rect
+from whitney import Atlas, DrawList
+
+comptime UNDERLINE: UInt8 = 1
+comptime STRIKETHROUGH: UInt8 = 2
+comptime WIDE: UInt8 = 4  # The cell's text spans it and the next.
+comptime TAIL: UInt8 = 8  # The second half of a wide cell: nothing of its own.
+
+comptime BAR = 0  # libghostty-vt's cursor styles (GhosttyCursorStyle).
+comptime BLOCK = 1
+comptime UNDER = 2
+comptime HOLLOW = 3
+
+
+@fieldwise_init
+struct Cell(Copyable, Movable, TrivialRegisterPassable):
+    """A cell as it is drawn: inverse, faint and selection already applied to its colours."""
+
+    var text: UInt32  # Its codepoint, or 0 for none.
+    var fg: UInt32  # RGBA words, red in the low byte.
+    var bg: UInt32
+    var flags: UInt8
+
+
+@fieldwise_init
+struct Cursor(Copyable, Movable, TrivialRegisterPassable):
+    var column: Int
+    var row: Int  # -1 when it is not shown.
+    var style: Int
+    var colour: UInt32
+
+
+struct Painter(Movable):
+    """The terminal's cells, rows and cursor as draws: a cell is the font's advance wide and a line high."""
+
+    var atlas: Atlas
+    var cell_width: Int
+    var cell_height: Int
+    var baseline: Int  # From a row's top.
+    var background: UInt32
+    var last_cursor: Int  # The row the cursor was drawn in, or -1.
+
+    def __init__(out self, var atlas: Atlas, mut compositor: Compositor, background: UInt32) raises:
+        var m = atlas.glyph(compositor, ord("M"))
+        self.cell_width = (m.advance + 32) // 64
+        self.cell_height = atlas.font.line_height()
+        self.baseline = atlas.font.ascent
+        self.atlas = atlas^
+        self.background = background
+        self.last_cursor = -1
+
+    def row_rect(self, row: Int, columns: Int) -> Rect:
+        return Rect(0, row * self.cell_height, columns * self.cell_width, self.cell_height)
+
+    def row(mut self, mut compositor: Compositor, row: Int, cells: List[Cell], mut list: DrawList) raises:
+        """The row painted whole, its background first."""
+        var top = row * self.cell_height
+        list.rect(self.row_rect(row, len(cells)), self.background)
+        var column = 0
+        while column < len(cells):
+            var run = column
+            while run + 1 < len(cells) and cells[run + 1].bg == cells[column].bg:
+                run += 1
+            if cells[column].bg != self.background:
+                list.rect(Rect(column * self.cell_width, top, (run - column + 1) * self.cell_width, self.cell_height), cells[column].bg)
+            column = run + 1
+        for at in range(len(cells)):
+            ref cell = cells[at]
+            if cell.flags & TAIL:
+                continue
+            var left = at * self.cell_width
+            var span = self.cell_width * (2 if cell.flags & WIDE else 1)
+            if cell.text > 32:
+                var glyph = self.atlas.glyph(compositor, Int(cell.text))
+                if glyph.width > 0 and glyph.height > 0:
+                    list.add(Draw.mask(
+                        Rect(left + glyph.left, top + self.baseline + glyph.top, glyph.width, glyph.height),
+                        self.atlas.mask, cell.fg, glyph.x, glyph.y,
+                    ))
+            if cell.flags & UNDERLINE:
+                list.rect(Rect(left, top + self.cell_height - 2, span, 1), cell.fg)
+            if cell.flags & STRIKETHROUGH:
+                list.rect(Rect(left, top + self.cell_height // 2, span, 1), cell.fg)
+
+    def cursor(mut self, mut compositor: Compositor, cursor: Cursor, cell: Cell, mut list: DrawList) raises:
+        """The cursor over its cell, after the cell's row; a block shows the cell's text in the background colour."""
+        self.last_cursor = cursor.row
+        if cursor.row < 0:
+            return
+        var cell_rect = Rect(cursor.column * self.cell_width, cursor.row * self.cell_height, self.cell_width, self.cell_height)
+        if cursor.style == BLOCK:
+            list.rect(cell_rect, cursor.colour)
+            if cell.text > 32:
+                var glyph = self.atlas.glyph(compositor, Int(cell.text))
+                list.add(Draw.mask(
+                    Rect(cell_rect.x + glyph.left, cell_rect.y + self.baseline + glyph.top, glyph.width, glyph.height),
+                    self.atlas.mask, self.background, glyph.x, glyph.y,
+                ))
+        elif cursor.style == BAR:
+            list.rect(Rect(cell_rect.x, cell_rect.y, 2, cell_rect.height), cursor.colour)
+        elif cursor.style == UNDER:
+            list.rect(Rect(cell_rect.x, cell_rect.y + cell_rect.height - 2, cell_rect.width, 2), cursor.colour)
+        else:
+            list.rect(Rect(cell_rect.x, cell_rect.y, cell_rect.width, 1), cursor.colour)
+            list.rect(Rect(cell_rect.x, cell_rect.y + cell_rect.height - 1, cell_rect.width, 1), cursor.colour)
+            list.rect(Rect(cell_rect.x, cell_rect.y, 1, cell_rect.height), cursor.colour)
+            list.rect(Rect(cell_rect.x + cell_rect.width - 1, cell_rect.y, 1, cell_rect.height), cursor.colour)
