@@ -121,3 +121,26 @@ optional and list-only, or goes.
 - Phases 1 and 2 pass their tests: the kernel holds no policy, and one binary runs under three
   managers on both paths.
 - The tasks it changes (window-system, whitney, mojo-terminal, shared-gpu-surfaces) say so.
+
+## The owner's answers (15 December 2026)
+
+1. Round 11q takes 826dd4e74 unchanged, as the first shape: "ok".
+2. "The window manager can add a taskbar, but there should be no native concept of what a taskbar is in
+   aretha." No taskbar concept in aretha, whitney, tina or the kernel; a manager may draw or start one.
+3. Asked whether one path (always a window, `solo`) costs performance. Answer given: yes until Phase 3
+   for full-screen redraws (24-25 ms against 1.0 ms); removed by shared GPU surfaces (GPU) and direct
+   scanout (CPU: `solo` with one full-screen window has the kernel present that window's frame with no
+   copy through the manager). Recommended: `solo` as the one path, direct scanout in the same phase;
+   lease programs keep the lease until then. Awaiting the owner's word.
+4. "Why are we even talking about this? this is exactly the thing I feel should not be a part of the
+   core code." Back and insets are no concepts of the window contract: the browser's Back arrives as a
+   key; its meaning is the program's or the manager's.
+5. Paste as the chord plus a read of /dev/clip, text only, readable by any program: "ok".
+6. The PID in the state line: "Why?... no defaults like this, it should be possible to add this as a
+   customization outside these tools." Dropped.
+7. Popups and menus drawn inside the window, clipped at its edge: "Yes, unless they spawn a separate
+   program window."
+8. "Bake it in with tina. But make sure it's a LIBRARY not a program. The API should be treated as
+   such, with clear contracts and thought out APIs etc." The Dolly bindings (files, poll, /dev/win
+   records, /dev/clip, processes, time) are part of tina; tina has no command: a versioned library API
+   with documented contracts, stable signatures and explicit errors, and a C ABI where C needs it.
