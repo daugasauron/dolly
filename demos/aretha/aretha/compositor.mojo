@@ -3,102 +3,29 @@
 A draw is a fill of one colour, an image (opaque, copied, or with alpha, over) or a mask (a colour
 through coverage), each at its rectangle, bottom to top. Images and masks live in the compositor,
 written by rows as their owners change them, or an image is a file of rows (a window's frame), whose
-changed rows its owner names; on the GPU they are resident there. The CPU walks the list over each
-damaged rectangle with SIMD, skipping a draw that an opaque one above covers there, and reads an
-opaque file image's rows straight into the screen.
+changed rows its owner names. There are two paths, of one interface:
+- the CPU walks the list over each damaged rectangle with SIMD, skipping a draw that an opaque one
+  above covers there, and reads an opaque file image's rows straight into the screen;
+- the GPU keeps the images, the masks and the screen (`gpu.Resident`), takes up the rows changed,
+  and draws a frame in one dispatch.
 """
 
 from std.ffi import external_call
+from std.math import ceildiv
 from std.memory import unsafe_memcpy
 
 from layout import Coord, ImmTileTensor, MutTileTensor, TensorLayout, TileTensor, row_major
+from max.gpu.host import DeviceBuffer, DeviceContext
 
 import aretha.cpu as cpu
 
+from .draws import FILL, IMAGE, MASK, OVER, Draw, contains, intersect, merged
+from .gpu import TILE, WORDS, Resident
 from .pixels import Rect
 
 comptime _AT_FDCWD: Int32 = -100
 comptime _O_RDONLY: Int32 = 0
 comptime _O_CLOEXEC: Int32 = 0o2000000
-
-comptime FILL: Int32 = 0  # The rectangle in a colour; opaque where its alpha is 255.
-comptime IMAGE: Int32 = 1  # An image copied into the rectangle (scaled where of another size): opaque.
-comptime OVER: Int32 = 2  # An image of the rectangle's size over what is under it, by its alpha.
-comptime MASK: Int32 = 3  # A colour through a mask of the rectangle's size.
-
-
-@fieldwise_init
-struct Draw(TrivialRegisterPassable, Writable):
-    """One draw, 32 bytes, as the GPU's kernel reads it."""
-
-    var kind: Int32
-    var x: Int32
-    var y: Int32
-    var width: Int32
-    var height: Int32
-    var source: Int32  # An image's or a mask's number.
-    var colour: UInt32
-    var reserved: Int32
-
-    @staticmethod
-    def fill(rect: Rect, colour: UInt32) -> Self:
-        return Self(FILL, Int32(rect.x), Int32(rect.y), Int32(rect.width), Int32(rect.height), -1, colour, 0)
-
-    @staticmethod
-    def image(rect: Rect, image: Int, opaque: Bool = True) -> Self:
-        return Self(IMAGE if opaque else OVER, Int32(rect.x), Int32(rect.y), Int32(rect.width), Int32(rect.height), Int32(image), 0, 0)
-
-    @staticmethod
-    def mask(rect: Rect, mask: Int, colour: UInt32) -> Self:
-        return Self(MASK, Int32(rect.x), Int32(rect.y), Int32(rect.width), Int32(rect.height), Int32(mask), colour, 0)
-
-    def rect(self) -> Rect:
-        return Rect(Int(self.x), Int(self.y), Int(self.width), Int(self.height))
-
-    def opaque(self) -> Bool:
-        return self.kind == IMAGE or (self.kind == FILL and self.colour >> 24 == 0xFF)
-
-
-def intersect(a: Rect, b: Rect) -> Rect:
-    var left = max(a.x, b.x)
-    var top = max(a.y, b.y)
-    var right = min(a.x + a.width, b.x + b.width)
-    var bottom = min(a.y + a.height, b.y + b.height)
-    return Rect(left, top, max(right - left, 0), max(bottom - top, 0))
-
-
-def contains(outer: Rect, inner: Rect) -> Bool:
-    return (
-        inner.x >= outer.x and inner.y >= outer.y
-        and inner.x + inner.width <= outer.x + outer.width
-        and inner.y + inner.height <= outer.y + outer.height
-    )
-
-
-def merged(rects: List[Rect]) -> List[Rect]:
-    """The rectangles, each that overlaps or touches another joined with it into their bounds."""
-    var out = List[Rect]()
-    for r in rects:
-        if r.width > 0 and r.height > 0:
-            out.append(r)
-    var joined = True
-    while joined:
-        joined = False
-        for i in range(len(out)):
-            for j in range(i + 1, len(out)):
-                ref a = out[i]
-                ref b = out[j]
-                if a.x <= b.x + b.width and b.x <= a.x + a.width and a.y <= b.y + b.height and b.y <= a.y + a.height:
-                    var left = min(a.x, b.x)
-                    var top = min(a.y, b.y)
-                    out[i] = Rect(left, top, max(a.x + a.width, b.x + b.width) - left, max(a.y + a.height, b.y + b.height) - top)
-                    _ = out.pop(j)
-                    joined = True
-                    break
-            if joined:
-                break
-    return out^
-
 
 struct Compositor(Movable):
     """The images and masks of a screen's draws, and the CPU's drawing of a frame."""
@@ -108,6 +35,7 @@ struct Compositor(Movable):
     var files: List[Int32]  # A file image's descriptor, or -1.
     var masks: List[List[UInt8]]
     var mask_sizes: List[Tuple[Int, Int]]
+    var device: Optional[Resident]  # The GPU's, on its path.
 
     def __init__(out self):
         self.images = List[List[UInt32]]()
@@ -115,6 +43,14 @@ struct Compositor(Movable):
         self.files = List[Int32]()
         self.masks = List[List[UInt8]]()
         self.mask_sizes = List[Tuple[Int, Int]]()
+        self.device = None
+
+    @staticmethod
+    def on_gpu(var ctx: DeviceContext, width: Int, height: Int) raises -> Self:
+        """The GPU's path, its screen of the size."""
+        var compositor = Self()
+        compositor.device = Resident(ctx^, width, height)
+        return compositor^
 
     def _number(mut self) -> Int:
         for i in range(len(self.image_sizes)):
@@ -125,14 +61,14 @@ struct Compositor(Movable):
         self.files.append(-1)
         return len(self.images) - 1
 
-    def image(mut self, width: Int, height: Int) -> Int:
+    def image(mut self, width: Int, height: Int) raises -> Int:
         """A new image of the size, black; its number."""
         var image = self._number()
         self.files[image] = -1
         self.resize_image(image, width, height)
         return image
 
-    def file_image(mut self, path: String, width: Int, height: Int) -> Int:
+    def file_image(mut self, path: String, width: Int, height: Int) raises -> Int:
         """An image that is a file of rows, width by height 32-bit pixels; its number, or -1."""
         # openat, not open, which Mojo's own open declares otherwise; variadic, its further
         # arguments by a pointer (none). A C string, from the working directory.
@@ -145,50 +81,163 @@ struct Compositor(Movable):
         self.resize_image(image, width, height)
         return image
 
-    def resize_image(mut self, image: Int, width: Int, height: Int):
+    def resize_image(mut self, image: Int, width: Int, height: Int) raises:
         if self.files[image] < 0:
             self.images[image] = List[UInt32](length=max(width * height, 1), fill=0)
         self.image_sizes[image] = (max(width, 1), max(height, 1))
+        if self.device:
+            self._place_image(image)
 
     def release_image(mut self, image: Int):
+        if self.device:
+            self.device.value().release_image(image)
         if self.files[image] >= 0:
             _ = external_call["close", Int32](self.files[image])
             self.files[image] = -1
         self.images[image] = List[UInt32]()
         self.image_sizes[image] = (0, 0)
 
-    def rows_changed(mut self, image: Int, top: Int, rows: Int):
+    def rows_changed(mut self, image: Int, top: Int, rows: Int) raises:
         """A file image's rows changed in the file. The CPU reads them when it draws them; the GPU
-        takes them up to its copy here."""
-        return
+        takes them up here."""
+        if self.device:
+            self._write_image(image, top, rows)
 
-    def write_rows(mut self, image: Int, top: Int, rows: Int, pixels: ImmPointer[UInt32, _]):
+    def write_rows(mut self, image: Int, top: Int, rows: Int, pixels: ImmPointer[UInt32, _]) raises:
         """The image's rows from top, each its width of pixels."""
         var width = self.image_sizes[image][0]
         var count = min(rows, self.image_sizes[image][1] - top) * width
         if top < 0 or count <= 0:
             return
         unsafe_memcpy(dest=self.images[image].unsafe_ptr().unsafe_offset(top * width), src=pixels, count=count)
+        if self.device:
+            self._write_image(image, top, count // width)
 
-    def mask(mut self, width: Int, height: Int) -> Int:
+    def mask(mut self, width: Int, height: Int) raises -> Int:
         """A new mask of the size, uncovered; its number."""
+        var mask = len(self.masks)
         for i in range(len(self.masks)):
             if len(self.masks[i]) == 0:
-                self.masks[i] = List[UInt8](length=max(width * height, 1), fill=0)
-                self.mask_sizes[i] = (width, height)
-                return i
-        self.masks.append(List[UInt8](length=max(width * height, 1), fill=0))
-        self.mask_sizes.append((width, height))
-        return len(self.masks) - 1
+                mask = i
+                break
+        if mask == len(self.masks):
+            self.masks.append(List[UInt8]())
+            self.mask_sizes.append((0, 0))
+        self.masks[mask] = List[UInt8](length=max(width * height, 1), fill=0)
+        self.mask_sizes[mask] = (width, height)
+        if self.device:
+            self._place_mask(mask)
+        return mask
 
     def release_mask(mut self, mask: Int):
         self.masks[mask] = List[UInt8]()
         self.mask_sizes[mask] = (0, 0)
+        if self.device:
+            self.device.value().release_mask(mask)
 
-    def write_mask(mut self, mask: Int, coverage: ImmPointer[UInt8, _]):
+    def write_mask(mut self, mask: Int, coverage: ImmPointer[UInt8, _]) raises:
         """The mask's coverage, a byte a pixel, its width by its height."""
         ref size = self.mask_sizes[mask]
         unsafe_memcpy(dest=self.masks[mask].unsafe_ptr(), src=coverage, count=size[0] * size[1])
+        if self.device:
+            self._write_mask(mask)
+
+    def _place_image(mut self, image: Int) raises:
+        """The GPU's room for the image, and its pixels; every image's again when the room grew."""
+        ref size = self.image_sizes[image]
+        var words = size[0] * size[1]
+        if self.device.value().place_image(image, words):
+            self._write_image(image, 0, size[1])
+            return
+        self.device.value().grow_pixels(words)
+        for i in range(len(self.image_sizes)):
+            if self.image_sizes[i][0] != 0:
+                _ = self.device.value().place_image(i, self.image_sizes[i][0] * self.image_sizes[i][1])
+                self._write_image(i, 0, self.image_sizes[i][1])
+
+    def _write_image(self, image: Int, top: Int, rows: Int) raises:
+        """The image's rows up to the GPU: a file's read from it, else from memory."""
+        var width = self.image_sizes[image][0]
+        var count = min(rows, self.image_sizes[image][1] - top) * width
+        if top < 0 or count <= 0:
+            return
+        if self.files[image] < 0:
+            self.device.value().write_image(image, top * width, self.images[image].unsafe_ptr().unsafe_offset(top * width).as_imm(), count)
+            return
+        var read = List[UInt32](length=count, fill=0)
+        _ = external_call["pread", Int](self.files[image], read.unsafe_ptr(), count * 4, top * width * 4)
+        self.device.value().write_image(image, top * width, read.unsafe_ptr().as_imm(), count)
+
+    def _place_mask(mut self, mask: Int) raises:
+        var words = ceildiv(max(self.mask_sizes[mask][0] * self.mask_sizes[mask][1], 1), 4)
+        if self.device.value().place_mask(mask, words):
+            self._write_mask(mask)
+            return
+        self.device.value().grow_coverage(words)
+        for i in range(len(self.mask_sizes)):
+            if self.mask_sizes[i][0] != 0:
+                _ = self.device.value().place_mask(i, ceildiv(max(self.mask_sizes[i][0] * self.mask_sizes[i][1], 1), 4))
+                self._write_mask(i)
+
+    def _write_mask(self, mask: Int) raises:
+        """The mask's bytes up to the GPU, four a word."""
+        var bytes = self.mask_sizes[mask][0] * self.mask_sizes[mask][1]
+        var packed = List[UInt32](length=ceildiv(max(bytes, 1), 4), fill=0)
+        unsafe_memcpy(dest=packed.unsafe_ptr().unsafe_bitcast[UInt8](), src=self.masks[mask].unsafe_ptr(), count=bytes)
+        self.device.value().write_mask(mask, packed.unsafe_ptr().as_imm())
+
+    def draw_on_gpu(mut self, draws: List[Draw], damage: List[Rect]) raises:
+        """The draws over the damage into the GPU's screen, which keeps the frames before: one
+        dispatch over the damaged tiles, with the draws that reach the damage."""
+        var width = self.device.value().width
+        var height = self.device.value().height
+        var columns = ceildiv(width, TILE)
+        var marked = List[Bool](length=columns * ceildiv(height, TILE), fill=False)
+        var tiles = List[UInt32]()
+        var reached = List[Rect]()  # The damage in whole tiles: what the dispatch draws.
+        for rect in merged(damage):
+            var area = intersect(rect, Rect(0, 0, width, height))
+            if area.width == 0 or area.height == 0:
+                continue
+            var left = area.x // TILE
+            var top = area.y // TILE
+            var right = ceildiv(area.x + area.width, TILE)
+            var bottom = ceildiv(area.y + area.height, TILE)
+            reached.append(Rect(left * TILE, top * TILE, (right - left) * TILE, (bottom - top) * TILE))
+            for row in range(top, bottom):
+                for column in range(left, right):
+                    if not marked[row * columns + column]:
+                        marked[row * columns + column] = True
+                        tiles.append(UInt32(column << 16 | row))
+        var words = List[UInt32](capacity=len(draws) * WORDS)
+        for d in draws:
+            var reaches = False
+            for area in reached:
+                var met = intersect(d.rect(), area)
+                reaches = reaches or (met.width > 0 and met.height > 0)
+            if not reaches:
+                continue
+            var offset = 0
+            var size = (0, 0)
+            if d.kind == MASK:
+                offset = self.device.value().mask_at[Int(d.source)]
+                size = self.mask_sizes[Int(d.source)]
+            elif d.kind != FILL:
+                offset = self.device.value().image_at[Int(d.source)]
+                size = self.image_sizes[Int(d.source)]
+            words.append(UInt32(d.kind))
+            words.append(d.x.cast[DType.uint32]())
+            words.append(d.y.cast[DType.uint32]())
+            words.append(UInt32(d.width))
+            words.append(UInt32(d.height))
+            words.append(UInt32(offset))
+            words.append(d.colour)
+            words.append(UInt32(size[0] << 16 | size[1]))
+        self.device.value().compose(words, tiles)
+
+    def screen(self) -> DeviceBuffer[DType.uint32]:
+        """The GPU's screen: its height by its width of pixels."""
+        return self.device.value().screen
 
     def draw[LT: TensorLayout](self, target: MutTileTensor[DType.uint32, LT, _], draws: List[Draw], damage: List[Rect]):
         """The draws, bottom to top, inside each damaged rectangle of the target."""

@@ -250,7 +250,32 @@ binaries are stripped. Logs `compare-*-cpu-final.log`, drivers `compare-wm.mjs` 
   - Strip a shipped Mojo binary (`-Xlinker --strip-all`); the names were 30.6 KB.
   - Keep its reports integer, in µs: Float64 printing brings Mojo's float formatter (16.7 KB).
   - Parse the stream's numbers by hand (`win.number`): `atol` is 7.2 KB.
-- Next: the GPU path once lane A's Part B lands.
+- Next: the GPU path in Chrome once lane A's Part B runs kernels there.
+
+**The GPU path, written and checked natively** (15 December, `aretha/gpu.mojo`; CUDA, an RTX 5070):
+- What stays on the device (`Resident`):
+  - the screen;
+  - every image, as words of one buffer;
+  - every mask, as bytes of another, four to a word (WGSL stores no bytes).
+- One buffer each, because a dispatch binds a few buffers, not one per image.
+- The device copies follow the host's:
+  - the compositor writes an image's changed rows up, read from its file;
+  - when a buffer is full, it grows and every image is written up again.
+- A frame is one dispatch:
+  - its draws go up as 8 words each, the image's offset and the source's size included;
+  - only the draws that reach the damage are sent;
+  - the tiles of 16 by 16 under the damage go up as a word each;
+  - one block draws one tile and one thread one pixel, from the topmost opaque draw over the pixel
+    up, with `pixels.mojo`'s functions at width 1.
+- The screen stays on the device, so the frame before's damage isn't drawn again. Whole tiles are
+  drawn, so the damage must cover every change (as on the CPU, which leaves the rest as it was).
+- `test/gpu.mojo`:
+  - a whole frame, then a damaged one, both equal to the CPU path's in every pixel;
+  - natively, a 1600 by 1000 frame took 243 µs on the CPU and 78 µs on the GPU, synchronised;
+  - a row took 0 µs on the CPU and 11 µs on the GPU, the dispatch's round trip.
+- The per-operation GPU kernels are gone, now that the batched one replaces them.
+- The managers link `DeviceContext` even on the CPU path: their objects grew from 164 KB to 186 KB.
+  The size in Dolly is measured with the Part B package.
 
 **aretha, first version** (15 December, `demos/aretha`, on feature/window-system): `fill`, `blit`,
 `over` and `mask`, written once over a SIMD width on TileTensors.
@@ -272,6 +297,11 @@ binaries are stripped. Logs `compare-*-cpu-final.log`, drivers `compare-wm.mjs` 
 - A launcher takes a tensor of any origin (`_`). `enqueue_function` gives the kernel its untracked
   one. A pixel function is called with its width named (`over[1](…)`): it is not inferred through a
   `rebind`.
+- In 1.2.0, a bracket literal bound to an untyped `var` is an `Array`. A `List` needs the type
+  (`var damage: List[Rect] = […]`).
+- In 1.2.0, a pointer's cast is `unsafe_bitcast`, and a span over one is
+  `Span(unsafe_ptr=…, length=…)`.
+- Mojo declares `open` itself, with another signature: aretha calls `openat`.
 
 **The first CPU measurement** (15 December, v1.1.0 without `+simd128`, so Mojo's vectors are
 scalarized; median microseconds of a frame over a 1600 by 1000 screen, Chrome headless):

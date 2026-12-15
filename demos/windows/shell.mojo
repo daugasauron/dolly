@@ -84,7 +84,7 @@ struct Shell(Movable):
         """The whole screen to draw again: what is shown changed."""
         self.damage.append(Rect(0, 0, self.width, self.height))
 
-    def damaged(mut self, id: UInt64, top: Int, rows: Int):
+    def damaged(mut self, id: UInt64, top: Int, rows: Int) raises:
         """A window's rows changed (its pixels are in the compositor's image): where it is shown at
         its own size those rows, else what shows it."""
         var at = self.find(id)
@@ -164,7 +164,7 @@ struct Shell(Movable):
             self.apps[at].used = self.uses
         self.show()
 
-    def manage(mut self, line: StringSlice):
+    def manage(mut self, line: StringSlice) raises:
         """A line of /dev/win/wm."""
         var parts = fields(line, 5)
         ref words = parts[0]

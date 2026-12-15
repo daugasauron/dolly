@@ -18,7 +18,7 @@ from io import O_CLOEXEC, O_NONBLOCK, O_RDONLY, Display, Files, on_signals, open
 from win import Event, fields, number
 
 
-def _relabel(mut desk: Desk, index: Int, font: Bool):
+def _relabel(mut desk: Desk, index: Int, font: Bool) raises:
     """The window's title glyphs as coverage over its bar: 14 pixels tall, 8 in from the left."""
     ref w = desk.windows[index]
     var width = w.width + 2 * BORDER

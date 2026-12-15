@@ -98,7 +98,7 @@ struct Desk(Movable):
         if index >= 0 and not self.windows[index].minimized:
             self.damage.append(Self.frame(self.windows[index]))
 
-    def damaged(mut self, id: UInt64, top: Int, rows: Int):
+    def damaged(mut self, id: UInt64, top: Int, rows: Int) raises:
         """A window's rows changed: in its frame file, or written to its image."""
         var at = self.find(id)
         if at < 0:
@@ -154,7 +154,7 @@ struct Desk(Movable):
         if self.windows[index].width != self.width:
             self.send(self.windows[index].id, Event.simple(SURFACE, 0, self.width, self.windows[index].height))
 
-    def open(mut self, id: UInt64, width: Int, height: Int, kind: String, var title: String):
+    def open(mut self, id: UInt64, width: Int, height: Int, kind: String, var title: String) raises:
         var place = 0
         for w in self.windows:
             place += Int(not w.dock)
@@ -185,7 +185,7 @@ struct Desk(Movable):
         if self.dragged == w.id:
             self.dragged = 0
 
-    def manage(mut self, line: StringSlice):
+    def manage(mut self, line: StringSlice) raises:
         """A line of /dev/win/wm; its damage lines are the files' side's (`damaged`)."""
         var head = fields(line, 1)[0][0]
         if head == "new" or head == "ctl":
