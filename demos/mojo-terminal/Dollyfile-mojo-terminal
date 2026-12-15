@@ -17,7 +17,7 @@ REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/mojo-terminal/source.tar 003128f4e6733c82e5a9ae258537b1430c790f490fd0f9421bd3a894c41cddd8 /tmp/terminal.tar
+SOURCE /dist/static/mojo-terminal/source.tar be1d257757965978040f404a0af2a7a7e073e1767c14a84a961af681bfb7c98b /tmp/terminal.tar
 SLOP tar -xf /tmp/terminal.tar -C /
 SOURCE /dist/static/default/stb_truetype.h ecd30b05e0dd4fea3a13c26810dd9e1992dc379049482c393d5a19e6b5090aab /tmp/terminal/stb_truetype.h
 SLOP CWD /tmp/terminal cc -O2 -c -I . glyphs.c -o glyphs.o
