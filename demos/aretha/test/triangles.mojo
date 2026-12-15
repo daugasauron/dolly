@@ -81,7 +81,13 @@ def main() raises:
     for y in range(60, H):
         for x in range(130, 190):
             assert_equal(shown[y * W + x], 0xFF000000, String("below the clip at ", x, ",", y))
-    print("aretha triangles: a quad's pixels once, a texture's exactly, a clip kept")
+    # A triangle with no area draws nothing.
+    var flat = Triangle.of(Vertex(10, 50, 0, 0, 0xFFFFFFFF), Vertex(60, 50, 0, 0, 0xFFFFFFFF), Vertex(110, 50, 0, 0, 0xFFFFFFFF))
+    var line = Compositor(W, H, gpu=False)
+    line.draw([Draw.fill(Rect(0, 0, W, H), 0xFF000000), Draw.triangle(0, flat)], [Rect(0, 0, W, H)], [flat])
+    for value in pixels(line):
+        assert_equal(value, 0xFF000000)
+    print("aretha triangles: a quad's pixels once, a texture's exactly, a clip kept, a line nothing")
 
     var gpu = made(True, texture)
     print("aretha triangles:", "on the GPU" if gpu[0].on_gpu() else "no GPU, so the CPU's path")

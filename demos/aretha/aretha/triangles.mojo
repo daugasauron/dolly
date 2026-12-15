@@ -129,7 +129,8 @@ def covered[width: Int](t: Triangle, column: SIMD[DType.int32, width], row: Int3
     var e1 = _edge(t.x2, t.y2, t.x0, t.y0, px, py)
     var e2 = _edge(t.x0, t.y0, t.x1, t.y1, px, py)
     var inside = _owns(e0, t.x1, t.y1, t.x2, t.y2) & _owns(e1, t.x2, t.y2, t.x0, t.y0) & _owns(e2, t.x0, t.y0, t.x1, t.y1)
-    var area = Float32(t.area)
+    inside &= SIMD[DType.bool, width](fill=t.area > 0)  # A line or a point covers nothing.
+    var area = Float32(max(t.area, 1))
     return Covered[width](inside, e0.cast[DType.float32]() / area, e1.cast[DType.float32]() / area, e2.cast[DType.float32]() / area)
 
 
