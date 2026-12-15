@@ -44,9 +44,10 @@ work/evidence-2026-12-15/no-emscripten/step2/):
   image-input, dso, stack, ending, display, display-cursor, input-keys and terminal passed.
   terminal failed once in Firefox ("terminal selection reset" timed out) at a load average of
   about 240, then passed three times alone.
-- With them (a517d9d79): fs-growth passed (ENOSPC, both browsers); in the second pass the host's
-  OOM killer took it at a load of 371. To run again on a quiet machine, with session-large-file,
-  process-memory and image-inventory, which were left out for the load.
+- On the final kernel (012cb5393, the processes' libc.a whole), at a load of 3: fs-growth (ENOSPC
+  at 16 GiB), session-large-file, process-memory and image-inventory passed. Before, with the
+  workarounds (a517d9d79), fs-growth had passed too; between, the host's OOM killer took it once
+  at a load of 371.
 
 For step 3 (the kernel linked inside Dolly): the kernel links the processes' libc.a as it is, so
 the seed needs no second libc. Its process layer (src/dolly) stays out because the kernel defines
