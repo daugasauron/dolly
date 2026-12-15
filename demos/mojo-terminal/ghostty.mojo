@@ -34,6 +34,11 @@ comptime _OPT_BACKGROUND: Int32 = 13
 comptime _OPT_CURSOR: Int32 = 14
 comptime _OPT_PALETTE: Int32 = 15
 comptime _OPT_SCROLLBACK_BYTES: Int32 = 28
+comptime _OPT_MODE: Int32 = 35
+comptime _DATA_MODE: Int32 = 37
+# Synchronized output, DEC private mode 2026: GhosttyTerminalModeConfig is the mode (a uint16, ANSI in its
+# top bit) and its value (a bool).
+comptime _SYNCHRONIZED_OUTPUT: UInt16 = 2026
 comptime SCROLLBACK = 16 << 20  # Bytes of the screen's history, as the kernel's terminal keeps.
 # GhosttyStyle's flags, a uint16 at offset 12 of its 16 bytes.
 comptime _BOLD: UInt16 = 1 << 0
@@ -147,6 +152,18 @@ struct Terminal(Movable):
     def paste(self, text: Span[UInt8, _]):
         """A user's paste, to the program as its modes ask (bracketed or not)."""
         _ = external_call["terminal_paste", Int32](self.handle, text.unsafe_ptr(), len(text))
+
+    def synchronized(self) -> Bool:
+        """Whether the program holds the screen (synchronized output, mode 2026): it is mid-update."""
+        var config: List[UInt8] = [UInt8(_SYNCHRONIZED_OUTPUT & 0xFF), UInt8(_SYNCHRONIZED_OUTPUT >> 8), 0, 0]
+        if external_call["ghostty_terminal_get", Int32](self.handle, _DATA_MODE, config.unsafe_ptr()) != 0:
+            return False
+        return config[2] != 0
+
+    def release(self):
+        """Ends the program's hold (mode 2026 reset), as when it ends the hold itself."""
+        var config: List[UInt8] = [UInt8(_SYNCHRONIZED_OUTPUT & 0xFF), UInt8(_SYNCHRONIZED_OUTPUT >> 8), 0, 0]
+        _ = external_call["ghostty_terminal_set", Int32](self.handle, _OPT_MODE, Int(config.unsafe_ptr()))
 
     def resize(self, columns: Int, rows: Int, cell_width: Int, cell_height: Int):
         _ = external_call["ghostty_terminal_resize", Int32](

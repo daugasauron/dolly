@@ -83,6 +83,44 @@ for (const browser of browsers) await demoTest("mojo terminal", { image: "system
   await page.keyboard.press("Control+Minus");
   await sleep(1500);
   assert.ok(scrolled === await screen(), "the scrolled screen differs from the same screen painted whole");
+  // A program mid-update (synchronized output, mode 2026) is never shown half drawn: a red block, then 0.4 s
+  // later a blue one, in one hold; no screenshot shows the red without the blue. (Under load a screenshot can
+  // come after the hold, which passes: the check can miss, never falsely fail.) A hold the program never
+  // ends is let go after a second, as Ghostty's: the green block shows while the program still holds.
+  // The pixels of each colour in the screen's top rows, from one screenshot.
+  const pixels = async (...colours) => {
+    const bounds = await page.evaluate(() => { const { left, top, width } = document.querySelector("#display").getBoundingClientRect(); return { left, top, width }; });
+    const png = (await page.screenshot({ clip: { x: bounds.left, y: bounds.top, width: Math.min(bounds.width, 400), height: 60 } })).toString("base64");
+    return page.evaluate(async ([png, colours]) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${png}`;
+      await image.decode();
+      const context = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height }).getContext("2d");
+      context.drawImage(image, 0, 0);
+      const { data } = context.getImageData(0, 0, image.width, image.height);
+      return colours.map(colour => {
+        let count = 0;
+        for (let at = 0; at < data.length; at += 4) if (colour.every((value, channel) => Math.abs(data[at + channel] - value) < 24)) count++;
+        return count;
+      });
+    }, [png, colours]);
+  };
+  const [red, blue, green] = [[220, 0, 0], [0, 0, 220], [0, 200, 0]];
+  await page.keyboard.type("printf '\\033[H\\033[2J\\033[?2026h\\033[48;2;220;0;0m        \\033[0m'; sleep 0.4; " +
+    "printf '\\033[48;2;0;0;220m        \\033[0m\\033[?2026l\\n'");
+  await page.keyboard.press("Enter");
+  for (const until = Date.now() + 2000; Date.now() < until;) {
+    const [reds, blues] = await pixels(red, blue);
+    assert.ok(reds < 20 || blues > 20, "a held update was shown half drawn");
+  }
+  const [reds, blues] = await pixels(red, blue);
+  assert.ok(reds > 20 && blues > 20, "the held update was not shown when its hold ended");
+  await page.keyboard.type("printf '\\033[H\\033[2J\\033[?2026h\\033[48;2;0;200;0m        \\033[0m'; sleep 6; printf '\\033[?2026l'");
+  await page.keyboard.press("Enter");
+  for (const deadline = Date.now() + 3000; (await pixels(green))[0] < 20;) {
+    assert.ok(Date.now() < deadline, "a hold the program never ended was not let go");
+  }
+  await sleep(4000);
   // A word alone on the top row, selected along it with the pointer: copied to /dev/clip, which the
   // page offers to the browser's clipboard; then pasted into a command with the paste chord.
   await page.keyboard.type("printf '\\033[H\\033[2J'; echo pasted-ok");
