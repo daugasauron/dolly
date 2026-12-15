@@ -310,6 +310,26 @@ def leaf(hinge, way, width, bottom, top, count, made, handles=True, knob=False):
             box("Handle", at(width - 0.12, 1.0, face * 0.05), (0.13, 0.02, 0.02), turn, HANDLE)
 
 
+def arch(ax, ay, ux, uy, at, half, top, wall, rise):
+    """An arched head over an opening ("arch": its rise in cm): voussoirs of the wall's finish (brick)
+    along a segmental arch springing over the architraves' corners, on both faces of the wall."""
+    span = 2 * half + 0.14
+    rise = min(max(rise, 0.02), span / 2)
+    radius = (span * span / 4 + rise * rise) / (2 * rise)
+    centre = top + 0.07 + rise - radius
+    sweep = 2 * math.asin(span / 2 / radius)
+    count = max(5, round((radius + 0.11) * sweep / 0.075))
+    mat = surface(wall["finish"] if wall.get("finish") else "#9a5a44", (0.6, 0.35, 0.27), 0.85)
+    thick, turn = wall.get("thickness", 10) / 100, -math.atan2(uy, ux)
+    for face in (1, -1):
+        off = face * (thick / 2 + 0.012)
+        for index in range(count):
+            angle = -sweep / 2 + sweep * (index + 0.5) / count
+            along, up = at + (radius + 0.11) * math.sin(angle), centre + (radius + 0.11) * math.cos(angle)
+            made = box("Voussoir", (ax + ux * along - uy * off, up, ay + uy * along + ux * off), ((radius + 0.11) * sweep / count - 0.01, 0.22, 0.024), turn, mat)
+            made.data.transform(Matrix.Rotation(angle, 4, Vector((uy, ux, 0))))  # radial: about the wall's normal
+
+
 def lining(ax, ay, ux, uy, at, half, sill, top, thick, made):
     """A door's opening lined, and architraves round it on both faces of the wall: 7 cm wide, in
     the door's own finish (a steel door's frame steel)."""
@@ -363,6 +383,8 @@ for opening in plan.get("openings", []):
     # Its leaf white, or its "finish" (a tile or #RRGGBB: a steel front door, an oak one).
     made = surface(opening["finish"], (0.86, 0.86, 0.84), 0.5) if opening.get("finish") else DOOR
     lining(ax, ay, ux, uy, at, half, sill, top, wall.get("thickness", 10) / 100, made)
+    if opening.get("arch"):
+        arch(ax, ay, ux, uy, at, half, top, wall, opening["arch"] / 100)
     if opening.get("type") == "opening":
         continue
     if opening.get("sliding"):

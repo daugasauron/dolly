@@ -39,7 +39,8 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   wardrobes and cabinets (on a wall, glass doors; doors in pairs, their handles where they meet;
   any of them with shaker doors, a frame round a panel set back, and knobs),
   a bathtub, a toilet (tankless too), a washbasin, tables (round, half-round consoles, a shelf
-  below), curtains and trees (a conifer; decorated, a Christmas tree), which Blender builds at
+  below), lamps (a table or floor lamp under a drum shade, a pendant drum or paper star), a
+  computer monitor, curtains and trees (a conifer; decorated, a Christmas tree), which Blender builds at
   the piece's size ([`pieces.py`](app/pieces.py)), and three of Poly Haven's textures for
   renders: an oak floor, tiles and painted plaster. [`catalog.py`](catalog.py) writes the
   catalog again. A model comes into the session the first time a piece names it, Poly
@@ -105,7 +106,8 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   leaves about 45 cm wide against its side. A door hangs at its opening's start, or at its end
   ("hinge": "end"), and swings to its "side", with lever handles or round knobs ("handle":
   "knob"). A click on a door opens or shuts it, in the plan and
-  in 3D; a sliding one slides. The plan keeps it ("open": true, false, or the degrees it stands
+  in 3D; a sliding one slides. An opening's "arch" (its rise in cm) lays an arched head of brick
+  over it, as an old front door has. The plan keeps it ("open": true, false, or the degrees it stands
   open), and the render shows it so: a door's "panels" (2, 4 or 6) raise its leaf's panels on
   both faces, its "finish" (a tile or #RRGGBB) makes it, its lining and architraves oak or steel;
   an opening's frames a doorway in it, a window's its frame. A window's "blocks" (their

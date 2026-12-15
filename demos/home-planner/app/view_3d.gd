@@ -575,6 +575,8 @@ func wall_of(wall: Dictionary, openings: Array) -> void:
 			frame.material_override = tile if tile != null and not bright else coloured(bright)
 			add(frame)
 			making["pieces"].append([wall, frame, frame.material_override, faint_of(frame.material_override)])
+		if Plan.number(opening, "arch", 0.0) > 0.0:
+			arch_of(wall, frame_of, at, half, top, thick, Plan.number(opening, "arch", 0.0) / 100.0)
 		start = maxf(start, at + half)
 	piece.call(start, length, 0.0, height)
 	for finish: String in tools:
@@ -593,6 +595,33 @@ func wall_of(wall: Dictionary, openings: Array) -> void:
 			cut.visible = false
 			add(cut)
 			making["pieces"].append([wall, cut, null, null])
+
+
+## An arched head over an opening ("arch": its rise), as renders lay it: voussoirs of the wall's
+## finish (brick) along a segmental arch over the architraves' corners, on both faces of the wall.
+func arch_of(wall: Dictionary, frame_of: Dictionary, at: float, half: float, top: float, thick: float, rise: float) -> void:
+	var span := half * 2.0 + 0.14
+	rise = clampf(rise, 0.02, span / 2.0)
+	var radius := (span * span / 4.0 + rise * rise) / (2.0 * rise)
+	var centre := top + 0.07 + rise - radius
+	var sweep := 2.0 * asin(span / 2.0 / radius)
+	var count := maxi(5, roundi((radius + 0.11) * sweep / 0.075))
+	var wide := (radius + 0.11) * sweep / count - 0.01
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for face: float in [1.0, -1.0]:
+		for index in count:
+			var angle := -sweep / 2.0 + sweep * (index + 0.5) / count
+			var middle := Vector3(at + (radius + 0.11) * sin(angle), centre + (radius + 0.11) * cos(angle), face * (thick / 2.0 + 0.012))
+			# In the wall's frame (x along it, y up, z across), each one turned about z: radial.
+			var place := Transform3D(frame_of["basis"], frame_of["start"]) * Transform3D(Basis(Vector3.BACK, -angle), middle)
+			add_box(tool, Vector3(-wide / 2.0, -0.11, -0.012), Vector3(wide / 2.0, 0.11, 0.012), place, Color("9a5a44"))
+	var voussoirs := MeshInstance3D.new()
+	voussoirs.mesh = tool.commit()
+	var tile: Material = main.models.tile(str(wall.get("finish", "")))
+	voussoirs.material_override = tile if tile != null else coloured(false)
+	add(voussoirs)
+	making["pieces"].append([wall, voussoirs, voussoirs.material_override, faint_of(voussoirs.material_override)])
 
 
 ## A door's leaf into a mesh: from its hinge along `way`, so wide, between two heights; its panels

@@ -3,7 +3,7 @@
 # trees (a conifer; decorated, a Christmas tree). blender -b
 # --factory-startup --python pieces.py -- KIND WIDTH DEPTH HEIGHT OUT.glb [OPTION...], sizes in
 # centimetres; a counter takes the options sink and hob, a TV stand, a sofa corner and seat=CM, a
-# table round, half and shelf; doors shaker and knobs. The glTF has the catalog's axes: metres, y up, its front towards +z, the base of
+# table round, half and shelf; doors shaker and knobs; a lamp floor, pendant or star. The glTF has the catalog's axes: metres, y up, its front towards +z, the base of
 # its middle at 0.
 import bpy, math, sys
 from mathutils import Vector
@@ -415,6 +415,51 @@ def tv():
         box((0, 0.03, 0), (W * 0.3, 0.06, min(D, 0.22)), DARK, 0.004)
 
 
+SHADE = material("Shade", (0.92, 0.88, 0.8), 0.9)
+SHADE.node_tree.nodes["Principled BSDF"].inputs["Emission Color"].default_value = (1.0, 0.78, 0.5, 1)
+SHADE.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 0.6
+
+
+def lamp():
+    # A lamp under a drum shade, its shade lit from inside: on a table (a base and a stem), on the
+    # floor (the option floor: a taller stem), or hanging from the ceiling on its cord (pendant, H
+    # the cord and the shade); star (the option) a paper star hanging on its cord.
+    if "star" in options:
+        radius = min(W, H) / 2
+        star(radius, radius, D / 2)
+        cylinder((0, (H + radius * 1.8) / 2, 0), 0.003, H - radius * 1.8, DARK, "y", 8)
+        return
+    shade = min(H * (0.3 if "floor" in options else 0.45), W)
+    if "pendant" in options:
+        cylinder((0, shade + (H - shade) / 2, 0), 0.004, H - shade, DARK, "y", 8)
+        drum(shade / 2, W / 2, shade)
+        return
+    cylinder((0, 0.012, 0), W * 0.3, 0.024, STEEL, "y", 32)
+    cylinder((0, (H - shade * 0.6) / 2, 0), 0.008, H - shade * 0.6, STEEL, "y", 12)
+    drum(H - shade / 2, W / 2, shade)
+
+
+def drum(y, radius, tall):
+    """A drum shade open top and bottom, its middle at y."""
+    bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=radius, depth=tall, end_fill_type="NOTHING", location=(0, 0, y))
+    shade = bpy.context.object
+    shade.modifiers.new("Thickness", "SOLIDIFY").thickness = 0.003
+    shade.data.materials.append(SHADE)
+
+
+def star(y, radius, deep):
+    """A paper star of five points, its middle at y, its faces raised to a point front and back."""
+    ring = [(radius * (1 if index % 2 == 0 else 0.45) * math.sin(math.pi * index / 5),
+             radius * (1 if index % 2 == 0 else 0.45) * math.cos(math.pi * index / 5)) for index in range(10)]
+    points = [(x, 0, y + z) for x, z in ring] + [(0, -deep, y), (0, deep, y)]
+    faces = [[index, (index + 1) % 10, 10] for index in range(10)] + [[(index + 1) % 10, index, 11] for index in range(10)]
+    mesh = bpy.data.meshes.new("Star")
+    mesh.from_pydata(points, [], faces)
+    made = bpy.data.objects.new("Star", mesh)
+    bpy.context.collection.objects.link(made)
+    made.data.materials.append(SHADE)
+
+
 NEEDLES = material("Needles", (0.035, 0.09, 0.04), 0.8)
 BARK = material("Bark", (0.16, 0.09, 0.05), 0.9)
 BAUBLES = [material("Bauble red", (0.5, 0.02, 0.03), 0.2, 0.3), material("Bauble gold", (0.75, 0.5, 0.12), 0.25, 1.0),
@@ -460,7 +505,7 @@ FINISHES = {"fabric": (0.9, 0.0), "leather": (0.45, 0.0), "wood": (0.5, 0.0), "m
 given = dict(option.split("=", 1) for option in options if "=" in option)
 main = {"counter": WHITE, "fridge": WHITE, "washer": WHITE, "tv": DARK, "sofa": FABRIC, "bed": FABRIC,
         "wardrobe": WHITE, "tub": WHITE, "toilet": WHITE, "table": WHITE, "curtain": CLOTH, "tree": NEEDLES,
-        "basin": WHITE, "cabinet": WHITE}[kind]
+        "basin": WHITE, "cabinet": WHITE, "lamp": SHADE}[kind]
 # Named Main, that a piece's "finish" (a tile) in the 3D view and renders dresses it.
 main.name = "Main " + main.name
 shader = main.node_tree.nodes["Principled BSDF"]
@@ -473,7 +518,7 @@ if given.get("material") in FINISHES:
     shader.inputs["Roughness"].default_value, shader.inputs["Metallic"].default_value = FINISHES[given["material"]]
 {"counter": counter, "fridge": fridge, "washer": washer, "tv": tv, "sofa": sofa, "bed": bed,
  "wardrobe": wardrobe, "tub": tub, "toilet": toilet, "table": table, "curtain": curtain, "tree": tree,
- "basin": basin, "cabinet": cabinet}[kind]()
+ "basin": basin, "cabinet": cabinet, "lamp": lamp}[kind]()
 if "script" in given:
     exec(open(given["script"]).read(), globals())
 bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_apply=True, export_yup=True)

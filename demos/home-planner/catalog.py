@@ -136,6 +136,11 @@ MADE = [
     made("kitchen_counter_hob_sink_hood", "Kitchen counter with a hob, a sink and a range hood", "counter", [240, 60, 90], "counter", ["hob", "sink", "hood"]),
     made("console_table", "Console table, half-round, a shelf below", "table", [80, 40, 78], "table", ["half", "shelf"]),
     made("coffee_table", "Coffee table, a shelf below", "table", [50, 50, 45], "table", ["shelf"]),
+    made("monitor", "Computer monitor on its foot", "tv", [61, 20, 42], "tv"),
+    made("table_lamp", "Table lamp, a drum shade", "lamp", [30, 30, 55], "lamp"),
+    made("floor_lamp", "Floor lamp, a drum shade", "lamp", [40, 40, 160], "lamp", ["floor"]),
+    made("pendant_drum", "Pendant lamp, a drum shade on a cord", "lamp", [40, 40, 60], "lamp", ["pendant"]),
+    made("pendant_star", "Pendant lamp, a paper star on a cord", "lamp", [30, 12, 50], "lamp", ["star"]),
     made("conifer", "Conifer, any size", "plant", [60, 60, 150], "tree"),
     made("christmas_tree", "Christmas tree, decorated, any size", "plant", [60, 60, 135], "tree", ["decorated"]),
 ]

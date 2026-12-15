@@ -30,9 +30,10 @@ models add FILE [name=… category=… size=W,D,H]
 models make NAME kind=… size=W,D,H [colour=#RRGGBB material=… options=… script=FILE from=…]
                         one of theirs without a 3D file, made to measure from photos and the shop's
                         words: kind sofa, bed, counter, tv, fridge, washer, wardrobe, tub, toilet,
-                        table, curtain, tree, basin or cabinet; material fabric, leather, wood,
+                        table, curtain, tree, basin, cabinet or lamp; material fabric, leather, wood,
                         metal or lacquer; options as the catalog's (corner, seat=CM, sink, hob,
-                        hood, stand, round, half, shelf, wall, glass, tankless, decorated) and
+                        hood, stand, round, half, shelf, wall, glass, tankless, decorated, floor,
+                        pendant, star) and
                         shaker (doors framed round a panel) or knobs (round knobs for bars);
                         script, Blender Python run after it is made
 A piece shows a model with \`plan set i4 model=sofa_02\`: it takes the model's real size, or keeps
@@ -285,7 +286,7 @@ function addTile(file, given, id, name, folder) {
 // agent's Blender Python for what sets it apart.
 const MAKES = { sofa: "sofa", bed: "bed", counter: "counter", tv: "tv", fridge: "fridge", washer: "washer",
   wardrobe: "wardrobe", tub: "tub", toilet: "toilet", table: "table", curtain: "curtain", tree: "tree", basin: "basin",
-  cabinet: "cabinet" };
+  cabinet: "cabinet", lamp: "lamp" };
 function make(name, given) {
   if (!MAKES[given.kind]) throw new Error(`kind= is ${Object.keys(MAKES).join(", ")}; for another thing, a 3D file (models add) or the catalog's nearest`);
   if (!given.size || given.size.length !== 3) throw new Error("size=W,D,H, in cm, as the shop states it");
