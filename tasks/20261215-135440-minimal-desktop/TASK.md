@@ -274,8 +274,8 @@ discard on INTR, feature/aretha 4adc44400; display.c measured before and after t
 - With the discard, Ctrl+C under `seq` is still about 10 ms over display.c, with one more visible
   change after it (3 against 2). Under a flood the managers always have a frame on its way, so the
   shell's prompt waits for that frame to show, then for its own (up to two frames); display.c
-  draws once at the page's frame. Not measured yet: whether the third change is the echoed ^C
-  shown apart from the prompt.
+  draws once at the page's frame. Not measured yet: what the third change is (the pty echoes no
+  ^C; seq's lines written between the discard and its death, or the shell's prompt in two parts).
 - Left for the core round (lane A): on the CPU path a whole frame is 4 MB written to the window's
   frame file, which waits behind the kernel's per-call cost under output floods (15-50 ms); a ctl
   `move` would spare scrolling windows most of it.
