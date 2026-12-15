@@ -1,0 +1,63 @@
+/* whitney (abi.mojo): Dolly's native renderer for C. A window of /dev/win, drawn with aretha on its
+ * GPU or CPU path, under whatever manager runs (wm, phone-shell, or solo where there is none).
+ * A pixel or colour is 32-bit RGBA, red in the low byte, straight alpha in the high one.
+ * Link: cc ... -lwhitney -lmojo-rt -lmojo-gpu -lm. */
+#ifndef WHITNEY_H
+#define WHITNEY_H
+#include <stdint.h>
+
+typedef struct whitney_window whitney_window;
+
+/* A vertex of a triangle: its point in the window, its texture's point (pixels), its colour. */
+typedef struct {
+  float x, y, u, v;
+  uint32_t colour;
+} whitney_vertex;
+
+/* A record of the window's (/dev/win's): KEY 1 (action 0 released, 1 pressed, 2 repeated; key, code
+ * and text back to back in data), TEXT 2, FOCUS 4, POINTER 6, SCROLL 7, RESIZE 12 (x, y: the size
+ * to take), CLOSE 64, FRAME 65 (the last frame is shown: draw the next), SHOWN 67. */
+typedef struct {
+  uint32_t type, action, modifiers, flags;
+  int32_t x, y;
+  uint32_t a, b;
+  uint16_t key_length, code_length, text_length, zero;
+  uint8_t data[88];
+} whitney_record;
+
+/* A window of the size, titled; NULL where it cannot be made. */
+whitney_window *whitney_open(const char *title, int32_t width, int32_t height);
+void whitney_close(whitney_window *window);
+/* Its records' descriptor, to poll; its size. */
+int32_t whitney_fd(const whitney_window *window);
+int32_t whitney_width(const whitney_window *window);
+int32_t whitney_height(const whitney_window *window);
+/* Up to capacity records into `records`: their count, 0 where none came, -1 on an error. */
+int32_t whitney_read(whitney_window *window, whitney_record *records, int32_t capacity);
+/* The window at another size (as a RESIZE asks), black until drawn; 0, or -1. */
+int32_t whitney_resize(whitney_window *window, int32_t width, int32_t height);
+/* A line for the manager: "title TEXT", "fill 0|1", "cursor WORD"; 0, or -1. */
+int32_t whitney_command(whitney_window *window, const char *line);
+
+/* An image of the size, black: its number for whitney_blit and textures, or -1. */
+int32_t whitney_image(whitney_window *window, int32_t width, int32_t height);
+/* Rows of an image's pixels, from `top`; 0, or -1. */
+int32_t whitney_image_rows(whitney_window *window, int32_t image, int32_t top, int32_t rows, const uint32_t *pixels);
+
+/* The frame's draws, bottom to top, until whitney_present. A clip of negative width is none. */
+void whitney_fill(whitney_window *window, int32_t x, int32_t y, int32_t width, int32_t height, uint32_t colour);
+/* The image scaled into the rectangle (nearest); over what is under it by its alpha where `alpha`. */
+void whitney_blit(whitney_window *window, int32_t x, int32_t y, int32_t width, int32_t height, int32_t image,
+                  int32_t alpha);
+/* Triangles, three indices each: their colours interpolated, times the image `texture` (-1: none),
+ * over what is under them, inside the clip; an edge's pixels drawn once (the top-left rule). */
+void whitney_triangles(whitney_window *window, const whitney_vertex *vertices, const uint32_t *indices,
+                       int32_t count, int32_t texture, int32_t clip_x, int32_t clip_y, int32_t clip_width,
+                       int32_t clip_height);
+/* The text in whitney's font, lines of `pixels`, from the pen at (x, baseline): the pen's x after. */
+int32_t whitney_text(whitney_window *window, int32_t x, int32_t baseline, const char *text, uint32_t colour,
+                     int32_t pixels);
+/* The frame's draws over the damage, shown; the next frame starts empty. 0, or -1. */
+int32_t whitney_present(whitney_window *window, int32_t x, int32_t y, int32_t width, int32_t height);
+
+#endif

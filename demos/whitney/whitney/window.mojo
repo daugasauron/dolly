@@ -7,7 +7,7 @@ imports, so the pixels stay on the GPU; on the CPU the damaged rows go into the 
 file. The program draws its next frame once the manager says FRAME; its events are tina's records.
 """
 
-from aretha import Compositor, Draw, Rect, merged
+from aretha import Compositor, Draw, Rect, Triangle, merged
 from tina import Record, SystemError
 from tina import Window as TinaWindow
 
@@ -57,10 +57,10 @@ struct Window(Movable):
         self.compositor.move(top, rows, to)
         self.moved.append(Rect(0, to, self.window.width, rows))
 
-    def present(mut self, draws: List[Draw], damage: List[Rect]) raises:
+    def present(mut self, draws: List[Draw], damage: List[Rect], triangles: List[Triangle] = List[Triangle]()) raises:
         """The draws over the damage, shown: drawn, their rows and those moved in the frame file, the
         damage said."""
-        self.compositor.draw(draws, damage)
+        self.compositor.draw(draws, damage, triangles)
         var width = self.window.width
         var shown = damage.copy()
         shown += self.moved^

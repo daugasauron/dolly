@@ -1,7 +1,7 @@
 # whitney
 
 Dolly's native renderer: the layer apps target instead of SDL or Qt, drawing with
-[aretha](../aretha) on its CPU+SIMD or GPU path, with a C ABI to come. Its design is
+[aretha](../aretha) on its CPU+SIMD or GPU path, with a C ABI. Its design is
 `tasks/20261215-133140-whitney`.
 
 So far:
@@ -19,12 +19,19 @@ So far:
     (the bold, italic and bold italic ones read the first time a glyph needs them), then for what
     it lacks Noto Sans JP, Droid Sans Fallback and Noto Emoji where an image has them.
 
+Its C ABI ([`whitney.h`](whitney.h), [`abi.mojo`](abi.mojo)): a window, its records, images, and a
+frame of fills, images, triangles and text presented over its damage, for programs in C. Built as
+`libwhitney.a` (`mojo build --emit object abi.mojo` with `glyphs.o`); a program links
+`-lwhitney -lmojo-rt -lmojo-gpu -lm`.
+
 ## Images
 
 - `whitney-fonts`: Iosevka Term Nerd Font Mono, four faces, as Nerd Fonts releases it.
 
 
-Test: [`test/text.mojo`](test/text.mojo) draws lines through the atlas on both paths, compares every
-pixel, checks a clipped line, and times a terminal's screen of text. Natively:
+Tests: [`test/text.mojo`](test/text.mojo) draws lines through the atlas on both paths, compares every
+pixel, checks a clipped line, and times a terminal's screen of text;
+[`test/c-window-browser.mjs`](test/c-window-browser.mjs) builds the C ABI and a C program on it
+([`test/c-window.c`](test/c-window.c)) in a session, its fill, triangles, texture and text on the page. Natively:
 `cc -c -I DIR_OF_stb_truetype.h glyphs.c` and
 `mojo build -I ../aretha -I . -Xlinker glyphs.o -Xlinker -lm test/text.mojo`.
