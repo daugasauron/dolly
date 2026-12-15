@@ -1,14 +1,42 @@
-# Firefox: a home planner test's content process ran away to 36 GB during a Blender render
+# Firefox: its parent process runs away under load (36 GB in a render, 10.6 GB at boot): gpu@0's unbounded writes
 
 - STATUS: OPEN
 - PRIORITY: 120
 - TAGS: bug,demo
 
-## State (13 December 2026)
+## State (15 December 2026)
 
-Seen once, not reproduced. The home planner's loops now cap every browser they start at 12 GB
-(below), so a recurrence kills that browser, not the host. Left: catch it again with the evidence
-below, or close it after loops long enough to say it was a one-off.
+Seen three times now, each in Firefox's parent process on a loaded machine (below). The cause, found
+by lane A: gpu@0 bounded none of its queue writes, which Firefox's parent stages until the GPU has
+run the work before them. The fix is fix/gpu-write-window (791df4c48, host/gpu/worker.mjs: at most
+128 MiB of writes waiting). Left: the home planner's Firefox run under load with that worker,
+memory sampled, after round 11p's tests; then merge and close.
+
+## Seen again (15 December 2026): twice at boot, the parent process
+
+Two Firefox runs of the home planner's browser test (v1, 7a9a98243's app) were killed by their
+scope's 12 GB cap before the page was ready, with the machine loaded (round 11p and other lanes;
+the 15-minute load about 57 at the second):
+
+| Run | Started | Killed | Process killed | anon-rss | total-vm | Scope's anon, file |
+| --- | --- | --- | --- | --- | --- | --- |
+| hp-single-95 (work/home-planner) | 12:35:30 | 12:37:06 | 2150527 (firefox), the parent | 10.70 GB | 15.8 GB | 12.70 GB, 0.13 GB |
+| hp-v1-loop-f run 1 (work/home-planner-test) | 18:11:27 | 18:14:07 | 3780808 (firefox), the parent Playwright launched | 10.56 GB | 15.7 GB | 12.68 GB, 0.15 GB |
+
+The kernel's records: `journalctl -k` at those times ("Memory cgroup out of memory: Killed process
+…"). Both pages stopped at "the page undefined": the boot had not finished.
+
+So the process that runs away is Firefox's parent, not the page's content process. In a normal run
+the parent holds about 1 GB, the content process 1.5 to 4 GB. This Firefox has no GPU process (its
+processes: parent, tab, rdd, socket, utility, forkserver), so WebGPU runs in the parent. Not
+measured here what in the parent grows; lane A found it: gpu@0 put no bound on its queue writes
+(writeBuffer, writeTexture), and Firefox's parent keeps a staged copy of each until the GPU has run
+the work before it, so on a starved machine it grows without end (fix/gpu-write-window, 791df4c48:
+at most 128 MiB of writes waiting).
+
+Since 18:14 the loops sample every Firefox scope's memory (anon, file, shmem) and each of its
+processes' RSS every 5 s (the home planner agent's ff-sampler.sh), to catch the growth curve of a
+third.
 
 ## What happened
 

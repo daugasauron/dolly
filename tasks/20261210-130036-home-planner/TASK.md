@@ -7,8 +7,25 @@
 ## State (15 December 2026, 16:10): version 1
 
 The owner accepted feature/home-planner 7a9a98243 as version 1, the one to merge (15 December): the
-app and its packages, the example plan, no one's home. Left before a round takes it: the mocked
-browser test 10 of 10 alone in each browser (below, Progress).
+app and its packages, the example plan, no one's home. Its 10-run series per browser made the test's
+notch check fail four times, each time a guess from pixels (below); version 1 is now 16b1a2f2a:
+the app as accepted plus `plan pick`, which the check asks. Left before a round takes it: that
+series, 10 of 10 alone in each browser (Firefox 6 of 6 so far, paused for round 11p's tests).
+
+The series, 15 December (work/home-planner-test, build/hp-v1*):
+- Chromium 1 to 5 passed on 7a9a98243's test; run 7 (hp-v1-loop-c run 2) lost its browser at
+  17:33 while it typed to Pi: no assertion, no OOM record. The machine's load reached 218 then
+  (lane A's builds over round 11p), and the video agent's Chrome GPU process died the same minutes:
+  the environment, not the app (the coordinator's verdict).
+- Firefox run 1 (18:14) was killed at boot by its scope's 12 GB cap: Firefox's parent process at
+  10.6 GB, as once at 12:37; lane A found the cause in gpu@0 (task
+  firefox-render-memory-runaway).
+- The notch check (a click where a corner was cut off the box chooses nothing) failed four times:
+  the middle of the pixels the cut changed fell on the box's new faces; the box stood half through
+  the east wall, so the corner cut was behind it; a shaded face failed the colour test; the camera
+  was still easing between the pictures. It now asks the app (`plan pick X,Y,H`: where a point of
+  the plan shows in 3D and what a click there chooses) at the cut corner's middle, from the plan's
+  notch: nothing; and at the rest of the box: the box. 16b1a2f2a.
 
 What version 1 does:
 - One window: Pi on the left, in its own terminal (`/login`, `/model`, Escape stops a turn); the
