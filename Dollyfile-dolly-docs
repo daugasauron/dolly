@@ -12,7 +12,7 @@ SOURCE /docs/browser-stack.md 287c0df42c421a00797d32807f54bd191575d5451c5e780629
 SOURCE /docs/host-modules.md 8310e8fdc376c616861e9bbc88307ae296ecc2f6ac8c14829c15d87fc1df49ea /usr/share/doc/dolly/docs/host-modules.md
 SOURCE /docs/browser-boundary.md e5d312cf2ccf20899f0311a885f4febd67d55fcdb2a3b903cb809d9ef0483f1e /usr/share/doc/dolly/docs/browser-boundary.md
 SOURCE /docs/http.md 13981f6abca1f233b8640081d71c0386874d9b27e98036b6bec5fdf2116a065e /usr/share/doc/dolly/docs/http.md
-SOURCE /docs/display.md 6476158ee3fc2ec59b5246b90530cd19413cc4315ffc4bd2b329382277d5fdbb /usr/share/doc/dolly/docs/display.md
+SOURCE /docs/display.md cba77049b719b92b33f1d52a69d9a4ca18df951bd647d19c49b103e0104feadd /usr/share/doc/dolly/docs/display.md
 SOURCE /docs/gpu.md a4746d9bc95cf9007078589f42a186e1a95eb353c236b38d16d55c0330538cc0 /usr/share/doc/dolly/docs/gpu.md
 SOURCE /docs/audio.md 0f76492be40df450a1719067f207b65d001bceee4359fefa4fd2920d93956edd /usr/share/doc/dolly/docs/audio.md
 SOURCE /docs/slop.md 3e8e8ca288e214e54d1ee3ff19a48d26706e790dd19b192bba3f0dd4954f4734 /usr/share/doc/dolly/docs/slop.md

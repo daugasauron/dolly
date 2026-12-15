@@ -11,8 +11,8 @@ REQUIRES HOST gpu@0
 INSTALL /Dollyfile-core b36a910a5aaf1aae2235420f24b69b474c2e4d69034737b2142ed5effb1fc3d9
 INSTALL /Dollyfile-posix 26d6928493ad67bfcb645159f7f14a6ff8a3dd469e7bb6ba18e27de13254a809
 INSTALL /Dollyfile-display 3eb1d39ac61d4bd9d7a9a9b45fa152d8916a69e9d120cd453a4135edb5f434f4
-INSTALL /demos/cher/Dollyfile-cher-build df4d41b972cdea5e80fe3147f5831eef9aeefc46c7a153b634d970fb30c4a9d5
-INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 4da67268b9fb4efd519751965f844c7fae3333f4c721caca34a2f55f7cdb9de8
+INSTALL /demos/cher/Dollyfile-cher-build fdcf72c1c565e1d392619a3b8a798424f7377b347434e4b5f23b47efaa024362
+INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 54517afafc83ca11d15d03f327180269423e025ea8ea3157ae6f3e71923c8fcd
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 6708f6669fc13f48318d648ac9f93693825449c76f150ed35eef15a160e53865
 FILE /etc/dolly/init.slop
     export DOLLY_WINDOWS=/dev/win
