@@ -205,53 +205,52 @@ based on the available devices." With "performance and hardware acceleration ...
   Next: the draw list and a compositor that chooses its path; the desk drawing through it,
   damage only.
 
-**The Mojo wm against the C wm, on the CPU** (15 December, feature/aretha, Mojo 1.2.0 with simd128).
-Headless Chrome, no adapter, a screen of 1280 by 800. Two windows of `test/window.c`, 480 by 320,
-each redraws a row every frame it is told. 20 seconds under each manager, the same session
-(`compare-wm.mjs`, `compare-wm-cpu-rows.log` in the evidence):
+**The Mojo managers against the C ones, on the CPU** (15 December, feature/aretha, Mojo 1.2.0 with
+simd128). Headless Chrome, no adapter. Each manager runs 20 seconds in the same session; both
+binaries are stripped. Logs `compare-*-cpu-final.log`, drivers `compare-wm.mjs` and
+`compare-phone.mjs`, all in the evidence.
 
-| | damage to shown, median (95th) | drawing a frame, median (95th) | frames |
-| --- | --- | --- | --- |
-| C wm (compose.c) | 16.58 and 16.54 ms (33.34, 20.19) | 4.87 ms (10.02) | 1255 |
-| Mojo wm (aretha, damage only) | 16.50 and 16.51 ms (18.57, 18.81) | 0.025 ms (0.04) | 1200 |
+- Desktop: a 1280 by 800 screen, two 480 by 320 windows of `test/window.c`.
+- Phone: a Pixel 7 (1080 by about 2000), one app in front at the screen's size.
+- Each window redraws a row every frame it is told, or itself whole (`window … whole`).
+- Drawing is a frame's work up to the present, the windows' rows read included; a frame is that plus
+  the wait for the page's frame.
 
-- Both managers present once a page's frame (`dolly_display_wait_frame`), so a damage is shown at
-  the next frame in both: 16.5 ms at 60 Hz.
-- The C wm redraws the whole screen and reads whole windows every frame: 1.5 GB of rows in 20 s.
-- The Mojo wm draws only the damaged rows, with the frame before's.
-- With each window drawn whole each frame (`window … whole`, `compare-wm-cpu-whole.log`):
+| | damage to shown, median (95th) | drawing, median (95th) |
+| --- | --- | --- |
+| wm, rows: C | 16.56 and 16.53 ms (33.28, 17.04) | 4.64 ms (5.62) |
+| wm, rows: Mojo | 16.61 and 16.53 ms (33.58, 20.31) | 0.08 ms (0.14) |
+| wm, whole: C | 32.67 and 30.65 ms (33.86, 33.54) | 4.12 ms (8.12) |
+| wm, whole: Mojo | 32.75 and 16.12 ms (34.10, 17.42) | 0.49 ms (0.77) |
+| phone, rows: C | 16.48 ms (18.44) | 1.23 ms (6.62) |
+| phone, rows: Mojo | 16.55 ms (17.46) | 0.04 ms (2.70) |
+| phone, whole: C | 9.58 ms (10.54) | 1.33 ms (7.38) |
+| phone, whole: Mojo | 10.04 ms (10.86) | 1.46 ms (2.54) |
 
-  | | damage to shown, median (95th) | drawing a frame, median (95th) | linked size |
-  | --- | --- | --- | --- |
-  | C wm | 32.12 and 15.65 ms (33.30, 16.88) | 5.59 ms (10.00) | 147,558 bytes |
-  | Mojo wm | 32.50 and 15.93 ms (33.12, 16.46) | 0.185 ms (0.255) | 236,416 bytes |
+| stripped size | C | Mojo |
+| --- | --- | --- |
+| wm | 142,432 bytes | 187,191 bytes |
+| phone shell | 113,980 bytes | 143,599 bytes |
 
-  The first window is shown every other frame under both, as its 640 frames to the other's 1200
-  say: the scenario's, not a manager's.
-- So on the CPU the Mojo wm does a 30th of the C wm's work in the heavier case and a 200th in the
-  lighter, at the same latency, which the page's frames bound.
-- It is 60% larger: Mojo's runtime, aretha and the compositor. That is to be weighed, since the
-  owner wants no image to grow.
-- **The phone shells** (Pixel 7 in headless Chrome, so a screen of 1080 by about 2000; one app in
-  front at the screen's size; `compare-phone.mjs`, `compare-phone-cpu-*.log`):
-
-  | | damage to shown, median (95th) | drawing a frame, median (95th) | linked size |
-  | --- | --- | --- | --- |
-  | C, a row a frame | 16.41 ms (17.83) | 1.56 ms (8.26) | 118,478 bytes |
-  | Mojo, a row a frame | 16.51 ms (17.76) | 0.02 ms (1.05) | 194,787 bytes |
-  | C, whole each frame | 7.25 ms (9.73) | 1.73 ms (8.88) | |
-  | Mojo, whole each frame | 8.49 ms (10.13) | 0.565 ms (1.04) | |
-
-  - Drawn whole, the Mojo shell is 1.2 ms later to show. It copies a frame (8.6 MB) twice more than
-    the C shell:
-    - C reads a window's rows from its file straight into the display's frame;
-    - Mojo reads them into a buffer, copies that into the compositor's image, and the image into
-      the frame.
-  - The CPU path can avoid both: where an opaque, unscaled image is what shows in a damaged
-    region, read its file's rows into the frame. That is a CPU path of its own, as the rule allows.
-- Next:
-  - that copy;
-  - the GPU path once lane A's Part B lands.
+- Both present once a page's frame (`dolly_display_wait_frame`). So a damage shows at the next
+  frame under either, 16.5 ms at 60 Hz, or the one after when the window's drawing misses it. A
+  window shown every other frame is the scenario's phase, not a manager's.
+- The C managers redraw the whole screen and read whole windows each frame (1.5 GB in 20 s on the
+  desktop, 11 GB on the phone).
+- The Mojo ones draw the damaged rectangles only, with the frame before's.
+  - A window is its frame file (`Compositor.file_image`).
+  - Where it shows opaque and unscaled, its damaged rows are read in one `pread` into the screen,
+    as C does; else into a scratch first.
+  - One `pread` a row cost 19 ms a phone frame: a call into the kernel is dear.
+- So the Mojo managers do a 10th to a 60th of the C ones' work, except a whole phone app: one read
+  of 8.6 MB either way.
+- Its 95th percentile (2.5 to 2.7 ms) is the switcher's scaled cards, which read whole files. On the
+  GPU those are resident.
+- Size: Mojo's runtime, aretha and the compositor make the managers 30% larger.
+  - Strip a shipped Mojo binary (`-Xlinker --strip-all`); the names were 30.6 KB.
+  - Keep its reports integer, in µs: Float64 printing brings Mojo's float formatter (16.7 KB).
+  - Parse the stream's numbers by hand (`win.number`): `atol` is 7.2 KB.
+- Next: the GPU path once lane A's Part B lands.
 
 **aretha, first version** (15 December, `demos/aretha`, on feature/window-system): `fill`, `blit`,
 `over` and `mask`, written once over a SIMD width on TileTensors.

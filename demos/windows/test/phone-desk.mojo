@@ -26,7 +26,7 @@ def swipe(mut shell: Shell, x0: Int, y0: Int, x1: Int, y1: Int):
 def main() raises:
     comptime W = 400
     comptime H = 800
-    var shell = Shell(W, H)
+    var shell = Shell(W, H, files=False)
     # The launcher's kind comes after its window: from an app it becomes the home screen.
     shell.manage("new 1 400 800 normal launcher")
     assert_equal(shell.front, 1)

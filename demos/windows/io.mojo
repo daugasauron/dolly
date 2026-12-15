@@ -106,22 +106,6 @@ struct Files(Movable):
         outbox.clear()
 
 
-def read_rows(id: UInt64, width: Int, line: StringSlice, mut rows: List[UInt32]) raises -> Tuple[Int, Int]:
-    """The rows a damage line names, read from the window's frame file into `rows`: their top and
-    their count."""
-    var words = fields(line, 6)[0].copy()
-    var top = atol(words[3])
-    var count = atol(words[5])
-    if len(rows) < width * count:
-        rows.resize(width * count, 0)
-    var fd = open_file(String("/dev/win/", id, "/frame"), O_RDONLY | O_CLOEXEC)
-    if fd < 0:
-        return (top, 0)
-    var read = external_call["pread", Int](fd, rows.unsafe_ptr(), count * width * 4, top * width * 4)
-    _ = external_call["close", Int32](fd)
-    return (top, max(read, 0) // (width * 4))
-
-
 struct Display(Movable):
     """The display's lease: its surface, its frames."""
 
@@ -160,13 +144,14 @@ def wait(manager: Int32, records: Int32, also: Int32, dirty: Bool) -> Tuple[Bool
 
 
 def report(name: StaticString, took: List[Int], drawn: List[Int]):
-    """How long frames took, and their drawing alone, as the C managers say it when they end."""
+    """How long frames took, with the wait for the page's frame and their drawing alone, in
+    microseconds: the median and the 95th percentile."""
     var frames = took.copy()
     var draws = drawn.copy()
     sort(frames)
     sort(draws)
     print(
-        name + ":", len(frames), "frames, composing took", Float64(frames[len(frames) // 2]) / 1e6, "ms (median),",
-        Float64(frames[len(frames) * 95 // 100]) / 1e6, "ms (95th percentile); drawing", Float64(draws[len(draws) // 2]) / 1e6,
-        "ms (median),", Float64(draws[len(draws) * 95 // 100]) / 1e6, "ms (95th percentile)",
+        name + ":", len(frames), "frames, composing took", frames[len(frames) // 2] // 1000, "us (median),",
+        frames[len(frames) * 95 // 100] // 1000, "us (95th percentile); drawing", draws[len(draws) // 2] // 1000,
+        "us (median),", draws[len(draws) * 95 // 100] // 1000, "us (95th percentile)",
     )

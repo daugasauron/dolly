@@ -12,7 +12,7 @@ from layout import MutTileTensor, TensorLayout
 
 from aretha import Compositor, Draw, Rect
 
-from win import CLOSE, FOCUS, FRAME, KEY, POINTER, PRESS, RELEASE, SCROLL, SURFACE, TEXT_EVENT, Event, Sent, fields
+from win import CLOSE, FOCUS, FRAME, KEY, POINTER, PRESS, RELEASE, SCROLL, SURFACE, TEXT_EVENT, Event, Sent, fields, number
 
 comptime TITLE = 22
 comptime BORDER = 2
@@ -56,8 +56,9 @@ struct Desk(Movable):
     var compositor: Compositor
     var damage: List[Rect]  # What changed since the last frame.
     var previous: List[Rect]  # What the last frame drew: the display's other buffer lacks it.
+    var files: Bool  # A window's pixels are its frame file's (else written to the compositor).
 
-    def __init__(out self, width: Int, height: Int):
+    def __init__(out self, width: Int, height: Int, files: Bool = True):
         self.windows = List[Window]()
         self.focused = 0
         self.grabbed = 0
@@ -70,6 +71,7 @@ struct Desk(Movable):
         self.compositor = Compositor()
         self.damage = [Rect(0, 0, width, height)]
         self.previous = [Rect(0, 0, width, height)]
+        self.files = files
 
     def dirty(self) -> Bool:
         return len(self.damage) != 0
@@ -97,11 +99,12 @@ struct Desk(Movable):
             self.damage.append(Self.frame(self.windows[index]))
 
     def damaged(mut self, id: UInt64, top: Int, rows: Int):
-        """A window's rows changed (its pixels are in the compositor's image)."""
+        """A window's rows changed: in its frame file, or written to its image."""
         var at = self.find(id)
         if at < 0:
             return
         ref w = self.windows[at]
+        self.compositor.rows_changed(w.image, top, rows)
         w.drawn = True
         if not w.minimized:
             self.damage.append(Rect(w.x, w.y + top, w.width, rows))
@@ -161,7 +164,7 @@ struct Desk(Movable):
         if y + height > self.free_height():
             y = TITLE + BORDER
         var dock = kind == "dock"
-        var image = self.compositor.image(width, height)
+        var image = self.compositor.file_image(String("/dev/win/", id, "/frame"), width, height) if self.files else self.compositor.image(width, height)
         var mask = self.compositor.mask(width + 2 * BORDER, TITLE)
         self.windows.append(Window(id, x, y, width, height, False, dock, title^, image, mask, not dock, False))
         if dock:
@@ -182,15 +185,15 @@ struct Desk(Movable):
         if self.dragged == w.id:
             self.dragged = 0
 
-    def manage(mut self, line: StringSlice) raises:
+    def manage(mut self, line: StringSlice):
         """A line of /dev/win/wm; its damage lines are the files' side's (`damaged`)."""
         var head = fields(line, 1)[0][0]
         if head == "new" or head == "ctl":
             var parts = fields(line, 5)
             var words = parts[0].copy()
-            var id = UInt64(atol(words[1]))
-            var width = atol(words[2])
-            var height = atol(words[3])
+            var id = UInt64(number(words[1]))
+            var width = number(words[2])
+            var height = number(words[3])
             if head == "new":
                 self.open(id, width, height, words[4], parts[1].copy())
                 return
@@ -215,13 +218,13 @@ struct Desk(Movable):
                     self.focus(self.top_shown())
             self.touch(at)
         elif head == "raise":
-            var at = self.find(UInt64(atol(fields(line, 2)[0][1])))
+            var at = self.find(UInt64(number(fields(line, 2)[0][1])))
             if at >= 0 and not self.windows[at].dock:
                 self.windows[at].minimized = False
                 at = self.raise_window(at)
                 self.focus(self.windows[at].id)
         elif head == "gone":
-            var at = self.find(UInt64(atol(fields(line, 2)[0][1])))
+            var at = self.find(UInt64(number(fields(line, 2)[0][1])))
             if at >= 0:
                 self.close(at)
 

@@ -14,8 +14,8 @@ from std.time import perf_counter_ns
 from layout import TileTensor, row_major
 
 from desk import BORDER, TITLE, Desk
-from io import O_CLOEXEC, O_NONBLOCK, O_RDONLY, Display, Files, on_signals, open_file, read_rows, report, wait
-from win import Event, fields
+from io import O_CLOEXEC, O_NONBLOCK, O_RDONLY, Display, Files, on_signals, open_file, report, wait
+from win import Event, fields, number
 
 
 def _relabel(mut desk: Desk, index: Int, font: Bool):
@@ -46,7 +46,6 @@ def main() raises:
     var files = Files()
     var lines = List[UInt8](length=65536, fill=0)
     var records = List[UInt8](length=64 * 128, fill=0)
-    var rows = List[UInt32]()
     var took = List[Int]()  # Each frame, with its wait for the page's frame, in nanoseconds.
     var drawn = List[Int]()  # Each frame's drawing alone.
     var sequence: UInt32 = 0
@@ -67,13 +66,10 @@ def main() raises:
             for line in StringSlice(unsafe_from_utf8=Span(lines)[:n]).split("\n"):
                 if line.byte_length() == 0:
                     continue
-                var id = UInt64(atol(fields(line, 2)[0][1]))
+                var id = UInt64(number(fields(line, 2)[0][1]))
                 if line.startswith("damage "):
-                    var at = desk.find(id)
-                    if at >= 0:
-                        var got = read_rows(id, desk.windows[at].width, line, rows)
-                        desk.compositor.write_rows(desk.windows[at].image, got[0], got[1], rows.unsafe_ptr().as_imm())
-                        desk.damaged(id, got[0], got[1])
+                    var words = fields(line, 6)[0].copy()
+                    desk.damaged(id, number(words[3]), number(words[5]))
                     continue
                 if line.startswith("gone "):
                     files.forget(id)

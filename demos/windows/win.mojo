@@ -82,3 +82,13 @@ struct Touch(Copyable, Movable):
     var dropped: UInt32
     var time: UInt32
     var lease: UInt32
+
+
+def number(text: StringSlice) -> Int:
+    """The decimal digits at the start of the text (a field of /dev/win/wm's lines), as an Int."""
+    var value = 0
+    for byte in text.as_bytes():
+        if byte < UInt8(ord("0")) or byte > UInt8(ord("9")):
+            break
+        value = value * 10 + Int(byte - UInt8(ord("0")))
+    return value

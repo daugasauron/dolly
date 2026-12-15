@@ -40,6 +40,21 @@ def main() raises:
     for i in range(len(screen)):
         if screen[i] != again[i]:
             raise Error("pixel ", i % 120, ",", i // 120, ": damage ", screen[i], " whole ", again[i])
+    # The second window as a file of rows: drawn the same, and a row changed in the file drawn
+    # where damaged only.
+    var path = String("/tmp/aretha-compositor-test.rgba")
+    with open(path, "w") as file:
+        file.write_bytes(Span(unsafe_ptr=rows.unsafe_ptr().unsafe_bitcast[Byte](), length=50 * 40 * 4))
+    var from_file = c.file_image(path, 50, 40)
+    var file_frame = frame(c, 6)
+    file_frame[4] = Draw.image(Rect(40, 30, 50, 40), from_file)
+    var file_screen = List[UInt32](length=120 * 80, fill=0)
+    var file_target = TileTensor(file_screen.unsafe_ptr(), row_major(80, 120))
+    c.draw(file_target, file_frame, [Rect(0, 0, 120, 80)])
+    for i in range(len(file_screen)):
+        if file_screen[i] != again[i] and not (i // 120 == 35 and i % 120 >= 40 and i % 120 < 90):
+            raise Error("file image: pixel ", i % 120, ",", i // 120, ": ", file_screen[i], " against ", again[i])
+    print("aretha compositor: a file image drawn as the same image in memory")
     # Touching rectangles join; apart ones do not.
     assert_equal(len(merged([Rect(0, 0, 10, 10), Rect(10, 0, 5, 5), Rect(50, 50, 2, 2)])), 2)
     print("aretha compositor: checks passed")

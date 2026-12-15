@@ -17,7 +17,7 @@ from aretha import Compositor, Draw, Rect
 
 from win import (
     BACK, BUTTON, CANCEL, CLOSE, DOWN, FOCUS, FRAME, INSETS, KEY, POINTER, PRESS, RELEASE, SHOWN, SURFACE,
-    TEXT_EVENT, UP, Event, Sent, Touch, fields,
+    TEXT_EVENT, UP, Event, Sent, Touch, fields, number,
 )
 
 comptime BAR = 48  # The gesture bar's height, and the bottom edge's band.
@@ -52,13 +52,14 @@ struct Shell(Movable):
     var compositor: Compositor
     var damage: List[Rect]  # What changed since the last frame.
     var previous: List[Rect]  # What the last frame drew: the display's other buffer lacks it.
+    var files: Bool  # A window's pixels are its frame file's (else written to the compositor).
     # The first finger down, until it is up: where it started, and which band.
     var finger: Int  # Its id, or -1.
     var finger_x: Int
     var finger_y: Int
     var edge: Int  # 0 content, 1 the bottom, 2 a side.
 
-    def __init__(out self, width: Int, height: Int):
+    def __init__(out self, width: Int, height: Int, files: Bool = True):
         self.apps = List[App]()
         self.home = List[App]()
         self.front = 0
@@ -70,6 +71,7 @@ struct Shell(Movable):
         self.compositor = Compositor()
         self.damage = [Rect(0, 0, width, height)]
         self.previous = [Rect(0, 0, width, height)]
+        self.files = files
         self.finger = -1
         self.finger_x = 0
         self.finger_y = 0
@@ -87,6 +89,7 @@ struct Shell(Movable):
         its own size those rows, else what shows it."""
         var at = self.find(id)
         if at >= 0:
+            self.compositor.rows_changed(self.apps[at].image, top, rows)
             self.apps[at].drawn = True
             if self.switcher:
                 self.sort_recent()
@@ -97,6 +100,7 @@ struct Shell(Movable):
                 else:
                     self.everything()
         elif len(self.home) != 0 and self.home[0].id == id:
+            self.compositor.rows_changed(self.home[0].image, top, rows)
             self.home[0].drawn = True
             if self.home[0].shown:
                 self.everything()
@@ -160,15 +164,16 @@ struct Shell(Movable):
             self.apps[at].used = self.uses
         self.show()
 
-    def manage(mut self, line: StringSlice) raises:
+    def manage(mut self, line: StringSlice):
         """A line of /dev/win/wm."""
         var parts = fields(line, 5)
         ref words = parts[0]
         if words[0] == "new" and len(words) == 5:
-            var id = UInt64(atol(words[1]))
-            var width = atol(words[2])
-            var height = atol(words[3])
-            var app = App(id, width, height, False, 0, self.compositor.image(width, height), False)
+            var id = UInt64(number(words[1]))
+            var width = number(words[2])
+            var height = number(words[3])
+            var image = self.compositor.file_image(String("/dev/win/", id, "/frame"), width, height) if self.files else self.compositor.image(width, height)
+            var app = App(id, width, height, False, 0, image, False)
             self.fit(id)
             if words[4] == "home" and len(self.home) == 0:
                 self.home.append(app^)
@@ -177,15 +182,15 @@ struct Shell(Movable):
             self.apps.append(app^)
             self.bring(id)
         elif words[0] == "ctl" and len(words) == 5:
-            var at = self.find(UInt64(atol(words[1])))
-            var width = atol(words[2])
-            var height = atol(words[3])
+            var at = self.find(UInt64(number(words[1])))
+            var width = number(words[2])
+            var height = number(words[3])
             if at >= 0 and (self.apps[at].width != width or self.apps[at].height != height):
                 self.apps[at].width = width
                 self.apps[at].height = height
                 self.compositor.resize_image(self.apps[at].image, width, height)
                 self.everything()
-            elif len(self.home) != 0 and self.home[0].id == UInt64(atol(words[1])):
+            elif len(self.home) != 0 and self.home[0].id == UInt64(number(words[1])):
                 self.home[0].width = width
                 self.home[0].height = height
                 self.compositor.resize_image(self.home[0].image, width, height)
@@ -199,11 +204,11 @@ struct Shell(Movable):
                 self.home.append(app^)
                 self.show()
         elif words[0] == "raise":
-            var id = UInt64(atol(words[1]))
+            var id = UInt64(number(words[1]))
             if self.find(id) >= 0:
                 self.bring(id)
         elif words[0] == "gone":
-            var id = UInt64(atol(words[1]))
+            var id = UInt64(number(words[1]))
             if len(self.home) != 0 and self.home[0].id == id:
                 self.compositor.release_image(self.home.pop().image)
             var at = self.find(id)

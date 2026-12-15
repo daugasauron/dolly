@@ -19,7 +19,7 @@ def sent(desk: Desk, id: UInt64, type: UInt32) -> Int:
 
 
 def main() raises:
-    var desk = Desk(800, 600)
+    var desk = Desk(800, 600, files=False)
     desk.manage("new 1 200 100 normal one")
     desk.manage("new 2 200 100 normal two words")
     assert_equal(desk.windows[0].x, 40)
