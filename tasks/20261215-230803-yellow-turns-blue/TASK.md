@@ -21,3 +21,9 @@ Next: the owner's screenshot and browser when it happens; meanwhile, list every 
 into a canvas the page shows (gpu@0's present copy, the display's 2D canvas, scanout into display buffers,
 the first frame after the canvas is shown) with the byte order each assumes, and check them against
 both canvas formats.
+
+Checked (16 December, 08:15): every test Chrome here prefers rgba8unorm (headed Vulkan and headless), so
+no test ran a BGRA canvas. Forcing gpu@0's canvas to bgra8unorm (the GPU Worker's script intercepted in the
+browser, work/flicker-2026-12-16/blue3.mjs) still draws the terminal yellow: the present path handles both
+orders. The swap is not a plain format mismatch on the terminal's path. Waiting for the owner's screenshot
+(which demo, which browser, what came before).
