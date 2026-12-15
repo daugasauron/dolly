@@ -30,7 +30,7 @@ INSTALL /Dollyfile-posix 26d6928493ad67bfcb645159f7f14a6ff8a3dd469e7bb6ba18e27de
 INSTALL /Dollyfile-display 3eb1d39ac61d4bd9d7a9a9b45fa152d8916a69e9d120cd453a4135edb5f434f4
 INSTALL /demos/godot/Dollyfile-godot a88b31b60d3dcd0c116d5afd869a1c7e8a0010ce9d846ec853fb880a7f12fc58
 INSTALL /demos/pi/Dollyfile-pi-dolly 20440c66f28452e06bd8d0b68793be26b770a6030dd13edd2ec7f37846f567b6
-INSTALL /demos/home-planner/Dollyfile-pi-pane c7079b7ca5ae5d913af1e51e88c16c39685781e79955255eaa612067ca8257f5
+INSTALL /demos/home-planner/Dollyfile-pi-pane 5441fd5bcb169a132ddab098e5650ce5be59fe06acba6c997b8864f2fa294c71
 INSTALL /demos/ffmpeg/Dollyfile-ffmpeg 93162a36113200e229c72514d3fff7513d4233f16b4c6a65dea72798df2b6132
 # The recipe engine, which a recipe built FROM this image resumes: a home of its own is this
 # planner with its plan in ~/plans.

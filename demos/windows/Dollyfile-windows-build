@@ -28,3 +28,12 @@ SLOP CWD /tmp/windows cc -O2 phone-shell.c compose.c text.c -ldolly-gpu -ldolly-
 SLOP rm -rf /tmp/windows /tmp/windows.tar
 EXPORTS TOOL wm
 EXPORTS TOOL phone-shell
+FILE /usr/share/man/cat1/wm.1
+    wm COMMAND...: a desktop's window manager over /dev/win. It runs each command,
+    places and frames their windows, composes them and routes keys to the focused
+    window and the pointer to the window under it. It ends when every command has.
+FILE /usr/share/man/cat1/phone-shell.1
+    phone-shell COMMAND...: a phone's window manager over /dev/win. One app is shown
+    at a time; the home screen is a tile for each command; edge swipes go home, to
+    the switcher, to the previous or next app, and back. It ends when every app it
+    started has ended.

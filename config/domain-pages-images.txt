@@ -153,3 +153,5 @@ leptonica
 tesseract
 typst
 noto-sans-jp
+pi-pane
+windows-build
