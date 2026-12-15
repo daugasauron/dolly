@@ -61,22 +61,24 @@ Not done from the design: process descriptors still hold
 kernel descriptors and readdir still goes through a `DIR *`; fs.c's table makes that work as
 WasmFS's did, and nothing measured asks for more.
 
-Step 3 so far (proto/kernel-fs after proto/kernel-fs-step2, not built): cc's `--dolly-kernel`
-(b47ab9e78) and Dollyfile-kernel with its staging, default/kernel.tar (ce036b316). Left, in order:
+Step 3 (proto/kernel-fs after proto/kernel-fs-step2), written, not built:
 
-1. Build the compiler with `--dolly-kernel` and the kernel image; compare its kernel.wasm with
-   build-kernel.sh's (the same sources and libc: expect the same functions, maybe other bytes).
-2. `scripts/pin-seed-kernel.mjs`, as demos/llvm/pin-seed-compiler.mjs pins the compiler: the
-   kernel image's /usr/lib/dolly/kernel.wasm into .cache and `DOLLY_SEED_KERNEL_URL`/`_SHA256` in
-   config/source-pins.sh, released beside the seed compiler.
-3. scripts/build.sh: dist/dolly.wasm is the kernel image's when dist holds one built from this
-   checkout's kernel sources (its recipe pin current), else the seed's pinned kernel; then stamp
-   and validate as now. build-kernel.sh and the container's link go; the container keeps only the
-   process-abi-check until that moves into a recipe.
-4. scripts/round.sh: the compiler stage pins the seed kernel with the compiler's and fails when it
-   changed (the fixed point), as for the compiler.
-5. docs/sources.md loses the kernel's row of what is built outside Dolly; AGENTS.md's
-   "Bootstrapping direction" drops "An external toolchain builds the kernel alone".
+- cc's `--dolly-kernel` (b47ab9e78); Dollyfile-kernel and its staging, default/kernel.tar, which
+  also carries build/process-abi-check.c: the recipe checks the libc's error numbers first.
+- scripts/pin-seed-kernel.mjs: the kernel image's /usr/lib/dolly/kernel.wasm into
+  .cache/dolly-seed-kernel-SHA256.wasm and `DOLLY_SEED_KERNEL_URL`/`_SHA256` in
+  config/source-pins.sh, as pin-seed-compiler.mjs pins the compiler.
+- scripts/build.sh serves the seed's kernel as dist/dolly.wasm and runs no container:
+  scripts/build-kernel.sh and `DOLLY_EMSDK_IMAGE` go. scripts/round.sh's compiler stage pins the
+  kernel with the compilers and fails when it changed (the fixed point); the release check
+  requires its asset. docs/sources.md loses its last kernel row; AGENTS.md says the seed's kernel
+  is built inside Dolly too.
+
+To bring it up, once: in proto/kernel-fs-step2's tree (its build.sh still links the kernel in the
+container), build the compiler with `--dolly-kernel` and the kernel image, then run
+scripts/pin-seed-kernel.mjs with the two empty `DOLLY_SEED_KERNEL_*` lines this branch adds; from
+then on this branch's build.sh serves that kernel. Check that kernel against step 2's tests and
+against build-kernel.sh's (the same sources and libc: the same functions, maybe other bytes).
 
 Step 1, before it: prototype step 1 is done on branch `proto/no-emscripten` (lane A's work/lanea-up3, local, not
 pushed): `scripts/wat.mjs` (90652cd13) assembles the 29 contracts, the 8 test fixtures and the

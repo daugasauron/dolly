@@ -3,34 +3,8 @@ set -euo pipefail
 
 project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 source "${project_dir}/config/source-pins.sh"
-image="${DOLLY_EMSDK_IMAGE}"
 
-mkdir -p \
-  "${project_dir}/build" \
-  "${project_dir}/build/generated" \
-  "${project_dir}/dist" \
-  "${project_dir}/.cache/emscripten"
-
-container_mounts=(-v "${project_dir}:/src" -v "${project_dir}:${project_dir}"
-  -v "${project_dir}/.cache/emscripten:/emsdk/upstream/emscripten/cache")
-for cached in "${project_dir}"/.cache/*; do
-  if [[ -L "${cached}" && -d "${cached}" ]]; then
-    resolved="$(readlink -f -- "${cached}")"
-    case "${resolved}" in
-      "${project_dir}"/*) ;;
-      *) container_mounts+=(-v "${resolved}:${resolved}:ro") ;;
-    esac
-  fi
-done
-
-if command -v podman >/dev/null 2>&1; then
-  container=(podman run --rm --userns=keep-id "${container_mounts[@]}" -w /src "${image}")
-elif command -v docker >/dev/null 2>&1; then
-  container=(docker run --rm -u "$(id -u):$(id -g)" "${container_mounts[@]}" -w /src "${image}")
-else
-  echo "dolly: podman or docker is required to run the pinned Emscripten toolchain" >&2
-  exit 1
-fi
+mkdir -p "${project_dir}/build" "${project_dir}/build/generated" "${project_dir}/dist"
 
 # Replaces a file only when its bytes change, so unchanged inputs rebuild nothing.
 replace_if_changed() {
@@ -91,11 +65,9 @@ for fixture in "${fixtures[@]}"; do
   fi
 done
 
-# The C runtime the seed's compiler builds first, as source (libc/prepare.sh):
-# its error numbers must be the contract's.
+# The C runtime the seed's compiler builds first, as source (libc/prepare.sh); the kernel image
+# checks that its error numbers are the contract's (build/process-abi-check.c, Dollyfile-kernel).
 libc_tree="$(bash libc/prepare.sh)"
-"${container[@]}" /emsdk/upstream/bin/clang --target=wasm64-unknown-dolly -D__dolly__=1 -nostdinc \
-  -isystem "${libc_tree}/sysroot/usr/include" -I/src/build/include -fsyntax-only build/process-abi-check.c
 # What the seed puts in /usr/lib/dolly/process beside what the bootstrap
 # builds there: the libc's ABI and public names, the process contract (cc reads its memory's
 # maximum), and what cc exports from a
@@ -168,7 +140,11 @@ bash scripts/prepare-kernel-seed.sh \
 # leading underscore.
 node -e 'for (const name of JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")))
   console.log(`--export=${name.slice(1)}`)' build/runtime-exports.json > build/kernel-exports.txt
-"${container[@]}" bash scripts/build-kernel.sh $(node scripts/host-modules.mjs kernel)
+# The kernel: the seed's, which Dolly's compiler built in the kernel image (Dollyfile-kernel) and
+# scripts/pin-seed-kernel.mjs pinned; a kernel of this checkout's sources is that image's, so pinned.
+kernel="$(bash "${project_dir}/scripts/fetch-verified-file.sh" "${DOLLY_SEED_KERNEL_URL}" \
+  "${DOLLY_SEED_KERNEL_SHA256}" "${project_dir}/.cache/dolly-seed-kernel-${DOLLY_SEED_KERNEL_SHA256}.wasm")"
+cp -- "${kernel}" dist/dolly.wasm
 
 node scripts/dolly-abi.mjs stamp \
   build/dolly-kernel-plugin-0.wasm \

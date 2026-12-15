@@ -50,7 +50,7 @@ else
   # The seeds this release was built with, which its GitHub release carries (docs/sources.md):
   # each pinned to this release's asset, its pinned bytes in .cache.
   seeds=() seed_checks=""
-  for seed in DOLLY_SEED_COMPILER DOLLY_RUST_SEED DOLLY_GO_SEED; do
+  for seed in DOLLY_SEED_COMPILER DOLLY_SEED_KERNEL DOLLY_RUST_SEED DOLLY_GO_SEED; do
     url="${seed}_URL" sha256="${seed}_SHA256"
     asset=".cache/${!url##*/}"
     [[ "${!url}" == "https://github.com/daugasauron/dolly/releases/download/${version}/${asset#.cache/}" &&
