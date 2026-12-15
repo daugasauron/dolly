@@ -296,6 +296,23 @@ binaries are stripped. Logs `compare-*-cpu-final.log`, drivers `compare-wm.mjs` 
   - a GPU present is paced by the page's frame wait, not by waiting for the present's work (two
     frames in Chrome's canvas pipeline: lane A).
 
+**The GPU headline** (15 December, max build 12): the Mojo wm on aretha's GPU path (one dispatch,
+`enqueue_present`, paced by the page's frame) against the C wm (compose.c on gpu@0). Headed Chrome
+on the hardware GPU (Xvfb :154), 1280 by 800, two 480 by 320 windows of `test/window.c`, 20 s each
+(`gpu-headline/` in the evidence):
+
+| | damage to shown, median (95th) | a frame, median (95th) | frames |
+| --- | --- | --- | --- |
+| a row a frame: C wm | 27.74, 23.90 ms (59.60, 58.04) | 16.26 ms (53.68) | 894 |
+| a row a frame: Mojo wm | 29.33, 28.09 ms (62.54, 62.60) | 17.69 ms (55.43) | 850 |
+| whole each frame: C wm | 48.20, 48.76 ms (95.82, 92.45) | 22.52 ms (62.82) | 716 |
+| whole each frame: Mojo wm | 44.46, 45.23 ms (79.49, 80.07) | 18.23 ms (60.64) | 756 |
+
+- The Mojo wm's own work, its draws enqueued, is 65 µs a frame (110 drawn whole).
+- Both wait for the page: a damage is shown two to three page frames after it, under either. The
+  rows a window wrote still go through its frame file, read and uploaded; shared GPU surfaces
+  (tasks/20261215-132928-shared-gpu-surfaces) take that copy away.
+
 **solo and the kernel's scanout** (15 December, minimal-desktop Phase 1, the owner's Q3: one path):
 - `solo` (`demos/windows/solo.mojo`, on tina, no aretha) shows the newest window, asked to take the
   screen's size. It sets the display lease to the window's size (the page scales it), writes
