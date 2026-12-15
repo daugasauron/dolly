@@ -239,6 +239,45 @@ function clashes(items) {
   return found;
 }
 
+// The stretches of a room's outline that no wall stands on (sampled every 5 cm, runs of 10 cm or
+// more): a hole in the walls, or a room open to the next one, which it names.
+function gaps(plan) {
+  const found = [];
+  const walled = (x, y) => plan.walls.some(wall => {
+    const [ax, ay] = (wall.from ?? [0, 0]).map(number), [bx, by] = (wall.to ?? [0, 0]).map(number);
+    const span = Math.hypot(bx - ax, by - ay);
+    if (span < 0.5) return false;
+    const along = ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / span;
+    const off = Math.abs((x - ax) * (by - ay) - (y - ay) * (bx - ax)) / span;
+    return along >= -1 && along <= span + 1 && off <= Math.max(number(wall.thickness), 2) / 2 + 1;
+  });
+  for (const room of plan.rooms) {
+    const pts = (room.points ?? []).map(p => [number(p[0]), number(p[1])]);
+    for (let i = 0; i < pts.length; i++) {
+      const [a, b] = [pts[i], pts[(i + 1) % pts.length]];
+      const span = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      let start = null;
+      for (let at = 5; at <= span - 5 + 0.01 || start !== null; at += 5) {
+        const done = at > span - 5 + 0.01;
+        const [x, y] = [a[0] + (b[0] - a[0]) * at / span, a[1] + (b[1] - a[1]) * at / span];
+        if (!done && !walled(x, y)) { start ??= at; continue; }
+        if (start !== null && at - start >= 10) {
+          const middle = (start + at - 5) / 2;
+          const [mx, my] = [a[0] + (b[0] - a[0]) * middle / span, a[1] + (b[1] - a[1]) * middle / span];
+          // Beyond the edge: the room a step outside it, if any.
+          const [nx, ny] = [(b[1] - a[1]) / span * 8, -(b[0] - a[0]) / span * 8];
+          const next = plan.rooms.find(other => other !== room && (inside(other.points ?? [], mx + nx, my + ny) || inside(other.points ?? [], mx - nx, my - ny)));
+          const from = (d) => point([a[0] + (b[0] - a[0]) * d / span, a[1] + (b[1] - a[1]) * d / span]);
+          found.push(`  ${room.id} ${room.name ?? ""}: no wall from ${from(start - 5)} to ${from(at)}, ${Math.round(at - start + 5)} cm, ${next ? `open to ${next.id} ${next.name ?? ""}` : "open to nothing (a hole)"}`);
+        }
+        start = null;
+        if (done) break;
+      }
+    }
+  }
+  return found;
+}
+
 function show(path, plan) {
   const lines = [`${path}${plan.name ? ` (${plan.name})` : ""}: ${LISTS.map(list => `${plan[list].length} ${list}`).join(", ")}`];
   const walls = new Map(plan.walls.map(wall => [wall.id, wall]));
@@ -255,6 +294,8 @@ function show(path, plan) {
   for (const item of plan.items) {
     lines.push(`  ${item.id}  ${item.name ?? ""}  at ${point(item.at)}  ${(item.size ?? []).map(round).join(" x ")}  rotation ${round(number(item.rotation))}${extra(item, ["id", "name", "at", "size", "rotation"])}`);
   }
+  const open = gaps(plan);
+  if (open.length) lines.push("rooms' outlines with no wall (close a hole with a wall; a room open to the next may be meant):", ...open);
   const through = clashes(plan.items);
   if (through.length) lines.push("curtains through pieces (hang the curtain in front of the piece, or move it):", ...through);
   if (plan.notes.length) lines.push("notes:");

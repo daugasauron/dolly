@@ -68,7 +68,7 @@ SOURCE /dist/static/home-planner/convert.py 2d45eaed71b18a7fb4e55cac3725d7c49b5c
 FOLDER /usr/share/home-planner/app
 
 # The agent's tools.
-SOURCE /dist/static/home-planner/plan 448610aca3c08a65fbacf29728bb6675962d0bd93dedc96371e96522cbfec7c9 /usr/bin/plan
+SOURCE /dist/static/home-planner/plan b4e3c478aeac556aa994c0a3a62987182e307bc8de50f8c0118e0cbb7ec9ddce /usr/bin/plan
 FILE /usr/bin/plan
 EXPORTS TOOL plan
 SOURCE /dist/static/home-planner/models bc90e398001d53033e1980384b91d5c3ab703da6c7727e9215da42e9120733dd /usr/bin/models
