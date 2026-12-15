@@ -1,0 +1,30 @@
+// The window managers in Mojo (wm, phone-shell, solo) as a session builds them for the window
+// system's tests: their sources, served as fixtures, put where `mojo build` finds them; the
+// commands; and the packages they need.
+const aretha = ["__init__", "compositor", "cpu", "draws", "gpu", "pixels"];
+const tina = ["__init__", "clip", "errors", "files", "leases", "processes", "windows"];
+const windows = ["desk.mojo", "shell.mojo", "screen.mojo", "held.mojo", "wm.mojo", "phone-shell.mojo", "solo.mojo", "text.c", "text.h"];
+
+export const managerFixtures = {
+  ...Object.fromEntries(aretha.map(name => [`aretha-${name}.mojo`, `demos/aretha/aretha/${name}.mojo`])),
+  ...Object.fromEntries(tina.map(name => [`tina-${name}.mojo`, `demos/tina/tina/${name}.mojo`])),
+  ...Object.fromEntries(windows.map(name => [name, `demos/windows/${name}`])),
+  "stb_truetype.h": "dist/static/default/stb_truetype.h",
+};
+
+// The session's fetch of the sources into /tmp/ws, each where the build looks for it.
+export const fetchManagers = origin => "mkdir -p /tmp/ws/aretha/aretha /tmp/ws/tina/tina && " + Object.keys(managerFixtures).map(name => {
+  const path = name.startsWith("aretha-") ? `aretha/aretha/${name.slice(7)}` : name.startsWith("tina-") ? `tina/tina/${name.slice(5)}` : name;
+  return `curl -fsS ${origin}/fixture/${name} -o /tmp/ws/${path}`;
+}).join(" && ");
+
+const libraries = ["dolly-display", "dolly-input", "dolly-clipboard"].map(name => `-Xlinker -l${name}`).join(" ");
+const builds = {
+  wm: `cc -O2 -c text.c -o text.o && mojo build -I aretha -I tina -I . wm.mojo -Xlinker text.o ${libraries} -o wm`,
+  "phone-shell": `mojo build -I aretha -I tina -I . phone-shell.mojo ${libraries} -Xlinker -ldolly-touch -o phone-shell`,
+  solo: `mojo build -I tina -I . solo.mojo ${libraries} -o solo`,
+};
+// The managers named, built in /tmp/ws.
+export const buildManagers = names => `cd /tmp/ws && ${names.map(name => builds[name]).join(" && ")}; status=$?; cd /workspace; test $status = 0`;
+
+export const managerPackages = ["max", "libdolly-clipboard", "libdolly-touch"];

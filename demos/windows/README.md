@@ -13,7 +13,7 @@ unchanged, the X server among them. The design is `tasks/20261210-112750-window-
 
 ## Images
 
-- `windows-build`: `wm` and `phone-shell`, and `launcher`.
+- `windows-build`: `wm`, `phone-shell` and `solo` in Mojo, and `launcher`.
 - `windows`: `wm` with ImGui's demo, fingers, gpu-window and X.
 - `windows-phone`: `phone-shell` and the launcher, with the same programs as apps.
 

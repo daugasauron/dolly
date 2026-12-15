@@ -8,11 +8,10 @@ import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
 import { demoTest } from "../../browser.mjs";
 import { phone, phoneContext, workbench } from "../../../test/browser.mjs";
+import { buildManagers, fetchManagers, managerFixtures, managerPackages } from "./managers.mjs";
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-const fixtures = { "wm.c": "demos/windows/wm.c", "phone-shell.c": "demos/windows/phone-shell.c", "compose.c": "demos/windows/compose.c",
-  "compose.h": "demos/windows/compose.h", "text.c": "demos/windows/text.c", "text.h": "demos/windows/text.h",
-  "stb_truetype.h": "dist/static/default/stb_truetype.h", "win.h": "demos/windows/win.h", "launcher.c": "demos/windows/launcher.c" };
+const fixtures = { ...managerFixtures, "win.h": "demos/windows/win.h", "launcher.c": "demos/windows/launcher.c" };
 // Screenshots show gpu@0's canvas in Firefox only without its present without readback (gpu-desktop.mjs).
 const launch = { chromium: [], firefox: { "dom.webgpu.allow-present-without-readback": false } };
 // The example's clear colour, (0.45, 0.55, 0.60), and its windows' background over it.
@@ -37,15 +36,14 @@ const cases = [
 
 for (const browser of browsers) for (const { name, shell, packages, command } of cases) await demoTest(name,
   { image: "system", server: { fixtures }, webgpu: "window", browser, launch: launch[browser], timeout: 300_000 }, async ({ server, open }) => {
-  const { page, submit, text } = await open({ ...await workbench(["gpu", "touch", "audio", "clipboard"], ["libdolly-gpu", "libdolly-touch", "libdolly-clipboard", ...packages]),
+  const { page, submit, text } = await open({ ...await workbench(["gpu", "touch", "audio", "clipboard"], [...managerPackages, ...packages]),
     // wm's screen holds two windows of 1280 by 800 with their frames.
     ...shell === "phone-shell" ? { device: phoneContext(browser) } : { viewport: { width: 1600, height: 1000 } },
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
-  assert.equal(await submit(`mkdir -p /tmp/ws && ${Object.keys(fixtures).map(name => `curl -fsS ${server.origin}/fixture/${name} -o /tmp/ws/${name}`).join(" && ")}`),
+  assert.equal(await submit(`${fetchManagers(server.origin)} && ` +
+    `${["win.h", "launcher.c"].map(name => `curl -fsS ${server.origin}/fixture/${name} -o /tmp/ws/${name}`).join(" && ")}`), 0, await text());
+  assert.equal(await submit(shell === "wm" ? buildManagers(["wm"]) : `${buildManagers(["phone-shell"])} && cc /tmp/ws/launcher.c /tmp/ws/text.c -o /tmp/ws/launcher`),
     0, await text());
-  assert.equal(await submit(shell === "wm" ? "cd /tmp/ws && cc wm.c compose.c text.c -ldolly-gpu -ldolly-input -ldolly-display -ldolly-clipboard -o wm; cd /workspace"
-    : "cd /tmp/ws && cc phone-shell.c compose.c -ldolly-gpu -ldolly-input -ldolly-display -ldolly-touch -ldolly-clipboard -o phone-shell && " +
-      "cc launcher.c text.c -o launcher; cd /workspace"), 0, await text());
   const ended = submit(command);
   ended.catch(() => {});
   await page.waitForFunction(() => !document.querySelector("#gpu-display").parentElement.hidden && __dolly.gpu.stats?.frames > 0,

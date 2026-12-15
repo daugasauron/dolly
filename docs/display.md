@@ -59,6 +59,38 @@ lease's generation, so a call of an ended lease fails.
   ([`host/input/input.h`](../host/input/input.h)).
 - `wait_frame` is not a clock: pace with `CLOCK_MONOTONIC`.
 
+## Windows
+
+A window is its pixels, its events and its size: files of `/dev/win`
+([`kernel/windows.c`](../kernel/windows.c)), shown by a window manager, an
+ordinary program that holds the leases. Everything else is a manager's policy.
+
+- `/dev/win/new`: opened read-write, a new window; the descriptor is its ctl,
+  and the window lasts while one is open. Lines written: `title TEXT`,
+  `size W H` (1 to 65535; its pixels black, all of it damaged),
+  `damage X Y W H`, `fill 0|1` (asks for the screen's size) and
+  `cursor WORD` (display@0's name, as `default`, `text`, `pointer`,
+  `hidden`). An unknown line is EINVAL. Read: the state line
+  `ID W H FILL CURSOR TITLE`.
+- `/dev/win/ID/frame`: W x H RGBA pixels, rows top to bottom. The program
+  writes it, then `damage`.
+- `/dev/win/ID/events`: input@0's 128-byte records, KEY, TEXT, FOCUS,
+  POINTER, SCROLL, DROPPED and RESIZE (the size to take), and the manager's
+  CLOSE (64), FRAME (65: the last damage is shown, draw the next) and SHOWN
+  (67). A POINTER's contact (0 the mouse) and pressure are its two reserved
+  words; Back is the key `BrowserBack`.
+- `/dev/win/wm`: the manager's, one at a time. Read: `new` and `ctl` with the
+  state line's fields, `damage ID X Y W H`, `gone ID`. Written:
+  `scanout ID`: while the manager's display lease is shown at that window's
+  size, the kernel presents each of its damages itself, with no copy through
+  the manager.
+- `/dev/clip`: Dolly's clipboard, text, 256 KiB. Any program reads it or
+  writes it; a user's paste puts the browser's text there, then its chord's
+  keys reach the focused window.
+
+The managers are [`demos/windows`](../demos/windows)'s: a desktop's (`wm`), a
+phone's (`phone-shell`) and a screen's with one window (`solo`).
+
 ## Input
 
 - Records are bounded and checked; what one means is decided in Wasm.

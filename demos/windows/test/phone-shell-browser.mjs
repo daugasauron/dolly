@@ -11,11 +11,11 @@ import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
 import { demoTest } from "../../browser.mjs";
 import { phone, phoneContext, workbench } from "../../../test/browser.mjs";
+import { buildManagers, fetchManagers, managerFixtures, managerPackages } from "./managers.mjs";
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-const fixtures = { "phone-shell.c": "demos/windows/phone-shell.c", "compose.c": "demos/windows/compose.c",
-  "compose.h": "demos/windows/compose.h", "text.c": "demos/windows/text.c", "text.h": "demos/windows/text.h",
-  "stb_truetype.h": "dist/static/default/stb_truetype.h", "win.h": "demos/windows/win.h", "launcher.c": "demos/windows/launcher.c", "window.c": "demos/windows/test/window.c" };
+const fixtures = { ...managerFixtures, "win.h": "demos/windows/win.h", "launcher.c": "demos/windows/launcher.c",
+  "window.c": "demos/windows/test/window.c" };
 const red = [0xff, 0x40, 0x40], blue = [0x40, 0x60, 0xff], home = [0x1c, 0x1c, 0x1c];
 // Screenshots show gpu@0's canvas in Firefox only without its present without readback (gpu-desktop.mjs).
 const launch = { chromium: [], firefox: { "dom.webgpu.allow-present-without-readback": false } };
@@ -23,13 +23,13 @@ const launch = { chromium: [], firefox: { "dom.webgpu.allow-present-without-read
 for (const browser of browsers) for (const adapter of [true, false]) await demoTest(adapter ? "phone shell" : "phone shell on the CPU",
   { image: "system", server: { fixtures }, webgpu: adapter && "window", browser, launch: adapter ? launch[browser] : undefined,
     timeout: 300_000 }, async ({ server, open }) => {
-  const { page, submit, text } = await open({ ...await workbench(["gpu", "touch", "clipboard"], ["libdolly-gpu", "libdolly-touch", "libdolly-clipboard"]),
+  const { page, submit, text } = await open({ ...await workbench(["gpu", "touch", "clipboard"], managerPackages),
     device: phoneContext(browser), policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   const get = name => `curl -fsS ${server.origin}/fixture/${name} -o /tmp/ws/${name === "window.c" ? "test/window.c" : name}`;
-  assert.equal(await submit(`mkdir -p /tmp/ws/test && ${Object.keys(fixtures).map(get).join(" && ")}`), 0, await text());
-  assert.equal(await submit("cc /tmp/ws/phone-shell.c /tmp/ws/compose.c -ldolly-gpu -ldolly-input -ldolly-display -ldolly-touch -ldolly-clipboard " +
-    "-o /tmp/ws/phone-shell && cc /tmp/ws/launcher.c /tmp/ws/text.c -o /tmp/ws/launcher && cc /tmp/ws/test/window.c -o /tmp/ws/window"),
+  assert.equal(await submit(`${fetchManagers(server.origin)} && mkdir -p /tmp/ws/test && ${["win.h", "launcher.c", "window.c"].map(get).join(" && ")}`),
     0, await text());
+  assert.equal(await submit(`${buildManagers(["phone-shell"])} && cc /tmp/ws/launcher.c /tmp/ws/text.c -o /tmp/ws/launcher && ` +
+    "cc /tmp/ws/test/window.c -o /tmp/ws/window"), 0, await text());
   // The session: the shell and the launcher; when both apps have closed (each log's last line), they
   // are ended.
   const ended = submit("export DOLLY_WINDOWS=/dev/win; /tmp/ws/phone-shell -home launcher & shell=$!; " +

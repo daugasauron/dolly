@@ -9,12 +9,11 @@ import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
 import { demoTest } from "../../browser.mjs";
 import { workbench } from "../../../test/browser.mjs";
+import { buildManagers, fetchManagers, managerFixtures, managerPackages } from "./managers.mjs";
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-const fixtures = { "wm.c": "demos/windows/wm.c", "compose.c": "demos/windows/compose.c", "compose.h": "demos/windows/compose.h",
-  "text.c": "demos/windows/text.c", "text.h": "demos/windows/text.h", "stb_truetype.h": "dist/static/default/stb_truetype.h",
-  "win.h": "demos/windows/win.h", "window.c": "demos/windows/test/window.c" };
-// wm's frame (wm.c): a title bar of 22 pixels over a window, a border of 2, the close box 14
+const fixtures = { ...managerFixtures, "win.h": "demos/windows/win.h", "window.c": "demos/windows/test/window.c" };
+// wm's frame (desk.mojo): a title bar of 22 pixels over a window, a border of 2, the close box 14
 // pixels square 4 from the bar's right end. Windows open cascaded from (40, 62), 30 apart.
 const one = { x: 40, y: 62 }, two = { x: 70, y: 92 }, size = { width: 480, height: 320 };
 const closeBox = ({ x, y }) => [x + size.width - 4 - 7, y - 22 + 4 + 7];
@@ -26,13 +25,12 @@ const launch = { chromium: [], firefox: { "dom.webgpu.allow-present-without-read
 for (const browser of browsers) for (const adapter of [true, false]) await demoTest(adapter ? "windows" : "windows on the CPU",
   { image: "system", server: { fixtures }, webgpu: adapter && "window", browser, launch: adapter ? launch[browser] : browser === "firefox" ? clipboard : undefined,
     timeout: 300_000 }, async ({ server, open }) => {
-  const { page, submit, text } = await open({ ...await workbench(["gpu", "clipboard"], ["libdolly-gpu", "libdolly-clipboard"]),
+  const { page, submit, text } = await open({ ...await workbench(["gpu", "clipboard"], managerPackages),
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   const get = (name, path) => `curl -fsS ${server.origin}/fixture/${name} -o ${path}`;
-  assert.equal(await submit(`mkdir -p /tmp/ws/test && ${["wm.c", "compose.c", "compose.h", "text.c", "text.h", "stb_truetype.h", "win.h"].map(name => get(name, `/tmp/ws/${name}`)).join(" && ")} && ` +
+  assert.equal(await submit(`${fetchManagers(server.origin)} && mkdir -p /tmp/ws/test && ${get("win.h", "/tmp/ws/win.h")} && ` +
     `${get("window.c", "/tmp/ws/test/window.c")}`), 0, await text());
-  assert.equal(await submit("cc /tmp/ws/wm.c /tmp/ws/compose.c /tmp/ws/text.c -ldolly-gpu -ldolly-input -ldolly-display " +
-    "-ldolly-clipboard -o /tmp/ws/wm && cc /tmp/ws/test/window.c -o /tmp/ws/window"), 0, await text());
+  assert.equal(await submit(`${buildManagers(["wm"])} && cc /tmp/ws/test/window.c -o /tmp/ws/window`), 0, await text());
   // The session: wm, the second window once the first is there (so that each has its place); when
   // both windows have closed, wm is ended.
   const ended = submit("export DOLLY_WINDOWS=/dev/win; /tmp/ws/wm & wm=$!; " +
