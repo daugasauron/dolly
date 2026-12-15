@@ -1,7 +1,6 @@
 # Canonical upstream source pins for Dolly's reproducible build.
 # This file is shell syntax so the fetch/build scripts consume it directly.
 
-DOLLY_EMSDK_VERSION=6.0.8
 DOLLY_EMSCRIPTEN_COMMIT=aeb67926e7de656da38bc807d83050af93578758
 DOLLY_EMSCRIPTEN_URL='https://github.com/emscripten-core/emscripten.git'
 DOLLY_EMSCRIPTEN_CHECKOUT=emscripten-source
