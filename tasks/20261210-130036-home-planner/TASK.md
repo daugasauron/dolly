@@ -92,7 +92,9 @@ The Chrome trace across the stall is a cut of the page's, the GPU Worker's and G
 work/home-planner-test/build/freeze-1-stall.json.gz. In it CrGpuMain's WebGPU calls drop from about
 2,000 to about 540 a second, while the Worker keeps 120 animation frames a second.
 
-The fix, to build and verify with v1.1: an offscreen context opens the scope without a surface. A window's context is still the
+The fix, in v1.1 (d580b829d): an offscreen context opens the scope without a surface. With it
+the test's draft render went at most 0.4 s (Chromium) and 0.6 s (Firefox) without a frame
+(16 December, 05:00 to 05:12, build/hp-v11-c and hp-v11-f). A window's context is still the
 first in an interface session, so its surface keeps the window's size. The test now asserts that
 frames reach the page all through the draft render (at most 5 s without one).
 
