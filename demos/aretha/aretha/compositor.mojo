@@ -87,25 +87,26 @@ struct Compositor(Movable):
             self._draw_cpu(draws, damage)
 
     def read(self, rect: Rect, pixels: MutPointer[UInt32, _], stride: Int) raises:
-        """The screen's pixels inside the rectangle, into the same place of an image of rows of
-        `stride` pixels (a display's frame)."""
+        """The screen's pixels inside the rectangle, `pixels` its top left, rows `stride` pixels
+        apart (a display's frame, a window's rows); where it is outside the screen, nothing."""
         var area = intersect(rect, Rect(0, 0, self.width, self.height))
         if area.width == 0 or area.height == 0:
             return
+        var corner = pixels.unsafe_offset((area.y - rect.y) * stride + area.x - rect.x)
         if self.device:
             var rows = List[UInt32](length=area.height * self.width, fill=0)
             self.device.value().read(area.y, area.height, rows.unsafe_ptr())
             for y in range(area.height):
                 unsafe_memcpy(
-                    dest=pixels.unsafe_offset((area.y + y) * stride + area.x),
+                    dest=corner.unsafe_offset(y * stride),
                     src=rows.unsafe_ptr().unsafe_offset(y * self.width + area.x),
                     count=area.width,
                 )
             return
-        for y in range(area.y, area.y + area.height):
+        for y in range(area.height):
             unsafe_memcpy(
-                dest=pixels.unsafe_offset(y * stride + area.x),
-                src=self.screen.unsafe_ptr().unsafe_offset(y * self.width + area.x),
+                dest=corner.unsafe_offset(y * stride),
+                src=self.screen.unsafe_ptr().unsafe_offset((area.y + y) * self.width + area.x),
                 count=area.width,
             )
 

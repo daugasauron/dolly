@@ -47,8 +47,9 @@ struct Screen(Movable):
         var region = self.pending.copy()
         region.extend(self.previous.copy())
         var pixels = Pointer[UInt32, MutUntrackedOrigin](unsafe_from_address=frame.pixels)
+        var stride = Int(frame.stride) // 4
         for rect in merged(region):
-            compositor.read(rect, pixels, Int(frame.stride) // 4)
+            compositor.read(rect, pixels.unsafe_offset(rect.y * stride + rect.x), stride)
         self.display.present(frame)
         self.display.wait()
         self.previous = self.pending^

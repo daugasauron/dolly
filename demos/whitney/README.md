@@ -5,6 +5,9 @@ Dolly's native renderer: the layer apps target instead of SDL or Qt, drawing wit
 `tasks/20261215-133140-whitney`.
 
 So far:
+- its window ([`whitney/window.mojo`](whitney/window.mojo)): a `/dev/win` window (tina's) drawn with
+  aretha on either path, its damaged rows written to its frame file, under whatever manager runs
+  (`wm`, `phone-shell`, or `solo` where there is no desktop);
 - its drawing ([`whitney/draw.mojo`](whitney/draw.mojo)): a frame's aretha draws (rectangles,
   scaled images, alpha, text) with a stack of clips;
 - its text ([`whitney/text.mojo`](whitney/text.mojo)):
@@ -12,7 +15,6 @@ So far:
   - packs each glyph into one aretha mask, the atlas, the first time it is shown;
   - turns a line of text into mask draws from the atlas.
 
-Windows and events wait for the desktop's design.
 
 Test: [`test/text.mojo`](test/text.mojo) draws lines through the atlas on both paths, compares every
 pixel, checks a clipped line, and times a terminal's screen of text. Natively:
