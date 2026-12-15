@@ -131,6 +131,27 @@ function dropOwn(scope) {
   scope.own.destroy();
   scope.own = null;
 }
+// The canvas shows TEXTURE from its next animation frame, copied into its first columns (a present).
+function intoCanvas(encoder, texture) {
+  stats.presents++;
+  if (canvas.width !== canvasWidth(texture.width) || canvas.height !== texture.height) {
+    canvas.width = canvasWidth(texture.width);
+    canvas.height = texture.height;
+  }
+  encoder.copyTextureToTexture({ texture }, { texture: context.getCurrentTexture() }, [texture.width, texture.height]);
+}
+// Whether the page displays the canvas (gpu.mjs). Firefox keeps every frame presented to a canvas its
+// compositor does not show, without end: 5.8 MB each at 1600x900, 300 MB a second with the canvas
+// hidden (16 December 2026). Meanwhile the shown surface's frames stay in its own texture, and the
+// newest is presented once the canvas is displayed again.
+function display(shown) {
+  displayed = shown;
+  const scope = surfaces.at(-1);
+  if (!shown || !scope?.own || configured !== device) return;
+  const encoder = device.createCommandEncoder();
+  intoCanvas(encoder, scope.own);
+  device.queue.submit([encoder.finish()]);
+}
 // One frame per animation frame of the runtime Worker; a canvas no page shows waits for none.
 async function show(scope) {
   while (scope.shows.length) {
@@ -204,14 +225,14 @@ let maxBuffer = 0, capabilities, limits, adapterName;
 const slots = Array(A.DOLLY_GPU_SLOTS).fill(null), generations = slots.map(() => 0);
 // The page makes this Worker and, once it has loaded, sends it the canvas and the port of the
 // runtime Worker, its parent in all but name (gpu.mjs), which configures it and asks for its work.
-let parent, heap, memory, mailbox, control, asked, canvas, context, configured, device, format, pageFrames;
+let parent, heap, memory, mailbox, control, asked, canvas, context, configured, device, format, pageFrames, displayed = false;
 let queueProgress = { queued: 0, completed: 0 };
 let usedBytes = 0, serial = Promise.resolve(), initializing;
 // The scopes with a surface, in the order they opened it: the page shows the last one's, and the
 // one below when it closes (the kernel admits a surface over another only for a descendant of its
 // process, host/gpu/kernel.c).
 const surfaces = [];
-const stats = { packets: 0, packetBytes: 0, frames: 0, dispatches: 0, readbackBytes: 0, batchWallMilliseconds: 0 };
+const stats = { packets: 0, packetBytes: 0, frames: 0, presents: 0, dispatches: 0, readbackBytes: 0, batchWallMilliseconds: 0 };
 
 // CAPABILITIES: feature bits, then the quotas and the device's limits, in dolly-gpu-0.wat's order.
 function capabilityBytes(adapter, created) {
@@ -728,14 +749,9 @@ operation(A.DOLLY_GPU_SUBMIT, { bytes: 8,
       measured.busy = true;
     }
     const { texture } = batch;
-    // The shown scope's frame goes into the canvas's texture, taken now (surfaceTexture).
-    if (texture && surfaces.at(-1) === scope) {
-      if (canvas.width !== canvasWidth(texture.width) || canvas.height !== texture.height) {
-        canvas.width = canvasWidth(texture.width);
-        canvas.height = texture.height;
-      }
-      batch.encoder.copyTextureToTexture({ texture }, { texture: context.getCurrentTexture() }, [texture.width, texture.height]);
-    }
+    // The shown scope's frame goes into the canvas's texture, taken now (surfaceTexture), while the
+    // page displays the canvas.
+    if (texture && surfaces.at(-1) === scope && displayed) intoCanvas(batch.encoder, texture);
     const shown = surfaces.includes(scope);
     const kept = texture && scope.offscreen && !shown ? keepFrame(batch, texture) : null;
     if (texture && scope.offscreen) scope.drawnShown = shown;
@@ -1699,6 +1715,7 @@ self.addEventListener("message", ({ data }) => {
   ({ port: parent, canvas } = data);
   parent.onmessage = serve;
 }, { once: true });
+self.addEventListener("message", ({ data }) => { if (data.type === "displayed") display(data.displayed === true); });
 postMessage({ type: "loaded" });
 
 function serve(event) {
