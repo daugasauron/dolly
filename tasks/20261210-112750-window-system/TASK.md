@@ -168,6 +168,11 @@ doesn't grow, follow unix philosophy strictly. They should ONLY manage windows."
   - not a test sampling too soon: the managers did not follow a kind that changed on a `ctl` line;
   - fixed in the managers, C and Mojo: a window that becomes a dock gives up the focus, and an app
     that becomes `home` leaves the apps and is the home screen. The desks' native tests cover it.
+  - The rerun after the fix: 39 of 40. windows-browser in Firefox once missed window one's
+    `press 10 100`, which the window had logged. The test read both logs from the terminal's
+    visible text, and the logs, longer since the taskbar's steps, had scrolled its top away. Now
+    the test reads each fact as a short line of its own (`F press1 1`), as phone-shell-browser
+    already did.
 
 **aretha, first version** (15 December, `demos/aretha`, on feature/window-system): `fill`, `blit`,
 `over` and `mask`, written once over a SIMD width on TileTensors.

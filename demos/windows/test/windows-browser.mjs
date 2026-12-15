@@ -101,17 +101,19 @@ for (const browser of browsers) for (const adapter of [true, false]) await demoT
   await page.mouse.click(...await at(...closeBox(two)));
   assert.equal(await ended, 0, await text());
   console.log(`windows ${browser}${adapter ? "" : " on the CPU"}: ${(await text()).match(/wm: \d+ frames[^\n]*/)?.[0]}`);
-  // Each log after a line the command itself does not hold.
-  assert.equal(await submit("printf '%s%s\\n' LOG ONE; cat /tmp/ws/one.log; printf '%s%s\\n' LOG TWO; cat /tmp/ws/two.log"), 0);
-  const [first, second] = (await text()).split("LOGONE\n").at(-1).split("LOGTWO\n");
-  const lines = log => log.trim().split("\n").filter(line => !line.startsWith("dolly:"));
-  const keys = log => lines(log).filter(line => line.startsWith("key ")).map(line => line.slice(4)).join("");
-  assert.equal(keys(first), "abc", first);
-  assert.equal(keys(second), "xyz", second);
-  assert.ok(lines(first).includes(`press 10 100`), first);
-  assert.ok(lines(second).includes(`press ${size.width - 10} 200`), second);
-  const frames = log => Number(lines(log).find(line => line.startsWith("frames "))?.slice(7));
-  const shown = log => lines(log).find(line => line.startsWith("shown after"));
-  console.log(`windows ${browser}${adapter ? "" : " on the CPU"}: frames shown, one ${frames(first)} (${shown(first)}), two ${frames(second)} (${shown(second)})`);
-  assert.ok(frames(first) > 30 && frames(second) > 30, `${first}\n${second}`);
+  // What the windows' logs hold, a short line each, which the terminal's rows do not cut: the
+  // keys in order, the presses, the frames shown and how soon.
+  const facts = {
+    keys1: "sed -n 's/^key //p' /tmp/ws/one.log | tr -d '\\n'", keys2: "sed -n 's/^key //p' /tmp/ws/two.log | tr -d '\\n'",
+    press1: "grep -cx 'press 10 100' /tmp/ws/one.log", press2: `grep -cx 'press ${size.width - 10} 200' /tmp/ws/two.log`,
+    frames1: "sed -n 's/^frames //p' /tmp/ws/one.log", frames2: "sed -n 's/^frames //p' /tmp/ws/two.log",
+    shown1: "sed -n 's/^shown after //p' /tmp/ws/one.log", shown2: "sed -n 's/^shown after //p' /tmp/ws/two.log" };
+  assert.equal(await submit(Object.entries(facts).map(([name, command]) => `printf 'F ${name} %s\\n' "$(${command})"`).join("; ")), 0);
+  const fact = Object.fromEntries([...(await text()).matchAll(/^F (\w+) (.*)$/gm)].map(([, name, value]) => [name, value]));
+  const logs = JSON.stringify(fact);
+  assert.equal(fact.keys1, "abc", logs);
+  assert.equal(fact.keys2, "xyz", logs);
+  assert.ok(Number(fact.press1) >= 1 && Number(fact.press2) >= 1, logs);
+  console.log(`windows ${browser}${adapter ? "" : " on the CPU"}: frames shown, one ${fact.frames1} (${fact.shown1}), two ${fact.frames2} (${fact.shown2})`);
+  assert.ok(Number(fact.frames1) > 30 && Number(fact.frames2) > 30, logs);
 });
