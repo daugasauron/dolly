@@ -42,6 +42,7 @@ def main() raises:
     var presented_size = (0, 0)  # The size it was imported at: a window's new size needs its new surface.
     var cursor = String("default")  # The pointer's shape, as last set.
     var damaged = False  # The shown window's damage awaits the page's frame.
+    var fresh = False  # A surface just imported, shown once with no damage of the window's.
     var changes = List[Change]()
     var records = List[Record]()
     print("solo:", width, "x", height)
@@ -109,7 +110,7 @@ def main() raises:
                 except:
                     pass  # A handle that names no buffer of its size (a resize on its way): at the next change.
                 scanned = front
-                damaged = True
+                fresh = True
         elif front != 0:
             ref shown = windows[len(windows) - 1]
             if presented != 0:
@@ -128,7 +129,8 @@ def main() raises:
         if front != 0 and windows[len(windows) - 1].cursor != cursor:
             cursor = windows[len(windows) - 1].cursor
             display.set_cursor(cursor)
-        if damaged and presented != 0:
+        if (damaged or fresh) and presented != 0:
+            fresh = False
             try:
                 gpu.value().enqueue_present(surface.value(), presented_size[0], presented_size[1])
             except:

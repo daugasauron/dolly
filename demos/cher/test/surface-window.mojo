@@ -44,8 +44,8 @@ def main() raises:
         else:
             compositor.read(Rect(0, 0, width, height), rows.unsafe_ptr(), width)
             window.write_rows(0, height, Span(rows))
+        var damaged = perf_counter_ns()  # From the damage's writing: the manager may run before it returns.
         window.damage(0, 0, width, height)
-        var damaged = perf_counter_ns()
         var drawn = False
         while not drawn:
             _ = poll(Span(waiting), -1)
