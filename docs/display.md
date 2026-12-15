@@ -70,8 +70,9 @@ ordinary program that holds the leases. Everything else is a manager's policy.
   `size W H` (1 to 65535; its pixels black, all of it damaged),
   `damage X Y W H`, `fill 0|1` (asks for the screen's size) and
   `cursor WORD` (display@0's name, as `default`, `text`, `pointer`,
-  `hidden`). An unknown line is EINVAL. Read: the state line
-  `ID W H FILL CURSOR TITLE`.
+  `hidden`) and `surface HANDLE` (the pixels are that gpu@0 buffer, which the
+  manager imports; 0 is the frame file). An unknown line is EINVAL. Read: the
+  state line `ID W H FILL CURSOR SURFACE TITLE`.
 - `/dev/win/ID/frame`: W x H RGBA pixels, rows top to bottom. The program
   writes it, then `damage`.
 - `/dev/win/ID/events`: input@0's 128-byte records, KEY, TEXT, FOCUS,

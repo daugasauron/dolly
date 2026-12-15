@@ -31,9 +31,9 @@ def line(mut desk: Desk, text: StringSlice) raises:
 
 def main() raises:
     var desk = Desk(800, 600, files=False)
-    line(desk, "new 1 200 100 0 default one")
-    line(desk, "new 2 200 100 0 default two words")
-    line(desk, "new 4 200 100 0 default three")
+    line(desk, "new 1 200 100 0 default 0 one")
+    line(desk, "new 2 200 100 0 default 0 two words")
+    line(desk, "new 4 200 100 0 default 0 three")
     assert_equal(desk.windows[0].x, 40)
     assert_equal(desk.windows[0].y, 62)
     assert_equal(desk.windows[1].x, 70)
@@ -41,21 +41,21 @@ def main() raises:
     assert_equal(desk.windows[2].x, 100)
     assert_equal(desk.focused, 4)
     # A window that asks to fill: at the top left below its bar, asked for the screen below it.
-    line(desk, "new 3 100 28 1 default filler")
+    line(desk, "new 3 100 28 1 default 0 filler")
     assert_equal(desk.windows[3].x, BORDER)
     assert_equal(desk.windows[3].y, TITLE + BORDER)
     assert_equal(sent(desk, 3, RESIZE), 1)
     assert_equal(last(desk, 3, RESIZE).x, 800 - 2 * BORDER)
     assert_equal(last(desk, 3, RESIZE).y, 600 - TITLE - 2 * BORDER)
     # One that asks after its window is open.
-    line(desk, "new 5 100 28 0 default late")
+    line(desk, "new 5 100 28 0 default 0 late")
     assert_equal(sent(desk, 5, RESIZE), 0)
-    line(desk, "ctl 5 100 28 1 default late")
+    line(desk, "ctl 5 100 28 1 default 0 late")
     assert_equal(sent(desk, 5, RESIZE), 1)
     line(desk, "gone 5")
     assert_equal(desk.focused, 3)
     # The pointer over the second window's pixels takes its shape; over the desktop, the default.
-    line(desk, "ctl 2 200 100 0 text two words")
+    line(desk, "ctl 2 200 100 0 text 0 two words")
     desk.route(Record.of(POINTER, MOVE, 80, 150))  # Window two's pixels, the third's frame not over them.
     assert_equal(desk.cursor, "text")
     desk.route(Record.of(POINTER, MOVE, 700, 500))

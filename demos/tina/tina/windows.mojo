@@ -163,8 +163,8 @@ comptime GONE = 3  # it closed.
 
 @fieldwise_init
 struct Change(Copyable, Movable):
-    """A line of /dev/win/wm: `new` and `ctl` with the window's state, `damage` with a rectangle,
-    `gone`."""
+    """A line of /dev/win/wm: `new` and `ctl` with the window's state (ID W H FILL CURSOR SURFACE
+    TITLE), `damage` with a rectangle, `gone`."""
 
     var kind: Int
     var id: UInt64
@@ -174,23 +174,24 @@ struct Change(Copyable, Movable):
     var y: Int
     var fill: Bool
     var cursor: String
+    var surface: UInt64  # The window's gpu@0 buffer, its pixels in place of the frame file's; 0: none.
     var title: String
 
 
 def change(line: StringSlice) -> Optional[Change]:
     """The change a line of /dev/win/wm says, without its newline; none for a line not of v0."""
-    var parts = fields(line, 6)
+    var parts = fields(line, 7)
     var w = parts[0].copy()
     var title = parts[1].copy()
     if len(w) < 2:
         return None
     var id = UInt64(number(w[1]))
     if w[0] == "gone":
-        return Change(GONE, id, 0, 0, 0, 0, False, String(), String())
+        return Change(GONE, id, 0, 0, 0, 0, False, String(), 0, String())
     if w[0] == "damage" and len(w) >= 6:
-        return Change(DAMAGE, id, number(w[4]), number(w[5]), number(w[2]), number(w[3]), False, String(), String())
-    if (w[0] == "new" or w[0] == "ctl") and len(w) >= 6:
-        return Change(NEW if w[0] == "new" else STATE, id, number(w[2]), number(w[3]), 0, 0, w[4] == "1", w[5], title^)
+        return Change(DAMAGE, id, number(w[4]), number(w[5]), number(w[2]), number(w[3]), False, String(), 0, String())
+    if (w[0] == "new" or w[0] == "ctl") and len(w) >= 7:
+        return Change(NEW if w[0] == "new" else STATE, id, number(w[2]), number(w[3]), 0, 0, w[4] == "1", w[5], UInt64(number(w[6])), title^)
     return None
 
 

@@ -32,14 +32,15 @@ def main() raises:
         failed = e.errno
     assert_equal(failed, ENOENT)
 
-    var opened = change("new 7 640 480 1 text a title with spaces").value().copy()
+    var opened = change("new 7 640 480 1 text 0 a title with spaces").value().copy()
     assert_equal(opened.kind, NEW)
     assert_equal(opened.id, 7)
     assert_equal(opened.width, 640)
     assert_true(opened.fill)
     assert_equal(opened.cursor, "text")
     assert_equal(opened.title, "a title with spaces")
-    var state = change("ctl 7 800 600 0 default ").value().copy()
+    assert_equal(change("new 8 64 64 0 default 4294967297 surfaced").value().surface, 4294967297)
+    var state = change("ctl 7 800 600 0 default 0 ").value().copy()
     assert_equal(state.kind, STATE)
     assert_false(state.fill)
     assert_equal(state.title, "")

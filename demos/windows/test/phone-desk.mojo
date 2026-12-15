@@ -41,9 +41,9 @@ def main() raises:
     comptime H = 800
     var shell = Shell(W, H, home="launcher", files=False)
     # The launcher's title comes after its window: from an app it becomes the home screen.
-    line(shell, "new 1 400 800 0 default ")
+    line(shell, "new 1 400 800 0 default 0 ")
     assert_equal(shell.front, 1)
-    line(shell, "ctl 1 400 800 0 default launcher")
+    line(shell, "ctl 1 400 800 0 default 0 launcher")
     assert_equal(shell.target(), 1)
     assert_equal(shell.front, 0)
     assert_equal(sent(shell, 1, RESIZE), 1)
@@ -55,8 +55,8 @@ def main() raises:
     assert_equal(shell.outbox[0].record.contact(), 8)
     assert_equal(shell.outbox[0].record.flags, PRIMARY)
     # The launcher's apps open, each in front.
-    line(shell, "new 2 64 64 0 default one")
-    line(shell, "new 3 64 64 0 default two")
+    line(shell, "new 2 64 64 0 default 0 one")
+    line(shell, "new 3 64 64 0 default 0 two")
     assert_equal(shell.front, 3)
     assert_false(shell.home[0].shown)
     # A short swipe up from the bottom: home; a long one: the switcher.
