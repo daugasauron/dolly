@@ -1,8 +1,9 @@
 /* A window of /dev/win for the window system's tests: a field of one colour, a white bar that
  * moves down one row each frame the manager says is shown (WIN_EVENT_FRAME), and a mark for each
  * key; the size the manager asks for (SURFACE). Each event is a line of LOG: "key KEY",
- * "press X Y", "focus 0|1", "size W H", "back", "shown 0|1", "frames N" when it closes.
- * Usage: window TITLE RRGGBB WIDTH HEIGHT LOG */
+ * "press X Y", "focus 0|1", "size W H", "back", "shown 0|1", "frames N" when it closes. With
+ * "whole" after LOG it draws the whole window again each frame, shaded by the frame's count.
+ * Usage: window TITLE RRGGBB WIDTH HEIGHT LOG [whole] */
 #include <dolly/input.h>
 #include <fcntl.h>
 #include <stdio.h>
@@ -54,7 +55,9 @@ static void resize(uint32_t new_width, uint32_t new_height) {
 }
 
 int main(int argc, char **argv) {
-  if (argc != 6) return fputs("usage: window TITLE RRGGBB WIDTH HEIGHT LOG\n", stderr), 2;
+  if (argc != 6 && !(argc == 7 && strcmp(argv[6], "whole") == 0))
+    return fputs("usage: window TITLE RRGGBB WIDTH HEIGHT LOG [whole]\n", stderr), 2;
+  const int whole = argc == 7;
   colour = 0xff000000u | (uint32_t)strtoul(argv[2], NULL, 16);
   /* RGBA bytes: red first. */
   colour = (colour & 0xff00ff00u) | (colour >> 16 & 0xff) | (colour & 0xff) << 16;
@@ -83,6 +86,11 @@ int main(int argc, char **argv) {
       /* The bar one row further down, wrapping above the marks' rows. */
       if (frames < sizeof(shown) / sizeof(*shown)) shown[frames] = now() - damaged;
       ++frames;
+      if (whole) {
+        fill(0, height, colour ^ (frames & 0x3f) << 8);
+        show(0, height);
+        continue;
+      }
       fill(bar, 1, colour);
       show(bar, 1);
       bar = (bar + 1) % (height > 16 ? height - 16 : 1);

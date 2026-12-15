@@ -219,8 +219,20 @@ each redraws a row every frame it is told. 20 seconds under each manager, the sa
   the next frame in both: 16.5 ms at 60 Hz.
 - The C wm redraws the whole screen and reads whole windows every frame: 1.5 GB of rows in 20 s.
 - The Mojo wm draws only the damaged rows, with the frame before's.
-- This is damage's best case, a row a frame. A window redrawn whole each frame is to be measured
-  next, and the GPU path once lane A's Part B lands.
+- With each window drawn whole each frame (`window … whole`, `compare-wm-cpu-whole.log`):
+
+  | | damage to shown, median (95th) | drawing a frame, median (95th) | linked size |
+  | --- | --- | --- | --- |
+  | C wm | 32.12 and 15.65 ms (33.30, 16.88) | 5.59 ms (10.00) | 147,558 bytes |
+  | Mojo wm | 32.50 and 15.93 ms (33.12, 16.46) | 0.185 ms (0.255) | 236,416 bytes |
+
+  The first window is shown every other frame under both, as its 640 frames to the other's 1200
+  say: the scenario's, not a manager's.
+- So on the CPU the Mojo wm does a 30th of the C wm's work in the heavier case and a 200th in the
+  lighter, at the same latency, which the page's frames bound.
+- It is 60% larger: Mojo's runtime, aretha and the compositor. That is to be weighed, since the
+  owner wants no image to grow.
+- Next: the GPU path once lane A's Part B lands.
 
 **aretha, first version** (15 December, `demos/aretha`, on feature/window-system): `fill`, `blit`,
 `over` and `mask`, written once over a SIMD width on TileTensors.
