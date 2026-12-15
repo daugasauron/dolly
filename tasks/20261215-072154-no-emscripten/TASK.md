@@ -107,9 +107,28 @@ The last of Emscripten, after step 3 (lane A, 15 December 2026; read, not built)
    (`SIMDE_ENABLE_NATIVE_ALIASES`), lets the pin and its upstreams entry go. Check: the three
    apps build and pass their tests.
 
-Then `DOLLY_EMSCRIPTEN_*` and Emscripten's upstreams entry go. `DOLLY_EMSCRIPTEN_SPARSE` can go
-now: its libc++, libc++abi, libunwind and llvm-libc served llvm-runtimes, which is gone, and
-wasm-sse reads the checkout's objects (git archive), not its work tree.
+Then `DOLLY_EMSCRIPTEN_*` and Emscripten's upstreams entry go. (`DOLLY_EMSCRIPTEN_SPARSE` named
+libc++, libc++abi, libunwind and llvm-libc for llvm-runtimes, which is gone: it names only
+wasm-sse's system/include/compat now, ee7f99280 on step 2's branch.) Both approved by the
+coordinator as the task's last step, after step 3's bring-up; Zig's after upgrade step 5, which
+renames its patches for Zig 0.17.1.
+
+What is left of the word then (`git grep -i emscripten`, tasks and the changelog aside; read on
+15 December): no toolchain, header or library of Emscripten's, only names.
+
+- Zig's and Rust's target: Zig's OS tag `.emscripten` (`wasm64-emscripten`) and Rust's
+  `wasm64-unknown-emscripten`, in their patches (config/zig-*-dolly-native.patch,
+  demos/zig, demos/rust, config/ghostty-dolly.patch) and recipes: neither language has a Dolly
+  OS, and the patches make that target Dolly's (musl's calls, cc's link). A Wasm object carries
+  no triple (measured: an object Clang compiles for wasm64-unknown-emscripten holds no
+  "emscripten" string; its producers and target_features sections name Clang and features) and cc stamps what it links as a
+  Dolly program, so nothing built carries the name; it matters only as a name. Giving Zig and
+  Rust an OS of Dolly's own would be ports of their own (std and the libc crate), not this task.
+- `__EMSCRIPTEN__` (49 in demos), `emscripten_futex_*`, `emscripten_old_stat_abi`,
+  `emscripten_return_address`: upstream code's own branches and Rust's libc crate, which the
+  ports patch or answer (libffi's recipe turns `__EMSCRIPTEN__` into `__dolly__`).
+- config/zig-0.17.0-dolly-native.patch says "WasmFS" in a comment (O_PATH): stale once step 2
+  lands; to say with Zig 0.17.1's patch (step 5).
 
 Step 1, before it: prototype step 1 is done on branch `proto/no-emscripten` (lane A's work/lanea-up3, local, not
 pushed): `scripts/wat.mjs` (90652cd13) assembles the 29 contracts, the 8 test fixtures and the
