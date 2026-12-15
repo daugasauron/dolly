@@ -1,0 +1,16 @@
+DOLLY 8
+PACKAGE noto-sans-jp
+REQUIRES HOST runtime@0
+
+# Noto Sans JP, Regular and Bold: the Japanese subset of Google's Noto Sans CJK, unchanged, for
+# programs that find fonts in /usr/share/fonts (Typst among them).
+FROM /Dollyfile-system-tools deae36a8cdcde9911bb621f8452a877b81c9a3e6588c8d799fcc144ecb420260
+REQUIRES TOOL gzip
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+
+SOURCE /dist/static/typst/noto-sans-jp.tar.gz facade6e4d175ebbd28ad48b0b51362c74503fce26eaad0aa410d0f6b0baf60f /tmp/noto-sans-jp.tar.gz
+SLOP gzip -dc /tmp/noto-sans-jp.tar.gz | tar -xf - -C /
+SLOP rm /tmp/noto-sans-jp.tar.gz
+FOLDER /usr/share/fonts/noto-sans-jp
+FOLDER /usr/share/licenses/noto-sans-jp

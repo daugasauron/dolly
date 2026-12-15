@@ -151,3 +151,5 @@ imagemagick
 libwebp
 leptonica
 tesseract
+typst
+noto-sans-jp
