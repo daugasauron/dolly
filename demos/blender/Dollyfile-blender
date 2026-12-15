@@ -65,7 +65,7 @@ SLOP mkdir -p /usr/share/blender/5.3/scripts/modules
 SLOP CWD /tmp/numpy/root/usr/lib/python3.14/site-packages cp -R numpy numpy-2.5.4.dist-info /usr/share/blender/5.3/scripts/modules
 SLOP rm -rf /tmp/numpy
 
-SOURCE /dist/static/blender/blender.tar.gz 45579d61a622a98182b548c757fcb9d8fbdb47d9207d7e2bec02077c949ff499 /tmp/blender.tar.gz
+SOURCE /dist/static/blender/blender.tar.gz 44975ea5c2bf959c430ac7c542b6544eca230d2bde536a4485d9135b31af74bc /tmp/blender.tar.gz
 SLOP gzip -dc /tmp/blender.tar.gz | tar -xf - -C /
 SLOP rm /tmp/blender.tar.gz
 SLOP CWD /tmp/blender/source patch -p1 -i /tmp/blender/blender-dolly.patch

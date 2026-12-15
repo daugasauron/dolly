@@ -373,7 +373,9 @@ void WGPUBackend::compute_dispatch_indirect(StorageBuf *indirect_buf)
   WGPUContext::get()->dispatch(0, 0, 0, static_cast<WGPUStorageBuf *>(indirect_buf));
 }
 
-/* The first context opens the scope: a window's with its surface at the window's size. */
+/* The first context opens the scope: a window's with its surface at the window's size, an
+ * offscreen one's (`blender -b`: a render, its compositor, the `gpu` module) with none, since a
+ * surface would cover its parent's on the page until Blender quits. */
 Context *WGPUBackend::context_alloc(GHOST_IWindow *ghost_window, GHOST_IContext *ghost_context)
 {
   uint32_t width = 0, height = 0;
@@ -381,7 +383,8 @@ Context *WGPUBackend::context_alloc(GHOST_IWindow *ghost_window, GHOST_IContext 
     ghost_context->getWebGPUSurfaceSize(width, height);
   }
   if (!device.is_open()) {
-    if (!device.open(width ? width : 64, height ? height : 64)) {
+    const bool window = ghost_window != nullptr;
+    if (!device.open(window ? (width ? width : 64) : 0, window ? (height ? height : 64) : 0)) {
       return nullptr;
     }
     capabilities_init();

@@ -55,7 +55,8 @@ Not in version 1:
   smaller); the plan draws its footprint. The catalog, [`catalog.json`](app/catalog.json), has 20
   of Poly Haven's models (CC0), each file pinned by its SHA-256, and pieces made to measure:
   kitchen counters with or without a sink and a hob (in the order the options name them) and a
-  range hood, a fridge, a washing machine, a flat TV, sofas (an L-shaped corner sofa too), beds,
+  range hood, a fridge, a washing machine, a flat TV, sofas (an L-shaped corner sofa too, with
+  headrests and wide armrests) and an armchair, beds, a desk, louvred shutters (open or shut),
   wardrobes and cabinets (on a wall, glass doors; doors in pairs, their handles where they meet;
   any of them with shaker doors, a frame round a panel set back, and knobs),
   a bathtub, a toilet (tankless too), a washbasin, tables (round, half-round consoles, a shelf

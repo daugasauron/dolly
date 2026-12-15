@@ -2,11 +2,12 @@
 # washing machine, a flat TV, sofas, beds, wardrobes, a bathtub, a toilet, tables, curtains and
 # trees (a conifer; decorated, a Christmas tree). blender -b
 # --factory-startup --python pieces.py -- KIND WIDTH DEPTH HEIGHT OUT.glb [OPTION...], sizes in
-# centimetres; a counter takes the options sink and hob, a TV stand, a sofa corner and seat=CM, a
-# table round, half and shelf; doors shaker and knobs; a lamp floor, pendant or star. The glTF has the catalog's axes: metres, y up, its front towards +z, the base of
+# centimetres; a counter takes the options sink and hob, a TV stand, a sofa corner, seat=CM, wide
+# (armrests) and headrests, a table round, half and shelf; doors shaker and knobs; a lamp floor,
+# pendant or star; shutters shut. The glTF has the catalog's axes: metres, y up, its front towards +z, the base of
 # its middle at 0.
 import bpy, math, sys
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 kind, width, depth, height, out, *options = sys.argv[sys.argv.index("--") + 1:]
 W, D, H = (float(value) / 100 for value in (width, depth, height))
@@ -174,13 +175,23 @@ def cushion(centre, size):
     return made
 
 
+def headrest(x, z, width, facing_x=False):
+    """A headrest standing on a back cushion's top: a cushion on two thin bars down behind it."""
+    across = (0.12, 0.2, width) if facing_x else (width, 0.2, 0.12)
+    cushion((x, H + 0.08, z), across)
+    for offset in (-width / 3, width / 3):
+        at = (x, H - 0.08, z + offset) if facing_x else (x + offset, H - 0.08, z)
+        cylinder(at, 0.006, 0.3, STEEL, "y", 8)
+
+
 def sofa():
     # A sofa W long and H high. With the option corner, an L: its long side along its back and, at
     # its left, a part that comes forward to the piece's depth D, its seats SEAT deep (seat=CM, 92
-    # by default); without, a straight sofa D deep, an arm at each end.
+    # by default); without, a straight sofa D deep, an arm at each end. Wide: flat-topped armrests
+    # 22 cm wide; headrests: a headrest on each seat's back cushion.
     corner = "corner" in options
     depth = next((float(option.split("=")[1]) / 100 for option in options if option.startswith("seat=")), 0.92) if corner else D
-    seat, back_depth, arm, legs = 0.44, 0.2, 0.18, 0.1
+    seat, back_depth, arm, legs = 0.44, 0.2, (0.22 if "wide" in options else 0.18), 0.1
     frame = seat - legs - 0.12
     left, right, back, front = -W / 2, W / 2, -D / 2, D / 2
     # The long part, from the corner (or the left arm) to the right arm: frame, seats, backs.
@@ -192,8 +203,11 @@ def sofa():
         x = start + width * (index + 0.5)
         cushion((x, seat - 0.06, back + back_depth + (depth - back_depth) / 2), (width - 0.01, 0.16, depth - back_depth))
         cushion((x, seat + (H - seat) / 2, back + back_depth / 2), (width - 0.01, H - seat, back_depth))
+        if "headrests" in options:
+            headrest(x, back + back_depth / 2, width - 0.12)
     for x in ([right - arm / 2] if corner else [right - arm / 2, left + arm / 2]):
-        box((x, legs + (H * 0.78 - legs) / 2, back + depth / 2), (arm, H * 0.78 - legs, depth), FABRIC, 0.04)
+        top = 0.54 if "wide" in options else H * 0.78
+        box((x, legs + (top - legs) / 2, back + depth / 2), (arm, top - legs, depth), FABRIC, 0.015 if "wide" in options else 0.04)
     if corner:
         # The corner and the part coming forward: its seats, its back along the left.
         x = left + back_depth + (depth - back_depth) / 2
@@ -202,6 +216,12 @@ def sofa():
         cushion((x, seat - 0.06, (back + depth + front) / 2), (depth - back_depth, 0.16, front - back - depth - 0.01))
         cushion((left + depth / 2, seat + (H - seat) / 2, back + back_depth / 2), (depth, H - seat, back_depth))
         cushion((left + back_depth / 2, seat + (H - seat) / 2, (back + back_depth + front) / 2), (back_depth, H - seat, front - back - back_depth))
+        if "headrests" in options:
+            # On the part coming forward, a headrest a seat about 70 cm wide.
+            reach = front - back - depth
+            seats = max(1, round(reach / 0.7))
+            for index in range(seats):
+                headrest(left + back_depth / 2, back + depth + reach * (index + 0.5) / seats, reach / seats - 0.12, True)
     ends = [(left + 0.06, back + 0.06), (right - 0.06, back + 0.06), (right - 0.06, back + depth - 0.06)]
     ends += [(left + 0.06, front - 0.06), (left + depth - 0.06, front - 0.06)] if corner else [(left + 0.06, back + depth - 0.06)]
     for x, z in ends:
@@ -497,6 +517,35 @@ def tree():
         bpy.context.object.data.materials.append(BAUBLES[1])
 
 
+SHUTTER = material("Shutter white", (0.86, 0.86, 0.84), 0.45)
+
+
+def shutters():
+    # Louvred shutters filling a window W wide and H high, D deep: stiles and rails 5 cm wide round
+    # louvres 7 cm apart, open nearly level (light between them) or, with the option shut, tilted
+    # 12 degrees from upright, each lapping the one below; a middle stile on one over 120 cm, a
+    # tilt rod down each section, in front.
+    frame, depth = 0.05, min(D, 0.04)
+    slat, tilt, lap = 0.07, math.radians(12 if "shut" in options else 80), 1.3 if "shut" in options else 0.95
+    def part(x, y, size, turn=0.0, z=0.0):
+        made = box((x, y, z), size, SHUTTER, 0.002)
+        # Turned about its own middle (box() leaves its mesh in place, its origin the world's).
+        middle = Vector((x, -z, y))
+        made.data.transform(Matrix.Translation(middle) @ Matrix.Rotation(turn, 4, "X") @ Matrix.Translation(-middle))
+    part(-W / 2 + frame / 2, H / 2, (frame, H, depth))
+    part(W / 2 - frame / 2, H / 2, (frame, H, depth))
+    part(0, frame / 2, (W - 2 * frame, frame, depth))
+    part(0, H - frame / 2, (W - 2 * frame, frame, depth))
+    middles = [0.0] if W > 1.2 else []
+    for x in middles:
+        part(x, H / 2, (frame, H - 2 * frame, depth))
+    edges = [-W / 2 + frame] + [x for m in middles for x in (m - frame / 2, m + frame / 2)] + [W / 2 - frame]
+    for left, right in zip(edges[::2], edges[1::2]):
+        for index in range(int((H - 2 * frame) / slat)):
+            part((left + right) / 2, frame + slat * (index + 0.5), (right - left - 0.002, slat * lap, 0.008), tilt)
+        part((left + right) / 2, H / 2, (0.012, H - 2 * frame - 0.02, 0.008), 0.0, slat * lap / 2 * abs(math.sin(tilt)) + 0.01)
+
+
 # A thing seen in photos: colour=#RRGGBB and material=fabric, leather, wood, metal or lacquer give
 # the piece's main material (a counter's doors, a sofa's or a bed's fabric) its colour and its
 # finish; script=PATH is Blender Python run after it is built, with these functions and W, D and H
@@ -505,7 +554,7 @@ FINISHES = {"fabric": (0.9, 0.0), "leather": (0.45, 0.0), "wood": (0.5, 0.0), "m
 given = dict(option.split("=", 1) for option in options if "=" in option)
 main = {"counter": WHITE, "fridge": WHITE, "washer": WHITE, "tv": DARK, "sofa": FABRIC, "bed": FABRIC,
         "wardrobe": WHITE, "tub": WHITE, "toilet": WHITE, "table": WHITE, "curtain": CLOTH, "tree": NEEDLES,
-        "basin": WHITE, "cabinet": WHITE, "lamp": SHADE}[kind]
+        "basin": WHITE, "cabinet": WHITE, "lamp": SHADE, "shutters": SHUTTER}[kind]
 # Named Main, that a piece's "finish" (a tile) in the 3D view and renders dresses it.
 main.name = "Main " + main.name
 shader = main.node_tree.nodes["Principled BSDF"]
@@ -518,7 +567,7 @@ if given.get("material") in FINISHES:
     shader.inputs["Roughness"].default_value, shader.inputs["Metallic"].default_value = FINISHES[given["material"]]
 {"counter": counter, "fridge": fridge, "washer": washer, "tv": tv, "sofa": sofa, "bed": bed,
  "wardrobe": wardrobe, "tub": tub, "toilet": toilet, "table": table, "curtain": curtain, "tree": tree,
- "basin": basin, "cabinet": cabinet, "lamp": lamp}[kind]()
+ "basin": basin, "cabinet": cabinet, "lamp": lamp, "shutters": shutters}[kind]()
 if "script" in given:
     exec(open(given["script"]).read(), globals())
 bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_apply=True, export_yup=True)

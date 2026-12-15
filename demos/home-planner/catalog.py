@@ -143,6 +143,14 @@ MADE = [
     made("pendant_star", "Pendant lamp, a paper star on a cord", "lamp", [30, 12, 50], "lamp", ["star"]),
     made("conifer", "Conifer, any size", "plant", [60, 60, 150], "tree"),
     made("christmas_tree", "Christmas tree, decorated, any size", "plant", [60, 60, 135], "tree", ["decorated"]),
+    made("corner_sofa_headrests", "Corner sofa with headrests and wide armrests", "sofa", [260, 190, 83], "sofa", ["corner", "seat=98", "wide", "headrests"]),
+    made("armchair", "Armchair", "sofa", [80, 85, 80], "sofa"),
+    made("desk_black", "Desk, black", "desk", [160, 75, 73], "table", ["colour=#1c1c1c", "material=lacquer"]),
+    made("kitchen_counter_shaker", "Kitchen counter, shaker doors and knobs", "counter", [120, 60, 90], "counter", ["shaker", "knobs"]),
+    made("kitchen_counter_shaker_hob_sink_hood", "Kitchen counter, shaker doors and knobs, a hob, a sink and a range hood", "counter", [240, 60, 90], "counter", ["hob", "sink", "hood", "shaker", "knobs"]),
+    made("wall_cabinet_shaker", "Wall cabinet, shaker doors", "cabinet", [100, 35, 65], "cabinet", ["wall", "shaker"]),
+    made("shutters", "Louvred shutters, louvres open", "window", [137, 4, 160], "shutters"),
+    made("shutters_shut", "Louvred shutters, louvres shut", "window", [137, 4, 160], "shutters", ["shut"]),
 ]
 
 # Tiles: the surfaces a floor, a wall, a band of one or a ceiling takes (Poly Haven's textures, CC0):

@@ -155,7 +155,7 @@ function next(payload) {
     : said.startsWith(LIST) ? [["bash", { command: "plan" }]]
     : said.startsWith(REAL) ? [["write", { path: "/home/dolly/items/catalog.json", content: MODEL.catalog }],
       ["bash", { command: "plan add item model=test_cube at=200,150" }]]
-    : said.startsWith(MADE) ? [["bash", { command: "plan add item model=washing_machine at=330,240 && models get washing_machine 60,60,85" }]]
+    : said.startsWith(MADE) ? [["bash", { command: "plan add item model=washing_machine at=330,240 && models get washing_machine 60,60,85 && models get shutters 100,4,120" }]]
     : said.startsWith(MINE) ? [["bash", { command: "models add /home/dolly/plans/shop-chair.glb name=\"Shop chair\" category=chair size=80,80,80 && plan add item model=shop_chair at=90,220" }]]
     : said.startsWith(SEEN) ? [["bash", { command: "models make \"Green sofa\" kind=sofa size=200,90,80 colour=#30b040 material=fabric && plan add item model=green_sofa at=300,240" }]]
     : said.startsWith(STAND) ? [["bash", { command: "plan set w1 finish=#2060e0 && plan set w2 finish=#2060e0 && plan set w3 finish=#2060e0 && plan set w4 finish=#2060e0 && plan set o1 panels=6 && plan render from=40,270 to=330,60,40 quality=draft" }]]
@@ -920,11 +920,20 @@ for (const name of browsers) {
     const renderButton = { x: 1600 - 12 - 80 - 6 - 80 - 6 - 80 - 6 - 40, y: 32 };
     const busyLine = { x: 481, y: 458, width: 1119, height: 42 }, YELLOW = "r > 200 && g > 180 && b < 140";
     const busy = async () => (await count(busyLine, YELLOW)).found > 40;
+    // And the 3D view draws on meanwhile: its frames reach the page all along (a background
+    // Blender's GPU scope once covered them until it quit).
+    let frames = -1, framed = Date.now(), withoutFrames = 0;
+    const framing = async () => {
+      const now = await page.evaluate(() => window.__dolly.gpu.stats.frames);
+      if (now !== frames) { frames = now; framed = Date.now(); }
+      withoutFrames = Math.max(withoutFrames, Date.now() - framed);
+    };
     const drafted = prompt(DRAFT, 1, 900_000);
-    await until(busy, "the busy line while Blender renders", 60_000);
+    await until(async () => (await framing(), busy()), "the busy line while Blender renders", 60_000);
     await page.screenshot({ path: `build/home-planner-${name}-busy.png` });
-    await until(async () => await changed(scene, await look()) > 0.3, "Blender's picture over the 3D view", 900_000);
+    await until(async () => (await framing(), await changed(scene, await look()) > 0.3), "Blender's picture over the 3D view", 900_000);
     const rendered = (Date.now() - renderAsked) / 1000;
+    assert.ok(withoutFrames < 5000, `the 3D view's frames stopped for ${(withoutFrames / 1000).toFixed(1)} s while Blender rendered`);
     assert.match((await drafted).results[0], /render: scene in [\d.]+ s, Cycles in [\d.]+ s, 1280x\d+, 32 samples/, "a draft: half the samples");
     await page.screenshot({ path: `build/home-planner-${name}-render.png` });
     await until(async () => !await busy(), "the busy line gone once the picture shows", 5_000);
@@ -971,8 +980,9 @@ for (const name of browsers) {
     // down; longer on a loaded machine).
     await until(async () => !/render\.py|render-scene/.test((await prompt(PROCS, 1)).results[0]), "Blender stopped after Cancel", 90_000);
     // A piece made to measure: Blender, in the session now, makes the washing machine at its size.
-    const made = await prompt(MADE, 1);
-    assert.match(made.results[0], /"model": "washing_machine".*"size": \[60, 60, 85\][\s\S]*washing_machine@60x60x85\/washing_machine\.glb/, made.results[0]);
+    // And louvred shutters, at a window's size.
+    const made = await prompt(MADE, 1, 400_000);
+    assert.match(made.results[0], /"model": "washing_machine".*"size": \[60, 60, 85\][\s\S]*washing_machine@60x60x85\/washing_machine\.glb[\s\S]*shutters@100x4x120\/shutters\.glb/, made.results[0]);
     // The person's own: a shop's GLB of a chair, uploaded through Files; the model adds it to their
     // items (~/items) at the shop's size and places it, and it shows in 3D, cyan as its texture.
     await page.mouse.click(filesButton.x, filesButton.y);
@@ -981,6 +991,16 @@ for (const name of browsers) {
     await page.locator("#file-upload[open]").waitFor({ timeout: 60_000 });
     await page.locator("#file-upload input").setInputFiles({ name: "shop-chair.glb", mimeType: "model/gltf-binary", buffer: shopModel() });
     await sleep(2500);
+    // A photo too, a JPEG, which this Godot cannot read: its line shows it under the list, ffmpeg
+    // having made it a PNG.
+    await page.mouse.click(1600 - 12 - 80 - 6 - 320 + 100, 58 + 6 + 11);
+    await page.locator("#file-upload[open]").waitFor({ timeout: 60_000 });
+    await page.locator("#file-upload input").setInputFiles({ name: "photo.jpg", mimeType: "image/jpeg", buffer: MODEL.served.get("floor.jpg") });
+    await sleep(2500);
+    const filesPanel = { x: 1600 - 12 - 80 - 6 - 320, y: 58, width: 320, height: 600 }, ORANGE = "r > 170 && r - g > 70 && r - b > 90";
+    const unseen = (await count(filesPanel, ORANGE)).found;
+    await page.mouse.click(1600 - 12 - 80 - 6 - 320 + 100, 58 + 6 + 26 + 12); // the newest line, the photo's
+    await until(async () => (await count(filesPanel, ORANGE)).found > unseen + 2000, "the JPEG's preview under the Files list", 60_000);
     await page.mouse.click(filesButton.x, filesButton.y);
     const mine = await prompt(MINE, 1);
     assert.match(mine.results[0], /shop_chair {2}chair {2}80x80x80 {2}Shop chair: in your items as shop_chair/, mine.results[0]);
@@ -1016,7 +1036,7 @@ for (const name of browsers) {
     assert.deepEqual(outside, [], `${name}: nothing leaves the page's origin`);
     console.log(`home-planner: ${name} passed (the app in ${shown.toFixed(1)} s; ${requests.length} model requests; ` +
       `the box moved to x ${boxAt} in the plan and ${box3dAt} in 3D; the slow line ${slowPoints} points; the right button turned ${(rightDrag * 100).toFixed(0)}%; W changed ${(moved3d * 100).toFixed(0)}% of the 3D view, ` +
-      `typing ${(kept * 100).toFixed(1)}%; Blender's picture in ${rendered.toFixed(0)} s; ${others.length} others: ${others.join(", ")})`);
+      `typing ${(kept * 100).toFixed(1)}%; Blender's picture in ${rendered.toFixed(0)} s, its longest frameless ${(withoutFrames / 1000).toFixed(1)} s; ${others.length} others: ${others.join(", ")})`);
   } catch (error) {
     await browser.contexts()[0]?.pages()[0]?.screenshot({ path: `build/home-planner-failed-${name}.png` }).catch(() => {});
     const state = await browser.contexts()[0]?.pages()[0]?.evaluate(() => ({ status: document.documentElement.dataset.dollyStatus,
