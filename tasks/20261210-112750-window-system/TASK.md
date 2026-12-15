@@ -7,6 +7,32 @@
 demos/windows is demos/cher since 15 December (the owner's name), its images cher, cher-phone and
 cher-build; the paths below are the new ones.
 
+## For the core round (batched; decided 15 December evening)
+
+Two changes the Mojo terminal showed (tasks/20261215-132930-mojo-terminal), both small, both waiting
+for the next core round's batch:
+
+1. **The page's palette as a file**, contract v0's addition. Today the colours an embedding sets reach
+   only the kernel's display driver (display@0's mailbox, `dolly_display_palette`); no program can
+   read them, so the Mojo terminal and the managers use Dolly's defaults.
+   - `/dev/theme`: any program reads it; none writes it. Display@0's kernel side serves it from the
+     mailbox's palette words, the values display.c gets (unset, Dolly's: host/display/display.mjs).
+   - Its text: 19 lines of `NAME #rrggbb`, in this order: `background`, `foreground`, `cursor`,
+     `color0` to `color15`.
+   - When the page's palette changes, each window gets a record THEME (69, no fields) and the
+     manager a line `theme` on /dev/win/wm; each reads the file again.
+2. **Keys reach a program as typed** (the owner's standing rule: never steal keys from a focused
+   terminal). Today, with a lease, the page turns Ctrl+V, Cmd+V and Shift+Insert into the browser's
+   paste and sends the chord only after the text, when there is any (host/input/input.mjs,
+   `programPaste`, `deliverPaste`), so no program reads ^V.
+   - The page forwards every chord to the lease holder unchanged. A paste event the browser
+     delivers only updates /dev/clip (and the clipboard's copy word).
+   - Each program decides which chord pastes. The terminal pastes on Ctrl+Shift+V, Cmd+V and
+     Shift+Insert and passes Ctrl+V on as ^V (vim's block mode); GUI programs may paste on Ctrl+V.
+   - The phone's Paste button, which has no chord of its own, sends the key `Paste` (W3C's), after
+     /dev/clip; the terminal pastes on it too.
+   - Until then, the terminal reads a Ctrl+V the page sends after a paste as ^V.
+
 ## For the owner's decision (15 December 2026, 07:00)
 
 **Merging `feature/window-system` adds to the core** 574 lines, all kernel or page, no ABI:

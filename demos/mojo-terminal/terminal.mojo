@@ -143,13 +143,17 @@ struct Screen:
 
 
 def paste_key(record: Record) -> Bool:
-    """A paste's chord, which the page sends the window once it has put the browser's text in
-    /dev/clip (input@0): Ctrl+V or Cmd+V, with Shift or not (the phone's Paste button is Ctrl+V),
-    or Shift+Insert."""
+    """The terminal's paste chords, as a native terminal's: Ctrl+Shift+V, Cmd+V and Shift+Insert,
+    and the key Paste (a phone's Paste button). Ctrl+V is the program's ^V. The text is /dev/clip's,
+    where the page puts a user's paste."""
     var shift = record.modifiers & 1 != 0
-    var control_or_command = record.modifiers & (2 | 8) != 0
+    var control = record.modifiers & 2 != 0
+    var command = record.modifiers & 8 != 0
     var code = record.code()
-    return record.action != RELEASE and (code == "KeyV" and control_or_command or code == "Insert" and shift and not control_or_command)
+    return record.action != RELEASE and (
+        code == "KeyV" and (control and shift or command) or code == "Insert" and shift and not control and not command
+        or code == "Paste"
+    )
 
 
 def font_key(record: Record) -> Int:
