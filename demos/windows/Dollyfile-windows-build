@@ -20,7 +20,7 @@ REQUIRES TOOL cc
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/windows/source.tar e54dcffa52a269ad0ddf01a6c790c6d8ee4130191468f5ee781df79d4f9d4536 /tmp/windows.tar
+SOURCE /dist/static/windows/source.tar d4ef6b0513263631233ad69b26b97d991cbcb5c7aa079a3b981b42352298dc81 /tmp/windows.tar
 SLOP tar -xf /tmp/windows.tar -C /
 SOURCE /dist/static/default/stb_truetype.h ecd30b05e0dd4fea3a13c26810dd9e1992dc379049482c393d5a19e6b5090aab /tmp/windows/stb_truetype.h
 SLOP CWD /tmp/windows cc -O2 wm.c compose.c text.c -ldolly-gpu -ldolly-input -ldolly-display -o /usr/bin/wm
