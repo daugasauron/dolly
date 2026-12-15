@@ -1,5 +1,6 @@
-"""The terminal's screen in libghostty-vt, through ghostty.mojo, and a scroll found by its rows: its text, colours, inverse, an underline, a wide
-cell, the cursor and the dirty rows, and a reply to the program through its pty."""
+"""The terminal's screen in libghostty-vt, through ghostty.mojo, and a scroll found by its rows: its
+text, colours, inverse, an underline, a wide cell, an accent, the cursor and the dirty rows, and a
+reply to the program through its pty."""
 
 from std.ffi import external_call
 from std.testing import assert_equal, assert_false, assert_true
@@ -60,11 +61,16 @@ def main() raises:
     assert_equal(row[12].flags, TAIL)
     assert_equal(screen.cursor.column, 13)
     assert_equal(screen.cursor.row, 0)
+    screen.terminal.write("e\u0301".as_bytes())  # A letter and its combining accent: one cell.
+    assert_true(screen.frame())
+    assert_equal(screen.lines[0][13].text, UInt32(ord("e")))
+    assert_equal(screen.lines[0][13].mark, 0x301)
+    assert_equal(screen.cursor.column, 14)
 
     screen.terminal.write("\x1b[6n".as_bytes())
     var reply = List[UInt8](length=16, fill=0)
     var length = external_call["read", Int](pipe[0], reply.unsafe_ptr(), 16)
-    assert_equal(String(unsafe_from_utf8=Span(reply)[:length]), "\x1b[1;14R")
+    assert_equal(String(unsafe_from_utf8=Span(reply)[:length]), "\x1b[1;15R")
 
     screen.terminal.write("\r\n\x1b[?25l".as_bytes())
     assert_true(screen.frame())

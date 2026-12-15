@@ -26,7 +26,6 @@ comptime UNDER = 2
 comptime HOLLOW = 3
 
 
-@fieldwise_init
 struct Cell(Copyable, Movable, TrivialRegisterPassable):
     """A cell as it is drawn: inverse, faint and selection already applied to its colours."""
 
@@ -34,6 +33,14 @@ struct Cell(Copyable, Movable, TrivialRegisterPassable):
     var fg: UInt32  # RGBA words, red in the low byte.
     var bg: UInt32
     var flags: UInt8
+    var mark: UInt32  # Its grapheme's second codepoint (a combining accent), or 0.
+
+    def __init__(out self, text: UInt32, fg: UInt32, bg: UInt32, flags: UInt8, mark: UInt32 = 0):
+        self.text = text
+        self.fg = fg
+        self.bg = bg
+        self.flags = flags
+        self.mark = mark
 
 
 @fieldwise_init
@@ -89,17 +96,25 @@ struct Painter(Movable):
                 continue
             var left = at * self.cell_width
             var span = self.cell_width * (2 if cell.flags & WIDE else 1)
-            if cell.text > 32:
-                var glyph = self.atlas.glyph(compositor, Int(cell.text), Int(cell.flags >> 4))
-                if glyph.width > 0 and glyph.height > 0:
-                    list.add(Draw.mask(
-                        Rect(left + glyph.left, top + self.baseline + glyph.top, glyph.width, glyph.height),
-                        self.atlas.mask, cell.fg, glyph.x, glyph.y,
-                    ))
+            self.text(compositor, cell, left, top, span, cell.fg, list)
             if cell.flags & UNDERLINE:
                 list.rect(Rect(left, top + self.cell_height - 2, span, 1), cell.fg)
             if cell.flags & STRIKETHROUGH:
                 list.rect(Rect(left, top + self.cell_height // 2, span, 1), cell.fg)
+
+    def text(mut self, mut compositor: Compositor, cell: Cell, left: Int, top: Int, span: Int, colour: UInt32, mut list: DrawList) raises:
+        """The cell's text and its mark in the colour, each glyph centred in the cell's span (a
+        fallback font's glyph, a combining accent over its letter)."""
+        for codepoint in [cell.text, cell.mark]:
+            if codepoint <= 32:
+                continue
+            var glyph = self.atlas.glyph(compositor, Int(codepoint), Int(cell.flags >> 4))
+            if glyph.width > 0 and glyph.height > 0:
+                var origin = left + (span - (glyph.advance + 32) // 64) // 2
+                list.add(Draw.mask(
+                    Rect(origin + glyph.left, top + self.baseline + glyph.top, glyph.width, glyph.height),
+                    self.atlas.mask, colour, glyph.x, glyph.y,
+                ))
 
     def cursor(mut self, mut compositor: Compositor, cursor: Cursor, cell: Cell, mut list: DrawList) raises:
         """The cursor over its cell, after the cell's row; a block shows the cell's text in the background colour."""
@@ -108,12 +123,7 @@ struct Painter(Movable):
         var cell_rect = Rect(cursor.column * self.cell_width, cursor.row * self.cell_height, self.cell_width, self.cell_height)
         if cursor.style == BLOCK:
             list.rect(cell_rect, cursor.colour)
-            if cell.text > 32:
-                var glyph = self.atlas.glyph(compositor, Int(cell.text), Int(cell.flags >> 4))
-                list.add(Draw.mask(
-                    Rect(cell_rect.x + glyph.left, cell_rect.y + self.baseline + glyph.top, glyph.width, glyph.height),
-                    self.atlas.mask, self.background, glyph.x, glyph.y,
-                ))
+            self.text(compositor, cell, cell_rect.x, cell_rect.y, self.cell_width, self.background, list)
         elif cursor.style == BAR:
             list.rect(Rect(cell_rect.x, cell_rect.y, 2, cell_rect.height), cursor.colour)
         elif cursor.style == UNDER:
@@ -130,7 +140,7 @@ def same(a: List[Cell], b: List[Cell]) -> Bool:
     if len(a) != len(b):
         return False
     for at in range(len(a)):
-        if a[at].text != b[at].text or a[at].fg != b[at].fg or a[at].bg != b[at].bg or a[at].flags != b[at].flags:
+        if a[at].text != b[at].text or a[at].fg != b[at].fg or a[at].bg != b[at].bg or a[at].flags != b[at].flags or a[at].mark != b[at].mark:
             return False
     return True
 

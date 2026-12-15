@@ -167,8 +167,8 @@ struct Terminal(Movable):
         _ = external_call["ghostty_render_state_get", Int32](self.state, _STATE_ROW_ITERATOR, Pointer(to=self.rows))
         var colour = List[UInt8](length=4, fill=0)
         var style = List[UInt8](length=16, fill=0)
-        var codepoint = List[UInt32](length=1, fill=0)  # A cell's first; its others are not drawn.
-        var graphemes: List[Int] = [Int(codepoint.unsafe_ptr()), 1, 0]  # GhosttyCodepointBuffer.
+        var codepoint = List[UInt32](length=2, fill=0)  # A cell's first two: a letter and its accent.
+        var graphemes: List[Int] = [Int(codepoint.unsafe_ptr()), 2, 0]  # GhosttyCodepointBuffer.
         var raw = UInt64(0)
         var y = UInt16(0)
         while external_call["ghostty_render_state_row_iterator_next_dirty", Bool](self.rows, Pointer(to=y)):
@@ -211,8 +211,10 @@ struct Terminal(Movable):
                     marks |= WIDE
                 elif wide == 2:
                     marks |= TAIL
-                var text = codepoint[0] if graphemes[2] > 0 and not (flags & _INVISIBLE) else UInt32(0)
-                row.append(Cell(text, fg, bg, marks))
+                var shown = graphemes[2] > 0 and not (flags & _INVISIBLE)
+                var text = codepoint[0] if shown else UInt32(0)
+                var mark = codepoint[1] if shown and graphemes[2] > 1 else UInt32(0)
+                row.append(Cell(text, fg, bg, marks, mark))
             dirty.append(Int(y))
             lines.append(row^)
         var shown = False
