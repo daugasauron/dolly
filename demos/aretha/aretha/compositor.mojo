@@ -157,7 +157,21 @@ struct Compositor(Movable):
         self.resize_image(image, width, height)
         return image
 
+    def surface(mut self, image: Int, handle: UInt64) raises:
+        """The image's pixels another program's GPU buffer from now on (a window's surface, by its
+        handle), copied on the GPU as its rows change, never through the host; handle 0: its file or
+        memory again. A surface is the size the image has when it is set. On the CPU's path there
+        are none: a program without the GPU writes its file."""
+        if not self.device:
+            return
+        self.device.value().release_surface(image)
+        if handle != 0:
+            self.device.value().import_surface(image, handle, self.image_sizes[image][0] * self.image_sizes[image][1])
+        self._write_image(image, 0, self.image_sizes[image][1])
+
     def resize_image(mut self, image: Int, width: Int, height: Int) raises:
+        if self.device:
+            self.device.value().release_surface(image)  # Its surface was the old size.
         if self.files[image] < 0:
             self.images[image] = List[UInt32](length=max(width * height, 1), fill=0)
         self.image_sizes[image] = (max(width, 1), max(height, 1))
@@ -166,6 +180,7 @@ struct Compositor(Movable):
 
     def release_image(mut self, image: Int):
         if self.device:
+            self.device.value().release_surface(image)
             self.device.value().release_image(image)
         if self.files[image] >= 0:
             _ = external_call["close", Int32](self.files[image])
@@ -174,8 +189,8 @@ struct Compositor(Movable):
         self.image_sizes[image] = (0, 0)
 
     def rows_changed(mut self, image: Int, top: Int, rows: Int) raises:
-        """A file image's rows changed in the file. The CPU reads them when it draws them; the GPU
-        takes them up here."""
+        """A file or surface image's rows changed. The CPU reads a file's when it draws them; the GPU
+        takes them up here, a surface's from the GPU itself."""
         if self.device:
             self._write_image(image, top, rows)
 
@@ -250,6 +265,9 @@ struct Compositor(Movable):
         var width = self.image_sizes[image][0]
         var count = min(rows, self.image_sizes[image][1] - top) * width
         if top < 0 or count <= 0:
+            return
+        if self.device.value().has_surface(image):
+            self.device.value().copy_surface(image, top * width, count)
             return
         if self.files[image] < 0:
             self.device.value().write_image(image, top * width, self.images[image].unsafe_ptr().unsafe_offset(top * width).as_imm(), count)

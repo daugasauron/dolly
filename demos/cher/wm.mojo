@@ -64,6 +64,13 @@ def main() raises:
                 desk.damaged(change.id, change.y, change.height)
             else:
                 desk.manage(change)
+        # Windows drawn on the GPU into their own buffers: imported, composed from with no upload.
+        for surfaced in desk.surfaced:
+            try:
+                desk.compositor.surface(surfaced[0], surfaced[1])
+            except:
+                pass  # A handle that names no buffer of its size (a resize on its way): its file meanwhile.
+        desk.surfaced.clear()
         for i in range(len(desk.windows)):
             if desk.windows[i].relabel:
                 _relabel(desk, i, font)

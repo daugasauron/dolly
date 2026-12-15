@@ -2,10 +2,13 @@
 
 It shows the newest window, asked to take the screen's size, and has the kernel scan it out: the
 display's lease is set to the window's size (the page scales it to the canvas), and each damage of
-the window is presented by the kernel with no copy through solo. The window is told FRAME once the
-page has shown its damage. Keys, text, the pointer and scrolls go to it, the pointer's shape is its
+the window is presented by the kernel with no copy through solo. A window drawn on the GPU into its
+own buffer (its surface) is presented from that buffer instead, imported, with no copy at all. The
+window is told FRAME once the page has shown its damage. Keys, text, the pointer and scrolls go to it, the pointer's shape is its
 own, and a window gone shows the one before. Usage: solo, until SIGTERM ends it.
 """
+
+from max.gpu.host import DeviceBuffer, DeviceContext
 
 from held import Leases
 from tina import (
@@ -22,6 +25,7 @@ struct Shown(Copyable, Movable):
     var width: Int
     var height: Int
     var cursor: String
+    var surface: UInt64  # Its GPU buffer's handle, 0 for its frame file.
 
 
 def main() raises:
@@ -31,7 +35,10 @@ def main() raises:
     var width = Int(display.surface.width)
     var height = Int(display.surface.height)
     var windows = List[Shown]()  # The newest last: the one shown.
-    var scanned: UInt64 = 0  # The window the kernel shows, 0: none.
+    var scanned: UInt64 = 0  # The window shown, by the kernel's scanout or from its surface; 0: none.
+    var gpu = Optional[DeviceContext](None)  # Made when a window first has a surface.
+    var surface = Optional[DeviceBuffer[DType.uint32]](None)  # The shown window's, imported.
+    var presented: UInt64 = 0  # That surface's handle, 0: none.
     var cursor = String("default")  # The pointer's shape, as last set.
     var damaged = False  # The shown window's damage awaits the page's frame.
     var changes = List[Change]()
@@ -64,7 +71,7 @@ def main() raises:
                 if front != 0:
                     _ = manager.send(front, Record.of(FOCUS, 0))
                     _ = manager.send(front, Record.of(SHOWN, 0))
-                windows.append(Shown(change.id, change.width, change.height, change.cursor))
+                windows.append(Shown(change.id, change.width, change.height, change.cursor, change.surface))
                 _ = manager.send(change.id, Record.of(RESIZE, 0, width, height))
                 _ = manager.send(change.id, Record.of(SHOWN, 1))
                 _ = manager.send(change.id, Record.of(FOCUS, 1))
@@ -81,11 +88,30 @@ def main() raises:
             else:
                 for i in range(len(windows)):
                     if windows[i].id == change.id:
-                        windows[i] = Shown(change.id, change.width, change.height, change.cursor)
-        # The newest window, at its size, scanned out; again after it resized.
+                        windows[i] = Shown(change.id, change.width, change.height, change.cursor, change.surface)
+        # The newest window: from its surface, imported (again when it is another), or at its size
+        # scanned out (again after it resized).
         front = windows[len(windows) - 1].id if windows else UInt64(0)
-        if front != 0:
+        if front != 0 and windows[len(windows) - 1].surface != 0:
             ref shown = windows[len(windows) - 1]
+            if presented != shown.surface or scanned != front:
+                if scanned != 0 and presented == 0:
+                    manager.scanout(0)
+                if not gpu:
+                    gpu = DeviceContext()
+                try:
+                    surface = gpu.value().import_surface[DType.uint32](shown.surface, shown.width * shown.height)
+                    presented = shown.surface
+                    scanned = front
+                    damaged = True
+                except:
+                    pass  # A handle that names no buffer of its size (a resize on its way): at the next change.
+        elif front != 0:
+            ref shown = windows[len(windows) - 1]
+            if presented != 0:
+                surface = None
+                presented = 0
+                scanned = 0
             if Int(display.surface.width) != shown.width or Int(display.surface.height) != shown.height:
                 display.set_size(shown.width, shown.height)
                 scanned = 0
@@ -95,9 +121,11 @@ def main() raises:
                     scanned = front
                 except:
                     pass  # The display is not at its size yet (another lease over it): at the next change.
-            if shown.cursor != cursor:
-                cursor = shown.cursor
-                display.set_cursor(cursor)
+        if front != 0 and windows[len(windows) - 1].cursor != cursor:
+            cursor = windows[len(windows) - 1].cursor
+            display.set_cursor(cursor)
+        if damaged and presented != 0:
+            gpu.value().enqueue_present(surface.value(), windows[len(windows) - 1].width, windows[len(windows) - 1].height)
         if damaged:
             # Its damage is on the page with the next frame shown: it draws its next.
             display.wait()

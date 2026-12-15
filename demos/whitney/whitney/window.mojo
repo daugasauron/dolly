@@ -2,8 +2,9 @@
 (tina's window, contract v0) under whatever manager runs: a desktop's, a phone's or solo.
 
 A frame is the program's draws and its damage (`present`): aretha draws them into the window's
-screen, the damaged rows go into the window's frame file, and the manager is told. The program
-draws its next frame once the manager says FRAME; its events are tina's records.
+screen and the manager is told. On the GPU the screen is the window's surface, which the manager
+imports, so the pixels stay on the GPU; on the CPU the damaged rows go into the window's frame
+file. The program draws its next frame once the manager says FRAME; its events are tina's records.
 """
 
 from aretha import Compositor, Draw, Rect, merged
@@ -22,6 +23,7 @@ struct Window(Movable):
         self.compositor = Compositor(width, height)
         self.rows = List[UInt32]()
         self.moved = List[Rect]()
+        self._surface()
 
     def width(self) -> Int:
         return self.window.width
@@ -34,6 +36,13 @@ struct Window(Movable):
         self.window.resize(width, height)
         self.compositor.resize(width, height)
         self.moved.clear()
+        self._surface()
+
+    def _surface(mut self) raises:
+        """On the GPU, the compositor's screen as the window's surface, for the manager to import."""
+        if self.compositor.on_gpu():
+            ref device = self.compositor.device.value()
+            self.window.command(String("surface ", device.ctx.surface_handle(device.screen)))
 
     def command(self, line: StringSlice) raises SystemError:
         """A ctl line for the manager: `fill 0|1`, `cursor WORD`, `title TEXT`."""
@@ -61,6 +70,15 @@ struct Window(Movable):
         var shown = damage.copy()
         shown += self.moved^
         self.moved = List[Rect]()
+        if self.compositor.on_gpu():
+            # The frame's work on the GPU's queue before the damage that names it.
+            self.compositor.device.value().ctx.synchronize()
+            for rect in merged(shown):
+                var top = max(rect.y, 0)
+                var rows = min(rect.y + rect.height, self.window.height) - top
+                if rows > 0:
+                    self.window.damage(0, top, width, rows)
+            return
         for rect in merged(shown):
             var area = Rect(0, max(rect.y, 0), width, min(rect.y + rect.height, self.window.height) - max(rect.y, 0))
             if area.height <= 0:

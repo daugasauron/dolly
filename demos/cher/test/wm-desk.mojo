@@ -113,5 +113,15 @@ def main() raises:
     # Gone: the focus to the top window.
     line(desk, "gone 1")
     assert_equal(desk.focused, 3)
+    # A window drawn on the GPU into its own buffer: its image named for the program to import, and
+    # again when it returns to its file.
+    var image = desk.windows[desk.find(3)].image
+    line(desk, String("ctl 3 ", desk.windows[desk.find(3)].width, " ", desk.windows[desk.find(3)].height, " 0 default 77 three"))
+    assert_equal(len(desk.surfaced), 1)
+    assert_equal(desk.surfaced[0][0], image)
+    assert_equal(desk.surfaced[0][1], 77)
+    desk.surfaced.clear()
+    line(desk, String("ctl 3 ", desk.windows[desk.find(3)].width, " ", desk.windows[desk.find(3)].height, " 0 default 0 three"))
+    assert_equal(desk.surfaced[0][1], 0)
     print("desk: checks passed")
     _ = screen^

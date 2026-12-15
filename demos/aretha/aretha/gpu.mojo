@@ -10,6 +10,8 @@ words each, its pieces as three each (its tile's column << 16 | row; its rectang
 piece's after another's.
 """
 
+from std.collections import Dict
+
 from layout import ImmTileTensor, MutTileTensor, TensorLayout, TileTensor, row_major
 from max.gpu import block_idx, thread_idx
 from max.gpu.host import DeviceBuffer, DeviceContext
@@ -157,6 +159,7 @@ struct Resident(Copyable, Movable):
     var tiles: DeviceBuffer[DType.uint32]
     var bins: DeviceBuffer[DType.uint32]
     var scratch: DeviceBuffer[DType.uint32]  # Rows on their way to another place of the screen.
+    var surfaces: Dict[Int, DeviceBuffer[DType.uint32]]  # Another program's buffer, by the image it is.
     var capacity: List[Int]  # Of pixels, coverage, draws, tiles, bins and scratch, in words.
     var image_at: List[Int]  # Each image's offset in pixels, or -1.
     var image_words: List[Int]
@@ -173,6 +176,7 @@ struct Resident(Copyable, Movable):
         self.tiles = ctx.enqueue_create_buffer[DType.uint32](self.capacity[3])
         self.bins = ctx.enqueue_create_buffer[DType.uint32](self.capacity[4])
         self.scratch = ctx.enqueue_create_buffer[DType.uint32](self.capacity[5])
+        self.surfaces = Dict[Int, DeviceBuffer[DType.uint32]]()
         self.ctx = ctx^
         self.width = width
         self.height = height
@@ -202,6 +206,27 @@ struct Resident(Copyable, Movable):
         var through = self.scratch.create_sub_buffer[DType.uint32](0, words)
         self.ctx.enqueue_copy(through, self.screen.create_sub_buffer[DType.uint32](top * self.width, words))
         self.ctx.enqueue_copy(self.screen.create_sub_buffer[DType.uint32](to * self.width, words), through)
+
+    def import_surface(mut self, image: Int, handle: UInt64, words: Int) raises:
+        """The image's pixels another program's buffer from now on, held until released: a
+        window's surface, by its handle (Dolly's gpu@0 IMPORT, on WebGPU alone)."""
+        self.surfaces[image] = self.ctx.import_surface[DType.uint32](handle, words)
+
+    def release_surface(mut self, image: Int):
+        try:
+            _ = self.surfaces.pop(image)
+        except:
+            pass  # It had none.
+
+    def has_surface(self, image: Int) -> Bool:
+        return image in self.surfaces
+
+    def copy_surface(self, image: Int, word: Int, words: Int) raises:
+        """The image's words from `word` on, from its surface into pixels: no copy through the host."""
+        self.ctx.enqueue_copy(
+            self.pixels.create_sub_buffer[DType.uint32](self.image_at[image] + word, words),
+            self.surfaces[image].create_sub_buffer[DType.uint32](word, words),
+        )
 
     def place_image(mut self, image: Int, words: Int) -> Bool:
         """Room for the image's words in pixels; False when there is none: grow, then place all."""

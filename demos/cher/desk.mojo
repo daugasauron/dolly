@@ -36,6 +36,7 @@ struct Window(Copyable, Movable):
     var cursor: String  # The pointer's shape over its pixels.
     var title: String
     var image: Int  # Its pixels in the compositor.
+    var surface: UInt64  # Its GPU buffer, which its image is; 0 for its frame file.
     var title_mask: Int  # Its title's glyphs over its bar, (width + 2 * BORDER) by TITLE.
     var relabel: Bool  # The files' side draws the glyphs again (text.c).
     var drawn: Bool  # Its damage is on the screen: it is told FRAME, to draw its next.
@@ -53,6 +54,8 @@ struct Desk(Movable):
     var cursor: String  # The pointer's shape: its window's, over a window's pixels.
     var outbox: List[Sent]
     var compositor: Compositor
+    var surfaced: List[Tuple[Int, UInt64]]  # Images whose window's surface changed, and its handle: the
+    # program imports them (compositor.surface, Dolly's alone).
     var damage: List[Rect]  # What changed since the last frame.
     var files: Bool  # A window's pixels are its frame file's (else written to the compositor).
 
@@ -68,6 +71,7 @@ struct Desk(Movable):
         self.cursor = "default"
         self.outbox = List[Sent]()
         self.compositor = Compositor(width, height)
+        self.surfaced = List[Tuple[Int, UInt64]]()
         self.damage = [Rect(0, 0, width, height)]
         self.files = files
 
@@ -144,7 +148,9 @@ struct Desk(Movable):
         var id = change.id
         var image = self.compositor.file_image(String("/dev/win/", id, "/frame"), change.width, change.height) if self.files else self.compositor.image(change.width, change.height)
         var mask = self.compositor.mask(change.width + 2 * BORDER, TITLE)
-        self.windows.append(Window(id, x, y, change.width, change.height, change.fill, change.cursor, change.title, image, mask, True, False))
+        if change.surface != 0:
+            self.surfaced.append((image, change.surface))
+        self.windows.append(Window(id, x, y, change.width, change.height, change.fill, change.cursor, change.title, image, change.surface, mask, True, False))
         if change.fill:
             self.fit(len(self.windows) - 1)
         self.touch(len(self.windows) - 1)
@@ -179,12 +185,16 @@ struct Desk(Movable):
         w.title = change.title
         w.cursor = change.cursor
         w.relabel = True
-        if w.width != change.width or w.height != change.height:
+        var resized = w.width != change.width or w.height != change.height
+        if resized:
             w.width = change.width
             w.height = change.height
             self.compositor.resize_image(w.image, change.width, change.height)
             self.compositor.release_mask(w.title_mask)
             w.title_mask = self.compositor.mask(change.width + 2 * BORDER, TITLE)
+        if resized or change.surface != w.surface:
+            w.surface = change.surface
+            self.surfaced.append((w.image, w.surface))
         var asked = change.fill and not w.fill
         w.fill = change.fill
         if asked:

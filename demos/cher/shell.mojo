@@ -36,6 +36,7 @@ struct App(Copyable, Movable):
     var used: UInt64  # When it was last the app shown: the switcher's and the bottom edge's order.
     var image: Int  # Its pixels in the compositor.
     var drawn: Bool  # Its damage is on the screen: it is told FRAME, to draw its next.
+    var surface: UInt64  # Its GPU buffer, which its image is; 0 for its frame file.
 
 
 struct Shell(Movable):
@@ -49,6 +50,8 @@ struct Shell(Movable):
     var home_title: String  # The home screen's window's title.
     var outbox: List[Sent]
     var compositor: Compositor
+    var surfaced: List[Tuple[Int, UInt64]]  # Images whose window's surface changed, and its handle: the
+    # program imports them (compositor.surface, Dolly's alone).
     var damage: List[Rect]  # What changed since the last frame.
     var files: Bool  # A window's pixels are its frame file's (else written to the compositor).
     # The first finger down, until it is up: where it started, and which band.
@@ -68,6 +71,7 @@ struct Shell(Movable):
         self.home_title = home
         self.outbox = List[Sent]()
         self.compositor = Compositor(width, height)
+        self.surfaced = List[Tuple[Int, UInt64]]()
         self.damage = [Rect(0, 0, width, height)]
         self.files = files
         self.finger = -1
@@ -165,7 +169,9 @@ struct Shell(Movable):
         var is_home = len(self.home) == 0 and self.home_title != "" and change.title == self.home_title
         if change.kind == NEW:
             var image = self.compositor.file_image(String("/dev/win/", id, "/frame"), change.width, change.height) if self.files else self.compositor.image(change.width, change.height)
-            var app = App(id, change.width, change.height, False, 0, image, False)
+            var app = App(id, change.width, change.height, False, 0, image, False, change.surface)
+            if change.surface != 0:
+                self.surfaced.append((image, change.surface))
             self.fit(id)
             if is_home:
                 self.home.append(app^)
@@ -187,16 +193,26 @@ struct Shell(Movable):
             self.show()
         elif change.kind != DAMAGE:
             var at = self.find(id)
-            if at >= 0 and (self.apps[at].width != change.width or self.apps[at].height != change.height):
-                self.apps[at].width = change.width
-                self.apps[at].height = change.height
-                self.compositor.resize_image(self.apps[at].image, change.width, change.height)
-                self.everything()
+            if at >= 0:
+                var resized = self.apps[at].width != change.width or self.apps[at].height != change.height
+                if resized:
+                    self.apps[at].width = change.width
+                    self.apps[at].height = change.height
+                    self.compositor.resize_image(self.apps[at].image, change.width, change.height)
+                    self.everything()
+                if resized or change.surface != self.apps[at].surface:
+                    self.apps[at].surface = change.surface
+                    self.surfaced.append((self.apps[at].image, change.surface))
             elif len(self.home) != 0 and self.home[0].id == id:
-                self.home[0].width = change.width
-                self.home[0].height = change.height
-                self.compositor.resize_image(self.home[0].image, change.width, change.height)
-                self.everything()
+                var resized = self.home[0].width != change.width or self.home[0].height != change.height
+                if resized:
+                    self.home[0].width = change.width
+                    self.home[0].height = change.height
+                    self.compositor.resize_image(self.home[0].image, change.width, change.height)
+                    self.everything()
+                if resized or change.surface != self.home[0].surface:
+                    self.home[0].surface = change.surface
+                    self.surfaced.append((self.home[0].image, change.surface))
             # A program names its window after opening it, which may be after its new line: the
             # app titled as the home screen becomes it.
             if at >= 0 and is_home:

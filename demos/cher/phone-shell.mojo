@@ -63,6 +63,13 @@ def main() raises:
                 shell.damaged(change.id, change.y, change.height)
             else:
                 shell.manage(change)
+        # Windows drawn on the GPU into their own buffers: imported, composed from with no upload.
+        for surfaced in shell.surfaced:
+            try:
+                shell.compositor.surface(surfaced[0], surfaced[1])
+            except:
+                pass  # A handle that names no buffer of its size (a resize on its way): its file meanwhile.
+        shell.surfaced.clear()
         if shell.dirty() or screen.behind():
             var start = perf_counter_ns()
             var damage = shell.draw()
