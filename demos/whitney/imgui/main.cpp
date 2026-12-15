@@ -72,7 +72,10 @@ int main() {
         ImGui_ImplWhitney_RenderDrawData(ImGui::GetDrawData(), clear);
         took += now() - start;
         frames++;
-        if (frames % 120 == 0) printf("imgui-whitney: %ld frames, %.2f ms a frame made and drawn (mean)\n", frames, took * 1000 / frames);
+        if (frames % 120 == 0) {
+            printf("imgui-whitney: %ld frames, %.2f ms a frame made and drawn (mean)\n", frames, took * 1000 / frames);
+            fflush(stdout);  // Its last report there when it is ended.
+        }
         waiting = true;
     }
     printf("imgui-whitney: %ld frames, %.2f ms a frame made and drawn (mean)\n", frames, frames ? took * 1000 / frames : 0.0);
