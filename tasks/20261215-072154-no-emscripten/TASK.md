@@ -80,6 +80,37 @@ scripts/pin-seed-kernel.mjs with the two empty `DOLLY_SEED_KERNEL_*` lines this 
 then on this branch's build.sh serves that kernel. Check that kernel against step 2's tests and
 against build-kernel.sh's (the same sources and libc: the same functions, maybe other bytes).
 
+The last of Emscripten, after step 3 (lane A, 15 December 2026; read, not built):
+
+1. Zig's LLVM build (demos/zig) installs 35 of Emscripten's API headers (emscripten.h,
+   version.h, html5.h, ...) at /usr/include/wasm64-emscripten/emscripten, its libc.txt's
+   `sys_include_dir`, staged as zig-llvm/emscripten-headers.tar from
+   `.cache/emscripten/sysroot/include/emscripten`: the emsdk container's cache, which nothing
+   fills once build.sh runs no container. Why (97dd2fa61): Zig compiles C for its
+   `wasm64-emscripten` target, for which Clang defines `__EMSCRIPTEN__`, and Dear ImGui's
+   imgui_demo.cpp, which Ghostty's GTK build fetches, includes `<emscripten/version.h>` under
+   that macro for its About window. Nothing of Zig's own includes them (none of Zig 0.17.0's
+   lib/ or src/), Zig bundles no Emscripten headers (lib/libc/include has wasm-wasi-musl only),
+   and Dolly's musl cannot stand in: they are Emscripten's API, not a libc's. Fix: Zig's patch
+   gives C compiled for that target `-U__EMSCRIPTEN__`, beside the `-fno-builtin-printf` flags it
+   adds there already: Zig's C then sees what Dolly's cc gives (`__dolly__`, `__wasm__`) and no
+   Emscripten, imgui's demo takes its generic path, and emscripten-headers.tar, its FOLDER and
+   `sys_include_dir` go (libc.txt names /usr/include for both). Check: zig-llvm, ghostty-gtk,
+   cyndi, amy-gui and system-monitor build and pass their tests (C keyed on `__EMSCRIPTEN__` in
+   their dependencies, highway's and simdutf's among them, takes its generic path, which is what
+   Dolly's libc serves).
+2. wasm-sse (demos/tools): Emscripten's seven SSE-to-Wasm-SIMD headers (xmmintrin.h to
+   immintrin.h) from the Emscripten source checkout, for Box3D (slopyard), DarkPlaces (xonotic)
+   and Skia (ladybird): Emscripten's library code, not its toolchain, and the last reader of the
+   `DOLLY_EMSCRIPTEN_*` pin. SIMDe (SIMD Everywhere, MIT) implements those intrinsics over Wasm
+   SIMD; a wasm-sse of its headers, with an xmmintrin.h and its kin that include them
+   (`SIMDE_ENABLE_NATIVE_ALIASES`), lets the pin and its upstreams entry go. Check: the three
+   apps build and pass their tests.
+
+Then `DOLLY_EMSCRIPTEN_*` and Emscripten's upstreams entry go. `DOLLY_EMSCRIPTEN_SPARSE` can go
+now: its libc++, libc++abi, libunwind and llvm-libc served llvm-runtimes, which is gone, and
+wasm-sse reads the checkout's objects (git archive), not its work tree.
+
 Step 1, before it: prototype step 1 is done on branch `proto/no-emscripten` (lane A's work/lanea-up3, local, not
 pushed): `scripts/wat.mjs` (90652cd13) assembles the 29 contracts, the 8 test fixtures and the
 19 dso cases byte for byte as the container's wasm-as did (compared against round 11p's
