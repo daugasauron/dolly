@@ -176,7 +176,10 @@ SLOP CWD /usr/src/python cc \
 # build makes them: configure's cross build would run the build host's Python.
 # pyexpatns.h, which gives CPython's own expat names of its own so that a
 # program that embeds Python links another expat too (Blender), misses expat
-# 2.8's XML_SetHashSalt16Bytes: the build renames it as the header does the rest.
+# 2.8's XML_SetHashSalt16Bytes, the large-input XML_GetBuffer64, XML_Parse64
+# and XML_ParseBuffer64, and xmltok's four XmlGetUtf16*Encoding*: the build
+# renames them as the header does the rest (3.14.11 with expat 2.11 linked
+# beside it in Blender's build gave seven duplicate symbols, round 11p).
 SLOP CWD /usr/src/python make \
   -o configure \
   -o config.status \
@@ -199,7 +202,7 @@ SLOP CWD /usr/src/python make \
   DYNLOADFILE=dynload_shlib.o \
   PY_CFLAGS=-O2\ -std=c11\ -fno-builtin\ -fno-strict-aliasing\ -pthread \
   PY_CFLAGS_NODIST= \
-  PY_CPPFLAGS=-IInclude/internal\ -IInclude/internal/mimalloc\ -IObjects\ -IInclude\ -IPython\ -I.\ -DXML_SetHashSalt16Bytes=PyExpat_XML_SetHashSalt16Bytes \
+  PY_CPPFLAGS=-IInclude/internal\ -IInclude/internal/mimalloc\ -IObjects\ -IInclude\ -IPython\ -I.\ -DXML_SetHashSalt16Bytes=PyExpat_XML_SetHashSalt16Bytes\ -DXML_GetBuffer64=PyExpat_XML_GetBuffer64\ -DXML_Parse64=PyExpat_XML_Parse64\ -DXML_ParseBuffer64=PyExpat_XML_ParseBuffer64\ -DXmlGetUtf16BigEndianEncoding=PyExpat_XmlGetUtf16BigEndianEncoding\ -DXmlGetUtf16BigEndianEncodingNS=PyExpat_XmlGetUtf16BigEndianEncodingNS\ -DXmlGetUtf16LittleEndianEncoding=PyExpat_XmlGetUtf16LittleEndianEncoding\ -DXmlGetUtf16LittleEndianEncodingNS=PyExpat_XmlGetUtf16LittleEndianEncodingNS \
   CFLAGSFORSHARED= \
   PY_CORE_LDFLAGS=-pthread \
   LDFLAGS= \
