@@ -260,6 +260,22 @@ What changed:
   waiting for the GPU after a present (two frames each in Chrome's canvas pipeline).
 - Left: Ctrl+C under a flood is 3-7 ms over display.c, since a flooding terminal draws up to two
   whole screens a frame; the terminal should drain waiting output before drawing (its own side).
+
+Final, 16 December 05:32-05:43 (load 3.5-6, not quiet; runtime f4c36a75 with spaces and the pty's
+discard on INTR, feature/aretha 4adc44400; display.c measured before and after the others):
+
+| | single key | held key (33 ms) | 100 keys/s | `seq`: Ctrl+C to still |
+| --- | --- | --- | --- | --- |
+| display.c, before / after | 20.4 / 20.5 ms | 28.4 / 28.5 ms | 24.4 / 26.5 ms | 24 / 29 ms |
+| Mojo terminal, solo, GPU | 10.7 ms | 9.7 ms | 19.7 ms | 36 ms |
+| Mojo terminal, wm, GPU | 11.0 ms | 11.0 ms | 16.0 ms | 35 ms |
+| Mojo terminal in nest, under solo, GPU | 11.9 ms | 10.9 ms | 20.9 ms | 39 ms |
+
+- With the discard, Ctrl+C under `seq` is still about 10 ms over display.c, with one more visible
+  change after it (3 against 2). Under a flood the managers always have a frame on its way, so the
+  shell's prompt waits for that frame to show, then for its own (up to two frames); display.c
+  draws once at the page's frame. Not measured yet: whether the third change is the echoed ^C
+  shown apart from the prompt.
 - Left for the core round (lane A): on the CPU path a whole frame is 4 MB written to the window's
   frame file, which waits behind the kernel's per-call cost under output floods (15-50 ms); a ctl
   `move` would spare scrolling windows most of it.
@@ -310,11 +326,12 @@ Still to add before that round: the window space, `$DOLLY_WINDOWS/new` and its w
   `nest COMMAND`, managing its space with wm's desk and composing it into its own window;
   nest-browser.mjs passes in Chrome and Firefox on the CPU path (the inner window on the page, a key
   to it, CLOSE when nest ends).
-- To measure once a GPU may run: nest on the GPU path (children's surfaces imported, no copy), and a
-  key to light through nest against the same terminal under solo alone.
+- On the GPU path (children's surfaces imported, no copy) nest costs about 1 ms of key to light
+  over the same terminal under solo alone (11.9 against 10.7 ms; table above), 57 frames a second
+  against 60 under `seq`.
 
 Lesson (16 December, 04:45): a change to the seed's sources (977f305e5's runtime.h and libc's
 terminal.c) makes `npm run image` in a working tree pin and stage a new system-build, and so rebuild
-every image, the core round's work. A tree that keeps building images before that round pins and
-stages with those files as they were (build/exp/tryit-rebuild-scratch.sh swaps them and restores
-them), and builds its runtime the same way (build/exp/build-runtime-scratch.sh).
+every image, the core round's work. So seed changes go on a branch of their own that only the
+core round merges (core/pty-flush: NOFLSH, libc's mapping and its test), and a tree that builds
+images keeps none.
