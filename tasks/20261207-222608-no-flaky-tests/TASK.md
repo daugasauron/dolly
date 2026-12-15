@@ -1,6 +1,6 @@
 # No flaky tests: the GPU stage and the suites pass every run, and the GPU stage takes far less time
 
-- STATUS: CLOSED
+- STATUS: OPEN
 - PRIORITY: 250
 - TAGS: tests,gpu,0.1.11
 
@@ -127,3 +127,27 @@ Moved to `tasks/20261209-125055-tests-audit` (the owner, 9 December: an audit of
 earns its time; flaky tests are part of it). What this task left: games, clipboard and local-llm to 10
 runs alone (5 so far), photocraft to 10 (3), the GPU tests that did not fail in round 10, each suites
 test 3 times; then three rounds with no rerun and a GPU stage under 60 minutes.
+
+## Reopened, 16 December 2026: one screenshot after a wait or a sleep (lane A)
+
+Round 11q's GPU stage failed desktop-clipboard's "a key held through XTest types once" in Firefox.
+Rerun alone on its images, 1 of 10 failed the same way (load 12, beside a build). The verdict's
+wait ended on a screenshot with 42,560 pixels of the right colour and 70 of the wrong. The
+assert's fresh screenshot then had under 500, while the screenshot taken at the failure shows the
+shell's 6 and its green line. A loaded Firefox's screenshot of the display can lack the frame the
+ones around it have, and a test that judges one screenshot alone fails on it
+(work/evidence-2026-12-16/clipboard-held/).
+
+- Done (fix/clipboard-verdict): desktop-clipboard's verdict is now the screenshot's that ended the
+  wait. desktop-gpu-window waits up to 10 s for its change instead of keep(), 500 ms and one
+  changed(). The other desktop tests read the page's painted frame (snapshotDisplay), not a
+  screenshot.
+- Next conversion: the office GPU tests take one screenshot after a fixed sleep, which is the same
+  risk:
+  - wordcraft-gpu: shownShades of the ribbon and margin, then shownColor of the page;
+  - gridcraft-gpu: the ribbon and cells, then an empty cell and Sales' header;
+  - deckcraft-gpu: the ribbon and slide, then the slide and its band.
+  Each waits for its colour instead, and keeps its first-frame theme check on the frames it waits for.
+- Open: whether Firefox's compositor also shows the frame that the screenshot lacked. A diagnostic
+  pairs screenshots with __dolly.frame() and an x11grab of the display, beside the GPU stage's
+  neighbours (work/evidence-2026-12-16/clipboard-neighbours/).
