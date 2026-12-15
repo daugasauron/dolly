@@ -159,3 +159,8 @@ with a ctl line; shortcuts in one plain bindings file the manager reads; the lay
 tina (in-process panes for any program); nested window spaces (a program manages a private /dev/win space
 with the same wm code, children composed into its window) as a design note for the owner's approval before
 kernel code.
+
+The owner, later: "I'm leaning toward tiling. But this should belong in cher only, and other implementations can choose
+different ways to orchestrate. I really like the nested window spaces you suggested, I want to go for that option."
+Tiling is cher's policy only; the contract, aretha, whitney and tina stay neutral. Nested window spaces: approved
+direction (design note, prototype, then a core round).
