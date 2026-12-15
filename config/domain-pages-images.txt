@@ -146,3 +146,4 @@ gpu-window
 gtk4-check
 ladybird-js
 qt-check
+pi-pane
