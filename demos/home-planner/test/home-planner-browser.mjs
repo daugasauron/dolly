@@ -333,9 +333,10 @@ for (const name of browsers) {
       const leftmost = differ.filter(([x]) => x <= Math.min(...xs) + (Math.max(...xs) - Math.min(...xs)) / 4);
       return { found: differ.length, ...middle(differ), left: middle(leftmost) };
     }, [a, b]);
-    // Where a colour left: of the pixels that pass TEST in A and not in B (a piece's corner cut away,
-    // what was behind it showing now), the one nearest their middle, and how many there are.
-    const vacated = (a, b, test) => lab.evaluate(async ([a, b, test]) => {
+    // Where a colour left: the pixels that pass WAS in A and NOW in B (a piece's corner cut away,
+    // what was behind it showing now), how many, and the one deepest inside them (farthest from any
+    // other pixel), where a click is surely on what shows now.
+    const vacated = (a, b, was, now) => lab.evaluate(async ([a, b, was, now]) => {
       const pixels = async url => {
         const image = new Image();
         image.src = url;
@@ -345,16 +346,27 @@ for (const name of browsers) {
         context.drawImage(image, 0, 0);
         return [context.getImageData(0, 0, image.width, image.height).data, image.width];
       };
-      const picks = new Function("r", "g", "b", `return ${test};`);
+      const before = new Function("r", "g", "b", `return ${was};`), after = new Function("r", "g", "b", `return ${now};`);
       const [[one, width], [two]] = await Promise.all([pixels(a), pixels(b)]);
-      const left = [];
+      const left = new Set();
       for (let i = 0; i < one.length; i += 4) {
-        if (picks(one[i], one[i + 1], one[i + 2]) && !picks(two[i], two[i + 1], two[i + 2])) left.push([(i / 4) % width, Math.floor(i / 4 / width)]);
+        if (before(one[i], one[i + 1], one[i + 2]) && after(two[i], two[i + 1], two[i + 2])) left.add(i / 4);
       }
-      const mx = left.reduce((sum, [x]) => sum + x, 0) / left.length, my = left.reduce((sum, [, y]) => sum + y, 0) / left.length;
-      const [x, y] = left.reduce((best, point) => Math.hypot(point[0] - mx, point[1] - my) < Math.hypot(best[0] - mx, best[1] - my) ? point : best, left[0] ?? [0, 0]);
-      return { found: left.length, x, y };
-    }, [a, b, test]);
+      // Each one's distance to the nearest pixel not among them, up to 12.
+      let best = { found: left.size, x: 0, y: 0, depth: -1 };
+      for (const at of left) {
+        const x = at % width, y = Math.floor(at / width);
+        let depth = 12;
+        for (let dy = -12; dy <= 12 && depth > 0; dy++) {
+          for (let dx = -12; dx <= 12; dx++) {
+            const distance = Math.hypot(dx, dy);
+            if (distance < depth && !left.has((y + dy) * width + x + dx)) depth = distance;
+          }
+        }
+        if (depth > best.depth) best = { found: left.size, x, y, depth };
+      }
+      return best;
+    }, [a, b, was, now]);
     // The view once it has eased to a stop.
     const settled = async () => {
       let last = await look();
@@ -852,8 +864,9 @@ for (const name of browsers) {
     const whole = await settled();
     await prompt(NOTCH, 1);
     await until(async () => await changed(whole, await look()) > 0.001, "the box's corner cut in 3D", 30_000);
-    const cutCorner = await vacated(whole, await settled(), GREEN);
-    assert.ok(cutCorner.found > 100, `the box's green gone where its corner was: ${JSON.stringify(cutCorner)}`);
+    // Where the green box was and now nothing of it shows (not its green, lit or shaded, nor yellow).
+    const cutCorner = await vacated(whole, await settled(), GREEN, "!(g > r + 15 && g > b + 15) && !(r > 150 && g > 150 && b < 110)");
+    assert.ok(cutCorner.found > 100 && cutCorner.depth >= 3, `the box's green gone where its corner was: ${JSON.stringify(cutCorner)}`);
     const greenBefore = (await count(view, GREEN)).found;
     await page.mouse.click(view.x + cutCorner.x, view.y + cutCorner.y);
     await sleep(1000);
