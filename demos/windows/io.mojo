@@ -51,7 +51,8 @@ struct PollFd(Copyable, Movable):
 
 def open_file(path: String, flags: Int32) -> Int32:
     var c = path + "\0"  # A C string.
-    return external_call["open", Int32](c.unsafe_ptr(), flags, Int32(0))
+    # open is variadic: Wasm passes its further arguments by a pointer, none here (no file made).
+    return external_call["open", Int32](c.unsafe_ptr(), flags, Int(0))
 
 
 def _ended(signal: Int32) abi("C"):

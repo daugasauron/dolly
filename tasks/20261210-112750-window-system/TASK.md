@@ -174,6 +174,32 @@ doesn't grow, follow unix philosophy strictly. They should ONLY manage windows."
     the test reads each fact as a short line of its own (`F press1 1`), as phone-shell-browser
     already did.
 
+**aretha's design rule** (the owner, 15 December): "Ideally for this, there is one CPU + simd path
+and one GPU path. And thanks to mojo, they can reuse a lot of code but have separate implementations
+based on the available devices." With "performance and hardware acceleration ... priority one":
+- **Exactly two paths**: the GPU, and the CPU with SIMD. No third, no threads.
+- **Shared**:
+  - the pixel math (blend, scale, coverage, colour) as functions generic over the SIMD width;
+  - the TileTensor data model;
+  - the API and its C ABI: a frame is a draw list (fills, window images, glyph masks, each with its
+    rectangle) and its damage.
+- **Separate where the device warrants it**:
+  - the GPU composes the frame in one batched dispatch, from window pixels resident on the GPU
+    (only damaged rows uploaded), and presents without a readback;
+  - the CPU walks the list over the damaged rows with `vectorize`.
+- **Chosen at run time by device**: the GPU where gpu@0 has an adapter, else the CPU. Callers (the
+  managers, later SDL) never see which.
+- **Avoid work**: draw only the damage (with the frame before's, where the display's buffers
+  alternate), clear nothing about to be overdrawn, skip windows covered.
+- **The headline**: a window's damage-to-shown time and the frame time in Chrome, on the GPU and on
+  the CPU, against the C managers. Kernel benchmarks support it.
+- **The code against it** (15 December): the pixel math is shared and the CPU path vectorizes. Not
+  yet:
+  - the GPU path is a kernel per operation, not one dispatch over a draw list;
+  - the managers call the CPU's operations themselves.
+  Next: the draw list and a compositor that chooses its path; the desk drawing through it,
+  damage only.
+
 **aretha, first version** (15 December, `demos/aretha`, on feature/window-system): `fill`, `blit`,
 `over` and `mask`, written once over a SIMD width on TileTensors.
 - The CPU launcher (`vectorize`, `unsafe_memcpy` for a row that is copied) and the GPU launcher
