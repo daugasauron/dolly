@@ -164,3 +164,17 @@ The owner, later: "I'm leaning toward tiling. But this should belong in cher onl
 different ways to orchestrate. I really like the nested window spaces you suggested, I want to go for that option."
 Tiling is cher's policy only; the contract, aretha, whitney and tina stay neutral. Nested window spaces: approved
 direction (design note, prototype, then a core round).
+
+## The owner's setup, the benchmark cher optimizes for (15 December 2026)
+
+"I like to have tmux on workspace 1 and a browser on workspace 2. F1 for the terminal and F2 for the
+browser. alt+1,2,3,4 for changing pane in tmux. Usually I have an agent, a terminal and neovim. Each screen
+is fullscreen but I'd like to add a small top bar in cher for things like system load, and other stuff.
+This kind of setup is what I want to optimize for, it should be SNAPPY. I want to be able to spam F1 F2 F1
+F2 and it should be instant to switch. Same with switching panes in tmux." With keybindings in dotfiles.
+
+Targets: F1/F2 workspace switch at most one frame key to light, no backlog under spam (the hidden window's
+frame stays resident, a switch redraws nothing); Alt+1..4 reach tmux untouched, a pane switch at most one
+frame key to light; a small top bar program (load and the like); workspaces and bindings in a dotfile.
+Browser keys to check per browser: F1 (help), Alt+1..8 (Chrome's tabs on Linux), fullscreen with Keyboard
+Lock (Chrome).
