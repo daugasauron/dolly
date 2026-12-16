@@ -242,9 +242,10 @@ static int64_t pty_receive(dolly_kernel_socket *shared, unsigned char *bytes, si
 
 /* The slave's input, as the master's holder writes it: the mode's interrupt
  * character (VINTR) is SIGINT under ISIG, to the processes that hold the
- * slave unless a holder gives it, and it discards the input not yet read and
- * the output the master has not read, as POSIX's termios has it: what was on
- * its way before the interrupt is not shown after it. The count taken. */
+ * slave unless a holder gives it, and unless NOFLSH it discards the input not
+ * yet read and the output the master has not read, as POSIX's termios has it:
+ * what was on its way before the interrupt is not shown after it. The count
+ * taken. */
 size_t dolly_pty_type(dolly_pty *pty, const unsigned char *bytes, size_t size) {
   const unsigned interrupt = dolly_terminal_interrupt(pty->mode);
   pty_end *reader = &pty->slave;
@@ -252,9 +253,11 @@ size_t dolly_pty_type(dolly_pty *pty, const unsigned char *bytes, size_t size) {
   for (; taken < size; ++taken) {
     const unsigned char byte = bytes[taken];
     if (interrupt != 0 && byte == interrupt) {
-      dolly_pty_discard_input(pty);
-      pty->master.offset = pty->master.size = 0;
-      dolly_kernel_wake(); /* A writer that waited for room has it. */
+      if ((pty->mode & DOLLY_TERMINAL_NOFLSH) == 0) {
+        dolly_pty_discard_input(pty);
+        pty->master.offset = pty->master.size = 0;
+        dolly_kernel_wake(); /* A writer that waited for room has it. */
+      }
       if (pty->holder != NULL) pty->holder->interrupt(pty);
       else dolly_kernel_socket_holders(&reader->shared, 1, dolly_kernel_raise, DOLLY_PROCESS_SIGINT);
       continue;

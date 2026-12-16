@@ -122,7 +122,9 @@ uint32_t dolly_terminal_rows(void);
 // processing; ONLCR maps LF to CRLF when OPOST is enabled. While ISIG is set,
 // the interrupt character (termios VINTR) sends SIGINT to the foreground: Ctrl+C
 // (3), or the one INTERRUPT holds when it is not 0, as Emacs sets C-g; once a
-// program clears ISIG (raw mode), it reaches that program as input. ICRNL reads
+// program clears ISIG (raw mode), it reaches that program as input. The
+// interrupt also discards the input not yet read and the output the master has
+// not read, unless NOFLSH is set (termios NOFLSH). ICRNL reads
 // an input CR as LF and INLCR an input LF as CR (both: they swap); a canonical
 // line ends at either. A non-canonical read returns the bytes queued, at
 // least one, unless VMIN_ZERO is set (termios VMIN 0): then it returns without
@@ -140,9 +142,10 @@ enum {
   DOLLY_TERMINAL_INTERRUPT = 0xffu << DOLLY_TERMINAL_INTERRUPT_SHIFT,
   DOLLY_TERMINAL_VTIME_SHIFT = 16,
   DOLLY_TERMINAL_VTIME = 0xffu << DOLLY_TERMINAL_VTIME_SHIFT,
+  DOLLY_TERMINAL_NOFLSH = 1u << 24,
   DOLLY_TERMINAL_MODE_BITS = DOLLY_TERMINAL_CANONICAL | DOLLY_TERMINAL_ECHO | DOLLY_TERMINAL_OPOST |
       DOLLY_TERMINAL_ONLCR | DOLLY_TERMINAL_ISIG | DOLLY_TERMINAL_ICRNL | DOLLY_TERMINAL_INLCR |
-      DOLLY_TERMINAL_VMIN_ZERO | DOLLY_TERMINAL_INTERRUPT | DOLLY_TERMINAL_VTIME,
+      DOLLY_TERMINAL_VMIN_ZERO | DOLLY_TERMINAL_INTERRUPT | DOLLY_TERMINAL_VTIME | DOLLY_TERMINAL_NOFLSH,
 };
 
 // The character that interrupts the foreground under this mode, or 0.
