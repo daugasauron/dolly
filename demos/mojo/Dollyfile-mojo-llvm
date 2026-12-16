@@ -30,7 +30,7 @@ REQUIRES TOOL cp
 REQUIRES TOOL mkdir
 REQUIRES TOOL rm
 
-SOURCE /dist/static/mojo/mojo-llvm.tar.gz bb20b5265be3bcb4387eb866060e3fa6ba5a07fb132fad481793b6db0699ac75 /tmp/mojo-llvm.tar.gz
+SOURCE /dist/static/mojo/mojo-llvm.tar.gz bb34edfb15a0796447009537bf0670fbd2890a1b4ec4d1f1c9966f2d6f8119a4 /tmp/mojo-llvm.tar.gz
 SLOP time slop -c 'gzip -dc /tmp/mojo-llvm.tar.gz | tar -xf - -C /'
 SLOP rm /tmp/mojo-llvm.tar.gz
 # As demos/llvm: config.guess runs and knows no Dolly host.

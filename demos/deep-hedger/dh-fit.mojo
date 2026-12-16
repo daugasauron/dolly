@@ -17,8 +17,8 @@ from std.pathlib import Path
 from std.sys import argv
 from std.time import perf_counter_ns, sleep
 
-from gpu import global_idx
-from gpu.host import DeviceBuffer, DeviceContext
+from max.gpu import global_idx
+from max.gpu.host import DeviceBuffer, DeviceContext
 
 # The generator: KERNELS hat-shaped densities of a day's shock on a fixed
 # grid, dense near zero and reaching +-20%. Their number is the model's one
@@ -116,10 +116,10 @@ def simulate(
     interval_of_day: Floats,
     logx: Floats,
     draw: Floats,
-    paths: Int,
-    days: Int,
-    intervals: Int,
-    kernels: Int,
+    paths_arg: Int32,
+    days_arg: Int32,
+    intervals_arg: Int32,
+    kernels_arg: Int32,
     seed: UInt32,
 ):
     """A path. A day's return is its scale times a shock, less the logarithm
@@ -129,6 +129,10 @@ def simulate(
     state: its logarithm keeps a share of itself each day and moves with the
     size and the sign of the day's shock, in units of the interval's own.
     `kernels` is KERNELS, as a value the compiler does not unroll a loop by."""
+    var paths = Int(paths_arg)
+    var days = Int(days_arg)
+    var intervals = Int(intervals_arg)
+    var kernels = Int(kernels_arg)
     var p = global_idx.x
     if p >= paths:
         return
@@ -243,11 +247,11 @@ def roll(
     paid: Floats,
     carried: Floats,
     draw: Floats,
-    paths: Int,
-    days: Int,
-    books: Int,
+    paths_arg: Int32,
+    days_arg: Int32,
+    books_arg: Int32,
     cost: Float32,
-    hidden: Int,
+    hidden_arg: Int32,
 ):
     """Every book of a path, hedged from empty to its expiry: what is left
     with the dealer, and what the hedge paid in costs. A position decided on
@@ -257,6 +261,10 @@ def roll(
     volatility state of that close. What the hedge has gained before
     each check day is kept, for `carry`. Neighbouring threads
     are neighbouring paths on the same books, so a block runs in step."""
+    var paths = Int(paths_arg)
+    var days = Int(days_arg)
+    var books = Int(books_arg)
+    var hidden = Int(hidden_arg)
     var thread = global_idx.x
     if thread >= paths * GROUPS:
         return
@@ -329,16 +337,20 @@ def quote(
     logx: Floats,
     book_stats: Floats,
     result: Floats,
-    paths: Int,
-    days: Int,
-    books: Int,
-    offset: Int,
+    paths_arg: Int32,
+    days_arg: Int32,
+    books_arg: Int32,
+    offset_arg: Int32,
 ):
     """A contract's two books. A book's middle is the mean of its residual, what
     replicating it costs on average: the short book's is the model's ask less
     its charge, the long book's minus its bid less its charge. The generator's
     loss is the ask's and the bid's distance outside the market's band,
     nothing inside it. The hedger's is each book's deviation."""
+    var paths = Int(paths_arg)
+    var days = Int(days_arg)
+    var books = Int(books_arg)
+    var offset = Int(offset_arg)
     var i = global_idx.x
     if i >= books // 2:
         return
@@ -405,9 +417,9 @@ def carry(
     order: Floats,
     contracts: Floats,
     left: Floats,
-    paths: Int,
-    days: Int,
-    books: Int,
+    paths_arg: Int32,
+    days_arg: Int32,
+    books_arg: Int32,
 ):
     """The variance a book's cost-to-go from a check day still has once that
     day's stock and volatility state are known (THEORY.md, section 4: U_h).
@@ -416,6 +428,9 @@ def carry(
     volatility state over the NEAR paths nearest in the stock; `order` has the
     paths by their stock of each check day. Minus one for a book that has
     expired by then."""
+    var paths = Int(paths_arg)
+    var days = Int(days_arg)
+    var books = Int(books_arg)
     var id = global_idx.x
     var k = id // books
     if k >= CHECKS:
@@ -483,11 +498,11 @@ def adjoint(
     level_rows: Floats,
     held_rows: Floats,
     draw: Floats,
-    paths: Int,
-    days: Int,
-    books: Int,
+    paths_arg: Int32,
+    days_arg: Int32,
+    books_arg: Int32,
     cost: Float32,
-    hidden: Int,
+    hidden_arg: Int32,
 ):
     """The backward pass of roll and quote for a thread's books. For the
     hedger, the derivative of the sum of its books' deviations by its parameters,
@@ -496,6 +511,10 @@ def adjoint(
     positions held fixed (THEORY.md, section 4), and by each day's mean move. A thread sums into words of
     its own in the three buffers, beside its neighbours' words for the same
     parameter or day: a block's threads then store side by side."""
+    var paths = Int(paths_arg)
+    var days = Int(days_arg)
+    var books = Int(books_arg)
+    var hidden = Int(hidden_arg)
     var thread = global_idx.x
     if thread >= paths * GROUPS:
         return
@@ -596,7 +615,8 @@ def adjoint(
         b += GROUPS
 
 
-def sum_gradient(gradient_rows: Floats, result: Floats, rows: Int):
+def sum_gradient(gradient_rows: Floats, result: Floats, rows_arg: Int32):
+    var rows = Int(rows_arg)
     var n = global_idx.x
     if n >= PARAMS:
         return
@@ -613,14 +633,17 @@ def return_adjoint(
     draw: Floats,
     interval_of_day: Floats,
     law: Floats,
-    paths: Int,
-    days: Int,
-    intervals: Int,
+    paths_arg: Int32,
+    days_arg: Int32,
+    intervals_arg: Int32,
 ):
     """A path's backward pass through its days: the loss's derivative by each
     day's shock and by each day's mean move.
     A return moves every later level; a shock moves its return and, through
     the state, the scale of every later day."""
+    var paths = Int(paths_arg)
+    var days = Int(days_arg)
+    var intervals = Int(intervals_arg)
     var p = global_idx.x
     if p >= paths:
         return
@@ -661,10 +684,10 @@ def law_gradient(
     nodes: Floats,
     interval_of_day: Floats,
     result: Floats,
-    paths: Int,
-    days: Int,
-    intervals: Int,
-    offset: Int,
+    paths_arg: Int32,
+    days_arg: Int32,
+    intervals_arg: Int32,
+    offset_arg: Int32,
 ):
     """The loss's derivative by one kernel's weight in one interval. A shock
     drawn at a fixed uniform number moves by minus the kernel's cumulative mass
@@ -672,6 +695,10 @@ def law_gradient(
     sum of the kernels' own at the day's scale. Less one for a kernel: a
     constant over the kernels changes no logit's gradient, and the differences
     are what a Float32 sum has to keep."""
+    var paths = Int(paths_arg)
+    var days = Int(days_arg)
+    var intervals = Int(intervals_arg)
+    var offset = Int(offset_arg)
     var id = global_idx.x
     var interval = id // KERNELS
     if interval >= intervals:
@@ -999,16 +1026,16 @@ struct Model(Movable):
         var threads = self.paths * GROUPS
         self.ctx.enqueue_function[simulate](
             self.law_buffer, self.nodes_buffer, self.interval_buffer, self.logx_buffer, self.draw_buffer,
-            self.paths, self.days, self.intervals, KERNELS, seed, grid_dim=(self.paths + BLOCK - 1) // BLOCK, block_dim=BLOCK,
+            Int32(self.paths), Int32(self.days), Int32(self.intervals), Int32(KERNELS), seed, grid_dim=(self.paths + BLOCK - 1) // BLOCK, block_dim=BLOCK,
         )
         self.ctx.enqueue_function[roll](
             self.logx_buffer, self.contracts_buffer, self.phi_buffer, self.residual_buffer, self.paid_buffer,
-            self.carried_buffer, self.draw_buffer, self.paths, self.days, self.books, self.cost, HIDDEN, grid_dim=threads // BLOCK, block_dim=BLOCK,
+            self.carried_buffer, self.draw_buffer, Int32(self.paths), Int32(self.days), Int32(self.books), self.cost, Int32(HIDDEN), grid_dim=threads // BLOCK, block_dim=BLOCK,
         )
         self.ctx.enqueue_function[quote](
             self.residual_buffer, self.paid_buffer, self.contracts_buffer, self.logx_buffer, self.book_buffer,
-            self.result_buffer, self.paths, self.days, self.books,
-            PARAMS + self.intervals * KERNELS, grid_dim=(self.books // 2 + BLOCK - 1) // BLOCK, block_dim=BLOCK,
+            self.result_buffer, Int32(self.paths), Int32(self.days), Int32(self.books),
+            Int32(PARAMS + self.intervals * KERNELS), grid_dim=(self.books // 2 + BLOCK - 1) // BLOCK, block_dim=BLOCK,
         )
 
     def backward(mut self) raises:
@@ -1020,23 +1047,23 @@ struct Model(Movable):
         var threads = self.paths * GROUPS
         self.ctx.enqueue_function[adjoint](
             self.logx_buffer, self.contracts_buffer, self.phi_buffer, self.book_buffer, self.gradient_rows,
-            self.level_rows, self.held_rows, self.draw_buffer, self.paths, self.days, self.books, self.cost, HIDDEN,
+            self.level_rows, self.held_rows, self.draw_buffer, Int32(self.paths), Int32(self.days), Int32(self.books), self.cost, Int32(HIDDEN),
             grid_dim=threads // BLOCK, block_dim=BLOCK,
         )
 
     def sum(mut self) raises:
         var threads = self.paths * GROUPS
         self.ctx.enqueue_function[sum_gradient](
-            self.gradient_rows, self.result_buffer, threads, grid_dim=(PARAMS + BLOCK - 1) // BLOCK, block_dim=BLOCK,
+            self.gradient_rows, self.result_buffer, Int32(threads), grid_dim=(PARAMS + BLOCK - 1) // BLOCK, block_dim=BLOCK,
         )
         self.ctx.enqueue_function[return_adjoint](
             self.level_rows, self.logx_buffer, self.return_buffer, self.draw_buffer, self.interval_buffer, self.law_buffer,
-            self.paths, self.days, self.intervals,
+            Int32(self.paths), Int32(self.days), Int32(self.intervals),
             grid_dim=(self.paths + BLOCK - 1) // BLOCK, block_dim=BLOCK,
         )
         self.ctx.enqueue_function[law_gradient](
             self.return_buffer, self.logx_buffer, self.draw_buffer, self.nodes_buffer, self.interval_buffer,
-            self.result_buffer, self.paths, self.days, self.intervals, PARAMS,
+            self.result_buffer, Int32(self.paths), Int32(self.days), Int32(self.intervals), Int32(PARAMS),
             grid_dim=(self.intervals * KERNELS + BLOCK - 1) // BLOCK, block_dim=BLOCK,
         )
 
@@ -1057,7 +1084,7 @@ struct Model(Movable):
         self.order_buffer.enqueue_copy_from(order.unsafe_ptr())
         self.ctx.enqueue_function[carry](
             self.carried_buffer, self.residual_buffer, self.draw_buffer, self.logx_buffer, self.order_buffer, self.contracts_buffer,
-            self.left_buffer, self.paths, self.days, self.books,
+            self.left_buffer, Int32(self.paths), Int32(self.days), Int32(self.books),
             grid_dim=(self.books * CHECKS + BLOCK - 1) // BLOCK, block_dim=BLOCK,
         )
         self.left_buffer.enqueue_copy_to(self.left.unsafe_ptr())

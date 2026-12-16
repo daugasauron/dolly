@@ -1,0 +1,88 @@
+DOLLY 8
+TOOLCHAIN mojo-compiler
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST dso@0
+REQUIRES HOST http@0
+REQUIRES HOST threads@0
+
+# Build-only: the Mojo compiler, compiled and linked inside Dolly from the sources upstream
+# builds with Bazel, and its standard library, precompiled by it. The mojo package adds MAX's
+# packages and what a program links against: the compiler takes half an hour to build, they a
+# few minutes.
+FROM /demos/mojo/Dollyfile-mojo-llvm 1bfbd07d11365bd5b35c89159890cda108a3ed6cce80a11fa926c213b7f30c88
+# The C toolchain the compiler is built with.
+INSTALL /Dollyfile-cc 1ad8174a0780b2a2b370d8fc8896236713af1cbcc7ca7220e31c380fb06e9bba
+# {fmt}, which the compiler's log formats with, xxHash and OpenTelemetry's
+# headers; mojo-llvm brings Zstandard's package.
+INSTALL /demos/tools/Dollyfile-fmt 4525afc7df0d3f8ce7da0c5ca2d4388ab2fe26eae0fdfe87ebd4295d9b7a84b2
+INSTALL /demos/mojo/Dollyfile-xxhash 574c8337620eddf442acfe852424ea74aaa19102d5f3d04eb99bc1ca1854812a
+INSTALL /demos/mojo/Dollyfile-opentelemetry-cpp 76e520d137a58a161304cba1b039f8ee877988d2d315e8db1f36ef50eac2f9eb
+REQUIRES TOOL cmake
+REQUIRES TOOL make
+REQUIRES TOOL python
+REQUIRES TOOL cc
+REQUIRES TOOL c++
+REQUIRES TOOL ar
+REQUIRES TOOL gzip
+REQUIRES TOOL tar
+REQUIRES TOOL patch
+REQUIRES TOOL time
+REQUIRES TOOL cp
+REQUIRES TOOL mkdir
+REQUIRES TOOL rm
+REQUIRES TOOL sha256sum
+REQUIRES TOOL cut
+
+SOURCE /dist/static/mojo/mojo.tar.gz 38a380d3e6ae8e5d68a2984a5b1b3aad1d15395ec2342c70c62fd37db73bed20 /tmp/mojo.tar.gz
+SLOP slop -c 'gzip -dc /tmp/mojo.tar.gz | tar -xf - -C /'
+# Where the sources name Linux, macOS and Windows, and Dolly is none of them.
+SLOP patch -p1 -d /tmp/mojo/modular -i /tmp/mojo/mojo-dolly.patch
+# The targets a Dolly program and a WebGPU kernel are compiled for, and the
+# standard library's bindings to Dolly's libc (target/README.md).
+SLOP patch -p1 -d /tmp/mojo/modular -i /tmp/mojo/target/patches/compiler.patch
+SLOP patch -p1 -d /tmp/mojo/modular -i /tmp/mojo/target/patches/stdlib.patch
+# The build graph of //Mojo/tools/mojo:mojo, from upstream's BUILD.bazel files.
+SLOP slop -c 'python /tmp/mojo/bazel-to-cmake.py /tmp/mojo/modular > /tmp/mojo/CMakeLists.txt'
+
+# As mojo-llvm compiles LLVM. The version is the tag's, without Bazel's
+# development label. The data of LLVM and MLIR and an 8 MiB stack need more
+# than the 16 MiB a process starts with.
+FILE /tmp/mojo/Dolly.cmake
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "")
+    set(CMAKE_C_FLAGS "-std=gnu17" CACHE STRING "")
+    set(CMAKE_CXX_FLAGS "-include endian.h -DCLANG_BUILD_STATIC" CACHE STRING "")
+    set(CMAKE_EXE_LINKER_FLAGS "-Wl,--initial-memory=67108864" CACHE STRING "")
+    set(CMAKE_RULE_MESSAGES OFF CACHE BOOL "")
+    set(MOJO_SOURCE /tmp/mojo/modular CACHE PATH "")
+    set(MOJO_PORT /tmp/mojo/port CACHE PATH "")
+    set(MOJO_LLVM /opt/mojo-llvm CACHE PATH "")
+    set(MOJO_VERSION_LABEL "" CACHE STRING "")
+# The revision is the pin and this archive: the compiler keys its caches by
+# it, where upstream reads the build id of its own ELF file.
+SLOP time slop -c 'cmake -C /tmp/mojo/Dolly.cmake -DMODULAR_VERSION_REVISION=$(cat /tmp/mojo/REVISION)+dolly.$(sha256sum /tmp/mojo.tar.gz | cut -c1-8) -S /tmp/mojo -B /tmp/mojo/build'
+
+# 356 units and 134 TableGen runs. Three jobs: the units that include every
+# dialect take 1.9 GB each.
+SLOP CWD /tmp/mojo/build time make -k -j3 Mojo.tools.mojo.mojo
+SLOP mkdir -p /usr/lib/mojo /usr/share/licenses/mojo
+SLOP cp /tmp/mojo/build/mojo /usr/bin/mojo
+SLOP /usr/bin/mojo --version
+# The standard library, precompiled by this compiler.
+SLOP time /usr/bin/mojo precompile -o /usr/lib/mojo/std.mojoc /tmp/mojo/modular/Mojo/stdlib/std
+# What the executable is linked from.
+SLOP cp /tmp/mojo/modular/LICENSE /usr/share/licenses/mojo/LICENSE
+SLOP cp /opt/mojo-llvm/LICENSE.TXT /usr/share/licenses/mojo/LICENSE.llvm
+SLOP cp /usr/share/licenses/zstd/LICENSE /usr/share/licenses/mojo/LICENSE.zstd
+SLOP cp /usr/share/licenses/fmt/LICENSE /usr/share/licenses/mojo/LICENSE.fmt
+SLOP cp /usr/share/licenses/xxhash/LICENSE /usr/share/licenses/mojo/LICENSE.xxhash
+SLOP cp /usr/share/licenses/opentelemetry-cpp/LICENSE /usr/share/licenses/mojo/LICENSE.opentelemetry
+SLOP rm -rf /tmp/mojo /tmp/mojo.tar.gz
+
+FILE /usr/bin/mojo
+FOLDER /usr/lib/mojo
+FOLDER /usr/share/licenses/mojo
+SLOP /usr/bin/mojo --version
+
+ENTRY /bin/foreground -i /bin/slop
