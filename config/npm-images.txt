@@ -55,6 +55,7 @@ zsh
 clip
 jq
 sqlite
+libdolly-aretha
 libdolly-audio
 libdolly-clipboard
 libdolly-display

@@ -1,41 +1,10 @@
-// Windows as files (docs/display.md). The kernel keeps what a window is and
-// its window manager, a program, does everything else: placement, focus,
-// decorations, composing the windows and routing input to them.
-//
-//   /dev/win/new      opened, a new window; the descriptor is its ctl, and the
-//                     window lasts while one is open. Written: lines "title
-//                     TEXT", "size WIDTH HEIGHT", "damage X Y WIDTH HEIGHT",
-//                     "fill 0|1" (asks for the screen's size), "cursor
-//                     WORD" (display@0's name of the pointer's shape over it)
-//                     and "surface HANDLE" (the pixels are that gpu@0 buffer,
-//                     which the manager imports; 0, the frame file), the last
-//                     three stored for the manager and given no meaning here.
-//                     Read: the state line "ID WIDTH HEIGHT FILL CURSOR
-//                     SURFACE TITLE".
-//   /dev/win/ID/frame the pixels, a file of WIDTH*HEIGHT*4 bytes: RGBA rows top
-//                     to bottom, which the program writes and the manager reads.
-//   /dev/win/ID/events  a pipe of input@0's 128-byte records, which the manager
-//                     writes (opened for writing) and the program reads.
-//   /dev/win/ID/ctl   opened, the state line once, as /proc/processes is read.
-//   /dev/win/wm       opened by one process at a time, the manager: read, lines
-//                     "new ID W H FILL CURSOR SURFACE TITLE", "ctl ID W H FILL
-//                     CURSOR SURFACE TITLE", "damage ID X Y W H" and "gone ID", each window's
-//                     changes merged until read. Written, "scanout ID": while
-//                     the manager's display lease is shown at the window's
-//                     size, the kernel presents each damage of the window
-//                     itself, with no copy through the manager, until the
-//                     window resizes or goes, the manager goes, or "scanout 0"
-//                     (EINVAL where the lease is not at that size).
-//   /dev/win/space    opened, a new window space, /dev/win/sN (N rising), with
-//                     the same files as /dev/win (`new`, `wm`, a directory per
-//                     window) but `scanout`, which is the display's: a program
-//                     runs its children in it (DOLLY_WINDOWS=/dev/win/sN) and
-//                     manages it, composing them into its own window. The
-//                     descriptor is the space's handle; read, its path, once.
-//                     Closed, each window of the space is told CLOSE, and the
-//                     space goes with its last window.
+// aretha@0's kernel side: windows as files. Their protocol, the files of a space and every line,
+// is aretha.h's; this keeps the windows and their spaces, and the scanout through display@0.
+#include "aretha.h"
+#include "display/scanout.h"
 #include "process-kernel.h"
 
+#include <dolly/input.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
@@ -44,13 +13,24 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-enum { TITLE_BYTES = 256, CURSOR_BYTES = 16, LINE_BYTES = 512, STATE_BYTES = 344 };
+enum { CURSOR_BYTES = 16, LINE_BYTES = 512 };
+
+/* aretha's record is input@0's: the manager forwards input@0's records unchanged. */
+_Static_assert(sizeof(dolly_aretha_record) == sizeof(dolly_input_event), "aretha's record is input@0's");
+_Static_assert(offsetof(dolly_aretha_record, x) == offsetof(dolly_input_event, x), "aretha's record is input@0's");
+_Static_assert(offsetof(dolly_aretha_record, a) == offsetof(dolly_input_event, reserved), "aretha's record is input@0's");
+_Static_assert(offsetof(dolly_aretha_record, key_length) == offsetof(dolly_input_event, key_length), "aretha's record is input@0's");
+_Static_assert(offsetof(dolly_aretha_record, data) == offsetof(dolly_input_event, data), "aretha's record is input@0's");
+_Static_assert(DOLLY_ARETHA_KEY == DOLLY_INPUT_EVENT_KEY && DOLLY_ARETHA_TEXT == DOLLY_INPUT_EVENT_TEXT &&
+               DOLLY_ARETHA_FOCUS == DOLLY_INPUT_EVENT_FOCUS && DOLLY_ARETHA_POINTER == DOLLY_INPUT_EVENT_POINTER &&
+               DOLLY_ARETHA_SCROLL == DOLLY_INPUT_EVENT_SCROLL && DOLLY_ARETHA_DROPPED == DOLLY_INPUT_EVENT_DROPPED &&
+               DOLLY_ARETHA_RESIZE == DOLLY_INPUT_EVENT_SURFACE, "aretha's record types are input@0's");
 
 typedef struct window {
   dolly_kernel_socket ctl; /* First: the descriptor table names it. */
   uint64_t id;
   uint32_t width, height;
-  char title[TITLE_BYTES];
+  char title[DOLLY_ARETHA_TITLE_SIZE];
   char cursor[CURSOR_BYTES];
   unsigned char fill;
   uint64_t surface;
@@ -106,8 +86,8 @@ static int make_file(const char *path, ino_t *node) {
 
 /* The space's directory, and in it a file or a window's directory or file. */
 static void space_path(char *path, size_t capacity, const space *s, const char *name) {
-  if (s->number == 0) snprintf(path, capacity, "/dev/win%s%s", name[0] ? "/" : "", name);
-  else snprintf(path, capacity, "/dev/win/s%llu%s%s", (unsigned long long)s->number, name[0] ? "/" : "", name);
+  if (s->number == 0) snprintf(path, capacity, DOLLY_ARETHA_ROOT "%s%s", name[0] ? "/" : "", name);
+  else snprintf(path, capacity, DOLLY_ARETHA_ROOT "/s%llu%s%s", (unsigned long long)s->number, name[0] ? "/" : "", name);
 }
 
 static void path_of(char *path, size_t capacity, const window *w, const char *name) {
@@ -125,10 +105,10 @@ static int space_files(space *s) {
   return status != 0 ? status : make_file(path, &s->manager_node);
 }
 
-int dolly_windows_boot(void) {
-  int status = dolly_kernel_make_device("/dev/win", 1, NULL);
+static int boot(void) {
+  int status = dolly_kernel_make_device(DOLLY_ARETHA_ROOT, 1, NULL);
   if (status == 0) status = space_files(&root);
-  return status != 0 ? status : make_file("/dev/win/space", &space_node);
+  return status != 0 ? status : make_file(DOLLY_ARETHA_ROOT "/space", &space_node);
 }
 
 /* The window's rows from top to bottom, and the last ones presented, into the display's next
@@ -178,7 +158,7 @@ static size_t state_line(const window *w, char *line, size_t capacity) {
 }
 
 static int resize(window *w, uint32_t width, uint32_t height) {
-  if (width == 0 || height == 0 || width > 65535 || height > 65535) return -EINVAL;
+  if (width == 0 || height == 0 || width > DOLLY_ARETHA_SIZE_LIMIT || height > DOLLY_ARETHA_SIZE_LIMIT) return -EINVAL;
   char path[64];
   path_of(path, sizeof(path), w, "frame");
   /* The new size's pixels start black: the old ones are another shape. */
@@ -199,7 +179,7 @@ static int command(window *w, char *line) {
   if (strncmp(line, "title ", 6) == 0) {
     size_t length = 0;
     /* A control byte would end the manager's line or steer a terminal that prints it. */
-    for (const char *byte = line + 6; *byte != 0 && length < TITLE_BYTES - 1; ++byte) {
+    for (const char *byte = line + 6; *byte != 0 && length < DOLLY_ARETHA_TITLE_SIZE - 1; ++byte) {
       w->title[length++] = (unsigned char)*byte < ' ' || *byte == 0x7f ? '?' : *byte;
     }
     w->title[length] = 0;
@@ -257,7 +237,7 @@ static int64_t ctl_send(dolly_kernel_socket *socket, const unsigned char *bytes,
 }
 
 static int64_t ctl_receive(dolly_kernel_socket *socket, unsigned char *bytes, size_t size, int wait) {
-  char line[STATE_BYTES];
+  char line[DOLLY_ARETHA_STATE_SIZE];
   (void)wait;
   const size_t length = state_line((window *)socket, line, sizeof(line));
   const size_t count = length < size ? length : size;
@@ -353,7 +333,7 @@ static window *window_new(space *s, int *status) {
 static int64_t manager_receive(dolly_kernel_socket *socket, unsigned char *bytes, size_t size, int wait) {
   space *s = (space *)socket;
   size_t length = 0;
-  char line[STATE_BYTES + 16];
+  char line[DOLLY_ARETHA_STATE_SIZE + 16];
   if (size < sizeof(line)) return -EINVAL;
   while (s->gone_count != 0 && size - length >= sizeof(line)) {
     length += (size_t)snprintf((char *)bytes + length, sizeof(line), "gone %llu\n",
@@ -362,7 +342,7 @@ static int64_t manager_receive(dolly_kernel_socket *socket, unsigned char *bytes
   for (window *w = s->windows; w != NULL && size - length >= sizeof(line); w = w->next) {
     if (!w->announced || w->changed) {
       memcpy(bytes + length, w->announced ? "ctl " : "new ", 4);
-      length += 4 + state_line(w, (char *)bytes + length + 4, STATE_BYTES);
+      length += 4 + state_line(w, (char *)bytes + length + 4, DOLLY_ARETHA_STATE_SIZE);
       w->announced = 1;
       w->changed = 0;
     }
@@ -461,10 +441,10 @@ static uint16_t handle_poll(const dolly_kernel_socket *socket, uint16_t requeste
 
 static void handle_close(dolly_kernel_socket *socket) {
   space *s = handle_space(socket);
-  unsigned char close_record[128] = {64};
+  const dolly_aretha_record close_record = {.type = DOLLY_ARETHA_CLOSE};
   s->held = 0;
   for (window *w = s->windows; w != NULL; w = w->next) {
-    (void)w->events[1]->kind->send(w->events[1], close_record, sizeof(close_record), 0);
+    (void)w->events[1]->kind->send(w->events[1], (const unsigned char *)&close_record, sizeof(close_record), 0);
   }
   space_end(s);
   dolly_kernel_wake();
@@ -505,21 +485,21 @@ static int state_snapshot(const window *w, dolly_kernel_socket **stream) {
   dolly_kernel_socket *ends[2];
   const int made = dolly_kernel_pipe_open(ends);
   if (made != 0) return made;
-  char line[STATE_BYTES];
+  char line[DOLLY_ARETHA_STATE_SIZE];
   ends[1]->kind->send(ends[1], (const unsigned char *)line, state_line(w, line, sizeof(line)), 0);
   dolly_kernel_socket_release(ends[1]);
   *stream = ends[0];
   return 1;
 }
 
-int dolly_window_open(int kernel_fd, uint32_t flags, dolly_kernel_socket **stream) {
-  struct stat opened;
+static int open_node(int pid, ino_t node, uint32_t flags, dolly_kernel_socket **stream) {
+  (void)pid;
   *stream = NULL;
-  if (root.new_node == 0 || fstat(kernel_fd, &opened) != 0) return 0;
+  if (root.new_node == 0) return 0;
   const uint32_t access = flags & (DOLLY_PROCESS_OPEN_READ | DOLLY_PROCESS_OPEN_WRITE);
-  if (opened.st_ino == space_node) return space_new(stream);
+  if (node == space_node) return space_new(stream);
   for (space *s = spaces; s != NULL; s = s->next) {
-    if (opened.st_ino == s->new_node) {
+    if (node == s->new_node) {
       if (s != &root && !s->held) return -ENOENT; /* Its maker closed it: it goes with its windows. */
       int status;
       window *w = window_new(s, &status);
@@ -527,7 +507,7 @@ int dolly_window_open(int kernel_fd, uint32_t flags, dolly_kernel_socket **strea
       *stream = &w->ctl;
       return 1;
     }
-    if (opened.st_ino == s->manager_node) {
+    if (node == s->manager_node) {
       if (s->manager.descriptors != 0) return -EBUSY;
       if (!(access & DOLLY_PROCESS_OPEN_READ)) return -EINVAL;
       manager_reset(s);
@@ -537,8 +517,8 @@ int dolly_window_open(int kernel_fd, uint32_t flags, dolly_kernel_socket **strea
       return 1;
     }
     for (window *w = s->windows; w != NULL; w = w->next) {
-      if (opened.st_ino == w->ctl_node) return state_snapshot(w, stream);
-      if (opened.st_ino != w->events_node) continue;
+      if (node == w->ctl_node) return state_snapshot(w, stream);
+      if (node != w->events_node) continue;
       /* Read by the window's program, written by the manager. */
       if (access != DOLLY_PROCESS_OPEN_READ && access != DOLLY_PROCESS_OPEN_WRITE) return -EINVAL;
       *stream = w->events[access == DOLLY_PROCESS_OPEN_WRITE];
@@ -548,3 +528,5 @@ int dolly_window_open(int kernel_fd, uint32_t flags, dolly_kernel_socket **strea
   }
   return 0;
 }
+
+const dolly_kernel_module dolly_aretha_kernel = {0, .boot = boot, .open_node = open_node};

@@ -12,5 +12,6 @@
   "headers": ["display.h", "display-abi.h"],
   "kernel": ["kernel.c"],
   "client": ["client.c"],
+  "files": ["scanout.h"],
   "package": "libdolly-display"
 }

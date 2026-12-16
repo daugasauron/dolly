@@ -41,9 +41,17 @@ typedef struct {
   const struct dolly_terminal_output *terminal_output;
   const struct dolly_terminal_input *terminal_input;
   /* A file of the module's in /dev ("input" is /dev/input): an open of it gives the stream
-   * open_device answers, as dolly_window_open does (below). */
+   * open_device answers. */
   const char *device_file;
   int (*open_device)(int pid, uint32_t flags, struct dolly_kernel_socket **stream);
+  /* Once at boot, after the modules' device files are made: what the module makes in /dev
+   * itself (dolly_kernel_make_device), such as a directory whose files come and go. Zero, or a
+   * negative errno, which ends the boot. */
+  int (*boot)(void);
+  /* An open of a file that is no module's device_file, by its node: 1 with the stream if the
+   * node is this module's (held once, for the caller to release when placed), 0 if it is not,
+   * or a negative errno. */
+  int (*open_node)(int pid, ino_t node, uint32_t flags, struct dolly_kernel_socket **stream);
 } dolly_kernel_module;
 
 static inline int64_t dolly_kernel_respond(unsigned char *mailbox,
@@ -171,19 +179,10 @@ const dolly_terminal_output *dolly_kernel_terminal_output_device(void);
 const dolly_terminal_input *dolly_kernel_terminal_input_device(void);
 
 /* The files the kernel answers in /dev, made at boot: the modules' devices and
- * the windows' directory. WasmFS makes /dev read-only; make_device makes a
+ * what their boot makes. WasmFS makes /dev read-only; make_device makes a
  * file or a directory there all the same, and its node. */
 int dolly_kernel_devices_boot(void);
 int dolly_kernel_make_device(const char *path, int directory, ino_t *node);
-/* Windows as files, kernel/windows.c: their directory at boot, and the stream
- * an open of one of their files gives (1, holding it once for the caller to
- * release when placed), none (0) or a negative errno. */
-int dolly_windows_boot(void);
-int dolly_window_open(int kernel_fd, uint32_t flags, dolly_kernel_socket **stream);
-/* display@0's scanout of one window (host/display/kernel.c): the buffer the shown lease of `pid`
- * would draw next, if it is width by height, else NULL; and that buffer presented. */
-unsigned char *dolly_display_scanout_buffer(int pid, uint32_t width, uint32_t height);
-void dolly_display_scanout_present(int pid);
 
 /* The boot terminal and the page's terminal mailbox, kernel/dolly.c. */
 /* The boot terminal's slave, the page's terminal: its programs' standard

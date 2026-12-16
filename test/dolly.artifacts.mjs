@@ -360,6 +360,7 @@ test("system snapshots are sealed to their visible recipe chain", async () => {
     ["libdolly-nena", "/usr/lib/dolly/process/libdolly-nena.a"],
     ["libdolly-packages", "/usr/lib/dolly/process/libdolly-packages.a"],
     ["libdolly-threads", "/usr/include/dolly/threads.h"],
+    ["libdolly-aretha", "/usr/include/dolly/aretha.h"],
     ["libdolly-touch", "/usr/lib/dolly/process/libdolly-touch.a"],
     ["libdolly-upload", "/usr/lib/dolly/process/libdolly-upload.a"],
     ["make", "/usr/bin/make"],
