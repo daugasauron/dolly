@@ -1,5 +1,21 @@
 # The palette's yellow turns blue for a while, back after a click (several demos)
 
+## The owner, 16 December 20:20: it happens when the browser's window loses the focus
+
+"I relized the blue things that I mentioned earlier seems to be when the browser window I'm running dolly
+in looses focus" (and it goes back to yellow after a click: the focus back). Checked the same evening
+(work/flicker-2026-12-16/blue4.mjs, blue5.mjs, blue6.sh, unfocus.py), the terminal try-it on :154:
+- Dolly's own blur handling (input.mjs's window blur: input-focus false, FOCUS 0 to the lessee),
+  dispatched in Chrome (rgba8unorm) and Firefox (bgra8unorm): no blue. Nothing in Dolly draws
+  differently without focus (the Mojo terminal ignores FOCUS; the page's CSS has no focus rule there).
+- A real blur, Chrome started by hand (no automation, so no focus emulation), X's focus taken away
+  (XSetInputFocus None; the tab strip shows the window inactive): no blue, focused, blurred or after.
+- Firefox started by hand: its WebGPU canvas shows black under Xvfb in its default present mode, so
+  its own blur path cannot be read here. A canvas forced to bgra8unorm in Chrome, with resizes: no blue.
+So the swap is most likely the browser's compositing of an inactive window (an rgba/bgra mix-up on
+one path), which needs the owner's browser to see. Next: which browser and version, and whether the
+whole canvas swaps or one part.
+
 - STATUS: OPEN
 - PRIORITY: 450
 - TAGS: display,gpu,colour,owner
