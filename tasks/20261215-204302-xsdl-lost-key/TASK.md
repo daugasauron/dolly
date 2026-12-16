@@ -18,6 +18,14 @@ Keys to a focused terminal must act natively (owner, 9 December): a lost key is 
 Done when: the cause is measured (the page's keydown flags around a lost key), fixed so no printable key
 is dropped, and a typing test that floods text under load loses nothing, 10 of 10 per browser.
 
+## clipboard-diag, 16 December 2026 (07:09 to 07:42)
+
+The clipboard test's diagnostic copy (key records logged), 10 runs in Firefox on :151 beside
+deep-hedger, godot-flyover-touch and desktop-xonotic looping (load 8 to 24): 10 of 10 passed, no key
+lost (work/evidence-2026-12-16/clipboard-diag/runs). With the 6,560 + ~5,900 + ~11,000 diagnostic keys
+earlier, the loss stays unreproduced outside the real test; the X key logger is the next step if it
+recurs in a round's GPU stage.
+
 ## Measured, 16 December 2026 (lane A, until 07:20)
 
 Two losses, both in desktop-clipboard's `opened("wordcraft > /tmp/wordcraft 2>&1 &")` in Firefox, after

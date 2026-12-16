@@ -4,6 +4,16 @@
 - PRIORITY: 285
 - TAGS: upstreams,ports,0.1.11
 
+## Step 5 left the core round of 16 December
+
+Its verification on round 11p (work/lanea-step5, upgrades/step5-verify): phase 1 built at 09:24
+(the runtime, system-build, system, default, cc, threads, python, janis, typescript, zig, zig-llvm,
+ghostty-build). Phase 2 failed at 09:59 before any Rust image: prepare-codex-sources.py patches
+vendor/i18n-embed-fl-0.9.4 (fl!'s HashMap order), and Codex 0.175.0 vendors 0.10.1. The patch applies
+to 0.10.1 unchanged (offset 5); the version is 0.10.1 since 5b672987c, on upgrades/step5-on-11p.
+Unverified: no phase 2 build or test ran. Step 4 is in the round; step 5 is the next round's, rebased
+on this one's result (phase 2 then about 3 h on the hugebuild slot, the tests about 1 h).
+
 ## For the owner: steps 4 and 5 as one core round (lane A, 15 December 2026)
 
 Steps 1 to 3 are on main or in round 11p (step 3: d074a7303). What is left rebuilds every image.
