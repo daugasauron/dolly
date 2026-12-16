@@ -6,7 +6,7 @@
 
 ## State (10 December 2026)
 
-Open, not started. The owner asked on 10 December whether Dolly can send email and what the
+Step 1 measured (17 December, below); the rest not started. The owner asked on 10 December whether Dolly can send email and what the
 lowest-level mechanism would be, then: "Add sendmail as a tatr task."
 
 Ranked up on 15 December (the backlog audit): an agent that can send what it made is the kind of
@@ -47,6 +47,26 @@ step, measuring each provider's CORS, decides whether it can be done at all.
    - Errors stated plainly: refused by the policy, CORS, auth, quota.
 4. A browser test against a fixture server that stands in for the API (no real mail sent), in
    Chrome and Firefox. One real send to the owner's own address only if the owner asks.
+
+## CORS, measured (17 December 2026, 05:35)
+
+A preflight from a local page's origin (`Origin: http://127.0.0.1:9045`, `Access-Control-Request-
+Method: POST` (GET for JMAP's session), `Access-Control-Request-Headers: authorization,content-type`),
+by curl from the host, no credentials, nothing sent:
+
+| API | Answer | Allow-Origin | Allows Authorization | Verdict |
+| --- | --- | --- | --- | --- |
+| Fastmail JMAP, /jmap/session and /jmap/api/ | 204 | the origin, reflected | yes (listed) | possible |
+| Gmail API, users.messages.send | 200 | the origin, reflected | yes | possible |
+| Microsoft Graph, /me/sendMail | 200 | `*` | yes (listed) | possible |
+| Mailgun, /v3/DOMAIN/messages | 200 | `*` | yes (listed) | possible |
+| SendGrid, /v3/mail/send | 200 | only https://sendgrid.api-docs.io | - | refused |
+| Resend, /emails | 401 to the preflight | none | - | refused |
+| Postmark, /email | 200 | none (its token header is allowed, no origin) | - | refused |
+
+So the gate is open for the three standard APIs the plan names, and Mailgun. Not measured: the
+actual responses' own Allow-Origin with a real token (only the owner's account could), which the
+fixture test stands in for. Next: step 2's sign-in per provider, then step 3, JMAP first.
 
 ## Done when
 
