@@ -357,7 +357,10 @@ def quote(
     var funding = Array[Float32, 2](fill=0)
     var deviation = Array[Float32, 2](fill=0)
     var fees = Array[Float32, 2](fill=0)
-    for s in range(2):
+    # Unrolled, so a book's slot in the three arrays is a constant: indexed by a loop variable, each
+    # array is split in two and a pointer picks the half each pass, and the WGSL backend needs every
+    # pointer to index one buffer or variable.
+    comptime for s in range(2):
         var b = 2 * i + s
         var sum = Float32(0)
         var fee = Float32(0)
