@@ -151,3 +151,20 @@ ones around it have, and a test that judges one screenshot alone fails on it
 - Open: whether Firefox's compositor also shows the frame that the screenshot lacked. A diagnostic
   pairs screenshots with __dolly.frame() and an x11grab of the display, beside the GPU stage's
   neighbours (work/evidence-2026-12-16/clipboard-neighbours/).
+
+## 16 December, later (lane A)
+
+fix/clipboard-verdict's reruns on round 11q's images: desktop-clipboard 3 in Firefox (the held-key
+verdicts 42,560 right and 70 wrong each; one run failed on a lost key, tasks/20261215-204302-xsdl-lost-key),
+desktop-gpu-window 3 per browser, all passed (work/evidence-2026-12-16/clipboard-verdict/).
+
+Whether Firefox's compositor shows the frame a screenshot lacked: 10,000 screenshot and painted-frame
+pairs (__dolly.frame()) on a still screen, beside the GPU stage's neighbours, found no short frame in
+either, nor did the x11grab of a quiet run (work/evidence-2026-12-16/clipboard-neighbours/diag/,
+frame-diag/alone/). A still screen cannot show a stale screenshot. Queued (lane A stopped): the failing
+pattern, a block drawn, then five screenshots beside the painted frame at once, 150 rounds:
+work/evidence-2026-12-16/diag-tests/frame-diag2-browser.mjs in a tree's demos/desktop/test/, e.g.
+`DISPLAY=:151 DOLLY_BROWSER=firefox flock /home/daug/dev/dolly/work/gpu-151.lock node
+demos/desktop/test/frame-diag2-browser.mjs 150` in work/lanea-r11p; short frames are saved beside the
+log as frame-diag2-*-shot.png and -painted.png. A short screenshot with a whole painted frame is the
+screenshot's; both short would be a frame Dolly painted.
