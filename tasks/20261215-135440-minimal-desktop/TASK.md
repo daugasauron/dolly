@@ -145,3 +145,22 @@ optional and list-only, or goes.
    such, with clear contracts and thought out APIs etc." The Dolly bindings (files, poll, /dev/win
    records, /dev/clip, processes, time) are part of tina; tina has no command: a versioned library API
    with documented contracts, stable signatures and explicit errors, and a C ABI where C needs it.
+
+## The owner on cher's layout (15 December 2026, evening)
+
+"Yes the keyboard shortcuts are essential and can become tricky to manage. I'm leaning against tiling,
+with a status bar in the bottom. I kind of think there shouldn't be any border or even close button by
+default, programs can opt in to this. Would it be possible to run aretha inside aretha such that one
+program can reuse the window/tiling system within itself?"
+
+Plan (lane B, after the terminal's snappiness): tiling by default with floating on request; a bottom
+status bar as a separate program showing a command's lines; no decorations by default, a program opts in
+with a ctl line; shortcuts in one plain bindings file the manager reads; the layout engine as a library in
+tina (in-process panes for any program); nested window spaces (a program manages a private /dev/win space
+with the same wm code, children composed into its window) as a design note for the owner's approval before
+kernel code.
+
+The owner, later: "I'm leaning toward tiling. But this should belong in cher only, and other implementations can choose
+different ways to orchestrate. I really like the nested window spaces you suggested, I want to go for that option."
+Tiling is cher's policy only; the contract, aretha, whitney and tina stay neutral. Nested window spaces: approved
+direction (design note, prototype, then a core round).

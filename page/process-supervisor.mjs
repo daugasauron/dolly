@@ -21,6 +21,8 @@ const mappingField = DOLLY_PROCESS_OFFSETOF.dolly_process_fd_mapping;
 const mappingSize = DOLLY_PROCESS_SIZEOF.dolly_process_fd_mapping;
 // The kernel's deferred-call result; processes never observe it.
 const deferredResult = -(1n << 63n);
+// A field of a call: a safe, non-negative integer.
+const counts = value => Number.isSafeInteger(value) && value >= 0;
 const interruptedSystemCall = -BigInt(DOLLY_ERRNO.EINTR);
 // Trusted bounds on concurrent process Workers, independent of kernel
 // records: a spawn is admitted while the processes' committed Wasm memory is
@@ -368,6 +370,7 @@ export class DollyProcessSupervisor {
       else throw new Error(`kernel supplied unknown event ${kind}`);
     }
     const due = this.kernel.dolly_process_service_milliseconds();
+    if (this.serviceDue === undefined && due < 0) return;
     clearTimeout(this.serviceDue);
     this.serviceDue = due >= 0 ? setTimeout(() => this.#serviceEvents(), Math.ceil(due)) : undefined;
   }
@@ -716,20 +719,31 @@ export class DollyProcessSupervisor {
     worker.addEventListener("message", thread.messageHandler);
     worker.addEventListener("error", thread.errorHandler, { once: true });
     worker.addEventListener("messageerror", thread.messageErrorHandler, { once: true });
-    // The doorbell: the Worker's start, then each call, in their order.
-    const fields = new Float64Array(control, callFieldsOffset, callFields.length), ring = (observed, started) =>
-      void Promise.resolve(Atomics.waitAsync(thread.control, controlWord.doorbell, observed).value).then(() => {
+    // The doorbell: the Worker's start, then each call, in their order. A call rung again before
+    // the last one's answer was armed (a flood of small calls, seq's lines on a terminal) is
+    // answered at once up to 16 times running, then behind the doorbells other threads rang: one
+    // thread's flood holds the kernel from the others for 16 calls, not until it blocks (a
+    // terminal's 4 MiB frame write waited 25 ms behind 8-byte writes to a pipe).
+    const fields = new Float64Array(control, callFieldsOffset, callFields.length), ring = (observed, started, streak) => {
+      const waited = Atomics.waitAsync(thread.control, controlWord.doorbell, observed);
+      const answer = () => {
         if (thread.worker !== worker) return;
         if (!started && Atomics.load(thread.control, controlWord.started)) {
           started = true;
           this.#message(process, { type: "started", pid, tid: thread.tid }, thread);
         }
         const sequence = Atomics.load(thread.control, controlWord.doorbell);
+        // In callFields' order (process-control.mjs).
         if (sequence !== observed) this.#message(process, { type: "syscall", pid, tid: thread.tid, sequence,
-          ...Object.fromEntries(callFields.map((name, index) => [name, fields[index]])) }, thread);
-        ring(sequence, started);
-      });
-    ring(0, false);
+          operation: fields[0], requestAddress: fields[1], requestSize: fields[2], responseAddress: fields[3],
+          responseCapacity: fields[4], memoryBytes: fields[5] }, thread);
+        ring(sequence, started, waited.async ? 0 : streak + 1);
+      };
+      if (waited.async) void waited.value.then(answer);
+      else if (streak < 16) queueMicrotask(answer);
+      else this.#behindOthers(answer);
+    };
+    ring(0, false, 0);
     if (parked) {
       worker.postMessage({ type: "thread", pid, tid: thread.tid, argument, control, mailbox: thread.mailbox, port }, [port]);
       return;
@@ -773,10 +787,27 @@ export class DollyProcessSupervisor {
     return true;
   }
 
+  // TASK after the tasks already queued (the doorbells other threads rang), in order.
+  #behindOthers(task) {
+    if (!this.turns) {
+      this.turns = { queue: [], channel: new MessageChannel() };
+      this.turns.channel.port1.onmessage = () => this.turns.queue.shift()?.();
+    }
+    this.turns.queue.push(task);
+    this.turns.channel.port2.postMessage(0);
+  }
+
   #signal(process, sequence, result) {
-    const encoded = BigInt.asUintN(64, result);
-    Atomics.store(process.control, controlWord.resultLow, Number(encoded & 0xffffffffn));
-    Atomics.store(process.control, controlWord.resultHigh, Number((encoded >> 32n) & 0xffffffffn));
+    // Most results are small: their words without BigInt arithmetic, which allocates.
+    if (result >= -0x80000000n && result <= 0x7fffffffn) {
+      const small = Number(result);
+      Atomics.store(process.control, controlWord.resultLow, small);
+      Atomics.store(process.control, controlWord.resultHigh, small < 0 ? -1 : 0);
+    } else {
+      const encoded = BigInt.asUintN(64, result);
+      Atomics.store(process.control, controlWord.resultLow, Number(encoded & 0xffffffffn));
+      Atomics.store(process.control, controlWord.resultHigh, Number((encoded >> 32n) & 0xffffffffn));
+    }
     Atomics.store(process.control, controlWord.answered, sequence);
     Atomics.notify(process.control, controlWord.answered);
   }
@@ -799,18 +830,10 @@ export class DollyProcessSupervisor {
   #syscall(process, message, retry = false, thread = process) {
     const pending = this.deferred.get(thread);
     this.#clearDeferred(thread);
-    const values = [
-      message.sequence,
-      message.operation,
-      message.requestAddress,
-      message.requestSize,
-      message.responseAddress,
-      message.responseCapacity,
-      message.memoryBytes,
-    ];
     const spawnsThread = process.threaded && message.operation === this.threadHost?.operations.spawn;
-    if (message.pid !== process.pid || message.tid !== thread.tid ||
-        values.some((value) => !Number.isSafeInteger(value) || value < 0) ||
+    if (message.pid !== process.pid || message.tid !== thread.tid || !counts(message.sequence) ||
+        !counts(message.operation) || !counts(message.requestAddress) || !counts(message.requestSize) ||
+        !counts(message.responseAddress) || !counts(message.responseCapacity) || !counts(message.memoryBytes) ||
         message.requestSize > packetLimit || message.responseCapacity > packetLimit ||
         spawnsThread !== (message.port instanceof MessagePort) ||
         Atomics.load(thread.control, controlWord.call) !== message.sequence ||
@@ -834,7 +857,7 @@ export class DollyProcessSupervisor {
       const args = [process.pid, message.operation, BigInt(message.requestSize), BigInt(message.responseCapacity)];
       if (process.threaded) args.splice(1, 0, thread.tid);
       const waiting = message.operation === DOLLY_PROCESS_SPAWN ? this.#spawnWait(process.pid) : null;
-      const now = performance.now(), since = waiting === "count" ? pending?.refusedSince ?? now : undefined;
+      const now = waiting ? performance.now() : 0, since = waiting === "count" ? pending?.refusedSince ?? now : undefined;
       if (waiting === "budget" || waiting === "count" && now - since < reservationPatienceMilliseconds) {
         this.deferred.set(thread, { process, thread, message, timer: null, refusedSince: since });
         return;
