@@ -17,12 +17,12 @@ REQUIRES HOST audio@0
 # x11). Dolly's audio, which the event pump feeds as on the page. No threads or OpenGL, and no XFixes (clipboard tracking, pointer barriers): SDL
 # declares XFixesSelectSelectionInput to return Status, libXfixes returns
 # void, and WebAssembly traps on the call.
-FROM /demos/cmake/Dollyfile-cmake-build ba8a83280c5859de9a5383b424947d5a5588c0385d598e3d9d7d61149bfad2fc
+FROM /demos/cmake/Dollyfile-cmake-build 0812fc173c83f77d0fe8dd46b6ef73b3eaca6877a788020b3be89e4233fec488
 INSTALL /Dollyfile-libdolly-audio ec6c9d69ed71fc8ed3df3d2cdf6fcd1d24e3a518667ec611081244ad6ed074a0
 INSTALL /Dollyfile-libdolly-touch 63f8ffef7f4e8630f986c54d2abf116d69aa428d041b5d8ccec5dc05abe2b916
 INSTALL /Dollyfile-libdolly-display 3fa467515d7c53e8f23da1791dbd416d2547c918ba1ebd45c6ea6148c96e9918
 INSTALL /Dollyfile-libdolly-input 87b92cf9d6a36f28acc3373232b03947577c59a8942796e106e669f14e47d987
-INSTALL /demos/x11/Dollyfile-x11-libs ccd1afb815f5e86a5f907d07c299f5b03d830a640bdf81a1a26f316324d5c76b
+INSTALL /demos/x11/Dollyfile-x11-libs 92331ac37cecef2aa2ae1e43f533725a85267071306b95f5f081aee4899bfde5
 REQUIRES HEADER libc
 REQUIRES HEADER display
 REQUIRES HEADER input

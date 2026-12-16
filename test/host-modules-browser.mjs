@@ -105,7 +105,7 @@ await browserTest("host modules", { image: "system", server: { sourceOverrides, 
   // client, and the terminal reads no key however many are pressed.
   const policy = { rules: [{ origin: server.origin, pathPrefix: "/fixture/report/", methods: ["GET"] }] };
   const report = new Promise(resolve => { reported = resolve; });
-  const drawing = await open({ prompt: null, policy, ...await composed(["runtime", "display", "http"], ["core", "posix", "display", "cc", "curl", "libdolly-input"], {
+  const drawing = await open({ prompt: null, policy, ...await composed(["runtime", "display", "http"], ["core", "posix", "cc", "curl", "libdolly-input"], {
     entry: "/bin/slop /usr/share/probe/entry",
     files: {
       "/usr/share/probe/leases.c": "#include <dolly/input.h>\nint main(void) { uint64_t lease; return dolly_input_acquire(&lease) != 0; }",

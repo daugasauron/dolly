@@ -9,9 +9,9 @@ REQUIRES HOST threads@0
 
 # Build-only: LLVM 22 with every default target, the version Zig 0.17 links,
 # configured by CMake inside Dolly, and its TableGen tools.
-FROM /demos/cmake/Dollyfile-cmake-build ba8a83280c5859de9a5383b424947d5a5588c0385d598e3d9d7d61149bfad2fc
+FROM /demos/cmake/Dollyfile-cmake-build 0812fc173c83f77d0fe8dd46b6ef73b3eaca6877a788020b3be89e4233fec488
 # LLVM's CMake requires a Python 3 interpreter.
-INSTALL /demos/python/Dollyfile-python 8e290e56adc63b27a441f9aded7cf0145f3990863fec89b14d8b892dbcfa6255
+INSTALL /demos/python/Dollyfile-python a43f1052609ba47f91ac6dd138fe0366434854db3be3451b933900d575723340
 REQUIRES TOOL cmake
 REQUIRES TOOL make
 REQUIRES TOOL python

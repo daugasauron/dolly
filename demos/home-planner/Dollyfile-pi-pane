@@ -10,9 +10,9 @@ REQUIRES HOST runtime@0
 FROM /Dollyfile-system-build a33eb59b630b0584d8a2f2a8cbfdfa013729bdebb16feb76563605a8ca559a28
 USE /Dollyfile-libdolly-display 3fa467515d7c53e8f23da1791dbd416d2547c918ba1ebd45c6ea6148c96e9918
 USE /Dollyfile-libdolly-input 87b92cf9d6a36f28acc3373232b03947577c59a8942796e106e669f14e47d987
-COPY /Dollyfile-ghostty-build 36ccf48e55a4bad3e25ec0544c505db7efe64149ef5eb59541004ebc297f0df1 /usr/lib/libghostty-vt.a /usr/lib/pi-pane/libghostty-vt.a
-COPY /Dollyfile-ghostty-build 36ccf48e55a4bad3e25ec0544c505db7efe64149ef5eb59541004ebc297f0df1 /usr/include/ghostty /usr/lib/pi-pane/ghostty
-COPY /Dollyfile-ghostty-build 36ccf48e55a4bad3e25ec0544c505db7efe64149ef5eb59541004ebc297f0df1 /usr/share/licenses/ghostty /usr/share/licenses/pi-pane/ghostty
+COPY /Dollyfile-ghostty-build 2224bd0a76fb32473ed8e08ff5511c6a5e9212c52eb8c4221a8baed31e00c1f2 /usr/lib/libghostty-vt.a /usr/lib/pi-pane/libghostty-vt.a
+COPY /Dollyfile-ghostty-build 2224bd0a76fb32473ed8e08ff5511c6a5e9212c52eb8c4221a8baed31e00c1f2 /usr/include/ghostty /usr/lib/pi-pane/ghostty
+COPY /Dollyfile-ghostty-build 2224bd0a76fb32473ed8e08ff5511c6a5e9212c52eb8c4221a8baed31e00c1f2 /usr/share/licenses/ghostty /usr/share/licenses/pi-pane/ghostty
 REQUIRES HEADER libc
 REQUIRES HEADER display
 REQUIRES HEADER input

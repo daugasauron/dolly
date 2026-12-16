@@ -329,7 +329,7 @@ await browserTest("amy cc", { image: "default", timeout: 300_000 }, async ({ ope
 // record, and amy installs into it.
 await browserTest("amy in an uploaded recipe's image", { image: "default", timeout: 300_000 }, async ({ open }) => {
   const run = check(await open(await composed(["runtime", "display", "input", "packages", "nena"],
-    ["core", "posix", "display", "amy"])));
+    ["core", "posix", "amy"])));
   await run("amy install less && amy files less | grep -q ' /usr/bin/less$'");
 });
 

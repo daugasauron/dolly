@@ -6,9 +6,9 @@ REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
 # python-dateutil from the wheel PyPI publishes, with the IANA time zones it reads.
-FROM /demos/tools/Dollyfile-tools-build d17628051cb2e9c28750abb981d706a7ffe4bcd0a8057cae192418e552a5070c
-INSTALL /demos/python/Dollyfile-python 8e290e56adc63b27a441f9aded7cf0145f3990863fec89b14d8b892dbcfa6255
-INSTALL /demos/python/Dollyfile-python-tzdata 302003c133c1b95da7b755b07e6b975d3a6edff6a0b38c53f66e3aca02d87941
+FROM /demos/tools/Dollyfile-tools-build 5329a2031901e2084ee0c219c5a22e4810e93f67751745383f78092e98f434fd
+INSTALL /demos/python/Dollyfile-python a43f1052609ba47f91ac6dd138fe0366434854db3be3451b933900d575723340
+INSTALL /demos/python/Dollyfile-python-tzdata 0ef6f310008ec500b6b21cda309c843c5c7ebed239ffb4d45f4189d2797b13bf
 REQUIRES TOOL pip
 
 SOURCE /dist/static/python-data/python_dateutil-4.0.0-py3-none-any.whl a5e246f79eb80475e691bf93862cead98decd8a498cf53ba0516fcdc0f50dc1c /tmp/python_dateutil-4.0.0-py3-none-any.whl

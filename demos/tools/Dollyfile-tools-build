@@ -13,8 +13,8 @@ REQUIRES HOST threads@0
 # the package: nothing installs mandoc because a page was formatted with it.
 # (COPY may not write under /tmp, so a package cannot borrow the formatter
 # from another image for its build alone.)
-FROM /demos/cmake/Dollyfile-cmake-build ba8a83280c5859de9a5383b424947d5a5588c0385d598e3d9d7d61149bfad2fc
-INSTALL /Dollyfile-mandoc b6213dc89e7964756c60633140ae1c727efe4f38204e7d1ff9da42ee5bb1091e
+FROM /demos/cmake/Dollyfile-cmake-build 0812fc173c83f77d0fe8dd46b6ef73b3eaca6877a788020b3be89e4233fec488
+INSTALL /Dollyfile-mandoc ddc71cd617b6ec7ba38646e50a317aa5ee742dfda1f43af79127fcdc21dd00d2
 
 REQUIRES TOOL mandoc
 REQUIRES TOOL text-page

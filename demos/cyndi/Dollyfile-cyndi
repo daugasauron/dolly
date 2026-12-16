@@ -24,16 +24,16 @@ REQUIRES HOST download@0
 # terminal library, libghostty-vt, as Dolly's terminal is (kept under /usr/lib/cyndi/ghostty: a
 # COPY lands only where the image keeps files, never in /tmp); Pi finds the cyndi
 # command's skill in ~/.pi/agent/skills.
-FROM /demos/x11/Dollyfile-x11-build d3c9b525b164d5625f44cae79f3ef1068603773d6ad13aa9d9f49d687dc85ae0
-USE /demos/sdl2/Dollyfile-sdl2-x11 10c94eb1caaa859638e918dc11f9fbd40f5574defe1fedf8cb031df8eeb5a419
-USE /demos/desktop/Dollyfile-cimgui 3e6ac67eb0c6d42ea996a3c89e43fb675f8e018f4102ddd4bbd4826545f85425
-USE /demos/zig/Dollyfile-zig-llvm e7d615d112913620b6dee519bee123a3a10a7b5592518717f0a74a24816f1fe6
+FROM /demos/x11/Dollyfile-x11-build d3ebc737862a118d5d11d106529833d730146b41b5c6cb36c113b50eca290d96
+USE /demos/sdl2/Dollyfile-sdl2-x11 8b15513e12ca1fcb0eefb277d37fd10dd460bd8fe77bbb3b2d463938e433b855
+USE /demos/desktop/Dollyfile-cimgui f62443e1af7e5e7b986418e5d55025bcbf2a5f4825ec9eb02ee3e54b8512a7eb
+USE /demos/zig/Dollyfile-zig-llvm d0dd447f5dc9d67919f952488bafe7b55df319722770c30435c4c170228ba92d
 USE /Dollyfile-libdolly-clipboard 852e5724b002f2911cac6179cb66e8f5e28a3cf32abe0cd308a581923f8b2dfa
-COPY /Dollyfile-ghostty-build 36ccf48e55a4bad3e25ec0544c505db7efe64149ef5eb59541004ebc297f0df1 /usr/lib/libghostty-vt.a /usr/lib/cyndi/ghostty/libghostty-vt.a
-COPY /Dollyfile-ghostty-build 36ccf48e55a4bad3e25ec0544c505db7efe64149ef5eb59541004ebc297f0df1 /usr/include/ghostty /usr/lib/cyndi/ghostty/ghostty
-COPY /Dollyfile-ghostty-build 36ccf48e55a4bad3e25ec0544c505db7efe64149ef5eb59541004ebc297f0df1 /usr/share/licenses/ghostty /usr/share/licenses/cyndi/ghostty
-INSTALL /demos/python/Dollyfile-seaborn 1ef61ba86ee28ccbef9a56dcaa9bc5939b5673946a007b025b5cd633e8182cfb
-INSTALL /Dollyfile-ninja 1829cd3b1c57dbd3a7a86eaa6ff651abcc3908d7fd8776a4a367cca8980dd502
+COPY /Dollyfile-ghostty-build 2224bd0a76fb32473ed8e08ff5511c6a5e9212c52eb8c4221a8baed31e00c1f2 /usr/lib/libghostty-vt.a /usr/lib/cyndi/ghostty/libghostty-vt.a
+COPY /Dollyfile-ghostty-build 2224bd0a76fb32473ed8e08ff5511c6a5e9212c52eb8c4221a8baed31e00c1f2 /usr/include/ghostty /usr/lib/cyndi/ghostty/ghostty
+COPY /Dollyfile-ghostty-build 2224bd0a76fb32473ed8e08ff5511c6a5e9212c52eb8c4221a8baed31e00c1f2 /usr/share/licenses/ghostty /usr/share/licenses/cyndi/ghostty
+INSTALL /demos/python/Dollyfile-seaborn 832803e5395243957c6578a941c8d5ff7f7f4fdd7dd5c80865ad53c9de9eeebd
+INSTALL /Dollyfile-ninja 74893aedebcbe487827721608f30cb93e51dc8843ce233d106a05f8262a155a4
 INSTALL /Dollyfile-transfer 8ea9999ba98c6a0d10d5359435568fc94ac0bea04ac4eebacf76bf81546b38e1
 REQUIRES TOOL ar
 REQUIRES TOOL c++

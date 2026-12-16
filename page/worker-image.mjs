@@ -34,16 +34,16 @@ const configured = new Promise(resolve => {
   });
 });
 // The page names its image directory and modules as it starts this Worker: their catalog (or
-// the image's record), manifests and providers load and the kernel compiles while the page
+// the route's records), manifests and providers load and the kernel compiles while the page
 // starts its own, and configure finds them ready.
 const registry = import("../host/modules.mjs");
 self.addEventListener("message", function prepare(event) {
   if (event.data?.type !== "prepare") return;
   self.removeEventListener("message", prepare);
-  const { images, record, modules, hostModules } = event.data;
+  const { images, records, modules, hostModules } = event.data;
   compiledKernel().catch(() => {});
   void (async () => {
-    await loadImages(images, undefined, record);
+    await loadImages(images, undefined, records);
     (await (await registry).hostRegistry(modules)).load(hostModules);
   })().catch(() => {});
 });
@@ -89,7 +89,7 @@ export async function runImage(image) {
     if (!Array.isArray(config.modules) || config.modules.length > 64 ||
         !config.modules.every(url => typeof url === "string")) throw new Error("invalid host module list");
     if (typeof config.images !== "string") throw new Error("invalid image directory");
-    await loadImages(config.images, undefined, config.record);
+    await loadImages(config.images, undefined, config.records);
     host = await (await hostRegistry(config.modules)).createHost("worker", config.hostModules, {
       send: (message, transfers = []) => self.postMessage(message, transfers),
       configuration: config.hostConfiguration,

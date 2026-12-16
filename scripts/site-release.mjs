@@ -13,7 +13,7 @@ import { imageInputsMatch } from "../page/image-inputs.mjs";
 import { contractDigest, digestModuleSource, validateBrowserImports } from "./dolly-abi.mjs";
 import { createDollyfileGraphLoader, recipeRecords } from "./dollyfile-graph.mjs";
 import { discoverImageDefinitions, imageRegistryJson, inspectStaticSources, selectImageDefinitions } from "./image-definitions.mjs";
-import { recordAttribute } from "./image-menu.mjs";
+import { recordsAttribute, routeRecords } from "./image-menu.mjs";
 import { readLargeFile, sha256 } from "./sha256.mjs";
 import { verifySnapshotIdentity } from "./snapshot-identity.mjs";
 import { decodeSystemSnapshot } from "./system-snapshot-format.mjs";
@@ -94,10 +94,11 @@ async function verifySite(site) {
     JSON.parse(registry).images.map(({ image }) => image).join(","));
   const sources = await inspectStaticSources(site, definitions);
   if (registry !== await imageRegistryJson(site, definitions, sources)) throw new Error("release image registry mismatch");
-  // An image's own page starts it from the record it carries (scripts/generate-routes.mjs): the registry's.
-  for (const record of JSON.parse(registry).images) {
+  // An image's own page starts it from the records it carries (scripts/generate-routes.mjs): the registry's.
+  const catalog = new Map(JSON.parse(registry).images.map(record => [record.image, record]));
+  for (const record of catalog.values()) {
     const page = await readFile(resolve(site, record.image, "index.html"), "utf8").catch(() => null);
-    if (page !== null && !page.includes(recordAttribute(record))) throw new Error(`${record.image}: release page record mismatch`);
+    if (page !== null && !page.includes(recordsAttribute(routeRecords(record, catalog)))) throw new Error(`${record.image}: release page record mismatch`);
   }
   for (const definition of definitions) {
     const image = definition.image;

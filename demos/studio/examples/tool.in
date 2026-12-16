@@ -7,7 +7,6 @@ REQUIRES HOST snapshot@0
 
 @CORE@
 @POSIX@
-@DISPLAY@
 @CC@
 
 FILE /tmp/hello-tool/hello.c

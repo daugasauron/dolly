@@ -14,7 +14,7 @@
 // amy-index.txt, index.mjs). It runs in the directory whose node_modules/@daugasauron/
 // holds the runtime, the image and package directories and the host module packages
 // (pnpm links there what it keeps elsewhere); the runtime runs only in the browser.
-import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
+import { copyFile, cp, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { createReadStream, existsSync } from "node:fs";
@@ -26,6 +26,7 @@ import { parseArgs } from "node:util";
 import { chromium, firefox } from "playwright-core";
 import { amyIndex, catalogJson, catalogRecord, heldPackages, indexDescriptions, indexSource, metadataJson, snapshotMetadata } from "./image-directory.mjs";
 import { npmPackageName } from "./npm-names.mjs";
+import { terminalPackage } from "../host/display/terminal.mjs";
 import { buildImageInPage, savePageSnapshot } from "./page-image-build.mjs";
 import { isolationHeaders, mimeTypes } from "./serve.mjs";
 import { readLargeFile } from "./sha256.mjs";
@@ -355,6 +356,17 @@ async function buildImage(directory, { filename, source, image, parsed, holders,
       join(holding.directory, "amy-index.txt"), join(holding.directory, "package.json"), join(holding.directory, "README.md")].includes(path) });
   }
   await writeFile(join(directory, filename), source);
+  // An image a person opens gets the terminal display@0 lays over it (host/display/terminal.mjs):
+  // its record and metadata here, its packs once the image's are written, from the installed
+  // directory that holds them (an image package's).
+  const terminal = declared.includes("display") && (directories.find(installed =>
+    installed.catalog.images.some(record => record.image === terminalPackage)) ?? fail(`${image} declares display@0: ` +
+    "install an image package, which holds the terminal"));
+  const terminalMetadata = `dist/dolly-${terminalPackage}-system-snapshot.json`;
+  if (terminal) {
+    records.set(terminalPackage, terminal.catalog.images.find(record => record.image === terminalPackage));
+    await copyFile(join(terminal.directory, terminalMetadata), join(directory, terminalMetadata));
+  }
   const graph = await loadRecipeGraph(reference => readFile(join(directory, sitePath(reference).slice(1))), siteReference(filename));
   // The site's page admits the requests the recipe declares, and none without a declaration.
   const catalog = [...records.values(), { ...catalogRecord({ image, filename, source, parsed }, graph), httpPolicy: siteHttpPolicy(parsed) }];
@@ -419,6 +431,10 @@ async function buildImage(directory, { filename, source, image, parsed, holders,
     snapshotMetadata(image, graph, imageInputs(inputs), snapshot, decoded, entry, identities));
   await writeFile(join(directory, `dist/dolly-${image}-system-snapshot.json`), metadataJson(packed));
   await rm(snapshotPath);
+  for (const { sha256 } of terminal ? JSON.parse(await readFile(join(directory, terminalMetadata), "utf8")).packs : []) {
+    const pack = `dist/packs/${sha256}.snapshot.gz`;
+    await copyFile(join(terminal.directory, pack), join(directory, pack));
+  }
 
   // The packages it holds, described as the installed directories' indexes describe them.
   const descriptions = new Map();

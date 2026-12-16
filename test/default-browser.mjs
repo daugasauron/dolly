@@ -48,7 +48,7 @@ await browserTest("composed toolchain", {}, async ({ server, open }) => {
 // engine, as a FROM build with its base's: the page never fetches the compiler seed.
 await browserTest("composed with the engine", {}, async ({ open, server }) => {
   server.requests.clear();
-  const run = check(await open(await composed(["runtime", "display", "input", "http"], ["core", "dollyfile", "display"])));
+  const run = check(await open(await composed(["runtime", "display", "input", "http"], ["core", "dollyfile"])));
   await run("test -x /bin/dollyfile && ! test -e /usr/libexec/dolly/process-bin/compiler");
   assert.ok(![...server.requests.keys()].some(path => path.startsWith("/dist/dolly.data")), "the build fetched the compiler seed");
 });
@@ -60,7 +60,7 @@ await browserTest("composed with sources", {}, async ({ open, server }) => {
   // What the test server answers at /fixture/http.txt.
   const fixture = Buffer.from("FETCHED-THROUGH-BROWSER\n");
   const pin = createHash("sha256").update(fixture).digest("hex");
-  const source = (location, sha256) => composed(["runtime", "display", "input"], ["core", "display"],
+  const source = (location, sha256) => composed(["runtime", "display", "input"], ["core"],
     { rows: [`SOURCE ${location} ${sha256} /usr/share/source`, "FILE /usr/share/source"] });
   const run = check(await open(await source(`${server.origin}/fixture/http.txt`, pin)));
   await run(`test "$(cat /usr/share/source)" = '${fixture.toString().trim()}'`);

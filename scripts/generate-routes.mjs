@@ -17,7 +17,7 @@ import {
 } from "./image-definitions.mjs";
 import { createDollyfileGraphLoader } from "./dollyfile-graph.mjs";
 import { renderDollyfilePage } from "./render-dollyfile-view.mjs";
-import { imageDescriptions, menuBody, menuGroup, opens, pageRoutes, recordAttribute } from "./image-menu.mjs";
+import { imageDescriptions, menuBody, menuGroup, opens, pageRoutes, recordsAttribute, routeRecords } from "./image-menu.mjs";
 import { bundleProcessWorker } from "./bundle-process-worker.mjs";
 import { hostManifests } from "../host/manifests.mjs";
 import { hostRequirement } from "../host/requirements.mjs";
@@ -112,7 +112,7 @@ const credits = await imageCredits(projectDir, definitions,
   new Map(graphs.map(({ definition, graph }) => [definition.image, graph.artifacts.map(reference => reference.image)])));
 for (const route of routes) {
   const output = resolve(site, route.path);
-  // An image's own page carries its record (page/images.mjs): it starts the image without the catalog.
+  // An image's own page carries its records (page/images.mjs): it starts the image without the catalog.
   const record = route.mode === "snapshot" && !route.loadSession && records.get(route.image);
   await mkdir(dirname(output), { recursive: true });
   await writeFile(output, template
@@ -121,7 +121,7 @@ for (const route of routes) {
     .replaceAll("{{DOLLY_IMAGE}}", route.image)
     .replaceAll("{{DOLLY_MODE}}", route.mode)
     .replaceAll("{{DOLLY_LOAD_SESSION}}", String(route.loadSession ?? false))
-    .replaceAll("{{DOLLY_IMAGE_RECORD}}", record ? recordAttribute(record) : "")
+    .replaceAll("{{DOLLY_IMAGE_RECORDS}}", record ? recordsAttribute(routeRecords(record, records)) : "")
     .replaceAll("{{DOLLY_CREDITS}}", renderCredits(credits.get(route.image) ?? [])));
 }
 

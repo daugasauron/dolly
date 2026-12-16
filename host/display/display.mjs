@@ -1,4 +1,9 @@
 import * as A from "./abi.mjs";
+import { terminalLibrary, terminalPackage } from "./terminal.mjs";
+import { imageDefinition } from "../../page/images.mjs";
+import { loadImageMetadata, packagedSystemSnapshot } from "../../page/packaged-snapshot.mjs";
+import { scanSnapshotRecords } from "../../page/snapshot-records.mjs";
+import { DOLLY_SNAPSHOT_RECORD_FILE } from "../runtime/abi.mjs";
 export { DOLLY_DISPLAY_ABI_DIGEST as digest } from "./abi.mjs";
 
 const textDecoder = new TextDecoder("utf-8", { ignoreBOM: true });
@@ -389,8 +394,20 @@ export function browser({ canvas, keyboard, fatal, showStatus, send, ask }) {
   };
 }
 
+// The terminal's files (terminal.mjs), read and checked as packages@0 reads a package, without
+// the package's own records under /etc/dolly.
+async function terminalFiles() {
+  if (!imageDefinition(terminalPackage)) throw new Error("the image directory has no terminal (its display package)");
+  const own = path => !path.startsWith("/etc/dolly/");
+  const { records } = await scanSnapshotRecords(await packagedSystemSnapshot(await loadImageMetadata(terminalPackage)), own);
+  return [...records].filter(([path, { kind }]) => kind === DOLLY_SNAPSHOT_RECORD_FILE && own(path));
+}
+
 export function worker({ get, send, configuration }) {
-  let kernel, transport, presenter, words, word, seen = {}, reported = "";
+  let kernel, transport, presenter, words, word, seen = {}, reported = "", plugin;
+  // Read while the image loads.
+  const terminal = terminalFiles();
+  terminal.catch(() => {});
   // What the page reads of the terminal, sent when it changes.
   function report() {
     if (!transport) return;
@@ -423,15 +440,18 @@ export function worker({ get, send, configuration }) {
       "display-copy"() { return transport.copySelection(); },
       "display-frame"() { return presenter?.image ?? null; },
     },
+    // The terminal's files lie over the image's (or the saved session's); its library waits for start.
+    async imageRestored({ files }) {
+      for (const [path, { data }] of await terminal) {
+        if (path === terminalLibrary) plugin = data;
+        else files.write(path, data);
+      }
+      if (!plugin) throw new Error(`the terminal has no ${terminalLibrary}`);
+    },
     start({ kernel: exports, memory }) {
       kernel = exports;
-      if (kernel.dolly_display_prepare() !== 0) throw new Error("Dolly display preparation failed");
-      const address = Number(kernel.dolly_display_module_address()), size = Number(kernel.dolly_display_module_size());
-      if (!Number.isSafeInteger(address) || !Number.isSafeInteger(size) || address <= 0 ||
-          size <= 0 || size > 64 * 1024 * 1024 || address > memory.buffer.byteLength - size) {
-        throw new Error("invalid resident display plugin range");
-      }
-      const display = get("runtime").kernelPlugin(new Uint8Array(memory.buffer, address, size).slice(), kernel);
+      const display = get("runtime").kernelPlugin(plugin, kernel);
+      plugin = undefined;
       const getDriver = display.exports.dolly_display_driver_get_v6;
       const mailbox = Number(kernel.dolly_display_mailbox_address());
       transport = new DisplayTransport(memory.buffer, mailbox, Number(kernel.dolly_display_copy_buffer_address()));

@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { alphabetical } from "../site/alphabetical.mjs";
 import { escapeHtml } from "./render-dollyfile-view.mjs";
+import { terminalPackage } from "../host/display/terminal.mjs";
 
 // An image is described by one "- `IMAGE`: description" item of the README
 // beside its recipe: README.md for the core's, demos/DEMO/README.md for a
@@ -76,5 +77,11 @@ export function pageRoutes(images, primaryImage) {
   ];
 }
 
-// The attribute of an image's own page that carries its catalog record (site/route.mjs).
-export const recordAttribute = record => ` data-image-record="${escapeHtml(JSON.stringify(record))}"`;
+// The catalog records an image's own page carries (page/images.mjs): the image's, and the
+// terminal's where it declares display@0 (host/display/terminal.mjs). CATALOG maps names to records.
+export const routeRecords = (record, catalog) => [record,
+  ...record.hostRequirements.includes("display@0") && record.image !== terminalPackage && catalog.has(terminalPackage)
+    ? [catalog.get(terminalPackage)] : []];
+
+// The attribute of an image's own page that carries its records (site/route.mjs).
+export const recordsAttribute = records => ` data-image-records="${escapeHtml(JSON.stringify(records))}"`;

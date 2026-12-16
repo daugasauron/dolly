@@ -11,8 +11,8 @@ REQUIRES HOST aretha@0
 # The window managers over aretha@0's /dev/win (host/aretha), in Mojo on aretha and tina: wm, a desktop's,
 # phone-shell, a phone's, and solo, a screen's with one window, which only manage windows; and
 # launcher, a phone's home screen, a window of phone-shell's; bar, a line across wm's screen.
-FROM /Dollyfile-system-tools 46841c7593db1c1b6d9068ae777c2b7fa45588cc59fd20c7fd94706ceab69e49
-USE /demos/mojo/Dollyfile-max 07e1c8d9bb67c54a08360c8e0db720d911daefac7fd3a01b07c9818e97005018
+FROM /Dollyfile-system-tools 8199f11c091c0aea1e3f860e32a08aafbbcba64f3c4d0a8ac5cad0d3fec1f49a
+USE /demos/mojo/Dollyfile-max a2fedf92c37cf6914e953284c5e9a5a7d09b421592339e5feb86148df5c08cec
 USE /Dollyfile-libdolly-display 3fa467515d7c53e8f23da1791dbd416d2547c918ba1ebd45c6ea6148c96e9918
 USE /Dollyfile-libdolly-input 87b92cf9d6a36f28acc3373232b03947577c59a8942796e106e669f14e47d987
 USE /Dollyfile-libdolly-touch 63f8ffef7f4e8630f986c54d2abf116d69aa428d041b5d8ccec5dc05abe2b916

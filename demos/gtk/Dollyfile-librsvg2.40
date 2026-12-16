@@ -16,8 +16,8 @@ REQUIRES HOST threads@0
 # the const that libxml2 has given it since: clang is told to let that pass. Its
 # headers had the parser's types through libxml/SAX.h, which libxml2 2.14 left
 # empty: each file is compiled with libxml/parser.h included first.
-FROM /demos/gtk/Dollyfile-gtk-build 37ec9a3a4b27b190332436910abee9bddc0bdf55848f806493c3855e0ec814e2
-USE /demos/zero-ad/Dollyfile-libxml2 49d41130ea4a6b97aece4bde040be8bf7e3861555b2a5b41a936b4132a6d7896
+FROM /demos/gtk/Dollyfile-gtk-build c958581c1ab9df8436742add929da8dfef1bd044031279ee9d91b25ca915ef42
+USE /demos/zero-ad/Dollyfile-libxml2 c8188bd13e9d643930b6bf39594b3f03575db993e36e788376f215494bf78247
 REQUIRES TOOL ar
 REQUIRES TOOL cc
 REQUIRES TOOL cp

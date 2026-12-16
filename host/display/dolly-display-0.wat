@@ -4,13 +4,10 @@
   ;; kernel sends raw terminal output to it.
   (import "env" "memory" (memory i64 1024 262144 shared))
 
-  ;; Boot-only, host-initiated display installation. Wasm reads DOLLY_DISPLAY_LIBRARY from
-  ;; its own filesystem and exposes bytes; the browser instantiates those
-  ;; bytes with Wasm-only imports, then returns the v6 driver structure address.
+  ;; Boot-only, host-initiated display installation. The browser instantiates
+  ;; its terminal (the image directory's, host/display/terminal.mjs) with
+  ;; Wasm-only imports, then installs the v6 driver structure it returns.
   ;; There is deliberately no guest-callable browser loader import.
-  (func (export "dolly_display_prepare") (result i32) i32.const 0)
-  (func (export "dolly_display_module_address") (result i64) i64.const 0)
-  (func (export "dolly_display_module_size") (result i64) i64.const 0)
   (func (export "dolly_display_install") (param i64) (result i32) i32.const 0)
 
   ;; The mailbox is 44 atomic little-endian u32 words (display.h mirrors them;

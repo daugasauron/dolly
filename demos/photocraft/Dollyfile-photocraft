@@ -18,17 +18,17 @@ REQUIRES HOST clipboard@0
 # to agents over MCP. Where DISPLAY names an X server (the desktop's) the app is a window of it
 # (x11-window, over Xlib), its frames read back from gpu@0; copy and paste are the page's
 # clipboard (clipboard@0) on the page and there.
-FROM /demos/rust/Dollyfile-rust-build 8f40e77766d00de6d6db3abe16d64558fc3094780f9dd7f09e5335a4cb414c86
+FROM /demos/rust/Dollyfile-rust-build d00c61bd419f71c004c0d488a498956889aa5a7b289571bf936e0f3cd97402b4
 USE /Dollyfile-libdolly-gpu 383c62257962a40e7a58a11bc48eb053d670b6898321d09a5b840fed333819ce
 USE /Dollyfile-libdolly-clipboard 852e5724b002f2911cac6179cb66e8f5e28a3cf32abe0cd308a581923f8b2dfa
-USE /demos/x11/Dollyfile-x11-window c15f6405ef2204b4ca078a77c219a4c9d6e1d433f1a1b50f6c69604b39eaedc1
+USE /demos/x11/Dollyfile-x11-window c0e22dd3daebc8c7a81eaa94dbdd0d060e0d46551fd21d445ece401aa4eb4c61
 # The X client libraries x11-window links, for the link alone; the binary keeps their licences.
-USE /demos/x11/Dollyfile-x11-libs ccd1afb815f5e86a5f907d07c299f5b03d830a640bdf81a1a26f316324d5c76b
+USE /demos/x11/Dollyfile-x11-libs 92331ac37cecef2aa2ae1e43f533725a85267071306b95f5f081aee4899bfde5
 USE /Dollyfile-libdolly-display 3fa467515d7c53e8f23da1791dbd416d2547c918ba1ebd45c6ea6148c96e9918
 USE /Dollyfile-libdolly-input 87b92cf9d6a36f28acc3373232b03947577c59a8942796e106e669f14e47d987
 USE /Dollyfile-libdolly-upload 9172c6fab537bd41d37f0bf34ef5da688f9e1fd9498d3ac5bd8d86bbbb3f25b1
 USE /Dollyfile-libdolly-download 755a45204dffa63ad05fc4e1a0b332ddb43b89a553ac9d3e91b9263f949f2fab
-INSTALL /demos/craft/Dollyfile-zenity 74d4ab40133b0e53aa4a5f9647782aca21880d0a53599111d000ba7206cd829c
+INSTALL /demos/craft/Dollyfile-zenity 86e3b747c8380039adbe6ca4f4006f001822c9df70d090ad96f2e16d156ba1ea
 REQUIRES TOOL cargo
 REQUIRES TOOL cat
 REQUIRES TOOL gzip

@@ -7,8 +7,8 @@ REQUIRES HOST audio@0
 REQUIRES HOST touch@0
 REQUIRES HOST threads@0
 
-FROM /Dollyfile-system-tools 46841c7593db1c1b6d9068ae777c2b7fa45588cc59fd20c7fd94706ceab69e49
-INSTALL /demos/sdl2/Dollyfile-sdl2-x11 10c94eb1caaa859638e918dc11f9fbd40f5574defe1fedf8cb031df8eeb5a419
+FROM /Dollyfile-system-tools 8199f11c091c0aea1e3f860e32a08aafbbcba64f3c4d0a8ac5cad0d3fec1f49a
+INSTALL /demos/sdl2/Dollyfile-sdl2-x11 8b15513e12ca1fcb0eefb277d37fd10dd460bd8fe77bbb3b2d463938e433b855
 REQUIRES HEADER cpp
 REQUIRES HEADER sdl2-x11
 REQUIRES HEADER zlib

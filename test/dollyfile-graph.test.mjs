@@ -11,6 +11,7 @@ import { updateRecipePins } from "../scripts/update-recipe-pins.mjs";
 import { lintDollyfiles } from "../scripts/lint-dollyfiles.mjs";
 import { recipeFiles } from "../scripts/recipe-files.mjs";
 import { PUBLIC_ORIGIN, siteReference } from "../page/static-asset.mjs";
+import { terminalPackage } from "../host/display/terminal.mjs";
 
 const project = resolve(import.meta.dirname, "..");
 
@@ -155,10 +156,9 @@ test("images separate reusable toolchains and packages from applications", async
     "system-build": [], zlib: ["system-build"], curl: ["system-build"], gzip: ["system-build", "zlib"],
     "zig-build": ["system-build"], "ghostty-build": ["zig-build", "libdolly-display", "libdolly-input"], display: ["ghostty-build"],
     vi: ["system-build", "gzip"], git: ["system-build", "zlib", "vi"], "git-http": ["system-build", "zlib", "curl"],
-    "system-tools": ["system-build", "zlib", "gzip", "vi", "git", "display"],
-    system: ["system-tools", "session-recover", "tzdata", "core", "make", "cc", "posix", "ninja",
-      "libdolly-display", "libdolly-input", "libdolly-threads"],
-    default: ["tzdata", "core", "posix", "display", "dollyfile", "amy", "nena", "transfer", "ps"],
+    "system-tools": ["system-build", "zlib", "gzip", "vi", "git"],
+    system: ["system-tools", "session-recover", "tzdata", "core", "make", "cc", "posix", "ninja", "libdolly-threads"],
+    default: ["tzdata", "core", "posix", "dollyfile", "amy", "nena", "transfer", "ps"],
   };
   const files = await recipeFiles(project);
   const definitions = await discoverImageDefinitions(project);
@@ -172,11 +172,9 @@ test("images separate reusable toolchains and packages from applications", async
         `core image ${definition.image} uses demo recipes`);
     }
     assert.equal(graph.exporters.has("TOOL:zig"), ["zig-build", "ghostty-build", "zig", "zig-llvm"].includes(definition.image));
-    // A package carries its builder's chain as provenance, nothing of its files.
-    if (!graph.root.hostRequirements.includes("display@0") && definition.parsed.role !== "package") {
-      assert.equal(graph.exporters.has("ENV:DOLLY_DISPLAY_LIBRARY"), false, definition.image);
-      assert.equal(records.some(record => record.name === "ghostty-build"), false, definition.image);
-    }
+    // The terminal is display@0's, laid over a session at open (host/display/terminal.mjs): no
+    // image is built with it.
+    if (definition.image !== terminalPackage) assert.equal(records.some(record => record.name === terminalPackage), false, definition.image);
     assert.equal(records.at(-1).name, definition.image);
     assert.equal(new Set(records.map(record => record.locator)).size, records.length);
     const page = renderDollyfilePage(graph.root, graph);

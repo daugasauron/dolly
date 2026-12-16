@@ -10,10 +10,10 @@ REQUIRES HOST threads@0
 # (lean-meta), and here Lake's and LeanExport's, as upstream links them
 # (lean-dolly.mk), with the C++ runtime compiled again from src/. Lake
 # compiles a package's C with cc and links it with libuv.
-FROM /demos/lean/Dollyfile-lean-stage0 2904b730289a187e1a470021cf0ce3a130d365e1000fb94667a36e68582b55ad
-INSTALL /demos/lean/Dollyfile-lean-meta 56b26c767db273646ac7330009b0b1525a58071a1597b511948bd19837397bd9
+FROM /demos/lean/Dollyfile-lean-stage0 8b9afdd25029e091f963aaf41b6b7f68ec070aaba3d646e4d44a8896225e7198
+INSTALL /demos/lean/Dollyfile-lean-meta 5b51198c4d828b7b329393a84919768d86c6f0e0073fbab8afd01abde92e4161
 INSTALL /Dollyfile-cc 24830b549f09eb2486199aa43325088f53f4fa5995e6d62106fbb82701d510e7
-INSTALL /demos/cmake/Dollyfile-libuv 1f8d6e0b43c9d45a3c9634c8936f9ce6aa3993aa8f0d5cdcc3dfe754ae13ee66
+INSTALL /demos/cmake/Dollyfile-libuv 49956dff1334ba83654a24b5b2425bd2d71d53f294692b0eafa93f4d9f1458cd
 
 REQUIRES HEADER libc
 REQUIRES HEADER uv

@@ -178,7 +178,5 @@ SLOP rm \
   /usr/src/ghostty \
   /usr/src/uucode
 
-# Opened, the image runs the display library it just built.
-EXPORTS ENV DOLLY_DISPLAY_LIBRARY /usr/lib/libdisplay.so
 
 ENTRY /bin/foreground -i /bin/slop

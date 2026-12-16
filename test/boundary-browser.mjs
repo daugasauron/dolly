@@ -68,7 +68,7 @@ await browserTest("boundary", { image: "system", server: { handle } }, async ({ 
   // Recipes name the site path: a build's SOURCE row reads the page's own copy,
   // its two fixed parts checked against the manifest, and the engine checks the pin.
   const reference = siteReference(source.slice(1));
-  const sourced = () => composed(["runtime", "display", "input"], ["core", "posix", "display"],
+  const sourced = () => composed(["runtime", "display", "input"], ["core", "posix"],
     { rows: [`SOURCE ${reference} ${sha256(bytes)} /usr/share/boundary-source.c`, "FILE /usr/share/boundary-source.c"] });
   const built = await open(await sourced());
   assert.equal(await built.submit(`test "$(sha256sum /usr/share/boundary-source.c | cut -d ' ' -f 1)" = ${sha256(bytes)}`), 0);

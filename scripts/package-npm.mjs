@@ -33,6 +33,7 @@ import { siteReference, sitePath } from "../page/static-asset.mjs";
 import { DOLLY_VERSION } from "../page/version.mjs";
 import { hostManifests } from "../host/manifests.mjs";
 import { npmPackageName } from "./npm-names.mjs";
+import { terminalPackage } from "../host/display/terminal.mjs";
 
 const projectDir = resolve(import.meta.dirname, "..");
 const out = resolve(process.argv[2] ?? "");
@@ -145,7 +146,10 @@ async function writeImageDirectory(image) {
   const installs = bootable ? [] : await installedBy(image);
   const unlisted = installs.filter(needed => !listed.includes(needed));
   if (unlisted.length) throw new Error(`config/npm-images.txt: ${image} installs ${unlisted.join(", ")}, which it does not list`);
-  const metadata = JSON.parse(await readFile(resolve(projectDir, `dist/dolly-${image}-system-snapshot.json`), "utf8"));
+  const metadataOf = async snapshot => JSON.parse(await readFile(resolve(projectDir, `dist/dolly-${snapshot}-system-snapshot.json`), "utf8"));
+  const metadata = await metadataOf(image);
+  // An application's directory holds the terminal display@0 lays over it (host/display/terminal.mjs).
+  const packs = [...metadata.packs, ...bootable ? (await metadataOf(terminalPackage)).packs : []];
   const recipes = new Set(closureOfImage.map(definition => definition.filename));
   for (const recipe of metadata.recipes) recipes.add(sitePath(recipe.sourcePath).slice(1));
   const held = catalog.filter(entry => [...heldPackages(catalog, image), ...bootable ? [] : [image]].includes(entry.image));
@@ -162,7 +166,7 @@ async function writeImageDirectory(image) {
   const description = described.get(image);
   return writePackage(directory, [
     ...closureOfImage.map(definition => `dist/dolly-${definition.image}-system-snapshot.json`),
-    ...metadata.packs.map(pack => `dist/packs/${pack.sha256}.snapshot.gz`),
+    ...new Set(packs.map(pack => `dist/packs/${pack.sha256}.snapshot.gz`)),
     ...recipes,
   ].map(file => [file, file]), {
     name: `${scope}/${name}`, license: "SEE LICENSE IN README.md", ...bootable ? { exports: { ".": "./index.mjs" } } : {},
