@@ -155,4 +155,7 @@ typst
 noto-sans-jp
 pi-pane
 cher-build
+mojo-terminal
+whitney-fonts
 draco
+kernel
