@@ -64,7 +64,18 @@ function indicate(page, info, unavailable) {
 
 export function browser(page) {
   const { mount, send } = page;
-  let box, canvas, surface, fitted, provider;
+  let box, canvas, surface, fitted, provider, displayed = false, inView = false, sized = false;
+  // Whether the canvas is displayed, for the GPU Worker, which presents no frame while it is not
+  // (worker.mjs display): some of it in view and of some size, as an IntersectionObserver and a
+  // ResizeObserver report it (not display:none, scrolled away, clipped to nothing, fitted to a box
+  // of none), and seen, as checkVisibility reads it at each frame the Worker reports (not
+  // visibility:hidden or opacity:0, which no observer reports).
+  const update = () => {
+    const now = inView && sized && canvas.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+    if (now === displayed) return;
+    displayed = now;
+    provider?.postMessage({ type: "displayed", displayed });
+  };
   if (mount) {
     // Over the terminal, in the frame's cell of Dolly's element (page/browser.mjs): beside a smaller
     // surface, its letterbox is the terminal's background, as display@0's is, and the page's view
@@ -78,6 +89,9 @@ export function browser(page) {
     canvas.style.position = "absolute";
     surface = canvas.transferControlToOffscreen();
     new ResizeObserver(() => { fitted = null; fit(); }).observe(box);
+    new IntersectionObserver(([{ intersectionRect }]) => { inView = intersectionRect.width > 0 && intersectionRect.height > 0; update(); },
+      { threshold: [0, Number.MIN_VALUE] }).observe(canvas);
+    new ResizeObserver(([{ contentRect }]) => { sized = contentRect.width > 0 && contentRect.height > 0; update(); }).observe(canvas);
   }
   let status = {};
   // The frame fills the box at its own shape, centred. The canvas may be wider than the frame
@@ -101,7 +115,11 @@ export function browser(page) {
       "gpu-start"({ port }) {
         provider?.terminate();
         provider = new Worker(new URL("./worker.mjs", import.meta.url), { type: "module", name: "dolly-gpu" });
-        provider.onmessage = () => { provider.postMessage({ port, canvas: surface }, surface ? [port, surface] : [port]); port = null; };
+        provider.onmessage = () => {
+          provider.postMessage({ port, canvas: surface }, surface ? [port, surface] : [port]);
+          provider.postMessage({ type: "displayed", displayed });
+          port = null;
+        };
         provider.onerror = event => {
           event.preventDefault();
           const message = event.message || "GPU provider worker failed";
@@ -112,6 +130,7 @@ export function browser(page) {
       "gpu-status"({ info, unavailable, ...message }) {
         if (info || unavailable) Object.assign(message, indicate(page, info, unavailable));
         status = { ...status, ...message };
+        if (canvas) update();
         if (message.active) delete status.error;
         if (box && message.active !== undefined) {
           box.hidden = !message.active;
