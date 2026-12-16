@@ -91,6 +91,15 @@ Scripts: the scratchpad's `bases/graph.py` (closures over every `FROM`/`INSTALL`
 6. aretha's change itself (step 1 and 2): on aretha's kernel, `--plan` reuses the round's llvm-build,
    mojo-llvm, rust and python; `dolly-display-0.wasm` is byte-identical.
 
+7. The conflict, counted: 25 recipes have an `ENTRY` (so a terminal and display@0) and are built on
+   by others (`FROM` or `COPY`): system-tools, system, tools-build, cmake-build, x11-build, gtk-build,
+   rust-sdk, rust-build, llvm-tablegen, llvm22-tablegen, llvm-build, mojo-llvm, mojo-compiler,
+   ghostty-build, lean-stage0, pi-runtime, pi-minimal, gamedev-sdk, blender-deps, ladybird-deps,
+   zero-ad-deps, rts-build, rust-llvm, wine-build, ladybird-browser. Every toolchain image is
+   openable today. Option A means no `ENTRY` on a base (a leaf opens it); option C keeps them
+   openable with no terminal in their closure. Effective host requirements over the 360 built
+   images: display@0 114, input@0 113, threads@0 174.
+
 Next: measure 2 (which of the 54 packages without `ENTRY` record display@0 in their own programs)
 needs the snapshots' `dolly.host` records; measure 3 needs scratch builds after the round.
 
