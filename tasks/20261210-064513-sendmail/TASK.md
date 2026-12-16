@@ -66,7 +66,19 @@ by curl from the host, no credentials, nothing sent:
 
 So the gate is open for the three standard APIs the plan names, and Mailgun. Not measured: the
 actual responses' own Allow-Origin with a real token (only the owner's account could), which the
-fixture test stands in for. Next: step 2's sign-in per provider, then step 3, JMAP first.
+fixture test stands in for.
+
+Sign-in (step 2), the same way measured:
+- Fastmail (JMAP) and Mailgun take a long-lived API token, made in the provider's settings and
+  uploaded as Pi's key is: nothing more is needed. JMAP first, as planned.
+- Microsoft: the device-code endpoint (login.microsoftonline.com/…/devicecode) answers the
+  preflight with no Allow-Origin, so a page cannot start the flow; its token endpoint allows `*`.
+  So Graph takes a token made outside, which expires within the hour: usable for a try, not to
+  keep.
+- Google: oauth2.googleapis.com's device and token endpoints allow the page, but Google's device flow
+  takes only a fixed list of scopes, and gmail.send is, as far as I know, not on it (to confirm).
+  Same as Microsoft until then.
+Next: step 3, `sendmail -t` over JMAP with a token file, its fixture test.
 
 ## Done when
 
