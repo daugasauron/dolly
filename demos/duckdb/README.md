@@ -27,9 +27,7 @@ repositories (with minizip-ng and the `expat` and `zlib` packages, linked in).
 ## Building
 
 [`Dollyfile-duckdb`](Dollyfile-duckdb) runs upstream's CMake in the `cmake-build` toolchain, without
-jemalloc (no wasm64 port) and with a `sched_getcpu` that answers ENOSYS, which Dolly's libc leaves
-out and DuckDB's scheduler calls under `_GNU_SOURCE`; it then keys its caches by thread, as
-upstream does where there is no CPU number. [`prepare-sources.sh`](prepare-sources.sh) stages the
+jemalloc (no wasm64 port). [`prepare-sources.sh`](prepare-sources.sh) stages the
 release without its tests, benchmarks and data, with its licence and its vendored libraries'.
 
 [`duckdb-browser.mjs`](test/duckdb-browser.mjs) installs the package into `default`, writes a

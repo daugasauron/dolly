@@ -80,7 +80,6 @@ src/linux/tee.c
 src/linux/vmsplice.c
 src/linux/sync_file_range.c
 src/linux/syncfs.c
-src/sched/sched_getcpu.c
 
 # Facilities between processes that Dolly does not have: POSIX message queues, System V message
 # queues and semaphores with their headers, named semaphores, POSIX timers; a configure finds

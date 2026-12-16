@@ -276,9 +276,12 @@ void print_help(const char *program, int driver_mode) {
       "  -rdynamic          host shared objects: export the program's symbols and\n"
       "                     load them with dlopen (needs REQUIRES HOST dso@0)\n"
       "  -o FILE            write the object or executable to FILE\n"
-      "  -L DIR, -l NAME    link libNAME.a from DIR; /usr/lib is always searched.\n"
+      "  -L DIR, -l NAME    link libNAME.a from DIR; /usr/lib is searched after\n"
+      "                     the -L directories.\n"
       "                     <dolly/NAME.h> host clients (libdolly-NAME.a in\n"
       "                     /usr/lib/dolly/process) and libc are linked without -l\n"
+      "  -Wl,ARG[,ARG], -Xlinker ARG\n"
+      "                     pass ARG to the linker (wasm-ld)\n"
       "  -pthread           link the thread runtime (pthreads, C++ threads)\n"
       "  --dolly-cast-emulation\n"
       "                     after the link, make calls through pointers cast to\n"
@@ -302,6 +305,36 @@ void print_help(const char *program, int driver_mode) {
       "  --version          display the embedded toolchain version\n"
       "  --print-search-dirs display target program and library search paths\n",
       program);
+}
+
+// The linker arguments of one -Wl,ARG,ARG or of consecutive -Xlinker ARG.
+void add_linker_arguments(DriverOptions &options, const std::vector<std::string> &values) {
+  for (size_t index = 0; index < values.size(); index++) {
+    std::string option = values[index];
+    if (option == "-l" && index + 1 < values.size()) option += values[++index];
+    if (starts_with(option, "-l") && option.size() > 2) {
+      add_library(options, option.substr(2), options.inputs);
+    } else if (option == "-h") {
+      // GNU ld's short soname spelling; wasm-ld names the module with it.
+      options.linker_option("--soname");
+    } else if (starts_with(option, "-h")) {
+      options.linker_option("--soname=" + option.substr(2));
+    } else if (option == "--version" || option == "-v") {
+      options.linker_version = true;
+    } else if (option == "--start-group" || option == "--end-group") {
+      // wasm-ld rescans archives without GNU ld's group delimiters.
+    } else if (option == "--version-script" || starts_with(option, "--version-script=")) {
+      // ELF symbol versions, which WebAssembly has not; Emscripten's emcc
+      // drops the option too. Its file follows as the next ARG or after '='.
+      if (option == "--version-script") index++;
+    } else if (!option.empty() && option != "--no-as-needed" &&
+               option != "--as-needed" && option != "--no-undefined" &&
+               option != "--allow-shlib-undefined") {
+      // Dolly links no ELF shared libraries, so these policies have no
+      // meaning; the typed import validation after linking decides.
+      options.linker_option(option);
+    }
+  }
 }
 
 bool take_option_value(int argc, const char *const *argv, int &index,
@@ -609,44 +642,23 @@ int parse_driver_options(int argc, const char *const *argv, DriverOptions &optio
       if (starts_with(argument, "-l")) add_library(options, argument.substr(2), options.inputs);
       else options.inputs.push_back(argument);
     } else if (starts_with(argument, "-Wl,")) {
-      size_t begin = 4;
-      while (begin <= argument.size()) {
-        size_t comma = argument.find(',', begin);
-        std::string option = argument.substr(
-            begin, comma == std::string::npos ? std::string::npos : comma - begin);
-        if (option == "-l" && comma != std::string::npos) {
-          begin = comma + 1;
-          comma = argument.find(',', begin);
-          option += argument.substr(begin, comma == std::string::npos
-              ? std::string::npos : comma - begin);
-        }
-        if (starts_with(option, "-l") && option.size() > 2) {
-          add_library(options, option.substr(2), options.inputs);
-        } else if (option == "-h") {
-          // GNU ld's short soname spelling; wasm-ld names the module with it.
-          options.linker_option("--soname");
-        } else if (starts_with(option, "-h")) {
-          options.linker_option("--soname=" + option.substr(2));
-        } else if (option == "--version" || option == "-v") {
-          options.linker_version = true;
-        } else if (option == "--start-group" || option == "--end-group") {
-          // wasm-ld rescans archives without GNU ld's group delimiters.
-        } else if (option == "--version-script" || starts_with(option, "--version-script=")) {
-          // ELF symbol versions, which WebAssembly has not; Emscripten's emcc
-          // drops the option too. Its file follows as the next ARG or after '='.
-          if (option == "--version-script" && comma != std::string::npos) {
-            comma = argument.find(',', comma + 1);
-          }
-        } else if (!option.empty() && option != "--no-as-needed" &&
-                   option != "--as-needed" && option != "--no-undefined" &&
-                   option != "--allow-shlib-undefined") {
-          // Dolly links no ELF shared libraries, so these policies have no
-          // meaning; the typed import validation after linking decides.
-          options.linker_option(option);
-        }
-        if (comma == std::string::npos) break;
-        begin = comma + 1;
+      std::vector<std::string> values;
+      for (size_t begin = 4; begin <= argument.size();) {
+        const size_t end = std::min(argument.find(',', begin), argument.size());
+        values.push_back(argument.substr(begin, end - begin));
+        begin = end + 1;
       }
+      add_linker_arguments(options, values);
+    } else if (argument == "-Xlinker") {
+      // As Clang's -Xlinker ARG: one linker argument, a comma kept. An option
+      // and its value come as consecutive -Xlinker (-Xlinker -h -Xlinker NAME).
+      std::vector<std::string> values;
+      do {
+        std::string value;
+        if (!take_option_value(argc, argv, index, "-Xlinker", value)) return -1;
+        values.push_back(value);
+      } while (index + 1 < argc && std::strcmp(argv[index + 1], "-Xlinker") == 0 && ++index);
+      add_linker_arguments(options, values);
     } else if (argument == "-") {
       options.inputs.push_back(argument);
     } else if (!argument.empty() && argument[0] == '-') {
@@ -1007,8 +1019,8 @@ bool link_side_module(const std::string &output,
   // Keep header-defined C++ implementations local to the resident plugin.
   // It has no separate C++ runtime; all remaining imports must fit the ABI.
   if (bind_defined_locally) arguments.push_back("-Bsymbolic");
-  arguments.push_back("-L/usr/lib");
   arguments.insert(arguments.end(), inputs.begin(), inputs.end());
+  arguments.push_back("-L/usr/lib");
   arguments.insert(arguments.end(), {
       "-mwasm64",
   });
@@ -1091,11 +1103,11 @@ bool link_kernel(const std::string &output, const std::vector<std::string> &inpu
       "wasm-ld", "-o", output, "-Bstatic", "--threads=1", "--no-entry",
       "--import-memory", "--shared-memory", "--export-table", "--growable-table",
       "--export=__stack_pointer", "--stack-first", "-z", "stack-size=16777216",
-      "--no-check-features", "-L/usr/lib",
+      "--no-check-features",
   };
   if (strip_debug) arguments.push_back("--strip-debug");
   arguments.insert(arguments.end(), inputs.begin(), inputs.end());
-  arguments.insert(arguments.end(), {process_library("libc.a"), kBuiltins, "-mwasm64"});
+  arguments.insert(arguments.end(), {"-L/usr/lib", process_library("libc.a"), kBuiltins, "-mwasm64"});
   const std::vector<const char *> pointers = argument_pointers(arguments);
   const lld::DriverDef driver = {lld::Flavor::Wasm, &lld::wasm::link};
   const lld::Result result =
@@ -1138,7 +1150,6 @@ bool link_process_executable(const std::string &output,
       "--table-base=1",
       "--global-base=1024",
       "--extra-features=extended-const",
-      "-L/usr/lib",
   };
   arguments.push_back(export_dynamic ? "--export-dynamic"
                                      : "--no-export-dynamic");
@@ -1171,7 +1182,9 @@ bool link_process_executable(const std::string &output,
   // is SIG_IGN's 1.
   arguments.push_back(process_library("crt1.o"));
   arguments.insert(arguments.end(), inputs.begin(), inputs.end());
-  arguments.push_back("-L" + std::string(kProcessSysroot));
+  // The default directories after the command line's -L: wasm-ld searches
+  // them in the order given, and the user's come first, as in Clang and c99.
+  arguments.insert(arguments.end(), {"-L/usr/lib", "-L" + std::string(kProcessSysroot)});
   const std::vector<std::string> clients = host_client_libraries();
   arguments.insert(arguments.end(), clients.begin(), clients.end());
   // A threaded program: threads@0's client, and mimalloc's malloc ahead of
@@ -1256,11 +1269,10 @@ bool link_process_shared_object(const std::string &output,
       "--stack-first",
       maximum_memory,
       "--extra-features=extended-const",
-      "-L" + std::string(kProcessSysroot),
-      "-L/usr/lib",
   };
   if (strip_debug) arguments.push_back("--strip-debug");
   arguments.insert(arguments.end(), inputs.begin(), inputs.end());
+  arguments.insert(arguments.end(), {"-L" + std::string(kProcessSysroot), "-L/usr/lib"});
   // Compiler builtins are implementation details of the DSO. libc, libc++,
   // libc++abi, the allocator, and Dolly runtime symbols deliberately remain
   // dynamic imports resolved from the owning -rdynamic process.  There must

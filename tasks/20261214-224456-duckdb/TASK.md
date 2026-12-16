@@ -43,9 +43,8 @@ Evidence: `work/evidence-2026-12-15/duckdb/`. DuckDB 2.0.1 (8d78114e90), demos/d
   aggregated, a self-join; upstream's x86-64 binary on CPUs 8-15): each statement 1.4x to 5.6x
   native's wall time; the whole run 0.99 s in Chrome and 1.26 s in Firefox against 0.31 s native,
   most of the difference the 78 MB executable's start (`bench/`).
-- For the core, not changed here: (1) Dolly's libc declares `sched_getcpu` (musl's header) but
-  omits it; an ENOSYS one in the libc, as the porting rules ask of unsupported operations, would
-  retire the recipe's. (2) Every threaded CMake build in Dolly needs `-pthread` by hand: the
+- For the core: (1) Dolly's libc declares `sched_getcpu` (musl's header) but omitted it; the
+  core round's libc has musl's, which answers ENOSYS, and the recipe's is gone (core/queue). (2) Every threaded CMake build in Dolly needs `-pthread` by hand: the
   cmake-build toolchain could prefer it (`THREADS_PREFER_PTHREAD_FLAG`). (3) Donna disagrees with
   the page: there a threaded process's memory does not take its maximum at start, so
   `sysconf(_SC_PHYS_PAGES)` reports what it has grown to (a probe: 281 MB in Donna, 16 GiB in
