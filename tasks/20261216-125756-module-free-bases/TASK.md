@@ -105,8 +105,15 @@ Scripts: the scratchpad's `bases/graph.py` (closures over every `FROM`/`INSTALL`
    seed only (seed-module-headers): display.h 318, gpu.h 45, threads.h 204. With option A as well
    (rows out of system-tools, system, rust-sdk): display.h 119, gpu.h 45, threads.h 204.
 
-Next: measure 2 (which of the 54 packages without `ENTRY` record display@0 in their own programs)
-needs the snapshots' `dolly.host` records; measure 3 needs scratch builds after the round.
+9. Measure 2, the programs' own records (`bases/hostrecords.mjs`: every Wasm file an image adds or
+   changes over its `FROM`, read with `executableHostRequirements`): system-build, system-tools over
+   it and system over that hold no program that records display@0 (one records threads@0); python
+   over system records dso, http and threads once each; llvm-build over llvm-tablegen dso@0 twice;
+   none records display@0. The bases' and toolchains' display@0 is their terminal's `ENTRY` and the
+   rule that an installer declares what it installs, not anything their programs call.
+
+Next: measure 2 over the 54 packages without `ENTRY` that declare display@0 (most are GTK, SDL2,
+X and Godot programs); measure 3 needs scratch builds after the round.
 
 ## The options to weigh
 
