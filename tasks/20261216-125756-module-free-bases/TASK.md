@@ -141,7 +141,7 @@ terminal comes from when an image is opened:
   way.
 Leaning C, with A's declaration rule (an image declares display@0 and input@0 only if a program of
 its own records them). To measure before choosing: how the packages@0 install-at-start path would
-carry `libdolly`'s terminal in a build Worker (it must not) and in an opened session (it must), and
+carry the terminal: never into a build Worker , always into an opened session, and
 what `scripts/package-npm.mjs` and the npm sandboxes would ship.
 
 ## The options to weigh
