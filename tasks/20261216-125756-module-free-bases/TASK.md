@@ -116,9 +116,10 @@ Scripts (work/night-2026-12-09/bases/, not in git): `graph.py` (closures over ev
     zsh, xterm and libterminfo name termcap, and of them only less reads /etc/termcap (at run time,
     from its image's terminal), none at build time. libdisplay.so: display and ghostty-build only;
     `<dolly/display.h>` and `<dolly/input.h>` outside their packages: raylib alone (its own `USE`s).
-    Fonts under /usr/share/fonts: display, ghostty-build, dmenu, icewm, gtk-runtime, urw-base35-fonts,
-    imagemagick, ladybird, noto-sans-jp, whitney-fonts (each its own or installs a font package).
-    Measure 3's scratch builds should confirm it; the grep finds no build step that needs the base's.
+    /usr/share/fonts: imagemagick and ladybird name urw-base35-fonts' (their own `INSTALL`/`COPY`);
+    dmenu, icewm and gtk-runtime point fontconfig at the directory, where at run time the base's
+    terminal font (Iosevka, display's) is found: a run-time need, met by whatever leaf opens them.
+    The grep finds no build step that needs the base's terminal files; measure 3's builds confirm.
 
 Next: measure 2 over the 54 packages without `ENTRY` that declare display@0 (most are GTK, SDL2,
 X and Godot programs); measure 3 needs scratch builds after the round.
