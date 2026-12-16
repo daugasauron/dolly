@@ -2,19 +2,43 @@
 
 It holds the display's, input@0's and the clipboard's leases (tina's), reads /dev/win/wm's changes,
 draws the desk with aretha (each window's pixels its frame file's) and shows it on the display, and
-writes each window's records to its events file. A title's glyphs come from text.c (stb_truetype),
-linked in. Usage: wm, until SIGTERM ends it (its keys and leases given back).
+writes each window's records to its events file, but for the keys bound in its file (bindings.mojo),
+which it acts on itself. A title's glyphs come from text.c (stb_truetype), linked in. Usage: wm,
+until SIGTERM ends it (its keys and leases given back).
 """
 
 from std.ffi import external_call
 from std.time import perf_counter_ns
 
+from bindings import Binding, Bindings
 from desk import Desk
 from held import Leases
 from pace import Pace
 from screen import Screen, report
-from titles import relabel
+from titles import panel, relabel
 from tina import DAMAGE, FRAME, POLL_IN, Change, Manager, PollFd, Record, poll, read_records
+
+
+def act(mut desk: Desk, mut bindings: Bindings, binding: Binding) raises:
+    """A bound key's action."""
+    if binding.action == "workspace":
+        desk.switch(Int(binding.argument))
+    elif binding.action == "move":
+        desk.move(Int(binding.argument))
+    elif binding.action == "cycle":
+        desk.cycle()
+    elif binding.action == "close":
+        desk.close_focused()
+    elif binding.action == "run":
+        var command = binding.argument + " &\0"  # A C string; the shell returns at once.
+        _ = external_call["system", Int32](command.unsafe_ptr())
+    elif binding.action == "reload":
+        try:
+            bindings.load()
+            desk.places = bindings.places.copy()
+            desk.layout(bindings.full)
+        except e:
+            print("wm: keys not read again:", e)
 
 
 def main() raises:
@@ -30,6 +54,13 @@ def main() raises:
     var font = external_call["text_open", Int32]() == 0
     if not font:
         print("wm: no font: titles go without text")
+    var bindings = Bindings()
+    try:
+        bindings.load()
+        desk.places = bindings.places.copy()
+        desk.layout(bindings.full)
+    except e:
+        print("wm: no keys bound:", e)
     print("wm:", screen.width(), "x", screen.height(), "on the GPU" if desk.compositor.on_gpu() else "on the CPU")
     while True:
         # Idle, it waits for a window's change or a record.
@@ -47,8 +78,15 @@ def main() raises:
         if ready[1].revents & POLL_IN:
             records.clear()
             _ = read_records(leases.input.records, records)
+            var typed = len(bindings.typed)
             for record in records:
-                desk.route(record.copy())
+                var taken = bindings.take(record)
+                if taken[1]:
+                    act(desk, bindings, taken[1].value())
+                if not taken[0]:
+                    desk.route(record.copy())
+            if typed != 0 or len(bindings.typed) != 0:
+                panel(desk, bindings.panel(), font)
         changes.clear()
         manager.changes(changes)
         for change in changes:
