@@ -68,8 +68,8 @@ The view (WebContentView, 337 lines in Gtk):
 
 The callbacks to answer first (Gtk answers 30 of `ViewImplementation`'s 60): `on_ready_to_paint`,
 `on_title_change` (a `title` line), `on_url_change` and `on_load_start/finish` (the chrome line),
-`on_cursor_change` (a `cursor` line), `on_request_alert/confirm/prompt` (a line in the chrome
-that takes Enter or Escape-free keys), `on_request_file_picker` (refused: no dialogs yet),
+`on_cursor_change` (a `cursor` line), `on_request_alert/confirm/prompt` (a line in the chrome,
+answered with Enter or typed text), `on_request_file_picker` (refused: no dialogs yet),
 `on_request_select_dropdown` (a list drawn in the window), `on_close`. Tooltips, the colour picker,
 fullscreen, menus and the inspector come after the first page.
 
