@@ -20,8 +20,13 @@ before the round" asks, in work/seed-headers (evidence-2026-12-16/seed-headers-b
 - The seed test (test/dolly.artifacts.mjs) asserts that the libc's tree holds a module's header only
   if the module has no package, threads@0's aside: it fails on round 16's seed (display.h) and
   passes on this one.
-Left: step 3 (aretha.h to `headers`, with its program record: aretha-header's last section), step
-4 (http's package; dso's decision), step 5's sentences; then into the next core round.
+Step 3 done too (the commit after): host/aretha/module.json's `headers` are aretha.h and the generated
+aretha-abi.h (DOLLY_ARETHA_ABI_DIGEST, aretha.h's sha256), libdolly-aretha takes both, `tools` is
+gone; build:runtime's image inputs stay e8ee7749; host-modules, the seed test and the graph tests
+pass; test:source 487/488 (the one, dolly-docs' docs/kernel.md pin, is round/seed-10's own after
+the aretha merge and goes with its images stage). Left: step 4 (http's package; dso's decision),
+step 5's sentences, and aretha's program record (aretha-header's last section); then the next core
+round.
 
 ## State (16 December 2026, 22:03)
 

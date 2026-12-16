@@ -95,6 +95,9 @@ manifest's `tools`: those files are published at their checkout path for a packa
 
 ## After the round (with seed-module-headers)
 
+The header's move is made on fix/seed-module-headers (17 December): aretha.h and aretha-abi.h are the
+manifest's `headers`; DOLLY_ARETHA_ABI_DIGEST exists. The record below is what is left.
+
 No program records aretha@0 today: a record (`DOLLY_HOST_REQUIRE(aretha, 0,
 DOLLY_ARETHA_ABI_DIGEST)`, include/dolly/host.h) needs the module's ABI digest, which
 `scripts/generate-abi-constants.mjs` makes from the manifest's `headers`, and aretha.h is in `tools`
