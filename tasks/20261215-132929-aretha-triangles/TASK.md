@@ -11,6 +11,14 @@ indices; textures; clip rectangles) to aretha's draw list: a render pipeline on 
 rasterizer on the CPU path, from shared code where it pays. First user: Dear ImGui's renderer on
 aretha, against its SDL renderer.
 
+## State (17 December 2026, 06:05)
+
+Built, in round/seed-10 (round 16's third run): aretha's TRIANGLE draw (demos/aretha/aretha/
+triangles.mojo, shared by cpu.mojo and gpu.mojo; 0b2760237, d18f276a1 for a triangle with no area).
+Its first user passes: Dear ImGui on whitney (demos/whitney/test/imgui-browser.mjs), Chrome and
+Firefox, 17 December 02:19, on aretha@0's kernel; the CPU path. Left: the same test on the GPU path,
+and ImGui on aretha against its SDL renderer, measured; then close on round 16's verdict.
+
 ## The design (lane B, approved 15 December)
 
 - The GPU path rasterizes in a compute kernel, not a render pipeline:
