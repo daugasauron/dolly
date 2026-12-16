@@ -1,6 +1,6 @@
 # ImageMagick as a package: the `magick` CLI for images
 
-- STATUS: OPEN
+- STATUS: DONE
 - PRIORITY: 440
 - TAGS: packages,building-block,0.1.11
 
@@ -37,3 +37,8 @@ libwebp 1.6.0 as a package of the tools demo.
   JPEG, WebP, TIFF, resize with blur, a montage; upstream's portable build, OpenMP, on CPUs 8-15):
   3.87 s in Chrome, 3.58 s in Firefox, 1.56 s native; WebP's encode is the slowest step (3.3x
   native in Chrome; `bench/`).
+
+## Closed (17 December 2026)
+
+In main with round 11q's merge (d0855cbe7), which passed every suite: the branches above are ancestors of
+main. Verified with `git merge-base --is-ancestor`.

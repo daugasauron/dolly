@@ -1,6 +1,6 @@
 # Tesseract as a package: OCR with English and Japanese
 
-- STATUS: OPEN
+- STATUS: DONE
 - PRIORITY: 430
 - TAGS: packages,building-block,0.1.11
 
@@ -39,3 +39,8 @@ demos/tesseract; tessdata_fast's models at 87416418.
   CPUs 8-15, `bench/`): the English page 0.36 s in Chrome and 0.33-0.38 s in Firefox against 0.13 s
   native; the Japanese page 0.38-0.43 s against 0.14 s. About 3x: without SIMD, the LSTM runs in
   plain float.
+
+## Closed (17 December 2026)
+
+In main with round 11q's merge (d0855cbe7), which passed every suite: the branches above are ancestors of
+main. Verified with `git merge-base --is-ancestor`.
