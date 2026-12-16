@@ -38,7 +38,7 @@ INSTALL /demos/desktop/Dollyfile-amy-categories b659df9c2cc256640a060c88259b5123
 INSTALL /demos/gtk-apps/Dollyfile-mousepad 177f88f87cb11d2667f3187e7d59d81a9450cb32e53fe9353f493855fc9b3228
 INSTALL /demos/gtk-apps/Dollyfile-pcmanfm b736689403c681a77523bd695c6d81587fb4e01325bf201468743cb9b61fa768
 INSTALL /demos/gtk-apps/Dollyfile-evince 04851cc4d11c54cbfb5a7576b3af8b44bc62b248167e9c9247ba911b54479815
-INSTALL /demos/ladybird/Dollyfile-ladybird a90ce22fe6b12ea58b64eca352d03311aa521e7b1a7ea5af0b1e5620ae11bd06
+INSTALL /demos/ladybird/Dollyfile-ladybird 8fe4e5c7076541deb23a5ecaa23728b31de0bc7e65fe61a70eeb1931cfba8897
 INSTALL /demos/gtk/Dollyfile-urw-base35-fonts 3dfe90a73ffc8d79ca2c37ef0235ead14bbd779a870cd06349c15383ff5360c5
 INSTALL /Dollyfile-amy d40024aa2a8612afb7c5b4caa4ecb7b3adfd47bf7429ebdf5c043787232c3f0a
 INSTALL /Dollyfile-nena fe9da74a887d29062da641c7649c731597abe5a6263f4fcbeaca0895e4382443
@@ -1163,7 +1163,7 @@ SOURCE /dist/static/desktop/release 66d60356172ccafdd334fca9bf33243c8409216a733d
 SLOP mkdir -p /home/dolly/.config/Ladybird && printf '{"newTabPageURL": "https://slopshare.dev/v%s/agents/", "showBookmarksBar": true,\n "configVariables": {"ui.window.use_server_side_decorations": true}}\n' "$(cat /tmp/release)" > /home/dolly/.config/Ladybird/Settings.json
 FILE /home/dolly/.config/Ladybird/Settings.json
 # Its bookmarks: ladybird-browser's, sites that send CORS headers and load whole.
-COPY /demos/ladybird/Dollyfile-ladybird-browser 7b45ba645735bc9747cd5b15c280b1ffdff2a6aeaa4d0879c45f40496e60e35e /home/dolly/.config/Ladybird/Bookmarks.json /home/dolly/.config/Ladybird/Bookmarks.json
+COPY /demos/ladybird/Dollyfile-ladybird-browser 4e784f628b7cc69cd6a5ee6f76f7572d50926d14e9617a6e4049bfd71c890792 /home/dolly/.config/Ladybird/Bookmarks.json /home/dolly/.config/Ladybird/Bookmarks.json
 FILE /home/dolly/Desktop/pcmanfm.desktop
     [Desktop Entry]
     Type=Application

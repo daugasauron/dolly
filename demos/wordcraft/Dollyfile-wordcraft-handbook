@@ -15,7 +15,7 @@ REQUIRES HOST download@0
 INSTALL /Dollyfile-core 05287b61b25d6e46ab1faf80110a0b6ff4e0ca37f62580c9dcd21b7bdfe4822f
 INSTALL /Dollyfile-posix 598b8c267734a26eb9d5c7212b4a058f7e56b807fdec2e33362bd059675cc82a
 INSTALL /Dollyfile-display 3d87c47fba7b89cba3a9d291fea83bb42747e0f78fa05275df0dc74e43d36970
-INSTALL /demos/wordcraft/Dollyfile-wordcraft b5f1045224026448e56e9b7a5e415470bebb3a3eb8de2dc4c621f072f7a3b0d0
+INSTALL /demos/wordcraft/Dollyfile-wordcraft 05ad7eb6be9ce89df32878fd5042c7029784f1de4fb9c9b8d0cb8a5c2f835812
 # The shell it leaves takes documents from the computer and gives them back (transfer:
 # upload, download).
 INSTALL /Dollyfile-transfer 8ea9999ba98c6a0d10d5359435568fc94ac0bea04ac4eebacf76bf81546b38e1
