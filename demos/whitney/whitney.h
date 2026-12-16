@@ -4,6 +4,7 @@
  * Link: cc ... -lwhitney -lmojo-rt -lmojo-gpu -lm. */
 #ifndef WHITNEY_H
 #define WHITNEY_H
+#include <dolly/aretha.h>
 #include <stdint.h>
 
 #ifdef __cplusplus
@@ -18,16 +19,8 @@ typedef struct {
   uint32_t colour;
 } whitney_vertex;
 
-/* A record of the window's (/dev/win's): KEY 1 (action 0 released, 1 pressed, 2 repeated; key, code
- * and text back to back in data), TEXT 2, FOCUS 4, POINTER 6, SCROLL 7, RESIZE 12 (x, y: the size
- * to take), CLOSE 64, FRAME 65 (the last frame is shown: draw the next), SHOWN 67. */
-typedef struct {
-  uint32_t type, action, modifiers, flags;
-  int32_t x, y;
-  uint32_t a, b;
-  uint16_t key_length, code_length, text_length, zero;
-  uint8_t data[88];
-} whitney_record;
+/* A record of the window's: aretha@0's (<dolly/aretha.h>: its types, actions and modifiers). */
+typedef dolly_aretha_record whitney_record;
 
 /* A window of the size, titled; NULL where it cannot be made. */
 whitney_window *whitney_open(const char *title, int32_t width, int32_t height);

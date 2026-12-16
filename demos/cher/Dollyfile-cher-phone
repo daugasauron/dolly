@@ -8,6 +8,7 @@ REQUIRES HOST touch@0
 REQUIRES HOST clipboard@0
 REQUIRES HOST gpu@0
 REQUIRES HOST threads@0
+REQUIRES HOST aretha@0
 
 # phone-shell, a phone's window manager over /dev/win (demos/cher), with the same programs
 # as cher's as its apps: a tile starts each, a swipe up from the bottom goes home or, longer, to
@@ -15,8 +16,8 @@ REQUIRES HOST threads@0
 INSTALL /Dollyfile-core 05287b61b25d6e46ab1faf80110a0b6ff4e0ca37f62580c9dcd21b7bdfe4822f
 INSTALL /Dollyfile-posix 598b8c267734a26eb9d5c7212b4a058f7e56b807fdec2e33362bd059675cc82a
 INSTALL /Dollyfile-display 3d87c47fba7b89cba3a9d291fea83bb42747e0f78fa05275df0dc74e43d36970
-INSTALL /demos/cher/Dollyfile-cher-build 412aa0695859182457165c9b03383ddcea5c12474361d51bab5e1e960063aca9
-INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 0a5d3aca5cef6c0956e2ce97c827f26db610c74e56571dbd8a3c83bf7bf57d93
+INSTALL /demos/cher/Dollyfile-cher-build 069c18467c89f271f8f0ac2644ed3007d8228bf5e254adad8431c70408b72658
+INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal c38c385b8f4ec04cadd018f89e7145abcf57d8c733a645d51b8cc2bc247a803c
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 55ca7d5d95460c0d7c47f0a5ea5e9d5f7585e71a3ccf4b3fcfb6fb8e36fb1ef1
 INSTALL /demos/sdl2/Dollyfile-imgui 8805c90d563936226d45cd3f4417a653efa233544b6875a42b68c387434f6dfb
 INSTALL /demos/fingers/Dollyfile-fingers-build 0c5326d790c3353afc865998df8373fa585751a33fb367483bbfc020972de648

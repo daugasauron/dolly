@@ -1,4 +1,4 @@
-// Window spaces (kernel/windows.c), as test/spaces.c checks them: built and run in a session.
+// Window spaces (aretha@0, host/aretha), as test/spaces.c checks them: built and run in a session.
 // Usage: [DOLLY_BROWSER=firefox] node demos/cher/test/spaces-browser.mjs
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";

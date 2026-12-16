@@ -61,9 +61,11 @@ lease's generation, so a call of an ended lease fails.
 
 ## Windows
 
-A window is its pixels, its events and its size: files of `/dev/win`
-([`kernel/windows.c`](../kernel/windows.c)), shown by a window manager, an
-ordinary program that holds the leases. Everything else is a manager's policy.
+A window is its pixels, its events and its size: files of `/dev/win`, the
+`aretha@0` module's ([`host/aretha/aretha.h`](../host/aretha/aretha.h), the
+protocol; [`host/aretha/kernel.c`](../host/aretha/kernel.c)), shown by a window
+manager, an ordinary program that holds the leases. Everything else is a
+manager's policy.
 
 - `/dev/win/new`: opened read-write, a new window; the descriptor is its ctl,
   and the window lasts while one is open. Lines written: `title TEXT`,
@@ -86,6 +88,10 @@ ordinary program that holds the leases. Everything else is a manager's policy.
   `scanout ID`: while the manager's display lease is shown at that window's
   size, the kernel presents each of its damages itself, with no copy through
   the manager.
+- `/dev/win/space`: opened, a new window space `/dev/win/sN` with the same
+  files (no `scanout`): a manager runs its children there
+  (`DOLLY_WINDOWS=/dev/win/sN`) and composes them into its own window. Closed,
+  each of its windows is told CLOSE, and the space goes with its last window.
 - `/dev/clip`: Dolly's clipboard, text, 256 KiB. Any program reads it or
   writes it; a user's paste puts the browser's text there, then its chord's
   keys reach the focused window.

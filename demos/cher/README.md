@@ -1,6 +1,6 @@
 # cher
 
-Windows as files: the kernel's `/dev/win` (`kernel/windows.c`) holds each window's pixels and
+Windows as files: aretha@0's `/dev/win` (`host/aretha`) holds each window's pixels and
 events, and a window manager, an ordinary program, shows them. The managers are in Mojo, on
 [aretha](../aretha) (the pixels, on the GPU or the CPU) and [tina](../tina) (Dolly's files), and only
 manage windows:

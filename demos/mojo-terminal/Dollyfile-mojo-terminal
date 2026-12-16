@@ -2,6 +2,7 @@ DOLLY 8
 PACKAGE mojo-terminal
 REQUIRES HOST runtime@0
 REQUIRES HOST gpu@0
+REQUIRES HOST aretha@0
 
 # terminal: a shell on a pty in a /dev/win window, libghostty-vt's screen drawn by whitney on
 # aretha's GPU or CPU path, in Mojo; beside the kernel's terminal, which stays. It draws with

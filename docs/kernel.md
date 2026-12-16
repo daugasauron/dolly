@@ -27,7 +27,7 @@ flowchart LR
 | Restoring an image's snapshot | [`kernel/system-snapshot.c`](../kernel/system-snapshot.c) |
 | A device leased to one process (gpu, audio) | [`kernel/device-lease.c`](../kernel/device-lease.c) |
 | The rest of what the kernel's libc (the processes' musl) asks, from Dolly's imports; the start | [`kernel/sys.c`](../kernel/sys.c), [`kernel/malloc.c`](../kernel/malloc.c) |
-| A module's operations: its table entry | [`kernel/process-kernel.h`](../kernel/process-kernel.h), `host/NAME/kernel.c` |
+| A module's operations, device files and boot: its table entry | [`kernel/process-kernel.h`](../kernel/process-kernel.h), `host/NAME/kernel.c` |
 
 ## Files
 

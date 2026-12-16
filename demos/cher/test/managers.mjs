@@ -1,11 +1,11 @@
 // The window managers in Mojo (wm, phone-shell, solo, nest) as a session builds them for the window
-// system's tests: their sources, served as fixtures, put where `mojo build` finds them; the
-// commands; and the packages they need.
+// system's tests: their sources, served as fixtures, put where `mojo build` finds them, and tina.h
+// where cc finds it (tinaFlags); the commands; and the packages they need.
 const aretha = ["__init__", "compositor", "cpu", "draws", "gpu", "pixels", "triangles"];
 const tina = ["__init__", "clip", "errors", "files", "leases", "processes", "windows"];
 const whitney = ["__init__", "draw", "text", "window"];
-const windows = ["desk.mojo", "shell.mojo", "screen.mojo", "held.mojo", "pace.mojo", "titles.mojo", "wm.mojo", "phone-shell.mojo",
-  "solo.mojo", "nest.mojo", "nest.c", "text.c", "text.h"];
+const windows = ["bindings.mojo", "desk.mojo", "shell.mojo", "screen.mojo", "held.mojo", "pace.mojo", "titles.mojo", "wm.mojo",
+  "phone-shell.mojo", "solo.mojo", "nest.mojo", "nest.c", "text.c", "text.h", "bar.c"];
 
 export const managerFixtures = {
   ...Object.fromEntries(aretha.map(name => [`aretha-${name}.mojo`, `demos/aretha/aretha/${name}.mojo`])),
@@ -13,12 +13,15 @@ export const managerFixtures = {
   ...Object.fromEntries(whitney.map(name => [`whitney-${name}.mojo`, `demos/whitney/whitney/${name}.mojo`])),
   ...Object.fromEntries(windows.map(name => [name, `demos/cher/${name}`])),
   "stb_truetype.h": "dist/static/default/stb_truetype.h",
+  "tina.h": "demos/tina/tina.h",
 };
+// The C programs' flag for tina.h, beside tina's Mojo package.
+export const tinaFlags = "-I /tmp/ws/tina";
 
 // The session's fetch of the sources into /tmp/ws, each where the build looks for it.
 export const fetchManagers = origin => "mkdir -p /tmp/ws/aretha/aretha /tmp/ws/tina/tina /tmp/ws/whitney/whitney && " + Object.keys(managerFixtures).map(name => {
   const path = name.startsWith("aretha-") ? `aretha/aretha/${name.slice(7)}` : name.startsWith("tina-") ? `tina/tina/${name.slice(5)}`
-    : name.startsWith("whitney-") ? `whitney/whitney/${name.slice(8)}` : name;
+    : name.startsWith("whitney-") ? `whitney/whitney/${name.slice(8)}` : name === "tina.h" ? "tina/tina.h" : name;
   return `curl -fsS ${origin}/fixture/${name} -o /tmp/ws/${path}`;
 }).join(" && ");
 
@@ -33,4 +36,4 @@ const builds = {
 // The managers named, built in /tmp/ws.
 export const buildManagers = names => `cd /tmp/ws && ${names.map(name => builds[name]).join(" && ")}; status=$?; cd /workspace; test $status = 0`;
 
-export const managerPackages = ["max", "libdolly-clipboard", "libdolly-touch"];
+export const managerPackages = ["max", "libdolly-clipboard", "libdolly-touch", "libdolly-aretha"];

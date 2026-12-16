@@ -108,6 +108,7 @@ recipes build on, or a `PACKAGE` recipes and sessions install
 - `libdolly-download`: the `download@0` module's header and client library.
 - `libdolly-upload`: the `upload@0` module's header and client library.
 - `libdolly-threads`: the `threads@0` module's header; `cc -pthread` links its client.
+- `libdolly-aretha`: the `aretha@0` module's header, windows as files; tina is its client.
 - `libdolly-nena`: the `nena@0` module's header and client library.
 - `libdolly-packages`: the `packages@0` module's header and client library.
 - `stack-wrap`: rewrites a `cc` program to recurse deeper than one browser stack (`stack@0`).

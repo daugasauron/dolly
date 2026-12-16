@@ -3,6 +3,7 @@
 // over from it.
 #include "fs-record.h"
 #include "process-kernel.h"
+#include "scanout.h"
 
 #include <dolly/display.h>
 #include <dolly/process.h>
@@ -497,7 +498,7 @@ static int64_t display_present_packet(int pid, unsigned char *mailbox,
   return 0;
 }
 
-// /dev/win's scanout (kernel/windows.c): the window the holder of the shown
+// aretha@0's scanout (host/aretha/kernel.c, scanout.h): the window the holder of the shown
 // lease shows alone, at the lease's size, drawn by the kernel into the buffer
 // the lease would draw next and presented, with no copy through the holder.
 // The buffer, or NULL where `pid` does not hold the shown lease at that size.

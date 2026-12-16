@@ -239,10 +239,16 @@ int dolly_kernel_devices_boot(void) {
     const int status = dolly_kernel_make_device(path, 0, &device_nodes[index]);
     if (status != 0) return status;
   }
-  return dolly_windows_boot();
+  for (size_t index = 0; index < sizeof(kernel_modules) / sizeof(*kernel_modules); ++index) {
+    if (kernel_modules[index]->boot == NULL) continue;
+    const int status = kernel_modules[index]->boot();
+    if (status != 0) return status;
+  }
+  return 0;
 }
 
-/* The stream an open of a device file gives: a module's, or a window's. */
+/* The stream an open of a device file gives: a module's device file's, or a node a module's
+ * boot made. */
 static int device_open(int pid, int kernel_fd, uint32_t flags, dolly_kernel_socket **stream) {
   struct stat opened;
   *stream = NULL;
@@ -251,7 +257,12 @@ static int device_open(int pid, int kernel_fd, uint32_t flags, dolly_kernel_sock
     if (kernel_modules[index]->open_device != NULL && device_nodes[index] == opened.st_ino)
       return kernel_modules[index]->open_device(pid, flags, stream);
   }
-  return dolly_window_open(kernel_fd, flags, stream);
+  for (size_t index = 0; index < sizeof(kernel_modules) / sizeof(*kernel_modules); ++index) {
+    if (kernel_modules[index]->open_node == NULL) continue;
+    const int status = kernel_modules[index]->open_node(pid, opened.st_ino, flags, stream);
+    if (status != 0) return status;
+  }
+  return 0;
 }
 
 static const dolly_kernel_module *module_for(uint32_t operation) {
