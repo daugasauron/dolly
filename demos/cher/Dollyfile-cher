@@ -9,7 +9,7 @@ REQUIRES HOST clipboard@0
 REQUIRES HOST gpu@0
 REQUIRES HOST threads@0
 
-# wm, a desktop's window manager over /dev/win (demos/cher), with the Mojo terminal and existing
+# cher, a desktop's window manager over /dev/win (demos/cher), with the Mojo terminal and existing
 # programs in its windows, each unchanged: Dear ImGui's SDL2 example, fingers and gpu-window (SDL2),
 # and the X server (Xsdl, over SDL2) with xterm and xeyes inside it.
 INSTALL /Dollyfile-core b36a910a5aaf1aae2235420f24b69b474c2e4d69034737b2142ed5effb1fc3d9
@@ -34,7 +34,7 @@ FILE /usr/bin/x-terminal
     xterm -geometry 80x24+10+10
 FILE /etc/dolly/init.slop
     export DOLLY_WINDOWS=/dev/win
-    wm &
+    cher &
     manager=$!
     bar date &
     terminal &
@@ -42,7 +42,7 @@ FILE /etc/dolly/init.slop
     fingers &
     gpu-window 86400 &
     wait $manager
-    printf '\nDolly: wm has ended; this is the recovery Slop shell.\n'
+    printf '\nDolly: cher has ended; this is the recovery Slop shell.\n'
     /bin/foreground -i /bin/slop
 
 ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop

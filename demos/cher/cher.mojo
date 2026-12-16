@@ -1,9 +1,9 @@
-"""The window manager wm in Mojo: a desktop's, over /dev/win, its files around the desk (desk.mojo).
+"""The window manager cher in Mojo: a desktop's, over /dev/win, its files around the desk (desk.mojo).
 
 It holds the display's, input@0's and the clipboard's leases (tina's), reads /dev/win/wm's changes,
 draws the desk with aretha (each window's pixels its frame file's) and shows it on the display, and
 writes each window's records to its events file, but for the keys bound in its file (bindings.mojo),
-which it acts on itself. A title's glyphs come from text.c (stb_truetype), linked in. Usage: wm,
+which it acts on itself. A title's glyphs come from text.c (stb_truetype), linked in. Usage: cher,
 until SIGTERM ends it (its keys and leases given back).
 """
 
@@ -23,6 +23,12 @@ def act(mut desk: Desk, mut bindings: Bindings, binding: Binding) raises:
     """A bound key's action."""
     if binding.action == "workspace":
         desk.switch(Int(binding.argument))
+    elif binding.action == "next":
+        desk.switch(desk.step(1))
+    elif binding.action == "previous":
+        desk.switch(desk.step(-1))
+    elif binding.action == "new":
+        desk.switch(desk.empty())
     elif binding.action == "move":
         desk.move(Int(binding.argument))
     elif binding.action == "cycle":
@@ -38,7 +44,7 @@ def act(mut desk: Desk, mut bindings: Bindings, binding: Binding) raises:
             desk.places = bindings.places.copy()
             desk.layout(bindings.full)
         except e:
-            print("wm: keys not read again:", e)
+            print("cher: keys not read again:", e)
 
 
 def main() raises:
@@ -53,15 +59,15 @@ def main() raises:
     var drawn = List[Int]()  # Each frame's drawing alone.
     var font = external_call["text_open", Int32]() == 0
     if not font:
-        print("wm: no font: titles go without text")
+        print("cher: no font: titles go without text")
     var bindings = Bindings()
     try:
         bindings.load()
         desk.places = bindings.places.copy()
         desk.layout(bindings.full)
     except e:
-        print("wm: no keys bound:", e)
-    print("wm:", screen.width(), "x", screen.height(), "on the GPU" if desk.compositor.on_gpu() else "on the CPU")
+        print("cher: no keys bound:", e)
+    print("cher:", screen.width(), "x", screen.height(), "on the GPU" if desk.compositor.on_gpu() else "on the CPU")
     while True:
         # Idle, it waits for a window's change or a record.
         var ready: List[PollFd] = [
@@ -112,7 +118,7 @@ def main() raises:
             if screen.show(desk.compositor, damage):
                 took.append(perf_counter_ns() - start)
                 if len(took) % 100 == 0:
-                    report("wm", took, drawn)
+                    report("cher", took, drawn)
             tell = pace.presented(screen.display)
         if pace.ready(screen.display) or tell:
             # The windows drawn into it are told FRAME: at once, or once the page shows what was on its way.
@@ -122,4 +128,4 @@ def main() raises:
         screen.point(desk.cursor)
         manager.deliver(desk.outbox)
     if took:
-        report("wm", took, drawn)
+        report("cher", took, drawn)

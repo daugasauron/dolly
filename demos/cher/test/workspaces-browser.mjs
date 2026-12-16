@@ -1,5 +1,5 @@
-// wm's workspaces and keys (demos/cher/bindings.mojo, desk.mojo), from a keys file in the session's
-// ~/.config/cher/wm with `layout full`: bar (demos/cher/bar.c) across the top on every workspace, two
+// cher's workspaces and keys (demos/cher/bindings.mojo, desk.mojo), from a keys file in the session's
+// ~/.config/cher/keys with `layout full`: bar (demos/cher/bar.c) across the top on every workspace, two
 // windows of test/window.c each filling the screen below it, the second placed on workspace 2 by its
 // title. F2 and F1 switch, and a spam of them ends on the last one pressed; the leader shows the panel
 // of the keys that may follow, and its 2 switches; keys bound to nothing (x, Alt+1) reach the focused
@@ -25,12 +25,12 @@ for (const browser of browsers) for (const adapter of [true, false]) await demoT
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   assert.equal(await submit(`${fetchManagers(server.origin)} && mkdir -p /tmp/ws/test /tmp/home/.config/cher && ` +
     `curl -fsS ${server.origin}/fixture/window.c -o /tmp/ws/test/window.c`), 0, await text());
-  assert.equal(await submit(`(${buildManagers(["wm"])} && cd /tmp/ws && cc -O2 bar.c text.c -o bar && cc test/window.c -o window) > /tmp/build.log 2>&1`),
+  assert.equal(await submit(`(${buildManagers(["cher"])} && cd /tmp/ws && cc -O2 bar.c text.c -o bar && cc test/window.c -o window) > /tmp/build.log 2>&1`),
     0, await text());
-  assert.equal(await submit(`printf '%s\\n' ${keys.map(line => `'${line}'`).join(" ")} > /tmp/home/.config/cher/wm`), 0, await text());
-  const ended = submit("export DOLLY_WINDOWS=/dev/win; HOME=/tmp/home /tmp/ws/wm & wm=$!; /tmp/ws/bar 'echo cher' & bar=$!; " +
+  assert.equal(await submit(`printf '%s\\n' ${keys.map(line => `'${line}'`).join(" ")} > /tmp/home/.config/cher/keys`), 0, await text());
+  const ended = submit("export DOLLY_WINDOWS=/dev/win; HOME=/tmp/home /tmp/ws/cher & cher=$!; /tmp/ws/bar 'echo cher' & bar=$!; " +
     "/tmp/ws/window one ff4040 300 200 /tmp/ws/one.log & one=$!; until test -e /dev/win/2; do sleep 0.1; done; " +
-    "/tmp/ws/window two 4060ff 300 200 /tmp/ws/two.log & two=$!; wait $one; wait $two; kill $bar $wm; wait $wm; true");
+    "/tmp/ws/window two 4060ff 300 200 /tmp/ws/two.log & two=$!; wait $one; wait $two; kill $bar $cher; wait $cher; true");
   ended.catch(() => {});
   await page.waitForFunction(adapter => adapter ? !document.querySelector("#gpu-display").parentElement.hidden && __dolly.gpu.stats?.frames > 10
     : __dolly.transport.graphicsActive() && Number(document.documentElement.dataset.frameSequence) > 10, adapter, { timeout: 60_000, polling: 100 });

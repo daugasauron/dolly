@@ -1,4 +1,4 @@
-/* bar: a line across the top of the screen, the window titled bar that wm keeps there on every
+/* bar: a line across the top of the screen, the window titled bar that cher keeps there on every
  * workspace. It shows the last line COMMAND printed (date when none is named), run again each second,
  * and draws only when that line changed. Usage: bar [COMMAND] */
 #include <dolly/input.h>
@@ -13,7 +13,7 @@
 #include "win.h"
 
 enum { HEIGHT = 22 };
-/* RGBA words: the terminal's text on wm's dark grey. */
+/* RGBA words: the terminal's text on cher's dark grey. */
 enum { BACKGROUND = 0xff262626, FOREGROUND = 0xffd7e3e8 };
 
 static uint32_t width = 640, height = HEIGHT, *pixels;

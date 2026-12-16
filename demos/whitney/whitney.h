@@ -1,5 +1,5 @@
 /* whitney (abi.mojo): Dolly's native renderer for C. A window of /dev/win, drawn with aretha on its
- * GPU or CPU path, under whatever manager runs (wm, phone-shell, or solo where there is none).
+ * GPU or CPU path, under whatever manager runs (cher, phone-shell, or solo where there is none).
  * A pixel or colour is 32-bit RGBA, red in the low byte, straight alpha in the high one.
  * Link: cc ... -lwhitney -lmojo-rt -lmojo-gpu -lm. */
 #ifndef WHITNEY_H

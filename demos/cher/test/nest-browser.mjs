@@ -1,5 +1,5 @@
 // A nested window space (nest.mojo): under solo, nest runs test/window.c in a space of its own and
-// manages it with wm's desk, composed into nest's window on the CPU (no adapter). The inner window's
+// manages it with cher's desk, composed into nest's window on the CPU (no adapter). The inner window's
 // colour reaches the page through nest and solo; a key reaches it through solo, nest's window and
 // nest's desk; nest ended, its space closes and the inner window is told CLOSE (its log's frames).
 // Usage: [DOLLY_BROWSER=firefox] node demos/cher/test/nest-browser.mjs

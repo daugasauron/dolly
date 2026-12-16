@@ -1,4 +1,4 @@
-"""wm's keys, from one file read at start and on `reload`: ~/.config/cher/wm, else /etc/cher/wm.
+"""cher's keys, from one file read at start and on `reload`: ~/.config/cher/keys, else /etc/cher/keys.
 
 A line binds keys to an action, `KEYS ACTION [ARGUMENT] # description`, its KEYS chords joined by
 `+` (`leader+w+1`): the browser's key name (`F1`, `;`, `a`, `Enter`), after C- (Control), A- (Alt)
@@ -46,14 +46,14 @@ def chord(record: Record) -> String:
 def config_path() -> String:
     var home = getenv("HOME")
     if home:
-        var own = home + "/.config/cher/wm"
+        var own = home + "/.config/cher/keys"
         try:
             with open(own, "r") as f:
                 _ = f.read()
             return own
         except:
             pass
-    return "/etc/cher/wm"
+    return "/etc/cher/keys"
 
 
 struct Bindings(Movable):
@@ -146,7 +146,7 @@ struct Bindings(Movable):
         return lines^
 
     def take(mut self, record: Record) -> Tuple[Bool, Optional[Binding]]:
-        """Whether wm keeps the record from the focused window, and the binding it completes."""
+        """Whether cher keeps the record from the focused window, and the binding it completes."""
         if record.type == TEXT_RECORD:
             var taken = self.text_eaten
             self.text_eaten = False

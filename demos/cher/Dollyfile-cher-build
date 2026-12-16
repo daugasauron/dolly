@@ -7,9 +7,9 @@ REQUIRES HOST touch@0
 REQUIRES HOST clipboard@0
 REQUIRES HOST gpu@0
 
-# The window managers over /dev/win (kernel/windows.c), in Mojo on aretha and tina: wm, a desktop's,
+# The window managers over /dev/win (kernel/windows.c), in Mojo on aretha and tina: cher, a desktop's,
 # phone-shell, a phone's, and solo, a screen's with one window, which only manage windows; and
-# launcher, a phone's home screen, a window of phone-shell's; bar, a line across wm's screen.
+# launcher, a phone's home screen, a window of phone-shell's; bar, a line across cher's screen.
 FROM /Dollyfile-system-tools deae36a8cdcde9911bb621f8452a877b81c9a3e6588c8d799fcc144ecb420260
 USE /demos/mojo/Dollyfile-max 3f37658ee1ea0f38c880de15b7da2f88a5857bbbba0ada9e7c7b12204834e7c6
 USE /Dollyfile-libdolly-display 945d24af1cd1203a11f0496a96ae93ef948812531ed492bac6f2277dd50cdd27
@@ -28,8 +28,8 @@ SOURCE /dist/static/cher/source.tar 0ddbd297ed6167e38ecce4017afba791a8c6f267cd6e
 SLOP tar -xf /tmp/cher.tar -C /
 SOURCE /dist/static/default/stb_truetype.h ecd30b05e0dd4fea3a13c26810dd9e1992dc379049482c393d5a19e6b5090aab /tmp/cher/stb_truetype.h
 SLOP CWD /tmp/cher cc -O2 -c text.c -o text.o
-SLOP CWD /tmp/cher mojo build -I aretha -I tina -I . wm.mojo -Xlinker text.o -Xlinker -ldolly-display \
-  -Xlinker -ldolly-input -Xlinker -ldolly-clipboard -Xlinker --strip-all -o /usr/bin/wm
+SLOP CWD /tmp/cher mojo build -I aretha -I tina -I . cher.mojo -Xlinker text.o -Xlinker -ldolly-display \
+  -Xlinker -ldolly-input -Xlinker -ldolly-clipboard -Xlinker --strip-all -o /usr/bin/cher
 SLOP CWD /tmp/cher mojo build -I aretha -I tina -I . phone-shell.mojo -Xlinker -ldolly-display -Xlinker -ldolly-input \
   -Xlinker -ldolly-clipboard -Xlinker -ldolly-touch -Xlinker --strip-all -o /usr/bin/phone-shell
 SLOP CWD /tmp/cher mojo build -I tina -I . solo.mojo -Xlinker -ldolly-display -Xlinker -ldolly-input \
@@ -40,20 +40,20 @@ SLOP CWD /tmp/cher mojo build -I aretha -I tina -I whitney -I . nest.mojo -Xlink
 SLOP CWD /tmp/cher cc -O2 launcher.c text.c -o /usr/bin/launcher
 SLOP CWD /tmp/cher cc -O2 bar.c text.c -o /usr/bin/bar
 SLOP mkdir -p /etc/cher
-SLOP cp /tmp/cher/wm.keys /etc/cher/wm
-FILE /etc/cher/wm
+SLOP cp /tmp/cher/keys /etc/cher/keys
+FILE /etc/cher/keys
 SLOP rm -rf /tmp/cher /tmp/cher.tar
-EXPORTS TOOL wm
+EXPORTS TOOL cher
 EXPORTS TOOL phone-shell
 EXPORTS TOOL solo
 EXPORTS TOOL nest
 EXPORTS TOOL launcher
 EXPORTS TOOL bar
-FILE /usr/share/man/cat1/wm.1
-    wm: a desktop's window manager over its window space (DOLLY_WINDOWS, else /dev/win). It
+FILE /usr/share/man/cat1/cher.1
+    cher: a desktop's window manager over its window space (DOLLY_WINDOWS, else /dev/win). It
     places the windows there on workspaces, composes the shown one's on the display and routes
     keys to the focused window and the pointer to the window under it. Its keys, places and layout
-    are ~/.config/cher/wm's, else /etc/cher/wm's, whose comments say how; after its leader a panel
+    are in ~/.config/cher/keys, else /etc/cher/keys, whose comments say how; after its leader a panel
     shows the keys that may follow. It runs until SIGTERM ends it.
 FILE /usr/share/man/cat1/phone-shell.1
     phone-shell [-home TITLE]: a phone's window manager over its window space (DOLLY_WINDOWS,
@@ -66,10 +66,10 @@ FILE /usr/share/man/cat1/solo.1
     and the one before when it goes. It runs until SIGTERM ends it.
 FILE /usr/share/man/cat1/nest.1
     nest COMMAND: a window that is a window space of its own. It runs COMMAND with DOLLY_WINDOWS
-    set to that space and manages the windows there as wm does, composed into its own window.
+    set to that space and manages the windows there as cher does, composed into its own window.
     When nest ends, its space closes and each window there is told CLOSE.
 FILE /usr/share/man/cat1/bar.1
-    bar [COMMAND]: a line across the top of wm's screen on every workspace, the window titled
+    bar [COMMAND]: a line across the top of cher's screen on every workspace, the window titled
     bar: the last line COMMAND prints (date when none is named), run again each second.
 FILE /usr/share/man/cat1/launcher.1
     launcher COMMAND...: a phone's home screen, a window titled launcher with a tile for each

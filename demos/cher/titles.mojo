@@ -1,5 +1,5 @@
 """Window titles drawn into a desk's title bars, and its keys panel's lines, with text.c's glyphs
-(stb_truetype), linked in by the program: wm's and nest's."""
+(stb_truetype), linked in by the program: cher's and nest's."""
 
 from std.ffi import external_call
 

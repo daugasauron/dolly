@@ -1,4 +1,4 @@
-"""The desk of wm, a desktop's window manager over /dev/win, without its files: the windows bottom
+"""The desk of cher, a desktop's window manager over /dev/win, without its files: the windows bottom
 to top, which has the focus, what the pointer holds, and what has changed on the screen.
 
 It takes /dev/win/wm's changes (`manage`, `damaged`) and input@0's records (`route`), and leaves the
@@ -206,6 +206,32 @@ struct Desk(Movable):
         self.workspace = workspace
         self.everything()
         self.focus(self.top())
+
+    def step(self, by: Int) -> Int:
+        """The nearest workspace with windows after the shown one (`by` 1) or before it (-1), round
+        from the last to the first; the shown one where no other has any."""
+        var ahead = self.workspace  # The nearest on the way.
+        var wrapped = self.workspace  # The farthest back, where none is on the way.
+        for w in self.windows:
+            var at = w.workspace
+            if at < 1 or at == self.workspace:
+                continue
+            if (at - self.workspace) * by > 0 and (ahead == self.workspace or (at - ahead) * by < 0):
+                ahead = at
+            if wrapped == self.workspace or (at - wrapped) * by < 0:
+                wrapped = at
+        return ahead if ahead != self.workspace else wrapped
+
+    def empty(self) -> Int:
+        """The first workspace without a window."""
+        var workspace = 1
+        while True:
+            var taken = False
+            for w in self.windows:
+                taken = taken or w.workspace == workspace
+            if not taken:
+                return workspace
+            workspace += 1
 
     def move(mut self, workspace: Int):
         """The focused window to the workspace, the one shown staying."""
