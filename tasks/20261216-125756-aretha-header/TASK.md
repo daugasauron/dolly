@@ -4,12 +4,13 @@
 - PRIORITY: 585
 - TAGS: core,host-modules,packages,aretha,overnight
 
-## State (16 December 2026, 22:03)
+## State (16 December 2026, 22:25)
 
-Not started. Tonight's second task of `tasks/20261216-124202-modular-host-modules`, on the branch of
-`tasks/20261216-125756-aretha-module` and sharing its kernel build (that task's step 9): write this
-header before building the kernel, so the kernel is built and pinned once. Rebuilds the kernel image
-and makes one new package; no existing image.
+Source done in the same commit as the module (9639c7879): host/aretha/aretha.h (the protocol text
+moved from the kernel file; DOLLY_ARETHA_ROOT and _SPACE_VARIABLE; the record; the constants), in the
+manifest's `tools`; the kernel side asserts it against input@0's record; Dollyfile-libdolly-aretha;
+the core lists. aretha.h is in none of build/include, seed-include, libc-source. Left: the build of
+libdolly-aretha with the kernel, after round16.
 
 ## Why the header is not in the manifest's `headers` yet
 

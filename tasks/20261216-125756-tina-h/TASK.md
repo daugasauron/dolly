@@ -4,12 +4,13 @@
 - PRIORITY: 580
 - TAGS: tina,aretha,whitney,cher,overnight
 
-## State (16 December 2026, 22:03)
+## State (16 December 2026, 22:25)
 
-Not started. Tonight's third task of `tasks/20261216-124202-modular-host-modules`, after
-`tasks/20261216-125756-aretha-header` on the same branch. No core file changes: the kernel, the seed
-and every base image stay as they are. Rebuilds cher-build and mojo-terminal, and the images that
-install them (cher, cher-phone, terminal).
+Source done on feature/aretha-module as 49e916348: demos/tina/tina.h (C and C++, gcc -Wall -Wextra
+-Werror clean), launcher.c, bar.c and test/window.c on it, win.h deleted, whitney.h on aretha's
+record, the managers' default space from tina, demos/tina/tina.test.mjs (passes; fails on a changed
+number or field width, both checked), cher-build on libdolly-aretha with `-I tina`, aretha@0 on the
+five recipes. Left: the build of cher, cher-phone and terminal, then the tests, after round16.
 
 ## What tina is (the umbrella's Names)
 

@@ -4,12 +4,15 @@
 - PRIORITY: 590
 - TAGS: core,kernel,host-modules,aretha,overnight
 
-## State (16 December 2026, 22:03)
+## State (16 December 2026, 22:25)
 
-Not started. Tonight's first task of `tasks/20261216-124202-modular-host-modules` (the rules and the
-names are there). A move of code and two generic hooks: no behaviour changes, `/dev/win` and
-`DOLLY_WINDOWS` keep their spelling. Rebuilds the kernel image only. Its kernel build is shared with
-`tasks/20261216-125756-aretha-header`: make both tasks' source edits, then build the kernel once.
+Source done on feature/aretha-module (work/aretha: b824d9292, the round's seed-stage pins, plus
+feature/cher-day 1d25b5baa) as 9639c7879: windows.c is host/aretha/kernel.c behind `boot` and
+`open_node`; kernel/ names no window or scanout; host/display/scanout.h; manifests, lists, docs.
+`build:runtime`'s image inputs unchanged: ab25934f…, before and after. The kernel sources pass
+`gcc -fsyntax-only -Wall -Werror` (wasm attributes aside). test:source: only the round's moving pins
+fail. Left: the kernel build and pin (step 9) and the tests, once round16 has passed and its pins are
+merged in (its images are this branch's base).
 
 ## Where to work
 
