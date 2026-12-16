@@ -11,7 +11,7 @@ indices; textures; clip rectangles) to aretha's draw list: a render pipeline on 
 rasterizer on the CPU path, from shared code where it pays. First user: Dear ImGui's renderer on
 aretha, against its SDL renderer.
 
-## State (17 December 2026, 06:05)
+## State (17 December 2026, 05:59)
 
 Built, in round/seed-10 (round 16's third run): aretha's TRIANGLE draw (demos/aretha/aretha/
 triangles.mojo, shared by cpu.mojo and gpu.mojo; 0b2760237, d18f276a1 for a triangle with no area).

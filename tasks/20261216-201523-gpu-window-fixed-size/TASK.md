@@ -21,7 +21,7 @@ surface is the window's (its `surface` number) and the first frame after a resiz
 Rebuilds gpu-window and the images that install it (cher, cher-phone). Verify under wm (layout full,
 F3) and solo on round 16's images, and gpu-window's own tests.
 
-## Written (17 December 2026, 06:03)
+## Written (17 December 2026, 05:58)
 
 feature/aretha-sdl f7755a396: on SDL_WINDOWEVENT_SIZE_CHANGED gpu-window closes its scope and opens one at
 the new size, and records and reports at it (the X desktop test's 1280x720 stays: nothing resizes it

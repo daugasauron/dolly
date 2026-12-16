@@ -4,7 +4,7 @@
 - PRIORITY: 560
 - TAGS: mojo,aretha,window-system,building-block
 
-## State (17 December 2026, 06:07)
+## State (17 December 2026, 06:00)
 
 Built, in round/seed-10 (round 16's third run): whitney's Mojo side (demos/whitney/whitney), its C
 ABI (abi.mojo, whitney.h, now on `<dolly/aretha.h>`'s record), the ImGui backend and the fonts

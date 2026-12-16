@@ -16,7 +16,7 @@ Plan:
    without a manager, a /dev/win window with one. A package, outside the core. Measured against today's
    terminal: input-to-shown latency, frame time, size, start time.
 
-## State (17 December 2026, 06:07)
+## State (17 December 2026, 06:00)
 
 Built, in round/seed-10 (round 16's third run): the mojo-terminal package and the terminal image,
 with synchronized output (mode 2026) and Slop's one-write prompt (the owner: "the kind of snappiness
