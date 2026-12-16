@@ -2,12 +2,22 @@ DOLLY 8
 PACKAGE tina
 REQUIRES HOST runtime@0
 
-# tina's C side (demos/tina/tina.h): a program's aretha@0 windows and the clipboard file, over
-# <dolly/aretha.h>, which it installs with libdolly-aretha. Header only: SDL2's driver includes it.
+# tina's C side (demos/tina/tina.h, tina.c): a program's aretha@0 windows and the clipboard file,
+# over <dolly/aretha.h>, which it installs with libdolly-aretha. Its archive is where cc links every
+# client's, so a C program that calls it (SDL2's driver) records aretha@0; a Mojo program links it
+# with -Xlinker -ltina.
 FROM /Dollyfile-system-build a33eb59b630b0584d8a2f2a8cbfdfa013729bdebb16feb76563605a8ca559a28
-INSTALL /Dollyfile-libdolly-aretha a572e8446b972b1bf22ad632409793a3738dd0f1b47def0a61365a39a82bd620
+INSTALL /Dollyfile-libdolly-aretha 7c32a1e5b41524ae0053e806d10cc04886fb0bcfdb90e4718afb8ba7097bee83
 REQUIRES HEADER libc
+REQUIRES TOOL ar
+REQUIRES TOOL cc
+REQUIRES TOOL rm
 
-SOURCE /dist/static/tina/tina.h 712d43a6fc5c1b815f64c7c28fd5fe7b319b00f209b1d6be77181e1e596528bd /usr/include/tina.h
+SOURCE /dist/static/tina/tina.h a121df0d3714a31c456bb1cc885f5f04acc8cdd8b056019c86cc9f3f284ac084 /usr/include/tina.h
+SOURCE /dist/static/tina/tina.c 671eb65538b68b59f8d02d72cf482b7317481f7a2b394752cfc2e9bf98264d54 /tmp/tina/tina.c
+SLOP cc -O2 -c /tmp/tina/tina.c -o /tmp/tina/tina.o
+SLOP ar rcs /usr/lib/dolly/process/libtina.a /tmp/tina/tina.o
+SLOP rm -rf /tmp/tina
 
 EXPORTS HEADER tina /usr/include/tina.h
+EXPORTS LIB    tina /usr/lib/dolly/process/libtina.a

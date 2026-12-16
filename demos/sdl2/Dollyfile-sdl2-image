@@ -16,7 +16,7 @@ REQUIRES HOST touch@0
 # options, and the CMake package then does not look for a libjpeg and libpng
 # the library does not link.
 FROM /demos/cmake/Dollyfile-cmake-build ba8a83280c5859de9a5383b424947d5a5588c0385d598e3d9d7d61149bfad2fc
-INSTALL /demos/sdl2/Dollyfile-sdl2 700a5f18b650a82ac2c16857d06c2b3d9568a8a4c5dcbbab32caaef873514762
+INSTALL /demos/sdl2/Dollyfile-sdl2 04662283f9480de24fe24a2ffa4e30f1b9c2ab89c58cbbd456f06267eee9de5f
 REQUIRES HEADER libc
 REQUIRES HEADER sdl2
 REQUIRES LIB SDL2

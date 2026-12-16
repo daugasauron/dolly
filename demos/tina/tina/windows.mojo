@@ -12,7 +12,7 @@ from std.os import getenv
 from std.memory import Pointer
 from std.sys import size_of
 
-from .errors import EAGAIN, EPIPE, SystemError
+from .errors import EAGAIN, EPIPE, SystemError, checked
 from .files import CLOSE_ON_EXEC, NONBLOCK, READ, READ_WRITE, WRITE, File
 
 # A record's types: input@0's, and the window system's own (64 and up).
@@ -121,6 +121,18 @@ struct Space(Movable):
         self.path = String(StringSlice(unsafe_from_utf8=Span(line)[:length]).strip())
 
 
+@fieldwise_init
+struct _OpenedWindow(TrivialRegisterPassable):
+    """tina.h's tina_window, as tina_window_open fills it."""
+
+    var ctl: Int32
+    var frame: Int32
+    var events: Int32
+    var id: UInt64
+    var width: UInt32
+    var height: UInt32
+
+
 struct Window(Movable):
     """A program's window, in its space: its ctl, its frame file and its events file. Closed with
     the Window."""
@@ -134,16 +146,14 @@ struct Window(Movable):
 
     @staticmethod
     def open(title: StringSlice, width: Int, height: Int) raises SystemError -> Window:
-        """A new window of the size and title (EINVAL where the size is not 1 to 65535)."""
-        var windows = space()
-        var ctl = File.open(windows + "/new", READ_WRITE | CLOSE_ON_EXEC)
-        _ = ctl.write(String("title ", title, "\nsize ", width, " ", height, "\n").as_bytes())
-        var line = List[UInt8](length=512, fill=0)
-        var length = ctl.read(Span(line))
-        var id = UInt64(number(StringSlice(unsafe_from_utf8=Span(line)[:length])))
-        var frame = File.open(String(windows, "/", id, "/frame"), READ_WRITE | CLOSE_ON_EXEC)
-        var events = File.open(String(windows, "/", id, "/events"), READ | NONBLOCK | CLOSE_ON_EXEC)
-        return Window(id, width, height, ctl^, frame^, events^)
+        """A new window of the size and title (EINVAL where the size is not 1 to 65535), opened by
+        tina's C side (tina.c), whose object carries aretha@0's record: a program that opens one
+        links it (-Xlinker -ltina)."""
+        var opened = _OpenedWindow(-1, -1, -1, 0, 0, 0)
+        var c = String(title) + "\0"
+        _ = checked(Int(external_call["tina_window_open", Int32](Pointer(to=opened), c.unsafe_ptr(), UInt32(width),
+            UInt32(height))), "tina_window_open")
+        return Window(opened.id, width, height, File(fd=opened.ctl), File(fd=opened.frame), File(fd=opened.events))
 
     def __init__(out self, id: UInt64, width: Int, height: Int, var ctl: File, var frame: File, var events: File):
         self.id = id

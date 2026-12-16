@@ -16,7 +16,8 @@ USE /demos/mojo/Dollyfile-max 07e1c8d9bb67c54a08360c8e0db720d911daefac7fd3a01b07
 USE /Dollyfile-libdolly-display 3fa467515d7c53e8f23da1791dbd416d2547c918ba1ebd45c6ea6148c96e9918
 USE /Dollyfile-libdolly-input 87b92cf9d6a36f28acc3373232b03947577c59a8942796e106e669f14e47d987
 USE /Dollyfile-libdolly-touch 63f8ffef7f4e8630f986c54d2abf116d69aa428d041b5d8ccec5dc05abe2b916
-USE /Dollyfile-libdolly-aretha bdcd67d2597791324a2f0bbcb31b35873d0a6ea1edc02642ac6a73ab62384f44
+USE /demos/tina/Dollyfile-tina 7e0b4cba789d54eb0103846ccb165bb4f7d1a7d6b820061bb95fdb6efde7923b
+USE /Dollyfile-libdolly-aretha 7c32a1e5b41524ae0053e806d10cc04886fb0bcfdb90e4718afb8ba7097bee83
 USE /Dollyfile-libdolly-clipboard 852e5724b002f2911cac6179cb66e8f5e28a3cf32abe0cd308a581923f8b2dfa
 REQUIRES HEADER libc
 REQUIRES TOOL cc
@@ -26,7 +27,7 @@ REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/cher/source.tar 328d1d9572d98c0b1c0499e2f865a00f61eddc16d6dbe75d73515f868dbfa559 /tmp/cher.tar
+SOURCE /dist/static/cher/source.tar 1d599c5ce844e9205ef315247a75e1e95c3d46afc0340305fd5531b2525a20ce /tmp/cher.tar
 SLOP tar -xf /tmp/cher.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/cher/stb_truetype.h
 SLOP CWD /tmp/cher cc -O2 -c text.c -o text.o
@@ -37,10 +38,10 @@ SLOP CWD /tmp/cher mojo build -I aretha -I tina -I . phone-shell.mojo -Xlinker -
 SLOP CWD /tmp/cher mojo build -I tina -I . solo.mojo -Xlinker -ldolly-display -Xlinker -ldolly-input \
   -Xlinker -ldolly-clipboard -Xlinker --strip-all -o /usr/bin/solo
 SLOP CWD /tmp/cher cc -O2 -c nest.c -o nest.o
-SLOP CWD /tmp/cher mojo build -I aretha -I tina -I whitney -I . nest.mojo -Xlinker text.o -Xlinker nest.o -Xlinker -ldolly-display \
+SLOP CWD /tmp/cher mojo build -I aretha -I tina -I whitney -I . nest.mojo -Xlinker text.o -Xlinker nest.o -Xlinker -ltina -Xlinker -ldolly-display \
   -Xlinker -ldolly-input -Xlinker -ldolly-clipboard -Xlinker --strip-all -o /usr/bin/nest
-SLOP CWD /tmp/cher cc -O2 -I tina launcher.c text.c -o /usr/bin/launcher
-SLOP CWD /tmp/cher cc -O2 -I tina bar.c text.c -o /usr/bin/bar
+SLOP CWD /tmp/cher cc -O2 launcher.c text.c -o /usr/bin/launcher
+SLOP CWD /tmp/cher cc -O2 bar.c text.c -o /usr/bin/bar
 SLOP mkdir -p /etc/cher
 SLOP cp /tmp/cher/wm.keys /etc/cher/wm
 FILE /etc/cher/wm

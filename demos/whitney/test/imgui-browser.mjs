@@ -18,7 +18,7 @@ const fixtures = {
 };
 const build = "cd /tmp/ws && cc -O2 -c -I . glyphs.c -o glyphs.o && " +
   "mojo build --emit object -I aretha -I tina -I whitney abi.mojo -o whitney.o && ar rcs libwhitney.a whitney.o glyphs.o && " +
-  "c++ -O2 -I . -I /usr/include/imgui main.cpp imgui_impl_whitney.cpp -L. -lwhitney -limgui -lmojo-rt -lmojo-gpu -lm " +
+  "c++ -O2 -I . -I tina -I /usr/include/imgui main.cpp imgui_impl_whitney.cpp tina/tina.o -L. -lwhitney -limgui -lmojo-rt -lmojo-gpu -lm " +
   "-o imgui-whitney; s=$?; cd /workspace; test $s = 0";
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 // ImGui's dark style over the example's clear colour.

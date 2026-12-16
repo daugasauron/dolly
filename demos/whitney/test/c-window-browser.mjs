@@ -16,7 +16,7 @@ const fixtures = {
 };
 const build = "cd /tmp/ws && cc -O2 -c -I . glyphs.c -o glyphs.o && " +
   "mojo build --emit object -I aretha -I tina -I whitney abi.mojo -o whitney.o && ar rcs libwhitney.a whitney.o glyphs.o && " +
-  "cc -O2 -I . c-window.c -L. -lwhitney -lmojo-rt -lmojo-gpu -lm -o c-window; s=$?; cd /workspace; test $s = 0";
+  "cc -O2 -I . -I tina c-window.c tina/tina.o -L. -lwhitney -lmojo-rt -lmojo-gpu -lm -o c-window; s=$?; cd /workspace; test $s = 0";
 
 for (const browser of browsers) await demoTest("whitney from C", { image: "system", server: { fixtures }, browser, timeout: 600_000 },
   async ({ server, open }) => {
