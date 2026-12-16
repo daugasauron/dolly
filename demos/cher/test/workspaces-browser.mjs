@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
 import { demoTest } from "../../browser.mjs";
 import { workbench } from "../../../test/browser.mjs";
-import { buildManagers, fetchManagers, managerFixtures, managerPackages } from "./managers.mjs";
+import { buildManagers, fetchManagers, managerFixtures, managerPackages, tinaFlags } from "./managers.mjs";
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const fixtures = { ...managerFixtures, "window.c": "demos/cher/test/window.c" };
@@ -25,7 +25,7 @@ for (const browser of browsers) for (const adapter of [true, false]) await demoT
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   assert.equal(await submit(`${fetchManagers(server.origin)} && mkdir -p /tmp/ws/test /tmp/home/.config/cher && ` +
     `curl -fsS ${server.origin}/fixture/window.c -o /tmp/ws/test/window.c`), 0, await text());
-  assert.equal(await submit(`(${buildManagers(["wm"])} && cd /tmp/ws && cc -O2 bar.c text.c -o bar && cc test/window.c -o window) > /tmp/build.log 2>&1`),
+  assert.equal(await submit(`(${buildManagers(["wm"])} && cd /tmp/ws && cc -O2 ${tinaFlags} bar.c text.c -o bar && cc ${tinaFlags} test/window.c -o window) > /tmp/build.log 2>&1`),
     0, await text());
   assert.equal(await submit(`printf '%s\\n' ${keys.map(line => `'${line}'`).join(" ")} > /tmp/home/.config/cher/wm`), 0, await text());
   const ended = submit("export DOLLY_WINDOWS=/dev/win; HOME=/tmp/home /tmp/ws/wm & wm=$!; /tmp/ws/bar 'echo cher' & bar=$!; " +

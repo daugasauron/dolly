@@ -7,10 +7,10 @@ import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
 import { demoTest } from "../../browser.mjs";
 import { workbench } from "../../../test/browser.mjs";
-import { buildManagers, fetchManagers, managerFixtures, managerPackages } from "./managers.mjs";
+import { buildManagers, fetchManagers, managerFixtures, managerPackages, tinaFlags } from "./managers.mjs";
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-const fixtures = { ...managerFixtures, "win.h": "demos/cher/win.h", "window.c": "demos/cher/test/window.c" };
+const fixtures = { ...managerFixtures, "window.c": "demos/cher/test/window.c" };
 const red = [255, 32, 32];
 
 for (const browser of browsers) await demoTest("nest", { image: "system", server: { fixtures }, browser, timeout: 600_000 },
@@ -18,9 +18,9 @@ for (const browser of browsers) await demoTest("nest", { image: "system", server
   const { page, submit, text } = await open({ ...await workbench(["gpu", "clipboard"], managerPackages),
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   const get = (name, path) => `curl -fsS ${server.origin}/fixture/${name} -o ${path}`;
-  assert.equal(await submit(`${fetchManagers(server.origin)} && mkdir -p /tmp/ws/test && ${get("win.h", "/tmp/ws/win.h")} && ` +
+  assert.equal(await submit(`${fetchManagers(server.origin)} && mkdir -p /tmp/ws/test && ` +
     `${get("window.c", "/tmp/ws/test/window.c")}`), 0, await text());
-  assert.equal(await submit(`${buildManagers(["solo", "nest"])} && cc /tmp/ws/test/window.c -o /tmp/ws/window`), 0, await text());
+  assert.equal(await submit(`${buildManagers(["solo", "nest"])} && cc ${tinaFlags} /tmp/ws/test/window.c -o /tmp/ws/window`), 0, await text());
   const ended = submit("export DOLLY_WINDOWS=/dev/win; /tmp/ws/solo & solo=$!; " +
     "/tmp/ws/nest '/tmp/ws/window inner ff2020 300 200 /tmp/ws/inner.log' & nest=$!; " +
     "until grep -q '^key' /tmp/ws/inner.log 2> /dev/null; do sleep 0.2; done; kill $nest; wait $nest; " +

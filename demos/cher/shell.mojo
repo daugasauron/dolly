@@ -17,6 +17,7 @@ from tina import (
     Sent,
 )
 from tina import TEXT as TEXT_RECORD
+from tina import space as program_space
 from tina.leases import BUTTON, CANCEL, DOWN, UP, Touch
 
 comptime BAR = 48  # The gesture bar's height, and the bottom edge's band.
@@ -63,7 +64,7 @@ struct Shell(Movable):
     var finger_y: Int
     var edge: Int  # 0 content, 1 the bottom, 2 a side.
 
-    def __init__(out self, width: Int, height: Int, home: String = "", files: Bool = True, space: String = "/dev/win"):
+    def __init__(out self, width: Int, height: Int, home: String = "", files: Bool = True, space: String = ""):
         self.apps = List[App]()
         self.home = List[App]()
         self.front = 0
@@ -79,7 +80,7 @@ struct Shell(Movable):
         self.surfaced = List[Tuple[Int, UInt64]]()
         self.damage = [Rect(0, 0, width, height)]
         self.files = files
-        self.space = space
+        self.space = space if space else program_space()  # The program's own, by default.
         self.finger = -1
         self.finger_x = 0
         self.finger_y = 0

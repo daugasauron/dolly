@@ -8,10 +8,10 @@ import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
 import { demoTest } from "../../browser.mjs";
 import { phone, phoneContext, workbench } from "../../../test/browser.mjs";
-import { buildManagers, fetchManagers, managerFixtures, managerPackages } from "./managers.mjs";
+import { buildManagers, fetchManagers, managerFixtures, managerPackages, tinaFlags } from "./managers.mjs";
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-const fixtures = { ...managerFixtures, "win.h": "demos/cher/win.h", "launcher.c": "demos/cher/launcher.c" };
+const fixtures = { ...managerFixtures, "launcher.c": "demos/cher/launcher.c" };
 // Screenshots show gpu@0's canvas in Firefox only without its present without readback (gpu-desktop.mjs).
 const launch = { chromium: [], firefox: { "dom.webgpu.allow-present-without-readback": false } };
 // The example's clear colour, (0.45, 0.55, 0.60), and its windows' background over it.
@@ -41,8 +41,8 @@ for (const browser of browsers) for (const { name, shell, packages, command } of
     ...shell === "phone-shell" ? { device: phoneContext(browser) } : { viewport: { width: 1600, height: 1000 } },
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   assert.equal(await submit(`${fetchManagers(server.origin)} && ` +
-    `${["win.h", "launcher.c"].map(name => `curl -fsS ${server.origin}/fixture/${name} -o /tmp/ws/${name}`).join(" && ")}`), 0, await text());
-  assert.equal(await submit(shell === "wm" ? buildManagers(["wm"]) : `${buildManagers(["phone-shell"])} && cc /tmp/ws/launcher.c /tmp/ws/text.c -o /tmp/ws/launcher`),
+    `${["launcher.c"].map(name => `curl -fsS ${server.origin}/fixture/${name} -o /tmp/ws/${name}`).join(" && ")}`), 0, await text());
+  assert.equal(await submit(shell === "wm" ? buildManagers(["wm"]) : `${buildManagers(["phone-shell"])} && cc ${tinaFlags} /tmp/ws/launcher.c /tmp/ws/text.c -o /tmp/ws/launcher`),
     0, await text());
   const ended = submit(command);
   ended.catch(() => {});

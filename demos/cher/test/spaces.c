@@ -1,4 +1,4 @@
-/* Window spaces (kernel/windows.c): /dev/win/space makes /dev/win/sN with its own `new` and `wm`; a
+/* Window spaces (aretha@0, host/aretha): /dev/win/space makes /dev/win/sN with its own `new` and `wm`; a
  * window made there is its manager's, not /dev/win/wm's; `scanout` is the root's alone; the handle
  * closed, each window of the space is told CLOSE, and with its last window the space is gone.
  * Prints "spaces: checks passed" or the check that failed. */

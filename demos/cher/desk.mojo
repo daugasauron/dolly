@@ -13,6 +13,7 @@ the top, the screen's width. It only manages windows.
 from aretha import Compositor, Draw, Rect
 from tina import CLOSE, DAMAGE, FOCUS, GONE, KEY, NEW, POINTER, PRESS, RELEASE, RESIZE, SCROLL, SHOWN, Change, Record, Sent
 from tina import TEXT as TEXT_RECORD
+from tina import space as program_space
 
 comptime TITLE = 22
 comptime BORDER = 2
@@ -73,7 +74,7 @@ struct Desk(Movable):
     var panel_height: Int
     var full: Bool  # Every window fills; else they float, framed.
 
-    def __init__(out self, width: Int, height: Int, files: Bool = True, space: String = "/dev/win"):
+    def __init__(out self, width: Int, height: Int, files: Bool = True, space: String = ""):
         self.windows = List[Window]()
         self.focused = 0
         self.grabbed = 0
@@ -90,7 +91,7 @@ struct Desk(Movable):
         self.surfaced = List[Tuple[Int, UInt64]]()
         self.damage = [Rect(0, 0, width, height)]
         self.files = files
-        self.space = space
+        self.space = space if space else program_space()  # The program's own, by default.
         self.workspace = 1
         self.places = List[Tuple[String, Int]]()
         self.bar = 0

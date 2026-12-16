@@ -8,6 +8,7 @@ REQUIRES HOST touch@0
 REQUIRES HOST clipboard@0
 REQUIRES HOST gpu@0
 REQUIRES HOST threads@0
+REQUIRES HOST aretha@0
 
 # phone-shell, a phone's window manager over /dev/win (demos/cher), with the same programs
 # as cher's as its apps: a tile starts each, a swipe up from the bottom goes home or, longer, to

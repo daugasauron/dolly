@@ -1,16 +1,14 @@
 /* launcher: a phone's home screen, a window titled launcher that the shell shows when no app is: a
  * tile for each command, its program's name on it; a tap starts it. Usage: launcher COMMAND... */
-#include <dolly/input.h>
-#include <fcntl.h>
+#include <poll.h>
 #include <signal.h>
 #include <spawn.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
 
 #include "text.h"
-#include "win.h"
+#include "tina.h"
 
 extern char **environ;
 
@@ -21,7 +19,8 @@ static const uint32_t colours[] = {0xff5cd4f2, 0xfff2a85c, 0xff6cd08c, 0xff6c6ce
 enum { BACKGROUND = 0xff1c1c1c, LABEL = 0xff262626 };
 
 static uint32_t width = 412, height = 800, *pixels;
-static int ctl, frame, count;
+static tina_window window;
+static int count;
 static char **commands;
 
 static void tile(int index, int *x, int *y, int *size) {
@@ -57,15 +56,15 @@ static void draw(void) {
     name_of(commands[i], name, sizeof(name));
     text_draw(pixels, width, height, x + size / 12, y + size - size / 4, (float)size / 7, name, LABEL);
   }
-  if (pwrite(frame, pixels, (size_t)width * height * 4, 0) < 0) perror("launcher: frame");
-  dprintf(ctl, "damage 0 0 %u %u\n", width, height);
+  if (tina_window_rows(&window, 0, height, pixels) != 0) perror("launcher: frame");
+  tina_window_damage(&window, 0, 0, width, height);
 }
 
 static void resize(uint32_t new_width, uint32_t new_height) {
   width = new_width, height = new_height;
   pixels = realloc(pixels, (size_t)width * height * 4);
   if (pixels == NULL) perror("launcher"), exit(1);
-  dprintf(ctl, "size %u %u\n", width, height);
+  tina_window_resize(&window, width, height);
   draw();
 }
 
@@ -79,34 +78,27 @@ int main(int argc, char **argv) {
   /* Its programs' ends need no waiting for. */
   signal(SIGCHLD, SIG_IGN);
   commands = argv + 1, count = argc - 1;
-  /* Its window in its manager's space (DOLLY_WINDOWS), else in /dev/win. */
-  const char *space = getenv("DOLLY_WINDOWS") ? getenv("DOLLY_WINDOWS") : "/dev/win";
-  char state[400], path[128];
-  snprintf(path, sizeof(path), "%s/new", space);
-  ctl = open(path, O_RDWR | O_CLOEXEC);
-  const ssize_t n = ctl < 0 ? -1 : read(ctl, state, sizeof(state) - 1);
-  if (n <= 0) return perror("launcher: new window"), 1;
-  state[n] = 0;
-  const unsigned long long id = strtoull(state, NULL, 10);
-  dprintf(ctl, "title launcher\n");
-  snprintf(path, sizeof(path), "%s/%llu/frame", space, id);
-  frame = open(path, O_WRONLY | O_CLOEXEC);
-  snprintf(path, sizeof(path), "%s/%llu/events", space, id);
-  const int events = open(path, O_RDONLY | O_CLOEXEC);
-  if (frame < 0 || events < 0) return perror("launcher: files"), 1;
+  if (tina_window_open(&window, "launcher", width, height) != 0) return perror("launcher: new window"), 1;
   if (text_open() != 0) fputs("launcher: no font: tiles go without names\n", stderr);
   resize(width, height);
   int pressed = -1;
-  dolly_input_event event;
-  while (read(events, &event, sizeof(event)) == (ssize_t)sizeof(event)) {
-    if (event.type == WIN_EVENT_CLOSE) break;
-    if (event.type == DOLLY_INPUT_EVENT_SURFACE && event.x > 0 && event.y > 0) resize((uint32_t)event.x, (uint32_t)event.y);
-    if (event.type != DOLLY_INPUT_EVENT_POINTER) continue;
-    /* A tap: down and up on one tile. */
-    if (event.action == DOLLY_POINTER_ACTION_PRESS) pressed = tile_at(event.x, event.y);
-    else if (event.action == DOLLY_POINTER_ACTION_RELEASE) {
-      if (pressed >= 0 && pressed == tile_at(event.x, event.y)) start(commands[pressed]);
-      pressed = -1;
+  for (;;) {
+    struct pollfd ready = {.fd = window.events, .events = POLLIN};
+    if (poll(&ready, 1, -1) < 0) continue;
+    dolly_aretha_record records[16];
+    const int got = tina_window_read(&window, records, 16);
+    if (got < 0) break;
+    for (int i = 0; i < got; ++i) {
+      const dolly_aretha_record *record = &records[i];
+      if (record->type == DOLLY_ARETHA_CLOSE) return 0;
+      if (record->type == DOLLY_ARETHA_RESIZE && record->x > 0 && record->y > 0) resize((uint32_t)record->x, (uint32_t)record->y);
+      if (record->type != DOLLY_ARETHA_POINTER) continue;
+      /* A tap: down and up on one tile. */
+      if (record->action == DOLLY_ARETHA_PRESS) pressed = tile_at(record->x, record->y);
+      else if (record->action == DOLLY_ARETHA_RELEASE) {
+        if (pressed >= 0 && pressed == tile_at(record->x, record->y)) start(commands[pressed]);
+        pressed = -1;
+      }
     }
   }
   return 0;

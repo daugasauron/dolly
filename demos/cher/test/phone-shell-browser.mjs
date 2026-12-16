@@ -11,10 +11,10 @@ import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
 import { demoTest } from "../../browser.mjs";
 import { phone, phoneContext, workbench } from "../../../test/browser.mjs";
-import { buildManagers, fetchManagers, managerFixtures, managerPackages } from "./managers.mjs";
+import { buildManagers, fetchManagers, managerFixtures, managerPackages, tinaFlags } from "./managers.mjs";
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-const fixtures = { ...managerFixtures, "win.h": "demos/cher/win.h", "launcher.c": "demos/cher/launcher.c",
+const fixtures = { ...managerFixtures, "launcher.c": "demos/cher/launcher.c",
   "window.c": "demos/cher/test/window.c" };
 const red = [0xff, 0x40, 0x40], blue = [0x40, 0x60, 0xff], home = [0x1c, 0x1c, 0x1c];
 // Screenshots show gpu@0's canvas in Firefox only without its present without readback (gpu-desktop.mjs).
@@ -26,10 +26,10 @@ for (const browser of browsers) for (const adapter of [true, false]) await demoT
   const { page, submit, text } = await open({ ...await workbench(["gpu", "touch", "clipboard"], managerPackages),
     device: phoneContext(browser), policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   const get = name => `curl -fsS ${server.origin}/fixture/${name} -o /tmp/ws/${name === "window.c" ? "test/window.c" : name}`;
-  assert.equal(await submit(`${fetchManagers(server.origin)} && mkdir -p /tmp/ws/test && ${["win.h", "launcher.c", "window.c"].map(get).join(" && ")}`),
+  assert.equal(await submit(`${fetchManagers(server.origin)} && mkdir -p /tmp/ws/test && ${["launcher.c", "window.c"].map(get).join(" && ")}`),
     0, await text());
-  assert.equal(await submit(`${buildManagers(["phone-shell"])} && cc /tmp/ws/launcher.c /tmp/ws/text.c -o /tmp/ws/launcher && ` +
-    "cc /tmp/ws/test/window.c -o /tmp/ws/window"), 0, await text());
+  assert.equal(await submit(`${buildManagers(["phone-shell"])} && cc ${tinaFlags} /tmp/ws/launcher.c /tmp/ws/text.c -o /tmp/ws/launcher && ` +
+    `cc ${tinaFlags} /tmp/ws/test/window.c -o /tmp/ws/window`), 0, await text());
   // The session: the shell and the launcher; when both apps have closed (each log's last line), they
   // are ended.
   const ended = submit("export DOLLY_WINDOWS=/dev/win; /tmp/ws/phone-shell -home launcher & shell=$!; " +

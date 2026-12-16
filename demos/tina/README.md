@@ -14,8 +14,10 @@ So far, its bindings to Dolly ([`tina/`](tina)):
 - the page's leases a manager holds: display, input, touch, clipboard (`leases`);
 - how the process ends (`processes`).
 
-A binding enters when a second program needs it. C programs use libc directly, so the bindings
-have no C ABI. Its compute kernels, with a CPU+SIMD path and a GPU path each as
+A binding enters when a second program needs it. Its C side is [`tina.h`](tina.h), header only
+over libc and aretha@0's `<dolly/aretha.h>` (the `libdolly-aretha` package): a window, its records
+and the clipboard, as the Mojo side has them; [`tina.test.mjs`](tina.test.mjs) pins the two to one
+ABI. Its compute kernels, with a CPU+SIMD path and a GPU path each as
 [aretha](../aretha)'s, come later. The design is `tasks/20261215-135440-minimal-desktop`.
 
 Test: [`test/bindings.mojo`](test/bindings.mojo) runs anywhere Mojo does: files, errors, the

@@ -8,6 +8,7 @@ REQUIRES HOST touch@0
 REQUIRES HOST clipboard@0
 REQUIRES HOST gpu@0
 REQUIRES HOST threads@0
+REQUIRES HOST aretha@0
 
 # wm, a desktop's window manager over /dev/win (demos/cher), with the Mojo terminal and existing
 # programs in its windows, each unchanged: Dear ImGui's SDL2 example, fingers and gpu-window (SDL2),
