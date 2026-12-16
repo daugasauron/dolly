@@ -8,9 +8,8 @@
   "host": "aretha.mjs",
   "contracts": [],
   "process": [],
-  "headers": [],
+  "headers": ["aretha.h", "aretha-abi.h"],
   "kernel": ["kernel.c"],
   "client": [],
-  "tools": ["aretha.h"],
   "package": "libdolly-aretha"
 }

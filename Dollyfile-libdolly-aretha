@@ -2,12 +2,14 @@ DOLLY 8
 PACKAGE libdolly-aretha
 REQUIRES HOST runtime@0
 
-# The aretha@0 module's header: its protocol, windows as files (the records, the ctl lines, a
+# The aretha@0 module's headers: its protocol, windows as files (the records, the ctl lines, a
 # space's files), for a program that opens windows or manages them. tina (demos/tina/tina.h and
 # tina/windows.mojo) is its client. Header only: the kernel side is the module's.
 FROM /Dollyfile-system-build a33eb59b630b0584d8a2f2a8cbfdfa013729bdebb16feb76563605a8ca559a28
 REQUIRES HEADER libc
 
 SOURCE /host/aretha/aretha.h e125381a52f8064492d28e6fcb14a1b519c1969c489b0bfc6557a473e950c3b0 /usr/include/dolly/aretha.h
+SOURCE /host/aretha/aretha-abi.h 5e9eb8642ba183578e677e1e09fe523d7aa1fc7b4b96f02a34ffcb38c10e067b /usr/include/dolly/aretha-abi.h
 
-EXPORTS HEADER aretha /usr/include/dolly/aretha.h
+EXPORTS HEADER aretha     /usr/include/dolly/aretha.h
+EXPORTS HEADER aretha-abi /usr/include/dolly/aretha-abi.h
