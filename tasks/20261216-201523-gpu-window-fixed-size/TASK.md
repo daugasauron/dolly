@@ -4,7 +4,7 @@
 - PRIORITY: 300
 - TAGS: sdl2,gpu,cher,demos
 
-## Found (17 December 2026, 05:20)
+## Found (17 December 2026, 05:16)
 
 In the cher try-it (16 December, 21:57), F3's gpu-window stays about 60 px short of the screen under
 wm's full layout. Not SDL's driver and not cher: wm sends the window a RESIZE to the screen below

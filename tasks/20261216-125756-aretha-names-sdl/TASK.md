@@ -4,6 +4,18 @@
 - PRIORITY: 450
 - TAGS: sdl2,aretha,tina
 
+## State (17 December 2026, 05:18)
+
+Steps 1 and 2 written on feature/aretha-sdl (6017027f5, off round/seed-10 at 7980383f4), not yet
+built: demos/tina/Dollyfile-tina (tina.h into /usr/include, with libdolly-aretha; published; its
+README line), SDL_dollyvideo.c's window path on tina.h (tina_window_open in tina_space(), so a
+program in nest's space opens its window there; rows, damage, read, close; DOLLY_ARETHA_CLOSE and
+_SHOWN; the private enum and WIN_EVENT_BACK gone; the space variable from the header), sdl2 and
+sdl2-x11 `USE` libdolly-aretha and tina; recipes re-pinned. Checked: the driver compiles with gcc
+inside the round's prepared SDL2 tree (-Wall -Wextra: one sign warning, in lines this does not
+touch); graph and catalog tests pass. Left: step 3 (the rename), the builds on round 16's images,
+nest-browser's SDL window inside nest, and the Verify list.
+
 ## State (16 December 2026, 22:03)
 
 Not started. Waits for `tasks/20261216-125756-tina-h` and for SDL2's next rebuild: sdl2's image and
