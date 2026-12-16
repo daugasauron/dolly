@@ -130,6 +130,13 @@ Scripts (work/night-2026-12-09/bases/, not in git): `graph.py` (closures over ev
     record of its own (tina.h's, as the client libraries of the other modules carry one) before that
     rule is made final.
 
+12. The seed half, built (fix/seed-module-headers, 17 December 05:22): with the libc's tree holding only
+    what the seed compiles against (15 `<dolly/…>` headers, was 40), touching host/display/display.h
+    leaves the image inputs as they are (e8ee7749 before and after), and system-build, make, zlib,
+    curl, cc and git-http built on that seed are byte-identical to round 16's on the 40-header seed.
+    So of measure 5's three steps, the first (out of the seed) is proven and costs no byte of any
+    image; the 318 → 119 step is the bases', this task's decision.
+
 Next: measure 2 over the 54 packages without `ENTRY` that declare display@0 (most are GTK, SDL2,
 X and Godot programs); measure 3 needs scratch builds after the round.
 
