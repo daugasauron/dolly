@@ -1,6 +1,6 @@
 # A build that waits for input stalls a round for hours: zsh asked compinit's question 02:37-04:21
 
-- STATUS: OPEN
+- STATUS: DONE
 - PRIORITY: 450
 - TAGS: build,round,images,core
 
@@ -22,3 +22,17 @@ the mode asked less 022; test/fixtures/fs-check.c asserts it, code 43), kernel 8
   step without output for N minutes fails with its last lines. Decide which (the first is a contract
   of the build's terminal; the second a watchdog in scripts/build-system-snapshot.mjs), with a test
   of a recipe that reads its terminal.
+
+## Done (17 December 2026)
+
+The watchdog, fix/build-stall-watchdog: `runSnapshotBuild` samples its build's process tree every
+5 s for CPU time as well as memory (`treeUsage`, /proc's utime and stime); `stalled()`
+(scripts/image-schedule.mjs) says a build that printed nothing for 20 min and used under a tenth of
+one core over them waits for something that will not come; the tree is killed and the image fails
+with "IMAGE stalled: no output for N min and almost no CPU (waiting for an answer at its terminal?)"
+in its log and the round's. A quiet link or compile keeps a core busy and is not touched. Evidence:
+test/image-schedule.test.mjs (idle waiting at a question stalls; a busy quiet step, recent output or
+too short a window do not), and the sampler copied into a harness with a 30 s window: a silent
+`sleep` child was ended after 40 s with 0.00 s of CPU and its whole tree killed; a spinning one
+(55 s of CPU in 60 s) was left running. zsh's case (2 % of a core, 1 h 44 min) would have ended
+after 20 min. The other half, a missing test, is fs-check's mode assertion (ee59be6fa).
