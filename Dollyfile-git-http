@@ -8,9 +8,9 @@ REQUIRES HOST threads@0
 # an http:// or https:// remote: the one part of Git that links libcurl, here
 # Dolly's over the page's HTTP broker. A session that clones over HTTPS
 # installs it beside git. Its objects are Git's, built again here.
-FROM /Dollyfile-system-build 2ccf6e84511066a938bfeaca6744cf79aa46889423f58137de97d5aaefb3b5a4
-USE /Dollyfile-zlib 4f1b3c840ce0ef1fc620e74b3f062a297cfaf8546a3cb57678996aa01f7dce0c
-USE /Dollyfile-curl ac2b4a665af1808c180221576fb85de35b4fbfad90831725f0c62bdc432a5c4f
+FROM /Dollyfile-system-build 89f55f56d72622c3c90f5f0fa83eb4bea381bb1be0ee92edbe0a93a21573279b
+USE /Dollyfile-zlib bef06e68defa7e565227776624d1f6b70a9dbbd46b99141dae97c6f98d53e66a
+USE /Dollyfile-curl d88fbfc362a9fc8e09cc31e63645fe03f2bd0183c9d85eb82c7ae7802e881bd6
 REQUIRES HEADER libc
 REQUIRES HEADER runtime
 REQUIRES HEADER curl
@@ -24,7 +24,7 @@ REQUIRES TOOL   mkdir
 REQUIRES TOOL   rm
 REQUIRES TOOL   tar
 
-SOURCE /dist/static/default/git.tar 5c190c2a9301f54afab080b85341a8cd683bee1995b2d911e0bdea93f5eb845a /tmp/git.tar
+SOURCE /dist/static/default/git.tar 733047277038d8b81f012a428d915accaf7d91a492b4549bbc06dc9bbcf9244d /tmp/git.tar
 SLOP tar \
   -xf /tmp/git.tar \
   -C /

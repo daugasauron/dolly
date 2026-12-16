@@ -18,12 +18,12 @@ REQUIRES HOST download@0
 # cyndi on the page with ~/explore.py open: four cells over a year and a
 # half of sales in ~/data/sales.csv. No HTTP rows: the page's policy decides,
 # so pip reaches PyPI and read_csv a URL. Quitting cyndi leaves a shell.
-INSTALL /Dollyfile-core b36a910a5aaf1aae2235420f24b69b474c2e4d69034737b2142ed5effb1fc3d9
-INSTALL /Dollyfile-posix 26d6928493ad67bfcb645159f7f14a6ff8a3dd469e7bb6ba18e27de13254a809
-INSTALL /Dollyfile-display 3eb1d39ac61d4bd9d7a9a9b45fa152d8916a69e9d120cd453a4135edb5f434f4
-INSTALL /Dollyfile-amy 182fd2993b6c5a7333819a907eec79c303f262b6a6afc7d8ca1eb0cd07db3480
-INSTALL /Dollyfile-nena 430a8ee74471883c06ae86d9348ab0bcede5da6370c910e89c2963317655136b
-INSTALL /demos/cyndi/Dollyfile-cyndi c4a20d85ce2ff7d2878ad1ea1599407ca8587101a62fdb196f8a148fc825d9ae
+INSTALL /Dollyfile-core 6bc34a7ec69b9a6199fae4cf8bc41e7701f35ab01491ce89cefb634dacfa4f22
+INSTALL /Dollyfile-posix 8dff7c9793496f676366a0c92f067b00eba87039b46b760fd489fa476bdb2b3b
+INSTALL /Dollyfile-display 300aa0e7eebb633068042b99cdfaa74eea2c2965e3a0f5ab1e7bd8da158b0cb7
+INSTALL /Dollyfile-amy c09912ca9b0c9c3eb5f8329ade92030f21b08a4b8837e73e322cdffb86f99382
+INSTALL /Dollyfile-nena d4e40aa1fe5e6c28aa89b451b76507ad34a95dff975699e46d0764b2f5759f5f
+INSTALL /demos/cyndi/Dollyfile-cyndi cf7eb960a69d70ae65a74ca86fb6704a93f6ff9b198505e21cf9596c22d29c58
 REQUIRES TOOL python
 
 # The sales, the same rows on every build, and the font list Matplotlib

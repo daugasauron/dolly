@@ -5,8 +5,8 @@ REQUIRES HOST runtime@0
 # The shader permutations of the effects presets as WGSL, which the client's
 # gpu@0 path (dpgpurast.c) reads: dpshaders.c rewrites DarkPlaces' GLSL as
 # naga's GLSL front end reads it, and naga translates it.
-FROM /Dollyfile-system-tools deae36a8cdcde9911bb621f8452a877b81c9a3e6588c8d799fcc144ecb420260
-USE /demos/rust/Dollyfile-naga e4dbc2ed49756b0ce9d078ada8531b4aba4f4b21d91c11b4aad1d0382a50f126
+FROM /Dollyfile-system-tools 9582b4d3b63384eb7afa55e54346b1a4760652f1d2390ef2480d58473132b32d
+USE /demos/rust/Dollyfile-naga 3ce412434b25d4e54d59fd42aeae4f51ac3d7cef31e41f2665a21be4d751d19a
 REQUIRES HEADER libc
 REQUIRES TOOL cc
 REQUIRES TOOL make

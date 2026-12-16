@@ -6,11 +6,11 @@ REQUIRES HOST runtime@0
 # xkbcomp, X.Org's XKB keymap compiler, which the X server runs for its
 # keymap: from its release archive, built by its Meson project against the
 # libxkbfile package, which it links statically.
-FROM /demos/x11/Dollyfile-x11-build 90c61a7f6c7ccf89ae7c44589e9d38b18f96842c4ac3dc4dba6ff5e739877bfe
-USE /demos/tools/Dollyfile-meson 19321363a0508d50ee8f7944421848af8debd4fed460a287ee9502c8333cfd00
-USE /demos/tools/Dollyfile-pkgconf 5cad52145d2f5cb0bacd3ddfb5f7fd6c07fcbb0d5499ea01454b5cd78f1d0ed5
-USE /demos/x11/Dollyfile-libxkbfile 0d7c3590892c8e30356e0a8929ada689f22c07590e8ab12d502d2ae02da68cfa
-USE /demos/tools/Dollyfile-yacc d6fb85b08a56c74e3b755b2c0e725386b7f9e2ec13d5fa955c8969fcb20532a1
+FROM /demos/x11/Dollyfile-x11-build 2277ade30fc838a41e20f546793f29aa46ffb55d3a51d42de9347f08123e7c26
+USE /demos/tools/Dollyfile-meson 982ff41a5a23ed8f63b32ea669ea8319bce192c7b09410f093daea84900d0a66
+USE /demos/tools/Dollyfile-pkgconf c19170d9a403c41237831d3af895972b3e9a4d0776e1d543cc3152c03b0eef18
+USE /demos/x11/Dollyfile-libxkbfile a07fa783477a33ffc69e8ef21444d37bda010dc565c94df13fe0ad1e98455f83
+USE /demos/tools/Dollyfile-yacc 3c4f9f051ddb3c4da5a4d2914a06255a971575a140a4558a3938278b5f168e98
 REQUIRES TOOL meson
 REQUIRES TOOL byacc
 REQUIRES TOOL gzip

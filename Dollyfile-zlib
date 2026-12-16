@@ -2,7 +2,7 @@ DOLLY 8
 PACKAGE zlib
 REQUIRES HOST runtime@0
 
-FROM /Dollyfile-system-build 2ccf6e84511066a938bfeaca6744cf79aa46889423f58137de97d5aaefb3b5a4
+FROM /Dollyfile-system-build 89f55f56d72622c3c90f5f0fa83eb4bea381bb1be0ee92edbe0a93a21573279b
 
 REQUIRES HEADER libc
 REQUIRES TOOL   ar
@@ -11,7 +11,7 @@ REQUIRES TOOL   make
 REQUIRES TOOL   rm
 REQUIRES TOOL   tar
 
-SOURCE /dist/static/default/zlib.tar 3ff2e65dc35be0baa91250384dbe2b0d7c16aa73496dc20eeca86221588ead73 /tmp/zlib.tar
+SOURCE /dist/static/default/zlib.tar 4fb8fb90be9e05b5c89f435fb1a67bff600c7489d58aa3b3e0be2a480b9a3806 /tmp/zlib.tar
 SLOP tar \
   -xf /tmp/zlib.tar \
   -C /
@@ -38,7 +38,7 @@ FILE /usr/share/licenses/zlib/LICENSE
 FILE /usr/lib/pkgconfig/zlib.pc
     Name: zlib
     Description: zlib compression library
-    Version: 1.3.2
+    Version: 1.4
     Libs: -lz
 
 SLOP rm \
