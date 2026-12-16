@@ -12,6 +12,9 @@ in looses focus" (and it goes back to yellow after a click: the focus back). Che
   (XSetInputFocus None; the tab strip shows the window inactive): no blue, focused, blurred or after.
 - Firefox started by hand: its WebGPU canvas shows black under Xvfb in its default present mode, so
   its own blur path cannot be read here. A canvas forced to bgra8unorm in Chrome, with resizes: no blue.
+The owner's screenshots (~/Screenshots, 16 December 19:57 and 21:09, the terminal try-it in Firefox
+on Ubuntu): the whole canvas swapped, prompt and cursor alike; "only seems to happen in firefox";
+Firefox prefers bgra8unorm. The owner: not a focus; parked.
 So the swap is most likely the browser's compositing of an inactive window (an rgba/bgra mix-up on
 one path), which needs the owner's browser to see. Next: which browser and version, and whether the
 whole canvas swaps or one part.
