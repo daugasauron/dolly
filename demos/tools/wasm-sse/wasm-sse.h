@@ -8,8 +8,12 @@
 #ifndef DOLLY_WASM_SSE_H
 #define DOLLY_WASM_SSE_H
 #define SIMDE_ENABLE_NATIVE_ALIASES
-/* Wasm SIMD itself, also for a unit that enables it by a target pragma rather than -msimd128. */
-#define SIMDE_WASM_SIMD128_NATIVE
+/* x86's types, as x86's headers and Emscripten's give them: __m128 a vector of floats, __m128i of
+ * 64-bit integers (Skia builds and indexes them so), as SIMDe's portable vectors, which Clang makes
+ * Wasm SIMD in a unit that enables it (-msimd128 or a target pragma), rather than Wasm's v128_t. */
+#define SIMDE_WASM_SIMD128_NO_NATIVE
+/* Wasm's own intrinsics, which Emscripten's SSE headers brought and Skia's SkVx uses beside them. */
+#include <wasm_simd128.h>
 /* Half floats as SIMDe's own type: Clang declares no _Float16 arithmetic for Wasm. */
 #define SIMDE_FLOAT16_API 1
 #define SIMDE_X86_SSE_NO_NATIVE
