@@ -1,8 +1,9 @@
 // A window of its own drawn on gpu@0, at the size its manager gives it: each frame a render pass
-// clears the surface to a colour that walks the hue circle once a second. After SECONDS (10 by default) it prints the frames
-// drawn, the milliseconds a frame took, and those of its batch. On the desktop the window is an X
-// window (SDL's x11 driver), and libdolly-gpu reads each frame back within the batch for SDL to
-// put in it; alone, the page shows the surface. Usage: gpu-window [SECONDS]
+// clears the surface to a colour that walks the hue circle once a second. After SECONDS (10 by
+// default) it prints the frames drawn, the milliseconds a frame took, and those of its batch. On
+// the desktop the window is an X window (SDL's x11 driver), and libdolly-gpu reads each frame back
+// within the batch for SDL to put in it; alone, the page shows the surface. Usage: gpu-window
+// [SECONDS]
 #include <SDL.h>
 #include <dolly/gpu.h>
 #include <math.h>
