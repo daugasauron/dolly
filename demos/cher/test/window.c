@@ -15,7 +15,7 @@
 
 static uint32_t width, height, colour, *pixels;
 static tina_window window;
-/* When the last damage was named, and how long each took to be shown (WIN_EVENT_FRAME). */
+/* When the last damage was named, and how long each took to be shown (DOLLY_ARETHA_FRAME). */
 static double damaged, shown[4096];
 
 static double now(void) {
