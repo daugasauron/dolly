@@ -15,10 +15,10 @@ FROM /Dollyfile-system-tools 9582b4d3b63384eb7afa55e54346b1a4760652f1d2390ef2480
 USE /demos/sdl2/Dollyfile-sdl2-x11 a3697ba11d22666c1a4000929abf1fb09595085e02f9881f4dcf049023733361
 # FreeType (with its libpng and Brotli) for the client's fonts, libjpeg-turbo
 # for its textures, Vorbis (with its Ogg) for its sounds.
-USE /demos/xonotic/Dollyfile-libvorbis 9c6bb0dc66a9b24641da7fb6d51b404afdfc51a9b615118145a75f9c0be34d93
-USE /demos/tools/Dollyfile-libjpeg-turbo d2d9e09c6f48e38075355ec1cf94c155860bc7f092f8d633a920c286d51076d7
-USE /demos/tools/Dollyfile-freetype 7eca39d27aa90ced31dd7c2249317cd155825e7db362c79c0d4ece3a6b0afed1
-USE /demos/tools/Dollyfile-wasm-sse 2121ae1476ebeed9f3bf21dfa21d1230be8f360fb4e2e946efd5d2765e16e00a
+USE /demos/xonotic/Dollyfile-libvorbis 309557bea491fd626269ab909b84d1b0bd3cd9f828fc994f3dea4e17154be64b
+USE /demos/tools/Dollyfile-libjpeg-turbo f46b9423d74d05b9274e97396b7a0552425c019f230e7b4ce5ebfc0c774c97ed
+USE /demos/tools/Dollyfile-freetype 97d845c081449c4fe34fe494c7326bd314713e88c8e012d4945182a438b23469
+USE /demos/tools/Dollyfile-wasm-sse bf206157a3403b04cd68302b6d76194349a723b65b9c1d82a34d8be4987bed72
 # The gpu@0 client the render path draws with, and its shaders.
 USE /Dollyfile-libdolly-gpu 6e920c532aaf8bd278a15adeb961e0a8b92bee6b0c25eae13e5ffd2937e4caf0
 INSTALL /demos/xonotic/Dollyfile-xonotic-shaders a8cb0213cc8772defa0ec287ae6fb25b202d105c28ca16540369ae193442908e

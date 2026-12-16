@@ -114,6 +114,7 @@ struct DriverOptions {
   bool optimization_selected = false;
   bool export_dynamic = false;
   bool kernel_plugin = false;
+  bool kernel = false;
   bool shared_library = false;
   bool link_cxx_runtime = false;
   bool no_standard_cxx_runtime = false;
@@ -270,6 +271,8 @@ void print_help(const char *program, int driver_mode) {
       "  -shared            build a process-local shared object\n"
       "  --dolly-kernel-plugin\n"
       "                     build the explicitly privileged display plugin\n"
+      "  --dolly-kernel     link Dolly's kernel (Dollyfile-kernel): memory imported,\n"
+      "                     no entry, the libc's system calls its own\n"
       "  -rdynamic          host shared objects: export the program's symbols and\n"
       "                     load them with dlopen (needs REQUIRES HOST dso@0)\n"
       "  -o FILE            write the object or executable to FILE\n"
@@ -359,6 +362,8 @@ int parse_driver_options(int argc, const char *const *argv, DriverOptions &optio
       options.shared_library = true;
     } else if (argument == "--dolly-kernel-plugin") {
       options.kernel_plugin = true;
+    } else if (argument == "--dolly-kernel") {
+      options.kernel = true;
     } else if (argument == "--dolly-cast-emulation") {
       options.cast_emulation = true;
     } else if (argument == "-rdynamic") {
@@ -814,12 +819,9 @@ bool run_clang(const std::string &source, const std::string &language,
   }
   // A kernel plugin is the sole resident dynamic object: its assertions reach
   // the kernel's own reporter (dolly_assert_fail, kernel/dolly.c), not a
-  // process's __assert_fail. It calls the kernel's libc (Emscripten's, in the
-  // kernel) through the functions abi/dolly-kernel-plugin-0.wat lists, and
-  // compiles against the headers programs do: the two libcs lay out alike
-  // what those take (streams, buffers, descriptors, iovecs) but fstat's
-  // struct stat, which a plugin's C does not call and Ghostty's Zig calls
-  // only for kitty graphics' file media, which the terminal leaves off.
+  // process's __assert_fail. It calls the kernel's libc, the processes' musl,
+  // through the functions abi/dolly-kernel-plugin-0.wat lists, and compiles
+  // against the headers programs do.
   if (options.kernel_plugin) {
     arguments.insert(arguments.end(), {"-D", "__assert_fail=dolly_assert_fail"});
   }
@@ -1079,6 +1081,27 @@ std::string process_library(const char *name) {
 }
 
 uint64_t process_maximum_memory_pages();
+
+// Dolly's kernel (Dollyfile-kernel): its memory imported and shared, a 16 MiB stack below its
+// data, its table exported and growable for the resident plugin, no entry (_initialize starts it).
+// The recipe gives its exports and memory limits (-Wl); the processes' libc and builtins come last,
+// whose process layer the kernel's own system calls keep out (kernel/fs.c, kernel/sys.c).
+bool link_kernel(const std::string &output, const std::vector<std::string> &inputs, bool strip_debug) {
+  std::vector<std::string> arguments = {
+      "wasm-ld", "-o", output, "-Bstatic", "--threads=1", "--no-entry",
+      "--import-memory", "--shared-memory", "--export-table", "--growable-table",
+      "--export=__stack_pointer", "--stack-first", "-z", "stack-size=16777216",
+      "--no-check-features", "-L/usr/lib",
+  };
+  if (strip_debug) arguments.push_back("--strip-debug");
+  arguments.insert(arguments.end(), inputs.begin(), inputs.end());
+  arguments.insert(arguments.end(), {process_library("libc.a"), kBuiltins, "-mwasm64"});
+  const std::vector<const char *> pointers = argument_pointers(arguments);
+  const lld::DriverDef driver = {lld::Flavor::Wasm, &lld::wasm::link};
+  const lld::Result result =
+      lld::lldMain(pointers, llvm::outs(), llvm::errs(), {driver});
+  return result.retCode == 0 && result.canRunAgain;
+}
 
 // wasm-ld's option for the contract's maximum; empty, after a message, without it.
 std::string maximum_memory_option() {
@@ -1937,6 +1960,11 @@ int compile_and_link(const DriverOptions &options, int default_language) {
     std::fputs("dolly-cc: the C++ runtime belongs to processes, not kernel plugins\n", stderr);
     return 64;
   }
+  if (options.kernel && (options.kernel_plugin || options.shared_library || options.pthread ||
+                         options.link_cxx_runtime)) {
+    std::fputs("dolly-cc: --dolly-kernel links the kernel alone, in C\n", stderr);
+    return 64;
+  }
   const std::string output = options.output.empty() ? "a.out" : options.output;
   std::vector<std::string> temporary_objects;
   std::vector<std::string> link_inputs;
@@ -1973,7 +2001,7 @@ int compile_and_link(const DriverOptions &options, int default_language) {
   place_linker_options(options.inputs.size());
   // Cast emulation reads the program's features from the target_features
   // section, which --strip-all drops: wasm-opt strips after it instead.
-  const bool emulated = options.cast_emulation && !options.kernel_plugin;
+  const bool emulated = options.cast_emulation && !options.kernel_plugin && !options.kernel;
   if (options.strip_all && !emulated) link_inputs.push_back("--strip-all");
 
   // Compiler-generated helpers are part of the target runtime, not Dolly's
@@ -1986,7 +2014,9 @@ int compile_and_link(const DriverOptions &options, int default_language) {
 
   const StagedLink staged(temporary_path(output, options.inputs.size() + 1, ""), output);
   const std::string &linked = staged.file;
-  const bool linked_ok = options.kernel_plugin
+  const bool linked_ok = options.kernel
+      ? link_kernel(linked, link_inputs, options.debug_info == DebugInfoKind::None)
+      : options.kernel_plugin
       ? link_side_module(linked, link_inputs,
                          needs_cxx_runtime,
                          options.debug_info == DebugInfoKind::None)
@@ -2006,6 +2036,8 @@ int compile_and_link(const DriverOptions &options, int default_language) {
   if (emulated && !emulate_casts(linked, options.strip_all)) {
     return 1;
   }
+  // The kernel's contracts are checked and stamped where it is used (scripts/dolly-abi.mjs).
+  if (options.kernel) return publish_file(linked, output) ? 0 : 1;
   const bool valid = options.kernel_plugin
       ? validate_kernel_plugin(linked)
       : (options.shared_library

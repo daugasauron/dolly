@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # dist/dolly.data, the seed a root build starts from: each SOURCE@PATH given
-# (toolchain/CMakeLists.txt), packed by pack-seed.mjs.
+# (scripts/build.sh), packed by pack-seed.mjs.
 set -euo pipefail
 
 project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"

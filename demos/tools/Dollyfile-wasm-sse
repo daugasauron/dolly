@@ -2,21 +2,26 @@ DOLLY 8
 PACKAGE wasm-sse
 REQUIRES HOST runtime@0
 
-# Emscripten's x86 SIMD headers, header only, at the Emscripten pin: the SSE to
-# SSE4.2 intrinsics and <immintrin.h> as Wasm SIMD, for C that keeps an x86 SIMD
-# path (Box3D, DarkPlaces, Skia). Clang's own x86 headers of the same names come
-# first unless a unit names -I/usr/include/wasm-sse; the unit needs Wasm SIMD
-# (-msimd128) and __SSE__ and __SSE2__ defined.
-FROM /Dollyfile-system-build 89f55f56d72622c3c90f5f0fa83eb4bea381bb1be0ee92edbe0a93a21573279b
+# x86's SSE to SSE4.2 intrinsics as Wasm SIMD, header only: SIMDe's (simde/, at its pin) under
+# x86's header names, each including it between wasm-sse.h and wasm-sse-end.h, for C that keeps an
+# x86 SIMD path (Box3D, DarkPlaces, Skia). Clang's own x86 headers of the same names come first
+# unless a unit names -I/usr/include/wasm-sse; the unit needs Wasm SIMD (-msimd128 or a target
+# pragma).
+FROM /Dollyfile-system-build 2ccf6e84511066a938bfeaca6744cf79aa46889423f58137de97d5aaefb3b5a4
 REQUIRES HEADER libc
-SOURCE /dist/static/wasm-sse/xmmintrin.h 9d3ebd5ec58e07bc97a788cd0ef21559adcbbc5f11bb779eb1864f45f8d167b9 /usr/include/wasm-sse/xmmintrin.h
-SOURCE /dist/static/wasm-sse/emmintrin.h ca357b61aa173bd5e617bc0b149c0165b57d21210787eeff5367175dfe63c947 /usr/include/wasm-sse/emmintrin.h
-SOURCE /dist/static/wasm-sse/pmmintrin.h a516eeb25fb87467c9758fcd7fecc3fc4f6c2acdb05284dd9a5e819b3d36fd60 /usr/include/wasm-sse/pmmintrin.h
-SOURCE /dist/static/wasm-sse/tmmintrin.h dee25e8b78bc72d0151dc2465c4ce0bc2961a0c8c1bf360bab7c6ef8d448a35d /usr/include/wasm-sse/tmmintrin.h
-SOURCE /dist/static/wasm-sse/smmintrin.h 7b7b7f1d0754c2366903b2cf224e56f409ff70d7e73a3921042b0fcbb0d53ac3 /usr/include/wasm-sse/smmintrin.h
-SOURCE /dist/static/wasm-sse/nmmintrin.h a4af1cdcf40486f96abb7107ae9c14f1cb734e55af2141cc84f081806453f98b /usr/include/wasm-sse/nmmintrin.h
-SOURCE /dist/static/wasm-sse/immintrin.h 1f6cf58fd385f70c72567fc144ad1dff94075479664b3930ee4bc932800860e1 /usr/include/wasm-sse/immintrin.h
-SOURCE /dist/static/wasm-sse/LICENSE 620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86 /usr/share/licenses/wasm-sse/LICENSE
+SOURCE /dist/static/wasm-sse/simde.tar 23d1fc10471fa6359e79f03fbc7c127b388f41922ecb7335286aeae24bfe0c58 /tmp/simde.tar
+SLOP tar -xf /tmp/simde.tar -C /
+SLOP rm /tmp/simde.tar
+SOURCE /dist/static/wasm-sse/wasm-sse.h 164ee581a29c51da0bded3305086da28db44717cdf15e669d41e4fcc593d7d85 /usr/include/wasm-sse/wasm-sse.h
+SOURCE /dist/static/wasm-sse/wasm-sse-end.h 3162cd57720f79748bbeebb4ab8dc93fcd783ddd51a03cdc6f0d089ae6e79a60 /usr/include/wasm-sse/wasm-sse-end.h
+SOURCE /dist/static/wasm-sse/xmmintrin.h 564c8992dd1174bd4b2ace0dc2352cbe3d3558eaabadb376c106bf089893ac28 /usr/include/wasm-sse/xmmintrin.h
+SOURCE /dist/static/wasm-sse/emmintrin.h 0e07027e8e86bbfba24a65abc04c2a669a4617fb3ba52fd27f3cce19c14440f7 /usr/include/wasm-sse/emmintrin.h
+SOURCE /dist/static/wasm-sse/pmmintrin.h ed3cf59427c32f05cf40c7b98d59f846387a57f01ed8484b45889f481367068c /usr/include/wasm-sse/pmmintrin.h
+SOURCE /dist/static/wasm-sse/tmmintrin.h 4f6ee69c91b8bd988cb0d6f184454e3ac08a180d78d3ab8c62609e3463d4bff6 /usr/include/wasm-sse/tmmintrin.h
+SOURCE /dist/static/wasm-sse/smmintrin.h 65023489d81650f335a1570f506d67a9d9518a18597be37bd375df2ad2106ed4 /usr/include/wasm-sse/smmintrin.h
+SOURCE /dist/static/wasm-sse/nmmintrin.h a41fdf010c9afe03edb1ad6bc29833a79e862284a6642d1eb4ce26681f88aa8c /usr/include/wasm-sse/nmmintrin.h
+SOURCE /dist/static/wasm-sse/immintrin.h a41fdf010c9afe03edb1ad6bc29833a79e862284a6642d1eb4ce26681f88aa8c /usr/include/wasm-sse/immintrin.h
+SOURCE /dist/static/wasm-sse/LICENSE 75ce0a8c5a7bff42fbd6f8f3b469b518132132c4f4948fb8d02b1ccb5d0df9d8 /usr/share/licenses/wasm-sse/LICENSE
 
 EXPORTS HEADER wasm-sse /usr/include/wasm-sse
 FILE /usr/share/licenses/wasm-sse/LICENSE

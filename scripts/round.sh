@@ -6,7 +6,7 @@
 #   seed      the runtime, the recipes' pins
 #   images    the catalog, built again until its pins hold
 #   compiler  the seeds' compilers are those the round built (C's by llvm-cc, Rust's by
-#             rust-build and cargo, Go's by go): a fixed point
+#             rust-build and cargo, Go's by go), and its kernel the kernel image's: a fixed point
 #   lint      the Dollyfiles
 #   suites    source, artifacts, the browser suite in Chrome and Firefox, every demo
 #   gpu       the tests that need a hardware adapter in a window, on the X displays
@@ -54,7 +54,7 @@ commit_pins() {
   [[ -z "$(git status --porcelain | grep -v '^M  ')" ]] || { echo "dolly: the stage changed more than pins:"; git status --porcelain; return 1; }
   git commit -q -m "$1" -m "Round stage ${stage}: $(((SECONDS - began) / 60)) min" && log "committed $(git rev-parse --short HEAD): $1"
 }
-seeds() { grep -h -E '^DOLLY_(SEED_COMPILER|RUST_SEED|GO_SEED)_SHA256=' config/source-pins.sh demos/*/source-pins.sh; }
+seeds() { grep -h -E '^DOLLY_(SEED_COMPILER|SEED_KERNEL|RUST_SEED|GO_SEED)_SHA256=' config/source-pins.sh demos/*/source-pins.sh; }
 # The stages' steps: each runs to its end and fails on any step that failed.
 stage_seed() {
   npm run build:runtime && bash scripts/prepare-image-sources.sh && node scripts/update-recipe-pins.mjs --sources &&
@@ -72,7 +72,8 @@ stage_images() {
 stage_compiler() {
   local before after
   before="$(seeds)"
-  node demos/llvm/pin-seed-compiler.mjs && node demos/rust/pin-seed.mjs && node demos/go/pin-seed.mjs || return 1
+  node demos/llvm/pin-seed-compiler.mjs && node scripts/pin-seed-kernel.mjs && node demos/rust/pin-seed.mjs &&
+    node demos/go/pin-seed.mjs || return 1
   after="$(seeds)"
   if [[ "${after}" != "${before}" ]]; then
     commit_pins "Seeds: pinned as the round built them; not yet a fixed point"

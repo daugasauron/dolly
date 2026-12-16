@@ -1,17 +1,14 @@
 # Canonical upstream source pins for Dolly's reproducible build.
 # This file is shell syntax so the fetch/build scripts consume it directly.
 
-DOLLY_EMSDK_VERSION=6.0.8
-DOLLY_EMSDK_IMAGE='docker.io/emscripten/emsdk:6.0.8@sha256:8714ed3a9fb585e662c931259a996bac36a57a8dd34b81e8277436fd77364475'
-DOLLY_EMSCRIPTEN_COMMIT=aeb67926e7de656da38bc807d83050af93578758
-DOLLY_EMSCRIPTEN_URL='https://github.com/emscripten-core/emscripten.git'
-DOLLY_EMSCRIPTEN_CHECKOUT=emscripten-source
-DOLLY_EMSCRIPTEN_SPARSE='system/lib/libcxx system/lib/libcxxabi system/lib/libunwind system/lib/llvm-libc'
 
 # The seed's compiler and Clang's resource headers, as the llvm-cc image built
 # them from DOLLY_LLVM_COMMIT (demos/llvm/pin-seed-compiler.mjs writes both lines).
-DOLLY_SEED_COMPILER_URL='https://github.com/daugasauron/dolly/releases/download/v0.1.11/dolly-seed-compiler-5b203da45839cf7112877ab5d8a2176b43327a6c472de46d763543b20fc87d36.tar'
-DOLLY_SEED_COMPILER_SHA256=5b203da45839cf7112877ab5d8a2176b43327a6c472de46d763543b20fc87d36
+DOLLY_SEED_COMPILER_URL='https://github.com/daugasauron/dolly/releases/download/v0.1.11/dolly-seed-compiler-a67118aa5f277d36c9ec0a3da30b2ffa67bc710abaa42c73f932798e109f5021.tar'
+DOLLY_SEED_COMPILER_SHA256=a67118aa5f277d36c9ec0a3da30b2ffa67bc710abaa42c73f932798e109f5021
+# The kernel the kernel image built with that compiler (scripts/pin-seed-kernel.mjs writes both lines).
+DOLLY_SEED_KERNEL_URL='https://github.com/daugasauron/dolly/releases/download/v0.1.11/dolly-seed-kernel-fc4949f1157b5fe53a00865be2e0a9e8146c6f40eb6cced902c0b880bf40307e.wasm'
+DOLLY_SEED_KERNEL_SHA256=fc4949f1157b5fe53a00865be2e0a9e8146c6f40eb6cced902c0b880bf40307e
 # The compiler's runtimes at its LLVM commit (demos/llvm's DOLLY_LLVM_COMMIT), which
 # the seed compiles in Dolly: compiler-rt's builtins (libc/prepare.sh), libc++,
 # libc++abi and libunwind (Dollyfile-system-build), and the parts of LLVM's libc

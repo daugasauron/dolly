@@ -11,7 +11,6 @@
 
 #include "process-kernel.h"
 
-#include <emscripten/atomic.h>
 #include <dolly/process.h>
 #include <dolly/upload.h>
 
@@ -136,7 +135,7 @@ static int64_t upload_file(int pid, const char *path, unsigned char *packet, uin
   received += offset;
   // The page awaits this word before it sends the next chunk.
   atomic_store(&mailbox.consumed, chunk);
-  emscripten_atomic_notify((void *)&mailbox.consumed, EMSCRIPTEN_NOTIFY_ALL_WAITERS);
+  dolly_kernel_notify(&mailbox.consumed);
   if (!eof && status == 0) return DOLLY_PROCESS_DISPATCH_DEFERRED;
   if (status == 0) {
     if (close(descriptor) != 0) status = -errno;
