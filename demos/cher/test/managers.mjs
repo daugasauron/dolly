@@ -4,8 +4,8 @@
 const aretha = ["__init__", "compositor", "cpu", "draws", "gpu", "pixels", "triangles"];
 const tina = ["__init__", "clip", "errors", "files", "leases", "processes", "windows"];
 const whitney = ["__init__", "draw", "text", "window"];
-const windows = ["desk.mojo", "shell.mojo", "screen.mojo", "held.mojo", "pace.mojo", "titles.mojo", "wm.mojo", "phone-shell.mojo",
-  "solo.mojo", "nest.mojo", "nest.c", "text.c", "text.h"];
+const windows = ["bindings.mojo", "desk.mojo", "shell.mojo", "screen.mojo", "held.mojo", "pace.mojo", "titles.mojo", "wm.mojo",
+  "phone-shell.mojo", "solo.mojo", "nest.mojo", "nest.c", "text.c", "text.h", "win.h", "bar.c"];
 
 export const managerFixtures = {
   ...Object.fromEntries(aretha.map(name => [`aretha-${name}.mojo`, `demos/aretha/aretha/${name}.mojo`])),
