@@ -240,7 +240,8 @@ int dolly_kernel_devices_boot(void) {
     if (status != 0) return status;
   }
   for (size_t index = 0; index < sizeof(kernel_modules) / sizeof(*kernel_modules); ++index) {
-    const int status = kernel_modules[index]->boot ? kernel_modules[index]->boot() : 0;
+    if (kernel_modules[index]->boot == NULL) continue;
+    const int status = kernel_modules[index]->boot();
     if (status != 0) return status;
   }
   return 0;
@@ -257,7 +258,8 @@ static int device_open(int pid, int kernel_fd, uint32_t flags, dolly_kernel_sock
       return kernel_modules[index]->open_device(pid, flags, stream);
   }
   for (size_t index = 0; index < sizeof(kernel_modules) / sizeof(*kernel_modules); ++index) {
-    const int status = kernel_modules[index]->open_node ? kernel_modules[index]->open_node(pid, opened.st_ino, flags, stream) : 0;
+    if (kernel_modules[index]->open_node == NULL) continue;
+    const int status = kernel_modules[index]->open_node(pid, opened.st_ino, flags, stream);
     if (status != 0) return status;
   }
   return 0;
