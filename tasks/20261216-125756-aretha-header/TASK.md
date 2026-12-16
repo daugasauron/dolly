@@ -89,6 +89,15 @@ manifest's `tools`: those files are published at their checkout path for a packa
   `<dolly/aretha.h>` alone compiles as C and as C++ (`cc -c`, `c++ -c`).
 - `ls build/seed-include/dolly build/libc-source/dolly-include/dolly | grep aretha` prints nothing.
 
+## After the round (with seed-module-headers)
+
+No program records aretha@0 today: a record (`DOLLY_HOST_REQUIRE(aretha, 0,
+DOLLY_ARETHA_ABI_DIGEST)`, include/dolly/host.h) needs the module's ABI digest, which
+`scripts/generate-abi-constants.mjs` makes from the manifest's `headers`, and aretha.h is in `tools`
+until the round. Once it is in `headers`, tina's C side records it (one `.c` of a small client
+library, as clipboard's `client.c` does; a record in a header would repeat in every unit), so an
+image of /dev/win clients declares aretha@0 because its programs do (module-free-bases, measure 11).
+
 ## Done when
 
 `<dolly/aretha.h>` is installed by `libdolly-aretha` and by nothing else; the kernel side compiles
