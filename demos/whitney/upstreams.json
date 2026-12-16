@@ -1,3 +1,3 @@
 [
-{"name": "Iosevka Term Nerd Font", "use": "whitney's font: Iosevka 34.8.0 with Nerd Fonts' icon sets patched in, the release's README listing each set's licence (Font Logos states none)", "licence": "OFL-1.1 AND MIT AND CC-BY-4.0 AND Apache-2.0", "repository": "https://github.com/ryanoasis/nerd-fonts", "pins": ["NERD_FONTS"], "sources": ["dist/static/whitney/whitney-fonts.tar.gz"]}
+{"name": "Iosevka Term Nerd Font", "use": "whitney's font: Iosevka 34.8.0 with Nerd Fonts' icon sets patched in, the release's README listing each set's licence (Font Logos states none)", "licence": "OFL-1.1 AND MIT AND CC-BY-4.0 AND Apache-2.0", "repository": "https://github.com/ryanoasis/nerd-fonts", "pins": ["NERD_FONTS", "NERD_FONTS_IOSEVKA_TERM"], "sources": ["dist/static/whitney/whitney-fonts.tar.gz"]}
 ]
