@@ -26,6 +26,10 @@ c20db83e5, 9863ec190 cher's pins, 27063c834 fix/round16-source, 19f97b57d dolly-
 - Left: test:artifacts,
   npm-browser once the round has built desktop and the whole catalog; merging the round's pins
   (take the round's kernel and source pins, then repeat step 9).
+In the round (17 December 04:38): round 16's second run needed another full round (the seeds it built were
+not yet a fixed point), so feature/aretha-module is merged into round/seed-10 (62e612891) and its
+kernel, with the round's umask fix, is the pinned seed kernel (5a9e56fc, 7980383f4); the third run
+(work/night-2026-12-09/round16c.log) rebuilds every image with it and runs every suite. Close on its verdict.
 Evidence in work/evidence-2026-12-16/aretha (demos.txt, sdl.txt, core.txt, rerun.txt).
 
 ## Where to work

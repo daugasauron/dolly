@@ -11,6 +11,10 @@ compile against `<dolly/aretha.h>` and tina.h in Dolly; `<dolly/aretha.h>` and t
 and C++ in a session; nest takes DOLLY_ARETHA_SPACE_VARIABLE from the header (c20db83e5). The kernel
 side's assertions against input@0's record hold in the pinned kernel (d7d37196). Image inputs
 unchanged (ab25934f…); `--plan` rebuilds no toolchain. The tests: aretha-module's State.
+In the round (17 December 04:38): round 16's second run needed another full round (the seeds it built were
+not yet a fixed point), so feature/aretha-module is merged into round/seed-10 (62e612891) and its
+kernel, with the round's umask fix, is the pinned seed kernel (5a9e56fc, 7980383f4); the third run
+(work/night-2026-12-09/round16c.log) rebuilds every image with it and runs every suite. Close on its verdict.
 Evidence in work/evidence-2026-12-16/aretha (demos.txt, sdl.txt, core.txt, rerun.txt).
 
 ## Why the header is not in the manifest's `headers` yet

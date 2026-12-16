@@ -13,6 +13,10 @@ Firefox: cher, workspaces, spaces, nest, phone-shell, surface, whitney c-window,
 pass, and sdl-cher (SDL and X under wm and phone-shell) and whitney's imgui (02:38); the 10x
 series is running. tina.test.mjs is in test:source
 (488/488).
+In the round (17 December 04:38): round 16's second run needed another full round (the seeds it built were
+not yet a fixed point), so feature/aretha-module is merged into round/seed-10 (62e612891) and its
+kernel, with the round's umask fix, is the pinned seed kernel (5a9e56fc, 7980383f4); the third run
+(work/night-2026-12-09/round16c.log) rebuilds every image with it and runs every suite. Close on its verdict.
 Evidence in work/evidence-2026-12-16/aretha (demos.txt, sdl.txt, core.txt, rerun.txt).
 
 ## What tina is (the umbrella's Names)
