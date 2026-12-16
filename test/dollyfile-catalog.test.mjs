@@ -4,6 +4,7 @@ import test from "node:test";
 import { createDollyfileGraphLoader } from "../scripts/dollyfile-graph.mjs";
 import { discoverImageDefinitions } from "../scripts/image-definitions.mjs";
 import { siteReference } from "../page/static-asset.mjs";
+import { keptCatalog } from "../scripts/image-directory.mjs";
 
 const projectDir = resolve(import.meta.dirname, "..");
 const loadProjectGraph = createDollyfileGraphLoader(projectDir);
@@ -91,4 +92,17 @@ test("an image with amy records the packages its base holds", async () => {
       assert.ok(installed(definition).has(name), `${definition.image} holds ${name} but does not install it`);
     }
   }
+});
+
+test("a build of a few images registers them again and keeps the rest of the catalog", () => {
+  const record = (image, sha256) => ({ image, sha256 });
+  const source = (path, sha256) => ({ path, sha256, byteLength: 1 });
+  const previous = { images: [record("a", "1"), record("b", "1"), record("gone", "1")],
+    staticSources: [source("/dist/static/a", "1"), source("/dist/static/b", "1")] };
+  const rebuilt = { images: [record("b", "2"), record("c", "2")], staticSources: [source("/dist/static/b", "2")] };
+  assert.deepEqual(keptCatalog(previous, rebuilt, ["c", "b", "a"]), {
+    images: [record("c", "2"), record("b", "2"), record("a", "1")],
+    staticSources: [source("/dist/static/a", "1"), source("/dist/static/b", "2")],
+  });
+  assert.deepEqual(keptCatalog(undefined, rebuilt, ["b", "c"]), rebuilt);
 });
