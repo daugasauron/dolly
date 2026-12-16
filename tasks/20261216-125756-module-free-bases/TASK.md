@@ -6,7 +6,9 @@
 
 ## State (16 December 2026, 22:03)
 
-Not started. The owner: "a large high priority investigation task. That will be one of the most
+Measures 1, 4 and 5 in part, 17 December 00:24 ("Measured", below).
+
+The owner: "a large high priority investigation task. That will be one of the most
 crucial items, getting this right is the fundamental point of this whole project." An investigation
 first: measure, then decide, then one core round that rebuilds everything once. Part of
 `tasks/20261216-124202-modular-host-modules` (rule 5); `tasks/20261216-125756-seed-module-headers`
@@ -64,6 +66,33 @@ read by `kernel/dolly.c`).
 5. The cost of the round and of a later header change, before and after, as numbers: images rebuilt
    by an edit to `host/display/display.h`, to `host/gpu/gpu.h`, to `host/threads/threads.h`, today
    (all 358, through the seed) and in the proposed shape.
+
+## Measured (17 December, 00:24; feature/aretha-module = round/seed-10 + aretha, 366 recipes)
+
+Scripts: the scratchpad's `bases/graph.py` (closures over every `FROM`/`INSTALL`/`USE`/`COPY`),
+`simulate.py` (the same with rows removed), `path.py` (one chain from a recipe to a package).
+
+1. Reach today, as recipes whose input closure holds the package (a pin change rebuilds each):
+   libdolly-display and -input 318 (270 of them first through `FROM`), display (the terminal) 315,
+   curl 277, libdolly-threads 204, clipboard 66, touch 57, audio 48, gpu 45, aretha 4.
+2. Terminal rows in bases: system-tools (`INSTALL display`), system (`INSTALL libdolly-display`,
+   `-input`), rust-sdk (`INSTALL display`; rust-build is `FROM` it, so ripgrep, fd, typst, zenity,
+   cbindgen, protox and cargo, which spidermonkey `USE`s, inherit it) and gtk-build (`INSTALL
+   libdolly-display`, `-input`, `-clipboard`: GTK's own backend, but urw-base35-fonts and
+   ladybird-deps are `FROM` it). No other base names a module package itself.
+3. Python is `FROM system` (the whole terminal image: session-recover, core, cc, posix, ninja,
+   display, input, threads), and llvm-tablegen and mojo-llvm `INSTALL python`: that is how llvm-build
+   and mojo-compiler reach display. cmake `USE`s curl (cmake's own downloads; real).
+4. Option A's count (simulate.py): without the rows of system-tools and system, libdolly-display
+   reaches 140 recipes, display 72; without rust-sdk's as well, 119 and 36. What is left is GTK, SDL2,
+   X and Godot programs and the images that open them. threads (204) and curl (277) are unchanged:
+   both are build tools' (pthreads, cmake's downloads).
+5. Tests: 58 test files boot `system` (66 places), 45 `default`, 13 `desktop`, of 206 browser tests.
+6. aretha's change itself (step 1 and 2): on aretha's kernel, `--plan` reuses the round's llvm-build,
+   mojo-llvm, rust and python; `dolly-display-0.wasm` is byte-identical.
+
+Next: measure 2 (which of the 54 packages without `ENTRY` record display@0 in their own programs)
+needs the snapshots' `dolly.host` records; measure 3 needs scratch builds after the round.
 
 ## The options to weigh
 
