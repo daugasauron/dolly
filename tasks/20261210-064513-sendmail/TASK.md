@@ -6,7 +6,16 @@
 
 ## State (10 December 2026)
 
-Step 1 measured (17 December, below); the rest not started. The owner asked on 10 December whether Dolly can send email and what the
+Steps 1-4 done on feature/sendmail (17 December, 05:54; def29e20b): demos/sendmail, a package
+`sendmail` (FROM system-build, jq; the script /usr/bin/sendmail over core curl and jq, its manual
+page), JMAP first: `sendmail -t` and `sendmail ADDRESS…`, Bcc left out of what is sent, the session
+URL and the token file in ~/.config/sendmail (or SENDMAIL_CONFIG). Built on round 11q's images
+(work/sendmail). demos/sendmail/test/sendmail-browser.mjs against a stand-in JMAP server (no mail
+sent): the upload without Bcc, the Sent mailbox, the identity matching From, the envelope (5 rcptTo),
+an argument recipient, a wrong token refused with a message; and a policy without Authorization
+among its credential headers keeps the token from the server. Passes in Chrome and Firefox; the
+10-run series is under way (work/evidence-2026-12-16/sendmail-series). Left: Gmail and Graph
+(tokens made outside: a try, not to keep); one real send only if the owner asks. The owner asked on 10 December whether Dolly can send email and what the
 lowest-level mechanism would be, then: "Add sendmail as a tatr task."
 
 Ranked up on 15 December (the backlog audit): an agent that can send what it made is the kind of
