@@ -14,8 +14,8 @@ REQUIRES HOST upload@0
 # xdotool with it; Pi started in a terminal on the desktop has them.
 FROM /demos/x11/Dollyfile-x11-build 90c61a7f6c7ccf89ae7c44589e9d38b18f96842c4ac3dc4dba6ff5e739877bfe
 USE /Dollyfile-zlib 4f1b3c840ce0ef1fc620e74b3f062a297cfaf8546a3cb57678996aa01f7dce0c
-INSTALL /demos/x11/Dollyfile-xdotool 5338dc466a82e5ed00bb4d98c12dba41aed0aa8f30a1b78d144cf1677262e0f4
-INSTALL /demos/pi/Dollyfile-pi-dolly 108364c0df885ad394782bf7553f84435e986d865f957d531e2b92050debe319
+INSTALL /demos/x11/Dollyfile-xdotool a20cbf181456bbb8a1567d847e9f81729bb80d45b0320772a17a7e7c7fe7b4f9
+INSTALL /demos/pi/Dollyfile-pi-dolly e804cb9fe4204cb9bb3f373903ee462e807d2bc6ba2e316d3252055abc71d5f4
 REQUIRES TOOL cc
 REQUIRES TOOL rm
 

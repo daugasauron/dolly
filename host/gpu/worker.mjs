@@ -136,7 +136,8 @@ async function show(scope) {
   while (scope.shows.length) {
     const wait = pageFrames && Atomics.waitAsync(pageFrames, 0, Atomics.load(pageFrames, 0));
     if (wait?.async) await wait.value;
-    scope.shows.shift()?.();
+    // The page's frame shows the newest of them: every frame presented before it is shown.
+    for (const shown of scope.shows.splice(0)) shown();
   }
 }
 // Firefox settles onSubmittedWorkDone and mapAsync when its queue next submits, or on a 100 ms

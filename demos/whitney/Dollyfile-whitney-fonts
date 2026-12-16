@@ -1,0 +1,17 @@
+DOLLY 8
+PACKAGE whitney-fonts
+REQUIRES HOST runtime@0
+
+# whitney's fonts: Iosevka Term Nerd Font Mono (regular, bold, italic, bold italic), the complete
+# patched faces of the Nerd Fonts release, unchanged. Iosevka is under the OFL 1.1; the icon sets
+# patched in are under their own licences, which the release's README lists.
+FROM /Dollyfile-system-tools deae36a8cdcde9911bb621f8452a877b81c9a3e6588c8d799fcc144ecb420260
+REQUIRES TOOL gzip
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+
+SOURCE /dist/static/whitney/whitney-fonts.tar.gz efe9f0cea7fc22c0217cffe91253ee90d9010acdfab3e1e502aa5317d7b47cb8 /tmp/whitney-fonts.tar.gz
+SLOP gzip -dc /tmp/whitney-fonts.tar.gz | tar -xf - -C /
+SLOP rm /tmp/whitney-fonts.tar.gz
+FOLDER /usr/share/fonts/iosevka-term-nerd
+FOLDER /usr/share/licenses/iosevka-term-nerd-font

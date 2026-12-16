@@ -180,6 +180,10 @@ int dolly_kernel_make_device(const char *path, int directory, ino_t *node);
  * release when placed), none (0) or a negative errno. */
 int dolly_windows_boot(void);
 int dolly_window_open(int kernel_fd, uint32_t flags, dolly_kernel_socket **stream);
+/* display@0's scanout of one window (host/display/kernel.c): the buffer the shown lease of `pid`
+ * would draw next, if it is width by height, else NULL; and that buffer presented. */
+unsigned char *dolly_display_scanout_buffer(int pid, uint32_t width, uint32_t height);
+void dolly_display_scanout_present(int pid);
 
 /* The boot terminal and the page's terminal mailbox, kernel/dolly.c. */
 /* The boot terminal's slave, the page's terminal: its programs' standard

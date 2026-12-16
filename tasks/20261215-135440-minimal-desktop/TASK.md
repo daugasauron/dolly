@@ -164,3 +164,176 @@ The owner, later: "I'm leaning toward tiling. But this should belong in cher onl
 different ways to orchestrate. I really like the nested window spaces you suggested, I want to go for that option."
 Tiling is cher's policy only; the contract, aretha, whitney and tina stay neutral. Nested window spaces: approved
 direction (design note, prototype, then a core round).
+
+## Nested window spaces (design, lane B, 15 December night)
+
+A window space is what /dev/win is today: a `new` file that makes windows, a `wm` file its manager
+holds, and a directory per window. A program that wants windows of its own inside its window (an IDE's
+panes, a multiplexer, a nested desktop) makes a space, starts its children with `DOLLY_WINDOWS` naming
+it, and manages it with the same code a top-level manager uses, composing the children's surfaces into
+its own window's surface.
+
+Kernel (kernel/windows.c), the whole addition:
+- `/dev/win/space`, opened: a new space, `/dev/win/sN` (N rising, never reused), whose layout is
+  /dev/win's: `new`, `wm`, and `ID/frame|events|ctl` for its windows. The descriptor is the space's
+  handle; read, it gives the path. The space lasts while the handle is open.
+- A space is flat under /dev/win: the kernel knows no nesting, only spaces. Which space's windows a
+  program composes into which window is the program's business.
+- Window ids stay global (one counter), so a window is `/dev/win/ID` in the root space and
+  `/dev/win/sN/ID` in space N, never both.
+- `scanout` is the root space's alone (it names the display lease); in another space EINVAL.
+- The handle closed (its maker exited, or closed it): each window of the space gets CLOSE, its events
+  file hangs up after the records queued, and the space's paths go. Windows still open live on until
+  their descriptors close, as a window whose manager left does today.
+- The globals of windows.c (the window list, the manager, the scanout) become a space's fields; the
+  root space is space 0. Estimated: under 100 lines.
+
+Programs:
+- One rule: a program opens `$DOLLY_WINDOWS/new`, `/dev/win/new` when the variable is unset; a manager
+  opens `$DOLLY_WINDOWS/wm`. tina's `Window.open` and `Manager`, SDL's driver and launcher.c change
+  their literal paths; DOLLY_WINDOWS already marks "a manager runs" for SDL and stays so.
+- A nesting program: opens /dev/win/space, reads its path, starts children with
+  `DOLLY_WINDOWS=/dev/win/sN`, opens `/dev/win/sN/wm` as a manager (tina's `Manager`, the same code cher's
+  managers use, a layout from cher or its own), and opens its own window in its parent space.
+
+Composition, with no copy through the CPU: each child's window is a GPU surface (whitney), which the
+nesting program imports (gpu@0 IMPORT, as solo and wm do) and draws into its own surface with aretha
+(a GPU-to-GPU copy per damaged rectangle); its own manager imports that in turn. One GPU copy per level;
+on the CPU path, a child's damaged rows read from its frame file, as wm does now.
+
+Input: the nesting program's window gets its records from its manager; it routes them to its children
+through its space's `wm` (Manager.send), with coordinates made relative to the child, focus its own
+policy. FRAME: it tells a child FRAME once its own frame with that child's damage has been presented
+(its own FRAME from its manager), so a child is paced by the real screen.
+
+Measured when prototyped: the kernel lines; a key's time to light through one nesting level against
+none (expected: one more process hop, under 1 ms, and the parent's GPU copy); the frames of two levels
+under output spam.
+
+## The benchmark: the owner's setup (15 December night)
+
+The owner's day, which cher optimizes for: tmux on workspace 1 (an agent, a terminal and Neovim in
+panes), a browser on workspace 2, each full screen; a key switches workspace, a key switches tmux's
+pane; a small top bar (system load and such). "I want to be able to spam F1 F2 F1 F2 and it should be
+instant to switch. Same with switching panes in tmux." The keys themselves live in a dotfile and
+change freely; defaults are keys no browser takes.
+
+Targets, measured as key to light on the screen (build/exp/terminal-photon.mjs: x11grab of a strip
+of the screen at 250 Hz, a key's send to the first change; bursts from the last key):
+- a workspace switch: at most one frame, with no backlog when switches are spammed; switching only
+  changes which window is shown (the hidden one's frame kept, presented at once);
+- a tmux pane switch (keys straight through to tmux): at most one frame;
+- typing, held keys and output spam in the terminal: at or under display.c's.
+
+## Terminal snappiness (lane B, 15 December night)
+
+Key to light, headed Chrome 156 with a GPU on Xvfb at 640x400 (at 1280x800 Xvfb reads every frame
+back and caps Chrome at 20-30 Hz; a real display has no such readback, so its numbers are at or
+under these). Medians: 30 single keys, 5 bursts, 3 interrupts; build/exp/terminal-photon.mjs.
+
+| | single key | held key (33 ms) | 100 keys/s | `seq`: Ctrl+C to still |
+| --- | --- | --- | --- | --- |
+| display.c (the kernel's terminal, 2D canvas) | 19 ms | 35 ms | 21 ms | 31 ms |
+| Chrome's floor: a bare WebGPU canvas from a worker | 10.6 ms | - | 22.6 ms | - |
+| Mojo terminal, solo, GPU, before | 12.5 ms | 13.5 ms | 36-42 ms | 48 ms |
+| Mojo terminal, solo, GPU, after | 10.8 ms | 9.8 ms | 16.8-17.8 ms | 34 ms |
+| Mojo terminal, wm, GPU, before | 11.4 ms | 12.4 ms | 46 ms | 45 ms |
+| Mojo terminal, wm, GPU, after | 11.8 ms | 10.8 ms | 11.8 ms | 38 ms |
+| Mojo terminal, solo, CPU (2D canvas), before | 18.2 ms | 23.2 ms | 26 ms | 27 ms |
+| Mojo terminal, solo, CPU (2D canvas), after | 18.4 ms | 26.5 ms | 26.4 ms | 27 ms |
+
+Every case keeps 57-60 visible changes a second: no backlog grows.
+
+What changed:
+- The managers kept no input flowing while they waited for the page's frame after a present: a key
+  arriving then waited in the manager up to a frame. They now keep routing input meanwhile.
+- They pace their windows by backpressure (cher/pace.mojo): FRAME at once when nothing of theirs is
+  on its way to the page, else when that is on the page. A lone key goes straight through, a flood
+  goes at the page's rate, with no threshold. Measured against a rule by the damage's size (under a
+  quarter of the screen at once): 11.5/11.5/17.5-18.5/31 under solo and 11.3/10.3/24.3/27 under wm,
+  better under floods, worse for keys; not kept.
+- gpu@0 retired one presented frame per page frame, so presents beyond one a frame piled up (to its
+  three, then a blocked SUBMIT): a page frame now retires all of them (page side, rebuilds nothing).
+- whitney no longer waits for each frame's GPU work (a round trip): it sends it; the manager's
+  present follows it in WebGPU's one queue.
+- Tried and measured worse: a latched FRAME a third of a frame after the page's (bursts 29-36 ms),
+  waiting for the GPU after a present (two frames each in Chrome's canvas pipeline).
+- Left: Ctrl+C under a flood is 3-7 ms over display.c, since a flooding terminal draws up to two
+  whole screens a frame; the terminal should drain waiting output before drawing (its own side).
+
+Final, 16 December 05:32-05:43 (load 3.5-6, not quiet; runtime f4c36a75 with spaces and the pty's
+discard on INTR, feature/aretha 4adc44400; display.c measured before and after the others):
+
+| | single key | held key (33 ms) | 100 keys/s | `seq`: Ctrl+C to still |
+| --- | --- | --- | --- | --- |
+| display.c, before / after | 20.4 / 20.5 ms | 28.4 / 28.5 ms | 24.4 / 26.5 ms | 24 / 29 ms |
+| Mojo terminal, solo, GPU | 10.7 ms | 9.7 ms | 19.7 ms | 36 ms |
+| Mojo terminal, wm, GPU | 11.0 ms | 11.0 ms | 16.0 ms | 35 ms |
+| Mojo terminal in nest, under solo, GPU | 11.9 ms | 10.9 ms | 20.9 ms | 39 ms |
+
+- With the discard, Ctrl+C under `seq` is still about 10 ms over display.c, with one more visible
+  change after it (3 against 2). Under a flood the managers always have a frame on its way, so the
+  shell's prompt waits for that frame to show, then for its own (up to two frames); display.c
+  draws once at the page's frame. Not measured yet: what the third change is (the pty echoes no
+  ^C; seq's lines written between the discard and its death, or the shell's prompt in two parts).
+- Left for the core round (lane A): on the CPU path a whole frame is 4 MB written to the window's
+  frame file, which waits behind the kernel's per-call cost under output floods (15-50 ms); a ctl
+  `move` would spare scrolling windows most of it.
+
+## cher's setup for the owner's day (lane B, design, 16 December 00:45)
+
+Policy, all in cher's programs; the contract, aretha, whitney and tina stay neutral.
+
+- Workspaces in `wm`: each window belongs to one; a workspace shows its windows tiled (a main area and a
+  stack, keyboard-driven) or one full screen (monocle), the owner's own day being monocle. A switch only
+  changes which windows are shown: a hidden window keeps its surface (resident on the GPU, or its
+  frame file), so the other workspace is presented at once, with no redraw. Windows that ask to fill or
+  float float.
+- Keys: one file, `~/.config/cher/bindings`, plain lines `KEYS ACTION ARGS... # description`, read at
+  start and again on SIGHUP. One leader chord, then single keys and groups (`leader w h focus left`),
+  as Neovim's. After the leader (or a group's key) the manager shows a flat panel of the next keys and
+  their descriptions, groups marked, drawn at once with whitney's text; any key not bound there ends
+  it. Every key not bound passes to the focused window unchanged (Alt+1..4 reach tmux). Never Escape,
+  F11, Super or Ctrl+Alt+Fn. Leader candidates for the owner: Ctrl+; (no browser or desktop takes it,
+  no classic terminal can even encode it), Ctrl+Shift+Space (none by default; a few IMEs and editors
+  bind it), Alt+Shift+Space (free by default on GNOME and Windows; some Linux window managers cycle
+  with Alt+Shift). Recommended: Ctrl+;.
+- A top bar: a separate program, `bar`, a window the manager finds by its title (as the phone shell
+  finds its home) and keeps at the top, full width, a line high; it shows the last line a command it
+  runs prints (`bar uptime`, or a script), dwm's way. No decorations by default; a window opts in
+  with one ctl line, and the frame is a line of the palette's colour, square.
+- The session: `~/.config/cher/session`, a shell script, starts the windows (the terminal with tmux
+  on workspace 1, Ladybird under X on 2).
+- Measured against the benchmark above: a workspace switch at most one frame from key to light with
+  no backlog when spammed, a tmux pane switch at most one frame, the bar's update no frame of the
+  terminal's.
+
+## Phase 4, SDL2's driver to v0: written, parked (lane B, 16 December)
+
+The driver (build/exp/phase4/SDL_dollyvideo.c on feature/aretha's machine, with its test
+sdl2-window-browser.mjs and fixtures/sdl2-window.c) does Back as the key BrowserBack, the cursor as a
+ctl word, fullscreen as `fill`, SDL's clipboard as /dev/clip, and a POINTER's contact as SDL's finger
+(SDL_DOLLY_TOUCH 0 keeps fingers as the pointer). Parked because through cher's closure it means
+rebuilding the SDL chain behind the try-it images (sdl2, sdl2-x11, xorg-server, imgui): one round.
+Still to add before that round: the window space, `$DOLLY_WINDOWS/new` and its window's files there
+(it opens /dev/win literally), so that an SDL program run under nest opens its window in nest's space.
+With it, the comments that still name demos/windows (SDL_dollyvideo.c's driver comment, its win.h
+now demos/cher/win.h, and demos/x11/xsdl/sdl.c's close) go: alone, a comment there re-stages sdl2.
+
+## Nested window spaces (lane B, 16 December night): done
+
+- Kernel, 99064faf2 (core round, rebuilds no image): /dev/win/space as designed above;
+  demos/cher/test/spaces.c (spaces-browser.mjs).
+- Userspace, 2fdf37bbf: tina's `space()`, `Space` and `Manager(path)`; whitney's `show`; cher's
+  `nest COMMAND`, managing its space with wm's desk and composing it into its own window;
+  nest-browser.mjs passes in Chrome and Firefox on the CPU path (the inner window on the page, a key
+  to it, CLOSE when nest ends).
+- On the GPU path (children's surfaces imported, no copy) nest costs about 1 ms of key to light
+  over the same terminal under solo alone (11.9 against 10.7 ms; table above), 57 frames a second
+  against 60 under `seq`.
+
+Lesson (16 December, 04:45): a change to the seed's sources (977f305e5's runtime.h and libc's
+terminal.c) makes `npm run image` in a working tree pin and stage a new system-build, and so rebuild
+every image, the core round's work. So seed changes go on a branch of their own that only the
+core round merges (core/pty-flush: NOFLSH, libc's mapping and its test), and a tree that builds
+images keeps none.
