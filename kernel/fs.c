@@ -129,6 +129,11 @@ static uint32_t hash(const char *name, size_t length) {
   return value;
 }
 
+/* The mode a program's file or directory is made with: the one asked less group's and others' write,
+ * WasmFS's umask (022), under which every image was built. Programs check it: zsh's compinit refuses
+ * a directory others may write. Nothing changes it afterwards (no permission bits). */
+static mode_t made_mode(long mode) { return (mode_t)mode & 07777 & ~(mode_t)022; }
+
 static node *make(enum kind kind, mode_t mode) {
   node *made = calloc(1, sizeof(*made));
   if (made == NULL) return NULL;
@@ -635,7 +640,7 @@ long __dolly_sys_openat(long directory, long path_address, long flags, long mode
   if (result == 0 && opened == NULL) {
     if (!create) result = -ENOENT;
     else if (walked->slash) result = -EISDIR;
-    else if ((opened = make(FILE_NODE, S_IFREG | ((mode_t)mode & 07777))) == NULL) result = -ENOMEM;
+    else if ((opened = make(FILE_NODE, S_IFREG | made_mode(mode))) == NULL) result = -ENOMEM;
     else if ((result = insert(walked->parent, walked->name, walked->length, opened)) != 0) {
       destroy(opened);
       opened = NULL;
@@ -921,7 +926,7 @@ long __dolly_sys_mkdirat(long directory, long path, long mode) {
   long status = walk_at(directory, (const char *)path, NAME_ONLY, walked);
   node *made = NULL;
   if (status == 0 && walked->node != NULL) status = -EEXIST;
-  else if (status == 0 && (made = make(DIRECTORY, S_IFDIR | ((mode_t)mode & 07777))) == NULL) status = -ENOMEM;
+  else if (status == 0 && (made = make(DIRECTORY, S_IFDIR | made_mode(mode))) == NULL) status = -ENOMEM;
   else if (status == 0 && (status = insert(walked->parent, walked->name, walked->length, made)) != 0) destroy(made);
   free(walked);
   return status;
