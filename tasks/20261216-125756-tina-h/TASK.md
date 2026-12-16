@@ -10,7 +10,8 @@ Built on aretha@0's kernel: cher-build (launcher, bar, the managers on tina), mo
 cher-phone, terminal (9863ec190). The grep of the Done line finds only the allowed kinds (comments,
 session scripts' `export DOLLY_WINDOWS=`, man pages, spaces.c, windows.mojo). Tests in Chrome and
 Firefox: cher, workspaces, spaces, nest, phone-shell, surface, whitney c-window, the Mojo terminal
-pass; the 10x series, sdl-cher and whitney's imgui are running. tina.test.mjs is in test:source
+pass, and sdl-cher (SDL and X under wm and phone-shell) and whitney's imgui (02:38); the 10x
+series is running. tina.test.mjs is in test:source
 (488/488).
 Evidence in work/evidence-2026-12-16/aretha (demos.txt, sdl.txt, core.txt, rerun.txt).
 

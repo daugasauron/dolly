@@ -19,7 +19,9 @@ c20db83e5, 9863ec190 cher's pins, 27063c834 fix/round16-source, 19f97b57d dolly-
   perimeter, pointer; and aretha itself: cher, workspaces, spaces, nest, phone-shell, surface,
   whitney c-window, mojo-terminal's terminal (first pass, 01:24-01:51); 10x series of the changed
   ones under way.
-- Left: sdl-cher, sdl2, whitney imgui (running); the X11 desktop tests and test:artifacts,
+- Pass in Chrome and Firefox (02:19-02:38): whitney imgui, sdl-cher (imgui-demo under wm and
+  phone-shell, X under wm), sdl2.
+- Left: the X11 desktop tests and test:artifacts,
   npm-browser once the round has built desktop and the whole catalog; merging the round's pins
   (take the round's kernel and source pins, then repeat step 9).
 Evidence in work/evidence-2026-12-16/aretha (demos.txt, sdl.txt, core.txt, rerun.txt).
