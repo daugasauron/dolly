@@ -1,0 +1,13 @@
+DOLLY 8
+PACKAGE tina
+REQUIRES HOST runtime@0
+
+# tina's C side (demos/tina/tina.h): a program's aretha@0 windows and the clipboard file, over
+# <dolly/aretha.h>, which it installs with libdolly-aretha. Header only: SDL2's driver includes it.
+FROM /Dollyfile-system-build a33eb59b630b0584d8a2f2a8cbfdfa013729bdebb16feb76563605a8ca559a28
+INSTALL /Dollyfile-libdolly-aretha a572e8446b972b1bf22ad632409793a3738dd0f1b47def0a61365a39a82bd620
+REQUIRES HEADER libc
+
+SOURCE /dist/static/tina/tina.h 712d43a6fc5c1b815f64c7c28fd5fe7b319b00f209b1d6be77181e1e596528bd /usr/include/tina.h
+
+EXPORTS HEADER tina /usr/include/tina.h

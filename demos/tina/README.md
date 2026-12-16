@@ -17,7 +17,10 @@ So far, its bindings to Dolly ([`tina/`](tina)):
 A binding enters when a second program needs it. Its C side is [`tina.h`](tina.h), header only
 over libc and aretha@0's `<dolly/aretha.h>` (the `libdolly-aretha` package): a window, its records
 and the clipboard, as the Mojo side has them; [`tina.test.mjs`](tina.test.mjs) pins the two to one
-ABI. Its compute kernels, with a CPU+SIMD path and a GPU path each as
+ABI. Its package:
+- `tina`: `tina.h` in /usr/include, with `libdolly-aretha`; SDL2's driver builds on it.
+
+Its compute kernels, with a CPU+SIMD path and a GPU path each as
 [aretha](../aretha)'s, come later. The design is `tasks/20261215-135440-minimal-desktop`.
 
 Test: [`test/bindings.mojo`](test/bindings.mojo) runs anywhere Mojo does: files, errors, the

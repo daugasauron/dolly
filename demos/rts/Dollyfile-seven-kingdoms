@@ -12,12 +12,12 @@ REQUIRES HOST threads@0
 # Seven Kingdoms as rts-build compiled it, and its arena: rts-arena runs matches
 # between agents, rts-viewer shows one.
 FROM /demos/pi/Dollyfile-pi-runtime af11c5bc74d2c34632f233c0efdfe33621b58005af11c43286ce611ad758f4c6
-USE /demos/sdl2/Dollyfile-sdl2 4f29c9e2141dd46f87fac21ab72ab9d5bb4f062579376c339fa9434e9c4ac111
-COPY /demos/rts/Dollyfile-rts-build 2b794f6b525cabd4833a2b6b0e0f76a398b5b8d1fe33b96b54fb9b2de1dfee1e /usr/bin/seven-kingdoms /usr/bin/seven-kingdoms
-COPY /demos/rts/Dollyfile-rts-build 2b794f6b525cabd4833a2b6b0e0f76a398b5b8d1fe33b96b54fb9b2de1dfee1e /usr/share/7kaa /usr/share/7kaa
-COPY /demos/rts/Dollyfile-rts-build 2b794f6b525cabd4833a2b6b0e0f76a398b5b8d1fe33b96b54fb9b2de1dfee1e /usr/src/7kaa /usr/src/7kaa
-COPY /demos/rts/Dollyfile-rts-build 2b794f6b525cabd4833a2b6b0e0f76a398b5b8d1fe33b96b54fb9b2de1dfee1e /usr/src/dolly/rts /usr/src/dolly/rts
-COPY /demos/rts/Dollyfile-rts-build 2b794f6b525cabd4833a2b6b0e0f76a398b5b8d1fe33b96b54fb9b2de1dfee1e /usr/share/licenses/7kaa /usr/share/licenses/7kaa
+USE /demos/sdl2/Dollyfile-sdl2 700a5f18b650a82ac2c16857d06c2b3d9568a8a4c5dcbbab32caaef873514762
+COPY /demos/rts/Dollyfile-rts-build 4590ca63f9226130285e6791f62762be11bb360e7bc6bc5a61e1c83a635c5795 /usr/bin/seven-kingdoms /usr/bin/seven-kingdoms
+COPY /demos/rts/Dollyfile-rts-build 4590ca63f9226130285e6791f62762be11bb360e7bc6bc5a61e1c83a635c5795 /usr/share/7kaa /usr/share/7kaa
+COPY /demos/rts/Dollyfile-rts-build 4590ca63f9226130285e6791f62762be11bb360e7bc6bc5a61e1c83a635c5795 /usr/src/7kaa /usr/src/7kaa
+COPY /demos/rts/Dollyfile-rts-build 4590ca63f9226130285e6791f62762be11bb360e7bc6bc5a61e1c83a635c5795 /usr/src/dolly/rts /usr/src/dolly/rts
+COPY /demos/rts/Dollyfile-rts-build 4590ca63f9226130285e6791f62762be11bb360e7bc6bc5a61e1c83a635c5795 /usr/share/licenses/7kaa /usr/share/licenses/7kaa
 EXPORTS TOOL seven-kingdoms
 REQUIRES HEADER cpp
 REQUIRES HEADER quickjs-runner

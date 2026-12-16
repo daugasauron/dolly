@@ -16,6 +16,7 @@
 #include <dolly/display.h>
 #include <dolly/input.h>
 #include <dolly/touch.h>
+#include <tina.h>
 #if SDL_VIDEO_DRIVER_X11
 #include "../x11/SDL_x11video.h"
 #endif
@@ -423,63 +424,49 @@ static void DollyWarpMouse(SDL_Window *window, int x, int y)
     if (!video->relative) SDL_SendMouseMotion(window, 0, SDL_FALSE, x, y);
 }
 
-/* Under a window manager (DOLLY_WINDOWS, which wm and the phone shell set for the programs they
- * start: demos/windows), each SDL window is a window of /dev/win (kernel/windows.c): its
- * framebuffer's changed rows go to its frame file, its events come from its events file as
- * input@0's records in the window's pixels. The manager holds the display, the input and the
- * fingers; the program holds none of them, so several programs, and several windows of one, share
- * the screen. The records beyond input@0's are demos/windows/win.h's. */
-enum { WIN_EVENT_CLOSE = 64, WIN_EVENT_BACK = 66, WIN_EVENT_SHOWN = 67 };
+/* Under a window manager (aretha@0's space variable, which wm and the phone shell set for the
+ * programs they start: demos/cher), each SDL window is a window of aretha@0 (host/aretha) in that
+ * space, through tina.h (demos/tina): its framebuffer's changed rows go to its frame file, its
+ * records come from its events file, input@0's records in the window's pixels and aretha's own. The
+ * manager holds the display, the input and the fingers; the program holds none of them, so several
+ * programs, and several windows of one, share the screen. */
 static SDL_bool dolly_windows;
 
 typedef struct {
-    int ctl, frame, events;
+    tina_window window;
     SDL_Surface *pixels;
 } DollyWin;
 
-static void DollyWinTitle(SDL_Window *window)
+/* The title as one line: a control byte would end the command or start another. */
+static void DollyWinTitleLine(SDL_Window *window, char *title, size_t capacity)
 {
-    DollyWin *data = window->driverdata;
-    char title[256];
-    /* One line: a control byte would end the command or start another. */
-    SDL_strlcpy(title, window->title ? window->title : "", sizeof(title));
+    SDL_strlcpy(title, window->title ? window->title : "", capacity);
     for (char *byte = title; *byte; ++byte)
         if ((unsigned char)*byte < ' ') *byte = ' ';
-    dprintf(data->ctl, "title %s\n", title);
 }
 
 static int DollyWinCreateWindow(_THIS, SDL_Window *window)
 {
     DollyWin *data = SDL_calloc(1, sizeof(*data));
-    char state[400], path[64];
-    ssize_t length;
+    char title[DOLLY_ARETHA_TITLE_SIZE];
     if (!data) return SDL_OutOfMemory();
-    data->frame = data->events = -1;
-    data->ctl = open("/dev/win/new", O_RDWR | O_CLOEXEC);
-    length = data->ctl < 0 ? -1 : read(data->ctl, state, sizeof(state) - 1);
-    if (length > 0) {
-        state[length] = 0;
-        SDL_snprintf(path, sizeof(path), "/dev/win/%llu/frame", (unsigned long long)SDL_strtoull(state, NULL, 10));
-        data->frame = open(path, O_WRONLY | O_CLOEXEC);
-        SDL_snprintf(path, sizeof(path), "/dev/win/%llu/events", (unsigned long long)SDL_strtoull(state, NULL, 10));
-        data->events = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
-    }
-    if (data->frame < 0 || data->events < 0) {
+    DollyWinTitleLine(window, title, sizeof(title));
+    if (tina_window_open(&data->window, title, window->w, window->h) < 0) {
         const int error = errno;
-        if (data->ctl >= 0) close(data->ctl);
-        if (data->frame >= 0) close(data->frame);
         SDL_free(data);
         return SDL_SetError("Dolly window: %s", strerror(error));
     }
     window->driverdata = data;
-    DollyWinTitle(window);
-    dprintf(data->ctl, "size %d %d\n", window->w, window->h);
     return 0;
 }
 
 static void DollyWinSetWindowTitle(_THIS, SDL_Window *window)
 {
-    DollyWinTitle(window);
+    DollyWin *data = window->driverdata;
+    char title[DOLLY_ARETHA_TITLE_SIZE], line[DOLLY_ARETHA_TITLE_SIZE + 8];
+    DollyWinTitleLine(window, title, sizeof(title));
+    SDL_snprintf(line, sizeof(line), "title %s", title);
+    tina_window_command(&data->window, line);
 }
 
 static void DollyWinDestroyFramebuffer(_THIS, SDL_Window *window)
@@ -494,9 +481,7 @@ static void DollyWinDestroyWindow(_THIS, SDL_Window *window)
     DollyWin *data = window->driverdata;
     if (!data) return;
     SDL_FreeSurface(data->pixels);
-    close(data->events);
-    close(data->frame);
-    close(data->ctl);
+    tina_window_close(&data->window);
     SDL_free(data);
     window->driverdata = NULL;
 }
@@ -507,14 +492,16 @@ static int DollyWinCreateFramebuffer(_THIS, SDL_Window *window, Uint32 *format, 
     SDL_FreeSurface(data->pixels);
     data->pixels = SDL_CreateRGBSurfaceWithFormat(0, window->w, window->h, 32, SDL_PIXELFORMAT_RGBA32);
     if (!data->pixels) return -1;
-    dprintf(data->ctl, "size %d %d\n", window->w, window->h);
+    if (tina_window_resize(&data->window, window->w, window->h) < 0)
+        return SDL_SetError("Dolly window size: %s", strerror(errno));
     *format = data->pixels->format->format;
     *pixels = data->pixels->pixels;
     *pitch = data->pixels->pitch;
     return 0;
 }
 
-/* The rows the rectangles cover, whole: they are the frame file's rows as they are. */
+/* The rows the rectangles cover, whole: they are the frame file's rows as they are (RGBA32's pitch
+ * is the width's four bytes, as tina's rows are). */
 static int DollyWinUpdateFramebuffer(_THIS, SDL_Window *window, const SDL_Rect *rects, int count)
 {
     DollyWin *data = window->driverdata;
@@ -522,34 +509,31 @@ static int DollyWinUpdateFramebuffer(_THIS, SDL_Window *window, const SDL_Rect *
     for (int i = 0; i < count; ++i) {
         const int top = SDL_max(rects[i].y, 0), bottom = SDL_min(rects[i].y + rects[i].h, data->pixels->h);
         if (top >= bottom) continue;
-        if (pwrite(data->frame, (Uint8 *)data->pixels->pixels + top * pitch, (bottom - top) * pitch, (off_t)(top * pitch)) < 0)
+        if (tina_window_rows(&data->window, top, bottom - top, (const Uint32 *)((Uint8 *)data->pixels->pixels + top * pitch)) < 0 ||
+            tina_window_damage(&data->window, 0, top, data->pixels->w, bottom - top) < 0)
             return SDL_SetError("Dolly window frame: %s", strerror(errno));
-        dprintf(data->ctl, "damage 0 %d %d %d\n", top, data->pixels->w, bottom - top);
     }
     return 0;
 }
 
-static void DollyWinDispatch(DollyVideo *video, SDL_Window *window, const dolly_input_event *event)
+/* aretha's records are input@0's where they are input (host/aretha/kernel.c asserts the layout). */
+static void DollyWinDispatch(DollyVideo *video, SDL_Window *window, const dolly_aretha_record *record)
 {
-    switch (event->type) {
-    case WIN_EVENT_CLOSE:
+    switch (record->type) {
+    case DOLLY_ARETHA_CLOSE:
         SDL_SendWindowEvent(window, SDL_WINDOWEVENT_CLOSE, 0, 0);
         break;
-    case WIN_EVENT_SHOWN:
-        SDL_SendWindowEvent(window, event->action ? SDL_WINDOWEVENT_SHOWN : SDL_WINDOWEVENT_HIDDEN, 0, 0);
+    case DOLLY_ARETHA_SHOWN:
+        SDL_SendWindowEvent(window, record->action ? SDL_WINDOWEVENT_SHOWN : SDL_WINDOWEVENT_HIDDEN, 0, 0);
         break;
-    case WIN_EVENT_BACK:
-        SDL_SendKeyboardKey(SDL_PRESSED, SDL_SCANCODE_AC_BACK);
-        SDL_SendKeyboardKey(SDL_RELEASED, SDL_SCANCODE_AC_BACK);
-        break;
-    case DOLLY_INPUT_EVENT_POINTER:
-    case DOLLY_INPUT_EVENT_SCROLL:
+    case DOLLY_ARETHA_POINTER:
+    case DOLLY_ARETHA_SCROLL:
         SDL_SetMouseFocus(window);
-        DollyDispatch(video, window, event);
+        DollyDispatch(video, window, (const dolly_input_event *)record);
         break;
     default:
         /* Keys, text, focus and the size the manager asks for are as the page's. */
-        DollyDispatch(video, window, event);
+        DollyDispatch(video, window, (const dolly_input_event *)record);
         break;
     }
 }
@@ -559,11 +543,11 @@ static void DollyWinPumpEvents(_THIS)
     DollyVideo *video = _this->driverdata;
     for (SDL_Window *window = _this->windows; window; window = window->next) {
         DollyWin *data = window->driverdata;
-        dolly_input_event events[16];
-        ssize_t length;
+        dolly_aretha_record records[16];
+        int count;
         if (!data) continue;
-        while ((length = read(data->events, events, sizeof(events))) > 0)
-            for (ssize_t i = 0; i < length / (ssize_t)sizeof(*events); ++i) DollyWinDispatch(video, window, &events[i]);
+        while ((count = tina_window_read(&data->window, records, SDL_arraysize(records))) > 0)
+            for (int i = 0; i < count; ++i) DollyWinDispatch(video, window, &records[i]);
     }
 }
 
@@ -578,7 +562,7 @@ static int DollyWinWaitEventTimeout(_THIS, int timeout)
     if (!ready) return -1;
     count = 0;
     for (SDL_Window *window = _this->windows; window; window = window->next)
-        if (window->driverdata) ready[count++] = (struct pollfd){((DollyWin *)window->driverdata)->events, POLLIN, 0};
+        if (window->driverdata) ready[count++] = (struct pollfd){((DollyWin *)window->driverdata)->window.events, POLLIN, 0};
     result = poll(ready, count, timeout);
     SDL_free(ready);
     return result > 0;
@@ -628,7 +612,7 @@ static SDL_VideoDevice *DollyCreateDevice(void)
         return NULL;
     }
     device->driverdata = video;
-    dolly_windows = SDL_getenv("DOLLY_WINDOWS") != NULL;
+    dolly_windows = SDL_getenv(DOLLY_ARETHA_SPACE_VARIABLE) != NULL;
     device->VideoInit = dolly_windows ? DollyWinVideoInit : DollyVideoInit;
     device->VideoQuit = dolly_windows ? DollyWinVideoQuit : DollyVideoQuit;
     device->CreateSDLWindow = dolly_windows ? DollyWinCreateWindow : DollyCreateWindow;
