@@ -105,6 +105,17 @@ until the round. Once it is in `headers`, tina's C side records it (one `.c` of 
 library, as clipboard's `client.c` does; a record in a header would repeat in every unit), so an
 image of /dev/win clients declares aretha@0 because its programs do (module-free-bases, measure 11).
 
+How a record reaches a program (programs/compiler.cpp `host_client_libraries`): cc links every
+`libdolly-*.a` of /usr/lib/dolly/process, and the linker pulls only the members a program
+references, so a program records exactly the modules it calls. A member that holds only the
+record is never pulled, and tina.h is all static inline, so it references none. Two shapes, to
+choose with the umbrella's Names (tina is aretha's one client):
+- tina's C functions become aretha@0's client (host/aretha/client.c, the manifest's `client`,
+  built into libdolly-aretha.a with the record), and tina.h declares them; or
+- tina.h stays inline and `tina_window_open` calls one small function of the archive whose member
+  holds the record.
+The first matches every other module's shape (a header and a client in the module's directory).
+
 ## Done when
 
 `<dolly/aretha.h>` is installed by `libdolly-aretha` and by nothing else; the kernel side compiles
