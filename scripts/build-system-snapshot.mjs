@@ -21,6 +21,7 @@ import { imageInputs, imageInputsMatch } from "../page/image-inputs.mjs";
 import { metadataJson, snapshotMetadata } from "./image-directory.mjs";
 import { ensureSnapshotPacks } from "./share-pages-snapshots.mjs";
 import { buildInOrder } from "./image-schedule.mjs";
+import { terminalPackage } from "../host/display/terminal.mjs";
 
 const projectDir = resolve(import.meta.dirname, "..");
 const planOnly = process.argv[2] === "--plan";
@@ -55,6 +56,8 @@ function schedule(image) {
   scheduled.add(image);
   for (const reference of graphs.get(image).artifacts) schedule(reference.image);
   images.push(image);
+  // An image a person opens runs with display@0's terminal (host/display/terminal.mjs), built beside it.
+  if (definitionByImage.get(image).parsed.entry && definitionByImage.has(terminalPackage)) schedule(terminalPackage);
 }
 for (const image of requestedImage === undefined ? definitions.map(definition => definition.image) : [requestedImage]) schedule(image);
 const { DOLLY_BUILD_ID } = await import("../dist/dolly-build-id.mjs");
