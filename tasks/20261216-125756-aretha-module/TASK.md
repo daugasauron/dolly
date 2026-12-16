@@ -4,15 +4,25 @@
 - PRIORITY: 590
 - TAGS: core,kernel,host-modules,aretha,overnight
 
-## State (16 December 2026, 22:25)
+## State (17 December 2026, 02:19)
 
-Source done on feature/aretha-module (work/aretha: b824d9292, the round's seed-stage pins, plus
-feature/cher-day 1d25b5baa) as 9639c7879: windows.c is host/aretha/kernel.c behind `boot` and
-`open_node`; kernel/ names no window or scanout; host/display/scanout.h; manifests, lists, docs.
-`build:runtime`'s image inputs unchanged: ab25934f…, before and after. The kernel sources pass
-`gcc -fsyntax-only -Wall -Werror` (wasm attributes aside). test:source: only the round's moving pins
-fail. Left: the kernel build and pin (step 9) and the tests, once round16 has passed and its pins are
-merged in (its images are this branch's base).
+On feature/aretha-module (work/aretha), built on the round's images (round16 is still running):
+9639c7879 the module, 11b382d2b the kernel built in Dolly and pinned (d7d37196), 05c7ccfc8 the loops,
+c20db83e5, 9863ec190 cher's pins, 27063c834 fix/round16-source, 19f97b57d dolly-docs' pins.
+- `build:runtime`: runtime bdaa5572…, image inputs ab25934f…, the same as before the change.
+- `--plan` on aretha's kernel reuses the round's llvm-build, mojo-llvm, rust and python; display@0's
+  `dolly-display-0.wasm` is byte-identical (13fc0f59…) to the round's.
+- `grep -rn 'dolly_window\|scanout\|/dev/win' kernel/` finds nothing.
+- test:source 488/488 (with fix/round16-source, which the round's own tree needs too).
+- Pass in Chrome and Firefox: core (alone; 120 s deadline once missed under load 25), display,
+  display-cursor, terminal, input-keys, touch, host-modules, hostile-kernel, clipboard, nena,
+  perimeter, pointer; and aretha itself: cher, workspaces, spaces, nest, phone-shell, surface,
+  whitney c-window, mojo-terminal's terminal (first pass, 01:24-01:51); 10x series of the changed
+  ones under way.
+- Left: sdl-cher, sdl2, whitney imgui (running); the X11 desktop tests and test:artifacts,
+  npm-browser once the round has built desktop and the whole catalog; merging the round's pins
+  (take the round's kernel and source pins, then repeat step 9).
+Evidence in work/evidence-2026-12-16/aretha (demos.txt, sdl.txt, core.txt, rerun.txt).
 
 ## Where to work
 

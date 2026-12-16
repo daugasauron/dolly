@@ -4,13 +4,15 @@
 - PRIORITY: 580
 - TAGS: tina,aretha,whitney,cher,overnight
 
-## State (16 December 2026, 22:25)
+## State (17 December 2026, 02:19)
 
-Source done on feature/aretha-module as 49e916348: demos/tina/tina.h (C and C++, gcc -Wall -Wextra
--Werror clean), launcher.c, bar.c and test/window.c on it, win.h deleted, whitney.h on aretha's
-record, the managers' default space from tina, demos/tina/tina.test.mjs (passes; fails on a changed
-number or field width, both checked), cher-build on libdolly-aretha with `-I tina`, aretha@0 on the
-five recipes. Left: the build of cher, cher-phone and terminal, then the tests, after round16.
+Built on aretha@0's kernel: cher-build (launcher, bar, the managers on tina), mojo-terminal, cher,
+cher-phone, terminal (9863ec190). The grep of the Done line finds only the allowed kinds (comments,
+session scripts' `export DOLLY_WINDOWS=`, man pages, spaces.c, windows.mojo). Tests in Chrome and
+Firefox: cher, workspaces, spaces, nest, phone-shell, surface, whitney c-window, the Mojo terminal
+pass; the 10x series, sdl-cher and whitney's imgui are running. tina.test.mjs is in test:source
+(488/488).
+Evidence in work/evidence-2026-12-16/aretha (demos.txt, sdl.txt, core.txt, rerun.txt).
 
 ## What tina is (the umbrella's Names)
 

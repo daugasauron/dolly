@@ -4,13 +4,14 @@
 - PRIORITY: 585
 - TAGS: core,host-modules,packages,aretha,overnight
 
-## State (16 December 2026, 22:25)
+## State (17 December 2026, 02:19)
 
-Source done in the same commit as the module (9639c7879): host/aretha/aretha.h (the protocol text
-moved from the kernel file; DOLLY_ARETHA_ROOT and _SPACE_VARIABLE; the record; the constants), in the
-manifest's `tools`; the kernel side asserts it against input@0's record; Dollyfile-libdolly-aretha;
-the core lists. aretha.h is in none of build/include, seed-include, libc-source. Left: the build of
-libdolly-aretha with the kernel, after round16.
+Built: libdolly-aretha (header only) on the round's system-build; cher-build, launcher and bar
+compile against `<dolly/aretha.h>` and tina.h in Dolly; `<dolly/aretha.h>` and tina.h compile as C
+and C++ in a session; nest takes DOLLY_ARETHA_SPACE_VARIABLE from the header (c20db83e5). The kernel
+side's assertions against input@0's record hold in the pinned kernel (d7d37196). Image inputs
+unchanged (ab25934f…); `--plan` rebuilds no toolchain. The tests: aretha-module's State.
+Evidence in work/evidence-2026-12-16/aretha (demos.txt, sdl.txt, core.txt, rerun.txt).
 
 ## Why the header is not in the manifest's `headers` yet
 
