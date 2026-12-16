@@ -1,0 +1,115 @@
+# Investigation: base and toolchain images free of host modules, so a module's change rebuilds only what uses it
+
+- STATUS: OPEN
+- PRIORITY: 620
+- TAGS: core,investigation,build,seed,images,architecture
+
+## State (16 December 2026, 22:03)
+
+Not started. The owner: "a large high priority investigation task. That will be one of the most
+crucial items, getting this right is the fundamental point of this whole project." An investigation
+first: measure, then decide, then one core round that rebuilds everything once. Part of
+`tasks/20261216-124202-modular-host-modules` (rule 5); `tasks/20261216-125756-seed-module-headers`
+is the part already proven and goes into the same round.
+
+## The goal
+
+"mojo, llvm, python etc do not need a display to compile the artifact, so they should be able to
+remain exactly the same even if the new/old display host modules are changed, avoiding A LOT of
+rebuild dependencies." With 100 modules, a module's header, client, kernel side or page side must
+reach only the images whose programs use that module.
+
+## What is known (round/seed-10, b824d9292)
+
+Three ways a module reaches an image that does not use it:
+1. The seed. Every module's header is in it (`libc/prepare.sh:47`, 40 files), packaged or not; the
+   clients of runtime, http and dso and threads@0's object too; `rdynamic.exports` and
+   `pthread.exports`; and every process contract is in the build ID (threads, dso, stack:
+   `scripts/write-build-id.mjs:12-14`). Any of these changes every image.
+2. The base images. `Dollyfile-system-tools:91` installs `Dollyfile-display` (the terminal library
+   from `ghostty-build`, which installs `libdolly-display` and `libdolly-input`; also the fonts and
+   `/etc/termcap`); `Dollyfile-system:19-21` installs `libdolly-display`, `-input`, `-threads`.
+   77 of 358 recipes are `FROM` system-tools (47) or system (30): llvm, mojo, python, rust, cmake
+   among them. Clean today: system-build, cc, core, kernel, zig-build.
+3. Declarations. `REQUIRES HOST display@0` on 113 recipes and input@0 on 112; 54 of the 113 are
+   packages without `ENTRY` (`llvm-build:4`, `mojo-compiler:4`). A recipe's host requirements are an
+   input of its image, and an installer must declare what its packages declare, so a declaration
+   spreads upward. `test/host-modules.test.mjs:15-44` expects the present sets (system and
+   system-tools with the terminal's; every image with `ENTRY` with display@0 and input@0).
+Also: the kernel's generic module struct has the terminal's fields (`kernel/process-kernel.h:41-42`,
+read by `kernel/dolly.c`).
+
+## Measure first (no change yet; scripts in the scratchpad, results in this task)
+
+1. The graph, from the recipes as `scripts/dollyfile-graph.mjs` loads them: for every module
+   package (`libdolly-*`, `display`, `html`, `stack-wrap`, `curl`, `nena`) and for every
+   `REQUIRES HOST` line, the images whose closure holds it and through which edge (`FROM`, `INSTALL`,
+   `USE`, `COPY`). A table: module by image count, split into "its programs call the module" and
+   "inherited from a base".
+2. Which images truly need a terminal. An image needs display@0 and input@0 when a person types at
+   it: it has an `ENTRY`, or is installed into one that has. For each of the 54 packages without
+   `ENTRY` that declare display@0: which row forces the declaration (an `INSTALL` of
+   `Dollyfile-display`, a `USE`, a program that records `display@0` in `dolly.host`), and does any
+   of its own programs record it. Read the records with `host/requirements.mjs`
+   (`executableHostRequirements`) over each image's snapshot.
+3. What a build step itself uses of the base's terminal files. A build runs with the runtime and
+   the `build` modules only (http, threads, dso, stack), never display@0. So the question is files:
+   which recipes' steps read `/usr/lib/libdisplay.so`, `/etc/termcap`, the fonts under
+   `/usr/share/fonts`, or `<dolly/display.h>` and `<dolly/input.h>` from the base rather than from
+   their own `USE`. Find them by building system-tools and system without those rows in a scratch
+   tree and running `npm run image -- IMAGE --plan`, then the real builds of a sample: llvm-cc,
+   mojo-compiler, python, rust-build, cmake, less, emacs, neovim, ghostty-gtk, sdl2.
+4. Which tests boot a base or toolchain image at a terminal (`browserTest(..., { image: "system" })`
+   is in most of `test/*-browser.mjs`): count them, and decide what they boot afterwards.
+5. The cost of the round and of a later header change, before and after, as numbers: images rebuilt
+   by an edit to `host/display/display.h`, to `host/gpu/gpu.h`, to `host/threads/threads.h`, today
+   (all 358, through the seed) and in the proposed shape.
+
+## The options to weigh
+
+- **A. Leaf terminals.** system-build, system-tools and every toolchain or library package declare
+  `runtime@0` and what their steps run (threads, dso, http). An image a person opens installs
+  `display` itself and declares display@0 and input@0. `system` either becomes that leaf (the
+  terminal over system-tools) or loses its role to `default`.
+- **B. A split base.** system-tools stays as it is for images people open; a new terminal-free base
+  for everything that only builds. Smaller diff to recipes, two bases to keep alike.
+- **C. A terminal that is no build input.** The terminal library arrives when an image is opened,
+  through a package installed at start (amy, nena), and is in no image's closure. The largest
+  change; it moves the terminal toward the Mojo terminal (`tasks/20261215-132930-mojo-terminal`),
+  which is a program, not a resident plugin.
+For each: recipes changed, images whose bytes change, the tests' expectations, and what a user sees
+when opening a toolchain image (`/llvm-cc/` today opens a shell).
+
+## Risks to settle with evidence
+
+- Builds that assume a terminal's files in their base: termcap users (8 recipes name it), configure
+  scripts that probe a terminal, fonts.
+- Images that are both a toolchain and something people open (python, mojo, rust, go): they need a
+  leaf of their own or an `ENTRY` rule.
+- `REQUIRES HOST` and the installer rule: removing a declaration from a package must not leave an
+  installer declaring a module nothing in it uses, and a program that records `display@0` must still
+  be refused where the session lacks it.
+- threads, dso and stack are the compiler's own (`cc -pthread`, `-rdynamic`, `stack-wrap`): decide
+  what stays a process contract in the build ID and why (rule 6), and whether threads@0's and dso@0's
+  clients stay in the seed.
+- The fixed point: system-build changes, so every compiler is rebuilt and the seed's compiler and
+  kernel are pinned again (`scripts/round.sh`, the `compiler` stage if the libc tree changes).
+- Saved sessions and published versions are not affected (a session names its image's build), but
+  the npm sandboxes' module lists are (`config/npm-images.txt`, `scripts/package-npm.mjs:158-161`).
+- The terminal fields in the kernel's module struct: generic hooks or a "terminal" role the table
+  names; in the same round or after it (kernel only, no image).
+
+## The deliverable
+
+In this task: the measured tables, the chosen option with its reasons, the list of recipe and test
+changes, and the rules for 100 modules made final in the umbrella (rule 5's exact line for a
+terminal, rule 6's list). Then implementation tasks small enough to verify one by one with targeted
+builds (AGENTS.md: the round confirms, it does not search), batched into ONE core round together with
+`seed-module-headers` and whatever else waits for a round. It rebuilds everything once.
+
+## Done when
+
+The tables are here; the option is chosen and written into the umbrella's rules; the implementation
+tasks exist with their targeted checks; and, after the round, an edit to `host/display/display.h`,
+`host/input/input.h` or `host/aretha/aretha.h` makes `npm run image -- IMAGE --plan` rebuild nothing
+for llvm-cc, mojo-compiler, python, rust-build, zig-build and cmake.

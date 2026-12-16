@@ -1,0 +1,142 @@
+# aretha@0: the window system as a host module, its kernel side out of kernel/ behind generic boot and open hooks
+
+- STATUS: OPEN
+- PRIORITY: 590
+- TAGS: core,kernel,host-modules,aretha,overnight
+
+## State (16 December 2026, 22:03)
+
+Not started. Tonight's first task of `tasks/20261216-124202-modular-host-modules` (the rules and the
+names are there). A move of code and two generic hooks: no behaviour changes, `/dev/win` and
+`DOLLY_WINDOWS` keep their spelling. Rebuilds the kernel image only. Its kernel build is shared with
+`tasks/20261216-125756-aretha-header`: make both tasks' source edits, then build the kernel once.
+
+## Where to work
+
+A new worktree and branch (`feature/aretha-module`) from round/seed-10 with feature/cher-day merged
+(`git merge --no-ff`; its two commits 0e436b34c and 1d25b5baa are not in the round). Not in
+work/night-1201, where the round runs. main lacks the Mojo stack. When the round ends and pins its
+own kernel ("Seeds: pinned"), merging it conflicts in `config/source-pins.sh` and `Dollyfile-kernel`:
+take the round's, then repeat step 9 (the kernel is a function of the merged sources).
+
+First action, before any edit: `npm run build:runtime` in that tree and keep its last line,
+`dolly: runtime sha256:… ; image inputs sha256:…`. The image inputs must be the same after every step
+below. If they differ, something reached the seed: stop and find it (`git status`,
+`build/seed-include`, `build/libc-source/dolly-include`, `build/process-seed`).
+
+## Steps
+
+Nothing in this task touches a file that is an image's source (no `demos/cher/*.c`, `*.mojo`,
+`win.h`, no recipe, not `demos/sdl2/SDL_dollyvideo.c`): their comments that name `kernel/windows.c`
+are fixed by the tasks that rebuild those images.
+
+1. `git mv kernel/windows.c host/aretha/kernel.c`. In it:
+   - `dolly_windows_boot` becomes `static int boot(void)`, unchanged inside.
+   - `dolly_window_open(int kernel_fd, uint32_t flags, stream)` becomes
+     `static int open_node(int pid, ino_t node, uint32_t flags, dolly_kernel_socket **stream)`: the
+     `fstat` goes (the kernel passes the node), `opened.st_ino` becomes `node`, `pid` is unused.
+     The guard `root.new_node == 0` stays.
+   - `#include "display/scanout.h"` (step 2) for the two scanout calls.
+   - At the end: `const dolly_kernel_module dolly_aretha_kernel = {0, .boot = boot, .open_node = open_node};`
+     The leading `0` is read by `test/host-modules.test.mjs` ("no two contracts claim one process
+     operation number": a first initializer `0` with no second is a module without operations).
+   - The file's head comment stays for now; `aretha-header` moves the protocol's text to the header.
+2. New `host/display/scanout.h`: the two declarations and their comment from
+   `kernel/process-kernel.h:183-186` (`dolly_display_scanout_buffer`, `dolly_display_scanout_present`).
+   `host/display/kernel.c` includes `"scanout.h"`; its comment at :500 names `host/aretha/kernel.c`.
+   `host/display/module.json` gets `"files": ["scanout.h"]`. This is display's kernel API for another
+   module's kernel side (rule 2). `files` are not in `DOLLY_DISPLAY_ABI_DIGEST`
+   (`scripts/generate-abi-constants.mjs:89-103` hashes `headers` only): after `build:runtime`,
+   `git diff host/display/display-abi.h host/display/abi.mjs` is empty.
+3. `kernel/process-kernel.h`:
+   - `dolly_kernel_module` gets two members at its end (the other modules initialize by position):
+     ```c
+     /* Once at boot, after the modules' device files are made: what the module makes in /dev
+      * itself (dolly_kernel_make_device), such as a directory whose files come and go. Zero, or a
+      * negative errno, which ends the boot. */
+     int (*boot)(void);
+     /* An open of a file that is no module's device_file, by its node: 1 with the stream if the
+      * node is this module's (held once, for the caller to release when placed), 0 if it is not,
+      * or a negative errno. */
+     int (*open_node)(int pid, ino_t node, uint32_t flags, struct dolly_kernel_socket **stream);
+     ```
+   - Delete :178-186 (the windows' and the scanout's declarations). Reword :43-44 (drop "as
+     dolly_window_open does") and :173-175 (drop "and the windows' directory").
+4. `kernel/process-kernel.c`:
+   - `dolly_kernel_devices_boot` (:234): after the device files, a second loop calls each module's
+     `boot` and returns its first non-zero status; `return 0`.
+   - `device_open` (:246): after the `device_file` loop, a loop over the modules with `open_node`,
+     passing `opened.st_ino`, returning the first non-zero answer; `return 0`.
+   No other line of `kernel/` changes. Then `grep -rn 'dolly_window\|scanout\|/dev/win' kernel/`
+   finds nothing (`kernel/fs.c` keeps its own word window, of bytes).
+5. `host/runtime/module.json:14`: remove `"../../kernel/windows.c"`.
+6. New `host/aretha/module.json`:
+   ```json
+   {
+     "name": "aretha",
+     "version": 0,
+     "gives": "windows as files: a program's pixels and events, shown by a window manager",
+     "fixed": "its windows are kernel state: the page has nothing to switch",
+     "dependencies": ["runtime@0", "display@0"],
+     "imports": [],
+     "host": "aretha.mjs",
+     "contracts": [],
+     "process": [],
+     "headers": [],
+     "kernel": ["kernel.c"],
+     "client": []
+   }
+   ```
+   `display@0` because the kernel side calls display's scanout. No `phase`: its Worker side has no
+   `start`. Check `gives` and `fixed` against nena's record sizes (`test/host-modules.test.mjs`).
+7. New `host/aretha/aretha.mjs`, a comment and `export {};`: aretha@0 has no page side; its windows
+   are files in kernel memory, which a manager presents through display@0's lease or gpu@0's
+   surfaces. (`host` is not optional: the umbrella's findings.)
+8. `host/manifests.mjs:4-5`: add `"aretha"` after `"clipboard"`. `scripts/package-npm.mjs:46`: add
+   `"aretha"` to `runtimeModules` (its manifest travels with the kernel that implements it, in the
+   `dolly` package; it is no device module with code of its own). Docs, each a few lines:
+   `host/README.md` (the kernel-side bullet gains `boot` and `open_node`), `docs/host-modules.md` (a
+   row for aretha; a first "Rules" section from the umbrella), `docs/kernel.md` (the table at :23-30),
+   `docs/display.md:62-66` (the section says aretha@0 and `host/aretha/kernel.c`, and gains
+   `/dev/win/space` from the kernel file's head comment), `docs/browser-boundary.md` (a row: no
+   import, no page code, no mailbox). Check `docs/npm.md` and `docs/embedding.md` for a list of the
+   `dolly` package's modules (memory: docs are functional, tests read them).
+9. Build and pin the kernel, once for this task and `aretha-header`:
+   ```sh
+   npm run build:runtime                 # the same image inputs as the first action
+   npm run test:source
+   DOLLY_BUILD_IMAGES=kernel npm run image   # Dollyfile-kernel: its kernel.tar pin changes
+   node scripts/pin-seed-kernel.mjs      # config/source-pins.sh: DOLLY_SEED_KERNEL_URL, _SHA256
+   npm run build:runtime                 # the same image inputs; a new runtime ID
+   npm run image -- cher --plan          # nothing to rebuild
+   npm run image -- llvm-cc --plan       # nothing to rebuild
+   npm run test:artifacts
+   ```
+   The pinned kernel exists only in this tree's `.cache/dolly-seed-kernel-SHA256.wasm` until a
+   release carries it: copy it into the `.cache` of any tree that takes these commits.
+
+## Verify (headless; unset DISPLAY except for the GPU tests' own display)
+
+- `node test/core-browser.mjs`.
+- The device files and the terminal, each alone in Chrome and Firefox: `test/display-browser.mjs`,
+  `display-cursor-browser`, `terminal-browser`, `clipboard-browser`, `input-keys-browser`,
+  `pointer-browser`, `touch-browser`, `host-modules-browser`, `nena-browser` (its list gains aretha),
+  `perimeter-browser`, `hostile-kernel-browser`, `npm-browser`.
+- aretha itself: `npm run test:demos -- cher whitney mojo-terminal` (spaces-browser and nest-browser
+  open dynamic nodes; surface-browser and the tests that run `solo` use the scanout), and
+  `demos/sdl2/test/sdl2-browser`, `demos/cher/test/sdl-cher-browser` (SDL windows under wm).
+- display@0's X11 path unbroken: `demos/desktop/test/desktop-browser`, `desktop-clipboard-browser`,
+  `desktop-focus-keys-browser`.
+- Before merging: `npm run test:browser`, `npm run test:demos`.
+
+A test that fails is run on the base commit first: the round under way may already know it.
+
+## Done when
+
+- `kernel/` has no line naming `/dev/win`, a `dolly_window` function or display's scanout; `host/aretha/` holds the
+  kernel side and the manifest; the table reaches it through `boot` and `open_node`.
+- `build:runtime` prints the image inputs of the first action; `--plan` rebuilds nothing for cher and
+  llvm-cc; only `Dollyfile-kernel`, `config/source-pins.sh` and sources changed.
+- The tests above pass in both browsers; display@0's digest is unchanged.
+- Committed on the branch with the pins, the evidence (the two build:runtime lines) in this task's
+  closing section.

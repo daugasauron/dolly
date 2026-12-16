@@ -1,0 +1,94 @@
+# libdolly-aretha: one header for aretha@0's protocol (records, ctl lines, the space's files)
+
+- STATUS: OPEN
+- PRIORITY: 585
+- TAGS: core,host-modules,packages,aretha,overnight
+
+## State (16 December 2026, 22:03)
+
+Not started. Tonight's second task of `tasks/20261216-124202-modular-host-modules`, on the branch of
+`tasks/20261216-125756-aretha-module` and sharing its kernel build (that task's step 9): write this
+header before building the kernel, so the kernel is built and pinned once. Rebuilds the kernel image
+and makes one new package; no existing image.
+
+## Why the header is not in the manifest's `headers` yet
+
+`libc/prepare.sh:47` copies every file of `build/include/dolly/` into the seed (the umbrella's
+findings), and `build/include/dolly/` is every manifest's `headers`. A header added there tonight
+would change the image inputs and rebuild every image. So until the core round
+(`tasks/20261216-125756-seed-module-headers`, which then moves it), `aretha.h` is named in the
+manifest's `tools`: those files are published at their checkout path for a package's `SOURCE` rows
+(`scripts/host-modules.mjs:15`) and are not staged for the seed. The kernel side includes it as
+`"aretha.h"`, from its own directory (`Dollyfile-kernel`'s tar takes `host/*/*.h`).
+
+## Steps
+
+1. New `host/aretha/aretha.h`, guarded, C and C++, including only `<stdint.h>` (rule 3: no other
+   module's header). It is the one definition of the protocol; its head comment is the text now at
+   the top of `host/aretha/kernel.c` (the files of a space, each ctl line, the state line, the
+   manager's lines, `scanout`, `/dev/win/space`), which leaves the kernel file. It defines:
+   - `DOLLY_ARETHA_ROOT "/dev/win"` and `DOLLY_ARETHA_SPACE_VARIABLE "DOLLY_WINDOWS"`: the root space,
+     and the environment variable that names the space a program's windows go to. These two lines
+     are the only place the two spellings stay (their rename: `tasks/20261216-125756-aretha-names-sdl`).
+   - The record, 128 bytes, laid out as input@0's `dolly_input_event`, with tina's field names:
+     ```c
+     typedef struct {
+       uint32_t type, action, modifiers, flags;
+       int32_t x, y;
+       uint32_t a; /* A POINTER's contact (0 the mouse); a RESIZE's scale in thousandths (0 unknown). */
+       uint32_t b; /* A POINTER's pressure in thousandths (0 unknown). */
+       uint16_t key_length, code_length, text_length, zero;
+       unsigned char data[88]; /* key, code and text back to back, UTF-8. */
+     } dolly_aretha_record;
+     ```
+     with a static assertion of its size (`_Static_assert` in C, `static_assert` in C++, as
+     `host/input/input.h:68-76` does).
+   - `enum` constants (hand-written; aretha@0 has no Wasm boundary, so no WAT):
+     types `DOLLY_ARETHA_KEY = 1`, `_TEXT = 2`, `_FOCUS = 4`, `_POINTER = 6`, `_SCROLL = 7`,
+     `_DROPPED = 11`, `_RESIZE = 12`, `_CLOSE = 64`, `_FRAME = 65`, `_SHOWN = 67` (a comment: 66 and 68
+     are retired; an unknown type is ignored); actions `DOLLY_ARETHA_RELEASE = 0`, `_PRESS = 1`,
+     `_REPEAT = 2`, `_MOVE = 2`; `DOLLY_ARETHA_PRIMARY = 1` (a POINTER's flags); the modifiers
+     `DOLLY_ARETHA_SHIFT = 1`, `_CONTROL = 2`, `_ALT = 4`, `_META = 8`; sizes
+     `DOLLY_ARETHA_RECORD_SIZE = 128`, `DOLLY_ARETHA_TITLE_SIZE = 256`, `DOLLY_ARETHA_STATE_SIZE = 344`
+     (the longest state line) and the size bounds 1 to 65535.
+   Names and meanings are `demos/tina/tina/windows.mojo:19-35`'s; the grammar is the kernel file's.
+2. `host/aretha/kernel.c` includes `"aretha.h"` and uses it: `DOLLY_ARETHA_ROOT` in `space_path` and
+   `boot`, the title and state sizes in place of its own enum, and `DOLLY_ARETHA_CLOSE` with
+   `sizeof(dolly_aretha_record)` in `handle_close` (today `unsigned char close_record[128] = {64}`).
+   It also includes `<dolly/input.h>` and asserts at compile time that the record is input@0's:
+   equal size, equal `offsetof` of `x`, `a` (`reserved`), `key_length` and `data`, and equal numbers
+   for KEY, TEXT, FOCUS, POINTER, SCROLL, DROPPED and RESIZE (`DOLLY_INPUT_EVENT_SURFACE`). That is
+   where the shared layout is pinned, once, with no header depending on another.
+3. `host/aretha/module.json`: add `"tools": ["aretha.h"]` and `"package": "libdolly-aretha"`.
+4. New `Dollyfile-libdolly-aretha`, as `Dollyfile-libdolly-threads` (header only):
+   `PACKAGE libdolly-aretha`, `REQUIRES HOST runtime@0`, the same `FROM /Dollyfile-system-build` row,
+   `REQUIRES HEADER libc`, `SOURCE /host/aretha/aretha.h SHA /usr/include/dolly/aretha.h`,
+   `EXPORTS HEADER aretha /usr/include/dolly/aretha.h`, and a comment saying what it is.
+5. The lists a new core package joins: `test/dolly.artifacts.mjs` (`corePrograms`:
+   `["libdolly-aretha", "/usr/include/dolly/aretha.h"]`), `README.md:101-107` (the core-image list),
+   `config/npm-images.txt` (beside the other `libdolly-` lines), `docs/packages.md` if it lists them.
+   `npm run lint:dollyfiles` and `npm run test:source` name any other.
+6. Build, in the module task's step 9 order:
+   ```sh
+   npm run build:runtime                          # the same image inputs as before any edit
+   npm run test:source
+   DOLLY_BUILD_IMAGES=kernel,libdolly-aretha npm run image
+   node scripts/pin-seed-kernel.mjs
+   npm run build:runtime                          # the same image inputs
+   npm run test:artifacts
+   ```
+   Commit the pins the builds wrote (`Dollyfile-kernel`, `Dollyfile-libdolly-aretha`,
+   `config/source-pins.sh`).
+
+## Verify
+
+- The module task's tests (the kernel is the same build).
+- The package: in a `system` session with `libdolly-aretha` installed, a C file that includes
+  `<dolly/aretha.h>` alone compiles as C and as C++ (`cc -c`, `c++ -c`).
+- `ls build/seed-include/dolly build/libc-source/dolly-include/dolly | grep aretha` prints nothing.
+
+## Done when
+
+`<dolly/aretha.h>` is installed by `libdolly-aretha` and by nothing else; the kernel side compiles
+against it and against input@0's header with the assertions; the image inputs are unchanged; no
+existing image is rebuilt (`npm run image -- cher --plan`, `-- llvm-cc --plan`).

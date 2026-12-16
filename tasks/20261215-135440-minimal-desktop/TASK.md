@@ -4,12 +4,18 @@
 - PRIORITY: 600
 - TAGS: design,desktop,display,window-system,mojo,aretha
 
-## State (15 December 2026, 13:54)
+## State (16 December 2026, 22:03)
 
-A design audit, no code. The full document is `work/desktop-design-2026-12-15.md` on the machine
-that wrote it (audit tables, the contract with every file, line and record, the Mojo layers). This
-task holds its summary, the plan and the owner's questions. Waiting for the owner on Q1 to Q8;
-nothing is built.
+The design audit below stands as the contract's reasoning (v0, the eight changes, the owner's
+questions). What it calls "Where things live" is replaced by the owner's decisions of 16 December,
+in `tasks/20261216-124202-modular-host-modules` (Names): the window system is the host module
+aretha@0 (`host/aretha/`, no longer `kernel/windows.c`), its protocol is one header
+(`<dolly/aretha.h>`), the bindings every program needs are tina (C and Mojo), whitney is what apps
+draw with and cher is the managers. The code since the audit (the Mojo managers, tina, whitney,
+spaces, `surface HANDLE`) is on round/seed-10 and feature/cher-day. Still open here: the owner's
+Q1 to Q8, and the contract written into docs/display.md, which
+`tasks/20261216-125756-aretha-module` starts (it adds `/dev/win/space`). The full document is
+`work/desktop-design-2026-12-15.md` on the machine that wrote it.
 
 ## The owner (15 December 2026)
 
