@@ -112,6 +112,14 @@ Scripts (work/night-2026-12-09/bases/, not in git): `graph.py` (closures over ev
    none records display@0. The bases' and toolchains' display@0 is their terminal's `ENTRY` and the
    rule that an installer declares what it installs, not anything their programs call.
 
+10. The terminal's files in recipes (grep): /etc/termcap is display's own `FILE`; less, emacs, tmux,
+    zsh, xterm and libterminfo name termcap, and of them only less reads /etc/termcap (at run time,
+    from its image's terminal), none at build time. libdisplay.so: display and ghostty-build only;
+    `<dolly/display.h>` and `<dolly/input.h>` outside their packages: raylib alone (its own `USE`s).
+    Fonts under /usr/share/fonts: display, ghostty-build, dmenu, icewm, gtk-runtime, urw-base35-fonts,
+    imagemagick, ladybird, noto-sans-jp, whitney-fonts (each its own or installs a font package).
+    Measure 3's scratch builds should confirm it; the grep finds no build step that needs the base's.
+
 Next: measure 2 over the 54 packages without `ENTRY` that declare display@0 (most are GTK, SDL2,
 X and Godot programs); measure 3 needs scratch builds after the round.
 
