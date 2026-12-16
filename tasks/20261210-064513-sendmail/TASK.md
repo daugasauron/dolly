@@ -13,9 +13,11 @@ URL and the token file in ~/.config/sendmail (or SENDMAIL_CONFIG). Built on roun
 (work/sendmail). demos/sendmail/test/sendmail-browser.mjs against a stand-in JMAP server (no mail
 sent): the upload without Bcc, the Sent mailbox, the identity matching From, the envelope (5 rcptTo),
 an argument recipient, a wrong token refused with a message; and a policy without Authorization
-among its credential headers keeps the token from the server. Passes in Chrome and Firefox; the
-10-run series is under way (work/evidence-2026-12-16/sendmail-series). Left: Gmail and Graph
-(tokens made outside: a try, not to keep); one real send only if the owner asks. The owner asked on 10 December whether Dolly can send email and what the
+among its credential headers keeps the token from the server. Passes in Chrome and Firefox, 10 of
+10 runs, both browsers and both cases each (work/evidence-2026-12-16/sendmail-series, 05:54-06:29).
+Merged into main (its next round builds the package). Left: Gmail and Graph
+(tokens made outside: a try, not to keep); `git send-email` through it (its sendemail.smtpServer
+set to /usr/bin/sendmail); one real send only if the owner asks. The owner asked on 10 December whether Dolly can send email and what the
 lowest-level mechanism would be, then: "Add sendmail as a tatr task."
 
 Ranked up on 15 December (the backlog audit): an agent that can send what it made is the kind of
