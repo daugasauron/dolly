@@ -4,6 +4,25 @@
 - PRIORITY: 560
 - TAGS: core,seed,host-modules,build
 
+## State (17 December 2026, 05:30)
+
+Steps 1 and 2 done on fix/seed-module-headers (off round/seed-10 at 7980383f4), checked as "Check
+before the round" asks, in work/seed-headers (evidence-2026-12-16/seed-headers-build.log):
+- The set, read from the sources: the libc port, mimalloc and the clients the seed builds
+  (libc/runtime.c, http's and dso's clients and ffi.c, threads@0's) include, with what those
+  headers include, 14 `<dolly/…>` headers: build/seed-include's less image-abi.h, plus threads.h and
+  threads-abi.h. libc/prepare.sh copies build/seed-include's (13) and threads@0's two.
+- `build:runtime`: image inputs b75c8f5d (round 16) → e8ee7749, once; the seed holds 15 headers
+  under /usr/src/libc/dolly-include/dolly/ (was 40). host/display/display.h touched: image inputs
+  still e8ee7749.
+- Built on the new seed: system-build, make, zlib, curl, cc, git-http, each BYTE-IDENTICAL to the
+  round's build of it on the 40-header seed: the dropped headers were never compiled against.
+- The seed test (test/dolly.artifacts.mjs) asserts that the libc's tree holds a module's header only
+  if the module has no package, threads@0's aside: it fails on round 16's seed (display.h) and
+  passes on this one.
+Left: step 3 (aretha.h to `headers`, with its program record: aretha-header's last section), step
+4 (http's package; dso's decision), step 5's sentences; then into the next core round.
+
 ## State (16 December 2026, 22:03)
 
 Found on 16 December while planning `tasks/20261216-124202-modular-host-modules`; not started. It
