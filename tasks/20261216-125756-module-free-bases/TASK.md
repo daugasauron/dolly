@@ -160,6 +160,45 @@ its own records them). To measure before choosing: how the packages@0 install-at
 carry the terminal: never into a build Worker, always into an opened session, and
 what `scripts/package-npm.mjs` and the npm sandboxes would ship.
 
+## Decided (owner, 17 December 08:18): C, the terminal arrives at open time
+
+display@0 brings its own terminal, as it brings its page side: no image's closure holds it, and
+a change to it rebuilds nothing. Declarations follow A's rule. Implementation on
+feature/terminal-at-open (off fix/seed-module-headers, the same round):
+
+1. display@0's Worker side (`host/display/display.mjs`) lays the terminal into every session it runs
+   in, in the modules' `imageRestored({ files })` hook (after the image or saved session is
+   restored, before its environment): the `display` package of the page's own image directory
+   (its catalog record by name, read and checked as packages@0 reads one:
+   `loadPackagedSnapshotMetadata`, `packagedSystemSnapshot`), its files written over the image's
+   (`files.write`: fonts, licences, `/etc/termcap`), and `libdisplay.so`'s bytes kept. `start`
+   compiles those bytes as the kernel plugin. No package, a clear failure.
+2. The kernel no longer reads the library: `dolly_display_prepare`, `_module_address`,
+   `_module_size` and `DOLLY_DISPLAY_LIBRARY` go (`host/display/kernel.c`,
+   `dolly-display-0.wat`); Wasm no longer names the bytes the page compiles. `Dollyfile-display`
+   drops its `EXPORTS ENV` and `EXPORTS LIB` (nothing links it).
+3. Recipes: no `INSTALL /Dollyfile-display` anywhere (37 recipes: system-tools, rust-sdk, default,
+   the leaves); system drops `libdolly-display` and `-input`; gtk-build keeps its three (GTK's
+   backend calls them).
+4. Declarations: an image with an `ENTRY` declares display@0 and input@0 (a person types at it);
+   a package declares only what its programs record (measure 11); an installer declares its
+   packages' recorded requirements, not an `ENTRY`'s terminal. `test/host-modules.test.mjs` follows.
+5. Tests that compile against `<dolly/display.h>` or `<dolly/input.h>` in `system`
+   (host-modules-browser, phone-browser) install those clients themselves, as pointer-browser does.
+6. npm: the `display` package ships wherever an image directory is packaged
+   (`scripts/package-npm.mjs`).
+7. Docs: `docs/display.md`, `docs/host-modules.md` (rule 5's line), `docs/browser-boundary.md`
+   (display's page side reads one package of its own directory).
+
+The five programs that read the terminal's font "which every image has" (cher's text.c, cyndi,
+slopyard, system-monitor, amy-gui) read it at run time, in a session with display@0, where the
+laid terminal provides it; no build step reads it (measure 10).
+
+Checks: after an edit to `host/display/display.h`, `npm run image -- IMAGE --plan` rebuilds nothing
+for llvm-cc, mojo-compiler, python, rust-build, zig-build and cmake; targeted builds of
+system-tools, system and default; terminal, display, core, host-modules, phone, a saved session
+reopened, an npm sandbox, in both browsers.
+
 ## The options to weigh
 
 - **A. Leaf terminals.** system-build, system-tools and every toolchain or library package declare
