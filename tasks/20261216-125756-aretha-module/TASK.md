@@ -21,7 +21,9 @@ c20db83e5, 9863ec190 cher's pins, 27063c834 fix/round16-source, 19f97b57d dolly-
   ones under way.
 - Pass in Chrome and Firefox (02:19-02:38): whitney imgui, sdl-cher (imgui-demo under wm and
   phone-shell, X under wm), sdl2.
-- Left: the X11 desktop tests and test:artifacts,
+- display@0's X11 path, pass in Chrome and Firefox (03:27-03:42): desktop, desktop-clipboard,
+  desktop-focus-keys (the first two once more after galculator and GridCraft were registered).
+- Left: test:artifacts,
   npm-browser once the round has built desktop and the whole catalog; merging the round's pins
   (take the round's kernel and source pins, then repeat step 9).
 Evidence in work/evidence-2026-12-16/aretha (demos.txt, sdl.txt, core.txt, rerun.txt).
