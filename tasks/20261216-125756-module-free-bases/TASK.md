@@ -121,6 +121,15 @@ Scripts (work/night-2026-12-09/bases/, not in git): `graph.py` (closures over ev
     terminal font (Iosevka, display's) is found: a run-time need, met by whatever leaf opens them.
     The grep finds no build step that needs the base's terminal files; measure 3's builds confirm.
 
+11. Measure 2 over packages that declare display@0 (02:30, new-seed builds): sdl2 over cmake-build
+    holds no program that records it (a library: its programs' links record it); imgui-demo, fingers,
+    Xsdl and gpu-window do (with input, audio, touch; gpu-window gpu@0 too); cher-build's wm, solo and
+    phone-shell record display@0 (their leases and scanout), launcher and bar nothing. No program
+    records aretha@0: `<dolly/aretha.h>` and tina.h are headers without a `dolly.host` record, so under
+    the declaration rule above an image of /dev/win clients could not declare aretha@0. aretha needs a
+    record of its own (tina.h's, as the client libraries of the other modules carry one) before that
+    rule is made final.
+
 Next: measure 2 over the 54 packages without `ENTRY` that declare display@0 (most are GTK, SDL2,
 X and Godot programs); measure 3 needs scratch builds after the round.
 
