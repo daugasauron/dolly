@@ -8,11 +8,14 @@ extends Control
 const Look := preload("res://look.gd")
 const ROW := 26.0
 const WIDE := 320.0
+const PICTURES := ["png", "jpg", "jpeg", "webp", "bmp", "gif", "tif", "tiff"]
 
 var main: Node
 var entries: Array = [] # [path, name, bytes], newest first
 var preview: ImageTexture
 var previewed := ""
+var converting := [] # [ffmpeg's pid, the picture] while it makes a preview Godot can read
+var unreadable := {} # pictures ffmpeg could not read either
 var listed := 0.0
 
 
@@ -26,6 +29,15 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not visible:
 		return
+	if not converting.is_empty() and not OS.is_process_running(converting[0]):
+		var picture: String = converting[1]
+		converting = []
+		if FileAccess.file_exists(beside(picture) + ".part"):
+			DirAccess.rename_absolute(beside(picture) + ".part", beside(picture))
+		else:
+			unreadable[picture] = true
+		if picture == previewed:
+			show_preview(picture)
 	listed += delta
 	if listed > 1.0:
 		refresh()
@@ -88,13 +100,29 @@ func _gui_input(event: InputEvent) -> void:
 			main.say("The page offers %s, at its bottom left." % path.get_file())
 		elif path.ends_with(".json"):
 			main.show_plan(path)
-		elif path.get_extension().to_lower() in ["png", "jpg", "jpeg", "webp"]:
-			var image := Image.load_from_file(path)
-			preview = null if image == null else ImageTexture.create_from_image(image)
-			previewed = path
-			size.y = minf(ROW * (entries.size() + 1) + 16.0 + 200.0, get_parent_area_size().y - 80.0)
+		elif path.get_extension().to_lower() in PICTURES:
+			show_preview(path)
 		queue_redraw()
 		return
+
+
+## A picture under the list: as it is where Godot reads it (PNG, WebP), else as a PNG ffmpeg makes
+## beside it once (".NAME.png", which the list leaves out): this Godot reads no JPEG.
+func show_preview(path: String) -> void:
+	previewed = path
+	var png := beside(path)
+	var image := Image.load_from_file(path) if path.get_extension().to_lower() in ["png", "webp"] else null
+	if image == null and FileAccess.file_exists(png) and FileAccess.get_modified_time(png) >= FileAccess.get_modified_time(path):
+		image = Image.load_from_file(png)
+	if image == null and converting.is_empty() and not unreadable.has(path):
+		converting = [OS.create_process("/usr/bin/ffmpeg", ["-loglevel", "error", "-y", "-i", path, "-frames:v", "1", "-vf", "scale='min(800,iw)':-2", "-f", "image2", "-c:v", "png", png + ".part"]), path]
+	preview = null if image == null else ImageTexture.create_from_image(image)
+	size.y = minf(ROW * (entries.size() + 1) + 16.0 + 200.0, get_parent_area_size().y - 80.0)
+	queue_redraw()
+
+
+func beside(path: String) -> String:
+	return path.get_base_dir().path_join("." + path.get_file() + ".png")
 
 
 func _draw() -> void:

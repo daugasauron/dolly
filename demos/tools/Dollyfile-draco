@@ -1,0 +1,43 @@
+DOLLY 8
+PACKAGE draco
+REQUIRES HOST runtime@0
+
+# Draco, Google's compression of 3D meshes, from upstream's release archive, unchanged, with the
+# two header libraries its glTF reader and writer take (tinygltf and gulrak's filesystem, at the
+# commits its release pins) and the eigen package: its library, built by its CMake project, and
+# gltf-undraco, which turns a glTF whose meshes are Draco-compressed (KHR_draco_mesh_compression,
+# as many of the web's models are) into plain glTF, materials and textures kept.
+# gulrak's filesystem knows no Dolly among its systems: GHC_OS_DETECTED skips its detection, and its
+# POSIX code is what compiles.
+FROM /demos/cmake/Dollyfile-cmake-build 6aa9583d8e1e3f3a5dc94105ed10ad151a47a4e5e004aecb15b01488399b09e3
+INSTALL /demos/tools/Dollyfile-eigen 384337ac4ee0074b2ba1c0f315f16e5737e8363e27e4878b0225a855b3b27c52
+REQUIRES HEADER libc
+REQUIRES HEADER cpp
+REQUIRES TOOL c++
+REQUIRES TOOL cmake
+REQUIRES TOOL gzip
+REQUIRES TOOL make
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+
+SOURCE /dist/static/draco/source.tar.gz 34b7ff66cfdeb31800ef4986421f971d6801dd49b9a0f409615aa2c4b2bc2507 /tmp/draco.tar.gz
+SOURCE /dist/static/draco/gltf-undraco.cc 45695fcdb08c3076cd59ef42c280134357fd1081512abc6be82cddb6820df9f4 /tmp/gltf-undraco.cc
+SLOP gzip -dc /tmp/draco.tar.gz | tar -xf - -C /
+SLOP cmake -S /tmp/draco -B /tmp/draco-build -DCMAKE_SYSTEM_NAME=Dolly -DCMAKE_SYSTEM_PROCESSOR=wasm64 \
+  -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
+  -DCMAKE_CXX_FLAGS=-DGHC_OS_DETECTED \
+  -DDRACO_TRANSCODER_SUPPORTED=ON -DDRACO_EIGEN_PATH=/usr/include/eigen3 \
+  -DDRACO_TINYGLTF_PATH=/tmp/draco/third_party/tinygltf -DDRACO_FILESYSTEM_PATH=/tmp/draco/third_party/filesystem/include
+SLOP cmake --build /tmp/draco-build -j4 --target draco_static
+SLOP c++ -std=c++17 -O2 -I/tmp/draco/src -I/tmp/draco-build -I/tmp/draco/third_party/tinygltf \
+  -I/tmp/draco/third_party/filesystem/include -I/usr/include/eigen3 /tmp/gltf-undraco.cc \
+  /tmp/draco-build/libdraco.a -o /usr/bin/gltf-undraco
+
+EXPORTS TOOL gltf-undraco
+FILE /usr/share/man/cat1/gltf-undraco.1
+    gltf-undraco IN.glb OUT.glb: writes IN, a glTF whose meshes are Draco-compressed
+    (KHR_draco_mesh_compression), as plain glTF to OUT: its meshes decoded, its
+    materials and textures kept, by Draco's own glTF reader and writer. Draco's
+    reader takes no WebP image.
+FOLDER /usr/share/licenses/draco
+SLOP rm -rf /tmp/draco /tmp/draco-build /tmp/draco.tar.gz /tmp/gltf-undraco.cc

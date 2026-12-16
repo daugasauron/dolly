@@ -1149,8 +1149,8 @@ func movable(met: Dictionary) -> Dictionary:
 func press(point: Vector2, finger: bool) -> void:
 	grab_focus()
 	if main.erasing():
-		drag = {"kind": "erase", "erased": false}
-		erase_at(point)
+		drag = {"kind": "erase", "erased": false, "last": point}
+		erase_along(point, point)
 		return
 	# A tile chosen: laid on the wall clicked, or on the room's floor or ceiling clicked.
 	# A tile chosen: laid on the wall clicked, or on the room there (where the click met a wall, the
@@ -1189,7 +1189,8 @@ func move(point: Vector2, relative: Vector2) -> void:
 			pan(relative)
 		"erase":
 			pointer = point
-			erase_at(point)
+			erase_along(drag["last"], point)
+			drag["last"] = point
 		"pen":
 			if point.distance_to(drag["last"]) > 3.0:
 				var here := surface_point(point)
@@ -1238,26 +1239,27 @@ func release() -> void:
 
 # ---- What is drawn over the view ----
 
-## The eraser at a point: the mark it touches goes, whole.
-func erase_at(point: Vector2) -> void:
-	var mark := mark_at(point)
-	if not mark.is_empty():
+## The eraser from one point to the next: the marks its path touches go, whole.
+func erase_along(from: Vector2, to: Vector2) -> void:
+	var mark := mark_along(from, to)
+	while not mark.is_empty():
 		main.plan.remove(mark)
 		drag["erased"] = true
+		mark = mark_along(from, to)
 	overlay.queue_redraw()
 
 
 ## The mark of the 3D view drawn under a point of it, for the pen's tap to take away.
 func mark_at(point: Vector2) -> Dictionary:
+	return mark_along(point, point)
+
+
+## The mark of the 3D view the eraser's path from one point to another touches.
+func mark_along(from: Vector2, to: Vector2) -> Dictionary:
 	for mark: Dictionary in main.plan.list("marks"):
-		if mark.get("view") != "3d":
-			continue
-		var points: Array = mark.get("points", [])
-		for index in points.size() - 1:
-			var here := to_view(points[index])
-			var there := to_view(points[index + 1])
-			if here != Vector2.INF and there != Vector2.INF and Geometry2D.get_closest_point_to_segment(point, here, there).distance_to(point) < 10.0:
-				return mark
+		var points := PackedVector2Array((mark.get("points", []) as Array).map(to_view))
+		if mark.get("view") == "3d" and points.size() > 1 and Plan.crosses(from, to, points):
+			return mark
 	return {}
 
 

@@ -19,10 +19,10 @@ REQUIRES HOST clipboard@0
 # board with the corgi and the pelican on its bicycle, is made by Blender from the project's
 # flyer.py into flyer.glb, which the game reads when it starts: Blender run on the script again
 # makes it anew.
-FROM /Dollyfile-system 918de208bbeedd941b307a2bf66c9208799554efc2bfa4e8ebcee71d1441bd00
-INSTALL /demos/godot/Dollyfile-godot c8cf0d57beb96f5eb5bacabcb484b64ef4107adf705784b695ca680ad883f11a
-USE /demos/godot/Dollyfile-godot-editor 02efa675602724a043daeeec9fe56ccdabbb9a016b38bbc7225639ef0290fe71
-USE /demos/blender/Dollyfile-blender 68eb122f524782c973da107e85dde9e1680f1079cfb5858a95777ad3779e3f24
+FROM /Dollyfile-system 229fa8d1fc36a21267087fa2d9df7e72cb9d69764dab0cabd94c247ca1b6db50
+INSTALL /demos/godot/Dollyfile-godot 4edb3c12022f08c0b039ea7eb9d25a6e3fc2822181c76cf6a499fcb8c4014e02
+USE /demos/godot/Dollyfile-godot-editor 484bcd3b14fdad3beaa9a0816208ac84ec390064bfff7f75f6a723b31c5e582a
+USE /demos/blender/Dollyfile-blender 5c57fefda32867dea8dbbb6c6ca3e3d146a1d2d20a1c81a28a73b8c77e8971e4
 
 REQUIRES TOOL blender
 REQUIRES TOOL cp
