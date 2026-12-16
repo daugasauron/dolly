@@ -14,6 +14,15 @@ as libdolly-input's client carries `input@0`: every program that opens a window 
 naming aretha. This answers module-free-bases' measure 11 (no program records aretha@0 today,
 because `tina.h` is header-only and nothing compiled carries the record).
 
+## State (17 December 08:42)
+
+feature/tina-library (work/aretha-sdl, 830890c0c: feature/aretha-sdl + fix/seed-module-headers):
+steps 1-5 written. tina's archive goes where cc links every client's (/usr/lib/dolly/process), so C
+programs need no flag; Mojo links `-Xlinker -ltina`; SDL2 INSTALLs tina as it installs display's and
+input's clients. The window-system tests compile tina.c from its fixture (`tinaFlags`).
+`tina.test.mjs` also pins Mojo's `_OpenedWindow` to `tina_window` (fails when one changes: checked).
+Unbuilt: it needs the next seed's images (aretha-abi.h); test:source not yet run in a full tree.
+
 ## Steps
 
 1. `demos/tina/tina.c`: the functions `tina.h` now defines `static inline`, and

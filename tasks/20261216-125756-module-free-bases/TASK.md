@@ -190,6 +190,18 @@ feature/terminal-at-open (off fix/seed-module-headers, the same round):
 7. Docs: `docs/display.md`, `docs/host-modules.md` (rule 5's line), `docs/browser-boundary.md`
    (display's page side reads one package of its own directory).
 
+State (17 December 08:42), feature/terminal-at-open (work/seed-headers, e26dd2643, 842d947e9,
+33b1cf6bb): steps 1-3, 5-7 done; image inputs unchanged (e8ee7749); test:source 488/488. Beyond the
+list: an image's route carries the terminal's record beside the image's (`records`); a selection of
+images (`selectImageDefinitions`, so a site, a build and an npm application) and a single-image
+build hold the terminal beside every image with an `ENTRY`; dolly-build copies it into the sites it
+writes. Step 4 dropped: a declaration is a string that changes only with a module's version, so
+it rebuilds nothing; the rule stays. No image's closure holds the `display` package
+(`test/dollyfile-graph.test.mjs`); mojo-terminal, cyndi and pi-pane still take Ghostty's VT
+library (`libghostty-vt.a`) from ghostty-build, a real input of theirs. Building: `default` with
+the terminal beside it (work/evidence-2026-12-16/terminal-at-open-build.log), then the browser
+checks below.
+
 The five programs that read the terminal's font "which every image has" (cher's text.c, cyndi,
 slopyard, system-monitor, amy-gui) read it at run time, in a session with display@0, where the
 laid terminal provides it; no build step reads it (measure 10).
