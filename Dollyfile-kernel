@@ -10,7 +10,7 @@ FROM /Dollyfile-system-build a33eb59b630b0584d8a2f2a8cbfdfa013729bdebb16feb76563
 
 REQUIRES TOOL cc
 
-SOURCE /dist/static/default/kernel.tar 01d2723a8b25ae7ba59e07f3686fdcc3c482448c584c1b72119a330f777d7c59 /tmp/kernel.tar
+SOURCE /dist/static/default/kernel.tar c3b117dfe73d53accb092f8d2c73300cf06730f23af5b28fedd13d8b0a57156b /tmp/kernel.tar
 SLOP tar -xf /tmp/kernel.tar -C /
 SLOP CWD /tmp/kernel cc -c -Ibuild/include build/process-abi-check.c -o /tmp/process-abi-check.o
 SLOP CWD /tmp/kernel cc --dolly-kernel -O2 -Wall -Werror -DDOLLY_KERNEL_MEMORY_MAXIMUM=17179869184 \
