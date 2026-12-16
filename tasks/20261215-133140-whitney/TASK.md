@@ -4,6 +4,15 @@
 - PRIORITY: 560
 - TAGS: mojo,aretha,window-system,building-block
 
+## State (17 December 2026, 06:07)
+
+Built, in round/seed-10 (round 16's third run): whitney's Mojo side (demos/whitney/whitney), its C
+ABI (abi.mojo, whitney.h, now on `<dolly/aretha.h>`'s record), the ImGui backend and the fonts
+package. Pass in Chrome and Firefox on aretha@0's kernel, 17 December: c-window-browser (8 runs,
+01:47 onwards) and imgui-browser (02:19), the CPU path. Next users: Ladybird's frontend
+(tasks/20261216-122005-ladybird-on-whitney: it asks one thing more, a BGRA image source) and SDL's
+renderer (tasks/20261215-154307-sdl-renderer-whitney).
+
 ## The owner (15 December 2026)
 
 "I was thinking to rewrite a new renderer similar to qt/sdl in the similar style as aretha, so apps can

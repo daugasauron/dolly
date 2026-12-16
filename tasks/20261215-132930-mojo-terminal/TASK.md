@@ -16,6 +16,14 @@ Plan:
    without a manager, a /dev/win window with one. A package, outside the core. Measured against today's
    terminal: input-to-shown latency, frame time, size, start time.
 
+## State (17 December 2026, 06:07)
+
+Built, in round/seed-10 (round 16's third run): the mojo-terminal package and the terminal image,
+with synchronized output (mode 2026) and Slop's one-write prompt (the owner: "the kind of snappiness
+all apps should have", 16 December). terminal-browser passes in Chrome and Firefox on aretha@0's
+kernel (17 December 01:51). Left from the plan: the measurements against today's terminal
+(input-to-shown latency, frame time, size, start time) on round 16's images.
+
 ## The owner, later on 15 December
 
 "Actually.. keep display.c but I want to create this new way to render things in parallel so both can
