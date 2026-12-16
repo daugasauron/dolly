@@ -124,6 +124,26 @@ Scripts (work/night-2026-12-09/bases/, not in git): `graph.py` (closures over ev
 Next: measure 2 over the 54 packages without `ENTRY` that declare display@0 (most are GTK, SDL2,
 X and Godot programs); measure 3 needs scratch builds after the round.
 
+## Leaning (17 December, 00:55; to settle with measure 3 and the owner's read)
+
+The measures say the terminal is the only thing that puts display@0 into bases and toolchains: no
+program there calls the module; the terminal is a resident plugin the kernel loads from the image's
+own `/usr/lib/libdisplay.so` (`EXPORTS ENV DOLLY_DISPLAY_LIBRARY`), with Ghostty's fonts and
+`/etc/termcap`, all `COPY`d by `Dollyfile-display` from ghostty-build. So the choice is where a
+terminal comes from when an image is opened:
+- A (leaf terminals) keeps it in images but moves it to leaves: 25 recipes are both bases and
+  openable, so either each gets a leaf of its own or toolchain images stop being openable.
+- C (the terminal arrives at open time, e.g. the `display` package installed by the page with
+  packages@0) keeps every image openable and every image's closure terminal-free; a terminal change
+  then rebuilds nothing, like a module's page side. Its cost is a contract: the terminal plugin must
+  match the kernel-plugin ABI of the runtime that opens it, so it travels with the runtime's release
+  rather than with images. It also fits the Mojo terminal, a program the page could start the same
+  way.
+Leaning C, with A's declaration rule (an image declares display@0 and input@0 only if a program of
+its own records them). To measure before choosing: how the packages@0 install-at-start path would
+carry `libdolly`'s terminal in a build Worker (it must not) and in an opened session (it must), and
+what `scripts/package-npm.mjs` and the npm sandboxes would ship.
+
 ## The options to weigh
 
 - **A. Leaf terminals.** system-build, system-tools and every toolchain or library package declare
