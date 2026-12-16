@@ -14,6 +14,15 @@ to 0.10.1 unchanged (offset 5); the version is 0.10.1 since 5b672987c, on upgrad
 Unverified: no phase 2 build or test ran. Step 4 is in the round; step 5 is the next round's, rebased
 on this one's result (phase 2 then about 3 h on the hugebuild slot, the tests about 1 h).
 
+## The three the owner named, rechecked (17 December 2026, 06:01)
+
+- Pi: pinned 1.8.0 (`pi-coding-agent@1.8.0`); npm has 1.10.0 (11 December).
+- Codex: step 5 moves it to 0.175.0 (next core round); upstream's latest is rust-v0.178.0
+  (15 December). Take 0.178.0 in step 5's rebase if its vendored crates stage as 0.175.0's do.
+- Ladybird: pinned 48f845b3b, a commit of 14 June 2026; master is eeef4be3a (16 December), six months
+  on. Its update goes with tasks/20261216-122005-ladybird-on-whitney (UI/Gtk, the frontend's model,
+  is upstream's of 2026: read at the pin, it is there).
+
 ## For the owner: steps 4 and 5 as one core round (lane A, 15 December 2026)
 
 Steps 1 to 3 are on main or in round 11p (step 3: d074a7303). What is left rebuilds every image.
