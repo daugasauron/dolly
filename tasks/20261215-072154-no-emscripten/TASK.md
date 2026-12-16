@@ -4,6 +4,13 @@
 - PRIORITY: 600
 - TAGS: core,kernel,bootstrap,filesystem,0.1.11
 
+## State (17 December 2026, 05:05)
+
+Step 2 (kernel/fs.c, sys.c, malloc.c, the kernel built without emcc) is in round/seed-10, not yet in
+main; round 16 found one gap in it (a program's files were made 0777: zsh's build hung) and fixed it
+there (fix/round16-source ee59be6fa, the umask WasmFS had). Round 16's third run (from 04:38) builds
+every image on it; close the steps it covers on its verdict.
+
 ## State (15 December 2026, 07:39): paused for mojo-current
 
 Prototype step 1 is done on branch `proto/no-emscripten` (lane A's work/lanea-up3, local, not

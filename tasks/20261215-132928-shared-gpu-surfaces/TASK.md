@@ -4,6 +4,12 @@
 - PRIORITY: 650
 - TAGS: core,contract,gpu,window-system,0.1.11
 
+## State (17 December 2026, 05:05)
+
+The prototype (gpu@0's IMPORT of another scope's buffer, libmojo-gpu's surface handle, max's
+import_surface) is in round/seed-10 as row 6, not yet in main. Round 16's third run (from 04:38)
+runs every suite on it; what is left after its verdict stays below.
+
 ## The owner (15 December 2026)
 
 "The shared GPU surfaces across processes is a high priority item. Its crucial."
