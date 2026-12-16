@@ -44,7 +44,7 @@ to this table.
 | `html@0` | `dolly_html_dispatch` | One document of 1 MiB in a sandboxed, scriptless popup the page rebuilds from an allowlist of elements; returns the submitted form's fields, 64 KiB |
 | `upload@0` | mailbox | A file the user picks and its name, no path |
 | `snapshot@0` | mailbox | Save and restore the filesystem (16 GiB) on the user's action |
-| `display@0` | mailbox | Publish checked RGBA frames and a cursor; read the surface size and colours; the selection reaches the clipboard on the user's Ctrl+Shift+C |
+| `display@0` | mailbox | Publish checked RGBA frames and a cursor; read the surface size and colours; the selection reaches the clipboard on the user's Ctrl+Shift+C. The page compiles the terminal from the `display` package of its own image directory, checked as an image is; no byte of Wasm memory names or holds it |
 | `input@0` | mailbox | Receive bounded records of keys, text, paste, pointer, wheel, focus; pointer lock only after a press on the canvas; the browser's Back as the key BrowserBack, through one history entry a press adds while a program holds the lease |
 | `touch@0` | mailbox | Fingers on the canvas, 10 at once, while a program holds the lease; up to 12 labelled buttons |
 | `clipboard@0` | mailbox | Write 256 KiB of text to the clipboard, only while the page has the focus and the user's activation; read nothing |

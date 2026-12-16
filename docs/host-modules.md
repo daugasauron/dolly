@@ -87,6 +87,10 @@ embedding only when its `modules` list it ([embedding](embedding.md)).
 - A module's name is its own wherever it is an identifier: directory, manifest, header, package,
   C prefix.
 - A process contract (an input of every image's build ID) is added only by a core decision.
+- An image holds only what its own programs use. What a module needs in every session it runs in
+  arrives with the module: display@0's terminal is laid over the session at open
+  ([`host/display/terminal.mjs`](../host/display/terminal.mjs)), in no image's closure, so a change to
+  it rebuilds nothing.
 - Check a change with `npm run build:runtime` (the same `image inputs`) and
   `npm run image -- IMAGE --plan`.
 
