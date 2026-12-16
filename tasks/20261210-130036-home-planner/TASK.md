@@ -4,7 +4,18 @@
 - PRIORITY: 200
 - TAGS: demo,design,gpu,agents
 
-## State (15 December 2026, 23:30): version 1
+## State (16 December 2026, 20:15): version 1.2 served
+
+Version 1.2 (feature/home-planner-next; the eraser takes what it sweeps between events, four of
+IKEA's models carried by the package, the draco package) passed its series: the browser test 10 of
+10 in Chromium (356 to 417 s, peak 3.7 GB) and 10 of 10 in Firefox (326 to 351 s, peak 4.2 GB), no
+boot runaway (work/home-planner-test build/hp-v12x); draco's package test 10 of 10, both browsers
+(build/draco-x). draco's case first failed: the image's grep is a text tool and stops a line at its
+first NUL, so it never saw the .glb's JSON; the case reads it through strings (a1aff2f5c). Swapped
+into 9081 at 20:10 (build/hp-swap.sh); /home/ booted in 24 s, /demo/ in 12 s. It goes into the core
+round of 16 December.
+
+## Earlier state (15 December 2026, 23:30): version 1
 
 The owner accepted feature/home-planner 7a9a98243 as version 1, the one to merge (15 December): the
 app and its packages, the example plan, no one's home. Its 10-run series per browser made the test's
