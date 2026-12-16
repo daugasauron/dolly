@@ -124,7 +124,7 @@ Scripts (work/night-2026-12-09/bases/, not in git): `graph.py` (closures over ev
 Next: measure 2 over the 54 packages without `ENTRY` that declare display@0 (most are GTK, SDL2,
 X and Godot programs); measure 3 needs scratch builds after the round.
 
-## Leaning (17 December, 00:55; to settle with measure 3 and the owner's read)
+## Leaning (17 December, 00:43; to settle with measure 3 and the owner's read)
 
 The measures say the terminal is the only thing that puts display@0 into bases and toolchains: no
 program there calls the module; the terminal is a resident plugin the kernel loads from the image's
