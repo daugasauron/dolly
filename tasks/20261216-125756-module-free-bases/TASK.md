@@ -69,7 +69,7 @@ read by `kernel/dolly.c`).
 
 ## Measured (17 December, 00:24; feature/aretha-module = round/seed-10 + aretha, 366 recipes)
 
-Scripts: the scratchpad's `bases/graph.py` (closures over every `FROM`/`INSTALL`/`USE`/`COPY`),
+Scripts (work/night-2026-12-09/bases/, not in git): `graph.py` (closures over every `FROM`/`INSTALL`/`USE`/`COPY`),
 `simulate.py` (the same with rows removed), `path.py` (one chain from a recipe to a package).
 
 1. Reach today, as recipes whose input closure holds the package (a pin change rebuilds each):
@@ -105,7 +105,7 @@ Scripts: the scratchpad's `bases/graph.py` (closures over every `FROM`/`INSTALL`
    seed only (seed-module-headers): display.h 318, gpu.h 45, threads.h 204. With option A as well
    (rows out of system-tools, system, rust-sdk): display.h 119, gpu.h 45, threads.h 204.
 
-9. Measure 2, the programs' own records (`bases/hostrecords.mjs`: every Wasm file an image adds or
+9. Measure 2, the programs' own records (`hostrecords.mjs`: every Wasm file an image adds or
    changes over its `FROM`, read with `executableHostRequirements`): system-build, system-tools over
    it and system over that hold no program that records display@0 (one records threads@0); python
    over system records dso, http and threads once each; llvm-build over llvm-tablegen dso@0 twice;
