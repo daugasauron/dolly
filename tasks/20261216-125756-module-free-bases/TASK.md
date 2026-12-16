@@ -100,6 +100,11 @@ Scripts: the scratchpad's `bases/graph.py` (closures over every `FROM`/`INSTALL`
    openable with no terminal in their closure. Effective host requirements over the 360 built
    images: display@0 114, input@0 113, threads@0 174.
 
+8. Measure 5, a header edit's rebuild in recipes (of 366): today every header is in the seed, so
+   each of display.h, gpu.h, threads.h rebuilds all 358 catalog images. With the headers out of the
+   seed only (seed-module-headers): display.h 318, gpu.h 45, threads.h 204. With option A as well
+   (rows out of system-tools, system, rust-sdk): display.h 119, gpu.h 45, threads.h 204.
+
 Next: measure 2 (which of the 54 packages without `ENTRY` record display@0 in their own programs)
 needs the snapshots' `dolly.host` records; measure 3 needs scratch builds after the round.
 
