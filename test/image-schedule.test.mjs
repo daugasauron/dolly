@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildInOrder } from "../scripts/image-schedule.mjs";
+import { buildInOrder, stalled } from "../scripts/image-schedule.mjs";
 
 // Builds IMAGES (name -> { needs, peak, fails }) with buildInOrder, each taking a few turns of the
 // event loop; what ran beside what, in the order builds started, and what failed.
@@ -43,4 +43,13 @@ test("a failed image build skips only the images that depend on it", async () =>
   const { started, failed } = await replay({ a: { fails: true }, b: {}, c: { needs: ["a"] }, d: { needs: ["c"] }, e: { needs: ["b"] } }, 2, 100);
   assert.deepEqual(failed.sort(), ["a", "c", "d"]);
   assert.deepEqual(started.map(({ image }) => image).sort(), ["a", "b", "e"]);
+});
+
+test("a build that prints nothing and uses almost no CPU for the window has stalled", () => {
+  const samples = (seconds, cpuPerSecond) => Array.from({ length: seconds / 5 + 1 }, (_, index) =>
+    ({ at: index * 5, cpu: index * 5 * cpuPerSecond }));
+  assert.equal(stalled(samples(1500, 0.02), 1500), true, "an idle browser waiting at a question");
+  assert.equal(stalled(samples(1500, 1), 1500), false, "a quiet link using a core");
+  assert.equal(stalled(samples(1500, 0.02), 600), false, "printed ten minutes ago");
+  assert.equal(stalled(samples(600, 0.02), 1500), false, "not yet sampled for the window");
 });
