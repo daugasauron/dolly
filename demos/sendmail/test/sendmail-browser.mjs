@@ -27,7 +27,7 @@ function jmap(seen) {
     if (path === "/fixture/jmap/session") {
       json(response, headers, { apiUrl: `${origin}/fixture/jmap/api`, uploadUrl: `${origin}/fixture/jmap/upload/{accountId}/`,
         primaryAccounts: { "urn:ietf:params:jmap:mail": "A1", "urn:ietf:params:jmap:submission": "A1" } });
-    } else if (path === "/fixture/jmap/upload/A1/" && request.method === "POST") {
+    } else if (path === "/fixture/jmap/upload/A1" && request.method === "POST") { // the server strips the final slash
       seen.uploaded = (await body(request)).toString();
       json(response, headers, { accountId: "A1", blobId: "B1", type: request.headers["content-type"], size: seen.uploaded.length });
     } else if (path === "/fixture/jmap/api" && request.method === "POST") {
