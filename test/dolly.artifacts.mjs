@@ -129,6 +129,8 @@ test("the production seed contains only bootstrap and compiler executables, not 
     }
     for (const { file } of hostFiles("headers").filter(entry => entry.name === name && entry.file.startsWith("host/"))) {
       assert.equal(files.has(`/usr/include/dolly/${basename(file)}`), !image, file);
+      // The libc's source tree holds the same, and threads@0's, whose client cc -pthread links.
+      assert.equal(files.has(`/usr/src/libc/dolly-include/dolly/${basename(file)}`), !image || name === "threads", file);
     }
     if (hostFiles("client").some(entry => entry.name === name)) {
       assert.equal(list.includes(` /usr/lib/dolly/process/libdolly-${name}.a `), !image, name);
