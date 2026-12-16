@@ -4,7 +4,8 @@ A line binds keys to an action, `KEYS ACTION [ARGUMENT] # description`, its KEYS
 `+` (`leader+w+1`): the browser's key name (`F1`, `;`, `a`, `Enter`), after C- (Control), A- (Alt)
 and S- (Shift, for named keys alone). `leader CHORD` names the leader; `KEYS group NAME` names the
 keys that begin with KEYS; `place TITLE WORKSPACE` opens windows whose title starts with TITLE there;
-`layout full` makes every window fill the screen below the bar (`float`, the default, frames them). After the start of a longer sequence the keys that may
+`layout full` makes every window fill the screen below the bar (`float`, the default, frames them).
+The action `pass` gives the last key to the window after all (`leader+leader pass`: the leader typed). After the start of a longer sequence the keys that may
 follow are shown (`panel`), as Neovim's which-key: any key not bound there ends it. Every key bound
 to nothing goes to the focused window unchanged.
 """
@@ -169,6 +170,8 @@ struct Bindings(Movable):
         for binding in self.bindings:
             if binding.keys == self.typed and binding.action != "group":
                 self.typed.clear()
+                if binding.action == "pass":
+                    return (False, None)
                 return (self.eat(code), binding.copy())
         if following:
             return (self.eat(code), None)

@@ -359,7 +359,11 @@ struct Desk(Movable):
         return x >= left and x < left + width and y >= top and y < top + height
 
     def window_at(self, x: Int, y: Int) -> Int:
-        """The shown window whose frame holds the point, its decorations included, topmost first."""
+        """The shown window whose frame holds the point, its decorations included, topmost (the bar) first."""
+        for i in range(len(self.windows)):
+            ref w = self.windows[i]
+            if w.workspace == 0 and Self.inside(x, y, w.x, w.y, w.width, w.height):
+                return i
         for i in reversed(range(len(self.windows))):
             ref w = self.windows[i]
             if not self.shown(w):
@@ -446,7 +450,7 @@ struct Desk(Movable):
         """The screen bottom to top: the desktop, each window framed."""
         var draws: List[Draw] = [Draw.fill(Rect(0, 0, self.width, self.height), DESKTOP)]
         for w in self.windows:
-            if not self.shown(w):
+            if w.workspace != self.workspace:  # The bar goes over them all, last.
                 continue
             if not self.bare(w):
                 var lit = w.id == self.focused
@@ -454,6 +458,9 @@ struct Desk(Movable):
                 draws.append(Draw.mask(Rect(w.x - BORDER, Self.title_top(w), w.width + 2 * BORDER, TITLE), w.title_mask, DARK if lit else TEXT))
                 draws.append(Draw.fill(Rect(Self.close_left(w), Self.box_top(w), BOX, BOX), DARK if lit else QUIET))
             draws.append(Draw.image(Rect(w.x, w.y, w.width, w.height), w.image))
+        for w in self.windows:
+            if w.workspace == 0:
+                draws.append(Draw.image(Rect(w.x, w.y, w.width, w.height), w.image))
         if self.panel >= 0:
             var area = self.panel_area()
             draws.append(Draw.fill(area, DARK))

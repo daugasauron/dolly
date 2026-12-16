@@ -1,12 +1,14 @@
-# cher's window manager, its keys and places (man wm). A line: KEYS ACTION [ARGUMENT] # description.
-# KEYS are chords joined by +, as the browser names a key (F1, ;, a, Enter, Tab), after C- (Control),
-# A- (Alt), S- (Shift, named keys alone); "leader" is the leader's. A key bound to nothing goes to the
-# focused window: Alt+1 to Alt+4 reach tmux.
-leader C-;
+# wm's keys and places (man wm). A line: KEYS ACTION [ARGUMENT] # description. KEYS are chords joined
+# by +, as the browser names a key (F1, `, a, Enter, Tab), after C- (Control), A- (Alt), S- (Shift, named
+# keys alone); "leader" is the leader's. A key bound to nothing goes to the focused window (Alt+1 to
+# Alt+4 reach tmux). Copy it to ~/.config/cher/wm to change it; leader+r reads it again.
+leader `
+layout full
 F1 workspace 1 # workspace 1
 F2 workspace 2 # workspace 2
 F3 workspace 3 # workspace 3
 F4 workspace 4 # workspace 4
+leader+` pass # a backtick
 leader+1 workspace 1 # workspace 1
 leader+2 workspace 2 # workspace 2
 leader+3 workspace 3 # workspace 3
@@ -20,5 +22,7 @@ leader+w+q close # close it
 leader+Tab cycle # the next window here
 leader+t run terminal # a terminal
 leader+r reload # read this file again
-# place TITLE WORKSPACE: windows whose title begins with TITLE open there, e.g.
-# place Ladybird 2
+# place TITLE WORKSPACE: a window whose title begins with TITLE opens there.
+place Dear 2
+place fingers 3
+place gpu-window 3
