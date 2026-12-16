@@ -10,7 +10,7 @@ zsh's recipe runs `zsh -fc 'autoload -Uz compinit && compinit -D …'`. On the r
 filesystem (kernel/fs.c) a directory a program made was 0777 (fs.c kept the 0777 the process kernel
 asks; WasmFS had applied umask 022), so compinit asked "Ignore insecure directories and continue
 [y] or abort compinit [n]?" and waited. Nothing answered and nothing timed out: the images stage sat
-on it for 1 h 44 min until the heartbeat found the build log idle, and the round lost its slot.
+on it for 1 h 44 min until the heartbeat found the build log idle.
 
 Fixed for the round: fix/round16-source ee59be6fa (fs.c makes a program's files and directories with
 the mode asked less 022; test/fixtures/fs-check.c asserts it, code 43), kernel 81c3cb59.
