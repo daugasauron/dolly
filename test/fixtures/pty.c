@@ -487,6 +487,50 @@ static int quota(const char *end) {
   return 0;
 }
 
+/* Slop writes the newline after a blank line together with its next prompt: a terminal that shows
+ * each read at once (the Mojo terminal) never shows the empty line before the prompt. Two writes
+ * made Enter flicker (16 December 2026): the first read after an Enter was the newline alone. */
+static int prompt(void) {
+  struct winsize rows = {24, 80, 0, 0};
+  int master, slave;
+  CHECK(openpty(&master, &slave, NULL, NULL, &rows) == 0);
+  posix_spawn_file_actions_t actions;
+  CHECK(posix_spawn_file_actions_init(&actions) == 0);
+  for (int descriptor = 0; descriptor < 3; ++descriptor) {
+    CHECK(posix_spawn_file_actions_adddup2(&actions, slave, descriptor) == 0);
+  }
+  char *arguments[] = {"/bin/slop", NULL};
+  pid_t shell;
+  CHECK(posix_spawn(&shell, "/bin/slop", &actions, NULL, arguments, environ) == 0);
+  posix_spawn_file_actions_destroy(&actions);
+  close(slave);
+  char bytes[4096];
+  size_t size = 0;
+  while (size < 2 || memcmp(bytes + size - 2, "$ ", 2) != 0) {
+    struct pollfd query = {master, POLLIN, 0};
+    CHECK(poll(&query, 1, 5000) == 1);
+    const ssize_t count = read(master, bytes + size, sizeof(bytes) - size);
+    CHECK(count > 0 && size + (size_t)count < sizeof(bytes));
+    size += (size_t)count;
+  }
+  for (int enter = 0; enter < 20; ++enter) {
+    CHECK(write(master, "\r", 1) == 1);
+    struct pollfd query = {master, POLLIN, 0};
+    CHECK(poll(&query, 1, 5000) == 1);
+    const ssize_t count = read(master, bytes, sizeof(bytes) - 1);
+    CHECK(count > 0);
+    bytes[count] = '\0';
+    if (strstr(bytes, "\r\n") == NULL || strstr(bytes, "$ ") == NULL) {
+      fprintf(stderr, "PTY FAIL: Enter %d's first read is \"%s\", not the newline with the prompt\n", enter, bytes);
+      kill(shell, SIGKILL);
+      return 1;
+    }
+  }
+  kill(shell, SIGKILL);
+  CHECK(waitpid(shell, NULL, 0) == shell);
+  return 0;
+}
+
 int main(int argc, char **argv) {
   self = argv[0];
   const char *mode = argc > 1 ? argv[1] : "";
@@ -498,6 +542,7 @@ int main(int argc, char **argv) {
   if (strcmp(mode, "flood") == 0) return flood();
   if (strcmp(mode, "discard") == 0) return discard();
   if (strcmp(mode, "pour") == 0) return pour();
+  if (strcmp(mode, "prompt") == 0) return prompt();
   if (strcmp(mode, "spared") == 0) return spared();
   if (strcmp(mode, "shell") == 0) return waiter("script");
   if (strcmp(mode, "script") == 0) return waiter("sleeper");

@@ -5781,7 +5781,8 @@ static enum editor_result read_interactive_line(char *line, History *history) {
       continue;
     }
     if (byte == '\r' || byte == '\n') {
-      editor_write("\r\n");
+      // The newline is the caller's to write: with the next prompt in one write after a blank line, so
+      // a terminal never shows the empty line before its prompt.
       free(draft); free(search);
       return EDITOR_LINE;
     }
@@ -5875,12 +5876,24 @@ static void terminal_signals(int enabled) {
       ? (unsigned)mode | DOLLY_TERMINAL_ISIG : (unsigned)mode & ~DOLLY_TERMINAL_ISIG);
 }
 
-static void print_prompt(void) {
+// The prompt, after `before`, in one write: a terminal shows them together or not at all.
+static void print_prompt_after(const char *before) {
   char cwd[PATH_MAX];
   if (getcwd(cwd, sizeof(cwd)) == NULL) strcpy(cwd, "?");
-  printf("\033[33mdolly\033[0m:%s$ ", cwd);
+  char prompt[PATH_MAX + 64];
+  int length = snprintf(prompt, sizeof(prompt), "%s\033[33mdolly\033[0m:%s$ ", before, cwd);
+  if (length < 0) return;
+  if ((size_t)length >= sizeof(prompt)) length = sizeof(prompt) - 1;
   fflush(stdout);
+  for (int written = 0; written < length;) {
+    ssize_t count = write(STDOUT_FILENO, prompt + written, (size_t)(length - written));
+    if (count < 0 && errno == EINTR) continue;
+    if (count <= 0) return;
+    written += (int)count;
+  }
 }
+
+static void print_prompt(void) { print_prompt_after(""); }
 
 static int interactive(Shell *shell) {
   if (variable_value("HISTFILE") == NULL &&
@@ -5900,8 +5913,10 @@ static int interactive(Shell *shell) {
   History history = {0};
   history_load(&history);
   terminal_signals(0);
+  const char *newline = "";
   while (shell->active) {
-    print_prompt();
+    print_prompt_after(newline);
+    newline = "";
     enum editor_result result = read_interactive_line(line, &history);
     if (result == EDITOR_EOF) {
       shell->active = 0;
@@ -5918,6 +5933,8 @@ static int interactive(Shell *shell) {
       const char *command = line;
       while (isspace((unsigned char)*command)) command++;
       report_status = *command != '\0' && *command != '#';
+      if (!report_status) newline = "\r\n";
+      else editor_write("\r\n");
       if (report_status) {
         interrupt_requested = 0;
         terminal_signals(1);
