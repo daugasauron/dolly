@@ -6,11 +6,11 @@ REQUIRES HOST runtime@0
 # kernel sides, against the processes' libc, linked by cc --dolly-kernel. scripts/pin-seed-kernel.mjs
 # makes it the seed's; scripts/dolly-abi.mjs checks and stamps it where it is used. First the libc's
 # error numbers are checked against the process contract's.
-FROM /Dollyfile-system-build 2ccf6e84511066a938bfeaca6744cf79aa46889423f58137de97d5aaefb3b5a4
+FROM /Dollyfile-system-build a33eb59b630b0584d8a2f2a8cbfdfa013729bdebb16feb76563605a8ca559a28
 
 REQUIRES TOOL cc
 
-SOURCE /dist/static/default/kernel.tar 3a5383c2a28595d372c29066a362ef9ac746e546c08bf13e271db559ba889f33 /tmp/kernel.tar
+SOURCE /dist/static/default/kernel.tar 01d2723a8b25ae7ba59e07f3686fdcc3c482448c584c1b72119a330f777d7c59 /tmp/kernel.tar
 SLOP tar -xf /tmp/kernel.tar -C /
 SLOP CWD /tmp/kernel cc -c -Ibuild/include build/process-abi-check.c -o /tmp/process-abi-check.o
 SLOP CWD /tmp/kernel cc --dolly-kernel -O2 -Wall -Werror -DDOLLY_KERNEL_MEMORY_MAXIMUM=17179869184 \

@@ -8,7 +8,7 @@ REQUIRES HOST runtime@0
 # editing its own lines as bc does (-s dc.tty_mode): the terminal has no line
 # discipline, so a program that leaves a line to it never gets one. dc is bc
 # under the name it looks for.
-FROM /demos/tools/Dollyfile-tools-build fd5a09c5726a00918e75ed55d5d28ef61d411e472e9618da27e5daa7f612b61f
+FROM /demos/tools/Dollyfile-tools-build d17628051cb2e9c28750abb981d706a7ffe4bcd0a8057cae192418e552a5070c
 
 REQUIRES HEADER libc
 REQUIRES TOOL   cc

@@ -11,8 +11,8 @@ REQUIRES HOST threads@0
 # the seed compiler and installed in its place: this image's cc is built by Dolly.
 # The archives come by COPY, so the rest of LLVM that llvm-build installed for
 # the llvm package stays out of this image.
-FROM /demos/llvm/Dollyfile-llvm-tablegen 606ba264582dcec4abbe34eb82eca2988ec6178d97c7c90a629a6f151ba18032
-COPY /demos/llvm/Dollyfile-llvm-build a7b1fe7c39e6b8e6eb1dd6fa4e28f938cb048c222a02f5b5bf8b886607fb3480 /usr/lib/llvm-build /usr/lib/llvm-build
+FROM /demos/llvm/Dollyfile-llvm-tablegen 7d189e9aa49d74733a0619e295b6f9340c206baacc021babaf010869136b8148
+COPY /demos/llvm/Dollyfile-llvm-build 0591ca0a483e61c328e47cc08885a5bb9fdbe8e4a181ff8af8cc0359a63ded6d /usr/lib/llvm-build /usr/lib/llvm-build
 REQUIRES TOOL cc
 REQUIRES TOOL c++
 REQUIRES TOOL gzip
@@ -36,7 +36,7 @@ SOURCE /dist/static/llvm/llvm-dolly-os.patch 1679c78507410677ac62f79df8e3d4ee520
 SLOP patch -p1 -d /tmp/llvm-project -i /tmp/llvm-dolly-os.patch
 # The driver the seed compiler is (programs/compiler.cpp), with the two contract
 # digests the runtime build generates.
-SOURCE /dist/static/llvm/compiler.cpp 6a3056a1f389c45be8f549817986585e2242479bbe26f226ee8e1747f9491772 /tmp/dolly-compiler/compiler.cpp
+SOURCE /dist/static/llvm/compiler.cpp 544cf5b31cd8bfc4595b0016cddc5514b6486fe9051d19cab6477273ab839ca5 /tmp/dolly-compiler/compiler.cpp
 SOURCE /dist/static/llvm/compiler-main.c 45b15780c4df81b895c7dc7cf6135ba8c6f40659682e841d2ea95dc69268dd34 /tmp/dolly-compiler/compiler-main.c
 SOURCE /dist/static/llvm/toolchain.h e3e12fa1eabbf433c25bc3db0ef71256667f21669a93ee2dcb0ac20ce18f6fa5 /tmp/dolly-compiler/commands/toolchain.h
 SOURCE /dist/static/llvm/dolly-process-abi-digest.h 7c83dab86d74b8050b3ce8bd6ce7767cb3342481415ee01037e0d3ebee8b2a24 /tmp/dolly-compiler/dolly-process-abi-digest.h

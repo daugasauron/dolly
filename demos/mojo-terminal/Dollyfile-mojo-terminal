@@ -6,20 +6,20 @@ REQUIRES HOST gpu@0
 # terminal: a shell on a pty in a /dev/win window, libghostty-vt's screen drawn by whitney on
 # aretha's GPU or CPU path, in Mojo; beside the kernel's terminal, which stays. It draws with
 # whitney's font (whitney-fonts), which an image installs with it.
-FROM /Dollyfile-system-tools deae36a8cdcde9911bb621f8452a877b81c9a3e6588c8d799fcc144ecb420260
-USE /demos/mojo/Dollyfile-max 3f37658ee1ea0f38c880de15b7da2f88a5857bbbba0ada9e7c7b12204834e7c6
-COPY /Dollyfile-ghostty-build 7d49177754c3f0e0b78a4bae476c78e673ddd78d8a7c79e01622d18b477418db /usr/lib/libghostty-vt.a /usr/lib/mojo-terminal/libghostty-vt.a
-COPY /Dollyfile-ghostty-build 7d49177754c3f0e0b78a4bae476c78e673ddd78d8a7c79e01622d18b477418db /usr/include/ghostty /usr/lib/mojo-terminal/ghostty
-COPY /Dollyfile-ghostty-build 7d49177754c3f0e0b78a4bae476c78e673ddd78d8a7c79e01622d18b477418db /usr/share/licenses/ghostty /usr/share/licenses/mojo-terminal/ghostty
+FROM /Dollyfile-system-tools 46841c7593db1c1b6d9068ae777c2b7fa45588cc59fd20c7fd94706ceab69e49
+USE /demos/mojo/Dollyfile-max 07e1c8d9bb67c54a08360c8e0db720d911daefac7fd3a01b07c9818e97005018
+COPY /Dollyfile-ghostty-build 36ccf48e55a4bad3e25ec0544c505db7efe64149ef5eb59541004ebc297f0df1 /usr/lib/libghostty-vt.a /usr/lib/mojo-terminal/libghostty-vt.a
+COPY /Dollyfile-ghostty-build 36ccf48e55a4bad3e25ec0544c505db7efe64149ef5eb59541004ebc297f0df1 /usr/include/ghostty /usr/lib/mojo-terminal/ghostty
+COPY /Dollyfile-ghostty-build 36ccf48e55a4bad3e25ec0544c505db7efe64149ef5eb59541004ebc297f0df1 /usr/share/licenses/ghostty /usr/share/licenses/mojo-terminal/ghostty
 REQUIRES HEADER libc
 REQUIRES TOOL cc
 REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/mojo-terminal/source.tar 7cb2fa6c8f44873aeea6cafe0f05cb76a959aedaf29abb818511aff6a6ffc980 /tmp/terminal.tar
+SOURCE /dist/static/mojo-terminal/source.tar 3c0e523a58d4ecc395f28b8ce8ce50b17a8d22b14e33196800a06ca9fbdb6978 /tmp/terminal.tar
 SLOP tar -xf /tmp/terminal.tar -C /
-SOURCE /dist/static/default/stb_truetype.h ecd30b05e0dd4fea3a13c26810dd9e1992dc379049482c393d5a19e6b5090aab /tmp/terminal/stb_truetype.h
+SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/terminal/stb_truetype.h
 SLOP CWD /tmp/terminal cc -O2 -c -I . glyphs.c -o glyphs.o
 SLOP CWD /tmp/terminal cc -O2 -c -I /usr/lib/mojo-terminal terminal.c -o terminal.o
 SLOP CWD /tmp/terminal mojo build -I aretha -I tina -I whitney -I . terminal.mojo -Xlinker glyphs.o -Xlinker terminal.o \

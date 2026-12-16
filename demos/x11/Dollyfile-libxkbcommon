@@ -7,12 +7,12 @@ REQUIRES HOST runtime@0
 # its last release that Berkeley Yacc builds: 1.10 asks for GNU Bison 3.6, which Dolly has not.
 # Its grammar has %destructor, which the yacc package takes with its backtracking extension.
 # Keymaps it compiles itself it reads from xkeyboard-config's /usr/share/X11/xkb.
-FROM /demos/x11/Dollyfile-x11-build 2277ade30fc838a41e20f546793f29aa46ffb55d3a51d42de9347f08123e7c26
-INSTALL /demos/x11/Dollyfile-x11-libs 9ff0f9f8c84c148cab46a2dbf93fd437993ec5222fcac71f52fdc214d9aa640d
-INSTALL /demos/x11/Dollyfile-xcb-util c221158f357ece318ffa2dfa181e0ea2ae7c7e9ce24862b3b001656c76b95090
-USE /demos/tools/Dollyfile-meson 982ff41a5a23ed8f63b32ea669ea8319bce192c7b09410f093daea84900d0a66
-USE /demos/tools/Dollyfile-pkgconf c19170d9a403c41237831d3af895972b3e9a4d0776e1d543cc3152c03b0eef18
-USE /demos/tools/Dollyfile-yacc 3c4f9f051ddb3c4da5a4d2914a06255a971575a140a4558a3938278b5f168e98
+FROM /demos/x11/Dollyfile-x11-build d3c9b525b164d5625f44cae79f3ef1068603773d6ad13aa9d9f49d687dc85ae0
+INSTALL /demos/x11/Dollyfile-x11-libs ccd1afb815f5e86a5f907d07c299f5b03d830a640bdf81a1a26f316324d5c76b
+INSTALL /demos/x11/Dollyfile-xcb-util f9910abb056fa5da69379bfae7cff00311d272ee7c5019669cf2b7d123df13c0
+USE /demos/tools/Dollyfile-meson 4be6d2366ff52ecf1a49c2ae1bc6d750bdff523df55c3a12fec34fae815db11b
+USE /demos/tools/Dollyfile-pkgconf 52775e54ca51794f547898093e0e3a3fc95fe76be57ced9127bc256c4904bdbd
+USE /demos/tools/Dollyfile-yacc df66695bd37c73f9d84d244cc1d4800882199942ffa019f19311279e73103316
 REQUIRES TOOL byacc
 REQUIRES TOOL cp
 REQUIRES TOOL gzip

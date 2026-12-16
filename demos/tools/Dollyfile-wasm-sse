@@ -7,13 +7,13 @@ REQUIRES HOST runtime@0
 # x86 SIMD path (Box3D, DarkPlaces, Skia). Clang's own x86 headers of the same names come first
 # unless a unit names -I/usr/include/wasm-sse; the unit needs Wasm SIMD (-msimd128 or a target
 # pragma).
-FROM /Dollyfile-system-build 2ccf6e84511066a938bfeaca6744cf79aa46889423f58137de97d5aaefb3b5a4
+FROM /Dollyfile-system-build a33eb59b630b0584d8a2f2a8cbfdfa013729bdebb16feb76563605a8ca559a28
 REQUIRES HEADER libc
 SOURCE /dist/static/wasm-sse/simde.tar 23d1fc10471fa6359e79f03fbc7c127b388f41922ecb7335286aeae24bfe0c58 /tmp/simde.tar
 SLOP tar -xf /tmp/simde.tar -C /
 SLOP rm /tmp/simde.tar
-SOURCE /dist/static/wasm-sse/wasm-sse.h 164ee581a29c51da0bded3305086da28db44717cdf15e669d41e4fcc593d7d85 /usr/include/wasm-sse/wasm-sse.h
-SOURCE /dist/static/wasm-sse/wasm-sse-end.h 3162cd57720f79748bbeebb4ab8dc93fcd783ddd51a03cdc6f0d089ae6e79a60 /usr/include/wasm-sse/wasm-sse-end.h
+SOURCE /dist/static/wasm-sse/wasm-sse.h cd7b77f6e08b163140aecb0a983993852cfa1a9eb3a27bbab714ce14fc7de723 /usr/include/wasm-sse/wasm-sse.h
+SOURCE /dist/static/wasm-sse/wasm-sse-end.h dcd1d0a832c0a68ce14d64d01dace2810a3fa23e55d3445a93599c6fdc485120 /usr/include/wasm-sse/wasm-sse-end.h
 SOURCE /dist/static/wasm-sse/xmmintrin.h 564c8992dd1174bd4b2ace0dc2352cbe3d3558eaabadb376c106bf089893ac28 /usr/include/wasm-sse/xmmintrin.h
 SOURCE /dist/static/wasm-sse/emmintrin.h 0e07027e8e86bbfba24a65abc04c2a669a4617fb3ba52fd27f3cce19c14440f7 /usr/include/wasm-sse/emmintrin.h
 SOURCE /dist/static/wasm-sse/pmmintrin.h ed3cf59427c32f05cf40c7b98d59f846387a57f01ed8484b45889f481367068c /usr/include/wasm-sse/pmmintrin.h

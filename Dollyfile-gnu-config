@@ -7,7 +7,7 @@ REQUIRES HOST runtime@0
 # triple (config/gnu-config-dolly.patch). A tarball carries older copies that
 # know no Dolly; a recipe that configures one uses this package and copies
 # these over them, as distributions do.
-FROM /Dollyfile-system-tools 9582b4d3b63384eb7afa55e54346b1a4760652f1d2390ef2480d58473132b32d
+FROM /Dollyfile-system-tools 46841c7593db1c1b6d9068ae777c2b7fa45588cc59fd20c7fd94706ceab69e49
 
 REQUIRES TOOL cc
 REQUIRES TOOL sed
