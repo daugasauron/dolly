@@ -27,3 +27,22 @@ up and just does completely weird things when I try to use it in a normal way."
    a pref to ask for.
 5. Ladybird's chrome: its text not smooth (ImGui's Iosevka), its icons too small.
 Workspace 3 (ImGui's demo on whitney): right as it is.
+
+## Found and changed (laneb-win, 17 December evening; each to be checked in both browsers)
+
+- Hidden windows drew: cher told every window FRAME after any frame of the screen, shown or not,
+  so ImGui's demo on workspace 3 drew a frame (on the same GPU queue) for each the terminal showed.
+  A hidden window is now told FRAME once its workspace is shown (desk.mojo, draw). Item 1's lead.
+- Ladybird's placement: the frontend titled its window "New Tab" when its first tab opened, which
+  could be the first title cher placed by (`place Ladybird 2`); now no title but the page's, and
+  "Ladybird" for a tab without one. Item 2's lead.
+- Ladybird's keys after Ctrl+L: ImGui's WantTextInput lags a frame, and keys typed in that frame
+  went to the page (Chromium types fast: the test's address half on the page). Keys now go by the
+  fields' own state; the focus is asked once (asked every frame, ImGui started over).
+- Ladybird's text (item 5): aretha samples a texture's nearest texel, and ImGui oversampled glyphs
+  below 36 px for sub-pixel places: now each glyph on whole pixels, 1x, as whitney's own text
+  (stb_truetype in glyphs.c). The icons at 22 px in square buttons as tall as a field.
+- Firefox's swap (item 4): the canvas is configured rgba8unorm in every browser (host/gpu/worker.mjs,
+  the page's side: no image rebuilt), not Firefox's preferred bgra8unorm, so no surface is BGRA and
+  no path of the browser's has a swizzle to get wrong. Only the owner's display shows the swap: a
+  core change for the next round's batch, served on 9157 meanwhile.
