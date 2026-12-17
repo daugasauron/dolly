@@ -8,22 +8,20 @@ REQUIRES HOST gpu@0
 # into its frame file. It draws with whitney's font (whitney-fonts), which an image installs with it.
 FROM /Dollyfile-system-tools deae36a8cdcde9911bb621f8452a877b81c9a3e6588c8d799fcc144ecb420260
 USE /demos/mojo/Dollyfile-max 051f4f366092df57950316d5d270e627a7da8ae237503e88f36e9804a31af2b9
+USE /demos/whitney/Dollyfile-whitney 900caf7dca2d42b6b59b3ded0ea18ec43ff6b5d98ac84bb8d3898088e8bf475f
 USE /demos/sdl2/Dollyfile-imgui f0eb2bd8cb81a8119ce9c5d076b025c22cca31bfc11646d3b40315c09b341cf0
 REQUIRES HEADER libc
-REQUIRES TOOL cc
+REQUIRES HEADER whitney
+REQUIRES LIB whitney
+REQUIRES LIB mojo-rt
+REQUIRES LIB mojo-gpu
 REQUIRES TOOL c++
-REQUIRES TOOL ar
-REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/imgui-whitney/source.tar 1d8d41e9ca6b4590faec02856eddc50442e527b24d6f19f7c42225b288770634 /tmp/imgui-whitney.tar
+SOURCE /dist/static/imgui-whitney/source.tar d562adfc9dc6d24a2f7df67380f89e05e94bee9e84461e3a2e761e26d4ce57df /tmp/imgui-whitney.tar
 SLOP tar -xf /tmp/imgui-whitney.tar -C /
-SOURCE /dist/static/default/stb_truetype.h ecd30b05e0dd4fea3a13c26810dd9e1992dc379049482c393d5a19e6b5090aab /tmp/imgui-whitney/stb_truetype.h
-SLOP CWD /tmp/imgui-whitney cc -O2 -c -I . glyphs.c -o glyphs.o
-SLOP CWD /tmp/imgui-whitney mojo build --emit object -I aretha -I tina -I whitney abi.mojo -o whitney.o
-SLOP CWD /tmp/imgui-whitney ar rcs libwhitney.a whitney.o glyphs.o
-SLOP CWD /tmp/imgui-whitney c++ -O2 -I . -I /usr/include/imgui main.cpp imgui_impl_whitney.cpp -L. -lwhitney -limgui \
+SLOP CWD /tmp/imgui-whitney c++ -O2 -I . -I /usr/include/imgui main.cpp imgui_impl_whitney.cpp -lwhitney -limgui \
   -lmojo-rt -lmojo-gpu -lm -Wl,--strip-all -o /usr/bin/imgui-whitney
 SLOP rm -rf /tmp/imgui-whitney /tmp/imgui-whitney.tar
 EXPORTS TOOL imgui-whitney

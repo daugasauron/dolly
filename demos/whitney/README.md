@@ -20,9 +20,10 @@ So far:
     it lacks Noto Sans JP, Droid Sans Fallback and Noto Emoji where an image has them.
 
 Its C ABI ([`whitney.h`](whitney.h), [`abi.mojo`](abi.mojo)): a window, its records, images, and a
-frame of fills, images, triangles and text presented over its damage, for programs in C. Built as
-`libwhitney.a` (`mojo build --emit object abi.mojo` with `glyphs.o`); a program links
-`-lwhitney -lmojo-rt -lmojo-gpu -lm`.
+frame of fills, images, triangles and text presented over its damage, for programs in C. The
+package `whitney` ([`Dollyfile-whitney`](Dollyfile-whitney)) builds it as `libwhitney.a`
+(`mojo build --emit object abi.mojo` with `glyphs.o`) and installs `whitney.h`; a program's recipe
+USEs it and max and links `-lwhitney -lmojo-rt -lmojo-gpu -lm`.
 
 Dear ImGui on whitney ([`imgui/`](imgui)): its platform and renderer backend
 ([`imgui_impl_whitney.cpp`](imgui/imgui_impl_whitney.cpp)), ImGui's draw data as aretha's triangles and
@@ -31,6 +32,7 @@ its textures as whitney's images, and upstream's example's windows on it ([`imgu
 ## Images
 
 - `whitney-fonts`: Iosevka Term Nerd Font Mono, four faces, as Nerd Fonts releases it.
+- `whitney`: the package of `libwhitney.a` and `whitney.h`.
 - `imgui-whitney`: Dear ImGui's example windows drawn by whitney.
 
 Tests:
