@@ -9,18 +9,20 @@ REQUIRES HOST gpu@0
 REQUIRES HOST http@0
 REQUIRES HOST dso@0
 REQUIRES HOST threads@0
+REQUIRES HOST audio@0
 
 # cher's desktop session (demos/cher), for an application to run: its start script, /etc/dolly/init.slop
 # (cher and its bar, the Mojo terminal on workspace 1, Ladybird on whitney on 2, Dear ImGui's example
 # on 3), and the programs it starts and offers (adele, the file browser), installed with it. cher
 # runs it on the GPU, cher-cpu on the CPU.
 FROM /Dollyfile-system-tools deae36a8cdcde9911bb621f8452a877b81c9a3e6588c8d799fcc144ecb420260
-INSTALL /demos/cher/Dollyfile-cher-build 2b34428ee026dc70b2b6e729c867fd9cc88f52ac8a8d043987912e2a37412e6b
+INSTALL /demos/cher/Dollyfile-cher-build 285e1fb0a3d5a26d14c2836d1786dc7e232948530d1b493f32067b739425d05a
 INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 4a22edee17845e29346d8f308f39ba001b058a8c2221ed01cdcd68fc96804d1c
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 6708f6669fc13f48318d648ac9f93693825449c76f150ed35eef15a160e53865
 INSTALL /demos/ladybird/Dollyfile-ladybird-whitney 5ecd31658f6ddcb03578f56b6a0ac5252c88f073a824b280496b34c5e574f723
 INSTALL /demos/whitney/Dollyfile-imgui-whitney 8e0bb7ddaca32d8f5cdff6206f6817698e14a332d6effe26e58d769b83b06d6d
 INSTALL /demos/adele/Dollyfile-adele af29214a25e782ced918e75b8578510197b2da947a9a4c857228a33c4a924778
+INSTALL /demos/desktop/Dollyfile-amy-gui df735d11d723f0f97dcb851436b06492a0896761c85dfe0ea0f5e80eace290c8
 FILE /etc/dolly/init.slop
     export DOLLY_WINDOWS=/dev/win
     cher &

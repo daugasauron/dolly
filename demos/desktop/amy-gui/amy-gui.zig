@@ -67,6 +67,8 @@ var view: enum { categories, all } = .all;
 var open_after: ?[]const u8 = null;
 // The package a tile's install or remove is working on.
 var busy: ?[]const u8 = null;
+// q pressed outside the search field.
+var quit = false;
 
 fn setStatus(line: []const u8) void {
     const length = @min(line.len, status_line.len);
@@ -451,6 +453,20 @@ fn frame() void {
     c.igSetNextWindowSize(c.igGetMainViewport().*.Size, c.ImGuiCond_Always);
     _ = c.igBegin("amy", null, c.ImGuiWindowFlags_NoDecoration | c.ImGuiWindowFlags_NoMove | c.ImGuiWindowFlags_NoSavedSettings |
         c.ImGuiWindowFlags_NoBringToFrontOnFocus);
+    // Every command has a key, outside the search field: arrows move between the buttons, Enter
+    // presses one; c and a the two views, / the search, i installed only, q quits.
+    const typing = c.amy_gui_typing();
+    const pressed = struct {
+        fn key(k: c.ImGuiKey) bool {
+            return c.igIsKeyPressed_Bool(k, false);
+        }
+    }.key;
+    if (!typing) {
+        if (categories.len > 0 and pressed(c.ImGuiKey_C)) view = .categories;
+        if (pressed(c.ImGuiKey_A)) view = .all;
+        if (pressed(c.ImGuiKey_I)) installed_only = !installed_only;
+        if (pressed(c.ImGuiKey_Q)) quit = true;
+    }
     c.igAlignTextToFramePadding();
     c.igTextColored(accent, "amy");
     c.igSameLine(0, -1);
@@ -462,6 +478,7 @@ fn frame() void {
     }
     if (view == .all) {
         c.igSetNextItemWidth(c.igGetContentRegionAvail().x - 290);
+        if (!typing and pressed(c.ImGuiKey_Slash)) c.igSetKeyboardFocusHere(0);
         _ = c.igInputTextWithHint("##search", "search the packages", &search, search.len + 1, 0, null, null);
         c.igSameLine(0, -1);
         _ = c.igCheckbox("installed", &installed_only);
@@ -510,6 +527,9 @@ fn frame() void {
     c.igSeparator();
     c.igAlignTextToFramePadding();
     c.igTextColored(if (running != 0) accent else muted, "%s", @as([*:0]const u8, &status_line));
+    const keys = "c categories  a all  / search  i installed  arrows enter  q quit";
+    c.igSameLine(c.igGetWindowWidth() - c.igCalcTextSize(keys, null, false, -1).x - c.igGetStyle().*.WindowPadding.x, -1);
+    c.igTextColored(muted, keys);
     c.igEnd();
 }
 
@@ -572,6 +592,7 @@ pub fn main() u8 {
         c.ImGui_ImplSDL2_NewFrame();
         c.igNewFrame();
         frame();
+        if (quit) return 0;
         c.igRender();
         // A frame like the one the window shows is not sent to the server again.
         const drawn = drawing(c.igGetDrawData());
