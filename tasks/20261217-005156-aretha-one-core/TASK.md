@@ -133,6 +133,23 @@ and `from layout` of aretha, whitney and cher moves into tina.
 `max.gpu.host.DeviceContext`, WGSL on Dolly's gpu@0) and `_draw_cpu` (aretha/cpu.mojo, SIMD on the
 host, its own code). `Compositor.__init__` picks the GPU when `DeviceContext.number_of_devices() > 0`.
 
+## State (17 December 2026, 11:55), feature/cher-day (work/laneb-win)
+
+- Step 1, natively done: demos/tina/tina/device.mojo (4b49eb790): `submit[kernel](ctx, columns, rows,
+  args...)`, one to eight arguments (a variadic pack in a kernel's function type is refused or hangs
+  Mojo 1.2.0's compiler, so overloads by count), a kernel `def k[width: Int](x: Int, y: Int, ...)`,
+  on a kernel-launching context a 16x16-thread grid at width 1, on the CPU's a SIMD loop along
+  each row (`CPU_WIDTH` = 4 vectors); `default_context()` (the GPU where there is one, else
+  `DeviceContext(api="cpu")`); `on_cpu(ctx)`. Not re-exported by tina's __init__: a program that
+  computes imports tina.device (so tina's other users need no max). demos/tina/test/device.mojo: the
+  same kernel on cuda and on the CPU over 70x5 (narrower calls at each row's end), equal; a kernel
+  of eight arguments. Natively in 4.4 s.
+- Dolly's `DeviceContext` gets a CPU device (843734440, 67ae266cc; demos/mojo/Dollyfile-max's C):
+  `DeviceContext(api="cpu")` made, buffers in the program's memory (its host buffers), nothing to
+  wait for, `cpu` its api, host-unified, a kernel's load refused with a message pointing at tina's
+  submit. Syntax-checked with the host's gcc; building max and cher's set (unit cher-max-build), then
+  test/device.mojo inside Dolly on gpu@0 and the CPU.
+
 ## Steps (the plan, 17 December 11:40, after the owner's decisions)
 
 Today aretha has two codebases chosen at start: the GPU kernel in aretha/gpu.mojo (`_compose_kernel`,
