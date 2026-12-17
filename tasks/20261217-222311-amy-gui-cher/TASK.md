@@ -27,7 +27,7 @@ navigation), shown at its foot (on a line of their own where they do not fit bes
 ImGuiIO is opaque to Zig (its context pointer): amy-gui-io.c sets the navigation flag and says whether
 a text field takes the keys. Seen in Chrome (build/dc-probe/cher-new.mjs): leader a, a, / lua.
 
-## In main (18 December, 06:24)
+## In main (18 December, 06:22)
 
 Merged into main --no-ff (33199c69f) on the core round (aretha@0): merge/cher-round, its images built
 on the round's (seed to lint on a5b72fddc, work/night-2026-12-09/round-cher.log). Fixed on the way:

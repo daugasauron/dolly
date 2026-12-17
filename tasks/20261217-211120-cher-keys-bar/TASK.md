@@ -90,7 +90,7 @@ cher's workspaces (the panel on the right, the cher group: t, ArrowLeft, f), ade
 whitney, ImGui on whitney (its yellow) and cher's own test: each passed in Chrome and Firefox, on the
 GPU and on the CPU where the test has both.
 
-## In main (18 December, 06:24)
+## In main (18 December, 06:22)
 
 Merged into main --no-ff (33199c69f) on the core round (aretha@0): merge/cher-round, its images built
 on the round's (seed to lint on a5b72fddc, work/night-2026-12-09/round-cher.log). Fixed on the way:

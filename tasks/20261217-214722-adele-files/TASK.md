@@ -40,7 +40,7 @@ After the cher keys/bar list (tasks/20261217-211120-cher-keys-bar).
   Enter in adele, the page's title the file's name and text) is written on merge/cher-round and runs
   with the merge's images after round 16e.
 
-## In main (18 December, 06:24)
+## In main (18 December, 06:22)
 
 Merged into main --no-ff (33199c69f) on the core round (aretha@0): merge/cher-round, its images built
 on the round's (seed to lint on a5b72fddc, work/night-2026-12-09/round-cher.log). Fixed on the way:
