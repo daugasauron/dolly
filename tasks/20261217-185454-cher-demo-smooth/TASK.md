@@ -46,3 +46,19 @@ Workspace 3 (ImGui's demo on whitney): right as it is.
   the page's side: no image rebuilt), not Firefox's preferred bgra8unorm, so no surface is BGRA and
   no path of the browser's has a swizzle to get wrong. Only the owner's display shows the swap: a
   core change for the next round's batch, served on 9157 meanwhile.
+
+## Checked (19:10-19:24, laneb-win's build/dc-probe: cher-use.mjs, cher-typing.mjs, cher-switch.mjs on 9157)
+
+- Item 1, after the hidden-window fix: a command typed at a person's pace and at 35 ms a key with
+  backspace runs, ArrowUp and Enter: every frame caught shows the keys sent so far, the result right,
+  in Chrome and Firefox; 41 keys go in 1.45 s in both (the page takes each at once). (A first
+  Firefox run took 11.8 s: Firefox's screenshots, taken in a loop beside the keys, held its page.)
+- Item 2: 135 frames caught over seven switches (2 1 3 1 2 3 1, Chrome): every switch shows its
+  workspace at once, except Ladybird's first: half a second of its chrome over an empty page, its page
+  hidden (placed on 2) before it ever painted. Now a page hidden before painting paints once first.
+- Item 3: the keys panel showed at the leader's press, so a quick leader-w-2 flashed it up and away.
+  Now it shows once a sequence pauses 400 ms (which-key's way), and follows the sequence from then.
+- Item 4: Firefox's own (tasks/20261215-230803-yellow-turns-blue): Firefox 159's DMABuf blit swaps
+  red and blue (fixed upstream since 160.0.1); this machine's snap is at 159.0.1, the stable channel at
+  162.0.1. An RGBA canvas (off Firefox's DMABuf path) crashed this Firefox: reverted.
+- Item 5: Ladybird's chrome text now as crisp as the terminal's; the icons 22 px.
