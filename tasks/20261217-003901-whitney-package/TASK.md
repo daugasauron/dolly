@@ -4,7 +4,22 @@
 - PRIORITY: 652
 - TAGS: whitney,tina,ladybird,mojo
 
-## State (17 December 2026, 11:27)
+## State (17 December 2026, 13:00)
+
+Steps 1 and 2 done on feature/cher-day (laneb-win 986f6fe77, 3aeaf6909, df30e2a9c):
+- `demos/whitney/Dollyfile-whitney`: PACKAGE whitney, libwhitney.a (abi.mojo's object and
+  glyphs.o) and whitney.h, `EXPORTS LIB whitney` and `EXPORTS HEADER whitney`; its sources' tar
+  (`dist/static/whitney/source.tar`: whitney's, aretha's and tina's) in prepare-sources.sh and
+  upstreams.json. A program's recipe USEs it and max; what it links (`-lwhitney -lmojo-rt
+  -lmojo-gpu -lm`) is in whitney.h's head comment and the README (no recipe carries link lines).
+  imgui-whitney USEs it, its tar only ImGui's backend and example, `REQUIRES LIB whitney`,
+  `mojo-rt`, `mojo-gpu`. Built: the whitney snapshot 725 KB, imgui-whitney and cher on it.
+- The clipboard: `whitney_clip_read(char *, size_t)` (its length, not terminated; -1 with errno)
+  and `whitney_clip_write(const char *, size_t)` (0 or -1 with errno), as tina.h's answer; test/c-window.c
+  writes its text and reads it back before its window; c-window-browser passes in both browsers.
+- Step 3 waits for feature/tina-library to be in this tree (the next round).
+
+## State before (17 December 2026, 11:27)
 
 P7 answered (step 4): yes. demos/whitney/test/threaded.cpp (feature/cher-day), built in a session
 with Ladybird's flags (`c++ -std=c++23 -pthread -fno-exceptions -O2 ... -L. -lwhitney -lmojo-rt
