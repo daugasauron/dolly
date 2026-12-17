@@ -33,7 +33,10 @@ struct Window(Movable):
         return self.window.height
 
     def resize(mut self, width: Int, height: Int) raises:
-        """The window at another size, black: the next frame's damage is all of it."""
+        """The window at another size, black: the next frame's damage is all of it. At its own size,
+        nothing: the kernel would blacken it and end a manager's scanout of it."""
+        if width == self.window.width and height == self.window.height:
+            return
         self.window.resize(width, height)
         self.compositor.resize(width, height)
         self.moved.clear()
