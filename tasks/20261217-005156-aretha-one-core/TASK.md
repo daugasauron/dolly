@@ -1,0 +1,52 @@
+# aretha's one core on DeviceContext: the GPU, the CPU with SIMD, and any accelerator through it
+
+- STATUS: OPEN
+- PRIORITY: 647
+- TAGS: aretha,whitney,mojo,gpu,simd,performance
+
+## The owner (17 December 2026, 09:52), on reading Fable's plan (tasks/20261216-122005-ladybird-on-whitney/plan.md)
+
+"I just read through the fable plan, sounds good. I want it implemented. One comment, I want all the
+device specific code (GPU) to use DeviceContext from mojo, so the same core can run either on GPU or
+on CPU with heavy SIMD use. And in the future it should be possible to add separate accelerators by
+just implementing the devicecontext."
+
+This supersedes the rule of 15 December ("one CPU + simd path and one GPU path ... separate
+implementations based on the available devices"): aretha has one compositor core, launched through
+`DeviceContext` on whatever device it gives; the CPU is such a device, not a second code path; an
+accelerator is a `DeviceContext` implementation and nothing else.
+
+## Today (laneb-win 6bcaa1f17)
+
+`demos/aretha/aretha/compositor.mojo` has two paths: `_draw_gpu` (aretha/gpu.mojo's `Resident` on
+`max.gpu.host.DeviceContext`, WGSL on Dolly's gpu@0) and `_draw_cpu` (aretha/cpu.mojo, SIMD on the
+host, its own code). `Compositor.__init__` picks the GPU when `DeviceContext.number_of_devices() > 0`.
+
+## Steps
+
+1. Measure first, natively (work/mojo-native: Mojo 1.2.0, MAX 26.7): does `DeviceContext` give a CPU
+   device whose `enqueue_function` runs a kernel written once for the GPU, and how fast is aretha's
+   compose kernel there against today's `_draw_cpu` (same draws, 1600x900, the damage of a drag)?
+   Then the same question inside Dolly (Dolly's MAX, wasm64, simd128, one thread): what Dolly's
+   build of MAX has of a CPU device, and what it needs.
+2. The design from the measures: one kernel source for the compose (bins, draws, triangles,
+   masks), its launch through a `DeviceContext`; images, masks and the screen as `DeviceBuffer`s on
+   any device; the CPU device's kernel vectorized (SIMD) and its damage-only work kept. Where the CPU
+   device cannot do something the GPU's does (a present, a surface import), say what and where it
+   lives (the device's own, not the core's).
+3. Implement in aretha; `_draw_cpu` and cpu.mojo's separate path go once the CPU device matches or
+   beats them on the drag's damage. whitney and cher change only where aretha's API does.
+4. Steps 3 (whitney-bitmap) and later of the plan are written on this core: the BGRA image and its
+   upload are the device's, the same code on GPU and CPU.
+
+## Verify
+
+- natively: the desk and compositor tests (demos/cher/test/cher-desk.mojo, aretha's tests) pass on
+  the CPU device and on this machine's GPU, pixel for pixel equal;
+- in Dolly: cher's and whitney's browser tests on gpu@0 and without an adapter (the CPU device);
+- the harness (tasks/20261217-003101-feel-harness) on both, no worse than today's two paths.
+
+## Done when
+
+aretha has no second implementation of a draw for the CPU; choosing GPU or CPU is choosing a
+`DeviceContext`; the numbers above are in this task.
