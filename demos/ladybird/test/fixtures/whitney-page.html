@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<title>loading</title>
+<body style="margin: 0; background: #e02020; height: 3000px">
+<script>
+  // What the page received, in its title (the window's title on /dev/win): its size, then each key,
+  // click and the first scroll.
+  const seen = [`ready ${innerWidth}x${innerHeight}`];
+  const say = what => { seen.push(what); document.title = seen.join(" "); };
+  addEventListener("keydown", event => say(`key:${event.code}:${event.key}`));
+  addEventListener("click", event => say(`click:${event.clientX},${event.clientY}:${event.detail}`));
+  addEventListener("scroll", () => say(`scroll:${scrollY > 0}`), { once: true });
+  document.title = seen.join(" ");
+</script>
