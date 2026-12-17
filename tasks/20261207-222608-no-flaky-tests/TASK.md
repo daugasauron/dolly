@@ -182,3 +182,22 @@ ended the runtime at once in both browsers (Chrome: "null is not an int32 or Big
 build/probe/sigpipe-fatal.mjs in night-1201). Fixed in 9ceaa4090 (round/seed-10): the loop stops once
 its thread is disposed; 500 such in each browser after it, no error. test/ending-browser.mjs's SIGKILL
 entry ends 100 children so first: without the fix it failed at once in Chromium, with it passed in both.
+
+## Round 16e's gpu stage (18 December, 02:27)
+
+Round 16e (9ceaa4090): seed, images, compiler, lint and suites passed; the gpu stage failed two
+tests. The first round on Firefox 162.0.1: the snap refreshed itself from 159.0.1 at 19:59 on 17
+December, between rounds 16d and 16e.
+- thread-workers, Firefox's 6 GiB run: alone 0 of 10 (3 hung, 7 FATAL with an empty message from the
+  display's paint). The threaded process commits 4 GiB (16 and 8 refused) and the rest of the page no
+  longer fits: unlimited, the content process peaks at 19.4 GiB, 16 of them the process's; under
+  8 GiB the same 4 GiB commit passes. Firefox sets its content processes no data limit (unlimited in
+  /proc/PID/limits); prlimit models Chrome's sandbox, which caps a renderer's sum. On a small machine
+  Linux's overcommit heuristic weighs each allocation alone. The limited run is now Chrome's alone:
+  4035de642 (fix/round-16e-gpu); both browsers pass alone after it.
+- godot-gpu, Chromium: the editor did not quit on Ctrl+Q after the game, 20 minutes to the test's
+  deadline, which closed the browser (the error seen was the pending editor command's "Target
+  closed"). Round 16d's Firefox failure was the test's own: F5 every 3 s with one look between, and
+  the 2D game's 300 frames at 177 a second came and went unseen (the game ran again and again in
+  run.out). The fix (fix/round-16e-gpu): each F5 is watched for 3 s at 100 ms; the final quit is
+  bounded to a minute and, failing, reports the frames drawn and a screenshot. 10 runs alone running.
