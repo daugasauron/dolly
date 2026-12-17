@@ -103,6 +103,17 @@ tina's submit launches them itself until Dolly's DeviceContext has a CPU device 
 the owner: whether the rendering kernels (aretha's compose) live in tina ("tina rendering kernel"),
 and that a program holding an opaque context fits "assume nothing about the accelerator".
 
+## The owner decides (17 December 11:40)
+
+"1. Yes move all the kernels that are 'library grade' and reusable into tina. Arethas job is to
+compose the kernels for the specific job that needs to be done. ... 2. Yes." So:
+- tina holds the library-grade, reusable kernels (fill, image copy and scaling, alpha over, glyph
+  coverage, triangle raster and shading, pixel formats such as BGRA, row moves, copies), written
+  once for the GPU and the CPU, and the one way to submit them to a context;
+- aretha composes them for its job (draw lists, bins, damage, the frame), submitting through tina;
+- a program makes the context (`DeviceContext()`: the GPU where there is one, else the CPU) and
+  passes it down; aretha, whitney and cher hold it and never ask which device it is.
+
 ## What "max" is here (the owner asked, 17 December 11:30: "What do you need max for? I was thinking it would be mainly mojo.")
 
 Not MAX the inference engine: since Mojo 1.2.0 Modular ships Mojo's GPU programming library in a
