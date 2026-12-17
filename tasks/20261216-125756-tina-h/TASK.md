@@ -103,7 +103,7 @@ the bindings have no C ABI": that sentence goes.
 - The pin test fails when a number or a field is changed on one side.
 - The tests above pass in both browsers; the kernel pin and the image inputs are the header task's.
 
-## Closed (18 December 2026, 06:28)
+## Closed (18 December 2026, 06:23)
 
 The core round's verdict passed on 8167f3756 (04:59), every image rebuilt with tina.h and aretha@0's
 kernel; merged into main --no-ff (ede63fca2), cher's branch onto it (33199c69f). On main: the Done
