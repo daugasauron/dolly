@@ -1,0 +1,35 @@
+DOLLY 8
+PACKAGE mojo-terminal
+REQUIRES HOST runtime@0
+REQUIRES HOST gpu@0
+REQUIRES HOST aretha@0
+
+# terminal: a shell on a pty in a /dev/win window, libghostty-vt's screen drawn by whitney on
+# aretha's GPU or CPU path, in Mojo; beside the kernel's terminal, which stays. It draws with
+# whitney's font (whitney-fonts), which an image installs with it.
+FROM /Dollyfile-system-tools 46841c7593db1c1b6d9068ae777c2b7fa45588cc59fd20c7fd94706ceab69e49
+USE /demos/mojo/Dollyfile-max 07e1c8d9bb67c54a08360c8e0db720d911daefac7fd3a01b07c9818e97005018
+COPY /Dollyfile-ghostty-build 36ccf48e55a4bad3e25ec0544c505db7efe64149ef5eb59541004ebc297f0df1 /usr/lib/libghostty-vt.a /usr/lib/mojo-terminal/libghostty-vt.a
+COPY /Dollyfile-ghostty-build 36ccf48e55a4bad3e25ec0544c505db7efe64149ef5eb59541004ebc297f0df1 /usr/include/ghostty /usr/lib/mojo-terminal/ghostty
+COPY /Dollyfile-ghostty-build 36ccf48e55a4bad3e25ec0544c505db7efe64149ef5eb59541004ebc297f0df1 /usr/share/licenses/ghostty /usr/share/licenses/mojo-terminal/ghostty
+REQUIRES HEADER libc
+REQUIRES TOOL cc
+REQUIRES TOOL mojo
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+
+SOURCE /dist/static/mojo-terminal/source.tar 3c0e523a58d4ecc395f28b8ce8ce50b17a8d22b14e33196800a06ca9fbdb6978 /tmp/terminal.tar
+SLOP tar -xf /tmp/terminal.tar -C /
+SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/terminal/stb_truetype.h
+SLOP CWD /tmp/terminal cc -O2 -c -I . glyphs.c -o glyphs.o
+SLOP CWD /tmp/terminal cc -O2 -c -I /usr/lib/mojo-terminal terminal.c -o terminal.o
+SLOP CWD /tmp/terminal mojo build -I aretha -I tina -I whitney -I . terminal.mojo -Xlinker glyphs.o -Xlinker terminal.o \
+  -Xlinker /usr/lib/mojo-terminal/libghostty-vt.a -Xlinker --strip-all -o /usr/bin/terminal
+SLOP rm -rf /tmp/terminal /tmp/terminal.tar /usr/lib/mojo-terminal
+FOLDER /usr/share/licenses/mojo-terminal
+EXPORTS TOOL terminal
+FILE /usr/share/man/cat1/terminal.1
+    terminal [COLUMNS ROWS]: a terminal in a window of its window space (DOLLY_WINDOWS, else
+    /dev/win): the shell ($SHELL, else /bin/slop) on a new pty of COLUMNS by ROWS (80 by 24),
+    as TERM=xterm-256color, its screen kept by libghostty-vt. It ends with the shell, when its
+    window is closed, or at SIGTERM.

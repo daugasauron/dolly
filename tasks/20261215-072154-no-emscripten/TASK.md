@@ -11,19 +11,165 @@ main; round 16 found one gap in it (a program's files were made 0777: zsh's buil
 there (fix/round16-source ee59be6fa, the umask WasmFS had). Round 16's third run (from 04:38) builds
 every image on it; close the steps it covers on its verdict.
 
-## State (15 December 2026, 07:39): paused for mojo-current
+## State (16 December 2026, night): step 3 brought up; wasm-sse on SIMDe
 
-Prototype step 1 is done on branch `proto/no-emscripten` (lane A's work/lanea-up3, local, not
+Branch `bringup/kernel-11q-seeds` (work/lanea-kfs): round 11q's e95ce592b with steps 2 and 3
+merged (host/runtime/module.json: window-system's windows.c kept beside fs.c, sys.c and malloc.c;
+it uses only POSIX calls), 11q's recipe pins merged in, then:
+
+- The kernel built by Dolly's own compiler: llvm-cc built cc with `--dolly-kernel` (475 s, 11q's
+  llvm-build), and the kernel image linked the kernel with it (27 s). Against the container's
+  build-kernel.sh of the same sources: the same 583 functions, imports and exports, code 3.2 KB
+  larger (Clang 24 inside Dolly). Served by build.sh with no container, it passes the ABI checks,
+  leaves the image build id as it was, and passed libc, core, process, shell, session-save,
+  sockets, pty, slop, dso, stack, terminal, image and fs-growth, headless in both browsers.
+  Fixed on the way: the kernel's staging took build/generated whole (a demo's libuv path did not
+  fit tar), cc takes no -fsyntax-only (the contract check compiles to an object), README.md lacked
+  the kernel image.
+- The seeds, pinned by the round's own scripts: the compiler that has `--dolly-kernel`
+  (.cache/dolly-seed-compiler-a67118aa...tar) and its kernel (.cache/dolly-seed-kernel-fc4949f1...
+  wasm). A round's images stage needs that compiler to build the kernel image, so this is a seed
+  change: the next round builds every image, and its compiler stage pins both until they hold.
+- wasm-sse is SIMDe 0.8.2 under x86's header names, and `DOLLY_EMSCRIPTEN_*` is gone (the
+  last reader). wasm-sse, slopyard-box3d and xonotic-engine build; left for after round 11q:
+  Ladybird's Skia build, the three apps' GPU tests, and Skia's frame time against Emscripten's
+  headers.
+- Left of the task: Zig's `-U__EMSCRIPTEN__` (after upgrade step 5's Zig 0.17.1 patches), then
+  Emscripten's upstreams entry goes.
+
+## State (15 December 2026, evening): step 2 builds, boots and passes the tests below
+
+Branch `proto/kernel-fs` (lane A's work/lanea-kfs, off proto/no-emscripten; local, not pushed).
+The kernel no longer has Emscripten's libc, WasmFS, kernel/file-blocks.cpp or kernel/libc-host.c,
+and no emcc builds it:
+
+- `kernel/fs.c` (about 1,200 lines of C): the filesystem, as the file system calls of musl's port
+  (`__dolly_sys_openat`, `getdents64`, `renameat2`, ...), with file-blocks.cpp's blocks, ENOSPC
+  reserve and versions, its ordered, indexed directories, the input images, the devices and a
+  descriptor table of its own; `dolly_fs_version`, `dolly_fs_block`, `dolly_fs_input_file` and
+  `dolly_kernel_file_bytes` as before.
+- `kernel/sys.c`: the clocks and entropy over the browser imports, the heap's break through
+  `dolly_memory_grow`, stubs for what the linked libc reaches (locks never wait, no signals), and
+  `_initialize` (TLS, `__init_libc`, the root, the constructors). `kernel/malloc.c`: dlmalloc
+  with mallinfo for the files' memory check.
+- The kernel's libc is the processes' libc.a built by the container's clang from
+  build/libc-source (libc/config.mak), without src/dolly, its sbrk and its allocator.
+  `scripts/build-kernel.sh` compiles and links with the container's clang and wasm-ld (still
+  Emscripten's compiler-rt builtins); toolchain/CMakeLists.txt is gone.
+- `emscripten_atomic_notify` is `dolly_kernel_notify` (process-kernel.h), a builtin.
+- Workarounds gone from process-kernel.c, since fs.c does as Linux does: hard links (EPERM),
+  rename of a dot, a trailing slash (a link and a slash remove or move no directory), O_TRUNC's
+  modification time, creation through a dangling link, truncation through a read-only
+  descriptor, and utimensat's change time (`dolly_fs_status_changed`). Kept: the socket node (an
+  empty file with the sticky bit), since a session's capture and restore know no socket kind.
+- test/fixtures/libc/directories.c and files.c check those cases.
+
+The kernel is 263 KB (Emscripten's 256 KB), has exactly the browser contract's imports and
+implements the plugin contract. The image build ID does not change (62f687b9...): every image is
+reused, and the seed's bytes are the same (scripts/core-impact.sh says "two rounds" by its paths,
+toolchain/ and build.sh; measured, nothing rebuilds).
+
+Tested on round 11p's images, headless, Chrome and Firefox each (logs in
+work/evidence-2026-12-15/no-emscripten/step2/):
+
+- Without the workarounds (3f9a3bb5d and 27dd9f4c4): libc (with the new cases), core, process,
+  shell, session-save, session-times, session-unsaved, snapshot-stream, sockets, pty, slop, image,
+  image-input, dso, stack, ending, display, display-cursor, input-keys and terminal passed.
+  terminal failed once in Firefox ("terminal selection reset" timed out) at a load average of
+  about 240, then passed three times alone.
+- On the final kernel (012cb5393, the processes' libc.a whole), at a load of 3: fs-growth (ENOSPC
+  at 16 GiB), session-large-file, process-memory and image-inventory passed. Before, with the
+  workarounds (a517d9d79), fs-growth had passed too; between, the host's OOM killer took it once
+  at a load of 371.
+
+For step 3 (the kernel linked inside Dolly): the kernel links the processes' libc.a as it is, so
+the seed needs no second libc. Its process layer (src/dolly) stays out because the kernel defines
+first what would pull it in: the system calls (fs.c, sys.c), the allocator (malloc.c) and exit and
+_Exit, which musl's start names (an exit that traps; the kernel never exits). Checked with
+wasm-ld's --why-extract: no src/dolly member, sbrk or dlmalloc member is extracted, the kernel
+has exactly the browser contract's imports, and core and libc pass (scripts/build-kernel.sh now
+links build/libc-source/lib/libc.a). Step 3 is then the compiler's `--dolly-kernel` link mode,
+Dollyfile-kernel and the seed's kernel pin.
+Not done from the design: process descriptors still hold
+kernel descriptors and readdir still goes through a `DIR *`; fs.c's table makes that work as
+WasmFS's did, and nothing measured asks for more.
+
+Step 3 (proto/kernel-fs after proto/kernel-fs-step2), written, not built:
+
+- cc's `--dolly-kernel` (b47ab9e78); Dollyfile-kernel and its staging, default/kernel.tar, which
+  also carries build/process-abi-check.c: the recipe checks the libc's error numbers first.
+- scripts/pin-seed-kernel.mjs: the kernel image's /usr/lib/dolly/kernel.wasm into
+  .cache/dolly-seed-kernel-SHA256.wasm and `DOLLY_SEED_KERNEL_URL`/`_SHA256` in
+  config/source-pins.sh, as pin-seed-compiler.mjs pins the compiler.
+- scripts/build.sh serves the seed's kernel as dist/dolly.wasm and runs no container:
+  scripts/build-kernel.sh and `DOLLY_EMSDK_IMAGE` go. scripts/round.sh's compiler stage pins the
+  kernel with the compilers and fails when it changed (the fixed point); the release check
+  requires its asset. docs/sources.md loses its last kernel row; AGENTS.md says the seed's kernel
+  is built inside Dolly too.
+
+To bring it up, once: in proto/kernel-fs-step2's tree (its build.sh still links the kernel in the
+container), build the compiler with `--dolly-kernel` and the kernel image, then run
+scripts/pin-seed-kernel.mjs with the two empty `DOLLY_SEED_KERNEL_*` lines this branch adds; from
+then on this branch's build.sh serves that kernel. Check that kernel against step 2's tests and
+against build-kernel.sh's (the same sources and libc: the same functions, maybe other bytes).
+
+The last of Emscripten, after step 3 (lane A, 15 December 2026; read, not built):
+
+1. Zig's LLVM build (demos/zig) installs 35 of Emscripten's API headers (emscripten.h,
+   version.h, html5.h, ...) at /usr/include/wasm64-emscripten/emscripten, its libc.txt's
+   `sys_include_dir`, staged as zig-llvm/emscripten-headers.tar from
+   `.cache/emscripten/sysroot/include/emscripten`: the emsdk container's cache, which nothing
+   fills once build.sh runs no container. Why (97dd2fa61): Zig compiles C for its
+   `wasm64-emscripten` target, for which Clang defines `__EMSCRIPTEN__`, and Dear ImGui's
+   imgui_demo.cpp, which Ghostty's GTK build fetches, includes `<emscripten/version.h>` under
+   that macro for its About window. Nothing of Zig's own includes them (none of Zig 0.17.0's
+   lib/ or src/), Zig bundles no Emscripten headers (lib/libc/include has wasm-wasi-musl only),
+   and Dolly's musl cannot stand in: they are Emscripten's API, not a libc's. Fix: Zig's patch
+   gives C compiled for that target `-U__EMSCRIPTEN__`, beside the `-fno-builtin-printf` flags it
+   adds there already: Zig's C then sees what Dolly's cc gives (`__dolly__`, `__wasm__`) and no
+   Emscripten, imgui's demo takes its generic path, and emscripten-headers.tar, its FOLDER and
+   `sys_include_dir` go (libc.txt names /usr/include for both). Check: zig-llvm, ghostty-gtk,
+   cyndi, amy-gui and system-monitor build and pass their tests (C keyed on `__EMSCRIPTEN__` in
+   their dependencies, highway's and simdutf's among them, takes its generic path, which is what
+   Dolly's libc serves).
+2. wasm-sse (demos/tools): Emscripten's seven SSE-to-Wasm-SIMD headers (xmmintrin.h to
+   immintrin.h) from the Emscripten source checkout, for Box3D (slopyard), DarkPlaces (xonotic)
+   and Skia (ladybird): Emscripten's library code, not its toolchain, and the last reader of the
+   `DOLLY_EMSCRIPTEN_*` pin. SIMDe (SIMD Everywhere, MIT) implements those intrinsics over Wasm
+   SIMD; a wasm-sse of its headers, with an xmmintrin.h and its kin that include them
+   (`SIMDE_ENABLE_NATIVE_ALIASES`), lets the pin and its upstreams entry go. Check: the three
+   apps build and pass their tests.
+
+Then `DOLLY_EMSCRIPTEN_*` and Emscripten's upstreams entry go. (`DOLLY_EMSCRIPTEN_SPARSE` named
+libc++, libc++abi, libunwind and llvm-libc for llvm-runtimes, which is gone: it names only
+wasm-sse's system/include/compat now, ee7f99280 on step 2's branch.) Both approved by the
+coordinator as the task's last step, after step 3's bring-up; Zig's after upgrade step 5, which
+renames its patches for Zig 0.17.1.
+
+What is left of the word then (`git grep -i emscripten`, tasks and the changelog aside; read on
+15 December): no toolchain, header or library of Emscripten's, only names.
+
+- Zig's and Rust's target: Zig's OS tag `.emscripten` (`wasm64-emscripten`) and Rust's
+  `wasm64-unknown-emscripten`, in their patches (config/zig-*-dolly-native.patch,
+  demos/zig, demos/rust, config/ghostty-dolly.patch) and recipes: neither language has a Dolly
+  OS, and the patches make that target Dolly's (musl's calls, cc's link). A Wasm object carries
+  no triple (measured: an object Clang compiles for wasm64-unknown-emscripten holds no
+  "emscripten" string; its producers and target_features sections name Clang and features) and cc stamps what it links as a
+  Dolly program, so nothing built carries the name; it matters only as a name. Giving Zig and
+  Rust an OS of Dolly's own would be ports of their own (std and the libc crate), not this task.
+- `__EMSCRIPTEN__` (49 in demos), `emscripten_futex_*`, `emscripten_old_stat_abi`,
+  `emscripten_return_address`: upstream code's own branches and Rust's libc crate, which the
+  ports patch or answer (libffi's recipe turns `__EMSCRIPTEN__` into `__dolly__`).
+- config/zig-0.17.0-dolly-native.patch says "WasmFS" in a comment (O_PATH): stale once step 2
+  lands; to say with Zig 0.17.1's patch (step 5).
+
+Step 1, before it: prototype step 1 is done on branch `proto/no-emscripten` (lane A's work/lanea-up3, local, not
 pushed): `scripts/wat.mjs` (90652cd13) assembles the 29 contracts, the 8 test fixtures and the
 19 dso cases byte for byte as the container's wasm-as did (compared against round 11p's
 build/*.wasm), and build.sh and host/dso/fixtures.mjs no longer run the container for them. A
 build:runtime with it (lane A's work/lanea-pkg-build) wrote 54 build/*.wasm identical to before
 and the same image and runtime build IDs (62f687b9..., 28df1548...), in 21 s. The container
 still compiles the kernel and checks build/process-abi-check.c.
-
-Next, when the work resumes: step 2 (fs.c, sys.c, the kernel libc; design note, section 7).
-Nothing of it is written yet. The work paused at the coordinator's word for mojo-current
-(priority 700).
 
 ## The owner (15 December 2026)
 

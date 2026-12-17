@@ -14,10 +14,10 @@ REQUIRES HOST clipboard@0
 # where its settings dialog writes it): what a tab opens with when no address is given. Its
 # bookmarks bar holds sites that send CORS headers and load whole, slopshare.dev first, in place of
 # upstream's first bookmarks. The image keeps the page's HTTP policy.
-INSTALL /Dollyfile-core b36a910a5aaf1aae2235420f24b69b474c2e4d69034737b2142ed5effb1fc3d9
-INSTALL /Dollyfile-posix 26d6928493ad67bfcb645159f7f14a6ff8a3dd469e7bb6ba18e27de13254a809
-INSTALL /Dollyfile-display 3eb1d39ac61d4bd9d7a9a9b45fa152d8916a69e9d120cd453a4135edb5f434f4
-INSTALL /demos/ladybird/Dollyfile-ladybird 7d3af3d730dfbb68497ee9e3d0fb5a953d02c14d67ebae817c2351db71f2ae84
+INSTALL /Dollyfile-core 05287b61b25d6e46ab1faf80110a0b6ff4e0ca37f62580c9dcd21b7bdfe4822f
+INSTALL /Dollyfile-posix 598b8c267734a26eb9d5c7212b4a058f7e56b807fdec2e33362bd059675cc82a
+INSTALL /Dollyfile-display 3d87c47fba7b89cba3a9d291fea83bb42747e0f78fa05275df0dc74e43d36970
+INSTALL /demos/ladybird/Dollyfile-ladybird 8fe4e5c7076541deb23a5ecaa23728b31de0bc7e65fe61a70eeb1931cfba8897
 REQUIRES TOOL ladybird
 
 FILE /home/dolly/.config/Ladybird/Settings.json

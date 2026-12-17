@@ -6,10 +6,10 @@ REQUIRES HOST threads@0
 
 # The Rust SDK as rust-build built it. Its rustc finds its sysroot beside
 # itself, so /usr/bin/rustc starts it by its own path.
-COPY /demos/rust/Dollyfile-rust-build 5e1e3740efe5acc778ab41adec998956ce007959d78c4ac1e6b691859bcbdc80 /opt/rust-sdk /opt/rust-sdk
-COPY /demos/rust/Dollyfile-rust-build 5e1e3740efe5acc778ab41adec998956ce007959d78c4ac1e6b691859bcbdc80 /usr/share/licenses/rust /usr/share/licenses/rust
+COPY /demos/rust/Dollyfile-rust-build 0bb1163c5c8fbb0eb280628a439f6d4837be953a1533d89abe2d87363794c670 /opt/rust-sdk /opt/rust-sdk
+COPY /demos/rust/Dollyfile-rust-build 0bb1163c5c8fbb0eb280628a439f6d4837be953a1533d89abe2d87363794c670 /usr/share/licenses/rust /usr/share/licenses/rust
 # rustc links what it compiles with the C toolchain.
-INSTALL /Dollyfile-cc 1ad8174a0780b2a2b370d8fc8896236713af1cbcc7ca7220e31c380fb06e9bba
+INSTALL /Dollyfile-cc 24830b549f09eb2486199aa43325088f53f4fa5995e6d62106fbb82701d510e7
 FILE /usr/bin/rustc
     #!/bin/slop
     /opt/rust-sdk/bin/rustc "$@"

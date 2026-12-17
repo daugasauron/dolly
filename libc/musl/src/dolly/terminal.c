@@ -49,6 +49,7 @@ static long mode_of(const struct termios *attributes)
 	if (attributes->c_lflag & ICANON) mode |= DOLLY_TERMINAL_CANONICAL;
 	if (attributes->c_lflag & ECHO) mode |= DOLLY_TERMINAL_ECHO;
 	if (attributes->c_lflag & ISIG) mode |= DOLLY_TERMINAL_ISIG;
+	if (attributes->c_lflag & NOFLSH) mode |= DOLLY_TERMINAL_NOFLSH;
 	if (attributes->c_oflag & OPOST) mode |= DOLLY_TERMINAL_OPOST;
 	if (attributes->c_oflag & ONLCR) mode |= DOLLY_TERMINAL_ONLCR;
 	if (attributes->c_iflag & ICRNL) mode |= DOLLY_TERMINAL_ICRNL;
@@ -66,6 +67,7 @@ static struct termios attributes_of(uint32_t mode)
 	/* musl's cfgetospeed reads the speed from c_cflag; B0 would mean hung up. */
 	attributes.c_cflag = CS8 | CREAD | B38400;
 	if (mode & DOLLY_TERMINAL_ISIG) attributes.c_lflag |= ISIG;
+	if (mode & DOLLY_TERMINAL_NOFLSH) attributes.c_lflag |= NOFLSH;
 	if (mode & DOLLY_TERMINAL_CANONICAL) attributes.c_lflag |= ICANON;
 	if (mode & DOLLY_TERMINAL_ECHO) attributes.c_lflag |= ECHO | ECHOE | ECHOK;
 	const unsigned interrupt = (mode & DOLLY_TERMINAL_INTERRUPT) >> DOLLY_TERMINAL_INTERRUPT_SHIFT;

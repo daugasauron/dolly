@@ -1,0 +1,28 @@
+# cher
+
+Windows as files: aretha@0's `/dev/win` (`host/aretha`) holds each window's pixels and
+events, and a window manager, an ordinary program, shows them. The managers are in Mojo, on
+[aretha](../aretha) (the pixels, on the GPU or the CPU) and [tina](../tina) (Dolly's files), and only
+manage windows:
+- [`wm.mojo`](wm.mojo), a desktop's, with title bars, drag and close ([`desk.mojo`](desk.mojo));
+- [`phone-shell.mojo`](phone-shell.mojo), a phone's, one app at a time with a switcher and edge
+  gestures ([`shell.mojo`](shell.mojo));
+- [`solo.mojo`](solo.mojo), a screen's with one window, which the kernel scans out with no copy.
+
+A window drawn on the GPU names its buffer, its surface (`surface HANDLE`, gpu@0's IMPORT): `wm` and
+`phone-shell` import it and compose from it, `solo` presents it, and its pixels never leave the GPU
+([`test/surface-browser.mjs`](test/surface-browser.mjs)).
+
+The phone's home screen ([`launcher.c`](launcher.c)) is a program, a window the shell is told of by
+its title (`phone-shell -home launcher`). A session's script starts the manager and the programs,
+with `DOLLY_WINDOWS` set. SDL2 programs open their windows there unchanged, the X server among them.
+The contract is in [docs/display.md](../../docs/display.md); the design is
+`tasks/20261215-135440-minimal-desktop`.
+
+## Images
+
+- `cher-build`: `wm`, `phone-shell` and `solo` in Mojo, and `launcher`.
+- `cher`: `wm` with the terminal, ImGui's demo, fingers, gpu-window and X.
+- `cher-phone`: `phone-shell` and the launcher, with the same programs as apps.
+
+Test: `npm run test:demos -- cher` ([`test/`](test/)).

@@ -5,7 +5,7 @@ REQUIRES HOST display@0
 REQUIRES HOST input@0
 REQUIRES HOST threads@0
 
-FROM /Dollyfile-system-build 2ccf6e84511066a938bfeaca6744cf79aa46889423f58137de97d5aaefb3b5a4
+FROM /Dollyfile-system-build a33eb59b630b0584d8a2f2a8cbfdfa013729bdebb16feb76563605a8ca559a28
 REQUIRES HEADER libc
 REQUIRES TOOL   cc
 REQUIRES TOOL   make
@@ -35,9 +35,9 @@ SLOP rm \
   -rf \
   /tmp/ninja
 # zlib and gzip for builds, and Git, which Dolly's patch and diff run.
-INSTALL /Dollyfile-zlib 4f1b3c840ce0ef1fc620e74b3f062a297cfaf8546a3cb57678996aa01f7dce0c
-INSTALL /Dollyfile-gzip f439d45201864605b6cf7c240ba6cd14523098945d3547af429d28893f290843
-INSTALL /Dollyfile-git ec93ea0a7ea80c78d4b7491568370c76f489dfa544ca756cbc2cf8cf240115f0
+INSTALL /Dollyfile-zlib 72e725fd9e0e4529b76a333b9ff464221a624617683b2754645936a03ba40a98
+INSTALL /Dollyfile-gzip 5615866e342d123500322684b91fa0bab9c81ff5ebbd702acc2d4b307a2def9c
+INSTALL /Dollyfile-git c114d7e05ebbe78ebb10c754eb1de98459845ad27401ad15403395101669023b
 # Dolly's own commands beside sbase's, from programs/commands.
 SOURCE /dist/static/default/commands/run-program.h e73415ba149e8dcb9944313c36d8d2319202d699c810e02a26d5a94caa8f3a9f /tmp/agent-tools/run-program.h
 SOURCE /dist/static/default/commands/path.h        48c3a1e853aa273106234c8cdbbcae7d54c2f68f477373e0712d5e4748a9b788 /tmp/agent-tools/path.h
@@ -88,6 +88,6 @@ SLOP rm \
 SLOP ln -s /bin/env /usr/bin/env
 FILE /usr/bin/env
 FOLDER /usr/share/man
-INSTALL /Dollyfile-display 3eb1d39ac61d4bd9d7a9a9b45fa152d8916a69e9d120cd453a4135edb5f434f4
+INSTALL /Dollyfile-display 3d87c47fba7b89cba3a9d291fea83bb42747e0f78fa05275df0dc74e43d36970
 
 ENTRY /bin/foreground -i /bin/slop

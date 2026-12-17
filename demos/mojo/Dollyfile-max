@@ -1,0 +1,980 @@
+DOLLY 8
+PACKAGE max
+REQUIRES HOST runtime@0
+
+# MAX's Mojo packages, max (max.gpu: DeviceContext) and layout (TileTensor), from the same
+# Modular release as the compiler, precompiled for the mojo package; and libmojo-gpu.a, what
+# DeviceContext calls (upstream's AsyncRT_* functions) over gpu@0, which a program that
+# launches a kernel or presents needs enabled (nena enable gpu).
+FROM /demos/mojo/Dollyfile-mojo-compiler 3761f77af96528f3ceb0eea5adab3f1fdab1ffd6c21a79480e48c6977837e2fc
+INSTALL /demos/mojo/Dollyfile-mojo ee284dd98c390be9d2530bb00744166a35b65371d9f182bb613f60b308a4d253
+INSTALL /Dollyfile-libdolly-gpu 383c62257962a40e7a58a11bc48eb053d670b6898321d09a5b840fed333819ce
+REQUIRES HEADER gpu
+REQUIRES LIB    dolly-gpu
+REQUIRES TOOL mojo
+REQUIRES TOOL cc
+REQUIRES TOOL ar
+REQUIRES TOOL cp
+REQUIRES TOOL gzip
+REQUIRES TOOL tar
+REQUIRES TOOL patch
+REQUIRES TOOL grep
+REQUIRES TOOL time
+REQUIRES TOOL rm
+
+# MAX's packages as upstream has them at the compiler's commit, which is checked, and
+# Dolly's patch of max: DeviceContext's launch on WebGPU and enqueue_present.
+SOURCE /dist/static/mojo/mojo-max.tar.gz 089b242c841fa2227f42f81f0aa763404ca0424d7378238790e78645aa1ec254 /tmp/mojo-max.tar.gz
+SLOP slop -c 'gzip -dc /tmp/mojo-max.tar.gz | tar -xf - -C /'
+SLOP slop -c 'mojo --version | grep -F "($(cat /tmp/mojo-max/REVISION)+" || { echo "max: these packages are of Modular $(cat /tmp/mojo-max/REVISION), the compiler is $(mojo --version)"; false; }'
+SLOP patch -p1 -d /tmp/mojo-max -i /tmp/mojo-max/max.patch
+SLOP time /usr/bin/mojo precompile -o /usr/lib/mojo/max.mojoc /tmp/mojo-max/max/mojo/max
+SLOP time /usr/bin/mojo precompile -o /usr/lib/mojo/layout.mojoc /tmp/mojo-max/max/kernels/src/layout
+
+# One archive the mojo package links when it is installed: DeviceContext's functions added to
+# a copy of the gpu@0 client they call.
+FILE /tmp/mojo-gpu/gpu.c
+    /* The device side of upstream's max.gpu.host.DeviceContext over Dolly's gpu@0: the C functions
+     * AsyncRT_* its Mojo calls (their declarations are in its comments), for the one device a program
+     * has, the page's WebGPU. Work is recorded into a gpu@0 batch that is sent when a result is
+     * needed (a copy to the host, synchronize, a present) or the batch is full, so that the kernels
+     * of a frame cost one round trip; buffers stay on the GPU. A failure is a string the caller frees
+     * (AsyncRT_DeviceContext_strfree), and one of a batch sent on the way comes with the next call.
+     *
+     * A device pointer is its buffer's id above bit 40 and an offset below. A kernel is WGSL as the
+     * compiler's webgpu target prints it: each pointer among its arguments is a storage buffer bound
+     * in order, then `args`, the arguments' bytes, each from the next word, then `log`, what it
+     * prints. The launch's arguments come laid out so by max.gpu.host (_device_context_webgpu.mojo). */
+    #define _GNU_SOURCE
+    #include <dolly/gpu.h>
+    #include <dolly/runtime.h>
+    #include <errno.h>
+    #include <stdarg.h>
+    #include <stdbool.h>
+    #include <stdint.h>
+    #include <stdio.h>
+    #include <stdlib.h>
+    #include <string.h>
+    
+    enum { STORAGE = 128 | 4 | 8, READBACK = 1 | 8, CHUNK = 512 * 1024, MAPPED = 16 * 1024 * 1024 };
+    enum { OFFSET_BITS = 40, LOG_WORDS = 16 * 1024, GROUPS = 256, PIPELINES = 8, RING = 16, KERNELS = 64 };
+    static const uint64_t OFFSET_MASK = ((uint64_t)1 << OFFSET_BITS) - 1;
+    
+    struct DeviceContext { int refs; };
+    struct DeviceBuffer {
+      int refs;
+      bool owned;
+      struct DeviceBuffer *parent;
+      uint64_t id, offset, bytes;
+      char *host;
+    };
+    /* A kernel, kept by its WGSL text while the program runs (upstream's runtime caches modules so):
+     * enqueue_function loads it again at each launch, and its shader and pipelines are made once. */
+    struct DeviceFunction {
+      int refs;
+      uint64_t hash;
+      char *code;
+      size_t length;
+      unsigned buffers;
+      bool args, logs;
+      uint64_t shader, args_bytes;
+      /* Its arguments' buffers, one a launch in turn: a launch writes one no recorded kernel reads. */
+      uint64_t arguments[RING];
+      unsigned next_arguments;
+      struct { uint32_t block[3]; uint64_t id; } pipelines[PIPELINES];
+    };
+    
+    static struct DeviceContext context;
+    static dolly_gpu g;
+    static bool opened, batching, encoded, shown;
+    static unsigned commands = 256;
+    /* The first failure of a batch sent on the way, which the next call reports. */
+    static const char *deferred;
+    static uint32_t limits[6];
+    static char name[241];
+    /* gpu@0's objects' ids, which rise; 0 is none. A buffer's must fit above a device pointer's
+     * offset. */
+    static uint64_t next_id = 1;
+    /* Each buffer's allocated bytes, by id, 0 for another object or once released; and the
+     * submission its last kernel or copy is recorded for. A write into a buffer that recorded work
+     * uses waits for that work's SUBMIT: WebGPU's queue writes before what it has not been given. */
+    static uint64_t *sizes;
+    static uint32_t *uses;
+    static uint64_t size_count;
+    static uint32_t submission = 1;
+    static uint64_t empty_buffer, log_buffer;
+    
+    static const char *failure(const char *format, ...) {
+      char *text = NULL;
+      va_list arguments;
+      va_start(arguments, format);
+      if (vasprintf(&text, format, arguments) < 0) text = NULL;
+      va_end(arguments);
+      return text ? text : strdup("mojo-gpu: out of memory");
+    }
+    
+    static const char *gpu_failure(const char *what) {
+      return failure("%s: gpu@0: %s", what, strerror(errno ? errno : EIO));
+    }
+    
+    void AsyncRT_DeviceContext_strfree(const char *text) { free((void *)text); }
+    
+    /* What failed in a batch sent on the way, or nothing. */
+    static const char *outcome(void) {
+      const char *text = deferred;
+      deferred = NULL;
+      return text;
+    }
+    
+    /* Sends the batch, its kernels submitted first. */
+    static int send(void) {
+      if (!batching) return 0;
+      if (encoded) dolly_gpu_submit(&g);
+      if (encoded) submission++;
+      batching = encoded = false;
+      if (dolly_gpu_batch(&g) >= 0) return 0;
+      if (!deferred) deferred = gpu_failure("a batch of GPU work");
+      return -1;
+    }
+    
+    /* Makes room in the batch for a record of `bytes` and one SUBMIT, sending it first when full. */
+    static void room(size_t bytes) {
+      if (batching && (g.length + ((bytes + 7) & ~(size_t)7) + 8 > sizeof g.packet || g.count + 2 > commands)) send();
+      if (!batching) {
+        dolly_gpu_begin(&g);
+        batching = true;
+      }
+    }
+    
+    /* Submits the kernels recorded so far: a write or a release must come after them in WebGPU's queue. */
+    static void submit(void) {
+      if (!encoded) return;
+      room(8);
+      dolly_gpu_submit(&g);
+      encoded = false;
+      submission++;
+    }
+    
+    /* Recorded work uses the buffer. */
+    static void use(uint64_t id) {
+      uses[id] = submission;
+      encoded = true;
+    }
+    
+    static void release_object(uint64_t id) {
+      submit();
+      room(16);
+      char *record = dolly_gpu_record(&g, DOLLY_GPU_RELEASE, 16);
+      memcpy(record + 8, &id, 8);
+    }
+    
+    /* The scope is offscreen and has no size, which dolly_gpu_open cannot ask: a program that only
+     * computes takes nothing from the page, and its frames are shown once it presents (SHOW), each
+     * at its own size. OPEN's reply: the scope, a surface's width and height, the device's name. */
+    static const char *open_device(void) {
+      if (opened) return NULL;
+      memset(&g, 0, sizeof g);
+      uint32_t flags = DOLLY_GPU_OPEN_OFFSCREEN;
+      memcpy(g.packet + 40, &flags, 4);
+      int64_t n = dolly_device_request(DOLLY_GPU_PROCESS_OP, DOLLY_GPU_VERSION, DOLLY_GPU_OPEN, DOLLY_GPU_CLOSE, 0,
+                                       &g.sequence, g.packet, 48, g.reply, sizeof g.reply);
+      if (n >= 0 && n < 16) n = -EPROTO;
+      if (n < 0) {
+        errno = (int)-n;
+        return gpu_failure("WebGPU");
+      }
+      memcpy(&g.scope, g.reply, 8);
+      memcpy(name, g.reply + 16, n - 16 < 240 ? n - 16 : 240);
+      if (dolly_gpu_capabilities(&g) < 72) return gpu_failure("WebGPU's limits");
+      uint32_t features;
+      memcpy(&features, g.reply, 4);
+      if (features & DOLLY_GPU_FEATURE_LARGE_BATCH) commands = DOLLY_GPU_MAX_COMMANDS;
+      /* The threads of a block, its x, y and z, the blocks of a dimension, the storage buffers of a kernel. */
+      memcpy(limits, g.reply + 44, 20);
+      memcpy(limits + 5, g.reply + 68, 4);
+      opened = true;
+      return NULL;
+    }
+    
+    /* A buffer's id, and its bytes as the arrays keep them. */
+    static const char *buffer_id(uint64_t *id, uint64_t bytes) {
+      if (next_id >> (64 - OFFSET_BITS)) return failure("mojo-gpu: out of buffer ids");
+      if (bytes > OFFSET_MASK) return failure("a device buffer of %llu bytes is too large", (unsigned long long)bytes);
+      if (next_id >= size_count) {
+        uint64_t count = 2 * next_id > 256 ? 2 * next_id : 256;
+        uint64_t *grown = realloc(sizes, count * sizeof *sizes);
+        uint32_t *grown_uses = grown ? realloc(uses, count * sizeof *uses) : NULL;
+        if (grown) sizes = grown;
+        if (!grown_uses) return failure("mojo-gpu: out of memory");
+        memset(grown + size_count, 0, (count - size_count) * sizeof *grown);
+        memset(grown_uses + size_count, 0, (count - size_count) * sizeof *grown_uses);
+        uses = grown_uses;
+        size_count = count;
+      }
+      *id = next_id++;
+      /* A kernel reads whole words, and a binding has at least one. */
+      sizes[*id] = bytes < 4 ? 4 : (bytes + 3) & ~(uint64_t)3;
+      return NULL;
+    }
+    
+    static const char *new_buffer(uint64_t *id, uint64_t bytes) {
+      const char *error = buffer_id(id, bytes);
+      if (error) return error;
+      room(32);
+      dolly_gpu_buffer(&g, *id, sizes[*id], STORAGE);
+      return NULL;
+    }
+    
+    /* Bind groups made, by their pipeline and buffers: a frame's kernels find theirs again. */
+    static struct { uint64_t pipeline, group; unsigned count; uint64_t buffers[DOLLY_GPU_MAX_BINDINGS]; } groups[GROUPS];
+    static unsigned next_group;
+    
+    static uint64_t group_for(uint64_t pipeline, unsigned count, const uint64_t *buffers) {
+      for (unsigned i = 0; i < GROUPS; i++)
+        if (groups[i].group && groups[i].pipeline == pipeline && groups[i].count == count &&
+            !memcmp(groups[i].buffers, buffers, count * sizeof *buffers))
+          return groups[i].group;
+      unsigned slot = next_group++ % GROUPS;
+      if (groups[slot].group) release_object(groups[slot].group);
+      uint64_t bound_sizes[DOLLY_GPU_MAX_BINDINGS];
+      for (unsigned i = 0; i < count; i++) bound_sizes[i] = sizes[buffers[i]];
+      uint64_t group = next_id++;
+      room(32 + 24 * count);
+      dolly_gpu_group(&g, group, pipeline, count, buffers, bound_sizes);
+      groups[slot].pipeline = pipeline;
+      groups[slot].group = group;
+      groups[slot].count = count;
+      memcpy(groups[slot].buffers, buffers, count * sizeof *buffers);
+      return group;
+    }
+    
+    static void forget_groups(uint64_t buffer) {
+      for (unsigned i = 0; i < GROUPS; i++) {
+        if (!groups[i].group) continue;
+        for (unsigned b = 0; b < groups[i].count; b++)
+          if (groups[i].buffers[b] == buffer) {
+            release_object(groups[i].group);
+            groups[i].group = 0;
+            break;
+          }
+      }
+    }
+    
+    /* The record of a write into a buffer, at most CHUNK bytes; the batch is sent when full. */
+    static void write_words(uint64_t id, uint64_t offset, const void *data, uint32_t bytes) {
+      if (uses[id] == submission) submit();
+      room(32 + bytes);
+      char *record = dolly_gpu_record(&g, DOLLY_GPU_WRITE_BUFFER, 32 + bytes);
+      uint32_t data_offset = 32;
+      memcpy(record + 8, &id, 8);
+      memcpy(record + 16, &offset, 8);
+      memcpy(record + 24, &data_offset, 4);
+      memcpy(record + 28, &bytes, 4);
+      memcpy(record + 32, data, bytes);
+    }
+    
+    /* Copies a device range to the host: the work before it runs first. */
+    static const char *read_back(char *data, uint64_t id, uint64_t offset, uint64_t bytes) {
+      for (uint64_t at = 0; at < bytes; at += MAPPED) {
+        uint64_t part = bytes - at < MAPPED ? bytes - at : MAPPED, size = (part + 3) & ~(uint64_t)3;
+        uint64_t staging = next_id++, from = offset + at, zero = 0;
+        room(32);
+        dolly_gpu_buffer(&g, staging, size, READBACK);
+        room(48);
+        char *copy = dolly_gpu_record(&g, DOLLY_GPU_COPY_BUFFER, 48);
+        memcpy(copy + 8, &id, 8);
+        memcpy(copy + 16, &staging, 8);
+        memcpy(copy + 24, &from, 8);
+        memcpy(copy + 32, &zero, 8);
+        memcpy(copy + 40, &size, 8);
+        use(id);
+        submit();
+        room(32);
+        dolly_gpu_map(&g, staging, size);
+        const char *error = send() ? outcome() : NULL;
+        for (uint64_t done = 0; !error && done < part; done += DOLLY_GPU_REPLY_BYTES) {
+          uint64_t piece = part - done < DOLLY_GPU_REPLY_BYTES ? part - done : DOLLY_GPU_REPLY_BYTES;
+          if (dolly_gpu_read(&g, staging, done, piece) != (int)piece) error = gpu_failure("a copy to the host");
+          else memcpy(data + at + done, g.reply, piece);
+        }
+        release_object(staging);
+        if (error) return error;
+      }
+      return NULL;
+    }
+    
+    /* --- the context ---------------------------------------------------------------------------- */
+    
+    const char *AsyncRT_DeviceContext_create(const struct DeviceContext **result, const char *api, int id) {
+      if (strcmp(api, "webgpu") || id) return failure("Dolly has one accelerator, webgpu 0, not %s %d", api, id);
+      const char *error = open_device();
+      if (error) return error;
+      context.refs++;
+      *result = &context;
+      return NULL;
+    }
+    
+    void AsyncRT_DeviceContext_retain(const struct DeviceContext *ctx) { ((struct DeviceContext *)ctx)->refs++; }
+    void AsyncRT_DeviceContext_release(const struct DeviceContext *ctx) { ((struct DeviceContext *)ctx)->refs--; }
+    const char *AsyncRT_DeviceContext_deviceName(const struct DeviceContext *ctx) { (void)ctx; return strdup(name); }
+    int64_t AsyncRT_DeviceContext_id(const struct DeviceContext *ctx) { (void)ctx; return 0; }
+    
+    /* The names are llvm::StringRef's: a pointer and a length. */
+    static void string_ref(void *result, const char *text) {
+      uint64_t length = strlen(text);
+      memcpy(result, &text, sizeof text);
+      memcpy((char *)result + sizeof text, &length, 8);
+    }
+    void AsyncRT_DeviceContext_deviceApi(void *result, const struct DeviceContext *ctx) { (void)ctx; string_ref(result, "webgpu"); }
+    void AsyncRT_DeviceContext_archName(void *result, const struct DeviceContext *ctx) { (void)ctx; string_ref(result, "webgpu"); }
+    
+    /* 0 where gpu@0 is not enabled or has no adapter, so that a program can choose the CPU. */
+    int32_t AsyncRT_DeviceContext_numberOfDevices(const char *kind) {
+      if (strcmp(kind, "webgpu")) return 0;
+      const char *error = open_device();
+      free((void *)error);
+      return !error;
+    }
+    
+    const char *AsyncRT_DeviceContext_isCompatible(const struct DeviceContext *ctx) { (void)ctx; return NULL; }
+    
+    const char *AsyncRT_DeviceContext_isHostUnified(bool *result, const struct DeviceContext *ctx) {
+      (void)ctx;
+      *result = false;
+      return NULL;
+    }
+    
+    const char *AsyncRT_DeviceContext_computeCapability(int32_t *result, const struct DeviceContext *ctx) {
+      (void)ctx;
+      *result = 10;
+      return NULL;
+    }
+    
+    const char *AsyncRT_DeviceContext_getApiVersion(int *result, const struct DeviceContext *ctx) {
+      (void)ctx;
+      *result = DOLLY_GPU_VERSION;
+      return NULL;
+    }
+    
+    const char *AsyncRT_DeviceContext_getAttribute(int *result, const struct DeviceContext *ctx, int attribute) {
+      (void)ctx;
+      switch (attribute) {
+      case 1: *result = (int)limits[0]; return NULL;    /* MAX_THREADS_PER_BLOCK */
+      case 2: case 3: case 4: *result = (int)limits[attribute - 1]; return NULL;  /* MAX_BLOCK_DIM_X, Y, Z */
+      case 5: case 6: case 7: *result = (int)limits[4]; return NULL;  /* MAX_GRID_DIM_X, Y, Z */
+      case 16: *result = 1; return NULL;                /* MULTIPROCESSOR_COUNT */
+      default: return failure("WebGPU does not tell device attribute %d", attribute);
+      }
+    }
+    
+    const char *AsyncRT_DeviceContext_getMemoryInfo(const struct DeviceContext *ctx, size_t *free_bytes, size_t *total) {
+      (void)ctx; (void)free_bytes; (void)total;
+      return failure("WebGPU does not tell its memory");
+    }
+    
+    const char *AsyncRT_DeviceContext_synchronize(const struct DeviceContext *ctx) {
+      (void)ctx;
+      send();
+      const char *error = outcome();
+      if (!error && dolly_gpu_wait(&g) < 0) error = gpu_failure("waiting for the GPU");
+      return error;
+    }
+    
+    /* --- buffers ----------------------------------------------------------------------------------- */
+    
+    static struct DeviceBuffer *buffer_object(void) {
+      struct DeviceBuffer *buffer = calloc(1, sizeof *buffer);
+      if (buffer) buffer->refs = 1;
+      return buffer;
+    }
+    
+    const char *AsyncRT_DeviceContext_createBuffer_async(const struct DeviceBuffer **result, void **device_ptr,
+                                                         const struct DeviceContext *ctx, size_t length, size_t elem_size) {
+      (void)ctx;
+      struct DeviceBuffer *buffer = buffer_object();
+      if (!buffer) return failure("mojo-gpu: out of memory");
+      buffer->bytes = (uint64_t)length * elem_size;
+      buffer->owned = true;
+      const char *error = new_buffer(&buffer->id, buffer->bytes);
+      if (error) {
+        free(buffer);
+        return error;
+      }
+      *device_ptr = (void *)(uintptr_t)(buffer->id << OFFSET_BITS);
+      *result = buffer;
+      return outcome();
+    }
+    
+    void AsyncRT_DeviceContext_createBuffer_owning(const struct DeviceBuffer **result, const struct DeviceContext *ctx,
+                                                   void *device_ptr, size_t length, size_t elem_size, bool owning) {
+      (void)ctx;
+      struct DeviceBuffer *buffer = buffer_object();
+      if (buffer) {
+        uint64_t address = (uintptr_t)device_ptr;
+        buffer->id = address >> OFFSET_BITS;
+        buffer->offset = address & OFFSET_MASK;
+        buffer->bytes = (uint64_t)length * elem_size;
+        buffer->owned = owning && !buffer->offset;
+      }
+      *result = buffer;
+    }
+    
+    const char *AsyncRT_DeviceContext_createHostBuffer(const struct DeviceBuffer **result, void **device_ptr,
+                                                       const struct DeviceContext *ctx, size_t length, size_t elem_size) {
+      (void)ctx;
+      struct DeviceBuffer *buffer = buffer_object();
+      size_t bytes = length * elem_size;
+      char *memory = buffer ? aligned_alloc(64, (bytes + 63) & ~(size_t)63) : NULL;
+      if (!memory && bytes) {
+        free(buffer);
+        return failure("mojo-gpu: out of memory for a host buffer of %zu bytes", bytes);
+      }
+      buffer->host = memory;
+      buffer->bytes = bytes;
+      buffer->owned = true;
+      *device_ptr = memory;
+      *result = buffer;
+      return NULL;
+    }
+    
+    const char *AsyncRT_DeviceBuffer_createSubBuffer(const struct DeviceBuffer **result, void **device_ptr,
+                                                     const struct DeviceBuffer *parent, size_t offset, size_t length,
+                                                     size_t elem_size) {
+      uint64_t at = (uint64_t)offset * elem_size, bytes = (uint64_t)length * elem_size;
+      if (at + bytes > parent->bytes) return failure("a sub-buffer past its buffer's end");
+      struct DeviceBuffer *buffer = buffer_object();
+      if (!buffer) return failure("mojo-gpu: out of memory");
+      buffer->parent = (struct DeviceBuffer *)parent;
+      buffer->parent->refs++;
+      buffer->id = parent->id;
+      buffer->offset = parent->offset + at;
+      buffer->bytes = bytes;
+      buffer->host = parent->host ? parent->host + at : NULL;
+      *device_ptr = buffer->host ? (void *)buffer->host : (void *)(uintptr_t)(buffer->id << OFFSET_BITS | buffer->offset);
+      *result = buffer;
+      return NULL;
+    }
+    
+    void AsyncRT_DeviceBuffer_retain(const struct DeviceBuffer *buffer) { ((struct DeviceBuffer *)buffer)->refs++; }
+    
+    void AsyncRT_DeviceBuffer_release(const struct DeviceBuffer *constant) {
+      struct DeviceBuffer *buffer = (struct DeviceBuffer *)constant;
+      if (!buffer || --buffer->refs) return;
+      if (buffer->parent) AsyncRT_DeviceBuffer_release(buffer->parent);
+      else if (buffer->owned && buffer->host) free(buffer->host);
+      else if (buffer->owned && buffer->id) {
+        forget_groups(buffer->id);
+        release_object(buffer->id);
+        sizes[buffer->id] = 0;
+      }
+      free(buffer);
+    }
+    
+    int64_t AsyncRT_DeviceBuffer_bytesize(const struct DeviceBuffer *buffer) { return (int64_t)buffer->bytes; }
+    const struct DeviceContext *AsyncRT_DeviceBuffer_context(const struct DeviceBuffer *buffer) { (void)buffer; return &context; }
+    
+    const char *AsyncRT_DeviceBuffer_hostPtr(void **result, const struct DeviceBuffer *buffer) {
+      if (!buffer->host) return failure("a WebGPU buffer has no host pointer: copy it to a host buffer");
+      *result = buffer->host;
+      return NULL;
+    }
+    
+    /* --- copies and fills ---------------------------------------------------------------------------- */
+    
+    static const char *aligned(const struct DeviceBuffer *buffer, uint64_t bytes) {
+      if (buffer->offset % 4 || (bytes % 4 && (buffer->parent || buffer->offset)))
+        return failure("WebGPU copies whole words: a sub-buffer must start and end at a 4-byte boundary");
+      return NULL;
+    }
+    
+    static const char *upload(const struct DeviceBuffer *dst, const void *src, uint64_t bytes) {
+      const char *error = aligned(dst, bytes);
+      if (error) return error;
+      for (uint64_t at = 0; at < bytes; at += CHUNK) {
+        uint32_t part = bytes - at < CHUNK ? (uint32_t)(bytes - at) : CHUNK, padded = (part + 3) & ~3u;
+        if (padded == part) write_words(dst->id, dst->offset + at, (const char *)src + at, part);
+        else {
+          /* The tail of a buffer of bytes, into the buffer's own padding. */
+          static char words[CHUNK];
+          memcpy(words, (const char *)src + at, part);
+          memset(words + part, 0, padded - part);
+          write_words(dst->id, dst->offset + at, words, padded);
+        }
+      }
+      return outcome();
+    }
+    
+    const char *AsyncRT_DeviceContext_HtoD_async(const struct DeviceContext *ctx, const struct DeviceBuffer *dst,
+                                                 const void *src) {
+      (void)ctx;
+      if (dst->host) {
+        memcpy(dst->host, src, dst->bytes);
+        return NULL;
+      }
+      return upload(dst, src, dst->bytes);
+    }
+    
+    const char *AsyncRT_DeviceContext_DtoH_async(const struct DeviceContext *ctx, void *dst, const struct DeviceBuffer *src) {
+      (void)ctx;
+      if (src->host) {
+        memcpy(dst, src->host, src->bytes);
+        return NULL;
+      }
+      if (src->offset % 4) return failure("WebGPU copies whole words: a sub-buffer must start at a 4-byte boundary");
+      return read_back(dst, src->id, src->offset, src->bytes);
+    }
+    
+    const char *AsyncRT_DeviceContext_DtoD_async(const struct DeviceContext *ctx, const struct DeviceBuffer *dst,
+                                                 const struct DeviceBuffer *src) {
+      uint64_t bytes = dst->bytes < src->bytes ? dst->bytes : src->bytes;
+      if (src->host && dst->host) {
+        memmove(dst->host, src->host, bytes);
+        return NULL;
+      }
+      if (src->host) return upload(dst, src->host, bytes);
+      if (dst->host) return AsyncRT_DeviceContext_DtoH_async(ctx, dst->host, src);
+      if (src->offset % 4 || dst->offset % 4 || bytes % 4)
+        return failure("WebGPU copies whole words: a copy must start and end at a 4-byte boundary");
+      room(48);
+      char *copy = dolly_gpu_record(&g, DOLLY_GPU_COPY_BUFFER, 48);
+      memcpy(copy + 8, &src->id, 8);
+      memcpy(copy + 16, &dst->id, 8);
+      memcpy(copy + 24, &src->offset, 8);
+      memcpy(copy + 32, &dst->offset, 8);
+      memcpy(copy + 40, &bytes, 8);
+      use(src->id);
+      use(dst->id);
+      return outcome();
+    }
+    
+    const char *AsyncRT_DeviceContext_DtoD_async_no_cross_stream_sync(const struct DeviceContext *ctx,
+                                                                      const struct DeviceBuffer *dst,
+                                                                      const struct DeviceBuffer *src) {
+      return AsyncRT_DeviceContext_DtoD_async(ctx, dst, src);
+    }
+    
+    /* A fill: each thread a word, the even ones the value's low word, the odd ones its high one. */
+    static const char fill_code[] =
+      "@group(0) @binding(0) var<storage, read_write> words: array<u32>;\n"
+      "@group(0) @binding(1) var<storage, read> fill: array<u32, 4>;\n"
+      "@compute @workgroup_size(256)\n"
+      "fn main(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups) groups: vec3<u32>) {\n"
+      "  let i = id.y * groups.x * 256u + id.x;\n"
+      "  if (i < fill[1]) { words[fill[0] + i] = select(fill[2], fill[3], (i & 1u) == 1u); }\n"
+      "}\n";
+    
+    const char *AsyncRT_DeviceContext_setMemory_async(const struct DeviceContext *ctx, const struct DeviceBuffer *dst,
+                                                      uint64_t value, size_t value_size) {
+      (void)ctx;
+      static uint64_t pipeline, parameters;
+      if (dst->host) {
+        for (uint64_t at = 0; at + value_size <= dst->bytes; at += value_size) memcpy(dst->host + at, &value, value_size);
+        return NULL;
+      }
+      if (dst->offset % 4 || dst->bytes % 4)
+        return failure("WebGPU fills whole words: a buffer must start and end at a 4-byte boundary");
+      uint32_t low = (uint32_t)value, high = (uint32_t)(value >> 32);
+      if (value_size == 1) low = high = (low & 0xff) * 0x01010101u;
+      else if (value_size == 2) low = high = (low & 0xffff) * 0x00010001u;
+      else if (value_size == 4) high = low;
+      if (!pipeline) {
+        uint64_t shader = next_id++;
+        room(24 + sizeof fill_code);
+        dolly_gpu_shader(&g, shader, fill_code);
+        pipeline = next_id++;
+        room(32 + 4);
+        dolly_gpu_compute_pipeline(&g, pipeline, shader, "main");
+        const char *error = new_buffer(&parameters, 16);
+        if (error) return error;
+      }
+      for (uint64_t first = 0, words = dst->bytes / 4; first < words; first += 256ull * 65535) {
+        uint64_t count = words - first < 256ull * 65535 ? words - first : 256ull * 65535;
+        uint32_t fill[4] = {(uint32_t)(dst->offset / 4 + first), (uint32_t)count, low, high};
+        write_words(parameters, 0, fill, sizeof fill);
+        uint64_t bound[2] = {dst->id, parameters};
+        uint64_t group = group_for(pipeline, 2, bound);
+        uint32_t blocks = (uint32_t)((count + 255) / 256);
+        room(40);
+        char *record = dolly_gpu_record(&g, DOLLY_GPU_COMPUTE, 40);
+        uint32_t grid[3] = {blocks, 1, 1};
+        memcpy(record + 8, &pipeline, 8);
+        memcpy(record + 16, &group, 8);
+        memcpy(record + 24, grid, 12);
+        use(dst->id);
+        use(parameters);
+      }
+      return outcome();
+    }
+    
+    /* --- kernels ------------------------------------------------------------------------------------- */
+    
+    /* How many times `needle` occurs in the kernel's text. */
+    static unsigned occurrences(const struct DeviceFunction *function, const char *needle) {
+      unsigned count = 0;
+      size_t length = strlen(needle);
+      for (const char *at = function->code; (at = memmem(at, function->length - (size_t)(at - function->code), needle, length));
+           at += length)
+        count++;
+      return count;
+    }
+    
+    static struct DeviceFunction *loaded[KERNELS];
+    
+    const char *AsyncRT_DeviceContext_loadFunction(const struct DeviceFunction **result, const struct DeviceContext *ctx,
+                                                   const char *module_name, const char *function_name, const char *data,
+                                                   size_t length, int32_t shared_bytes, const char *debug_level,
+                                                   int32_t optimization_level) {
+      (void)ctx; (void)module_name; (void)function_name; (void)debug_level; (void)optimization_level;
+      if (shared_bytes > 0) return failure("a WebGPU kernel has no dynamic shared memory");
+      uint64_t hash = 14695981039346656037ull;
+      for (size_t i = 0; i < length; i++) hash = (hash ^ (unsigned char)data[i]) * 1099511628211ull;
+      unsigned free_slot = KERNELS;
+      for (unsigned i = 0; i < KERNELS; i++) {
+        struct DeviceFunction *known = loaded[i];
+        if (!known) {
+          if (free_slot == KERNELS) free_slot = i;
+        } else if (known->hash == hash && known->length == length && !memcmp(known->code, data, length)) {
+          known->refs++;
+          *result = known;
+          return NULL;
+        }
+      }
+      struct DeviceFunction *function = calloc(1, sizeof *function);
+      char *code = malloc(length + 1);
+      if (!function || !code) {
+        free(function);
+        free(code);
+        return failure("mojo-gpu: out of memory");
+      }
+      memcpy(code, data, length);
+      code[length] = 0;
+      function->refs = 1;
+      function->hash = hash;
+      function->code = code;
+      function->length = length;
+      /* The cache holds it too while there is room: past KERNELS kernels, one is made each load. */
+      if (free_slot < KERNELS) {
+        loaded[free_slot] = function;
+        function->refs++;
+      }
+      function->buffers = occurrences(function, ") var<storage, read_write> b");
+      function->args = occurrences(function, ") var<storage, read> args:") > 0;
+      function->logs = occurrences(function, ") var<storage, read_write> log:") > 0;
+      *result = function;
+      return NULL;
+    }
+    
+    void AsyncRT_DeviceFunction_retain(const struct DeviceFunction *function) { ((struct DeviceFunction *)function)->refs++; }
+    
+    void AsyncRT_DeviceFunction_release(const struct DeviceFunction *constant) {
+      struct DeviceFunction *function = (struct DeviceFunction *)constant;
+      if (!function || --function->refs) return;
+      for (unsigned i = 0; i < PIPELINES; i++)
+        if (function->pipelines[i].id) {
+          for (unsigned k = 0; k < GROUPS; k++)
+            if (groups[k].group && groups[k].pipeline == function->pipelines[i].id) {
+              release_object(groups[k].group);
+              groups[k].group = 0;
+            }
+          release_object(function->pipelines[i].id);
+        }
+      for (unsigned i = 0; i < RING; i++)
+        if (function->arguments[i]) {
+          forget_groups(function->arguments[i]);
+          release_object(function->arguments[i]);
+          sizes[function->arguments[i]] = 0;
+        }
+      if (function->shader) release_object(function->shader);
+      free(function->code);
+      free(function);
+    }
+    
+    const char *AsyncRT_DeviceFunction_getAttribute(int32_t *result, const struct DeviceFunction *function, int32_t code) {
+      (void)result; (void)function;
+      return failure("WebGPU does not tell kernel attribute %d", code);
+    }
+    
+    /* The kernel's pipeline for a block of this size: `block_dim` is an override constant. */
+    static uint64_t pipeline_for(struct DeviceFunction *function, const uint32_t block[3]) {
+      unsigned slot = 0;
+      for (unsigned i = 0; i < PIPELINES; i++) {
+        if (function->pipelines[i].id && !memcmp(function->pipelines[i].block, block, 12)) return function->pipelines[i].id;
+        if (!function->pipelines[i].id) slot = i;
+      }
+      if (function->pipelines[slot].id) release_object(function->pipelines[slot].id);
+      if (!function->shader) {
+        function->shader = next_id++;
+        room(24 + function->length);
+        char *record = dolly_gpu_record(&g, DOLLY_GPU_CREATE_SHADER, 24 + function->length);
+        uint32_t length = (uint32_t)function->length;
+        memcpy(record + 8, &function->shader, 8);
+        memcpy(record + 16, &length, 4);
+        memcpy(record + 24, function->code, function->length);
+      }
+      /* COMPUTE_CONSTANTS: the entry "kernel", then block_x, block_y, block_z. */
+      uint64_t id = next_id++;
+      room(40 + 3 * 24);
+      char *record = dolly_gpu_record(&g, DOLLY_GPU_COMPUTE_CONSTANTS, 40 + 3 * 24);
+      uint32_t entry = 6, count = 3;
+      memcpy(record + 8, &id, 8);
+      memcpy(record + 16, &function->shader, 8);
+      memcpy(record + 24, &entry, 4);
+      memcpy(record + 28, &count, 4);
+      memcpy(record + 32, "kernel", 6);
+      for (unsigned axis = 0; axis < 3; axis++) {
+        char *constant = record + 40 + axis * 24;
+        uint32_t length = 7;
+        double value = block[axis];
+        memcpy(constant, &length, 4);
+        memcpy(constant + 8, &value, 8);
+        memcpy(constant + 16, "block_x", 7);
+        constant[22] += (char)axis;
+      }
+      function->pipelines[slot].id = id;
+      memcpy(function->pipelines[slot].block, block, 12);
+      return id;
+    }
+    
+    static int by_thread(const void *a, const void *b) {
+      const uint32_t *left = *(const uint32_t *const *)a, *right = *(const uint32_t *const *)b;
+      return left[0] != right[0] ? (left[0] < right[0] ? -1 : 1) : (left > right) - (left < right);
+    }
+    
+    /* Writes what the kernel that has just run printed, thread after thread. */
+    static const char *print_log(void) {
+      static uint32_t words[LOG_WORDS];
+      static const uint32_t *records[LOG_WORDS / 2];
+      const char *error = read_back((char *)words, log_buffer, 0, sizeof words);
+      if (error) return error;
+      unsigned count = 0, lost = 0;
+      for (uint64_t at = 1; at <= words[0] && at + 2 <= LOG_WORDS; at += 2 + ((uint64_t)words[at + 1] + 3) / 4) {
+        if (at + 2 + ((uint64_t)words[at + 1] + 3) / 4 <= LOG_WORDS) records[count++] = words + at;
+        else lost = 1;
+      }
+      qsort(records, count, sizeof *records, by_thread);
+      for (unsigned i = 0; i < count; i++) fwrite(records[i] + 2, 1, records[i][1], stdout);
+      fflush(stdout);
+      if (lost || words[0] > LOG_WORDS - 1) fputs("mojo: a kernel printed more than its 64 KiB of log\n", stderr);
+      return NULL;
+    }
+    
+    /* What max.gpu.host passes for a WebGPU launch (WebGPUEnqueueFunctionArgs). */
+    struct webgpu_arguments {
+      void **addresses;
+      uint64_t *sizes;
+      uint64_t *buffers;
+      int32_t buffer_count;
+    };
+    
+    const char *AsyncRT_DeviceContext_enqueueFunctionDirect(const struct DeviceContext *ctx,
+                                                            const struct DeviceFunction *constant, uint32_t grid_x,
+                                                            uint32_t grid_y, uint32_t grid_z, uint32_t block_x,
+                                                            uint32_t block_y, uint32_t block_z, uint32_t shared_bytes,
+                                                            const void *attributes, uint32_t attribute_count, void **args,
+                                                            uint32_t arg_count, const uint64_t *arg_sizes) {
+      (void)ctx; (void)attributes; (void)arg_sizes;
+      struct DeviceFunction *function = (struct DeviceFunction *)constant;
+      const struct webgpu_arguments *launch = args[0];
+      const uint32_t grid[3] = {grid_x, grid_y, grid_z}, block[3] = {block_x, block_y, block_z};
+      if (shared_bytes) return failure("a WebGPU kernel has no dynamic shared memory");
+      if (attribute_count) return failure("WebGPU launches take no attributes");
+      if (block_x > limits[1] || block_y > limits[2] || block_z > limits[3] ||
+          (uint64_t)block_x * block_y * block_z > limits[0])
+        return failure("a block of %u x %u x %u threads: WebGPU's are at most %u, x %u, y %u, z %u", block_x, block_y,
+                       block_z, limits[0], limits[1], limits[2], limits[3]);
+      if (!grid_x || !grid_y || !grid_z || grid_x > limits[4] || grid_y > limits[4] || grid_z > limits[4])
+        return failure("a grid of %u x %u x %u blocks: WebGPU's are 1 to %u a dimension", grid_x, grid_y, grid_z, limits[4]);
+      if ((unsigned)launch->buffer_count != function->buffers)
+        return failure("the kernel binds %u buffers, its arguments have %d pointers", function->buffers,
+                       launch->buffer_count);
+      unsigned count = function->buffers + function->args + function->logs;
+      if (count > limits[5] || count > DOLLY_GPU_MAX_BINDINGS)
+        return failure("a kernel of %u buffers: WebGPU binds %u", count, limits[5]);
+    
+      /* The arguments' bytes, each from the next word, as the compiler's backend reads them. */
+      static char bytes[4096];
+      uint64_t at = 0;
+      for (uint32_t i = 0; i < arg_count; i++) {
+        uint64_t size = launch->sizes[i];
+        if (at + size > sizeof bytes) return failure("a kernel's arguments take more than %zu bytes", sizeof bytes);
+        memcpy(bytes + at, launch->addresses[i], size);
+        memset(bytes + at + size, 0, ((size + 3) & ~(uint64_t)3) - size);
+        at = (at + size + 3) & ~(uint64_t)3;
+      }
+      if (function->args != (at > 0)) return failure("the kernel's arguments are not what it was compiled for");
+    
+      uint64_t bound[DOLLY_GPU_MAX_BINDINGS];
+      for (unsigned i = 0; i < function->buffers; i++) {
+        uint64_t id = launch->buffers[i];
+        if (!id) {
+          if (!empty_buffer) {
+            const char *error = new_buffer(&empty_buffer, 4);
+            if (error) return error;
+          }
+          id = empty_buffer;
+        }
+        if (id >= size_count || !sizes[id]) return failure("a kernel's pointer is not into a live device buffer");
+        for (unsigned j = 0; j < i; j++)
+          if (bound[j] == id)
+            return failure("WebGPU binds a buffer once a kernel: two of the kernel's pointers are into one");
+        bound[i] = id;
+      }
+      unsigned n = function->buffers;
+      if (function->args) {
+        if (function->args_bytes < at) {
+          for (unsigned i = 0; i < RING; i++)
+            if (function->arguments[i]) {
+              forget_groups(function->arguments[i]);
+              release_object(function->arguments[i]);
+              sizes[function->arguments[i]] = 0;
+              function->arguments[i] = 0;
+            }
+          function->args_bytes = at;
+        }
+        /* The next buffer of the ring that no recorded kernel reads; with none, the kernels go. */
+        unsigned slot = function->next_arguments;
+        for (unsigned tried = 0; tried < RING && function->arguments[slot] && uses[function->arguments[slot]] == submission; tried++)
+          slot = (slot + 1) % RING;
+        if (function->arguments[slot] && uses[function->arguments[slot]] == submission) submit();
+        if (!function->arguments[slot]) {
+          const char *error = new_buffer(&function->arguments[slot], at);
+          if (error) return error;
+        }
+        function->next_arguments = (slot + 1) % RING;
+        write_words(function->arguments[slot], 0, bytes, (uint32_t)at);
+        bound[n++] = function->arguments[slot];
+      }
+      if (function->logs) {
+        uint32_t empty = 0;
+        if (!log_buffer) {
+          const char *error = new_buffer(&log_buffer, LOG_WORDS * 4);
+          if (error) return error;
+        }
+        write_words(log_buffer, 0, &empty, 4);
+        bound[n++] = log_buffer;
+      }
+      uint64_t pipeline = pipeline_for(function, block);
+      uint64_t group = group_for(pipeline, n, bound);
+      room(40);
+      char *record = dolly_gpu_record(&g, DOLLY_GPU_COMPUTE, 40);
+      memcpy(record + 8, &pipeline, 8);
+      memcpy(record + 16, &group, 8);
+      memcpy(record + 24, grid, 12);
+      for (unsigned i = 0; i < n; i++) use(bound[i]);
+      if (function->logs) {
+        send();
+        const char *error = outcome();
+        return error ? error : print_log();
+      }
+      return outcome();
+    }
+    
+    /* --- present: Dolly's own ---------------------------------------------------------------------- */
+    
+    /* Shows a buffer of width by height pixels, RGBA (a pixel's red in its word's low byte, rows
+     * packed), as a frame of that size: a triangle over it whose fragments read the buffer. */
+    static const char present_code[] =
+      "struct Frame { width: u32, first: u32 }\n"
+      "@group(0) @binding(0) var<storage, read> pixels: array<u32>;\n"
+      "@group(0) @binding(1) var<storage, read> frame: Frame;\n"
+      "@vertex fn vertex(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {\n"
+      "  return vec4f(f32(i & 1u) * 4.0 - 1.0, f32(i >> 1u) * 4.0 - 1.0, 0.0, 1.0);\n"
+      "}\n"
+      "@fragment fn fragment(@builtin(position) at: vec4f) -> @location(0) vec4f {\n"
+      "  return unpack4x8unorm(pixels[frame.first + u32(at.y) * frame.width + u32(at.x)]);\n"
+      "}\n";
+    
+    const char *mojo_gpu_present(const struct DeviceContext *ctx, const struct DeviceBuffer *buffer, uint32_t width,
+                                 uint32_t height) {
+      (void)ctx;
+      static uint64_t presenter, frame;
+      if (buffer->host) return failure("a present shows a device buffer, not a host buffer");
+      if (!width || !height || (uint64_t)width * height * 4 > buffer->bytes || buffer->offset % 4)
+        return failure("a present of %u x %u pixels from a buffer of %llu bytes", width, height,
+                       (unsigned long long)buffer->bytes);
+      if (width > 4096 || height > 2304) return failure("a frame of %u x %u: the page shows at most 4096 x 2304", width, height);
+      if (!presenter) {
+        uint64_t shader = next_id++;
+        room(24 + sizeof present_code);
+        dolly_gpu_shader(&g, shader, present_code);
+        presenter = next_id++;
+        room(40 + 14);
+        dolly_gpu_pipeline(&g, presenter, shader, "vertex", "fragment", 0);
+        const char *error = new_buffer(&frame, 8);
+        if (error) return error;
+      }
+      const uint32_t values[2] = {width, (uint32_t)(buffer->offset / 4)};
+      write_words(frame, 0, values, sizeof values);
+      uint64_t bound[2] = {buffer->id, frame};
+      uint64_t group = group_for(presenter, 2, bound);
+      room(64);
+      dolly_gpu_draw(&g, presenter, group, 3, 1, width, height, 0);
+      use(buffer->id);
+      use(frame);
+      if (send() || shown) return outcome();
+      /* The page shows the scope's frames from the next one on. */
+      shown = dolly_gpu_show(&g, 1) >= 0;
+      return shown ? NULL : gpu_failure("showing frames on the page");
+    }
+    
+    /* --- surfaces: a buffer another process of the session imports ------------------------------ */
+    
+    /* IMPORT[32]: u64 id, handle, bytes (shared-gpu-surfaces; the prototype's opcode). */
+    enum { IMPORT = 55 };
+    
+    /* The handle by which another process imports the whole device buffer: the scope above bit 32 and
+     * the buffer's id below. Its creation is sent first, so that the page knows it by then. 0 for a
+     * host buffer or a part of one. */
+    uint64_t mojo_gpu_surface_handle(const struct DeviceBuffer *buffer) {
+      if (buffer->host || buffer->parent || buffer->offset || !buffer->id) return 0;
+      send();
+      return g.scope << 32 | buffer->id;
+    }
+    
+    /* The buffer another process's handle names, bytes long at most, as this process's own: the page
+     * holds it for this process until it is released or the process ends. */
+    const char *mojo_gpu_import(const struct DeviceContext *ctx, const struct DeviceBuffer **result, void **device_ptr,
+                                uint64_t handle, size_t bytes) {
+      (void)ctx;
+      struct DeviceBuffer *buffer = buffer_object();
+      if (!buffer) return failure("mojo-gpu: out of memory");
+      const char *error = buffer_id(&buffer->id, bytes);
+      if (error) {
+        free(buffer);
+        return error;
+      }
+      buffer->bytes = bytes;
+      buffer->owned = true;
+      /* Alone in its batch, so that what the page answers is the import's. */
+      send();
+      if ((error = outcome())) {
+        sizes[buffer->id] = 0;
+        free(buffer);
+        return error;
+      }
+      room(32);
+      char *record = dolly_gpu_record(&g, IMPORT, 32);
+      uint64_t size = bytes;
+      memcpy(record + 8, &buffer->id, 8);
+      memcpy(record + 16, &handle, 8);
+      memcpy(record + 24, &size, 8);
+      /* A forged or stale handle is the page's EBADF, said now. */
+      send();
+      error = outcome();
+      if (error) {
+        sizes[buffer->id] = 0;
+        free(buffer);
+        return error;
+      }
+      *device_ptr = (void *)(uintptr_t)(buffer->id << OFFSET_BITS);
+      *result = buffer;
+      return NULL;
+    }
+
+SLOP cc -O2 -Wall -Wextra -Werror -c /tmp/mojo-gpu/gpu.c -o /tmp/mojo-gpu/gpu.o
+SLOP cp /usr/lib/dolly/process/libdolly-gpu.a /usr/lib/libmojo-gpu.a
+SLOP ar rcs /usr/lib/libmojo-gpu.a /tmp/mojo-gpu/gpu.o
+SLOP rm -rf /tmp/mojo-max /tmp/mojo-max.tar.gz /tmp/mojo-gpu
+EXPORTS FILE max-package /usr/lib/mojo/max.mojoc
+EXPORTS FILE layout-package /usr/lib/mojo/layout.mojoc
+EXPORTS LIB mojo-gpu /usr/lib/libmojo-gpu.a

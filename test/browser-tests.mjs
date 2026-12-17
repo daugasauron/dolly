@@ -16,8 +16,8 @@ const limit = 4;
 const alone = ["fs-growth-browser.mjs", "session-large-file-browser.mjs"];
 // Each over 4 minutes in round 10o of 0.1.10: begun first, so that none runs on after the others have ended.
 const longest = ["npm-browser.mjs", "hostile-kernel-browser.mjs", "image-browser.mjs"];
-const hardware = ["gpu-render-browser.mjs", "gpu-explicit-browser.mjs", "gpu-starved-browser.mjs", "pointer-browser.mjs",
-  "thread-workers-browser.mjs"];
+const hardware = ["gpu-render-browser.mjs", "gpu-explicit-browser.mjs", "gpu-starved-browser.mjs", "gpu-displayed-browser.mjs",
+  "pointer-browser.mjs", "thread-workers-browser.mjs"];
 
 const started = performance.now();
 const options = Object.fromEntries(process.argv.slice(2).filter(word => word.startsWith("--"))

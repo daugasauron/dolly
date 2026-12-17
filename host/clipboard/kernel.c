@@ -1,6 +1,6 @@
 // clipboard@0 kernel side: the clipboard's text, which a program copies and
-// the page writes a user's paste into, and the lease its holder reads and
-// writes it under.
+// the page writes a user's paste into, the lease its holder reads and writes
+// it under, and /dev/clip, the same text as a file any process reads or writes.
 #include "process-kernel.h"
 
 #include <dolly/clipboard.h>
@@ -8,6 +8,7 @@
 #include <stdatomic.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 _Static_assert(
@@ -138,5 +139,69 @@ static void clipboard_release(int pid, int tid) {
   if (tid == 0) release_lease(pid);
 }
 
+/* /dev/clip: read, the text as it was at the open; written, the bytes written until the close
+ * replace it, as a holder's write does (EFBIG past the capacity). No lease: any process. */
+typedef struct {
+  dolly_kernel_socket shared; /* First: the descriptor table names it. */
+  uint32_t length, offset;
+  unsigned char text[DOLLY_CLIPBOARD_CAPACITY];
+} clip_file;
+
+static int64_t clip_receive(dolly_kernel_socket *socket, unsigned char *bytes, size_t size, int wait) {
+  clip_file *clip = (clip_file *)socket;
+  (void)wait;
+  const size_t count = clip->length - clip->offset < size ? clip->length - clip->offset : size;
+  memcpy(bytes, clip->text + clip->offset, count);
+  clip->offset += (uint32_t)count;
+  return (int64_t)count;
+}
+
+static int64_t clip_send(dolly_kernel_socket *socket, const unsigned char *bytes, size_t size, int wait) {
+  clip_file *clip = (clip_file *)socket;
+  (void)wait;
+  if (size > DOLLY_CLIPBOARD_CAPACITY - clip->length) return -EFBIG;
+  memcpy(clip->text + clip->length, bytes, size);
+  clip->length += (uint32_t)size;
+  return (int64_t)size;
+}
+
+static uint16_t clip_poll(const dolly_kernel_socket *socket, uint16_t requested) {
+  (void)socket;
+  return requested & (DOLLY_PROCESS_POLL_READ | DOLLY_PROCESS_POLL_WRITE);
+}
+
+static void clip_close(dolly_kernel_socket *socket) { free(socket); }
+
+static void clip_written(dolly_kernel_socket *socket) {
+  const clip_file *clip = (const clip_file *)socket;
+  memcpy(clipboard_mailbox.text, clip->text, clip->length);
+  atomic_store_explicit(&clipboard_mailbox.length, clip->length, memory_order_relaxed);
+  atomic_fetch_add_explicit(&clipboard_mailbox.copy, 1, memory_order_release);
+  free(socket);
+}
+
+static const dolly_kernel_socket_kind clip_reader_kind = {
+    DOLLY_PROCESS_FILE_CHARACTER_DEVICE, DOLLY_PROCESS_FD_STATUS_READ, clip_close, clip_receive, clip_send, clip_poll, NULL};
+static const dolly_kernel_socket_kind clip_writer_kind = {
+    DOLLY_PROCESS_FILE_CHARACTER_DEVICE, DOLLY_PROCESS_FD_STATUS_WRITE, clip_written, clip_receive, clip_send, clip_poll, NULL};
+
+static int open_clip(int pid, uint32_t flags, dolly_kernel_socket **stream) {
+  (void)pid;
+  const uint32_t access = flags & (DOLLY_PROCESS_OPEN_READ | DOLLY_PROCESS_OPEN_WRITE);
+  if (access != DOLLY_PROCESS_OPEN_READ && access != DOLLY_PROCESS_OPEN_WRITE) return -EINVAL;
+  clip_file *clip = calloc(1, sizeof(*clip));
+  if (clip == NULL) return -ENOMEM;
+  const int reading = access == DOLLY_PROCESS_OPEN_READ;
+  clip->shared = (dolly_kernel_socket){reading ? &clip_reader_kind : &clip_writer_kind, 1, 0};
+  if (reading) {
+    const uint32_t length = atomic_load_explicit(&clipboard_mailbox.length, memory_order_acquire);
+    clip->length = length < DOLLY_CLIPBOARD_CAPACITY ? length : DOLLY_CLIPBOARD_CAPACITY;
+    memcpy(clip->text, clipboard_mailbox.text, clip->length);
+  }
+  *stream = &clip->shared;
+  return 1;
+}
+
 const dolly_kernel_module dolly_clipboard_kernel = {
-    DOLLY_CLIPBOARD_ACQUIRE, DOLLY_CLIPBOARD_RELEASE, clipboard_call, clipboard_release};
+    .first_operation = DOLLY_CLIPBOARD_ACQUIRE, .last_operation = DOLLY_CLIPBOARD_RELEASE,
+    .call = clipboard_call, .release = clipboard_release, .device_file = "clip", .open_device = open_clip};

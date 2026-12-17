@@ -23,7 +23,7 @@ With `sdl2-x11` a program is a window of the X server `DISPLAY` names, or draws 
 one; `SDL_VIDEODRIVER` names `x11` or `dolly`. It sits beside `sdl2` in `/usr/lib/sdl2-x11` and
 `/usr/include/sdl2-x11`.
 
-Under a window manager of [`demos/windows`](../windows), which sets `DOLLY_WINDOWS` for the
+Under a window manager of [`demos/cher`](../cher), which sets `DOLLY_WINDOWS` for the
 programs it starts, Dolly's driver opens each window as a window of `/dev/win`, any number of
 them, instead of taking the page's display.
 

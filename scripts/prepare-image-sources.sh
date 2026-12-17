@@ -77,6 +77,20 @@ if has_image ghostty-build; then
   droid_font="$(bash "${project_dir}/scripts/fetch-pinned-archive.sh" droid)"
   droid_notice="$(bash "${project_dir}/scripts/fetch-pinned-archive.sh" droid_notice)"
 fi
+# The kernel's sources, the headers, export list and contract check scripts/build.sh generates, and
+# Doug Lea's malloc, which kernel/malloc.c includes (Dollyfile-kernel).
+if has_image kernel; then
+  kernel_tree="${staging}/kernel-source"
+  rm -rf -- "${kernel_tree}" && mkdir -p -- "${kernel_tree}/build/generated" "${kernel_tree}/upstream"
+  (cd "${project_dir}" && cp --parents kernel/*.c kernel/*.h host/*/*.h $(node scripts/host-modules.mjs kernel) "${kernel_tree}/")
+  # build/generated's headers alone: build.sh's, not the trees the demos' staging leaves there.
+  cp -R -- "${project_dir}/build/include" "${project_dir}/build/kernel-exports.txt" "${project_dir}/build/process-abi-check.c" \
+    "${kernel_tree}/build/"
+  cp -- "${project_dir}"/build/generated/*.h "${kernel_tree}/build/generated/"
+  cp -- "${project_dir}/build/libc-source/src/malloc/dlmalloc/upstream/malloc.c" "${kernel_tree}/upstream/"
+  (cd "${project_dir}" && node scripts/host-modules.mjs kernel) > "${kernel_tree}/sources.txt"
+  node scripts/build-source-tar.mjs "${static_dir}/default/kernel.tar" "${kernel_tree}" /tmp/kernel
+fi
 has_image system-build && copy_static programs/slop.c default/slop.c
 has_image mandoc && copy_static "$(bash scripts/fetch-pinned-archive.sh mandoc)" default/mandoc-1.14.6.tar.gz
 # Dolly's own commands: each recipe takes the ones it builds by a SOURCE row.
@@ -163,7 +177,7 @@ if has_image tzdata; then
   copy_static "$(bash scripts/fetch-pinned-archive.sh tzdb_code)" default/tzcode2026f.tar.gz
 fi
 if has_image vi; then
-  copy_static "$(bash scripts/fetch-pinned-archive.sh neatvi)" default/neatvi-20.tar.gz
+  copy_static "$(bash scripts/fetch-pinned-archive.sh neatvi)" default/neatvi-21.tar.gz
 fi
 # The gnu-config package's, and system-build's for make's configure.
 if has_image gnu-config || has_image system-build; then
@@ -200,6 +214,7 @@ node scripts/build-source-tar.mjs "${static_dir}/default/awk.tar" \
   "${awk_dir}/lib.c" /usr/src/awk/lib.c \
   "${awk_dir}/main.c" /usr/src/awk/main.c \
   "${awk_dir}/maketab.c" /usr/src/awk/maketab.c \
+  "${awk_dir}/math.c" /usr/src/awk/math.c \
   "${awk_dir}/parse.c" /usr/src/awk/parse.c \
   "${awk_dir}/proto.h" /usr/src/awk/proto.h \
   "${awk_dir}/run.c" /usr/src/awk/run.c \

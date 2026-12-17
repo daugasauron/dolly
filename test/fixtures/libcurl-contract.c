@@ -18,6 +18,14 @@ static int abort_upload;
     ++failures; \
   } \
 } while (0)
+#define EXPECT_URL(expression, expected) do { \
+  CURLUcode actual = (expression); \
+  if (actual != (expected)) { \
+    fprintf(stderr, "CURL FAIL line %d: %s returned %d, expected %d\n", \
+            __LINE__, #expression, actual, (expected)); \
+    ++failures; \
+  } \
+} while (0)
 #define UNSUPPORTED(option, value) \
   EXPECT(curl_easy_setopt(curl, option, value), CURLE_NOT_BUILT_IN)
 
@@ -322,6 +330,21 @@ int main(int argc, char **argv) {
   for (int index = 0; index < 2; ++index) curl_easy_cleanup(peers[index]);
   curl_multi_cleanup(multi);
   if (failures) { fprintf(stderr, "CURL-MULTI: %d failures\n", failures); return 1; }
+  /* The URL API takes a URL's credentials out, as Git does; the parts it does not keep are refused. */
+  CURLU *url = curl_url();
+  char *text = NULL;
+  EXPECT_URL(curl_url_set(url, CURLUPART_URL, "https://user:secret@example.com/repo.git?x=1", 0), CURLUE_OK);
+  EXPECT_URL(curl_url_set(url, CURLUPART_USER, NULL, 0), CURLUE_OK);
+  EXPECT_URL(curl_url_set(url, CURLUPART_PASSWORD, NULL, 0), CURLUE_OK);
+  EXPECT_URL(curl_url_get(url, CURLUPART_URL, &text, 0), CURLUE_OK);
+  if (text == NULL || strcmp(text, "https://example.com/repo.git?x=1") != 0) {
+    fprintf(stderr, "CURL FAIL: URL without credentials %s\n", text == NULL ? "(none)" : text);
+    ++failures;
+  }
+  curl_free(text);
+  EXPECT_URL(curl_url_set(url, CURLUPART_HOST, "example.org", 0), CURLUE_UNKNOWN_PART);
+  curl_url_cleanup(url);
+  if (failures) { fprintf(stderr, "CURL-URL: %d failures\n", failures); return 1; }
   puts("CURL-CONTRACT-OK");
   return 0;
 }

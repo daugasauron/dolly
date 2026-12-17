@@ -15,6 +15,9 @@
 #define DOLLY_BROWSER_IMPORT(name) \
   __attribute__((import_module("env"), import_name(#name)))
 
+/* Wakes every Worker waiting on the word at ADDRESS (Atomics.wait), kernel/sys.c. */
+void dolly_kernel_notify(volatile void *address);
+
 /* A host module's kernel side (host/NAME/kernel.c defines dolly_NAME_kernel).
  * Process operations in [first_operation, last_operation] reach call() with
  * the request in the process mailbox, where call() also writes its response.
@@ -38,9 +41,17 @@ typedef struct {
   const struct dolly_terminal_output *terminal_output;
   const struct dolly_terminal_input *terminal_input;
   /* A file of the module's in /dev ("input" is /dev/input): an open of it gives the stream
-   * open_device answers, as dolly_window_open does (below). */
+   * open_device answers. */
   const char *device_file;
   int (*open_device)(int pid, uint32_t flags, struct dolly_kernel_socket **stream);
+  /* Once at boot, after the modules' device files are made: what the module makes in /dev
+   * itself (dolly_kernel_make_device), such as a directory whose files come and go. Zero, or a
+   * negative errno, which ends the boot. */
+  int (*boot)(void);
+  /* An open of a file that is no module's device_file, by its node: 1 with the stream if the
+   * node is this module's (held once, for the caller to release when placed), 0 if it is not,
+   * or a negative errno. */
+  int (*open_node)(int pid, ino_t node, uint32_t flags, struct dolly_kernel_socket **stream);
 } dolly_kernel_module;
 
 static inline int64_t dolly_kernel_respond(unsigned char *mailbox,
@@ -133,7 +144,7 @@ int dolly_kernel_change_waits(int descriptor);
  * count was last cleared; CLEAR clears it. */
 uint32_t dolly_kernel_changes(int clear);
 void dolly_kernel_wake(void);
-/* The bytes the files' contents take of the kernel's memory (kernel/file-blocks.cpp). */
+/* The bytes the files' contents take of the kernel's memory (kernel/fs.c). */
 uint64_t dolly_kernel_file_bytes(void);
 /* Raises `number` for `pid`, which the supervisor delivers as it delivers a
  * kill: what a module's device decides, as a pseudo-terminal's interrupt key. */
@@ -168,15 +179,10 @@ const dolly_terminal_output *dolly_kernel_terminal_output_device(void);
 const dolly_terminal_input *dolly_kernel_terminal_input_device(void);
 
 /* The files the kernel answers in /dev, made at boot: the modules' devices and
- * the windows' directory. WasmFS makes /dev read-only; make_device makes a
+ * what their boot makes. WasmFS makes /dev read-only; make_device makes a
  * file or a directory there all the same, and its node. */
 int dolly_kernel_devices_boot(void);
 int dolly_kernel_make_device(const char *path, int directory, ino_t *node);
-/* Windows as files, kernel/windows.c: their directory at boot, and the stream
- * an open of one of their files gives (1, holding it once for the caller to
- * release when placed), none (0) or a negative errno. */
-int dolly_windows_boot(void);
-int dolly_window_open(int kernel_fd, uint32_t flags, dolly_kernel_socket **stream);
 
 /* The boot terminal and the page's terminal mailbox, kernel/dolly.c. */
 /* The boot terminal's slave, the page's terminal: its programs' standard
@@ -195,14 +201,11 @@ int dolly_bootstrap_write_bytes(const unsigned char *bytes, uintptr_t length);
  * a refused boot text write. */
 int dolly_kernel_terminal_write(const unsigned char *bytes, uintptr_t length);
 int dolly_terminal_write_bytes(int pid, const unsigned char *bytes, uintptr_t length);
-/* The version of the bytes a kernel descriptor reads, kernel/file-blocks.cpp. */
+/* The version of the bytes a kernel descriptor reads, kernel/fs.c. */
 uint64_t dolly_fs_version(int descriptor);
 /* The address of block `index` of those bytes (DOLLY_FS_BLOCK_SIZE each, the
  * last short), or 0 past them or for no regular file. */
 uintptr_t dolly_fs_block(int descriptor, uintptr_t index);
-/* Marks the file PATH names from DIRECTORY (empty: DIRECTORY's own) changed now; FLAGS as
- * utimensat's. */
-void dolly_fs_status_changed(int directory, const char *path, int flags);
 /* Makes PATH, whose parents exist, the build's input image INPUT of SIZE
  * bytes, which the Worker holds: 0 or a negative errno. */
 int dolly_fs_input_file(const char *path, uint32_t input, uint64_t size);

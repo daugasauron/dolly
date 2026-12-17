@@ -4,8 +4,6 @@
 
 #include <dolly/http.h>
 #include <dolly/process.h>
-#include <emscripten/atomic.h>
-#include <emscripten/emscripten.h>
 #include <errno.h>
 #include <stdatomic.h>
 #include <stddef.h>
@@ -116,7 +114,7 @@ static int http_poll(unsigned int sequence, dolly_http_chunk *chunk,
   atomic_compare_exchange_strong_explicit(
       &mailbox->state, &readable, chunk->eof ? DOLLY_HTTP_STATE_IDLE : DOLLY_HTTP_STATE_WRITABLE,
       memory_order_release, memory_order_relaxed);
-  emscripten_atomic_notify((void *)&mailbox->state, EMSCRIPTEN_NOTIFY_ALL_WAITERS);
+  dolly_kernel_notify(&mailbox->state);
   return 1;
 }
 
@@ -132,7 +130,7 @@ static int http_cancel(unsigned int sequence) {
   atomic_store_explicit(&mailbox->sequence, sequence + DOLLY_HTTP_SLOT_COUNT,
                         memory_order_release);
   atomic_store_explicit(&mailbox->state, DOLLY_HTTP_STATE_IDLE, memory_order_release);
-  emscripten_atomic_notify((void *)&mailbox->state, EMSCRIPTEN_NOTIFY_ALL_WAITERS);
+  dolly_kernel_notify(&mailbox->state);
   return 0;
 }
 

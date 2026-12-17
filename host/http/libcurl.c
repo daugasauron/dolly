@@ -882,6 +882,113 @@ char *curl_easy_escape(CURL *handle, const char *string, int length) {
 
 void curl_free(void *pointer) { free(pointer); }
 
+/* The URL API as far as programs use it: a whole URL, with its user name and password apart, so
+ * that either is replaced or removed (Git takes a URL's credentials out so). The other parts are
+ * not kept apart, and no flag is: setting or getting one is refused, CURLUE_UNKNOWN_PART. */
+struct Curl_URL {
+  char *head; /* "scheme://" */
+  char *user, *password;
+  char *rest; /* host and what follows it */
+};
+
+static void clear_url(CURLU *handle) {
+  free(handle->head); free(handle->user); free(handle->password); free(handle->rest);
+  *handle = (CURLU){0};
+}
+
+static char *copy_span(const char *start, const char *end) {
+  return start == NULL ? NULL : strndup(start, (size_t)(end - start));
+}
+
+CURLU *curl_url(void) { return calloc(1, sizeof(CURLU)); }
+
+void curl_url_cleanup(CURLU *handle) {
+  if (handle == NULL) return;
+  clear_url(handle);
+  free(handle);
+}
+
+CURLU *curl_url_dup(const CURLU *in) {
+  CURLU *copy = in == NULL ? NULL : curl_url();
+  if (copy == NULL) return NULL;
+  copy->head = in->head == NULL ? NULL : strdup(in->head);
+  copy->user = in->user == NULL ? NULL : strdup(in->user);
+  copy->password = in->password == NULL ? NULL : strdup(in->password);
+  copy->rest = in->rest == NULL ? NULL : strdup(in->rest);
+  if ((in->head != NULL && copy->head == NULL) || (in->user != NULL && copy->user == NULL) ||
+      (in->password != NULL && copy->password == NULL) || (in->rest != NULL && copy->rest == NULL)) {
+    curl_url_cleanup(copy);
+    return NULL;
+  }
+  return copy;
+}
+
+/* scheme://[user[:password]@]rest, as set_url reads a URL's credentials. */
+static CURLUcode parse_url(CURLU *parsed, const char *url) {
+  const char *authority = strstr(url, "://");
+  if (authority == NULL || authority == url) return CURLUE_MALFORMED_INPUT;
+  authority += 3;
+  const char *at = NULL;
+  for (const char *byte = authority; *byte != '\0' && strchr("/?#", *byte) == NULL; byte++)
+    if (*byte == '@') at = byte;
+  const char *colon = at == NULL ? NULL : memchr(authority, ':', (size_t)(at - authority));
+  parsed->head = copy_span(url, authority);
+  parsed->user = at == NULL ? NULL : copy_span(authority, colon != NULL ? colon : at);
+  parsed->password = colon == NULL ? NULL : copy_span(colon + 1, at);
+  parsed->rest = strdup(at == NULL ? authority : at + 1);
+  if (parsed->head == NULL || parsed->rest == NULL || (at != NULL && parsed->user == NULL) ||
+      (colon != NULL && parsed->password == NULL)) return CURLUE_OUT_OF_MEMORY;
+  return CURLUE_OK;
+}
+
+CURLUcode curl_url_set(CURLU *handle, CURLUPart what, const char *part, unsigned int flags) {
+  if (handle == NULL) return CURLUE_BAD_HANDLE;
+  if (flags != 0) return CURLUE_UNKNOWN_PART;
+  if (what == CURLUPART_URL) {
+    CURLU parsed = {0};
+    CURLUcode result = part == NULL ? CURLUE_OK : parse_url(&parsed, part);
+    if (result != CURLUE_OK) {
+      clear_url(&parsed);
+      return result;
+    }
+    clear_url(handle);
+    *handle = parsed;
+    return CURLUE_OK;
+  }
+  if (what != CURLUPART_USER && what != CURLUPART_PASSWORD) return CURLUE_UNKNOWN_PART;
+  char **field = what == CURLUPART_USER ? &handle->user : &handle->password;
+  char *copy = part == NULL ? NULL : strdup(part);
+  if (part != NULL && copy == NULL) return CURLUE_OUT_OF_MEMORY;
+  free(*field);
+  *field = copy;
+  return CURLUE_OK;
+}
+
+CURLUcode curl_url_get(const CURLU *handle, CURLUPart what, char **part, unsigned int flags) {
+  if (handle == NULL) return CURLUE_BAD_HANDLE;
+  if (part == NULL) return CURLUE_BAD_PARTPOINTER;
+  *part = NULL;
+  if (flags != 0) return CURLUE_UNKNOWN_PART;
+  if (what == CURLUPART_USER || what == CURLUPART_PASSWORD) {
+    const char *value = what == CURLUPART_USER ? handle->user : handle->password;
+    if (value == NULL) return what == CURLUPART_USER ? CURLUE_NO_USER : CURLUE_NO_PASSWORD;
+    *part = strdup(value);
+    return *part == NULL ? CURLUE_OUT_OF_MEMORY : CURLUE_OK;
+  }
+  if (what != CURLUPART_URL) return CURLUE_UNKNOWN_PART;
+  if (handle->head == NULL) return CURLUE_NO_SCHEME;
+  const char *user = handle->user != NULL ? handle->user : "";
+  const char *password = handle->password != NULL ? handle->password : NULL;
+  int login = handle->user != NULL || password != NULL;
+  size_t length = strlen(handle->head) + strlen(user) + (password != NULL ? strlen(password) + 1 : 0) +
+                  (login ? 1 : 0) + strlen(handle->rest) + 1;
+  *part = malloc(length);
+  if (*part == NULL) return CURLUE_OUT_OF_MEMORY;
+  snprintf(*part, length, "%s%s%s%s%s%s", handle->head, user, password != NULL ? ":" : "",
+           password != NULL ? password : "", login ? "@" : "", handle->rest);
+  return CURLUE_OK;
+}
+
 struct curl_slist *curl_slist_append(struct curl_slist *list,
                                      const char *string) {
   if (string == NULL) return NULL;

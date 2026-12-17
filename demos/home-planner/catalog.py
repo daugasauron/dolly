@@ -20,6 +20,22 @@ POLYHAVEN = ["sofa_02:sofa", "potted_plant_01:plant", "dining_chair_02:chair", "
              "side_table_01:table:Side table", "mid_century_lounge_chair:chair:Lounge chair", "modern_arm_chair_01:chair:Armchair",
              "Ottoman_01:seat:Ottoman"]
 AGENT = {"User-Agent": "dolly-catalog-check"}
+# IKEA's own 3D models (their viewer's GLB, Draco-compressed, WebP textures), at IKEA's URLs: ID, name,
+# category, the size in cm (W, D, H, from the decoded model's bounds), the product page, the model.
+# IKEA's server refuses another site's page (403 to a foreign Origin), so a session cannot fetch them:
+# the package carries each file as IKEA serves it, staged from its URL (prepare-sources.sh).
+IKEA = [("ikea_langfjall", "LÅNGFJÄLL office chair, Gunnared beige/white (IKEA)", "chair", [68, 65, 85],
+         "https://www.ikea.com/jp/ja/p/langfjaell-conference-chair-gunnared-beige-white-s99252367/",
+         "https://web-api.ikea.com/jp/ja/rotera/static/models/99252367-mini.glb"),
+        ("ikea_rosentorp", "ROSENTORP chair, white (IKEA)", "chair", [44, 53, 91],
+         "https://www.ikea.com/us/en/p/rosentorp-chair-white-80569998/",
+         "https://web-api.ikea.com/us/en/rotera/static/models/80569998-mini.glb"),
+        ("ikea_hemnes_8", "HEMNES 8-drawer dresser, white stain (IKEA)", "cabinet", [160, 51, 96],
+         "https://www.ikea.com/us/en/p/hemnes-8-drawer-dresser-white-stain-10576191/",
+         "https://web-api.ikea.com/us/en/rotera/static/models/10576191-mini.glb"),
+        ("ikea_idasen", "IDÅSEN sit/stand desk, black/dark grey, 160x80, at its lowest (IKEA)", "desk", [160, 81, 62],
+         "https://www.ikea.com/us/en/p/idasen-desk-sit-stand-black-dark-gray-s79280998/",
+         "https://web-api.ikea.com/us/en/rotera/static/models/79280998-mini.glb")]
 
 
 def get(url):
@@ -143,6 +159,14 @@ MADE = [
     made("pendant_star", "Pendant lamp, a paper star on a cord", "lamp", [30, 12, 50], "lamp", ["star"]),
     made("conifer", "Conifer, any size", "plant", [60, 60, 150], "tree"),
     made("christmas_tree", "Christmas tree, decorated, any size", "plant", [60, 60, 135], "tree", ["decorated"]),
+    made("corner_sofa_headrests", "Corner sofa with headrests and wide armrests", "sofa", [260, 190, 83], "sofa", ["corner", "seat=98", "wide", "headrests"]),
+    made("armchair", "Armchair", "sofa", [80, 85, 80], "sofa"),
+    made("desk_black", "Desk, black", "desk", [160, 75, 73], "table", ["colour=#1c1c1c", "material=lacquer"]),
+    made("kitchen_counter_shaker", "Kitchen counter, shaker doors and knobs", "counter", [120, 60, 90], "counter", ["shaker", "knobs"]),
+    made("kitchen_counter_shaker_hob_sink_hood", "Kitchen counter, shaker doors and knobs, a hob, a sink and a range hood", "counter", [240, 60, 90], "counter", ["hob", "sink", "hood", "shaker", "knobs"]),
+    made("wall_cabinet_shaker", "Wall cabinet, shaker doors", "cabinet", [100, 35, 65], "cabinet", ["wall", "shaker"]),
+    made("shutters", "Louvred shutters, louvres open", "window", [137, 4, 160], "shutters"),
+    made("shutters_shut", "Louvred shutters, louvres shut", "window", [137, 4, 160], "shutters", ["shut"]),
 ]
 
 # Tiles: the surfaces a floor, a wall, a band of one or a ceiling takes (Poly Haven's textures, CC0):
@@ -210,6 +234,15 @@ def texture(spec):
             "swatch": "#%02x%02x%02x" % tuple(mean[:3]),
             "size": [round(info["dimensions"][0] / 10)] * 2, "licence": "CC0-1.0", "author": ", ".join(info["authors"]),
             "source": f"https://polyhaven.com/a/{asset}", "files": made}
-models = [entry(spec) for spec in POLYHAVEN] + MADE + [texture(spec) for spec in TEXTURES] + [pattern(spec) for spec in PATTERNS] + [paint(spec) for spec in PAINTS]
+def ikea(spec):
+    """One of IKEA's models: its file pinned, in the package beside the catalog (ikea/); `models get`
+    decodes it in the session (draco)."""
+    id, name, category, size, page, url = spec
+    data = get(url)
+    return {"id": id, "name": name, "category": category, "size": size, "licence": "IKEA's 3D model, redistribution permitted (docs/licences.md)",
+            "author": "IKEA", "source": page, "files": [{"path": "ikea/" + os.path.basename(url), "from": url, "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}]}
+
+
+models = [entry(spec) for spec in POLYHAVEN] + [ikea(spec) for spec in IKEA] + MADE + [texture(spec) for spec in TEXTURES] + [pattern(spec) for spec in PATTERNS] + [paint(spec) for spec in PAINTS]
 with open(os.path.join(HERE, "app", "catalog.json"), "w") as catalog:
     catalog.write('{"models": [\n' + ",\n".join(json.dumps(model) for model in models) + "\n]}\n")

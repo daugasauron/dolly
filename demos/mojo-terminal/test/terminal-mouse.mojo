@@ -1,0 +1,73 @@
+"""The terminal's history, pointer and paste (mouse.mojo, ghostty.mojo): the wheel scrolls back
+through the history, and the viewport comes back; the primary button's drag selects cells, drawn in
+the cursor's colour; a program that asks for the mouse reads SGR reports of a press and a release,
+and the wheel as its buttons; a paste is bracketed where the program asks."""
+
+from std.ffi import external_call
+from std.testing import assert_equal
+
+from ghostty import Terminal
+from mouse import Geometry, Mouse
+from paint import Cell, Cursor
+from tina import MOVE, POINTER, PRESS, RELEASE, SCROLL, Record
+
+comptime SELECTED: UInt32 = 0xFF00FF00  # The cursor's colour, a selected cell's background.
+
+
+def top(mut terminal: Terminal) raises -> List[Cell]:
+    """The viewport's top row's cells, once libghostty-vt has said it changed."""
+    var dirty = List[Int]()
+    var lines = List[List[Cell]]()
+    var cursor = Cursor(0, 0, 0, 0)
+    _ = terminal.frame(0, 0, SELECTED, dirty, lines, cursor)
+    for at in range(len(dirty)):
+        if dirty[at] == 0:
+            return lines[at].copy()
+    return List[Cell]()
+
+
+def first_row(mut terminal: Terminal) raises -> String:
+    var text = String()
+    for cell in top(terminal):
+        if cell.text != 0:
+            text += chr(Int(cell.text))
+    return text^
+
+
+def string(bytes: List[UInt8]) -> String:
+    return String(unsafe_from_utf8=Span(bytes))
+
+
+def main() raises:
+    var pipe = List[Int32](length=2, fill=0)
+    assert_equal(external_call["pipe", Int32](pipe.unsafe_ptr()), 0)
+    var terminal = Terminal(20, 5, pipe[1])
+    for line in range(30):
+        terminal.write(String("line ", line, "\r\n").as_bytes())
+    assert_equal(first_row(terminal), "line 26")
+    var mouse = Mouse(terminal)
+    var at = Geometry(200, 100, 10, 20, 20, 5)
+    assert_equal(len(mouse.scroll(terminal, Record.of(SCROLL, 1, 0, -3000), at)), 0)  # Three lines back.
+    assert_equal(first_row(terminal), "line 23")
+    terminal.bottom()
+    assert_equal(first_row(terminal), "line 26")
+
+    _ = mouse.pointer(terminal, Record.of(POINTER, PRESS, 5, 5), at)  # From the first cell past the fourth's middle.
+    _ = mouse.pointer(terminal, Record.of(POINTER, MOVE, 38, 5), at)
+    _ = mouse.pointer(terminal, Record.of(POINTER, RELEASE, 38, 5), at)
+    var row = top(terminal)
+    assert_equal(row[0].bg, SELECTED)
+    assert_equal(row[3].bg, SELECTED)
+    assert_equal(row[5].bg, 0)
+
+    terminal.write("\x1b[?1000h\x1b[?1006h".as_bytes())  # The mouse's presses, reported as SGR.
+    assert_equal(string(mouse.pointer(terminal, Record.of(POINTER, PRESS, 25, 65), at)), "\x1b[<0;3;4M")
+    assert_equal(string(mouse.pointer(terminal, Record.of(POINTER, RELEASE, 25, 65), at)), "\x1b[<0;3;4m")
+    assert_equal(string(mouse.scroll(terminal, Record.of(SCROLL, 1, 0, -1000), at)), "\x1b[<64;3;4M")
+
+    terminal.write("\x1b[?2004h".as_bytes())  # Bracketed paste.
+    terminal.paste("hi".as_bytes())
+    var reply = List[UInt8](length=32, fill=0)
+    var length = external_call["read", Int](pipe[0], reply.unsafe_ptr(), 32)
+    assert_equal(String(unsafe_from_utf8=Span(reply)[:length]), "\x1b[200~hi\x1b[201~")
+    print("terminal mouse: checks passed")

@@ -7,7 +7,7 @@ it only through the kernel's exports and mailboxes.
 ```mermaid
 flowchart LR
   subgraph K["Kernel memory"]
-    FS["Files<br/>WasmFS in 1 MiB blocks"]
+    FS["Files<br/>one tree, 1 MiB blocks"]
     FD["Descriptors and open files"]
     PR["Processes, signals, locks"]
     PI["Pipes, sockets, pseudo-terminals"]
@@ -23,11 +23,11 @@ flowchart LR
 | Boot, the boot terminal, kernel exports | [`kernel/dolly.c`](../kernel/dolly.c) |
 | Process operations: files, spawn, wait, signals, locks | [`kernel/process-kernel.c`](../kernel/process-kernel.c) |
 | Pseudo-terminals | [`kernel/pty.c`](../kernel/pty.c) |
-| File bytes in blocks; `ENOSPC` instead of an abort | [`kernel/file-blocks.cpp`](../kernel/file-blocks.cpp) |
+| The filesystem: musl's file system calls over one tree, bytes in blocks, `ENOSPC` instead of an abort | [`kernel/fs.c`](../kernel/fs.c) |
 | Restoring an image's snapshot | [`kernel/system-snapshot.c`](../kernel/system-snapshot.c) |
 | A device leased to one process (gpu, audio) | [`kernel/device-lease.c`](../kernel/device-lease.c) |
-| What Emscripten's libc asks of a host, answered from Dolly's imports | [`kernel/libc-host.c`](../kernel/libc-host.c) |
-| A module's operations: its table entry | [`kernel/process-kernel.h`](../kernel/process-kernel.h), `host/NAME/kernel.c` |
+| The rest of what the kernel's libc (the processes' musl) asks, from Dolly's imports; the start | [`kernel/sys.c`](../kernel/sys.c), [`kernel/malloc.c`](../kernel/malloc.c) |
+| A module's operations, device files and boot: its table entry | [`kernel/process-kernel.h`](../kernel/process-kernel.h), `host/NAME/kernel.c` |
 
 ## Files
 

@@ -7,11 +7,11 @@ REQUIRES HOST threads@0
 # CMake bootstrapped from upstream's source inside Dolly, on the libuv package,
 # which it links statically (USE); cmake-build installs it for the CMake builds
 # that start from it.
-FROM /Dollyfile-system-tools deae36a8cdcde9911bb621f8452a877b81c9a3e6588c8d799fcc144ecb420260
-USE /Dollyfile-curl ac2b4a665af1808c180221576fb85de35b4fbfad90831725f0c62bdc432a5c4f
-USE /demos/cmake/Dollyfile-libuv a00476ee69ad382f5735c334f5891904240f40d822a7ca2fbf704a3230dfbb90
+FROM /Dollyfile-system-tools 46841c7593db1c1b6d9068ae777c2b7fa45588cc59fd20c7fd94706ceab69e49
+USE /Dollyfile-curl 2627e8d85bfd22ae60cc69fae21db5eb90d85d42c5fd5eb5662d63c04203604d
+USE /demos/cmake/Dollyfile-libuv 1f8d6e0b43c9d45a3c9634c8936f9ce6aa3993aa8f0d5cdcc3dfe754ae13ee66
 # Configuring runs the C compiler and building runs make.
-INSTALL /Dollyfile-cc 1ad8174a0780b2a2b370d8fc8896236713af1cbcc7ca7220e31c380fb06e9bba
+INSTALL /Dollyfile-cc 24830b549f09eb2486199aa43325088f53f4fa5995e6d62106fbb82701d510e7
 REQUIRES HEADER libc
 REQUIRES HEADER runtime
 REQUIRES HEADER cpp
@@ -46,7 +46,7 @@ REQUIRES TOOL true
 REQUIRES TOOL uname
 REQUIRES TOOL which
 
-SOURCE /dist/static/cmake/cmake.tar.gz e49a4a2cd7ed5ff7fb2b8a7bf3a0ce1a61b7dd444b20604075e2152f158c4a41 /tmp/cmake/source.tar.gz
+SOURCE /dist/static/cmake/cmake.tar.gz bbce80ccc7c11eb9eefed09026c14ad36c75cb3cbebc9a142aaf13af9cd80a61 /tmp/cmake/source.tar.gz
 SLOP gzip -dc /tmp/cmake/source.tar.gz | tar -xf - -C /
 
 FILE /tmp/cmake/build.slop
@@ -69,7 +69,7 @@ SLOP rm -rf /tmp/cmake
 
 EXPORTS TOOL   cmake
 EXPORTS TOOL   ctest
-EXPORTS FOLDER cmake-data /usr/share/cmake-4.4
+EXPORTS FOLDER cmake-data /usr/share/cmake-4.5
 FILE /usr/share/licenses/cmake/LICENSE.rst
 FILE /usr/share/licenses/libuv/LICENSE
 FILE /usr/share/man/cat1/cmake.1

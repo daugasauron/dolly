@@ -6,7 +6,7 @@ REQUIRES HOST runtime@0
 # packages), for amy and programs the cc package builds: cc links every client
 # archive in /usr/lib/dolly/process, and a program records packages@0 only when
 # it calls the client.
-FROM /Dollyfile-system-build 2ccf6e84511066a938bfeaca6744cf79aa46889423f58137de97d5aaefb3b5a4
+FROM /Dollyfile-system-build a33eb59b630b0584d8a2f2a8cbfdfa013729bdebb16feb76563605a8ca559a28
 REQUIRES HEADER libc
 REQUIRES TOOL ar
 REQUIRES TOOL cc

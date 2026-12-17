@@ -1,5 +1,6 @@
 #include "device-lease.h"
 #include "fs-record.h"
+#include "fs.h"
 #include "dolly-kernel-contracts.h"
 #include "process-kernel.h"
 
@@ -12,7 +13,6 @@
 #include <dirent.h>
 #include <fcntl.h>
 #include <limits.h>
-#include <malloc.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -239,10 +239,16 @@ int dolly_kernel_devices_boot(void) {
     const int status = dolly_kernel_make_device(path, 0, &device_nodes[index]);
     if (status != 0) return status;
   }
-  return dolly_windows_boot();
+  for (size_t index = 0; index < sizeof(kernel_modules) / sizeof(*kernel_modules); ++index) {
+    if (kernel_modules[index]->boot == NULL) continue;
+    const int status = kernel_modules[index]->boot();
+    if (status != 0) return status;
+  }
+  return 0;
 }
 
-/* The stream an open of a device file gives: a module's, or a window's. */
+/* The stream an open of a device file gives: a module's device file's, or a node a module's
+ * boot made. */
 static int device_open(int pid, int kernel_fd, uint32_t flags, dolly_kernel_socket **stream) {
   struct stat opened;
   *stream = NULL;
@@ -251,7 +257,12 @@ static int device_open(int pid, int kernel_fd, uint32_t flags, dolly_kernel_sock
     if (kernel_modules[index]->open_device != NULL && device_nodes[index] == opened.st_ino)
       return kernel_modules[index]->open_device(pid, flags, stream);
   }
-  return dolly_window_open(kernel_fd, flags, stream);
+  for (size_t index = 0; index < sizeof(kernel_modules) / sizeof(*kernel_modules); ++index) {
+    if (kernel_modules[index]->open_node == NULL) continue;
+    const int status = kernel_modules[index]->open_node(pid, opened.st_ino, flags, stream);
+    if (status != 0) return status;
+  }
+  return 0;
 }
 
 static const dolly_kernel_module *module_for(uint32_t operation) {
@@ -804,7 +815,7 @@ static int copy_descriptor(dolly_kernel_process *process,
   return 0;
 }
 
-/* WasmFS's /dev/stdin, /dev/stdout and /dev/stderr name the opening process's
+/* The kernel's /dev/stdin, /dev/stdout and /dev/stderr name the opening process's
  * own descriptors 0-2, never the kernel's bootstrap streams. Identity rather
  * than path comparison also covers links and relative paths. */
 static int standard_stream(int kernel_fd) {
@@ -1235,7 +1246,7 @@ static int memory_file(int kernel_fd) {
 }
 
 /* The kernel memory in use: below the break, what malloc has handed out. */
-static uint64_t kernel_memory_used(void) { return (uintptr_t)sbrk(0) - mallinfo().fordblks; }
+static uint64_t kernel_memory_used(void) { return *dolly_kernel_heap_break() - dolly_kernel_malloc_free(); }
 
 static int64_t open_memory_list(dolly_kernel_process *reader, uint32_t flags) {
   enum { line_limit = 64 };
@@ -1286,64 +1297,13 @@ static int path_from_packet(dolly_kernel_process *process,
         ? process->current_directory : descriptor_for(process, directory_descriptor);
     if (directory < 0) return directory;
   }
-  char *path = malloc((size_t)size + 2);
+  char *path = malloc((size_t)size + 1);
   if (path == NULL) return -ENOMEM;
   memcpy(path, bytes, size);
   path[size] = 0;
-  /* A path that ends in a slash names a directory, through a symbolic link
-   * too; WasmFS resolves "name/" as "name", so "link/." is what follows it. */
-  struct stat named;
-  if (size > 1 && path[size - 1] == '/') {
-    if (fstatat(directory, path, &named, 0) == 0 && !S_ISDIR(named.st_mode)) {
-      free(path);
-      return -ENOTDIR;
-    }
-    if (fstatat(directory, path, &named, AT_SYMLINK_NOFOLLOW) == 0 && S_ISLNK(named.st_mode))
-      memcpy(path + size, ".", 2);
-  }
   *path_out = path;
   *directory_out = directory;
   return 0;
-}
-
-/* WasmFS keeps a file's modification time when it truncates it, by O_TRUNC
- * or ftruncate. POSIX marks it, and make reads it. */
-static void mark_truncated(int kernel_fd) {
-  static const struct timespec now[2] = {{0, UTIME_OMIT}, {0, UTIME_NOW}};
-  struct stat file;
-  if (fstat(kernel_fd, &file) == 0 && S_ISREG(file.st_mode)) (void)futimens(kernel_fd, now);
-}
-
-/* WasmFS fails to create the file a symbolic link names that does not
- * exist yet. POSIX creates it, and with O_EXCL never follows the link. */
-static int create_through_link(int directory, const char *path, int flags, int depth) {
-  struct stat link;
-  if (fstatat(directory, path, &link, AT_SYMLINK_NOFOLLOW) != 0 || !S_ISLNK(link.st_mode)) return -ENOENT;
-  if ((flags & O_EXCL) != 0) return -EEXIST;
-  if (depth == 0) return -ELOOP;
-  char target[PATH_MAX], named[PATH_MAX];
-  const ssize_t length = readlinkat(directory, path, target, sizeof(target));
-  if (length < 0) return -errno;
-  if ((size_t)length >= sizeof(target)) return -ENAMETOOLONG;
-  target[length] = 0;
-  const char *slash = strrchr(path, '/');
-  const int written = target[0] == '/' || slash == NULL
-      ? snprintf(named, sizeof(named), "%s", target)
-      : snprintf(named, sizeof(named), "%.*s/%s", (int)(slash - path), path, target);
-  if ((size_t)written >= sizeof(named)) return -ENAMETOOLONG;
-  const int descriptor = openat(directory, named, flags, 0777);
-  if (descriptor >= 0) return descriptor;
-  return errno == ENOENT ? create_through_link(directory, named, flags, depth - 1) : -errno;
-}
-
-/* Whether the last name of a path, slashes after it aside, is "." or "..". */
-static int ends_in_dot(const char *path) {
-  size_t end = strlen(path);
-  while (end > 1 && path[end - 1] == '/') --end;
-  size_t start = end;
-  while (start > 0 && path[start - 1] != '/') --start;
-  const size_t length = end - start;
-  return (length == 1 || length == 2) && strncmp(path + start, "..", length) == 0;
 }
 
 static int directory_path(int descriptor, char *buffer, size_t capacity) {
@@ -1508,13 +1468,6 @@ static int decode_timestamps(const dolly_process_timestamp *access,
                              struct timespec times[2]) {
   int result = decode_timestamp(access, &times[0]);
   return result == 0 ? decode_timestamp(modification, &times[1]) : result;
-}
-
-/* Times set (utimensat, futimens) change the file's status unless both were omitted. */
-static void times_set(int directory, const char *path, int flags, const struct timespec times[2]) {
-  if (times[0].tv_nsec != UTIME_OMIT || times[1].tv_nsec != UTIME_OMIT) {
-    dolly_fs_status_changed(directory, path, flags);
-  }
 }
 
 static int open_flags(uint32_t flags) {
@@ -2120,13 +2073,7 @@ static int64_t fd_truncate_packet(dolly_kernel_process *process, uintptr_t reque
   int descriptor = descriptor_for(process, request.descriptor);
   if (descriptor < 0) return descriptor == -ESPIPE ? -EINVAL : descriptor;
   if (dolly_kernel_change_waits(descriptor)) return DOLLY_PROCESS_DISPATCH_DEFERRED;
-  /* POSIX: a descriptor open for writing; WasmFS truncates through any. */
-  const int access = fcntl(descriptor, F_GETFL);
-  if (access < 0) return -errno;
-  if ((access & O_ACCMODE) == O_RDONLY) return -EINVAL;
-  if (ftruncate(descriptor, (off_t)request.size) != 0) return -errno;
-  mark_truncated(descriptor);
-  return 0;
+  return ftruncate(descriptor, (off_t)request.size) != 0 ? -errno : 0;
 }
 
 static int64_t fd_stat_filesystem_packet(dolly_kernel_process *process, uintptr_t request_size, uintptr_t response_capacity) {
@@ -2155,7 +2102,6 @@ static int64_t fd_set_times_packet(dolly_kernel_process *process, uintptr_t requ
   int result = decode_timestamps(
       &request.access, &request.modification, times);
   if (result == 0 && futimens(descriptor, times) != 0) result = -errno;
-  if (result == 0) times_set(descriptor, "", 0, times);
   return result;
 }
 
@@ -2322,11 +2268,7 @@ static int64_t path_open_packet(dolly_kernel_process *process, uintptr_t request
      * (fs-record.h): modes are not permissions, and programs read 0755 as
      * a command, as SCons does to find a compiler. */
     kernel_fd = openat(directory, path, flags, 0777);
-    if (kernel_fd < 0 && errno == ENOENT && (flags & O_CREAT) != 0)
-      kernel_fd = create_through_link(directory, path, flags, 40);
-    else if (kernel_fd < 0) kernel_fd = -errno;
-    if (kernel_fd < 0) result = kernel_fd;
-    else if ((flags & O_TRUNC) != 0) mark_truncated(kernel_fd);
+    if (kernel_fd < 0) result = kernel_fd = -errno;
     /* A file made or emptied; one that was there and is only opened counts too. */
     if (kernel_fd >= 0 && (flags & (O_CREAT | O_TRUNC)) != 0) changed(kernel_fd);
   }
@@ -2440,16 +2382,13 @@ static int64_t path_rename_packet(dolly_kernel_process *process, uint32_t operat
       process, request.new_directory_descriptor,
       process_mailbox + sizeof(request) + request.old_path_size,
       request.new_path_size, &new_path, &new_directory);
-  /* WasmFS renames the directory "dir/." names; POSIX refuses a dot. */
-  if (result == 0 && operation == DOLLY_PROCESS_PATH_RENAME &&
-      (ends_in_dot(old_path) || ends_in_dot(new_path))) result = -EINVAL;
   if (result == 0) {
     const int call_result = operation == DOLLY_PROCESS_PATH_RENAME
         ? renameat(old_directory, old_path, new_directory, new_path)
         : linkat(old_directory, old_path, new_directory, new_path, 0);
-    /* WasmFS has no hard links and says EMLINK; Linux says EPERM for a
-     * filesystem without them, and programs fall back to a copy on it. */
-    if (call_result != 0) result = errno == EMLINK && operation == DOLLY_PROCESS_PATH_LINK ? -EPERM : -errno;
+    /* No hard links: EPERM, as Linux says for a filesystem without them, and programs fall back
+     * to a copy on it. */
+    if (call_result != 0) result = -errno;
     else if (operation == DOLLY_PROCESS_PATH_LINK) changed(-1);
   }
   free(old_path);
@@ -2573,7 +2512,6 @@ static int64_t path_set_times_packet(dolly_kernel_process *process, uintptr_t re
       &request.access, &request.modification, times);
   const int flags = (request.flags & DOLLY_PROCESS_PATH_NOFOLLOW) != 0 ? AT_SYMLINK_NOFOLLOW : 0;
   if (result == 0 && utimensat(directory, path, times, flags) != 0) result = -errno;
-  if (result == 0) times_set(directory, path, flags, times);
   free(path);
   return result;
 }
@@ -3292,9 +3230,14 @@ static void service(void) {
   deliver_raised();
   const int interrupted = dolly_kernel_take_interrupt();
   if (interrupted > 0) dolly_kernel_interrupt_tree(interrupted);
-  const uint64_t now = clock_nanoseconds(CLOCK_MONOTONIC);
+  /* The clock is read once a process has a deadline: the host services the kernel after every
+   * call, and most calls leave none. */
+  uint64_t now = 0;
   for (size_t index = 0; index < DOLLY_KERNEL_PROCESS_LIMIT; ++index) {
     dolly_kernel_process *process = &process_table[index];
+    if ((process->state != DOLLY_KERNEL_PROCESS_RUNNING || process->grace_deadline == 0) &&
+        (!live(process) || process->deadline_nanoseconds == UINT64_MAX)) continue;
+    if (now == 0) now = clock_nanoseconds(CLOCK_MONOTONIC);
     if (process->state == DOLLY_KERNEL_PROCESS_RUNNING && process->grace_deadline != 0 &&
         now >= process->grace_deadline)
       terminate_process(process, 128 + process->grace_signal, process->grace_signal);

@@ -3,7 +3,6 @@
 #include "process-kernel.h"
 
 #include <dolly/touch.h>
-#include <emscripten/atomic.h>
 #include <errno.h>
 #include <stdatomic.h>
 #include <stddef.h>
@@ -55,7 +54,7 @@ static void publish_labels(const char labels[][DOLLY_TOUCH_LABEL_SIZE], uint32_t
 
 static void publish_lease(uint32_t lease) {
   atomic_store_explicit(&touch_mailbox.lease, lease, memory_order_release);
-  emscripten_atomic_notify((void *)&touch_mailbox.lease, EMSCRIPTEN_NOTIFY_ALL_WAITERS);
+  dolly_kernel_notify(&touch_mailbox.lease);
 }
 
 static int validate_lease(int pid, uint64_t generation) {

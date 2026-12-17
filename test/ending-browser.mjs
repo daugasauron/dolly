@@ -56,8 +56,11 @@ await browserTest("ending", { image: "system", timeout: 300_000 }, async ({ brow
   await loop.close();
 
   // SIGKILL never reaches the program: the kernel ends the process itself, as
-  // it ends one that Ctrl+C finds before its program has entered.
-  const killed = await custom(["FILE /etc/dolly/kill.slop", "    kill -9 $$", "ENTRY /bin/slop /etc/dolly/kill.slop"]);
+  // it ends one that Ctrl+C finds before its program has entered. A hundred
+  // children that end so inside their own call first, each a call that ends
+  // its caller, leave the runtime running.
+  const killed = await custom(["FILE /etc/dolly/kill.slop", "    i=0",
+    "    while [ $i -lt 100 ]; do sh -c 'kill -9 $$'; i=$((i+1)); done", "    kill -9 $$", "ENTRY /bin/slop /etc/dolly/kill.slop"]);
   end = await ended(killed);
   assert.deepEqual([end.status, end.visible, end.log], ["exited", true, ""], end.notice);
   assert.match(end.notice, /SIGKILL/);

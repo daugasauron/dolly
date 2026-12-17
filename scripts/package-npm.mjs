@@ -43,7 +43,7 @@ const scope = "@daugasauron";
 // The modules that are the runtime's own machinery, and the device modules each
 // published on its own: the rest of host/manifests.mjs but build@0, which builds
 // with the site's image builder (host/README.md, `imageBuilder`) and is not published.
-const runtimeModules = ["runtime", "http", "threads", "dso", "stack", "nena", "snapshot", "packages"];
+const runtimeModules = ["runtime", "http", "threads", "dso", "stack", "nena", "snapshot", "packages", "aretha"];
 // A module that switches others (nena) is the embedding's to give: index.mjs leaves it out.
 const switching = hostManifests.filter(manifest => manifest.switches).map(({ name }) => name);
 const deviceModules = hostManifests.map(({ name }) => name).filter(name => ![...runtimeModules, "build"].includes(name));

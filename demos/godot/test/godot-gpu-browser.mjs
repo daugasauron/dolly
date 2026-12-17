@@ -268,11 +268,13 @@ for (const name of browsers) {
     // editor's, it reaches the editor's debugger over a local socket, its output goes where the
     // editor's does, and the editor has the page back when the game quits after its 300 frames.
     const editing = page.evaluate(text => __dolly.submit(text), "godot-editor -e --path /tmp/scene2d > /tmp/run.out 2>&1");
+    // A failure below closes the browser under it: its error is the failure's, not this one's.
+    editing.catch(() => {});
     await page.waitForFunction(() => __dolly.gpu?.active && __dolly.gpu.width > 1000, null, { polling: 200, timeout: 180_000 });
     const editorWidth = await page.evaluate(() => __dolly.gpu.width);
     // The editor's Ctrl+C is Copy (it clears ISIG while it has the page); Ctrl+Q quits it, and
     // repeats while the editor does not take it.
-    const quit = async (seconds = Infinity) => {
+    const quit = async seconds => {
       for (const started = performance.now(); await page.evaluate(() => __dolly.gpu.active);) {
         if (performance.now() - started > seconds * 1000) return false;
         await page.keyboard.press("Control+q");
@@ -280,23 +282,36 @@ for (const name of browsers) {
       }
       return true;
     };
-    // F5 every 3 s until the game's window shows, for two minutes at most: then the editor's
-    // output says why it did not run it (round 10i, Firefox: 25 minutes of F5 and no game), and
-    // gpu@0's frames over 5 s whether it still drew; an editor that does not quit keeps the shell.
-    for (const started = performance.now(); await page.evaluate(() => __dolly.gpu.width) !== 640;) {
+    // gpu@0's frames over 5 s: whether the editor still draws.
+    const drawing = async () => {
+      const frames = () => page.evaluate(() => __dolly.gpu.stats?.frames ?? 0), before = await frames();
+      await new Promise(resolve => setTimeout(resolve, 5000));
+      return `the editor drew ${await frames() - before} frames in 5 s`;
+    };
+    // F5 until the game's window shows, for two minutes at most, each press watched for 3 s: a
+    // game's 300 frames drawn faster than the page shows them came and went between two looks 3 s
+    // apart (round 16d, Firefox at 177 frames a second: the editor ran it again and again). Then
+    // the editor's output says why it did not run it (round 10i, Firefox: 25 minutes of F5 and no
+    // game); an editor that does not quit keeps the shell.
+    const gameShown = () => page.waitForFunction(() => __dolly.gpu.width === 640, null, { polling: 100, timeout: 3000 })
+      .then(() => true, error => { if (error.name === "TimeoutError") return false; throw error; });
+    for (const started = performance.now(); !await gameShown();) {
       if (performance.now() - started > 120_000) {
-        const frames = () => page.evaluate(() => __dolly.gpu.stats?.frames ?? 0), before = await frames();
-        await new Promise(resolve => setTimeout(resolve, 5000));
-        const drew = `the editor drew ${await frames() - before} frames in 5 s`;
+        const drew = await drawing();
         if (!await quit(60)) throw new Error(`the editor did not run the 2D game in two minutes, nor quit in one; ${drew}`);
         await editing;
         throw new Error(`the editor did not run the 2D game in two minutes; ${drew}; its output:\n${await output("/tmp/run.out | tail -40")}`);
       }
       await page.keyboard.press("F5");
-      await new Promise(resolve => setTimeout(resolve, 3000));
     }
     await page.waitForFunction(width => __dolly.gpu.active && __dolly.gpu.width === width, editorWidth, { polling: 200, timeout: 180_000 });
-    await quit();
+    // The page as the editor left it, when it does not quit in a minute (round 16e, Chromium:
+    // Ctrl+Q for 20 minutes, to the test's deadline).
+    if (!await quit(60)) {
+      const drew = await drawing(), shot = `build/godot-editor-quit-${name}.png`;
+      await page.screenshot({ path: shot });
+      throw new Error(`the editor did not quit in a minute after the game; ${drew}; ${shot}`);
+    }
     assert.equal(await editing, 0);
     const ran = await output("/tmp/run.out | grep -E '^(ADAPTER|LABEL|DEBUGGER) '");
     assert.match(ran, /^ADAPTER WebGPU$/m, `the game the editor ran printed: ${ran}`);

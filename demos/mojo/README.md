@@ -1,6 +1,6 @@
 # Mojo
 
-Modular's Mojo compiler (tag `mojo/v1.1.0`), built inside Dolly from pinned
+Modular's Mojo compiler (tag `mojo/v1.2.0`), built inside Dolly from pinned
 source by Dolly's own `cc` and `c++` (`tasks/20261012-130814-mojo-compiler`).
 Upstream builds it with Bazel for Linux and macOS; here CMake and Make build
 the same sources from a `CMakeLists.txt` that
@@ -10,7 +10,9 @@ files.
 ## Images
 
 - `mojo-llvm`: a build stage: the LLVM and MLIR libraries Mojo's compiler links.
-- `mojo`: Mojo's compiler, standard library and `gpu` package: `mojo build`.
+- `mojo-compiler`: a build stage: Mojo's compiler and its standard library.
+- `mojo`: Mojo with its standard library: `mojo build`.
+- `max`: MAX's `max` (`DeviceContext` on `gpu@0`) and `layout` (`TileTensor`).
 - `xxhash`: xxHash: `xxhsum` and libxxhash for XXH32, XXH64 and XXH128 sums.
 - `opentelemetry-cpp`: OpenTelemetry's C++ API and SDK: traces, metrics and logs.
 
@@ -18,26 +20,25 @@ Programs for Dolly, their runtime and GPU kernels: [target](target/README.md).
 
 ## Using it
 
-In a session, `amy install mojo` brings the compiler, its libraries and `cc` (1,963 files,
-227 MB):
+In a session, `amy install mojo` brings the compiler, its libraries and `cc`; `amy install max`
+adds MAX's packages, from the compiler's own Modular commit (its build checks):
 
 ```sh
 nena enable gpu
-amy install mojo
+amy install max
 mojo build hello.mojo && ./hello
 ```
 
-The package declares `runtime@0` alone: a program that imports `gpu` builds and links anywhere,
+The packages declare `runtime@0` alone: a program that imports `max.gpu` builds and links anywhere,
 and its kernels run where `gpu@0` is enabled, which `nena enable gpu` does in an image that
 declares `nena@0`, as `default` does ([test](test/mojo-browser.mjs)).
 
 - `mojo build` compiles for Dolly when given no `--target-triple`
   (`wasm64-unknown-dolly` is this LLVM's default target) and links with `cc`
-  against `libmojo-rt.a`; a program that imports `gpu` gets `libmojo-gpu.a`
-  and Dolly's GPU library from the same link. The package's
-  `/etc/modular/modular.cfg` says so. `--emit object`, `llvm`, `llvm-bitcode` and `asm` write those files.
+  against `libmojo-rt.a`, and with `max` installed `libmojo-gpu.a`, what `DeviceContext`
+  calls, over `gpu@0`. The package's `/etc/modular/modular.cfg` says so. `--emit object`, `llvm`, `llvm-bitcode` and `asm` write those files.
 - `mojo precompile -o NAME.mojoc DIRECTORY` makes a package; `-I` finds it.
-  `std` and `gpu` are in `/usr/lib/mojo`, precompiled by the compiler as the package builds.
+  `std`, `max` and `layout` are in `/usr/lib/mojo`, precompiled as the packages build.
 - `mojo doc` and `mojo demangle` run.
 - Hello builds in 4.4 s and, from the cache in `~/.cache/modular`, again in
   0.7 s; the standard library precompiles in 22 s (Chrome 151).

@@ -1197,6 +1197,7 @@ scanf
 sched_get_priority_max
 sched_get_priority_min
 sched_getaffinity
+sched_getcpu
 sched_getparam
 sched_getscheduler
 sched_rr_get_interval

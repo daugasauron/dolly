@@ -1,0 +1,16 @@
+{
+  "name": "aretha",
+  "version": 0,
+  "gives": "windows as files: a program's pixels and events, shown by a window manager",
+  "fixed": "its windows are kernel state: the page has nothing to switch",
+  "dependencies": ["runtime@0", "display@0"],
+  "imports": [],
+  "host": "aretha.mjs",
+  "contracts": [],
+  "process": [],
+  "headers": [],
+  "kernel": ["kernel.c"],
+  "client": [],
+  "tools": ["aretha.h"],
+  "package": "libdolly-aretha"
+}

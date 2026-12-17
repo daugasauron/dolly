@@ -13,7 +13,7 @@
 set -euo pipefail
 base="${1:-main}" head="${2:-HEAD}"
 fork="$(git merge-base "${base}" "${head}")"
-twice='^(libc/|toolchain/|programs/(compiler\.cpp|compiler-main\.c|bootstrap\.c)$|programs/commands/(cc|cxx)\.c$)'
+twice='^(libc/|programs/(compiler\.cpp|compiler-main\.c|bootstrap\.c)$|programs/commands/(cc|cxx)\.c$)'
 every='^(include/|abi/|host/[^/]+/[^/]+\.h$|host/(dso|stack|threads|process[^/]*)/[^/]+\.wat$|kernel/fs-record\.h$|programs/(dollyfile\.c|slop\.c|sha256\.h)$|Dollyfile-system(-build|-tools)?$|Dollyfile-core$|scripts/(build\.sh|prepare-kernel-seed\.sh|pack-seed\.mjs|build-seed-runtime\.mjs|write-build-id\.mjs|host-modules\.mjs)$)'
 none='^(page/|site/|host/|kernel/|docs/|tasks/|test/|work/|demos/[^/]+/test/|.*\.md$)'
 worst=none

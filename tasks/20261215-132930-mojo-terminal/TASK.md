@@ -58,3 +58,66 @@ manager, on aretha's CPU+SIMD and GPU paths.
   window's image that is a surface handle takes the place of its frame file, so the GPU path makes
   no copy.
 
+
+## The terminal, 15 December (lane B, feature/aretha)
+
+The owner: "ghostty next with a true port to mojo through whitney". `terminal` (demos/mojo-terminal,
+the mojo-terminal package) is one program: a shell on a pty, libghostty-vt's terminal and render
+state, whitney's window and font, aretha's two paths. It runs as a window under wm, phone-shell or
+solo, the same binary: the `terminal` image is solo and it (the try-it /terminal/); cher starts it
+among its windows, cher-phone has it as the first tile. Its glue in C (terminal.c, about 90 lines)
+is what Mojo cannot say on every target: `environ`, the variadic ioctl and fcntl, and the structs
+libghostty-vt takes by value.
+
+What it does, as display.c does: keys through libghostty-vt's key encoder (legacy, the cursor keys'
+application mode, kitty's protocol); the kernel terminal's colours; bold and italic faces; 16 MiB of
+history and the wheel; a program's mouse reports; the primary button's selection (Shift even then,
+Alt for a rectangle), copied to /dev/clip at its release; paste on the chords the page sends once
+the text is in /dev/clip; Ctrl+= and Ctrl+- for the font's size; resize to the window. Its font is
+whitney's: Iosevka Term Nerd Font Mono in four faces (whitney-fonts), then Noto Sans JP, Droid Sans
+Fallback and Noto Emoji for what it lacks.
+
+Measured against display.c (work/evidence-2026-12-15/mojo-terminal/terminal-measure.mjs): Chrome,
+1280 by 800, typed through the page; keystroke to shown is a key's keydown to the next frame the page
+paints, 40 keys 300 ms apart; `ls -R /usr` is from its Enter to its last frame:
+
+| | display.c | Mojo terminal, CPU path | Mojo terminal, GPU path |
+| --- | --- | --- | --- |
+| keystroke to shown, median (95th) | 17.1 ms (45.3) | 21.5 ms (46.6) | 19.1 ms (34.0) |
+| `ls -R /usr` | 2813 ms, 118 frames | 1178 ms, 13 frames | 268 ms, 4 frames |
+| a frame painted, median (95th) | | 6.3 ms (110.8) | 9.5 ms (74.8) |
+| size | 2,284,071 (libdisplay.so) | 1,676,245 (/usr/bin/terminal) | |
+
+- The machine's load was about 45 (other lanes' browsers); the CPU runs headless, the GPU run headed
+  on Xvfb :154 with the adapter.
+- A keystroke costs about 4 ms more than display.c's on the CPU path: solo's hop and the scanout.
+- The Mojo terminal draws a frame once the manager says the last is shown, and takes in all the
+  output between: a screen of output ends far sooner.
+- A frame painted whole (a scroll marks every row dirty) is its weak point: 111 ms on the CPU path in
+  Wasm, 75 ms on the GPU path, where the rows go back through a readback into the frame file.
+
+Then a scroll moves rows (aretha's `move`, whitney's window shows the moved rows): rows whose cells
+are another row's from the last frame are moved within the window rather than drawn again, and rows
+unchanged are not painted again. Measured again, three runs each, load 31 to 37
+(`after-move/` in the evidence):
+
+| | display.c | Mojo terminal, CPU path |
+| --- | --- | --- |
+| keystroke to shown, median of each run | 15.2, 17.7, 10.6 ms | 13.8, 12.5, 15.5 ms |
+| its 95th percentile | 30.6, 28.4, 26.9 ms | 34.8, 29.1, 24.2 ms |
+| `ls -R /usr` | 658, 453, 510 ms; 36, 24, 27 frames | 292, 468, 411 ms; 12, 13, 16 frames |
+| a frame painted, median (95th) | | 1.7 to 2.3 ms (32 to 36) |
+
+- The first measurement's `ls -R` (2813 ms for display.c) was the load's: a run alone says little here.
+- Keystrokes are on par; a screen of output ends sooner, in half the frames or fewer.
+- On the GPU path (headed, one run: 18.9 ms a keystroke, a frame 8.9 ms (159)) each frame still
+  waits for the GPU and reads its rows back into the frame file: in Dolly the CPU path is the faster
+  one until shared GPU surfaces take the readback away.
+
+Next:
+- Shared GPU surfaces take the readback away: the window's pixels stay on the GPU for the manager.
+- Kitty's graphics protocol, which display.c draws (its images under and over the text).
+- The page's theme reaches only the kernel's display driver (its mailbox); a program has no way to
+  read it, so the terminal uses the defaults. A core question for a round: the palette as a file.
+- Ctrl+V pastes here: with the lease the page takes every Ctrl+V as a paste and sends the chord after
+  the text, so a program cannot read ^V (display.c reads it; its paste is Ctrl+Shift+V).

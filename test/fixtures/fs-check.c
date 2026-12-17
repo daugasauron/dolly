@@ -22,6 +22,9 @@ static void initialize_large_payload(void) {
 static int write_file(const char *directory) {
   static const char payload[] = "shared-kernel-filesystem";
   if (mkdir(directory, 0777) != 0 && errno != EEXIST) return 10;
+  struct stat made;
+  /* Made as under umask 022, whatever was asked: no write for group or others (zsh's compinit). */
+  if (stat(directory, &made) != 0 || (made.st_mode & 022) != 0) return 43;
   if (chdir(directory) != 0) return 11;
   int descriptor = open("first.txt", O_CREAT | O_TRUNC | O_RDWR, 0666);
   if (descriptor < 0) return 12;

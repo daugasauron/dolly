@@ -1,3 +1,0 @@
-[
-{"name": "Dolly's window managers", "use": "wm and phone-shell over /dev/win: the windows-build package", "licence": "MIT", "repository": "https://github.com/daugasauron/dolly", "sources": ["dist/static/windows/source.tar"]}
-]
