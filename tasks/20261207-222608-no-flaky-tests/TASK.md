@@ -200,4 +200,5 @@ December, between rounds 16d and 16e.
   closed"). Round 16d's Firefox failure was the test's own: F5 every 3 s with one look between, and
   the 2D game's 300 frames at 177 a second came and went unseen (the game ran again and again in
   run.out). The fix (fix/round-16e-gpu): each F5 is watched for 3 s at 100 ms; the final quit is
-  bounded to a minute and, failing, reports the frames drawn and a screenshot. 10 runs alone running.
+  bounded to a minute and, failing, reports the frames drawn and a screenshot (8e3879626). Alone 10 of 10
+  in both browsers (02:26 to 03:16). Both merged into round/seed-10 (8167f3756); the gpu stage again from 03:16.
