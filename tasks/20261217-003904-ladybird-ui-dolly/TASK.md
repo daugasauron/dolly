@@ -16,6 +16,14 @@ address field, the same actions, drawn by whitney in the terminal's palette; onl
 frame (border, close) is left out. The leader: cher's image had dropped its keys file (fixed in
 dc3c5589f, tasks/20261217-135757-terminal-redraw-flicker).
 
+The plan answered (about 17:20): the chrome drawn with Dear ImGui on whitney (as imgui-whitney):
+Qt's tab bar (close buttons, a new tab), back, forward, reload, an address field, the menu button
+with Ladybird's own menus (LibWebView's Menu and Action: new tab or window, reopen closed tab,
+cut/copy/paste/select all, find, settings, zoom, colour scheme, contrast, motion, bookmarks,
+history, inspect, debug, about), flat in the terminal's palette; one rebuild of ladybird-libs for
+the new files and ImGui's library. The owner: "Ok sounds good. I want it to use Iosevka to match
+the rest of the environment." So ImGui's font is whitney's, Iosevka Term (whitney-fonts).
+
 ## State (17 December 2026, 16:13)
 
 Ladybird on whitney works (laneb-win adde33c04): demos/ladybird/test/ladybird-whitney-browser.mjs
