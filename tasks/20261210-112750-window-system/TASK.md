@@ -1,6 +1,6 @@
 # A simple Dolly window system: windows as files (/dev/win), composed on the GPU, a replaceable window manager, X as one client
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
 - TAGS: display,desktop,design,gpu
 
@@ -514,3 +514,13 @@ AVD run read-only; `work/evidence-2026-12-15/phone-emulator/`):
 - The X desktop runs inside one window.
 - Browser tests pass 10 of 10 alone per browser.
 - docs/display.md describes it.
+
+## Closed (17 December 2026, 10:10): superseded, not done as written
+
+Its prototype became the stack the owner then shaped: windows as files are aretha@0's
+(tasks/20261216-125756-aretha-module, in round 16), the managers are cher's
+(tasks/20261216-235134-cher-native-feel), the design is the minimal desktop's
+(tasks/20261215-135440-minimal-desktop). Its done-when is replaced by the owner's later decisions: a
+taskbar is a program and no concept of the window system (15 Dec), no minimize or raise in the
+contract, no X in the owner's environment (16 Dec) and nothing of SDL or X on cher (17 Dec).
+

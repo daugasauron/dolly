@@ -24,6 +24,25 @@ image: cher (the manager), bar, the Mojo terminal on workspace 1, imgui-whitney 
 SDL, X, fingers or gpu-window. The rename wm -> cher and the leader drill-down keys: done
 (laneb-win 174e5db7f, live on 9157 at 09:05).
 
+## State (17 December 2026, 10:10): feature/cher-day (work/laneb-win), live on 9157
+
+- 174e5db7f: the window manager is cher (/usr/bin/cher, /etc/cher/keys, man cher; no "wm" left but
+  aretha@0's own file /dev/win/wm, renamed in tasks/20261216-125756-aretha-names-sdl); every
+  shortcut from the leader, drilled down: `` ` `` w, then 1-4, n next, p previous, c new, m then 1-4
+  (move the window); no F-keys. The desk's next, previous and new with their checks in
+  demos/cher/test/cher-desk.mojo, which passes natively (work/mojo-native, Mojo 1.2.0 and MAX 26.7;
+  the test had gone stale with the full layout and was fixed with it).
+- 763afc442: main's catalog fix (keptCatalog), so a build of cher keeps the rest of 9157's catalog.
+- 1a7dd52d9 and its upstreams entry: the imgui-whitney package. 5a3ff607a: aretha takes a window's
+  changed rows up to the GPU only when a frame draws it (a hidden workspace's window costs no upload).
+- 6bcaa1f17: the cher image is cher, its bar, the Mojo terminal on workspace 1 and imgui-whitney on
+  2, nothing of SDL or X (78 MB, was 100 MB). Live on 9157 since 09:28.
+- The leader is `` ` `` (the owner, 16 Dec 12:17: "is it possible to make caps lock the leader? Or like
+  ` ?"). Caps Lock is not tried: the browser reports it as a key, but its lock state changes other
+  keys' case; measure before offering it.
+- Left here: the first steps of the plan (tasks/20261216-122005-ladybird-on-whitney/plan.md), judged
+  by tasks/20261217-003101-feel-harness; Firefox's blue/yellow (tasks/20261215-230803-yellow-turns-blue).
+
 ## Measure first
 
 Workspace 2 is the Dear ImGui demo (SDL2, `place Dear 2`). The owner's path: page pointer → input

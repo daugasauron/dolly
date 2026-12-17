@@ -19,6 +19,19 @@ renderer (tasks/20261215-154307-sdl-renderer-whitney).
 target the dolly native renderer instead of those." Named whitney by the owner. It coexists with what
 exists: display.c stays the kernel's terminal, SDL apps keep working through SDL's driver.
 
+The owner, 15 Dec 08:07: "I want Iosevka nerdfont with all extra stuff to be baked in and used for all
+the glyphs etc." (the whitney-fonts package: Iosevka Term Nerd Font Mono, four faces; cher's own text
+joins it in tasks/20261216-125756-whitney-one-text). 17 Dec: whitney names no device
+(tasks/20261217-005156-aretha-one-core).
+
+## State (17 December 2026, 10:10)
+
+imgui-whitney, Dear ImGui's example on whitney as a package (feature/cher-day 1a7dd52d9 and its
+upstreams entry), runs on cher's workspace 2 on the GPU path, its window a surface cher imports:
+dragging an ImGui window, Firefox showed 54.8 frames a second against the SDL path's 33
+(tasks/20261216-235134-cher-native-feel). Next: the plan's steps for Ladybird
+(tasks/20261216-122005-ladybird-on-whitney/plan.md), whitney's package and BGRA image first.
+
 ## What it is
 
 A Mojo library with a C ABI, in aretha's style (one CPU+SIMD path and one GPU path, chosen at run time):

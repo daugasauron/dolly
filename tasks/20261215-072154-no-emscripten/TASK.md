@@ -29,6 +29,8 @@ Nothing of it is written yet. The work paused at the coordinator's word for mojo
 
 "I absolutely want to remove it completely so the part about writing our own filesystem and
 compiling the kernel in itself goes in as a high priority item. I want emscripten gone."
+Later that day: "boring stuff needs to get done also and things like removing emscripten is
+important."
 
 ## Today
 

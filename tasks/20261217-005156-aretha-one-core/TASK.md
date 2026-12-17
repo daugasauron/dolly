@@ -30,6 +30,11 @@ implementations based on the available devices"): aretha has one compositor core
 `DeviceContext` on whatever device it gives; the CPU is such a device, not a second code path; an
 accelerator is a `DeviceContext` implementation and nothing else.
 
+Earlier, 15 Dec 01:31: "I want performance and hardware acceleration to be priority one in this
+experiment. I think mojo gives a lot of flexibility here." (on aretha's first CPU numbers, and the
+fill: "The fill must have some better solution? Does it even make sense to include it in this
+comparison?")
+
 ## Today (laneb-win 6bcaa1f17)
 
 `demos/aretha/aretha/compositor.mojo` has two paths: `_draw_gpu` (aretha/gpu.mojo's `Resident` on

@@ -4,6 +4,11 @@
 - PRIORITY: 300
 - TAGS: sdl2,gpu,cher,demos
 
+## The owner, 17 December 09:20
+
+"I want nothing SDL related on cher": gpu-window leaves the cher image; the defect stays gpu-window's
+under any manager that resizes it (cher-phone, solo), and its fix is written on feature/aretha-sdl.
+
 ## Found (17 December 2026, 05:16)
 
 In the cher try-it (16 December, 21:57), F3's gpu-window stays about 60 px short of the screen under

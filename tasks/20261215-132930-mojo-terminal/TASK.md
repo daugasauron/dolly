@@ -32,6 +32,17 @@ depend on Mojo. The Mojo terminal is a second, coexisting way to render: an ordi
 package), full page through the display lease or gpu@0's present, or a /dev/win window under a
 manager, on aretha's CPU+SIMD and GPU paths.
 
+## The owner on the terminal's feel (15-17 December)
+
+- 15 Dec 08:04: "I'd like to see ghostty next with a true port to mojo through whitney."
+- 15 Dec 12:37: "The terminal app you sent me is a bit laggy/slow when I spam stuff. Fixing that is
+  highest priority. The terminal should be EXTREMELY snappy."
+- 15 Dec 22:16: "If I jsut spam asdf + enter it is snappy but sometimes it flickers a bit, I think
+  just spamming enter is enough to trigger the flicker. This is prio one." Fixed by synchronized
+  output (mode 2026) and Slop's one-write prompt (fix/terminal-sync-output, in feature/cher-day
+  8c4f1a7fa and round/seed-10); the owner, 16 Dec: "the kind of snappiness all apps should have".
+- 17 Dec 09:20: in cher it is workspace 1 ("workspace 1 is terminal").
+
 ## It begins in aretha (lane B, approved 15 December)
 
 - **Draws binned by tile, on both paths.** The managers' few dozen draws hide two costs that a

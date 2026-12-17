@@ -26,6 +26,24 @@ is just a program that gets rendered. Then whatever window manager will handle t
 business in the kernel. ... One of the main points is that the same code can be used across devices
 (phone/PC/other?)." On Mojo: "I really believe in Mojo, and having a reusable mojo library."
 
+More of the owner's, on the end state and the names:
+- 15 Dec 04:32: "With whitney and aretha, what layers are missing to get a 'desktop experience'
+  similar to X11/wayland?"; 12:54: "I'm kind of hoping to get some slimmed down version of the
+  current desktop. So kinda native alternative to X11. The questions then would be how cher
+  orchestrates the layout etc."
+- 15 Dec 04:48: the reusable Mojo library is called tina; 08:09: "the app that uses these new
+  libraries (the basic window manager or whatever) to be called cher, so replace windows/windwos-phone
+  with cher and cher-phone"; 08:11: "Keep the unix philosophy in mind."
+- 16 Dec 12:28: "aretha whitney and cher are related enough that tina should be used to reconcile
+  heavily across all of them. Then they are just the implementation. Of course tina should only
+  contain library functions/structures that make sense to have in a library".
+- 16 Dec 21:23 (decided, then lost and asked again on 17 Dec): the desktop's window manager program
+  is cher itself; "wm" is not used any more.
+- 17 Dec: cher is the terminal on workspace 1 and a browser (Ladybird on whitney) on 2, nothing of
+  SDL or X (tasks/20261216-235134-cher-native-feel, -122005-ladybird-on-whitney); every device
+  path is tina's, aretha, whitney and cher assume no device (tasks/20261217-005156-aretha-one-core);
+  every shortcut from the leader, drilled down, no F-keys (the setup below keeps its workspaces).
+
 ## Verdict
 
 The proposal holds, and `kernel/windows.c` at 826dd4e74 (327 lines) is already almost the whole
