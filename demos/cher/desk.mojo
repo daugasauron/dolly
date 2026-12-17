@@ -39,7 +39,7 @@ struct Window(Copyable, Movable):
     var cursor: String  # The pointer's shape over its pixels.
     var title: String
     var image: Int  # Its pixels in the compositor.
-    var surface: UInt64  # Its GPU buffer, which its image is; 0 for its frame file.
+    var surface: UInt64  # Its surface, which its image is; 0 for its frame file.
     var title_mask: Int  # Its title's glyphs over its bar, (width + 2 * BORDER) by TITLE.
     var relabel: Bool  # The files' side draws the glyphs again (text.c).
     var drawn: Bool  # Its damage is on the screen: it is told FRAME, to draw its next.

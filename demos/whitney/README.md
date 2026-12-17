@@ -34,10 +34,10 @@ its textures as whitney's images, and upstream's example's windows on it ([`imgu
 - `imgui-whitney`: Dear ImGui's example windows drawn by whitney.
 
 Tests:
-- [`test/text.mojo`](test/text.mojo) draws lines through the atlas on both paths, compares every
-  pixel, checks a clipped line, and times a terminal's screen of text. Natively:
-  `cc -c -I DIR_OF_stb_truetype.h glyphs.c` and
-  `mojo build -I ../aretha -I . -Xlinker glyphs.o -Xlinker -lm test/text.mojo`.
+- [`test/text.mojo`](test/text.mojo) draws lines through the atlas on the CPU and the program's
+  device, compares every pixel, checks a clipped line, and times a terminal's screen of text.
+  Natively: `cc -c -I DIR_OF_stb_truetype.h glyphs.c` and
+  `mojo build -I ../aretha -I ../tina -I . -Xlinker glyphs.o -Xlinker -lm test/text.mojo`.
 - [`test/c-window-browser.mjs`](test/c-window-browser.mjs) builds the C ABI and a C program on it
   ([`test/c-window.c`](test/c-window.c)) in a session: its fill, triangles, texture and text on the page.
 - [`test/imgui-browser.mjs`](test/imgui-browser.mjs) builds ImGui's example on whitney: its windows

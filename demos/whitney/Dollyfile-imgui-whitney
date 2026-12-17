@@ -4,7 +4,7 @@ REQUIRES HOST runtime@0
 REQUIRES HOST gpu@0
 
 # imgui-whitney: Dear ImGui's example windows on whitney (demos/whitney/imgui): ImGui's draw data as
-# aretha's triangles, on the GPU into the window's surface, which the manager imports, or on the CPU
+# aretha's triangles on tina's device: into the window's surface, which the manager imports, or
 # into its frame file. It draws with whitney's font (whitney-fonts), which an image installs with it.
 FROM /Dollyfile-system-tools deae36a8cdcde9911bb621f8452a877b81c9a3e6588c8d799fcc144ecb420260
 USE /demos/mojo/Dollyfile-max 051f4f366092df57950316d5d270e627a7da8ae237503e88f36e9804a31af2b9

@@ -1,10 +1,11 @@
-"""A terminal's frame on both paths: 200 by 60 cells of 10 by 20 pixels, a background, some cells'
-own backgrounds and a glyph in each from one atlas. The paths' frames equal; then their times for the
+"""A terminal's frame on the program's device and the CPU: 200 by 60 cells of 10 by 20 pixels, a background, some cells'
+own backgrounds and a glyph in each from one atlas. The two frames equal; then their times for the
 whole redrawn and for a line changed."""
 
 from std.time import perf_counter_ns
 
 from aretha import Compositor, Draw, Rect
+from tina.device import Device
 
 comptime COLUMNS = 200
 comptime ROWS = 60
@@ -30,7 +31,7 @@ def frame(shift: Int) -> List[Draw]:
 
 
 def made(gpu: Bool) raises -> Compositor:
-    var c = Compositor(W, H, gpu=gpu)
+    var c = Compositor(W, H, Device(cpu=not gpu))
     var atlas = List[UInt8](length=GLYPHS * CELL_W * CELL_H, fill_with=lambda (i: Int) -> UInt8: UInt8(i * 37 % 256))
     _ = c.mask(GLYPHS * CELL_W, CELL_H)
     c.write_mask(0, atlas.unsafe_ptr().as_imm())
@@ -55,7 +56,7 @@ def timed(mut c: Compositor, damage: List[Rect]) raises -> Int:
         var draws = frame(n)
         var start = perf_counter_ns()
         c.draw(draws, damage)
-        c.read(Rect(0, 0, 1, 1), Pointer(to=corner), 1)  # Until the GPU's frame is drawn.
+        c.read(Rect(0, 0, 1, 1), Pointer(to=corner), 1)  # Until the device's frame is drawn.
         times.append(perf_counter_ns() - start)
     return median(times)
 
@@ -65,7 +66,7 @@ def main() raises:
     var gpu = made(True)
     var whole: List[Rect] = [Rect(0, 0, W, H)]
     var line: List[Rect] = [Rect(0, 30 * CELL_H, W, CELL_H)]
-    print("aretha glyphs:", len(frame(0)), "draws,", "on the GPU" if gpu.on_gpu() else "no GPU, so the CPU's path twice")
+    print("aretha glyphs:", len(frame(0)), "draws,", "on", gpu.device.name(), "and the CPU")
     cpu.draw(frame(0), whole)
     gpu.draw(frame(0), whole)
     cpu.draw(frame(5), line)
@@ -75,6 +76,6 @@ def main() raises:
     for i in range(W * H):
         if shown[i] != expected[i]:
             raise Error("pixel ", i % W, ",", i // W, ": ", shown[i], " against the CPU's ", expected[i])
-    print("aretha glyphs: both paths' frames equal")
-    print("aretha glyphs: the whole redrawn: CPU", timed(cpu, whole) // 1000, "us, GPU", timed(gpu, whole) // 1000, "us (median)")
-    print("aretha glyphs: a line changed: CPU", timed(cpu, line) // 1000, "us, GPU", timed(gpu, line) // 1000, "us (median)")
+    print("aretha glyphs: both frames equal")
+    print("aretha glyphs: the whole redrawn: CPU", timed(cpu, whole) // 1000, "us,", gpu.device.name(), timed(gpu, whole) // 1000, "us (median)")
+    print("aretha glyphs: a line changed: CPU", timed(cpu, line) // 1000, "us,", gpu.device.name(), timed(gpu, line) // 1000, "us (median)")

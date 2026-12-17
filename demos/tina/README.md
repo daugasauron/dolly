@@ -15,9 +15,20 @@ So far, its bindings to Dolly ([`tina/`](tina)):
 - how the process ends (`processes`).
 
 A binding enters when a second program needs it. C programs use libc directly, so the bindings
-have no C ABI. Its compute kernels, with a CPU+SIMD path and a GPU path each as
-[aretha](../aretha)'s, come later. The design is `tasks/20261215-135440-minimal-desktop`.
+have no C ABI. The design is `tasks/20261215-135440-minimal-desktop`.
 
-Test: [`test/bindings.mojo`](test/bindings.mojo) runs anywhere Mojo does: files, errors, the
-manager's lines and a record's layout. `/dev/win` and `/dev/clip` themselves are tested in Dolly
+Its kernels, one source for every device (`tasks/20261217-005156-aretha-one-core`):
+- `device`: a `Device`, the program's accelerator or the CPU, whichever it is: its buffers, words
+  up and down, and `submit`, which runs a kernel `k[width](x, y, ...)` over a grid, a thread a
+  point on an accelerator, a SIMD loop along each row on the CPU; Mojo's `DeviceContext` beneath;
+- `pixels`: what kernels do to `width` pixels at once (over, mask, lane loads and stores) and the
+  rectangles they lie in;
+- `triangles`: a user interface's triangles, their coverage and shading;
+- `shown`: a device's buffer shown, on the display or in a window, whatever the device.
+Nothing above tina asks which device it runs on: [aretha](../aretha) composes these into its frame's
+kernel.
+
+Tests: [`test/bindings.mojo`](test/bindings.mojo) runs anywhere Mojo does: files, errors, the
+manager's lines and a record's layout; [`test/device.mojo`](test/device.mojo) runs one kernel on the
+accelerator and the CPU, results equal. `/dev/win` and `/dev/clip` themselves are tested in Dolly
 by the window managers' browser tests ([`../cher/test`](../cher/test)).

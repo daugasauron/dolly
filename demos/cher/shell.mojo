@@ -36,7 +36,7 @@ struct App(Copyable, Movable):
     var used: UInt64  # When it was last the app shown: the switcher's and the bottom edge's order.
     var image: Int  # Its pixels in the compositor.
     var drawn: Bool  # Its damage is on the screen: it is told FRAME, to draw its next.
-    var surface: UInt64  # Its GPU buffer, which its image is; 0 for its frame file.
+    var surface: UInt64  # Its surface, which its image is; 0 for its frame file.
 
 
 struct Shell(Movable):

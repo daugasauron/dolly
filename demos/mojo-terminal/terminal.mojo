@@ -1,5 +1,5 @@
 """The terminal in Mojo: a shell on a pty, its screen in libghostty-vt, drawn by whitney in a
-/dev/win window on aretha's GPU path or its CPU one. Under a desktop's manager it is a window among
+/dev/win window with aretha on tina's device. Under a desktop's manager it is a window among
 others; where there is none, solo makes it the page.
 
 Usage: terminal [COLUMNS ROWS]. It ends with the shell, when its window is closed, or at SIGTERM.

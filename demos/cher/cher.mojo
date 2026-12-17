@@ -67,7 +67,7 @@ def main() raises:
         desk.layout(bindings.full)
     except e:
         print("cher: no keys bound:", e)
-    print("cher:", screen.width(), "x", screen.height(), "on the GPU" if desk.compositor.on_gpu() else "on the CPU")
+    print("cher:", screen.width(), "x", screen.height(), "on", desk.compositor.device.name())
     while True:
         # Idle, it waits for a window's change or a record.
         var ready: List[PollFd] = [
@@ -100,7 +100,7 @@ def main() raises:
                 desk.damaged(change.id, change.y, change.height)
             else:
                 desk.manage(change)
-        # Windows drawn on the GPU into their own buffers: imported, composed from with no upload.
+        # Windows drawn into their own buffers on the device (surfaces): imported, composed from with no upload.
         for surfaced in desk.surfaced:
             try:
                 desk.compositor.surface(surfaced[0], surfaced[1])

@@ -1,20 +1,20 @@
-"""A whitney program's window: drawn with aretha on its CPU or GPU path, shown through /dev/win
-(tina's window, contract v0) under whatever manager runs: a desktop's, a phone's or solo.
+"""A whitney program's window: drawn with aretha on tina's device, shown through /dev/win (tina's
+window, contract v0) under whatever manager runs: a desktop's, a phone's or solo.
 
 A frame is the program's draws and its damage (`present`): aretha draws them into the window's
-screen and the manager is told. On the GPU the screen is the window's surface, which the manager
-imports, so the pixels stay on the GPU; on the CPU the damaged rows go into the window's frame
-file. The program draws its next frame once the manager says FRAME; its events are tina's records.
+screen, which tina shows as the window's pixels, and the manager is told. The program draws its
+next frame once the manager says FRAME; its events are tina's records.
 """
 
 from aretha import Compositor, Draw, Rect, Triangle, merged
 from tina import Record, SystemError
 from tina import Window as TinaWindow
+from tina.shown import show_in_window
 
 
 struct Window(Movable):
     var window: TinaWindow
-    var compositor: Compositor  # The window's pixels as aretha draws them, on the GPU or the CPU.
+    var compositor: Compositor  # The window's pixels as aretha draws them.
     var rows: List[UInt32]  # Damaged rows on their way to the frame file.
     var moved: List[Rect]  # Rows moved since the last frame: shown with its damage, not drawn.
     var surfaced: Bool  # The manager was given its surface since its last resize.
@@ -68,31 +68,6 @@ struct Window(Movable):
 
 
 def show(mut window: TinaWindow, mut compositor: Compositor, shown: List[Rect], mut surfaced: Bool, mut rows: List[UInt32]) raises:
-    """A compositor's screen, drawn, shown as a tina window's pixels over the rows `shown` covers: on
-    the GPU the screen is the window's surface, on the CPU the rows go into its frame file (`rows`
-    their way there); `surfaced` says the manager was given the surface since the window's size."""
-    var width = window.width
-    if compositor.on_gpu():
-        # The compositor's screen is the window's surface, which the manager imports: named with the
-        # first frame at a size. Its handle sends the frame's work to WebGPU's one queue, not waiting
-        # for it: the manager's present of the damage comes after it there, and the next frame's work
-        # after that present (it waits for FRAME).
-        ref device = compositor.device.value()
-        var handle = device.ctx.surface_handle(device.screen)
-        if not surfaced:
-            window.command(String("surface ", handle))
-            surfaced = True
-        for rect in merged(shown):
-            var top = max(rect.y, 0)
-            var count = min(rect.y + rect.height, window.height) - top
-            if count > 0:
-                window.damage(0, top, width, count)
-        return
-    for rect in merged(shown):
-        var area = Rect(0, max(rect.y, 0), width, min(rect.y + rect.height, window.height) - max(rect.y, 0))
-        if area.height <= 0:
-            continue
-        rows.resize(area.height * width, 0)
-        compositor.read(area, rows.unsafe_ptr(), width)
-        window.write_rows(area.y, area.height, Span(rows))
-        window.damage(0, area.y, width, area.height)
+    """A compositor's screen, drawn, shown as a tina window's pixels over the rows `shown` covers
+    (tina's `show_in_window`: the screen the window's surface, or its rows into the frame file)."""
+    show_in_window(window, compositor.device, compositor.screen, shown, surfaced, rows)

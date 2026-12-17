@@ -3,8 +3,8 @@
 It opens its window where it runs (its manager's space, DOLLY_WINDOWS), makes a space of its own
 (tina's Space, /dev/win/sN), runs the command there with DOLLY_WINDOWS set to it (nest.c), and
 manages the windows there with cher's desk (desk.mojo), composed into its own window with whitney's
-`show`: on the GPU a child's surface is imported and the desk's screen is nest's surface, so no
-pixel passes through the CPU. Its window's records go to the desk, in its own coordinates (RESIZE
+`show`: where the device's buffers are shared, a child's surface is imported and the desk's screen
+is nest's surface, so no pixel passes through the program. Its window's records go to the desk, in its own coordinates (RESIZE
 sizes the desk); its own FRAME, from its manager, is passed on to the windows drawn into that frame.
 When nest ends its space closes, and each window there is told CLOSE. Usage: nest COMMAND
 """
