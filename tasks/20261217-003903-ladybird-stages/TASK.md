@@ -25,6 +25,11 @@ round, no sooner):
 - First build started 14:16 (unit ladybird-libs; two false starts: the upstreams.json entry, the
   cargo path); the whitney browser and cher chained after it (unit lb-next).
 
+- Built (15:07): ladybird-libs in 1577 s, peak 5.5 GB, a 1.43 GB snapshot (169 inputs, 671 MiB of
+  objects deleted after); the last stage (ladybird-whitney: the frontend's six files compiled, the
+  link, wasm-opt) in 199 s, its package 196 MB; with whitney, max and mojo rebuilt before it, 387 s.
+  A frontend's edit now costs about three and a half minutes, against 47 for the one stage.
+
 ## State (17 December 2026, 09:40)
 
 Not started. Step 4 of `work/fable-cher-plan/PLAN.md`; under

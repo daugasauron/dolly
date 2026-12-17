@@ -22,6 +22,14 @@ editing). Its first test: demos/ladybird/test/ladybird-whitney-browser.mjs (unde
 CPU, both browsers). Known gap: whitney has no call to free an image, so a resize keeps the old one.
 Builds counted: none yet.
 
+- Builds counted (15:07): 1, WebContentView.cpp (Action's header; a braced list for a span); 2,
+  BrowserWindow.cpp (bytes_as_string_view on a temporary); 3, the link: libmojo-rt.a's runtime.o held
+  Mojo's entry (__main_argc_argv calling Mojo's main), and wasm-ld takes an archive symbol from the
+  first archive that has it, -lmojo-rt before LibMain: Mojo's entry is now a member of its own
+  (demos/mojo/Dollyfile-mojo) and the frontend defines main itself, first on the link line; 4,
+  stopped (my script had reverted that recipe); 5, built: 196 MB, `ladybird --help` ran at build
+  time for its man page. Next: its test under solo.
+
 ## State (17 December 2026, 09:40)
 
 Not started. Step 5 of `work/fable-cher-plan/PLAN.md`. The design is
