@@ -58,6 +58,7 @@ libc-alone (15:05-15:40, under Ladybird's builds): 10 of 10. So 19 of 20 alone a
 round, both under load, the cause not yet named; the next one names it. The round runs again on
 round/seed-10 with 4b275af00 and 3fd2322de once the machine can be kept quiet for its GPU stage
 (after Ladybird on whitney is on cher's workspace 2).
+Round 16d started 16:36 on 3fd2322de (work/night-2026-12-09/round16d.sh and .log; 35G free).
 
 ## Where to work
 
