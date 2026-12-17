@@ -1,4 +1,4 @@
-# liza: cher's file browser and picker, its core in tina
+# adele: cher's file browser and picker, its core in tina
 
 - STATUS: OPEN
 - PRIORITY: 900
@@ -12,9 +12,10 @@ naming convention). I'm going to bed now, work until 7am. I will check the progr
 
 ## Decided (the name the owner left to me)
 
-`liza` (from the owner's shortlist of singers known by a first name): the package, a window on
+The owner, about 21:50: "Liza isn't good enough" (my first name). `adele` (the owner's shortlist of
+singers known by a first name): the package, a window on
 whitney that browses files and picks them. Its core in tina: the directory model (listing, sorting,
-filtering, metadata) and the picking protocol a program uses (run `liza pick`, read the chosen paths
+filtering, metadata) and the picking protocol a program uses (run `adele pick`, read the chosen paths
 from its standard output, as zenity's file selection; nothing in the kernel). Every command a key
 (tasks/20261217-211120-cher-keys-bar's rule): Neovim's keys to move, Enter to open or pick, a leader.
 Its first user: Ladybird's file picker on whitney (on_request_file_picker, now "none chosen").
