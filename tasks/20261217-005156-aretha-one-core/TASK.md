@@ -35,6 +35,22 @@ experiment. I think mojo gives a lot of flexibility here." (on aretha's first CP
 fill: "The fill must have some better solution? Does it even make sense to include it in this
 comparison?")
 
+## Measured (17 December 10:35, natively: work/mojo-native, Mojo 1.2.0, MAX 26.7, RTX 5070)
+
+Probes in probes/ beside this file.
+- kernel-launch.mojo: a kernel launched with `ctx.enqueue_function` runs on `DeviceContext()` (the
+  GPU, "cuda" here); on `DeviceContext(api="cpu")` buffers are made and filled, but the launch
+  raises "Unimplemented" (max/gpu/host/_device_context_extras.mojo:163). So a GPU-style kernel
+  (global_idx, thread_idx) cannot be launched on MAX's CPU device.
+- elementwise.mojo: one function `twice[width](idx: Coord)`, launched with MAX's
+  `elementwise[8, target=...](func, Coord(N), ctx)` (`from max.algorithm import elementwise`), runs
+  on both: the GPU as a kernel, the CPU device vectorized (8 lanes). 4M floats: GPU 1.3-1.7 ms, CPU
+  2.4-2.7 ms (11.5 ms the first, cold), the same values.
+So the one core is possible today in MAX's own terms: compute written as functions of an index and
+a SIMD width, launched through a `DeviceContext` by `elementwise` (or the like), never as a
+GPU-only kernel. Next: the same probe inside Dolly (Dolly's MAX, wasm64, its runtime one thread):
+whether its CPU device and `elementwise[target="cpu"]` exist there, and on gpu@0.
+
 ## Today (laneb-win 6bcaa1f17)
 
 `demos/aretha/aretha/compositor.mojo` has two paths: `_draw_gpu` (aretha/gpu.mojo's `Resident` on
