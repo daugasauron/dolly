@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- feel-measure.mjs's control: a bar of ImGui's active title colour over its clear colour, dragged
+     by the pointer and drawn with WebGPU in a Worker (feel-control.mjs), no code of Dolly's: the
+     best this browser gives on this display, measured as cher is. -->
+<meta charset="utf-8">
+<title>feel control</title>
+<style>html, body { margin: 0; height: 100%; overflow: hidden; background: #262626 } canvas { display: block; width: 100vw; height: 100vh }</style>
+<canvas id="screen"></canvas>
+<script type="module">
+const canvas = document.querySelector("#screen");
+canvas.width = innerWidth;
+canvas.height = innerHeight;
+const worker = new Worker(new URL("./feel-control.mjs", import.meta.url), { type: "module" });
+const offscreen = canvas.transferControlToOffscreen();
+worker.postMessage({ canvas: offscreen }, [offscreen]);
+worker.onmessage = () => { document.documentElement.dataset.ready = "1"; };
+let held = false, grab = 0, left = 100;
+addEventListener("pointerdown", event => { held = true; grab = event.clientX - left; });
+addEventListener("pointerup", () => { held = false; });
+addEventListener("pointermove", event => {
+  if (!held) return;
+  left = event.clientX - grab;
+  worker.postMessage({ left });
+});
+</script>

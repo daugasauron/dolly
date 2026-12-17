@@ -6,8 +6,7 @@ only (the top-left rule), so that two triangles sharing an edge draw each of its
 colour is the vertices' interpolated, times the texture's nearest pixel where the triangle has a
 texture, over what is under it. Positions are fixed point, an eighth of a pixel, from the triangle's
 own top left, so that the edges' sums are exact in 32 bits for triangles up to 2048 pixels across
-(WebGPU has no 64-bit integers). Written once for a SIMD width: the CPU's vectors, the GPU's one
-pixel a thread.
+(WebGPU has no 64-bit integers). Written once for a SIMD width (`tina.pixels`).
 """
 
 from std.math import floor
@@ -16,7 +15,7 @@ from std.memory import bitcast
 from .pixels import Pixels, over
 
 comptime SUBPIXEL: Int32 = 8  # A position's units in a pixel.
-comptime WORDS = 18  # A triangle's words, as the GPU reads them.
+comptime WORDS = 18  # A triangle's words, as a kernel reads them (`words`).
 
 
 @fieldwise_init
@@ -79,7 +78,7 @@ struct Triangle(Copyable, Movable, TrivialRegisterPassable):
         return (Int(self.left), Int(self.top), Int(right), Int(bottom))
 
     def words(self, mut out: List[UInt32]):
-        """Its `WORDS` words for the GPU, in the order of its fields."""
+        """Its `WORDS` words for a kernel, in the order of its fields."""
         for value in [self.left, self.top, self.x0, self.y0, self.x1, self.y1, self.x2, self.y2, self.area]:
             out.append(bitcast[DType.uint32](value))
         for value in [self.u0, self.v0, self.u1, self.v1, self.u2, self.v2]:

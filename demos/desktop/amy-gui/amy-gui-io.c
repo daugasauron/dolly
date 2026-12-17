@@ -22,8 +22,12 @@
 void amy_gui_io(const char *font, float pixels) {
   ImGuiIO *io = igGetIO_Nil();
   io->IniFilename = NULL;
+  io->ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
   if (access(font, R_OK) == 0) ImFontAtlas_AddFontFromFileTTF(io->Fonts, font, pixels, NULL, NULL);
 }
+
+// Whether a text field takes the keys (ImGuiIO is opaque to Zig: its context pointer).
+bool amy_gui_typing(void) { return igGetIO_Nil()->WantTextInput; }
 
 // An SVG drawn 128 pixels on its longer side.
 static unsigned char *svg(const char *path, int *width, int *height) {

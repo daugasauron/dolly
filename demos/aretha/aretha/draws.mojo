@@ -5,17 +5,17 @@ through coverage, from a point of its mask: a glyph of an atlas), each at its re
 inside its clip (`clipped`). Images and masks are numbers in the compositor.
 
 A frame's draws are binned once by the pieces of the damage they reach, the damage cut by tiles
-(`Bins`), from the topmost opaque draw that covers a tile whole up: the GPU walks a piece's draws, the
-CPU skips a draw that opaque ones cover. So a frame costs what reaches its damage, not every draw by
-every draw. Both paths draw the damage only: a caller gives the draws that reach it.
+(`Bins`), from the topmost opaque draw that covers a tile whole up, and the kernel walks a piece's
+draws. So a frame costs what reaches its damage, not every draw by every draw. Only the damage is
+drawn: a caller gives the draws that reach it.
 """
 
 from std.math import ceildiv
 
-from .pixels import Rect
-from .triangles import Triangle
+from tina.pixels import Rect, contains, intersect, merged
+from tina.triangles import Triangle
 
-comptime TILE = 16  # A tile's side in pixels: the GPU's block of threads, and the bins' unit.
+comptime TILE = 16  # A tile's side in pixels: the bins' unit.
 
 comptime _ANY: Int32 = -(1 << 29)  # A clip's corner and size that hold any screen.
 comptime _ALL: Int32 = 1 << 30
@@ -25,6 +25,13 @@ comptime IMAGE: Int32 = 1  # An image copied into the rectangle (scaled where of
 comptime OVER: Int32 = 2  # An image of the rectangle's size over what is under it, by its alpha.
 comptime MASK: Int32 = 3  # A colour through a mask of the rectangle's size.
 comptime TRIANGLE: Int32 = 4  # A triangle of the frame's list, in its bounds: textured by an image or not.
+
+# An image's pixels (`Compositor.image`): RGBA with straight alpha, red in the low byte, or BGRA
+# premultiplied, blue in the low byte and each channel already times the alpha (a browser's
+# bitmap). The order changes only where a draw reads them; an OVER of a premultiplied image is
+# premultiplied over.
+comptime RGBA = 0
+comptime BGRA_PREMULTIPLIED = 1
 
 
 @fieldwise_init
@@ -93,47 +100,6 @@ struct Draw(TrivialRegisterPassable, Writable):
 
     def opaque(self) -> Bool:
         return self.kind == IMAGE or (self.kind == FILL and self.colour >> 24 == 0xFF)
-
-
-def intersect(a: Rect, b: Rect) -> Rect:
-    var left = max(a.x, b.x)
-    var top = max(a.y, b.y)
-    var right = min(a.x + a.width, b.x + b.width)
-    var bottom = min(a.y + a.height, b.y + b.height)
-    return Rect(left, top, max(right - left, 0), max(bottom - top, 0))
-
-
-def contains(outer: Rect, inner: Rect) -> Bool:
-    return (
-        inner.x >= outer.x and inner.y >= outer.y
-        and inner.x + inner.width <= outer.x + outer.width
-        and inner.y + inner.height <= outer.y + outer.height
-    )
-
-
-def merged(rects: List[Rect]) -> List[Rect]:
-    """The rectangles, each that overlaps or touches another joined with it into their bounds."""
-    var out = List[Rect]()
-    for r in rects:
-        if r.width > 0 and r.height > 0:
-            out.append(r)
-    var joined = True
-    while joined:
-        joined = False
-        for i in range(len(out)):
-            for j in range(i + 1, len(out)):
-                ref a = out[i]
-                ref b = out[j]
-                if a.x <= b.x + b.width and b.x <= a.x + a.width and a.y <= b.y + b.height and b.y <= a.y + a.height:
-                    var left = min(a.x, b.x)
-                    var top = min(a.y, b.y)
-                    out[i] = Rect(left, top, max(a.x + a.width, b.x + b.width) - left, max(a.y + a.height, b.y + b.height) - top)
-                    _ = out.pop(j)
-                    joined = True
-                    break
-            if joined:
-                break
-    return out^
 
 
 def _span(area: Rect) -> Tuple[Int, Int, Int, Int]:
@@ -205,16 +171,6 @@ struct Bins(Movable):
         self.pieces = List[Rect]()
         self.ends = List[Int]()
         self.draws = List[Int]()
-
-    def hidden(self, draw: Int, area: Rect) -> Bool:
-        """Whether opaque draws above the draw cover every tile of the area (inside the damage)."""
-        var span = _span(area)
-        for row in range(span[1], span[3]):
-            for column in range(span[0], span[2]):
-                var at = self.slot[row * self.columns + column]
-                if at < 0 or self.floors[at] <= draw:
-                    return False
-        return True
 
     def list(mut self, draws: List[Draw]):
         """The pieces, and each one's draws from its tile's floor up, in the draws' order: counted,

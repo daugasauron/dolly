@@ -1,9 +1,11 @@
-// wm's workspaces and keys (demos/cher/bindings.mojo, desk.mojo), from a keys file in the session's
-// ~/.config/cher/wm with `layout full`: bar (demos/cher/bar.c) across the top on every workspace, two
-// windows of test/window.c each filling the screen below it, the second placed on workspace 2 by its
+// cher's workspaces and keys (demos/cher/bindings.mojo, desk.mojo), from a keys file in the session's
+// ~/.config/cher/keys with `layout tiled`: bar (demos/cher/bar.c) across the top on every workspace,
+// two windows of test/window.c each its workspace's one tile, the second placed on workspace 2 by its
 // title. F2 and F1 switch, and a spam of them ends on the last one pressed; the leader shows the panel
-// of the keys that may follow, and its 2 switches; keys bound to nothing (x, Alt+1) reach the focused
-// window and bound ones do not; the leader's q closes the focused window. On gpu@0 with a real adapter, and on the CPU into the display's frames.
+// of the keys that may follow on the right, and its 2 switches; the cher group's t makes the workspace
+// windowed (the window in the middle), its ArrowLeft puts it on the left half and its f makes it full;
+// keys bound to nothing (x, Alt+1) reach the focused window and bound ones do not; the leader's q
+// closes the focused window. On gpu@0 with a real adapter, and on the CPU into the display's frames.
 // Usage: [DOLLY_BROWSER=firefox] node demos/cher/test/workspaces-browser.mjs
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
@@ -13,8 +15,9 @@ import { buildManagers, fetchManagers, managerFixtures, managerPackages, tinaFla
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const fixtures = { ...managerFixtures, "window.c": "demos/cher/test/window.c" };
-const keys = ["leader C-;", "layout full", "place two 2", "F1 workspace 1 # one", "F2 workspace 2 # two",
-  "leader+1 workspace 1 # one", "leader+2 workspace 2 # two", "leader+w group window", "leader+w+1 move 1 # to one",
+const keys = ["leader C-;", "layout tiled", "panel right", "place two 2", "F1 workspace 1 # one", "F2 workspace 2 # two",
+  "leader+1 workspace 1 # one", "leader+2 workspace 2 # two", "leader+w group window", "window+1-9 move # to 1-9",
+  "leader+c group cher", "cher+t layout # tiled or windowed", "cher+f fullscreen # full", "cher+ArrowLeft align left # left half",
   "leader+q close # close"];
 const launch = { chromium: [], firefox: { "dom.webgpu.allow-present-without-readback": false } };
 
@@ -25,12 +28,12 @@ for (const browser of browsers) for (const adapter of [true, false]) await demoT
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   assert.equal(await submit(`${fetchManagers(server.origin)} && mkdir -p /tmp/ws/test /tmp/home/.config/cher && ` +
     `curl -fsS ${server.origin}/fixture/window.c -o /tmp/ws/test/window.c`), 0, await text());
-  assert.equal(await submit(`(${buildManagers(["wm"])} && cd /tmp/ws && cc -O2 ${tinaFlags} bar.c text.c -o bar && cc ${tinaFlags} test/window.c -o window) > /tmp/build.log 2>&1`),
+  assert.equal(await submit(`(${buildManagers(["cher"])} && cd /tmp/ws && cc -O2 ${tinaFlags} bar.c text.c -o bar && cc ${tinaFlags} test/window.c -o window) > /tmp/build.log 2>&1`),
     0, await text());
-  assert.equal(await submit(`printf '%s\\n' ${keys.map(line => `'${line}'`).join(" ")} > /tmp/home/.config/cher/wm`), 0, await text());
-  const ended = submit("export DOLLY_WINDOWS=/dev/win; HOME=/tmp/home /tmp/ws/wm & wm=$!; /tmp/ws/bar 'echo cher' & bar=$!; " +
+  assert.equal(await submit(`printf '%s\\n' ${keys.map(line => `'${line}'`).join(" ")} > /tmp/home/.config/cher/keys`), 0, await text());
+  const ended = submit("export DOLLY_WINDOWS=/dev/win; HOME=/tmp/home /tmp/ws/cher & cher=$!; /tmp/ws/bar 'echo cher' & bar=$!; " +
     "/tmp/ws/window one ff4040 300 200 /tmp/ws/one.log & one=$!; until test -e /dev/win/2; do sleep 0.1; done; " +
-    "/tmp/ws/window two 4060ff 300 200 /tmp/ws/two.log & two=$!; wait $one; wait $two; kill $bar $wm; wait $wm; true");
+    "/tmp/ws/window two 4060ff 300 200 /tmp/ws/two.log & two=$!; wait $one; wait $two; kill $bar $cher; wait $cher; true");
   ended.catch(() => {});
   await page.waitForFunction(adapter => adapter ? !document.querySelector("#gpu-display").parentElement.hidden && __dolly.gpu.stats?.frames > 10
     : __dolly.transport.graphicsActive() && Number(document.documentElement.dataset.frameSequence) > 10, adapter, { timeout: 60_000, polling: 100 });
@@ -78,12 +81,23 @@ for (const browser of browsers) for (const adapter of [true, false]) await demoT
   for (let i = 0; i < 20; i++) await page.keyboard.press(i % 2 ? "F1" : "F2");
   await page.keyboard.press("F2");
   await shows(width / 2, height / 2, blue, "workspace 2 after a spam");
-  // The leader: the panel of the keys that may follow, across the bottom; its 2 then 1 switch.
+  // The leader: the panel of the keys that may follow, on the right; its 2 then 1 switch.
   await page.keyboard.press("Control+;");
-  await shows(8, height - 4, dark, "the keys panel");
+  await shows(width - 8, 40, dark, "the keys panel");
   await page.keyboard.press("1");
   await shows(width / 2, height / 2, red, "workspace 1 by the leader");
-  await shows(8, height - 4, red, "the panel gone");
+  await shows(width - 8, 40, red, "the panel gone");
+  // The cher group: windowed, the window in the middle (the desktop at its corner); on the left half;
+  // full, the screen below the bar again.
+  const desktop = [0x1c, 0x1c, 0x1c];
+  for (const key of ["Control+;", "c", "t"]) await page.keyboard.press(key);
+  await shows(width / 2, height / 2, red, "windowed: the window in the middle");
+  await shows(8, height - 8, desktop, "windowed: the desktop at the corner");
+  for (const key of ["Control+;", "c", "ArrowLeft"]) await page.keyboard.press(key);
+  await shows(width / 4, height / 2, red, "the left half");
+  await shows(width * 3 / 4, height / 2, desktop, "the right half empty");
+  for (const key of ["Control+;", "c", "f"]) await page.keyboard.press(key);
+  await shows(width - 4, height - 4, red, "full again");
   // Keys bound to nothing go to the focused window; bound ones do not.
   await page.keyboard.press("x");
   await page.keyboard.press("Alt+1");
@@ -91,7 +105,7 @@ for (const browser of browsers) for (const adapter of [true, false]) await demoT
   // The leader's q closes each, and the session ends; then the windows' logs are read.
   await page.keyboard.press("Control+;");
   await page.keyboard.press("q");
-  await shows(width / 2, height / 2, [0x1c, 0x1c, 0x1c], "workspace 1 empty");
+  await shows(width / 2, height / 2, desktop, "workspace 1 empty");
   await page.keyboard.press("F2");
   await page.keyboard.press("Control+;");
   await page.keyboard.press("q");

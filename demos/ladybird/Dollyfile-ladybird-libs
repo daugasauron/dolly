@@ -1,0 +1,57 @@
+DOLLY 8
+TOOLCHAIN ladybird-libs
+REQUIRES HOST runtime@0
+REQUIRES HOST dso@0
+REQUIRES HOST threads@0
+REQUIRES HOST http@0
+
+# A build stage: Ladybird built but for its frontend (README.md), Dolly's whitney one configured
+# (ui/CMakeLists.txt) with empty files of its sources' names: every library, the helpers' objects
+# (threads of the browser on Dolly), the archives its link takes in, the tree kept at
+# /opt/ladybird-build (ladybird-stage.py libs; an image keeps nothing of /tmp). ladybird-whitney
+# compiles the frontend over it and links.
+FROM /demos/ladybird/Dollyfile-ladybird-deps 5525eecfeca9e75a52617fb2c5f61427f8d39fcf1a6e66c71a335f7d4675a5a2
+INSTALL /demos/rust/Dollyfile-rust acf53386638881d7e3260daba72a540337f8b6f67b8ce6239a1f722c868f621c
+INSTALL /demos/rust/Dollyfile-cargo b5d282533abf5efab5fcc4461f8ea1e36d57ac969891b70865de3a23b9fb0813
+
+REQUIRES TOOL c++
+REQUIRES TOOL cargo
+REQUIRES TOOL cc
+REQUIRES TOOL cmake
+REQUIRES TOOL cp
+REQUIRES TOOL gzip
+REQUIRES TOOL mkdir
+REQUIRES TOOL mv
+REQUIRES TOOL ninja
+REQUIRES TOOL python3
+REQUIRES TOOL rm
+REQUIRES TOOL rustc
+REQUIRES TOOL sed
+REQUIRES TOOL tar
+
+SOURCE /dist/static/ladybird/source.tar.gz 0a3150f0fcf0f3c1a6b98fdf6eb82b996a1a29c34ef779a6e42426c6f778671d /tmp/ladybird-source.tar.gz
+SOURCE /dist/static/ladybird/vendor.tar.gz b75f4d2a4b934d3fc7757d5f813eca8b548f944e3b3207194d4e183909bf8fc8 /tmp/ladybird-vendor.tar.gz
+SOURCE /dist/static/ladybird/ui-build.tar 3bb727fd80fc293f2e060ed4b6b2d40ccef8b8a66c5a2d802554bb7cbae55837 /tmp/ladybird-ui-build.tar
+SLOP gzip -dc /tmp/ladybird-source.tar.gz | tar -xf - -C /
+SLOP gzip -dc /tmp/ladybird-vendor.tar.gz | tar -xf - -C /
+SLOP tar -xf /tmp/ladybird-ui-build.tar -C /
+SLOP rm /tmp/ladybird-source.tar.gz /tmp/ladybird-vendor.tar.gz /tmp/ladybird-ui-build.tar
+
+# The tree where it stays, built there: cmake and ninja keep its paths. Cargo finds its configuration
+# (the vendored crates, named by their path) from its working directory: the build's, and a crate's
+# own where a build script runs cargo (the source's).
+SLOP mkdir -p /opt && mv /tmp/ladybird /opt/ladybird-build
+SLOP mkdir -p /opt/ladybird-build/.cargo && sed 's|/tmp/ladybird/|/opt/ladybird-build/|g' \
+  /opt/ladybird-build/source/.cargo/config.toml > /opt/ladybird-build/.cargo/config.toml
+SLOP cp /opt/ladybird-build/.cargo/config.toml /opt/ladybird-build/source/.cargo/config.toml
+SLOP PKG_CONFIG_PATH=/opt/ladybird/lib/pkgconfig cmake -S /opt/ladybird-build/source -B /opt/ladybird-build/build -G Ninja \
+  -DCMAKE_SYSTEM_NAME=Dolly -DCMAKE_SYSTEM_PROCESSOR=wasm64 -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_C_FLAGS_RELEASE=-O2 -DCMAKE_CXX_FLAGS_RELEASE=-O2 -DCMAKE_C_COMPILER=cc -DCMAKE_CXX_COMPILER=c++ \
+  -DENABLE_GUI_TARGETS=ON -DLADYBIRD_GUI_FRAMEWORK=Dolly -DLADYBIRD_PREFIX=/opt/ladybird \
+  -DENABLE_NETWORK_DOWNLOADS=OFF -DLADYBIRD_CACHE_DIR=/opt/ladybird/share
+SLOP CARGO_NET_OFFLINE=true python3 /opt/ladybird-build/source/ladybird-stage.py libs /opt/ladybird-build/build UI/Dolly/Ladybird UI/Dolly -j4
+
+EXPORTS FOLDER ladybird-build /opt/ladybird-build
+FILE /usr/share/icu/78.2/icudt78l.dat
+
+ENTRY /bin/foreground -i /bin/slop

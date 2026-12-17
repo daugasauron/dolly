@@ -38,7 +38,7 @@ def main() raises:
     var took = List[Int]()  # Each frame, drawn and presented, in nanoseconds.
     var pace = Pace()  # When the windows drawn into a frame are told FRAME.
     var drawn = List[Int]()  # Each frame's drawing alone.
-    print("phone-shell:", screen.width(), "x", screen.height(), "on the GPU" if shell.compositor.on_gpu() else "on the CPU")
+    print("phone-shell:", screen.width(), "x", screen.height(), "on", shell.compositor.device.name())
     while True:
         # Idle, it waits for a window's change, a finger or a key.
         var ready: List[PollFd] = [
@@ -69,7 +69,7 @@ def main() raises:
                 shell.damaged(change.id, change.y, change.height)
             else:
                 shell.manage(change)
-        # Windows drawn on the GPU into their own buffers: imported, composed from with no upload.
+        # Windows drawn into their own buffers on the device (surfaces): imported, composed from with no upload.
         for surfaced in shell.surfaced:
             try:
                 shell.compositor.surface(surfaced[0], surfaced[1])

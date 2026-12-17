@@ -1,4 +1,4 @@
-// The imgui package on `system`: upstream's SDL2 and SDL_Renderer example draws
+// The imgui-sdl2 package on `system`: upstream's SDL2 and SDL_Renderer example draws
 // ImGui's windows over its clear colour and ends at Ctrl+C.
 // Usage: node demos/sdl2/test/imgui-browser.mjs
 import assert from "node:assert/strict";
@@ -6,8 +6,8 @@ import { browsers } from "../../browsers.mjs";
 import { demoTest, installProbe, waitForDisplay } from "../../browser.mjs";
 
 for (const browser of browsers) {
-  await demoTest("imgui", { image: "imgui", browser, timeout: 600_000 }, async ({ open }) => {
-    const { page, start } = await open(await installProbe("imgui"));
+  await demoTest("imgui", { image: "imgui-sdl2", browser, timeout: 600_000 }, async ({ open }) => {
+    const { page, start } = await open(await installProbe("imgui-sdl2"));
     const demo = start("imgui-demo");
     await page.waitForFunction(() => __dolly.transport.graphicsActive());
     // The example clears to (0.45, 0.55, 0.60); its windows draw over part of it.

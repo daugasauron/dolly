@@ -5,7 +5,7 @@ REQUIRES HOST gpu@0
 REQUIRES HOST aretha@0
 
 # terminal: a shell on a pty in a /dev/win window, libghostty-vt's screen drawn by whitney on
-# aretha's GPU or CPU path, in Mojo; beside the kernel's terminal, which stays. It draws with
+# aretha on tina's device, in Mojo; beside the kernel's terminal, which stays. It draws with
 # whitney's font (whitney-fonts), which an image installs with it.
 FROM /Dollyfile-system-tools 46841c7593db1c1b6d9068ae777c2b7fa45588cc59fd20c7fd94706ceab69e49
 USE /demos/mojo/Dollyfile-max 07e1c8d9bb67c54a08360c8e0db720d911daefac7fd3a01b07c9818e97005018
@@ -18,7 +18,7 @@ REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/mojo-terminal/source.tar 3c0e523a58d4ecc395f28b8ce8ce50b17a8d22b14e33196800a06ca9fbdb6978 /tmp/terminal.tar
+SOURCE /dist/static/mojo-terminal/source.tar b46ce2d9be0b64f54aa94241b6c1105a62b092a4dfc5e88206af0e953e0e312b /tmp/terminal.tar
 SLOP tar -xf /tmp/terminal.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/terminal/stb_truetype.h
 SLOP CWD /tmp/terminal cc -O2 -c -I . glyphs.c -o glyphs.o

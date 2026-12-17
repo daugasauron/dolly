@@ -1,0 +1,31 @@
+DOLLY 8
+PACKAGE whitney
+REQUIRES HOST runtime@0
+REQUIRES HOST gpu@0
+REQUIRES HOST aretha@0
+
+# whitney (demos/whitney): Dolly's native renderer for programs in C and C++, libwhitney.a and
+# whitney.h: a window of /dev/win drawn with aretha on tina's device. A program USEs it and max
+# (Mojo's runtime and libmojo-gpu) and links what whitney.h's head comment names.
+FROM /Dollyfile-system-tools deae36a8cdcde9911bb621f8452a877b81c9a3e6588c8d799fcc144ecb420260
+USE /demos/mojo/Dollyfile-max 4e9579b7a11e53e20221e43dcb9294b29886d5ad33551d97cf6f0efbd3eab0e3
+REQUIRES HEADER libc
+REQUIRES TOOL cc
+REQUIRES TOOL ar
+REQUIRES TOOL cp
+REQUIRES TOOL mkdir
+REQUIRES TOOL mojo
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+
+SOURCE /dist/static/whitney/source.tar 741980c316db165acc1df68a4b1aeb8d805970aa789c7ceec517c4e92a83b76d /tmp/whitney.tar
+SLOP tar -xf /tmp/whitney.tar -C /
+SOURCE /dist/static/default/stb_truetype.h ecd30b05e0dd4fea3a13c26810dd9e1992dc379049482c393d5a19e6b5090aab /tmp/whitney/stb_truetype.h
+SLOP CWD /tmp/whitney cc -O2 -c -I . glyphs.c -o glyphs.o
+SLOP CWD /tmp/whitney mojo build --emit object -I aretha -I tina -I whitney abi.mojo -o whitney.o
+SLOP mkdir -p /usr/lib /usr/include
+SLOP CWD /tmp/whitney ar rcs /usr/lib/libwhitney.a whitney.o glyphs.o
+SLOP cp /tmp/whitney/whitney.h /usr/include/whitney.h
+SLOP rm -rf /tmp/whitney /tmp/whitney.tar
+EXPORTS LIB whitney /usr/lib/libwhitney.a
+EXPORTS HEADER whitney /usr/include/whitney.h

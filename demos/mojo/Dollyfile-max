@@ -67,6 +67,7 @@ FILE /tmp/mojo-gpu/gpu.c
       struct DeviceBuffer *parent;
       uint64_t id, offset, bytes;
       char *host;
+      const struct DeviceContext *owner;  /* The CPU's context, for its buffers; else the accelerator's. */
     };
     /* A kernel, kept by its WGSL text while the program runs (upstream's runtime caches modules so):
      * enqueue_function loads it again at each launch, and its shader and pipelines are made once. */
@@ -85,6 +86,9 @@ FILE /tmp/mojo-gpu/gpu.c
     };
     
     static struct DeviceContext context;
+    /* The CPU's context: buffers in this program's memory, nothing to wait for, no kernel launched
+     * (tina's submit runs a kernel's SIMD loop on it). */
+    static struct DeviceContext cpu_context;
     static dolly_gpu g;
     static bool opened, batching, encoded, shown;
     static unsigned commands = 256;
@@ -306,7 +310,12 @@ FILE /tmp/mojo-gpu/gpu.c
     /* --- the context ---------------------------------------------------------------------------- */
     
     const char *AsyncRT_DeviceContext_create(const struct DeviceContext **result, const char *api, int id) {
-      if (strcmp(api, "webgpu") || id) return failure("Dolly has one accelerator, webgpu 0, not %s %d", api, id);
+      if (!strcmp(api, "cpu") && !id) {
+        cpu_context.refs++;
+        *result = &cpu_context;
+        return NULL;
+      }
+      if (strcmp(api, "webgpu") || id) return failure("Dolly has the CPU and one accelerator, webgpu 0, not %s %d", api, id);
       const char *error = open_device();
       if (error) return error;
       context.refs++;
@@ -316,7 +325,7 @@ FILE /tmp/mojo-gpu/gpu.c
     
     void AsyncRT_DeviceContext_retain(const struct DeviceContext *ctx) { ((struct DeviceContext *)ctx)->refs++; }
     void AsyncRT_DeviceContext_release(const struct DeviceContext *ctx) { ((struct DeviceContext *)ctx)->refs--; }
-    const char *AsyncRT_DeviceContext_deviceName(const struct DeviceContext *ctx) { (void)ctx; return strdup(name); }
+    const char *AsyncRT_DeviceContext_deviceName(const struct DeviceContext *ctx) { return strdup(ctx == &cpu_context ? "cpu" : name); }
     int64_t AsyncRT_DeviceContext_id(const struct DeviceContext *ctx) { (void)ctx; return 0; }
     
     /* The names are llvm::StringRef's: a pointer and a length. */
@@ -325,11 +334,12 @@ FILE /tmp/mojo-gpu/gpu.c
       memcpy(result, &text, sizeof text);
       memcpy((char *)result + sizeof text, &length, 8);
     }
-    void AsyncRT_DeviceContext_deviceApi(void *result, const struct DeviceContext *ctx) { (void)ctx; string_ref(result, "webgpu"); }
-    void AsyncRT_DeviceContext_archName(void *result, const struct DeviceContext *ctx) { (void)ctx; string_ref(result, "webgpu"); }
+    void AsyncRT_DeviceContext_deviceApi(void *result, const struct DeviceContext *ctx) { string_ref(result, ctx == &cpu_context ? "cpu" : "webgpu"); }
+    void AsyncRT_DeviceContext_archName(void *result, const struct DeviceContext *ctx) { string_ref(result, ctx == &cpu_context ? "cpu" : "webgpu"); }
     
     /* 0 where gpu@0 is not enabled or has no adapter, so that a program can choose the CPU. */
     int32_t AsyncRT_DeviceContext_numberOfDevices(const char *kind) {
+      if (!strcmp(kind, "cpu")) return 1;
       if (strcmp(kind, "webgpu")) return 0;
       const char *error = open_device();
       free((void *)error);
@@ -339,8 +349,7 @@ FILE /tmp/mojo-gpu/gpu.c
     const char *AsyncRT_DeviceContext_isCompatible(const struct DeviceContext *ctx) { (void)ctx; return NULL; }
     
     const char *AsyncRT_DeviceContext_isHostUnified(bool *result, const struct DeviceContext *ctx) {
-      (void)ctx;
-      *result = false;
+      *result = ctx == &cpu_context;
       return NULL;
     }
     
@@ -373,7 +382,7 @@ FILE /tmp/mojo-gpu/gpu.c
     }
     
     const char *AsyncRT_DeviceContext_synchronize(const struct DeviceContext *ctx) {
-      (void)ctx;
+      if (ctx == &cpu_context) return NULL;
       send();
       const char *error = outcome();
       if (!error && dolly_gpu_wait(&g) < 0) error = gpu_failure("waiting for the GPU");
@@ -388,9 +397,16 @@ FILE /tmp/mojo-gpu/gpu.c
       return buffer;
     }
     
+    const char *AsyncRT_DeviceContext_createHostBuffer(const struct DeviceBuffer **result, void **device_ptr,
+                                                       const struct DeviceContext *ctx, size_t length, size_t elem_size);
+    
     const char *AsyncRT_DeviceContext_createBuffer_async(const struct DeviceBuffer **result, void **device_ptr,
                                                          const struct DeviceContext *ctx, size_t length, size_t elem_size) {
-      (void)ctx;
+      if (ctx == &cpu_context) {
+        const char *error = AsyncRT_DeviceContext_createHostBuffer(result, device_ptr, ctx, length, elem_size);
+        if (!error) ((struct DeviceBuffer *)*result)->owner = &cpu_context;
+        return error;
+      }
       struct DeviceBuffer *buffer = buffer_object();
       if (!buffer) return failure("mojo-gpu: out of memory");
       buffer->bytes = (uint64_t)length * elem_size;
@@ -407,9 +423,13 @@ FILE /tmp/mojo-gpu/gpu.c
     
     void AsyncRT_DeviceContext_createBuffer_owning(const struct DeviceBuffer **result, const struct DeviceContext *ctx,
                                                    void *device_ptr, size_t length, size_t elem_size, bool owning) {
-      (void)ctx;
       struct DeviceBuffer *buffer = buffer_object();
-      if (buffer) {
+      if (buffer && ctx == &cpu_context) {
+        buffer->host = device_ptr;
+        buffer->bytes = (uint64_t)length * elem_size;
+        buffer->owned = owning;
+        buffer->owner = &cpu_context;
+      } else if (buffer) {
         uint64_t address = (uintptr_t)device_ptr;
         buffer->id = address >> OFFSET_BITS;
         buffer->offset = address & OFFSET_MASK;
@@ -450,6 +470,7 @@ FILE /tmp/mojo-gpu/gpu.c
       buffer->offset = parent->offset + at;
       buffer->bytes = bytes;
       buffer->host = parent->host ? parent->host + at : NULL;
+      buffer->owner = parent->owner;
       *device_ptr = buffer->host ? (void *)buffer->host : (void *)(uintptr_t)(buffer->id << OFFSET_BITS | buffer->offset);
       *result = buffer;
       return NULL;
@@ -471,7 +492,9 @@ FILE /tmp/mojo-gpu/gpu.c
     }
     
     int64_t AsyncRT_DeviceBuffer_bytesize(const struct DeviceBuffer *buffer) { return (int64_t)buffer->bytes; }
-    const struct DeviceContext *AsyncRT_DeviceBuffer_context(const struct DeviceBuffer *buffer) { (void)buffer; return &context; }
+    const struct DeviceContext *AsyncRT_DeviceBuffer_context(const struct DeviceBuffer *buffer) {
+      return buffer->owner ? buffer->owner : &context;
+    }
     
     const char *AsyncRT_DeviceBuffer_hostPtr(void **result, const struct DeviceBuffer *buffer) {
       if (!buffer->host) return failure("a WebGPU buffer has no host pointer: copy it to a host buffer");
@@ -624,7 +647,8 @@ FILE /tmp/mojo-gpu/gpu.c
                                                    const char *module_name, const char *function_name, const char *data,
                                                    size_t length, int32_t shared_bytes, const char *debug_level,
                                                    int32_t optimization_level) {
-      (void)ctx; (void)module_name; (void)function_name; (void)debug_level; (void)optimization_level;
+      if (ctx == &cpu_context) return failure("the CPU's context launches no kernels: tina's submit runs a kernel's SIMD loop on it");
+      (void)module_name; (void)function_name; (void)debug_level; (void)optimization_level;
       if (shared_bytes > 0) return failure("a WebGPU kernel has no dynamic shared memory");
       uint64_t hash = 14695981039346656037ull;
       for (size_t i = 0; i < length; i++) hash = (hash ^ (unsigned char)data[i]) * 1099511628211ull;

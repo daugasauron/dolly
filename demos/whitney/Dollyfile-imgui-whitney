@@ -1,0 +1,32 @@
+DOLLY 8
+PACKAGE imgui-whitney
+REQUIRES HOST runtime@0
+REQUIRES HOST gpu@0
+REQUIRES HOST aretha@0
+
+# imgui-whitney: Dear ImGui's example windows on whitney (demos/whitney/imgui): ImGui's draw data as
+# aretha's triangles on tina's device: into the window's surface, which the manager imports, or
+# into its frame file. It draws with whitney's font (whitney-fonts), which an image installs with it.
+FROM /Dollyfile-system-tools deae36a8cdcde9911bb621f8452a877b81c9a3e6588c8d799fcc144ecb420260
+USE /demos/mojo/Dollyfile-max 4e9579b7a11e53e20221e43dcb9294b29886d5ad33551d97cf6f0efbd3eab0e3
+USE /demos/whitney/Dollyfile-whitney 50139e4010808feee7a1af67e573071b57de09d2426ca373c4edd213a035eeca
+USE /Dollyfile-libdolly-aretha a572e8446b972b1bf22ad632409793a3738dd0f1b47def0a61365a39a82bd620
+USE /demos/imgui/Dollyfile-imgui d26c4de4077d9f858c879d933d52a1d15100d638f7956e32307d3967345c30d5
+REQUIRES HEADER libc
+REQUIRES HEADER whitney
+REQUIRES LIB whitney
+REQUIRES LIB mojo-rt
+REQUIRES LIB mojo-gpu
+REQUIRES TOOL c++
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+
+SOURCE /dist/static/imgui-whitney/source.tar 79dac4c959925d250b6b5655c002763e364d07948cd5323360f5c899e03a6502 /tmp/imgui-whitney.tar
+SLOP tar -xf /tmp/imgui-whitney.tar -C /
+SLOP CWD /tmp/imgui-whitney c++ -O2 -I . -I /usr/include/imgui main.cpp imgui_impl_whitney.cpp -lwhitney -limgui \
+  -lmojo-rt -lmojo-gpu -lm -Wl,--strip-all -o /usr/bin/imgui-whitney
+SLOP rm -rf /tmp/imgui-whitney /tmp/imgui-whitney.tar
+EXPORTS TOOL imgui-whitney
+FILE /usr/share/man/cat1/imgui-whitney.1
+    imgui-whitney: Dear ImGui's example windows (the demo window among them) drawn by whitney, in
+    a window of its own under whatever manager runs. It runs until its window is closed.
