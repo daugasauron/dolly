@@ -5,6 +5,17 @@
 - TAGS: ladybird,whitney,cher
 
 
+## The owner (17 December 2026, 16:52, trying cher on 9157)
+
+"What is this?..... a browser without an address bar? I want the same functionality/buttons as the
+original X11 thing apart from the border/close buttons.. Also the leader key doesn't register? I
+can't change workspace?"
+
+So the frontend's chrome is Qt's (the X11 build's): its tab bar and its toolbar's buttons and
+address field, the same actions, drawn by whitney in the terminal's palette; only the window's own
+frame (border, close) is left out. The leader: cher's image had dropped its keys file (fixed in
+dc3c5589f, tasks/20261217-135757-terminal-redraw-flicker).
+
 ## State (17 December 2026, 16:13)
 
 Ladybird on whitney works (laneb-win adde33c04): demos/ladybird/test/ladybird-whitney-browser.mjs

@@ -20,6 +20,13 @@ it runs with no keys bound and says so); cher-build installs demos/cher/keys as
 `/home/dolly/.config/cher/keys` (the kernel's HOME, kernel/dolly.c); `/etc/cher/keys` is gone; the
 keys' comment and cher's man page say so.
 
+## The owner (16:52): "the leader key doesn't register? I can't change workspace?"
+
+My keys change (609ee2fec) dropped `FILE /etc/cher/keys` and declared nothing for its new place, so
+the image's snapshot pruned /home/dolly/.config/cher/keys and cher ran with no keys bound. Fixed:
+`FILE /home/dolly/.config/cher/keys` in cher-build (dc3c5589f). The workspaces test writes its own
+keys file, so it could not see this: a check that the image keeps its keys is due.
+
 ## Found
 
 - Slop's line editor redraws a line in four writes, each flushed (`programs/slop.c` `redraw_line`):
