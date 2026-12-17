@@ -10,7 +10,8 @@
 // browser gives on this display). The page's own counters go beside (gpu@0's frames, its animation
 // frames). A measuring tool, in no suite: it asserts nothing.
 //   DISPLAY=:N node demos/cher/test/feel-measure.mjs firefox|chromium URL|control OUT
-// FEEL_SECONDS (10), FEEL_SPEED (600 px/s) and FEEL_AMPLITUDE (400 px) shape the drag.
+// FEEL_SECONDS (10), FEEL_SPEED (600 px/s) and FEEL_AMPLITUDE (400 px) shape the drag; FEEL_DEBUG
+// counts the page's pointer events and grabs the screen halfway.
 import { spawn, execFileSync } from "node:child_process";
 import { createServer } from "node:http";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -52,17 +53,23 @@ function screen() {
   return { width: Number(head[1]), height: Number(head[2]), pixels: ppm.subarray(head[0].length) };
 }
 
-// The screen row through the bar (the row with the most pixels of its colour) and its left edge.
+// The screen row through the middle of the bar (of the rows with most pixels of its colour; its
+// top row is ImGui's resize edge, where a press resizes rather than moves) and its left edge.
 function findBar() {
   const { width, height, pixels } = screen();
-  let best = { count: 0 };
+  const rowOf = y => pixels.subarray(y * width * 3, (y + 1) * width * 3);
+  const counts = [];
   for (let y = 0; y < height; y++) {
-    const row = pixels.subarray(y * width * 3, (y + 1) * width * 3);
     let count = 0;
-    for (let x = 0; x < width; x++) count += near(row, x * 3);
-    if (count > best.count) best = { count, y, left: edgeOf(row), width };
+    for (let x = 0; x < width; x++) count += near(rowOf(y), x * 3);
+    counts.push(count);
   }
-  return best.count >= 150 ? best : null;
+  const most = Math.max(...counts), first = counts.findIndex(count => count >= most * 0.8);
+  if (most < 150) return null;
+  let last = first;
+  while (last + 1 < height && counts[last + 1] >= most * 0.8) last++;
+  const y = Math.round((first + last) / 2);
+  return { y, left: edgeOf(rowOf(y)), width };
 }
 
 async function untilBar(deadline) {
@@ -151,6 +158,14 @@ try {
     for (const key of ["`", "w", "2"]) await page.keyboard.press(key);
   }
   const bar = await untilBar(30_000);
+  // FEEL_DEBUG: the pointer events the page gets, counted, to tell input lost from frames lost.
+  if (process.env.FEEL_DEBUG) await page.evaluate(() => {
+    globalThis.__events = {};
+    for (const type of ["pointerdown", "pointermove", "pointerup"]) addEventListener(type, event => {
+      const key = `${type}${event.buttons ? "+held" : ""}`;
+      __events[key] = (__events[key] ?? 0) + 1;
+    }, { capture: true });
+  });
   await page.evaluate(() => {
     globalThis.__feel = [];
     const sample = () => {
@@ -182,9 +197,13 @@ try {
       moves.push({ t, x });
     }
   });
+  // FEEL_DEBUG: the whole screen halfway through the drag.
+  if (process.env.FEEL_DEBUG) setTimeout(() => execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-f", "x11grab", "-draw_mouse", "1",
+    "-i", display, "-frames:v", "1", `${out}-middle.png`]), (rest + seconds / 2) * 1000);
   await new Promise((resolve, reject) => pointer.on("exit", status => status === 0 ? resolve() : reject(new Error(`feel-pointer exited ${status}`))));
   capture.kill("SIGTERM");
   const counters = await page.evaluate(() => __feel);
+  if (process.env.FEEL_DEBUG) console.error("feel-measure: the page's pointer events", JSON.stringify(await page.evaluate(() => __events)));
   const result = analyse(frames, moves);
   const during = counters.filter(([t]) => t >= moves[0].t && t <= moves.at(-1).t);
   const span = (during.at(-1)[0] - during[0][0]) / 1000;
