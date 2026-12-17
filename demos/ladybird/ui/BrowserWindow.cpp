@@ -430,6 +430,9 @@ void BrowserWindow::read_records()
                 m_hide_once_painted = !m_shown && !view().painted();
                 if (!m_hide_once_painted)
                     view().set_system_visibility_state(m_shown ? Web::HTML::VisibilityState::Visible : Web::HTML::VisibilityState::Hidden);
+                // A frame waiting for FRAME, which a hidden window is not told: drawn now.
+                if (!m_shown && m_dirty)
+                    changed();
                 break;
             case POINTER:
                 pointer(record);
