@@ -10,7 +10,7 @@ import { workbench } from "../../../test/browser.mjs";
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 for (const browser of browsers) await demoTest("adele", { image: "system", browser, timeout: 300_000 }, async ({ open }) => {
-  const { page, submit, text } = await open(await workbench(["gpu", "clipboard", "touch"], ["cher-build", "adele", "whitney-fonts"]));
+  const { page, submit, text } = await open(await workbench(["aretha", "gpu", "clipboard", "touch"], ["cher-build", "adele", "whitney-fonts"]));
   assert.equal(await submit("mkdir -p /tmp/files/sub && echo a > /tmp/files/a.txt && echo b > /tmp/files/b.txt"), 0, await text());
   // Each pick under solo, the keys typed once adele's window is there; its output and status kept.
   const pick = async (flags, keys) => {

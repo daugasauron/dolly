@@ -20,7 +20,7 @@ const launch = { chromium: [], firefox: { "dom.webgpu.allow-present-without-read
 for (const browser of browsers) for (const adapter of [true, false]) await demoTest(adapter ? "ladybird on whitney" : "ladybird on whitney on the CPU",
   { image: "system", server: { fixtures }, webgpu: adapter && "window", browser, launch: adapter ? launch[browser] : undefined,
     timeout: 600_000 }, async ({ server, open }) => {
-  const { page, submit, text } = await open({ ...await workbench(["gpu", "clipboard", "touch", "dso", "threads"], ["cher-build", "ladybird-whitney", "whitney-fonts", "adele"]),
+  const { page, submit, text } = await open({ ...await workbench(["aretha", "gpu", "clipboard", "touch", "dso", "threads"], ["cher-build", "ladybird-whitney", "whitney-fonts", "adele"]),
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   // Ladybird under cher, its home a folder of one file; the shell keeps each title the window takes
   // (its ctl's state line) until the upload page's picked file, at most two minutes, then prints them
