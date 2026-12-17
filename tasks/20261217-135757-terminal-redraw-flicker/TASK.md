@@ -20,7 +20,7 @@ it runs with no keys bound and says so); cher-build installs demos/cher/keys as
 `/home/dolly/.config/cher/keys` (the kernel's HOME, kernel/dolly.c); `/etc/cher/keys` is gone; the
 keys' comment and cher's man page say so.
 
-## The owner (16:52): "the leader key doesn't register? I can't change workspace?"
+## The owner (about 17:15): "the leader key doesn't register? I can't change workspace?"
 
 My keys change (609ee2fec) dropped `FILE /etc/cher/keys` and declared nothing for its new place, so
 the image's snapshot pruned /home/dolly/.config/cher/keys and cher ran with no keys bound. Fixed:

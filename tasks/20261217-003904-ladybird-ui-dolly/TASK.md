@@ -5,7 +5,7 @@
 - TAGS: ladybird,whitney,cher
 
 
-## The owner (17 December 2026, 16:52, trying cher on 9157)
+## The owner (17 December 2026, about 17:15, trying cher on 9157)
 
 "What is this?..... a browser without an address bar? I want the same functionality/buttons as the
 original X11 thing apart from the border/close buttons.. Also the leader key doesn't register? I
