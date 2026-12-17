@@ -1,0 +1,43 @@
+/*
+ * The browser's chrome as Qt's frontend has it (tabs, toolbar, menus, find bar, dialogs), drawn with
+ * Dear ImGui in the terminal's palette and font (Iosevka, whitney-fonts), flat and square; Ladybird's
+ * own actions and menus (LibWebView) as ImGui's buttons and menus.
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#pragma once
+
+#include <LibWebView/Menu.h>
+#include <imgui.h>
+
+namespace Ladybird::Chrome {
+
+// Iosevka's Nerd Font icons (Font Awesome's code points).
+inline constexpr char const* BACK = "";
+inline constexpr char const* FORWARD = "";
+inline constexpr char const* RELOAD = "";
+inline constexpr char const* MENU = "";
+inline constexpr char const* STAR = "";
+inline constexpr char const* STAR_EMPTY = "";
+inline constexpr char const* UP = "";
+inline constexpr char const* DOWN = "";
+inline constexpr char const* CLOSE = "";
+inline constexpr char const* FOLDER = "";
+
+// The terminal's colours, RGB.
+inline constexpr u32 GROUND = 0x262626, DEEP = 0x1A1A1A, RAISED = 0x363636, TEXT = 0xE8E3D7, QUIET = 0x77736C, ACCENT = 0xF2D45C;
+
+// The font (once) and the style, at the window's scale.
+void set_style(float scale);
+// The action as a toolbar button showing the icon, the action's text its tooltip; inactive where it is.
+void button(char const* icon, WebView::Action&);
+// The action as a menu item (ticked where it is checkable), which activates it as Qt's does: one of
+// a radio group (`radio`) stays ticked, another checkable one toggles.
+void item(WebView::Action&, char const* shortcut = nullptr, bool radio = false);
+// The menu's items: actions, submenus, separators.
+void items(WebView::Menu&);
+// The menu as a submenu of the one open.
+void submenu(WebView::Menu&);
+
+}

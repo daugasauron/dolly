@@ -8,16 +8,19 @@ REQUIRES HOST gpu@0
 
 # Ladybird on Dolly's whitney, no Qt and no X: its frontend (ui/, UI/Dolly) compiled over the
 # libraries' stage (ladybird-libs) and linked (ladybird-stage.py link): one window of /dev/win under
-# whatever manager runs, a line of chrome above the page. A frontend's edit rebuilds this stage
-# alone. `ladybird URL`; `ladybird --headless=screenshot --screenshot-path=FILE URL` draws a page
-# into a PNG.
-FROM /demos/ladybird/Dollyfile-ladybird-libs 8d4efc4022e2f14816e4b63db65ea9c02ddde713f0183c478f1e7b8697aa85f0
+# whatever manager runs, Qt's chrome (tabs, toolbar, menus) drawn with Dear ImGui in Iosevka above
+# the page. A frontend's edit rebuilds this stage alone. `ladybird URL`;
+# `ladybird --headless=screenshot --screenshot-path=FILE URL` draws a page into a PNG.
+FROM /demos/ladybird/Dollyfile-ladybird-libs 9b66d404ba3cd4bf54e9b4d0f19594e1e0b4c64903d2736ac0ed972e5d2cc217
 USE /demos/whitney/Dollyfile-whitney d8ab079e9a893ac19b9c89563968cc4f91d93324ba3b7beb4965f3176e67b616
 USE /demos/mojo/Dollyfile-max 4e9579b7a11e53e20221e43dcb9294b29886d5ad33551d97cf6f0efbd3eab0e3
 USE /demos/tools/Dollyfile-binaryen 25c15f115e663ccd63ec0724bdcd03893809fa915ec6e2f87e70cab1ccbe7003
+USE /demos/imgui/Dollyfile-imgui d26c4de4077d9f858c879d933d52a1d15100d638f7956e32307d3967345c30d5
 
 REQUIRES HEADER whitney
+REQUIRES HEADER imgui
 REQUIRES LIB whitney
+REQUIRES LIB imgui
 REQUIRES LIB mojo-rt
 REQUIRES LIB mojo-gpu
 REQUIRES TOOL c++
@@ -31,7 +34,7 @@ REQUIRES TOOL sed
 REQUIRES TOOL tar
 REQUIRES TOOL wasm-opt
 
-SOURCE /dist/static/ladybird/ui.tar a5ed220bde98126557dee323e3f9873fd7498bb1a8b527b132e2fa7e1aa5d65f /tmp/ladybird-ui.tar
+SOURCE /dist/static/ladybird/ui.tar 24fd225c2727621833d3807594e09036d2444071c6ffcbbaa4128fefc75c0177 /tmp/ladybird-ui.tar
 SLOP tar -xf /tmp/ladybird-ui.tar -C / && rm /tmp/ladybird-ui.tar
 SLOP CARGO_NET_OFFLINE=true python3 /opt/ladybird-build/source/ladybird-stage.py link /opt/ladybird-build/build UI/Dolly/Ladybird UI/Dolly
 SLOP mkdir -p /usr/share/Lagom /usr/share/licenses/ladybird

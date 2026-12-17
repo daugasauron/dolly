@@ -151,8 +151,8 @@ to the running session, and `cc` links them at once.
   callback runs while the program pumps events (`SDL_PollEvent` each frame) and
   a program that stops pumping goes silent. There is no `SDL_AddTimer` and no
   game controller. Its programs need the `touch@0` and `audio@0` modules; where
-  an image does not declare them, `nena enable touch audio` first. `imgui` adds
-  Dear ImGui on it.
+  an image does not declare them, `nena enable touch audio` first. `imgui-sdl2` adds
+  Dear ImGui's backends for it (`imgui` is ImGui alone).
 - `sdl2-mixer` (sound effects and music: WAV, Ogg Vorbis, MP3, FLAC),
   `sdl2-ttf` (text in a TrueType font) and `sdl2-image` (PNG, JPEG, GIF, BMP and
   more) are SDL_mixer, SDL_ttf and SDL_image on `sdl2`. With `amy install pkgconf`,

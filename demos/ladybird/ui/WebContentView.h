@@ -21,7 +21,9 @@ namespace Ladybird {
 
 class WebContentView final : public WebView::ViewImplementation {
 public:
-    explicit WebContentView(whitney_window*);
+    // A page of its own, or one a page opened (`window.open`) in its WebContent: the opener's client
+    // and the new page's index there.
+    explicit WebContentView(whitney_window*, RefPtr<WebView::WebContentClient> opener = nullptr, u64 page_index = 0);
     virtual ~WebContentView() override;
 
     // Its place in the window: from row `top`, `width` by `height` of the window's pixels, which are

@@ -22,11 +22,11 @@ const arrow = [71, 69], inside = [350, 135];
 // Each case a session's script: the manager, its programs, and the manager ended once they have.
 const session = programs => `export DOLLY_WINDOWS=/dev/win; ${programs}`;
 const cases = [
-  { name: "imgui-demo under cher", shell: "cher", packages: ["imgui"],
+  { name: "imgui-demo under cher", shell: "cher", packages: ["imgui-sdl2"],
     command: session("/tmp/ws/cher & cher=$!; imgui-demo & a=$!; until test -e /dev/win/1; do sleep 0.1; done; " +
       "imgui-demo & b=$!; wait $a; wait $b; kill $cher; wait $cher") },
   // On the phone the launcher starts it (its tile, the first), and a file says it has ended.
-  { name: "imgui-demo under phone-shell", shell: "phone-shell", packages: ["imgui"],
+  { name: "imgui-demo under phone-shell", shell: "phone-shell", packages: ["imgui-sdl2"],
     command: session("/tmp/ws/phone-shell -home launcher & shell=$!; /tmp/ws/launcher 'imgui-demo; touch /tmp/ws/ended' & home=$!; " +
       "until test -e /tmp/ws/ended; do sleep 0.2; done; kill $home $shell; wait $shell") },
   { name: "X under cher", shell: "cher", packages: ["xorg-server", "imgui-x11"],

@@ -6,8 +6,10 @@ Ladybird in two stages, so that an edit of its frontend costs the frontend's com
 libs: everything TARGET's link takes in but the objects of FRONTEND (a directory of the build, as
 UI/Dolly), then, as link-lean.py, the objects the archives already hold and cargo's intermediates
 deleted: the build tree stays, the stage's product.
-link: FRONTEND's objects compiled and TARGET linked, each by its own command (the last of ninja's
-commands for it); ninja itself does not run, whose times a snapshot's files need not keep."""
+link: every source of FRONTEND's directory compiled as its first object's command compiles that
+one, and TARGET linked by its own command with them in place of FRONTEND's objects (each command the
+last of ninja's for its output): a file added to the frontend needs no new libraries' stage, and
+ninja itself does not run, whose times a snapshot's files need not keep."""
 import subprocess
 import sys
 from pathlib import Path
@@ -20,8 +22,11 @@ def ninja(*arguments):
 
 
 def command(output):
-    """Its own command, run in the build."""
-    line = ninja("-t", "commands", output).splitlines()[-1]
+    """Its own command."""
+    return ninja("-t", "commands", output).splitlines()[-1]
+
+
+def run(line):
     subprocess.run(["slop", "-c", line], cwd=build, check=True)
 
 
@@ -39,6 +44,13 @@ if stage == "libs":
             path.unlink()
     print(f"ladybird-stage: {len(inputs) - len(own)} inputs built, {freed >> 20} MiB of objects deleted", flush=True)
 else:
+    template, first = command(own[0]), Path(own[0]).name.removesuffix(".o")
+    source = build / template.split(" -c ", 1)[1].split()[0]
+    objects = []
+    for path in sorted(source.parent.glob("*.cpp")):
+        run(template.replace(f"/{first}", f"/{path.name}"))
+        objects.append(own[0].replace(f"/{first}", f"/{path.name}"))
+    link = command(target)
     for name in own:
-        command(name)
-    command(target)
+        link = link.replace(f" {name}", "")
+    run(link.replace(f" -o ", f" {' '.join(objects)} -o ", 1))

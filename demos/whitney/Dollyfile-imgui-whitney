@@ -9,7 +9,7 @@ REQUIRES HOST gpu@0
 FROM /Dollyfile-system-tools deae36a8cdcde9911bb621f8452a877b81c9a3e6588c8d799fcc144ecb420260
 USE /demos/mojo/Dollyfile-max 4e9579b7a11e53e20221e43dcb9294b29886d5ad33551d97cf6f0efbd3eab0e3
 USE /demos/whitney/Dollyfile-whitney d8ab079e9a893ac19b9c89563968cc4f91d93324ba3b7beb4965f3176e67b616
-USE /demos/sdl2/Dollyfile-imgui f0eb2bd8cb81a8119ce9c5d076b025c22cca31bfc11646d3b40315c09b341cf0
+USE /demos/imgui/Dollyfile-imgui d26c4de4077d9f858c879d933d52a1d15100d638f7956e32307d3967345c30d5
 REQUIRES HEADER libc
 REQUIRES HEADER whitney
 REQUIRES LIB whitney
@@ -19,7 +19,7 @@ REQUIRES TOOL c++
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/imgui-whitney/source.tar d562adfc9dc6d24a2f7df67380f89e05e94bee9e84461e3a2e761e26d4ce57df /tmp/imgui-whitney.tar
+SOURCE /dist/static/imgui-whitney/source.tar 895a3a0cb27a97e16812cf5507cdc01c208996e8ed978180ac084e1d85d5b48a /tmp/imgui-whitney.tar
 SLOP tar -xf /tmp/imgui-whitney.tar -C /
 SLOP CWD /tmp/imgui-whitney c++ -O2 -I . -I /usr/include/imgui main.cpp imgui_impl_whitney.cpp -lwhitney -limgui \
   -lmojo-rt -lmojo-gpu -lm -Wl,--strip-all -o /usr/bin/imgui-whitney

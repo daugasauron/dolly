@@ -11,7 +11,7 @@ REQUIRES HOST audio@0
 # server DISPLAY names. ImGui's core is the imgui package's; the backends and
 # the example, its sources unchanged, are compiled here over sdl2-x11.
 FROM /demos/x11/Dollyfile-x11-build 120c04662c7b9b002d99d3788a392d0c12cb34e02ba808c25debdfb0c3a29ed3
-USE /demos/sdl2/Dollyfile-imgui f0eb2bd8cb81a8119ce9c5d076b025c22cca31bfc11646d3b40315c09b341cf0
+USE /demos/imgui/Dollyfile-imgui d26c4de4077d9f858c879d933d52a1d15100d638f7956e32307d3967345c30d5
 USE /demos/sdl2/Dollyfile-sdl2-x11 3a01185d7d5aebe1e643059f3e899ed0413e55510299539e2d48b8908d17b7e9
 REQUIRES HEADER libc
 REQUIRES HEADER cpp

@@ -25,11 +25,13 @@ static u32 whitney_colour(Gfx::Color color)
     return (static_cast<u32>(color.alpha()) << 24) | (static_cast<u32>(color.blue()) << 16) | (static_cast<u32>(color.green()) << 8) | color.red();
 }
 
-WebContentView::WebContentView(whitney_window* window)
+WebContentView::WebContentView(whitney_window* window, RefPtr<WebView::WebContentClient> opener, u64 page_index)
     : m_window(window)
 {
+    m_client_state.client = opener;
+    m_client_state.page_index = page_index;
     set_page_background_color_to_system_canvas(true);
-    initialize_client(CreateNewClient::Yes);
+    initialize_client(opener ? CreateNewClient::No : CreateNewClient::Yes);
 
     // Dolly's palette is the terminal's, dark: the pages' own colour scheme follows it.
     auto theme_ini = MUST(Core::Resource::load_from_uri("resource://themes/Dark.ini"sv));

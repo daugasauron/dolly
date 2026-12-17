@@ -12,17 +12,13 @@
 #include <AK/Format.h>
 #include <LibMain/Main.h>
 #include <UI/Dolly/Application.h>
-#include <UI/Dolly/BrowserWindow.h>
 
 ErrorOr<int> ladybird_main(Main::Arguments arguments)
 {
     auto app = TRY(Ladybird::Application::create(arguments));
 
-    OwnPtr<Ladybird::BrowserWindow> window;
-    if (auto const& options = Ladybird::Application::browser_options(); !options.headless_mode.has_value()) {
-        window = TRY(Ladybird::BrowserWindow::create(options.urls));
-        app->set_window(window.ptr());
-    }
+    if (auto const& options = Ladybird::Application::browser_options(); !options.headless_mode.has_value())
+        TRY(app->new_window(options.urls));
 
     // The helpers are threads of this process on Dolly, still running: the process ends as it would
     // when they were processes, without the application's teardown or static destructors under them.

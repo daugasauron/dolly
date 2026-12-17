@@ -31,7 +31,7 @@ REQUIRES TOOL tar
 
 SOURCE /dist/static/ladybird/source.tar.gz 0a3150f0fcf0f3c1a6b98fdf6eb82b996a1a29c34ef779a6e42426c6f778671d /tmp/ladybird-source.tar.gz
 SOURCE /dist/static/ladybird/vendor.tar.gz b75f4d2a4b934d3fc7757d5f813eca8b548f944e3b3207194d4e183909bf8fc8 /tmp/ladybird-vendor.tar.gz
-SOURCE /dist/static/ladybird/ui-build.tar 2a49d9bbd34684a3407fb1a9a8a0f4b8954a53acff0b0dbbc5bc8c487199af69 /tmp/ladybird-ui-build.tar
+SOURCE /dist/static/ladybird/ui-build.tar 3bb727fd80fc293f2e060ed4b6b2d40ccef8b8a66c5a2d802554bb7cbae55837 /tmp/ladybird-ui-build.tar
 SLOP gzip -dc /tmp/ladybird-source.tar.gz | tar -xf - -C /
 SLOP gzip -dc /tmp/ladybird-vendor.tar.gz | tar -xf - -C /
 SLOP tar -xf /tmp/ladybird-ui-build.tar -C /

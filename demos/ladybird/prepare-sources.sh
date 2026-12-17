@@ -14,7 +14,7 @@ if has_image ladybird-libs; then
 fi
 if has_image ladybird-whitney; then
   files=()
-  for file in demos/ladybird/ui/*.cpp demos/ladybird/ui/*.h; do
+  for file in demos/ladybird/ui/*.cpp demos/ladybird/ui/*.h demos/whitney/imgui/imgui_impl_whitney.cpp demos/whitney/imgui/imgui_impl_whitney.h; do
     [[ -e "${file}" ]] && files+=("${file}" "/opt/ladybird-build/source/UI/Dolly/${file##*/}")
   done
   if (( ${#files[@]} )); then node scripts/build-source-tar.mjs "${static_dir}/ladybird/ui.tar" "${files[@]}"; fi
