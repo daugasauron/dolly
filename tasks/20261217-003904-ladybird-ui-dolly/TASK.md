@@ -24,13 +24,13 @@ history, inspect, debug, about), flat in the terminal's palette; one rebuild of 
 the new files and ImGui's library. The owner: "Ok sounds good. I want it to use Iosevka to match
 the rest of the environment." So ImGui's font is whitney's, Iosevka Term (whitney-fonts).
 
-The owner (about 17:25): "USE /demos/sdl2/Dollyfile-imgui why does this say sdl2?..." Because the
+The owner (about 17:20): "USE /demos/sdl2/Dollyfile-imgui why does this say sdl2?..." Because the
 imgui package was made for the SDL2 example: its libimgui.a held the SDL2 backends and it installed
 SDL2. Split (laneb-win): `imgui` (demos/imgui) is ImGui alone, no backend; `imgui-sdl2` (demos/sdl2)
 its SDL2 backends and imgui-demo, INSTALLing sdl2 and imgui. imgui-whitney, ladybird-whitney and
 imgui-x11 USE `imgui`; deep-hedger-build and cher-phone take `imgui-sdl2`.
 
-Being built (17:45): Chrome.cpp (the style, Ladybird's actions and menus as ImGui's), BrowserWindow
+Being built (17:43): Chrome.cpp (the style, Ladybird's actions and menus as ImGui's), BrowserWindow
 (tabs: new, close, middle click, Ctrl+T/W/Tab/1-9, reopen; back, forward, reload, the address field,
 the bookmark star, the menu with Qt's items and LibWebView's menus; the bookmarks bar; find in page
 at the bottom; the page's context menus, <select> popups, alert/confirm/prompt; the link under the
