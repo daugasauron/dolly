@@ -23,3 +23,19 @@ Its first user: Ladybird's file picker on whitney (on_request_file_picker, now "
 ## Next
 
 After the cher keys/bar list (tasks/20261217-211120-cher-keys-bar).
+
+## Built and tested (17 December, 22:25 to 23:55)
+
+- tina/directory.mojo: a folder's entries (folders first, then by name), narrowed by a query, hidden
+  ones on request; `pick(start, multiple, folders)` runs `adele pick` and reads what it printed.
+- adele (demos/adele, PACKAGE adele): a whitney window; j/k, g/G, PageUp/PageDown, l/Enter open, h up,
+  / find, . hidden, space marks, y copies the path to /dev/clip, q/Escape; `adele pick [--multiple]
+  [--folders] [DIR]` prints the paths picked, one a line, status 1 where cancelled; anything else is
+  opened by ~/.config/adele/open. In cher's session under leader o (in /workspace).
+- demos/adele/test/adele-browser.mjs: picks by keys, by marks and by a find, and a cancel: passed in
+  Chrome and Firefox (work/evidence-2026-12-16/cher-tests.log).
+- Ladybird's file inputs (demos/ladybird/ui/BrowserWindow.cpp, pick_files): `adele pick [--multiple]`
+  run by popen, its output read by a notifier while the window draws on, each path's bytes handed to
+  the page. Built into cher's image; its test (ladybird-whitney-browser.mjs: a click on a file input,
+  Enter in adele, the page's title the file's name and text) is written on merge/cher-round and runs
+  with the merge's images after round 16e.
