@@ -54,3 +54,9 @@ keys file, so it could not see this: a check that the image keeps its keys is du
 - `demos/mojo-terminal/test/terminal-browser.mjs` passes in both browsers.
 - Reload: `mkdir -p ~/.config/cher && cp /etc/cher/keys ~/.config/cher/keys`, edit, then `` ` r ``:
   the panel shows the change.
+
+## In main (18 December 2026, 06:25)
+
+In main with cher's merge (33199c69f). `demos/mojo-terminal/test/terminal-browser.mjs` on the merged
+images: passed in Chrome and Firefox (night-1201 build/cher-tests-mojo-terminal.log). Served on 9157
+(/cher/, /cher-cpu/). Left: the owner's own repeat of letters and backspace there.
