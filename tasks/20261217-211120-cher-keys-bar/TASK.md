@@ -47,3 +47,28 @@ would be to greate some imgui app for amy in cher as well. I will check in tomor
 14. A demo comparing aretha on the GPU and on the CPU (SIMD), to see the difference.
 15. Then: merged (amy working in the terminal); next an ImGui app for amy in cher; other tatr work.
 No subagents; all work recorded in tatr.
+
+## Done so far (17 December, 22:07; laneb-win 0db38f3cf, cher-build compiled, the image not yet built)
+
+- bindings.mojo: a group's name stands for its keys (`workspace+1-9 workspace`), a key `A-B` is a
+  range whose key typed is the argument, the panel's lines key and text apart; settings `layout
+  tiled|windowed`, `panel right|left|top|bottom`, `panel-text PIXELS`, `bar top|bottom` (and the
+  bar's own `bar-clock FORMAT`). The keys file (demos/cher/keys) in that form: leader w 1-9 one line,
+  leader c t layout, f fullscreen, arrows align, c center, m max, Tab cycle, q close; leader o adele.
+- desk.mojo: each window full (from its asking to fill, until toggled) or laid out by its workspace's
+  layout: tiled (the first the left half, the rest stacked, a thin border, the focused one yellow) or
+  windowed (framed, placed by align); per-workspace layouts toggled; the bar at the top or bottom; the
+  panel on its side as a column or a band, two masks (keys in the accent).
+- cher.mojo: the panel at once; its state in /tmp/cher/state (workspaces, shown, layout, fps) and its
+  pid in /tmp/cher/pid; a command written to /tmp/cher/command and SIGUSR1 (tina's new Told) is done
+  as its key's. bar.c: the workspaces (the shown one lit, a click switches), the layout's button (a
+  click toggles), cher's fps and the clock without seconds, all by cher's commands.
+- ImGui's demo (workspace 3): the dark style's blues as Dolly's yellow, the ground #262626 (its test
+  and the feel harness's colours with it).
+- Ladybird's bookmarks: demos/ladybird/Bookmarks.json, the X11 desktop's, for both Ladybirds (staged
+  in dist/static: a repository path is no trusted build input; a COPY from ladybird-browser would
+  have rebuilt the Qt Ladybird).
+- tina's Device: ~/.config/tina/device `cpu` puts every program of a home on the CPU; cher-cpu is
+  cher's session (now the cher-session package) with that file: the two compared by their bars' fps.
+- Lost and redone: my pin script reverted demos/tina (outside its kept directories) before a build;
+  the tina changes were redone and committed at once, and the script keeps tina and its neighbours.
