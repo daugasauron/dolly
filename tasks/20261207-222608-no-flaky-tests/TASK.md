@@ -169,7 +169,7 @@ demos/desktop/test/frame-diag2-browser.mjs 150` in work/lanea-r11p; short frames
 log as frame-diag2-*-shot.png and -painted.png. A short screenshot with a whole painted frame is the
 screenshot's; both short would be a frame Dolly painted.
 
-## Firefox FATAL "invalid array type for the operation" (17 December, 22:55)
+## Firefox FATAL "invalid array type for the operation" (17 December, 22:48)
 
 Round 16c's ending (Firefox), round 16's libc-test (Firefox) and libc-test alone (Firefox, run 10 of
 10 failed in 25 s; Chromium 10 of 10) ended the runtime with "TypeError: invalid array type for the
