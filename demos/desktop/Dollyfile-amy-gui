@@ -25,7 +25,7 @@ REQUIRES TOOL mkdir
 REQUIRES TOOL sed
 REQUIRES TOOL zig
 
-SOURCE /dist/static/desktop/amy-gui/amy-gui.zig c3d6ae238478c2c82cd47f019955a344a60b7167cc6c5c88368b7a8aa97f2bd8 /tmp/amy-gui/amy-gui.zig
+SOURCE /dist/static/desktop/amy-gui/amy-gui.zig 2a440f3e7d0706c814a7c47c289ccdfba42df62c9fcaef0b52ea1c1ac9c0df2a /tmp/amy-gui/amy-gui.zig
 SOURCE /dist/static/desktop/amy-gui/amy-gui.h bf5636cfa1000503c8e91f8b4894a60334102670d0dbd30e1a9a4fc6935bbd8b /tmp/amy-gui/amy-gui.h
 SOURCE /dist/static/desktop/amy-gui/amy-gui-io.c 7383be91ef46cd9f5dcbdebfd83dc3aa6d1ec3edcad1fb3c8417bf643b219a1e /tmp/amy-gui/amy-gui-io.c
 SOURCE /dist/static/default/stb_image.h 594c2fe35d49488b4382dbfaec8f98366defca819d916ac95becf3e75f4200b3 /tmp/amy-gui/stb_image.h

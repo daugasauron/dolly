@@ -487,7 +487,12 @@ fn frame() void {
     } else c.igNewLine();
     c.igSeparator();
 
-    const footer = c.igGetFrameHeightWithSpacing();
+    // The keys beside the status where both fit, on a line of their own where not.
+    const keys = "c categories  a all  / search  i installed  arrows enter  q quit";
+    const status: [*:0]const u8 = &status_line;
+    const keys_width = c.igCalcTextSize(keys, null, false, -1).x;
+    const beside = c.igCalcTextSize(status, null, false, -1).x + keys_width + 24 < c.igGetContentRegionAvail().x;
+    const footer = c.igGetFrameHeightWithSpacing() * @as(f32, if (beside) 1 else 2);
     if (view == .categories) {
         if (c.igBeginChild_Str("categories", .{ .x = 0, .y = -footer }, 0, 0)) categoryView();
         c.igEndChild();
@@ -526,9 +531,8 @@ fn frame() void {
     if (view == .all) c.igEndChild();
     c.igSeparator();
     c.igAlignTextToFramePadding();
-    c.igTextColored(if (running != 0) accent else muted, "%s", @as([*:0]const u8, &status_line));
-    const keys = "c categories  a all  / search  i installed  arrows enter  q quit";
-    c.igSameLine(c.igGetWindowWidth() - c.igCalcTextSize(keys, null, false, -1).x - c.igGetStyle().*.WindowPadding.x, -1);
+    c.igTextColored(if (running != 0) accent else muted, "%s", status);
+    if (beside) c.igSameLine(c.igGetWindowWidth() - keys_width - c.igGetStyle().*.WindowPadding.x, -1);
     c.igTextColored(muted, keys);
     c.igEnd();
 }

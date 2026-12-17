@@ -131,7 +131,9 @@ struct Screen:
         self.dirty.clear()
         self.lines.clear()
         var last = self.cursor.row
-        if not self.terminal.frame(FOREGROUND, BACKGROUND, ACCENT, self.dirty, self.lines, self.cursor) and not self.whole:
+        # Painted whole (its cells blank since a resize), every row is read: the terminal gives only
+        # the rows it changed.
+        if not self.terminal.frame(FOREGROUND, BACKGROUND, ACCENT, self.dirty, self.lines, self.cursor, self.whole):
             return False
         # The rows libghostty-vt says changed, over those as last painted.
         var now = self.cells.copy()

@@ -20,7 +20,7 @@ INSTALL /Dollyfile-posix 26d6928493ad67bfcb645159f7f14a6ff8a3dd469e7bb6ba18e27de
 INSTALL /Dollyfile-display 3eb1d39ac61d4bd9d7a9a9b45fa152d8916a69e9d120cd453a4135edb5f434f4
 INSTALL /Dollyfile-amy 182fd2993b6c5a7333819a907eec79c303f262b6a6afc7d8ca1eb0cd07db3480
 INSTALL /Dollyfile-nena 430a8ee74471883c06ae86d9348ab0bcede5da6370c910e89c2963317655136b
-INSTALL /demos/cher/Dollyfile-cher-session b8498ceb91da71f71ae79160898a2ace30be880f29da439ff2294670fbf10516
+INSTALL /demos/cher/Dollyfile-cher-session 41befb78b96e12a72f8e7543810b1e3daeb1fb57449b75b41068ccc0b818db5d
 FILE /home/dolly/.config/tina/device
     cpu
 
