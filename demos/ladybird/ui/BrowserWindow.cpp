@@ -35,7 +35,10 @@ BrowserWindow::BrowserWindow(whitney_window* window, Vector<URL::URL> const& url
     whitney_command(m_window, "fill 1");
     m_view = make<WebContentView>(m_window);
     m_view->on_paint = [this] { changed(); };
-    m_view->on_title_change = [this](Utf16String const& title) { set_title(title.to_utf8().bytes_as_string_view()); };
+    m_view->on_title_change = [this](Utf16String const& title) {
+        auto utf8 = title.to_utf8();
+        set_title(utf8.bytes_as_string_view());
+    };
     m_view->on_url_change = [this](URL::URL const& url) {
         m_address = url.serialize().to_byte_string();
         changed();
