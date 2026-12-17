@@ -24,7 +24,7 @@ REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/cher/source.tar 50e9c55e76b095f4b92720ade8a940cb0c4a3c073ad58ec6c977288fdc7e5eb3 /tmp/cher.tar
+SOURCE /dist/static/cher/source.tar 0a8f97e60f8dcae2b251ec5c6560cedc73562804fdbd555d4f362667e57fe417 /tmp/cher.tar
 SLOP tar -xf /tmp/cher.tar -C /
 SOURCE /dist/static/default/stb_truetype.h ecd30b05e0dd4fea3a13c26810dd9e1992dc379049482c393d5a19e6b5090aab /tmp/cher/stb_truetype.h
 SLOP CWD /tmp/cher cc -O2 -c text.c -o text.o
@@ -51,11 +51,14 @@ EXPORTS TOOL launcher
 EXPORTS TOOL bar
 FILE /usr/share/man/cat1/cher.1
     cher: a desktop's window manager over its window space (DOLLY_WINDOWS, else /dev/win). It
-    places the windows there on workspaces, composes the shown one's on the display and routes
-    keys to the focused window and the pointer to the window under it. Its keys, places and layout
-    are in ~/.config/cher/keys (/home/dolly's at first), whose comments say how; its leader's r
-    reads them again, and after its leader a panel shows the keys that may follow. It runs until
-    SIGTERM ends it.
+    places the windows there on workspaces, each tiled or windowed, composes the shown one's on the
+    display and routes keys to the focused window and the pointer to the window under it. Its keys
+    and settings (places, layouts, the keys panel's side and text size, the bar's place) are in
+    ~/.config/cher/keys (/home/dolly's at first), whose comments say how; its leader's r reads them
+    again, and after its leader a panel shows the keys that may follow. Every command is a key's:
+    a program sends one by writing it (`layout`, `workspace 3`) to /tmp/cher/command and SIGUSR1 to
+    the process in /tmp/cher/pid. Its state is /tmp/cher/state (workspaces, shown, layout, fps). It
+    runs until SIGTERM ends it.
 FILE /usr/share/man/cat1/phone-shell.1
     phone-shell [-home TITLE]: a phone's window manager over its window space (DOLLY_WINDOWS,
     else /dev/win). One window is shown at a time, the window titled TITLE when none other is;
@@ -70,8 +73,10 @@ FILE /usr/share/man/cat1/nest.1
     set to that space and manages the windows there as cher does, composed into its own window.
     When nest ends, its space closes and each window there is told CLOSE.
 FILE /usr/share/man/cat1/bar.1
-    bar [COMMAND]: a line across the top of cher's screen on every workspace, the window titled
-    bar: the last line COMMAND prints (date when none is named), run again each second.
+    bar: a line across cher's screen on every workspace, the window titled bar: the workspaces
+    with windows (the shown one lit), the shown one's layout as a button, cher's frames a second
+    and the clock (the keys file's bar-clock FORMAT, strftime). A click sends cher the command its
+    key sends.
 FILE /usr/share/man/cat1/launcher.1
     launcher COMMAND...: a phone's home screen, a window titled launcher with a tile for each
     command; a tap on a tile starts its command.

@@ -19,7 +19,7 @@ REQUIRES TOOL c++
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/imgui-whitney/source.tar 895a3a0cb27a97e16812cf5507cdc01c208996e8ed978180ac084e1d85d5b48a /tmp/imgui-whitney.tar
+SOURCE /dist/static/imgui-whitney/source.tar 79dac4c959925d250b6b5655c002763e364d07948cd5323360f5c899e03a6502 /tmp/imgui-whitney.tar
 SLOP tar -xf /tmp/imgui-whitney.tar -C /
 SLOP CWD /tmp/imgui-whitney c++ -O2 -I . -I /usr/include/imgui main.cpp imgui_impl_whitney.cpp -lwhitney -limgui \
   -lmojo-rt -lmojo-gpu -lm -Wl,--strip-all -o /usr/bin/imgui-whitney

@@ -3,8 +3,14 @@
 It holds the display's, input@0's and the clipboard's leases (tina's), reads /dev/win/wm's changes,
 draws the desk with aretha (each window's pixels its frame file's) and shows it on the display, and
 writes each window's records to its events file, but for the keys bound in its file (bindings.mojo),
-which it acts on itself. A title's glyphs come from text.c (stb_truetype), linked in. Usage: cher,
-until SIGTERM ends it (its keys and leases given back).
+which it acts on itself. A title's glyphs come from text.c (stb_truetype), linked in.
+
+Its state goes to /tmp/cher/state for the bar and anyone (`workspaces`, the ones with windows;
+`shown`; `layout`, the shown one's; `fps`, the frames it showed in the last second), and its process
+ID to /tmp/cher/pid. A program tells it a command (an action and its argument, as in the keys file:
+`layout`, `workspace 3`) by writing it to /tmp/cher/command and sending it SIGUSR1: every command is a
+key's, and every click's is one too. Usage: cher, until SIGTERM ends it (its keys and leases given
+back).
 """
 
 from std.ffi import external_call
@@ -16,11 +22,15 @@ from held import Leases
 from pace import Pace
 from screen import Screen, report
 from titles import panel, relabel
-from tina import DAMAGE, FRAME, POLL_IN, Change, Manager, PollFd, Record, poll, read_records
+from tina import DAMAGE, FRAME, POLL_IN, Change, Manager, PollFd, Record, Told, poll, read_records
+
+comptime STATE = "/tmp/cher/state"
+comptime COMMAND = "/tmp/cher/command"
+comptime SECOND_NS = 1_000_000_000
 
 
 def act(mut desk: Desk, mut bindings: Bindings, binding: Binding) raises:
-    """A bound key's action."""
+    """A bound key's action, or a command's."""
     if binding.action == "workspace":
         desk.switch(Int(binding.argument))
     elif binding.action == "next":
@@ -35,27 +45,74 @@ def act(mut desk: Desk, mut bindings: Bindings, binding: Binding) raises:
         desk.cycle()
     elif binding.action == "close":
         desk.close_focused()
+    elif binding.action == "layout":
+        desk.toggle_layout()
+    elif binding.action == "fullscreen":
+        desk.toggle_full()
+    elif binding.action == "align":
+        desk.align(binding.argument)
     elif binding.action == "run":
         var command = binding.argument + " &\0"  # A C string; the shell returns at once.
         _ = external_call["system", Int32](command.unsafe_ptr())
     elif binding.action == "reload":
         try:
-            bindings.load()
-            desk.places = bindings.places.copy()
-            desk.layout(bindings.full)
+            settle(desk, bindings)
         except e:
             print("cher: keys not read again:", e)
 
 
-# The keys panel shows once a sequence pauses this long, as which-key's: a quick one (the leader, w,
-# 2) goes through without it flashing up.
-comptime PANEL_DELAY_NS = 400_000_000
+def settle(mut desk: Desk, mut bindings: Bindings) raises:
+    """The keys file read, its settings the desk's."""
+    bindings.load()
+    desk.places = bindings.places.copy()
+    desk.settings(bindings.tiled, bindings.bar_bottom, bindings.panel_side)
+
+
+def told(mut desk: Desk, mut bindings: Bindings) raises:
+    """The command another program left in /tmp/cher/command, done."""
+    var text: String
+    try:
+        with open(COMMAND, "r") as f:
+            text = f.read()
+    except:
+        return
+    var path = String(COMMAND) + "\0"
+    _ = external_call["unlink", Int32](path.unsafe_ptr())
+    for line in text.splitlines():
+        var words = line.split()
+        if len(words) == 0:
+            continue
+        var argument = String(" ").join(words[1:]) if len(words) > 1 else String()
+        act(desk, bindings, Binding(List[String](), String(words[0]), argument, String()))
+
+
+def state(desk: Desk, fps: Int) -> String:
+    var text = String("workspaces")
+    for workspace in desk.workspaces():
+        text += String(" ", workspace)
+    text += String("\nshown ", desk.workspace, "\nlayout ", "tiled" if desk.is_tiled(desk.workspace) else "windowed")
+    text += String("\nfps ", fps, "\n")
+    return text^
+
+
+def publish(text: String):
+    """The state file replaced whole: a reader sees the old or the new."""
+    var temporary = String(STATE) + ".new"
+    try:
+        with open(temporary, "w") as f:
+            f.write(text)
+    except:
+        return
+    var from_path = temporary + "\0"
+    var to_path = String(STATE) + "\0"
+    _ = external_call["rename", Int32](from_path.unsafe_ptr(), to_path.unsafe_ptr())
 
 
 def main() raises:
     var manager = Manager()
     var screen = Screen()
     var leases = Leases()
+    var tell_me = Told()
     var desk = Desk(screen.width(), screen.height(), space=manager.path)
     var changes = List[Change]()
     var records = List[Record]()
@@ -66,30 +123,40 @@ def main() raises:
     if not font:
         print("cher: no font: titles go without text")
     var bindings = Bindings()
-    var panel_due = 0  # When the keys panel shows, its sequence paused; 0: none due.
     try:
-        bindings.load()
-        desk.places = bindings.places.copy()
-        desk.layout(bindings.full)
+        settle(desk, bindings)
     except e:
         print("cher: no keys bound:", e)
+    var directory = String("/tmp/cher\0")
+    _ = external_call["mkdir", Int32](directory.unsafe_ptr(), UInt32(0o755))
+    try:
+        with open("/tmp/cher/pid", "w") as f:
+            f.write(String(external_call["getpid", Int32]()), "\n")
+    except:
+        pass
+    var shown_frames = 0  # Since the second began.
+    var second = Int(perf_counter_ns())
+    var fps = 0
+    var published = String()
     print("cher:", screen.width(), "x", screen.height(), "on", desk.compositor.device.name())
     while True:
-        # Idle, it waits for a window's change or a record.
+        # Idle, it waits for a window's change, a record or a command; a second at most (the FPS).
         var ready: List[PollFd] = [
             PollFd(manager.descriptor(), POLL_IN, 0), PollFd(leases.input.records.fd, POLL_IN, 0),
-            PollFd(leases.ending.descriptor(), POLL_IN, 0),
+            PollFd(leases.ending.descriptor(), POLL_IN, 0), PollFd(tell_me.descriptor(), POLL_IN, 0),
         ]
         # A frame is drawn while none awaits the page's; meanwhile input still goes through.
         var timeout = pace.timeout()
-        if panel_due != 0:
-            var wait = max(0, (panel_due - Int(perf_counter_ns())) // 1_000_000 + 1)
-            timeout = wait if timeout < 0 else min(timeout, wait)
+        var left_ms = max(0, (second + SECOND_NS - Int(perf_counter_ns())) // 1_000_000 + 1)
+        timeout = left_ms if timeout < 0 else min(timeout, left_ms)
         if not pace.owes() and (desk.dirty() or screen.behind()):
             timeout = 0
         _ = poll(Span(ready), timeout)
         if ready[2].revents & POLL_IN:
             break
+        if ready[3].revents & POLL_IN:
+            tell_me.taken()
+            told(desk, bindings)
         if ready[1].revents & POLL_IN:
             records.clear()
             _ = read_records(leases.input.records, records)
@@ -100,18 +167,9 @@ def main() raises:
                     act(desk, bindings, taken[1].value())
                 if not taken[0]:
                     desk.route(record.copy())
-            if len(bindings.typed) == 0:
-                panel_due = 0
-                if typed != 0:
-                    panel(desk, List[String](), font)  # The sequence ended: the panel goes.
-            elif desk.panel >= 0:
-                panel(desk, bindings.panel(), font)  # Shown: it follows the sequence.
-            elif panel_due == 0:
-                panel_due = Int(perf_counter_ns()) + PANEL_DELAY_NS
-        if panel_due != 0 and Int(perf_counter_ns()) >= panel_due:
-            panel_due = 0
-            if len(bindings.typed) != 0:
-                panel(desk, bindings.panel(), font)
+            # The panel of the keys that may follow, at once, as the sequence goes; gone at its end.
+            if typed != 0 or len(bindings.typed) != 0:
+                panel(desk, bindings.panel(), font, bindings.panel_text)
         changes.clear()
         manager.changes(changes)
         for change in changes:
@@ -135,6 +193,7 @@ def main() raises:
             var damage = desk.draw()
             drawn.append(perf_counter_ns() - start)
             if screen.show(desk.compositor, damage):
+                shown_frames += 1
                 took.append(perf_counter_ns() - start)
                 if len(took) % 100 == 0:
                     report("cher", took, drawn)
@@ -146,5 +205,14 @@ def main() raises:
             desk.framed.clear()
         screen.point(desk.cursor)
         manager.deliver(desk.outbox)
+        var now = Int(perf_counter_ns())
+        if now - second >= SECOND_NS:
+            fps = shown_frames * SECOND_NS // (now - second)
+            shown_frames = 0
+            second = now
+        var current = state(desk, fps)
+        if current != published:
+            publish(current)
+            published = current^
     if took:
         report("cher", took, drawn)

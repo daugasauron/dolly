@@ -5,7 +5,7 @@
 // - N1: the share of refresh intervals in which the bar took a new place;
 // - N2: the gaps between two places (median, 95th and 99th percentiles, worst);
 // - N3: input to photon, how long before a place was shown the pointer was there.
-// The target is cher's workspace 2 (ImGui's "Hello, world!" window) at URL, or `control`
+// The target is cher's workspace 3 (ImGui's "Hello, world!" window) at URL, or `control`
 // (feel-control.html: a bar drawn with WebGPU at the pointer, no code of Dolly's, the best this
 // browser gives on this display). The page's own counters go beside (gpu@0's frames, its animation
 // frames). A measuring tool, in no suite: it asserts nothing.
@@ -25,7 +25,7 @@ const display = process.env.DISPLAY;
 if (!display || display === ":1" || display === ":1.0") throw new Error("feel-measure: a private X display (never the owner's :1)");
 const seconds = Number(process.env.FEEL_SECONDS ?? 10), speed = Number(process.env.FEEL_SPEED ?? 600);
 const amplitude = Number(process.env.FEEL_AMPLITUDE ?? 400);
-const title = [41, 74, 122];  // ImGui's StyleColorsDark TitleBgActive; the control's bar.
+const title = [116, 102, 44];  // ImGui's TitleBgActive in Dolly's yellow (demos/whitney/imgui); the control's bar.
 const refresh = 1000 / 60, captureRate = 120, moveRate = 125, rest = 1;
 const here = new URL(".", import.meta.url);
 const now = () => performance.timeOrigin + performance.now();
@@ -155,7 +155,7 @@ try {
   if (control) await page.waitForFunction(() => document.documentElement.dataset.ready === "1", null, { timeout: 60_000 });
   else {
     await page.waitForFunction(() => (globalThis.__dolly?.gpu?.stats?.frames ?? 0) > 10, null, { timeout: 240_000, polling: 200 });
-    for (const key of ["`", "w", "2"]) await page.keyboard.press(key);
+    for (const key of ["`", "w", "3"]) await page.keyboard.press(key);
   }
   const bar = await untilBar(30_000);
   // FEEL_DEBUG: the pointer events the page gets, counted, to tell input lost from frames lost.

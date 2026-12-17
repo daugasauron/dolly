@@ -10,12 +10,12 @@ const shader = `
   let at = array(vec2f(-1, -1), vec2f(3, -1), vec2f(-1, 3));
   return vec4f(at[i], 0, 1);
 }
-@fragment fn colour() -> @location(0) vec4f { return vec4f(41.0 / 255, 74.0 / 255, 122.0 / 255, 1); }`;
+@fragment fn colour() -> @location(0) vec4f { return vec4f(116.0 / 255, 102.0 / 255, 44.0 / 255, 1); }`;
 
 function draw() {
   const encoder = device.createCommandEncoder();
   const pass = encoder.beginRenderPass({ colorAttachments: [{ view: context.getCurrentTexture().createView(),
-    loadOp: "clear", storeOp: "store", clearValue: { r: 115 / 255, g: 140 / 255, b: 153 / 255, a: 1 } }] });
+    loadOp: "clear", storeOp: "store", clearValue: { r: 38 / 255, g: 38 / 255, b: 38 / 255, a: 1 } }] });
   const x = Math.max(0, Math.min(canvas.width - 1, Math.round(left)));
   pass.setPipeline(pipeline);
   pass.setScissorRect(x, 200, Math.max(1, Math.min(345, canvas.width - x)), 20);

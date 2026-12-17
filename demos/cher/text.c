@@ -22,6 +22,18 @@ int text_open(void) {
   return read && stbtt_InitFont(&font, font_bytes, 0) ? 0 : -1;
 }
 
+int text_width(float size, const char *text) {
+  if (font_bytes == NULL) return 0;
+  const float scale = stbtt_ScaleForPixelHeight(&font, size);
+  int width = 0;
+  for (const unsigned char *at = (const unsigned char *)text; *at; ++at) {
+    int advance, left;
+    stbtt_GetCodepointHMetrics(&font, *at, &advance, &left);
+    width += (int)(advance * scale);
+  }
+  return width;
+}
+
 static uint32_t blend(uint32_t under, uint32_t over, unsigned coverage) {
   uint32_t out = 0xff000000u;
   for (int shift = 0; shift < 24; shift += 8) {
