@@ -62,3 +62,13 @@ Workspace 3 (ImGui's demo on whitney): right as it is.
   red and blue (fixed upstream since 160.0.1); this machine's snap is at 159.0.1, the stable channel at
   162.0.1. An RGBA canvas (off Firefox's DMABuf path) crashed this Firefox: reverted.
 - Item 5: Ladybird's chrome text now as crisp as the terminal's; the icons 22 px.
+
+## Served (20:11, laneb-win at its HEAD, 9157)
+
+- Item 2's first switch to Ladybird: traced (TRACE lines, a probe with the image's keys): Ladybird
+  drew the page while hidden; slopshare.dev's first paint after its load is its ground before its web
+  font, and the page was hidden at that paint. A hidden window's page is now hidden two seconds after
+  its load. 150 frames over seven switches: every one shows its workspace whole in its first frame.
+- ladybird-whitney-browser.mjs: 4 of 4 (Chrome and Firefox, gpu@0 and the CPU); its shell had ended
+  Ladybird at the second page's title, before the check saw the page (now three seconds on).
+- Left for the owner: Firefox refreshed (`sudo snap refresh firefox`, 159.0.1 -> 162.0.1) for item 4.
