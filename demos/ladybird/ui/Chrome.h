@@ -30,6 +30,8 @@ inline constexpr u32 GROUND = 0x262626, DEEP = 0x1A1A1A, RAISED = 0x363636, TEXT
 
 // The font (once) and the style, at the window's scale.
 void set_style(float scale);
+// A toolbar button showing the icon, square and as tall as a field: whether it was pressed.
+bool icon_button(char const* icon);
 // The action as a toolbar button showing the icon, the action's text its tooltip; inactive where it is.
 void button(char const* icon, WebView::Action&);
 // The action as a menu item (ticked where it is checkable), which activates it as Qt's does: one of

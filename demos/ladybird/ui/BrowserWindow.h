@@ -132,6 +132,7 @@ private:
 
     bool m_finding { false };
     bool m_focus_find { false };
+    bool m_editing_find { false };
     char m_find[256] {};
     size_t m_find_index { 0 };
     Optional<size_t> m_find_total;

@@ -141,7 +141,7 @@ WebContentView& BrowserWindow::new_tab(Web::HTML::ActivateTab activate_tab, Opti
     page.set_system_visibility_state(Web::HTML::VisibilityState::Hidden);
     hook(page);
     auto index = m_tabs.is_empty() ? 0 : m_current + 1;
-    m_tabs.insert(index, Tab { move(view), m_next_id++, "New Tab", {}, false });
+    m_tabs.insert(index, Tab { move(view), m_next_id++, {}, {}, false });
     if (activate_tab == Web::HTML::ActivateTab::Yes)
         activate(index);
     if (url.has_value())
@@ -278,7 +278,9 @@ void BrowserWindow::activate(size_t index, bool from_bar)
     auto& tab = m_tabs[index];
     tab.view->set_system_visibility_state(m_shown ? Web::HTML::VisibilityState::Visible : Web::HTML::VisibilityState::Hidden);
     tab.view->set_has_focus(true);
-    set_title(tab.title);
+    // A tab without a title yet leaves the window's own name, which a manager places it by (cher's
+    // `place Ladybird 2`): a window's first title is the one it goes by.
+    set_title(tab.title.is_empty() ? "Ladybird"sv : tab.title.view());
     m_hover = {};
     m_find_total = {};
     if (m_finding && m_find[0])
@@ -344,6 +346,7 @@ void BrowserWindow::open_find()
 void BrowserWindow::close_find()
 {
     m_finding = false;
+    m_editing_find = false;
     m_find_total = {};
     view().find_in_page({});
     changed();
@@ -379,7 +382,10 @@ void BrowserWindow::place_views()
 
 bool BrowserWindow::chrome_has_input() const
 {
-    return ImGui::GetIO().WantTextInput || m_focus_address || m_focus_find || m_open_menu || m_open_context || m_open_select
+    // The fields' own state as the last frame left it, not ImGui's WantTextInput, which follows a
+    // frame later: keys typed in between belong to the field just focused, or to the page just left.
+    return m_editing_address || m_editing_find || m_focus_address || m_focus_find
+        || m_open_menu || m_open_context || m_open_select
         || m_open_dialog || m_dialog != Dialog::None || ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel);
 }
 
@@ -612,6 +618,8 @@ void BrowserWindow::draw_frame()
 
 static ByteString tab_label(ByteString const& title)
 {
+    if (title.is_empty())
+        return "New Tab";
     // At most TAB_TITLE characters; "##" would end ImGui's label.
     StringBuilder label;
     size_t count = 0;
@@ -685,7 +693,7 @@ void BrowserWindow::draw_toolbar()
     Chrome::button(Chrome::RELOAD, app.reload_action());
     ImGui::SameLine();
 
-    auto icon = ImGui::CalcTextSize(Chrome::MENU).x + style.FramePadding.x * 2;
+    auto icon = ImGui::GetFrameHeight();
     ImGui::SetNextItemWidth(max(ImGui::GetContentRegionAvail().x - (icon + style.ItemSpacing.x) * 2, 64.0f));
     if (!m_editing_address) {
         auto const& url = m_tabs[m_current].url;
@@ -710,7 +718,7 @@ void BrowserWindow::draw_toolbar()
     auto& star = current.toggle_bookmark_action();
     Chrome::button(star.engaged() ? Chrome::STAR : Chrome::STAR_EMPTY, star);
     ImGui::SameLine();
-    if (ImGui::Button(Chrome::MENU))
+    if (Chrome::icon_button(Chrome::MENU))
         m_open_menu = true;
     ImGui::SetItemTooltip("Menu");
 }
@@ -756,7 +764,8 @@ void BrowserWindow::draw_find()
         ImGui::SetKeyboardFocusHere();
     ImGui::SetNextItemWidth(320 * m_scale);
     bool entered = ImGui::InputTextWithHint("##find", "Find in page", m_find, sizeof m_find, ImGuiInputTextFlags_EnterReturnsTrue);
-    if (m_focus_find && (ImGui::IsItemActive() || ++m_focus_frames > FOCUS_FRAMES)) {
+    m_editing_find = ImGui::IsItemActive();
+    if (m_focus_find && (m_editing_find || ++m_focus_frames > FOCUS_FRAMES)) {
         m_focus_find = false;
         release_held();
     }
@@ -772,11 +781,11 @@ void BrowserWindow::draw_find()
     if (ImGui::IsItemDeactivated() && ImGui::IsKeyPressed(ImGuiKey_Escape))
         close_find();
     ImGui::SameLine();
-    if (ImGui::Button(Chrome::UP))
+    if (Chrome::icon_button(Chrome::UP))
         current.find_in_page_previous_match();
     ImGui::SetItemTooltip("Previous match");
     ImGui::SameLine();
-    if (ImGui::Button(Chrome::DOWN))
+    if (Chrome::icon_button(Chrome::DOWN))
         current.find_in_page_next_match();
     ImGui::SetItemTooltip("Next match");
     ImGui::SameLine();
@@ -787,7 +796,7 @@ void BrowserWindow::draw_find()
             ImGui::TextUnformatted(ByteString::formatted("{} of {}", m_find_index + 1, *m_find_total).characters());
         ImGui::SameLine();
     }
-    if (ImGui::Button(Chrome::CLOSE))
+    if (Chrome::icon_button(Chrome::CLOSE))
         close_find();
     ImGui::SetItemTooltip("Close");
     ImGui::End();

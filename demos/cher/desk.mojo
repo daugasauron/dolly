@@ -42,7 +42,7 @@ struct Window(Copyable, Movable):
     var surface: UInt64  # Its surface, which its image is; 0 for its frame file.
     var title_mask: Int  # Its title's glyphs over its bar, (width + 2 * BORDER) by TITLE.
     var relabel: Bool  # The files' side draws the glyphs again (text.c).
-    var drawn: Bool  # Its damage is on the screen: it is told FRAME, to draw its next.
+    var drawn: Bool  # It drew: told FRAME, to draw its next, once that is on the screen.
     var workspace: Int  # 0: every one (the bar).
     var placed: Bool  # Its title has been seen: it was put on its workspace.
 
@@ -518,8 +518,10 @@ struct Desk(Movable):
         var damage = self.damage^
         self.damage = List[Rect]()
         self.compositor.draw(self.draws(), damage)
+        # A hidden window's frame is not on the screen: it is told FRAME once its workspace is shown
+        # (the switch draws everything), and draws nothing meanwhile, as a browser's background tab.
         for i in range(len(self.windows)):
-            if self.windows[i].drawn:
+            if self.windows[i].drawn and self.shown(self.windows[i]):
                 self.windows[i].drawn = False
                 self.framed.append(self.windows[i].id)
         return damage^

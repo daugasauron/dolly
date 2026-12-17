@@ -9,6 +9,8 @@ namespace Ladybird::Chrome {
 
 static constexpr char const* FONT = "/usr/share/fonts/iosevka-term-nerd/IosevkaTermNerdFontMono-Regular.ttf";
 static constexpr float FONT_SIZE = 16;
+// The toolbar's icons, larger than its text.
+static constexpr float ICON_SIZE = 22;
 
 static ImVec4 colour(u32 rgb, float alpha = 1)
 {
@@ -18,8 +20,16 @@ static ImVec4 colour(u32 rgb, float alpha = 1)
 void set_style(float scale)
 {
     auto& io = ImGui::GetIO();
-    if (io.Fonts->Fonts.empty() && !io.Fonts->AddFontFromFileTTF(FONT, FONT_SIZE))
-        io.Fonts->AddFontDefault();
+    if (io.Fonts->Fonts.empty()) {
+        // As whitney's own text (glyphs.c): each glyph rasterized once at its size, on whole pixels.
+        // aretha samples a texture's nearest pixel, which a glyph oversampled for sub-pixel places
+        // (ImGui's default below 36 pixels) shows broken.
+        ImFontConfig config;
+        config.PixelSnapH = true;
+        config.OversampleH = config.OversampleV = 1;
+        if (!io.Fonts->AddFontFromFileTTF(FONT, FONT_SIZE, &config))
+            io.Fonts->AddFontDefault();
+    }
 
     ImGuiStyle style;
     style.WindowRounding = style.ChildRounding = style.FrameRounding = style.PopupRounding = 0;
@@ -29,7 +39,7 @@ void set_style(float scale)
     style.TabBarBorderSize = 1;
     style.TabBarOverlineSize = 2;
     style.WindowPadding = { 6, 4 };
-    style.FramePadding = { 8, 5 };
+    style.FramePadding = { 8, 6 };
     style.ItemSpacing = { 4, 4 };
     style.ItemInnerSpacing = { 6, 4 };
     style.WindowMinSize = { 1, 1 };
@@ -66,11 +76,21 @@ void set_style(float scale)
     ImGui::GetStyle() = style;
 }
 
+bool icon_button(char const* icon)
+{
+    // A square as tall as a field, the icon larger than the text.
+    auto side = ImGui::GetFrameHeight();
+    ImGui::PushFont(nullptr, ICON_SIZE);
+    bool pressed = ImGui::Button(icon, { side, side });
+    ImGui::PopFont();
+    return pressed;
+}
+
 void button(char const* icon, WebView::Action& action)
 {
     ImGui::PushID(&action);
     ImGui::BeginDisabled(!action.enabled());
-    if (ImGui::Button(icon))
+    if (icon_button(icon))
         action.activate();
     ImGui::EndDisabled();
     ImGui::SetItemTooltip("%s", ByteString { action.text() }.characters());
