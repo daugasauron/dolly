@@ -11,7 +11,8 @@ channel is at 162.0.1 (16 December). Dolly's side checked: cher's use in Firefox
 path, colours right throughout (build/dc-probe/cher-use.mjs in laneb-win). An RGBA canvas (which
 keeps Firefox off the SharedTexture path) was tried: this Firefox crashed with it, reverted
 (b71a139f0). Next: Firefox updated (the owner's: `sudo snap refresh firefox` with it closed), then
-the owner looks again.
+the owner looks again. Firefox refreshed at 20:31 (snap 162.0.1, revision 9372), the owner using cher in it since:
+their verdict on the swap is the check.
 
 ## The owner, 17 December 08:50: still there in Firefox
 
