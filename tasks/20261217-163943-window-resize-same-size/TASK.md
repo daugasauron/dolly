@@ -4,7 +4,7 @@
 - PRIORITY: 600
 - TAGS: kernel,windows,core-batch
 
-## Found (17 December 2026, 16:45)
+## Found (17 December 2026, 16:39)
 
 `kernel/windows.c` `resize()`: any `size W H` truncates the window's frame to black and, for the
 window a manager scans out, sets `scanout_id = 0` ("Another size: the manager asks again"), the size
