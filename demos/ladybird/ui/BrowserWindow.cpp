@@ -27,6 +27,8 @@ namespace Ladybird {
 static constexpr u32 KEY = 1, TEXT = 2, FOCUS = 4, POINTER = 6, SCROLL = 7, RESIZE = 12, CLOSE = 64, FRAME = 65, SHOWN = 67;
 static constexpr u32 KEY_RELEASE = 0, POINTER_RELEASE = 0, POINTER_PRESS = 1;
 static constexpr u32 SHIFT = 1, CONTROL = 2, ALT = 4, META = 8;
+// Frames a field asked for is given to be activated before the keys held for it go on regardless.
+static constexpr int FOCUS_FRAMES = 10;
 // A tab's title in the tab bar, in characters.
 static constexpr size_t TAB_TITLE = 28;
 // ImGui's flags of a window that is a piece of the chrome.
@@ -691,14 +693,15 @@ void BrowserWindow::draw_toolbar()
         memcpy(m_address, url.characters(), length);
         m_address[length] = 0;
     }
-    if (m_focus_address)
+    // Asked once: ImGui takes a frame or two to activate it, and asking again starts over.
+    if (m_focus_address && m_focus_frames == 0)
         ImGui::SetKeyboardFocusHere();
     if (ImGui::InputTextWithHint("##address", "Search or enter address", m_address, sizeof m_address, ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll)) {
         if (auto url = WebView::sanitize_url(StringView { m_address, strlen(m_address) }, WebView::Application::settings().search_engine()); url.has_value())
             current.load(url.release_value());
     }
     m_editing_address = ImGui::IsItemActive();
-    if (m_focus_address && (m_editing_address || ++m_focus_frames > 3)) {
+    if (m_focus_address && (m_editing_address || ++m_focus_frames > FOCUS_FRAMES)) {
         m_focus_address = false;
         release_held();
     }
@@ -749,11 +752,11 @@ void BrowserWindow::draw_find()
     ImGui::SetNextWindowPos({ 0, static_cast<float>(m_height - m_bottom) });
     ImGui::SetNextWindowSize({ static_cast<float>(m_width), static_cast<float>(m_bottom) });
     ImGui::Begin("find", nullptr, PIECE);
-    if (m_focus_find)
+    if (m_focus_find && m_focus_frames == 0)
         ImGui::SetKeyboardFocusHere();
     ImGui::SetNextItemWidth(320 * m_scale);
     bool entered = ImGui::InputTextWithHint("##find", "Find in page", m_find, sizeof m_find, ImGuiInputTextFlags_EnterReturnsTrue);
-    if (m_focus_find && (ImGui::IsItemActive() || ++m_focus_frames > 3)) {
+    if (m_focus_find && (ImGui::IsItemActive() || ++m_focus_frames > FOCUS_FRAMES)) {
         m_focus_find = false;
         release_held();
     }
