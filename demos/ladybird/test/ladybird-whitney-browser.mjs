@@ -21,7 +21,8 @@ for (const browser of browsers) for (const adapter of [true, false]) await demoT
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   // Ladybird under cher; the shell keeps each title the window takes (its ctl's state line) until the
   // second page's, at most two minutes, then prints them and ends them.
-  const ended = submit(`export DOLLY_WINDOWS=/dev/win; cher > /tmp/cher.out 2>&1 & s=$!; ` +
+  // cher without the image's keys (~/.config/cher/keys places Ladybird on workspace 2): its window on the one shown.
+  const ended = submit(`export DOLLY_WINDOWS=/dev/win; HOME=/tmp/cher-home cher > /tmp/cher.out 2>&1 & s=$!; ` +
     `ladybird ${server.origin}/fixture/whitney-page.html > /tmp/ladybird.out 2>&1 & l=$!; i=0; t=; seen=; ` +
     `while [ $i -lt 600 ]; do t=$(cut -d' ' -f7- /dev/win/[0-9]*/ctl 2>/dev/null); ` +
     `case "$t" in *scroll:true*) seen="$t";; second) break;; esac; sleep 0.2; i=$((i + 1)); done; ` +

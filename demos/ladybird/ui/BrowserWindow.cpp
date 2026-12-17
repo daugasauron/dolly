@@ -98,6 +98,8 @@ BrowserWindow::BrowserWindow(whitney_window* window)
     auto& io = ImGui::GetIO();
     io.IniFilename = nullptr;
     io.ConfigInputTextCursorBlink = false;
+    // The keys ImGui takes (a field, a menu open): Escape closes a menu, the arrows move in it.
+    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
     // Ctrl+Tab is the browser's (the next tab), not ImGui's window switcher.
     m_imgui->ConfigNavWindowingKeyNext = 0;
     m_imgui->ConfigNavWindowingKeyPrev = 0;
