@@ -83,3 +83,9 @@ leader c t: workspace 1 tiled (a yellow border); leader o: adele, tiled beside t
 1 2 3 (the shown one yellow), the layout's button, fps, "Thu 17 Dec 22:15". The terminal had come up
 windowed (only Ladybird asked to fill): it asks to fill now, as Ladybird does; adele opens in
 /workspace (the home folder holds hidden files alone). cher-cpu is served at 9157/cher-cpu/.
+
+## Tests (22:35, laneb-win 11d3a03b8 images; work/evidence-2026-12-16/cher-tests.log)
+
+cher's workspaces (the panel on the right, the cher group: t, ArrowLeft, f), adele, Ladybird on
+whitney, ImGui on whitney (its yellow) and cher's own test: each passed in Chrome and Firefox, on the
+GPU and on the CPU where the test has both.
