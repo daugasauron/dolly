@@ -72,3 +72,14 @@ No subagents; all work recorded in tatr.
   cher's session (now the cher-session package) with that file: the two compared by their bars' fps.
 - Lost and redone: my pin script reverted demos/tina (outside its kept directories) before a build;
   the tina changes were redone and committed at once, and the script keeps tina and its neighbours.
+
+## Built and seen (22:16, Chrome with gpu@0, build/dc-probe/cher-new.mjs in laneb-win, 9157)
+
+The leader's panel at once on the right, its keys yellow, larger; leader w: one line "1-9
+workspace 1-9", n, p, c, m; leader c f: the terminal a framed window; leader c ArrowLeft: the left
+half; workspace 2's Ladybird the same to the right half (its bookmarks bar the X11 desktop's:
+slopshare.dev, Ladybird, htmx, Git, HTML Standard, WebAssembly, Missing Semester, Weather...);
+leader c t: workspace 1 tiled (a yellow border); leader o: adele, tiled beside the terminal; the bar:
+1 2 3 (the shown one yellow), the layout's button, fps, "Thu 17 Dec 22:15". The terminal had come up
+windowed (only Ladybird asked to fill): it asks to fill now, as Ladybird does; adele opens in
+/workspace (the home folder holds hidden files alone). cher-cpu is served at 9157/cher-cpu/.
