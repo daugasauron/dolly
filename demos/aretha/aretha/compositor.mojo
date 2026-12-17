@@ -22,7 +22,7 @@ from tina.pixels import Rect, intersect, merged
 from tina.triangles import WORDS as TRIANGLE_WORDS, Triangle
 
 from .compose import MARGIN, WORDS, compose
-from .draws import FILL, IMAGE, MASK, OVER, TILE, TRIANGLE, Bins, Draw
+from .draws import FILL, IMAGE, MASK, OVER, RGBA, TILE, TRIANGLE, Bins, Draw
 
 comptime _AT_FDCWD: Int32 = -100
 comptime _O_RDONLY: Int32 = 0
@@ -49,6 +49,7 @@ struct Compositor(Movable):
     var images: List[List[UInt32]]  # Each memory image's pixels, which go up as they change.
     var image_sizes: List[Tuple[Int, Int]]  # Width, height; (0, 0) a free number.
     var files: List[Int32]  # A file image's descriptor, or -1.
+    var formats: List[Int]  # Each image's pixels: RGBA or BGRA_PREMULTIPLIED (draws.mojo).
     var surfaces: Dict[Int, Buffer]  # Another program's buffer, by the image it is.
     # The rows of each image that changed and are not up yet (top, bottom; (0, 0) none), taken up
     # when a frame draws the image.
@@ -88,6 +89,7 @@ struct Compositor(Movable):
         self.images = List[List[UInt32]]()
         self.image_sizes = List[Tuple[Int, Int]]()
         self.files = List[Int32]()
+        self.formats = List[Int]()
         self.surfaces = Dict[Int, Buffer]()
         self.stale = List[Tuple[Int, Int]]()
         self.image_at = List[Int]()
@@ -125,13 +127,15 @@ struct Compositor(Movable):
         self.images.append(List[UInt32]())
         self.image_sizes.append((0, 0))
         self.files.append(-1)
+        self.formats.append(RGBA)
         self.stale.append((0, 0))
         return len(self.images) - 1
 
-    def image(mut self, width: Int, height: Int) raises -> Int:
-        """A new image of the size, black; its number."""
+    def image(mut self, width: Int, height: Int, format: Int = RGBA) raises -> Int:
+        """A new image of the size, black, its pixels in the format (draws.mojo); its number."""
         var image = self._number()
         self.files[image] = -1
+        self.formats[image] = format
         self.resize_image(image, width, height)
         return image
 
@@ -145,6 +149,7 @@ struct Compositor(Movable):
             return -1
         var image = self._number()
         self.files[image] = fd
+        self.formats[image] = RGBA
         self.resize_image(image, width, height)
         return image
 
@@ -378,7 +383,8 @@ struct Compositor(Movable):
         elif d.kind != FILL:
             size = self.image_sizes[Int(d.source)]
             offset = self.image_at[Int(d.source)]
-        encoded.append(UInt32(d.kind))
+        var format = self.formats[Int(d.source)] if d.kind != FILL and d.kind != MASK and d.source >= 0 else RGBA
+        encoded.append(UInt32(d.kind) | UInt32(format << 8))
         encoded.append(d.x.cast[DType.uint32]())
         encoded.append(d.y.cast[DType.uint32]())
         encoded.append(UInt32(d.width))

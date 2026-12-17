@@ -5,7 +5,7 @@ natively) both are the CPU, and the test says so."""
 
 from std.time import perf_counter_ns
 
-from aretha import Compositor, Draw, Rect
+from aretha import BGRA_PREMULTIPLIED, Compositor, Draw, Rect
 from tina.device import Device
 
 comptime W = 1600
@@ -24,6 +24,10 @@ def scene(moved: Int) -> List[Draw]:
     draws.append(Draw.image(Rect(900, 500, 480, 320), 1))
     draws.append(Draw.image(Rect(700, 300, 480, 320), 2, opaque=False))
     draws.append(Draw.image(Rect(1300, 20, 256, 160), 0))
+    # A browser's bitmap, BGRA premultiplied: copied, scaled, and over.
+    draws.append(Draw.image(Rect(1500, 600, 64, 64), 3))
+    draws.append(Draw.image(Rect(1500, 680, 90, 40), 3))
+    draws.append(Draw.image(Rect(1480, 740, 64, 64), 3, opaque=False))
     # Glyphs of the title's mask as an atlas: its 40 by 20 pixels from (120, 0), 30 by 10 from (200, 5).
     draws.append(Draw.mask(Rect(600, 900, 40, 20), 0, 0xFFF2D45C, 120, 0))
     draws.append(Draw.mask(Rect(650, 940, 30, 10), 0, 0xFF5CD4F2, 200, 5))
@@ -38,6 +42,9 @@ def setup(mut c: Compositor, window: List[UInt32], glass: List[UInt32], glyphs: 
     _ = c.file_image(path, 480, 320)
     _ = c.image(480, 320)
     _ = c.mask(400, 20)
+    var bitmap = List[UInt32](length=64 * 64, fill_with=lambda (i: Int) -> UInt32: UInt32(0x80000000 + (i * 0x00010203) % 0x00808080))
+    _ = c.image(64, 64, BGRA_PREMULTIPLIED)
+    c.write_rows(3, 0, 64, bitmap.unsafe_ptr().as_imm())
     c.write_rows(0, 0, 800, window.unsafe_ptr().as_imm())
     c.write_rows(2, 0, 320, glass.unsafe_ptr().as_imm())
     c.write_mask(0, glyphs.unsafe_ptr().as_imm())

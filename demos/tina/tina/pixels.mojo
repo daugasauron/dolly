@@ -99,6 +99,26 @@ def over[width: Int](source: Pixels[width], target: Pixels[width]) -> Pixels[wid
 
 
 @inline(.always)
+def over_premultiplied[width: Int](source: Pixels[width], target: Pixels[width]) -> Pixels[width]:
+    """The source, its channels already times its alpha, over the target: each channel the source's
+    plus the target's by the rest of the alpha."""
+    var rest = 255 - (source >> 24)
+    var result = Pixels[width](0)
+    comptime for shift in range(0, 32, 8):
+        comptime by = Pixels[width](shift)
+        var under = ((target >> by) & 0xFF) * rest + 128
+        var channel = ((source >> by) & 0xFF) + ((under + (under >> 8)) >> 8)
+        result |= min(channel, Pixels[width](255)) << by
+    return result
+
+
+@inline(.always)
+def swap_red_blue[width: Int](pixels: Pixels[width]) -> Pixels[width]:
+    """BGRA as RGBA, or RGBA as BGRA: the first and third bytes swapped."""
+    return (pixels & 0xFF00FF00) | ((pixels & 0xFF) << 16) | ((pixels >> 16) & 0xFF)
+
+
+@inline(.always)
 def mask[
     width: Int
 ](coverage: SIMD[DType.uint8, width], colour: UInt32, target: Pixels[width]) -> Pixels[width]:

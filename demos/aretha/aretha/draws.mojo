@@ -26,6 +26,13 @@ comptime OVER: Int32 = 2  # An image of the rectangle's size over what is under 
 comptime MASK: Int32 = 3  # A colour through a mask of the rectangle's size.
 comptime TRIANGLE: Int32 = 4  # A triangle of the frame's list, in its bounds: textured by an image or not.
 
+# An image's pixels (`Compositor.image`): RGBA with straight alpha, red in the low byte, or BGRA
+# premultiplied, blue in the low byte and each channel already times the alpha (a browser's
+# bitmap). The order changes only where a draw reads them; an OVER of a premultiplied image is
+# premultiplied over.
+comptime RGBA = 0
+comptime BGRA_PREMULTIPLIED = 1
+
 
 @fieldwise_init
 struct Draw(TrivialRegisterPassable, Writable):

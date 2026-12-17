@@ -18,14 +18,17 @@ ends); its bins, the draws' places, a piece's after another's; and its triangles
 from std.memory import bitcast
 
 from tina.device import ReadWords, Words
-from tina.pixels import Columns, Lanes, Pixels, columns, gather, load, load_bytes, mask, over, store
+from tina.pixels import (
+    Columns, Lanes, Pixels, columns, gather, load, load_bytes, mask, over, over_premultiplied, store, swap_red_blue,
+)
 from tina.triangles import WORDS as TRIANGLE_WORDS, Triangle, covered, shade
 
-from .draws import FILL, IMAGE, MASK, TILE, TRIANGLE
+from .draws import BGRA_PREMULTIPLIED, FILL, IMAGE, MASK, TILE, TRIANGLE
 
-# A draw's words: kind, x, y, width, height, its pixels' offset (an image's in words; a mask's, from
-# its point, in bytes), colour, its source's width << 16 | height (an image's or a mask's), and where
-# it shows (its rectangle inside its clip): x, y, width, height.
+# A draw's words: kind (its image's format << 8 beside it), x, y, width, height, its pixels' offset
+# (an image's in words; a mask's, from its point, in bytes), colour, its source's width << 16 |
+# height (an image's or a mask's), and where it shows (its rectangle inside its clip): x, y, width,
+# height.
 comptime WORDS = 12
 comptime MARGIN = 4  # Words of the coverage buffer kept readable before and after its masks.
 
@@ -57,12 +60,6 @@ def _lanes[width: Int](draws: ReadWords, draw: Int, first: Int) -> Lanes[width]:
     """The lanes the draw shows at, of a call it shows at some of (`_span` 1)."""
     var at = columns[width](first - _signed(draws, draw * WORDS + 8))
     return at.ge(0) & at.lt(Int32(_word(draws, draw * WORDS + 10)))
-
-
-@always_inline
-def _opaque(draws: ReadWords, draw: Int) -> Bool:
-    var kind = _word(draws, draw * WORDS)
-    return kind == Int(IMAGE) or (kind == Int(FILL) and _word(draws, draw * WORDS + 6) >> 24 == 0xFF)
 
 
 @always_inline
@@ -126,7 +123,8 @@ def compose[width: Int](
         var shows = lanes if span == 2 else lanes & _lanes[width](draws, draw, first)
         if not all and not shows.reduce_or():
             continue
-        var kind = _word(draws, base)
+        var kind = _word(draws, base) & 0xFF
+        var premultiplied = _word(draws, base) >> 8 == Int(BGRA_PREMULTIPLIED)
         var dx = _signed(draws, base + 1)
         var dy = _signed(draws, base + 2)
         var offset = _word(draws, base + 5)
@@ -168,6 +166,8 @@ def compose[width: Int](
                     var tx = c.u(t).cast[DType.int32]().clamp(0, Int32(source_width - 1))
                     var ty = c.v(t).cast[DType.int32]().clamp(0, Int32(source_height - 1))
                     texel = gather(pixels, Int32(offset) + ty * Int32(source_width) + tx, touched)
+                    if premultiplied:
+                        texel = swap_red_blue(texel)
                 store(screen, at, shows.select(shade[width](t, c, texel, pixel), pixel), lanes)
         else:
             # The nearest source pixel: a row of the source along the lanes where of the draw's size.
@@ -182,9 +182,13 @@ def compose[width: Int](
                     source = pixels.unsafe_offset(source_row + first - dx).unsafe_load[width=width]()
                 else:
                     source = gather(pixels, Int32(source_row) + from_x, shows)
+                if premultiplied:
+                    source = swap_red_blue(source)
                 if kind == Int(IMAGE) and all:
                     store(screen, at, source, lanes)
                     continue
                 var pixel = load(screen, at, lanes)
-                var drawn = source if kind == Int(IMAGE) else over[width](source, pixel)
+                var drawn = source if kind == Int(IMAGE) else (
+                    over_premultiplied[width](source, pixel) if premultiplied else over[width](source, pixel)
+                )
                 store(screen, at, drawn if all else shows.select(drawn, pixel), lanes)

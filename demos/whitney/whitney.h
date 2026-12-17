@@ -44,6 +44,13 @@ int32_t whitney_resize(whitney_window *window, int32_t width, int32_t height);
 /* A line for the manager: "title TEXT", "fill 0|1", "cursor WORD"; 0, or -1. */
 int32_t whitney_command(whitney_window *window, const char *line);
 
+/* An image's pixels: RGBA with straight alpha, red in the low byte (whitney_image's), or BGRA
+ * premultiplied, blue in the low byte and each channel already times the alpha (a browser's bitmap);
+ * a blit with alpha of a premultiplied image draws it premultiplied over. */
+#define WHITNEY_RGBA 0
+#define WHITNEY_BGRA_PREMULTIPLIED 1
+/* A new image of the size in the format: its number, or -1 (a format whitney does not know). */
+int32_t whitney_image_format(whitney_window *window, int32_t width, int32_t height, int32_t format);
 /* An image of the size, black: its number for whitney_blit and textures, or -1. */
 int32_t whitney_image(whitney_window *window, int32_t width, int32_t height);
 /* Rows of an image's pixels, from `top`; 0, or -1. */

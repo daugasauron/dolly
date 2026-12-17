@@ -7,6 +7,6 @@ from tina's pixel functions and triangles.
 """
 
 from .compositor import Compositor
-from .draws import FILL, IMAGE, MASK, OVER, TRIANGLE, Draw
+from .draws import BGRA_PREMULTIPLIED, FILL, IMAGE, MASK, OVER, RGBA, TRIANGLE, Draw
 from tina.pixels import Pixels, Rect, intersect, merged
 from tina.triangles import Triangle, Vertex

@@ -1,12 +1,12 @@
 """aretha's draws on the CPU against a scalar reference (a fill, an image copied and scaled, one over,
-a mask, rectangles reaching past the edges), then a frame's median times of each on the CPU (1600 by
+a mask, rectangles reaching past the edges, a BGRA premultiplied image copied and over), then a frame's median times of each on the CPU (1600 by
 1000: a fill, two windows copied, one over, a thumbnail, twenty rows of glyphs), each drawn over its
 own damage."""
 
 from std.testing import assert_equal
 from std.time import perf_counter_ns
 
-from aretha import Compositor, Draw, Rect
+from aretha import BGRA_PREMULTIPLIED, Compositor, Draw, Rect
 from tina.device import Device
 from tina.pixels import mask
 
@@ -20,6 +20,15 @@ def reference_over(source: UInt32, target: UInt32) -> UInt32:
     return result
 
 
+def reference_over_premultiplied(source: UInt32, target: UInt32) -> UInt32:
+    var rest = 255 - (source >> 24)
+    var result: UInt32 = 0
+    for shift in range(0, 32, 8):
+        var under = ((target >> UInt32(shift)) & 0xFF) * rest + 128
+        result |= min(((source >> UInt32(shift)) & 0xFF) + ((under + (under >> 8)) >> 8), 255) << UInt32(shift)
+    return result
+
+
 def check() raises:
     var c = Compositor(64, 48, Device(cpu=True))
     var window = List[UInt32](length=16 * 8, fill_with=lambda (i: Int) -> UInt32: UInt32(0x80000000 + i * 0x010203))
@@ -28,6 +37,10 @@ def check() raises:
     c.write_rows(image, 0, 8, window.unsafe_ptr().as_imm())
     var glyph = c.mask(16, 4)
     c.write_mask(glyph, glyphs.unsafe_ptr().as_imm())
+    # A browser's bitmap: blue in the low byte, red 0x40, green 0x20, blue 0x10, half covered.
+    var bitmap = List[UInt32](length=4 * 2, fill=0x80402010)
+    var browser = c.image(4, 2, BGRA_PREMULTIPLIED)
+    c.write_rows(browser, 0, 2, bitmap.unsafe_ptr().as_imm())
     var draws: List[Draw] = [
         Draw.fill(Rect(0, 0, 64, 48), 0xFF102030),
         Draw.fill(Rect(2, 3, 21, 5), 0xFFAABBCC),
@@ -38,6 +51,8 @@ def check() raises:
         # Reaching past the left and bottom edges, and the top and right ones.
         Draw.image(Rect(-4, 44, 16, 8), image),
         Draw.fill(Rect(60, -3, 10, 5), 0xFF00FF00),
+        Draw.image(Rect(50, 40, 4, 2), browser),
+        Draw.image(Rect(56, 40, 4, 2), browser, opaque=False),
     ]
     c.draw(draws, [Rect(0, 0, 64, 48)])
     var screen = List[UInt32](length=64 * 48, fill=0)
@@ -55,6 +70,8 @@ def check() raises:
     assert_equal(screen[47 * 64 + 11], window[3 * 16 + 15])
     assert_equal(screen[0 * 64 + 63], 0xFF00FF00)
     assert_equal(screen[2 * 64 + 63], 0xFF102030)
+    assert_equal(screen[41 * 64 + 53], 0x80102040)
+    assert_equal(screen[41 * 64 + 59], reference_over_premultiplied(0x80102040, 0xFF102030))
     print("aretha operations: checks passed")
 
 
