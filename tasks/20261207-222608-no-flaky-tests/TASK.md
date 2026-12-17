@@ -168,3 +168,17 @@ work/evidence-2026-12-16/diag-tests/frame-diag2-browser.mjs in a tree's demos/de
 demos/desktop/test/frame-diag2-browser.mjs 150` in work/lanea-r11p; short frames are saved beside the
 log as frame-diag2-*-shot.png and -painted.png. A short screenshot with a whole painted frame is the
 screenshot's; both short would be a frame Dolly painted.
+
+## Firefox FATAL "invalid array type for the operation" (17 December, 22:55)
+
+Round 16c's ending (Firefox), round 16's libc-test (Firefox) and libc-test alone (Firefox, run 10 of
+10 failed in 25 s; Chromium 10 of 10) ended the runtime with "TypeError: invalid array type for the
+operation". Cause: the process supervisor's doorbell loop (page/process-supervisor.mjs, #launchWorker)
+answered a call that ended its caller (a SIGKILL it sent itself, its failure); #disposeThread nulled
+the thread's control, and the loop then armed Atomics.waitAsync on it again. Where the answer ran as a
+microtask (the doorbell rung before its wait was armed) the TypeError was the runtime Worker's
+uncaught error; otherwise an unhandled rejection. Not Firefox's: 100 `sh -c 'kill -9 $$'` in a row
+ended the runtime at once in both browsers (Chrome: "null is not an int32 or BigInt64 typed array";
+build/probe/sigpipe-fatal.mjs in night-1201). Fixed in 9ceaa4090 (round/seed-10): the loop stops once
+its thread is disposed; 500 such in each browser after it, no error. test/ending-browser.mjs's SIGKILL
+entry ends 100 children so first: without the fix it failed at once in Chromium, with it passed in both.
