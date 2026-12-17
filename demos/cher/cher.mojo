@@ -47,6 +47,11 @@ def act(mut desk: Desk, mut bindings: Bindings, binding: Binding) raises:
             print("cher: keys not read again:", e)
 
 
+# The keys panel shows once a sequence pauses this long, as which-key's: a quick one (the leader, w,
+# 2) goes through without it flashing up.
+comptime PANEL_DELAY_NS = 400_000_000
+
+
 def main() raises:
     var manager = Manager()
     var screen = Screen()
@@ -61,6 +66,7 @@ def main() raises:
     if not font:
         print("cher: no font: titles go without text")
     var bindings = Bindings()
+    var panel_due = 0  # When the keys panel shows, its sequence paused; 0: none due.
     try:
         bindings.load()
         desk.places = bindings.places.copy()
@@ -76,6 +82,9 @@ def main() raises:
         ]
         # A frame is drawn while none awaits the page's; meanwhile input still goes through.
         var timeout = pace.timeout()
+        if panel_due != 0:
+            var wait = max(0, (panel_due - Int(perf_counter_ns())) // 1_000_000 + 1)
+            timeout = wait if timeout < 0 else min(timeout, wait)
         if not pace.owes() and (desk.dirty() or screen.behind()):
             timeout = 0
         _ = poll(Span(ready), timeout)
@@ -91,7 +100,17 @@ def main() raises:
                     act(desk, bindings, taken[1].value())
                 if not taken[0]:
                     desk.route(record.copy())
-            if typed != 0 or len(bindings.typed) != 0:
+            if len(bindings.typed) == 0:
+                panel_due = 0
+                if typed != 0:
+                    panel(desk, List[String](), font)  # The sequence ended: the panel goes.
+            elif desk.panel >= 0:
+                panel(desk, bindings.panel(), font)  # Shown: it follows the sequence.
+            elif panel_due == 0:
+                panel_due = Int(perf_counter_ns()) + PANEL_DELAY_NS
+        if panel_due != 0 and Int(perf_counter_ns()) >= panel_due:
+            panel_due = 0
+            if len(bindings.typed) != 0:
                 panel(desk, bindings.panel(), font)
         changes.clear()
         manager.changes(changes)

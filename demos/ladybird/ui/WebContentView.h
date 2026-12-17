@@ -42,6 +42,8 @@ public:
 
     // A new bitmap to show (the window draws its next frame).
     Function<void()> on_paint;
+    // WebContent has painted the page once.
+    bool painted() const { return m_painted > 1; }
 
 private:
     virtual Web::DevicePixelSize viewport_size() const override;

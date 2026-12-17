@@ -118,6 +118,7 @@ private:
     bool m_dirty { true };
     bool m_drawing { false };  // In a frame: a change under it (a tab the menu opened) waits for the next.
     bool m_shown { true };
+    bool m_hide_once_painted { false };  // Hidden before its page painted: hidden once it has.
     bool m_page_pressed { false };  // A press on the page: its release is the page's too.
     int m_pointer_y { 0 };
     bool m_pointer_on_chrome { false };

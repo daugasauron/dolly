@@ -154,8 +154,13 @@ void BrowserWindow::hook(WebContentView& page)
 {
     auto* view = &page;
     page.on_paint = [this, view] {
-        if (is_current(*view))
-            changed();
+        if (!is_current(*view))
+            return;
+        if (m_hide_once_painted) {
+            m_hide_once_painted = false;
+            view->set_system_visibility_state(Web::HTML::VisibilityState::Hidden);
+        }
+        changed();
     };
     page.on_title_change = [this, view](Utf16String const& title) {
         auto index = index_of(*view);
@@ -419,9 +424,12 @@ void BrowserWindow::read_records()
                 break;
             case SHOWN:
                 // A page hidden (its window on another workspace) is not painted, as a browser's
-                // background tab.
+                // background tab; but once painted first, so that a window placed on a workspace
+                // not shown (cher's `place`) shows its page the moment that workspace is.
                 m_shown = record.action != 0;
-                view().set_system_visibility_state(m_shown ? Web::HTML::VisibilityState::Visible : Web::HTML::VisibilityState::Hidden);
+                m_hide_once_painted = !m_shown && !view().painted();
+                if (!m_hide_once_painted)
+                    view().set_system_visibility_state(m_shown ? Web::HTML::VisibilityState::Visible : Web::HTML::VisibilityState::Hidden);
                 break;
             case POINTER:
                 pointer(record);
