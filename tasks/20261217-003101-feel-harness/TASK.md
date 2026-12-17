@@ -47,11 +47,16 @@ reniced +10, load 14-23; each pair back to back):
 | control | Chrome | 44.4% | 33.3 / 41 / 41.7 / 41.8 ms | 60 / 69.4 ms | 59.5 / - |
 | cher (imgui-whitney) | Chrome | 38.5% | 34.4 / 66.9 / 76.3 / 82.8 ms | 91.7 / 131.6 ms | 55.7 / 65.6 |
 
-Not yet a baseline: the load, and the control is beaten by cher in Firefox (N3 60 against 28 ms), so
-the control is not yet "the best the browser gives": its Worker draws at its own animation frame
-after the message, likely a frame more. Next: the control draws on the message (no rAF wait), then
-the tool's own checks on a quiet machine (after round 16): the control at least 99% N1, three
-repeats within 2 points.
+Not yet a baseline: the load, and the control was beaten by cher in Firefox (N3 60 against 28 ms).
+The control now draws each position as it comes (no wait for its Worker's animation frame): Firefox
+77.8% N1, N3 44.4 / 49.9 ms; Chrome 45.7%, N3 60.1 / 70.3 ms (load 15-17). cher still beats it in
+Firefox, which points at the display, not at Dolly: Xvfb has no vertical sync, and Firefox's readback
+present (the only path that shows WebGPU on Xvfb) puts each finished present on the X screen as it
+lands, so a program that presents twice a frame (cher does: the plan's P1) shows more places there
+than a 60 Hz screen would. On this display Firefox's N1 and N3 favour double presents; Chrome's do
+not (cher 38.5% against the control's 45.7%). Next: the tool's own checks on a quiet machine (after
+round 16): the control at least 99% N1, three repeats within 2 points; and a view of how Firefox
+shows frames on a real screen, which only the owner's display has.
 
 ## Why
 
