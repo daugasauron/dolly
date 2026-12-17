@@ -11,7 +11,7 @@ device specific code (GPU) to use DeviceContext from mojo, so the same core can 
 on CPU with heavy SIMD use. And in the future it should be possible to add separate accelerators by
 just implementing the devicecontext."
 
-Then (09:55): "I was thinking this kind of code goes into tina, and then aretha uses it from
+Then (09:53): "I was thinking this kind of code goes into tina, and then aretha uses it from
 there." So the device code (choosing the device, its buffers and images, launching a kernel, a
 surface, a present, the kernels' shared pieces) is tina's, the library's (tina already holds the
 leases and is meant for compute kernels with a CPU+SIMD and a GPU path); aretha's compose is a user
