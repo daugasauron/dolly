@@ -176,12 +176,18 @@ struct Terminal(Movable):
     ) raises -> Bool:
         """The rows changed since the last frame (`every`: all of them, for a window painted whole,
         whether the terminal counts them changed or not), their cells, and the cursor; False where
-        nothing changed. The render state is then clean."""
+        nothing changed. A cursor that only moved (Neovim's past a space it typed, no cell written) is
+        a change with no rows. The render state is then clean."""
         _ = external_call["ghostty_render_state_update", Int32](self.state, self.handle)
         var word = Int32(0)
         _ = external_call["ghostty_render_state_get", Int32](self.state, _STATE_DIRTY, Pointer(to=word))
         if word == 0 and not every:
-            return False
+            var now = self.cursor(cursor_colour)
+            if now.column == cursor.column and now.row == cursor.row and now.style == cursor.style:
+                return False
+            cursor = now
+            _ = external_call["ghostty_render_state_clean", Int32](self.state)
+            return True
         _ = external_call["ghostty_render_state_get", Int32](self.state, _STATE_ROW_ITERATOR, Pointer(to=self.rows))
         var colour = List[UInt8](length=4, fill=0)
         var style = List[UInt8](length=16, fill=0)
@@ -243,15 +249,20 @@ struct Terminal(Movable):
                 row.append(Cell(text, fg, bg, marks, mark))
             dirty.append(Int(y))
             lines.append(row^)
+        cursor = self.cursor(cursor_colour)
+        _ = external_call["ghostty_render_state_clean", Int32](self.state)
+        return True
+
+    def cursor(self, colour: UInt32) -> Cursor:
+        """Where the render state has the cursor: its row -1 where it is hidden or out of view."""
         var shown = False
         _ = external_call["ghostty_render_state_get", Int32](self.state, _STATE_CURSOR_IN_VIEW, Pointer(to=shown))
         var visible = False
         _ = external_call["ghostty_render_state_get", Int32](self.state, _STATE_CURSOR_VISIBLE, Pointer(to=visible))
         var x = UInt16(0)
+        var y = UInt16(0)
         var kind = Int32(BLOCK)
         _ = external_call["ghostty_render_state_get", Int32](self.state, _STATE_CURSOR_X, Pointer(to=x))
         _ = external_call["ghostty_render_state_get", Int32](self.state, _STATE_CURSOR_Y, Pointer(to=y))
         _ = external_call["ghostty_render_state_get", Int32](self.state, _STATE_CURSOR_STYLE, Pointer(to=kind))
-        cursor = Cursor(Int(x), Int(y) if shown and visible else -1, Int(kind), cursor_colour)
-        _ = external_call["ghostty_render_state_clean", Int32](self.state)
-        return True
+        return Cursor(Int(x), Int(y) if shown and visible else -1, Int(kind), colour)

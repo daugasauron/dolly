@@ -121,6 +121,35 @@ for (const browser of browsers) await demoTest("mojo terminal", { image: "system
     assert.ok(Date.now() < deadline, "a hold the program never ended was not let go");
   }
   await sleep(4000);
+  // A cursor that only moves, no cell written (Neovim's past a space typed in its command line), is
+  // shown where it went: the accent's pixels on the top row's right, none at its start.
+  const accent = [0xf2, 0xd4, 0x5c];
+  const cursorSides = async () => {
+    const bounds = await page.evaluate(() => { const { left, top, width } = document.querySelector("#display").getBoundingClientRect(); return { left, top, width }; });
+    const png = (await page.screenshot({ clip: { x: bounds.left, y: bounds.top, width: Math.min(bounds.width, 400), height: 30 } })).toString("base64");
+    return page.evaluate(async ([png, colour]) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${png}`;
+      await image.decode();
+      const context = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height }).getContext("2d");
+      context.drawImage(image, 0, 0);
+      const { data } = context.getImageData(0, 0, image.width, image.height);
+      const sides = [0, 0];
+      for (let at = 0; at < data.length; at += 4) {
+        if (!colour.every((value, channel) => Math.abs(data[at + channel] - value) < 24)) continue;
+        const x = at / 4 % image.width;
+        if (x < 100) sides[0]++;
+        else if (x >= 200) sides[1]++;
+      }
+      return sides;
+    }, [png, accent]);
+  };
+  await page.keyboard.type("printf '\\033[H\\033[2J'; sleep 0.5; printf '\\033[30C'; sleep 3");
+  await page.keyboard.press("Enter");
+  await sleep(2000);
+  const [leftOfRow, rightOfRow] = await cursorSides();
+  assert.ok(rightOfRow > 20 && leftOfRow < 20, `the cursor moved alone is not where it went: ${leftOfRow} at the row's start, ${rightOfRow} at 30`);
+  await sleep(2000);
   // A word alone on the top row, selected along it with the pointer: copied to /dev/clip, which the
   // page offers to the browser's clipboard; then pasted into a command with the paste chord.
   await page.keyboard.type("printf '\\033[H\\033[2J'; echo pasted-ok");
