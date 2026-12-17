@@ -21,7 +21,7 @@ from tina.device import Buffer, Device, read_words, words
 from tina.pixels import Rect, intersect, merged
 from tina.triangles import WORDS as TRIANGLE_WORDS, Triangle
 
-from .compose import WORDS, compose
+from .compose import MARGIN, WORDS, compose
 from .draws import FILL, IMAGE, MASK, OVER, TILE, TRIANGLE, Bins, Draw
 
 comptime _AT_FDCWD: Int32 = -100
@@ -43,7 +43,7 @@ struct Compositor(Movable):
     var height: Int
     var screen: Buffer  # A row after another.
     var pixels: Buffer  # The images', each at its offset.
-    var coverage: Buffer  # The masks', four bytes a word, each at its offset in words.
+    var coverage: Buffer  # The masks', four bytes a word, each at MARGIN plus its offset in words.
     var lists: List[Buffer]  # A frame's draws, pieces, bins and triangles.
     var capacity: List[Int]  # Of pixels, coverage, then the lists, in words.
     var images: List[List[UInt32]]  # Each memory image's pixels, which go up as they change.
@@ -78,7 +78,7 @@ struct Compositor(Movable):
         self.capacity = [1 << 20, 1 << 14, WORDS * 64, 2048, 4096, TRIANGLE_WORDS * 64]
         self.screen = device.buffer(width * height)
         self.pixels = device.buffer(self.capacity[0])
-        self.coverage = device.buffer(self.capacity[1])
+        self.coverage = device.buffer(self.capacity[1] + 2 * MARGIN)
         self.lists = List[Buffer]()
         for which in range(4):
             self.lists.append(device.buffer(self.capacity[2 + which]))
@@ -291,7 +291,7 @@ struct Compositor(Movable):
             self._write_mask(mask, 0, self.mask_sizes[mask][1])
             return
         self.capacity[1] = max(self.capacity[1] * 2, self.capacity[1] + need)
-        self.coverage = self.device.buffer(self.capacity[1])
+        self.coverage = self.device.buffer(self.capacity[1] + 2 * MARGIN)
         for i in range(len(self.mask_at)):
             self.mask_at[i] = -1
         for i in range(len(self.mask_sizes)):
@@ -311,7 +311,7 @@ struct Compositor(Movable):
             src=self.masks[mask].unsafe_ptr().unsafe_offset(first * 4),
             count=min(last * 4, bytes) - first * 4,
         )
-        self.device.write(self.coverage, self.mask_at[mask] + first, packed.unsafe_ptr().as_imm(), last - first)
+        self.device.write(self.coverage, MARGIN + self.mask_at[mask] + first, packed.unsafe_ptr().as_imm(), last - first)
 
     def draw(mut self, draws: List[Draw], damage: List[Rect], triangles: List[Triangle] = List[Triangle]()) raises:
         """The draws, bottom to top, over the damage; a TRIANGLE draw names one of `triangles`. One
@@ -350,7 +350,7 @@ struct Compositor(Movable):
         self._up(_BINS, listed)
         self._up(_TRIANGLES, corners)
         self.device.submit[compose, lanes=TILE](
-            len(bins.pieces) * TILE, TILE, words(self.screen), read_words(self.pixels), read_words(self.coverage),
+            len(bins.pieces) * TILE, 1, words(self.screen), read_words(self.pixels), read_words(self.coverage),
             read_words(self.lists[_DRAWS]), read_words(self.lists[_PIECES]), read_words(self.lists[_BINS]),
             read_words(self.lists[_TRIANGLES]), Int32(self.width),
         )
@@ -369,7 +369,7 @@ struct Compositor(Movable):
         var colour = d.colour
         if d.kind == MASK:
             size = self.mask_sizes[Int(d.source)]
-            offset = self.mask_at[Int(d.source)] * 4 + Int(d.from_y) * size[0] + Int(d.from_x)
+            offset = (MARGIN + self.mask_at[Int(d.source)]) * 4 + Int(d.from_y) * size[0] + Int(d.from_x)
         elif d.kind == TRIANGLE:
             colour = UInt32(d.from_x)  # Its number in the frame's triangles.
             if d.source >= 0:

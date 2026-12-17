@@ -2,13 +2,15 @@
 submit on the compositor's device (`tina.device`), whichever it is.
 
 A frame's damage is cut by tiles of `draws.TILE` pixels into pieces, and the kernel runs over them
-side by side: the piece of a point is its column // TILE, and its pixel in the screen the piece's.
-Each pixel is composed from its piece's bin, from its tile's floor up (`draws.Bins`), with tina's
-pixel functions: a call's lanes (a tile's row, or part of it) together, a lane outside the piece or
-a draw left as it is.
+side by side, one grid row: the piece of a point is its column // TILE, and a call draws its columns
+of the piece in each of the piece's rows. Each pixel is composed from its piece's bin, from its
+tile's floor up (`draws.Bins`), a draw after another over the rows it reaches, with tina's pixel
+functions: a call's lanes (a tile's columns, or some of them) together, a lane outside the piece or
+a draw left as it is. A draw's words are read once a call, not once a row.
 
 Its buffers: images, words of one (`pixels`), and masks, bytes of another, four a word (`coverage`),
-each at an offset; a frame's draws, `WORDS` words each; its pieces, three each (its tile's column <<
+each at an offset, with `MARGIN` words readable either side of each (`tina.pixels.load_bytes`); a
+frame's draws, `WORDS` words each; its pieces, three each (its tile's column <<
 16 | row; its rectangle in the tile, left | top << 8 | right << 16 | bottom << 24; where its bin
 ends); its bins, the draws' places, a piece's after another's; and its triangles (`tina.triangles`).
 """
@@ -16,7 +18,7 @@ ends); its bins, the draws' places, a piece's after another's; and its triangles
 from std.memory import bitcast
 
 from tina.device import ReadWords, Words
-from tina.pixels import Columns, Lanes, Pixels, columns, gather, gather_bytes, load, mask, over, store
+from tina.pixels import Columns, Lanes, Pixels, columns, gather, load, load_bytes, mask, over, store
 from tina.triangles import WORDS as TRIANGLE_WORDS, Triangle, covered, shade
 
 from .draws import FILL, IMAGE, MASK, TILE, TRIANGLE
@@ -25,6 +27,7 @@ from .draws import FILL, IMAGE, MASK, TILE, TRIANGLE
 # its point, in bytes), colour, its source's width << 16 | height (an image's or a mask's), and where
 # it shows (its rectangle inside its clip): x, y, width, height.
 comptime WORDS = 12
+comptime MARGIN = 4  # Words of the coverage buffer kept readable before and after its masks.
 
 
 @always_inline
@@ -38,13 +41,22 @@ def _signed(words: ReadWords, at: Int) -> Int:
 
 
 @always_inline
-def _shows[width: Int](draws: ReadWords, draw: Int, column: Columns[width], row: Int) -> Lanes[width]:
-    """Which lanes the draw shows at: inside its rectangle and its clip."""
+def _span(draws: ReadWords, draw: Int, first: Int, width: Int) -> Int:
+    """How much of a call's lanes (`width` from column `first`) the draw's columns reach, inside its
+    rectangle and its clip: 0 none, 1 some, 2 all."""
     var base = draw * WORDS
-    var x = column - Int32(_signed(draws, base + 8))
-    var y = row - _signed(draws, base + 9)
-    var in_row = y >= 0 and y < _word(draws, base + 11)
-    return x.ge(0) & x.lt(Int32(_word(draws, base + 10))) & Lanes[width](fill=in_row)
+    var at = first - _signed(draws, base + 8)
+    var shown = _word(draws, base + 10)
+    if at + width <= 0 or at >= shown:
+        return 0
+    return 2 if at >= 0 and at + width <= shown else 1
+
+
+@always_inline
+def _lanes[width: Int](draws: ReadWords, draw: Int, first: Int) -> Lanes[width]:
+    """The lanes the draw shows at, of a call it shows at some of (`_span` 1)."""
+    var at = columns[width](first - _signed(draws, draw * WORDS + 8))
+    return at.ge(0) & at.lt(Int32(_word(draws, draw * WORDS + 10)))
 
 
 @always_inline
@@ -79,32 +91,41 @@ def compose[width: Int](
     x: Int, y: Int, screen: Words, pixels: ReadWords, coverage: ReadWords, draws: ReadWords, pieces: ReadWords,
     bins: ReadWords, triangles: ReadWords, stride: Int32,
 ):
-    """The pixels of row `y` of piece `x // TILE`, from `x % TILE` on: `width` of them."""
+    """The pixels of piece `x // TILE` from its column `x % TILE` on, `width` of them, in each of its
+    rows (the grid has one row): each draw of its bin over the rows it reaches, bottom to top."""
     var piece = x // TILE
     var tile = _word(pieces, piece * 3)
     var inside = _word(pieces, piece * 3 + 1)
     var end = _word(pieces, piece * 3 + 2)
     var begin = _word(pieces, piece * 3 - 1) if piece > 0 else 0
-    var local = columns[width](x - piece * TILE)
-    var lanes = local.ge(Int32(inside & 0xFF)) & local.lt(Int32((inside >> 16) & 0xFF))
-    lanes &= Lanes[width](fill=y >= (inside >> 8) & 0xFF and y < inside >> 24)
-    if not lanes.reduce_or():
+    var local = x - piece * TILE
+    var left = inside & 0xFF
+    var right = (inside >> 16) & 0xFF
+    if local + width <= left or local >= right:
         return  # Outside the damage: left as it is.
-    var first = (tile >> 16) * TILE + x - piece * TILE
+    var top = (inside >> 8) & 0xFF
+    var bottom = inside >> 24
+    # The lanes inside the damage: all of them but at a piece's edge, where a mask says which.
+    var whole = left <= local and local + width <= right
+    var lanes = Lanes[width](fill=True)
+    if not whole:
+        var at = columns[width](local)
+        lanes = at.ge(Int32(left)) & at.lt(Int32(right))
+    var first = (tile >> 16) * TILE + local
     var column = columns[width](first)
-    var row = (tile & 0xFFFF) * TILE + y
-    # The bin starts at its tile's floor: under an opaque first draw over all the lanes, the screen
-    # is not read.
-    var at = row * Int(stride) + first
-    var floor = _word(bins, begin)
-    var floored = _opaque(draws, floor) and (_shows(draws, floor, column, row) | ~lanes).reduce_and()
-    var pixel = Pixels[width](0) if floored else load(screen, at, lanes)
+    var origin = (tile & 0xFFFF) * TILE  # The piece's first row on the screen.
     for listed in range(begin, end):
         var draw = _word(bins, listed)
-        var shows = lanes & _shows(draws, draw, column, row)
-        if not shows.reduce_or():
-            continue
         var base = draw * WORDS
+        var span = _span(draws, draw, first, width)
+        var from_row = max(top, _signed(draws, base + 9) - origin)
+        var to_row = min(bottom, _signed(draws, base + 9) + _word(draws, base + 11) - origin)
+        if span == 0 or from_row >= to_row:
+            continue
+        var all = span == 2 and whole
+        var shows = lanes if span == 2 else lanes & _lanes[width](draws, draw, first)
+        if not all and not shows.reduce_or():
+            continue
         var kind = _word(draws, base)
         var dx = _signed(draws, base + 1)
         var dy = _signed(draws, base + 2)
@@ -112,33 +133,58 @@ def compose[width: Int](
         var colour = UInt32(_word(draws, base + 6))
         var source_width = _word(draws, base + 7) >> 16
         var source_height = _word(draws, base + 7) & 0xFFFF
-        var drawn: Pixels[width]
+        var draw_width = _word(draws, base + 3)
+        var draw_height = _word(draws, base + 4)
+        # Each kind its own loop over the rows, what it needs read once. An opaque draw over all
+        # the lanes replaces them: the screen under it is not read.
         if kind == Int(FILL):
-            drawn = Pixels[width](colour)
+            var replaces = all and colour >> 24 == 0xFF
+            for r in range(from_row, to_row):
+                var at = (origin + r) * Int(stride) + first
+                if replaces:
+                    store(screen, at, Pixels[width](colour), lanes)
+                else:
+                    store(screen, at, shows.select(Pixels[width](colour), load(screen, at, lanes)), lanes)
         elif kind == Int(MASK):
-            var byte = Int32(offset + (row - dy) * source_width) + column - Int32(dx)
-            drawn = mask[width](gather_bytes(coverage, byte, shows), colour, pixel)
+            for r in range(from_row, to_row):
+                var row = origin + r
+                var at = row * Int(stride) + first
+                var pixel = load(screen, at, lanes)
+                var byte = offset + (row - dy) * source_width + first - dx
+                var drawn = mask[width](load_bytes(coverage, byte, shows), colour, pixel)
+                store(screen, at, drawn if all else shows.select(drawn, pixel), lanes)
         elif kind == Int(TRIANGLE):
             var t = _triangle(triangles, Int(colour))
-            var c = covered[width](t, column, Int32(row))
-            if not (shows & c.inside).reduce_or():
-                continue
-            var texel = Pixels[width](0xFFFFFFFF)
-            if source_width > 0:
-                var tx = c.u(t).cast[DType.int32]().clamp(0, Int32(source_width - 1))
-                var ty = c.v(t).cast[DType.int32]().clamp(0, Int32(source_height - 1))
-                texel = gather(pixels, Int32(offset) + ty * Int32(source_width) + tx, shows & c.inside)
-            drawn = shade[width](t, c, texel, pixel)
+            for r in range(from_row, to_row):
+                var row = origin + r
+                var c = covered[width](t, column, Int32(row))
+                var touched = shows & c.inside
+                if not touched.reduce_or():
+                    continue
+                var at = row * Int(stride) + first
+                var pixel = load(screen, at, lanes)
+                var texel = Pixels[width](0xFFFFFFFF)
+                if source_width > 0:
+                    var tx = c.u(t).cast[DType.int32]().clamp(0, Int32(source_width - 1))
+                    var ty = c.v(t).cast[DType.int32]().clamp(0, Int32(source_height - 1))
+                    texel = gather(pixels, Int32(offset) + ty * Int32(source_width) + tx, touched)
+                store(screen, at, shows.select(shade[width](t, c, texel, pixel), pixel), lanes)
         else:
             # The nearest source pixel: a row of the source along the lanes where of the draw's size.
-            var draw_width = _word(draws, base + 3)
-            var from_y = (row - dy) * source_height // _word(draws, base + 4)
-            var source: Pixels[width]
-            if draw_width == source_width and shows.reduce_and():
-                source = pixels.unsafe_offset(offset + from_y * source_width + first - dx).unsafe_load[width=width]()
-            else:
-                var from_x = (column - Int32(dx)) * Int32(source_width) // Int32(draw_width)
-                source = gather(pixels, Int32(offset + from_y * source_width) + from_x, shows)
-            drawn = source if kind == Int(IMAGE) else over[width](source, pixel)
-        pixel = shows.select(drawn, pixel)
-    store(screen, at, pixel, lanes)
+            var copied = draw_width == source_width and all
+            var from_x = (column - Int32(dx)) * Int32(source_width) // Int32(draw_width)
+            for r in range(from_row, to_row):
+                var row = origin + r
+                var at = row * Int(stride) + first
+                var source_row = offset + (row - dy) * source_height // draw_height * source_width
+                var source: Pixels[width]
+                if copied:
+                    source = pixels.unsafe_offset(source_row + first - dx).unsafe_load[width=width]()
+                else:
+                    source = gather(pixels, Int32(source_row) + from_x, shows)
+                if kind == Int(IMAGE) and all:
+                    store(screen, at, source, lanes)
+                    continue
+                var pixel = load(screen, at, lanes)
+                var drawn = source if kind == Int(IMAGE) else over[width](source, pixel)
+                store(screen, at, drawn if all else shows.select(drawn, pixel), lanes)

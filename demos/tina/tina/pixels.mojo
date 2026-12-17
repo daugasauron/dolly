@@ -39,6 +39,9 @@ def load[width: Int](words: Pointer[UInt32, _], at: Int, inside: Lanes[width]) -
     comptime if width == 1:
         return words.unsafe_offset(at)[] if inside[0] else 0
     else:
+        # Whole where every lane is inside: WebAssembly has no masked loads, each lane a branch.
+        if inside.reduce_and():
+            return words.unsafe_offset(at).unsafe_load[width=width]()
         return masked_load[width](words.unsafe_offset(at), inside, Pixels[width](0))
 
 
@@ -52,11 +55,14 @@ def gather[width: Int](words: Pointer[UInt32, _], at: Columns[width], inside: La
 
 
 @always_inline
-def gather_bytes[width: Int](words: Pointer[UInt32, _], at: Columns[width], inside: Lanes[width]) -> SIMD[DType.uint8, width]:
-    """Each lane's byte at its own place where `inside`, 0 elsewhere: bytes kept four a word, the
-    first in the low byte (an accelerator may store no single bytes)."""
-    var word = gather(words, at >> 2, inside)
-    return ((word >> ((at & 3) * 8).cast[DType.uint32]()) & 0xFF).cast[DType.uint8]()
+def load_bytes[width: Int](words: Pointer[UInt32, _], at: Int, inside: Lanes[width]) -> SIMD[DType.uint8, width]:
+    """The bytes from byte `at` on where `inside`, 0 elsewhere; bytes kept four a word, the first in
+    the low byte (an accelerator may load no single bytes). The `width` bytes are read in one load,
+    the lanes outside too: the words keep `width` bytes readable either side of what lies inside."""
+    comptime if width == 1:
+        return ((words.unsafe_offset(at >> 2)[] >> UInt32((at & 3) * 8)) & 0xFF).cast[DType.uint8]() if inside[0] else 0
+    else:
+        return inside.select(words.unsafe_bitcast[UInt8]().unsafe_offset(at).unsafe_load[width=width](), SIMD[DType.uint8, width](0))
 
 
 @always_inline
@@ -66,7 +72,10 @@ def store[width: Int](words: MutPointer[UInt32, _], at: Int, value: Pixels[width
         if inside[0]:
             words.unsafe_offset(at)[] = value[0]
     else:
-        masked_store[width](value, words.unsafe_offset(at), inside)
+        if inside.reduce_and():
+            words.unsafe_offset(at).unsafe_store[width=width](value)
+        else:
+            masked_store[width](value, words.unsafe_offset(at), inside)
 
 
 @inline(.always)
