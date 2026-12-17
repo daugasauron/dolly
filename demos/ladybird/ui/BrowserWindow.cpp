@@ -4,6 +4,7 @@
 
 #include <AK/StringBuilder.h>
 #include <AK/Utf8View.h>
+#include <AK/WeakPtr.h>
 #include <LibCore/EventLoop.h>
 #include <LibGfx/Cursor.h>
 #include <LibWeb/HTML/SelectedFile.h>
@@ -236,7 +237,7 @@ void BrowserWindow::hook(WebContentView& page)
         changed();
     };
     // No file or colour dialog here: the page hears that none was chosen.
-    page.on_request_file_picker = [view](auto const&, auto) { view->file_picker_closed({}); };
+    page.on_request_file_picker = [view](Web::HTML::FileFilter const&, Web::HTML::AllowMultipleFiles) { view->file_picker_closed({}); };
     page.on_request_color_picker = [view](Color) { view->color_picker_update({}, Web::HTML::ColorPickerUpdateState::Closed); };
     for (auto* menu : { &page.page_context_menu(), &page.link_context_menu(), &page.image_context_menu(), &page.media_context_menu() }) {
         menu->on_activation = [this, view, menu](Gfx::IntPoint position) {
