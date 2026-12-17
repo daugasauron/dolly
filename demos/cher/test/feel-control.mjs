@@ -1,8 +1,9 @@
 // feel-control.html's Worker: the bar (345 by 20 pixels at y 200, ImGui's active title colour) at
-// the left edge the page posts, drawn once a frame when it moved.
+// the left edge the page posts, drawn as each position comes: the browser shows the last one drawn
+// before its frame, the least delay it allows.
 // The handler is set at once, the device made meanwhile: the page's first message is the canvas.
 const ready = navigator.gpu.requestAdapter().then(adapter => adapter.requestDevice());
-let device, canvas, context, pipeline, left = 100, moved = true;
+let device, canvas, context, pipeline, left = 100;
 
 const shader = `
 @vertex fn corner(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
@@ -23,14 +24,6 @@ function draw() {
   device.queue.submit([encoder.finish()]);
 }
 
-function frame() {
-  if (moved) {
-    moved = false;
-    draw();
-  }
-  requestAnimationFrame(frame);
-}
-
 onmessage = async ({ data }) => {
   if (data.canvas) {
     device = await ready;
@@ -41,10 +34,10 @@ onmessage = async ({ data }) => {
     const module = device.createShaderModule({ code: shader });
     pipeline = device.createRenderPipeline({ layout: "auto", vertex: { module, entryPoint: "corner" },
       fragment: { module, entryPoint: "colour", targets: [{ format }] } });
-    requestAnimationFrame(frame);
+    draw();
     postMessage("ready");
     return;
   }
   left = data.left;
-  moved = true;
+  if (pipeline) draw();
 };
