@@ -583,8 +583,11 @@ void BrowserWindow::release_held()
 
 void BrowserWindow::changed()
 {
+    // Hidden (its workspace not shown), the manager shows none of its frames and tells it no FRAME:
+    // it draws as things change (rarely: a hidden page does not paint), so that the window holds
+    // its page when its workspace is shown.
     m_dirty = true;
-    if (!m_waiting && !m_drawing)
+    if ((!m_waiting || !m_shown) && !m_drawing)
         draw_frame();
 }
 

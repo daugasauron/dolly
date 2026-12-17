@@ -120,14 +120,18 @@ void WebContentView::draw()
         size = m_backup_bitmap_size.to_type<int>();
     }
     auto background = whitney_colour(page_background_color());
-    if (!bitmap || size.is_empty()) {
+    if (bitmap && !size.is_empty()) {
+        size = { min(size.width(), bitmap->width()), min(size.height(), bitmap->height()) };
+        if (m_uploaded != m_painted || size != m_image_size) {
+            upload(*bitmap, size);
+            m_uploaded = m_painted;
+        }
+    } else if (m_image >= 0 && !m_image_size.is_empty()) {
+        // None to show (a page shown again, painting): the last one taken up, until the next.
+        size = m_image_size;
+    } else {
         whitney_fill(m_window, 0, m_top, m_viewport_size.width(), m_viewport_size.height(), background);
         return;
-    }
-    size = { min(size.width(), bitmap->width()), min(size.height(), bitmap->height()) };
-    if (m_uploaded != m_painted || size != m_image_size) {
-        upload(*bitmap, size);
-        m_uploaded = m_painted;
     }
     whitney_blit(m_window, 0, m_top, size.width(), size.height(), m_image, 0);
     if (size.width() < m_viewport_size.width())
