@@ -179,9 +179,12 @@ Steps 1 to 3 natively (12:20, laneb-win 9fef11ac7, d4f7cb0a6):
   body per device; `submit` adds nothing, a plain fill through it runs at memory speed); two submits
   are two passes, which the compiler does not merge, so aretha composes by calling tina's
   functions inside its kernel.
-- Next: cher's set built on it (unit cher-core-build), then in Dolly: tina's device test on gpu@0 and
-  the CPU, cher and whitney browser tests with and without an adapter, the feel harness (after the
-  round's GPU stage).
+- In Dolly (12:35, laneb-win c6d6f11dc; cher's set rebuilt on it, served on 9157): tina's
+  test/device.mojo built in a session and run without an adapter: "checks passed on cpu" (the GPU
+  launch compiled to WGSL too; build/dc-probe/run-device.mjs, a copy in probes/); headless, both
+  browsers pass: whitney from C, imgui on whitney, the Mojo terminal, cher's workspaces on the CPU.
+  Left for after the round's GPU stage: the same with an adapter (device test on gpu@0, cher-browser,
+  surface, phone-shell, spaces, nest, workspaces, sdl-cher) and the feel harness.
 
 Baseline before the refactor (11:55, natively, x86 with the RTX 5070, laneb-win 67ae266cc; aretha's
 five tests, `mojo run -I . -I ../tina test/X.mojo` from demos/aretha, all pass): cpu ops (median us)
