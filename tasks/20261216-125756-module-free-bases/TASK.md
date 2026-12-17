@@ -202,6 +202,12 @@ library (`libghostty-vt.a`) from ghostty-build, a real input of theirs. Building
 the terminal beside it (work/evidence-2026-12-16/terminal-at-open-build.log), then the browser
 checks below.
 
+First check (17 December 09:50): `default` built with the terminal beside it (23 images, 48 min);
+its image and system-tools' hold no terminal file; opened from its route in Chrome it boots, the
+terminal draws, the shell runs and /usr/share/fonts and /etc/termcap are there (laid at open).
+Found by it and fixed (c3c5afea2): a host module imports its own copy of page/images.mjs, so the
+page gives display's Worker side the terminal's record in its configuration.
+
 The five programs that read the terminal's font "which every image has" (cher's text.c, cyndi,
 slopyard, system-monitor, amy-gui) read it at run time, in a session with display@0, where the
 laid terminal provides it; no build step reads it (measure 10).
