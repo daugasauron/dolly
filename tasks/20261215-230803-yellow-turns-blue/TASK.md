@@ -4,6 +4,13 @@
 
 "The blue/yellow thing is still there in firefox and it's a bit annoying tbh." (after trying cher)
 
+A lead (17 December 09:46): Firefox presents a WebGPU canvas by one of two paths, chosen by
+`dom.webgpu.allow-present-without-readback` (default true: the direct path, which the owner's
+Firefox takes). On Xvfb the direct path shows nothing; with the pref false (presenting through a
+readback) cher's canvas shows correctly. If the swap is the direct path's for an inactive window,
+the owner setting the pref to false in about:config (and reloading) makes the blue go away; that
+is the cheapest test of the lead, and only the owner's display can run it.
+
 ## The owner, 16 December 20:20: it happens when the browser's window loses the focus
 
 "I relized the blue things that I mentioned earlier seems to be when the browser window I'm running dolly
