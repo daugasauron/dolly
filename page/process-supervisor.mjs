@@ -724,13 +724,17 @@ export class DollyProcessSupervisor {
     // answered at once up to 16 times running, then behind the doorbells other threads rang: one
     // thread's flood holds the kernel from the others for 16 calls, not until it blocks (a
     // terminal's 4 MiB frame write waited 25 ms behind 8-byte writes to a pipe).
+    // A call it answers may end the thread (a signal it sent itself, its failure): disposed, the
+    // thread has no control and its doorbell is not waited on again.
     const fields = new Float64Array(control, callFieldsOffset, callFields.length), ring = (observed, started, streak) => {
+      if (thread.worker !== worker) return;
       const waited = Atomics.waitAsync(thread.control, controlWord.doorbell, observed);
       const answer = () => {
         if (thread.worker !== worker) return;
         if (!started && Atomics.load(thread.control, controlWord.started)) {
           started = true;
           this.#message(process, { type: "started", pid, tid: thread.tid }, thread);
+          if (thread.worker !== worker) return;
         }
         const sequence = Atomics.load(thread.control, controlWord.doorbell);
         // In callFields' order (process-control.mjs).
