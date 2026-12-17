@@ -48,8 +48,30 @@ Probes in probes/ beside this file.
   2.4-2.7 ms (11.5 ms the first, cold), the same values.
 So the one core is possible today in MAX's own terms: compute written as functions of an index and
 a SIMD width, launched through a `DeviceContext` by `elementwise` (or the like), never as a
-GPU-only kernel. Next: the same probe inside Dolly (Dolly's MAX, wasm64, its runtime one thread):
-whether its CPU device and `elementwise[target="cpu"]` exist there, and on gpu@0.
+GPU-only kernel. Inside Dolly (10:40-10:50, work/laneb-win's images on 9157's tree, a session with the max package,
+Chrome with the RTX 5070 on Xvfb; probes/run-in-dolly.mjs, copied under the tree's build/ to run):
+- `elementwise` on Dolly's GPU device: Dolly's mojo crashes compiling it ("INTERNAL ELABORATOR ERROR"
+  in max::algorithm::backend::gpu::elementwise::_GridStrideKernel, then "process failed:
+  unreachable").
+- `elementwise` on the CPU device: compiles, does not link: Dolly's Mojo runtime lacks
+  `AsyncRT_DeviceContext_enqueueHostFunctionRange` (MAX's CPU device launches through it) and the
+  Tracy and profiler hooks (`KGEN_CompilerRT_Tracy*`, `_RangeEnd`, `_ExternalProfilerAnnotationPop`).
+- probes/each.mojo, the launch done by the device layer itself, works: one function
+  `twice[width](i, a, c)`, launched on a GPU-like `DeviceContext` as a kernel through
+  `enqueue_function` (as aretha's kernels already are on gpu@0) and on the CPU by `vectorize[8]`:
+  correct on both; 1M floats CPU 565 us (native 236), GPU 62 ms for a first, cold launch (its WGSL
+  made then; native 87 us).
+  (On the way, a probe mistake worth keeping in mind: Mojo destroys a buffer after its last use, the
+  `unsafe_ptr()` call, so work done through the pointer afterwards read freed memory; Dolly's gpu@0
+  refused the kernel's pointer, "not into a live device buffer", and the CPU read a freed list.)
+
+Decision (mine, within the owner's rule): tina's device layer launches the core itself, through
+`DeviceContext` for every device that launches kernels (the GPU on gpu@0 today, an accelerator
+tomorrow) and by `vectorize` (SIMD) on the CPU; the core is written as functions of an index and a
+SIMD width. MAX's `elementwise` is not used until Dolly's MAX compiles and runs it (two gaps above,
+in demos/mojo: the GPU elaborator crash and the CPU device's runtime functions), which is a change
+to the max package (everything built on it rebuilds) and waits. Next: tina/device.mojo (the
+device, its buffers, the launch), its native test on both devices, then aretha's compose on it.
 
 ## Today (laneb-win 6bcaa1f17)
 
