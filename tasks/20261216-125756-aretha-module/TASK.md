@@ -31,6 +31,14 @@ not yet a fixed point), so feature/aretha-module is merged into round/seed-10 (6
 kernel, with the round's umask fix, is the pinned seed kernel (5a9e56fc, 7980383f4); the third run
 (work/night-2026-12-09/round16c.log) rebuilds every image with it and runs every suite. Close on its verdict.
 Evidence in work/evidence-2026-12-16/aretha (demos.txt, sdl.txt, core.txt, rerun.txt).
+The third run's suites FAILED (12:10, build/round/suites.log in work/night-1201; the GPU stage
+runs on): (1) test/dolly.artifacts.mjs "system snapshots are sealed to their visible recipe chain":
+its list of core images lacks `kernel` (Dollyfile-kernel, new in this round); (2)
+demos/cher/test/workspaces-browser.mjs launches a headed browser in the suites stage, where there is
+no display: it belongs in demos/run-browser-tests.mjs's `display` list beside cher's other tests;
+(3) demos/libc-test/test/libc-test-browser.mjs in Firefox: "host providers closed" (Chromium passed).
+Fixes on round/seed-10 once the round ends; each failed test 10 times alone, then the round again
+(seed and images from the cache).
 
 ## Where to work
 

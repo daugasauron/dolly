@@ -150,6 +150,39 @@ host, its own code). `Compositor.__init__` picks the GPU when `DeviceContext.num
   submit. Syntax-checked with the host's gcc; building max and cher's set (unit cher-max-build), then
   test/device.mojo inside Dolly on gpu@0 and the CPU.
 
+Steps 1 to 3 natively (12:20, laneb-win 9fef11ac7, d4f7cb0a6):
+- tina: `Device` (device.mojo: the accelerator or `Device(cpu=True)`; buffers, write, write_file
+  (pread straight into a CPU buffer), read, read_rect, copy, move (a scratch on an accelerator,
+  memmove on the CPU), fill, surfaces, present, `submit[kernel, lanes]` (a call's points inside an
+  aligned group of `lanes`, a tile's row)); pixels.mojo (moved from aretha, with Rect, intersect,
+  merged, and lane loads, gathers and stores: masked intrinsics for SIMD widths, a branch at width
+  1); triangles.mojo (moved); shown.mojo (`OnDisplay` from cher/screen.mojo and `show_in_window`
+  from whitney/window.mojo: present or surface where the device's buffers are shared, else rows).
+- aretha: compose.mojo, the frame's one kernel over the damage's pieces, composed from tina's pixel
+  functions; compositor.mojo one path (images, masks, screen on the device, rows taken up when a
+  frame draws an image); cpu.mojo and gpu.mojo deleted; tests by device (operations.mojo replaces
+  cpu.mojo, devices.mojo gpu.mojo).
+- cher, whitney, the terminal: no device branch; prints say the device's name. The rule's grep
+  (DeviceContext, DeviceBuffer, max.gpu, enqueue_, on_gpu, layout) over aretha, whitney and cher finds
+  nothing.
+- Natively everything passes, frames equal on cuda and the CPU: tina device, aretha's five,
+  whitney text, cher desk and phone desk. Times (pinned, machine loaded by the round): a whole frame
+  CPU 804 us (345 before), cuda 168 (222); glyphs whole CPU 5121 (7927), cuda 811 (1312); a line CPU
+  166 (203), cuda 122 (174); triangles CPU 2493 (7686), cuda 542 (903); whitney text whole CPU 3659,
+  cuda 816. The CPU's large plain fills and copies are slower: a full-screen fill 500 us against a
+  plain kernel's 50; measured, the cost is each call's chain of dependent loads (piece, bin, draw
+  words) for 16 pixels, not the SIMD, the stores (masked stores cost nothing here) or the reductions.
+  A per-call floor search removed (the bins already start at each tile's floor): 580 to 500 us.
+- The owner (12:00): "The important part with these kernels is that they are written in such a way
+  that the mojo compiler can optimize and merge them, that should work right?" Answered: inside one
+  kernel yes (tina's functions are inline and generic over width, aretha's compose calls them, one
+  body per device; `submit` adds nothing, a plain fill through it runs at memory speed); two submits
+  are two passes, which the compiler does not merge, so aretha composes by calling tina's
+  functions inside its kernel.
+- Next: cher's set built on it (unit cher-core-build), then in Dolly: tina's device test on gpu@0 and
+  the CPU, cher and whitney browser tests with and without an adapter, the feel harness (after the
+  round's GPU stage).
+
 Baseline before the refactor (11:55, natively, x86 with the RTX 5070, laneb-win 67ae266cc; aretha's
 five tests, `mojo run -I . -I ../tina test/X.mojo` from demos/aretha, all pass): cpu ops (median us)
 fill 63, copy2 168, over 168, thumb 61, masks 30; glyphs whole redrawn CPU 7927 / GPU 1312 us, a line
