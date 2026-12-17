@@ -1,8 +1,15 @@
 # Ladybird on whitney: a Dolly frontend in place of Qt, no X
 
 - STATUS: OPEN
-- PRIORITY: 500
+- PRIORITY: 650
 - TAGS: ladybird,whitney
+
+## The owner (17 December 2026, about 10:00)
+
+After the drag on imgui-whitney (Firefox 55 frames/s against SDL's 33): "This is a lot better. The
+next step is to get ladybird running on whitney on workspace 2." So this is the next step, in cher's
+image (demos/cher/Dollyfile-cher: the terminal on workspace 1, this browser on 2, nothing of SDL or
+X); its first steps are planned by Fable (work/fable-cher-plan/) before the work starts.
 
 ## State (16 December 2026, 22:03)
 
