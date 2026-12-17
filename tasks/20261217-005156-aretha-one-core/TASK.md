@@ -35,7 +35,7 @@ experiment. I think mojo gives a lot of flexibility here." (on aretha's first CP
 fill: "The fill must have some better solution? Does it even make sense to include it in this
 comparison?")
 
-## Measured (17 December 10:35, natively: work/mojo-native, Mojo 1.2.0, MAX 26.7, RTX 5070)
+## Measured (17 December 10:20, natively: work/mojo-native, Mojo 1.2.0, MAX 26.7, RTX 5070)
 
 Probes in probes/ beside this file.
 - kernel-launch.mojo: a kernel launched with `ctx.enqueue_function` runs on `DeviceContext()` (the
@@ -48,7 +48,7 @@ Probes in probes/ beside this file.
   2.4-2.7 ms (11.5 ms the first, cold), the same values.
 So the one core is possible today in MAX's own terms: compute written as functions of an index and
 a SIMD width, launched through a `DeviceContext` by `elementwise` (or the like), never as a
-GPU-only kernel. Inside Dolly (10:40-10:50, work/laneb-win's images on 9157's tree, a session with the max package,
+GPU-only kernel. Inside Dolly (10:21-10:26, work/laneb-win's images on 9157's tree, a session with the max package,
 Chrome with the RTX 5070 on Xvfb; probes/run-in-dolly.mjs, copied under the tree's build/ to run):
 - `elementwise` on Dolly's GPU device: Dolly's mojo crashes compiling it ("INTERNAL ELABORATOR ERROR"
   in max::algorithm::backend::gpu::elementwise::_GridStrideKernel, then "process failed:
