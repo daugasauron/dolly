@@ -22,6 +22,3 @@ leader+w+m+3 move 3 # to workspace 3
 leader+w+m+4 move 4 # to workspace 4
 # place TITLE WORKSPACE: a window whose title begins with TITLE opens there.
 place imgui-whitney 2
-place Dear 4
-place fingers 3
-place gpu-window 3

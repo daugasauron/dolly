@@ -22,7 +22,7 @@ The contract is in [docs/display.md](../../docs/display.md); the design is
 ## Images
 
 - `cher-build`: `cher`, `phone-shell` and `solo` in Mojo, and `launcher`.
-- `cher`: `cher` with the terminal, ImGui's demo, fingers, gpu-window and X.
+- `cher`: `cher` and its bar, the Mojo terminal on workspace 1, ImGui on whitney on 2.
 - `cher-phone`: `phone-shell` and the launcher, with the same programs as apps.
 
 Test: `npm run test:demos -- cher` ([`test/`](test/)).
