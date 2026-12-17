@@ -89,6 +89,20 @@ Two routes to "the CPU is a DeviceContext", weighed (11:30):
   launcher becomes it, aretha unchanged. That is the owner's words to the letter ("implementing
   the devicecontext"); it rebuilds max and what is built on it, so it waits for a batch.
 
+## The owner on the shape (17 December 11:34)
+
+"I want the kernels to be able to run on both CPU and GPU, depending on what device context launch
+them or how it's compiled, the main goal is that it's the same codebase. By doing that, the only
+thing other programs that depend on tina should need to do is like 'ctx = DeviceContext()',
+ctx.submit_kernel(some_tina_rendering_kernel, ...)' this is very simplified pseudo code".
+So: one codebase of kernels, compiled for the GPU or the CPU (SIMD), the device chosen by the
+context that launches them; a program's whole device code is making a context and submitting tina's
+kernels. What it takes (my answer, 11:35): kernels written as "the work of `width` elements at an
+index" (GPU: width 1 per thread; CPU: width 8-16, SIMD), launched by one submit of tina's; in Dolly
+tina's submit launches them itself until Dolly's DeviceContext has a CPU device (above). Open to
+the owner: whether the rendering kernels (aretha's compose) live in tina ("tina rendering kernel"),
+and that a program holding an opaque context fits "assume nothing about the accelerator".
+
 ## What "max" is here (the owner asked, 17 December 11:30: "What do you need max for? I was thinking it would be mainly mojo.")
 
 Not MAX the inference engine: since Mojo 1.2.0 Modular ships Mojo's GPU programming library in a
