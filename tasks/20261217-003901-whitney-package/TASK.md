@@ -4,9 +4,18 @@
 - PRIORITY: 652
 - TAGS: whitney,tina,ladybird,mojo
 
-## State (17 December 2026, 09:40)
+## State (17 December 2026, 11:27)
 
-Not started. Step 2 of `work/fable-cher-plan/PLAN.md`; under
+P7 answered (step 4): yes. demos/whitney/test/threaded.cpp (feature/cher-day), built in a session
+with Ladybird's flags (`c++ -std=c++23 -pthread -fno-exceptions -O2 ... -L. -lwhitney -lmojo-rt
+-lmojo-gpu -lm`, libwhitney.a from abi.mojo and glyphs.c as c-window-browser builds it) in a
+workbench with threads@0, run under solo (threaded-run.mjs beside this file, run from the tree's
+build/): it links and runs, 600 frames each, the other thread painting meanwhile:
+Chrome GPU path 885 paints, Chrome CPU path 603, Firefox GPU 670, Firefox CPU 604 (STATUS 0 in all
+four; Xvfb :160, 11:13-11:27). So Mojo's object lives in a threaded program; step 5 is not needed.
+Left: steps 1-3 (the package, the clip functions, whitney.h's comment).
+
+Was: not started. Step 2 of `work/fable-cher-plan/PLAN.md`; under
 `tasks/20261216-122005-ladybird-on-whitney`. Only `demos/whitney` and `demos/tina`; builds two
 small packages, no Ladybird.
 
