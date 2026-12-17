@@ -7,6 +7,7 @@
 leader `
 layout full
 leader+` pass # a backtick
+leader+r reload # this file again
 leader+w group workspace
 leader+w+1 workspace 1 # workspace 1
 leader+w+2 workspace 2 # workspace 2
