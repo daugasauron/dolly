@@ -39,6 +39,9 @@ struct Compositor(Movable):
     var images: List[List[UInt32]]
     var image_sizes: List[Tuple[Int, Int]]  # Width, height; (0, 0) a free number.
     var files: List[Int32]  # A file image's descriptor, or -1.
+    # On the GPU: the rows of each image that changed and are not up yet (top, bottom; (0, 0) none),
+    # taken up when a frame draws the image: a window not shown costs nothing.
+    var stale: List[Tuple[Int, Int]]
     var masks: List[List[UInt8]]
     var mask_sizes: List[Tuple[Int, Int]]
     var device: Optional[Resident]  # The GPU's, on its path.
@@ -50,6 +53,7 @@ struct Compositor(Movable):
         self.images = List[List[UInt32]]()
         self.image_sizes = List[Tuple[Int, Int]]()
         self.files = List[Int32]()
+        self.stale = List[Tuple[Int, Int]]()
         self.masks = List[List[UInt8]]()
         self.mask_sizes = List[Tuple[Int, Int]]()
         self.device = None
@@ -136,6 +140,7 @@ struct Compositor(Movable):
         self.images.append(List[UInt32]())
         self.image_sizes.append((0, 0))
         self.files.append(-1)
+        self.stale.append((0, 0))
         return len(self.images) - 1
 
     def image(mut self, width: Int, height: Int) raises -> Int:
@@ -188,12 +193,29 @@ struct Compositor(Movable):
             self.files[image] = -1
         self.images[image] = List[UInt32]()
         self.image_sizes[image] = (0, 0)
+        self.stale[image] = (0, 0)
 
     def rows_changed(mut self, image: Int, top: Int, rows: Int) raises:
         """A file or surface image's rows changed. The CPU reads a file's when it draws them; the GPU
-        takes them up here, a surface's from the GPU itself."""
+        takes them up when it next draws the image, a surface's from the GPU itself."""
         if self.device:
-            self._write_image(image, top, rows)
+            self._stale(image, top, rows)
+
+    def _stale(mut self, image: Int, top: Int, rows: Int):
+        """The image's rows from top changed and wait to go up."""
+        var bottom = min(top + rows, self.image_sizes[image][1])
+        if top < 0 or bottom <= top:
+            return
+        var was = self.stale[image]
+        self.stale[image] = (top, bottom) if was[1] == 0 else (min(was[0], top), max(was[1], bottom))
+
+    def _take_up(mut self, image: Int) raises:
+        """The image's changed rows up to the GPU, before a frame draws it."""
+        var rows = self.stale[image]
+        if rows[1] == 0:
+            return
+        self.stale[image] = (0, 0)
+        self._write_image(image, rows[0], rows[1] - rows[0])
 
     def write_rows(mut self, image: Int, top: Int, rows: Int, pixels: ImmPointer[UInt32, _]) raises:
         """The image's rows from top, each its width of pixels."""
@@ -203,7 +225,7 @@ struct Compositor(Movable):
             return
         unsafe_memcpy(dest=self.images[image].unsafe_ptr().unsafe_offset(top * width), src=pixels, count=count)
         if self.device:
-            self._write_image(image, top, count // width)
+            self._stale(image, top, count // width)
 
     def mask(mut self, width: Int, height: Int) raises -> Int:
         """A new mask of the size, uncovered; its number."""
@@ -312,6 +334,9 @@ struct Compositor(Movable):
         var listed = List[UInt32](capacity=len(bins.draws))
         for i in bins.draws:
             if sent[i] < 0:
+                var kind = draws[i].kind
+                if (kind == IMAGE or kind == OVER or kind == TRIANGLE) and draws[i].source >= 0:
+                    self._take_up(Int(draws[i].source))
                 sent[i] = len(words) // WORDS
                 self._encode(draws[i], words)
             listed.append(UInt32(sent[i]))
