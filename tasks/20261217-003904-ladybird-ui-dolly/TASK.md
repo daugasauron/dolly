@@ -24,6 +24,22 @@ history, inspect, debug, about), flat in the terminal's palette; one rebuild of 
 the new files and ImGui's library. The owner: "Ok sounds good. I want it to use Iosevka to match
 the rest of the environment." So ImGui's font is whitney's, Iosevka Term (whitney-fonts).
 
+The owner (about 17:25): "USE /demos/sdl2/Dollyfile-imgui why does this say sdl2?..." Because the
+imgui package was made for the SDL2 example: its libimgui.a held the SDL2 backends and it installed
+SDL2. Split (laneb-win): `imgui` (demos/imgui) is ImGui alone, no backend; `imgui-sdl2` (demos/sdl2)
+its SDL2 backends and imgui-demo, INSTALLing sdl2 and imgui. imgui-whitney, ladybird-whitney and
+imgui-x11 USE `imgui`; deep-hedger-build and cher-phone take `imgui-sdl2`.
+
+Being built (17:45): Chrome.cpp (the style, Ladybird's actions and menus as ImGui's), BrowserWindow
+(tabs: new, close, middle click, Ctrl+T/W/Tab/1-9, reopen; back, forward, reload, the address field,
+the bookmark star, the menu with Qt's items and LibWebView's menus; the bookmarks bar; find in page
+at the bottom; the page's context menus, <select> popups, alert/confirm/prompt; the link under the
+pointer), several windows (Ctrl+N). ImGui's backend keeps its state per context and draws without
+presenting (ImGui_ImplWhitney_DrawData). ladybird-stage.py link compiles every source of UI/Dolly as
+main.cpp's command, so a file added to the frontend needs no libraries' stage again (one rebuild of
+ladybird-libs now). Not done: a file picker (the page hears none chosen), a colour picker, the tab
+bar's drag reordering.
+
 ## State (17 December 2026, 16:13)
 
 Ladybird on whitney works (laneb-win adde33c04): demos/ladybird/test/ladybird-whitney-browser.mjs
