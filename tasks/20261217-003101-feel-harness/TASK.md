@@ -4,10 +4,40 @@
 - PRIORITY: 648
 - TAGS: cher,whitney,aretha,performance,tests
 
-## State (17 December 2026, 09:40)
+## State (17 December 2026, 10:00)
 
-Not started. Step 1 of `work/fable-cher-plan/PLAN.md`; under
+In progress on feature/cher-day (work/laneb-win, 4 files under demos/cher/test/: feel-measure.mjs,
+feel-pointer.py, feel-control.html, feel-control.mjs; committed as work in progress). Step 1 of the
+plan (`tasks/20261216-122005-ladybird-on-whitney/plan.md`); under
 `tasks/20261216-235134-cher-native-feel`. Touches only `demos/cher/test/`; rebuilds nothing.
+
+Done and checked:
+- The pointer is X's own (XTest through ctypes on libXtst, feel-pointer.py; xdotool is not
+  installed): 125 moves a second, measured 1,509 moves in 12.2 s.
+- The capture: ffmpeg x11grab of one screen row with `-draw_mouse 0`, measured 121.9 captures a
+  second, median 8.3 ms apart, each timed on arrival.
+- Firefox's WebGPU canvas shows on Xvfb only with `dom.webgpu.allow-present-without-readback`
+  false (the default, direct path, shows nothing there): the harness sets it.
+- The control (feel-control.html: a bar drawn with WebGPU in a Worker at the pointer) is measured.
+  Under the core round's load (23-37 on 16 cores) it is far from the 99% the plan asks, so no number
+  is a baseline yet:
+
+| target | browser | N1 | N2 median / p95 / p99 / worst | N3 median / p95 | page rAF/s | load (1 min) |
+| --- | --- | --- | --- | --- | --- | --- |
+| control | Chrome | 32.3% | 42.8 / 66.6 / 75 / 80.3 ms | 78.1 / 106.9 ms | 44.2 | 32 |
+| control | Chrome (round reniced +10) | 42-44% | 33.5 / 42 / 46 / 49-52 ms | 62-65 / 77 ms | 56-58 | 23-34 |
+| control | Firefox (round reniced +10) | 77-78% | 16.7 / 34 / 42 / 43-45 ms | 62 / 69 ms | 59.1 | 24-37 |
+
+  The round's processes were reniced to +10 (every thread; the CPU controller is not delegated to
+  user units, so no CPUWeight); Chrome on Xvfb stays near 43% even so.
+
+Open:
+- cher's drag measured nothing (the window's edge stayed put, N1 0.2%) in both browsers, though a
+  short probe of X input (xmask.py in the session scratchpad: press, ten moves 20 ms apart) moves
+  ImGui's window 90 px, X reporting the button held throughout. The harness's own sequence (press,
+  1 s at rest with moves at the same place, then 600 px/s) is what differs: find why.
+- The tool's own check (control at least 99% on a quiet machine, three repeats within 2 points)
+  waits for the round to end (late afternoon).
 
 ## Why
 
