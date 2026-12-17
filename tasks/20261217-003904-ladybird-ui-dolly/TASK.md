@@ -13,7 +13,8 @@ cher, a served page's red on the canvas, its viewport 1280x776 (the window less 
 a click at 640,376 (the centre less the chrome) with its count 1, the key KeyQ / q, the wheel's
 scroll, each in the page's title read from the window's ctl. Fixed on the way: the page made visible
 (it starts hidden; SHOWN after), Mojo's entry in its own archive member, compile errors; the test
-under cher (solo's sparse frames, finding 2 below). Left: 10 of 10 alone in each browser; the
+under cher (solo's sparse frames, finding 2 below). Alone (16:20-16:36, ladybird-alone.sh): Chrome
+10 of 10, Firefox 10 of 10, each run gpu@0 and the CPU. Left: the
 address line and keys (Ctrl+L, Enter, Alt+arrows) and the clipboard in the test; L1-L5 and the
 harness's scroll on it; Qt's package retired in its own task once this one holds.
 
