@@ -4,6 +4,27 @@
 - PRIORITY: 650
 - TAGS: ladybird,build,whitney
 
+
+## State (17 December 2026, 14:25)
+
+Under way on feature/cher-day (laneb-win 54bffe539 and after), for the whitney browser only (the Qt
+package keeps its one stage; its source pin changed with CMakeLists.txt and rebuilds in the next
+round, no sooner):
+- `Dollyfile-ladybird-libs` (TOOLCHAIN): FROM ladybird-deps, INSTALL rust and cargo (a toolchain
+  keeps what it installs, USE is a package's), source and vendor tars plus `ui-build.tar`
+  (ui/CMakeLists.txt as UI/Dolly/CMakeLists.txt and ladybird-stage.py); the tree moved to
+  /opt/ladybird-build before cmake (an image keeps nothing of /tmp), cargo's configuration rewritten
+  to the vendored crates there (in the source's .cargo too: a build script runs cargo from a
+  crate's directory; Dolly's sed has no -i); configured with `-DLADYBIRD_GUI_FRAMEWORK=Dolly`;
+  `ladybird-stage.py libs` builds every input of UI/Dolly/Ladybird but the frontend's objects,
+  then deletes the objects the archives hold.
+- `ladybird-stage.py link` (in ladybird-whitney): each frontend object by its own compile command,
+  then the link by its own, no ninja run (a snapshot's file times are not ninja's to judge).
+- The source staging stays reproducible: deps, skia, browser-deps and vendor tars byte-identical
+  after CMakeLists.txt changed (only source.tar.gz differs).
+- First build started 14:16 (unit ladybird-libs; two false starts: the upstreams.json entry, the
+  cargo path); the whitney browser and cher chained after it (unit lb-next).
+
 ## State (17 December 2026, 09:40)
 
 Not started. Step 4 of `work/fable-cher-plan/PLAN.md`; under

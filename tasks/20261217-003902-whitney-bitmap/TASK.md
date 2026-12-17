@@ -4,6 +4,20 @@
 - PRIORITY: 651
 - TAGS: whitney,aretha,ladybird,gpu,performance
 
+
+## State (17 December 2026, 14:25)
+
+Step 3 done on feature/cher-day (laneb-win 63568476b): an image has a format, RGBA (straight) or
+BGRA_PREMULTIPLIED (aretha's draws.mojo), set when it is made (`Compositor.image(w, h, format)`;
+`whitney_image_format(window, w, h, WHITNEY_BGRA_PREMULTIPLIED)`, whitney_image's callers unchanged).
+The order changes only where the one kernel reads a source (compose.mojo: tina's `swap_red_blue` on
+the loaded pixels; the format rides in the draw's kind word); a blit with alpha of a premultiplied
+image is premultiplied over (tina's `over_premultiplied`); an opaque one is a copy. No pass over the
+bitmap. Checked: aretha's operations (copied and over against a scalar reference) and devices (BGRA
+images copied, scaled and over, equal on cuda and the CPU) natively, and both on the CPU in Dolly.
+Steps 1-2 (the stand-in and its measurement) and 4-5 wait: the frontend (ladybird-ui-dolly) is the
+real program, measured on it instead.
+
 ## State (17 December 2026, 09:40)
 
 Not started. Step 3 of `work/fable-cher-plan/PLAN.md`; after

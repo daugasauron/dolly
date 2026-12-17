@@ -4,6 +4,24 @@
 - PRIORITY: 649
 - TAGS: ladybird,whitney,cher
 
+
+## State (17 December 2026, 14:25)
+
+The owner, 14:00: "Ok, the next step now is to show ladybird on workspace 2 drawn with whitney."
+Written (laneb-win 25fbef0ab, d0622e5b8), not yet compiled: demos/ladybird/ui/ main.cpp (helpers are
+threads: `_exit` after `execute`, as the Qt patch), Application (one window; clipboard through
+whitney_clip_read and whitney_clip_write; errors on stderr), BrowserWindow (whitney_open, `fill
+1`, whitney_fd in a Core::Notifier, RESIZE with its scale, FRAME pacing: a frame drawn when the last
+is shown; a chrome line in the terminal's palette with the address, quiet while loading; Ctrl+L
+edits it (Line), Enter loads through sanitize_url, Escape leaves it; Ctrl+R and F5 reload;
+Alt+Left/Right go back and forward; title and cursor to the manager), WebContentView (the front or
+backup bitmap into one BGRA premultiplied image, taken up only when WebContent painted since, rows
+packed where the pitch is wider; keys, TEXT, pointer with click counts, wheel in pixels, lines of 40
+and pages; Dark theme), Keys (DOM key and code to LibWeb's key codes), Line (the address line's
+editing). Its first test: demos/ladybird/test/ladybird-whitney-browser.mjs (under solo, gpu@0 and the
+CPU, both browsers). Known gap: whitney has no call to free an image, so a resize keeps the old one.
+Builds counted: none yet.
+
 ## State (17 December 2026, 09:40)
 
 Not started. Step 5 of `work/fable-cher-plan/PLAN.md`. The design is
