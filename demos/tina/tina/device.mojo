@@ -13,6 +13,7 @@ which device it is.
 """
 
 from std.algorithm import vectorize
+from std.os import getenv
 from std.builtin.device_passable import DevicePassable
 from std.ffi import external_call
 from std.math import ceildiv
@@ -46,6 +47,15 @@ def read_words(buffer: Buffer) -> ReadWords:
     return ReadWords(unsafe_from_address=Int(buffer.unsafe_ptr()))
 
 
+def chosen_cpu() -> Bool:
+    """~/.config/tina/device says `cpu`."""
+    try:
+        with open(getenv("HOME") + "/.config/tina/device", "r") as f:
+            return f.read().strip() == "cpu"
+    except:
+        return False
+
+
 struct Device(Copyable, Movable):
     """A device: an accelerator where the program has one (`Device()`), else, or asked for, the CPU
     (`Device(cpu=True)`). A copy is the same device."""
@@ -55,8 +65,11 @@ struct Device(Copyable, Movable):
     var scratch: Optional[Buffer]  # Rows on their way to another place of a buffer (`move`).
 
     def __init__(out self, cpu: Bool = False) raises:
+        """The accelerator where there is one, else the CPU; the CPU where asked, or where
+        ~/.config/tina/device says `cpu` (every program of that home on the CPU's SIMD: the GPU's
+        and the CPU's frames compared)."""
         # Asked first: a context made where there is no accelerator may crash rather than raise.
-        var accelerator = not cpu and DeviceContext.number_of_devices() > 0
+        var accelerator = not cpu and not chosen_cpu() and DeviceContext.number_of_devices() > 0
         self.ctx = DeviceContext() if accelerator else DeviceContext(api="cpu")
         self.host = not accelerator
         self.scratch = None
