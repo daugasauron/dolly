@@ -4,6 +4,16 @@
 - PRIORITY: 648
 - TAGS: cher,ladybird,whitney,performance
 
+
+## State (17 December 2026, 16:13)
+
+The owner, 14:00: "the next step now is to show ladybird on workspace 2 drawn with whitney". Done on
+feature/cher-day (laneb-win e5dc6a954): cher's image installs ladybird-whitney and starts
+`ladybird https://slopshare.dev` (REQUIRES HOST http@0, dso@0, threads@0 for it), its keys `place
+Ladybird 2`, ImGui's example moved to workspace 3 (`place imgui-whitney 3`); built 16:09, served on
+9157 for the owner. Ladybird's own test passes under cher in both browsers on gpu@0 and the CPU
+(tasks/20261217-003904-ladybird-ui-dolly). Left: the owner's try; cher's browser tests with the new
+image; the feel harness on Ladybird's scroll.
 ## State (17 December 2026, 09:40)
 
 Not started. Step 6 of `work/fable-cher-plan/PLAN.md`; after

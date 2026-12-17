@@ -5,6 +5,18 @@
 - TAGS: ladybird,whitney,cher
 
 
+## State (17 December 2026, 16:13)
+
+Ladybird on whitney works (laneb-win adde33c04): demos/ladybird/test/ladybird-whitney-browser.mjs
+passes in Chrome and Firefox, on gpu@0 (an RTX 5070 on Xvfb) and on the CPU, about 22 s each: under
+cher, a served page's red on the canvas, its viewport 1280x776 (the window less the 24-pixel chrome),
+a click at 640,376 (the centre less the chrome) with its count 1, the key KeyQ / q, the wheel's
+scroll, each in the page's title read from the window's ctl. Fixed on the way: the page made visible
+(it starts hidden; SHOWN after), Mojo's entry in its own archive member, compile errors; the test
+under cher (solo's sparse frames, finding 2 below). Left: 10 of 10 alone in each browser; the
+address line and keys (Ctrl+L, Enter, Alt+arrows) and the clipboard in the test; L1-L5 and the
+harness's scroll on it; Qt's package retired in its own task once this one holds.
+
 ## State (17 December 2026, 14:23)
 
 The owner, 14:00: "Ok, the next step now is to show ladybird on workspace 2 drawn with whitney."
