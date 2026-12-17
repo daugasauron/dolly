@@ -22,7 +22,7 @@ REQUIRES TOOL ladybird
 
 FILE /home/dolly/.config/Ladybird/Settings.json
     {"newTabPageURL": "https://slopshare.dev/", "showBookmarksBar": true}
-SOURCE /demos/ladybird/Bookmarks.json 0000000000000000000000000000000000000000000000000000000000000000 /home/dolly/.config/Ladybird/Bookmarks.json
+SOURCE /dist/static/ladybird/Bookmarks.json ee8075907acec79c5e64b2f78aa86daab926d0208f9deeb144d926af2ab728e3 /home/dolly/.config/Ladybird/Bookmarks.json
 FILE /home/dolly/.config/Ladybird/Bookmarks.json
 
 FILE /etc/dolly/init.slop

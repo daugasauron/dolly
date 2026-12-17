@@ -12,6 +12,10 @@ if has_image ladybird-libs; then
     demos/ladybird/ui/CMakeLists.txt /tmp/ladybird/source/UI/Dolly/CMakeLists.txt \
     demos/ladybird/ladybird-stage.py /tmp/ladybird/source/ladybird-stage.py
 fi
+# The bookmarks both Ladybirds open with (ladybird-browser's under X, ladybird-whitney's).
+if has_image ladybird-whitney || has_image ladybird-browser; then
+  copy_static demos/ladybird/Bookmarks.json ladybird/Bookmarks.json
+fi
 if has_image ladybird-whitney; then
   files=()
   for file in demos/ladybird/ui/*.cpp demos/ladybird/ui/*.h demos/whitney/imgui/imgui_impl_whitney.cpp demos/whitney/imgui/imgui_impl_whitney.h; do
