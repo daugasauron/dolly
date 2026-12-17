@@ -36,7 +36,9 @@ keys' comment and cher's man page say so.
   still shows each frame); the poll waits for that, not longer. Echo gains at most 2 to 3 ms.
 - `leader+r reload # this file again` in the default keys (demos/cher/keys).
 - Not changed: Slop writing its redraw at once (a seed change; the terminal is where native ones
-  solve it).
+  solve it). Its kin is queued for the next core round: fix/slop-atomic-prompt (work/flicker-core,
+  16 December: the newline and the next prompt in one write, the Enter flicker); redraw_line's four
+  writes as one could join that branch if a terminal without the settle shows it.
 
 ## Verify
 
