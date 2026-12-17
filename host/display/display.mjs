@@ -1,6 +1,6 @@
 import * as A from "./abi.mjs";
 import { terminalLibrary, terminalPackage } from "./terminal.mjs";
-import { imageDefinition } from "../../page/images.mjs";
+import { imageDefinition, loadImages } from "../../page/images.mjs";
 import { loadImageMetadata, packagedSystemSnapshot } from "../../page/packaged-snapshot.mjs";
 import { scanSnapshotRecords } from "../../page/snapshot-records.mjs";
 import { DOLLY_SNAPSHOT_RECORD_FILE } from "../runtime/abi.mjs";
@@ -340,7 +340,8 @@ export function browser({ canvas, keyboard, fatal, showStatus, send, ask }) {
     copySelection,
   };
   return {
-    configuration: { canvas: surface, palette }, transfers: [surface],
+    // The terminal's catalog record, from the route's records or the catalog (terminal.mjs).
+    configuration: { canvas: surface, palette, terminal: imageDefinition(terminalPackage) ?? null }, transfers: [surface],
     page: {
       get transport() { return state && transport; },
       get graphicsActive() { return state.graphicsActive; },
@@ -395,18 +396,20 @@ export function browser({ canvas, keyboard, fatal, showStatus, send, ask }) {
 }
 
 // The terminal's files (terminal.mjs), read and checked as packages@0 reads a package, without
-// the package's own records under /etc/dolly.
-async function terminalFiles() {
-  if (!imageDefinition(terminalPackage)) throw new Error("the image directory has no terminal (its display package)");
+// the package's own records under /etc/dolly. Its record comes from the page; this module's copy of
+// the catalog (page/images.mjs, which packaged-snapshot.mjs reads) holds it alone.
+async function terminalFiles(images, record) {
+  if (!record) throw new Error("the image directory has no terminal (its display package)");
+  await loadImages(images, undefined, [record]);
   const own = path => !path.startsWith("/etc/dolly/");
   const { records } = await scanSnapshotRecords(await packagedSystemSnapshot(await loadImageMetadata(terminalPackage)), own);
   return [...records].filter(([path, { kind }]) => kind === DOLLY_SNAPSHOT_RECORD_FILE && own(path));
 }
 
-export function worker({ get, send, configuration }) {
+export function worker({ get, send, configuration, images }) {
   let kernel, transport, presenter, words, word, seen = {}, reported = "", plugin;
   // Read while the image loads.
-  const terminal = terminalFiles();
+  const terminal = terminalFiles(images, configuration.terminal);
   terminal.catch(() => {});
   // What the page reads of the terminal, sent when it changes.
   function report() {
