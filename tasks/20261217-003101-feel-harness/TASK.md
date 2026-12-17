@@ -1,8 +1,33 @@
 # The harness that judges "feels native": a drag measured on the screen, beside the browser's own best
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 648
 - TAGS: cher,whitney,aretha,performance,tests
+
+## Closed (17 December 2026, 13:30)
+
+The tool's checks on a quiet machine (round 16c ended; load 0.5 to 1.5; laneb-win df30e2a9c, the
+one core, cher on 9157; Xvfb :160 with the RTX 5070; three runs of each, back to back, 13:25-13:28;
+the JSON and log in work/evidence-2026-12-16/feel-1325/):
+
+| target | browser | N1 (3 runs) | N2 median / p95 / p99 / worst | N3 median / p95 | page rAF / gpu frames per s |
+| --- | --- | --- | --- | --- | --- |
+| control | Firefox | 75.8 / 75.7 / 75.7% | 16.7 / 33.4 / 41.7 / 41.7 ms | 42.0 / 49.1 ms | 59.1 / - |
+| cher | Firefox | 88.5 / 88.2 / 88.5% | 16.7 / 24.7 / 33.3 / 33.3 ms | 26.4 / 32.1 ms | 59.1 / 117.8 |
+| control | Chrome | 66.9 / 66.4 / 66.8% | 25 / 25 / 25 / 25 ms | 47.8 / 59.6 ms | 60.1 / - |
+| cher | Chrome | 60.2 / 60.3 / 60.0% | 25 / 33.3 / 50 / 50 ms | 64.9 / 82.2 ms | 60.1 / 84.7 |
+
+- Repeats: N1 within 0.5 points, N3's median within 1.4 ms: the tool is steady.
+- The control does not reach 99% on this display, and cannot: Chrome shows a WebGPU canvas on Xvfb
+  every 25 ms (40 a second, N2 25 ms at every percentile), Firefox's readback present lands about
+  three of four refreshes. The criterion assumed a vsynced screen, which only the owner's has (no
+  owner devices for tests). Decision: on Xvfb cher is judged against the control, the browser's
+  best on this display, not against 99%; the control's own numbers go beside every run.
+- Against it: in Firefox cher beats the control (it presents twice a frame and Firefox puts each on
+  the screen as it lands); in Chrome cher is 6.5 points and 17 ms (one refresh) behind it. That gap
+  is feel-baseline's to explain (P1: two frames drawn per one shown).
+- The morning's figures under load 14-23 (cher Chrome 38.5%, N3 92 ms) against these quiet ones (60%,
+  65 ms): load matters more than any change between them; runs go on a quiet machine.
 
 ## State (17 December 2026, 10:00)
 

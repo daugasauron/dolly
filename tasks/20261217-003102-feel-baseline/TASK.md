@@ -4,7 +4,14 @@
 - PRIORITY: 647
 - TAGS: cher,whitney,aretha,performance
 
-## State (17 December 2026, 09:40)
+## State (17 December 2026, 13:30)
+
+Step 1 done, on the one core (laneb-win df30e2a9c) rather than 6bcaa1f17: the table is in
+`tasks/20261217-003101-feel-harness` (closed). Judged against the control (Xvfb's ceiling): Firefox
+cher 88.4% against 75.7%, N3 26 against 42 ms; Chrome cher 60.2% against 66.7%, N3 64.5 against 47.8
+ms. Steps 2 to 6 next, on a quiet machine, Chrome first (where cher is behind).
+
+## State before (17 December 2026, 09:40)
 
 Not started; needs `tasks/20261217-003101-feel-harness`. Run on imgui-whitney while Ladybird builds, and again on Ladybird in `tasks/20261217-003905-cher-ladybird`. Step 7 of
 `work/fable-cher-plan/PLAN.md`. Changes no code that ships.
