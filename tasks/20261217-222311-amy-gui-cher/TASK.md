@@ -26,3 +26,16 @@ c categories, a all, / search, i installed only, q quit, arrows and Enter (ImGui
 navigation), shown at its foot (on a line of their own where they do not fit beside the status).
 ImGuiIO is opaque to Zig (its context pointer): amy-gui-io.c sets the navigation flag and says whether
 a text field takes the keys. Seen in Chrome (build/dc-probe/cher-new.mjs): leader a, a, / lua.
+
+## In main (18 December, 06:24)
+
+Merged into main --no-ff (33199c69f) on the core round (aretha@0): merge/cher-round, its images built
+on the round's (seed to lint on a5b72fddc, work/night-2026-12-09/round-cher.log). Fixed on the way:
+imgui-x11 compiled against the backends' headers the imgui package no longer installs (a5b72fddc);
+adele's and Ladybird's tests named aretha@0, which cher-build requires since the round (2dd5b6c56).
+Passed in Chrome and Firefox (work/night-2026-12-09/cher-tests.log, night-1201/build/cher-tests-*.log):
+tina.test.mjs; cher's workspaces, cher, sdl-cher, nest, spaces, phone-shell and surface; adele;
+Ladybird on whitney on the GPU and the CPU, its file input picked through adele ("picked hello.txt
+hello from adele"); ImGui and C windows on whitney; ImGui on SDL2; deep-hedger. Served on 9157 from
+night-1201 (unit cher-serve, /cher/ and /cher-cpu/; it replaced laneb-tryit-serve's pre-merge tree):
+both boot to the bar and the terminal's prompt in Chrome.
