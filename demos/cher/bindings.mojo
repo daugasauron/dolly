@@ -56,7 +56,8 @@ def chord(record: Record) -> String:
     return name + key
 
 
-def alphanumeric(c: UInt8) -> Bool:
+def alphanumeric(byte: UInt8) -> Bool:
+    var c = Int(byte)
     return (c >= ord("0") and c <= ord("9")) or (c >= ord("a") and c <= ord("z")) or (c >= ord("A") and c <= ord("Z"))
 
 
@@ -65,7 +66,7 @@ def is_range(key: String) -> Bool:
     if key.byte_length() != 3:
         return False
     var bytes = key.as_bytes()
-    return bytes[1] == ord("-") and alphanumeric(bytes[0]) and alphanumeric(bytes[2])
+    return Int(bytes[1]) == ord("-") and alphanumeric(bytes[0]) and alphanumeric(bytes[2])
 
 
 def matches(key: String, typed: String) -> Bool:

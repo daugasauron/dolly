@@ -2,10 +2,12 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#include <AK/LexicalPath.h>
 #include <AK/StringBuilder.h>
 #include <AK/Utf8View.h>
 #include <AK/WeakPtr.h>
 #include <LibCore/EventLoop.h>
+#include <LibCore/File.h>
 #include <LibGfx/Cursor.h>
 #include <LibWeb/HTML/SelectedFile.h>
 #include <LibWeb/HTML/VisibilityState.h>
@@ -19,7 +21,9 @@
 #include <UI/Dolly/imgui_impl_whitney.h>
 #include <imgui_internal.h>
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 
 namespace Ladybird {
 
@@ -252,8 +256,10 @@ void BrowserWindow::hook(WebContentView& page)
         m_open_select = true;
         changed();
     };
-    // No file or colour dialog here: the page hears that none was chosen.
-    page.on_request_file_picker = [view](Web::HTML::FileFilter const&, Web::HTML::AllowMultipleFiles) { view->file_picker_closed({}); };
+    page.on_request_file_picker = [this, view](Web::HTML::FileFilter const&, Web::HTML::AllowMultipleFiles multiple) {
+        pick_files(*view, multiple == Web::HTML::AllowMultipleFiles::Yes);
+    };
+    // No colour dialog here: the page hears that none was chosen.
     page.on_request_color_picker = [view](Color) { view->color_picker_update({}, Web::HTML::ColorPickerUpdateState::Closed); };
     for (auto* menu : { &page.page_context_menu(), &page.link_context_menu(), &page.image_context_menu(), &page.media_context_menu() }) {
         menu->on_activation = [this, view, menu](Gfx::IntPoint position) {
@@ -297,6 +303,47 @@ void BrowserWindow::activate(size_t index, bool from_bar)
     if (m_finding && m_find[0])
         tab.view->find_in_page(string_of(m_find));
     changed();
+}
+
+void BrowserWindow::pick_files(WebContentView& view, bool multiple)
+{
+    // adele, cher's file picker, chooses: `adele pick` prints the paths picked, one a line, nothing
+    // where cancelled. Its output is read as it comes, so this window goes on drawing meanwhile.
+    if (m_picker) {
+        view.file_picker_closed({});
+        return;
+    }
+    m_picker = popen(multiple ? "adele pick --multiple" : "adele pick", "r");
+    if (!m_picker) {
+        view.file_picker_closed({});
+        return;
+    }
+    m_picker_view = &view;
+    m_picked.clear();
+    m_picker_notifier = Core::Notifier::construct(fileno(m_picker), Core::Notifier::Type::Read);
+    m_picker_notifier->on_activation = [this] {
+        char bytes[4096];
+        auto count = read(fileno(m_picker), bytes, sizeof bytes);
+        if (count > 0) {
+            m_picked.append(StringView { bytes, static_cast<size_t>(count) });
+            return;
+        }
+        m_picker_notifier->set_enabled(false);
+        pclose(m_picker);
+        m_picker = nullptr;
+        Vector<Web::HTML::SelectedFile> files;
+        for (auto path : m_picked.string_view().split_view('\n')) {
+            auto file = Core::File::open(path, Core::File::OpenMode::Read);
+            if (file.is_error())
+                continue;
+            auto contents = file.value()->read_until_eof();
+            if (!contents.is_error())
+                files.empend(ByteString { LexicalPath::basename(path) }, contents.release_value());
+        }
+        if (m_picker_view && index_of(*m_picker_view).has_value())
+            m_picker_view->file_picker_closed(move(files));
+        m_picker_view = nullptr;
+    };
 }
 
 void BrowserWindow::request_close(WebContentView& view)

@@ -1,0 +1,26 @@
+DOLLY 8
+PACKAGE cher-session
+REQUIRES HOST runtime@0
+
+# cher's desktop session (demos/cher), for an application to run: its start script, /etc/dolly/init.slop
+# (cher and its bar, the Mojo terminal on workspace 1, Ladybird on whitney on 2, Dear ImGui's example
+# on 3), and the programs it starts and offers (adele, the file browser), installed with it. cher
+# runs it on the GPU, cher-cpu on the CPU.
+FROM /Dollyfile-system-tools deae36a8cdcde9911bb621f8452a877b81c9a3e6588c8d799fcc144ecb420260
+INSTALL /demos/cher/Dollyfile-cher-build e89bd82d03272ad72f2ff64de64853d6818aa56d4e8a849797f1f8797a8242a9
+INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 8c52b133bd64e7dc45afcd25367e3b36b745789043e90ab3d25dfa571b2129eb
+INSTALL /demos/whitney/Dollyfile-whitney-fonts 6708f6669fc13f48318d648ac9f93693825449c76f150ed35eef15a160e53865
+INSTALL /demos/ladybird/Dollyfile-ladybird-whitney 5ecd31658f6ddcb03578f56b6a0ac5252c88f073a824b280496b34c5e574f723
+INSTALL /demos/whitney/Dollyfile-imgui-whitney 8e0bb7ddaca32d8f5cdff6206f6817698e14a332d6effe26e58d769b83b06d6d
+INSTALL /demos/adele/Dollyfile-adele af29214a25e782ced918e75b8578510197b2da947a9a4c857228a33c4a924778
+FILE /etc/dolly/init.slop
+    export DOLLY_WINDOWS=/dev/win
+    cher &
+    manager=$!
+    bar &
+    terminal &
+    ladybird https://slopshare.dev &
+    imgui-whitney &
+    wait $manager
+    printf '\nDolly: cher has ended; this is the recovery Slop shell.\n'
+    /bin/foreground -i /bin/slop

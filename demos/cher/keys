@@ -10,6 +10,7 @@
 leader `
 leader+` pass # a backtick
 leader+r reload # this file again
+leader+o run adele # the files
 leader+w group workspace
 workspace+1-9 workspace # workspace 1-9
 workspace+n next # the next one

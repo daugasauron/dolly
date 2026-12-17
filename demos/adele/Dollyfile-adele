@@ -1,0 +1,29 @@
+DOLLY 8
+PACKAGE adele
+REQUIRES HOST runtime@0
+REQUIRES HOST gpu@0
+
+# adele: cher's file browser and picker, a whitney window in Mojo on tina's directory core
+# (demos/adele). `adele pick` prints the paths chosen: how a program asks for files. It draws with
+# whitney's font (whitney-fonts), which an image installs with it.
+FROM /Dollyfile-system-tools deae36a8cdcde9911bb621f8452a877b81c9a3e6588c8d799fcc144ecb420260
+USE /demos/mojo/Dollyfile-max 4e9579b7a11e53e20221e43dcb9294b29886d5ad33551d97cf6f0efbd3eab0e3
+REQUIRES HEADER libc
+REQUIRES TOOL cc
+REQUIRES TOOL mojo
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+
+SOURCE /dist/static/adele/source.tar 11dd30e81dde3c06f221be517d2f4bb2d259b250c1c6dfd40cae339492c5730c /tmp/adele.tar
+SLOP tar -xf /tmp/adele.tar -C /
+SOURCE /dist/static/default/stb_truetype.h ecd30b05e0dd4fea3a13c26810dd9e1992dc379049482c393d5a19e6b5090aab /tmp/adele/stb_truetype.h
+SLOP CWD /tmp/adele cc -O2 -c -I . glyphs.c -o glyphs.o
+SLOP CWD /tmp/adele mojo build -I aretha -I tina -I whitney -I . adele.mojo -Xlinker glyphs.o -Xlinker --strip-all -o /usr/bin/adele
+SLOP rm -rf /tmp/adele /tmp/adele.tar
+EXPORTS TOOL adele
+FILE /usr/share/man/cat1/adele.1
+    adele [DIR]: cher's file browser, a window: j and k move, l opens a folder, h goes up, / finds,
+    . shows hidden files, Enter opens a file with ~/.config/adele/open's command for its name
+    (lines SUFFIX COMMAND), else copies its path; y copies the path; q leaves.
+    adele pick [--multiple] [--folders] [DIR]: the same, printing the paths picked (Enter, space
+    marks several), or nothing and status 1 where cancelled: how a program asks for files.

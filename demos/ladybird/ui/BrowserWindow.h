@@ -13,6 +13,7 @@
 #include <AK/Function.h>
 #include <AK/NonnullOwnPtr.h>
 #include <AK/Optional.h>
+#include <AK/StringBuilder.h>
 #include <AK/Vector.h>
 #include <AK/Weakable.h>
 #include <LibCore/Notifier.h>
@@ -24,6 +25,7 @@
 #include <LibWebView/Menu.h>
 #include <UI/Dolly/WebContentView.h>
 
+#include <stdio.h>
 #include <whitney.h>
 
 struct ImGuiContext;
@@ -91,6 +93,8 @@ private:
     void request_close(WebContentView&);
     void close_tab(size_t);
     void reopen_closed_tab();
+    // Files for the page's <input type=file>, from adele (`adele pick`); none where cancelled.
+    void pick_files(WebContentView&, bool multiple);
     void open_find();
     void close_find();
     Optional<size_t> index_of(WebContentView const&) const;
@@ -151,6 +155,10 @@ private:
     char m_prompt[1024] {};
     bool m_open_dialog { false };
 
+    FILE* m_picker { nullptr };  // adele running, its output being read.
+    RefPtr<Core::Notifier> m_picker_notifier;
+    WebContentView* m_picker_view { nullptr };
+    StringBuilder m_picked;
     WebContentView* m_select_view { nullptr };
     Vector<Web::HTML::SelectItem> m_select_items;
     Gfx::IntPoint m_select_at;

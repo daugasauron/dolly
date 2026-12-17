@@ -23,6 +23,8 @@ The contract is in [docs/display.md](../../docs/display.md); the design is
 
 - `cher-build`: `cher`, `phone-shell` and `solo` in Mojo, and `launcher`.
 - `cher`: `cher` and its bar: the terminal on 1, Ladybird on whitney on 2, ImGui on 3.
+- `cher-cpu`: the same session drawn on the CPU's SIMD, to compare with `cher`.
+- `cher-session`: `cher`'s start script and the programs it starts.
 - `cher-phone`: `phone-shell` and the launcher, with the same programs as apps.
 
 Test: `npm run test:demos -- cher` ([`test/`](test/)).

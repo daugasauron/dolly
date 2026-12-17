@@ -12,25 +12,10 @@ REQUIRES HOST threads@0
 
 # cher, a desktop's window manager over /dev/win (demos/cher), with its bar: the Mojo terminal on
 # workspace 1, Ladybird on whitney on workspace 2 and Dear ImGui's example on whitney on workspace 3,
-# the whole of it on the Mojo stack.
+# the whole of it on the Mojo stack on the GPU (cher-cpu: the same on the CPU).
 INSTALL /Dollyfile-core b36a910a5aaf1aae2235420f24b69b474c2e4d69034737b2142ed5effb1fc3d9
 INSTALL /Dollyfile-posix 26d6928493ad67bfcb645159f7f14a6ff8a3dd469e7bb6ba18e27de13254a809
 INSTALL /Dollyfile-display 3eb1d39ac61d4bd9d7a9a9b45fa152d8916a69e9d120cd453a4135edb5f434f4
-INSTALL /demos/cher/Dollyfile-cher-build 009c7ccb73af1015def4650dcca9d50d895d98788edd5a958bb328f8409095e3
-INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 8c52b133bd64e7dc45afcd25367e3b36b745789043e90ab3d25dfa571b2129eb
-INSTALL /demos/whitney/Dollyfile-whitney-fonts 6708f6669fc13f48318d648ac9f93693825449c76f150ed35eef15a160e53865
-INSTALL /demos/ladybird/Dollyfile-ladybird-whitney 6b7f8bacdbe85f7adca3520fe5f15efb567ef08b24473c849a9b4bb52f30a479
-INSTALL /demos/whitney/Dollyfile-imgui-whitney 8e0bb7ddaca32d8f5cdff6206f6817698e14a332d6effe26e58d769b83b06d6d
-FILE /etc/dolly/init.slop
-    export DOLLY_WINDOWS=/dev/win
-    cher &
-    manager=$!
-    bar &
-    terminal &
-    ladybird https://slopshare.dev &
-    imgui-whitney &
-    wait $manager
-    printf '\nDolly: cher has ended; this is the recovery Slop shell.\n'
-    /bin/foreground -i /bin/slop
+INSTALL /demos/cher/Dollyfile-cher-session 4a5e730ef2100e074524c90e6dac4808f2247d9a2d72d1c6cb5c45d515af16e1
 
 ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop
