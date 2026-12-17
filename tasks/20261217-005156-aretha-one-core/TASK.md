@@ -1,4 +1,4 @@
-# aretha's one core on DeviceContext: the GPU, the CPU with SIMD, and any accelerator through it
+# One core on DeviceContext, its device code in tina: the GPU, the CPU with SIMD, any accelerator; aretha on it
 
 - STATUS: OPEN
 - PRIORITY: 647
@@ -10,6 +10,12 @@
 device specific code (GPU) to use DeviceContext from mojo, so the same core can run either on GPU or
 on CPU with heavy SIMD use. And in the future it should be possible to add separate accelerators by
 just implementing the devicecontext."
+
+Then (09:55): "I was thinking this kind of code goes into tina, and then aretha uses it from
+there." So the device code (choosing the device, its buffers and images, launching a kernel, a
+surface, a present, the kernels' shared pieces) is tina's, the library's (tina already holds the
+leases and is meant for compute kernels with a CPU+SIMD and a GPU path); aretha's compose is a user
+of tina's device layer, as whitney is of aretha.
 
 This supersedes the rule of 15 December ("one CPU + simd path and one GPU path ... separate
 implementations based on the available devices"): aretha has one compositor core, launched through
@@ -29,12 +35,14 @@ host, its own code). `Compositor.__init__` picks the GPU when `DeviceContext.num
    compose kernel there against today's `_draw_cpu` (same draws, 1600x900, the damage of a drag)?
    Then the same question inside Dolly (Dolly's MAX, wasm64, simd128, one thread): what Dolly's
    build of MAX has of a CPU device, and what it needs.
-2. The design from the measures: one kernel source for the compose (bins, draws, triangles,
+2. The design from the measures, the device layer in tina (demos/tina/tina/, beside leases.mojo)
+   and aretha on it: one kernel source for the compose (bins, draws, triangles,
    masks), its launch through a `DeviceContext`; images, masks and the screen as `DeviceBuffer`s on
    any device; the CPU device's kernel vectorized (SIMD) and its damage-only work kept. Where the CPU
    device cannot do something the GPU's does (a present, a surface import), say what and where it
    lives (the device's own, not the core's).
-3. Implement in aretha; `_draw_cpu` and cpu.mojo's separate path go once the CPU device matches or
+3. Implement: tina's device layer first (with a test natively on both devices), then aretha on it;
+   aretha/gpu.mojo's device code moves to tina; `_draw_cpu` and cpu.mojo's separate path go once the CPU device matches or
    beats them on the drag's damage. whitney and cher change only where aretha's API does.
 4. Steps 3 (whitney-bitmap) and later of the plan are written on this core: the BGRA image and its
    upload are the device's, the same code on GPU and CPU.
