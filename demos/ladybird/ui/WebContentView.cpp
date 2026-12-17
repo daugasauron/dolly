@@ -8,6 +8,7 @@
 #include <LibGfx/SystemTheme.h>
 #include <LibWeb/CSS/PreferredColorScheme.h>
 #include <LibWeb/Page/InputEvent.h>
+#include <LibWebView/Menu.h>
 #include <LibWebView/Application.h>
 #include <LibWebView/WebContentClient.h>
 #include <UI/Dolly/Keys.h>
@@ -66,7 +67,8 @@ void WebContentView::set_geometry(int top, int width, int height, double device_
     m_device_pixel_ratio = device_pixel_ratio;
     m_viewport_size = { max(width, 1), max(height, 1) };
     handle_resize();
-    client().async_update_screen_rects(page_id(), { Web::DevicePixelRect { 0, 0, width, height + top } }, 0);
+    Vector<Web::DevicePixelRect> screens { Web::DevicePixelRect { 0, 0, width, height + top } };
+    client().async_update_screen_rects(page_id(), screens, 0);
 }
 
 Web::DevicePixelSize WebContentView::viewport_size() const
