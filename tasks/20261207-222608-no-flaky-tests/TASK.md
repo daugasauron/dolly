@@ -202,3 +202,7 @@ December, between rounds 16d and 16e.
   run.out). The fix (fix/round-16e-gpu): each F5 is watched for 3 s at 100 ms; the final quit is
   bounded to a minute and, failing, reports the frames drawn and a screenshot (8e3879626). Alone 10 of 10
   in both browsers (02:26 to 03:16). Both merged into round/seed-10 (8167f3756); the gpu stage again from 03:16.
+
+The gpu stage again (round16f, 03:16 to 04:10): 36 of 36 passed. The verdict wanted one chain (seed to
+suites had run on 9ceaa4090), so seed to suites ran again on 8167f3756 (round16g, all passed); verdict
+passed at 04:59 (06:26: merged into main, ede63fca2).
