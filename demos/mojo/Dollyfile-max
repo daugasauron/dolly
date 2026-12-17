@@ -399,7 +399,7 @@ FILE /tmp/mojo-gpu/gpu.c
     
     const char *AsyncRT_DeviceContext_createHostBuffer(const struct DeviceBuffer **result, void **device_ptr,
                                                        const struct DeviceContext *ctx, size_t length, size_t elem_size);
-
+    
     const char *AsyncRT_DeviceContext_createBuffer_async(const struct DeviceBuffer **result, void **device_ptr,
                                                          const struct DeviceContext *ctx, size_t length, size_t elem_size) {
       if (ctx == &cpu_context) {
