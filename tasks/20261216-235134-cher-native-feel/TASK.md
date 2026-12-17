@@ -16,6 +16,14 @@
 - "The blue/yellow thing is still there in firefox and it's a bit annoying."
 - "wm": "that name shouldn't be used anymore". Proposed: the desktop manager is `cher`.
 
+## Decided (owner, 17 December 09:20)
+
+"I want nothing SDL related on cher. workspace 1 is terminal, workspace 2 is a demo of some imgui
+app using whitney. Thats it. The current setup with the top pane, keybinds etc is ok." So the cher
+image: cher (the manager), bar, the Mojo terminal on workspace 1, imgui-whitney on workspace 2; no
+SDL, X, fingers or gpu-window. The rename wm -> cher and the leader drill-down keys: done
+(laneb-win 174e5db7f, live on 9157 at 09:05).
+
 ## Measure first
 
 Workspace 2 is the Dear ImGui demo (SDL2, `place Dear 2`). The owner's path: page pointer → input
