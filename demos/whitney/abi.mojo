@@ -8,7 +8,7 @@ draws them over its damage and shows them. Records are /dev/win's, 128 bytes eac
 from std.memory import OwnedPointer
 
 from aretha import Rect, Triangle, Vertex
-from tina import Record
+from tina import CLOSE_ON_EXEC, READ, File, Record, write_clip
 from whitney import Atlas, DrawList, Window, default_atlas
 
 comptime _NONE = Rect(-(1 << 29), -(1 << 29), 1 << 30, 1 << 30)  # A clip that holds any screen.
@@ -87,6 +87,30 @@ def whitney_read(window: Int, records: MutPointer[Record, MutUntrackedOrigin], c
 def whitney_resize(window: Int, width: Int32, height: Int32) abi("C") -> Int32:
     try:
         _handle(window)[].window.resize(Int(width), Int(height))
+        return 0
+    except:
+        return -1
+
+
+@export("whitney_clip_read")
+def whitney_clip_read(text: MutPointer[UInt8, MutUntrackedOrigin], capacity: Int) abi("C") -> Int:
+    try:
+        var file = File.open("/dev/clip", READ | CLOSE_ON_EXEC)
+        var length = 0
+        while length < capacity:
+            var got = file.read(Span(unsafe_ptr=text.unsafe_offset(length), length=capacity - length))
+            if got == 0:
+                break
+            length += got
+        return length
+    except:
+        return -1  # errno as the failed call left it.
+
+
+@export("whitney_clip_write")
+def whitney_clip_write(text: ImmPointer[UInt8, ImmUntrackedOrigin], length: Int) abi("C") -> Int32:
+    try:
+        write_clip(StringSlice(unsafe_from_utf8=Span(unsafe_ptr=text, length=length)))
         return 0
     except:
         return -1

@@ -4,6 +4,7 @@
  * Link: cc ... -lwhitney -lmojo-rt -lmojo-gpu -lm. */
 #ifndef WHITNEY_H
 #define WHITNEY_H
+#include <stddef.h>
 #include <stdint.h>
 
 #ifdef __cplusplus
@@ -47,6 +48,13 @@ int32_t whitney_command(whitney_window *window, const char *line);
 int32_t whitney_image(whitney_window *window, int32_t width, int32_t height);
 /* Rows of an image's pixels, from `top`; 0, or -1. */
 int32_t whitney_image_rows(whitney_window *window, int32_t image, int32_t top, int32_t rows, const uint32_t *pixels);
+
+/* The clipboard (/dev/clip): its text into text, at most capacity bytes, not terminated: its length,
+ * or -1 with errno. */
+long whitney_clip_read(char *text, size_t capacity);
+/* The text the clipboard's, at most 262,144 bytes of UTF-8, which the page offers to the browser's
+ * clipboard while the user acts on it: 0, or -1 with errno. */
+int whitney_clip_write(const char *text, size_t length);
 
 /* The frame's draws, bottom to top, until whitney_present. A clip of negative width is none. */
 void whitney_fill(whitney_window *window, int32_t x, int32_t y, int32_t width, int32_t height, uint32_t colour);
