@@ -53,8 +53,10 @@ Builds counted: none yet.
      whitney_present 0 and the text drawn, none shown after the first; under cher the same frames
      show (the address appears). imgui-whitney under solo, presenting every refresh, is not
      affected. Solo has the kernel scan a window out (display@0's two buffers taking turns); a
-     damage that finds no free frame seems dropped with nothing retrying it. Not yet confirmed in
-     solo's or the kernel's code; the test runs under cher meanwhile.
+     damage that finds no free frame seems dropped with nothing retrying it. Cause (16:45): the kernel's
+     resize() ends a window's scanout even at the same size, and Ladybird's first RESIZE was to its own
+     size; solo does not ask again for an unchanged size. whitney now skips a same-size resize
+     (c5ebe3b39); the kernel's side is tasks/*-window-resize-same-size (core batch).
   3. Mojo's print in whitney's C ABI goes to stdout, lost when the program is killed: the frontend's
      warnln (stderr) is what showed whitney's return values (present 0, text drawn, image 0
      created, rows taken up).
