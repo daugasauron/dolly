@@ -1,22 +1,21 @@
 """A manager's screen: the display's lease (tina's), shown from aretha's compositor, its pointer's
 shape, and how long its frames took."""
 
-from aretha import Compositor, Rect, merged
+from aretha import Compositor, Rect
 from tina.leases import Display
+from tina.shown import OnDisplay
 
 
 struct Screen(Movable):
     """The display's lease and what of the compositor's screen it has not shown yet."""
 
     var display: Display
-    var pending: List[Rect]  # Drawn, not yet shown.
-    var previous: List[Rect]  # What the frame before showed anew: the display's other buffer lacks it.
+    var on_display: OnDisplay
     var cursor: String  # The pointer's shape, as last set.
 
     def __init__(out self) raises:
         self.display = Display()
-        self.pending = List[Rect]()
-        self.previous = List[Rect]()
+        self.on_display = OnDisplay()
         self.cursor = "default"
 
     def width(self) -> Int:
@@ -27,34 +26,12 @@ struct Screen(Movable):
 
     def behind(self) -> Bool:
         """Whether the screen has changes the display has not shown."""
-        return len(self.pending) != 0
+        return self.on_display.behind()
 
     def show(mut self, mut compositor: Compositor, damage: List[Rect]) raises -> Bool:
         """The screen shown, not waiting for the page (the manager paces its presents by the page's
-        frames, pace.mojo): on the GPU's path its present; on the CPU's, where it changed, in a
-        display's frame (the damage since the frame before and that frame's, as the display's two
-        buffers take turns). False when the display has no frame."""
-        if compositor.on_gpu():
-            compositor.present()
-            return True
-        self.pending.extend(damage.copy())
-        var resized = compositor.width != self.width() or compositor.height != self.height()
-        var frame = self.display.frame(compositor.width, compositor.height)
-        if frame.pixels == 0:
-            return False
-        if resized:
-            # New buffers at another size: all of the screen in each.
-            self.previous = [Rect(0, 0, compositor.width, compositor.height)]
-        var region = self.pending.copy()
-        region.extend(self.previous.copy())
-        var pixels = Pointer[UInt32, MutUntrackedOrigin](unsafe_from_address=frame.pixels)
-        var stride = Int(frame.stride) // 4
-        for rect in merged(region):
-            compositor.read(rect, pixels.unsafe_offset(rect.y * stride + rect.x), stride)
-        self.display.present(frame)
-        self.previous = self.pending^
-        self.pending = List[Rect]()
-        return True
+        frames, pace.mojo; tina's `OnDisplay`). False when the display has no frame."""
+        return self.on_display.show(self.display, compositor.device, compositor.screen, compositor.width, compositor.height, damage)
 
     def point(mut self, cursor: StringSlice):
         """The pointer's shape, set where it changed."""

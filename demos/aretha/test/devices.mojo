@@ -1,14 +1,16 @@
-"""The compositor's GPU path against its CPU path: the same frames, whole and then damaged only, and
-rows moved within the screen, every pixel equal; then each path's frame times, whole and a row of a window. Without a GPU (no device,
-or `CUDA_VISIBLE_DEVICES=` natively) the compositor takes the CPU's path, and the test says so."""
+"""The compositor on the program's device (an accelerator where there is one) against the CPU: the same
+frames, whole and then damaged only, and rows moved within the screen, every pixel equal; then each
+one's frame times, whole and a row of a window. Without an accelerator (`CUDA_VISIBLE_DEVICES=`
+natively) both are the CPU, and the test says so."""
 
 from std.time import perf_counter_ns
 
-from aretha import Compositor, Draw, Rect
+from aretha import BGRA_PREMULTIPLIED, Compositor, Draw, Rect
+from tina.device import Device
 
 comptime W = 1600
 comptime H = 1000
-comptime path = "/tmp/aretha-gpu-test.rgba"
+comptime path = "/tmp/aretha-devices-test.rgba"
 
 
 def scene(moved: Int) -> List[Draw]:
@@ -22,6 +24,10 @@ def scene(moved: Int) -> List[Draw]:
     draws.append(Draw.image(Rect(900, 500, 480, 320), 1))
     draws.append(Draw.image(Rect(700, 300, 480, 320), 2, opaque=False))
     draws.append(Draw.image(Rect(1300, 20, 256, 160), 0))
+    # A browser's bitmap, BGRA premultiplied: copied, scaled, and over.
+    draws.append(Draw.image(Rect(1500, 600, 64, 64), 3))
+    draws.append(Draw.image(Rect(1500, 680, 90, 40), 3))
+    draws.append(Draw.image(Rect(1480, 740, 64, 64), 3, opaque=False))
     # Glyphs of the title's mask as an atlas: its 40 by 20 pixels from (120, 0), 30 by 10 from (200, 5).
     draws.append(Draw.mask(Rect(600, 900, 40, 20), 0, 0xFFF2D45C, 120, 0))
     draws.append(Draw.mask(Rect(650, 940, 30, 10), 0, 0xFF5CD4F2, 200, 5))
@@ -36,6 +42,9 @@ def setup(mut c: Compositor, window: List[UInt32], glass: List[UInt32], glyphs: 
     _ = c.file_image(path, 480, 320)
     _ = c.image(480, 320)
     _ = c.mask(400, 20)
+    var bitmap = List[UInt32](length=64 * 64, fill_with=lambda (i: Int) -> UInt32: UInt32(0x80000000 + (i * 0x00010203) % 0x00808080))
+    _ = c.image(64, 64, BGRA_PREMULTIPLIED)
+    c.write_rows(3, 0, 64, bitmap.unsafe_ptr().as_imm())
     c.write_rows(0, 0, 800, window.unsafe_ptr().as_imm())
     c.write_rows(2, 0, 320, glass.unsafe_ptr().as_imm())
     c.write_mask(0, glyphs.unsafe_ptr().as_imm())
@@ -53,7 +62,7 @@ def compare(gpu: Compositor, cpu: Compositor, what: StaticString) raises:
     cpu.read(Rect(0, 0, W, H), expected.unsafe_ptr(), W)
     for i in range(W * H):
         if shown[i] != expected[i]:
-            raise Error(what, ": pixel ", i % W, ",", i // W, ": GPU ", shown[i], ", CPU ", expected[i])
+            raise Error(what, ": pixel ", i % W, ",", i // W, ": ", shown[i], " against the CPU's ", expected[i])
     print("aretha gpu:", what, "equal to the CPU's")
 
 
@@ -71,7 +80,7 @@ def time_frames(mut cpu: Compositor, mut gpu: Compositor, damage: List[Rect], wh
         gpu.draw(scene(6), damage)
         gpu.read(Rect(0, 0, 1, 1), Pointer(to=corner), 1)  # Until the frame is drawn.
         gpu_times.append(perf_counter_ns() - start)
-    print("aretha gpu: a frame,", what, "damaged: CPU", median(cpu_times) // 1000, "us, GPU", median(gpu_times) // 1000, "us (median)")
+    print("aretha devices: a frame,", what, "damaged: CPU", median(cpu_times) // 1000, "us,", gpu.device.name(), median(gpu_times) // 1000, "us (median)")
 
 
 def median(mut times: List[Int]) -> Int:
@@ -85,9 +94,9 @@ def main() raises:
     var from_file = List[UInt32](length=480 * 320, fill_with=lambda (i: Int) -> UInt32: UInt32(0xFF400000 + i * 7))
     var glyphs = List[UInt8](length=400 * 20, fill_with=lambda (i: Int) -> UInt8: UInt8(i * 7 % 256))
     write_file(from_file)
-    var cpu = Compositor(W, H, gpu=False)
+    var cpu = Compositor(W, H, Device(cpu=True))
     var gpu = Compositor(W, H)
-    print("aretha gpu:", "on the GPU" if gpu.on_gpu() else "no GPU, so the CPU's path")
+    print("aretha devices:", gpu.device.name(), "and the CPU")
     setup(cpu, window, glass, glyphs)
     setup(gpu, window, glass, glyphs)
     var whole: List[Rect] = [Rect(0, 0, W, H)]
@@ -111,13 +120,13 @@ def main() raises:
     compare(gpu, cpu, "a damaged frame")
 
     # A scroll: rows moved up, then down, overlapping themselves, and the rows they left drawn over.
-    for path in [0, 1]:
-        ref c = cpu if path == 0 else gpu
+    for which in [0, 1]:
+        ref c = cpu if which == 0 else gpu
         c.move(100, 700, 40)
         c.move(10, 600, 300)
         c.draw(scene(6), [Rect(0, 0, W, 10)])
     compare(gpu, cpu, "rows moved")
 
-    # The same frame times on each path: the whole screen, then a row of the file's window.
+    # The same frame times on each: the whole screen, then a row of the file's window.
     time_frames(cpu, gpu, whole, "whole")
     time_frames(cpu, gpu, [Rect(900, 510, 480, 1)], "a row")

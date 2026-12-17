@@ -8,10 +8,15 @@
 
 namespace {
 
-whitney_window* Window = nullptr;
-double Time = 0;
-std::vector<whitney_vertex> Vertices;
-std::vector<uint32_t> Indices;
+// A context's: each ImGui context its window's (io.BackendPlatformUserData).
+struct Backend {
+    whitney_window* window;
+    double time;
+    std::vector<whitney_vertex> vertices;
+    std::vector<uint32_t> indices;
+};
+
+Backend& Data() { return *(Backend*)ImGui::GetIO().BackendPlatformUserData; }
 
 double Now() {
     timespec now;
@@ -65,15 +70,15 @@ bool Printable(const char* key, int length) {
 
 void UpdateTexture(ImTextureData* tex) {
     if (tex->Status == ImTextureStatus_WantCreate) {
-        const int32_t image = whitney_image(Window, tex->Width, tex->Height);
-        whitney_image_rows(Window, image, 0, tex->Height, (const uint32_t*)tex->GetPixels());
+        const int32_t image = whitney_image(Data().window, tex->Width, tex->Height);
+        whitney_image_rows(Data().window, image, 0, tex->Height, (const uint32_t*)tex->GetPixels());
         tex->SetTexID((ImTextureID)(intptr_t)(image + 1));  // 0 is none.
         tex->SetStatus(ImTextureStatus_OK);
     } else if (tex->Status == ImTextureStatus_WantUpdates) {
         // Whole rows: whitney's images take rows.
         const int32_t image = (int32_t)(intptr_t)tex->TexID - 1;
         for (ImTextureRect& r : tex->Updates)
-            whitney_image_rows(Window, image, r.y, r.h, (const uint32_t*)tex->GetPixelsAt(0, r.y));
+            whitney_image_rows(Data().window, image, r.y, r.h, (const uint32_t*)tex->GetPixelsAt(0, r.y));
         tex->SetStatus(ImTextureStatus_OK);
     } else if (tex->Status == ImTextureStatus_WantDestroy) {
         // whitney keeps its images for the window's life: this one is not drawn again.
@@ -85,9 +90,8 @@ void UpdateTexture(ImTextureData* tex) {
 }  // namespace
 
 bool ImGui_ImplWhitney_Init(whitney_window* window) {
-    Window = window;
-    Time = Now();
     ImGuiIO& io = ImGui::GetIO();
+    io.BackendPlatformUserData = new Backend{window, Now(), {}, {}};
     io.BackendPlatformName = "imgui_impl_whitney";
     io.BackendRendererName = "imgui_impl_whitney";
     io.BackendFlags |= ImGuiBackendFlags_RendererHasVtxOffset | ImGuiBackendFlags_RendererHasTextures;
@@ -100,7 +104,8 @@ void ImGui_ImplWhitney_Shutdown() {
             tex->SetStatus(ImTextureStatus_WantDestroy);
             UpdateTexture(tex);
         }
-    Window = nullptr;
+    delete &Data();
+    ImGui::GetIO().BackendPlatformUserData = nullptr;
 }
 
 bool ImGui_ImplWhitney_ProcessRecord(const whitney_record* r) {
@@ -149,7 +154,7 @@ bool ImGui_ImplWhitney_ProcessRecord(const whitney_record* r) {
         break;
     }
     case 12:  // RESIZE
-        if (r->x > 0 && r->y > 0) whitney_resize(Window, r->x, r->y);
+        if (r->x > 0 && r->y > 0) whitney_resize(Data().window, r->x, r->y);
         break;
     case 64:  // CLOSE
         return false;
@@ -159,18 +164,23 @@ bool ImGui_ImplWhitney_ProcessRecord(const whitney_record* r) {
 
 void ImGui_ImplWhitney_NewFrame() {
     ImGuiIO& io = ImGui::GetIO();
-    io.DisplaySize = ImVec2((float)whitney_width(Window), (float)whitney_height(Window));
+    io.DisplaySize = ImVec2((float)whitney_width(Data().window), (float)whitney_height(Data().window));
     const double now = Now();
-    io.DeltaTime = now > Time ? (float)(now - Time) : 1.0f / 60.0f;
-    Time = now;
+    io.DeltaTime = now > Data().time ? (float)(now - Data().time) : 1.0f / 60.0f;
+    Data().time = now;
 }
 
 void ImGui_ImplWhitney_RenderDrawData(ImDrawData* draw_data, uint32_t clear) {
+    const int32_t width = whitney_width(Data().window), height = whitney_height(Data().window);
+    whitney_fill(Data().window, 0, 0, width, height, clear);
+    ImGui_ImplWhitney_DrawData(draw_data);
+    whitney_present(Data().window, 0, 0, width, height);
+}
+
+void ImGui_ImplWhitney_DrawData(ImDrawData* draw_data) {
     if (draw_data->Textures != nullptr)
         for (ImTextureData* tex : *draw_data->Textures)
             if (tex->Status != ImTextureStatus_OK) UpdateTexture(tex);
-    const int32_t width = whitney_width(Window), height = whitney_height(Window);
-    whitney_fill(Window, 0, 0, width, height, clear);
     const ImVec2 off = draw_data->DisplayPos;
     for (const ImDrawList* list : draw_data->CmdLists) {
         for (const ImDrawCmd& cmd : list->CmdBuffer) {
@@ -189,18 +199,17 @@ void ImGui_ImplWhitney_RenderDrawData(ImDrawData* draw_data, uint32_t clear) {
             const float tw = tex ? (float)tex->Width : 1.0f, th = tex ? (float)tex->Height : 1.0f;
             const ImDrawIdx* idx = list->IdxBuffer.Data + cmd.IdxOffset;
             unsigned int last = 0;
-            Indices.resize(cmd.ElemCount);
+            Data().indices.resize(cmd.ElemCount);
             for (unsigned int i = 0; i < cmd.ElemCount; i++) {
-                Indices[i] = idx[i];
+                Data().indices[i] = idx[i];
                 if (idx[i] > last) last = idx[i];
             }
-            Vertices.resize(last + 1);
+            Data().vertices.resize(last + 1);
             const ImDrawVert* v = list->VtxBuffer.Data + cmd.VtxOffset;
             for (unsigned int i = 0; i <= last; i++)
-                Vertices[i] = {v[i].pos.x - off.x, v[i].pos.y - off.y, v[i].uv.x * tw, v[i].uv.y * th, v[i].col};
-            whitney_triangles(Window, Vertices.data(), Indices.data(), (int32_t)cmd.ElemCount,
+                Data().vertices[i] = {v[i].pos.x - off.x, v[i].pos.y - off.y, v[i].uv.x * tw, v[i].uv.y * th, v[i].col};
+            whitney_triangles(Data().window, Data().vertices.data(), Data().indices.data(), (int32_t)cmd.ElemCount,
                               tex ? (int32_t)(intptr_t)id - 1 : -1, x0, y0, x1 - x0, y1 - y0);
         }
     }
-    whitney_present(Window, 0, 0, width, height);
 }

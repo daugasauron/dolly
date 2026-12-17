@@ -1,6 +1,6 @@
-/* A C program on whitney's C ABI (whitney.h): a window with a fill, a triangle of three colours, a
- * textured quad of two triangles and a line of text, drawn again at each size it is given; `q` ends
- * it. Usage: c-window. */
+/* A C program on whitney's C ABI (whitney.h): its text put on the clipboard and read back, then a
+ * window with a fill, a triangle of three colours, a textured quad of two triangles and a line of
+ * text, drawn again at each size it is given; `q` ends it. Usage: c-window. */
 #include <poll.h>
 #include <stdint.h>
 #include <string.h>
@@ -22,6 +22,11 @@ static void draw(whitney_window *window, int32_t texture) {
 }
 
 int main(void) {
+  static const char text[] = "whitney from C";
+  char back[64];
+  if (whitney_clip_write(text, strlen(text)) != 0) return 2;
+  const long length = whitney_clip_read(back, sizeof back);
+  if (length != (long)strlen(text) || memcmp(back, text, strlen(text)) != 0) return 3;
   whitney_window *window = whitney_open("c-window", 320, 220);
   if (!window) return 1;
   // A texture of 64 by 64: squares of 8 in two colours.

@@ -1,0 +1,67 @@
+DOLLY 8
+PACKAGE imgui-sdl2
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST audio@0
+REQUIRES HOST touch@0
+
+# Dear ImGui's SDL2 platform backend and its SDL_Renderer backend, which draws
+# with SDL's software renderer, from upstream's release archive, unchanged, over
+# the imgui package: libimgui-sdl2.a and their headers for programs the cc
+# package builds, which link -limgui-sdl2 -limgui -lSDL2 -lm, and imgui-demo,
+# upstream's example_sdl2_sdlrenderer2.
+FROM /Dollyfile-system-tools 46841c7593db1c1b6d9068ae777c2b7fa45588cc59fd20c7fd94706ceab69e49
+INSTALL /demos/sdl2/Dollyfile-sdl2 4f29c9e2141dd46f87fac21ab72ab9d5bb4f062579376c339fa9434e9c4ac111
+INSTALL /demos/imgui/Dollyfile-imgui 454a7b66169db204fc23a33344b427b5535ee137e5f05d67002bf2639d1d4dfd
+REQUIRES HEADER libc
+REQUIRES HEADER cpp
+REQUIRES HEADER sdl2
+REQUIRES HEADER imgui
+REQUIRES LIB SDL2
+REQUIRES LIB imgui
+REQUIRES TOOL ar
+REQUIRES TOOL c++
+REQUIRES TOOL cp
+REQUIRES TOOL make
+REQUIRES TOOL mkdir
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+
+SOURCE /dist/static/imgui/source.tar b2e714273ba9e28e383dcfcde11630181c5aff0dbd196c4efe4d99b0b71186f2 /tmp/imgui.tar
+SLOP tar -xf /tmp/imgui.tar -C /
+FILE /tmp/imgui/Makefile
+    .RECIPEPREFIX := >
+    S := /tmp/imgui/source
+    UNITS := imgui_impl_sdl2 imgui_impl_sdlrenderer2
+    FLAGS := -O2 -I/usr/include/imgui -I$S/backends -I/usr/include/SDL2
+    all: /usr/bin/imgui-demo
+    /tmp/imgui/objects/%.o: $S/backends/%.cpp
+    >mkdir -p $(dir $@)
+    >c++ $(FLAGS) -c $< -o $@
+    /usr/lib/libimgui-sdl2.a: $(UNITS:%=/tmp/imgui/objects/%.o)
+    >ar rcs $@ $^
+    /usr/bin/imgui-demo: $S/examples/example_sdl2_sdlrenderer2/main.cpp /usr/lib/libimgui-sdl2.a
+    >c++ $(FLAGS) $< -limgui-sdl2 -limgui -lSDL2 -lm -o $@
+SLOP make -j4 -f /tmp/imgui/Makefile
+SLOP mkdir -p /usr/include/imgui-sdl2 /usr/share/licenses/imgui-sdl2
+SLOP cp /usr/share/licenses/imgui/LICENSE.txt /usr/share/licenses/imgui-sdl2/LICENSE.txt
+SLOP cp /tmp/imgui/source/backends/imgui_impl_sdl2.h /tmp/imgui/source/backends/imgui_impl_sdlrenderer2.h \
+  /usr/include/imgui-sdl2/
+
+EXPORTS LIB    imgui-sdl2 /usr/lib/libimgui-sdl2.a
+EXPORTS HEADER imgui-sdl2 /usr/include/imgui-sdl2
+EXPORTS TOOL   imgui-demo
+FILE /usr/share/licenses/imgui-sdl2/LICENSE.txt
+FILE /usr/share/man/cat1/imgui-demo.1
+    imgui-demo: Dear ImGui's SDL2 and SDL_Renderer example, upstream's
+    example_sdl2_sdlrenderer2: ImGui's demo window and two of its own.
+    
+      imgui-demo         draws on the terminal's canvas; Ctrl+C ends it
+    
+    A program of its own compiles against the package's headers and library:
+      c++ -I/usr/include/imgui -I/usr/include/imgui-sdl2 -I/usr/include/SDL2 app.cpp \
+        -limgui-sdl2 -limgui -lSDL2 -lm
+    SDL renders in software here, and one program
+    holds the canvas at a time.
+SLOP rm -rf /tmp/imgui /tmp/imgui.tar

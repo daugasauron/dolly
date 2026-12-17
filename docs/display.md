@@ -96,7 +96,7 @@ manager's policy.
   writes it; a user's paste puts the browser's text there, then its chord's
   keys reach the focused window.
 
-The managers are `demos/cher`'s: a desktop's (`wm`), a
+The managers are `demos/cher`'s: a desktop's (`cher`), a
 phone's (`phone-shell`) and a screen's with one window (`solo`).
 
 ## Input

@@ -17,23 +17,13 @@ REQUIRES HOST clipboard@0
 INSTALL /Dollyfile-core 05287b61b25d6e46ab1faf80110a0b6ff4e0ca37f62580c9dcd21b7bdfe4822f
 INSTALL /Dollyfile-posix 598b8c267734a26eb9d5c7212b4a058f7e56b807fdec2e33362bd059675cc82a
 INSTALL /Dollyfile-display 3d87c47fba7b89cba3a9d291fea83bb42747e0f78fa05275df0dc74e43d36970
-INSTALL /demos/ladybird/Dollyfile-ladybird 8fe4e5c7076541deb23a5ecaa23728b31de0bc7e65fe61a70eeb1931cfba8897
+INSTALL /demos/ladybird/Dollyfile-ladybird bdc8ffd9ae4ba8cc0d8a932c8004f0a4bf4911d78dd55ff93a852ef47cb14457
 REQUIRES TOOL ladybird
 
 FILE /home/dolly/.config/Ladybird/Settings.json
     {"newTabPageURL": "https://slopshare.dev/", "showBookmarksBar": true}
+SOURCE /dist/static/ladybird/Bookmarks.json ee8075907acec79c5e64b2f78aa86daab926d0208f9deeb144d926af2ab728e3 /home/dolly/.config/Ladybird/Bookmarks.json
 FILE /home/dolly/.config/Ladybird/Bookmarks.json
-    {"version": 1, "items": [
-      {"type": "bookmark", "id": "slopshare", "url": "https://slopshare.dev/", "title": "slopshare.dev"},
-      {"type": "bookmark", "id": "ladybird", "url": "https://ladybird.org/", "title": "Ladybird"},
-      {"type": "bookmark", "id": "htmx", "url": "https://htmx.org/", "title": "htmx"},
-      {"type": "bookmark", "id": "git", "url": "https://git-scm.com/", "title": "Git"},
-      {"type": "bookmark", "id": "html-standard", "url": "https://html.spec.whatwg.org/multipage/", "title": "HTML Standard"},
-      {"type": "bookmark", "id": "webassembly", "url": "https://webassembly.org/", "title": "WebAssembly"},
-      {"type": "bookmark", "id": "missing-semester", "url": "https://missing.csail.mit.edu/", "title": "Missing Semester"},
-      {"type": "bookmark", "id": "wttr", "url": "https://wttr.in/", "title": "Weather"},
-      {"type": "bookmark", "id": "evolution-of-trust", "url": "https://ncase.me/trust/", "title": "Evolution of Trust"}
-    ]}
 
 FILE /etc/dolly/init.slop
     /bin/foreground /usr/bin/ladybird
