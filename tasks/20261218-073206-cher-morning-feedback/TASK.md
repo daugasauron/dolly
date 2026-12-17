@@ -37,3 +37,16 @@ The phone sketch: tasks/20261218-073207-cher-phone-sketch.
   (tasks/20261217-211120-cher-keys-bar); now the left, as the default of `panel`.
 - Item 10: the panel's entries and their words are already the keys file's
   (`~/.config/cher/keys`, the one file); the defaults change.
+
+## Item 1, explained (07:37)
+
+Measured in Chrome at 60 Hz, ImGui's demo animating on workspace 3 (fps-probe.mjs in the session's
+scratchpad): last night's build (laneb-win e98c5fb40, served on 9158 for this) drew 92 frames a second
+into gpu@0, the page showing 60, its bar "91 fps"; the merged build 60.2 drawn and shown, its bar
+"59 fps". The core round reverted gpu@0's retirement of every frame at once (41653baaf: a page frame
+retires the oldest frame a surface presented), so cher draws a frame only once the page showed the
+last: the bar now counts frames a person can see. The owner's 70 suggests a screen above 60 Hz where
+cher's cycle (a frame shown, FRAME to the windows, their draw, cher's compose) misses every other
+refresh. The owner, on hearing it: "I just want everything to be snappy... What you say makes sense
+so I dont think there's any problems just keep working on what i said earlier." Snappiness (key to
+light) is the measure that matters (tasks/20261217-003108-feel-test).
