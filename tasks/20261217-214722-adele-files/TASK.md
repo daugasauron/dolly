@@ -13,7 +13,7 @@ naming convention). I'm going to bed now, work until 7am. I will check the progr
 ## Decided (the name the owner left to me)
 
 The owner, about 21:49: "Liza isn't good enough" (my first name). `adele` (the owner's shortlist of
-singers known by a first name): the package, a window on
+singers known by a first name), the owner: "adele is superb". The package, a window on
 whitney that browses files and picks them. Its core in tina: the directory model (listing, sorting,
 filtering, metadata) and the picking protocol a program uses (run `adele pick`, read the chosen paths
 from its standard output, as zenity's file selection; nothing in the kernel). Every command a key
