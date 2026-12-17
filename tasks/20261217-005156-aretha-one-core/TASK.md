@@ -103,7 +103,7 @@ tina's submit launches them itself until Dolly's DeviceContext has a CPU device 
 the owner: whether the rendering kernels (aretha's compose) live in tina ("tina rendering kernel"),
 and that a program holding an opaque context fits "assume nothing about the accelerator".
 
-## The owner decides (17 December 11:40)
+## The owner decides (17 December 11:38)
 
 "1. Yes move all the kernels that are 'library grade' and reusable into tina. Arethas job is to
 compose the kernels for the specific job that needs to be done. ... 2. Yes." So:
