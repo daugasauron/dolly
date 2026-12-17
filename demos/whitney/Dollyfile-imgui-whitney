@@ -17,7 +17,7 @@ REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/imgui-whitney/source.tar 7b682a2fdf81ede7fc21cbb7687afcc3b80df91ba8d7263dd802f3de33f130dc /tmp/imgui-whitney.tar
+SOURCE /dist/static/imgui-whitney/source.tar 295f9ac485c5ea25fc34d3b88b0d3f7849f9b02974d1e1c86a23aa57da989554 /tmp/imgui-whitney.tar
 SLOP tar -xf /tmp/imgui-whitney.tar -C /
 SOURCE /dist/static/default/stb_truetype.h ecd30b05e0dd4fea3a13c26810dd9e1992dc379049482c393d5a19e6b5090aab /tmp/imgui-whitney/stb_truetype.h
 SLOP CWD /tmp/imgui-whitney cc -O2 -c -I . glyphs.c -o glyphs.o
