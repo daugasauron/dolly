@@ -1,7 +1,7 @@
 # One core on DeviceContext, its device code in tina: the GPU, the CPU with SIMD, any accelerator; aretha on it
 
 - STATUS: OPEN
-- PRIORITY: 647
+- PRIORITY: 700
 - TAGS: aretha,whitney,mojo,gpu,simd,performance
 
 ## The owner (17 December 2026, 09:52), on reading Fable's plan (tasks/20261216-122005-ladybird-on-whitney/plan.md)
@@ -113,6 +113,9 @@ compose the kernels for the specific job that needs to be done. ... 2. Yes." So:
 - aretha composes them for its job (draw lists, bins, damage, the frame), submitting through tina;
 - a program makes the context (`DeviceContext()`: the GPU where there is one, else the CPU) and
   passes it down; aretha, whitney and cher hold it and never ask which device it is.
+
+The owner on the plan (11:40): "Yes this is exactly what I mean. Refactoring to this style is
+priority one." It goes ahead of the Ladybird plan's remaining steps.
 
 ## What "max" is here (the owner asked, 17 December 11:30: "What do you need max for? I was thinking it would be mainly mojo.")
 
