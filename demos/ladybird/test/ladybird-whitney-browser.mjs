@@ -15,7 +15,7 @@ const launch = { chromium: [], firefox: { "dom.webgpu.allow-present-without-read
 for (const browser of browsers) for (const adapter of [true, false]) await demoTest(adapter ? "ladybird on whitney" : "ladybird on whitney on the CPU",
   { image: "system", server: { fixtures }, webgpu: adapter && "window", browser, launch: adapter ? launch[browser] : undefined,
     timeout: 600_000 }, async ({ server, open }) => {
-  const { page, submit, text } = await open({ ...await workbench(["gpu", "clipboard", "dso", "threads"], ["cher-build", "ladybird-whitney", "whitney-fonts"]),
+  const { page, submit, text } = await open({ ...await workbench(["gpu", "clipboard", "touch", "dso", "threads"], ["cher-build", "ladybird-whitney", "whitney-fonts"]),
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   // Ladybird under solo; the shell waits until the window's title (its ctl's state line) shows every
   // event the test gives, at most two minutes, prints it and ends them.
