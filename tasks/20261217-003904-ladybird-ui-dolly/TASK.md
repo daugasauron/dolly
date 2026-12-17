@@ -30,7 +30,7 @@ Builds counted: none yet.
   stopped (my script had reverted that recipe); 5, built: 196 MB, `ladybird --help` ran at build
   time for its man page. Next: its test under solo.
 
-- First runs (15:10-16:05, probes in work/laneb-win/build/dc-probe/lb-probe*.mjs, traced builds not
+- First runs (15:10-16:00, probes in work/laneb-win/build/dc-probe/lb-probe*.mjs, traced builds not
   committed): the window opens, the page loads (its title reaches /dev/win), records are read and
   a frame drawn at each FRAME. Three findings, two fixed:
   1. A view's page starts hidden (ViewImplementation's m_system_visibility_state) and a hidden page
