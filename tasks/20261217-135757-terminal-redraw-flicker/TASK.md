@@ -12,6 +12,14 @@ though it's actually in the middle somewhere. This is only a flicker. It's on fi
 The speed is great. Where is the config file to change keybindings and how can I "reload" it from a
 live session?"
 
+## The owner (14:00, after the answer)
+
+"I want ~/.config/cher/keys to be the ONLY file for this. Not a separate default file." Done
+(laneb-win 609ee2fec, c5d5dfade): cher reads `$HOME/.config/cher/keys` and nothing else (none there:
+it runs with no keys bound and says so); cher-build installs demos/cher/keys as
+`/home/dolly/.config/cher/keys` (the kernel's HOME, kernel/dolly.c); `/etc/cher/keys` is gone; the
+keys' comment and cher's man page say so.
+
 ## Found
 
 - Slop's line editor redraws a line in four writes, each flushed (`programs/slop.c` `redraw_line`):

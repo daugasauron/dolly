@@ -11,6 +11,13 @@ next step is to get ladybird running on whitney on workspace 2." So this is the 
 image (demos/cher/Dollyfile-cher: the terminal on workspace 1, this browser on 2, nothing of SDL or
 X); its first steps are planned by Fable (work/fable-cher-plan/) before the work starts.
 
+## The owner (17 December 14:00)
+
+"Ok, the next step now is to show ladybird on workspace 2 drawn with whitney." After the one core
+(aretha-one-core) passed with and without an adapter and the whitney package was built. Work order
+from here: whitney-bitmap step 3 (BGRA premultiplied images, written, then tested), ladybird-stages
+(libraries' stage, then the frontend's), ladybird-ui-dolly, cher-ladybird.
+
 ## The owner on the plan (17 December 09:52)
 
 "sounds good. I want it implemented." With one rule: all device code through Mojo's DeviceContext, one
