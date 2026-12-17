@@ -1,0 +1,100 @@
+DOLLY 8
+PACKAGE ladybird-whitney
+REQUIRES HOST runtime@0
+REQUIRES HOST dso@0
+REQUIRES HOST threads@0
+REQUIRES HOST http@0
+REQUIRES HOST gpu@0
+
+# Ladybird on Dolly's whitney, no Qt and no X: its frontend (ui/, UI/Dolly) compiled over the
+# libraries' stage (ladybird-libs) and linked (ladybird-stage.py link): one window of /dev/win under
+# whatever manager runs, a line of chrome above the page. A frontend's edit rebuilds this stage
+# alone. `ladybird URL`; `ladybird --headless=screenshot --screenshot-path=FILE URL` draws a page
+# into a PNG.
+FROM /demos/ladybird/Dollyfile-ladybird-libs 8d4efc4022e2f14816e4b63db65ea9c02ddde713f0183c478f1e7b8697aa85f0
+USE /demos/whitney/Dollyfile-whitney 243576b57f4b46141ac5908a0ea6280377475554fa0392feb620a89ceb52fe1b
+USE /demos/mojo/Dollyfile-max 051f4f366092df57950316d5d270e627a7da8ae237503e88f36e9804a31af2b9
+USE /demos/tools/Dollyfile-binaryen 25c15f115e663ccd63ec0724bdcd03893809fa915ec6e2f87e70cab1ccbe7003
+
+REQUIRES HEADER whitney
+REQUIRES LIB whitney
+REQUIRES LIB mojo-rt
+REQUIRES LIB mojo-gpu
+REQUIRES TOOL c++
+REQUIRES TOOL cp
+REQUIRES TOOL mkdir
+REQUIRES TOOL mv
+REQUIRES TOOL ninja
+REQUIRES TOOL python3
+REQUIRES TOOL rm
+REQUIRES TOOL sed
+REQUIRES TOOL tar
+REQUIRES TOOL wasm-opt
+
+SOURCE /dist/static/ladybird/ui.tar 493ab02655ac06ebbac9c4c12a5cb7892e62fb4dd00bb535bff2e6afd93870dd /tmp/ladybird-ui.tar
+SLOP tar -xf /tmp/ladybird-ui.tar -C / && rm /tmp/ladybird-ui.tar
+SLOP CARGO_NET_OFFLINE=true python3 /opt/ladybird-build/source/ladybird-stage.py link /opt/ladybird-build/build UI/Dolly/Ladybird UI/Dolly
+SLOP mkdir -p /usr/share/Lagom /usr/share/licenses/ladybird
+SLOP cp -R /opt/ladybird-build/build/share/Lagom/. /usr/share/Lagom
+SLOP cp /opt/ladybird-build/source/LICENSE /usr/share/licenses/ladybird/LICENSE
+SLOP cp -R /opt/ladybird/share/licenses/. /usr/share/licenses/ladybird
+SLOP mkdir -p /usr/share/licenses/ladybird/fmt && cp /usr/share/licenses/fmt/LICENSE /usr/share/licenses/ladybird/fmt/LICENSE
+# Its desktop entry and icons, upstream's, which IceWM's menu, amy-gui and the launcher read (a PNG
+# beside the SVG: IceWM here has no librsvg); the entry runs this package's command.
+SLOP mkdir -p /usr/share/applications /usr/share/icons/hicolor/scalable/apps /usr/share/icons/hicolor/256x256/apps
+SLOP sed -e 's/^Exec=Ladybird --force-new-process %U$/Exec=ladybird %U/' -e 's/^Exec=Ladybird --new-window$/Exec=ladybird --new-window/' \
+  /opt/ladybird-build/source/Meta/CMake/freedesktop/org.ladybird.Ladybird.desktop > /usr/share/applications/org.ladybird.Ladybird.desktop
+SLOP cp /opt/ladybird-build/source/Meta/CMake/freedesktop/org.ladybird.Ladybird.svg /usr/share/icons/hicolor/scalable/apps/
+SLOP cp /opt/ladybird-build/source/UI/Icons/ladybird.png /usr/share/icons/hicolor/256x256/apps/org.ladybird.Ladybird.png
+SLOP mv /opt/ladybird-build/build/UI/Dolly/Ladybird /tmp/Ladybird && rm -rf /opt/ladybird-build
+# LibGC scans the stack for pointers, and a WebAssembly function keeps its locals out of memory:
+# Binaryen stores those live across a call on the stack first. Its optimizations after the pass
+# take 13 GB and more on this program (ladybird-js has them), so they are left out here. No cast
+# emulation: GTK's GObject asked for it, and without it every call through a pointer is direct, not
+# through a thunk. Locals whose values are never live at once become one: a browser's first compiler
+# gives each local of a function a slot of its Worker's native stack, a megabyte or two, and nesting
+# of 100 (a + chain, recursion through forEach) ended it before. The program keeps no names; a trap's
+# wasm-function[N] is named by the symbol map beside it.
+SLOP mkdir -p /usr/lib/ladybird
+SLOP wasm-opt --spill-pointers --coalesce-locals --symbolmap=/usr/lib/ladybird/ladybird.symbols /tmp/Ladybird -o /usr/bin/ladybird
+
+EXPORTS TOOL ladybird
+EXPORTS FOLDER ladybird-resources /usr/share/Lagom
+EXPORTS FOLDER ladybird-licenses /usr/share/licenses/ladybird
+FILE /usr/share/icu/78.2/icudt78l.dat
+FILE /usr/lib/ladybird/ladybird.symbols
+FILE /usr/share/applications/org.ladybird.Ladybird.desktop
+FILE /usr/share/icons/hicolor/scalable/apps/org.ladybird.Ladybird.svg
+FILE /usr/share/icons/hicolor/256x256/apps/org.ladybird.Ladybird.png
+# WebContent asks fontconfig for sans-serif, serif and monospace and wants each in weight 400
+# among the fonts it loads (LibWeb's FontPlugin stops without a monospace one); an image may have
+# none: URW's Nimbus Sans, Nimbus Roman and Nimbus Mono PS, regular and bold, and fontconfig's
+# aliases for the three, in a file of conf.d. fonts.conf is gtk-runtime's, byte for byte, so that
+# either package may be installed last: a session without gtk-runtime has none.
+COPY /demos/gtk/Dollyfile-urw-base35-fonts 499796a153fb222b12ca5ff4abcc7e6d6a3dbbcd6b4b94f8bc8c6248b1a0c686 /usr/share/fonts/urw-base35/NimbusSans-Regular.otf /usr/share/fonts/urw-base35/NimbusSans-Regular.otf
+COPY /demos/gtk/Dollyfile-urw-base35-fonts 499796a153fb222b12ca5ff4abcc7e6d6a3dbbcd6b4b94f8bc8c6248b1a0c686 /usr/share/fonts/urw-base35/NimbusSans-Bold.otf /usr/share/fonts/urw-base35/NimbusSans-Bold.otf
+COPY /demos/gtk/Dollyfile-urw-base35-fonts 499796a153fb222b12ca5ff4abcc7e6d6a3dbbcd6b4b94f8bc8c6248b1a0c686 /usr/share/fonts/urw-base35/NimbusRoman-Regular.otf /usr/share/fonts/urw-base35/NimbusRoman-Regular.otf
+COPY /demos/gtk/Dollyfile-urw-base35-fonts 499796a153fb222b12ca5ff4abcc7e6d6a3dbbcd6b4b94f8bc8c6248b1a0c686 /usr/share/fonts/urw-base35/NimbusRoman-Bold.otf /usr/share/fonts/urw-base35/NimbusRoman-Bold.otf
+COPY /demos/gtk/Dollyfile-urw-base35-fonts 499796a153fb222b12ca5ff4abcc7e6d6a3dbbcd6b4b94f8bc8c6248b1a0c686 /usr/share/fonts/urw-base35/NimbusMonoPS-Regular.otf /usr/share/fonts/urw-base35/NimbusMonoPS-Regular.otf
+COPY /demos/gtk/Dollyfile-urw-base35-fonts 499796a153fb222b12ca5ff4abcc7e6d6a3dbbcd6b4b94f8bc8c6248b1a0c686 /usr/share/fonts/urw-base35/NimbusMonoPS-Bold.otf /usr/share/fonts/urw-base35/NimbusMonoPS-Bold.otf
+COPY /demos/gtk/Dollyfile-urw-base35-fonts 499796a153fb222b12ca5ff4abcc7e6d6a3dbbcd6b4b94f8bc8c6248b1a0c686 /usr/share/licenses/urw-base35-fonts/COPYING /usr/share/licenses/urw-base35-fonts/COPYING
+COPY /demos/gtk/Dollyfile-urw-base35-fonts 499796a153fb222b12ca5ff4abcc7e6d6a3dbbcd6b4b94f8bc8c6248b1a0c686 /usr/share/licenses/urw-base35-fonts/LICENSE /usr/share/licenses/urw-base35-fonts/LICENSE
+FILE /etc/fonts/conf.d/60-ladybird.conf
+    <?xml version="1.0"?>
+    <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+    <fontconfig>
+      <alias><family>sans-serif</family><prefer><family>Nimbus Sans</family></prefer></alias>
+      <alias><family>serif</family><prefer><family>Nimbus Roman</family></prefer></alias>
+      <alias><family>monospace</family><prefer><family>Nimbus Mono PS</family></prefer></alias>
+    </fontconfig>
+FILE /etc/fonts/fonts.conf
+    <?xml version="1.0"?>
+    <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+    <fontconfig>
+      <dir>/usr/share/fonts</dir>
+      <cachedir>/tmp/fontconfig</cachedir>
+      <include ignore_missing="yes">/etc/fonts/conf.d</include>
+      <match target="pattern"><edit name="family" mode="append_last"><string>Iosevka Term</string></edit></match>
+    </fontconfig>
+SLOP mkdir -p /usr/share/man/cat1 && ladybird --help > /usr/share/man/cat1/ladybird.1
+FILE /usr/share/man/cat1/ladybird.1

@@ -24,7 +24,7 @@ REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/cher/source.tar b3c57de86d5faed0f1f2ec0fe00c6bd5a85ba544d87466feee0f50b11a6b6a54 /tmp/cher.tar
+SOURCE /dist/static/cher/source.tar 964294ff7ef4aa98e1f29390b5a480a31594aa6f580ee98569aa48f9427c117c /tmp/cher.tar
 SLOP tar -xf /tmp/cher.tar -C /
 SOURCE /dist/static/default/stb_truetype.h ecd30b05e0dd4fea3a13c26810dd9e1992dc379049482c393d5a19e6b5090aab /tmp/cher/stb_truetype.h
 SLOP CWD /tmp/cher cc -O2 -c text.c -o text.o
