@@ -185,6 +185,20 @@ Steps 1 to 3 natively (12:20, laneb-win 9fef11ac7, d4f7cb0a6):
   browsers pass: whitney from C, imgui on whitney, the Mojo terminal, cher's workspaces on the CPU.
   Left for after the round's GPU stage: the same with an adapter (device test on gpu@0, cher-browser,
   surface, phone-shell, spaces, nest, workspaces, sdl-cher) and the feel harness.
+- The CPU in WebAssembly (13:10, laneb-win 365aa6cd9; aretha's tests built and run in a session
+  without an adapter, Chrome, build/dc-probe/run-aretha.mjs; the old path's the same way from
+  67ae266cc's files, run-old.mjs): the first one core was 7.5 times slower than the old CPU path on a
+  whole frame (4855 us against 650). WebAssembly has no masked loads or stores (LLVM makes each lane
+  a branch) and checks every memory64 access, and the kernel re-read its piece, bin and draw words
+  every row of 16 pixels. Now a call draws its columns of a piece in each of its 16 rows, a draw
+  after another (one grid row; on an accelerator a thread a column of a piece), coverage is scalar
+  spans with lane masks only at edges, a call's 16 coverage bytes are one load (16 bytes of margin
+  around the masks), and tina's loads and stores are whole where every lane is inside. Wasm, old
+  against now: whole frame 650 / 945 us, glyph screen 3540 / 9245, a glyph line 125 / 305, fill 100 /
+  280, two windows copied 175 / 565. Natively the CPU now beats the old path (whole frame 345 / 333,
+  glyphs 7927 / 2001, triangles 7686 / 1558; whitney text 1556 us); cuda unchanged (whole frame 184,
+  glyphs 827) but triangles 896 us (542 with a thread a pixel, 903 before the refactor). Left in wasm:
+  a glyph (10 pixels) costs a whole call of 16 lanes, and a call's draw words are still one chain.
 
 Baseline before the refactor (11:55, natively, x86 with the RTX 5070, laneb-win 67ae266cc; aretha's
 five tests, `mojo run -I . -I ../tina test/X.mojo` from demos/aretha, all pass): cpu ops (median us)
