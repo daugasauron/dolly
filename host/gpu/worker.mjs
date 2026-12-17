@@ -206,7 +206,8 @@ function capabilityBytes(adapter, created) {
     (navigator.gpu.wgslLanguageFeatures?.has("packed_4x8_integer_dot_product") ? 4 : 0) | (has("timestamp-query") ? 8 : 0) |
     A.DOLLY_GPU_FEATURE_CAPTURE_FRAME | A.DOLLY_GPU_FEATURE_TEXTURE_RENDER | A.DOLLY_GPU_FEATURE_LARGE_BATCH |
     A.DOLLY_GPU_FEATURE_VERTEX_F16 | A.DOLLY_GPU_FEATURE_EXPLICIT |
-    (has("texture-compression-bc") ? A.DOLLY_GPU_FEATURE_TEXTURE_BC : 0), true);
+    (has("texture-compression-bc") ? A.DOLLY_GPU_FEATURE_TEXTURE_BC : 0) |
+    (format === "bgra8unorm" ? A.DOLLY_GPU_FEATURE_SURFACE_BGRA : 0), true);
   v.setUint32(4, 0xffffffff, true);
   [maxBuffer, largestCount, l.maxStorageBufferBindingSize].forEach((n, i) => v.setBigUint64(8 + i * 8, BigInt(n), true));
   [l.minUniformBufferOffsetAlignment, l.minStorageBufferOffsetAlignment, l.maxComputeWorkgroupStorageSize,
@@ -245,10 +246,7 @@ function makeDevice() {
     for (const name of reportedLimits) if (adapter.limits[name] !== undefined)
       requiredLimits[name] = adapter.limits[name];
     const created = await adapter.requestDevice({ requiredFeatures, requiredLimits });
-    // rgba8unorm in every browser, which each must take, not the preferred format: Firefox's is
-    // bgra8unorm, and a window of it gone inactive showed the canvas red for blue until the next
-    // frame (tasks/20261215-230803-yellow-turns-blue). So no program's surface is BGRA here.
-    format = "rgba8unorm";
+    format = navigator.gpu.getPreferredCanvasFormat();
     maxBuffer = created.limits.maxBufferSize;
     capabilities = capabilityBytes(adapter, created);
     limits = limitBytes(created);
