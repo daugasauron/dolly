@@ -133,7 +133,7 @@ and `from layout` of aretha, whitney and cher moves into tina.
 `max.gpu.host.DeviceContext`, WGSL on Dolly's gpu@0) and `_draw_cpu` (aretha/cpu.mojo, SIMD on the
 host, its own code). `Compositor.__init__` picks the GPU when `DeviceContext.number_of_devices() > 0`.
 
-## State (17 December 2026, 11:55), feature/cher-day (work/laneb-win)
+## State (17 December 2026, 11:49), feature/cher-day (work/laneb-win)
 
 - Step 1, natively done: demos/tina/tina/device.mojo (4b49eb790): `submit[kernel](ctx, columns, rows,
   args...)`, one to eight arguments (a variadic pack in a kernel's function type is refused or hangs
