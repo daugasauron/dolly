@@ -8,6 +8,7 @@ with Chromium. The first part is LibJS's shell.
 - `ladybird-js`: `ladybird-js`, Ladybird's `js`: LibJS with its bytecode interpreter.
 - `ladybird-deps`: a build stage: the libraries Ladybird links that Dolly has no package of.
 - `ladybird`: the Ladybird browser, its helpers and front end, on the page or on X.
+- `ladybird-libs`: a build stage: Ladybird built but for its frontend, its tree kept.
 - `ladybird-browser`: Ladybird's window on the page at once, at its home page, slopshare.dev.
 
 `ladybird --headless=screenshot --screenshot-path=FILE URL` draws a page fetched through Dolly's
