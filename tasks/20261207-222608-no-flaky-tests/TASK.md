@@ -151,3 +151,54 @@ ones around it have, and a test that judges one screenshot alone fails on it
 - Open: whether Firefox's compositor also shows the frame that the screenshot lacked. A diagnostic
   pairs screenshots with __dolly.frame() and an x11grab of the display, beside the GPU stage's
   neighbours (work/evidence-2026-12-16/clipboard-neighbours/).
+
+## 16 December, later (lane A)
+
+fix/clipboard-verdict's reruns on round 11q's images: desktop-clipboard 3 in Firefox (the held-key
+verdicts 42,560 right and 70 wrong each; one run failed on a lost key, tasks/20261215-204302-xsdl-lost-key),
+desktop-gpu-window 3 per browser, all passed (work/evidence-2026-12-16/clipboard-verdict/).
+
+Whether Firefox's compositor shows the frame a screenshot lacked: 10,000 screenshot and painted-frame
+pairs (__dolly.frame()) on a still screen, beside the GPU stage's neighbours, found no short frame in
+either, nor did the x11grab of a quiet run (work/evidence-2026-12-16/clipboard-neighbours/diag/,
+frame-diag/alone/). A still screen cannot show a stale screenshot. Queued (lane A stopped): the failing
+pattern, a block drawn, then five screenshots beside the painted frame at once, 150 rounds:
+work/evidence-2026-12-16/diag-tests/frame-diag2-browser.mjs in a tree's demos/desktop/test/, e.g.
+`DISPLAY=:151 DOLLY_BROWSER=firefox flock /home/daug/dev/dolly/work/gpu-151.lock node
+demos/desktop/test/frame-diag2-browser.mjs 150` in work/lanea-r11p; short frames are saved beside the
+log as frame-diag2-*-shot.png and -painted.png. A short screenshot with a whole painted frame is the
+screenshot's; both short would be a frame Dolly painted.
+
+## Firefox FATAL "invalid array type for the operation" (17 December, 22:48)
+
+Round 16c's ending (Firefox), round 16's libc-test (Firefox) and libc-test alone (Firefox, run 10 of
+10 failed in 25 s; Chromium 10 of 10) ended the runtime with "TypeError: invalid array type for the
+operation". Cause: the process supervisor's doorbell loop (page/process-supervisor.mjs, #launchWorker)
+answered a call that ended its caller (a SIGKILL it sent itself, its failure); #disposeThread nulled
+the thread's control, and the loop then armed Atomics.waitAsync on it again. Where the answer ran as a
+microtask (the doorbell rung before its wait was armed) the TypeError was the runtime Worker's
+uncaught error; otherwise an unhandled rejection. Not Firefox's: 100 `sh -c 'kill -9 $$'` in a row
+ended the runtime at once in both browsers (Chrome: "null is not an int32 or BigInt64 typed array";
+build/probe/sigpipe-fatal.mjs in night-1201). Fixed in 9ceaa4090 (round/seed-10): the loop stops once
+its thread is disposed; 500 such in each browser after it, no error. test/ending-browser.mjs's SIGKILL
+entry ends 100 children so first: without the fix it failed at once in Chromium, with it passed in both.
+
+## Round 16e's gpu stage (18 December, 02:27)
+
+Round 16e (9ceaa4090): seed, images, compiler, lint and suites passed; the gpu stage failed two
+tests. The first round on Firefox 162.0.1: the snap refreshed itself from 159.0.1 at 19:59 on 17
+December, between rounds 16d and 16e.
+- thread-workers, Firefox's 6 GiB run: alone 0 of 10 (3 hung, 7 FATAL with an empty message from the
+  display's paint). The threaded process commits 4 GiB (16 and 8 refused) and the rest of the page no
+  longer fits: unlimited, the content process peaks at 19.4 GiB, 16 of them the process's; under
+  8 GiB the same 4 GiB commit passes. Firefox sets its content processes no data limit (unlimited in
+  /proc/PID/limits); prlimit models Chrome's sandbox, which caps a renderer's sum. On a small machine
+  Linux's overcommit heuristic weighs each allocation alone. The limited run is now Chrome's alone:
+  4035de642 (fix/round-16e-gpu); both browsers pass alone after it.
+- godot-gpu, Chromium: the editor did not quit on Ctrl+Q after the game, 20 minutes to the test's
+  deadline, which closed the browser (the error seen was the pending editor command's "Target
+  closed"). Round 16d's Firefox failure was the test's own: F5 every 3 s with one look between, and
+  the 2D game's 300 frames at 177 a second came and went unseen (the game ran again and again in
+  run.out). The fix (fix/round-16e-gpu): each F5 is watched for 3 s at 100 ms; the final quit is
+  bounded to a minute and, failing, reports the frames drawn and a screenshot (8e3879626). Alone 10 of 10
+  in both browsers (02:26 to 03:16). Both merged into round/seed-10 (8167f3756); the gpu stage again from 03:16.

@@ -154,6 +154,8 @@ tesseract
 typst
 noto-sans-jp
 pi-pane
+windows-build
+sendmail
 cher-build
 mojo-terminal
 whitney-fonts

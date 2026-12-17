@@ -10,6 +10,9 @@
 target whitney directly through this contract?" Yes, through SDL itself: a renderer backend, not
 per-program rewrites (AGENTS.md: unchanged upstream source plus target configuration).
 
+The owner, 17 December 09:20: "I want nothing SDL related on cher." So this serves SDL programs in
+the images that keep them, not cher; not being worked on now.
+
 ## Shape
 
 - SDL_Renderer on whitney: textures as aretha images (resident on the GPU path), RenderCopy/Fill as draw

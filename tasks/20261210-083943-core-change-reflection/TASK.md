@@ -17,7 +17,7 @@ Left, in order:
   standard file metadata, the driver's standard flags, full key state.
 - Rule 4: a core smoke of real programs (CPython, Lua, a session's start, a C++ program, Slop's
   tests) that a seed-reaching change passes before it joins a batch.
-- Rule 3: `scripts/core-impact.sh BASE`, which says what a branch rebuilds.
+- Rule 3: done, `scripts/core-impact.sh [BASE [HEAD]]` (9c45a8454) says what a branch rebuilds.
 - The EDQUOT leftovers queued below.
 
 ## The reflection (10 December 2026, 18:00)

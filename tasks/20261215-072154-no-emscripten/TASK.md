@@ -4,6 +4,13 @@
 - PRIORITY: 600
 - TAGS: core,kernel,bootstrap,filesystem,0.1.11
 
+## State (17 December 2026, 05:05)
+
+Step 2 (kernel/fs.c, sys.c, malloc.c, the kernel built without emcc) is in round/seed-10, not yet in
+main; round 16 found one gap in it (a program's files were made 0777: zsh's build hung) and fixed it
+there (fix/round16-source ee59be6fa, the umask WasmFS had). Round 16's third run (from 04:38) builds
+every image on it; close the steps it covers on its verdict.
+
 ## State (16 December 2026, night): step 3 brought up; wasm-sse on SIMDe
 
 Branch `bringup/kernel-11q-seeds` (work/lanea-kfs): round 11q's e95ce592b with steps 2 and 3
@@ -168,6 +175,8 @@ still compiles the kernel and checks build/process-abi-check.c.
 
 "I absolutely want to remove it completely so the part about writing our own filesystem and
 compiling the kernel in itself goes in as a high priority item. I want emscripten gone."
+Later that day: "boring stuff needs to get done also and things like removing emscripten is
+important."
 
 ## Today
 

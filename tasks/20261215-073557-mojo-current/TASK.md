@@ -4,6 +4,15 @@
 - PRIORITY: 700
 - TAGS: mojo,packages,building-block
 
+## State (17 December 2026, 05:05)
+
+Mojo 1.2.0 with the package split (mojo, max) is in round/seed-10. One gap the round found:
+deep-hedger's quote kernel, compiled by 1.2.0, chose between two arrays by pointer, which the WGSL
+backend refuses ("a pointer must index one buffer parameter"); quote is unrolled at compile time
+(fix/round16-source 5336e954f). The backend could accept a pointer that picks between variables of
+the same type; the next kernel to hit it shows whether that is worth it. Close on round 16's verdict
+with the items of Done when checked.
+
 ## Why
 
 The owner (15 December 2026) asked that Mojo work follow Modular's official skills

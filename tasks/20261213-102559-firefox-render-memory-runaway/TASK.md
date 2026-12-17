@@ -75,3 +75,36 @@ the same cap, and logs each run's peak memory in its summary.
   Firefox, and `/proc/PID/smaps_rollup` and `/proc/PID/status` of the growing content process.
 - Whether a Dolly process (Blender, ffmpeg, node) was still running in the session, and its
   Wasm memory, from the page's process list if it still answers.
+
+## State, 16 December 2026 (lane A)
+
+Two causes, two fixes:
+- gpu@0's unbounded queue writes: fix/gpu-write-window, in round 11q.
+- Presents to a canvas the page does not display: Firefox's present path reads each frame back and
+  pushes it to its compositor (RemoteTextureMap), which takes none while the canvas is display:none,
+  visibility:hidden, opacity:0 or of no size, so the parent grows by one frame (5.76 MB at
+  1600x900) a present. A background tab and a covering window do not grow it. The fix is
+  fix/gpu-displayed (f1c34dafb, in tonight's core round after lane B's aretha): no present while the
+  page does not display the canvas (IntersectionObserver with intersectionRect's area, ResizeObserver,
+  checkVisibility in the gpu-status handler), and the newest frame when it shows again. Lane B's A/B:
+  no measurable latency difference (work/laneb-win/build/photon-ab2-*.log).
+
+Seen unstarved (the home planner, v1.1 on round 11q's images, without f1c34dafb): Firefox run 5 of 10
+on :153 at nice 0, in boot, killed by the 12 GB cap at 70 s, peak 10.4 GB: 1,231 new 5 MB jemalloc
+mappings in 24 s, about 51 a second, a frame each (work/home-planner-test/build/hp-v11x/firefox-5.log;
+maps work/evidence-2026-12-16/firefox-present/ff-maps.log lines 609 to 640, samples ff-samples.log,
+scope c6acd3c8).
+
+Queued, not run (lane A stopped; the GPU on :151 under work/gpu-151.lock):
+1. after-11q: fix/gpu-displayed on round 11q's images, in work/lanea-r11p (its dist is night-1201's,
+   hardlinked, with its own dolly-images.json and rows/; routes generated):
+   `git -C /home/daug/dev/dolly/work/lanea-r11p checkout test/displayed-on-11q` (f1c34dafb on
+   178a56332), then `systemd-run --user --unit=after11q --setenv=PATH="$PATH" -p CPUAffinity=8-15
+   /home/daug/dev/dolly/work/lanea-pkgs/after-11q.sh`: test/gpu-displayed-browser.mjs 10 times per
+   browser (displayed-10.sh), the planner page hidden by display:none, visibility, opacity, zero size,
+   a covering overlay and a clip-path (flood/hide-series.sh), and checkVisibility's cost
+   (flood/starve.sh COST=1). Evidence work/evidence-2026-12-16/firefox-present/final-*. Expected:
+   10+10 passes; no growth after the hide in any case, presents stopping at the hide.
+2. The starved planner runs (lane B and the planner told first):
+   `bash /home/daug/dev/dolly/work/lanea-pkgs/flood/starve-hp.sh OUT 8` (8 busy loops at nice 10 on CPUs 8-15, the browser at nice 19) with and without
+   f1c34dafb (checkout test/displayed-on-11q or fix/clipboard-verdict), the parent's RSS in OUT.

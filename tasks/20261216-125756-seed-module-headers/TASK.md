@@ -1,0 +1,90 @@
+# Every module's header is in the seed (libc/prepare.sh:47): the seed keeps only what it compiles against
+
+- STATUS: OPEN
+- PRIORITY: 560
+- TAGS: core,seed,host-modules,build
+
+## State (17 December 2026, 05:22)
+
+Steps 1 and 2 done on fix/seed-module-headers (off round/seed-10 at 7980383f4), checked as "Check
+before the round" asks, in work/seed-headers (evidence-2026-12-16/seed-headers-build.log):
+- The set, read from the sources: the libc port, mimalloc and the clients the seed builds
+  (libc/runtime.c, http's and dso's clients and ffi.c, threads@0's) include, with what those
+  headers include, 14 `<dolly/…>` headers: build/seed-include's less image-abi.h, plus threads.h and
+  threads-abi.h. libc/prepare.sh copies build/seed-include's (13) and threads@0's two.
+- `build:runtime`: image inputs b75c8f5d (round 16) → e8ee7749, once; the seed holds 15 headers
+  under /usr/src/libc/dolly-include/dolly/ (was 40). host/display/display.h touched: image inputs
+  still e8ee7749.
+- Built on the new seed: system-build, make, zlib, curl, cc, git-http, each BYTE-IDENTICAL to the
+  round's build of it on the 40-header seed: the dropped headers were never compiled against.
+- The seed test (test/dolly.artifacts.mjs) asserts that the libc's tree holds a module's header only
+  if the module has no package, threads@0's aside: it fails on round 16's seed (display.h) and
+  passes on this one.
+Step 3 done too (the commit after): host/aretha/module.json's `headers` are aretha.h and the generated
+aretha-abi.h (DOLLY_ARETHA_ABI_DIGEST, aretha.h's sha256), libdolly-aretha takes both, `tools` is
+gone; build:runtime's image inputs stay e8ee7749; host-modules, the seed test and the graph tests
+pass; test:source 487/488 (the one, dolly-docs' docs/kernel.md pin, is round/seed-10's own after
+the aretha merge and goes with its images stage). Left: step 4 (http's package; dso's decision),
+step 5's sentences, and aretha's program record (aretha-header's last section); then the next core
+round.
+
+## State (16 December 2026, 22:03)
+
+Found on 16 December while planning `tasks/20261216-124202-modular-host-modules`; not started. It
+changes the seed, so it rebuilds every image: it waits for the core round that
+`tasks/20261216-125756-module-free-bases` prepares, and is verified before it with targeted builds.
+
+## The defect
+
+A manifest's `package` is meant to keep a module's header out of the seed (`host/README.md`:
+"which `scripts/build.sh` then leaves out of the seed"). It keeps it out of `/usr/include/dolly`
+only (`scripts/build.sh:45-53`). `libc/prepare.sh:47` runs
+`cp build/include/dolly/*.h "${tree}/dolly-include/dolly/"`, and the whole tree is the seed's
+`/usr/src/libc` (`scripts/build.sh:131`).
+
+Evidence (work/night-1201, round/seed-10 at b824d9292):
+`strings -n 20 dist/dolly.data | grep -c 'dolly-include/dolly/'` prints 40: `display.h`, `input.h`,
+`gpu.h`, `audio.h`, `touch.h`, `clipboard.h` and the rest, each with its `-abi.h`.
+`ls build/seed-include/dolly` has 13, the set the manifests intend.
+
+So an edit to any module's header changes the image inputs and rebuilds all 358 images, and a new
+module whose manifest lists a header does the same. `test/dolly.artifacts.mjs:124-135` checks
+`/usr/include/dolly` and `build.list` and does not see this.
+
+## Steps (for the round)
+
+1. `libc/prepare.sh:44-47`: the tree's `dolly-include` takes what the seed compiles against, no
+   more: the headers the libc port includes (`-I$(DOLLY_INCLUDE)`, `libc/config.mak:26`) and those
+   of the clients it builds (`:48-56`: the unpackaged modules' and threads@0's). Find the set by
+   building with only `build/seed-include/dolly` plus `threads.h` and `threads-abi.h` and adding
+   what the compile misses.
+2. `test/dolly.artifacts.mjs`: the seed test also asserts that no file under
+   `/usr/src/libc/dolly-include/dolly/` belongs to a packaged module whose client the seed does not
+   build. The missing test is how this stayed unseen.
+3. `host/aretha/module.json`: `aretha.h` moves from `tools` to `headers`
+   (`tasks/20261216-125756-aretha-header` put it in `tools` to stay out of the seed); the kernel
+   side may then include `<dolly/aretha.h>`.
+4. http@0 and dso@0, the two modules whose headers and clients the seed holds without a package
+   (`host/README.md`, its last paragraph):
+   - http: a package `libdolly-http` with `http.h`, `http-abi.h` and the client; `curl`
+     (`host/http/libcurl.c`) and `git-http` `USE` it. Then http@0's header changes rebuild curl and
+     what links libcurl, not everything.
+   - dso: its client is what `cc -rdynamic` links and its allocator is in `rdynamic.exports`, so the
+     compiler's driver names it. Decide with the investigation (rule 6 of the umbrella): either it
+     stays the compiler's and is said to be so, or the driver takes it from a package as it takes
+     `libdolly-NAME.a` archives from `/usr/lib/dolly/process`.
+   - runtime's stay: they are the process contract's.
+5. `host/README.md` and `docs/host-modules.md`: the sentences about what the seed holds.
+
+## Check before the round
+
+In a scratch tree: `npm run build:runtime` (the image inputs change, once), then
+`strings -n 20 dist/dolly.data | grep 'dolly-include/dolly/'` lists only the intended set;
+`npm run test:artifacts`; `DOLLY_BUILD_IMAGES=system-build,cc,curl,git-http npm run image` builds; a
+second `build:runtime` after touching `host/display/display.h` prints the same image inputs.
+
+## Done when
+
+After the round: an edit to a packaged module's header leaves `build:runtime`'s image inputs
+unchanged; the test of step 2 passes; aretha's header is in `headers`; http has its package and dso
+has its decision written in the umbrella.
