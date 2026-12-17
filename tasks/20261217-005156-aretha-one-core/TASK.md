@@ -73,6 +73,22 @@ in demos/mojo: the GPU elaborator crash and the CPU device's runtime functions),
 to the max package (everything built on it rebuilds) and waits. Next: tina/device.mojo (the
 device, its buffers, the launch), its native test on both devices, then aretha's compose on it.
 
+Two routes to "the CPU is a DeviceContext", weighed (11:30):
+- Now: tina launches the core itself: on a kernel-launching `DeviceContext` (gpu@0, an accelerator)
+  through `enqueue_function` of a kernel of tina's that calls the core with SIMD width 1 per index;
+  on the CPU with `vectorize`. aretha's compose becomes `compose[width](index, ...)` over
+  TileTensors, which run on host memory as well. `DevicePassable` for a struct of tensors (so one
+  launcher takes any core's inputs) needs `device_type`, `_to_device_type(self, mut encoder, target)`
+  and `get_type_name()` (std.builtin.device_passable); gpu@0's encoder maps pointers onto live
+  buffers, so tina's launcher takes the tensors themselves, by arity, rather than a hand-encoded struct.
+- Later (a batch with the max package): a CPU device in Dolly's own `DeviceContext` (its C in
+  demos/mojo/Dollyfile-max implements 24 `AsyncRT_DeviceContext_*` for gpu@0 alone; the CPU device
+  is a stub in Dollyfile-mojo's runtime, parallelism 1), with
+  `AsyncRT_DeviceContext_enqueueHostFunctionRange` and the Tracy/profiler stubs, and the compiler's
+  crash on elementwise's kernel fixed: then MAX's `elementwise` serves both devices and tina's
+  launcher becomes it, aretha unchanged. That is the owner's words to the letter ("implementing
+  the devicecontext"); it rebuilds max and what is built on it, so it waits for a batch.
+
 ## Today (laneb-win 6bcaa1f17)
 
 `demos/aretha/aretha/compositor.mojo` has two paths: `_draw_gpu` (aretha/gpu.mojo's `Resident` on
