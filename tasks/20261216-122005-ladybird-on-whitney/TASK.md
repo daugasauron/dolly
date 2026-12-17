@@ -11,6 +11,16 @@ next step is to get ladybird running on whitney on workspace 2." So this is the 
 image (demos/cher/Dollyfile-cher: the terminal on workspace 1, this browser on 2, nothing of SDL or
 X); its first steps are planned by Fable (work/fable-cher-plan/) before the work starts.
 
+## Plan (Fable, 17 December 09:40; plan.md beside this file)
+
+The first steps, each judged by the harness's numbers, as tasks: 20261217-003101-feel-harness,
+-003901-whitney-package, -003902-whitney-bitmap, -003903-ladybird-stages, -003904-ladybird-ui-dolly,
+-003905-cher-ladybird; then cher's own costs (-003102, -003103, -003104, -003107, -003108).
+Corrections to the design below: the frontend includes `whitney.h` alone (not `<dolly/aretha.h>` or
+`tina.h`); its recipe `USE`s whitney, not `libdolly-aretha`, and declares no `aretha@0` itself (tina,
+compiled into whitney's users, carries the record: tasks/20261216-232328-tina-library); the clipboard
+is `whitney_clip_read` and `whitney_clip_write`, which whitney forwards to tina.
+
 ## State (16 December 2026, 22:03)
 
 Not started: the design below; first a frontend that shows one page and takes keys and the pointer.

@@ -1,0 +1,105 @@
+# UI/Dolly: Ladybird's frontend on whitney.h, its first page with keys, pointer and wheel
+
+- STATUS: OPEN
+- PRIORITY: 649
+- TAGS: ladybird,whitney,cher
+
+## State (17 December 2026, 09:40)
+
+Not started. Step 5 of `work/fable-cher-plan/PLAN.md`. The design is
+`tasks/20261216-122005-ladybird-on-whitney` (the frontend after upstream's UI/Gtk at 48f845b3b);
+this task is its first page, in the steps that keep Ladybird's builds few. After
+`tasks/20261217-003901-whitney-package`, `20261217-003902-whitney-bitmap` and
+`20261217-003903-ladybird-stages`.
+
+## Why
+
+The owner, 17 December: "The next step is to get ladybird running on whitney on workspace 2."
+16 December: "replace Qt in ladybird with whitney, since I do NOT want to use X at all in this
+env". 17 December: "programs ... only need whitney".
+
+Two corrections to the design's text, from the owner's model of 17 December:
+- the frontend includes `whitney.h` and nothing else of Dolly's (no `<dolly/aretha.h>`, no
+  `tina.h`, no path under `/dev`); its records are `whitney_record`, its clipboard
+  `whitney_clip_read` and `whitney_clip_write`;
+- its recipe `USE`s whitney and declares no `aretha@0` itself: tina, compiled into whitney's
+  users (`tasks/20261216-232328-tina-library`), carries the record once that branch is in.
+
+## Steps
+
+Sources in `demos/ladybird/ui/` (staged as `UI/Dolly`, the last stage's `SOURCE`), C++23, in
+upstream's style.
+
+1. **What needs no engine, first, in files with no LibWeb type in them**, with a session test
+   that compiles and runs them in seconds (`demos/ladybird/test/ui-dolly.test.cpp`, run by a
+   browser-less source test if `cc` on the host can build it, else in a session):
+   - `Keys.h/.cpp`: a DOM `code` and `key` to the name LibWeb's `key_code_from_string` takes
+     ("ArrowLeft" -> "Left", "KeyA" -> "A"): a table of about 100 rows, as Gtk's
+     `gdk_keyval_to_web`. The test walks every code `demos/whitney/imgui/imgui_impl_whitney.cpp`
+     knows and every name in the table.
+   - `Clicks.h`: click counting by time and place (double and triple).
+   - `Line.h/.cpp`: the address line's editing (insert, delete, move, select all, paste).
+2. **The view and the window** (after Gtk's `WebContentView`, `Application`, `main.cpp`,
+   `BrowserWindow`; no `EventLoopImplementation`: Core::EventLoop's Unix one runs on Dolly):
+   - `main.cpp`, `Application`: `WebView::Application`'s subclass, one window, one view;
+   - the window: `whitney_open("Ladybird", ...)`, `fill 1`, `whitney_fd` in a `Core::Notifier`;
+   - `on_ready_to_paint`: the front bitmap (or the backup while a resize is pending) into one
+     whitney image of the BGRA format, the rows of `last_painted_size`, one `whitney_blit`
+     below the chrome line, `whitney_present`; then wait for FRAME before presenting again (a
+     paint that comes meanwhile marks the view dirty; the newest bitmap is shown at FRAME: one
+     frame drawn per frame shown, from the first day);
+   - RESIZE: `whitney_resize`, the viewport (the size less the chrome line), device pixel ratio
+     from the record's scale;
+   - POINTER, SCROLL, KEY, TEXT, FOCUS, CLOSE to `enqueue_input_event` and friends as the design
+     lists them; `on_finish_handling_key_event` for the browser's own keys;
+   - `on_title_change` -> `title`, `on_cursor_change` -> `cursor`, `on_url_change` and
+     `on_load_start/finish` -> the chrome line.
+3. **The chrome**: one flat line in the terminal's palette (whitney's, when
+   `tasks/20261216-125756-whitney-one-text` names it; until then the six colours of
+   `demos/cher/desk.mojo`), the address drawn with `whitney_text`; Ctrl+L edits it, Enter loads,
+   Alt+Left and Alt+Right go back and forward, Ctrl+R reloads. No leader, no Escape for the
+   browser's own actions (the owner's keys: cher's leader is `` ` ``). `on_request_alert`,
+   `confirm` and `prompt` as a line answered with Enter or typed text; the file picker refused.
+   Dropdowns, tooltips, menus, tabs, the inspector: not here.
+4. **The recipe**: `demos/ladybird/Dollyfile-ladybird-whitney` (package `ladybird-whitney`, tool
+   `ladybird`), the last stage over `ladybird-libs`, `USE` whitney and whitney-fonts, no qtbase,
+   `REQUIRES HOST` runtime, dso, threads, http, gpu (whitney's; without an adapter it draws on
+   the CPU into its frame file). `demos/ladybird/CMakeLists.txt`: `LADYBIRD_GUI_FRAMEWORK` from
+   the command line (Qt or Dolly), FreeType's Brotli line only for Qt. The Qt package stays as it
+   is for the X desktop demo and `ladybird-browser` until this one passes; then it is retired in
+   its own task.
+5. **Builds, counted.** Expected Ladybird builds for this task: one for step 2's first compile
+   (errors of the whole frontend at once: compile every file before the link, `ninja -k 0` on
+   the frontend's objects), then one a fix. Never a build to try what the stand-ins or step 1's
+   test can answer. Keep the count and each build's time here.
+
+## Verify
+
+Under solo first (no manager's policy in the way), then under cher; Firefox and Chrome; the test
+is `demos/ladybird/test/ladybird-whitney-browser.mjs`, which waits only on signals:
+
+- The page's own word: a served test page writes what it received into `document.title`
+  (`keydown` codes and keys, `input` text, `click` and `dblclick` places, `wheel` deltas, its
+  `innerWidth` and `innerHeight`, `devicePixelRatio`); the test reads the window's title from
+  `/dev/win/ID/ctl` in the session. Asserted: each key of step 1's table arrives with its code;
+  typed text arrives; a click arrives at its place less the chrome line; a double click counts 2;
+  a wheel's notch scrolls (`scrollY` in the title); the viewport is the window less the chrome.
+- The pixels once: a page of one colour gives that colour at a point of the canvas (as
+  `demos/cher/test/surface-browser.mjs` reads one), which also proves the BGRA order (a page of
+  pure red is red).
+- The address line: Ctrl+L, a typed address, Enter: the title becomes the second page's.
+- Copy in the page, `cat /dev/clip` in the session; a paste into the page's input from text
+  written to `/dev/clip`.
+- CLOSE ends the program with status 0; a resize of the page's canvas gives a RESIZE and the
+  page's `innerWidth` follows.
+- Its Wasm records no display@0 and no input@0 (`executableHostRequirements`); the package's
+  closure has no qtbase and no X (`amy` or the recipe's plan), its size written here (PLAN L5).
+- The harness (the scroll scenario on the long page of `ladybird-latency.mjs`): L1 to L4 written
+  here beside the Qt build's 32 to 48 ms a notch; no target is asserted by a test.
+- Each test 10 of 10 alone in each browser before any round.
+
+## Done when
+
+`ladybird` (ladybird-whitney) shows a page in a whitney window under solo and under cher, the
+test above passes in both browsers, the frontend includes only `whitney.h` of Dolly's, Qt and X
+are not in its closure, and L1 to L5 are written here.

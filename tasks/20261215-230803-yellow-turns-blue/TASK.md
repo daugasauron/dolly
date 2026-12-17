@@ -1,5 +1,9 @@
 # The palette's yellow turns blue for a while, back after a click (several demos)
 
+## The owner, 17 December 08:50: still there in Firefox
+
+"The blue/yellow thing is still there in firefox and it's a bit annoying tbh." (after trying cher)
+
 ## The owner, 16 December 20:20: it happens when the browser's window loses the focus
 
 "I relized the blue things that I mentioned earlier seems to be when the browser window I'm running dolly
