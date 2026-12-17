@@ -9,12 +9,16 @@ REQUIRES HOST gpu@0
 REQUIRES HOST http@0
 REQUIRES HOST dso@0
 REQUIRES HOST threads@0
+REQUIRES HOST packages@0
+REQUIRES HOST nena@0
 
 # cher's session as the cher image has it, every program's frames drawn on the CPU (its SIMD) by
 # ~/.config/tina/device: beside cher on the GPU, the two compared (each bar's fps).
 INSTALL /Dollyfile-core b36a910a5aaf1aae2235420f24b69b474c2e4d69034737b2142ed5effb1fc3d9
 INSTALL /Dollyfile-posix 26d6928493ad67bfcb645159f7f14a6ff8a3dd469e7bb6ba18e27de13254a809
 INSTALL /Dollyfile-display 3eb1d39ac61d4bd9d7a9a9b45fa152d8916a69e9d120cd453a4135edb5f434f4
+INSTALL /Dollyfile-amy 182fd2993b6c5a7333819a907eec79c303f262b6a6afc7d8ca1eb0cd07db3480
+INSTALL /Dollyfile-nena 430a8ee74471883c06ae86d9348ab0bcede5da6370c910e89c2963317655136b
 INSTALL /demos/cher/Dollyfile-cher-session 55734e40f0b57c6d0c21ae3b9b9d25577b8fecfffc38667376e68b44185b7b5f
 FILE /home/dolly/.config/tina/device
     cpu
