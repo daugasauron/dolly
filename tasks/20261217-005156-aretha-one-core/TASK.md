@@ -130,24 +130,27 @@ and `from layout` of aretha, whitney and cher moves into tina.
 `max.gpu.host.DeviceContext`, WGSL on Dolly's gpu@0) and `_draw_cpu` (aretha/cpu.mojo, SIMD on the
 host, its own code). `Compositor.__init__` picks the GPU when `DeviceContext.number_of_devices() > 0`.
 
-## Steps
+## Steps (the plan, 17 December 11:40, after the owner's decisions)
 
-1. Measure first, natively (work/mojo-native: Mojo 1.2.0, MAX 26.7): does `DeviceContext` give a CPU
-   device whose `enqueue_function` runs a kernel written once for the GPU, and how fast is aretha's
-   compose kernel there against today's `_draw_cpu` (same draws, 1600x900, the damage of a drag)?
-   Then the same question inside Dolly (Dolly's MAX, wasm64, simd128, one thread): what Dolly's
-   build of MAX has of a CPU device, and what it needs.
-2. The design from the measures, the device layer in tina (demos/tina/tina/, beside leases.mojo)
-   and aretha on it: one kernel source for the compose (bins, draws, triangles,
-   masks), its launch through a `DeviceContext`; images, masks and the screen as `DeviceBuffer`s on
-   any device; the CPU device's kernel vectorized (SIMD) and its damage-only work kept. Where the CPU
-   device cannot do something the GPU's does (a present, a surface import), say what and where it
-   lives (the device's own, not the core's).
-3. Implement: tina's device layer first (with a test natively on both devices), then aretha on it;
-   aretha/gpu.mojo's device code moves to tina; `_draw_cpu` and cpu.mojo's separate path go once the CPU device matches or
-   beats them on the drag's damage. whitney and cher change only where aretha's API does.
-4. Steps 3 (whitney-bitmap) and later of the plan are written on this core: the BGRA image and its
-   upload are the device's, the same code on GPU and CPU.
+Today aretha has two codebases chosen at start: the GPU kernel in aretha/gpu.mojo (`_compose_kernel`,
+launched through `DeviceContext`) and separate SIMD code in aretha/cpu.mojo; only the per-pixel math
+is shared (pixels.mojo, triangles.mojo, generic over the SIMD width). Device code (buffers, uploads,
+surfaces, present) is aretha's (gpu.mojo `Resident`), and cher's solo.mojo uses `DeviceContext`.
+
+1. tina's device layer, demos/tina/tina/device.mojo: `submit(ctx, kernel, count, buffers...)`, a
+   kernel being "the work of `width` elements at an index" (GPU: one thread an index, width 1; CPU:
+   a SIMD loop, width 8-16); buffers that live on either device; inside Dolly, submit launches a
+   kernel through `enqueue_function` on a GPU context and runs the loop on the CPU (probes/each.mojo
+   shows both), until Dolly's `DeviceContext` has a CPU device (above). A native test runs the same
+   kernel on both devices and compares the results; the same inside Dolly.
+2. The library-grade kernels into tina, each written once: fill, image copy and scaling, alpha
+   over, glyph coverage, triangle raster and shading, pixel formats (BGRA, for Ladybird), row moves
+   (scrolls), copies.
+3. aretha composes them: its draw lists, bins, damage and frame stay aretha's; its compose is built
+   from tina's kernels and submitted through tina; aretha/cpu.mojo's separate path goes; surfaces,
+   uploads and present move into tina; cher's solo.mojo goes through tina.
+4. Verify (below), then the Ladybird plan continues on it (whitney's package, the BGRA bitmap on
+   tina's kernels, the frontend).
 
 ## Verify
 
