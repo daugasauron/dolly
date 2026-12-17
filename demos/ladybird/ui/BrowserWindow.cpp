@@ -27,6 +27,8 @@ namespace Ladybird {
 static constexpr u32 KEY = 1, TEXT = 2, FOCUS = 4, POINTER = 6, SCROLL = 7, RESIZE = 12, CLOSE = 64, FRAME = 65, SHOWN = 67;
 static constexpr u32 KEY_RELEASE = 0, POINTER_RELEASE = 0, POINTER_PRESS = 1;
 static constexpr u32 SHIFT = 1, CONTROL = 2, ALT = 4, META = 8;
+// How long a hidden window's page goes on painting after its load before it is hidden too.
+static constexpr int HIDE_AFTER_MS = 2000;
 // Frames a field asked for is given to be activated before the keys held for it go on regardless.
 static constexpr int FOCUS_FRAMES = 10;
 // A tab's title in the tab bar, in characters.
@@ -118,12 +120,21 @@ BrowserWindow::BrowserWindow(whitney_window* window)
     m_notifier = Core::Notifier::construct(whitney_fd(m_window), Core::Notifier::Type::Read);
     m_notifier->on_activation = [this] { read_records(); };
     m_settle = Core::Timer::create_single_shot(600, [this] { changed(); });
+    m_hide = Core::Timer::create_single_shot(HIDE_AFTER_MS, [this] {
+        if (m_shown || m_tabs.is_empty())
+            return;
+        if (m_tabs[m_current].loading)
+            m_hide->restart();
+        else
+            view().set_system_visibility_state(Web::HTML::VisibilityState::Hidden);
+    });
 }
 
 BrowserWindow::~BrowserWindow()
 {
     m_notifier->set_enabled(false);
     m_settle->stop();
+    m_hide->stop();
     m_tabs.clear();
     auto* previous = ImGui::GetCurrentContext();
     ImGui::SetCurrentContext(m_imgui);
@@ -154,13 +165,8 @@ void BrowserWindow::hook(WebContentView& page)
 {
     auto* view = &page;
     page.on_paint = [this, view] {
-        if (!is_current(*view))
-            return;
-        if (m_hide_once_painted && !m_tabs[m_current].loading) {
-            m_hide_once_painted = false;
-            view->set_system_visibility_state(Web::HTML::VisibilityState::Hidden);
-        }
-        changed();
+        if (is_current(*view))
+            changed();
     };
     page.on_title_change = [this, view](Utf16String const& title) {
         auto index = index_of(*view);
@@ -424,13 +430,15 @@ void BrowserWindow::read_records()
                 break;
             case SHOWN:
                 // A page hidden (its window on another workspace) is not painted, as a browser's
-                // background tab; but only at its first paint after its load (an empty page paints
-                // before it), so that a window placed on a workspace not shown (cher's `place`)
-                // shows its page the moment that workspace is.
+                // background tab; but only HIDE_AFTER_MS after its load, so that its last paints (a
+                // web font's text) are in the window when its workspace is shown again.
                 m_shown = record.action != 0;
-                m_hide_once_painted = !m_shown;
-                if (m_shown)
+                if (m_shown) {
+                    m_hide->stop();
                     view().set_system_visibility_state(Web::HTML::VisibilityState::Visible);
+                } else {
+                    m_hide->restart();
+                }
                 // A frame waiting for FRAME, which a hidden window is not told: drawn now.
                 if (!m_shown && m_dirty)
                     changed();

@@ -105,6 +105,8 @@ private:
     RefPtr<Core::Notifier> m_notifier;
     // A frame after input has settled: ImGui's tooltips show after a pause.
     RefPtr<Core::Timer> m_settle;
+    // Hidden, the page too, HIDE_AFTER_MS after its load.
+    RefPtr<Core::Timer> m_hide;
     Vector<Tab> m_tabs;
     size_t m_current { 0 };
     Optional<size_t> m_selecting;  // A tab the tab bar is to select (it does so a frame later).
@@ -118,7 +120,6 @@ private:
     bool m_dirty { true };
     bool m_drawing { false };  // In a frame: a change under it (a tab the menu opened) waits for the next.
     bool m_shown { true };
-    bool m_hide_once_painted { false };  // Hidden: the page too, at its first paint after its load.
     bool m_page_pressed { false };  // A press on the page: its release is the page's too.
     int m_pointer_y { 0 };
     bool m_pointer_on_chrome { false };
