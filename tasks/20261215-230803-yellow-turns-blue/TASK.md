@@ -1,6 +1,6 @@
 # The palette's yellow turns blue for a while, back after a click (several demos)
 
-## Firefox's own bug (17 December 2026, 19:20)
+## Firefox's own bug (17 December 2026, 19:18)
 
 The owner, 18:53: "the yellow/blue flicker thing happens A LOT in firefox. There is a bug somewhere."
 Firefox 159 added a red/blue swap to its shared DMABuf blit (GLBlitHelper::Blit(DMABufSurface*),
