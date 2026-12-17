@@ -11,6 +11,12 @@ next step is to get ladybird running on whitney on workspace 2." So this is the 
 image (demos/cher/Dollyfile-cher: the terminal on workspace 1, this browser on 2, nothing of SDL or
 X); its first steps are planned by Fable (work/fable-cher-plan/) before the work starts.
 
+## The owner on the plan (17 December 09:52)
+
+"sounds good. I want it implemented." With one rule: all device code through Mojo's DeviceContext, one
+core on GPU or on the CPU with SIMD, accelerators by implementing a DeviceContext
+(tasks/20261217-005156-aretha-one-core, before the plan's step 3, whose upload is written on it).
+
 ## Plan (Fable, 17 December 09:40; plan.md beside this file)
 
 The first steps, each judged by the harness's numbers, as tasks: 20261217-003101-feel-harness,
