@@ -4,7 +4,7 @@
 - PRIORITY: 900
 - TAGS: cher,tina,files,owner
 
-## The owner, 17 December 2026, about 21:27
+## The owner, 17 December 2026, about 21:45
 
 "Cher will also need it's own file picker/browser. Partly to be used to browse files, but also to
 interact with programs etc. I want the core in tina and then some package (you name it after the
