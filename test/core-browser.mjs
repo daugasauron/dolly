@@ -5,7 +5,7 @@ import toolchain from "./cases/toolchain.json" with { type: "json" };
 // Git, download and the rest of the toolchain image's tools are used below.
 const image = process.env.DOLLY_IMAGE ?? "system";
 await browserTest("core", { image }, async ({ server, open }) => {
-  const { page, submit } = await open({ ...await workbench(), policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
+  const { page, submit } = await open({ ...await workbench([], ["libdolly-display", "libdolly-input"]), policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   const starts = [];
   const recordRequest = request => { if (/^https?:/.test(request.url())) starts.push(request.url()); };
   page.context().on("request", recordRequest);

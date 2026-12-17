@@ -7,7 +7,7 @@ const server = { fixtures: { "terminal-ui.c": "test/fixtures/terminal-ui.c" } };
 await browserTest("terminal", { image: "system", server }, async ({ name, server, open }) => {
   const { page, submit, text, result, waitForText, waitForSelection } = await open({ policy: {
     rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] },
-    ...await workbench([], [], { setup: page => name === "chromium" && page.context().grantPermissions(["clipboard-read", "clipboard-write"]) }) });
+    ...await workbench([], ["libdolly-display", "libdolly-input"], { setup: page => name === "chromium" && page.context().grantPermissions(["clipboard-read", "clipboard-write"]) }) });
   const keyboard = page.locator("#keyboard");
   const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
   // Reading the visible text selects it; a click on the first cell clears that.
