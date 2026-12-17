@@ -1,6 +1,6 @@
 # aretha@0: the window system as a host module, its kernel side out of kernel/ behind generic boot and open hooks
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 590
 - TAGS: core,kernel,host-modules,aretha,overnight
 
@@ -189,3 +189,10 @@ A test that fails is run on the base commit first: the round under way may alrea
 - The tests above pass in both browsers; display@0's digest is unchanged.
 - Committed on the branch with the pins, the evidence (the two build:runtime lines) in this task's
   closing section.
+
+## Closed (18 December 2026, 05:00)
+
+The core round of 16 December passed: `scripts/round.sh verdict` on 8167f3756 (round/seed-10,
+04:59; work/night-2026-12-09/round16e.log, round16f.log, round16g.log), every image rebuilt with
+aretha@0 and every suite and GPU test run in both browsers. Merged into main --no-ff (ede63fca2).
+`kernel/` names no `/dev/win` and no `dolly_window`; the evidence above (the image inputs, `--plan`).

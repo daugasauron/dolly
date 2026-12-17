@@ -1,6 +1,6 @@
 # libdolly-aretha: one header for aretha@0's protocol (records, ctl lines, the space's files)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 585
 - TAGS: core,host-modules,packages,aretha,overnight
 
@@ -121,3 +121,9 @@ The first matches every other module's shape (a header and a client in the modul
 `<dolly/aretha.h>` is installed by `libdolly-aretha` and by nothing else; the kernel side compiles
 against it and against input@0's header with the assertions; the image inputs are unchanged; no
 existing image is rebuilt (`npm run image -- cher --plan`, `-- llvm-cc --plan`).
+
+## Closed (18 December 2026, 05:00)
+
+In the core round of 16 December, whose verdict passed on 8167f3756 (04:59): libdolly-aretha installs
+`<dolly/aretha.h>`; cher-build, whitney, imgui-whitney and ladybird-whitney build against it. Merged
+into main --no-ff (ede63fca2). The image inputs and `--plan` evidence: above.

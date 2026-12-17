@@ -4,6 +4,12 @@
 - PRIORITY: 600
 - TAGS: core,kernel,bootstrap,filesystem,0.1.11
 
+## State (18 December 2026, 05:00)
+
+Step 2 is in main: the core round's verdict passed on 8167f3756 (round/seed-10, every image rebuilt
+on the kernel Dolly's own compiler built, with kernel/fs.c), merged --no-ff (ede63fca2). Left: step
+3's Zig `-U__EMSCRIPTEN__` (after Zig 0.17.1's patches), then Emscripten's upstreams entry.
+
 ## State (17 December 2026, 05:05)
 
 Step 2 (kernel/fs.c, sys.c, malloc.c, the kernel built without emcc) is in round/seed-10, not yet in
