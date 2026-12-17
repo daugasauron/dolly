@@ -1,0 +1,49 @@
+# cher: every command a key, the bar's state, the keys panel and the config as dotfiles
+
+- STATUS: OPEN
+- PRIORITY: 950
+- TAGS: cher,ladybird,whitney,owner,0.1.11
+
+## The owner, 17 December 2026, about 21:05 (after the demo-smooth round, tasks/20261217-185454-cher-demo-smooth)
+
+"Ok. THIS IS WHAT I'M TALKING ABOUT. GREAT JOB CLAUDE!!!!! A few comments. The leader menu should be
+INSTANT. I want to see the FPS on the top bar to the right. I want the favorites section in dolly to
+be the same as on the X11 desktop. Currently the ` w shortcut shows only 1-4, I want one line saying
+"1-9", that's clear enough. I want a button on the top bar to toggle between tiled layout and windowed
+layout for the current workspace, this should be possible to do using leader + c (cher) + t
+(toggle). Also I want some very minimalistic indicator in the top bar on how many workspaces are
+"open". The idea is that every "command" has a shortcut, nothing should be possible to do from click
+only. In the cher menu I also want "toggle fullscreen", f, and various commands for aligning the
+currently highlighted window, maybe arrow keys. Also the font in the shortcut menu is a bit too small,
+and I want it on the right instead of at the bottom, with the shortcut button in a different color.
+Also, in the config, the "category shortcut" should not be duplicated, now everything was "w" in it,
+it should be like "w" is a workspace category, and then the sub config is "workspace" + whatever. In
+the current demo, I want both workspace 1 and to to be able to "toggle fullscreen" to make the app a
+window, and then place it somewhere on the screen only using shortcuts. Also remove seconds from the
+time. On the 3rd workspace, I want to switch the blue to yellow to match the dolly theme. Also, I want
+ALL of the config (including things like font size on the shortcut menu, the alignment -
+left/right/top/bottom, the status bar (top, etc.) to be configurable with dotfiles. Also I want to be
+able to run a demo of this to compare a GPU and CPU SIMD version, so I can see the difference. After
+you're done with all these tasks, continue with other stuff in tatr. Do not use subagents. Record all
+work in tatr. Ideally I want this to get merged in so amy will work in the terminal, the next step
+would be to greate some imgui app for amy in cher as well. I will check in tomorrow morning at 7am."
+
+## The items
+
+1. The keys panel at once (the 400 ms pause undone).
+2. FPS in the bar, at its right.
+3. Ladybird's favourites (its bookmarks bar) as on the X11 desktop's Ladybird.
+4. `leader w`: one line "1-9" (workspaces 1 to 9), not four lines.
+5. A bar button toggling the shown workspace between tiled and windowed (floating) layout; the
+   same as leader c t. Every command a key; nothing by click alone.
+6. A minimal indicator in the bar of the workspaces open (and which is shown).
+7. The cher group (leader c): f toggles the focused window's fullscreen; the arrows align/place it.
+8. Workspace 1's terminal and 2's Ladybird: toggled out of fullscreen into windows, placed by keys.
+9. The keys panel: larger text, on the right (not the bottom), the keys in another colour.
+10. The config: a group's key written once ("w" names the workspace group; its keys below it).
+11. The bar's clock without seconds.
+12. Workspace 3 (ImGui's demo on whitney): its blue the Dolly yellow.
+13. All of it in dotfiles: the panel's text size and side (left/right/top/bottom), the bar's place.
+14. A demo comparing aretha on the GPU and on the CPU (SIMD), to see the difference.
+15. Then: merged (amy working in the terminal); next an ImGui app for amy in cher; other tatr work.
+No subagents; all work recorded in tatr.
