@@ -1,5 +1,18 @@
 # The palette's yellow turns blue for a while, back after a click (several demos)
 
+## Firefox's own bug (17 December 2026, 19:20)
+
+The owner, 18:53: "the yellow/blue flicker thing happens A LOT in firefox. There is a bug somewhere."
+Firefox 159 added a red/blue swap to its shared DMABuf blit (GLBlitHelper::Blit(DMABufSurface*),
+bug 2070629), which other paths through it show as swapped colours on Linux: bugs 2087301 (fixed in
+161), 2089043 and 2092687 (160.0.1). Firefox's WebGPU canvas presents through DMABuf on Linux (its
+SharedTexture swapchain), and this machine's Firefox is the snap at 159.0.1; the snap's stable
+channel is at 162.0.1 (16 December). Dolly's side checked: cher's use in Firefox on the readback
+path, colours right throughout (build/dc-probe/cher-use.mjs in laneb-win). An RGBA canvas (which
+keeps Firefox off the SharedTexture path) was tried: this Firefox crashed with it, reverted
+(b71a139f0). Next: Firefox updated (the owner's: `sudo snap refresh firefox` with it closed), then
+the owner looks again.
+
 ## The owner, 17 December 08:50: still there in Firefox
 
 "The blue/yellow thing is still there in firefox and it's a bit annoying tbh." (after trying cher)
