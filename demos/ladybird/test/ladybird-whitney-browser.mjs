@@ -52,7 +52,11 @@ for (const browser of browsers) for (const adapter of [true, false]) await demoT
   for (let tried = 0; ; tried++) {
     const seen = await colour(width / 2, height / 2);
     if (Math.abs(seen[0] - 0xe0) <= 12 && seen[1] <= 0x30 && seen[2] <= 0x30) break;
-    assert.ok(tried < 600, `the page's red never shown: ${seen}; ${await text()}`);
+    // The terminal is under cher's screen until the shell ends cher: its text comes after.
+    if (tried >= 600) {
+      await ended.catch(() => {});
+      assert.fail(`the page's red never shown: ${seen} at ${width / 2},${height / 2} of ${width}x${height}; ${await text()}`);
+    }
     await sleep(100);
   }
   // A click, a key and a notch of the wheel, each in the page's title.
