@@ -2,10 +2,12 @@
 // installed Firefox on the private X display DISPLAY names. Each round's threads run on the eight
 // Workers the last round's left and two new ones (page/process-supervisor.mjs parkedThreadWorkers):
 // in Firefox 159 a Worker's new Worker() could wait for good while Workers it made ended, after a
-// thousand threads or so (tasks/20261117-122407-godot-firefox-start). Then, on Linux, once more
-// with the browser's data limited to 6 GiB (prlimit), as Chrome's sandbox limits a renderer's on a
-// machine of about that much memory: a threaded program gets what the browser commits, and its
-// threads start (tasks/20261120-091037-photocraft-thread-eagain).
+// thousand threads or so (tasks/20261117-122407-godot-firefox-start). Then Chrome on Linux once
+// more with its data limited to 6 GiB (prlimit), as its sandbox limits a renderer's on a machine of
+// about that much memory: a threaded program gets what the browser commits, and its threads start
+// (tasks/20261120-091037-photocraft-thread-eagain). Firefox sets its processes no such limit (the
+// kernel's overcommit heuristic weighs each allocation alone, not their sum): under prlimit,
+// Firefox 162's page, 3.4 GiB beside a threaded process, outgrows 6 GiB once the process has 4.
 //   node test/thread-workers-browser.mjs chromium|firefox
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -39,6 +41,6 @@ try {
   await browser.close();
   await server.close();
 }
-if (!limited && process.platform === "linux") {
+if (!limited && name === "chromium" && process.platform === "linux") {
   execFileSync("prlimit", [`--data=${6 * 2 ** 30}`, process.execPath, process.argv[1], name, "limited"], { stdio: "inherit" });
 }
