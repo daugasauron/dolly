@@ -4,7 +4,7 @@
 - PRIORITY: 650
 - TAGS: ladybird,whitney
 
-## The owner (17 December 2026, about 10:00)
+## The owner (17 December 2026, 09:32)
 
 After the drag on imgui-whitney (Firefox 55 frames/s against SDL's 33): "This is a lot better. The
 next step is to get ladybird running on whitney on workspace 2." So this is the next step, in cher's
