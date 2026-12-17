@@ -13,7 +13,8 @@ await browserTest("display", { image: "system" }, async ({ open }) => {
   const { page, submit, text, waitForText, waitForSelection } = await open(await composed(["display", "input"],
     ["libdolly-display", "libdolly-input"], { base: "system" }));
   const dataset = () => page.evaluate(() => ({ ...document.documentElement.dataset }));
-  const runtime = page.workers().find(worker => worker.url().endsWith("/dist/dolly-runtime-worker.mjs"));
+  // A composed image runs in the site's build Worker.
+  const runtime = page.workers().find(worker => /\/(?:dist\/dolly-runtime-worker|site\/build-worker)\.mjs$/.test(worker.url()));
   await runtime.evaluate(() => {
     const request = requestAnimationFrame.bind(self);
     self.animationFrameRequests = 0;

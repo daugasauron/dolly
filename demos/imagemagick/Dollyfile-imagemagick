@@ -22,7 +22,7 @@ USE /demos/tools/Dollyfile-libwebp f0ff0478ad60697fd8e267314fc5d85504d6a9a2d8551
 USE /demos/tools/Dollyfile-freetype c4df1382b34693831f67bfd2f664560bfa75e956cc67429d00e2ff8a145e1c3a
 USE /demos/tools/Dollyfile-pkgconf 8570a3926d64d3a877236dabd45486e37c1a36043dc9ab50e4aaced40829a1d4
 USE /Dollyfile-gnu-config 6aaf5f06a800e10c3b88d3caa1911eca99a94b388b8a677d0edfc2883adc75e3
-INSTALL /demos/gtk/Dollyfile-urw-base35-fonts c7f0f1e2016c4b778bec2589f65cef85f660287291bfb42e6d21757a0507ffdc
+INSTALL /demos/gtk/Dollyfile-urw-base35-fonts a58081ab0a9b2396ee45a08d33b4e781ee0ab3604ee40e0d355bb896b982853b
 REQUIRES HEADER libc
 REQUIRES TOOL cc
 REQUIRES TOOL cp

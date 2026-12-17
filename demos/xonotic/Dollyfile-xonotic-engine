@@ -12,7 +12,7 @@ REQUIRES HOST touch@0
 # on gpu@0 with the shaders it installs or in its software rasterizer, and the
 # dedicated server.
 FROM /Dollyfile-system-tools 8199f11c091c0aea1e3f860e32a08aafbbcba64f3c4d0a8ac5cad0d3fec1f49a
-USE /demos/sdl2/Dollyfile-sdl2-x11 8b15513e12ca1fcb0eefb277d37fd10dd460bd8fe77bbb3b2d463938e433b855
+USE /demos/sdl2/Dollyfile-sdl2-x11 11c3712b34bb6666df3ebc723d63146f293cf3d610b866258d352364b48bc47b
 # FreeType (with its libpng and Brotli) for the client's fonts, libjpeg-turbo
 # for its textures, Vorbis (with its Ogg) for its sounds.
 USE /demos/xonotic/Dollyfile-libvorbis 19937c6b6d55d050e30009c736062e5b0553eb095f8f6012715f6fcab57e58da

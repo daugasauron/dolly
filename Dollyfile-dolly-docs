@@ -9,10 +9,10 @@ SOURCE /docs/architecture.md a1b08817d7790c1eaf7ac0442c0330908f1c68e64e709185cfd
 SOURCE /docs/kernel.md 136cb8d068de962fb91b0bbb950c5403b41d76c271d9dd8dec8953c1ca8cb922 /usr/share/doc/dolly/docs/kernel.md
 SOURCE /docs/process-model.md 878a365614a0177de6b0a75e0cc4d7e0517621658654f80b618260ef63b7beea /usr/share/doc/dolly/docs/process-model.md
 SOURCE /docs/browser-stack.md 287c0df42c421a00797d32807f54bd191575d5451c5e780629ecb9e05b18053d /usr/share/doc/dolly/docs/browser-stack.md
-SOURCE /docs/host-modules.md b24a2befa4efd147f004a49af1ef564fb1dbd21a82e2d964c8689679258fa6a4 /usr/share/doc/dolly/docs/host-modules.md
-SOURCE /docs/browser-boundary.md 7883604506c911f00612f43bf90ca27507d18fec7dc6a207e0438a297a28938e /usr/share/doc/dolly/docs/browser-boundary.md
+SOURCE /docs/host-modules.md 5f4e447bbe0fd8a99ed689192905e100f9664f6d4240ac5e47033eea58fb1f75 /usr/share/doc/dolly/docs/host-modules.md
+SOURCE /docs/browser-boundary.md 42545c3a174392721145c2b1d4863decc51bf51dde0e873159d1c73b36aac4ec /usr/share/doc/dolly/docs/browser-boundary.md
 SOURCE /docs/http.md 13981f6abca1f233b8640081d71c0386874d9b27e98036b6bec5fdf2116a065e /usr/share/doc/dolly/docs/http.md
-SOURCE /docs/display.md 3cd0e9d7822ec4aa3d8adcd5edb118729aa90263c722327505d8bca18beedbff /usr/share/doc/dolly/docs/display.md
+SOURCE /docs/display.md a2f20dadfefd22384714b03908f3948a554677ba82850d1220c986f7cf1c80e2 /usr/share/doc/dolly/docs/display.md
 SOURCE /docs/gpu.md a4746d9bc95cf9007078589f42a186e1a95eb353c236b38d16d55c0330538cc0 /usr/share/doc/dolly/docs/gpu.md
 SOURCE /docs/audio.md 0f76492be40df450a1719067f207b65d001bceee4359fefa4fd2920d93956edd /usr/share/doc/dolly/docs/audio.md
 SOURCE /docs/slop.md 3e8e8ca288e214e54d1ee3ff19a48d26706e790dd19b192bba3f0dd4954f4734 /usr/share/doc/dolly/docs/slop.md

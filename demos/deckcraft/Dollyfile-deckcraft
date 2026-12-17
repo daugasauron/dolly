@@ -17,12 +17,12 @@ REQUIRES HOST clipboard@0
 FROM /demos/rust/Dollyfile-rust-build d00c61bd419f71c004c0d488a498956889aa5a7b289571bf936e0f3cd97402b4
 USE /Dollyfile-libdolly-gpu 383c62257962a40e7a58a11bc48eb053d670b6898321d09a5b840fed333819ce
 USE /Dollyfile-libdolly-clipboard 852e5724b002f2911cac6179cb66e8f5e28a3cf32abe0cd308a581923f8b2dfa
-USE /demos/x11/Dollyfile-x11-window c0e22dd3daebc8c7a81eaa94dbdd0d060e0d46551fd21d445ece401aa4eb4c61
+USE /demos/x11/Dollyfile-x11-window ffe53dbf3ca48612f51bc4a3e80e38a4a58264939da33ac7d5d285ec501af7ff
 # The X client libraries x11-window links, for the link alone; the binary keeps their licences.
 USE /demos/x11/Dollyfile-x11-libs 92331ac37cecef2aa2ae1e43f533725a85267071306b95f5f081aee4899bfde5
-USE /Dollyfile-libdolly-display 3fa467515d7c53e8f23da1791dbd416d2547c918ba1ebd45c6ea6148c96e9918
+USE /Dollyfile-libdolly-display 2ad24daf3fbdd553815b5cddae6076fb51c7b28e19811d97812e78f3f3e50827
 USE /Dollyfile-libdolly-input 87b92cf9d6a36f28acc3373232b03947577c59a8942796e106e669f14e47d987
-INSTALL /demos/craft/Dollyfile-zenity 86e3b747c8380039adbe6ca4f4006f001822c9df70d090ad96f2e16d156ba1ea
+INSTALL /demos/craft/Dollyfile-zenity 5fbd29668acbabce8a2e35f11090949982c94b53ff2bf844935f389d814a0b25
 REQUIRES TOOL cargo
 REQUIRES TOOL cat
 REQUIRES TOOL gzip

@@ -14,7 +14,7 @@ REQUIRES HOST touch@0
 # display and input headers, whose packages come with it.
 FROM /Dollyfile-system 6128c2251b59e3eb2df193cc947f4a440615ef940d2baa517bbc290dacedd288
 INSTALL /Dollyfile-libdolly-touch 63f8ffef7f4e8630f986c54d2abf116d69aa428d041b5d8ccec5dc05abe2b916
-INSTALL /Dollyfile-libdolly-display 3fa467515d7c53e8f23da1791dbd416d2547c918ba1ebd45c6ea6148c96e9918
+INSTALL /Dollyfile-libdolly-display 2ad24daf3fbdd553815b5cddae6076fb51c7b28e19811d97812e78f3f3e50827
 INSTALL /Dollyfile-libdolly-input 87b92cf9d6a36f28acc3373232b03947577c59a8942796e106e669f14e47d987
 REQUIRES HEADER libc
 REQUIRES HEADER display

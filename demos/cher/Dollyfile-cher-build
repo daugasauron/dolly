@@ -13,7 +13,7 @@ REQUIRES HOST aretha@0
 # launcher, a phone's home screen, a window of phone-shell's; bar, a line across wm's screen.
 FROM /Dollyfile-system-tools 8199f11c091c0aea1e3f860e32a08aafbbcba64f3c4d0a8ac5cad0d3fec1f49a
 USE /demos/mojo/Dollyfile-max a2fedf92c37cf6914e953284c5e9a5a7d09b421592339e5feb86148df5c08cec
-USE /Dollyfile-libdolly-display 3fa467515d7c53e8f23da1791dbd416d2547c918ba1ebd45c6ea6148c96e9918
+USE /Dollyfile-libdolly-display 2ad24daf3fbdd553815b5cddae6076fb51c7b28e19811d97812e78f3f3e50827
 USE /Dollyfile-libdolly-input 87b92cf9d6a36f28acc3373232b03947577c59a8942796e106e669f14e47d987
 USE /Dollyfile-libdolly-touch 63f8ffef7f4e8630f986c54d2abf116d69aa428d041b5d8ccec5dc05abe2b916
 USE /Dollyfile-libdolly-aretha bdcd67d2597791324a2f0bbcb31b35873d0a6ea1edc02642ac6a73ab62384f44

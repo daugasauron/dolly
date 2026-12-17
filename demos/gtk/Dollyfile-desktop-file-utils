@@ -11,7 +11,7 @@ REQUIRES HOST threads@0
 # desktop-file-validate checks an entry and desktop-file-install edits and
 # installs one. amy runs nothing after an install: a desktop that installs a
 # program with a desktop entry runs update-desktop-database afterwards.
-FROM /demos/gtk/Dollyfile-gtk-build c958581c1ab9df8436742add929da8dfef1bd044031279ee9d91b25ca915ef42
+FROM /demos/gtk/Dollyfile-gtk-build 618e71af650ceacfa9f7b0037d5565683de325c32bad8430af2a570fde5539b6
 REQUIRES TOOL cp
 REQUIRES TOOL grep
 REQUIRES TOOL meson

@@ -9,9 +9,9 @@ REQUIRES HOST aretha@0
 # whitney's font (whitney-fonts), which an image installs with it.
 FROM /Dollyfile-system-tools 8199f11c091c0aea1e3f860e32a08aafbbcba64f3c4d0a8ac5cad0d3fec1f49a
 USE /demos/mojo/Dollyfile-max a2fedf92c37cf6914e953284c5e9a5a7d09b421592339e5feb86148df5c08cec
-COPY /Dollyfile-ghostty-build 2224bd0a76fb32473ed8e08ff5511c6a5e9212c52eb8c4221a8baed31e00c1f2 /usr/lib/libghostty-vt.a /usr/lib/mojo-terminal/libghostty-vt.a
-COPY /Dollyfile-ghostty-build 2224bd0a76fb32473ed8e08ff5511c6a5e9212c52eb8c4221a8baed31e00c1f2 /usr/include/ghostty /usr/lib/mojo-terminal/ghostty
-COPY /Dollyfile-ghostty-build 2224bd0a76fb32473ed8e08ff5511c6a5e9212c52eb8c4221a8baed31e00c1f2 /usr/share/licenses/ghostty /usr/share/licenses/mojo-terminal/ghostty
+COPY /Dollyfile-ghostty-build 337d9134a11f9e7ac304777d129e910024e3622ffc3ef306d87907c3b8cc495c /usr/lib/libghostty-vt.a /usr/lib/mojo-terminal/libghostty-vt.a
+COPY /Dollyfile-ghostty-build 337d9134a11f9e7ac304777d129e910024e3622ffc3ef306d87907c3b8cc495c /usr/include/ghostty /usr/lib/mojo-terminal/ghostty
+COPY /Dollyfile-ghostty-build 337d9134a11f9e7ac304777d129e910024e3622ffc3ef306d87907c3b8cc495c /usr/share/licenses/ghostty /usr/share/licenses/mojo-terminal/ghostty
 REQUIRES HEADER libc
 REQUIRES TOOL cc
 REQUIRES TOOL mojo

@@ -10,12 +10,12 @@ REQUIRES HOST http@0
 
 # The 0 A.D. engine (pyrogenesis), built by the Makefiles premake generates from
 # upstream's scripts, with Dolly's c++, and the licences of the libraries it links.
-FROM /demos/zero-ad/Dollyfile-zero-ad-deps f2150582a763c761780bb64fae0cf65eca3255bbf4e4b8e839c7bf8119d95e59
+FROM /demos/zero-ad/Dollyfile-zero-ad-deps e277a939a7e57bf34ff7123c4d728c500aba8023474a4110b7e81b69f2379542
 USE /demos/zero-ad/Dollyfile-premake fd30b1d38ed7491e9f2f69eaa227dd6dcb8d29cc7a44fe4f316153f920e70950
 USE /Dollyfile-libdolly-gpu 383c62257962a40e7a58a11bc48eb053d670b6898321d09a5b840fed333819ce
 USE /Dollyfile-libdolly-audio ec6c9d69ed71fc8ed3df3d2cdf6fcd1d24e3a518667ec611081244ad6ed074a0
 USE /Dollyfile-libdolly-touch 63f8ffef7f4e8630f986c54d2abf116d69aa428d041b5d8ccec5dc05abe2b916
-USE /Dollyfile-libdolly-display 3fa467515d7c53e8f23da1791dbd416d2547c918ba1ebd45c6ea6148c96e9918
+USE /Dollyfile-libdolly-display 2ad24daf3fbdd553815b5cddae6076fb51c7b28e19811d97812e78f3f3e50827
 USE /Dollyfile-libdolly-input 87b92cf9d6a36f28acc3373232b03947577c59a8942796e106e669f14e47d987
 REQUIRES TOOL cc
 REQUIRES TOOL c++
