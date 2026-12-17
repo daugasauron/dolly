@@ -208,6 +208,15 @@ terminal draws, the shell runs and /usr/share/fonts and /etc/termcap are there (
 Found by it and fixed (c3c5afea2): a host module imports its own copy of page/images.mjs, so the
 page gives display's Worker side the terminal's record in its configuration.
 
+Browser tests on feature/terminal-at-open (17 December 09:27-09:44, work/seed-headers, each alone in
+Chrome and Firefox, logs work/evidence-2026-12-16/tao-*): pass: core, display, display-cursor,
+terminal, input-keys, session-offline, session-without-http, boundary, host-modules, docs, phone.
+The first run found two things, fixed (8b94cf85f, c3c5afea2's follow-ups): tests that compile
+against display's or input's header now install those clients (system no longer holds them), and a
+site keeps the terminal for sessions opened offline (scripts/offline-files.mjs). default-browser
+fails only on this tree's narrow catalog (its welcome text names python, not built here).
+Left: npm-browser and the dolly-build path; the 10x series before the round.
+
 The five programs that read the terminal's font "which every image has" (cher's text.c, cyndi,
 slopyard, system-monitor, amy-gui) read it at run time, in a session with display@0, where the
 laid terminal provides it; no build step reads it (measure 10).
