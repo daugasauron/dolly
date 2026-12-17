@@ -8,7 +8,7 @@ REQUIRES HOST gpu@0
 # into its frame file. It draws with whitney's font (whitney-fonts), which an image installs with it.
 FROM /Dollyfile-system-tools deae36a8cdcde9911bb621f8452a877b81c9a3e6588c8d799fcc144ecb420260
 USE /demos/mojo/Dollyfile-max 051f4f366092df57950316d5d270e627a7da8ae237503e88f36e9804a31af2b9
-USE /demos/whitney/Dollyfile-whitney 900caf7dca2d42b6b59b3ded0ea18ec43ff6b5d98ac84bb8d3898088e8bf475f
+USE /demos/whitney/Dollyfile-whitney 2213b84bb4c36df8565913124f04b661f6200bbca7b702410763cce0e4eb131b
 USE /demos/sdl2/Dollyfile-imgui f0eb2bd8cb81a8119ce9c5d076b025c22cca31bfc11646d3b40315c09b341cf0
 REQUIRES HEADER libc
 REQUIRES HEADER whitney

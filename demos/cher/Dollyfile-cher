@@ -15,7 +15,7 @@ INSTALL /Dollyfile-display 3eb1d39ac61d4bd9d7a9a9b45fa152d8916a69e9d120cd453a413
 INSTALL /demos/cher/Dollyfile-cher-build ab0444cbc9e641f8ed655e79fe01bbc160abd5612f19d19a00cca98dc061c744
 INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 2e855e0a9edbacc6d910ea4790a02e993610c9b2fb0761ae40175a30f40ceef0
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 6708f6669fc13f48318d648ac9f93693825449c76f150ed35eef15a160e53865
-INSTALL /demos/whitney/Dollyfile-imgui-whitney f88181867e4eb3514bcf0eba15f346d76f6f69a94a0041cf11cf17a279d56a7e
+INSTALL /demos/whitney/Dollyfile-imgui-whitney 2db4d2a7382bae7de0e3787ee6f7a4cc0c404e6dc2c79aadbfd08f225958fdce
 FILE /etc/dolly/init.slop
     export DOLLY_WINDOWS=/dev/win
     cher &
