@@ -16,6 +16,6 @@ REQUIRES HOST threads@0
 INSTALL /Dollyfile-core b36a910a5aaf1aae2235420f24b69b474c2e4d69034737b2142ed5effb1fc3d9
 INSTALL /Dollyfile-posix 26d6928493ad67bfcb645159f7f14a6ff8a3dd469e7bb6ba18e27de13254a809
 INSTALL /Dollyfile-display 3eb1d39ac61d4bd9d7a9a9b45fa152d8916a69e9d120cd453a4135edb5f434f4
-INSTALL /demos/cher/Dollyfile-cher-session 4a5e730ef2100e074524c90e6dac4808f2247d9a2d72d1c6cb5c45d515af16e1
+INSTALL /demos/cher/Dollyfile-cher-session f289c29a9c345d8e241b80378f16d75b7b9874422cdf7af3131c1d79e7f52d2b
 
 ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop

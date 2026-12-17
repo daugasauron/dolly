@@ -1,6 +1,14 @@
 DOLLY 8
 PACKAGE cher-session
 REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST gpu@0
+REQUIRES HOST http@0
+REQUIRES HOST dso@0
+REQUIRES HOST threads@0
 
 # cher's desktop session (demos/cher), for an application to run: its start script, /etc/dolly/init.slop
 # (cher and its bar, the Mojo terminal on workspace 1, Ladybird on whitney on 2, Dear ImGui's example
