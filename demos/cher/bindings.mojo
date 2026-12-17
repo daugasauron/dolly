@@ -5,16 +5,20 @@ A line binds keys to an action, `KEYS ACTION [ARGUMENT] # description`, its KEYS
 `+`: the browser's key name (`F1`, `;`, `a`, `Enter`, `ArrowLeft`), after C- (Control), A- (Alt) and
 S- (Shift, for named keys alone). `leader CHORD` names the leader, written `leader` in KEYS after it.
 `KEYS group NAME` makes a group: after it NAME stands for those keys (`leader+w group workspace`, then
-`workspace+n next` is the leader, w, n). A key `A-B` of two letters or digits is each of them, the
-one typed the action's argument when the line gives none (`workspace+1-9 workspace`). The action
-`pass` gives the last key to the window after all (`leader+leader pass`: the leader typed). While a
-sequence is begun the keys that may follow are shown (`panel`), as Neovim's which-key: any key not
-bound there ends it. Every key bound to nothing goes to the focused window unchanged.
+`workspace+n next` is the leader, w, n); `KEYS group NAME stay` makes one that stays begun after its
+actions, its panel up, until the leader, a key bound to nothing or a click ends it (`leader+c group
+cher stay`: c, m, ArrowLeft, ArrowUp puts a window in the top left quarter). A key `A-B` of two
+letters or digits is each of them, the one typed the action's argument when the line gives none
+(`workspace+1-9 workspace`); `A/B` is either (`cher+ArrowLeft/h`). The action `pass` gives the last
+key to the window after all (`leader+leader pass`: the leader typed). While a sequence is begun the
+keys that may follow are shown (`panel`), as Neovim's which-key, the back key last: it goes back a
+step. Any key not bound there ends it. Every key bound to nothing goes to the focused window
+unchanged.
 
-Settings: `place TITLE WORKSPACE` opens windows whose title starts with TITLE there; `layout tiled`
-or `layout windowed` (the default) is a workspace's until toggled; `panel right|left|top|bottom` and
-`panel-text PIXELS` place the keys panel and size its text; `bar top|bottom` places the bar. Lines
-beginning `bar-` are the bar's own (demos/cher/bar.c).
+Settings: `place TITLE WORKSPACE` opens windows whose title starts with TITLE there; `back KEY` (b)
+names the back key; `panel left|right|top|bottom` (left) and `panel-text PIXELS` place the keys
+panel and size its text; `bar top|bottom` places the bar. Lines beginning `bar-` are the bar's own
+(demos/cher/bar.c).
 """
 
 from std.os import getenv
@@ -39,6 +43,7 @@ struct Binding(Copyable, Movable):
 struct Group(Copyable, Movable):
     var name: String
     var keys: List[String]
+    var stays: Bool  # Begun after its actions, until ended.
 
 
 def chord(record: Record) -> String:
@@ -69,13 +74,50 @@ def is_range(key: String) -> Bool:
     return Int(bytes[1]) == ord("-") and alphanumeric(bytes[0]) and alphanumeric(bytes[2])
 
 
+def alternatives(key: String) -> List[String]:
+    """`A/B`'s keys, either of which is typed for it; a key alone (`/` among them) is itself."""
+    var found = List[String]()
+    for part in key.split("/"):
+        if not part:
+            return [key]
+        found.append(String(part))
+    return found^
+
+
 def matches(key: String, typed: String) -> Bool:
-    if key == typed:
-        return True
-    if not is_range(key) or typed.byte_length() != 1:
-        return False
-    var c = typed.as_bytes()[0]
-    return c >= key.as_bytes()[0] and c <= key.as_bytes()[2]
+    for alternative in alternatives(key):
+        if alternative == typed:
+            return True
+        if is_range(alternative) and typed.byte_length() == 1:
+            var c = typed.as_bytes()[0]
+            if c >= alternative.as_bytes()[0] and c <= alternative.as_bytes()[2]:
+                return True
+    return False
+
+
+def label(key: String) -> String:
+    """A key as the panel shows it: its named keys as symbols, its alternatives joined by a slash."""
+    var shown = List[String]()
+    for alternative in alternatives(key):
+        if alternative == "ArrowLeft":
+            shown.append("←")
+        elif alternative == "ArrowRight":
+            shown.append("→")
+        elif alternative == "ArrowUp":
+            shown.append("↑")
+        elif alternative == "ArrowDown":
+            shown.append("↓")
+        elif alternative == "Tab":
+            shown.append("⇥")
+        elif alternative == "Enter":
+            shown.append("⏎")
+        elif alternative == "Space":
+            shown.append("␣")
+        elif alternative == "Backspace":
+            shown.append("⌫")
+        else:
+            shown.append(alternative)
+    return String("/").join(shown)
 
 
 def config_path() -> String:
@@ -87,8 +129,8 @@ struct Bindings(Movable):
     var bindings: List[Binding]
     var groups: List[Group]
     var places: List[Tuple[String, Int]]  # A title's start, its workspace.
-    var tiled: Bool  # `layout tiled`: a workspace's layout until toggled.
-    var panel_side: String  # `panel`: right, left, top or bottom.
+    var back: String  # `back`: the key that goes back a step of a sequence.
+    var panel_side: String  # `panel`: left, right, top or bottom.
     var panel_text: Int  # `panel-text`: its text's size in pixels.
     var bar_bottom: Bool  # `bar bottom`.
     var typed: List[String]  # The chords of a sequence begun.
@@ -100,8 +142,8 @@ struct Bindings(Movable):
         self.bindings = List[Binding]()
         self.groups = List[Group]()
         self.places = List[Tuple[String, Int]]()
-        self.tiled = False
-        self.panel_side = "right"
+        self.back = "b"
+        self.panel_side = "left"
         self.panel_text = 16
         self.bar_bottom = False
         self.typed = List[String]()
@@ -116,8 +158,8 @@ struct Bindings(Movable):
         self.bindings.clear()
         self.groups.clear()
         self.places.clear()
-        self.tiled = False
-        self.panel_side = "right"
+        self.back = "b"
+        self.panel_side = "left"
         self.panel_text = 16
         self.bar_bottom = False
         for raw in text.splitlines():
@@ -131,8 +173,8 @@ struct Bindings(Movable):
                 continue
             if first == "leader" and len(words) == 2:
                 self.leader = String(words[1])
-            elif first == "layout" and len(words) == 2:
-                self.tiled = words[1] == "tiled"
+            elif first == "back" and len(words) == 2:
+                self.back = String(words[1])
             elif first == "panel" and len(words) == 2:
                 self.panel_side = String(words[1])
             elif first == "panel-text" and len(words) == 2:
@@ -148,7 +190,9 @@ struct Bindings(Movable):
                     keys.append(String(chords[i]))
                 var argument = String(" ").join(words[2:]) if len(words) > 2 else String()
                 if words[1] == "group":
-                    self.groups.append(Group(argument, keys.copy()))
+                    var stays = len(words) == 4 and words[3] == "stay"
+                    argument = String(words[2]) if len(words) > 2 else String()
+                    self.groups.append(Group(argument, keys.copy(), stays))
                 self.bindings.append(Binding(keys^, String(words[1]), argument, description))
 
     def named(self, first: String) -> List[String]:
@@ -183,8 +227,8 @@ struct Bindings(Movable):
         return found^
 
     def panel(self) -> List[Tuple[String, String]]:
-        """While a sequence is begun, a line for each key that may follow: the key, and what it does,
-        a group's marked +."""
+        """While a sequence is begun, a line for each key that may follow: the key as a symbol, and what
+        it does, a group's marked +; the back key last."""
         var lines = List[Tuple[String, String]]()
         if not self.typed:
             return lines^
@@ -196,12 +240,29 @@ struct Bindings(Movable):
                 continue
             seen.append(key)
             if binding.action == "group":
-                lines.append((key, "+" + binding.argument))
+                lines.append((label(key), "+" + binding.argument))
             elif len(binding.keys) == depth + 1:
-                lines.append((key, binding.description if binding.description else binding.action + " " + binding.argument))
+                lines.append((label(key), binding.description if binding.description else binding.action + " " + binding.argument))
             else:
-                lines.append((key, String("+more")))
+                lines.append((label(key), String("+more")))
+        lines.append((label(self.back), String("back")))
         return lines^
+
+    def stays(self, keys: List[String]) -> Bool:
+        """Whether the keys typed are a group's that stays begun after its actions."""
+        for group in self.groups:
+            if not group.stays or len(group.keys) != len(keys):
+                continue
+            var same = True
+            for i in range(len(keys)):
+                same = same and matches(group.keys[i], keys[i])
+            if same:
+                return True
+        return False
+
+    def end(mut self):
+        """The sequence ended (a click): its panel goes."""
+        self.typed.clear()
 
     def take(mut self, record: Record) -> Tuple[Bool, Optional[Binding]]:
         """Whether cher keeps the record from the focused window, and the binding it completes."""
@@ -236,11 +297,17 @@ struct Bindings(Movable):
             var done = binding.copy()
             if not done.argument and is_range(done.keys[len(done.keys) - 1]):
                 done.argument = self.typed[len(self.typed) - 1]
-            self.typed.clear()
+            _ = self.typed.pop()
+            if done.action == "pass" or not self.stays(self.typed):
+                self.typed.clear()
             if done.action == "pass":
                 return (False, None)
             return (self.eat(code), done^)
         if following:
+            return (self.eat(code), None)
+        if len(self.typed) > 1 and self.typed[len(self.typed) - 1] == self.back:  # A step back.
+            _ = self.typed.pop()
+            _ = self.typed.pop()
             return (self.eat(code), None)
         var begun = len(self.typed) > 1
         self.typed.clear()

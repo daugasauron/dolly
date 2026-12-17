@@ -6,9 +6,9 @@ writes each window's records to its events file, but for the keys bound in its f
 which it acts on itself. A title's glyphs come from text.c (stb_truetype), linked in.
 
 Its state goes to /tmp/cher/state for the bar and anyone (`workspaces`, the ones with windows;
-`shown`; `layout`, the shown one's; `fps`, the frames it showed in the last second), and its process
-ID to /tmp/cher/pid. A program tells it a command (an action and its argument, as in the keys file:
-`layout`, `workspace 3`) by writing it to /tmp/cher/command and sending it SIGUSR1: every command is a
+`shown`; `fps`, the frames it showed in the last second), and its process ID to /tmp/cher/pid. A
+program tells it a command (an action and its argument, as in the keys file: `fullscreen`,
+`workspace 3`) by writing it to /tmp/cher/command and sending it SIGUSR1: every command is a
 key's, and every click's is one too. Usage: cher, until SIGTERM ends it (its keys and leases given
 back).
 """
@@ -22,7 +22,7 @@ from held import Leases
 from pace import Pace
 from screen import Screen, report
 from titles import panel, relabel
-from tina import DAMAGE, FRAME, POLL_IN, Change, Manager, PollFd, Record, Told, poll, read_records
+from tina import DAMAGE, FRAME, POINTER, POLL_IN, PRESS, Change, Manager, PollFd, Record, Told, poll, read_records
 
 comptime STATE = "/tmp/cher/state"
 comptime COMMAND = "/tmp/cher/command"
@@ -45,8 +45,6 @@ def act(mut desk: Desk, mut bindings: Bindings, binding: Binding) raises:
         desk.cycle()
     elif binding.action == "close":
         desk.close_focused()
-    elif binding.action == "layout":
-        desk.toggle_layout()
     elif binding.action == "fullscreen":
         desk.toggle_full()
     elif binding.action == "align":
@@ -65,7 +63,7 @@ def settle(mut desk: Desk, mut bindings: Bindings) raises:
     """The keys file read, its settings the desk's."""
     bindings.load()
     desk.places = bindings.places.copy()
-    desk.settings(bindings.tiled, bindings.bar_bottom, bindings.panel_side)
+    desk.settings(bindings.bar_bottom, bindings.panel_side)
 
 
 def told(mut desk: Desk, mut bindings: Bindings) raises:
@@ -90,7 +88,7 @@ def state(desk: Desk, fps: Int) -> String:
     var text = String("workspaces")
     for workspace in desk.workspaces():
         text += String(" ", workspace)
-    text += String("\nshown ", desk.workspace, "\nlayout ", "tiled" if desk.is_tiled(desk.workspace) else "windowed")
+    text += String("\nshown ", desk.workspace)
     text += String("\nfps ", fps, "\n")
     return text^
 
@@ -162,6 +160,8 @@ def main() raises:
             _ = read_records(leases.input.records, records)
             var typed = len(bindings.typed)
             for record in records:
+                if record.type == POINTER and record.action == PRESS and bindings.typed:
+                    bindings.end()  # A click anywhere ends a sequence begun: its panel goes.
                 var taken = bindings.take(record)
                 if taken[1]:
                     act(desk, bindings, taken[1].value())

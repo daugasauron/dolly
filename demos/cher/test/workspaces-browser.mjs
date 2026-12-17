@@ -1,11 +1,13 @@
 // cher's workspaces and keys (demos/cher/bindings.mojo, desk.mojo), from a keys file in the session's
-// ~/.config/cher/keys with `layout tiled`: bar (demos/cher/bar.c) across the top on every workspace,
-// two windows of test/window.c each its workspace's one tile, the second placed on workspace 2 by its
-// title. F2 and F1 switch, and a spam of them ends on the last one pressed; the leader shows the panel
-// of the keys that may follow on the right, and its 2 switches; the cher group's t makes the workspace
-// windowed (the window in the middle), its ArrowLeft puts it on the left half and its f makes it full;
-// keys bound to nothing (x, Alt+1) reach the focused window and bound ones do not; the leader's q
-// closes the focused window. On gpu@0 with a real adapter, and on the CPU into the display's frames.
+// ~/.config/cher/keys: bar (demos/cher/bar.c) across the top on every workspace, two windows of
+// test/window.c, the second placed on workspace 2 by its title, each made the whole screen by the cher
+// group's m. F2 and F1 switch, and a spam of them ends on the last one pressed; the leader shows the
+// panel of the keys that may follow on the left, and its 2 switches. The cher group stays begun after
+// its actions: ArrowLeft then k (ArrowUp's other key) put the window in the top left quarter, the
+// panel up all along; b steps back to the leader's keys, b again ends it; a click ends it too; f makes
+// the window full, and the leader ends the group. Keys bound to nothing (x, Alt+1) reach the focused
+// window and bound ones do not; the leader's q closes the focused window. On gpu@0 with a real
+// adapter, and on the CPU into the display's frames.
 // Usage: [DOLLY_BROWSER=firefox] node demos/cher/test/workspaces-browser.mjs
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
@@ -15,10 +17,10 @@ import { buildManagers, fetchManagers, managerFixtures, managerPackages, tinaFla
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const fixtures = { ...managerFixtures, "window.c": "demos/cher/test/window.c" };
-const keys = ["leader C-;", "layout tiled", "panel right", "place two 2", "F1 workspace 1 # one", "F2 workspace 2 # two",
+const keys = ["leader C-;", "place two 2", "F1 workspace 1 # one", "F2 workspace 2 # two",
   "leader+1 workspace 1 # one", "leader+2 workspace 2 # two", "leader+w group window", "window+1-9 move # to 1-9",
-  "leader+c group cher", "cher+t layout # tiled or windowed", "cher+f fullscreen # full", "cher+ArrowLeft align left # left half",
-  "leader+q close # close"];
+  "leader+c group cher stay", "cher+f fullscreen # full", "cher+ArrowLeft/h align left # left half",
+  "cher+ArrowUp/k align top # top half", "cher+m align max # whole screen", "leader+q close # close"];
 const launch = { chromium: [], firefox: { "dom.webgpu.allow-present-without-readback": false } };
 
 for (const browser of browsers) for (const adapter of [true, false]) await demoTest(adapter ? "cher's workspaces" : "cher's workspaces on the CPU",
@@ -66,37 +68,50 @@ for (const browser of browsers) for (const adapter of [true, false]) await demoT
     }
   };
   const [width, height] = await size();
-  // The bar across the top, window one filling the rest: no decorations.
+  const leader = "Control+;", desktop = [0x1c, 0x1c, 0x1c];
+  const press = async (...keys) => { for (const key of keys) await page.keyboard.press(key); };
+  // The bar across the top; window one made the whole screen below it, framed; the group ended by the leader.
   await shows(width - 4, 4, dark, "the bar");
-  await shows(4, 26, red, "window one below the bar");
-  await shows(width - 4, height - 4, red, "window one to the corner");
-  await page.mouse.click(...await at(width / 2, height / 2));
-  // Window two opened on workspace 2: shown by F2, the bar still there; F1 back.
+  await page.mouse.click(...await at(width - 8, height - 8));  // The page's keys: a click on the desktop.
+  await press(leader, "c", "m", leader);
+  await shows(width / 2, height / 2, red, "window one the whole screen");
+  await shows(width - 8, height - 8, red, "window one to the corner");
+  // Window two opened on workspace 2: shown by F2, the bar still there, made the whole screen; F1 back.
   await page.keyboard.press("F2");
-  await shows(width / 2, height / 2, blue, "workspace 2");
   await shows(width - 4, 4, dark, "the bar on workspace 2");
+  await press(leader, "c", "m", leader);
+  await shows(width / 2, height / 2, blue, "workspace 2");
   await page.keyboard.press("F1");
   await shows(width / 2, height / 2, red, "workspace 1");
   // Spammed, the switches end on the last key pressed.
   for (let i = 0; i < 20; i++) await page.keyboard.press(i % 2 ? "F1" : "F2");
   await page.keyboard.press("F2");
   await shows(width / 2, height / 2, blue, "workspace 2 after a spam");
-  // The leader: the panel of the keys that may follow, on the right; its 2 then 1 switch.
-  await page.keyboard.press("Control+;");
-  await shows(width - 8, 40, dark, "the keys panel");
+  // The leader: the panel of the keys that may follow, on the left; its 1 switches, the panel gone.
+  await page.keyboard.press(leader);
+  await shows(8, 60, dark, "the keys panel on the left");
   await page.keyboard.press("1");
   await shows(width / 2, height / 2, red, "workspace 1 by the leader");
-  await shows(width - 8, 40, red, "the panel gone");
-  // The cher group: windowed, the window in the middle (the desktop at its corner); on the left half;
-  // full, the screen below the bar again.
-  const desktop = [0x1c, 0x1c, 0x1c];
-  for (const key of ["Control+;", "c", "t"]) await page.keyboard.press(key);
-  await shows(width / 2, height / 2, red, "windowed: the window in the middle");
-  await shows(8, height - 8, desktop, "windowed: the desktop at the corner");
-  for (const key of ["Control+;", "c", "ArrowLeft"]) await page.keyboard.press(key);
+  await shows(8, 60, red, "the panel gone");
+  // The cher group stays: the left half, then the top left quarter, the panel up; b back, b again: gone.
+  await press(leader, "c", "ArrowLeft");
   await shows(width / 4, height / 2, red, "the left half");
   await shows(width * 3 / 4, height / 2, desktop, "the right half empty");
-  for (const key of ["Control+;", "c", "f"]) await page.keyboard.press(key);
+  await page.keyboard.press("k");
+  await shows(width / 4, height / 4, red, "the top left quarter");
+  await shows(width / 4, height * 3 / 4, desktop, "below the quarter empty");
+  await shows(8, 60, dark, "the panel still up");
+  await page.keyboard.press("b");
+  await shows(8, 60, dark, "the panel back at the leader's keys");
+  await page.keyboard.press("b");
+  await shows(8, 60, red, "the panel gone after b, b");
+  // A click anywhere ends it too.
+  await press(leader, "c");
+  await shows(8, 60, dark, "the panel for a click");
+  await page.mouse.click(...await at(width * 3 / 4, height * 3 / 4));
+  await shows(8, 60, red, "the panel gone after a click");
+  // Full: the screen below the bar, unframed; the leader ends the group.
+  await press(leader, "c", "f", leader);
   await shows(width - 4, height - 4, red, "full again");
   // Keys bound to nothing go to the focused window; bound ones do not.
   await page.keyboard.press("x");
