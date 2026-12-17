@@ -34,7 +34,7 @@ REQUIRES TOOL sed
 REQUIRES TOOL tar
 REQUIRES TOOL wasm-opt
 
-SOURCE /dist/static/ladybird/ui.tar 04a46b1602e6bd4d73f7faebf1fdad90414d703f2cbbcf86f977313f643e933f /tmp/ladybird-ui.tar
+SOURCE /dist/static/ladybird/ui.tar d1b36a1b24fa485aab0f6122944b3eea1d73c1005efe301162dcc886df637ea0 /tmp/ladybird-ui.tar
 SLOP tar -xf /tmp/ladybird-ui.tar -C / && rm /tmp/ladybird-ui.tar
 SLOP CARGO_NET_OFFLINE=true python3 /opt/ladybird-build/source/ladybird-stage.py link /opt/ladybird-build/build UI/Dolly/Ladybird UI/Dolly
 SLOP mkdir -p /usr/share/Lagom /usr/share/licenses/ladybird

@@ -157,7 +157,8 @@ void BrowserWindow::hook(WebContentView& page)
         auto index = index_of(*view);
         if (!index.has_value())
             return;
-        m_tabs[*index].title = ByteString { title.to_utf8().bytes_as_string_view() };
+        auto utf8 = title.to_utf8();
+        m_tabs[*index].title = ByteString { utf8.bytes_as_string_view() };
         if (is_current(*view))
             set_title(m_tabs[*index].title);
         changed();
@@ -167,7 +168,7 @@ void BrowserWindow::hook(WebContentView& page)
             m_tabs[*index].url = url.serialize().to_byte_string();
         changed();
     };
-    page.on_url_change = set_url;
+    page.on_url_change = [set_url](URL::URL const& url) { set_url(url); };
     page.on_load_start = [this, view, set_url](URL::URL const& url, bool) {
         set_url(url);
         if (auto index = index_of(*view); index.has_value())
