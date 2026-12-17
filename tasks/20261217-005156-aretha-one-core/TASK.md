@@ -150,6 +150,15 @@ host, its own code). `Compositor.__init__` picks the GPU when `DeviceContext.num
   submit. Syntax-checked with the host's gcc; building max and cher's set (unit cher-max-build), then
   test/device.mojo inside Dolly on gpu@0 and the CPU.
 
+Baseline before the refactor (11:55, natively, x86 with the RTX 5070, laneb-win 67ae266cc; aretha's
+five tests, `mojo run -I . -I ../tina test/X.mojo` from demos/aretha, all pass): cpu ops (median us)
+fill 63, copy2 168, over 168, thumb 61, masks 30; glyphs whole redrawn CPU 7927 / GPU 1312 us, a line
+CPU 203 / GPU 174 us; a frame whole damaged CPU 345 / GPU 222 us, a row damaged CPU 1 / GPU 19 us;
+8000 triangles CPU 7686 / GPU 903 us. Today the CPU path draws draw by draw over each damaged
+rectangle (cpu.mojo, a row's memcpy for fills) and the GPU path pixel by pixel through each tile's
+list (gpu.mojo); the one core is the pixel-by-pixel one, its SIMD lanes along a tile's row on the
+CPU, and these numbers say what that costs the CPU.
+
 ## Steps (the plan, 17 December 11:40, after the owner's decisions)
 
 Today aretha has two codebases chosen at start: the GPU kernel in aretha/gpu.mojo (`_compose_kernel`,
