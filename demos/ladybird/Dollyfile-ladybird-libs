@@ -21,10 +21,12 @@ REQUIRES TOOL cmake
 REQUIRES TOOL cp
 REQUIRES TOOL gzip
 REQUIRES TOOL mkdir
+REQUIRES TOOL mv
 REQUIRES TOOL ninja
 REQUIRES TOOL python3
 REQUIRES TOOL rm
 REQUIRES TOOL rustc
+REQUIRES TOOL sed
 REQUIRES TOOL tar
 
 SOURCE /dist/static/ladybird/source.tar.gz 0a3150f0fcf0f3c1a6b98fdf6eb82b996a1a29c34ef779a6e42426c6f778671d /tmp/ladybird-source.tar.gz
@@ -39,8 +41,9 @@ SLOP rm /tmp/ladybird-source.tar.gz /tmp/ladybird-vendor.tar.gz /tmp/ladybird-ui
 # (the vendored crates, named by their path) from its working directory: the build's, and a crate's
 # own where a build script runs cargo (the source's).
 SLOP mkdir -p /opt && mv /tmp/ladybird /opt/ladybird-build
-SLOP sed -i 's|/tmp/ladybird/|/opt/ladybird-build/|g' /opt/ladybird-build/source/.cargo/config.toml
-SLOP mkdir -p /opt/ladybird-build/.cargo && cp /opt/ladybird-build/source/.cargo/config.toml /opt/ladybird-build/.cargo/config.toml
+SLOP mkdir -p /opt/ladybird-build/.cargo && sed 's|/tmp/ladybird/|/opt/ladybird-build/|g' \
+  /opt/ladybird-build/source/.cargo/config.toml > /opt/ladybird-build/.cargo/config.toml
+SLOP cp /opt/ladybird-build/.cargo/config.toml /opt/ladybird-build/source/.cargo/config.toml
 SLOP PKG_CONFIG_PATH=/opt/ladybird/lib/pkgconfig cmake -S /opt/ladybird-build/source -B /opt/ladybird-build/build -G Ninja \
   -DCMAKE_SYSTEM_NAME=Dolly -DCMAKE_SYSTEM_PROCESSOR=wasm64 -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_C_FLAGS_RELEASE=-O2 -DCMAKE_CXX_FLAGS_RELEASE=-O2 -DCMAKE_C_COMPILER=cc -DCMAKE_CXX_COMPILER=c++ \
