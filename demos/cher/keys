@@ -2,8 +2,8 @@
 # by +, as the browser names a key (`, a, Enter, Tab), after C- (Control), A- (Alt), S- (Shift, named
 # keys alone); "leader" is the leader's. Every shortcut begins with the leader, then a group's key: the
 # panel shows what may follow at each step. A key bound to nothing goes to the focused window (Alt+1 to
-# Alt+4 reach tmux). Copy it to ~/.config/cher/keys to change it. Actions: workspace N, next, previous,
-# new, move N, cycle, close, run COMMAND, reload, pass.
+# Alt+4 reach tmux). It is ~/.config/cher/keys, cher's only keys: the leader's r reads it again. Actions:
+# workspace N, next, previous, new, move N, cycle, close, run COMMAND, reload, pass.
 leader `
 layout full
 leader+` pass # a backtick

@@ -39,9 +39,8 @@ SLOP CWD /tmp/cher mojo build -I aretha -I tina -I whitney -I . nest.mojo -Xlink
   -Xlinker -ldolly-input -Xlinker -ldolly-clipboard -Xlinker --strip-all -o /usr/bin/nest
 SLOP CWD /tmp/cher cc -O2 launcher.c text.c -o /usr/bin/launcher
 SLOP CWD /tmp/cher cc -O2 bar.c text.c -o /usr/bin/bar
-SLOP mkdir -p /etc/cher
-SLOP cp /tmp/cher/keys /etc/cher/keys
-FILE /etc/cher/keys
+SLOP mkdir -p /home/dolly/.config/cher
+SLOP cp /tmp/cher/keys /home/dolly/.config/cher/keys
 SLOP rm -rf /tmp/cher /tmp/cher.tar
 EXPORTS TOOL cher
 EXPORTS TOOL phone-shell
@@ -53,8 +52,9 @@ FILE /usr/share/man/cat1/cher.1
     cher: a desktop's window manager over its window space (DOLLY_WINDOWS, else /dev/win). It
     places the windows there on workspaces, composes the shown one's on the display and routes
     keys to the focused window and the pointer to the window under it. Its keys, places and layout
-    are in ~/.config/cher/keys, else /etc/cher/keys, whose comments say how; after its leader a panel
-    shows the keys that may follow. It runs until SIGTERM ends it.
+    are in ~/.config/cher/keys (/home/dolly's at first), whose comments say how; its leader's r
+    reads them again, and after its leader a panel shows the keys that may follow. It runs until
+    SIGTERM ends it.
 FILE /usr/share/man/cat1/phone-shell.1
     phone-shell [-home TITLE]: a phone's window manager over its window space (DOLLY_WINDOWS,
     else /dev/win). One window is shown at a time, the window titled TITLE when none other is;

@@ -1,4 +1,4 @@
-"""cher's keys, from one file read at start and on `reload`: ~/.config/cher/keys, else /etc/cher/keys.
+"""cher's keys, from one file read at start and on `reload`: ~/.config/cher/keys, and no other.
 
 A line binds keys to an action, `KEYS ACTION [ARGUMENT] # description`, its KEYS chords joined by
 `+` (`leader+w+1`): the browser's key name (`F1`, `;`, `a`, `Enter`), after C- (Control), A- (Alt)
@@ -44,16 +44,7 @@ def chord(record: Record) -> String:
 
 
 def config_path() -> String:
-    var home = getenv("HOME")
-    if home:
-        var own = home + "/.config/cher/keys"
-        try:
-            with open(own, "r") as f:
-                _ = f.read()
-            return own
-        except:
-            pass
-    return "/etc/cher/keys"
+    return getenv("HOME") + "/.config/cher/keys"
 
 
 struct Bindings(Movable):
