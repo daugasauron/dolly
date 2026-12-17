@@ -89,6 +89,16 @@ Two routes to "the CPU is a DeviceContext", weighed (11:30):
   launcher becomes it, aretha unchanged. That is the owner's words to the letter ("implementing
   the devicecontext"); it rebuilds max and what is built on it, so it waits for a batch.
 
+## What "max" is here (the owner asked, 17 December 11:30: "What do you need max for? I was thinking it would be mainly mojo.")
+
+Not MAX the inference engine: since Mojo 1.2.0 Modular ships Mojo's GPU programming library in a
+package named `max` (`max.gpu`: DeviceContext, DeviceBuffer, kernel launch, thread indices) beside
+`layout` (TileTensor), no longer in Mojo's std. Dolly's max package (demos/mojo/Dollyfile-max) is
+those two precompiled for Dolly's Mojo, libmojo-gpu.a (Dolly's C for what DeviceContext calls,
+`AsyncRT_*`, over gpu@0) and Dolly's patch (launch on WebGPU, `enqueue_present`). The rule's
+DeviceContext is max's by definition; the CPU path uses std alone. Under the rule every `from max`
+and `from layout` of aretha, whitney and cher moves into tina.
+
 ## Today (laneb-win 6bcaa1f17)
 
 `demos/aretha/aretha/compositor.mojo` has two paths: `_draw_gpu` (aretha/gpu.mojo's `Resident` on
