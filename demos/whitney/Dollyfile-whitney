@@ -17,7 +17,7 @@ REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/whitney/source.tar ec32f24c905c0b63dcb772814e4f66a38fb8f9c521e70697f0e975f6709a0257 /tmp/whitney.tar
+SOURCE /dist/static/whitney/source.tar 78af2340903ff58d087afbacb5ad270a88a1afdcc27dc56b0e9057c3e6547541 /tmp/whitney.tar
 SLOP tar -xf /tmp/whitney.tar -C /
 SOURCE /dist/static/default/stb_truetype.h ecd30b05e0dd4fea3a13c26810dd9e1992dc379049482c393d5a19e6b5090aab /tmp/whitney/stb_truetype.h
 SLOP CWD /tmp/whitney cc -O2 -c -I . glyphs.c -o glyphs.o

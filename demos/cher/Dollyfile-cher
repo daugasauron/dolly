@@ -16,11 +16,11 @@ REQUIRES HOST threads@0
 INSTALL /Dollyfile-core b36a910a5aaf1aae2235420f24b69b474c2e4d69034737b2142ed5effb1fc3d9
 INSTALL /Dollyfile-posix 26d6928493ad67bfcb645159f7f14a6ff8a3dd469e7bb6ba18e27de13254a809
 INSTALL /Dollyfile-display 3eb1d39ac61d4bd9d7a9a9b45fa152d8916a69e9d120cd453a4135edb5f434f4
-INSTALL /demos/cher/Dollyfile-cher-build d06fa53eb62d86f4caa90f586364d1b53ff9e005fa71d84d1fa94c19a98d411f
-INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 794b81c664ecff0dabbaf061b2b17441e63dd88bd1077c9469e62034c846e4d4
+INSTALL /demos/cher/Dollyfile-cher-build 44821cc65765f21d9e60f92f5dd7df71f8d9d4f1a50d69b1867b400bd176bbad
+INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 9d97ce77a7f8e1c1b9f154e712bfb523019324d93c8c8a8c2e3e2d4bdbbd5dc0
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 6708f6669fc13f48318d648ac9f93693825449c76f150ed35eef15a160e53865
-INSTALL /demos/ladybird/Dollyfile-ladybird-whitney 223e969e1472e8c750d2ff4ea71cc3fab7fe3e9522b1019dc4dda294818307d4
-INSTALL /demos/whitney/Dollyfile-imgui-whitney db39ee22e977703926ccddaba6726d456eeaf5f15aacbeea8c98d1e2406d7a73
+INSTALL /demos/ladybird/Dollyfile-ladybird-whitney 8fbb55bcb55cb6971c44368a3de55288139a53f7d1ab74dbc50a215d1224bec2
+INSTALL /demos/whitney/Dollyfile-imgui-whitney 4eddb8f5362bb6732b6aa3b15d5bfbcf043ef3b8d88aa7903e80ef38dbbd255a
 FILE /etc/dolly/init.slop
     export DOLLY_WINDOWS=/dev/win
     cher &
