@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<title>upload</title>
+<body style="margin: 0; background: #20a050">
+<input type="file" id="file" style="position: fixed; inset: 0; width: 100%; height: 100%; opacity: 0">
+<script>
+document.getElementById("file").addEventListener("change", async event => {
+  const file = event.target.files[0];
+  document.title = file ? `picked ${file.name} ${(await file.text()).trim()}` : "picked nothing";
+});
+</script>
