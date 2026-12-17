@@ -5,6 +5,7 @@
 #include <AK/StringBuilder.h>
 #include <LibCore/EventLoop.h>
 #include <LibGfx/Cursor.h>
+#include <LibWeb/HTML/VisibilityState.h>
 #include <LibWebView/Application.h>
 #include <LibWebView/URL.h>
 #include <UI/Dolly/BrowserWindow.h>
@@ -13,7 +14,7 @@
 namespace Ladybird {
 
 // whitney's records (whitney.h).
-static constexpr u32 KEY = 1, TEXT = 2, FOCUS = 4, POINTER = 6, SCROLL = 7, RESIZE = 12, CLOSE = 64, FRAME = 65;
+static constexpr u32 KEY = 1, TEXT = 2, FOCUS = 4, POINTER = 6, SCROLL = 7, RESIZE = 12, CLOSE = 64, FRAME = 65, SHOWN = 67;
 static constexpr u32 KEY_RELEASE = 0;
 
 // The terminal's palette, as cher's (RGBA words, red in the low byte).
@@ -100,6 +101,11 @@ void BrowserWindow::read_records()
                 break;
             case FOCUS:
                 m_view->set_has_focus(record.action != 0);
+                break;
+            case SHOWN:
+                // A page hidden (its window on another workspace) is not painted, as a browser's
+                // background tab.
+                m_view->set_system_visibility_state(record.action != 0 ? Web::HTML::VisibilityState::Visible : Web::HTML::VisibilityState::Hidden);
                 break;
             case POINTER:
                 m_view->pointer(record);
