@@ -31,3 +31,21 @@ lease → wm → the window's events file → SDL's driver → ImGui → SDL sur
 wm composes (gpu@0 with an adapter) → the page. Measure frames shown per second and the delay from
 a pointer move to its frame while dragging, in Firefox and Chrome, on a display with the hardware
 adapter (not :1), then per stage.
+
+## Measured (17 December, private Xvfb with the RTX 5070, the core round loading the machine)
+
+2 s of pointer moves every 8 ms dragging ImGui's "Hello, world!" window on workspace 2; frames the
+page showed (probe and trace parsers: the session scratchpad's drag/):
+
+| path | browser | frames/s | median gap | p90 | worst |
+| --- | --- | --- | --- | --- | --- |
+| SDL2 imgui-demo (CPU, whole frames through the kernel) | Chrome | 22.5-26.5 | 41-47 ms | 61 ms | 65-69 ms |
+| SDL2 imgui-demo | Firefox | 33.4 | 31 ms | 51 ms | 88 ms |
+| imgui-whitney (GPU surface, 6bcaa1f17) | Chrome | 19.5 | 62 ms | 94 ms | 131 ms |
+| imgui-whitney | Firefox | 54.8 | 17.1 ms | 19.6 ms | 103 ms |
+
+SDL's frame time went to pwrite of the whole 5.6 MB window, queued on the kernel Worker behind
+cher's GPU uploads (every window's, hidden ones too). On the whitney path Chrome's own animation
+frames drop to 29.5/s (page starved); Firefox is near 60. Input-to-photon latency: not yet measured.
+A Fable plan of the first steps is being written (work/fable-cher-plan/).
+
