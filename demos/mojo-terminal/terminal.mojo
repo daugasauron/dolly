@@ -69,6 +69,8 @@ struct Screen:
 
     def __init__(out self, columns: Int, rows: Int) raises:
         self.window = Window("terminal", 8, 8)
+        # The screen, where a manager has one to give (cher's full window, solo's); its size follows.
+        self.window.command("fill 1")
         self.pixels = PIXELS
         self.scale = 1000
         self.painter = Painter(default_atlas(self.window.compositor, PIXELS), self.window.compositor, BACKGROUND)

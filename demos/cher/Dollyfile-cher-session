@@ -15,8 +15,8 @@ REQUIRES HOST threads@0
 # on 3), and the programs it starts and offers (adele, the file browser), installed with it. cher
 # runs it on the GPU, cher-cpu on the CPU.
 FROM /Dollyfile-system-tools deae36a8cdcde9911bb621f8452a877b81c9a3e6588c8d799fcc144ecb420260
-INSTALL /demos/cher/Dollyfile-cher-build e89bd82d03272ad72f2ff64de64853d6818aa56d4e8a849797f1f8797a8242a9
-INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 8c52b133bd64e7dc45afcd25367e3b36b745789043e90ab3d25dfa571b2129eb
+INSTALL /demos/cher/Dollyfile-cher-build 2b34428ee026dc70b2b6e729c867fd9cc88f52ac8a8d043987912e2a37412e6b
+INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 4a22edee17845e29346d8f308f39ba001b058a8c2221ed01cdcd68fc96804d1c
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 6708f6669fc13f48318d648ac9f93693825449c76f150ed35eef15a160e53865
 INSTALL /demos/ladybird/Dollyfile-ladybird-whitney 5ecd31658f6ddcb03578f56b6a0ac5252c88f073a824b280496b34c5e574f723
 INSTALL /demos/whitney/Dollyfile-imgui-whitney 8e0bb7ddaca32d8f5cdff6206f6817698e14a332d6effe26e58d769b83b06d6d
