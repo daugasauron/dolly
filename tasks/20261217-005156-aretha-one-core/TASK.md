@@ -185,7 +185,7 @@ Steps 1 to 3 natively (12:20, laneb-win 9fef11ac7, d4f7cb0a6):
   browsers pass: whitney from C, imgui on whitney, the Mojo terminal, cher's workspaces on the CPU.
   Left for after the round's GPU stage: the same with an adapter (device test on gpu@0, cher-browser,
   surface, phone-shell, spaces, nest, workspaces, sdl-cher) and the feel harness.
-- The CPU in WebAssembly (13:10, laneb-win 365aa6cd9; aretha's tests built and run in a session
+- The CPU in WebAssembly (12:50, laneb-win 365aa6cd9; aretha's tests built and run in a session
   without an adapter, Chrome, build/dc-probe/run-aretha.mjs; the old path's the same way from
   67ae266cc's files, run-old.mjs): the first one core was 7.5 times slower than the old CPU path on a
   whole frame (4855 us against 650). WebAssembly has no masked loads or stores (LLVM makes each lane
