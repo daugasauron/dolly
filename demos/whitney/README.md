@@ -31,6 +31,7 @@ its textures as whitney's images, and upstream's example's windows on it ([`imgu
 ## Images
 
 - `whitney-fonts`: Iosevka Term Nerd Font Mono, four faces, as Nerd Fonts releases it.
+- `imgui-whitney`: Dear ImGui's example windows drawn by whitney.
 
 Tests:
 - [`test/text.mojo`](test/text.mojo) draws lines through the atlas on both paths, compares every

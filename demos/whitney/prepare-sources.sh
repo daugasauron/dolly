@@ -18,3 +18,15 @@ if has_image whitney-fonts; then
     "${unpacked}/LICENSE.md" /usr/share/licenses/iosevka-term-nerd-font/LICENSE.md \
     "${unpacked}/README.md" /usr/share/licenses/iosevka-term-nerd-font/README.md)
 fi
+# ImGui's example on whitney, with whitney's, aretha's and tina's sources, for imgui-whitney.
+if has_image imgui-whitney; then
+  files=()
+  for name in glyphs.c abi.mojo whitney.h imgui/imgui_impl_whitney.h imgui/imgui_impl_whitney.cpp imgui/main.cpp; do
+    files+=("demos/whitney/${name}" "/tmp/imgui-whitney/${name##*/}")
+  done
+  for name in __init__ draw text window; do files+=("demos/whitney/whitney/${name}.mojo" "/tmp/imgui-whitney/whitney/whitney/${name}.mojo"); done
+  for name in __init__ compositor cpu draws gpu pixels triangles; do files+=("demos/aretha/aretha/${name}.mojo" "/tmp/imgui-whitney/aretha/aretha/${name}.mojo"); done
+  for name in __init__ clip errors files leases processes windows; do files+=("demos/tina/tina/${name}.mojo" "/tmp/imgui-whitney/tina/tina/${name}.mojo"); done
+  mkdir -p "${static_dir}/imgui-whitney"
+  node scripts/build-source-tar.mjs "${static_dir}/imgui-whitney/source.tar" "${files[@]}"
+fi
