@@ -5,7 +5,7 @@
 - TAGS: whitney,aretha,ladybird,gpu,performance
 
 
-## State (17 December 2026, 14:25)
+## State (17 December 2026, 14:23)
 
 Step 3 done on feature/cher-day (laneb-win 63568476b): an image has a format, RGBA (straight) or
 BGRA_PREMULTIPLIED (aretha's draws.mojo), set when it is made (`Compositor.image(w, h, format)`;
