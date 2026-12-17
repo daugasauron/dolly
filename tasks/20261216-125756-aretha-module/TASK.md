@@ -48,6 +48,12 @@ otherwise. Committed on round/seed-10 (4b275af00): the kernel image in test/doll
 (it passes, 22 of 22) and workspaces-browser in run-browser-tests.mjs's display list. Left before the
 round again: libc-test in Firefox, godot-gpu and godot-flyover in Firefox, workspaces on a display,
 10 times each alone.
+Alone (13:30-15:03, round16c-alone.sh): godot-flyover 10 of 10, godot-gpu 10 of 10 (the round's
+failures were my load), workspaces on a display 10 of 10 in both browsers, libc-test in Firefox 9 of
+10 (run 7 at 14:27, during Ladybird's libraries' build: "host providers closed" again, the runtime
+Worker's end). The harness said nothing of why: demos/browser.mjs's submit now adds the page's FATAL
+line (round/seed-10 3fd2322de); libc-test in Firefox runs 10 more times with it (libc-alone.sh) to
+name the cause before the round runs again.
 
 ## Where to work
 
