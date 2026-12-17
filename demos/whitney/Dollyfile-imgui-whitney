@@ -7,8 +7,8 @@ REQUIRES HOST gpu@0
 # aretha's triangles on tina's device: into the window's surface, which the manager imports, or
 # into its frame file. It draws with whitney's font (whitney-fonts), which an image installs with it.
 FROM /Dollyfile-system-tools deae36a8cdcde9911bb621f8452a877b81c9a3e6588c8d799fcc144ecb420260
-USE /demos/mojo/Dollyfile-max 051f4f366092df57950316d5d270e627a7da8ae237503e88f36e9804a31af2b9
-USE /demos/whitney/Dollyfile-whitney 243576b57f4b46141ac5908a0ea6280377475554fa0392feb620a89ceb52fe1b
+USE /demos/mojo/Dollyfile-max 4e9579b7a11e53e20221e43dcb9294b29886d5ad33551d97cf6f0efbd3eab0e3
+USE /demos/whitney/Dollyfile-whitney 08dbd7195ee405870d2ef987b77f6f6a989627fa7164942ba59dd58420ebf582
 USE /demos/sdl2/Dollyfile-imgui f0eb2bd8cb81a8119ce9c5d076b025c22cca31bfc11646d3b40315c09b341cf0
 REQUIRES HEADER libc
 REQUIRES HEADER whitney

@@ -12,8 +12,8 @@ REQUIRES HOST gpu@0
 # alone. `ladybird URL`; `ladybird --headless=screenshot --screenshot-path=FILE URL` draws a page
 # into a PNG.
 FROM /demos/ladybird/Dollyfile-ladybird-libs 8d4efc4022e2f14816e4b63db65ea9c02ddde713f0183c478f1e7b8697aa85f0
-USE /demos/whitney/Dollyfile-whitney 243576b57f4b46141ac5908a0ea6280377475554fa0392feb620a89ceb52fe1b
-USE /demos/mojo/Dollyfile-max 051f4f366092df57950316d5d270e627a7da8ae237503e88f36e9804a31af2b9
+USE /demos/whitney/Dollyfile-whitney 08dbd7195ee405870d2ef987b77f6f6a989627fa7164942ba59dd58420ebf582
+USE /demos/mojo/Dollyfile-max 4e9579b7a11e53e20221e43dcb9294b29886d5ad33551d97cf6f0efbd3eab0e3
 USE /demos/tools/Dollyfile-binaryen 25c15f115e663ccd63ec0724bdcd03893809fa915ec6e2f87e70cab1ccbe7003
 
 REQUIRES HEADER whitney
