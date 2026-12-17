@@ -40,6 +40,16 @@ main.cpp's command, so a file added to the frontend needs no libraries' stage ag
 ladybird-libs now). Not done: a file picker (the page hears none chosen), a colour picker, the tab
 bar's drag reordering.
 
+Built and checked (18:46, screenshots in Chrome with gpu@0, build/dc-probe/lb-chrome.mjs in laneb-win):
+the tab bar (title, close, "+"), back/forward/reload, the address field, the star, the menu (New
+Tab/Window, Reopen, Close; Edit, View, Bookmarks, History, Inspect, Help), the bookmarks bar
+(Ladybird, GitHub, Discord), Iosevka; Escape closes the menu (ImGui's keyboard navigation); "+",
+an address typed and Enter open the second page in a tab of its own. Two compile errors fixed on
+the way (a String temporary's bytes, AK::Function from an lvalue lambda). The test and probe run
+cher with HOME=/tmp/cher-home: the image's keys now place Ladybird on workspace 2, which left
+workspace 1 empty in them. Served on 9157 (the owner told to try it on workspace 2). Seen once: "+"
+clicked right after Escape closed the menu did not open a tab; a click elsewhere first, it did.
+
 ## State (17 December 2026, 16:13)
 
 Ladybird on whitney works (laneb-win adde33c04): demos/ladybird/test/ladybird-whitney-browser.mjs
