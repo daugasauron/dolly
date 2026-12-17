@@ -17,6 +17,14 @@ surface, a present, the kernels' shared pieces) is tina's, the library's (tina a
 leases and is meant for compute kernels with a CPU+SIMD and a GPU path); aretha's compose is a user
 of tina's device layer, as whitney is of aretha.
 
+And the rule (09:55): "Actually, I want to make that a rule, nothing in aretha, whitney or cher
+should assume anything about the accelerator or DeviceContext." So `DeviceContext`, `DeviceBuffer`,
+gpu@0's surfaces and presents, a kernel's launch and anything that names a device or an accelerator
+appear in tina alone; aretha, whitney and cher import no `max.gpu` module and ask tina for what they
+need in terms of their own (an image, a screen, a frame drawn, shown); `grep -rn
+'DeviceContext\|DeviceBuffer\|max.gpu\|enqueue_\|on_gpu' demos/aretha demos/whitney demos/cher`
+finds nothing.
+
 This supersedes the rule of 15 December ("one CPU + simd path and one GPU path ... separate
 implementations based on the available devices"): aretha has one compositor core, launched through
 `DeviceContext` on whatever device it gives; the CPU is such a device, not a second code path; an
@@ -56,5 +64,5 @@ host, its own code). `Compositor.__init__` picks the GPU when `DeviceContext.num
 
 ## Done when
 
-aretha has no second implementation of a draw for the CPU; choosing GPU or CPU is choosing a
+The grep above finds nothing; aretha has no second implementation of a draw for the CPU; choosing GPU or CPU is choosing a
 `DeviceContext`; the numbers above are in this task.
