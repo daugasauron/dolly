@@ -156,7 +156,7 @@ void BrowserWindow::hook(WebContentView& page)
     page.on_paint = [this, view] {
         if (!is_current(*view))
             return;
-        if (m_hide_once_painted) {
+        if (m_hide_once_painted && !m_tabs[m_current].loading) {
             m_hide_once_painted = false;
             view->set_system_visibility_state(Web::HTML::VisibilityState::Hidden);
         }
@@ -424,12 +424,13 @@ void BrowserWindow::read_records()
                 break;
             case SHOWN:
                 // A page hidden (its window on another workspace) is not painted, as a browser's
-                // background tab; but once painted first, so that a window placed on a workspace
-                // not shown (cher's `place`) shows its page the moment that workspace is.
+                // background tab; but only at its first paint after its load (an empty page paints
+                // before it), so that a window placed on a workspace not shown (cher's `place`)
+                // shows its page the moment that workspace is.
                 m_shown = record.action != 0;
-                m_hide_once_painted = !m_shown && !view().painted();
-                if (!m_hide_once_painted)
-                    view().set_system_visibility_state(m_shown ? Web::HTML::VisibilityState::Visible : Web::HTML::VisibilityState::Hidden);
+                m_hide_once_painted = !m_shown;
+                if (m_shown)
+                    view().set_system_visibility_state(Web::HTML::VisibilityState::Visible);
                 // A frame waiting for FRAME, which a hidden window is not told: drawn now.
                 if (!m_shown && m_dirty)
                     changed();
