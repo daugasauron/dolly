@@ -30,6 +30,21 @@ Builds counted: none yet.
   stopped (my script had reverted that recipe); 5, built: 196 MB, `ladybird --help` ran at build
   time for its man page. Next: its test under solo.
 
+- First runs (15:10-16:05, probes in work/laneb-win/build/dc-probe/lb-probe*.mjs, traced builds not
+  committed): the window opens, the page loads (its title reaches /dev/win), records are read and
+  a frame drawn at each FRAME. Three findings, two fixed:
+  1. A view's page starts hidden (ViewImplementation's m_system_visibility_state) and a hidden page
+     never paints: the frontend makes it visible at once and follows whitney's SHOWN (0 hidden on
+     another workspace, 1 shown); cher sends SHOWN only on a change, solo also at the start.
+  2. Under solo the screen keeps the first of Ladybird's frames: nine presents in 40 s, each
+     whitney_present 0 and the text drawn, none shown after the first; under cher the same frames
+     show (the address appears). imgui-whitney under solo, presenting every refresh, is not
+     affected. Solo has the kernel scan a window out (display@0's two buffers taking turns); a
+     damage that finds no free frame seems dropped with nothing retrying it. Not yet confirmed in
+     solo's or the kernel's code; the test runs under cher meanwhile.
+  3. Mojo's print in whitney's C ABI goes to stdout, lost when the program is killed: the frontend's
+     warnln (stderr) is what showed whitney's return values (present 0, text drawn, image 0
+     created, rows taken up).
 ## State (17 December 2026, 09:40)
 
 Not started. Step 5 of `work/fable-cher-plan/PLAN.md`. The design is
