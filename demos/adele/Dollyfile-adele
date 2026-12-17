@@ -7,8 +7,8 @@ REQUIRES HOST aretha@0
 # adele: cher's file browser and picker, a whitney window in Mojo on tina's directory core
 # (demos/adele). `adele pick` prints the paths chosen: how a program asks for files. It draws with
 # whitney's font (whitney-fonts), which an image installs with it.
-FROM /Dollyfile-system-tools deae36a8cdcde9911bb621f8452a877b81c9a3e6588c8d799fcc144ecb420260
-USE /demos/mojo/Dollyfile-max 4e9579b7a11e53e20221e43dcb9294b29886d5ad33551d97cf6f0efbd3eab0e3
+FROM /Dollyfile-system-tools 46841c7593db1c1b6d9068ae777c2b7fa45588cc59fd20c7fd94706ceab69e49
+USE /demos/mojo/Dollyfile-max d222f6dc708485b5a18daa55c7da4fe6d21817ee5326541121087a445c680ed6
 REQUIRES HEADER libc
 REQUIRES TOOL cc
 REQUIRES TOOL mojo
@@ -17,7 +17,7 @@ REQUIRES TOOL tar
 
 SOURCE /dist/static/adele/source.tar 11dd30e81dde3c06f221be517d2f4bb2d259b250c1c6dfd40cae339492c5730c /tmp/adele.tar
 SLOP tar -xf /tmp/adele.tar -C /
-SOURCE /dist/static/default/stb_truetype.h ecd30b05e0dd4fea3a13c26810dd9e1992dc379049482c393d5a19e6b5090aab /tmp/adele/stb_truetype.h
+SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/adele/stb_truetype.h
 SLOP CWD /tmp/adele cc -O2 -c -I . glyphs.c -o glyphs.o
 SLOP CWD /tmp/adele mojo build -I aretha -I tina -I whitney -I . adele.mojo -Xlinker glyphs.o -Xlinker --strip-all -o /usr/bin/adele
 SLOP rm -rf /tmp/adele /tmp/adele.tar

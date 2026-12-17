@@ -7,7 +7,7 @@ REQUIRES HOST runtime@0
 # DeviceContext calls (upstream's AsyncRT_* functions) over gpu@0, which a program that
 # launches a kernel or presents needs enabled (nena enable gpu).
 FROM /demos/mojo/Dollyfile-mojo-compiler 3761f77af96528f3ceb0eea5adab3f1fdab1ffd6c21a79480e48c6977837e2fc
-INSTALL /demos/mojo/Dollyfile-mojo ee284dd98c390be9d2530bb00744166a35b65371d9f182bb613f60b308a4d253
+INSTALL /demos/mojo/Dollyfile-mojo 9bdc457df6f6859096436e0f0b290dd27cc79ac14764f80a2b800120f5752b2b
 INSTALL /Dollyfile-libdolly-gpu 383c62257962a40e7a58a11bc48eb053d670b6898321d09a5b840fed333819ce
 REQUIRES HEADER gpu
 REQUIRES LIB    dolly-gpu

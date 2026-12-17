@@ -12,7 +12,7 @@ REQUIRES HOST aretha@0
 # phone-shell, a phone's, and solo, a screen's with one window, which only manage windows; and
 # launcher, a phone's home screen, a window of phone-shell's; bar, a line across cher's screen.
 FROM /Dollyfile-system-tools 46841c7593db1c1b6d9068ae777c2b7fa45588cc59fd20c7fd94706ceab69e49
-USE /demos/mojo/Dollyfile-max 07e1c8d9bb67c54a08360c8e0db720d911daefac7fd3a01b07c9818e97005018
+USE /demos/mojo/Dollyfile-max d222f6dc708485b5a18daa55c7da4fe6d21817ee5326541121087a445c680ed6
 USE /Dollyfile-libdolly-display 3fa467515d7c53e8f23da1791dbd416d2547c918ba1ebd45c6ea6148c96e9918
 USE /Dollyfile-libdolly-input 87b92cf9d6a36f28acc3373232b03947577c59a8942796e106e669f14e47d987
 USE /Dollyfile-libdolly-touch 63f8ffef7f4e8630f986c54d2abf116d69aa428d041b5d8ccec5dc05abe2b916
@@ -26,7 +26,7 @@ REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/cher/source.tar 328d1d9572d98c0b1c0499e2f865a00f61eddc16d6dbe75d73515f868dbfa559 /tmp/cher.tar
+SOURCE /dist/static/cher/source.tar b34145ae91756b870d3c608c9ad448c112a76240cf8f00f78e087d3faabb0fcc /tmp/cher.tar
 SLOP tar -xf /tmp/cher.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/cher/stb_truetype.h
 SLOP CWD /tmp/cher cc -O2 -c text.c -o text.o

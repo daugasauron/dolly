@@ -16,14 +16,14 @@ REQUIRES HOST aretha@0
 # (cher and its bar, the Mojo terminal on workspace 1, Ladybird on whitney on 2, Dear ImGui's example
 # on 3), and the programs it starts and offers (adele, the file browser), installed with it. cher
 # runs it on the GPU, cher-cpu on the CPU.
-FROM /Dollyfile-system-tools deae36a8cdcde9911bb621f8452a877b81c9a3e6588c8d799fcc144ecb420260
-INSTALL /demos/cher/Dollyfile-cher-build 285e1fb0a3d5a26d14c2836d1786dc7e232948530d1b493f32067b739425d05a
-INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal ce7663c1fe7582ed94de962a5c382adfb4059ba1457850fd71b9be14300baf3b
-INSTALL /demos/whitney/Dollyfile-whitney-fonts 6708f6669fc13f48318d648ac9f93693825449c76f150ed35eef15a160e53865
-INSTALL /demos/ladybird/Dollyfile-ladybird-whitney 5ecd31658f6ddcb03578f56b6a0ac5252c88f073a824b280496b34c5e574f723
-INSTALL /demos/whitney/Dollyfile-imgui-whitney 8e0bb7ddaca32d8f5cdff6206f6817698e14a332d6effe26e58d769b83b06d6d
-INSTALL /demos/adele/Dollyfile-adele af29214a25e782ced918e75b8578510197b2da947a9a4c857228a33c4a924778
-INSTALL /demos/desktop/Dollyfile-amy-gui dd6f9a8113185df0983e7de77f868eb58bb2e233731cd0b074c9ff78daf0ff12
+FROM /Dollyfile-system-tools 46841c7593db1c1b6d9068ae777c2b7fa45588cc59fd20c7fd94706ceab69e49
+INSTALL /demos/cher/Dollyfile-cher-build 6ac12e54ab4808effd0e4d379dc0a09d0241f7c1921345ca2fc483f40f9b957f
+INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 44ce9ae3c0f37521398e7f4657dceb27b2cc57b3e0c0c19d1081cc66aacb0e4c
+INSTALL /demos/whitney/Dollyfile-whitney-fonts 55ca7d5d95460c0d7c47f0a5ea5e9d5f7585e71a3ccf4b3fcfb6fb8e36fb1ef1
+INSTALL /demos/ladybird/Dollyfile-ladybird-whitney c0c099f3fa5644286bff2ecabdea8eb95373da936296431055ac82d0a5fb3fd8
+INSTALL /demos/whitney/Dollyfile-imgui-whitney 0dc1c756ddd675caacd5b6201fc4eb1694d07408d8efbf40a2c7edcbb53d9f9b
+INSTALL /demos/adele/Dollyfile-adele ce012a231b4d20fc9aecf83934e9c949b18dad26ab1f3714342304e7a455ed39
+INSTALL /demos/desktop/Dollyfile-amy-gui cc8bd5e713bf1f86923c1ddf451ff3b6c1beb68d116456d3263cde80adcc8a11
 FILE /etc/dolly/init.slop
     export DOLLY_WINDOWS=/dev/win
     cher &
