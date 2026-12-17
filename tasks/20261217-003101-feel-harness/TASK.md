@@ -31,13 +31,27 @@ Done and checked:
   The round's processes were reniced to +10 (every thread; the CPU controller is not delegated to
   user units, so no CPUWeight); Chrome on Xvfb stays near 43% even so.
 
-Open:
-- cher's drag measured nothing (the window's edge stayed put, N1 0.2%) in both browsers, though a
-  short probe of X input (xmask.py in the session scratchpad: press, ten moves 20 ms apart) moves
-  ImGui's window 90 px, X reporting the button held throughout. The harness's own sequence (press,
-  1 s at rest with moves at the same place, then 600 px/s) is what differs: find why.
-- The tool's own check (control at least 99% on a quiet machine, three repeats within 2 points)
-  waits for the round to end (late afternoon).
+Fixed (10:20, 3835ff1f5): cher's drag measured nothing at first because the harness chose the screen row
+with the most title-coloured pixels, the title bar's top row, which is ImGui's resize edge: the
+press resized the window by nothing. The harness now takes the middle of the bar's rows. (On the way:
+probes that ran the pointer with spawnSync blocked Node, so Playwright's pipe filled and the browser
+stopped taking input; that, not the pages, was why those probes lost moves.)
+
+First full set (10:2x, feature/cher-day 6bcaa1f17 on 9157, Xvfb :160 with the RTX 5070, the round
+reniced +10, load 14-23; each pair back to back):
+
+| target | browser | N1 | N2 median / p95 / p99 / worst | N3 median / p95 | page rAF / gpu frames per s |
+| --- | --- | --- | --- | --- | --- |
+| control | Firefox | 77.5% | 16.7 / 33.4 / 41.5 / 41.7 ms | 59.9 / 67.2 ms | 59.1 / - |
+| cher (imgui-whitney) | Firefox | 85.6% | 16.7 / 32.4 / 42.5 / 66.8 ms | 28.1 / 34 ms | 59.1 / 117 |
+| control | Chrome | 44.4% | 33.3 / 41 / 41.7 / 41.8 ms | 60 / 69.4 ms | 59.5 / - |
+| cher (imgui-whitney) | Chrome | 38.5% | 34.4 / 66.9 / 76.3 / 82.8 ms | 91.7 / 131.6 ms | 55.7 / 65.6 |
+
+Not yet a baseline: the load, and the control is beaten by cher in Firefox (N3 60 against 28 ms), so
+the control is not yet "the best the browser gives": its Worker draws at its own animation frame
+after the message, likely a frame more. Next: the control draws on the message (no rAF wait), then
+the tool's own checks on a quiet machine (after round 16): the control at least 99% N1, three
+repeats within 2 points.
 
 ## Why
 
