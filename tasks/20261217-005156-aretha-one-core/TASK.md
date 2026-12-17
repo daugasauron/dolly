@@ -185,6 +185,14 @@ Steps 1 to 3 natively (12:20, laneb-win 9fef11ac7, d4f7cb0a6):
   browsers pass: whitney from C, imgui on whitney, the Mojo terminal, cher's workspaces on the CPU.
   Left for after the round's GPU stage: the same with an adapter (device test on gpu@0, cher-browser,
   surface, phone-shell, spaces, nest, workspaces, sdl-cher) and the feel harness.
+- With an adapter (13:05-13:24, laneb-win df30e2a9c, Xvfb :160 with the RTX 5070, the machine quiet
+  after the round; build/dc-probe/gpu-checks.sh, log beside it): in Chrome and Firefox, tina's
+  device test "checks passed on webgpu and the CPU"; aretha's devices, glyphs and triangles built in
+  a session and run on WebGPU, every frame equal to the CPU's; cher-browser, workspaces, surface,
+  phone-shell (each with and without an adapter where the test has both), spaces, nest and
+  sdl-cher all pass. Times on WebGPU include a pixel read back to wait for the frame (a round trip
+  through the page): whole frame Chrome 2765 us, Firefox 4500; glyph screen 4390 / 5940; triangles
+  3880 / 5660.
 - The CPU in WebAssembly (12:50, laneb-win 365aa6cd9; aretha's tests built and run in a session
   without an adapter, Chrome, build/dc-probe/run-aretha.mjs; the old path's the same way from
   67ae266cc's files, run-old.mjs): the first one core was 7.5 times slower than the old CPU path on a
