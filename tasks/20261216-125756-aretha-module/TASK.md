@@ -39,6 +39,15 @@ no display: it belongs in demos/run-browser-tests.mjs's `display` list beside ch
 (3) demos/libc-test/test/libc-test-browser.mjs in Firefox: "host providers closed" (Chromium passed).
 Fixes on round/seed-10 once the round ends; each failed test 10 times alone, then the round again
 (seed and images from the cache).
+The round ended failed at 13:02 (31G free): its GPU stage 33 passed, 2 failed, both Godot in
+Firefox and both on time: godot-gpu ("the editor did not run the 2D game in two minutes", the game
+ran four times by its output) and godot-flyover ("frames are even": p95 26.6 ms, p99 34.5 ms). Both
+passed in 13 of the 14 rounds before; my headless browser tests and native benchmarks ran on the
+machine meanwhile (no hardware GPU, but load), so they are suspects of mine until 10 runs alone say
+otherwise. Committed on round/seed-10 (4b275af00): the kernel image in test/dolly.artifacts.mjs
+(it passes, 22 of 22) and workspaces-browser in run-browser-tests.mjs's display list. Left before the
+round again: libc-test in Firefox, godot-gpu and godot-flyover in Firefox, workspaces on a display,
+10 times each alone.
 
 ## Where to work
 
