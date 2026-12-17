@@ -50,3 +50,25 @@ cher's cycle (a frame shown, FRAME to the windows, their draw, cher's compose) m
 refresh. The owner, on hearing it: "I just want everything to be snappy... What you say makes sense
 so I dont think there's any problems just keep working on what i said earlier." Snappiness (key to
 light) is the measure that matters (tasks/20261217-003108-feel-test).
+
+## Built and served (08:06, feature/cher-morning in night-1201, served on 9157)
+
+- Items 2, 4, 5, 7, 8, 9, 10, 11 (25a72a610): the panel on the left; no tiling (the layout action,
+  setting, state line and bar button gone; a window is fullscreen or a window); keys shown as
+  symbols (← → ↑ ↓ ⇥ ⏎ ␣ ⌫, text.c now draws UTF-8); `A/B` keys (`cher+ArrowLeft/h`), shown
+  `←/h`; `KEYS group NAME stay`: the cher group stays begun after an action, until the leader, a
+  click or b's; align takes a half across or down and keeps the other, so ` c m ← ↑ is the top left
+  quarter; `back b` (a setting) steps back a level, shown last in every panel; the words: reload
+  config, file browser, package browser, terminal (t), launcher (Space). The panel's entries were
+  already the keys file's: the defaults changed.
+- Item 6 (e918bf375): the Mojo terminal's cursor that only moves is now shown where it went
+  (libghostty-vt marks no row for it; Neovim moves it past a typed space without writing a cell).
+- Item 3 (a9262e143): adele's bar of buttons (up, find, ☐ hidden, mark, copy path; open/pick,
+  quit/cancel), clicks on buttons and rows; the tooltip "hjkl/arrows navigate ...", keys in the
+  accent; ~/.config/adele/config (`bar off`, `tooltip off`; installed with both on).
+- Item 12 (a9262e143): enya, the launcher (demos/enya): the PATH's programs found by fuzzy letters,
+  Tab to add arguments, Enter runs; the leader's Space.
+- Tests, Chrome and Firefox: workspaces (max, ←, k, b, b, a click, f; panel left), the Mojo terminal
+  (a moved cursor: fails without the fix), adele (picks by keys and by clicks, a button cancels),
+  enya (fuzzy, Tab and an argument, an arrow, Escape); cher, nest, surface, phone-shell, sdl-cher,
+  whitney's c-window. 10 runs alone of each changed test running.
