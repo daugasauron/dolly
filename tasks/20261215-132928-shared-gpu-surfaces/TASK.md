@@ -9,6 +9,8 @@
 The prototype (gpu@0's IMPORT of another scope's buffer, libmojo-gpu's surface handle, max's
 import_surface) is in round/seed-10 as row 6, not yet in main. Round 16's third run (from 04:38)
 runs every suite on it; what is left after its verdict stays below.
+17 December: in the cher try-it (feature/cher-day 6bcaa1f17) imgui-whitney's window is a surface cher
+imports, dragged at 54.8 frames a second in Firefox (tasks/20261216-235134-cher-native-feel).
 
 ## The owner (15 December 2026)
 
