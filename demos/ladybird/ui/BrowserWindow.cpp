@@ -54,6 +54,9 @@ BrowserWindow::BrowserWindow(whitney_window* window, Vector<URL::URL> const& url
         changed();
     };
     m_view->on_cursor_change = [this](Gfx::Cursor const& cursor) { set_cursor(cursor); };
+    // Shown until the manager says otherwise (SHOWN 0, its window on another workspace): a page
+    // starts hidden, and a hidden one does not paint.
+    m_view->set_system_visibility_state(Web::HTML::VisibilityState::Visible);
     resize(whitney_width(m_window), whitney_height(m_window), 0);
 
     m_notifier = Core::Notifier::construct(whitney_fd(m_window), Core::Notifier::Type::Read);

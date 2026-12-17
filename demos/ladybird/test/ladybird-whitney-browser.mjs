@@ -1,4 +1,4 @@
-// Ladybird on whitney (ladybird-whitney, no Qt, no X) under solo: its window shows a served page and
+// Ladybird on whitney (ladybird-whitney, no Qt, no X) under cher: its window shows a served page and
 // gives it keys, clicks and the wheel. The page writes what it received into its title, which the
 // window carries (its ctl's state line on /dev/win); a page of one colour shows that colour on the
 // canvas (whitney's BGRA image the right way round). On gpu@0 with a real adapter, and on the CPU.
@@ -17,9 +17,9 @@ for (const browser of browsers) for (const adapter of [true, false]) await demoT
     timeout: 600_000 }, async ({ server, open }) => {
   const { page, submit, text } = await open({ ...await workbench(["gpu", "clipboard", "touch", "dso", "threads"], ["cher-build", "ladybird-whitney", "whitney-fonts"]),
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
-  // Ladybird under solo; the shell waits until the window's title (its ctl's state line) shows every
+  // Ladybird under cher; the shell waits until the window's title (its ctl's state line) shows every
   // event the test gives, at most two minutes, prints it and ends them.
-  const ended = submit(`export DOLLY_WINDOWS=/dev/win; solo > /tmp/solo.out 2>&1 & s=$!; ` +
+  const ended = submit(`export DOLLY_WINDOWS=/dev/win; cher > /tmp/cher.out 2>&1 & s=$!; ` +
     `ladybird ${server.origin}/fixture/whitney-page.html > /tmp/ladybird.out 2>&1 & l=$!; i=0; t=; ` +
     `while [ $i -lt 600 ]; do t=$(cut -d' ' -f7- /dev/win/[0-9]*/ctl 2>/dev/null); ` +
     `case "$t" in *scroll:true*) break;; esac; sleep 0.2; i=$((i + 1)); done; echo "TITLE $t"; kill $l $s; wait; ` +
