@@ -172,6 +172,6 @@ window mapped). Each 10 times alone in five lanes (build/10x-fixes, -2, -3):
 round/19 merged into main (5df773bf0): main has the evening round, gpu@0's SHOW_NEWEST and IMPORT,
 and the fixes for round 19's failures, each changed test 10 of 10 alone (threads, desktop-packages,
 desktop-category-apps on the GPU and the CPU, desktop-donna, desktop-blender; ladybird-whitney 3 of
-3; desktop-browser, -xonotic and -zero-ad running). The round's verdict is not yet a pass: its rerun
+3; desktop-browser 10 of 10 at 07:45; -xonotic and -zero-ad 3 each running). The round's verdict is not yet a pass: its rerun
 waits for desktop-games' turn (above), which fails on tonight's images alone. 9157 serves
 night-1201's dist: every image of the round, with amy-gui's last change.
