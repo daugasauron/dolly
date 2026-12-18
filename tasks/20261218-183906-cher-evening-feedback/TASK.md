@@ -205,3 +205,12 @@ where the click will be as soon as it presses open (fix/games-pointer-parked 4a0
 round/19): both browsers pass, 38 and 50 pixels, on the images with the Xsdl change. Measuring it
 on round/19's own X images next; fix/xsdl-relative-pointer stays unmerged unless it measures as
 needed.
+
+## "Only one of each program?" (19 December, 08:47)
+
+No: under cher every application of /usr/share/applications started twice gives two windows, in
+both browsers on round 19's images (night-1201 build/probe/twice.mjs, /dev/win's titles): 2 New Tab
+(Ladybird), 2 Packages (amy-gui), 2 adele, 2 imgui-whitney, 2 terminal. adele needs its HOME to
+exist (the probe's first run gave none without it).
+
+desktop-games with the pointer parked: 35 and 36 pixels on round/19's own X images; 10x alone running.
