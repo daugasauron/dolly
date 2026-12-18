@@ -4,6 +4,14 @@
 - PRIORITY: 650
 - TAGS: core,contract,gpu,window-system,0.1.11
 
+## State (18 December 2026, 20:12)
+
+The prototype is in main since round 16. IMPORT and MAX_IMPORTS are now in the contract
+(host/gpu/dolly-gpu-0.wat, e50a62df9; the Worker, MAX's runtime and gpu-import.c take the generated
+constants, no own 55), with docs/gpu.md's line; tonight's core round builds every image over it.
+Left: the surface for the programs that draw on the GPU through aretha and SDL (the Mojo terminal,
+SDL's renderer), and the damage-to-shown figure against the file path.
+
 ## State (17 December 2026, 05:05)
 
 The prototype (gpu@0's IMPORT of another scope's buffer, libmojo-gpu's surface handle, max's
