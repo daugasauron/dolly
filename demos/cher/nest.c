@@ -1,5 +1,5 @@
 /* nest's command: through the shell, its windows in nest's space. */
-#include <dolly/aretha.h>
+#include <tina.h>
 #include <spawn.h>
 #include <stdlib.h>
 

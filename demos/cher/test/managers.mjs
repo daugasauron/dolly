@@ -32,7 +32,7 @@ const builds = {
   cher: `cc -O2 -c text.c -o text.o && mojo build -I aretha -I tina -I . cher.mojo -Xlinker text.o ${libraries} -o cher`,
   "phone-shell": `mojo build -I aretha -I tina -I . phone-shell.mojo ${libraries} -Xlinker -ldolly-touch -o phone-shell`,
   solo: `mojo build -I tina -I . solo.mojo ${libraries} -o solo`,
-  nest: "cc -O2 -c text.c -o text.o && cc -O2 -c nest.c -o nest.o && " +
+  nest: "cc -O2 -c text.c -o text.o && cc -O2 -I tina -c nest.c -o nest.o && " +
     `mojo build -I aretha -I tina -I whitney -I . nest.mojo -Xlinker text.o -Xlinker nest.o -Xlinker tina/tina.o ${libraries} -o nest`,
 };
 // The managers named, built in /tmp/ws.
