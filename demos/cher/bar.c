@@ -1,8 +1,8 @@
 /* bar: a line across the screen, the window titled bar that cher keeps on every workspace (at the top,
  * or the bottom with the keys file's `bar bottom`). At its left the workspaces that have windows, the
- * shown one lit, and the shown one's layout as a button; at its right the frames cher showed in the
- * last second and the clock. cher's state is /tmp/cher/state, read four times a second; a click on a
- * workspace or the layout sends cher the command its key sends (written to /tmp/cher/command, then
+ * shown one lit; at its right the frames cher showed in the last second and the clock. cher's state is
+ * /tmp/cher/state, read four times a second; a click on a workspace sends cher the command its key
+ * sends (written to /tmp/cher/command, then
  * SIGUSR1 to /tmp/cher/pid), so that a click does nothing a key does not. The clock's format is the
  * keys file's `bar-clock FORMAT` line (strftime; "%a %d %b %H:%M" without one). Usage: bar */
 #include <poll.h>
@@ -17,16 +17,15 @@
 
 enum { HEIGHT = 24, SIZE = 15, PAD = 10, MAX_SPACES = 32 };
 /* RGBA words, red in the low byte: the terminal's palette. */
-enum { BACKGROUND = 0xff262626, FOREGROUND = 0xffd7e3e8, ACCENT = 0xff5cd4f2, QUIET = 0xff77736c, BUTTON = 0xff3a3a3a };
+enum { BACKGROUND = 0xff262626, FOREGROUND = 0xffd7e3e8, ACCENT = 0xff5cd4f2, QUIET = 0xff77736c };
 
 static uint32_t width = 640, height = HEIGHT, *pixels;
 static tina_window window;
 static char clock_format[128] = "%a %d %b %H:%M", shown[1024];
-/* cher's state: the workspaces with windows, the shown one, its layout, the frames a second. */
+/* cher's state: the workspaces with windows, the shown one, the frames a second. */
 static int spaces[MAX_SPACES], space_count, current, fps;
-static char layout[16];
-/* Where a click goes: each workspace's number, and the layout's button. */
-static int space_left[MAX_SPACES], space_right[MAX_SPACES], button_left, button_right;
+/* Where a click goes: each workspace's number. */
+static int space_left[MAX_SPACES], space_right[MAX_SPACES];
 
 static void fill(int left, int top, int w, int h, uint32_t colour) {
   for (int y = top; y < top + h && y < (int)height; ++y)
@@ -47,12 +46,6 @@ static void draw(void) {
     space_right[i] = x + 4;
     x += 10;
   }
-  x += 6;
-  button_left = x;
-  const int label = text_width(SIZE, layout);
-  fill(x, 3, label + 12, HEIGHT - 6, BUTTON);
-  text_draw(pixels, width, height, x + 6, top, SIZE, layout, FOREGROUND);
-  button_right = x + label + 12;
   char clock[128], right[192];
   const time_t now = time(NULL);
   strftime(clock, sizeof(clock), clock_format, localtime(&now));
@@ -91,16 +84,12 @@ static void refresh(void) {
   char text[1024] = "", line[256];
   FILE *state = fopen("/tmp/cher/state", "r");
   space_count = 0, current = 0, fps = 0;
-  snprintf(layout, sizeof(layout), "windowed");
   if (state != NULL) {
     while (fgets(line, sizeof(line), state) != NULL) {
       strncat(text, line, sizeof(text) - strlen(text) - 1);
       if (strncmp(line, "workspaces", 10) == 0) {
         char *at = line + 10, *end;
         for (long n; space_count < MAX_SPACES && (n = strtol(at, &end, 10), end != at); at = end) spaces[space_count++] = (int)n;
-      } else if (strncmp(line, "layout ", 7) == 0) {
-        line[strcspn(line, "\n")] = 0;
-        snprintf(layout, sizeof(layout), "%s", line + 7);
       } else if (sscanf(line, "shown %d", &current) != 1) {
         sscanf(line, "fps %d", &fps);
       }
@@ -139,7 +128,6 @@ static void click(int x) {
       tell(command);
       return;
     }
-  if (x >= button_left && x < button_right) tell("layout");
 }
 
 int main(void) {

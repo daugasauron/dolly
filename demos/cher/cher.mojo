@@ -5,10 +5,15 @@ draws the desk with aretha (each window's pixels its frame file's) and shows it 
 writes each window's records to its events file, but for the keys bound in its file (bindings.mojo),
 which it acts on itself. A title's glyphs come from text.c (stb_truetype), linked in.
 
+Fingers (touch@0, a phone's) reach the same keys: a swipe up from the bottom edge, or the page's keys
+button (shown once a finger has touched), opens the keys panel as a band of tiles at the bottom; a tap on a tile types its
+key (a group's opens its own), a swipe to the right goes back a step, a tap elsewhere ends it; any
+other finger is a pointer to the window under it.
+
 Its state goes to /tmp/cher/state for the bar and anyone (`workspaces`, the ones with windows;
-`shown`; `layout`, the shown one's; `fps`, the frames it showed in the last second), and its process
-ID to /tmp/cher/pid. A program tells it a command (an action and its argument, as in the keys file:
-`layout`, `workspace 3`) by writing it to /tmp/cher/command and sending it SIGUSR1: every command is a
+`shown`; `fps`, the frames it showed in the last second), and its process ID to /tmp/cher/pid. A
+program tells it a command (an action and its argument, as in the keys file: `fullscreen`,
+`workspace 3`) by writing it to /tmp/cher/command and sending it SIGUSR1: every command is a
 key's, and every click's is one too. Usage: cher, until SIGTERM ends it (its keys and leases given
 back).
 """
@@ -21,12 +26,95 @@ from desk import Desk
 from held import Leases
 from pace import Pace
 from screen import Screen, report
-from titles import panel, relabel
-from tina import DAMAGE, FRAME, POLL_IN, Change, Manager, PollFd, Record, Told, poll, read_records
+from titles import panel, relabel, tile_at, touch_panel
+from tina import DAMAGE, FRAME, KEY, MOVE, POINTER, POLL_IN, PRESS, PRIMARY, RELEASE, Change, Manager, PollFd, Record, Told, poll, read_records
+from tina.leases import BUTTON, CANCEL, DOWN, UP, Fingers, Touch
 
 comptime STATE = "/tmp/cher/state"
 comptime COMMAND = "/tmp/cher/command"
 comptime SECOND_NS = 1_000_000_000
+comptime EDGE = 40  # The bottom's band a swipe up opens the keys panel from.
+comptime SWIPE = 60  # A finger moved so far is a swipe, not a tap.
+
+
+struct Finger(Movable):
+    """The finger followed (one at a time): where it went down, and what it is."""
+
+    var id: Int  # -1: none.
+    var x: Int
+    var y: Int
+    var edge: Bool  # Down on the bottom's band: a swipe up opens the panel.
+    var pointer: Bool  # A pointer to the windows.
+
+    def __init__(out self):
+        self.id = -1
+        self.x = 0
+        self.y = 0
+        self.edge = False
+        self.pointer = False
+
+
+def as_pointer(touch: Touch, action: UInt32) -> Record:
+    """A finger as the pointer: its contact (from 1) and pressure, primary."""
+    var record = Record.of(POINTER, action, Int(touch.x), Int(touch.y))
+    record.flags = PRIMARY
+    record.a = touch.id + 1
+    record.b = touch.pressure
+    return record^
+
+
+def touched(mut desk: Desk, mut bindings: Bindings, mut finger: Finger, touch: Touch, font: Bool) raises:
+    """A finger's record: the panel's tiles, its gestures, else the pointer."""
+    if touch.phase == BUTTON:  # The page's keys button: the leader's panel.
+        finger.id = -1  # The button's own finger, if the page gave it, went to the button.
+        bindings.end()
+        _ = bindings.typed_chord(String(bindings.leader))
+        touch_panel(desk, bindings.tiles(), font, bindings.panel_text)
+        return
+    var x = Int(touch.x)
+    var y = Int(touch.y)
+    if touch.phase == DOWN and (finger.id < 0 or finger.id == Int(touch.id)):  # The same again: its UP was lost.
+        var tiles = len(bindings.typed) > 0 and desk.panel_touch
+        finger.id = Int(touch.id)
+        finger.x = x
+        finger.y = y
+        finger.edge = not tiles and y >= desk.height - EDGE
+        finger.pointer = not tiles and not finger.edge
+        if finger.pointer:
+            if bindings.typed:  # The keys' panel, ended by a finger as by a click.
+                bindings.end()
+                panel(desk, bindings.panel(), font, bindings.panel_text)
+            desk.route(as_pointer(touch, PRESS))
+        return
+    if Int(touch.id) != finger.id:
+        return
+    var ended = touch.phase == UP or touch.phase == CANCEL
+    if finger.pointer:
+        desk.route(as_pointer(touch, RELEASE if ended else MOVE))
+    if not ended or finger.pointer:
+        if ended:
+            finger.id = -1
+        return
+    finger.id = -1
+    var dx = x - finger.x
+    var dy = finger.y - y
+    if finger.edge:
+        if dy > SWIPE:
+            bindings.end()
+            _ = bindings.typed_chord(String(bindings.leader))
+            touch_panel(desk, bindings.tiles(), font, bindings.panel_text)
+        return
+    if dx > SWIPE and dx > abs(dy):  # To the right: a step back.
+        _ = bindings.typed_chord(String(bindings.back))
+    else:
+        var at = tile_at(desk, finger.x, finger.y)
+        if at < 0:
+            bindings.end()
+        else:
+            var taken = bindings.typed_chord(bindings.tiles()[at][0])
+            if taken[1]:
+                act(desk, bindings, taken[1].value())
+    touch_panel(desk, bindings.tiles(), font, bindings.panel_text)
 
 
 def act(mut desk: Desk, mut bindings: Bindings, binding: Binding) raises:
@@ -45,8 +133,6 @@ def act(mut desk: Desk, mut bindings: Bindings, binding: Binding) raises:
         desk.cycle()
     elif binding.action == "close":
         desk.close_focused()
-    elif binding.action == "layout":
-        desk.toggle_layout()
     elif binding.action == "fullscreen":
         desk.toggle_full()
     elif binding.action == "align":
@@ -65,7 +151,7 @@ def settle(mut desk: Desk, mut bindings: Bindings) raises:
     """The keys file read, its settings the desk's."""
     bindings.load()
     desk.places = bindings.places.copy()
-    desk.settings(bindings.tiled, bindings.bar_bottom, bindings.panel_side)
+    desk.settings(bindings.bar_bottom, bindings.panel_side)
 
 
 def told(mut desk: Desk, mut bindings: Bindings) raises:
@@ -90,7 +176,7 @@ def state(desk: Desk, fps: Int) -> String:
     var text = String("workspaces")
     for workspace in desk.workspaces():
         text += String(" ", workspace)
-    text += String("\nshown ", desk.workspace, "\nlayout ", "tiled" if desk.is_tiled(desk.workspace) else "windowed")
+    text += String("\nshown ", desk.workspace)
     text += String("\nfps ", fps, "\n")
     return text^
 
@@ -127,6 +213,14 @@ def main() raises:
         settle(desk, bindings)
     except e:
         print("cher: no keys bound:", e)
+    var finger = Finger()
+    var touches = List[Touch]()
+    var fingers: Optional[Fingers] = None
+    var buttoned = False  # The page's keys button, once a finger has touched: a desktop's page keeps no bar.
+    try:
+        fingers = Fingers()
+    except:
+        pass  # Not the foreground's: keys and the pointer alone.
     var directory = String("/tmp/cher\0")
     _ = external_call["mkdir", Int32](directory.unsafe_ptr(), UInt32(0o755))
     try:
@@ -145,6 +239,8 @@ def main() raises:
             PollFd(manager.descriptor(), POLL_IN, 0), PollFd(leases.input.records.fd, POLL_IN, 0),
             PollFd(leases.ending.descriptor(), POLL_IN, 0), PollFd(tell_me.descriptor(), POLL_IN, 0),
         ]
+        if fingers:
+            ready.append(PollFd(fingers.value().records.fd, POLL_IN, 0))
         # A frame is drawn while none awaits the page's; meanwhile input still goes through.
         var timeout = pace.timeout()
         var left_ms = max(0, (second + SECOND_NS - Int(perf_counter_ns())) // 1_000_000 + 1)
@@ -157,18 +253,31 @@ def main() raises:
         if ready[3].revents & POLL_IN:
             tell_me.taken()
             told(desk, bindings)
+        if len(ready) > 4 and ready[4].revents & POLL_IN:
+            touches.clear()
+            _ = fingers.value().read(touches)
+            if touches and not buttoned:
+                fingers.value().buttons(["keys"])  # Beside the page's keyboard: the keys panel for fingers.
+                buttoned = True
+            for touch in touches:
+                touched(desk, bindings, finger, touch, font)
         if ready[1].revents & POLL_IN:
             records.clear()
             _ = read_records(leases.input.records, records)
             var typed = len(bindings.typed)
+            var keyed = False  # A key, or a click that ended the sequence: the panel follows the keys.
             for record in records:
+                if record.type == POINTER and record.action == PRESS and bindings.typed:
+                    bindings.end()  # A click anywhere ends a sequence begun: its panel goes.
+                    keyed = True
+                keyed = keyed or record.type == KEY
                 var taken = bindings.take(record)
                 if taken[1]:
                     act(desk, bindings, taken[1].value())
                 if not taken[0]:
                     desk.route(record.copy())
             # The panel of the keys that may follow, at once, as the sequence goes; gone at its end.
-            if typed != 0 or len(bindings.typed) != 0:
+            if keyed and (typed != 0 or len(bindings.typed) != 0):
                 panel(desk, bindings.panel(), font, bindings.panel_text)
         changes.clear()
         manager.changes(changes)

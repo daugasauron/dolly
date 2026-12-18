@@ -12,8 +12,8 @@ REQUIRES HOST aretha@0
 INSTALL /Dollyfile-core 05287b61b25d6e46ab1faf80110a0b6ff4e0ca37f62580c9dcd21b7bdfe4822f
 INSTALL /Dollyfile-posix 598b8c267734a26eb9d5c7212b4a058f7e56b807fdec2e33362bd059675cc82a
 INSTALL /Dollyfile-display 3d87c47fba7b89cba3a9d291fea83bb42747e0f78fa05275df0dc74e43d36970
-INSTALL /demos/cher/Dollyfile-cher-build 6ac12e54ab4808effd0e4d379dc0a09d0241f7c1921345ca2fc483f40f9b957f
-INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 44ce9ae3c0f37521398e7f4657dceb27b2cc57b3e0c0c19d1081cc66aacb0e4c
+INSTALL /demos/cher/Dollyfile-cher-build 074370829a0f2a2dc17c882340a4219db6044aeff1ac2a1c637db95ef4c03415
+INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal c27dddaec4dffe30b55b213cc6895adea9023db1e22df90d0f655579d81fe6df
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 55ca7d5d95460c0d7c47f0a5ea5e9d5f7585e71a3ccf4b3fcfb6fb8e36fb1ef1
 FILE /etc/dolly/init.slop
     export DOLLY_WINDOWS=/dev/win

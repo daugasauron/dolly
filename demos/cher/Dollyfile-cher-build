@@ -26,7 +26,7 @@ REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/cher/source.tar b34145ae91756b870d3c608c9ad448c112a76240cf8f00f78e087d3faabb0fcc /tmp/cher.tar
+SOURCE /dist/static/cher/source.tar 7da691978737669cdd72121ff4458a76ad3794b9fe823ec05ea68604880ed3c6 /tmp/cher.tar
 SLOP tar -xf /tmp/cher.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/cher/stb_truetype.h
 SLOP CWD /tmp/cher cc -O2 -c text.c -o text.o
@@ -53,13 +53,15 @@ EXPORTS TOOL launcher
 EXPORTS TOOL bar
 FILE /usr/share/man/cat1/cher.1
     cher: a desktop's window manager over its window space (DOLLY_WINDOWS, else /dev/win). It
-    places the windows there on workspaces, each tiled or windowed, composes the shown one's on the
-    display and routes keys to the focused window and the pointer to the window under it. Its keys
-    and settings (places, layouts, the keys panel's side and text size, the bar's place) are in
+    places the windows there on workspaces, each fullscreen or a window, composes the shown one's on
+    the display and routes keys to the focused window and the pointer to the window under it. Its keys
+    and settings (places, the back key, the keys panel's side and text size, the bar's place) are in
     ~/.config/cher/keys (/home/dolly's at first), whose comments say how; its leader's r reads them
-    again, and after its leader a panel shows the keys that may follow. Every command is a key's:
-    a program sends one by writing it (`layout`, `workspace 3`) to /tmp/cher/command and SIGUSR1 to
-    the process in /tmp/cher/pid. Its state is /tmp/cher/state (workspaces, shown, layout, fps). It
+    again, and after its leader a panel shows the keys that may follow. On a phone the fingers
+    reach the same keys: a swipe up from the bottom edge (or the page's keys button) shows the
+    panel as tiles, a tap types a tile's key, a swipe to the right goes back. Every command is a key's:
+    a program sends one by writing it (`fullscreen`, `workspace 3`) to /tmp/cher/command and SIGUSR1
+    to the process in /tmp/cher/pid. Its state is /tmp/cher/state (workspaces, shown, fps). It
     runs until SIGTERM ends it.
 FILE /usr/share/man/cat1/phone-shell.1
     phone-shell [-home TITLE]: a phone's window manager over its window space (DOLLY_WINDOWS,
@@ -76,8 +78,7 @@ FILE /usr/share/man/cat1/nest.1
     When nest ends, its space closes and each window there is told CLOSE.
 FILE /usr/share/man/cat1/bar.1
     bar: a line across cher's screen on every workspace, the window titled bar: the workspaces
-    with windows (the shown one lit), the shown one's layout as a button, cher's frames a second
-    and the clock (the keys file's bar-clock FORMAT, strftime). A click sends cher the command its
+    with windows (the shown one lit), cher's frames a second and the clock (the keys file's bar-clock FORMAT, strftime). A click sends cher the command its
     key sends.
 FILE /usr/share/man/cat1/launcher.1
     launcher COMMAND...: a phone's home screen, a window titled launcher with a tile for each

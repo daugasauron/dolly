@@ -2,41 +2,44 @@
 # again. A line: KEYS ACTION [ARGUMENT] # description. KEYS are chords joined by +, as the browser
 # names a key (`, a, Enter, Tab, ArrowLeft), after C- (Control), A- (Alt), S- (Shift, named keys
 # alone); "leader" is the leader's. KEYS group NAME makes a group, and NAME stands for its keys after
-# it. A key A-B (1-9) is each of them, the one typed the action's argument. The panel shows what may
-# follow at each step. A key bound to nothing goes to the focused window (Alt+1 to Alt+4 reach tmux).
-# Actions: workspace N, next, previous, new, move N, layout, fullscreen, align WHERE (left, right,
-# top, bottom, center, max; tiled: left, right, up, down move the tile), cycle, close, run COMMAND,
-# reload, pass. The bar's button and anything else send the same as commands (man cher).
+# it; KEYS group NAME stay keeps it begun after its actions, until the leader or a click. A key A-B
+# (1-9) is each of them, the one typed the action's argument; A/B is either. The panel shows what may
+# follow at each step, the back key going back one. A key bound to nothing goes to the focused window
+# (Alt+1 to Alt+4 reach tmux).
+# Actions: workspace N, next, previous, new, move N, fullscreen, align WHERE (left, right, top, bottom:
+# a half, two of them a quarter; center, max), cycle, close, run COMMAND, reload, pass. The bar's
+# clicks send the same as commands (man cher).
 leader `
-leader+` pass # a backtick
-leader+r reload # this file again
-leader+o run adele /workspace # the files
-leader+a run amy-gui # the packages
+leader+` pass # backtick
+leader+r reload # reload config
+leader+t run terminal # terminal
+leader+Space run enya # launcher
+leader+o run adele /workspace # file browser
+leader+a run amy-gui # package browser
 leader+w group workspace
 workspace+1-9 workspace # workspace 1-9
-workspace+n next # the next one
-workspace+p previous # the one before
-workspace+c new # an empty one
+workspace+n next # next workspace
+workspace+p previous # previous workspace
+workspace+c new # empty workspace
 workspace+m group move here
 move+1-9 move # to workspace 1-9
-leader+c group cher
-cher+t layout # tiled or windowed
-cher+f fullscreen # the window, or full again
-cher+ArrowLeft align left # the left half (tiled: first)
-cher+ArrowRight align right # the right half (tiled: second)
-cher+ArrowUp align top # the top half (tiled: up one)
-cher+ArrowDown align bottom # the bottom half (tiled: down one)
-cher+c align center # in the middle
-cher+m align max # all of the screen, framed
-cher+Tab cycle # the next window up
-cher+q close # the window
+leader+c group cher stay
+cher+f fullscreen # fullscreen or window
+cher+ArrowLeft/h align left # left half
+cher+ArrowRight/l align right # right half
+cher+ArrowUp/k align top # top half
+cher+ArrowDown/j align bottom # bottom half
+cher+c align center # centre
+cher+m align max # whole screen
+cher+Tab cycle # next window
+cher+q close # close window
 # place TITLE WORKSPACE: a window whose title begins with TITLE opens there.
 place Ladybird 2
 place imgui-whitney 3
-# layout tiled|windowed: a workspace's until cher's t. panel right|left|top|bottom, panel-text
-# PIXELS: the keys panel. bar top|bottom: the bar's place. bar-clock FORMAT (strftime): its clock.
-layout windowed
-panel right
+# back KEY: a step back in the panel. panel left|right|top|bottom, panel-text PIXELS: the keys
+# panel. bar top|bottom: the bar's place. bar-clock FORMAT (strftime): its clock.
+back b
+panel left
 panel-text 18
 bar top
 bar-clock %a %d %b %H:%M

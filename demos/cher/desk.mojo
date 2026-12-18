@@ -5,10 +5,8 @@ It takes /dev/win/wm's changes (`manage`, `damaged`) and input@0's records (`rou
 records it sends to windows in `outbox` and the pointer's shape in `cursor`. It draws through
 aretha's compositor, which holds the windows' pixels and titles: a list of draws and the damage,
 only what changed. A window is full (the screen beside the bar, without decorations, the top one
-shown) from its asking to fill (`fill 1`) until toggled (`toggle_full`). The others are laid out by
-their workspace's layout: tiled (the first window the left half, the rest stacked on the right, each
-in a thin border) or windowed (framed, a title bar each, placed by `align` or dragged). Each window is
-on a workspace, and only the shown workspace's windows are drawn (a switch draws the others' last
+shown) from its asking to fill (`fill 1`) until toggled (`toggle_full`). The others are windows,
+framed, a title bar each, placed by `align` or dragged. Each window is on a workspace, and only the shown workspace's windows are drawn (a switch draws the others' last
 frames at once, nothing redrawn); the window titled `bar` is on every one, across the top or the
 bottom. It only manages windows.
 """
@@ -79,8 +77,9 @@ struct Desk(Movable):
     var panel_width: Int
     var panel_height: Int
     var panel_side: String  # right, left, top or bottom.
-    var tiled: Bool  # A workspace's layout until toggled: tiled, else windowed.
-    var toggled: List[Int]  # The workspaces whose layout is the other.
+    var panel_touch: Bool  # The panel for fingers: a band of tiles at the bottom (titles.mojo, touch_panel).
+    var panel_shown: Rect  # Where it was shown: what goes when it does.
+    var panel_tiles: List[Rect]  # Its tiles, raised.
 
     def __init__(out self, width: Int, height: Int, files: Bool = True, space: String = ""):
         self.windows = List[Window]()
@@ -108,9 +107,10 @@ struct Desk(Movable):
         self.panel_keys = -1
         self.panel_width = 0
         self.panel_height = 0
-        self.panel_side = "right"
-        self.tiled = False
-        self.toggled = List[Int]()
+        self.panel_side = "left"
+        self.panel_touch = False
+        self.panel_shown = Rect(0, 0, 0, 0)
+        self.panel_tiles = List[Rect]()
 
     def dirty(self) -> Bool:
         return len(self.damage) != 0
@@ -129,13 +129,6 @@ struct Desk(Movable):
         """Without decorations: a full window, and the bar."""
         return w.full or w.workspace == 0
 
-    def is_tiled(self, workspace: Int) -> Bool:
-        return self.tiled != (workspace in self.toggled)
-
-    def bordered(self, w: Window) -> Bool:
-        """A tile: a thin border, no title bar."""
-        return not self.bare(w) and self.is_tiled(w.workspace)
-
     def area(self) -> Rect:
         """The screen beside the bar."""
         return Rect(0, 0 if self.bar_bottom else self.bar, self.width, self.height - self.bar)
@@ -147,8 +140,6 @@ struct Desk(Movable):
         """The window with its decorations: what changes when it moves, rises or is lit."""
         if self.bare(w):
             return Rect(w.x, w.y, w.width, w.height)
-        if self.bordered(w):
-            return Rect(w.x - BORDER, w.y - BORDER, w.width + 2 * BORDER, w.height + 2 * BORDER)
         return Rect(w.x - BORDER, Self.title_top(w), w.width + 2 * BORDER, w.height + TITLE + 2 * BORDER)
 
     def touch(mut self, index: Int):
@@ -202,139 +193,82 @@ struct Desk(Movable):
         self.send(self.windows[index].id, Record.of_resize(area.width, area.height, self.scale))
 
     def frame_to(mut self, index: Int, frame: Rect):
-        """A window placed and asked to take the size its frame leaves (a tile's, a title bar's)."""
+        """A window placed and asked to take the size its frame leaves (its title bar's and border's)."""
         self.touch(index)
-        var top = BORDER if self.bordered(self.windows[index]) else TITLE + BORDER
         self.windows[index].x = frame.x + BORDER
-        self.windows[index].y = frame.y + top
+        self.windows[index].y = frame.y + TITLE + BORDER
         var width = max(frame.width - 2 * BORDER, 1)
-        var height = max(frame.height - top - BORDER, 1)
+        var height = max(frame.height - TITLE - 2 * BORDER, 1)
         self.touch(index)
         self.send(self.windows[index].id, Record.of_resize(width, height, self.scale))
 
-    def tile(mut self, workspace: Int):
-        """The workspace's windows not full, in their order: the first the left half (all of it alone),
-        the rest stacked on the right."""
-        var tiles = List[Int]()
-        for i in range(len(self.windows)):
-            if self.windows[i].workspace == workspace and not self.windows[i].full:
-                tiles.append(i)
-        var area = self.area()
-        if len(tiles) == 1:
-            self.frame_to(tiles[0], area)
-            return
-        var half = area.width // 2
-        var rows = len(tiles) - 1
-        for n in range(len(tiles)):
-            if n == 0:
-                self.frame_to(tiles[n], Rect(area.x, area.y, half, area.height))
-            else:
-                var top = area.y + (n - 1) * area.height // rows
-                var bottom = area.y + n * area.height // rows
-                self.frame_to(tiles[n], Rect(area.x + half, top, area.width - half, bottom - top))
-
     def fit_all(mut self):
-        """The bar across the top or the bottom, every full window beside it, every tiled workspace
-        tiled."""
-        var spaces = List[Int]()
+        """The bar across the top or the bottom, every full window beside it."""
         for i in range(len(self.windows)):
-            var workspace = self.windows[i].workspace
-            if workspace == 0:
+            if self.windows[i].workspace == 0:
                 self.windows[i].y = self.height - self.bar if self.bar_bottom else 0
                 self.send(self.windows[i].id, Record.of_resize(self.width, self.bar, self.scale))
             elif self.windows[i].full:
                 self.fit(i)
-            elif self.is_tiled(workspace) and workspace not in spaces:
-                spaces.append(workspace)
-        for workspace in spaces:
-            self.tile(workspace)
         self.everything()
 
-    def settings(mut self, tiled: Bool, bar_bottom: Bool, panel_side: String):
-        """The keys file's: the workspaces' layout, the bar's place, the panel's side."""
-        self.tiled = tiled
-        self.toggled.clear()
+    def settings(mut self, bar_bottom: Bool, panel_side: String):
+        """The keys file's: the bar's place, the panel's side."""
         self.bar_bottom = bar_bottom
         self.panel_side = panel_side
         self.fit_all()
 
-    def toggle_layout(mut self):
-        """The shown workspace tiled, or windowed: the other of the two."""
-        for i in range(len(self.toggled)):
-            if self.toggled[i] == self.workspace:
-                _ = self.toggled.pop(i)
-                self.fit_all()
-                return
-        self.toggled.append(self.workspace)
-        if not self.is_tiled(self.workspace):
-            for i in range(len(self.windows)):
-                if self.windows[i].workspace == self.workspace and not self.windows[i].full:
-                    self.align_index(i, "center")
-        self.fit_all()
-
     def toggle_full(mut self):
-        """The focused window full, or a window again: a tile, or centred where windowed."""
+        """The focused window full, or a window again, in the middle."""
         var at = self.find(self.focused)
         if at < 0 or self.windows[at].workspace == 0:
             return
         self.windows[at].full = not self.windows[at].full
-        if not self.windows[at].full and not self.is_tiled(self.windows[at].workspace):
-            self.align_index(at, "center")
+        if not self.windows[at].full:
+            self.frame_to(at, self.centre())
         self.fit_all()
 
+    def centre(self) -> Rect:
+        """Two thirds of the screen beside the bar, in its middle."""
+        var area = self.area()
+        return Rect(area.x + area.width // 6, area.y + area.height // 6, area.width * 2 // 3, area.height * 2 // 3)
+
     def align(mut self, where: String):
-        """The focused window placed: windowed, a half (left, right, top, bottom), the centre or all
-        (max); tiled, left makes it the first tile, right the second, up and down move it a tile."""
+        """The focused window placed beside the bar: left or right takes that half across and keeps its
+        half up or down, top or bottom the reverse, so two make a quarter (max, then left, then top: the
+        top left one); center, the middle; max, all of it. Framed: a full window is a window again."""
         var at = self.find(self.focused)
         if at < 0 or self.windows[at].workspace == 0:
             return
-        self.windows[at].full = False
-        if self.is_tiled(self.windows[at].workspace):
-            self.reorder(at, where)
-        else:
-            self.align_index(at, where)
-        self.fit_all()
-
-    def align_index(mut self, index: Int, where: String):
         var area = self.area()
         var half_width = area.width // 2
         var half_height = area.height // 2
-        var frame = area
+        # Its place across (x, width) and down (y, height): a half, else all of it.
+        var across = (area.x, area.width)
+        var down = (area.y, area.height)
+        if not self.windows[at].full:
+            var now = self.frame(self.windows[at])
+            if (now.x == area.x and now.width == half_width) or (now.x == area.x + half_width and now.width == area.width - half_width):
+                across = (now.x, now.width)
+            if (now.y == area.y and now.height == half_height) or (now.y == area.y + half_height and now.height == area.height - half_height):
+                down = (now.y, now.height)
+        self.windows[at].full = False
         if where == "left":
-            frame = Rect(area.x, area.y, half_width, area.height)
+            across = (area.x, half_width)
         elif where == "right":
-            frame = Rect(area.x + half_width, area.y, area.width - half_width, area.height)
+            across = (area.x + half_width, area.width - half_width)
         elif where == "top":
-            frame = Rect(area.x, area.y, area.width, half_height)
+            down = (area.y, half_height)
         elif where == "bottom":
-            frame = Rect(area.x, area.y + half_height, area.width, area.height - half_height)
-        elif where == "center":
-            frame = Rect(area.x + area.width // 6, area.y + area.height // 6, area.width * 2 // 3, area.height * 2 // 3)
-        self.frame_to(index, frame)
-
-    def reorder(mut self, index: Int, where: String):
-        """A tile's place among its workspace's tiles (their order the windows')."""
-        var workspace = self.windows[index].workspace
-        var tiles = List[Int]()
-        for i in range(len(self.windows)):
-            if self.windows[i].workspace == workspace and not self.windows[i].full:
-                tiles.append(i)
-        var n = 0
-        while tiles[n] != index:
-            n += 1
-        var to = n
-        if where == "left":
-            to = 0
-        elif where == "right":
-            to = min(1, len(tiles) - 1)
-        elif where == "up" or where == "top":
-            to = max(n - 1, 0)
-        elif where == "down" or where == "bottom":
-            to = min(n + 1, len(tiles) - 1)
-        if to == n:
-            return
-        var w = self.windows.pop(index)
-        self.windows.insert(tiles[to], w^)
+            down = (area.y + half_height, area.height - half_height)
+        elif where == "max":
+            across = (area.x, area.width)
+            down = (area.y, area.height)
+        if where == "center":
+            self.frame_to(at, self.centre())
+        else:
+            self.frame_to(at, Rect(across[0], down[0], across[1], down[1]))
+        self.fit_all()
 
     def workspaces(self) -> List[Int]:
         """The workspaces with windows, and the shown one, in order."""
@@ -459,7 +393,7 @@ struct Desk(Movable):
         if change.surface != 0:
             self.surfaced.append((image, change.surface))
         self.windows.append(Window(id, x, y, change.width, change.height, change.fill, change.fill, change.cursor, change.title, image, change.surface, mask, True, False, self.workspace, False))
-        if change.fill or self.is_tiled(self.workspace):
+        if change.fill:
             self.fit_all()
         self.touch(len(self.windows) - 1)
         self.focus(id)
@@ -474,8 +408,6 @@ struct Desk(Movable):
         if w.workspace == 0:
             self.bar = 0
             self.fit_all()
-        elif not w.full and self.is_tiled(w.workspace):
-            self.fit_all()  # Its tile goes to the others.
         if self.focused == w.id:
             self.focused = 0
             self.focus(self.top())
@@ -581,8 +513,6 @@ struct Desk(Movable):
         if y >= w.y:
             self.grabbed = id
             self.forward(at, record^)
-        elif self.bordered(w):
-            return  # A tile's border: focused, nothing more.
         elif Self.inside(x, y, Self.close_left(w), Self.box_top(w), BOX, BOX):
             self.send(id, Record.of(CLOSE))
         else:
@@ -642,9 +572,8 @@ struct Desk(Movable):
             if not self.bare(w):
                 var lit = w.id == self.focused
                 draws.append(Draw.fill(self.frame(w), ACCENT if lit else SHADE))
-                if not self.bordered(w):
-                    draws.append(Draw.mask(Rect(w.x - BORDER, Self.title_top(w), w.width + 2 * BORDER, TITLE), w.title_mask, DARK if lit else TEXT))
-                    draws.append(Draw.fill(Rect(Self.close_left(w), Self.box_top(w), BOX, BOX), DARK if lit else QUIET))
+                draws.append(Draw.mask(Rect(w.x - BORDER, Self.title_top(w), w.width + 2 * BORDER, TITLE), w.title_mask, DARK if lit else TEXT))
+                draws.append(Draw.fill(Rect(Self.close_left(w), Self.box_top(w), BOX, BOX), DARK if lit else QUIET))
             draws.append(Draw.image(Rect(w.x, w.y, w.width, w.height), w.image))
         for w in self.windows:
             if w.workspace == 0:
@@ -653,6 +582,8 @@ struct Desk(Movable):
             var area = self.panel_area()
             draws.append(Draw.fill(area, DARK))
             draws.append(Draw.fill(self.panel_edge(), ACCENT))
+            for tile in self.panel_tiles:
+                draws.append(Draw.fill(tile, SHADE))
             draws.append(Draw.mask(area, self.panel, TEXT))
             draws.append(Draw.mask(area, self.panel_keys, ACCENT))
         return draws^
@@ -661,23 +592,23 @@ struct Desk(Movable):
         """The keys panel on its side of the screen beside the bar: a column (right, left) from the
         top, or a band (top, bottom) its width."""
         var area = self.area()
+        if self.panel_touch or self.panel_side == "bottom":
+            return Rect(area.x, area.y + area.height - self.panel_height, area.width, self.panel_height)
         if self.panel_side == "left":
             return Rect(area.x, area.y, self.panel_width, self.panel_height)
         if self.panel_side == "top":
             return Rect(area.x, area.y, area.width, self.panel_height)
-        if self.panel_side == "bottom":
-            return Rect(area.x, area.y + area.height - self.panel_height, area.width, self.panel_height)
         return Rect(area.x + area.width - self.panel_width, area.y, self.panel_width, self.panel_height)
 
     def panel_edge(self) -> Rect:
         """Its edge toward the screen, in the accent."""
         var area = self.panel_area()
+        if self.panel_touch or self.panel_side == "bottom":
+            return Rect(area.x, area.y, area.width, 1)
         if self.panel_side == "left":
             return Rect(area.x + area.width - 1, area.y, 1, area.height)
         if self.panel_side == "top":
             return Rect(area.x, area.y + area.height - 1, area.width, 1)
-        if self.panel_side == "bottom":
-            return Rect(area.x, area.y, area.width, 1)
         return Rect(area.x, area.y, 1, area.height)
 
     def show_panel(mut self, width: Int, height: Int) raises:
@@ -691,11 +622,12 @@ struct Desk(Movable):
         var area = self.panel_area()
         self.panel = self.compositor.mask(area.width, area.height)
         self.panel_keys = self.compositor.mask(area.width, area.height)
+        self.panel_shown = area
         self.damage.append(area)
 
     def hide_panel(mut self):
         if self.panel >= 0:
-            self.damage.append(self.panel_area())
+            self.damage.append(self.panel_shown)
             self.compositor.release_mask(self.panel)
             self.compositor.release_mask(self.panel_keys)
             self.panel = -1
