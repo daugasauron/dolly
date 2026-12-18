@@ -79,3 +79,13 @@ and lacking cher's six packages). Now 489 of 490 pass; the last, dist/dolly-abi.
 stage's to regenerate. fix/cmake-pthread waits (its task says why). Next: Xonotic under cher (the
 owner's flow, amy install xonotic-game), the 10x runs (work/night-2026-12-09/evening-10x.sh), then
 the core round (round19.sh) on night-1201's round/19 = main.
+
+## Xonotic under cher (20:11)
+
+Your flow on 9157 (cher with Xonotic rebuilt over the new SDL): `amy install xonotic-game`, then
+`xonotic +map stormkeep` in cher's terminal. The match asks for the pointer under cher (input@0's
+relative mode within 30 s); a click takes the page's pointer lock; mouse moves turn the view and the
+lock stays (work/evidence-2026-12-18/xonotic-cher: the probe and its screenshots). The first click
+as an observer opens Xonotic's join menu, which lets the pointer go, as the game does anywhere;
+Escape and a click take it again. (The package is `xonotic-game`: `amy install xonotic` names the
+application image, which the site does not publish as a package.)
