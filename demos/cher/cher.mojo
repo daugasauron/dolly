@@ -245,7 +245,7 @@ def main() raises:
         var timeout = pace.timeout()
         var left_ms = max(0, (second + SECOND_NS - Int(perf_counter_ns())) // 1_000_000 + 1)
         timeout = left_ms if timeout < 0 else min(timeout, left_ms)
-        if not pace.owes() and (desk.dirty() or screen.behind()):
+        if not pace.waits() and (desk.dirty() or screen.behind()):
             timeout = 0
         _ = poll(Span(ready), timeout)
         if ready[2].revents & POLL_IN:
@@ -296,8 +296,7 @@ def main() raises:
         for i in range(len(desk.windows)):
             if desk.windows[i].relabel:
                 relabel(desk, i, font)
-        var tell = False
-        if not pace.owes() and (desk.dirty() or screen.behind()):
+        if not pace.waits() and (desk.dirty() or screen.behind()):
             var start = perf_counter_ns()
             var damage = desk.draw()
             drawn.append(perf_counter_ns() - start)
@@ -306,8 +305,8 @@ def main() raises:
                 took.append(perf_counter_ns() - start)
                 if len(took) % 100 == 0:
                     report("cher", took, drawn)
-            tell = pace.presented(screen.display)
-        if pace.ready(screen.display) or tell:
+            pace.presented(screen.display)
+        if pace.ready(screen.display):
             # The windows drawn into it are told FRAME: at once, or once the page shows what was on its way.
             for id in desk.framed:
                 _ = manager.send(id, Record.of(FRAME))

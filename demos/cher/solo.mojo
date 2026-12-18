@@ -4,7 +4,7 @@ It shows the newest window, asked to take the screen's size, and has the kernel 
 display's lease is set to the window's size (the page scales it to the canvas), and each damage of
 the window is presented by the kernel with no copy through solo. A window drawn into its own buffer on
 the device (its surface) is presented from that buffer instead, imported, with no copy at all. The
-window is told FRAME at once, or once the page shows what was on its way (pace.mojo). Keys, text,
+window is told FRAME once the page shows the frame it drew (pace.mojo). Keys, text,
 the pointer and scrolls go to it meanwhile, the pointer's shape is its own, and a window gone shows the one before.
 Usage: solo, until SIGTERM ends it.
 """
@@ -140,9 +140,8 @@ def main() raises:
                 device.value().present(surface.value(), presented_size[0], presented_size[1])
             except:
                 pass  # Not shown; the window still draws its next.
-        var tell = False
         if damaged:
             damaged = False
-            tell = pace.presented(display)
-        if pace.ready(display) or tell:
+            pace.presented(display)
+        if pace.ready(display):
             _ = manager.send(scanned, Record.of(FRAME))
