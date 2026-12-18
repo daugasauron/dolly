@@ -1,20 +1,22 @@
-"""enya: cher's launcher, a whitney window that finds a program on the PATH as it is typed and runs it.
+"""enya: cher's launcher, a whitney window that finds an application as its name is typed and runs it.
 
   enya
 
-Typing narrows the programs to those whose names hold its characters in order, any case, best first
-(as Neovim's telescope and fzf find): a run of them counts, and one at the name's start or a word's
-(after - _ .), and a shorter name. The arrows, or Control with n and p (j and k), choose; Tab puts the
-name chosen in the line, to type its arguments after; Enter runs the chosen program, or the line as
-typed where it holds a space, and enya ends; Escape ends it.
+The applications are those their packages declare, /usr/share/applications/*.desktop (freedesktop's
+desktop entries: Name and Exec), programs that open windows. Typing narrows them to those whose name
+or command holds its characters in order, any case, best first (as Neovim's telescope and fzf find):
+a run of them counts, and one at the start or a word's (after - _ . or a space), and a shorter name.
+The arrows, or Control with n and p (j and k), choose; Tab puts the command chosen in the line, to type
+its arguments after; Enter runs the chosen application, or the line as typed where it holds a space.
+enya is gone once it has run one, or Escape is typed, or it loses the focus: a launcher, not a window
+that stays (cher shows it as a popup, centred: its keys file's `popup enya`).
 """
 
 from std.ffi import external_call
-from std.os import getenv, listdir
-from std.os.path import isdir
+from std.os import listdir
 
 from aretha import Rect
-from tina import CLOSE, FRAME, KEY, POLL_IN, RELEASE, RESIZE, Ending, PollFd, Record, poll
+from tina import CLOSE, FOCUS, FRAME, KEY, POLL_IN, RELEASE, RESIZE, Ending, PollFd, Record, poll
 from whitney import Atlas, DrawList, Window, default_atlas
 
 comptime PIXELS = 16
@@ -36,7 +38,7 @@ def starts_word(name: Span[UInt8, _], at: Int) -> Bool:
     if at == 0:
         return True
     var before = Int(name[at - 1])
-    return before == ord("-") or before == ord("_") or before == ord(".")
+    return before == ord("-") or before == ord("_") or before == ord(".") or before == ord(" ")
 
 
 def matched(name: String, query: String) -> List[Int]:
@@ -73,30 +75,56 @@ def score(name: String, places: List[Int]) -> Int:
     return points * 100 - len(letters)
 
 
-def programs() -> List[String]:
-    """The PATH's programs, each name once (its first folder's), by name."""
-    var names = List[String]()
-    var path = getenv("PATH", "/usr/bin:/bin")
-    for folder in path.split(":"):
-        if not folder:
-            continue
-        try:
-            for name in listdir(String(folder)):
-                if name in names or isdir(String(folder, "/", name)):
-                    continue
-                var at = len(names)
-                while at > 0 and name < names[at - 1]:
-                    at -= 1
-                names.insert(at, name)
-        except:
-            pass  # A folder that is not there.
-    return names^
+comptime APPLICATIONS = "/usr/share/applications"
+
+
+@fieldwise_init
+struct Application(Copyable, Movable):
+    var name: String
+    var command: String
+
+
+def applications() -> List[Application]:
+    """The applications the packages declare: each desktop entry's Name and Exec (its field codes,
+    %u and the like, left out), by name."""
+    var found = List[Application]()
+    try:
+        for file in listdir(APPLICATIONS):
+            if not file.endswith(".desktop"):
+                continue
+            var name = String()
+            var command = String()
+            try:
+                with open(String(APPLICATIONS, "/", file), "r") as f:
+                    var entry = False  # In its [Desktop Entry] group, not an action's.
+                    for line in f.read().splitlines():
+                        if line.startswith("["):
+                            entry = line == "[Desktop Entry]"
+                        elif not entry:
+                            continue
+                        elif line.startswith("Name="):
+                            name = String(line[byte=5:])
+                        elif line.startswith("Exec="):
+                            for word in line[byte=5:].split(" "):
+                                if word and not word.startswith("%"):
+                                    command += (" " if command else "") + String(word)
+            except:
+                continue  # Not readable: not offered.
+            if not name or not command:
+                continue
+            var at = len(found)
+            while at > 0 and name.lower() < found[at - 1].name.lower():
+                at -= 1
+            found.insert(at, Application(name, command))
+    except:
+        pass  # No folder: no applications.
+    return found^
 
 
 @fieldwise_init
 struct Found(Copyable, Movable):
-    var name: String
-    var places: List[Int]  # Its letters the query matched.
+    var application: Application
+    var places: List[Int]  # Its name's letters the query matched (none where its command matched).
     var score: Int
 
 
@@ -106,7 +134,7 @@ struct Launcher(Movable):
     var line: Int
     var cell: Int
     var ascent: Int
-    var programs: List[String]
+    var applications: List[Application]
     var query: String
     var found: List[Found]
     var selected: Int
@@ -114,12 +142,12 @@ struct Launcher(Movable):
     var running: Bool
 
     def __init__(out self) raises:
-        self.window = Window("enya", 640, 400)
+        self.window = Window("enya", 560, 360)
         self.atlas = default_atlas(self.window.compositor, PIXELS)
         self.line = self.atlas.font.line_height() + 6
         self.ascent = self.atlas.font.ascent
         self.cell = (self.atlas.glyph(self.window.compositor, ord("0")).advance + 32) // 64
-        self.programs = programs()
+        self.applications = applications()
         self.query = String()
         self.found = List[Found]()
         self.selected = 0
@@ -128,7 +156,7 @@ struct Launcher(Movable):
         self.find()
 
     def rows(self) -> Int:
-        """Rows of programs between the line typed and the tooltip."""
+        """Rows of applications between the line typed and the tooltip."""
         return max((self.window.height() - 2 * self.line) // self.line, 1)
 
     def find(mut self):
@@ -136,11 +164,15 @@ struct Launcher(Movable):
         self.found.clear()
         var words = self.query.split(" ")
         var wanted = String(words[0]) if len(words) > 0 else String()
-        for name in self.programs:
-            var places = matched(name, wanted)
+        for application in self.applications:
+            var places = matched(application.name, wanted)
+            var points = score(application.name, places) if wanted else 0
             if wanted and not places:
-                continue
-            var found = Found(name, places.copy(), score(name, places) if wanted else 0)
+                var in_command = matched(application.command, wanted)
+                if not in_command:
+                    continue
+                points = score(application.command, in_command)
+            var found = Found(application.copy(), places.copy(), points)
             var at = len(self.found)
             while at > 0 and found.score > self.found[at - 1].score:
                 at -= 1
@@ -156,8 +188,8 @@ struct Launcher(Movable):
             self.top = self.selected - self.rows() + 1
 
     def run(mut self):
-        """The chosen program, or the line as typed where it holds a space; enya ends."""
-        var command = self.query if " " in self.query else (self.found[self.selected].name if self.found else String())
+        """The chosen application, or the line as typed where it holds a space; enya ends."""
+        var command = self.query if " " in self.query else (self.found[self.selected].application.command if self.found else String())
         if command:
             var line = command + " &\0"  # A C string; the shell returns at once.
             _ = external_call["system", Int32](line.unsafe_ptr())
@@ -176,7 +208,7 @@ struct Launcher(Movable):
         elif key == "Escape":
             self.running = False
         elif key == "Tab" and self.found:
-            self.query = self.found[self.selected].name + " "
+            self.query = self.found[self.selected].application.command + " "
             self.find()
         elif key == "Backspace":
             var kept = String()
@@ -200,14 +232,14 @@ struct Launcher(Movable):
         var height = self.window.height()
         var list = DrawList()
         list.rect(Rect(0, 0, width, height), GROUND)
-        # The line typed, and how many programs it finds.
+        # The line typed, and how many applications it finds.
         var baseline = self.ascent + 3
         var pen = list.text(self.atlas, self.window.compositor, "> ", PAD, baseline, ACCENT)
         pen = list.text(self.atlas, self.window.compositor, self.query, pen, baseline, TEXT)
         _ = list.text(self.atlas, self.window.compositor, "_", pen, baseline, ACCENT)
-        var count = String(len(self.found), "/", len(self.programs))
+        var count = String(len(self.found), "/", len(self.applications))
         _ = list.text(self.atlas, self.window.compositor, count, width - PAD - count.byte_length() * self.cell, baseline, QUIET)
-        # The programs found, the letters matched in the accent.
+        # The applications found, the letters matched in the accent, each one's command after.
         for row in range(self.rows()):
             var at = self.top + row
             if at >= len(self.found):
@@ -218,9 +250,10 @@ struct Launcher(Movable):
             ref found = self.found[at]
             var x = PAD
             var at_byte = 0
-            for letter in found.name.codepoint_slices():
+            for letter in found.application.name.codepoint_slices():
                 x = list.text(self.atlas, self.window.compositor, letter, x, y + self.ascent + 3, ACCENT if at_byte in found.places else TEXT)
                 at_byte += letter.byte_length()
+            _ = list.text(self.atlas, self.window.compositor, String("  ", found.application.command), x, y + self.ascent + 3, QUIET)
         # The tooltip: each key in the accent, then what it does.
         var x = PAD
         var hints: List[Tuple[String, String]] = [(String("↑/↓"), String("choose")), (String("tab"), String("complete")), (String("enter"), String("run")), (String("esc"), String("quit"))]
@@ -254,8 +287,8 @@ def main() raises:
                     waiting = False
                 elif record.type == FRAME:
                     waiting = False
-                elif record.type == CLOSE:
-                    launcher.running = False
+                elif record.type == CLOSE or (record.type == FOCUS and record.action == 0):
+                    launcher.running = False  # Closed, or the focus gone elsewhere: a launcher does not stay.
         if launcher.running and dirty and not waiting:
             launcher.draw()
             waiting = True

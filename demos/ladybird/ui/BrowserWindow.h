@@ -73,6 +73,7 @@ private:
     // The field focused (or a few frames gone without it): what was held, to ImGui.
     void release_held();
     void resize(int width, int height, u32 scale);
+    void set_fullscreen(WebContentView&, bool);
     // The views below the chrome and above the find bar, as tall as they are now.
     void place_views();
     void hook(WebContentView&);
@@ -137,6 +138,7 @@ private:
     ByteString m_hover;  // A link's address under the pointer.
 
     bool m_finding { false };
+    bool m_fullscreen { false };  // A page's fullscreen: no chrome, the page the whole window.
     bool m_focus_find { false };
     bool m_editing_find { false };
     char m_find[256] {};

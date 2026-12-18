@@ -18,7 +18,7 @@ REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/mojo-terminal/source.tar 7a100e56c19bf90916d289d28db14c45160faefd3a25afef3767019c61983cad /tmp/terminal.tar
+SOURCE /dist/static/mojo-terminal/source.tar 631dfa149131ce2a4081e35c9b1bc8a1abcf6e36b4da46a23c0a642371879647 /tmp/terminal.tar
 SLOP tar -xf /tmp/terminal.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/terminal/stb_truetype.h
 SLOP CWD /tmp/terminal cc -O2 -c -I . glyphs.c -o glyphs.o
@@ -33,3 +33,10 @@ FILE /usr/share/man/cat1/terminal.1
     /dev/win): the shell ($SHELL, else /bin/slop) on a new pty of COLUMNS by ROWS (80 by 24),
     as TERM=xterm-256color, its screen kept by libghostty-vt. It ends with the shell, when its
     window is closed, or at SIGTERM.
+FILE /usr/share/applications/terminal.desktop
+    [Desktop Entry]
+    Type=Application
+    Name=Terminal
+    Comment=A shell in a window
+    Exec=terminal
+    Categories=System;TerminalEmulator;

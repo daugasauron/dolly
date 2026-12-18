@@ -26,6 +26,10 @@ static inline const char *tina_space(void) {
   return space != NULL && space[0] != 0 ? space : DOLLY_ARETHA_ROOT;
 }
 
+/* A window whose cursor is this asks its manager to hold the pointer (a game's aim): while it is
+ * focused, its pointer's moves come as MOTION records and CAPTURE says when the page let go. */
+#define TINA_CAPTURED "captured"
+
 /* A ctl line, without its newline (`title TEXT`, `size W H`, `damage X Y W H`, `fill 0|1`,
  * `cursor WORD`); EINVAL where the kernel does not know it. */
 static inline int tina_window_command(tina_window *window, const char *line) {

@@ -33,9 +33,11 @@ cher+c align center # centre
 cher+m align max # whole screen
 cher+Tab cycle # next window
 cher+q close # close window
-# place TITLE WORKSPACE: a window whose title begins with TITLE opens there.
+# place TITLE WORKSPACE: the first window whose title begins with TITLE opens there. popup TITLE:
+# such windows are popups (centred, unframed, on top), as a launcher is.
 place Ladybird 2
 place imgui-whitney 3
+popup enya
 # back KEY: a step back in the panel. panel left|right|top|bottom, panel-text PIXELS: the keys
 # panel. bar top|bottom: the bar's place. bar-clock FORMAT (strftime): its clock.
 back b

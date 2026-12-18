@@ -15,7 +15,7 @@ REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/adele/source.tar 7068f74461c48ad5cc2cf7eeec0e8ab9aebd341195e6466e60f5808566fe3cc3 /tmp/adele.tar
+SOURCE /dist/static/adele/source.tar b64d3542aca3d5a7a0e30ff2d5cb4f27bdf250140e34497fd53508afe3add092 /tmp/adele.tar
 SLOP tar -xf /tmp/adele.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/adele/stb_truetype.h
 SLOP CWD /tmp/adele cc -O2 -c -I . glyphs.c -o glyphs.o
@@ -35,3 +35,10 @@ FILE /home/dolly/.config/adele/config
     # the bottom.
     bar on
     tooltip on
+FILE /usr/share/applications/adele.desktop
+    [Desktop Entry]
+    Type=Application
+    Name=Files
+    Comment=Browse and pick files
+    Exec=adele
+    Categories=System;FileManager;

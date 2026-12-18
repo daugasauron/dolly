@@ -28,7 +28,7 @@ from tina import CLOSE, FRAME, KEY, POINTER, POLL_IN, PRESS, RELEASE, RESIZE, En
 from tina.directory import Directory, Entry, joined
 from whitney import Atlas, DrawList, Window, default_atlas
 
-comptime PIXELS = 16
+comptime PIXELS = 18
 comptime PAD = 10
 # The terminal's palette, RGBA words, red in the low byte.
 comptime GROUND: UInt32 = 0xFF262626
@@ -39,8 +39,6 @@ comptime QUIET: UInt32 = 0xFF77736C
 comptime FOLDER = ""
 comptime FILE = ""
 comptime MARK = ""
-comptime UNCHECKED = "☐"
-comptime CHECKED = "☑"
 
 
 @fieldwise_init
@@ -49,6 +47,7 @@ struct Button(Copyable, Movable):
     var key: String  # The key that does the same.
     var command: String  # Browser.command's.
     var lit: Bool  # Its state on: a search typed.
+    var check: Int  # A setting's checkbox before its label: 0 none, 1 off, 2 on.
 
 
 def settings() -> Tuple[Bool, Bool]:
@@ -327,17 +326,17 @@ struct Browser(Movable):
         """The bar's buttons at its left, and at its right: a command each, as its key does it."""
         var searched = self.searching or self.directory.query.byte_length() > 0
         var left: List[Button] = [
-            Button(String("up"), String("h"), String("up"), False),
-            Button(String("find"), String("/"), String("find"), searched),
-            Button((String(CHECKED) if self.directory.hidden else String(UNCHECKED)) + " hidden", String("."), String("hidden"), False),
+            Button(String("up"), String("h"), String("up"), False, 0),
+            Button(String("find"), String("/"), String("find"), searched, 0),
+            Button(String("hidden"), String("."), String("hidden"), False, 2 if self.directory.hidden else 1),
         ]
         if self.multiple:
-            left.append(Button(String("mark ", len(self.marked)) if self.marked else String("mark"), String("space"), String("mark"), False))
+            left.append(Button(String("mark ", len(self.marked)) if self.marked else String("mark"), String("space"), String("mark"), False, 0))
         if not self.picking:
-            left.append(Button(String("copy path"), String("y"), String("copy"), False))
+            left.append(Button(String("copy path"), String("y"), String("copy"), False, 0))
         var right: List[Button] = [
-            Button(String("pick") if self.picking else String("open"), String("enter"), String("enter"), False),
-            Button(String("cancel") if self.picking else String("quit"), String("q"), String("quit"), False),
+            Button(String("pick") if self.picking else String("open"), String("enter"), String("enter"), False, 0),
+            Button(String("cancel") if self.picking else String("quit"), String("q"), String("quit"), False, 0),
         ]
         return (left^, right^)
 
@@ -352,11 +351,29 @@ struct Browser(Movable):
         hints.append((String("q"), String("cancel") if self.picking else String("quit")))
         return hints^
 
+    def box(self) -> Int:
+        """A checkbox's side: most of a line."""
+        return self.line - 12
+
+    def button_width(self, button: Button) -> Int:
+        var checkbox = self.box() + self.cell if button.check else 0
+        return checkbox + (button.label.count_codepoints() + 1 + button.key.count_codepoints()) * self.cell + 20
+
     def button(mut self, mut list: DrawList, button: Button, x: Int) raises -> Int:
-        """A button at x on the bar, flat: its label, then its key in the accent; its width."""
-        var width = (button.label.count_codepoints() + 1 + button.key.count_codepoints()) * self.cell + 12
-        list.rect(Rect(x, 3, width, self.line - 6), ACCENT if button.lit else RAISED)
-        var pen = list.text(self.atlas, self.window.compositor, button.label, x + 6, self.ascent + 3, GROUND if button.lit else TEXT)
+        """A button at x on the bar, flat: a setting's checkbox (an outlined box, filled in the accent
+        where on), its label, then its key in the accent; its width."""
+        var width = self.button_width(button)
+        list.rect(Rect(x, 2, width, self.line - 4), ACCENT if button.lit else RAISED)
+        var pen = x + 10
+        if button.check:
+            var side = self.box()
+            var top = (self.line - side) // 2
+            list.rect(Rect(pen, top, side, side), TEXT)
+            list.rect(Rect(pen + 2, top + 2, side - 4, side - 4), RAISED)
+            if button.check == 2:
+                list.rect(Rect(pen + 4, top + 4, side - 8, side - 8), ACCENT)
+            pen += side + self.cell
+        pen = list.text(self.atlas, self.window.compositor, button.label, pen, self.ascent + 3, GROUND if button.lit else TEXT)
         _ = list.text(self.atlas, self.window.compositor, button.key, pen + self.cell, self.ascent + 3, GROUND if button.lit else ACCENT)
         self.pressed.append((Rect(x, 0, width, self.line), button.command))
         return width
@@ -374,7 +391,7 @@ struct Browser(Movable):
                 x += self.button(list, button, x) + 6
             var right = width - PAD
             for button in buttons[1]:
-                right -= (button.label.count_codepoints() + 1 + button.key.count_codepoints()) * self.cell + 12 + 6
+                right -= self.button_width(button) + 6
             for button in buttons[1]:
                 right += self.button(list, button, right) + 6
         # The folder's path, and what adele is doing; without the tooltip, the search or a note.

@@ -12,7 +12,7 @@ Usage: solo, until SIGTERM ends it.
 from held import Leases
 from pace import Pace
 from tina import (
-    DAMAGE, FOCUS, FRAME, GONE, KEY, NEW, POINTER, POLL_IN, RESIZE, SCROLL, SHOWN, Change, Manager, PollFd, Record,
+    CAPTURE, CAPTURED, DAMAGE, FOCUS, FRAME, GONE, KEY, MOTION, NEW, POINTER, POLL_IN, RESIZE, SCROLL, SHOWN, Change, Manager, PollFd, Record,
     poll, read_records,
 )
 from tina import TEXT as TEXT_RECORD
@@ -48,6 +48,7 @@ def main() raises:
     var fresh = False  # A surface just imported, shown once with no damage of the window's.
     var changes = List[Change]()
     var records = List[Record]()
+    var held = False  # The page holds the pointer for the window.
     print("solo:", width, "x", height)
     while True:
         var ready: List[PollFd] = [
@@ -69,7 +70,7 @@ def main() raises:
                     scale = record.scale()
                     if front != 0:
                         _ = manager.send(front, Record.of_resize(width, height, scale))
-                elif front != 0 and (record.type == KEY or record.type == TEXT_RECORD or record.type == POINTER or record.type == SCROLL):
+                elif front != 0 and (record.type == KEY or record.type == TEXT_RECORD or record.type == POINTER or record.type == SCROLL or record.type == MOTION or record.type == CAPTURE):
                     _ = manager.send(front, record.copy())
         changes.clear()
         manager.changes(changes)
@@ -97,8 +98,15 @@ def main() raises:
                     if windows[i].id == change.id:
                         windows[i] = Shown(change.id, change.width, change.height, change.cursor, change.surface)
         # The newest window: from its surface, imported (again when it is another), or at its size
-        # scanned out (again after it resized).
+        # scanned out (again after it resized); the pointer held for it while its cursor is `captured`.
         front = windows[len(windows) - 1].id if windows else UInt64(0)
+        var wants = front != 0 and windows[len(windows) - 1].cursor == CAPTURED
+        if wants != held:
+            try:
+                leases.input.relative(wants)
+                held = wants
+            except e:
+                print("solo: the pointer not held:", e)
         if front != 0 and windows[len(windows) - 1].surface != 0:
             ref shown = windows[len(windows) - 1]
             if presented != shown.surface or scanned != front or presented_size[0] != shown.width or presented_size[1] != shown.height:
@@ -133,7 +141,7 @@ def main() raises:
                     pass  # The display is not at its size yet (another lease over it): at the next change.
         if front != 0 and windows[len(windows) - 1].cursor != cursor:
             cursor = windows[len(windows) - 1].cursor
-            display.set_cursor(cursor)
+            display.set_cursor("hidden" if cursor == CAPTURED else cursor)
         if (damaged or fresh) and presented != 0:
             fresh = False
             try:
