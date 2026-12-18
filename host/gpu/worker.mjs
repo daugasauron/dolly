@@ -152,12 +152,15 @@ function display(shown) {
   intoCanvas(encoder, scope.own);
   device.queue.submit([encoder.finish()]);
 }
-// One frame per animation frame of the runtime Worker; a canvas no page shows waits for none.
+// One frame per animation frame of the runtime Worker; a canvas no page shows waits for none. A
+// scope shown SHOW_NEWEST (a window manager, which paces itself) has every present done at the frame:
+// the page shows its newest.
 async function show(scope) {
   while (scope.shows.length) {
     const wait = pageFrames && Atomics.waitAsync(pageFrames, 0, Atomics.load(pageFrames, 0));
     if (wait?.async) await wait.value;
-    scope.shows.shift()?.();
+    if (scope.newest) for (const shown of scope.shows.splice(0)) shown();
+    else scope.shows.shift()?.();
   }
 }
 // Firefox settles onSubmittedWorkDone and mapAsync when its queue next submits, or on a 100 ms
@@ -427,10 +430,12 @@ function hideSurface(scope) {
 }
 // SHOW: an offscreen surface shown on the page while its program asks (its window covers the
 // screen with nothing over it), over the display as an open surface is, its frames no longer kept
-// for READ; it is shown from its next frame, and hidden at once.
+// for READ; it is shown from its next frame, and hidden at once. SHOW_NEWEST: shown, its presents
+// done together at each page frame.
 function showOffscreen(request, scope) {
   const shown = u32(request.v, 32);
-  ensure(scope.offscreen && shown <= 1 && u32(request.v, 36) === 0, "SHOW needs an offscreen surface");
+  ensure(scope.offscreen && shown <= A.DOLLY_GPU_SHOW_NEWEST && u32(request.v, 36) === 0, "SHOW needs an offscreen surface");
+  scope.newest = shown === A.DOLLY_GPU_SHOW_NEWEST;
   if (shown) configureCanvas();
   if (!shown) hideSurface(scope);
   else if (!surfaces.includes(scope)) surfaces.push(scope);

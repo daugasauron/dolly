@@ -20,6 +20,7 @@
   (global (export "DOLLY_GPU_INFO") i32 (i32.const 6))
   (global (export "DOLLY_GPU_CAPABILITIES") i32 (i32.const 7))
   (global (export "DOLLY_GPU_SHOW") i32 (i32.const 9))
+  (global (export "DOLLY_GPU_SHOW_NEWEST") i32 (i32.const 2))
   (global (export "DOLLY_GPU_MAX_BINDINGS") i32 (i32.const 16))
   (global (export "DOLLY_GPU_MAX_COMMANDS") i32 (i32.const 1024))
   (global (export "DOLLY_GPU_FEATURE_LARGE_BATCH") i32 (i32.const 128))
@@ -195,7 +196,10 @@
   ;; after submit. No shader-selected network, host images or canvas handles.
   ;; SHOW[8]: u32 shown,reserved. An offscreen surface's frames go to the page while
   ;; shown is 1, as an open surface's do, over the display (its program's window
-  ;; covers the screen); none are kept for READ then. 0 keeps them again. EINVAL
+  ;; covers the screen); none are kept for READ then. 0 keeps them again. Shown
+  ;; SHOW_NEWEST (2), each present is done at the page's next frame with all before
+  ;; it, not one a page frame: a program that paces itself (a window manager) may
+  ;; present faster than the page shows, the page showing the newest. EINVAL
   ;; for a scope without an offscreen surface. Scope close and process exit end it.
   ;; WAIT body empty: queue completion, not packet admission. READ body: u64
   ;; mapped_buffer,relative_offset,bytes<=262144; buffer 0 is an offscreen
