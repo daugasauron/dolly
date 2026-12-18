@@ -1,6 +1,6 @@
 # Investigation: GPU-resident rendering, every surface and small buffer on the GPU, composed there and presented without a CPU round trip, on reusable Mojo kernels
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 170
 - TAGS: gpu,display,graphics,investigation,design
 
@@ -233,3 +233,7 @@ The comparison in question 3 weighs this, as (c) made concrete, against Wayland 
   rebuilds, the kernel library's shape, and the prototype's numbers are written here.
 - A recommendation follows: what to build, in which batch, and what not to.
 - The owner decides. The API's shape is the owner's decision (AGENTS.md).
+
+## Closed (18 December 2026, 18:59)
+
+Not done: the investigation is written; its next step is gpu-newest-frame and shared surfaces, which are under way.

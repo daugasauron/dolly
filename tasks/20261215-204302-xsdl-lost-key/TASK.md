@@ -1,6 +1,6 @@
 # A key typed into an X program can be lost under load (Xsdl's text gate)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 550
 - TAGS: input,x11,desktop,no-flaky-tests
 
@@ -67,3 +67,7 @@ Next, with exact commands (lane A stopped here; the tools are written):
    clients may) and logs each with its time, run in the desktop session beside the test. A key in
    its log that Ghostty did not type is Ghostty's; none is the X server's or Xsdl's. Or a debug line
    on Xsdl's two drop paths (`!typed`, `!code`), which needs an xorg-server build.
+
+## Closed (18 December 2026, 18:59)
+
+Not done: the X desktop is not the owner's environment (no X: aretha and cher), so its lost key is not pursued.

@@ -1,6 +1,6 @@
 # Ladybird on whitney: a Dolly frontend in place of Qt, no X
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 650
 - TAGS: ladybird,whitney
 
@@ -119,3 +119,7 @@ tina's calls): everything is there already but one thing.
 `ladybird` opens a page in a whitney window under wm (cher) and under solo, keys and the pointer
 work, Qt is not built for it; its browser test passes in Chrome and Firefox; key to light measured
 against the Qt build's.
+
+## Closed (18 December 2026, 18:59)
+
+Done: Ladybird runs on whitney under cher and solo, no Qt and no X, keys, pointer, clipboard, file inputs through adele and (18 December) a page's fullscreen; its test passes in both browsers on the GPU and the CPU. Its key-to-light figure against the Qt build was not taken: the owner's environment has no Qt or X.

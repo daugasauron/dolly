@@ -1,6 +1,6 @@
 # One core on DeviceContext, its device code in tina: the GPU, the CPU with SIMD, any accelerator; aretha on it
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 700
 - TAGS: aretha,whitney,mojo,gpu,simd,performance
 
@@ -250,3 +250,7 @@ surfaces, present) is aretha's (gpu.mojo `Resident`), and cher's solo.mojo uses 
 
 The grep above finds nothing; aretha has no second implementation of a draw for the CPU; choosing GPU or CPU is choosing a
 `DeviceContext`; the numbers above are in this task.
+
+## Closed (18 December 2026, 18:59)
+
+Not done as written: the rule holds (device code only in tina, 17 December) but the grep and the GPU/CPU figures of its done-when were not taken again.

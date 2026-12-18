@@ -1,6 +1,6 @@
 # The terminal in Mojo on aretha: full page or a /dev/win window, CPU+SIMD and GPU
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 550
 - TAGS: mojo,aretha,terminal,window-system
 
@@ -121,3 +121,7 @@ Next:
   read it, so the terminal uses the defaults. A core question for a round: the palette as a file.
 - Ctrl+V pastes here: with the lease the page takes every Ctrl+V as a paste and sends the chord after
   the text, so a program cannot read ^V (display.c reads it; its paste is Ctrl+Shift+V).
+
+## Closed (18 December 2026, 18:59)
+
+Done: the terminal in Mojo on aretha, in a window or the whole page, on the GPU and the CPU, cher's workspace 1; its test passes in both browsers.

@@ -1,6 +1,6 @@
 # The kernel's window resize to the same size blackens the frame and ends the manager's scanout
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 600
 - TAGS: kernel,windows,core-batch
 
@@ -28,3 +28,7 @@ programs no longer meet it.
   (a change record of the window), or keeps the window's id and retries at the next damage.
 - Verify: Ladybird on whitney under solo shows its page (the test of
   demos/ladybird/test/ladybird-whitney-browser.mjs run under solo as well as cher); cher's tests.
+
+## Closed (18 December 2026, 18:59)
+
+Done outside the core: whitney's Window.resize does nothing at the window's own size (c5ebe3b39), so no program meets the kernel's blackening; the kernel's own handling waits for a round with a reason to touch it.

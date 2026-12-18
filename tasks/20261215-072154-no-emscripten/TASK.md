@@ -1,6 +1,6 @@
 # No Emscripten: the kernel built by Dolly's own compiler, with Dolly's own filesystem
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 600
 - TAGS: core,kernel,bootstrap,filesystem,0.1.11
 
@@ -389,3 +389,7 @@ file call in process-kernel.c, system-snapshot.c and the snapshot module rewritt
 3. `--dolly-kernel` and `Dollyfile-kernel`; the seed kernel pin; build.sh without the
    container's link. Done when a kernel built inside Dolly passes step 2's tests.
 4. The core round (two passes), alone or with steps 4 and 5.
+
+## Closed (18 December 2026, 18:59)
+
+Done in part: step 2 is in main (the kernel by Dolly's compiler, its own filesystem). Left, not planned now: Zig's -U__EMSCRIPTEN__ after Zig 0.17.1's patches, then Emscripten's upstreams entry.

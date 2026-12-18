@@ -1,6 +1,6 @@
 # The whitney path's baseline: the drag on the screen, the counts per frame, the time of each stage
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 647
 - TAGS: cher,whitney,aretha,performance
 
@@ -83,3 +83,7 @@ Each count is taken twice. Every number names tree, browser, display and load.
 
 The table and the four verdicts are in this task; the order of the next tasks is written in
 `tasks/20261216-235134-cher-native-feel`'s State; the moot ones are closed.
+
+## Closed (18 December 2026, 18:59)
+
+Done: the baseline is tasks/20261217-003101-feel-harness's table, and the comparisons after the merge and after cher's pacing are tasks/20261218-110117-gpu-newest-frame's. Its later steps went into cher-pace and gpu-newest-frame.

@@ -1,6 +1,6 @@
 # Firefox: its parent process runs away under load (36 GB in a render, 10.6 GB at boot): gpu@0's unbounded writes
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
 - TAGS: bug,demo
 
@@ -108,3 +108,7 @@ Queued, not run (lane A stopped; the GPU on :151 under work/gpu-151.lock):
 2. The starved planner runs (lane B and the planner told first):
    `bash /home/daug/dev/dolly/work/lanea-pkgs/flood/starve-hp.sh OUT 8` (8 busy loops at nice 10 on CPUs 8-15, the browser at nice 19) with and without
    f1c34dafb (checkout test/displayed-on-11q or fix/clipboard-verdict), the parent's RSS in OUT.
+
+## Closed (18 December 2026, 18:59)
+
+Not done: Firefox's own; the finding is above.

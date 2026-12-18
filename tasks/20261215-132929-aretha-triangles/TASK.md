@@ -1,6 +1,6 @@
 # aretha: textured triangles, for ImGui and toolkit-style renderers
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 400
 - TAGS: aretha,mojo,gpu
 
@@ -58,3 +58,7 @@ against 33 (tasks/20261216-235134-cher-native-feel); the browser test on the GPU
 | Firefox | 11.57 ms | 11.86 ms |
 
   On par. The GPU path (the window a shared surface) is to be measured once a GPU browser may run.
+
+## Closed (18 December 2026, 18:59)
+
+Done: aretha draws textured triangles (aretha/draws.mojo), on which whitney's ImGui backend and its text are drawn.

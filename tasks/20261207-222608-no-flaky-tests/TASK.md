@@ -1,6 +1,6 @@
 # No flaky tests: the GPU stage and the suites pass every run, and the GPU stage takes far less time
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 250
 - TAGS: tests,gpu,0.1.11
 
@@ -206,3 +206,7 @@ December, between rounds 16d and 16e.
 The gpu stage again (round16f, 03:16 to 04:10): 36 of 36 passed. The verdict wanted one chain (seed to
 suites had run on 9ceaa4090), so seed to suites ran again on 8167f3756 (round16g, all passed); verdict
 passed at 04:59 (06:26: merged into main, ede63fca2).
+
+## Closed (18 December 2026, 18:59)
+
+Done for round 16: every failure of its stages was fixed and the verdict passed (8167f3756); a flaky test found later gets its own task.

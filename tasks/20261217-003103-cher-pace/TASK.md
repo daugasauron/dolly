@@ -1,6 +1,6 @@
 # cher's pacing: one frame drawn and one composed for each frame the page shows
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 646
 - TAGS: cher,performance
 
@@ -67,3 +67,7 @@ step, and only if N3 misses its target after this one.
 
 The two ratios are 1.0 within 5% in both browsers, the tests above pass 10 of 10, and the
 harness's table before and after is in this task.
+
+## Closed (18 December 2026, 18:59)
+
+Done: cher presents one frame at a time, its windows told FRAME when the page shows it (a054309b0); input to photon 27.6 ms in Firefox and 50.4 in Chrome, the table in tasks/20261218-110117-gpu-newest-frame, whose SHOW_NEWEST (next round) gives back Firefox's smoothness.

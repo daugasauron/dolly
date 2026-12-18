@@ -1,6 +1,6 @@
 # gpu-window keeps 1280 by 720 under a manager that resizes it (the owner's F3 in the cher try-it)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 300
 - TAGS: sdl2,gpu,cher,demos
 
@@ -32,3 +32,7 @@ feature/aretha-sdl f7755a396: on SDL_WINDOWEVENT_SIZE_CHANGED gpu-window closes 
 the new size, and records and reports at it (the X desktop test's 1280x720 stays: nothing resizes it
 there). Compiles (gcc -Wall -Wextra). Unverified: the surface under aretha and the first frame after a
 resize, on round 16's images.
+
+## Closed (18 December 2026, 18:59)
+
+Carried by feature/tina-library (gpu-window's resize, f7755a396), unverified until its round (tasks/20261216-232328-tina-library).

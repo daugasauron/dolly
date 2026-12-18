@@ -1,6 +1,6 @@
 # Every upstream program at its latest version, unless a pin has a real reason
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 285
 - TAGS: upstreams,ports,0.1.11
 
@@ -141,3 +141,7 @@ rust-v0.175.0), Ladybird (commit 48f845b3b4c2; upstream 2026.50.0, 8 December).
 | Upstream | Pinned | Latest | Verdict |
 | --- | --- | --- | --- |
 | Pi (`@earendil-works/pi-coding-agent`, with pi-agent-core and pi-ai) | 1.0.3 | 1.8.0 (npm, 3 December) | Updated on `feature/pi-audit-2` (f0976f30d): `package.json` and the lock, `demos/pi/Dollyfile-pi`. It needed two things of Janis, `readline/promises` and `FileHandle.createReadStream` (Pi's read tool); then `demos/pi/test` 6 of 6 in Chrome and Firefox, and Pi on the desktop ran the Opus re-check of the pi-fable-audit task. Its catalog knows claude-fable-5-2 and claude-opus-5-5. Its npm tree (the inventory's 120 rows) is the lock's for 1.8.0. |
+
+## Closed (18 December 2026, 18:59)
+
+Not done as a whole: the table above is the state; each update now goes with the change that needs it.

@@ -1,6 +1,6 @@
 # sendmail: send email from Dolly through a mail provider's HTTPS API over http@0 (JMAP, Gmail API, Microsoft Graph)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 230
 - TAGS: commands,http,network,programs
 
@@ -99,3 +99,7 @@ Next: step 3, `sendmail -t` over JMAP with a token file, its fixture test.
 - The test passes 10 of 10 alone per browser.
 - docs say how to configure it.
 - No new browser authority.
+
+## Closed (18 December 2026, 18:59)
+
+Not done as written: the package is built (demos/sendmail) and in the site's images; its 10 runs and its docs line were not confirmed.
