@@ -1,5 +1,9 @@
 # The palette's yellow turns blue for a while, back after a click (several demos)
 
+- STATUS: CLOSED
+- PRIORITY: 450
+- TAGS: display,gpu,colour,owner
+
 ## Firefox's own bug (17 December 2026, 19:18)
 
 The owner, 18:53: "the yellow/blue flicker thing happens A LOT in firefox. There is a bug somewhere."
@@ -43,10 +47,6 @@ Firefox prefers bgra8unorm. The owner: not a focus; parked.
 So the swap is most likely the browser's compositing of an inactive window (an rgba/bgra mix-up on
 one path), which needs the owner's browser to see. Next: which browser and version, and whether the
 whole canvas swaps or one part.
-
-- STATUS: CLOSED
-- PRIORITY: 450
-- TAGS: display,gpu,colour,owner
 
 The owner, 16 December 2026: "Sometimes the yellow color turns blue for a bit, and then goes back to
 yellow after a click. I think ive seen similar behavior in other demo images as well." Clearest in the
