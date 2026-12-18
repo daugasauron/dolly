@@ -131,3 +131,26 @@ stage (the core GPU tests passed in 171 s). On fix/round19-suites (work/round19-
 Next, once the GPU stage ends: the fixes onto round/19; amy-gui, desktop and cher rebuilt; the
 calibration; each changed test 10 times alone (spread over :148-:150), threads 10 times; then the
 round again from seed (its images from cache).
+
+## The fixes' runs (19 December, 06:50)
+
+On round/19 after the round (fixes merged c6812f48e; amy-gui 0817d63e2: the package the search names
+exactly comes first, / selects the search's text; the tests name a package and click its row's
+button, amyPick, as a person does: a typed Enter left IceWM's focus on amy-gui when the program's
+window mapped). Each 10 times alone in five lanes (build/10x-fixes, -2, -3):
+- passed: threads 10/10 (so round 19's timeout was the suites' load), desktop-packages 10/10,
+  desktop-category-apps on the GPU 10/10, desktop-donna 10/10, ladybird-whitney 3/3, desktop-blender
+  10/10 with Enter (then once failed in Firefox under five lanes; again 10 alone now).
+- fixed and again: desktop-browser (amy-gui read from the display's pixels: its page shows the frame
+  at 0.8; galculator's window, which the install opens, up before the copy).
+- running: desktop-category-apps without a display, desktop-xonotic and -zero-ad 3 each.
+- not understood: desktop-games' turn. A 40-pixel move turns ClassiCube's view 5 to 10 pixels in
+  Chrome and Firefox (26 to 34 in every round before, 11 of them), alone at load 1, whether
+  ClassiCube opens from amy-gui or from the desktop's launcher. Since round 16 the X desktop's code
+  is unchanged (demos/x11, kernel, libc, programs, page, host/input and host/display untouched;
+  aretha.h's two constants; gpu@0's Worker changed only for SHOW_NEWEST surfaces, which only MAX's
+  runtime asks for; SDL's change is its window path, which the X server does not take, DOLLY_WINDOWS
+  unset there); the displays (Xvfb since 5 and 10 December), Chrome (156.0.8078.47) and the GPU
+  driver (580.196.07) are the same. What differs is the images, every one rebuilt on the new seed.
+  Next: the same test on round 16's images (night-1201's dist no longer has them: a build of the
+  desktop image at 8167f3756 in a scratch tree), to tell the images from the rest.
