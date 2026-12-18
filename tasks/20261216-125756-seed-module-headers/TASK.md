@@ -13,6 +13,13 @@ tina-library, terminal-at-open (feature/terminal-at-open, work/seed-headers: its
 tasks/20261216-125756-module-free-bases) and cmake-pthread: merge main into it, then its "Check before the
 round" again (build:runtime twice, the byte-identical images, the seed test), then step 4 and 5.
 
+Merged ahead (21:22), git only, nothing built: main into fix/seed-module-headers (93803eb15, work/
+seed-module-headers; aretha-abi.h regenerated for tonight's aretha.h: digest f6b3189b, abi.mjs gains
+MOTION and CAPTURE; pins 1970e95b3), and that into feature/terminal-at-open (1f5508406, work/
+seed-headers: main's recipes, each image's `INSTALL /Dollyfile-display` dropped as the branch drops
+it, cher-cpu's too; the import line of build-system-snapshot.mjs combined; dollyfile-graph,
+host-modules and tina tests pass). tina-library's port is its task's (not merged: it needs this seed).
+
 ## State (17 December 2026, 05:22)
 
 Steps 1 and 2 done on fix/seed-module-headers (off round/seed-10 at 7980383f4), checked as "Check
