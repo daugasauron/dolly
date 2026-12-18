@@ -6,8 +6,8 @@ REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
 # Cython, which compiles NumPy's and pandas' extensions, from the wheel PyPI publishes.
-FROM /demos/tools/Dollyfile-tools-build d17628051cb2e9c28750abb981d706a7ffe4bcd0a8057cae192418e552a5070c
-INSTALL /demos/python/Dollyfile-python 8e290e56adc63b27a441f9aded7cf0145f3990863fec89b14d8b892dbcfa6255
+FROM /demos/tools/Dollyfile-tools-build 54894e072c9da6164c12bd8fc3d96b40262e574e7e084afb73ee0d49c3eba599
+INSTALL /demos/python/Dollyfile-python 404a350c3d3a8552ffca4cd207763549e2ad260dfb387959928a15e2ba51c870
 REQUIRES TOOL pip
 
 SOURCE /dist/static/python-data/cython-3.3.2-py3-none-any.whl 93ebae3f7d1cd0ce5e49cdc8df2e83c54596fe2f1971767738efb78f43e4032b /tmp/cython-3.3.2-py3-none-any.whl

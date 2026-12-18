@@ -9,7 +9,7 @@ REQUIRES HOST runtime@0
 # installs neither. It has no playback backend: a program renders through a
 # loopback device and plays the samples itself (<dolly/audio.h>, audio@0), as
 # 0 A.D. does, so the library asks for no host module.
-FROM /demos/cmake/Dollyfile-cmake-build ba8a83280c5859de9a5383b424947d5a5588c0385d598e3d9d7d61149bfad2fc
+FROM /demos/cmake/Dollyfile-cmake-build d83ffe7633e286f33a52ab045d14534169e30027938658dfaf5deefc6f63a180
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES LIB c++

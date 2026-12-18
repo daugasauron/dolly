@@ -152,9 +152,9 @@ ENTRY /bin/slop
 
 test("images separate reusable toolchains and packages from applications", async () => {
   const core = {
-    "system-build": [], zlib: ["system-build"], curl: ["system-build"], gzip: ["system-build", "zlib"],
+    "system-build": [], zlib: ["system-build"], curl: ["system-build", "libdolly-http"], gzip: ["system-build", "zlib"],
     "zig-build": ["system-build"], "ghostty-build": ["zig-build", "libdolly-display", "libdolly-input"], display: ["ghostty-build"],
-    vi: ["system-build", "gzip"], git: ["system-build", "zlib", "vi"], "git-http": ["system-build", "zlib", "curl"],
+    vi: ["system-build", "gzip"], git: ["system-build", "zlib", "vi"], "git-http": ["system-build", "zlib", "libdolly-http", "curl"],
     "system-tools": ["system-build", "zlib", "gzip", "vi", "git", "display"],
     system: ["system-tools", "session-recover", "tzdata", "core", "make", "cc", "posix", "ninja",
       "libdolly-display", "libdolly-input", "libdolly-threads"],

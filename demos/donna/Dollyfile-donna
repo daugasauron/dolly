@@ -12,10 +12,10 @@ REQUIRES HOST threads@0
 # from its sources and vendored crates, offline, and links GTK 4 from gtk-build. donna run IMAGE
 # opens a nested Dolly session in a GTK window on the X server DISPLAY names (the desktop's); its
 # images are amy's server's unless --images names another.
-FROM /demos/gtk/Dollyfile-gtk-build 37ec9a3a4b27b190332436910abee9bddc0bdf55848f806493c3855e0ec814e2
+FROM /demos/gtk/Dollyfile-gtk-build 1b4c581f03a947189a26d9384edf6cd5a6a7b313153aa926234933e8c8360e55
 # What GTK reads as it starts, fontconfig's configuration among it, and the licences of its libraries.
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 0f91bf0f3195b72bfaecd89c894ae9e4c37eae4f8693661ded326db66d4ca612
-USE /demos/rust/Dollyfile-cargo c6f00089e92160e48a52333e6e5867cf03c2bd79a0dcaae3064d307bfc3f3fc8
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 5c8f7ec8ce895932d52c6c70f9547afd2646059f20cfb3c67aa936dc502c49d9
+USE /demos/rust/Dollyfile-cargo be8e050ab85706636413d26ef9d893ca0ae29df40a1c5fd7e5f8fd9aacea4f17
 REQUIRES TOOL cargo
 REQUIRES TOOL pkg-config
 REQUIRES TOOL wasm-opt

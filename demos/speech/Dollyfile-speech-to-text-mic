@@ -10,7 +10,7 @@ REQUIRES HOST threads@0
 INSTALL /Dollyfile-core 05287b61b25d6e46ab1faf80110a0b6ff4e0ca37f62580c9dcd21b7bdfe4822f
 INSTALL /Dollyfile-posix 598b8c267734a26eb9d5c7212b4a058f7e56b807fdec2e33362bd059675cc82a
 INSTALL /Dollyfile-display 3d87c47fba7b89cba3a9d291fea83bb42747e0f78fa05275df0dc74e43d36970
-INSTALL /demos/speech/Dollyfile-speech-to-text ca719939cefbb64cf666929f25adee16da2b38041ce2b985985e967fe4c8be59
+INSTALL /demos/speech/Dollyfile-speech-to-text 871304c6369c7abcf0aa1bbe253a610cb46b4034bcc0742f9609dfd2b0a7793a
 
 FILE /etc/dolly/init.slop
     /bin/foreground -i /usr/bin/speech-to-text
