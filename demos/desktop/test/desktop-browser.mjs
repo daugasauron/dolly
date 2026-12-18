@@ -34,7 +34,7 @@ const terminal = [8, 50, 780, 560], terminalButton = [573, 11], packages = { x: 
 // row's name, the names below it, and the first row's remove button once its package is installed.
 const amy = [packages.x + 24, packages.y + 21], search = [packages.x + 350, packages.y + 21];
 const first = [packages.x + 40, packages.y + 100, 195, 30], below = [packages.x + 40, packages.y + 136, 195, 380];
-const remove = [packages.x + 787, packages.y + 115];
+const remove = [packages.x + 765, packages.y + 117];
 // Where IceWM puts the file manager's window, its menu bar among them.
 const filesMenus = [900, 380, 700, 200];
 // Pixels of the frame's box near the colour [r, g, b], within a distance of tolerance.
