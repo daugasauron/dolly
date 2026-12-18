@@ -358,6 +358,9 @@ fn style() void {
 }
 
 var search: [128:0]u8 = @splat(0);
+// Enter in the search: the package named so, else the first shown, is installed, or opened once
+// installed.
+var entered = false;
 var installed_only = false;
 var windowed_only = false;
 
@@ -403,7 +406,7 @@ fn icon(texture: ?*c.SDL_Texture, side: f32) void {
 
 // A package's row: its icon, its name (in the accent once installed) and what it is, then what can
 // be done: open what it brought, install or remove; while amy works on it, what amy is doing.
-fn row(package: Package, entry: ?Entry, index: usize) void {
+fn row(package: Package, entry: ?Entry, index: usize, act: bool) void {
     c.igTableNextRow(0, 0);
     _ = c.igTableNextColumn();
     icon(if (entry) |e| e.icon else iconOf(package.name), 22);
@@ -420,7 +423,17 @@ fn row(package: Package, entry: ?Entry, index: usize) void {
         _ = c.igButton(fetched() orelse if (package.installed) "removing" else "installing", .{ .x = 140, .y = 0 });
         return;
     }
-    if (package.installed and (entry != null or package.applications.len > 0)) {
+    const openable = package.installed and (entry != null or package.applications.len > 0);
+    if (act and busy == null) {
+        if (openable) {
+            if (entry) |e| open(e) else start(package.applications[0].exec);
+        } else if (!package.installed) {
+            open_after = std.heap.c_allocator.dupe(u8, package.name) catch null;
+            change("install", package.name);
+            return;
+        }
+    }
+    if (openable) {
         if (c.igButton("open", .{ .x = 56, .y = 0 })) {
             if (entry) |e| open(e) else start(package.applications[0].exec);
         }
@@ -442,17 +455,46 @@ fn listView() void {
     c.igTableSetupColumn("name", c.ImGuiTableColumnFlags_WidthFixed, 170, 0);
     c.igTableSetupColumn("description", c.ImGuiTableColumnFlags_WidthStretch, 1, 0);
     c.igTableSetupColumn("actions", c.ImGuiTableColumnFlags_WidthFixed, 144, 0);
-    if (choice >= 0) {
-        for (categories[@intCast(choice)].entries, 0..) |entry, index| {
-            const package = find(entry.package) orelse continue;
-            if (shown(package)) row(package, entry, index);
-        }
-    } else {
-        for (packages, 0..) |package, index| {
-            if (shown(package)) row(package, null, index);
+    const target = if (entered) enteredName() else null;
+    entered = false;
+    // The package the search names exactly comes first, then the others in their order.
+    const wanted = std.mem.sliceTo(&search, 0);
+    for ([_]bool{ true, false }) |exact| {
+        if (choice >= 0) {
+            for (categories[@intCast(choice)].entries, 0..) |entry, index| {
+                const package = find(entry.package) orelse continue;
+                if (shown(package) and std.mem.eql(u8, package.name, wanted) == exact)
+                    row(package, entry, index, target != null and std.mem.eql(u8, package.name, target.?));
+            }
+        } else {
+            for (packages, 0..) |package, index| {
+                if (shown(package) and std.mem.eql(u8, package.name, wanted) == exact)
+                    row(package, null, index, target != null and std.mem.eql(u8, package.name, target.?));
+            }
         }
     }
     c.igEndTable();
+}
+
+// Enter's package: the one shown whose name is the search, else the first shown.
+fn enteredName() ?[]const u8 {
+    const wanted = std.mem.sliceTo(&search, 0);
+    var first: ?[]const u8 = null;
+    if (choice >= 0) {
+        for (categories[@intCast(choice)].entries) |entry| {
+            const package = find(entry.package) orelse continue;
+            if (!shown(package)) continue;
+            if (std.mem.eql(u8, package.name, wanted)) return package.name;
+            if (first == null) first = package.name;
+        }
+    } else {
+        for (packages) |package| {
+            if (!shown(package)) continue;
+            if (std.mem.eql(u8, package.name, wanted)) return package.name;
+            if (first == null) first = package.name;
+        }
+    }
+    return first;
 }
 
 // The strip's switches, on as many lines as they take: a switch beside the last where it fits.
@@ -489,7 +531,9 @@ fn frame() void {
     _ = c.igBegin("amy", null, c.ImGuiWindowFlags_NoDecoration | c.ImGuiWindowFlags_NoMove | c.ImGuiWindowFlags_NoSavedSettings |
         c.ImGuiWindowFlags_NoBringToFrontOnFocus);
     // Every command has a key, outside the search field: arrows move between the buttons, Enter
-    // presses one; c and a the two views, / the search, i installed only, q quits.
+    // presses one; c and a the two views, / the search, i installed only, w those with windows, q
+    // quits. In the search,
+    // Enter installs the package named so (else the first shown), or opens it once installed.
     const typing = c.amy_gui_typing();
     const pressed = struct {
         fn key(k: c.ImGuiKey) bool {
@@ -500,6 +544,7 @@ fn frame() void {
         if (categories.len > 0 and pressed(c.ImGuiKey_C)) choice = if (choice + 1 < @as(isize, @intCast(categories.len))) choice + 1 else -1;
         if (pressed(c.ImGuiKey_A)) choice = -1;
         if (pressed(c.ImGuiKey_I)) installed_only = !installed_only;
+        if (pressed(c.ImGuiKey_W)) windowed_only = !windowed_only;
         if (pressed(c.ImGuiKey_Q)) quit = true;
     }
     c.igAlignTextToFramePadding();
@@ -507,7 +552,7 @@ fn frame() void {
     c.igSameLine(0, -1);
     c.igSetNextItemWidth(c.igGetContentRegionAvail().x);
     if (!typing and pressed(c.ImGuiKey_Slash)) c.igSetKeyboardFocusHere(0);
-    _ = c.igInputTextWithHint("##search", "search", &search, search.len + 1, 0, null, null);
+    if (c.igInputTextWithHint("##search", "search", &search, search.len + 1, c.ImGuiInputTextFlags_EnterReturnsTrue | c.ImGuiInputTextFlags_AutoSelectAll, null, null)) entered = true;
     if (chip("all", choice < 0, true)) choice = -1;
     if (chip("installed", installed_only, false)) installed_only = !installed_only;
     if (chip("apps", windowed_only, false)) windowed_only = !windowed_only;
@@ -517,7 +562,7 @@ fn frame() void {
     c.igSeparator();
 
     // The keys beside the status where both fit, on a line of their own where not.
-    const keys = "/ search  c category  a all  i installed  arrows enter  q quit";
+    const keys = "/ search, enter its first  c category  a all  i installed  w apps  arrows enter  q quit";
     const status: [*:0]const u8 = &status_line;
     const keys_width = c.igCalcTextSize(keys, null, false, -1).x;
     const beside = c.igCalcTextSize(status, null, false, -1).x + keys_width + 24 < c.igGetContentRegionAvail().x;
