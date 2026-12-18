@@ -115,3 +115,19 @@ failures so far, and what each needs:
 - threads-browser.mjs: Chrome past its 120 s deadline (55 to 84 s in round 16's suites, beside the
   other tests); nothing tonight touched threads. 10 runs alone after the round.
 - interview-browser.mjs: 77, skipped (its site is built apart), as before.
+
+## The suites' verdict and the fixes (19 December, 04:33)
+
+The suites stage failed at 04:29 (43 min) on the four causes above; the round goes on with its GPU
+stage (the core GPU tests passed in 171 s). On fix/round19-suites (work/round19-fixes), unbuilt:
+- 491bfabac: ladybird-whitney-browser.mjs in the GPU stage's list, and the source test that keeps
+  every demo test asking for a GPU window there.
+- 5835a7d53: amy-gui's search takes Enter (the package named so, else the first shown: installed
+  and opened, or opened once installed) and w toggles the apps switch, every command with a key.
+  The eight desktop tests that clicked the old tiles (desktop, -packages, -category-apps, -blender,
+  -xonotic, -zero-ad, -games, -donna) use gpu-desktop.mjs's amyShown and amyEnter; desktop-browser
+  counts three galculators (the install opens it). Its field, first row and remove button come
+  from amy-gui's metrics, to calibrate from a screenshot.
+Next, once the GPU stage ends: the fixes onto round/19; amy-gui, desktop and cher rebuilt; the
+calibration; each changed test 10 times alone (spread over :148-:150), threads 10 times; then the
+round again from seed (its images from cache).
