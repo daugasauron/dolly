@@ -22,7 +22,7 @@ INSTALL /Dollyfile-libdolly-audio ec6c9d69ed71fc8ed3df3d2cdf6fcd1d24e3a518667ec6
 INSTALL /Dollyfile-libdolly-touch 63f8ffef7f4e8630f986c54d2abf116d69aa428d041b5d8ccec5dc05abe2b916
 INSTALL /Dollyfile-libdolly-display 3fa467515d7c53e8f23da1791dbd416d2547c918ba1ebd45c6ea6148c96e9918
 INSTALL /Dollyfile-libdolly-input 87b92cf9d6a36f28acc3373232b03947577c59a8942796e106e669f14e47d987
-INSTALL /demos/tina/Dollyfile-tina 7e0b4cba789d54eb0103846ccb165bb4f7d1a7d6b820061bb95fdb6efde7923b
+INSTALL /demos/tina/Dollyfile-tina e3b376583f9ab0417e027ac9e76b6863b116a335c637533ca1c2ecbeee31a29b
 INSTALL /demos/x11/Dollyfile-x11-libs ccd1afb815f5e86a5f907d07c299f5b03d830a640bdf81a1a26f316324d5c76b
 REQUIRES HEADER libc
 REQUIRES HEADER display
@@ -38,7 +38,7 @@ REQUIRES TOOL cp
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/sdl2/source.tar c62ef16079335491eb76deaf72157ddcef3cd55d52e3431675880c5b9d817174 /tmp/sdl2/source.tar
+SOURCE /dist/static/sdl2/source.tar a3cae3f8ac31da6392a8c61c455f8afc9a348c5be73d8a1c3a07e796e7a6cdf8 /tmp/sdl2/source.tar
 SLOP tar -xf /tmp/sdl2/source.tar -C /
 SLOP cmake -S /tmp/sdl2/source -B /tmp/sdl2/build \
   -DCMAKE_SYSTEM_NAME=Dolly -DCMAKE_SYSTEM_PROCESSOR=wasm64 -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \

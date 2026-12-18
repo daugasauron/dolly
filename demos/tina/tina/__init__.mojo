@@ -21,8 +21,9 @@ from .files import (
     APPEND, CLOSE_ON_EXEC, CREATE, NONBLOCK, POLL_HANG_UP, POLL_IN, POLL_OUT, READ, READ_WRITE, TRUNCATE, WRITE,
     File, PollFd, poll,
 )
-from .processes import Ending, Keyboard
+from .processes import Ending, Keyboard, Told
 from .windows import (
-    CLOSE, CONTROL, DAMAGE, DROPPED, FOCUS, FRAME, GONE, KEY, MOVE, NEW, POINTER, PRESS, PRIMARY, RELEASE, REPEAT,
-    RESIZE, SCROLL, SHOWN, STATE, TEXT, Change, Manager, Record, Sent, Space, Window, change, read_records, space,
+    CAPTURE, CAPTURED, CLOSE, CONTROL, DAMAGE, DROPPED, FOCUS, FRAME, GONE, KEY, MOTION, MOVE, NEW, POINTER, PRESS,
+    PRIMARY, RELEASE, REPEAT, RESIZE, SCROLL, SHOWN, STATE, TEXT, Change, Manager, Record, Sent, Space, Window, change,
+    read_records, space,
 )

@@ -1,15 +1,21 @@
 # The minimal desktop: a window is pixels, events and a size; everything else is a manager's policy or a convention
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 600
 - TAGS: design,desktop,display,window-system,mojo,aretha
 
-## State (15 December 2026, 13:54)
+## State (16 December 2026, 22:03)
 
-A design audit, no code. The full document is `work/desktop-design-2026-12-15.md` on the machine
-that wrote it (audit tables, the contract with every file, line and record, the Mojo layers). This
-task holds its summary, the plan and the owner's questions. Waiting for the owner on Q1 to Q8;
-nothing is built.
+The design audit below stands as the contract's reasoning (v0, the eight changes, the owner's
+questions). What it calls "Where things live" is replaced by the owner's decisions of 16 December,
+in `tasks/20261216-124202-modular-host-modules` (Names): the window system is the host module
+aretha@0 (`host/aretha/`, no longer `kernel/windows.c`), its protocol is one header
+(`<dolly/aretha.h>`), the bindings every program needs are tina (C and Mojo), whitney is what apps
+draw with and cher is the managers. The code since the audit (the Mojo managers, tina, whitney,
+spaces, `surface HANDLE`) is on round/seed-10 and feature/cher-day. Still open here: the owner's
+Q1 to Q8, and the contract written into docs/display.md, which
+`tasks/20261216-125756-aretha-module` starts (it adds `/dev/win/space`). The full document is
+`work/desktop-design-2026-12-15.md` on the machine that wrote it.
 
 ## The owner (15 December 2026)
 
@@ -19,6 +25,24 @@ like something I just don't want, but copy paste is essential." Then: "a home bu
 is just a program that gets rendered. Then whatever window manager will handle that. It has no
 business in the kernel. ... One of the main points is that the same code can be used across devices
 (phone/PC/other?)." On Mojo: "I really believe in Mojo, and having a reusable mojo library."
+
+More of the owner's, on the end state and the names:
+- 15 Dec 04:32: "With whitney and aretha, what layers are missing to get a 'desktop experience'
+  similar to X11/wayland?"; 12:54: "I'm kind of hoping to get some slimmed down version of the
+  current desktop. So kinda native alternative to X11. The questions then would be how cher
+  orchestrates the layout etc."
+- 15 Dec 04:48: the reusable Mojo library is called tina; 08:09: "the app that uses these new
+  libraries (the basic window manager or whatever) to be called cher, so replace windows/windwos-phone
+  with cher and cher-phone"; 08:11: "Keep the unix philosophy in mind."
+- 16 Dec 12:28: "aretha whitney and cher are related enough that tina should be used to reconcile
+  heavily across all of them. Then they are just the implementation. Of course tina should only
+  contain library functions/structures that make sense to have in a library".
+- 16 Dec 21:23 (decided, then lost and asked again on 17 Dec): the desktop's window manager program
+  is cher itself; "wm" is not used any more.
+- 17 Dec: cher is the terminal on workspace 1 and a browser (Ladybird on whitney) on 2, nothing of
+  SDL or X (tasks/20261216-235134-cher-native-feel, -122005-ladybird-on-whitney); every device
+  path is tina's, aretha, whitney and cher assume no device (tasks/20261217-005156-aretha-one-core);
+  every shortcut from the leader, drilled down, no F-keys (the setup below keeps its workspaces).
 
 ## Verdict
 
@@ -351,3 +375,7 @@ frame stays resident, a switch redraws nothing); Alt+1..4 reach tmux untouched, 
 frame key to light; a small top bar program (load and the like); workspaces and bindings in a dotfile.
 Browser keys to check per browser: F1 (help), Alt+1..8 (Chrome's tabs on Linux), fullscreen with Keyboard
 Lock (Chrome).
+
+## Closed (18 December 2026, 18:59)
+
+Done as cher: a window is pixels, events and a size (aretha@0, in the kernel's open hooks), and everything else is cher's policy or a convention (tina, the keys file).

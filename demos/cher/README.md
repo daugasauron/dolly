@@ -4,14 +4,18 @@ Windows as files: aretha@0's `/dev/win` (`host/aretha`) holds each window's pixe
 events, and a window manager, an ordinary program, shows them. The managers are in Mojo, on
 [aretha](../aretha) (the pixels, on the GPU or the CPU) and [tina](../tina) (Dolly's files), and only
 manage windows:
-- [`wm.mojo`](wm.mojo), a desktop's, with title bars, drag and close ([`desk.mojo`](desk.mojo));
+- [`cher.mojo`](cher.mojo), a desktop's, with title bars, drag and close ([`desk.mojo`](desk.mojo));
 - [`phone-shell.mojo`](phone-shell.mojo), a phone's, one app at a time with a switcher and edge
   gestures ([`shell.mojo`](shell.mojo));
 - [`solo.mojo`](solo.mojo), a screen's with one window, which the kernel scans out with no copy.
 
-A window drawn on the GPU names its buffer, its surface (`surface HANDLE`, gpu@0's IMPORT): `wm` and
+A window drawn on the GPU names its buffer, its surface (`surface HANDLE`, gpu@0's IMPORT): `cher` and
 `phone-shell` import it and compose from it, `solo` presents it, and its pixels never leave the GPU
 ([`test/surface-browser.mjs`](test/surface-browser.mjs)).
+
+A window whose cursor is `captured` (SDL's relative mode: a game's aim) asks for the pointer: while
+it is focused, `cher` and `solo` hold the page's pointer and give the window its moves as MOTION
+records ([`test/capture-browser.mjs`](test/capture-browser.mjs)).
 
 The phone's home screen ([`launcher.c`](launcher.c)) is a program, a window the shell is told of by
 its title (`phone-shell -home launcher`). A session's script starts the manager and the programs,
@@ -21,8 +25,10 @@ The contract is in [docs/display.md](../../docs/display.md); the design is
 
 ## Images
 
-- `cher-build`: `wm`, `phone-shell` and `solo` in Mojo, and `launcher`.
-- `cher`: `wm` with the terminal, ImGui's demo, fingers, gpu-window and X.
+- `cher-build`: `cher`, `phone-shell` and `solo` in Mojo, and `launcher`.
+- `cher`: `cher` and its bar: the terminal on 1, Ladybird on whitney on 2, ImGui on 3.
+- `cher-cpu`: the same session drawn on the CPU's SIMD, to compare with `cher`.
+- `cher-session`: `cher`'s start script and the programs it starts.
 - `cher-phone`: `phone-shell` and the launcher, with the same programs as apps.
 
 Test: `npm run test:demos -- cher` ([`test/`](test/)).

@@ -21,8 +21,8 @@ const build = "cd /tmp/ws && cc -O2 -c -I . glyphs.c -o glyphs.o && " +
   "c++ -O2 -I . -I tina -I /usr/include/imgui main.cpp imgui_impl_whitney.cpp tina/tina.o -L. -lwhitney -limgui -lmojo-rt -lmojo-gpu -lm " +
   "-o imgui-whitney; s=$?; cd /workspace; test $s = 0";
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-// ImGui's dark style over the example's clear colour.
-const clear = [114, 140, 153], title = [41, 74, 122];
+// ImGui's dark style in Dolly's yellow over the example's clear colour, the terminal's ground.
+const clear = [38, 38, 38], title = [116, 102, 44];
 // The "Demo Window" checkbox in the example's window, the window at the page's 1280 by 800.
 const checkbox = [77, 113];
 

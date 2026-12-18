@@ -590,9 +590,20 @@ static int DollyWinShowCursor(SDL_Cursor *cursor)
     return 0;
 }
 
+/* Relative mode (a game's aim): each window's cursor is "captured", which asks its manager for the
+ * pointer (tina's CAPTURED): held by the page, the focused window given its moves as input@0's
+ * records, read as the page's; "default" lets it go. */
 static int DollyWinSetRelativeMouseMode(SDL_bool enabled)
 {
-    return enabled ? SDL_Unsupported() : 0;
+    SDL_VideoDevice *device = SDL_GetVideoDevice();
+    DollyVideo *video = device->driverdata;
+    for (SDL_Window *window = device->windows; window; window = window->next) {
+        DollyWin *data = window->driverdata;
+        if (data && tina_window_command(&data->window, enabled ? "cursor " TINA_CAPTURED : "cursor default") != 0)
+            return SDL_SetError("Dolly window capture: %s", strerror(errno));
+    }
+    video->relative = enabled;
+    return 0;
 }
 
 static void DollyDeleteDevice(SDL_VideoDevice *device)

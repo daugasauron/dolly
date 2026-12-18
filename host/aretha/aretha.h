@@ -62,6 +62,8 @@ enum {
   DOLLY_ARETHA_FOCUS = 4,    /* action 1 focused, 0 not */
   DOLLY_ARETHA_POINTER = 6,  /* action RELEASE, PRESS or MOVE; x, y; a contact, b pressure; PRIMARY */
   DOLLY_ARETHA_SCROLL = 7,   /* action: the unit (0 pixel, 1 line, 2 page); x, y in thousandths of it */
+  DOLLY_ARETHA_MOTION = 8,   /* x, y: the held pointer's move in thousandths of a CSS pixel */
+  DOLLY_ARETHA_CAPTURE = 9,  /* action 1 the pointer held, 0 let go */
   DOLLY_ARETHA_DROPPED = 11, /* records were lost: let go of held keys, buttons and contacts */
   DOLLY_ARETHA_RESIZE = 12,  /* x, y: the size to take; a: the screen's scale in thousandths */
   DOLLY_ARETHA_CLOSE = 64,   /* the user asked to close: the program closes its window, or not */

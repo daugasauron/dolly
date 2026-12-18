@@ -21,6 +21,11 @@ comptime TEXT: UInt32 = 2  # text(): typed or composed.
 comptime FOCUS: UInt32 = 4  # action 1 focused, 0 not.
 comptime POINTER: UInt32 = 6  # action RELEASE, PRESS or MOVE; x, y; contact(), pressure(); PRIMARY.
 comptime SCROLL: UInt32 = 7  # action: the unit (0 pixel, 1 line, 2 page); x, y in thousandths of it.
+comptime MOTION: UInt32 = 8  # x, y: the held pointer's move, in thousandths of a CSS pixel.
+comptime CAPTURE: UInt32 = 9  # action 1 while the page holds the pointer, 0 once it let go.
+# The cursor word by which a window asks its manager for the pointer (a game's aim): held by the page,
+# its moves the window's, relative (MOTION). The kernel stores cursor words for the manager alone.
+comptime CAPTURED = "captured"
 comptime DROPPED: UInt32 = 11  # Records were lost: let go of held keys, buttons and contacts.
 comptime RESIZE: UInt32 = 12  # x, y: the size to take; scale(): the screen's in thousandths, 0 unknown.
 comptime CLOSE: UInt32 = 64  # The user asked to close: the program closes its window, or not.

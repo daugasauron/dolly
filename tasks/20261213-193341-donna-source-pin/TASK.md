@@ -1,6 +1,6 @@
 # The donna image builds from Donna's live checkout, not its pinned commit
 
-- STATUS: OPEN
+- STATUS: DONE
 - PRIORITY: 380
 - TAGS: bug,build,reproducible,donna,0.1.11
 
@@ -45,3 +45,7 @@ Evidence: `work/evidence-2026-12-15/donna-pin/`.
 - Built in lane A's slim tree on round 11n's images: donna 46.4 MB, 504 s, peak 7.9 GB
   (`build-donna.log`). Its tests passed in both browsers: amy-browser, and desktop-donna on :151
   (the nested prompt 14 s after the press in Chromium, 16 s in Firefox) (`tests.log`).
+
+## Closed (17 December 2026)
+
+fix/donna-source-pin is in main, and the pinned commit 17d9587 is in Donna's main (git merge-base --is-ancestor): a round builds donna from the pin whatever ~/dev/donna holds, on Donna's main.

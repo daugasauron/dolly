@@ -1,6 +1,6 @@
 # A child's gpu@0 surface hides its parent's before it has shown anything
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 300
 - TAGS: gpu,core,display
 
@@ -18,3 +18,7 @@ window contract v0 (cher), which may make the stacking rule moot; decide there.
 
 Done when: decided, and if changed, a test where a child opens a surface without presenting and the
 parent's frames stay visible.
+
+## Closed (18 December 2026, 18:59)
+
+Not done: undecided, no program has met it since.

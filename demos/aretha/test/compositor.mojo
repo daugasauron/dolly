@@ -1,4 +1,4 @@
-"""The compositor of aretha on the CPU: a frame drawn only where damaged, over the frame before,
+"""The compositor of aretha on the CPU (its device the same code as any other): a frame drawn only where damaged, over the frame before,
 equals the whole frame drawn again; a file image draws as the same image in memory; a mask's
 sub-rectangle (a glyph of an atlas) as a mask of just that part; rows moved within the screen;
 damage merged."""
@@ -6,6 +6,7 @@ damage merged."""
 from std.testing import assert_equal
 
 from aretha import Compositor, Draw, Rect, merged
+from tina.device import Device
 
 comptime W = 120
 comptime H = 80
@@ -23,7 +24,7 @@ def frame(moved: Int, second: Int = 1) -> List[Draw]:
 
 
 def made(rows: List[UInt32], glyph: List[UInt8]) raises -> Compositor:
-    var c = Compositor(W, H, gpu=False)
+    var c = Compositor(W, H, Device(cpu=True))
     _ = c.image(40, 22)
     _ = c.image(50, 40)
     _ = c.mask(40, 6)
@@ -44,7 +45,6 @@ def main() raises:
     var glyph = List[UInt8](length=40 * 6, fill_with=lambda (i: Int) -> UInt8: UInt8(i * 11 % 256))
     var whole: List[Rect] = [Rect(0, 0, W, H)]
     var c = made(rows, glyph)
-    assert_equal(c.on_gpu(), False)
     c.draw(frame(0), whole)
     # The first window moved right by 6, and a row of the second changed: drawn only there.
     c.write_rows(1, 5, 1, rows.unsafe_ptr().unsafe_offset(900).as_imm())

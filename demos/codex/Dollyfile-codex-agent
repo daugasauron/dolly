@@ -10,7 +10,7 @@ REQUIRES HOST threads@0
 INSTALL /Dollyfile-core 05287b61b25d6e46ab1faf80110a0b6ff4e0ca37f62580c9dcd21b7bdfe4822f
 INSTALL /Dollyfile-posix 598b8c267734a26eb9d5c7212b4a058f7e56b807fdec2e33362bd059675cc82a
 INSTALL /Dollyfile-display 3d87c47fba7b89cba3a9d291fea83bb42747e0f78fa05275df0dc74e43d36970
-INSTALL /demos/codex/Dollyfile-codex 44dd60ff7c7939b4fd525898b52b56326ebdcf9be637226ace03b6f58d4b0886
+INSTALL /demos/codex/Dollyfile-codex 5e5843e58be51f7c3e57bc20fea2b387dd81d46285f35f8fa25048db532fa4e9
 REQUIRES TOOL codex
 REQUIRES TOOL sh
 

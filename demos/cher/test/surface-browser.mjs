@@ -1,5 +1,5 @@
 // Shared GPU surfaces on a real adapter: surface-window draws its window on the GPU into its own
-// buffer and names it (`surface HANDLE`); under wm the window is composed from that buffer,
+// buffer and names it (`surface HANDLE`); under cher the window is composed from that buffer,
 // imported, and under solo it is presented from it. Each time its frames reach the page (its
 // background's colour, which changes every frame, where the window is; a window whose import failed
 // would be black, its empty frame file) and its frames go on to their end (FRAME after each).
@@ -15,16 +15,16 @@ const fixtures = { ...managerFixtures, "surface-window.mojo": "demos/cher/test/s
 // Screenshots show gpu@0's canvas in Firefox only without its present without readback.
 const launch = { chromium: [], firefox: { "dom.webgpu.allow-present-without-readback": false } };
 const size = { width: 480, height: 320 };
-// Where each manager shows the window: wm cascaded from (40, 62); solo the screen at its size.
-const centre = { wm: [40 + size.width / 2, 62 + size.height / 2], solo: [size.width / 2, size.height / 2] };
+// Where each manager shows the window: cher cascaded from (40, 62); solo the screen at its size.
+const centre = { cher: [40 + size.width / 2, 62 + size.height / 2], solo: [size.width / 2, size.height / 2] };
 
 for (const browser of browsers) await demoTest("shared surfaces", { image: "system", server: { fixtures }, webgpu: "window", browser,
   launch: launch[browser], timeout: 900_000 }, async ({ server, open }) => {
-  const { page, submit, text } = await open({ ...await workbench(["gpu", "clipboard"], managerPackages),
+  const { page, submit, text } = await open({ ...await workbench(["gpu", "touch", "clipboard"], managerPackages),
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   assert.equal(await submit(`${fetchManagers(server.origin)} && curl -fsS ${server.origin}/fixture/surface-window.mojo -o /tmp/ws/surface-window.mojo`), 0,
     await text());
-  assert.equal(await submit(`${buildManagers(["wm", "solo"])} && cd /tmp/ws && mojo build -I aretha -I tina surface-window.mojo -Xlinker tina/tina.o -o surface-window; ` +
+  assert.equal(await submit(`${buildManagers(["cher", "solo"])} && cd /tmp/ws && mojo build -I aretha -I tina surface-window.mojo -Xlinker tina/tina.o -o surface-window; ` +
     "s=$?; cd /workspace; test $s = 0"), 0, await text());
   // A point of gpu@0's canvas on the page, from the frame's pixels.
   const at = (x, y) => page.evaluate(([x, y]) => {
@@ -44,7 +44,7 @@ for (const browser of browsers) await demoTest("shared surfaces", { image: "syst
       return [...context.getImageData(0, 0, 1, 1).data.subarray(0, 3)];
     }, png);
   };
-  for (const manager of ["wm", "solo"]) {
+  for (const manager of ["cher", "solo"]) {
     const before = await page.evaluate(() => __dolly.gpu?.stats?.frames ?? 0);
     const ended = submit(`export DOLLY_WINDOWS=/dev/win; /tmp/ws/${manager} > /tmp/ws/${manager}.out 2>&1 & m=$!; ` +
       `/tmp/ws/surface-window gpu ${size.width} ${size.height} 900 /tmp/ws/${manager}.log; s=$?; kill $m; wait $m; test $s = 0`);

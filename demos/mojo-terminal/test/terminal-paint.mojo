@@ -1,5 +1,6 @@
-"""The terminal's painting on both of aretha's paths: a screen of cells with background runs, an
-underline, a wide cell and a block cursor, its pixels where they should be and both paths equal;
+"""The terminal's painting on the CPU and the program's device (tina's): a screen of cells with
+background runs, an underline, a wide cell and a block cursor, its pixels where they should be and
+both equal;
 then a 200 by 60 screen repainted whole and one dirty row. Usage: terminal-paint [FONT]."""
 
 from std.sys import argv
@@ -7,6 +8,7 @@ from std.testing import assert_equal, assert_true
 from std.time import perf_counter_ns
 
 from aretha import Compositor, Rect
+from tina.device import Device
 from whitney import Atlas, DrawList, Font
 
 from paint import BLOCK, UNDERLINE, WIDE, TAIL, Cell, Cursor, Painter
@@ -43,7 +45,7 @@ def paint(mut painter: Painter, mut c: Compositor, rows: List[Int], shift: Int, 
 
 
 def drawn(c: Compositor) raises:
-    """Until the frame is drawn (the GPU's): a pixel read back."""
+    """Until the device has drawn the frame: a pixel read back."""
     var corner = UInt32(0)
     c.read(Rect(0, 0, 1, 1), Pointer(to=corner), 1)
 
@@ -55,11 +57,9 @@ def main() raises:
         all_rows.append(row)
     var shown = List[List[UInt32]]()
     var times = List[String]()
-    for use_gpu in [False, True]:
-        var probe = Compositor(16, 16, gpu=use_gpu)
-        var on = probe.on_gpu()
+    for cpu in [True, False]:
         var font = Font(path, 20)
-        var c = Compositor(1, 1, gpu=use_gpu)
+        var c = Compositor(1, 1, Device(cpu=cpu))
         var painter = Painter(Atlas(font^, c), c, BACKGROUND)
         var width = COLUMNS * painter.cell_width
         var height = ROWS * painter.cell_height
@@ -87,10 +87,10 @@ def main() raises:
             one.append(perf_counter_ns() - start)
         sort(whole)
         sort(one)
-        times.append(String("GPU" if on else "CPU", ": whole ", whole[15] // 1000, " us, a row ", one[15] // 1000, " us"))
+        times.append(String(c.device.name(), ": whole ", whole[15] // 1000, " us, a row ", one[15] // 1000, " us"))
     for i in range(len(shown[0])):
         if shown[0][i] != shown[1][i]:
             raise Error("pixel ", i, ": ", shown[1][i], " against the CPU's ", shown[0][i])
-    print("terminal paint: both paths' frames equal")
+    print("terminal paint: both frames equal")
     for line in times:
         print("terminal paint:", line, "(median, 200 by 60 cells)")

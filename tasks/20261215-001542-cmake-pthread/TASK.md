@@ -16,7 +16,7 @@ of which it took 80% as its limit, so its first join ran out of memory. Nothing 
 so. DuckDB's recipe passes `-pthread` itself (demos/duckdb/Dollyfile-duckdb). Every port of a
 threaded CMake project meets the same trap.
 
-## Fix (not made: it rebuilds every image FROM cmake-build)
+## Fix (made on fix/cmake-pthread; it rebuilds every image FROM cmake-build: the next core round)
 
 In demos/cmake/Dolly.cmake, CMake's platform file for Dolly: `set(CMAKE_HAVE_LIBC_PTHREAD FALSE)`
 (cached) and `set(THREADS_PREFER_PTHREAD_FLAG ON)`, so FindThreads takes `-pthread` and
@@ -30,3 +30,21 @@ sources) and their tests, then batch.
 
 A CMake project that links `Threads::Threads` builds a threaded program in Dolly without flags of
 its own, and DuckDB's recipe drops its `-pthread`.
+
+## State (17 December 2026, 05:10)
+
+fix/cmake-pthread (off main): demos/cmake/Dolly.cmake sets the two variables; cmake-browser.mjs
+builds a project that links `Threads::Threads` with no flag of its own and runs it (its thread
+must start: THREAD-OK), the session given threads@0. Checked on today's cmake-build (round 11q's,
+work/cmake-pthread with work/serve-11q's images, evidence-2026-12-16/cmake-threads.log), Chrome and
+Firefox: with the installed platform file the project builds and its thread does not start; with
+the branch's Dolly.cmake copied over it in the session, THREAD-OK. Left, for the batch: the cmake
+package and what is FROM cmake-build rebuilt with it, cmake-browser passing as a whole, and DuckDB's
+recipe dropping its `-pthread` (on the round's version of the recipe, which also drops a shim).
+
+## Not in the round of 18 December (19:43)
+
+Left out of tonight's core round: the packages FROM cmake-build that link Threads were not rebuilt
+and tested with it (some may become threaded and need threads@0 where their images do not give it),
+and a round that fails on it would leave main without a stable verdict by morning. The branch waits
+for that check and the next batch.

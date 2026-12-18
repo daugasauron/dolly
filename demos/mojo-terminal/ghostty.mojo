@@ -172,15 +172,22 @@ struct Terminal(Movable):
 
     def frame(
         mut self, foreground: UInt32, background: UInt32, cursor_colour: UInt32, mut dirty: List[Int],
-        mut lines: List[List[Cell]], mut cursor: Cursor,
+        mut lines: List[List[Cell]], mut cursor: Cursor, every: Bool = False,
     ) raises -> Bool:
-        """The rows changed since the last frame, their cells, and the cursor; False where nothing
-        changed. The render state is then clean."""
+        """The rows changed since the last frame (`every`: all of them, for a window painted whole,
+        whether the terminal counts them changed or not), their cells, and the cursor; False where
+        nothing changed. A cursor that only moved (Neovim's past a space it typed, no cell written) is
+        a change with no rows. The render state is then clean."""
         _ = external_call["ghostty_render_state_update", Int32](self.state, self.handle)
         var word = Int32(0)
         _ = external_call["ghostty_render_state_get", Int32](self.state, _STATE_DIRTY, Pointer(to=word))
-        if word == 0:
-            return False
+        if word == 0 and not every:
+            var now = self.cursor(cursor_colour)
+            if now.column == cursor.column and now.row == cursor.row and now.style == cursor.style:
+                return False
+            cursor = now
+            _ = external_call["ghostty_render_state_clean", Int32](self.state)
+            return True
         _ = external_call["ghostty_render_state_get", Int32](self.state, _STATE_ROW_ITERATOR, Pointer(to=self.rows))
         var colour = List[UInt8](length=4, fill=0)
         var style = List[UInt8](length=16, fill=0)
@@ -188,7 +195,15 @@ struct Terminal(Movable):
         var graphemes: List[Int] = [Int(codepoint.unsafe_ptr()), 2, 0]  # GhosttyCodepointBuffer.
         var raw = UInt64(0)
         var y = UInt16(0)
-        while external_call["ghostty_render_state_row_iterator_next_dirty", Bool](self.rows, Pointer(to=y)):
+        var row_at = 0  # Each row in viewport order, where every row is read.
+        while True:
+            if every:
+                if not external_call["ghostty_render_state_row_iterator_next", Bool](self.rows):
+                    break
+                y = UInt16(row_at)
+                row_at += 1
+            elif not external_call["ghostty_render_state_row_iterator_next_dirty", Bool](self.rows, Pointer(to=y)):
+                break
             _ = external_call["ghostty_render_state_row_get", Int32](self.rows, _ROW_CELLS, Pointer(to=self.cells))
             var row = List[Cell]()
             while external_call["ghostty_render_state_row_cells_next", Bool](self.cells):
@@ -234,15 +249,20 @@ struct Terminal(Movable):
                 row.append(Cell(text, fg, bg, marks, mark))
             dirty.append(Int(y))
             lines.append(row^)
+        cursor = self.cursor(cursor_colour)
+        _ = external_call["ghostty_render_state_clean", Int32](self.state)
+        return True
+
+    def cursor(self, colour: UInt32) -> Cursor:
+        """Where the render state has the cursor: its row -1 where it is hidden or out of view."""
         var shown = False
         _ = external_call["ghostty_render_state_get", Int32](self.state, _STATE_CURSOR_IN_VIEW, Pointer(to=shown))
         var visible = False
         _ = external_call["ghostty_render_state_get", Int32](self.state, _STATE_CURSOR_VISIBLE, Pointer(to=visible))
         var x = UInt16(0)
+        var y = UInt16(0)
         var kind = Int32(BLOCK)
         _ = external_call["ghostty_render_state_get", Int32](self.state, _STATE_CURSOR_X, Pointer(to=x))
         _ = external_call["ghostty_render_state_get", Int32](self.state, _STATE_CURSOR_Y, Pointer(to=y))
         _ = external_call["ghostty_render_state_get", Int32](self.state, _STATE_CURSOR_STYLE, Pointer(to=kind))
-        cursor = Cursor(Int(x), Int(y) if shown and visible else -1, Int(kind), cursor_colour)
-        _ = external_call["ghostty_render_state_clean", Int32](self.state)
-        return True
+        return Cursor(Int(x), Int(y) if shown and visible else -1, Int(kind), colour)

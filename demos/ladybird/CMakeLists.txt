@@ -56,7 +56,7 @@ foreach(part uc i18n data)
 endforeach()
 dolly_dependency(PkgConfig::LIBEDIT INCLUDE ${LADYBIRD_PREFIX}/include LIBS ${LADYBIRD_PREFIX}/lib/libedit.a terminfo)
 
-option(ENABLE_GUI_TARGETS "The browser: upstream's GUI libraries, its helper processes and its Qt front end" OFF)
+option(ENABLE_GUI_TARGETS "The browser: upstream's GUI libraries, its helper processes and its front end (Qt's or Dolly's)" OFF)
 if (ENABLE_GUI_TARGETS)
   # Static libraries name what they link through pkg-config's private fields.
   set(PKG_CONFIG_ARGN --static)
@@ -102,7 +102,10 @@ if (ENABLE_GUI_TARGETS)
   set(HAS_FONTCONFIG ON)
   set(LIBPNG_HAS_APNG ON)
   add_compile_definitions(USE_FONTCONFIG=1)
-  set(LADYBIRD_GUI_FRAMEWORK Qt)
+  # Qt's (ladybird) unless the command line names Dolly's whitney (ladybird-libs, ladybird-whitney).
+  if (NOT DEFINED LADYBIRD_GUI_FRAMEWORK)
+    set(LADYBIRD_GUI_FRAMEWORK Qt)
+  endif()
   # A WebAssembly program makes no machine code: LibWasm interprets a page's modules.
   set(ENABLE_CRANELIFT_JIT OFF)
   include(GNUInstallDirs)
@@ -152,8 +155,10 @@ if (ENABLE_GUI_TARGETS)
     endif()
   endforeach()
   if (TARGET ladybird)
-    # A static FreeType (Qt's) reads WOFF2 with Brotli, which CMake's FindFreetype does not name.
-    target_link_libraries(ladybird PRIVATE brotlidec brotlicommon)
+    if (LADYBIRD_GUI_FRAMEWORK STREQUAL "Qt")
+      # A static FreeType (Qt's) reads WOFF2 with Brotli, which CMake's FindFreetype does not name.
+      target_link_libraries(ladybird PRIVATE brotlidec brotlicommon)
+    endif()
     target_link_options(ladybird PRIVATE -Wl,--allow-multiple-definition)
   endif()
 endif()

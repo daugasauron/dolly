@@ -13,7 +13,3 @@ DOLLY_SDL2_MIXER_VERSION=2.8.2
 DOLLY_SDL2_MIXER_URL='https://github.com/libsdl-org/SDL_mixer/releases/download/release-2.8.2/SDL2_mixer-2.8.2.tar.gz'
 DOLLY_SDL2_MIXER_SHA256=938dff531d00ace2296557a6599abe6f34599e2f34f0a4a08a397e2ccac8b8f7
 
-# Dear ImGui, with its SDL2 and SDL_Renderer backends, for the imgui package.
-DOLLY_IMGUI_VERSION=1.92.9b
-DOLLY_IMGUI_URL='https://github.com/ocornut/imgui/archive/refs/tags/v1.92.9b.tar.gz'
-DOLLY_IMGUI_SHA256=21d8a0a565e85dce943e375db00812c2f3f0ab21f3f0f7964e364a63422d7f99

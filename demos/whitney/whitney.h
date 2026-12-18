@@ -1,12 +1,13 @@
-/* whitney (abi.mojo): Dolly's native renderer for C. A window (tina's), drawn with aretha on its
- * GPU or CPU path, under whatever manager runs (wm, phone-shell, or solo where there is none).
+/* whitney (abi.mojo): Dolly's native renderer for C. A window (tina's), drawn with aretha on
+ * tina's device, under whatever manager runs (cher, phone-shell, or solo where there is none).
  * A pixel or colour is 32-bit RGBA, red in the low byte, straight alpha in the high one.
  * Link: cc ... -lwhitney -lmojo-rt -lmojo-gpu -lm, with tina installed (its archive carries the
  * window system's record). */
 #ifndef WHITNEY_H
 #define WHITNEY_H
-#include <stdint.h>
 #include <tina.h>
+#include <stddef.h>
+#include <stdint.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -37,10 +38,24 @@ int32_t whitney_resize(whitney_window *window, int32_t width, int32_t height);
 /* A line for the manager: "title TEXT", "fill 0|1", "cursor WORD"; 0, or -1. */
 int32_t whitney_command(whitney_window *window, const char *line);
 
+/* An image's pixels: RGBA with straight alpha, red in the low byte (whitney_image's), or BGRA
+ * premultiplied, blue in the low byte and each channel already times the alpha (a browser's bitmap);
+ * a blit with alpha of a premultiplied image draws it premultiplied over. */
+#define WHITNEY_RGBA 0
+#define WHITNEY_BGRA_PREMULTIPLIED 1
+/* A new image of the size in the format: its number, or -1 (a format whitney does not know). */
+int32_t whitney_image_format(whitney_window *window, int32_t width, int32_t height, int32_t format);
 /* An image of the size, black: its number for whitney_blit and textures, or -1. */
 int32_t whitney_image(whitney_window *window, int32_t width, int32_t height);
 /* Rows of an image's pixels, from `top`; 0, or -1. */
 int32_t whitney_image_rows(whitney_window *window, int32_t image, int32_t top, int32_t rows, const uint32_t *pixels);
+
+/* The clipboard (/dev/clip): its text into text, at most capacity bytes, not terminated: its length,
+ * or -1 with errno. */
+long whitney_clip_read(char *text, size_t capacity);
+/* The text the clipboard's, at most 262,144 bytes of UTF-8, which the page offers to the browser's
+ * clipboard while the user acts on it: 0, or -1 with errno. */
+int whitney_clip_write(const char *text, size_t length);
 
 /* The frame's draws, bottom to top, until whitney_present. A clip of negative width is none. */
 void whitney_fill(whitney_window *window, int32_t x, int32_t y, int32_t width, int32_t height, uint32_t colour);

@@ -25,6 +25,10 @@ typedef struct {
 /* The space a program's windows go to: the one its manager names, else the root. */
 const char *tina_space(void);
 
+/* A window whose cursor is this asks its manager to hold the pointer (a game's aim): while it is
+ * focused, its pointer's moves come as MOTION records and CAPTURE says when the page let go. */
+#define TINA_CAPTURED "captured"
+
 /* A ctl line, without its newline (`title TEXT`, `size W H`, `damage X Y W H`, `fill 0|1`,
  * `cursor WORD`); EINVAL where the kernel does not know it. */
 int tina_window_command(tina_window *window, const char *line);

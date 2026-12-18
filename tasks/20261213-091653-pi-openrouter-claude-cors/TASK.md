@@ -1,6 +1,6 @@
 # Pi: Claude on OpenRouter never answers in the browser (Messages API, anthropic-version refused by CORS)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 240
 - TAGS: bug,pi,agents,network,0.1.11
 
@@ -85,3 +85,7 @@ dolly-build has no step that could merge (`persona-attempt/`).
 Every Claude model Pi lists for OpenRouter answers in Chrome and Firefox in every Pi image, and a
 test whose mock refuses the Messages API's headers like OpenRouter does passes; the four personas
 have dropped their models.json at their bump.
+
+## Closed (18 December 2026, 18:59)
+
+Not done: Pi on OpenRouter with Claude is not a focus; the finding is above.

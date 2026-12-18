@@ -1,12 +1,13 @@
-"""The triangles of aretha on both paths: a translucent quad of two triangles covers each of its pixels once
+"""The triangles of aretha on the CPU and the program's device: a translucent quad of two triangles covers each of its pixels once
 (the shared edge too); a textured quad whose texture's points match its pixels shows the image; a
-clipped triangle shows only inside its clip; both paths' frames are equal; then a user interface's
-thousands of triangles, timed on each path."""
+clipped triangle shows only inside its clip; both frames are equal; then a user interface's
+thousands of triangles, timed on each."""
 
 from std.testing import assert_equal, assert_true
 from std.time import perf_counter_ns
 
 from aretha import TRIANGLE, Compositor, Draw, Rect, Triangle, Vertex
+from tina.device import Device
 
 comptime W = 200
 comptime H = 120
@@ -48,14 +49,14 @@ def timed(mut c: Compositor, draws: List[Draw], triangles: List[Triangle]) raise
     for _ in range(10):
         var start = perf_counter_ns()
         c.draw(draws, [Rect(0, 0, W, H)], triangles)
-        _ = pixels(c)  # Until it is drawn, on the GPU.
+        _ = pixels(c)  # Until the device has drawn it.
         times.append(Int(perf_counter_ns() - start))
     sort(times)
-    print("aretha triangles:", "GPU" if c.on_gpu() else "CPU", len(triangles), "triangles,", times[5] // 1000, "us a frame (median)")
+    print("aretha triangles:", c.device.name(), len(triangles), "triangles,", times[5] // 1000, "us a frame (median)")
 
 
 def made(gpu: Bool, texture: List[UInt32]) raises -> Tuple[Compositor, Int]:
-    var c = Compositor(W, H, gpu=gpu)
+    var c = Compositor(W, H, Device(cpu=not gpu))
     var image = c.image(32, 32)
     c.write_rows(image, 0, 32, texture.unsafe_ptr().as_imm())
     return (c^, image)
@@ -83,21 +84,21 @@ def main() raises:
             assert_equal(shown[y * W + x], 0xFF000000, String("below the clip at ", x, ",", y))
     # A triangle with no area draws nothing.
     var flat = Triangle.of(Vertex(10, 50, 0, 0, 0xFFFFFFFF), Vertex(60, 50, 0, 0, 0xFFFFFFFF), Vertex(110, 50, 0, 0, 0xFFFFFFFF))
-    var line = Compositor(W, H, gpu=False)
+    var line = Compositor(W, H, Device(cpu=True))
     line.draw([Draw.fill(Rect(0, 0, W, H), 0xFF000000), Draw.triangle(0, flat)], [Rect(0, 0, W, H)], [flat])
     for value in pixels(line):
         assert_equal(value, 0xFF000000)
     print("aretha triangles: a quad's pixels once, a texture's exactly, a clip kept, a line nothing")
 
     var gpu = made(True, texture)
-    print("aretha triangles:", "on the GPU" if gpu[0].on_gpu() else "no GPU, so the CPU's path")
+    print("aretha triangles: on", gpu[0].device.name())
     var other = scene(gpu[0], gpu[1])
     for i in range(W * H):
         if other[i] != shown[i]:
-            raise Error("pixel ", i % W, ",", i // W, ": GPU ", other[i], " CPU ", shown[i])
-    print("aretha triangles: both paths' frames equal")
+            raise Error("pixel ", i % W, ",", i // W, ": ", other[i], " against the CPU's ", shown[i])
+    print("aretha triangles: both frames equal")
 
-    # A user interface's frame: 4,000 boxes of two triangles each, drawn whole, on each path.
+    # A user interface's frame: 4,000 boxes of two triangles each, drawn whole, on each.
     var many = List[Triangle]()
     var draws: List[Draw] = [Draw.fill(Rect(0, 0, W, H), 0xFF101010)]
     for i in range(4000):

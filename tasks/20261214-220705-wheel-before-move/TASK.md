@@ -1,6 +1,6 @@
 # A wheel event does nothing until the pointer has moved once
 
-- STATUS: OPEN
+- STATUS: DONE
 - PRIORITY: 250
 - TAGS: bug,input,0.1.11
 
@@ -25,3 +25,7 @@ Evidence: `work/evidence-2026-12-15/wheel/`.
   report, a wheel dispatched at another cell with no move before it. With main's input.mjs it read
   the wheel at 157;26, the last position, not the wheel's 10;3 (`before-fix-chromium.log`).
 - terminal-browser 10 of 10 alone per browser, headless, on round 11n's images (`runs.log`).
+
+## Closed (17 December 2026)
+
+fix/wheel-position is in main (the page sends the wheel's position before its scroll; terminal-browser 10 of 10 per browser).

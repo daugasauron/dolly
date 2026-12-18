@@ -7,13 +7,13 @@ REQUIRES HOST runtime@0
 # client's, so a C program that calls it (SDL2's driver) records aretha@0; a Mojo program links it
 # with -Xlinker -ltina.
 FROM /Dollyfile-system-build a33eb59b630b0584d8a2f2a8cbfdfa013729bdebb16feb76563605a8ca559a28
-INSTALL /Dollyfile-libdolly-aretha 7c32a1e5b41524ae0053e806d10cc04886fb0bcfdb90e4718afb8ba7097bee83
+INSTALL /Dollyfile-libdolly-aretha 1b2a9f813346cb3cca155316f75b3dbb41757d2d57e16571822bdc787ae595ac
 REQUIRES HEADER libc
 REQUIRES TOOL ar
 REQUIRES TOOL cc
 REQUIRES TOOL rm
 
-SOURCE /dist/static/tina/tina.h a121df0d3714a31c456bb1cc885f5f04acc8cdd8b056019c86cc9f3f284ac084 /usr/include/tina.h
+SOURCE /dist/static/tina/tina.h 95c565a0edd019bee2357e231b8d3d030e65d86227a624e6547be3f56febb955 /usr/include/tina.h
 SOURCE /dist/static/tina/tina.c 671eb65538b68b59f8d02d72cf482b7317481f7a2b394752cfc2e9bf98264d54 /tmp/tina/tina.c
 SLOP cc -O2 -c /tmp/tina/tina.c -o /tmp/tina/tina.o
 SLOP ar rcs /usr/lib/dolly/process/libtina.a /tmp/tina/tina.o

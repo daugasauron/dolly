@@ -1,8 +1,17 @@
 # Mojo: the current release and MAX's layout package, so Modular's official skills apply in Dolly
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 700
 - TAGS: mojo,packages,building-block
+
+## State (17 December 2026, 05:05)
+
+Mojo 1.2.0 with the package split (mojo, max) is in round/seed-10. One gap the round found:
+deep-hedger's quote kernel, compiled by 1.2.0, chose between two arrays by pointer, which the WGSL
+backend refuses ("a pointer must index one buffer parameter"); quote is unrolled at compile time
+(fix/round16-source 5336e954f). The backend could accept a pointer that picks between variables of
+the same type; the next kernel to hit it shows whether that is worth it. Close on round 16's verdict
+with the items of Done when checked.
 
 ## Why
 
@@ -187,3 +196,7 @@ A program that links `max.gpu` carries gpu@0's `dolly.host` record, so where gpu
 enabled the loader refuses it (status 126), as it does any program linking a host module's
 client. Where gpu@0 has no adapter or loses it, `number_of_devices()` is 0 and `DeviceContext()`
 raises (the mojo test, with gpu@0's no-adapter mock).
+
+## Closed (18 December 2026, 18:59)
+
+Done: Dolly's Mojo is the current release with MAX's layout package and DeviceContext on WebGPU; cher, whitney and tina are written against it with Modular's skills.
