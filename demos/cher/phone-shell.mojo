@@ -47,7 +47,7 @@ def main() raises:
         ]
         # A frame is drawn while none awaits the page's; meanwhile input still goes through.
         var timeout = pace.timeout()
-        if not pace.waits() and (shell.dirty() or screen.behind()):
+        if not pace.owes() and (shell.dirty() or screen.behind()):
             timeout = 0
         _ = poll(Span(ready), timeout)
         if ready[3].revents & POLL_IN:
@@ -76,7 +76,8 @@ def main() raises:
             except:
                 pass  # A handle that names no buffer of its size (a resize on its way): its file meanwhile.
         shell.surfaced.clear()
-        if not pace.waits() and (shell.dirty() or screen.behind()):
+        var tell = False
+        if not pace.owes() and (shell.dirty() or screen.behind()):
             var start = perf_counter_ns()
             var damage = shell.draw()
             drawn.append(perf_counter_ns() - start)
@@ -84,8 +85,8 @@ def main() raises:
                 took.append(perf_counter_ns() - start)
                 if len(took) % 100 == 0:
                     report("phone-shell", took, drawn)
-            pace.presented(screen.display)
-        if pace.ready(screen.display):
+            tell = pace.presented(screen.display)
+        if pace.ready(screen.display) or tell:
             # The windows drawn into it are told FRAME: at once, or once the page shows what was on its way.
             for id in shell.framed:
                 _ = manager.send(id, Record.of(FRAME))
