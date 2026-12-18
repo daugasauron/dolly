@@ -156,4 +156,8 @@ window mapped). Each 10 times alone in five lanes (build/10x-fixes, -2, -3):
   environment is not it. Round 16's gpu@0 Worker on tonight's images: 10. SDL's X11 build options
   (SDL_config.h: XInput2, XFixes, Xcursor, XRandR) are the same in both packages. So it is in
   tonight's images; which one (the X server, SDL, ClassiCube, the seed under them) is next, by
-  swapping one package of 11q's into a session.
+  swapping one package of 11q's into a session (copying 11q's classicube-game into dist is refused
+  at its install: the index's digest; restored).
+  07:01: not late frames: looked at each second for four, the 40-pixel move's shift is 9, 9, 9, 9.
+  Less motion reaches ClassiCube. libXi is linked into SDL in both (no dynamic XInput2), and the
+  desktop's and X recipes changed only in pins since round 16.
