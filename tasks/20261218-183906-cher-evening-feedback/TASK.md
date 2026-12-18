@@ -152,5 +152,8 @@ window mapped). Each 10 times alone in five lanes (build/10x-fixes, -2, -3):
   runtime asks for; SDL's change is its window path, which the X server does not take, DOLLY_WINDOWS
   unset there); the displays (Xvfb since 5 and 10 December), Chrome (156.0.8078.47) and the GPU
   driver (580.196.07) are the same. What differs is the images, every one rebuilt on the new seed.
-  Next: the same test on round 16's images (night-1201's dist no longer has them: a build of the
-  desktop image at 8167f3756 in a scratch tree), to tell the images from the rest.
+  06:53: round 11q's images (work/serve-11q, its own test) turn 31 pixels on this machine now: the
+  environment is not it. Round 16's gpu@0 Worker on tonight's images: 10. SDL's X11 build options
+  (SDL_config.h: XInput2, XFixes, Xcursor, XRandR) are the same in both packages. So it is in
+  tonight's images; which one (the X server, SDL, ClassiCube, the seed under them) is next, by
+  swapping one package of 11q's into a session.
