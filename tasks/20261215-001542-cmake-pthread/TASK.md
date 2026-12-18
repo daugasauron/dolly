@@ -42,7 +42,7 @@ the branch's Dolly.cmake copied over it in the session, THREAD-OK. Left, for the
 package and what is FROM cmake-build rebuilt with it, cmake-browser passing as a whole, and DuckDB's
 recipe dropping its `-pthread` (on the round's version of the recipe, which also drops a shim).
 
-## Not in the round of 18 December (19:51)
+## Not in the round of 18 December (19:43)
 
 Left out of tonight's core round: the packages FROM cmake-build that link Threads were not rebuilt
 and tested with it (some may become threaded and need threads@0 where their images do not give it),
