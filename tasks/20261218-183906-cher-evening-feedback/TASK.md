@@ -160,7 +160,10 @@ window mapped). Each 10 times alone in five lanes (build/10x-fixes, -2, -3):
   at its install: the index's digest; restored).
   07:01: not late frames: looked at each second for four, the 40-pixel move's shift is 9, 9, 9, 9.
   Less motion reaches ClassiCube. libXi is linked into SDL in both (no dynamic XInput2), and the
-  desktop's and X recipes changed only in pins since round 16.
+  desktop's and X recipes changed only in pins since round 16. The X server is 21.1.26 in both;
+  zlib went 1.3.2 to 1.4. A package of 11q's cannot be swapped in: each records its runtime
+  (runtimeBuildId), and 11q's is another. Next: build the X server, SDL and ClassiCube at round 16's
+  commit (8167f3756) in a scratch tree on tonight's seed, and swap them one at a time.
 
 ## Main (19 December, 07:30)
 
