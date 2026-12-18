@@ -91,11 +91,15 @@ for (const browser of browsers) await demoTest("desktop games", { image: "deskto
     return windowFrame(page, browser, "ClassiCube");
   };
   await amyPick(page, "classicube-game");
-  await closeByTitleBar(page, browser, await cubeShown("install"), "ClassiCube, as it opened from its install");
+  const installed = await cubeShown("install");
+  await closeByTitleBar(page, browser, installed, "ClassiCube, as it opened from its install");
 
   // Opened again (its open once it is installed): a click in its world takes the pointer, the chord both
-  // ways, the close button.
+  // ways, the close button. The game asks for the pointer as it opens, and the page's moves turn its view
+  // until the click captures it: the pointer waits where the click will be (the window opens where it
+  // did), so the view stays level, not turned by the way from amy-gui's button.
   await amyPick(page, "classicube-game");
+  await page.mouse.move(...await at(page, (installed[0] + installed[2]) / 2, installed[1] + 300));
   const cube = await cubeShown("open");
   const cubeWindow = await framesPerSecond(page);
   await clickIn(page, cube);
