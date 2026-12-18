@@ -24,7 +24,8 @@ home directory.
 amy-gui is one scrolled list, a row a package: its small icon (the project's own, PNG, SVG or XPM,
 from `amy-categories` where it is installed; drawn for Pi and Codex, whose sources ship none), its
 name and what it is, then install, or open with remove beside it. Above it a search and a strip:
-every package, the installed, the ones that open windows, then each category (keys c, a, i, /).
+every package, the installed, the ones that open windows, then each category (keys c, a, i, w, and /;
+the package the search names comes first, and Enter installs it or opens it).
 Pi, Codex and the languages open in a Ghostty window. `fullscreen-bar` shows a note on entering
 fullscreen (Ctrl+Alt+Shift+F) and, with the pointer at the screen's top edge, a bar that leaves it.
 
