@@ -1,4 +1,5 @@
-// cher on a phone-sized page with touch (Chrome's Pixel 7): the keys for fingers. A swipe up from the
+// cher on a phone-sized page with touch (Chrome's Pixel 7): a window (120 by 80) is the whole screen
+// from its opening, a phone's screen being narrow; and the keys for fingers. A swipe up from the
 // bottom edge opens the leader's panel as tiles (its keys file's w, c and q, and back); a tap on c opens
 // the cher group's and m makes window one the whole screen, the group staying begun; a swipe to the
 // right goes back to the leader's tiles; w, then 2, shows workspace 2 (window two told it is shown)
@@ -103,6 +104,12 @@ for (const browser of browsers) await demoTest("cher by touch", { image: "system
         return [...context.getImageData(0, 0, 1, 1).data.subarray(0, 3)];
       }, png);
     };
+    // Window one the whole screen as it opens: its red at the left edge, which its own 120 pixels at
+    // cher's cascade (x 40) would not reach.
+    for (let tried = 0; !(await colour(4, height / 2)).every((value, i) => Math.abs(value - red[i]) <= 24); tried++) {
+      assert.ok(tried < 30, `window one the whole screen from its opening: ${await colour(4, height / 2)}`);
+      await sleep(200);
+    }
     // Up from the bottom edge: the leader's tiles, w and c and back.
     await swipe([width / 2, height - 6], [width / 2, height / 2]);
     await page.locator("#buttons button", { hasText: /^keys$/ }).waitFor();

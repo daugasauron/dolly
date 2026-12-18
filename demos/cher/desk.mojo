@@ -5,7 +5,8 @@ It takes /dev/win/wm's changes (`manage`, `damaged`) and input@0's records (`rou
 records it sends to windows in `outbox` and the pointer's shape in `cursor`. It draws through
 aretha's compositor, which holds the windows' pixels and titles: a list of draws and the damage,
 only what changed. A window is full (the screen beside the bar, without decorations, the top one
-shown) from its asking to fill (`fill 1`) until toggled (`toggle_full`). The others are windows,
+shown) from its asking to fill (`fill 1`), or from its opening on a phone's narrow screen, until
+toggled (`toggle_full`). The others are windows,
 framed, a title bar each, placed by `align` or dragged. Each window is on a workspace, and only the shown workspace's windows are drawn (a switch draws the others' last
 frames at once, nothing redrawn); the window titled `bar` is on every one, across the top or the
 bottom. It only manages windows.
@@ -19,6 +20,7 @@ from tina import space as program_space
 comptime TITLE = 22
 comptime BORDER = 2
 comptime BOX = 14
+comptime NARROW = 700  # A screen narrower, in CSS pixels, is a phone's: each window is the screen.
 
 # The terminal's colours as RGBA words, red in the low byte.
 comptime DESKTOP: UInt32 = 0xFF1C1C1C
@@ -137,6 +139,10 @@ struct Desk(Movable):
     def bare(self, w: Window) -> Bool:
         """Without decorations: a full window, a popup, and the bar."""
         return w.full or w.popup or w.workspace == 0
+
+    def narrow(self) -> Bool:
+        """A phone's screen, NARROW CSS pixels at most (once the page has said its scale)."""
+        return self.scale > 0 and self.width * 1000 < NARROW * Int(self.scale)
 
     def area(self) -> Rect:
         """The screen beside the bar."""
@@ -424,6 +430,10 @@ struct Desk(Movable):
         self.focus(id)
         if change.title:
             self.placed(len(self.windows) - 1)
+        var at = self.find(id)
+        if at >= 0 and self.narrow() and not self.bare(self.windows[at]):
+            self.windows[at].full = True
+            self.fit_all()
 
     def close(mut self, index: Int):
         self.touch(index)
