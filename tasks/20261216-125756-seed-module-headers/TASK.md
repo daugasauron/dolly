@@ -4,6 +4,16 @@
 - PRIORITY: 560
 - TAGS: core,seed,host-modules,build
 
+## The batch branch (18 December 2026, 21:59)
+
+batch/20 (work/seed-headers, 2b5848208, git only): feature/terminal-at-open (which holds this branch
+with steps 4 and 5, eeec684d9), feature/tina-library (e41d8c4bd) and fix/cmake-pthread merged; the
+recipe conflicts resolved as tina-library's lines without `INSTALL /Dollyfile-display`; lint, the
+recipe graph, host-module and tina tests pass. After tonight's round: main merged in, then the
+checks before its round (build:runtime twice and the byte-identical images; tina's programs and
+their records; the terminal at open; curl, git-http, enet, janis, python, codex; cmake-pthread's
+eight packages), then the round.
+
 ## Steps 4 and 5 (18 December 2026, 21:55)
 
 On fix/seed-module-headers (82472fe75), unbuilt: http@0's manifest names `libdolly-http` (gpu's
