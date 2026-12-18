@@ -6,7 +6,7 @@ REQUIRES HOST runtime@0
 # by the rules of its Makefile, with the Zopfli it vendors and on one thread
 # (its NOTHREAD: a -pthread program would need threads@0). unpigz is pigz
 # under the name it looks for.
-FROM /demos/tools/Dollyfile-tools-build d17628051cb2e9c28750abb981d706a7ffe4bcd0a8057cae192418e552a5070c
+FROM /demos/tools/Dollyfile-tools-build 54894e072c9da6164c12bd8fc3d96b40262e574e7e084afb73ee0d49c3eba599
 USE /Dollyfile-zlib 72e725fd9e0e4529b76a333b9ff464221a624617683b2754645936a03ba40a98
 
 REQUIRES HEADER libc

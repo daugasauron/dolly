@@ -15,9 +15,9 @@ REQUIRES HOST clipboard@0
 # its assets and exports its pack here, and truck-town plays the pack with
 # godot, which installs with it. Its physics is Godot's own (Jolt's is not built).
 FROM /Dollyfile-system 1562274aa16ca8e72c136aee436d0cf5ad8aa7645f14674ddd104eda54060d6f
-INSTALL /demos/godot/Dollyfile-godot 876fe3f5c6ead2e7df8ef505ed525b7fc10278b6c1003827bc93980d29d40612
-USE /demos/godot/Dollyfile-godot-editor e740c72b4af65823e9228199990da8726314368144673b9a2edc084b6a131e9a
-USE /demos/tools/Dollyfile-unzip 7fd08e24668c6935c8af3fae0c457a2404e61b61c311590f24a41f12551f53d5
+INSTALL /demos/godot/Dollyfile-godot 9bb4a4266cfa3e1c9ff7b49db1e57454906d55e9e48f8fd8b333cf2282a66f90
+USE /demos/godot/Dollyfile-godot-editor 1bd3cceeedb62bed59454a2a4031f056517437f544cafde874db0368e3a70008
+USE /demos/tools/Dollyfile-unzip 91e3ce1da45048987beb611fa7ddc131ebc80093ea7088830b12c39eb9120f97
 
 REQUIRES TOOL cp
 REQUIRES TOOL godot-editor

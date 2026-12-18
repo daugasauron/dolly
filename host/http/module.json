@@ -13,5 +13,6 @@
   "kernel": ["kernel.c"],
   "client": ["client.c"],
   "files": ["broker.mjs", "local-services.mjs"],
-  "tools": ["libcurl.c"]
+  "tools": ["libcurl.c"],
+  "package": "libdolly-http"
 }

@@ -8,7 +8,7 @@ REQUIRES HOST threads@0
 # its shaderc, unchanged, built by its CMake project as static libraries for
 # programs the cc package builds: no HLSL, no optimizer, no programs. Its
 # CMake package links Threads, so it is compiled with -pthread.
-FROM /demos/cmake/Dollyfile-cmake-build ba8a83280c5859de9a5383b424947d5a5588c0385d598e3d9d7d61149bfad2fc
+FROM /demos/cmake/Dollyfile-cmake-build d83ffe7633e286f33a52ab045d14534169e30027938658dfaf5deefc6f63a180
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES TOOL cmake

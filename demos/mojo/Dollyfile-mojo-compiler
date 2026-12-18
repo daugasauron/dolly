@@ -11,14 +11,14 @@ REQUIRES HOST threads@0
 # builds with Bazel, and its standard library, precompiled by it. The mojo package adds MAX's
 # packages and what a program links against: the compiler takes half an hour to build, they a
 # few minutes.
-FROM /demos/mojo/Dollyfile-mojo-llvm 290028663fdb618b7c787bba2dc96b22a4aee05a5694237f80f04cc8c785bff5
+FROM /demos/mojo/Dollyfile-mojo-llvm 501d2b82a0104583e11dc8b021d6f559aa17d5626becc5d7396aed4b58303aba
 # The C toolchain the compiler is built with.
 INSTALL /Dollyfile-cc 24830b549f09eb2486199aa43325088f53f4fa5995e6d62106fbb82701d510e7
 # {fmt}, which the compiler's log formats with, xxHash and OpenTelemetry's
 # headers; mojo-llvm brings Zstandard's package.
-INSTALL /demos/tools/Dollyfile-fmt e8fa2c96afe4926c8c02e245e9c014b1b434c26fc8585531a8469da162163010
-INSTALL /demos/mojo/Dollyfile-xxhash 8cff83f18a2d67971930d055dc92f35db3995a49960c49efd3605c93cde391e2
-INSTALL /demos/mojo/Dollyfile-opentelemetry-cpp 586dcce8b4ea5e957f960cf7c4effc7782a0f03801ea174be4de2793bc5ff3ee
+INSTALL /demos/tools/Dollyfile-fmt 1669a84ed0e73556ac759a7ece879be5d061f0ad3ebf8b6f1708d8aa546a7dbf
+INSTALL /demos/mojo/Dollyfile-xxhash 3740354397662b7a017100429ec8d86f146ecfb0d372d366fdc30097e8153e90
+INSTALL /demos/mojo/Dollyfile-opentelemetry-cpp 72be8b0e9a5b8d09827aadc76c3c36d5e2767af49c1fae7947fd515800f81aba
 REQUIRES TOOL cmake
 REQUIRES TOOL make
 REQUIRES TOOL python

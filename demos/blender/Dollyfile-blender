@@ -31,15 +31,15 @@ REQUIRES HOST threads@0
 #   extension modules linked so too: Blender's NumPy (below).
 # - Brotli for FreeType, which Blender puts on the link line only with its
 #   precompiled libraries.
-FROM /demos/blender/Dollyfile-blender-deps 3b52363fe122388686dd8ab2c706f1ac7dba40cd137226e0f7ec0b1a4c3f652d
-INSTALL /demos/python/Dollyfile-python 8e290e56adc63b27a441f9aded7cf0145f3990863fec89b14d8b892dbcfa6255
-USE /demos/godot/Dollyfile-spirv-wgsl 7917fcb2521afc91d594fbf70b2ed56cd43004b42a4ae20b5cf498c68d90e90e
+FROM /demos/blender/Dollyfile-blender-deps d7b4298842306b5ae64fe45b5d6145507f703de4ab8030b13c1c7464a59ca348
+INSTALL /demos/python/Dollyfile-python 404a350c3d3a8552ffca4cd207763549e2ad260dfb387959928a15e2ba51c870
+USE /demos/godot/Dollyfile-spirv-wgsl 404762ae6d80a7b557eefc8565989d093ef814c0a8773170a16a01d943885645
 USE /Dollyfile-libdolly-gpu 891724501ce15620e48d377efacc78b77c60dcabab71fb571dc0c6290ed7575b
 USE /Dollyfile-libdolly-display 3fa467515d7c53e8f23da1791dbd416d2547c918ba1ebd45c6ea6148c96e9918
 USE /Dollyfile-libdolly-input 87b92cf9d6a36f28acc3373232b03947577c59a8942796e106e669f14e47d987
 USE /Dollyfile-libdolly-clipboard 852e5724b002f2911cac6179cb66e8f5e28a3cf32abe0cd308a581923f8b2dfa
-USE /demos/x11/Dollyfile-x11-libs ccd1afb815f5e86a5f907d07c299f5b03d830a640bdf81a1a26f316324d5c76b
-USE /demos/x11/Dollyfile-x11-window c15f6405ef2204b4ca078a77c219a4c9d6e1d433f1a1b50f6c69604b39eaedc1
+USE /demos/x11/Dollyfile-x11-libs 85489b9af528f204f54a7c2f98d5ba2e767c3b0149339aed9e9bbb0cdf08bb2c
+USE /demos/x11/Dollyfile-x11-window dd1b422a7564d6482d717821b11e839ca1820918dd3107303ece75395d06a3c8
 REQUIRES TOOL cmake
 REQUIRES TOOL make
 REQUIRES TOOL patch
@@ -52,7 +52,7 @@ REQUIRES TOOL mkdir
 # carry it: built as the numpy package's (demos/python) and linked with cc
 # --dolly-cast-emulation, into Blender's scripts/modules, which its Python
 # searches before python's site-packages, where the numpy package serves python.
-USE /demos/tools/Dollyfile-meson 4be6d2366ff52ecf1a49c2ae1bc6d750bdff523df55c3a12fec34fae815db11b
+USE /demos/tools/Dollyfile-meson 84504a48fcc05d58a8bbad4d6743465f005f59cf729d399df04203f5be51347a
 SOURCE /dist/static/python-data/numpy-2.5.5.tar.gz 5cddc243c75114ba845f01b1f87aca1572dbf7b6c2d88636ed3e1d2bccd7f1bf /tmp/numpy/numpy-2.5.5.tar.gz
 SOURCE /dist/static/python-data/meson_python-0.22.1-py3-none-any.whl 258fde948cf45aab5df23fcc9e17a9050ee73d4e1002fe6cf86519f61c414778 /tmp/numpy/meson_python-0.22.1-py3-none-any.whl
 SOURCE /dist/static/python-data/cython-3.3.2-py3-none-any.whl 93ebae3f7d1cd0ce5e49cdc8df2e83c54596fe2f1971767738efb78f43e4032b /tmp/numpy/cython-3.3.2-py3-none-any.whl

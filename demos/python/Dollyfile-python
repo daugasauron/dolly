@@ -7,12 +7,13 @@ REQUIRES HOST threads@0
 
 FROM /Dollyfile-system 1562274aa16ca8e72c136aee436d0cf5ad8aa7645f14674ddd104eda54060d6f
 USE /Dollyfile-gnu-config 3a6fe716c0012c098aaad52c3481495e6ca12bdec4ab4f2ec18ea2e32751e91b
-USE /Dollyfile-curl 2627e8d85bfd22ae60cc69fae21db5eb90d85d42c5fd5eb5662d63c04203604d
-USE /demos/tools/Dollyfile-sqlite 7c8aed68304dcb379804cc096a929d4accf205ebaab265e829186e55c47ab5e5
-USE /demos/tools/Dollyfile-bzip2 38da8fc6e0649a9758f6b2cf10735c875a68830247f859010cf821131c033a3e
-USE /demos/tools/Dollyfile-xz 2eb11ff80fd8dfc7b20e617018c3b900a753bea1e326e9689ee8cc79e54bdf11
+USE /Dollyfile-curl e7f31bf410a4ac74aef0df65c6c0a0c8ed4c3386bafb7d3147e1f6b5305cab43
+USE /demos/tools/Dollyfile-sqlite f778bdcbb9b4f06be37d4341b97c511fd3bb232f0b048489e9ac823774bd7232
+USE /demos/tools/Dollyfile-bzip2 f939638a0fcddf7a175cf88d84acc6cbbb18fe4e6ad1bab08cd5db5c1ea519f3
+USE /demos/tools/Dollyfile-xz d3cddd3ad8bb7d9662276780a851436e59ed9d490a843dff34dfe4d2e8b69f11
 # Build the Python runtime and native extension SDK; pip.dm adds pip.
 REQUIRES HEADER curl
+REQUIRES HEADER http
 REQUIRES HEADER libc
 REQUIRES HEADER runtime
 REQUIRES HEADER zlib

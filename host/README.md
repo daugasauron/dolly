@@ -141,9 +141,9 @@ package, `Dollyfile-libdolly-NAME` named as the manifest's `package`, which
 `scripts/build.sh` then leaves out of the seed, and a recipe that compiles
 against them installs (a package `USE`s) it, as `ghostty-build` does display's
 and input's (stack's is `stack-wrap`, html's `html`, which holds its command
-too). The seed holds the headers and clients of the two modules without one:
-http@0's, which libcurl (`http/libcurl.c`, the `curl` package) and the programs
-linking it compile against without installing a package, and dso@0's, whose loader the seed compiler exports for `cc -rdynamic`; the seed
+too; `curl` installs http's, so what links libcurl has it). The seed holds the
+header and client of the one module without one, dso@0's, whose loader the seed
+compiler exports for `cc -rdynamic`; the seed
 also builds threads@0's client, which `cc -pthread` links ([`libc/prepare.sh`](../libc/prepare.sh)). A module without imports may instead own a
 reserved origin of the HTTP broker ([`http/local-services.mjs`](http/local-services.mjs)),
 as `build` does: its service admits each request itself.

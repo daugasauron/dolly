@@ -5,8 +5,8 @@ REQUIRES HOST runtime@0
 # libvorbis from upstream's release archive, unchanged, built by its CMake
 # project on the libogg package: the Vorbis decoder, encoder and vorbisfile,
 # for programs the cc package builds.
-FROM /demos/cmake/Dollyfile-cmake-build ba8a83280c5859de9a5383b424947d5a5588c0385d598e3d9d7d61149bfad2fc
-INSTALL /demos/xonotic/Dollyfile-libogg 72b74b6ea2b8ded19fbbb50f9305a1a519d674af049fa4d8470793c68b494f30
+FROM /demos/cmake/Dollyfile-cmake-build d83ffe7633e286f33a52ab045d14534169e30027938658dfaf5deefc6f63a180
+INSTALL /demos/xonotic/Dollyfile-libogg 731b6cc3bfa938572197778aa65bc11d7ed413739fc4f794959d4089f09ce6d5
 REQUIRES HEADER libc
 REQUIRES HEADER ogg
 REQUIRES LIB ogg

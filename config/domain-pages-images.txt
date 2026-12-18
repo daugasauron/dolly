@@ -166,3 +166,4 @@ ladybird-whitney
 adele
 enya
 cher-session
+libdolly-http

@@ -1,0 +1,23 @@
+DOLLY 8
+PACKAGE libdolly-http
+REQUIRES HOST runtime@0
+
+# The http@0 module's header and client (requests under the page's HTTP policy), for programs the
+# cc package builds: cc links every client archive in /usr/lib/dolly/process, and a program records
+# http@0 only when it calls the client. curl installs it, so what links libcurl has it too.
+FROM /Dollyfile-system-build a33eb59b630b0584d8a2f2a8cbfdfa013729bdebb16feb76563605a8ca559a28
+REQUIRES HEADER libc
+REQUIRES TOOL ar
+REQUIRES TOOL cc
+REQUIRES TOOL rm
+
+SOURCE /host/http/http.h 66067135d3d280b5ac48bf0ac2e1ba60663aa7e3b01a72ffc875826c7df387a3 /usr/include/dolly/http.h
+SOURCE /host/http/http-abi.h 155a414b30cc83bdebf755d68bbde4bd97a728079112c724a04e87701ea3f953 /usr/include/dolly/http-abi.h
+SOURCE /host/http/client.c dcd8ad8f42665b45b8ca89a66302d9fa557b509d5ec91bdf78ed40f44c54422c /tmp/libdolly-http/client.c
+SLOP cc -O1 -c /tmp/libdolly-http/client.c -o /tmp/libdolly-http/client.o
+SLOP ar rcs /usr/lib/dolly/process/libdolly-http.a /tmp/libdolly-http/client.o
+
+EXPORTS HEADER http       /usr/include/dolly/http.h
+EXPORTS HEADER http-abi   /usr/include/dolly/http-abi.h
+EXPORTS LIB    dolly-http /usr/lib/dolly/process/libdolly-http.a
+SLOP rm -rf /tmp/libdolly-http
