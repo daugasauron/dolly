@@ -98,3 +98,20 @@ ladybird-whitney-windows (the last with the recipes its images were built from: 
 ladybird-libs' after its build), all 10 of 10; ladybird-whitney and surface once each. Started:
 work/night-2026-12-09/round19.sh on night-1201's round/19 (9bef234fa: main 033a15ef1 and
 docs/gpu.md), seed to gpu; every image is built (gpu-abi.h and aretha.h changed).
+
+## The round's suites (19 December, 04:26)
+
+Seed, images (387 min, every image), compiler and lint passed by 03:45; the suites stage runs. Its
+failures so far, and what each needs:
+- ladybird-whitney-browser.mjs: run without a display ("no DISPLAY environment variable"): its
+  adapter run needs a window, and demos/run-browser-tests.mjs's display list lacked it. Fixed on
+  fix/round19-suites (491bfabac, work/round19-fixes) with a source test that every demo test asking
+  for a GPU window is in that list (fails without the fix).
+- desktop-browser, desktop-packages-browser, desktop-category-apps-browser (and desktop-blender in
+  the GPU stage): "amy-gui shows no categories". The X desktop runs the same amy-gui, whose tabs
+  and tiles the evening round replaced with a list, a search and a strip; these tests click the old
+  layout's places. Not in the 10x set: a miss, since they test amy-gui too. To rewrite on the new
+  layout from screenshots once the suites stage has ended.
+- threads-browser.mjs: Chrome past its 120 s deadline (55 to 84 s in round 16's suites, beside the
+  other tests); nothing tonight touched threads. 10 runs alone after the round.
+- interview-browser.mjs: 77, skipped (its site is built apart), as before.
