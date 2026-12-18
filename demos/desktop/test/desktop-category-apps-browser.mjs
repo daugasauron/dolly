@@ -156,5 +156,5 @@ for (const browser of browsers) await demoTest("desktop category apps", { image:
     }
     await delay(1000);
   }
-  console.log(`desktop category apps ${browser}: opened from their tiles, in a window and fullscreen, in seconds: ${seconds.join(", ")}`);
+  console.log(`desktop category apps ${browser}: opened from amy-gui, in a window and fullscreen, in seconds: ${seconds.join(", ")}`);
 });

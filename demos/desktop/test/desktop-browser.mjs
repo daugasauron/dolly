@@ -22,7 +22,7 @@ import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint, shellPrompt, snapshotDisplay } from "../../browser.mjs";
 import { copyBesideDolly, pasteBesideDolly } from "../../../test/browser.mjs";
-import { amyShown, closeStartBrowser, demosColour, demosPage, serveDemosPage, startBrowser } from "./gpu-desktop.mjs";
+import { amyTop, closeStartBrowser, demosColour, demosPage, serveDemosPage, startBrowser } from "./gpu-desktop.mjs";
 
 const evidence = new URL("../../../build/desktop-evidence/", import.meta.url).pathname;
 const width = 1600, height = 900;
@@ -365,7 +365,9 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   // Ctrl+Alt+P: amy-gui opens on every package, their names in the text's colour.
   const listing = performance.now();
   await page.keyboard.press("Control+Alt+p");
-  await until(async () => await amyShown(page) && await near(page, below, text, 60) > 150, 240, () => "amy-gui lists no packages");
+  // The display's own pixels (this page shows the frame at 0.8, which blurs a screenshot's).
+  await until(async () => await near(page, amyTop(), accent, 30) > 400 && await near(page, below, text, 60) > 150, 240,
+    () => "amy-gui lists no packages");
   const listed = performance.now();
   // An arrow over the wallpaper, the taskbar and amy-gui's list, the I-beam
   // over the terminal's text and a text field: X's cursors as the page's.
