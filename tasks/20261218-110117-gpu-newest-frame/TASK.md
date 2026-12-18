@@ -39,3 +39,8 @@ whose presents are all acknowledged at the page's next frame (it may draw faster
 the canvas shows the newest); without it, one a page frame, as now. tina's device opens cher's screen
 with it. A contract change (the header is in the seed): the next core round's batch, decided by the
 owner (the API's shape is theirs).
+
+## The owner's decision (asked 11:01, answered about 18:10)
+
+"Add it": the newest-frame surface in gpu@0, verified on a branch and put in the next core round's
+batch; cher's own pacing (one present on its way, a054309b0 in main) stays until then.
