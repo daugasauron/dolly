@@ -175,3 +175,20 @@ desktop-category-apps on the GPU and the CPU, desktop-donna, desktop-blender; la
 3; desktop-browser 10 of 10 at 07:45; -xonotic and -zero-ad 3 each running). The round's verdict is not yet a pass: its rerun
 waits for desktop-games' turn (above), which fails on tonight's images alone. 9157 serves
 night-1201's dist: every image of the round, with amy-gui's last change.
+
+## desktop-games' turn: the cause (19 December, 08:10)
+
+Not tonight's images: a bug in the X desktop that the test passed by timing. Xsdl's pointer
+(demos/x11/xsdl/sdl.c) keeps KDrive's Absolute axes (InitPointerDeviceStruct), while a captured
+pointer's motion is posted as deltas (KD_MOUSE_DELTA). SDL's XInput2 raw motion (upstream
+SDL_x11xinput2.c) takes an absolute axis's value as a position and moves by `prev - coords`, so over
+a run of deltas a game moves by the delta before the run less the run's last: steady motion cancels
+to nothing, and the test's 40-pixel move (four steps of 10) scores ~31 only when Xsdl reads the four
+together as one delta (prev 6 - 40), 1-10 when it reads them apart. Every SDL2 game on the X desktop
+(ClassiCube, Xonotic, Airtime) aims so. The two probes that pointed at tonight's images were wrong:
+the launcher-path probe fails on 11q's images too (0 pixels), so it measured nothing.
+
+Fix: fix/xsdl-relative-pointer (night-1201): sdlMouseEnable sets the pointer's axes Relative
+(valuator_set_mode), so raw motion carries the deltas as they are. A demo change (xorg-server and
+the images on it), no core. Next: its images (building), desktop-games, -airtime, -xonotic 10x,
+then the round's rerun with it.
