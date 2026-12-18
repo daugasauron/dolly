@@ -21,10 +21,11 @@ home directory.
 - `desktop-wallpaper`: the desktop's wallpaper: a night sky over ridges, drawn by cairo.
 - `dmenu`: dmenu, suckless.org's menu that narrows lines as one types.
 
-amy-gui opens on `amy-categories` where it is installed: a tile per program, with the project's
-own icon (PNG, SVG or XPM; drawn for Pi and Codex, whose sources ship none) and one row of actions,
-install, then open with remove beside it. Pi, Codex and the languages open in a Ghostty window;
-the full list and its search are the other tab. `fullscreen-bar` shows a note on entering
+amy-gui is one scrolled list, a row a package: its small icon (the project's own, PNG, SVG or XPM,
+from `amy-categories` where it is installed; drawn for Pi and Codex, whose sources ship none), its
+name and what it is, then install, or open with remove beside it. Above it a search and a strip:
+every package, the installed, the ones that open windows, then each category (keys c, a, i, /).
+Pi, Codex and the languages open in a Ghostty window. `fullscreen-bar` shows a note on entering
 fullscreen (Ctrl+Alt+Shift+F) and, with the pointer at the screen's top edge, a bar that leaves it.
 
 Open `/desktop/`; build with `npm run image -- desktop`.
