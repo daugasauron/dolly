@@ -7,8 +7,8 @@
 # follow at each step, the back key going back one. A key bound to nothing goes to the focused window
 # (Alt+1 to Alt+4 reach tmux).
 # Actions: workspace N, next, previous, new, move N, fullscreen, align WHERE (left, right, top, bottom:
-# a half, two of them a quarter; center, max), cycle, close, run COMMAND, reload, pass. The bar's
-# clicks send the same as commands (man cher).
+# that half of where align put it last, so each halves again; center, max), cycle, close, run COMMAND,
+# reload, pass. The bar's clicks send the same as commands (man cher).
 leader `
 leader+` pass # backtick
 leader+r reload # reload config

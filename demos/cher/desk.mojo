@@ -77,6 +77,8 @@ struct Desk(Movable):
     var panel_width: Int
     var panel_height: Int
     var panel_side: String  # right, left, top or bottom.
+    var aligned_id: UInt64  # The window align placed last, and the frame it asked of it.
+    var aligned: Rect
     var panel_touch: Bool  # The panel for fingers: a band of tiles at the bottom (titles.mojo, touch_panel).
     var panel_shown: Rect  # Where it was shown: what goes when it does.
     var panel_tiles: List[Rect]  # Its tiles, raised.
@@ -108,6 +110,8 @@ struct Desk(Movable):
         self.panel_width = 0
         self.panel_height = 0
         self.panel_side = "left"
+        self.aligned_id = 0
+        self.aligned = Rect(0, 0, 0, 0)
         self.panel_touch = False
         self.panel_shown = Rect(0, 0, 0, 0)
         self.panel_tiles = List[Rect]()
@@ -234,40 +238,37 @@ struct Desk(Movable):
         return Rect(area.x + area.width // 6, area.y + area.height // 6, area.width * 2 // 3, area.height * 2 // 3)
 
     def align(mut self, where: String):
-        """The focused window placed beside the bar: left or right takes that half across and keeps its
-        half up or down, top or bottom the reverse, so two make a quarter (max, then left, then top: the
-        top left one); center, the middle; max, all of it. Framed: a full window is a window again."""
+        """The focused window placed beside the bar: left, right, top or bottom takes that half of its
+        frame where align placed it last (and it has not moved since), else of the screen, so each
+        halves again (max, left, top: the top left quarter; top, left again: its top left one); center,
+        the middle; max, all of it. Framed: a full window is a window again."""
         var at = self.find(self.focused)
         if at < 0 or self.windows[at].workspace == 0:
             return
-        var area = self.area()
-        var half_width = area.width // 2
-        var half_height = area.height // 2
-        # Its place across (x, width) and down (y, height): a half, else all of it.
-        var across = (area.x, area.width)
-        var down = (area.y, area.height)
-        if not self.windows[at].full:
-            var now = self.frame(self.windows[at])
-            if (now.x == area.x and now.width == half_width) or (now.x == area.x + half_width and now.width == area.width - half_width):
-                across = (now.x, now.width)
-            if (now.y == area.y and now.height == half_height) or (now.y == area.y + half_height and now.height == area.height - half_height):
-                down = (now.y, now.height)
-        self.windows[at].full = False
+        ref w = self.windows[at]
+        var base = self.area()
+        var placed = self.aligned  # The frame align asked of it: its size follows when the program answers.
+        if not w.full and w.id == self.aligned_id and w.x == placed.x + BORDER and w.y == placed.y + TITLE + BORDER:
+            base = placed
+        w.full = False
+        var half_width = base.width // 2
+        var half_height = base.height // 2
+        var frame = base
         if where == "left":
-            across = (area.x, half_width)
+            frame = Rect(base.x, base.y, half_width, base.height)
         elif where == "right":
-            across = (area.x + half_width, area.width - half_width)
+            frame = Rect(base.x + half_width, base.y, base.width - half_width, base.height)
         elif where == "top":
-            down = (area.y, half_height)
+            frame = Rect(base.x, base.y, base.width, half_height)
         elif where == "bottom":
-            down = (area.y + half_height, area.height - half_height)
+            frame = Rect(base.x, base.y + half_height, base.width, base.height - half_height)
+        elif where == "center":
+            frame = self.centre()
         elif where == "max":
-            across = (area.x, area.width)
-            down = (area.y, area.height)
-        if where == "center":
-            self.frame_to(at, self.centre())
-        else:
-            self.frame_to(at, Rect(across[0], down[0], across[1], down[1]))
+            frame = self.area()
+        self.frame_to(at, frame)
+        self.aligned_id = self.windows[at].id
+        self.aligned = frame
         self.fit_all()
 
     def workspaces(self) -> List[Int]:
