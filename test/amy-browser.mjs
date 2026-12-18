@@ -305,6 +305,8 @@ const elsewhere = {
   "libdolly-nena": "nena's build uses it",
   "libdolly-packages": "amy's build uses it",
   "gnu-config": "the recipes that run a configure use it (python, zsh)",
+  kernel: "the seed round builds it (scripts/pin-seed-kernel.mjs), dolly.artifacts.mjs checks it",
+  "libdolly-aretha": "dolly.artifacts.mjs checks its header; cher's tests (demos/cher) install it",
   html: "html-browser.mjs",
 };
 const used = new Set([...preinstalled, ...[programCases, toolCases].flatMap(({ steps }) => steps.flatMap(({ script }) => installs(script))),

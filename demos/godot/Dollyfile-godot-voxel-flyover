@@ -13,7 +13,7 @@ REQUIRES HOST clipboard@0
 # Voxel Flyover on the page: the flight starts at once; Q quits to a shell.
 INSTALL /Dollyfile-core 353396a95f8fc20adaa7e7f2d956b3918d3ebc93d351bf3ef62e8293e6009c27
 INSTALL /Dollyfile-posix f6867548ab26b673a13bee8f8d1d4dac602ff6528119039ea85637f491f43ee0
-INSTALL /demos/godot/Dollyfile-voxel-flyover 72b9e58f1ad33d9a1fdf38e05771c1f1250bb0a3522468ac56237e63dbb0a8b8
+INSTALL /demos/godot/Dollyfile-voxel-flyover de8d013a9b05f7bb84c34ea458710fa5f7333de238542251282114930d2f006f
 REQUIRES TOOL voxel-flyover
 
 FILE /etc/dolly/init.slop

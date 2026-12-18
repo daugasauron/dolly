@@ -1,0 +1,3 @@
+[
+{"name": "Dear ImGui", "use": "Immediate-mode GUI library: the imgui package, its SDL2 and SDL_Renderer backends (imgui-sdl2, imgui-x11) and the cimgui package", "licence": "MIT", "repository": "https://github.com/ocornut/imgui", "pins": ["IMGUI"], "sources": ["dist/static/imgui/source.tar"]}
+]

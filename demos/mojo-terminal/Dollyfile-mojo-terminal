@@ -5,10 +5,10 @@ REQUIRES HOST gpu@0
 REQUIRES HOST aretha@0
 
 # terminal: a shell on a pty in a /dev/win window, libghostty-vt's screen drawn by whitney on
-# aretha's GPU or CPU path, in Mojo; beside the kernel's terminal, which stays. It draws with
+# aretha on tina's device, in Mojo; beside the kernel's terminal, which stays. It draws with
 # whitney's font (whitney-fonts), which an image installs with it.
 FROM /Dollyfile-system-tools 8199f11c091c0aea1e3f860e32a08aafbbcba64f3c4d0a8ac5cad0d3fec1f49a
-USE /demos/mojo/Dollyfile-max a2fedf92c37cf6914e953284c5e9a5a7d09b421592339e5feb86148df5c08cec
+USE /demos/mojo/Dollyfile-max a79ddb023467db759430dbb73d831286e37a90de8f198d2c1ba929f8620bbdee
 COPY /Dollyfile-ghostty-build 337d9134a11f9e7ac304777d129e910024e3622ffc3ef306d87907c3b8cc495c /usr/lib/libghostty-vt.a /usr/lib/mojo-terminal/libghostty-vt.a
 COPY /Dollyfile-ghostty-build 337d9134a11f9e7ac304777d129e910024e3622ffc3ef306d87907c3b8cc495c /usr/include/ghostty /usr/lib/mojo-terminal/ghostty
 COPY /Dollyfile-ghostty-build 337d9134a11f9e7ac304777d129e910024e3622ffc3ef306d87907c3b8cc495c /usr/share/licenses/ghostty /usr/share/licenses/mojo-terminal/ghostty
@@ -18,7 +18,7 @@ REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/mojo-terminal/source.tar 3c0e523a58d4ecc395f28b8ce8ce50b17a8d22b14e33196800a06ca9fbdb6978 /tmp/terminal.tar
+SOURCE /dist/static/mojo-terminal/source.tar 631dfa149131ce2a4081e35c9b1bc8a1abcf6e36b4da46a23c0a642371879647 /tmp/terminal.tar
 SLOP tar -xf /tmp/terminal.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/terminal/stb_truetype.h
 SLOP CWD /tmp/terminal cc -O2 -c -I . glyphs.c -o glyphs.o
@@ -33,3 +33,10 @@ FILE /usr/share/man/cat1/terminal.1
     /dev/win): the shell ($SHELL, else /bin/slop) on a new pty of COLUMNS by ROWS (80 by 24),
     as TERM=xterm-256color, its screen kept by libghostty-vt. It ends with the shell, when its
     window is closed, or at SIGTERM.
+FILE /usr/share/applications/terminal.desktop
+    [Desktop Entry]
+    Type=Application
+    Name=Terminal
+    Comment=A shell in a window
+    Exec=terminal
+    Categories=System;TerminalEmulator;

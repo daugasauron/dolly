@@ -1,6 +1,6 @@
 # DuckDB as a package: SQL straight over CSV, JSON, Parquet and SQLite files
 
-- STATUS: OPEN
+- STATUS: DONE
 - PRIORITY: 450
 - TAGS: packages,building-block,0.1.11
 
@@ -67,3 +67,8 @@ the CSV, and writes the totals as a workbook and reads them back: 10 of 10 alone
   Linux builds never meet it.
 - Size: the package 81.7 MB (78.0 MB before). Built in Chrome in 1,585 s beside round 11p and
   another build (586 s alone with the SQLite reader only), peak 4.8 GB.
+
+## Closed (17 December 2026)
+
+In main with round 11q's merge (d0855cbe7), which passed every suite: the branches above are ancestors of
+main. Verified with `git merge-base --is-ancestor`.

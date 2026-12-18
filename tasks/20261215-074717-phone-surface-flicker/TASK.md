@@ -1,6 +1,6 @@
 # Phone: the app's surface alternates by one CSS pixel at each app switch (Android Chrome)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
 - TAGS: phone,window-system,page
 
@@ -14,3 +14,7 @@ surface-repro.mjs). Unconfirmed on a device.
 
 Options, both page-side: pin the scale in terminal.html's viewport (disables pinch zoom), or debounce
 SURFACE (delays real resizes). The owner, 15 December: "leave it for now, keep the tatr task open."
+
+## Closed (18 December 2026, 18:59)
+
+Not done: left by the owner (15 December); reopen with cher's phone sketch if it shows there.

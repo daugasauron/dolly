@@ -1,6 +1,6 @@
 # Builds: a recipe step hangs after Codex's cargo build (the next spawn never returns)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 420
 - TAGS: bug,kernel,lifecycle,build,0.1.11
 
@@ -30,3 +30,7 @@ more, for growing N.
 
 Done when: the cause is known and fixed, with a test that spawns past the limit that was hit, and
 Codex's image builds in a round.
+
+## Closed (18 December 2026, 18:59)
+
+Not done: not met since; reopen with the step that hangs if a build meets it again.

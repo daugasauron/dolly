@@ -1,0 +1,43 @@
+// feel-control.html's Worker: the bar (345 by 20 pixels at y 200, ImGui's active title colour) at
+// the left edge the page posts, drawn as each position comes: the browser shows the last one drawn
+// before its frame, the least delay it allows.
+// The handler is set at once, the device made meanwhile: the page's first message is the canvas.
+const ready = navigator.gpu.requestAdapter().then(adapter => adapter.requestDevice());
+let device, canvas, context, pipeline, left = 100;
+
+const shader = `
+@vertex fn corner(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+  let at = array(vec2f(-1, -1), vec2f(3, -1), vec2f(-1, 3));
+  return vec4f(at[i], 0, 1);
+}
+@fragment fn colour() -> @location(0) vec4f { return vec4f(116.0 / 255, 102.0 / 255, 44.0 / 255, 1); }`;
+
+function draw() {
+  const encoder = device.createCommandEncoder();
+  const pass = encoder.beginRenderPass({ colorAttachments: [{ view: context.getCurrentTexture().createView(),
+    loadOp: "clear", storeOp: "store", clearValue: { r: 38 / 255, g: 38 / 255, b: 38 / 255, a: 1 } }] });
+  const x = Math.max(0, Math.min(canvas.width - 1, Math.round(left)));
+  pass.setPipeline(pipeline);
+  pass.setScissorRect(x, 200, Math.max(1, Math.min(345, canvas.width - x)), 20);
+  pass.draw(3);
+  pass.end();
+  device.queue.submit([encoder.finish()]);
+}
+
+onmessage = async ({ data }) => {
+  if (data.canvas) {
+    device = await ready;
+    canvas = data.canvas;
+    context = canvas.getContext("webgpu");
+    const format = navigator.gpu.getPreferredCanvasFormat();
+    context.configure({ device, format, alphaMode: "opaque" });
+    const module = device.createShaderModule({ code: shader });
+    pipeline = device.createRenderPipeline({ layout: "auto", vertex: { module, entryPoint: "corner" },
+      fragment: { module, entryPoint: "colour", targets: [{ format }] } });
+    draw();
+    postMessage("ready");
+    return;
+  }
+  left = data.left;
+  if (pipeline) draw();
+};

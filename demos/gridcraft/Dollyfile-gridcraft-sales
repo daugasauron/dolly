@@ -14,7 +14,7 @@ REQUIRES HOST download@0
 # quitting it leaves a shell where gridcraft opens workbooks again and gridcraft-cli reads them.
 INSTALL /Dollyfile-core 353396a95f8fc20adaa7e7f2d956b3918d3ebc93d351bf3ef62e8293e6009c27
 INSTALL /Dollyfile-posix f6867548ab26b673a13bee8f8d1d4dac602ff6528119039ea85637f491f43ee0
-INSTALL /demos/gridcraft/Dollyfile-gridcraft 65d68255d7350e921a0b3cc2201e572b76f4af5b91f8633413269ee594880ed4
+INSTALL /demos/gridcraft/Dollyfile-gridcraft 8c9f4cb4c477d580c35e585ddeb9f96fa889efc983671c0bd3c6c359c93c9c86
 # The shell it leaves takes workbooks from the computer and gives them back (transfer:
 # upload, download).
 INSTALL /Dollyfile-transfer 8ea9999ba98c6a0d10d5359435568fc94ac0bea04ac4eebacf76bf81546b38e1

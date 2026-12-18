@@ -1,0 +1,24 @@
+DOLLY 8
+PACKAGE sendmail
+REQUIRES HOST runtime@0
+REQUIRES HOST http@0
+
+# sendmail: a message on standard input, sent through a JMAP server (Fastmail's, Stalwart's) over
+# http@0, the page's HTTP policy admitting the server; a script over curl (core) and jq.
+FROM /Dollyfile-system-build a33eb59b630b0584d8a2f2a8cbfdfa013729bdebb16feb76563605a8ca559a28
+INSTALL /demos/tools/Dollyfile-jq b01d13620c836fe99d16b55ad8a2db2fcb179f8bb7be6d807267bb5da4ac544c
+
+SOURCE /dist/static/sendmail/sendmail 6f2fa25b74a64b30001ee17ce57e9d913b70446490492d00bcc4315cdf350f40 /usr/bin/sendmail
+EXPORTS TOOL sendmail
+FILE /usr/share/man/cat1/sendmail.1
+    sendmail [-t] [-i] [-f FROM] [RECIPIENT...]: sends the RFC 5322 message on standard input
+    through a JMAP server (RFC 8620, RFC 8621's EmailSubmission) over http@0. The page's HTTP
+    policy must admit the server, with Authorization among its credential headers.
+    Configuration, $SENDMAIL_CONFIG or ~/.config/sendmail, two lines:
+        session URL     the server's JMAP session resource (Fastmail:
+                        https://api.fastmail.com/jmap/session)
+        token FILE      a file whose first line is the API token
+    -t takes the recipients from To, Cc and Bcc and leaves Bcc out of the message sent; the
+    arguments are recipients too. -f names the sender, else From does. -i is accepted and does
+    nothing (a line of one dot never ends the message). The message goes to the account's Sent
+    mailbox and is submitted with that envelope; exit status 0 when the server took it.

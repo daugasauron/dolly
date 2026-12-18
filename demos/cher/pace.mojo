@@ -1,10 +1,11 @@
-"""When a manager tells its windows FRAME, and how long it may sleep meanwhile: backpressure.
+"""When a manager presents and tells its windows FRAME: one present on its way at a time.
 
-A present goes on its way to the page, which shows it with its next frame. If nothing of the manager's
-was on its way, its windows are told FRAME at once (`presented`): a lone key's echo goes straight
-through. If something was, they are told when that is on the page (`ready`), with this present: a
-flood of frames then goes at the page's own rate, whatever the screen's size, rate or device.
-Meanwhile the manager keeps routing input (`timeout`, a millisecond at most).
+A present goes on its way to the page, which shows it with its next frame. The manager presents
+nothing more until it is shown, and then tells the windows drawn into it FRAME (`ready`), so that each
+frame the page shows was drawn after the one before it was on the screen: the newest input, one page
+frame from the light, never a frame queued behind another (gpu@0 shows a surface's presents in turn).
+A lone key's echo goes at once, nothing being on its way. Meanwhile the manager keeps routing input
+(`timeout`, a millisecond at most).
 """
 
 from tina.leases import Display
@@ -12,35 +13,26 @@ from tina.leases import Display
 
 struct Pace(Movable):
     var flying: Bool  # A present on its way: the page has shown no frame since it.
-    var owed: Bool  # The windows are told FRAME when it is on the page.
 
     def __init__(out self):
         self.flying = False
-        self.owed = False
 
-    def presented(mut self, mut display: Display) -> Bool:
-        """A present was made: True when its windows are told FRAME now, nothing else being on its
-        way; else they are told once that is on the page (`ready`)."""
-        if self.flying:
-            self.owed = True
-            return False
+    def presented(mut self, mut display: Display):
+        """A present was made: nothing more until the page shows it."""
         _ = display.shown()  # The page's frames until now come before this present.
         self.flying = True
-        return True
 
-    def owes(self) -> Bool:
-        """Whether the windows wait for FRAME: the manager draws nothing more until it is told."""
-        return self.owed
+    def waits(self) -> Bool:
+        """Whether a present is on its way: the manager draws nothing more until it is shown."""
+        return self.flying
 
     def timeout(self) -> Int:
         """poll's timeout in ms: none while nothing is on its way, else a millisecond."""
         return 1 if self.flying else -1
 
     def ready(mut self, mut display: Display) -> Bool:
-        """Whether the windows owed FRAME are told it now: what was on its way is on the page."""
+        """Whether what was on its way is on the page now: the windows drawn into it are told FRAME."""
         if not self.flying or not display.shown():
             return False
         self.flying = False
-        var owed = self.owed
-        self.owed = False
-        return owed
+        return True

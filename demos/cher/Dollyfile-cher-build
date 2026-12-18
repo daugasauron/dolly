@@ -8,15 +8,15 @@ REQUIRES HOST clipboard@0
 REQUIRES HOST gpu@0
 REQUIRES HOST aretha@0
 
-# The window managers over aretha@0's /dev/win (host/aretha), in Mojo on aretha and tina: wm, a desktop's,
+# The window managers over aretha@0's /dev/win (host/aretha), in Mojo on aretha and tina: cher, a desktop's,
 # phone-shell, a phone's, and solo, a screen's with one window, which only manage windows; and
-# launcher, a phone's home screen, a window of phone-shell's; bar, a line across wm's screen.
+# launcher, a phone's home screen, a window of phone-shell's; bar, a line across cher's screen.
 FROM /Dollyfile-system-tools 8199f11c091c0aea1e3f860e32a08aafbbcba64f3c4d0a8ac5cad0d3fec1f49a
-USE /demos/mojo/Dollyfile-max a2fedf92c37cf6914e953284c5e9a5a7d09b421592339e5feb86148df5c08cec
+USE /demos/mojo/Dollyfile-max a79ddb023467db759430dbb73d831286e37a90de8f198d2c1ba929f8620bbdee
 USE /Dollyfile-libdolly-display 2ad24daf3fbdd553815b5cddae6076fb51c7b28e19811d97812e78f3f3e50827
 USE /Dollyfile-libdolly-input 87b92cf9d6a36f28acc3373232b03947577c59a8942796e106e669f14e47d987
 USE /Dollyfile-libdolly-touch 63f8ffef7f4e8630f986c54d2abf116d69aa428d041b5d8ccec5dc05abe2b916
-USE /Dollyfile-libdolly-aretha bdcd67d2597791324a2f0bbcb31b35873d0a6ea1edc02642ac6a73ab62384f44
+USE /Dollyfile-libdolly-aretha 4217514dde87fcc47dc1087c93e20436b625ced8590cf48cb5f6630b8e494d8c
 USE /Dollyfile-libdolly-clipboard 852e5724b002f2911cac6179cb66e8f5e28a3cf32abe0cd308a581923f8b2dfa
 REQUIRES HEADER libc
 REQUIRES TOOL cc
@@ -26,12 +26,12 @@ REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/cher/source.tar 328d1d9572d98c0b1c0499e2f865a00f61eddc16d6dbe75d73515f868dbfa559 /tmp/cher.tar
+SOURCE /dist/static/cher/source.tar 865b461fa1f8ecd08618d663580947d284ad071c12253b6981e74650fb579e12 /tmp/cher.tar
 SLOP tar -xf /tmp/cher.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/cher/stb_truetype.h
 SLOP CWD /tmp/cher cc -O2 -c text.c -o text.o
-SLOP CWD /tmp/cher mojo build -I aretha -I tina -I . wm.mojo -Xlinker text.o -Xlinker -ldolly-display \
-  -Xlinker -ldolly-input -Xlinker -ldolly-clipboard -Xlinker --strip-all -o /usr/bin/wm
+SLOP CWD /tmp/cher mojo build -I aretha -I tina -I . cher.mojo -Xlinker text.o -Xlinker -ldolly-display \
+  -Xlinker -ldolly-input -Xlinker -ldolly-clipboard -Xlinker --strip-all -o /usr/bin/cher
 SLOP CWD /tmp/cher mojo build -I aretha -I tina -I . phone-shell.mojo -Xlinker -ldolly-display -Xlinker -ldolly-input \
   -Xlinker -ldolly-clipboard -Xlinker -ldolly-touch -Xlinker --strip-all -o /usr/bin/phone-shell
 SLOP CWD /tmp/cher mojo build -I tina -I . solo.mojo -Xlinker -ldolly-display -Xlinker -ldolly-input \
@@ -41,22 +41,28 @@ SLOP CWD /tmp/cher mojo build -I aretha -I tina -I whitney -I . nest.mojo -Xlink
   -Xlinker -ldolly-input -Xlinker -ldolly-clipboard -Xlinker --strip-all -o /usr/bin/nest
 SLOP CWD /tmp/cher cc -O2 -I tina launcher.c text.c -o /usr/bin/launcher
 SLOP CWD /tmp/cher cc -O2 -I tina bar.c text.c -o /usr/bin/bar
-SLOP mkdir -p /etc/cher
-SLOP cp /tmp/cher/wm.keys /etc/cher/wm
-FILE /etc/cher/wm
+SLOP mkdir -p /home/dolly/.config/cher
+SLOP cp /tmp/cher/keys /home/dolly/.config/cher/keys
+FILE /home/dolly/.config/cher/keys
 SLOP rm -rf /tmp/cher /tmp/cher.tar
-EXPORTS TOOL wm
+EXPORTS TOOL cher
 EXPORTS TOOL phone-shell
 EXPORTS TOOL solo
 EXPORTS TOOL nest
 EXPORTS TOOL launcher
 EXPORTS TOOL bar
-FILE /usr/share/man/cat1/wm.1
-    wm: a desktop's window manager over its window space (DOLLY_WINDOWS, else /dev/win). It
-    places the windows there on workspaces, composes the shown one's on the display and routes
-    keys to the focused window and the pointer to the window under it. Its keys, places and layout
-    are ~/.config/cher/wm's, else /etc/cher/wm's, whose comments say how; after its leader a panel
-    shows the keys that may follow. It runs until SIGTERM ends it.
+FILE /usr/share/man/cat1/cher.1
+    cher: a desktop's window manager over its window space (DOLLY_WINDOWS, else /dev/win). It
+    places the windows there on workspaces, each fullscreen or a window, composes the shown one's on
+    the display and routes keys to the focused window and the pointer to the window under it. Its keys
+    and settings (places, the back key, the keys panel's side and text size, the bar's place) are in
+    ~/.config/cher/keys (/home/dolly's at first), whose comments say how; its leader's r reads them
+    again, and after its leader a panel shows the keys that may follow. On a phone the fingers
+    reach the same keys: a swipe up from the bottom edge (or the page's keys button) shows the
+    panel as tiles, a tap types a tile's key, a swipe to the right goes back. Every command is a key's:
+    a program sends one by writing it (`fullscreen`, `workspace 3`) to /tmp/cher/command and SIGUSR1
+    to the process in /tmp/cher/pid. Its state is /tmp/cher/state (workspaces, shown, fps). It
+    runs until SIGTERM ends it.
 FILE /usr/share/man/cat1/phone-shell.1
     phone-shell [-home TITLE]: a phone's window manager over its window space (DOLLY_WINDOWS,
     else /dev/win). One window is shown at a time, the window titled TITLE when none other is;
@@ -68,11 +74,12 @@ FILE /usr/share/man/cat1/solo.1
     and the one before when it goes. It runs until SIGTERM ends it.
 FILE /usr/share/man/cat1/nest.1
     nest COMMAND: a window that is a window space of its own. It runs COMMAND with DOLLY_WINDOWS
-    set to that space and manages the windows there as wm does, composed into its own window.
+    set to that space and manages the windows there as cher does, composed into its own window.
     When nest ends, its space closes and each window there is told CLOSE.
 FILE /usr/share/man/cat1/bar.1
-    bar [COMMAND]: a line across the top of wm's screen on every workspace, the window titled
-    bar: the last line COMMAND prints (date when none is named), run again each second.
+    bar: a line across cher's screen on every workspace, the window titled bar: the workspaces
+    with windows (the shown one lit), cher's frames a second and the clock (the keys file's bar-clock FORMAT, strftime). A click sends cher the command its
+    key sends.
 FILE /usr/share/man/cat1/launcher.1
     launcher COMMAND...: a phone's home screen, a window titled launcher with a tile for each
     command; a tap on a tile starts its command.

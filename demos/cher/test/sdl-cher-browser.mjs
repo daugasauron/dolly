@@ -1,7 +1,7 @@
 // Existing SDL programs under the window managers, unchanged: their SDL opens a window of /dev/win
 // where a manager runs (DOLLY_WINDOWS). Dear ImGui's SDL2 example (imgui-demo, demos/sdl2): two
-// under wm, one under the phone shell at the screen's size. The X server (Xsdl, an SDL program)
-// under wm, with the same example as its X client (imgui-x11). In each a click or tap folds the
+// under cher, one under the phone shell at the screen's size. The X server (Xsdl, an SDL program)
+// under cher, with the same example as its X client (imgui-x11). In each a click or tap folds the
 // example's "Hello, world!" window, and a close box or the switcher ends the program as SDL's quit.
 // Usage: [DOLLY_BROWSER=firefox] node demos/cher/test/sdl-cher-browser.mjs
 import assert from "node:assert/strict";
@@ -22,27 +22,27 @@ const arrow = [71, 69], inside = [350, 135];
 // Each case a session's script: the manager, its programs, and the manager ended once they have.
 const session = programs => `export DOLLY_WINDOWS=/dev/win; ${programs}`;
 const cases = [
-  { name: "imgui-demo under wm", shell: "wm", packages: ["imgui"],
-    command: session("/tmp/ws/wm & wm=$!; imgui-demo & a=$!; until test -e /dev/win/1; do sleep 0.1; done; " +
-      "imgui-demo & b=$!; wait $a; wait $b; kill $wm; wait $wm") },
+  { name: "imgui-demo under cher", shell: "cher", packages: ["imgui-sdl2"],
+    command: session("/tmp/ws/cher & cher=$!; imgui-demo & a=$!; until test -e /dev/win/1; do sleep 0.1; done; " +
+      "imgui-demo & b=$!; wait $a; wait $b; kill $cher; wait $cher") },
   // On the phone the launcher starts it (its tile, the first), and a file says it has ended.
-  { name: "imgui-demo under phone-shell", shell: "phone-shell", packages: ["imgui"],
+  { name: "imgui-demo under phone-shell", shell: "phone-shell", packages: ["imgui-sdl2"],
     command: session("/tmp/ws/phone-shell -home launcher & shell=$!; /tmp/ws/launcher 'imgui-demo; touch /tmp/ws/ended' & home=$!; " +
       "until test -e /tmp/ws/ended; do sleep 0.2; done; kill $home $shell; wait $shell") },
-  { name: "X under wm", shell: "wm", packages: ["xorg-server", "imgui-x11"],
-    command: session("/tmp/ws/wm & wm=$!; Xsdl :0 -screen 1280x800 -nolock -dumbSched -s 0 & x=$!; " +
-      "until test -e /tmp/.X11-unix/X0; do sleep 0.1; done; DISPLAY=:0 imgui-x11 & wait $x; kill $wm; wait $wm") },
+  { name: "X under cher", shell: "cher", packages: ["xorg-server", "imgui-x11"],
+    command: session("/tmp/ws/cher & cher=$!; Xsdl :0 -screen 1280x800 -nolock -dumbSched -s 0 & x=$!; " +
+      "until test -e /tmp/.X11-unix/X0; do sleep 0.1; done; DISPLAY=:0 imgui-x11 & wait $x; kill $cher; wait $cher") },
 ];
 
 for (const browser of browsers) for (const { name, shell, packages, command } of cases) await demoTest(name,
   { image: "system", server: { fixtures }, webgpu: "window", browser, launch: launch[browser], timeout: 300_000 }, async ({ server, open }) => {
   const { page, submit, text } = await open({ ...await workbench(["gpu", "touch", "audio", "clipboard"], [...managerPackages, ...packages]),
-    // wm's screen holds two windows of 1280 by 800 with their frames.
+    // cher's screen holds two windows of 1280 by 800 with their frames.
     ...shell === "phone-shell" ? { device: phoneContext(browser) } : { viewport: { width: 1600, height: 1000 } },
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   assert.equal(await submit(`${fetchManagers(server.origin)} && ` +
     `${["launcher.c"].map(name => `curl -fsS ${server.origin}/fixture/${name} -o /tmp/ws/${name}`).join(" && ")}`), 0, await text());
-  assert.equal(await submit(shell === "wm" ? buildManagers(["wm"]) : `${buildManagers(["phone-shell"])} && cc ${tinaFlags} /tmp/ws/launcher.c /tmp/ws/text.c -o /tmp/ws/launcher`),
+  assert.equal(await submit(shell === "cher" ? buildManagers(["cher"]) : `${buildManagers(["phone-shell"])} && cc ${tinaFlags} /tmp/ws/launcher.c /tmp/ws/text.c -o /tmp/ws/launcher`),
     0, await text());
   const ended = submit(command);
   ended.catch(() => {});
@@ -83,14 +83,14 @@ for (const browser of browsers) for (const { name, shell, packages, command } of
     await click(await at(left + arrow[0], top + arrow[1]));
     await shows(left + inside[0], top + inside[1], clear, `${what}'s window folded`);
   };
-  if (shell === "wm") {
+  if (shell === "cher") {
     // Windows open cascaded from (40, 62), 30 apart (desk.mojo); the example's window is 1280 by 800
     // (in X its screen, which SDL centres it on), its own windows from 60 to 1200 pixels in.
-    const windows = name === "X under wm" ? [[40, 62]] : [[40, 62], [70, 92]];
+    const windows = name === "X under cher" ? [[40, 62]] : [[40, 62], [70, 92]];
     await shows(40 + 15, 62 + 300, clear, "the first window, left of the second");
     const top = windows.at(-1);
     await fold(top, point => page.mouse.click(...point), name);
-    // The close box of the top window, then of the other: SDL's quit for each, then wm ends.
+    // The close box of the top window, then of the other: SDL's quit for each, then cher ends.
     for (const [x, y] of windows.reverse()) {
       await page.mouse.click(...await at(x + 1280 - 4 - 7, y - 22 + 4 + 7));
       await sleep(1500);

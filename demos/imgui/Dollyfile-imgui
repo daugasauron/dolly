@@ -1,0 +1,39 @@
+DOLLY 8
+PACKAGE imgui
+REQUIRES HOST runtime@0
+
+# Dear ImGui from upstream's release archive, unchanged and alone: libimgui.a (its core and its
+# demo window, ImGui::ShowDemoWindow) and its headers, no backend. A program brings its own or
+# takes one's package: imgui-sdl2 (demos/sdl2) for SDL2, whitney's (demos/whitney/imgui).
+FROM /Dollyfile-system-tools 8199f11c091c0aea1e3f860e32a08aafbbcba64f3c4d0a8ac5cad0d3fec1f49a
+REQUIRES HEADER libc
+REQUIRES HEADER cpp
+REQUIRES TOOL ar
+REQUIRES TOOL c++
+REQUIRES TOOL cp
+REQUIRES TOOL make
+REQUIRES TOOL mkdir
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+
+SOURCE /dist/static/imgui/source.tar b2e714273ba9e28e383dcfcde11630181c5aff0dbd196c4efe4d99b0b71186f2 /tmp/imgui.tar
+SLOP tar -xf /tmp/imgui.tar -C /
+FILE /tmp/imgui/Makefile
+    .RECIPEPREFIX := >
+    S := /tmp/imgui/source
+    UNITS := imgui imgui_draw imgui_tables imgui_widgets imgui_demo
+    /usr/lib/libimgui.a: $(UNITS:%=/tmp/imgui/objects/%.o)
+    >ar rcs $@ $^
+    /tmp/imgui/objects/%.o: $S/%.cpp
+    >mkdir -p $(dir $@)
+    >c++ -O2 -I$S -c $< -o $@
+SLOP make -j4 -f /tmp/imgui/Makefile
+SLOP mkdir -p /usr/include/imgui
+SLOP cp /tmp/imgui/source/imgui.h /tmp/imgui/source/imgui_internal.h /tmp/imgui/source/imconfig.h \
+  /tmp/imgui/source/imstb_rectpack.h /tmp/imgui/source/imstb_textedit.h /tmp/imgui/source/imstb_truetype.h \
+  /usr/include/imgui/
+SLOP rm -rf /tmp/imgui /tmp/imgui.tar
+
+EXPORTS LIB    imgui /usr/lib/libimgui.a
+EXPORTS HEADER imgui /usr/include/imgui
+FILE /usr/share/licenses/imgui/LICENSE.txt

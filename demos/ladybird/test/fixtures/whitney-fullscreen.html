@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<title>loading</title>
+<body style="margin: 0; background: #e02020">
+<script>
+  // Its viewport in its title (the window's title on /dev/win): "ready", then "full" once a click made
+  // it fullscreen and "back" once it left.
+  let state = "ready";
+  const say = () => { document.title = `${state}:${innerWidth}x${innerHeight}`; };
+  addEventListener("click", () => document.documentElement.requestFullscreen().catch(error => { state = `refused ${error.name}`; say(); }));
+  document.addEventListener("fullscreenchange", () => { state = document.fullscreenElement ? "full" : "back"; say(); });
+  addEventListener("resize", say);
+  say();
+</script>

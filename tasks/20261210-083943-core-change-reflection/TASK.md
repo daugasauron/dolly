@@ -1,6 +1,6 @@
 # Reflection: why the small core keeps changing, the impact of each change weighed before it is made, and fewer rebuilds
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 400
 - TAGS: iteration,core,decisions,0.1.11
 
@@ -17,7 +17,7 @@ Left, in order:
   standard file metadata, the driver's standard flags, full key state.
 - Rule 4: a core smoke of real programs (CPython, Lua, a session's start, a C++ program, Slop's
   tests) that a seed-reaching change passes before it joins a batch.
-- Rule 3: `scripts/core-impact.sh BASE`, which says what a branch rebuilds.
+- Rule 3: done, `scripts/core-impact.sh [BASE [HEAD]]` (9c45a8454) says what a branch rebuilds.
 - The EDQUOT leftovers queued below.
 
 ## The reflection (10 December 2026, 18:00)
@@ -197,3 +197,7 @@ round's commit, and core/next starts from it.
   coordinator's memory and agent briefs where they concern how work is run.
 - Something that makes a core change visible before merge, kept small.
 - The owner has read it and agreed.
+
+## Closed (18 December 2026, 18:59)
+
+Done: the reflection is written; its rules are AGENTS.md's "Changing the core" and the batch-before-rebuild practice.

@@ -14,6 +14,7 @@ agents, Guidance and interfaces for agents and game controllers
 amy, The package installer
 arch-06, Dolly's own libc: the work that follows from task arch-06
 architecture, Where a responsibility lives among kernel, modules and page
+aretha, aretha@0 (windows as files) and the Mojo display library that composes them
 art, Look of the Slopyard world
 audio, Sound playback and capture
 audit, An audit's finding, or a task to audit something
@@ -30,6 +31,7 @@ camera, Slopyard's view
 cargo, Rust's Cargo; cargo hauling in Slopyard
 catalog, The list of images a site publishes
 checkpoint, A verified state of the tree and its images, kept to return to
+cher, The window managers and their programs (wm, solo, phone-shell, nest, launcher, bar)
 chromium, Chromium's or Chrome's behaviour that Dolly meets
 classicube, The ClassiCube demo
 cleanup, Remove unused code or reduce maintenance
@@ -196,6 +198,7 @@ testing, Verification and development feedback
 tests, A test or its harness
 threads, The threads module and threaded programs
 timers, Timer wakeups
+tina, Dolly's system library for programs, in C (tina.h) and Mojo
 tmux, tmux inside Dolly
 toolchain, Compilers and build tools
 touch, touch@0: fingers on a touchscreen and the holder's buttons
@@ -209,6 +212,7 @@ ux, Whether the page tells the user what is happening
 visuals, How distinct the Slopyard world looks
 wasm64, Costs and limits of the 64-bit Wasm target
 water, Water in Slopyard
+whitney, What apps draw with instead of SDL or Qt, and its C ABI
 wine, The Wine demo
 workflow, A sequence of steps a user repeats
 world, The Slopyard world as a whole

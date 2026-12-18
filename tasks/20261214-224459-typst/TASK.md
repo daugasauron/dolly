@@ -1,6 +1,6 @@
 # Typst as a package: documents and PDFs from markup
 
-- STATUS: OPEN
+- STATUS: DONE
 - PRIORITY: 420
 - TAGS: packages,building-block,0.1.11
 
@@ -40,3 +40,8 @@ from the release and its locked crates, offline.
   and 1.8 s against 0.96 s (`bench-dolly/`, `bench/native-0258.txt`). Built at the shared dev
   profile of Dolly's Rust recipes (opt-level 1).
 - Left: merge feature/typst-port in a round (after 11p).
+
+## Closed (17 December 2026)
+
+In main with round 11q's merge (d0855cbe7), which passed every suite: the branches above are ancestors of
+main. Verified with `git merge-base --is-ancestor`.

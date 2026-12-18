@@ -16,6 +16,11 @@ An open task is something still to do. After its properties it has a dated "Stat
 that says what is done and exactly what is left; when that changes, rewrite the section instead
 of appending another. Reproduction steps, evidence and the done-when go in the body.
 
+The tasks are the project's record (the owner, 17 December 2026): every owner message's decision,
+direction or question and every piece of work (branch, commit, measurement, finding, what is left)
+goes into the task it belongs to as it happens, in the right state; chat and an agent's memory are
+not the record.
+
 Higher priorities sort first. Rank reproduced bugs and measured iteration costs ahead of file
 reorganization; a task that waits for the owner says so in its State and ranks low.
 

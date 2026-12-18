@@ -1,0 +1,91 @@
+#!/bin/slop
+# sendmail [-t] [-i] [-f FROM] [RECIPIENT...]: the RFC 5322 message on standard input, sent through
+# a JMAP server (RFC 8620, RFC 8621's EmailSubmission) over http@0, the page's HTTP policy admitting
+# the server. Its configuration, ${SENDMAIL_CONFIG:-$HOME/.config/sendmail}, is two lines:
+#   session URL     the server's JMAP session resource
+#   token FILE      a file whose first line is the API token, sent as a Bearer token
+# With -t the recipients are the To, Cc and Bcc addresses, Bcc taken out of what is sent; the
+# arguments are recipients too. The sender is -f's, else From's.
+config=${SENDMAIL_CONFIG:-$HOME/.config/sendmail}
+headers=0
+from=
+die() { echo "sendmail: $*" >&2; exit 1; }
+while [ $# -gt 0 ]; do
+  case $1 in
+    -t) headers=1 ;;
+    -i | -oi) ;;
+    -f) [ $# -gt 1 ] || die "-f needs an address"; shift; from=$1 ;;
+    -f*) from=${1#-f} ;;
+    --) shift; break ;;
+    -*) echo "sendmail: $1 is not supported" >&2; exit 64 ;;
+    *) break ;;
+  esac
+  shift
+done
+[ -r "$config" ] || die "no configuration: $config (session URL, token FILE)"
+session=$(jq -Rr 'select(startswith("session ")) | .[8:]' "$config")
+token_file=$(jq -Rr 'select(startswith("token ")) | .[6:]' "$config")
+[ -n "$session" ] || die "$config names no session URL"
+[ -r "$token_file" ] || die "$config names no readable token file"
+token=$(jq -Rrn 'first(inputs | select(length > 0)) // ""' "$token_file")
+[ -n "$token" ] || die "$token_file holds no token"
+work=${TMPDIR:-/tmp}/sendmail.$$
+mkdir "$work" || die "cannot make $work"
+trap 'rm -rf "$work"' EXIT
+cat > "$work/message"
+# The envelope (mailFrom, rcptTo) and the message to send: its headers unfolded to read them, Bcc
+# left out of the message when -t takes it.
+jq -Rs --argjson headers "$headers" --arg from "$from" --args '
+  def addresses: [scan("<([^<>\\s]+@[^<>\\s]+)>|([^\\s<>,;:\"()]+@[^\\s<>,;:\"()]+)") | map(select(. != null))[0]];
+  (index("\r\n\r\n") // index("\n\n")) as $cut
+  | (if $cut == null then . else .[:$cut] end) as $head
+  | ($head | gsub("\r"; "") | gsub("\n[ \t]+"; " ") | split("\n")) as $lines
+  | def field($name): [$lines[] | select(ascii_downcase | startswith($name + ":")) | .[($name | length) + 1:]] | join(",");
+  {
+    envelope: {
+      mailFrom: {email: (if $from != "" then $from else (field("from") | addresses | .[0] // "") end)},
+      rcptTo: ($ARGS.positional + (if $headers == 1 then [field("to"), field("cc"), field("bcc")] | join(",") | addresses else [] end)
+        | unique | map({email: .}))
+    },
+    message: (if $headers == 1 and $cut != null
+      then ($head | split("\n") | reduce .[] as $line ({out: [], bcc: false};
+          if ($line | test("^[ \t]")) then (if .bcc then . else .out += [$line] end)
+          else .bcc = ($line | ascii_downcase | startswith("bcc:")) | if .bcc then . else .out += [$line] end end)
+        | .out | join("\n")) + .[$cut:]
+      else . end)
+  }' "$@" < "$work/message" > "$work/parsed" || die "the message cannot be read (RFC 5322, UTF-8)"
+jq -e '.envelope.mailFrom.email != ""' "$work/parsed" > /dev/null || die "no sender: -f or a From header"
+jq -e '.envelope.rcptTo | length > 0' "$work/parsed" > /dev/null || die "no recipients: -t or addresses"
+jq -j .message "$work/parsed" > "$work/sent"
+call() {
+  curl -fsS -H "Authorization: Bearer $token" "$@"
+}
+call -o "$work/session" "$session" || die "the session at $session did not answer (the page's policy, the token?)"
+account=$(jq -r '.primaryAccounts["urn:ietf:params:jmap:submission"] // empty' "$work/session")
+api=$(jq -r '.apiUrl // empty' "$work/session")
+[ -n "$account" ] && [ -n "$api" ] || die "the session offers no submission account"
+upload=$(jq -r --arg account "$account" '.uploadUrl | sub("{accountId}"; $account)' "$work/session")
+call -X POST -H "Content-Type: message/rfc822" --data-binary "@$work/sent" -o "$work/upload" "$upload" ||
+  die "the upload to $upload failed"
+blob=$(jq -r '.blobId // empty' "$work/upload")
+[ -n "$blob" ] || die "the upload gave no blob"
+using='["urn:ietf:params:jmap:core","urn:ietf:params:jmap:mail","urn:ietf:params:jmap:submission"]'
+jq -n --arg account "$account" --argjson using "$using" '{using: $using, methodCalls: [
+  ["Mailbox/query", {accountId: $account, filter: {role: "sent"}}, "sent"],
+  ["Identity/get", {accountId: $account}, "identities"]]}' > "$work/ask"
+call -X POST -H "Content-Type: application/json" --data-binary "@$work/ask" -o "$work/asked" "$api" ||
+  die "the server did not answer at $api"
+sent=$(jq -r '.methodResponses[] | select(.[2] == "sent") | .[1].ids[0] // empty' "$work/asked")
+[ -n "$sent" ] || die "the account has no Sent mailbox"
+identity=$(jq -r --slurpfile parsed "$work/parsed" '[.methodResponses[] | select(.[2] == "identities") | .[1].list[]]
+  | (map(select((.email | ascii_downcase) == ($parsed[0].envelope.mailFrom.email | ascii_downcase))) + .)[0].id // empty' "$work/asked")
+[ -n "$identity" ] || die "the account has no identity to send as"
+jq -n --arg account "$account" --argjson using "$using" --arg blob "$blob" --arg sent "$sent" --arg identity "$identity" \
+  --slurpfile parsed "$work/parsed" '{using: $using, methodCalls: [
+  ["Email/import", {accountId: $account, emails: {m: {blobId: $blob, mailboxIds: {($sent): true}, keywords: {"$seen": true}}}}, "import"],
+  ["EmailSubmission/set", {accountId: $account, create: {s: {identityId: $identity, emailId: "#m",
+    envelope: $parsed[0].envelope}}}, "submit"]]}' > "$work/send"
+call -X POST -H "Content-Type: application/json" --data-binary "@$work/send" -o "$work/answer" "$api" ||
+  die "the server did not answer at $api"
+jq -e '.methodResponses[] | select(.[2] == "submit") | .[1].created.s' "$work/answer" > /dev/null ||
+  die "not sent: $(jq -c '[.methodResponses[] | .[1].notCreated // .[1].notImported // (select(.[0] == "error") | .[1])] | map(select(. != null))' "$work/answer")"

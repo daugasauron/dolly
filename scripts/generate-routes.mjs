@@ -23,7 +23,7 @@ import { hostManifests } from "../host/manifests.mjs";
 import { hostRequirement } from "../host/requirements.mjs";
 import { imageCredits, renderCredits, renderLicencesPage, upstreamInventory } from "./upstreams.mjs";
 import { renderChangelogPage } from "./changelog.mjs";
-import { amyIndex } from "./image-directory.mjs";
+import { amyIndex, catalogJson, keptCatalog } from "./image-directory.mjs";
 import { recipeRows } from "../site/dollyfile-view.mjs";
 
 const projectDir = resolve(import.meta.dirname, "..");
@@ -60,12 +60,22 @@ function imagePreloads({ hostRequirements }) {
   }
   return preloads([...new Set([...siteGraph, ...[...names].flatMap(name => providerGraphs.get(name) ?? []), ...runtimeWorkerGraph])]);
 }
-const definitions = await selectImageDefinitions(await discoverImageDefinitions(projectDir));
+// A build of a few images (DOLLY_BUILD_IMAGES) staged only their closure's sources: it registers
+// that closure again and keeps every other image this checkout's catalog had.
+const discovered = await discoverImageDefinitions(projectDir);
+const selected = await selectImageDefinitions(discovered);
+const previous = selected.length < discovered.length && site === projectDir
+  ? await readFile(resolve(site, "dist/dolly-images.json"), "utf8").then(JSON.parse, () => undefined)
+  : undefined;
+const catalog = keptCatalog(previous,
+  JSON.parse(await imageRegistryJson(projectDir, selected, await inspectStaticSources(projectDir, selected))),
+  discovered.map(({ image }) => image));
+const registered = new Set(catalog.images.map(({ image }) => image));
+const definitions = discovered.filter(({ image }) => registered.has(image));
 // The menu starts with default, else with the first image a build of a few names (its closure's own
 // menu, which serve-checkout.mjs serves).
 const primaryImage = definitions.find(({ image }) => image === "default")?.image ??
   process.env.DOLLY_BUILD_IMAGES?.split(",")[0].trim() ?? definitions[0].image;
-const staticSources = await inspectStaticSources(projectDir, definitions);
 const graphs = await Promise.all(definitions.map(async (definition) => ({
   definition,
   graph: await loadGraph(definition.filename),
@@ -75,9 +85,8 @@ const openable = new Set(definitions.filter(({ parsed }) => opens(parsed)).map((
 await Promise.all(definitions.filter(({ image }) => !openable.has(image))
   .map(({ image }) => rm(resolve(site, image, "index.html"), { force: true })));
 await mkdir(resolve(site, "dist"), { recursive: true });
-const registry = await imageRegistryJson(projectDir, definitions, staticSources);
-await writeFile(resolve(site, "dist/dolly-images.json"), registry);
-const records = new Map(JSON.parse(registry).images.map(record => [record.image, record]));
+await writeFile(resolve(site, "dist/dolly-images.json"), catalogJson(catalog.images, catalog.staticSources));
+const records = new Map(catalog.images.map(record => [record.image, record]));
 const descriptions = await imageDescriptions(projectDir, definitions);
 const described = definitions.map(({ image, parsed }) => ({ image, description: descriptions.get(image), parsed }));
 const groups = [["application", "Applications"], ["package", "Packages"], ["toolchain", "Toolchains"]]
@@ -135,7 +144,7 @@ for (const page of graphPages) {
 }
 
 console.log(`dolly: generated ${routes.length + graphPages.length} static routes`);
-if (process.env.DOLLY_BUILD_IMAGES && site === projectDir) {
-  console.log(`dolly: dist registers the ${definitions.length} images of ${process.env.DOLLY_BUILD_IMAGES}'s closure; ` +
-    "the artifact tests fail until a plain npm run image registers the catalog");
+if (selected.length < discovered.length) {
+  console.log(`dolly: dist registers ${definitions.length} images, the ${selected.length} of ` +
+    `${process.env.DOLLY_BUILD_IMAGES}'s closure again and ${definitions.length - selected.length} kept`);
 }

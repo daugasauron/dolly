@@ -3,46 +3,25 @@ APPLICATION cher
 REQUIRES HOST runtime@0
 REQUIRES HOST display@0
 REQUIRES HOST input@0
-REQUIRES HOST audio@0
 REQUIRES HOST touch@0
 REQUIRES HOST clipboard@0
 REQUIRES HOST gpu@0
+REQUIRES HOST http@0
+REQUIRES HOST dso@0
 REQUIRES HOST threads@0
 REQUIRES HOST aretha@0
+REQUIRES HOST audio@0
+REQUIRES HOST packages@0
+REQUIRES HOST nena@0
 
-# wm, a desktop's window manager over /dev/win (demos/cher), with the Mojo terminal and existing
-# programs in its windows, each unchanged: Dear ImGui's SDL2 example, fingers and gpu-window (SDL2),
-# and the X server (Xsdl, over SDL2) with xterm and xeyes inside it.
+# cher, a desktop's window manager over /dev/win (demos/cher), with its bar: the Mojo terminal on
+# workspace 1, Ladybird on whitney on workspace 2 and Dear ImGui's example on whitney on workspace 3,
+# the whole of it on the Mojo stack on the GPU (cher-cpu: the same on the CPU); amy installs packages
+# in its terminal, nena enables the host modules they need.
 INSTALL /Dollyfile-core 353396a95f8fc20adaa7e7f2d956b3918d3ebc93d351bf3ef62e8293e6009c27
 INSTALL /Dollyfile-posix f6867548ab26b673a13bee8f8d1d4dac602ff6528119039ea85637f491f43ee0
-INSTALL /demos/cher/Dollyfile-cher-build 86d9886c38abb40dbfdc5d4fa8fc68cebea3801d6c685bcd2f3f58abdc3f4cff
-INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal bdf9003c8bdb2ee8f4708adfbd2511091be13efb8a7161436f2d0ddf5d5d749f
-INSTALL /demos/whitney/Dollyfile-whitney-fonts e90c91bbc5c22a8d250164156f39ccc8168b251c1e4b871e081b4aee04f440c0
-INSTALL /demos/sdl2/Dollyfile-imgui 90775ed7999f572e13d56759dfab72cd45518a68bc8972274686d6623d699c94
-INSTALL /demos/fingers/Dollyfile-fingers-build f828af6b33b75d25f88ad273b2bc87f026b18c8ed15fb67380276905161a58bf
-INSTALL /demos/sdl2/Dollyfile-gpu-window 3fd946d0c5540eaed9fd17e1fc62416aaf7683aecee2af485ffe8d93e0d6a900
-INSTALL /demos/x11/Dollyfile-xorg-server 6347327e1299a6f63da23a0ab8072a2ef048bc3e9d0db6b88cd4681a2891da69
-INSTALL /demos/x11/Dollyfile-xterm 20eab300fb5d43f4db89a83db6b6d8de5bc63a75d059fe22d02c8a3bd2cbc05f
-INSTALL /demos/x11/Dollyfile-xeyes 3bddd502dbef45a7295ebc8b5f20f9e43d97bee25be75122fd506005e2c74880
-# The X server with xterm and xeyes inside it, one command (one tile on the phone).
-FILE /usr/bin/x-terminal
-    #!/bin/slop
-    Xsdl :0 -screen 1024x640 -nolock -dumbSched -s 0 2> /tmp/xsdl.log &
-    until test -e /tmp/.X11-unix/X0; do sleep 0.1; done
-    export DISPLAY=:0
-    xeyes -geometry 160x120-0+0 &
-    xterm -geometry 80x24+10+10
-FILE /etc/dolly/init.slop
-    export DOLLY_WINDOWS=/dev/win
-    wm &
-    manager=$!
-    bar date &
-    terminal &
-    imgui-demo &
-    fingers &
-    gpu-window 86400 &
-    wait $manager
-    printf '\nDolly: wm has ended; this is the recovery Slop shell.\n'
-    /bin/foreground -i /bin/slop
+INSTALL /Dollyfile-amy d40024aa2a8612afb7c5b4caa4ecb7b3adfd47bf7429ebdf5c043787232c3f0a
+INSTALL /Dollyfile-nena fe9da74a887d29062da641c7649c731597abe5a6263f4fcbeaca0895e4382443
+INSTALL /demos/cher/Dollyfile-cher-session 3009799527e37fc03b8fd15f33bfccb6229f37c3aa4016c9c584fe3365006971
 
 ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop

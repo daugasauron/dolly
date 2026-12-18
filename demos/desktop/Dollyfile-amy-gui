@@ -14,8 +14,8 @@ REQUIRES HOST audio@0
 # through cimgui, upstream's C binding (the cimgui package, with the SDL2 and
 # SDL_Renderer backends over sdl2-x11), and zig build links the program on it.
 FROM /demos/x11/Dollyfile-x11-build d3ebc737862a118d5d11d106529833d730146b41b5c6cb36c113b50eca290d96
-USE /demos/sdl2/Dollyfile-sdl2-x11 11c3712b34bb6666df3ebc723d63146f293cf3d610b866258d352364b48bc47b
-USE /demos/desktop/Dollyfile-cimgui 5030fc7c066e89aecef61fec5daa3a23c6932ee7d1739075ab519b7ebae1e690
+USE /demos/sdl2/Dollyfile-sdl2-x11 37a7737c39806408d6fda0bbc36ed48629d3aafc9942469cf1489806d5c5e898
+USE /demos/desktop/Dollyfile-cimgui 461e87b7e754b5724d51dfc11047dcf0d5fe7e7ba55f141560e73dd8b4baabd9
 USE /demos/zig/Dollyfile-zig-llvm d0dd447f5dc9d67919f952488bafe7b55df319722770c30435c4c170228ba92d
 REQUIRES TOOL ar
 REQUIRES TOOL c++
@@ -25,9 +25,9 @@ REQUIRES TOOL mkdir
 REQUIRES TOOL sed
 REQUIRES TOOL zig
 
-SOURCE /dist/static/desktop/amy-gui/amy-gui.zig 23592fd700baf77b3845cbd1710b10e5f60116b2db9c3c9455aa6de332e219cd /tmp/amy-gui/amy-gui.zig
-SOURCE /dist/static/desktop/amy-gui/amy-gui.h dff389003f8cd0fad1ce1729d798a6682e72d8ad53678e7f70d879a79c9fab18 /tmp/amy-gui/amy-gui.h
-SOURCE /dist/static/desktop/amy-gui/amy-gui-io.c 2a9a37ef0dab6f1ac0a8c89ff640038ec742281be187cb76651a1676e418279f /tmp/amy-gui/amy-gui-io.c
+SOURCE /dist/static/desktop/amy-gui/amy-gui.zig 27f986a82bf924a9b8e5e7ed1d004eb59cfe1e192af393ffe5d94bebdd5cafb7 /tmp/amy-gui/amy-gui.zig
+SOURCE /dist/static/desktop/amy-gui/amy-gui.h bf5636cfa1000503c8e91f8b4894a60334102670d0dbd30e1a9a4fc6935bbd8b /tmp/amy-gui/amy-gui.h
+SOURCE /dist/static/desktop/amy-gui/amy-gui-io.c 7383be91ef46cd9f5dcbdebfd83dc3aa6d1ec3edcad1fb3c8417bf643b219a1e /tmp/amy-gui/amy-gui-io.c
 SOURCE /dist/static/default/stb_image.h dfc2aadda6295f67f677587773f25e5bf8c8ad427ed0db7c518525c91e72e020 /tmp/amy-gui/stb_image.h
 SOURCE /dist/static/desktop/amy-gui/nanosvg.h e34fd5d084be106cea972d19ce5d27fd96d17ba89f8d06bdceee058420c8b2b0 /tmp/amy-gui/nanosvg.h
 SOURCE /dist/static/desktop/amy-gui/nanosvgrast.h 79a9c5f4db19debf9f3a648a1589e96d92854f245a5cb4f3d823f263785234d8 /tmp/amy-gui/nanosvgrast.h

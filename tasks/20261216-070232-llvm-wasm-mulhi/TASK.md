@@ -1,6 +1,6 @@
 # LLVM 24 cannot select a narrowed unsigned multiply-high on Wasm SIMD (SIMDe's _mm_mulhi_epu16)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 80
 - TAGS: llvm,compiler,wasm-sse
 
@@ -32,3 +32,7 @@ Workaround (demos/tools/wasm-sse/wasm-sse-end.h): `_mm_mulhi_epu16` and `_mm_mul
 Wasm's extended multiplies (`wasm_u32x4_extmul_low_u16x8` and its high half, then the high 16 bits
 of each product), as SIMDe's Wasm-native path does. To close: an LLVM whose Wasm backend selects
 the reduced case, then the workaround goes.
+
+## Closed (18 December 2026, 18:59)
+
+Not done: LLVM's; SIMDe's workaround stays until an LLVM selects the case.

@@ -31,6 +31,22 @@ export function catalogRecord({ image, filename, source, parsed }, graph) {
 // The catalog: its images' records and the files their recipes read by site path.
 export const catalogJson = (images, staticSources = []) => `${JSON.stringify({ images, staticSources }, null, 2)}\n`;
 
+// The catalog after a build of a few images: their records and sources (REBUILT, a catalog of its
+// own) and every other record PREVIOUS (the catalog before it, if any) held with the sources those
+// read, in ORDER, every image's name in the catalog's order. Tests, amy and the menu go on seeing
+// the whole catalog while and after the build runs.
+export function keptCatalog(previous, rebuilt, order) {
+  const position = new Map(order.map((image, index) => [image, index]));
+  const rebuiltNames = new Set(rebuilt.images.map(({ image }) => image));
+  const kept = (previous?.images ?? []).filter(({ image }) => position.has(image) && !rebuiltNames.has(image));
+  const images = [...kept, ...rebuilt.images].sort((left, right) => position.get(left.image) - position.get(right.image));
+  const sources = new Map((previous?.staticSources ?? []).map(source => [source.path, source]));
+  for (const source of rebuilt.staticSources) sources.set(source.path, source);
+  const staticSources = [...sources.values()].sort((left, right) =>
+    left.path < right.path ? -1 : left.path > right.path ? 1 : 0);
+  return { images, staticSources };
+}
+
 // An image's metadata before it is packed: the snapshot SNAPSHOT (its bytes,
 // decoded as PARSED, with the ENTRY it was checked for), built from GRAPH on
 // INPUTS by the runtime whose identities are BUILD.

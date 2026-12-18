@@ -38,7 +38,7 @@ def main() raises:
     var took = List[Int]()  # Each frame, drawn and presented, in nanoseconds.
     var pace = Pace()  # When the windows drawn into a frame are told FRAME.
     var drawn = List[Int]()  # Each frame's drawing alone.
-    print("phone-shell:", screen.width(), "x", screen.height(), "on the GPU" if shell.compositor.on_gpu() else "on the CPU")
+    print("phone-shell:", screen.width(), "x", screen.height(), "on", shell.compositor.device.name())
     while True:
         # Idle, it waits for a window's change, a finger or a key.
         var ready: List[PollFd] = [
@@ -47,7 +47,7 @@ def main() raises:
         ]
         # A frame is drawn while none awaits the page's; meanwhile input still goes through.
         var timeout = pace.timeout()
-        if not pace.owes() and (shell.dirty() or screen.behind()):
+        if not pace.waits() and (shell.dirty() or screen.behind()):
             timeout = 0
         _ = poll(Span(ready), timeout)
         if ready[3].revents & POLL_IN:
@@ -69,15 +69,14 @@ def main() raises:
                 shell.damaged(change.id, change.y, change.height)
             else:
                 shell.manage(change)
-        # Windows drawn on the GPU into their own buffers: imported, composed from with no upload.
+        # Windows drawn into their own buffers on the device (surfaces): imported, composed from with no upload.
         for surfaced in shell.surfaced:
             try:
                 shell.compositor.surface(surfaced[0], surfaced[1])
             except:
                 pass  # A handle that names no buffer of its size (a resize on its way): its file meanwhile.
         shell.surfaced.clear()
-        var tell = False
-        if not pace.owes() and (shell.dirty() or screen.behind()):
+        if not pace.waits() and (shell.dirty() or screen.behind()):
             var start = perf_counter_ns()
             var damage = shell.draw()
             drawn.append(perf_counter_ns() - start)
@@ -85,8 +84,8 @@ def main() raises:
                 took.append(perf_counter_ns() - start)
                 if len(took) % 100 == 0:
                     report("phone-shell", took, drawn)
-            tell = pace.presented(screen.display)
-        if pace.ready(screen.display) or tell:
+            pace.presented(screen.display)
+        if pace.ready(screen.display):
             # The windows drawn into it are told FRAME: at once, or once the page shows what was on its way.
             for id in shell.framed:
                 _ = manager.send(id, Record.of(FRAME))

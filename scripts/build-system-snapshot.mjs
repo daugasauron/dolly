@@ -20,7 +20,7 @@ import { DOLLY_PROCESS_ABI_DIGEST } from "../dist/dolly-process-abi.mjs";
 import { imageInputs, imageInputsMatch } from "../page/image-inputs.mjs";
 import { metadataJson, snapshotMetadata } from "./image-directory.mjs";
 import { ensureSnapshotPacks } from "./share-pages-snapshots.mjs";
-import { buildInOrder } from "./image-schedule.mjs";
+import { buildInOrder, stalled } from "./image-schedule.mjs";
 import { terminalPackage } from "../host/display/terminal.mjs";
 
 const projectDir = resolve(import.meta.dirname, "..");
@@ -69,20 +69,25 @@ function expectedRecipes(image) {
 }
 
 
-// The proportional set size of PID and its descendants, in KiB.
-async function treeMemory(root) {
-  const parents = new Map();
+// PID and its descendants: their proportional set size in KiB, the CPU time they have used in
+// seconds (utime and stime, 100 ticks a second), and their PIDs.
+async function treeUsage(root) {
+  const parents = new Map(), ticks = new Map();
   for (const name of await readdir("/proc")) {
     const status = /^\d+$/.test(name) && await readFile(`/proc/${name}/stat`, "utf8").catch(() => "");
-    if (status) parents.set(Number(name), Number(status.slice(status.lastIndexOf(")") + 2).split(" ")[1]));
+    if (!status) continue;
+    const fields = status.slice(status.lastIndexOf(")") + 2).split(" ");
+    parents.set(Number(name), Number(fields[1]));
+    ticks.set(Number(name), Number(fields[11]) + Number(fields[12]));
   }
   const tree = [root];
   for (const pid of tree) for (const [child, parent] of parents) if (parent === pid) tree.push(child);
-  let total = 0;
+  let memory = 0, cpu = 0;
   for (const pid of tree) {
-    total += Number(/^Pss:\s+(\d+)/m.exec(await readFile(`/proc/${pid}/smaps_rollup`, "utf8").catch(() => ""))?.[1] ?? 0);
+    memory += Number(/^Pss:\s+(\d+)/m.exec(await readFile(`/proc/${pid}/smaps_rollup`, "utf8").catch(() => ""))?.[1] ?? 0);
+    cpu += (ticks.get(pid) ?? 0) / 100;
   }
-  return total;
+  return { memory, cpu, tree };
 }
 
 // Each concurrent builder needs its own Chrome profile; the port follows it. The
@@ -98,13 +103,27 @@ function runSnapshotBuild(image, output, builder) {
       cwd: projectDir, env, stdio: ["ignore", "pipe", "pipe"],
     });
     const log = createWriteStream(resolve(projectDir, `build/image-logs/${image}.log`));
+    const began = performance.now();
+    let lastOutput = began;
     for (const [stream, terminal] of [[child.stdout, process.stdout], [child.stderr, process.stderr]]) {
       stream.pipe(log, { end: false });
+      stream.on("data", () => { lastOutput = performance.now(); });
       createInterface({ input: stream, crlfDelay: Infinity }).on("line", line => terminal.write(`[${image}] ${line}\n`));
     }
-    let peak = 0;
-    const sampler = setInterval(async () => { peak = Math.max(peak, await treeMemory(child.pid)); }, 5000);
-    const began = performance.now();
+    let peak = 0, stall = "";
+    const samples = [];
+    const sampler = setInterval(async () => {
+      const { memory, cpu, tree } = await treeUsage(child.pid);
+      peak = Math.max(peak, memory);
+      const now = performance.now();
+      samples.push({ at: (now - began) / 1000, cpu });
+      if (stall || !stalled(samples, (now - lastOutput) / 1000)) return;
+      stall = `dolly: ${image} stalled: no output for ${Math.round((now - lastOutput) / 60000)} min and almost ` +
+        "no CPU (waiting for an answer at its terminal?); ended";
+      process.stdout.write(`[${image}] ${stall}\n`);
+      log.write(`${stall}\n`);
+      for (const pid of tree.reverse()) try { process.kill(pid, "SIGKILL"); } catch {}
+    }, 5000);
     child.once("error", reject);
     child.once("close", (status, signal) => {
       clearInterval(sampler);
@@ -113,7 +132,7 @@ function runSnapshotBuild(image, output, builder) {
       process.stdout.write(`[${image}] ${line}\n`);
       log.end(`${line}\n`);
       if (status === 0) resolveBuild();
-      else reject(new Error(
+      else reject(new Error(stall ||
         `Dolly ${image} snapshot browser exited with ${signal ? `signal ${signal}` : `status ${status}`}`,
       ));
     });

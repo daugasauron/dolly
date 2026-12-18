@@ -1,0 +1,39 @@
+DOLLY 8
+PACKAGE cher-session
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST gpu@0
+REQUIRES HOST http@0
+REQUIRES HOST dso@0
+REQUIRES HOST threads@0
+REQUIRES HOST audio@0
+REQUIRES HOST aretha@0
+
+# cher's desktop session (demos/cher), for an application to run: its start script, /etc/dolly/init.slop
+# (cher and its bar, the Mojo terminal on workspace 1, Ladybird on whitney on 2, Dear ImGui's example
+# on 3), and the programs it starts and offers (adele, the file browser; enya, the launcher),
+# installed with it. cher runs it on the GPU, cher-cpu on the CPU.
+FROM /Dollyfile-system-tools 8199f11c091c0aea1e3f860e32a08aafbbcba64f3c4d0a8ac5cad0d3fec1f49a
+INSTALL /demos/cher/Dollyfile-cher-build 78f7f4521bfb05638441dcb3936a6970b3d6018e7950c3e50199985e50ebe4bd
+INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 7127b38d6df57f3ed5f2618bd5ebd975ecf840bcdfe1d71e97d7c0ce63b4e018
+INSTALL /demos/whitney/Dollyfile-whitney-fonts e90c91bbc5c22a8d250164156f39ccc8168b251c1e4b871e081b4aee04f440c0
+INSTALL /demos/ladybird/Dollyfile-ladybird-whitney 44b9ee84ef1015780032386d7f9ca29807e9916a4a6987b232baac9f2efae67c
+INSTALL /demos/whitney/Dollyfile-imgui-whitney 3476e05d83e1c59d0f9374877705fba52fa7e6a834f3c28a756d3b6056b9b0bc
+INSTALL /demos/adele/Dollyfile-adele 39f1b62ed06170114590da5c94e7a689ad5dc9f0b1617854cc1b5d2a5c891cd5
+INSTALL /demos/enya/Dollyfile-enya 8f9e68275d5a8cd1f90138128faf4db84ab80c091fd790ddc7d6a655c0e2c687
+INSTALL /demos/desktop/Dollyfile-amy-gui 9431b921399df303f88d8b74b46ef0cfefc0b60c4456c3a7a7f6d8cadc058ad0
+INSTALL /demos/desktop/Dollyfile-amy-categories b659df9c2cc256640a060c88259b51238145b61e0e9e64a8d1f50d6b7e9f1e2e
+FILE /etc/dolly/init.slop
+    export DOLLY_WINDOWS=/dev/win
+    cher &
+    manager=$!
+    bar &
+    terminal &
+    ladybird https://slopshare.dev &
+    imgui-whitney &
+    wait $manager
+    printf '\nDolly: cher has ended; this is the recovery Slop shell.\n'
+    /bin/foreground -i /bin/slop

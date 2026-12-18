@@ -11,3 +11,6 @@ IMGUI_IMPL_API bool ImGui_ImplWhitney_ProcessRecord(const whitney_record* record
 IMGUI_IMPL_API void ImGui_ImplWhitney_NewFrame();
 // The frame, cleared to `clear` (RGBA), its draw data drawn and presented whole.
 IMGUI_IMPL_API void ImGui_ImplWhitney_RenderDrawData(ImDrawData* draw_data, uint32_t clear);
+// Its draw data drawn into the frame being made, over what is there: a program that draws more
+// presents the frame itself.
+IMGUI_IMPL_API void ImGui_ImplWhitney_DrawData(ImDrawData* draw_data);

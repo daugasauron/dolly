@@ -11,8 +11,8 @@ REQUIRES HOST audio@0
 # server DISPLAY names. ImGui's core is the imgui package's; the backends and
 # the example, its sources unchanged, are compiled here over sdl2-x11.
 FROM /demos/x11/Dollyfile-x11-build d3ebc737862a118d5d11d106529833d730146b41b5c6cb36c113b50eca290d96
-USE /demos/sdl2/Dollyfile-imgui 90775ed7999f572e13d56759dfab72cd45518a68bc8972274686d6623d699c94
-USE /demos/sdl2/Dollyfile-sdl2-x11 11c3712b34bb6666df3ebc723d63146f293cf3d610b866258d352364b48bc47b
+USE /demos/imgui/Dollyfile-imgui dce1632d447491a9aff8d084f64ac3cdcbb40a719f3d79ede88d8c04e1e4c54e
+USE /demos/sdl2/Dollyfile-sdl2-x11 37a7737c39806408d6fda0bbc36ed48629d3aafc9942469cf1489806d5c5e898
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES TOOL c++
@@ -26,7 +26,7 @@ SLOP tar -xf /tmp/imgui.tar -C /
 SLOP mkdir -p /usr/lib/imgui-x11
 # sdl2-x11's libSDL2 by its path: imgui brings sdl2's, without X, to /usr/lib,
 # which cc searches before a -L directory (core-change-reflection).
-SLOP CWD /tmp/imgui/source c++ -O2 -I/usr/include/imgui -I/usr/include/sdl2-x11/SDL2 \
+SLOP CWD /tmp/imgui/source c++ -O2 -I/usr/include/imgui -Ibackends -I/usr/include/sdl2-x11/SDL2 \
   backends/imgui_impl_sdl2.cpp backends/imgui_impl_sdlrenderer2.cpp examples/example_sdl2_sdlrenderer2/main.cpp \
   -limgui /usr/lib/sdl2-x11/libSDL2.a -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -lm \
   -o /usr/lib/imgui-x11/imgui-x11

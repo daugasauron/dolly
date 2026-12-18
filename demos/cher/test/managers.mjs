@@ -1,10 +1,10 @@
-// The window managers in Mojo (wm, phone-shell, solo, nest) as a session builds them for the window
+// The window managers in Mojo (cher, phone-shell, solo, nest) as a session builds them for the window
 // system's tests: their sources, served as fixtures, put where `mojo build` finds them, and tina.h
 // where cc finds it (tinaFlags); the commands; and the packages they need.
-const aretha = ["__init__", "compositor", "cpu", "draws", "gpu", "pixels", "triangles"];
-const tina = ["__init__", "clip", "errors", "files", "leases", "processes", "windows"];
+const aretha = ["__init__", "compose", "compositor", "draws"];
+const tina = ["__init__", "clip", "device", "errors", "files", "leases", "pixels", "processes", "shown", "triangles", "windows"];
 const whitney = ["__init__", "draw", "text", "window"];
-const windows = ["bindings.mojo", "desk.mojo", "shell.mojo", "screen.mojo", "held.mojo", "pace.mojo", "titles.mojo", "wm.mojo",
+const windows = ["bindings.mojo", "desk.mojo", "shell.mojo", "screen.mojo", "held.mojo", "pace.mojo", "titles.mojo", "cher.mojo",
   "phone-shell.mojo", "solo.mojo", "nest.mojo", "nest.c", "text.c", "text.h", "bar.c"];
 
 export const managerFixtures = {
@@ -27,7 +27,7 @@ export const fetchManagers = origin => "mkdir -p /tmp/ws/aretha/aretha /tmp/ws/t
 
 const libraries = ["dolly-display", "dolly-input", "dolly-clipboard"].map(name => `-Xlinker -l${name}`).join(" ");
 const builds = {
-  wm: `cc -O2 -c text.c -o text.o && mojo build -I aretha -I tina -I . wm.mojo -Xlinker text.o ${libraries} -o wm`,
+  cher: `cc -O2 -c text.c -o text.o && mojo build -I aretha -I tina -I . cher.mojo -Xlinker text.o ${libraries} -o cher`,
   "phone-shell": `mojo build -I aretha -I tina -I . phone-shell.mojo ${libraries} -Xlinker -ldolly-touch -o phone-shell`,
   solo: `mojo build -I tina -I . solo.mojo ${libraries} -o solo`,
   nest: "cc -O2 -c text.c -o text.o && cc -O2 -c nest.c -o nest.o && " +

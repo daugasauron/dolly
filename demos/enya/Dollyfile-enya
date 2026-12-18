@@ -1,0 +1,28 @@
+DOLLY 8
+PACKAGE enya
+REQUIRES HOST runtime@0
+REQUIRES HOST gpu@0
+REQUIRES HOST aretha@0
+
+# enya: cher's launcher, a whitney window in Mojo that finds a program on the PATH as it is typed
+# (demos/enya). It draws with whitney's font (whitney-fonts), which an image installs with it.
+FROM /Dollyfile-system-tools 8199f11c091c0aea1e3f860e32a08aafbbcba64f3c4d0a8ac5cad0d3fec1f49a
+USE /demos/mojo/Dollyfile-max a79ddb023467db759430dbb73d831286e37a90de8f198d2c1ba929f8620bbdee
+REQUIRES HEADER libc
+REQUIRES TOOL cc
+REQUIRES TOOL mojo
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+
+SOURCE /dist/static/enya/source.tar 744eef052cb19c3e2eabfbc68dc2e950c1b5d2ddf481f9bf8a849add14997ec0 /tmp/enya.tar
+SLOP tar -xf /tmp/enya.tar -C /
+SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/enya/stb_truetype.h
+SLOP CWD /tmp/enya cc -O2 -c -I . glyphs.c -o glyphs.o
+SLOP CWD /tmp/enya mojo build -I aretha -I tina -I whitney -I . enya.mojo -Xlinker glyphs.o -Xlinker --strip-all -o /usr/bin/enya
+SLOP rm -rf /tmp/enya /tmp/enya.tar
+EXPORTS TOOL enya
+FILE /usr/share/man/cat1/enya.1
+    enya: cher's launcher, a window: typing finds the PATH's programs whose names hold its
+    characters in order (any case), best first; the arrows or Control with n and p choose; Tab puts
+    the name in the line for its arguments; Enter runs the program, or the line as typed where it
+    holds a space; Escape leaves.

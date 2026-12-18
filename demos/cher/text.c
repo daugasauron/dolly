@@ -22,6 +22,32 @@ int text_open(void) {
   return read && stbtt_InitFont(&font, font_bytes, 0) ? 0 : -1;
 }
 
+/* The UTF-8 text's next character, AT moved past it; a byte that starts none is itself. */
+static int next_codepoint(const unsigned char **at) {
+  const unsigned char *p = *at;
+  const int length = p[0] >= 0xf0 ? 4 : p[0] >= 0xe0 ? 3 : p[0] >= 0xc0 ? 2 : 1;
+  int codepoint = length == 1 ? p[0] : p[0] & (0x7f >> length);
+  for (int i = 1; i < length; ++i) {
+    if ((p[i] & 0xc0) != 0x80) return *at += 1, p[0];
+    codepoint = codepoint << 6 | (p[i] & 0x3f);
+  }
+  *at += length;
+  return codepoint;
+}
+
+int text_width(float size, const char *text) {
+  if (font_bytes == NULL) return 0;
+  const float scale = stbtt_ScaleForPixelHeight(&font, size);
+  int width = 0;
+  for (const unsigned char *at = (const unsigned char *)text; *at;) {
+    const int codepoint = next_codepoint(&at);
+    int advance, left;
+    stbtt_GetCodepointHMetrics(&font, codepoint, &advance, &left);
+    width += (int)(advance * scale);
+  }
+  return width;
+}
+
 static uint32_t blend(uint32_t under, uint32_t over, unsigned coverage) {
   uint32_t out = 0xff000000u;
   for (int shift = 0; shift < 24; shift += 8) {
@@ -37,15 +63,16 @@ void text_coverage(uint8_t *coverage, uint32_t width, uint32_t height, int x, in
   int ascent;
   stbtt_GetFontVMetrics(&font, &ascent, NULL, NULL);
   const int baseline = y + (int)(ascent * scale);
-  for (const unsigned char *at = (const unsigned char *)text; *at; ++at) {
+  for (const unsigned char *at = (const unsigned char *)text; *at;) {
+    const int codepoint = next_codepoint(&at);
     int advance, left, x0, y0, x1, y1;
-    stbtt_GetCodepointHMetrics(&font, *at, &advance, &left);
-    stbtt_GetCodepointBitmapBox(&font, *at, scale, scale, &x0, &y0, &x1, &y1);
+    stbtt_GetCodepointHMetrics(&font, codepoint, &advance, &left);
+    stbtt_GetCodepointBitmapBox(&font, codepoint, scale, scale, &x0, &y0, &x1, &y1);
     const int glyph_width = x1 - x0, glyph_height = y1 - y0;
     if (glyph_width > 0 && glyph_height > 0) {
       unsigned char *glyph = malloc((size_t)glyph_width * glyph_height);
       if (glyph == NULL) return;
-      stbtt_MakeCodepointBitmap(&font, glyph, glyph_width, glyph_height, glyph_width, scale, scale, *at);
+      stbtt_MakeCodepointBitmap(&font, glyph, glyph_width, glyph_height, glyph_width, scale, scale, codepoint);
       for (int row = 0; row < glyph_height; ++row)
         for (int column = 0; column < glyph_width; ++column) {
           const int px = x + x0 + column, py = baseline + y0 + row;

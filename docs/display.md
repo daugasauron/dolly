@@ -77,13 +77,14 @@ manager's policy.
   `size W H` (1 to 65535; its pixels black, all of it damaged),
   `damage X Y W H`, `fill 0|1` (asks for the screen's size) and
   `cursor WORD` (display@0's name, as `default`, `text`, `pointer`,
-  `hidden`) and `surface HANDLE` (the pixels are that gpu@0 buffer, which the
+  `hidden`; `captured` asks the manager to hold the pointer, as a game aims) and `surface HANDLE` (the pixels are that gpu@0 buffer, which the
   manager imports; 0 is the frame file). An unknown line is EINVAL. Read: the
   state line `ID W H FILL CURSOR SURFACE TITLE`.
 - `/dev/win/ID/frame`: W x H RGBA pixels, rows top to bottom. The program
   writes it, then `damage`.
 - `/dev/win/ID/events`: input@0's 128-byte records, KEY, TEXT, FOCUS,
-  POINTER, SCROLL, DROPPED and RESIZE (the size to take), and the manager's
+  POINTER, SCROLL, MOTION and CAPTURE (while the pointer is held for the
+  window), DROPPED and RESIZE (the size to take), and the manager's
   CLOSE (64), FRAME (65: the last damage is shown, draw the next) and SHOWN
   (67). A POINTER's contact (0 the mouse) and pressure are its two reserved
   words, a RESIZE's first the screen's scale in thousandths (0 unknown), as
@@ -101,7 +102,7 @@ manager's policy.
   writes it; a user's paste puts the browser's text there, then its chord's
   keys reach the focused window.
 
-The managers are `demos/cher`'s: a desktop's (`wm`), a
+The managers are `demos/cher`'s: a desktop's (`cher`), a
 phone's (`phone-shell`) and a screen's with one window (`solo`).
 
 ## Input

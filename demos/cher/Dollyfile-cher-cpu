@@ -1,0 +1,27 @@
+DOLLY 8
+APPLICATION cher-cpu
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST gpu@0
+REQUIRES HOST http@0
+REQUIRES HOST dso@0
+REQUIRES HOST threads@0
+REQUIRES HOST audio@0
+REQUIRES HOST packages@0
+REQUIRES HOST nena@0
+REQUIRES HOST aretha@0
+
+# cher's session as the cher image has it, every program's frames drawn on the CPU (its SIMD) by
+# ~/.config/tina/device: beside cher on the GPU, the two compared (each bar's fps).
+INSTALL /Dollyfile-core 353396a95f8fc20adaa7e7f2d956b3918d3ebc93d351bf3ef62e8293e6009c27
+INSTALL /Dollyfile-posix f6867548ab26b673a13bee8f8d1d4dac602ff6528119039ea85637f491f43ee0
+INSTALL /Dollyfile-amy d40024aa2a8612afb7c5b4caa4ecb7b3adfd47bf7429ebdf5c043787232c3f0a
+INSTALL /Dollyfile-nena fe9da74a887d29062da641c7649c731597abe5a6263f4fcbeaca0895e4382443
+INSTALL /demos/cher/Dollyfile-cher-session 3009799527e37fc03b8fd15f33bfccb6229f37c3aa4016c9c584fe3365006971
+FILE /home/dolly/.config/tina/device
+    cpu
+
+ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop
