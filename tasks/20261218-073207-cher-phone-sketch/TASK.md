@@ -52,6 +52,7 @@ nearest workspace within 24 CSS pixels; needs the bar in the touch test), a long
 On feature/cher-phone-full (2d941007c), unbuilt: bar.c takes the scale from RESIZE, and a finger's
 press (contact above 0) chooses the nearest workspace within 24 CSS pixels, a mouse's only the one
 under it. cher-touch-browser.mjs runs the bar and taps beside 2 (window two shown), then left of 1.
-The long press: cher would hold a finger over the bar (not forward its press) until it lifts (a tap,
-forwarded) or 500 ms pass (the leader's panel), which needs a timeout in cher's loop while a finger
-is held; with a compiler at hand, after the round.
+The long press (22:02, 8f0dd3b6e, unbuilt): cher holds a finger down on the bar (its press not
+forwarded) until it lifts, a tap the bar then gets, or 500 ms pass, the leader's panel, its lift
+ignored; the loop wakes for it. Windows' presses still go at once. cher-touch-browser.mjs holds a
+finger on the bar's right and counts the leader's four tiles. To compile and run after the round.
