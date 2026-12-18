@@ -1,6 +1,6 @@
 # cher: every command a key, the bar's state, the keys panel and the config as dotfiles
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 950
 - TAGS: cher,ladybird,whitney,owner,0.1.11
 
@@ -102,3 +102,7 @@ Ladybird on whitney on the GPU and the CPU, its file input picked through adele 
 hello from adele"); ImGui and C windows on whitney; ImGui on SDL2; deep-hedger. Served on 9157 from
 night-1201 (unit cher-serve, /cher/ and /cher-cpu/; it replaced laneb-tryit-serve's pre-merge tree):
 both boot to the bar and the terminal's prompt in Chrome.
+
+## Closed (18 December 2026, 09:12)
+
+Every item built, tested in Chrome and Firefox and merged into main (33199c69f); the owner tried it on 9157 the next morning ("its good") and gave the next round, tasks/20261218-073206-cher-morning-feedback, where item 5's tiled layout is gone at their word ("Either fullscreen or windowed is enough") and the panel moved to the left.

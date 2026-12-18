@@ -1,6 +1,6 @@
 # cher's demo, smooth: a thorough round of fixes on the version served 17 December (9157)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 900
 - TAGS: cher,ladybird,terminal,whitney,owner
 
@@ -72,3 +72,7 @@ Workspace 3 (ImGui's demo on whitney): right as it is.
 - ladybird-whitney-browser.mjs: 4 of 4 (Chrome and Firefox, gpu@0 and the CPU); its shell had ended
   Ladybird at the second page's title, before the check saw the page (now three seconds on).
 - Left for the owner: Firefox refreshed (`sudo snap refresh firefox`, 159.0.1 -> 162.0.1) for item 4.
+
+## Closed (18 December 2026, 09:12)
+
+Items 1, 2, 3 and 5 fixed and checked in Chrome and Firefox (above), in main with cher's merge (33199c69f). Item 4, Firefox's yellow/blue swap, waits on the owner's look in Firefox 162 (the snap refreshed on 17 December): tasks/20261215-230803-yellow-turns-blue carries it.

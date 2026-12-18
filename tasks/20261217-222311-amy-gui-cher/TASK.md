@@ -1,6 +1,6 @@
 # amy's ImGui app in cher: amy-gui on whitney, no SDL, no X
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 800
 - TAGS: cher,whitney,imgui,amy,owner
 
@@ -39,3 +39,7 @@ Ladybird on whitney on the GPU and the CPU, its file input picked through adele 
 hello from adele"); ImGui and C windows on whitney; ImGui on SDL2; deep-hedger. Served on 9157 from
 night-1201 (unit cher-serve, /cher/ and /cher-cpu/; it replaced laneb-tryit-serve's pre-merge tree):
 both boot to the bar and the terminal's prompt in Chrome.
+
+## Closed (18 December 2026, 09:12)
+
+amy-gui runs in cher on whitney (leader a, "package browser" since the morning round), in main (33199c69f) and served on 9157; the owner tried cher there on 18 December ("its good").
