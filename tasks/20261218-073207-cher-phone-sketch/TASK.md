@@ -18,3 +18,21 @@ menu is like swipe/touch friendly etc, add a sepatare tatr task to start on a sk
   same table can be the phone's, its groups the panel's pages.
 - `demos/cher/phone-shell.mojo` is a phone's window manager over aretha@0 today (one window shown at
   a time, a home of tiles); touch@0 gives the page's touches.
+
+## The sketch (09:05)
+
+cher itself on a phone, not a second manager: the same keys file, the same actions (act), the same
+panel's entries (bindings), and fingers as one more way to type them.
+- The leader for fingers: a swipe up from the bottom edge, or the page's keys button (input@0's
+  bar shows a program's buttons always, so cher registers it once a finger has touched: a desktop's
+  page keeps no bar).
+- The panel as tiles: a band at the bottom (thumbs), tiles at least 200 CSS pixels wide and three
+  lines tall (the page's scale), each its key in the accent and what it does; a range a tile per key
+  (workspace 1 to 9); `A/B` taps A.
+- A tap on a tile types its key (bindings.typed_chord, a key's path too); a group opens its page; a
+  staying group (cher's) stays for the next move; a swipe to the right is the back key; a tap beside
+  the tiles ends it; any other finger is the pointer, as phone-shell's.
+
+Built on feature/cher-morning (2f590e085): demos/cher/test/cher-touch-browser.mjs (Pixel 7) passes in
+Chrome and Firefox. Next for the sketch: windows full by default on a phone (a window is a screen
+there), the bar's workspaces as touch targets, a long press as the leader, and the owner's look.
