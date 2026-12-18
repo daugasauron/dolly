@@ -19,15 +19,15 @@ REQUIRES HOST clipboard@0
 # and softpipe, the mesa package's, linked in) where it does not, with its
 # sound on audio@0. It plays on the page or runs a project with --headless.
 FROM /Dollyfile-system-tools 8199f11c091c0aea1e3f860e32a08aafbbcba64f3c4d0a8ac5cad0d3fec1f49a
-USE /demos/ghostty-gtk/Dollyfile-mesa 3f04df280ca7dc9fb8e50fddaba748b9d199a8ce63b503c61473429beab81f99
-USE /demos/x11/Dollyfile-x11-libs 92331ac37cecef2aa2ae1e43f533725a85267071306b95f5f081aee4899bfde5
-USE /demos/tools/Dollyfile-scons e47921443069958f4047c94892cd86f803310d6b480a7eff215ce57468301f3d
+USE /demos/ghostty-gtk/Dollyfile-mesa 719a3c1aebc7ab7558c68040bc79112759fbee9f96794a24ac0778b6203c7617
+USE /demos/x11/Dollyfile-x11-libs b136084c69064d16e3145774c15413e35778b33e784835e321f6ffa599db8ec6
+USE /demos/tools/Dollyfile-scons 92d547d6d65164221f9866fb93436c3f11d92026d40b1dc84ad35a4b095d424e
 USE /Dollyfile-mandoc ddc71cd617b6ec7ba38646e50a317aa5ee742dfda1f43af79127fcdc21dd00d2
 USE /Dollyfile-libdolly-gpu 891724501ce15620e48d377efacc78b77c60dcabab71fb571dc0c6290ed7575b
-USE /demos/godot/Dollyfile-spirv-wgsl 29606383db35120b5fafead54b4b214d72225c19fdcb278cebdbc28ecfa0dd33
+USE /demos/godot/Dollyfile-spirv-wgsl e0fdbf8504fd3c9cd4e708ea42db0770c218c62d28e32e95519dd360ac9e4ead
 USE /Dollyfile-libdolly-audio ec6c9d69ed71fc8ed3df3d2cdf6fcd1d24e3a518667ec611081244ad6ed074a0
 USE /Dollyfile-libdolly-clipboard 852e5724b002f2911cac6179cb66e8f5e28a3cf32abe0cd308a581923f8b2dfa
-USE /demos/x11/Dollyfile-x11-window ffe53dbf3ca48612f51bc4a3e80e38a4a58264939da33ac7d5d285ec501af7ff
+USE /demos/x11/Dollyfile-x11-window d36fc9ecd32cb62468705a8944cc28f3fc109f39895ac7dae847e53a0314d9cd
 USE /Dollyfile-libdolly-display 2ad24daf3fbdd553815b5cddae6076fb51c7b28e19811d97812e78f3f3e50827
 USE /Dollyfile-libdolly-input 87b92cf9d6a36f28acc3373232b03947577c59a8942796e106e669f14e47d987
 USE /Dollyfile-libdolly-touch 63f8ffef7f4e8630f986c54d2abf116d69aa428d041b5d8ccec5dc05abe2b916

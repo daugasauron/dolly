@@ -98,6 +98,7 @@ recipes build on, or a `PACKAGE` recipes and sessions install
 - `transfer`: `download` and `upload`, the page's file exchange.
 - `clip`: `clip`, which copies its standard input to the page's clipboard.
 - `html`: `html`, which shows an HTML page or form in a popup and prints what is sent.
+- `libdolly-http`: the `http@0` module's header and client library; `curl` installs it.
 - `libdolly-gpu`: the `gpu@0` module's header and client library.
 - `libdolly-audio`: the `audio@0` module's header and client library.
 - `libdolly-microphone`: the `microphone@0` module's header and client library.

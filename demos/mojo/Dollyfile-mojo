@@ -4,7 +4,7 @@ REQUIRES HOST runtime@0
 
 # The Mojo compiler (mojo-compiler) with its standard library and what a program links
 # against: mojo build NAME.mojo makes a Dolly executable. MAX's packages are the package max.
-FROM /demos/mojo/Dollyfile-mojo-compiler c155c0041cafe3abc99d3634779bdd8535f5604fb2f2f710c4befa2122a21fc4
+FROM /demos/mojo/Dollyfile-mojo-compiler 082077cf461ed3fc063591b282befb7006eb443ee4953328d01de5dd8567809a
 # mojo build links what it compiles with the C toolchain.
 INSTALL /Dollyfile-cc 24830b549f09eb2486199aa43325088f53f4fa5995e6d62106fbb82701d510e7
 REQUIRES TOOL cc

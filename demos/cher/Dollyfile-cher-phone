@@ -15,15 +15,15 @@ REQUIRES HOST aretha@0
 # the switcher, one in from a side is the app's back.
 INSTALL /Dollyfile-core 353396a95f8fc20adaa7e7f2d956b3918d3ebc93d351bf3ef62e8293e6009c27
 INSTALL /Dollyfile-posix f6867548ab26b673a13bee8f8d1d4dac602ff6528119039ea85637f491f43ee0
-INSTALL /demos/cher/Dollyfile-cher-build 78f7f4521bfb05638441dcb3936a6970b3d6018e7950c3e50199985e50ebe4bd
-INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 7127b38d6df57f3ed5f2618bd5ebd975ecf840bcdfe1d71e97d7c0ce63b4e018
+INSTALL /demos/cher/Dollyfile-cher-build ac04c52eb52fe37ecaf0bc84327b4d2e045a26552c6821dc45016182d226a51b
+INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 57a72b21a4f221ae35a3e3b2372e63d5605777e8f569248e76317a0575d7cb3f
 INSTALL /demos/whitney/Dollyfile-whitney-fonts e90c91bbc5c22a8d250164156f39ccc8168b251c1e4b871e081b4aee04f440c0
-INSTALL /demos/sdl2/Dollyfile-imgui-sdl2 1b89dd96615b3f697cdfe9e7c79ac8a5b18ae801a9bc238ae25d13855209d5a4
-INSTALL /demos/fingers/Dollyfile-fingers-build 442ad575a652a54bb256fd26aaf4b95ae1da0fc053a0a150165ca775b14ac52a
-INSTALL /demos/sdl2/Dollyfile-gpu-window b711d2447c590dd37e622013f0b4cc1983f79b3eef63f79bb3ca2c7b15f593d9
-INSTALL /demos/x11/Dollyfile-xorg-server 615cd67e4608f8e5cccdc4f4869f38870bab992a92d6926be2f5f9233d1c1ca9
-INSTALL /demos/x11/Dollyfile-xterm 20eab300fb5d43f4db89a83db6b6d8de5bc63a75d059fe22d02c8a3bd2cbc05f
-INSTALL /demos/x11/Dollyfile-xeyes 3bddd502dbef45a7295ebc8b5f20f9e43d97bee25be75122fd506005e2c74880
+INSTALL /demos/sdl2/Dollyfile-imgui-sdl2 ec54543555e76512ee82127db14f94692cc14d9bc9f190dfe4ec484233c439ef
+INSTALL /demos/fingers/Dollyfile-fingers-build 18ac745ed5d1167be21f0a31875a5f2790ea84ff62381a8a7faef294a23359de
+INSTALL /demos/sdl2/Dollyfile-gpu-window 86dadf4cb3e50cd05a3b6b8eb563dbaa867a1e48308aac832a83f035ec1d2320
+INSTALL /demos/x11/Dollyfile-xorg-server 578c5b94ce98ff4bacada818c2d05e9cc6f01b4d96d9e84e9f000081451cfd54
+INSTALL /demos/x11/Dollyfile-xterm 508bb925dfc05ec0a2e981ff621b512f32fbb920c8d46faf76dd7ee7ab77d45e
+INSTALL /demos/x11/Dollyfile-xeyes f5f8a92cbd360a3d50e1a290d838def3d901b0d403d7e8833346be9bd436dd25
 # The X server with xterm and xeyes inside it, one command for one tile, upright as the phone is.
 FILE /usr/bin/x-terminal
     #!/bin/slop

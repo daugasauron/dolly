@@ -11,7 +11,7 @@ REQUIRES HOST runtime@0
 # execs, or writes errno to a pipe and exits: a vfork child, and -Dfork=vfork
 # makes it so. Its LINES and COLUMNS for a command that writes into a buffer
 # are set in the editor's own environment then, which nothing of dte reads.
-FROM /demos/tools/Dollyfile-tools-build 5329a2031901e2084ee0c219c5a22e4810e93f67751745383f78092e98f434fd
+FROM /demos/tools/Dollyfile-tools-build 26fe1d3ca865dac54529ec3777878e51e730b4d8f409fd65bb33e930fc9b9ce3
 
 REQUIRES HEADER libc
 REQUIRES TOOL   awk

@@ -11,7 +11,7 @@ REQUIRES HOST threads@0
 # It is one Janis script linked with the runner, as janis-install is, and
 # checks and decompresses crates with sha256sum (posix) and gzip.
 FROM /Dollyfile-system-tools 8199f11c091c0aea1e3f860e32a08aafbbcba64f3c4d0a8ac5cad0d3fec1f49a
-INSTALL /demos/javascript/Dollyfile-janis f7f5e7967c98ae536c4b9665502e8755c6e35e6eae5a8c3a2d287ebf0ae30bd1
+INSTALL /demos/javascript/Dollyfile-janis 97d00016524d0a469f5418bf2dfc706d7c250b0fa2af8f33534a8dca12500152
 INSTALL /Dollyfile-gzip 5615866e342d123500322684b91fa0bab9c81ff5ebbd702acc2d4b307a2def9c
 
 REQUIRES HEADER libc

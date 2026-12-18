@@ -8,7 +8,7 @@ REQUIRES HOST aretha@0
 # aretha on tina's device, in Mojo; beside the kernel's terminal, which stays. It draws with
 # whitney's font (whitney-fonts), which an image installs with it.
 FROM /Dollyfile-system-tools 8199f11c091c0aea1e3f860e32a08aafbbcba64f3c4d0a8ac5cad0d3fec1f49a
-USE /demos/mojo/Dollyfile-max a79ddb023467db759430dbb73d831286e37a90de8f198d2c1ba929f8620bbdee
+USE /demos/mojo/Dollyfile-max 2b5f9111d3f677bf24648e5df749cd33e86f965f03ebb4db4a2805049816e914
 COPY /Dollyfile-ghostty-build 337d9134a11f9e7ac304777d129e910024e3622ffc3ef306d87907c3b8cc495c /usr/lib/libghostty-vt.a /usr/lib/mojo-terminal/libghostty-vt.a
 COPY /Dollyfile-ghostty-build 337d9134a11f9e7ac304777d129e910024e3622ffc3ef306d87907c3b8cc495c /usr/include/ghostty /usr/lib/mojo-terminal/ghostty
 COPY /Dollyfile-ghostty-build 337d9134a11f9e7ac304777d129e910024e3622ffc3ef306d87907c3b8cc495c /usr/share/licenses/ghostty /usr/share/licenses/mojo-terminal/ghostty

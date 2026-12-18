@@ -12,12 +12,12 @@ REQUIRES HOST threads@0
 # scipy-dolly.patch: two declarations wasm-ld links to traps and a test
 # module's rounding directions (its head says why, proposed upstream).
 FROM /Dollyfile-system 6128c2251b59e3eb2df193cc947f4a440615ef940d2baa517bbc290dacedd288
-INSTALL /demos/python/Dollyfile-python a43f1052609ba47f91ac6dd138fe0366434854db3be3451b933900d575723340
-INSTALL /demos/python/Dollyfile-numpy 036c10cbf0256e58ce91008ac0ee1b7d917ae2a49af1d575d878a69cafb9769e
-USE /demos/python/Dollyfile-meson-python 47d819ae572d597e25c19c88f61dc0b82f6bb5d2cf9b31f5a5ed0c927980b9e3
-USE /demos/python/Dollyfile-cython acac1f3a3752434755f8f629181536368d8230e97a94c7751d79e1fe60ed7a1b
-USE /demos/python/Dollyfile-pybind11 b13703260a03d5625ec1905f6182e5f4c8afd5c3fe799b4c989846b48f873dea
-USE /demos/python/Dollyfile-openblas 0d9e96534d0d5dba5e04eafed7d24efa388c3b020383b5dc32c52112a2555804
+INSTALL /demos/python/Dollyfile-python 2d27278c40ee2de0e9667041680d03e454889d7c20b30f5203f75049f0fd788a
+INSTALL /demos/python/Dollyfile-numpy 9c2c3d84e94c78d10015a458e327376750c906393d4ba2b8de9a80102def38b2
+USE /demos/python/Dollyfile-meson-python e4cb1e741d0ebb70f88adf86b189c7f603bda1ee38e22930e543960547e1b7ed
+USE /demos/python/Dollyfile-cython 31bfd79c8d516e1240ef8a32785072584df1eda6adfeb13512aa231d034c9b20
+USE /demos/python/Dollyfile-pybind11 94c101af0eba3f74c8dc9aa39d61e535fd63a0a8dc0444a703b2fcf7e92c151e
+USE /demos/python/Dollyfile-openblas eacf2626d4286848610685e5302f259ad9562cb10c7a5cfd0263228ae8a6cfca
 USE /demos/tools/Dollyfile-pkgconf 8570a3926d64d3a877236dabd45486e37c1a36043dc9ab50e4aaced40829a1d4
 REQUIRES LIB openblas
 REQUIRES TOOL cc

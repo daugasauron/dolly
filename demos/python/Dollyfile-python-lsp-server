@@ -9,8 +9,8 @@ REQUIRES HOST threads@0
 # completion, hover, definitions and renames by Jedi, diagnostics by pyflakes, from the wheels
 # PyPI publishes. Its metadata asks for ujson and black as well: python-lsp-jsonrpc falls back
 # to the json module without ujson, and pylsp runs black only where it finds the command.
-FROM /demos/tools/Dollyfile-tools-build 5329a2031901e2084ee0c219c5a22e4810e93f67751745383f78092e98f434fd
-INSTALL /demos/python/Dollyfile-python a43f1052609ba47f91ac6dd138fe0366434854db3be3451b933900d575723340
+FROM /demos/tools/Dollyfile-tools-build 26fe1d3ca865dac54529ec3777878e51e730b4d8f409fd65bb33e930fc9b9ce3
+INSTALL /demos/python/Dollyfile-python 2d27278c40ee2de0e9667041680d03e454889d7c20b30f5203f75049f0fd788a
 REQUIRES TOOL pip
 
 SOURCE /dist/static/python-data/python_lsp_server-1.15.0-py3-none-any.whl d6ac11b467021310498f2dffb2edf09629bbcfe0d3073156db2337334a60463f /tmp/python_lsp_server-1.15.0-py3-none-any.whl

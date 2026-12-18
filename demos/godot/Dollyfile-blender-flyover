@@ -17,8 +17,8 @@ REQUIRES HOST threads@0
 # makes it anew and writes the file the flyover reads when it starts.
 INSTALL /Dollyfile-core 353396a95f8fc20adaa7e7f2d956b3918d3ebc93d351bf3ef62e8293e6009c27
 INSTALL /Dollyfile-posix f6867548ab26b673a13bee8f8d1d4dac602ff6528119039ea85637f491f43ee0
-INSTALL /demos/blender/Dollyfile-blender 558e510cd7ce1117289cc7a763cdf23b0b8b79db7080aa08f1cb6bffc88b8bf5
-INSTALL /demos/godot/Dollyfile-voxel-flyover de8d013a9b05f7bb84c34ea458710fa5f7333de238542251282114930d2f006f
+INSTALL /demos/blender/Dollyfile-blender 1e95dedf9c0ac58336a94098938836231e75878aae15b651142b933396fddd0e
+INSTALL /demos/godot/Dollyfile-voxel-flyover 9713373d43f812ae1a6f7dd0a1d8ba60b9b408e2144be391d7e67bff7751f992
 REQUIRES TOOL blender
 REQUIRES TOOL voxel-flyover
 

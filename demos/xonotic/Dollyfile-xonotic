@@ -11,7 +11,7 @@ REQUIRES HOST touch@0
 INSTALL /Dollyfile-core 353396a95f8fc20adaa7e7f2d956b3918d3ebc93d351bf3ef62e8293e6009c27
 INSTALL /Dollyfile-posix f6867548ab26b673a13bee8f8d1d4dac602ff6528119039ea85637f491f43ee0
 # The game, which a desktop session installs as well.
-INSTALL /demos/xonotic/Dollyfile-xonotic-game f765ea7ae21301fc7ee83fd198f3fe352b4b9c101f5f5b8d295cf6617b82ded0
+INSTALL /demos/xonotic/Dollyfile-xonotic-game 0fc77ab3579540946737a3f0737da22866c34e63b73e7f2a99253654f319778d
 
 FILE /etc/dolly/init.slop
     /bin/foreground /usr/bin/xonotic
