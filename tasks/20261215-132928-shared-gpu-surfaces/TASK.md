@@ -1,8 +1,26 @@
 # Shared GPU surfaces across processes: a window's pixels never leave the GPU
 
-- STATUS: OPEN
+- STATUS: DONE
 - PRIORITY: 650
 - TAGS: core,contract,gpu,window-system,0.1.11
+
+## Done (19 December 2026, 08:41)
+
+The file path's figure, measured beside the surface's under cher on round 19's images (night-1201,
+surface-window `gpu` and `file`, 900 frames each, damage to shown from window.c's log):
+
+| cher, 1280x720 | Chromium median / 95th | Firefox median / 95th |
+| --- | --- | --- |
+| shared surface (IMPORT) | 16.5 / 19.2 ms | 16.9 / 18.0 ms |
+| frame file | 16.0 / 19.9 ms | 16.5 / 17.8 ms |
+
+At 480x320 the same: file 16.6 / 20.1 (Chromium), 17.0 / 18.1 (Firefox) against the surface's 16.5
+and 17.0. Both reach the page at its next frame, so the file path's 24-25 ms of 15 December (the
+design's comparison) no longer holds, and the surface buys no latency at these sizes; it keeps a
+window's pixels on the GPU (no read-back, no copy through the kernel). The contract (IMPORT,
+MAX_IMPORTS) is in main with round 19 (5df773bf0), its round's verdict pending on desktop-games'
+test fix (tasks/20261218-183906-cher-evening-feedback), not on this. Solo's file path shows through
+the display, not gpu@0, so the probe's wait for gpu@0 frames timed out there: not measured.
 
 ## State (18 December 2026, 20:12)
 
