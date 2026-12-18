@@ -12,7 +12,7 @@ REQUIRES HOST touch@0
 # on gpu@0 with the shaders it installs or in its software rasterizer, and the
 # dedicated server.
 FROM /Dollyfile-system-tools 46841c7593db1c1b6d9068ae777c2b7fa45588cc59fd20c7fd94706ceab69e49
-USE /demos/sdl2/Dollyfile-sdl2-x11 10c94eb1caaa859638e918dc11f9fbd40f5574defe1fedf8cb031df8eeb5a419
+USE /demos/sdl2/Dollyfile-sdl2-x11 00ed7ee08d6ea195df812255e422f8fbcf4fb3e8852b5ec46249e6a0fc80c1c8
 # FreeType (with its libpng and Brotli) for the client's fonts, libjpeg-turbo
 # for its textures, Vorbis (with its Ogg) for its sounds.
 USE /demos/xonotic/Dollyfile-libvorbis ea3db970a17d6637e8f2433e2ec678c481bc2335a3904b1e846df09f6c031fcd
@@ -20,7 +20,7 @@ USE /demos/tools/Dollyfile-libjpeg-turbo 2674bf3743efc0017d048a1f812c1d64a4b398c
 USE /demos/tools/Dollyfile-freetype da04d167c8df1ef3e084b6346469292b2d0451c51f3aa072af8a64f3902ddd09
 USE /demos/tools/Dollyfile-wasm-sse b755358cba50397cbf33c80c33881eded58a9bcdd1d1c6e091978688250e107f
 # The gpu@0 client the render path draws with, and its shaders.
-USE /Dollyfile-libdolly-gpu 383c62257962a40e7a58a11bc48eb053d670b6898321d09a5b840fed333819ce
+USE /Dollyfile-libdolly-gpu 891724501ce15620e48d377efacc78b77c60dcabab71fb571dc0c6290ed7575b
 INSTALL /demos/xonotic/Dollyfile-xonotic-shaders 4a7b792a57d11b6778d6ceeaa80cc9aeaec28dfac1f515fce08095da7ad25e06
 REQUIRES HEADER cpp
 REQUIRES HEADER gpu

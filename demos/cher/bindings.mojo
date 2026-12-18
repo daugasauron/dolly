@@ -15,7 +15,8 @@ keys that may follow are shown (`panel`), as Neovim's which-key, the back key la
 step. Any key not bound there ends it. Every key bound to nothing goes to the focused window
 unchanged.
 
-Settings: `place TITLE WORKSPACE` opens windows whose title starts with TITLE there; `back KEY` (b)
+Settings: `place TITLE WORKSPACE` opens the first window whose title starts with TITLE there; `popup
+TITLE` shows such windows as popups (centred at their own size, unframed, on top: a launcher); `back KEY` (b)
 names the back key; `panel left|right|top|bottom` (left) and `panel-text PIXELS` place the keys
 panel and size its text; `bar top|bottom` places the bar. Lines beginning `bar-` are the bar's own
 (demos/cher/bar.c).
@@ -129,6 +130,7 @@ struct Bindings(Movable):
     var bindings: List[Binding]
     var groups: List[Group]
     var places: List[Tuple[String, Int]]  # A title's start, its workspace.
+    var popups: List[String]  # `popup`: titles' starts.
     var back: String  # `back`: the key that goes back a step of a sequence.
     var panel_side: String  # `panel`: left, right, top or bottom.
     var panel_text: Int  # `panel-text`: its text's size in pixels.
@@ -142,6 +144,7 @@ struct Bindings(Movable):
         self.bindings = List[Binding]()
         self.groups = List[Group]()
         self.places = List[Tuple[String, Int]]()
+        self.popups = List[String]()
         self.back = "b"
         self.panel_side = "left"
         self.panel_text = 16
@@ -158,6 +161,7 @@ struct Bindings(Movable):
         self.bindings.clear()
         self.groups.clear()
         self.places.clear()
+        self.popups.clear()
         self.back = "b"
         self.panel_side = "left"
         self.panel_text = 16
@@ -181,6 +185,8 @@ struct Bindings(Movable):
                 self.panel_text = max(8, Int(String(words[1])))
             elif first == "bar" and len(words) == 2:
                 self.bar_bottom = words[1] == "bottom"
+            elif first == "popup" and len(words) == 2:
+                self.popups.append(String(words[1]))
             elif first == "place" and len(words) == 3:
                 self.places.append((String(words[1]), Int(String(words[2]))))
             elif len(words) >= 2:

@@ -3,8 +3,8 @@
 // test/window.c, the second placed on workspace 2 by its title, each made the whole screen by the cher
 // group's m. F2 and F1 switch, and a spam of them ends on the last one pressed; the leader shows the
 // panel of the keys that may follow on the left, and its 2 switches. The cher group stays begun after
-// its actions: ArrowLeft then k (ArrowUp's other key) put the window in the top left quarter, the
-// panel up all along; b steps back to the leader's keys, b again ends it; a click ends it too; f makes
+// its actions: ArrowLeft then k (ArrowUp's other key) put the window in the top left quarter and h
+// in that quarter's left half (each halves where the last put it), the panel up all along; b steps back to the leader's keys, b again ends it; a click ends it too; f makes
 // the window full, and the leader ends the group. Keys bound to nothing (x, Alt+1) reach the focused
 // window and bound ones do not; the leader's q closes the focused window. On gpu@0 with a real
 // adapter, and on the CPU into the display's frames.
@@ -101,6 +101,10 @@ for (const browser of browsers) for (const adapter of [true, false]) await demoT
   await shows(width / 4, height / 4, red, "the top left quarter");
   await shows(width / 4, height * 3 / 4, desktop, "below the quarter empty");
   await shows(8, 60, dark, "the panel still up");
+  // Within the quarter: h takes its left half.
+  await page.keyboard.press("h");
+  await shows(width / 8, height / 4, red, "the quarter's left half");
+  await shows(width * 3 / 8, height / 4, desktop, "the quarter's right half empty");
   await page.keyboard.press("b");
   await shows(8, 60, dark, "the panel back at the leader's keys");
   await page.keyboard.press("b");

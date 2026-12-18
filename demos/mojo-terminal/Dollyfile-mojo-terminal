@@ -8,7 +8,7 @@ REQUIRES HOST aretha@0
 # aretha on tina's device, in Mojo; beside the kernel's terminal, which stays. It draws with
 # whitney's font (whitney-fonts), which an image installs with it.
 FROM /Dollyfile-system-tools 46841c7593db1c1b6d9068ae777c2b7fa45588cc59fd20c7fd94706ceab69e49
-USE /demos/mojo/Dollyfile-max d222f6dc708485b5a18daa55c7da4fe6d21817ee5326541121087a445c680ed6
+USE /demos/mojo/Dollyfile-max 82c3ff224ba8d338d7b11cbab8912b2122558a06699e2dc8c4875a96cd16759e
 COPY /Dollyfile-ghostty-build 36ccf48e55a4bad3e25ec0544c505db7efe64149ef5eb59541004ebc297f0df1 /usr/lib/libghostty-vt.a /usr/lib/mojo-terminal/libghostty-vt.a
 COPY /Dollyfile-ghostty-build 36ccf48e55a4bad3e25ec0544c505db7efe64149ef5eb59541004ebc297f0df1 /usr/include/ghostty /usr/lib/mojo-terminal/ghostty
 COPY /Dollyfile-ghostty-build 36ccf48e55a4bad3e25ec0544c505db7efe64149ef5eb59541004ebc297f0df1 /usr/share/licenses/ghostty /usr/share/licenses/mojo-terminal/ghostty
@@ -18,7 +18,7 @@ REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/mojo-terminal/source.tar 7a100e56c19bf90916d289d28db14c45160faefd3a25afef3767019c61983cad /tmp/terminal.tar
+SOURCE /dist/static/mojo-terminal/source.tar 631dfa149131ce2a4081e35c9b1bc8a1abcf6e36b4da46a23c0a642371879647 /tmp/terminal.tar
 SLOP tar -xf /tmp/terminal.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/terminal/stb_truetype.h
 SLOP CWD /tmp/terminal cc -O2 -c -I . glyphs.c -o glyphs.o
@@ -33,3 +33,10 @@ FILE /usr/share/man/cat1/terminal.1
     /dev/win): the shell ($SHELL, else /bin/slop) on a new pty of COLUMNS by ROWS (80 by 24),
     as TERM=xterm-256color, its screen kept by libghostty-vt. It ends with the shell, when its
     window is closed, or at SIGTERM.
+FILE /usr/share/applications/terminal.desktop
+    [Desktop Entry]
+    Type=Application
+    Name=Terminal
+    Comment=A shell in a window
+    Exec=terminal
+    Categories=System;TerminalEmulator;

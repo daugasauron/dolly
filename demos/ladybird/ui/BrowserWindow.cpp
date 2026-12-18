@@ -261,6 +261,9 @@ void BrowserWindow::hook(WebContentView& page)
     };
     // No colour dialog here: the page hears that none was chosen.
     page.on_request_color_picker = [view](Color) { view->color_picker_update({}, Web::HTML::ColorPickerUpdateState::Closed); };
+    // A page's fullscreen (a video's): the page takes the whole window, the chrome gone until it ends.
+    page.on_fullscreen_window = [this, view] { set_fullscreen(*view, true); };
+    page.on_exit_fullscreen_window = [this, view] { set_fullscreen(*view, false); };
     for (auto* menu : { &page.page_context_menu(), &page.link_context_menu(), &page.image_context_menu(), &page.media_context_menu() }) {
         menu->on_activation = [this, view, menu](Gfx::IntPoint position) {
             m_context_view = view;
@@ -410,6 +413,15 @@ void BrowserWindow::close_find()
     changed();
 }
 
+void BrowserWindow::set_fullscreen(WebContentView& view, bool fullscreen)
+{
+    m_fullscreen = fullscreen;
+    view.set_is_fullscreen(fullscreen ? Web::ViewportIsFullscreen::Yes : Web::ViewportIsFullscreen::No);
+    m_top = -1;  // The views placed again: the whole window, or below the chrome.
+    place_views();
+    changed();
+}
+
 void BrowserWindow::resize(int width, int height, u32 scale)
 {
     m_width = width;
@@ -427,8 +439,8 @@ void BrowserWindow::place_views()
     auto const& style = ImGui::GetStyle();
     auto row = style.FontSizeBase * style.FontScaleMain * style.FontScaleDpi + style.FramePadding.y * 2;
     int rows = WebView::Application::settings().show_bookmarks_bar() ? 3 : 2;
-    auto top = static_cast<int>(ceilf(style.WindowPadding.y * 2 + row * rows + style.ItemSpacing.y * (rows - 1)));
-    auto bottom = m_finding ? static_cast<int>(ceilf(style.WindowPadding.y * 2 + row)) : 0;
+    auto top = m_fullscreen ? 0 : static_cast<int>(ceilf(style.WindowPadding.y * 2 + row * rows + style.ItemSpacing.y * (rows - 1)));
+    auto bottom = m_finding && !m_fullscreen ? static_cast<int>(ceilf(style.WindowPadding.y * 2 + row)) : 0;
     if (top == m_top && bottom == m_bottom)
         return;
     m_top = top;
@@ -528,6 +540,12 @@ void BrowserWindow::key(whitney_record const& record)
     bool press = record.action != KEY_RELEASE;
     if (press)
         Application::the().set_active_window(*this);
+    // Escape ends a page's fullscreen, as in any browser.
+    if (press && m_fullscreen && StringView { reinterpret_cast<char const*>(record.data), record.key_length } == "Escape"sv) {
+        view().exit_fullscreen();
+        set_fullscreen(view(), false);
+        return;
+    }
     if (press && shortcut(record)) {
         changed();
         return;
@@ -662,15 +680,17 @@ void BrowserWindow::draw_frame()
     ImGui_ImplWhitney_NewFrame();
     ImGui::NewFrame();
 
-    ImGui::SetNextWindowPos({ 0, 0 });
-    ImGui::SetNextWindowSize({ static_cast<float>(m_width), static_cast<float>(m_top) });
-    ImGui::Begin("chrome", nullptr, PIECE);
-    draw_tabs();
-    draw_toolbar();
-    if (WebView::Application::settings().show_bookmarks_bar())
-        draw_bookmarks();
-    ImGui::End();
-    if (m_finding)
+    if (!m_fullscreen) {
+        ImGui::SetNextWindowPos({ 0, 0 });
+        ImGui::SetNextWindowSize({ static_cast<float>(m_width), static_cast<float>(m_top) });
+        ImGui::Begin("chrome", nullptr, PIECE);
+        draw_tabs();
+        draw_toolbar();
+        if (WebView::Application::settings().show_bookmarks_bar())
+            draw_bookmarks();
+        ImGui::End();
+    }
+    if (m_finding && !m_fullscreen)
         draw_find();
     draw_menu();
     draw_page_popups();

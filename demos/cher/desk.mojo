@@ -12,7 +12,7 @@ bottom. It only manages windows.
 """
 
 from aretha import Compositor, Draw, Rect
-from tina import CLOSE, DAMAGE, FOCUS, GONE, KEY, NEW, POINTER, PRESS, RELEASE, RESIZE, SCROLL, SHOWN, Change, Record, Sent
+from tina import CAPTURE, CAPTURED, CLOSE, DAMAGE, FOCUS, GONE, KEY, MOTION, NEW, POINTER, PRESS, RELEASE, RESIZE, SCROLL, SHOWN, Change, Record, Sent
 from tina import TEXT as TEXT_RECORD
 from tina import space as program_space
 
@@ -47,11 +47,13 @@ struct Window(Copyable, Movable):
     var drawn: Bool  # It drew: told FRAME, to draw its next, once that is on the screen.
     var workspace: Int  # 0: every one (the bar).
     var placed: Bool  # Its title has been seen: it was put on its workspace.
+    var popup: Bool  # A launcher's: centred over the others at its own size, unframed.
 
 
 struct Desk(Movable):
     var windows: List[Window]  # Bottom to top.
     var focused: UInt64  # 0: none.
+    var captured: UInt64  # The window the page holds the pointer for, its moves relative; 0: none.
     var grabbed: UInt64
     var dragged: UInt64
     var drag_x: Int
@@ -69,7 +71,8 @@ struct Desk(Movable):
     var files: Bool  # A window's pixels are its frame file's (else written to the compositor).
     var space: String  # The window space it manages, whose directories hold the windows' files.
     var workspace: Int  # The one shown, from 1.
-    var places: List[Tuple[String, Int]]  # A title's start, the workspace its windows open on.
+    var places: List[Tuple[String, Int]]  # A title's start, the workspace its first window opens on.
+    var popups: List[String]  # Titles' starts whose windows are popups.
     var bar: Int  # The bar's height, 0 without one.
     var bar_bottom: Bool  # The bar across the bottom, not the top.
     var panel: Int  # The keys panel's mask of its descriptions, -1 without one.
@@ -77,6 +80,8 @@ struct Desk(Movable):
     var panel_width: Int
     var panel_height: Int
     var panel_side: String  # right, left, top or bottom.
+    var aligned_id: UInt64  # The window align placed last, and the frame it asked of it.
+    var aligned: Rect
     var panel_touch: Bool  # The panel for fingers: a band of tiles at the bottom (titles.mojo, touch_panel).
     var panel_shown: Rect  # Where it was shown: what goes when it does.
     var panel_tiles: List[Rect]  # Its tiles, raised.
@@ -84,6 +89,7 @@ struct Desk(Movable):
     def __init__(out self, width: Int, height: Int, files: Bool = True, space: String = ""):
         self.windows = List[Window]()
         self.focused = 0
+        self.captured = 0
         self.grabbed = 0
         self.dragged = 0
         self.drag_x = 0
@@ -101,6 +107,7 @@ struct Desk(Movable):
         self.space = space if space else program_space()  # The program's own, by default.
         self.workspace = 1
         self.places = List[Tuple[String, Int]]()
+        self.popups = List[String]()
         self.bar = 0
         self.bar_bottom = False
         self.panel = -1
@@ -108,6 +115,8 @@ struct Desk(Movable):
         self.panel_width = 0
         self.panel_height = 0
         self.panel_side = "left"
+        self.aligned_id = 0
+        self.aligned = Rect(0, 0, 0, 0)
         self.panel_touch = False
         self.panel_shown = Rect(0, 0, 0, 0)
         self.panel_tiles = List[Rect]()
@@ -126,8 +135,8 @@ struct Desk(Movable):
         self.outbox.append(Sent(id, record^))
 
     def bare(self, w: Window) -> Bool:
-        """Without decorations: a full window, and the bar."""
-        return w.full or w.workspace == 0
+        """Without decorations: a full window, a popup, and the bar."""
+        return w.full or w.popup or w.workspace == 0
 
     def area(self) -> Rect:
         """The screen beside the bar."""
@@ -234,40 +243,37 @@ struct Desk(Movable):
         return Rect(area.x + area.width // 6, area.y + area.height // 6, area.width * 2 // 3, area.height * 2 // 3)
 
     def align(mut self, where: String):
-        """The focused window placed beside the bar: left or right takes that half across and keeps its
-        half up or down, top or bottom the reverse, so two make a quarter (max, then left, then top: the
-        top left one); center, the middle; max, all of it. Framed: a full window is a window again."""
+        """The focused window placed beside the bar: left, right, top or bottom takes that half of its
+        frame where align placed it last (and it has not moved since), else of the screen, so each
+        halves again (max, left, top: the top left quarter; top, left again: its top left one); center,
+        the middle; max, all of it. Framed: a full window is a window again."""
         var at = self.find(self.focused)
         if at < 0 or self.windows[at].workspace == 0:
             return
-        var area = self.area()
-        var half_width = area.width // 2
-        var half_height = area.height // 2
-        # Its place across (x, width) and down (y, height): a half, else all of it.
-        var across = (area.x, area.width)
-        var down = (area.y, area.height)
-        if not self.windows[at].full:
-            var now = self.frame(self.windows[at])
-            if (now.x == area.x and now.width == half_width) or (now.x == area.x + half_width and now.width == area.width - half_width):
-                across = (now.x, now.width)
-            if (now.y == area.y and now.height == half_height) or (now.y == area.y + half_height and now.height == area.height - half_height):
-                down = (now.y, now.height)
-        self.windows[at].full = False
+        ref w = self.windows[at]
+        var base = self.area()
+        var placed = self.aligned  # The frame align asked of it: its size follows when the program answers.
+        if not w.full and w.id == self.aligned_id and w.x == placed.x + BORDER and w.y == placed.y + TITLE + BORDER:
+            base = placed
+        w.full = False
+        var half_width = base.width // 2
+        var half_height = base.height // 2
+        var frame = base
         if where == "left":
-            across = (area.x, half_width)
+            frame = Rect(base.x, base.y, half_width, base.height)
         elif where == "right":
-            across = (area.x + half_width, area.width - half_width)
+            frame = Rect(base.x + half_width, base.y, base.width - half_width, base.height)
         elif where == "top":
-            down = (area.y, half_height)
+            frame = Rect(base.x, base.y, base.width, half_height)
         elif where == "bottom":
-            down = (area.y + half_height, area.height - half_height)
+            frame = Rect(base.x, base.y + half_height, base.width, base.height - half_height)
+        elif where == "center":
+            frame = self.centre()
         elif where == "max":
-            across = (area.x, area.width)
-            down = (area.y, area.height)
-        if where == "center":
-            self.frame_to(at, self.centre())
-        else:
-            self.frame_to(at, Rect(across[0], down[0], across[1], down[1]))
+            frame = self.area()
+        self.frame_to(at, frame)
+        self.aligned_id = self.windows[at].id
+        self.aligned = frame
         self.fit_all()
 
     def workspaces(self) -> List[Int]:
@@ -360,6 +366,20 @@ struct Desk(Movable):
             self.focus(self.top())
         self.fit_all()
 
+    def becomes_popup(mut self, index: Int):
+        """A popup: centred over the screen beside the bar at its own size, a third down, unframed, on
+        top and focused."""
+        self.touch(index)
+        ref w = self.windows[index]
+        w.popup = True
+        w.full = False
+        var area = self.area()
+        w.x = area.x + max(0, (area.width - w.width) // 2)
+        w.y = area.y + max(0, (area.height - w.height) // 3)
+        var id = w.id
+        _ = self.raise_window(index)
+        self.focus(id)
+
     def placed(mut self, index: Int):
         """A window's first title: the bar, or a workspace its title is placed on."""
         self.windows[index].placed = True
@@ -367,10 +387,15 @@ struct Desk(Movable):
         if title == "bar":
             self.becomes_bar(index)
             return
+        for popup in self.popups:
+            if title.startswith(popup):
+                self.becomes_popup(index)
+                return
+        # A place is its title's first window's: the next opens where the user is.
         var workspace = 0
-        for place in self.places:
-            if title.startswith(place[0]):
-                workspace = place[1]
+        for i in range(len(self.places)):
+            if title.startswith(self.places[i][0]):
+                workspace = self.places.pop(i)[1]
                 break
         if workspace == 0 or workspace == self.windows[index].workspace:
             return
@@ -392,7 +417,7 @@ struct Desk(Movable):
         var mask = self.compositor.mask(change.width + 2 * BORDER, TITLE)
         if change.surface != 0:
             self.surfaced.append((image, change.surface))
-        self.windows.append(Window(id, x, y, change.width, change.height, change.fill, change.fill, change.cursor, change.title, image, change.surface, mask, True, False, self.workspace, False))
+        self.windows.append(Window(id, x, y, change.width, change.height, change.fill, change.fill, change.cursor, change.title, image, change.surface, mask, True, False, self.workspace, False, False))
         if change.fill:
             self.fit_all()
         self.touch(len(self.windows) - 1)
@@ -521,12 +546,32 @@ struct Desk(Movable):
             self.drag_y = y - w.y
 
     def point(mut self, x: Int, y: Int):
-        """The pointer's shape at the point: its window's over its pixels, else the default."""
+        """The pointer's shape at the point: its window's over its pixels, else the default; hidden
+        while it is held for a window."""
         var at = self.window_at(x, y)
         self.cursor = self.windows[at].cursor if at >= 0 and y >= self.windows[at].y else "default"
+        if self.cursor == CAPTURED or self.captured != 0:
+            self.cursor = "hidden"
+
+    def capture_wanted(self) -> UInt64:
+        """The window the pointer would be held for: the focused one, shown, its cursor `captured`
+        (tina's CAPTURED: it asks for the pointer, as a game aims); 0: none."""
+        var at = self.find(self.focused)
+        if at >= 0 and self.windows[at].cursor == CAPTURED and self.shown(self.windows[at]):
+            return self.focused
+        return 0
 
     def route(mut self, var record: Record) raises:
-        """An input@0 record: keys to the focused window, the pointer to the window under it."""
+        """An input@0 record: keys to the focused window, the pointer to the window under it, or all of
+        the pointer to the window it is held for (its moves, its buttons, the hold's end)."""
+        if self.captured != 0 and (record.type == MOTION or record.type == CAPTURE):
+            self.send(self.captured, record^)
+            return
+        if self.captured != 0 and record.type == POINTER:
+            var at = self.find(self.captured)
+            if at >= 0:
+                self.forward(at, record^)
+            return
         if record.type == KEY or record.type == TEXT_RECORD:
             if self.focused != 0:
                 self.send(self.focused, record^)

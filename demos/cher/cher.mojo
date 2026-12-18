@@ -151,6 +151,7 @@ def settle(mut desk: Desk, mut bindings: Bindings) raises:
     """The keys file read, its settings the desk's."""
     bindings.load()
     desk.places = bindings.places.copy()
+    desk.popups = bindings.popups.copy()
     desk.settings(bindings.bar_bottom, bindings.panel_side)
 
 
@@ -311,6 +312,14 @@ def main() raises:
             for id in desk.framed:
                 _ = manager.send(id, Record.of(FRAME))
             desk.framed.clear()
+        # The pointer held for the window that asks for it while it is focused and shown, else let go.
+        var wanted = desk.capture_wanted()
+        if wanted != desk.captured:
+            try:
+                leases.input.relative(wanted != 0)
+                desk.captured = wanted
+            except e:
+                print("cher: the pointer not held:", e)
         screen.point(desk.cursor)
         manager.deliver(desk.outbox)
         var now = Int(perf_counter_ns())

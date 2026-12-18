@@ -8,7 +8,7 @@ REQUIRES HOST runtime@0
 # launches a kernel or presents needs enabled (nena enable gpu).
 FROM /demos/mojo/Dollyfile-mojo-compiler 3761f77af96528f3ceb0eea5adab3f1fdab1ffd6c21a79480e48c6977837e2fc
 INSTALL /demos/mojo/Dollyfile-mojo 9bdc457df6f6859096436e0f0b290dd27cc79ac14764f80a2b800120f5752b2b
-INSTALL /Dollyfile-libdolly-gpu 383c62257962a40e7a58a11bc48eb053d670b6898321d09a5b840fed333819ce
+INSTALL /Dollyfile-libdolly-gpu 891724501ce15620e48d377efacc78b77c60dcabab71fb571dc0c6290ed7575b
 REQUIRES HEADER gpu
 REQUIRES LIB    dolly-gpu
 REQUIRES TOOL mojo
@@ -936,15 +936,14 @@ FILE /tmp/mojo-gpu/gpu.c
       use(buffer->id);
       use(frame);
       if (send() || shown) return outcome();
-      /* The page shows the scope's frames from the next one on. */
-      shown = dolly_gpu_show(&g, 1) >= 0;
+      /* The page shows the scope's frames from the next one on, the newest at each: a program that
+       * presents (a window manager) paces itself on what the page has shown. */
+      shown = dolly_gpu_show(&g, DOLLY_GPU_SHOW_NEWEST) >= 0;
       return shown ? NULL : gpu_failure("showing frames on the page");
     }
     
     /* --- surfaces: a buffer another process of the session imports ------------------------------ */
     
-    /* IMPORT[32]: u64 id, handle, bytes (shared-gpu-surfaces; the prototype's opcode). */
-    enum { IMPORT = 55 };
     
     /* The handle by which another process imports the whole device buffer: the scope above bit 32 and
      * the buffer's id below. Its creation is sent first, so that the page knows it by then. 0 for a
@@ -977,7 +976,7 @@ FILE /tmp/mojo-gpu/gpu.c
         return error;
       }
       room(32);
-      char *record = dolly_gpu_record(&g, IMPORT, 32);
+      char *record = dolly_gpu_record(&g, DOLLY_GPU_IMPORT, 32);
       uint64_t size = bytes;
       memcpy(record + 8, &buffer->id, 8);
       memcpy(record + 16, &handle, 8);
