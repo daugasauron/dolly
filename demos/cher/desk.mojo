@@ -77,6 +77,9 @@ struct Desk(Movable):
     var panel_width: Int
     var panel_height: Int
     var panel_side: String  # right, left, top or bottom.
+    var panel_touch: Bool  # The panel for fingers: a band of tiles at the bottom (titles.mojo, touch_panel).
+    var panel_shown: Rect  # Where it was shown: what goes when it does.
+    var panel_tiles: List[Rect]  # Its tiles, raised.
 
     def __init__(out self, width: Int, height: Int, files: Bool = True, space: String = ""):
         self.windows = List[Window]()
@@ -105,6 +108,9 @@ struct Desk(Movable):
         self.panel_width = 0
         self.panel_height = 0
         self.panel_side = "left"
+        self.panel_touch = False
+        self.panel_shown = Rect(0, 0, 0, 0)
+        self.panel_tiles = List[Rect]()
 
     def dirty(self) -> Bool:
         return len(self.damage) != 0
@@ -576,6 +582,8 @@ struct Desk(Movable):
             var area = self.panel_area()
             draws.append(Draw.fill(area, DARK))
             draws.append(Draw.fill(self.panel_edge(), ACCENT))
+            for tile in self.panel_tiles:
+                draws.append(Draw.fill(tile, SHADE))
             draws.append(Draw.mask(area, self.panel, TEXT))
             draws.append(Draw.mask(area, self.panel_keys, ACCENT))
         return draws^
@@ -584,23 +592,23 @@ struct Desk(Movable):
         """The keys panel on its side of the screen beside the bar: a column (right, left) from the
         top, or a band (top, bottom) its width."""
         var area = self.area()
+        if self.panel_touch or self.panel_side == "bottom":
+            return Rect(area.x, area.y + area.height - self.panel_height, area.width, self.panel_height)
         if self.panel_side == "left":
             return Rect(area.x, area.y, self.panel_width, self.panel_height)
         if self.panel_side == "top":
             return Rect(area.x, area.y, area.width, self.panel_height)
-        if self.panel_side == "bottom":
-            return Rect(area.x, area.y + area.height - self.panel_height, area.width, self.panel_height)
         return Rect(area.x + area.width - self.panel_width, area.y, self.panel_width, self.panel_height)
 
     def panel_edge(self) -> Rect:
         """Its edge toward the screen, in the accent."""
         var area = self.panel_area()
+        if self.panel_touch or self.panel_side == "bottom":
+            return Rect(area.x, area.y, area.width, 1)
         if self.panel_side == "left":
             return Rect(area.x + area.width - 1, area.y, 1, area.height)
         if self.panel_side == "top":
             return Rect(area.x, area.y + area.height - 1, area.width, 1)
-        if self.panel_side == "bottom":
-            return Rect(area.x, area.y, area.width, 1)
         return Rect(area.x, area.y, 1, area.height)
 
     def show_panel(mut self, width: Int, height: Int) raises:
@@ -614,11 +622,12 @@ struct Desk(Movable):
         var area = self.panel_area()
         self.panel = self.compositor.mask(area.width, area.height)
         self.panel_keys = self.compositor.mask(area.width, area.height)
+        self.panel_shown = area
         self.damage.append(area)
 
     def hide_panel(mut self):
         if self.panel >= 0:
-            self.damage.append(self.panel_area())
+            self.damage.append(self.panel_shown)
             self.compositor.release_mask(self.panel)
             self.compositor.release_mask(self.panel_keys)
             self.panel = -1

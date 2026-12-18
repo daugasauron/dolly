@@ -284,7 +284,15 @@ struct Bindings(Movable):
         var key = String(record.key())
         if key == "Control" or key == "Shift" or key == "Alt" or key == "Meta":
             return (False, None)
-        self.typed.append(chord(record))
+        var taken = self.typed_chord(chord(record))
+        if taken[0]:
+            _ = self.eat(code)
+        return taken^
+
+    def typed_chord(mut self, typed: String) -> Tuple[Bool, Optional[Binding]]:
+        """A chord typed, a key's or a tile's: whether it is cher's (kept from the window), and the
+        binding it completes."""
+        self.typed.append(typed)
         var following = self.following()
         for binding in self.bindings:
             if binding.action == "group" or len(binding.keys) != len(self.typed):
@@ -302,18 +310,48 @@ struct Bindings(Movable):
                 self.typed.clear()
             if done.action == "pass":
                 return (False, None)
-            return (self.eat(code), done^)
+            return (True, done^)
         if following:
-            return (self.eat(code), None)
+            return (True, None)
         if len(self.typed) > 1 and self.typed[len(self.typed) - 1] == self.back:  # A step back.
             _ = self.typed.pop()
             _ = self.typed.pop()
-            return (self.eat(code), None)
+            return (True, None)
         var begun = len(self.typed) > 1
         self.typed.clear()
-        if begun:  # Not bound after a sequence's start: it ends it.
-            return (self.eat(code), None)
-        return (False, None)
+        return (begun, None)  # Not bound after a sequence's start: it ends it.
+
+    def tiles(self) -> List[Tuple[String, String, String]]:
+        """The panel for fingers: a tile for each key that may follow, a range's each its own (1 to
+        9), each with the chord its tap types (an alternative's first), its label and what it does;
+        the back key's last."""
+        var found = List[Tuple[String, String, String]]()
+        if not self.typed:
+            return found^
+        var seen = List[String]()
+        var depth = len(self.typed)
+        for binding in self.following():
+            var key = binding.keys[depth]
+            if key in seen:
+                continue
+            seen.append(key)
+            var does: String
+            if binding.action == "group":
+                does = "+" + binding.argument
+            elif len(binding.keys) != depth + 1:
+                does = String("+more")
+            else:
+                does = binding.description if binding.description else binding.action + " " + binding.argument
+            var first = alternatives(key)[0]
+            if is_range(first) and len(binding.keys) == depth + 1 and not binding.argument:
+                var bytes = first.as_bytes()
+                for c in range(Int(bytes[0]), Int(bytes[2]) + 1):
+                    var one = chr(c)
+                    found.append((one, one, binding.action + " " + one))
+            else:
+                found.append((first, label(key), does))
+        found.append((self.back, label(self.back), String("back")))
+        return found^
 
     def eat(mut self, code: String) -> Bool:
         self.eaten.append(code)
