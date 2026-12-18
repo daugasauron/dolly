@@ -95,6 +95,8 @@
   (global (export "DOLLY_GPU_SET_STENCIL_REFERENCE") i32 (i32.const 52))
   (global (export "DOLLY_GPU_DISPATCH") i32 (i32.const 53))
   (global (export "DOLLY_GPU_DISPATCH_INDIRECT") i32 (i32.const 54))
+  (global (export "DOLLY_GPU_IMPORT") i32 (i32.const 55))
+  (global (export "DOLLY_GPU_MAX_IMPORTS") i32 (i32.const 64))
 
   ;; A device leased per process: each call is a packet, a
   ;; dolly_device_header (runtime.h) and the body below, answered in a
@@ -326,7 +328,11 @@
   ;; base_vertex; u32 first_instance,reserved. DRAW_INDIRECT[24],
   ;; DRAW_INDEXED_INDIRECT[24], DISPATCH_INDIRECT[24]: u64 buffer,offset.
   ;; SET_BLEND_CONSTANT[24]: f32 rgba. SET_STENCIL_REFERENCE[16]: u32
-  ;; reference,reserved. DISPATCH[24]: u32 x,y,z,reserved.
+  ;; reference,reserved. DISPATCH[24]: u32 x,y,z,reserved. IMPORT[32]: u64
+  ;; id,handle,bytes: the scope's object id is the buffer HANDLE names, another
+  ;; live scope's of this device (scope << 32 | buffer, a window's surface): the
+  ;; same buffer, at least bytes long, counted once until its last holder releases
+  ;; it or closes; at most MAX_IMPORTS a scope (ENOSPC), EBADF for another handle.
   ;; LIMITS body empty, 280-byte reply: u64 features, then u64 each:
   ;; maxTextureDimension1D,2D,3D,maxTextureArrayLayers,maxBindGroups,
   ;; maxBindingsPerBindGroup,maxDynamicUniformBuffersPerPipelineLayout,

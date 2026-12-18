@@ -944,8 +944,6 @@ FILE /tmp/mojo-gpu/gpu.c
     
     /* --- surfaces: a buffer another process of the session imports ------------------------------ */
     
-    /* IMPORT[32]: u64 id, handle, bytes (shared-gpu-surfaces; the prototype's opcode). */
-    enum { IMPORT = 55 };
     
     /* The handle by which another process imports the whole device buffer: the scope above bit 32 and
      * the buffer's id below. Its creation is sent first, so that the page knows it by then. 0 for a
@@ -978,7 +976,7 @@ FILE /tmp/mojo-gpu/gpu.c
         return error;
       }
       room(32);
-      char *record = dolly_gpu_record(&g, IMPORT, 32);
+      char *record = dolly_gpu_record(&g, DOLLY_GPU_IMPORT, 32);
       uint64_t size = bytes;
       memcpy(record + 8, &buffer->id, 8);
       memcpy(record + 16, &handle, 8);

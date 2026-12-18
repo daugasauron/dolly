@@ -539,17 +539,15 @@ operation(A.DOLLY_GPU_CREATE_BUFFER, { bytes: 32, creates: true,
 // IMPORT[32]: u64 id, handle, bytes. The scope's object id is the buffer handle names, another
 // live scope's of this device (handle = scope << 32 | buffer): the same GPUBuffer, at least bytes
 // long. It is counted once, in the page's GPU bytes, until its last holder releases it or closes.
-// At most IMPORTS a scope. Shared GPU surfaces (a window's pixels): a prototype's opcode, which
-// dolly-gpu-0.wat gains at the core round.
-const DOLLY_GPU_IMPORT = 55, IMPORTS = 64;
-operation(DOLLY_GPU_IMPORT, { bytes: 32, creates: true,
+// At most MAX_IMPORTS a scope. Shared GPU surfaces: a window's pixels.
+operation(A.DOLLY_GPU_IMPORT, { bytes: 32, creates: true,
   decode: w => ({ id: integer(w, 8), owner: u32(w, 20), buffer: u32(w, 16), bytes: integer(w, 24) }),
   run({ scope }, { id, owner, buffer, bytes }) {
     const holder = owner ? slots[(owner - 1) % slots.length] : null;
     ensure(holder && holder.id === owner && !holder.lost && holder.device === scope.device, "GPU surface handle", E.EBADF);
     const shared = object(holder, buffer, "buffer");
     ensure(bytes > 0 && bytes <= shared.size, "GPU surface size", E.EINVAL);
-    ensure(scope.imported.size < IMPORTS, "GPU surface imports", E.ENOSPC);
+    ensure(scope.imported.size < A.DOLLY_GPU_MAX_IMPORTS, "GPU surface imports", E.ENOSPC);
     ensure(id > scope.high && id <= 0xffffffff, "Invalid or exhausted GPU object IDs", E.ENOSPC);
     scope.high = id;
     scope.objects.set(id, shared);
