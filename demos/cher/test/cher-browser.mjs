@@ -1,9 +1,9 @@
-// Windows as files (aretha@0) under wm (demos/cher/wm.mojo), on gpu@0 with a real adapter,
+// Windows as files (aretha@0) under cher (demos/cher/cher.mojo), on gpu@0 with a real adapter,
 // and on the CPU into the display's frames where the browser gives no adapter: two windows of test/window.c drawn, framed and composed; a click focuses and raises a window and
 // its keys go there from the first, a press in the window's own pixels; a title bar drags its
 // window; a copy in one (Ctrl+C, to /dev/clip) is pasted in the other (Ctrl+V); the close boxes end
 // both programs. A session's script
-// starts wm and the programs, and ends wm. A window's frames are paced by the manager's
+// starts cher and the programs, and ends cher. A window's frames are paced by the manager's
 // (FRAME). Usage: [DOLLY_BROWSER=firefox] node demos/cher/test/cher-browser.mjs
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
@@ -13,7 +13,7 @@ import { buildManagers, fetchManagers, managerFixtures, managerPackages, tinaFla
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const fixtures = { ...managerFixtures, "window.c": "demos/cher/test/window.c" };
-// wm's frame (desk.mojo): a title bar of 22 pixels over a window, a border of 2, the close box 14
+// cher's frame (desk.mojo): a title bar of 22 pixels over a window, a border of 2, the close box 14
 // pixels square 4 from the bar's right end. Windows open cascaded from (40, 62), 30 apart.
 const one = { x: 40, y: 62 }, two = { x: 70, y: 92 }, size = { width: 480, height: 320 };
 const closeBox = ({ x, y }) => [x + size.width - 4 - 7, y - 22 + 4 + 7];
@@ -25,18 +25,18 @@ const launch = { chromium: [], firefox: { "dom.webgpu.allow-present-without-read
 for (const browser of browsers) for (const adapter of [true, false]) await demoTest(adapter ? "cher" : "cher on the CPU",
   { image: "system", server: { fixtures }, webgpu: adapter && "window", browser, launch: adapter ? launch[browser] : browser === "firefox" ? clipboard : undefined,
     timeout: 300_000 }, async ({ server, open }) => {
-  const { page, submit, text } = await open({ ...await workbench(["gpu", "clipboard"], managerPackages),
+  const { page, submit, text } = await open({ ...await workbench(["gpu", "touch", "clipboard"], managerPackages),
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   const get = (name, path) => `curl -fsS ${server.origin}/fixture/${name} -o ${path}`;
   assert.equal(await submit(`${fetchManagers(server.origin)} && mkdir -p /tmp/ws/test && ` +
     `${get("window.c", "/tmp/ws/test/window.c")}`), 0, await text());
-  assert.equal(await submit(`${buildManagers(["wm"])} && cc ${tinaFlags} /tmp/ws/test/window.c -o /tmp/ws/window`), 0, await text());
-  // The session: wm, the second window once the first is there (so that each has its place); when
-  // both windows have closed, wm is ended.
-  const ended = submit("export DOLLY_WINDOWS=/dev/win; /tmp/ws/wm & wm=$!; " +
+  assert.equal(await submit(`${buildManagers(["cher"])} && cc ${tinaFlags} /tmp/ws/test/window.c -o /tmp/ws/window`), 0, await text());
+  // The session: cher, the second window once the first is there (so that each has its place); when
+  // both windows have closed, cher is ended.
+  const ended = submit("export DOLLY_WINDOWS=/dev/win; /tmp/ws/cher & cher=$!; " +
     "/tmp/ws/window one ff4040 480 320 /tmp/ws/one.log & one=$!; until test -e /dev/win/1; do sleep 0.1; done; " +
     "/tmp/ws/window two 4060ff 480 320 /tmp/ws/two.log & two=$!; until test -e /dev/win/2; do sleep 0.1; done; " +
-    "wait $one; wait $two; kill $wm; wait $wm");
+    "wait $one; wait $two; kill $cher; wait $cher");
   ended.catch(() => {});
   await page.waitForFunction(adapter => adapter ? !document.querySelector("#gpu-display").parentElement.hidden && __dolly.gpu.stats?.frames > 30
     : __dolly.transport.graphicsActive() && Number(document.documentElement.dataset.frameSequence) > 30, adapter, { timeout: 60_000, polling: 100 });
@@ -86,7 +86,7 @@ for (const browser of browsers) for (const adapter of [true, false]) await demoT
   const moved = { x: one.x + 300, y: one.y + 100 };
   await shows(moved.x + size.width - 10, moved.y + size.height - 10, red, "window one dragged");
   // A copy in the first, a paste in the second: the copy in /dev/clip, which the page offers to the
-  // browser's clipboard; the paste the browser's text in /dev/clip again, then its chord, routed by wm.
+  // browser's clipboard; the paste the browser's text in /dev/clip again, then its chord, routed by cher.
   await page.mouse.click(...await at(moved.x + 10, moved.y + 100));
   await page.evaluate(() => { delete document.documentElement.dataset.clipboardCopy; });
   await page.keyboard.press("Control+c");
@@ -94,11 +94,11 @@ for (const browser of browsers) for (const adapter of [true, false]) await demoT
   await page.mouse.click(...await at(two.x + 10, two.y + 10));
   await page.keyboard.press("Control+v");
   await sleep(1000);
-  // Closed by their close boxes, the top one first: the programs end, then wm.
+  // Closed by their close boxes, the top one first: the programs end, then cher.
   await page.mouse.click(...await at(...closeBox(moved)));
   await page.mouse.click(...await at(...closeBox(two)));
   assert.equal(await ended, 0, await text());
-  console.log(`cher ${browser}${adapter ? "" : " on the CPU"}: ${(await text()).match(/wm: \d+ frames[^\n]*/)?.[0]}`);
+  console.log(`cher ${browser}${adapter ? "" : " on the CPU"}: ${(await text()).match(/cher: \d+ frames[^\n]*/)?.[0]}`);
   // What the windows' logs hold, a short line each, which the terminal's rows do not cut: the
   // keys in order, the presses, the frames shown and how soon.
   const facts = {

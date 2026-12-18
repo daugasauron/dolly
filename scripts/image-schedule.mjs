@@ -31,3 +31,13 @@ export async function buildInOrder(images, { dependencies, build, jobs, memory, 
   }
   return failed;
 }
+
+// A build has stalled when it has printed nothing for WINDOW seconds and its processes used less
+// than a tenth of one core's time over them: it waits for something that will not come, such as
+// an answer at its terminal (zsh's compinit, round 16), and is ended with its last lines.
+// SAMPLES are { at, cpu } in seconds, oldest first; QUIET is the seconds since its last output.
+export function stalled(samples, quiet, window = 20 * 60) {
+  if (quiet < window || samples.length < 2) return false;
+  const last = samples.at(-1), first = samples.findLast(sample => last.at - sample.at >= window);
+  return first !== undefined && last.cpu - first.cpu < window / 10;
+}

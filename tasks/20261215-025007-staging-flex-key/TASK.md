@@ -1,6 +1,6 @@
 # Staged Mesa and Wine trees are keyed without the flex and Bison that generate their lexers and parsers
 
-- STATUS: OPEN
+- STATUS: DONE
 - PRIORITY: 280
 - TAGS: bug,reproducibility,build,0.1.11
 
@@ -78,3 +78,10 @@ restaged-from-scratch digest above both times:
 
 The fix is merged, and each of the three scripts staged twice from scratch, on a clean tree,
 gives the same archive digest both times (recorded here), and a round has restaged with it.
+
+## Closed (17 December 2026)
+
+fix/staging-generator-keys is in main and in round/seed-10. The round's tree (work/night-1201) restaged
+with it on 16 December 00:34-00:36: build/generated/mesa-4e4e438eac7b840a-78052676690ff50c,
+wine-4.0.4-47c279f6ca945816 and netsurf-3.11-458d7a4d9e53e34a, the keys of the Verified table, and
+dist/static/ghostty-gtk/mesa.tar.gz is e35dffee4aa7e054…, the from-scratch digest.

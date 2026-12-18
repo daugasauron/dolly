@@ -3,8 +3,9 @@
  * size the manager asks for (RESIZE). Ctrl+C copies "copied by TITLE" to /dev/clip and
  * Ctrl+V reads it. Each event is a line of LOG: "key KEY", "press X Y CONTACT", "focus 0|1",
  * "size W H", "shown 0|1", "paste TEXT", "frames N" when it closes. With "whole" after LOG it draws
- * the whole window again each frame, shaded by the frame's count.
- * Usage: window TITLE RRGGBB WIDTH HEIGHT LOG [whole] */
+ * the whole window again each frame, shaded by the frame's count; with "captured" it asks for the
+ * pointer (TINA_CAPTURED) and logs "motion X Y", its moves' sum in thousandths of a CSS pixel.
+ * Usage: window TITLE RRGGBB WIDTH HEIGHT LOG [whole|captured] */
 #include <poll.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -65,16 +66,18 @@ static void clip(FILE *log, unsigned char key, const char *title) {
 }
 
 int main(int argc, char **argv) {
-  if (argc != 6 && !(argc == 7 && strcmp(argv[6], "whole") == 0))
-    return fputs("usage: window TITLE RRGGBB WIDTH HEIGHT LOG [whole]\n", stderr), 2;
-  const int whole = argc == 7;
+  if (argc != 6 && !(argc == 7 && (strcmp(argv[6], "whole") == 0 || strcmp(argv[6], "captured") == 0)))
+    return fputs("usage: window TITLE RRGGBB WIDTH HEIGHT LOG [whole|captured]\n", stderr), 2;
+  const int whole = argc == 7 && strcmp(argv[6], "whole") == 0, captured = argc == 7 && !whole;
   colour = 0xff000000u | (uint32_t)strtoul(argv[2], NULL, 16);
   /* RGBA bytes: red first. */
   colour = (colour & 0xff00ff00u) | (colour >> 16 & 0xff) | (colour & 0xff) << 16;
   width = (uint32_t)atoi(argv[3]), height = (uint32_t)atoi(argv[4]);
   FILE *log = fopen(argv[5], "w");
   if (log == NULL || tina_window_open(&window, argv[1], width, height) != 0) return perror("window"), 1;
+  if (captured && tina_window_command(&window, "cursor " TINA_CAPTURED) != 0) return perror("window: captured"), 1;
   resize(width, height);
+  long long moved_x = 0, moved_y = 0;
   uint32_t bar = 0, marks = 0, frames = 0;
   dolly_aretha_record records[16];
   for (int got = 0, closed = 0; !closed;) {
@@ -108,6 +111,10 @@ int main(int argc, char **argv) {
         show(height - 12, 8);
       } else if (event.type == DOLLY_ARETHA_POINTER && event.action == DOLLY_ARETHA_PRESS) {
         fprintf(log, "press %d %d %u\n", event.x, event.y, event.a);
+        fflush(log);
+      } else if (event.type == DOLLY_ARETHA_MOTION) {
+        moved_x += event.x, moved_y += event.y;
+        fprintf(log, "motion %lld %lld\n", moved_x, moved_y);
         fflush(log);
       } else if (event.type == DOLLY_ARETHA_FOCUS || event.type == DOLLY_ARETHA_SHOWN) {
         fprintf(log, "%s %u\n", event.type == DOLLY_ARETHA_SHOWN ? "shown" : "focus", event.action);

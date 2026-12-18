@@ -1,6 +1,6 @@
 # `npm run image` narrows a tree's catalog to one build's closure, breaking every test started meanwhile
 
-- STATUS: OPEN
+- STATUS: DONE
 - PRIORITY: 300
 - TAGS: tooling,build,tests
 
@@ -14,3 +14,15 @@ since October). Every agent re-learns it.
 Done when: building some images leaves the rest of the catalog as it was (the build updates its images'
 rows and keeps the others), so tests and amy keep working during and after a partial build; a test
 proves it (build one image in a tree with a full catalog, the catalog still lists every image).
+
+## Done (17 December 2026)
+
+fix/catalog-keeps-images: `generate-routes.mjs` stages and inspects only the selection's sources, as
+before, but writes the catalog as `keptCatalog(previous, rebuilt, order)` (scripts/image-directory.mjs):
+the selection's records again, every other record the checkout's catalog had, with the static sources
+those read; the menu, amy-index, pages and views cover the same set. Evidence, on a copy of
+work/serve-11q's catalog (351 images, the same recipes as main): `DOLLY_BUILD_IMAGES=jq` with main's
+script left 20 images; with this one, 351, and dist/dolly-images.json and amy-index.txt byte-identical
+to before. test/dollyfile-catalog.test.mjs holds the rule (a rebuilt record replaces, the others stay,
+gone recipes drop); catalog, image and graph tests 28/28. A checkout whose catalog was already
+narrowed stays so until a full `npm run image`.

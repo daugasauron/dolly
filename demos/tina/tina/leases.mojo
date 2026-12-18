@@ -117,6 +117,11 @@ struct Input(Movable):
     def __deinit__(deinit self):
         _ = external_call["dolly_input_release", Int32](self.generation)
 
+    def relative(self, held: Bool) raises SystemError:
+        """The pointer held by the page (pointer lock) and its moves given relative, as MOTION
+        records, or let go; CAPTURE says when the page holds it and when it let go."""
+        _acquired(external_call["dolly_input_set_pointer_relative", Int32](self.generation, Int32(1 if held else 0)), "dolly_input_set_pointer_relative")
+
 
 @fieldwise_init
 struct Touch(Copyable, Movable, TrivialRegisterPassable):

@@ -1,0 +1,100 @@
+# cher, the owner's evening round: halves within a quarter, adele's bar readable, Ladybird's video fullscreen, enya a launcher
+
+- STATUS: OPEN
+- PRIORITY: 970
+- TAGS: cher,adele,enya,ladybird,owner,0.1.11
+
+## The owner, 18 December 2026, about 18:35
+
+"You're so stupid..... thats a whole day lost?.......... Feedback on cher: 1. regarding the arrow
+hjlk stuff, after the first move to a "quarter" I want to be able to continue in that quarter, so
+the next "up" should cover the top half of the quarter, and if I after that do left, it would be the
+top left of that quarter. 2: The buttons/icons in adele are too small, can't even see the checkbox.
+3: The fullscreen on the videos in ladybird doesn't work. 4: I want enya to be a "one off program"
+not a window that "lingers" in the background, and it should be in the middle of the screen and feel
+more like a launcher. Also, it should ONLY contain programs that actually opens in a window. It
+seems the system can only run one of each program? I can't launch a new ladybird until I close the
+previous one. ~~ In general I like this, I want you to close out the remaining tatr tasks and aim to
+get everything merged into a stable version on main."
+
+(The lost day: a question asked at 11:20 blocked the session until about 18:10; memory
+ask-blocks-the-session.)
+
+## The owner, about 18:45
+
+"Also, amy in cher is not nice. I want to have the GUI things with scroll and icons etc similar to
+the desktop. But the other stuff in cher are cooler and more minimalistic so I want that, I guess
+something with icons still but smaller and like a native search/category thing. Also I tried xonotic
+in cher and it seems programs can't capture the mouse? The aiming didn't work. Add this and continue
+working on tatr tasks until tomorrow morning 8am. DO NOT ASK ME ANY QUESTIONS THAT WOULD INTERRUPT
+SHIT."
+
+## Plan
+
+1. align: each arrow halves the window's own frame toward its side, from the whole screen where the
+   window is not one align made (m, then left, up, up, left: halves within halves).
+2. adele: the bar's text and buttons larger, the checkbox drawn as a box, not a glyph.
+3. Ladybird: a page's fullscreen (a video's) takes the window full, without its chrome, and back.
+4. enya: a launcher, centred over the screen without a frame, gone once it loses the focus or runs
+   something; it lists the applications (programs that open windows, as their packages say), not
+   every program on the PATH. Ladybird a second time: find why it does not open.
+5. Then the tasks closed out and everything merged into a stable main (a core round with the
+   waiting branches and gpu-newest-frame).
+6. amy-gui in cher: the desktop's amy GUI's parts (a scrolled list with icons, categories, search) in
+   cher's minimal style: small icons, a native search and category strip.
+7. Pointer capture under cher: a program's pointer lock (Xonotic's aiming) reaches it through cher.
+8. Work until 08:00 on 19 December; no questions.
+
+
+## Progress (18 December, 19:30), on feature/cher-evening (work/night-1201)
+
+1. align halves within halves: workspaces-browser.mjs passes (dfeb34a8e).
+2. adele: an 18-pixel bar, the checkbox an outlined box (filled when on); adele-browser.mjs passes in
+   Chrome and Firefox.
+3. Ladybird: a page's fullscreen takes the window, Escape gives the chrome back (the page measured
+   1280x700, 1280x800 fullscreen, 1280x700 back). A second `ladybird` died on "database is locked":
+   upstream opens the profile's database before BrowserProcess::connect, and Dolly's SQLite finds it
+   held. Now a second opens none when a live one holds the PID file (as --force-new-process does) and
+   hands its URLs over; the first opens them in a window. Test: ladybird-whitney-windows-browser.mjs.
+4. enya: centred, frameless (cher's `popup enya`), gone on losing the focus or running something;
+   lists /usr/share/applications' desktop entries (Name, Exec without field codes), so only programs
+   that open windows (adele, ImGui demo, Ladybird, amy-gui, the terminal declare theirs).
+   enya-browser.mjs rewritten for entries (a program without one is not offered): passes in both.
+6. amy-gui: a search field, a strip of chips (all, installed, apps, the categories), a scrolled table
+   of 22-pixel icons, names, descriptions and buttons; keys c, a, i, /, q. In cher it aborted on
+   ImGui's check of a cursor moved back without an item (the icons): drawn through the draw list now,
+   and amy-gui-alone-browser.mjs installs the categories, which reproduced it; passes in both.
+7. Capture: a window whose cursor is `captured` (tina's CAPTURED; SDL's relative mode writes it) is
+   given the held pointer by cher and solo (input@0's relative mode) and its moves as MOTION
+   records. aretha.h names MOTION (8) and CAPTURE (9), input@0's numbers (tina.test.mjs pins tina's
+   two sides): a header change for tonight's core round. Test: capture-browser.mjs (window.c's
+   `captured`). Xonotic under cher waits for its rebuild against the new SDL.
+
+## Merged (20:05)
+
+feature/cher-evening is in main (033a15ef1), with feature/gpu-newest (SHOW_NEWEST and IMPORT in
+gpu@0's contract) and two fixes main needed for tonight's round: `npm run test:source` failed on
+main (ladybird-libs' ENTRY without display@0 and input@0; the published list naming windows-build
+and lacking cher's six packages). Now 489 of 490 pass; the last, dist/dolly-abi.json, is the seed
+stage's to regenerate. fix/cmake-pthread waits (its task says why). Next: Xonotic under cher (the
+owner's flow, amy install xonotic-game), the 10x runs (work/night-2026-12-09/evening-10x.sh), then
+the core round (round19.sh) on night-1201's round/19 = main.
+
+## Xonotic under cher (20:11)
+
+Your flow on 9157 (cher with Xonotic rebuilt over the new SDL): `amy install xonotic-game`, then
+`xonotic +map stormkeep` in cher's terminal. The match asks for the pointer under cher (input@0's
+relative mode within 30 s); a click takes the page's pointer lock; mouse moves turn the view and the
+lock stays (work/evidence-2026-12-18/xonotic-cher: the probe and its screenshots). The first click
+as an observer opens Xonotic's join menu, which lets the pointer go, as the game does anywhere;
+Escape and a click take it again. (The package is `xonotic-game`: `amy install xonotic` names the
+application image, which the site does not publish as a package.)
+
+## The core round (21:16)
+
+Before it, each changed test 10 times alone (work/night-1201/build/10x-evening): gpu-render-browser
+in Chrome and Firefox, workspaces, cher-browser, enya, amy-gui-alone, capture, adele and
+ladybird-whitney-windows (the last with the recipes its images were built from: 1e15432fe changed
+ladybird-libs' after its build), all 10 of 10; ladybird-whitney and surface once each. Started:
+work/night-2026-12-09/round19.sh on night-1201's round/19 (9bef234fa: main 033a15ef1 and
+docs/gpu.md), seed to gpu; every image is built (gpu-abi.h and aretha.h changed).

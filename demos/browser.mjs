@@ -65,7 +65,13 @@ async function openImage(browser, origin, image, { policy, prompt = shellPrompt,
 
 // Commands and keys for a booted Dolly page.
 function terminalHelpers(page) {
-  const submit = command => page.evaluate(command => __dolly.submit(command), command);
+  // A runtime that ended (the page's FATAL) says why in the error, not only "host providers closed".
+  const submit = command => page.evaluate(command => __dolly.submit(command), command).catch(async error => {
+    const fatal = await page.evaluate(() => document.documentElement.dataset.dollyStatus === "failed"
+      ? document.querySelector("#bootstrap-log")?.textContent.split("FATAL").pop().trim() : null).catch(() => null);
+    if (fatal) error.message += `\nthe runtime ended: ${fatal}`;
+    throw error;
+  });
   const text = () => page.evaluate(() => __dolly.visibleTerminalText());
   // Clicks the first cell with Shift, as a user would, to drop the selection
   // text() leaves: Shift keeps the click from a program that asked for the mouse.

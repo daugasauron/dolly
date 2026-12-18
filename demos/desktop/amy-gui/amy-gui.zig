@@ -3,9 +3,10 @@
 // NAME` and `amy remove NAME`, and starts the applications an installed
 // package brought: the desktop entries among the files `/etc/dolly/files/NAME`
 // records. It keeps no state of its own; what it shows is what amy prints.
-// Where the amy-categories package is installed (the desktop's), it opens on
-// its categories, each a row of applications with their icons; the full list
-// and its search are the other view.
+// One scrolled list, a row a package: its icon (small), its name and what it is, and
+// what can be done with it. Above it the search and a strip: every package, the
+// installed, the ones that open windows, then each category of the amy-categories
+// package (the desktop's applications with their icons), where it is installed.
 const std = @import("std");
 const c = @import("c");
 
@@ -53,7 +54,7 @@ var then_list = false;
 var asked: enum { list, applications, change } = .list;
 var status_line: [512:0]u8 = @splat(0);
 
-// The category view's list: a category's name on a line, then its packages,
+// The categories file: a category's name on a line, then its packages,
 // "PACKAGE | Name" or "PACKAGE | Name | COMMAND", a line each. A package with
 // a command opens in a Ghostty running it, or, as "!COMMAND", by itself; one
 // without opens its first desktop entry. Its icon is icons/PACKAGE.
@@ -62,11 +63,14 @@ const icons_path = "/usr/share/amy-categories/icons";
 const Entry = struct { package: [:0]const u8, name: [:0]const u8, command: ?[:0]const u8, icon: ?*c.SDL_Texture };
 const Category = struct { name: [:0]const u8, entries: []Entry };
 var categories: []Category = &.{};
-var view: enum { categories, all } = .all;
-// A package installed from the category view, opened once amy lists it installed.
+// The list's choice: every package (-1), or a category, by its place.
+var choice: isize = -1;
+// A package installed from the list, opened once amy lists it installed (a category's).
 var open_after: ?[]const u8 = null;
-// The package a tile's install or remove is working on.
+// The package a row's install or remove is working on.
 var busy: ?[]const u8 = null;
+// q pressed outside the search field.
+var quit = false;
 
 fn setStatus(line: []const u8) void {
     const length = @min(line.len, status_line.len);
@@ -268,7 +272,6 @@ fn loadCategories(renderer: *c.SDL_Renderer) void {
     }
     if (list.items.len > 0) list.items[list.items.len - 1].entries = entries.toOwnedSlice(keep) catch return;
     categories = list.items;
-    if (categories.len > 0) view = .categories;
 }
 
 fn find(name: []const u8) ?Package {
@@ -278,7 +281,7 @@ fn find(name: []const u8) ?Package {
     return null;
 }
 
-// Opens an entry of the category view: in Ghostty, or by its desktop entry.
+// Opens a category's entry: in Ghostty, or by its desktop entry.
 fn open(entry: Entry) void {
     if (entry.command != null and std.mem.startsWith(u8, entry.command.?, "!")) {
         start(entry.command.?[1..]);
@@ -291,7 +294,7 @@ fn open(entry: Entry) void {
     }
 }
 
-// After a list: the package installed from the category view, if it is now.
+// After a list: the package installed from the list, if it is now and a category has it.
 fn openInstalled() void {
     const name = open_after orelse return;
     const package = find(name) orelse return;
@@ -373,61 +376,95 @@ fn tab(label: [*:0]const u8, chosen: bool) bool {
     return c.igButton(label, .{ .x = 0, .y = 0 });
 }
 
-// The categories, each a header and a row of tiles of one size: the icon, the
-// name, and one row of actions: install, or open with remove beside it. While
-// amy works on a tile's package, what it does stands in their place.
-fn categoryView() void {
-    const tile = 132;
-    const actions = 124;
-    const columns: c_int = @max(1, @as(c_int, @intFromFloat(c.igGetContentRegionAvail().x / tile)));
-    c.igBeginDisabled(running != 0);
-    for (categories, 0..) |category, index| {
-        c.igTextColored(accent, "%s", category.name.ptr);
-        c.igPushID_Int(@intCast(index));
-        if (c.igBeginTable("tiles", columns, c.ImGuiTableFlags_SizingFixedFit, .{ .x = 0, .y = 0 }, 0)) {
-            for (0..@intCast(columns)) |_| c.igTableSetupColumn("", c.ImGuiTableColumnFlags_WidthFixed, tile, 0);
-            for (category.entries, 0..) |entry, position| {
-                // A package this site's index does not have is not shown.
-                const package = find(entry.package) orelse continue;
-                _ = c.igTableNextColumn();
-                c.igPushID_Int(@intCast(position));
-                icon(entry.icon, (actions - 64) / 2);
-                c.igTextColored(if (package.installed) accent else text, "%s", entry.name.ptr);
-                if (busy != null and std.mem.eql(u8, busy.?, package.name)) {
-                    _ = c.igButton(fetched() orelse if (package.installed) "removing" else "installing", .{ .x = actions, .y = 0 });
-                } else if (!package.installed) {
-                    if (c.igButton("install", .{ .x = actions, .y = 0 })) {
-                        open_after = std.heap.c_allocator.dupe(u8, package.name) catch null;
-                        change("install", package.name);
-                    }
-                } else {
-                    if (c.igButton("open", .{ .x = 56, .y = 0 })) open(entry);
-                    c.igSameLine(0, 4);
-                    if (c.igButton("remove", .{ .x = actions - 60, .y = 0 })) change("remove", package.name);
-                }
-                c.igPopID();
-            }
-            c.igEndTable();
+// A package's icon: its category entry's, where it has one.
+fn iconOf(name: []const u8) ?*c.SDL_Texture {
+    for (categories) |category| {
+        for (category.entries) |entry| {
+            if (std.mem.eql(u8, entry.package, name)) return entry.icon;
         }
-        c.igPopID();
-        c.igSpacing();
     }
-    c.igEndDisabled();
+    return null;
 }
 
-// The icon in a square of 64 pixels at the tile's middle, its shape kept.
-fn icon(texture: ?*c.SDL_Texture, indent: f32) void {
-    const origin = c.igGetCursorPos();
-    c.igDummy(.{ .x = indent + 64, .y = 64 });
-    const after = c.igGetCursorPos();
+// The icon in a square of SIDE pixels, its shape kept: drawn into the square's item, so the cursor
+// moves once (ImGui refuses a cursor moved back without an item after it).
+fn icon(texture: ?*c.SDL_Texture, side: f32) void {
+    c.igDummy(.{ .x = side, .y = side });
     var width: c_int = 0;
     var height: c_int = 0;
     if (texture == null or c.SDL_QueryTexture(texture, null, null, &width, &height) != 0 or width == 0 or height == 0) return;
-    const scale = 64 / @as(f32, @floatFromInt(@max(width, height)));
-    const size: c.ImVec2_c = .{ .x = @as(f32, @floatFromInt(width)) * scale, .y = @as(f32, @floatFromInt(height)) * scale };
-    c.igSetCursorPos(.{ .x = origin.x + indent + (64 - size.x) / 2, .y = origin.y + (64 - size.y) / 2 });
-    c.igImage(.{ ._TexData = null, ._TexID = @intFromPtr(texture) }, size, .{ .x = 0, .y = 0 }, .{ .x = 1, .y = 1 });
-    c.igSetCursorPos(after);
+    const scale = side / @as(f32, @floatFromInt(@max(width, height)));
+    const w = @as(f32, @floatFromInt(width)) * scale;
+    const h = @as(f32, @floatFromInt(height)) * scale;
+    const square = c.igGetItemRectMin();
+    const corner: c.ImVec2_c = .{ .x = square.x + (side - w) / 2, .y = square.y + (side - h) / 2 };
+    c.ImDrawList_AddImage(c.igGetWindowDrawList(), .{ ._TexData = null, ._TexID = @intFromPtr(texture) }, corner, .{ .x = corner.x + w, .y = corner.y + h }, .{ .x = 0, .y = 0 }, .{ .x = 1, .y = 1 }, 0xffffffff);
+}
+
+// A package's row: its icon, its name (in the accent once installed) and what it is, then what can
+// be done: open what it brought, install or remove; while amy works on it, what amy is doing.
+fn row(package: Package, entry: ?Entry, index: usize) void {
+    c.igTableNextRow(0, 0);
+    _ = c.igTableNextColumn();
+    icon(if (entry) |e| e.icon else iconOf(package.name), 22);
+    _ = c.igTableNextColumn();
+    c.igAlignTextToFramePadding();
+    c.igTextColored(if (package.installed) accent else text, "%s", if (entry) |e| e.name.ptr else package.name.ptr);
+    _ = c.igTableNextColumn();
+    c.igAlignTextToFramePadding();
+    c.igTextColored(muted, "%s", package.description.ptr);
+    _ = c.igTableNextColumn();
+    c.igPushID_Int(@intCast(index));
+    defer c.igPopID();
+    if (busy != null and std.mem.eql(u8, busy.?, package.name)) {
+        _ = c.igButton(fetched() orelse if (package.installed) "removing" else "installing", .{ .x = 140, .y = 0 });
+        return;
+    }
+    if (package.installed and (entry != null or package.applications.len > 0)) {
+        if (c.igButton("open", .{ .x = 56, .y = 0 })) {
+            if (entry) |e| open(e) else start(package.applications[0].exec);
+        }
+        c.igSameLine(0, 4);
+    }
+    if (c.igButton(if (package.installed) "remove" else "install", .{ .x = 80, .y = 0 })) {
+        if (!package.installed) open_after = std.heap.c_allocator.dupe(u8, package.name) catch null;
+        change(if (package.installed) "remove" else "install", package.name);
+    }
+}
+
+// The list: the chosen category's packages in its order, or every package, as the search and the
+// strip's switches narrow them.
+fn listView() void {
+    c.igBeginDisabled(running != 0);
+    defer c.igEndDisabled();
+    if (!c.igBeginTable("rows", 4, c.ImGuiTableFlags_BordersInnerH, .{ .x = 0, .y = 0 }, 0)) return;
+    c.igTableSetupColumn("icon", c.ImGuiTableColumnFlags_WidthFixed, 22, 0);
+    c.igTableSetupColumn("name", c.ImGuiTableColumnFlags_WidthFixed, 170, 0);
+    c.igTableSetupColumn("description", c.ImGuiTableColumnFlags_WidthStretch, 1, 0);
+    c.igTableSetupColumn("actions", c.ImGuiTableColumnFlags_WidthFixed, 144, 0);
+    if (choice >= 0) {
+        for (categories[@intCast(choice)].entries, 0..) |entry, index| {
+            const package = find(entry.package) orelse continue;
+            if (shown(package)) row(package, entry, index);
+        }
+    } else {
+        for (packages, 0..) |package, index| {
+            if (shown(package)) row(package, null, index);
+        }
+    }
+    c.igEndTable();
+}
+
+// The strip's switches, on as many lines as they take: a switch beside the last where it fits.
+var strip_right: f32 = 0;
+fn chip(label: [*:0]const u8, on: bool, first: bool) bool {
+    const style_now: *c.ImGuiStyle = c.igGetStyle();
+    const width = c.igCalcTextSize(label, null, false, -1).x + style_now.FramePadding.x * 2;
+    const right = c.igGetWindowPos().x + c.igGetWindowWidth() - style_now.WindowPadding.x;
+    if (!first and strip_right + style_now.ItemSpacing.x + width <= right) c.igSameLine(0, -1);
+    const clicked = tab(label, on);
+    strip_right = c.igGetItemRectMax().x;
+    return clicked;
 }
 
 // While amy fetches a package, how many of its megabytes have come: the end of
@@ -439,7 +476,7 @@ fn fetched() ?[*:0]const u8 {
     return @ptrCast(&status_line[count]);
 }
 
-// A tile's install or remove: amy runs it, and the tile says so until amy
+// A row's install or remove: amy runs it, and the row says so until amy
 // lists the packages again.
 fn change(what: [*:0]const u8, name: [:0]const u8) void {
     busy = std.heap.c_allocator.dupe(u8, name) catch null;
@@ -451,65 +488,47 @@ fn frame() void {
     c.igSetNextWindowSize(c.igGetMainViewport().*.Size, c.ImGuiCond_Always);
     _ = c.igBegin("amy", null, c.ImGuiWindowFlags_NoDecoration | c.ImGuiWindowFlags_NoMove | c.ImGuiWindowFlags_NoSavedSettings |
         c.ImGuiWindowFlags_NoBringToFrontOnFocus);
+    // Every command has a key, outside the search field: arrows move between the buttons, Enter
+    // presses one; c and a the two views, / the search, i installed only, q quits.
+    const typing = c.amy_gui_typing();
+    const pressed = struct {
+        fn key(k: c.ImGuiKey) bool {
+            return c.igIsKeyPressed_Bool(k, false);
+        }
+    }.key;
+    if (!typing) {
+        if (categories.len > 0 and pressed(c.ImGuiKey_C)) choice = if (choice + 1 < @as(isize, @intCast(categories.len))) choice + 1 else -1;
+        if (pressed(c.ImGuiKey_A)) choice = -1;
+        if (pressed(c.ImGuiKey_I)) installed_only = !installed_only;
+        if (pressed(c.ImGuiKey_Q)) quit = true;
+    }
     c.igAlignTextToFramePadding();
     c.igTextColored(accent, "amy");
     c.igSameLine(0, -1);
-    if (categories.len > 0) {
-        if (tab("categories", view == .categories)) view = .categories;
-        c.igSameLine(0, -1);
-        if (tab("all packages", view == .all)) view = .all;
-        c.igSameLine(0, -1);
+    c.igSetNextItemWidth(c.igGetContentRegionAvail().x);
+    if (!typing and pressed(c.ImGuiKey_Slash)) c.igSetKeyboardFocusHere(0);
+    _ = c.igInputTextWithHint("##search", "search", &search, search.len + 1, 0, null, null);
+    if (chip("all", choice < 0, true)) choice = -1;
+    if (chip("installed", installed_only, false)) installed_only = !installed_only;
+    if (chip("apps", windowed_only, false)) windowed_only = !windowed_only;
+    for (categories, 0..) |category, index| {
+        if (chip(category.name.ptr, choice == @as(isize, @intCast(index)), false)) choice = @intCast(index);
     }
-    if (view == .all) {
-        c.igSetNextItemWidth(c.igGetContentRegionAvail().x - 290);
-        _ = c.igInputTextWithHint("##search", "search the packages", &search, search.len + 1, 0, null, null);
-        c.igSameLine(0, -1);
-        _ = c.igCheckbox("installed", &installed_only);
-        c.igSameLine(0, -1);
-        _ = c.igCheckbox("x11 applications", &windowed_only);
-    } else c.igNewLine();
     c.igSeparator();
 
-    const footer = c.igGetFrameHeightWithSpacing();
-    if (view == .categories) {
-        if (c.igBeginChild_Str("categories", .{ .x = 0, .y = -footer }, 0, 0)) categoryView();
-        c.igEndChild();
-    } else if (c.igBeginChild_Str("packages", .{ .x = 0, .y = -footer }, 0, 0)) {
-        c.igBeginDisabled(running != 0);
-        if (c.igBeginTable("list", 3, c.ImGuiTableFlags_BordersInnerH, .{ .x = 0, .y = 0 }, 0)) {
-            c.igTableSetupColumn("name", c.ImGuiTableColumnFlags_WidthFixed, 190, 0);
-            c.igTableSetupColumn("description", c.ImGuiTableColumnFlags_WidthStretch, 1, 0);
-            c.igTableSetupColumn("action", c.ImGuiTableColumnFlags_WidthFixed, 70, 0);
-            for (packages, 0..) |package, index| {
-                if (!shown(package)) continue;
-                c.igTableNextRow(0, 0);
-                _ = c.igTableNextColumn();
-                c.igAlignTextToFramePadding();
-                c.igTextColored(if (package.installed) accent else text, "%s", package.name.ptr);
-                _ = c.igTableNextColumn();
-                c.igPushStyleColor_Vec4(c.ImGuiCol_Text, muted);
-                c.igAlignTextToFramePadding();
-                c.igTextWrapped("%s", package.description.ptr);
-                c.igPopStyleColor(1);
-                c.igPushID_Int(@intCast(index));
-                for (package.applications, 0..) |application, position| {
-                    if (position != 0) c.igSameLine(0, -1);
-                    if (c.igButton(application.label.ptr, .{ .x = 0, .y = 0 })) start(application.exec);
-                }
-                _ = c.igTableNextColumn();
-                if (c.igButton(if (package.installed) "remove" else "install", .{ .x = 70, .y = 0 })) {
-                    amy(if (package.installed) "remove" else "install", package.name.ptr);
-                }
-                c.igPopID();
-            }
-            c.igEndTable();
-        }
-        c.igEndDisabled();
-    }
-    if (view == .all) c.igEndChild();
+    // The keys beside the status where both fit, on a line of their own where not.
+    const keys = "/ search  c category  a all  i installed  arrows enter  q quit";
+    const status: [*:0]const u8 = &status_line;
+    const keys_width = c.igCalcTextSize(keys, null, false, -1).x;
+    const beside = c.igCalcTextSize(status, null, false, -1).x + keys_width + 24 < c.igGetContentRegionAvail().x;
+    const footer = c.igGetFrameHeightWithSpacing() * @as(f32, if (beside) 1 else 2);
+    if (c.igBeginChild_Str("list", .{ .x = 0, .y = -footer }, 0, 0)) listView();
+    c.igEndChild();
     c.igSeparator();
     c.igAlignTextToFramePadding();
-    c.igTextColored(if (running != 0) accent else muted, "%s", @as([*:0]const u8, &status_line));
+    c.igTextColored(if (running != 0) accent else muted, "%s", status);
+    if (beside) c.igSameLine(c.igGetWindowWidth() - keys_width - c.igGetStyle().*.WindowPadding.x, -1);
+    c.igTextColored(muted, keys);
     c.igEnd();
 }
 
@@ -572,6 +591,7 @@ pub fn main() u8 {
         c.ImGui_ImplSDL2_NewFrame();
         c.igNewFrame();
         frame();
+        if (quit) return 0;
         c.igRender();
         // A frame like the one the window shows is not sent to the server again.
         const drawn = drawing(c.igGetDrawData());

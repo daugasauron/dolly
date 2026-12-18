@@ -1,5 +1,5 @@
 """The terminal in Mojo: a shell on a pty, its screen in libghostty-vt, drawn by whitney in a
-/dev/win window on aretha's GPU path or its CPU one. Under a desktop's manager it is a window among
+/dev/win window with aretha on tina's device. Under a desktop's manager it is a window among
 others; where there is none, solo makes it the page.
 
 Usage: terminal [COLUMNS ROWS]. It ends with the shell, when its window is closed, or at SIGTERM.
@@ -25,6 +25,11 @@ comptime PIXELS = 20  # The font's lines at first, on a screen of scale 1; Ctrl+
 # A program's hold of the screen (synchronized output, mode 2026) ends after this, as Ghostty's own does
 # (src/termio/Thread.zig's sync_reset_ms): a program that stops mid-update cannot freeze the screen.
 comptime HOLD_NS = 1_000_000_000
+# A program writes a line in pieces (a shell's redraw: a carriage return, the line, the cursor moved
+# back), and a frame between them shows the cursor where it is not: the output is shown once none
+# has come for SETTLE_NS, or SETTLE_MOST_NS after it began coming, so a flood is still shown.
+comptime SETTLE_NS = 2_000_000
+comptime SETTLE_MOST_NS = 8_000_000
 # The kernel's terminal's colours where the page sets none (host/display/display.mjs): RGBA words,
 # red in the low byte.
 comptime BACKGROUND: UInt32 = 0xFF262626
@@ -64,6 +69,8 @@ struct Screen:
 
     def __init__(out self, columns: Int, rows: Int) raises:
         self.window = Window("terminal", 8, 8)
+        # The screen, where a manager has one to give (cher's full window, solo's); its size follows.
+        self.window.command("fill 1")
         self.pixels = PIXELS
         self.scale = 1000
         self.painter = Painter(default_atlas(self.window.compositor, PIXELS), self.window.compositor, BACKGROUND)
@@ -124,7 +131,9 @@ struct Screen:
         self.dirty.clear()
         self.lines.clear()
         var last = self.cursor.row
-        if not self.terminal.frame(FOREGROUND, BACKGROUND, ACCENT, self.dirty, self.lines, self.cursor) and not self.whole:
+        # Painted whole (its cells blank since a resize), every row is read: the terminal gives only
+        # the rows it changed.
+        if not self.terminal.frame(FOREGROUND, BACKGROUND, ACCENT, self.dirty, self.lines, self.cursor, self.whole):
             return False
         # The rows libghostty-vt says changed, over those as last painted.
         var now = self.cells.copy()
@@ -207,6 +216,8 @@ def main() raises:
     var output = List[UInt8](length=65536, fill=0)
     var waiting = False  # For the manager's FRAME: the last frame is not on the screen yet.
     var held_since = 0  # When the program's hold of the screen was first seen (perf_counter_ns), 0 for none.
+    var output_since = 0  # When output not yet shown began coming (perf_counter_ns), 0 for none.
+    var output_last = 0  # When its last bytes came.
     var took = List[Int]()
     var running = True
     while running:
@@ -214,9 +225,14 @@ def main() raises:
             PollFd(screen.master.fd, POLL_IN, 0), PollFd(screen.window.descriptor(), POLL_IN, 0),
             PollFd(ending.descriptor(), POLL_IN, 0),
         ]
-        var timeout = -1  # While a hold is on, until it must end.
+        var timeout = -1  # While a hold is on, until it must end; while output settles, until it has.
         if held_since != 0 and not waiting:
             timeout = max(0, (HOLD_NS - (Int(perf_counter_ns()) - held_since)) // 1_000_000 + 1)
+        if output_since != 0 and not waiting:
+            var now = Int(perf_counter_ns())
+            var settled = min(output_last + SETTLE_NS, output_since + SETTLE_MOST_NS)
+            var until = max(0, (settled - now) // 1_000_000 + 1)
+            timeout = until if timeout < 0 else min(timeout, until)
         _ = poll(Span(fds), timeout)
         if fds[2].revents != 0:
             break
@@ -229,6 +245,9 @@ def main() raises:
             if count == 0:
                 break
             screen.terminal.write(Span(output)[:count])
+            output_last = Int(perf_counter_ns())
+            if output_since == 0:
+                output_since = output_last
         if fds[1].revents & POLL_IN:
             records.clear()
             _ = screen.window.read(records)
@@ -256,7 +275,10 @@ def main() raises:
                     waiting = False
                 elif record.type == CLOSE:
                     running = False
-        if running and not waiting:
+        var now = Int(perf_counter_ns())
+        var settling = output_since != 0 and now - output_last < SETTLE_NS and now - output_since < SETTLE_MOST_NS
+        if running and not waiting and not settling:
+            output_since = 0
             # A program mid-update (synchronized output) is shown once it is done, never half drawn.
             var held = screen.terminal.synchronized()
             if held and held_since == 0:

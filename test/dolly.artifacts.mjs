@@ -351,6 +351,7 @@ test("system snapshots are sealed to their visible recipe chain", async () => {
     ["gnu-config", "/usr/share/misc/config.guess"],
     ["gzip", "/bin/gzip"],
     ["html", "/usr/bin/html"],
+    ["kernel", "/usr/lib/dolly/kernel.wasm"],
     ["less", "/usr/bin/less"],
     ["libdolly-audio", "/usr/lib/dolly/process/libdolly-audio.a"],
     ["libdolly-clipboard", "/usr/lib/dolly/process/libdolly-clipboard.a"],

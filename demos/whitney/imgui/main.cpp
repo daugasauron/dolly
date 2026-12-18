@@ -22,11 +22,16 @@ int main() {
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
     ImGui::StyleColorsDark();
+    // Dolly's palette: the dark style's blues as the terminal's yellow (#f2d45c), their brightness
+    // kept, over its dark ground.
+    for (ImVec4& colour : ImGui::GetStyle().Colors)
+        if (colour.z > colour.x + 0.1f && colour.z > colour.y)
+            colour = ImVec4(0.949f * colour.z, 0.831f * colour.z, 0.361f * colour.z, colour.w);
     ImGui_ImplWhitney_Init(window);
 
     bool show_demo_window = true;
     bool show_another_window = false;
-    ImVec4 clear_color = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
+    ImVec4 clear_color = ImVec4(0.15f, 0.15f, 0.15f, 1.00f);
     bool done = false, waiting = false;
     long frames = 0;
     double took = 0;

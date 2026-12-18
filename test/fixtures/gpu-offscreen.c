@@ -6,7 +6,9 @@
 // surface's texture and its two kept frames count in the scope's allocated bytes. While the
 // program says its window covers the screen (dolly_gpu_window_covers), the library shows the
 // surface on the page (SHOW) and hands the hook no frame; SHOW is refused on a scope without an
-// offscreen surface. With --hold, it stops while shown, for the page's check and an interrupt.
+// offscreen surface. Shown its newest (SHOW_NEWEST, as a window manager's screen) its presents are
+// done at the page's frames; a value past it is refused. With --hold, it stops while shown, for the
+// page's check and an interrupt.
 #include <dolly/gpu.h>
 #include <assert.h>
 #include <errno.h>
@@ -87,6 +89,11 @@ int main(int argc, char **argv) {
   present(&offscreen, red);
   present(&offscreen, green);
   assert(frames == 3);
+  assert(dolly_gpu_show(&offscreen, DOLLY_GPU_SHOW_NEWEST) >= 0);
+  present(&offscreen, red);
+  present(&offscreen, green);
+  assert(frames == 3);
+  assert(dolly_gpu_show(&offscreen, DOLLY_GPU_SHOW_NEWEST + 1) == -1 && errno == EINVAL);
   if (argc > 1 && strcmp(argv[1], "--hold") == 0) {
     puts("GPU_OFFSCREEN_SHOWN");
     fflush(stdout);

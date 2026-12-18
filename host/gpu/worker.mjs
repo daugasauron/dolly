@@ -152,13 +152,15 @@ function display(shown) {
   intoCanvas(encoder, scope.own);
   device.queue.submit([encoder.finish()]);
 }
-// One frame per animation frame of the runtime Worker; a canvas no page shows waits for none.
+// One frame per animation frame of the runtime Worker; a canvas no page shows waits for none. A
+// scope shown SHOW_NEWEST (a window manager, which paces itself) has every present done at the frame:
+// the page shows its newest.
 async function show(scope) {
   while (scope.shows.length) {
     const wait = pageFrames && Atomics.waitAsync(pageFrames, 0, Atomics.load(pageFrames, 0));
     if (wait?.async) await wait.value;
-    // The page's frame shows the newest of them: every frame presented before it is shown.
-    for (const shown of scope.shows.splice(0)) shown();
+    if (scope.newest) for (const shown of scope.shows.splice(0)) shown();
+    else scope.shows.shift()?.();
   }
 }
 // Firefox settles onSubmittedWorkDone and mapAsync when its queue next submits, or on a 100 ms
@@ -428,10 +430,12 @@ function hideSurface(scope) {
 }
 // SHOW: an offscreen surface shown on the page while its program asks (its window covers the
 // screen with nothing over it), over the display as an open surface is, its frames no longer kept
-// for READ; it is shown from its next frame, and hidden at once.
+// for READ; it is shown from its next frame, and hidden at once. SHOW_NEWEST: shown, its presents
+// done together at each page frame.
 function showOffscreen(request, scope) {
   const shown = u32(request.v, 32);
-  ensure(scope.offscreen && shown <= 1 && u32(request.v, 36) === 0, "SHOW needs an offscreen surface");
+  ensure(scope.offscreen && shown <= A.DOLLY_GPU_SHOW_NEWEST && u32(request.v, 36) === 0, "SHOW needs an offscreen surface");
+  scope.newest = shown === A.DOLLY_GPU_SHOW_NEWEST;
   if (shown) configureCanvas();
   if (!shown) hideSurface(scope);
   else if (!surfaces.includes(scope)) surfaces.push(scope);
@@ -535,17 +539,15 @@ operation(A.DOLLY_GPU_CREATE_BUFFER, { bytes: 32, creates: true,
 // IMPORT[32]: u64 id, handle, bytes. The scope's object id is the buffer handle names, another
 // live scope's of this device (handle = scope << 32 | buffer): the same GPUBuffer, at least bytes
 // long. It is counted once, in the page's GPU bytes, until its last holder releases it or closes.
-// At most IMPORTS a scope. Shared GPU surfaces (a window's pixels): a prototype's opcode, which
-// dolly-gpu-0.wat gains at the core round.
-const DOLLY_GPU_IMPORT = 55, IMPORTS = 64;
-operation(DOLLY_GPU_IMPORT, { bytes: 32, creates: true,
+// At most MAX_IMPORTS a scope. Shared GPU surfaces: a window's pixels.
+operation(A.DOLLY_GPU_IMPORT, { bytes: 32, creates: true,
   decode: w => ({ id: integer(w, 8), owner: u32(w, 20), buffer: u32(w, 16), bytes: integer(w, 24) }),
   run({ scope }, { id, owner, buffer, bytes }) {
     const holder = owner ? slots[(owner - 1) % slots.length] : null;
     ensure(holder && holder.id === owner && !holder.lost && holder.device === scope.device, "GPU surface handle", E.EBADF);
     const shared = object(holder, buffer, "buffer");
     ensure(bytes > 0 && bytes <= shared.size, "GPU surface size", E.EINVAL);
-    ensure(scope.imported.size < IMPORTS, "GPU surface imports", E.ENOSPC);
+    ensure(scope.imported.size < A.DOLLY_GPU_MAX_IMPORTS, "GPU surface imports", E.ENOSPC);
     ensure(id > scope.high && id <= 0xffffffff, "Invalid or exhausted GPU object IDs", E.ENOSPC);
     scope.high = id;
     scope.objects.set(id, shared);

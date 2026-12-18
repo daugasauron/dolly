@@ -1,4 +1,4 @@
-"""whitney's text on both of aretha's paths: lines through the glyph atlas draw the same frame, each
+"""whitney's text on the CPU and the program's device: lines through the glyph atlas draw the same frame, each
 glyph drawn into the atlas once, a clipped line only inside its clip; then a terminal's screen of
 text, 60 lines of 200 characters, timed whole and a line changed. Usage: text [FONT], IosevkaTerm by
 default."""
@@ -8,6 +8,7 @@ from std.testing import assert_equal, assert_true
 from std.time import perf_counter_ns
 
 from aretha import Compositor, Draw, Rect
+from tina.device import Device
 from whitney import Atlas, DrawList, Font
 
 comptime W = 1800
@@ -42,7 +43,7 @@ def timed(mut atlas: Atlas, mut c: Compositor, damage: List[Rect], only: Int = -
     for n in range(30):
         var start = perf_counter_ns()
         c.draw(screen(atlas, c, n, only), damage)
-        c.read(Rect(0, 0, 1, 1), Pointer(to=corner), 1)  # Until the GPU's frame is drawn.
+        c.read(Rect(0, 0, 1, 1), Pointer(to=corner), 1)  # Until the device has drawn the frame.
         times.append(perf_counter_ns() - start)
     sort(times)
     return times[15]
@@ -50,15 +51,15 @@ def timed(mut atlas: Atlas, mut c: Compositor, damage: List[Rect], only: Int = -
 
 def main() raises:
     var path = String(argv()[1]) if len(argv()) > 1 else String("/usr/share/fonts/IosevkaTerm-SemiBold.ttf")
-    var cpu = Compositor(W, H, gpu=False)
+    var cpu = Compositor(W, H, Device(cpu=True))
     var gpu = Compositor(W, H)
     var on_cpu = Atlas(Font(path, 20), cpu)
-    var on_gpu = Atlas(Font(path, 20), gpu)
-    print("whitney text:", "on the GPU" if gpu.on_gpu() else "no GPU, so the CPU's path twice")
+    var on_device = Atlas(Font(path, 20), gpu)
+    print("whitney text: on", gpu.device.name(), "and the CPU")
     var whole: List[Rect] = [Rect(0, 0, W, H)]
     for c in [0, 1]:
         ref compositor = cpu if c == 0 else gpu
-        ref atlas = on_cpu if c == 0 else on_gpu
+        ref atlas = on_cpu if c == 0 else on_device
         var draws: List[Draw] = [Draw.fill(Rect(0, 0, W, H), 0xFF1C1C1C)]
         var end = atlas.line(compositor, "Hello, whitney: glyphs from an atlas.", 10, 40, 0xFFF2D45C, draws)
         _ = atlas.line(compositor, "Hello again", end + 10, 40, 0xFF5CD4F2, draws)
@@ -73,11 +74,11 @@ def main() raises:
             raise Error("pixel ", i % W, ",", i // W, ": ", shown[i], " against the CPU's ", expected[i])
         inked += Int(expected[i] != 0xFF1C1C1C)
     assert_true(inked > 1000, "the text has ink")
-    print("whitney text: both paths' frames equal,", inked, "pixels inked")
-    # Clipped to the left half of its first word: ink there, none right of it, on both paths.
+    print("whitney text: both frames equal,", inked, "pixels inked")
+    # Clipped to the left half of its first word: ink there, none right of it, on both.
     for c in [0, 1]:
         ref compositor = cpu if c == 0 else gpu
-        ref atlas = on_cpu if c == 0 else on_gpu
+        ref atlas = on_cpu if c == 0 else on_device
         var list = DrawList()
         list.rect(Rect(0, 0, W, H), 0xFF1C1C1C)
         list.clip(Rect(10, 20, 25, 30))
@@ -99,5 +100,5 @@ def main() raises:
         assert_equal(outside, 0)
     print("whitney text: a clipped line inked only inside its clip")
     var line: List[Rect] = [Rect(0, 30 * 20, W, 20)]
-    print("whitney text: 60 lines of 200 redrawn: CPU", timed(on_cpu, cpu, whole) // 1000, "us, GPU", timed(on_gpu, gpu, whole) // 1000, "us (median)")
-    print("whitney text: a line changed: CPU", timed(on_cpu, cpu, line, 30) // 1000, "us, GPU", timed(on_gpu, gpu, line, 30) // 1000, "us (median)")
+    print("whitney text: 60 lines of 200 redrawn: CPU", timed(on_cpu, cpu, whole) // 1000, "us,", gpu.device.name(), timed(on_device, gpu, whole) // 1000, "us (median)")
+    print("whitney text: a line changed: CPU", timed(on_cpu, cpu, line, 30) // 1000, "us,", gpu.device.name(), timed(on_device, gpu, line, 30) // 1000, "us (median)")

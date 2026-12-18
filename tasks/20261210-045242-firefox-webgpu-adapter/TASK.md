@@ -1,6 +1,6 @@
 # Firefox's WebGPU uses the integrated AMD GPU instead of the RTX 5070: investigate the options
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 40
 - TAGS: gpu,firefox,investigation,0.1.11
 
@@ -149,3 +149,7 @@ engine time and its SM % in `nvidia-smi pmon`; in every run exactly one of the t
 - The working one is measured: the same GPU workload before and after.
 - `docs/gpu.md` says how a Firefox user on a machine with two GPUs checks and switches.
 - No browser authority was added, and no upstream bug was filed.
+
+## Closed (18 December 2026, 18:59)
+
+Not done: Firefox's choice of adapter is its own; the finding is above.

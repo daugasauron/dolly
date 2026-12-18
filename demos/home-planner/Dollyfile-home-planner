@@ -28,8 +28,8 @@ REQUIRES HOST dso@0
 INSTALL /Dollyfile-core 05287b61b25d6e46ab1faf80110a0b6ff4e0ca37f62580c9dcd21b7bdfe4822f
 INSTALL /Dollyfile-posix 598b8c267734a26eb9d5c7212b4a058f7e56b807fdec2e33362bd059675cc82a
 INSTALL /Dollyfile-display 3d87c47fba7b89cba3a9d291fea83bb42747e0f78fa05275df0dc74e43d36970
-INSTALL /demos/godot/Dollyfile-godot 2c61f2900c18f51fceee3f710882a103a66020e19c7af6f9c192e0bac0600d72
-INSTALL /demos/pi/Dollyfile-pi-dolly e4ba0771ba332c8ec4076ae10b244822a327d4e22978d025fb7b6cdfc8588ca8
+INSTALL /demos/godot/Dollyfile-godot 876fe3f5c6ead2e7df8ef505ed525b7fc10278b6c1003827bc93980d29d40612
+INSTALL /demos/pi/Dollyfile-pi-dolly e7d7607d68251a27295e385bde1f05b927f3e1acb54ea148994c7b858fa64107
 INSTALL /demos/home-planner/Dollyfile-pi-pane 7cc08f7b5f4b278d5bbb4798a531aa7615394b93240b3ae6c964fbd252fa5014
 INSTALL /demos/ffmpeg/Dollyfile-ffmpeg 94d0f9d8221c5a46592e48c141673e8529b03ab64efa4bbb994c1091220fc4a1
 # The recipe engine, which a recipe built FROM this image resumes: a home of its own is this

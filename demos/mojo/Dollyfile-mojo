@@ -105,11 +105,6 @@ FILE /tmp/mojo-runtime/runtime.c
       }
     }
     
-    /* Clang names a C program's main(argc, argv) __main_argc_argv for Wasm, and
-     * libc calls that. Mojo names its entry point main. */
-    int mojo_main(int, char **) __asm__("main");
-    int __main_argc_argv(int count, char **values) { return mojo_main(count, values); }
-    
     /* Arguments */
     
     struct string { const char *bytes; size_t length; };
@@ -271,8 +266,16 @@ FILE /tmp/mojo-runtime/runtime.c
     }
     void KGEN_CompilerRT_AsyncRT_DestroySpinWaiter(void *waiter) { (void)waiter; }
 
+# A Mojo program's entry, a member of its own: a C or C++ program that links a Mojo library
+# (whitney) takes the runtime's functions without it, its own main kept.
+FILE /tmp/mojo-runtime/entry.c
+    /* Clang names a C program's main(argc, argv) __main_argc_argv for Wasm, and
+     * libc calls that. Mojo names its entry point main. */
+    int mojo_main(int, char **) __asm__("main");
+    int __main_argc_argv(int count, char **values) { return mojo_main(count, values); }
 SLOP cc -O2 -Wall -Wextra -Werror -c /tmp/mojo-runtime/runtime.c -o /tmp/mojo-runtime/runtime.o
-SLOP ar rcs /usr/lib/libmojo-rt.a /tmp/mojo-runtime/runtime.o
+SLOP cc -O2 -Wall -Wextra -Werror -c /tmp/mojo-runtime/entry.c -o /tmp/mojo-runtime/entry.o
+SLOP ar rcs /usr/lib/libmojo-rt.a /tmp/mojo-runtime/runtime.o /tmp/mojo-runtime/entry.o
 SLOP rm -rf /tmp/mojo-runtime
 
 # Where the compiler looks for packages, and what it hands cc to link a program: the

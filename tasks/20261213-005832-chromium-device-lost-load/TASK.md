@@ -1,6 +1,6 @@
 # Chromium: gpu@0's WebGPU device lost mid-match under heavy load (desktop-xonotic loaded run 6, 13 December)
 
-- STATUS: OPEN
+- STATUS: DONE
 - PRIORITY: 360
 - TAGS: gpu,chromium,bug,0.1.11
 
@@ -117,3 +117,7 @@ Evidence: `work/evidence-2026-12-15/gpu-lost/`. Option 1 with 2a, as decided:
 - Left: 2b (the same in gpu.h) waits for a batch that changes gpu.h; programs take up recovery one
   at a time (dpgpurast's reopen on ENODEV first). The cause of round 11's loss under load is not
   known; with this, a loss costs one notice and a reopen.
+
+## Closed (17 December 2026)
+
+fix/gpu-device-lost is in main (a loss costs one notice and a reopen, both browsers). Left, not worked on now: 2b, the same rule in gpu.h, for the batch that next changes gpu.h; the cause of round 11's loss under load is unknown.
