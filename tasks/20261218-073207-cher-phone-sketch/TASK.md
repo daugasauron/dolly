@@ -45,4 +45,4 @@ opening, the bar and popups aside; `align` and `fullscreen` still frame it. cher
 first checks that window one (120 by 80) fills the Pixel 7's screen as it opens. Left for the
 sketch: the bar's workspaces as finger targets (bar.c: a finger's press, contact above 0, takes the
 nearest workspace within 24 CSS pixels; needs the bar in the touch test), a long press as the leader
-(over the bar or the desktop only: a window's press goes to it at once, for latency), and your look.
+(over the bar or the desktop only: a window's press goes to it at once, for latency), and the owner's look.
