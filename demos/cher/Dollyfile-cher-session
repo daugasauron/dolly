@@ -17,7 +17,7 @@ REQUIRES HOST aretha@0
 # on 3), and the programs it starts and offers (adele, the file browser; enya, the launcher),
 # installed with it. cher runs it on the GPU, cher-cpu on the CPU.
 FROM /Dollyfile-system-tools 46841c7593db1c1b6d9068ae777c2b7fa45588cc59fd20c7fd94706ceab69e49
-INSTALL /demos/cher/Dollyfile-cher-build 074370829a0f2a2dc17c882340a4219db6044aeff1ac2a1c637db95ef4c03415
+INSTALL /demos/cher/Dollyfile-cher-build e26dd5cbc2d249b498c4ebf76867579f514db3c9e55a7880b1e076b2c1f8ee04
 INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal c27dddaec4dffe30b55b213cc6895adea9023db1e22df90d0f655579d81fe6df
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 55ca7d5d95460c0d7c47f0a5ea5e9d5f7585e71a3ccf4b3fcfb6fb8e36fb1ef1
 INSTALL /demos/ladybird/Dollyfile-ladybird-whitney c0c099f3fa5644286bff2ecabdea8eb95373da936296431055ac82d0a5fb3fd8
