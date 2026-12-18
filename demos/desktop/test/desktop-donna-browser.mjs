@@ -1,5 +1,5 @@
-// Donna from the desktop's package manager: Ctrl+Alt+P opens amy-gui on its categories; at their
-// end, System's first tile is Donna's. Its install opens it (donna run): a GTK window in IceWM's
+// Donna from the desktop's package manager: Ctrl+Alt+P opens amy-gui; Donna named in its search,
+// Enter installs it and opens it (donna run): a GTK window in IceWM's
 // frame, on Donna's first screen, whose first choice, the command line, Enter takes: a nested
 // Dolly session, where echo $((6*7)) prints the line that echo 42 prints.
 // It needs the donna package in the site's index (a 9 GB image build).
@@ -8,16 +8,14 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint, snapshotDisplay } from "../../browser.mjs";
-import { closeStartBrowser, windowFrame } from "./gpu-desktop.mjs";
+import { amyEnter, amyShown, closeStartBrowser, windowFrame } from "./gpu-desktop.mjs";
 
 const evidence = new URL("../../../build/desktop-evidence/", import.meta.url).pathname;
 const at = (page, x, y) => framePoint(page, x + 0.5, y + 0.5);
 const accent = [0xf2, 0xd4, 0x5c];
 const programs = [58, 3, 280, 16], clock = [1460, 3, 136, 16];
-// amy-gui's contents start at (761, 143) (~/.icewm/winoptions), 640 high: the categories tab, and,
-// scrolled to the end, the last category's first tile's install button.
+// amy-gui's contents start at (761, 143) (~/.icewm/winoptions).
 const packages = { x: 761, y: 143 };
-const categoriesTab = [packages.x + 42, packages.y + 13, 80, 18], donnaInstall = [packages.x + 222, packages.y + 572];
 const shifted = { "$": "Digit4", "(": "Digit9", ")": "Digit0", "*": "Digit8" };
 async function type(page, text) {
   for (const character of text) {
@@ -71,16 +69,9 @@ for (const browser of browsers) await demoTest("desktop donna", { image: "deskto
   await closeStartBrowser(page, browser);
   await page.mouse.move(...await at(page, 1100, 500));
   await page.keyboard.press("Control+Alt+p");
-  for (let tries = 0; await near(page, categoriesTab, accent) < 800; tries++) { assert.ok(tries < 240, "amy-gui shows no categories"); await delay(500); }
-  // The categories' end: System, Donna second, after the System Monitor.
-  for (let notch = 0; notch < 30; notch++) await page.mouse.wheel(0, 120);
+  for (let tries = 0; !await amyShown(page); tries++) { assert.ok(tries < 240, "amy-gui shows no list"); await delay(500); }
   await delay(2000);
-  await page.screenshot({ path: `${evidence}${browser}-categories-system.png` });
-  await page.mouse.move(...await at(page, ...donnaInstall));
-  await delay(400);
-  await page.mouse.down();
-  await delay(120);
-  await page.mouse.up();
+  await amyEnter(page, "donna");
   const started = performance.now();
   // Donna's window, focused once it opens (its frame in the accent, left of amy-gui's), and its
   // terminal inside the frame: lines read against the window's own background, not the wallpaper.

@@ -3,7 +3,6 @@
 // opened and its taskbar up, and what those tests read off the screen and type into it. And what
 // every test of the desktop does about Ladybird, which the desktop opens as it starts.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { chromium } from "playwright-core";
 import { launchInstalledFirefox, snapshotDisplay } from "../../../test/browser.mjs";
@@ -16,21 +15,24 @@ export const evidence = new URL("../../../build/desktop-evidence/", import.meta.
 const failed = name => `${evidence}${basename(process.argv[1], "-browser.mjs")}-${name}-failed.png`;
 export const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 export const accent = [0xf2, 0xd4, 0x5c], text = [0xe8, 0xe3, 0xd7];
-// amy-gui's categories tab, and a tile's install button by its category's row and its place.
-const packages = { x: 761, y: 143 };
-export const categoriesTab = [packages.x + 42, packages.y + 13, 80, 18];
-export const install = (row, place) => [packages.x + 74 + place * 148, packages.y + 175 + row * 156];
-// A category's row in that view: its place among the categories the desktop installs
-// (demos/desktop/Dollyfile-amy-categories), so that a new category moves the tests' clicks with it.
-const categoryNames = readFileSync(new URL("../Dollyfile-amy-categories", import.meta.url), "utf8")
-  .split("FILE /usr/share/amy-categories/categories\n")[1].split("\n")
-  .filter((line, index, lines) => lines.slice(0, index + 1).every(kept => kept.startsWith("    ")))
-  .map(line => line.trim()).filter(line => !line.includes(" | "));
-export const categoryRow = name => {
-  const row = categoryNames.indexOf(name);
-  if (row < 0) throw new Error(`amy-gui has no category ${name}`);
-  return row;
-};
+// amy-gui (demos/desktop/amy-gui), its contents from ORIGIN (packages, as ~/.icewm/winoptions puts
+// it): its line of "amy" and the search, the strip of switches (the chosen in the accent) and the
+// list of packages, their names in the text's colour.
+export const packages = { x: 761, y: 143 };
+export const amyTop = (origin = packages) => [origin.x, origin.y, 600, 100];
+export const amyList = (origin = packages) => [origin.x + 12, origin.y + 100, 760, 400];
+export const amyShown = async (page, origin = packages) =>
+  await near(page, amyTop(origin), accent) > 400 && await near(page, amyList(origin), text) > 150;
+// A package named in amy-gui's search, then Enter: installed and opened, or opened once installed.
+// A click on "amy" gives it the focus; Escape leaves the search, / takes it again, Ctrl+A its text.
+export async function amyEnter(page, name, origin = packages) {
+  await click(page, [origin.x + 24, origin.y + 21]);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Slash");
+  await page.keyboard.press("Control+a");
+  await type(page, name);
+  await page.keyboard.press("Enter");
+}
 
 const shifted = { ">": "Period", "&": "Digit7", "+": "Equal", '"': "Quote", "_": "Minus", "$": "Digit4", "(": "Digit9", ")": "Digit0",
   ":": "Semicolon", "%": "Digit5" };

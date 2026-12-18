@@ -67,6 +67,7 @@ const display = new Map([
   ["cher/test/spaces-browser.mjs", both],
   ["cher/test/workspaces-browser.mjs", both],
   ["cher/test/nest-browser.mjs", both],
+  ["ladybird/test/ladybird-whitney-browser.mjs", both],
   ["wordcraft/test/wordcraft-gpu-browser.mjs", both],
   ["xonotic/test/xonotic-browser.mjs", "a GPU window in Chrome"],
   ["zero-ad/test/0ad-graphics-browser.mjs", "a GPU window"],
