@@ -121,6 +121,7 @@ for (const browser of browsers) await demoTest("cher by touch", { image: "system
         await sleep(200);
       }
     };
+    await sleep(1000);  // The bar reads cher's state four times a second: 2 there by then.
     await tapAt({ x: 60, y: 12 });
     await shows(blue, "workspace 2 by a finger beside the bar's 2");
     // The page's keys button, there since that first finger, took its row: the frame measured again.
