@@ -214,3 +214,13 @@ both browsers on round 19's images (night-1201 build/probe/twice.mjs, /dev/win's
 exist (the probe's first run gave none without it).
 
 desktop-games with the pointer parked: 35 and 36 pixels on round/19's own X images; 10x alone running.
+
+## The round again (19 December, 08:58)
+
+desktop-games with the pointer parked: 10 of 10 alone on :148 (build/10x-fixes-4), turns 35-49
+(Chromium) and 34-51 (Firefox) within the test's 12-60. Merged: fix/games-pointer-parked into
+round/19 (a57c5a262), round/19 into main (8b43e7e1d). The round's rerun from the seed runs on
+a57c5a262 (unit round19b, work/night-2026-12-09/round19b.sh). fix/xsdl-relative-pointer
+(2ebd7aeec) stays unmerged: not why the test failed, and with it Firefox's turn read 50 where
+round/19's X server reads 36; whether a game's raw motion is right on Xsdl's absolute axes is not
+measured.
