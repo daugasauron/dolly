@@ -9,8 +9,12 @@
 The prototype is in main since round 16. IMPORT and MAX_IMPORTS are now in the contract
 (host/gpu/dolly-gpu-0.wat, e50a62df9; the Worker, MAX's runtime and gpu-import.c take the generated
 constants, no own 55), with docs/gpu.md's line; tonight's core round builds every image over it.
-Left: the surface for the programs that draw on the GPU through aretha and SDL (the Mojo terminal,
-SDL's renderer), and the damage-to-shown figure against the file path.
+Every program on whitney's Window shows through a surface where the device shares one (tina's
+show_in_window): the Mojo terminal, adele, enya, imgui-whitney, Ladybird's view. Damage to shown on a
+surface (surface-browser.mjs, tonight's 10x run, 480x320): 16.5 ms median, 18.3 at the 95th in
+Chrome, 17.0 and 18.1 in Firefox, under cher and under solo alike. Left: the file path's figure for
+the comparison (window.c logs it; cher-browser does not print it: one run after tonight's round),
+then this task closes. SDL's software renderer keeps the file path (sdl-renderer-whitney closed).
 
 ## State (17 December 2026, 05:05)
 
