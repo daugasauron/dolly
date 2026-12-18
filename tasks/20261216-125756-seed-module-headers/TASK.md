@@ -4,6 +4,14 @@
 - PRIORITY: 560
 - TAGS: core,seed,host-modules,build
 
+## Next batch (18 December 2026, 21:18)
+
+Not in the core round of 18 December (started 21:16 on main 033a15ef1): fix/seed-module-headers was
+not merged with main since 17 December, and tonight's aretha.h change (MOTION and CAPTURE, the
+evening round) changes the digest its step 3 generates (aretha-abi.h). It leads the next batch, with
+tina-library, terminal-at-open and cmake-pthread: merge main into it, then its "Check before the
+round" again (build:runtime twice, the byte-identical images, the seed test), then step 4 and 5.
+
 ## State (17 December 2026, 05:22)
 
 Steps 1 and 2 done on fix/seed-module-headers (off round/seed-10 at 7980383f4), checked as "Check
