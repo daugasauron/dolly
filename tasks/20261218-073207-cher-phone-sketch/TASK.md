@@ -46,3 +46,12 @@ first checks that window one (120 by 80) fills the Pixel 7's screen as it opens.
 sketch: the bar's workspaces as finger targets (bar.c: a finger's press, contact above 0, takes the
 nearest workspace within 24 CSS pixels; needs the bar in the touch test), a long press as the leader
 (over the bar or the desktop only: a window's press goes to it at once, for latency), and the owner's look.
+
+## The bar for fingers (21:57)
+
+On feature/cher-phone-full (2d941007c), unbuilt: bar.c takes the scale from RESIZE, and a finger's
+press (contact above 0) chooses the nearest workspace within 24 CSS pixels, a mouse's only the one
+under it. cher-touch-browser.mjs runs the bar and taps beside 2 (window two shown), then left of 1.
+The long press: cher would hold a finger over the bar (not forward its press) until it lifts (a tap,
+forwarded) or 500 ms pass (the leader's panel), which needs a timeout in cher's loop while a finger
+is held; with a compiler at hand, after the round.
