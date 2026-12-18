@@ -69,3 +69,13 @@ SHIT."
    records. aretha.h names MOTION (8) and CAPTURE (9), input@0's numbers (tina.test.mjs pins tina's
    two sides): a header change for tonight's core round. Test: capture-browser.mjs (window.c's
    `captured`). Xonotic under cher waits for its rebuild against the new SDL.
+
+## Merged (20:05)
+
+feature/cher-evening is in main (033a15ef1), with feature/gpu-newest (SHOW_NEWEST and IMPORT in
+gpu@0's contract) and two fixes main needed for tonight's round: `npm run test:source` failed on
+main (ladybird-libs' ENTRY without display@0 and input@0; the published list naming windows-build
+and lacking cher's six packages). Now 489 of 490 pass; the last, dist/dolly-abi.json, is the seed
+stage's to regenerate. fix/cmake-pthread waits (its task says why). Next: Xonotic under cher (the
+owner's flow, amy install xonotic-game), the 10x runs (work/night-2026-12-09/evening-10x.sh), then
+the core round (round19.sh) on night-1201's round/19 = main.
