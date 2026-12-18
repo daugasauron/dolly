@@ -404,6 +404,8 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await click(page, install);
   await until(async () => await near(page, first, accent, 30) > 20, 480, () => "amy-gui did not install galculator");
   const installed = performance.now();
+  // The install opens galculator: its window up (and its focus taken) before the copy below.
+  await delay(8000);
   // And X's is the browser's: the field's text, selected and copied there.
   await copyBesideDolly(page, "something else");
   await click(page, search);
