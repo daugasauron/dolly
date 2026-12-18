@@ -44,3 +44,25 @@ owner (the API's shape is theirs).
 
 "Add it": the newest-frame surface in gpu@0, verified on a branch and put in the next core round's
 batch; cher's own pacing (one present on its way, a054309b0 in main) stays until then.
+
+## Verified on feature/gpu-newest (18 December, 20:04)
+
+As SHOW's value 2, DOLLY_GPU_SHOW_NEWEST (not an open flag): the WAT, gpu-abi.h and abi.mjs, the
+Worker's show(), client.c and gpu.h; MAX's runtime shows cher's screen so. IMPORT and MAX_IMPORTS
+(shared GPU surfaces) entered the contract beside it. gpu-offscreen.c checks that SHOW takes it on an
+offscreen surface and refuses the value past it (test/gpu-render-browser.mjs).
+
+Measured with the harness on cher rebuilt over it (feature/cher-evening 633aa05f5, 9157, Xvfb :160,
+three runs each; work/evidence-2026-12-18/feel-newest):
+
+| | N1 | input to photon (median / 95th) |
+| --- | --- | --- |
+| Firefox, cher's pacing alone (d312a8085) | 66% | 27.7 / 46.3 ms |
+| Firefox, with SHOW_NEWEST | 65.1-66.9% | 27.3-27.8 / 45.9-46.7 ms |
+| Chrome, cher's pacing alone | 59.2% | 49.7 / 66.2 ms |
+| Chrome, with SHOW_NEWEST | 52.9-56.9% | 49.2-51.1 / 65.4-77.5 ms |
+
+(The last two Chrome runs overlapped the source tests: load 3.9 and 4.5.) No change, as the design
+says once cher paces itself: one present on its way, so the Worker never holds two to do together.
+The gain needs cher to present without waiting for FRAME, which SHOW_NEWEST now allows: a demo
+change, measured after the round. It goes in tonight's core round.
