@@ -89,3 +89,12 @@ lock stays (work/evidence-2026-12-18/xonotic-cher: the probe and its screenshots
 as an observer opens Xonotic's join menu, which lets the pointer go, as the game does anywhere;
 Escape and a click take it again. (The package is `xonotic-game`: `amy install xonotic` names the
 application image, which the site does not publish as a package.)
+
+## The core round (21:16)
+
+Before it, each changed test 10 times alone (work/night-1201/build/10x-evening): gpu-render-browser
+in Chrome and Firefox, workspaces, cher-browser, enya, amy-gui-alone, capture, adele and
+ladybird-whitney-windows (the last with the recipes its images were built from: 1e15432fe changed
+ladybird-libs' after its build), all 10 of 10; ladybird-whitney and surface once each. Started:
+work/night-2026-12-09/round19.sh on night-1201's round/19 (9bef234fa: main 033a15ef1 and
+docs/gpu.md), seed to gpu; every image is built (gpu-abi.h and aretha.h changed).
