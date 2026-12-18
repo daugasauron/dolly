@@ -17,13 +17,13 @@ REQUIRES HOST aretha@0
 # on 3), and the programs it starts and offers (adele, the file browser; enya, the launcher),
 # installed with it. cher runs it on the GPU, cher-cpu on the CPU.
 FROM /Dollyfile-system-tools 46841c7593db1c1b6d9068ae777c2b7fa45588cc59fd20c7fd94706ceab69e49
-INSTALL /demos/cher/Dollyfile-cher-build dd7baea707d20263d22763738ad06d1ed2dcc72b69a604c8bf60e90b3860fcca
-INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 3159b7a46cdca2d29cf5364c92effac65ad6d32dca10ff185801a22357b4c709
+INSTALL /demos/cher/Dollyfile-cher-build 25fae46bd88a10bf120e3cc9be02f8ad1c24159e4e9f69bbb557ba37da1dd6ba
+INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 7ec9ed606719ca631a963160e6e1ff8ac41a4660d605306daeff67feac9d4486
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 55ca7d5d95460c0d7c47f0a5ea5e9d5f7585e71a3ccf4b3fcfb6fb8e36fb1ef1
-INSTALL /demos/ladybird/Dollyfile-ladybird-whitney 58f497cc8527d952b57406669bf5e6ae8ae15de6b7ee8ff58eb28fc540686a2c
-INSTALL /demos/whitney/Dollyfile-imgui-whitney 7aa139d9cafd42ef094c5c16c48afb1134ad28b9f2c6eece2f6084c393b3aff5
-INSTALL /demos/adele/Dollyfile-adele 35b85291f33e2893503330ab967f6a5db0b658dd6354ffe66ad942229624c017
-INSTALL /demos/enya/Dollyfile-enya 3b1833c30d77e8daee443093202eb534bde5996f3dc1bf85f30f856d69eaa0c2
+INSTALL /demos/ladybird/Dollyfile-ladybird-whitney 8d666a14c0246fd54228eac5cf83b52c7b471da68a2eff29259a474245408c94
+INSTALL /demos/whitney/Dollyfile-imgui-whitney e0d9be280db4652a28176dcbf4d3ad0b9fe58d7a72fe46cd8982e8f7f4a6b978
+INSTALL /demos/adele/Dollyfile-adele 68989c461fb718aa57dee86cfcf9a0806698cecf239bb63d843e65b14758e88f
+INSTALL /demos/enya/Dollyfile-enya 2756b0b8453eb1282469bf3e92a3b6f5839821d36f1140bb58529749deb98b16
 INSTALL /demos/desktop/Dollyfile-amy-gui fcad1af4253844a1318a9163e1007356d12fabe32d73fef69d59b2371cfe3b1a
 INSTALL /demos/desktop/Dollyfile-amy-categories b659df9c2cc256640a060c88259b51238145b61e0e9e64a8d1f50d6b7e9f1e2e
 FILE /etc/dolly/init.slop

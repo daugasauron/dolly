@@ -8,7 +8,7 @@ REQUIRES HOST aretha@0
 # whitney.h: a window of /dev/win drawn with aretha on tina's device. A program USEs it and max
 # (Mojo's runtime and libmojo-gpu) and links what whitney.h's head comment names.
 FROM /Dollyfile-system-tools 46841c7593db1c1b6d9068ae777c2b7fa45588cc59fd20c7fd94706ceab69e49
-USE /demos/mojo/Dollyfile-max d222f6dc708485b5a18daa55c7da4fe6d21817ee5326541121087a445c680ed6
+USE /demos/mojo/Dollyfile-max 82c3ff224ba8d338d7b11cbab8912b2122558a06699e2dc8c4875a96cd16759e
 REQUIRES HEADER libc
 REQUIRES TOOL cc
 REQUIRES TOOL ar
