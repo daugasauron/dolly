@@ -41,3 +41,10 @@ Firefox: with the installed platform file the project builds and its thread does
 the branch's Dolly.cmake copied over it in the session, THREAD-OK. Left, for the batch: the cmake
 package and what is FROM cmake-build rebuilt with it, cmake-browser passing as a whole, and DuckDB's
 recipe dropping its `-pthread` (on the round's version of the recipe, which also drops a shim).
+
+## Not in the round of 18 December (19:51)
+
+Left out of tonight's core round: the packages FROM cmake-build that link Threads were not rebuilt
+and tested with it (some may become threaded and need threads@0 where their images do not give it),
+and a round that fails on it would leave main without a stable verdict by morning. The branch waits
+for that check and the next batch.
