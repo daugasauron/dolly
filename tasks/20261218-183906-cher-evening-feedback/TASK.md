@@ -20,6 +20,15 @@ get everything merged into a stable version on main."
 (The lost day: a question asked at 11:20 blocked the session until about 18:10; memory
 ask-blocks-the-session.)
 
+## The owner, about 18:45
+
+"Also, amy in cher is not nice. I want to have the GUI things with scroll and icons etc similar to
+the desktop. But the other stuff in cher are cooler and more minimalistic so I want that, I guess
+something with icons still but smaller and like a native search/category thing. Also I tried xonotic
+in cher and it seems programs can't capture the mouse? The aiming didn't work. Add this and continue
+working on tatr tasks until tomorrow morning 8am. DO NOT ASK ME ANY QUESTIONS THAT WOULD INTERRUPT
+SHIT."
+
 ## Plan
 
 1. align: each arrow halves the window's own frame toward its side, from the whole screen where the
@@ -31,3 +40,8 @@ ask-blocks-the-session.)
    every program on the PATH. Ladybird a second time: find why it does not open.
 5. Then the tasks closed out and everything merged into a stable main (a core round with the
    waiting branches and gpu-newest-frame).
+6. amy-gui in cher: the desktop's amy GUI's parts (a scrolled list with icons, categories, search) in
+   cher's minimal style: small icons, a native search and category strip.
+7. Pointer capture under cher: a program's pointer lock (Xonotic's aiming) reaches it through cher.
+8. Work until 08:00 on 19 December; no questions.
+
