@@ -36,3 +36,13 @@ panel's entries (bindings), and fingers as one more way to type them.
 Built on feature/cher-morning (2f590e085): demos/cher/test/cher-touch-browser.mjs (Pixel 7) passes in
 Chrome and Firefox. Next for the sketch: windows full by default on a phone (a window is a screen
 there), the bar's workspaces as touch targets, a long press as the leader, and the owner's look.
+
+## Windows full on a phone (18 December, 21:25)
+
+feature/cher-phone-full (be971a325, work/cher-phone), unbuilt until tonight's core round ends: on a
+screen narrower than 700 CSS pixels (the page's scale known) each window is the whole screen from its
+opening, the bar and popups aside; `align` and `fullscreen` still frame it. cher-touch-browser.mjs
+first checks that window one (120 by 80) fills the Pixel 7's screen as it opens. Left for the
+sketch: the bar's workspaces as finger targets (bar.c: a finger's press, contact above 0, takes the
+nearest workspace within 24 CSS pixels; needs the bar in the touch test), a long press as the leader
+(over the bar or the desktop only: a window's press goes to it at once, for latency), and your look.
