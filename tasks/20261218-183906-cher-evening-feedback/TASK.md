@@ -46,7 +46,7 @@ SHIT."
 8. Work until 08:00 on 19 December; no questions.
 
 
-## Progress (18 December, 19:31), on feature/cher-evening (work/night-1201)
+## Progress (18 December, 19:30), on feature/cher-evening (work/night-1201)
 
 1. align halves within halves: workspaces-browser.mjs passes (dfeb34a8e).
 2. adele: an 18-pixel bar, the checkbox an outlined box (filled when on); adele-browser.mjs passes in
