@@ -1,6 +1,7 @@
 // cher on a phone-sized page with touch (Chrome's Pixel 7): a window (120 by 80) is the whole screen
 // from its opening, a phone's screen being narrow; the bar's workspaces take a finger beside their
-// numbers (2, then 1); and the keys for fingers. A swipe up from the
+// numbers (2, then 1), and a finger held on the bar opens the leader's tiles; and the keys for
+// fingers. A swipe up from the
 // bottom edge opens the leader's panel as tiles (its keys file's w, c and q, and back); a tap on c opens
 // the cher group's and m makes window one the whole screen, the group staying begun; a swipe to the
 // right goes back to the leader's tiles; w, then 2, shows workspace 2 (window two told it is shown)
@@ -122,8 +123,20 @@ for (const browser of browsers) await demoTest("cher by touch", { image: "system
     };
     await tapAt({ x: 60, y: 12 });
     await shows(blue, "workspace 2 by a finger beside the bar's 2");
+    // The page's keys button, there since that first finger, took its row: the frame measured again.
+    await page.locator("#buttons button", { hasText: /^keys$/ }).waitFor();
+    await sleep(1000);
+    await measure();
     await tapAt({ x: 2, y: 12 });
     await shows(red, "workspace 1 by a finger beside the bar's 1");
+    // A finger held on the bar's empty right: the leader's tiles; a tap beside them ends them.
+    const held = at(width - 40, 12);
+    await fingers("touchStart", [held]);
+    await sleep(800);
+    await fingers("touchEnd", [held]);
+    await count(4, "the leader's tiles by a finger held on the bar");
+    await tapAt({ x: width / 2, y: height / 3 });
+    await count(0, "the panel after a tap beside the held finger's tiles");
     // Up from the bottom edge: the leader's tiles, w and c and back.
     await swipe([width / 2, height - 6], [width / 2, height / 2]);
     await page.locator("#buttons button", { hasText: /^keys$/ }).waitFor();
