@@ -101,10 +101,10 @@ function runSnapshotBuild(image, output, builder) {
     });
     const log = createWriteStream(resolve(projectDir, `build/image-logs/${image}.log`));
     const began = performance.now();
-    let output = began;
+    let lastOutput = began;
     for (const [stream, terminal] of [[child.stdout, process.stdout], [child.stderr, process.stderr]]) {
       stream.pipe(log, { end: false });
-      stream.on("data", () => { output = performance.now(); });
+      stream.on("data", () => { lastOutput = performance.now(); });
       createInterface({ input: stream, crlfDelay: Infinity }).on("line", line => terminal.write(`[${image}] ${line}\n`));
     }
     let peak = 0, stall = "";
@@ -114,8 +114,8 @@ function runSnapshotBuild(image, output, builder) {
       peak = Math.max(peak, memory);
       const now = performance.now();
       samples.push({ at: (now - began) / 1000, cpu });
-      if (stall || !stalled(samples, (now - output) / 1000)) return;
-      stall = `dolly: ${image} stalled: no output for ${Math.round((now - output) / 60000)} min and almost ` +
+      if (stall || !stalled(samples, (now - lastOutput) / 1000)) return;
+      stall = `dolly: ${image} stalled: no output for ${Math.round((now - lastOutput) / 60000)} min and almost ` +
         "no CPU (waiting for an answer at its terminal?); ended";
       process.stdout.write(`[${image}] ${stall}\n`);
       log.write(`${stall}\n`);

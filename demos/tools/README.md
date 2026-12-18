@@ -38,6 +38,7 @@ the script would find here, in the comments beside its flags.
 - `fmt`: {fmt}, the C++ formatting library, a static library.
 - `gperf`: GNU gperf, the perfect hash function generator that fontconfig's build runs.
 - `eigen`: Eigen, the C++ template library for linear algebra: headers only.
+- `draco`: Draco, 3D mesh compression: `gltf-undraco` makes a Draco-compressed glTF plain.
 - `imath`: Imath: the half floats, vectors and matrices of computer graphics.
 - `libdeflate`: libdeflate: whole-buffer DEFLATE, zlib and gzip compression.
 - `openjph`: OpenJPH, the High-Throughput JPEG 2000 codec, a static library.
@@ -50,7 +51,7 @@ the script would find here, in the comments beside its flags.
 - `opencolorio`: OpenColorIO, colour management for film and graphics.
 - `openimageio`: OpenImageIO: `oiiotool`, `iinfo`, `maketx` and its libraries.
 - `onetbb`: oneTBB: parallel algorithms and concurrent containers on threads.
-- `wasm-sse`: Emscripten's SSE to SSE4.2 intrinsics as Wasm SIMD: headers.
+- `wasm-sse`: x86's SSE to SSE4.2 intrinsics as Wasm SIMD (SIMDe): headers.
 - `glslang`: glslang, the GLSL front end and SPIR-V writer, a static library.
 - `toybox`: toybox's `grep` and `sed`, which have `grep -r` and `sed -i`.
 - `dte`: dte, a small full-screen editor with the keys of a desktop one.

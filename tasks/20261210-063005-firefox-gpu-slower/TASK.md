@@ -1,6 +1,6 @@
 # Firefox runs Dolly's GPU programs slower than Chrome on the same RTX 5070: where the time goes
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 190
 - TAGS: firefox,gpu,performance,0.1.11
 
@@ -223,3 +223,7 @@ Evidence is in `work/evidence-2026-12-10/firefox-gpu/` (11 December's in
 - Each loss is attributed with evidence.
 - Dolly's own losses are fixed and tested (changed tests 10 of 10 alone per browser).
 - What only Firefox can fix is written down (no upstream reports).
+
+## Closed (18 December 2026, 18:59)
+
+Not done: the measurements above stand; Firefox's own losses are Mozilla's.

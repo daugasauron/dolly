@@ -13,10 +13,10 @@ REQUIRES HOST audio@0
 # names, or the page itself without one (sdl2-x11's two drivers). Zig calls ImGui
 # through cimgui, upstream's C binding (the cimgui package, with the SDL2 and
 # SDL_Renderer backends over sdl2-x11), and zig build links the program on it.
-FROM /demos/x11/Dollyfile-x11-build 90c61a7f6c7ccf89ae7c44589e9d38b18f96842c4ac3dc4dba6ff5e739877bfe
-USE /demos/sdl2/Dollyfile-sdl2-x11 697e96b8ea246419357a3097052ce790f7fb68730e380a94bb470eccb270f559
-USE /demos/desktop/Dollyfile-cimgui 42ad1733b5e8f1eeb647135898dce741e2208ec7f46551dbc1e2b4a36e75e6cd
-USE /demos/zig/Dollyfile-zig-llvm 9063dd8f8a58549caa6d2b40fb4afb0b4dfdc36d3f27dc6e03f5e2e404735a69
+FROM /demos/x11/Dollyfile-x11-build d3c9b525b164d5625f44cae79f3ef1068603773d6ad13aa9d9f49d687dc85ae0
+USE /demos/sdl2/Dollyfile-sdl2-x11 00ed7ee08d6ea195df812255e422f8fbcf4fb3e8852b5ec46249e6a0fc80c1c8
+USE /demos/desktop/Dollyfile-cimgui dd5ec092707a16071dba4bdeb2c874caa57970450271986272e565e9429cebf0
+USE /demos/zig/Dollyfile-zig-llvm e7d615d112913620b6dee519bee123a3a10a7b5592518717f0a74a24816f1fe6
 REQUIRES TOOL ar
 REQUIRES TOOL c++
 REQUIRES TOOL cc
@@ -25,10 +25,10 @@ REQUIRES TOOL mkdir
 REQUIRES TOOL sed
 REQUIRES TOOL zig
 
-SOURCE /dist/static/desktop/amy-gui/amy-gui.zig 23592fd700baf77b3845cbd1710b10e5f60116b2db9c3c9455aa6de332e219cd /tmp/amy-gui/amy-gui.zig
-SOURCE /dist/static/desktop/amy-gui/amy-gui.h dff389003f8cd0fad1ce1729d798a6682e72d8ad53678e7f70d879a79c9fab18 /tmp/amy-gui/amy-gui.h
-SOURCE /dist/static/desktop/amy-gui/amy-gui-io.c 2a9a37ef0dab6f1ac0a8c89ff640038ec742281be187cb76651a1676e418279f /tmp/amy-gui/amy-gui-io.c
-SOURCE /dist/static/default/stb_image.h 594c2fe35d49488b4382dbfaec8f98366defca819d916ac95becf3e75f4200b3 /tmp/amy-gui/stb_image.h
+SOURCE /dist/static/desktop/amy-gui/amy-gui.zig 27f986a82bf924a9b8e5e7ed1d004eb59cfe1e192af393ffe5d94bebdd5cafb7 /tmp/amy-gui/amy-gui.zig
+SOURCE /dist/static/desktop/amy-gui/amy-gui.h bf5636cfa1000503c8e91f8b4894a60334102670d0dbd30e1a9a4fc6935bbd8b /tmp/amy-gui/amy-gui.h
+SOURCE /dist/static/desktop/amy-gui/amy-gui-io.c 7383be91ef46cd9f5dcbdebfd83dc3aa6d1ec3edcad1fb3c8417bf643b219a1e /tmp/amy-gui/amy-gui-io.c
+SOURCE /dist/static/default/stb_image.h dfc2aadda6295f67f677587773f25e5bf8c8ad427ed0db7c518525c91e72e020 /tmp/amy-gui/stb_image.h
 SOURCE /dist/static/desktop/amy-gui/nanosvg.h e34fd5d084be106cea972d19ce5d27fd96d17ba89f8d06bdceee058420c8b2b0 /tmp/amy-gui/nanosvg.h
 SOURCE /dist/static/desktop/amy-gui/nanosvgrast.h 79a9c5f4db19debf9f3a648a1589e96d92854f245a5cb4f3d823f263785234d8 /tmp/amy-gui/nanosvgrast.h
 SOURCE /dist/static/desktop/amy-gui/build.zig 5febd8cb0f007b917f42f7d9d9b0fb697ca9a9acfce2ca6b350e3645cae7a356 /tmp/amy-gui/build.zig

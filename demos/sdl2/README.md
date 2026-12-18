@@ -14,7 +14,7 @@ then its pointer as the page makes it, with the page's long press and zoom.
 - `sdl2-ttf`: SDL_ttf, TrueType text into SDL surfaces through `freetype`.
 - `sdl2-image`: SDL_image: PNG, JPEG, GIF, SVG and more into SDL surfaces.
 - `sdl2-mixer`: SDL_mixer: sound effects and music through `sdl2`'s audio.
-- `imgui`: Dear ImGui with its SDL2 backends, and `imgui-demo`.
+- `imgui-sdl2`: Dear ImGui's SDL2 backends over the `imgui` package, and `imgui-demo`.
 - `sdl2-x11`: libSDL2 with its X11 driver and Dolly's: an X window or the page.
 - `imgui-x11`: upstream's ImGui example as an X client, over `sdl2-x11`.
 - `gpu-window`: a window drawn on gpu@0, on the page or as an X window.
@@ -23,7 +23,7 @@ With `sdl2-x11` a program is a window of the X server `DISPLAY` names, or draws 
 one; `SDL_VIDEODRIVER` names `x11` or `dolly`. It sits beside `sdl2` in `/usr/lib/sdl2-x11` and
 `/usr/include/sdl2-x11`.
 
-Under a window manager of [`demos/windows`](../windows), which sets `DOLLY_WINDOWS` for the
+Under a window manager of [`demos/cher`](../cher), which sets `DOLLY_WINDOWS` for the
 programs it starts, Dolly's driver opens each window as a window of `/dev/win`, any number of
 them, instead of taking the page's display.
 

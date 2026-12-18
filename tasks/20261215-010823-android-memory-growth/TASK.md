@@ -1,6 +1,6 @@
 # Android Chrome: a program's first large allocation fails (ENOMEM) where the same program alone succeeds
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
 - TAGS: bug,browser,memory,mobile
 
@@ -47,3 +47,7 @@ Results:
 
 - Two full-screen apps run under the phone shell on the emulated phone.
 - Or the limit is measured and recorded, with what Dolly does about it.
+
+## Closed (18 December 2026, 18:59)
+
+Not done: phones are not a focus beyond cher's sketch (tasks/20261218-073207-cher-phone-sketch).

@@ -33,7 +33,7 @@ a page of the site names those its route uses ([`site.mjs`](../site/site.mjs)).
 | `contracts` | WAT of the kernel boundary: its exports are kernel exports, its imports the host's |
 | `process` | WAT of process-side ABIs, such as the threads entry point |
 | `headers` | C API and packets, installed as `<dolly/NAME.h>`; `NAME-abi.h` is generated from the WAT constants and carries the module's ABI digest |
-| `kernel` | Kernel C; defines `dolly_NAME_kernel`, the process operations it handles and its release hook ([`process-kernel.h`](../kernel/process-kernel.h)) |
+| `kernel` | Kernel C; defines `dolly_NAME_kernel`, the process operations it handles and its release hook, its device file, and `boot` and `open_node` for files it makes itself ([`process-kernel.h`](../kernel/process-kernel.h)) |
 | `client` | Process C linked as `libdolly-NAME.a`; it records `DOLLY_HOST_REQUIRE(NAME, VERSION, DOLLY_NAME_ABI_DIGEST)` |
 | `tools` | Process C a package builds from the module's directory: a program (`stack-wrap`) or a library over the module (http's `libcurl.c`, which the `curl` package builds); optional |
 | `package` | The package whose recipe installs the module's headers and clients, which the seed then leaves out; absent when the seed holds them |

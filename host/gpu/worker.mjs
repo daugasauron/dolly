@@ -131,12 +131,36 @@ function dropOwn(scope) {
   scope.own.destroy();
   scope.own = null;
 }
-// One frame per animation frame of the runtime Worker; a canvas no page shows waits for none.
+// The canvas shows TEXTURE from its next animation frame, copied into its first columns (a present).
+function intoCanvas(encoder, texture) {
+  stats.presents++;
+  if (canvas.width !== canvasWidth(texture.width) || canvas.height !== texture.height) {
+    canvas.width = canvasWidth(texture.width);
+    canvas.height = texture.height;
+  }
+  encoder.copyTextureToTexture({ texture }, { texture: context.getCurrentTexture() }, [texture.width, texture.height]);
+}
+// Whether the page displays the canvas (gpu.mjs). Firefox keeps every frame presented to a canvas its
+// compositor does not show, without end: 5.8 MB each at 1600x900, 300 MB a second with the canvas
+// hidden (16 December 2026). Meanwhile the shown surface's frames stay in its own texture, and the
+// newest is presented once the canvas is displayed again.
+function display(shown) {
+  displayed = shown;
+  const scope = surfaces.at(-1);
+  if (!shown || !scope?.own || configured !== device) return;
+  const encoder = device.createCommandEncoder();
+  intoCanvas(encoder, scope.own);
+  device.queue.submit([encoder.finish()]);
+}
+// One frame per animation frame of the runtime Worker; a canvas no page shows waits for none. A
+// scope shown SHOW_NEWEST (a window manager, which paces itself) has every present done at the frame:
+// the page shows its newest.
 async function show(scope) {
   while (scope.shows.length) {
     const wait = pageFrames && Atomics.waitAsync(pageFrames, 0, Atomics.load(pageFrames, 0));
     if (wait?.async) await wait.value;
-    scope.shows.shift()?.();
+    if (scope.newest) for (const shown of scope.shows.splice(0)) shown();
+    else scope.shows.shift()?.();
   }
 }
 // Firefox settles onSubmittedWorkDone and mapAsync when its queue next submits, or on a 100 ms
@@ -204,14 +228,14 @@ let maxBuffer = 0, capabilities, limits, adapterName;
 const slots = Array(A.DOLLY_GPU_SLOTS).fill(null), generations = slots.map(() => 0);
 // The page makes this Worker and, once it has loaded, sends it the canvas and the port of the
 // runtime Worker, its parent in all but name (gpu.mjs), which configures it and asks for its work.
-let parent, heap, memory, mailbox, control, asked, canvas, context, configured, device, format, pageFrames;
+let parent, heap, memory, mailbox, control, asked, canvas, context, configured, device, format, pageFrames, displayed = false;
 let queueProgress = { queued: 0, completed: 0 };
 let usedBytes = 0, serial = Promise.resolve(), initializing;
 // The scopes with a surface, in the order they opened it: the page shows the last one's, and the
 // one below when it closes (the kernel admits a surface over another only for a descendant of its
 // process, host/gpu/kernel.c).
 const surfaces = [];
-const stats = { packets: 0, packetBytes: 0, frames: 0, dispatches: 0, readbackBytes: 0, batchWallMilliseconds: 0 };
+const stats = { packets: 0, packetBytes: 0, frames: 0, presents: 0, dispatches: 0, readbackBytes: 0, batchWallMilliseconds: 0 };
 
 // CAPABILITIES: feature bits, then the quotas and the device's limits, in dolly-gpu-0.wat's order.
 function capabilityBytes(adapter, created) {
@@ -373,6 +397,9 @@ function collectReleased(scope, completed) {
 function release(scope, id, progress) {
   const resource = object(scope, id);
   scope.objects.delete(id);
+  scope.imported.delete(id);
+  // A buffer other scopes hold (IMPORT) stays theirs.
+  if (resource.holds > 1) { resource.holds--; return; }
   if (!resource.size || progress.completed >= progress.queued) {
     resource.value?.destroy?.();
     usedBytes -= resource.size;
@@ -403,10 +430,12 @@ function hideSurface(scope) {
 }
 // SHOW: an offscreen surface shown on the page while its program asks (its window covers the
 // screen with nothing over it), over the display as an open surface is, its frames no longer kept
-// for READ; it is shown from its next frame, and hidden at once.
+// for READ; it is shown from its next frame, and hidden at once. SHOW_NEWEST: shown, its presents
+// done together at each page frame.
 function showOffscreen(request, scope) {
   const shown = u32(request.v, 32);
-  ensure(scope.offscreen && shown <= 1 && u32(request.v, 36) === 0, "SHOW needs an offscreen surface");
+  ensure(scope.offscreen && shown <= A.DOLLY_GPU_SHOW_NEWEST && u32(request.v, 36) === 0, "SHOW needs an offscreen surface");
+  scope.newest = shown === A.DOLLY_GPU_SHOW_NEWEST;
   if (shown) configureCanvas();
   if (!shown) hideSurface(scope);
   else if (!surfaces.includes(scope)) surfaces.push(scope);
@@ -418,6 +447,7 @@ function retire(scope) {
   scope.retiring = (async () => {
     try { if (scope.device) await settled(scope.device, scope.device.queue.onSubmittedWorkDone()); } catch {}
     for (const r of scope.objects.values()) {
+      if (r.holds > 1) { r.holds--; continue; }
       r.value?.destroy?.();
       usedBytes -= r.size;
     }
@@ -504,6 +534,25 @@ operation(A.DOLLY_GPU_CREATE_BUFFER, { bytes: 32, creates: true,
     ensure(size > 0 && size <= maxBuffer, "GPU buffer size", E.ENOMEM);
     insert(scope, id, "buffer", device.createBuffer({ size, usage }), size);
     usedBytes += size;
+  } });
+
+// IMPORT[32]: u64 id, handle, bytes. The scope's object id is the buffer handle names, another
+// live scope's of this device (handle = scope << 32 | buffer): the same GPUBuffer, at least bytes
+// long. It is counted once, in the page's GPU bytes, until its last holder releases it or closes.
+// At most MAX_IMPORTS a scope. Shared GPU surfaces: a window's pixels.
+operation(A.DOLLY_GPU_IMPORT, { bytes: 32, creates: true,
+  decode: w => ({ id: integer(w, 8), owner: u32(w, 20), buffer: u32(w, 16), bytes: integer(w, 24) }),
+  run({ scope }, { id, owner, buffer, bytes }) {
+    const holder = owner ? slots[(owner - 1) % slots.length] : null;
+    ensure(holder && holder.id === owner && !holder.lost && holder.device === scope.device, "GPU surface handle", E.EBADF);
+    const shared = object(holder, buffer, "buffer");
+    ensure(bytes > 0 && bytes <= shared.size, "GPU surface size", E.EINVAL);
+    ensure(scope.imported.size < A.DOLLY_GPU_MAX_IMPORTS, "GPU surface imports", E.ENOSPC);
+    ensure(id > scope.high && id <= 0xffffffff, "Invalid or exhausted GPU object IDs", E.ENOSPC);
+    scope.high = id;
+    scope.objects.set(id, shared);
+    scope.imported.add(id);
+    shared.holds = (shared.holds ?? 1) + 1;
   } });
 
 operation(A.DOLLY_GPU_WRITE_BUFFER, { least: 32,
@@ -728,14 +777,9 @@ operation(A.DOLLY_GPU_SUBMIT, { bytes: 8,
       measured.busy = true;
     }
     const { texture } = batch;
-    // The shown scope's frame goes into the canvas's texture, taken now (surfaceTexture).
-    if (texture && surfaces.at(-1) === scope) {
-      if (canvas.width !== canvasWidth(texture.width) || canvas.height !== texture.height) {
-        canvas.width = canvasWidth(texture.width);
-        canvas.height = texture.height;
-      }
-      batch.encoder.copyTextureToTexture({ texture }, { texture: context.getCurrentTexture() }, [texture.width, texture.height]);
-    }
+    // The shown scope's frame goes into the canvas's texture, taken now (surfaceTexture), while the
+    // page displays the canvas.
+    if (texture && surfaces.at(-1) === scope && displayed) intoCanvas(batch.encoder, texture);
     const shown = surfaces.includes(scope);
     const kept = texture && scope.offscreen && !shown ? keepFrame(batch, texture) : null;
     if (texture && scope.offscreen) scope.drawnShown = shown;
@@ -1699,6 +1743,7 @@ self.addEventListener("message", ({ data }) => {
   ({ port: parent, canvas } = data);
   parent.onmessage = serve;
 }, { once: true });
+self.addEventListener("message", ({ data }) => { if (data.type === "displayed") display(data.displayed === true); });
 postMessage({ type: "loaded" });
 
 function serve(event) {
@@ -1746,7 +1791,7 @@ function answer(address, size) {
       let scope = slots[request.index];
       if (request.op === A.DOLLY_GPU_OPEN) {
         ensure(!scope && request.scope > generations[request.index], "GPU scope slot is busy", E.EBUSY);
-        scope = { id: request.scope, index: request.index, sequence: 0, objects: new Map(), retired: new Map(), high: 0,
+        scope = { id: request.scope, index: request.index, sequence: 0, objects: new Map(), retired: new Map(), imported: new Set(), high: 0,
           submissions: [], frames: [], shows: [], validations: [], invalid: null, lost: false, surface: false };
         generations[request.index] = scope.id;
         slots[request.index] = scope;

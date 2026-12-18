@@ -1,0 +1,28 @@
+DOLLY 8
+APPLICATION cher
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST gpu@0
+REQUIRES HOST http@0
+REQUIRES HOST dso@0
+REQUIRES HOST threads@0
+REQUIRES HOST aretha@0
+REQUIRES HOST audio@0
+REQUIRES HOST packages@0
+REQUIRES HOST nena@0
+
+# cher, a desktop's window manager over /dev/win (demos/cher), with its bar: the Mojo terminal on
+# workspace 1, Ladybird on whitney on workspace 2 and Dear ImGui's example on whitney on workspace 3,
+# the whole of it on the Mojo stack on the GPU (cher-cpu: the same on the CPU); amy installs packages
+# in its terminal, nena enables the host modules they need.
+INSTALL /Dollyfile-core 05287b61b25d6e46ab1faf80110a0b6ff4e0ca37f62580c9dcd21b7bdfe4822f
+INSTALL /Dollyfile-posix 598b8c267734a26eb9d5c7212b4a058f7e56b807fdec2e33362bd059675cc82a
+INSTALL /Dollyfile-display 3d87c47fba7b89cba3a9d291fea83bb42747e0f78fa05275df0dc74e43d36970
+INSTALL /Dollyfile-amy d40024aa2a8612afb7c5b4caa4ecb7b3adfd47bf7429ebdf5c043787232c3f0a
+INSTALL /Dollyfile-nena fe9da74a887d29062da641c7649c731597abe5a6263f4fcbeaca0895e4382443
+INSTALL /demos/cher/Dollyfile-cher-session 1c5add27f943ba59278d066b2449ca3f1cfe38326e1569a2aa7b9413e1747b25
+
+ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop

@@ -14,26 +14,16 @@ REQUIRES HOST clipboard@0
 # where its settings dialog writes it): what a tab opens with when no address is given. Its
 # bookmarks bar holds sites that send CORS headers and load whole, slopshare.dev first, in place of
 # upstream's first bookmarks. The image keeps the page's HTTP policy.
-INSTALL /Dollyfile-core b36a910a5aaf1aae2235420f24b69b474c2e4d69034737b2142ed5effb1fc3d9
-INSTALL /Dollyfile-posix 26d6928493ad67bfcb645159f7f14a6ff8a3dd469e7bb6ba18e27de13254a809
-INSTALL /Dollyfile-display 3eb1d39ac61d4bd9d7a9a9b45fa152d8916a69e9d120cd453a4135edb5f434f4
-INSTALL /demos/ladybird/Dollyfile-ladybird 7d3af3d730dfbb68497ee9e3d0fb5a953d02c14d67ebae817c2351db71f2ae84
+INSTALL /Dollyfile-core 05287b61b25d6e46ab1faf80110a0b6ff4e0ca37f62580c9dcd21b7bdfe4822f
+INSTALL /Dollyfile-posix 598b8c267734a26eb9d5c7212b4a058f7e56b807fdec2e33362bd059675cc82a
+INSTALL /Dollyfile-display 3d87c47fba7b89cba3a9d291fea83bb42747e0f78fa05275df0dc74e43d36970
+INSTALL /demos/ladybird/Dollyfile-ladybird bdc8ffd9ae4ba8cc0d8a932c8004f0a4bf4911d78dd55ff93a852ef47cb14457
 REQUIRES TOOL ladybird
 
 FILE /home/dolly/.config/Ladybird/Settings.json
     {"newTabPageURL": "https://slopshare.dev/", "showBookmarksBar": true}
+SOURCE /dist/static/ladybird/Bookmarks.json ee8075907acec79c5e64b2f78aa86daab926d0208f9deeb144d926af2ab728e3 /home/dolly/.config/Ladybird/Bookmarks.json
 FILE /home/dolly/.config/Ladybird/Bookmarks.json
-    {"version": 1, "items": [
-      {"type": "bookmark", "id": "slopshare", "url": "https://slopshare.dev/", "title": "slopshare.dev"},
-      {"type": "bookmark", "id": "ladybird", "url": "https://ladybird.org/", "title": "Ladybird"},
-      {"type": "bookmark", "id": "htmx", "url": "https://htmx.org/", "title": "htmx"},
-      {"type": "bookmark", "id": "git", "url": "https://git-scm.com/", "title": "Git"},
-      {"type": "bookmark", "id": "html-standard", "url": "https://html.spec.whatwg.org/multipage/", "title": "HTML Standard"},
-      {"type": "bookmark", "id": "webassembly", "url": "https://webassembly.org/", "title": "WebAssembly"},
-      {"type": "bookmark", "id": "missing-semester", "url": "https://missing.csail.mit.edu/", "title": "Missing Semester"},
-      {"type": "bookmark", "id": "wttr", "url": "https://wttr.in/", "title": "Weather"},
-      {"type": "bookmark", "id": "evolution-of-trust", "url": "https://ncase.me/trust/", "title": "Evolution of Trust"}
-    ]}
 
 FILE /etc/dolly/init.slop
     /bin/foreground /usr/bin/ladybird

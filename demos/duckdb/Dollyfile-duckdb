@@ -9,15 +9,12 @@ REQUIRES HOST threads@0
 # - no extension loading (ENABLE_EXTENSION_LOAD=OFF): a session has no sockets to fetch one, and
 #   upstream's builds are another machine's code;
 # - no jemalloc, which has no wasm64 port: musl's malloc;
-# - sched_getcpu, which DuckDB's scheduler calls where _GNU_SOURCE is defined and Dolly's libc
-#   leaves out: dolly-sched-getcpu.c answers ENOSYS, and DuckDB keys its per-CPU caches by
-#   thread instead, as upstream does on such systems;
 # - -pthread, which CMake's FindThreads does not add where the libc holds pthreads: without it
 #   the program is not threaded, starts no worker thread and sizes its memory limit by the
 #   little memory it starts with. So the package needs threads@0.
-FROM /demos/cmake/Dollyfile-cmake-build 6aa9583d8e1e3f3a5dc94105ed10ad151a47a4e5e004aecb15b01488399b09e3
-INSTALL /Dollyfile-zlib 4f1b3c840ce0ef1fc620e74b3f062a297cfaf8546a3cb57678996aa01f7dce0c
-INSTALL /demos/tools/Dollyfile-expat df4d370572db16e6d170d9a0fe149d25a12c164327b49a071f27ebfca817d9c4
+FROM /demos/cmake/Dollyfile-cmake-build ba8a83280c5859de9a5383b424947d5a5588c0385d598e3d9d7d61149bfad2fc
+INSTALL /Dollyfile-zlib 72e725fd9e0e4529b76a333b9ff464221a624617683b2754645936a03ba40a98
+INSTALL /demos/tools/Dollyfile-expat a4689feb659768e9caa130d7adc9defe6c2da0d1b95e6338e9e02aa222f731d1
 REQUIRES HEADER expat
 REQUIRES HEADER zlib
 REQUIRES LIB expat
@@ -35,10 +32,6 @@ REQUIRES TOOL test
 
 SOURCE /dist/static/duckdb/duckdb.tar.gz adf3777233b3478da83baf9281a9abebbb293ca2aa60ab5ebf11fc57e8ffa74e /tmp/duckdb.tar.gz
 SLOP gzip -dc /tmp/duckdb.tar.gz | tar -xf - -C /
-FILE /tmp/duckdb-dolly/dolly-sched-getcpu.c
-    #include <errno.h>
-    int sched_getcpu(void) { errno = ENOSYS; return -1; }
-SLOP cc -O2 -c /tmp/duckdb-dolly/dolly-sched-getcpu.c -o /tmp/duckdb-dolly/dolly-sched-getcpu.o
 # minizip-ng for the Excel reader, as its vcpkg port builds it (-ng names, zlib alone), into the
 # build's /usr where the reader's CMake finds it; the package has it linked in.
 SLOP cmake -S /tmp/minizip-ng -B /tmp/minizip-ng-build -DCMAKE_SYSTEM_NAME=Dolly -DCMAKE_SYSTEM_PROCESSOR=wasm64 \
@@ -62,7 +55,7 @@ FILE /tmp/duckdb-dolly/extensions.cmake
     duckdb_extension_statically_link(excel)
 SLOP time cmake -S /tmp/duckdb -B /tmp/duckdb-build -DCMAKE_SYSTEM_NAME=Dolly -DCMAKE_SYSTEM_PROCESSOR=wasm64 \
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS=-pthread -DCMAKE_CXX_FLAGS=-pthread \
-  "-DCMAKE_EXE_LINKER_FLAGS=-pthread /tmp/duckdb-dolly/dolly-sched-getcpu.o" \
+  -DCMAKE_EXE_LINKER_FLAGS=-pthread \
   -DOVERRIDE_GIT_DESCRIBE=v2.0.1 -DGIT_COMMIT_HASH=8d78114e90a53823803660bf821f6073ac87da8c \
   -DBUILD_SHELL=ON -DBUILD_UNITTESTS=OFF -DENABLE_SANITIZER=OFF -DENABLE_UBSAN=OFF \
   -DENABLE_EXTENSION_LOAD=OFF -DENABLE_JEMALLOC=OFF -DDUCKDB_EXTENSION_CONFIGS=/tmp/duckdb-dolly/extensions.cmake

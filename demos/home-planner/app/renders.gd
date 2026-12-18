@@ -4,6 +4,7 @@ extends TextureRect
 ## brings Blender into the session the first time; the picture then covers the 3D view until clicked.
 
 const Look := preload("res://look.gd")
+const Plan := preload("res://plan.gd")
 const REQUEST := "/tmp/home-planner/render.request" # "NUMBER PATH [from=… to=…]", which `plan render` waits for
 const PLACE := "/tmp/home-planner/render"
 const WIDE := 1280 # the picture's width; its height the 3D view's shape gives, which it fills
@@ -29,6 +30,7 @@ var looked := 0.0
 # The pen on the picture: its strokes in the picture's pixels, each {colour, points}; the one drawn.
 var strokes: Array = []
 var stroke := {}
+var erased_from := Vector2.ZERO # where the eraser's last event was, for the path it sweeps
 var saved := true # whether the picture as drawn on is saved
 var bar := HBoxContainer.new()
 var question := Label.new()
@@ -198,7 +200,8 @@ func _gui_input(event: InputEvent) -> void:
 	var motion := event as InputEventMouseMotion
 	if button != null and button.button_index == MOUSE_BUTTON_LEFT and main.pen:
 		if button.pressed and main.erasing():
-			erase_at(button.position)
+			erased_from = button.position
+			erase_along(button.position, button.position)
 		elif button.pressed:
 			stroke = {"colour": main.pen_colour, "points": [to_picture(button.position)]}
 		elif not stroke.is_empty():
@@ -209,7 +212,8 @@ func _gui_input(event: InputEvent) -> void:
 		queue_redraw()
 	elif motion != null and motion.button_mask & MOUSE_BUTTON_MASK_LEFT and main.pen:
 		if main.erasing():
-			erase_at(motion.position)
+			erase_along(erased_from, motion.position)
+			erased_from = motion.position
 		elif not stroke.is_empty():
 			stroke["points"].append(to_picture(motion.position))
 		queue_redraw()
@@ -235,9 +239,10 @@ func to_screen(point: Vector2) -> Vector2:
 	return shown.position + point / Vector2(texture.get_size()) * shown.size
 
 
-func erase_at(point: Vector2) -> void:
+## The eraser from one point to the next: the strokes its path touches go, whole.
+func erase_along(from: Vector2, to: Vector2) -> void:
 	for each: Dictionary in strokes.duplicate():
-		if (each["points"] as Array).any(func(at: Vector2) -> bool: return to_screen(at).distance_to(point) < 10.0):
+		if Plan.crosses(from, to, PackedVector2Array((each["points"] as Array).map(to_screen))):
 			strokes.erase(each)
 			saved = false
 

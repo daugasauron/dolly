@@ -3,10 +3,12 @@ set -euo pipefail
 
 project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 source "${project_dir}/config/source-pins.sh"
-font_dir="${project_dir}/.cache/fonts"
+# Trees share .cache: the files of one Iosevka and fontTools pin have a directory of their own, so a
+# tree with other pins writes beside them, not over them.
+font_dir="${project_dir}/.cache/fonts/iosevka-${DOLLY_IOSEVKA_COMMIT}-fonttools-${DOLLY_FONTTOOLS_VERSION}"
 web_font="${font_dir}/IosevkaTerm-SemiBold.woff2"
 upstream_font="${font_dir}/IosevkaTerm-SemiBold.ttf"
-fonttools="${font_dir}/fonttools-${DOLLY_FONTTOOLS_VERSION}-py3-none-any.whl"
+fonttools="${project_dir}/.cache/fonts/fonttools-${DOLLY_FONTTOOLS_VERSION}-py3-none-any.whl"
 
 "${project_dir}/scripts/fetch-verified-file.sh" "${DOLLY_IOSEVKA_URL}" "${DOLLY_IOSEVKA_SHA256}" "${web_font}"
 "${project_dir}/scripts/fetch-verified-file.sh" "${DOLLY_IOSEVKA_TTF_URL}" "${DOLLY_IOSEVKA_TTF_SHA256}" "${upstream_font}" >/dev/null

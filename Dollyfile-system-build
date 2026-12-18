@@ -7,7 +7,7 @@ REQUIRES HOST runtime@0
 # into /usr/lib/dolly/process (libc/prepare.sh): Dolly's libc (musl with its
 # port over the process contract), the compiler's builtins and the seed's host
 # clients. Its headers are /usr/include.
-SOURCE /include/dolly/runtime.h   d57f5242814e516035781cc4fb23c6c5d6c8c6b1b89eafc7447f566fe0b7ad21 /usr/include/dolly/runtime.h
+SOURCE /include/dolly/runtime.h   b1f90e3a02ceea5cfa75c4a0760e0b6003a1fe3a2f5c9b8589cf8c13a8560968 /usr/include/dolly/runtime.h
 SOURCE /include/dolly/process.h   6c25fdc934a67679e6e69cf749953ffebc2913fe4aba4a32e90862bf9020b797 /usr/include/dolly/process.h
 SOURCE /include/dolly/host.h 9737f9b15bd65f5732e16bd942fe593132c7c886c3076dfda89a529a23fee08a /usr/include/dolly/host.h
 SOURCE /include/dolly/host-abi.h 3f2d26426bb088d61a0cc18b6c464697e98c83d8d34ffaf1d063768e619eb766 /usr/include/dolly/host-abi.h
@@ -72,7 +72,7 @@ EXPORTS TOOL dollyfile
 REQUIRES HEADER libc
 REQUIRES HEADER runtime
 
-SOURCE /dist/static/default/slop.c dde70912cfb4e0150b46fced9d3ee7a55ed7c510a66db17d432246cdcc4691c9 /tmp/slop/slop.c
+SOURCE /dist/static/default/slop.c 823e57f27547bcc679750221628db9ea71fc043fccb66b889c85ffd4c174c185 /tmp/slop/slop.c
 # Slop runs the code of the system's test, [, echo and printf itself.
 SOURCE /dist/static/default/commands/test.c f8c6d9618f2f78a85eb8c177df0bb565e9f611f849cbc05401a4a888ce98c5f9 /tmp/slop/commands/test.c
 SOURCE /dist/static/default/commands/echo.c 4d8313a5449e6cb05e00839d5eda9c9aad7873e2c6107146691db1a7caa54a35 /tmp/slop/commands/echo.c
@@ -354,14 +354,14 @@ SLOP cp /usr/share/man/cat1/slop.1 /usr/share/man/cat1/sh.1
 
 # The One True Awk, as its makefile builds it: maketab writes the table of its
 # grammar's operators.
-SOURCE /dist/static/default/awk.tar f28cae177fa60793a70066d10667e8d06775d979f2262be1c48f8eb941090015 /tmp/awk.tar
+SOURCE /dist/static/default/awk.tar 3d96d0bacf7b70332646abc8f3073060ba5fd5f0f7e5d018b0214fcb9a5a4b36 /tmp/awk.tar
 SLOP tar \
   -xf /tmp/awk.tar \
   -C /
 SLOP CWD /usr/src/awk cc -std=gnu99 -I /usr/src/awk -DNDEBUG maketab.c -o /tmp/awk-maketab
 SLOP CWD /usr/src/awk /tmp/awk-maketab awkgram.tab.h > proctab.c
 SLOP CWD /usr/src/awk cc -std=gnu99 -fno-builtin -I /usr/src/awk -D_DEFAULT_SOURCE -DNDEBUG \
-  awkgram.tab.c b.c main.c parse.c proctab.c tran.c lib.c run.c lex.c -o /bin/awk
+  awkgram.tab.c b.c main.c math.c parse.c proctab.c tran.c lib.c run.c lex.c -o /bin/awk
 
 EXPORTS TOOL awk
 FILE /usr/share/licenses/awk/LICENSE

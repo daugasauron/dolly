@@ -28,6 +28,7 @@ flowchart LR
 | [input](../host/input/module.json) | Keys, text, paste, pointer, wheel | none |
 | [touch](../host/touch/module.json) | Fingers on a touchscreen | none |
 | [clipboard](../host/clipboard/module.json) | Copy and paste for programs | none |
+| [aretha](../host/aretha/module.json) | Windows as files, shown by a window manager | none, nor a mailbox: its windows are kernel state |
 | [http](../host/http/module.json) | HTTP(S) under the page's policy | `dolly_http_dispatch` |
 | [packages](../host/packages/module.json) | The release's packages, for amy | none |
 | [download](../host/download/module.json) | Offer a file to save | `dolly_download_dispatch` |
@@ -72,6 +73,22 @@ Build, packaging and tests read only the manifests
 An image that declares `nena@0` may run `nena enable gpu`; the page makes the
 switch. nena is the page's to give: the site gives it to `default`, an npm
 embedding only when its `modules` list it ([embedding](embedding.md)).
+
+## Rules
+
+- `kernel/` names no module: a module's kernel side is reached only through its entry in the
+  generated table (`call`, `release`, `mailbox`, `device`, `device_file` with `open_device`, `boot`,
+  `open_node`). A new need is a new generic hook, never a call by name.
+- A module's kernel side calls another's only through a header that module names in `files`
+  (aretha's scanout through [`host/display/scanout.h`](../host/display/scanout.h)), and lists the
+  module in its `dependencies`.
+- A module's public header includes no other module's. Where two share a layout (aretha's record is
+  input@0's), the dependent's kernel side asserts them equal at compile time.
+- A module's name is its own wherever it is an identifier: directory, manifest, header, package,
+  C prefix.
+- A process contract (an input of every image's build ID) is added only by a core decision.
+- Check a change with `npm run build:runtime` (the same `image inputs`) and
+  `npm run image -- IMAGE --plan`.
 
 ## Adding one
 

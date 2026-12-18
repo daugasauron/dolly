@@ -24,7 +24,8 @@ int dolly_gpu_wait(dolly_gpu *g);
 int dolly_gpu_info(dolly_gpu *g);
 int dolly_gpu_capabilities(dolly_gpu *g);
 int dolly_gpu_limits(dolly_gpu *g);
-/* SHOW: an offscreen surface's frames shown on the page, over the display, or kept for READ again. */
+/* SHOW: an offscreen surface's frames shown on the page (1; DOLLY_GPU_SHOW_NEWEST, its presents done
+ * together at each page frame: the newest shown), over the display, or kept for READ again (0). */
 int dolly_gpu_show(dolly_gpu *g, int shown);
 int dolly_gpu_read(dolly_gpu *g, uint64_t buffer, uint64_t offset, uint64_t length);
 void dolly_gpu_begin(dolly_gpu *g);

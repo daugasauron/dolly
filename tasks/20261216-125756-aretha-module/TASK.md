@@ -1,6 +1,6 @@
 # aretha@0: the window system as a host module, its kernel side out of kernel/ behind generic boot and open hooks
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 590
 - TAGS: core,kernel,host-modules,aretha,overnight
 
@@ -31,6 +31,34 @@ not yet a fixed point), so feature/aretha-module is merged into round/seed-10 (6
 kernel, with the round's umask fix, is the pinned seed kernel (5a9e56fc, 7980383f4); the third run
 (work/night-2026-12-09/round16c.log) rebuilds every image with it and runs every suite. Close on its verdict.
 Evidence in work/evidence-2026-12-16/aretha (demos.txt, sdl.txt, core.txt, rerun.txt).
+The third run's suites FAILED (12:10, build/round/suites.log in work/night-1201; the GPU stage
+runs on): (1) test/dolly.artifacts.mjs "system snapshots are sealed to their visible recipe chain":
+its list of core images lacks `kernel` (Dollyfile-kernel, new in this round); (2)
+demos/cher/test/workspaces-browser.mjs launches a headed browser in the suites stage, where there is
+no display: it belongs in demos/run-browser-tests.mjs's `display` list beside cher's other tests;
+(3) demos/libc-test/test/libc-test-browser.mjs in Firefox: "host providers closed" (Chromium passed).
+Fixes on round/seed-10 once the round ends; each failed test 10 times alone, then the round again
+(seed and images from the cache).
+The round ended failed at 13:02 (31G free): its GPU stage 33 passed, 2 failed, both Godot in
+Firefox and both on time: godot-gpu ("the editor did not run the 2D game in two minutes", the game
+ran four times by its output) and godot-flyover ("frames are even": p95 26.6 ms, p99 34.5 ms). Both
+passed in 13 of the 14 rounds before; my headless browser tests and native benchmarks ran on the
+machine meanwhile (no hardware GPU, but load), so they are suspects of mine until 10 runs alone say
+otherwise. Committed on round/seed-10 (4b275af00): the kernel image in test/dolly.artifacts.mjs
+(it passes, 22 of 22) and workspaces-browser in run-browser-tests.mjs's display list. Left before the
+round again: libc-test in Firefox, godot-gpu and godot-flyover in Firefox, workspaces on a display,
+10 times each alone.
+Alone (13:30-15:03, round16c-alone.sh): godot-flyover 10 of 10, godot-gpu 10 of 10 (the round's
+failures were my load), workspaces on a display 10 of 10 in both browsers, libc-test in Firefox 9 of
+10 (run 7 at 14:27, during Ladybird's libraries' build: "host providers closed" again, the runtime
+Worker's end). The harness said nothing of why: demos/browser.mjs's submit now adds the page's FATAL
+line (round/seed-10 3fd2322de); libc-test in Firefox runs 10 more times with it (libc-alone.sh) to
+name the cause before the round runs again.
+libc-alone (15:05-15:40, under Ladybird's builds): 10 of 10. So 19 of 20 alone and one failure in the
+round, both under load, the cause not yet named; the next one names it. The round runs again on
+round/seed-10 with 4b275af00 and 3fd2322de once the machine can be kept quiet for its GPU stage
+(after Ladybird on whitney is on cher's workspace 2).
+Round 16d started 16:36 on 3fd2322de (work/night-2026-12-09/round16d.sh and .log; 35G free).
 
 ## Where to work
 
@@ -161,3 +189,10 @@ A test that fails is run on the base commit first: the round under way may alrea
 - The tests above pass in both browsers; display@0's digest is unchanged.
 - Committed on the branch with the pins, the evidence (the two build:runtime lines) in this task's
   closing section.
+
+## Closed (18 December 2026, 05:00)
+
+The core round of 16 December passed: `scripts/round.sh verdict` on 8167f3756 (round/seed-10,
+04:59; work/night-2026-12-09/round16e.log, round16f.log, round16g.log), every image rebuilt with
+aretha@0 and every suite and GPU test run in both browsers. Merged into main --no-ff (ede63fca2).
+`kernel/` names no `/dev/win` and no `dolly_window`; the evidence above (the image inputs, `--plan`).

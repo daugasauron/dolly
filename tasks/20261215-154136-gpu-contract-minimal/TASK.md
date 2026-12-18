@@ -1,6 +1,6 @@
 # gpu@1: a core for the new stack plus a render layer for engines, gpu@0 retired (postponed)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
 - TAGS: core,contract,gpu,design,future
 
@@ -54,3 +54,7 @@ backend rewrite each), gpu@0 retired after its last user.
 
 The owner: "Add it to gpu for now, I want to postpone this work but keep the idea open." So shared
 surfaces go into gpu@0 (tasks/20261215-132928-shared-gpu-surfaces); this task stays open, postponed.
+
+## Closed (18 December 2026, 18:59)
+
+Not done: postponed by the owner ("keep the idea open"): the idea is here to reopen.

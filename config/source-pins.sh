@@ -1,17 +1,14 @@
 # Canonical upstream source pins for Dolly's reproducible build.
 # This file is shell syntax so the fetch/build scripts consume it directly.
 
-DOLLY_EMSDK_VERSION=6.0.8
-DOLLY_EMSDK_IMAGE='docker.io/emscripten/emsdk:6.0.8@sha256:8714ed3a9fb585e662c931259a996bac36a57a8dd34b81e8277436fd77364475'
-DOLLY_EMSCRIPTEN_COMMIT=aeb67926e7de656da38bc807d83050af93578758
-DOLLY_EMSCRIPTEN_URL='https://github.com/emscripten-core/emscripten.git'
-DOLLY_EMSCRIPTEN_CHECKOUT=emscripten-source
-DOLLY_EMSCRIPTEN_SPARSE='system/lib/libcxx system/lib/libcxxabi system/lib/libunwind system/lib/llvm-libc'
 
 # The seed's compiler and Clang's resource headers, as the llvm-cc image built
 # them from DOLLY_LLVM_COMMIT (demos/llvm/pin-seed-compiler.mjs writes both lines).
-DOLLY_SEED_COMPILER_URL='https://github.com/daugasauron/dolly/releases/download/v0.1.11/dolly-seed-compiler-5b203da45839cf7112877ab5d8a2176b43327a6c472de46d763543b20fc87d36.tar'
-DOLLY_SEED_COMPILER_SHA256=5b203da45839cf7112877ab5d8a2176b43327a6c472de46d763543b20fc87d36
+DOLLY_SEED_COMPILER_URL='https://github.com/daugasauron/dolly/releases/download/v0.1.11/dolly-seed-compiler-00cecafdc58791d112aa9f9595c8bf14d9db01a742bd268f1940c8384a14b997.tar'
+DOLLY_SEED_COMPILER_SHA256=00cecafdc58791d112aa9f9595c8bf14d9db01a742bd268f1940c8384a14b997
+# The kernel the kernel image built with that compiler (scripts/pin-seed-kernel.mjs writes both lines).
+DOLLY_SEED_KERNEL_URL='https://github.com/daugasauron/dolly/releases/download/v0.1.11/dolly-seed-kernel-5a9e56fc34ea0ec89bbedb660ed193474bdc20d6c036db0fb1285d89870678b4.wasm'
+DOLLY_SEED_KERNEL_SHA256=5a9e56fc34ea0ec89bbedb660ed193474bdc20d6c036db0fb1285d89870678b4
 # The compiler's runtimes at its LLVM commit (demos/llvm's DOLLY_LLVM_COMMIT), which
 # the seed compiles in Dolly: compiler-rt's builtins (libc/prepare.sh), libc++,
 # libc++abi and libunwind (Dollyfile-system-build), and the parts of LLVM's libc
@@ -23,7 +20,7 @@ DOLLY_LLVM_RUNTIMES_SPARSE='compiler-rt/lib/builtins libcxx/include libcxx/src l
 DOLLY_SBASE_COMMIT=c546c3a5724c81cee9a11d816a38ccdf17472129
 DOLLY_SBASE_URL='https://git.suckless.org/sbase'
 
-DOLLY_AWK_COMMIT=5739fd79bcfc75ba7526773d0cf634521f8aca3c
+DOLLY_AWK_COMMIT=72e9b56caddb4a6f8d1405315a5183c26b8650a4
 DOLLY_AWK_URL='https://github.com/onetrueawk/awk.git'
 
 DOLLY_ZIG_VERSION=0.17.0
@@ -49,16 +46,16 @@ DOLLY_UUCODE_COMMIT=1fb73433bba5d93366c57f23ff2e9d7939746500
 DOLLY_UUCODE_URL='https://deps.files.ghostty.org/uucode-1fb73433bba5d93366c57f23ff2e9d7939746500.tar.gz'
 DOLLY_UUCODE_SHA256=9e574f5b72c07f426eb31e2604860f22ba0fc5f9ccb44ef44e3212a5e9001828
 
-DOLLY_CURL_VERSION=8.21.0
-DOLLY_CURL_COMMIT=68720b4837284335b2d63cb358f8f6ce65f5bc55
+DOLLY_CURL_VERSION=8.24.0
+DOLLY_CURL_COMMIT=e84766b621302deca6061aa5687a24e73bfaabbe
 DOLLY_CURL_URL='https://github.com/curl/curl.git'
 
-DOLLY_ZLIB_VERSION=1.3.2
-DOLLY_ZLIB_COMMIT=da607da739fa6047df13e66a2af6b8bec7c2a498
+DOLLY_ZLIB_VERSION=1.4
+DOLLY_ZLIB_COMMIT=99623ef7097352da7993ba614161fd6a311e046e
 DOLLY_ZLIB_URL='https://github.com/madler/zlib.git'
 
-DOLLY_GIT_VERSION=2.55.0
-DOLLY_GIT_COMMIT=e9019fcafe0040228b8631c30f97ae1adb61bcdc
+DOLLY_GIT_VERSION=2.56.1
+DOLLY_GIT_COMMIT=03b41523c576f26ad34085378717a0c1b287470f
 DOLLY_GIT_URL='https://github.com/git/git.git'
 
 DOLLY_MAKE_VERSION=4.4.1
@@ -96,11 +93,11 @@ DOLLY_BISON_VERSION=3.8.2
 DOLLY_BISON_URL='https://ftp.gnu.org/gnu/bison/bison-3.8.2.tar.xz'
 DOLLY_BISON_SHA256=9bba0214ccf7f1079c5d59210045227bcf619519840ebfa80cd3849cff5a5bf2
 
-DOLLY_IOSEVKA_COMMIT=dc5f458fa3918d909f0f78313b09b4887f3131d8
-DOLLY_IOSEVKA_URL='https://raw.githubusercontent.com/iosevka-webfonts/unhinted-iosevkaterm/dc5f458fa3918d909f0f78313b09b4887f3131d8/WOFF2-Unhinted/IosevkaTerm-SemiBold.woff2'
-DOLLY_IOSEVKA_SHA256=8642ab1546b24042d75500d34dbf2cba323bae4424ed41aa3005122b807a05fe
-DOLLY_IOSEVKA_TTF_URL='https://raw.githubusercontent.com/iosevka-webfonts/unhinted-iosevkaterm/dc5f458fa3918d909f0f78313b09b4887f3131d8/TTF-Unhinted/IosevkaTerm-SemiBold.ttf'
-DOLLY_IOSEVKA_TTF_SHA256=754545a4f6250efdd3d2cc916bb344c59f0c59830405307dfd44d183f919a654
+DOLLY_IOSEVKA_COMMIT=bd31a7f57f305d8f7977ab414263a4a1f44a2f84
+DOLLY_IOSEVKA_URL='https://raw.githubusercontent.com/iosevka-webfonts/unhinted-iosevkaterm/bd31a7f57f305d8f7977ab414263a4a1f44a2f84/WOFF2-Unhinted/IosevkaTerm-SemiBold.woff2'
+DOLLY_IOSEVKA_SHA256=0a3a9977c90f78933597453471070d43939c4e485ed46e3c164a55dcec793a3b
+DOLLY_IOSEVKA_TTF_URL='https://raw.githubusercontent.com/iosevka-webfonts/unhinted-iosevkaterm/bd31a7f57f305d8f7977ab414263a4a1f44a2f84/TTF-Unhinted/IosevkaTerm-SemiBold.ttf'
+DOLLY_IOSEVKA_TTF_SHA256=fc7f92dcacd0a97fa60e0534e718a1dc17e6f8682c9ac52de834881180c42294
 # Subsets the terminal's font on the host (scripts/prepare-image-sources.sh).
 DOLLY_FONTTOOLS_VERSION=4.69.1
 DOLLY_FONTTOOLS_URL='https://files.pythonhosted.org/packages/43/ef/3575cacafe63d7d78b639e815bb3637cd0a66c6365efc5aed636a92cdb12/fonttools-4.69.1-py3-none-any.whl'
@@ -112,11 +109,11 @@ DOLLY_DROID_SHA256=56d3edfb377a8bc3c4b77f4476405c770173c0e31221ad7c77d0a8e1f3039
 DOLLY_DROID_NOTICE_URL='https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/28c94330a909a10a5ab452538c2c97e247c48a13/data/fonts/NOTICE'
 DOLLY_DROID_NOTICE_SHA256=38751245389e1e23f73e6f5384b5cbe7fa972cc4410c5adc9c04b082a0b9561a
 
-DOLLY_STB_COMMIT=2c980bb59875b0d32144a71867fbdebb2f77cd20
-DOLLY_STB_TRUETYPE_URL='https://raw.githubusercontent.com/nothings/stb/2c980bb59875b0d32144a71867fbdebb2f77cd20/stb_truetype.h'
-DOLLY_STB_TRUETYPE_SHA256=ecd30b05e0dd4fea3a13c26810dd9e1992dc379049482c393d5a19e6b5090aab
-DOLLY_STB_IMAGE_URL='https://raw.githubusercontent.com/nothings/stb/2c980bb59875b0d32144a71867fbdebb2f77cd20/stb_image.h'
-DOLLY_STB_IMAGE_SHA256=594c2fe35d49488b4382dbfaec8f98366defca819d916ac95becf3e75f4200b3
+DOLLY_STB_COMMIT=6b5799bae8a1fe3792691ef4b72ae26434c3e799
+DOLLY_STB_TRUETYPE_URL='https://raw.githubusercontent.com/nothings/stb/6b5799bae8a1fe3792691ef4b72ae26434c3e799/stb_truetype.h'
+DOLLY_STB_TRUETYPE_SHA256=428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f
+DOLLY_STB_IMAGE_URL='https://raw.githubusercontent.com/nothings/stb/6b5799bae8a1fe3792691ef4b72ae26434c3e799/stb_image.h'
+DOLLY_STB_IMAGE_SHA256=dfc2aadda6295f67f677587773f25e5bf8c8ad427ed0db7c518525c91e72e020
 
 # mandoc: the package, and the formatter of upstream's manual pages.
 DOLLY_MANDOC_VERSION=1.14.6
@@ -124,9 +121,9 @@ DOLLY_MANDOC_URL='https://mandoc.bsd.lv/snapshots/mandoc-1.14.6.tar.gz'
 DOLLY_MANDOC_SHA256=8bf0d570f01e70a6e124884088870cbed7537f36328d512909eb10cd53179d9c
 
 # Neatvi: the vi package.
-DOLLY_NEATVI_VERSION=20
-DOLLY_NEATVI_URL='https://github.com/aligrudi/neatvi/archive/refs/tags/20.tar.gz'
-DOLLY_NEATVI_SHA256=e1d9a89d770aa5bb60da472be1a526eb1d99be9267c4d6067fc625f10efc8fe5
+DOLLY_NEATVI_VERSION=21
+DOLLY_NEATVI_URL='https://github.com/aligrudi/neatvi/archive/refs/tags/21.tar.gz'
+DOLLY_NEATVI_SHA256=1b5028d5ef8804871b7af459875a7b8043e96a6496b3943e7cc55fc5b3c0cdf4
 
 # Dolly's libc (libc/): upstream musl's release with libc/musl/ laid over it, and
 # Doug Lea's malloc, its allocator (libc/prepare.sh).

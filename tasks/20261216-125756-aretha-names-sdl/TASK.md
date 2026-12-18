@@ -1,8 +1,28 @@
 # SDL2's driver on aretha's header and nested spaces; /dev/win and DOLLY_WINDOWS take aretha's name in the same rebuild
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 450
 - TAGS: sdl2,aretha,tina
+
+## The owner (17 December 2026)
+
+"I want nothing SDL related on cher" (09:20): SDL programs leave the cher image; this task's SDL part
+is for the images that keep them (cher-phone, desktop). And "wm ... that name shouldn't be used
+anymore" (08:51; the program is cher now): aretha@0's manager file `wm` (/dev/win/wm) takes another
+name in this task's rename, `manager`: host/aretha/aretha.h, the kernel side, tina's Manager and
+its comments, cher's comments, demos/cher/test/spaces.c.
+
+## State (17 December 2026, 05:18)
+
+Steps 1 and 2 written on feature/aretha-sdl (6017027f5, off round/seed-10 at 7980383f4), not yet
+built: demos/tina/Dollyfile-tina (tina.h into /usr/include, with libdolly-aretha; published; its
+README line), SDL_dollyvideo.c's window path on tina.h (tina_window_open in tina_space(), so a
+program in nest's space opens its window there; rows, damage, read, close; DOLLY_ARETHA_CLOSE and
+_SHOWN; the private enum and WIN_EVENT_BACK gone; the space variable from the header), sdl2 and
+sdl2-x11 `USE` libdolly-aretha and tina; recipes re-pinned. Checked: the driver compiles with gcc
+inside the round's prepared SDL2 tree (-Wall -Wextra: one sign warning, in lines this does not
+touch); graph and catalog tests pass. Left: step 3 (the rename), the builds on round 16's images,
+nest-browser's SDL window inside nest, and the Verify list.
 
 ## State (16 December 2026, 22:03)
 
@@ -60,3 +80,7 @@ everything that links it rebuild (the X server, the SDL demos; 32 images when
 
 An SDL window opens in the space its program was started in; SDL2's driver holds no copy of the
 protocol; the tree has no `/dev/win` and no `DOLLY_WINDOWS`; the tests above pass in both browsers.
+
+## Closed (18 December 2026, 18:59)
+
+Superseded: feature/tina-library carries SDL2's driver on tina.h and aretha's names (tasks/20261216-232328-tina-library).

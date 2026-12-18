@@ -11,13 +11,13 @@ REQUIRES HOST threads@0
 
 # Seven Kingdoms as rts-build compiled it, and its arena: rts-arena runs matches
 # between agents, rts-viewer shows one.
-FROM /demos/pi/Dollyfile-pi-runtime 3f9cdcdcf157dae1d45ee7f7f13366d3fa8d4d60c18fe773e6007edecdd4923b
-USE /demos/sdl2/Dollyfile-sdl2 2b99a0046f32f6b131ae5b6142cb10e11beab3d28e36a5af47da3def309d0879
-COPY /demos/rts/Dollyfile-rts-build 62a5a999c594da5bbfff199e7fb693bac110629aa726b1e6f1869ef4e5e0e9cc /usr/bin/seven-kingdoms /usr/bin/seven-kingdoms
-COPY /demos/rts/Dollyfile-rts-build 62a5a999c594da5bbfff199e7fb693bac110629aa726b1e6f1869ef4e5e0e9cc /usr/share/7kaa /usr/share/7kaa
-COPY /demos/rts/Dollyfile-rts-build 62a5a999c594da5bbfff199e7fb693bac110629aa726b1e6f1869ef4e5e0e9cc /usr/src/7kaa /usr/src/7kaa
-COPY /demos/rts/Dollyfile-rts-build 62a5a999c594da5bbfff199e7fb693bac110629aa726b1e6f1869ef4e5e0e9cc /usr/src/dolly/rts /usr/src/dolly/rts
-COPY /demos/rts/Dollyfile-rts-build 62a5a999c594da5bbfff199e7fb693bac110629aa726b1e6f1869ef4e5e0e9cc /usr/share/licenses/7kaa /usr/share/licenses/7kaa
+FROM /demos/pi/Dollyfile-pi-runtime c8120272439b03e04fe23989f2d76d3f394872dabf932e91d00cf38c2d461e9c
+USE /demos/sdl2/Dollyfile-sdl2 d236daf1675f8fd09e406b5474f0ee47e986b387569af3df38a5226cf97cd984
+COPY /demos/rts/Dollyfile-rts-build e2d567799ab8d6388aed1e4b016a9cf46daf80879faff93d6ad7c9d79f78aa7b /usr/bin/seven-kingdoms /usr/bin/seven-kingdoms
+COPY /demos/rts/Dollyfile-rts-build e2d567799ab8d6388aed1e4b016a9cf46daf80879faff93d6ad7c9d79f78aa7b /usr/share/7kaa /usr/share/7kaa
+COPY /demos/rts/Dollyfile-rts-build e2d567799ab8d6388aed1e4b016a9cf46daf80879faff93d6ad7c9d79f78aa7b /usr/src/7kaa /usr/src/7kaa
+COPY /demos/rts/Dollyfile-rts-build e2d567799ab8d6388aed1e4b016a9cf46daf80879faff93d6ad7c9d79f78aa7b /usr/src/dolly/rts /usr/src/dolly/rts
+COPY /demos/rts/Dollyfile-rts-build e2d567799ab8d6388aed1e4b016a9cf46daf80879faff93d6ad7c9d79f78aa7b /usr/share/licenses/7kaa /usr/share/licenses/7kaa
 EXPORTS TOOL seven-kingdoms
 REQUIRES HEADER cpp
 REQUIRES HEADER quickjs-runner
@@ -34,7 +34,7 @@ REQUIRES TOOL gzip
 REQUIRES TOOL mkdir
 
 SOURCE /dist/static/rts/arena.tar c80826279f631eb735d2e76e0109a2ee6f94e9a6985295f77075aec0ac7b328e /tmp/rts-arena/source.tar
-SOURCE /dist/static/default/stb_truetype.h ecd30b05e0dd4fea3a13c26810dd9e1992dc379049482c393d5a19e6b5090aab /tmp/rts-arena/stb_truetype.h
+SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/rts-arena/stb_truetype.h
 SLOP tar -xf /tmp/rts-arena/source.tar -C /
 SLOP mkdir -p /usr/share/dolly/rts
 SLOP gzip -dc /tmp/rts-arena/demo.tar.gz | tar -xf - -C /usr/share/dolly/rts

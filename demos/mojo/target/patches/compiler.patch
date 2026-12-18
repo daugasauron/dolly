@@ -1,34 +1,5 @@
-The Mojo compiler for Dolly programs and WebGPU kernels.
-Against github.com/modular/modular at the tag mojo/v1.1.0; apply with patch -p1.
-
-bazel/public-patches/llvm_project.bzl
-  The compiler links the LLVM backends of this list; WebAssembly was not one.
-Support/include/Support/MDialect/MAttrs.td
-  A target's OS is named through LLVM's enumeration, where Dolly is "unknown".
-  The standard library chooses its libc bindings by this name.
-Support/lib/MArchTarget/MArchTargetMinimal.cpp
-  The CPU name "generic" was looked up as an AArch64 CPU for every triple, so
-  a wasm64 target got +neon, +fp-armv8 and +ete and LLVM warned of each.
-  A Dolly target has atomics and exception-handling beyond that CPU's
-  features, as every object of Dolly's C compiler has: the linker refuses to
-  share memory with an object without atomics. It also has tail-call: a
-  coroutine resumes through a call that must be a tail call, and without the
-  feature LLVM fails every async function.
-Mojo/lib/Compiler/ObjectCompiler/MCLinker.cpp
-  Code is generated in one MC context and printed in another. Wasm code
-  names its function table by a symbol of the first, the printer makes the
-  symbol again in the second, and the object declared
-  __indirect_function_table twice: wasm-ld refused every program with both an
-  indirect call and a function pointer.
-Mojo/lib/Target/Dolly, Mojo/lib/KGENToLLVM/Target/Dolly,
-Mojo/lib/Compiler/ObjectCompiler/Target/Dolly (new)
-  Two targets, each registered as upstream's host target is:
-  wasm64-unknown-dolly, a program: an object for Dolly's linker, generated as
-  wasm64-unknown-emscripten, the triple of Dolly's libc archives;
-  wasm32-unknown-webgpu, a kernel: compile_info's "asm" is WGSL text.
-
 diff --git a/Mojo/lib/Compiler/ObjectCompiler/MCLinker.cpp b/Mojo/lib/Compiler/ObjectCompiler/MCLinker.cpp
-index 8bdcb15..42aea40 100644
+index 9eaa6a2..03ca3bc 100644
 --- a/Mojo/lib/Compiler/ObjectCompiler/MCLinker.cpp
 +++ b/Mojo/lib/Compiler/ObjectCompiler/MCLinker.cpp
 @@ -22,6 +22,7 @@
@@ -94,10 +65,10 @@ index 8bdcb15..42aea40 100644
    }
 diff --git a/Mojo/lib/Compiler/ObjectCompiler/Target/Dolly/DollyBackend.cpp b/Mojo/lib/Compiler/ObjectCompiler/Target/Dolly/DollyBackend.cpp
 new file mode 100644
-index 0000000..a5377b2
+index 0000000..7d51740
 --- /dev/null
 +++ b/Mojo/lib/Compiler/ObjectCompiler/Target/Dolly/DollyBackend.cpp
-@@ -0,0 +1,1554 @@
+@@ -0,0 +1,1696 @@
 +//===----------------------------------------------------------------------===//
 +// Added for Dolly, a POSIX-like userspace for wasm64 in the browser.
 +//
@@ -110,14 +81,17 @@ index 0000000..a5377b2
 +//
 +// A kernel is optimized as 32-bit LLVM IR and printed as one WGSL compute
 +// entry point:
-+//   - each pointer parameter is a storage buffer `b<N>: array<u32>`, bound in
-+//     parameter order; a pointer value is a byte offset into the buffer its
-+//     parameter names, so a pointer may not be chosen between two buffers,
-+//     stored in memory or converted to an integer;
++//   - each pointer among the parameters, a pointer parameter or a scalar of
++//     a struct parameter (a TileTensor's storage), is a storage buffer
++//     `b<N>: array<u32>`, bound in the order they come; a pointer value is a
++//     byte offset into the buffer it names, so a pointer may not be chosen
++//     between two buffers, stored in memory or converted to an integer;
 +//   - a buffer has atomic words if the kernel has an atomic operation on it
 +//     or stores less than a word into it, which two threads may do to one;
-+//   - the other parameters are 32-bit slots of the read-only buffer `args`,
-+//     bound after the last pointer, in parameter order;
++//   - the parameters' bytes, at the kernel's data layout, are the read-only
++//     buffer `args`, bound after the last pointer: each parameter from the
++//     next word, in order, a pointer as its offset (libmojo-gpu lays them
++//     out so);
 +//   - `block_dim` is the workgroup size, an override constant of the pipeline;
 +//   - control flow is a block number in a loop, which expresses any CFG;
 +//   - a struct that is a value is printed as its scalars;
@@ -154,11 +128,13 @@ index 0000000..a5377b2
 +#include "llvm/IR/Module.h"
 +#include "llvm/IR/Operator.h"
 +#include "llvm/Support/Format.h"
++#include "llvm/Support/MathExtras.h"
 +#include "llvm/Support/raw_ostream.h"
 +#include "llvm/Transforms/Utils/Cloning.h"
 +
 +#include <cmath>
 +#include <map>
++#include <optional>
 +
 +namespace {
 +
@@ -278,8 +254,15 @@ index 0000000..a5377b2
 +  /// The buffer parameters whose words are atomic.
 +  SmallPtrSet<const Value *, 4> Atomic;
 +  DenseMap<const BasicBlock *, unsigned> Blocks;
-+  DenseMap<const Argument *, unsigned> Buffers;
-+  DenseMap<const Argument *, unsigned> Slots;
++  /// A pointer among the parameters: a pointer parameter (leaf 0) or one of
++  /// a struct parameter's scalars.
++  using ParameterLeaf = std::pair<const Argument *, unsigned>;
++  /// Each one's buffer binding, in the order they come.
++  std::map<ParameterLeaf, unsigned> Bindings;
++  /// The first `extractvalue` that takes a pointer out of a struct parameter
++  /// stands for it as a root, and each such root's pointer.
++  std::map<ParameterLeaf, const Value *> LeafRoot;
++  DenseMap<const Value *, ParameterLeaf> LeafRoots;
 +  std::map<uint32_t, unsigned> NonFinite;
 +  /// Whether the kernel has a 64-bit integer, and so needs kWide.
 +  bool Wide = false;
@@ -390,7 +373,7 @@ index 0000000..a5377b2
 +      return "(" + text + "f)";
 +    }
 +    if (auto *argument = dyn_cast<Argument>(value))
-+      return type->isPointerTy() ? "0u" : "a" + utostr(argument->getArgNo());
++      return "a" + utostr(argument->getArgNo());
 +    if (isa<GlobalVariable>(value))
 +      return "0u";
 +    if (isa<ConstantExpr>(value))
@@ -458,6 +441,8 @@ index 0000000..a5377b2
 +          return leaf(part, index);
 +        index -= count;
 +      }
++    } else if (auto *argument = dyn_cast<Argument>(value)) {
++      return "a" + utostr(argument->getArgNo()) + "_" + utostr(index);
 +    } else if (Numbers.count(value)) {
 +      return "v" + utostr(Numbers.lookup(value)) + "_" + utostr(index);
 +    }
@@ -504,18 +489,95 @@ index 0000000..a5377b2
 +      }
 +    } else if (auto *freeze = dyn_cast<FreezeInst>(pointer)) {
 +      found = findRoot(freeze->getOperand(0), visiting);
++    } else if (auto *extract = dyn_cast<ExtractValueInst>(pointer)) {
++      if (std::optional<ParameterLeaf> leaf = parameterLeaf(*extract)) {
++        found = LeafRoot.try_emplace(*leaf, pointer).first->second;
++        LeafRoots[found] = *leaf;
++      }
 +    }
 +    if (found)
 +      Roots[pointer] = found;
 +    return found;
 +  }
 +
++  /// The struct parameter and the scalar of it that `extract` takes, if it
++  /// takes one of a parameter.
++  static std::optional<ParameterLeaf>
++  parameterLeaf(const ExtractValueInst &extract) {
++    SmallVector<const ExtractValueInst *, 4> chain;
++    const Value *whole = &extract;
++    while (auto *inner = dyn_cast<ExtractValueInst>(whole)) {
++      chain.push_back(inner);
++      whole = inner->getAggregateOperand();
++    }
++    auto *parameter = dyn_cast<Argument>(whole);
++    if (!parameter)
++      return std::nullopt;
++    Type *type = parameter->getType();
++    unsigned first = 0;
++    for (auto step = chain.rbegin(); step != chain.rend(); ++step)
++      first += leafAt(type, (*step)->getIndices());
++    return ParameterLeaf(parameter, first);
++  }
++
++  /// The buffer binding of the pointer parameter or struct parameter's
++  /// pointer that `base` is the root of, if it is one.
++  std::optional<unsigned> binding(const Value *base) {
++    if (auto *parameter = dyn_cast_or_null<Argument>(base))
++      return Bindings.at(ParameterLeaf(parameter, 0));
++    auto leaf = LeafRoots.find(base);
++    if (leaf != LeafRoots.end())
++      return Bindings.at(leaf->second);
++    return std::nullopt;
++  }
++
++  /// The scalars of `type` with their byte offsets from `at`, in the order
++  /// `leaves` gives them.
++  void leafOffsets(Type *type, uint64_t at,
++                   SmallVectorImpl<std::pair<Type *, uint64_t>> &parts) {
++    if (auto *record = dyn_cast<StructType>(type)) {
++      const StructLayout *layout = DL.getStructLayout(record);
++      for (unsigned i = 0; i < record->getNumElements(); i++)
++        leafOffsets(record->getElementType(i),
++                    at + layout->getElementOffset(i).getFixedValue(), parts);
++    } else if (auto *array = dyn_cast<ArrayType>(type)) {
++      uint64_t step =
++          DL.getTypeAllocSize(array->getElementType()).getFixedValue();
++      for (uint64_t i = 0; i < array->getNumElements(); i++)
++        leafOffsets(array->getElementType(), at + i * step, parts);
++    } else {
++      parts.push_back({type, at});
++    }
++  }
++
++  /// A parameter's scalar of `type` at the byte `at` of `args`.
++  std::string parameter(Type *type, uint64_t at, const Argument &argument) {
++    std::string word = "args[" + utostr(at / 4) + "]";
++    std::string shift = utostr(at % 4 * 8) + "u";
++    if (isBool(type))
++      return "(((" + word + " >> " + shift + ") & 255u) != 0u)";
++    if (type->isPointerTy())
++      return word;
++    if (type->isFloatTy())
++      return "bitcast<f32>(" + word + ")";
++    if (isWide(type)) {
++      Wide = true;
++      return "vec2<u32>(" + word + ", args[" + utostr(at / 4 + 1) + "])";
++    }
++    if (unsigned width = bits(type))
++      return width == 32 ? word
++                         : "((" + word + " >> " + shift + ") & " +
++                               utostr((1u << width) - 1) + "u)";
++    fail("WGSL has no such parameter type", &argument);
++    return "0u";
++  }
++
 +  /// The array `pointer` points into: `b` is the buffer of a parameter, `m`
 +  /// a local array, `g` a constant global.
 +  std::string memory(const Value *pointer) {
 +    const Value *base = root(pointer);
-+    if (auto *buffer = dyn_cast_or_null<Argument>(base))
-+      return "b" + utostr(Buffers.lookup(buffer));
++    if (std::optional<unsigned> buffer = binding(base))
++      return "b" + utostr(*buffer);
 +    if (auto *global = dyn_cast_or_null<GlobalVariable>(base)) {
 +      bool constant = global->isConstant() && global->hasDefinitiveInitializer();
 +      if (!constant && !isShared(global))
@@ -1055,6 +1117,34 @@ index 0000000..a5377b2
 +  }
 +
 +  /// The value of a call, or empty for one that is only dropped.
++  /// Whether the f32 `value` is of one of the classes of `mask`, as
++  /// llvm.is.fpclass tests (FPClassTest), from its bits.
++  static std::string floatClass(const std::string &value, uint64_t mask) {
++    std::string bits = "bitcast<u32>(" + value + ")";
++    std::string exponent = "((" + bits + " >> 23u) & 255u)";
++    std::string fraction = "(" + bits + " & 8388607u)";
++    std::string negative = "(" + bits + " >= 2147483648u)";
++    std::string finite = "(" + exponent + " != 0u && " + exponent + " != 255u)";
++    std::string subnormal = "(" + exponent + " == 0u && " + fraction + " != 0u)";
++    const std::pair<uint64_t, std::string> classes[] = {
++        {1, "(" + exponent + " == 255u && " + fraction + " != 0u && (" + bits +
++                " & 4194304u) == 0u)"},
++        {2, "(" + exponent + " == 255u && (" + bits + " & 4194304u) != 0u)"},
++        {4, "(" + bits + " == 4286578688u)"},
++        {8, "(" + negative + " && " + finite + ")"},
++        {16, "(" + negative + " && " + subnormal + ")"},
++        {32, "(" + bits + " == 2147483648u)"},
++        {64, "(" + bits + " == 0u)"},
++        {128, "(!" + negative + " && " + subnormal + ")"},
++        {256, "(!" + negative + " && " + finite + ")"},
++        {512, "(" + bits + " == 2139095040u)"}};
++    std::string test;
++    for (const auto &[bit, expression] : classes)
++      if (mask & bit)
++        test += (test.empty() ? "" : " || ") + expression;
++    return test.empty() ? "false" : "(" + test + ")";
++  }
++
 +  std::string call(const CallInst &instruction) {
 +    const Function *callee = instruction.getCalledFunction();
 +    if (!callee) {
@@ -1136,6 +1226,11 @@ index 0000000..a5377b2
 +        return "bitcast<f32>((bitcast<u32>(" + argument(0) +
 +               ") & 2147483647u) | (bitcast<u32>(" + argument(1) +
 +               ") & 2147483648u))";
++      break;
++    case Intrinsic::is_fpclass:
++      if (auto *mask = dyn_cast<ConstantInt>(instruction.getOperand(1));
++          mask && instruction.getOperand(0)->getType()->isFloatTy())
++        return floatClass(argument(0), mask->getZExtValue());
 +      break;
 +    case Intrinsic::minnum: case Intrinsic::minimum: return real("min", 2);
 +    case Intrinsic::maxnum: case Intrinsic::maximum: return real("max", 2);
@@ -1343,7 +1438,7 @@ index 0000000..a5377b2
 +  os << "// " << F.getName() << "\n"
 +     << "override block_x: u32 = 1u;\noverride block_y: u32 = 1u;\n"
 +     << "override block_z: u32 = 1u;\n";
-+  unsigned buffers = 0, slots = 0;
++  unsigned buffers = 0;
 +  bool logs = false, waits = false;
 +  for (const BasicBlock &block : F)
 +    for (const Instruction &i : block) {
@@ -1364,56 +1459,72 @@ index 0000000..a5377b2
 +      if (!narrow && (!i.isAtomic() || isa<FenceInst>(i)))
 +        continue;
 +      const Value *base = root(i.getOperand(stored ? 1 : 0));
-+      if (isa_and_nonnull<Argument>(base) || isShared(base))
++      if (isa_and_nonnull<Argument>(base) || LeafRoots.count(base) ||
++          isShared(base))
 +        Atomic.insert(base);
 +    }
++  // Each parameter's bytes, at the kernel's data layout, are a part of
++  // `args` that starts at a word, in order, as libmojo-gpu lays them out. A
++  // pointer among them is its offset into a buffer of its own, bound in the
++  // order the pointers come.
++  struct Read {
++    std::string name;
++    Type *type;
++    uint64_t at;
++    const Argument *argument;
++  };
++  SmallVector<Read, 16> reads;
++  SmallVector<ParameterLeaf, 8> bound;
++  uint64_t bytes = 0;
 +  for (const Argument &argument : F.args()) {
-+    if (!argument.getType()->isPointerTy()) {
-+      Slots[&argument] = slots;
-+      slots += isWide(argument.getType()) ? 2 : 1;
++    Type *type = argument.getType();
++    uint64_t size = DL.getTypeAllocSize(type).getFixedValue();
++    if (!size)
 +      continue;
++    SmallVector<std::pair<Type *, uint64_t>, 8> parts;
++    leafOffsets(type, 0, parts);
++    std::string name = "a" + utostr(argument.getArgNo());
++    for (unsigned k = 0; k < parts.size(); k++) {
++      auto [part, at] = parts[k];
++      if (part->isPointerTy()) {
++        Bindings[ParameterLeaf(&argument, k)] = bound.size();
++        bound.push_back(ParameterLeaf(&argument, k));
++      }
++      reads.push_back({type->isAggregateType() ? name + "_" + utostr(k) : name,
++                       part, bytes + at, &argument});
 +    }
-+    os << "@group(0) @binding(" << buffers << ") var<storage, read_write> b"
-+       << buffers << ": array<"
-+       << (Atomic.count(&argument) ? "atomic<u32>" : "u32") << ">;\n";
-+    Buffers[&argument] = buffers++;
++    bytes = alignTo(bytes + size, 4);
 +  }
-+  if (slots)
++  buffers = bound.size();
++  for (unsigned b = 0; b < buffers; b++) {
++    auto [argument, k] = bound[b];
++    auto leafRoot = LeafRoot.find(bound[b]);
++    const Value *base = argument->getType()->isPointerTy() ? argument
++                        : leafRoot != LeafRoot.end()       ? leafRoot->second
++                                                           : nullptr;
++    os << "@group(0) @binding(" << b << ") var<storage, read_write> b" << b
++       << ": array<" << (base && Atomic.count(base) ? "atomic<u32>" : "u32")
++       << ">;\n";
++  }
++  if (bytes)
 +    os << "@group(0) @binding(" << buffers
 +       << ") var<storage, read> args: array<u32>;\n";
 +  if (logs)
-+    os << "@group(0) @binding(" << buffers + (slots ? 1 : 0)
++    os << "@group(0) @binding(" << buffers + (bytes ? 1 : 0)
 +       << ") var<storage, read_write> log: array<atomic<u32>>;\n";
 +  os << "@compute @workgroup_size(block_x, block_y, block_z)\n"
 +     << "fn kernel(@builtin(global_invocation_id) gid: vec3<u32>,\n"
 +     << "          @builtin(local_invocation_id) lid: vec3<u32>,\n"
 +     << "          @builtin(workgroup_id) wid: vec3<u32>,\n"
 +     << "          @builtin(num_workgroups) nwg: vec3<u32>) {\n";
-+  for (const Argument &argument : F.args())
-+    Wide |= isWide(argument.getType());
 +  // The pipeline's layout has a binding only if the entry point names it.
 +  for (unsigned i = 0; i < buffers; i++)
 +    os << "  _ = arrayLength(&b" << i << ");\n";
 +  if (logs)
 +    os << "  _ = arrayLength(&log);\n";
-+  for (const Argument &argument : F.args()) {
-+    Type *type = argument.getType();
-+    if (type->isPointerTy())
-+      continue;
-+    std::string slot = "args[" + utostr(Slots[&argument]) + "]";
-+    os << "  let a" << argument.getArgNo() << " = ";
-+    if (isBool(type))
-+      os << "(" << slot << " != 0u)";
-+    else if (type->isFloatTy())
-+      os << "bitcast<f32>(" << slot << ")";
-+    else if (unsigned width = bits(type))
-+      os << normalize(slot, width);
-+    else if (isWide(type))
-+      os << "vec2<u32>(" << slot << ", args[" << Slots[&argument] + 1 << "])";
-+    else
-+      fail("WGSL has no such parameter type", &argument);
-+    os << ";\n";
-+  }
++  for (const Read &read : reads)
++    os << "  let " << read.name << " = "
++       << parameter(read.type, read.at, *read.argument) << ";\n";
 +
 +  unsigned number = 0;
 +  for (const BasicBlock &block : F) {
@@ -1630,8 +1741,10 @@ index 0000000..a5377b2
 +    return buffer;
 +  }
 +
-+  ErrorOr<BufferRef> emitObject(llvm::Module &, EmitContext &) const override {
-+    return Error("a WebGPU kernel is WGSL text and has no object file");
++  /// A WebGPU kernel's object is its WGSL, which libmojo-gpu loads.
++  ErrorOr<BufferRef> emitObject(llvm::Module &module,
++                                EmitContext &context) const override {
++    return emitAssembly(module, context);
 +  }
 +
 +  ErrorOr<BufferRef> createArchive(llvm::MutableArrayRef<BufferRef>,
@@ -1731,10 +1844,10 @@ index 0000000..83e9bf3
 +} // namespace M::KGEN
 diff --git a/Mojo/lib/Target/Dolly/DollyTraits.h b/Mojo/lib/Target/Dolly/DollyTraits.h
 new file mode 100644
-index 0000000..c63da5f
+index 0000000..5a5aa39
 --- /dev/null
 +++ b/Mojo/lib/Target/Dolly/DollyTraits.h
-@@ -0,0 +1,76 @@
+@@ -0,0 +1,84 @@
 +//===----------------------------------------------------------------------===//
 +// Added for Dolly, a POSIX-like userspace for wasm64 in the browser.
 +//
@@ -1775,6 +1888,10 @@ index 0000000..c63da5f
 +  llvm::StringRef getAsmExtension() const override { return ".s"; }
 +  llvm::StringRef getLLVMExtension() const override { return ".ll"; }
 +  llvm::StringRef getObjectExtension() const override { return ".o"; }
++  llvm::StringRef getBitcodeExtension() const override { return ".bc"; }
++  llvm::ArrayRef<EmissionKind> supportedEmissionKinds() const override {
++    return commonEmissionKinds();
++  }
 +
 +  static const DollyTraits &get();
 +
@@ -1801,6 +1918,10 @@ index 0000000..c63da5f
 +  llvm::StringRef getAsmExtension() const override { return ".wgsl"; }
 +  llvm::StringRef getLLVMExtension() const override { return ".webgpu.ll"; }
 +  llvm::StringRef getObjectExtension() const override { return ".wgsl"; }
++  llvm::StringRef getBitcodeExtension() const override { return ".webgpu.bc"; }
++  llvm::ArrayRef<EmissionKind> supportedEmissionKinds() const override {
++    return commonEmissionKinds();
++  }
 +
 +  static const WebGPUTraits &get();
 +
@@ -1812,10 +1933,10 @@ index 0000000..c63da5f
 +
 +#endif // KGEN_TARGET_DOLLY_DOLLYTRAITS_H
 diff --git a/Support/include/Support/MDialect/MAttrs.td b/Support/include/Support/MDialect/MAttrs.td
-index b720fd1..fa62243 100644
+index a0bd9bd..8044a57 100644
 --- a/Support/include/Support/MDialect/MAttrs.td
 +++ b/Support/include/Support/MDialect/MAttrs.td
-@@ -391,6 +391,10 @@ def M_TargetInfoAttr : MAttr<"TargetInfo", "target"> {
+@@ -392,6 +392,10 @@ def M_TargetInfoAttr : MAttr<"TargetInfo", "target"> {
  
      /// Returns the operating system for the triple.
      StringRef getOS() const {
@@ -1827,7 +1948,7 @@ index b720fd1..fa62243 100644
      }
  
 diff --git a/Support/lib/MArchTarget/MArchTargetMinimal.cpp b/Support/lib/MArchTarget/MArchTargetMinimal.cpp
-index a96d1af..0a5eea9 100644
+index a96d1af..d119bd2 100644
 --- a/Support/lib/MArchTarget/MArchTargetMinimal.cpp
 +++ b/Support/lib/MArchTarget/MArchTargetMinimal.cpp
 @@ -78,8 +78,10 @@ M::getFeaturesFromClang(std::shared_ptr<clang::TargetOptions> opts,
@@ -1842,17 +1963,19 @@ index a96d1af..0a5eea9 100644
      std::vector<std::string> updatedFeaturesVec;
      auto exts = cpuInfo->DefaultExtensions;
      std::vector<StringRef> cpuFeats;
-@@ -115,6 +117,16 @@ M::getFeaturesFromClang(std::shared_ptr<clang::TargetOptions> opts,
+@@ -115,6 +117,18 @@ M::getFeaturesFromClang(std::shared_ptr<clang::TargetOptions> opts,
        features.emplace_back(feature.drop_front());
    }
  
 +  // Every object of Dolly's C compiler has the first two beyond the generic
 +  // CPU: a process shares its memory with its threads, and its C++ unwinds.
-+  // Mojo's coroutines resume through calls that must be tail calls, which
-+  // every browser with 64-bit memories has.
++  // Mojo's coroutines resume through calls that must be tail calls, and its
++  // SIMD types are 128-bit vectors, which every browser with 64-bit memories
++  // has.
 +  if (llvm::Triple(opts->Triple).getOSName() == "dolly") {
 +    features.emplace_back("atomics");
 +    features.emplace_back("exception-handling");
++    features.emplace_back("simd128");
 +    features.emplace_back("tail-call");
 +  }
 +
@@ -1860,10 +1983,10 @@ index a96d1af..0a5eea9 100644
    // The per-architecture blocks above append what clang already resolved, so a
    // CPU's base ISA can appear twice.
 diff --git a/bazel/public-patches/llvm_project.bzl b/bazel/public-patches/llvm_project.bzl
-index f431143..24b9531 100644
+index 9c3acf5..b117c73 100644
 --- a/bazel/public-patches/llvm_project.bzl
 +++ b/bazel/public-patches/llvm_project.bzl
-@@ -5,6 +5,7 @@ load("@llvm-raw//utils/bazel:configure.bzl", _llvm_configure = "llvm_configure")
+@@ -38,6 +38,7 @@ _linux_uapi_stub = repository_rule(implementation = _linux_uapi_stub_impl)
  BACKENDS = [
      "AArch64",
      "RISCV",

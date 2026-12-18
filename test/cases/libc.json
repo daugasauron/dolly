@@ -24,6 +24,11 @@
     { "script": "timeout 30 ./files", "status": 0 },
     { "script": "timeout 30 ./mappings", "status": 0 },
     { "script": "timeout 30 ./memory", "status": 0 },
-    { "script": "timeout 60 ./vfork", "status": 0 }
+    { "script": "timeout 60 ./vfork", "status": 0 },
+    {
+      "why": "A call the contract has not fails with ENOSYS: sched_getcpu, which DuckDB's scheduler calls.",
+      "script": "printf '#define _GNU_SOURCE\\n#include <errno.h>\\n#include <sched.h>\\nint main(void) { return !(sched_getcpu() == -1 && errno == ENOSYS); }\\n' > getcpu.c && cc getcpu.c -o getcpu && ./getcpu",
+      "status": 0
+    }
   ]
 }

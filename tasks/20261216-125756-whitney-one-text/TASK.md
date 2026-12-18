@@ -1,6 +1,6 @@
 # One palette and one glyph path: cher's text.c and colours onto whitney's
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 400
 - TAGS: whitney,cher,aretha,cleanup
 
@@ -46,3 +46,7 @@ and cher each own one thing).
 One file draws glyphs and one names the colours; `grep -rn 'stbtt_\|0xff[0-9a-f]\{6\}' demos/cher`
 finds nothing outside tests (case ignored); cher's browser tests pass in both browsers with the titles and the
 bar's text in whitney's font.
+
+## Closed (18 December 2026, 18:59)
+
+Not done: cher's text.c and palette stay beside whitney's; one glyph path waits for whitney as a package.

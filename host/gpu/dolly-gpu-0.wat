@@ -20,6 +20,7 @@
   (global (export "DOLLY_GPU_INFO") i32 (i32.const 6))
   (global (export "DOLLY_GPU_CAPABILITIES") i32 (i32.const 7))
   (global (export "DOLLY_GPU_SHOW") i32 (i32.const 9))
+  (global (export "DOLLY_GPU_SHOW_NEWEST") i32 (i32.const 2))
   (global (export "DOLLY_GPU_MAX_BINDINGS") i32 (i32.const 16))
   (global (export "DOLLY_GPU_MAX_COMMANDS") i32 (i32.const 1024))
   (global (export "DOLLY_GPU_FEATURE_LARGE_BATCH") i32 (i32.const 128))
@@ -94,6 +95,8 @@
   (global (export "DOLLY_GPU_SET_STENCIL_REFERENCE") i32 (i32.const 52))
   (global (export "DOLLY_GPU_DISPATCH") i32 (i32.const 53))
   (global (export "DOLLY_GPU_DISPATCH_INDIRECT") i32 (i32.const 54))
+  (global (export "DOLLY_GPU_IMPORT") i32 (i32.const 55))
+  (global (export "DOLLY_GPU_MAX_IMPORTS") i32 (i32.const 64))
 
   ;; A device leased per process: each call is a packet, a
   ;; dolly_device_header (runtime.h) and the body below, answered in a
@@ -195,7 +198,10 @@
   ;; after submit. No shader-selected network, host images or canvas handles.
   ;; SHOW[8]: u32 shown,reserved. An offscreen surface's frames go to the page while
   ;; shown is 1, as an open surface's do, over the display (its program's window
-  ;; covers the screen); none are kept for READ then. 0 keeps them again. EINVAL
+  ;; covers the screen); none are kept for READ then. 0 keeps them again. Shown
+  ;; SHOW_NEWEST (2), each present is done at the page's next frame with all before
+  ;; it, not one a page frame: a program that paces itself (a window manager) may
+  ;; present faster than the page shows, the page showing the newest. EINVAL
   ;; for a scope without an offscreen surface. Scope close and process exit end it.
   ;; WAIT body empty: queue completion, not packet admission. READ body: u64
   ;; mapped_buffer,relative_offset,bytes<=262144; buffer 0 is an offscreen
@@ -322,7 +328,11 @@
   ;; base_vertex; u32 first_instance,reserved. DRAW_INDIRECT[24],
   ;; DRAW_INDEXED_INDIRECT[24], DISPATCH_INDIRECT[24]: u64 buffer,offset.
   ;; SET_BLEND_CONSTANT[24]: f32 rgba. SET_STENCIL_REFERENCE[16]: u32
-  ;; reference,reserved. DISPATCH[24]: u32 x,y,z,reserved.
+  ;; reference,reserved. DISPATCH[24]: u32 x,y,z,reserved. IMPORT[32]: u64
+  ;; id,handle,bytes: the scope's object id is the buffer HANDLE names, another
+  ;; live scope's of this device (scope << 32 | buffer, a window's surface): the
+  ;; same buffer, at least bytes long, counted once until its last holder releases
+  ;; it or closes; at most MAX_IMPORTS a scope (ENOSPC), EBADF for another handle.
   ;; LIMITS body empty, 280-byte reply: u64 features, then u64 each:
   ;; maxTextureDimension1D,2D,3D,maxTextureArrayLayers,maxBindGroups,
   ;; maxBindingsPerBindGroup,maxDynamicUniformBuffersPerPipelineLayout,

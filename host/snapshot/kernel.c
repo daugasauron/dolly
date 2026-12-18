@@ -3,7 +3,6 @@
 #include "session-records.h"
 
 #include <dirent.h>
-#include <emscripten/atomic.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
@@ -575,8 +574,7 @@ static void finish_transfer(int outcome) {
                         memory_order_relaxed);
   atomic_store_explicit(&session_mailbox.completed_sequence, transfer.request,
                         memory_order_release);
-  emscripten_atomic_notify((void *)&session_mailbox.completed_sequence,
-                           EMSCRIPTEN_NOTIFY_ALL_WAITERS);
+  dolly_kernel_notify(&session_mailbox.completed_sequence);
 }
 
 static void publish_chunk(void) {
@@ -590,8 +588,7 @@ static void publish_chunk(void) {
                         memory_order_relaxed);
   atomic_store_explicit(&session_mailbox.chunk_sequence, ++transfer.sequence,
                         memory_order_release);
-  emscripten_atomic_notify((void *)&session_mailbox.chunk_sequence,
-                           EMSCRIPTEN_NOTIFY_ALL_WAITERS);
+  dolly_kernel_notify(&session_mailbox.chunk_sequence);
   transfer.deadline = monotonic_milliseconds() + 30000;
 }
 

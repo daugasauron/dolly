@@ -4,6 +4,46 @@
 - PRIORITY: 560
 - TAGS: core,seed,host-modules,build
 
+## Next batch (18 December 2026, 21:18)
+
+Not in the core round of 18 December (started 21:16 on main 033a15ef1): fix/seed-module-headers was
+not merged with main since 17 December, and tonight's aretha.h change (MOTION and CAPTURE, the
+evening round) changes the digest its step 3 generates (aretha-abi.h). It leads the next batch, with
+tina-library, terminal-at-open (feature/terminal-at-open, work/seed-headers: its state in
+tasks/20261216-125756-module-free-bases) and cmake-pthread: merge main into it, then its "Check before the
+round" again (build:runtime twice, the byte-identical images, the seed test), then step 4 and 5.
+
+Merged ahead (21:22), git only, nothing built: main into fix/seed-module-headers (93803eb15, work/
+seed-module-headers; aretha-abi.h regenerated for tonight's aretha.h: digest f6b3189b, abi.mjs gains
+MOTION and CAPTURE; pins 1970e95b3), and that into feature/terminal-at-open (1f5508406, work/
+seed-headers: main's recipes, each image's `INSTALL /Dollyfile-display` dropped as the branch drops
+it, cher-cpu's too; the import line of build-system-snapshot.mjs combined; dollyfile-graph,
+host-modules and tina tests pass). tina-library's port is its task's (not merged: it needs this seed).
+
+## State (17 December 2026, 05:22)
+
+Steps 1 and 2 done on fix/seed-module-headers (off round/seed-10 at 7980383f4), checked as "Check
+before the round" asks, in work/seed-headers (evidence-2026-12-16/seed-headers-build.log):
+- The set, read from the sources: the libc port, mimalloc and the clients the seed builds
+  (libc/runtime.c, http's and dso's clients and ffi.c, threads@0's) include, with what those
+  headers include, 14 `<dolly/…>` headers: build/seed-include's less image-abi.h, plus threads.h and
+  threads-abi.h. libc/prepare.sh copies build/seed-include's (13) and threads@0's two.
+- `build:runtime`: image inputs b75c8f5d (round 16) → e8ee7749, once; the seed holds 15 headers
+  under /usr/src/libc/dolly-include/dolly/ (was 40). host/display/display.h touched: image inputs
+  still e8ee7749.
+- Built on the new seed: system-build, make, zlib, curl, cc, git-http, each BYTE-IDENTICAL to the
+  round's build of it on the 40-header seed: the dropped headers were never compiled against.
+- The seed test (test/dolly.artifacts.mjs) asserts that the libc's tree holds a module's header only
+  if the module has no package, threads@0's aside: it fails on round 16's seed (display.h) and
+  passes on this one.
+Step 3 done too (the commit after): host/aretha/module.json's `headers` are aretha.h and the generated
+aretha-abi.h (DOLLY_ARETHA_ABI_DIGEST, aretha.h's sha256), libdolly-aretha takes both, `tools` is
+gone; build:runtime's image inputs stay e8ee7749; host-modules, the seed test and the graph tests
+pass; test:source 487/488 (the one, dolly-docs' docs/kernel.md pin, is round/seed-10's own after
+the aretha merge and goes with its images stage). Left: step 4 (http's package; dso's decision),
+step 5's sentences, and aretha's program record (aretha-header's last section); then the next core
+round.
+
 ## State (16 December 2026, 22:03)
 
 Found on 16 December while planning `tasks/20261216-124202-modular-host-modules`; not started. It

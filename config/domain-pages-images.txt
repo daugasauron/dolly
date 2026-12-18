@@ -154,4 +154,15 @@ tesseract
 typst
 noto-sans-jp
 pi-pane
-windows-build
+sendmail
+cher-build
+mojo-terminal
+whitney-fonts
+draco
+kernel
+whitney
+imgui-whitney
+ladybird-whitney
+adele
+enya
+cher-session

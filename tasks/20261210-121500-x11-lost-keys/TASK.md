@@ -1,6 +1,6 @@
 # X desktop: the first key after a click that moves focus is lost, and keys typed while Ghostty starts
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 260
 - TAGS: bug,x11,desktop,input
 
@@ -85,3 +85,7 @@ windows: one process, the manager, orders a press, the focus change and the keys
 - No key is lost after a focus-changing click, or while a terminal starts. Keys typed before a
   window can take them either reach it or go where Linux's X would send them, never nowhere.
 - The test passes 10 of 10 alone per browser.
+
+## Closed (18 December 2026, 18:59)
+
+Not done: the X desktop is not the owner's environment (no X: aretha and cher).

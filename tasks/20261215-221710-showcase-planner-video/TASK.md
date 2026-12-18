@@ -1,6 +1,6 @@
 # The home planner's demo video into the next demo round
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 400
 - TAGS: demos,video,home-planner,release
 
@@ -13,3 +13,7 @@ Nothing of the owner's own apartment is in it.
 
 Done when: the video is on the demos page of the next published version (or added to a published version's
 page by the published-video exception), with its caption.
+
+## Closed (18 December 2026, 18:59)
+
+Not done: no demo video round is planned; the home planner's own agent keeps the project.

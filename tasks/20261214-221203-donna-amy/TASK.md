@@ -1,6 +1,6 @@
 # Donna: amy doesn't work in the native app, so installing anything fails
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 430
 - TAGS: bug,donna,packages,0.1.11
 
@@ -59,3 +59,7 @@ Evidence: `work/evidence-2026-12-15/donna-amy/`.
   (`desktop-2.png`, `desktop-3.png`). Without `--packages` amy says the published site has no
   index until 0.1.11 is published (`default-unpublished.log`). No Wayland compositor here: the
   Wayland window is untested.
+
+## Closed (18 December 2026, 18:59)
+
+Not done: Donna is not a focus (the owner, 3 December).

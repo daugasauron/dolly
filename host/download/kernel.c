@@ -4,7 +4,6 @@
 
 #include <dolly/download.h>
 #include <dolly/process.h>
-#include <emscripten/emscripten.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>

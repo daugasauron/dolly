@@ -46,6 +46,18 @@ int main(void)
 	CHECK(entries("sub") == 2);
 	CHECK(chmod("sub/b", 0600) == 0 && chown("sub/b", 0, 0) == 0);
 	CHECK(chmod("sub/missing", 0600) == -1 && errno == ENOENT);
+	/* Names as Linux resolves them: no dot renamed, a slash after a file, a link and a slash
+	 * removing no directory, and a file made where a dangling link points. */
+	CHECK(rename("sub/.", "other") == -1 && errno == EINVAL);
+	CHECK(rename("sub", "sub/inside") == -1 && errno == EINVAL);
+	CHECK(stat("sub/b/", &status) == -1 && errno == ENOTDIR);
+	CHECK(symlink("sub", "link") == 0 && stat("link/", &status) == 0 && S_ISDIR(status.st_mode));
+	CHECK(rmdir("link/") == -1 && errno == ENOTDIR && unlink("link") == 0);
+	CHECK(symlink("made", "sub/dangling") == 0);
+	file = open("sub/dangling", O_WRONLY | O_CREAT, 0644);
+	CHECK(file >= 0 && close(file) == 0 && access("sub/made", F_OK) == 0);
+	CHECK(open("sub/dangling", O_WRONLY | O_CREAT | O_EXCL, 0644) == -1 && errno == EEXIST);
+	CHECK(unlink("sub/dangling") == 0 && unlink("sub/made") == 0);
 
 	int handle = open("sub", O_RDONLY | O_DIRECTORY);
 	CHECK(handle >= 0);

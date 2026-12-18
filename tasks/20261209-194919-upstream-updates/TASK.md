@@ -1,6 +1,6 @@
 # Every upstream program at its latest version, unless a pin has a real reason
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 285
 - TAGS: upstreams,ports,0.1.11
 
@@ -13,6 +13,15 @@ vendor/i18n-embed-fl-0.9.4 (fl!'s HashMap order), and Codex 0.175.0 vendors 0.10
 to 0.10.1 unchanged (offset 5); the version is 0.10.1 since 5b672987c, on upgrades/step5-on-11p.
 Unverified: no phase 2 build or test ran. Step 4 is in the round; step 5 is the next round's, rebased
 on this one's result (phase 2 then about 3 h on the hugebuild slot, the tests about 1 h).
+
+## The three the owner named, rechecked (17 December 2026, 06:01)
+
+- Pi: pinned 1.8.0 (`pi-coding-agent@1.8.0`); npm has 1.10.0 (11 December).
+- Codex: step 5 moves it to 0.175.0 (next core round); upstream's latest is rust-v0.178.0
+  (15 December). Take 0.178.0 in step 5's rebase if its vendored crates stage as 0.175.0's do.
+- Ladybird: pinned 48f845b3b, a commit of 14 June 2026; master is eeef4be3a (16 December), six months
+  on. Its update goes with tasks/20261216-122005-ladybird-on-whitney (UI/Gtk, the frontend's model,
+  is upstream's of 2026: read at the pin, it is there).
 
 ## For the owner: steps 4 and 5 as one core round (lane A, 15 December 2026)
 
@@ -132,3 +141,7 @@ rust-v0.175.0), Ladybird (commit 48f845b3b4c2; upstream 2026.50.0, 8 December).
 | Upstream | Pinned | Latest | Verdict |
 | --- | --- | --- | --- |
 | Pi (`@earendil-works/pi-coding-agent`, with pi-agent-core and pi-ai) | 1.0.3 | 1.8.0 (npm, 3 December) | Updated on `feature/pi-audit-2` (f0976f30d): `package.json` and the lock, `demos/pi/Dollyfile-pi`. It needed two things of Janis, `readline/promises` and `FileHandle.createReadStream` (Pi's read tool); then `demos/pi/test` 6 of 6 in Chrome and Firefox, and Pi on the desktop ran the Opus re-check of the pi-fable-audit task. Its catalog knows claude-fable-5-2 and claude-opus-5-5. Its npm tree (the inventory's 120 rows) is the lock's for 1.8.0. |
+
+## Closed (18 December 2026, 18:59)
+
+Not done as a whole: the table above is the state; each update now goes with the change that needs it.

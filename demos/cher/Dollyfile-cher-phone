@@ -1,0 +1,45 @@
+DOLLY 8
+APPLICATION cher-phone
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST audio@0
+REQUIRES HOST touch@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST gpu@0
+REQUIRES HOST threads@0
+REQUIRES HOST aretha@0
+
+# phone-shell, a phone's window manager over /dev/win (demos/cher), with the same programs
+# as cher's as its apps: a tile starts each, a swipe up from the bottom goes home or, longer, to
+# the switcher, one in from a side is the app's back.
+INSTALL /Dollyfile-core 05287b61b25d6e46ab1faf80110a0b6ff4e0ca37f62580c9dcd21b7bdfe4822f
+INSTALL /Dollyfile-posix 598b8c267734a26eb9d5c7212b4a058f7e56b807fdec2e33362bd059675cc82a
+INSTALL /Dollyfile-display 3d87c47fba7b89cba3a9d291fea83bb42747e0f78fa05275df0dc74e43d36970
+INSTALL /demos/cher/Dollyfile-cher-build 25fae46bd88a10bf120e3cc9be02f8ad1c24159e4e9f69bbb557ba37da1dd6ba
+INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 7ec9ed606719ca631a963160e6e1ff8ac41a4660d605306daeff67feac9d4486
+INSTALL /demos/whitney/Dollyfile-whitney-fonts 55ca7d5d95460c0d7c47f0a5ea5e9d5f7585e71a3ccf4b3fcfb6fb8e36fb1ef1
+INSTALL /demos/sdl2/Dollyfile-imgui-sdl2 b413b96402680822dfccb2b33bd1a3279b2dcf9cba4584cfc10ea93c0754d393
+INSTALL /demos/fingers/Dollyfile-fingers-build 10a0890fb4d1885c90a7efa7829c5408b875525d54132f81aa9ba78a1cfbd2d2
+INSTALL /demos/sdl2/Dollyfile-gpu-window 52b02fde28d12ea79a33a0b5e80707b5fa518dee9d04c081801e2d5a7c251a61
+INSTALL /demos/x11/Dollyfile-xorg-server 4f541cc94c78bc4c825cc9f1426bfa26b88bdd8d004ac9a9fd06082f661b4c31
+INSTALL /demos/x11/Dollyfile-xterm 3a7f8b87e2f8cde7e17eaa867831ef18895ce2a3c7ef8705255223011fc0fcd1
+INSTALL /demos/x11/Dollyfile-xeyes 7cd2f96ea4cc28812c2043013ceedab8acc29276ca35ce28a6eb615c738328df
+# The X server with xterm and xeyes inside it, one command for one tile, upright as the phone is.
+FILE /usr/bin/x-terminal
+    #!/bin/slop
+    Xsdl :0 -screen 540x1000 -nolock -dumbSched -s 0 2> /tmp/xsdl.log &
+    until test -e /tmp/.X11-unix/X0; do sleep 0.1; done
+    export DISPLAY=:0
+    xeyes -geometry 160x120-0-0 &
+    xterm -geometry 52x40+0+0
+FILE /etc/dolly/init.slop
+    export DOLLY_WINDOWS=/dev/win
+    phone-shell -home launcher &
+    manager=$!
+    launcher terminal imgui-demo fingers 'gpu-window 86400' x-terminal &
+    wait $manager
+    printf '\nDolly: phone-shell has ended; this is the recovery Slop shell.\n'
+    /bin/foreground -i /bin/slop
+
+ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop

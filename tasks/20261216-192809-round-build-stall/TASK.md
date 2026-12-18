@@ -36,3 +36,13 @@ too short a window do not), and the sampler copied into a harness with a 30 s wi
 `sleep` child was ended after 40 s with 0.00 s of CPU and its whole tree killed; a spinning one
 (55 s of CPU in 60 s) was left running. zsh's case (2 % of a core, 1 h 44 min) would have ended
 after 20 min. The other half, a missing test, is fs-check's mode assertion (ee59be6fa).
+
+## A regression, fixed (17 December 2026, 05:48)
+
+The first merge (42d5745c0) declared the time of last output as `output`, which shadowed
+`runSnapshotBuild`'s parameter of that name (the snapshot path) in the scope where the build is
+spawned: every image build on main failed at once ("Cannot access 'output' before initialization"),
+found by the next real build (sendmail's, 05:47). The harness had copied the sampler, not the
+function. Fixed in fix/stall-watchdog-shadow (68a105594, merged 0f1c055c6). Round 16's tree runs its
+own scripts and never had it. Lesson: a change to the build runner is checked with a real image build,
+not only a copy of the changed lines.

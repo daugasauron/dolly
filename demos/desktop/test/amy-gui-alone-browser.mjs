@@ -1,10 +1,11 @@
 // amy-gui without an X server: the build the desktop runs as a window draws
-// its list on Dolly's display. Usage: node demos/desktop/test/amy-gui-alone-browser.mjs
+// its list on Dolly's display, with the categories' icons the desktop and cher
+// install. Usage: node demos/desktop/test/amy-gui-alone-browser.mjs
 import { browsers } from "../../browsers.mjs";
 import { demoTest, installProbe, waitForDisplay } from "../../browser.mjs";
 
 for (const browser of browsers) await demoTest("amy-gui alone", { browser, image: "amy-gui", timeout: 600_000 }, async ({ open }) => {
-  const { page, start } = await open(await installProbe("amy", "amy-gui"));
+  const { page, start } = await open(await installProbe("amy", "amy-gui", "amy-categories"));
   start("amy-gui");
   // Package names in the text's colour, on the page's ground.
   await waitForDisplay(page, () => {

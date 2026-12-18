@@ -1,6 +1,6 @@
 # tina.h: the C side of tina over aretha@0's header, for launcher, bar and whitney.h; Mojo's tina pinned to it
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 580
 - TAGS: tina,aretha,whitney,cher,overnight
 
@@ -102,3 +102,12 @@ the bindings have no C ABI": that sentence goes.
 - launcher and bar hold no open sequence of their own; `demos/cher/win.h` is gone.
 - The pin test fails when a number or a field is changed on one side.
 - The tests above pass in both browsers; the kernel pin and the image inputs are the header task's.
+
+## Closed (18 December 2026, 06:23)
+
+The core round's verdict passed on 8167f3756 (04:59), every image rebuilt with tina.h and aretha@0's
+kernel; merged into main --no-ff (ede63fca2), cher's branch onto it (33199c69f). On main: the Done
+line's grep finds only the allowed kinds (comments, session exports, man pages, tests' session
+commands, spaces.c, windows.mojo); demos/cher/win.h is gone. tina.test.mjs, cher, workspaces,
+spaces, nest, phone-shell, surface, sdl-cher, whitney's c-window and imgui passed in both browsers on
+the merge's images (work/night-2026-12-09/cher-tests.log).

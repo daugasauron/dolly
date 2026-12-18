@@ -59,6 +59,12 @@ int main(void)
 	CHECK(open("data", O_RDONLY | O_DIRECTORY) == -1 && errno == ENOTDIR);
 	CHECK(stat("data/x", &status) == -1 && errno == ENOTDIR);
 	CHECK(open("data", O_WRONLY | O_APPEND) >= 0);
+	/* O_TRUNC marks the modification time; a descriptor only for reading truncates nothing. */
+	const struct timespec old[2] = {{1000, 0}, {1000, 0}};
+	CHECK(utimensat(AT_FDCWD, "data", old, 0) == 0);
+	const int emptied = open("data", O_WRONLY | O_TRUNC), reading = open("data", O_RDONLY);
+	CHECK(emptied >= 0 && fstat(emptied, &status) == 0 && status.st_size == 0 && status.st_mtim.tv_sec > 1000);
+	CHECK(reading >= 0 && ftruncate(reading, 10) == -1 && errno == EINVAL);
 	CHECK(unlink("data") == 0 && chdir("/") == 0 && rmdir(directory) == 0);
 	return failures != 0;
 }

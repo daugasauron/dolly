@@ -4,7 +4,18 @@
 - PRIORITY: 200
 - TAGS: demo,design,gpu,agents
 
-## State (15 December 2026, 23:30): version 1
+## State (16 December 2026, 20:15): version 1.2 served
+
+Version 1.2 (feature/home-planner-next; the eraser takes what it sweeps between events, four of
+IKEA's models carried by the package, the draco package) passed its series: the browser test 10 of
+10 in Chromium (356 to 417 s, peak 3.7 GB) and 10 of 10 in Firefox (326 to 351 s, peak 4.2 GB), no
+boot runaway (work/home-planner-test build/hp-v12x); draco's package test 10 of 10, both browsers
+(build/draco-x). draco's case first failed: the image's grep is a text tool and stops a line at its
+first NUL, so it never saw the .glb's JSON; the case reads it through strings (a1aff2f5c). Swapped
+into 9081 at 20:10 (build/hp-swap.sh); /home/ booted in 24 s, /demo/ in 12 s. It goes into the core
+round of 16 December.
+
+## Earlier state (15 December 2026, 23:30): version 1
 
 The owner accepted feature/home-planner 7a9a98243 as version 1, the one to merge (15 December): the
 app and its packages, the example plan, no one's home. Its 10-run series per browser made the test's
@@ -65,6 +76,38 @@ Known not to, in version 1:
 
 The worktrees: feature/home-planner is checked out in work/home-planner, which serves; builds and
 tests happen in work/home-planner-test (feature/home-planner-next), fast-forwarded into it.
+
+## The 3D view froze while Blender rendered (found 16 December)
+
+The video agent saw the app freeze during a render (15 December). The page showed no new frame from
+Cycles' start until Blender quit: 40 to 48 s of a 64-sample render, longer with `-t 1`. Godot did not
+stop. Its presents went on at about 60 a second, but the page hid them.
+
+The cause is Blender's port (demos/blender/webgpu/wgpu_backend.cc), not the core. Its first GPU
+context opens the gpu@0 scope, and an offscreen one opened it with a 64 by 64 surface. A background
+render takes such a context: the compositor's device is the GPU in a factory startup, and Blender
+enables the context before the engine runs. The kernel admits a descendant's surface over its
+parent's (host/gpu/kernel.c), and Blender descends from the app. So the page showed Blender's empty
+surface over Godot's until Blender closed it.
+
+The measurements, on :153 with a debug log in the GPU Worker (not committed):
+- Godot's scope opens 64 by 64 at boot. Blender's scope opens 0 by 0 (its probe), then 64 by 64
+  12 s into the command, and the surfaces become [Godot, Blender].
+- Godot's presents then counted hidden, 53 to 60 a second, until Blender closed at the end.
+- With the Worker taking Blender's 64 by 64 as no surface, the same render left at most 1 s without
+  a frame: Cycles 39.8 s, the picture written.
+- Bisecting render.py ruled out the scene's parts: each stage cut before `bpy.ops.render.render`
+  left the frames at 28 to 46 a second.
+
+The Chrome trace across the stall is a cut of the page's, the GPU Worker's and Godot's threads:
+work/home-planner-test/build/freeze-1-stall.json.gz. In it CrGpuMain's WebGPU calls drop from about
+2,000 to about 540 a second, while the Worker keeps 120 animation frames a second.
+
+The fix, in v1.1 (d580b829d): an offscreen context opens the scope without a surface. With it
+the test's draft render went at most 0.4 s (Chromium) and 0.6 s (Firefox) without a frame
+(16 December, 05:00 to 05:12, build/hp-v11-c and hp-v11-f). A window's context is still the
+first in an interface session, so its surface keeps the window's size. The test now asserts that
+frames reach the page all through the draft render (at most 5 s without one).
 
 ## The owner (10 December 2026, about 22:00)
 

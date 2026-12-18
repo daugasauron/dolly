@@ -16,18 +16,18 @@ REQUIRES HOST upload@0
 # showing it: Pi's own /login shows a key as it is typed. models.json sends
 # Claude on OpenRouter over chat completions (openrouter-claude.mjs): the
 # Messages API's headers do not pass OpenRouter's CORS answer.
-INSTALL /demos/pi/Dollyfile-pi 05e5d86ce16578d046dd0ae70874735f3efef64f355bde95000ff01cbb1df81a
-INSTALL /demos/closed-source-agent/Dollyfile-secretenv 82ef028e025033f84a2977998508c85182d276bef0558b69c5440e0f8c7ad816
-INSTALL /Dollyfile-html f7d2348160ad5bd94a936833ff6a5ccd5d7d810a041ef609ec7a1120d7dcd64e
-INSTALL /Dollyfile-transfer 75b72bfc2c3a48660d87883a6c530dab786921697e32fc8253ce58ff1f9d713a
-INSTALL /Dollyfile-dolly-docs 8fd58f47789f5b1372987a1c65a332b1f7339b010457dfcf126b985e0ba12194
+INSTALL /demos/pi/Dollyfile-pi 4a9595a0aba91366cafb1a119c09c00c600cd9b2312928b34c443152b3af2f58
+INSTALL /demos/closed-source-agent/Dollyfile-secretenv cf045fb7f7654f9e2025637050bde47cc73eabc16c8caf4e9b5d2133b4c32a4b
+INSTALL /Dollyfile-html 69e02dda2b416cba620f0dc64846e831a258fa7c681cbb5cf3adbe2d11b0ae77
+INSTALL /Dollyfile-transfer 8ea9999ba98c6a0d10d5359435568fc94ac0bea04ac4eebacf76bf81546b38e1
+INSTALL /Dollyfile-dolly-docs 211c13cad5c38fe7981ca4350da03e03a72d8ea8f152840f5b603fb262b241fc
 
 SOURCE /dist/static/default/pi/dolly-tools.js                    c2f856c7df5bfe580c345310cb6f6dc481d8bf94c3aeec6af9672b42d411dc1b /home/dolly/.pi/agent/extensions/dolly-tools.js
 SOURCE /dist/static/default/pi/ask-user.js                       aea9f9f4bbddd68d759d31d36fac3e5eac3079aeb94c181add468cc23e81c3b3 /home/dolly/.pi/agent/extensions/ask-user.js
 SOURCE /dist/static/default/pi/SYSTEM.md                         6c56ad9e7d82b3bb118445a7b50b3a97c1178861f5bacce5856d6b71f56c7529 /home/dolly/.pi/agent/SYSTEM.md
 SOURCE /dist/static/default/pi/settings.json                     852b78af9b490d627858723c8b67f24e55e58d9f621ce4afbc7424b872917c1f /home/dolly/.pi/agent/settings.json
 SOURCE /dist/static/default/pi/dolly-theme.json                  ed4737d4339c7458fa46c6f351c8a619e762189c051206aef1a8840e1f288297 /home/dolly/.pi/agent/themes/dolly.json
-SOURCE /dist/static/default/pi/dolly-skill.md                    f08293892e956e421904915988f8c9dd55b8a3d211da8e247c7e479d876c3253 /home/dolly/.pi/agent/skills/dolly/SKILL.md
+SOURCE /dist/static/default/pi/dolly-skill.md                    6594b34df8ee7543f4a6e40d2ee95b2bf3ecd87d66e4f803f978e079679fd92c /home/dolly/.pi/agent/skills/dolly/SKILL.md
 SOURCE /dist/static/default/pi/models.json                        075f75448af5a366496b03c43c49b12bb7cafbf3e8276d9b1dd7c5f02a7812c2 /home/dolly/.pi/agent/models.json
 
 FILE /home/dolly/.pi/agent/extensions/dolly-tools.js

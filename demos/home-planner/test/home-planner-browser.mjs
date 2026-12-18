@@ -50,7 +50,8 @@ const OPEN = "Open my plan.", LIST = "What is in the plan?", FIX = "Fix what I m
   MADE = "Make a washing machine.", MINE = "Add the chair I may buy.", SEEN = "Make the sofa in my photos.",
   STAND = "Show me the room as I would stand in it.", PROCS = "Which programs run?",
   HOW = "How does the render light a room?", PAINT = "Paint the box green.", NOTCH = "Cut a corner off the box.",
-  OUTSIDE = "Show the house from outside.", DRAFT = "Render a quick picture of the living room.", PICK = "What would a click choose at";
+  OUTSIDE = "Show the house from outside.", DRAFT = "Render a quick picture of the living room.", PICK = "What would a click choose at",
+  SHOP = "Bring the shop's chair.";
 
 // A real model as a catalog's server has one: a glTF cube 80 cm wide standing on the floor, its
 // texture a magenta JPEG, each file pinned in the catalog by its SHA-256 (which the app checks).
@@ -86,11 +87,15 @@ function cubeModel() {
   // A floor material in the person's own catalog, which renders lay on floors: a colour photo alone,
   // orange, 1 m across.
   const floor = Buffer.from("/9j/4AAQSkZJRgABAgAAAQABAAD/2wBDAAgEBAQEBAUFBQUFBQYGBgYGBgYGBgYGBgYHBwcICAgHBwcGBgcHCAgICAkJCQgICAgJCQoKCgwMCwsODg4RERT/xABLAAEBAAAAAAAAAAAAAAAAAAAAAQEBAAAAAAAAAAAAAAAAAAAABxABAAAAAAAAAAAAAAAAAAAAABEBAAAAAAAAAAAAAAAAAAAAAP/AABEIAAgACAMBIgACEQADEQD/2gAMAwEAAhEDEQA/AKANi0//2Q==", "base64");
+  // A shop's model as IKEA's are: a cube whose mesh Draco compressed, its texture a green WebP.
+  const shop = Buffer.from("Z2xURgIAAADcBQAA2AQAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAiLCJnZW5lcmF0b3IiOiJkcmFjb19kZWNvZGVyIn0sInNjZW5lcyI6W3sibm9kZXMiOlswXX1dLCJzY2VuZSI6MCwibm9kZXMiOlt7Im5hbWUiOiJDdWJlIiwibWVzaCI6MH1dLCJtZXNoZXMiOlt7Im5hbWUiOiJDdWJlIiwicHJpbWl0aXZlcyI6W3siYXR0cmlidXRlcyI6eyJOT1JNQUwiOjIsIlBPU0lUSU9OIjoxLCJURVhDT09SRF8wIjozfSwiaW5kaWNlcyI6MCwibW9kZSI6NCwibWF0ZXJpYWwiOjAsImV4dGVuc2lvbnMiOnsiS0hSX2RyYWNvX21lc2hfY29tcHJlc3Npb24iOnsiYnVmZmVyVmlldyI6MCwiYXR0cmlidXRlcyI6eyJOT1JNQUwiOjAsIlBPU0lUSU9OIjoxLCJURVhDT09SRF8wIjoyfX19fV19XSwiYWNjZXNzb3JzIjpbeyJjb21wb25lbnRUeXBlIjo1MTIxLCJjb3VudCI6MzYsInR5cGUiOiJTQ0FMQVIifSx7ImNvbXBvbmVudFR5cGUiOjUxMjYsImNvdW50IjoyNCwibWF4IjpbMC4yNSwwLjI1LDAuMjVdLCJtaW4iOlstMC4yNSwtMC4yNSwtMC4yNV0sInR5cGUiOiJWRUMzIn0seyJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6MjQsInR5cGUiOiJWRUMzIn0seyJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6MjQsInR5cGUiOiJWRUMyIn1dLCJtYXRlcmlhbHMiOlt7InBick1ldGFsbGljUm91Z2huZXNzIjp7ImJhc2VDb2xvckZhY3RvciI6WzEsMSwxLDFdLCJtZXRhbGxpY0ZhY3RvciI6MCwicm91Z2huZXNzRmFjdG9yIjowLjUsImJhc2VDb2xvclRleHR1cmUiOnsiaW5kZXgiOjB9fSwiZW1pc3NpdmVGYWN0b3IiOlswLDAsMF0sImFscGhhTW9kZSI6Ik9QQVFVRSIsIm5hbWUiOiJHcmVlbiIsImRvdWJsZVNpZGVkIjp0cnVlfV0sImJ1ZmZlclZpZXdzIjpbeyJidWZmZXIiOjAsImJ5dGVPZmZzZXQiOjAsImJ5dGVMZW5ndGgiOjE5Mn0seyJidWZmZXIiOjAsImJ5dGVPZmZzZXQiOjE5MiwiYnl0ZUxlbmd0aCI6Mzh9XSwiYnVmZmVycyI6W3siYnl0ZUxlbmd0aCI6MjMyfV0sImV4dGVuc2lvbnNSZXF1aXJlZCI6WyJLSFJfZHJhY29fbWVzaF9jb21wcmVzc2lvbiIsIkVYVF90ZXh0dXJlX3dlYnAiXSwiZXh0ZW5zaW9uc1VzZWQiOlsiS0hSX2RyYWNvX21lc2hfY29tcHJlc3Npb24iLCJFWFRfdGV4dHVyZV93ZWJwIl0sImltYWdlcyI6W3siYnVmZmVyVmlldyI6MSwibWltZVR5cGUiOiJpbWFnZS93ZWJwIn1dLCJ0ZXh0dXJlcyI6W3siZXh0ZW5zaW9ucyI6eyJFWFRfdGV4dHVyZV93ZWJwIjp7InNvdXJjZSI6MH19fV196AAAAEJJTgBEUkFDTwICAQEAAAAIDAILAAADb7UUAQEQVQTXU/ZGnAQEedhZA/8AAAEBAAABAAEACQMAAQIBAwkCAAICAQEJAwAAAwEBAQADAwEYASgDAMCyMSKEAkAAAAAA/wcAAAAAgL4AAIC+AACAvgAAAD8LBQEBAAsDuS0lCRslCQTdsB+8AP4P4H8AECoADAAAAAECwEAAAAAA/wMAAAAAAD4AAAAAAACAPwoGAwEBAQEBQAEA/wAAAH8AAAD/AqFBCABSSUZGHgAAAFdFQlBWUDhMEQAAAC8HwAEAB1DggvSn/4GI6H8AAAAA", "base64");
   const catalog = JSON.stringify({ models: [{ id: "test_cube", name: "Test cube", category: "box", size: [80, 80, 80],
     licence: "CC0-1.0", author: "The test", source: "https://dl.polyhaven.org/file/test/", files: [...files].map(pinned) },
+  { id: "test_shop", name: "Test shop chair", category: "chair", size: [50, 50, 50], licence: "CC0-1.0", author: "The test",
+    source: "https://dl.polyhaven.org/file/test/", files: [pinned(["shop.glb", shop])] },
   { id: "test_floor", name: "Test floor", category: "material", use: "floor", size: [100, 100], licence: "CC0-1.0",
     author: "The test", source: "https://dl.polyhaven.org/file/test/", files: [{ ...pinned(["floor.jpg", floor]), map: "diff" }] }] });
-  return { files, catalog, served: new Map([...files, ["floor.jpg", floor]]) };
+  return { files, catalog, served: new Map([...files, ["floor.jpg", floor], ["shop.glb", shop]]) };
 }
 const MODEL = cubeModel();
 
@@ -144,7 +149,7 @@ const parts = content => typeof content === "string" ? [{ type: "text", text: co
 const textOf = content => parts(content).map(part => part.text ?? "").join("");
 const imagesOf = content => parts(content).filter(part => part.type === "image_url").map(part => part.image_url.url);
 const lastPrompt = payload => payload.messages.findLastIndex(message => message.role === "user" &&
-  [OPEN, LIST, FIX, REAL, MADE, MINE, SEEN, STAND, PROCS, HOW, PAINT, NOTCH, OUTSIDE, DRAFT, PICK].some(said => textOf(message.content).startsWith(said)));
+  [OPEN, LIST, FIX, REAL, MADE, MINE, SEEN, STAND, PROCS, HOW, PAINT, NOTCH, OUTSIDE, DRAFT, PICK, SHOP].some(said => textOf(message.content).startsWith(said)));
 const lastSaid = payload => textOf(payload.messages[lastPrompt(payload)]?.content ?? "");
 const toolResults = payload => payload.messages.slice(lastPrompt(payload) + 1).filter(message => message.role === "tool").map(message => textOf(message.content));
 
@@ -155,7 +160,8 @@ function next(payload) {
     : said.startsWith(LIST) ? [["bash", { command: "plan" }]]
     : said.startsWith(REAL) ? [["write", { path: "/home/dolly/items/catalog.json", content: MODEL.catalog }],
       ["bash", { command: "plan add item model=test_cube at=200,150" }]]
-    : said.startsWith(MADE) ? [["bash", { command: "plan add item model=washing_machine at=330,240 && models get washing_machine 60,60,85" }]]
+    : said.startsWith(SHOP) ? [["bash", { command: "models get test_shop; grep -c KHR_draco_mesh_compression /home/dolly/.cache/models/test_shop/shop.glb; grep -c EXT_texture_webp /home/dolly/.cache/models/test_shop/shop.glb; models get ikea_rosentorp; grep -c KHR_draco_mesh_compression /home/dolly/.cache/models/ikea_rosentorp/ikea/80569998-mini.glb" }]]
+    : said.startsWith(MADE) ? [["bash", { command: "plan add item model=washing_machine at=330,240 && models get washing_machine 60,60,85 && models get shutters 100,4,120" }]]
     : said.startsWith(MINE) ? [["bash", { command: "models add /home/dolly/plans/shop-chair.glb name=\"Shop chair\" category=chair size=80,80,80 && plan add item model=shop_chair at=90,220" }]]
     : said.startsWith(SEEN) ? [["bash", { command: "models make \"Green sofa\" kind=sofa size=200,90,80 colour=#30b040 material=fabric && plan add item model=green_sofa at=300,240" }]]
     : said.startsWith(STAND) ? [["bash", { command: "plan set w1 finish=#2060e0 && plan set w2 finish=#2060e0 && plan set w3 finish=#2060e0 && plan set w4 finish=#2060e0 && plan set o1 panels=6 && plan render from=40,270 to=330,60,40 quality=draft" }]]
@@ -706,7 +712,8 @@ for (const name of browsers) {
     await page.screenshot({ path: `build/home-planner-${name}-fixed.png` });
 
     // The eraser and Clear all: two strokes left of the room, the eraser drawn across one takes it
-    // and leaves the other; Clear all takes that one too.
+    // and leaves the other; Clear all takes that one too. The eraser crosses in one jump, as a quick
+    // hand's events come on a slow frame: what it sweeps between them counts.
     const strokeA = { x: 520, y: 140, width: 190, height: 20 }, strokeB = { x: 520, y: 300, width: 190, height: 20 };
     await page.mouse.click(pen.x, pen.y);
     await page.mouse.click(swatch(0).x, swatch(0).y);
@@ -721,7 +728,9 @@ for (const name of browsers) {
     await page.mouse.click(swatch(3).x, swatch(3).y);
     await page.mouse.move(615, 110);
     await page.mouse.down();
-    for (let step = 1; step <= 8; step++) { await page.mouse.move(615, 110 + step * 10); await sleep(20); }
+    await sleep(100);
+    await page.mouse.move(615, 190);
+    await sleep(100);
     await page.mouse.up();
     await sleep(500);
     const erasedA = (await count(strokeA, RED)).found, leftB = (await count(strokeB, RED)).found;
@@ -745,6 +754,12 @@ for (const name of browsers) {
       assert.ok(others.includes(`GET /fixture/models/dl.polyhaven.org/file/test/${file}`), `the app brought ${file}: ${others}`);
     }
     await page.screenshot({ path: `build/home-planner-${name}-real.png` });
+    // A shop's model (Draco and WebP, as IKEA's): `models get` brings it, makes its texture PNG and has
+    // the draco package, installed then, decode its mesh: neither extension is left in the file. And
+    // one of IKEA's, which the package carries, decoded the same way.
+    const shopped = await prompt(SHOP, 1, 300_000);
+    assert.match(shopped.results[0], /test_shop\/shop\.glb\s+0\s+0\s+\S*ikea_rosentorp\/ikea\/80569998-mini\.glb\s+0\b/, shopped.results[0]);
+    assert.ok(others.includes("GET /fixture/models/dl.polyhaven.org/file/test/shop.glb"), `the app brought shop.glb: ${others}`);
     // Clicked in the Objects view, the cube (the person's own, listed first) shows its card beside
     // it: the cube turning, magenta; Add to plan, at its top, places another.
     await page.mouse.click(objects.x, objects.y);
@@ -920,11 +935,20 @@ for (const name of browsers) {
     const renderButton = { x: 1600 - 12 - 80 - 6 - 80 - 6 - 80 - 6 - 40, y: 32 };
     const busyLine = { x: 481, y: 458, width: 1119, height: 42 }, YELLOW = "r > 200 && g > 180 && b < 140";
     const busy = async () => (await count(busyLine, YELLOW)).found > 40;
+    // And the 3D view draws on meanwhile: its frames reach the page all along (a background
+    // Blender's GPU scope once covered them until it quit).
+    let frames = -1, framed = Date.now(), withoutFrames = 0;
+    const framing = async () => {
+      const now = await page.evaluate(() => window.__dolly.gpu.stats.frames);
+      if (now !== frames) { frames = now; framed = Date.now(); }
+      withoutFrames = Math.max(withoutFrames, Date.now() - framed);
+    };
     const drafted = prompt(DRAFT, 1, 900_000);
-    await until(busy, "the busy line while Blender renders", 60_000);
+    await until(async () => (await framing(), busy()), "the busy line while Blender renders", 60_000);
     await page.screenshot({ path: `build/home-planner-${name}-busy.png` });
-    await until(async () => await changed(scene, await look()) > 0.3, "Blender's picture over the 3D view", 900_000);
+    await until(async () => (await framing(), await changed(scene, await look()) > 0.3), "Blender's picture over the 3D view", 900_000);
     const rendered = (Date.now() - renderAsked) / 1000;
+    assert.ok(withoutFrames < 5000, `the 3D view's frames stopped for ${(withoutFrames / 1000).toFixed(1)} s while Blender rendered`);
     assert.match((await drafted).results[0], /render: scene in [\d.]+ s, Cycles in [\d.]+ s, 1280x\d+, 32 samples/, "a draft: half the samples");
     await page.screenshot({ path: `build/home-planner-${name}-render.png` });
     await until(async () => !await busy(), "the busy line gone once the picture shows", 5_000);
@@ -971,8 +995,9 @@ for (const name of browsers) {
     // down; longer on a loaded machine).
     await until(async () => !/render\.py|render-scene/.test((await prompt(PROCS, 1)).results[0]), "Blender stopped after Cancel", 90_000);
     // A piece made to measure: Blender, in the session now, makes the washing machine at its size.
-    const made = await prompt(MADE, 1);
-    assert.match(made.results[0], /"model": "washing_machine".*"size": \[60, 60, 85\][\s\S]*washing_machine@60x60x85\/washing_machine\.glb/, made.results[0]);
+    // And louvred shutters, at a window's size.
+    const made = await prompt(MADE, 1, 400_000);
+    assert.match(made.results[0], /"model": "washing_machine".*"size": \[60, 60, 85\][\s\S]*washing_machine@60x60x85\/washing_machine\.glb[\s\S]*shutters@100x4x120\/shutters\.glb/, made.results[0]);
     // The person's own: a shop's GLB of a chair, uploaded through Files; the model adds it to their
     // items (~/items) at the shop's size and places it, and it shows in 3D, cyan as its texture.
     await page.mouse.click(filesButton.x, filesButton.y);
@@ -981,6 +1006,16 @@ for (const name of browsers) {
     await page.locator("#file-upload[open]").waitFor({ timeout: 60_000 });
     await page.locator("#file-upload input").setInputFiles({ name: "shop-chair.glb", mimeType: "model/gltf-binary", buffer: shopModel() });
     await sleep(2500);
+    // A photo too, a JPEG, which this Godot cannot read: its line shows it under the list, ffmpeg
+    // having made it a PNG.
+    await page.mouse.click(1600 - 12 - 80 - 6 - 320 + 100, 58 + 6 + 11);
+    await page.locator("#file-upload[open]").waitFor({ timeout: 60_000 });
+    await page.locator("#file-upload input").setInputFiles({ name: "photo.jpg", mimeType: "image/jpeg", buffer: MODEL.served.get("floor.jpg") });
+    await sleep(2500);
+    const filesPanel = { x: 1600 - 12 - 80 - 6 - 320, y: 58, width: 320, height: 600 }, ORANGE = "r > 170 && r - g > 70 && r - b > 90";
+    const unseen = (await count(filesPanel, ORANGE)).found;
+    await page.mouse.click(1600 - 12 - 80 - 6 - 320 + 100, 58 + 6 + 26 + 12); // the newest line, the photo's
+    await until(async () => (await count(filesPanel, ORANGE)).found > unseen + 2000, "the JPEG's preview under the Files list", 60_000);
     await page.mouse.click(filesButton.x, filesButton.y);
     const mine = await prompt(MINE, 1);
     assert.match(mine.results[0], /shop_chair {2}chair {2}80x80x80 {2}Shop chair: in your items as shop_chair/, mine.results[0]);
@@ -1016,7 +1051,7 @@ for (const name of browsers) {
     assert.deepEqual(outside, [], `${name}: nothing leaves the page's origin`);
     console.log(`home-planner: ${name} passed (the app in ${shown.toFixed(1)} s; ${requests.length} model requests; ` +
       `the box moved to x ${boxAt} in the plan and ${box3dAt} in 3D; the slow line ${slowPoints} points; the right button turned ${(rightDrag * 100).toFixed(0)}%; W changed ${(moved3d * 100).toFixed(0)}% of the 3D view, ` +
-      `typing ${(kept * 100).toFixed(1)}%; Blender's picture in ${rendered.toFixed(0)} s; ${others.length} others: ${others.join(", ")})`);
+      `typing ${(kept * 100).toFixed(1)}%; Blender's picture in ${rendered.toFixed(0)} s, its longest frameless ${(withoutFrames / 1000).toFixed(1)} s; ${others.length} others: ${others.join(", ")})`);
   } catch (error) {
     await browser.contexts()[0]?.pages()[0]?.screenshot({ path: `build/home-planner-failed-${name}.png` }).catch(() => {});
     const state = await browser.contexts()[0]?.pages()[0]?.evaluate(() => ({ status: document.documentElement.dataset.dollyStatus,

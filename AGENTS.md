@@ -184,10 +184,9 @@ rebuilds nothing, but it is the contract every program builds against.
 
 # Bootstrapping direction
 
-An external toolchain builds the kernel alone; the seed's compiler and
-bootstrap are the ones the previous seed built inside Dolly, and the seed
-carries the C runtime as source, which the bootstrap compiles first
-(`docs/sources.md`). The compiler's recipes stay in `demos/llvm`, since
+The seed's compiler, bootstrap and kernel are the ones the previous seed built
+inside Dolly, and the seed carries the C runtime as source, which the bootstrap
+compiles first (`docs/sources.md`). The compiler's recipes stay in `demos/llvm`, since
 building LLVM takes CMake and Python, which are demos: the one bootstrap
 exception to a core that never depends on `demos/`. The core reads only the
 compiler's pin and its runtimes' (`DOLLY_LLVM_RUNTIMES_*`, the same commit). That in-sandbox C/C++ compiler builds

@@ -1,6 +1,6 @@
 # Investigation: base and toolchain images free of host modules, so a module's change rebuilds only what uses it
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 620
 - TAGS: core,investigation,build,seed,images,architecture
 
@@ -130,6 +130,13 @@ Scripts (work/night-2026-12-09/bases/, not in git): `graph.py` (closures over ev
     record of its own (tina.h's, as the client libraries of the other modules carry one) before that
     rule is made final.
 
+12. The seed half, built (fix/seed-module-headers, 17 December 05:22): with the libc's tree holding only
+    what the seed compiles against (15 `<dolly/…>` headers, was 40), touching host/display/display.h
+    leaves the image inputs as they are (e8ee7749 before and after), and system-build, make, zlib,
+    curl, cc and git-http built on that seed are byte-identical to round 16's on the 40-header seed.
+    So of measure 5's three steps, the first (out of the seed) is proven and costs no byte of any
+    image; the 318 → 119 step is the bases', this task's decision.
+
 Next: measure 2 over the 54 packages without `ENTRY` that declare display@0 (most are GTK, SDL2,
 X and Godot programs); measure 3 needs scratch builds after the round.
 
@@ -152,6 +159,72 @@ Leaning C, with A's declaration rule (an image declares display@0 and input@0 on
 its own records them). To measure before choosing: how the packages@0 install-at-start path would
 carry the terminal: never into a build Worker, always into an opened session, and
 what `scripts/package-npm.mjs` and the npm sandboxes would ship.
+
+## Decided (owner, 17 December 08:18): C, the terminal arrives at open time
+
+display@0 brings its own terminal, as it brings its page side: no image's closure holds it, and
+a change to it rebuilds nothing. Declarations follow A's rule. Implementation on
+feature/terminal-at-open (off fix/seed-module-headers, the same round):
+
+1. display@0's Worker side (`host/display/display.mjs`) lays the terminal into every session it runs
+   in, in the modules' `imageRestored({ files })` hook (after the image or saved session is
+   restored, before its environment): the `display` package of the page's own image directory
+   (its catalog record by name, read and checked as packages@0 reads one:
+   `loadPackagedSnapshotMetadata`, `packagedSystemSnapshot`), its files written over the image's
+   (`files.write`: fonts, licences, `/etc/termcap`), and `libdisplay.so`'s bytes kept. `start`
+   compiles those bytes as the kernel plugin. No package, a clear failure.
+2. The kernel no longer reads the library: `dolly_display_prepare`, `_module_address`,
+   `_module_size` and `DOLLY_DISPLAY_LIBRARY` go (`host/display/kernel.c`,
+   `dolly-display-0.wat`); Wasm no longer names the bytes the page compiles. `Dollyfile-display`
+   drops its `EXPORTS ENV` and `EXPORTS LIB` (nothing links it).
+3. Recipes: no `INSTALL /Dollyfile-display` anywhere (37 recipes: system-tools, rust-sdk, default,
+   the leaves); system drops `libdolly-display` and `-input`; gtk-build keeps its three (GTK's
+   backend calls them).
+4. Declarations: an image with an `ENTRY` declares display@0 and input@0 (a person types at it);
+   a package declares only what its programs record (measure 11); an installer declares its
+   packages' recorded requirements, not an `ENTRY`'s terminal. `test/host-modules.test.mjs` follows.
+5. Tests that compile against `<dolly/display.h>` or `<dolly/input.h>` in `system`
+   (host-modules-browser, phone-browser) install those clients themselves, as pointer-browser does.
+6. npm: the `display` package ships wherever an image directory is packaged
+   (`scripts/package-npm.mjs`).
+7. Docs: `docs/display.md`, `docs/host-modules.md` (rule 5's line), `docs/browser-boundary.md`
+   (display's page side reads one package of its own directory).
+
+State (17 December 08:42), feature/terminal-at-open (work/seed-headers, e26dd2643, 842d947e9,
+33b1cf6bb): steps 1-3, 5-7 done; image inputs unchanged (e8ee7749); test:source 488/488. Beyond the
+list: an image's route carries the terminal's record beside the image's (`records`); a selection of
+images (`selectImageDefinitions`, so a site, a build and an npm application) and a single-image
+build hold the terminal beside every image with an `ENTRY`; dolly-build copies it into the sites it
+writes. Step 4 dropped: a declaration is a string that changes only with a module's version, so
+it rebuilds nothing; the rule stays. No image's closure holds the `display` package
+(`test/dollyfile-graph.test.mjs`); mojo-terminal, cyndi and pi-pane still take Ghostty's VT
+library (`libghostty-vt.a`) from ghostty-build, a real input of theirs. Building: `default` with
+the terminal beside it (work/evidence-2026-12-16/terminal-at-open-build.log), then the browser
+checks below.
+
+First check (17 December 09:50): `default` built with the terminal beside it (23 images, 48 min);
+its image and system-tools' hold no terminal file; opened from its route in Chrome it boots, the
+terminal draws, the shell runs and /usr/share/fonts and /etc/termcap are there (laid at open).
+Found by it and fixed (c3c5afea2): a host module imports its own copy of page/images.mjs, so the
+page gives display's Worker side the terminal's record in its configuration.
+
+Browser tests on feature/terminal-at-open (17 December 09:27-09:44, work/seed-headers, each alone in
+Chrome and Firefox, logs work/evidence-2026-12-16/tao-*): pass: core, display, display-cursor,
+terminal, input-keys, session-offline, session-without-http, boundary, host-modules, docs, phone.
+The first run found two things, fixed (8b94cf85f, c3c5afea2's follow-ups): tests that compile
+against display's or input's header now install those clients (system no longer holds them), and a
+site keeps the terminal for sessions opened offline (scripts/offline-files.mjs). default-browser
+fails only on this tree's narrow catalog (its welcome text names python, not built here).
+Left: npm-browser and the dolly-build path; the 10x series before the round.
+
+The five programs that read the terminal's font "which every image has" (cher's text.c, cyndi,
+slopyard, system-monitor, amy-gui) read it at run time, in a session with display@0, where the
+laid terminal provides it; no build step reads it (measure 10).
+
+Checks: after an edit to `host/display/display.h`, `npm run image -- IMAGE --plan` rebuilds nothing
+for llvm-cc, mojo-compiler, python, rust-build, zig-build and cmake; targeted builds of
+system-tools, system and default; terminal, display, core, host-modules, phone, a saved session
+reopened, an npm sandbox, in both browsers.
 
 ## The options to weigh
 
@@ -201,3 +274,7 @@ The tables are here; the option is chosen and written into the umbrella's rules;
 tasks exist with their targeted checks; and, after the round, an edit to `host/display/display.h`,
 `host/input/input.h` or `host/aretha/aretha.h` makes `npm run image -- IMAGE --plan` rebuild nothing
 for llvm-cc, mojo-compiler, python, rust-build, zig-build and cmake.
+
+## Closed (18 December 2026, 18:59)
+
+Not done: the investigation's findings are written above; its changes ride with seed-module-headers and tina-library in the next core round.

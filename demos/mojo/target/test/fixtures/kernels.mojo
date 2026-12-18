@@ -3,18 +3,26 @@ from std.bit import byte_swap, rotate_bits_left
 from std.collections.array import Array
 from std.math import acos, atan, cos, erf, exp, isnan, log, sin, sinh, sqrt, tan
 
-from gpu import block_dim, block_idx, global_idx, grid_dim, thread_idx
-from gpu.host import DeviceContext, Dim
+from max.gpu import block_dim, block_idx, global_idx, grid_dim, thread_idx
+from max.gpu.host import DeviceBuffer, DeviceContext, Dim
+
+
+def to_host[dtype: DType](ctx: DeviceContext, buffer: DeviceBuffer[dtype]) raises -> List[Scalar[dtype]]:
+    var values = List[Scalar[dtype]](length=len(buffer), fill=0)
+    ctx.enqueue_copy(values.unsafe_ptr(), buffer)
+    ctx.synchronize()
+    return values^
 
 
 def horner(
     x: Pointer[Float32, MutAnyOrigin],
     result: Pointer[Float32, MutAnyOrigin],
-    n: Int,
+    length: Int32,
     terms: Int32,
 ):
     """A loop over a local array: a polynomial with the coefficients 1, 2, 3,
     4, 1, 2 and so on."""
+    var n = Int(length)
     var i = global_idx.x
     if i >= n:
         return
@@ -57,7 +65,7 @@ def integers(
     flags: Pointer[Scalar[DType.bool], MutAnyOrigin],
     result: Pointer[Int32, MutAnyOrigin],
     n: UInt32,
-    negate: Bool,
+    negate: Scalar[DType.bool],
     seed: UInt64,
 ):
     """Integers on a two-dimensional grid, some read from buffers of bytes and
@@ -82,10 +90,11 @@ def tally(
     values: Pointer[Int32, MutAnyOrigin],
     counts: Pointer[UInt32, MutAnyOrigin],
     largest: Pointer[Float32, MutAnyOrigin],
-    n: Int,
+    length: Int32,
 ):
     """Atomic operations: a histogram of four bins, a maximum, and a slot
     that only one thread finds empty."""
+    var n = Int(length)
     var i = global_idx.x
     if i >= n:
         return
@@ -140,9 +149,10 @@ def function(which: Int, v: Float32) -> Float32:
 def functions(
     x: Pointer[Float32, MutAnyOrigin],
     result: Pointer[Float32, MutAnyOrigin],
-    n: Int,
+    length: Int32,
 ):
     """Math functions and conversions, through a call."""
+    var n = Int(length)
     var i = global_idx.x
     if i < n:
         result[unsafe_offset=i] = function(i % 13, x[unsafe_offset=i])
@@ -157,8 +167,8 @@ def main() raises:
     for i in range(n):
         xs[i] = Float32(i) / 16 - 2
     x.enqueue_copy_from(xs.unsafe_ptr())
-    ctx.enqueue_function[horner](x, y, n, Int32(6), grid_dim=2, block_dim=32)
-    var ys = y.to_host()
+    ctx.enqueue_function[horner](x, y, Int32(n), Int32(6), grid_dim=2, block_dim=32)
+    var ys = to_host(ctx, y)
     var wrong_sums = 0
     for i in range(n):
         var sum = Float32(0)
@@ -189,14 +199,14 @@ def main() raises:
         flags,
         b,
         UInt32(n - 1),
-        True,
+        Scalar[DType.bool](True),
         UInt64(1442695040888963407),
         grid_dim=(2, 4),
         block_dim=Dim(4, 2),
     )
-    var bs = b.to_host()
-    var low = bytes.to_host()
-    var large = flags.to_host()
+    var bs = to_host(ctx, b)
+    var low = to_host(ctx, bytes)
+    var large = to_host(ctx, flags)
     var wrong_integers = 0
     for i in range(n - 1):
         var mixed = mix(
@@ -215,8 +225,8 @@ def main() raises:
     var largest = ctx.enqueue_create_buffer[DType.float32](1)
     counts.enqueue_fill(0)
     largest.enqueue_fill(-1000)
-    ctx.enqueue_function[tally](a, counts, largest, n, grid_dim=8, block_dim=8)
-    var cs = counts.to_host()
+    ctx.enqueue_function[tally](a, counts, largest, Int32(n), grid_dim=8, block_dim=8)
+    var cs = to_host(ctx, counts)
     var expected_counts = List[UInt32](length=4, fill=0)
     var expected_largest = Float32(-1000)
     for i in range(n):
@@ -226,12 +236,12 @@ def main() raises:
     for k in range(4):
         if cs[k] != expected_counts[k]:
             wrong_tallies += 1
-    if largest.to_host()[0] != expected_largest or cs[4] == 0 or cs[5] != 1:
+    if to_host(ctx, largest)[0] != expected_largest or cs[4] == 0 or cs[5] != 1:
         wrong_tallies += 1
 
-    ctx.enqueue_function[functions](x, y, n, grid_dim=1, block_dim=64)
+    ctx.enqueue_function[functions](x, y, Int32(n), grid_dim=1, block_dim=64)
     ctx.synchronize()
-    ys = y.to_host()
+    ys = to_host(ctx, y)
     var wrong_functions = 0
     for i in range(n):
         var expected = function(i % 13, xs[i])

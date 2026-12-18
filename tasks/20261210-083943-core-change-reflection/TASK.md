@@ -1,6 +1,6 @@
 # Reflection: why the small core keeps changing, the impact of each change weighed before it is made, and fewer rebuilds
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 400
 - TAGS: iteration,core,decisions,0.1.11
 
@@ -17,7 +17,7 @@ Left, in order:
   standard file metadata, the driver's standard flags, full key state.
 - Rule 4: a core smoke of real programs (CPython, Lua, a session's start, a C++ program, Slop's
   tests) that a seed-reaching change passes before it joins a batch.
-- Rule 3: `scripts/core-impact.sh BASE`, which says what a branch rebuilds.
+- Rule 3: done, `scripts/core-impact.sh [BASE [HEAD]]` (9c45a8454) says what a branch rebuilds.
 - The EDQUOT leftovers queued below.
 
 ## The reflection (10 December 2026, 18:00)
@@ -123,20 +123,15 @@ round's commit, and core/next starts from it.
   - the EDQUOT mapping in host/http/http.h and host/http/libcurl.c (seed-reaching);
   - dolly-http-0.wat's comment line;
   - amy.c's reload message for a quota refusal.
-- libc: a `sched_getcpu` that answers ENOSYS. musl's `sched.h` declares it under `_GNU_SOURCE`, the
-  libc leaves it out (omit.txt), so a program that calls it, as DuckDB's scheduler does, fails to
-  link; the porting rules ask an unsupported operation to fail explicitly. DuckDB's recipe carries
-  the shim until then (tasks/20261214-224456-duckdb).
-- cc: a `-L` directory is searched after `/usr/lib`. programs/compiler.cpp names `/usr/lib` (and
-  the DSO link the process sysroot too) ahead of the inputs, and lld searches `-L` directories in
-  command-line order; POSIX c99 and Clang search the user's first. A builder holding two libraries
-  of one name links `/usr/lib`'s. imgui-x11 had linked sdl2's libSDL2, without X, for
-  sdl2-x11's: it ran on the page, never as an X client, unseen because nothing ran it. Its recipe
-  names the archive by path until then (lane B, 15 December). The fix: the default directories
-  after the inputs. The test: two archives of one name, `-L`'s is linked.
-- cc: accept `-Xlinker ARG` as Clang's driver does (today only `-Wl,ARG`, `-l` and `-L`). The
-  mojo package works around it, turning `mojo build -Xlinker ARG` into `-Wl,ARG` (lane A,
-  15 December); the driver should take the standard flag.
+- Written on core/queue (lane A, 16 December), for the core round:
+  - libc: musl's `sched_getcpu`, which answers ENOSYS (no longer in omit.txt); DuckDB's recipe
+    object is gone. Test: test/cases/libc.json.
+  - cc: the default directories (`/usr/lib`, the process sysroot) after the inputs, so a `-L`
+    directory is searched first, as Clang and POSIX c99 do. Test: two archives of one name in
+    test/cases/toolchain.json.
+  - cc: `-Xlinker ARG` as Clang's, consecutive ones read as one `-Wl` (`-Xlinker -l -Xlinker NAME`).
+  - Once a compiler with them builds the images (the seed compiler's pin): mojo-dolly.patch's
+    `-Wl` rewrite of `-Xlinker` and imgui-x11's archive named by path can go.
 
 ## The owner's words (10 December 2026)
 
@@ -202,3 +197,7 @@ round's commit, and core/next starts from it.
   coordinator's memory and agent briefs where they concern how work is run.
 - Something that makes a core change visible before merge, kept small.
 - The owner has read it and agreed.
+
+## Closed (18 December 2026, 18:59)
+
+Done: the reflection is written; its rules are AGENTS.md's "Changing the core" and the batch-before-rebuild practice.

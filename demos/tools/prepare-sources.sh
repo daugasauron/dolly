@@ -102,6 +102,22 @@ for library in brotli:LICENSE libjpeg-turbo:LICENSE.md:README.ijg libtiff:LICENS
       "${library_licences[@]}"
   fi
 done
+# Draco: its build's files (not its 60 MB of test data), with tinygltf's headers and gulrak's
+# filesystem where its CMake options name them, and the three licences; gltf-undraco's source.
+if has_image draco; then
+  tool_dir="$(bash scripts/fetch-pinned-source.sh draco)"
+  gltf_dir="$(bash scripts/fetch-pinned-source.sh tinygltf)"
+  filesystem_dir="$(bash scripts/fetch-pinned-source.sh ghc_filesystem)"
+  node scripts/build-source-tar.mjs "${static_dir}/draco/source.tar.gz" \
+    "${tool_dir}/CMakeLists.txt" /tmp/draco/CMakeLists.txt "${tool_dir}/cmake" /tmp/draco/cmake "${tool_dir}/src" /tmp/draco/src \
+    "${gltf_dir}/tiny_gltf.h" /tmp/draco/third_party/tinygltf/tiny_gltf.h "${gltf_dir}/json.hpp" /tmp/draco/third_party/tinygltf/json.hpp \
+    "${gltf_dir}/stb_image.h" /tmp/draco/third_party/tinygltf/stb_image.h \
+    "${gltf_dir}/stb_image_write.h" /tmp/draco/third_party/tinygltf/stb_image_write.h \
+    "${filesystem_dir}/include" /tmp/draco/third_party/filesystem/include \
+    "${tool_dir}/LICENSE" /usr/share/licenses/draco/LICENSE "${gltf_dir}/LICENSE" /usr/share/licenses/draco/tinygltf/LICENSE \
+    "${filesystem_dir}/LICENSE" /usr/share/licenses/draco/filesystem/LICENSE
+  copy_static demos/tools/gltf-undraco.cc draco/gltf-undraco.cc
+fi
 # OpenEXR's tests hold a symbolic link, which Dolly's tar refuses: its archive without them.
 if has_image openexr; then
   tool_dir="$(bash scripts/fetch-pinned-source.sh openexr)"
@@ -120,17 +136,13 @@ if has_image onetbb; then
   copy_static demos/tools/onetbb-algorithm.patch onetbb/onetbb-algorithm.patch
 fi
 if has_image wasm-sse; then
-  # Emscripten's SSE and SSE2 headers at the Emscripten pin, read from the checkout's objects
-  # (its sparse work tree omits them).
-  emscripten_checkout="$(bash scripts/fetch-pinned-checkout.sh emscripten)"
+  # SIMDe's headers at its pin, and the headers that give them x86's names (demos/tools/wasm-sse).
   mkdir "${staging}/wasm-sse"
-  wasm_sse_headers=(xmmintrin.h emmintrin.h pmmintrin.h tmmintrin.h smmintrin.h nmmintrin.h immintrin.h)
-  git -C "${emscripten_checkout}" archive HEAD LICENSE "${wasm_sse_headers[@]/#/system/include/compat/}" |
-    tar -x -C "${staging}/wasm-sse"
-  for header in "${wasm_sse_headers[@]}"; do
-    copy_static "${staging}/wasm-sse/system/include/compat/${header}" "wasm-sse/${header}"
-  done
-  copy_static "${staging}/wasm-sse/LICENSE" wasm-sse/LICENSE
+  tar -xzf "$(bash scripts/fetch-pinned-archive.sh simde)" --strip-components=1 -C "${staging}/wasm-sse" \
+    --wildcards 'simde-*/simde' 'simde-*/COPYING'
+  node scripts/build-source-tar.mjs "${static_dir}/wasm-sse/simde.tar" "${staging}/wasm-sse/simde" /usr/include/wasm-sse/simde
+  for header in demos/tools/wasm-sse/*.h; do copy_static "${header}" "wasm-sse/${header##*/}"; done
+  copy_static "${staging}/wasm-sse/COPYING" wasm-sse/LICENSE
 fi
 if has_image pkgconf; then
   tool_dir="$(bash scripts/fetch-pinned-source.sh pkgconf)"

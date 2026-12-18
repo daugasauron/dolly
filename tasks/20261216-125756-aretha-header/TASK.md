@@ -1,6 +1,6 @@
 # libdolly-aretha: one header for aretha@0's protocol (records, ctl lines, the space's files)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 585
 - TAGS: core,host-modules,packages,aretha,overnight
 
@@ -95,6 +95,9 @@ manifest's `tools`: those files are published at their checkout path for a packa
 
 ## After the round (with seed-module-headers)
 
+The header's move is made on fix/seed-module-headers (17 December): aretha.h and aretha-abi.h are the
+manifest's `headers`; DOLLY_ARETHA_ABI_DIGEST exists. The record below is what is left.
+
 No program records aretha@0 today: a record (`DOLLY_HOST_REQUIRE(aretha, 0,
 DOLLY_ARETHA_ABI_DIGEST)`, include/dolly/host.h) needs the module's ABI digest, which
 `scripts/generate-abi-constants.mjs` makes from the manifest's `headers`, and aretha.h is in `tools`
@@ -102,8 +105,25 @@ until the round. Once it is in `headers`, tina's C side records it (one `.c` of 
 library, as clipboard's `client.c` does; a record in a header would repeat in every unit), so an
 image of /dev/win clients declares aretha@0 because its programs do (module-free-bases, measure 11).
 
+How a record reaches a program (programs/compiler.cpp `host_client_libraries`): cc links every
+`libdolly-*.a` of /usr/lib/dolly/process, and the linker pulls only the members a program
+references, so a program records exactly the modules it calls. A member that holds only the
+record is never pulled, and tina.h is all static inline, so it references none. Two shapes, to
+choose with the umbrella's Names (tina is aretha's one client):
+- tina's C functions become aretha@0's client (host/aretha/client.c, the manifest's `client`,
+  built into libdolly-aretha.a with the record), and tina.h declares them; or
+- tina.h stays inline and `tina_window_open` calls one small function of the archive whose member
+  holds the record.
+The first matches every other module's shape (a header and a client in the module's directory).
+
 ## Done when
 
 `<dolly/aretha.h>` is installed by `libdolly-aretha` and by nothing else; the kernel side compiles
 against it and against input@0's header with the assertions; the image inputs are unchanged; no
 existing image is rebuilt (`npm run image -- cher --plan`, `-- llvm-cc --plan`).
+
+## Closed (18 December 2026, 05:00)
+
+In the core round of 16 December, whose verdict passed on 8167f3756 (04:59): libdolly-aretha installs
+`<dolly/aretha.h>`; cher-build, whitney, imgui-whitney and ladybird-whitney build against it. Merged
+into main --no-ff (ede63fca2). The image inputs and `--plan` evidence: above.
