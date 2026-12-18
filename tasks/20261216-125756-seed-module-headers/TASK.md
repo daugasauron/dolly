@@ -9,8 +9,16 @@
 Not in the core round of 18 December (started 21:16 on main 033a15ef1): fix/seed-module-headers was
 not merged with main since 17 December, and tonight's aretha.h change (MOTION and CAPTURE, the
 evening round) changes the digest its step 3 generates (aretha-abi.h). It leads the next batch, with
-tina-library, terminal-at-open and cmake-pthread: merge main into it, then its "Check before the
+tina-library, terminal-at-open (feature/terminal-at-open, work/seed-headers: its state in
+tasks/20261216-125756-module-free-bases) and cmake-pthread: merge main into it, then its "Check before the
 round" again (build:runtime twice, the byte-identical images, the seed test), then step 4 and 5.
+
+Merged ahead (21:22), git only, nothing built: main into fix/seed-module-headers (93803eb15, work/
+seed-module-headers; aretha-abi.h regenerated for tonight's aretha.h: digest f6b3189b, abi.mjs gains
+MOTION and CAPTURE; pins 1970e95b3), and that into feature/terminal-at-open (1f5508406, work/
+seed-headers: main's recipes, each image's `INSTALL /Dollyfile-display` dropped as the branch drops
+it, cher-cpu's too; the import line of build-system-snapshot.mjs combined; dollyfile-graph,
+host-modules and tina tests pass). tina-library's port is its task's (not merged: it needs this seed).
 
 ## State (17 December 2026, 05:22)
 
