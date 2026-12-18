@@ -14,6 +14,27 @@ as libdolly-input's client carries `input@0`: every program that opens a window 
 naming aretha. This answers module-free-bases' measure 11 (no program records aretha@0 today,
 because `tina.h` is header-only and nothing compiled carries the record).
 
+## The port onto main (18 December 2026, 21:21)
+
+feature/tina-library forked before 17 December's layout (the device code moved from aretha into tina:
+device, pixels, shown, triangles) and before cher's packages (adele, enya, whitney's Mojo window,
+imgui-whitney, ladybird-whitney). A trial merge of fix/seed-module-headers (main merged in, 1970e95b3)
+gave 51 conflicts, aborted; it goes with compile feedback after tonight's round, on the seed that
+step 1 needs (aretha-abi.h). What it takes, read from the trial:
+- Text: demos/cher/prepare-sources.sh drops its tina.h copy (the package installs it);
+  demos/cher/test/managers.mjs fetches tina.c, compiles tina.o after the fetch, `tinaFlags` adds it,
+  nest links it; surface-browser.mjs links it into surface-window; whitney.h includes tina.h and
+  whitney_record is tina_record; tina's README says it is a library (the branch's paragraph, the
+  design line after the list).
+- Recipes: the new Dollyfile-tina; cher-build USEs tina, nest links -ltina, launcher and bar drop
+  `-I tina`; mojo-terminal USEs tina and links -ltina; sdl2 and sdl2-x11 INSTALL tina and require
+  the aretha and tina headers. New since the fork: whitney's package INSTALLs tina (whitney.h
+  includes tina.h), and every Mojo program that opens a window through tina's client half links
+  -ltina: adele, enya, whitney's window (libwhitney.a's users: imgui-whitney, ladybird-whitney).
+- Auto-merged but to check by hand: SDL_dollyvideo.c (the branch's driver on tina.h against
+  tonight's DollyWinSetRelativeMouseMode, which writes `cursor captured` through data->ctl),
+  tina.h (tonight's TINA_CAPTURED) and windows.mojo (tonight's MOTION and CAPTURE).
+
 ## State (17 December 08:42)
 
 feature/tina-library (work/aretha-sdl, 830890c0c: feature/aretha-sdl + fix/seed-module-headers):
