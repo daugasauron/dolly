@@ -156,6 +156,7 @@ noto-sans-jp
 pi-pane
 sendmail
 cher-build
+tina
 mojo-terminal
 whitney-fonts
 draco

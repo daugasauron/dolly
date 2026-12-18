@@ -9,6 +9,7 @@ REQUIRES HOST aretha@0
 # whitney's font (whitney-fonts), which an image installs with it.
 FROM /Dollyfile-system-tools 8199f11c091c0aea1e3f860e32a08aafbbcba64f3c4d0a8ac5cad0d3fec1f49a
 USE /demos/mojo/Dollyfile-max 2b5f9111d3f677bf24648e5df749cd33e86f965f03ebb4db4a2805049816e914
+USE /demos/tina/Dollyfile-tina e3b376583f9ab0417e027ac9e76b6863b116a335c637533ca1c2ecbeee31a29b
 COPY /Dollyfile-ghostty-build 337d9134a11f9e7ac304777d129e910024e3622ffc3ef306d87907c3b8cc495c /usr/lib/libghostty-vt.a /usr/lib/mojo-terminal/libghostty-vt.a
 COPY /Dollyfile-ghostty-build 337d9134a11f9e7ac304777d129e910024e3622ffc3ef306d87907c3b8cc495c /usr/include/ghostty /usr/lib/mojo-terminal/ghostty
 COPY /Dollyfile-ghostty-build 337d9134a11f9e7ac304777d129e910024e3622ffc3ef306d87907c3b8cc495c /usr/share/licenses/ghostty /usr/share/licenses/mojo-terminal/ghostty
@@ -24,7 +25,7 @@ SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17
 SLOP CWD /tmp/terminal cc -O2 -c -I . glyphs.c -o glyphs.o
 SLOP CWD /tmp/terminal cc -O2 -c -I /usr/lib/mojo-terminal terminal.c -o terminal.o
 SLOP CWD /tmp/terminal mojo build -I aretha -I tina -I whitney -I . terminal.mojo -Xlinker glyphs.o -Xlinker terminal.o \
-  -Xlinker /usr/lib/mojo-terminal/libghostty-vt.a -Xlinker --strip-all -o /usr/bin/terminal
+  -Xlinker -ltina -Xlinker /usr/lib/mojo-terminal/libghostty-vt.a -Xlinker --strip-all -o /usr/bin/terminal
 SLOP rm -rf /tmp/terminal /tmp/terminal.tar /usr/lib/mojo-terminal
 FOLDER /usr/share/licenses/mojo-terminal
 EXPORTS TOOL terminal

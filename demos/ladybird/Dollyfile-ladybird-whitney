@@ -13,8 +13,8 @@ REQUIRES HOST aretha@0
 # the page. A frontend's edit rebuilds this stage alone. `ladybird URL`;
 # `ladybird --headless=screenshot --screenshot-path=FILE URL` draws a page into a PNG.
 FROM /demos/ladybird/Dollyfile-ladybird-libs 65108a787d36f6d8124a5224748e021c6488c3c9603aaf696ba49cd014afa13b
-USE /demos/whitney/Dollyfile-whitney d507c07e1cb1129c97333ed15ff70366f12d309fc65ea7abcb8572d97627fbb9
-USE /Dollyfile-libdolly-aretha 4217514dde87fcc47dc1087c93e20436b625ced8590cf48cb5f6630b8e494d8c
+USE /demos/whitney/Dollyfile-whitney 47dd7fc355173fd461a7f57e74961e9eace369c3f45015fd43315fce8c71e933
+USE /Dollyfile-libdolly-aretha 1b2a9f813346cb3cca155316f75b3dbb41757d2d57e16571822bdc787ae595ac
 USE /demos/mojo/Dollyfile-max 2b5f9111d3f677bf24648e5df749cd33e86f965f03ebb4db4a2805049816e914
 USE /demos/tools/Dollyfile-binaryen 6523c9dec0774f524940eaa1c5bcdf8c2edcfe9035b65f1b8ce56d44f3c004b1
 USE /demos/imgui/Dollyfile-imgui dce1632d447491a9aff8d084f64ac3cdcbb40a719f3d79ede88d8c04e1e4c54e

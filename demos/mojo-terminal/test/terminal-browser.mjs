@@ -24,7 +24,7 @@ const pin = `/${ghostty.dollyfile} ${ghostty.sha256}`;
 // libghostty-vt and its headers, as cyndi takes them.
 const rows = [`COPY ${pin} /usr/lib/libghostty-vt.a /usr/lib/ghostty/libghostty-vt.a`, `COPY ${pin} /usr/include/ghostty /usr/lib/ghostty/ghostty`];
 const build = "cd /tmp/ws && cc -O2 -c -I . glyphs.c -o glyphs.o && cc -O2 -c -I /usr/lib/ghostty terminal.c -o terminal.o && " +
-  "mojo build -I aretha -I tina -I whitney -I . terminal.mojo -Xlinker glyphs.o -Xlinker terminal.o " +
+  "mojo build -I aretha -I tina -I whitney -I . terminal.mojo -Xlinker glyphs.o -Xlinker terminal.o -Xlinker tina/tina.o " +
   "-Xlinker -L/usr/lib/ghostty -Xlinker -lghostty-vt -o terminal; status=$?; cd /workspace; test $status = 0";
 // The terminal's text, the kernel's terminal's colour.
 const ink = [0xe8, 0xe3, 0xd7];

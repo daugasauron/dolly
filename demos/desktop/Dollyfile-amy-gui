@@ -14,8 +14,8 @@ REQUIRES HOST audio@0
 # through cimgui, upstream's C binding (the cimgui package, with the SDL2 and
 # SDL_Renderer backends over sdl2-x11), and zig build links the program on it.
 FROM /demos/x11/Dollyfile-x11-build 540f4afd7c7664235dc7f55a3c633a1b6e4dd6bc514deb0b9c082172fe8b8c58
-USE /demos/sdl2/Dollyfile-sdl2-x11 767034cc2d8d12d48eaf0e599b087a53685805aac511e40261d2d817647efa5b
-USE /demos/desktop/Dollyfile-cimgui a1161bb73a0c735bff7b15ad19529386a844071d40ac09e9d24a7e44a56d2a86
+USE /demos/sdl2/Dollyfile-sdl2-x11 c6eca37e431985b83fd77880c23bcdc618be68a1716055473817ca928e3f2e71
+USE /demos/desktop/Dollyfile-cimgui 8bc3201eb867d89c66735a4baac0361e3d3593d5824bb54c26253fa9aed1dcd5
 USE /demos/zig/Dollyfile-zig-llvm 21f9e3b7b943e4f6b28b20590dabbd7c19d6516c9b994b02141549fd83c41e46
 REQUIRES TOOL ar
 REQUIRES TOOL c++

@@ -14,10 +14,16 @@ So far, its bindings to Dolly ([`tina/`](tina)):
 - the page's leases a manager holds: display, input, touch, clipboard (`leases`);
 - how the process ends (`processes`).
 
-A binding enters when a second program needs it. Its C side is [`tina.h`](tina.h), header only
-over libc and aretha@0's `<dolly/aretha.h>` (the `libdolly-aretha` package): a window, its records
-and the clipboard, as the Mojo side has them; [`tina.test.mjs`](tina.test.mjs) pins the two to one
-ABI. The design is `tasks/20261215-135440-minimal-desktop`.
+A binding enters when a second program needs it. Its C side is [`tina.h`](tina.h) and
+[`tina.c`](tina.c), over libc and aretha@0's `<dolly/aretha.h>` (the `libdolly-aretha` package): a
+window, its records and the clipboard, as the Mojo side has them; [`tina.test.mjs`](tina.test.mjs)
+pins the two to one ABI. Its object carries aretha@0's record, so a program that opens a window
+through tina records the module without naming it; the Mojo side opens a window through it too. A
+program uses whitney, or SDL, which use tina. A Mojo program links it with `-Xlinker -ltina`;
+SDL2 installs it. Its package:
+- `tina`: `tina.h`, and `libtina.a` where cc links every client's archive.
+
+The design is `tasks/20261215-135440-minimal-desktop`.
 
 Its kernels, one source for every device (`tasks/20261217-005156-aretha-one-core`):
 - `device`: a `Device`, the program's accelerator or the CPU, whichever it is: its buffers, words

@@ -24,7 +24,7 @@ for (const browser of browsers) await demoTest("shared surfaces", { image: "syst
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   assert.equal(await submit(`${fetchManagers(server.origin)} && curl -fsS ${server.origin}/fixture/surface-window.mojo -o /tmp/ws/surface-window.mojo`), 0,
     await text());
-  assert.equal(await submit(`${buildManagers(["cher", "solo"])} && cd /tmp/ws && mojo build -I aretha -I tina surface-window.mojo -o surface-window; ` +
+  assert.equal(await submit(`${buildManagers(["cher", "solo"])} && cd /tmp/ws && mojo build -I aretha -I tina surface-window.mojo -Xlinker tina/tina.o -o surface-window; ` +
     "s=$?; cd /workspace; test $s = 0"), 0, await text());
   // A point of gpu@0's canvas on the page, from the frame's pixels.
   const at = (x, y) => page.evaluate(([x, y]) => {

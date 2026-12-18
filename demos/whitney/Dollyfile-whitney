@@ -5,10 +5,12 @@ REQUIRES HOST gpu@0
 REQUIRES HOST aretha@0
 
 # whitney (demos/whitney): Dolly's native renderer for programs in C and C++, libwhitney.a and
-# whitney.h: a window of /dev/win drawn with aretha on tina's device. A program USEs it and max
-# (Mojo's runtime and libmojo-gpu) and links what whitney.h's head comment names.
+# whitney.h: a window (tina's) drawn with aretha on tina's device. A program USEs it and max
+# (Mojo's runtime and libmojo-gpu) and links what whitney.h's head comment names; tina comes with it
+# (whitney.h includes tina.h, and libwhitney.a calls libtina.a, which cc links as a client's).
 FROM /Dollyfile-system-tools 8199f11c091c0aea1e3f860e32a08aafbbcba64f3c4d0a8ac5cad0d3fec1f49a
 USE /demos/mojo/Dollyfile-max 2b5f9111d3f677bf24648e5df749cd33e86f965f03ebb4db4a2805049816e914
+INSTALL /demos/tina/Dollyfile-tina e3b376583f9ab0417e027ac9e76b6863b116a335c637533ca1c2ecbeee31a29b
 REQUIRES HEADER libc
 REQUIRES TOOL cc
 REQUIRES TOOL ar
