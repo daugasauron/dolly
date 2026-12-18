@@ -66,3 +66,11 @@ three runs each; work/evidence-2026-12-18/feel-newest):
 says once cher paces itself: one present on its way, so the Worker never holds two to do together.
 The gain needs cher to present without waiting for FRAME, which SHOW_NEWEST now allows: a demo
 change, measured after the round. It goes in tonight's core round.
+
+## Next, after the round (20:13)
+
+The table's first row is the target: every present done at the page's frame (now SHOW_NEWEST, cher's
+surface alone) with cher presenting as it did before its one-present pacing, Firefox 88.4% and
+26.4 ms. So: cher's pacing back to before a054309b0 (pace.mojo, cher.mojo, phone-shell.mojo,
+solo.mojo: 32 lines), cher's images rebuilt (a demo change, no core), the harness again, and cher's
+tests 10 of 10. Then this task closes.
