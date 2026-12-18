@@ -45,3 +45,27 @@ SHIT."
 7. Pointer capture under cher: a program's pointer lock (Xonotic's aiming) reaches it through cher.
 8. Work until 08:00 on 19 December; no questions.
 
+
+## Progress (18 December, 19:31), on feature/cher-evening (work/night-1201)
+
+1. align halves within halves: workspaces-browser.mjs passes (dfeb34a8e).
+2. adele: an 18-pixel bar, the checkbox an outlined box (filled when on); adele-browser.mjs passes in
+   Chrome and Firefox.
+3. Ladybird: a page's fullscreen takes the window, Escape gives the chrome back (the page measured
+   1280x700, 1280x800 fullscreen, 1280x700 back). A second `ladybird` died on "database is locked":
+   upstream opens the profile's database before BrowserProcess::connect, and Dolly's SQLite finds it
+   held. Now a second opens none when a live one holds the PID file (as --force-new-process does) and
+   hands its URLs over; the first opens them in a window. Test: ladybird-whitney-windows-browser.mjs.
+4. enya: centred, frameless (cher's `popup enya`), gone on losing the focus or running something;
+   lists /usr/share/applications' desktop entries (Name, Exec without field codes), so only programs
+   that open windows (adele, ImGui demo, Ladybird, amy-gui, the terminal declare theirs).
+   enya-browser.mjs rewritten for entries (a program without one is not offered): passes in both.
+6. amy-gui: a search field, a strip of chips (all, installed, apps, the categories), a scrolled table
+   of 22-pixel icons, names, descriptions and buttons; keys c, a, i, /, q. In cher it aborted on
+   ImGui's check of a cursor moved back without an item (the icons): drawn through the draw list now,
+   and amy-gui-alone-browser.mjs installs the categories, which reproduced it; passes in both.
+7. Capture: a window whose cursor is `captured` (tina's CAPTURED; SDL's relative mode writes it) is
+   given the held pointer by cher and solo (input@0's relative mode) and its moves as MOTION
+   records. aretha.h names MOTION (8) and CAPTURE (9), input@0's numbers (tina.test.mjs pins tina's
+   two sides): a header change for tonight's core round. Test: capture-browser.mjs (window.c's
+   `captured`). Xonotic under cher waits for its rebuild against the new SDL.
