@@ -192,3 +192,16 @@ Fix: fix/xsdl-relative-pointer (night-1201): sdlMouseEnable sets the pointer's a
 (valuator_set_mode), so raw motion carries the deltas as they are. A demo change (xorg-server and
 the images on it), no core. Next: its images (building), desktop-games, -airtime, -xonotic 10x,
 then the round's rerun with it.
+
+## desktop-games' turn: the cause measured (19 December, 08:23)
+
+The Xsdl fix above left the turn at 9: the axes were not why it failed. Screenshots around the
+move show it: before the 40-pixel move ClassiCube looked straight down at the grass, where a turn
+rotates the picture and its sideways shift is small. ClassiCube asks for the pointer as it opens,
+and until the click captures it the page's moves turn its view (Xsdl, by design); the way from
+amy-gui's open button (y 260, the new list) to the click (300 below the window's top) pitched it
+down. amy-gui's tile view had its button near the click's height. Fix: the test parks the pointer
+where the click will be as soon as it presses open (fix/games-pointer-parked 4a09f63af, from
+round/19): both browsers pass, 38 and 50 pixels, on the images with the Xsdl change. Measuring it
+on round/19's own X images next; fix/xsdl-relative-pointer stays unmerged unless it measures as
+needed.
