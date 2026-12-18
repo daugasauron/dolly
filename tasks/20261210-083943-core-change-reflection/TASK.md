@@ -1,6 +1,6 @@
 # Reflection: why the small core keeps changing, the impact of each change weighed before it is made, and fewer rebuilds
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 400
 - TAGS: iteration,core,decisions,0.1.11
 
@@ -197,3 +197,7 @@ round's commit, and core/next starts from it.
   coordinator's memory and agent briefs where they concern how work is run.
 - Something that makes a core change visible before merge, kept small.
 - The owner has read it and agreed.
+
+## Closed (18 December 2026, 18:59)
+
+Done: the reflection is written; its rules are AGENTS.md's "Changing the core" and the batch-before-rebuild practice.

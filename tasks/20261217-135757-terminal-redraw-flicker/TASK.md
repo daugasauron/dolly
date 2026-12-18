@@ -1,6 +1,6 @@
 # The Mojo terminal shows a shell's line half redrawn (the cursor at the line's start); cher's keys reloaded from a live session
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 690
 - TAGS: mojo-terminal,cher,owner
 
@@ -60,3 +60,7 @@ keys file, so it could not see this: a check that the image keeps its keys is du
 In main with cher's merge (33199c69f). `demos/mojo-terminal/test/terminal-browser.mjs` on the merged
 images: passed in Chrome and Firefox (night-1201 build/cher-tests-mojo-terminal.log). Served on 9157
 (/cher/, /cher-cpu/). Left: the owner's own repeat of letters and backspace there.
+
+## Closed (18 December 2026, 18:59)
+
+Done: the terminal shows output once it settles (2 ms, 8 ms at most) and a cursor that only moves (e918bf375), in main and served on 9157. Reopen if the owner still sees the half-drawn line.

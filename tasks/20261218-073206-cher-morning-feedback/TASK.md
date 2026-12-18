@@ -1,6 +1,6 @@
 # cher, the owner's morning round: fps, the panel, adele's bar, no tiling, keys as symbols, a launcher
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 960
 - TAGS: cher,adele,mojo-terminal,whitney,owner,0.1.11
 
@@ -72,3 +72,7 @@ light) is the measure that matters (tasks/20261217-003108-feel-test).
   (a moved cursor: fails without the fix), adele (picks by keys and by clicks, a button cancels),
   enya (fuzzy, Tab and an argument, an arrow, Escape); cher, nest, surface, phone-shell, sdl-cher,
   whitney's c-window. 10 runs alone of each changed test running.
+
+## Closed (18 December 2026, 18:59)
+
+Done: every item built, tested in both browsers (each changed test 10 of 10 alone) and merged into main (d312a8085, a054309b0); item 1's measurements are tasks/20261218-110117-gpu-newest-frame's. The owner's next round: tasks/20261218-183906-cher-evening-feedback.

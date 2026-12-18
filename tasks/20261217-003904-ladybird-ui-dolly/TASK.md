@@ -1,6 +1,6 @@
 # UI/Dolly: Ladybird's frontend on whitney.h, its first page with keys, pointer and wheel
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 649
 - TAGS: ladybird,whitney,cher
 
@@ -204,3 +204,7 @@ is `demos/ladybird/test/ladybird-whitney-browser.mjs`, which waits only on signa
 `ladybird` (ladybird-whitney) shows a page in a whitney window under solo and under cher, the
 test above passes in both browsers, the frontend includes only `whitney.h` of Dolly's, Qt and X
 are not in its closure, and L1 to L5 are written here.
+
+## Closed (18 December 2026, 18:59)
+
+Done: UI/Dolly is Ladybird's frontend on whitney.h with Qt's chrome in ImGui (tabs, toolbar, menus, bookmarks), under solo and cher, its test passing in both browsers. L1 to L5 were not measured.

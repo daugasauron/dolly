@@ -1,6 +1,6 @@
 # A test that guards the native feel by counts, not times
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 642
 - TAGS: cher,whitney,aretha,performance,tests
 
@@ -61,3 +61,7 @@ grow past a batch. Those are counted, and counts do not flake.
 
 The test is in cher's demo tests, passes 10 of 10 in both browsers quiet and loaded, has been seen
 to fail for the two regressions above, and the counts of one run are in this task.
+
+## Closed (18 December 2026, 18:59)
+
+Not done: no suite test guards the feel; the harness (demos/cher/test/feel-measure.mjs) measures it, and a test by counts waits until SHOW_NEWEST has settled what the counts should be.

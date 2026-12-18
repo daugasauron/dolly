@@ -1,6 +1,6 @@
 # Modules that scale: the rules for 100 host modules, aretha@0 the first made by them
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 610
 - TAGS: core,modules,host-modules,architecture
 
@@ -149,3 +149,7 @@ aretha is Dolly's display system, one name for one thing in three places:
 A change to display@0's or aretha@0's header, page side or kernel side rebuilds no toolchain image
 (llvm, mojo, python, rust, zig, cmake: `npm run image -- IMAGE --plan`); the tasks above are closed;
 `docs/host-modules.md` holds the rules; the three open questions have an answer each.
+
+## Closed (18 December 2026, 18:59)
+
+Done in part: aretha@0 was made by its rules (manifest, header package, the kernel's generic hooks); the rules for a hundred modules stay as written above.

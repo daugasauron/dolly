@@ -1,6 +1,6 @@
 # Ladybird's build in two stages: the libraries kept, the frontend last, so a frontend edit costs the link
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 650
 - TAGS: ladybird,build,whitney
 
@@ -102,3 +102,7 @@ thousand lines over LibWebView; written against a 47-minute turn it gets about t
 The Qt browser builds through the two stages and passes its tests; a frontend-only change
 rebuilds only the last stage, in a time written here; the frontend's sources have their own
 static and stage.
+
+## Closed (18 December 2026, 18:59)
+
+Done: ladybird-libs keeps the libraries and the frontend compiles and links last (ladybird-whitney FROM ladybird-libs); a frontend-only change rebuilt in minutes on 18 December. The Qt browser's own two stages were not made: the owner's environment has no Qt.

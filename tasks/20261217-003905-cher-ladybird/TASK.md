@@ -1,6 +1,6 @@
 # cher's image: the terminal on workspace 1, Ladybird on whitney on workspace 2, judged by the harness
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 648
 - TAGS: cher,ladybird,whitney,performance
 
@@ -70,3 +70,7 @@ of the new mojo stack is that it feels native."
 http://127.0.0.1:9157/cher/ shows the terminal on workspace 1 and Ladybird on workspace 2 with a
 page loaded, keys and the pointer work there, the test passes 10 of 10 in both browsers, and the
 harness's table with the decisions of step 5 is written here for the owner to try it against.
+
+## Closed (18 December 2026, 18:59)
+
+Done: cher's image shows the terminal on workspace 1 and Ladybird on 2 (served on 9157), its tests pass 10 of 10 in both browsers; the harness's table is in feel-harness and gpu-newest-frame.

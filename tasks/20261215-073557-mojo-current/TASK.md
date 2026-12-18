@@ -1,6 +1,6 @@
 # Mojo: the current release and MAX's layout package, so Modular's official skills apply in Dolly
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 700
 - TAGS: mojo,packages,building-block
 
@@ -196,3 +196,7 @@ A program that links `max.gpu` carries gpu@0's `dolly.host` record, so where gpu
 enabled the loader refuses it (status 126), as it does any program linking a host module's
 client. Where gpu@0 has no adapter or loses it, `number_of_devices()` is 0 and `DeviceContext()`
 raises (the mojo test, with gpu@0's no-adapter mock).
+
+## Closed (18 December 2026, 18:59)
+
+Done: Dolly's Mojo is the current release with MAX's layout package and DeviceContext on WebGPU; cher, whitney and tina are written against it with Modular's skills.

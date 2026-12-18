@@ -1,6 +1,6 @@
 # Oh My Zsh: the familiar look (symbol prompts, autosuggestions, syntax highlighting) as a package
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 90
 - TAGS: packages,zsh,backlog
 
@@ -35,3 +35,7 @@ personally but I want people to be able to try it and feel familiar with the sam
    fixes (a cheaper `$(...)` state transfer) rather than Oh My Zsh-specific ones.
 
 Done when: `amy install oh-my-zsh` gives the familiar look out of the box, with a browser test.
+
+## Closed (18 December 2026, 18:59)
+
+Not done: zsh's look is not a focus.

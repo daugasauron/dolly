@@ -1,6 +1,6 @@
 # The page's frame as a descriptor a manager polls: no system calls while waiting for a frame
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 600
 - TAGS: core,kernel,display,aretha,cher,performance
 
@@ -93,3 +93,7 @@ and input then needs no timeout.
 
 The file is in the kernel of a passed round, cher waits on it, the 1 ms poll and its fallback are
 gone from `demos/cher` and `demos/tina`, and the counts above are in this task.
+
+## Closed (18 December 2026, 18:59)
+
+Not done: a core change with no batch now; cher's pacing waits on display@0's frame count, a millisecond at a time.

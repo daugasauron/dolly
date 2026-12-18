@@ -12,13 +12,12 @@
 #include <string.h>
 #include <unistd.h>
 
-/* The prototype's opcode; dolly-gpu-0.wat's DOLLY_GPU_IMPORT at the core round. */
-enum { IMPORT = 55, WORDS = 1024, STORAGE = 128 | 4 | 8, READBACK = 1 | 8 };
+enum { WORDS = 1024, STORAGE = 128 | 4 | 8, READBACK = 1 | 8 };
 static dolly_gpu g;
 
 static int import(uint64_t id, uint64_t handle, uint64_t bytes) {
   dolly_gpu_begin(&g);
-  char *record = dolly_gpu_record(&g, IMPORT, 32);
+  char *record = dolly_gpu_record(&g, DOLLY_GPU_IMPORT, 32);
   memcpy(record + 8, &id, 8);
   memcpy(record + 16, &handle, 8);
   memcpy(record + 24, &bytes, 8);

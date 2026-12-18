@@ -1,6 +1,6 @@
 # whitney as a package: libwhitney.a and whitney.h for any program, the clipboard in it, and proof it lives in a threaded program
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 652
 - TAGS: whitney,tina,ladybird,mojo
 
@@ -103,3 +103,7 @@ The owner, 17 December: "The next step is to get ladybird running on whitney on 
 
 The package exists and imgui-whitney uses it; the threaded program runs on both paths in both
 browsers, or step 5's finding and choice are written here; the clip functions are in whitney.h.
+
+## Closed (18 December 2026, 18:59)
+
+Not done: whitney is compiled from its sources into each program (cher's, adele's, enya's, the terminal's); a package waits until a program outside demos needs it.

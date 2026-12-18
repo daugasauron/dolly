@@ -20,6 +20,15 @@ get everything merged into a stable version on main."
 (The lost day: a question asked at 11:20 blocked the session until about 18:10; memory
 ask-blocks-the-session.)
 
+## The owner, about 18:45
+
+"Also, amy in cher is not nice. I want to have the GUI things with scroll and icons etc similar to
+the desktop. But the other stuff in cher are cooler and more minimalistic so I want that, I guess
+something with icons still but smaller and like a native search/category thing. Also I tried xonotic
+in cher and it seems programs can't capture the mouse? The aiming didn't work. Add this and continue
+working on tatr tasks until tomorrow morning 8am. DO NOT ASK ME ANY QUESTIONS THAT WOULD INTERRUPT
+SHIT."
+
 ## Plan
 
 1. align: each arrow halves the window's own frame toward its side, from the whole screen where the
@@ -31,3 +40,32 @@ ask-blocks-the-session.)
    every program on the PATH. Ladybird a second time: find why it does not open.
 5. Then the tasks closed out and everything merged into a stable main (a core round with the
    waiting branches and gpu-newest-frame).
+6. amy-gui in cher: the desktop's amy GUI's parts (a scrolled list with icons, categories, search) in
+   cher's minimal style: small icons, a native search and category strip.
+7. Pointer capture under cher: a program's pointer lock (Xonotic's aiming) reaches it through cher.
+8. Work until 08:00 on 19 December; no questions.
+
+
+## Progress (18 December, 19:31), on feature/cher-evening (work/night-1201)
+
+1. align halves within halves: workspaces-browser.mjs passes (dfeb34a8e).
+2. adele: an 18-pixel bar, the checkbox an outlined box (filled when on); adele-browser.mjs passes in
+   Chrome and Firefox.
+3. Ladybird: a page's fullscreen takes the window, Escape gives the chrome back (the page measured
+   1280x700, 1280x800 fullscreen, 1280x700 back). A second `ladybird` died on "database is locked":
+   upstream opens the profile's database before BrowserProcess::connect, and Dolly's SQLite finds it
+   held. Now a second opens none when a live one holds the PID file (as --force-new-process does) and
+   hands its URLs over; the first opens them in a window. Test: ladybird-whitney-windows-browser.mjs.
+4. enya: centred, frameless (cher's `popup enya`), gone on losing the focus or running something;
+   lists /usr/share/applications' desktop entries (Name, Exec without field codes), so only programs
+   that open windows (adele, ImGui demo, Ladybird, amy-gui, the terminal declare theirs).
+   enya-browser.mjs rewritten for entries (a program without one is not offered): passes in both.
+6. amy-gui: a search field, a strip of chips (all, installed, apps, the categories), a scrolled table
+   of 22-pixel icons, names, descriptions and buttons; keys c, a, i, /, q. In cher it aborted on
+   ImGui's check of a cursor moved back without an item (the icons): drawn through the draw list now,
+   and amy-gui-alone-browser.mjs installs the categories, which reproduced it; passes in both.
+7. Capture: a window whose cursor is `captured` (tina's CAPTURED; SDL's relative mode writes it) is
+   given the held pointer by cher and solo (input@0's relative mode) and its moves as MOTION
+   records. aretha.h names MOTION (8) and CAPTURE (9), input@0's numbers (tina.test.mjs pins tina's
+   two sides): a header change for tonight's core round. Test: capture-browser.mjs (window.c's
+   `captured`). Xonotic under cher waits for its rebuild against the new SDL.

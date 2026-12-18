@@ -1,6 +1,6 @@
 # A program's bitmap to the screen inside 4 ms: a BGRA image in whitney, one copy, measured with a stand-in for Ladybird's view
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 651
 - TAGS: whitney,aretha,ladybird,gpu,performance
 
@@ -105,3 +105,7 @@ before the browser is built on it.
 
 The table before and after is here; the stack's share of a full-view bitmap frame is at most 4 ms
 or step 6's weighing is written with its numbers; whitney.h has the BGRA image; the tests pass.
+
+## Closed (18 December 2026, 18:59)
+
+Not done: Ladybird's view reaches the screen through whitney without the BGRA path, and its 4 ms target was not measured.

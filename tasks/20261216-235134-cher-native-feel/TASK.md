@@ -1,6 +1,6 @@
 # cher feels native: window dragging smooth on the Mojo stack; keys from the leader, drilled down; wm renamed
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 640
 - TAGS: cher,aretha,whitney,tina,performance,ux
 
@@ -68,3 +68,6 @@ cher's GPU uploads (every window's, hidden ones too). On the whitney path Chrome
 frames drop to 29.5/s (page starved); Firefox is near 60. Input-to-photon latency: not yet measured.
 A Fable plan of the first steps is being written (work/fable-cher-plan/).
 
+## Closed (18 December 2026, 18:59)
+
+Done in its parts: wm renamed cher, one leader with which-key's panel, flat and square; the drag measured (feel-harness, feel-baseline) and paced (cher-pace); what remains of smoothness is gpu-newest-frame's.

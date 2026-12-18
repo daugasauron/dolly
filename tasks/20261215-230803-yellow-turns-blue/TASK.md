@@ -1,5 +1,9 @@
 # The palette's yellow turns blue for a while, back after a click (several demos)
 
+- STATUS: CLOSED
+- PRIORITY: 450
+- TAGS: display,gpu,colour,owner
+
 ## Firefox's own bug (17 December 2026, 19:18)
 
 The owner, 18:53: "the yellow/blue flicker thing happens A LOT in firefox. There is a bug somewhere."
@@ -44,10 +48,6 @@ So the swap is most likely the browser's compositing of an inactive window (an r
 one path), which needs the owner's browser to see. Next: which browser and version, and whether the
 whole canvas swaps or one part.
 
-- STATUS: OPEN
-- PRIORITY: 450
-- TAGS: display,gpu,colour,owner
-
 The owner, 16 December 2026: "Sometimes the yellow color turns blue for a bit, and then goes back to
 yellow after a click. I think ive seen similar behavior in other demo images as well." Clearest in the
 terminal try-it (9157/terminal/: the Mojo terminal under solo on gpu@0).
@@ -78,3 +78,7 @@ consistent. The Mojo terminal keeps its own colours as RGBA words, red in the lo
 0xFF5CD4F2 is #f2d45c), and reads no page palette yet. Read in the other order, the accent is exactly
 #5cd4f2, the blue: so /dev/theme (the core round's contract) must name its byte order, and whoever
 reads it in Mojo must convert, with a test that a themed yellow stays yellow.
+
+## Closed (18 December 2026, 18:59)
+
+Done: the owner, 18 December about 19:00: "yellow turns blue got fixed in firefox upgrade." Firefox 159's red/blue swap in its DMABuf blit; the snap's 162.0.1 (17 December) has Mozilla's fix.

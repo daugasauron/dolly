@@ -1,6 +1,6 @@
 # The minimal desktop: a window is pixels, events and a size; everything else is a manager's policy or a convention
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 600
 - TAGS: design,desktop,display,window-system,mojo,aretha
 
@@ -375,3 +375,7 @@ frame stays resident, a switch redraws nothing); Alt+1..4 reach tmux untouched, 
 frame key to light; a small top bar program (load and the like); workspaces and bindings in a dotfile.
 Browser keys to check per browser: F1 (help), Alt+1..8 (Chrome's tabs on Linux), fullscreen with Keyboard
 Lock (Chrome).
+
+## Closed (18 December 2026, 18:59)
+
+Done as cher: a window is pixels, events and a size (aretha@0, in the kernel's open hooks), and everything else is cher's policy or a convention (tina, the keys file).

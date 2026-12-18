@@ -1,6 +1,6 @@
 # whitney: Dolly's native renderer, the layer apps target instead of SDL or Qt
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 560
 - TAGS: mojo,aretha,window-system,building-block
 
@@ -45,3 +45,7 @@ No widgets: a toolkit or ImGui sits on top as its own library.
 
 First user: the Mojo terminal (tasks/20261215-132930-mojo-terminal). Window surfaces become shared GPU
 surfaces when tasks/20261215-132928-shared-gpu-surfaces exists.
+
+## Closed (18 December 2026, 18:59)
+
+Done: whitney is Dolly's renderer (demos/whitney): ImGui, Ladybird's chrome, adele, enya and the Mojo terminal draw with it in cher.

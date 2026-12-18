@@ -1,6 +1,6 @@
 # SDL2's driver on aretha's header and nested spaces; /dev/win and DOLLY_WINDOWS take aretha's name in the same rebuild
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 450
 - TAGS: sdl2,aretha,tina
 
@@ -80,3 +80,7 @@ everything that links it rebuild (the X server, the SDL demos; 32 images when
 
 An SDL window opens in the space its program was started in; SDL2's driver holds no copy of the
 protocol; the tree has no `/dev/win` and no `DOLLY_WINDOWS`; the tests above pass in both browsers.
+
+## Closed (18 December 2026, 18:59)
+
+Superseded: feature/tina-library carries SDL2's driver on tina.h and aretha's names (tasks/20261216-232328-tina-library).

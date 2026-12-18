@@ -1,6 +1,6 @@
 # cher's loop makes no system call that carries nothing
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 645
 - TAGS: cher,tina,performance
 
@@ -67,3 +67,7 @@ so merging saves nothing but bytes, and a drawing program wants every sample.
 
 The counts are inside their budgets or the remainder is named as the frame descriptor's, the tests
 pass 10 of 10, and the before-and-after table is in this task.
+
+## Closed (18 December 2026, 18:59)
+
+Not done: the loop's empty calls were not counted; the frame descriptor (tasks/20261217-003107-frame-descriptor) would remove most of them, and neither is planned now.

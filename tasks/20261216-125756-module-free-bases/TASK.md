@@ -1,6 +1,6 @@
 # Investigation: base and toolchain images free of host modules, so a module's change rebuilds only what uses it
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 620
 - TAGS: core,investigation,build,seed,images,architecture
 
@@ -274,3 +274,7 @@ The tables are here; the option is chosen and written into the umbrella's rules;
 tasks exist with their targeted checks; and, after the round, an edit to `host/display/display.h`,
 `host/input/input.h` or `host/aretha/aretha.h` makes `npm run image -- IMAGE --plan` rebuild nothing
 for llvm-cc, mojo-compiler, python, rust-build, zig-build and cmake.
+
+## Closed (18 December 2026, 18:59)
+
+Not done: the investigation's findings are written above; its changes ride with seed-module-headers and tina-library in the next core round.
