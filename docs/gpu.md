@@ -21,7 +21,12 @@ flowchart LR
   wgpu.
 - Bounds: 8 scopes and one canvas. A buffer is as large as the device's `maxBufferSize`; all buffers and textures are counted, and the device bounds them: its out-of-memory answer is the program's `ENOMEM`.
 - An offscreen surface's frames come back to the program (`READ` of handle 0)
-  instead of the page: a window on the X desktop.
+  instead of the page: a window on the X desktop. Shown (`SHOW`), the page
+  shows them, one present a page frame; with `SHOW_NEWEST` every present is
+  done at the page's next frame and the newest shown (a manager that paces itself).
+- A buffer of another scope on the same device is imported by its handle
+  (`IMPORT`), at most `MAX_IMPORTS` a scope: a window's surface, which its
+  manager composes from without a copy through the CPU.
 - No adapter: `OPEN` fails with `ENODEV`.
 - A lost device (the browser's GPU process restarting, a driver reset): the page says so once, and
   every request of a scope opened on it fails with `ENODEV`, but `CLOSE`, which frees the scope:
