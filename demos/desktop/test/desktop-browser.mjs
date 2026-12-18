@@ -8,9 +8,9 @@
 // as an X window at its home page, where an address typed into
 // its bar and a click on a link open pages of this test's server, and the
 // taskbar's Ladybird, the desktop's Ladybird and the menu's Ladybird start it too, and
-// Ctrl+Alt+P opens amy-gui on its categories, whose other tab lists the packages, filters them to those with a
-// window of their own, takes the browser's clipboard as its search (galculator)
-// and installs it; the text copied in its field is the browser's then. IceWM's menu then holds the application the package brought
+// Ctrl+Alt+P opens amy-gui on its packages, whose w leaves those with a window of their own, takes
+// the browser's clipboard as its search (galculator) and installs it with Enter, which opens it; the
+// text copied in its field is the browser's then. IceWM's menu then holds the application the package brought
 // (icewm-menu-fdo writes it from the desktop entry) and starts it, the
 // launcher starts it by a part of its name, the taskbar's buttons start
 // PCManFM and Mousepad, which the image holds, and amy-gui removes galculator
@@ -22,7 +22,7 @@ import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint, shellPrompt, snapshotDisplay } from "../../browser.mjs";
 import { copyBesideDolly, pasteBesideDolly } from "../../../test/browser.mjs";
-import { closeStartBrowser, demosColour, demosPage, serveDemosPage, startBrowser } from "./gpu-desktop.mjs";
+import { amyShown, closeStartBrowser, demosColour, demosPage, serveDemosPage, startBrowser } from "./gpu-desktop.mjs";
 
 const evidence = new URL("../../../build/desktop-evidence/", import.meta.url).pathname;
 const width = 1600, height = 900;
@@ -30,14 +30,13 @@ const width = 1600, height = 900;
 // its taskbar button is the first, and amy-gui where the configuration says
 // (~/.icewm/winoptions): its contents start under a title bar of 22 pixels.
 const terminal = [8, 50, 780, 560], terminalButton = [573, 11], packages = { x: 761, y: 143 };
-// In amy-gui: its tabs (it opens on the categories, the categories tab in the accent), its search field,
-// the first row's name, the names below it, and the first row's button.
-const categoriesTab = [packages.x + 42, packages.y + 13, 80, 18], allTab = [packages.x + 181, packages.y + 22];
-const search = [packages.x + 350, packages.y + 22], first = [packages.x + 10, packages.y + 44, 195, 26];
-const below = [packages.x + 10, packages.y + 110, 195, 480], press = [packages.x + 762, packages.y + 61];
+// In amy-gui: "amy" (a click there leaves the search, its text kept), its search field, the first
+// row's name, the names below it, and the first row's remove button once its package is installed.
+const amy = [packages.x + 24, packages.y + 21], search = [packages.x + 350, packages.y + 21];
+const first = [packages.x + 40, packages.y + 100, 195, 30], below = [packages.x + 40, packages.y + 136, 195, 380];
+const remove = [packages.x + 787, packages.y + 115];
 // Where IceWM puts the file manager's window, its menu bar among them.
 const filesMenus = [900, 380, 700, 200];
-const x11Filter = [packages.x + 643, packages.y + 22];
 // Pixels of the frame's box near the colour [r, g, b], within a distance of tolerance.
 const near = async (page, [x, y, w, h], [r, g, b], tolerance = 12) => { await snapshotDisplay(page); return page.evaluate(([x, y, w, h, r, g, b, tolerance]) => {
   const data = displaySnapshot.getContext("2d").getImageData(x, y, w, h).data;
@@ -363,12 +362,10 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await shell("icewm-menu-fdo --no-sub-cats | grep -c Ladybird > /tmp/menu-ladybird; ps | awk '$4 == \"ladybird\"' | grep -c . > /tmp/ladybirds; " +
     "awk -F https '{ n -= 1 - NF; s = s $0 } END { print n, (index(s, \"html.spec\") > index(s, \"slopshare\")) }' $HOME/.config/Ladybird/Bookmarks.json > /tmp/bookmarks");
 
-  // Ctrl+Alt+P: amy-gui opens on its categories; its other tab lists the packages, their names in the text's colour.
+  // Ctrl+Alt+P: amy-gui opens on every package, their names in the text's colour.
   const listing = performance.now();
   await page.keyboard.press("Control+Alt+p");
-  await until(async () => await near(page, categoriesTab, accent, 30) > 800, 240, () => "amy-gui shows no categories");
-  await click(page, allTab);
-  await until(async () => await near(page, below, text, 60) > 150, 240, () => "amy-gui lists no packages");
+  await until(async () => await amyShown(page) && await near(page, below, text, 60) > 150, 240, () => "amy-gui lists no packages");
   const listed = performance.now();
   // An arrow over the wallpaper, the taskbar and amy-gui's list, the I-beam
   // over the terminal's text and a text field: X's cursors as the page's.
@@ -385,12 +382,13 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await type(page, "libdolly");
   const named = async () => await near(page, first, text, 60) + await near(page, first, accent, 30);
   await until(async () => await named() > 20, 60, () => "the search for lib found no package");
-  await click(page, x11Filter);
+  await click(page, amy);
+  await page.keyboard.press("w");
   await until(async () => await named() === 0, 60, () => "the filter for X11 applications left a library");
   await page.screenshot({ path: `${evidence}${browser}-filtered.png` });
-  await click(page, x11Filter);
+  await page.keyboard.press("w");
   await until(async () => await named() > 20, 60, () => "the list did not come back");
-  // The search leaves galculator, the one row; its button installs it, and an
+  // The search leaves galculator, the one row; Enter installs it (and opens it), and an
   // installed package's name is in the accent.
   await delay(3000);
   // The browser's clipboard is X's (x11-clipboard): the user's paste is the
@@ -401,7 +399,7 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await page.keyboard.press("Control+a");
   await page.keyboard.press("Control+v");
   await until(async () => await near(page, below, text, 30) === 0 && await near(page, first, text, 30) > 20, 60, () => "the search did not leave one package");
-  await click(page, press);
+  await page.keyboard.press("Enter");
   await until(async () => await near(page, first, accent, 30) > 20, 480, () => "amy-gui did not install galculator");
   const installed = performance.now();
   // And X's is the browser's: the field's text, selected and copied there.
@@ -429,7 +427,7 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await delay(6000);
   await page.screenshot({ path: `${evidence}${browser}-galculator.png` });
   // Ghostty's taskbar button gives it the keyboard back; its shell counts the
-  // two galculators and ends them.
+  // three galculators (the install's, the menu's, the launcher's) and ends them.
   await click(page, terminalButton);
   await delay(1500);
   await shell("icewm-menu-fdo --no-sub-cats | grep -c -i galculator > /tmp/menu-after; ps | awk '$4 == \"galculator\"' | grep -c . > /tmp/galculators; " +
@@ -458,7 +456,7 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await shell("ps | awk '$4 == \"mousepad\"' | grep -c . > /tmp/closed");
 
   // amy-gui removes it: its files and its menu entry are gone.
-  await click(page, press);
+  await click(page, remove);
   await until(async () => await near(page, first, accent, 30) === 0 && await near(page, first, text, 30) > 20, 240, () => "amy-gui did not remove galculator");
   await click(page, terminalButton);
   await delay(1500);
@@ -473,7 +471,7 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await type(page, "kill $(cat /tmp/.X0-pid)\n");
   await prompt(shellPrompt);
   await run("test \"$(cat /tmp/menu-before)\" = 0 && test \"$(cat /tmp/menu-after)\" = 1 && test \"$(cat /tmp/menu-removed)\" = 0");
-  await run("test \"$(cat /tmp/galculators)\" = 2");
+  await run("test \"$(cat /tmp/galculators)\" = 3");
   await run("test \"$(cat /tmp/started)\" = 1 && test \"$(cat /tmp/closed)\" = 0");
   await run("test \"$(cat /tmp/menu-ladybird)\" = 1 && test \"$(cat /tmp/ladybirds)\" = 0");
   await run("test \"$(cat /tmp/bookmarks)\" = \"9 1\"");

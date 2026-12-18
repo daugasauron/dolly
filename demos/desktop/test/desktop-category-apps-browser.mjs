@@ -1,16 +1,16 @@
-// The applications amy-gui's category view lists that run in a window of their own, each opened
-// from its tile on the desktop: its install opens it (its open, once installed), it goes fullscreen
+// The applications amy-gui's categories list that run in a window of their own, each opened from
+// amy-gui on the desktop: its name in the search and Enter install and open it, it goes fullscreen
 // with Ctrl+Alt+Shift+F and back, and closes with Ctrl+Alt+W; the taskbar's list of windows says
 // when each window is there and gone, and the next starts only then. The terminal programs open in
 // Ghostty. Ladybird and the games have tests of their own (desktop-fullscreen-browser.mjs,
 // desktop-games-browser.mjs), Pi too (desktop-packages-browser.mjs). Prints each one's seconds from
-// the press to its window. With DISPLAY, Chrome runs in a window with the GPU's adapter and checks
+// Enter to its window. With DISPLAY, Chrome runs in a window with the GPU's adapter and checks
 // the applications that draw through gpu@0 instead, which headless Chrome cannot give WebGPU.
 // Usage: [DOLLY_BROWSER=firefox] node demos/desktop/test/desktop-category-apps-browser.mjs [PACKAGE...]
 import { mkdir, readFile } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint, snapshotDisplay } from "../../browser.mjs";
-import { closeStartBrowser } from "./gpu-desktop.mjs";
+import { amyEnter, amyShown, closeStartBrowser } from "./gpu-desktop.mjs";
 
 const evidence = new URL("../../../build/desktop-evidence/", import.meta.url).pathname;
 const accent = [0xf2, 0xd4, 0x5c], normalText = [0x77, 0x73, 0x6c];
@@ -28,27 +28,10 @@ const checked = gpu ? new Map([["photocraft", 1], ["gridcraft", 1], ["wordcraft"
     ["python", 1], ["cyndi", 1], ["ocaml", 1], ["mtpaint", 2], ["gpicview", 1], ["evince", 1], ["galculator", 1], ["pcmanfm", 1]]);
 const wanted = process.argv.slice(2).length ? process.argv.slice(2) : [...checked.keys()];
 
-// The category view as amy-gui lays it out (demos/desktop/amy-gui/amy-gui.zig, categoryView): a
-// row of tiles 148 pixels apart a category, a package the catalog lacks not shown. Maximized, its
-// first five rows show at the top and its last five scrolled to the end; a tile's first button
-// (install, or open once installed) is at x 40 of it.
-const recipe = await readFile(new URL("../Dollyfile-amy-categories", import.meta.url), "utf8");
+// Each named must be a package of the catalog: Enter on a name it lacks would take another row.
 const catalog = JSON.parse(await readFile(new URL("../../../dist/dolly-images.json", import.meta.url), "utf8"));
 const listed = new Set(catalog.images.filter(({ role }) => role === "package").map(({ image }) => image));
-const categories = [];
-for (const line of recipe.split("FILE /usr/share/amy-categories/categories\n")[1].split("\n")) {
-  if (!line.startsWith("    ")) break;
-  const fields = line.trim().split(" | ");
-  if (fields.length === 1) categories.push([]);
-  else if (listed.has(fields[0])) categories.at(-1).push(fields[0]);
-}
-const tile = name => {
-  const row = categories.findIndex(entries => entries.includes(name));
-  if (row < 0) throw new Error(`amy-gui shows no tile for ${name}: the catalog has no ${name} package`);
-  const x = 40 + 148 * categories[row].indexOf(name);
-  return row < 5 ? { end: "top", at: [x, 222 + 156 * row] } : { end: "bottom", at: [x, 842 - 156 * (categories.length - 1 - row)] };
-};
-for (const name of wanted) tile(name);
+for (const name of wanted) if (!listed.has(name)) throw new Error(`the catalog has no ${name} package`);
 
 const near = async (page, [x, y, w, h], [r, g, b], tolerance = 30) => { await snapshotDisplay(page); return page.evaluate(([x, y, w, h, r, g, b, tolerance]) => {
   const data = displaySnapshot.getContext("2d").getImageData(x, y, w, h).data;
@@ -104,14 +87,6 @@ async function click(page, [x, y]) {
   await delay(120);
   await page.mouse.up();
 }
-async function scroll(page, end) {
-  await page.mouse.move(...await at(page, 1300, 600));
-  for (let notch = 0; notch < 20; notch++) {
-    await page.mouse.wheel(0, end === "top" ? -120 : 120);
-    await delay(60);
-  }
-  await delay(1000);
-}
 
 for (const browser of browsers) await demoTest("desktop category apps", { image: "desktop", timeout: 3_600_000, browser,
   webgpu: gpu && "window" }, async ({ open }) => {
@@ -124,7 +99,7 @@ for (const browser of browsers) await demoTest("desktop category apps", { image:
   await until(taskbar, 240, () => "no taskbar");
   await closeStartBrowser(page, browser);
 
-  // amy-gui alone, maximized by its title bar's button: the window list holds it alone.
+  // amy-gui alone: the window list holds it alone.
   step = "amy-gui";
   // IceWM takes its keys once it has started, which its taskbar shows sooner: a chord pressed
   // before that is lost, and pressed again once the window list stays empty.
@@ -134,18 +109,14 @@ for (const browser of browsers) await demoTest("desktop category apps", { image:
     await page.keyboard.press("Control+Alt+p");
     for (let tried = 0; tried < 40 && (await windows(page)).count === 0; tried++) await delay(500);
   }
-  await until(async () => (await windows(page)).count === 1 && await near(page, [761 + 42, 143 + 13, 80, 18], accent) > 800, 240,
-    () => "amy-gui shows no categories");
-  await click(page, [1547, 132]);
-  await until(async () => await near(page, [42, 58, 80, 18], accent) > 800, 40, () => "amy-gui was not maximized");
+  await until(async () => (await windows(page)).count === 1 && await amyShown(page), 240, () => "amy-gui shows no list");
 
   const seconds = [];
   for (const name of wanted) {
     step = name;
-    const { end, at: button } = tile(name), expected = checked.get(name) ?? 1;
-    await scroll(page, end);
+    const expected = checked.get(name) ?? 1;
     const pressed = performance.now();
-    await click(page, button);
+    await amyEnter(page, name);
     await until(async () => (await windows(page)).count === 1 + expected, 600,
       async () => `${name}'s window${expected > 1 ? "s" : ""} did not open: ${JSON.stringify(await windows(page))}`);
     seconds.push(`${name} ${((performance.now() - pressed) / 1000).toFixed(1)}`);

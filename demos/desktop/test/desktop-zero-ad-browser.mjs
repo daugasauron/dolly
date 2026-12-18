@@ -8,21 +8,21 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
-import { accent, at, categoriesTab, categoryRow, changed, click, clickIn, closeByTitleBar, desktop, evidence, focusedFrame, ghostty, gpuFrames, install,
-  gpuBoxShown, keep, near, seesGpuBox, sleep, taskbar, type, until, windowFrame } from "./gpu-desktop.mjs";
+import { amyEnter, amyShown, at, changed, click, clickIn, closeByTitleBar, desktop, evidence, focusedFrame, ghostty, gpuFrames,
+  gpuBoxShown, keep, seesGpuBox, sleep, taskbar, type, until, windowFrame } from "./gpu-desktop.mjs";
 
 for (const name of browsers) await desktop(name, async page => {
   await mkdir(evidence, { recursive: true });
-  // The tile, the fifth of Games: its install opens the main menu in a window of its own.
+  // 0 A.D. named in amy-gui's search: Enter installs it and opens the main menu in a window of its own.
   await page.mouse.move(...await at(page, 400, 700));
   await page.keyboard.press("Control+Alt+p");
-  await until(page, name, async () => await near(page, categoriesTab, accent) > 800, 120, "amy-gui shows no categories");
+  await until(page, name, () => amyShown(page), 120, "amy-gui shows no list");
   await sleep(3000);
   await keep(page);
   const pressed = performance.now();
-  await click(page, install(categoryRow("Games"), 4));
+  await amyEnter(page, "zero-ad-game");
   await until(page, name, async () => { const now = await changed(page); return now.pixels > 500_000 && now.colours > 1000; }, 900,
-    "0 A.D.'s menu did not open from its tile");
+    "0 A.D.'s menu did not open from amy-gui");
   const opened = ((performance.now() - pressed) / 1000).toFixed(0);
   await sleep(5000);
   await page.screenshot({ path: `${evidence}${name}-zero-ad-menu.png` });
@@ -76,7 +76,7 @@ for (const name of browsers) await desktop(name, async page => {
   await sleep(2000);
   await until(page, name, async () => !!await focusedFrame(page), 30, "0 A.D.'s frame did not show after the click");
   await closeByTitleBar(page, name, await windowFrame(page, name, "0 A.D."), "0 A.D.");
-  console.log(`desktop zero-ad ${name}: opened from its tile ${opened} s after the press; the combat demo at ` +
+  console.log(`desktop zero-ad ${name}: opened from amy-gui ${opened} s after Enter; the combat demo at ` +
     `${windowed.toFixed(1)} frames a second in a 1024x768 window and ${fullscreen.toFixed(1)} fullscreen at 1600x900`);
   console.log(`desktop zero-ad: ${name} passed`);
 });
