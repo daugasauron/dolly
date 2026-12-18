@@ -1,5 +1,5 @@
 // Donna from the desktop's package manager: Ctrl+Alt+P opens amy-gui; Donna named in its search,
-// Enter installs it and opens it (donna run): a GTK window in IceWM's
+// its install opens it (donna run): a GTK window in IceWM's
 // frame, on Donna's first screen, whose first choice, the command line, Enter takes: a nested
 // Dolly session, where echo $((6*7)) prints the line that echo 42 prints.
 // It needs the donna package in the site's index (a 9 GB image build).
@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint, snapshotDisplay } from "../../browser.mjs";
-import { amyEnter, amyShown, closeStartBrowser, windowFrame } from "./gpu-desktop.mjs";
+import { amyPick, amyShown, closeStartBrowser, windowFrame } from "./gpu-desktop.mjs";
 
 const evidence = new URL("../../../build/desktop-evidence/", import.meta.url).pathname;
 const at = (page, x, y) => framePoint(page, x + 0.5, y + 0.5);
@@ -71,7 +71,7 @@ for (const browser of browsers) await demoTest("desktop donna", { image: "deskto
   await page.keyboard.press("Control+Alt+p");
   for (let tries = 0; !await amyShown(page); tries++) { assert.ok(tries < 240, "amy-gui shows no list"); await delay(500); }
   await delay(2000);
-  await amyEnter(page, "donna");
+  await amyPick(page, "donna");
   const started = performance.now();
   // Donna's window, focused once it opens (its frame in the accent, left of amy-gui's), and its
   // terminal inside the frame: lines read against the window's own background, not the wallpaper.

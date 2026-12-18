@@ -457,14 +457,20 @@ fn listView() void {
     c.igTableSetupColumn("actions", c.ImGuiTableColumnFlags_WidthFixed, 144, 0);
     const target = if (entered) enteredName() else null;
     entered = false;
-    if (choice >= 0) {
-        for (categories[@intCast(choice)].entries, 0..) |entry, index| {
-            const package = find(entry.package) orelse continue;
-            if (shown(package)) row(package, entry, index, target != null and std.mem.eql(u8, package.name, target.?));
-        }
-    } else {
-        for (packages, 0..) |package, index| {
-            if (shown(package)) row(package, null, index, target != null and std.mem.eql(u8, package.name, target.?));
+    // The package the search names exactly comes first, then the others in their order.
+    const wanted = std.mem.sliceTo(&search, 0);
+    for ([_]bool{ true, false }) |exact| {
+        if (choice >= 0) {
+            for (categories[@intCast(choice)].entries, 0..) |entry, index| {
+                const package = find(entry.package) orelse continue;
+                if (shown(package) and std.mem.eql(u8, package.name, wanted) == exact)
+                    row(package, entry, index, target != null and std.mem.eql(u8, package.name, target.?));
+            }
+        } else {
+            for (packages, 0..) |package, index| {
+                if (shown(package) and std.mem.eql(u8, package.name, wanted) == exact)
+                    row(package, null, index, target != null and std.mem.eql(u8, package.name, target.?));
+            }
         }
     }
     c.igEndTable();
@@ -546,7 +552,7 @@ fn frame() void {
     c.igSameLine(0, -1);
     c.igSetNextItemWidth(c.igGetContentRegionAvail().x);
     if (!typing and pressed(c.ImGuiKey_Slash)) c.igSetKeyboardFocusHere(0);
-    if (c.igInputTextWithHint("##search", "search", &search, search.len + 1, c.ImGuiInputTextFlags_EnterReturnsTrue, null, null)) entered = true;
+    if (c.igInputTextWithHint("##search", "search", &search, search.len + 1, c.ImGuiInputTextFlags_EnterReturnsTrue | c.ImGuiInputTextFlags_AutoSelectAll, null, null)) entered = true;
     if (chip("all", choice < 0, true)) choice = -1;
     if (chip("installed", installed_only, false)) installed_only = !installed_only;
     if (chip("apps", windowed_only, false)) windowed_only = !windowed_only;

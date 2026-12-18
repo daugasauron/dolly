@@ -9,7 +9,7 @@
 // its bar and a click on a link open pages of this test's server, and the
 // taskbar's Ladybird, the desktop's Ladybird and the menu's Ladybird start it too, and
 // Ctrl+Alt+P opens amy-gui on its packages, whose w leaves those with a window of their own, takes
-// the browser's clipboard as its search (galculator) and installs it with Enter, which opens it; the
+// the browser's clipboard as its search (galculator) and installs it, which opens it; the
 // text copied in its field is the browser's then. IceWM's menu then holds the application the package brought
 // (icewm-menu-fdo writes it from the desktop entry) and starts it, the
 // launcher starts it by a part of its name, the taskbar's buttons start
@@ -31,10 +31,10 @@ const width = 1600, height = 900;
 // (~/.icewm/winoptions): its contents start under a title bar of 22 pixels.
 const terminal = [8, 50, 780, 560], terminalButton = [573, 11], packages = { x: 761, y: 143 };
 // In amy-gui: "amy" (a click there leaves the search, its text kept), its search field, the first
-// row's name, the names below it, and the first row's remove button once its package is installed.
+// row's name, the names below it, and the first row's buttons: install, and remove once installed.
 const amy = [packages.x + 24, packages.y + 21], search = [packages.x + 350, packages.y + 21];
 const first = [packages.x + 40, packages.y + 100, 195, 30], below = [packages.x + 40, packages.y + 136, 195, 380];
-const remove = [packages.x + 765, packages.y + 117];
+const install = [packages.x + 680, packages.y + 117], remove = [packages.x + 765, packages.y + 117];
 // Where IceWM puts the file manager's window, its menu bar among them.
 const filesMenus = [900, 380, 700, 200];
 // Pixels of the frame's box near the colour [r, g, b], within a distance of tolerance.
@@ -388,7 +388,7 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await page.screenshot({ path: `${evidence}${browser}-filtered.png` });
   await page.keyboard.press("w");
   await until(async () => await named() > 20, 60, () => "the list did not come back");
-  // The search leaves galculator, the one row; Enter installs it (and opens it), and an
+  // The search leaves galculator, the one row; its button installs it (and opens it), and an
   // installed package's name is in the accent.
   await delay(3000);
   // The browser's clipboard is X's (x11-clipboard): the user's paste is the
@@ -399,7 +399,7 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await page.keyboard.press("Control+a");
   await page.keyboard.press("Control+v");
   await until(async () => await near(page, below, text, 30) === 0 && await near(page, first, text, 30) > 20, 60, () => "the search did not leave one package");
-  await page.keyboard.press("Enter");
+  await click(page, install);
   await until(async () => await near(page, first, accent, 30) > 20, 480, () => "amy-gui did not install galculator");
   const installed = performance.now();
   // And X's is the browser's: the field's text, selected and copied there.

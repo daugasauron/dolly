@@ -1,5 +1,5 @@
 // The desktop's Games, as the owner plays them (2026-11-26). ClassiCube, opened from amy-gui (its
-// name in the search, Enter), takes the pointer as its world loads, yet its window is wholly on the screen and its title
+// name in the search, its install), takes the pointer as its world loads, yet its window is wholly on the screen and its title
 // bar's close button closes it. Opened again, a click in its world takes the pointer, its view turns
 // by the mouse's motion and stops with it, Ctrl+Alt+Shift+F makes it fullscreen and back, Escape
 // ends the capture, and the close button still closes it; the desktop's keys work after.
@@ -10,7 +10,7 @@
 import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint, snapshotDisplay } from "../../browser.mjs";
-import { amyEnter, amyShown } from "./gpu-desktop.mjs";
+import { amyPick, amyShown } from "./gpu-desktop.mjs";
 import { answering, clickIn, closeByTitleBar, closeStartBrowser, turned, windowFrame } from "./gpu-desktop.mjs";
 
 const evidence = new URL("../../../build/desktop-evidence/", import.meta.url).pathname;
@@ -75,7 +75,7 @@ for (const browser of browsers) await demoTest("desktop games", { image: "deskto
   const fullscreen = async () => !await taskbar();
   const report = [];
 
-  // ClassiCube from amy-gui: Enter installs it and opens it.
+  // ClassiCube from amy-gui: its install opens it.
   await page.mouse.move(...await at(page, 400, 700));
   await page.keyboard.press("Control+Alt+p");
   await until(() => amyShown(page), 240, () => "amy-gui shows no list");
@@ -90,12 +90,12 @@ for (const browser of browsers) await demoTest("desktop games", { image: "deskto
     if (colours < 1000) throw new Error(`ClassiCube draws its world in ${colours} colours: no textures`);
     return windowFrame(page, browser, "ClassiCube");
   };
-  await amyEnter(page, "classicube-game");
+  await amyPick(page, "classicube-game");
   await closeByTitleBar(page, browser, await cubeShown("install"), "ClassiCube, as it opened from its install");
 
-  // Opened again (Enter once it is installed): a click in its world takes the pointer, the chord both
+  // Opened again (its open once it is installed): a click in its world takes the pointer, the chord both
   // ways, the close button.
-  await amyEnter(page, "classicube-game");
+  await amyPick(page, "classicube-game");
   const cube = await cubeShown("open");
   const cubeWindow = await framesPerSecond(page);
   await clickIn(page, cube);

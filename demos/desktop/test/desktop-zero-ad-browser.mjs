@@ -8,19 +8,19 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
-import { amyEnter, amyShown, at, changed, click, clickIn, closeByTitleBar, desktop, evidence, focusedFrame, ghostty, gpuFrames,
+import { amyPick, amyShown, at, changed, click, clickIn, closeByTitleBar, desktop, evidence, focusedFrame, ghostty, gpuFrames,
   gpuBoxShown, keep, seesGpuBox, sleep, taskbar, type, until, windowFrame } from "./gpu-desktop.mjs";
 
 for (const name of browsers) await desktop(name, async page => {
   await mkdir(evidence, { recursive: true });
-  // 0 A.D. named in amy-gui's search: Enter installs it and opens the main menu in a window of its own.
+  // 0 A.D. named in amy-gui's search, its install opens the main menu in a window of its own.
   await page.mouse.move(...await at(page, 400, 700));
   await page.keyboard.press("Control+Alt+p");
   await until(page, name, () => amyShown(page), 120, "amy-gui shows no list");
   await sleep(3000);
   await keep(page);
   const pressed = performance.now();
-  await amyEnter(page, "zero-ad-game");
+  await amyPick(page, "zero-ad-game");
   await until(page, name, async () => { const now = await changed(page); return now.pixels > 500_000 && now.colours > 1000; }, 900,
     "0 A.D.'s menu did not open from amy-gui");
   const opened = ((performance.now() - pressed) / 1000).toFixed(0);
@@ -76,7 +76,7 @@ for (const name of browsers) await desktop(name, async page => {
   await sleep(2000);
   await until(page, name, async () => !!await focusedFrame(page), 30, "0 A.D.'s frame did not show after the click");
   await closeByTitleBar(page, name, await windowFrame(page, name, "0 A.D."), "0 A.D.");
-  console.log(`desktop zero-ad ${name}: opened from amy-gui ${opened} s after Enter; the combat demo at ` +
+  console.log(`desktop zero-ad ${name}: opened from amy-gui ${opened} s after the press; the combat demo at ` +
     `${windowed.toFixed(1)} frames a second in a 1024x768 window and ${fullscreen.toFixed(1)} fullscreen at 1600x900`);
   console.log(`desktop zero-ad: ${name} passed`);
 });

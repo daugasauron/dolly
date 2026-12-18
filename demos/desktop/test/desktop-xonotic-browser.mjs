@@ -12,7 +12,7 @@
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
-import { afterX, amyEnter, amyShown, at, changed, click, clickIn, closeByTitleBar, desktop, evidence, focusedFrame, ghostty, gpuFrames,
+import { afterX, amyPick, amyShown, at, changed, click, clickIn, closeByTitleBar, desktop, evidence, focusedFrame, ghostty, gpuFrames,
   gpuBoxShown, keep, near, seesGpuBox, sleep, taskbar, type, until, windowFrame } from "./gpu-desktop.mjs";
 
 const benchmark = /(\d+) frames ([\d.]+) seconds ([\d.]+) fps/;
@@ -20,14 +20,14 @@ const locked = page => page.evaluate(() => document.pointerLockElement?.id === "
 
 for (const name of browsers) await desktop(name, async page => {
   await mkdir(evidence, { recursive: true });
-  // Xonotic named in amy-gui's search: Enter installs it and opens the menu in a window of its own.
+  // Xonotic named in amy-gui's search, its install opens the menu in a window of its own.
   await page.mouse.move(...await at(page, 400, 700));
   await page.keyboard.press("Control+Alt+p");
   await until(page, name, () => amyShown(page), 120, "amy-gui shows no list");
   await sleep(3000);
   await keep(page);
   const pressed = performance.now();
-  await amyEnter(page, "xonotic-game");
+  await amyPick(page, "xonotic-game");
   await until(page, name, async () => { const now = await changed(page); return now.pixels > 500_000 && now.colours > 1000; }, 600,
     "Xonotic's menu did not open from amy-gui");
   const opened = ((performance.now() - pressed) / 1000).toFixed(0);
@@ -178,7 +178,7 @@ for (const name of browsers) await desktop(name, async page => {
   const rates = (await shell("window.log and full.log: the replays' frame rates", `grep -h ' frames ' ${logs}/window.log ${logs}/full.log`))
     .split("\n").map(line => line.match(benchmark)).filter(Boolean);
   assert.equal(rates.length, 2, "both replays printed their frame rates");
-  console.log(`desktop xonotic ${name}: opened from amy-gui ${opened} s after Enter; a bot match on stormkeep with 4 bots, ` +
+  console.log(`desktop xonotic ${name}: opened from amy-gui ${opened} s after the press; a bot match on stormkeep with 4 bots, ` +
     `in a window and fullscreen; replayed at ${rates[0][3]} fps in a 1024x768 window and ${rates[1][3]} fps fullscreen at 1600x900 ` +
     `(${rates[0][1]} and ${rates[1][1]} frames)`);
   console.log(`desktop xonotic: ${name} passed`);

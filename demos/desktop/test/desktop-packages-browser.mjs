@@ -1,13 +1,13 @@
 // The desktop's package manager: Ctrl+Alt+P opens amy-gui on every package, c on a category, a on
-// all again. Pi named in its search and Enter (pi-dolly) installs Pi and opens it in a Ghostty window
+// all again. Pi named in its search (pi-dolly), its install opens it in a Ghostty window
 // at its first screen in Dolly's theme, with its warning that it has no model (none is called).
-// ClassiCube's install opens it with its textures (no red errors), and so does Enter once it is
+// ClassiCube's install opens it with its textures (no red errors), and so does its open once it is
 // installed: the owner's steps (2026-11-25).
 // Usage: [DOLLY_BROWSER=firefox] node demos/desktop/test/desktop-packages-browser.mjs
 import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint, snapshotDisplay } from "../../browser.mjs";
-import { amyEnter, amyShown, closeStartBrowser } from "./gpu-desktop.mjs";
+import { amyPick, amyShown, closeStartBrowser } from "./gpu-desktop.mjs";
 
 const evidence = new URL("../../../build/desktop-evidence/", import.meta.url).pathname;
 const accent = [0xf2, 0xd4, 0x5c];
@@ -75,7 +75,7 @@ for (const browser of browsers) await demoTest("desktop packages", { image: "des
 
   // Pi: installed, it opens in Ghostty at its first screen.
   const installing = performance.now();
-  await amyEnter(page, "pi-dolly");
+  await amyPick(page, "pi-dolly");
   // Its first screen in Dolly's theme: its keys, context, skills and extensions in the dim text, and
   // its name and the warning that it has no model in the accent (beyond the window's frame's).
   await until(async () => await near(page, left, piDim, 12) > 2000 && await near(page, left, accent, 12) > 3000, 600,
@@ -101,14 +101,14 @@ for (const browser of browsers) await demoTest("desktop packages", { image: "des
   };
   const textures = [];
   await keep(page);
-  await amyEnter(page, "classicube-game");
+  await amyPick(page, "classicube-game");
   await delay(1500);
   await page.screenshot({ path: `${evidence}${browser}-categories-installing.png` });
   await cubeShown("install");
   await delay(2000);
   await page.screenshot({ path: `${evidence}${browser}-categories-installed.png` });
   await keep(page);
-  await amyEnter(page, "classicube-game");
+  await amyPick(page, "classicube-game");
   await cubeShown("open");
   console.log(`desktop packages ${browser}: Pi installed and at its first screen ${piSeconds} s after the press; ClassiCube from its install and its open, its world in ${textures.join(" and ")} colours`);
 });

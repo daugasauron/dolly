@@ -1,12 +1,12 @@
-// Blender on the desktop (gpu-desktop.mjs): named in the package manager's search, Enter installs it
-// and opens its window on the X server, drawn by the GPU module's WebGPU backend on gpu@0 and read back
+// Blender on the desktop (gpu-desktop.mjs): named in the package manager's search, its install
+// opens its window on the X server, drawn by the GPU module's WebGPU backend on gpu@0 and read back
 // into the window (ghost/GHOST_SystemDolly.cc). The default scene shows in its 1280x720 window;
 // maximized by the desktop's Ctrl+Alt+F it draws again at the new size; restored, its title bar's
 // close button closes it.
 // Usage: [DOLLY_BROWSER=firefox] node demos/desktop/test/desktop-blender-browser.mjs
 import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
-import { accent, amyEnter, amyShown, at, changed, closeByTitleBar, desktop, evidence, keep, near, sleep, until,
+import { accent, amyPick, amyShown, at, changed, closeByTitleBar, desktop, evidence, keep, near, sleep, until,
   windowFrame } from "./gpu-desktop.mjs";
 
 for (const name of browsers) await desktop(name, async page => {
@@ -17,7 +17,7 @@ for (const name of browsers) await desktop(name, async page => {
   await sleep(2000);
   await keep(page);
   const pressed = performance.now();
-  await amyEnter(page, "blender");
+  await amyPick(page, "blender");
   await until(page, name, async () => { const now = await changed(page); return now.pixels > 600_000 && now.colours > 100; }, 900,
     "Blender's window did not open from amy-gui");
   const opened = ((performance.now() - pressed) / 1000).toFixed(0);
@@ -36,7 +36,7 @@ for (const name of browsers) await desktop(name, async page => {
   await until(page, name, async () => (await windowFrame(page, name, "Blender, restored,").catch(() => null))?.join() === frame.join(), 60,
     "Blender's window was not restored");
   await closeByTitleBar(page, name, frame, "Blender");
-  console.log(`desktop blender ${name}: opened from amy-gui ${opened} s after Enter, its frame ${frame.join(" ")}; ` +
+  console.log(`desktop blender ${name}: opened from amy-gui ${opened} s after the press, its frame ${frame.join(" ")}; ` +
     `maximized and restored, then closed by its title bar`);
   console.log(`desktop blender: ${name} passed`);
 });

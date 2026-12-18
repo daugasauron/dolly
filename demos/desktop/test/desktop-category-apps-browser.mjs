@@ -1,16 +1,16 @@
 // The applications amy-gui's categories list that run in a window of their own, each opened from
-// amy-gui on the desktop: its name in the search and Enter install and open it, it goes fullscreen
+// amy-gui on the desktop: its name in the search, its install opens it, it goes fullscreen
 // with Ctrl+Alt+Shift+F and back, and closes with Ctrl+Alt+W; the taskbar's list of windows says
 // when each window is there and gone, and the next starts only then. The terminal programs open in
 // Ghostty. Ladybird and the games have tests of their own (desktop-fullscreen-browser.mjs,
 // desktop-games-browser.mjs), Pi too (desktop-packages-browser.mjs). Prints each one's seconds from
-// Enter to its window. With DISPLAY, Chrome runs in a window with the GPU's adapter and checks
+// the press to its window. With DISPLAY, Chrome runs in a window with the GPU's adapter and checks
 // the applications that draw through gpu@0 instead, which headless Chrome cannot give WebGPU.
 // Usage: [DOLLY_BROWSER=firefox] node demos/desktop/test/desktop-category-apps-browser.mjs [PACKAGE...]
 import { mkdir, readFile } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint, snapshotDisplay } from "../../browser.mjs";
-import { amyEnter, amyShown, closeStartBrowser } from "./gpu-desktop.mjs";
+import { amyPick, amyShown, closeStartBrowser } from "./gpu-desktop.mjs";
 
 const evidence = new URL("../../../build/desktop-evidence/", import.meta.url).pathname;
 const accent = [0xf2, 0xd4, 0x5c], normalText = [0x77, 0x73, 0x6c];
@@ -28,7 +28,7 @@ const checked = gpu ? new Map([["photocraft", 1], ["gridcraft", 1], ["wordcraft"
     ["python", 1], ["cyndi", 1], ["ocaml", 1], ["mtpaint", 2], ["gpicview", 1], ["evince", 1], ["galculator", 1], ["pcmanfm", 1]]);
 const wanted = process.argv.slice(2).length ? process.argv.slice(2) : [...checked.keys()];
 
-// Each named must be a package of the catalog: Enter on a name it lacks would take another row.
+// Each named must be a package of the catalog: a name it lacks leaves another row first.
 const catalog = JSON.parse(await readFile(new URL("../../../dist/dolly-images.json", import.meta.url), "utf8"));
 const listed = new Set(catalog.images.filter(({ role }) => role === "package").map(({ image }) => image));
 for (const name of wanted) if (!listed.has(name)) throw new Error(`the catalog has no ${name} package`);
@@ -116,7 +116,7 @@ for (const browser of browsers) await demoTest("desktop category apps", { image:
     step = name;
     const expected = checked.get(name) ?? 1;
     const pressed = performance.now();
-    await amyEnter(page, name);
+    await amyPick(page, name);
     await until(async () => (await windows(page)).count === 1 + expected, 600,
       async () => `${name}'s window${expected > 1 ? "s" : ""} did not open: ${JSON.stringify(await windows(page))}`);
     seconds.push(`${name} ${((performance.now() - pressed) / 1000).toFixed(1)}`);

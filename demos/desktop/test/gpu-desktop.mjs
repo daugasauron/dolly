@@ -21,17 +21,23 @@ export const accent = [0xf2, 0xd4, 0x5c], text = [0xe8, 0xe3, 0xd7];
 export const packages = { x: 761, y: 143 };
 export const amyTop = (origin = packages) => [origin.x, origin.y, 600, 100];
 export const amyList = (origin = packages) => [origin.x + 12, origin.y + 100, 760, 400];
+// The names' colour within 60: a page that shows the frame smaller blurs their edges.
 export const amyShown = async (page, origin = packages) =>
-  await near(page, amyTop(origin), accent) > 400 && await near(page, amyList(origin), text) > 150;
-// A package named in amy-gui's search, then Enter: installed and opened, or opened once installed.
-// A click on "amy" gives it the focus; Escape leaves the search, / takes it again, Ctrl+A its text.
-export async function amyEnter(page, name, origin = packages) {
+  await near(page, amyTop(origin), accent) > 400 && await near(page, amyList(origin), text, 60) > 150;
+// A package named in amy-gui's search, which lists it first, then its row's first button: install
+// (which opens what it brought) or open, a click as a person makes it, whose window then takes the
+// focus. A click on "amy" gives amy-gui the focus, Escape leaves the search, / takes it again with
+// its text selected; each waits for the frame before it.
+export async function amyPick(page, name, origin = packages) {
   await click(page, [origin.x + 24, origin.y + 21]);
+  await sleep(500);
   await page.keyboard.press("Escape");
+  await sleep(300);
   await page.keyboard.press("Slash");
-  await page.keyboard.press("Control+a");
+  await sleep(800);
   await type(page, name);
-  await page.keyboard.press("Enter");
+  await sleep(1500);
+  await click(page, [origin.x + 680, origin.y + 117]);
 }
 
 const shifted = { ">": "Period", "&": "Digit7", "+": "Equal", '"': "Quote", "_": "Minus", "$": "Digit4", "(": "Digit9", ")": "Digit0",
