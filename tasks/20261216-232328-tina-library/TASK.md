@@ -14,6 +14,17 @@ as libdolly-input's client carries `input@0`: every program that opens a window 
 naming aretha. This answers module-free-bases' measure 11 (no program records aretha@0 today,
 because `tina.h` is header-only and nothing compiled carries the record).
 
+## Ported (18 December 2026, 21:52)
+
+feature/tina-library (work/aretha-sdl) has fix/seed-module-headers merged in with main (19943f386),
+the port below done: the text and the branch's recipes put back; adele, enya and the terminal USE
+tina and link -ltina; whitney's package INSTALLs tina; SDL's capture through tina_window_command;
+nest.c through tina.h (3e5804310), so `grep -rn 'dolly/aretha.h' demos/` finds tina only. tina.c,
+window.c, bar.c, launcher.c and nest.c compile (host gcc -Wall -Wextra); tina.test.mjs, the recipe
+graph and host-module tests pass. Unbuilt: the next seed (fix/seed-module-headers' aretha-abi.h),
+then tina, cher-build, whitney, adele, enya, the terminal, SDL2 and their tests, and each program's
+aretha@0 record read from its Wasm (the done-when).
+
 ## The port onto main (18 December 2026, 21:21)
 
 feature/tina-library forked before 17 December's layout (the device code moved from aretha into tina:
