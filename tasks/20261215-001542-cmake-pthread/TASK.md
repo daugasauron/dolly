@@ -61,3 +61,13 @@ Threads::Threads), read from their source archives (work/evidence-2026-12-18/thr
   built, the host set of what it installs read (and of the images installing it), and its tests run,
   before the batch.
 fix/cmake-pthread has main merged in (185c530e3), its pins consistent.
+
+## In the batch's round (19 December, 14:26)
+
+round/20's images stage: binaryen failed at sealing, "/usr/bin/wasm-opt uses threads@0: add REQUIRES
+HOST threads@0". wasm-opt is threaded now (binaryen's CMake asks for Threads), and binaryen is built
+on tools-build, not cmake-build, so the scan above missed it: the scope is every recipe whose CMake
+asks for Threads, whatever its build image. Fix after the stage ends (no recipe changes under a
+running build): binaryen's REQUIRES HOST threads@0, and the same for every other recipe the stage
+reports so; then its users (d8, blender-deps, ladybird-js, glib, quickjs, ladybird, zsh, gtk-build,
+ladybird-whitney USE it at build time) built again.
