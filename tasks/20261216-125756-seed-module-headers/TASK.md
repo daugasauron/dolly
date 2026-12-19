@@ -126,7 +126,7 @@ After the round: an edit to a packaged module's header leaves `build:runtime`'s 
 unchanged; the test of step 2 passes; aretha's header is in `headers`; http has its package and dso
 has its decision written in the umbrella.
 
-## The batch's round (19 December, 12:31)
+## The batch's round (19 December, 12:30)
 
 batch/20 (e78644765) has main merged in (round 19, passed on a57c5a262; cher's pacing) and two more:
 fix/input-surface-at-lease (input@0's SURFACE as a program takes the lease: pointer-browser 10 of 10
