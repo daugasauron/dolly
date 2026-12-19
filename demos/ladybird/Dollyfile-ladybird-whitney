@@ -114,5 +114,9 @@ FILE /etc/fonts/fonts.conf
       <include ignore_missing="yes">/etc/fonts/conf.d</include>
       <match target="pattern"><edit name="family" mode="append_last"><string>Iosevka Term</string></edit></match>
     </fontconfig>
-SLOP mkdir -p /usr/share/man/cat1 && ladybird --help > /usr/share/man/cat1/ladybird.1
+# The manual page is what ladybird --help prints. This ladybird records aretha@0 (whitney's tina),
+# which a build does not enable, so the page is the ladybird package's: the same options, printed
+# by its own build.
+SLOP mkdir -p /usr/share/man/cat1
+COPY /demos/ladybird/Dollyfile-ladybird 13a515a56df3aa6b5972a7a12f12d5dc891b6f8501ac84a9205f51263c2e71f5 /usr/share/man/cat1/ladybird.1 /usr/share/man/cat1/ladybird.1
 FILE /usr/share/man/cat1/ladybird.1
