@@ -13,7 +13,7 @@ REQUIRES HOST threads@0
 FROM /Dollyfile-system-tools 8199f11c091c0aea1e3f860e32a08aafbbcba64f3c4d0a8ac5cad0d3fec1f49a
 INSTALL /demos/javascript/Dollyfile-quickjs 09ac34dea451604c8f244f1f1d805c64a561a0dd5ca4f783c085a894804d3973
 INSTALL /Dollyfile-libdolly-download 755a45204dffa63ad05fc4e1a0b332ddb43b89a553ac9d3e91b9263f949f2fab
-USE /Dollyfile-libdolly-http 375026ae1cc449287dbf7a90f94e4c6eb8262f1a3acd4066bcd645adfccfbef7
+INSTALL /Dollyfile-libdolly-http 375026ae1cc449287dbf7a90f94e4c6eb8262f1a3acd4066bcd645adfccfbef7
 
 REQUIRES HEADER libc
 REQUIRES HEADER runtime
