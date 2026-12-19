@@ -138,7 +138,7 @@ and of each branch on those images (the header set, build:runtime twice, tina's 
 records, the terminal at open, curl, git-http, enet, janis, python and codex, cmake-pthread's eight
 packages), then compiler to gpu.
 
-Check 1 on round/20's seed (19 December, 12:55): `strings -n 20 dist/dolly.data` names 13
+Check 1 on round/20's seed (19 December, 12:54): `strings -n 20 dist/dolly.data` names 13
 `<dolly/…>` headers: dso-abi.h, dso.h, host-abi.h, host.h, image-abi.h, process.h, pty-abi.h, pty.h,
 runtime.h, sockets-abi.h, sockets.h, threads-abi.h, threads.h. The 15 of 17 December less http's two
 (now libdolly-http); no display, input, gpu, http or aretha header. The images stage runs (from
