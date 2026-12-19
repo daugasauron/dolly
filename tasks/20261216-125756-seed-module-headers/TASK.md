@@ -125,3 +125,15 @@ second `build:runtime` after touching `host/display/display.h` prints the same i
 After the round: an edit to a packaged module's header leaves `build:runtime`'s image inputs
 unchanged; the test of step 2 passes; aretha's header is in `headers`; http has its package and dso
 has its decision written in the umbrella.
+
+## The batch's round (19 December, 12:31)
+
+batch/20 (e78644765) has main merged in (round 19, passed on a57c5a262; cher's pacing) and two more:
+fix/input-surface-at-lease (input@0's SURFACE as a program takes the lease: pointer-browser 10 of 10
+both browsers) and feature/cher-phone-full (cher-touch 10 of 10 with it). Main's merge conflicted in
+16 recipes: 12 pins alone, 4 the display package main installs and the batch drops; the batch's
+side. Its round runs in night-1201 on round/20: first the seed and every image
+(work/night-2026-12-09/round20-build.sh, from 12:30), then the checks of "Check before the round"
+and of each branch on those images (the header set, build:runtime twice, tina's programs and their
+records, the terminal at open, curl, git-http, enet, janis, python and codex, cmake-pthread's eight
+packages), then compiler to gpu.
