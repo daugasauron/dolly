@@ -6,9 +6,9 @@ REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
 # Jinja, templates (pandas' Styler), from the wheel PyPI publishes.
-FROM /demos/tools/Dollyfile-tools-build 26fe1d3ca865dac54529ec3777878e51e730b4d8f409fd65bb33e930fc9b9ce3
-INSTALL /demos/python/Dollyfile-python 2d27278c40ee2de0e9667041680d03e454889d7c20b30f5203f75049f0fd788a
-INSTALL /demos/python/Dollyfile-markupsafe 8d52641b6625b447b2557caba4b59262e30765c47d7709378e567a9daf6e925b
+FROM /demos/tools/Dollyfile-tools-build 7ddde74dd2945cc950303a0549bef48d4b213ab57319a86e45a7e9963b36710e
+INSTALL /demos/python/Dollyfile-python 1e3a1e695d254d5b5cc63cb35e6bbb2fb0b8cc4fb154dd203236b7b8239b3632
+INSTALL /demos/python/Dollyfile-markupsafe 7c71417d7b42efa5ca2cbf9a178b19882f85e7d7b3dc3b5c69bad7cc0d6510eb
 REQUIRES TOOL pip
 
 SOURCE /dist/static/python-data/jinja2-3.1.6-py3-none-any.whl 85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67 /tmp/jinja2-3.1.6-py3-none-any.whl

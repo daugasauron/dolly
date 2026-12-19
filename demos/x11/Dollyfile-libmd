@@ -7,8 +7,8 @@ REQUIRES HOST runtime@0
 # upstream's release archive, unchanged, for programs the cc package builds
 # (the X server's SHA-1). Slop cannot run its configure script: its sources
 # are compiled with configure's two answers here, explicit_bzero and unistd.h.
-FROM /demos/cmake/Dollyfile-cmake-build f768833a14f7da03917ccb292ad29e7b8cd74f1101ee5056e1a84875030f91e1
-USE /demos/tools/Dollyfile-xz 61959bbf7c75da9933e5d6080180d8508c834ea25c037be1f8cb9164f8e0c9ec
+FROM /demos/cmake/Dollyfile-cmake-build def62af52757dd8174892b54274fd8ed588fc0fea68af0edf425c4068cec08db
+USE /demos/tools/Dollyfile-xz 39c023d82ee439f8bfa3221f7d198b507ec1aba21446a03ce64fd7ad8e2ef4b9
 REQUIRES HEADER libc
 REQUIRES TOOL ar
 REQUIRES TOOL cc

@@ -6,8 +6,8 @@ REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
 # setuptools, the build backend of Pillow, kiwisolver and MarkupSafe, from the wheel PyPI publishes.
-FROM /demos/tools/Dollyfile-tools-build 26fe1d3ca865dac54529ec3777878e51e730b4d8f409fd65bb33e930fc9b9ce3
-INSTALL /demos/python/Dollyfile-python 2d27278c40ee2de0e9667041680d03e454889d7c20b30f5203f75049f0fd788a
+FROM /demos/tools/Dollyfile-tools-build 7ddde74dd2945cc950303a0549bef48d4b213ab57319a86e45a7e9963b36710e
+INSTALL /demos/python/Dollyfile-python 1e3a1e695d254d5b5cc63cb35e6bbb2fb0b8cc4fb154dd203236b7b8239b3632
 REQUIRES TOOL pip
 
 SOURCE /dist/static/python-data/setuptools-84.2.1-py3-none-any.whl ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2 /tmp/setuptools-84.2.1-py3-none-any.whl

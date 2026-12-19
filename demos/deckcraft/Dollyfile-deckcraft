@@ -14,15 +14,15 @@ REQUIRES HOST clipboard@0
 # Where DISPLAY names an X server (the desktop's) its window is one of that server's (x11-window,
 # over Xlib). The command line renders, converts, inspects and scripts presentations without a
 # window.
-FROM /demos/rust/Dollyfile-rust-build 5381d0ec1ad314ee6118705775ca5b7de5808e69d9dd8df7cd877ec9d62a87e9
+FROM /demos/rust/Dollyfile-rust-build a9d1d13860cc0efd8ac7b276b87b0fdc4426cbea7cd09f17f2ebd8a79b27eae0
 USE /Dollyfile-libdolly-gpu 891724501ce15620e48d377efacc78b77c60dcabab71fb571dc0c6290ed7575b
 USE /Dollyfile-libdolly-clipboard 852e5724b002f2911cac6179cb66e8f5e28a3cf32abe0cd308a581923f8b2dfa
-USE /demos/x11/Dollyfile-x11-window d36fc9ecd32cb62468705a8944cc28f3fc109f39895ac7dae847e53a0314d9cd
+USE /demos/x11/Dollyfile-x11-window 017fe6d593a8cd3481646f5e2c587cd25c2727dae6578d6b57ddeb7524ec8e6b
 # The X client libraries x11-window links, for the link alone; the binary keeps their licences.
-USE /demos/x11/Dollyfile-x11-libs b136084c69064d16e3145774c15413e35778b33e784835e321f6ffa599db8ec6
+USE /demos/x11/Dollyfile-x11-libs 6242db2e300d67dbba1a229fb2c9ff8ecb5ea9d303f76c5ead73500373bdac1e
 USE /Dollyfile-libdolly-display 2ad24daf3fbdd553815b5cddae6076fb51c7b28e19811d97812e78f3f3e50827
-USE /Dollyfile-libdolly-input 87b92cf9d6a36f28acc3373232b03947577c59a8942796e106e669f14e47d987
-INSTALL /demos/craft/Dollyfile-zenity edb6a4414dca647c205723a1c24b99f35287690a1761023f2496e2888661041a
+USE /Dollyfile-libdolly-input 9f772d1c29d816fb393ce2a79f27d0f53f781779db3d764e8ef4e300aa49ef35
+INSTALL /demos/craft/Dollyfile-zenity 9d09228eb87658798b08be780cf57ccbdf260abebc976a84a3968c686389e173
 REQUIRES TOOL cargo
 REQUIRES TOOL cat
 REQUIRES TOOL gzip

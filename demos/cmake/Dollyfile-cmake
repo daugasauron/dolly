@@ -46,7 +46,7 @@ REQUIRES TOOL true
 REQUIRES TOOL uname
 REQUIRES TOOL which
 
-SOURCE /dist/static/cmake/cmake.tar.gz bbce80ccc7c11eb9eefed09026c14ad36c75cb3cbebc9a142aaf13af9cd80a61 /tmp/cmake/source.tar.gz
+SOURCE /dist/static/cmake/cmake.tar.gz c243c22af098eabae9a5e0285aa15bca6c36b8dad23132405c1f124ef75830c7 /tmp/cmake/source.tar.gz
 SLOP gzip -dc /tmp/cmake/source.tar.gz | tar -xf - -C /
 
 FILE /tmp/cmake/build.slop

@@ -17,14 +17,14 @@ REQUIRES HOST aretha@0
 # on 3), and the programs it starts and offers (adele, the file browser; enya, the launcher),
 # installed with it. cher runs it on the GPU, cher-cpu on the CPU.
 FROM /Dollyfile-system-tools 8199f11c091c0aea1e3f860e32a08aafbbcba64f3c4d0a8ac5cad0d3fec1f49a
-INSTALL /demos/cher/Dollyfile-cher-build 4b12e12e763bcdd779b69cd71fdec3e2e1dc2c64569431a8c52334a7ab2740a5
-INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 0419de6eb403a80994149f0db04ebde1aaa06bf38cbd62c4cbd5fd5beed0f21c
+INSTALL /demos/cher/Dollyfile-cher-build f3dcb345f75ee293ceaed343967e856e630add581dac6526005acf7681123c63
+INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal fc006e7d8fe269edf95c0810345a935c318cf74d68ec1a22036586f37e08a925
 INSTALL /demos/whitney/Dollyfile-whitney-fonts e90c91bbc5c22a8d250164156f39ccc8168b251c1e4b871e081b4aee04f440c0
-INSTALL /demos/ladybird/Dollyfile-ladybird-whitney d600290e6dc11884d3ca3fb1f8685b397704e43761cfe9eb9108540a11ba4c1b
-INSTALL /demos/whitney/Dollyfile-imgui-whitney 18a06439ee8ebf29c6d4eff41dd65f992eedbe3c42aea330a87eef257ac7b954
-INSTALL /demos/adele/Dollyfile-adele 6fab9ec34eddc8df8a83a0d978f745458fb9dd6427b35d095a63660ef9f7d97e
-INSTALL /demos/enya/Dollyfile-enya c12fce769844b8a185b06b19b50492ed024e99797e4766f80ab662d532cda6ba
-INSTALL /demos/desktop/Dollyfile-amy-gui 35e0678220bbc6bfb7f21b266db7ee7fab44fe51f077837b1ca1b5003145f2e1
+INSTALL /demos/ladybird/Dollyfile-ladybird-whitney 5413b8a035792a734468c8d76139bdc3cdeab81afa49e8672483a4d79d5950f9
+INSTALL /demos/whitney/Dollyfile-imgui-whitney fc4e25f9143ae7da0903bff8ad21fa2c4d7fb1c57b9881eda5fa9711dd556c30
+INSTALL /demos/adele/Dollyfile-adele c3008933a903fb5769e79c039a92bf8d0b98a0d239974e7ce84bf9eeb98671ea
+INSTALL /demos/enya/Dollyfile-enya a7ebf38f421369b771fb4730dc893bc3942855a5e04d0b2d22d3161c8f516220
+INSTALL /demos/desktop/Dollyfile-amy-gui c0248a2bf3718c1e7f10216a19a80c942175879bfc07d1d71c3f1071c31bc557
 INSTALL /demos/desktop/Dollyfile-amy-categories b659df9c2cc256640a060c88259b51238145b61e0e9e64a8d1f50d6b7e9f1e2e
 FILE /etc/dolly/init.slop
     export DOLLY_WINDOWS=/dev/win

@@ -3,14 +3,14 @@ PACKAGE display
 REQUIRES HOST runtime@0
 REQUIRES HOST display@0
 
-COPY /Dollyfile-ghostty-build 337d9134a11f9e7ac304777d129e910024e3622ffc3ef306d87907c3b8cc495c /usr/lib/libdisplay.so /usr/lib/libdisplay.so
-COPY /Dollyfile-ghostty-build 337d9134a11f9e7ac304777d129e910024e3622ffc3ef306d87907c3b8cc495c /usr/share/fonts/IosevkaTerm-SemiBold.ttf /usr/share/fonts/IosevkaTerm-SemiBold.ttf
-COPY /Dollyfile-ghostty-build 337d9134a11f9e7ac304777d129e910024e3622ffc3ef306d87907c3b8cc495c /usr/share/licenses/ghostty /usr/share/licenses/ghostty
-COPY /Dollyfile-ghostty-build 337d9134a11f9e7ac304777d129e910024e3622ffc3ef306d87907c3b8cc495c /usr/share/licenses/uucode /usr/share/licenses/uucode
-COPY /Dollyfile-ghostty-build 337d9134a11f9e7ac304777d129e910024e3622ffc3ef306d87907c3b8cc495c /usr/share/fonts/DroidSansFallback.ttf /usr/share/fonts/DroidSansFallback.ttf
-COPY /Dollyfile-ghostty-build 337d9134a11f9e7ac304777d129e910024e3622ffc3ef306d87907c3b8cc495c /usr/share/fonts/NotoEmoji-Regular.ttf /usr/share/fonts/NotoEmoji-Regular.ttf
-COPY /Dollyfile-ghostty-build 337d9134a11f9e7ac304777d129e910024e3622ffc3ef306d87907c3b8cc495c /usr/share/licenses/droid-fonts /usr/share/licenses/droid-fonts
-COPY /Dollyfile-ghostty-build 337d9134a11f9e7ac304777d129e910024e3622ffc3ef306d87907c3b8cc495c /usr/share/licenses/noto-emoji /usr/share/licenses/noto-emoji
+COPY /Dollyfile-ghostty-build e3e3783c9e38e974085a2ba28106609502a696a06c96c005cd54e95580e3dcf3 /usr/lib/libdisplay.so /usr/lib/libdisplay.so
+COPY /Dollyfile-ghostty-build e3e3783c9e38e974085a2ba28106609502a696a06c96c005cd54e95580e3dcf3 /usr/share/fonts/IosevkaTerm-SemiBold.ttf /usr/share/fonts/IosevkaTerm-SemiBold.ttf
+COPY /Dollyfile-ghostty-build e3e3783c9e38e974085a2ba28106609502a696a06c96c005cd54e95580e3dcf3 /usr/share/licenses/ghostty /usr/share/licenses/ghostty
+COPY /Dollyfile-ghostty-build e3e3783c9e38e974085a2ba28106609502a696a06c96c005cd54e95580e3dcf3 /usr/share/licenses/uucode /usr/share/licenses/uucode
+COPY /Dollyfile-ghostty-build e3e3783c9e38e974085a2ba28106609502a696a06c96c005cd54e95580e3dcf3 /usr/share/fonts/DroidSansFallback.ttf /usr/share/fonts/DroidSansFallback.ttf
+COPY /Dollyfile-ghostty-build e3e3783c9e38e974085a2ba28106609502a696a06c96c005cd54e95580e3dcf3 /usr/share/fonts/NotoEmoji-Regular.ttf /usr/share/fonts/NotoEmoji-Regular.ttf
+COPY /Dollyfile-ghostty-build e3e3783c9e38e974085a2ba28106609502a696a06c96c005cd54e95580e3dcf3 /usr/share/licenses/droid-fonts /usr/share/licenses/droid-fonts
+COPY /Dollyfile-ghostty-build e3e3783c9e38e974085a2ba28106609502a696a06c96c005cd54e95580e3dcf3 /usr/share/licenses/noto-emoji /usr/share/licenses/noto-emoji
 # The terminal as termcap describes it, for programs that link a termcap
 # library (less, Emacs): TERM is xterm-256color.
 FILE /etc/termcap

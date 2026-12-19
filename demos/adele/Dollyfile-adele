@@ -8,7 +8,7 @@ REQUIRES HOST aretha@0
 # (demos/adele). `adele pick` prints the paths chosen: how a program asks for files. It draws with
 # whitney's font (whitney-fonts), which an image installs with it.
 FROM /Dollyfile-system-tools 8199f11c091c0aea1e3f860e32a08aafbbcba64f3c4d0a8ac5cad0d3fec1f49a
-USE /demos/mojo/Dollyfile-max 2b5f9111d3f677bf24648e5df749cd33e86f965f03ebb4db4a2805049816e914
+USE /demos/mojo/Dollyfile-max 498f2512064d865596d5ebe27e65b630438da8937bd14666eb146e614781d057
 USE /demos/tina/Dollyfile-tina e3b376583f9ab0417e027ac9e76b6863b116a335c637533ca1c2ecbeee31a29b
 REQUIRES HEADER libc
 REQUIRES TOOL cc
@@ -16,7 +16,7 @@ REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/adele/source.tar b64d3542aca3d5a7a0e30ff2d5cb4f27bdf250140e34497fd53508afe3add092 /tmp/adele.tar
+SOURCE /dist/static/adele/source.tar c38141e732426ee8a936b9b4ecb313bf10ed203dab6863a652b639f08e45f6df /tmp/adele.tar
 SLOP tar -xf /tmp/adele.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/adele/stb_truetype.h
 SLOP CWD /tmp/adele cc -O2 -c -I . glyphs.c -o glyphs.o

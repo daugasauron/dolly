@@ -12,9 +12,9 @@ REQUIRES HOST threads@0
 # - -pthread, which CMake's FindThreads does not add where the libc holds pthreads: without it
 #   the program is not threaded, starts no worker thread and sizes its memory limit by the
 #   little memory it starts with. So the package needs threads@0.
-FROM /demos/cmake/Dollyfile-cmake-build f768833a14f7da03917ccb292ad29e7b8cd74f1101ee5056e1a84875030f91e1
+FROM /demos/cmake/Dollyfile-cmake-build def62af52757dd8174892b54274fd8ed588fc0fea68af0edf425c4068cec08db
 INSTALL /Dollyfile-zlib 72e725fd9e0e4529b76a333b9ff464221a624617683b2754645936a03ba40a98
-INSTALL /demos/tools/Dollyfile-expat f42218589796aafd3c6a0f97f77301265098c144eb30a6172e4fc18c046ddf8c
+INSTALL /demos/tools/Dollyfile-expat aa4d2d1bd6db72e57d3585e032e71bcdce265d7182e2d2fd991df43528648238
 REQUIRES HEADER expat
 REQUIRES HEADER zlib
 REQUIRES LIB expat

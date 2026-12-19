@@ -13,16 +13,16 @@ REQUIRES HOST threads@0
 # - pkg-config --static: the libraries are static, so their own dependencies are linked too;
 # - no OpenMP, OpenCL, X11, Perl, Magick++, documentation or modules (one static program).
 # It runs threads for its pixel caches, so the package needs threads@0.
-FROM /demos/cmake/Dollyfile-cmake-build f768833a14f7da03917ccb292ad29e7b8cd74f1101ee5056e1a84875030f91e1
+FROM /demos/cmake/Dollyfile-cmake-build def62af52757dd8174892b54274fd8ed588fc0fea68af0edf425c4068cec08db
 USE /Dollyfile-zlib 72e725fd9e0e4529b76a333b9ff464221a624617683b2754645936a03ba40a98
-USE /demos/tools/Dollyfile-libjpeg-turbo 73213188967881e9c1c9605fcf291bc81da25931e8e8486fd2283430a272733a
-USE /demos/tools/Dollyfile-libpng a4626c1dc0126d69e4e4e832ea9f368e462aadec45b1c8e6eb1d858fce757497
-USE /demos/tools/Dollyfile-libtiff 91598ca7abc1f772c5c8d9b95523a8f29524b14a51fb6cc60361a1c90e3999cb
-USE /demos/tools/Dollyfile-libwebp 79a7b611898aeba9c05813e7535c9844a779b33e73c0341c27b6f232a06b2652
-USE /demos/tools/Dollyfile-freetype 4535d9e9c7b78e3e4054a40c1245585ed152158033fdb14bff2624a98c2a7282
+USE /demos/tools/Dollyfile-libjpeg-turbo 0f6707f51dcfdcd545a451b92a6104958a984a0ac2770b385f44bd2fa7da330b
+USE /demos/tools/Dollyfile-libpng 00b4445c327e620d73e98e2bc8d4dbefc76ee51ee623a78a4040ab45b7a22086
+USE /demos/tools/Dollyfile-libtiff 68cca807c6e96a3b523c338e4ee4228bee5b42d9cd02676178383d291cf03ca5
+USE /demos/tools/Dollyfile-libwebp 6913fe441fa8f1376c7acd3f5d83829b54ef3bffa10c5d1498aa17611f994180
+USE /demos/tools/Dollyfile-freetype 74eab91e6161fbac819aa08d690ac103f5668390178e1d722feb4183bafa0c09
 USE /demos/tools/Dollyfile-pkgconf 8570a3926d64d3a877236dabd45486e37c1a36043dc9ab50e4aaced40829a1d4
 USE /Dollyfile-gnu-config 6aaf5f06a800e10c3b88d3caa1911eca99a94b388b8a677d0edfc2883adc75e3
-INSTALL /demos/gtk/Dollyfile-urw-base35-fonts ce587bcc9cc870fc5eb58c9138039a8de883dd9ee705106809b2315381f325c4
+INSTALL /demos/gtk/Dollyfile-urw-base35-fonts b969b7cd99082c7ad7a45cc63ef12c0fb8aed61d67b660fce4d86b515a8a78b7
 REQUIRES HEADER libc
 REQUIRES TOOL cc
 REQUIRES TOOL cp
