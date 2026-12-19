@@ -3,7 +3,7 @@
 // image into that kernel, and runs its ENTRY. runtime-worker.mjs restores an
 // image of the image directory; the site's build-worker.mjs builds one or
 // restores a custom one.
-import { loadImages } from "./images.mjs";
+import { DOLLY_IMAGES, imageDefinition, loadImages } from "./images.mjs";
 import { decodeImageEntry } from "./image-entry.mjs";
 import { MAX_SNAPSHOT_BYTES, scanSnapshotRecords } from "./snapshot-records.mjs";
 import { loadImageMetadata, packagedSystemSnapshot } from "./packaged-snapshot.mjs";
@@ -15,10 +15,11 @@ const decoder = new TextDecoder("utf-8", { ignoreBOM: true });
 
 // A package's files, read and checked as packages@0 reads one, without its own records under
 // /etc/dolly: what a module lays over a session (display@0's terminal). RECORD is the package's
-// catalog record, which the page gave the module; the Worker's catalog gains it.
+// catalog record, which the page gave the module; the Worker's catalog (the route's records) gains
+// it beside its own.
 async function packageFiles(images, name, record) {
   if (!record) throw new Error(`the image directory has no ${name} package`);
-  await loadImages(images, undefined, [record]);
+  if (!imageDefinition(name)) await loadImages(images, undefined, [...DOLLY_IMAGES, record]);
   const own = path => !path.startsWith("/etc/dolly/");
   const { records } = await scanSnapshotRecords(await packagedSystemSnapshot(await loadImageMetadata(name)), own);
   return [...records].filter(([path, { kind }]) => kind === DOLLY_SNAPSHOT_RECORD_FILE && own(path));
