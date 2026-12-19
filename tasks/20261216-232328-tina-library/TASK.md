@@ -102,3 +102,7 @@ that ran `ladybird --help` to write its manual page was refused (a build enables
 threads and http beside its runtime). The page now comes from the ladybird package's build, which
 prints the same options (097130c74). Fourth pass from 20:08: ladybird-whitney and cher's three
 session images on it.
+And the tests (10x on round/20, 20:41): tina's object, compiled in a test's workspace, now carries
+aretha@0's record, so the window tests whose sessions did not give aretha@0 (cher's, whitney's C
+window and ImGui, the Mojo terminal) had their programs refused. They give it now (b4d1f5d6c's
+branch commit); adele's, enya's and Ladybird's already did.
