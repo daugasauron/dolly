@@ -31,6 +31,8 @@ REQUIRES HEADER aretha
 REQUIRES HEADER tina
 REQUIRES HEADER touch
 REQUIRES HEADER audio
+REQUIRES TOOL ar
+REQUIRES TOOL cc
 REQUIRES TOOL cmake
 REQUIRES TOOL make
 REQUIRES TOOL mkdir
@@ -55,6 +57,12 @@ SLOP cmake -S /tmp/sdl2/source -B /tmp/sdl2/build \
   -DSDL_X11_XFIXES=OFF
 SLOP cmake --build /tmp/sdl2/build
 SLOP cmake --install /tmp/sdl2/build
+# The Dolly driver's windows go through tina (aretha@0's client): its object goes into SDL's
+# archive, so a program that links SDL links tina however it names SDL, without tina's aretha@0
+# record (a window system an SDL program on X does not use).
+SOURCE /dist/static/tina/tina.c 671eb65538b68b59f8d02d72cf482b7317481f7a2b394752cfc2e9bf98264d54 /tmp/sdl2/tina.c
+SLOP cc -O2 -DTINA_NO_RECORD -c /tmp/sdl2/tina.c -o /tmp/sdl2/tina.o
+SLOP ar rs /usr/lib/sdl2-x11/libSDL2.a /tmp/sdl2/tina.o
 # SDL's own sdl2.pc names X's archives as -l/usr/lib/libX11.a, which the linker
 # refuses, and leaves some out; this one names its own archive by its path, so
 # that the sdl2 package's /usr/lib/libSDL2.a cannot take its place.
