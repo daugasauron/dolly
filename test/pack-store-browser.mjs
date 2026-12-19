@@ -66,7 +66,8 @@ await browserTest("pack store", { server: { handle }, timeout: 240_000,
     await new Promise(resolve => setTimeout(resolve, 100));
   }
   assert.deepEqual((await kept(page)).sort(), packs.map(pack => pack.sha256).sort());
-  assert.equal((await kept(page, "images")).length, 1);
+  // The image's record and the terminal's.
+  assert.equal((await kept(page, "images")).length, 2);
 
   const session = `packs-${Date.now()}`;
   await page.evaluate(() => __dolly.waitForInteractiveTerminal(/dolly:[^\n]*\$\s*$/, "shell"));
