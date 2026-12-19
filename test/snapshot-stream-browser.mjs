@@ -43,7 +43,10 @@ await browserTest("snapshot stream", { server: { sourceOverrides } }, async ({ b
       };
     });
     await page.route("**/dist/packs/*.snapshot.gz", route => {
-      const body = bodies.get(route.request().url().split("/").at(-1).split(".")[0]) ?? bodies.get(metadata.packs[0].sha256);
+      const name = route.request().url().split("/").at(-1).split(".")[0];
+      // The terminal's packs (display@0 lays it over the session) come from the server.
+      if (!bodies.has(name) && name !== "f".repeat(64)) return route.continue();
+      const body = bodies.get(name) ?? bodies.get(metadata.packs[0].sha256);
       return route.fulfill({ contentType: "application/octet-stream",
         body: scenario === "truncated" ? body.subarray(0, body.length - 10) : body });
     });

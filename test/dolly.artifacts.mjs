@@ -358,6 +358,7 @@ test("system snapshots are sealed to their visible recipe chain", async () => {
     ["libdolly-display", "/usr/lib/dolly/process/libdolly-display.a"],
     ["libdolly-download", "/usr/lib/dolly/process/libdolly-download.a"],
     ["libdolly-gpu", "/usr/lib/dolly/process/libdolly-gpu.a"],
+    ["libdolly-http", "/usr/lib/dolly/process/libdolly-http.a"],
     ["libdolly-input", "/usr/lib/dolly/process/libdolly-input.a"],
     ["libdolly-microphone", "/usr/lib/dolly/process/libdolly-microphone.a"],
     ["libdolly-nena", "/usr/lib/dolly/process/libdolly-nena.a"],

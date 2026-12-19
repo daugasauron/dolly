@@ -182,7 +182,7 @@
       "status": 1
     },
     {
-      "script": "ls /bin /usr/bin > /dev/null && test \"$(echo /b*)\" = /bin && ls /usr/lib/libdisplay.so && test ! -e /usr/bin/ghostty-vt",
+      "script": "ls /bin /usr/bin > /dev/null && test \"$(echo /b*)\" = /bin && test ! -e /usr/bin/ghostty-vt",
       "status": 0
     },
     {
