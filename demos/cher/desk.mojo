@@ -611,9 +611,16 @@ struct Desk(Movable):
             if id != 0:
                 self.forward(self.find(id), record^)
         elif record.type == RESIZE and record.x > 0 and record.y > 0:
+            var was_narrow = self.narrow()
             self.width = Int(record.x)
             self.height = Int(record.y)
             self.scale = record.scale()
+            # A screen that becomes a phone's (its scale known after windows opened, or turned
+            # narrow) makes each window the screen, as one opening on it is.
+            if self.narrow() and not was_narrow:
+                for i in range(len(self.windows)):
+                    if not self.bare(self.windows[i]):
+                        self.windows[i].full = True
             self.everything()
             self.compositor.resize(self.width, self.height)
             self.fit_all()
