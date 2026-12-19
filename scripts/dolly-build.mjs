@@ -360,10 +360,11 @@ async function buildImage(directory, { filename, source, image, parsed, holders,
   // An image a person opens gets the terminal display@0 lays over it (host/display/terminal.mjs):
   // its record and metadata here, its packs once the image's are written, from the installed
   // directory that holds them (an image package's).
-  const terminal = declared.includes("display") && (directories.find(installed =>
-    installed.catalog.images.some(record => record.image === terminalPackage)) ?? fail(`${image} declares display@0: ` +
-    "install an image package, which holds the terminal"));
+  // A package's catalog may list the terminal it does not hold: the one with its metadata holds it.
   const terminalMetadata = `dist/dolly-${terminalPackage}-system-snapshot.json`;
+  const terminal = declared.includes("display") && (directories.find(installed =>
+    installed.catalog.images.some(record => record.image === terminalPackage) && existsSync(join(installed.directory, terminalMetadata))) ??
+    fail(`${image} declares display@0: install an image package, which holds the terminal`));
   if (terminal) {
     records.set(terminalPackage, terminal.catalog.images.find(record => record.image === terminalPackage));
     await copyFile(join(terminal.directory, terminalMetadata), join(directory, terminalMetadata));
