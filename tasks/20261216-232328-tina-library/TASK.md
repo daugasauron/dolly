@@ -106,3 +106,7 @@ And the tests (10x on round/20, 20:41): tina's object, compiled in a test's work
 aretha@0's record, so the window tests whose sessions did not give aretha@0 (cher's, whitney's C
 window and ImGui, the Mojo terminal) had their programs refused. They give it now (d1b511846;
 adele's, enya's and Ladybird's already did).
+And the page (21:00): with aretha@0 declared, window programs were still refused ("aretha@0 is not
+in this session"): the page admits an executable's modules by their providers' digests, and aretha's
+page side exported none (no program had recorded it before). host/aretha/aretha.mjs exports
+DOLLY_ARETHA_ABI_DIGEST as `digest` (a03dfdb1a): a capture probe's window then opened under cher.
