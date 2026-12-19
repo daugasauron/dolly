@@ -176,8 +176,9 @@ for (const name of (await readdir(scope)).filter(name => name.startsWith("dolly-
 const installRow = definition => `INSTALL ${siteReference(definition.dollyfile)} ${definition.sha256}`;
 async function scaffold(name, packages) {
   const installs = [...new Set([...piPackages, ...packages])].map(image => definitionOf(installed(image, "package")));
-  // input@0 is the terminal's keyboard. A project that wants the page's Save (snapshot@0) adds its row.
-  const hosts = [...new Set(installs.flatMap(definition => definition.hostRequirements).concat("input@0"))].sort();
+  // display@0 and input@0 are the terminal's screen and keyboard (display@0 lays it over the session).
+  // A project that wants the page's Save (snapshot@0) adds its row.
+  const hosts = [...new Set(installs.flatMap(definition => definition.hostRequirements).concat("display@0", "input@0"))].sort();
   const template = async file => (await readFile(join(import.meta.dirname, "dolly-build-init", file), "utf8")).replaceAll("__NAME__", name);
   const pages = (await readdir(join(import.meta.dirname, "dolly-build-init/public"), { recursive: true, withFileTypes: true }))
     .filter(entry => entry.isFile()).map(entry => relative(join(import.meta.dirname, "dolly-build-init"), join(entry.parentPath, entry.name)).split(sep).join("/")).sort();
