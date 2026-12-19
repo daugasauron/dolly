@@ -8,6 +8,7 @@ import { readFile } from "node:fs/promises";
 import { inspectDollyfile, recipeRows } from "../site/dollyfile-view.mjs";
 import { siteReference } from "../page/static-asset.mjs";
 import systemMetadata from "../dist/dolly-system-system-snapshot.json" with { type: "json" };
+import terminal from "../dist/dolly-display-system-snapshot.json" with { type: "json" };
 
 // system is built FROM system-tools and installs packages: the base of the cache checks.
 const system = catalog.images.find(({ image }) => image === "system");
@@ -17,6 +18,8 @@ const packs = metadata => metadata.packs.map(({ sha256 }) => `/dist/packs/${sha2
 // keeps none of them once the image cache holds those images.
 const inputMetadata = await Promise.all(system.artifacts.map(async ({ image }) =>
   (await import(`../dist/dolly-${image}-system-snapshot.json`, { with: { type: "json" } })).default));
+// The terminal's packs, which display@0 reads in every tab and the pack store keeps.
+const terminalPacks = terminal.packs.map(pack => pack.sha256).sort();
 const systemPacks = packs(systemMetadata), buildPacks = [...new Set(packs({ packs: inputMetadata.flatMap(metadata => metadata.packs) }))];
 const sources = { "fs-record.h": "kernel/fs-record.h", "fs-record.c": "test/fixtures/fs-record.c",
   "image-roundtrip.c": "test/fixtures/image-roundtrip.c", "system-snapshot.c": "kernel/system-snapshot.c",
@@ -149,17 +152,17 @@ await browserTest("image", { image: "system", server: { fixtures, handle }, time
       cachedBase: (await (await import("/site/image-artifact.mjs")).loadImageArtifactDescriptor(sha256, inputs))?.file,
       downloads: performance.getEntriesByType("resource").map(entry => new URL(entry.name).pathname)
         .filter(path => /\/dist\/packs\/|\.snapshot$/.test(path)).sort(),
-      keptPacks: await Array.fromAsync((await (await (await navigator.storage.getDirectory())
-        .getDirectoryHandle("dolly-packs")).getDirectoryHandle("packs")).keys()),
+      keptPacks: (await Array.fromAsync((await (await (await navigator.storage.getDirectory())
+        .getDirectoryHandle("dolly-packs")).getDirectoryHandle("packs")).keys())).sort(),
     }), { sha256: system.sha256, inputs: systemMetadata.inputs });
   };
   // A fresh tab reads the published base's packs only and keeps the base once,
-  // in the image cache, none of its packs; a second build reads its cached
+  // in the image cache, none of its packs (the terminal's only); a second build reads its cached
   // payload only and is byte-identical; an edited command changes the image.
   const published = await boot(page, "iteration-one");
-  assert.deepEqual([published.payloadReads, published.downloads, published.keptPacks], [[], systemPacks, []]);
+  assert.deepEqual([published.payloadReads, published.downloads, published.keptPacks], [[], systemPacks, terminalPacks]);
   const cached = await boot(page, "iteration-one");
-  assert.deepEqual([cached.payloadReads, cached.downloads, cached.keptPacks], [[cached.cachedBase], [], []]);
+  assert.deepEqual([cached.payloadReads, cached.downloads, cached.keptPacks], [[cached.cachedBase], [], terminalPacks]);
   assert.match(cached.cachedBase, /^[0-9a-f-]{36}$/);
   assert.equal(cached.digest, published.digest);
   await page.evaluate(source => sessionStorage.setItem("dolly-custom-source", source), iterationRecipe(system, "iteration-two"));
@@ -187,7 +190,7 @@ await browserTest("image", { image: "system", server: { fixtures, handle }, time
   await other.addInitScript(instrument, iterationRecipe(system, "iteration-one"));
   const afterRebuild = await boot(other, "iteration-one");
   assert.deepEqual([afterRebuild.digest, afterRebuild.payloadReads, afterRebuild.downloads, afterRebuild.keptPacks],
-    [published.digest, [], systemPacks, []]);
+    [published.digest, [], systemPacks, terminalPacks]);
   await other.close();
 
   // IndexedDB rollback under an injected quota failure, stale and corrupt
@@ -285,7 +288,7 @@ await browserTest("image", { image: "system", server: { fixtures, handle }, time
   try {
     const built = await boot(missing, "iteration-one", "/dist/static/session-recovery/");
     assert.ok(server.requests.has("/dist/dolly-system-system-snapshot.json"));
-    assert.deepEqual([built.payloadReads, built.downloads, built.keptPacks], [[], buildPacks, []]);
+    assert.deepEqual([built.payloadReads, built.downloads, built.keptPacks], [[], buildPacks, terminalPacks]);
     assert.equal(await missing.evaluate(async source => {
       const { prepareImageArtifacts } = await import("/site/image-build.mjs");
       let requested;
