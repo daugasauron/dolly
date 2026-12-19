@@ -26,3 +26,9 @@ release-checklist.sh prints them, never runs them). Tonight, locally:
 round's next images pass, so the verdict passes on the commit that dates it (release-checklist.sh
 step 1); its date is the day the owner publishes, to change with a new round's verdict if another.
 After the reruns (round20-chain), work/night-2026-12-09/round20-confirm.sh runs compiler to gpu.
+
+01:36: the reruns of what failed or what the fixes touched passed 10 of 10, all 16 (cher's eight,
+the Mojo terminal, whitney's C window and ImGui, amy, terminal, npm, local-llm, local-source;
+build/10x-batch20b). The compiler stage then pinned a new kernel seed and Rust seed (67a1553af, "not
+yet a fixed point"): the batch's seed changes reach them, so the release round is a second run from
+seed on them (round20b, from 01:34: every image, then compiler, lint, suites, gpu; about 08:30).
