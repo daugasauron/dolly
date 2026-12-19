@@ -36,7 +36,7 @@ const cases = [
 
 for (const browser of browsers) for (const { name, shell, packages, command } of cases) await demoTest(name,
   { image: "system", server: { fixtures }, webgpu: "window", browser, launch: launch[browser], timeout: 300_000 }, async ({ server, open }) => {
-  const { page, submit, text } = await open({ ...await workbench(["gpu", "touch", "audio", "clipboard"], [...managerPackages, ...packages]),
+  const { page, submit, text } = await open({ ...await workbench(["aretha", "gpu", "touch", "audio", "clipboard"], [...managerPackages, ...packages]),
     // cher's screen holds two windows of 1280 by 800 with their frames.
     ...shell === "phone-shell" ? { device: phoneContext(browser) } : { viewport: { width: 1600, height: 1000 } },
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });

@@ -13,7 +13,7 @@ const fixtures = { ...managerFixtures, "window.c": "demos/cher/test/window.c" };
 
 for (const browser of browsers) await demoTest("capture", { image: "system", server: { fixtures }, browser, timeout: 300_000 },
   async ({ server, open }) => {
-  const { page, submit, text } = await open({ ...await workbench(["gpu", "touch", "clipboard"], managerPackages),
+  const { page, submit, text } = await open({ ...await workbench(["aretha", "gpu", "touch", "clipboard"], managerPackages),
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   assert.equal(await submit(`${fetchManagers(server.origin)} && mkdir -p /tmp/ws/test && ` +
     `curl -fsS ${server.origin}/fixture/window.c -o /tmp/ws/test/window.c`), 0, await text());

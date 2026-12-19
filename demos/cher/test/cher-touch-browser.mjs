@@ -22,7 +22,7 @@ const red = [0xff, 0x40, 0x40], blue = [0x40, 0x60, 0xff];
 
 for (const browser of browsers) await demoTest("cher by touch", { image: "system", server: { fixtures }, browser, timeout: 300_000 },
   async ({ server, open }) => {
-    const { page, submit, text } = await open({ ...await workbench(["gpu", "touch", "clipboard"], managerPackages),
+    const { page, submit, text } = await open({ ...await workbench(["aretha", "gpu", "touch", "clipboard"], managerPackages),
       device: phoneContext(browser), policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
     assert.equal(await submit(`${fetchManagers(server.origin)} && mkdir -p /tmp/ws/test /tmp/home/.config/cher && ` +
       `curl -fsS ${server.origin}/fixture/window.c -o /tmp/ws/test/window.c`), 0, await text());
