@@ -56,3 +56,16 @@ The long press (22:02, 8f0dd3b6e, unbuilt): cher holds a finger down on the bar 
 forwarded) until it lifts, a tap the bar then gets, or 500 ms pass, the leader's panel, its lift
 ignored; the loop wakes for it. Windows' presses still go at once. cher-touch-browser.mjs holds a
 finger on the bar's right and counts the leader's four tiles. To compile and run after the round.
+
+## First run (19 December, 11:15)
+
+Built on round 19's images with feature/cher-newest-pace (test/cher-after-19, night-1201):
+cher-touch-browser.mjs fails at its first check, window one not the whole screen (cher's desktop at
+x 4). cher knows a narrow screen only from the scale in a RESIZE, and input@0 sent SURFACE only when
+the page resized the canvas while the lease was held: a phone's page that never resizes after cher
+takes the lease gives no scale, so `narrow()` stays false. The scale reaches the kernel's terminal
+driver (display@0's mailbox) but no program. A contract gap, not cher's: fix/input-surface-at-lease
+(7a476d0b2, work/input-surface): the page sends the surface as a program takes the lease
+(host/input/input.mjs; input.h's comment, a seed header, so it goes with batch/20), and
+pointer-browser.mjs reads the size with no change of the page. Next: that and cher-touch on it, once
+cher's 10x lanes end (no change of the page under them); the branch merges after batch/20's round.
