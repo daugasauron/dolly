@@ -12,7 +12,7 @@ REQUIRES HOST aretha@0
 # whatever manager runs, Qt's chrome (tabs, toolbar, menus) drawn with Dear ImGui in Iosevka above
 # the page. A frontend's edit rebuilds this stage alone. `ladybird URL`;
 # `ladybird --headless=screenshot --screenshot-path=FILE URL` draws a page into a PNG.
-FROM /demos/ladybird/Dollyfile-ladybird-libs d7da52956cac429b87d6679bea9a0f10da5034576361bb98b63e2f7c33bcf540
+FROM /demos/ladybird/Dollyfile-ladybird-libs 179df45141ae99e8faeef55e6fde8a77668d5d8274c1f6c7bbd0208b8905a703
 USE /demos/whitney/Dollyfile-whitney 54cf9267f01712de4f71fa3b71c592a3c236e5d51c6ccf47837409a801fc66b4
 USE /Dollyfile-libdolly-aretha 1b2a9f813346cb3cca155316f75b3dbb41757d2d57e16571822bdc787ae595ac
 USE /demos/mojo/Dollyfile-max 498f2512064d865596d5ebe27e65b630438da8937bd14666eb146e614781d057

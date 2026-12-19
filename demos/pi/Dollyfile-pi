@@ -11,7 +11,7 @@ REQUIRES HOST threads@0
 # dist/cli.js in its own process; npm's bin, dist/bundle/cli.js, would need
 # Node's require of ES modules and runs the undici it bundles.
 FROM /Dollyfile-system 6128c2251b59e3eb2df193cc947f4a440615ef940d2baa517bbc290dacedd288
-INSTALL /demos/javascript/Dollyfile-janis-install 0a04d20ceefa21f55c79c5e48f74a0171f089ed4e7a452bc33c259fe72bbc6c8
+INSTALL /demos/javascript/Dollyfile-janis-install 466c6993959658004cf987177608fea0695ca1327bbfc2549fc0f64226ce8bc8
 INSTALL /demos/rust/Dollyfile-ripgrep 724f68f90d67e7955f28b1c39820b211ee46a14af29925a6ca5ba6341a1601fd
 INSTALL /demos/rust/Dollyfile-fd 9901ab9755b637d011f0fd2db38b089cbf09dff5821ca2db011659f28cd98020
 REQUIRES HEADER quickjs-runner
