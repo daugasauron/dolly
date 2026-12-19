@@ -278,3 +278,20 @@ for llvm-cc, mojo-compiler, python, rust-build, zig-build and cmake.
 ## Closed (18 December 2026, 18:59)
 
 Not done: the investigation's findings are written above; its changes ride with seed-module-headers and tina-library in the next core round.
+
+## npm and dolly-build in the batch's round (19 December, 21:58)
+
+"Left: npm-browser and the dolly-build path" (above) failed in round/20's 10x and is fixed on
+fix/round20-pass2, merged into round/20; npm-browser passes in both browsers (21:57):
+- display's module imported the page's catalog and snapshot code (page/images.mjs,
+  packaged-snapshot.mjs, snapshot-records.mjs, host/runtime/abi.mjs), so npm could not package it
+  alone. The runtime Worker gives modules `packageFiles(name, record)` and the page `imageDefinition`
+  (2116459d9); the Worker's catalog gains the terminal's record beside the route's (ae1ce458b).
+- config/npm-images.txt lists libdolly-http before curl (seed-module-headers' package).
+- dolly-build init: a project declares display@0 with input@0 (Pi's packages brought it while they
+  installed the display package) and installs display's host package (3c2ed9bf4, fd9869b95).
+- The terminal's packs: every package's directory lists the terminal and keeps its metadata, only
+  its own package holds the packs, so init and add install the terminal's package where the project
+  declares display@0, and the build takes the terminal from the directory holding its packs
+  (6e73531dc, 20c1eb75f).
+- terminal-ui's lease probe skips the SURFACE a lease now begins with (input-surface-at-lease).
