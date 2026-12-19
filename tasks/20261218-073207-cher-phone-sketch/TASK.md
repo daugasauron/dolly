@@ -57,7 +57,7 @@ forwarded) until it lifts, a tap the bar then gets, or 500 ms pass, the leader's
 ignored; the loop wakes for it. Windows' presses still go at once. cher-touch-browser.mjs holds a
 finger on the bar's right and counts the leader's four tiles. To compile and run after the round.
 
-## First run (19 December, 11:15)
+## First run (19 December, 10:56)
 
 Built on round 19's images with feature/cher-newest-pace (test/cher-after-19, night-1201):
 cher-touch-browser.mjs fails at its first check, window one not the whole screen (cher's desktop at
