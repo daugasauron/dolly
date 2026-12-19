@@ -17,7 +17,7 @@
 import { copyFile, cp, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { createReadStream, existsSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
 import { Readable } from "node:stream";
@@ -360,10 +360,12 @@ async function buildImage(directory, { filename, source, image, parsed, holders,
   // An image a person opens gets the terminal display@0 lays over it (host/display/terminal.mjs):
   // its record and metadata here, its packs once the image's are written, from the installed
   // directory that holds them (an image package's).
-  // A package's catalog may list the terminal it does not hold: the one with its metadata holds it.
+  // Every package lists the terminal and keeps its metadata; an image package holds its packs too.
   const terminalMetadata = `dist/dolly-${terminalPackage}-system-snapshot.json`;
-  const terminal = declared.includes("display") && (directories.find(installed =>
-    installed.catalog.images.some(record => record.image === terminalPackage) && existsSync(join(installed.directory, terminalMetadata))) ??
+  const holdsTerminal = ({ directory }) => existsSync(join(directory, terminalMetadata)) &&
+    JSON.parse(readFileSync(join(directory, terminalMetadata), "utf8")).packs
+      .every(({ sha256 }) => existsSync(join(directory, `dist/packs/${sha256}.snapshot.gz`)));
+  const terminal = declared.includes("display") && (directories.find(holdsTerminal) ??
     fail(`${image} declares display@0: install an image package, which holds the terminal`));
   if (terminal) {
     records.set(terminalPackage, terminal.catalog.images.find(record => record.image === terminalPackage));
