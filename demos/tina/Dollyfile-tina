@@ -3,9 +3,9 @@ PACKAGE tina
 REQUIRES HOST runtime@0
 
 # tina's C side (demos/tina/tina.h, tina.c): a program's aretha@0 windows and the clipboard file,
-# over <dolly/aretha.h>, which it installs with libdolly-aretha. Its archive is where cc links every
-# client's, so a C program that calls it (SDL2's driver) records aretha@0; a Mojo program links it
-# with -Xlinker -ltina.
+# over <dolly/aretha.h>, which it installs with libdolly-aretha. A C program links -ltina and so
+# records aretha@0; a Mojo program links it with -Xlinker -ltina. SDL2 carries tina's object in its
+# own archive, without the record (tina.c's TINA_NO_RECORD).
 FROM /Dollyfile-system-build a33eb59b630b0584d8a2f2a8cbfdfa013729bdebb16feb76563605a8ca559a28
 INSTALL /Dollyfile-libdolly-aretha 1b2a9f813346cb3cca155316f75b3dbb41757d2d57e16571822bdc787ae595ac
 REQUIRES HEADER libc

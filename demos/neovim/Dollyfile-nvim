@@ -2,6 +2,7 @@ DOLLY 8
 PACKAGE nvim
 REQUIRES HOST runtime@0
 REQUIRES HOST dso@0
+REQUIRES HOST threads@0
 
 # Neovim and its grammars over the utf8proc and tree-sitter packages; Lua,
 # LPeg and luv come from the lua package. All are linked in.

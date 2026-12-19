@@ -40,8 +40,8 @@ SLOP CWD /tmp/cher mojo build -I tina -I . solo.mojo -Xlinker -ldolly-display -X
 SLOP CWD /tmp/cher cc -O2 -c nest.c -o nest.o
 SLOP CWD /tmp/cher mojo build -I aretha -I tina -I whitney -I . nest.mojo -Xlinker text.o -Xlinker nest.o -Xlinker -ltina -Xlinker -ldolly-display \
   -Xlinker -ldolly-input -Xlinker -ldolly-clipboard -Xlinker --strip-all -o /usr/bin/nest
-SLOP CWD /tmp/cher cc -O2 launcher.c text.c -o /usr/bin/launcher
-SLOP CWD /tmp/cher cc -O2 bar.c text.c -o /usr/bin/bar
+SLOP CWD /tmp/cher cc -O2 launcher.c text.c -ltina -o /usr/bin/launcher
+SLOP CWD /tmp/cher cc -O2 bar.c text.c -ltina -o /usr/bin/bar
 SLOP mkdir -p /home/dolly/.config/cher
 SLOP cp /tmp/cher/keys /home/dolly/.config/cher/keys
 FILE /home/dolly/.config/cher/keys

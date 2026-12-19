@@ -1,5 +1,7 @@
 /* tina's C side (tina.h): aretha@0's client. Its object carries the module's record, so a program
- * that opens a window through tina, in C or Mojo, records aretha@0 without naming it. */
+ * that opens a window through tina, in C or Mojo, records aretha@0 without naming it. SDL's driver
+ * carries tina compiled with TINA_NO_RECORD: most SDL programs run on X, and their images would
+ * declare a window system they do not use. */
 #include "tina.h"
 #include <dolly/aretha-abi.h>
 #include <dolly/host.h>
@@ -10,7 +12,9 @@
 #include <string.h>
 #include <unistd.h>
 
+#ifndef TINA_NO_RECORD
 DOLLY_HOST_REQUIRE(aretha, 0, DOLLY_ARETHA_ABI_DIGEST);
+#endif
 
 const char *tina_space(void) {
   const char *space = getenv(DOLLY_ARETHA_SPACE_VARIABLE);
