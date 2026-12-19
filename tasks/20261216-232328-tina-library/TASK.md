@@ -78,3 +78,17 @@ Unbuilt: it needs the next seed's images (aretha-abi.h); test:source not yet run
 - `grep -rn 'dolly/aretha.h' demos/ --include=*.c --include=*.h --include=*.cpp` finds tina only.
 - launcher, bar, whitney's C window test, the Mojo terminal and an SDL program each record
   aretha@0 (read from their Wasm), and their tests pass in both browsers.
+
+## In the batch's round (19 December, 17:35)
+
+round/20's images stage: zero-ad-engine failed to link, `undefined symbol: tina_window_*` from
+libSDL2.a's SDL_dollyvideo.o. Step 4 assumed cc links libtina.a as it links a host client's archive;
+cc links only `libdolly-*` archives itself (compiler.cpp's host_client_libraries), and sdl2.pc never
+gained the `Libs.private` either, so every SDL program would fail so (the others had not been rebuilt
+yet). Decided (my call, recorded for the owner): SDL's two recipes compile tina.c into their own
+archive, with tina.c's record behind TINA_NO_RECORD, so a program links tina however it names SDL
+and records no aretha@0: most SDL programs run on X, and recording it would make the desktop and
+every image with an SDL program declare a window system it does not use. A program under a window
+manager has aretha@0 from its session's image, as in round 19. So "an SDL program records aretha@0"
+in the done-when is dropped; launcher, bar, whitney's C window test and the Mojo terminal still
+record it. fix/round20-pass2 (7b5b3d447), merged with the stage's other fixes after it ends.
