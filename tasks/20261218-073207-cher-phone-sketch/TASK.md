@@ -69,3 +69,13 @@ driver (display@0's mailbox) but no program. A contract gap, not cher's: fix/inp
 (host/input/input.mjs; input.h's comment, a seed header, so it goes with batch/20), and
 pointer-browser.mjs reads the size with no change of the page. Next: that and cher-touch on it, once
 cher's 10x lanes end (no change of the page under them); the branch merges after batch/20's round.
+
+## With the surface at the lease (19 December, 12:30)
+
+On round 19's images with fix/input-surface-at-lease's page (night-1201): cher-touch-browser.mjs 10 of
+10 in both browsers (build/10x-cher-2): window one the whole screen from its opening, the bar's
+workspaces by fingers, the long press's leader. Firefox needed the first finger closer to 2
+(18e3b2721: the page's keys button, brought by that finger, moves the frame before it lifts; x 60
+was 22 pixels from 2's edge, Firefox's reach at scale 1 is 24). pointer-browser.mjs with its new run
+(no change of the page: the program reads the canvas's size at the lease) 10 of 10 in both, and fails
+without the fix (SURFACE 0 0). Both branches are in batch/20 (e78644765), whose round closes this.
