@@ -22,6 +22,6 @@ INSTALL /Dollyfile-core 353396a95f8fc20adaa7e7f2d956b3918d3ebc93d351bf3ef62e8293
 INSTALL /Dollyfile-posix f6867548ab26b673a13bee8f8d1d4dac602ff6528119039ea85637f491f43ee0
 INSTALL /Dollyfile-amy d40024aa2a8612afb7c5b4caa4ecb7b3adfd47bf7429ebdf5c043787232c3f0a
 INSTALL /Dollyfile-nena fe9da74a887d29062da641c7649c731597abe5a6263f4fcbeaca0895e4382443
-INSTALL /demos/cher/Dollyfile-cher-session 01973424ff11ac952ffb0dae3d050bb1f855622cd76c743905cd355a6967aec3
+INSTALL /demos/cher/Dollyfile-cher-session 4be71f2a5765578a9b52f20630a5661fce102f636bc7a5f6ea41ba3f3294dcb3
 
 ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop
