@@ -28,7 +28,7 @@ const checkbox = [77, 113];
 
 for (const browser of browsers) await demoTest("imgui on whitney", { image: "system", server: { fixtures }, browser, timeout: 900_000 },
   async ({ server, open }) => {
-  const { page, submit, text } = await open({ ...await workbench(["gpu", "clipboard", "audio", "touch"], [...managerPackages, "imgui"]),
+  const { page, submit, text } = await open({ ...await workbench(["aretha", "gpu", "clipboard", "audio", "touch"], [...managerPackages, "imgui"]),
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   const get = (name, path) => `curl -fsS ${server.origin}/fixture/${name} -o ${path}`;
   assert.equal(await submit(`${fetchManagers(server.origin)} && mkdir -p /tmp/ws/whitney/whitney && ` +

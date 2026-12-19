@@ -23,7 +23,7 @@ const launch = { chromium: [], firefox: { "dom.webgpu.allow-present-without-read
 for (const browser of browsers) for (const adapter of [true, false]) await demoTest(adapter ? "phone shell" : "phone shell on the CPU",
   { image: "system", server: { fixtures }, webgpu: adapter && "window", browser, launch: adapter ? launch[browser] : undefined,
     timeout: 300_000 }, async ({ server, open }) => {
-  const { page, submit, text } = await open({ ...await workbench(["gpu", "touch", "clipboard"], managerPackages),
+  const { page, submit, text } = await open({ ...await workbench(["aretha", "gpu", "touch", "clipboard"], managerPackages),
     device: phoneContext(browser), policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   const get = name => `curl -fsS ${server.origin}/fixture/${name} -o /tmp/ws/${name === "window.c" ? "test/window.c" : name}`;
   assert.equal(await submit(`${fetchManagers(server.origin)} && mkdir -p /tmp/ws/test && ${["launcher.c", "window.c"].map(get).join(" && ")}`),

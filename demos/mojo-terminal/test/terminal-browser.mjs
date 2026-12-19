@@ -34,7 +34,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 for (const browser of browsers) await demoTest("mojo terminal", { image: "system", server: { fixtures }, browser, launch: launch[browser],
   timeout: 600_000 }, async ({ server, open }) => {
-  const { page, submit, text } = await open({ ...await workbench(["gpu", "clipboard"], [...managerPackages, "whitney-fonts"], { rows }),
+  const { page, submit, text } = await open({ ...await workbench(["aretha", "gpu", "clipboard"], [...managerPackages, "whitney-fonts"], { rows }),
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   const get = (name, path) => `curl -fsS ${server.origin}/fixture/${name} -o ${path}`;
   assert.equal(await submit(`${fetchManagers(server.origin)} && mkdir -p /tmp/ws/whitney/whitney && ` +
