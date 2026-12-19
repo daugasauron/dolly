@@ -224,3 +224,13 @@ a57c5a262 (unit round19b, work/night-2026-12-09/round19b.sh). fix/xsdl-relative-
 (2ebd7aeec) stays unmerged: not why the test failed, and with it Firefox's turn read 50 where
 round/19's X server reads 36; whether a game's raw motion is right on Xsdl's absolute axes is not
 measured.
+
+## Verdict (19 December, 10:40)
+
+The core round passed on a57c5a262 (round/19, in main since 8b43e7e1d): seed, images, compiler and
+lint at 08:57-09:00 with no new pins, suites 43 min, GPU 54 min (work/night-2026-12-09/round19b.log;
+`scripts/round.sh verdict` in night-1201). desktop-games' turn 51 (Chromium) and 45 (Firefox).
+Main is the evening round, gpu@0's SHOW_NEWEST and IMPORT, and aretha.h's MOTION and CAPTURE on a
+passing round. Next: cher's pacing for SHOW_NEWEST (feature/cher-newest-pace,
+tasks/20261218-110117-gpu-newest-frame) and the phone's (feature/cher-phone-full,
+tasks/20261218-073207-cher-phone-sketch) built on round 19's images and tested 10x; then batch/20.
