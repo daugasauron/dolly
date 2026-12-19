@@ -137,3 +137,10 @@ side. Its round runs in night-1201 on round/20: first the seed and every image
 and of each branch on those images (the header set, build:runtime twice, tina's programs and their
 records, the terminal at open, curl, git-http, enet, janis, python and codex, cmake-pthread's eight
 packages), then compiler to gpu.
+
+Check 1 on round/20's seed (19 December, 12:55): `strings -n 20 dist/dolly.data` names 13
+`<dolly/…>` headers: dso-abi.h, dso.h, host-abi.h, host.h, image-abi.h, process.h, pty-abi.h, pty.h,
+runtime.h, sockets-abi.h, sockets.h, threads-abi.h, threads.h. The 15 of 17 December less http's two
+(now libdolly-http); no display, input, gpu, http or aretha header. The images stage runs (from
+12:41); then build:runtime twice with display.h touched, the plans, and the batch's changed tests
+10x (work/night-2026-12-09/fix-10x-f.sh) before compiler to gpu.
