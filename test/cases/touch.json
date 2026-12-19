@@ -3,9 +3,7 @@
   "hosts": [
     "touch"
   ],
-  "packages": [
-    "libdolly-touch"
-  ],
+  "packages": ["libdolly-touch", "libdolly-input"],
   "directory": "/tmp/touch-test",
   "fixtures": {
     "touch.c": "test/fixtures/touch.c"

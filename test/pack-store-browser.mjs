@@ -12,8 +12,10 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { browserTest } from "./browser.mjs";
 import metadata from "../dist/dolly-default-system-snapshot.json" with { type: "json" };
+import terminal from "../dist/dolly-display-system-snapshot.json" with { type: "json" };
 
-const projectDir = new URL("..", import.meta.url).pathname, packs = metadata.packs;
+// The image's packs and the terminal's, which display@0 lays over its session.
+const projectDir = new URL("..", import.meta.url).pathname, packs = [...metadata.packs, ...terminal.packs];
 let refusing = false, downloads = 0;
 const handle = async (request, response, path, headers) => {
   if (!/^\/dist\/packs\/[0-9a-f]{64}\.snapshot\.gz$/.test(path)) return false;
