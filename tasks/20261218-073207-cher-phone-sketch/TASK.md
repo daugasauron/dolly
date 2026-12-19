@@ -36,3 +36,36 @@ panel's entries (bindings), and fingers as one more way to type them.
 Built on feature/cher-morning (2f590e085): demos/cher/test/cher-touch-browser.mjs (Pixel 7) passes in
 Chrome and Firefox. Next for the sketch: windows full by default on a phone (a window is a screen
 there), the bar's workspaces as touch targets, a long press as the leader, and the owner's look.
+
+## Windows full on a phone (18 December, 21:25)
+
+feature/cher-phone-full (be971a325, work/cher-phone), unbuilt until tonight's core round ends: on a
+screen narrower than 700 CSS pixels (the page's scale known) each window is the whole screen from its
+opening, the bar and popups aside; `align` and `fullscreen` still frame it. cher-touch-browser.mjs
+first checks that window one (120 by 80) fills the Pixel 7's screen as it opens. Left for the
+sketch: the bar's workspaces as finger targets (bar.c: a finger's press, contact above 0, takes the
+nearest workspace within 24 CSS pixels; needs the bar in the touch test), a long press as the leader
+(over the bar or the desktop only: a window's press goes to it at once, for latency), and the owner's look.
+
+## The bar for fingers (21:57)
+
+On feature/cher-phone-full (2d941007c), unbuilt: bar.c takes the scale from RESIZE, and a finger's
+press (contact above 0) chooses the nearest workspace within 24 CSS pixels, a mouse's only the one
+under it. cher-touch-browser.mjs runs the bar and taps beside 2 (window two shown), then left of 1.
+The long press (22:02, 8f0dd3b6e, unbuilt): cher holds a finger down on the bar (its press not
+forwarded) until it lifts, a tap the bar then gets, or 500 ms pass, the leader's panel, its lift
+ignored; the loop wakes for it. Windows' presses still go at once. cher-touch-browser.mjs holds a
+finger on the bar's right and counts the leader's four tiles. To compile and run after the round.
+
+## First run (19 December, 10:56)
+
+Built on round 19's images with feature/cher-newest-pace (test/cher-after-19, night-1201):
+cher-touch-browser.mjs fails at its first check, window one not the whole screen (cher's desktop at
+x 4). cher knows a narrow screen only from the scale in a RESIZE, and input@0 sent SURFACE only when
+the page resized the canvas while the lease was held: a phone's page that never resizes after cher
+takes the lease gives no scale, so `narrow()` stays false. The scale reaches the kernel's terminal
+driver (display@0's mailbox) but no program. A contract gap, not cher's: fix/input-surface-at-lease
+(7a476d0b2, work/input-surface): the page sends the surface as a program takes the lease
+(host/input/input.mjs; input.h's comment, a seed header, so it goes with batch/20), and
+pointer-browser.mjs reads the size with no change of the page. Next: that and cher-touch on it, once
+cher's 10x lanes end (no change of the page under them); the branch merges after batch/20's round.

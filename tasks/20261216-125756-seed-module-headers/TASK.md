@@ -4,6 +4,27 @@
 - PRIORITY: 560
 - TAGS: core,seed,host-modules,build
 
+## The batch branch (18 December 2026, 21:59)
+
+batch/20 (work/seed-headers, 2b5848208, git only): feature/terminal-at-open (which holds this branch
+with steps 4 and 5, eeec684d9), feature/tina-library (e41d8c4bd) and fix/cmake-pthread merged; the
+recipe conflicts resolved as tina-library's lines without `INSTALL /Dollyfile-display`; lint, the
+recipe graph, host-module and tina tests pass. After tonight's round: main merged in, then the
+checks before its round (build:runtime twice and the byte-identical images; tina's programs and
+their records; the terminal at open; curl, git-http, enet, janis, python, codex; cmake-pthread's
+eight packages), then the round.
+
+## Steps 4 and 5 (18 December 2026, 21:55)
+
+On fix/seed-module-headers (82472fe75), unbuilt: http@0's manifest names `libdolly-http` (gpu's
+recipe: http.h, http-abi.h, client.c); curl INSTALLs it, so what links libcurl has it (git-http,
+python, the tests' workbench); enet, janis and codex, which call the client themselves, USE it. No
+seed source includes http.h. dso@0 stays the compiler's: its loader is what `cc -rdynamic` exports
+(rdynamic.exports names its allocator), so its header and client stay in the seed, the one module's
+that do; host/README.md says so. README lists the package and the site publishes it. lint, the
+recipe graph and host-module tests pass. Its check: the next seed, then curl, git-http, enet, janis,
+python and codex built and their tests (network-browser, the Rust tokio test, Python's and Codex's).
+
 ## Next batch (18 December 2026, 21:18)
 
 Not in the core round of 18 December (started 21:16 on main 033a15ef1): fix/seed-module-headers was

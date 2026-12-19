@@ -98,3 +98,139 @@ ladybird-whitney-windows (the last with the recipes its images were built from: 
 ladybird-libs' after its build), all 10 of 10; ladybird-whitney and surface once each. Started:
 work/night-2026-12-09/round19.sh on night-1201's round/19 (9bef234fa: main 033a15ef1 and
 docs/gpu.md), seed to gpu; every image is built (gpu-abi.h and aretha.h changed).
+
+## The round's suites (19 December, 04:26)
+
+Seed, images (387 min, every image), compiler and lint passed by 03:45; the suites stage runs. Its
+failures so far, and what each needs:
+- ladybird-whitney-browser.mjs: run without a display ("no DISPLAY environment variable"): its
+  adapter run needs a window, and demos/run-browser-tests.mjs's display list lacked it. Fixed on
+  fix/round19-suites (491bfabac, work/round19-fixes) with a source test that every demo test asking
+  for a GPU window is in that list (fails without the fix).
+- desktop-browser, desktop-packages-browser, desktop-category-apps-browser (and desktop-blender in
+  the GPU stage): "amy-gui shows no categories". The X desktop runs the same amy-gui, whose tabs
+  and tiles the evening round replaced with a list, a search and a strip; these tests click the old
+  layout's places. Not in the 10x set: a miss, since they test amy-gui too. To rewrite on the new
+  layout from screenshots once the suites stage has ended.
+- threads-browser.mjs: Chrome past its 120 s deadline (55 to 84 s in round 16's suites, beside the
+  other tests); nothing tonight touched threads. 10 runs alone after the round.
+- interview-browser.mjs: 77, skipped (its site is built apart), as before.
+
+## The suites' verdict and the fixes (19 December, 04:33)
+
+The suites stage failed at 04:29 (43 min) on the four causes above; the round goes on with its GPU
+stage (the core GPU tests passed in 171 s). On fix/round19-suites (work/round19-fixes), unbuilt:
+- 491bfabac: ladybird-whitney-browser.mjs in the GPU stage's list, and the source test that keeps
+  every demo test asking for a GPU window there.
+- 5835a7d53: amy-gui's search takes Enter (the package named so, else the first shown: installed
+  and opened, or opened once installed) and w toggles the apps switch, every command with a key.
+  The eight desktop tests that clicked the old tiles (desktop, -packages, -category-apps, -blender,
+  -xonotic, -zero-ad, -games, -donna) use gpu-desktop.mjs's amyShown and amyEnter; desktop-browser
+  counts three galculators (the install opens it). Its field, first row and remove button come
+  from amy-gui's metrics, to calibrate from a screenshot.
+Next, once the GPU stage ends: the fixes onto round/19; amy-gui, desktop and cher rebuilt; the
+calibration; each changed test 10 times alone (spread over :148-:150), threads 10 times; then the
+round again from seed (its images from cache).
+
+## The fixes' runs (19 December, 06:50)
+
+On round/19 after the round (fixes merged c6812f48e; amy-gui 0817d63e2: the package the search names
+exactly comes first, / selects the search's text; the tests name a package and click its row's
+button, amyPick, as a person does: a typed Enter left IceWM's focus on amy-gui when the program's
+window mapped). Each 10 times alone in five lanes (build/10x-fixes, -2, -3):
+- passed: threads 10/10 (so round 19's timeout was the suites' load), desktop-packages 10/10,
+  desktop-category-apps on the GPU 10/10, desktop-donna 10/10, ladybird-whitney 3/3, desktop-blender
+  10/10 with Enter (then once failed in Firefox under five lanes; again 10 alone now).
+- fixed and again: desktop-browser (amy-gui read from the display's pixels: its page shows the frame
+  at 0.8; galculator's window, which the install opens, up before the copy).
+- running: desktop-category-apps without a display, desktop-xonotic and -zero-ad 3 each.
+- not understood: desktop-games' turn. A 40-pixel move turns ClassiCube's view 5 to 10 pixels in
+  Chrome and Firefox (26 to 34 in every round before, 11 of them), alone at load 1, whether
+  ClassiCube opens from amy-gui or from the desktop's launcher. Since round 16 the X desktop's code
+  is unchanged (demos/x11, kernel, libc, programs, page, host/input and host/display untouched;
+  aretha.h's two constants; gpu@0's Worker changed only for SHOW_NEWEST surfaces, which only MAX's
+  runtime asks for; SDL's change is its window path, which the X server does not take, DOLLY_WINDOWS
+  unset there); the displays (Xvfb since 5 and 10 December), Chrome (156.0.8078.47) and the GPU
+  driver (580.196.07) are the same. What differs is the images, every one rebuilt on the new seed.
+  06:53: round 11q's images (work/serve-11q, its own test) turn 31 pixels on this machine now: the
+  environment is not it. Round 16's gpu@0 Worker on tonight's images: 10. SDL's X11 build options
+  (SDL_config.h: XInput2, XFixes, Xcursor, XRandR) are the same in both packages. So it is in
+  tonight's images; which one (the X server, SDL, ClassiCube, the seed under them) is next, by
+  swapping one package of 11q's into a session (copying 11q's classicube-game into dist is refused
+  at its install: the index's digest; restored).
+  07:01: not late frames: looked at each second for four, the 40-pixel move's shift is 9, 9, 9, 9.
+  Less motion reaches ClassiCube. libXi is linked into SDL in both (no dynamic XInput2), and the
+  desktop's and X recipes changed only in pins since round 16. The X server is 21.1.26 in both;
+  zlib went 1.3.2 to 1.4. A package of 11q's cannot be swapped in: each records its runtime
+  (runtimeBuildId), and 11q's is another. 07:33: with amy-gui never opened (ClassiCube installed
+  in Ghostty's shell, opened by the launcher) the move turns it 1 pixel: amy-gui is out. Next: build
+  the X server, SDL and ClassiCube at round 16's commit (8167f3756) in a scratch tree on tonight's
+  seed, and swap them one at a time.
+
+## Main (19 December, 07:30)
+
+round/19 merged into main (5df773bf0): main has the evening round, gpu@0's SHOW_NEWEST and IMPORT,
+and the fixes for round 19's failures, each changed test 10 of 10 alone (threads, desktop-packages,
+desktop-category-apps on the GPU and the CPU, desktop-donna, desktop-blender; ladybird-whitney 3 of
+3; desktop-browser 10 of 10 at 07:45; -xonotic and -zero-ad 3 each running). The round's verdict is not yet a pass: its rerun
+waits for desktop-games' turn (above), which fails on tonight's images alone. 9157 serves
+night-1201's dist: every image of the round, with amy-gui's last change.
+
+## desktop-games' turn: the cause (19 December, 08:10)
+
+Not tonight's images: a bug in the X desktop that the test passed by timing. Xsdl's pointer
+(demos/x11/xsdl/sdl.c) keeps KDrive's Absolute axes (InitPointerDeviceStruct), while a captured
+pointer's motion is posted as deltas (KD_MOUSE_DELTA). SDL's XInput2 raw motion (upstream
+SDL_x11xinput2.c) takes an absolute axis's value as a position and moves by `prev - coords`, so over
+a run of deltas a game moves by the delta before the run less the run's last: steady motion cancels
+to nothing, and the test's 40-pixel move (four steps of 10) scores ~31 only when Xsdl reads the four
+together as one delta (prev 6 - 40), 1-10 when it reads them apart. Every SDL2 game on the X desktop
+(ClassiCube, Xonotic, Airtime) aims so. The two probes that pointed at tonight's images were wrong:
+the launcher-path probe fails on 11q's images too (0 pixels), so it measured nothing.
+
+Fix: fix/xsdl-relative-pointer (night-1201): sdlMouseEnable sets the pointer's axes Relative
+(valuator_set_mode), so raw motion carries the deltas as they are. A demo change (xorg-server and
+the images on it), no core. Next: its images (building), desktop-games, -airtime, -xonotic 10x,
+then the round's rerun with it.
+
+## desktop-games' turn: the cause measured (19 December, 08:23)
+
+The Xsdl fix above left the turn at 9: the axes were not why it failed. Screenshots around the
+move show it: before the 40-pixel move ClassiCube looked straight down at the grass, where a turn
+rotates the picture and its sideways shift is small. ClassiCube asks for the pointer as it opens,
+and until the click captures it the page's moves turn its view (Xsdl, by design); the way from
+amy-gui's open button (y 260, the new list) to the click (300 below the window's top) pitched it
+down. amy-gui's tile view had its button near the click's height. Fix: the test parks the pointer
+where the click will be as soon as it presses open (fix/games-pointer-parked 4a09f63af, from
+round/19): both browsers pass, 38 and 50 pixels, on the images with the Xsdl change. Measuring it
+on round/19's own X images next; fix/xsdl-relative-pointer stays unmerged unless it measures as
+needed.
+
+## "Only one of each program?" (19 December, 08:47)
+
+No: under cher every application of /usr/share/applications started twice gives two windows, in
+both browsers on round 19's images (night-1201 build/probe/twice.mjs, /dev/win's titles): 2 New Tab
+(Ladybird), 2 Packages (amy-gui), 2 adele, 2 imgui-whitney, 2 terminal. adele needs its HOME to
+exist (the probe's first run gave none without it).
+
+desktop-games with the pointer parked: 35 and 36 pixels on round/19's own X images; 10x alone running.
+
+## The round again (19 December, 08:58)
+
+desktop-games with the pointer parked: 10 of 10 alone on :148 (build/10x-fixes-4), turns 35-49
+(Chromium) and 34-51 (Firefox) within the test's 12-60. Merged: fix/games-pointer-parked into
+round/19 (a57c5a262), round/19 into main (8b43e7e1d). The round's rerun from the seed runs on
+a57c5a262 (unit round19b, work/night-2026-12-09/round19b.sh). fix/xsdl-relative-pointer
+(2ebd7aeec) stays unmerged: not why the test failed, and with it Firefox's turn read 50 where
+round/19's X server reads 36; whether a game's raw motion is right on Xsdl's absolute axes is not
+measured.
+
+## Verdict (19 December, 10:40)
+
+The core round passed on a57c5a262 (round/19, in main since 8b43e7e1d): seed, images, compiler and
+lint at 08:57-09:00 with no new pins, suites 43 min, GPU 54 min (work/night-2026-12-09/round19b.log;
+`scripts/round.sh verdict` in night-1201). desktop-games' turn 51 (Chromium) and 45 (Firefox).
+Main is the evening round, gpu@0's SHOW_NEWEST and IMPORT, and aretha.h's MOTION and CAPTURE on a
+passing round. Next: cher's pacing for SHOW_NEWEST (feature/cher-newest-pace,
+tasks/20261218-110117-gpu-newest-frame) and the phone's (feature/cher-phone-full,
+tasks/20261218-073207-cher-phone-sketch) built on round 19's images and tested 10x; then batch/20.

@@ -15,16 +15,18 @@ home directory.
 - `libxft`: libXft: text drawn with FreeType through X's Render extension.
 - `amy-gui`: a window over amy that lists, installs, removes and opens packages.
 - `cimgui`: Dear ImGui, its C binding and SDL2 backends, for amy-gui and system-monitor.
-- `amy-categories`: amy-gui's categories on the desktop, a tile and icon per program.
+- `amy-categories`: amy-gui's categories and an icon per program.
 - `system-monitor`: where the memory goes: the programs as a map of the budget, the kernel.
 - `fullscreen-bar`: the note and top-edge bar that lead out of fullscreen on the desktop.
 - `desktop-wallpaper`: the desktop's wallpaper: a night sky over ridges, drawn by cairo.
 - `dmenu`: dmenu, suckless.org's menu that narrows lines as one types.
 
-amy-gui opens on `amy-categories` where it is installed: a tile per program, with the project's
-own icon (PNG, SVG or XPM; drawn for Pi and Codex, whose sources ship none) and one row of actions,
-install, then open with remove beside it. Pi, Codex and the languages open in a Ghostty window;
-the full list and its search are the other tab. `fullscreen-bar` shows a note on entering
+amy-gui is one scrolled list, a row a package: its small icon (the project's own, PNG, SVG or XPM,
+from `amy-categories` where it is installed; drawn for Pi and Codex, whose sources ship none), its
+name and what it is, then install, or open with remove beside it. Above it a search and a strip:
+every package, the installed, the ones that open windows, then each category (keys c, a, i, w, and /;
+the package the search names comes first, and Enter installs it or opens it).
+Pi, Codex and the languages open in a Ghostty window. `fullscreen-bar` shows a note on entering
 fullscreen (Ctrl+Alt+Shift+F) and, with the pointer at the screen's top edge, a bar that leaves it.
 
 Open `/desktop/`; build with `npm run image -- desktop`.

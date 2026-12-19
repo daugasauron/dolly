@@ -1,5 +1,5 @@
-// The desktop's Games, as the owner plays them (2026-11-26). ClassiCube, opened from its tile in
-// amy-gui, takes the pointer as its world loads, yet its window is wholly on the screen and its title
+// The desktop's Games, as the owner plays them (2026-11-26). ClassiCube, opened from amy-gui (its
+// name in the search, its install), takes the pointer as its world loads, yet its window is wholly on the screen and its title
 // bar's close button closes it. Opened again, a click in its world takes the pointer, its view turns
 // by the mouse's motion and stops with it, Ctrl+Alt+Shift+F makes it fullscreen and back, Escape
 // ends the capture, and the close button still closes it; the desktop's keys work after.
@@ -10,19 +10,13 @@
 import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint, snapshotDisplay } from "../../browser.mjs";
-import { categoryRow } from "./gpu-desktop.mjs";
+import { amyPick, amyShown } from "./gpu-desktop.mjs";
 import { answering, clickIn, closeByTitleBar, closeStartBrowser, turned, windowFrame } from "./gpu-desktop.mjs";
 
 const evidence = new URL("../../../build/desktop-evidence/", import.meta.url).pathname;
 // ClassiCube's errors, such as a texture it cannot open, are red.
 const accent = [0xf2, 0xd4, 0x5c], errors = [0xff, 0x40, 0x40], text = [0xe8, 0xe3, 0xd7];
 const programs = [58, 3, 280, 16], clock = [1460, 3, 136, 16], screen = [0, 30, 1600, 870];
-// amy-gui's contents start here (~/.icewm/winoptions); its categories tab, and the first tile's
-// buttons in the Games category (its row: categoryRow): install, or open once installed.
-const packages = { x: 761, y: 143 };
-const categoriesTab = [packages.x + 42, packages.y + 13, 80, 18];
-const gamesRow = packages.y + 175 + categoryRow("Games") * 156;
-const cubeInstall = [packages.x + 74, gamesRow], cubeOpen = [packages.x + 39, gamesRow];
 const near = async (page, [x, y, w, h], [r, g, b], tolerance = 30) => { await snapshotDisplay(page); return page.evaluate(([x, y, w, h, r, g, b, tolerance]) => {
   const data = displaySnapshot.getContext("2d").getImageData(x, y, w, h).data;
   let count = 0;
@@ -81,10 +75,10 @@ for (const browser of browsers) await demoTest("desktop games", { image: "deskto
   const fullscreen = async () => !await taskbar();
   const report = [];
 
-  // ClassiCube from its tile, as the owner opened it.
+  // ClassiCube from amy-gui: its install opens it.
   await page.mouse.move(...await at(page, 400, 700));
   await page.keyboard.press("Control+Alt+p");
-  await until(async () => await near(page, categoriesTab, accent) > 800, 240, () => "amy-gui shows no categories");
+  await until(() => amyShown(page), 240, () => "amy-gui shows no list");
   await delay(2000);
   await keep(page);
   const cubeShown = async what => {
@@ -96,11 +90,16 @@ for (const browser of browsers) await demoTest("desktop games", { image: "deskto
     if (colours < 1000) throw new Error(`ClassiCube draws its world in ${colours} colours: no textures`);
     return windowFrame(page, browser, "ClassiCube");
   };
-  await click(page, cubeInstall);
-  await closeByTitleBar(page, browser, await cubeShown("install"), "ClassiCube, as it opened from its tile");
+  await amyPick(page, "classicube-game");
+  const installed = await cubeShown("install");
+  await closeByTitleBar(page, browser, installed, "ClassiCube, as it opened from its install");
 
-  // Opened again: a click in its world takes the pointer, the chord both ways, the close button.
-  await click(page, cubeOpen);
+  // Opened again (its open once it is installed): a click in its world takes the pointer, the chord both
+  // ways, the close button. The game asks for the pointer as it opens, and the page's moves turn its view
+  // until the click captures it: the pointer waits where the click will be (the window opens where it
+  // did), so the view stays level, not turned by the way from amy-gui's button.
+  await amyPick(page, "classicube-game");
+  await page.mouse.move(...await at(page, (installed[0] + installed[2]) / 2, installed[1] + 300));
   const cube = await cubeShown("open");
   const cubeWindow = await framesPerSecond(page);
   await clickIn(page, cube);

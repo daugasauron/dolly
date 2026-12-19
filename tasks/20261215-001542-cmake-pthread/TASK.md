@@ -48,3 +48,16 @@ Left out of tonight's core round: the packages FROM cmake-build that link Thread
 and tested with it (some may become threaded and need threads@0 where their images do not give it),
 and a round that fails on it would leave main without a stable verdict by morning. The branch waits
 for that check and the next batch.
+
+## The check's scope (21:26)
+
+Of the 55 recipes on cmake-build, the CMake files of these use Threads (find_package(Threads) or
+Threads::Threads), read from their source archives (work/evidence-2026-12-18/threads-scan.*):
+- already giving threads@0: onetbb, spirv-wgsl, openexr, duckdb, transcribe, opentelemetry-cpp,
+  glslang, openimageio, opencolorio, and the LLVM builds (llvm-tablegen, llvm22-tablegen, mojo-llvm,
+  rust-llvm);
+- not giving it: llama-cpp, openal, yaml-cpp, libxml2, openblas, openjph, libwebp, nvim (eigen is
+  headers only). With the fix their builds take -pthread where their CMake asks for Threads: each is
+  built, the host set of what it installs read (and of the images installing it), and its tests run,
+  before the batch.
+fix/cmake-pthread has main merged in (185c530e3), its pins consistent.
