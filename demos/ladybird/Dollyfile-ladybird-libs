@@ -13,8 +13,8 @@ REQUIRES HOST http@0
 # /opt/ladybird-build (ladybird-stage.py libs; an image keeps nothing of /tmp). ladybird-whitney
 # compiles the frontend over it and links.
 FROM /demos/ladybird/Dollyfile-ladybird-deps e08fe850aa9f9cd5eb47e31f45ce024f3630d9f498317349405ba825981ffc1f
-INSTALL /demos/rust/Dollyfile-rust e40d3d1f28de82255bf398beb8d86d93e477bc671b0b252590ff716ec3ee2038
-INSTALL /demos/rust/Dollyfile-cargo 9d18fce92098726426c93a02041e2c31b5f6f968115233abbd9f4fb2ba984656
+INSTALL /demos/rust/Dollyfile-rust 1c0c206f1b4ef8ea5470ca90351efda1114c0f7e37846abd933bf85fde78c677
+INSTALL /demos/rust/Dollyfile-cargo b7b8927d62ab7140dce6c60cc227c3a9320beae1c24f707536c7851b64defcc9
 
 REQUIRES TOOL c++
 REQUIRES TOOL cargo

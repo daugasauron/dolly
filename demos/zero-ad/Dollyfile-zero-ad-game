@@ -11,8 +11,8 @@ REQUIRES HOST http@0
 # 0 A.D. for the zero-ad image and for a session to install: the engine and
 # zero-ad-data's content, with the zero-ad command and a desktop entry. A window
 # of the X server DISPLAY names, or the page without one.
-INSTALL /demos/zero-ad/Dollyfile-zero-ad-engine af70e5030b197600bcf9082470436e2a653271134846cbca3efdb5adca7ab5c3
-INSTALL /demos/zero-ad/Dollyfile-zero-ad-data 953ba74b8fb0c091538019a914ea5573b622937777c56ed6d887bf2ef8808923
+INSTALL /demos/zero-ad/Dollyfile-zero-ad-engine 38e295c06b666105dcc64b314235814d2667fc210006f4237364f7605b69e3e1
+INSTALL /demos/zero-ad/Dollyfile-zero-ad-data 3a1d7d52af068583bec6c1fa9dc515adf03a2499ab85e99e9b93760261e09af7
 
 FILE /usr/bin/zero-ad
     #!/bin/slop

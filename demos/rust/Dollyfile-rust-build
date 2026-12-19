@@ -11,7 +11,7 @@ REQUIRES HOST threads@0
 # here from their pinned sources. The seed builds the first rustc; that one
 # builds the rustc kept. Every Rust program in the catalog is built by this
 # image's toolchain.
-FROM /demos/rust/Dollyfile-rust-sdk 20573c795995ef8d117cb18d94f7ecefdcb359d6ad406a427558d12a3636dbac
+FROM /demos/rust/Dollyfile-rust-sdk 686eb0239407c84a7d0a48ee8da0c368b2856ff9ba86de6950ebefc5b6b1679b
 COPY /demos/rust/Dollyfile-rust-llvm d03588bd03b8bd1524b054e2a33573c9f01b51b386559f2ed96eed05a1fd98a6 /opt/rust-llvm /opt/rust-llvm
 # patch, for the compiler's patch below.
 INSTALL /Dollyfile-git c114d7e05ebbe78ebb10c754eb1de98459845ad27401ad15403395101669023b
