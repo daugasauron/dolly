@@ -160,3 +160,10 @@ compile against http.h install curl (the workbench, git-http), which installs th
 Then typescript and vendor-crates (19:24): tsc and vendor-crates link libdolly-js as well (as pi and a
 game's agent do, Dollyfile-janis's comment). So janis INSTALLs libdolly-http (c6eba9756), as curl
 does for what links libcurl, and the two per-program USE lines go.
+
+Checks on round/20 after its images (19 December, 20:18): `npm run build:runtime` prints image inputs
+6b12e6c0 before an edit to host/display/display.h, with it, and after it is undone (check 2). The
+closures of llvm-cc, mojo-compiler, python, rust-build, zig-build and cmake (FROM, USE, INSTALL and
+COPY, read from the recipes) hold no display package and no SOURCE of a display header, so such an
+edit rebuilds none of them (module-free-bases' check). Seed and images passed on aa4a6895c (fourth
+pass, 20:15); the batch's changed tests 10x next (fix-10x-f.sh), then compiler to gpu.
