@@ -56,3 +56,8 @@ run from seed (images reused, ~2 h).
 06:57: round20c's suites failed only image-browser (demo tests 100 passed, 37 skipped, none failed);
 its fix passed 10 of 10 alone and is merged (7c90005f4). round20c was stopped in its GPU stage
 (06:54). The final run (round20d, seed..gpu) starts by itself when the seven 10x tests pass.
+
+08:11: the seven 10x tests all passed 10 of 10 (desktop-donna, desktop-donna-wine, desktop-zero-ad,
+0ad-menu, 0ad-graphics on the GPU displays; zero-ad amy, dolly.artifacts.mjs). The final run
+(round20d, seed..gpu on 7c90005f4) started 08:11; rc0111-chain2 packages and serves the candidate
+after its verdict.
