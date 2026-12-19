@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 120
-- TAGS: donna,test
+- TAGS: donna,tests
 
 ## State (2026-12-20 06:02)
 
