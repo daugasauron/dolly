@@ -119,7 +119,9 @@ if (project) {
   }
   const missing = [...new Set([...stale,
     ...["@daugasauron/dolly", ...hosts.map(hostPackage)].filter(name => !existsSync(join(scope, basename(name)))),
-    ...named.map(name => `@daugasauron/${npmPackageName("package", name)}`).filter(name => ![scope, beside].some(parent => existsSync(join(parent, basename(name)))))])];
+    // display@0 lays its terminal over a session: the terminal's package holds its packs.
+    ...[...named, ...hosts.includes("display") ? [terminalPackage] : []].map(name => `@daugasauron/${npmPackageName("package", name)}`)
+      .filter(name => ![scope, beside].some(parent => existsSync(join(parent, basename(name)))))])];
   if (missing.length) {
     const manager = /^(pnpm|yarn)\//.exec(process.env.npm_config_user_agent ?? "")?.[1] ?? "npm";
     const command = [manager, manager === "npm" ? "install" : "add", manager === "yarn" ? "--exact" : "--save-exact",
