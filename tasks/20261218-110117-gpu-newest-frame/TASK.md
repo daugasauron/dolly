@@ -1,6 +1,6 @@
 # gpu@0: a surface that wants the newest frame (a window manager's), beside one paced in turn (Godot's)
 
-- STATUS: OPEN
+- STATUS: DONE
 - PRIORITY: 955
 - TAGS: core,contract,gpu,cher,performance,owner
 
@@ -91,3 +91,12 @@ Firefox is the target row (88.4%, 26.4 ms) again, its 95th from 46 to 32 ms agai
 one-present pacing; Chrome as before (59.2%, 49.7 ms). cher presents about 115 times a second and
 the page shows the newest at each of its frames. Next: cher's tests 10 of 10 (fix-10x-d.sh lanes,
 started 10:48), then the branch into main and this task closed.
+
+## Done (19 December, 12:05)
+
+cher's tests 10 of 10 on round 19's images with the branch (and feature/cher-phone-full beside it,
+night-1201 test/cher-after-19, build/10x-cher): cher-browser, sdl-cher, phone-shell, workspaces,
+spaces, surface and nest on the displays, capture without one. feature/cher-newest-pace merged into
+main (9e579ddff): SHOW_NEWEST in the contract since round 19 (a57c5a262), cher presenting without
+waiting for its frame, Firefox at the target row (88.6%, 26.5 ms, its 95th 32 ms). Its recipes'
+pins follow at the next round's seed stage.
