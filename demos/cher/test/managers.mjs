@@ -38,4 +38,4 @@ const builds = {
 // The managers named, built in /tmp/ws.
 export const buildManagers = names => `cd /tmp/ws && ${names.map(name => builds[name]).join(" && ")}; status=$?; cd /workspace; test $status = 0`;
 
-export const managerPackages = ["max", "libdolly-clipboard", "libdolly-touch", "libdolly-aretha"];
+export const managerPackages = ["max", "libdolly-clipboard", "libdolly-touch", "libdolly-aretha", "libdolly-display", "libdolly-input"];
