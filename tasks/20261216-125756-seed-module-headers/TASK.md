@@ -145,7 +145,7 @@ runtime.h, sockets-abi.h, sockets.h, threads-abi.h, threads.h. The 15 of 17 Dece
 12:41); then build:runtime twice with display.h touched, the plans, and the batch's changed tests
 10x (work/night-2026-12-09/fix-10x-f.sh) before compiler to gpu.
 
-The round's second pass (19 December, 18:15): janis-install and slopyard-game failed to link,
+The round's second pass (19 December, 18:12): janis-install and slopyard-game failed to link,
 undefined dolly_http_start, poll and cancel from libdolly-js (Janis's quickjs-main.o): step 4 gave
 libdolly-http to curl, enet, janis and codex, but the programs that link libdolly-js call the client
 too. They USE libdolly-http on fix/round20-pass2 (c01bc9aac), for a third pass after this one ends
