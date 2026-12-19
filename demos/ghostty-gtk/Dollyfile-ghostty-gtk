@@ -11,12 +11,12 @@ REQUIRES HOST threads@0
 # compiled interface files, built by Zig in Dolly over gtk-build and the
 # libadwaita package: Ghostty's own build.zig (ghostty-dolly.patch; its
 # packages fetched on the host, prepare-ghostty.sh).
-FROM /demos/gtk/Dollyfile-gtk-build 6a2999ebe83c4cbcb33b645db0e33139374769fa4e45edb526032c576931153e
+FROM /demos/gtk/Dollyfile-gtk-build 5874ec52603cf12218d9fab25e4090c519a6c5cc76f2c493bcdc626ec2a13b6f
 USE /demos/zig/Dollyfile-zig-llvm f3ec067cf757700c93fb12b3476031ebb90ee33c6df58743536353e0b0fc2868
-USE /demos/ghostty-gtk/Dollyfile-libadwaita cbe7fc7f36de4fbacc81c88ebfd5d763873fb44d41d752de3bfa12a962eedb0c
+USE /demos/ghostty-gtk/Dollyfile-libadwaita 867dcfdde8124e3f68c78dbfdca4f1692c7c302bde306928eae447dbaca3db2d
 # What GTK reads as it starts (its settings schemas, fontconfig's
 # configuration, hicolor's index), with the licences of GTK's libraries.
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 63de83d135ad1a8c6ac3d60eb3caf66336951ea54dcd988a71bb8dde495600eb
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 1291d7d3e811d4db9ba4c8a86287db37be596dbd710860f52e7e7c486fdde45e
 
 REQUIRES TOOL   c++
 REQUIRES TOOL   cc

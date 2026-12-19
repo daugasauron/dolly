@@ -12,7 +12,7 @@ REQUIRES HOST touch@0
 # package builds, which link -limgui-sdl2 -limgui -lSDL2 -lm, and imgui-demo,
 # upstream's example_sdl2_sdlrenderer2.
 FROM /Dollyfile-system-tools 8199f11c091c0aea1e3f860e32a08aafbbcba64f3c4d0a8ac5cad0d3fec1f49a
-INSTALL /demos/sdl2/Dollyfile-sdl2 d81d77f28058cb65ecaae7782ff443cff2a4b481905a6c545e11c2f15ec37975
+INSTALL /demos/sdl2/Dollyfile-sdl2 ba459f7a653ea2c1ac163515932fe3e16471b927e541cb6235cac56a1dd9792e
 INSTALL /demos/imgui/Dollyfile-imgui dce1632d447491a9aff8d084f64ac3cdcbb40a719f3d79ede88d8c04e1e4c54e
 REQUIRES HEADER libc
 REQUIRES HEADER cpp

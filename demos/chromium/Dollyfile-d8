@@ -13,7 +13,7 @@ REQUIRES HOST threads@0
 FROM /demos/tools/Dollyfile-tools-build 7ddde74dd2945cc950303a0549bef48d4b213ab57319a86e45a7e9963b36710e
 USE /demos/python/Dollyfile-python 1e3a1e695d254d5b5cc63cb35e6bbb2fb0b8cc4fb154dd203236b7b8239b3632
 USE /demos/chromium/Dollyfile-gn 85539fcf8eb5b0b79b37b0ba6fb8b9549ec11dcca6a87bbd0888c5f118b3fb3a
-USE /demos/tools/Dollyfile-binaryen a3d01c35a5fe0e8446ea375457085e66fd1ddd3d7fa6482684739a9b63fb27d8
+USE /demos/tools/Dollyfile-binaryen 39a2b13b61318b830db50c26496bacaa7e37c540de59a0df217a4da77da3d2a0
 
 REQUIRES TOOL c++
 REQUIRES TOOL cp

@@ -14,7 +14,7 @@ REQUIRES TOOL cc
 REQUIRES TOOL rm
 
 SOURCE /dist/static/tina/tina.h 95c565a0edd019bee2357e231b8d3d030e65d86227a624e6547be3f56febb955 /usr/include/tina.h
-SOURCE /dist/static/tina/tina.c 671eb65538b68b59f8d02d72cf482b7317481f7a2b394752cfc2e9bf98264d54 /tmp/tina/tina.c
+SOURCE /dist/static/tina/tina.c 58b234f0fa77d631b812dc0b25ad25f64bd6d999c1604ba4483991a7307c6b80 /tmp/tina/tina.c
 SLOP cc -O2 -c /tmp/tina/tina.c -o /tmp/tina/tina.o
 SLOP ar rcs /usr/lib/dolly/process/libtina.a /tmp/tina/tina.o
 SLOP rm -rf /tmp/tina

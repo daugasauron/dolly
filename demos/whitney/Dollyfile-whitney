@@ -10,7 +10,7 @@ REQUIRES HOST aretha@0
 # (whitney.h includes tina.h, and libwhitney.a calls libtina.a, which cc links as a client's).
 FROM /Dollyfile-system-tools 8199f11c091c0aea1e3f860e32a08aafbbcba64f3c4d0a8ac5cad0d3fec1f49a
 USE /demos/mojo/Dollyfile-max 498f2512064d865596d5ebe27e65b630438da8937bd14666eb146e614781d057
-INSTALL /demos/tina/Dollyfile-tina e3b376583f9ab0417e027ac9e76b6863b116a335c637533ca1c2ecbeee31a29b
+INSTALL /demos/tina/Dollyfile-tina 6d2f5670db10dca9c6fa3b0fff0e1927fab95628536326b6a0a4d24779b09664
 REQUIRES HEADER libc
 REQUIRES TOOL cc
 REQUIRES TOOL ar

@@ -9,7 +9,7 @@ REQUIRES HOST aretha@0
 # whitney's font (whitney-fonts), which an image installs with it.
 FROM /Dollyfile-system-tools 8199f11c091c0aea1e3f860e32a08aafbbcba64f3c4d0a8ac5cad0d3fec1f49a
 USE /demos/mojo/Dollyfile-max 498f2512064d865596d5ebe27e65b630438da8937bd14666eb146e614781d057
-USE /demos/tina/Dollyfile-tina e3b376583f9ab0417e027ac9e76b6863b116a335c637533ca1c2ecbeee31a29b
+USE /demos/tina/Dollyfile-tina 6d2f5670db10dca9c6fa3b0fff0e1927fab95628536326b6a0a4d24779b09664
 COPY /Dollyfile-ghostty-build e3e3783c9e38e974085a2ba28106609502a696a06c96c005cd54e95580e3dcf3 /usr/lib/libghostty-vt.a /usr/lib/mojo-terminal/libghostty-vt.a
 COPY /Dollyfile-ghostty-build e3e3783c9e38e974085a2ba28106609502a696a06c96c005cd54e95580e3dcf3 /usr/include/ghostty /usr/lib/mojo-terminal/ghostty
 COPY /Dollyfile-ghostty-build e3e3783c9e38e974085a2ba28106609502a696a06c96c005cd54e95580e3dcf3 /usr/share/licenses/ghostty /usr/share/licenses/mojo-terminal/ghostty

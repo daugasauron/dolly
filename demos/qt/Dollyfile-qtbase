@@ -15,7 +15,7 @@ REQUIRES HOST threads@0
 # dolly, and without it the X server DISPLAY names, else the page. qtbase-dolly.patch names
 # Dolly in Qt's list of systems, where Qt stops with an #error, and the dolly plugin in its list
 # of platforms; dolly-clang is the mkspec, Qt's POSIX one with Clang's flags.
-FROM /demos/gtk/Dollyfile-gtk-build 6a2999ebe83c4cbcb33b645db0e33139374769fa4e45edb526032c576931153e
+FROM /demos/gtk/Dollyfile-gtk-build 5874ec52603cf12218d9fab25e4090c519a6c5cc76f2c493bcdc626ec2a13b6f
 INSTALL /demos/x11/Dollyfile-xcb-util 57c8d4298c65af4f36939fdebdee58e864eae55b25bd088b77ea196b8b6721dd
 INSTALL /demos/x11/Dollyfile-libxkbcommon 15eb549ef702383f55075707cf9a54e311a1f9060a08001afd0e62266e5160a7
 INSTALL /Dollyfile-libdolly-display 2ad24daf3fbdd553815b5cddae6076fb51c7b28e19811d97812e78f3f3e50827

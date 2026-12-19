@@ -15,13 +15,13 @@ REQUIRES HOST aretha@0
 # the switcher, one in from a side is the app's back.
 INSTALL /Dollyfile-core 353396a95f8fc20adaa7e7f2d956b3918d3ebc93d351bf3ef62e8293e6009c27
 INSTALL /Dollyfile-posix f6867548ab26b673a13bee8f8d1d4dac602ff6528119039ea85637f491f43ee0
-INSTALL /demos/cher/Dollyfile-cher-build f3dcb345f75ee293ceaed343967e856e630add581dac6526005acf7681123c63
-INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal fc006e7d8fe269edf95c0810345a935c318cf74d68ec1a22036586f37e08a925
+INSTALL /demos/cher/Dollyfile-cher-build edee3be333d7cd8edf4aa4368f66a82485e0560cf3365b9a51880890563ecaa2
+INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 73912770732dd175084dea10f990c32bd18ed86c9aa50e2aee49164a1de6e759
 INSTALL /demos/whitney/Dollyfile-whitney-fonts e90c91bbc5c22a8d250164156f39ccc8168b251c1e4b871e081b4aee04f440c0
-INSTALL /demos/sdl2/Dollyfile-imgui-sdl2 36d50cb28eb59ba83ec9b4372ddfbe8d9297d670d350392dfaf61d7b1030d142
-INSTALL /demos/fingers/Dollyfile-fingers-build f78d80b734d271ee63a08afb3699ee7ac2afca16159d5313bdee148f1318f82e
-INSTALL /demos/sdl2/Dollyfile-gpu-window becf682968f68cdf9f69a3ae9ea3aab2010682c8ba0ecf66d1f101a861894067
-INSTALL /demos/x11/Dollyfile-xorg-server a0e14328191ddc4ef60cab4cf16533f9c679dfef7df40128aeb55dc5d3ee6c8e
+INSTALL /demos/sdl2/Dollyfile-imgui-sdl2 1478c3d6a658a527e01cd77083a7a08a41d97e9d8a9f060983b548b77f605678
+INSTALL /demos/fingers/Dollyfile-fingers-build dd3904ec86a9a34c66536b5f2e24cc57ff3c72c3371cad44856219803122d97e
+INSTALL /demos/sdl2/Dollyfile-gpu-window 2eba4b59afc5860b641ed0ee2f200a836f55d828f004a624acf36029d4348bef
+INSTALL /demos/x11/Dollyfile-xorg-server 5dd35bd2351f2ded085be183f141c231569902cc3b5bfe625896839f5160f63b
 INSTALL /demos/x11/Dollyfile-xterm 8ed387076a637a471cabf63379fbf20c2099050e61b26b474299098a8ba40523
 INSTALL /demos/x11/Dollyfile-xeyes 66e02f1278ec33a86aa4a83322d0db26ead4fd3b6c020169bc7ae9320a6c6a6b
 # The X server with xterm and xeyes inside it, one command for one tile, upright as the phone is.

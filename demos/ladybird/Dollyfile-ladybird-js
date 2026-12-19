@@ -13,7 +13,7 @@ USE /demos/cmake/Dollyfile-cmake e380daf5380892ec88ddf6b5616e01978750922c1847383
 USE /Dollyfile-ninja 74893aedebcbe487827721608f30cb93e51dc8843ce233d106a05f8262a155a4
 USE /demos/tools/Dollyfile-fmt 23a36a663cb16032f6b85cebd07473172bd941b241f61e11c12de5046b6546f9
 USE /demos/tmux/Dollyfile-libterminfo 54856bc13617fd333bee6b2db9f20b552ae8fa068e71fb70b40dc0bf52ac8e3c
-USE /demos/tools/Dollyfile-binaryen a3d01c35a5fe0e8446ea375457085e66fd1ddd3d7fa6482684739a9b63fb27d8
+USE /demos/tools/Dollyfile-binaryen 39a2b13b61318b830db50c26496bacaa7e37c540de59a0df217a4da77da3d2a0
 
 REQUIRES TOOL ar
 REQUIRES TOOL c++
