@@ -375,7 +375,7 @@ test("system snapshots are sealed to their visible recipe chain", async () => {
     ["ps", "/bin/ps"],
     ["session-recover", "/usr/bin/session-recover"],
     ["stack-wrap", "/usr/bin/stack-wrap"],
-    ["system", "/usr/lib/libdisplay.so"],
+    ["system", "/bin/cc"],
     ["system-build", "/bin/slop"],
     ["system-tools", "/usr/bin/git"],
     ["transfer", "/bin/download"],
