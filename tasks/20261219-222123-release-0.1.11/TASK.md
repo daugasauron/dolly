@@ -45,3 +45,10 @@ terminal-at-open removed: ported in Donna's repository, fix/display-terminal b7c
 0 A.D.'s GPU and amy tests; dolly.artifacts.mjs 22 of 22 once the system image is proved by /bin/cc
 (the terminal is display@0's, not system's). These ran once after their fix, not ten times: the
 final run's GPU stage runs them again. Final run (round20c) from 05:55.
+
+06:32: round20c's suites failed image-browser: since terminal-at-open every tab reads the terminal
+(the display package) through the pack store, which keeps its three packs; the test expected a tab
+to keep no packs. Fixed (9343d9474, the terminal's packs expected), 10x alone running. round20c stops
+after its suites; the GPU tests that read the images rebuilt at 05:38 (desktop-donna, -wine,
+desktop-zero-ad, 0ad-menu, 0ad-graphics) and zero-ad amy + artifacts run 10x alone, then the final
+run from seed (images reused, ~2 h).
