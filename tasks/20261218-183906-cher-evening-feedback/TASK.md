@@ -234,3 +234,26 @@ Main is the evening round, gpu@0's SHOW_NEWEST and IMPORT, and aretha.h's MOTION
 passing round. Next: cher's pacing for SHOW_NEWEST (feature/cher-newest-pace,
 tasks/20261218-110117-gpu-newest-frame) and the phone's (feature/cher-phone-full,
 tasks/20261218-073207-cher-phone-sketch) built on round 19's images and tested 10x; then batch/20.
+
+## Reconciled (19 December, 12:51): what main lacks
+
+The owner (about 12:45): "I want to reconcile everything to a stable version I can test. Keep
+working on this until it's done." Every local branch since 1 December with code main lacks (git
+cherry, task notes aside), and where it goes:
+
+- Into main with round/20 (night-1201, the batch's round, running): batch/20 = fix/seed-module-headers
+  (http@0's package), feature/terminal-at-open, feature/tina-library (with feature/aretha-sdl's
+  driver), fix/cmake-pthread (round/batch-19 holds the same commit), fix/input-surface-at-lease,
+  feature/cher-phone-full; test/cher-after-19 was their scratch test.
+- Left out, each with its reason in its task: fix/xsdl-relative-pointer (not why desktop-games failed,
+  unmeasured; above), upgrades/step4, upgrades/step5-*, lanea/up4-build, feature/upstream-updates,
+  build/upstreams-step1, backup/upstream-updates-before-rebase, wip/rust-1.100 (upstream-updates
+  closed not done: each update goes with the change that needs it), fix/wine-load-races (stays
+  unmerged), fix/pthread-kill (design B kept in case a port needs it, owner-1204), exp/spare-worker
+  (the owner: "No, I prefer simplicity"), proto/kernel-fs and -step2 (no-emscripten), notes/home-
+  planner-surroundings (notes, not to be merged), build/interview-persona (a run base),
+  hold/seed-module-headers (superseded by fix/seed-module-headers), fix/clipboard-held-evidence
+  (diagnostics for a failure since fixed), audit/2026-12-01 (the report), and the rounds' run bases
+  (round/seed-8, preflight/*, evidence/preflight5d, prebuild/llvm, trial/round5, scratch/*).
+
+So once round/20 passes and is merged, main holds everything, served on 9157 for the owner to test.
