@@ -97,3 +97,8 @@ cher-build's launcher and bar, and imgui-whitney (-lwhitney, whose library calls
 -ltina on fix/round20-pass2 (95d4eb128). The tests compile tina's object themselves (tinaFlags).
 And Ladybird on whitney (second pass, 19:32): its UI's CMake links whitney but not tina (b88e1c710
 adds it); the Mojo programs on whitney link tina themselves and built.
+And at run time in a build (third pass, 20:06): Ladybird on whitney now records aretha@0, so the step
+that ran `ladybird --help` to write its manual page was refused (a build enables only stack, dso,
+threads and http beside its runtime). The page now comes from the ladybird package's build, which
+prints the same options (097130c74). Fourth pass from 20:10: ladybird-whitney and cher's three
+session images on it.
