@@ -5,6 +5,7 @@ tzdata
 dollyfile
 posix
 display
+libdolly-http
 curl
 pi-dolly
 pi
