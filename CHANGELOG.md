@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.1.11 (2026-12-20)
+
+- cher, a window manager for the page, in Mojo: workspaces, a bar, and every command a key behind
+  one leader, with a panel of them. Its programs: adele (files), enya (a launcher), the terminal,
+  Ladybird, the package manager and an ImGui demo. Windows draw on the GPU and stay there, from
+  input to screen in 26 ms in Firefox.
+- cher on a phone: windows take the screen, the bar's workspaces are finger targets, and a held
+  finger opens the panel.
+- Dolly's own window system: aretha@0 for windows, tina for programs that open one, whitney for
+  their toolkit. Ladybird runs on it without X, its videos full screen.
+- Mojo's GPU package (`max`): Mojo programs run their kernels on the browser's WebGPU.
+- The kernel no longer uses Emscripten: Dolly's own compiler builds it, with its own filesystem.
+- The terminal is display@0's: it is laid over a session as it opens, and no image carries it.
+- Packages: DuckDB, ImageMagick, Tesseract (English and Japanese), Typst, and sendmail over JMAP.
+- `/local` runs large models from Hugging Face, checked by SHA-256, and resumes a broken
+  download. llama.cpp 1.1.1 and Pi 1.10.0.
+- amy-gui finds a package by name, or by category, and installs or opens it with Enter.
+- On a phone: the keyboard, the missing keys, taps, a long press and two-finger zoom on the terminal
+  and the desktop.
+- Upgrades: ClassiCube 1.4.0, Blender 5.3.1, Lean 4.36.0, FFmpeg 9.1, GTK 4.24.2, Mesa 26.3.1,
+  OCaml 5.5.2, Go 1.27.5, ripgrep 16 and others.
+- Images build reproducibly, and a build rebuilds only the images whose inputs changed.
+- A fifth persona: an interview, a stock service to review with Pi.
+- Fixed: Firefox no longer stalls at boot; a program's GPU work ends at once when it exits in
+  Firefox; composed text and characters beyond a US keyboard reach the shell again; CMake builds
+  of threaded programs are threaded.
+
 ## 0.1.10 (2026-12-08)
 
 - Dolly's own libc: upstream musl with a port to the process contract, in place of Emscripten's
