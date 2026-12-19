@@ -74,3 +74,20 @@ surface alone) with cher presenting as it did before its one-present pacing, Fir
 26.4 ms. So: cher's pacing back to before a054309b0 (pace.mojo, cher.mojo, phone-shell.mojo,
 solo.mojo: 32 lines), cher's images rebuilt (a demo change, no core), the harness again, and cher's
 tests 10 of 10. Then this task closes.
+
+## Measured on round 19 (19 December, 10:48)
+
+cher's pacing back to before a054309b0 (feature/cher-newest-pace) with SHOW_NEWEST, on round 19's
+images (test/cher-after-19 72317e423 in night-1201, with feature/cher-phone-full; 9157, Xvfb :160,
+the RTX 5070, load 1.2-1.9; work/evidence-2026-12-19/feel-pace-back):
+
+| | N1 | input to photon (median / 95th) | gpu@0 frames / s |
+| --- | --- | --- | --- |
+| Firefox, three runs | 88.3-88.9% | 26.4-26.5 / 31.9-32.3 ms | 117.7 |
+| Chrome, three runs | 60.3-61% | 50.7-52.2 / 66.7-73.4 ms | 112.5 |
+| control (WebGPU alone), same minutes | Firefox 76.6%, Chrome 66.1% | 42.2 / 49.1, 47.7 / 59.8 ms | |
+
+Firefox is the target row (88.4%, 26.4 ms) again, its 95th from 46 to 32 ms against cher's
+one-present pacing; Chrome as before (59.2%, 49.7 ms). cher presents about 115 times a second and
+the page shows the newest at each of its frames. Next: cher's tests 10 of 10 (fix-10x-d.sh lanes,
+started 10:48), then the branch into main and this task closed.
