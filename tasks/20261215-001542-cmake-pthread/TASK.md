@@ -75,3 +75,7 @@ The scan widened to every recipe whose steps run CMake, on any build image (nigh
 sources, 14:25): without threads@0 and with Threads in their CMake: the eight above, and llvm22,
 binaryen, wabt, eigen (headers), fmt and minizip-ng (libraries, which sealing skips: the program
 that links them records). The stage's failures decide which recipes declare threads@0.
+The stage's end (17:40): binaryen and nvim were the two that record threads@0 now; the other twelve
+of the scan built (llvm22, llama-cpp, openblas, libwebp, openjph, wabt, yaml-cpp, libxml2, openal,
+eigen, fmt, minizip-ng). Both declare it on fix/round20-pass2 (7b5b3d447, 95d4eb128), in round/20's
+second pass from 17:43.

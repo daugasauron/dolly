@@ -92,3 +92,6 @@ every image with an SDL program declare a window system it does not use. A progr
 manager has aretha@0 from its session's image, as in round 19. So "an SDL program records aretha@0"
 in the done-when is dropped; launcher, bar, whitney's C window test and the Mojo terminal still
 record it. fix/round20-pass2 (7b5b3d447), merged with the stage's other fixes after it ends.
+The stage's end (17:40) found three link lines the port left without tina besides SDL's programs:
+cher-build's launcher and bar, and imgui-whitney (-lwhitney, whose library calls tina). They name
+-ltina on fix/round20-pass2 (95d4eb128). The tests compile tina's object themselves (tinaFlags).
