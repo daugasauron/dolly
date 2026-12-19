@@ -5,11 +5,24 @@
 // restores a custom one.
 import { loadImages } from "./images.mjs";
 import { decodeImageEntry } from "./image-entry.mjs";
-import { MAX_SNAPSHOT_BYTES } from "./snapshot-records.mjs";
+import { MAX_SNAPSHOT_BYTES, scanSnapshotRecords } from "./snapshot-records.mjs";
+import { loadImageMetadata, packagedSystemSnapshot } from "./packaged-snapshot.mjs";
+import { DOLLY_SNAPSHOT_RECORD_FILE } from "../host/runtime/abi.mjs";
 import { terminalFailureReason } from "./process-supervisor.mjs";
 import { bootFiles } from "../host/runtime/boot-files.mjs";
 
 const decoder = new TextDecoder("utf-8", { ignoreBOM: true });
+
+// A package's files, read and checked as packages@0 reads one, without its own records under
+// /etc/dolly: what a module lays over a session (display@0's terminal). RECORD is the package's
+// catalog record, which the page gave the module; the Worker's catalog gains it.
+async function packageFiles(images, name, record) {
+  if (!record) throw new Error(`the image directory has no ${name} package`);
+  await loadImages(images, undefined, [record]);
+  const own = path => !path.startsWith("/etc/dolly/");
+  const { records } = await scanSnapshotRecords(await packagedSystemSnapshot(await loadImageMetadata(name)), own);
+  return [...records].filter(([path, { kind }]) => kind === DOLLY_SNAPSHOT_RECORD_FILE && own(path));
+}
 
 // The runtime's own files: the kernel and the contracts beside this module, the seed and
 // what its bootstrap builds (site/seed-runtime.mjs).
@@ -94,7 +107,7 @@ export async function runImage(image) {
       send: (message, transfers = []) => self.postMessage(message, transfers),
       configuration: config.hostConfiguration,
       // The image directory reaches the modules here: one the bundle holds is not theirs.
-      resources: { runtimeBase, images: new URL(config.images) },
+      resources: { runtimeBase, images: new URL(config.images), packageFiles: (name, record) => packageFiles(config.images, name, record) },
     });
     const steps = await image(config, host);
     stage("creating wasm64 userspace kernel...");
