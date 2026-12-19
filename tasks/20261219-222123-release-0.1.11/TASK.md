@@ -21,3 +21,8 @@ release-checklist.sh prints them, never runs them). Tonight, locally:
 3. CHANGELOG.md's 0.1.11 section (work/changelog-0.1.11-draft.md, with Pi 1.10.0 and the phone).
 4. scripts/package-pages.sh (the sealed release) and scripts/release-checklist.sh; the candidate
    served locally for the owner to try, its URL in this task.
+
+22:22: CHANGELOG.md's 0.1.11 (2026-12-20) is in round/20 (fae30cc17, merged d8b216a61) before the
+round's next images pass, so the verdict passes on the commit that dates it (release-checklist.sh
+step 1); its date is the day the owner publishes, to change with a new round's verdict if another.
+After the reruns (round20-chain), work/night-2026-12-09/round20-confirm.sh runs compiler to gpu.
