@@ -114,7 +114,9 @@ for (const browser of browsers) await demoTest("cher by touch", { image: "system
       await sleep(200);
     }
     // The bar's workspaces, 1 and 2 at its left (24 rows): a finger beside 2 (outside the number, inside
-    // its reach) shows window two; one left of 1, window one again.
+    // its reach) shows window two; one left of 1, window one again. The first finger brings the page's
+    // keys button, which moves the frame before the finger lifts: well inside the reach (24 CSS
+    // pixels; 2 ends near x 39).
     const shows = async (expected, what) => {
       for (let tried = 0; !(await colour(4, height / 2)).every((value, i) => Math.abs(value - expected[i]) <= 24); tried++) {
         assert.ok(tried < 30, `${what}: ${await colour(4, height / 2)}`);
@@ -122,7 +124,7 @@ for (const browser of browsers) await demoTest("cher by touch", { image: "system
       }
     };
     await sleep(1000);  // The bar reads cher's state four times a second: 2 there by then.
-    await tapAt({ x: 60, y: 12 });
+    await tapAt({ x: 48, y: 12 });
     await shows(blue, "workspace 2 by a finger beside the bar's 2");
     // The page's keys button, there since that first finger, took its row: the frame measured again.
     await page.locator("#buttons button", { hasText: /^keys$/ }).waitFor();
