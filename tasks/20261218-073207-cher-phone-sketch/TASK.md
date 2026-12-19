@@ -79,3 +79,14 @@ workspaces by fingers, the long press's leader. Firefox needed the first finger 
 was 22 pixels from 2's edge, Firefox's reach at scale 1 is 24). pointer-browser.mjs with its new run
 (no change of the page: the program reads the canvas's size at the lease) 10 of 10 in both, and fails
 without the fix (SURFACE 0 0). Both branches are in batch/20 (e78644765), whose round closes this.
+
+## In the batch's round (19 December, 20:28)
+
+On round/20's images cher-touch failed its first check again, the surface at the lease in place:
+cher made a window the screen only when it opened after cher knew the scale, and the test starts
+cher, its bar and window one together; a window that opened before cher read input@0's first
+SURFACE stayed at its size (round 19's images happened to order them the other way). A phone's
+session has the same race, so the fix is cher's (22fe45797): a screen that becomes narrow (its
+scale known after windows opened, or turned narrow) makes each window the screen. With it, the
+cher tests also install display's and input's clients (terminal-at-open took them out of system).
+Next: round/20's images again for cher, then cher's tests 10x.
