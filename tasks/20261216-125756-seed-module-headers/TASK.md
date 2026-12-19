@@ -157,3 +157,6 @@ the search of this one missed it); and default-browser's composed-toolchain case
 <dolly/http.h> in an image of core, display and cc. Both take libdolly-http (8780d066f), which
 declares no host module, so that case's image still declares no http@0. The other test sessions that
 compile against http.h install curl (the workbench, git-http), which installs the package.
+Then typescript and vendor-crates (19:20): tsc and vendor-crates link libdolly-js as well (as pi and a
+game's agent do, Dollyfile-janis's comment). So janis INSTALLs libdolly-http (c6eba9756), as curl
+does for what links libcurl, and the two per-program USE lines go.
