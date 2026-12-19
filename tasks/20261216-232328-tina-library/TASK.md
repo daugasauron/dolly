@@ -79,7 +79,7 @@ Unbuilt: it needs the next seed's images (aretha-abi.h); test:source not yet run
 - launcher, bar, whitney's C window test, the Mojo terminal and an SDL program each record
   aretha@0 (read from their Wasm), and their tests pass in both browsers.
 
-## In the batch's round (19 December, 17:35)
+## In the batch's round (19 December, 17:27)
 
 round/20's images stage: zero-ad-engine failed to link, `undefined symbol: tina_window_*` from
 libSDL2.a's SDL_dollyvideo.o. Step 4 assumed cc links libtina.a as it links a host client's archive;
