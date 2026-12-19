@@ -152,3 +152,8 @@ too. They USE libdolly-http on fix/round20-pass2 (c01bc9aac), for a third pass a
 (Ladybird, GTK, Qt and Blender's deps are building in it). The other callers of the client have it:
 codex (USE), CPython's cpython-http.c (through curl, built in the first pass), the Rust tokio
 fixture (a test session's workbench has curl).
+Then donna (18:47): Donna's Rust calls the client (its src/http/dolly.rs, outside this repository, so
+the search of this one missed it); and default-browser's composed-toolchain case compiles against
+<dolly/http.h> in an image of core, display and cc. Both take libdolly-http (8780d066f), which
+declares no host module, so that case's image still declares no http@0. The other test sessions that
+compile against http.h install curl (the workbench, git-http), which installs the package.
