@@ -26,7 +26,7 @@ REQUIRES TOOL   tar
 SOURCE /dist/static/default/pi-npm.tar     87e158346279216fcd1f7c7a4debdaccc90795ea23e3a0f8b08e1cfb844df60a /tmp/pi-npm.tar
 SOURCE /dist/static/default/commands/pi.c  2296ec09e6b95b0d0dd065f806138e48eaad855d77d6366adfdfc33d720da98e /tmp/pi.c
 SLOP tar -xf /tmp/pi-npm.tar -C /
-SLOP janis-install --registry /tmp/pi-npm @earendil-works/pi-coding-agent@1.8.0
+SLOP janis-install --registry /tmp/pi-npm @earendil-works/pi-coding-agent@1.10.0
 # Pi is an application nothing compiles against: its tree's source maps and
 # type declarations, 50 MB of its 111, go.
 SLOP find /usr/lib/node_modules -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' \) -exec rm {} +
