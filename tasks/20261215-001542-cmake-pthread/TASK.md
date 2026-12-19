@@ -62,7 +62,7 @@ Threads::Threads), read from their source archives (work/evidence-2026-12-18/thr
   before the batch.
 fix/cmake-pthread has main merged in (185c530e3), its pins consistent.
 
-## In the batch's round (19 December, 14:26)
+## In the batch's round (19 December, 14:24)
 
 round/20's images stage: binaryen failed at sealing, "/usr/bin/wasm-opt uses threads@0: add REQUIRES
 HOST threads@0". wasm-opt is threaded now (binaryen's CMake asks for Threads), and binaryen is built
