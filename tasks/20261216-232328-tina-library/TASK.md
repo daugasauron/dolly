@@ -95,3 +95,5 @@ record it. fix/round20-pass2 (7b5b3d447), merged with the stage's other fixes af
 The stage's end (17:40) found three link lines the port left without tina besides SDL's programs:
 cher-build's launcher and bar, and imgui-whitney (-lwhitney, whose library calls tina). They name
 -ltina on fix/round20-pass2 (95d4eb128). The tests compile tina's object themselves (tinaFlags).
+And Ladybird on whitney (second pass, 19:32): its UI's CMake links whitney but not tina (b88e1c710
+adds it); the Mojo programs on whitney link tina themselves and built.
