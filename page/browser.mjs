@@ -215,7 +215,7 @@ export async function run(mount, { images, records, modules, site, http, imageBu
     serveNetworkFetches(network, runtimeWorker);
     host = await registry.createHost("browser", selected.enabled ?? selected.required, {
       send: (message, transfers = []) => runtimeWorker.postMessage(message, transfers),
-      resources: { mount, canvas, keyboard, applicationBase: imageBase, site: site && new URL(site), imageBuilder,
+      resources: { mount, canvas, keyboard, applicationBase: imageBase, site: site && new URL(site), imageBuilder, imageDefinition,
         network, claimsKey: network.claimsKey, showStatus, fatal, indicators: { hold: holdIndicators, show: showIndicators, corner: name => indicatorCorner(mount, name) } },
       configuration: selected.configuration,
     });
