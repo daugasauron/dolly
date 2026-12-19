@@ -32,3 +32,11 @@ the Mojo terminal, whitney's C window and ImGui, amy, terminal, npm, local-llm, 
 build/10x-batch20b). The compiler stage then pinned a new kernel seed and Rust seed (67a1553af, "not
 yet a fixed point"): the batch's seed changes reach them, so the release round is a second run from
 seed on them (round20b, from 01:34: every image, then compiler, lint, suites, gpu; about 08:30).
+
+05:38: round20b (the second run from seed) reached the compilers' fixed point (compiler passed,
+03:42), then failed suites (fallout of terminal-at-open and seed-module-headers in tests no batch
+branch had run: client packages in sessions, the terminal's packs, libdolly-http's users; all fixed
+and 10x) and in gpu only Donna (it still asked the kernel for dolly_display_prepare, which
+terminal-at-open removed: ported in Donna's repository, fix/display-terminal b7c618112 from the pinned
+17d958791, and pinned) and 0 A.D. (an ENet recipe merged under the running stage). Images again
+(round20-build2), then those tests, then compiler to gpu and the verdict.
