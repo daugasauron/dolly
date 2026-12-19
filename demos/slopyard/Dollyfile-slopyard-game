@@ -14,6 +14,7 @@ REQUIRES HOST threads@0
 FROM /demos/slopyard/Dollyfile-gamedev-sdk 73af95d91913592456be176097ee54cc45ecc2fcdde29467f171a4dc20a6237e
 USE /Dollyfile-libdolly-gpu 891724501ce15620e48d377efacc78b77c60dcabab71fb571dc0c6290ed7575b
 USE /demos/javascript/Dollyfile-janis a16de382f9fad82e08d56122bd613052c3137e5f8373d51e9c059512d906fc7e
+USE /Dollyfile-libdolly-http 375026ae1cc449287dbf7a90f94e4c6eb8262f1a3acd4066bcd645adfccfbef7
 USE /demos/slopyard/Dollyfile-lua5.5 4d1b269f07982b2208da4e041509fc8e14ad494239127e48ff3e43b81a04a5cf
 USE /demos/slopyard/Dollyfile-slopyard-box3d e3cc486cf103aaebc869a2e098fbdba321702b3c15832464e12d05e7d4038b87
 REQUIRES TOOL cc
