@@ -40,3 +40,8 @@ and 10x) and in gpu only Donna (it still asked the kernel for dolly_display_prep
 terminal-at-open removed: ported in Donna's repository, fix/display-terminal b7c618112 from the pinned
 17d958791, and pinned) and 0 A.D. (an ENet recipe merged under the running stage). Images again
 (round20-build2), then those tests, then compiler to gpu and the verdict.
+
+05:55: on the rebuilt images Donna's desktop tests pass (its window opens, its prompt answers), and
+0 A.D.'s GPU and amy tests; dolly.artifacts.mjs 22 of 22 once the system image is proved by /bin/cc
+(the terminal is display@0's, not system's). These ran once after their fix, not ten times: the
+final run's GPU stage runs them again. Final run (round20c) from 05:55.
