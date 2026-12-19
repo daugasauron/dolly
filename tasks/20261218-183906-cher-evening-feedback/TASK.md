@@ -235,7 +235,7 @@ passing round. Next: cher's pacing for SHOW_NEWEST (feature/cher-newest-pace,
 tasks/20261218-110117-gpu-newest-frame) and the phone's (feature/cher-phone-full,
 tasks/20261218-073207-cher-phone-sketch) built on round 19's images and tested 10x; then batch/20.
 
-## Reconciled (19 December, 12:51): what main lacks
+## Reconciled (19 December, 12:53): what main lacks
 
 The owner (about 12:45): "I want to reconcile everything to a stable version I can test. Keep
 working on this until it's done." Every local branch since 1 December with code main lacks (git
