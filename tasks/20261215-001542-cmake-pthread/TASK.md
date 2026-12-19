@@ -71,3 +71,7 @@ asks for Threads, whatever its build image. Fix after the stage ends (no recipe 
 running build): binaryen's REQUIRES HOST threads@0, and the same for every other recipe the stage
 reports so; then its users (d8, blender-deps, ladybird-js, glib, quickjs, ladybird, zsh, gtk-build,
 ladybird-whitney USE it at build time) built again.
+The scan widened to every recipe whose steps run CMake, on any build image (night-1201's staged
+sources, 14:27): without threads@0 and with Threads in their CMake: the eight above, and llvm22,
+binaryen, wabt, eigen (headers), fmt and minizip-ng (libraries, which sealing skips: the program
+that links them records). The stage's failures decide which recipes declare threads@0.
