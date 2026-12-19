@@ -109,7 +109,7 @@ if (project) {
   if (unknown.length) fail(`${unknown.join(", ")}: no such package. The packages: ${Object.keys(published).sort().join(", ")}`);
   const recipePackages = positionals[0] === "init" ? [] : (await readFile(`Dollyfile-${positionals[1]}`, "utf8").catch(() => ""))
     .split("\n").map(line => /^(?:FROM|INSTALL)\s+(\S+)/.exec(line)?.[1]).filter(Boolean).map(location => imageFileName(recipeFileName(location)));
-  const hosts = [...positionals[0] === "init" ? ["input", ...piPackages.flatMap(name => published[name])] : [],
+  const hosts = [...positionals[0] === "init" ? ["display", "input", ...piPackages.flatMap(name => published[name])] : [],
     ...[...named, ...recipePackages].flatMap(name => published[name] ?? images[name] ?? [])];
   // The project's own Dolly packages that are installed at another version.
   const manifest = async directory => JSON.parse(await readFile(join(directory, "package.json"), "utf8").catch(() => "{}"));
