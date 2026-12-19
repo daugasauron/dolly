@@ -5,7 +5,8 @@ draws the desk with aretha (each window's pixels its frame file's) and shows it 
 writes each window's records to its events file, but for the keys bound in its file (bindings.mojo),
 which it acts on itself. A title's glyphs come from text.c (stb_truetype), linked in.
 
-Fingers (touch@0, a phone's) reach the same keys: a swipe up from the bottom edge, or the page's keys
+Fingers (touch@0, a phone's) reach the same keys: a swipe up from the bottom edge, a finger held on
+the bar for half a second (a shorter one is a tap there), or the page's keys
 button (shown once a finger has touched), opens the keys panel as a band of tiles at the bottom; a tap on a tile types its
 key (a group's opens its own), a swipe to the right goes back a step, a tap elsewhere ends it; any
 other finger is a pointer to the window under it.
@@ -35,6 +36,7 @@ comptime COMMAND = "/tmp/cher/command"
 comptime SECOND_NS = 1_000_000_000
 comptime EDGE = 40  # The bottom's band a swipe up opens the keys panel from.
 comptime SWIPE = 60  # A finger moved so far is a swipe, not a tap.
+comptime LONG_NS = 500_000_000  # A finger held on the bar so long is the leader.
 
 
 struct Finger(Movable):
@@ -45,6 +47,8 @@ struct Finger(Movable):
     var y: Int
     var edge: Bool  # Down on the bottom's band: a swipe up opens the panel.
     var pointer: Bool  # A pointer to the windows.
+    var held: Bool  # Down on the bar: its press waits, a tap at its lift or the leader at LONG_NS.
+    var since: Int  # When it went down (perf_counter_ns).
 
     def __init__(out self):
         self.id = -1
@@ -52,6 +56,8 @@ struct Finger(Movable):
         self.y = 0
         self.edge = False
         self.pointer = False
+        self.held = False
+        self.since = 0
 
 
 def as_pointer(touch: Touch, action: UInt32) -> Record:
@@ -79,7 +85,10 @@ def touched(mut desk: Desk, mut bindings: Bindings, mut finger: Finger, touch: T
         finger.x = x
         finger.y = y
         finger.edge = not tiles and y >= desk.height - EDGE
-        finger.pointer = not tiles and not finger.edge
+        var at = desk.window_at(x, y)
+        finger.held = not tiles and not finger.edge and at >= 0 and desk.windows[at].workspace == 0
+        finger.since = Int(perf_counter_ns())
+        finger.pointer = not tiles and not finger.edge and not finger.held
         if finger.pointer:
             if bindings.typed:  # The keys' panel, ended by a finger as by a click.
                 bindings.end()
@@ -89,6 +98,14 @@ def touched(mut desk: Desk, mut bindings: Bindings, mut finger: Finger, touch: T
     if Int(touch.id) != finger.id:
         return
     var ended = touch.phase == UP or touch.phase == CANCEL
+    if finger.held:
+        if ended:
+            finger.held = False
+            finger.id = -1
+            if touch.phase == UP:  # A tap on the bar: its press and release.
+                desk.route(as_pointer(touch, PRESS))
+                desk.route(as_pointer(touch, RELEASE))
+        return
     if finger.pointer:
         desk.route(as_pointer(touch, RELEASE if ended else MOVE))
     if not ended or finger.pointer:
@@ -114,6 +131,18 @@ def touched(mut desk: Desk, mut bindings: Bindings, mut finger: Finger, touch: T
             var taken = bindings.typed_chord(bindings.tiles()[at][0])
             if taken[1]:
                 act(desk, bindings, taken[1].value())
+    touch_panel(desk, bindings.tiles(), font, bindings.panel_text)
+
+
+def held_long(mut desk: Desk, mut bindings: Bindings, mut finger: Finger, font: Bool) raises:
+    """A finger held on the bar LONG_NS: the leader's panel, as a swipe up opens it; its lift is no
+    tap then."""
+    if not finger.held or Int(perf_counter_ns()) - finger.since < LONG_NS:
+        return
+    finger.held = False
+    finger.id = -1
+    bindings.end()
+    _ = bindings.typed_chord(String(bindings.leader))
     touch_panel(desk, bindings.tiles(), font, bindings.panel_text)
 
 
@@ -246,6 +275,9 @@ def main() raises:
         var timeout = pace.timeout()
         var left_ms = max(0, (second + SECOND_NS - Int(perf_counter_ns())) // 1_000_000 + 1)
         timeout = left_ms if timeout < 0 else min(timeout, left_ms)
+        if finger.held:  # Woken when a finger held on the bar becomes the leader.
+            var hold_ms = max(0, (finger.since + LONG_NS - Int(perf_counter_ns())) // 1_000_000 + 1)
+            timeout = min(timeout, hold_ms)
         if not pace.owes() and (desk.dirty() or screen.behind()):
             timeout = 0
         _ = poll(Span(ready), timeout)
@@ -262,6 +294,7 @@ def main() raises:
                 buttoned = True
             for touch in touches:
                 touched(desk, bindings, finger, touch, font)
+        held_long(desk, bindings, finger, font)
         if ready[1].revents & POLL_IN:
             records.clear()
             _ = read_records(leases.input.records, records)
