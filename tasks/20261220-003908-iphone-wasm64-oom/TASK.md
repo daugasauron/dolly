@@ -75,3 +75,33 @@ the page-side fix (ceilings that fit the browser, measured to reach the prompt);
 gives a program without threads an unshared memory (the program ABI states whether its memory is
 shared; cc chooses unshared unless -pthread), so only the kernel and threaded programs draw on the
 16 GiB. The ABI's shape is the owner's decision; the page-side fix goes on meanwhile.
+
+## Design (2026-12-20 10:50, after the owner's review)
+
+The owner, about 10:40: halving ceilings (the kernel 8, the next 4...) leaves a few programs working
+and the rest with nothing; think it through and do a proper fix (push back where I disagree). Then:
+could the kernel move a process to a new, larger Worker instead of growing its memory?
+
+Measured (work/ios-webkit/grow2.mjs, grow3.mjs): WebKit grows an unshared memory by copying all of it
+each time: 1 MiB steps reach 512 MiB in 53 s (437 ms a step), doubling steps reach 512 MiB in 157 ms
+and 2 GiB in 639 ms; Chrome grows unshared memory in place (512 MiB in 1 MiB steps: 4 ms). Shared
+memory grows in place in both. libc's sbrk (libc/musl/src/dolly/sbrk.c) grows exactly what malloc asks.
+
+Push-back given: a running program cannot move to another Worker (an instance is bound to its memory
+and its call stack is the engine's, not in memory; asyncify would cost every program); the browser
+does that move for unshared memory. The count of programs in a session is not the problem (a ceiling
+returns when its program ends); concurrent ceilings and start order are. Shared memory's ceiling
+cannot be raised later (WebAssembly), so the kernel and threaded programs keep one, chosen once.
+
+The fix (a core batch: libc changes rebuild every image; so 0.1.12, 0.1.11 ships without it unless
+the owner holds it):
+1. A program without threads (no threads@0) gets an unshared memory at its initial size, no ceiling
+   reserved; the page adapts its memory import, and the imports of libraries dso@0 loads into it.
+2. sbrk grows by at least the memory's current size (doubling), falling back to what was asked at
+   the ceiling, so WebKit's copying stays linear.
+3. libc's futex wait in a program without threads sleeps out its timeout (no other thread can wake
+   it; atomic.wait traps on unshared memory).
+4. The kernel's shared memory takes the largest ceiling that fits, once, at start (16 GiB desktop,
+   8 GiB iPhone); threaded programs keep a shared memory and share the rest (today's halving, rare).
+5. The supervisor's budget counts doubled sizes; its log keeps the message (WebKit's stack lacks it);
+   WebKit in iPhone mode (ios-cage.js) joins the test browsers (Playwright 1.63 -> 1.66, WebKit 27.2).
