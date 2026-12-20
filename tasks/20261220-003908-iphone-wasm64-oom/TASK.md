@@ -142,3 +142,38 @@ and refuses changes.
 4. A prlimit command (Slop refuses ulimit).
 5. Tests: WebKit in iPhone mode (ios-cage.js; Playwright 1.66, linked beside the repo's), a session
    that runs many programs and threaded ones in turn, the budget coming back.
+
+## State (2026-12-20 11:40)
+
+The owner, about 11:15: the 256/512 MB thread limit is meant as a boot parameter set only on the
+iPhone, with no impact elsewhere; implement it; highest priority.
+
+Written on fix/webkit-memory (work/webkit-memory, from round/20's caac40a82), unbuilt (round20f
+runs; no builds until it ends), commits eb90d776f and 6e0ef2eed:
+- page: boot()'s `memory: { kernel, threads }`, a route's ?kernel-memory= and ?thread-memory=
+  (site/route.mjs); host/runtime/runtime.mjs memorySettings and kernelMemory: the kernel's 16 GiB
+  where the browser reserves it (desktop: unchanged), else 4 GiB, and a 512 MiB limit for
+  processes, unless set; where scarce, host/runtime/room.mjs (a Worker the page makes) measures
+  the room once and ends; start() calls dolly_memory_configure.
+- kernel: dolly_memory_configure, dolly_process_memory_limit, dolly_process_memory_ceiling
+  (abi/dolly-supervisor-0.wat); a per-process memory_limit, inherited, set by
+  DOLLY_PROCESS_MEMORY_LIMIT (include/dolly/process.h, 73); dolly_kernel_memory_maximum replaces the
+  build constant in statfs, file growth and /proc/memory, which adds "shared ROOM RESERVED",
+  "limit BYTES" and "PID BYTES CEILING KIND" (the System Monitor reads the first two fields).
+- supervisor: a process's ceiling is min(declared maximum, its limit), at least its initial size;
+  a program without threads imports an unshared memory (unshareMemoryImport, in place), and so do
+  the libraries dso@0 loads into it; every program reports its heap break (crt1 exports it).
+- libc: prlimit's RLIMIT_AS/RLIMIT_DATA are the kernel's (hard limit none); sbrk grows ahead by
+  half; a futex wait without threads sleeps out its timeout. programs/commands/prlimit.c in
+  system-build and core (the default image has it).
+- docs/process-model.md, docs/embedding.md, docs/browser-boundary.md.
+- tests: test/memory-browser.mjs (roomy and scarce defaults, the route's settings, prlimit and its
+  inheritance, unshared memory); test/browser.mjs takes `webkit` (never by default): WebKit with the
+  iPhone's room (test/fixtures/ios-cage.js). The repo's Playwright 1.63 WebKit (26.6, build 2359)
+  has memory64 and shared i64 memories (measured), so no Playwright upgrade; it needs the five
+  libraries in its bundle and PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1 on this machine.
+Not in this batch: a threaded program that does not fit waits 5 s (others may end), then fails
+Out of memory, as today; waiting for room needs the compiled module held across the wait.
+Next, once round20f ends: regenerate the ABI constants, build the runtime and the seed, the
+targeted images (system-build, core, default), then memory-browser in Chrome, Firefox and
+webkit, the process and dso tests, hostile-kernel; then the core round.
