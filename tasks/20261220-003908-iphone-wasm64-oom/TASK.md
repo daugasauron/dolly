@@ -238,3 +238,6 @@ NAT. For the owner: `sudo ufw allow from 192.168.1.0/24 to any port 9443,9444 pr
 iPhone, open the CA link, install the profile (Settings > General > VPN & Device Management), turn
 on full trust (Settings > General > About > Certificate Trust Settings), then open
 https://192.168.1.157:9443/v0.1.11/ once the 0.1.11 candidate is served; remove the profile after.
+
+The owner, about 17:35: keep the local-certificate approach for the phone test (a Cloudflare quick
+tunnel was offered as simpler, declined); getting the release ready locally is the top priority.
