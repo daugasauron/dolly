@@ -65,3 +65,13 @@ WebKit gives rarely; `steps.mjs` polls on a timer (boot in 0.4 s).
 Also: installing Playwright 1.66.1's WebKit garbage-collected the repo's firefox-1543 and
 ffmpeg-1011 (the cache linked only the new install) under round 20's run; reinstalled from the
 repo's playwright-core, which links it. Install browsers for this only with the repo's linked.
+
+The owner, 10:3x: shouldn't a program ask for enough memory to run, then for more, instead of asking
+for too much? Measured under the iPhone budget (work/ios-webkit/unshared.mjs): memories of a 16 GiB
+ceiling: unshared 100+ made (no reservation), shared 0 ("Out of memory"); an unshared one grows
+from 1 MiB past 1.2 GiB on demand. Only a shared memory reserves its ceiling (it cannot move while
+threads use it). So the owner's model is the unshared memory's. Proposed to the owner: 0.1.11 gets
+the page-side fix (ceilings that fit the browser, measured to reach the prompt); the next core batch
+gives a program without threads an unshared memory (the program ABI states whether its memory is
+shared; cc chooses unshared unless -pthread), so only the kernel and threaded programs draw on the
+16 GiB. The ABI's shape is the owner's decision; the page-side fix goes on meanwhile.
