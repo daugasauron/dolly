@@ -12,8 +12,8 @@ REQUIRES HOST threads@0
 # textures and options, and a desktop entry. The classicube command plays in
 # /usr/share/classicube, where they are, from wherever it starts. A window of the
 # X server DISPLAY names, or the page without one.
-FROM /Dollyfile-system-tools 46841c7593db1c1b6d9068ae777c2b7fa45588cc59fd20c7fd94706ceab69e49
-USE /demos/sdl2/Dollyfile-sdl2-x11 00ed7ee08d6ea195df812255e422f8fbcf4fb3e8852b5ec46249e6a0fc80c1c8
+FROM /Dollyfile-system-tools 8199f11c091c0aea1e3f860e32a08aafbbcba64f3c4d0a8ac5cad0d3fec1f49a
+USE /demos/sdl2/Dollyfile-sdl2-x11 fc14f86644cd344effbac62f9843bb730bde23b2bf9dc62585ba8ae9ff8c0991
 REQUIRES HEADER sdl2-x11
 REQUIRES LIB SDL2-x11
 REQUIRES TOOL cc

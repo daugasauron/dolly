@@ -14,24 +14,23 @@ REQUIRES HOST nena@0
 REQUIRES HOST dso@0
 REQUIRES HOST build@0
 
-INSTALL /Dollyfile-core 05287b61b25d6e46ab1faf80110a0b6ff4e0ca37f62580c9dcd21b7bdfe4822f
-INSTALL /Dollyfile-posix 598b8c267734a26eb9d5c7212b4a058f7e56b807fdec2e33362bd059675cc82a
-INSTALL /Dollyfile-display 3d87c47fba7b89cba3a9d291fea83bb42747e0f78fa05275df0dc74e43d36970
+INSTALL /Dollyfile-core 353396a95f8fc20adaa7e7f2d956b3918d3ebc93d351bf3ef62e8293e6009c27
+INSTALL /Dollyfile-posix f6867548ab26b673a13bee8f8d1d4dac602ff6528119039ea85637f491f43ee0
 # The tools Pi's dolly skill teaches: cc and make with the host modules' client
 # libraries, Git, curl.
 INSTALL /Dollyfile-cc 24830b549f09eb2486199aa43325088f53f4fa5995e6d62106fbb82701d510e7
-INSTALL /Dollyfile-libdolly-display 3fa467515d7c53e8f23da1791dbd416d2547c918ba1ebd45c6ea6148c96e9918
-INSTALL /Dollyfile-libdolly-input 87b92cf9d6a36f28acc3373232b03947577c59a8942796e106e669f14e47d987
+INSTALL /Dollyfile-libdolly-display 2ad24daf3fbdd553815b5cddae6076fb51c7b28e19811d97812e78f3f3e50827
+INSTALL /Dollyfile-libdolly-input 9f772d1c29d816fb393ce2a79f27d0f53f781779db3d764e8ef4e300aa49ef35
 INSTALL /Dollyfile-libdolly-download 755a45204dffa63ad05fc4e1a0b332ddb43b89a553ac9d3e91b9263f949f2fab
 INSTALL /Dollyfile-libdolly-upload 9172c6fab537bd41d37f0bf34ef5da688f9e1fd9498d3ac5bd8d86bbbb3f25b1
 INSTALL /Dollyfile-libdolly-threads bcce1607a4c345527d0a843ac3e48075e115a86987e54e9ee3ddd6992d87d9db
 INSTALL /Dollyfile-git c114d7e05ebbe78ebb10c754eb1de98459845ad27401ad15403395101669023b
-INSTALL /Dollyfile-curl 2627e8d85bfd22ae60cc69fae21db5eb90d85d42c5fd5eb5662d63c04203604d
-INSTALL /demos/pi/Dollyfile-pi-dolly 37ead4d39dc786188d701ef17919d149c2164b69ae5e903a5eef475a53032c91
+INSTALL /Dollyfile-curl e7f31bf410a4ac74aef0df65c6c0a0c8ed4c3386bafb7d3147e1f6b5305cab43
+INSTALL /demos/pi/Dollyfile-pi-dolly c7332fa577b4f981242b0b683371361c82318fc9baa4428e82fb97ca46bba93a
 INSTALL /Dollyfile-amy d40024aa2a8612afb7c5b4caa4ecb7b3adfd47bf7429ebdf5c043787232c3f0a
 # nena enables the host modules a package needs beyond these.
 INSTALL /Dollyfile-nena fe9da74a887d29062da641c7649c731597abe5a6263f4fcbeaca0895e4382443
-INSTALL /demos/neovim/Dollyfile-nvim f3e7193efeff1e597bed68a3c52ebabdef96def2a66ffa2d4cd308150ec4e688
+INSTALL /demos/neovim/Dollyfile-nvim e7fe7ca91d61ac15f385530780a77750dfd3b0c8e370ca221ca15c454efb1710
 REQUIRES TOOL pi
 REQUIRES TOOL nvim
 REQUIRES TOOL janis
@@ -40,7 +39,7 @@ REQUIRES TOOL sha256sum
 REQUIRES TOOL sed
 # dollyfile-build starts disposable image builds through the page.
 
-SOURCE /dist/static/studio/studio.tar 09a3de7c4e2969f4ea67ac91efa3b4d6a0e1b569ab6e8bd68b8b678718e14c48 /tmp/dollyfile-studio/source.tar
+SOURCE /dist/static/studio/studio.tar dde30d5e689d324c54fc0c2d4405dd061b55d58cf23eef695485ede6f3dab6ab /tmp/dollyfile-studio/source.tar
 SLOP tar -xf /tmp/dollyfile-studio/source.tar -C /
 SLOP slop -e /usr/share/dollyfile-studio/install.slop
 SLOP dollyfile-lint /usr/share/dollyfile-studio/examples/Dollyfile-hello

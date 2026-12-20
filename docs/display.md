@@ -34,9 +34,14 @@ flowchart LR
 ## The terminal
 
 - Ghostty's VT library, built with Zig inside Dolly, is the one resident
-  plugin of the kernel, loaded from the filesystem by
+  plugin of the kernel, loaded by
   [`page/kernel-plugin.mjs`](../page/kernel-plugin.mjs) against a fixed map of
   kernel exports.
+- It is display@0's, as its page side is, and no image's: the `display` package
+  of the page's image directory (the plugin, its fonts, `/etc/termcap`), laid
+  over every session display@0 runs in once the image is restored
+  ([`host/display/terminal.mjs`](../host/display/terminal.mjs)). A change to it
+  rebuilds no image; an image directory with an image people open holds it.
 - It renders IosevkaTerm with stb_truetype into RGBA; the page only copies
   frames to the canvas ([`host/display/display.mjs`](../host/display/display.mjs)).
 - Its colours are the page's CSS properties; its size the canvas's. A new grid

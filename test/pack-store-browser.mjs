@@ -12,8 +12,10 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { browserTest } from "./browser.mjs";
 import metadata from "../dist/dolly-default-system-snapshot.json" with { type: "json" };
+import terminal from "../dist/dolly-display-system-snapshot.json" with { type: "json" };
 
-const projectDir = new URL("..", import.meta.url).pathname, packs = metadata.packs;
+// The image's packs and the terminal's, which display@0 lays over its session.
+const projectDir = new URL("..", import.meta.url).pathname, packs = [...metadata.packs, ...terminal.packs];
 let refusing = false, downloads = 0;
 const handle = async (request, response, path, headers) => {
   if (!/^\/dist\/packs\/[0-9a-f]{64}\.snapshot\.gz$/.test(path)) return false;
@@ -64,7 +66,8 @@ await browserTest("pack store", { server: { handle }, timeout: 240_000,
     await new Promise(resolve => setTimeout(resolve, 100));
   }
   assert.deepEqual((await kept(page)).sort(), packs.map(pack => pack.sha256).sort());
-  assert.equal((await kept(page, "images")).length, 1);
+  // The image's record and the terminal's.
+  assert.equal((await kept(page, "images")).length, 2);
 
   const session = `packs-${Date.now()}`;
   await page.evaluate(() => __dolly.waitForInteractiveTerminal(/dolly:[^\n]*\$\s*$/, "shell"));

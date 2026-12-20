@@ -15,7 +15,7 @@ const red = [255, 32, 32];
 
 for (const browser of browsers) await demoTest("nest", { image: "system", server: { fixtures }, browser, timeout: 600_000 },
   async ({ server, open }) => {
-  const { page, submit, text } = await open({ ...await workbench(["gpu", "clipboard"], managerPackages),
+  const { page, submit, text } = await open({ ...await workbench(["aretha", "gpu", "clipboard"], managerPackages),
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   const get = (name, path) => `curl -fsS ${server.origin}/fixture/${name} -o ${path}`;
   assert.equal(await submit(`${fetchManagers(server.origin)} && mkdir -p /tmp/ws/test && ` +

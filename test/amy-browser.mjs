@@ -297,8 +297,10 @@ const elsewhere = {
   "libdolly-clipboard": "clipboard-browser.mjs",
   clip: "clipboard-browser.mjs",
   "stack-wrap": "stack-browser.mjs",
-  "libdolly-display": "system installs it",
-  "libdolly-input": "system installs it",
+  "libdolly-display": "core-browser.mjs and cher's tests (demos/cher) install it",
+  "libdolly-input": "core-browser.mjs and cher's tests (demos/cher) install it",
+  "libdolly-http": "curl installs it (network-browser.mjs); default-browser.mjs's composed toolchain",
+  display: "display@0 lays it over each session at its open (display-browser.mjs, terminal-browser.mjs)",
   "libdolly-download": "system installs it",
   "libdolly-upload": "system installs it",
   "libdolly-threads": "system installs it",
@@ -331,7 +333,7 @@ await browserTest("amy cc", { image: "default", timeout: 300_000 }, async ({ ope
 // record, and amy installs into it.
 await browserTest("amy in an uploaded recipe's image", { image: "default", timeout: 300_000 }, async ({ open }) => {
   const run = check(await open(await composed(["runtime", "display", "input", "packages", "nena"],
-    ["core", "posix", "display", "amy"])));
+    ["core", "posix", "amy"])));
   await run("amy install less && amy files less | grep -q ' /usr/bin/less$'");
 });
 

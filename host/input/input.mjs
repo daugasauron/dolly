@@ -467,7 +467,8 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
   }
 
   // The program holding the lease follows the canvas when the page resizes it,
-  // as a window follows its frame on a desktop.
+  // as a window follows its frame on a desktop, and learns it as it takes the
+  // lease, as a window its frame as it opens.
   function pushSurface() {
     if (leased()) post({ type: "input-surface", width: Math.round(canvas.clientWidth * devicePixelRatio),
       height: Math.round(canvas.clientHeight * devicePixelRatio), scale: devicePixelRatio });
@@ -933,7 +934,10 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
         // A program taking the lease closes the phone's keyboard, which the bar's Keyboard opens
         // again; the view is the whole frame at each change.
         if (leased() !== wasLeased) {
-          if (leased()) keyboard.blur();
+          if (leased()) {
+            keyboard.blur();
+            pushSurface();
+          }
           // The lease's Back entry goes with it.
           else if (backEntry) history.back();
           setView(1, 0, 0);

@@ -4,8 +4,10 @@ REQUIRES HOST runtime@0
 REQUIRES HOST http@0
 
 FROM /Dollyfile-system-build a33eb59b630b0584d8a2f2a8cbfdfa013729bdebb16feb76563605a8ca559a28
+INSTALL /Dollyfile-libdolly-http 375026ae1cc449287dbf7a90f94e4c6eb8262f1a3acd4066bcd645adfccfbef7
 
 REQUIRES HEADER libc
+REQUIRES HEADER http
 REQUIRES TOOL   ar
 REQUIRES TOOL   cc
 REQUIRES TOOL   make

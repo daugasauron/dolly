@@ -156,6 +156,7 @@ noto-sans-jp
 pi-pane
 sendmail
 cher-build
+tina
 mojo-terminal
 whitney-fonts
 draco
@@ -166,3 +167,4 @@ ladybird-whitney
 adele
 enya
 cher-session
+libdolly-http

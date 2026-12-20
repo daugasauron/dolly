@@ -25,9 +25,29 @@ install(TARGETS probe RUNTIME DESTINATION bin)
   "main.cpp": '#include <iostream>\nextern "C" int answer(void);\nint main() { std::cout << "CMAKE-OK\\n"; return answer() != 42; }\n',
 };
 
+const threaded = {
+  "CMakeLists.txt": `cmake_minimum_required(VERSION 3.20)
+project(dolly_threads C)
+find_package(Threads REQUIRED)
+add_executable(threaded threaded.c)
+target_link_libraries(threaded PRIVATE Threads::Threads)
+`,
+  "threaded.c": `#include <pthread.h>
+#include <stdio.h>
+static void *work(void *answer) { *(int *)answer = 42; return NULL; }
+int main(void) {
+  int answer = 0;
+  pthread_t thread;
+  if (pthread_create(&thread, NULL, work, &answer) != 0 || pthread_join(thread, NULL) != 0) return 1;
+  puts(answer == 42 ? "THREAD-OK" : "THREAD-WRONG");
+  return 0;
+}
+`,
+};
+
 for (const browser of browsers) await demoTest("cmake", { browser, image: "cmake-build", timeout: 600_000,
   server: { fixtures: { "libuv-source.tar": "build/fixtures/libuv-source.tar" } } }, async ({ server, open }) => {
-  const { page, run, start, waitText } = await open({ ...await displayProbe("cmake-build", ["dso@0"], ["curl"]),
+  const { page, run, start, waitText } = await open({ ...await displayProbe("cmake-build", ["dso@0", "threads@0"], ["curl"]),
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   const scratch = "/tmp/dolly-cmake-test";
   await run(`mkdir ${scratch}`);
@@ -36,6 +56,13 @@ for (const browser of browsers) await demoTest("cmake", { browser, image: "cmake
   await run(`cmake --build ${scratch}/build --parallel 1 && cmake --install ${scratch}/build`);
   await run(`test "$(${scratch}/install/bin/probe)" = CMAKE-OK && cmake --build ${scratch}/build --parallel 1`);
   await run(`rm -rf ${scratch}`);
+
+  // A project that links Threads::Threads, with no flag of its own, builds a threaded program: its
+  // thread starts (an unthreaded one's pthread_create fails, and DuckDB's ran out of memory so).
+  await run(`mkdir ${scratch}`);
+  for (const [name, source] of Object.entries(threaded)) await run(writeCommand(`${scratch}/${name}`, source));
+  await run(`cmake -S ${scratch} -B ${scratch}/build && cmake --build ${scratch}/build --parallel 1`);
+  await run(`test "$(${scratch}/build/threaded)" = THREAD-OK && rm -rf ${scratch}`);
 
   // libuv's work, cancellation, files, children, TTY input, SIGWINCH and SIGINT.
   for (const command of [

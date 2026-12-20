@@ -16,25 +16,27 @@ test("the compiler executable obeys the process ABI", async () => {
     new URL("../build/seed-compiler/usr/libexec/dolly/process-bin/compiler", import.meta.url)), DOLLY_PROCESS_ABI_DIGEST);
 });
 
-test("default copies Ghostty runtime bytes without its compiler or development files", { skip: !selected.has("default") }, async () => {
+test("the terminal copies Ghostty runtime bytes without its compiler or development files",
+  { skip: !selected.has("display") }, async () => {
   const load = async name => decodeSystemSnapshot(await readFile(
     new URL(`../dist/dolly-${name}-system.snapshot`, import.meta.url)));
-  const runtime = await load("default"), builder = await load("ghostty-build");
+  // display@0's terminal is the display package, laid over every session (host/display/terminal.mjs).
+  const terminal = await load("display"), builder = await load("ghostty-build"), image = await load("default");
   for (const path of ["/usr/bin/zig", "/usr/lib/zig/std/std.zig",
     "/usr/lib/libghostty-vt.a", "/usr/include/ghostty/vt.h"]) {
     assert.ok(builder.files.has(path), `builder must retain ${path}`);
-    assert.ok(!runtime.entries.has(path), `runtime must not retain ${path}`);
+    assert.ok(!terminal.entries.has(path), `the terminal must not retain ${path}`);
   }
-  assert.ok(!runtime.manifest.some(path => path.startsWith("/usr/lib/zig/") ||
+  assert.ok(!terminal.manifest.some(path => path.startsWith("/usr/lib/zig/") ||
     path.startsWith("/usr/include/ghostty/")));
-  assert.ok(!runtime.entries.has("/usr/include/ghostty.h"));
+  assert.ok(!terminal.entries.has("/usr/include/ghostty.h"));
   for (const path of ["/usr/lib/libdisplay.so", "/usr/share/fonts/IosevkaTerm-SemiBold.ttf",
     "/usr/share/licenses/ghostty/LICENSE", "/usr/share/licenses/uucode/LICENSE.md"]) {
-    assert.ok(runtime.files.has(path), path);
-    assert.deepEqual(runtime.files.get(path), builder.files.get(path), path);
+    assert.ok(terminal.files.has(path), path);
+    assert.deepEqual(terminal.files.get(path), builder.files.get(path), path);
+    assert.ok(!image.entries.has(path), `an image does not carry the terminal's ${path}`);
   }
-  const environment = decodeSnapshotEnvironment(runtime.files.get("/etc/dolly/environment"));
-  assert.equal(environment.get("DOLLY_DISPLAY_LIBRARY"), "/usr/lib/libdisplay.so");
+  const environment = decodeSnapshotEnvironment(image.files.get("/etc/dolly/environment"));
   // No X server: upstream programs read DISPLAY as one.
   assert.equal(environment.has("DISPLAY"), false);
   assert.equal(environment.has("ZIG_LIB_DIR"), false);

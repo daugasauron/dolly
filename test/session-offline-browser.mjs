@@ -9,7 +9,7 @@ let down = false;
 const server = { handle(request) { if (down) request.socket.destroy(); return down; } };
 await browserTest("session offline", { image: "system", timeout: 240_000, server }, async ({ server, open }) => {
   // An image of the catalog, then one the page built, which another Worker restores.
-  for (const [name, options] of [["offline-system"], ["offline-built", await composed(["runtime", "display", "input", "snapshot"], ["core", "display"])]]) {
+  for (const [name, options] of [["offline-system"], ["offline-built", await composed(["runtime", "display", "input", "snapshot"], ["core"])]]) {
     const { page, submit, text } = await open(options);
     assert.equal(await submit("echo kept > $HOME/kept"), 0, await text());
     assert.equal(await page.evaluate(name => __dolly.saveSession(name), name), name);

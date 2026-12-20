@@ -1,0 +1,23 @@
+DOLLY 8
+PACKAGE tina
+REQUIRES HOST runtime@0
+
+# tina's C side (demos/tina/tina.h, tina.c): a program's aretha@0 windows and the clipboard file,
+# over <dolly/aretha.h>, which it installs with libdolly-aretha. A C program links -ltina and so
+# records aretha@0; a Mojo program links it with -Xlinker -ltina. SDL2 carries tina's object in its
+# own archive, without the record (tina.c's TINA_NO_RECORD).
+FROM /Dollyfile-system-build a33eb59b630b0584d8a2f2a8cbfdfa013729bdebb16feb76563605a8ca559a28
+INSTALL /Dollyfile-libdolly-aretha 1b2a9f813346cb3cca155316f75b3dbb41757d2d57e16571822bdc787ae595ac
+REQUIRES HEADER libc
+REQUIRES TOOL ar
+REQUIRES TOOL cc
+REQUIRES TOOL rm
+
+SOURCE /dist/static/tina/tina.h 95c565a0edd019bee2357e231b8d3d030e65d86227a624e6547be3f56febb955 /usr/include/tina.h
+SOURCE /dist/static/tina/tina.c 58b234f0fa77d631b812dc0b25ad25f64bd6d999c1604ba4483991a7307c6b80 /tmp/tina/tina.c
+SLOP cc -O2 -c /tmp/tina/tina.c -o /tmp/tina/tina.o
+SLOP ar rcs /usr/lib/dolly/process/libtina.a /tmp/tina/tina.o
+SLOP rm -rf /tmp/tina
+
+EXPORTS HEADER tina /usr/include/tina.h
+EXPORTS LIB    tina /usr/lib/dolly/process/libtina.a

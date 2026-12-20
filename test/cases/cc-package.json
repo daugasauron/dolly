@@ -7,7 +7,8 @@
   "packages": [
     "core",
     "display",
-    "cc"
+    "cc",
+    "libdolly-http"
   ],
   "directory": "/tmp/cc-package-test",
   "steps": [

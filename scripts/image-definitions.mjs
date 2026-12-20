@@ -9,6 +9,7 @@ import { recipeFiles } from "./recipe-files.mjs";
 import { publishedHostFiles, publishedDocument } from "./host-modules.mjs";
 import { siteReference, sitePath } from "../page/static-asset.mjs";
 import { sha256File } from "./sha256.mjs";
+import { terminalPackage } from "../host/display/terminal.mjs";
 
 // `filename` is the recipe's checkout path, which is also its published path.
 export async function discoverImageDefinitions(projectDir) {
@@ -62,6 +63,9 @@ export async function selectImageDefinitions(definitions, selection = process.en
       if (!dependency) throw new Error(`missing artifact recipe ${reference.location}`);
       await include(dependency);
     }
+    // An image a person opens runs with display@0's terminal (host/display/terminal.mjs), which
+    // is none of its inputs: a selection holds it beside the image.
+    if (definition.parsed.entry && byName.has(terminalPackage)) await include(byName.get(terminalPackage));
   }
   for (const definition of selected) await include(definition);
   return definitions.filter(definition => closure.has(definition.image));

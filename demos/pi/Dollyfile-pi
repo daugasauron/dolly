@@ -10,10 +10,10 @@ REQUIRES HOST threads@0
 # their registry files the site serves (prepare-pi-npm.mjs). The pi command runs
 # dist/cli.js in its own process; npm's bin, dist/bundle/cli.js, would need
 # Node's require of ES modules and runs the undici it bundles.
-FROM /Dollyfile-system 1562274aa16ca8e72c136aee436d0cf5ad8aa7645f14674ddd104eda54060d6f
-INSTALL /demos/javascript/Dollyfile-janis-install 29ea92209263717bcdc54b98c5e3319d17cb4db9e4760f49aed4e4aacb40bb1c
-INSTALL /demos/rust/Dollyfile-ripgrep 22adcb45d946db7ba2b2af7a15e1284aee5607b998342078cb9f02eb98977147
-INSTALL /demos/rust/Dollyfile-fd 4b5b2eda8cd57b3656c15d67bc0e73de594a47583a00d3098307e2eaad8bfb9c
+FROM /Dollyfile-system 6128c2251b59e3eb2df193cc947f4a440615ef940d2baa517bbc290dacedd288
+INSTALL /demos/javascript/Dollyfile-janis-install 466c6993959658004cf987177608fea0695ca1327bbfc2549fc0f64226ce8bc8
+INSTALL /demos/rust/Dollyfile-ripgrep db7afd217415dab0a0e4ffeea35ba0ccdc4d91a4df0b06f9f965f763774682ce
+INSTALL /demos/rust/Dollyfile-fd 9954db3dbd524771c7c29c6ff14b859eb3f2f7e698f152bbabf4a0d6c7b8ddbc
 REQUIRES HEADER quickjs-runner
 REQUIRES LIB    dolly-js
 REQUIRES LIB    quickjs
@@ -23,10 +23,10 @@ REQUIRES TOOL   janis-install
 REQUIRES TOOL   rm
 REQUIRES TOOL   tar
 
-SOURCE /dist/static/default/pi-npm.tar     87e158346279216fcd1f7c7a4debdaccc90795ea23e3a0f8b08e1cfb844df60a /tmp/pi-npm.tar
+SOURCE /dist/static/default/pi-npm.tar     c7824c736e2aadd308d10b1dc7c53f056ea2a25f7902d45d19a3ab8d85c9e3fa /tmp/pi-npm.tar
 SOURCE /dist/static/default/commands/pi.c  2296ec09e6b95b0d0dd065f806138e48eaad855d77d6366adfdfc33d720da98e /tmp/pi.c
 SLOP tar -xf /tmp/pi-npm.tar -C /
-SLOP janis-install --registry /tmp/pi-npm @earendil-works/pi-coding-agent@1.8.0
+SLOP janis-install --registry /tmp/pi-npm @earendil-works/pi-coding-agent@1.10.0
 # Pi is an application nothing compiles against: its tree's source maps and
 # type declarations, 50 MB of its 111, go.
 SLOP find /usr/lib/node_modules -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' \) -exec rm {} +

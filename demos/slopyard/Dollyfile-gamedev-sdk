@@ -9,9 +9,9 @@ REQUIRES HOST snapshot@0
 REQUIRES HOST upload@0
 REQUIRES HOST threads@0
 
-FROM /Dollyfile-system 1562274aa16ca8e72c136aee436d0cf5ad8aa7645f14674ddd104eda54060d6f
-INSTALL /demos/slopyard/Dollyfile-raylib 886351d98f36c433d8d34a9963731e1b41b161c32e701967c3a1e6d9867a4fc2
-INSTALL /demos/slopyard/Dollyfile-box3d 2af6494459507b5160a7b8c9c4f9d5c02a03e6db40573c8e21dffe9340bdb3de
+FROM /Dollyfile-system 6128c2251b59e3eb2df193cc947f4a440615ef940d2baa517bbc290dacedd288
+INSTALL /demos/slopyard/Dollyfile-raylib 02837c14b5b801ab7161be9e91a4ecceb791fbb7626554361d3f65981adab2a1
+INSTALL /demos/slopyard/Dollyfile-box3d ff67204f90e60b10503b026ed3cb59840eff4cae9534572cfbfafa4770d822ae
 # download and upload, which move files in and out of its shell (transfer).
 INSTALL /Dollyfile-transfer 8ea9999ba98c6a0d10d5359435568fc94ac0bea04ac4eebacf76bf81546b38e1
 REQUIRES TOOL   tar

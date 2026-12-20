@@ -12,7 +12,7 @@ import { browserTest, workbench } from "./browser.mjs";
 const fixtures = { "clipboard.c": "test/fixtures/clipboard.c" };
 
 await browserTest("clipboard", { image: "system", server: { fixtures }, timeout: 300_000 }, async ({ name, server, open }) => {
-  const image = await workbench(["clipboard"], ["libdolly-clipboard", "clip"]);
+  const image = await workbench(["clipboard"], ["libdolly-clipboard", "libdolly-input", "clip"]);
   const { page, submit, text, waitForText, result } = await open({ ...image,
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] },
     async setup(page) {

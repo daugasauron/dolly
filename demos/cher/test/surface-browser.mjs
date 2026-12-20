@@ -20,11 +20,11 @@ const centre = { cher: [40 + size.width / 2, 62 + size.height / 2], solo: [size.
 
 for (const browser of browsers) await demoTest("shared surfaces", { image: "system", server: { fixtures }, webgpu: "window", browser,
   launch: launch[browser], timeout: 900_000 }, async ({ server, open }) => {
-  const { page, submit, text } = await open({ ...await workbench(["gpu", "touch", "clipboard"], managerPackages),
+  const { page, submit, text } = await open({ ...await workbench(["aretha", "gpu", "touch", "clipboard"], managerPackages),
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   assert.equal(await submit(`${fetchManagers(server.origin)} && curl -fsS ${server.origin}/fixture/surface-window.mojo -o /tmp/ws/surface-window.mojo`), 0,
     await text());
-  assert.equal(await submit(`${buildManagers(["cher", "solo"])} && cd /tmp/ws && mojo build -I aretha -I tina surface-window.mojo -o surface-window; ` +
+  assert.equal(await submit(`${buildManagers(["cher", "solo"])} && cd /tmp/ws && mojo build -I aretha -I tina surface-window.mojo -Xlinker tina/tina.o -o surface-window; ` +
     "s=$?; cd /workspace; test $s = 0"), 0, await text());
   // A point of gpu@0's canvas on the page, from the frame's pixels.
   const at = (x, y) => page.evaluate(([x, y]) => {

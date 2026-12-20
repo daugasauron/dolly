@@ -1,4 +1,5 @@
 import * as A from "./abi.mjs";
+import { terminalLibrary, terminalPackage } from "./terminal.mjs";
 export { DOLLY_DISPLAY_ABI_DIGEST as digest } from "./abi.mjs";
 
 const textDecoder = new TextDecoder("utf-8", { ignoreBOM: true });
@@ -272,7 +273,7 @@ export class FramebufferPresenter {
 // surface it measures, the colours it reads, and the copy chord. What the
 // terminal publishes (its grid, geometry, cursor, the lease) the Worker
 // reports by message.
-export function browser({ canvas, keyboard, fatal, showStatus, send, ask }) {
+export function browser({ canvas, keyboard, fatal, showStatus, send, ask, imageDefinition }) {
   const surface = canvas.transferControlToOffscreen();
   let state, resizeObserver;
   // A CSS colour as 0xRRGGBB, as the page paints it.
@@ -335,7 +336,8 @@ export function browser({ canvas, keyboard, fatal, showStatus, send, ask }) {
     copySelection,
   };
   return {
-    configuration: { canvas: surface, palette }, transfers: [surface],
+    // The terminal's catalog record, from the route's records or the catalog (terminal.mjs).
+    configuration: { canvas: surface, palette, terminal: imageDefinition(terminalPackage) ?? null }, transfers: [surface],
     page: {
       get transport() { return state && transport; },
       get graphicsActive() { return state.graphicsActive; },
@@ -389,8 +391,12 @@ export function browser({ canvas, keyboard, fatal, showStatus, send, ask }) {
   };
 }
 
-export function worker({ get, send, configuration }) {
-  let kernel, transport, presenter, words, word, seen = {}, reported = "";
+export function worker({ get, send, configuration, packageFiles }) {
+  let kernel, transport, presenter, words, word, seen = {}, reported = "", plugin;
+  // Read while the image loads.
+  // The terminal's files (terminal.mjs), from its catalog record, which the page gave.
+  const terminal = packageFiles(terminalPackage, configuration.terminal);
+  terminal.catch(() => {});
   // What the page reads of the terminal, sent when it changes.
   function report() {
     if (!transport) return;
@@ -423,15 +429,18 @@ export function worker({ get, send, configuration }) {
       "display-copy"() { return transport.copySelection(); },
       "display-frame"() { return presenter?.image ?? null; },
     },
+    // The terminal's files lie over the image's (or the saved session's); its library waits for start.
+    async imageRestored({ files }) {
+      for (const [path, { data }] of await terminal) {
+        if (path === terminalLibrary) plugin = data;
+        else files.write(path, data);
+      }
+      if (!plugin) throw new Error(`the terminal has no ${terminalLibrary}`);
+    },
     start({ kernel: exports, memory }) {
       kernel = exports;
-      if (kernel.dolly_display_prepare() !== 0) throw new Error("Dolly display preparation failed");
-      const address = Number(kernel.dolly_display_module_address()), size = Number(kernel.dolly_display_module_size());
-      if (!Number.isSafeInteger(address) || !Number.isSafeInteger(size) || address <= 0 ||
-          size <= 0 || size > 64 * 1024 * 1024 || address > memory.buffer.byteLength - size) {
-        throw new Error("invalid resident display plugin range");
-      }
-      const display = get("runtime").kernelPlugin(new Uint8Array(memory.buffer, address, size).slice(), kernel);
+      const display = get("runtime").kernelPlugin(plugin, kernel);
+      plugin = undefined;
       const getDriver = display.exports.dolly_display_driver_get_v6;
       const mailbox = Number(kernel.dolly_display_mailbox_address());
       transport = new DisplayTransport(memory.buffer, mailbox, Number(kernel.dolly_display_copy_buffer_address()));

@@ -17,17 +17,22 @@ REQUIRES HOST audio@0
 # x11). Dolly's audio, which the event pump feeds as on the page. No threads or OpenGL, and no XFixes (clipboard tracking, pointer barriers): SDL
 # declares XFixesSelectSelectionInput to return Status, libXfixes returns
 # void, and WebAssembly traps on the call.
-FROM /demos/cmake/Dollyfile-cmake-build ba8a83280c5859de9a5383b424947d5a5588c0385d598e3d9d7d61149bfad2fc
+FROM /demos/cmake/Dollyfile-cmake-build def62af52757dd8174892b54274fd8ed588fc0fea68af0edf425c4068cec08db
 INSTALL /Dollyfile-libdolly-audio ec6c9d69ed71fc8ed3df3d2cdf6fcd1d24e3a518667ec611081244ad6ed074a0
 INSTALL /Dollyfile-libdolly-touch 63f8ffef7f4e8630f986c54d2abf116d69aa428d041b5d8ccec5dc05abe2b916
-INSTALL /Dollyfile-libdolly-display 3fa467515d7c53e8f23da1791dbd416d2547c918ba1ebd45c6ea6148c96e9918
-INSTALL /Dollyfile-libdolly-input 87b92cf9d6a36f28acc3373232b03947577c59a8942796e106e669f14e47d987
-INSTALL /demos/x11/Dollyfile-x11-libs ccd1afb815f5e86a5f907d07c299f5b03d830a640bdf81a1a26f316324d5c76b
+INSTALL /Dollyfile-libdolly-display 2ad24daf3fbdd553815b5cddae6076fb51c7b28e19811d97812e78f3f3e50827
+INSTALL /Dollyfile-libdolly-input 9f772d1c29d816fb393ce2a79f27d0f53f781779db3d764e8ef4e300aa49ef35
+INSTALL /demos/tina/Dollyfile-tina 6d2f5670db10dca9c6fa3b0fff0e1927fab95628536326b6a0a4d24779b09664
+INSTALL /demos/x11/Dollyfile-x11-libs 6242db2e300d67dbba1a229fb2c9ff8ecb5ea9d303f76c5ead73500373bdac1e
 REQUIRES HEADER libc
 REQUIRES HEADER display
 REQUIRES HEADER input
+REQUIRES HEADER aretha
+REQUIRES HEADER tina
 REQUIRES HEADER touch
 REQUIRES HEADER audio
+REQUIRES TOOL ar
+REQUIRES TOOL cc
 REQUIRES TOOL cmake
 REQUIRES TOOL make
 REQUIRES TOOL mkdir
@@ -35,7 +40,7 @@ REQUIRES TOOL cp
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/sdl2/source.tar a3cae3f8ac31da6392a8c61c455f8afc9a348c5be73d8a1c3a07e796e7a6cdf8 /tmp/sdl2/source.tar
+SOURCE /dist/static/sdl2/source.tar 87f68b248cc11afdb30f6d7e156840fb95650637a10868f5b22038bc44868a8d /tmp/sdl2/source.tar
 SLOP tar -xf /tmp/sdl2/source.tar -C /
 SLOP cmake -S /tmp/sdl2/source -B /tmp/sdl2/build \
   -DCMAKE_SYSTEM_NAME=Dolly -DCMAKE_SYSTEM_PROCESSOR=wasm64 -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
@@ -52,6 +57,12 @@ SLOP cmake -S /tmp/sdl2/source -B /tmp/sdl2/build \
   -DSDL_X11_XFIXES=OFF
 SLOP cmake --build /tmp/sdl2/build
 SLOP cmake --install /tmp/sdl2/build
+# The Dolly driver's windows go through tina (aretha@0's client): its object goes into SDL's
+# archive, so a program that links SDL links tina however it names SDL, without tina's aretha@0
+# record (a window system an SDL program on X does not use).
+SOURCE /dist/static/tina/tina.c 58b234f0fa77d631b812dc0b25ad25f64bd6d999c1604ba4483991a7307c6b80 /tmp/sdl2/tina.c
+SLOP cc -O2 -DTINA_NO_RECORD -c /tmp/sdl2/tina.c -o /tmp/sdl2/tina.o
+SLOP ar rs /usr/lib/sdl2-x11/libSDL2.a /tmp/sdl2/tina.o
 # SDL's own sdl2.pc names X's archives as -l/usr/lib/libX11.a, which the linker
 # refuses, and leaves some out; this one names its own archive by its path, so
 # that the sdl2 package's /usr/lib/libSDL2.a cannot take its place.

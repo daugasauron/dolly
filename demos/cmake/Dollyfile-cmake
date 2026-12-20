@@ -7,9 +7,9 @@ REQUIRES HOST threads@0
 # CMake bootstrapped from upstream's source inside Dolly, on the libuv package,
 # which it links statically (USE); cmake-build installs it for the CMake builds
 # that start from it.
-FROM /Dollyfile-system-tools 46841c7593db1c1b6d9068ae777c2b7fa45588cc59fd20c7fd94706ceab69e49
-USE /Dollyfile-curl 2627e8d85bfd22ae60cc69fae21db5eb90d85d42c5fd5eb5662d63c04203604d
-USE /demos/cmake/Dollyfile-libuv 1f8d6e0b43c9d45a3c9634c8936f9ce6aa3993aa8f0d5cdcc3dfe754ae13ee66
+FROM /Dollyfile-system-tools 8199f11c091c0aea1e3f860e32a08aafbbcba64f3c4d0a8ac5cad0d3fec1f49a
+USE /Dollyfile-curl e7f31bf410a4ac74aef0df65c6c0a0c8ed4c3386bafb7d3147e1f6b5305cab43
+USE /demos/cmake/Dollyfile-libuv 49956dff1334ba83654a24b5b2425bd2d71d53f294692b0eafa93f4d9f1458cd
 # Configuring runs the C compiler and building runs make.
 INSTALL /Dollyfile-cc 24830b549f09eb2486199aa43325088f53f4fa5995e6d62106fbb82701d510e7
 REQUIRES HEADER libc
@@ -46,7 +46,7 @@ REQUIRES TOOL true
 REQUIRES TOOL uname
 REQUIRES TOOL which
 
-SOURCE /dist/static/cmake/cmake.tar.gz bbce80ccc7c11eb9eefed09026c14ad36c75cb3cbebc9a142aaf13af9cd80a61 /tmp/cmake/source.tar.gz
+SOURCE /dist/static/cmake/cmake.tar.gz c243c22af098eabae9a5e0285aa15bca6c36b8dad23132405c1f124ef75830c7 /tmp/cmake/source.tar.gz
 SLOP gzip -dc /tmp/cmake/source.tar.gz | tar -xf - -C /
 
 FILE /tmp/cmake/build.slop

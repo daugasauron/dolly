@@ -1,4 +1,8 @@
 set(CMAKE_DL_LIBS "")
+# The libc holds pthread_create, but a program is threaded (threads@0 and the thread runtime) only
+# when it links with -pthread: FindThreads takes the flag instead of settling for the libc.
+set(CMAKE_HAVE_LIBC_PTHREAD FALSE)
+set(THREADS_PREFER_PTHREAD_FLAG ON)
 set(CMAKE_EXE_EXPORTS_C_FLAG "-rdynamic")
 include(Platform/UnixPaths)
 

@@ -13,8 +13,8 @@ import { imageBase, imageDefinition, loadImages } from "../page/images.mjs";
 // that builds, one that learns its image later (a custom image, a saved
 // session) and an image that enables modules itself (a module that `switches`) have every module
 // this repository builds. The route's page may name fewer (named, its data-modules).
-async function pageModules({ image, mode, loadSession, images, record, named }) {
-  await loadImages(images, undefined, record);
+async function pageModules({ image, mode, loadSession, images, records, named }) {
+  await loadImages(images, undefined, records);
   const declared = imageDefinition(image)?.hostRequirements;
   const own = mode === "snapshot" && !loadSession && declared && !declared.some(value => switching.includes(value))
     ? new Set(declared) : null;
@@ -53,7 +53,7 @@ async function imageBuilder() {
 
 export async function bootRoute(mount, { image: route, mode = "snapshot", loadSession = false, named, ...options }) {
   // A directory that does not load names every module; run() then says why it failed.
-  const modules = await pageModules({ image: route, mode, loadSession, images: options.images, record: options.record, named })
+  const modules = await pageModules({ image: route, mode, loadSession, images: options.images, records: options.records, named })
     .catch(() => hostManifests.map(({ url }) => url));
   return run(mount, { ...options, modules, imageBuilder }, async registry => {
     if (!["snapshot", "rebuild"].includes(mode) || typeof loadSession !== "boolean") {

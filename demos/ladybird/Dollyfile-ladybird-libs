@@ -12,9 +12,9 @@ REQUIRES HOST http@0
 # (threads of the browser on Dolly), the archives its link takes in, the tree kept at
 # /opt/ladybird-build (ladybird-stage.py libs; an image keeps nothing of /tmp). ladybird-whitney
 # compiles the frontend over it and links.
-FROM /demos/ladybird/Dollyfile-ladybird-deps 6d6390c26adae68b08da29456f5a3e48fce3b27d96964cbfd740d13577897d11
-INSTALL /demos/rust/Dollyfile-rust bc1acc2bc63e797148edb417ae80cebc9b3fe829131d8b54418be05ae87f9a38
-INSTALL /demos/rust/Dollyfile-cargo c6f00089e92160e48a52333e6e5867cf03c2bd79a0dcaae3064d307bfc3f3fc8
+FROM /demos/ladybird/Dollyfile-ladybird-deps e08fe850aa9f9cd5eb47e31f45ce024f3630d9f498317349405ba825981ffc1f
+INSTALL /demos/rust/Dollyfile-rust 1c0c206f1b4ef8ea5470ca90351efda1114c0f7e37846abd933bf85fde78c677
+INSTALL /demos/rust/Dollyfile-cargo b7b8927d62ab7140dce6c60cc227c3a9320beae1c24f707536c7851b64defcc9
 
 REQUIRES TOOL c++
 REQUIRES TOOL cargo
@@ -33,7 +33,7 @@ REQUIRES TOOL tar
 
 SOURCE /dist/static/ladybird/source.tar.gz 0a3150f0fcf0f3c1a6b98fdf6eb82b996a1a29c34ef779a6e42426c6f778671d /tmp/ladybird-source.tar.gz
 SOURCE /dist/static/ladybird/vendor.tar.gz b75f4d2a4b934d3fc7757d5f813eca8b548f944e3b3207194d4e183909bf8fc8 /tmp/ladybird-vendor.tar.gz
-SOURCE /dist/static/ladybird/ui-build.tar 3bb727fd80fc293f2e060ed4b6b2d40ccef8b8a66c5a2d802554bb7cbae55837 /tmp/ladybird-ui-build.tar
+SOURCE /dist/static/ladybird/ui-build.tar 07c9cc3b0744cdf40c589cc9bec2f4253d5199423a97f91c11f96a37008ffcca /tmp/ladybird-ui-build.tar
 SLOP gzip -dc /tmp/ladybird-source.tar.gz | tar -xf - -C /
 SLOP gzip -dc /tmp/ladybird-vendor.tar.gz | tar -xf - -C /
 SLOP tar -xf /tmp/ladybird-ui-build.tar -C /

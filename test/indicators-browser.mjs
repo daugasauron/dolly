@@ -8,7 +8,7 @@ import { browserTest, workbench } from "./browser.mjs";
 // program's own controls; shown, the offer takes its click.
 const server = { fixtures: { "corner-control.c": "test/fixtures/corner-control.c" } };
 await browserTest("indicators", { image: "system", server }, async ({ server, open }) => {
-  const { page, submit, text } = await open({ ...await workbench([], [], { setup: page => page.clock.install() }),
+  const { page, submit, text } = await open({ ...await workbench([], ["libdolly-display", "libdolly-input"], { setup: page => page.clock.install() }),
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   const shown = () => page.evaluate(() => document.documentElement.dataset.indicators === "shown");
   const elapse = () => page.clock.fastForward(10_000);

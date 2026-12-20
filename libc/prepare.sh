@@ -41,10 +41,13 @@ cp -R -- "${project_dir}/libc/mimalloc" "${tree}/dolly-mimalloc"
 mkdir -p -- "${tree}/compiler-rt"
 cp -R -- "${runtimes}/compiler-rt/lib/builtins" "${tree}/compiler-rt/builtins"
 cp -- "${runtimes}/compiler-rt/LICENSE.TXT" "${tree}/compiler-rt/"
-# Every module's header, as build.sh stages them; the clients of the modules
-# whose clients the seed holds rather than a package, as libdolly-NAME.a, and
-# threads@0's, which cc -pthread links as threads.o.
-cp -- "${project_dir}"/build/include/dolly/*.h "${tree}/dolly-include/dolly/"
+# What the seed compiles against: the headers it holds (build/seed-include: the
+# core's and those of the modules without a package) and threads@0's; the
+# clients of the modules whose clients the seed holds rather than a package, as
+# libdolly-NAME.a, and threads@0's, which cc -pthread links as threads.o. A
+# packaged module's header stays out, so its change rebuilds only its users.
+cp -- "${project_dir}"/build/seed-include/dolly/*.h "${project_dir}"/build/include/dolly/threads{,-abi}.h \
+  "${tree}/dolly-include/dolly/"
 packaged="$(cd "${project_dir}" && node scripts/host-modules.mjs packaged)"
 clients=()
 while read -r module source; do

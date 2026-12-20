@@ -238,8 +238,10 @@ int main(int argc, char **argv) {
     int status = 0;
     for (size_t i = 0; i < sizeof(types) / sizeof(types[0]); ++i) {
       dolly_input_event event;
-      if (dolly_input_next_event(input, &event, 1000) != 1 ||
-          event.type != types[i]) { status = 8; break; }
+      int got;
+      // The canvas's size comes as the lease is taken (SURFACE), before them.
+      while ((got = dolly_input_next_event(input, &event, 1000)) == 1 && event.type == DOLLY_INPUT_EVENT_SURFACE) {}
+      if (got != 1 || event.type != types[i]) { status = 8; break; }
     }
     if (dolly_input_release(input) != 0 || dolly_display_release(surface.generation) != 0) status = 9;
     return status;

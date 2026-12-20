@@ -202,9 +202,9 @@ typedef struct {
   uint32_t colors[16];
 } dolly_display_palette;
 
-// A display driver is a resident shared library, not an executable.
-// DOLLY_DISPLAY_LIBRARY names the selected library. It is loaded once and remains in the shared Wasm
-// address space for the lifetime of the runtime; it finds its own font.
+// A display driver is a resident shared library, not an executable: display@0's terminal, which
+// the page loads once (host/display/terminal.mjs). It remains in the shared Wasm address space for
+// the lifetime of the runtime; it finds its own font.
 typedef struct {
   uint32_t abi_version;
   uint32_t struct_size;

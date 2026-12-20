@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { browserTest, putFixture } from "./browser.mjs";
+import { browserTest, composed, putFixture } from "./browser.mjs";
 
 // The presenter and the input ring: an idle terminal requests no animation
 // frames (the presenter's, in the runtime Worker) and output wakes it; a burst of typed keys costs a frame a tick, not
@@ -9,9 +9,12 @@ import { browserTest, putFixture } from "./browser.mjs";
 // lost; when a foreground program ends the terminal keeps its pointer records,
 // and the keys typed while that program's Worker retires reach the shell.
 await browserTest("display", { image: "system" }, async ({ open }) => {
-  const { page, submit, text, waitForText, waitForSelection } = await open();
+  // system with display's and input's clients, which the programs below call.
+  const { page, submit, text, waitForText, waitForSelection } = await open(await composed(["display", "input"],
+    ["libdolly-display", "libdolly-input"], { base: "system" }));
   const dataset = () => page.evaluate(() => ({ ...document.documentElement.dataset }));
-  const runtime = page.workers().find(worker => worker.url().endsWith("/dist/dolly-runtime-worker.mjs"));
+  // A composed image runs in the site's build Worker.
+  const runtime = page.workers().find(worker => /\/(?:dist\/dolly-runtime-worker|site\/build-worker)\.mjs$/.test(worker.url()));
   await runtime.evaluate(() => {
     const request = requestAnimationFrame.bind(self);
     self.animationFrameRequests = 0;

@@ -1,10 +1,11 @@
-/* whitney (abi.mojo): Dolly's native renderer for C. A window of /dev/win, drawn with aretha on
+/* whitney (abi.mojo): Dolly's native renderer for C. A window (tina's), drawn with aretha on
  * tina's device, under whatever manager runs (cher, phone-shell, or solo where there is none).
  * A pixel or colour is 32-bit RGBA, red in the low byte, straight alpha in the high one.
- * Link: cc ... -lwhitney -lmojo-rt -lmojo-gpu -lm. */
+ * Link: cc ... -lwhitney -lmojo-rt -lmojo-gpu -lm, with tina installed (its archive carries the
+ * window system's record). */
 #ifndef WHITNEY_H
 #define WHITNEY_H
-#include <dolly/aretha.h>
+#include <tina.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -20,8 +21,8 @@ typedef struct {
   uint32_t colour;
 } whitney_vertex;
 
-/* A record of the window's: aretha@0's (<dolly/aretha.h>: its types, actions and modifiers). */
-typedef dolly_aretha_record whitney_record;
+/* A record of the window's: tina's (tina.h: its types, actions and modifiers). */
+typedef tina_record whitney_record;
 
 /* A window of the size, titled; NULL where it cannot be made. */
 whitney_window *whitney_open(const char *title, int32_t width, int32_t height);

@@ -1,4 +1,7 @@
-// cher on a phone-sized page with touch (Chrome's Pixel 7): the keys for fingers. A swipe up from the
+// cher on a phone-sized page with touch (Chrome's Pixel 7): a window (120 by 80) is the whole screen
+// from its opening, a phone's screen being narrow; the bar's workspaces take a finger beside their
+// numbers (2, then 1), and a finger held on the bar opens the leader's tiles; and the keys for
+// fingers. A swipe up from the
 // bottom edge opens the leader's panel as tiles (its keys file's w, c and q, and back); a tap on c opens
 // the cher group's and m makes window one the whole screen, the group staying begun; a swipe to the
 // right goes back to the leader's tiles; w, then 2, shows workspace 2 (window two told it is shown)
@@ -15,20 +18,21 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const fixtures = { ...managerFixtures, "window.c": "demos/cher/test/window.c" };
 const keys = ["leader C-;", "place two 2", "F1 workspace 1 # one", "leader+w group workspace", "workspace+1-9 workspace",
   "leader+c group cher stay", "cher+m align max # whole screen", "cher+f fullscreen # full", "leader+q close # close"];
-const red = [0xff, 0x40, 0x40];
+const red = [0xff, 0x40, 0x40], blue = [0x40, 0x60, 0xff];
 
 for (const browser of browsers) await demoTest("cher by touch", { image: "system", server: { fixtures }, browser, timeout: 300_000 },
   async ({ server, open }) => {
-    const { page, submit, text } = await open({ ...await workbench(["gpu", "touch", "clipboard"], managerPackages),
+    const { page, submit, text } = await open({ ...await workbench(["aretha", "gpu", "touch", "clipboard"], managerPackages),
       device: phoneContext(browser), policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
     assert.equal(await submit(`${fetchManagers(server.origin)} && mkdir -p /tmp/ws/test /tmp/home/.config/cher && ` +
       `curl -fsS ${server.origin}/fixture/window.c -o /tmp/ws/test/window.c`), 0, await text());
-    assert.equal(await submit(`(${buildManagers(["cher"])} && cc ${tinaFlags} /tmp/ws/test/window.c -o /tmp/ws/window) > /tmp/build.log 2>&1`),
+    assert.equal(await submit(`(${buildManagers(["cher"])} && cc ${tinaFlags} /tmp/ws/test/window.c -o /tmp/ws/window && ` +
+      `cc -O2 ${tinaFlags} -I /tmp/ws /tmp/ws/bar.c /tmp/ws/text.c -o /tmp/ws/bar) > /tmp/build.log 2>&1`),
       0, await text());
     assert.equal(await submit(`printf '%s\\n' ${keys.map(line => `'${line}'`).join(" ")} > /tmp/home/.config/cher/keys`), 0, await text());
-    const ended = submit("export DOLLY_WINDOWS=/dev/win; HOME=/tmp/home /tmp/ws/cher & cher=$!; " +
+    const ended = submit("export DOLLY_WINDOWS=/dev/win; HOME=/tmp/home /tmp/ws/cher & cher=$!; /tmp/ws/bar & bar=$!; " +
       "/tmp/ws/window one ff4040 120 80 /tmp/ws/one.log & one=$!; until test -e /dev/win/1; do sleep 0.1; done; " +
-      "/tmp/ws/window two 4060ff 120 80 /tmp/ws/two.log & two=$!; wait $one; wait $two; kill $cher; wait $cher; true");
+      "/tmp/ws/window two 4060ff 120 80 /tmp/ws/two.log & two=$!; wait $one; wait $two; kill $bar $cher; wait $cher; true");
     ended.catch(() => {});
     await page.waitForFunction(() => __dolly.transport.graphicsActive() && Number(document.documentElement.dataset.frameSequence) > 10,
       undefined, { timeout: 60_000, polling: 100 });
@@ -103,6 +107,39 @@ for (const browser of browsers) await demoTest("cher by touch", { image: "system
         return [...context.getImageData(0, 0, 1, 1).data.subarray(0, 3)];
       }, png);
     };
+    // Window one the whole screen as it opens: its red at the left edge, which its own 120 pixels at
+    // cher's cascade (x 40) would not reach.
+    for (let tried = 0; !(await colour(4, height / 2)).every((value, i) => Math.abs(value - red[i]) <= 24); tried++) {
+      assert.ok(tried < 30, `window one the whole screen from its opening: ${await colour(4, height / 2)}`);
+      await sleep(200);
+    }
+    // The bar's workspaces, 1 and 2 at its left (24 rows): a finger beside 2 (outside the number, inside
+    // its reach) shows window two; one left of 1, window one again. The first finger brings the page's
+    // keys button, which moves the frame before the finger lifts: well inside the reach (24 CSS
+    // pixels; 2 ends near x 39).
+    const shows = async (expected, what) => {
+      for (let tried = 0; !(await colour(4, height / 2)).every((value, i) => Math.abs(value - expected[i]) <= 24); tried++) {
+        assert.ok(tried < 30, `${what}: ${await colour(4, height / 2)}`);
+        await sleep(200);
+      }
+    };
+    await sleep(1000);  // The bar reads cher's state four times a second: 2 there by then.
+    await tapAt({ x: 48, y: 12 });
+    await shows(blue, "workspace 2 by a finger beside the bar's 2");
+    // The page's keys button, there since that first finger, took its row: the frame measured again.
+    await page.locator("#buttons button", { hasText: /^keys$/ }).waitFor();
+    await sleep(1000);
+    await measure();
+    await tapAt({ x: 2, y: 12 });
+    await shows(red, "workspace 1 by a finger beside the bar's 1");
+    // A finger held on the bar's empty right: the leader's tiles; a tap beside them ends them.
+    const held = at(width - 40, 12);
+    await fingers("touchStart", [held]);
+    await sleep(800);
+    await fingers("touchEnd", [held]);
+    await count(4, "the leader's tiles by a finger held on the bar");
+    await tapAt({ x: width / 2, y: height / 3 });
+    await count(0, "the panel after a tap beside the held finger's tiles");
     // Up from the bottom edge: the leader's tiles, w and c and back.
     await swipe([width / 2, height - 6], [width / 2, height / 2]);
     await page.locator("#buttons button", { hasText: /^keys$/ }).waitFor();

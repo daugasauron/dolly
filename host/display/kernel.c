@@ -1,7 +1,6 @@
 // display@0 kernel side: the terminal device drawn by the image's display
 // library, and the framebuffer lease that a foreground graphics program takes
 // over from it.
-#include "fs-record.h"
 #include "process-kernel.h"
 #include "scanout.h"
 
@@ -50,8 +49,6 @@ _Static_assert(
 
 _Alignas(64) static dolly_display_mailbox display_mailbox;
 static const dolly_display_driver_v6 *driver;
-static unsigned char *display_module_bytes;
-static uintptr_t display_module_length;
 static unsigned char *display_frames[DOLLY_DISPLAY_FRAME_COUNT];
 _Alignas(64) static unsigned char
     display_copy_buffer[DOLLY_DISPLAY_COPY_CAPACITY];
@@ -223,37 +220,6 @@ int dolly_terminal_present_pending(void) {
   return status;
 }
 
-int dolly_display_prepare(void) {
-  const char *driver_path = getenv("DOLLY_DISPLAY_LIBRARY");
-  if (driver_path == NULL || driver_path[0] != '/') {
-    fputs("dolly: DOLLY_DISPLAY_LIBRARY must name an absolute shared-library path\n", stderr);
-    return 1;
-  }
-
-  printf("dolly: preparing sandbox display library %s\n", driver_path);
-  fflush(stdout);
-  free(display_module_bytes);
-  const int status = dolly_fs_read_file(driver_path, 64 * 1024 * 1024,
-                                        &display_module_bytes, &display_module_length);
-  if (status != 0 || display_module_length < 8) {
-    fprintf(stderr, "dolly: invalid display library: %s\n",
-            status != 0 ? strerror(errno) : "too short");
-    free(display_module_bytes);
-    display_module_bytes = NULL;
-    display_module_length = 0;
-    return 1;
-  }
-  return 0;
-}
-
-uintptr_t dolly_display_module_address(void) {
-  return (uintptr_t)display_module_bytes;
-}
-
-uintptr_t dolly_display_module_size(void) {
-  return display_module_length;
-}
-
 int dolly_display_install(const dolly_display_driver_v6 *candidate) {
   if (driver != NULL || candidate == NULL || candidate->abi_version != 6 ||
       candidate->struct_size < sizeof(*candidate) ||
@@ -268,9 +234,6 @@ int dolly_display_install(const dolly_display_driver_v6 *candidate) {
     fputs("dolly: the page gave the display no colours\n", stderr);
     return 1;
   }
-  free(display_module_bytes);
-  display_module_bytes = NULL;
-  display_module_length = 0;
   for (size_t index = 0; index < DOLLY_DISPLAY_FRAME_COUNT; ++index) {
     display_frames[index] = malloc(display_frame_capacity);
     if (display_frames[index] == NULL) {

@@ -1,8 +1,9 @@
 /* bar: a line across the screen, the window titled bar that cher keeps on every workspace (at the top,
  * or the bottom with the keys file's `bar bottom`). At its left the workspaces that have windows, the
  * shown one lit; at its right the frames cher showed in the last second and the clock. cher's state is
- * /tmp/cher/state, read four times a second; a click on a workspace sends cher the command its key
- * sends (written to /tmp/cher/command, then
+ * /tmp/cher/state, read four times a second; a click on a workspace (a finger's, the nearest within
+ * REACH CSS pixels: a fingertip is wider than a number) sends cher the command its key sends (written
+ * to /tmp/cher/command, then
  * SIGUSR1 to /tmp/cher/pid), so that a click does nothing a key does not. The clock's format is the
  * keys file's `bar-clock FORMAT` line (strftime; "%a %d %b %H:%M" without one). Usage: bar */
 #include <poll.h>
@@ -15,11 +16,13 @@
 #include "text.h"
 #include "tina.h"
 
-enum { HEIGHT = 24, SIZE = 15, PAD = 10, MAX_SPACES = 32 };
+enum { HEIGHT = 24, SIZE = 15, PAD = 10, MAX_SPACES = 32, REACH = 24 };
 /* RGBA words, red in the low byte: the terminal's palette. */
 enum { BACKGROUND = 0xff262626, FOREGROUND = 0xffd7e3e8, ACCENT = 0xff5cd4f2, QUIET = 0xff77736c };
 
 static uint32_t width = 640, height = HEIGHT, *pixels;
+/* The screen's scale in thousandths (RESIZE's), for a finger's reach in CSS pixels. */
+static uint32_t scale = 1000;
 static tina_window window;
 static char clock_format[128] = "%a %d %b %H:%M", shown[1024];
 /* cher's state: the workspaces with windows, the shown one, the frames a second. */
@@ -120,14 +123,18 @@ static void tell(const char *command) {
   if (pid > 0) kill(pid, SIGUSR1);
 }
 
-static void click(int x) {
+/* A press at x: the workspace under it, or a finger's (contact above 0) nearest within its reach. */
+static void click(int x, int finger) {
+  const int reach = finger ? REACH * (int)scale / 1000 : 0;
+  int chosen = -1, nearest = reach + 1;
+  for (int i = 0; i < space_count; ++i) {
+    const int away = x < space_left[i] ? space_left[i] - x : x >= space_right[i] ? x - space_right[i] + 1 : 0;
+    if (away < nearest) chosen = i, nearest = away;
+  }
+  if (chosen < 0) return;
   char command[32];
-  for (int i = 0; i < space_count; ++i)
-    if (x >= space_left[i] && x < space_right[i]) {
-      snprintf(command, sizeof(command), "workspace %d", spaces[i]);
-      tell(command);
-      return;
-    }
+  snprintf(command, sizeof(command), "workspace %d", spaces[chosen]);
+  tell(command);
 }
 
 int main(void) {
@@ -145,8 +152,11 @@ int main(void) {
     for (int i = 0; i < got; ++i) {
       if (records[i].type == DOLLY_ARETHA_CLOSE) return 0;
       /* The width asked; its height its own. */
-      if (records[i].type == DOLLY_ARETHA_RESIZE && records[i].x > 0) resize((uint32_t)records[i].x, HEIGHT);
-      if (records[i].type == DOLLY_ARETHA_POINTER && records[i].action == DOLLY_ARETHA_PRESS) click(records[i].x);
+      if (records[i].type == DOLLY_ARETHA_RESIZE && records[i].x > 0) {
+        if (records[i].a > 0) scale = records[i].a;
+        resize((uint32_t)records[i].x, HEIGHT);
+      }
+      if (records[i].type == DOLLY_ARETHA_POINTER && records[i].action == DOLLY_ARETHA_PRESS) click(records[i].x, records[i].a > 0);
     }
   }
   return 0;

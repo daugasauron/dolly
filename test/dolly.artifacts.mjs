@@ -129,6 +129,8 @@ test("the production seed contains only bootstrap and compiler executables, not 
     }
     for (const { file } of hostFiles("headers").filter(entry => entry.name === name && entry.file.startsWith("host/"))) {
       assert.equal(files.has(`/usr/include/dolly/${basename(file)}`), !image, file);
+      // The libc's source tree holds the same, and threads@0's, whose client cc -pthread links.
+      assert.equal(files.has(`/usr/src/libc/dolly-include/dolly/${basename(file)}`), !image || name === "threads", file);
     }
     if (hostFiles("client").some(entry => entry.name === name)) {
       assert.equal(list.includes(` /usr/lib/dolly/process/libdolly-${name}.a `), !image, name);
@@ -356,6 +358,7 @@ test("system snapshots are sealed to their visible recipe chain", async () => {
     ["libdolly-display", "/usr/lib/dolly/process/libdolly-display.a"],
     ["libdolly-download", "/usr/lib/dolly/process/libdolly-download.a"],
     ["libdolly-gpu", "/usr/lib/dolly/process/libdolly-gpu.a"],
+    ["libdolly-http", "/usr/lib/dolly/process/libdolly-http.a"],
     ["libdolly-input", "/usr/lib/dolly/process/libdolly-input.a"],
     ["libdolly-microphone", "/usr/lib/dolly/process/libdolly-microphone.a"],
     ["libdolly-nena", "/usr/lib/dolly/process/libdolly-nena.a"],
@@ -372,7 +375,7 @@ test("system snapshots are sealed to their visible recipe chain", async () => {
     ["ps", "/bin/ps"],
     ["session-recover", "/usr/bin/session-recover"],
     ["stack-wrap", "/usr/bin/stack-wrap"],
-    ["system", "/usr/lib/libdisplay.so"],
+    ["system", "/bin/cc"],
     ["system-build", "/bin/slop"],
     ["system-tools", "/usr/bin/git"],
     ["transfer", "/bin/download"],
