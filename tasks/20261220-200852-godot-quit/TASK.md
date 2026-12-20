@@ -1,6 +1,6 @@
 # Godot's editor sometimes takes no Ctrl+Q after running a game, and draws nothing (godot-gpu flaky)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 990
 - TAGS: bug,tests,gpu,godot,0.1.11
 
@@ -43,3 +43,9 @@ project before exiting the editor?" (editor_node.cpp, SCENE_QUIT), which takes e
 Ctrl+Q. Each browser hit it mostly right after the other browser's run (cold timing). Fix: the
 quit loop alternates Ctrl+Q and Enter (Stop & Quit). Editor step looped: 3 sequences of 8+8,
 all passed, Enter needed in about half the rounds. Next: 10 full runs alone (both browsers each).
+
+## Closed (21 December 2026, 08:36)
+
+Fixed by 68c0526ff (merged into round/21, be660c376). godot-gpu-browser.mjs passed 10 of 10 alone
+(unit round21d on b20bd48eb, 07:42 to 08:33), each run Chromium then Firefox, the order that
+exposed it; before that the editor step looped 48 of 48 (3 sequences of 8 per browser).

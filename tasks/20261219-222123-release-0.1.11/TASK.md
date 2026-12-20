@@ -135,3 +135,7 @@ rc0111-chain8 after it. Candidate about 13:30.
 08:05: Codex: a fresh checkout cannot stage zig-llvm's Emscripten headers (nothing provisions
 .cache/emscripten since build.sh dropped emsdk). Not a 0.1.11 gate: every release publishes the
 input (byte-identical, dist/static); fix in the next core round (tasks/20261221-081849-zig-emscripten-headers-fresh-checkout).
+
+08:36: round21d: godot-gpu 10 of 10 (each Chromium then Firefox); npm-browser with the old
+dolly-build fails on its new check ("add installs the terminal for the display@0 the recipe
+declares"), so the regression catches the bug; npm-browser 10x with the fix now.
