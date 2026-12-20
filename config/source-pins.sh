@@ -4,8 +4,8 @@
 
 # The seed's compiler and Clang's resource headers, as the llvm-cc image built
 # them from DOLLY_LLVM_COMMIT (demos/llvm/pin-seed-compiler.mjs writes both lines).
-DOLLY_SEED_COMPILER_URL='https://github.com/daugasauron/dolly/releases/download/v0.1.11/dolly-seed-compiler-00cecafdc58791d112aa9f9595c8bf14d9db01a742bd268f1940c8384a14b997.tar'
-DOLLY_SEED_COMPILER_SHA256=00cecafdc58791d112aa9f9595c8bf14d9db01a742bd268f1940c8384a14b997
+DOLLY_SEED_COMPILER_URL='https://github.com/daugasauron/dolly/releases/download/v0.1.11/dolly-seed-compiler-8ea806df238985dc87ee7d2fbd642af29d7791868383667ec8f55e932f4d7913.tar'
+DOLLY_SEED_COMPILER_SHA256=8ea806df238985dc87ee7d2fbd642af29d7791868383667ec8f55e932f4d7913
 # The kernel the kernel image built with that compiler (scripts/pin-seed-kernel.mjs writes both lines).
 DOLLY_SEED_KERNEL_URL='https://github.com/daugasauron/dolly/releases/download/v0.1.11/dolly-seed-kernel-d557fa4fdf189ad9022d66ed7d639c629053722969cafa3660583508e02a8c5a.wasm'
 DOLLY_SEED_KERNEL_SHA256=d557fa4fdf189ad9022d66ed7d639c629053722969cafa3660583508e02a8c5a
