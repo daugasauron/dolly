@@ -99,3 +99,7 @@ candidate is served on 9045 meanwhile (its checklist stopped on the PEM strings,
 
 18:27: d8 out of 0.1.11 (the owner: Chromium is paused). Round 21 was stopped in its first images
 stage and restarted on f3a360f45 (the images it had built are kept); rc0111-chain5 restarted.
+
+21:53: round 21's first run: images passed in 180 min (21:30); the compiler stage pinned the
+compiler, Go and Rust seeds the round built under the new contract (93740278c; the kernel seed was
+the batch's already). The second run, from those seeds, started at 21:30.
