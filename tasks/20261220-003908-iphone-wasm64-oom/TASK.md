@@ -183,3 +183,15 @@ change needs no rebuild. Done (56c96cebe): the iPhone values are `scarceMemory` 
 host/runtime/runtime.mjs, which the page loads itself (module.json "host"), so a reload takes a
 change; the Worker side gets them in the runtime's configuration (builds too, site/image-builder.mjs);
 an embedding sets its own with boot()'s `memory`; site/route.mjs reads no query.
+
+13:05: the targeted build in night-1201, branch round/21 = main (4465d97a3, round 20 in) + this batch
+(2da80fa6e): build:runtime stopped at the seed compiler, stamped for the old process contract; the
+batch only adds (DOLLY_PROCESS_MEMORY_LIMIT, three supervisor exports), so the compiler is restamped
+(scripts/restamp-seed-compiler.mjs) and the Go seed (seed-archive.mjs restamp DOLLY_GO_SEED), and
+others as pinning names them. The runtime built (the kernel's C compiles), generated files committed
+(2bad2525d); pinning and the images default and system run (unit iphone-targeted3). The core round
+then builds llvm-cc and the seeds under the new contracts and pins them: a second run from those
+seeds confirms the fixed point, as in round 20.
+Also on the branch: the release checklist's secrets check takes a PEM block for a key only with a
+base64 body (d04c45269): round 20's candidate checklist stopped on Ladybird LibCrypto's PEM strings
+in ladybird-libs; Go's listed keys are still found, Godot's three string-table entries dropped.
