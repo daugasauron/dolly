@@ -77,12 +77,13 @@ export function validateProcessInterface(contract, process, digest) {
   return memory;
 }
 
-// Makes `bytes`, a module that imports env.memory as a shared memory, import it unshared, in place:
-// the flags of the import's limits lose the shared bit. A program without threads runs in one
+// Makes `bytes`, a module that imports MODULE.FIELD (env.memory: a program's, a library's;
+// process.memory: the gate's) as a shared memory, import it unshared, in place: the flags of the
+// import's limits lose the shared bit. A program without threads runs in one
 // Worker, so nothing else reads its memory, and an unshared memory reserves nothing of the
 // browser's room for shared memories; its atomic instructions are valid on either (a wait traps,
 // which libc's futex does not make without threads). The libraries dso@0 loads into it get the same.
-export function unshareMemoryImport(bytes) {
+export function unshareMemoryImport(bytes, wantedModule = "env", wantedField = "memory") {
   const copy = bytes;
   let at = 8;
   const unsigned = () => {
@@ -99,7 +100,7 @@ export function unshareMemoryImport(bytes) {
     if (id === 2) {
       for (let count = unsigned(); count > 0; count--) {
         const module = name(), field = name(), kind = copy[at++];
-        if (kind === 2 && module === "env" && field === "memory") {
+        if (kind === 2 && module === wantedModule && field === wantedField) {
           if ((copy[at] & 2) === 0) throw new TypeError("the module's memory is not shared");
           copy[at] &= ~2;
           return copy;
@@ -114,5 +115,5 @@ export function unshareMemoryImport(bytes) {
     }
     at = end;
   }
-  throw new TypeError("the module imports no env.memory");
+  throw new TypeError(`the module imports no ${wantedModule}.${wantedField}`);
 }
