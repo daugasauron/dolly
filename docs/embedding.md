@@ -44,6 +44,12 @@ npm install @daugasauron/dolly-host-gpu @daugasauron/dolly-host-microphone @daug
 | `files` | `{ "/path": text or bytes }` written before the program starts |
 | `site` | A site serving Dolly's own pages (sessions, docs) |
 | `session` | A saved session to open ([sessions](sessions.md)) |
+| `memory` | `{ kernel, threads }`: the kernel's memory, and the address limit processes start with, which ceils a threaded program's shared memory; bytes, or `"4G"`, `"512M"` ([processes](process-model.md)) |
+
+Where the browser gives shared memories little room (WebKit on iOS), the
+kernel takes 4 GiB and processes start with a 512 MiB limit unless `memory`
+sets them (`scarceMemory` in [`host/runtime/runtime.mjs`](../host/runtime/runtime.mjs),
+which a reload takes); elsewhere the kernel takes 16 GiB and nothing limits processes.
 
 The page chooses the modules and the policy before anything of the image runs
 ([`page/browser.mjs`](../page/browser.mjs)). The guest's requests need

@@ -71,8 +71,8 @@ function element(tag, properties, attributes = {}) {
 // written over the restored image before its ENTRY starts. `site`, given, is the
 // root of the routes a module may link to (session/, sessions/, docs/). It
 // resolves to the page's API (window.__dolly on the site) once the image's ENTRY runs.
-export function boot(mount, { images, image, modules, site, http = {}, files = {}, session } = {}) {
-  return run(mount, { images, modules, site, http }, async registry => {
+export function boot(mount, { images, image, modules, site, http = {}, files = {}, session, memory } = {}) {
+  return run(mount, { images, modules, site, http, memory }, async registry => {
     // A saved session restores its image as it was saved, as the module that
     // keeps sessions selects it: files are for a fresh start.
     const selected = session === undefined ? null : await registry.selectBoot({ image, loadSession: true, session });
@@ -116,7 +116,7 @@ async function switchesOthers(value) {
 // - message(message): each message of the Worker;
 // - running(host, network): the context host modules' entryStarted is given
 //   beside `image`, and members of the page's handle.
-export async function run(mount, { images, records, modules, site, http, imageBuilder }, route) {
+export async function run(mount, { images, records, modules, site, http, imageBuilder, memory }, route) {
   // Adopted once, which a page's style-src without 'unsafe-inline' allows.
   if (!document.adoptedStyleSheets.includes(pageStyle)) document.adoptedStyleSheets = [...document.adoptedStyleSheets, pageStyle];
   const canvas = element("canvas", { id: "display", hidden: true }, { "aria-label": "Dolly sandbox framebuffer" });
@@ -215,7 +215,7 @@ export async function run(mount, { images, records, modules, site, http, imageBu
     serveNetworkFetches(network, runtimeWorker);
     host = await registry.createHost("browser", selected.enabled ?? selected.required, {
       send: (message, transfers = []) => runtimeWorker.postMessage(message, transfers),
-      resources: { mount, canvas, keyboard, applicationBase: imageBase, site: site && new URL(site), imageBuilder, imageDefinition,
+      resources: { mount, canvas, keyboard, applicationBase: imageBase, site: site && new URL(site), imageBuilder, imageDefinition, memory,
         network, claimsKey: network.claimsKey, showStatus, fatal, indicators: { hold: holdIndicators, show: showIndicators, corner: name => indicatorCorner(mount, name) } },
       configuration: selected.configuration,
     });

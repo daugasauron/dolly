@@ -2,7 +2,7 @@ import { DOLLY_PROCESS_ABI_DIGEST } from "./generated.mjs";
 import { DOLLY_ERRNO } from "./process-constants.mjs";
 import { callFields, callFieldsOffset, controlBytes, controlWord } from "./process-control.mjs";
 import { exportFunctionsByTable, exportIndex, ownTableEntries, parseWasmInterface } from "./wasm-interface.mjs";
-import { libcStamp, validateProcessInterface } from "./process-abi.mjs";
+import { libcStamp, unshareMemoryImport, validateProcessInterface } from "./process-abi.mjs";
 import { executableHostRequirements, checkHostAbi } from "../host/requirements.mjs";
 import {
   DOLLY_PROCESS_EXEC, DOLLY_PROCESS_EXIT, DOLLY_PROCESS_PACKET_LIMIT as packetLimit,
@@ -514,6 +514,8 @@ export class DollyProcessSupervisor {
         bytes.buffer.transfer(0);
         bytes = byTable.bytes;
       }
+      // A program without threads imports an unshared memory (process-worker.mjs processMemory).
+      if (!threaded) unshareMemoryImport(bytes);
       module = bytes.byteLength >= heldModuleBytes ? await compileHeld(bytes, this.pageWorker) : await WebAssembly.compile(bytes);
       processInterface = { imports: parsed.imports, exports: exportIndex(parsed.exports, byTable?.slots, entries),
         castEmulationParameters: parsed.castEmulationParameters, libc };
@@ -630,8 +632,21 @@ export class DollyProcessSupervisor {
     }
   }
 
+  // The memory a process's program gets: from its declared initial size up to its declared
+  // maximum, no further than the process's address limit (RLIMIT_AS, the kernel's: the page's
+  // default, or what the program or its parent set), though never below the initial size.
+  #memory(process, { initial, maximum }) {
+    const limit = this.kernel.dolly_process_memory_limit(process.pid);
+    if (limit < 0n) throw new Error(`kernel refused the memory limit of process ${process.pid} (${limit})`);
+    const pages = limit / 65536n, capped = pages < maximum ? pages : maximum;
+    return { initial, maximum: capped > initial ? capped : initial };
+  }
+
   #start(process, compiled, local) {
-    const { memoryRequirements, processInterface, threaded, largeStack } = compiled;
+    const { processInterface, threaded, largeStack } = compiled;
+    const memoryRequirements = this.#memory(process, compiled.memoryRequirements);
+    // Shared, the ceiling is reserved of the browser's room at once; unshared, it grows as used.
+    this.kernel.dolly_process_memory_ceiling(process.pid, memoryRequirements.maximum * 65536n, threaded ? 1 : 0);
     Object.assign(process, { memoryRequirements, memoryBytes: Number(memoryRequirements.initial) * 65536,
       compiled, processInterface, threaded, largeStack, local, memoryInUse: Number(memoryRequirements.initial) * 65536 });
     if (threaded) {

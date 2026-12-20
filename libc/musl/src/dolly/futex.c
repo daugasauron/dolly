@@ -23,6 +23,20 @@ weak volatile void *volatile *__dolly_waiting_slot(void);
 weak int __dolly_threads_ending(void);
 weak _Noreturn void __dolly_await_end(void);
 
+/* A program without threads: nothing else can change the word, so a wait sleeps
+ * out its timeout, or until a signal, where the word still holds the value. Its
+ * memory is unshared, where an atomic wait traps. */
+static long sleep_alone(volatile int *address, int value, const struct timespec *timeout)
+{
+	if (*address != value) return -EAGAIN;
+	const struct timespec forever = {INT_MAX, 0};
+	for (;;) {
+		const long slept = __dolly_sys_clock_nanosleep(CLOCK_MONOTONIC, 0, (long)(timeout ? timeout : &forever), 0);
+		if (slept != 0) return slept;
+		if (timeout) return -ETIMEDOUT;
+	}
+}
+
 static long wait(volatile int *address, int value, const struct timespec *timeout)
 {
 	int64_t nanoseconds = -1;
@@ -31,8 +45,9 @@ static long wait(volatile int *address, int value, const struct timespec *timeou
 		nanoseconds = timeout->tv_sec >= INT64_MAX / 1000000000 ? INT64_MAX
 			: timeout->tv_sec * 1000000000 + timeout->tv_nsec;
 	}
+	if (!__dolly_waiting_slot) return sleep_alone(address, value, timeout);
 	if (__dolly_dso_wait) return __dolly_dso_wait(address, value, nanoseconds);
-	volatile void *volatile *slot = __dolly_waiting_slot ? __dolly_waiting_slot() : NULL;
+	volatile void *volatile *slot = __dolly_waiting_slot();
 	if (slot) *slot = address;
 	const int result = slot && __dolly_threads_ending() ? 0
 		: __builtin_wasm_memory_atomic_wait32((int *)address, value, nanoseconds);

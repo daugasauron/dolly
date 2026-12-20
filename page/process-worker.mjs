@@ -86,10 +86,11 @@ let threadResult;
 let ending = null;
 const ended = how => { ending = how; return deferredResult; };
 let instance;
-// The heap's break of a threaded program, whose memory takes its maximum as it starts: the
-// memory it uses, as its dolly_heap_break export locates it (abi/dolly-process-0.wat). Only the
-// process's first Worker reads it; its threads' Workers call nothing of the program but their entry.
-let heapBreak = null;
+// Where the program's heap break lies, the memory it uses, as its dolly_heap_break export locates
+// it (abi/dolly-process-0.wat): a threaded program's memory takes its maximum as it starts, and
+// libc's sbrk grows any other's ahead of it. Only the process's first Worker reads it; its threads'
+// Workers call nothing of the program but their entry.
+let heapBreakAddress = 0;
 let memory, gate;
 // Host modules the executable records that are served in this Worker, without
 // entering the kernel (configuration.local: the loader and FFI of dso@0).
@@ -128,6 +129,13 @@ function reportThreadFinished() {
 async function processMemory() {
   if (configuration.port) return threadMemory(configuration.port);
   const { initial } = configuration.memory;
+  // A program without threads has an unshared memory, which no other Worker reads: it reserves
+  // nothing of the browser's room for shared memories (16 GiB in all on iOS) and grows as it is
+  // used, which WebKit does by copying it (libc's sbrk grows ahead to keep that rare). The
+  // supervisor gave its module that import (unshareMemoryImport).
+  if (!configuration.threaded) {
+    return new WebAssembly.Memory({ initial, maximum: configuration.memory.maximum, address: "i64" });
+  }
   // A threaded program's memory takes its maximum here and never grows: Chrome
   // checks a copy, fill or atomic access of a shared memory against each
   // thread's own record of its size, which another thread's growth updates
@@ -291,8 +299,11 @@ function call(operation, requestAddressValue, requestSizeValue,
   if (request.size > DOLLY_PROCESS_PACKET_LIMIT || response.size > DOLLY_PROCESS_PACKET_LIMIT) {
     return -BigInt(DOLLY_ERRNO.E2BIG);
   }
-  // The memory the process uses: its memory's size, or a threaded program's break.
-  const memoryBytes = heapBreak ? Math.min(Number(Atomics.load(heapBreak, 0)), memory.buffer.byteLength)
+  // The memory the process uses: its program's break where it exports it (libc's sbrk grows the
+  // memory ahead of it), else its memory's size. An unshared memory's buffer is a new one after it
+  // grows, so the break is read through a view of the buffer as it is now.
+  const memoryBytes = heapBreakAddress
+    ? Math.min(Number(Atomics.load(new BigUint64Array(memory.buffer, heapBreakAddress, 1), 0)), memory.buffer.byteLength)
     : memory.buffer.byteLength;
   // A new thread's Worker gets the memory from this one, over a channel the
   // supervisor hands it without opening.
@@ -406,10 +417,10 @@ try {
   if (typeof instance.exports._start !== "function") {
     throw new TypeError("Dolly process does not export _start");
   }
-  if (configuration.threaded && !configuration.port && typeof instance.exports.dolly_heap_break === "function") {
+  if (!configuration.port && typeof instance.exports.dolly_heap_break === "function") {
     const address = Number(instance.exports.dolly_heap_break());
-    if (Number.isSafeInteger(address) && address % 8 === 0 && address + 8 <= memory.buffer.byteLength) {
-      heapBreak = new BigUint64Array(memory.buffer, address, 1);
+    if (Number.isSafeInteger(address) && address > 0 && address % 8 === 0 && address + 8 <= memory.buffer.byteLength) {
+      heapBreakAddress = address;
     }
   }
   localModules = await Promise.all(configuration.local.map(async ({ bundle, configuration: options }) => {
