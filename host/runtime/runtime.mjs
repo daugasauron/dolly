@@ -36,16 +36,17 @@ function handOverTimeZone(kernel, memory) {
 
 // The kernel's memory: 64 MiB at first, up to its import's 16 GiB.
 const page = 65536n, kernelInitialPages = 1024n, kernelMaximumBytes = 262144n * page;
-// Where the browser cannot reserve the kernel's 16 GiB (WebKit on iOS gives shared memories 16 GiB in
-// all), the kernel takes this unless the page set its own, and a process the host spawns starts with
-// this address limit, the ceiling of a threaded program's shared memory: the rest of the room stays
-// for programs, and each gives its share back when it ends. Elsewhere nothing changes.
-const scarceKernelBytes = 4n << 30n, scarceProcessLimit = 512n << 20n;
+// Where the browser cannot reserve the kernel's 16 GiB (WebKit on iOS, every iPhone browser, gives
+// shared memories 16 GiB in all), the memory the page gives unless boot() sets its own: the kernel's,
+// and the address limit a process the host spawns starts with, the ceiling of a threaded program's
+// shared memory. The rest of the room stays for programs, and each gives its share back when it
+// ends. Elsewhere nothing changes. Read by this file's page side: a page reloaded takes a change.
+const scarceMemory = { kernel: "4G", threads: "512M" };
 // No address limit: UINT64_MAX, as an i64 argument.
 const unlimited = -1n;
 
-// The page's memory settings: boot()'s `memory`, a route's ?kernel-memory= and ?thread-memory=
-// (site/route.mjs). `kernel`, the most the kernel's memory may have; `threads`, the address limit
+// The page's memory settings: boot()'s `memory`, or scarceMemory. `kernel`, the most the kernel's
+// memory may have; `threads`, the address limit
 // (RLIMIT_AS) a process the host spawns starts with, which ceils a threaded program's shared memory
 // and which a program raises or lowers for itself and its children (prlimit). Each in bytes, or with
 // a K, M or G suffix (of 1024); either may be left out.
@@ -69,14 +70,14 @@ export function memorySettings({ kernel, threads } = {}) {
 // scarce where the browser cannot reserve the kernel's 16 GiB; elsewhere that is the kernel's
 // memory, as it always was, unless the page set another size (a 16 GiB tried and dropped is the
 // browser's again once this Worker's heap is collected). The page's settings win; where it set
-// none, scarce memory takes the scarce defaults.
-function kernelMemory({ kernel, threads } = {}) {
+// none, scarce memory takes `scarce`, the page side's scarceMemory.
+function kernelMemory({ kernel, threads, scarce: defaults }) {
   const shared = bytes => new WebAssembly.Memory({ initial: kernelInitialPages, maximum: bytes / page, shared: true, address: "i64" });
   let whole;
   try { whole = shared(kernelMaximumBytes); } catch (error) { if (!(error instanceof RangeError)) throw error; }
-  const scarce = !whole, limit = threads ?? (scarce ? scarceProcessLimit : unlimited);
+  const scarce = !whole, limit = threads ?? (scarce ? defaults.threads : unlimited);
   if (whole && (kernel === undefined || kernel === kernelMaximumBytes)) return { memory: whole, maximum: kernelMaximumBytes, limit, scarce };
-  const maximum = kernel ?? scarceKernelBytes;
+  const maximum = kernel ?? defaults.kernel;
   try { return { memory: shared(maximum), maximum, limit, scarce }; }
   catch (error) {
     throw error instanceof RangeError ? new Error(`the browser refused the kernel ${maximum >> 20n} MiB of shared memory`) : error;
@@ -190,7 +191,7 @@ export function browser({ ask, send, memory }) {
       },
     },
     // The page's memory settings, for the Worker side (worker below).
-    configuration: { memory: memorySettings(memory) },
+    configuration: { memory: { ...memorySettings(memory), scarce: memorySettings(scarceMemory) } },
     dispose() {
       grower?.terminate();
       for (const worker of workers.values()) worker.terminate();

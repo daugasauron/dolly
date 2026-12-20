@@ -48,8 +48,8 @@ npm install @daugasauron/dolly-host-gpu @daugasauron/dolly-host-microphone @daug
 
 Where the browser gives shared memories little room (WebKit on iOS), the
 kernel takes 4 GiB and processes start with a 512 MiB limit unless `memory`
-sets them; elsewhere the kernel takes 16 GiB and nothing limits processes. A
-route of the site takes them from its address: `?kernel-memory=2G&thread-memory=256M`.
+sets them (`scarceMemory` in [`host/runtime/runtime.mjs`](../host/runtime/runtime.mjs),
+which a reload takes); elsewhere the kernel takes 16 GiB and nothing limits processes.
 
 The page chooses the modules and the policy before anything of the image runs
 ([`page/browser.mjs`](../page/browser.mjs)). The guest's requests need

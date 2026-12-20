@@ -1,10 +1,10 @@
 // The memory a page gives (host/runtime/runtime.mjs memorySettings): where it sets none, the kernel
 // takes its 16 GiB and nothing limits a process, as always; as an iPhone (webkit), whose browser
 // cannot give the kernel 16 GiB, the kernel takes 4 GiB, processes start with a 512 MiB limit, and
-// /proc/memory shows the room for shared memories, 16 GiB less WebKit's slide. A route's ?kernel-memory= and
-// ?thread-memory= reach the kernel (/proc/memory) and the address limit (RLIMIT_AS) processes start
-// with; prlimit runs a command with another, which its children inherit; a program without threads
-// has an unshared memory, whose ceiling reserves nothing.
+// /proc/memory shows the room for shared memories, 16 GiB less WebKit's slide. boot()'s `memory`
+// reaches the kernel (/proc/memory) and the address limit (RLIMIT_AS) processes start with; prlimit
+// runs a command with another, which its children inherit; a program without threads has an
+// unshared memory, whose ceiling reserves nothing.
 // Usage: node test/memory-browser.mjs [chromium|firefox|webkit ...] (webkit: as an iPhone, test/browser.mjs)
 import assert from "node:assert/strict";
 import { browserTest } from "./browser.mjs";
@@ -15,14 +15,30 @@ const defaults = {
   roomy: ["$1 == \"kernel\" && $3 == 17179869184", "$1 == \"limit\" && $2 == \"18446744073709551615\"",
     "$1 == \"shared\" && $2 == 0 && $3 == 17179869184"],
 };
-await browserTest("memory", { image: "default" }, async ({ name, open }) => {
+// A page of one's own that sets the memory (docs/embedding.md), its script a file.
+const embedding = `<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,">
+<main id="dolly" style="position:fixed;inset:0"></main><script type="module" src="/memory-embed.mjs"></script>`;
+const embeddingScript = `import { boot } from "/page/browser.mjs";
+const modules = ["runtime", "display", "download", "input", "packages", "snapshot", "upload"].map(name => new URL("/host/" + name + "/module.json", location.href).href);
+globalThis.__dolly = await boot(document.querySelector("#dolly"), { images: new URL("/", location.href).href, image: "default",
+  modules, memory: { kernel: "2G", threads: "256M" } });`;
+async function handle(request, response, path, headers) {
+  const [type, body] = { "/memory-embed": ["text/html", embedding], "/memory-embed.mjs": ["text/javascript", embeddingScript] }[path] ?? [];
+  if (body) response.writeHead(200, { ...headers, "content-type": type }).end(body);
+  return body !== undefined;
+}
+
+await browserTest("memory", { image: "default", server: { handle } }, async ({ name, open }) => {
   const plain = await open();
   for (const line of defaults[name === "webkit" ? "scarce" : "roomy"]) {
     assert.equal(await plain.submit(`awk '${line} { found = 1 } END { exit !found }' /proc/memory`), 0, line);
   }
   await plain.page.close();
 
-  const { submit } = await open({ path: "/default/?kernel-memory=2G&thread-memory=256M" });
+  // boot() resolves to the handle after the page says it is ready.
+  const { page, submit } = await open({ path: "/memory-embed", prompt: null });
+  await page.waitForFunction(() => globalThis.__dolly);
+  await page.evaluate(() => __dolly.waitForInteractiveTerminal(/\$\s*$/, "shell"));
   for (const [command, why] of [
     ["grep -qx 'kernel [0-9]* 2147483648' /proc/memory", "the kernel's ceiling"],
     ["grep -qx 'limit 268435456' /proc/memory", "the limit processes start with"],
