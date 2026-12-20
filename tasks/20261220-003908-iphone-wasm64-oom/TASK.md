@@ -184,7 +184,7 @@ host/runtime/runtime.mjs, which the page loads itself (module.json "host"), so a
 change; the Worker side gets them in the runtime's configuration (builds too, site/image-builder.mjs);
 an embedding sets its own with boot()'s `memory`; site/route.mjs reads no query.
 
-13:05: the targeted build in night-1201, branch round/21 = main (4465d97a3, round 20 in) + this batch
+13:04: the targeted build in night-1201, branch round/21 = main (4465d97a3, round 20 in) + this batch
 (2da80fa6e): build:runtime stopped at the seed compiler, stamped for the old process contract; the
 batch only adds (DOLLY_PROCESS_MEMORY_LIMIT, three supervisor exports), so the compiler is restamped
 (scripts/restamp-seed-compiler.mjs) and the Go seed (seed-archive.mjs restamp DOLLY_GO_SEED), and
