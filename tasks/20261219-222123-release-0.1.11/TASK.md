@@ -78,3 +78,8 @@ pi-desktop ("the System Monitor opened by Pi's desktop tool" timed out), which r
 WebKit memory experiments for the iPhone task; it passed in round20c and 20d. Stopped round20e;
 pi-desktop runs 10 times alone; on 10 of 10, round20f runs the suites and gpu stages on caac40a82
 (round20e's seed..lint records are of the same commit), then the candidate chain.
+
+11:08: the owner: 0.1.11 waits for the iPhone fix (tasks/20261220-003908-iphone-wasm64-oom), done
+properly in the core: configurable kernel and threaded-program memory, unshared memory for programs
+without threads, a real RLIMIT_AS, the budget in /proc/memory. Round 20 (round20f) still goes into
+main as the verified base; 0.1.11's release round follows that batch's core round.

@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 940
-- TAGS: browser,mobile,memory,bug
+- TAGS: browser,mobile,memory,bug,0.1.11
 
 The owner, 20 December 2026 09:37: a new iPhone OS (27.3 or so) adds 64-bit WebAssembly, which should
 let Dolly run on the iPhone. Tested there: it gets further (faster), then gets stuck at an
