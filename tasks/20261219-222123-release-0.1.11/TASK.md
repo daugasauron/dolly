@@ -112,3 +112,8 @@ gpu next, then rc0111-chain5.
 (fixed, 6ace0bbb6), gpu only godot-gpu in Firefox (tasks/20261220-200852-godot-quit: the editor's
 hang after its game, flaky since round 16e; the owner: no flaky tests). Next: its cause and fix,
 both 10x, then the round again from seed (images reused) and the candidate.
+
+07:32 (21 December): both failures fixed and merged into round/21 (be660c376): boundary-browser
+(6ace0bbb6) and godot-gpu's editor quit (68c0526ff, tasks/20261220-200852-godot-quit). Unit
+round21c: each 10 times alone, then round 21 from seed (images reused) and its verdict;
+rc0111-chain7 packages, checks and serves the candidate after it.
