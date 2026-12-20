@@ -226,3 +226,15 @@ run (unit iphone-tests).
 14:28: the six tests over the batch's paths 10 of 10 each in Chrome and Firefox (memory, process,
 threads, dso, process-memory, core). Round 21, 0.1.11's release round, started on c4f144259 (round/21
 = main + this batch).
+
+17:30: the owner will test on the phone over the local network before releasing (tomorrow at the
+earliest). Safari isolates a page only in a secure context, so the candidate is served over HTTPS on
+the LAN: work/lan-https (not in the repo) holds a local CA ("Dolly local test CA (uber)", its key
+only there) and a certificate for 192.168.1.157 and uber.local; unit dolly-lan-https runs proxy.mjs:
+https://192.168.1.157:9443/ forwards to the candidate on 127.0.0.1:9045 (headers kept: COOP, COEP),
+and http://192.168.1.157:9444/dolly-lan-ca.crt serves the CA certificate. Checked from this machine
+(200, isolation headers). Not checked from another device: ufw is active and dolly-vm sits behind
+NAT. For the owner: `sudo ufw allow from 192.168.1.0/24 to any port 9443,9444 proto tcp`; on the
+iPhone, open the CA link, install the profile (Settings > General > VPN & Device Management), turn
+on full trust (Settings > General > About > Certificate Trust Settings), then open
+https://192.168.1.157:9443/v0.1.11/ once the 0.1.11 candidate is served; remove the profile after.
