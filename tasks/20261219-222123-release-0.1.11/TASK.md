@@ -131,3 +131,7 @@ tested include-terminal.patch goes into Donna after the verdict) and Donna's con
 (godot-gpu run 1 had passed) stopped for unit round21d: godot-gpu 10x, npm-browser once with the old
 dolly-build (its new check should fail it), npm-browser 10x, then the round and its verdict;
 rc0111-chain8 after it. Candidate about 13:30.
+
+08:05: Codex: a fresh checkout cannot stage zig-llvm's Emscripten headers (nothing provisions
+.cache/emscripten since build.sh dropped emsdk). Not a 0.1.11 gate: every release publishes the
+input (byte-identical, dist/static); fix in the next core round (tasks/20261221-081849-zig-emscripten-headers-fresh-checkout).
