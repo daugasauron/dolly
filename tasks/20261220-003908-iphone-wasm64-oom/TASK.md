@@ -227,7 +227,7 @@ run (unit iphone-tests).
 threads, dso, process-memory, core). Round 21, 0.1.11's release round, started on c4f144259 (round/21
 = main + this batch).
 
-17:30: the owner will test on the phone over the local network before releasing (tomorrow at the
+17:28: the owner will test on the phone over the local network before releasing (tomorrow at the
 earliest). Safari isolates a page only in a secure context, so the candidate is served over HTTPS on
 the LAN: work/lan-https (not in the repo) holds a local CA ("Dolly local test CA (uber)", its key
 only there) and a certificate for 192.168.1.157 and uber.local; unit dolly-lan-https runs proxy.mjs:
