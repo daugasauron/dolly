@@ -38,7 +38,7 @@ to this table.
 
 | Module | Channel | Authority |
 | --- | --- | --- |
-| `runtime@0` | memory, clocks, entropy, boot text, build inputs | Grow kernel memory to its maximum; the clocks; the browser's time-zone name (`TZ`, 64 bytes); 64 KiB of entropy a call; process Workers, made by the page from `blob:` URLs only. Local sockets and pseudo-terminals stay in kernel memory, between processes only (512 sockets, 32 pseudo-terminals), and grant nothing of the browser: no network |
+| `runtime@0` | memory, clocks, entropy, boot text, build inputs | Grow kernel memory to its maximum, which the page chose (`memory`); the clocks; the browser's time-zone name (`TZ`, 64 bytes); 64 KiB of entropy a call; process Workers, made by the page from `blob:` URLs only, each memory's ceiling the program's declared maximum capped by the kernel's limit for it (a kernel's larger answer changes nothing); where shared memory is scarce, a Worker of the page's own file (`room.mjs`) measures its room once and ends. Local sockets and pseudo-terminals stay in kernel memory, between processes only (512 sockets, 32 pseudo-terminals), and grant nothing of the browser: no network |
 | `http@0` | `dolly_http_dispatch`, 16 slots | The one network edge, under the page's policy ([network](http.md)) |
 | `download@0` | `dolly_download_dispatch` | One file at a time into a Blob; saved only on the user's click; 4 waiting |
 | `html@0` | `dolly_html_dispatch` | One document of 1 MiB in a sandboxed, scriptless popup the page rebuilds from an allowlist of elements; returns the submitted form's fields, 64 KiB |

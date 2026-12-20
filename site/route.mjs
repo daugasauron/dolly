@@ -20,8 +20,12 @@ if (crossOriginIsolated) {
   const json = text => text === undefined ? undefined : JSON.parse(text);
   let bootRoute, options;
   try {
+    // The memory a route's address may set, to try sizes where shared memory is scarce (iOS):
+    // ?kernel-memory=4G&thread-memory=512M (host/runtime/runtime.mjs memorySettings).
+    const query = new URLSearchParams(location.search);
     options = { image, mode, loadSession: loadSession === "true", records: json(imageRecords), images: assets.href, site: assets.href,
-      named: modules?.split(" "), http: { policy: json(httpPolicy), relays: json(httpRelays) } };
+      named: modules?.split(" "), http: { policy: json(httpPolicy), relays: json(httpRelays) },
+      memory: { kernel: query.get("kernel-memory") ?? undefined, threads: query.get("thread-memory") ?? undefined } };
     ({ bootRoute } = await import("./site.mjs"));
   } catch (error) {
     failed(`Dolly failed to load.\n${error instanceof Error ? error.stack ?? error.message : String(error)}`);

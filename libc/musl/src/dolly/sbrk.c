@@ -15,6 +15,19 @@ uintptr_t *__dolly_heap_break(void)
 	return &heap_break;
 }
 
+/* Whether memory holds WANTED bytes, grown where it holds HAVE: by at least
+ * half again where it can, so that a browser that grows a memory by copying
+ * it (WebKit, an unshared memory: a program without threads) copies a program's
+ * memory a few times, not at every allocation; by what WANTED needs where that
+ * does not fit. */
+static int holds(uintptr_t wanted, uintptr_t have)
+{
+	if (wanted <= have) return 1;
+	const size_t needed = (wanted - have + PAGESIZE - 1) / PAGESIZE, ahead = have / 2 / PAGESIZE;
+	return (ahead > needed && __builtin_wasm_memory_grow(0, ahead) != (size_t)-1) ||
+		__builtin_wasm_memory_grow(0, needed) != (size_t)-1;
+}
+
 /* INCREMENT bytes from the break, the first at a multiple of ALIGNMENT. */
 void *__dolly_sbrk_aligned(intptr_t increment, uintptr_t alignment)
 {
@@ -22,8 +35,7 @@ void *__dolly_sbrk_aligned(intptr_t increment, uintptr_t alignment)
 	const uintptr_t old = heap_break, start = (old + alignment - 1) & -alignment, wanted = start + increment;
 	void *result = (void *)-1;
 	const uintptr_t have = __builtin_wasm_memory_size(0) * PAGESIZE;
-	if (increment >= 0 && start >= old && wanted >= start &&
-	    (wanted <= have || __builtin_wasm_memory_grow(0, (wanted - have + PAGESIZE - 1) / PAGESIZE) != (size_t)-1)) {
+	if (increment >= 0 && start >= old && wanted >= start && holds(wanted, have)) {
 		heap_break = wanted;
 		result = (void *)start;
 	}

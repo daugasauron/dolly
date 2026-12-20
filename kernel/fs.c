@@ -398,8 +398,8 @@ static size_t capacity_of(const node *file) {
  * reached, and what malloc holds free below it. */
 static int fits(size_t growth) {
   const size_t used = *dolly_kernel_heap_break() - dolly_kernel_malloc_free();
-  return used <= DOLLY_KERNEL_MEMORY_MAXIMUM - reserve_bytes &&
-      growth <= DOLLY_KERNEL_MEMORY_MAXIMUM - reserve_bytes - used;
+  return used <= dolly_kernel_memory_maximum - reserve_bytes &&
+      growth <= dolly_kernel_memory_maximum - reserve_bytes - used;
 }
 
 static void *reallocate_leaving_reserve(void *bytes, size_t size) {
@@ -1138,9 +1138,9 @@ static void fill_statfs(struct statfs *capacity) {
   memset(capacity, 0, sizeof(*capacity));
   capacity->f_type = 0x01021994; /* TMPFS_MAGIC */
   capacity->f_bsize = capacity->f_frsize = 4096;
-  capacity->f_blocks = DOLLY_KERNEL_MEMORY_MAXIMUM / 4096;
+  capacity->f_blocks = dolly_kernel_memory_maximum / 4096;
   const size_t used = *dolly_kernel_heap_break() - dolly_kernel_malloc_free();
-  capacity->f_bfree = capacity->f_bavail = used < DOLLY_KERNEL_MEMORY_MAXIMUM ? (DOLLY_KERNEL_MEMORY_MAXIMUM - used) / 4096 : 0;
+  capacity->f_bfree = capacity->f_bavail = used < dolly_kernel_memory_maximum ? (dolly_kernel_memory_maximum - used) / 4096 : 0;
   capacity->f_files = capacity->f_ffree = 1 << 20;
   capacity->f_namelen = NAME_MAX;
 }

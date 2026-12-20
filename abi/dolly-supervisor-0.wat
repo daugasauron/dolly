@@ -108,6 +108,21 @@
   ;; (the budget). The kernel shows them in /proc/memory. Zero, or -ESRCH for a
   ;; process it does not know.
   (func $memory (param i32 i64) (result i32) i32.const 0)
+  ;; The memory the page gave, once at boot before the image is restored: the
+  ;; ceiling of the kernel's memory in bytes (at most its import's maximum, a
+  ;; multiple of 64 KiB), the address limit (RLIMIT_AS) a process the host spawns
+  ;; starts with (UINT64_MAX: none; the page sets one where shared memory is
+  ;; scarce), and the browser's room for shared memories, which reserve their
+  ;; ceilings at once (zero: not limited). Zero, or -EINVAL.
+  (func (export "dolly_memory_configure") (param i64 i64 i64) (result i32) i32.const 0)
+  ;; A process's address limit as its program starts, the ceiling of the memory
+  ;; it gets (INT64_MAX: none); -ESRCH for a process the kernel does not know.
+  (func $memory_limit (param i32) (result i64) i64.const 0)
+  ;; The memory the supervisor made a process's program: its ceiling in bytes, and
+  ;; 1 where it is shared (it reserves that ceiling of the browser's room at once)
+  ;; or 0 where it grows as used. The kernel shows them in /proc/memory. Zero, or
+  ;; -ESRCH.
+  (func $memory_ceiling (param i32 i64 i32) (result i32) i32.const 0)
   ;; The terminal mailbox, display or not: six atomic little-endian u32 words
   ;; (kernel/dolly.c mirrors them). Wasm writes result_sequence (incremented and
   ;; notified after each shell result), result_status, foreground_pid and
@@ -154,6 +169,8 @@
   (export "dolly_process_collect" (func $collect))
   (export "dolly_process_parent" (func $parent))
   (export "dolly_process_memory" (func $memory))
+  (export "dolly_process_memory_limit" (func $memory_limit))
+  (export "dolly_process_memory_ceiling" (func $memory_ceiling))
   (export "dolly_terminal_mailbox_address" (func $terminal_mailbox_address))
 
   ;; A device leased per process (gpu@0, audio@0, microphone@0, nena@0): a

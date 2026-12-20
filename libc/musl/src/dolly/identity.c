@@ -148,13 +148,31 @@ long __dolly_sys_uname(long information)
 	return 0;
 }
 
-/* The limits every process has, which nothing can change: the kernel's
- * descriptor and process tables, and the linker's memory ceiling and stack.
- * Setting one to what it is succeeds; any other value is refused. */
+/* The caller's address limit (RLIMIT_AS, and RLIMIT_DATA as the same), the
+ * kernel's: the ceiling of the memory a program it or a child starts gets. Its
+ * hard limit is none: there is no privilege to keep it. */
+static long memory_limit(long pid, const struct rlimit *wanted, struct rlimit *old)
+{
+	if (pid != 0 && pid != __dolly_sys_getpid()) return -EPERM;
+	if (wanted && (wanted->rlim_cur == 0 || wanted->rlim_cur > wanted->rlim_max)) return -EINVAL;
+	const uint64_t limit = wanted ? wanted->rlim_cur : 0;
+	uint64_t previous;
+	const int64_t result = dolly_process_call(DOLLY_PROCESS_MEMORY_LIMIT, wanted ? &limit : NULL,
+		wanted ? sizeof(limit) : 0, &previous, sizeof(previous));
+	if (result < 0) return result;
+	if (result != sizeof(previous)) return -EIO;
+	if (old) *old = (struct rlimit){previous, RLIM_INFINITY};
+	return 0;
+}
+
+/* The other limits every process has, which nothing can change: the kernel's
+ * descriptor and process tables, and the stack. Setting one to what it is
+ * succeeds; any other value is refused. */
 long __dolly_sys_prlimit64(long pid, long resource, long new_limit, long old_limit)
 {
+	if (resource == RLIMIT_AS || resource == RLIMIT_DATA)
+		return memory_limit(pid, (const struct rlimit *)new_limit, (struct rlimit *)old_limit);
 	const rlim_t limit = resource == RLIMIT_NOFILE ? 1024 : resource == RLIMIT_NPROC ? 56
-		: resource == RLIMIT_AS || resource == RLIMIT_DATA ? (rlim_t)16 << 30
 		: resource == RLIMIT_STACK ? (rlim_t)8 << 20 : RLIM_INFINITY;
 	const struct rlimit *wanted = (const struct rlimit *)new_limit;
 	if (wanted && (wanted->rlim_cur != limit || wanted->rlim_max != limit)) return -EPERM;

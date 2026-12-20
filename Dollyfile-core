@@ -33,6 +33,7 @@ EXPORTS TOOL cp
 EXPORTS TOOL mkdir
 EXPORTS TOOL rm
 EXPORTS TOOL sleep
+EXPORTS TOOL prlimit
 EXPORTS TOOL tar
 FILE /usr/share/man/cat1/[.1
 FILE /usr/share/man/cat1/cat.1
@@ -50,6 +51,7 @@ FILE /usr/share/man/cat1/printf.1
 FILE /usr/share/man/cat1/pwd.1
 FILE /usr/share/man/cat1/rm.1
 FILE /usr/share/man/cat1/sleep.1
+FILE /usr/share/man/cat1/prlimit.1
 FILE /usr/share/man/cat1/slop.1
 FILE /usr/share/man/cat1/stat.1
 FILE /usr/share/man/cat1/tar.1

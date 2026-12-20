@@ -117,6 +117,13 @@ typedef struct {
   int host_waits;
   /* Its memory, as the supervisor counts it (dolly_process_memory). */
   uint64_t memory_bytes;
+  /* Its address limit (RLIMIT_AS, DOLLY_PROCESS_MEMORY_LIMIT): the ceiling of the memory a program
+   * it starts gets. Inherited from its parent; a process the host spawns starts with the page's. */
+  uint64_t memory_limit;
+  /* The memory the supervisor made its program (dolly_process_memory_ceiling): its ceiling, and
+   * whether it is shared, which reserves that ceiling of the browser's room at once. */
+  uint64_t memory_ceiling;
+  int memory_shared;
 } dolly_kernel_process;
 
 /* How long a program has to take a delivered signal (a handler acknowledges
@@ -597,6 +604,37 @@ static void arm_grace(dolly_kernel_process *process, int signal_number) {
   process->grace_signal = signal_number;
 }
 
+/* What the page chose at boot (dolly_memory_configure): the kernel memory's ceiling; the address
+ * limit of a process the host spawns, UINT64_MAX (none) unless the page sets one; the browser's
+ * room for shared memories, where the page measured one (zero: not limited). */
+uint64_t dolly_kernel_memory_maximum = DOLLY_KERNEL_MEMORY_MAXIMUM;
+static uint64_t default_memory_limit = UINT64_MAX;
+static uint64_t shared_memory_room;
+
+int dolly_memory_configure(uint64_t kernel_maximum, uint64_t process_limit, uint64_t shared_room) {
+  if (kernel_maximum == 0 || kernel_maximum % 65536 != 0 || kernel_maximum > DOLLY_KERNEL_MEMORY_MAXIMUM ||
+      process_limit == 0) return -EINVAL;
+  dolly_kernel_memory_maximum = kernel_maximum;
+  default_memory_limit = process_limit;
+  shared_memory_room = shared_room;
+  return 0;
+}
+
+/* `pid`'s address limit, the most its program's memory may have: INT64_MAX for none. */
+int64_t dolly_process_memory_limit(int pid) {
+  const dolly_kernel_process *process = find_process(pid);
+  if (process == NULL) return -ESRCH;
+  return process->memory_limit > (uint64_t)INT64_MAX ? INT64_MAX : (int64_t)process->memory_limit;
+}
+
+int dolly_process_memory_ceiling(int pid, uint64_t ceiling, int shared) {
+  dolly_kernel_process *process = find_process(pid);
+  if (process == NULL) return -ESRCH;
+  process->memory_ceiling = ceiling;
+  process->memory_shared = shared != 0;
+  return 0;
+}
+
 static dolly_kernel_process *allocate_process(void) {
   for (size_t index = 0; index < DOLLY_KERNEL_PROCESS_LIMIT; ++index) {
     dolly_kernel_process *process = &process_table[index];
@@ -970,6 +1008,7 @@ static int spawn_packet(int parent_pid, size_t size) {
   process->start_signals = request.signals;
   process->ignored_signals = request.signals.ignored_signals;
   dolly_kernel_process *parent = parent_pid == 0 ? NULL : find_process(parent_pid);
+  process->memory_limit = parent == NULL ? default_memory_limit : parent->memory_limit;
   int result = 0;
   if (parent_pid != 0 && parent == NULL) result = -ESRCH;
   if (result == 0) {
@@ -1237,8 +1276,13 @@ int dolly_process_memory(int pid, uint64_t bytes) {
 /* /proc/memory, as /proc/processes: an empty file whose every open gets, in a
  * pipe without a writer, the memory as it is then. "budget BYTES", the
  * programs' budget; "kernel BYTES MAXIMUM", the kernel's memory in use and the
- * most it may have; "files BYTES", what the files' contents take of it; then a
- * line "PID BYTES" for each process that has not exited, its memory in use. */
+ * most it may have; "shared ROOM RESERVED", the browser's room for shared
+ * memories (zero where it is not limited) and what the kernel's and the shared
+ * programs' ceilings reserve of it; "limit BYTES", the address limit a process
+ * the host spawns starts with (UINT64_MAX: none); "files BYTES", what the files'
+ * contents take of the kernel's; then a line "PID BYTES CEILING KIND" for each
+ * process that has not exited: its memory in use, the most it may have, and
+ * "shared" (reserved at once) or "unshared" (grown as used). */
 static int memory_file(int kernel_fd) {
   struct stat opened, list;
   return fstat(kernel_fd, &opened) == 0 && stat("/proc/memory", &list) == 0 &&
@@ -1250,7 +1294,7 @@ static uint64_t kernel_memory_used(void) { return *dolly_kernel_heap_break() - d
 
 static int64_t open_memory_list(dolly_kernel_process *reader, uint32_t flags) {
   enum { line_limit = 64 };
-  _Static_assert(line_limit * (DOLLY_KERNEL_PROCESS_LIMIT + 3) <= DOLLY_KERNEL_PIPE_CAPACITY,
+  _Static_assert(line_limit * (DOLLY_KERNEL_PROCESS_LIMIT + 5) <= DOLLY_KERNEL_PIPE_CAPACITY,
                  "every line fits the pipe");
   if ((flags & ~(DOLLY_PROCESS_OPEN_READ | DOLLY_PROCESS_OPEN_NOFOLLOW |
                  DOLLY_PROCESS_OPEN_CLOEXEC)) != 0) return -EACCES;
@@ -1266,13 +1310,24 @@ static int64_t open_memory_list(dolly_kernel_process *reader, uint32_t flags) {
     size_t length = (size_t)snprintf(lines, line_limit, "budget %llu\n",
                                      (unsigned long long)memory_budget);
     length += (size_t)snprintf(lines + length, line_limit, "kernel %llu %llu\n",
-        (unsigned long long)kernel_memory_used(), (unsigned long long)DOLLY_KERNEL_MEMORY_MAXIMUM);
+        (unsigned long long)kernel_memory_used(), (unsigned long long)dolly_kernel_memory_maximum);
+    uint64_t reserved = dolly_kernel_memory_maximum;
+    for (const dolly_kernel_process *process = next_live_process(0); process != NULL;
+         process = next_live_process(process->pid)) {
+      if (process->memory_shared) reserved += process->memory_ceiling;
+    }
+    length += (size_t)snprintf(lines + length, line_limit, "shared %llu %llu\n",
+                               (unsigned long long)shared_memory_room, (unsigned long long)reserved);
+    length += (size_t)snprintf(lines + length, line_limit, "limit %llu\n",
+                               (unsigned long long)default_memory_limit);
     length += (size_t)snprintf(lines + length, line_limit, "files %llu\n",
                                (unsigned long long)dolly_kernel_file_bytes());
     for (const dolly_kernel_process *process = next_live_process(0); process != NULL;
          process = next_live_process(process->pid)) {
-      length += (size_t)snprintf(lines + length, line_limit, "%d %llu\n", process->pid,
-                                 (unsigned long long)process->memory_bytes);
+      length += (size_t)snprintf(lines + length, line_limit, "%d %llu %llu %s\n", process->pid,
+                                 (unsigned long long)process->memory_bytes,
+                                 (unsigned long long)process->memory_ceiling,
+                                 process->memory_shared ? "shared" : "unshared");
     }
     list->size = length;
   }
@@ -1428,7 +1483,7 @@ static void encode_stat(const struct stat *metadata,
  * the break that malloc has not handed out, or above it, is free. Like btrfs,
  * report the absent inode limit as zero files. */
 static void encode_filesystem_stat(dolly_process_filesystem_stat_response *response) {
-  const uint64_t block = 4096, capacity = DOLLY_KERNEL_MEMORY_MAXIMUM;
+  const uint64_t block = 4096, capacity = dolly_kernel_memory_maximum;
   const uint64_t used = kernel_memory_used();
   memset(response, 0, sizeof(*response));
   response->block_size = block;
@@ -2615,6 +2670,18 @@ static int64_t alarm_packet(dolly_kernel_process *process, uintptr_t request_siz
   return respond(&previous, sizeof(previous));
 }
 
+static int64_t memory_limit_packet(dolly_kernel_process *process, uintptr_t request_size, uintptr_t response_capacity) {
+  if ((request_size != 0 && request_size != sizeof(uint64_t)) || response_capacity < sizeof(uint64_t)) return -EINVAL;
+  const uint64_t previous = process->memory_limit;
+  if (request_size != 0) {
+    uint64_t limit;
+    memcpy(&limit, process_mailbox, sizeof(limit));
+    if (limit == 0) return -EINVAL;
+    process->memory_limit = limit;
+  }
+  return respond(&previous, sizeof(previous));
+}
+
 static int64_t signal_dispositions_packet(dolly_kernel_process *process, uintptr_t request_size, uintptr_t response_capacity) {
   dolly_process_signal_dispositions request;
   if (request_size != sizeof(request) || response_capacity != 0) return -EINVAL;
@@ -2826,6 +2893,8 @@ static int64_t process_dispatch(int pid, int tid, int takes_signals, uint32_t op
       return signal_acknowledge_packet(process, takes_signals, request_size, response_capacity);
     case DOLLY_PROCESS_ALARM:
       return alarm_packet(process, request_size, response_capacity);
+    case DOLLY_PROCESS_MEMORY_LIMIT:
+      return memory_limit_packet(process, request_size, response_capacity);
     case DOLLY_PROCESS_SIGNAL_DISPOSITIONS:
       return signal_dispositions_packet(process, request_size, response_capacity);
     case DOLLY_PROCESS_TERMINAL:

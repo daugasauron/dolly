@@ -85,9 +85,22 @@ guest can exhaust its own tab as any page can, which the browser bounds.
   ([`libc/musl/src/dolly/mmap.c`](../libc/musl/src/dolly/mmap.c)).
 - `/proc/processes` lists the processes (PID, parent, state, command).
   `/proc/memory`: `budget BYTES`, the memory all programs share; `kernel BYTES
-  MAXIMUM`; `files BYTES`, the files' share of the kernel's; then `PID BYTES`
-  for each live process, its memory as its Worker last reported it (once a
-  second).
+  MAXIMUM`; `shared ROOM RESERVED`, the browser's room for shared memories,
+  which reserve their ceilings at once (zero where it does not limit them), and
+  what the kernel's and the shared programs' ceilings take of it; `limit BYTES`,
+  the address limit a process the host spawns starts with; `files BYTES`, the
+  files' share of the kernel's; then `PID BYTES CEILING KIND` for each live
+  process: its memory as its Worker last reported it (once a second), the most
+  it may have, and `shared` or `unshared`.
+
+  A program's memory: a program without threads gets an unshared memory, which
+  grows as it is used and reserves nothing. A threaded program's is shared, and
+  reserves its ceiling at once, until it ends: its declared maximum, no more than
+  the process's address limit (`RLIMIT_AS`). A process inherits that limit; a
+  program sets its own with `setrlimit`, and `prlimit --as=4G COMMAND` runs a
+  command with one. Where the browser gives shared memories little room (WebKit
+  on iOS: 16 GiB in all), the page starts processes with a limit of 512 MiB and
+  gives the kernel 4 GiB, unless it set its own (docs/embedding.md, `memory`).
 
 ## Unsupported
 
