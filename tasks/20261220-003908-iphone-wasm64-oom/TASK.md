@@ -209,3 +209,16 @@ pin-seed-kernel and the runtime again, so the batch's tests run on its own kerne
 gate (abi/dolly-process-gate-0.wat) imports the program's memory as process.memory, shared. The
 supervisor now compiles the gate for each kind (6d7fd2f02, unshareMemoryImport takes the import's
 name). Merged into round/21 (0e814ba5a); the targeted build restarted.
+
+13:36: the targeted build passed (images default, system, kernel on the old kernel seed; the
+batch's kernel pinned, d6d2c3cde). memory-browser passes in Chrome and Firefox; /proc/memory and
+prlimit as designed in a session. As an iPhone (webkit), memory-browser passed 6 of 10 and the
+route booted 7 of 8; every failure was the emulation's, before Dolly allocated anything (page
+start's one-page shared memory refused): first the ballast's dropped surplus, which WebKit gives back
+only when it sweeps (fixed: the room measured from a Worker first, the ballast exact, nothing
+dropped), then, still 1 in 8, a room measured in another page's process than the image's (WebKit may
+start a cross-origin-isolated navigation in a new process, with another slide). So webkit stays an
+on-demand check, never in the suite (browser-tests.mjs runs chromium and firefox). Fixed on the way:
+the gate's unshared variant (6d7fd2f02); the room Worker ended before the runtime goes on
+(bf8203f89: the snapshot load found no room while it held it). Targeted tests in Chrome and Firefox
+run (unit iphone-tests).
