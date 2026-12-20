@@ -89,9 +89,16 @@ for snapshot in dist/dolly-*-system.snapshot; do
       /usr/bin/grep -a -c -E -- '-----END [A-Z ]*PRIVATE KEY-----' || true)"
     [[ "${ends}" != 0 ]] || continue
     # One write of 16 KiB, which the pipe holds whole: awk may stop reading before its end.
-    digest="$(dd if="${snapshot}" iflag=skip_bytes skip="${offset}" bs=16384 count=1 status=none |
-      awk '{ print } /-----END [A-Z ]*PRIVATE KEY-----/ { exit }' |
-      sed -E '$ s/(-----END [A-Z ]*PRIVATE KEY-----).*/\1/' | sha256sum | cut -c1-64)"
+    block() {
+      dd if="${snapshot}" iflag=skip_bytes skip="${offset}" bs=16384 count=1 status=none |
+        awk '{ print } /-----END [A-Z ]*PRIVATE KEY-----/ { exit }' | sed -E '$ s/(-----END [A-Z ]*PRIVATE KEY-----).*/\1/'
+    }
+    # A key has a body of base64 between its lines (after an encrypted one's "Name: value" headers);
+    # a PEM parser's string table holds the two lines with nothing between (Ladybird's LibCrypto,
+    # mbedtls's pk_internal.h).
+    body="$(block | sed '1d;$d' | tr -d '\000' | /usr/bin/grep -a -v -e ':' -e '^[[:space:]]*$' | tr -d '\n\r')"
+    [[ "${body}" =~ ^[A-Za-z0-9+/=]{64,}$ ]] || continue
+    digest="$(block | sha256sum | cut -c1-64)"
     /usr/bin/grep -q "^${digest} " config/public-test-keys.txt ||
       stop "${snapshot} holds a private key at byte ${offset} that config/public-test-keys.txt does not list"
   done < <(/usr/bin/grep -a -b -o -E -- "${pem}" "${snapshot}" || true)

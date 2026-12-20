@@ -359,8 +359,14 @@ export function worker({ send, runtimeBase, abi, service, configuration }) {
       terminal = new TerminalMailbox(memory.buffer, Number(kernel.dolly_terminal_mailbox_address()));
       reportForeground();
       handOverTimeZone(kernel, memory);
-      const configured = kernel.dolly_memory_configure(kernelSetup.maximum, kernelSetup.limit, kernelSetup.room);
-      if (configured !== 0) throw new Error(`Dolly's kernel refused its memory settings (${configured})`);
+      // A kernel seed from before dolly_memory_configure (a round's first pass, which builds the
+      // kernel that has it) keeps its build's 16 GiB and no limit, which is all it can be given.
+      if (kernel.dolly_memory_configure) {
+        const configured = kernel.dolly_memory_configure(kernelSetup.maximum, kernelSetup.limit, kernelSetup.room);
+        if (configured !== 0) throw new Error(`Dolly's kernel refused its memory settings (${configured})`);
+      } else if (kernelSetup.maximum !== kernelMaximumBytes || kernelSetup.limit !== unlimited) {
+        throw new Error("this kernel takes no memory settings");
+      }
     },
     serviceDeferred() { supervisor?.serviceDeferred(); },
     // Services deferred work each time the page notifies words[index], a
