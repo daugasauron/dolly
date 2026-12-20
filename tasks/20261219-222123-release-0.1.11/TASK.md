@@ -89,3 +89,10 @@ verdict 12:52), merged into main --no-ff as 4465d97a3. rc0111-chain4 packages it
 candidate (work/rc0111/releases, served on 9045/4873 from work/rc0111-serve). 0.1.11 waits for the
 iPhone batch (fix/webkit-memory): its targeted build starts in night-1201 once the chain is done,
 then its tests, then the core round from seed (every image), then 0.1.11's packaging.
+
+13:58: the iPhone batch's targeted tests all pass in Chrome and Firefox (15, after its packages were
+built); its changed paths run 10x. CHANGELOG: 0.1.11 dated 2026-12-21 with the iPhone entry.
+Unit round21 (0.1.11's release round) starts once the 10x pass: round/21 = main + fix/webkit-memory;
+seed..compiler, then a second run from the seeds the first builds (the contracts only add, the
+seeds were restamped), then rc0111-chain5 packages, checks and serves the candidate. Round 20's
+candidate is served on 9045 meanwhile (its checklist stopped on the PEM strings, fixed in this batch).
