@@ -116,3 +116,29 @@ ceiling makes a second 8 GiB refused; after terminate() 8 GiB fits again within 
 2 ms): an ended process's ceiling returns at once, no collection needed. /proc/memory exists
 (kernel/process-kernel.c: "budget", "kernel USED MAXIMUM" with the constant 16 GiB, "files",
 "PID BYTES"); read by demos/desktop/system-monitor and the Pi skill.
+
+The owner, about 11:00: 0.1.11 (it waits for this). Make the kernel's shared memory configurable so
+settings can be tried without a rebuild; threaded programs get a configured default (256/512 MB)
+and those that need more ask explicitly; flexible rather than one solution forced on everyone; no
+impact on non-iPhone users.
+Measured: threaded programs are few (system image: 1 of 91, git; python image: python), but
+important (Python, git, Blender, Godot, Ladybird, the local LLMs): one 512 MB default everywhere
+would cap Python on desktop, so the defaults follow the browser's budget.
+libc's prlimit (libc/musl/src/dolly/identity.c) reports fixed limits today, RLIMIT_AS 16 GiB,
+and refuses changes.
+
+## Plan for 0.1.11 (2026-12-20 11:05)
+
+1. Page: `boot(..., { memory: { kernel, threads } })` and `?kernel-memory=`, `?thread-memory=` (no
+   rebuild); defaults by the browser's budget, measured at start: a large budget keeps today's
+   behaviour (kernel 16 GiB, threaded programs as large as they declare), a small one (iOS) a few
+   GiB for the kernel and 512 MB for threaded programs. A program without threads gets an unshared
+   memory (no ceiling), its libraries' imports adapted.
+2. Kernel: RLIMIT_AS per process, inherited, the threaded program's shared ceiling at exec; a
+   threaded spawn the budget cannot hold waits for one to end; /proc/memory adds the budget (total,
+   reserved), the kernel's real ceiling, the default limit, each process's kind and ceiling.
+3. libc: prlimit real (the kernel's); sbrk grows by at least half the memory; a futex wait without
+   threads sleeps out its timeout.
+4. A prlimit command (Slop refuses ulimit).
+5. Tests: WebKit in iPhone mode (ios-cage.js; Playwright 1.66, linked beside the repo's), a session
+   that runs many programs and threaded ones in turn, the budget coming back.
