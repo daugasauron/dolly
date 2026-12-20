@@ -83,3 +83,9 @@ pi-desktop runs 10 times alone; on 10 of 10, round20f runs the suites and gpu st
 properly in the core: configurable kernel and threaded-program memory, unshared memory for programs
 without threads, a real RLIMIT_AS, the budget in /proc/memory. Round 20 (round20f) still goes into
 main as the verified base; 0.1.11's release round follows that batch's core round.
+
+12:56: ROUND 20 PASSED on caac40a82 (round20e's seed..lint, round20f's suites 11:56 and gpu 12:51;
+verdict 12:52), merged into main --no-ff as 4465d97a3. rc0111-chain4 packages it as a local
+candidate (work/rc0111/releases, served on 9045/4873 from work/rc0111-serve). 0.1.11 waits for the
+iPhone batch (fix/webkit-memory): its targeted build starts in night-1201 once the chain is done,
+then its tests, then the core round from seed (every image), then 0.1.11's packaging.
