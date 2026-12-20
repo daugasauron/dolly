@@ -50,7 +50,7 @@ Fix, after the 0.1.11 candidate (round 20 runs; page-side, no image rebuild):
 5. WebKit with ios-cage.js as a test browser, so this stays fixed (the repo's Playwright 1.63 pins
    WebKit 26.6; 1.66.1 has 27.2).
 
-10:27: the approach proved on a patched copy of v0.1.10 (work/ios-webkit/site, served on 9176 by unit
+10:13: the approach proved on a patched copy of v0.1.10 (work/ios-webkit/site, served on 9176 by unit
 ios-webkit-poc; the published archive untouched, its patched files are new inodes): the kernel's
 memory takes the largest maximum WebKit reserves (8 GiB here), and `processMemory` halves a refused
 reservation, not only a refused grow. Under the iPhone budget the default image reaches its welcome
