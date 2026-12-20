@@ -117,3 +117,17 @@ both 10x, then the round again from seed (images reused) and the candidate.
 (6ace0bbb6) and godot-gpu's editor quit (68c0526ff, tasks/20261220-200852-godot-quit). Unit
 round21c: each 10 times alone, then round 21 from seed (images reused) and its verdict;
 rc0111-chain7 packages, checks and serves the candidate after it.
+
+07:42: Codex's release audit (/home/daug/dev/auto/codex/audit/for-release.md; the owner authorized
+it). Taken: npm, in scope (dolly-build ships in npm; the interview persona is in the 0.1.11
+changelog): dolly-build add now also counts the device modules a recipe declares itself (since the
+terminal left Pi's packages, a recipe that declares display@0 itself and installs no package that
+does lost the terminal's package; the interview's build stopped at "declares display@0"), the
+regression in npm-browser's upgrade case, and the interview's terminal package and its 13 pins at
+round 21's recipes (fix/npm-display 624a1a10c, merged b20bd48eb). Not 0.1.11 blockers: the native
+Donna Linux zip (not a release deliverable: the release ships the seeds, npm and the site; Codex's
+tested include-terminal.patch goes into Donna after the verdict) and Donna's conformance findings
+(Codex's, tests only). npm-browser changed, so it runs 10 times alone before the round: round21c
+(godot-gpu run 1 had passed) stopped for unit round21d: godot-gpu 10x, npm-browser once with the old
+dolly-build (its new check should fail it), npm-browser 10x, then the round and its verdict;
+rc0111-chain8 after it. Candidate about 13:30.
