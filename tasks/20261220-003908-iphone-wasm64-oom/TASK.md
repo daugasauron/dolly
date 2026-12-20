@@ -196,7 +196,7 @@ Also on the branch: the release checklist's secrets check takes a PEM block for 
 base64 body (d04c45269): round 20's candidate checklist stopped on Ladybird LibCrypto's PEM strings
 in ladybird-libs; Go's listed keys are still found, Godot's three string-table entries dropped.
 
-13:13: correction: build:runtime does not compile the kernel; dist/dolly.wasm is the pinned kernel
+13:11: correction: build:runtime does not compile the kernel; dist/dolly.wasm is the pinned kernel
 seed (DOLLY_SEED_KERNEL, built inside Dolly by Dollyfile-kernel). The images then failed on it:
 "kernel.dolly_memory_configure is not a function". A round's first pass always runs new page code
 and libc on the old kernel seed, so the batch works on one (959cbc58c): the page keeps its 16 GiB and
