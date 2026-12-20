@@ -101,15 +101,18 @@ const { packages: published, images, pi: piPackages } = project
 // they declare (init: Pi's too, and the keyboard's), which packages.json lists for every
 // published package and image (scripts/package-npm.mjs). add also installs at that version
 // each Dolly package the project depends on and has at another, as after dolly-build's
-// update, and the host modules of the packages its recipe installs and of the image it
-// starts FROM, which a new version may add to.
+// update, and the host modules of the packages its recipe installs, of the image it starts
+// FROM, which a new version may add to, and those the recipe declares itself.
 if (project) {
   const named = positionals.slice(2), unknown = named.filter(name => !published[name]);
   if (!validName(positionals[1])) fail(`${positionals[1]}: a name is lowercase letters, digits and dashes, at most 32 bytes`);
   if (unknown.length) fail(`${unknown.join(", ")}: no such package. The packages: ${Object.keys(published).sort().join(", ")}`);
-  const recipePackages = positionals[0] === "init" ? [] : (await readFile(`Dollyfile-${positionals[1]}`, "utf8").catch(() => ""))
-    .split("\n").map(line => /^(?:FROM|INSTALL)\s+(\S+)/.exec(line)?.[1]).filter(Boolean).map(location => imageFileName(recipeFileName(location)));
-  const hosts = [...positionals[0] === "init" ? ["display", "input", ...piPackages.flatMap(name => published[name])] : [],
+  const recipeLines = positionals[0] === "init" ? [] : (await readFile(`Dollyfile-${positionals[1]}`, "utf8").catch(() => "")).split("\n");
+  const recipePackages = recipeLines.map(line => /^(?:FROM|INSTALL)\s+(\S+)/.exec(line)?.[1]).filter(Boolean)
+    .map(location => imageFileName(recipeFileName(location)));
+  const deviceModules = new Set(Object.values({ ...published, ...images }).flat());
+  const declared = recipeLines.map(line => /^REQUIRES HOST ([^@\s]+)@/.exec(line)?.[1]).filter(name => deviceModules.has(name));
+  const hosts = [...positionals[0] === "init" ? ["display", "input", ...piPackages.flatMap(name => published[name])] : [], ...declared,
     ...[...named, ...recipePackages].flatMap(name => published[name] ?? images[name] ?? [])];
   // The project's own Dolly packages that are installed at another version.
   const manifest = async directory => JSON.parse(await readFile(join(directory, "package.json"), "utf8").catch(() => "{}"));

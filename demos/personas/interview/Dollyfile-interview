@@ -22,19 +22,19 @@ HTTP POST http://127.0.0.1:9107/api/events
 
 # Pi, Git, Python with pylsp (its language server), Neovim, Emacs, zsh, tmux and less, from npm,
 # each pinned by its recipe.
-INSTALL /Dollyfile-core b36a910a5aaf1aae2235420f24b69b474c2e4d69034737b2142ed5effb1fc3d9
-INSTALL /Dollyfile-dollyfile ba18388d68de9de9abac4bb815111ddf0564b6572a28f6697bbcc86f80412d84
-INSTALL /Dollyfile-posix 26d6928493ad67bfcb645159f7f14a6ff8a3dd469e7bb6ba18e27de13254a809
-INSTALL /Dollyfile-curl ac2b4a665af1808c180221576fb85de35b4fbfad90831725f0c62bdc432a5c4f
-INSTALL /demos/pi/Dollyfile-pi-dolly 906fd87268af46a67f153044458805ba1f4911b6d91451ff169b48f0ae6443ef
-INSTALL /Dollyfile-git ec93ea0a7ea80c78d4b7491568370c76f489dfa544ca756cbc2cf8cf240115f0
-INSTALL /demos/python/Dollyfile-python a7273bdda16fed39f17c20dd8d19e3dd8d50f7dc192c01251cf7c777bdb09690
-INSTALL /demos/python/Dollyfile-python-lsp-server 70c3d5cb45fc261892cc405310a3fe344a7c95baa37f875bc5f76e2f6d566420
-INSTALL /demos/neovim/Dollyfile-nvim 31c370cda54af51426469946deb23b0600d7b9436991e173d776a695905a4a02
-INSTALL /demos/emacs/Dollyfile-emacs 0c0dc4a41c8055e60076a70b0fb44bc4a6b8f3ef908759dc6c48d53451d8bc72
-INSTALL /demos/zsh/Dollyfile-zsh 5da1012d23a3036f9179b66035dd7185e3dc44391f4d9728a6165f110b04529d
-INSTALL /demos/tmux/Dollyfile-tmux 7f315e58fcac8d05f09e7496b4cbc352ea5bb16f6de84971664037e26fdc56b2
-INSTALL /Dollyfile-less e465a9caef778f4df28c13069d8313234d1ac7bb0f27cead499018774ba3a298
+INSTALL /Dollyfile-core 6c130f8ff989e265e0c55be5a1bc82b1240e8af86b3c1d4d7b8e87dae1c2cb7f
+INSTALL /Dollyfile-dollyfile 2ba3d03062abbcf21d57c56e7d8544eb40c39c664df79f34f63fab269cca10c9
+INSTALL /Dollyfile-posix 240a33ca1590ed2a593564a1a8e19be20d36cc4da7ef8dd4f021984d6b338e1b
+INSTALL /Dollyfile-curl 1c90679bfec7f716ed73737cadd589291f51990718d2736c1203500fccbffc07
+INSTALL /demos/pi/Dollyfile-pi-dolly 2ee9c9673497b5b1531c3c223bedd578f95ee408ab11794fb5af797476882202
+INSTALL /Dollyfile-git 8ec72ba5487c2f3a54fba67eb3cf5bd3942aa41f01f8298811d0829c027dc683
+INSTALL /demos/python/Dollyfile-python 413f17f1fa5c3b38c54733935cf971e243ea3415d540ac3f4eb21b5b64dcd328
+INSTALL /demos/python/Dollyfile-python-lsp-server 18e28b574c0d379e9e8c42c56c23689a3e37a09df05218aec0f793056e5f39d0
+INSTALL /demos/neovim/Dollyfile-nvim 3e7e70c31df3466f4612e90df2b939cad641e3a7ea231bdc9290d4f435c905ec
+INSTALL /demos/emacs/Dollyfile-emacs 28a113a7d83bdadee59d69c6308d99bc91d0b2fa4a0dddf57b5fe46751c0c1fe
+INSTALL /demos/zsh/Dollyfile-zsh b16c8892d8ed668d5e1bdccd7142167f534bc55cf712528e0bbc9fef70225803
+INSTALL /demos/tmux/Dollyfile-tmux cc401a362bddb71467bf6280190a0220f19eec5f563a7cb2ad75e6122f613fa5
+INSTALL /Dollyfile-less fde9ec8d15f63088ba2c2340e25411147a4527742fde7ab377e25acd858b3a2f
 
 FILE /home/dolly/.pi/agent/AGENTS.md
     You are Corp's interviewer for a senior software engineer role. The candidate, who is the
