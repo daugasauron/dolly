@@ -105,3 +105,14 @@ the owner holds it):
    8 GiB iPhone); threaded programs keep a shared memory and share the rest (today's halving, rare).
 5. The supervisor's budget counts doubled sizes; its log keeps the message (WebKit's stack lacks it);
    WebKit in iPhone mode (ios-cage.js) joins the test browsers (Playwright 1.63 -> 1.66, WebKit 27.2).
+
+The owner, about 11:05: important to get this decision right; wanted for the next release, fixed
+properly in the kernel. 16 GiB (said 18) is more than enough for what Dolly needs: a matter of design.
+The kernel asking for 8 GiB on an iPhone at once is aggressive. What matters is that programs using
+threads and shared memory give it back when they finish. The budget is a limiting resource, so it
+must be visible from inside a running session.
+Measured then (work/ios-webkit/giveback.mjs): under the iPhone budget a Worker holding an 8 GiB
+ceiling makes a second 8 GiB refused; after terminate() 8 GiB fits again within 1 ms (3 of 3; Chrome
+2 ms): an ended process's ceiling returns at once, no collection needed. /proc/memory exists
+(kernel/process-kernel.c: "budget", "kernel USED MAXIMUM" with the constant 16 GiB, "files",
+"PID BYTES"); read by demos/desktop/system-monitor and the Pi skill.
