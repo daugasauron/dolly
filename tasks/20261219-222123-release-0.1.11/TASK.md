@@ -103,3 +103,7 @@ stage and restarted on f3a360f45 (the images it had built are kept); rc0111-chai
 21:53: round 21's first run: images passed in 180 min (21:30); the compiler stage pinned the
 compiler, Go and Rust seeds the round built under the new contract (93740278c; the kernel seed was
 the batch's already). The second run, from those seeds, started at 21:30.
+
+03:53 (21 December): round 21's second run: images passed (370), the compiler stage passed (the
+seeds built under the new contract reproduce themselves: the fixed point), lint passed; suites and
+gpu next, then rc0111-chain5.
