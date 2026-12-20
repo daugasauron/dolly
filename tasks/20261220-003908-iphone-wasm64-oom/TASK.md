@@ -76,7 +76,7 @@ gives a program without threads an unshared memory (the program ABI states wheth
 shared; cc chooses unshared unless -pthread), so only the kernel and threaded programs draw on the
 16 GiB. The ABI's shape is the owner's decision; the page-side fix goes on meanwhile.
 
-## Design (2026-12-20 10:50, after the owner's review)
+## Design (2026-12-20 10:45, after the owner's review)
 
 The owner, about 10:40: halving ceilings (the kernel 8, the next 4...) leaves a few programs working
 and the rest with nothing; think it through and do a proper fix (push back where I disagree). Then:
