@@ -28,13 +28,23 @@ async function handle(request, response, path, headers) {
   return body !== undefined;
 }
 
-await browserTest("memory", { image: "default", server: { handle } }, async ({ name, open }) => {
-  const plain = await open();
-  for (const line of defaults[name === "webkit" ? "scarce" : "roomy"]) {
-    assert.equal(await plain.submit(`awk '${line} { found = 1 } END { exit !found }' /proc/memory`), 0, line);
+// Each part in a browser of its own: WebKit's pages share one process and its cage, which a closed
+// page gives back only later, so an iPhone's room is measured afresh.
+await browserTest("memory", { image: "default" }, async ({ name, open }) => {
+  const { submit } = await open();
+  const scarce = name === "webkit", limit = scarce ? "536870912 bytes" : "unlimited";
+  for (const line of defaults[scarce ? "scarce" : "roomy"]) {
+    assert.equal(await submit(`awk '${line} { found = 1 } END { exit !found }' /proc/memory`), 0, line);
   }
-  await plain.page.close();
+  for (const [command, why] of [
+    [`prlimit | grep -qx 'AS address space limit ${limit}'`, "a process's limit"],
+    ["prlimit --as=1G prlimit | grep -qx 'AS address space limit 1073741824 bytes'", "a command's own limit"],
+    ["prlimit --as=1G cat /proc/memory | grep -Eq '^[0-9]+ [0-9]+ 1073741824 unshared$'", "an unshared memory up to its limit"],
+    ["prlimit --as=unlimited prlimit | grep -qx 'AS address space limit unlimited'", "no limit"],
+  ]) assert.equal(await submit(command), 0, why);
+});
 
+await browserTest("memory settings", { image: "default", server: { handle } }, async ({ open }) => {
   // boot() resolves to the handle after the page says it is ready.
   const { page, submit } = await open({ path: "/memory-embed", prompt: null });
   await page.waitForFunction(() => globalThis.__dolly);
@@ -43,8 +53,5 @@ await browserTest("memory", { image: "default", server: { handle } }, async ({ n
     ["grep -qx 'kernel [0-9]* 2147483648' /proc/memory", "the kernel's ceiling"],
     ["grep -qx 'limit 268435456' /proc/memory", "the limit processes start with"],
     ["prlimit | grep -qx 'AS address space limit 268435456 bytes'", "a process's limit"],
-    ["prlimit --as=1G prlimit | grep -qx 'AS address space limit 1073741824 bytes'", "a command's own limit"],
-    ["prlimit --as=1G cat /proc/memory | grep -Eq '^[0-9]+ [0-9]+ 1073741824 unshared$'", "an unshared memory up to its limit"],
-    ["prlimit --as=unlimited prlimit | grep -qx 'AS address space limit unlimited'", "no limit"],
   ]) assert.equal(await submit(command), 0, why);
 });
