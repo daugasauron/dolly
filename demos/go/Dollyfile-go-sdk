@@ -10,7 +10,7 @@ INSTALL /Dollyfile-gzip f33f7462eb69d4cc31e6ae488b11e1f1b07c1ed55b719db340436667
 REQUIRES TOOL gzip
 REQUIRES TOOL tar
 SOURCE /dist/static/go/go-source.tar.gz 042bb3eb078a096bd45898ff7a1e2b624492d27dc6c00096da9f49021e23bf35 /tmp/go-source.tar.gz
-SOURCE /dist/static/go/go-seed.tar.gz f3b3034ef58754e217eedb4fa4afa26bb5cfd12255f70016c94654ac960bbe55 /tmp/go-seed.tar.gz
+SOURCE /dist/static/go/go-seed.tar.gz dca2fc91e493684971ab77b2afb1e0bf3d8972596b589ea1fd7e4a567e95c9b2 /tmp/go-seed.tar.gz
 SLOP gzip -dc /tmp/go-source.tar.gz | tar -xf - -C /
 SLOP gzip -dc /tmp/go-seed.tar.gz | tar -xf - -C /
 SLOP rm /tmp/go-source.tar.gz /tmp/go-seed.tar.gz

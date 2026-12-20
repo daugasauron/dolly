@@ -21,7 +21,7 @@ USE /demos/tools/Dollyfile-freetype 82addcf668d354a7180055aaef9fa8891ae83ff40198
 USE /demos/tools/Dollyfile-wasm-sse d6c3318905aefd4f67ec270a32c09d3dc08cb23f6976baf9ea91674694b63210
 # The gpu@0 client the render path draws with, and its shaders.
 USE /Dollyfile-libdolly-gpu 417529d50599dd9c963f6bbf5005d6c38cccf2ff858666dffa24da604b10681e
-INSTALL /demos/xonotic/Dollyfile-xonotic-shaders 065b9b800ab7bd450ea4d0735389e498e4664ec8831381c380297b4a3d809515
+INSTALL /demos/xonotic/Dollyfile-xonotic-shaders 7134ff75285883e44b494132917ddc894ce674c80882760ef7dcb2c1189bcc06
 REQUIRES HEADER cpp
 REQUIRES HEADER gpu
 REQUIRES HEADER sdl2-x11

@@ -16,7 +16,7 @@ REQUIRES HOST clipboard@0
 # upstream's first bookmarks. The image keeps the page's HTTP policy.
 INSTALL /Dollyfile-core 6c130f8ff989e265e0c55be5a1bc82b1240e8af86b3c1d4d7b8e87dae1c2cb7f
 INSTALL /Dollyfile-posix 240a33ca1590ed2a593564a1a8e19be20d36cc4da7ef8dd4f021984d6b338e1b
-INSTALL /demos/ladybird/Dollyfile-ladybird 144228c4d1ae090f8cb6df0b3cca34013c9ea99d9f5f0decdc4492b5e22be7cf
+INSTALL /demos/ladybird/Dollyfile-ladybird 92ab7efdabecb3eb6f01e6f94d05d70de4fa95dce8907f169bd2f55c260523eb
 REQUIRES TOOL ladybird
 
 FILE /home/dolly/.config/Ladybird/Settings.json

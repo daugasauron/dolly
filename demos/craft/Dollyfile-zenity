@@ -10,7 +10,7 @@ REQUIRES HOST threads@0
 # desktop portal: an egui program on Dolly's platforms in winit and wgpu, compiled by Cargo,
 # offline, in GridCraft's workspace, whose egui it takes. Where DISPLAY names an X server (the
 # desktop's) its window is one of that server's (x11-window, over Xlib).
-FROM /demos/rust/Dollyfile-rust-build 1822b93686986304d3ab1006a62a1482b9ae4eb07343f7d37ad8bdd216b3b368
+FROM /demos/rust/Dollyfile-rust-build b6b4c653446f9f4e79ff0f45e96019ad7cea409c5dc57f1cc7ee9a4dd0849faf
 USE /Dollyfile-libdolly-gpu 417529d50599dd9c963f6bbf5005d6c38cccf2ff858666dffa24da604b10681e
 USE /demos/x11/Dollyfile-x11-window 55878f0398f0fa006f2d26fcd8eeb129ec10cdcbd99efb95e8794df4ff0fd077
 # The X client libraries x11-window links, for the link alone; the binary keeps their licences.

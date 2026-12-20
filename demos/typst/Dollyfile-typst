@@ -10,7 +10,7 @@ REQUIRES HOST threads@0
 # downloader and file watcher features, on by default upstream and off here: a session has no
 # TLS of its own and no file events. So `typst watch` is refused, and a package (@preview/...)
 # comes from the package path or the cache, where a session can fetch it over http@0 (README).
-FROM /demos/rust/Dollyfile-rust-build 1822b93686986304d3ab1006a62a1482b9ae4eb07343f7d37ad8bdd216b3b368
+FROM /demos/rust/Dollyfile-rust-build b6b4c653446f9f4e79ff0f45e96019ad7cea409c5dc57f1cc7ee9a4dd0849faf
 INSTALL /demos/typst/Dollyfile-noto-sans-jp 38eaf37bb251bd5dd3b112cf63c79251e0af9cc35ee7933d5be8207536fe884b
 REQUIRES TOOL cargo
 REQUIRES TOOL cp

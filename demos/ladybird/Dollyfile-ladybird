@@ -15,8 +15,8 @@ REQUIRES HOST clipboard@0
 # fetches through Dolly's HTTP broker. `ladybird --headless=screenshot --screenshot-path=FILE URL`
 # draws a page into a PNG.
 FROM /demos/ladybird/Dollyfile-ladybird-deps cd7a14c9fabd51e0dc9e0be8f3a254589cea535e24377714e319f6b3d8adda00
-USE /demos/rust/Dollyfile-rust 87d8e97fb3f3172fd1ef8920470f83fd587e32267c44fcdf1cc07f742b8f6a37
-USE /demos/rust/Dollyfile-cargo 01f05a122eaf0fd65d086e5d3e5793daba264528d9531c72ba9e5e4b14698134
+USE /demos/rust/Dollyfile-rust b4e513b01d773281f0824d08439474c9e1af884ab0bb8df3b9a832fc9d626d4f
+USE /demos/rust/Dollyfile-cargo 38d4e2b119dc6e69ae3fda5cac7db2a451b334b09a365b58910585698f945e3b
 USE /demos/tools/Dollyfile-binaryen 4058120d879e47e8eff20db6075c7a62d51b38768423447afe978f7ba00f5c6a
 USE /demos/qt/Dollyfile-qtbase 6414bf395a344291985c6def37ebc7ba9209cc773e517fd3ec1e24564378d618
 

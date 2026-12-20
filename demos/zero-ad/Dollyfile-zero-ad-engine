@@ -10,7 +10,7 @@ REQUIRES HOST http@0
 
 # The 0 A.D. engine (pyrogenesis), built by the Makefiles premake generates from
 # upstream's scripts, with Dolly's c++, and the licences of the libraries it links.
-FROM /demos/zero-ad/Dollyfile-zero-ad-deps 33884614f26f75885753c7cf082fa07681b4687ced468fc29e2495ed77bb1380
+FROM /demos/zero-ad/Dollyfile-zero-ad-deps fd9e5041c76db044f7ab60fa19428447782d7c33b18ba678bfd727d68626e52f
 USE /demos/zero-ad/Dollyfile-premake 25f29e7a91589b386dd055f706a0005175fb65130f5297881e8c5b1cf930f705
 USE /Dollyfile-libdolly-gpu 417529d50599dd9c963f6bbf5005d6c38cccf2ff858666dffa24da604b10681e
 USE /Dollyfile-libdolly-audio 67632e3d5b388d1d85903d189b8351f4722872899b3028877e56e7b4930ae642
