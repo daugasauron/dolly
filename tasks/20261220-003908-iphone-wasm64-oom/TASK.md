@@ -204,3 +204,8 @@ no limit there (refusing other settings), the supervisor limits nothing, getrlim
 address limit (the old kernel answers DOLLY_PROCESS_MEMORY_LIMIT with ENOSYS). Merged into round/21
 (e7ae31da6). Unit iphone-targeted4: runtime, pins, images default, system and kernel, then
 pin-seed-kernel and the runtime again, so the batch's tests run on its own kernel.
+
+13:14: the images ran on the old kernel to the first process, refused with a LinkError: the process
+gate (abi/dolly-process-gate-0.wat) imports the program's memory as process.memory, shared. The
+supervisor now compiles the gate for each kind (6d7fd2f02, unshareMemoryImport takes the import's
+name). Merged into round/21 (0e814ba5a); the targeted build restarted.
