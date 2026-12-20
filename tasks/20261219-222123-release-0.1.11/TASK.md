@@ -96,3 +96,6 @@ Unit round21 (0.1.11's release round) starts once the 10x pass: round/21 = main 
 seed..compiler, then a second run from the seeds the first builds (the contracts only add, the
 seeds were restamped), then rc0111-chain5 packages, checks and serves the candidate. Round 20's
 candidate is served on 9045 meanwhile (its checklist stopped on the PEM strings, fixed in this batch).
+
+18:27: d8 out of 0.1.11 (the owner: Chromium is paused). Round 21 was stopped in its first images
+stage and restarted on f3a360f45 (the images it had built are kept); rc0111-chain5 restarted.
