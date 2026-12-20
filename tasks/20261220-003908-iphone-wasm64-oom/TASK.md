@@ -66,7 +66,7 @@ Also: installing Playwright 1.66.1's WebKit garbage-collected the repo's firefox
 ffmpeg-1011 (the cache linked only the new install) under round 20's run; reinstalled from the
 repo's playwright-core, which links it. Install browsers for this only with the repo's linked.
 
-The owner, 10:3x: shouldn't a program ask for enough memory to run, then for more, instead of asking
+The owner, about 10:30: shouldn't a program ask for enough memory to run, then for more, instead of asking
 for too much? Measured under the iPhone budget (work/ios-webkit/unshared.mjs): memories of a 16 GiB
 ceiling: unshared 100+ made (no reservation), shared 0 ("Out of memory"); an unshared one grows
 from 1 MiB past 1.2 GiB on demand. Only a shared memory reserves its ceiling (it cannot move while
