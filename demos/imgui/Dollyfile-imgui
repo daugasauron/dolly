@@ -5,7 +5,7 @@ REQUIRES HOST runtime@0
 # Dear ImGui from upstream's release archive, unchanged and alone: libimgui.a (its core and its
 # demo window, ImGui::ShowDemoWindow) and its headers, no backend. A program brings its own or
 # takes one's package: imgui-sdl2 (demos/sdl2) for SDL2, whitney's (demos/whitney/imgui).
-FROM /Dollyfile-system-tools 8199f11c091c0aea1e3f860e32a08aafbbcba64f3c4d0a8ac5cad0d3fec1f49a
+FROM /Dollyfile-system-tools 2175dc9e240c228c0ccbd65790b58c2aba542a7d1cef7d8a6425030af49fac0e
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES TOOL ar

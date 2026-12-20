@@ -7,10 +7,10 @@ REQUIRES HOST dso@0
 REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
-FROM /Dollyfile-system-build a33eb59b630b0584d8a2f2a8cbfdfa013729bdebb16feb76563605a8ca559a28
-INSTALL /Dollyfile-zlib 72e725fd9e0e4529b76a333b9ff464221a624617683b2754645936a03ba40a98
-INSTALL /Dollyfile-gzip 5615866e342d123500322684b91fa0bab9c81ff5ebbd702acc2d4b307a2def9c
-INSTALL /Dollyfile-curl e7f31bf410a4ac74aef0df65c6c0a0c8ed4c3386bafb7d3147e1f6b5305cab43
+FROM /Dollyfile-system-build 381bca41651a5dcbbac941ec6d305b12fdf04bd7fb8cde08c83724faa72bc419
+INSTALL /Dollyfile-zlib 5cdd0b8427b667c8912c1ee0a5e43c8d3c5d1027ace427ff8e4ffe2e0d8d280c
+INSTALL /Dollyfile-gzip f33f7462eb69d4cc31e6ae488b11e1f1b07c1ed55b719db340436667fa60f614
+INSTALL /Dollyfile-curl 1c90679bfec7f716ed73737cadd589291f51990718d2736c1203500fccbffc07
 REQUIRES LIB z
 REQUIRES LIB curl
 REQUIRES TOOL cc
@@ -24,7 +24,7 @@ REQUIRES TOOL printf
 
 # The seed: rustc and its standard library as the previous round's rust-build
 # built them, and its Cargo. The linker adapter is compiled inside Dolly.
-SOURCE /dist/static/rust/rust-seed.tar.gz e138ffbde77eebca58e441c9f80dd82b3db7db4fdde59c7a49f057f4d2b72e63 /tmp/rust-seed.tar.gz
+SOURCE /dist/static/rust/rust-seed.tar.gz ef85ceafc5e175b90b78b8f8c3b3a48e751953e7e229a2b40af3c4b04b744c6f /tmp/rust-seed.tar.gz
 SLOP gzip -dc /tmp/rust-seed.tar.gz | tar -xf - -C /
 SOURCE /dist/static/rust/rustc.sh 03589f0b44268b0bb22c1d5db37aa58cd882a8d2dae81902a23ab2385c3dde6e /opt/rust-sdk/bin/rustc
 SOURCE /dist/static/rust/rust-linker.c 9b25d07452048e312e25a1f07c4ff71839b51d18a773a21eb3c7e645871a9821 /tmp/rust-linker.c

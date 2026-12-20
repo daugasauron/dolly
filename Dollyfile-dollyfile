@@ -4,7 +4,7 @@ REQUIRES HOST runtime@0
 
 # The recipe engine alone. An image that installs it can be built FROM: the
 # build runs the base's own /bin/dollyfile (docs/dollyfile.md).
-FROM /Dollyfile-system-build a33eb59b630b0584d8a2f2a8cbfdfa013729bdebb16feb76563605a8ca559a28
+FROM /Dollyfile-system-build 381bca41651a5dcbbac941ec6d305b12fdf04bd7fb8cde08c83724faa72bc419
 
 EXPORTS TOOL dollyfile
 FILE /usr/share/man/cat1/dollyfile.1

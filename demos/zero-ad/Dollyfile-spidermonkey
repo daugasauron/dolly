@@ -7,12 +7,12 @@ REQUIRES HOST runtime@0
 # CPython, Cargo, cbindgen and c++, from 0 A.D.'s pinned tarball and patches.
 # The tools serve the build and are not installed with it; a program links
 # -ljs_static -ljsrust -lz.
-FROM /Dollyfile-system-tools 8199f11c091c0aea1e3f860e32a08aafbbcba64f3c4d0a8ac5cad0d3fec1f49a
-INSTALL /Dollyfile-zlib 72e725fd9e0e4529b76a333b9ff464221a624617683b2754645936a03ba40a98
-USE /demos/python/Dollyfile-python 1e3a1e695d254d5b5cc63cb35e6bbb2fb0b8cc4fb154dd203236b7b8239b3632
-USE /demos/rust/Dollyfile-cargo b7b8927d62ab7140dce6c60cc227c3a9320beae1c24f707536c7851b64defcc9
-USE /demos/rust/Dollyfile-cbindgen 504ef25e8fec5e6fd510fb64e4adc6c26b197f4247159a50a7582a7e0f5e7664
-USE /demos/tools/Dollyfile-pkgconf 8570a3926d64d3a877236dabd45486e37c1a36043dc9ab50e4aaced40829a1d4
+FROM /Dollyfile-system-tools 2175dc9e240c228c0ccbd65790b58c2aba542a7d1cef7d8a6425030af49fac0e
+INSTALL /Dollyfile-zlib 5cdd0b8427b667c8912c1ee0a5e43c8d3c5d1027ace427ff8e4ffe2e0d8d280c
+USE /demos/python/Dollyfile-python 413f17f1fa5c3b38c54733935cf971e243ea3415d540ac3f4eb21b5b64dcd328
+USE /demos/rust/Dollyfile-cargo 01f05a122eaf0fd65d086e5d3e5793daba264528d9531c72ba9e5e4b14698134
+USE /demos/rust/Dollyfile-cbindgen d1c58d93269a71322e15d634a556407834d391f66bfeb54ff99baddedcf16ca6
+USE /demos/tools/Dollyfile-pkgconf d2b4a6c552c7d4551dd9fe28c86c672320fbcf650061363692bcd14c262bd93c
 REQUIRES HEADER zlib
 REQUIRES LIB z
 REQUIRES TOOL cc

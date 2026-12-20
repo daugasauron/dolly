@@ -6,9 +6,9 @@ REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
 # cppy, kiwisolver's C++ helpers, from the wheel PyPI publishes.
-FROM /demos/tools/Dollyfile-tools-build 7ddde74dd2945cc950303a0549bef48d4b213ab57319a86e45a7e9963b36710e
-INSTALL /demos/python/Dollyfile-python 1e3a1e695d254d5b5cc63cb35e6bbb2fb0b8cc4fb154dd203236b7b8239b3632
-INSTALL /demos/python/Dollyfile-setuptools 4ed6112659d4383ade7431adf7b0d58f58050aef6685c531235515e45e31d972
+FROM /demos/tools/Dollyfile-tools-build b368fa205ceda56e90f5b76803a43829baff0da23bc4c20bbe28dd95d389d5fd
+INSTALL /demos/python/Dollyfile-python 413f17f1fa5c3b38c54733935cf971e243ea3415d540ac3f4eb21b5b64dcd328
+INSTALL /demos/python/Dollyfile-setuptools 4167faee48eeb18e2bdd55a79e3587b1e073522bd3e9f981c0271db556bd10db
 REQUIRES TOOL pip
 
 SOURCE /dist/static/python-data/cppy-1.3.1-py3-none-any.whl 7ca132b6ef6187384738804bd3a453d4eab7e3274df6dcd35e5d92aae3404717 /tmp/cppy-1.3.1-py3-none-any.whl

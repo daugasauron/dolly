@@ -5,11 +5,11 @@ REQUIRES HOST runtime@0
 # Leptonica from upstream's release archive, unchanged, built by its CMake project: the image
 # library Tesseract reads its pages through, static, with zlib, PNG, JPEG (libjpeg-turbo) and TIFF
 # from amy's packages. Not GIF, WebP or JPEG 2000, whose libraries are not here; not its programs.
-FROM /demos/cmake/Dollyfile-cmake-build def62af52757dd8174892b54274fd8ed588fc0fea68af0edf425c4068cec08db
-INSTALL /Dollyfile-zlib 72e725fd9e0e4529b76a333b9ff464221a624617683b2754645936a03ba40a98
-INSTALL /demos/tools/Dollyfile-libpng 00b4445c327e620d73e98e2bc8d4dbefc76ee51ee623a78a4040ab45b7a22086
-INSTALL /demos/tools/Dollyfile-libjpeg-turbo 0f6707f51dcfdcd545a451b92a6104958a984a0ac2770b385f44bd2fa7da330b
-INSTALL /demos/tools/Dollyfile-libtiff 68cca807c6e96a3b523c338e4ee4228bee5b42d9cd02676178383d291cf03ca5
+FROM /demos/cmake/Dollyfile-cmake-build 3b1cf3dd657ac595abb53de3c5e76a131cdb4ea9958ce23ecf1e1c876987c765
+INSTALL /Dollyfile-zlib 5cdd0b8427b667c8912c1ee0a5e43c8d3c5d1027ace427ff8e4ffe2e0d8d280c
+INSTALL /demos/tools/Dollyfile-libpng 08ae35fb8b8cc4590fe549bb6c7c8c2cf67c1cfdec747ff08477de40b56eb64c
+INSTALL /demos/tools/Dollyfile-libjpeg-turbo 0b87f3797a2eb69eb3a3b4ceb526d9a32f57d6ce6c37ac53e4ccc567e76e783b
+INSTALL /demos/tools/Dollyfile-libtiff 224e28bb021f95800b33070c7ddcd8d7060560f92e67276f562b5961bc0f4ab3
 REQUIRES HEADER libc
 REQUIRES TOOL cmake
 REQUIRES TOOL gzip

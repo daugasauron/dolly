@@ -2,8 +2,8 @@
 
 # The seed: Go's commands for dolly/wasm64 as the previous round built them
 # (demos/go/pin-seed.mjs writes both lines).
-DOLLY_GO_SEED_URL='https://github.com/daugasauron/dolly/releases/download/v0.1.11/dolly-go-seed-7d67a346749464e95d202b01ceb08fe573d20a3c53fbce6df64e8b7c2e444a1b.tar.gz'
-DOLLY_GO_SEED_SHA256=7d67a346749464e95d202b01ceb08fe573d20a3c53fbce6df64e8b7c2e444a1b
+DOLLY_GO_SEED_URL='https://github.com/daugasauron/dolly/releases/download/v0.1.11/dolly-go-seed-f3b3034ef58754e217eedb4fa4afa26bb5cfd12255f70016c94654ac960bbe55.tar.gz'
+DOLLY_GO_SEED_SHA256=f3b3034ef58754e217eedb4fa4afa26bb5cfd12255f70016c94654ac960bbe55
 # Go: the release's source, patched for GOOS=dolly GOARCH=wasm64 (demos/go), and upstream's
 # linux/amd64 toolchain of the same release, which vendors Go programs' modules and
 # cross-builds the tools rclone's staging lists files with (build-go-toolchain.sh).

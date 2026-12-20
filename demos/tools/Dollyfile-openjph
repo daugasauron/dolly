@@ -6,7 +6,7 @@ REQUIRES HOST runtime@0
 # compression uses, from upstream's release archive, unchanged, built by its
 # CMake project, for programs the cc package builds; without its programs and
 # their TIFF input.
-FROM /demos/cmake/Dollyfile-cmake-build def62af52757dd8174892b54274fd8ed588fc0fea68af0edf425c4068cec08db
+FROM /demos/cmake/Dollyfile-cmake-build 3b1cf3dd657ac595abb53de3c5e76a131cdb4ea9958ce23ecf1e1c876987c765
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES TOOL cmake

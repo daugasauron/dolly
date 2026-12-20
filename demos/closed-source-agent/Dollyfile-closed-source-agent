@@ -12,15 +12,15 @@ REQUIRES HOST threads@0
 
 # Runs Claude Code, which the launcher downloads from the npm registry into
 # the session after the notice: the image holds nothing of it.
-INSTALL /Dollyfile-core 353396a95f8fc20adaa7e7f2d956b3918d3ebc93d351bf3ef62e8293e6009c27
-INSTALL /Dollyfile-posix f6867548ab26b673a13bee8f8d1d4dac602ff6528119039ea85637f491f43ee0
-INSTALL /Dollyfile-amy d40024aa2a8612afb7c5b4caa4ecb7b3adfd47bf7429ebdf5c043787232c3f0a
-INSTALL /demos/javascript/Dollyfile-janis-install 466c6993959658004cf987177608fea0695ca1327bbfc2549fc0f64226ce8bc8
-INSTALL /demos/closed-source-agent/Dollyfile-secretenv cf045fb7f7654f9e2025637050bde47cc73eabc16c8caf4e9b5d2133b4c32a4b
-INSTALL /demos/closed-source-agent/Dollyfile-anykey 38636dddb73cd42214d7325d44134c07fb35a211556da97eb407692170fac144
-INSTALL /demos/rust/Dollyfile-ripgrep db7afd217415dab0a0e4ffeea35ba0ccdc4d91a4df0b06f9f965f763774682ce
+INSTALL /Dollyfile-core 6c130f8ff989e265e0c55be5a1bc82b1240e8af86b3c1d4d7b8e87dae1c2cb7f
+INSTALL /Dollyfile-posix 240a33ca1590ed2a593564a1a8e19be20d36cc4da7ef8dd4f021984d6b338e1b
+INSTALL /Dollyfile-amy d7d5a608f3650e21b5971de5a5cd03e50173d6a2dc4e83c8f6117265b4c83800
+INSTALL /demos/javascript/Dollyfile-janis-install 9b03b37e91b81c0aaf54708a20d67690c9e96ea39d231a27ecf9b1ce7194d4de
+INSTALL /demos/closed-source-agent/Dollyfile-secretenv 589e491fc04d73f76b863ae0df1603d78616d286a86c53126a366a374daea647
+INSTALL /demos/closed-source-agent/Dollyfile-anykey 3b408824f8ec1668785f4529102b8a7beccbd8df97f1806023bb440561e62c0a
+INSTALL /demos/rust/Dollyfile-ripgrep a4d9679584cbf01f757ca456114d4b355fbf27fa2b74295ef68e89ffc63d7776
 # download and upload, which move files in and out of the agent's workspace (transfer).
-INSTALL /Dollyfile-transfer 8ea9999ba98c6a0d10d5359435568fc94ac0bea04ac4eebacf76bf81546b38e1
+INSTALL /Dollyfile-transfer 9c4698007da3e34b434f5948e2f1483e15da8fde5127de471ca5f94f0eb38b92
 REQUIRES TOOL foreground
 REQUIRES TOOL janis
 REQUIRES TOOL janis-install

@@ -5,7 +5,7 @@ REQUIRES HOST runtime@0
 # whitney's fonts: Iosevka Term Nerd Font Mono (regular, bold, italic, bold italic), the complete
 # patched faces of the Nerd Fonts release, unchanged. Iosevka is under the OFL 1.1; the icon sets
 # patched in are under their own licences, which the release's README lists.
-FROM /Dollyfile-system-tools 8199f11c091c0aea1e3f860e32a08aafbbcba64f3c4d0a8ac5cad0d3fec1f49a
+FROM /Dollyfile-system-tools 2175dc9e240c228c0ccbd65790b58c2aba542a7d1cef7d8a6425030af49fac0e
 REQUIRES TOOL gzip
 REQUIRES TOOL rm
 REQUIRES TOOL tar
