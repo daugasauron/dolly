@@ -79,3 +79,7 @@ The stage's end (17:40): binaryen and nvim were the two that record threads@0 no
 of the scan built (llvm22, llama-cpp, openblas, libwebp, openjph, wabt, yaml-cpp, libxml2, openal,
 eigen, fmt, minizip-ng). Both declare it on fix/round20-pass2 (7b5b3d447, 95d4eb128), in round/20's
 second pass from 17:43.
+
+20 December, 20:25: DuckDB's recipe without its own -pthread (d6efb06f7, in round 21): CMake's
+FindThreads finds threads ("Found Threads: TRUE") and /usr/bin/duckdb is threaded (it exports
+dolly_thread_start). Closes once round 21 passes with DuckDB's test in its suites.
