@@ -210,7 +210,7 @@ gate (abi/dolly-process-gate-0.wat) imports the program's memory as process.memo
 supervisor now compiles the gate for each kind (6d7fd2f02, unshareMemoryImport takes the import's
 name). Merged into round/21 (0e814ba5a); the targeted build restarted.
 
-13:36: the targeted build passed (images default, system, kernel on the old kernel seed; the
+13:35: the targeted build passed (images default, system, kernel on the old kernel seed; the
 batch's kernel pinned, d6d2c3cde). memory-browser passes in Chrome and Firefox; /proc/memory and
 prlimit as designed in a session. As an iPhone (webkit), memory-browser passed 6 of 10 and the
 route booted 7 of 8; every failure was the emulation's, before Dolly allocated anything (page
