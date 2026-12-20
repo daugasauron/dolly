@@ -107,3 +107,8 @@ the batch's already). The second run, from those seeds, started at 21:30.
 03:53 (21 December): round 21's second run: images passed (370), the compiler stage passed (the
 seeds built under the new contract reproduce themselves: the fixed point), lint passed; suites and
 gpu next, then rc0111-chain5.
+
+05:32 (21 December): round 21 ended: the fixed point reached; suites failed only boundary-browser
+(fixed, 6ace0bbb6), gpu only godot-gpu in Firefox (tasks/20261220-200852-godot-quit: the editor's
+hang after its game, flaky since round 16e; the owner: no flaky tests). Next: its cause and fix,
+both 10x, then the round again from seed (images reused) and the candidate.
