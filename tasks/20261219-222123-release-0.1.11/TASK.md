@@ -72,3 +72,9 @@ failed. When round20d's GPU stage passes, the fix is merged and the next run (ro
 caac40a82). round20e started 09:53, then failed every Firefox launch: installing a newer Playwright's
 WebKit for the iPhone task garbage-collected the repo's Firefox build. Firefox reinstalled from the
 repo's Playwright (both installs now linked), checked; round20e restarted 10:02.
+
+10:58: round20e (restarted 10:02) passed seed..lint and failed its suites on one demo test,
+pi-desktop ("the System Monitor opened by Pi's desktop tool" timed out), which ran while I ran heavy
+WebKit memory experiments for the iPhone task; it passed in round20c and 20d. Stopped round20e;
+pi-desktop runs 10 times alone; on 10 of 10, round20f runs the suites and gpu stages on caac40a82
+(round20e's seed..lint records are of the same commit), then the candidate chain.
