@@ -49,3 +49,19 @@ Fix, after the 0.1.11 candidate (round 20 runs; page-side, no image rebuild):
 4. The supervisor logs `detail.stack` only: WebKit's (and Firefox's) stack lacks the message.
 5. WebKit with ios-cage.js as a test browser, so this stays fixed (the repo's Playwright 1.63 pins
    WebKit 26.6; 1.66.1 has 27.2).
+
+10:27: the approach proved on a patched copy of v0.1.10 (work/ios-webkit/site, served on 9176 by unit
+ios-webkit-poc; the published archive untouched, its patched files are new inodes): the kernel's
+memory takes the largest maximum WebKit reserves (8 GiB here), and `processMemory` halves a refused
+reservation, not only a refused grow. Under the iPhone budget the default image reaches its welcome
+text and prompt (shot at 150 s, work/ios-webkit/shot-150.png), slowly: each refused size waits out
+the 5 s retry and each process starts from its full maximum again. The real fix learns the page's
+budget once (the supervisor tracks the reserved maxima against it) and asks what fits.
+The ballast (ios-cage.js) must make WebKit collect the page's heap itself: a refusal in a Worker
+collects that Worker's heap only, so ballast the page dropped stays reserved; one failing 16 GiB
+request after the drop does it (3 of 3 runs: a Worker then sees 15.75 GiB, 8 fits, 16 does not).
+My `boot.mjs` timings were wrong at first: waitForFunction polls on animation frames, which headless
+WebKit gives rarely; `steps.mjs` polls on a timer (boot in 0.4 s).
+Also: installing Playwright 1.66.1's WebKit garbage-collected the repo's firefox-1543 and
+ffmpeg-1011 (the cache linked only the new install) under round 20's run; reinstalled from the
+repo's playwright-core, which links it. Install browsers for this only with the repo's linked.
