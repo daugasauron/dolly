@@ -70,8 +70,9 @@ export function memorySettings({ kernel, threads } = {}) {
 // scarce where the browser cannot reserve the kernel's 16 GiB; elsewhere that is the kernel's
 // memory, as it always was, unless the page set another size (a 16 GiB tried and dropped is the
 // browser's again once this Worker's heap is collected). The page's settings win; where it set
-// none, scarce memory takes `scarce`, the page side's scarceMemory.
-function kernelMemory({ kernel, threads, scarce: defaults }) {
+// none, scarce memory takes `scarce`, the page side's scarceMemory (this file's own where a host
+// gave the Worker side no configuration).
+function kernelMemory({ kernel, threads, scarce: defaults = memorySettings(scarceMemory) } = {}) {
   const shared = bytes => new WebAssembly.Memory({ initial: kernelInitialPages, maximum: bytes / page, shared: true, address: "i64" });
   let whole;
   try { whole = shared(kernelMaximumBytes); } catch (error) { if (!(error instanceof RangeError)) throw error; }
