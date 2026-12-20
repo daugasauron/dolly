@@ -222,3 +222,7 @@ on-demand check, never in the suite (browser-tests.mjs runs chromium and firefox
 the gate's unshared variant (6d7fd2f02); the room Worker ended before the runtime goes on
 (bf8203f89: the snapshot load found no room while it held it). Targeted tests in Chrome and Firefox
 run (unit iphone-tests).
+
+14:28: the six tests over the batch's paths 10 of 10 each in Chrome and Firefox (memory, process,
+threads, dso, process-memory, core). Round 21, 0.1.11's release round, started on c4f144259 (round/21
+= main + this batch).
