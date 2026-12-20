@@ -67,3 +67,8 @@ Ghostty bytes in the default image; terminal-at-open moved them to the display p
 failed it too, missed: it reports in the node summary, not a file's exit line). Fixed (52aced8ce, the
 display package checked, default without them), 10 of 10. Demo tests 100 passed, 37 skipped, none
 failed. When round20d's GPU stage passes, the fix is merged and the next run (round20e) starts.
+
+10:03: round20d's GPU stage passed (55 min); its suites failed only zig-sdk.artifacts (fixed, merged
+caac40a82). round20e started 09:53, then failed every Firefox launch: installing a newer Playwright's
+WebKit for the iPhone task garbage-collected the repo's Firefox build. Firefox reinstalled from the
+repo's Playwright (both installs now linked), checked; round20e restarted 10:02.
