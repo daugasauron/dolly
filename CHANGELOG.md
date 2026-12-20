@@ -1,7 +1,13 @@
 # Changelog
 
-## 0.1.11 (2026-12-20)
+## 0.1.11 (2026-12-21)
 
+- iPhone and iPad: Dolly runs in the WebKit of every iOS browser, which gives shared WebAssembly
+  memory 16 GiB in all. A program without threads gets memory that grows as it is used; a
+  threaded program's shared memory is capped by its address limit, which a child inherits and
+  `prlimit --as=4G COMMAND` raises. On iOS the kernel takes 4 GiB and programs start with 512 MiB
+  (`host/runtime/runtime.mjs`, or an embedding's `boot()`); elsewhere nothing changes.
+  `/proc/memory` shows the room and each program's ceiling.
 - cher, a window manager for the page, in Mojo: workspaces, a bar, and every command a key behind
   one leader, with a panel of them. Its programs: adele (files), enya (a launcher), the terminal,
   Ladybird, the package manager and an ImGui demo. Windows draw on the GPU and stay there, from
