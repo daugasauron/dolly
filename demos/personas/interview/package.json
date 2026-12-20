@@ -12,6 +12,7 @@
     "@daugasauron/dolly-host-input": "0.1.11",
     "@daugasauron/dolly-host-save": "0.1.11",
     "@daugasauron/dolly-host-upload": "0.1.11",
+    "@daugasauron/dolly-package-display": "0.1.11",
     "@daugasauron/dolly-package-emacs": "0.1.11",
     "@daugasauron/dolly-package-git": "0.1.11",
     "@daugasauron/dolly-package-less": "0.1.11",
