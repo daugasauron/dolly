@@ -181,13 +181,16 @@ export function browser({ ask, send, memory }) {
         grower.onerror = event => { event.preventDefault(); port?.postMessage({ failed: event.message || "the memory Worker failed" }); };
       },
       // The Worker that measures the room for shared memories (room.mjs, worker() below), from its
-      // own file: loaded, it takes the port; measured, it ends, and what it held is the browser's again.
+      // own file: loaded, it measures; measured, it ends, and what it held is the browser's again
+      // before the runtime Worker, which waits on the port, goes on.
       "room-start"({ port }) {
         const room = new Worker(new URL("./room.mjs", import.meta.url), { type: "module", name: "dolly-memory-room" });
         room.onmessage = ({ data }) => {
-          if (data === null) { room.postMessage(port, [port]); port = null; } else room.terminate();
+          if (data === null) return room.postMessage(null);
+          room.terminate();
+          port.postMessage(data);
         };
-        room.onerror = event => { event.preventDefault(); port?.postMessage({ failed: event.message || "the room Worker failed" }); room.terminate(); };
+        room.onerror = event => { event.preventDefault(); room.terminate(); port.postMessage({ failed: event.message || "the room Worker failed" }); };
       },
     },
     // The page's memory settings, for the Worker side (worker below).
