@@ -61,3 +61,9 @@ its fix passed 10 of 10 alone and is merged (7c90005f4). round20c was stopped in
 0ad-menu, 0ad-graphics on the GPU displays; zero-ad amy, dolly.artifacts.mjs). The final run
 (round20d, seed..gpu on 7c90005f4) started 08:11; rc0111-chain2 packages and serves the candidate
 after its verdict.
+
+09:27: round20d's suites failed one test, test/zig-sdk.artifacts.mjs, which checked the terminal's
+Ghostty bytes in the default image; terminal-at-open moved them to the display package (round20c
+failed it too, missed: it reports in the node summary, not a file's exit line). Fixed (52aced8ce, the
+display package checked, default without them), 10 of 10. Demo tests 100 passed, 37 skipped, none
+failed. When round20d's GPU stage passes, the fix is merged and the next run (round20e) starts.
