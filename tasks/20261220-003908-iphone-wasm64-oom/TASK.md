@@ -241,3 +241,9 @@ https://192.168.1.157:9443/v0.1.11/ once the 0.1.11 candidate is served; remove 
 
 The owner, about 17:35: keep the local-certificate approach for the phone test (a Cloudflare quick
 tunnel was offered as simpler, declined); getting the release ready locally is the top priority.
+
+04:25 (21 December): round 21's suites failed test/boundary-browser.mjs: its fixture creates the
+runtime's Worker side without the page side's configuration, and kernelMemory destructured
+undefined. Fixed (6ace0bbb6: the Worker side takes the defaults, scarceMemory among them). The fix
+goes in after round 21 ends (its suites and gpu run on), then boundary-browser 10x and the round
+again from seed, its images reused (unit round21b, then rc0111-chain6).
