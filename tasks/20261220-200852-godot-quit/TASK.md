@@ -31,3 +31,15 @@ after its game ends, not in the GPU path. Instrumented locally in night-1201 (ho
 DEBUG lines; demos/godot/test/zz-godot-quit-debug.mjs, the editor step looped with /proc via
 console@0); both go before the round. Next: CPU at the hang (spinning or blocked), then the call
 the editor is in.
+
+07:30: cause found and fixed (fix/godot-quit, 68c0526ff, test only). The editor's main loop kept
+running (Firefox profiler: 3,056 stack changes in 45 s), its reader took every Ctrl+Q (input
+records logged at the process boundary), and Enter at the hang quit it: a modal dialog was up.
+The test pressed Ctrl+Q as soon as the editor's window was back; the game was then still ending
+(Godot tears its renderer down before its display server): it held the page's keys (the first
+Control press went to it), and the editor, which hears from its debugger that its game ended
+(a deferred stop_child_process), still counted it as running, so Ctrl+Q opened "Stop running
+project before exiting the editor?" (editor_node.cpp, SCENE_QUIT), which takes every later
+Ctrl+Q. Each browser hit it mostly right after the other browser's run (cold timing). Fix: the
+quit loop alternates Ctrl+Q and Enter (Stop & Quit). Editor step looped: 3 sequences of 8+8,
+all passed, Enter needed in about half the rounds. Next: 10 full runs alone (both browsers each).
