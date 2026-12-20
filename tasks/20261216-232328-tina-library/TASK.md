@@ -1,6 +1,6 @@
 # tina as a compiled library: the one client of aretha@0, carrying its record; whitney and SDL on it
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 585
 - TAGS: tina,aretha,whitney,sdl2,host-modules
 
@@ -110,3 +110,11 @@ And the page (21:00): with aretha@0 declared, window programs were still refused
 in this session"): the page admits an executable's modules by their providers' digests, and aretha's
 page side exported none (no program had recorded it before). host/aretha/aretha.mjs exports
 DOLLY_ARETHA_ABI_DIGEST as `digest` (a03dfdb1a): a capture probe's window then opened under cher.
+
+## Closed (2026-12-20 12:58)
+
+In main with round 20 (passed on caac40a82, merged 4465d97a3): libtina.a, tina's record, the
+launcher, bar, whitney's C window test and the Mojo terminal recording aretha@0, their tests passed
+in both browsers in the round's suites and gpu stages. The done-when's SDL program is changed by
+the decision of 19 December 17:27: SDL's recipes compile tina.c into their own archive behind
+TINA_NO_RECORD, so SDL programs record no aretha@0 (most run on X).

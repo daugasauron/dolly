@@ -167,3 +167,7 @@ closures of llvm-cc, mojo-compiler, python, rust-build, zig-build and cmake (FRO
 COPY, read from the recipes) hold no display package and no SOURCE of a display header, so such an
 edit rebuilds none of them (module-free-bases' check). Seed and images passed on aa4a6895c (fourth
 pass, 20:15); the batch's changed tests 10x next (fix-10x-f.sh), then compiler to gpu.
+
+Round 20 passed with this (caac40a82, merged into main 4465d97a3, 20 December 12:58): the seed's 13
+headers, libdolly-http and its users. Left of the done-when: dso's decision (step 4) written in the
+umbrella, and step 5's sentences in host/README.md and docs/host-modules.md.

@@ -1,6 +1,6 @@
 # Pi at its latest version (1.10.0), in the batch round
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 960
 - TAGS: pi,upstreams,owner,0.1.11
 
@@ -28,3 +28,8 @@ Pi 1.10.0 on round/20's images (night-1201, fix-10x-f.sh's pi lane, build/10x-ba
 pi-session, frontend, ask-user, Pi's amy, pi-desktop, rts and cyndi-console each 10 of 10. local-llm
 and local-source rerun in fix-10x-g.sh (their runs at 21:26 broke on a merge under them). The task
 closes with round 20's verdict and its merge into main.
+
+## Closed (2026-12-20 12:58)
+
+Pi 1.10.0 is in main: round 20 passed on caac40a82 (verdict 12:52; suites and gpu in round20f),
+merged as 4465d97a3. Its tests 10 of 10 beforehand (19 December, 23:22).
