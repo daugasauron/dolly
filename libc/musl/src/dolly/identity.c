@@ -159,8 +159,10 @@ static long memory_limit(long pid, const struct rlimit *wanted, struct rlimit *o
 	uint64_t previous;
 	const int64_t result = dolly_process_call(DOLLY_PROCESS_MEMORY_LIMIT, wanted ? &limit : NULL,
 		wanted ? sizeof(limit) : 0, &previous, sizeof(previous));
-	if (result < 0) return result;
-	if (result != sizeof(previous)) return -EIO;
+	/* A kernel from before address limits (a round's first pass) has none to report. */
+	if (result == -ENOSYS && !wanted) previous = RLIM_INFINITY;
+	else if (result < 0) return result;
+	else if (result != sizeof(previous)) return -EIO;
 	if (old) *old = (struct rlimit){previous, RLIM_INFINITY};
 	return 0;
 }

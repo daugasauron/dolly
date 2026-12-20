@@ -636,7 +636,8 @@ export class DollyProcessSupervisor {
   // maximum, no further than the process's address limit (RLIMIT_AS, the kernel's: the page's
   // default, or what the program or its parent set), though never below the initial size.
   #memory(process, { initial, maximum }) {
-    const limit = this.kernel.dolly_process_memory_limit(process.pid);
+    // A kernel seed from before address limits (a round's first pass) limits nothing.
+    const limit = this.kernel.dolly_process_memory_limit?.(process.pid) ?? (1n << 63n) - 1n;
     if (limit < 0n) throw new Error(`kernel refused the memory limit of process ${process.pid} (${limit})`);
     const pages = limit / 65536n, capped = pages < maximum ? pages : maximum;
     return { initial, maximum: capped > initial ? capped : initial };
@@ -646,7 +647,7 @@ export class DollyProcessSupervisor {
     const { processInterface, threaded, largeStack } = compiled;
     const memoryRequirements = this.#memory(process, compiled.memoryRequirements);
     // Shared, the ceiling is reserved of the browser's room at once; unshared, it grows as used.
-    this.kernel.dolly_process_memory_ceiling(process.pid, memoryRequirements.maximum * 65536n, threaded ? 1 : 0);
+    this.kernel.dolly_process_memory_ceiling?.(process.pid, memoryRequirements.maximum * 65536n, threaded ? 1 : 0);
     Object.assign(process, { memoryRequirements, memoryBytes: Number(memoryRequirements.initial) * 65536,
       compiled, processInterface, threaded, largeStack, local, memoryInUse: Number(memoryRequirements.initial) * 65536 });
     if (threaded) {
