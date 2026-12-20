@@ -177,3 +177,9 @@ Out of memory, as today; waiting for room needs the compiled module held across 
 Next, once round20f ends: regenerate the ABI constants, build the runtime and the seed, the
 targeted images (system-build, core, default), then memory-browser in Chrome, Firefox and
 webkit, the process and dso tests, hostile-kernel; then the core round.
+
+The owner, about 11:35: no address parameters; hard-coded on the HTML/JS side is fine as long as a
+change needs no rebuild. Done (56c96cebe): the iPhone values are `scarceMemory` in
+host/runtime/runtime.mjs, which the page loads itself (module.json "host"), so a reload takes a
+change; the Worker side gets them in the runtime's configuration (builds too, site/image-builder.mjs);
+an embedding sets its own with boot()'s `memory`; site/route.mjs reads no query.
