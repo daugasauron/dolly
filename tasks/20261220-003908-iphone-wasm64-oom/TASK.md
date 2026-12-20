@@ -106,7 +106,7 @@ the owner holds it):
 5. The supervisor's budget counts doubled sizes; its log keeps the message (WebKit's stack lacks it);
    WebKit in iPhone mode (ios-cage.js) joins the test browsers (Playwright 1.63 -> 1.66, WebKit 27.2).
 
-The owner, about 11:05: important to get this decision right; wanted for the next release, fixed
+The owner, about 10:55: important to get this decision right; wanted for the next release, fixed
 properly in the kernel. 16 GiB (said 18) is more than enough for what Dolly needs: a matter of design.
 The kernel asking for 8 GiB on an iPhone at once is aggressive. What matters is that programs using
 threads and shared memory give it back when they finish. The budget is a limiting resource, so it
