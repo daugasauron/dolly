@@ -9,7 +9,7 @@ let Dolly run on the iPhone. Tested there: it gets further (faster), then gets s
 out-of-memory error. Wanted: dev tools that reproduce the new version's errors on this machine, so the
 error can be fixed here (no owner devices for tests).
 
-## State (2026-12-20 10:20)
+## State (2026-12-20 10:00)
 
 Reproduced on this machine. Cause: WebKit reserves every shared WebAssembly memory's maximum in
 its "Primitive Gigacage", a fixed address budget per process (Workers share it): 64 GiB on desktop
