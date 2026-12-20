@@ -143,7 +143,7 @@ and refuses changes.
 5. Tests: WebKit in iPhone mode (ios-cage.js; Playwright 1.66, linked beside the repo's), a session
    that runs many programs and threaded ones in turn, the budget coming back.
 
-## State (2026-12-20 11:40)
+## State (2026-12-20 11:29)
 
 The owner, about 11:15: the 256/512 MB thread limit is meant as a boot parameter set only on the
 iPhone, with no impact elsewhere; implement it; highest priority.
