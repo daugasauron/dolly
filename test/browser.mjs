@@ -88,12 +88,26 @@ export async function routeAttributes(page, { modules, policy, relays }) {
   }).observe(document, { childList: true, subtree: true }), attributes);
 }
 
+// The 256 MiB shared memories a Worker of this page could reserve, given back as it ends.
+const freeChunks = () => new Promise((resolve, reject) => {
+  const worker = new Worker(URL.createObjectURL(new Blob([`const held = [];
+    try { for (;;) held.push(new WebAssembly.Memory({ initial: 1n, maximum: 4096n, shared: true, address: "i64" })); } catch {}
+    postMessage(held.length);`], { type: "text/javascript" })));
+  worker.onmessage = ({ data }) => { worker.terminate(); resolve(data); };
+  worker.onerror = event => { worker.terminate(); reject(new Error(event.message)); };
+});
+
 async function openImage(browser, origin, image, { policy, modules, relays, prompt = shellPrompt, path = `/${image}/`, setup,
   context } = {}) {
   const page = await browser.newPage(context);
   page.setDefaultTimeout(30000);
-  // WebKit stands for an iPhone: the room iOS gives shared memories.
-  if (browser.browserType() === webkit) await page.addInitScript({ path: new URL("fixtures/ios-cage.js", import.meta.url).pathname });
+  // WebKit stands for an iPhone: the room iOS gives shared memories (fixtures/ios-cage.js), measured in
+  // this page's process from a page of the same origin before the image's loads.
+  if (browser.browserType() === webkit) {
+    await page.goto(`${origin}/__cage`);
+    const free = await page.evaluate(freeChunks);
+    await page.addInitScript(`(${await readFile(new URL("fixtures/ios-cage.js", import.meta.url), "utf8")})(${free})`);
+  }
   await routeAttributes(page, { modules, policy, relays });
   await setup?.(page);
   await page.goto(origin + path);
