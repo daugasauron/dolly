@@ -4,14 +4,10 @@
 
 #include <AK/ByteString.h>
 #include <UI/Dolly/Chrome.h>
-#include <unistd.h>
 
 namespace Ladybird::Chrome {
 
-// whitney-fonts' face where the image has it, else the terminal's, which every session with a display has.
-static constexpr char const* FONTS[] = { "/usr/share/fonts/iosevka-term-nerd/IosevkaTermNerdFontMono-Regular.ttf",
-    "/usr/share/fonts/IosevkaTerm-SemiBold.ttf" };
-static bool s_nerd_icons = false;
+static constexpr char const* FONT = "/usr/share/fonts/iosevka-term-nerd/IosevkaTermNerdFontMono-Regular.ttf";
 static constexpr float FONT_SIZE = 16;
 // The toolbar's icons, larger than its text.
 static constexpr float ICON_SIZE = 22;
@@ -31,8 +27,7 @@ void set_style(float scale)
         ImFontConfig config;
         config.PixelSnapH = true;
         config.OversampleH = config.OversampleV = 1;
-        s_nerd_icons = access(FONTS[0], R_OK) == 0;
-        if (!io.Fonts->AddFontFromFileTTF(FONTS[s_nerd_icons ? 0 : 1], FONT_SIZE, &config))
+        if (!io.Fonts->AddFontFromFileTTF(FONT, FONT_SIZE, &config))
             io.Fonts->AddFontDefault();
     }
 
@@ -81,22 +76,17 @@ void set_style(float scale)
     ImGui::GetStyle() = style;
 }
 
-char const* glyph(Icon const& icon)
-{
-    return s_nerd_icons ? icon.nerd : icon.plain;
-}
-
-bool icon_button(Icon const& icon)
+bool icon_button(char const* icon)
 {
     // A square as tall as a field, the icon larger than the text.
     auto side = ImGui::GetFrameHeight();
     ImGui::PushFont(nullptr, ICON_SIZE);
-    bool pressed = ImGui::Button(glyph(icon), { side, side });
+    bool pressed = ImGui::Button(icon, { side, side });
     ImGui::PopFont();
     return pressed;
 }
 
-void button(Icon const& icon, WebView::Action& action)
+void button(char const* icon, WebView::Action& action)
 {
     ImGui::PushID(&action);
     ImGui::BeginDisabled(!action.enabled());

@@ -124,7 +124,6 @@ const sinkCounts = {
   display: { "createObjectURL": 1 },
   download: { ".href =": 1, "setAttribute(": 1, "createObjectURL": 1 },
   gpu: { "setAttribute(": 1, "cssText": 1 },
-  href: { ".href =": 1 },
   html: { "srcdoc": 1, "DOMParser": 1, "setAttribute(": 7, "replaceSync": 2 },
   input: { "cssText": 2 },
   microphone: { "setAttribute(": 2, "cssText": 2 },

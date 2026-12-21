@@ -51,7 +51,7 @@ staging that prepares an app's sources for an offline Cargo build in Dolly.
   JavaScript, which Dolly gives programs none of. DeckCraft finds no audio output device; no cpal
   host plays through `audio@0` yet.
 - On the page, which has no window manager, Ctrl+Alt+W asks the window to close, as IceWM's
-  chord does on the desktop, and so does the browser's Back, a phone's way.
+  chord does on the desktop.
 
 ## Sources
 

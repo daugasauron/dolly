@@ -38,8 +38,6 @@ cher+q close # close window
 place Ladybird 2
 place imgui-whitney 3
 popup enya
-# windows full: each window opens as the whole screen beside the bar, as on a phone. fingers off: the
-# page's fingers stay the pointer's (a tap a click), for programs that take the page over cher.
 # back KEY: a step back in the panel. panel left|right|top|bottom, panel-text PIXELS: the keys
 # panel. bar top|bottom: the bar's place. bar-clock FORMAT (strftime): its clock.
 back b

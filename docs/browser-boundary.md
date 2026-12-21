@@ -23,7 +23,6 @@ flowchart TB
   IMP --> POL["the page's HTTP policy"] --> F(("fetch"))
   MB -- "packages: another directory, with http@0" --> POL
   MB --> U["a user's click, key or paste"]
-  POL -- "href: a name of the page's list" --> U
   IMP --> PR["the browser's own prompt (microphone)"]
 ```
 
@@ -58,7 +57,6 @@ to this table.
 | `dso@0`, `stack@0` | the process's own Worker | Instantiate the process's own Wasm in its own memory; call on a fresh stack. Nothing outside that process |
 | `console@0` | kernel exports | Standard streams of a root process the page starts; the page holds about 4 MiB of each stream its reader has not taken |
 | `build@0` | reserved URL via `http@0` | Start a disposable image build |
-| `href@0` | reserved URL via `http@0` | Name one of the links the embedding listed (`links`, at most 32, names of `[a-z0-9-]`, 32 bytes) and read their names and texts; the page then shows its own text and URL for that link, one note at a time, and only the user's click on that note opens it, in a new tab with `noopener noreferrer`. No byte of the guest reaches the URL or the note, and the module opens nothing itself |
 | `packages@0` | mailbox | An image directory's index and verified package snapshots; another directory only while `http@0` is enabled, each file admitted and counted by the HTTP policy |
 
 ## Rules

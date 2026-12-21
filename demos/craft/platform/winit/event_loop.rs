@@ -256,7 +256,7 @@ impl<T: 'static> EventLoop<T> {
                         send(event::Event::WindowEvent { window_id, event: event::WindowEvent::CloseRequested });
                     },
                     // The page has no window manager: the window takes the desktop's close chord,
-                    // IceWM's Ctrl+Alt+W, and the browser's Back as its close button.
+                    // IceWM's Ctrl+Alt+W, as its close button.
                     ffi::EVENT_KEY if leases.x11 == 0 && closes_window(record) => {
                         if record.action == ffi::KEY_ACTION_PRESS {
                             send(event::Event::WindowEvent { window_id, event: event::WindowEvent::CloseRequested });
@@ -313,11 +313,10 @@ fn modifiers_state(modifiers: u32) -> ModifiersState {
     state
 }
 
-/// Ctrl+Alt+W, with no other modifier, or the browser's Back (a phone's back gesture, which has
-/// no such chord): its press, repeats and release.
+/// Ctrl+Alt+W, with no other modifier: its press, repeats and release.
 fn closes_window(record: &ffi::InputEvent) -> bool {
     let held = record.modifiers & (ffi::MOD_SHIFT | ffi::MOD_CONTROL | ffi::MOD_ALT | ffi::MOD_META);
-    record.code() == "KeyW" && held == ffi::MOD_CONTROL | ffi::MOD_ALT || record.key() == "BrowserBack"
+    record.code() == "KeyW" && held == ffi::MOD_CONTROL | ffi::MOD_ALT
 }
 
 fn key_location(code: &str) -> KeyLocation {
