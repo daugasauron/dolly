@@ -1,0 +1,104 @@
+// What the landing's tests share: the page's pixels read from a screenshot, a shell of the test's
+// own in the session, and home's tiles.
+import { delay } from "../../browser.mjs";
+
+export const accent = [0xf2, 0xd4, 0x5c];
+export const seconds = milliseconds => (milliseconds / 1000).toFixed(1);
+export const mebibytes = bytes => (bytes / 1024 / 1024).toFixed(1);
+
+// The share of a box of the page (CSS pixels) whose pixels `near` takes, read from a screenshot.
+export async function share(page, clip, near) {
+  const png = (await page.screenshot({ clip })).toString("base64");
+  return page.evaluate(async ([png, near]) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${png}`;
+    await image.decode();
+    const context = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height })
+      .getContext("2d", { willReadFrequently: true });
+    context.drawImage(image, 0, 0);
+    const { data } = context.getImageData(0, 0, image.width, image.height);
+    const light = near === "light", [red, green, blue] = light ? [] : near;
+    let taken = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (light ? data[i] > 200 && data[i + 1] > 200 && data[i + 2] > 200
+        : Math.abs(data[i] - red) < 24 && Math.abs(data[i + 1] - green) < 24 && Math.abs(data[i + 2] - blue) < 24) taken++;
+    }
+    return taken / (data.length / 4);
+  }, [png, near]);
+}
+
+export async function until(what, check, timeout = 60_000) {
+  for (const deadline = Date.now() + timeout; ;) {
+    const value = await check();
+    if (value) return value;
+    if (Date.now() > deadline) throw new Error(`never: ${what}`);
+    await delay(50);
+  }
+}
+
+// The box in which the page shows the frame, cher's on the display or on gpu@0's canvas, and its
+// CSS pixels per frame pixel.
+export const frameBox = page => page.evaluate(() => {
+  const gpu = document.querySelector("#gpu-display"), onGpu = gpu && !gpu.parentElement.hidden && __dolly.gpu?.active;
+  const canvas = onGpu ? gpu : document.querySelector("#display");
+  const bounds = (onGpu ? canvas.parentElement : canvas).getBoundingClientRect();
+  const { width, height } = onGpu ? __dolly.gpu : canvas, scale = Math.min(bounds.width / width, bounds.height / height);
+  return { x: bounds.left + (bounds.width - width * scale) / 2, y: bounds.top + (bounds.height - height * scale) / 2,
+    width: width * scale, height: height * scale, scale };
+});
+
+// The first frame of a program's on the page, on either canvas.
+export const firstFrame = page => page.waitForFunction(() => __dolly.gpu?.stats?.frames > 0 ||
+  __dolly.transport.graphicsActive() && Number(document.documentElement.dataset.frameSequence) > 0, undefined, { timeout: 120_000, polling: 20 });
+
+// A command by the shell on a console of the page's (console@0), once the session has enabled it.
+export const shell = (page, script) => page.evaluate(async script => {
+  const handle = await __dolly.openConsole({ pipes: true, argv: ["/bin/slop", "-c", script] });
+  const read = async stream => {
+    const reader = stream.getReader(), decoder = new TextDecoder();
+    let text = "";
+    for (let chunk; !(chunk = await reader.read()).done;) text += decoder.decode(chunk.value, { stream: true });
+    return text;
+  };
+  const output = read(handle.output), errors = read(handle.errors);
+  await handle.endInput();
+  return { output: await output, errors: await errors, status: await handle.exited };
+}, script);
+
+// Home's tiles (/tmp/landing/home), by name: each one's state and its box in the frame.
+export const tiles = async page => Object.fromEntries((await shell(page, "cat /tmp/landing/home")).output.trim().split("\n").map(line => {
+  const [state, x, y, width, height, ...name] = line.split(" ");
+  return [name.join(" "), { state, x: Number(x), y: Number(y), width: Number(width), height: Number(height) }];
+}));
+
+// The landing, opened and measured to its first frame and to home (the bar's lit tab and home's
+// title, in the accent); then the Terminal tile by its key, where the session gives itself a
+// console, as a visitor could type: the test's own shell from there on; and home again.
+// Resolves to the frame's box, the box of home's tab in the bar, and what was measured.
+export async function arrive(page, started, fetched) {
+  const measured = { "ENTRY started (s)": seconds(Date.now() - started) };
+  await firstFrame(page);
+  measured["first frame (s)"] = seconds(Date.now() - started);
+  measured["first frame (MiB)"] = mebibytes(fetched());
+  const box = await frameBox(page);
+  const top = { x: box.x, y: box.y, width: box.width, height: Math.min(box.height, 120) };
+  await until("home's title and the bar's lit tab", async () => await share(page, top, accent) > 0.01);
+  measured["home shown (s)"] = seconds(Date.now() - started);
+  measured["home shown (MiB)"] = mebibytes(fetched());
+  const homeTab = { x: box.x + 2, y: box.y + 2, width: 12, height: 8 };
+  const asked = Date.now();
+  await page.keyboard.press("t");
+  await until("the terminal's workspace shown", async () => await share(page, homeTab, accent) < 0.1);
+  measured["Terminal opened (s)"] = seconds(Date.now() - asked);
+  await delay(1000);
+  await page.keyboard.type("nena enable console\n", { delay: 10 });
+  await page.waitForFunction(() => typeof __dolly.openConsole === "function", undefined, { timeout: 30_000 });
+  return { box, homeTab, measured };
+}
+
+// Home, by the leader's key.
+export async function home(page, homeTab) {
+  await page.keyboard.press("`");
+  await page.keyboard.press("h");
+  await until("home shown", async () => await share(page, homeTab, accent) > 0.9);
+}

@@ -5,7 +5,7 @@
  * bar's tab and the tile lead back to, or a program that takes the page until it quits. Below, the
  * page's links (href), each offered by the page itself, and what the system holds right now
  * (/proc/memory). Its tiles are in /tmp/landing/home for anyone, a line each: its state (ready,
- * fetching, starting, open, failed), where it is in the window (X Y WIDTH HEIGHT) and its name.
+ * fetching, open, failed), where it is in the window (X Y WIDTH HEIGHT) and its name.
  * Usage: home */
 #include <errno.h>
 #include <fcntl.h>
@@ -24,7 +24,7 @@
 extern char **environ;
 
 enum { MAX_TILES = 48, NARROW = 700, LINE = 512 };
-enum { READY, FETCHING, STARTING, OPEN, FAILED };
+enum { READY, FETCHING, OPEN, FAILED };
 
 typedef struct {
   char key[8], name[48], what[96], package[48], command[256], link[40], note[160];
@@ -142,7 +142,6 @@ static void status_of(const tile *app, char *text, size_t room, uint32_t *colour
   *colour = UI_QUIET;
   if (app->state == FETCHING && app->size > 0) snprintf(text, room, "%.1f of %.1f MB", app->came, app->size);
   else if (app->state == FETCHING) snprintf(text, room, "%s", app->note[0] ? app->note : "fetching");
-  else if (app->state == STARTING) snprintf(text, room, "starting");
   else if (app->state == OPEN) snprintf(text, room, "open"), *colour = UI_ACCENT;
   else if (app->state == FAILED) snprintf(text, room, "%s", app->note), *colour = UI_ALERT;
   else if (app->link[0]) snprintf(text, room, "opens in a new tab");
@@ -255,7 +254,7 @@ static void draw(void) {
 }
 
 static void write_state(void) {
-  static const char *const states[] = {"ready", "fetching", "starting", "open", "failed"};
+  static const char *const states[] = {"ready", "fetching", "open", "failed"};
   mkdir("/tmp/landing", 0755);
   FILE *file = fopen("/tmp/landing/home.new", "w");
   if (file == NULL) return;
@@ -321,7 +320,7 @@ static void run(int index) {
     write_tabs();
     go(1);
   } else {
-    app->state = app->window ? OPEN : STARTING;
+    app->state = OPEN;
   }
   show_tile(index);
 }
@@ -425,7 +424,7 @@ static void reap(void) {
   for (pid_t pid; (pid = waitpid(-1, &status, WNOHANG)) > 0;) {
     for (int i = 0; i < app_count; ++i) {
       tile *app = &tiles[i];
-      if (app->pid != pid || (app->state != OPEN && app->state != STARTING)) continue;
+      if (app->pid != pid || app->state != OPEN) continue;
       const int workspace = app->workspace;
       app->pid = 0, app->workspace = 0, app->state = READY;
       if (workspace > 0) {
