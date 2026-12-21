@@ -322,7 +322,8 @@ What the table showed, and what changed for it:
 - X clients stayed at their own size (xdotool searched by an empty name): now by class, every
   window of the client, to the X screen; that screen is two thirds of a wide screen (B's framed
   window) or the whole of a phone's, in the window's pixels, with `GDK_SCALE` the screen's whole
-  scale (on a phone the GTK apps had filled a third of the window).
+  scale (on a phone the GTK apps had filled a third of the window). Checked after: Mousepad on the
+  phone fills the screen under the bar at GTK's scale 3, open in 9.3 s (load 38), again in 1.2 s.
 - Godot's editor (its Project Manager, Forward+ on gpu@0) draws only when something changes: 2
   frames, which the measurement first did not count. Dodge the Creeps draws on display@0 (the CPU),
   not gpu@0; its frame rate is not measured.
@@ -335,4 +336,48 @@ What the table showed, and what changed for it:
   twice at load 27: GridCraft ran and Xsdl's window was there, but no window of GridCraft's was
   mapped in 60 to 120 s. Not pursued tonight: the Craft apps stay page programs (no title bar; they
   close by Ctrl+Alt+W, and by Back once rebuilt).
+
+### Merged and tested ten times (22 December, 01:00 to 02:10)
+
+Merged into feature/landing: stream C's scroll (f4db07057, its home/ui side 14f61083b, the spring
+fix c8383b801) and stream B's windows (5f287e914); the landing rebuilt on them (cher-build and
+mojo-terminal from the merged sources), pins in 2f04601b0; dolly-docs rebuilt for href@0's rows
+(5571b6dd6). The image the runs below used is 2f04601b0's.
+
+| Test | Runs | Result |
+| --- | --- | --- |
+| `demos/landing/test/landing-browser.mjs` (and `landing.mjs`, its helpers) | 10 alone, each Chrome and Firefox, desktop and phone | 10 of 10 |
+| `demos/landing/test/landing-gpu-browser.mjs`, desktop case | 10 alone, Chrome on :148 and the installed Firefox | 10 of 10 |
+| `demos/landing/test/landing-gpu-browser.mjs`, phone case | not run | its close is the browser's Back, which needs the Craft apps rebuilt (the morning round) |
+| `demos/landing/test/front-browser.mjs` | 10 alone, Chrome and Firefox | 10 of 10 |
+| `scroll-browser.mjs` (C's), `windows-browser.mjs` (B's) | once each after each merge, both browsers | pass (C's Firefox failure at the first merge was a bug of home.c's, fixed in c8383b801); their 10x are B's and C's |
+| `test/site-release.test.mjs`, `browser-apis`, `host-modules`, `npm run test:source` | once | 493 of 493 (after dolly-abi.json from `scripts/abi-data.mjs` and the dolly-docs rebuild) |
+| `demos/landing/test/apps-measure.mjs` | the table above | a measurement, not a test |
+
+The numbers of those ten runs (min, median, max; the host's load 19 to 38 all along, the catalog's
+rebuild beside it, so bounds; at load 3 to 5 at 00:30 the same were first frame 0.4 s in Chrome and
+0.9 s in Firefox, Python 3.3 to 4.5 s):
+
+| | first frame | home shown | Python tile to its prompt (fetched, 51.8 MiB) | Python answered |
+| --- | --- | --- | --- | --- |
+| Chrome, desktop | 0.7, 0.9, 1.0 s | 0.8, 1.0, 1.2 s | 5.3, 6.0, 6.4 s | 1.8 s |
+| Chrome, phone | 0.6, 0.8, 0.9 s | 0.8, 1.0, 1.2 s | 5.0, 6.1, 6.7 s | 1.8 s |
+| Firefox, desktop | 1.6, 2.0, 2.4 s | 1.8, 2.2, 2.6 s | 8.0, 9.5, 11.3 s | 1.7 s |
+| Firefox, phone | 1.8, 2.0, 2.3 s | 1.9, 2.2, 2.4 s | 9.0, 9.3, 17.9 s | 1.6 s |
+
+GridCraft's tile to its sheet on gpu@0 (35.4 MiB fetched), the GPU test's ten runs: 6.1 to 7.9 s in
+Chrome, 6.6 to 8.5 s in the installed Firefox; the 10-second stalls of Firefox seen at 21:45 are
+gone with the test's waits on page state, which confirms they were the test's screenshots.
+
+The image build ID's inputs (`imageBuildInputs` of scripts/write-build-id.mjs) are the same list in
+this tree and in the round's: href@0 adds none. `npm run build:runtime` was not run: the round's
+tree was being rebuilt on a new kernel, so its build ID is no comparison tonight.
+
+Left for after the release (besides the plan's list):
+- The iPhone's failures in WebKit's 16 GiB room (above; with stream C).
+- The Craft apps' Back (built in the morning round) and the GPU test's phone case with it.
+- A Godot game has no way back to home (its platform's close request, or a lease the page takes back).
+- An X tile's window is titled "Xsdl" (its tab has the tile's name); Donna's X window has no name
+  or class, so it is not sized.
+- GridCraft as an X client in cher never mapped its window.
 
