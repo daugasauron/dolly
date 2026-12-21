@@ -45,7 +45,7 @@ remove dollyfile`, save (exit 0, a 5,303,008-byte session 70e5974c…), restore:
 (eight rows, the engine back) recovers, losing the session. So it belongs in 0.1.11 if the patch is
 ready in time; Codex is preparing the C change, its regression and private image runs.
 
-05:05: Codex's patch (protect-image.patch, sha256 712ea753…) reviewed and committed on fix/stability
+04:57: Codex's patch (protect-image.patch, sha256 712ea753…) reviewed and committed on fix/stability
 as 19a9bf128 (programs/commands/amy.c, test/amy-browser.mjs): the whole removal checked before any
 unlink, each name installed and named once, refused when /etc/dolly/image.manifest records it,
 nothing removed when the manifest cannot be read. Codex's evidence: amy and default rebuilt on a
