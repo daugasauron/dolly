@@ -193,3 +193,26 @@ execute. The plan is PLAN-RELEASE.md beside this file. Source written for it and
 home's app list with icons, the page that scrolls by rows, cherctl.c and scroll.c (the other two
 streams' files), the landing's keys in a file, cher idle while covered, the tests on page state.
 The helper scripts of this session are in work/landing-tools (not in the repository).
+
+## Stream A: the app list, the iPhone, the site (21 to 22 December, night)
+
+Written while the machine was quiet (22:20 to 00:30), checked with `gcc -fsyntax-only` only:
+- A tile that fails says why on its status line and in `/tmp/landing/home` (after a tab): amy's
+  last line where an install fails, else the program's own last line (`/tmp/landing/log/PACKAGE`,
+  its output) where it ends with an error; a kill or a visitor's close is no failure.
+- A window tile's program gets `DOLLY_WINDOWS=/dev/win`: SDL's driver (Xsdl, ClassiCube, Seven
+  Kingdoms) opens a window of cher's only where that is set, and the landing starts cher with no
+  shell that sets it. A page tile's program gets none.
+- home reads `/proc/memory` once a second, not every turn of its loop (a scroll's turns waited on it).
+- `run x`: the server's start is bounded, xdotool sizes the client in the background, and a window
+  closed (the server gone) is no error of the client's.
+- `landing` in `config/domain-pages-images.txt`; every package a tile installs is already in that
+  list's closure (computed from the round's `dolly-images.json`).
+- `demos/landing/test/apps-measure.mjs`: the per-app table (step 4).
+
+Found by reading: a Godot game that takes the page has no way back to home, on a phone or a PC:
+Godot's Dolly platform asks to close only for an X window's close
+(`demos/godot/platform/display_server_dolly.cpp`), only the Craft apps take Ctrl+Alt+W and the
+browser's Back (winit), and while a program holds the input lease cher hears nothing. Fixing it is
+Godot's platform's (Ctrl+Alt+W and BrowserBack as a close request, as winit's; every Godot image
+rebuilds) or a lease the page can take back (core): not tonight.

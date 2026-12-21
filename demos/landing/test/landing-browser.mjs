@@ -30,8 +30,8 @@ for (const device of ["desktop", "phone"]) {
     let asked = Date.now();
     await openTile(page, box, "Python", fingers);
     await until("Python fetched and open", async () => {
-      const { state } = (await tiles(page)).Python;
-      assert.notEqual(state, "failed", "Python's tile failed");
+      const { state, why } = (await tiles(page)).Python;
+      assert.notEqual(state, "failed", `Python's tile failed: ${why}`);
       return state === "open";
     }, 300_000);
     measured["Python fetched and opened (s)"] = seconds(Date.now() - asked);
