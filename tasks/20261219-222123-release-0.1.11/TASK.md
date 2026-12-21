@@ -243,7 +243,7 @@ recovery of a previous save). The landing (the new front page, the old demo list
 if verified by about 06:00. 21g's candidate stays intact as the fallback. Then one core round from
 seed, every image rebuilt from the new seeds, exact final revision, every test occurrence counted.
 
-23:20: fix/stability (work/stability, from 7d4f98653), each change reviewed by Codex:
+22:23: fix/stability (work/stability, from 7d4f98653), each change reviewed by Codex:
 - f071f055a poll: each descriptor read once (test/poll-packet.test.mjs; the old handler fails it).
 - 1210d1c78, 8bdd3529e, fbc355d58 touch@0: a lease stack (a program over cher reads the fingers;
   the holder resumes with a cancel of each finger it had down), a finger's move, lift or cancel only
