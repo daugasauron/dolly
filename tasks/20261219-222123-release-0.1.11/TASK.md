@@ -202,3 +202,13 @@ of their images from the zip alone, fresh home, no network (Codex's probe.py --s
 (158,047,230 bytes) and Wayland (158,069,691 bytes), default, desktop and wine each READY. In
 work/donna-terminal/target/release-zip/. Donna's main still lacks fix/display-terminal (the runtime
 Dolly pins, b7c618112, is on it).
+
+18:37: the owner: "home planner goes with the release for sure". Its code, image (home-planner) and
+tests were in round 21, but the domain list did not name it, so the candidate's site lacked it
+(only pi-pane). Checked: no private data in its recipe (the layout stays private), 46 packs
+(266 MB), about 50 to 60 files of the deployment's 845 left; no home-planner branch holds work
+outside the release commit. round/21 = 4a309de73 (the list names home-planner). A commit voids the
+verdict, so unit round21f runs round 21 again from seed (images reused, about 1 h 45), and
+rc0111-chain11 packages (checking the release has the home planner), runs the checklist
+(main's 940f24610 copy) and serves the new candidate. The owner opened ufw 9443 and 9444 (18:35);
+the candidate served until then has the same iPhone fix.
