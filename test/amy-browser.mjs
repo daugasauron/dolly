@@ -214,6 +214,14 @@ await browserTest("amy", { image: "default", timeout: 300_000, server: { fixture
   await run("test -x /usr/bin/zig && test \"$ZIG_LIB_DIR\" = /usr/lib/zig && test \"$CC\" = cc");
   await run(`amy installed | grep -qx "zig ${pin("zig")}" && test "$(cat /usr/share/loads)" = 'needs dso'`);
   await run(`test "$(cat /usr/share/needs)" = top && amy installed | grep -qx "needed ${newer.url} ${newer.sha256}"`);
+  // The base includes indirect installs too. A refused batch must keep its
+  // first package, and a missing manifest must never authorize removal.
+  for (const name of ["dollyfile", "tzdata"]) {
+    await run(`! amy remove ${name} 2> /tmp/amy-error && grep -q 'part of this image' /tmp/amy-error && amy files ${name} > /dev/null`);
+  }
+  await run("test -x /bin/dollyfile && ! amy remove zig dollyfile 2> /tmp/amy-error && grep -q dollyfile /tmp/amy-error && test -x /usr/bin/zig");
+  await run("mv /etc/dolly/image.manifest /etc/dolly/aside && ! amy remove zig 2> /tmp/amy-error && grep -q image.manifest /tmp/amy-error && " +
+    "mv /etc/dolly/aside /etc/dolly/image.manifest && test -x /usr/bin/zig");
   // amy remove takes away what a session installed: zig's own files, its record
   // and its row. cc, which zig's install brought first, stays whole, and a
   // package the image's recipe installs is refused.
