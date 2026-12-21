@@ -352,7 +352,7 @@ booted passed after; Chrome and Firefox pass. Codex: pi-dolly, git, default, pyt
 reconstructed with both decoders against 21g, exact bytes and hashes, a damaged pack and a wrong
 final hash rejected. Still open: 3 of 10 runs did not boot in the cage (stream C, 04:30).
 
-02:15: the landing (feature/landing 99e70de06, work/landing clean), stream A's final report: streams
+02:01: the landing (feature/landing 99e70de06, work/landing clean), stream A's final report: streams
 C (scroll: f4db07057, 14f61083b, the spring fix c8383b801) and B (title bar and swipe: 5f287e914)
 merged; pins 2f04601b0; dolly-docs for href 5571b6dd6. 10x alone in both browsers, all passed:
 landing-browser (desktop and phone), landing-gpu-browser's desktop case (:148), front-browser. Once
