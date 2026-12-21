@@ -64,8 +64,8 @@ static long long owed_since, facts_at;
 static pid_t fetch_pid;
 static int fetch_status = -1; /* amy's, once reaped */
 static int fetch_fd = -1, fetching = -1, links_fd = -1;
-static char fetch_text[LINE], links_text[4096];
-static size_t fetch_length, links_length;
+static char fetch_text[LINE], links_text[4096], fetch_error[160];
+static size_t fetch_length, links_length, fetch_scanned;
 
 static int narrow(void) { return (int)frame.width * 1000 < NARROW * (int)frame.scale; }
 static int px(int css) { return ui_px(&frame, css); }
@@ -102,7 +102,7 @@ static void read_list(const char *path) {
     tile *made = &tiles[tile_count];
     char *at = field(line, made->package, sizeof(made->package));
     field(at, made->name, sizeof(made->name));
-    if (tile_of(made->package) != made) continue; /* Listed twice: once is enough. */
+    if (tile_of(made->package) != NULL) continue; /* Listed twice: once is enough. */
     made->group = group_count - 1, made->state = ABSENT;
     ++tile_count;
   }
@@ -420,7 +420,7 @@ static void fetch(int index) {
   argv[count] = NULL;
   fetch_pid = start(argv, &fetch_fd, NULL);
   if (fetch_pid < 0) return fail(app, "amy did not start"), show_tile(index);
-  fetching = index, fetch_length = 0;
+  fetching = index, fetch_length = fetch_scanned = 0, fetch_error[0] = 0;
   app->state = FETCHING, app->came = app->size = 0, app->note[0] = 0;
   show_tile(index);
 }
@@ -439,9 +439,24 @@ static void activate(int index) {
   }
 }
 
+/* amy's first error, from its lines read whole since the last call: a line not of a step it took
+ * (fetching, a package installed, the variables it sets). Its errors come before what it prints
+ * of its steps on its output, which it writes as it exits. */
+static void find_error(void) {
+  for (char *at = fetch_text + fetch_scanned, *end; (end = strpbrk(at, "\r\n")) != NULL; at = end + 1) {
+    const int length = (int)(end - at);
+    fetch_scanned = (size_t)(end + 1 - fetch_text);
+    if (fetch_error[0] || length < 6 || strncmp(at, "amy: ", 5) != 0 || strncmp(at, "amy: fetching ", 14) == 0) continue;
+    char line[LINE];
+    snprintf(line, sizeof(line), "%.*s", length, at);
+    if (strstr(line, " installed: ") == NULL && strstr(line, "it sets environment") == NULL) snprintf(fetch_error, sizeof(fetch_error), "%s", line + 5);
+  }
+}
+
 /* amy's words so far: the megabytes of the package coming, or its last line. */
 static void fetch_progress(void) {
   tile *app = &tiles[fetching];
+  find_error();
   char *line = fetch_text + fetch_length;
   while (line > fetch_text && line[-1] != '\r' && line[-1] != '\n') --line;
   /* The last whole line, where the newest is still empty. */
@@ -468,7 +483,7 @@ static void fetch_progress(void) {
   if (fetch_length > sizeof(fetch_text) / 2) {
     const size_t kept = strlen(line);
     memmove(fetch_text, line, kept + 1);
-    fetch_length = kept;
+    fetch_length = kept, fetch_scanned = 0;
   }
   show_tile(fetching);
 }
@@ -485,10 +500,12 @@ static void fetch_ended(void) {
     app->state = READY;
     run(index);
   } else {
-    /* Why, in amy's words: its last line, where that is not a step it was at. */
+    /* Why, in amy's words: its first error, else its last line where that is not a step it was at. */
     char why[LINE];
     app->state = FAILED;
-    if (last_line(fetch_text, why, sizeof(why)) && strncmp(why, "dollyfile: INSTALL ", 19) != 0 && strstr(why, " MB") == NULL)
+    find_error();
+    if (fetch_error[0]) snprintf(app->note, sizeof(app->note), "%s", fetch_error);
+    else if (last_line(fetch_text, why, sizeof(why)) && strncmp(why, "dollyfile: INSTALL ", 19) != 0 && strstr(why, " MB") == NULL)
       snprintf(app->note, sizeof(app->note), "%s", strncmp(why, "amy: ", 5) == 0 ? why + 5 : why);
     else if (app->note[0] == 0 || strncmp(app->note, "installing ", 11) == 0)
       snprintf(app->note, sizeof(app->note), "not fetched (amy %d)", WIFEXITED(status) ? WEXITSTATUS(status) : -1);
@@ -678,8 +695,7 @@ int main(void) {
     const int got = tina_window_read(&frame.window, records, 32);
     if (got < 0) break;
     for (int i = 0; i < got; ++i) {
-      const tina_record *record = &records[i];
-      if (record->type == DOLLY_ARETHA_RESIZE && record->x > 0 && record->y > 0) {
+      const tina_record *record = &records[i];      if (record->type == DOLLY_ARETHA_RESIZE && record->x > 0 && record->y > 0) {
         const int before = frame.scroll;
         /* Icons are read again at the new scale's size. */
         if (record->a > 0 && record->a != frame.scale) {

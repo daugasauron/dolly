@@ -132,12 +132,20 @@ export async function arrive(page, started, server) {
   return { box, homeTab, measured };
 }
 
+// Where home's window begins in the frame: under cher's bar, which is all there is above it.
+async function homeTop(page, box) {
+  const windows = (await shell(page, "cat /dev/win/*/ctl")).output.split("\n").map(line => line.split(" "));
+  return box.frame.height - Number(windows.find(words => words.slice(6).join(" ") === "home")[2]);
+}
+
 // A tile's middle on the page; a tile below the screen is first brought up by a drag, a finger's or
-// the mouse's, which scrolls home.
+// the mouse's, which scrolls home. The frame's box is read again each time: the page's bar of keys
+// comes with a phone's first finger, and the frame is then shorter.
 export async function tileAt(page, box, name, drag) {
   for (let tries = 0; tries < 6; tries++) {
-    const { x, y, width, height } = (await tiles(page))[name];
-    if (y >= 0 && (y + height) * box.scale <= box.height) return [box.x + (x + width / 2) * box.scale, box.y + (y + height / 2) * box.scale];
+    box = await frameBox(page);
+    const { x, y, width, height } = (await tiles(page))[name], top = await homeTop(page, box);
+    if (y >= 0 && top + y + height <= box.frame.height) return [box.x + (x + width / 2) * box.scale, box.y + (top + y + height / 2) * box.scale];
     const middle = box.x + box.width / 2;
     await drag([middle, box.y + box.height * (y < 0 ? 0.3 : 0.7)], [middle, box.y + box.height * (y < 0 ? 0.7 : 0.3)]);
     await delay(300);

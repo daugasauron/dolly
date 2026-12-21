@@ -22,7 +22,7 @@ REQUIRES TOOL mkdir
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/landing/source.tar a7d2d4b11c78e15502378c694ebaf73a90a5875ec9c2b5bd6b336185e3958ddd /tmp/landing.tar
+SOURCE /dist/static/landing/source.tar e480da8880336db625e89e9ac68bade04a64514f12ecb618409e427218a3a310 /tmp/landing.tar
 SLOP tar -xf /tmp/landing.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/landing/stb_truetype.h
 SOURCE /dist/static/default/stb_image.h dfc2aadda6295f67f677587773f25e5bf8c8ad427ed0db7c518525c91e72e020 /tmp/landing/stb_image.h
@@ -66,7 +66,7 @@ FILE /usr/share/landing/apps
     truck-town|truck-town|23|page|truck-town
     dodge-the-creeps|dodge-the-creeps|17|page|dodge-the-creeps
     airtime-godot|airtime-godot|15|page|airtime-godot
-    ladybird|ladybird-whitney|47|window Ladybird|ladybird file:///usr/share/landing/tour/index.html
+    ladybird|ladybird-whitney whitney-fonts|66|window Ladybird|ladybird file:///usr/share/landing/tour/index.html
     netsurf|netsurf xorg-server xdotool|14|window Xsdl|/usr/share/landing/run x netsurf-gtk
     nvim|nvim|9|window terminal|/usr/share/landing/run term nvim
     emacs-gtk|emacs-gtk xorg-server xdotool|79|window Xsdl|/usr/share/landing/run x emacs-gtk
@@ -126,7 +126,7 @@ FILE /usr/share/landing/run
         export DISPLAY=:$display
         "$@" &
         client=$!
-        xdotool search --sync --onlyvisible --name '' windowmove 0 0 windowsize 100% 100% > /dev/null 2>&1 &
+        xdotool search --sync --onlyvisible --class . windowmove %@ 0 0 windowsize %@ 100% 100% > /dev/null 2>&1 &
         sizer=$!
         wait $client
         status=$?
