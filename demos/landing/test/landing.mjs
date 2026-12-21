@@ -116,7 +116,9 @@ export async function arrive(page, started, server) {
   measured["home shown (MiB)"] = mebibytes(fetched(server).all);
   const homeTab = { x: 2, y: 2, width: 12, height: 8 };
   const asked = Date.now();
+  // T goes to the first tile whose name begins with it, the Terminal; Enter opens it.
   await page.keyboard.press("t");
+  await page.keyboard.press("Enter");
   await until("the terminal's workspace shown", async () => await share(page, homeTab, accent) < 0.1);
   measured["Terminal opened (s)"] = seconds(Date.now() - asked);
   await delay(1000);
@@ -139,6 +141,22 @@ export async function tileAt(page, box, name, drag) {
     await delay(300);
   }
   throw new Error(`${name}'s tile never came onto the screen`);
+}
+
+// A tile opened as a visitor would: a finger's tap where `fingers` is a phone's (test/browser.mjs's
+// phone()), else the mouse's click; a tile below the screen is first brought up by a drag.
+export async function openTile(page, box, name, fingers) {
+  const drag = async (from, to) => {
+    if (fingers) await fingers.fingers("touchStart", [from]); else { await page.mouse.move(...from); await page.mouse.down(); }
+    for (let step = 1; step <= 8; step++) {
+      const point = [from[0], from[1] + (to[1] - from[1]) * step / 8];
+      if (fingers) await fingers.fingers("touchMove", [point]); else await page.mouse.move(...point);
+      await delay(16);
+    }
+    if (fingers) await fingers.fingers("touchEnd", [to]); else await page.mouse.up();
+  };
+  const point = await tileAt(page, box, name, drag);
+  if (fingers) await fingers.tap(point); else await page.mouse.click(...point);
 }
 
 // Home, by the leader's key.
