@@ -147,3 +147,6 @@ unmeasured (tasks/*-terminal-packs-store-miss, 0.1.12). Fix, test only: a restor
 terminal's packs, which its metadata names, and no other pack or snapshot (fix/custom-session-
 terminal 5b7963cae). Unit round21e: when 21d's suites end it stops 21d (no verdict possible), merges
 the fix, custom-session 10x alone, then the round and its verdict; rc0111-chain9 after it.
+
+10:49: custom-session-browser 10 of 10 alone with its fix; round 21e on 1dc5e597f started 10:48
+(seed to gpu, images reused); rc0111-chain9 packages and serves the candidate after its verdict.
