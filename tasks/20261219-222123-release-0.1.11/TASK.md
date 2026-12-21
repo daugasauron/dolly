@@ -216,3 +216,10 @@ the candidate served until then has the same iPhone fix.
 20:23: round 21 PASSED on 4a309de73 (round 21f: suites 19:26, gpu 20:22, 0 failed), the commit
 whose domain list names the home planner; merged into main. rc0111-chain11 packages, checks and
 serves it. The owner's tag is now 4a309de73.
+
+20:43: THE CANDIDATE WITH THE HOME PLANNER IS SERVED. rc0111-chain11: packaged (release 92633c38),
+release-checklist.sh (main's at 940f24610) passed every step against 4a309de73; deployment v0.1.9,
+v0.1.10, v0.1.11 with 4 root paths, 19,193 files (the home planner added 38; 807 left for the
+showcase). v0.1.11's deployed list for NOTES.md: d72d6b46989f2251. /v0.1.11/home-planner/ answers
+over the LAN (https://192.168.1.157:9443). The owner's steps 4 to 8 are in
+work/night-2026-12-09/rc0111-chain11.log (tag 4a309de73); release notes: 0.1.8 leaves the site.
