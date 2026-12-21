@@ -290,3 +290,20 @@ touch-browser, drain-input-browser, c-window-browser and core-browser once, then
 times each alone: 45 of 45 passed (work/night-2026-12-09/stability-verify2.log). Next,
 stability-verify3: process, process-memory, pty, terminal, input-keys and image-input once, then the
 full rebuild.
+
+00:50: Codex's browser resize probe on :155 (private copy of db64beb1a with the 62 pins, the 23:53
+ladybird-whitney, kernel 6a203e98 / runtime b1669676, Chromium on the NVIDIA adapter): 260
+resize pairs of Ladybird on whitney on cher (960x640 and 1280x800), 520 red and blue frames
+confirmed, a key, Ctrl+W and the guest's exit 0, 327.6 s; gpu.stats.allocatedBytes 20.3 to 30.1
+MB from pair 12 on, against 471 MiB of growth over 80 pairs before 3fd483539. Probe:
+~/dev/auto/codex/audit/resize/browser.md; log ~/dev/auto/codex/runs/overnight/gpu155d.log.
+
+Two iPhone findings tonight (the landing's streams), both in the release's images:
+- cher traps when the canvas is over 2304 device pixels tall (DOLLY_DISPLAY_MAX_HEIGHT): a
+  393x852 iPhone at scale 3, any iPad in portrait. input@0's resize carries the canvas uncapped;
+  tina's Display.frame ignores the kernel's EINVAL for a size over the maximum and cher draws past
+  its frame. Stream B fixes it in tina (the screen fitted uniformly), a commit of its own for this
+  release.
+- WebKit with the iPhone's 16 GiB room for shared memories: 12 of 19 landing runs failed (boot
+  "invalid state", installs "I/O error" thrown in packages@0's TransformStream chain); the owner's
+  "the apps don't work". Stream C on fix/ios-install, report 04:30.
