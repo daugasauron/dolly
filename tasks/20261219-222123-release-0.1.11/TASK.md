@@ -212,3 +212,7 @@ verdict, so unit round21f runs round 21 again from seed (images reused, about 1 
 rc0111-chain11 packages (checking the release has the home planner), runs the checklist
 (main's 940f24610 copy) and serves the new candidate. The owner opened ufw 9443 and 9444 (18:35);
 the candidate served until then has the same iPhone fix.
+
+20:23: round 21 PASSED on 4a309de73 (round 21f: suites 19:26, gpu 20:22, 0 failed), the commit
+whose domain list names the home planner; merged into main. rc0111-chain11 packages, checks and
+serves it. The owner's tag is now 4a309de73.
