@@ -4,7 +4,7 @@
  * icon; how a tile runs on cher is the landing's to say (/usr/share/landing/apps). A tap, a click
  * or Enter opens the tile: packages the session lacks are fetched first (amy install, which has
  * nena enable the host modules they need), showing how much has come; then its command runs, a
- * window on a workspace of its own, which the bar's tab and the tile lead back to, or a program
+ * window of cher's (cherctl.h), which the bar's tab and the tile lead back to, or a program
  * that takes the page until it quits. Below, the page's links (href), each offered by the page
  * itself, and what the system holds right now (/proc/memory). A tile's program writes its output to
  * /tmp/landing/log/PACKAGE; one that fails (amy's install, or the program ending with an error)
@@ -392,8 +392,10 @@ static void run(int index) {
   tile *app = &tiles[index];
   char *argv[] = {"/bin/sh", "-c", app->command, NULL}, size[32], scale[8], log[96];
   /* The room a window has here, in the screen's pixels, and the screen's scale, whole, for a command
-   * that sizes its own (an X server's screen, its toolkit's scale). */
-  snprintf(size, sizeof(size), "%ux%u", frame.width, frame.height);
+   * that sizes its own (an X server's screen, its toolkit's scale): a phone's screen, or two thirds
+   * of a wide one, where it opens framed over home. */
+  const unsigned share = narrow() ? 3 : 2;
+  snprintf(size, sizeof(size), "%ux%u", frame.width * share / 3, frame.height * share / 3);
   snprintf(scale, sizeof(scale), "%u", frame.scale < 1500 ? 1 : (frame.scale + 500) / 1000);
   setenv("LANDING_SIZE", size, 1);
   setenv("LANDING_SCALE", scale, 1);
