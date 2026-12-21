@@ -20,28 +20,34 @@ const line = `<nav class="credits" aria-label="This site">Dolly, a tribute to
       <a href="./licences/">Licences and sources</a> · <a href="./changelog/">Changelog</a>
       <noscript> · This page runs a small computer in your browser; it needs JavaScript.</noscript></nav>`;
 
-export async function packageDomain(site) {
-  const index = resolve(site, "index.html");
-  const menu = await readFile(index, "utf8");
+// The links the domain's pages offer beside the site's: the videos, and the menu where it has moved.
+export const domainLinks = moved => ({ videos: { href: "agents/", text: "Demo videos" },
+  ...moved ? { images: { href: "images/", text: "Every image of this release" } } : {} });
+
+// The domain's pages that the release's menu (its index.html) and its landing route's page (or
+// null) become, by their paths in the site.
+export function domainPages(menu, landing) {
   if (!menu.includes("<!-- site-links -->")) throw Error("index is missing the site-links marker");
+  if (landing === null) return { "index.html": menu.replace("<!-- site-links -->", '<p><a href="./agents/">Demo videos →</a></p>') };
+  if (!landing.includes("</main>")) throw Error("the landing's page has no main element");
+  return {
+    "index.html": withLinks(landing.replaceAll('"../', '"./').replace("</main>", () => `</main>\n    ${line}`), domainLinks(true)),
+    "images/index.html": menu.replaceAll('"./', '"../')
+      .replace("<!-- site-links -->", '<p><a href="../agents/">Demo videos →</a> · <a href="../">The landing →</a></p>'),
+  };
+}
+
+export async function packageDomain(site) {
+  const landing = await readFile(resolve(site, "landing/index.html"), "utf8").catch(() => null);
+  const pages = domainPages(await readFile(resolve(site, "index.html"), "utf8"), landing);
   await cp(new URL("../sites/slopshare.dev/agents", import.meta.url), resolve(site, "agents"),
     { recursive: true, force: false, errorOnExist: true });
-  const videos = { videos: { href: "agents/", text: "Demo videos" } };
-  const landing = await readFile(resolve(site, "landing/index.html"), "utf8").catch(() => null);
-  if (landing === null) {
-    await writeFile(index, menu.replace("<!-- site-links -->", '<p><a href="./agents/">Demo videos →</a></p>'));
-  } else {
-    if (!landing.includes("</main>")) throw Error("the landing's page has no main element");
-    await mkdir(resolve(site, "images"));
-    await writeFile(resolve(site, "images/index.html"), menu.replaceAll('"./', '"../')
-      .replace("<!-- site-links -->", '<p><a href="../agents/">Demo videos →</a> · <a href="../">The landing →</a></p>'));
-    await writeFile(index, withLinks(landing.replaceAll('"../', '"./').replace("</main>", () => `</main>\n    ${line}`),
-      { ...videos, images: { href: "images/", text: "Every image of this release" } }));
-  }
+  if (landing !== null) await mkdir(resolve(site, "images"));
+  for (const [path, page] of Object.entries(pages)) await writeFile(resolve(site, path), page);
   for (const entry of await readdir(site, { withFileTypes: true })) {
     const route = resolve(site, entry.name, "index.html");
     const page = entry.isDirectory() ? await readFile(route, "utf8").catch(() => null) : null;
-    if (page?.includes(' data-links="')) await writeFile(route, withLinks(page, { ...videos, ...landing === null ? {} : { images: { href: "images/", text: "Every image of this release" } } }));
+    if (page?.includes(' data-links="')) await writeFile(route, withLinks(page, domainLinks(landing !== null)));
   }
 }
 
