@@ -291,7 +291,7 @@ times each alone: 45 of 45 passed (work/night-2026-12-09/stability-verify2.log).
 stability-verify3: process, process-memory, pty, terminal, input-keys and image-input once, then the
 full rebuild.
 
-00:50: Codex's browser resize probe on :155 (private copy of db64beb1a with the 62 pins, the 23:53
+00:40: Codex's browser resize probe on :155 (private copy of db64beb1a with the 62 pins, the 23:53
 ladybird-whitney, kernel 6a203e98 / runtime b1669676, Chromium on the NVIDIA adapter): 260
 resize pairs of Ladybird on whitney on cher (960x640 and 1280x800), 520 red and blue frames
 confirmed, a key, Ctrl+W and the guest's exit 0, 327.6 s; gpu.stats.allocatedBytes 20.3 to 30.1
