@@ -308,7 +308,7 @@ Two iPhone findings tonight (the landing's streams), both in the release's image
   "invalid state", installs "I/O error" thrown in packages@0's TransformStream chain); the owner's
   "the apps don't work". Stream C on fix/ios-install, report 04:30.
 
-00:45: Codex, packages@0 (independent of the iPhone failure): host/packages/transport.mjs:114
+00:41: Codex, packages@0 (independent of the iPhone failure): host/packages/transport.mjs:114
 publishes the successful EOF when sent === size, before page/packaged-snapshot.mjs:402 checks the
 snapshot's size and hash on the iterator's next next(); the kernel has renamed the file by then
 (kernel.c:138-151), so a pack failing the image's hash installs as a success. Reproduced with the
