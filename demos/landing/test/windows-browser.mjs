@@ -107,10 +107,12 @@ for (const device of ["desktop", "phone"]) {
       }
       const swiped = await watched(page);
       console.log(`cher's windows on a phone, ${browser}: swipe: ${swiped}`);
-      await delay(300);
       const left = { ...middle, width: Math.round(width * 0.4) - px(40) }, right = { ...left, x: Math.round(width * 0.55) };
-      const [homeSide, terminalSide] = [await share(page, left, accent), await share(page, right, accent)];
-      assert.ok(homeSide < 0.3 && terminalSide > 0.8, `at the midpoint: ${homeSide} of home's half, ${terminalSide} of the terminal's in the accent`);
+      let sides = [];
+      await until("half of each workspace at the midpoint", async () => {
+        sides = [await share(page, left, accent), await share(page, right, accent)];
+        return sides[0] < 0.3 && sides[1] > 0.8;
+      }, 5_000).catch(error => { throw new Error(`${error.message}: ${sides[0]} of home's half, ${sides[1]} of the terminal's in the accent`); });
       // Lifted past half, still: the terminal's workspace.
       await fingers.fingers("touchMove", [finger(width * 0.2)]);
       await delay(200);
@@ -150,8 +152,10 @@ for (const device of ["desktop", "phone"]) {
     state = await cher(page);
     const [top, under] = [state.windows.find(window => window.id === terminal.id), state.windows.find(window => window.id === files.id)];
     const bar = window => ({ x: window.x, y: window.y, width: window.width, height: title });
-    assert.ok(await shareBeside(page, bar(top), accent) > 0.6, `the terminal's title bar: ${JSON.stringify(top)}`);
-    assert.ok(await shareBeside(page, bar(under), shade, top) > 0.6, `the Files title bar beside the terminal: ${JSON.stringify(under)}`);
+    // The state is written before the frame that shows it is painted: the frame is waited for.
+    await until(`the terminal's title bar in the accent: ${JSON.stringify(top)}`, async () => await shareBeside(page, bar(top), accent) > 0.6, 10_000);
+    await until(`the Files title bar in the shade beside the terminal: ${JSON.stringify(under)}`,
+      async () => await shareBeside(page, bar(under), shade, top) > 0.6, 10_000);
     // Window: maximized over the screen beside the bar, then back where it was.
     await press(top, 1);
     const area = { x: 0, y: px(30), width: box.frame.width, height: box.frame.height - px(30) };
