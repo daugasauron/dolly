@@ -25,17 +25,31 @@ INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 97b3b6d6656f8affdb8179ac122
 INSTALL /demos/landing/Dollyfile-landing-home 0000000000000000000000000000000000000000000000000000000000000000
 REQUIRES TOOL foreground
 
-# The bar and home are cher's own children: what home starts may take the page over cher.
-FILE /etc/dolly/init.slop
-    export DOLLY_WINDOWS=/dev/win
-    mkdir -p /home/dolly/.config/cher /tmp/landing
-    cp /usr/share/landing/keys /home/dolly/.config/cher/keys
-    cher 'tabs & home'
-    printf '\nDolly: cher has ended; this is the recovery Slop shell.\n'
-    /bin/foreground -i /bin/slop
+# cher's keys for the landing (man cher): each window is the whole screen under the bar, home on
+# workspace 1 and what a tile opens on the next ones.
+FILE /home/dolly/.config/cher/keys
+    leader `
+    leader+` pass # a backtick
+    leader+h workspace 1 # home
+    BrowserBack workspace 1 # home, by the browser's Back
+    leader+w group workspace
+    workspace+1-9 workspace # workspace 1-9
+    workspace+n next # next workspace
+    workspace+p previous # previous workspace
+    leader+n next # next workspace
+    leader+p previous # previous workspace
+    leader+q close # close this window
+    leader+f fullscreen # whole screen, or a window
+    windows full
+    back b
+    panel left
+    panel-text 18
+    bar top
 # cher and its windows draw on the CPU's SIMD and show through the display: the GPU's canvas is then
 # only ever an application's that draws the page itself, and the start waits for no adapter.
 FILE /home/dolly/.config/tina/device
     cpu
 
-ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop
+# cher is the image's program, with no shell before it; the bar and home are its children (cher
+# COMMAND, by the shell: tabs & home), so what home starts may take the page over cher.
+ENTRY /bin/foreground /usr/bin/cher tabs & home
