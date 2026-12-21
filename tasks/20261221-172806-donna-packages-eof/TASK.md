@@ -4,7 +4,7 @@
 - PRIORITY: 100
 - TAGS: donna,packages
 
-Found by Codex (22 December 02:25), the native counterpart of the browser's packages@0 bug fixed for
+Found by Codex (22 December 02:28), the native counterpart of the browser's packages@0 bug fixed for
 0.1.11 in 6e5a75d89 (stream C's 0e54bb7a5): in Donna at 7b8b7c9 (work/donna-terminal,
 fix/display-terminal; stock Wayland zip 58cc0156…), src/packages.rs:174-176 publishes the package's
 end after read_exact(size), and src/snapshot.rs:309-315 checks the image's merged hash only on the
