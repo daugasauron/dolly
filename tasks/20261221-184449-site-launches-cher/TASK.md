@@ -24,3 +24,11 @@ important that its small in size so it launches quickly and it should work on ph
    links; Dolly names one) or states the exact change the rule would need, for the owner.
 3. The owner reads the sketch; then implementation tasks. Not for 0.1.11 (its candidate is in its
    round); the site's next version.
+
+## The owner (about 18:50)
+
+"I want to keep the demo videos page and the licence/source/tribute list as static HTML I just want
+the landing page to be more eye catching."
+
+So only the landing page becomes the live launch; the showcase (demo videos) and the licence,
+source and tribute lists stay static HTML. Passed to the Fable sketch while it runs.
