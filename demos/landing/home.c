@@ -28,7 +28,8 @@ enum { READY, FETCHING, OPEN, FAILED };
 
 typedef struct {
   char key[8], name[96], what[96], package[48], command[256], link[40], note[160];
-  int megabytes, window; /* its command opens a window of cher's, else it takes the page */
+  char title[48]; /* its command opens a window of cher's, whose title begins so; none: it takes the page */
+  int megabytes;
   int state, workspace;
   pid_t pid;
   double came, size; /* megabytes of the package being fetched */
@@ -58,9 +59,9 @@ static char *field(char *at, char *into, size_t room) {
   return at[length] == '|' ? at + length + 1 : at + length;
 }
 
-/* The tiles file: KEY|NAME|WHAT|PACKAGE|MEGABYTES|window or page|COMMAND, `-` for no package. */
+/* The tiles file: KEY|NAME|WHAT|PACKAGE|MEGABYTES|window TITLE or page|COMMAND, `-` for no package. */
 static void read_apps(void) {
-  char line[LINE], number[16], kind[16];
+  char line[LINE], number[16], kind[64];
   FILE *file = fopen("/usr/share/landing/apps", "r");
   if (file == NULL) return perror("home: /usr/share/landing/apps");
   while (tile_count < MAX_TILES / 2 && fgets(line, sizeof(line), file) != NULL) {
@@ -74,7 +75,7 @@ static void read_apps(void) {
     at = field(at, kind, sizeof(kind));
     field(at, made->command, sizeof(made->command));
     made->megabytes = atoi(number);
-    made->window = strcmp(kind, "window") == 0;
+    if (strncmp(kind, "window ", 7) == 0) snprintf(made->title, sizeof(made->title), "%s", kind + 7);
   }
   fclose(file);
   app_count = tile_count;
@@ -289,6 +290,13 @@ static void go(int workspace) {
   ui_cher_tell(command);
 }
 
+/* The workspace shown, and the tile's window to open there whichever workspace is shown by then. */
+static void go_for(const tile *app) {
+  char command[128];
+  snprintf(command, sizeof(command), "place %s %d\nworkspace %d", app->title, app->workspace, app->workspace);
+  ui_cher_tell(command);
+}
+
 /* The lowest workspace above home's that neither a tile nor a window has. */
 static int free_workspace(void) {
   ui_cher cher;
@@ -309,10 +317,10 @@ static void fail(tile *app, const char *why) {
 static void run(int index) {
   tile *app = &tiles[index];
   char *argv[] = {"/bin/sh", "-c", app->command, NULL};
-  if (app->window) {
+  if (app->title[0]) {
     app->workspace = free_workspace();
     write_tabs();
-    go(app->workspace);
+    go_for(app);
   }
   app->pid = start(argv, NULL);
   if (app->pid < 0) {
@@ -345,7 +353,7 @@ static void activate(int index) {
   if (app->link[0]) {
     char *argv[] = {"/usr/bin/href", app->link, NULL};
     start(argv, NULL);
-  } else if (app->state == OPEN && app->window) {
+  } else if (app->state == OPEN && app->title[0]) {
     go(app->workspace);
   } else if (app->state == READY || app->state == FAILED) {
     app->state = READY;
@@ -369,9 +377,15 @@ static void fetch_progress(void) {
   double came, size;
   const char *megabytes = strrchr(line, ':');
   if (megabytes != NULL && sscanf(megabytes, ": %lf/%lf MB", &came, &size) == 2) app->came = came, app->size = size;
-  else {
+  else if (strncmp(line, "dollyfile: INSTALL ", 19) == 0) {
+    /* The engine puts a package's files in place: its recipe's name, after the last "Dollyfile-". */
+    const char *recipe = line + 19, *name = strstr(recipe, "Dollyfile-");
+    for (const char *next = name; next != NULL; next = strstr(next + 10, "Dollyfile-")) name = next;
     app->size = 0;
-    snprintf(app->note, sizeof(app->note), "%.*s", (int)strcspn(line, "\r\n"), strncmp(line, "amy: ", 5) == 0 ? line + 5 : line);
+    if (name != NULL) snprintf(app->note, sizeof(app->note), "installing %.*s", (int)strcspn(name + 10, " \r\n"), name + 10);
+  } else if (strncmp(line, "amy: ", 5) == 0) {
+    app->size = 0;
+    snprintf(app->note, sizeof(app->note), "%.*s", (int)strcspn(line + 5, "\r\n"), line + 5);
   }
   /* Kept short: what has been read matters only from its last line on. */
   if (fetch_length > sizeof(fetch_text) / 2) {
@@ -441,7 +455,7 @@ static void reap(void) {
 
 static int page_taken(void) {
   for (int i = 0; i < app_count; ++i)
-    if (tiles[i].state == OPEN && !tiles[i].window) return 1;
+    if (tiles[i].state == OPEN && !tiles[i].title[0]) return 1;
   return 0;
 }
 

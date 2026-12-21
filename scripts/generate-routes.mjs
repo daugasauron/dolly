@@ -134,7 +134,7 @@ for (const route of routes) {
     .replaceAll("{{DOLLY_MODE}}", route.mode)
     .replaceAll("{{DOLLY_LOAD_SESSION}}", String(route.loadSession ?? false))
     .replaceAll("{{DOLLY_IMAGE_RECORDS}}", record ? recordsAttribute(routeRecords(record, records)) : "")
-    .replaceAll("{{DOLLY_LINKS}}", record?.hostRequirements.includes("href@0") ? linksAttribute : "")
+    .replaceAll("{{DOLLY_LINKS}}", record && record.hostRequirements.includes("href@0") ? linksAttribute : "")
     .replaceAll("{{DOLLY_CREDITS}}", renderCredits(credits.get(route.image) ?? [])));
 }
 

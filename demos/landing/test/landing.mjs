@@ -1,6 +1,9 @@
 // What the landing's tests share: the page's pixels read from a screenshot, a shell of the test's
 // own in the session, and home's tiles.
+import { statSync } from "node:fs";
 import { delay } from "../../browser.mjs";
+
+const projectDir = new URL("../../..", import.meta.url).pathname;
 
 export const accent = [0xf2, 0xd4, 0x5c];
 export const seconds = milliseconds => (milliseconds / 1000).toFixed(1);
@@ -25,6 +28,22 @@ export async function share(page, clip, near) {
     }
     return taken / (data.length / 4);
   }, [png, near]);
+}
+
+// What the page and its Workers have fetched from the test's server: the sizes of the files it
+// sent, as often as it sent them, and those of the packs among them.
+export function fetched(server) {
+  let all = 0, packs = 0;
+  for (const [path, count] of server.requests) {
+    let size = 0;
+    try {
+      const file = statSync(projectDir + decodeURIComponent(path));
+      size = (file.isDirectory() ? statSync(`${projectDir}${decodeURIComponent(path)}/index.html`) : file).size;
+    } catch { continue; }
+    all += size * count;
+    if (path.startsWith("/dist/packs/")) packs += size * count;
+  }
+  return { all, packs };
 }
 
 export async function until(what, check, timeout = 60_000) {
@@ -75,16 +94,16 @@ export const tiles = async page => Object.fromEntries((await shell(page, "cat /t
 // title, in the accent); then the Terminal tile by its key, where the session gives itself a
 // console, as a visitor could type: the test's own shell from there on; and home again.
 // Resolves to the frame's box, the box of home's tab in the bar, and what was measured.
-export async function arrive(page, started, fetched) {
+export async function arrive(page, started, server) {
   const measured = { "ENTRY started (s)": seconds(Date.now() - started) };
   await firstFrame(page);
   measured["first frame (s)"] = seconds(Date.now() - started);
-  measured["first frame (MiB)"] = mebibytes(fetched());
+  measured["first frame (MiB)"] = mebibytes(fetched(server).all);
   const box = await frameBox(page);
   const top = { x: box.x, y: box.y, width: box.width, height: Math.min(box.height, 120) };
   await until("home's title and the bar's lit tab", async () => await share(page, top, accent) > 0.01);
   measured["home shown (s)"] = seconds(Date.now() - started);
-  measured["home shown (MiB)"] = mebibytes(fetched());
+  measured["home shown (MiB)"] = mebibytes(fetched(server).all);
   const homeTab = { x: box.x + 2, y: box.y + 2, width: 12, height: 8 };
   const asked = Date.now();
   await page.keyboard.press("t");
@@ -93,7 +112,23 @@ export async function arrive(page, started, fetched) {
   await delay(1000);
   await page.keyboard.type("nena enable console\n", { delay: 10 });
   await page.waitForFunction(() => typeof __dolly.openConsole === "function", undefined, { timeout: 30_000 });
+  // The page has the module's side a moment before the Worker has its own: a console asked for
+  // in between is never answered, so the first one is asked again until one answers.
+  await until("a console that answers", () => Promise.race([shell(page, "true").then(({ status }) => status === 0), delay(2000).then(() => false)]));
   return { box, homeTab, measured };
+}
+
+// A tile's middle on the page; a tile below the screen is first brought up by a drag, a finger's or
+// the mouse's, which scrolls home.
+export async function tileAt(page, box, name, drag) {
+  for (let tries = 0; tries < 6; tries++) {
+    const { x, y, width, height } = (await tiles(page))[name];
+    if (y >= 0 && (y + height) * box.scale <= box.height) return [box.x + (x + width / 2) * box.scale, box.y + (y + height / 2) * box.scale];
+    const middle = box.x + box.width / 2;
+    await drag([middle, box.y + box.height * (y < 0 ? 0.3 : 0.7)], [middle, box.y + box.height * (y < 0 ? 0.7 : 0.3)]);
+    await delay(300);
+  }
+  throw new Error(`${name}'s tile never came onto the screen`);
 }
 
 // Home, by the leader's key.

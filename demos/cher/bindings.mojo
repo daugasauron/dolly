@@ -196,7 +196,7 @@ struct Bindings(Movable):
             elif first == "windows" and len(words) == 2:
                 self.open_full = words[1] == "full"
             elif first == "fingers" and len(words) == 2:
-                self.fingers = words[1] != "off"
+                self.fingers = not (words[1] == "off")
             elif first == "popup" and len(words) == 2:
                 self.popups.append(String(words[1]))
             elif first == "place" and len(words) == 3:

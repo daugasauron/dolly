@@ -22,7 +22,7 @@ REQUIRES TOOL mkdir
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/landing/source.tar 0000000000000000000000000000000000000000000000000000000000000000 /tmp/landing.tar
+SOURCE /dist/static/landing/source.tar a7d2d4b11c78e15502378c694ebaf73a90a5875ec9c2b5bd6b336185e3958ddd /tmp/landing.tar
 SLOP tar -xf /tmp/landing.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/landing/stb_truetype.h
 SLOP CWD /tmp/landing cc -O2 -c ui.c -o ui.o
@@ -35,18 +35,19 @@ EXPORTS TOOL home
 EXPORTS TOOL tabs
 EXPORTS TOOL href
 
-# A tile a line: KEY|NAME|WHAT|PACKAGE|MEGABYTES|window or page|COMMAND. PACKAGE is what amy installs
-# first (- for none) and MEGABYTES what that fetches, which demos/landing's test measures; a window
-# is one of cher's, on a workspace of its own, a page program takes the page until it quits.
+# A tile a line: KEY|NAME|WHAT|PACKAGE|MEGABYTES|window TITLE or page|COMMAND. PACKAGE is what amy
+# installs first (- for none) and MEGABYTES what that fetches, which demos/landing's test measures;
+# a window is one of cher's, whose title begins with TITLE, on a workspace of its own; a page
+# program takes the page until it quits.
 FILE /usr/share/landing/apps
-    t|Terminal|A shell and its tools.|-|0|window|/usr/share/landing/run shell
-    p|Python|Python 3.14 at its prompt.|python|45|window|/usr/share/landing/run python
+    t|Terminal|A shell and its tools.|-|0|window terminal|/usr/share/landing/run shell
+    p|Python|Python 3.14 at its prompt.|python|45|window terminal|/usr/share/landing/run python
     s|Sheets|GridCraft: spreadsheets, XLSX.|gridcraft|26|page|/usr/share/landing/run sheets
     w|Writer|WordCraft: documents, DOCX.|wordcraft|43|page|/usr/share/landing/run writer
     d|Slides|DeckCraft: slides, PPTX.|deckcraft|29|page|/usr/share/landing/run slides
     i|Images|PhotoCraft: an image editor.|photocraft|55|page|/usr/share/landing/run images
-    b|Browser|Ladybird: a web browser.|ladybird-whitney|47|window|ladybird file:///usr/share/landing/tour/index.html
-    f|Files|adele: a file browser.|adele|1|window|adele /home/dolly
+    b|Browser|Ladybird: a web browser.|ladybird-whitney|47|window Ladybird|ladybird file:///usr/share/landing/tour/index.html
+    f|Files|adele: a file browser.|adele|1|window adele|adele /home/dolly
 # What a tile runs, by name. An installed package's variables reach it (amy env); a document is
 # made the first time, by the application's own command line.
 FILE /usr/share/landing/run

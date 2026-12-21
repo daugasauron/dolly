@@ -14,8 +14,9 @@ other finger is a pointer to the window under it.
 Its state goes to /tmp/cher/state for the bar and anyone (`workspaces`, the ones with windows;
 `shown`; `fps`, the frames it showed in the last second), and its process ID to /tmp/cher/pid. A
 program tells it a command (an action and its argument, as in the keys file: `fullscreen`,
-`workspace 3`) by writing it to /tmp/cher/command and sending it SIGUSR1: every command is a
-key's, and every click's is one too. Usage: cher [COMMAND], until SIGTERM ends it (its keys and leases given
+`workspace 3`, a line each) by writing it to /tmp/cher/command and sending it SIGUSR1: every command is a
+key's, and every click's is one too, but `place TITLE WORKSPACE`, the keys file's setting as a
+command: the next window whose title begins so opens on that workspace, whichever is shown then. Usage: cher [COMMAND], until SIGTERM ends it (its keys and leases given
 back). `cher COMMAND` starts the command by the shell as it begins, as its child: what that runs may
 take the page over cher (an application that draws the page itself), and gives it back as it ends.
 """
@@ -168,6 +169,11 @@ def act(mut desk: Desk, mut bindings: Bindings, binding: Binding) raises:
         desk.toggle_full()
     elif binding.action == "align":
         desk.align(binding.argument)
+    elif binding.action == "place":
+        # A command's (the keys file's line is a setting): the next window of that title opens there.
+        var words = binding.argument.split()
+        if len(words) == 2:
+            desk.places.append((String(words[0]), Int(String(words[1]))))
     elif binding.action == "run":
         var command = binding.argument + " &\0"  # A C string; the shell returns at once.
         _ = external_call["system", Int32](command.unsafe_ptr())
