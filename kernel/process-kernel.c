@@ -2006,11 +2006,7 @@ static int64_t fd_poll_packet(dolly_kernel_process *process,
     return -EINVAL;
   }
 
-  /* A call that defers leaves its request for the retry, so readiness is
-   * found first and written only once the call answers: request and response
-   * headers and records have equal sizes, so each result then overwrites its
-   * own query in place, and the header is written last. */
-  uint32_t ready = 0;
+  /* Validate every query before changing the shared packet. */
   const uint16_t known = DOLLY_PROCESS_POLL_READ |
       DOLLY_PROCESS_POLL_WRITE | DOLLY_PROCESS_POLL_PRIORITY;
   for (uint32_t index = 0; index < request.count; ++index) {
@@ -2018,19 +2014,30 @@ static int64_t fd_poll_packet(dolly_kernel_process *process,
     memcpy(&query, process_mailbox + sizeof(request) +
                        (size_t)index * sizeof(query), sizeof(query));
     if (query.reserved != 0 || (query.events & ~known) != 0) return -EINVAL;
-    if (fd_poll_events(process, &query) != 0) ++ready;
   }
-  if (ready == 0 && dolly_kernel_deadline_pending(request.deadline_nanoseconds)) {
-    return DOLLY_PROCESS_DISPATCH_DEFERRED;
-  }
+  /* Sample each descriptor once. Until one is ready, leave the request
+   * intact for a possible retry. After that the call must answer. Each
+   * result overwrites just its own query. Zero the skipped prefix last. */
+  uint32_t skipped = 0;
+  uint32_t ready = 0;
   for (uint32_t index = 0; index < request.count; ++index) {
     dolly_process_poll_query query;
     memcpy(&query, process_mailbox + sizeof(request) +
                        (size_t)index * sizeof(query), sizeof(query));
     const dolly_process_poll_result result = {fd_poll_events(process, &query), 0, 0};
+    if (result.events != 0) ++ready;
+    if (ready == 0) {
+      ++skipped;
+      continue;
+    }
     memcpy(process_mailbox + sizeof(dolly_process_poll_response) +
                (size_t)index * sizeof(result), &result, sizeof(result));
   }
+  if (ready == 0 && dolly_kernel_deadline_pending(request.deadline_nanoseconds)) {
+    return DOLLY_PROCESS_DISPATCH_DEFERRED;
+  }
+  memset(process_mailbox + sizeof(dolly_process_poll_response), 0,
+         (size_t)skipped * sizeof(dolly_process_poll_result));
   const dolly_process_poll_response response = {
       .ready = ready,
       .count = request.count,
