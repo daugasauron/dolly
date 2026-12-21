@@ -341,3 +341,13 @@ fitting only RESIZE is right; 1350 triples (594 scaled) and 486 browser against 
 checks passed. The five Mojo archives reach 12 images. Keep all three leases.input.read callers in
 the morning merge. An older issue (rotation under a nested input lease) filed for 0.1.12:
 tasks/20261221-161915-nested-lease-rotate.
+
+01:30: the iPhone's install failure (the owner's "the apps don't work"): stream C's 5ab2512b2
+(fix/ios-install), cherry-picked onto fix/stability as 5cc136143. DecompressionStream gives each
+fed piece's output as one buffer: fed 16 KiB, a 27 MB pack came out as about 1,700 buffers of 50
+to 600 KB, and under iOS's 16 GiB room a WebKit Worker holds only 16 to 128 MiB of buffers under
+512 KiB, so installs ended in "Out of memory" (amy: I/O error). Fed 1 MiB, every output is 2.5 to
+5 MB. WebKit as an iPhone (the landing's test): 15 of 20 installs failed before, 7 of 7 runs that
+booted passed after; Chrome and Firefox pass. Codex: pi-dolly, git, default, python, cc and ps
+reconstructed with both decoders against 21g, exact bytes and hashes, a damaged pack and a wrong
+final hash rejected. Still open: 3 of 10 runs did not boot in the cage (stream C, 04:30).
