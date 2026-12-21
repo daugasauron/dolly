@@ -20,3 +20,9 @@ Left, for the next core batch (test-only, under round 20 it would have restarted
 - Pin Donna past 5ce1986 then.
 - Donna's runner shows none of a failing step's terminal (the `shown` buffer stays empty, with or
   without display@0), so a failure names only its status; finding this one took exit-status bisects.
+
+21 December, 15:58: held for Codex's tests-only change to Donna's case runner (its release audit:
+the native conformance cases against round 21), which edits tests/cases.rs too; asked (tmux window
+5) to fold this in or say when it lands. Main today: toolchain.json lists libdolly-display,
+-input, -http and -upload; core-browser.mjs passes its own ["libdolly-display",
+"libdolly-input"]; Donna's toolchain() lists its six.
