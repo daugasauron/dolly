@@ -322,3 +322,13 @@ the real transport: 2 MiB+3 split for the mailbox, a cancel while awaiting the f
 installs, a blank error, four fragments; every Worker ended, COMPLETED advanced, the final bytes
 only after success). Cherry-picked onto fix/stability as 6e5a75d89 (test/packages-transport.test.mjs
 3/3). It joins the morning round with the landing; the browser install tests run in its suites.
+
+01:15: cher's crash above the display's largest screen: stream B's 5c2b74b1d (feature/landing-cher),
+cherry-picked onto fix/stability as a0f3118a5. tina's leases.mojo fits the page's canvas into
+4096x2304 by one factor (width, height, scale), Input.read applies it, cher, phone-shell and solo
+read through it, and Display.frame gives no frame of a size the display refused (native check in
+demos/tina/test/bindings.mojo). The landing at 393x852@3 and 1000x2600@1 in Chrome and Firefox:
+frames 1062x2304 and 886x2304, frames keep coming; unfixed, 393x852@3 fails. tina's sources
+rebuild cher-build, mojo-terminal, whitney, enya, adele and their dependents: the morning round.
+Codex reviews it. Stream B's title bar and swipe (0d8849d91, windows-browser 10/10 in both
+browsers) go to feature/landing through stream A.
