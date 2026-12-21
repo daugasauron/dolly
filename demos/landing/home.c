@@ -27,7 +27,7 @@ enum { MAX_TILES = 48, NARROW = 700, LINE = 512 };
 enum { READY, FETCHING, OPEN, FAILED };
 
 typedef struct {
-  char key[8], name[48], what[96], package[48], command[256], link[40], note[160];
+  char key[8], name[96], what[96], package[48], command[256], link[40], note[160];
   int megabytes, window; /* its command opens a window of cher's, else it takes the page */
   int state, workspace;
   pid_t pid;
