@@ -139,3 +139,11 @@ input (byte-identical, dist/static); fix in the next core round (tasks/20261221-
 08:36: round21d: godot-gpu 10 of 10 (each Chromium then Firefox); npm-browser with the old
 dolly-build fails on its new check ("add installs the terminal for the display@0 the recipe
 declares"), so the regression catches the bug; npm-browser 10x with the fix now.
+
+10:20: round 21d's suites failed test/custom-session-browser.mjs (Chromium): a session's restore
+read the terminal's three packs, which the display Worker side reads at every boot (Codex's no-store
+probe), where the test asked for no pack at all; the first such miss in 12 runs, the store's cause
+unmeasured (tasks/*-terminal-packs-store-miss, 0.1.12). Fix, test only: a restore may read the
+terminal's packs, which its metadata names, and no other pack or snapshot (fix/custom-session-
+terminal 5b7963cae). Unit round21e: when 21d's suites end it stops 21d (no verdict possible), merges
+the fix, custom-session 10x alone, then the round and its verdict; rc0111-chain9 after it.
