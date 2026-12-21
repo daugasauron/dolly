@@ -361,3 +361,19 @@ browser-apis, host-modules. Not run: landing-gpu-browser's phone case (GridCraft
 Craft rebuild): 10x before the morning round. 39 of 42 tiles measured, all open on PC and phone
 (Xonotic, 0 A.D., Lean not fetched); first frame 0.8 s Chrome, 2.0 s Firefox at load 19 to 38 (0.4
 and 0.9 s at load 5). Leftovers: tasks/*-landing-followups, *-key-bar-relayout.
+
+02:10: the iPhone's root cause, stream C's 9845ff818 and f1326e712 (fix/ios-install), reviewed and
+approved by Codex, cherry-picked onto fix/stability as e83c5cd35 and 07e818911. runtime@0's
+room.mjs filled WebKit's room for shared memories on every scarce boot to measure it for
+/proc/memory, and afterwards the page could hold only tens of MiB of small ArrayBuffers (43, 204,
+187 MiB in three caged boots, against 828 to 3,932 MiB without it). Removed; /proc/memory's ROOM is
+now zero, "unspecified", on every browser (a failed 16 GiB reservation identifies neither a total
+nor iOS); RESERVED stays; no kernel change (process-kernel.c only prints it). The cage
+(test/browser.mjs) measures on a page of its own and is worded as a scarce-memory stress test.
+Proof with the four fixes (the EOF fix, the 1 MiB feeds and these two), WebKit caged, load 28 to
+33: 10 of 10 landing boots, 6 of 6 landing-browser runs (12 Python installs, desktop and phone
+pages), every run scarce (kernel 4 GiB, limit 512 MiB observed); memory-browser passes in Chrome,
+Firefox and WebKit. Before: 15 of 20 installs and 3 of 10 boots failed. Not tried on a real iPhone.
+fix/stability now: the stability batch, ae05d6f53 (kernel change rebuilds every image), the
+packages@0 EOF fix, cher's fit, the 1 MiB feeds, room.mjs removed and ROOM zero. test:source runs
+on the merged tree before the morning round (work/stability has no dist).
