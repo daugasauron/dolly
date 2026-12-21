@@ -20,6 +20,7 @@ for (const browser of browsers) for (const device of ["desktop", "phone"]) {
       const started = Date.now();
       const { page } = await open({ prompt: null, ...device === "phone" ? { device: phoneContext(browser) } : { viewport: { width: 1600, height: 900 } } });
       const { box, homeTab, measured } = await arrive(page, started, server);
+      try {
       await home(page, homeTab);
       const whole = { x: box.x, y: box.y, width: box.width, height: box.height };
       const fingers = device === "phone" ? await phone(browser, page) : null;
@@ -38,6 +39,6 @@ for (const browser of browsers) for (const device of ["desktop", "phone"]) {
         measured[`Sheets closed, ${round} (s)`] = seconds(Date.now() - closing);
         await until("the Sheets tile ready", async () => (await tiles(page)).Sheets.state === "ready");
       }
-      console.log(`landing's applications on a ${device}, ${browser}: ${JSON.stringify(measured)}`);
+      } finally { console.log(`landing's applications on a ${device}, ${browser}: ${JSON.stringify(measured)}`); }
     });
 }

@@ -103,3 +103,47 @@ Found by reading the kernel and cher while the machine is quiet; each changes th
 - The domain's packaging (scripts/package-domain.mjs) makes the landing slopshare.dev's front page,
   with a line of ordinary links under it (videos, images, licences, changelog, the tribute), and
   moves the menu to images/. A checkout's root stays the menu: builds and tests load it.
+
+## First version runs (21 December, 21:20; feature/landing 056e04562 and after, work/landing)
+
+Built in work/landing on round 21's images (`DOLLY_BUILD_IMAGES=landing,adele npm run image`, 79 s:
+cher-build, mojo-terminal, adele, landing-home, landing). The image: 4 packs, 3.79 MiB to fetch,
+10.5 MiB in memory, 892 files. With display@0's terminal package (3.24 MiB) and the page's and
+Workers' code and kernel (1.3 MiB as files; 0.43 gzipped by the sketch's count), a first visit
+fetches 8.4 MiB of files before the first frame, counted at the test's server.
+
+demos/landing/test/landing-browser.mjs passes in headless Chrome and Firefox, on a desktop's page
+and a phone's (Pixel 7's; Firefox a touch context of its size), cher on the CPU there. From a local
+server, so the times hold no network:
+
+| | Chrome desktop | Chrome phone | Firefox desktop | Firefox phone |
+| --- | --- | --- | --- | --- |
+| first frame | 0.3 s | 0.3 s | 0.8 s | 0.8 s |
+| home shown, keys and taps taken | 0.4 s | 0.5 s | 0.9 s | 0.9 s |
+| Terminal tile to its window | 0.1 s | 0.1 s | 0.1 s | 0.1 s |
+| Python tile to its prompt, fetched (51.8 MiB of files: 44.7 of packs, the catalog and 28 images' metadata) | 3.0 s | 3.1 s | 3.5 s | 3.6 s |
+| Python again | at once, no pack | | | |
+
+demos/landing/test/landing-gpu-browser.mjs, on a hardware adapter (DISPLAY :148, the lock held):
+the Sheets tile fetches GridCraft and zenity (35.4 MiB of files, 25.7 of packs) and its sales
+workbook is on the page 2.8 s later in Chrome (2.9 s on the phone's page, by a tap), 22.9 s in the
+installed Firefox (12.7 s on its phone page; where those seconds go is not yet split); opened again
+it is there in 0.3 s; Ctrl+Alt+W gives the page back to home in 0.2 s. The phone's case stops at
+the close: the browser's Back needs the Craft apps rebuilt.
+
+By arithmetic alone, the 8.4 MiB (about 7.5 on the site, its text files compressed) take 1.2 s at
+50 Mbit/s and 6 s at 10 Mbit/s; Python's 44.7 MiB 7 s and 36 s.
+
+Seen on the way:
+- The page has a module's side a moment before the Worker has its own when nena enables it: a
+  console asked for in between is never answered (the test asks again). Page-side, host/modules.mjs.
+- An install fetches the catalog and the metadata of every image the package was built from, once
+  a package (zenity's and gridcraft's each): 9.7 of GridCraft's 35.4 MiB of files, about 1 MiB
+  compressed. The packages Worker could keep them for the page's life.
+- Python's 44.7 MiB are 15.4 of Python and 29.2 of cc and make, which its recipe installs for pip.
+- A window a tile opens goes to its workspace by cher's `place` as a command, so a visitor who went
+  elsewhere while it started still finds it there (the test goes home at once to show it).
+
+Not yet: the Craft apps and the other whitney programs rebuilt (enya, imgui-whitney, Ladybird's
+frontend, cher's images; their pins are stale in this tree), Ladybird's tile and the page about the
+system tried, WebKit as an iPhone, each test ten times, the domain's front page in a packaged site.
