@@ -22,3 +22,15 @@ custom-session-browser now allows exactly the terminal's packs (fix/custom-sessi
 
 The cause of the miss is measured (each keep's close and each prune logged around a save and its
 restore, repeated until it misses), and fixed if it is the store's.
+
+## Codex's trace (21 December, about 10:30; no release action)
+
+In the real pack-store.mjs over a serial simulated OPFS (results in
+/home/daug/dev/auto/codex/audit/lab/session-overlay/probe.json): 3 requests cold; 0 warm after
+forgetImages of system's closure; 3 with every pack still present when only the image record's
+write fails at the restore's open (pack-store.mjs:60-66 falls back to noStore); 0 warm again.
+Alternative causes, none measured in the browser yet: (1) the restore's store open or record
+write failing, which reads every pack from the network although the store holds them; (2) a
+keep's write or close failing silently (packedRecords awaits part.verified at :346, but write and
+close failures are swallowed); (3) a transient read failure during prune dropping a live record.
+The measurement should log the restore-time store open and record write besides keeps and prunes.
