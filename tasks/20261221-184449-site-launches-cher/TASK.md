@@ -255,4 +255,84 @@ memory of `test/fixtures/ios-cage.js`), on the image as built at 056e04562 and o
   empty here), and the same with `test/fixtures/ios-cage.js` on a page of the default image.
 - This matches the owner's "I can load the page ... but the apps don't work": the landing's own
   packs come at boot; every tile's install goes through the path that fails.
+- Passed to stream C (branch fix/ios-install) by the coordinator, 01:15.
+
+### Every tile, opened (22 December, 00:30 to 01:45)
+
+`demos/landing/test/apps-measure.mjs` in Chrome with the GPU's adapter (DISPLAY :148): a page of
+its own for each tile, a click on a 1600x900 page and a finger's tap on Pixel 7's; the seconds from
+the press until the tile shows (a new window of cher's, gpu@0's first frame, or the display's frames
+where a program draws the page on the CPU) with what came from the server meanwhile, its programs
+ended, pressed again. In brackets the host's 1-minute load (16 cores), high all night under the
+catalog's rebuild: every time here is a bound, not the rule (Python opened in 3.3 to 4.5 s at load 5,
+7.8 s at 25). Phone rows of the X tiles are from before their screen was put in the window's pixels.
+
+| Tile | Runs as | PC | Phone | 1st open PC s, MiB (load) | 2nd PC | 1st open phone | 2nd phone | Shown as |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Terminal | terminal | yes | yes | 0.4, 0.0 MiB (20.1) | 0.4 (21.6) | 0.3, 0.0 MiB (5.7) | 0.3 (5.7) | window "terminal" |
+| Files | native | yes | yes | 0.8, 5.2 MiB (21.4) | 0.3 (21.4) | 0.5, 5.2 MiB (5.5) | 0.2 (5.5) | window "adele" |
+| Pi | terminal | yes | yes | 8.8, 57.8 MiB (22.2) | 0.4 (22.2) | 5.1, 57.8 MiB (5.5) | 0.3 (5.5) | window "terminal" |
+| Codex | terminal | yes | yes | 8.5, 58.3 MiB (24.3) | 0.3 (24.3) | 4.8, 58.3 MiB (5.6) | 0.3 (5.8) | window "terminal" |
+| Pi Desktop | terminal | yes | yes | 9.4, 68.1 MiB (25.3) | 0.4 (25.1) | 5.4, 68.1 MiB (6.2) | 0.3 (6.2) | window "terminal" |
+| ClassiCube | native | yes | yes | 1.0, 4.3 MiB (25.6) | 0.4 (25.6) | 0.5, 4.3 MiB (6.2) | 0.3 (6.0) | window "ClassiCube 1.4.0 (Singleplayer)" |
+| Seven Kingdoms | native | yes | yes | 5.0, 49.9 MiB (25.7) | 0.4 (25.7) | 2.6, 49.9 MiB (5.9) | 0.3 (5.9) | window "Seven Kingdoms" |
+| Lantern Drift | page | yes | yes | 8.4, 22.6 MiB (25.1) | 1.4 (23.8) | 10.6, 22.6 MiB (6.3) | 4.6 (6.7) | gpu@0 |
+| Xonotic | page | not measured | not measured |  |  |  |  |  |
+| 0 A.D. | page | not measured | not measured |  |  |  |  |  |
+| Voxel Flyover | page | yes | yes | 11.3, 24.5 MiB (24.2) | 1.5 (25.0) | 16.6, 24.5 MiB (8.1) | 7.7 (9.8) | gpu@0 |
+| Truck Town | page | yes | yes | 11.7, 30.4 MiB (26.2) | 1.2 (27.1) | 9.8, 30.4 MiB (9.5) | 4.6 (8.7) | gpu@0 |
+| Dodge the Creeps | page | yes | yes | 7.6, 24.1 MiB (26.6) | 3.3 (26.2) | 6.5, 24.1 MiB (18.6) | 4.1 (18.5) | display@0 |
+| Airtime: Foundry | page | yes | yes | 12.1, 22.6 MiB (28.1) | 1.7 (28.0) | 11.9, 22.6 MiB (16.8) | 3.2 (16.3) | gpu@0 |
+| Ladybird | native | yes | yes | 8.5, 78.8 MiB (27.8) | 0.6 (27.8) | 6.3, 78.8 MiB (15.5) | 0.4 (15.5) | window "Ladybird" |
+| NetSurf | X | yes | yes | 6.2, 45.8 MiB (27.0) | 0.7 (27.0) | 7.4, 45.8 MiB (18.4) | 0.7 (19.0) | window "Xsdl" |
+| Neovim | terminal | yes | yes | 2.5, 11.0 MiB (25.5) | 0.4 (25.5) | 2.9, 11.0 MiB (16.0) | 0.4 (16.4) | window "terminal" |
+| Emacs | X | yes | yes | 11.4, 113.3 MiB (24.8) | 1.0 (24.8) | 13.9, 113.3 MiB (20.8) | 1.2 (20.8) | window "Xsdl" |
+| Mousepad | X | yes | yes | 5.7, 45.5 MiB (24.4) | 1.0 (25.1) | 8.0, 45.5 MiB (20.5) | 0.9 (20.5) | window "Xsdl" |
+| Geany | X | yes | yes | 7.0, 46.3 MiB (25.9) | 1.1 (25.2) | 7.9, 46.3 MiB (23.8) | 1.2 (23.8) | window "Xsdl" |
+| tmux | terminal | yes | yes | 0.9, 3.2 MiB (25.2) | 0.4 (25.0) | 2.7, 3.2 MiB (23.4) | 0.5 (23.3) | window "terminal" |
+| Python | terminal | yes | yes | 7.8, 51.8 MiB (24.9) | 0.4 (24.9) | 7.8, 51.8 MiB (24.6) | 0.5 (24.7) | window "terminal" |
+| Cyndi | native | yes | yes | 17.8, 145.7 MiB (25.8) | 0.3 (25.8) | 16.5, 145.7 MiB (24.7) | 0.4 (24.7) | window "Cyndi" |
+| Go | terminal | yes | yes | 14.3, 75.0 MiB (26.3) | 0.4 (26.2) | 12.8, 75.0 MiB (24.0) | 0.4 (24.0) | window "terminal" |
+| Mojo | terminal | yes | yes | 7.4, 57.6 MiB (25.9) | 0.4 (25.9) | 7.6, 57.6 MiB (23.9) | 0.3 (24.3) | window "terminal" |
+| Rust | terminal | yes | yes | 11.5, 96.2 MiB (27.4) | 0.4 (26.8) | 10.3, 96.2 MiB (22.4) | 0.3 (21.4) | window "terminal" |
+| Zig | terminal | yes | yes | 29.4, 120.9 MiB (27.4) | 0.4 (27.4) | 26.6, 120.9 MiB (19.3) | 0.4 (18.6) | window "terminal" |
+| Lean | terminal | not measured |  |  |  |  |  |  |
+| OCaml | terminal | yes | yes | 7.8, 66.1 MiB (25.4) | 0.4 (24.9) | 7.7, 66.1 MiB (18.8) | 0.3 (18.8) | window "terminal" |
+| Godot | page | yes | yes | 15.2, 61.7 MiB (25.1) | 2.6 (25.1) | 16.6, 61.7 MiB (27.7) | 2.6 (27.6) | gpu@0 |
+| Blender | page | yes | yes | 17.2, 134.7 MiB (24.7) | 1.3 (25.6) | 26.1, 134.7 MiB (16.5) | 5.8 (16.0) | gpu@0 |
+| PhotoCraft | page | yes | yes | 9.0, 64.2 MiB (25.1) | 0.6 (25.1) | 9.8, 64.2 MiB (16.7) | 1.7 (16.9) | gpu@0 |
+| mtPaint | X | yes | yes | 6.3, 45.3 MiB (24.1) | 0.8 (23.1) | 7.3, 45.3 MiB (18.8) | 0.8 (18.8) | window "Xsdl" |
+| GPicView | X | yes | yes | 6.3, 44.9 MiB (22.6) | 0.6 (22.6) | 8.2, 44.9 MiB (18.2) | 0.6 (18.2) | window "Xsdl" |
+| GridCraft | page | yes | yes | 7.5, 35.4 MiB (22.5) | 0.5 (22.5) | 8.1, 35.4 MiB (18.8) | 0.5 (17.9) | gpu@0 |
+| WordCraft | page | yes | yes | 8.7, 52.4 MiB (23.0) | 0.4 (23.2) | 9.4, 52.4 MiB (17.1) | 0.4 (16.3) | gpu@0 |
+| DeckCraft | page | yes | yes | 7.5, 38.6 MiB (24.3) | 0.5 (24.3) | 8.3, 38.6 MiB (15.3) | 0.5 (15.3) | gpu@0 |
+| Evince | X | yes | yes | 8.8, 52.9 MiB (23.6) | 1.0 (23.4) | 8.6, 52.9 MiB (14.8) | 0.9 (14.3) | window "Xsdl" |
+| Galculator | X | yes | yes | 8.3, 45.0 MiB (25.3) | 0.8 (25.6) | 8.7, 45.0 MiB (15.0) | 0.7 (15.0) | window "Xsdl" |
+| System Monitor | native | yes | yes | 3.0, 8.1 MiB (25.4) | 0.3 (25.4) | 5.5, 8.1 MiB (14.4) | 0.4 (14.4) | window "System Monitor" |
+| Donna | X | yes, seen (no name or class for xdotool) | yes, seen | 3.8, 50.8 MiB (about 6; first pass) | 0.1 | not timed | not timed | window "Xsdl" |
+| PCManFM | X | yes | yes | 7.1, 45.2 MiB (21.7) | 0.8 (21.7) | 10.5, 45.2 MiB (17.1) | 0.9 (17.1) | window "Xsdl" |
+
+What the table showed, and what changed for it:
+- All 39 measured tiles of the 42 open on both (Xonotic 900 MiB, 0 A.D. 1.8 GiB and Lean 768 MiB
+  not fetched for it; their tiles stay). Second opens are 0.2 to 1.7 s for everything but the Godot games
+  (2.5 to 8 s: Godot's own start).
+- Ladybird failed ("Could not load font file!": the frontend in the catalog has no fallback for the
+  Nerd Font yet): its tile now installs whitney-fonts too, 66 MiB in place of 47, until the morning
+  round rebuilds ladybird-whitney with Chrome.cpp's fallback.
+- X clients stayed at their own size (xdotool searched by an empty name): now by class, every
+  window of the client, to the X screen; that screen is two thirds of a wide screen (B's framed
+  window) or the whole of a phone's, in the window's pixels, with `GDK_SCALE` the screen's whole
+  scale (on a phone the GTK apps had filled a third of the window).
+- Godot's editor (its Project Manager, Forward+ on gpu@0) draws only when something changes: 2
+  frames, which the measurement first did not count. Dodge the Creeps draws on display@0 (the CPU),
+  not gpu@0; its frame rate is not measured.
+- Donna (Dolly in Dolly) shows in its X window in about 4 s (seen on a screenshot, desktop); its
+  window has neither a name nor a class, so xdotool never finds it: the measurement says "partly",
+  and the sizer cannot size it (it fills the screen itself).
+- A Godot game that takes the page has no way back to home (above); the Craft apps close by
+  Ctrl+Alt+W, and by the browser's Back once rebuilt (the morning round).
+- GridCraft as an X client in a cher window (`run x gridcraft`, `work/landing-tools/craft-x.mjs`),
+  twice at load 27: GridCraft ran and Xsdl's window was there, but no window of GridCraft's was
+  mapped in 60 to 120 s. Not pursued tonight: the Craft apps stay page programs (no title bar; they
+  close by Ctrl+Alt+W, and by Back once rebuilt).
 
