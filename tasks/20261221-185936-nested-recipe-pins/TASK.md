@@ -18,3 +18,10 @@ stages again so the chain holds.
 
 Wanted: the round pins every recipe the repository holds, nested ones included, without making
 them catalog images (no extra image dependencies), and a test that fails on a stale nested pin.
+
+Scope (Codex, 22 December 04:05): pin a nested project only when it targets the release being
+pinned. Of the six projects outside the catalog, interview targets 0.1.11; analyst, classroom, coder
+and office target 0.1.10, and demos/pi/data-pi targets 0.1.5: writing current pins into those would
+break their own version contracts. Tonight's helper touches only the interview. Codex verified it on
+a disposable merged tree: --check 13 pins, 1 stale, exit 1; the refresh changes exactly line 29; then
+13/0 twice, the bytes equal to Codex's own parser.
