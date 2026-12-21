@@ -44,3 +44,13 @@ remove dollyfile`, save (exit 0, a 5,303,008-byte session 70e5974c…), restore:
 (e77b9734…), /bin/dollyfile absent, `amy install tmux` exits 1 (no such file). Only a fresh boot
 (eight rows, the engine back) recovers, losing the session. So it belongs in 0.1.11 if the patch is
 ready in time; Codex is preparing the C change, its regression and private image runs.
+
+05:05: Codex's patch (protect-image.patch, sha256 712ea753…) reviewed and committed on fix/stability
+as 19a9bf128 (programs/commands/amy.c, test/amy-browser.mjs): the whole removal checked before any
+unlink, each name installed and named once, refused when /etc/dolly/image.manifest records it,
+nothing removed when the manifest cannot be read. Codex's evidence: amy and default rebuilt on a
+private 21g, the amy test after a save and restore in Chromium and Firefox (both indirect removals
+refused, a mixed batch intact, a missing manifest refused, a normal removal done); Donna on X11
+refused the image's 8 names, 5 bad batches and 4 bad manifests. final-round now merges 19a9bf128
+(merges cleanly with round/21 and the landing) and runs amy-browser 10x before the round. amy-gui's
+remove button for image packages stays (amy refuses it); its polish is for later.
