@@ -9,6 +9,7 @@ from tina import (
     CREATE, DAMAGE, ENOENT, GONE, NEW, POLL_IN, READ, READ_WRITE, STATE, TRUNCATE, File, PollFd, Record,
     SystemError, change, poll,
 )
+from tina.leases import fit
 
 
 def main() raises:
@@ -56,4 +57,26 @@ def main() raises:
     record.a = 2
     var words = Pointer(to=record).unsafe_bitcast[UInt32]()
     assert_equal(words[unsafe_offset=6], 2)  # The contact, input@0's reserved[0].
+
+    # A canvas larger than the display's largest screen fits it, its shape and scale kept: an
+    # iPhone's at scale 3 (393 by 852 CSS pixels), a tall one at scale 1; one that fits is kept.
+    var phone = Record.of_resize(1179, 2556, 3000)
+    fit(phone)
+    assert_equal(phone.x, 1062)
+    assert_equal(phone.y, 2304)
+    assert_equal(phone.scale(), 2704)
+    var tall = Record.of_resize(1000, 2600, 1000)
+    fit(tall)
+    assert_equal(tall.x, 886)
+    assert_equal(tall.y, 2304)
+    assert_equal(tall.scale(), 886)
+    var wide = Record.of_resize(8192, 2000, 2000)
+    fit(wide)
+    assert_equal(wide.x, 4096)
+    assert_equal(wide.y, 1000)
+    assert_equal(wide.scale(), 1000)
+    var fits = Record.of_resize(1082, 2202, 2625)
+    fit(fits)
+    assert_equal(fits.y, 2202)
+    assert_equal(fits.scale(), 2625)
     print("tina bindings: checks passed")
