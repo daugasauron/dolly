@@ -307,3 +307,11 @@ Two iPhone findings tonight (the landing's streams), both in the release's image
 - WebKit with the iPhone's 16 GiB room for shared memories: 12 of 19 landing runs failed (boot
   "invalid state", installs "I/O error" thrown in packages@0's TransformStream chain); the owner's
   "the apps don't work". Stream C on fix/ios-install, report 04:30.
+
+00:45: Codex, packages@0 (independent of the iPhone failure): host/packages/transport.mjs:114
+publishes the successful EOF when sent === size, before page/packaged-snapshot.mjs:402 checks the
+snapshot's size and hash on the iterator's next next(); the kernel has renamed the file by then
+(kernel.c:138-151), so a pack failing the image's hash installs as a success. Reproduced with the
+real transport (7 B, 1 MiB, 1 MiB+5; ~/dev/auto/codex/runs/overnight/finish-package.mjs). Page-only
+fix (hold the last piece, publish the EOF only after the iterator is done), with a regression test:
+stream C, its own commit on fix/ios-install, cherry-picked into the release.
