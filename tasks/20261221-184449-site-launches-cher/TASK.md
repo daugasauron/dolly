@@ -32,3 +32,17 @@ the landing page to be more eye catching."
 
 So only the landing page becomes the live launch; the showcase (demo videos) and the licence,
 source and tribute lists stay static HTML. Passed to the Fable sketch while it runs.
+
+## The owner (about 19:00): implement it, further
+
+"The result of the fable agent is a good start. I want fable to implement it but take it further.
+The key I think is nena/amy, to keep the base image small but able to add stuff depending on what
+the user is doing. Don't assume that the user knows anything about dolly. The cool thing here is
+that its static files that runs in the phone at good speed, and familiar stuff works (python,
+photoshop, word, excel.. whatever). Everything should be SNAPPY. Also, we have a good catalog of
+showcases that it can link to."
+
+The Fable agent continues as implementer: worktree work/landing, branch feature/landing from main;
+quiet machine (edits only) until round21f and rc0111-chain11 end (about 21:00); no core changes;
+tests 10x alone; never DISPLAY :1. Checkpoint: the first version booting from static files in
+Chromium and Firefox, PC and phone, with measured bytes and seconds.
