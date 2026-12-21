@@ -266,3 +266,9 @@ the browser and GPU runs, after 21g.
 23:25: round 21 PASSED on 7d4f98653 (round 21g: suites 22:30, gpu 23:25, 0 failed), the domain list
 with the home planner and cher-phone; merged into main. rc0111-chain12 packages, checks and serves
 it: this candidate is the fallback for the final stability round (fix/stability).
+
+23:46: the 21g candidate (7d4f98653, the home planner and cher-phone) passed release-checklist.sh
+(main's 940f24610 copy): release 5347c0ee, deployment 19,212 files (Codex's projection; 788 left for
+the showcase), deployed list 428d57f2b02a675d; served on 9045 and 4873 and the LAN. It is the
+fallback: its publish files go to work/rc0111/fallback-21g (stability-verify), and its tag would be
+7d4f98653 with the steps in work/night-2026-12-09/rc0111-chain12.log.
