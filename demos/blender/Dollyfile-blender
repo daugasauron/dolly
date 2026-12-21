@@ -31,15 +31,15 @@ REQUIRES HOST threads@0
 #   extension modules linked so too: Blender's NumPy (below).
 # - Brotli for FreeType, which Blender puts on the link line only with its
 #   precompiled libraries.
-FROM /demos/blender/Dollyfile-blender-deps 22e7ac65759f312d37cc829fbc58f376f15482a0228aa899517fe8c39a8d09fa
-INSTALL /demos/python/Dollyfile-python 1e3a1e695d254d5b5cc63cb35e6bbb2fb0b8cc4fb154dd203236b7b8239b3632
-USE /demos/godot/Dollyfile-spirv-wgsl 161f544b89690a89537bb3feee12328a3a9684e7996e11cebb2d924d031803b8
-USE /Dollyfile-libdolly-gpu 891724501ce15620e48d377efacc78b77c60dcabab71fb571dc0c6290ed7575b
-USE /Dollyfile-libdolly-display 2ad24daf3fbdd553815b5cddae6076fb51c7b28e19811d97812e78f3f3e50827
-USE /Dollyfile-libdolly-input 9f772d1c29d816fb393ce2a79f27d0f53f781779db3d764e8ef4e300aa49ef35
-USE /Dollyfile-libdolly-clipboard 852e5724b002f2911cac6179cb66e8f5e28a3cf32abe0cd308a581923f8b2dfa
-USE /demos/x11/Dollyfile-x11-libs 6242db2e300d67dbba1a229fb2c9ff8ecb5ea9d303f76c5ead73500373bdac1e
-USE /demos/x11/Dollyfile-x11-window 017fe6d593a8cd3481646f5e2c587cd25c2727dae6578d6b57ddeb7524ec8e6b
+FROM /demos/blender/Dollyfile-blender-deps ed8be21ffd424c23a0db4c7ee97aa740c0d7a66ab31b09bb11ee1648f89d6e74
+INSTALL /demos/python/Dollyfile-python 413f17f1fa5c3b38c54733935cf971e243ea3415d540ac3f4eb21b5b64dcd328
+USE /demos/godot/Dollyfile-spirv-wgsl 335846e192da8f1247fceb601ce3650ac40a7fe600dc5a8f7304eeb2e00ba1f4
+USE /Dollyfile-libdolly-gpu 417529d50599dd9c963f6bbf5005d6c38cccf2ff858666dffa24da604b10681e
+USE /Dollyfile-libdolly-display 73485bc888e1de94b19bb79fd896a39c3fb91decd3a1d4188fa9d3024bc16ee9
+USE /Dollyfile-libdolly-input d2d37680f40a051722e32d898ddefe6bfc2d6464f88bf85428ae21abaac955b8
+USE /Dollyfile-libdolly-clipboard 0fdbdc6d0e971ae2a50004027ff88741d03adace9c63dcb364724fccd0ce681c
+USE /demos/x11/Dollyfile-x11-libs b644d1f36bcc01240f427cf936bb547b15b4f47d455a45977884290691738f0d
+USE /demos/x11/Dollyfile-x11-window 55878f0398f0fa006f2d26fcd8eeb129ec10cdcbd99efb95e8794df4ff0fd077
 REQUIRES TOOL cmake
 REQUIRES TOOL make
 REQUIRES TOOL patch
@@ -52,7 +52,7 @@ REQUIRES TOOL mkdir
 # carry it: built as the numpy package's (demos/python) and linked with cc
 # --dolly-cast-emulation, into Blender's scripts/modules, which its Python
 # searches before python's site-packages, where the numpy package serves python.
-USE /demos/tools/Dollyfile-meson 1d4d7c45697bb3f0ef6b07d4240165a1a0db9f4dafeef103d9accc477ba192f4
+USE /demos/tools/Dollyfile-meson 643c6c1b6c47157c1b12909da10952b5dfcc1c4b156179e0b730b837c222c8ae
 SOURCE /dist/static/python-data/numpy-2.5.5.tar.gz 5cddc243c75114ba845f01b1f87aca1572dbf7b6c2d88636ed3e1d2bccd7f1bf /tmp/numpy/numpy-2.5.5.tar.gz
 SOURCE /dist/static/python-data/meson_python-0.22.1-py3-none-any.whl 258fde948cf45aab5df23fcc9e17a9050ee73d4e1002fe6cf86519f61c414778 /tmp/numpy/meson_python-0.22.1-py3-none-any.whl
 SOURCE /dist/static/python-data/cython-3.3.2-py3-none-any.whl 93ebae3f7d1cd0ce5e49cdc8df2e83c54596fe2f1971767738efb78f43e4032b /tmp/numpy/cython-3.3.2-py3-none-any.whl

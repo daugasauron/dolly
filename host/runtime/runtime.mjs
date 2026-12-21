@@ -34,6 +34,57 @@ function handOverTimeZone(kernel, memory) {
   if (kernel.dolly_timezone_set(BigInt(zone.length)) !== 0) throw new Error("Dolly refused the browser's time zone name");
 }
 
+// The kernel's memory: 64 MiB at first, up to its import's 16 GiB.
+const page = 65536n, kernelInitialPages = 1024n, kernelMaximumBytes = 262144n * page;
+// Where the browser cannot reserve the kernel's 16 GiB (WebKit on iOS, every iPhone browser, gives
+// shared memories 16 GiB in all), the memory the page gives unless boot() sets its own: the kernel's,
+// and the address limit a process the host spawns starts with, the ceiling of a threaded program's
+// shared memory. The rest of the room stays for programs, and each gives its share back when it
+// ends. Elsewhere nothing changes. Read by this file's page side: a page reloaded takes a change.
+const scarceMemory = { kernel: "4G", threads: "512M" };
+// No address limit: UINT64_MAX, as an i64 argument.
+const unlimited = -1n;
+
+// The page's memory settings: boot()'s `memory`, or scarceMemory. `kernel`, the most the kernel's
+// memory may have; `threads`, the address limit
+// (RLIMIT_AS) a process the host spawns starts with, which ceils a threaded program's shared memory
+// and which a program raises or lowers for itself and its children (prlimit). Each in bytes, or with
+// a K, M or G suffix (of 1024); either may be left out.
+export function memorySettings({ kernel, threads } = {}) {
+  const bytes = (value, name) => {
+    if (value === undefined || value === null || value === "") return undefined;
+    const match = /^([0-9]{1,12})([KMG]?)$/i.exec(String(value));
+    if (!match) throw new Error(`invalid Dolly memory setting ${name}: ${value}`);
+    return BigInt(match[1]) << BigInt({ "": 0, K: 10, M: 20, G: 30 }[match[2].toUpperCase()]);
+  };
+  const settings = { kernel: bytes(kernel, "kernel"), threads: bytes(threads, "threads") };
+  if (settings.kernel !== undefined && (settings.kernel % page !== 0n || settings.kernel < kernelInitialPages * page ||
+      settings.kernel > kernelMaximumBytes)) {
+    throw new Error(`Dolly's kernel memory must be a multiple of 64 KiB from 64 MiB to 16 GiB, not ${kernel}`);
+  }
+  if (settings.threads !== undefined && settings.threads < page) throw new Error(`Dolly's thread memory must be 64 KiB or more, not ${threads}`);
+  return settings;
+}
+
+// The kernel's memory and what the kernel is told of it (dolly_memory_configure). Shared memory is
+// scarce where the browser cannot reserve the kernel's 16 GiB; elsewhere that is the kernel's
+// memory, as it always was, unless the page set another size (a 16 GiB tried and dropped is the
+// browser's again once this Worker's heap is collected). The page's settings win; where it set
+// none, scarce memory takes `scarce`, the page side's scarceMemory (this file's own where a host
+// gave the Worker side no configuration).
+function kernelMemory({ kernel, threads, scarce: defaults = memorySettings(scarceMemory) } = {}) {
+  const shared = bytes => new WebAssembly.Memory({ initial: kernelInitialPages, maximum: bytes / page, shared: true, address: "i64" });
+  let whole;
+  try { whole = shared(kernelMaximumBytes); } catch (error) { if (!(error instanceof RangeError)) throw error; }
+  const scarce = !whole, limit = threads ?? (scarce ? defaults.threads : unlimited);
+  if (whole && (kernel === undefined || kernel === kernelMaximumBytes)) return { memory: whole, maximum: kernelMaximumBytes, limit, scarce };
+  const maximum = kernel ?? defaults.kernel;
+  try { return { memory: shared(maximum), maximum, limit, scarce }; }
+  catch (error) {
+    throw error instanceof RangeError ? new Error(`the browser refused the kernel ${maximum >> 20n} MiB of shared memory`) : error;
+  }
+}
+
 // The terminal mailbox (abi/dolly-supervisor-0.wat), the Worker's end: the
 // foreground command, shell results and the page's interrupt request, with or
 // without a display.
@@ -94,7 +145,7 @@ class TerminalMailbox {
 // Worker last reported them; the shell's results and interrupts, asked of the
 // Worker, which decides on what it holds then. And the Workers the runtime
 // Worker's processes run in, which the page makes for it (pageWorkers below).
-export function browser({ ask, send }) {
+export function browser({ ask, send, memory }) {
   let foreground = { pid: 0, interrupt: 0 }, grower;
   const terminal = {
     foregroundPid: () => foreground.pid,
@@ -130,7 +181,21 @@ export function browser({ ask, send }) {
         grower.onmessage = () => { grower.postMessage(port, [port]); port = null; };
         grower.onerror = event => { event.preventDefault(); port?.postMessage({ failed: event.message || "the memory Worker failed" }); };
       },
+      // The Worker that measures the room for shared memories (room.mjs, worker() below), from its
+      // own file: loaded, it measures; measured, it ends, and what it held is the browser's again
+      // before the runtime Worker, which waits on the port, goes on.
+      "room-start"({ port }) {
+        const room = new Worker(new URL("./room.mjs", import.meta.url), { type: "module", name: "dolly-memory-room" });
+        room.onmessage = ({ data }) => {
+          if (data === null) return room.postMessage(null);
+          room.terminate();
+          port.postMessage(data);
+        };
+        room.onerror = event => { event.preventDefault(); room.terminate(); port.postMessage({ failed: event.message || "the room Worker failed" }); };
+      },
     },
+    // The page's memory settings, for the Worker side (worker below).
+    configuration: { memory: { ...memorySettings(memory), scarce: memorySettings(scarceMemory) } },
     dispose() {
       grower?.terminate();
       for (const worker of workers.values()) worker.terminate();
@@ -167,8 +232,19 @@ function pageWorkers(send) {
   };
 }
 
-export function worker({ send, runtimeBase, abi, service }) {
-  const memory = new WebAssembly.Memory({ initial: 1024n, maximum: 262144n, shared: true, address: "i64" });
+export function worker({ send, runtimeBase, abi, service, configuration }) {
+  const kernelSetup = kernelMemory(configuration.memory), { memory } = kernelSetup;
+  // Where shared memory is scarce, the room it has in all, the kernel's and what is left beside it
+  // (room.mjs, a Worker the page makes), for /proc/memory; zero elsewhere, where nothing limits it.
+  const measured = !kernelSetup.scarce ? Promise.resolve(kernelSetup.room = 0n) : new Promise((resolve, reject) => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = ({ data }) => {
+      port1.close();
+      if (typeof data === "bigint") resolve(kernelSetup.room = kernelSetup.maximum + data);
+      else reject(new Error(data?.failed ?? "the Worker measuring shared memory failed"));
+    };
+    send({ type: "room-start", port: port2 }, [port2]);
+  });
   // The kernel's memory grows in a Worker of its own (grower.mjs), which the
   // page makes (browser above) and this one reaches on a port, while this one
   // waits. Chrome counts a shared memory as external memory of the isolate
@@ -227,8 +303,9 @@ export function worker({ send, runtimeBase, abi, service }) {
   };
   return {
     memory,
-    // Before the kernel runs: it must not ask for memory before the Worker that grows it waits.
-    growing,
+    // Before the kernel runs: it must not ask for memory before the Worker that grows it waits,
+    // nor be configured (start) before the room is known.
+    growing: Promise.all([growing, measured]),
     get terminal() { return terminal; },
     reportForeground,
     service: reportForeground,
@@ -286,6 +363,14 @@ export function worker({ send, runtimeBase, abi, service }) {
       terminal = new TerminalMailbox(memory.buffer, Number(kernel.dolly_terminal_mailbox_address()));
       reportForeground();
       handOverTimeZone(kernel, memory);
+      // A kernel seed from before dolly_memory_configure (a round's first pass, which builds the
+      // kernel that has it) keeps its build's 16 GiB and no limit, which is all it can be given.
+      if (kernel.dolly_memory_configure) {
+        const configured = kernel.dolly_memory_configure(kernelSetup.maximum, kernelSetup.limit, kernelSetup.room);
+        if (configured !== 0) throw new Error(`Dolly's kernel refused its memory settings (${configured})`);
+      } else if (kernelSetup.maximum !== kernelMaximumBytes || kernelSetup.limit !== unlimited) {
+        throw new Error("this kernel takes no memory settings");
+      }
     },
     serviceDeferred() { supervisor?.serviceDeferred(); },
     // Services deferred work each time the page notifies words[index], a

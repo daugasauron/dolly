@@ -5,8 +5,8 @@ REQUIRES HOST http@0
 
 # sendmail: a message on standard input, sent through a JMAP server (Fastmail's, Stalwart's) over
 # http@0, the page's HTTP policy admitting the server; a script over curl (core) and jq.
-FROM /Dollyfile-system-build a33eb59b630b0584d8a2f2a8cbfdfa013729bdebb16feb76563605a8ca559a28
-INSTALL /demos/tools/Dollyfile-jq 0159bebdae4f1ecf06fdf7d5d28c0b4226e08cdf5b0aeebe793c5ea9511c8b08
+FROM /Dollyfile-system-build 381bca41651a5dcbbac941ec6d305b12fdf04bd7fb8cde08c83724faa72bc419
+INSTALL /demos/tools/Dollyfile-jq 607c008274867ebebf7d2129e3f6fbc96784c70cb4c4f99874df27e5228e417a
 
 SOURCE /dist/static/sendmail/sendmail 6f2fa25b74a64b30001ee17ce57e9d913b70446490492d00bcc4315cdf350f40 /usr/bin/sendmail
 EXPORTS TOOL sendmail

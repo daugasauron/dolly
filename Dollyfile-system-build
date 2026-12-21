@@ -8,7 +8,7 @@ REQUIRES HOST runtime@0
 # port over the process contract), the compiler's builtins and the seed's host
 # clients. Its headers are /usr/include.
 SOURCE /include/dolly/runtime.h   b1f90e3a02ceea5cfa75c4a0760e0b6003a1fe3a2f5c9b8589cf8c13a8560968 /usr/include/dolly/runtime.h
-SOURCE /include/dolly/process.h   6c25fdc934a67679e6e69cf749953ffebc2913fe4aba4a32e90862bf9020b797 /usr/include/dolly/process.h
+SOURCE /include/dolly/process.h   fa221875403b921d834b953a3327a48db08c21d5f76e43b26a5e4499074c6b2c /usr/include/dolly/process.h
 SOURCE /include/dolly/host.h 9737f9b15bd65f5732e16bd942fe593132c7c886c3076dfda89a529a23fee08a /usr/include/dolly/host.h
 SOURCE /include/dolly/host-abi.h 3f2d26426bb088d61a0cc18b6c464697e98c83d8d34ffaf1d063768e619eb766 /usr/include/dolly/host-abi.h
 
@@ -105,6 +105,7 @@ SOURCE /dist/static/default/commands/test.c f8c6d9618f2f78a85eb8c177df0bb565e9f6
 SOURCE /dist/static/default/commands/mv.c 9c14fbc337cd41f6d7733fb3a36346d845e14223e6207d427a74123a00ea6504 /tmp/core-tools/mv.c
 SOURCE /dist/static/default/commands/cp.c 97eaeb0da4d284fa222de163bb99b86086398c4c76cdb6a77d0a06c699e7d2e9 /tmp/core-tools/cp.c
 SOURCE /dist/static/default/commands/sleep.c 7723af4c2a4feb4a3393482fe3e58beaba36b2b0d83fcc67787b339a87e031e6 /tmp/core-tools/sleep.c
+SOURCE /dist/static/default/commands/prlimit.c eb44c58d0118544d796296ce3c2876a0390ccd057e5e1693b46f81e151799dc1 /tmp/core-tools/prlimit.c
 SLOP cc \
   -O2 \
   /tmp/core-tools/foreground.c \
@@ -181,6 +182,10 @@ SLOP cc \
   -O2 \
   /tmp/core-tools/sleep.c \
   -o /bin/sleep
+SLOP cc \
+  -O2 \
+  /tmp/core-tools/prlimit.c \
+  -o /bin/prlimit
 EXPORTS TOOL mkdir
 EXPORTS TOOL rm
 EXPORTS TOOL foreground
@@ -200,6 +205,7 @@ EXPORTS TOOL [
 EXPORTS TOOL mv
 EXPORTS TOOL cp
 EXPORTS TOOL sleep
+EXPORTS TOOL prlimit
 SLOP touch /etc/group
 FILE /etc/group
 
@@ -209,7 +215,7 @@ SLOP mkdir \
   -p \
   /usr/share/man/cat1 \
   /usr/share/man/man1
-SLOP for name in ar c++ cat cc clear cp dollyfile file foreground help ld ls man mkdir mv pwd rm sleep slop stat touch; do \
+SLOP for name in ar c++ cat cc clear cp dollyfile file foreground help ld ls man mkdir mv prlimit pwd rm sleep slop stat touch; do \
   "/bin/$name" --help > "/usr/share/man/cat1/$name.1"; \
   done
 SLOP help >> /usr/share/man/cat1/slop.1

@@ -8,8 +8,8 @@ REQUIRES HOST clipboard@0
 # The user's paste reaches the focused X program as its Ctrl+V, whose request
 # for the selection is answered with the browser's text; a text an X program
 # copies becomes the browser's.
-FROM /demos/x11/Dollyfile-x11-build 0c6cc881ff494379f39865bf7780f3a32940e60767a852fd6d00494600598ff7
-USE /Dollyfile-libdolly-clipboard 852e5724b002f2911cac6179cb66e8f5e28a3cf32abe0cd308a581923f8b2dfa
+FROM /demos/x11/Dollyfile-x11-build 8040f50c2d3e0b8bbe57f14eece938f798c6149762512c270658aa9daa9b97e8
+USE /Dollyfile-libdolly-clipboard 0fdbdc6d0e971ae2a50004027ff88741d03adace9c63dcb364724fccd0ce681c
 REQUIRES TOOL cc
 REQUIRES TOOL rm
 

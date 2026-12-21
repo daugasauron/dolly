@@ -2,7 +2,7 @@ import { DOLLY_PROCESS_ABI_DIGEST } from "./generated.mjs";
 import { DOLLY_ERRNO } from "./process-constants.mjs";
 import { callFields, callFieldsOffset, controlBytes, controlWord } from "./process-control.mjs";
 import { exportFunctionsByTable, exportIndex, ownTableEntries, parseWasmInterface } from "./wasm-interface.mjs";
-import { libcStamp, validateProcessInterface } from "./process-abi.mjs";
+import { libcStamp, unshareMemoryImport, validateProcessInterface } from "./process-abi.mjs";
 import { executableHostRequirements, checkHostAbi } from "../host/requirements.mjs";
 import {
   DOLLY_PROCESS_EXEC, DOLLY_PROCESS_EXIT, DOLLY_PROCESS_PACKET_LIMIT as packetLimit,
@@ -204,15 +204,15 @@ function encodeSpawn(arguments_, flags, standard = true) {
 // into a mailbox of its own in kernel memory, and the memory goes with the
 // Worker. This Worker only names that mailbox to the kernel.
 export class DollyProcessSupervisor {
-  constructor(kernel, kernelMemory, gateModule, workerUrl, processContract, hostAbi, serviceHost, threadHost, processModules, pageWorker) {
-    if (!(kernelMemory instanceof WebAssembly.Memory) ||
-        !(gateModule instanceof WebAssembly.Module) || !(workerUrl instanceof URL)) {
+  constructor(kernel, kernelMemory, gateModules, workerUrl, processContract, hostAbi, serviceHost, threadHost, processModules, pageWorker) {
+    if (!(kernelMemory instanceof WebAssembly.Memory) || !(gateModules?.shared instanceof WebAssembly.Module) ||
+        !(gateModules.unshared instanceof WebAssembly.Module) || !(workerUrl instanceof URL)) {
       throw new TypeError("invalid Dolly process supervisor configuration");
     }
     this.kernel = kernel;
     kernel.dolly_process_memory(0, BigInt(processMemoryBudgetBytes));
     this.kernelMemory = kernelMemory;
-    this.gateModule = gateModule;
+    this.gateModules = gateModules;
     this.workerUrl = workerUrl;
     this.processContract = processContract;
     this.hostAbi = hostAbi;
@@ -253,12 +253,14 @@ export class DollyProcessSupervisor {
 
   static async create(kernel, kernelMemory, files, hostAbi, serviceHost, threadHost, processModules, pageWorker) {
     const [gateBytes, contractBytes, workerBytes] = await files;
-    const gateModule = await WebAssembly.compile(gateBytes);
+    // The gate imports the program's memory as it is: unshared where the program has no threads.
+    const gateModules = { shared: await WebAssembly.compile(gateBytes),
+      unshared: await WebAssembly.compile(unshareMemoryImport(new Uint8Array(gateBytes.slice(0)), "process", "memory")) };
     // Fresh Workers share trusted code bytes, never process memory or JS state.
     const workerUrl = new URL(URL.createObjectURL(new Blob([workerBytes], { type: "text/javascript" })));
     try {
       const supervisor = new DollyProcessSupervisor(
-        kernel, kernelMemory, gateModule, workerUrl,
+        kernel, kernelMemory, gateModules, workerUrl,
         parseWasmInterface(contractBytes, "dolly-process-0"),
         hostAbi, serviceHost, threadHost, processModules, pageWorker,
       );
@@ -514,6 +516,8 @@ export class DollyProcessSupervisor {
         bytes.buffer.transfer(0);
         bytes = byTable.bytes;
       }
+      // A program without threads imports an unshared memory (process-worker.mjs processMemory).
+      if (!threaded) unshareMemoryImport(bytes);
       module = bytes.byteLength >= heldModuleBytes ? await compileHeld(bytes, this.pageWorker) : await WebAssembly.compile(bytes);
       processInterface = { imports: parsed.imports, exports: exportIndex(parsed.exports, byTable?.slots, entries),
         castEmulationParameters: parsed.castEmulationParameters, libc };
@@ -630,8 +634,22 @@ export class DollyProcessSupervisor {
     }
   }
 
+  // The memory a process's program gets: from its declared initial size up to its declared
+  // maximum, no further than the process's address limit (RLIMIT_AS, the kernel's: the page's
+  // default, or what the program or its parent set), though never below the initial size.
+  #memory(process, { initial, maximum }) {
+    // A kernel seed from before address limits (a round's first pass) limits nothing.
+    const limit = this.kernel.dolly_process_memory_limit?.(process.pid) ?? (1n << 63n) - 1n;
+    if (limit < 0n) throw new Error(`kernel refused the memory limit of process ${process.pid} (${limit})`);
+    const pages = limit / 65536n, capped = pages < maximum ? pages : maximum;
+    return { initial, maximum: capped > initial ? capped : initial };
+  }
+
   #start(process, compiled, local) {
-    const { memoryRequirements, processInterface, threaded, largeStack } = compiled;
+    const { processInterface, threaded, largeStack } = compiled;
+    const memoryRequirements = this.#memory(process, compiled.memoryRequirements);
+    // Shared, the ceiling is reserved of the browser's room at once; unshared, it grows as used.
+    this.kernel.dolly_process_memory_ceiling?.(process.pid, memoryRequirements.maximum * 65536n, threaded ? 1 : 0);
     Object.assign(process, { memoryRequirements, memoryBytes: Number(memoryRequirements.initial) * 65536,
       compiled, processInterface, threaded, largeStack, local, memoryInUse: Number(memoryRequirements.initial) * 65536 });
     if (threaded) {
@@ -764,7 +782,7 @@ export class DollyProcessSupervisor {
     worker.postMessage({ type: "configure", pid, tid: thread.tid, argument, threaded, control,
       threadOperations: threaded ? this.threadHost.operations : undefined, threadEntry: threaded ? this.threadHost.entry : undefined,
       module: channel ? channel.port2 : module,
-      memory: memoryRequirements, port, mailbox: thread.mailbox, kernelMemory: this.kernelMemory, gateModule: this.gateModule,
+      memory: memoryRequirements, port, mailbox: thread.mailbox, kernelMemory: this.kernelMemory, gateModule: this.gateModules[threaded ? "shared" : "unshared"],
       promisingEntry: this.promisingEntry && process.largeStack, stackDepths: this.stackDepths,
       clockOrigin: performance.timeOrigin, processInterface, local: local.map(requirement => this.processModules.get(requirement)) },
     [port, channel?.port2].filter(Boolean));

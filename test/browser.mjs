@@ -20,7 +20,7 @@
 // browsers start: { chromium: [argument…], firefox: { preference: value } }.
 import assert from "node:assert/strict";
 import { mkdir, readFile } from "node:fs/promises";
-import { chromium, devices, firefox } from "playwright-core";
+import { chromium, devices, firefox, webkit } from "playwright-core";
 import { startBrowserServer } from "./browser-server.mjs";
 import { siteReference } from "../page/static-asset.mjs";
 
@@ -88,10 +88,26 @@ export async function routeAttributes(page, { modules, policy, relays }) {
   }).observe(document, { childList: true, subtree: true }), attributes);
 }
 
+// The 256 MiB shared memories a Worker of this page could reserve, given back as it ends.
+const freeChunks = () => new Promise((resolve, reject) => {
+  const worker = new Worker(URL.createObjectURL(new Blob([`const held = [];
+    try { for (;;) held.push(new WebAssembly.Memory({ initial: 1n, maximum: 4096n, shared: true, address: "i64" })); } catch {}
+    postMessage(held.length);`], { type: "text/javascript" })));
+  worker.onmessage = ({ data }) => { worker.terminate(); resolve(data); };
+  worker.onerror = event => { worker.terminate(); reject(new Error(event.message)); };
+});
+
 async function openImage(browser, origin, image, { policy, modules, relays, prompt = shellPrompt, path = `/${image}/`, setup,
   context } = {}) {
   const page = await browser.newPage(context);
   page.setDefaultTimeout(30000);
+  // WebKit stands for an iPhone: the room iOS gives shared memories (fixtures/ios-cage.js), measured in
+  // this page's process from a page of the same origin before the image's loads.
+  if (browser.browserType() === webkit) {
+    await page.goto(`${origin}/__cage`);
+    const free = await page.evaluate(freeChunks);
+    await page.addInitScript(`(${await readFile(new URL("fixtures/ios-cage.js", import.meta.url), "utf8")})(${free})`);
+  }
   await routeAttributes(page, { modules, policy, relays });
   await setup?.(page);
   await page.goto(origin + path);
@@ -295,8 +311,9 @@ export async function compose(page, text, steps = []) {
 export async function browserTest(label, { image = "default", server: serverOptions, timeout = 120_000, launch = {} } = {}, test) {
   const names = process.argv.slice(2);
   if (!names.length) names.push("chromium", "firefox");
-  if (names.some(name => !["chromium", "firefox"].includes(name))) {
-    throw new Error(`usage: node ${process.argv[1]} [chromium|firefox ...]`);
+  // webkit, never by default: WebKit as an iPhone runs it (openImage), with 64-bit memory.
+  if (names.some(name => !["chromium", "firefox", "webkit"].includes(name))) {
+    throw new Error(`usage: node ${process.argv[1]} [chromium|firefox|webkit ...]`);
   }
   const server = await startBrowserServer(projectDir, image, serverOptions);
   try {
@@ -307,6 +324,7 @@ export async function browserTest(label, { image = "default", server: serverOpti
         // testing pref lets Ctrl+Shift+V read without a paste prompt.
         ? chromium.launch({ channel: "chrome", headless: true,
           args: ["--no-sandbox", "--disable-gpu", "--enable-unsafe-webgpu", ...launch.chromium ?? []] })
+        : name === "webkit" ? webkit.launch({ headless: true })
         : firefox.launch({ headless: true, firefoxUserPrefs: { "dom.events.testing.asyncClipboard": true,
           "dom.webgpu.enabled": true, ...launch.firefox } }));
       let expired = false;

@@ -76,3 +76,44 @@ export function validateProcessInterface(contract, process, digest) {
   }
   return memory;
 }
+
+// Makes `bytes`, a module that imports MODULE.FIELD (env.memory: a program's, a library's;
+// process.memory: the gate's) as a shared memory, import it unshared, in place: the flags of the
+// import's limits lose the shared bit. A program without threads runs in one
+// Worker, so nothing else reads its memory, and an unshared memory reserves nothing of the
+// browser's room for shared memories; its atomic instructions are valid on either (a wait traps,
+// which libc's futex does not make without threads). The libraries dso@0 loads into it get the same.
+export function unshareMemoryImport(bytes, wantedModule = "env", wantedField = "memory") {
+  const copy = bytes;
+  let at = 8;
+  const unsigned = () => {
+    let value = 0, scale = 1, byte;
+    do { byte = copy[at++]; value += (byte & 0x7f) * scale; scale *= 128; } while (byte & 0x80);
+    return value;
+  };
+  const name = () => { const length = unsigned(); at += length; return new TextDecoder().decode(copy.subarray(at - length, at)); };
+  const limits = () => { const flags = copy[at++]; unsigned(); if (flags & 1) unsigned(); };
+  // A value or reference type: one byte, or a reference's prefix and its heap type.
+  const valueType = () => { if ([0x63, 0x64].includes(copy[at++])) unsigned(); };
+  while (at < copy.length) {
+    const id = copy[at++], size = unsigned(), end = at + size;
+    if (id === 2) {
+      for (let count = unsigned(); count > 0; count--) {
+        const module = name(), field = name(), kind = copy[at++];
+        if (kind === 2 && module === wantedModule && field === wantedField) {
+          if ((copy[at] & 2) === 0) throw new TypeError("the module's memory is not shared");
+          copy[at] &= ~2;
+          return copy;
+        }
+        if (kind === 0) unsigned();
+        else if (kind === 1) { valueType(); limits(); }
+        else if (kind === 2) limits();
+        else if (kind === 3) { valueType(); at++; }
+        else if (kind === 4) { at++; unsigned(); }
+        else throw new TypeError(`unknown import kind ${kind}`);
+      }
+    }
+    at = end;
+  }
+  throw new TypeError(`the module imports no ${wantedModule}.${wantedField}`);
+}

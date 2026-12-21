@@ -25,16 +25,16 @@ REQUIRES HOST dso@0
 # command reads and changes and the app reloads as it changes. No HTTP rows: the page's policy is
 # the open one (the owner, 10 December 2026).
 
-INSTALL /Dollyfile-core 353396a95f8fc20adaa7e7f2d956b3918d3ebc93d351bf3ef62e8293e6009c27
-INSTALL /Dollyfile-posix f6867548ab26b673a13bee8f8d1d4dac602ff6528119039ea85637f491f43ee0
-INSTALL /demos/godot/Dollyfile-godot 7d0761d727fe52a2b5d13ec32bc0f1d10645c93a48f0edec2d2f87d58822b655
-INSTALL /demos/pi/Dollyfile-pi-dolly c7332fa577b4f981242b0b683371361c82318fc9baa4428e82fb97ca46bba93a
-INSTALL /demos/home-planner/Dollyfile-pi-pane 5878b36d040014277e40ecf8e00533bd6e182fc7c2ecea908d94edff8992072b
-INSTALL /demos/ffmpeg/Dollyfile-ffmpeg 73daba257e160e9719918f53a908bf17269c77e7c6396b098d7021ac85365543
+INSTALL /Dollyfile-core 6c130f8ff989e265e0c55be5a1bc82b1240e8af86b3c1d4d7b8e87dae1c2cb7f
+INSTALL /Dollyfile-posix 240a33ca1590ed2a593564a1a8e19be20d36cc4da7ef8dd4f021984d6b338e1b
+INSTALL /demos/godot/Dollyfile-godot eeddaf2984b45f86df3f38ea70baf97254a5f4452020cf883f67393afd4c692f
+INSTALL /demos/pi/Dollyfile-pi-dolly 2ee9c9673497b5b1531c3c223bedd578f95ee408ab11794fb5af797476882202
+INSTALL /demos/home-planner/Dollyfile-pi-pane c15337940f351757722e034f8745b86d2586fbeda140c0bc4c91a2e1a191a45d
+INSTALL /demos/ffmpeg/Dollyfile-ffmpeg 25cfe7c67e47bef8e95b114af727a0ac5ec7efe360f96c357bae0791a50d11b7
 # The recipe engine, which a recipe built FROM this image resumes: a home of its own is this
 # planner with its plan in ~/plans.
-INSTALL /Dollyfile-dollyfile 3945e47f3ddece7c48ea9498bc989fdb42d9da5d338b7c87206e464ba2ffdf8e
-INSTALL /Dollyfile-amy d40024aa2a8612afb7c5b4caa4ecb7b3adfd47bf7429ebdf5c043787232c3f0a
+INSTALL /Dollyfile-dollyfile 2ba3d03062abbcf21d57c56e7d8544eb40c39c664df79f34f63fab269cca10c9
+INSTALL /Dollyfile-amy d7d5a608f3650e21b5971de5a5cd03e50173d6a2dc4e83c8f6117265b4c83800
 
 # The app: a Godot project of scripts, which godot runs from its folder.
 SOURCE /dist/static/home-planner/project.godot 34cab3d1a1e8ec42fc2c1b6c655678e16f6cc69f626004cc4806c0a94dfe0fb2 /usr/share/home-planner/app/project.godot

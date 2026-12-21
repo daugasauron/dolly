@@ -7,12 +7,12 @@ REQUIRES HOST aretha@0
 # terminal: a shell on a pty in a /dev/win window, libghostty-vt's screen drawn by whitney on
 # aretha on tina's device, in Mojo; beside the kernel's terminal, which stays. It draws with
 # whitney's font (whitney-fonts), which an image installs with it.
-FROM /Dollyfile-system-tools 8199f11c091c0aea1e3f860e32a08aafbbcba64f3c4d0a8ac5cad0d3fec1f49a
-USE /demos/mojo/Dollyfile-max 498f2512064d865596d5ebe27e65b630438da8937bd14666eb146e614781d057
-USE /demos/tina/Dollyfile-tina 6d2f5670db10dca9c6fa3b0fff0e1927fab95628536326b6a0a4d24779b09664
-COPY /Dollyfile-ghostty-build e3e3783c9e38e974085a2ba28106609502a696a06c96c005cd54e95580e3dcf3 /usr/lib/libghostty-vt.a /usr/lib/mojo-terminal/libghostty-vt.a
-COPY /Dollyfile-ghostty-build e3e3783c9e38e974085a2ba28106609502a696a06c96c005cd54e95580e3dcf3 /usr/include/ghostty /usr/lib/mojo-terminal/ghostty
-COPY /Dollyfile-ghostty-build e3e3783c9e38e974085a2ba28106609502a696a06c96c005cd54e95580e3dcf3 /usr/share/licenses/ghostty /usr/share/licenses/mojo-terminal/ghostty
+FROM /Dollyfile-system-tools 2175dc9e240c228c0ccbd65790b58c2aba542a7d1cef7d8a6425030af49fac0e
+USE /demos/mojo/Dollyfile-max 6a7a4b2b7af166d761646c1e4026c5331ca0f552fabbdb77844cae33ab87fc44
+USE /demos/tina/Dollyfile-tina c2d14228941aa39e76a4cd8842c0f903b802c25558712c0cc436c98ece434c13
+COPY /Dollyfile-ghostty-build 992ba590bf0eef4dbd50b45929715813c8aed4938927fa3f16966d44d5f923ce /usr/lib/libghostty-vt.a /usr/lib/mojo-terminal/libghostty-vt.a
+COPY /Dollyfile-ghostty-build 992ba590bf0eef4dbd50b45929715813c8aed4938927fa3f16966d44d5f923ce /usr/include/ghostty /usr/lib/mojo-terminal/ghostty
+COPY /Dollyfile-ghostty-build 992ba590bf0eef4dbd50b45929715813c8aed4938927fa3f16966d44d5f923ce /usr/share/licenses/ghostty /usr/share/licenses/mojo-terminal/ghostty
 REQUIRES HEADER libc
 REQUIRES TOOL cc
 REQUIRES TOOL mojo

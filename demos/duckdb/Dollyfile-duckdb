@@ -9,12 +9,12 @@ REQUIRES HOST threads@0
 # - no extension loading (ENABLE_EXTENSION_LOAD=OFF): a session has no sockets to fetch one, and
 #   upstream's builds are another machine's code;
 # - no jemalloc, which has no wasm64 port: musl's malloc;
-# - -pthread, which CMake's FindThreads does not add where the libc holds pthreads: without it
-#   the program is not threaded, starts no worker thread and sizes its memory limit by the
-#   little memory it starts with. So the package needs threads@0.
-FROM /demos/cmake/Dollyfile-cmake-build def62af52757dd8174892b54274fd8ed588fc0fea68af0edf425c4068cec08db
-INSTALL /Dollyfile-zlib 72e725fd9e0e4529b76a333b9ff464221a624617683b2754645936a03ba40a98
-INSTALL /demos/tools/Dollyfile-expat aa4d2d1bd6db72e57d3585e032e71bcdce265d7182e2d2fd991df43528648238
+# - threads: CMake's FindThreads takes -pthread on Dolly (demos/cmake/Dolly.cmake), so DuckDB's
+#   Threads::Threads makes it threaded, with worker threads and its memory limit sized by the
+#   memory it may have. So the package needs threads@0.
+FROM /demos/cmake/Dollyfile-cmake-build 3b1cf3dd657ac595abb53de3c5e76a131cdb4ea9958ce23ecf1e1c876987c765
+INSTALL /Dollyfile-zlib 5cdd0b8427b667c8912c1ee0a5e43c8d3c5d1027ace427ff8e4ffe2e0d8d280c
+INSTALL /demos/tools/Dollyfile-expat 204005b898e1d4f56101e1f50b1dc512d6290c9e3499ac71d723f1074650cac1
 REQUIRES HEADER expat
 REQUIRES HEADER zlib
 REQUIRES LIB expat
@@ -54,8 +54,7 @@ FILE /tmp/duckdb-dolly/extensions.cmake
     duckdb_extension_load(excel SOURCE_DIR /tmp/duckdb-ext/excel INCLUDE_DIR /tmp/duckdb-ext/excel/src/excel/include)
     duckdb_extension_statically_link(excel)
 SLOP time cmake -S /tmp/duckdb -B /tmp/duckdb-build -DCMAKE_SYSTEM_NAME=Dolly -DCMAKE_SYSTEM_PROCESSOR=wasm64 \
-  -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS=-pthread -DCMAKE_CXX_FLAGS=-pthread \
-  -DCMAKE_EXE_LINKER_FLAGS=-pthread \
+  -DCMAKE_BUILD_TYPE=Release \
   -DOVERRIDE_GIT_DESCRIBE=v2.0.1 -DGIT_COMMIT_HASH=8d78114e90a53823803660bf821f6073ac87da8c \
   -DBUILD_SHELL=ON -DBUILD_UNITTESTS=OFF -DENABLE_SANITIZER=OFF -DENABLE_UBSAN=OFF \
   -DENABLE_EXTENSION_LOAD=OFF -DENABLE_JEMALLOC=OFF -DDUCKDB_EXTENSION_CONFIGS=/tmp/duckdb-dolly/extensions.cmake

@@ -146,6 +146,9 @@ uint32_t dolly_kernel_changes(int clear);
 void dolly_kernel_wake(void);
 /* The bytes the files' contents take of the kernel's memory (kernel/fs.c). */
 uint64_t dolly_kernel_file_bytes(void);
+/* The most the kernel's memory may have, as the page made it (dolly_memory_configure): at most
+ * the build's DOLLY_KERNEL_MEMORY_MAXIMUM. It is the files' capacity. */
+extern uint64_t dolly_kernel_memory_maximum;
 /* Raises `number` for `pid`, which the supervisor delivers as it delivers a
  * kill: what a module's device decides, as a pseudo-terminal's interrupt key. */
 void dolly_kernel_raise(int pid, int number);

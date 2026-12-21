@@ -272,12 +272,17 @@ for (const name of browsers) {
     editing.catch(() => {});
     await page.waitForFunction(() => __dolly.gpu?.active && __dolly.gpu.width > 1000, null, { polling: 200, timeout: 180_000 });
     const editorWidth = await page.evaluate(() => __dolly.gpu.width);
-    // The editor's Ctrl+C is Copy (it clears ISIG while it has the page); Ctrl+Q quits it, and
-    // repeats while the editor does not take it.
+    // The editor's Ctrl+C is Copy (it clears ISIG while it has the page); Ctrl+Q quits it. An
+    // editor that still counts its game as running first asks whether to stop it, and Enter
+    // answers Stop & Quit: it hears from its debugger that the game ended a moment after the
+    // game's window has gone, and a key pressed in between may reach the game, which holds the
+    // page's keys until it ends (round 16e, Chromium; round 21, Firefox). Each, in turn, while
+    // the editor runs.
     const quit = async seconds => {
-      for (const started = performance.now(); await page.evaluate(() => __dolly.gpu.active);) {
+      const started = performance.now();
+      for (let press = 0; await page.evaluate(() => __dolly.gpu.active); press++) {
         if (performance.now() - started > seconds * 1000) return false;
-        await page.keyboard.press("Control+q");
+        await page.keyboard.press(press % 2 ? "Enter" : "Control+q");
         await new Promise(resolve => setTimeout(resolve, 3000));
       }
       return true;

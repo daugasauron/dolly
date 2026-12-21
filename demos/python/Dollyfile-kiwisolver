@@ -6,11 +6,11 @@ REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
 # Kiwi, Matplotlib's constraint solver, from its PyPI source release, built by setuptools.
-FROM /Dollyfile-system 6128c2251b59e3eb2df193cc947f4a440615ef940d2baa517bbc290dacedd288
-INSTALL /demos/python/Dollyfile-python 1e3a1e695d254d5b5cc63cb35e6bbb2fb0b8cc4fb154dd203236b7b8239b3632
-USE /demos/python/Dollyfile-setuptools 4ed6112659d4383ade7431adf7b0d58f58050aef6685c531235515e45e31d972
-USE /demos/python/Dollyfile-setuptools-scm a087d8a25f229edf132b9c42d386cc7bdd94d44794daf903624a5ac17d799105
-USE /demos/python/Dollyfile-cppy 3982141e7e7400e1d9f3bf255e3571552f705c347d83d8e4480681ffd405bc89
+FROM /Dollyfile-system 8756f275ff4bfefce6f2e0e3a63bfa6e03e2694df5ba6768f1e0b770aba58ab3
+INSTALL /demos/python/Dollyfile-python 413f17f1fa5c3b38c54733935cf971e243ea3415d540ac3f4eb21b5b64dcd328
+USE /demos/python/Dollyfile-setuptools 4167faee48eeb18e2bdd55a79e3587b1e073522bd3e9f981c0271db556bd10db
+USE /demos/python/Dollyfile-setuptools-scm 2652e7d8e1b8ed3b8be1bac7186f45ad531b1274a156b9f542d0cf8872189cf9
+USE /demos/python/Dollyfile-cppy 7648d63b5e50d1e07848c8188051776934f31e7fcd36d174fd969b4b65c6c04f
 REQUIRES TOOL cc
 REQUIRES TOOL pip
 

@@ -11,15 +11,15 @@ REQUIRES HOST threads@0
 # which traps in WebAssembly: GObject's pkg-config file asks cc for
 # --dolly-cast-emulation (Binaryen's wasm-opt --fpcast-emu after the link),
 # and this package's own programs are passed through it here.
-FROM /demos/tools/Dollyfile-tools-build 7ddde74dd2945cc950303a0549bef48d4b213ab57319a86e45a7e9963b36710e
-USE /demos/tools/Dollyfile-meson 1d4d7c45697bb3f0ef6b07d4240165a1a0db9f4dafeef103d9accc477ba192f4
-USE /demos/tools/Dollyfile-pkgconf 8570a3926d64d3a877236dabd45486e37c1a36043dc9ab50e4aaced40829a1d4
-USE /demos/tools/Dollyfile-xz 39c023d82ee439f8bfa3221f7d198b507ec1aba21446a03ce64fd7ad8e2ef4b9
-USE /demos/tools/Dollyfile-tar e25531bb181566c5a21245dfddfca9b74c2d6bd48afae4457b6b52e0a273d6e3
-USE /demos/tools/Dollyfile-binaryen 39a2b13b61318b830db50c26496bacaa7e37c540de59a0df217a4da77da3d2a0
-INSTALL /demos/python/Dollyfile-libffi 2082977a378eeca334a058603dbc3b9385e91c3e5dbd4bd7f89e151f3223baed
-INSTALL /demos/gtk/Dollyfile-pcre2 19b261c03a7e618e53b6f2ac27836df0267ec8ab91aad28fd34f9399fc49bbc4
-INSTALL /Dollyfile-zlib 72e725fd9e0e4529b76a333b9ff464221a624617683b2754645936a03ba40a98
+FROM /demos/tools/Dollyfile-tools-build b368fa205ceda56e90f5b76803a43829baff0da23bc4c20bbe28dd95d389d5fd
+USE /demos/tools/Dollyfile-meson 643c6c1b6c47157c1b12909da10952b5dfcc1c4b156179e0b730b837c222c8ae
+USE /demos/tools/Dollyfile-pkgconf d2b4a6c552c7d4551dd9fe28c86c672320fbcf650061363692bcd14c262bd93c
+USE /demos/tools/Dollyfile-xz 1388455bd2b68c8d32c2d7bd6bd8512d61d7b3371649896ca18a25e4bb57d2fb
+USE /demos/tools/Dollyfile-tar 06d5c68138497bf7017b82410b15ec52513753f3ac8c04550a9f85dae56fbd8a
+USE /demos/tools/Dollyfile-binaryen 4058120d879e47e8eff20db6075c7a62d51b38768423447afe978f7ba00f5c6a
+INSTALL /demos/python/Dollyfile-libffi 7e7cf89980552060b81c39ecaf4428355b94e6be61b10c5c9ecde2d5abfc6750
+INSTALL /demos/gtk/Dollyfile-pcre2 1ddf8aabe35078916e3916be7787c8a4f95ba7c9c730373cecd7435a3c36f1aa
+INSTALL /Dollyfile-zlib 5cdd0b8427b667c8912c1ee0a5e43c8d3c5d1027ace427ff8e4ffe2e0d8d280c
 
 REQUIRES HEADER ffi
 REQUIRES HEADER pcre2

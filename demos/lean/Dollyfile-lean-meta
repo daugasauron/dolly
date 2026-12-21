@@ -6,8 +6,8 @@ REQUIRES HOST runtime@0
 # imports to work with Lean itself, compiled by the first lean (lean-stage0)
 # as lean-std is: its .olean files and libLean.a, which every Lean program
 # links, as upstream's flags name it.
-FROM /demos/lean/Dollyfile-lean-stage0 8b9afdd25029e091f963aaf41b6b7f68ec070aaba3d646e4d44a8896225e7198
-INSTALL /demos/lean/Dollyfile-lean-std 435de0c51c1431c01a970a1d9dadcd7e935f47b3968126fdc140f5533c4cdb14
+FROM /demos/lean/Dollyfile-lean-stage0 a0fcdf111af8bdf5d0231bb07d343a086178aa75e91e5683e85d8ce2dfdc72df
+INSTALL /demos/lean/Dollyfile-lean-std 982448b912775afc08aa926ce8b83be7535ad70b5a0c45057dd0d09aa9086f1d
 REQUIRES TOOL ar
 REQUIRES TOOL cc
 REQUIRES TOOL find

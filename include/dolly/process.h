@@ -183,6 +183,10 @@ enum dolly_process_operation {
    * what a vfork child leaves that exits without exec. It is a process until
    * it is waited for, as any child that ended. */
   DOLLY_PROCESS_SPAWN_EXITED = 72,
+  /* Empty, or u64 bytes -> the previous u64 bytes: the caller's address limit (RLIMIT_AS), the
+   * ceiling of the memory a program it or a child starts gets; UINT64_MAX is none. A child
+   * inherits it. An empty request only reads it. */
+  DOLLY_PROCESS_MEMORY_LIMIT = 73,
 };
 
 enum dolly_process_spawn_flags {

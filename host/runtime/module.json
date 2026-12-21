@@ -13,5 +13,5 @@
   "headers": ["../../include/dolly/runtime.h", "../../include/dolly/process.h", "../../include/dolly/host.h", "../../include/dolly/host-abi.h", "../../include/dolly/image-abi.h", "../../include/dolly/sockets.h", "../../include/dolly/sockets-abi.h", "../../include/dolly/pty.h", "../../include/dolly/pty-abi.h"],
   "kernel": ["../../kernel/dolly.c", "../../kernel/process-kernel.c", "../../kernel/pty.c", "../../kernel/sockets.c", "../../kernel/system-snapshot.c", "../../kernel/device-lease.c", "../../kernel/fs.c", "../../kernel/sys.c", "../../kernel/malloc.c"],
   "client": ["../../libc/runtime.c"],
-  "files": ["boot-files.mjs", "grower.mjs", "lease-bridge.mjs"]
+  "files": ["boot-files.mjs", "grower.mjs", "lease-bridge.mjs", "room.mjs"]
 }

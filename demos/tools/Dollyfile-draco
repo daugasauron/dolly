@@ -9,8 +9,8 @@ REQUIRES HOST runtime@0
 # as many of the web's models are) into plain glTF, materials and textures kept.
 # gulrak's filesystem knows no Dolly among its systems: GHC_OS_DETECTED skips its detection, and its
 # POSIX code is what compiles.
-FROM /demos/cmake/Dollyfile-cmake-build def62af52757dd8174892b54274fd8ed588fc0fea68af0edf425c4068cec08db
-INSTALL /demos/tools/Dollyfile-eigen 8496eace4b8916557df04296f9c09111dd00a895bc96d39a8ff3c350c45745fc
+FROM /demos/cmake/Dollyfile-cmake-build 3b1cf3dd657ac595abb53de3c5e76a131cdb4ea9958ce23ecf1e1c876987c765
+INSTALL /demos/tools/Dollyfile-eigen ba02e191cdbca6e0e99151fa2acd32834e9d33b03ab73c023f7b954f88375b66
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES TOOL c++
