@@ -14,7 +14,7 @@ from held import Leases
 from pace import Pace
 from screen import Screen, report
 from shell import Shell
-from tina import DAMAGE, FRAME, POLL_IN, Change, Manager, PollFd, Record, poll, read_records
+from tina import DAMAGE, FRAME, POLL_IN, Change, Manager, PollFd, Record, poll
 from tina.leases import Fingers, Touch
 
 
@@ -59,7 +59,7 @@ def main() raises:
                 shell.touch(touch)
         if ready[1].revents & POLL_IN:
             records.clear()
-            _ = read_records(leases.input.records, records)
+            _ = leases.input.read(records)
             for record in records:
                 shell.key(record.copy())
         changes.clear()
