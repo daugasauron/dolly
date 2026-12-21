@@ -333,11 +333,11 @@ rebuild cher-build, mojo-terminal, whitney, enya, adele and their dependents: th
 Codex reviews it. Stream B's title bar and swipe (0d8849d91, windows-browser 10/10 in both
 browsers) go to feature/landing through stream A.
 
-01:15: Codex reviewed a0f3118a5 (cher's fit), no blocker: tina's both versions linked against the
+01:19: Codex reviewed a0f3118a5 (cher's fit), no blocker: tina's both versions linked against the
 unchanged host/display/client.c with a simulated reply (old: 640x480 writable pixels for 1179x2556;
 new: none and no begin_frame, then 1062x2304, refusals of 4097x800, busy, wrong sizes and a failed
 set_size, then 886x2304 and 640x480); input and touch map through host/modules.mjs framePoint, so
 fitting only RESIZE is right; 1350 triples (594 scaled) and 486 browser against Donna coordinate
 checks passed. The five Mojo archives reach 12 images. Keep all three leases.input.read callers in
 the morning merge. An older issue (rotation under a nested input lease) filed for 0.1.12:
-tasks/*-nested-lease-rotate.
+tasks/20261221-161915-nested-lease-rotate.
