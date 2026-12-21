@@ -55,7 +55,7 @@ refused the image's 8 names, 5 bad batches and 4 bad manifests. final-round now 
 (merges cleanly with round/21 and the landing) and runs amy-browser 10x before the round. amy-gui's
 remove button for image packages stays (amy refuses it); its polish is for later.
 
-05:00, Codex's final verification: test/amy-browser.mjs whole in Chromium and Firefox, exit 0, all
+05:02, Codex's final verification: test/amy-browser.mjs whole in Chromium and Firefox, exit 0, all
 16 named results checked, on both privately rebuilt 21g images; a fresh rehearsal of the queued
 merge (19a9bf128 with 99e70de06) matched the 13 predicted pin changes and the 1,292 catalog
 references. Its reach on 21g's site: 8 images with /bin/amy hold 202 package rows, of which the old
