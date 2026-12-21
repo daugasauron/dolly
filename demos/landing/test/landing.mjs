@@ -106,26 +106,32 @@ export const tiles = async page => parseTiles((await shell(page, "cat /tmp/landi
 // The landing, opened and measured to its first frame and to home (the bar's lit tab and home's
 // title, in the accent); then the Terminal tile by its key, where the session gives itself a
 // console, as a visitor could type: the test's own shell from there on; and home again.
-// Resolves to the frame's box on the page, the box of home's tab in the frame, and what was measured.
-export async function arrive(page, started, server) {
+// The bytes count from fetchedBefore, what the test's server had sent before (one server serves both
+// browsers). Resolves to the frame's box on the page, the box of home's tab in the frame, and what was measured.
+export async function arrive(page, started, server, fetchedBefore = 0) {
   const measured = { "ENTRY started (s)": seconds(Date.now() - started) };
   await firstFrame(page);
   measured["first frame (s)"] = seconds(Date.now() - started);
-  measured["first frame (MiB)"] = mebibytes(fetched(server).all);
+  measured["first frame (MiB)"] = mebibytes(fetched(server).all - fetchedBefore);
   const box = await frameBox(page);
   const top = { x: 0, y: 0, width: box.frame.width, height: Math.min(box.frame.height, Math.round(120 / box.scale)) };
   await until("home's title and the bar's lit tab", async () => await share(page, top, accent) > 0.01);
   measured["home shown (s)"] = seconds(Date.now() - started);
-  measured["home shown (MiB)"] = mebibytes(fetched(server).all);
+  measured["home shown (MiB)"] = mebibytes(fetched(server).all - fetchedBefore);
   const homeTab = { x: 2, y: 2, width: 12, height: 8 };
   const asked = Date.now();
   // The first tile, selected at the start, is the Terminal; Enter opens it.
   await page.keyboard.press("Enter");
   await until("the terminal's workspace shown", async () => await share(page, homeTab, accent) < 0.1);
   measured["Terminal opened (s)"] = seconds(Date.now() - asked);
-  await delay(1000);
-  await page.keyboard.type("nena enable console\n", { delay: 10 });
-  await page.waitForFunction(() => typeof __dolly.openConsole === "function", undefined, { timeout: 30_000 });
+  // Typed again where the first went before the terminal's shell read it (a loaded host).
+  for (let tries = 0; ; tries++) {
+    await delay(1000);
+    await page.keyboard.type("nena enable console\n", { delay: 10 });
+    const enabled = await page.waitForFunction(() => typeof __dolly.openConsole === "function", undefined, { timeout: 10_000 }).then(() => true, () => false);
+    if (enabled) break;
+    if (tries === 2) throw new Error("the console was never enabled");
+  }
   // The page has the module's side a moment before the Worker has its own: a console asked for
   // in between is never answered, so the first one is asked again until one answers.
   await until("a console that answers", () => Promise.race([shell(page, "true").then(({ status }) => status === 0), delay(2000).then(() => false)]));
@@ -144,7 +150,10 @@ async function homeTop(page, box) {
 export async function tileAt(page, box, name, drag) {
   for (let tries = 0; tries < 6; tries++) {
     box = await frameBox(page);
-    const { x, y, width, height } = (await tiles(page))[name], top = await homeTop(page, box);
+    // The page at rest: a drag's glide goes on after the finger lifts, and a press stops it.
+    let place = (await tiles(page))[name];
+    for (let before; before?.y !== place.y; place = (await tiles(page))[name]) before = place, await delay(100);
+    const { x, y, width, height } = place, top = await homeTop(page, box);
     if (y >= 0 && top + y + height <= box.frame.height) return [box.x + (x + width / 2) * box.scale, box.y + (top + y + height / 2) * box.scale];
     const middle = box.x + box.width / 2;
     await drag([middle, box.y + box.height * (y < 0 ? 0.3 : 0.7)], [middle, box.y + box.height * (y < 0 ? 0.7 : 0.3)]);
@@ -163,6 +172,8 @@ export async function openTile(page, box, name, fingers) {
       if (fingers) await fingers.fingers("touchMove", [point]); else await page.mouse.move(...point);
       await delay(16);
     }
+    // Held still before the lift: a drag that stops, which no glide follows.
+    await delay(200);
     if (fingers) await fingers.fingers("touchEnd", [to]); else await page.mouse.up();
   };
   const point = await tileAt(page, box, name, drag);

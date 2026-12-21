@@ -17,9 +17,9 @@ import { arrive, fetched, home, mebibytes, openTile, seconds, shell, tiles, unti
 
 for (const device of ["desktop", "phone"]) {
   await browserTest(`landing on a ${device}`, { image: "landing", timeout: 600_000 }, async ({ name: browser, server, open }) => {
-    const started = Date.now();
+    const started = Date.now(), fetchedBefore = fetched(server).all;
     const { page } = await open({ prompt: null, context: device === "phone" ? phoneContext(browser) : { viewport: { width: 1280, height: 800 } } });
-    const { box, homeTab, measured } = await arrive(page, started, server);
+    const { box, homeTab, measured } = await arrive(page, started, server, fetchedBefore);
     assert.equal((await tiles(page)).Terminal.state, "open");
     assert.match((await shell(page, "cat /tmp/landing/tabs")).output, /^2 Terminal$/m);
     assert.match((await shell(page, "cat /tmp/cher/state")).output, /^shown 2$/m);
@@ -27,8 +27,9 @@ for (const device of ["desktop", "phone"]) {
 
     const fingers = device === "phone" ? await phone(browser, page) : null;
     const before = fetched(server).all;
-    let asked = Date.now();
+    // Timed from the tap: a tile further down is first brought up by a drag.
     await openTile(page, box, "Python", fingers);
+    let asked = Date.now();
     let python;
     await until("Python fetched and open", async () => {
       python = (await tiles(page)).Python;
@@ -48,8 +49,8 @@ for (const device of ["desktop", "phone"]) {
     await until("Python's tile ready again", async () => (await tiles(page)).Python.state === "ready");
     await until("home shown after Python", async () => /^shown 1$/m.test((await shell(page, "cat /tmp/cher/state")).output));
     const again = fetched(server).packs;
-    asked = Date.now();
     await openTile(page, box, "Python", fingers);
+    asked = Date.now();
     await until("Python open again", async () => (await tiles(page)).Python.state === "open");
     measured["Python opened again (s)"] = seconds(Date.now() - asked);
     assert.equal(fetched(server).packs - again, 0, "opening Python again fetched no pack");
