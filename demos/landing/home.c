@@ -390,10 +390,13 @@ static void log_path(const tile *app, char *path, size_t room) { snprintf(path, 
 
 static void run(int index) {
   tile *app = &tiles[index];
-  char *argv[] = {"/bin/sh", "-c", app->command, NULL}, size[32], log[96];
-  /* The room a window has here, in CSS pixels, for a command that sizes its own (an X server's screen). */
-  snprintf(size, sizeof(size), "%dx%d", (int)frame.width * 1000 / (int)frame.scale, (int)frame.height * 1000 / (int)frame.scale);
+  char *argv[] = {"/bin/sh", "-c", app->command, NULL}, size[32], scale[8], log[96];
+  /* The room a window has here, in the screen's pixels, and the screen's scale, whole, for a command
+   * that sizes its own (an X server's screen, its toolkit's scale). */
+  snprintf(size, sizeof(size), "%ux%u", frame.width, frame.height);
+  snprintf(scale, sizeof(scale), "%u", frame.scale < 1500 ? 1 : (frame.scale + 500) / 1000);
   setenv("LANDING_SIZE", size, 1);
+  setenv("LANDING_SCALE", scale, 1);
   /* A window's program opens its windows in cher's space, which SDL's driver does only where it is
    * named; a page program draws the page itself. */
   if (app->title[0]) setenv(DOLLY_ARETHA_SPACE_VARIABLE, DOLLY_ARETHA_ROOT, 1);

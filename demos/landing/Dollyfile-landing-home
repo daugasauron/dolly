@@ -22,7 +22,7 @@ REQUIRES TOOL mkdir
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/landing/source.tar e480da8880336db625e89e9ac68bade04a64514f12ecb618409e427218a3a310 /tmp/landing.tar
+SOURCE /dist/static/landing/source.tar aa4980b3cc3703f1e5976ff480a11ee373e3cbfc2b437bc7491815b60b7f45d0 /tmp/landing.tar
 SLOP tar -xf /tmp/landing.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/landing/stb_truetype.h
 SOURCE /dist/static/default/stb_image.h dfc2aadda6295f67f677587773f25e5bf8c8ad427ed0db7c518525c91e72e020 /tmp/landing/stb_image.h
@@ -111,8 +111,10 @@ FILE /usr/share/landing/run
         exec terminal ;;
       x)
         # An X server in a window of cher's, the command its one client: with no window manager
-        # there, its first window is made the screen's size; the server ends with the command.
+        # there, its first window is made the screen's size; the server ends with the command. The
+        # screen in the window's pixels, GTK drawn at the screen's scale (a phone's 2 or 3).
         shift
+        export GDK_SCALE=${LANDING_SCALE:-1}
         display=1
         while test -e /tmp/.X11-unix/X$display; do display=$((display + 1)); done
         Xsdl :$display -screen ${LANDING_SIZE:-1024x700} -nolock -dumbSched -s 0 2> /tmp/landing/x$display.log &
