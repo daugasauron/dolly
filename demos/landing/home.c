@@ -54,6 +54,10 @@ static int keys_seen; /* a key came: the hints name keys */
 static int sized; /* the screen's size is known, or was waited for: frames are drawn */
 static char facts[160];
 static scroller scroll; /* the page's scroll by a held pointer (scroll.h) */
+/* The page's top asked for and not yet shown (-1: none): one scroll is shown a frame of cher's, the
+ * moves that come meanwhile added up; and whether cher still owes FRAME for the last one. */
+static int scroll_want = -1, frame_owed;
+static long long owed_since;
 /* The one fetch at a time: amy's pid and its output. */
 static pid_t fetch_pid;
 static int fetch_fd = -1, fetching = -1, links_fd = -1;
@@ -593,7 +597,7 @@ int main(void) {
     struct pollfd ready[3] = {{.fd = frame.window.events, .events = POLLIN}, {.fd = fetch_fd, .events = POLLIN}, {.fd = links_fd, .events = POLLIN}};
     /* The first frame waits a moment for the screen's size and scale, which cher sends a full
      * window; once it is shown the icons are read, one a turn, while nothing else asks. */
-    const int polled = poll(ready, 3, !sized ? 100 : icons_read < tile_count ? 0 : wait >= 0 && wait < 250 ? wait : 250);
+    const int polled = poll(ready, 3, !sized ? 100 : scroll_want >= 0 ? 4 : icons_read < tile_count ? 0 : wait >= 0 && wait < 250 ? wait : 250);
     if (!sized && polled <= 0) sized = 1, ui_resize(&frame, frame.width, frame.height), draw();
     if (sized && polled <= 0) read_icon();
     if (ready[1].revents) {
@@ -608,7 +612,12 @@ int main(void) {
     }
     reap();
     /* What the scroll does by itself (after a finger lifts): its turn. */
-    if (sized && scroll_step(&scroll, (int)frame.rows - (int)frame.height, now_ms(), &wait)) scroll_to(scroll.top);
+    if (sized && scroll_step(&scroll, (int)frame.rows - (int)frame.height, now_ms(), &wait)) scroll_want = scroll.top;
+    /* The scroll asked for, once cher has shown the last (FRAME), or 50 ms on where it says nothing. */
+    if (scroll_want >= 0 && (!frame_owed || now_ms() - owed_since > 50)) {
+      scroll_to(scroll_want);
+      scroll_want = -1, frame_owed = 1, owed_since = now_ms();
+    }
     /* Nothing is drawn under an application that has the page: cher then has nothing to show. */
     if (sized && !page_taken() && read_facts()) draw_facts(), ui_show(&frame);
     if (!ready[0].revents) continue;
@@ -633,19 +642,21 @@ int main(void) {
         ui_resize(&frame, (uint32_t)record->x, (uint32_t)record->y);
         draw();
         scroll_to(before);
+      } else if (record->type == DOLLY_ARETHA_FRAME) {
+        frame_owed = 0;
       } else if (record->type == DOLLY_ARETHA_KEY && record->action != DOLLY_ARETHA_RELEASE) {
         key(record);
       } else if (record->type == DOLLY_ARETHA_SCROLL) {
         /* Lines and pages as so many pixels; a pixel's are thousandths. */
         const int unit = record->action == 0 ? 1 : record->action == 1 ? px(40) : (int)frame.height;
-        scroll_to(frame.scroll + (int)((long long)record->y * unit / 1000));
+        scroll_want = (scroll_want >= 0 ? scroll_want : frame.scroll) + (int)((long long)record->y * unit / 1000);
       } else if (record->type == DOLLY_ARETHA_POINTER && record->action == DOLLY_ARETHA_PRESS) {
         pressed = tile_at(record->x, record->y);
         scroll.slack = px(10);
         scroll_press(&scroll, record->y, frame.scroll, now_ms());
       } else if (record->type == DOLLY_ARETHA_POINTER && record->action == DOLLY_ARETHA_MOVE) {
         /* A press that moves far is a scroll, not a tap: a finger's drag, or the mouse's. */
-        if (scroll_move(&scroll, record->y, now_ms())) scroll_to(scroll.top);
+        if (scroll_move(&scroll, record->y, now_ms())) scroll_want = scroll.top;
         const int over = scroll.dragging ? -1 : tile_at(record->x, record->y);
         if (over != hovered && !scroll.down) {
           const int before = hovered;

@@ -34,6 +34,7 @@ SLOP CWD /tmp/landing cc -O2 home.c scroll.c ui.o cherctl.o -ltina -o /usr/bin/h
 SLOP CWD /tmp/landing cc -O2 tabs.c ui.o cherctl.o -ltina -o /usr/bin/tabs
 SLOP CWD /tmp/landing cc -O2 href.c -ldolly-http -o /usr/bin/href
 SLOP mkdir -p /usr/share/landing/tour && cp /tmp/landing/tour.html /usr/share/landing/tour/index.html
+SLOP cp /tmp/landing/keys /usr/share/landing/keys
 SLOP rm -rf /tmp/landing /tmp/landing.tar
 EXPORTS TOOL home
 EXPORTS TOOL tabs
@@ -147,6 +148,8 @@ FILE /usr/share/landing/shell
     cd /home/dolly
     export SHELL=/bin/slop
     exec /bin/slop
+# cher's keys for the landing (demos/landing/keys), which the landing's recipe copies to cher's place.
+FILE /usr/share/landing/keys
 # What Ladybird opens at: the system described from inside it, its links the page's (href).
 FILE /usr/share/landing/tour/index.html
 FILE /usr/share/man/cat1/home.1
