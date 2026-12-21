@@ -399,7 +399,7 @@ conflicts, 372 recipes with landing and landing-home; the merged cher archive 0a
 files with drain-input and leases.mojo); the six affected source archives rebuilt and pinned twice,
 identical (26 recipes, 35 pins); 1,292 artifact rows and 190 sources match their pins.
 
-02:36: Codex, the EOF fix (6e5a75d89) in real browsers: the default page's amy on a private
+02:41: Codex, the EOF fix (6e5a75d89) in real browsers: the default page's amy on a private
 loopback with 21g's assets, the dolly-docs, jq and ripgrep packs unmodified and only their merged-
 image metadata made inconsistent. Chrome 156.0.8078.47 and Firefox 155.0 installed all three on
 21g; with 6e5a75d89's transport.mjs (and again with 07e818911's packaged-snapshot.mjs too) both
