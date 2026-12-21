@@ -323,7 +323,7 @@ installs, a blank error, four fragments; every Worker ended, COMPLETED advanced,
 only after success). Cherry-picked onto fix/stability as 6e5a75d89 (test/packages-transport.test.mjs
 3/3). It joins the morning round with the landing; the browser install tests run in its suites.
 
-01:15: cher's crash above the display's largest screen: stream B's 5c2b74b1d (feature/landing-cher),
+01:08: cher's crash above the display's largest screen: stream B's 5c2b74b1d (feature/landing-cher),
 cherry-picked onto fix/stability as a0f3118a5. tina's leases.mojo fits the page's canvas into
 4096x2304 by one factor (width, height, scale), Input.read applies it, cher, phone-shell and solo
 read through it, and Display.frame gives no frame of a size the display refused (native check in
