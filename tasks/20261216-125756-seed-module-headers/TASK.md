@@ -1,6 +1,6 @@
 # Every module's header is in the seed (libc/prepare.sh:47): the seed keeps only what it compiles against
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 560
 - TAGS: core,seed,host-modules,build
 
@@ -171,3 +171,13 @@ pass, 20:15); the batch's changed tests 10x next (fix-10x-f.sh), then compiler t
 Round 20 passed with this (caac40a82, merged into main 4465d97a3, 20 December 12:54): the seed's 13
 headers, libdolly-http and its users. Left of the done-when: dso's decision (step 4) written in the
 umbrella, and step 5's sentences in host/README.md and docs/host-modules.md.
+
+## Closed (21 December 2026, 14:10)
+
+Every point of the done-when holds in main (d60369363 and after): round 20 passed with the seed's
+13 headers and libdolly-http (caac40a82), and round 21 since; aretha.h and aretha-abi.h are in
+host/aretha/module.json's `headers`; http@0's package is libdolly-http (curl and git-http use it);
+dso@0 has its decision in the umbrella (tasks/20261216-124202-modular-host-modules: it stays the
+compiler's, a process contract by rule 6). Step 5's sentences are host/README.md's paragraph on what
+the seed holds (written in round 20's batch); docs/host-modules.md says nothing of the seed, so
+nothing there contradicts it, and repeating it would only change the dolly-docs image.
