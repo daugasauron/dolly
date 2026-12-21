@@ -411,4 +411,4 @@ demos/DEMO, never pinned by the round) goes stale once the merges change dolly-d
 and dolly-build would reject it in the npm set. final-round now pins it from the tree after the
 build stages (refresh-interview-pins.mjs), commits that, runs the build stages again (images
 reused) and checks the pins at HEAD. After packaging: build the interview through npm against the
-candidate's registry. The durable fix: tasks/*-nested-recipe-pins (0.1.12).
+candidate's registry. The durable fix: tasks/20261221-185936-nested-recipe-pins (0.1.12).
