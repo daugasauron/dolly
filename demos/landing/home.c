@@ -144,7 +144,7 @@ static void status_of(const tile *app, char *text, size_t room, uint32_t *colour
   else if (app->state == FETCHING) snprintf(text, room, "%s", app->note[0] ? app->note : "fetching");
   else if (app->state == OPEN) snprintf(text, room, "open"), *colour = UI_ACCENT;
   else if (app->state == FAILED) snprintf(text, room, "%s", app->note), *colour = UI_ALERT;
-  else if (app->link[0]) snprintf(text, room, "opens in a new tab");
+  else if (app->link[0]) snprintf(text, room, "a new tab ↗");
   else if (installed(app)) snprintf(text, room, "ready");
   else snprintf(text, room, "fetches %d MB once", app->megabytes);
 }
@@ -162,17 +162,18 @@ static void draw_tile(int index) {
     ui_text(&frame, name_x + (box - ui_text_width(px(15), app->key)) / 2, y + pad + px(3), px(15), app->key, UI_INK, 0);
     name_x += box + px(8);
   }
-  ui_text(&frame, name_x, y + pad, px(20), app->name, UI_ACCENT, x + width - pad - name_x);
   char status[160];
   uint32_t colour;
   status_of(app, status, sizeof(status), &colour);
-  if (app->link[0]) {
-    ui_text(&frame, x + pad, y + pad + px(30), px(13), status, colour, width - 2 * pad);
-    return;
-  }
-  paragraph(x + pad, app->y + pad + px(32), width - 2 * pad, px(13), app->what, UI_SOFT, 1);
   const int foot = y + height - pad - px(15);
   ui_text(&frame, x + pad, foot, px(13), status, colour, width - 2 * pad);
+  /* A link's text is the page's, as long as the page made it: in lines. */
+  if (app->link[0]) {
+    paragraph(x + pad, app->y + pad, width - 2 * pad, px(15), app->name, UI_ACCENT, 1);
+    return;
+  }
+  ui_text(&frame, name_x, y + pad, px(20), app->name, UI_ACCENT, x + width - pad - name_x);
+  paragraph(x + pad, app->y + pad + px(32), width - 2 * pad, px(13), app->what, UI_SOFT, 1);
   if (app->state == FETCHING && app->size > 0) {
     const int bar = px(3), full = width - 2 * pad;
     ui_fill(&frame, x + pad, y + height - bar - px(4), full, bar, UI_SUNKEN);
@@ -223,7 +224,7 @@ static void draw(void) {
   int columns = (width + gap) / (px(narrow() ? 150 : 220) + gap);
   if (columns < 1) columns = 1;
   if (columns > 4) columns = 4;
-  const int tile_width = (width - gap * (columns - 1)) / columns, tile_height = px(narrow() ? 128 : 118);
+  const int tile_width = (width - gap * (columns - 1)) / columns, tile_height = px(narrow() ? 136 : 118);
   for (int i = 0; i < app_count; ++i) {
     tiles[i].x = margin + i % columns * (tile_width + gap), tiles[i].y = y + i / columns * (tile_height + gap);
     tiles[i].width = tile_width, tiles[i].height = tile_height;
@@ -233,7 +234,7 @@ static void draw(void) {
   if (tile_count > app_count) {
     ui_text(&frame, margin, y - scroll, px(13), "MORE", UI_QUIET, 0);
     y += px(24);
-    const int link_height = px(68);
+    const int link_height = px(92);
     for (int i = app_count; i < tile_count; ++i) {
       const int at = i - app_count;
       tiles[i].x = margin + at % columns * (tile_width + gap), tiles[i].y = y + at / columns * (link_height + gap);

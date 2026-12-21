@@ -41,12 +41,12 @@ EXPORTS TOOL href
 FILE /usr/share/landing/apps
     t|Terminal|A shell and its tools.|-|0|window|/usr/share/landing/run shell
     p|Python|Python 3.14 at its prompt.|python|45|window|/usr/share/landing/run python
-    s|Sheets|GridCraft, a spreadsheet. Opens XLSX.|gridcraft|26|page|/usr/share/landing/run sheets
-    w|Writer|WordCraft, a word processor. Opens DOCX.|wordcraft|43|page|/usr/share/landing/run writer
-    d|Slides|DeckCraft, presentations. Opens PPTX.|deckcraft|29|page|/usr/share/landing/run slides
-    i|Images|PhotoCraft, an image editor.|photocraft|55|page|/usr/share/landing/run images
-    b|Browser|Ladybird, a web browser.|ladybird-whitney|47|window|ladybird file:///usr/share/landing/tour/index.html
-    f|Files|adele, a file browser.|adele|1|window|adele /home/dolly
+    s|Sheets|GridCraft: spreadsheets, XLSX.|gridcraft|26|page|/usr/share/landing/run sheets
+    w|Writer|WordCraft: documents, DOCX.|wordcraft|43|page|/usr/share/landing/run writer
+    d|Slides|DeckCraft: slides, PPTX.|deckcraft|29|page|/usr/share/landing/run slides
+    i|Images|PhotoCraft: an image editor.|photocraft|55|page|/usr/share/landing/run images
+    b|Browser|Ladybird: a web browser.|ladybird-whitney|47|window|ladybird file:///usr/share/landing/tour/index.html
+    f|Files|adele: a file browser.|adele|1|window|adele /home/dolly
 # What a tile runs, by name. An installed package's variables reach it (amy env); a document is
 # made the first time, by the application's own command line.
 FILE /usr/share/landing/run
