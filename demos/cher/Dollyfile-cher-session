@@ -35,5 +35,6 @@ FILE /etc/dolly/init.slop
     ladybird https://slopshare.dev &
     imgui-whitney &
     wait $manager
-    printf '\nDolly: cher has ended; this is the recovery Slop shell.\n'
+    printf '\nDolly: cher has ended.\n'
+    drain-input 'Press Enter for the recovery Slop shell. '
     /bin/foreground -i /bin/slop

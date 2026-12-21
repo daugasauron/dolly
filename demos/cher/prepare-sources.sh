@@ -2,7 +2,7 @@
 if has_image cher-build; then
   files=()
   for name in bindings.mojo desk.mojo shell.mojo screen.mojo held.mojo pace.mojo titles.mojo cher.mojo phone-shell.mojo solo.mojo \
-    nest.mojo nest.c text.c text.h launcher.c bar.c keys; do
+    nest.mojo nest.c text.c text.h launcher.c bar.c drain-input.c keys; do
     files+=("demos/cher/${name}" "/tmp/cher/${name}")
   done
   for name in __init__ compose compositor draws; do files+=("demos/aretha/aretha/${name}.mojo" "/tmp/cher/aretha/aretha/${name}.mojo"); done

@@ -38,7 +38,8 @@ FILE /etc/dolly/init.slop
     manager=$!
     launcher terminal imgui-demo fingers 'gpu-window 86400' x-terminal &
     wait $manager
-    printf '\nDolly: phone-shell has ended; this is the recovery Slop shell.\n'
+    printf '\nDolly: phone-shell has ended.\n'
+    drain-input 'Press Enter for the recovery Slop shell. '
     /bin/foreground -i /bin/slop
 
 ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop
