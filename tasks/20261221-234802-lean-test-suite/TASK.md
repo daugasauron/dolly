@@ -1,0 +1,19 @@
+# The test suite made small and fast; GPU tests first
+
+- STATUS: OPEN
+- PRIORITY: 100
+- TAGS: tests,owner,0.1.12
+
+The owner, 22 December 2026: "launch subagents that go through each time consuming test in detail
+and rethinks how to make those tests faster, or if we can just remove them completely. I feel like
+the GPU tests are the things that slows down things the most. Use up to 6 subagents to reconcile the
+test suite. Go through each test individually to check if it still deserves to be there."
+
+Before (0.1.11's round 21g): suites 169 files, 206 min of test time, 45 min wall; gpu 49 files, 142
+min, 55 min wall on three displays. desktop-xonotic alone 28 min; the desktop's GPU files 55.
+
+Six agents (desktop, games, cher, core, apps, languages) on branch tests/lean (work/lean-tests), the
+brief and each area's table of verdicts in work/test-audit/. They edit while 0.1.11's final round
+runs, and run the changed tests after it: 0.1.11 keeps the suite it was tested with.
+Done when: every file has a verdict, the changed tests pass 10 times alone, and one round's suites
+and gpu stages have run on the new suite with their times recorded here.
