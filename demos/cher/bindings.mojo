@@ -18,8 +18,8 @@ unchanged.
 Settings: `place TITLE WORKSPACE` opens the first window whose title starts with TITLE there; `popup
 TITLE` shows such windows as popups (centred at their own size, unframed, on top: a launcher); `back KEY` (b)
 names the back key; `panel left|right|top|bottom` (left) and `panel-text PIXELS` place the keys
-panel and size its text; `bar top|bottom` places the bar. Lines beginning `bar-` are the bar's own
-(demos/cher/bar.c).
+panel and size its text; `bar top|bottom` places the bar; `windows full` opens each window as the
+screen beside the bar. Lines beginning `bar-` are the bar's own (demos/cher/bar.c).
 """
 
 from std.os import getenv

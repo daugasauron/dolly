@@ -90,6 +90,7 @@ FILE /usr/share/landing/keys
     leader `
     leader+` pass # a backtick
     leader+h workspace 1 # home
+    BrowserBack workspace 1 # home, by the browser's Back
     leader+w group workspace
     workspace+1-9 workspace # workspace 1-9
     workspace+n next # next workspace
