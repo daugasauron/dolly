@@ -4,10 +4,13 @@
 
 #include <AK/ByteString.h>
 #include <UI/Dolly/Chrome.h>
+#include <unistd.h>
 
 namespace Ladybird::Chrome {
 
-static constexpr char const* FONT = "/usr/share/fonts/iosevka-term-nerd/IosevkaTermNerdFontMono-Regular.ttf";
+// whitney-fonts' face where the image has it, else the terminal's, which every session with a display has.
+static constexpr char const* FONTS[] = { "/usr/share/fonts/iosevka-term-nerd/IosevkaTermNerdFontMono-Regular.ttf",
+    "/usr/share/fonts/IosevkaTerm-SemiBold.ttf" };
 static constexpr float FONT_SIZE = 16;
 // The toolbar's icons, larger than its text.
 static constexpr float ICON_SIZE = 22;
@@ -27,7 +30,7 @@ void set_style(float scale)
         ImFontConfig config;
         config.PixelSnapH = true;
         config.OversampleH = config.OversampleV = 1;
-        if (!io.Fonts->AddFontFromFileTTF(FONT, FONT_SIZE, &config))
+        if (!io.Fonts->AddFontFromFileTTF(FONTS[access(FONTS[0], R_OK) == 0 ? 0 : 1], FONT_SIZE, &config))
             io.Fonts->AddFontDefault();
     }
 

@@ -1,6 +1,7 @@
 /*
  * The browser's chrome as Qt's frontend has it (tabs, toolbar, menus, find bar, dialogs), drawn with
- * Dear ImGui in the terminal's palette and font (Iosevka, whitney-fonts), flat and square; Ladybird's
+ * Dear ImGui in the terminal's palette and font (Iosevka: whitney-fonts' where the image has it, else
+ * the terminal's own), flat and square; Ladybird's
  * own actions and menus (LibWebView) as ImGui's buttons and menus.
  *
  * SPDX-License-Identifier: BSD-2-Clause
@@ -13,17 +14,17 @@
 
 namespace Ladybird::Chrome {
 
-// Iosevka's Nerd Font icons (Font Awesome's code points).
-inline constexpr char const* BACK = "";
-inline constexpr char const* FORWARD = "";
-inline constexpr char const* RELOAD = "";
-inline constexpr char const* MENU = "";
-inline constexpr char const* STAR = "";
-inline constexpr char const* STAR_EMPTY = "";
-inline constexpr char const* UP = "";
-inline constexpr char const* DOWN = "";
-inline constexpr char const* CLOSE = "";
-inline constexpr char const* FOLDER = "";
+// The toolbar's icons: characters Iosevka has, with or without the Nerd Font's.
+inline constexpr char const* BACK = "←";
+inline constexpr char const* FORWARD = "→";
+inline constexpr char const* RELOAD = "↻";
+inline constexpr char const* MENU = "☰";
+inline constexpr char const* STAR = "★";
+inline constexpr char const* STAR_EMPTY = "☆";
+inline constexpr char const* UP = "↑";
+inline constexpr char const* DOWN = "↓";
+inline constexpr char const* CLOSE = "✕";
+inline constexpr char const* FOLDER = "▸";
 
 // The terminal's colours, RGB.
 inline constexpr u32 GROUND = 0x262626, DEEP = 0x1A1A1A, RAISED = 0x363636, TEXT = 0xE8E3D7, QUIET = 0x77736C, ACCENT = 0xF2D45C;
