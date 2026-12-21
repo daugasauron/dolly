@@ -165,3 +165,14 @@ commit (a commit there voids the verdict): rc0111-chain10 runs main's checklist 
 (sha256 ec2307846b96816d...), a copy whose project_dir is the round's tree, against 1dc5e597f
 and the same releases, then serves 9045 and 4873. The tag's commit holds the old checklist; the
 release ships no checklist (it is not in npm or the site).
+
+13:00: Pages' 20,000 files (Codex's count, checked): published v0.1.8 5,710, v0.1.9 6,250, v0.1.10
+6,560 files (each with its deployment.sha256), 18,520; v0.1.6 and v0.1.7 already in
+work/rc019/retired. 0.1.11 adds 5,756 sealed paths, 4 manifest and header paths, 206 pack parts
+and up to 395 other parts: 5,966 to 6,361 files, past the limit with v0.1.8. The checklist's
+documented step, if it stops there: v0.1.8 moves whole to work/rc019/retired (fingerprint before:
+5,710 files, 24,498,940,237 bytes, deployment.sha256 7d176f10aaf60f01, listing d725626dd94669c7;
+work/night-2026-12-09/v0.1.8-fingerprint.txt), and the release notes say that 0.1.8 leaves the
+site. Then v0.1.9, v0.1.10 and v0.1.11 with 4 root paths: 18,780 to 19,175 files, so the later
+showcase (videos, agents/ pages) has 825 to 1,220 files left; past that, v0.1.9 leaves too. The
+deployment's actual count follows from step 6.
