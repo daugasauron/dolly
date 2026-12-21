@@ -41,3 +41,10 @@ function keys and every chord with a function key stay the programs'; the test s
 zip's README. The toggle itself (EWMH on X11, the Wayland, Cocoa, Win32 and GTK backends) was not
 changed and worked when F11 last mapped to it; macOS's own key (Ctrl+Cmd+F) is still to add with a
 macOS build.
+
+15:00: Donna 4710905 on fix/display-terminal: F11 alone is fullscreen, Ctrl+Alt+Shift+F as well; its
+chord test passes (fullscreen_is_f11_or_ctrl_alt_shift_f_and_no_chord_takes_escape_or_super) and
+desktop.rs's other four. Both Linux zips rebuilt from it boot default, desktop and wine (Codex's
+probe --smoke): work/donna-terminal/target/release-zip/. Left: the owner's try on the desktop (here
+no window manager runs on the private X displays, so the EWMH toggle itself is not watched), and
+macOS's Ctrl+Cmd+F with a macOS build (the platforms task).
