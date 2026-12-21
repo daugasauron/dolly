@@ -4,7 +4,7 @@
 - PRIORITY: 100
 - TAGS: donna
 
-Found by Codex (22 December 05:25, both current Donna zips): `serve --save /tmp/private.dolly-session` on
+Found by Codex (22 December 05:36, both current Donna zips): `serve --save /tmp/private.dolly-session` on
 a custom app with no snapshot@0 is accepted; Donna advertises the socket and the session works, and
 only at SIGINT does it report "the image has no snapshot@0", exit 125 and leave no save: the
 session's work is lost. The unextended dolly-build init template lacks the host too; the
