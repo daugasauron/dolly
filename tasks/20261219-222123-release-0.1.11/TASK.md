@@ -176,3 +176,10 @@ work/night-2026-12-09/v0.1.8-fingerprint.txt), and the release notes say that 0.
 site. Then v0.1.9, v0.1.10 and v0.1.11 with 4 root paths: 18,780 to 19,175 files, so the later
 showcase (videos, agents/ pages) has 825 to 1,220 files left; past that, v0.1.9 leaves too. The
 deployment's actual count follows from step 6.
+
+12:57: step 6 stopped at Pages' limit as expected: v0.1.11 has 6,341 files (export-cloudflare-pages:
+"exceeded by 4865: v0.1.8 5710, v0.1.9 6250, v0.1.10 6560, v0.1.11 6341"). v0.1.8 moved whole to
+work/rc019/retired (fingerprint after equals before: 5,710 files, 24,498,940,237 bytes,
+deployment.sha256 7d176f10aaf60f01, listing d725626dd94669c7). The deployment: v0.1.9, v0.1.10,
+v0.1.11 and 4 root paths, 19,155 files; 845 left for the showcase. Release notes (the owner's):
+0.1.8 leaves the site. rc0111-chain10 reruns the checklist, then serves.
