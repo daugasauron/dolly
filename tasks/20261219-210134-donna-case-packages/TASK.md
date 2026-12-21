@@ -26,3 +26,23 @@ the native conformance cases against round 21), which edits tests/cases.rs too; 
 5) to fold this in or say when it lands. Main today: toolchain.json lists libdolly-display,
 -input, -http and -upload; core-browser.mjs passes its own ["libdolly-display",
 "libdolly-input"]; Donna's toolchain() lists its six.
+
+## Done on branches (21 December, 16:20); left: Dolly's two tests 10x, then main
+
+Codex's fixture change touches only Donna's tests/{common/mod,devices,dso,stack,threads}.rs, so
+cases.rs was free. The convention taken is test/cases/README.md's, not the one above: a case file's
+`hosts` and `packages` are its whole recipe (as cc-package, zig-package and touch use them), so
+Donna's runner installs them as written and needs no copy of workbench's defaults. cpp-dso.json
+still passes extras to workbench (Codex's dso fixture is in that file's runner; to align after it).
+- Dolly fix/case-packages 29073aa0d: toolchain.json and host-modules.json name workbench's hosts
+  (download, upload, http) and packages (transfer, curl, libdolly-download, libdolly-upload), the
+  toolchain also libdolly-display and libdolly-input; core-browser.mjs and host-modules-browser.mjs
+  compose them as written.
+- Donna 7b8b7c9 on fix/display-terminal: toolchain() runs its file as written.
+Checked: Donna's toolchain and host_modules pass against round 21's images (DOLLY a scratch tree:
+night-1201's dist, the branch's test, host and programs); 11 more of its 19 cases pass, and 6 (process,
+default, amy_programs, pager, amy_tools, man) fail the same with and without the change (amy's
+package index and a fixture directory that scratch tree lacks).
+Left: core-browser.mjs and host-modules-browser.mjs 10x alone in a tree with the images (after the
+owner publishes 0.1.11, as night-1201 holds the release now), then fix/case-packages into main;
+Donna's pin past 5ce1986 with the next core batch.
