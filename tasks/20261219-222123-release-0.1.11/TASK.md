@@ -315,3 +315,10 @@ snapshot's size and hash on the iterator's next next(); the kernel has renamed t
 real transport (7 B, 1 MiB, 1 MiB+5; ~/dev/auto/codex/runs/overnight/finish-package.mjs). Page-only
 fix (hold the last piece, publish the EOF only after the iterator is done), with a regression test:
 stream C, its own commit on fix/ios-install, cherry-picked into the release.
+
+00:55: the packages@0 EOF fix: stream C's 0e54bb7a5 (fix/ios-install), reviewed by Codex against
+f59de2e31 (its three tests fail on the old transport and pass on the new; seven more checks with
+the real transport: 2 MiB+3 split for the mailbox, a cancel while awaiting the final reply, later
+installs, a blank error, four fragments; every Worker ended, COMPLETED advanced, the final bytes
+only after success). Cherry-picked onto fix/stability as 6e5a75d89 (test/packages-transport.test.mjs
+3/3). It joins the morning round with the landing; the browser install tests run in its suites.
