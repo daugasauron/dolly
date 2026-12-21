@@ -44,6 +44,7 @@ npm install @daugasauron/dolly-host-gpu @daugasauron/dolly-host-microphone @daug
 | `files` | `{ "/path": text or bytes }` written before the program starts |
 | `site` | A site serving Dolly's own pages (sessions, docs) |
 | `session` | A saved session to open ([sessions](sessions.md)) |
+| `links` | `{ name: { href, text } }`: the links out of the page. A program names one (`href@0`); the page offers it in a note of its own, and the user's click there opens it in a new tab |
 | `memory` | `{ kernel, threads }`: the kernel's memory, and the address limit processes start with, which ceils a threaded program's shared memory; bytes, or `"4G"`, `"512M"` ([processes](process-model.md)) |
 
 Where the browser gives shared memories little room (WebKit on iOS), the

@@ -47,45 +47,172 @@ quiet machine (edits only) until round21f and rc0111-chain11 end (about 21:00); 
 tests 10x alone; never DISPLAY :1. Checkpoint: the first version booting from static files in
 Chromium and Firefox, PC and phone, with measured bytes and seconds.
 
-## The owner (21 December, about 22:00): max it overnight, three Fable agents
+## Written, not yet built (21 December, 19:20; feature/landing, work/landing)
 
-"I like the draft of the landing page. I want to max this concept until tomorrow morning. What is the
-status of whitney ports of programs? Everything should run okay ish on cher? When I try sheets/decks
-etc it becomes fullscreen, ideally all apps have a close bar on the top with like mininize, window
-and fullscreen like windows/mac just to highlight that multiple apps can run side by side in the same
-system. It hsould be very minimalistic though. Nothing works on the iphone, I can load the page and I
-like the style, but the apps don't work.. Also, for phone: 1. The scroll is not smooth/snappy. Making
-the scroll feel nice is EXTREMELY IMPORTANT. 2: I like that apps launch in a new workspace if you
-press them. I want a swipe from left to right etc to move apps gradually such that half way you can
-see half of each app. ~~ Also, I want the app list here to be the same as in the X11 demo, but
-running on cher. This is both for PC and phone. The MOST IMPORTANT THING is that it's snappy and
-smooth. I want you to use fable and subagents and focus on the landing page, work on this
-overnight. I will check in at 7am tomorrow morning. Use up to 3 subagents."
+The machine is quiet until the release round ends, so this is source only: nothing is built or run.
 
-Three Fable agents (22:05), each in its own worktree and branch from feature/landing, notes in its
-own file here; I merge verified branches into feature/landing:
-- lead (work/landing, feature/landing; TASK.md): the X11 demo's app list (amy-categories, about 30
-  apps) running on cher with a per-app table, the iPhone (apps fail; the WebKit iPhone mode), and
-  integration; GPU display :148.
-- cher windows (work/landing-cher, feature/landing-cher; notes-cher.md): a minimal title bar
-  (minimize, window, fullscreen, close) on every app window, apps windowed side by side; the phone's
-  finger-following workspace swipe; :149.
-- smooth (work/landing-smooth, feature/landing-smooth; notes-smooth.md): phone scrolling with
-  momentum at the display's rate, input latency, frame pacing; :150.
-Rules: quiet (edits only) until round21g and rc0111-chain12 end (about 00:30); no core changes;
-tests 10x alone; /home above 25 GB; never DISPLAY :1. Reports at their checkpoints and at 06:00; the
-owner's check-in at 07:00.
+- `landing` (demos/landing): cher, a bar of tabs and `home`, a screen of tiles in C on tina. A tile
+  whose package the session lacks runs `amy install --progress` first (nena enables the modules the
+  package needs) and shows the megabytes as they come, then runs its command: the terminal, Python
+  and adele as windows of cher's on a workspace of their own; GridCraft, WordCraft, DeckCraft and
+  PhotoCraft take the page (their winit platform holds the display's lease) until they quit.
+  The base installs core, posix, amy, nena, cher-build, mojo-terminal and landing-home: 4.3 MiB of
+  packs by the sketch's count, before home's own.
+- What a tile fetches, by its INSTALL rows (round 21's catalog): Python 44.7 MiB (15.4 its own, 29
+  the compiler pip builds with), GridCraft 25.7, WordCraft 42.8, DeckCraft 29.0, PhotoCraft 54.5
+  (zenity's 3.7 in each), adele 0.2.
+- `href@0` (host/href): page-only, a reserved origin of the HTTP broker as build@0's; the embedding
+  lists the links (`boot()`'s `links`; the site's are site/links.json, the demo videos added by
+  package-domain.mjs where the site has them). The image build ID's inputs are the seed and the
+  process contracts (scripts/write-build-id.mjs): a manifest without either leaves it alone; to
+  confirm with build:runtime once builds may run.
+- whitney: its regular face falls back to the terminal's Iosevka Term (0.95 MiB, in every session
+  with a display); the other faces were already read only when a glyph asked. The Nerd Font package
+  (19.1 MiB) is no longer needed to start a whitney program.
+- cher: `windows full` in its keys file opens each window as the screen under the bar, as a narrow
+  screen already does.
 
-## The owner (about 22:40): Fable plans, Opus executes, three agents; the target is the release
+Known before the first run: a Craft app on a phone has no way to quit (its close is Ctrl+Alt+W or
+its menu); Ladybird's chrome names the Nerd Font for its icons; the site's root is still the menu
+(the landing is /landing/).
 
-"Don't use 3 fable agents continuously over night. Plan everything with fabe and use opus55 for
-execution, but use 3 agents in total. Remember, the target here is a new release. I just want to
-redesign the landing page to use the app. I do want to be able to use the home planner and cher and
-whatever else got developed in this release as well somehow, so it should get deployed somehow
-without cluttering the landing page. I think it would make sense to keep the old list of demo images
-that used to be the landing page, but have the new landing page just link to it."
+## Read before the first run (21 December, 19:55; still unbuilt)
 
-The two newer Fable agents stop and commit their notes; the Fable lead writes PLAN-RELEASE.md (three
-Opus workstreams, files, steps, tests, done-when) and stops; three Opus 5.5 agents then execute it.
-The new front page is the live landing; the old demo list stays as a static page it links to; every
-image of the release keeps its address. Verified by about 06:00 to join the release's final round.
+Found by reading the kernel and cher while the machine is quiet; each changes the first version:
+
+- A lease passes only to a living descendant of its holder (host/display/kernel.c, host/input/kernel.c;
+  a child whose shell ended has no parent). An application that draws the page itself must therefore
+  descend from cher: `cher COMMAND` starts its command as its own child (text.c's manager_start), and
+  the landing's ENTRY is `cher tabs & home`, with no shell or init script before it.
+- touch@0's lease does not nest as the display's and input's do: while cher holds it, an
+  application over cher gets no finger. A gap of the core's contract, written here and not
+  changed. The landing's cher takes no fingers (`fingers off` in its keys): a finger is then input@0's
+  pointer (a tap a click) for home and for the application alike. cher's finger panel is not there
+  on the landing's phone; the bar's tabs, the tiles and the browser's Back are.
+- cher on the GPU presents on gpu@0's one canvas, which a Craft app also presents on: the landing's
+  cher draws on the CPU (~/.config/tina/device), through the display, whose lease the kernel covers.
+  The start then waits for no adapter either.
+- A Craft app had no way to quit on a phone: its winit platform now takes the browser's Back as its
+  close (Ctrl+Alt+W's other spelling). The four apps and zenity rebuild for it (about 30 minutes
+  each); until they do, the phone's GridCraft closes only by its menu.
+- A covered cher that has something to show polls every millisecond (pace.mojo's flying present,
+  never shown): home draws nothing while an application has the page, but the bar's clock does once
+  a minute. To measure; the fix is cher's (the display's EAGAIN told apart from a busy frame).
+- Ladybird's chrome and adele draw the Nerd Font's icons where the image has them, plain characters
+  else; the landing has a Browser tile at a page about the system (demos/landing/tour.html).
+- The domain's packaging (scripts/package-domain.mjs) makes the landing slopshare.dev's front page,
+  with a line of ordinary links under it (videos, images, licences, changelog, the tribute), and
+  moves the menu to images/. A checkout's root stays the menu: builds and tests load it.
+
+## First version runs (21 December, 21:20; feature/landing 056e04562 and after, work/landing)
+
+Built in work/landing on round 21's images (`DOLLY_BUILD_IMAGES=landing,adele npm run image`, 79 s:
+cher-build, mojo-terminal, adele, landing-home, landing). The image: 4 packs, 3.79 MiB to fetch,
+10.5 MiB in memory, 892 files. With display@0's terminal package (3.24 MiB) and the page's and
+Workers' code and kernel (1.3 MiB as files; 0.43 gzipped by the sketch's count), a first visit
+fetches 8.4 MiB of files before the first frame, counted at the test's server.
+
+demos/landing/test/landing-browser.mjs passes in headless Chrome and Firefox, on a desktop's page
+and a phone's (Pixel 7's; Firefox a touch context of its size), cher on the CPU there. From a local
+server, so the times hold no network:
+
+| | Chrome desktop | Chrome phone | Firefox desktop | Firefox phone |
+| --- | --- | --- | --- | --- |
+| first frame | 0.3 s | 0.3 s | 0.8 s | 0.8 s |
+| home shown, keys and taps taken | 0.4 s | 0.5 s | 0.9 s | 0.9 s |
+| Terminal tile to its window | 0.1 s | 0.1 s | 0.1 s | 0.1 s |
+| Python tile to its prompt, fetched (51.8 MiB of files: 44.7 of packs, the catalog and 28 images' metadata) | 3.0 s | 3.1 s | 3.5 s | 3.6 s |
+| Python again | at once, no pack | | | |
+
+demos/landing/test/landing-gpu-browser.mjs, on a hardware adapter (DISPLAY :148, the lock held):
+the Sheets tile fetches GridCraft and zenity (35.4 MiB of files, 25.7 of packs) and its sales
+workbook is on the page 2.8 s later in Chrome (2.9 s on the phone's page, by a tap), 22.9 s in the
+installed Firefox (12.7 s on its phone page; where those seconds go is not yet split); opened again
+it is there in 0.3 s; Ctrl+Alt+W gives the page back to home in 0.2 s. The phone's case stops at
+the close: the browser's Back needs the Craft apps rebuilt.
+
+By arithmetic alone, the 8.4 MiB (about 7.5 on the site, its text files compressed) take 1.2 s at
+50 Mbit/s and 6 s at 10 Mbit/s; Python's 44.7 MiB 7 s and 36 s.
+
+Seen on the way:
+- The page has a module's side a moment before the Worker has its own when nena enables it: a
+  console asked for in between is never answered (the test asks again). Page-side, host/modules.mjs.
+- An install fetches the catalog and the metadata of every image the package was built from, once
+  a package (zenity's and gridcraft's each): 9.7 of GridCraft's 35.4 MiB of files, about 1 MiB
+  compressed. The packages Worker could keep them for the page's life.
+- Python's 44.7 MiB are 15.4 of Python and 29.2 of cc and make, which its recipe installs for pip.
+- A window a tile opens goes to its workspace by cher's `place` as a command, so a visitor who went
+  elsewhere while it started still finds it there (the test goes home at once to show it).
+
+Not yet: the Craft apps and the other whitney programs rebuilt (enya, imgui-whitney, Ladybird's
+frontend, cher's images; their pins are stale in this tree), Ladybird's tile and the page about the
+system tried, WebKit as an iPhone, each test ten times, the domain's front page in a packaged site.
+
+## Firefox's ten seconds (21 December, 21:45; the machine quiet again for round 21g, so untried since)
+
+GridCraft's first open in the installed Firefox (162, a window on :148) was 22.9 s and 12.7 s
+against Chrome's 2.8 s. Split:
+- Not ours to fetch, unpack or check: a 16.5 MiB pack (60 MiB unpacked) in a Worker of that Firefox
+  is fetched in 50 ms, gunzipped in 85 ms (in 16 KiB pieces too), hashed in 35 ms (WebCrypto) or
+  165 ms (page/sha256.mjs), written to and read from origin-private storage in 15 and 7 ms: as in
+  headless Firefox 155 and Chrome 156.
+- Not the hand-over: packages@0 gave gridcraft's 89 MiB snapshot in 87 chunks in 0.63 s, zenity's
+  17 MiB in 0.11 s, in slow runs and fast ones alike.
+- Not GridCraft's start or the GPU: from its tile's "open" to its first frames 0.35 s.
+- Of 20 runs, 12 took 2.8 to 2.9 s and 8 took 12.8 to 23 s: each slow one had one or two gaps of
+  10.0 s in which no timer fired on the page's main thread nor in the runtime Worker (a 100 ms
+  interval on each), and nothing of the session moved. Firefox's timer prefs
+  (dom.timeout.defer_during_load, budget and background throttling) changed nothing.
+- The gaps came only where the test waited by taking a Playwright screenshot every 50 ms (the
+  sheet "light"); the Python flow, which waits by reading files, had none after its start, and the
+  round's own GridCraft test in that Firefox shows it in 1.7 to 1.8 s every time. So the likely
+  cause is the test's: Playwright's screenshot holding that Firefox's page still for ten seconds
+  now and then. The tests now wait on the display's own frame (`__dolly.frame()`) and gpu@0's
+  status, and take one screenshot once the application draws. To confirm when browsers may run.
+- Tried and taken back, as it did not move the number: host services run when a call is deferred,
+  and packages@0 waking deferred calls after each chunk (the supervisor's 16 ms tick is what a
+  package's request and each chunk wait for; where timers stop, so does an install).
+
+For the merge: docs/host-modules.md and docs/browser-boundary.md are SOURCE files of the dolly-docs
+image (Dollyfile-dolly-docs), so their rows for href@0 rebuild that image.
+
+href's manifest and the image build ID (21:50): everything scripts/build.sh takes from the manifests
+(scripts/host-modules.mjs: contracts, process, headers, kernel, client, fixtures, packaged,
+kernel-modules, the two export lists) is byte for byte the same in this tree and on main
+(sha256 0a527634… of the ten listings), and generate-abi-constants writes no abi.mjs for a module
+without constants. Only dist/dolly-abi.json names the module, and it is no input of the image
+build ID (scripts/write-build-id.mjs). build:runtime itself is to run once the machine is free.
+
+## Planner from here (21 December, 22:25)
+
+The owner, about 22:00 and 22:40: he likes the draft; wants it maxed by morning for the release;
+all apps with a minimal title bar side by side; nothing worked on his iPhone; the phone's scroll
+must feel right; a swipe between apps that follows the finger; the app list the X desktop's; the
+old list of images kept as its own page the landing links to; Fable plans, three Opus agents
+execute. The plan is PLAN-RELEASE.md beside this file. Source written for it and not built:
+home's app list with icons, the page that scrolls by rows, cherctl.c and scroll.c (the other two
+streams' files), the landing's keys in a file, cher idle while covered, the tests on page state.
+The helper scripts of this session are in work/landing-tools (not in the repository).
+
+## Stream A: the app list, the iPhone, the site (21 to 22 December, night)
+
+Written while the machine was quiet (22:20 to 00:30), checked with `gcc -fsyntax-only` only:
+- A tile that fails says why on its status line and in `/tmp/landing/home` (after a tab): amy's
+  last line where an install fails, else the program's own last line (`/tmp/landing/log/PACKAGE`,
+  its output) where it ends with an error; a kill or a visitor's close is no failure.
+- A window tile's program gets `DOLLY_WINDOWS=/dev/win`: SDL's driver (Xsdl, ClassiCube, Seven
+  Kingdoms) opens a window of cher's only where that is set, and the landing starts cher with no
+  shell that sets it. A page tile's program gets none.
+- home reads `/proc/memory` once a second, not every turn of its loop (a scroll's turns waited on it).
+- `run x`: the server's start is bounded, xdotool sizes the client in the background, and a window
+  closed (the server gone) is no error of the client's.
+- `landing` in `config/domain-pages-images.txt`; every package a tile installs is already in that
+  list's closure (computed from the round's `dolly-images.json`).
+- `demos/landing/test/apps-measure.mjs`: the per-app table (step 4).
+
+Found by reading: a Godot game that takes the page has no way back to home, on a phone or a PC:
+Godot's Dolly platform asks to close only for an X window's close
+(`demos/godot/platform/display_server_dolly.cpp`), only the Craft apps take Ctrl+Alt+W and the
+browser's Back (winit), and while a program holds the input lease cher hears nothing. Fixing it is
+Godot's platform's (Ctrl+Alt+W and BrowserBack as a close request, as winit's; every Godot image
+rebuilds) or a lease the page can take back (core): not tonight.

@@ -27,7 +27,7 @@ REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/cher/source.tar b191a74d11e5fe0ea87970e643441d0248ebb402ebc317cac8bd472157e5441b /tmp/cher.tar
+SOURCE /dist/static/cher/source.tar 2225efec9bbee492b315c1c8d0cead7bd17dae3063d96439f4a5aedb1c027446 /tmp/cher.tar
 SLOP tar -xf /tmp/cher.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/cher/stb_truetype.h
 SLOP CWD /tmp/cher cc -O2 -c text.c -o text.o
@@ -53,7 +53,9 @@ EXPORTS TOOL nest
 EXPORTS TOOL launcher
 EXPORTS TOOL bar
 FILE /usr/share/man/cat1/cher.1
-    cher: a desktop's window manager over its window space (DOLLY_WINDOWS, else /dev/win). It
+    cher [COMMAND]: a desktop's window manager over its window space (DOLLY_WINDOWS, else /dev/win).
+    COMMAND, given, is started by the shell as cher's child: what it runs may take the page over
+    cher and gives it back as it ends. It
     places the windows there on workspaces, each fullscreen or a window, composes the shown one's on
     the display and routes keys to the focused window and the pointer to the window under it. Its keys
     and settings (places, the back key, the keys panel's side and text size, the bar's place) are in

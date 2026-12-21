@@ -1,0 +1,21 @@
+# cher's keys for the landing (man cher): each window is the whole screen under the bar, home on
+# workspace 1 and what a tile opens on the next ones. A finger is the pointer (fingers off): an
+# application that takes the page over cher then has the fingers too.
+leader `
+leader+` pass # a backtick
+leader+h workspace 1 # home
+BrowserBack workspace 1 # home, by the browser's Back
+leader+w group workspace
+workspace+1-9 workspace # workspace 1-9
+workspace+n next # next workspace
+workspace+p previous # previous workspace
+leader+n next # next workspace
+leader+p previous # previous workspace
+leader+q close # close this window
+leader+f fullscreen # whole screen, or a window
+windows full
+fingers off
+back b
+panel left
+panel-text 18
+bar top

@@ -33,7 +33,6 @@ gridcraft-sales
 wordcraft-handbook
 deckcraft-aurora
 cyndi-sales
-home-planner
 ladybird-browser
 cmake
 sdl2
@@ -167,5 +166,5 @@ ladybird-whitney
 adele
 enya
 cher-session
-cher-phone
 libdolly-http
+landing

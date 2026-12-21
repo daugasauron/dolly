@@ -1,0 +1,39 @@
+DOLLY 8
+APPLICATION landing
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST gpu@0
+REQUIRES HOST aretha@0
+REQUIRES HOST packages@0
+REQUIRES HOST nena@0
+REQUIRES HOST http@0
+REQUIRES HOST href@0
+
+# The page a visitor lands on (demos/landing): cher with home, a screen of tiles, and nothing else
+# installed but a shell, its tools and the terminal. A tile fetches what it needs when it is asked
+# for (amy), nena enables the host modules that brings (threads, dso, audio, upload, download), and
+# the page's links open through href@0.
+INSTALL /Dollyfile-core 6c130f8ff989e265e0c55be5a1bc82b1240e8af86b3c1d4d7b8e87dae1c2cb7f
+INSTALL /Dollyfile-posix 240a33ca1590ed2a593564a1a8e19be20d36cc4da7ef8dd4f021984d6b338e1b
+INSTALL /Dollyfile-amy d7d5a608f3650e21b5971de5a5cd03e50173d6a2dc4e83c8f6117265b4c83800
+INSTALL /Dollyfile-nena 167724598a9d9c8d082ef9243647c15adb05f6d96f4af4a2a9716a468e3bf965
+INSTALL /demos/cher/Dollyfile-cher-build 1ce6cef2e5130798e863b6add3fe16d6edde39fd7ed630dc22c7f509dde94022
+INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 615d44c8b43f556f762be0b7a2e57d91cfd1afe1da59e966802ecf8a373e55bc
+INSTALL /demos/desktop/Dollyfile-amy-categories b659df9c2cc256640a060c88259b51238145b61e0e9e64a8d1f50d6b7e9f1e2e
+INSTALL /demos/landing/Dollyfile-landing-home 83c44da25a388d3bdd3edb6d5ec75605ed4c655de2834288fa9315ae7d1e13f7
+REQUIRES TOOL foreground
+
+# cher's keys for the landing: demos/landing/keys, which landing-home holds.
+COPY /demos/landing/Dollyfile-landing-home 0000000000000000000000000000000000000000000000000000000000000000 /usr/share/landing/keys /home/dolly/.config/cher/keys
+FILE /home/dolly/.config/cher/keys
+# cher and its windows draw on the CPU's SIMD and show through the display: the GPU's canvas is then
+# only ever an application's that draws the page itself, and the start waits for no adapter.
+FILE /home/dolly/.config/tina/device
+    cpu
+
+# cher is the image's program, with no shell before it; the bar and home are its children (cher
+# COMMAND, by the shell: tabs & home), so what home starts may take the page over cher.
+ENTRY /bin/foreground /usr/bin/cher tabs & home
