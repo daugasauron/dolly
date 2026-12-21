@@ -130,27 +130,47 @@ static int64_t acquire_packet(int pid, unsigned char *mailbox, uintptr_t request
   return dolly_kernel_respond(mailbox, &response, sizeof(response));
 }
 
-// Whether a lease reads a record, following the fingers it has down: a finger's move, lift or cancel
-// only after its down. So a finger it read a cancel of, which the page went on writing under its
-// lease (a lease over it that ended before the page saw it), ends there.
-static int follow_finger(touch_lease *lease, const dolly_touch_record *record) {
+static uint32_t finger_index(const touch_lease *lease, uint32_t id) {
   uint32_t at = 0;
-  while (at < lease->finger_count && lease->fingers[at] != record->id) ++at;
+  while (at < lease->finger_count && lease->fingers[at] != id) ++at;
+  return at;
+}
+
+// Whether a lease reads a record of the ring: its own, a press of a button shown, and a finger's move,
+// lift or cancel only after its down. So a finger it read a cancel of, which the page went on writing
+// under its lease (a lease over it that ended before the page saw it), ends there.
+static int deliverable(const touch_lease *lease, const dolly_touch_record *record) {
+  if (record->lease != lease_word(lease->generation)) return 0;
+  if (record->phase == DOLLY_TOUCH_PRESS) {
+    // A press of labels since replaced is a press of nothing shown.
+    return (uint32_t)record->x == atomic_load_explicit(&touch_mailbox.labels, memory_order_relaxed) &&
+        record->id < touch_mailbox.label_count;
+  }
+  const uint32_t at = finger_index(lease, record->id);
   switch (record->phase) {
-    case DOLLY_TOUCH_DOWN:
-      if (at < lease->finger_count) return 1;
-      if (lease->finger_count == DOLLY_TOUCH_FINGERS) return 0;
-      lease->fingers[lease->finger_count++] = record->id;
-      return 1;
-    case DOLLY_TOUCH_MOVE:
-      return at < lease->finger_count;
-    case DOLLY_TOUCH_UP:
-    case DOLLY_TOUCH_CANCEL:
-      if (at == lease->finger_count) return 0;
-      lease->fingers[at] = lease->fingers[--lease->finger_count];
-      return 1;
+    case DOLLY_TOUCH_DOWN: return at < lease->finger_count || lease->finger_count < DOLLY_TOUCH_FINGERS;
+    case DOLLY_TOUCH_MOVE: case DOLLY_TOUCH_UP: case DOLLY_TOUCH_CANCEL: return at < lease->finger_count;
   }
   return 1;
+}
+
+// The fingers a lease has down, after it took a deliverable record.
+static void follow_finger(touch_lease *lease, const dolly_touch_record *record) {
+  const uint32_t at = finger_index(lease, record->id);
+  if (record->phase == DOLLY_TOUCH_DOWN && at == lease->finger_count) lease->fingers[lease->finger_count++] = record->id;
+  if ((record->phase == DOLLY_TOUCH_UP || record->phase == DOLLY_TOUCH_CANCEL) && at < lease->finger_count)
+    lease->fingers[at] = lease->fingers[--lease->finger_count];
+}
+
+// Passes over the records at the ring's head the reading lease would not read, freeing their room;
+// whether one it reads remains, or -EPROTO for a ring written past its capacity.
+static int next_deliverable(const touch_lease *lease) {
+  uint32_t read = atomic_load_explicit(&touch_mailbox.read, memory_order_relaxed);
+  const uint32_t write = atomic_load_explicit(&touch_mailbox.write, memory_order_acquire);
+  if (write - read > DOLLY_TOUCH_CAPACITY) return -EPROTO;
+  while (read != write && !deliverable(lease, &touch_mailbox.records[read & (DOLLY_TOUCH_CAPACITY - 1)])) ++read;
+  atomic_store_explicit(&touch_mailbox.read, read, memory_order_release);
+  return read != write;
 }
 
 // At most CAPACITY of the reading lease's records, oldest first, after a cancel of each finger it had
@@ -167,11 +187,8 @@ static int take_records(touch_lease *lease, dolly_touch_record *records, uint32_
   if (write - read > DOLLY_TOUCH_CAPACITY) return -EPROTO;
   for (; !lease->resumed && read != write && count < capacity; ++read) {
     const dolly_touch_record *record = &touch_mailbox.records[read & (DOLLY_TOUCH_CAPACITY - 1)];
-    // A press of labels since replaced is a press of nothing shown.
-    const int stale = record->phase == DOLLY_TOUCH_PRESS &&
-        ((uint32_t)record->x != atomic_load_explicit(&touch_mailbox.labels, memory_order_relaxed) ||
-         record->id >= touch_mailbox.label_count);
-    if (record->lease != lease_word(lease->generation) || stale || !follow_finger(lease, record)) continue;
+    if (!deliverable(lease, record)) continue;
+    follow_finger(lease, record);
     records[count++] = *record;
   }
   atomic_store_explicit(&touch_mailbox.read, read, memory_order_release);
@@ -290,16 +307,14 @@ static int64_t device_send(dolly_kernel_socket *socket, const unsigned char *byt
   return -EBADF;
 }
 
-/* Readable when the reading lease has a cancel to read or the ring a record; one of another lease is
- * dropped at the read. A covered lease is not readable; an ended one hangs up. */
+/* Readable when the reading lease has a cancel to read or the ring a record it reads, which a read
+ * then returns; a covered lease is not readable, an ended one hangs up. */
 static uint16_t device_poll(const dolly_kernel_socket *socket, uint16_t requested) {
   const touch_lease *lease = device_lease(socket);
   if (lease == NULL) return DOLLY_PROCESS_POLL_HANGUP;
   if (lease != reading_lease()) return 0;
-  return (lease->resumed && lease->finger_count != 0) ||
-                 atomic_load_explicit(&touch_mailbox.read, memory_order_relaxed) !=
-                     atomic_load_explicit(&touch_mailbox.write, memory_order_acquire)
-             ? requested & DOLLY_PROCESS_POLL_READ : 0;
+  if (lease->resumed && lease->finger_count != 0) return requested & DOLLY_PROCESS_POLL_READ;
+  return next_deliverable(lease) != 0 ? requested & DOLLY_PROCESS_POLL_READ : 0;
 }
 
 static void device_close(dolly_kernel_socket *socket) { free(socket); }

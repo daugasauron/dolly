@@ -162,6 +162,8 @@ await browserTest("touch", { image: "system", server: { fixtures }, timeout: 300
   await waitForText(/TOUCH-NEST-CANCEL/);
   await fingers("touchMove", step(start, 1).slice(0, 1), [0]);
   await lift(0);
+  // Its poll of /dev/touch runs every 50 ms: a few of them before the next finger.
+  await new Promise(resolve => setTimeout(resolve, 300));
   await fingers("touchStart", start.slice(1, 2), [1]);
   await lift(1);
   assert.equal(await quiet, 0, await text());

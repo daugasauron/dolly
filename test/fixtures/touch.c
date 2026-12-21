@@ -1,6 +1,8 @@
 #include <dolly/input.h>
 #include <dolly/touch.h>
 #include <errno.h>
+#include <fcntl.h>
+#include <poll.h>
 #include <spawn.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -21,7 +23,8 @@ static void check(int ok, const char *what) {
    lease, and once a finger is down runs `touch nest-child`, which takes the lease over it and
    exits after one finger went down and up (with quiet, `touch nest-quiet`, which exits at once);
    nest reads nothing meanwhile, then a cancel of its finger, then exits at a finger's down, which
-   must be the next record. buttons shows
+   must be the next record (with quiet, read from /dev/touch, which poll must not call readable
+   before it: the cancelled finger's move and lift are not records to read). buttons shows
    One and Two, then Three alone after a press, prints each press's label and
    exits after the second. wheel asks for the
    mouse, as tmux does, and prints the first report it reads. busy is refused beside a
@@ -114,6 +117,21 @@ int main(int argc, char **argv) {
     puts("TOUCH-NEST-CANCEL");
     fflush(stdout);
     /* The cancelled finger's move or lift, which the page may write under this lease, is not read. */
+    if (argc > 2 && count == 1) {
+      const int device = open("/dev/touch", O_RDONLY);
+      check(device >= 0 && fcntl(device, F_SETFL, O_NONBLOCK) == 0, "/dev/touch");
+      for (;;) {
+        struct pollfd ready = {device, POLLIN, 0};
+        const int polled = poll(&ready, 1, 50);
+        check(polled >= 0, "poll");
+        if (polled == 0) continue;
+        const ssize_t got = read(device, records, sizeof(records));
+        check(got >= (ssize_t)sizeof(records[0]), "poll called /dev/touch readable with no record to read");
+        check(records[0].phase == DOLLY_TOUCH_DOWN, "a record of the finger it read a cancel of");
+        puts("TOUCH-NEST-BACK");
+        return 0;
+      }
+    }
     for (int index = 1;; index = 0) {
       if (index < count) {
         check(records[index].phase == DOLLY_TOUCH_DOWN, "a record of the finger it read a cancel of");
