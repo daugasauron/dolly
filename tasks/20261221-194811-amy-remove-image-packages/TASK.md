@@ -20,9 +20,13 @@ browser) names exactly /etc/dolly/files/NAME for every package the image holds: 
 memberships across 26 applications and 32 toolchains, none missing or extra; the largest manifest
 2,237,850 bytes, under read_file's limit; the default image's 8 in a live Wayland boot.
 
-Triage (22 December 04:48): amy.c is one of the seed's commands, so its fix rebuilds every image;
-it goes in the next core batch, not 0.1.11's final round, which has just rebuilt every image for the
-kernel. A reload gives the session its image again.
+Triage (22 December 04:48), corrected at 04:55: amy.c is not one of the seed's commands
+(scripts/build.sh:125-138 maps programs/dollyfile.c and sha256.h; Dollyfile-system-build reads
+cc, cxx, ld and the toolchain's, not amy.c; only Dollyfile-amy reads it), so its fix rebuilds 12 of
+the 370 images (Codex: 274 s of their previous builds). It goes in 0.1.11's final round if Codex's
+patch and regressions are ready before final-round merges (on fix/stability, the reviewed commit
+pinned in final-round.sh); otherwise the next batch. A reload gives the session its image again;
+whether an explicit save and restore keeps a broken /bin/dollyfile, Codex is checking.
 
 Wanted (Codex's proposal, tested in a copy):
 - image_installs by exact membership of the full record path in image.manifest, failing closed
