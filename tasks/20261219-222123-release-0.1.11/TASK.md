@@ -223,3 +223,12 @@ v0.1.10, v0.1.11 with 4 root paths, 19,193 files (the home planner added 38; 807
 showcase). v0.1.11's deployed list for NOTES.md: d72d6b46989f2251. /v0.1.11/home-planner/ answers
 over the LAN (https://192.168.1.157:9443). The owner's steps 4 to 8 are in
 work/night-2026-12-09/rc0111-chain11.log (tag 4a309de73); release notes: 0.1.8 leaves the site.
+
+21:41: the owner, of cher's phone shell: "OF COURSE I WANT CHER IN THE RELEASE THATS LIKE THE MAIN
+THING." cher-phone (phone-shell, its launcher, the same programs as apps; built and tested in round
+21, 17 packs, 30 MiB) was not in the domain list; round/21 = 7d4f98653 adds it beside cher-session.
+Unit round21g runs round 21 again from seed (images reused), and rc0111-chain12 packages (checking
+the release has the home planner and cher-phone), runs the checklist and serves. Candidate about
+00:30; the owner's tag becomes 7d4f98653. The LAN proxy: Safari opened the typed address as
+http://, which the HTTPS port refused; port 9443 now takes both (work/lan-https/proxy.mjs). The
+owner's iPhone reaches the candidate (Chrome on iOS).
