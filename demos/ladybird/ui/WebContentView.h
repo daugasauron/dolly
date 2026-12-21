@@ -48,7 +48,8 @@ private:
     virtual Gfx::IntPoint to_content_position(Gfx::IntPoint) const override;
     virtual Gfx::IntPoint to_widget_position(Gfx::IntPoint) const override;
 
-    void upload(Gfx::Bitmap const&, Gfx::IntSize);
+    bool upload(Gfx::Bitmap const&, Gfx::IntSize);
+    void release_image();
 
     whitney_window* m_window { nullptr };
     int m_top { 0 };

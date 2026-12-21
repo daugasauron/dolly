@@ -42,6 +42,7 @@ SLOP CWD /tmp/cher mojo build -I aretha -I tina -I whitney -I . nest.mojo -Xlink
   -Xlinker -ldolly-input -Xlinker -ldolly-clipboard -Xlinker --strip-all -o /usr/bin/nest
 SLOP CWD /tmp/cher cc -O2 launcher.c text.c -ltina -o /usr/bin/launcher
 SLOP CWD /tmp/cher cc -O2 bar.c text.c -ltina -o /usr/bin/bar
+SLOP CWD /tmp/cher cc -O2 drain-input.c -o /usr/bin/drain-input
 SLOP mkdir -p /home/dolly/.config/cher
 SLOP cp /tmp/cher/keys /home/dolly/.config/cher/keys
 FILE /home/dolly/.config/cher/keys
@@ -52,6 +53,7 @@ EXPORTS TOOL solo
 EXPORTS TOOL nest
 EXPORTS TOOL launcher
 EXPORTS TOOL bar
+EXPORTS TOOL drain-input
 FILE /usr/share/man/cat1/cher.1
     cher: a desktop's window manager over its window space (DOLLY_WINDOWS, else /dev/win). It
     places the windows there on workspaces, each fullscreen or a window, composes the shown one's on
@@ -81,6 +83,12 @@ FILE /usr/share/man/cat1/bar.1
     bar: a line across cher's screen on every workspace, the window titled bar: the workspaces
     with windows (the shown one lit), cher's frames a second and the clock (the keys file's bar-clock FORMAT, strftime). A click sends cher the command its
     key sends.
+FILE /usr/share/man/cat1/drain-input.1
+    drain-input [PROMPT]: drops what was typed for a program that has ended (a window manager's
+    keys, still on their way when it exited), waits a moment and drops the rest; with PROMPT,
+    shows it and waits for Enter alone, passing over any other line. It fails at the end of the
+    input or where the terminal cannot be flushed. A session's start script runs its recovery
+    shell only after it succeeded, so nothing typed for the windows runs there.
 FILE /usr/share/man/cat1/launcher.1
     launcher COMMAND...: a phone's home screen, a window titled launcher with a tile for each
     command; a tap on a tile starts its command.

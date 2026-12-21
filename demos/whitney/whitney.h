@@ -47,6 +47,11 @@ int32_t whitney_command(whitney_window *window, const char *line);
 int32_t whitney_image_format(whitney_window *window, int32_t width, int32_t height, int32_t format);
 /* An image of the size, black: its number for whitney_blit and textures, or -1. */
 int32_t whitney_image(whitney_window *window, int32_t width, int32_t height);
+/* Resize a live image, keeping its number and format. Write its pixels again before drawing.
+ * Release it after presenting its last frame. A later image may reuse the number.
+ * Both return 0 on success or -1 on error. Release the image if its resize fails. */
+int32_t whitney_image_resize(whitney_window *window, int32_t image, int32_t width, int32_t height);
+int32_t whitney_image_release(whitney_window *window, int32_t image);
 /* Rows of an image's pixels, from `top`; 0, or -1. */
 int32_t whitney_image_rows(whitney_window *window, int32_t image, int32_t top, int32_t rows, const uint32_t *pixels);
 
