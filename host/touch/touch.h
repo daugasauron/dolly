@@ -57,11 +57,15 @@ DOLLY_TOUCH_LAYOUT(offsetof(dolly_touch_mailbox, labels) == DOLLY_TOUCH_BUTTONS_
                        offsetof(dolly_touch_mailbox, label_text) == DOLLY_TOUCH_LABELS_OFFSET,
                    "touch buttons layout changed");
 
-// Only the foreground command or a descendant may hold the lease, one at a
-// time. While it does, every finger on the canvas is its record and none is
-// the pointer. Operations return zero on success or a negative errno value:
+// Only the foreground command or a descendant may hold the lease. While it
+// does, every finger on the canvas is its record and none is the pointer; a
+// descendant of the holder may take the lease over it (a program it runs to
+// show its own window), and the holder then reads nothing until that lease
+// ends, then a cancel of each finger it had down, and shows its own buttons
+// again. Operations return zero on success or a negative errno value:
 // acquire is ENOSYS where no page listens, EPERM for another process and
-// EBUSY while the lease is held. read returns the number of records, at most
+// EBUSY for the holder itself, a process that does not descend from it, or
+// leases four deep. read returns the number of records, at most
 // capacity, zero on timeout; it waits for the first one until the timeout
 // ends, indefinitely for a negative one. Exit releases the lease; unread
 // records are dropped. buttons shows count labels (at most

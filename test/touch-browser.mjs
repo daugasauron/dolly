@@ -128,6 +128,27 @@ await browserTest("touch", { image: "system", server: { fixtures }, timeout: 300
   // A process beside the foreground program is refused; a program holding both leases reads no finger as the pointer, a mouse still is.
   await run("/tmp/touch busy & foreground /tmp/touch idle");
   await waitForText(/TOUCH-BUSY/);
+
+  // A program it runs takes the fingers over it (a window over cher); it reads nothing meanwhile,
+  // and when that program ends, first a cancel of the finger it had down, then fingers again.
+  await run("clear");
+  const nested = submit("/tmp/touch nest");
+  nested.catch(() => {});
+  await waitForText(/TOUCH-NEST-PARENT/);
+  const parentLease = await page.evaluate(() => __dolly.touchTransport.lease());
+  const lift = finger => fingers("touchEnd", cdp ? [] : start.slice(finger, finger + 1), cdp ? [] : [finger]);
+  await fingers("touchStart", start.slice(0, 1), [0]);
+  await waitForText(/TOUCH-NEST-CHILD/);
+  assert.ok(![0, parentLease].includes(await page.evaluate(() => __dolly.touchTransport.lease())), "the child's lease");
+  await lift(0);
+  await fingers("touchStart", start.slice(1, 2), [1]);
+  await lift(1);
+  await waitForText(/TOUCH-NEST-CANCEL/);
+  assert.equal(await page.evaluate(() => __dolly.touchTransport.lease()), parentLease, "the parent's lease again");
+  await fingers("touchStart", start.slice(0, 1), [0]);
+  await lift(0);
+  assert.equal(await nested, 0, await text());
+  assert.match(await text(), /TOUCH-NEST-CHILD-TAP[\s\S]*TOUCH-NEST-CANCEL[\s\S]*TOUCH-NEST-BACK/);
   await run("clear");
   const both = submit("/tmp/touch hold input");
   both.catch(() => {});
