@@ -27,3 +27,17 @@ so AppKit never sees it).
   Donna is the window itself.
 - Done when F11 (and the platform's key) switches Donna's window into fullscreen and back on each
   platform, with a test where the backend allows one.
+
+## The cause (21 December 2026, 15:05)
+
+The reading above was of 45ac8b1, before Donna's 8e2ed9f (14 December, "amy installs from a packages
+directory"), which moved fullscreen from F11 to Ctrl+Alt+Shift+F under the browser page's rule
+(Escape, F11, Ctrl+Alt+Fn and Super stay the programs'), with a test that no chord takes F11. So in
+every build since, the one the owner tried among them, F11 reached the program and fullscreen was
+Ctrl+Alt+Shift+F (the zip's README said so). The owner's request of 19 December is for Donna, the
+window itself, which the page's rule does not concern. Fix on Donna's fix/display-terminal: F11 alone
+is fullscreen again, Ctrl+Alt+Shift+F as well (Dolly's desktop's chord); Escape, Super, the other
+function keys and every chord with a function key stay the programs'; the test says so, and the
+zip's README. The toggle itself (EWMH on X11, the Wayland, Cocoa, Win32 and GTK backends) was not
+changed and worked when F11 last mapped to it; macOS's own key (Ctrl+Cmd+F) is still to add with a
+macOS build.
