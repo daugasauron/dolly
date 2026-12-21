@@ -251,7 +251,8 @@ def main() raises:
     var fingers: Optional[Fingers] = None
     var buttoned = False  # The page's keys button, once a finger has touched: a desktop's page keeps no bar.
     try:
-        fingers = Fingers()
+        if bindings.fingers:
+            fingers = Fingers()
     except:
         pass  # Not the foreground's: keys and the pointer alone.
     var directory = String("/tmp/cher\0")

@@ -439,6 +439,12 @@ static void reap(void) {
   }
 }
 
+static int page_taken(void) {
+  for (int i = 0; i < app_count; ++i)
+    if (tiles[i].state == OPEN && !tiles[i].window) return 1;
+  return 0;
+}
+
 /* ---- Input. ---- */
 
 static int tile_at(int x, int y) {
@@ -522,7 +528,8 @@ int main(void) {
       else if (got == 0 || errno != EAGAIN) links_ended();
     }
     reap();
-    if (sized && read_facts()) draw_facts(), ui_show(&frame);
+    /* Nothing is drawn under an application that has the page: cher then has nothing to show. */
+    if (sized && !page_taken() && read_facts()) draw_facts(), ui_show(&frame);
     if (!ready[0].revents) continue;
     tina_record records[32];
     const int got = tina_window_read(&frame.window, records, 32);
@@ -544,11 +551,11 @@ int main(void) {
       } else if (record->type == DOLLY_ARETHA_POINTER && record->action == DOLLY_ARETHA_PRESS) {
         pressed = tile_at(record->x, record->y), down = 1, press_y = record->y, press_scroll = scroll, dragging = 0;
       } else if (record->type == DOLLY_ARETHA_POINTER && record->action == DOLLY_ARETHA_MOVE) {
-        /* A finger that moves far is a scroll, not a tap. */
-        if (down && record->a > 0 && abs(record->y - press_y) > px(10)) dragging = 1;
+        /* A press that moves far is a scroll, not a tap: a finger's drag, or the mouse's. */
+        if (down && abs(record->y - press_y) > px(10)) dragging = 1;
         if (dragging) scroll_to(press_scroll + press_y - record->y);
         const int over = dragging ? -1 : tile_at(record->x, record->y);
-        if (over != hovered && record->a == 0) {
+        if (over != hovered && !down) {
           const int before = hovered;
           hovered = over;
           if (before >= 0) draw_tile(before);

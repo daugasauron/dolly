@@ -19,7 +19,9 @@ Settings: `place TITLE WORKSPACE` opens the first window whose title starts with
 TITLE` shows such windows as popups (centred at their own size, unframed, on top: a launcher); `back KEY` (b)
 names the back key; `panel left|right|top|bottom` (left) and `panel-text PIXELS` place the keys
 panel and size its text; `bar top|bottom` places the bar; `windows full` opens each window as the
-screen beside the bar. Lines beginning `bar-` are the bar's own (demos/cher/bar.c).
+screen beside the bar; `fingers off` leaves the page's fingers the pointer's (a tap a click), read at
+cher's start: for a session whose programs take the page over cher, since touch@0's lease, unlike
+the display's and the input's, does not pass to them. Lines beginning `bar-` are the bar's own (demos/cher/bar.c).
 """
 
 from std.os import getenv
@@ -136,6 +138,7 @@ struct Bindings(Movable):
     var panel_text: Int  # `panel-text`: its text's size in pixels.
     var bar_bottom: Bool  # `bar bottom`.
     var open_full: Bool  # `windows full`.
+    var fingers: Bool  # Not `fingers off`: cher takes the page's fingers (touch@0).
     var typed: List[String]  # The chords of a sequence begun.
     var eaten: List[String]  # Codes of keys taken: their RELEASE and REPEAT are taken too.
     var text_eaten: Bool  # The TEXT a key taken typed is taken with it.
@@ -151,6 +154,7 @@ struct Bindings(Movable):
         self.panel_text = 16
         self.bar_bottom = False
         self.open_full = False
+        self.fingers = True
         self.typed = List[String]()
         self.eaten = List[String]()
         self.text_eaten = False
@@ -169,6 +173,7 @@ struct Bindings(Movable):
         self.panel_text = 16
         self.bar_bottom = False
         self.open_full = False
+        self.fingers = True
         for raw in text.splitlines():
             var parts = raw.split(" #")
             var description = String(String(" #").join(parts[1:]).strip()) if len(parts) > 1 else String()
@@ -190,6 +195,8 @@ struct Bindings(Movable):
                 self.bar_bottom = words[1] == "bottom"
             elif first == "windows" and len(words) == 2:
                 self.open_full = words[1] == "full"
+            elif first == "fingers" and len(words) == 2:
+                self.fingers = words[1] != "off"
             elif first == "popup" and len(words) == 2:
                 self.popups.append(String(words[1]))
             elif first == "place" and len(words) == 3:
