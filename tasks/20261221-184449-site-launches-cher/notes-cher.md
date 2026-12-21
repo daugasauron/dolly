@@ -113,3 +113,51 @@ through display@0 on the CPU (the landing's cher draws on the CPU) may not hold 
 ### Needs the core
 
 Nothing found beyond touch-lease-over-cher, which the swipe does not need.
+
+## 21 December, 22:45: written, not built (Opus executor, stream B; machine quiet until about 00:30)
+
+feature/landing merged in (0db88f4e6). Written, checked only by `gcc -fsyntax-only` (the C) and
+`node --check` (the tests); no Mojo compiled yet:
+
+- `demos/cher/desk.mojo`: decorations in CSS pixels by the scale (title 24, border 1, a control 28
+  wide, glyphs 10 square, drawn by code into one mask: minimize, window, restore, fullscreen,
+  close); window states minimized, maximized (restore frame kept), desktop; settings `windows
+  framed` and `desktop TITLE`; `show_window` (a taskbar's: minimizes the focused one on a wide
+  screen), `show_desktop`; a press on a control acts at once and its release is cher's; a window
+  larger than the screen opens maximized (the landing's `run x` sizes Xsdl to the whole screen).
+- The swipe, differing from the design above: no DROPPED. With `fingers off` a finger is input@0's
+  plain pointer (contact 0: `pushPointer` sets no contact; the notes above were wrong there), so on
+  a narrow screen with another workspace any press not on the bar or a popup is held until the
+  pointer has gone SLOP (8 CSS px) one way: sideways it is the swipe's and the window never sees the
+  press; otherwise the press goes to the window with the record that decided (a tap: with its
+  release). The page already sends a finger's press only once it moved 10 CSS px, with the move, so
+  nothing waits. The slide is `x - press x` (one to one from the touch point), a third where no
+  neighbour is that way; the lift: over FLING (400 CSS px/s) toward the neighbour goes there, else
+  past half and not flung back; ease-out cubic whose start speed is the finger's, 120 to 250 ms.
+- `cher.mojo`: commands `window ID`, `desktop`, `minimize`, `maximize`; state lines `windows
+  framed|full` and `window ID WORKSPACE FLAGS X Y WIDTH HEIGHT TITLE` (the frame added to the
+  plan's line: the test and any pager find a window by it); the loop sets the desk's clock and
+  animates the settle.
+- `demos/landing/cherctl.c`: a tile's window is the first window cher lists after the tile asked
+  (ID above the highest then) whose title begins with the tile's; `/tmp/landing/tabs` is now
+  `SINCE WORKSPACE TITLE NAME` a line; the handle is the tile's place there. Wide: nothing is
+  sent at open (the window opens framed over home); a phone: `place` and `workspace` as before.
+- `tabs.c`: a tab a window (home's first, then by ID), lit = focused, minimized quiet; Home sends
+  `desktop`, a window's tab `window ID`; a square before the clock while the focused window is full
+  (wide) sends `fullscreen`. What a press does where is in `/tmp/landing/bar` (`X WIDTH COMMAND`).
+- `keys`: `windows framed`, `desktop home`, leader h and Back are `desktop`, leader m and x.
+- Tests: `demos/cher/test/cher-desk.mojo` extended (controls, scale, framed, desktop, swipe by a
+  set clock); `cher-browser.mjs` geometry; new `demos/landing/test/windows-browser.mjs`.
+
+For stream A (its files, not edited here):
+- `landing-browser.mjs` on a desktop: no workspace per tile any more. `^2 Terminal$` in
+  /tmp/landing/tabs becomes a `window` line titled terminal in /tmp/cher/state (or `/ Terminal$/m`
+  in /tmp/landing/tabs); `shown 2`, `shown 3`, `workspaces 1 2 3` hold on the phone only; on a
+  desktop Python's window is on workspace 1, `shown 1` throughout. The phone's `^2 Terminal$`
+  becomes `/ Terminal$/m` too (the file's lines changed).
+- `home.c` (optional): a release without a press may follow a swipe only on a phone that was
+  dragged by the mouse; nothing to do. home needs no DROPPED handling.
+- `Dollyfile-landing-home`: `tabs.1` ("a tab for each workspace") is now a tab for each window;
+  on a wide screen `run x` could size Xsdl to two thirds (`LANDING_SIZE`), as cher frames a
+  window asking for the screen, instead of opening maximized.
+- `README.md` line 20 ("Every window is the whole screen") is the phone's alone now.

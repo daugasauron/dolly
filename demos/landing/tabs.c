@@ -1,40 +1,80 @@
 /* tabs: the landing's bar, the window titled bar that cher keeps across the top of every workspace.
- * A tab for each workspace that has a window, its number and the name home gave it
- * (/tmp/landing/tabs, "N NAME" a line), the shown one lit; a press on a tab sends cher the command
- * its key sends (workspace N). The clock is at its right. Sized by the screen's scale, and taller
- * on a phone's narrow screen, for a fingertip. Usage: tabs */
+ * A tab for each window cher lists (/tmp/cher/state): home's, the desktop, first, then the others
+ * as they opened, each named as its tile (/tmp/landing/tabs) or else by its title; the focused one
+ * lit, a minimized one quiet. A press on a tab sends cher the command that shows its window
+ * (window ID; home's: desktop). While the focused window is the whole screen where windows open
+ * framed, a window's square before the clock makes it a window again (fullscreen). The clock is at
+ * the right. What a press does where is in /tmp/landing/bar for anyone, "X WIDTH COMMAND" a line.
+ * Sized by the screen's scale, and taller on a phone's narrow screen, for a fingertip. Usage: tabs */
 #include <poll.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <time.h>
 
 #include "cherctl.h"
 #include "ui.h"
 
-enum { MAX_TABS = 32, NARROW = 700 };
+enum { NARROW = 700 };
+
+typedef struct {
+  int lit, quiet;
+  char label[64], command[48]; /* what a press on it tells cher */
+} tab;
+
+/* A part of the bar a press acts on. */
+typedef struct {
+  int x, width;
+  char command[48];
+} target;
 
 static ui_frame frame = {.width = 640, .height = 30, .scale = 1000};
-static cher_state cher;
-static char names[MAX_TABS][48], drawn[2048];
-static int tab_left[MAX_TABS], tab_right[MAX_TABS];
+static tab tabs[CHER_WINDOWS];
+static target targets[CHER_WINDOWS + 1];
+static int tab_count, target_count, framing;
+static char drawn[4096];
 
 static int narrow(void) { return (int)frame.width * 1000 < NARROW * (int)frame.scale; }
 static int bar_height(void) { return ui_px(&frame, narrow() ? 44 : 30); }
 
-static void read_names(void) {
-  char line[128];
-  memset(names, 0, sizeof(names));
-  snprintf(names[1], sizeof(names[1]), "Home");
-  FILE *file = fopen("/tmp/landing/tabs", "r");
-  if (file == NULL) return;
-  while (fgets(line, sizeof(line), file) != NULL) {
-    char *end;
-    const long number = strtol(line, &end, 10);
-    line[strcspn(line, "\n")] = 0;
-    if (end != line && *end == ' ' && number > 0 && number < MAX_TABS) snprintf(names[number], sizeof(names[number]), "%s", end + 1);
+/* Whether the state's window a goes before b: a desktop first, then by ID, the order they opened. */
+static int before(const cher_window *a, const cher_window *b) {
+  const int a_desktop = cher_flag(a, "desktop"), b_desktop = cher_flag(b, "desktop");
+  return a_desktop != b_desktop ? a_desktop : a->id < b->id;
+}
+
+static void read_tabs(void) {
+  static cher_state state;
+  const char *names[CHER_WINDOWS];
+  int order[CHER_WINDOWS];
+  cher_read(&state);
+  cher_names(&state, names);
+  framing = 0, tab_count = 0;
+  for (int i = 0; i < state.window_count; ++i) {
+    const cher_window *window = &state.windows[i];
+    if (state.framed && cher_flag(window, "focused") && cher_flag(window, "full") && !cher_flag(window, "desktop")) framing = 1;
+    int at = tab_count++;
+    for (; at > 0 && before(window, &state.windows[order[at - 1]]); --at) order[at] = order[at - 1];
+    order[at] = i;
   }
-  fclose(file);
+  for (int t = 0; t < tab_count; ++t) {
+    const cher_window *window = &state.windows[order[t]];
+    const int desktop = cher_flag(window, "desktop");
+    tab *made = &tabs[t];
+    made->lit = cher_flag(window, "focused");
+    made->quiet = cher_flag(window, "minimized");
+    snprintf(made->label, sizeof(made->label), "%s",
+             desktop ? "Home" : names[order[t]] != NULL ? names[order[t]] : window->title[0] ? window->title : "window");
+    if (desktop) snprintf(made->command, sizeof(made->command), "desktop");
+    else snprintf(made->command, sizeof(made->command), "window %lu", window->id);
+  }
+}
+
+static void aim(int x, int width, const char *command) {
+  target *made = &targets[target_count++];
+  made->x = x, made->width = width;
+  snprintf(made->command, sizeof(made->command), "%s", command);
 }
 
 static void draw(void) {
@@ -43,44 +83,48 @@ static void draw(void) {
   char clock[64];
   const time_t now = time(NULL);
   strftime(clock, sizeof(clock), "%H:%M", localtime(&now));
-  const int clock_left = (int)frame.width - pad - ui_text_width(size, clock);
-  int x = 0;
-  for (int i = 0; i < cher.count; ++i) {
-    const int number = cher.spaces[i], lit = number == cher.shown;
-    char label[64];
-    snprintf(label, sizeof(label), number < MAX_TABS && names[number][0] ? "%d %s" : "%d", number, number < MAX_TABS ? names[number] : "");
-    const int width = ui_text_width(size, label) + 2 * pad;
-    if (x + width > clock_left - pad) break;
-    tab_left[i] = x, tab_right[i] = x + width;
-    ui_fill(&frame, x, 0, width, height, lit ? UI_ACCENT : UI_SUNKEN);
-    ui_text(&frame, x + pad, top, size, label, lit ? UI_INK : UI_SOFT, 0);
+  int right = (int)frame.width - pad - ui_text_width(size, clock);
+  ui_text(&frame, right, top, size, clock, UI_QUIET, 0);
+  target_count = 0;
+  if (framing) {
+    const int side = ui_px(&frame, 12), line = ui_px(&frame, 1) > 0 ? ui_px(&frame, 1) : 1;
+    right -= side + 2 * pad;
+    ui_border(&frame, right + pad, (height - side) / 2, side, side, line, UI_SOFT);
+    aim(right, side + 2 * pad, "fullscreen");
+  }
+  for (int i = 0, x = 0; i < tab_count; ++i) {
+    const tab *shown = &tabs[i];
+    const int width = ui_text_width(size, shown->label) + 2 * pad;
+    if (x + width > right - pad) continue;
+    ui_fill(&frame, x, 0, width, height, shown->lit ? UI_ACCENT : UI_SUNKEN);
+    ui_text(&frame, x + pad, top, size, shown->label, shown->lit ? UI_INK : shown->quiet ? UI_QUIET : UI_SOFT, 0);
+    aim(x, width, shown->command);
     x += width;
   }
-  for (int i = cher.count; i < MAX_TABS; ++i) tab_left[i] = tab_right[i] = -1;
-  ui_text(&frame, clock_left, top, size, clock, UI_QUIET, 0);
   ui_show(&frame);
+  mkdir("/tmp/landing", 0755);
+  FILE *file = fopen("/tmp/landing/bar.new", "w");
+  if (file == NULL) return;
+  for (int i = 0; i < target_count; ++i) fprintf(file, "%d %d %s\n", targets[i].x, targets[i].width, targets[i].command);
+  fclose(file);
+  rename("/tmp/landing/bar.new", "/tmp/landing/bar");
 }
 
-/* cher's state, the names and the minute, drawn when they changed. */
+/* cher's state, the tiles' names and the minute, drawn when they changed. */
 static void refresh(void) {
-  char text[2048];
-  cher_read(&cher);
-  read_names();
-  int length = snprintf(text, sizeof(text), "%u %u %d %ld", frame.width, frame.height, cher.shown, (long)(time(NULL) / 60));
-  for (int i = 0; i < cher.count && length < (int)sizeof(text) - 64; ++i)
-    length += snprintf(text + length, sizeof(text) - (size_t)length, " %d:%s", cher.spaces[i], cher.spaces[i] < MAX_TABS ? names[cher.spaces[i]] : "");
+  char text[sizeof(drawn)];
+  read_tabs();
+  int length = snprintf(text, sizeof(text), "%u %u %d %ld", frame.width, frame.height, framing, (long)(time(NULL) / 60));
+  for (int i = 0; i < tab_count && length < (int)sizeof(text) - 128; ++i)
+    length += snprintf(text + length, sizeof(text) - (size_t)length, " %s:%d%d:%s", tabs[i].command, tabs[i].lit, tabs[i].quiet, tabs[i].label);
   if (strcmp(text, drawn) == 0) return;
   snprintf(drawn, sizeof(drawn), "%s", text);
   draw();
 }
 
 static void press(int x) {
-  for (int i = 0; i < cher.count; ++i) {
-    if (x < tab_left[i] || x >= tab_right[i]) continue;
-    char command[32];
-    snprintf(command, sizeof(command), "workspace %d", cher.spaces[i]);
-    cher_tell(command);
-  }
+  for (int i = 0; i < target_count; ++i)
+    if (x >= targets[i].x && x < targets[i].x + targets[i].width) cher_tell(targets[i].command);
 }
 
 int main(void) {

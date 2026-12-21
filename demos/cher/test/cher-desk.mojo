@@ -1,12 +1,15 @@
 """The desk of cher without its files: windows placed, focused and raised, a window that asks to fill
 (at once, and late), the pointer's shape over a window, a window gone, and the desk drawn with a
-title's glyphs."""
+title's glyphs; the decorations at the screen's scale; the title bar's controls (minimize, window,
+fullscreen, close) and a window shown again; windows framed and a desktop; a phone's swipe between
+workspaces by the clock the test sets: held until it has a way, followed one to one, settled by
+distance and by speed, a press during the settle, a vertical drag the window's."""
 
 from std.testing import assert_equal, assert_false, assert_true
 
 from aretha import Rect
-from desk import ACCENT, BORDER, DESKTOP, SHADE, TEXT, TITLE, Desk
-from tina import CLOSE, FOCUS, MOVE, POINTER, PRESS, RESIZE, Record, change
+from desk import ACCENT, DARK, DESKTOP, SHADE, Desk
+from tina import CLOSE, FOCUS, MOVE, POINTER, PRESS, RELEASE, RESIZE, SHOWN, Record, change
 
 
 def sent(desk: Desk, id: UInt64, type: UInt32) -> Int:
@@ -29,16 +32,43 @@ def line(mut desk: Desk, text: StringSlice) raises:
     desk.manage(change(text).value())
 
 
-def main() raises:
+def pointer(mut desk: Desk, action: UInt32, x: Int, y: Int, now: Int) raises:
+    desk.now = now
+    desk.route(Record.of(POINTER, action, x, y))
+
+
+def painted(mut desk: Desk, id: UInt64, colour: UInt32) raises:
+    """The window's pixels all of one colour."""
+    ref w = desk.windows[desk.find(id)]
+    var pixels = List[UInt32](length=w.width * w.height, fill=colour)
+    desk.compositor.write_rows(w.image, 0, w.height, pixels.unsafe_ptr().as_imm())
+
+
+def pixel(mut desk: Desk, x: Int, y: Int) raises -> UInt32:
+    """The screen's pixel once the desk is drawn whole."""
+    var screen = List[UInt32](length=desk.width * desk.height, fill=0)
+    desk.everything()
+    _ = desk.draw()
+    desk.compositor.read(Rect(0, 0, desk.width, desk.height), screen.unsafe_ptr(), desk.width)
+    return screen[y * desk.width + x]
+
+
+def control(desk: Desk, id: UInt64, which: Int) -> Tuple[Int, Int]:
+    """A point of the window's control (0 minimize, 1 window, 2 fullscreen, 3 close)."""
+    ref w = desk.windows[desk.find(id)]
+    return (desk.controls_left(w) + which * desk.control + 2, desk.title_top(w) + 2)
+
+
+def windows() raises:
     var desk = Desk(800, 600, files=False)
     line(desk, "new 1 200 100 0 default 0 one")
     line(desk, "new 2 200 100 0 default 0 two words")
     line(desk, "new 4 200 100 0 default 0 three")
     assert_equal(desk.windows[0].x, 40)
-    assert_equal(desk.windows[0].y, 62)
-    assert_equal(desk.windows[1].x, 70)
+    assert_equal(desk.windows[0].y, 64)
+    assert_equal(desk.windows[1].x, 72)
     assert_equal(desk.windows[1].title, "two words")
-    assert_equal(desk.windows[2].x, 100)
+    assert_equal(desk.windows[2].x, 104)
     assert_equal(desk.focused, 4)
     # A window that asks to fill: the screen below the bar (none here), without decorations.
     line(desk, "new 3 100 28 1 default 0 filler")
@@ -62,34 +92,39 @@ def main() raises:
     assert_equal(desk.cursor, "default")
     # A press in the first window's pixels raises and focuses it, and reaches it at its own point.
     desk.outbox.clear()
-    desk.route(Record.of(POINTER, PRESS, 45, 70))
+    desk.route(Record.of(POINTER, PRESS, 45, 72))
     assert_equal(desk.windows[len(desk.windows) - 1].id, 1)
     assert_equal(desk.focused, 1)
     assert_equal(sent(desk, 3, FOCUS), 1)
     assert_equal(desk.outbox[len(desk.outbox) - 1].record.x, 5)
     assert_equal(desk.outbox[len(desk.outbox) - 1].record.y, 8)
-    var one = desk.windows[len(desk.windows) - 1].copy()
-    # Its close box asks the program to close.
+    desk.route(Record.of(POINTER, RELEASE, 45, 72))
+    # Its close control asks the program to close; the release after it is cher's.
     desk.outbox.clear()
-    desk.route(Record.of(POINTER, PRESS, Desk.close_left(one) + 2, Desk.box_top(one) + 2))
+    var close = control(desk, 1, 3)
+    desk.route(Record.of(POINTER, PRESS, close[0], close[1]))
+    desk.route(Record.of(POINTER, RELEASE, close[0], close[1]))
     assert_equal(sent(desk, 1, CLOSE), 1)
-    # Drawn: the desktop, the focused window's frame in the accent, the others' in the shade, the
-    # windows' pixels, and the third window's title glyphs (solid) in the text's colour.
+    assert_equal(sent(desk, 1, POINTER), 0)
+    # Drawn: the desktop, the focused window's frame in the accent with its title and controls in
+    # the dark, the others' frames in the shade, the windows' pixels.
     for i in range(len(desk.windows)):
-        ref w = desk.windows[i]
-        var pixels = List[UInt32](length=w.width * w.height, fill=0xFF000000 | UInt32(w.id * 40))
-        desk.compositor.write_rows(w.image, 0, w.height, pixels.unsafe_ptr().as_imm())
-    var three = desk.find(4)
-    var glyphs = List[UInt8](length=(200 + 4) * 22, fill=255)
-    desk.compositor.write_mask(desk.windows[three].title_mask, glyphs.unsafe_ptr().as_imm())
+        var id = desk.windows[i].id
+        painted(desk, id, 0xFF000000 | UInt32(id * 40))
+    var one = desk.find(1)
+    var glyphs = List[UInt8](length=(200 + 2) * 24, fill=255)
+    desk.compositor.write_mask(desk.windows[one].title_mask, glyphs.unsafe_ptr().as_imm())
     var screen = List[UInt32](length=800 * 600, fill=0)
     _ = desk.draw()
     desk.compositor.read(Rect(0, 0, 800, 600), screen.unsafe_ptr(), 800)
-    assert_equal(screen[105 * 800 + 280], TEXT)
+    assert_equal(screen[50 * 800 + 80], DARK)  # Window one's title.
+    assert_equal(screen[51 * 800 + close[0] + 12], DARK)  # Its close control's X, at its middle.
+    assert_equal(screen[41 * 800 + desk.controls_left(desk.windows[one]) + 2], ACCENT)  # Beside a glyph.
     assert_equal(screen[500 * 800 + 700], DESKTOP)
-    assert_equal(screen[(62 - 1) * 800 + 41], ACCENT)
-    assert_equal(screen[(62 + 10) * 800 + 50], 0xFF000000 | 40)
-    assert_equal(screen[140 * 800 + 300], SHADE)
+    assert_equal(screen[63 * 800 + 41], ACCENT)
+    assert_equal(screen[74 * 800 + 50], 0xFF000000 | 40)
+    assert_equal(screen[140 * 800 + 304], SHADE)  # Window three's right border.
+    assert_equal(screen[80 * 800 + 250], SHADE)  # Window two's title bar, beside its close control's glyph.
     assert_equal(screen[10 * 800 + 10], 0xFF000000 | 120)  # The filler's pixels, at the top left.
     # Damage only: a row of the first window changed, drawn where damaged, then the whole screen
     # drawn again: the two equal.
@@ -124,6 +159,7 @@ def main() raises:
     desk.surfaced.clear()
     line(desk, String("ctl 3 ", desk.windows[desk.find(3)].width, " ", desk.windows[desk.find(3)].height, " 0 default 0 three"))
     assert_equal(desk.surfaced[0][1], 0)
+    _ = screen^
     # Workspaces: the next and the one before among those with windows, round from the last; the
     # first without any.
     var spaces = Desk(800, 600, files=False)
@@ -137,5 +173,201 @@ def main() raises:
     assert_equal(spaces.step(1), 1)
     assert_equal(spaces.step(-1), 3)
     assert_equal(spaces.empty(), 2)
+
+
+def controls() raises:
+    # The decorations follow the screen's scale: a title bar of 24 CSS pixels is 48 at twice.
+    var scaled = Desk(1600, 1200, files=False)
+    line(scaled, "new 1 200 100 0 default 0 one")
+    scaled.route(Record.of_resize(1600, 1200, 2000))
+    assert_equal(scaled.title, 48)
+    assert_equal(scaled.border, 2)
+    assert_equal(scaled.control, 56)
+    assert_equal(scaled.compositor.mask_sizes[scaled.windows[0].title_mask][1], 48)
+    assert_true(scaled.windows[0].relabel)
+    # Window: maximized over the screen, framed; again: where it was.
+    var desk = Desk(800, 600, files=False)
+    line(desk, "new 10 300 200 0 default 0 ten")
+    var before = desk.frame(desk.windows[0])
+    var window = control(desk, 10, 1)
+    pointer(desk, PRESS, window[0], window[1], 0)
+    pointer(desk, RELEASE, window[0], window[1], 0)
+    assert_true(desk.windows[0].maximized)
+    assert_equal(last(desk, 10, RESIZE).x, 798)
+    assert_equal(last(desk, 10, RESIZE).y, 574)
+    assert_equal(desk.windows[0].x, 1)
+    assert_equal(desk.windows[0].y, 25)
+    line(desk, "ctl 10 798 574 0 default 0 ten")
+    assert_equal(Desk.glyph(desk.windows[0], 1), 2)  # The restore glyph.
+    window = control(desk, 10, 1)
+    pointer(desk, PRESS, window[0], window[1], 0)
+    assert_false(desk.windows[0].maximized)
+    assert_equal(last(desk, 10, RESIZE).x, 300)
+    assert_equal(desk.windows[0].x, before.x + 1)
+    line(desk, "ctl 10 300 200 0 default 0 ten")
+    # Minimize: hidden and told so, the focus gone; shown again by its tab (show_window); its tab
+    # pressed while it is focused minimizes it.
+    line(desk, "new 11 300 200 0 default 0 eleven")
+    assert_equal(desk.focused, 11)
+    desk.outbox.clear()
+    var minimize = control(desk, 11, 0)
+    pointer(desk, PRESS, minimize[0], minimize[1], 0)
+    assert_true(desk.windows[desk.find(11)].minimized)
+    assert_equal(last(desk, 11, SHOWN).action, 0)
+    assert_equal(desk.focused, 10)
+    assert_equal(desk.window_at(minimize[0], minimize[1] + 40), 0)  # Window ten under it.
+    desk.show_window(11)
+    assert_false(desk.windows[desk.find(11)].minimized)
+    assert_equal(last(desk, 11, SHOWN).action, 1)
+    assert_equal(desk.focused, 11)
+    desk.show_window(11)
+    assert_true(desk.windows[desk.find(11)].minimized)
+    assert_equal(desk.flags(desk.windows[desk.find(11)]), "minimized")
+    # Fullscreen: bare over the screen; again: framed where it was.
+    desk.show_window(11)
+    var full = control(desk, 11, 2)
+    pointer(desk, PRESS, full[0], full[1], 0)
+    assert_true(desk.windows[desk.find(11)].full)
+    assert_equal(desk.flags(desk.windows[desk.find(11)]), "focused,full")
+    assert_equal(last(desk, 11, RESIZE).x, 800)
+    desk.toggle_full()
+    assert_false(desk.windows[desk.find(11)].full)
+    assert_equal(last(desk, 11, RESIZE).x, 300)
+    # A window larger than the screen opens maximized; restored, in the middle.
+    line(desk, "new 12 900 700 0 default 0 big")
+    assert_true(desk.windows[desk.find(12)].maximized)
+    assert_equal(last(desk, 12, RESIZE).x, 798)
+    assert_equal(desk.windows[desk.find(12)].restore.width, 533)
+
+
+def framed() raises:
+    # Windows framed: home is the desktop, full and at the bottom; a window that asks to fill opens
+    # framed in the middle, the next a title bar further; a press on home focuses it, under them.
+    var desk = Desk(800, 600, files=False)
+    desk.open_framed = True
+    desk.desktops = ["home"]
+    line(desk, "new 20 800 600 1 default 0 home")
+    line(desk, "new 21 640 400 1 default 0 terminal")
+    line(desk, "new 22 640 400 1 default 0 terminal")
+    assert_equal(desk.windows[0].id, 20)
+    assert_true(desk.windows[0].full and desk.windows[0].desktop)
+    assert_false(desk.windows[1].full)
+    assert_equal(last(desk, 21, RESIZE).x, 533 - 2)
+    assert_equal(last(desk, 21, RESIZE).y, 400 - 24 - 2)
+    assert_equal(desk.windows[1].x, 133 + 1)
+    assert_equal(desk.windows[2].x, 133 + 24 + 1)
+    pointer(desk, PRESS, 20, 580, 0)
+    assert_equal(desk.focused, 20)
+    assert_equal(desk.windows[0].id, 20)
+    assert_equal(desk.flags(desk.windows[0]), "focused,full,desktop")
+    # The desktop alone: the others minimized. A tab shows one again over it.
+    desk.show_window(22)
+    desk.show_desktop()
+    assert_true(desk.windows[1].minimized and desk.windows[2].minimized)
+    assert_equal(desk.focused, 20)
+    desk.show_window(21)
+    assert_equal(desk.focused, 21)
+    assert_false(desk.windows[desk.find(21)].minimized)
+    # A narrow screen: windows full, a workspace each as a phone's.
+    desk.route(Record.of_resize(400, 800, 1000))
+    assert_true(desk.narrow())
+    assert_false(desk.frames())
+    assert_true(desk.windows[desk.find(21)].full)
+
+
+def phone() raises -> Desk:
+    """A phone's desk: home on workspace 1, an application on 2, the shown one 1, each painted."""
+    var desk = Desk(400, 800, files=False)
+    desk.route(Record.of_resize(400, 800, 1000))
+    desk.desktops = ["home"]
+    desk.places.append((String("app"), 2))
+    line(desk, "new 20 400 800 1 default 0 home")
+    line(desk, "new 31 400 800 1 default 0 app")
+    painted(desk, 20, 0xFF0000AA)
+    painted(desk, 31, 0xFF00BB00)
+    assert_equal(desk.workspace, 1)
+    assert_equal(desk.workspaces()[1], 2)
+    return desk^
+
+
+def swipes() raises:
+    var desk = phone()
+    # A press is held until the pointer has a way: sideways, the swipe's; nothing reaches home.
+    desk.outbox.clear()
+    pointer(desk, PRESS, 300, 400, 1000)
+    pointer(desk, MOVE, 296, 402, 1008)  # Under SLOP: no way yet.
+    assert_equal(desk.slide, 0)
+    pointer(desk, MOVE, 290, 402, 1016)
+    assert_true(desk.swipe.sliding)
+    assert_equal(desk.slide, -10)
+    assert_equal(sent(desk, 20, POINTER), 0)
+    # It follows one to one: at the middle, half of each workspace.
+    pointer(desk, MOVE, 100, 400, 1100)
+    assert_equal(desk.slide, -200)
+    assert_equal(pixel(desk, 100, 400), 0xFF0000AA)
+    assert_equal(pixel(desk, 300, 400), 0xFF00BB00)
+    # Lifted past the middle and still: on to the neighbour, eased, shown at the settle's end.
+    pointer(desk, MOVE, 80, 400, 1200)
+    pointer(desk, RELEASE, 80, 400, 1400)
+    assert_true(desk.swipe.settling)
+    assert_equal(desk.swipe.end_slide, -400)
+    assert_equal(desk.swipe.length, 250)
+    desk.now = 1400 + 125
+    assert_true(desk.animate())
+    assert_true(desk.slide < -220 and desk.slide > -400)
+    desk.now = 1400 + 250
+    assert_false(desk.animate())
+    assert_equal(desk.workspace, 2)
+    assert_equal(desk.slide, 0)
+    assert_equal(desk.focused, 31)
+    assert_equal(pixel(desk, 200, 400), 0xFF00BB00)
+    # Back, short but flung: home again. A press during the settle ends it at once; its tap is the
+    # window's.
+    pointer(desk, PRESS, 100, 400, 2000)
+    pointer(desk, MOVE, 112, 400, 2016)
+    pointer(desk, MOVE, 160, 400, 2032)
+    pointer(desk, RELEASE, 170, 400, 2040)
+    assert_equal(desk.slide, 70)
+    assert_true(desk.swipe.settling)
+    assert_equal(desk.swipe.end_slide, 400)
+    desk.outbox.clear()
+    pointer(desk, PRESS, 200, 300, 2050)
+    assert_equal(desk.workspace, 1)
+    assert_equal(desk.slide, 0)
+    pointer(desk, RELEASE, 200, 300, 2060)
+    assert_equal(sent(desk, 20, POINTER), 2)
+    assert_equal(last(desk, 20, POINTER).action, RELEASE)
+    # A vertical drag is the window's: its press, then its moves.
+    desk.outbox.clear()
+    pointer(desk, PRESS, 200, 400, 3000)
+    pointer(desk, MOVE, 202, 420, 3016)
+    assert_false(desk.swipe.sliding)
+    assert_equal(sent(desk, 20, POINTER), 2)
+    assert_equal(desk.outbox[0].record.action, PRESS)
+    pointer(desk, RELEASE, 202, 440, 3032)
+    # Toward no workspace: a third as far, and back.
+    pointer(desk, PRESS, 100, 400, 4000)
+    pointer(desk, MOVE, 190, 400, 4016)
+    assert_equal(desk.slide, 30)
+    pointer(desk, RELEASE, 190, 400, 4100)
+    desk.now = 5000
+    _ = desk.animate()
+    assert_equal(desk.workspace, 1)
+    assert_equal(desk.slide, 0)
+    # Lifted before the middle, slowly: back where it was.
+    pointer(desk, PRESS, 300, 400, 6000)
+    pointer(desk, MOVE, 250, 400, 6016)
+    pointer(desk, MOVE, 240, 400, 6200)
+    pointer(desk, RELEASE, 240, 400, 6400)
+    assert_equal(desk.swipe.end_slide, 0)
+    desk.now = 7000
+    _ = desk.animate()
+    assert_equal(desk.workspace, 1)
+
+
+def main() raises:
+    windows()
+    controls()
+    framed()
+    swipes()
     print("desk: checks passed")
-    _ = screen^
