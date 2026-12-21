@@ -371,3 +371,24 @@ index 0b311c4..a49def1 100644
   and 1000 x 2600 by 1 (frame 1000 x 2304) trap; 393 x 760 by 3, 1179 x 2304 by 1 and the Pixel 7
   do not. An iPad in portrait (2732) and a large iPhone without Safari's toolbars are that tall.
   Not fixed (cher's, or input@0's surface record, which is not capped as the display's frame is).
+
+## 22 December 2026, 02:00: the spring past the top was never shown; the test's finger by the clock
+
+Stream A's run of scroll-browser.mjs in Firefox at load 20 read 193 for 204 after the flick to the
+top. The cause was home's, not the test's: home took a wanted top of -1 as "none", so every top
+above the page's (a pull past the top, and the spring back from it) went unshown. The page stopped
+where it last was below the top (11 pixels there) for the spring's 400 ms and then jumped to the
+top; the test's two reads 300 ms apart fell in that stop. "None" is now INT_MIN (`NO_SCROLL`), and a
+pull past the top shows the band (1.0 frames a display frame while pulling, where it showed none).
+
+The test changed with it:
+- the finger moves by the clock (a frame that comes late finds it further on, as a finger is), and
+  a flick lifts as it arrives, in the frame of its last move, as a finger lifts while moving;
+- the spring is tested by a pull past the top let go after drags held still (no glide), not by a
+  flick's glide, whose length depends on the frames the machine gives the flick;
+- the drag's margins hold with 24 runnable tasks on the 16 cores (Chrome then: 0.64 frames a
+  display frame, waits of 51 ms, the first frame in 21 ms): above 0.25, under 400 ms, under 250 ms.
+
+10 of 10 in Firefox and 10 of 10 in Chrome at load 23 to 28 (the catalog rebuild): drag in Chrome
+0.66 / 0.71 / 0.86 frames a display frame, waits 32 / 35 / 51 ms, first frame 10 / 20 / 21 ms; in
+Firefox 0.93 / 1 / 1.04, 18 / 28 / 32 ms, 2 / 4 / 16 ms. Every pull settled at the page's top.

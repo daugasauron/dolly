@@ -13,6 +13,7 @@
  * WIDTH HEIGHT) and its name, then a tab and why it failed where it did. Usage: home */
 #include <ctype.h>
 #include <errno.h>
+#include <limits.h>
 #include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
@@ -56,9 +57,11 @@ static int keys_seen; /* a key came: the hints name keys */
 static int sized; /* the screen's size is known, or was waited for: frames are drawn */
 static char facts[160];
 static scroller scroll; /* the page's scroll by a held pointer (scroll.h) */
-/* The page's top asked for and not yet shown (-1: none): one scroll is shown a frame of cher's, the
- * moves that come meanwhile added up; and whether cher still owes FRAME for the last one. */
-static int scroll_want = -1, frame_owed;
+/* The page's top asked for and not yet shown (NO_SCROLL: none; a pull past the top is below 0): one
+ * scroll is shown a frame of cher's, the moves that come meanwhile added up; and whether cher still
+ * owes FRAME for the last one. */
+enum { NO_SCROLL = INT_MIN };
+static int scroll_want = NO_SCROLL, frame_owed;
 static long long owed_since, facts_at;
 /* The one fetch at a time: amy's pid and its output. */
 static pid_t fetch_pid;
@@ -678,8 +681,8 @@ int main(void) {
     struct pollfd ready[3] = {{.fd = frame.window.events, .events = POLLIN}, {.fd = fetch_fd, .events = POLLIN}, {.fd = links_fd, .events = POLLIN}};
     /* The first frame waits a moment for the screen's size and scale, which cher sends a full
      * window; once it is shown the icons are read, one a turn, while nothing else asks. */
-    const int scrolling = scroll_want >= 0 || scroll.down || wait >= 0;
-    const int polled = poll(ready, 3, !sized ? 100 : scroll_want >= 0 ? (frame_owed ? 4 : 0) : icons_read < tile_count && !scrolling ? 0 : wait >= 0 && wait < 250 ? wait : 250);
+    const int scrolling = scroll_want != NO_SCROLL || scroll.down || wait >= 0;
+    const int polled = poll(ready, 3, !sized ? 100 : scroll_want != NO_SCROLL ? (frame_owed ? 4 : 0) : icons_read < tile_count && !scrolling ? 0 : wait >= 0 && wait < 250 ? wait : 250);
     if (!sized && polled <= 0) sized = 1, ui_resize(&frame, frame.width, frame.height), draw();
     if (sized && polled <= 0 && !scrolling) read_icon();
     if (ready[1].revents) {
@@ -696,9 +699,9 @@ int main(void) {
     /* What the scroll does by itself (after a finger lifts): its turn. */
     if (sized && scroll_step(&scroll, (int)frame.rows - (int)frame.height, now_ms(), &wait)) scroll_want = scroll.top;
     /* The scroll asked for, once cher has shown the last (FRAME), or 50 ms on where it says nothing. */
-    if (scroll_want >= 0 && (!frame_owed || now_ms() - owed_since > 50)) {
+    if (scroll_want != NO_SCROLL && (!frame_owed || now_ms() - owed_since > 50)) {
       scroll_to(scroll_want);
-      scroll_want = -1, frame_owed = 1, owed_since = now_ms();
+      scroll_want = NO_SCROLL, frame_owed = 1, owed_since = now_ms();
     }
     /* Nothing is drawn under an application that has the page: cher then has nothing to show. The
      * facts once a second: each read is the kernel's, which a scroll's turns should not wait for. */
@@ -731,7 +734,7 @@ int main(void) {
       } else if (record->type == DOLLY_ARETHA_SCROLL) {
         /* Lines and pages as so many pixels; a pixel's are thousandths. */
         const int unit = record->action == 0 ? 1 : record->action == 1 ? px(40) : (int)frame.height;
-        scroll_want = page_top((scroll_want >= 0 ? scroll_want : frame.scroll) + (int)((long long)record->y * unit / 1000));
+        scroll_want = page_top((scroll_want != NO_SCROLL ? scroll_want : frame.scroll) + (int)((long long)record->y * unit / 1000));
       } else if (record->type == DOLLY_ARETHA_POINTER && record->action == DOLLY_ARETHA_PRESS) {
         pressed = tile_at(record->x, record->y);
         scroll.slack = px(6), scroll.unit = (int)frame.scale;
