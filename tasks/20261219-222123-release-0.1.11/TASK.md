@@ -273,7 +273,7 @@ the showcase), deployed list 428d57f2b02a675d; served on 9045 and 4873 and the L
 fallback: its publish files go to work/rc0111/fallback-21g (stability-verify), and its tag would be
 7d4f98653 with the steps in work/night-2026-12-09/rc0111-chain12.log.
 
-00:05 (22 Dec): the batch on the new kernel passed its first run (poll-packet, touch, drain-input,
+00:03 (22 Dec): the batch on the new kernel passed its first run (poll-packet, touch, drain-input,
 c-window, core); the 10x loop runs. Codex: 365 of the 370 catalog snapshots still bore the old
 runtime build ID, and inspectSnapshot compared only the image build ID, so the round would have
 reused old-kernel builds (system-build, core, kernel and ps among them). The owner (to Codex): "When
