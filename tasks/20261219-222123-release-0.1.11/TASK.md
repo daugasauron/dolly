@@ -155,3 +155,13 @@ the fix, custom-session 10x alone, then the round and its verdict; rc0111-chain9
 gpu 12:32, 55 min, 0 failed). round/21 merged into main (d60369363); fix/webkit-memory,
 fix/godot-quit, fix/npm-display and fix/custom-session-terminal are in main. rc0111-chain9 now
 packages (domain list), runs release-checklist.sh and serves 9045 and 4873.
+
+12:45: rc0111-chain9 packaged the candidate (release dc90e5d0, domain list), then
+release-checklist.sh ended in step 2 with no message: a PEM header with no body between its lines
+(Ladybird's or mbedtls's parser string table) made the body's grep -v exit 1, which set -euo
+pipefail turned into an exit. Fixed on main: 73d8a3c6b, then 940f24610 (sed in place of grep, so
+a grep error is not hidden either; Codex's review, three controls). The round's tree keeps its
+commit (a commit there voids the verdict): rc0111-chain10 runs main's checklist at 940f24610
+(sha256 ec2307846b96816d...), a copy whose project_dir is the round's tree, against 1dc5e597f
+and the same releases, then serves 9045 and 4873. The tag's commit holds the old checklist; the
+release ships no checklist (it is not in npm or the site).
