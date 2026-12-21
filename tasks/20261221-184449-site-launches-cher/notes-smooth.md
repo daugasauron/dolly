@@ -93,3 +93,56 @@ gets pointer drags: how mojo-terminal and whitney's lists treat a drag is not re
 
 Not asked for yet, nothing measured. The candidates the reading points to: a frame shared without
 copies between a window and its manager, and the 1 MiB request limit for frame-sized writes.
+
+## 21 December 2026, 22:40: stream C, written while the machine is quiet (not built)
+
+Merged feature/landing (176e7f27a) into this branch first.
+
+### scroll.c (mine): what it does
+
+- 1:1: from the move past the slack on, the page's top is the press's top plus the pointer's
+  distance from the press: the content stays under the finger, no lag of the slack.
+- Velocity at the lift: the least squares line through the moves of the last 100 ms (at least 20
+  ms of them where there are), by home's clock at reading (records carry no time); none when the
+  last move is 80 ms old (a finger held still, then lifted).
+- Glide: iOS's normal deceleration, 0.998 a millisecond, as a function of time (not per step), so
+  a late frame shows where the page is by then; starts above 50 CSS px/s, stops under 8 CSS px/s,
+  at most 8 CSS px/ms. `scroll_step` asks for its next turn in 16 ms; home shows one per FRAME.
+- Ends: a pull past an end moves the page a third of the finger; let go there, or a glide that
+  crosses an end (at the moment it crossed, computed), springs back, critically damped at 0.02/ms
+  (settled in about 400 ms).
+- A press during a glide or spring stops it and its release is no tap. A pointer move with nothing
+  held stops a glide too: that is how a finger set down reaches home (input.mjs below); the press
+  the page sends at that finger's lift (a tap) is no tap when it comes at the same y within 1 s.
+- Checked natively (gcc, a simulation in scratch): flick of 30 px a frame, 1.88 px/ms, glides 929
+  px in 2.6 s; held then lifted: no glide; flick into the top: 43 px past, settled in 400 ms;
+  pulled 300 past: shows 100, back in 340 ms; a finger during a glide stops it, its tap is none.
+
+### input.mjs (mine)
+
+Under a lease the page sent nothing at a finger's touch-down: a tap's press came at the lift, so a
+glide could only stop when the finger lifted. Now the pointer comes where the finger lands at
+once, as a move with no button (`fingerDown`); buttons as before. Checked against the tests that
+read pointer records under a lease: phone.c ignores moves; touch@0 takes fingers before input@0.
+
+### Needed in stream A's files (home.c, ui.c): for the coordinator
+
+Applied in this tree, uncommitted, to build and measure; the diff is
+`git diff -- demos/landing/home.c demos/landing/ui.c` in work/landing-smooth (copied below at the
+checkpoint). What it does:
+1. A pull past an end is shown: `scroll_to` allows half a window past either end; `ui_show`
+   writes the window whole from a scratch buffer with the background past the page
+   (`show_pulled`); the keys and the wheel stay within the page (`page_top`).
+2. No 4 ms sleep before each scroll frame: once FRAME has come, poll's timeout is 0, not 4.
+3. No icon decoded while a scroll is held, gliding or waiting for its frame.
+4. `scroll.slack = px(6)` (the page already withholds 10 CSS px of a finger; 6 leaves a mouse
+   click's jitter a tap and crosses on the first move a finger sends) and `scroll.unit`, the scale.
+
+### Read, to measure first
+
+libc writes in 16 KiB packets (`IO_CHUNK`, libc/musl/src/dolly/files.c): home's `ui_show` of a
+scroll writes the whole window with one pwrite, which is 580 system calls for a Pixel 7's 1082 x
+2084 window (9 MB), each a round trip to the runtime Worker. Reads go in 1 MiB packets (cher reads
+the window in 9 calls), and display@0's present in 1 MiB packets (10 calls a frame). If the trace
+shows the 580 calls as the cost, the program-side remedy is a write of 1 MiB packets by the
+process call itself (as libdolly-display's present does), and the core's is libc's packet size.
