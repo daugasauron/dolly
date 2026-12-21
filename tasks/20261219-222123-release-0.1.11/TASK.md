@@ -377,3 +377,16 @@ Firefox and WebKit. Before: 15 of 20 installs and 3 of 10 boots failed. Not trie
 fix/stability now: the stability batch, ae05d6f53 (kernel change rebuilds every image), the
 packages@0 EOF fix, cher's fit, the 1 MiB feeds, room.mjs removed and ROOM zero. test:source runs
 on the merged tree before the morning round (work/stability has no dist).
+
+02:25: all three landing streams finished (A's final report recorded above; B: cher's fit and the
+title bar and swipe, cher-browser 10/10 in Chromium; C: the scroll, the iPhone's install and boot
+fixes). Queued for the morning, unit final-round (work/night-2026-12-09/final-round.sh), after
+stability-verify3 passes:
+1. Merge fix/stability (the EOF fix, cher's fit, the 1 MiB feeds, room.mjs removed, ROOM zero) and
+   feature/landing (99e70de06) into round/21. A dry run in a scratch worktree: fix/stability merges
+   cleanly; feature/landing conflicts in 11 recipes, every hunk pinned digests only (kept
+   round/21's; the seed stage pins again); a hunk beyond digests aborts the merge.
+2. round.sh seed..compiler (the landing's, tina's and the merged recipes' images; JOBS=5).
+3. The tests not yet run 10x: test:source once (work/stability has no dist), cher-browser in
+   Firefox 10x (:149), landing-gpu-browser 10x with its phone case (:148, after the Craft rebuild).
+4. round.sh lint..gpu, then the verdict. The candidate chain after it, by hand.
