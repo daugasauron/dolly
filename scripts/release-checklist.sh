@@ -180,7 +180,8 @@ ${seed_checks}   bash scripts/publish-npm.sh ${npm_dir}    (in a terminal: npm s
    node scripts/published-version.mjs boot https://daugasauron.com ${versions}
    node scripts/published-version.mjs verify ${site} ${deployment} ${version}
 8  mv ${deployment}/${version} ${archive}/ && rm -rf ${deployment}
-   Then its showcase, recorded on ${site}/${version}/ and committed to sites/slopshare.dev/agents/:
+   Then its showcase, recorded on ${site}/${version}/: the page, posters and videos.sha256 committed to
+   sites/slopshare.dev/agents/, the videos uploaded (scripts/fetch-showcase-videos.sh):
    bash scripts/package-pages.sh ${releases} slopshare.dev && bash scripts/release-checklist.sh --showcase ${releases} ${archive}
    After it, or with no showcase now, the next version: DOLLY_VERSION in page/version.mjs.
 COMMANDS
