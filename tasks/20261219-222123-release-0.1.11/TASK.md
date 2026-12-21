@@ -272,3 +272,15 @@ it: this candidate is the fallback for the final stability round (fix/stability)
 the showcase), deployed list 428d57f2b02a675d; served on 9045 and 4873 and the LAN. It is the
 fallback: its publish files go to work/rc0111/fallback-21g (stability-verify), and its tag would be
 7d4f98653 with the steps in work/night-2026-12-09/rc0111-chain12.log.
+
+00:05 (22 Dec): the batch on the new kernel passed its first run (poll-packet, touch, drain-input,
+c-window, core); the 10x loop runs. Codex: 365 of the 370 catalog snapshots still bore the old
+runtime build ID, and inspectSnapshot compared only the image build ID, so the round would have
+reused old-kernel builds (system-build, core, kernel and ps among them). The owner (to Codex): "When
+the kernel changes all images should rebuild, theres no way around that in my opinion." Fixed at the
+cause: ae05d6f53 (fix/stability) makes a kernel change rebuild every image (docs/development.md
+says so). stability-verify3 (work/night-2026-12-09): the kernel's other users once, the pins
+committed, ae05d6f53 merged, then round.sh seed..compiler rebuilding all 370 at DOLLY_IMAGE_JOBS=4
+nice 10 (about 6.5 h on a quiet machine; a guard stops it under 6 GB free: the rebuild breaks about
+21 GB of links other trees hold) and a check that every catalog snapshot carries the new runtime
+build ID. The landing joins after 06:00 if verified; the round's suites and gpu then run quiet.
