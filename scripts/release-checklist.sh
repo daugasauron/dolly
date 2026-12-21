@@ -96,7 +96,7 @@ for snapshot in dist/dolly-*-system.snapshot; do
     # A key has a body of base64 between its lines (after an encrypted one's "Name: value" headers);
     # a PEM parser's string table holds the two lines with nothing between (Ladybird's LibCrypto,
     # mbedtls's pk_internal.h).
-    body="$(block | sed '1d;$d' | tr -d '\000' | { /usr/bin/grep -a -v -e ':' -e '^[[:space:]]*$' || true; } | tr -d '\n\r')"
+    body="$(block | sed '1d;$d' | tr -d '\000' | sed '/:/d; /^[[:space:]]*$/d' | tr -d '\n\r')"
     [[ "${body}" =~ ^[A-Za-z0-9+/=]{64,}$ ]] || continue
     digest="$(block | sha256sum | cut -c1-64)"
     /usr/bin/grep -q "^${digest} " config/public-test-keys.txt ||
