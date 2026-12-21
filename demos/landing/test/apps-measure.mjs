@@ -8,6 +8,7 @@
 // line of JSON a tile as it goes, then a Markdown table.
 // Usage: DISPLAY=:N node demos/landing/test/apps-measure.mjs [desktop|phone ...] [NAME ...]
 import { writeFileSync } from "node:fs";
+import { loadavg } from "node:os";
 import { devices } from "playwright-core";
 import { delay, demoTest } from "../../browser.mjs";
 import { phone } from "../../../test/browser.mjs";
@@ -32,7 +33,7 @@ async function catalog(page) {
   for (const line of apps.split("\n")) {
     const [package_, install, megabytes, kind, command] = line.split("|").map(field => field?.trim());
     if (!command || !names.has(package_)) continue;
-    const how = kind === "page" ? "page" : / run x /.test(` ${command} `) ? "X" : / run (term|shell)\b/.test(` ${command}`) ? "terminal" : "native";
+    const how = kind === "page" ? "page" : /\/run x /.test(command) ? "X" : /\/run (term|shell)\b/.test(command) ? "terminal" : "native";
     tiles.push({ package: package_, name: names.get(package_), install, megabytes: Number(megabytes), kind, command, how });
   }
   return tiles;
@@ -84,17 +85,23 @@ async function openOnce(page, box, tile, fingers, server, timeout) {
   const before = await look(page), seen = new Set(before.windows.map(({ id }) => id));
   const drawn = await page.evaluate(() => __dolly.gpu?.stats?.frames ?? 0), bytes = fetched(server).all, asked = Date.now();
   await openTile(page, box, tile.name, fingers);
+  // A program that takes the page and draws it on the CPU shows as the display's frames, counted
+  // from its tile's open (home draws its fetch before).
+  const sequence = () => page.evaluate(() => Number(document.documentElement.dataset.frameSequence));
+  let opened;
   const shown = await until(`${tile.name} shown`, async () => {
     if (await page.evaluate(drawn => !!__dolly.gpu?.active && (__dolly.gpu.stats?.frames ?? 0) > drawn + 2, drawn)) return { by: "gpu@0" };
     const { tiles, windows } = await look(page);
     if (tiles[tile.name]?.state === "failed") return { failed: tiles[tile.name].why || "failed" };
     const window = windows.find(({ id, title }) => !seen.has(id) && !["home", "bar"].includes(title));
-    return window && { by: "window", title: window.title };
+    if (window) return { by: "window", title: window.title };
+    if (tile.how === "page" && tiles[tile.name]?.state === "open") opened ??= await sequence();
+    return opened !== undefined && await sequence() > opened + 10 && { by: "display@0" };
   }, timeout).catch(async error => ({ failed: `${error.message}; ${JSON.stringify((await look(page).catch(() => ({ tiles: {} }))).tiles[tile.name])}` }));
   if (shown.failed) return { ...shown, seconds: seconds(Date.now() - asked) };
   // An X client's window on its server; a terminal's program running.
   const program = tile.how === "terminal" && tile.command.match(/ term (\S+)/)?.[1];
-  const ready = tile.how === "X" ? () => shell(page, "DISPLAY=:1 xdotool search --onlyvisible --name . 2> /dev/null").then(({ output }) => output.trim())
+  const ready = tile.how === "X" ? () => shell(page, "for socket in /tmp/.X11-unix/X*; do DISPLAY=:${socket##*X} xdotool search --onlyvisible --class . 2> /dev/null; done").then(({ output }) => output.trim())
     : program && program !== "slop" ? () => tileProcesses(page).then(({ under, lines }) =>
       // The program itself, or an interpreter running it: not the commands that start it.
       lines.some(process => under.includes(process.pid) && process.argv[1] !== "-c" && !process.argv.includes("/usr/share/landing/run") &&
@@ -104,7 +111,8 @@ async function openOnce(page, box, tile, fingers, server, timeout) {
     const known = await until(`${tile.name}'s program`, ready, 120_000).then(() => true, () => false);
     if (!known) shown.note = tile.how === "X" ? "no X client window" : `${program} never ran`;
   }
-  return { ...shown, seconds: seconds(Date.now() - asked), fetched: mebibytes(fetched(server).all - bytes) };
+  // The host's 1-minute load beside the time: a number taken under load is a bound, not the rule.
+  return { ...shown, seconds: seconds(Date.now() - asked), fetched: mebibytes(fetched(server).all - bytes), load: loadavg()[0].toFixed(1) };
 }
 
 const results = [];
@@ -158,8 +166,8 @@ await demoTest("the landing's tiles, measured", { image: "landing", webgpu: "win
 const row = (tile, device) => results.find(result => result.name === tile && result.device === device);
 const opens = result => !result ? "" : result.skipped ? "not measured" : result.error ? `no: ${result.error}`
   : result.first?.failed ? `no: ${result.first.failed}` : result.first?.note ? `partly: ${result.first.note}` : "yes";
-const firstOpen = result => result?.first && !result.first.failed ? `${result.first.seconds} s, ${result.first.fetched} MiB` : "";
-const secondOpen = result => result?.second && !result.second.failed ? `${result.second.seconds} s` : result?.second?.failed ? `no: ${result.second.failed}` : "";
+const firstOpen = result => result?.first && !result.first.failed ? `${result.first.seconds} s, ${result.first.fetched} MiB (load ${result.first.load})` : "";
+const secondOpen = result => result?.second && !result.second.failed ? `${result.second.seconds} s (load ${result.second.load})` : result?.second?.failed ? `no: ${result.second.failed}` : "";
 const table = ["| Tile | How it runs | Opens on PC | Opens on phone | First open, PC | Second open, PC | First open, phone | Second open, phone | Shown as |",
   "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"];
 for (const name of [...new Set(results.map(result => result.name))]) {

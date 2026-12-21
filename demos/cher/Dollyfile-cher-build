@@ -27,7 +27,7 @@ REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/cher/source.tar 2225efec9bbee492b315c1c8d0cead7bd17dae3063d96439f4a5aedb1c027446 /tmp/cher.tar
+SOURCE /dist/static/cher/source.tar df87a8716755f8b77efd0e63c049d014b2ef68983b5de258388859cba6a097d7 /tmp/cher.tar
 SLOP tar -xf /tmp/cher.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/cher/stb_truetype.h
 SLOP CWD /tmp/cher cc -O2 -c text.c -o text.o
@@ -56,16 +56,18 @@ FILE /usr/share/man/cat1/cher.1
     cher [COMMAND]: a desktop's window manager over its window space (DOLLY_WINDOWS, else /dev/win).
     COMMAND, given, is started by the shell as cher's child: what it runs may take the page over
     cher and gives it back as it ends. It
-    places the windows there on workspaces, each fullscreen or a window, composes the shown one's on
-    the display and routes keys to the focused window and the pointer to the window under it. Its keys
-    and settings (places, the back key, the keys panel's side and text size, the bar's place) are in
-    ~/.config/cher/keys (/home/dolly's at first), whose comments say how; its leader's r reads them
-    again, and after its leader a panel shows the keys that may follow. On a phone the fingers
-    reach the same keys: a swipe up from the bottom edge (or the page's keys button) shows the
-    panel as tiles, a tap types a tile's key, a swipe to the right goes back. Every command is a key's:
-    a program sends one by writing it (`fullscreen`, `workspace 3`) to /tmp/cher/command and SIGUSR1
-    to the process in /tmp/cher/pid. Its state is /tmp/cher/state (workspaces, shown, fps). It
-    runs until SIGTERM ends it.
+    places the windows there on workspaces, each fullscreen or a window (its title bar's controls:
+    minimize, maximize, fullscreen, close), composes the shown one's on the display and routes keys
+    to the focused window and the pointer to the window under it. Its keys and settings (places,
+    popups, the desktop, windows full or framed, the back key, the keys panel's side and text size,
+    the bar's place) are in ~/.config/cher/keys (/home/dolly's at first), whose comments say how; its
+    leader's r reads them again, and after its leader a panel shows the keys that may follow. On a
+    phone the fingers reach the same keys: a swipe up from the bottom edge (or the page's keys button)
+    shows the panel as tiles, a tap types a tile's key, a swipe to the right goes back; elsewhere a
+    sideways swipe moves between the workspaces. Every command is a key's: a program sends one by
+    writing it (`fullscreen`, `workspace 3`, `window ID`, `desktop`) to /tmp/cher/command and SIGUSR1
+    to the process in /tmp/cher/pid. Its state is /tmp/cher/state (workspaces, shown, windows framed
+    or full, a line for each window, fps). It runs until SIGTERM ends it.
 FILE /usr/share/man/cat1/phone-shell.1
     phone-shell [-home TITLE]: a phone's window manager over its window space (DOLLY_WINDOWS,
     else /dev/win). One window is shown at a time, the window titled TITLE when none other is;

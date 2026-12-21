@@ -6,10 +6,16 @@ records it sends to windows in `outbox` and the pointer's shape in `cursor`. It 
 aretha's compositor, which holds the windows' pixels and titles: a list of draws and the damage,
 only what changed. A window is full (the screen beside the bar, without decorations, the top one
 shown) from its asking to fill (`fill 1`), or from its opening on a phone's narrow screen, until
-toggled (`toggle_full`). The others are windows,
-framed, a title bar each, placed by `align` or dragged. Each window is on a workspace, and only the shown workspace's windows are drawn (a switch draws the others' last
-frames at once, nothing redrawn); the window titled `bar` is on every one, across the top or the
-bottom. It only manages windows.
+toggled (`toggle_full`); with `windows framed` one that asks to fill opens as a window on a wide
+screen. The others are windows, framed, a title bar each with its controls at the right (minimize,
+window, fullscreen, close), placed by `align` or dragged, maximized (the screen beside the bar,
+framed) or minimized (hidden until shown again, `show_window`). A desktop window (`desktop TITLE`)
+is full and under every other window of its workspace. Each window is on a workspace, and only the
+shown workspace's windows are drawn (a switch draws the others' last frames at once, nothing
+redrawn); the window titled `bar` is on every one, across the top or the bottom. On a narrow screen
+a sideways drag is a swipe between workspaces: the shown one and its neighbour follow the pointer,
+and the lift settles on one of them. Sizes are CSS pixels times the screen's scale. It only manages
+windows.
 """
 
 from aretha import Compositor, Draw, Rect
@@ -17,10 +23,25 @@ from tina import CAPTURE, CAPTURED, CLOSE, DAMAGE, FOCUS, GONE, KEY, MOTION, NEW
 from tina import TEXT as TEXT_RECORD
 from tina import space as program_space
 
-comptime TITLE = 22
-comptime BORDER = 2
-comptime BOX = 14
+# Decorations, in CSS pixels: a title bar, a border, and the controls at the bar's right end, each a
+# cell CONTROL wide with a glyph GLYPH square in its middle.
+comptime TITLE = 24
+comptime BORDER = 1
+comptime CONTROL = 28
+comptime GLYPH = 10
+comptime CONTROLS = 4  # Minimize, window (maximize or restore), fullscreen, close.
+comptime GLYPHS = 5  # The glyphs' mask: minimize, window, restore, fullscreen, close.
 comptime NARROW = 700  # A screen narrower, in CSS pixels, is a phone's: each window is the screen.
+# A swipe: a held pointer moved SLOP CSS pixels has a direction, sideways a swipe's; at the lift its
+# speed over its last SAMPLE_MS of moves (none if it had not moved for STILL_MS), past FLING CSS
+# pixels a second toward a neighbour, goes there, else the nearer one is shown; the settle takes
+# SETTLE_MS at most, SETTLE_MIN_MS at least.
+comptime SLOP = 8
+comptime SAMPLE_MS = 100
+comptime STILL_MS = 40
+comptime FLING = 400
+comptime SETTLE_MS = 250
+comptime SETTLE_MIN_MS = 120
 
 # The terminal's colours as RGBA words, red in the low byte.
 comptime DESKTOP: UInt32 = 0xFF1C1C1C
@@ -44,12 +65,118 @@ struct Window(Copyable, Movable):
     var title: String
     var image: Int  # Its pixels in the compositor.
     var surface: UInt64  # Its surface, which its image is; 0 for its frame file.
-    var title_mask: Int  # Its title's glyphs over its bar, (width + 2 * BORDER) by TITLE.
+    var title_mask: Int  # Its title's glyphs over its bar, (width + 2 * border) by the bar's height.
     var relabel: Bool  # The files' side draws the glyphs again (text.c).
     var drawn: Bool  # It drew: told FRAME, to draw its next, once that is on the screen.
     var workspace: Int  # 0: every one (the bar).
     var placed: Bool  # Its title has been seen: it was put on its workspace.
     var popup: Bool  # A launcher's: centred over the others at its own size, unframed.
+    var minimized: Bool  # Hidden until shown again.
+    var maximized: Bool  # Framed over the screen beside the bar.
+    var restore: Rect  # Its frame before it was maximized or made full; empty: none.
+    var desktop: Bool  # Full, under every other window of its workspace, never raised.
+
+
+def _block(mut coverage: List[UInt8], stride: Int, x: Int, y: Int, width: Int, height: Int):
+    for row in range(y, y + height):
+        for column in range(x, x + width):
+            coverage[row * stride + column] = 255
+
+
+def _outline(mut coverage: List[UInt8], stride: Int, x: Int, y: Int, side: Int, line: Int):
+    """A square's edges, `line` thick."""
+    _block(coverage, stride, x, y, side, line)
+    _block(coverage, stride, x, y + side - line, side, line)
+    _block(coverage, stride, x, y, line, side)
+    _block(coverage, stride, x + side - line, y, line, side)
+
+
+def control_glyphs(control: Int, title: Int, size: Int, line: Int) -> List[UInt8]:
+    """The controls' glyphs as coverage, side by side, each in a cell `control` wide and `title`
+    tall, `size` square in its middle, its lines `line` thick: minimize (a line), window (a square),
+    restore (two), fullscreen (four corners) and close (an X)."""
+    var stride = GLYPHS * control
+    var coverage = List[UInt8](length=stride * title, fill=0)
+    var left = (control - size) // 2
+    var top = (title - size) // 2
+    _block(coverage, stride, left, top + (size - line) // 2, size, line)
+    _outline(coverage, stride, control + left, top, size, line)
+    # Restore: a square in front, and the edges of one behind it, up and to the right, that show.
+    var x = 2 * control + left
+    var offset = size // 3
+    var front = size - offset
+    _outline(coverage, stride, x, top + offset, front, line)
+    _block(coverage, stride, x + offset, top, front, line)
+    _block(coverage, stride, x + size - line, top, line, front)
+    _block(coverage, stride, x + offset, top, line, offset)
+    _block(coverage, stride, x + front, top + front - line, offset, line)
+    # Fullscreen: four corners, an arm along each edge from each.
+    x = 3 * control + left
+    var arm = size // 3
+    for corner in range(4):
+        var right = corner % 2
+        var bottom = corner // 2
+        _block(coverage, stride, x + (size - arm) * right, top + (size - line) * bottom, arm, line)
+        _block(coverage, stride, x + (size - line) * right, top + (size - arm) * bottom, line, arm)
+    # Close: two diagonals, their edges' pixels covered as far as the line reaches them.
+    x = 4 * control + left
+    var half = Float64(line) / 2.0
+    for row in range(size):
+        for column in range(size):
+            var cx = Float64(column) + 0.5
+            var cy = Float64(row) + 0.5
+            var away = min(abs(cx - cy), abs(cx + cy - Float64(size))) * 0.7071067811865476
+            var covered = min(max(half + 0.5 - away, 0.0), 1.0)
+            coverage[(top + row) * stride + x + column] = UInt8(Int(covered * 255.0))
+    return coverage^
+
+
+struct Swipe(Movable):
+    """A narrow screen's swipe between workspaces: the press held until its first move says which way
+    it goes, the slide that follows the pointer sideways, and the settle after the lift."""
+
+    var holding: Bool  # A press held back: sideways it is the swipe's, else the window's after all.
+    var held: Record
+    var sliding: Bool
+    var x: Int  # The press's point.
+    var y: Int
+    var samples: List[Tuple[Int, Int]]  # The moves' times (ms) and x, the last SAMPLE_MS of them.
+    var settling: Bool
+    var start: Int  # When the settle began (ms) and how long it takes,
+    var length: Int
+    var start_slide: Int  # from where to where it slides,
+    var end_slide: Int
+    var workspace: Int  # and the workspace shown at its end (0: the same).
+
+    def __init__(out self):
+        self.holding = False
+        self.held = Record.of(0)
+        self.sliding = False
+        self.x = 0
+        self.y = 0
+        self.samples = List[Tuple[Int, Int]]()
+        self.settling = False
+        self.start = 0
+        self.length = 0
+        self.start_slide = 0
+        self.end_slide = 0
+        self.workspace = 0
+
+    def sample(mut self, now: Int, x: Int):
+        self.samples.append((now, x))
+        while len(self.samples) > 1 and now - self.samples[0][0] > SAMPLE_MS:
+            _ = self.samples.pop(0)
+
+    def speed(self, now: Int) -> Int:
+        """The pointer's speed sideways over its last moves, in pixels a second; none where it has not
+        moved for STILL_MS by now."""
+        var count = len(self.samples)
+        if count < 2 or now - self.samples[count - 1][0] > STILL_MS:
+            return 0
+        var ms = self.samples[count - 1][0] - self.samples[0][0]
+        if ms <= 0:
+            return 0
+        return (self.samples[count - 1][1] - self.samples[0][1]) * 1000 // ms
 
 
 struct Desk(Movable):
@@ -60,9 +187,14 @@ struct Desk(Movable):
     var dragged: UInt64
     var drag_x: Int
     var drag_y: Int
+    var eaten: Bool  # The pointer's press was on a control: its moves and its release are cher's too.
     var width: Int
     var height: Int
     var scale: UInt32  # The screen's, in thousandths: 0 until the page says.
+    var title: Int  # The decorations in the screen's pixels: a title bar's height, a border's width,
+    var border: Int
+    var control: Int  # a control's width,
+    var glyphs: Int  # and the controls' glyphs (control_glyphs) as a mask; -1 until a frame draws them.
     var cursor: String  # The pointer's shape: its window's, over a window's pixels.
     var outbox: List[Sent]
     var framed: List[UInt64]  # Windows drawn into the screen's last frame: told FRAME once it is shown.
@@ -75,9 +207,11 @@ struct Desk(Movable):
     var workspace: Int  # The one shown, from 1.
     var places: List[Tuple[String, Int]]  # A title's start, the workspace its first window opens on.
     var popups: List[String]  # Titles' starts whose windows are popups.
+    var desktops: List[String]  # Titles' starts whose windows are desktops.
     var bar: Int  # The bar's height, 0 without one.
     var bar_bottom: Bool  # The bar across the bottom, not the top.
     var open_full: Bool  # Each window opens full, as on a phone (the keys file's `windows full`).
+    var open_framed: Bool  # One that asks to fill opens framed on a wide screen (`windows framed`).
     var panel: Int  # The keys panel's mask of its descriptions, -1 without one.
     var panel_keys: Int  # Its mask of its keys, drawn in the accent.
     var panel_width: Int
@@ -88,6 +222,9 @@ struct Desk(Movable):
     var panel_touch: Bool  # The panel for fingers: a band of tiles at the bottom (titles.mojo, touch_panel).
     var panel_shown: Rect  # Where it was shown: what goes when it does.
     var panel_tiles: List[Rect]  # Its tiles, raised.
+    var now: Int  # The caller's clock in milliseconds, for a swipe: set before `route` and `animate`.
+    var swipe: Swipe
+    var slide: Int  # How far the shown workspace is moved sideways by a swipe, its neighbour beside it.
 
     def __init__(out self, width: Int, height: Int, files: Bool = True, space: String = ""):
         self.windows = List[Window]()
@@ -97,9 +234,14 @@ struct Desk(Movable):
         self.dragged = 0
         self.drag_x = 0
         self.drag_y = 0
+        self.eaten = False
         self.width = width
         self.height = height
         self.scale = 0
+        self.title = TITLE
+        self.border = BORDER
+        self.control = CONTROL
+        self.glyphs = -1
         self.cursor = "default"
         self.outbox = List[Sent]()
         self.framed = List[UInt64]()
@@ -111,9 +253,11 @@ struct Desk(Movable):
         self.workspace = 1
         self.places = List[Tuple[String, Int]]()
         self.popups = List[String]()
+        self.desktops = List[String]()
         self.bar = 0
         self.bar_bottom = False
         self.open_full = False
+        self.open_framed = False
         self.panel = -1
         self.panel_keys = -1
         self.panel_width = 0
@@ -124,9 +268,16 @@ struct Desk(Movable):
         self.panel_touch = False
         self.panel_shown = Rect(0, 0, 0, 0)
         self.panel_tiles = List[Rect]()
+        self.now = 0
+        self.swipe = Swipe()
+        self.slide = 0
 
     def dirty(self) -> Bool:
         return len(self.damage) != 0
+
+    def css(self, pixels: Int) -> Int:
+        """CSS pixels as the screen's: a phone's are two or three of them (the page's scale)."""
+        return pixels * (Int(self.scale) if self.scale > 0 else 1000) // 1000
 
     def find(self, id: UInt64) -> Int:
         """The window's place bottom to top, or -1."""
@@ -146,18 +297,22 @@ struct Desk(Movable):
         """A phone's screen, NARROW CSS pixels at most (once the page has said its scale)."""
         return self.scale > 0 and self.width * 1000 < NARROW * Int(self.scale)
 
+    def frames(self) -> Bool:
+        """Whether a window that asks to fill opens framed: `windows framed`, on a wide screen."""
+        return self.open_framed and not self.narrow()
+
     def area(self) -> Rect:
         """The screen beside the bar."""
         return Rect(0, 0 if self.bar_bottom else self.bar, self.width, self.height - self.bar)
 
     def shown(self, w: Window) -> Bool:
-        return w.workspace == 0 or w.workspace == self.workspace
+        return w.workspace == 0 or (w.workspace == self.workspace and not w.minimized)
 
     def frame(self, w: Window) -> Rect:
         """The window with its decorations: what changes when it moves, rises or is lit."""
         if self.bare(w):
             return Rect(w.x, w.y, w.width, w.height)
-        return Rect(w.x - BORDER, Self.title_top(w), w.width + 2 * BORDER, w.height + TITLE + 2 * BORDER)
+        return Rect(w.x - self.border, self.title_top(w), w.width + 2 * self.border, w.height + self.title + 2 * self.border)
 
     def touch(mut self, index: Int):
         """The window's frame to draw again."""
@@ -175,8 +330,29 @@ struct Desk(Movable):
         if self.shown(w):
             self.damage.append(Rect(w.x, w.y + top, w.width, rows))
 
+    def sized(mut self) raises:
+        """The decorations at the screen's scale: the title masks made again where it changed."""
+        var title = self.css(TITLE)
+        if title == self.title:
+            return
+        self.title = title
+        self.border = max(1, self.css(BORDER))
+        self.control = self.css(CONTROL)
+        if self.glyphs >= 0:
+            self.compositor.release_mask(self.glyphs)
+            self.glyphs = -1
+        for i in range(len(self.windows)):
+            ref w = self.windows[i]
+            self.compositor.release_mask(w.title_mask)
+            w.title_mask = self.compositor.mask(w.width + 2 * self.border, self.title)
+            w.relabel = True
+        self.everything()
+
     def raise_window(mut self, index: Int) -> Int:
-        """The window to the top; its new place."""
+        """The window to the top; its new place. A desktop stays at the bottom."""
+        if self.windows[index].desktop:
+            self.touch(index)
+            return index
         var w = self.windows.pop(index)
         self.windows.append(w^)
         self.touch(len(self.windows) - 1)
@@ -196,7 +372,7 @@ struct Desk(Movable):
     def top(self) -> UInt64:
         """The shown workspace's top window, for the focus when the focused one goes."""
         for i in reversed(range(len(self.windows))):
-            if self.windows[i].workspace == self.workspace:
+            if self.windows[i].workspace == self.workspace and not self.windows[i].minimized:
                 return self.windows[i].id
         return 0
 
@@ -212,21 +388,24 @@ struct Desk(Movable):
     def frame_to(mut self, index: Int, frame: Rect):
         """A window placed and asked to take the size its frame leaves (its title bar's and border's)."""
         self.touch(index)
-        self.windows[index].x = frame.x + BORDER
-        self.windows[index].y = frame.y + TITLE + BORDER
-        var width = max(frame.width - 2 * BORDER, 1)
-        var height = max(frame.height - TITLE - 2 * BORDER, 1)
+        self.windows[index].x = frame.x + self.border
+        self.windows[index].y = frame.y + self.title + self.border
+        var width = max(frame.width - 2 * self.border, 1)
+        var height = max(frame.height - self.title - 2 * self.border, 1)
         self.touch(index)
         self.send(self.windows[index].id, Record.of_resize(width, height, self.scale))
 
     def fit_all(mut self):
-        """The bar across the top or the bottom, every full window beside it."""
+        """The bar across the top or the bottom, every full window beside it, every maximized one over
+        the screen there."""
         for i in range(len(self.windows)):
             if self.windows[i].workspace == 0:
                 self.windows[i].y = self.height - self.bar if self.bar_bottom else 0
                 self.send(self.windows[i].id, Record.of_resize(self.width, self.bar, self.scale))
             elif self.windows[i].full:
                 self.fit(i)
+            elif self.windows[i].maximized:
+                self.frame_to(i, self.area())
         self.everything()
 
     def settings(mut self, bar_bottom: Bool, panel_side: String):
@@ -236,19 +415,90 @@ struct Desk(Movable):
         self.fit_all()
 
     def toggle_full(mut self):
-        """The focused window full, or a window again, in the middle."""
+        """The focused window full, or a window again where it was (maximized, if it was)."""
         var at = self.find(self.focused)
+        if at < 0 or self.windows[at].workspace == 0 or self.windows[at].desktop:
+            return
+        if not self.windows[at].full:
+            if not self.windows[at].maximized:
+                self.windows[at].restore = self.frame(self.windows[at])
+            self.windows[at].full = True
+        else:
+            self.windows[at].full = False
+            var restore = self.windows[at].restore
+            var frame = self.area() if self.windows[at].maximized else (restore if restore.width > 0 else self.centre())
+            self.frame_to(at, frame)
+        self.fit_all()
+
+    def toggle_maximized(mut self, index: Int):
+        """A window maximized, or framed again where it was."""
+        if index < 0 or self.bare(self.windows[index]):
+            return
+        var maximized = not self.windows[index].maximized
+        if maximized:
+            self.windows[index].restore = self.frame(self.windows[index])
+        var frame = self.area() if maximized else self.windows[index].restore
+        self.windows[index].maximized = maximized
+        self.frame_to(index, frame)
+
+    def minimize(mut self, index: Int):
+        """A window hidden until shown again (`show_window`), the focus to the top one left."""
+        if index < 0 or self.windows[index].desktop or self.windows[index].workspace == 0 or self.windows[index].minimized:
+            return
+        self.touch(index)
+        self.windows[index].minimized = True
+        self.send(self.windows[index].id, Record.of(SHOWN, 0))
+        self.focus(self.top())
+
+    def show_window(mut self, id: UInt64):
+        """A window shown, on its workspace, raised and focused; on a wide screen the one focused
+        already is minimized instead, as a taskbar's button does."""
+        var at = self.find(id)
         if at < 0 or self.windows[at].workspace == 0:
             return
-        self.windows[at].full = not self.windows[at].full
-        if not self.windows[at].full:
-            self.frame_to(at, self.centre())
-        self.fit_all()
+        var shown_focused = id == self.focused and self.windows[at].workspace == self.workspace and not self.windows[at].minimized
+        if shown_focused and not self.narrow() and not self.windows[at].desktop:
+            self.minimize(at)
+            return
+        self.switch(self.windows[at].workspace)
+        at = self.find(id)
+        if self.windows[at].minimized:
+            self.windows[at].minimized = False
+            self.send(id, Record.of(SHOWN, 1))
+        _ = self.raise_window(at)
+        self.focus(id)
+
+    def show_desktop(mut self):
+        """The desktop's workspace shown (the first desktop window's, else the shown one) with the
+        desktop alone: every other window there minimized."""
+        var workspace = self.workspace
+        for w in self.windows:
+            if w.desktop:
+                workspace = w.workspace
+                break
+        self.switch(workspace)
+        for i in range(len(self.windows)):
+            var id = self.windows[i].id
+            if self.windows[i].workspace == self.workspace and not self.windows[i].desktop and not self.windows[i].minimized:
+                self.windows[i].minimized = True
+                self.send(id, Record.of(SHOWN, 0))
+        self.everything()
+        self.focus(self.top())
 
     def centre(self) -> Rect:
         """Two thirds of the screen beside the bar, in its middle."""
         var area = self.area()
         return Rect(area.x + area.width // 6, area.y + area.height // 6, area.width * 2 // 3, area.height * 2 // 3)
+
+    def cascaded(self, id: UInt64) -> Rect:
+        """Where a window that asks to fill opens framed: the middle two thirds, a title bar's height
+        down and right of it for each other framed window shown."""
+        var others = 0
+        for w in self.windows:
+            others += Int(w.id != id and self.shown(w) and not self.bare(w))
+        var frame = self.centre()
+        var step = (others % 5) * self.title
+        return Rect(frame.x + step, frame.y + step, frame.width, frame.height)
 
     def align(mut self, where: String):
         """The focused window placed beside the bar: left, right, top or bottom takes that half of its
@@ -256,14 +506,15 @@ struct Desk(Movable):
         halves again (max, left, top: the top left quarter; top, left again: its top left one); center,
         the middle; max, all of it. Framed: a full window is a window again."""
         var at = self.find(self.focused)
-        if at < 0 or self.windows[at].workspace == 0:
+        if at < 0 or self.windows[at].workspace == 0 or self.windows[at].desktop:
             return
         ref w = self.windows[at]
         var base = self.area()
         var placed = self.aligned  # The frame align asked of it: its size follows when the program answers.
-        if not w.full and w.id == self.aligned_id and w.x == placed.x + BORDER and w.y == placed.y + TITLE + BORDER:
+        if not w.full and w.id == self.aligned_id and w.x == placed.x + self.border and w.y == placed.y + self.title + self.border:
             base = placed
         w.full = False
+        w.maximized = False
         var half_width = base.width // 2
         var half_height = base.height // 2
         var frame = base
@@ -304,6 +555,8 @@ struct Desk(Movable):
             return
         var told = List[Sent]()
         for w in self.windows:
+            if w.minimized:
+                continue
             if w.workspace == self.workspace:
                 told.append(Sent(w.id, Record.of(SHOWN, 0)))
             elif w.workspace == workspace:
@@ -327,6 +580,19 @@ struct Desk(Movable):
             if wrapped == self.workspace or (at - wrapped) * by < 0:
                 wrapped = at
         return ahead if ahead != self.workspace else wrapped
+
+    def neighbour(self, toward: Int) -> Int:
+        """The workspace a slide that way shows beside the shown one: the one before for a slide to
+        the right (toward above 0), the one after for a slide to the left, without wrapping; 0: none."""
+        var order = self.workspaces()
+        for i in range(len(order)):
+            if order[i] != self.workspace:
+                continue
+            if toward > 0 and i > 0:
+                return order[i - 1]
+            if toward < 0 and i + 1 < len(order):
+                return order[i + 1]
+        return 0
 
     def empty(self) -> Int:
         """The first workspace without a window."""
@@ -352,8 +618,9 @@ struct Desk(Movable):
     def cycle(mut self):
         """The shown workspace's bottom window raised and focused: each in turn."""
         for i in range(len(self.windows)):
-            if self.windows[i].workspace == self.workspace:
-                var id = self.windows[i].id
+            ref w = self.windows[i]
+            if w.workspace == self.workspace and not w.desktop and not w.minimized:
+                var id = w.id
                 _ = self.raise_window(i)
                 self.focus(id)
                 return
@@ -388,13 +655,27 @@ struct Desk(Movable):
         _ = self.raise_window(index)
         self.focus(id)
 
+    def becomes_desktop(mut self, index: Int):
+        """A desktop: full, at the bottom of its workspace's windows."""
+        self.touch(index)
+        var w = self.windows.pop(index)
+        w.desktop = True
+        w.full = True
+        w.maximized = False
+        self.windows.insert(0, w^)
+        self.fit_all()
+
     def placed(mut self, index: Int):
-        """A window's first title: the bar, or a workspace its title is placed on."""
+        """A window's first title: the bar, a desktop, a popup, or a workspace its title is placed on."""
         self.windows[index].placed = True
         var title = self.windows[index].title
         if title == "bar":
             self.becomes_bar(index)
             return
+        for desktop in self.desktops:
+            if title.startswith(desktop):
+                self.becomes_desktop(index)
+                return
         for popup in self.popups:
             if title.startswith(popup):
                 self.becomes_popup(index)
@@ -416,17 +697,27 @@ struct Desk(Movable):
     def open(mut self, change: Change) raises:
         # Cascaded from the top left, a title bar's height apart; at the top where it would not fit.
         var place = len(self.windows)
-        var x = 40 + place % 10 * (TITLE + 8)
-        var y = 40 + TITLE + place % 10 * (TITLE + 8)
+        var step = self.title + self.css(8)
+        var x = self.css(40) + place % 10 * step
+        var y = self.css(40) + self.title + place % 10 * step
         if y + change.height > self.height:
-            y = TITLE + BORDER
+            y = self.area().y + self.title + self.border
         var id = change.id
         var image = self.compositor.file_image(String(self.space, "/", id, "/frame"), change.width, change.height) if self.files else self.compositor.image(change.width, change.height)
-        var mask = self.compositor.mask(change.width + 2 * BORDER, TITLE)
+        var mask = self.compositor.mask(change.width + 2 * self.border, self.title)
         if change.surface != 0:
             self.surfaced.append((image, change.surface))
-        self.windows.append(Window(id, x, y, change.width, change.height, change.fill, change.fill, change.cursor, change.title, image, change.surface, mask, True, False, self.workspace, False, False))
-        if change.fill:
+        var framed = change.fill and self.frames()  # It asks to fill, and opens as a window.
+        var frame = self.cascaded(id)
+        self.windows.append(
+            Window(
+                id, x, y, change.width, change.height, change.fill, change.fill and not framed, change.cursor, change.title, image,
+                change.surface, mask, True, False, self.workspace, False, False, False, False, Rect(0, 0, 0, 0), False,
+            )
+        )
+        if framed:
+            self.frame_to(len(self.windows) - 1, frame)
+        elif change.fill:
             self.fit_all()
         self.touch(len(self.windows) - 1)
         self.focus(id)
@@ -436,6 +727,14 @@ struct Desk(Movable):
         if at >= 0 and (self.narrow() or self.open_full) and not self.bare(self.windows[at]):
             self.windows[at].full = True
             self.fit_all()
+        # One larger than the screen beside the bar opens maximized; restored, it is in the middle.
+        var area = self.area()
+        if at >= 0 and not change.fill and not self.bare(self.windows[at]):
+            var frame_of = self.frame(self.windows[at])
+            if frame_of.width > area.width or frame_of.height > area.height:
+                self.windows[at].maximized = True
+                self.windows[at].restore = self.centre()
+                self.frame_to(at, area)
 
     def close(mut self, index: Int):
         self.touch(index)
@@ -465,6 +764,7 @@ struct Desk(Movable):
             self.close(at)
             return
         self.touch(at)
+        var frames = self.frames()
         ref w = self.windows[at]
         w.title = change.title
         w.cursor = change.cursor
@@ -475,18 +775,22 @@ struct Desk(Movable):
             w.height = change.height
             self.compositor.resize_image(w.image, change.width, change.height)
             self.compositor.release_mask(w.title_mask)
-            w.title_mask = self.compositor.mask(change.width + 2 * BORDER, TITLE)
+            w.title_mask = self.compositor.mask(change.width + 2 * self.border, self.title)
         if resized or change.surface != w.surface:
             w.surface = change.surface
             self.surfaced.append((w.image, w.surface))
         var asked = change.fill and not w.fill
         w.fill = change.fill
-        if asked:
+        # Asked to fill: full, or as a window where windows open framed (a desktop is full).
+        var fills = asked and (w.desktop or not frames)
+        if fills:
             w.full = True
         var bar_height = w.height if w.workspace == 0 and resized else self.bar
         var placed = w.placed
-        if asked:
+        if fills:
             self.fit(at)
+        elif asked and not self.bare(self.windows[at]):
+            self.frame_to(at, self.cascaded(change.id))
         if bar_height != self.bar:
             self.bar = bar_height
             self.everything()
@@ -495,18 +799,29 @@ struct Desk(Movable):
         if not placed and change.title:
             self.placed(at)
 
-    # A window's frame: its border and title bar, the bar's close box.
-    @staticmethod
-    def title_top(w: Window) -> Int:
-        return w.y - TITLE - BORDER
+    # A window's frame: its title bar with its controls at the right end.
+    def title_top(self, w: Window) -> Int:
+        return w.y - self.title - self.border
+
+    def controls_left(self, w: Window) -> Int:
+        return w.x + w.width + self.border - CONTROLS * self.control
+
+    def control_at(self, w: Window, x: Int, y: Int) -> Int:
+        """The control of the window's title bar at the point (0 minimize, 1 window, 2 fullscreen, 3
+        close), or -1."""
+        var left = self.controls_left(w)
+        if self.bare(w) or not Self.inside(x, y, left, self.title_top(w), CONTROLS * self.control, self.title):
+            return -1
+        return (x - left) // self.control
 
     @staticmethod
-    def close_left(w: Window) -> Int:
-        return w.x + w.width - BOX - 4
-
-    @staticmethod
-    def box_top(w: Window) -> Int:
-        return w.y - TITLE + (TITLE - BOX) // 2
+    def glyph(w: Window, control: Int) -> Int:
+        """The glyph a control shows: the window control's restore while maximized."""
+        if control == 0:
+            return 0
+        if control == 1:
+            return 2 if w.maximized else 1
+        return control + 1
 
     @staticmethod
     def inside(x: Int, y: Int, left: Int, top: Int, width: Int, height: Int) -> Bool:
@@ -536,6 +851,7 @@ struct Desk(Movable):
     def press(mut self, var record: Record):
         var x = Int(record.x)
         var y = Int(record.y)
+        self.eaten = False
         var at = self.window_at(x, y)
         if at < 0:
             return
@@ -546,16 +862,24 @@ struct Desk(Movable):
         at = self.raise_window(at)
         var id = self.windows[at].id
         self.focus(id)
-        ref w = self.windows[at]
-        if y >= w.y:
+        var control = self.control_at(self.windows[at], x, y)
+        if y >= self.windows[at].y:
             self.grabbed = id
             self.forward(at, record^)
-        elif Self.inside(x, y, Self.close_left(w), Self.box_top(w), BOX, BOX):
-            self.send(id, Record.of(CLOSE))
-        else:
+        elif control >= 0:
+            self.eaten = True
+            if control == 0:
+                self.minimize(at)
+            elif control == 1:
+                self.toggle_maximized(at)
+            elif control == 2:
+                self.toggle_full()
+            else:
+                self.send(id, Record.of(CLOSE))
+        elif not self.windows[at].maximized:
             self.dragged = id
-            self.drag_x = x - w.x
-            self.drag_y = y - w.y
+            self.drag_x = x - self.windows[at].x
+            self.drag_y = y - self.windows[at].y
 
     def point(mut self, x: Int, y: Int):
         """The pointer's shape at the point: its window's over its pixels, else the default; hidden
@@ -573,6 +897,104 @@ struct Desk(Movable):
             return self.focused
         return 0
 
+    def swipes(self, x: Int, y: Int) -> Bool:
+        """Whether a press there may begin a swipe: on a narrow screen with another workspace to go
+        to, no keys panel up, not on the bar or a popup."""
+        if not self.narrow() or self.panel >= 0 or len(self.workspaces()) < 2:
+            return False
+        var at = self.window_at(x, y)
+        return at < 0 or (self.windows[at].workspace != 0 and not self.windows[at].popup)
+
+    def slide_to(mut self, x: Int):
+        """The shown workspace moved as far as the pointer from its press, its neighbour beside it; a
+        third as far where none is that way."""
+        var moved = x - self.swipe.x
+        var slide = moved if self.neighbour(moved) > 0 else moved // 3
+        self.slide = max(-self.width, min(self.width, slide))
+        self.everything()
+
+    def lift(mut self):
+        """The pointer let go of a slide: on to the neighbour where it was flung toward it, or past
+        half the screen and not flung back; else back. The settle's speed starts at the pointer's."""
+        var speed = self.swipe.speed(self.now)
+        var toward = 1 if self.slide > 0 else -1
+        var beside = self.neighbour(self.slide)
+        var fling = speed * toward
+        var goes = beside > 0 and (fling > self.css(FLING) or (fling >= -self.css(FLING) and abs(self.slide) * 2 > self.width))
+        self.swipe.sliding = False
+        self.swipe.settling = True
+        self.swipe.start = self.now
+        self.swipe.start_slide = self.slide
+        self.swipe.end_slide = toward * self.width if goes else 0
+        self.swipe.workspace = beside if goes else 0
+        # An ease out starts at three times its mean speed: as fast as the pointer went, within bounds.
+        var distance = abs(self.swipe.end_slide - self.slide)
+        self.swipe.length = max(SETTLE_MIN_MS, min(SETTLE_MS, 3000 * distance // max(abs(speed), 1)))
+        if distance == 0:
+            self.settled()
+
+    def animate(mut self) -> Bool:
+        """A swipe's settle at the clock (`now`): the slide where it is by now, and the workspace it
+        goes to shown at its end. Whether it still moves."""
+        if not self.swipe.settling:
+            return False
+        var elapsed = self.now - self.swipe.start
+        if elapsed >= self.swipe.length:
+            self.settled()
+            return False
+        var left = 1.0 - Float64(elapsed) / Float64(self.swipe.length)
+        var eased = 1.0 - left * left * left
+        self.slide = self.swipe.start_slide + Int(Float64(self.swipe.end_slide - self.swipe.start_slide) * eased)
+        self.everything()
+        return True
+
+    def settled(mut self):
+        """A settle ended, its time up or by a press: where it went shown, nothing moved."""
+        if not self.swipe.settling:
+            return
+        self.swipe.settling = False
+        self.slide = 0
+        self.everything()
+        self.switch(self.swipe.workspace)
+
+    def swiped(mut self, record: Record) -> Bool:
+        """Whether a swipe takes the pointer's record. A press where one may begin is held until the
+        pointer has gone SLOP one way: sideways it slides the workspaces, else the press goes to the
+        window after all, and the record that decided with it (as does a release that comes first)."""
+        var x = Int(record.x)
+        if record.action == PRESS:
+            self.settled()
+            if not self.swipes(x, Int(record.y)):
+                return False
+            self.swipe.holding = True
+            self.swipe.held = record.copy()
+            self.swipe.x = x
+            self.swipe.y = Int(record.y)
+            self.swipe.samples.clear()
+            self.swipe.sample(self.now, x)
+            return True
+        if self.swipe.holding:
+            var dx = x - self.swipe.x
+            var dy = Int(record.y) - self.swipe.y
+            if record.action != RELEASE and max(abs(dx), abs(dy)) < self.css(SLOP):
+                return True
+            self.swipe.holding = False
+            if record.action != RELEASE and abs(dx) > abs(dy):
+                self.swipe.sliding = True
+                self.swipe.sample(self.now, x)
+                self.slide_to(x)
+                return True
+            self.press(self.swipe.held.copy())
+            return False
+        if self.swipe.sliding:
+            self.slide_to(x)
+            if record.action == RELEASE:
+                self.lift()
+            else:
+                self.swipe.sample(self.now, x)
+            return True
+        return False
+
     def route(mut self, var record: Record) raises:
         """An input@0 record: keys to the focused window, the pointer to the window under it, or all of
         the pointer to the window it is held for (its moves, its buttons, the hold's end)."""
@@ -589,8 +1011,12 @@ struct Desk(Movable):
                 self.send(self.focused, record^)
         elif record.type == POINTER:
             self.point(Int(record.x), Int(record.y))
+            if self.swiped(record):
+                return
             if record.action == PRESS:
                 self.press(record^)
+            elif self.eaten:
+                self.eaten = record.action != RELEASE
             elif self.dragged != 0:
                 var at = self.find(self.dragged)
                 self.touch(at)
@@ -617,6 +1043,7 @@ struct Desk(Movable):
             self.width = Int(record.x)
             self.height = Int(record.y)
             self.scale = record.scale()
+            self.sized()
             # A screen that becomes a phone's (its scale known after windows opened, or turned
             # narrow) makes each window the screen, as one opening on it is.
             if self.narrow() and not was_narrow:
@@ -627,18 +1054,55 @@ struct Desk(Movable):
             self.compositor.resize(self.width, self.height)
             self.fit_all()
 
+    def flags(self, w: Window) -> String:
+        """The window's state as cher's state file says it: focused, minimized, maximized, full and
+        desktop, those it is, joined by commas; - for none."""
+        var flags = List[String]()
+        if w.id == self.focused:
+            flags.append("focused")
+        if w.minimized:
+            flags.append("minimized")
+        if w.maximized:
+            flags.append("maximized")
+        if w.full:
+            flags.append("full")
+        if w.desktop:
+            flags.append("desktop")
+        return String(",").join(flags) if flags else String("-")
+
+    def decorations(self, w: Window, dx: Int, mut draws: List[Draw]):
+        """A window's frame, moved sideways by dx: its border and title bar in the accent where it is
+        focused, else in the shade; its title, which stops before the controls, and the controls."""
+        var lit = w.id == self.focused
+        var frame = self.frame(w)
+        draws.append(Draw.fill(Rect(frame.x + dx, frame.y, frame.width, frame.height), ACCENT if lit else SHADE))
+        var top = self.title_top(w)
+        var left = self.controls_left(w)
+        if left > frame.x:
+            draws.append(Draw.mask(Rect(frame.x + dx, top, left - frame.x, self.title), w.title_mask, DARK if lit else TEXT))
+        if self.glyphs < 0:
+            return
+        for control in range(CONTROLS):
+            var cell = Rect(left + control * self.control + dx, top, self.control, self.title)
+            draws.append(Draw.mask(cell, self.glyphs, DARK if lit else QUIET, from_x=Self.glyph(w, control) * self.control))
+
     def draws(self) -> List[Draw]:
-        """The screen bottom to top: the desktop, each window framed."""
+        """The screen bottom to top: the desktop, each window framed; during a swipe the shown
+        workspace's windows moved by the slide, and its neighbour's beside them."""
         var draws: List[Draw] = [Draw.fill(Rect(0, 0, self.width, self.height), DESKTOP)]
+        var beside = self.neighbour(self.slide)
+        var beside_dx = self.slide - self.width if self.slide > 0 else self.slide + self.width
         for w in self.windows:
-            if w.workspace != self.workspace:  # The bar goes over them all, last.
+            if w.minimized or w.workspace == 0:  # The bar goes over them all, last.
                 continue
+            var dx = self.slide
+            if w.workspace != self.workspace:
+                if beside == 0 or w.workspace != beside:
+                    continue
+                dx = beside_dx
             if not self.bare(w):
-                var lit = w.id == self.focused
-                draws.append(Draw.fill(self.frame(w), ACCENT if lit else SHADE))
-                draws.append(Draw.mask(Rect(w.x - BORDER, Self.title_top(w), w.width + 2 * BORDER, TITLE), w.title_mask, DARK if lit else TEXT))
-                draws.append(Draw.fill(Rect(Self.close_left(w), Self.box_top(w), BOX, BOX), DARK if lit else QUIET))
-            draws.append(Draw.image(Rect(w.x, w.y, w.width, w.height), w.image))
+                self.decorations(w, dx, draws)
+            draws.append(Draw.image(Rect(w.x + dx, w.y, w.width, w.height), w.image))
         for w in self.windows:
             if w.workspace == 0:
                 draws.append(Draw.image(Rect(w.x, w.y, w.width, w.height), w.image))
@@ -699,6 +1163,10 @@ struct Desk(Movable):
 
     def draw(mut self) raises -> List[Rect]:
         """What changed, drawn: the damage, given back for the display to show."""
+        if self.glyphs < 0:
+            self.glyphs = self.compositor.mask(GLYPHS * self.control, self.title)
+            var glyphs = control_glyphs(self.control, self.title, self.css(GLYPH), max(1, self.css(1)))
+            self.compositor.write_mask(self.glyphs, glyphs.unsafe_ptr().as_imm())
         var damage = self.damage^
         self.damage = List[Rect]()
         self.compositor.draw(self.draws(), damage)

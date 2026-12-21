@@ -4,7 +4,7 @@
  * icon; how a tile runs on cher is the landing's to say (/usr/share/landing/apps). A tap, a click
  * or Enter opens the tile: packages the session lacks are fetched first (amy install, which has
  * nena enable the host modules they need), showing how much has come; then its command runs, a
- * window on a workspace of its own, which the bar's tab and the tile lead back to, or a program
+ * window of cher's (cherctl.h), which the bar's tab and the tile lead back to, or a program
  * that takes the page until it quits. Below, the page's links (href), each offered by the page
  * itself, and what the system holds right now (/proc/memory). A tile's program writes its output to
  * /tmp/landing/log/PACKAGE; one that fails (amy's install, or the program ending with an error)
@@ -64,8 +64,8 @@ static long long owed_since, facts_at;
 static pid_t fetch_pid;
 static int fetch_status = -1; /* amy's, once reaped */
 static int fetch_fd = -1, fetching = -1, links_fd = -1;
-static char fetch_text[LINE], links_text[4096];
-static size_t fetch_length, links_length;
+static char fetch_text[LINE], links_text[4096], fetch_error[160];
+static size_t fetch_length, links_length, fetch_scanned;
 
 static int narrow(void) { return (int)frame.width * 1000 < NARROW * (int)frame.scale; }
 static int px(int css) { return ui_px(&frame, css); }
@@ -102,7 +102,7 @@ static void read_list(const char *path) {
     tile *made = &tiles[tile_count];
     char *at = field(line, made->package, sizeof(made->package));
     field(at, made->name, sizeof(made->name));
-    if (tile_of(made->package) != made) continue; /* Listed twice: once is enough. */
+    if (tile_of(made->package) != NULL) continue; /* Listed twice: once is enough. */
     made->group = group_count - 1, made->state = ABSENT;
     ++tile_count;
   }
@@ -352,10 +352,17 @@ static void show_tile(int index) {
   write_state();
 }
 
-static void scroll_to(int wanted) {
+/* A top within the page. */
+static int page_top(int top) {
   const int most = (int)frame.rows - (int)frame.height;
-  if (wanted > most) wanted = most;
-  if (wanted < 0) wanted = 0;
+  return top > most ? most : top < 0 ? 0 : top;
+}
+
+/* The page's top shown: past an end by at most half the window, as a finger pulls it (scroll.c). */
+static void scroll_to(int wanted) {
+  const int most = (int)frame.rows - (int)frame.height, pull = (int)frame.height / 2;
+  if (wanted > most + pull) wanted = most + pull;
+  if (wanted < -pull) wanted = -pull;
   if (wanted == frame.scroll) return;
   ui_scroll(&frame, wanted);
   ui_show(&frame);
@@ -383,10 +390,15 @@ static void log_path(const tile *app, char *path, size_t room) { snprintf(path, 
 
 static void run(int index) {
   tile *app = &tiles[index];
-  char *argv[] = {"/bin/sh", "-c", app->command, NULL}, size[32], log[96];
-  /* The room a window has here, in CSS pixels, for a command that sizes its own (an X server's screen). */
-  snprintf(size, sizeof(size), "%dx%d", (int)frame.width * 1000 / (int)frame.scale, (int)frame.height * 1000 / (int)frame.scale);
+  char *argv[] = {"/bin/sh", "-c", app->command, NULL}, size[32], scale[8], log[96];
+  /* The room a window has here, in the screen's pixels, and the screen's scale, whole, for a command
+   * that sizes its own (an X server's screen, its toolkit's scale): a phone's screen, or two thirds
+   * of a wide one, where it opens framed over home. */
+  const unsigned share = narrow() ? 3 : 2;
+  snprintf(size, sizeof(size), "%ux%u", frame.width * share / 3, frame.height * share / 3);
+  snprintf(scale, sizeof(scale), "%u", frame.scale < 1500 ? 1 : (frame.scale + 500) / 1000);
   setenv("LANDING_SIZE", size, 1);
+  setenv("LANDING_SCALE", scale, 1);
   /* A window's program opens its windows in cher's space, which SDL's driver does only where it is
    * named; a page program draws the page itself. */
   if (app->title[0]) setenv(DOLLY_ARETHA_SPACE_VARIABLE, DOLLY_ARETHA_ROOT, 1);
@@ -420,7 +432,7 @@ static void fetch(int index) {
   argv[count] = NULL;
   fetch_pid = start(argv, &fetch_fd, NULL);
   if (fetch_pid < 0) return fail(app, "amy did not start"), show_tile(index);
-  fetching = index, fetch_length = 0;
+  fetching = index, fetch_length = fetch_scanned = 0, fetch_error[0] = 0;
   app->state = FETCHING, app->came = app->size = 0, app->note[0] = 0;
   show_tile(index);
 }
@@ -439,9 +451,24 @@ static void activate(int index) {
   }
 }
 
+/* amy's first error, from its lines read whole since the last call: a line not of a step it took
+ * (fetching, a package installed, the variables it sets). Its errors come before what it prints
+ * of its steps on its output, which it writes as it exits. */
+static void find_error(void) {
+  for (char *at = fetch_text + fetch_scanned, *end; (end = strpbrk(at, "\r\n")) != NULL; at = end + 1) {
+    const int length = (int)(end - at);
+    fetch_scanned = (size_t)(end + 1 - fetch_text);
+    if (fetch_error[0] || length < 6 || strncmp(at, "amy: ", 5) != 0 || strncmp(at, "amy: fetching ", 14) == 0) continue;
+    char line[LINE];
+    snprintf(line, sizeof(line), "%.*s", length, at);
+    if (strstr(line, " installed: ") == NULL && strstr(line, "it sets environment") == NULL) snprintf(fetch_error, sizeof(fetch_error), "%s", line + 5);
+  }
+}
+
 /* amy's words so far: the megabytes of the package coming, or its last line. */
 static void fetch_progress(void) {
   tile *app = &tiles[fetching];
+  find_error();
   char *line = fetch_text + fetch_length;
   while (line > fetch_text && line[-1] != '\r' && line[-1] != '\n') --line;
   /* The last whole line, where the newest is still empty. */
@@ -468,7 +495,7 @@ static void fetch_progress(void) {
   if (fetch_length > sizeof(fetch_text) / 2) {
     const size_t kept = strlen(line);
     memmove(fetch_text, line, kept + 1);
-    fetch_length = kept;
+    fetch_length = kept, fetch_scanned = 0;
   }
   show_tile(fetching);
 }
@@ -485,10 +512,12 @@ static void fetch_ended(void) {
     app->state = READY;
     run(index);
   } else {
-    /* Why, in amy's words: its last line, where that is not a step it was at. */
+    /* Why, in amy's words: its first error, else its last line where that is not a step it was at. */
     char why[LINE];
     app->state = FAILED;
-    if (last_line(fetch_text, why, sizeof(why)) && strncmp(why, "dollyfile: INSTALL ", 19) != 0 && strstr(why, " MB") == NULL)
+    find_error();
+    if (fetch_error[0]) snprintf(app->note, sizeof(app->note), "%s", fetch_error);
+    else if (last_line(fetch_text, why, sizeof(why)) && strncmp(why, "dollyfile: INSTALL ", 19) != 0 && strstr(why, " MB") == NULL)
       snprintf(app->note, sizeof(app->note), "%s", strncmp(why, "amy: ", 5) == 0 ? why + 5 : why);
     else if (app->note[0] == 0 || strncmp(app->note, "installing ", 11) == 0)
       snprintf(app->note, sizeof(app->note), "not fetched (amy %d)", WIFEXITED(status) ? WEXITSTATUS(status) : -1);
@@ -596,8 +625,8 @@ static void select_tile(int index) {
   selected = index;
   draw_tile(before);
   show_tile(index);
-  if (tiles[index].y < frame.scroll) scroll_to(tiles[index].y - px(14));
-  else if (tiles[index].y + tiles[index].height > frame.scroll + (int)frame.height) scroll_to(tiles[index].y + tiles[index].height + px(14) - (int)frame.height);
+  if (tiles[index].y < frame.scroll) scroll_to(page_top(tiles[index].y - px(14)));
+  else if (tiles[index].y + tiles[index].height > frame.scroll + (int)frame.height) scroll_to(page_top(tiles[index].y + tiles[index].height + px(14) - (int)frame.height));
 }
 
 /* The tile beside the selected one: the nearest whose middle lies that way. */
@@ -649,9 +678,10 @@ int main(void) {
     struct pollfd ready[3] = {{.fd = frame.window.events, .events = POLLIN}, {.fd = fetch_fd, .events = POLLIN}, {.fd = links_fd, .events = POLLIN}};
     /* The first frame waits a moment for the screen's size and scale, which cher sends a full
      * window; once it is shown the icons are read, one a turn, while nothing else asks. */
-    const int polled = poll(ready, 3, !sized ? 100 : scroll_want >= 0 ? 4 : icons_read < tile_count ? 0 : wait >= 0 && wait < 250 ? wait : 250);
+    const int scrolling = scroll_want >= 0 || scroll.down || wait >= 0;
+    const int polled = poll(ready, 3, !sized ? 100 : scroll_want >= 0 ? (frame_owed ? 4 : 0) : icons_read < tile_count && !scrolling ? 0 : wait >= 0 && wait < 250 ? wait : 250);
     if (!sized && polled <= 0) sized = 1, ui_resize(&frame, frame.width, frame.height), draw();
-    if (sized && polled <= 0) read_icon();
+    if (sized && polled <= 0 && !scrolling) read_icon();
     if (ready[1].revents) {
       const ssize_t got = read(fetch_fd, fetch_text + fetch_length, sizeof(fetch_text) - 1 - fetch_length);
       if (got > 0) fetch_length += (size_t)got, fetch_text[fetch_length] = 0, fetch_progress();
@@ -678,8 +708,7 @@ int main(void) {
     const int got = tina_window_read(&frame.window, records, 32);
     if (got < 0) break;
     for (int i = 0; i < got; ++i) {
-      const tina_record *record = &records[i];
-      if (record->type == DOLLY_ARETHA_RESIZE && record->x > 0 && record->y > 0) {
+      const tina_record *record = &records[i];      if (record->type == DOLLY_ARETHA_RESIZE && record->x > 0 && record->y > 0) {
         const int before = frame.scroll;
         /* Icons are read again at the new scale's size. */
         if (record->a > 0 && record->a != frame.scale) {
@@ -702,10 +731,10 @@ int main(void) {
       } else if (record->type == DOLLY_ARETHA_SCROLL) {
         /* Lines and pages as so many pixels; a pixel's are thousandths. */
         const int unit = record->action == 0 ? 1 : record->action == 1 ? px(40) : (int)frame.height;
-        scroll_want = (scroll_want >= 0 ? scroll_want : frame.scroll) + (int)((long long)record->y * unit / 1000);
+        scroll_want = page_top((scroll_want >= 0 ? scroll_want : frame.scroll) + (int)((long long)record->y * unit / 1000));
       } else if (record->type == DOLLY_ARETHA_POINTER && record->action == DOLLY_ARETHA_PRESS) {
         pressed = tile_at(record->x, record->y);
-        scroll.slack = px(10);
+        scroll.slack = px(6), scroll.unit = (int)frame.scale;
         scroll_press(&scroll, record->y, frame.scroll, now_ms());
       } else if (record->type == DOLLY_ARETHA_POINTER && record->action == DOLLY_ARETHA_MOVE) {
         /* A press that moves far is a scroll, not a tap: a finger's drag, or the mouse's. */
@@ -721,7 +750,8 @@ int main(void) {
       } else if (record->type == DOLLY_ARETHA_POINTER && record->action == DOLLY_ARETHA_RELEASE) {
         const int over = tile_at(record->x, record->y);
         if (scroll_release(&scroll, now_ms()) && pressed >= 0 && pressed == over) select_tile(over), activate(over);
-        pressed = -1;
+        /* The page may move by itself from now (a flick's glide): its first step at once. */
+        pressed = -1, wait = 0;
       }
     }
   }

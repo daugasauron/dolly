@@ -16,10 +16,12 @@ step. Any key not bound there ends it. Every key bound to nothing goes to the fo
 unchanged.
 
 Settings: `place TITLE WORKSPACE` opens the first window whose title starts with TITLE there; `popup
-TITLE` shows such windows as popups (centred at their own size, unframed, on top: a launcher); `back KEY` (b)
-names the back key; `panel left|right|top|bottom` (left) and `panel-text PIXELS` place the keys
-panel and size its text; `bar top|bottom` places the bar; `windows full` opens each window as the
-screen beside the bar; `fingers off` leaves the page's fingers the pointer's (a tap a click), read at
+TITLE` shows such windows as popups (centred at their own size, unframed, on top: a launcher); `desktop
+TITLE` makes such a window the desktop (full, under the others of its workspace: a home screen);
+`back KEY` (b) names the back key; `panel left|right|top|bottom` (left) and `panel-text PIXELS` place
+the keys panel and size its text; `bar top|bottom` places the bar; `windows full` opens each window as
+the screen beside the bar, `windows framed` one that asks for the screen as a window where the
+screen is wide; `fingers off` leaves the page's fingers the pointer's (a tap a click), read at
 cher's start: for a session whose programs take the page over cher, since touch@0's lease, unlike
 the display's and the input's, does not pass to them. Lines beginning `bar-` are the bar's own (demos/cher/bar.c).
 """
@@ -138,6 +140,8 @@ struct Bindings(Movable):
     var panel_text: Int  # `panel-text`: its text's size in pixels.
     var bar_bottom: Bool  # `bar bottom`.
     var open_full: Bool  # `windows full`.
+    var open_framed: Bool  # `windows framed`.
+    var desktops: List[String]  # `desktop`: titles' starts.
     var fingers: Bool  # Not `fingers off`: cher takes the page's fingers (touch@0).
     var typed: List[String]  # The chords of a sequence begun.
     var eaten: List[String]  # Codes of keys taken: their RELEASE and REPEAT are taken too.
@@ -149,11 +153,13 @@ struct Bindings(Movable):
         self.groups = List[Group]()
         self.places = List[Tuple[String, Int]]()
         self.popups = List[String]()
+        self.desktops = List[String]()
         self.back = "b"
         self.panel_side = "left"
         self.panel_text = 16
         self.bar_bottom = False
         self.open_full = False
+        self.open_framed = False
         self.fingers = True
         self.typed = List[String]()
         self.eaten = List[String]()
@@ -168,11 +174,13 @@ struct Bindings(Movable):
         self.groups.clear()
         self.places.clear()
         self.popups.clear()
+        self.desktops.clear()
         self.back = "b"
         self.panel_side = "left"
         self.panel_text = 16
         self.bar_bottom = False
         self.open_full = False
+        self.open_framed = False
         self.fingers = True
         for raw in text.splitlines():
             var parts = raw.split(" #")
@@ -195,10 +203,13 @@ struct Bindings(Movable):
                 self.bar_bottom = words[1] == "bottom"
             elif first == "windows" and len(words) == 2:
                 self.open_full = words[1] == "full"
+                self.open_framed = words[1] == "framed"
             elif first == "fingers" and len(words) == 2:
                 self.fingers = not (words[1] == "off")
             elif first == "popup" and len(words) == 2:
                 self.popups.append(String(words[1]))
+            elif first == "desktop" and len(words) == 2:
+                self.desktops.append(String(words[1]))
             elif first == "place" and len(words) == 3:
                 self.places.append((String(words[1]), Int(String(words[2]))))
             elif len(words) >= 2:
