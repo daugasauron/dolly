@@ -1,0 +1,36 @@
+# amy removes the image packages
+
+- STATUS: OPEN
+- PRIORITY: 100
+- TAGS: amy,core
+
+Found by Codex (22 December, three fresh 21g default zip boots; logs
+~/dev/auto/codex/runs/overnight/pilot/base-a/run/dollyfile-*): `amy remove amy` is refused, but
+`amy remove dollyfile` succeeds (2 files, 141,055 bytes, /bin/dollyfile among them), after which
+`amy install dollyfile` and `amy install tmux` fail with "No such file or directory"; `amy remove
+tzdata` works too. programs/commands/amy.c:513 (image_installs) protects only the literal INSTALLs
+of /etc/dolly/Dollyfile, so packages the image holds through other packages or through FROM can be
+removed. Same at 07e818911.
+
+The desktop's package manager offers it in one click: demos/desktop/amy-gui/amy-gui.zig:442-444
+gives every installed row a remove button (Codex confirmed).
+
+/etc/dolly/image.manifest (written by the image build, and by page/runtime-worker.mjs:29 in the
+browser) names exactly /etc/dolly/files/NAME for every package the image holds: on 21g, 787
+memberships across 26 applications and 32 toolchains, none missing or extra; the largest manifest
+2,237,850 bytes, under read_file's limit; the default image's 8 in a live Wayland boot.
+
+Triage (22 December 04:48): amy.c is one of the seed's commands, so its fix rebuilds every image;
+it goes in the next core batch, not 0.1.11's final round, which has just rebuilt every image for the
+kernel. A reload gives the session its image again.
+
+Wanted (Codex's proposal, tested in a copy):
+- image_installs by exact membership of the full record path in image.manifest, failing closed
+  when the manifest cannot be read;
+- the whole removal list checked before anything is unlinked;
+- regressions: `amy remove dollyfile` and `amy remove tzdata` refused; `amy remove TEMP dollyfile`
+  refused whole, leaving TEMP installed;
+- amy-gui shows no remove for a package the image holds.
+
+Separate, later: after `amy remove pi`, `amy install pi-dolly` says it is already installed (a
+removed package's dependencies).
