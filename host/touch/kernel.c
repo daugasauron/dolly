@@ -25,12 +25,11 @@ _Alignas(64) static dolly_touch_mailbox touch_mailbox;
 // as a program it runs to show its own window, and the holder reads again when the descendant's
 // lease ends, starting with a cancel of each finger it had down. Each keeps its own buttons.
 #define TOUCH_LEASE_DEPTH 4
-#define TOUCH_FINGERS 16
 typedef struct {
   uint64_t generation;
   int owner;
   int resumed;
-  uint32_t fingers[TOUCH_FINGERS];
+  uint32_t fingers[DOLLY_TOUCH_FINGERS];
   uint32_t finger_count;
   uint32_t label_count;
   char labels[DOLLY_TOUCH_BUTTON_COUNT][DOLLY_TOUCH_LABEL_SIZE];
@@ -131,15 +130,27 @@ static int64_t acquire_packet(int pid, unsigned char *mailbox, uintptr_t request
   return dolly_kernel_respond(mailbox, &response, sizeof(response));
 }
 
-// The fingers a lease has down, as the records it took say.
-static void follow_finger(touch_lease *lease, const dolly_touch_record *record) {
+// Whether a lease reads a record, following the fingers it has down: a finger's move, lift or cancel
+// only after its down. So a finger it read a cancel of, which the page went on writing under its
+// lease (a lease over it that ended before the page saw it), ends there.
+static int follow_finger(touch_lease *lease, const dolly_touch_record *record) {
   uint32_t at = 0;
   while (at < lease->finger_count && lease->fingers[at] != record->id) ++at;
-  if (record->phase == DOLLY_TOUCH_DOWN && at == lease->finger_count && at < TOUCH_FINGERS) {
-    lease->fingers[lease->finger_count++] = record->id;
-  } else if ((record->phase == DOLLY_TOUCH_UP || record->phase == DOLLY_TOUCH_CANCEL) && at < lease->finger_count) {
-    lease->fingers[at] = lease->fingers[--lease->finger_count];
+  switch (record->phase) {
+    case DOLLY_TOUCH_DOWN:
+      if (at < lease->finger_count) return 1;
+      if (lease->finger_count == DOLLY_TOUCH_FINGERS) return 0;
+      lease->fingers[lease->finger_count++] = record->id;
+      return 1;
+    case DOLLY_TOUCH_MOVE:
+      return at < lease->finger_count;
+    case DOLLY_TOUCH_UP:
+    case DOLLY_TOUCH_CANCEL:
+      if (at == lease->finger_count) return 0;
+      lease->fingers[at] = lease->fingers[--lease->finger_count];
+      return 1;
   }
+  return 1;
 }
 
 // At most CAPACITY of the reading lease's records, oldest first, after a cancel of each finger it had
@@ -160,8 +171,7 @@ static int take_records(touch_lease *lease, dolly_touch_record *records, uint32_
     const int stale = record->phase == DOLLY_TOUCH_PRESS &&
         ((uint32_t)record->x != atomic_load_explicit(&touch_mailbox.labels, memory_order_relaxed) ||
          record->id >= touch_mailbox.label_count);
-    if (record->lease != lease_word(lease->generation) || stale) continue;
-    follow_finger(lease, record);
+    if (record->lease != lease_word(lease->generation) || stale || !follow_finger(lease, record)) continue;
     records[count++] = *record;
   }
   atomic_store_explicit(&touch_mailbox.read, read, memory_order_release);

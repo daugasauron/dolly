@@ -17,10 +17,11 @@ static void check(int ok, const char *what) {
   exit(1);
 }
 
-/* touch wheel | refuse | idle | busy | buttons | nest | hold [input]. nest holds the lease,
-   and once a finger is down runs `touch nest-child`, which takes the lease over it and exits after
-   one finger went down and up; nest reads nothing meanwhile, then a cancel of its finger, then
-   exits at the next finger down. buttons shows
+/* touch wheel | refuse | idle | busy | buttons | nest [quiet] | hold [input]. nest holds the
+   lease, and once a finger is down runs `touch nest-child`, which takes the lease over it and
+   exits after one finger went down and up (with quiet, `touch nest-quiet`, which exits at once);
+   nest reads nothing meanwhile, then a cancel of its finger, then exits at a finger's down, which
+   must be the next record. buttons shows
    One and Two, then Three alone after a press, prints each press's label and
    exits after the second. wheel asks for the
    mouse, as tmux does, and prints the first report it reads. busy is refused beside a
@@ -67,6 +68,10 @@ int main(int argc, char **argv) {
     return 0;
   }
   check(dolly_touch_acquire(&touch) == 0, "acquire");
+  if (!strcmp(mode, "nest-quiet")) {
+    puts("TOUCH-NEST-QUIET");
+    return 0;
+  }
   if (!strcmp(mode, "nest-child")) {
     puts("TOUCH-NEST-CHILD");
     fflush(stdout);
@@ -93,7 +98,7 @@ int main(int argc, char **argv) {
     }
     puts("TOUCH-NEST-DOWN");
     fflush(stdout);
-    char *child_argv[] = {argv[0], "nest-child", NULL};
+    char *child_argv[] = {argv[0], argc > 2 && !strcmp(argv[2], "quiet") ? "nest-quiet" : "nest-child", NULL};
     pid_t child;
     check(posix_spawn(&child, argv[0], NULL, NULL, child_argv, environ) == 0, "the child's spawn");
     /* Covered: nothing to read until the child's lease ends, at its exit. */
@@ -108,9 +113,10 @@ int main(int argc, char **argv) {
     check(count > 0 && records[0].phase == DOLLY_TOUCH_CANCEL && records[0].id == held, "a cancel of the finger it had down");
     puts("TOUCH-NEST-CANCEL");
     fflush(stdout);
+    /* The cancelled finger's move or lift, which the page may write under this lease, is not read. */
     for (int index = 1;; index = 0) {
-      for (; index < count; ++index) {
-        if (records[index].phase != DOLLY_TOUCH_DOWN) continue;
+      if (index < count) {
+        check(records[index].phase == DOLLY_TOUCH_DOWN, "a record of the finger it read a cancel of");
         puts("TOUCH-NEST-BACK");
         return 0;
       }
