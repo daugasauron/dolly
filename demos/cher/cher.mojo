@@ -28,7 +28,7 @@ from held import Leases
 from pace import Pace
 from screen import Screen, report
 from titles import panel, relabel, tile_at, touch_panel
-from tina import DAMAGE, FRAME, KEY, MOVE, POINTER, POLL_IN, PRESS, PRIMARY, RELEASE, Change, Manager, PollFd, Record, Told, poll, read_records
+from tina import DAMAGE, FRAME, KEY, MOVE, POINTER, POLL_IN, PRESS, PRIMARY, RELEASE, Change, Manager, PollFd, Record, Told, poll
 from tina.leases import BUTTON, CANCEL, DOWN, UP, Fingers, Touch
 
 comptime STATE = "/tmp/cher/state"
@@ -297,7 +297,7 @@ def main() raises:
         held_long(desk, bindings, finger, font)
         if ready[1].revents & POLL_IN:
             records.clear()
-            _ = read_records(leases.input.records, records)
+            _ = leases.input.read(records)
             var typed = len(bindings.typed)
             var keyed = False  # A key, or a click that ended the sequence: the panel follows the keys.
             for record in records:

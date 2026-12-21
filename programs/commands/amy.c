@@ -510,28 +510,59 @@ static int other_paths(const char *name, char ***paths, size_t *count, Packages 
   return status;
 }
 
-// Whether the image's own recipe, which the image keeps, installs NAME.
-static int image_installs(const char *name) {
+// The image's manifest keeps the file records of all its packages, including
+// those inherited through FROM and those a package installed. The session adds
+// records to files_dir without changing that manifest. Check the whole request
+// before removing any files.
+static int check_removals(const Packages *installed, int count, char **names) {
   size_t size;
-  char *recipe = read_file("/etc/dolly/Dollyfile", &size), *cursor = NULL;
-  int found = 0;
-  for (char *line = recipe != NULL ? strtok_r(recipe, "\n", &cursor) : NULL; line != NULL && !found; line = strtok_r(NULL, "\n", &cursor)) {
-    char path[4096];
-    found = sscanf(line, "INSTALL %4095s", path) == 1 && strcmp(package_name(path), name) == 0;
+  char *paths = read_file("/etc/dolly/image.manifest", &size);
+  if (paths == NULL || size == 0 || paths[size - 1] != '\n' || memchr(paths, '\0', size) != NULL) {
+    fputs("amy: cannot read /etc/dolly/image.manifest: nothing removed\n", stderr);
+    free(paths);
+    return -1;
   }
-  free(recipe);
-  return found;
+  int result = 0;
+  for (int i = 0; result == 0 && i < count; ++i) {
+    const char *name = names[i];
+    char record[sizeof(files_dir) + 128];
+    files_path(record, sizeof(record), name);
+    size_t row = 0;
+    while (row < installed->count && strcmp(installed->items[row].name, name) != 0) ++row;
+    struct stat metadata;
+    if (row == installed->count || strchr(name, '/') != NULL || strlen(name) >= 128 ||
+        stat(record, &metadata) != 0 || !S_ISREG(metadata.st_mode)) {
+      fprintf(stderr, "amy: %s is not installed\n", name);
+      result = -1;
+    }
+    for (int j = 0; j < i; ++j) {
+      if (strcmp(names[j], name) == 0) {
+        fprintf(stderr, "amy: %s named twice: nothing removed\n", name);
+        result = -1;
+        break;
+      }
+    }
+  }
+  char *cursor = NULL;
+  for (char *path = result == 0 ? strtok_r(paths, "\n", &cursor) : NULL; path != NULL;
+       path = strtok_r(NULL, "\n", &cursor)) {
+    if (strncmp(path, files_dir, sizeof(files_dir) - 1) != 0 || path[sizeof(files_dir) - 1] != '/') continue;
+    for (int i = 0; i < count; ++i) {
+      if (strcmp(path + sizeof(files_dir), names[i]) != 0) continue;
+      fprintf(stderr, "amy: %s is part of this image: nothing removed\n", names[i]);
+      free(paths);
+      return -1;
+    }
+  }
+  free(paths);
+  return result;
 }
 
 // amy remove NAME: unlinks the files NAME's record lists that no other
 // installed package records, with the directories that leaves empty, then
-// drops the record and the row. A package the image's recipe installs stays.
+// drops the record and the row. The caller checks the manifest first.
 // Nothing knows which packages need NAME, and the variables it exported stay.
 static int remove_package(const Packages *installed, const char *name) {
-  if (image_installs(name)) {
-    fprintf(stderr, "amy: %s is part of this image: its recipe installs it\n", name);
-    return -1;
-  }
   char record[sizeof(files_dir) + 128];
   files_path(record, sizeof(record), name);
   size_t size;
@@ -658,6 +689,7 @@ int main(int argc, char **argv) {
   if (naming) return print_record(argv[2]) == 0 ? 0 : 1;
   Packages index = {0}, installed = {0};
   int status = read_installed(&installed);
+  if (status == 0 && removing) status = check_removals(&installed, argc - 2, argv + 2);
   for (int argument = 2; status == 0 && removing && argument < argc; ++argument) {
     status = remove_package(&installed, argv[argument]);
     // The next removal reads the record this one wrote.

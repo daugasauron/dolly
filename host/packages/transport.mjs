@@ -105,6 +105,10 @@ export class PackagesTransport {
       if (found.missing) return await refuse(errno.ENOENT);
       if (!Number.isSafeInteger(found.size) || found.size <= 0) return await refuse(errno.EFBIG);
       size = found.size;
+      // The kernel takes the last piece as the package whole: it renames the file and the request
+      // ends. The Worker checks the image's hash as its chunks end, so the last piece goes only
+      // once it has ended without an error; a stream too long, too short or with more after the
+      // last piece is an I/O error.
       let sent = 0;
       for (;;) {
         const { done, value } = await ask({});
@@ -112,11 +116,16 @@ export class PackagesTransport {
         for (let offset = 0; offset < value.length; offset += capacity) {
           const piece = value.subarray(offset, Math.min(value.length, offset + capacity));
           sent += piece.length;
-          await publish(piece, sent === size);
+          if (sent > size) return await refuse(errno.EIO);
+          if (sent === size) {
+            if (offset + piece.length !== value.length || !(await ask({})).done) return await refuse(errno.EIO);
+            return await publish(piece, true);
+          }
+          await publish(piece, false);
           if (this.retired(sequence)) return;
         }
       }
-      if (sent !== size) await refuse(errno.EIO);
+      await refuse(errno.EIO);
     } catch {
       await refuse(refused ? errno.EACCES : errno.EIO);
     } finally {

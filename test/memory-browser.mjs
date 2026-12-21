@@ -1,7 +1,8 @@
 // The memory a page gives (host/runtime/runtime.mjs memorySettings): where it sets none, the kernel
 // takes its 16 GiB and nothing limits a process, as always; as an iPhone (webkit), whose browser
 // cannot give the kernel 16 GiB, the kernel takes 4 GiB, processes start with a 512 MiB limit, and
-// /proc/memory shows the room for shared memories, 16 GiB less WebKit's slide. boot()'s `memory`
+// /proc/memory leaves the browser's room for shared memories unspecified (zero) and shows what the
+// kernel's ceiling reserves of it. boot()'s `memory`
 // reaches the kernel (/proc/memory) and the address limit (RLIMIT_AS) processes start with; prlimit
 // runs a command with another, which its children inherit; a program without threads has an
 // unshared memory, whose ceiling reserves nothing.
@@ -11,7 +12,7 @@ import { browserTest } from "./browser.mjs";
 
 const defaults = {
   scarce: ["$1 == \"kernel\" && $3 == 4294967296", "$1 == \"limit\" && $2 == 536870912",
-    "$1 == \"shared\" && $2 >= 15.5 * 2^30 && $2 <= 16 * 2^30 && $3 == 4294967296"],
+    "$1 == \"shared\" && $2 == 0 && $3 == 4294967296"],
   roomy: ["$1 == \"kernel\" && $3 == 17179869184", "$1 == \"limit\" && $2 == \"18446744073709551615\"",
     "$1 == \"shared\" && $2 == 0 && $3 == 17179869184"],
 };
@@ -28,8 +29,8 @@ async function handle(request, response, path, headers) {
   return body !== undefined;
 }
 
-// Each part in a browser of its own: WebKit's pages share one process and its cage, which a closed
-// page gives back only later, so an iPhone's room is measured afresh.
+// Each part in a browser of its own: a WebKit page's cage (test/browser.mjs) is made afresh, and what
+// one page reserved is given back only later.
 await browserTest("memory", { image: "default" }, async ({ name, open }) => {
   const { submit } = await open();
   const scarce = name === "webkit", limit = scarce ? "536870912 bytes" : "unlimited";

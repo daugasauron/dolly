@@ -13,7 +13,7 @@ from held import Leases
 from pace import Pace
 from tina import (
     CAPTURE, CAPTURED, DAMAGE, FOCUS, FRAME, GONE, KEY, MOTION, NEW, POINTER, POLL_IN, RESIZE, SCROLL, SHOWN, Change, Manager, PollFd, Record,
-    poll, read_records,
+    poll,
 )
 from tina import TEXT as TEXT_RECORD
 from tina.device import Buffer, Device
@@ -62,7 +62,7 @@ def main() raises:
         var front = windows[len(windows) - 1].id if windows else UInt64(0)
         if ready[1].revents & POLL_IN:
             records.clear()
-            _ = read_records(leases.input.records, records)
+            _ = leases.input.read(records)
             for record in records:
                 if record.type == RESIZE and record.x > 0 and record.y > 0:
                     width = Int(record.x)
@@ -131,7 +131,7 @@ def main() raises:
                 presented = 0
                 scanned = 0
             if Int(display.surface.width) != shown.width or Int(display.surface.height) != shown.height:
-                display.set_size(shown.width, shown.height)
+                _ = display.set_size(shown.width, shown.height)
                 scanned = 0
             if scanned != front:
                 try:

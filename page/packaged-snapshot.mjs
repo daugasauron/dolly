@@ -252,13 +252,16 @@ async function readBytes(body, length, signal) {
   return bytes;
 }
 
-// The stream of `bytes` in pieces of at most 16 KiB, so that decompressing it
-// holds only a little of the output at a time.
+// The stream of `bytes` in pieces of at most 1 MiB. DecompressionStream gives a
+// piece's output as one buffer, so these are a few MiB each. WebKit with iOS's
+// room for memories (test/fixtures/ios-cage.js) stops making buffers under
+// 512 KiB once it holds 16 to 128 MiB of them, and a pack read in 16 KiB pieces
+// made about 100 MB of such buffers before they were collected: "Out of memory".
 function streamOf(bytes) {
   let offset = 0;
   return new ReadableStream({
     pull(controller) {
-      const end = Math.min(offset + 16 * 1024, bytes.length);
+      const end = Math.min(offset + 1024 * 1024, bytes.length);
       controller.enqueue(bytes.subarray(offset, end));
       offset = end;
       if (offset === bytes.length) controller.close();

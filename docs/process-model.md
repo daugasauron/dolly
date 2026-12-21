@@ -86,8 +86,8 @@ guest can exhaust its own tab as any page can, which the browser bounds.
 - `/proc/processes` lists the processes (PID, parent, state, command).
   `/proc/memory`: `budget BYTES`, the memory all programs share; `kernel BYTES
   MAXIMUM`; `shared ROOM RESERVED`, the browser's room for shared memories,
-  which reserve their ceilings at once (zero where it does not limit them), and
-  what the kernel's and the shared programs' ceilings take of it; `limit BYTES`,
+  which reserve their ceilings at once (zero: unspecified), and what the
+  kernel's and the shared programs' ceilings take of it; `limit BYTES`,
   the address limit a process the host spawns starts with; `files BYTES`, the
   files' share of the kernel's; then `PID BYTES CEILING KIND` for each live
   process: its memory as its Worker last reported it (once a second), the most
