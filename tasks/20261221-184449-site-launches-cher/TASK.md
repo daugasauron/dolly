@@ -147,3 +147,31 @@ Seen on the way:
 Not yet: the Craft apps and the other whitney programs rebuilt (enya, imgui-whitney, Ladybird's
 frontend, cher's images; their pins are stale in this tree), Ladybird's tile and the page about the
 system tried, WebKit as an iPhone, each test ten times, the domain's front page in a packaged site.
+
+## Firefox's ten seconds (21 December, 21:50; the machine quiet again for round 21g, so untried since)
+
+GridCraft's first open in the installed Firefox (162, a window on :148) was 22.9 s and 12.7 s
+against Chrome's 2.8 s. Split:
+- Not ours to fetch, unpack or check: a 16.5 MiB pack (60 MiB unpacked) in a Worker of that Firefox
+  is fetched in 50 ms, gunzipped in 85 ms (in 16 KiB pieces too), hashed in 35 ms (WebCrypto) or
+  165 ms (page/sha256.mjs), written to and read from origin-private storage in 15 and 7 ms: as in
+  headless Firefox 155 and Chrome 156.
+- Not the hand-over: packages@0 gave gridcraft's 89 MiB snapshot in 87 chunks in 0.63 s, zenity's
+  17 MiB in 0.11 s, in slow runs and fast ones alike.
+- Not GridCraft's start or the GPU: from its tile's "open" to its first frames 0.35 s.
+- Of 20 runs, 12 took 2.8 to 2.9 s and 8 took 12.8 to 23 s: each slow one had one or two gaps of
+  10.0 s in which no timer fired on the page's main thread nor in the runtime Worker (a 100 ms
+  interval on each), and nothing of the session moved. Firefox's timer prefs
+  (dom.timeout.defer_during_load, budget and background throttling) changed nothing.
+- The gaps came only where the test waited by taking a Playwright screenshot every 50 ms (the
+  sheet "light"); the Python flow, which waits by reading files, had none after its start, and the
+  round's own GridCraft test in that Firefox shows it in 1.7 to 1.8 s every time. So the likely
+  cause is the test's: Playwright's screenshot holding that Firefox's page still for ten seconds
+  now and then. The tests now wait on the display's own frame (`__dolly.frame()`) and gpu@0's
+  status, and take one screenshot once the application draws. To confirm when browsers may run.
+- Tried and taken back, as it did not move the number: host services run when a call is deferred,
+  and packages@0 waking deferred calls after each chunk (the supervisor's 16 ms tick is what a
+  package's request and each chunk wait for; where timers stop, so does an install).
+
+For the merge: docs/host-modules.md and docs/browser-boundary.md are SOURCE files of the dolly-docs
+image (Dollyfile-dolly-docs), so their rows for href@0 rebuild that image.
