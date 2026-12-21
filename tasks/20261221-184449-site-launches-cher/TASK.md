@@ -75,3 +75,17 @@ own file here; I merge verified branches into feature/landing:
 Rules: quiet (edits only) until round21g and rc0111-chain12 end (about 00:30); no core changes;
 tests 10x alone; /home above 25 GB; never DISPLAY :1. Reports at their checkpoints and at 06:00; the
 owner's check-in at 07:00.
+
+## The owner (about 22:40): Fable plans, Opus executes, three agents; the target is the release
+
+"Don't use 3 fable agents continuously over night. Plan everything with fabe and use opus55 for
+execution, but use 3 agents in total. Remember, the target here is a new release. I just want to
+redesign the landing page to use the app. I do want to be able to use the home planner and cher and
+whatever else got developed in this release as well somehow, so it should get deployed somehow
+without cluttering the landing page. I think it would make sense to keep the old list of demo images
+that used to be the landing page, but have the new landing page just link to it."
+
+The two newer Fable agents stop and commit their notes; the Fable lead writes PLAN-RELEASE.md (three
+Opus workstreams, files, steps, tests, done-when) and stops; three Opus 5.5 agents then execute it.
+The new front page is the live landing; the old demo list stays as a static page it links to; every
+image of the release keeps its address. Verified by about 06:00 to join the release's final round.
