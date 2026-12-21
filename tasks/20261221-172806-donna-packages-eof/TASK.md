@@ -17,7 +17,7 @@ Wanted (Codex's suggestion): read one byte more before publishing the last chunk
 Codex trials it on a disposable Donna copy; it then goes on fix/display-terminal for Donna's next
 zips. It touches local Donna zips only, not the site's 0.1.11 round.
 
-02:40: Codex's patch (sha256 335d9f1d…) committed on fix/display-terminal as ea023c7
+02:33: Codex's patch (sha256 335d9f1d…) committed on fix/display-terminal as ea023c7
 (work/donna-terminal, on 7b8b7c9). Its evidence: the new test fails on the old loop, 10/10 on
 the new; packages::tests 3/3, snapshot::tests 2/2 (cargo test --release, audio, gpu, wayland);
 on sealed 21g the stock zip installed three mismatched descriptors (dolly-docs, jq, ripgrep), the
