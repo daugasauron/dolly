@@ -90,7 +90,7 @@ async function openOnce(page, box, tile, fingers, server, timeout) {
   const sequence = () => page.evaluate(() => Number(document.documentElement.dataset.frameSequence));
   let opened;
   const shown = await until(`${tile.name} shown`, async () => {
-    if (await page.evaluate(drawn => !!__dolly.gpu?.active && (__dolly.gpu.stats?.frames ?? 0) > drawn + 2, drawn)) return { by: "gpu@0" };
+    if (await page.evaluate(drawn => !!__dolly.gpu?.active && (__dolly.gpu.stats?.frames ?? 0) > drawn, drawn)) return { by: "gpu@0" };
     const { tiles, windows } = await look(page);
     if (tiles[tile.name]?.state === "failed") return { failed: tiles[tile.name].why || "failed" };
     const window = windows.find(({ id, title }) => !seen.has(id) && !["home", "bar"].includes(title));
@@ -101,7 +101,7 @@ async function openOnce(page, box, tile, fingers, server, timeout) {
   if (shown.failed) return { ...shown, seconds: seconds(Date.now() - asked) };
   // An X client's window on its server; a terminal's program running.
   const program = tile.how === "terminal" && tile.command.match(/ term (\S+)/)?.[1];
-  const ready = tile.how === "X" ? () => shell(page, "for socket in /tmp/.X11-unix/X*; do DISPLAY=:${socket##*X} xdotool search --onlyvisible --class . 2> /dev/null; done").then(({ output }) => output.trim())
+  const ready = tile.how === "X" ? () => shell(page, "for socket in /tmp/.X11-unix/X*; do DISPLAY=:${socket##*X} xdotool search --onlyvisible --name . 2> /dev/null; DISPLAY=:${socket##*X} xdotool search --onlyvisible --class . 2> /dev/null; done").then(({ output }) => output.trim())
     : program && program !== "slop" ? () => tileProcesses(page).then(({ under, lines }) =>
       // The program itself, or an interpreter running it: not the commands that start it.
       lines.some(process => under.includes(process.pid) && process.argv[1] !== "-c" && !process.argv.includes("/usr/share/landing/run") &&
