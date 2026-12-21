@@ -363,6 +363,15 @@ def swipes() raises:
     desk.now = 7000
     _ = desk.animate()
     assert_equal(desk.workspace, 1)
+    # Flung, and lifted where the last move was a moment later: its speed is the moves', still a fling.
+    pointer(desk, PRESS, 300, 400, 8000)
+    pointer(desk, MOVE, 283, 400, 8033)
+    pointer(desk, MOVE, 266, 400, 8066)
+    pointer(desk, RELEASE, 266, 400, 8100)
+    assert_equal(desk.swipe.end_slide, -400)
+    desk.now = 9000
+    _ = desk.animate()
+    assert_equal(desk.workspace, 2)
 
 
 def main() raises:

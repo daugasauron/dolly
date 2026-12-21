@@ -106,6 +106,7 @@ for (const device of ["desktop", "phone"]) {
         await delay(16);
       }
       const swiped = await watched(page);
+      console.log(`cher's windows on a phone, ${browser}: swipe: ${swiped}`);
       await delay(300);
       const left = { ...middle, width: Math.round(width * 0.4) - px(40) }, right = { ...left, x: Math.round(width * 0.55) };
       const [homeSide, terminalSide] = [await share(page, left, accent), await share(page, right, accent)];
@@ -118,6 +119,7 @@ for (const device of ["desktop", "phone"]) {
       await until("the terminal's workspace after a lift past half", async () => (await cher(page)).shown === terminal.workspace);
       await until("the terminal whole", async () => await share(page, middle, accent) > 0.8);
       const settled = await watched(page);
+      console.log(`cher's windows on a phone, ${browser}: settle: ${settled}`);
       // A short fast flick back: home's.
       await fingers.fingers("touchStart", [finger(width * 0.3)]);
       for (let step = 1; step <= 3; step++) {
@@ -125,8 +127,8 @@ for (const device of ["desktop", "phone"]) {
         await delay(16);
       }
       await fingers.fingers("touchEnd", [finger(width * 0.45)]);
-      await until("home after a flick", async () => (await cher(page)).shown === 1);
-      console.log(`cher's windows on a phone, ${browser}: swipe: ${swiped}; settle: ${settled}`);
+      await until("home after a flick", async () => (await cher(page)).shown === 1, 10_000)
+        .catch(async error => { throw new Error(`${error.message}; cher's state:\n${(await cher(page)).text}`); });
       return;
     }
 
@@ -153,11 +155,12 @@ for (const device of ["desktop", "phone"]) {
     // Window: maximized over the screen beside the bar, then back where it was.
     await press(top, 1);
     const area = { x: 0, y: px(30), width: box.frame.width, height: box.frame.height - px(30) };
-    const maximized = await until("the terminal maximized", async () => {
+    // Its size is the program's answer to the resize: waited for.
+    const maximized = await until("the terminal maximized over the screen beside the bar", async () => {
       const window = await windowOf(page, terminal.id);
-      return window.flags.includes("maximized") && window;
+      return window.flags.includes("maximized") && window.x === area.x && window.y === area.y && window.width === area.width &&
+        window.height === area.height && window;
     });
-    assert.deepEqual([maximized.x, maximized.y, maximized.width, maximized.height], [area.x, area.y, area.width, area.height]);
     await press(maximized, 1);
     await until("the terminal back where it was", async () => {
       const window = await windowOf(page, terminal.id);

@@ -33,10 +33,12 @@ comptime CONTROLS = 4  # Minimize, window (maximize or restore), fullscreen, clo
 comptime GLYPHS = 5  # The glyphs' mask: minimize, window, restore, fullscreen, close.
 comptime NARROW = 700  # A screen narrower, in CSS pixels, is a phone's: each window is the screen.
 # A swipe: a held pointer moved SLOP CSS pixels has a direction, sideways a swipe's; at the lift its
-# speed over the last SAMPLE_MS, past FLING CSS pixels a second toward a neighbour, goes there, else
-# the nearer one is shown; the settle takes SETTLE_MS at most, SETTLE_MIN_MS at least.
+# speed over its last SAMPLE_MS of moves (none if it had not moved for STILL_MS), past FLING CSS
+# pixels a second toward a neighbour, goes there, else the nearer one is shown; the settle takes
+# SETTLE_MS at most, SETTLE_MIN_MS at least.
 comptime SLOP = 8
 comptime SAMPLE_MS = 100
+comptime STILL_MS = 40
 comptime FLING = 400
 comptime SETTLE_MS = 250
 comptime SETTLE_MIN_MS = 120
@@ -165,10 +167,11 @@ struct Swipe(Movable):
         while len(self.samples) > 1 and now - self.samples[0][0] > SAMPLE_MS:
             _ = self.samples.pop(0)
 
-    def speed(self) -> Int:
-        """The pointer's speed sideways over its last samples, in pixels a second."""
+    def speed(self, now: Int) -> Int:
+        """The pointer's speed sideways over its last moves, in pixels a second; none where it has not
+        moved for STILL_MS by now."""
         var count = len(self.samples)
-        if count < 2:
+        if count < 2 or now - self.samples[count - 1][0] > STILL_MS:
             return 0
         var ms = self.samples[count - 1][0] - self.samples[0][0]
         if ms <= 0:
@@ -913,7 +916,7 @@ struct Desk(Movable):
     def lift(mut self):
         """The pointer let go of a slide: on to the neighbour where it was flung toward it, or past
         half the screen and not flung back; else back. The settle's speed starts at the pointer's."""
-        var speed = self.swipe.speed()
+        var speed = self.swipe.speed(self.now)
         var toward = 1 if self.slide > 0 else -1
         var beside = self.neighbour(self.slide)
         var fling = speed * toward
@@ -984,10 +987,11 @@ struct Desk(Movable):
             self.press(self.swipe.held.copy())
             return False
         if self.swipe.sliding:
-            self.swipe.sample(self.now, x)
             self.slide_to(x)
             if record.action == RELEASE:
                 self.lift()
+            else:
+                self.swipe.sample(self.now, x)
             return True
         return False
 
