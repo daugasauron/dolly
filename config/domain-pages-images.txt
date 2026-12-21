@@ -33,6 +33,7 @@ gridcraft-sales
 wordcraft-handbook
 deckcraft-aurora
 cyndi-sales
+home-planner
 ladybird-browser
 cmake
 sdl2
