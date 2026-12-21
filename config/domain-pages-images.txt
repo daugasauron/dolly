@@ -167,4 +167,5 @@ ladybird-whitney
 adele
 enya
 cher-session
+cher-phone
 libdolly-http
