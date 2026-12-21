@@ -148,7 +148,7 @@ Not yet: the Craft apps and the other whitney programs rebuilt (enya, imgui-whit
 frontend, cher's images; their pins are stale in this tree), Ladybird's tile and the page about the
 system tried, WebKit as an iPhone, each test ten times, the domain's front page in a packaged site.
 
-## Firefox's ten seconds (21 December, 21:50; the machine quiet again for round 21g, so untried since)
+## Firefox's ten seconds (21 December, 21:45; the machine quiet again for round 21g, so untried since)
 
 GridCraft's first open in the installed Firefox (162, a window on :148) was 22.9 s and 12.7 s
 against Chrome's 2.8 s. Split:

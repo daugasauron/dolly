@@ -21,27 +21,30 @@ for (const browser of browsers) for (const device of ["desktop", "phone"]) {
       const { page } = await open({ prompt: null, ...device === "phone" ? { device: phoneContext(browser) } : { viewport: { width: 1600, height: 900 } } });
       const { box, homeTab, measured } = await arrive(page, started, server);
       try {
-      await home(page, homeTab);
-      const whole = { x: box.x, y: box.y, width: box.width, height: box.height };
-      const fingers = device === "phone" ? await phone(browser, page) : null;
-      for (const round of ["fetched and opened", "opened again"]) {
-        const before = fetched(server), drawn = await page.evaluate(() => __dolly.gpu?.stats?.frames ?? 0), asked = Date.now();
-        if (fingers) await fingers.tap(await tileAt(page, box, "Sheets"));
-        else await page.keyboard.press("s");
-        // gpu@0's canvas is the page's once GridCraft draws: a frame of it counted, then seen.
-        await page.waitForFunction(drawn => __dolly.gpu?.active && __dolly.gpu.stats?.frames > drawn + 2, drawn, { timeout: 600_000, polling: 20 });
-        measured[`Sheets ${round} (s)`] = seconds(Date.now() - asked);
-        await until("GridCraft's sheet on the page", async () => await lightShare(page, whole) > 0.25, 30_000);
-        if (round === "fetched and opened") measured["Sheets fetched (MiB)"] = mebibytes(fetched(server).all - before.all);
-        else assert.equal(fetched(server).packs - before.packs, 0, "opening GridCraft again fetched no pack");
-        const closing = Date.now();
-        if (fingers) await page.goBack();
-        else await page.keyboard.press("Control+Alt+w");
-        await page.waitForFunction(() => !__dolly.gpu?.active, undefined, { timeout: 60_000, polling: 20 });
-        await until("home again", async () => await share(page, homeTab, accent) > 0.9);
-        measured[`Sheets closed, ${round} (s)`] = seconds(Date.now() - closing);
-        await until("the Sheets tile ready", async () => (await tiles(page)).Sheets.state === "ready");
+        await home(page, homeTab);
+        const whole = { x: box.x, y: box.y, width: box.width, height: box.height };
+        const fingers = device === "phone" ? await phone(browser, page) : null;
+        for (const round of ["fetched and opened", "opened again"]) {
+          const before = fetched(server), drawn = await page.evaluate(() => __dolly.gpu?.stats?.frames ?? 0), asked = Date.now();
+          if (fingers) await fingers.tap(await tileAt(page, box, "Sheets"));
+          else await page.keyboard.press("s");
+          // gpu@0's canvas is the page's once GridCraft draws: a frame of it counted, then seen.
+          await page.waitForFunction(drawn => __dolly.gpu?.active && __dolly.gpu.stats?.frames > drawn + 2, drawn, { timeout: 600_000, polling: 20 });
+          measured[`Sheets ${round} (s)`] = seconds(Date.now() - asked);
+          await until("GridCraft's sheet on the page", async () => await lightShare(page, whole) > 0.25, 30_000);
+          if (round === "fetched and opened") measured["Sheets fetched (MiB)"] = mebibytes(fetched(server).all - before.all);
+          else assert.equal(fetched(server).packs - before.packs, 0, "opening GridCraft again fetched no pack");
+          const closing = Date.now();
+          if (fingers) await page.goBack();
+          else await page.keyboard.press("Control+Alt+w");
+          await page.waitForFunction(() => !__dolly.gpu?.active, undefined, { timeout: 60_000, polling: 20 });
+          await until("home again", async () => await share(page, homeTab, accent) > 0.9);
+          measured[`Sheets closed, ${round} (s)`] = seconds(Date.now() - closing);
+          await until("the Sheets tile ready", async () => (await tiles(page)).Sheets.state === "ready");
+        }
+      } finally {
+        // What was measured, also where the test stops.
+        console.log(`landing's applications on a ${device}, ${browser}: ${JSON.stringify(measured)}`);
       }
-      } finally { console.log(`landing's applications on a ${device}, ${browser}: ${JSON.stringify(measured)}`); }
     });
 }
