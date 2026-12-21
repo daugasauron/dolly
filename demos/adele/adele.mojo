@@ -99,6 +99,7 @@ struct Browser(Movable):
     var line: Int  # A row's height.
     var cell: Int  # A character's width (the font is monospaced).
     var ascent: Int
+    var icons: Bool  # The font has the Nerd Font's icons (whitney-fonts); else plain characters stand in.
     var directory: Directory
     var selected: Int  # In `directory.shown`.
     var top: Int  # The first row shown.
@@ -119,6 +120,7 @@ struct Browser(Movable):
         self.atlas = default_atlas(self.window.compositor, PIXELS)
         self.line = self.atlas.font.line_height() + 6
         self.ascent = self.atlas.font.ascent
+        self.icons = self.atlas.font.has(0xF07B)
         self.cell = (self.atlas.glyph(self.window.compositor, ord("0")).advance + 32) // 64
         self.directory = Directory(start)
         self.selected = 0
@@ -418,8 +420,11 @@ struct Browser(Movable):
             var baseline = y + self.ascent + 3
             var path = joined(self.directory.path, entry.name)
             if path in self.marked:
-                _ = list.text(self.atlas, self.window.compositor, MARK, PAD, baseline, ACCENT)
-            _ = list.text(self.atlas, self.window.compositor, String(FOLDER) if entry.folder else String(FILE), PAD + 2 * self.cell, baseline, ACCENT if entry.folder else QUIET)
+                _ = list.text(self.atlas, self.window.compositor, String(MARK) if self.icons else String("✓"), PAD, baseline, ACCENT)
+            var icon = String(FOLDER) if entry.folder else String(FILE)
+            if not self.icons:
+                icon = String("▸") if entry.folder else String("·")
+            _ = list.text(self.atlas, self.window.compositor, icon, PAD + 2 * self.cell, baseline, ACCENT if entry.folder else QUIET)
             var size = String() if entry.folder else human(entry.size)
             var room = columns - 4 - size.byte_length() - 2
             var name = entry.name

@@ -8,7 +8,7 @@ import test from "node:test";
 import { fileManifest, publishRelease, siteManifest, sourceManifest, verifyRelease } from "../scripts/site-release.mjs";
 import { createReleaseServer } from "../scripts/serve.mjs";
 import { sha256 } from "../scripts/sha256.mjs";
-import { packageDomain } from "../scripts/package-domain.mjs";
+import { domainLinks, domainPages, packageDomain } from "../scripts/package-domain.mjs";
 import { DOLLY_VERSION } from "../page/version.mjs";
 
 test("domain packaging adds the showcase, with public navigation and pinned media", async t => {
@@ -26,6 +26,21 @@ test("domain packaging adds the showcase, with public navigation and pinned medi
     const bytes = await readFile(resolve(root, "domain/agents", path));
     assert.ok(bytes.length > 0 && bytes.length <= 25 * 1024 * 1024, `${path} must fit a Pages asset`);
   }
+});
+
+test("where a release has the landing, it is the domain's front page, with the site's own links, and the menu is at images/", async () => {
+  const links = { licences: { href: "licences/", text: "Licences and sources" }, images: { href: "./", text: "Every image of this release" } };
+  const route = (await readFile(new URL("../terminal.html", import.meta.url), "utf8")).replaceAll("{{DOLLY_BASE}}", "../")
+    .replaceAll("{{DOLLY_IMAGE}}", "landing").replaceAll("{{DOLLY_LINKS}}", ` data-links="${JSON.stringify(links).replaceAll('"', "&quot;")}"`)
+    .replaceAll(/\{\{DOLLY_[A-Z_]+\}\}/g, "");
+  const pages = domainPages(await readFile(new URL("../menu.html", import.meta.url), "utf8"), route);
+  const front = pages["index.html"];
+  assert.match(front, /data-image="landing"/);
+  // Its code and styles are the site's, from the root; its line of links is ordinary HTML.
+  assert.match(front, /<script type="module" src="\.\/site\/route\.mjs">/);
+  for (const path of ["agents", "images", "licences", "changelog"]) assert.match(front, new RegExp(`<a href="\\./${path}/">`), path);
+  assert.deepEqual(JSON.parse(/ data-links="([^"]*)"/.exec(front)[1].replaceAll("&quot;", '"')), { ...links, ...domainLinks(true) });
+  for (const link of ['href="../agents/"', 'href="../licences/"', 'href="../site/icon.svg"']) assert.ok(pages["images/index.html"].includes(link), link);
 });
 
 test("release seal covers complete file contents, rejects changes and symlinks", async t => {

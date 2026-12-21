@@ -1226,3 +1226,9 @@ Trimmed on 2026-11-21 to 1.8 GB; the archive restores the rest.
 ## Closed, 9 December 2026, not done
 
 Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 5 December (archived 8 December). The Chromium port is paused (its tree archived on the build VM, 8 December).
+
+The owner, 20 December 2026 about 18:20: d8 was still built in every round though the port is
+paused; remove it completely, at least from 0.1.11. Done (b303b6e25 on fix/webkit-memory, merged
+into round/21 as f3a360f45): Dollyfile-d8, v8-dolly.patch, build-dolly.patch, the V8 sources and
+upstream entry, d8's test steps, its README section and site row. GN stays: Ladybird's
+dependencies build Skia with it. Git keeps the rest for when the port resumes.

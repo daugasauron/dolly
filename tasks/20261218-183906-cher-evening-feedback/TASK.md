@@ -1,6 +1,6 @@
 # cher, the owner's evening round: halves within a quarter, adele's bar readable, Ladybird's video fullscreen, enya a launcher
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 970
 - TAGS: cher,adele,enya,ladybird,owner,0.1.11
 
@@ -257,3 +257,11 @@ cherry, task notes aside), and where it goes:
   (round/seed-8, preflight/*, evidence/preflight5d, prebuild/llvm, trial/round5, scratch/*).
 
 So once round/20 passes and is merged, main holds everything, served on 9157 for the owner to test.
+
+## Closed (21 December 2026, 13:30)
+
+The plan's four items passed their tests on round 19's verdict (a57c5a262), and everything the
+reconcile above names for main is in it: batch/20, fix/seed-module-headers,
+feature/terminal-at-open, feature/tina-library, feature/aretha-sdl, fix/cmake-pthread,
+fix/input-surface-at-lease, feature/cher-phone-full and round/20, all ancestors of main since
+round/21 merged (d60369363; 0.1.11's release round, passed on 1dc5e597f).

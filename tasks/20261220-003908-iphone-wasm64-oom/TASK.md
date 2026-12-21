@@ -183,3 +183,67 @@ change needs no rebuild. Done (56c96cebe): the iPhone values are `scarceMemory` 
 host/runtime/runtime.mjs, which the page loads itself (module.json "host"), so a reload takes a
 change; the Worker side gets them in the runtime's configuration (builds too, site/image-builder.mjs);
 an embedding sets its own with boot()'s `memory`; site/route.mjs reads no query.
+
+13:04: the targeted build in night-1201, branch round/21 = main (4465d97a3, round 20 in) + this batch
+(2da80fa6e): build:runtime stopped at the seed compiler, stamped for the old process contract; the
+batch only adds (DOLLY_PROCESS_MEMORY_LIMIT, three supervisor exports), so the compiler is restamped
+(scripts/restamp-seed-compiler.mjs) and the Go seed (seed-archive.mjs restamp DOLLY_GO_SEED), and
+others as pinning names them. The runtime built (the kernel's C compiles), generated files committed
+(2bad2525d); pinning and the images default and system run (unit iphone-targeted3). The core round
+then builds llvm-cc and the seeds under the new contracts and pins them: a second run from those
+seeds confirms the fixed point, as in round 20.
+Also on the branch: the release checklist's secrets check takes a PEM block for a key only with a
+base64 body (d04c45269): round 20's candidate checklist stopped on Ladybird LibCrypto's PEM strings
+in ladybird-libs; Go's listed keys are still found, Godot's three string-table entries dropped.
+
+13:11: correction: build:runtime does not compile the kernel; dist/dolly.wasm is the pinned kernel
+seed (DOLLY_SEED_KERNEL, built inside Dolly by Dollyfile-kernel). The images then failed on it:
+"kernel.dolly_memory_configure is not a function". A round's first pass always runs new page code
+and libc on the old kernel seed, so the batch works on one (959cbc58c): the page keeps its 16 GiB and
+no limit there (refusing other settings), the supervisor limits nothing, getrlimit reports no
+address limit (the old kernel answers DOLLY_PROCESS_MEMORY_LIMIT with ENOSYS). Merged into round/21
+(e7ae31da6). Unit iphone-targeted4: runtime, pins, images default, system and kernel, then
+pin-seed-kernel and the runtime again, so the batch's tests run on its own kernel.
+
+13:14: the images ran on the old kernel to the first process, refused with a LinkError: the process
+gate (abi/dolly-process-gate-0.wat) imports the program's memory as process.memory, shared. The
+supervisor now compiles the gate for each kind (6d7fd2f02, unshareMemoryImport takes the import's
+name). Merged into round/21 (0e814ba5a); the targeted build restarted.
+
+13:35: the targeted build passed (images default, system, kernel on the old kernel seed; the
+batch's kernel pinned, d6d2c3cde). memory-browser passes in Chrome and Firefox; /proc/memory and
+prlimit as designed in a session. As an iPhone (webkit), memory-browser passed 6 of 10 and the
+route booted 7 of 8; every failure was the emulation's, before Dolly allocated anything (page
+start's one-page shared memory refused): first the ballast's dropped surplus, which WebKit gives back
+only when it sweeps (fixed: the room measured from a Worker first, the ballast exact, nothing
+dropped), then, still 1 in 8, a room measured in another page's process than the image's (WebKit may
+start a cross-origin-isolated navigation in a new process, with another slide). So webkit stays an
+on-demand check, never in the suite (browser-tests.mjs runs chromium and firefox). Fixed on the way:
+the gate's unshared variant (6d7fd2f02); the room Worker ended before the runtime goes on
+(bf8203f89: the snapshot load found no room while it held it). Targeted tests in Chrome and Firefox
+run (unit iphone-tests).
+
+14:28: the six tests over the batch's paths 10 of 10 each in Chrome and Firefox (memory, process,
+threads, dso, process-memory, core). Round 21, 0.1.11's release round, started on c4f144259 (round/21
+= main + this batch).
+
+17:28: the owner will test on the phone over the local network before releasing (tomorrow at the
+earliest). Safari isolates a page only in a secure context, so the candidate is served over HTTPS on
+the LAN: work/lan-https (not in the repo) holds a local CA ("Dolly local test CA (uber)", its key
+only there) and a certificate for 192.168.1.157 and uber.local; unit dolly-lan-https runs proxy.mjs:
+https://192.168.1.157:9443/ forwards to the candidate on 127.0.0.1:9045 (headers kept: COOP, COEP),
+and http://192.168.1.157:9444/dolly-lan-ca.crt serves the CA certificate. Checked from this machine
+(200, isolation headers). Not checked from another device: ufw is active and dolly-vm sits behind
+NAT. For the owner: `sudo ufw allow from 192.168.1.0/24 to any port 9443,9444 proto tcp`; on the
+iPhone, open the CA link, install the profile (Settings > General > VPN & Device Management), turn
+on full trust (Settings > General > About > Certificate Trust Settings), then open
+https://192.168.1.157:9443/v0.1.11/ once the 0.1.11 candidate is served; remove the profile after.
+
+The owner, about 17:35: keep the local-certificate approach for the phone test (a Cloudflare quick
+tunnel was offered as simpler, declined); getting the release ready locally is the top priority.
+
+04:24 (21 December): round 21's suites failed test/boundary-browser.mjs: its fixture creates the
+runtime's Worker side without the page side's configuration, and kernelMemory destructured
+undefined. Fixed (6ace0bbb6: the Worker side takes the defaults, scarceMemory among them). The fix
+goes in after round 21 ends (its suites and gpu run on), then boundary-browser 10x and the round
+again from seed, its images reused (unit round21b, then rc0111-chain6).

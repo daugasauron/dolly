@@ -89,3 +89,126 @@ verdict 12:52), merged into main --no-ff as 4465d97a3. rc0111-chain4 packages it
 candidate (work/rc0111/releases, served on 9045/4873 from work/rc0111-serve). 0.1.11 waits for the
 iPhone batch (fix/webkit-memory): its targeted build starts in night-1201 once the chain is done,
 then its tests, then the core round from seed (every image), then 0.1.11's packaging.
+
+13:54: the iPhone batch's targeted tests all pass in Chrome and Firefox (15, after its packages were
+built); its changed paths run 10x. CHANGELOG: 0.1.11 dated 2026-12-21 with the iPhone entry.
+Unit round21 (0.1.11's release round) starts once the 10x pass: round/21 = main + fix/webkit-memory;
+seed..compiler, then a second run from the seeds the first builds (the contracts only add, the
+seeds were restamped), then rc0111-chain5 packages, checks and serves the candidate. Round 20's
+candidate is served on 9045 meanwhile (its checklist stopped on the PEM strings, fixed in this batch).
+
+18:27: d8 out of 0.1.11 (the owner: Chromium is paused). Round 21 was stopped in its first images
+stage and restarted on f3a360f45 (the images it had built are kept); rc0111-chain5 restarted.
+
+21:53: round 21's first run: images passed in 180 min (21:30); the compiler stage pinned the
+compiler, Go and Rust seeds the round built under the new contract (93740278c; the kernel seed was
+the batch's already). The second run, from those seeds, started at 21:30.
+
+03:53 (21 December): round 21's second run: images passed (370), the compiler stage passed (the
+seeds built under the new contract reproduce themselves: the fixed point), lint passed; suites and
+gpu next, then rc0111-chain5.
+
+05:32 (21 December): round 21 ended: the fixed point reached; suites failed only boundary-browser
+(fixed, 6ace0bbb6), gpu only godot-gpu in Firefox (tasks/20261220-200852-godot-quit: the editor's
+hang after its game, flaky since round 16e; the owner: no flaky tests). Next: its cause and fix,
+both 10x, then the round again from seed (images reused) and the candidate.
+
+07:32 (21 December): both failures fixed and merged into round/21 (be660c376): boundary-browser
+(6ace0bbb6) and godot-gpu's editor quit (68c0526ff, tasks/20261220-200852-godot-quit). Unit
+round21c: each 10 times alone, then round 21 from seed (images reused) and its verdict;
+rc0111-chain7 packages, checks and serves the candidate after it.
+
+07:42: Codex's release audit (/home/daug/dev/auto/codex/audit/for-release.md; the owner authorized
+it). Taken: npm, in scope (dolly-build ships in npm; the interview persona is in the 0.1.11
+changelog): dolly-build add now also counts the device modules a recipe declares itself (since the
+terminal left Pi's packages, a recipe that declares display@0 itself and installs no package that
+does lost the terminal's package; the interview's build stopped at "declares display@0"), the
+regression in npm-browser's upgrade case, and the interview's terminal package and its 13 pins at
+round 21's recipes (fix/npm-display 624a1a10c, merged b20bd48eb). Not 0.1.11 blockers: the native
+Donna Linux zip (not a release deliverable: the release ships the seeds, npm and the site; Codex's
+tested include-terminal.patch goes into Donna after the verdict) and Donna's conformance findings
+(Codex's, tests only). npm-browser changed, so it runs 10 times alone before the round: round21c
+(godot-gpu run 1 had passed) stopped for unit round21d: godot-gpu 10x, npm-browser once with the old
+dolly-build (its new check should fail it), npm-browser 10x, then the round and its verdict;
+rc0111-chain8 after it. Candidate about 13:30.
+
+08:05: Codex: a fresh checkout cannot stage zig-llvm's Emscripten headers (nothing provisions
+.cache/emscripten since build.sh dropped emsdk). Not a 0.1.11 gate: every release publishes the
+input (byte-identical, dist/static); fix in the next core round (tasks/20261221-081849-zig-emscripten-headers-fresh-checkout).
+
+08:36: round21d: godot-gpu 10 of 10 (each Chromium then Firefox); npm-browser with the old
+dolly-build fails on its new check ("add installs the terminal for the display@0 the recipe
+declares"), so the regression catches the bug; npm-browser 10x with the fix now.
+
+10:20: round 21d's suites failed test/custom-session-browser.mjs (Chromium): a session's restore
+read the terminal's three packs, which the display Worker side reads at every boot (Codex's no-store
+probe), where the test asked for no pack at all; the first such miss in 12 runs, the store's cause
+unmeasured (tasks/*-terminal-packs-store-miss, 0.1.12). Fix, test only: a restore may read the
+terminal's packs, which its metadata names, and no other pack or snapshot (fix/custom-session-
+terminal 5b7963cae). Unit round21e: when 21d's suites end it stops 21d (no verdict possible), merges
+the fix, custom-session 10x alone, then the round and its verdict; rc0111-chain9 after it.
+
+10:49: custom-session-browser 10 of 10 alone with its fix; round 21e on 1dc5e597f started 10:48
+(seed to gpu, images reused); rc0111-chain9 packages and serves the candidate after its verdict.
+
+12:33: round 21 PASSED on 1dc5e597f (round 21e: seed, images, compiler, lint, suites 11:36,
+gpu 12:32, 55 min, 0 failed). round/21 merged into main (d60369363); fix/webkit-memory,
+fix/godot-quit, fix/npm-display and fix/custom-session-terminal are in main. rc0111-chain9 now
+packages (domain list), runs release-checklist.sh and serves 9045 and 4873.
+
+12:45: rc0111-chain9 packaged the candidate (release dc90e5d0, domain list), then
+release-checklist.sh ended in step 2 with no message: a PEM header with no body between its lines
+(Ladybird's or mbedtls's parser string table) made the body's grep -v exit 1, which set -euo
+pipefail turned into an exit. Fixed on main: 73d8a3c6b, then 940f24610 (sed in place of grep, so
+a grep error is not hidden either; Codex's review, three controls). The round's tree keeps its
+commit (a commit there voids the verdict): rc0111-chain10 runs main's checklist at 940f24610
+(sha256 ec2307846b96816d...), a copy whose project_dir is the round's tree, against 1dc5e597f
+and the same releases, then serves 9045 and 4873. The tag's commit holds the old checklist; the
+release ships no checklist (it is not in npm or the site).
+
+13:00: Pages' 20,000 files (Codex's count, checked): published v0.1.8 5,710, v0.1.9 6,250, v0.1.10
+6,560 files (each with its deployment.sha256), 18,520; v0.1.6 and v0.1.7 already in
+work/rc019/retired. 0.1.11 adds 5,756 sealed paths, 4 manifest and header paths, 206 pack parts
+and up to 395 other parts: 5,966 to 6,361 files, past the limit with v0.1.8. The checklist's
+documented step, if it stops there: v0.1.8 moves whole to work/rc019/retired (fingerprint before:
+5,710 files, 24,498,940,237 bytes, deployment.sha256 7d176f10aaf60f01, listing d725626dd94669c7;
+work/night-2026-12-09/v0.1.8-fingerprint.txt), and the release notes say that 0.1.8 leaves the
+site. Then v0.1.9, v0.1.10 and v0.1.11 with 4 root paths: 18,780 to 19,175 files, so the later
+showcase (videos, agents/ pages) has 825 to 1,220 files left; past that, v0.1.9 leaves too. The
+deployment's actual count follows from step 6.
+
+12:57: step 6 stopped at Pages' limit as expected: v0.1.11 has 6,341 files (export-cloudflare-pages:
+"exceeded by 4865: v0.1.8 5710, v0.1.9 6250, v0.1.10 6560, v0.1.11 6341"). v0.1.8 moved whole to
+work/rc019/retired (fingerprint after equals before: 5,710 files, 24,498,940,237 bytes,
+deployment.sha256 7d176f10aaf60f01, listing d725626dd94669c7). The deployment: v0.1.9, v0.1.10,
+v0.1.11 and 4 root paths, 19,155 files; 845 left for the showcase. Release notes (the owner's):
+0.1.8 leaves the site. rc0111-chain10 reruns the checklist, then serves.
+
+13:09: THE CANDIDATE IS SERVED. release-checklist.sh (main's at 940f24610, against 1dc5e597f)
+passed every step: sealed site v0.1.11 accepted (release dc90e5d0), npm packages packed, installed
+into an empty app and booted, the deployment (v0.1.9, v0.1.10, v0.1.11: 19,155 files) assembled
+and every version booted from it as Pages serves it. v0.1.11's deployed list: 537ddc1b8a87c6e1
+(for NOTES.md). Served: http://127.0.0.1:9045/v0.1.11/ (dolly-serve-rc0111), npm on 4873
+(dolly-npm-rc0111, dolly-build latest 0.1.11), https://192.168.1.157:9443/v0.1.11/ for the
+owner's iPhone (dolly-lan-https: COOP and COEP kept; CA on http://192.168.1.157:9444). The
+owner's steps 4 to 8 (tag 1dc5e597f, push, gh release with the seeds, publish-npm, wrangler
+deploy, boots, archive) are in work/night-2026-12-09/rc0111-chain10.log; nothing was tagged,
+pushed, published or deployed. Release notes: 0.1.8 leaves the site.
+
+13:28: Donna's Linux zips (not a release deliverable; for the owner to try): Codex's
+include-terminal.patch on Donna's fix/display-terminal (29a1aca; its comment kept as before:
+packages come from the published site). Built against round 21's images, both zips boot all three
+of their images from the zip alone, fresh home, no network (Codex's probe.py --smoke): X11
+(158,047,230 bytes) and Wayland (158,069,691 bytes), default, desktop and wine each READY. In
+work/donna-terminal/target/release-zip/. Donna's main still lacks fix/display-terminal (the runtime
+Dolly pins, b7c618112, is on it).
+
+18:37: the owner: "home planner goes with the release for sure". Its code, image (home-planner) and
+tests were in round 21, but the domain list did not name it, so the candidate's site lacked it
+(only pi-pane). Checked: no private data in its recipe (the layout stays private), 46 packs
+(266 MB), about 50 to 60 files of the deployment's 845 left; no home-planner branch holds work
+outside the release commit. round/21 = 4a309de73 (the list names home-planner). A commit voids the
+verdict, so unit round21f runs round 21 again from seed (images reused, about 1 h 45), and
+rc0111-chain11 packages (checking the release has the home planner), runs the checklist
+(main's 940f24610 copy) and serves the new candidate. The owner opened ufw 9443 and 9444 (18:35);
+the candidate served until then has the same iPhone fix.

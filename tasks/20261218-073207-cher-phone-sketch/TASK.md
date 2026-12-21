@@ -1,6 +1,6 @@
 # A sketch of cher for a smartphone: the same commands, the shortcut panel made for touch and swipes
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 700
 - TAGS: cher,phone,touch,design,owner
 
@@ -90,3 +90,11 @@ session has the same race, so the fix is cher's (22fe45797): a screen that becom
 scale known after windows opened, or turned narrow) makes each window the screen. With it, the
 cher tests also install display's and input's clients (terminal-at-open took them out of system).
 Next: round/20's images again for cher, then cher's tests 10x.
+
+## Closed (21 December 2026, 13:35)
+
+The sketch is in main (feature/cher-phone-full, with cher's narrow-screen fix 22fe45797), and its
+tests pass in 0.1.11's release round (round 21e on 1dc5e597f): cher-touch-browser.mjs and
+phone-shell-browser.mjs among cher's nine, all exit 0. The 0.1.11 candidate the owner tries on the
+iPhone (https://192.168.1.157:9443/v0.1.11/) carries it; what the owner says of it on the phone
+opens the next step as its own task.

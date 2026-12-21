@@ -4,21 +4,24 @@
 from std.ffi import external_call
 
 from aretha import Rect
-from desk import BORDER, TITLE, Desk
+from desk import Desk
 
 comptime TILE_WIDTH = 200  # The touch panel's tiles at least so wide, as many to a row as fit, in CSS pixels.
 comptime TILE_GAP = 8
 
 
 def relabel(mut desk: Desk, index: Int, font: Bool) raises:
-    """The window's title glyphs as coverage over its bar: 14 pixels tall, 8 in from the left."""
+    """The window's title glyphs as coverage over its bar: 13 CSS pixels tall, 8 in from the left."""
+    var size = desk.css(13)
+    var height = desk.title
+    var left = desk.css(8)
     ref w = desk.windows[index]
-    var width = w.width + 2 * BORDER
-    var glyphs = List[UInt8](length=width * TITLE, fill=0)
+    var width = w.width + 2 * desk.border
+    var glyphs = List[UInt8](length=width * height, fill=0)
     if font:
         var title = w.title + "\0"  # A C string.
         external_call["text_coverage", NoneType](
-            glyphs.unsafe_ptr(), UInt32(width), UInt32(TITLE), Int32(8), Int32(4), Float32(14), title.unsafe_ptr()
+            glyphs.unsafe_ptr(), UInt32(width), UInt32(height), Int32(left), Int32((height - size) // 2), Float32(size), title.unsafe_ptr()
         )
     desk.compositor.write_mask(w.title_mask, glyphs.unsafe_ptr().as_imm())
     w.relabel = False
@@ -72,17 +75,12 @@ def panel(mut desk: Desk, lines: List[Tuple[String, String]], font: Bool, size: 
     desk.compositor.write_mask(desk.panel, texts.unsafe_ptr().as_imm())
 
 
-def css(desk: Desk, pixels: Int) -> Int:
-    """CSS pixels as the screen's: a phone's are two or three of them (the page's scale)."""
-    return pixels * (Int(desk.scale) if desk.scale > 0 else 1000) // 1000
-
-
 def tile_rects(desk: Desk, count: Int, size: Int) -> List[Rect]:
     """The touch panel's tiles in a band at the bottom of the screen beside the bar: as many to a
     row as are TILE_WIDTH CSS pixels wide (two at least), each three lines of SIZE tall, a thumb's."""
     var area = desk.area()
-    var gap = css(desk, TILE_GAP)
-    var columns = max(2, area.width // css(desk, TILE_WIDTH))
+    var gap = desk.css(TILE_GAP)
+    var columns = max(2, area.width // desk.css(TILE_WIDTH))
     var rows = (count + columns - 1) // columns
     var height = size * 3
     var width = (area.width - gap) // columns - gap
@@ -107,7 +105,7 @@ def touch_panel(mut desk: Desk, tiles: List[Tuple[String, String, String]], font
     """The keys panel for fingers: a tile for each key that may follow (bindings.tiles), its key in
     the accent, then what it does, in a band at the bottom, SIZE CSS pixels tall; none for no tiles."""
     desk.panel_tiles.clear()
-    var pixels = css(desk, size)
+    var pixels = desk.css(size)
     if len(tiles) == 0 or not font:
         desk.panel_touch = False
         desk.show_panel(0, 0)
@@ -115,7 +113,7 @@ def touch_panel(mut desk: Desk, tiles: List[Tuple[String, String, String]], font
     desk.panel_touch = True
     var rects = tile_rects(desk, len(tiles), pixels)
     var area = desk.area()
-    desk.show_panel(area.width, area.y + area.height - rects[0].y + css(desk, TILE_GAP))
+    desk.show_panel(area.width, area.y + area.height - rects[0].y + desk.css(TILE_GAP))
     var band = desk.panel_area()
     var keys = List[UInt8](length=band.width * band.height, fill=0)
     var texts = List[UInt8](length=band.width * band.height, fill=0)

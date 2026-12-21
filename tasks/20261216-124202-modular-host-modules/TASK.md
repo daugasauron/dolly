@@ -153,3 +153,12 @@ A change to display@0's or aretha@0's header, page side or kernel side rebuilds 
 ## Closed (18 December 2026, 18:59)
 
 Done in part: aretha@0 was made by its rules (manifest, header package, the kernel's generic hooks); the rules for a hundred modules stay as written above.
+
+## Decided: dso@0 stays the compiler's (21 December 2026)
+
+dso@0's header and client stay in the seed, with no package: `cc -rdynamic` links its client and
+its allocator is in `rdynamic.exports`, so the compiler's driver names it, and rule 6 lists it as a
+process contract, an input of every image's build ID. A package would not spare a rebuild (a
+contract's change rebuilds every image anyway) and would make every `-rdynamic` link depend on an
+installed package. threads@0's client is built by the seed for `cc -pthread` the same way; stack's
+is a package (`stack-wrap`). host/README.md says so (its paragraph on what the seed holds).
