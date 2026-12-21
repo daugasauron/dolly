@@ -38,3 +38,9 @@ Wanted (Codex's proposal, tested in a copy):
 
 Separate, later: after `amy remove pi`, `amy install pi-dolly` says it is already installed (a
 removed package's dependencies).
+
+04:52, Codex (pilot/base-c/run/trace.tsv): an explicit save keeps the damage. X11 21g fresh, `amy
+remove dollyfile`, save (exit 0, a 5,303,008-byte session 70e5974c…), restore: the same seven rows
+(e77b9734…), /bin/dollyfile absent, `amy install tmux` exits 1 (no such file). Only a fresh boot
+(eight rows, the engine back) recovers, losing the session. So it belongs in 0.1.11 if the patch is
+ready in time; Codex is preparing the C change, its regression and private image runs.
