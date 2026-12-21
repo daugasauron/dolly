@@ -11,7 +11,7 @@ FROM /Dollyfile-system 8756f275ff4bfefce6f2e0e3a63bfa6e03e2694df5ba6768f1e0b770a
 INSTALL /demos/speech/Dollyfile-parakeet d72034d79192813851cca73e6521be053f72a10295d0a1906184e2fadcc8ba26
 USE /demos/speech/Dollyfile-transcribe 197c6bf1b068f09b558a05c68559e5beaed4df0acea6f94986350d12119d0bc1
 USE /Dollyfile-libdolly-microphone 3cf2636c35d7d36d66c05614af8c7b6cecdb61c852dab7d137d1dc509c2c2bfe
-USE /Dollyfile-libdolly-touch 6027e5199fc854f20c38e85df4a03014ae5799a28b73fe9c4899706f9cdcdbcf
+USE /Dollyfile-libdolly-touch 026f5eea9246bc98bdbb9a43b253204563bf60f8eeda4f88d828e8e4cbbf9bb8
 REQUIRES TOOL cc
 REQUIRES TOOL c++
 REQUIRES TOOL tar

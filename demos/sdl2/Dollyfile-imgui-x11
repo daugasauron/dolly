@@ -12,7 +12,7 @@ REQUIRES HOST audio@0
 # the example, its sources unchanged, are compiled here over sdl2-x11.
 FROM /demos/x11/Dollyfile-x11-build 8040f50c2d3e0b8bbe57f14eece938f798c6149762512c270658aa9daa9b97e8
 USE /demos/imgui/Dollyfile-imgui 87306b6992e40ed19e2f403c1493ad701c3020871ac6073f2b1257cab7ece079
-USE /demos/sdl2/Dollyfile-sdl2-x11 fab78704c021a2e38593b289bf9e4eedd89c59e9337de959e8be46e161572ea3
+USE /demos/sdl2/Dollyfile-sdl2-x11 ab67fb5b47f10d4fe028426e364beacf05bfb92687545561dcbb93ca7c5c4609
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES TOOL c++

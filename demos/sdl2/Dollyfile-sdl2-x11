@@ -19,7 +19,7 @@ REQUIRES HOST audio@0
 # void, and WebAssembly traps on the call.
 FROM /demos/cmake/Dollyfile-cmake-build 3b1cf3dd657ac595abb53de3c5e76a131cdb4ea9958ce23ecf1e1c876987c765
 INSTALL /Dollyfile-libdolly-audio 67632e3d5b388d1d85903d189b8351f4722872899b3028877e56e7b4930ae642
-INSTALL /Dollyfile-libdolly-touch 6027e5199fc854f20c38e85df4a03014ae5799a28b73fe9c4899706f9cdcdbcf
+INSTALL /Dollyfile-libdolly-touch 026f5eea9246bc98bdbb9a43b253204563bf60f8eeda4f88d828e8e4cbbf9bb8
 INSTALL /Dollyfile-libdolly-display 73485bc888e1de94b19bb79fd896a39c3fb91decd3a1d4188fa9d3024bc16ee9
 INSTALL /Dollyfile-libdolly-input d2d37680f40a051722e32d898ddefe6bfc2d6464f88bf85428ae21abaac955b8
 INSTALL /demos/tina/Dollyfile-tina c2d14228941aa39e76a4cd8842c0f903b802c25558712c0cc436c98ece434c13

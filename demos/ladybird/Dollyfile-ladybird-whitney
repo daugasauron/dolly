@@ -13,7 +13,7 @@ REQUIRES HOST aretha@0
 # the page. A frontend's edit rebuilds this stage alone. `ladybird URL`;
 # `ladybird --headless=screenshot --screenshot-path=FILE URL` draws a page into a PNG.
 FROM /demos/ladybird/Dollyfile-ladybird-libs 21b29974352aee32294b09d1f2f673b6a69eb0941ccc55de68dd8d6566960650
-USE /demos/whitney/Dollyfile-whitney 094406f9ff8ab0210550fe029bc171e60008a056d77d86199368732051bd7e15
+USE /demos/whitney/Dollyfile-whitney 50a59114a29323d72fa6525dd97a8356175ecf6a4919b45b931a3c7708f9b9e5
 USE /Dollyfile-libdolly-aretha c852697937c314d81fcaba07a0772854b971dedd49be270c88a8593da994834a
 USE /demos/mojo/Dollyfile-max 6a7a4b2b7af166d761646c1e4026c5331ca0f552fabbdb77844cae33ab87fc44
 USE /demos/tools/Dollyfile-binaryen 4058120d879e47e8eff20db6075c7a62d51b38768423447afe978f7ba00f5c6a
@@ -36,7 +36,7 @@ REQUIRES TOOL sed
 REQUIRES TOOL tar
 REQUIRES TOOL wasm-opt
 
-SOURCE /dist/static/ladybird/ui.tar d658776eb31515466044b3dae962bbe03c9f00ef7170839dc097da4bc021a8bb /tmp/ladybird-ui.tar
+SOURCE /dist/static/ladybird/ui.tar 6e8cf56b43758c61a0373069ffcd9e1f0861e65b8c8ddb96535fd90f79c40137 /tmp/ladybird-ui.tar
 SLOP tar -xf /tmp/ladybird-ui.tar -C / && rm /tmp/ladybird-ui.tar
 # Its settings and bookmarks, the X11 desktop's Ladybird's (Bookmarks.json, ladybird-browser's too):
 # sites that send CORS headers and load whole, slopshare.dev first, the bookmarks bar shown.

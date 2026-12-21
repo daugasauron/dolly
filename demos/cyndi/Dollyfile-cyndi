@@ -25,8 +25,8 @@ REQUIRES HOST download@0
 # COPY lands only where the image keeps files, never in /tmp); Pi finds the cyndi
 # command's skill in ~/.pi/agent/skills.
 FROM /demos/x11/Dollyfile-x11-build 8040f50c2d3e0b8bbe57f14eece938f798c6149762512c270658aa9daa9b97e8
-USE /demos/sdl2/Dollyfile-sdl2-x11 fab78704c021a2e38593b289bf9e4eedd89c59e9337de959e8be46e161572ea3
-USE /demos/desktop/Dollyfile-cimgui 50acbd11bba8d866398397a590a813a9d5ae7bdf99e61566fb4ccddb958bde15
+USE /demos/sdl2/Dollyfile-sdl2-x11 ab67fb5b47f10d4fe028426e364beacf05bfb92687545561dcbb93ca7c5c4609
+USE /demos/desktop/Dollyfile-cimgui 1e0da24bb9b65bf24575a4b87d50d6867a460ff02a0eaf335017354076254b79
 USE /demos/zig/Dollyfile-zig-llvm a594fc754c813c6a6a44bbd8c1109f397f14d2825bdbeff19599b0240970309e
 USE /Dollyfile-libdolly-clipboard 0fdbdc6d0e971ae2a50004027ff88741d03adace9c63dcb364724fccd0ce681c
 COPY /Dollyfile-ghostty-build 992ba590bf0eef4dbd50b45929715813c8aed4938927fa3f16966d44d5f923ce /usr/lib/libghostty-vt.a /usr/lib/cyndi/ghostty/libghostty-vt.a
