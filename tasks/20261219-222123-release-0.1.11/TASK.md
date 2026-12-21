@@ -390,3 +390,11 @@ stability-verify3 passes:
 3. The tests not yet run 10x: test:source once (work/stability has no dist), cher-browser in
    Firefox 10x (:149), landing-gpu-browser 10x with its phone case (:148, after the Craft rebuild).
 4. round.sh lint..gpu, then the verdict. The candidate chain after it, by hand.
+
+02:20: Codex reviewed final-round.sh (with its handoff checks: stability-verify3's own log lines,
+the seed-images-compiler chain at HEAD, the reviewed commits 07e818911 and 99e70de06 merged by
+commit), no blocker: the handoff block in a private repo passed its success and moved-branch cases
+and stopped on all 12 negative controls; both merges replayed from f59de2e31 with the resolver (11
+conflicts, 372 recipes with landing and landing-home; the merged cher archive 0a60009786b470fa, 37
+files with drain-input and leases.mojo); the six affected source archives rebuilt and pinned twice,
+identical (26 recipes, 35 pins); 1,292 artifact rows and 190 sources match their pins.
