@@ -42,8 +42,6 @@ const page = 65536n, kernelInitialPages = 1024n, kernelMaximumBytes = 262144n * 
 // shared memory. The rest of the room stays for programs, and each gives its share back when it
 // ends. Elsewhere nothing changes. Read by this file's page side: a page reloaded takes a change.
 const scarceMemory = { kernel: "4G", threads: "512M" };
-// The room WebKit on iOS gives shared memories in all.
-const iosRoom = 16n << 30n;
 // No address limit: UINT64_MAX, as an i64 argument.
 const unlimited = -1n;
 
@@ -224,11 +222,11 @@ function pageWorkers(send) {
 
 export function worker({ send, runtimeBase, abi, service, configuration }) {
   const kernelSetup = kernelMemory(configuration.memory), { memory } = kernelSetup;
-  // Where shared memory is scarce, the room it has in all, for /proc/memory: iOS's, stated, not
-  // measured. Filling the room to measure it, even for a moment, left WebKit's ArrayBuffers in the
-  // page's process tens of MiB in all (GiBs otherwise): installs ran out of memory. Zero elsewhere,
-  // where nothing limits it.
-  kernelSetup.room = kernelSetup.scarce ? iosRoom : 0n;
+  // The browser's room for shared memories, for /proc/memory: unspecified (zero) on every browser. A
+  // refused 16 GiB says neither the total nor which browser, and filling the room to measure it, even
+  // for a moment, left WebKit's ArrayBuffers in the page's process tens of MiB in all (GiBs
+  // otherwise): installs ran out of memory.
+  kernelSetup.room = 0n;
   // The kernel's memory grows in a Worker of its own (grower.mjs), which the
   // page makes (browser above) and this one reaches on a port, while this one
   // waits. Chrome counts a shared memory as external memory of the isolate
