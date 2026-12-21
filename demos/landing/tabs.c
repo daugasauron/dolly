@@ -98,8 +98,9 @@ int main(void) {
       /* The width asked; its height its own, by the screen's scale. */
       if (records[i].type == DOLLY_ARETHA_RESIZE && records[i].x > 0) {
         if (records[i].a > 0) frame.scale = records[i].a;
-        frame.width = (uint32_t)records[i].x;
-        ui_resize(&frame, frame.width, (uint32_t)bar_height());
+        const uint32_t width = (uint32_t)records[i].x;
+        frame.width = width;
+        if (frame.pixels == NULL || width != frame.window.width || (uint32_t)bar_height() != frame.height) ui_resize(&frame, width, (uint32_t)bar_height());
         drawn[0] = 0;
       }
       if (records[i].type == DOLLY_ARETHA_POINTER && records[i].action == DOLLY_ARETHA_PRESS) press(records[i].x);
