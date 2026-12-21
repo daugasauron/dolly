@@ -1,6 +1,6 @@
 # A restore read the terminal's packs although the store should have kept them
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 400
 - TAGS: pack-store,display,0.1.12
 
@@ -34,3 +34,23 @@ write failing, which reads every pack from the network although the store holds 
 keep's write or close failing silently (packedRecords awaits part.verified at :346, but write and
 close failures are swallowed); (3) a transient read failure during prune dropping a live record.
 The measurement should log the restore-time store open and record write besides keeps and prunes.
+
+## Measured and closed (21 December 2026, 14:35): not a miss of the store
+
+The pack store's every open, miss, keep, discard, prune and forget logged (temporary DEBUG lines,
+reverted), custom-session in Chromium, and the restore page's pack requests with their initiator
+stack from Chrome's Network.requestWillBeSent. On the restore the store held the terminal's three
+packs: "open display 3 packs", no miss, no download from page/packaged-snapshot.mjs. The three
+requests came after the restore's boot (2.5 s after it in the run that showed it, before boot()
+returned in round 21d's), from keepRuntime (host/snapshot/offline.mjs:34-36): a save starts keeping
+the site's runtime for offline use without waiting for it (host/snapshot/ui.mjs:170), fetching every
+file dist/dolly-offline.json lists, the terminal's packs among them; when the page goes before it
+ends, the cache never holds the list, and the restored page keeps the runtime again and fetches
+them. Initiator: "script ?@snapshot/offline.mjs:36 < keepRuntime@snapshot/offline.mjs:34" for
+49ece03, 291bc8d and 0471eac. Codex's alternatives (a failed open or record write, a swallowed keep,
+a prune's failed read) did not occur in these runs.
+
+So custom-session-browser's fix (5b7963cae: a restore may read the terminal's packs, which its
+metadata names, and no other pack or snapshot) states the right thing: a restore loads no image.
+Nothing to fix in the store; a runtime kept again after an interrupted keep downloads it again, which
+is the cost of a keep that does not hold the page.
