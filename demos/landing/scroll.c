@@ -111,12 +111,7 @@ int scroll_release(scroller *scroll, long long now) {
 int scroll_step(scroller *scroll, int most, long long now, int *wait) {
   scroll->most = most > 0 ? most : 0;
   *wait = -1;
-  if (scroll->down) return 0;
-  /* The page grew shorter under it, or a press let go past an end. */
-  if (scroll->mode == STILL && past(scroll, scroll->top) >= 0) {
-    spring(scroll, past(scroll, scroll->top), scroll->top - past(scroll, scroll->top), 0, now);
-  }
-  if (scroll->mode == STILL) return 0;
+  if (scroll->down || scroll->mode == STILL) return 0;
   const int before = scroll->top;
   if (scroll->mode == GLIDE) {
     const double elapsed = (double)(now - scroll->since), kept = pow(DECAY, elapsed);
