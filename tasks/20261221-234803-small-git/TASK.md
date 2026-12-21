@@ -16,7 +16,13 @@ main), 50 tags that are not versions, 13 worktrees.
   the VM was off). No unmerged ref goes before a second copy exists.
 - [x] chore/videos-out 35412516b: the videos out of the tree, listed by SHA-256, fetched when the
   domain's site is packaged. Merged after 0.1.11's release commit is final.
-- [ ] The videos as assets of a GitHub release `showcase-videos`.
+- [ ] The videos as assets of a GitHub release `showcase-videos`: uploaded to a draft (private, no tag) on 22
+  December; the owner publishes it, then the fetch works from anywhere.
 - [ ] The history rewritten without MP4s: every commit and tag gets a new ID, so it needs a force
   push and new clones; rehearsed first in a scratch clone. The owner's decision, after 0.1.11.
-- [ ] Merged branches, finished worktrees and old tags removed.
+  Rehearsed 22 December (git filter-repo, --path-glob '*.mp4' --invert-paths): 1.35 GiB to 54.5 MiB,
+  7,953 commits kept, main, v0.1.9 and v0.1.10 with the same files but the MP4s. 548 commit IDs
+  named in messages: filter-repo rewrites those it can; IDs in tasks/ stay the old ones.
+- [x] The local branches in main deleted; five finished worktrees removed (landing-cher,
+  landing-smooth, webkit-memory, aretha-sdl, rc0110-serve).
+- [ ] The unmerged branches (after the second backup) and the pages-*, rc-*, checkpoint tags.
