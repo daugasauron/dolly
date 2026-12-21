@@ -46,3 +46,32 @@ The Fable agent continues as implementer: worktree work/landing, branch feature/
 quiet machine (edits only) until round21f and rc0111-chain11 end (about 21:00); no core changes;
 tests 10x alone; never DISPLAY :1. Checkpoint: the first version booting from static files in
 Chromium and Firefox, PC and phone, with measured bytes and seconds.
+
+## The owner (21 December, about 22:00): max it overnight, three Fable agents
+
+"I like the draft of the landing page. I want to max this concept until tomorrow morning. What is the
+status of whitney ports of programs? Everything should run okay ish on cher? When I try sheets/decks
+etc it becomes fullscreen, ideally all apps have a close bar on the top with like mininize, window
+and fullscreen like windows/mac just to highlight that multiple apps can run side by side in the same
+system. It hsould be very minimalistic though. Nothing works on the iphone, I can load the page and I
+like the style, but the apps don't work.. Also, for phone: 1. The scroll is not smooth/snappy. Making
+the scroll feel nice is EXTREMELY IMPORTANT. 2: I like that apps launch in a new workspace if you
+press them. I want a swipe from left to right etc to move apps gradually such that half way you can
+see half of each app. ~~ Also, I want the app list here to be the same as in the X11 demo, but
+running on cher. This is both for PC and phone. The MOST IMPORTANT THING is that it's snappy and
+smooth. I want you to use fable and subagents and focus on the landing page, work on this
+overnight. I will check in at 7am tomorrow morning. Use up to 3 subagents."
+
+Three Fable agents (22:05), each in its own worktree and branch from feature/landing, notes in its
+own file here; I merge verified branches into feature/landing:
+- lead (work/landing, feature/landing; TASK.md): the X11 demo's app list (amy-categories, about 30
+  apps) running on cher with a per-app table, the iPhone (apps fail; the WebKit iPhone mode), and
+  integration; GPU display :148.
+- cher windows (work/landing-cher, feature/landing-cher; notes-cher.md): a minimal title bar
+  (minimize, window, fullscreen, close) on every app window, apps windowed side by side; the phone's
+  finger-following workspace swipe; :149.
+- smooth (work/landing-smooth, feature/landing-smooth; notes-smooth.md): phone scrolling with
+  momentum at the display's rate, input latency, frame pacing; :150.
+Rules: quiet (edits only) until round21g and rc0111-chain12 end (about 00:30); no core changes;
+tests 10x alone; /home above 25 GB; never DISPLAY :1. Reports at their checkpoints and at 06:00; the
+owner's check-in at 07:00.
