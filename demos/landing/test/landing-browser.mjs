@@ -7,17 +7,18 @@
 // address are refused, and a link named (by the command, or a tap on its tile) is offered by the page
 // and opened only by a click there, in a new tab. Prints what it measured: the bytes and seconds to
 // the first frame and to home, and each tile's time to open.
-// Usage: [DOLLY_BROWSER=firefox] node demos/landing/test/landing-browser.mjs
+// With `webkit` (never by default) the browser is WebKit with an iPhone's room for shared memory
+// (test/browser.mjs), and the memory Python then holds (/proc/memory) is printed.
+// Usage: node demos/landing/test/landing-browser.mjs [chromium|firefox|webkit ...]
 import assert from "node:assert/strict";
-import { browsers } from "../../browsers.mjs";
-import { delay, demoTest } from "../../browser.mjs";
-import { phone, phoneContext } from "../../../test/browser.mjs";
+import { delay } from "../../browser.mjs";
+import { browserTest, phone, phoneContext } from "../../../test/browser.mjs";
 import { arrive, fetched, home, mebibytes, seconds, shell, tileAt, tiles, until } from "./landing.mjs";
 
-for (const browser of browsers) for (const device of ["desktop", "phone"]) {
-  await demoTest(`landing on a ${device}`, { image: "landing", browser, timeout: 600_000 }, async ({ server, open }) => {
+for (const device of ["desktop", "phone"]) {
+  await browserTest(`landing on a ${device}`, { image: "landing", timeout: 600_000 }, async ({ name: browser, server, open }) => {
     const started = Date.now();
-    const { page } = await open({ prompt: null, ...device === "phone" ? { device: phoneContext(browser) } : {} });
+    const { page } = await open({ prompt: null, context: device === "phone" ? phoneContext(browser) : { viewport: { width: 1280, height: 800 } } });
     const { box, homeTab, measured } = await arrive(page, started, server);
     assert.equal((await tiles(page)).Terminal.state, "open");
     assert.match((await shell(page, "cat /tmp/landing/tabs")).output, /^2 Terminal$/m);
@@ -51,6 +52,7 @@ for (const browser of browsers) for (const device of ["desktop", "phone"]) {
     await page.keyboard.type("open('/tmp/landing/answer', 'w').write(str(6 * 7))\n", { delay: 10 });
     await until("Python's answer", async () => (await shell(page, "cat /tmp/landing/answer 2> /dev/null")).output === "42", 120_000);
     measured["Python answered (s)"] = seconds(Date.now() - asked);
+    if (browser === "webkit") measured["memory with Python open"] = (await shell(page, "cat /proc/memory")).output.trim().split("\n").join("; ");
     await page.keyboard.type("exit()\n", { delay: 10 });
     await until("Python's tile ready again", async () => (await tiles(page)).Python.state === "ready");
     await until("home shown after Python", async () => /^shown 1$/m.test((await shell(page, "cat /tmp/cher/state")).output));
