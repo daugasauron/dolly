@@ -1,4 +1,4 @@
-// What the landing's tests share: the page's pixels read from a screenshot, a shell of the test's
+// What the landing's tests share: cher's frame read as the display painted it, a shell of the test's
 // own in the session, and home's tiles.
 import { statSync } from "node:fs";
 import { delay } from "../../browser.mjs";
@@ -9,10 +9,26 @@ export const accent = [0xf2, 0xd4, 0x5c];
 export const seconds = milliseconds => (milliseconds / 1000).toFixed(1);
 export const mebibytes = bytes => (bytes / 1024 / 1024).toFixed(1);
 
-// The share of a box of the page (CSS pixels) whose pixels `near` takes, read from a screenshot.
-export async function share(page, clip, near) {
+// The share of a box of cher's frame (its own pixels) that is near a colour, read from the frame the
+// display last painted (__dolly.frame()). Not a screenshot: taken many times while waiting, Playwright's
+// held the installed Firefox's page still for ten seconds at a time.
+export const share = (page, box, [red, green, blue]) => page.evaluate(async ([box, red, green, blue]) => {
+  const image = await __dolly.frame();
+  if (!image) return 0;
+  let near = 0;
+  for (let y = box.y; y < box.y + box.height; y++) {
+    for (let x = box.x; x < box.x + box.width; x++) {
+      const at = (y * image.width + x) * 4;
+      if (Math.abs(image.data[at] - red) < 24 && Math.abs(image.data[at + 1] - green) < 24 && Math.abs(image.data[at + 2] - blue) < 24) near++;
+    }
+  }
+  return near / (box.width * box.height);
+}, [box, red, green, blue]);
+
+// The share of the page's box (CSS pixels) that is light, read from one screenshot.
+export async function lightShare(page, clip) {
   const png = (await page.screenshot({ clip })).toString("base64");
-  return page.evaluate(async ([png, near]) => {
+  return page.evaluate(async png => {
     const image = new Image();
     image.src = `data:image/png;base64,${png}`;
     await image.decode();
@@ -20,14 +36,10 @@ export async function share(page, clip, near) {
       .getContext("2d", { willReadFrequently: true });
     context.drawImage(image, 0, 0);
     const { data } = context.getImageData(0, 0, image.width, image.height);
-    const light = near === "light", [red, green, blue] = light ? [] : near;
-    let taken = 0;
-    for (let i = 0; i < data.length; i += 4) {
-      if (light ? data[i] > 200 && data[i + 1] > 200 && data[i + 2] > 200
-        : Math.abs(data[i] - red) < 24 && Math.abs(data[i + 1] - green) < 24 && Math.abs(data[i + 2] - blue) < 24) taken++;
-    }
-    return taken / (data.length / 4);
-  }, [png, near]);
+    let light = 0;
+    for (let i = 0; i < data.length; i += 4) if (data[i] > 200 && data[i + 1] > 200 && data[i + 2] > 200) light++;
+    return light / (data.length / 4);
+  }, png);
 }
 
 // What the page and its Workers have fetched from the test's server: the sizes of the files it
@@ -55,20 +67,18 @@ export async function until(what, check, timeout = 60_000) {
   }
 }
 
-// The box in which the page shows the frame, cher's on the display or on gpu@0's canvas, and its
-// CSS pixels per frame pixel.
+// The box in which the page shows cher's frame (the display's canvas), its CSS pixels per frame
+// pixel, and the frame's own size.
 export const frameBox = page => page.evaluate(() => {
-  const gpu = document.querySelector("#gpu-display"), onGpu = gpu && !gpu.parentElement.hidden && __dolly.gpu?.active;
-  const canvas = onGpu ? gpu : document.querySelector("#display");
-  const bounds = (onGpu ? canvas.parentElement : canvas).getBoundingClientRect();
-  const { width, height } = onGpu ? __dolly.gpu : canvas, scale = Math.min(bounds.width / width, bounds.height / height);
+  const canvas = document.querySelector("#display"), bounds = canvas.getBoundingClientRect();
+  const { width, height } = canvas, scale = Math.min(bounds.width / width, bounds.height / height);
   return { x: bounds.left + (bounds.width - width * scale) / 2, y: bounds.top + (bounds.height - height * scale) / 2,
-    width: width * scale, height: height * scale, scale };
+    width: width * scale, height: height * scale, scale, frame: { width, height } };
 });
 
-// The first frame of a program's on the page, on either canvas.
-export const firstFrame = page => page.waitForFunction(() => __dolly.gpu?.stats?.frames > 0 ||
-  __dolly.transport.graphicsActive() && Number(document.documentElement.dataset.frameSequence) > 0, undefined, { timeout: 120_000, polling: 20 });
+// The first frame of cher's on the page.
+export const firstFrame = page => page.waitForFunction(() => __dolly.transport.graphicsActive() &&
+  Number(document.documentElement.dataset.frameSequence) > 0, undefined, { timeout: 120_000, polling: 20 });
 
 // A command by the shell on a console of the page's (console@0), once the session has enabled it.
 export const shell = (page, script) => page.evaluate(async script => {
@@ -93,18 +103,18 @@ export const tiles = async page => Object.fromEntries((await shell(page, "cat /t
 // The landing, opened and measured to its first frame and to home (the bar's lit tab and home's
 // title, in the accent); then the Terminal tile by its key, where the session gives itself a
 // console, as a visitor could type: the test's own shell from there on; and home again.
-// Resolves to the frame's box, the box of home's tab in the bar, and what was measured.
+// Resolves to the frame's box on the page, the box of home's tab in the frame, and what was measured.
 export async function arrive(page, started, server) {
   const measured = { "ENTRY started (s)": seconds(Date.now() - started) };
   await firstFrame(page);
   measured["first frame (s)"] = seconds(Date.now() - started);
   measured["first frame (MiB)"] = mebibytes(fetched(server).all);
   const box = await frameBox(page);
-  const top = { x: box.x, y: box.y, width: box.width, height: Math.min(box.height, 120) };
+  const top = { x: 0, y: 0, width: box.frame.width, height: Math.min(box.frame.height, Math.round(120 / box.scale)) };
   await until("home's title and the bar's lit tab", async () => await share(page, top, accent) > 0.01);
   measured["home shown (s)"] = seconds(Date.now() - started);
   measured["home shown (MiB)"] = mebibytes(fetched(server).all);
-  const homeTab = { x: box.x + 2, y: box.y + 2, width: 12, height: 8 };
+  const homeTab = { x: 2, y: 2, width: 12, height: 8 };
   const asked = Date.now();
   await page.keyboard.press("t");
   await until("the terminal's workspace shown", async () => await share(page, homeTab, accent) < 0.1);
