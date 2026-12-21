@@ -276,6 +276,9 @@ def main() raises:
     var second = Int(perf_counter_ns())
     var fps = 0
     var published = String()
+    # A program cher started has the page over it (the display gave no frame): nothing is drawn, and
+    # no present waited for, until the page's records come again, or the second's turn tries.
+    var covered = False
     print("cher:", screen.width(), "x", screen.height(), "on", desk.compositor.device.name())
     while True:
         # Idle, it waits for a window's change, a record or a command; a second at most (the FPS).
@@ -292,7 +295,7 @@ def main() raises:
         if finger.held:  # Woken when a finger held on the bar becomes the leader.
             var hold_ms = max(0, (finger.since + LONG_NS - Int(perf_counter_ns())) // 1_000_000 + 1)
             timeout = min(timeout, hold_ms)
-        if not pace.owes() and (desk.dirty() or screen.behind()):
+        if not covered and not pace.owes() and (desk.dirty() or screen.behind()):
             timeout = 0
         _ = poll(Span(ready), timeout)
         if ready[2].revents & POLL_IN:
@@ -310,6 +313,7 @@ def main() raises:
                 touched(desk, bindings, finger, touch, font)
         held_long(desk, bindings, finger, font)
         if ready[1].revents & POLL_IN:
+            covered = False  # The input is cher's again: so is the page.
             records.clear()
             _ = read_records(leases.input.records, records)
             var typed = len(bindings.typed)
@@ -345,7 +349,7 @@ def main() raises:
             if desk.windows[i].relabel:
                 relabel(desk, i, font)
         var tell = False
-        if not pace.owes() and (desk.dirty() or screen.behind()):
+        if not covered and not pace.owes() and (desk.dirty() or screen.behind()):
             var start = perf_counter_ns()
             var damage = desk.draw()
             drawn.append(perf_counter_ns() - start)
@@ -354,7 +358,9 @@ def main() raises:
                 took.append(perf_counter_ns() - start)
                 if len(took) % 100 == 0:
                     report("cher", took, drawn)
-            tell = pace.presented(screen.display)
+                tell = pace.presented(screen.display)
+            else:
+                covered = True
         if pace.ready(screen.display) or tell:
             # The windows drawn into it are told FRAME: at once, or once the page shows what was on its way.
             for id in desk.framed:
@@ -375,6 +381,7 @@ def main() raises:
             fps = shown_frames * SECOND_NS // (now - second)
             shown_frames = 0
             second = now
+            covered = False
         var current = state(desk, fps)
         if current != published:
             publish(current)
