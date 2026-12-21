@@ -232,3 +232,13 @@ the release has the home planner and cher-phone), runs the checklist and serves.
 00:30; the owner's tag becomes 7d4f98653. The LAN proxy: Safari opened the typed address as
 http://, which the HTTPS port refused; port 9443 now takes both (work/lan-https/proxy.mjs). The
 owner's iPhone reaches the candidate (Chrome on iOS).
+
+22:45: the owner (through Codex): one more round before releasing, with every fix that makes 0.1.11
+as stable as possible. Batch fix/stability (work/stability, from 7d4f98653): poll read once
+(f071f055a, Codex's poll-once with test/poll-packet.test.mjs), touch@0's lease stack over cher (in
+progress), Ladybird/whitney/ImGui image retention (Codex's patch under
+/home/daug/dev/auto/codex/audit/resize/), and the checks of Codex's ranked notes
+(/home/daug/dev/auto/codex/audit/release-stability.md: queued input after an unexpected cher exit,
+recovery of a previous save). The landing (the new front page, the old demo list linked) joins it
+if verified by about 06:00. 21g's candidate stays intact as the fallback. Then one core round from
+seed, every image rebuilt from the new seeds, exact final revision, every test occurrence counted.
