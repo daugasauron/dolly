@@ -183,3 +183,14 @@ work/rc019/retired (fingerprint after equals before: 5,710 files, 24,498,940,237
 deployment.sha256 7d176f10aaf60f01, listing d725626dd94669c7). The deployment: v0.1.9, v0.1.10,
 v0.1.11 and 4 root paths, 19,155 files; 845 left for the showcase. Release notes (the owner's):
 0.1.8 leaves the site. rc0111-chain10 reruns the checklist, then serves.
+
+13:09: THE CANDIDATE IS SERVED. release-checklist.sh (main's at 940f24610, against 1dc5e597f)
+passed every step: sealed site v0.1.11 accepted (release dc90e5d0), npm packages packed, installed
+into an empty app and booted, the deployment (v0.1.9, v0.1.10, v0.1.11: 19,155 files) assembled
+and every version booted from it as Pages serves it. v0.1.11's deployed list: 537ddc1b8a87c6e1
+(for NOTES.md). Served: http://127.0.0.1:9045/v0.1.11/ (dolly-serve-rc0111), npm on 4873
+(dolly-npm-rc0111, dolly-build latest 0.1.11), https://192.168.1.157:9443/v0.1.11/ for the
+owner's iPhone (dolly-lan-https: COOP and COEP kept; CA on http://192.168.1.157:9444). The
+owner's steps 4 to 8 (tag 1dc5e597f, push, gh release with the seeds, publish-npm, wrangler
+deploy, boots, archive) are in work/night-2026-12-09/rc0111-chain10.log; nothing was tagged,
+pushed, published or deployed. Release notes: 0.1.8 leaves the site.
