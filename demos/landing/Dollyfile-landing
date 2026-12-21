@@ -33,5 +33,9 @@ FILE /etc/dolly/init.slop
     cher 'tabs & home'
     printf '\nDolly: cher has ended; this is the recovery Slop shell.\n'
     /bin/foreground -i /bin/slop
+# cher and its windows draw on the CPU's SIMD and show through the display: the GPU's canvas is then
+# only ever an application's that draws the page itself, and the start waits for no adapter.
+FILE /home/dolly/.config/tina/device
+    cpu
 
 ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop
