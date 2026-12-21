@@ -548,10 +548,11 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
 
   // The first finger down, where it landed and whether it has moved 10 CSS pixels. Lifted where
   // it landed, without a second finger, it is a tap: on the terminal the phone's keyboard opens.
-  // On a frame a program holding the lease draws it is the pointer once it is plain what it does:
-  // a tap is the primary button's click where it landed, a move the primary button's drag from
-  // there, and a finger held still for half a second the secondary button's press. A second
-  // finger lets go of the first (its drag ends where it is) and moves the view.
+  // On a frame a program holding the lease draws it is the pointer: it comes where the finger
+  // landed at once, no button held (a page moving under it stops there), and its buttons once it
+  // is plain what the finger does: a tap is the primary button's click where it landed, a move the
+  // primary button's drag from there, and a finger held still for half a second the secondary
+  // button's press. A second finger lets go of the first (its drag ends where it is) and moves the view.
   let finger = null;
   function pressFinger(button) {
     clearTimeout(finger.timer);
@@ -581,6 +582,7 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
     if (fingers.size === 1) {
       finger = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false, button: -1,
         timer: leased() ? setTimeout(() => pressFinger(2), 500) : 0 };
+      if (leased()) pushPointer(event, A.DOLLY_POINTER_ACTION_DRAG);
     } else if (finger) endFinger(false, Object.values(fingers.get(finger.id)));
     if (!leased()) {
       touch ??= { id: event.pointerId, y: event.clientY };

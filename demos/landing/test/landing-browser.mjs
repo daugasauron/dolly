@@ -29,11 +29,12 @@ for (const device of ["desktop", "phone"]) {
     const before = fetched(server).all;
     let asked = Date.now();
     await openTile(page, box, "Python", fingers);
+    let python;
     await until("Python fetched and open", async () => {
-      const { state, why } = (await tiles(page)).Python;
-      assert.notEqual(state, "failed", `Python's tile failed: ${why}`);
-      return state === "open";
-    }, 300_000);
+      python = (await tiles(page)).Python;
+      assert.notEqual(python.state, "failed", `Python's tile failed: ${python.why}`);
+      return python.state === "open";
+    }, 300_000).catch(error => { throw new Error(`${error.message}: its tile ${JSON.stringify(python)}`); });
     measured["Python fetched and opened (s)"] = seconds(Date.now() - asked);
     measured["Python fetched (MiB)"] = mebibytes(fetched(server).all - before);
     assert.match((await shell(page, "cat /tmp/cher/state")).output, /^shown 3$/m);

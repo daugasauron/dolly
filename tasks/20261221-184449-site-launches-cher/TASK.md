@@ -216,3 +216,43 @@ Godot's Dolly platform asks to close only for an X window's close
 browser's Back (winit), and while a program holds the input lease cher hears nothing. Fixing it is
 Godot's platform's (Ctrl+Alt+W and BrowserBack as a close request, as winit's; every Godot image
 rebuilds) or a lease the page can take back (core): not tonight.
+
+### Built (22 December, 00:00 to 01:20; the host under the catalog's rebuild, load 3 to 6)
+
+`DOLLY_BUILD_IMAGES=landing,adele npm run image` in work/landing: 102 s, home.c and ui.c compiled
+as written; the `COPY` row of the keys works. Fixed on the way: every tile of amy's list was dropped
+(a list read as if each name were already there); a failed install showed amy's last line, a
+package it did install (its output comes as it exits, after its errors): it now shows amy's first
+error. The landing's build now installs cher-build with cher's "covered" change: the build reused
+the artifact another tree built from the same sources and re-pinned it (and cher's other recipes,
+B's files, left uncommitted here).
+
+Tests: `landing-browser.mjs` passes in Chrome and Firefox, desktop and phone (Python fetched and
+open 3.9 to 5.0 s, 51.8 MiB; first frame 0.4 s Chrome, 0.9 s Firefox; load about 3.5). It had
+tapped beside the tiles on a phone: /tmp/landing/home gives a tile's place in home's window, which
+is under cher's bar (44 CSS pixels on a phone, 30 on a desktop); the test now adds the bar, and
+reads the frame's box again before each tap (the page's bar of keys comes with the first finger).
+
+### The iPhone (22 December, 00:00 to 01:10)
+
+WebKit as an iPhone (test/browser.mjs's `webkit`: iPhone 13's context, the 16 GiB room for shared
+memory of `test/fixtures/ios-cage.js`), on the image as built at 056e04562 and on today's:
+- Taps reach home (a trusted touchscreen tap); Python opened in 11.9 s in the first runs, and the
+  memory then: kernel 338 MB used of 4 GiB, 4.8 GB of the 16.9 GB room reserved, Python 286 MB of
+  its 512 MiB. A smaller JIT pool (`JSC_jitMemoryReservationSize`, 128 and 512 MiB, iOS has 512) is
+  not the cause: one run of each passed.
+- But it fails often, only with the iPhone's room: of 19 runs with it, 4 stopped at boot
+  ("FATAL The object is in an invalid state."), 7 installs ended with `amy: python: I/O error` or
+  `amy: cc: I/O error`, 1 hung with Python never open; 7 passed. Without the room (WebKit's own 64
+  GiB) 2 of 2 passed, and Chrome and Firefox never failed so. A 2 GiB kernel in place of 4
+  (`scarceMemory`, tried and put back) changed nothing: 3 of 3 failed.
+- The I/O error is packages@0's for any error of its Worker: logged there, it was thrown in a
+  native TransformStream's transform (`transformStreamDefaultControllerPerformTransform`), which in
+  `page/packaged-snapshot.mjs`'s chain is the browser's DecompressionStream or the pack store's
+  pass-through: an allocation refused under the room, by the likeliest reading. Not the landing's;
+  the page's and packages@0's (perimeter code), so written here, not changed tonight. What would
+  tell: the error's own message (`host/packages/worker.mjs` posts only `error.message`, which was
+  empty here), and the same with `test/fixtures/ios-cage.js` on a page of the default image.
+- This matches the owner's "I can load the page ... but the apps don't work": the landing's own
+  packs come at boot; every tile's install goes through the path that fails.
+
