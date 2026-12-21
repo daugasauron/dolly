@@ -391,7 +391,7 @@ stability-verify3 passes:
    Firefox 10x (:149), landing-gpu-browser 10x with its phone case (:148, after the Craft rebuild).
 4. round.sh lint..gpu, then the verdict. The candidate chain after it, by hand.
 
-02:20: Codex reviewed final-round.sh (with its handoff checks: stability-verify3's own log lines,
+02:15: Codex reviewed final-round.sh (with its handoff checks: stability-verify3's own log lines,
 the seed-images-compiler chain at HEAD, the reviewed commits 07e818911 and 99e70de06 merged by
 commit), no blocker: the handoff block in a private repo passed its success and moved-branch cases
 and stopped on all 12 negative controls; both merges replayed from f59de2e31 with the resolver (11
