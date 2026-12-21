@@ -254,3 +254,11 @@ seed, every image rebuilt from the new seeds, exact final revision, every test o
 - 3fd483539 whitney: images resized and released; Ladybird and ImGui keep one each (Codex's patch,
   c-window.c checks it).
 Next, after 21g ends: the fallback set aside, a kernel and the changed images built, their tests 10x.
+
+22:30: Codex's native review of the batch, no remaining blocker: fbc355d58 clean under ASan/UBSan
+with the actual module (the three stale cases poll 0; 528 cycles, 2,640 synthetic cancels for 0 to
+10 fingers, batches 1 to 12, release and exit, quiet and not; four deep, a covered pid removed,
+labels, EOF/HUP, wrap, 512 stale records, EPROTO); 04bd4ccb9 on a real Linux PTY waits for an empty
+Enter after 510 characters and two late marker lines, fails on EOF and on a non-tty (d2c28c67f
+returned 0 on all); 3fd483539's six files equal Codex's tested patch. Still owed: the Wasm builds and
+the browser and GPU runs, after 21g.
