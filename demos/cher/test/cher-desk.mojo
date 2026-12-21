@@ -245,7 +245,7 @@ def framed() raises:
     # framed in the middle, the next a title bar further; a press on home focuses it, under them.
     var desk = Desk(800, 600, files=False)
     desk.open_framed = True
-    desk.desktops = ["home"]
+    desk.desktops.append("home")
     line(desk, "new 20 800 600 1 default 0 home")
     line(desk, "new 21 640 400 1 default 0 terminal")
     line(desk, "new 22 640 400 1 default 0 terminal")
@@ -279,7 +279,7 @@ def phone() raises -> Desk:
     """A phone's desk: home on workspace 1, an application on 2, the shown one 1, each painted."""
     var desk = Desk(400, 800, files=False)
     desk.route(Record.of_resize(400, 800, 1000))
-    desk.desktops = ["home"]
+    desk.desktops.append("home")
     desk.places.append((String("app"), 2))
     line(desk, "new 20 400 800 1 default 0 home")
     line(desk, "new 31 400 800 1 default 0 app")
