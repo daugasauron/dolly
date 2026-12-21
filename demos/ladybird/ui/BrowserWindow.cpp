@@ -829,7 +829,7 @@ void BrowserWindow::draw_bookmarks()
             },
             [](NonnullRefPtr<WebView::Menu>& folder) {
                 ImGui::PushID(folder.ptr());
-                auto label = ByteString::formatted("{} {}", Chrome::FOLDER, folder->title());
+                auto label = ByteString::formatted("{} {}", Chrome::glyph(Chrome::FOLDER), folder->title());
                 if (ImGui::Button(label.characters()))
                     ImGui::OpenPopup("folder");
                 if (ImGui::BeginPopup("folder")) {
