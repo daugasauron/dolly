@@ -146,3 +146,212 @@ scroll writes the whole window with one pwrite, which is 580 system calls for a 
 the window in 9 calls), and display@0's present in 1 MiB packets (10 calls a frame). If the trace
 shows the 580 calls as the cost, the program-side remedy is a write of 1 MiB packets by the
 process call itself (as libdolly-display's present does), and the core's is libc's packet size.
+
+## 22 December 2026, 00:30: built and measured (work/landing-smooth)
+
+### How this tree builds
+
+dist: work/landing's without snapshots, packs and static sources (copied, 0.5 GB), the static
+sources of the landing's closure (copied, 0.3 GB), `landing` and `landing-home` copied; the
+other snapshots and packs of the landing's closure hard-linked from work/landing (the build writes a
+snapshot to a temporary file and renames it, never in place; copies would have taken the disk
+under 25 GB). `.cache`: links to the root's, its `*-source` directories `cp -al`. `cher.mojo` set
+back locally (not committed) to caa619485~1, the version its built cher-build has, so that a
+landing build does not rebuild cher-build. A landing build then takes 30 to 40 s.
+
+### Found on the way (stream A's files; all in the change below or already fixed by A)
+
+- `read_list` dropped every tile (`tile_of(made->package) != made`: the new tile is not counted
+  yet, so it is never found): home showed only the page's links.
+- The glide's first step came 250 ms after the lift: right after a release nothing is pending,
+  `wait` is still the -1 of the held press, so poll slept its 250 ms. Now the release sets
+  `wait = 0`. Measured: frames stopped 260 ms after the lift of every flick toward the top.
+- `tileAt`/`openTile` in landing.mjs (A's, not changed): /tmp/landing/home gives places in home's
+  window, which lies under the bar (116 frame pixels on a Pixel 7, 44 CSS px on a desktop); a tap
+  at `box.y + (y + height / 2) * box.scale` lands that far above the tile's middle, outside a
+  tile 60 CSS px tall. scroll-browser.mjs reads home's window height from `/dev/win/*/ctl`.
+- The letter key goes to the next tile after the selected one: `t` went to Truck Town (A has
+  since changed `arrive` to Enter alone).
+
+### Numbers (headless, this machine; 1-minute load of 16 cores beside each)
+
+scroll-browser.mjs on feature/landing 2db844dde merged with this branch and the change below,
+Chrome's Pixel 7 (frame 1082 x 2202) and Firefox (412 x 839), min / median / max of 10 runs each,
+10 of 10 passed in each browser (load 4.8 to 5.9 in Chrome's, 4.1 to 4.6 in Firefox's):
+
+| | Chrome | Firefox |
+| --- | --- | --- |
+| slow drag: first frame after the move past 10 CSS px (ms) | 9 / 12 / 19 | 8 / 11 / 15 |
+| slow drag: frames shown per display frame | 0.86 / 1 / 1 | 0.96 / 1 / 1 |
+| slow drag: longest wait for a frame (ms) | 21 / 24 / 35 | 30 / 31 / 32 |
+| flick (252 CSS px in 100 ms): glide after the lift (CSS px) | 1068 / 1083 / 1091 | 1048 / 1059 / 1067 |
+| flick: frames for (ms) after the lift | 1502 / 1512 / 1516 | 1467 / 1499 / 1516 |
+| finger resting during a glide: frames while it rests | 0 / 0 / 0 | 0 / 0 / 0 |
+| flick past the top: springs back to it | 10 of 10 | 10 of 10 |
+| real gesture (CDP, 300 CSS px): moved (CSS px); first frame (ms) | 315 (once 591: it lifted moving); 7 / 10 / 18 | |
+
+Before (feature/landing's home and scroll.c, same test, 3 runs each, load 6.7 to 7.7): slow drag
+first frame 4 to 19 ms, 0.78 to 0.96 frames per display frame in Chrome (1 in Firefox), longest
+wait 31 to 35 ms; a flick stops dead at the lift (glide 0). After, at the same load (5.9 to 7.0):
+0.96 to 1.04, longest wait 23 to 32 ms, glides as above.
+
+A continuous drag up and down for 2 s (probe, Chrome, with a V8 trace, load about 4): before 0.97
+frames per display frame, waits median 16.6 / 95th 22.7 / worst 31.1 ms; Firefox 0.98, 16.1 /
+25.5 / 32.1. On this machine the frame path keeps the display's rate already: what was missing is
+the feel (no glide, a stop only at the lift, no ends), and the start of a glide.
+
+### Where a frame's time goes (Chrome trace, CPU time per frame while dragging)
+
+- runtime Worker (kernel, every system call, the presenter): 5 to 6.5 ms. Of it: the presenter's
+  copy out of shared memory with its alpha pass 1.7 to 2.1, putImageData 0.4 to 0.7, cher
+  reading home's window (`read_at`) 0.5 to 0.6, cher's present into the display's frame
+  (`display_call`) 0.5, home's write of its window (`write_at`) 0.25 to 0.5, the 580 calls of that
+  write (signal, ring, dispatch) about 1.
+- cher: 3.7 to 4.7 ms. home: 1.0 to 1.7 ms (0.8 of it libc's memcpy into 16 KiB packets). The
+  page's main thread: 0.5 ms.
+- A phone is several times slower a core: the runtime Worker is the one to gain on.
+
+### Tried and not kept
+
+- The presenter's copy and alpha pass as one pass over 32-bit words (display.mjs): paint 197 to
+  222 ms per 2 s against 218 to 240 before, three runs each: within the noise. A V8 benchmark of
+  the two on a Pixel 7 frame: 0.92 ms each. Not changed.
+- home's window written in 1 MiB packets through `dolly_process_call` (in ui.c, as
+  libdolly-display's present does) instead of libc's 16 KiB: the runtime Worker 5.97 against 6.52
+  ms a frame, home 1.03 against 1.68 ms. Real but small here; the place for it is libc (below),
+  for every program's large writes, not the landing. Not proposed for tonight.
+
+### For the core batch (measured case, not done)
+
+libc's write and pwrite send 16 KiB a call (`IO_CHUNK`, libc/musl/src/dolly/files.c), reads 1 MiB:
+a window's frame of a Pixel 7 is 580 calls, each a round trip to the runtime Worker, for every
+program that writes a frame file (tina's C and Mojo sides both go through pwrite). Packets of up
+to the 1 MiB limit save about 0.5 ms of the runtime Worker and 0.65 ms of the program a frame here.
+Beyond that the frame path's floor is its copies (home to the kernel, the kernel to cher, cher to
+the display's frame, the frame to the canvas): a window's frame shared with its manager without a
+copy is the core's next step for phones.
+
+### The change for stream A (home.c, ui.c), on feature/landing 2db844dde
+
+Verified with scroll-browser.mjs 10 times in each browser on 2db844dde merged with this branch.
+`git apply` it in work/landing (the block below, from `diff --git` on):
+
+```diff
+diff --git a/demos/landing/home.c b/demos/landing/home.c
+index 0f92cd8..7ec6a83 100644
+--- a/demos/landing/home.c
++++ b/demos/landing/home.c
+@@ -102,7 +102,7 @@ static void read_list(const char *path) {
+     tile *made = &tiles[tile_count];
+     char *at = field(line, made->package, sizeof(made->package));
+     field(at, made->name, sizeof(made->name));
+-    if (tile_of(made->package) != made) continue; /* Listed twice: once is enough. */
++    if (tile_of(made->package) != NULL) continue; /* Listed twice: once is enough. */
+     made->group = group_count - 1, made->state = ABSENT;
+     ++tile_count;
+   }
+@@ -352,10 +352,17 @@ static void show_tile(int index) {
+   write_state();
+ }
+ 
+-static void scroll_to(int wanted) {
++/* A top within the page. */
++static int page_top(int top) {
+   const int most = (int)frame.rows - (int)frame.height;
+-  if (wanted > most) wanted = most;
+-  if (wanted < 0) wanted = 0;
++  return top > most ? most : top < 0 ? 0 : top;
++}
++
++/* The page's top shown: past an end by at most half the window, as a finger pulls it (scroll.c). */
++static void scroll_to(int wanted) {
++  const int most = (int)frame.rows - (int)frame.height, pull = (int)frame.height / 2;
++  if (wanted > most + pull) wanted = most + pull;
++  if (wanted < -pull) wanted = -pull;
+   if (wanted == frame.scroll) return;
+   ui_scroll(&frame, wanted);
+   ui_show(&frame);
+@@ -596,8 +603,8 @@ static void select_tile(int index) {
+   selected = index;
+   draw_tile(before);
+   show_tile(index);
+-  if (tiles[index].y < frame.scroll) scroll_to(tiles[index].y - px(14));
+-  else if (tiles[index].y + tiles[index].height > frame.scroll + (int)frame.height) scroll_to(tiles[index].y + tiles[index].height + px(14) - (int)frame.height);
++  if (tiles[index].y < frame.scroll) scroll_to(page_top(tiles[index].y - px(14)));
++  else if (tiles[index].y + tiles[index].height > frame.scroll + (int)frame.height) scroll_to(page_top(tiles[index].y + tiles[index].height + px(14) - (int)frame.height));
+ }
+ 
+ /* The tile beside the selected one: the nearest whose middle lies that way. */
+@@ -649,9 +656,10 @@ int main(void) {
+     struct pollfd ready[3] = {{.fd = frame.window.events, .events = POLLIN}, {.fd = fetch_fd, .events = POLLIN}, {.fd = links_fd, .events = POLLIN}};
+     /* The first frame waits a moment for the screen's size and scale, which cher sends a full
+      * window; once it is shown the icons are read, one a turn, while nothing else asks. */
+-    const int polled = poll(ready, 3, !sized ? 100 : scroll_want >= 0 ? 4 : icons_read < tile_count ? 0 : wait >= 0 && wait < 250 ? wait : 250);
++    const int scrolling = scroll_want >= 0 || scroll.down || wait >= 0;
++    const int polled = poll(ready, 3, !sized ? 100 : scroll_want >= 0 ? (frame_owed ? 4 : 0) : icons_read < tile_count && !scrolling ? 0 : wait >= 0 && wait < 250 ? wait : 250);
+     if (!sized && polled <= 0) sized = 1, ui_resize(&frame, frame.width, frame.height), draw();
+-    if (sized && polled <= 0) read_icon();
++    if (sized && polled <= 0 && !scrolling) read_icon();
+     if (ready[1].revents) {
+       const ssize_t got = read(fetch_fd, fetch_text + fetch_length, sizeof(fetch_text) - 1 - fetch_length);
+       if (got > 0) fetch_length += (size_t)got, fetch_text[fetch_length] = 0, fetch_progress();
+@@ -702,10 +710,10 @@ int main(void) {
+       } else if (record->type == DOLLY_ARETHA_SCROLL) {
+         /* Lines and pages as so many pixels; a pixel's are thousandths. */
+         const int unit = record->action == 0 ? 1 : record->action == 1 ? px(40) : (int)frame.height;
+-        scroll_want = (scroll_want >= 0 ? scroll_want : frame.scroll) + (int)((long long)record->y * unit / 1000);
++        scroll_want = page_top((scroll_want >= 0 ? scroll_want : frame.scroll) + (int)((long long)record->y * unit / 1000));
+       } else if (record->type == DOLLY_ARETHA_POINTER && record->action == DOLLY_ARETHA_PRESS) {
+         pressed = tile_at(record->x, record->y);
+-        scroll.slack = px(10);
++        scroll.slack = px(6), scroll.unit = (int)frame.scale;
+         scroll_press(&scroll, record->y, frame.scroll, now_ms());
+       } else if (record->type == DOLLY_ARETHA_POINTER && record->action == DOLLY_ARETHA_MOVE) {
+         /* A press that moves far is a scroll, not a tap: a finger's drag, or the mouse's. */
+@@ -721,7 +729,8 @@ int main(void) {
+       } else if (record->type == DOLLY_ARETHA_POINTER && record->action == DOLLY_ARETHA_RELEASE) {
+         const int over = tile_at(record->x, record->y);
+         if (scroll_release(&scroll, now_ms()) && pressed >= 0 && pressed == over) select_tile(over), activate(over);
+-        pressed = -1;
++        /* The page may move by itself from now (a flick's glide): its first step at once. */
++        pressed = -1, wait = 0;
+       }
+     }
+   }
+diff --git a/demos/landing/ui.c b/demos/landing/ui.c
+index 0b311c4..a49def1 100644
+--- a/demos/landing/ui.c
++++ b/demos/landing/ui.c
+@@ -172,9 +172,31 @@ int ui_text(ui_frame *frame, int x, int y, int size, const char *text, uint32_t
+   return x;
+ }
+ 
++/* The window's rows from a top past the page's end (a finger's pull): the background beyond it,
++ * the whole window written and damaged at once. */
++static void show_pulled(ui_frame *frame) {
++  static uint32_t *rows;
++  static size_t room;
++  const size_t width = frame->width, size = width * frame->height;
++  if (room < size && (rows = realloc(rows, size * 4)) == NULL) perror("landing"), exit(1);
++  if (room < size) room = size;
++  for (int row = 0; row < (int)frame->height; ++row) {
++    const int page = frame->scroll + row;
++    uint32_t *to = rows + (size_t)row * width;
++    if (page < 0 || page >= (int)frame->rows) for (size_t x = 0; x < width; ++x) to[x] = UI_BACKGROUND;
++    else memcpy(to, frame->pixels + (size_t)page * width, width * 4);
++  }
++  if (tina_window_rows(&frame->window, 0, frame->height, rows) != 0) perror("landing: frame");
++  tina_window_damage(&frame->window, 0, 0, frame->width, frame->height);
++}
++
+ void ui_show(ui_frame *frame) {
+   int top = frame->dirty_top, bottom = frame->dirty_bottom;
+   frame->dirty_top = frame->dirty_bottom = 0;
++  if (frame->scroll < 0 || frame->scroll + (int)frame->height > (int)frame->rows) {
++    show_pulled(frame);
++    return;
++  }
+   if (top < frame->scroll) top = frame->scroll;
+   if (bottom > frame->scroll + (int)frame->height) bottom = frame->scroll + (int)frame->height;
+   if (top >= bottom) return;
+```

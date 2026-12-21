@@ -12,24 +12,7 @@
 import assert from "node:assert/strict";
 import { delay } from "../../browser.mjs";
 import { browserTest, phoneContext } from "../../../test/browser.mjs";
-import { accent, firstFrame, frameBox, home, share, shell, tiles, until } from "./landing.mjs";
-
-// Home, and a console of the test's own: the Terminal, the first tile and the one selected, opened
-// by Enter, where the session enables the console as a visitor could type it; then home again.
-async function opened(page) {
-  const homeTab = { x: 2, y: 2, width: 12, height: 8 };
-  await firstFrame(page);
-  await until("home's tab lit", async () => await share(page, homeTab, accent) > 0.9);
-  await page.keyboard.press("Enter");
-  await until("the terminal's workspace shown", async () => await share(page, homeTab, accent) < 0.1);
-  await delay(1000);
-  await page.keyboard.type("nena enable console\n", { delay: 10 });
-  await page.waitForFunction(() => typeof __dolly.openConsole === "function", undefined, { timeout: 30_000 });
-  // The page has the module's side a moment before the Worker has its own (landing.mjs's arrive).
-  await until("a console that answers", () => Promise.race([shell(page, "true").then(({ status }) => status === 0), delay(2000).then(() => false)]));
-  await home(page, homeTab);
-  return homeTab;
-}
+import { arrive, frameBox, home, shell, tiles, until } from "./landing.mjs";
 
 // A finger on the display's canvas, a move each animation frame, as a touchscreen's: down at `from`
 // (CSS pixels), `frames` moves to `to`, held still `hold` ms, lifted; then watched `after` ms. In
@@ -73,9 +56,10 @@ function measure({ moves, ticks, shown, lifted }, from) {
     "longest gap (ms)": Math.round(gap), "moving after the lift (ms)": Math.round(Math.max(0, (shown.at(-1) ?? lifted) - lifted)) };
 }
 
-await browserTest("landing's scroll on a phone", { image: "landing", timeout: 600_000 }, async ({ name: browser, open }) => {
+await browserTest("landing's scroll on a phone", { image: "landing", timeout: 600_000 }, async ({ name: browser, server, open }) => {
   const { page } = await open({ prompt: null, context: phoneContext(browser) });
-  const homeTab = await opened(page);
+  const { homeTab } = await arrive(page, Date.now(), server);
+  await home(page, homeTab);
   const box = await frameBox(page), state = async () => (await shell(page, "cat /tmp/cher/state")).output;
   // The frame's pixel under a CSS y, as the page reports the pointer's; a CSS y at a share of the frame.
   const frameY = y => Math.round((y - box.y) / box.scale), at = share => box.y + box.height * share;
