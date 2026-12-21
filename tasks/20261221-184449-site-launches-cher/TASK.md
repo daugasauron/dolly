@@ -75,3 +75,31 @@ The machine is quiet until the release round ends, so this is source only: nothi
 Known before the first run: a Craft app on a phone has no way to quit (its close is Ctrl+Alt+W or
 its menu); Ladybird's chrome names the Nerd Font for its icons; the site's root is still the menu
 (the landing is /landing/).
+
+## Read before the first run (21 December, 19:55; still unbuilt)
+
+Found by reading the kernel and cher while the machine is quiet; each changes the first version:
+
+- A lease passes only to a living descendant of its holder (host/display/kernel.c, host/input/kernel.c;
+  a child whose shell ended has no parent). An application that draws the page itself must therefore
+  descend from cher: `cher COMMAND` starts its command as its own child (text.c's manager_start), and
+  the landing's ENTRY is `cher tabs & home`, with no shell or init script before it.
+- touch@0's lease does not nest as the display's and input's do: while cher holds it, an
+  application over cher gets no finger. A gap of the core's contract, written here and not
+  changed. The landing's cher takes no fingers (`fingers off` in its keys): a finger is then input@0's
+  pointer (a tap a click) for home and for the application alike. cher's finger panel is not there
+  on the landing's phone; the bar's tabs, the tiles and the browser's Back are.
+- cher on the GPU presents on gpu@0's one canvas, which a Craft app also presents on: the landing's
+  cher draws on the CPU (~/.config/tina/device), through the display, whose lease the kernel covers.
+  The start then waits for no adapter either.
+- A Craft app had no way to quit on a phone: its winit platform now takes the browser's Back as its
+  close (Ctrl+Alt+W's other spelling). The four apps and zenity rebuild for it (about 30 minutes
+  each); until they do, the phone's GridCraft closes only by its menu.
+- A covered cher that has something to show polls every millisecond (pace.mojo's flying present,
+  never shown): home draws nothing while an application has the page, but the bar's clock does once
+  a minute. To measure; the fix is cher's (the display's EAGAIN told apart from a busy frame).
+- Ladybird's chrome and adele draw the Nerd Font's icons where the image has them, plain characters
+  else; the landing has a Browser tile at a page about the system (demos/landing/tour.html).
+- The domain's packaging (scripts/package-domain.mjs) makes the landing slopshare.dev's front page,
+  with a line of ordinary links under it (videos, images, licences, changelog, the tribute), and
+  moves the menu to images/. A checkout's root stays the menu: builds and tests load it.
