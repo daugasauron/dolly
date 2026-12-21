@@ -405,3 +405,10 @@ image metadata made inconsistent. Chrome 156.0.8078.47 and Firefox 155.0 install
 21g; with 6e5a75d89's transport.mjs (and again with 07e818911's packaged-snapshot.mjs too) both
 refused all three with EIO, no checked file, the installed list unchanged, and installed them again
 on the same page with good metadata (the same package rows and file hashes as Donna).
+
+03:59: Codex, rehearsing the final merge: demos/personas/interview/Dollyfile-interview (below
+demos/DEMO, never pinned by the round) goes stale once the merges change dolly-docs and pi-dolly,
+and dolly-build would reject it in the npm set. final-round now pins it from the tree after the
+build stages (refresh-interview-pins.mjs), commits that, runs the build stages again (images
+reused) and checks the pins at HEAD. After packaging: build the interview through npm against the
+candidate's registry. The durable fix: tasks/*-nested-recipe-pins (0.1.12).
