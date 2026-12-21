@@ -362,7 +362,7 @@ Craft rebuild): 10x before the morning round. 39 of 42 tiles measured, all open 
 (Xonotic, 0 A.D., Lean not fetched); first frame 0.8 s Chrome, 2.0 s Firefox at load 19 to 38 (0.4
 and 0.9 s at load 5). Leftovers: tasks/*-landing-followups, *-key-bar-relayout.
 
-02:10: the iPhone's root cause, stream C's 9845ff818 and f1326e712 (fix/ios-install), reviewed and
+02:06: the iPhone's root cause, stream C's 9845ff818 and f1326e712 (fix/ios-install), reviewed and
 approved by Codex, cherry-picked onto fix/stability as e83c5cd35 and 07e818911. runtime@0's
 room.mjs filled WebKit's room for shared memories on every scarce boot to measure it for
 /proc/memory, and afterwards the page could hold only tens of MiB of small ArrayBuffers (43, 204,
