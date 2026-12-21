@@ -9,7 +9,7 @@ REQUIRES HOST aretha@0
 # into its frame file. It draws with whitney's font (whitney-fonts), which an image installs with it.
 FROM /Dollyfile-system-tools 2175dc9e240c228c0ccbd65790b58c2aba542a7d1cef7d8a6425030af49fac0e
 USE /demos/mojo/Dollyfile-max 6a7a4b2b7af166d761646c1e4026c5331ca0f552fabbdb77844cae33ab87fc44
-USE /demos/whitney/Dollyfile-whitney 50a59114a29323d72fa6525dd97a8356175ecf6a4919b45b931a3c7708f9b9e5
+USE /demos/whitney/Dollyfile-whitney 436d3a9bef1a7fde1c3d81a295f70ecbf078c207227f3b48232b47e0ec2e1d1f
 USE /Dollyfile-libdolly-aretha c852697937c314d81fcaba07a0772854b971dedd49be270c88a8593da994834a
 USE /demos/imgui/Dollyfile-imgui 87306b6992e40ed19e2f403c1493ad701c3020871ac6073f2b1257cab7ece079
 REQUIRES HEADER libc

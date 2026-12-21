@@ -28,7 +28,7 @@ USE /Dollyfile-libdolly-display 73485bc888e1de94b19bb79fd896a39c3fb91decd3a1d418
 USE /Dollyfile-libdolly-input d2d37680f40a051722e32d898ddefe6bfc2d6464f88bf85428ae21abaac955b8
 USE /Dollyfile-libdolly-upload f6d86f528bff5d653bbba0d204d8e27e1b86b8540bb92312420061c97e07ed7c
 USE /Dollyfile-libdolly-download db86b24855c5d51a49649c82be5e2041fe93c7cb9f8a776dba5afe7c3485470e
-INSTALL /demos/craft/Dollyfile-zenity d74a3919ee18ee42248f75e9361be884a129aaadc27eae78d5ea409e9f839f75
+INSTALL /demos/craft/Dollyfile-zenity 21c8629b9ddc0a8dde92da8a306a76ef3c053cf1ab4bb1b2a6388013bb25e2e5
 REQUIRES TOOL cargo
 REQUIRES TOOL cat
 REQUIRES TOOL gzip
@@ -38,10 +38,10 @@ REQUIRES TOOL mv
 REQUIRES TOOL cp
 REQUIRES TOOL rm
 
-SOURCE /dist/static/photocraft/sources-00.part 55e18cead8b289a1e4ea2f1c6078bbc80c4b5ab3c4cd3989b5a86e1cfeed26bc /tmp/photocraft-sources-00.part
-SOURCE /dist/static/photocraft/sources-01.part 2ac16578e171f8b35e9f42c35f3021a96eeef8f3f52f93d6c38b156ccd519747 /tmp/photocraft-sources-01.part
-SOURCE /dist/static/photocraft/sources-02.part 1361b2d8b69fc8cce602bf7ea24b1e25b3ecec0568b7e78790e234a902048627 /tmp/photocraft-sources-02.part
-SOURCE /dist/static/photocraft/sources-03.part c09d17fdcd3e5a46a6e460fc5ebe65fdb731d9d578cdda68ecae587537ee67c6 /tmp/photocraft-sources-03.part
+SOURCE /dist/static/photocraft/sources-00.part fc15ec49f4a1a0dd29f7e380207f46544a1ea871d029f050a215ca86636da77f /tmp/photocraft-sources-00.part
+SOURCE /dist/static/photocraft/sources-01.part cf6969c57ed8e796c166d0a915c406bc25245a604cdc2d46d641e127f5ab2291 /tmp/photocraft-sources-01.part
+SOURCE /dist/static/photocraft/sources-02.part b622572fe7ed1a30cc5a7cea6975856d2f4d973ea0903c89354c23b9b9b774a8 /tmp/photocraft-sources-02.part
+SOURCE /dist/static/photocraft/sources-03.part c40ab75d913c798609392712283d9c4e1f1e0a6133470a668f4be415a99eb6f9 /tmp/photocraft-sources-03.part
 SLOP cat /tmp/photocraft-sources-00.part /tmp/photocraft-sources-01.part /tmp/photocraft-sources-02.part /tmp/photocraft-sources-03.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/photocraft-sources-00.part /tmp/photocraft-sources-01.part /tmp/photocraft-sources-02.part /tmp/photocraft-sources-03.part 
 SLOP CWD /tmp/photocraft-sources/photocraft cargo build -j 2 --offline -p photocraft -p photocraft-cli --target-dir /tmp/photocraft-build

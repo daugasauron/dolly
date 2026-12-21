@@ -16,7 +16,7 @@ REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/adele/source.tar cbb9f48320e74a504dab42cde2f79a0e12976cd48f776d3877c0267852fd95e5 /tmp/adele.tar
+SOURCE /dist/static/adele/source.tar 9bbe0ada093464f5ebd72d079705cfa4abbafab43736c183497de0214719fcd1 /tmp/adele.tar
 SLOP tar -xf /tmp/adele.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/adele/stb_truetype.h
 SLOP CWD /tmp/adele cc -O2 -c -I . glyphs.c -o glyphs.o

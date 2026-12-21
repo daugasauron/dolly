@@ -21,7 +21,7 @@ USE /demos/x11/Dollyfile-x11-window 55878f0398f0fa006f2d26fcd8eeb129ec10cdcbd99e
 USE /demos/x11/Dollyfile-x11-libs b644d1f36bcc01240f427cf936bb547b15b4f47d455a45977884290691738f0d
 USE /Dollyfile-libdolly-display 73485bc888e1de94b19bb79fd896a39c3fb91decd3a1d4188fa9d3024bc16ee9
 USE /Dollyfile-libdolly-input d2d37680f40a051722e32d898ddefe6bfc2d6464f88bf85428ae21abaac955b8
-INSTALL /demos/craft/Dollyfile-zenity d74a3919ee18ee42248f75e9361be884a129aaadc27eae78d5ea409e9f839f75
+INSTALL /demos/craft/Dollyfile-zenity 21c8629b9ddc0a8dde92da8a306a76ef3c053cf1ab4bb1b2a6388013bb25e2e5
 REQUIRES TOOL cargo
 REQUIRES TOOL cat
 REQUIRES TOOL gzip
@@ -32,9 +32,9 @@ REQUIRES TOOL cp
 REQUIRES TOOL rm
 REQUIRES TOOL grep
 
-SOURCE /dist/static/wordcraft/sources-00.part bc6b795aeb8e44b69546a1c2666c0efb32131f819420916ce05d7aee773df01a /tmp/wordcraft-sources-00.part
-SOURCE /dist/static/wordcraft/sources-01.part bedf628f4aa8b43b7422aeee23cedb5bb2db9cd2c9759d43b532006ce7c9b0a6 /tmp/wordcraft-sources-01.part
-SOURCE /dist/static/wordcraft/sources-02.part 5d6e3124705e7806f9d7204a7e031d62b7611d565764753b4ac5a907e21a5b01 /tmp/wordcraft-sources-02.part
+SOURCE /dist/static/wordcraft/sources-00.part c49587d4e36a39cda472892f377b98e12206738bf5c1e78eea10e6d40100ebfe /tmp/wordcraft-sources-00.part
+SOURCE /dist/static/wordcraft/sources-01.part 9520445073f25ed08b83a591353290e65b19a95a431e5f57802b2985d36f87db /tmp/wordcraft-sources-01.part
+SOURCE /dist/static/wordcraft/sources-02.part 5811f52a1849f3926bc19d1ff3d7c18d600b41e4f83a24b280fbb5aaca0cad38 /tmp/wordcraft-sources-02.part
 SLOP cat /tmp/wordcraft-sources-00.part /tmp/wordcraft-sources-01.part /tmp/wordcraft-sources-02.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/wordcraft-sources-00.part /tmp/wordcraft-sources-01.part /tmp/wordcraft-sources-02.part
 # Upstream's release profile (opt-level 3, thin LTO), with the images' abort on a panic: the dev
