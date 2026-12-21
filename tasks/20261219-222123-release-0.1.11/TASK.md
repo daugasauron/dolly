@@ -194,3 +194,11 @@ owner's iPhone (dolly-lan-https: COOP and COEP kept; CA on http://192.168.1.157:
 owner's steps 4 to 8 (tag 1dc5e597f, push, gh release with the seeds, publish-npm, wrangler
 deploy, boots, archive) are in work/night-2026-12-09/rc0111-chain10.log; nothing was tagged,
 pushed, published or deployed. Release notes: 0.1.8 leaves the site.
+
+13:28: Donna's Linux zips (not a release deliverable; for the owner to try): Codex's
+include-terminal.patch on Donna's fix/display-terminal (29a1aca; its comment kept as before:
+packages come from the published site). Built against round 21's images, both zips boot all three
+of their images from the zip alone, fresh home, no network (Codex's probe.py --smoke): X11
+(158,047,230 bytes) and Wayland (158,069,691 bytes), default, desktop and wine each READY. In
+work/donna-terminal/target/release-zip/. Donna's main still lacks fix/display-terminal (the runtime
+Dolly pins, b7c618112, is on it).
