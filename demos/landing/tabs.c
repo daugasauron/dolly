@@ -9,12 +9,13 @@
 #include <string.h>
 #include <time.h>
 
+#include "cherctl.h"
 #include "ui.h"
 
 enum { MAX_TABS = 32, NARROW = 700 };
 
 static ui_frame frame = {.width = 640, .height = 30, .scale = 1000};
-static ui_cher cher;
+static cher_state cher;
 static char names[MAX_TABS][48], drawn[2048];
 static int tab_left[MAX_TABS], tab_right[MAX_TABS];
 
@@ -63,7 +64,7 @@ static void draw(void) {
 /* cher's state, the names and the minute, drawn when they changed. */
 static void refresh(void) {
   char text[2048];
-  ui_cher_read(&cher);
+  cher_read(&cher);
   read_names();
   int length = snprintf(text, sizeof(text), "%u %u %d %ld", frame.width, frame.height, cher.shown, (long)(time(NULL) / 60));
   for (int i = 0; i < cher.count && length < (int)sizeof(text) - 64; ++i)
@@ -78,7 +79,7 @@ static void press(int x) {
     if (x < tab_left[i] || x >= tab_right[i]) continue;
     char command[32];
     snprintf(command, sizeof(command), "workspace %d", cher.spaces[i]);
-    ui_cher_tell(command);
+    cher_tell(command);
   }
 }
 

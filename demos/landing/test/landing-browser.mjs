@@ -1,6 +1,6 @@
 // The landing as a visitor meets it, on a desktop's page and a phone's (Chrome's Pixel 7), from the
 // image's own route: cher, the bar and home's tiles come up with no key pressed; the Terminal tile
-// opens a terminal on a workspace of its own, whose tab the bar shows; the Python tile (its key, or a
+// opens a terminal on a workspace of its own, whose tab the bar shows; the Python tile (a click, or a
 // finger's tap on the phone) fetches Python (amy, with nena enabling what it needs), then Python runs
 // what is typed at its prompt; a tile whose program ended is ready again with home shown, and opens
 // again fetching nothing, on its own workspace though home is shown by then; the page's links are listed by href, a name the page does not list and an
@@ -13,7 +13,7 @@
 import assert from "node:assert/strict";
 import { delay } from "../../browser.mjs";
 import { browserTest, phone, phoneContext } from "../../../test/browser.mjs";
-import { arrive, fetched, home, mebibytes, seconds, shell, tileAt, tiles, until } from "./landing.mjs";
+import { arrive, fetched, home, mebibytes, openTile, seconds, shell, tiles, until } from "./landing.mjs";
 
 for (const device of ["desktop", "phone"]) {
   await browserTest(`landing on a ${device}`, { image: "landing", timeout: 600_000 }, async ({ name: browser, server, open }) => {
@@ -25,20 +25,10 @@ for (const device of ["desktop", "phone"]) {
     assert.match((await shell(page, "cat /tmp/cher/state")).output, /^shown 2$/m);
     await home(page, homeTab);
 
-    // A phone's finger: a tap, and a drag that scrolls home.
     const fingers = device === "phone" ? await phone(browser, page) : null;
-    const drag = async (from, to) => {
-      await fingers.fingers("touchStart", [from]);
-      for (let step = 1; step <= 8; step++) {
-        await fingers.fingers("touchMove", [[from[0], from[1] + (to[1] - from[1]) * step / 8]]);
-        await delay(16);
-      }
-      await fingers.fingers("touchEnd", [to]);
-    };
     const before = fetched(server).all;
     let asked = Date.now();
-    if (fingers) await fingers.tap(await tileAt(page, box, "Python", drag));
-    else await page.keyboard.press("p");
+    await openTile(page, box, "Python", fingers);
     await until("Python fetched and open", async () => {
       const { state } = (await tiles(page)).Python;
       assert.notEqual(state, "failed", "Python's tile failed");
@@ -58,7 +48,7 @@ for (const device of ["desktop", "phone"]) {
     await until("home shown after Python", async () => /^shown 1$/m.test((await shell(page, "cat /tmp/cher/state")).output));
     const again = fetched(server).packs;
     asked = Date.now();
-    await page.keyboard.press("p");
+    await openTile(page, box, "Python", fingers);
     await until("Python open again", async () => (await tiles(page)).Python.state === "open");
     measured["Python opened again (s)"] = seconds(Date.now() - asked);
     assert.equal(fetched(server).packs - again, 0, "opening Python again fetched no pack");
@@ -75,7 +65,7 @@ for (const device of ["desktop", "phone"]) {
       assert.equal(await page.evaluate(() => __dolly.hrefOffer), null, `${name} offers nothing`);
     }
     const tabs = page.context().pages().length;
-    if (fingers) await fingers.tap(await tileAt(page, box, "Licences and sources", drag));
+    if (fingers) await openTile(page, box, "Licences and sources", fingers);
     else assert.equal((await shell(page, "href licences")).status, 0);
     await page.waitForFunction(() => __dolly.hrefOffer !== null);
     assert.equal(await page.evaluate(() => __dolly.hrefOffer), `${server.origin}/licences/`);
