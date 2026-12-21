@@ -1,6 +1,7 @@
 {
   "image": "system",
-  "packages": ["libdolly-display", "libdolly-input", "libdolly-http", "libdolly-upload"],
+  "hosts": ["download", "upload", "http"],
+  "packages": ["transfer", "curl", "libdolly-download", "libdolly-upload", "libdolly-display", "libdolly-input"],
   "directory": "/tmp/dolly-process-smoke",
   "fixtures": {
     "process-check.c": "test/fixtures/process-check.c",

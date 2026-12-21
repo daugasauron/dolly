@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { browserTest, composed, runSteps, workbench } from "./browser.mjs";
+import { browserTest, composed, runSteps } from "./browser.mjs";
 import { parseWasmInterface } from "../page/wasm-interface.mjs";
 import { executableHostRequirements } from "../host/requirements.mjs";
 import hostCases from "./cases/host-modules.json" with { type: "json" };
@@ -19,7 +19,7 @@ function handle(request, response, path, headers) {
 await browserTest("host modules", { image: "system", server: { sourceOverrides, handle, fixtures: hostCases.fixtures },
   timeout: 300_000 }, async ({ server, open }) => {
   const loaderFetches = () => server.requests.get("/dist/dolly-process-dso.mjs") ?? 0;
-  const { page, submit, text } = await open({ ...await workbench(),
+  const { page, submit, text } = await open({ ...await composed(hostCases.hosts, hostCases.packages, { base: hostCases.image }),
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] },
   });
   // Counted once the route's build, whose steps may load it, is done.
