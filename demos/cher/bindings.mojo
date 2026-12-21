@@ -135,6 +135,7 @@ struct Bindings(Movable):
     var panel_side: String  # `panel`: left, right, top or bottom.
     var panel_text: Int  # `panel-text`: its text's size in pixels.
     var bar_bottom: Bool  # `bar bottom`.
+    var open_full: Bool  # `windows full`.
     var typed: List[String]  # The chords of a sequence begun.
     var eaten: List[String]  # Codes of keys taken: their RELEASE and REPEAT are taken too.
     var text_eaten: Bool  # The TEXT a key taken typed is taken with it.
@@ -149,6 +150,7 @@ struct Bindings(Movable):
         self.panel_side = "left"
         self.panel_text = 16
         self.bar_bottom = False
+        self.open_full = False
         self.typed = List[String]()
         self.eaten = List[String]()
         self.text_eaten = False
@@ -166,6 +168,7 @@ struct Bindings(Movable):
         self.panel_side = "left"
         self.panel_text = 16
         self.bar_bottom = False
+        self.open_full = False
         for raw in text.splitlines():
             var parts = raw.split(" #")
             var description = String(String(" #").join(parts[1:]).strip()) if len(parts) > 1 else String()
@@ -185,6 +188,8 @@ struct Bindings(Movable):
                 self.panel_text = max(8, Int(String(words[1])))
             elif first == "bar" and len(words) == 2:
                 self.bar_bottom = words[1] == "bottom"
+            elif first == "windows" and len(words) == 2:
+                self.open_full = words[1] == "full"
             elif first == "popup" and len(words) == 2:
                 self.popups.append(String(words[1]))
             elif first == "place" and len(words) == 3:

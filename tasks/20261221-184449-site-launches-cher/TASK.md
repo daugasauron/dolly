@@ -46,3 +46,32 @@ The Fable agent continues as implementer: worktree work/landing, branch feature/
 quiet machine (edits only) until round21f and rc0111-chain11 end (about 21:00); no core changes;
 tests 10x alone; never DISPLAY :1. Checkpoint: the first version booting from static files in
 Chromium and Firefox, PC and phone, with measured bytes and seconds.
+
+## Written, not yet built (21 December, 19:20; feature/landing, work/landing)
+
+The machine is quiet until the release round ends, so this is source only: nothing is built or run.
+
+- `landing` (demos/landing): cher, a bar of tabs and `home`, a screen of tiles in C on tina. A tile
+  whose package the session lacks runs `amy install --progress` first (nena enables the modules the
+  package needs) and shows the megabytes as they come, then runs its command: the terminal, Python
+  and adele as windows of cher's on a workspace of their own; GridCraft, WordCraft, DeckCraft and
+  PhotoCraft take the page (their winit platform holds the display's lease) until they quit.
+  The base installs core, posix, amy, nena, cher-build, mojo-terminal and landing-home: 4.3 MiB of
+  packs by the sketch's count, before home's own.
+- What a tile fetches, by its INSTALL rows (round 21's catalog): Python 44.7 MiB (15.4 its own, 29
+  the compiler pip builds with), GridCraft 25.7, WordCraft 42.8, DeckCraft 29.0, PhotoCraft 54.5
+  (zenity's 3.7 in each), adele 0.2.
+- `href@0` (host/href): page-only, a reserved origin of the HTTP broker as build@0's; the embedding
+  lists the links (`boot()`'s `links`; the site's are site/links.json, the demo videos added by
+  package-domain.mjs where the site has them). The image build ID's inputs are the seed and the
+  process contracts (scripts/write-build-id.mjs): a manifest without either leaves it alone; to
+  confirm with build:runtime once builds may run.
+- whitney: its regular face falls back to the terminal's Iosevka Term (0.95 MiB, in every session
+  with a display); the other faces were already read only when a glyph asked. The Nerd Font package
+  (19.1 MiB) is no longer needed to start a whitney program.
+- cher: `windows full` in its keys file opens each window as the screen under the bar, as a narrow
+  screen already does.
+
+Known before the first run: a Craft app on a phone has no way to quit (its close is Ctrl+Alt+W or
+its menu); Ladybird's chrome names the Nerd Font for its icons; the site's root is still the menu
+(the landing is /landing/).

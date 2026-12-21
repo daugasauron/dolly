@@ -1,0 +1,8 @@
+{
+  "images": { "href": "./", "text": "Every image of this release" },
+  "licences": { "href": "licences/", "text": "Licences and sources" },
+  "changelog": { "href": "changelog/", "text": "Changelog" },
+  "sessions": { "href": "sessions/", "text": "Saved sessions" },
+  "source": { "href": "https://github.com/daugasauron/dolly", "text": "Dolly's source" },
+  "talk": { "href": "https://www.destroyallsoftware.com/talks/the-birth-and-death-of-javascript", "text": "The Birth & Death of JavaScript, the talk this is a tribute to" }
+}

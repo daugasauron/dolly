@@ -181,6 +181,7 @@ def settle(mut desk: Desk, mut bindings: Bindings) raises:
     bindings.load()
     desk.places = bindings.places.copy()
     desk.popups = bindings.popups.copy()
+    desk.open_full = bindings.open_full
     desk.settings(bindings.bar_bottom, bindings.panel_side)
 
 

@@ -43,6 +43,7 @@ flowchart LR
 | [stack](../host/stack/module.json) | Recursion deeper than one browser stack | none |
 | [console](../host/console/module.json) | A host's standard streams (Donna) | none |
 | [build](../host/build/module.json) | Build an image from a Dollyfile | none: a reserved URL through `http@0` |
+| [href](../host/href/module.json) | Name one of the page's links; the user's click opens it | none: a reserved URL through `http@0` |
 | [nena](../host/nena/module.json) | Enable and disable modules at run time | `dolly_nena_dispatch` |
 
 "None" means the module reaches the page through a mailbox in kernel memory,

@@ -1,0 +1,38 @@
+DOLLY 8
+APPLICATION landing
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST gpu@0
+REQUIRES HOST aretha@0
+REQUIRES HOST packages@0
+REQUIRES HOST nena@0
+REQUIRES HOST http@0
+REQUIRES HOST href@0
+
+# The page a visitor lands on (demos/landing): cher with home, a screen of tiles, and nothing else
+# installed but a shell, its tools and the terminal. A tile fetches what it needs when it is asked
+# for (amy), nena enables the host modules that brings (threads, dso, audio, upload, download), and
+# the page's links open through href@0.
+INSTALL /Dollyfile-core 6c130f8ff989e265e0c55be5a1bc82b1240e8af86b3c1d4d7b8e87dae1c2cb7f
+INSTALL /Dollyfile-posix 240a33ca1590ed2a593564a1a8e19be20d36cc4da7ef8dd4f021984d6b338e1b
+INSTALL /Dollyfile-amy d7d5a608f3650e21b5971de5a5cd03e50173d6a2dc4e83c8f6117265b4c83800
+INSTALL /Dollyfile-nena 167724598a9d9c8d082ef9243647c15adb05f6d96f4af4a2a9716a468e3bf965
+INSTALL /demos/cher/Dollyfile-cher-build 6861b3d6646641e2841d4f927ea1a0a6a7da7a92e5412554866392f63c583d81
+INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 97b3b6d6656f8affdb8179ac1222671740de32bc785e5ce384ec94ee1ab298af
+INSTALL /demos/landing/Dollyfile-landing-home 0000000000000000000000000000000000000000000000000000000000000000
+REQUIRES TOOL foreground
+
+# cher holds the page; the shell this script leaves under it is the one the page shows if cher ends.
+FILE /etc/dolly/init.slop
+    export DOLLY_WINDOWS=/dev/win
+    mkdir -p /home/dolly/.config/cher /tmp/landing
+    cp /usr/share/landing/keys /home/dolly/.config/cher/keys
+    cher &
+    tabs &
+    home &
+    /bin/foreground -i /bin/slop
+
+ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop

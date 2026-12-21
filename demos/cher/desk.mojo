@@ -77,6 +77,7 @@ struct Desk(Movable):
     var popups: List[String]  # Titles' starts whose windows are popups.
     var bar: Int  # The bar's height, 0 without one.
     var bar_bottom: Bool  # The bar across the bottom, not the top.
+    var open_full: Bool  # Each window opens full, as on a phone (the keys file's `windows full`).
     var panel: Int  # The keys panel's mask of its descriptions, -1 without one.
     var panel_keys: Int  # Its mask of its keys, drawn in the accent.
     var panel_width: Int
@@ -112,6 +113,7 @@ struct Desk(Movable):
         self.popups = List[String]()
         self.bar = 0
         self.bar_bottom = False
+        self.open_full = False
         self.panel = -1
         self.panel_keys = -1
         self.panel_width = 0
@@ -431,7 +433,7 @@ struct Desk(Movable):
         if change.title:
             self.placed(len(self.windows) - 1)
         var at = self.find(id)
-        if at >= 0 and self.narrow() and not self.bare(self.windows[at]):
+        if at >= 0 and (self.narrow() or self.open_full) and not self.bare(self.windows[at]):
             self.windows[at].full = True
             self.fit_all()
 
