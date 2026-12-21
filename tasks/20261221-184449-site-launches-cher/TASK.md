@@ -1,0 +1,26 @@
+# slopshare.dev launches straight into cher, Ladybird showing what Dolly is, on phone and PC
+
+- STATUS: OPEN
+- PRIORITY: 900
+- TAGS: site,cher,ladybird,design,owner
+
+## The owner (21 December 2026, about 18:45)
+
+"I'm kind of thinking I want to reword the website completely to have more impact. Would be bool if
+slopshare.dev launched directly into the cher environment with ladybird in a window that shows a
+demo of what dolly actually is and how it works. Ideally it can be launched both on phone and PC.
+I'm thinking it might be worth it to add a "href" as a separate host module that will open a link
+from within dolly in a new tab. Have fable scetch this out thoroughly, I want it to be impressive
+and showcase the system live at launch instead of the frontpage being a static html page. It's
+important that its small in size so it launches quickly and it should work on phone and PC."
+
+## Plan
+
+1. A Fable sketch (SKETCH.md beside this file): what the front page loads and in what order, the
+   bytes before the first frame on a phone and a PC (measured from the catalog), cher and Ladybird
+   on whitney as they are, the demo document Ladybird shows, phone and PC input, and href.
+2. href and AGENTS.md's hard constraint ("No value of the userspace reaches a browser sink that
+   loads or runs code, markup or a URL"): the sketch designs it within the rule (the page owns the
+   links; Dolly names one) or states the exact change the rule would need, for the owner.
+3. The owner reads the sketch; then implementation tasks. Not for 0.1.11 (its candidate is in its
+   round); the site's next version.
