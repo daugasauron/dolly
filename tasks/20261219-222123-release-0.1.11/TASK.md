@@ -242,3 +242,15 @@ progress), Ladybird/whitney/ImGui image retention (Codex's patch under
 recovery of a previous save). The landing (the new front page, the old demo list linked) joins it
 if verified by about 06:00. 21g's candidate stays intact as the fallback. Then one core round from
 seed, every image rebuilt from the new seeds, exact final revision, every test occurrence counted.
+
+23:20: fix/stability (work/stability, from 7d4f98653), each change reviewed by Codex:
+- f071f055a poll: each descriptor read once (test/poll-packet.test.mjs; the old handler fails it).
+- 1210d1c78, 8bdd3529e, fbc355d58 touch@0: a lease stack (a program over cher reads the fingers;
+  the holder resumes with a cancel of each finger it had down), a finger's move, lift or cancel only
+  after its down, /dev/touch readable only with a record to read (touch-browser.mjs's nested steps,
+  touch.c nest and nest quiet).
+- d2c28c67f, 04bd4ccb9 cher: drain-input before the recovery shell of cher-session and cher-phone
+  (Enter alone, the shell only if it succeeded; demos/cher/test/drain-input-browser.mjs).
+- 3fd483539 whitney: images resized and released; Ladybird and ImGui keep one each (Codex's patch,
+  c-window.c checks it).
+Next, after 21g ends: the fallback set aside, a kernel and the changed images built, their tests 10x.
