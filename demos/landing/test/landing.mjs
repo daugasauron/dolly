@@ -114,7 +114,8 @@ export async function arrive(page, started, server, fetchedBefore = 0) {
   measured["first frame (s)"] = seconds(Date.now() - started);
   measured["first frame (MiB)"] = mebibytes(fetched(server).all - fetchedBefore);
   const box = await frameBox(page);
-  const top = { x: 0, y: 0, width: box.frame.width, height: Math.min(box.frame.height, Math.round(120 / box.scale)) };
+  // The top left corner, where they are, whatever the screen's width.
+  const top = { x: 0, y: 0, width: Math.min(box.frame.width, Math.round(400 / box.scale)), height: Math.min(box.frame.height, Math.round(120 / box.scale)) };
   await until("home's title and the bar's lit tab", async () => await share(page, top, accent) > 0.01);
   measured["home shown (s)"] = seconds(Date.now() - started);
   measured["home shown (MiB)"] = mebibytes(fetched(server).all - fetchedBefore);
