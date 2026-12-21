@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { browserTest, routeAttributes } from "./browser.mjs";
 import { siteReference } from "../page/static-asset.mjs";
+import { terminalPackage } from "../host/display/terminal.mjs";
 import catalog from "../dist/dolly-images.json" with { type: "json" };
 
 const scratch = await mkdtemp(join(tmpdir(), "dolly-custom-session-"));
@@ -223,12 +224,16 @@ async function namedSessions(context, server, name) {
   await page.keyboard.press("Control+c");
   assert.equal(await sleeping, 130);
 
-  // A restore loads no image: no pack is asked for, and the boot log says so.
+  // A restore loads no image: no pack is asked for but the terminal's, which the display
+  // module reads at every boot (from the pack store where it keeps them: pack-store-browser.mjs),
+  // and the boot log says so.
+  const { default: { packs: terminalPacks } } = await import(`../dist/dolly-${terminalPackage}-system-snapshot.json`, { with: { type: "json" } });
+  const terminal = new Set(terminalPacks.map(pack => `${server.origin}/dist/packs/${pack.sha256}.snapshot.gz`));
   const packs = [];
   page.on("request", request => { if (/\/dist\/packs\/|-system\.snapshot/.test(request.url())) packs.push(request.url()); });
   await page.goto(server.origin + "/session/?name=browser-proof");
   await boot(page);
-  assert.deepEqual(packs, []);
+  assert.deepEqual(packs.filter(url => !terminal.has(url)), []);
   const log = await page.locator("#bootstrap-log").textContent();
   assert.ok(log.includes("saved session restored") && !log.includes("loading precompiled userspace snapshot"), log);
   assert.deepEqual(await page.evaluate(() => [document.documentElement.dataset.session,
