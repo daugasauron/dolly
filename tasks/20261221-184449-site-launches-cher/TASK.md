@@ -175,3 +175,10 @@ against Chrome's 2.8 s. Split:
 
 For the merge: docs/host-modules.md and docs/browser-boundary.md are SOURCE files of the dolly-docs
 image (Dollyfile-dolly-docs), so their rows for href@0 rebuild that image.
+
+href's manifest and the image build ID (21:50): everything scripts/build.sh takes from the manifests
+(scripts/host-modules.mjs: contracts, process, headers, kernel, client, fixtures, packaged,
+kernel-modules, the two export lists) is byte for byte the same in this tree and on main
+(sha256 0a527634… of the ten listings), and generate-abi-constants writes no abi.mjs for a module
+without constants. Only dist/dolly-abi.json names the module, and it is no input of the image
+build ID (scripts/write-build-id.mjs). build:runtime itself is to run once the machine is free.
