@@ -61,7 +61,18 @@ WebContentView::WebContentView(whitney_window* window, RefPtr<WebView::WebConten
     };
 }
 
-WebContentView::~WebContentView() = default;
+WebContentView::~WebContentView()
+{
+    release_image();
+}
+
+void WebContentView::release_image()
+{
+    if (m_image >= 0)
+        whitney_image_release(m_window, m_image);
+    m_image = -1;
+    m_image_size = {};
+}
 
 void WebContentView::set_geometry(int top, int width, int height, double device_pixel_ratio)
 {
@@ -88,24 +99,23 @@ Gfx::IntPoint WebContentView::to_widget_position(Gfx::IntPoint content_position)
     return content_position;
 }
 
-void WebContentView::upload(Gfx::Bitmap const& bitmap, Gfx::IntSize size)
+bool WebContentView::upload(Gfx::Bitmap const& bitmap, Gfx::IntSize size)
 {
-    if (size != m_image_size) {
-        // FIXME: whitney keeps the image of the size before; it has no call that frees one.
+    if (m_image < 0) {
         m_image = whitney_image_format(m_window, size.width(), size.height(), WHITNEY_BGRA_PREMULTIPLIED);
-        m_image_size = size;
+        if (m_image < 0)
+            return false;
+    } else if (size != m_image_size && whitney_image_resize(m_window, m_image, size.width(), size.height()) < 0) {
+        return false;
     }
-    if (m_image < 0)
-        return;
     auto const* first = reinterpret_cast<u32 const*>(bitmap.scanline_u8(0));
-    if (bitmap.pitch() == static_cast<size_t>(size.width()) * 4) {
-        whitney_image_rows(m_window, m_image, 0, size.height(), first);
-        return;
+    if (bitmap.pitch() != static_cast<size_t>(size.width()) * 4) {
+        m_rows.resize(static_cast<size_t>(size.width()) * size.height());
+        for (int row = 0; row < size.height(); ++row)
+            memcpy(m_rows.data() + static_cast<size_t>(row) * size.width(), bitmap.scanline_u8(row), static_cast<size_t>(size.width()) * 4);
+        first = m_rows.data();
     }
-    m_rows.resize(static_cast<size_t>(size.width()) * size.height());
-    for (int row = 0; row < size.height(); ++row)
-        memcpy(m_rows.data() + static_cast<size_t>(row) * size.width(), bitmap.scanline_u8(row), static_cast<size_t>(size.width()) * 4);
-    whitney_image_rows(m_window, m_image, 0, size.height(), m_rows.data());
+    return whitney_image_rows(m_window, m_image, 0, size.height(), first) == 0;
 }
 
 void WebContentView::draw()
@@ -123,16 +133,21 @@ void WebContentView::draw()
     if (bitmap && !size.is_empty()) {
         size = { min(size.width(), bitmap->width()), min(size.height(), bitmap->height()) };
         if (m_uploaded != m_painted || size != m_image_size) {
-            upload(*bitmap, size);
-            m_uploaded = m_painted;
+            if (upload(*bitmap, size)) {
+                m_image_size = size;
+                m_uploaded = m_painted;
+            } else {
+                // The image may have changed size. Retry this paint on the next draw.
+                release_image();
+            }
         }
-    } else if (m_image >= 0 && !m_image_size.is_empty()) {
-        // None to show (a page shown again, painting): the last one taken up, until the next.
-        size = m_image_size;
-    } else {
+    }
+    if (m_image < 0) {
         whitney_fill(m_window, 0, m_top, m_viewport_size.width(), m_viewport_size.height(), background);
         return;
     }
+    // Keep the last upload visible while WebContent is painting a new bitmap.
+    size = m_image_size;
     whitney_blit(m_window, 0, m_top, size.width(), size.height(), m_image, 0);
     if (size.width() < m_viewport_size.width())
         whitney_fill(m_window, size.width(), m_top, m_viewport_size.width() - size.width(), m_viewport_size.height(), background);

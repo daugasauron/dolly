@@ -81,7 +81,8 @@ void UpdateTexture(ImTextureData* tex) {
             whitney_image_rows(Data().window, image, r.y, r.h, (const uint32_t*)tex->GetPixelsAt(0, r.y));
         tex->SetStatus(ImTextureStatus_OK);
     } else if (tex->Status == ImTextureStatus_WantDestroy) {
-        // whitney keeps its images for the window's life: this one is not drawn again.
+        if (tex->TexID != ImTextureID_Invalid)
+            whitney_image_release(Data().window, (int32_t)(intptr_t)tex->TexID - 1);
         tex->SetTexID(ImTextureID_Invalid);
         tex->SetStatus(ImTextureStatus_Destroyed);
     }
