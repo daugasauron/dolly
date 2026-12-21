@@ -61,3 +61,8 @@ merge (19a9bf128 with 99e70de06) matched the 13 predicted pin changes and the 1,
 references. Its reach on 21g's site: 8 images with /bin/amy hold 202 package rows, of which the old
 literal scan protected 91 (it missed 17 of 30 on pi-agent, 6 of 29 on desktop). Closed when the
 final round passes with it.
+
+Counts (Codex, 05:04): the fix's own effect is 13 recipes re-pinned (single-line digests). The 32
+and 34 of the merged preview are the whole merge's (its pin refresh: 48 substitutions in 32 recipes
+against the preview before pins; 34 recipe paths differ from f59de2e31, landing-home and
+mojo-terminal among them), from selected hooks only.
