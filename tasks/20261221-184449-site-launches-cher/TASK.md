@@ -182,3 +182,14 @@ kernel-modules, the two export lists) is byte for byte the same in this tree and
 (sha256 0a527634… of the ten listings), and generate-abi-constants writes no abi.mjs for a module
 without constants. Only dist/dolly-abi.json names the module, and it is no input of the image
 build ID (scripts/write-build-id.mjs). build:runtime itself is to run once the machine is free.
+
+## Planner from here (21 December, 22:25)
+
+The owner, about 22:00 and 22:40: he likes the draft; wants it maxed by morning for the release;
+all apps with a minimal title bar side by side; nothing worked on his iPhone; the phone's scroll
+must feel right; a swipe between apps that follows the finger; the app list the X desktop's; the
+old list of images kept as its own page the landing links to; Fable plans, three Opus agents
+execute. The plan is PLAN-RELEASE.md beside this file. Source written for it and not built:
+home's app list with icons, the page that scrolls by rows, cherctl.c and scroll.c (the other two
+streams' files), the landing's keys in a file, cher idle while covered, the tests on page state.
+The helper scripts of this session are in work/landing-tools (not in the repository).
