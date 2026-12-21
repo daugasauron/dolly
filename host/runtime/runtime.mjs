@@ -42,6 +42,8 @@ const page = 65536n, kernelInitialPages = 1024n, kernelMaximumBytes = 262144n * 
 // shared memory. The rest of the room stays for programs, and each gives its share back when it
 // ends. Elsewhere nothing changes. Read by this file's page side: a page reloaded takes a change.
 const scarceMemory = { kernel: "4G", threads: "512M" };
+// The room WebKit on iOS gives shared memories in all.
+const iosRoom = 16n << 30n;
 // No address limit: UINT64_MAX, as an i64 argument.
 const unlimited = -1n;
 
@@ -181,18 +183,6 @@ export function browser({ ask, send, memory }) {
         grower.onmessage = () => { grower.postMessage(port, [port]); port = null; };
         grower.onerror = event => { event.preventDefault(); port?.postMessage({ failed: event.message || "the memory Worker failed" }); };
       },
-      // The Worker that measures the room for shared memories (room.mjs, worker() below), from its
-      // own file: loaded, it measures; measured, it ends, and what it held is the browser's again
-      // before the runtime Worker, which waits on the port, goes on.
-      "room-start"({ port }) {
-        const room = new Worker(new URL("./room.mjs", import.meta.url), { type: "module", name: "dolly-memory-room" });
-        room.onmessage = ({ data }) => {
-          if (data === null) return room.postMessage(null);
-          room.terminate();
-          port.postMessage(data);
-        };
-        room.onerror = event => { event.preventDefault(); room.terminate(); port.postMessage({ failed: event.message || "the room Worker failed" }); };
-      },
     },
     // The page's memory settings, for the Worker side (worker below).
     configuration: { memory: { ...memorySettings(memory), scarce: memorySettings(scarceMemory) } },
@@ -234,17 +224,11 @@ function pageWorkers(send) {
 
 export function worker({ send, runtimeBase, abi, service, configuration }) {
   const kernelSetup = kernelMemory(configuration.memory), { memory } = kernelSetup;
-  // Where shared memory is scarce, the room it has in all, the kernel's and what is left beside it
-  // (room.mjs, a Worker the page makes), for /proc/memory; zero elsewhere, where nothing limits it.
-  const measured = !kernelSetup.scarce ? Promise.resolve(kernelSetup.room = 0n) : new Promise((resolve, reject) => {
-    const { port1, port2 } = new MessageChannel();
-    port1.onmessage = ({ data }) => {
-      port1.close();
-      if (typeof data === "bigint") resolve(kernelSetup.room = kernelSetup.maximum + data);
-      else reject(new Error(data?.failed ?? "the Worker measuring shared memory failed"));
-    };
-    send({ type: "room-start", port: port2 }, [port2]);
-  });
+  // Where shared memory is scarce, the room it has in all, for /proc/memory: iOS's, stated, not
+  // measured. Filling the room to measure it, even for a moment, left WebKit's ArrayBuffers in the
+  // page's process tens of MiB in all (GiBs otherwise): installs ran out of memory. Zero elsewhere,
+  // where nothing limits it.
+  kernelSetup.room = kernelSetup.scarce ? iosRoom : 0n;
   // The kernel's memory grows in a Worker of its own (grower.mjs), which the
   // page makes (browser above) and this one reaches on a port, while this one
   // waits. Chrome counts a shared memory as external memory of the isolate
@@ -303,9 +287,8 @@ export function worker({ send, runtimeBase, abi, service, configuration }) {
   };
   return {
     memory,
-    // Before the kernel runs: it must not ask for memory before the Worker that grows it waits,
-    // nor be configured (start) before the room is known.
-    growing: Promise.all([growing, measured]),
+    // Before the kernel runs: it must not ask for memory before the Worker that grows it waits.
+    growing,
     get terminal() { return terminal; },
     reportForeground,
     service: reportForeground,

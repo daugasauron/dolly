@@ -1,7 +1,8 @@
 // The memory a page gives (host/runtime/runtime.mjs memorySettings): where it sets none, the kernel
 // takes its 16 GiB and nothing limits a process, as always; as an iPhone (webkit), whose browser
 // cannot give the kernel 16 GiB, the kernel takes 4 GiB, processes start with a 512 MiB limit, and
-// /proc/memory shows the room for shared memories, 16 GiB less WebKit's slide. boot()'s `memory`
+// /proc/memory shows the room for shared memories, iOS's 16 GiB (stated: measuring it by filling it
+// left WebKit's buffers short). boot()'s `memory`
 // reaches the kernel (/proc/memory) and the address limit (RLIMIT_AS) processes start with; prlimit
 // runs a command with another, which its children inherit; a program without threads has an
 // unshared memory, whose ceiling reserves nothing.
