@@ -46,3 +46,12 @@ package index and a fixture directory that scratch tree lacks).
 Left: core-browser.mjs and host-modules-browser.mjs 10x alone in a tree with the images (after the
 owner publishes 0.1.11, as night-1201 holds the release now), then fix/case-packages into main;
 Donna's pin past 5ce1986 with the next core batch.
+
+16:35, Codex's check (isolated checkout of 1dc5e597f with Dolly's four test files at 29073aa0d,
+Donna 7b8b7c9 plus Codex's tests-only fixture patch; the full generated checkout pages,
+amy-index.txt, dist and build/process-wrong-{call,start,memory,import}.wasm): all 19 of Donna's
+cases pass (18 together, fs_growth alone, 16.095 GiB peak), the six above among them, which failed
+only for want of those files in my scratch tree. The recipes composed from the case files are
+byte-identical to the two workbench calls they replace; core-browser.mjs and host-modules-browser.mjs
+passed once each in Chromium and Firefox. Codex runs 10 fresh isolated repetitions; with them,
+fix/case-packages goes into main.
