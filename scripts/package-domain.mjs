@@ -1,28 +1,47 @@
 #!/usr/bin/env node
-import { cp, readdir, readFile, writeFile } from "node:fs/promises";
+// What the domain's site (slopshare.dev) adds to a staged release: the demo videos page; the
+// landing as its front page where the release has that image, the menu of images then at images/;
+// and the videos among the links href@0 offers (site/links.json) on each page that has them.
+import { cp, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-// The demo videos page, among the links href@0 offers (site/links.json) on each page that has them.
-const videos = { href: "agents/", text: "Demo videos" };
-const withVideos = page => page.replace(/ data-links="([^"]*)"/, (_, json) => {
-  const links = JSON.parse(json.replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&"));
-  const text = JSON.stringify({ videos, ...links });
-  return ` data-links="${text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;")}"`;
-});
+const attribute = text => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+const text = attribute_ => attribute_.replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
+// A page's links with MORE over them.
+const withLinks = (page, more) => page.replace(/ data-links="([^"]*)"/, (_, json) =>
+  ` data-links="${attribute(JSON.stringify({ ...JSON.parse(text(json)), ...more }))}"`);
+
+// The front page's own line under the running system: ordinary links, there before it starts,
+// without JavaScript, and where it cannot start.
+const line = `<nav class="credits" aria-label="This site">Dolly, a tribute to
+      <a href="https://www.destroyallsoftware.com/talks/the-birth-and-death-of-javascript">The Birth &amp; Death of JavaScript</a> ·
+      <a href="./agents/">Demo videos</a> · <a href="./images/">Every image</a> ·
+      <a href="./licences/">Licences and sources</a> · <a href="./changelog/">Changelog</a>
+      <noscript> · This page runs a small computer in your browser; it needs JavaScript.</noscript></nav>`;
 
 export async function packageDomain(site) {
   const index = resolve(site, "index.html");
-  const source = await readFile(index, "utf8");
-  if (!source.includes("<!-- site-links -->")) throw Error("index is missing the site-links marker");
+  const menu = await readFile(index, "utf8");
+  if (!menu.includes("<!-- site-links -->")) throw Error("index is missing the site-links marker");
   await cp(new URL("../sites/slopshare.dev/agents", import.meta.url), resolve(site, "agents"),
     { recursive: true, force: false, errorOnExist: true });
-  await writeFile(index, source.replace("<!-- site-links -->",
-    '<p><a href="./agents/">Demo videos →</a></p>'));
+  const videos = { videos: { href: "agents/", text: "Demo videos" } };
+  const landing = await readFile(resolve(site, "landing/index.html"), "utf8").catch(() => null);
+  if (landing === null) {
+    await writeFile(index, menu.replace("<!-- site-links -->", '<p><a href="./agents/">Demo videos →</a></p>'));
+  } else {
+    if (!landing.includes("</main>")) throw Error("the landing's page has no main element");
+    await mkdir(resolve(site, "images"));
+    await writeFile(resolve(site, "images/index.html"), menu.replaceAll('"./', '"../')
+      .replace("<!-- site-links -->", '<p><a href="../agents/">Demo videos →</a> · <a href="../">The landing →</a></p>'));
+    await writeFile(index, withLinks(landing.replaceAll('"../', '"./').replace("</main>", () => `</main>\n    ${line}`),
+      { ...videos, images: { href: "images/", text: "Every image of this release" } }));
+  }
   for (const entry of await readdir(site, { withFileTypes: true })) {
     const route = resolve(site, entry.name, "index.html");
     const page = entry.isDirectory() ? await readFile(route, "utf8").catch(() => null) : null;
-    if (page?.includes(' data-links="')) await writeFile(route, withVideos(page));
+    if (page?.includes(' data-links="')) await writeFile(route, withLinks(page, { ...videos, ...landing === null ? {} : { images: { href: "images/", text: "Every image of this release" } } }));
   }
 }
 

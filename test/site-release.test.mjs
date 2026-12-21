@@ -28,6 +28,29 @@ test("domain packaging adds the showcase, with public navigation and pinned medi
   }
 });
 
+test("where a release has the landing, it is the domain's front page, with the site's own links, and the menu is at images/", async t => {
+  const root = await mkdtemp(resolve(tmpdir(), "dolly-domain-test-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(resolve(root, "landing"));
+  await writeFile(resolve(root, "index.html"), await readFile(new URL("../menu.html", import.meta.url), "utf8"));
+  const links = { licences: { href: "licences/", text: "Licences and sources" }, images: { href: "./", text: "Every image of this release" } };
+  const route = (await readFile(new URL("../terminal.html", import.meta.url), "utf8")).replaceAll("{{DOLLY_BASE}}", "../")
+    .replaceAll("{{DOLLY_IMAGE}}", "landing").replaceAll("{{DOLLY_LINKS}}", ` data-links="${JSON.stringify(links).replaceAll('"', "&quot;")}"`)
+    .replaceAll(/\{\{DOLLY_[A-Z_]+\}\}/g, "");
+  await writeFile(resolve(root, "landing/index.html"), route);
+  await packageDomain(root);
+  const listed = page => JSON.parse(/ data-links="([^"]*)"/.exec(page)[1].replaceAll("&quot;", '"'));
+  const front = await readFile(resolve(root, "index.html"), "utf8");
+  assert.match(front, /data-image="landing"/);
+  // Its code and styles are the site's, from the root; its line of links is ordinary HTML.
+  assert.match(front, /<script type="module" src="\.\/site\/route\.mjs">/);
+  for (const path of ["agents", "images", "licences", "changelog"]) assert.match(front, new RegExp(`<a href="\\./${path}/">`), path);
+  assert.deepEqual(listed(front), { ...links, videos: { href: "agents/", text: "Demo videos" }, images: { href: "images/", text: "Every image of this release" } });
+  assert.deepEqual(listed(await readFile(resolve(root, "landing/index.html"), "utf8")), listed(front));
+  const menu = await readFile(resolve(root, "images/index.html"), "utf8");
+  for (const link of ['href="../agents/"', 'href="../licences/"', 'href="../site/icon.svg"']) assert.ok(menu.includes(link), link);
+});
+
 test("release seal covers complete file contents, rejects changes and symlinks", async t => {
   const site = await mkdtemp(resolve(tmpdir(), "dolly-release-test-"));
   t.after(() => rm(site, { recursive: true, force: true }));
