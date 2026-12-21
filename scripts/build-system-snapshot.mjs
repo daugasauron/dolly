@@ -167,6 +167,7 @@ async function inspectSnapshot(image, inputs) {
     const stale = reason => ({ action: "build", reason });
     if (metadata?.image !== image) return stale("metadata image mismatch");
     if (metadata.buildId !== DOLLY_IMAGE_BUILD_ID) return stale("seed or image ABI changed");
+    if (metadata.runtimeBuildId !== DOLLY_BUILD_ID) return stale("kernel changed");
     if (metadata.formatVersion !== 2 || metadata.identityVersion !== 2) return stale("snapshot format changed");
     const recipes = expectedRecipes(image);
     if (JSON.stringify(metadata.recipes) !== JSON.stringify(recipes)) {
