@@ -262,3 +262,7 @@ labels, EOF/HUP, wrap, 512 stale records, EPROTO); 04bd4ccb9 on a real Linux PTY
 Enter after 510 characters and two late marker lines, fails on EOF and on a non-tty (d2c28c67f
 returned 0 on all); 3fd483539's six files equal Codex's tested patch. Still owed: the Wasm builds and
 the browser and GPU runs, after 21g.
+
+23:25: round 21 PASSED on 7d4f98653 (round 21g: suites 22:30, gpu 23:25, 0 failed), the domain list
+with the home planner and cher-phone; merged into main. rc0111-chain12 packages, checks and serves
+it: this candidate is the fallback for the final stability round (fix/stability).
