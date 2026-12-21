@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 120
-- TAGS: donna,tests
+- TAGS: donna,tests,0.1.12
 
 ## State (2026-12-20 06:02)
 
@@ -55,3 +55,13 @@ only for want of those files in my scratch tree. The recipes composed from the c
 byte-identical to the two workbench calls they replace; core-browser.mjs and host-modules-browser.mjs
 passed once each in Chromium and Firefox. Codex runs 10 fresh isolated repetitions; with them,
 fix/case-packages goes into main.
+
+16:40: the 10x passed (Codex, 16:06-16:26 JST): node test/core-browser.mjs 10 times, then
+node test/host-modules-browser.mjs 10 times, each alone, Chromium and Firefox, no retries: 20 exits
+0, 40 engine passes (core pair 53.1-56.7 s, host-modules 59.2-59.6 s), over 1dc5e597f with exactly
+29073aa0d's four files (their SHA-256 in the summary checked against the branch here).
+Summary: /home/daug/dev/auto/codex/audit/lab/cases/summary.json (sha256 daeaaa9a10b747f3..., checked);
+logs: /home/daug/dev/auto/codex/runs/audit-1221/scratch/stat-paircase1/confirm1/. All 19 native
+cases and Codex's 11 fixture tests pass with Donna 7b8b7c9 + its fixture.patch.
+fix/case-packages merged into main (396b3c27f). Left: Donna's pin past 5ce1986 (to 7b8b7c9 or after,
+with Codex's fixture patch) in demos/donna/source-pins.sh with the next core batch, an image input.
