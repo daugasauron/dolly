@@ -4,7 +4,8 @@ Windows as files: aretha@0's `/dev/win` (`host/aretha`) holds each window's pixe
 events, and a window manager, an ordinary program, shows them. The managers are in Mojo, on
 [aretha](../aretha) (the pixels, on the GPU or the CPU) and [tina](../tina) (Dolly's files), and only
 manage windows:
-- [`cher.mojo`](cher.mojo), a desktop's, with title bars, drag and close ([`desk.mojo`](desk.mojo));
+- [`cher.mojo`](cher.mojo), a desktop's, with title bars (minimize, maximize, fullscreen, close) and
+  drag, and on a phone's narrow screen a sideways swipe between workspaces ([`desk.mojo`](desk.mojo));
 - [`phone-shell.mojo`](phone-shell.mojo), a phone's, one app at a time with a switcher and edge
   gestures ([`shell.mojo`](shell.mojo));
 - [`solo.mojo`](solo.mojo), a screen's with one window, which the kernel scans out with no copy.

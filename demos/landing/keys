@@ -1,10 +1,11 @@
-# cher's keys for the landing (man cher): each window is the whole screen under the bar, home on
-# workspace 1 and what a tile opens on the next ones. A finger is the pointer (fingers off): an
-# application that takes the page over cher then has the fingers too.
+# cher's keys for the landing (man cher): home is the desktop, under every window. On a wide screen
+# what a tile opens is a window over it, with a title bar; on a phone it is the whole screen under
+# the bar, a workspace each, and a sideways swipe moves between them. A finger is the pointer
+# (fingers off): an application that takes the page over cher then has the fingers too.
 leader `
 leader+` pass # a backtick
-leader+h workspace 1 # home
-BrowserBack workspace 1 # home, by the browser's Back
+leader+h desktop # home
+BrowserBack desktop # home, by the browser's Back
 leader+w group workspace
 workspace+1-9 workspace # workspace 1-9
 workspace+n next # next workspace
@@ -13,7 +14,10 @@ leader+n next # next workspace
 leader+p previous # previous workspace
 leader+q close # close this window
 leader+f fullscreen # whole screen, or a window
-windows full
+leader+m minimize # minimize this window
+leader+x maximize # maximize this window, or not
+windows framed
+desktop home
 fingers off
 back b
 panel left
