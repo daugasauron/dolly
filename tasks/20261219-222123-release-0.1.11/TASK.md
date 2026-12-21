@@ -150,3 +150,8 @@ the fix, custom-session 10x alone, then the round and its verdict; rc0111-chain9
 
 10:49: custom-session-browser 10 of 10 alone with its fix; round 21e on 1dc5e597f started 10:48
 (seed to gpu, images reused); rc0111-chain9 packages and serves the candidate after its verdict.
+
+12:33: round 21 PASSED on 1dc5e597f (round 21e: seed, images, compiler, lint, suites 11:36,
+gpu 12:32, 55 min, 0 failed). round/21 merged into main (d60369363); fix/webkit-memory,
+fix/godot-quit, fix/npm-display and fix/custom-session-terminal are in main. rc0111-chain9 now
+packages (domain list), runs release-checklist.sh and serves 9045 and 4873.
