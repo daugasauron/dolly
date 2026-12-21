@@ -342,7 +342,7 @@ checks passed. The five Mojo archives reach 12 images. Keep all three leases.inp
 the morning merge. An older issue (rotation under a nested input lease) filed for 0.1.12:
 tasks/20261221-161915-nested-lease-rotate.
 
-01:30: the iPhone's install failure (the owner's "the apps don't work"): stream C's 5ab2512b2
+01:32: the iPhone's install failure (the owner's "the apps don't work"): stream C's 5ab2512b2
 (fix/ios-install), cherry-picked onto fix/stability as 5cc136143. DecompressionStream gives each
 fed piece's output as one buffer: fed 16 KiB, a 27 MB pack came out as about 1,700 buffers of 50
 to 600 KB, and under iOS's 16 GiB room a WebKit Worker holds only 16 to 128 MiB of buffers under
