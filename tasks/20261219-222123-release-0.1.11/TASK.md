@@ -412,3 +412,12 @@ and dolly-build would reject it in the npm set. final-round now pins it from the
 build stages (refresh-interview-pins.mjs), commits that, runs the build stages again (images
 reused) and checks the pins at HEAD. After packaging: build the interview through npm against the
 candidate's registry. The durable fix: tasks/20261221-185936-nested-recipe-pins (0.1.12).
+
+07:19: stability-verify3 PASSED: every one of the catalog's 370 images built again on the new kernel
+(runtime b1669676; images in 397 min, 00:41 to 07:18), the compiler stage in 0 min with the seeds
+unchanged (the kernel's fixed point), no pin commit in either stage (HEAD stayed f59de2e31), and the
+final check found 370 catalog images, the recipes' list, none built on another runtime. The
+relinkers gave back 212 snapshots and the rewritten packs (disk 25 GB at the end). final-round then
+passed its handoff checks and merged 19a9bf128 (fix/stability, 12154ce33) and 99e70de06
+(feature/landing, 6fc5f7762; 11 recipes with digest-only conflicts kept round/21's digests), and
+runs round.sh seed..compiler on 6fc5f7762.
