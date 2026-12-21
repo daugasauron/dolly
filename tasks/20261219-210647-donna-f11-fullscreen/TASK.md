@@ -1,6 +1,6 @@
 # Donna: F11 toggles fullscreen
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 600
 - TAGS: donna,input,window,owner
 
@@ -48,3 +48,12 @@ desktop.rs's other four. Both Linux zips rebuilt from it boot default, desktop a
 probe --smoke): work/donna-terminal/target/release-zip/. Left: the owner's try on the desktop (here
 no window manager runs on the private X displays, so the EWMH toggle itself is not watched), and
 macOS's Ctrl+Cmd+F with a macOS build (the platforms task).
+
+## Closed (21 December 2026, 16:05)
+
+Linux, the platform Donna ships: Codex checked both zips of 4710905 in nested GNOME, on X11 and on
+native Wayland: F11 switches the window into fullscreen and back, Ctrl+Alt+Shift+F as well, and
+Shift+F11 (a chord with a function key, the programs') does not. The chord test passes in Donna's
+suite. macOS (Ctrl+Cmd+F beside F11, which the system keeps) and Windows wait for those builds,
+which Donna's platforms task (~/dev/donna tasks/20261110-230236-platforms) carries; nothing of
+them can be tried here.
