@@ -66,7 +66,8 @@ export function browser({ links, keyboard, indicators, get }) {
     origin: ORIGIN,
     authorize: (url, method, bytes) => method === "GET" && bytes === 0 &&
       (url.pathname === "/" || NAME.test(url.pathname.slice(1))) ? LIMITS : undefined,
-    async fetch(url) {
+    // The broker's call for a request it admitted.
+    fetch: async url => {
       if (url.pathname === "/") return answer(url, 200, [...table].map(([name, { text }]) => `${name}\t${text}\n`).join(""));
       const link = table.get(url.pathname.slice(1));
       if (!link) return answer(url, 404);
