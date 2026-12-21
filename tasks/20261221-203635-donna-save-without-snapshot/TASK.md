@@ -13,3 +13,9 @@ development desk adds snapshot@0 and saves.
 Wanted (Codex's proposal, which it exercises privately): Session::saves() is known at boot, so an
 explicit --save is refused before the socket is advertised or a command starts unless the session
 saves; a test for both. For Donna's next zips; no change to the browser's round.
+
+05:40: Codex's patch (save-early.patch, sha256 1aa77e40…) committed on fix/display-terminal as 2a166e4
+(on ea023c7; src/main.rs, tests/cli.rs): run and serve refuse an explicit --save at boot (125) when
+the session cannot save, before a selection, a command or a socket. Codex's evidence in the commit
+(regression fails on ea023c7, 10x alone; cli tests 12/12 against sealed 21g; default saves and
+restores). For Donna's next zips; closed once they are built with it.
