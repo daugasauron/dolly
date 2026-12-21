@@ -378,7 +378,7 @@ fix/stability now: the stability batch, ae05d6f53 (kernel change rebuilds every 
 packages@0 EOF fix, cher's fit, the 1 MiB feeds, room.mjs removed and ROOM zero. test:source runs
 on the merged tree before the morning round (work/stability has no dist).
 
-02:25: all three landing streams finished (A's final report recorded above; B: cher's fit and the
+02:09: all three landing streams finished (A's final report recorded above; B: cher's fit and the
 title bar and swipe, cher-browser 10/10 in Chromium; C: the scroll, the iPhone's install and boot
 fixes). Queued for the morning, unit final-round (work/night-2026-12-09/final-round.sh), after
 stability-verify3 passes:
