@@ -161,3 +161,34 @@ For stream A (its files, not edited here):
   on a wide screen `run x` could size Xsdl to two thirds (`LANDING_SIZE`), as cher frames a
   window asking for the screen, instead of opening maximized.
 - `README.md` line 20 ("Every window is the whole screen") is the phone's alone now.
+
+## 22 December, 00:20: built and measured
+
+Tree setup (work/landing-cher had no dist): the dist's metadata copied from work/landing; the
+snapshots, packs and static sources of the landing's closure hard-linked from it (each is written
+only by rename, `scripts/build-system-snapshot.mjs` and `build-source-tar.mjs`; disk was at 25 GB
+and the plain copies were 2.3 GB); `.cache/*-source` as `cp -al` (staging wants directories).
+`DOLLY_BUILD_IMAGES=landing npm run image` then rebuilds cher-build, landing-home and landing in
+about 100 s.
+
+- `demos/cher/test/cher-desk.mojo` natively (work/mojo-native, Mojo 1.2.0): passes, 7 s.
+- Found in home.c (stream A's): `read_list` skips every tile, `if (tile_of(made->package) != made)`
+  where `made` is not counted yet; `!= NULL` is meant. Patched here locally, never committed.
+- The swipe's first browser run: the flick back failed. A debug state line showed the samples
+  `4035:433 4068:487 4088:487`: the release 20 ms after the last move, at its point, diluted the
+  speed to 1018 px/s under the threshold (400 CSS px/s at scale 2.625 = 1050). Fixed: the speed is
+  the moves' (the release is no sample), none where the pointer was still for 40 ms (5a79f6fb3).
+- `windows-browser.mjs`: 10/10 in Chromium, 10/10 in Firefox (both contexts each run, 8 to 14 s a
+  run, 1-minute load 4 to 8). Measured, headless (test's synthetic input: a move about every 38 ms
+  through Chrome's CDP, every 17 ms in Firefox; cher shows a frame for every move in both):
+  | context | browser | what | frames per display frame | longest gap |
+  | --- | --- | --- | --- | --- |
+  | desktop 1280x800 | Chromium | title bar drag, 30 moves | 0.51 to 0.54 (one per move) | 33 to 50 ms |
+  | desktop 1280x800 | Firefox | title bar drag | 0.49 to 0.53 (one per move) | 50 ms |
+  | phone 1082x1997 (scale 2.625), CPU | Chromium | swipe, 20 moves | 0.44 to 0.46 (one per move) | 67 to 83 ms |
+  | same | Chromium | settle (cher's own animation, no input) | 0.74 to 0.85 | 50 ms |
+  | phone 412x760 (scale 1) | Firefox | swipe | 0.78 to 0.90 | 33 to 41 ms |
+  | same | Firefox | settle | 0.83 to 1.00 | 17 to 33 ms |
+  The settle is the measure of cher's own rate: on Chrome's phone context the whole 1082x1997 screen
+  composed on the CPU each frame holds about 45 to 50 frames a second here under load 4 to 8.
+- `cher-browser.mjs` (geometry updated), Chromium, :149: passes on the GPU window and the CPU.
