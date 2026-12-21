@@ -6,9 +6,11 @@
  * nena enable the host modules they need), showing how much has come; then its command runs, a
  * window on a workspace of its own, which the bar's tab and the tile lead back to, or a program
  * that takes the page until it quits. Below, the page's links (href), each offered by the page
- * itself, and what the system holds right now (/proc/memory). Its tiles are in /tmp/landing/home
- * for anyone, a line each: its state (ready, fetching, open, failed, absent), where it is in the
- * window (X Y WIDTH HEIGHT) and its name. Usage: home */
+ * itself, and what the system holds right now (/proc/memory). A tile's program writes its output to
+ * /tmp/landing/log/PACKAGE; one that fails (amy's install, or the program ending with an error)
+ * says why on its tile, in the last line written. Its tiles are in /tmp/landing/home for anyone, a
+ * line each: its state (ready, fetching, open, failed, absent), where it is in the window (X Y
+ * WIDTH HEIGHT) and its name, then a tab and why it failed where it did. Usage: home */
 #include <ctype.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -57,9 +59,10 @@ static scroller scroll; /* the page's scroll by a held pointer (scroll.h) */
 /* The page's top asked for and not yet shown (-1: none): one scroll is shown a frame of cher's, the
  * moves that come meanwhile added up; and whether cher still owes FRAME for the last one. */
 static int scroll_want = -1, frame_owed;
-static long long owed_since;
+static long long owed_since, facts_at;
 /* The one fetch at a time: amy's pid and its output. */
 static pid_t fetch_pid;
+static int fetch_status = -1; /* amy's, once reaped */
 static int fetch_fd = -1, fetching = -1, links_fd = -1;
 static char fetch_text[LINE], links_text[4096];
 static size_t fetch_length, links_length;
@@ -141,11 +144,16 @@ static int installed(const tile *app) {
   return 1;
 }
 
-/* A program with its output on a pipe, whose read end is returned in *OUTPUT (or none). */
-static pid_t start(char *const argv[], int *output) {
+/* A program with its output on a pipe, whose read end is returned in *OUTPUT, or in the file LOG
+ * (or neither). */
+static pid_t start(char *const argv[], int *output, const char *log) {
   posix_spawn_file_actions_t actions;
   posix_spawn_file_actions_init(&actions);
   int ends[2] = {-1, -1};
+  if (log != NULL) {
+    posix_spawn_file_actions_addopen(&actions, 1, log, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    posix_spawn_file_actions_adddup2(&actions, 1, 2);
+  }
   if (output != NULL) {
     if (pipe(ends) != 0) return -1;
     fcntl(ends[0], F_SETFD, FD_CLOEXEC);
@@ -309,7 +317,8 @@ static void write_state(void) {
   FILE *file = fopen("/tmp/landing/home.new", "w");
   if (file == NULL) return;
   for (int i = 0; i < tile_count; ++i)
-    fprintf(file, "%s %d %d %d %d %s\n", states[tiles[i].state], tiles[i].x, tiles[i].y - frame.scroll, tiles[i].width, tiles[i].height, tiles[i].name);
+    fprintf(file, "%s %d %d %d %d %s%s%s\n", states[tiles[i].state], tiles[i].x, tiles[i].y - frame.scroll, tiles[i].width, tiles[i].height,
+            tiles[i].name, tiles[i].state == FAILED ? "\t" : "", tiles[i].state == FAILED ? tiles[i].note : "");
   fclose(file);
   rename("/tmp/landing/home.new", "/tmp/landing/home");
 }
@@ -360,14 +369,33 @@ static void fail(tile *app, const char *why) {
   snprintf(app->note, sizeof(app->note), "%s", why);
 }
 
+/* TEXT's last line with something on it, into INTO; 0 where it has none. */
+static int last_line(const char *text, char *into, size_t room) {
+  const char *end = text + strlen(text);
+  while (end > text && (end[-1] == '\n' || end[-1] == '\r' || end[-1] == ' ')) --end;
+  const char *line = end;
+  while (line > text && line[-1] != '\n' && line[-1] != '\r') --line;
+  snprintf(into, room, "%.*s", (int)(end - line), line);
+  return end > line;
+}
+
+static void log_path(const tile *app, char *path, size_t room) { snprintf(path, room, "/tmp/landing/log/%s", app->package); }
+
 static void run(int index) {
   tile *app = &tiles[index];
-  char *argv[] = {"/bin/sh", "-c", app->command, NULL}, size[32];
+  char *argv[] = {"/bin/sh", "-c", app->command, NULL}, size[32], log[96];
   /* The room a window has here, in CSS pixels, for a command that sizes its own (an X server's screen). */
   snprintf(size, sizeof(size), "%dx%d", (int)frame.width * 1000 / (int)frame.scale, (int)frame.height * 1000 / (int)frame.scale);
   setenv("LANDING_SIZE", size, 1);
+  /* A window's program opens its windows in cher's space, which SDL's driver does only where it is
+   * named; a page program draws the page itself. */
+  if (app->title[0]) setenv(DOLLY_ARETHA_SPACE_VARIABLE, DOLLY_ARETHA_ROOT, 1);
+  else unsetenv(DOLLY_ARETHA_SPACE_VARIABLE);
   if (app->title[0]) app->window = cher_window_open(app->title, app->name);
-  app->pid = start(argv, NULL);
+  mkdir("/tmp/landing", 0755);
+  mkdir("/tmp/landing/log", 0755);
+  log_path(app, log, sizeof(log));
+  app->pid = start(argv, NULL, log);
   if (app->pid < 0) {
     fail(app, "it did not start");
     if (app->window) cher_window_closed(app->window);
@@ -390,7 +418,7 @@ static void fetch(int index) {
   snprintf(packages, sizeof(packages), "%s", app->install);
   for (char *word = strtok(packages, " "); word != NULL && count < 19; word = strtok(NULL, " ")) argv[count++] = word;
   argv[count] = NULL;
-  fetch_pid = start(argv, &fetch_fd);
+  fetch_pid = start(argv, &fetch_fd, NULL);
   if (fetch_pid < 0) return fail(app, "amy did not start"), show_tile(index);
   fetching = index, fetch_length = 0;
   app->state = FETCHING, app->came = app->size = 0, app->note[0] = 0;
@@ -401,7 +429,7 @@ static void activate(int index) {
   tile *app = &tiles[index];
   if (app->link[0]) {
     char *argv[] = {"/usr/bin/href", app->link, NULL};
-    start(argv, NULL);
+    start(argv, NULL, NULL);
   } else if (app->state == OPEN && app->title[0]) {
     cher_window_show(app->window);
   } else if (app->state == READY || app->state == FAILED) {
@@ -448,17 +476,22 @@ static void fetch_progress(void) {
 static void fetch_ended(void) {
   const int index = fetching;
   tile *app = &tiles[index];
-  int status = 0;
+  int status = fetch_status;
   close(fetch_fd);
-  waitpid(fetch_pid, &status, 0);
-  fetch_fd = -1, fetching = -1;
+  if (status == -1 && waitpid(fetch_pid, &status, 0) != fetch_pid) status = -1;
+  fetch_fd = -1, fetching = -1, fetch_pid = 0, fetch_status = -1;
   app->size = 0;
   if (WIFEXITED(status) && WEXITSTATUS(status) == 0 && installed(app)) {
     app->state = READY;
     run(index);
   } else {
+    /* Why, in amy's words: its last line, where that is not a step it was at. */
+    char why[LINE];
     app->state = FAILED;
-    if (app->note[0] == 0) snprintf(app->note, sizeof(app->note), "it could not be fetched");
+    if (last_line(fetch_text, why, sizeof(why)) && strncmp(why, "dollyfile: INSTALL ", 19) != 0 && strstr(why, " MB") == NULL)
+      snprintf(app->note, sizeof(app->note), "%s", strncmp(why, "amy: ", 5) == 0 ? why + 5 : why);
+    else if (app->note[0] == 0 || strncmp(app->note, "installing ", 11) == 0)
+      snprintf(app->note, sizeof(app->note), "not fetched (amy %d)", WIFEXITED(status) ? WEXITSTATUS(status) : -1);
     show_tile(index);
   }
 }
@@ -490,11 +523,30 @@ static void links_ended(void) {
 static void reap(void) {
   int status;
   for (pid_t pid; (pid = waitpid(-1, &status, WNOHANG)) > 0;) {
+    if (pid == fetch_pid) fetch_status = status;
     for (int i = 0; i < tile_count; ++i) {
       tile *app = &tiles[i];
       if (app->pid != pid || app->state != OPEN) continue;
       if (app->window) cher_window_closed(app->window);
       app->pid = 0, app->window = 0, app->state = READY;
+      /* An error's end, not a visitor's close (or a kill): why, in the program's last line. */
+      const int signal = WIFSIGNALED(status) ? WTERMSIG(status) : 0;
+      if ((WIFEXITED(status) && WEXITSTATUS(status) != 0) || (signal && signal != SIGTERM && signal != SIGKILL && signal != SIGHUP && signal != SIGINT)) {
+        char path[96], text[4096] = "", why[LINE];
+        log_path(app, path, sizeof(path));
+        FILE *log = fopen(path, "r");
+        if (log != NULL) {
+          /* Its last bytes are enough. */
+          if (fseek(log, -(long)(sizeof(text) - 1), SEEK_END) != 0) rewind(log);
+          text[fread(text, 1, sizeof(text) - 1, log)] = 0;
+          fclose(log);
+        }
+        if (!last_line(text, why, sizeof(why))) {
+          if (signal) snprintf(why, sizeof(why), "it ended by signal %d", signal);
+          else snprintf(why, sizeof(why), "it ended with status %d", WEXITSTATUS(status));
+        }
+        fail(app, why);
+      }
       show_tile(i);
     }
   }
@@ -590,7 +642,7 @@ int main(void) {
   tina_window_command(&frame.window, "fill 1");
   if (ui_font_open() != 0) fputs("home: no font: the tiles go without words\n", stderr);
   char *list[] = {"/usr/bin/href", NULL};
-  if (start(list, &links_fd) < 0) links_fd = -1;
+  if (start(list, &links_fd, NULL) < 0) links_fd = -1;
   read_facts();
   int pressed = -1, wait = -1;
   for (;;) {
@@ -618,8 +670,9 @@ int main(void) {
       scroll_to(scroll_want);
       scroll_want = -1, frame_owed = 1, owed_since = now_ms();
     }
-    /* Nothing is drawn under an application that has the page: cher then has nothing to show. */
-    if (sized && !page_taken() && read_facts()) draw_facts(), ui_show(&frame);
+    /* Nothing is drawn under an application that has the page: cher then has nothing to show. The
+     * facts once a second: each read is the kernel's, which a scroll's turns should not wait for. */
+    if (sized && !page_taken() && now_ms() - facts_at >= 1000 && (facts_at = now_ms(), read_facts())) draw_facts(), ui_show(&frame);
     if (!ready[0].revents) continue;
     tina_record records[32];
     const int got = tina_window_read(&frame.window, records, 32);

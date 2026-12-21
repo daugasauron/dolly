@@ -94,11 +94,14 @@ export const shell = (page, script) => page.evaluate(async script => {
   return { output: await output, errors: await errors, status: await handle.exited };
 }, script);
 
-// Home's tiles (/tmp/landing/home), by name: each one's state and its box in the frame.
-export const tiles = async page => Object.fromEntries((await shell(page, "cat /tmp/landing/home")).output.trim().split("\n").map(line => {
-  const [state, x, y, width, height, ...name] = line.split(" ");
-  return [name.join(" "), { state, x: Number(x), y: Number(y), width: Number(width), height: Number(height) }];
+// Home's tiles as /tmp/landing/home lists them, by name: each one's state, its box in the frame and,
+// where it failed, why.
+export const parseTiles = text => Object.fromEntries(text.trim().split("\n").map(line => {
+  const [described, why = ""] = line.split("\t");
+  const [state, x, y, width, height, ...name] = described.split(" ");
+  return [name.join(" "), { state, x: Number(x), y: Number(y), width: Number(width), height: Number(height), why }];
 }));
+export const tiles = async page => parseTiles((await shell(page, "cat /tmp/landing/home")).output);
 
 // The landing, opened and measured to its first frame and to home (the bar's lit tab and home's
 // title, in the accent); then the Terminal tile by its key, where the session gives itself a
@@ -116,8 +119,7 @@ export async function arrive(page, started, server) {
   measured["home shown (MiB)"] = mebibytes(fetched(server).all);
   const homeTab = { x: 2, y: 2, width: 12, height: 8 };
   const asked = Date.now();
-  // T goes to the first tile whose name begins with it, the Terminal; Enter opens it.
-  await page.keyboard.press("t");
+  // The first tile, selected at the start, is the Terminal; Enter opens it.
   await page.keyboard.press("Enter");
   await until("the terminal's workspace shown", async () => await share(page, homeTab, accent) < 0.1);
   measured["Terminal opened (s)"] = seconds(Date.now() - asked);

@@ -117,13 +117,23 @@ FILE /usr/share/landing/run
         while test -e /tmp/.X11-unix/X$display; do display=$((display + 1)); done
         Xsdl :$display -screen ${LANDING_SIZE:-1024x700} -nolock -dumbSched -s 0 2> /tmp/landing/x$display.log &
         server=$!
-        until test -e /tmp/.X11-unix/X$display; do sleep 0.05; done
+        tries=0
+        until test -e /tmp/.X11-unix/X$display; do
+          tries=$((tries + 1))
+          if test $tries = 400; then echo "the X server did not start: $(tail -n 1 /tmp/landing/x$display.log)"; kill $server; exit 1; fi
+          sleep 0.05
+        done
         export DISPLAY=:$display
         "$@" &
         client=$!
-        xdotool search --sync --onlyvisible --name '' windowmove 0 0 windowsize 100% 100% > /dev/null 2>&1
+        xdotool search --sync --onlyvisible --name '' windowmove 0 0 windowsize 100% 100% > /dev/null 2>&1 &
+        sizer=$!
         wait $client
-        kill $server ;;
+        status=$?
+        # Its window closed ends the server, and the client with it: no error of the client's.
+        if kill -0 $server 2> /dev/null; then kill $server; else status=0; fi
+        kill $sizer 2> /dev/null
+        exit $status ;;
       sheets)
         test -e Documents/sales.xlsx || gridcraft-cli run --sample sales --out Documents/sales.xlsx --quiet
         exec gridcraft Documents/sales.xlsx ;;
