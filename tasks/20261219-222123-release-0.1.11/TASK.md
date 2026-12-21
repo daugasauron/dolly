@@ -351,3 +351,13 @@ to 600 KB, and under iOS's 16 GiB room a WebKit Worker holds only 16 to 128 MiB 
 booted passed after; Chrome and Firefox pass. Codex: pi-dolly, git, default, python, cc and ps
 reconstructed with both decoders against 21g, exact bytes and hashes, a damaged pack and a wrong
 final hash rejected. Still open: 3 of 10 runs did not boot in the cage (stream C, 04:30).
+
+02:15: the landing (feature/landing 99e70de06, work/landing clean), stream A's final report: streams
+C (scroll: f4db07057, 14f61083b, the spring fix c8383b801) and B (title bar and swipe: 5f287e914)
+merged; pins 2f04601b0; dolly-docs for href 5571b6dd6. 10x alone in both browsers, all passed:
+landing-browser (desktop and phone), landing-gpu-browser's desktop case (:148), front-browser. Once
+after each merge, passing: scroll-browser, windows-browser, test:source 493/493, site-release,
+browser-apis, host-modules. Not run: landing-gpu-browser's phone case (GridCraft's Back needs the
+Craft rebuild): 10x before the morning round. 39 of 42 tiles measured, all open on PC and phone
+(Xonotic, 0 A.D., Lean not fetched); first frame 0.8 s Chrome, 2.0 s Firefox at load 19 to 38 (0.4
+and 0.9 s at load 5). Leftovers: tasks/*-landing-followups, *-key-bar-relayout.
