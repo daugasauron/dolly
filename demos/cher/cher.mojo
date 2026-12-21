@@ -15,11 +15,13 @@ Its state goes to /tmp/cher/state for the bar and anyone (`workspaces`, the ones
 `shown`; `fps`, the frames it showed in the last second), and its process ID to /tmp/cher/pid. A
 program tells it a command (an action and its argument, as in the keys file: `fullscreen`,
 `workspace 3`) by writing it to /tmp/cher/command and sending it SIGUSR1: every command is a
-key's, and every click's is one too. Usage: cher, until SIGTERM ends it (its keys and leases given
-back).
+key's, and every click's is one too. Usage: cher [COMMAND], until SIGTERM ends it (its keys and leases given
+back). `cher COMMAND` starts the command by the shell as it begins, as its child: what that runs may
+take the page over cher (an application that draws the page itself), and gives it back as it ends.
 """
 
 from std.ffi import external_call
+from std.sys import argv
 from std.time import perf_counter_ns
 
 from bindings import Binding, Bindings
@@ -259,6 +261,10 @@ def main() raises:
             f.write(String(external_call["getpid", Int32]()), "\n")
     except:
         pass
+    if len(argv()) > 1:
+        var command = String(" ").join(argv()[1:]) + "\0"
+        if external_call["manager_start", Int32](command.unsafe_ptr()) < 0:
+            print("cher: its command did not start")
     var shown_frames = 0  # Since the second began.
     var second = Int(perf_counter_ns())
     var fps = 0

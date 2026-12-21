@@ -1,11 +1,23 @@
-/* The managers' text (text.h): the terminal's font, IosevkaTerm, which every image has, drawn by
- * stb_truetype as the display library draws it. */
+/* The managers' C side: their text (text.h), the terminal's font, IosevkaTerm, which every image
+ * has, drawn by stb_truetype as the display library draws it; and the command a manager starts. */
 #define STB_TRUETYPE_IMPLEMENTATION
 #include "stb_truetype.h"
 #include "text.h"
 
+#include <spawn.h>
 #include <stdio.h>
 #include <stdlib.h>
+
+extern char **environ;
+
+/* A manager's command (cher COMMAND), by the shell, as its child for as long as it runs: its pid,
+ * or -1. A program that takes the page over the manager must descend from it (docs/display.md),
+ * which one the shell left behind (`&`) does not. */
+int manager_start(const char *command) {
+  char *arguments[] = {"sh", "-c", (char *)command, NULL};
+  pid_t pid;
+  return posix_spawn(&pid, "/bin/sh", NULL, NULL, arguments, environ) == 0 ? pid : -1;
+}
 
 static stbtt_fontinfo font;
 static unsigned char *font_bytes;

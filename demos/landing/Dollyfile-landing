@@ -25,14 +25,13 @@ INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 97b3b6d6656f8affdb8179ac122
 INSTALL /demos/landing/Dollyfile-landing-home 0000000000000000000000000000000000000000000000000000000000000000
 REQUIRES TOOL foreground
 
-# cher holds the page; the shell this script leaves under it is the one the page shows if cher ends.
+# The bar and home are cher's own children: what home starts may take the page over cher.
 FILE /etc/dolly/init.slop
     export DOLLY_WINDOWS=/dev/win
     mkdir -p /home/dolly/.config/cher /tmp/landing
     cp /usr/share/landing/keys /home/dolly/.config/cher/keys
-    cher &
-    tabs &
-    home &
+    cher 'tabs & home'
+    printf '\nDolly: cher has ended; this is the recovery Slop shell.\n'
     /bin/foreground -i /bin/slop
 
 ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop
