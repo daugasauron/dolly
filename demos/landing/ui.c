@@ -172,9 +172,31 @@ int ui_text(ui_frame *frame, int x, int y, int size, const char *text, uint32_t 
   return x;
 }
 
+/* The window's rows from a top past the page's end (a finger's pull): the background beyond it,
+ * the whole window written and damaged at once. */
+static void show_pulled(ui_frame *frame) {
+  static uint32_t *rows;
+  static size_t room;
+  const size_t width = frame->width, size = width * frame->height;
+  if (room < size && (rows = realloc(rows, size * 4)) == NULL) perror("landing"), exit(1);
+  if (room < size) room = size;
+  for (int row = 0; row < (int)frame->height; ++row) {
+    const int page = frame->scroll + row;
+    uint32_t *to = rows + (size_t)row * width;
+    if (page < 0 || page >= (int)frame->rows) for (size_t x = 0; x < width; ++x) to[x] = UI_BACKGROUND;
+    else memcpy(to, frame->pixels + (size_t)page * width, width * 4);
+  }
+  if (tina_window_rows(&frame->window, 0, frame->height, rows) != 0) perror("landing: frame");
+  tina_window_damage(&frame->window, 0, 0, frame->width, frame->height);
+}
+
 void ui_show(ui_frame *frame) {
   int top = frame->dirty_top, bottom = frame->dirty_bottom;
   frame->dirty_top = frame->dirty_bottom = 0;
+  if (frame->scroll < 0 || frame->scroll + (int)frame->height > (int)frame->rows) {
+    show_pulled(frame);
+    return;
+  }
   if (top < frame->scroll) top = frame->scroll;
   if (bottom > frame->scroll + (int)frame->height) bottom = frame->scroll + (int)frame->height;
   if (top >= bottom) return;
