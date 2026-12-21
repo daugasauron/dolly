@@ -36,5 +36,4 @@ FILE /etc/dolly/init.slop
     imgui-whitney &
     wait $manager
     printf '\nDolly: cher has ended.\n'
-    drain-input 'Press Enter for the recovery Slop shell. '
-    /bin/foreground -i /bin/slop
+    drain-input 'Press Enter for the recovery Slop shell. ' && /bin/foreground -i /bin/slop
