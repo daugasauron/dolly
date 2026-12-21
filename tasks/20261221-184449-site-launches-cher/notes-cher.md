@@ -192,3 +192,30 @@ about 100 s.
   The settle is the measure of cher's own rate: on Chrome's phone context the whole 1082x1997 screen
   composed on the CPU each frame holds about 45 to 50 frames a second here under load 4 to 8.
 - `cher-browser.mjs` (geometry updated), Chromium, :149: passes on the GPU window and the CPU.
+- Once each, both browsers, :149 under its lock (00:20 to 00:31, load 4 to 6.4): workspaces,
+  cher-touch, nest, phone-shell, spaces and cher-browser pass. cher-browser 10x in Chromium was
+  stopped at 6/6 passed for the crash below (to be run again on it).
+
+## 22 December, 00:50: the display's largest screen (stream C's find, the coordinator's order)
+
+cher, phone-shell and solo took the page's canvas in device pixels as their screen, uncapped; above
+display@0's 4096 by 2304 the kernel refused the size, `Display.frame` ignored that, the frame kept
+its old size and the screen was drawn past it ("RuntimeError: unreachable", the entry gone). An
+iPhone's 393x852 at scale 3 is 1179x2556. Commit 5c2b74b1d, alone: tina's `fit` (leases.mojo) makes
+such a resize the display's largest with width, height and scale times one factor, `Input.read`
+applies it to the page's records (cher, phone-shell, solo use it), and `Display.frame` gives no
+frame where the size was refused. The commit applies to main, and three-way onto 7d4f98653.
+It changes tina's Mojo sources, which the source tars of cher-build, mojo-terminal, whitney, enya and
+adele carry: those rebuild with it.
+
+Checked (scratchpad fitcheck.mjs: first frame, the frame's size, page errors, frames 5 s on; load 15
+to 17 under the catalog's rebuild):
+| image | room | Chromium frame | Firefox frame |
+| --- | --- | --- | --- |
+| landing | 393x852@3 | 1062x2304, passes | 393x852 (Firefox ignores the scale), passes |
+| landing | 1000x2600@1 | 886x2304, passes | 886x2304, passes |
+| cher-phone | 393x852@3 | the terminal's 1179x2304 under gpu@0's canvas | 393x817, passes |
+| cher-phone | 1000x2600@1 | likewise | 898x2304 (phone-shell's, fitted), passes |
+The unfixed landing (work/landing's) at 393x852@3: "host providers closed". cher-phone in headless
+Chrome presents on gpu@0 (swiftshader), whose canvas stays white at any size (393x700 too): not
+this; its CPU path is Firefox's row. tina's `test/bindings.mojo` checks `fit` natively.
