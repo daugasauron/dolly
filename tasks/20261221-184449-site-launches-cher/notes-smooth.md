@@ -355,3 +355,19 @@ index 0b311c4..a49def1 100644
    if (bottom > frame->scroll + (int)frame->height) bottom = frame->scroll + (int)frame->height;
    if (top >= bottom) return;
 ```
+
+## 22 December 2026, 01:30: input@0's tests on the input.mjs change; a trap above 2304 rows
+
+- phone-browser (a finger as a leased program's pointer: the path changed) 10 of 10 in Chrome (load
+  4.3 to 5.4) and 10 of 10 in Firefox (load 4.4 to 8.7). touch-browser and input-keys-browser once
+  each in both, pass; pointer-browser on :150 under its lock, both pass. shell-browser cannot run
+  here: its /custom/rebuild/ route needs packs only work/night-1201 holds (the morning round runs
+  it); it has no finger. sdl2 and desktop: the morning round.
+- Chrome's CPU throttling (CDP, 4x) changes nothing in the probe (0.97 frames per display frame
+  either way): it does not reach the Workers, so it is no phone stand-in. WebKit (WPE, 412 x 839)
+  holds 0.89 frames per display frame on the continuous drag, waits 16 / 31.5 / 33 ms.
+- cher traps ("unreachable" in its Wasm) and the image's entry exits whenever the canvas is taller
+  than DOLLY_DISPLAY_MAX_HEIGHT (2304) device pixels: Chrome at 393 x 852 by 3 (frame 1179 x 2304)
+  and 1000 x 2600 by 1 (frame 1000 x 2304) trap; 393 x 760 by 3, 1179 x 2304 by 1 and the Pixel 7
+  do not. An iPad in portrait (2732) and a large iPhone without Safari's toolbars are that tall.
+  Not fixed (cher's, or input@0's surface record, which is not capped as the display's frame is).
