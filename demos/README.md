@@ -40,6 +40,7 @@ README. Demos may use each other; the core never uses a demo.
 - [pi](pi/README.md): the Pi coding agent.
 - [pi-gpui](pi-gpui/README.md): Pi GPUI, a native window for the Pi coding agent on cher, built inside Dolly by Cargo, as a package.
 - [padu](padu/README.md): Padu, projects, tasks and terminals for the Pi coding agent in a window on cher, built inside Dolly by Cargo, as a package.
+- [company](company/README.md): workspaces a company builds from the npm packages for its people (engineering, support, finance, people), with stand-in services to try them on.
 - [personas](personas/README.md): six sandboxes of an agent at work (coder, office, classroom, analyst, interview, a company's workspace), each an npm project that reaches only what its recipe admits.
 - [python](python/README.md): CPython and stock pip over the HTTP broker.
 - [rclone](rclone/README.md): rclone, which keeps a folder of the session in step with a folder a WebDAV server holds, as a package.
