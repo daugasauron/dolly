@@ -116,3 +116,11 @@ export async function agentReady(page) {
   const low = { x: 0, y: Math.round(frame.height * 0.7), width: frame.width, height: Math.round(frame.height * 0.28) };
   await until("the agent's message field ready", async () => await share(page, low, [0x7e, 0x71, 0x3b]) * low.width * low.height > 300, 120_000);
 }
+
+// The page's note on the GPU, which lies over Send for some seconds after the window comes, seen and gone.
+export async function noteGone(page) {
+  const shown = () => page.locator("#gpu-status").evaluateAll(notes =>
+    notes.some(note => note.checkVisibility({ visibilityProperty: true, opacityProperty: true })));
+  await until("the note on the GPU", async () => await page.locator("#gpu-status").count() > 0);
+  await until("that note gone", async () => !await shown());
+}

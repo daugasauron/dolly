@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { browserTest, phone, phoneContext } from "../../../test/browser.mjs";
 import { firstFrame, frameBox, share, until } from "../../landing/test/landing.mjs";
-import { agentReady, scriptedModel, windowNamed, windows, workspaceWith } from "./workspace.mjs";
+import { agentReady, noteGone, scriptedModel, windowNamed, windows, workspaceWith } from "./workspace.mjs";
 
 const model = await scriptedModel([{ says: "show my files", answer: "Your files are open.", calls: [["open_program", { name: "adele" }]] }]);
 await browserTest("the workspace on a phone", { image: "workspace", timeout: 240_000 }, async ({ name, server, open }) => {
@@ -14,18 +14,30 @@ await browserTest("the workspace on a phone", { image: "workspace", timeout: 240
   try {
     await firstFrame(page);
     await agentReady(page);
-    const fingers = await phone(name, page), agent = await windowNamed(page, "Agent"), box = await frameBox(page);
-    // A point from the window's lower right corner, in the page's pixels.
-    const corner = (right, bottom) => [box.x + (agent.x + agent.width) * box.scale - right, box.y + (agent.y + agent.height) * box.scale - bottom];
-    await fingers.tap(corner(200, 60));
+    const fingers = await phone(name, page);
+    // A point from the lower right corner of the agent's window, in the page's pixels; and Send, whose
+    // border turns yellow once there is a message to send.
+    const corner = async (right, bottom) => {
+      const agent = await windowNamed(page, "Agent"), box = await frameBox(page);
+      return { box, point: [box.x + (agent.x + agent.width) * box.scale - right, box.y + (agent.y + agent.height) * box.scale - bottom] };
+    };
+    await fingers.tap((await corner(200, 60)).point);
+    // The page's row of keys comes with the keyboard, and the window is shorter then.
+    await until("the page's keys", () => page.locator("#buttons button", { hasText: "Keyboard" }).isVisible());
+    if (!await page.evaluate(() => document.activeElement?.matches("textarea, input"))) await fingers.press("Keyboard");
     await fingers.insert("Please show my files");
-    const send = corner(40, 35), pixels = Math.round(14 / box.scale);
-    const button = { x: Math.round((send[0] - box.x) / box.scale) - pixels, y: Math.round((send[1] - box.y) / box.scale) - pixels, width: 2 * pixels, height: 2 * pixels };
+    let send;
+    await until("Send lit", async () => {
+      const { box, point } = await corner(43, 36), half = Math.round(14 / box.scale);
+      send = point;
+      const button = { x: Math.round((point[0] - box.x) / box.scale) - half, y: Math.round((point[1] - box.y) / box.scale) - half, width: 2 * half, height: 2 * half };
+      return await share(page, button, [122, 108, 57]) > 0.06;
+    });
     await shot("written");
-    await until("Send lit", async () => await share(page, button, [122, 108, 57]) > 0.01);
+    await noteGone(page);
     await fingers.tap(send);
     await until("the agent's answer", () => model.turns.length >= before + 2, 120_000);
-    const program = await windowNamed(page, "adele");
+    const program = await windowNamed(page, "adele"), agent = await windowNamed(page, "Agent"), { box } = await corner(0, 0);
     assert.ok(program.flags.includes("focused") && program.width === agent.width && program.height === agent.height, JSON.stringify(program));
     await shot("program");
     const focused = async () => (await windows(page)).find(window => window.flags.includes("focused"))?.name;

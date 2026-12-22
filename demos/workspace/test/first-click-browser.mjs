@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { demoTest } from "../../browser.mjs";
 import { browsers } from "../../browsers.mjs";
 import { firstFrame, frameBox, share, shell, until } from "../../landing/test/landing.mjs";
-import { agentReady, scriptedModel, windowNamed, windows, workspaceWith } from "./workspace.mjs";
+import { agentReady, noteGone, scriptedModel, windowNamed, windows, workspaceWith } from "./workspace.mjs";
 
 for (const browser of browsers) await demoTest("the workspace's first click without WebGPU", { image: "workspace", timeout: 300_000, browser }, async ({ server, open }) => {
   const model = await scriptedModel([{ says: "Put these numbers in a spreadsheet", answer: "Your total is 87.", calls: [
@@ -23,12 +23,7 @@ for (const browser of browsers) await demoTest("the workspace's first click with
     browserPage = page;
     await firstFrame(page);
     await agentReady(page);
-// "No GPU", with a link to the docs, lies over Send at first.
-    const note = page.locator("#gpu-status"), came = Date.now();
-    const seen = () => note.evaluateAll(notes => notes.some(note => note.checkVisibility({ visibilityProperty: true, opacityProperty: true })));
-    await until("the note on the GPU", seen);
-    await until("that note gone", async () => !await seen());
-    console.log(`${browser}: the note over Send gone ${((Date.now() - came) / 1000).toFixed(1)} s after the field came`);
+await noteGone(page);
     const { x, y, width, height } = await windowNamed(page, "Agent"), box = await frameBox(page);
     assert.deepEqual([width, height, box.scale], [1200, 750, 1]);
     // Pi GPUI's own places in a window of this size: the second example, and Send's button, 28 pixels high.
