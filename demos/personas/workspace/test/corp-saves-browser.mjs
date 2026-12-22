@@ -21,7 +21,7 @@ const types = { html: "text/html", mjs: "text/javascript", css: "text/css", svg:
 const built = {
   "image/index.mjs": `const { images: [...all] } = await (await fetch("/dist/dolly-images.json")).json();
 export const images = location.origin, image = "workspace";
-export const modules = [...all.find(({ image }) => image === "workspace").hostRequirements, "console@0"].filter(name => name !== "nena@0")
+export const modules = [...all.find(({ image }) => image === "workspace").hostRequirements].filter(name => name !== "nena@0")
   .map(name => new URL("/host/" + name.replace(/@.*/, "") + "/module.json", location.href).href);`,
   "workspace.json": "[]", "skills.json": "[]",
 };
@@ -40,8 +40,14 @@ const agent = JSON.stringify({
     shellPath: "/bin/slop", theme: "dolly", tuiMode: "regular" }),
 });
 async function handle(request, response, path, headers) {
+  if (path === "/dist/dolly-images.json") {
+    // The test's shell is console@0's: the workspace declares it here, since a page gives an image no other.
+    const catalog = JSON.parse(await readFile(new URL("../../../../dist/dolly-images.json", import.meta.url), "utf8"));
+    catalog.images.find(({ image }) => image === "workspace").hostRequirements.push("console@0");
+    return response.writeHead(200, { ...headers, "content-type": types.json }).end(JSON.stringify(catalog)), true;
+  }
   if (!path.startsWith("/fixture/corp/")) return false;
-  const name = path.slice("/fixture/corp/".length) || "index.html";
+  const name = path.slice("/fixture/corp/".length);
   if (name.startsWith("dolly/")) return response.writeHead(302, { ...headers, location: name.slice("dolly".length) }).end(), true;
   let body = built[name] ?? await readFile(new URL(name, publicFiles), "utf8");
   // The page keeps boot()'s handle to itself; the test's shell asks for it.
@@ -71,7 +77,7 @@ const corp = page => {
 };
 
 for (const browser of browsers) await demoTest("the corp workspace's saves", { image: "workspace", timeout: 600_000, browser, server: { handle } }, async ({ server, open }) => {
-  const { page } = await open({ prompt: null, path: "/fixture/corp/" });
+  const { page } = await open({ prompt: null, path: "/fixture/corp/index.html" });
   model.pageOrigin = server.origin;
   const { status, says, saves, pass, changed, work } = corp(page);
   await says("the page's word", text => text === "Not saved yet.");
@@ -129,7 +135,7 @@ for (const browser of browsers) {
     const context = await (browser === "firefox" ? firefox.launchPersistentContext(profile, { headless: true })
       : chromium.launchPersistentContext(profile, { channel: "chrome", headless: true, args: ["--no-sandbox", "--disable-gpu"] }));
     const page = await context.newPage();
-    await page.goto(`${server.origin}/fixture/corp/`);
+    await page.goto(`${server.origin}/fixture/corp/index.html`);
     return { context, page, ...corp(page) };
   };
   try {
