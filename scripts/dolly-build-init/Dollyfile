@@ -4,6 +4,11 @@
 # enforces them outside the sandbox. These are the model providers Pi offers whose APIs
 # answer a page, each as Pi calls it: keep yours, and add a row for each other host the
 # agent needs, such as HTTP GET https://pypi.org/simple/* (docs/http.md in @daugasauron/dolly).
+#
+# A model of your own takes this row, with your address, in place of all the providers', and the FILE of
+# models.json below. The address answers CORS for the site's origin and every header Pi's request carries
+# (authorization, content-type, x-stainless-*).
+# HTTP POST https://llm.example.com/v1/chat/completions authorization
 HTTP POST https://api.anthropic.com/v1/messages x-api-key anthropic-version anthropic-beta anthropic-dangerous-direct-browser-access
 HTTP POST https://api.openai.com/v1/responses authorization
 HTTP POST https://generativelanguage.googleapis.com/v1beta/models/* x-goog-api-key
@@ -36,6 +41,17 @@ __INSTALL__
 FILE /home/dolly/.pi/agent/AGENTS.md
     You are the coding agent of this project. Keep answers short, and run the
     project's tests after a change.
+
+# A model of your own, at an address that speaks OpenAI's, Anthropic's or Google's API: take the "# " off
+# these lines and off the HTTP row above, and put your address and model in both. "apiKey" is no secret here,
+# since everyone who opens the site can read the file: any word, where a gateway of yours holds the key, or
+# "$COMPANY_KEY", an environment variable the start commands below set. Other values of "api" are
+# openai-responses, anthropic-messages and google-generative-ai (Pi's docs/models.md).
+# FILE /home/dolly/.pi/agent/models.json
+#     { "providers": { "company": {
+#       "baseUrl": "https://llm.example.com/v1", "api": "openai-completions", "apiKey": "the-gateway-holds-it",
+#       "models": [{ "id": "our-model", "name": "Our model", "input": ["text"], "contextWindow": 128000, "maxTokens": 8000 }]
+#     } } }
 
 # An extension: /network in Pi lists the requests this sandbox may make, the HTTP rows above.
 FILE /home/dolly/.pi/agent/extensions/network.js
