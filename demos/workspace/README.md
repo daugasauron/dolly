@@ -43,4 +43,6 @@ is told. What that protects, and what not, is there.
 
 With a scripted model, each `node demos/workspace/test/NAME.mjs [chromium|firefox]`:
 `programs-browser` (find, install, open, look, type, close), `tour-browser` (nine programs opened beside the
-agent) and `keeping-browser` (a saved session opened again).
+agent) and `keeping-browser` (a saved session opened again). `files-browser` opens and saves real `.docx`, `.xlsx`,
+`.xlsm` and `.pptx` files with the Craft programs and compares what each copy still holds; it needs the network once,
+for the files.
