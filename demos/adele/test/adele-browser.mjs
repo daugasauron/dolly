@@ -10,8 +10,8 @@ import assert from "node:assert/strict";
 import { demoTest } from "../../browser.mjs";
 import { click, frames, pixels, until, windowSession } from "../../cher/test/windows.mjs";
 
-// The selected row in the frame, a band drawn raised (#363636), read near the end of the list beside a preview: { top, bottom, width }; null without one,
-// or before the window has taken the screen's size.
+// The selected row in the frame, a band drawn raised (#363636), read near the end
+// of the list beside a preview: { top, bottom, width }; null without one, or before the window has taken the screen's size.
 const selected = page => page.evaluate(async () => {
   const image = await __dolly.frame();
   if (image?.width !== innerWidth) return null;
