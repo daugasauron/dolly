@@ -590,6 +590,14 @@ static int page_taken(void) {
   return 0;
 }
 
+/* An icon all in black, made for paper (Rust's), in the text's colour instead. */
+static void light_icon(ui_icon *icon) {
+  const int count = icon->pixels == NULL ? 0 : icon->size * icon->size;
+  for (int i = 0; i < count; ++i)
+    if (icon->pixels[i] >> 24 > 32 && (icon->pixels[i] & 0xc0c0c0) != 0) return;
+  for (int i = 0; i < count; ++i) icon->pixels[i] = (icon->pixels[i] & 0xff000000) | (UI_TEXT & 0xffffff);
+}
+
 /* The next tile's icon, read at the size it is drawn; 0 once every one is. */
 static int read_icon(void) {
   for (; icons_read < tile_count; ++icons_read) {
@@ -603,6 +611,7 @@ static int read_icon(void) {
       snprintf(path, sizeof(path), "/usr/share/%s", name);
       if (access(path, R_OK) == 0) app->icon = ui_icon_read(path, px(36));
     }
+    light_icon(&app->icon);
     if (app->icon.pixels != NULL) show_tile(icons_read);
     return 1;
   }
