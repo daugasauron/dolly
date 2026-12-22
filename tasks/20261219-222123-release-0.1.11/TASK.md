@@ -477,3 +477,11 @@ yubikey registered on this PC that should work for npm so the extra hassle shoul
 npm with the owner's touch of the key.
 
 20:37: the owner on the push, whose unpushed commits hold the dropped 3D New Era AI port in 29 of them: "Option B, thats fine" (push as is).
+
+## The release check's key list (22 December, 21:55)
+
+The checklist stopped on `dolly-padu-deps`: Padu's and Pi GPUI's vendored crates carry twelve sample private keys that
+`config/public-test-keys.txt` did not list. Each was compared, by the SHA-256 of its PEM block, with the crate downloaded from
+static.crates.io: twelve of twelve are upstream's published test keys. They are listed on main; 0.1.11's tag (68ab04e81, the commit the
+round passed on) has the older list, so its checklist was run from a copy that reads main's list, with nothing else changed.
+What let it through: no test compares the list with the images before a release's last step. To do in 0.1.12: the artifacts suite does.
