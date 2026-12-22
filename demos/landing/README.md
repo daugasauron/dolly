@@ -9,7 +9,7 @@ with what the visitor does.
 - [`home.c`](home.c): the screen of tiles (`/usr/share/landing/apps`). A tap, a click or a tile's
   key opens it. A window of cher's (the terminal, Python at its prompt, the file browser, an X
   server with one client) opens over home; an application that draws the page itself (GridCraft,
-  WordCraft, DeckCraft, PhotoCraft, the Godot games) takes the page until it quits. Below the tiles are the page's links and what the
+  WordCraft, DeckCraft, PhotoCraft, the Godot games) takes the page until it quits. The images that are whole workspaces (the home planner, the workspace with an agent) are large tiles near the top where the page links them. Below the tiles are the page's other links and what the
   system holds at that moment (`/proc/memory`).
 - cher's bar with a tab for each window, and how each tile's program runs, are
   [cher](../cher/README.md)'s (`cher-apps`).

@@ -35,6 +35,7 @@ SLOP CWD /tmp/landing cc -O2 home.c scroll.c ui.o cherctl.o -ltina -o /usr/bin/h
 SLOP CWD /tmp/landing cc -O2 href.c -ldolly-http -o /usr/bin/href
 SLOP mkdir -p /usr/share/landing/tour && cp /tmp/landing/tour.html /usr/share/landing/tour/index.html
 SLOP cp /tmp/landing/keys /usr/share/landing/keys
+SLOP mkdir -p /usr/share/landing/icons && cp /tmp/landing/icons/* /usr/share/landing/icons/
 SLOP rm -rf /tmp/landing /tmp/landing.tar
 EXPORTS TOOL home
 EXPORTS TOOL href
@@ -47,6 +48,13 @@ FILE /usr/share/landing/first
     adele | Files
     pi-gpui | Pi GPUI
     padu | Padu
+# The images that are whole workspaces, shown after those with their icon where the page links them
+# (href): the group's name, then "LINK | NAME | WHAT IT IS".
+FILE /usr/share/landing/workspaces
+    Whole workspaces, each a page of its own
+    home-planner | Home planner | Draw a flat and furnish it with an agent: the plan and its 3D view side by side.
+    workspace | Workspace with an agent | An agent in a window that finds, installs and opens the programs a job needs.
+FOLDER /usr/share/landing/icons
 # cher's keys for the landing (demos/landing/keys), which the landing's recipe copies to cher's place.
 FILE /usr/share/landing/keys
 # What Ladybird opens at: the system described from inside it, its links the page's (href).
