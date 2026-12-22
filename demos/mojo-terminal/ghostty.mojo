@@ -72,7 +72,7 @@ def _faint(colour: UInt32, background: UInt32) -> UInt32:
 
 def _reply(terminal: Int, userdata: Int, data: ImmPointer[UInt8, ImmUntrackedOrigin], length: Int) abi("C"):
     """libghostty-vt's answer to the program, to the pty whose descriptor is the userdata."""
-    _ = external_call["write", Int](Int32(userdata), data, length)
+    external_call["terminal_send", NoneType](Int32(userdata), data, length)
 
 
 def _address[T: TrivialRegisterPassable](function: T) -> Int:
