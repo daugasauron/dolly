@@ -39,3 +39,12 @@ landing), workspace-session and workspace; the agent's tools (find, install, ope
 look, click, type) and their skill; the company's persona and a model gateway that keeps the provider's
 key out of the sandbox. Nothing of it has run in a browser yet. The branch moves the landing to
 cher-apps: not merged before the landing's own tests pass on it.
+
+22 December, afternoon (feature/workspace c3d266caf; single headless runs, scripted model): Pi GPUI is the
+agent's window in workspace 1 and opens nine programs beside itself, each with its file (Chrome). The agent
+types and saves in an editor, checked in the file, and a saved workspace opens again with its conversation
+and no request to the model (Chrome and Firefox). Ready to type after 17.5 s in Chrome and 21-23 s in
+Firefox, the test's own recipe included. Open: the persona and its hostile-repository test, Git from the
+agent, a phone, a real GPU, 10 of 10, the landing on cher-apps (its X programs are never resized to their
+window on main). Rough for someone who is no programmer: X programs' title bars say "Xsdl", and Pi GPUI shows
+a tool's call as JSON.
