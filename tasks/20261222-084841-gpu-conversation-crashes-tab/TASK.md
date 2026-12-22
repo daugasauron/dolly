@@ -26,3 +26,9 @@ emptied when the device is lost. A lost scope cannot come back into it: execute(
 The test runs seed 7, which crashed Chrome 2 of 2 without the line and passed 3 of 3 with it, Firefox 1 of 1. The
 fixture's CLOSE, WAIT and CAPABILITIES had been malformed and always refused; with them mended seed 9 no longer
 gets there. To do before the merge: gpu-render on a real adapter and the whole hostile-kernel, ten times each.
+
+Merged into round/22 (be49e0cc8). Ten of ten in Chrome and in Firefox: gpu-render on the real adapter (an RTX 5070 by Chrome's
+name; Firefox gives none), each run with a lost device, and the whole hostile-kernel at seed 7. gpu-starved 3 of 3 in
+Firefox; in Chrome it runs nothing. The plain page does not crash Chrome on the card: there the first present works and
+no device is lost. A real loss, such as a driver's reset, followed by the same copy was not tried. Close when the round
+passes.
