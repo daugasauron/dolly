@@ -2,13 +2,13 @@
 # The release checklist of docs/development.md, as far as a script can check it, for the site
 # packaged from HEAD:
 #   scripts/release-checklist.sh RELEASES [ARCHIVE]              the version's deployment
-#   scripts/release-checklist.sh --showcase RELEASES [ARCHIVE]   its later one, with its showcase
+#   scripts/release-checklist.sh --showcase RELEASES [ARCHIVE]   a later one, which adds videos to it
 # It verifies, assembles the deployment and boots it. It never tags, pushes, publishes, uploads
 # or deploys: it ends by printing the commands that do, for the owner to run.
 # A release candidate is the release before its step 4, on this machine alone:
 #   1. bash scripts/round.sh, until bash scripts/round.sh verdict passes on the commit, which
 #      dates the version in CHANGELOG.md
-#   2. DOLLY_BUILD_IMAGES="$(paste -sd, config/domain-pages-images.txt)" bash scripts/package-pages.sh RELEASES
+#   2. DOLLY_BUILD_IMAGES="$(paste -sd, config/domain-pages-images.txt)" bash scripts/package-pages.sh RELEASES slopshare.dev
 #   3. bash scripts/release-checklist.sh RELEASES ARCHIVE
 #   4. the candidate's two commands it prints: its site served as it will be deployed, and its
 #      npm packages from a registry of their own.
@@ -31,7 +31,7 @@ stop() { echo "dolly: release stopped: $*" >&2; exit 1; }
 began="${SECONDS}"
 step() { echo "== $* ($(((SECONDS - began) / 60)) min)"; }
 
-step "1 the tree is clean; ${version} is ${showcase:+published without its showcase and }tagged nowhere else"
+step "1 the tree is clean; ${version} is tagged nowhere else"
 [[ -z "$(git status --porcelain)" ]] || stop "the tree has uncommitted changes"
 tagged="$(git rev-parse -q --verify "refs/tags/${version}^{commit}" || true)"
 [[ -d "${archive}" ]] || stop "no archive of published versions at ${archive} (before the first release: an empty directory)"
@@ -104,14 +104,14 @@ for snapshot in dist/dolly-*-system.snapshot; do
   done < <(/usr/bin/grep -a -b -o -E -- "${pem}" "${snapshot}" || true)
 done
 
-step "3 the site is sealed from ${commit:0:8}, accepted, and is ${version}${showcase:+ with its showcase}"
+step "3 the site is sealed from ${commit:0:8}, accepted, and is ${version}, with the domain's pages"
 node scripts/site-release.mjs verify "${domain}" . ||
-  stop "${domain} is not packaged from this tree: bash scripts/package-pages.sh RELEASES${showcase:+ slopshare.dev}"
-if [[ -n "${showcase}" ]]; then
-  [[ -f "${domain}/agents/index.html" ]] || stop "${domain} has no showcase: bash scripts/package-pages.sh RELEASES slopshare.dev"
-else
-  [[ ! -e "${domain}/agents" ]] || stop "${domain} has a showcase, which a later deployment adds: bash scripts/package-pages.sh RELEASES"
-fi
+  stop "${domain} is not packaged from this tree: bash scripts/package-pages.sh RELEASES slopshare.dev"
+# The domain's pages (scripts/package-domain.mjs) are the version's from its first deployment: a
+# published one takes only more videos, so its front page could not become the landing later.
+[[ -f "${domain}/agents/index.html" ]] || stop "${domain} has not the domain's pages: bash scripts/package-pages.sh RELEASES slopshare.dev"
+grep -q '<main[^>]* data-image="landing"' "${domain}/index.html" && [[ -f "${domain}/images/index.html" ]] ||
+  stop "${domain}'s front page is not the landing, with the menu of images at images/"
 
 npm_dir="build/npm-${version}"
 if [[ -z "${showcase}" ]]; then
@@ -180,8 +180,8 @@ ${seed_checks}   bash scripts/publish-npm.sh ${npm_dir}    (in a terminal: npm s
    node scripts/published-version.mjs boot https://daugasauron.com ${versions}
    node scripts/published-version.mjs verify ${site} ${deployment} ${version}
 8  mv ${deployment}/${version} ${archive}/ && rm -rf ${deployment}
-   Then its showcase, recorded on ${site}/${version}/: the page, posters and videos.sha256 committed to
+   Videos recorded on ${site}/${version}/ may be added later: the page, posters and videos.sha256 committed to
    sites/slopshare.dev/agents/, the videos uploaded (scripts/fetch-showcase-videos.sh):
    bash scripts/package-pages.sh ${releases} slopshare.dev && bash scripts/release-checklist.sh --showcase ${releases} ${archive}
-   After it, or with no showcase now, the next version: DOLLY_VERSION in page/version.mjs.
+   After it, the next version: DOLLY_VERSION in page/version.mjs.
 COMMANDS

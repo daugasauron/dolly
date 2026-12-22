@@ -64,7 +64,7 @@ flowchart LR
   CHK --> TAG["tag vX.Y.Z,<br/>GitHub release + seeds"]
   TAG --> NPM["npm packages"]
   TAG --> CF["Cloudflare Pages:<br/>every published version"]
-  CF --> SH["later: the demos page<br/>(--showcase)"]
+  CF --> SH["later: more demo videos<br/>(--showcase)"]
 ```
 
 - The version is one line, [`page/version.mjs`](../page/version.mjs); no recipe
