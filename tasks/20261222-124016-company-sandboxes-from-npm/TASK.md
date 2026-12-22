@@ -17,3 +17,8 @@ The owner's words, 22 December. The ten agents of 20261222-113711-demo-swarm wor
 Done when: an agent given only the guide and the published packages builds, from an empty folder, a workspace on a stand-in LLM backend
 with a ticket tracker, a wiki and a Git host, and the run is a test; the guide says what the browser cannot reach and what an administrator
 must set; each program it names has passed its tests ten times in Chrome and Firefox.
+
+## The owner's decisions
+
+- 22 December, about 21:51: the agents are encouraged to make demo videos of what they achieve; "if I like the demo videos, I will
+  prioritize merging that branch". They are in work/swarm/videos, unpublished, listed in its INDEX.md.
