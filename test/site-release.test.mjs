@@ -40,13 +40,14 @@ test("where a release has the landing, it is the domain's front page, with the s
   const route = (await readFile(new URL("../terminal.html", import.meta.url), "utf8")).replaceAll("{{DOLLY_BASE}}", "../")
     .replaceAll("{{DOLLY_IMAGE}}", "landing").replaceAll("{{DOLLY_LINKS}}", ` data-links="${JSON.stringify(links).replaceAll('"', "&quot;")}"`)
     .replaceAll(/\{\{DOLLY_[A-Z_]+\}\}/g, "");
-  const pages = domainPages(await readFile(new URL("../menu.html", import.meta.url), "utf8"), route);
+  const pages = domainPages(await readFile(new URL("../menu.html", import.meta.url), "utf8"), route, ["home-planner", "landing"]);
   const front = pages["index.html"];
   assert.match(front, /data-image="landing"/);
   // Its code and styles are the site's, from the root; its line of links is ordinary HTML.
   assert.match(front, /<script type="module" src="\.\/site\/route\.mjs">/);
-  for (const path of ["agents", "images", "licences", "changelog"]) assert.match(front, new RegExp(`<a href="\\./${path}/">`), path);
-  assert.deepEqual(JSON.parse(/ data-links="([^"]*)"/.exec(front)[1].replaceAll("&quot;", '"')), { ...links, ...domainLinks(true) });
+  for (const path of ["home-planner", "agents", "images", "licences", "changelog"]) assert.match(front, new RegExp(`<a href="\\./${path}/">`), path);
+  assert.ok(!front.includes("./workspace/"), "a workspace the release lacks is not named");
+  assert.deepEqual(JSON.parse(/ data-links="([^"]*)"/.exec(front)[1].replaceAll("&quot;", '"')), { ...links, ...domainLinks(true, ["home-planner"]) });
   for (const link of ['href="../agents/"', 'href="../licences/"', 'href="../site/icon.svg"']) assert.ok(pages["images/index.html"].includes(link), link);
 });
 
