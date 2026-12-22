@@ -17,4 +17,4 @@ flowchart LR
 - [`expected.txt`](expected.txt): what today's libc gives; a libc change that fixes
   or breaks a test changes it.
 - [`test/libc-test-browser.mjs`](test/libc-test-browser.mjs): the image's output
-  equals the list, in Chromium and Firefox.
+  equals the list.

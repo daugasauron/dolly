@@ -4,7 +4,7 @@
 import { browserTest, runSteps } from "./browser.mjs";
 import manCases from "./cases/man.json" with { type: "json" };
 
-await browserTest("man and --help", { image: manCases.image, timeout: 300_000 }, async ({ server, open }) => {
+await browserTest("man and --help", { image: manCases.image, timeout: 300_000, browsers: ["chromium"] }, async ({ server, open }) => {
   const { submit } = await open();
   await runSteps(submit, manCases);
 });

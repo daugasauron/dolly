@@ -1,0 +1,18 @@
+# cher's keys for the workspace (man cher). Nothing here has to be known: the bar's tabs and each
+# window's title bar do the same by pointer and touch. The leader is Ctrl+` (a chat's text needs the
+# backtick), and its panel says what may follow.
+leader C-`
+leader+1-9 workspace # tab 1-9
+leader+n next # next tab
+leader+p previous # previous tab
+leader+q close # close this window
+leader+f fullscreen # whole screen, or a window
+leader+Tab cycle # next window
+# The browser's Back: the agent.
+BrowserBack workspace 1 # the agent
+windows full
+fingers off
+back b
+panel left
+panel-text 18
+bar top

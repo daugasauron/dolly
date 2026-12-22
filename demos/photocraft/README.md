@@ -7,18 +7,15 @@ platforms of Dolly's own, as Godot runs on its platform and RenderingDevice driv
 ([task](../../tasks/20261110-225500-photocraft/TASK.md)).
 
 In Chrome on an NVIDIA GPU (2026-11-11) the page shows PhotoCraft 4 s after it loads, the Great
-Wave (3859 by 2594) drawn by its GPU canvas on `gpu@0`; Ctrl+I inverts it, and quitting saves it
-through zenity's dialog and PhotoCraft's JPEG options
+Wave (3859 by 2594) drawn by its GPU canvas on `gpu@0`; Ctrl+I inverts it, and a picture opened
+from the browser is saved through zenity's dialog and offered as a file
 ([test](test/photocraft-gpu-browser.mjs)); a frame follows a move of the pointer over its menus
 in 14 ms at the median, 16 at the 90th percentile (30 moves). Cargo compiles the package in 28 minutes in the image
 build; its dialogs are the `zenity` package's ([craft](../craft/README.md)), which the same test
-passed with in Chrome and Firefox on 2026-12-03. The update check finds no network, as Dolly gives
+uses. The update check finds no network, as Dolly gives
 programs none.
 Text copied outside the page pastes into the New Layer dialog's name, and the field's Ctrl+C
-gives it back to the browser's clipboard (the same test, Chrome and Firefox, 2026-11-13). On a
-touchscreen with no fine pointer a tap lands on the window's pixel under the finger, also once the
-page's bar has come below the canvas and left the window less room
-([test](test/photocraft-touch-browser.mjs), Chrome, 2026-11-18).
+gives it back to the browser's clipboard (Chrome and Firefox, 2026-11-13).
 
 On the desktop, PhotoCraft is a tile in amy's Media category, whose install opens its window in
 IceWM's frame ([test](../desktop/test/desktop-category-apps-browser.mjs)).

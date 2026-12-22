@@ -5,12 +5,13 @@ REQUIRES HOST aretha@0
 REQUIRES HOST http@0
 
 # The landing's own programs (demos/landing), in C on tina: home, a screen of tiles that fetches
-# what a tile needs (amy) and runs it; tabs, cher's bar with a tab a workspace; href, which names
-# one of the page's links (href@0). With them how each tile runs on cher (/usr/share/landing/apps)
-# and the commands that run them.
+# what a tile needs (amy) and runs it; href, which names
+# one of the page's links (href@0). How each tile runs on cher is cher-apps's
+# (/usr/share/cher/apps), whose bar the landing has too.
 FROM /Dollyfile-system-tools 2175dc9e240c228c0ccbd65790b58c2aba542a7d1cef7d8a6425030af49fac0e
 USE /demos/tina/Dollyfile-tina c2d14228941aa39e76a4cd8842c0f903b802c25558712c0cc436c98ece434c13
 USE /Dollyfile-libdolly-http 35b7ab54776259f2e3a0e08b647b97494b3ed7dc4777d2af598047b72f0e2c88
+INSTALL /demos/cher/Dollyfile-cher-apps 1a4e56354cf5b704b044e6a029e0b13a317c2c87fc3fc4ececf724b534a832da
 REQUIRES HEADER libc
 REQUIRES HEADER tina
 REQUIRES HEADER http
@@ -22,7 +23,7 @@ REQUIRES TOOL mkdir
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/landing/source.tar 7b41bd0f0bcea3f2fd9300feeb3832210ab0d936703ddcec9831554f2810ea69 /tmp/landing.tar
+SOURCE /dist/static/landing/source.tar f2e8dfc50b3050a8f7ccdba909e7e5ca4e8cb3e2b45333a231bf77911a5599a9 /tmp/landing.tar
 SLOP tar -xf /tmp/landing.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/landing/stb_truetype.h
 SOURCE /dist/static/default/stb_image.h dfc2aadda6295f67f677587773f25e5bf8c8ad427ed0db7c518525c91e72e020 /tmp/landing/stb_image.h
@@ -31,13 +32,11 @@ SOURCE /dist/static/desktop/amy-gui/nanosvgrast.h 79a9c5f4db19debf9f3a648a1589e9
 SLOP CWD /tmp/landing cc -O2 -c ui.c -o ui.o
 SLOP CWD /tmp/landing cc -O2 -c cherctl.c -o cherctl.o
 SLOP CWD /tmp/landing cc -O2 home.c scroll.c ui.o cherctl.o -ltina -o /usr/bin/home
-SLOP CWD /tmp/landing cc -O2 tabs.c ui.o cherctl.o -ltina -o /usr/bin/tabs
 SLOP CWD /tmp/landing cc -O2 href.c -ldolly-http -o /usr/bin/href
 SLOP mkdir -p /usr/share/landing/tour && cp /tmp/landing/tour.html /usr/share/landing/tour/index.html
 SLOP cp /tmp/landing/keys /usr/share/landing/keys
 SLOP rm -rf /tmp/landing /tmp/landing.tar
 EXPORTS TOOL home
-EXPORTS TOOL tabs
 EXPORTS TOOL href
 
 # The landing's own first tiles, before amy's categories (amy-categories, the X desktop's list), in
@@ -46,135 +45,18 @@ FILE /usr/share/landing/first
     Start
     terminal | Terminal
     adele | Files
-# How each tile of the lists runs on cher, a line each: PACKAGE|INSTALL|MEGABYTES|window TITLE or
-# page|COMMAND. INSTALL is what amy installs first (- for none: packages, a blank between) and
-# MEGABYTES what that fetches beside the landing's own; a window is one of cher's, whose title
-# begins with TITLE (the terminal running a program, a native window, or an X server's, run x):
-# framed over home on a wide screen, a workspace of its own on a phone; a page program takes the
-# page until it quits.
-FILE /usr/share/landing/apps
-    terminal|-|0|window terminal|/usr/share/landing/run shell
-    adele|adele|1|window adele|adele /home/dolly
-    pi-dolly|pi-dolly|22|window terminal|/usr/share/landing/run term pi
-    codex|codex|46|window terminal|/usr/share/landing/run term codex
-    pi-desktop|pi-desktop|24|window terminal|/usr/share/landing/run term pi
-    classicube-game|classicube-game|1|window ClassiCube|classicube --singleplayer
-    seven-kingdoms|seven-kingdoms|44|window Seven|seven-kingdoms -win
-    lantern-drift|lantern-drift|15|page|lantern-drift
-    xonotic-game|xonotic-game|900|page|xonotic
-    zero-ad-game|zero-ad-game|1801|page|zero-ad
-    voxel-flyover|voxel-flyover|16|page|voxel-flyover
-    truck-town|truck-town|23|page|truck-town
-    dodge-the-creeps|dodge-the-creeps|17|page|dodge-the-creeps
-    airtime-godot|airtime-godot|15|page|airtime-godot
-    ladybird|ladybird-whitney whitney-fonts|66|window Ladybird|ladybird file:///usr/share/landing/tour/index.html
-    netsurf|netsurf xorg-server xdotool|14|window Xsdl|/usr/share/landing/run x netsurf-gtk
-    nvim|nvim|9|window terminal|/usr/share/landing/run term nvim
-    emacs-gtk|emacs-gtk xorg-server xdotool|79|window Xsdl|/usr/share/landing/run x emacs-gtk
-    mousepad|mousepad xorg-server xdotool|13|window Xsdl|/usr/share/landing/run x mousepad
-    geany|geany xorg-server xdotool|14|window Xsdl|/usr/share/landing/run x geany
-    tmux|tmux|1|window terminal|/usr/share/landing/run term tmux
-    python|python|45|window terminal|/usr/share/landing/run term python3
-    cyndi|cyndi|74|window cyndi|cyndi
-    go|go|72|window terminal|/usr/share/landing/run term slop
-    mojo|mojo|50|window terminal|/usr/share/landing/run term slop
-    rust|rust|90|window terminal|/usr/share/landing/run term slop
-    zig-llvm|zig-llvm|112|window terminal|/usr/share/landing/run term slop
-    lean|lean|768|window terminal|/usr/share/landing/run term slop
-    ocaml|ocaml|61|window terminal|/usr/share/landing/run term ocaml
-    godot-editor|godot-editor|58|page|godot-editor
-    blender|blender|123|page|blender
-    photocraft|photocraft|54|page|/usr/share/landing/run images
-    mtpaint|mtpaint xorg-server xdotool|13|window Xsdl|/usr/share/landing/run x mtpaint
-    gpicview|gpicview xorg-server xdotool|13|window Xsdl|/usr/share/landing/run x gpicview
-    gridcraft|gridcraft|26|page|/usr/share/landing/run sheets
-    wordcraft|wordcraft|43|page|/usr/share/landing/run writer
-    deckcraft|deckcraft|29|page|/usr/share/landing/run slides
-    evince|evince xorg-server xdotool|17|window Xsdl|/usr/share/landing/run x evince
-    galculator|galculator xorg-server xdotool|13|window Xsdl|/usr/share/landing/run x galculator
-    system-monitor|system-monitor|1|window System|system-monitor
-    donna|donna xorg-server xdotool|17|window Xsdl|/usr/share/landing/run x donna run default
-    pcmanfm|pcmanfm xorg-server xdotool|13|window Xsdl|/usr/share/landing/run x pcmanfm /home/dolly
-# What a tile runs, by name. An installed package's variables reach it (amy env); a document is
-# made the first time, by the application's own command line.
-FILE /usr/share/landing/run
-    #!/bin/slop
-    eval "$(amy env)"
-    cd /home/dolly
-    mkdir -p Documents Pictures /tmp/landing
-    case "$1" in
-      shell) export SHELL=/usr/share/landing/shell; exec terminal ;;
-      term)
-        # A terminal whose program is the command, the shell's variables its own.
-        shift
-        printf '#!/bin/slop\neval "$(amy env)"\ncd /home/dolly\nexport SHELL=/bin/slop\nexec %s\n' "$*" > /tmp/landing/term.$$
-        export SHELL=/tmp/landing/term.$$
-        exec terminal ;;
-      x)
-        # An X server in a window of cher's, the command its one client: with no window manager
-        # there, its first window is made the screen's size; the server ends with the command. The
-        # screen in the window's pixels, GTK drawn at the screen's scale (a phone's 2 or 3).
-        shift
-        export GDK_SCALE=${LANDING_SCALE:-1}
-        display=1
-        while test -e /tmp/.X11-unix/X$display; do display=$((display + 1)); done
-        Xsdl :$display -screen ${LANDING_SIZE:-1024x700} -nolock -dumbSched -s 0 2> /tmp/landing/x$display.log &
-        server=$!
-        tries=0
-        until test -e /tmp/.X11-unix/X$display; do
-          tries=$((tries + 1))
-          if test $tries = 400; then echo "the X server did not start: $(tail -n 1 /tmp/landing/x$display.log)"; kill $server; exit 1; fi
-          sleep 0.05
-        done
-        export DISPLAY=:$display
-        "$@" &
-        client=$!
-        xdotool search --sync --onlyvisible --class . windowmove %@ 0 0 windowsize %@ 100% 100% > /dev/null 2>&1 &
-        sizer=$!
-        wait $client
-        status=$?
-        # Its window closed ends the server, and the client with it: no error of the client's.
-        if kill -0 $server 2> /dev/null; then kill $server; else status=0; fi
-        kill $sizer 2> /dev/null
-        exit $status ;;
-      sheets)
-        test -e Documents/sales.xlsx || gridcraft-cli run --sample sales --out Documents/sales.xlsx --quiet
-        exec gridcraft Documents/sales.xlsx ;;
-      writer)
-        test -e Documents/handbook.docx || wordcraft-cli run --template sample --save Documents/handbook.docx
-        exec wordcraft Documents/handbook.docx ;;
-      slides)
-        test -e Documents/aurora.pptx || deckcraft-cli run --sample --save Documents/aurora.pptx
-        exec deckcraft Documents/aurora.pptx ;;
-      images)
-        test -e Pictures/great-wave.jpg || cp /usr/share/photocraft/pictures/great-wave.jpg Pictures/
-        exec photocraft Pictures/great-wave.jpg ;;
-    esac
-FILE /usr/share/landing/shell
-    #!/bin/slop
-    printf 'A shell, in this page. Things to try:\n\n'
-    printf '  ls /usr/bin          the programs here now\n'
-    printf '  amy list             what can be added\n'
-    printf '  amy install tree     add one, then: tree /usr/share/landing\n'
-    printf '  cat /proc/memory     where the memory goes\n'
-    printf '  nena                 the bridges to the browser, and which are on\n\n'
-    cd /home/dolly
-    export SHELL=/bin/slop
-    exec /bin/slop
+    pi-gpui | Pi GPUI
+    padu | Padu
 # cher's keys for the landing (demos/landing/keys), which the landing's recipe copies to cher's place.
 FILE /usr/share/landing/keys
 # What Ladybird opens at: the system described from inside it, its links the page's (href).
 FILE /usr/share/landing/tour/index.html
 FILE /usr/share/man/cat1/home.1
     home: the landing's screen of tiles: /usr/share/landing/first and amy's categories
-    (/usr/share/amy-categories), each run as /usr/share/landing/apps says (the recipe's comment
+    (/usr/share/amy-categories), each run as /usr/share/cher/apps says (the recipe's comment
     says how a line reads). A tap, a click or Enter opens a tile: the packages the session lacks
     are fetched first by amy, then the tile's command runs, a window of cher's or a program that
     takes the page. Its last tiles are the page's links (href).
-FILE /usr/share/man/cat1/tabs.1
-    tabs: cher's bar with a tab for each window cher lists (/tmp/cher/state), home's first, each
-    named as its tile in /tmp/landing/tabs ("SINCE WORKSPACE TITLE NAME" a line) or else by its
-    title; a press on a tab shows its window. What a press does where is in /tmp/landing/bar.
 FILE /usr/share/man/cat1/href.1
     href [NAME]: the links out of the page (href@0). Without NAME, the page's list: each name, a
     tab and its text. With NAME, the page offers that link in its own words; a click there opens

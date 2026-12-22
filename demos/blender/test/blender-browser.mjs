@@ -4,10 +4,10 @@
 // the cube at the frame's centre with the background at its corner; NumPy, and
 // the glTF add-on exporting the cube rising and importing it back, risen at
 // the last frame; and the bundled add-ons that load.
-// Usage: node demos/blender/test/blender-browser.mjs [chromium|firefox ...]
+// In Chrome alone: blender-gpu-browser.mjs runs Blender in both browsers.
+// Usage: node demos/blender/test/blender-browser.mjs
 import { demoTest, writeCommand } from "../../browser.mjs";
 
-const browsers = process.argv.length > 2 ? process.argv.slice(2) : ["chromium", "firefox"];
 const scene = `import bpy
 assert [o.name for o in bpy.data.objects] == ["Camera", "Cube", "Light"]
 bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, location=(3, 0, 0))
@@ -52,18 +52,16 @@ for module in addon_utils.modules():
         failed.append(module.__name__)
 print("add-ons failing:", " ".join(sorted(failed)))`;
 
-for (const browser of browsers) {
-  await demoTest("blender", { image: "default", timeout: 900_000, browser }, async ({ open }) => {
-    const { run } = await open();
-    await run("amy install blender");
-    await run("blender --version | grep -q '^Blender 5.3.1'");
-    await run(`mkdir /tmp/blender-test && cd /tmp/blender-test && ${writeCommand("scene.py", scene)} && ` +
-      "blender -b --python-exit-code 1 --python scene.py | grep -q '^scene ok'");
-    await run(`cd /tmp/blender-test && ${writeCommand("render.py", render)} && ` +
-      "blender -b --python-exit-code 1 --python render.py | grep -q '^render ok'");
-    await run(`cd /tmp/blender-test && ${writeCommand("gltf.py", gltf)} && ` +
-      "blender -b --python-exit-code 1 --python gltf.py | grep -q '^gltf ok'");
-    await run(`cd /tmp/blender-test && ${writeCommand("addons.py", addons)} && ` +
-      "blender -b --factory-startup --python addons.py | grep -qx 'add-ons failing: '");
-  });
-}
+await demoTest("blender", { image: "default", timeout: 900_000 }, async ({ open }) => {
+  const { run } = await open();
+  await run("amy install blender");
+  await run("blender --version | grep -q '^Blender 5.3.1'");
+  await run(`mkdir /tmp/blender-test && cd /tmp/blender-test && ${writeCommand("scene.py", scene)} && ` +
+    "blender -b --python-exit-code 1 --python scene.py | grep -q '^scene ok'");
+  await run(`cd /tmp/blender-test && ${writeCommand("render.py", render)} && ` +
+    "blender -b --python-exit-code 1 --python render.py | grep -q '^render ok'");
+  await run(`cd /tmp/blender-test && ${writeCommand("gltf.py", gltf)} && ` +
+    "blender -b --python-exit-code 1 --python gltf.py | grep -q '^gltf ok'");
+  await run(`cd /tmp/blender-test && ${writeCommand("addons.py", addons)} && ` +
+    "blender -b --factory-startup --python addons.py | grep -qx 'add-ons failing: '");
+});

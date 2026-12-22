@@ -1,0 +1,32 @@
+DOLLY 8
+TOOLCHAIN padu-deps
+REQUIRES HOST display@0
+REQUIRES HOST dso@0
+REQUIRES HOST http@0
+REQUIRES HOST input@0
+REQUIRES HOST runtime@0
+REQUIRES HOST threads@0
+
+# A build stage: Rust with the crates Padu depends on compiled by Padu's own Cargo command, its crates
+# and its GPUI platform being empty here (prepare-padu-sources.py). The padu package puts those in place
+# and compiles them alone.
+FROM /demos/rust/Dollyfile-rust-build b6b4c653446f9f4e79ff0f45e96019ad7cea409c5dc57f1cc7ee9a4dd0849faf
+REQUIRES TOOL cargo
+REQUIRES TOOL cat
+REQUIRES TOOL cc
+REQUIRES TOOL gzip
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+
+SOURCE /dist/static/padu/deps-00.part c085cc70f20a3b69f23247cccc2c9d4beee1e9751086a4913044ea68ab7f5fa2 /tmp/padu-deps-00.part
+SOURCE /dist/static/padu/deps-01.part ee345dffa086310f3561d39729de2b5e3838eed5f86e7f01a18d96e02cacc17d /tmp/padu-deps-01.part
+SOURCE /dist/static/padu/deps-02.part c439c33f0e7c5c6663dca00ed2f751098e3fa1821fa46906cc84d8d7f4e6fa04 /tmp/padu-deps-02.part
+SLOP cat /tmp/padu-deps-00.part /tmp/padu-deps-01.part /tmp/padu-deps-02.part | gzip -dc - | tar -xf - -C /
+SLOP rm /tmp/padu-deps-00.part /tmp/padu-deps-01.part /tmp/padu-deps-02.part
+SLOP CWD /opt/padu/padu cargo build -j 4 --offline --keep-going -p padu -p padu-daemon --bin padu --bin padu-daemon --target-dir /opt/padu/build
+# The archives' files are all of one time, so Cargo could not tell a stub's crate from the real one.
+SLOP CWD /opt/padu/padu cargo clean --offline -p padu -p padu-client -p padu-core -p padu-daemon -p padu-mcp -p padu-prompts -p padu-protocol -p bezel-gpui-platform -p gpui-whitney --target-dir /opt/padu/build
+EXPORTS FOLDER padu-deps /opt/padu
+EXPORTS FOLDER padu-licences /usr/share/licenses/padu
+
+ENTRY /bin/foreground -i /bin/slop

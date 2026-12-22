@@ -142,7 +142,7 @@ await browserTest("threads", { image: "system", server: { fixtures, sourceOverri
 });
 
 // An image that does not declare threads@0 refuses a thread executable.
-await browserTest("threads refusal", { image: "system", server: { fixtures, sourceOverrides } }, async ({ server, open }) => {
+await browserTest("threads refusal", { image: "system", browsers: ["chromium"], server: { fixtures, sourceOverrides } }, async ({ server, open }) => {
   const policy = { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] };
   const denied = await open({ policy, ...unthreadedImage });
   sourceOverrides.set(probe, valid);

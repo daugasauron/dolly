@@ -1,0 +1,1041 @@
+diff -ruN a/Cargo.lock b/Cargo.lock
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -6731,14 +6731,6 @@
+ checksum = "bec9e4a500ca8864c5b47b8b482a73d62e4237670e5b5f1d6b9e3cae50f28f2b"
+ 
+ [[package]]
+-name = "xim-ctext"
+-version = "0.3.0"
+-source = "git+https://github.com/zed-industries/xim-rs?rev=16f35a2c881b815a2b6cdfd6687988e84f8447d8#16f35a2c881b815a2b6cdfd6687988e84f8447d8"
+-dependencies = [
+- "encoding_rs",
+-]
+-
+-[[package]]
+ name = "xim-parser"
+ version = "0.2.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+@@ -6994,7 +6986,6 @@
+  "hashbrown 0.14.5",
+  "log",
+  "x11rb",
+- "xim-ctext",
+  "xim-parser",
+ ]
+ 
+diff -ruN a/Cargo.toml b/Cargo.toml
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -67,9 +67,3 @@
+ 
+ [profile.dev.package."*"]
+ opt-level = 3
+-
+-# gpui 0.2.2 pulls xim-ctext 0.3.0 from crates.io, which can't decode the
+-# GB2312 and EUC-KR text ibus sends over XIM, and zed-xim panics on it. Zed
+-# builds against the fixed decoder in its own xim-rs fork; use the same one.
+-[patch.crates-io]
+-xim-ctext = { git = "https://github.com/zed-industries/xim-rs", rev = "16f35a2c881b815a2b6cdfd6687988e84f8447d8" }
+diff -ruN a/src/chat/log_viewer.rs b/src/chat/log_viewer.rs
+--- a/src/chat/log_viewer.rs
++++ b/src/chat/log_viewer.rs
+@@ -354,7 +354,7 @@
+                                         .color(Color::Error)
+                                         .into_any_element(),
+                                 })
+-                                .child(Label::new(name.clone()).weight(FontWeight::MEDIUM))
++                                .child(Label::new(tool_label(name)).weight(FontWeight::MEDIUM))
+                                 .child(
+                                     div().flex_1().min_w(px(0.)).child(
+                                         Label::new(attachments::display_text(detail))
+diff -ruN a/src/chat.rs b/src/chat.rs
+--- a/src/chat.rs
++++ b/src/chat.rs
+@@ -102,6 +102,7 @@
+ const ROW_GROUP: &str = "chat-row";
+ const TOOL_OUTPUT_PREVIEW_LINES: usize = 12;
+ const TOOL_OUTPUT_PREVIEW_CHARS: usize = 2_000;
++const TOOL_ARGUMENTS_CHARS: usize = 20_000;
+ 
+ pub fn bind_keys(cx: &mut App) {
+     cx.bind_keys([
+@@ -405,6 +406,8 @@
+     Tool {
+         name: String,
+         detail: String,
++        /// Every argument, for the open row; empty when `detail` says it all.
++        arguments: String,
+         status: ToolStatus,
+         output: String,
+         /// Images the tool returned (e.g. `read` on a picture).
+@@ -532,6 +535,8 @@
+     loading_history: bool,
+     /// A prompt was sent and pi has not started (or rejected) it yet.
+     pending_prompt: bool,
++    /// pi has said something: it is up.
++    answered: bool,
+     /// Set when rows were replaced wholesale; the list must be reset, not spliced.
+     needs_list_reset: bool,
+     /// The history from `get_messages` is in `rows`.
+@@ -768,6 +773,7 @@
+             stats_notice: false,
+             _usage_tick: Task::ready(()),
+             pending_prompt: false,
++            answered: false,
+             needs_list_reset: false,
+             history_loaded: false,
+             reveal: None,
+@@ -1304,6 +1310,7 @@
+         for message in batch {
+             match message {
+                 JsonlMessage::Record(record) => {
++                    self.answered = true;
+                     settled |= record["type"] == "agent_settled";
+                     self.apply_record(&record, &mut changed, cx);
+                 }
+@@ -1406,6 +1413,7 @@
+                 self.rows.push(Row::Tool {
+                     name,
+                     detail,
++                    arguments: tool_arguments(&record["args"]),
+                     status: ToolStatus::Running,
+                     output: String::new(),
+                     images: Vec::new(),
+@@ -2692,8 +2700,16 @@
+ 
+     fn toggle_tool(&mut self, row: usize, cx: &mut Context<Self>) {
+         let default = details_expanded(cx);
+-        if let Some(Row::Tool { expanded, .. }) = self.rows.get_mut(row) {
+-            *expanded = Some(!expanded.unwrap_or(default));
++        if let Some(Row::Tool {
++            expanded,
++            status,
++            output,
++            images,
++            ..
++        }) = self.rows.get_mut(row)
++        {
++            let running = *status == ToolStatus::Running;
++            *expanded = Some(!tool_open(*expanded, default, running, output, images));
+             self.list_state.splice(row..row + 1, 1);
+             cx.notify();
+         }
+@@ -2975,8 +2991,16 @@
+         }
+     }
+ 
++    /// pi's process runs and has not said anything yet.
++    pub fn starting(&self) -> bool {
++        !self.answered && matches!(self.connection, Connection::Ready(_))
++    }
++
+     /// What pi is doing right now, shown above the composer.
+     fn activity(&self) -> Option<String> {
++        if self.starting() {
++            return Some(t!("plugin-starting", title = "pi"));
++        }
+         if self.forking.is_some() {
+             return Some(t!("chat-status-forking"));
+         }
+@@ -3004,7 +3028,7 @@
+             _ => None,
+         });
+         if let Some(name) = running_tool {
+-            return Some(t!("chat-status-running", tool = name));
++            return Some(t!("chat-status-running", tool = tool_label(&name)));
+         }
+         let streaming = self.active_assistant.and_then(|index| self.rows.get(index));
+         Some(match streaming {
+@@ -3030,7 +3054,12 @@
+     pub fn status(&self) -> ChatStatus {
+         match &self.connection {
+             Connection::Failed(_) | Connection::Exited(_) => ChatStatus::Stopped,
+-            Connection::Ready(_) if self.running || self.pending_prompt || self.loading_history => {
++            Connection::Ready(_)
++                if self.running
++                    || self.pending_prompt
++                    || self.loading_history
++                    || self.starting() =>
++            {
+                 ChatStatus::Busy
+             }
+             Connection::Ready(_) => ChatStatus::Ready,
+@@ -3254,6 +3283,7 @@
+             Row::Tool {
+                 name,
+                 detail,
++                arguments,
+                 status,
+                 output,
+                 images,
+@@ -3267,11 +3297,12 @@
+                     .as_ref()
+                     .map(|call_id| self.render_plugin_view(call_id, name, cx));
+                 let plugin_prompt = self.render_plugin_prompt(index, window, cx);
+-                let has_details = !output.is_empty() || !images.is_empty();
++                let has_details = !output.is_empty() || !images.is_empty() || !arguments.is_empty();
+                 let running = *status == ToolStatus::Running;
+-                // Output streams in open, unless the user closed this row.
+-                let open = expanded.unwrap_or(default_open || (running && !output.is_empty()))
+-                    && has_details;
++                let open = tool_open(*expanded, default_open, running, output, images);
++                // A row that opened by itself shows what came back alone.
++                let show_arguments = !arguments.is_empty() && expanded.unwrap_or(default_open);
++                let open = open && has_details;
+                 let timing = match (running, log.started, log.duration_ms) {
+                     (true, Some(started), _) => Some(format!("{} s", started.elapsed().as_secs())),
+                     (false, _, Some(ms)) => Some(format_duration(ms)),
+@@ -3324,7 +3355,7 @@
+                                     .color(Color::Muted),
+                             )
+                             .child(
+-                                Label::new(name.clone())
++                                Label::new(tool_label(name))
+                                     .size(LabelSize::Small)
+                                     .weight(FontWeight::MEDIUM),
+                             )
+@@ -3367,17 +3398,33 @@
+                                 .py(px(6.))
+                                 .border_t_1()
+                                 .border_color(colors.border_variant)
+-                                .child(
+-                                    SelectableText::new(
+-                                        key("output"),
+-                                        SharedString::from(output.clone()),
+-                                        &self.selection,
++                                .when(show_arguments, |this| {
++                                    this.child(
++                                        div().pb(px(6.)).child(
++                                            SelectableText::new(
++                                                key("arguments"),
++                                                SharedString::from(arguments.clone()),
++                                                &self.selection,
++                                            )
++                                            .size(LabelSize::XSmall)
++                                            .color(Color::Placeholder)
++                                            .monospace(),
++                                        ),
+                                     )
+-                                    .spans(spans)
+-                                    .size(LabelSize::XSmall)
+-                                    .color(base_color)
+-                                    .monospace(),
+-                                )
++                                })
++                                .when(!output.is_empty(), |this| {
++                                    this.child(
++                                        SelectableText::new(
++                                            key("output"),
++                                            SharedString::from(output.clone()),
++                                            &self.selection,
++                                        )
++                                        .spans(spans)
++                                        .size(LabelSize::XSmall)
++                                        .color(base_color)
++                                        .monospace(),
++                                    )
++                                })
+                                 .when(!images.is_empty(), |this| {
+                                     this.child(
+                                         div().pt(px(6.)).child(thumbnails(index, images, &colors)),
+@@ -4202,6 +4249,39 @@
+     }
+ }
+ 
++impl ChatView {
++    /// The words and requests of `welcome.json`.
++    fn render_welcome(&self, cx: &mut Context<Self>) -> gpui::Div {
++        let colors = cx.theme().colors.clone();
++        let Some(welcome) = crate::welcome::get() else {
++            return v_flex();
++        };
++        let examples = welcome.examples.iter().enumerate().map(|(index, example)| {
++            div()
++                .id(("welcome-example", index))
++                .px(px(12.))
++                .py(px(8.))
++                .border_1()
++                .border_color(colors.border)
++                .cursor_pointer()
++                .hover(|style| style.bg(colors.element_hover))
++                .on_click(cx.listener(move |this, _, window, cx| {
++                    this.composer
++                        .update(cx, |composer, cx| composer.set_text(example.as_str(), cx));
++                    window.focus(&this.composer_focus_handle(cx));
++                }))
++                .child(Label::new(example.as_str()))
++        });
++        v_flex()
++            .w_full()
++            .max_w(px(560.))
++            .px(px(20.))
++            .gap(px(8.))
++            .child(div().pb(px(8.)).child(Label::new(welcome.text.as_str())))
++            .children(examples)
++    }
++}
++
+ impl Render for ChatView {
+     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+         if let Some((item_ix, share)) = self.reveal_within.take() {
+@@ -4229,7 +4309,12 @@
+                     .items_center()
+                     .gap(px(10.))
+                     .child(Spinner::new().size(IconSize::Large).color(Color::Muted))
+-                    .child(LoadingLabel::new(t!("chat-loading-session-history"))),
++                    .child(LoadingLabel::new(if self.starting() {
++                        t!("plugin-starting", title = "pi")
++                    } else {
++                        t!("chat-loading-session-history")
++                    })),
++                Connection::Ready(_) if crate::welcome::get().is_some() => self.render_welcome(cx),
+                 Connection::Ready(_) => v_flex()
+                     .items_center()
+                     .gap(px(8.))
+@@ -4283,6 +4368,7 @@
+ 
+         // Spinners and loading labels only move while pi is busy.
+         let animating = self.running
++            || self.starting()
+             || self.pending_prompt
+             || self.loading_history
+             || self.switching_model
+@@ -4484,6 +4570,7 @@
+                         ),
+                         name,
+                         detail: tool_detail(&block["arguments"]),
++                        arguments: tool_arguments(&block["arguments"]),
+                         status: ToolStatus::Running,
+                         output: String::new(),
+                         images: Vec::new(),
+@@ -4541,6 +4628,7 @@
+                 rows.push(Row::Tool {
+                     name: "bash (manual)".to_string(),
+                     detail: tool_detail(&json!({ "command": message["command"] })),
++                    arguments: tool_arguments(&json!({ "command": message["command"] })),
+                     status: if message["exitCode"].as_i64() == Some(0) {
+                         ToolStatus::Done
+                     } else {
+@@ -4707,8 +4795,8 @@
+                 })
+                 .child(
+                     gpui::img(picture.source())
+-                        .max_w(px(320.))
+-                        .max_h(px(200.))
++                        .max_w(gpui::relative(1.))
++                        .max_h(px(420.))
+                         .object_fit(gpui::ObjectFit::Contain),
+                 )
+         }))
+@@ -4918,8 +5006,27 @@
+     Vec::new()
+ }
+ 
++/// The user's choice; without one, output streams in open, and so does a
++/// result with a picture, which is there to be seen.
++fn tool_open(
++    expanded: Option<bool>,
++    default: bool,
++    running: bool,
++    output: &str,
++    images: &[Picture],
++) -> bool {
++    expanded.unwrap_or(default || !images.is_empty() || (running && !output.is_empty()))
++}
++
++/// A tool's name in words. Pi's RPC mode does not pass on the tool's label.
++fn tool_label(name: &str) -> String {
++    let words: Vec<&str> = name.split('_').filter(|word| !word.is_empty()).collect();
++    words.join(" ")
++}
++
++/// The one argument that says most, or nothing.
+ fn tool_detail(args: &Value) -> String {
+-    const PREFERRED_KEYS: [&str; 7] = [
++    const PREFERRED_KEYS: [&str; 11] = [
+         "command",
+         "path",
+         "file_path",
+@@ -4927,19 +5034,39 @@
+         "query",
+         "url",
+         "task",
++        "program",
++        "title",
++        "question",
++        "name",
+     ];
+     let detail = PREFERRED_KEYS
+         .iter()
+         .find_map(|key| args[*key].as_str())
+-        .map(|value| value.lines().next().unwrap_or_default().to_string())
+-        .unwrap_or_else(|| {
+-            if args.is_null() {
+-                String::new()
+-            } else {
+-                args.to_string()
+-            }
+-        });
+-    truncate_chars(&detail, 160)
++        .and_then(|value| value.lines().next())
++        .unwrap_or_default();
++    truncate_chars(detail, 160)
++}
++
++/// Every argument as `name: value`, or nothing when `tool_detail` has it all.
++fn tool_arguments(args: &Value) -> String {
++    let Some(arguments) = args.as_object() else {
++        return String::new();
++    };
++    let detail = tool_detail(args);
++    if arguments
++        .values()
++        .all(|value| value.as_str() == Some(&detail))
++    {
++        return String::new();
++    }
++    let lines: Vec<String> = arguments
++        .iter()
++        .map(|(name, value)| match value.as_str() {
++            Some(text) => format!("{name}: {text}"),
++            None => format!("{name}: {value}"),
++        })
++        .collect();
++    truncate_chars(&lines.join("\n"), TOOL_ARGUMENTS_CHARS)
+ }
+ 
+ fn preview_lines(text: &str) -> String {
+@@ -5232,6 +5359,16 @@
+     }
+ 
+     #[test]
++    fn tool_rows_say_it_in_words() {
++        assert_eq!(tool_label("use_window"), "use window");
++        let args = json!({ "id": "3", "steps": [{ "text": "milk" }] });
++        assert_eq!(tool_detail(&args), "");
++        assert_eq!(tool_arguments(&args), "id: 3\nsteps: [{\"text\":\"milk\"}]");
++        assert_eq!(tool_arguments(&json!({ "command": "ls" })), "");
++        assert_eq!(tool_arguments(&json!({})), "");
++    }
++
++    #[test]
+     fn tool_outputs_detect_languages_and_edit_diffs() {
+         assert_eq!(tool_output_language("src/chat.rs"), Some("rs"));
+         assert_eq!(tool_output_language("src/chat.rs:10-40"), Some("rs"));
+diff -ruN a/src/hub/add_project.rs b/src/hub/add_project.rs
+--- a/src/hub/add_project.rs
++++ b/src/hub/add_project.rs
+@@ -0,0 +1,192 @@
++//! Adding a project by typing its folder: Dolly has no file dialog. The folders that start with
++//! what is typed are listed under the field; Tab takes the marked one, Enter adds the project.
++
++use std::path::{Path, PathBuf};
++
++use gpui::{
++    AnyElement, ClickEvent, Context, Entity, Focusable, KeyBinding, SharedString, Subscription,
++    Window, actions, div, px,
++};
++
++use super::{CancelRename, HubView};
++use crate::text_input::{Down, TextInput, Up};
++use crate::ui::prelude::*;
++
++actions!(add_project, [Complete]);
++
++const CONTEXT: &str = "AddProject";
++const MAX_FOLDERS: usize = 8;
++
++pub(super) struct AddProject {
++    input: Entity<TextInput>,
++    folders: Vec<PathBuf>,
++    marked: usize,
++    _typed: Subscription,
++}
++
++pub(super) fn bind_keys(cx: &mut gpui::App) {
++    cx.bind_keys([
++        KeyBinding::new("tab", Complete, Some(CONTEXT)),
++        KeyBinding::new("escape", CancelRename, Some(CONTEXT)),
++    ]);
++}
++
++/// What is typed as a path; `~` is the home folder.
++fn typed_path(text: &str) -> PathBuf {
++    let text = text.trim();
++    let home = crate::sessions::home_directory();
++    match (text.strip_prefix('~'), home) {
++        (Some(rest), Some(home)) => home.join(rest.trim_start_matches('/')),
++        _ => PathBuf::from(text),
++    }
++}
++
++/// The folders whose path starts with what is typed, by name; hidden ones once a dot is typed.
++fn folders_from(text: &str) -> Vec<PathBuf> {
++    let path = typed_path(text);
++    let (parent, start) = if text.ends_with('/') {
++        (path.as_path(), "".into())
++    } else {
++        let name = path.file_name().unwrap_or_default().to_string_lossy();
++        (path.parent().unwrap_or(Path::new("/")), name)
++    };
++    let Ok(entries) = std::fs::read_dir(parent) else {
++        return Vec::new();
++    };
++    let mut found: Vec<PathBuf> = entries
++        .flatten()
++        .filter(|entry| {
++            let name = entry.file_name();
++            let name = name.to_string_lossy();
++            name.starts_with(&*start) && (start.starts_with('.') || !name.starts_with('.'))
++        })
++        .map(|entry| entry.path())
++        .filter(|path| path.is_dir())
++        .collect();
++    found.sort();
++    found.truncate(MAX_FOLDERS);
++    found
++}
++
++impl HubView {
++    pub(super) fn ask_for_project(&mut self, window: &mut Window, cx: &mut Context<Self>) {
++        let start = std::env::current_dir()
++            .map(|folder| format!("{}/", folder.display().to_string().trim_end_matches('/')))
++            .unwrap_or_else(|_| "/".into());
++        let input = cx.new(|cx| {
++            let mut input = TextInput::single_line(t!("hub-add-project"), cx);
++            // Up and Down move the mark in the list.
++            input.set_vertical_passthrough(true);
++            input.set_text(start.clone(), cx);
++            input
++        });
++        window.focus(&input.read(cx).focus_handle(cx));
++        let typed = cx.observe(&input, |this, input, cx| {
++            if let Some(adding) = &mut this.adding_project {
++                adding.folders = folders_from(&input.read(cx).text());
++                adding.marked = 0;
++                cx.notify();
++            }
++        });
++        self.adding_project = Some(AddProject {
++            input,
++            folders: folders_from(&start),
++            marked: 0,
++            _typed: typed,
++        });
++        cx.notify();
++    }
++
++    fn mark_folder(&mut self, by: isize, cx: &mut Context<Self>) {
++        if let Some(adding) = &mut self.adding_project
++            && !adding.folders.is_empty()
++        {
++            let count = adding.folders.len() as isize;
++            adding.marked = (adding.marked as isize + by).rem_euclid(count) as usize;
++            cx.notify();
++        }
++    }
++
++    fn complete_folder(&mut self, index: Option<usize>, cx: &mut Context<Self>) {
++        let Some(adding) = &self.adding_project else {
++            return;
++        };
++        if let Some(folder) = adding.folders.get(index.unwrap_or(adding.marked)) {
++            let text = format!("{}/", folder.display());
++            adding
++                .input
++                .clone()
++                .update(cx, |input, cx| input.set_text(text, cx));
++        }
++    }
++
++    fn commit_project(&mut self, cx: &mut Context<Self>) {
++        let Some(adding) = &self.adding_project else {
++            return;
++        };
++        let text = adding.input.read(cx).text();
++        match crate::platform::canonical(&typed_path(&text)) {
++            Ok(folder) if folder.is_dir() => {
++                self.adding_project = None;
++                self.focus_active_chat = true;
++                self.notice = None;
++                self.add_workspace(folder, cx);
++                self.save(cx);
++            }
++            _ => {
++                let error = format!("{} is not a folder", text.trim());
++                self.notice = Some((t!("hub-picker-failed", error = error), Color::Warning));
++            }
++        }
++        cx.notify();
++    }
++
++    pub(super) fn render_add_project(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
++        let adding = self.adding_project.as_ref()?;
++        let colors = cx.theme().colors.clone();
++        let folders = adding.folders.iter().enumerate().map(|(index, folder)| {
++            let name = folder.file_name().unwrap_or_default().to_string_lossy();
++            h_flex()
++                .id(("add-project-folder", index))
++                .h(ui_px(24., cx))
++                .px(px(6.))
++                .rounded(px(4.))
++                .cursor_pointer()
++                .when(index == adding.marked, |this| {
++                    this.bg(colors.ghost_element_selected)
++                })
++                .hover(|style| style.bg(colors.ghost_element_hover))
++                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
++                    this.complete_folder(Some(index), cx)
++                }))
++                .child(Label::new(SharedString::from(format!("{name}/"))).size(LabelSize::Small))
++        });
++        Some(
++            v_flex()
++                .id("add-project")
++                .key_context(CONTEXT)
++                .flex_none()
++                .mx(px(6.))
++                .mb(px(6.))
++                .p(px(4.))
++                .gap(px(2.))
++                .rounded(px(6.))
++                .border_1()
++                .border_color(colors.border_focused)
++                .on_action(
++                    cx.listener(|this, _: &crate::chat::Submit, _, cx| this.commit_project(cx)),
++                )
++                .on_action(cx.listener(|this, _: &Complete, _, cx| this.complete_folder(None, cx)))
++                .on_action(cx.listener(|this, _: &Up, _, cx| this.mark_folder(-1, cx)))
++                .on_action(cx.listener(|this, _: &Down, _, cx| this.mark_folder(1, cx)))
++                .on_action(cx.listener(|this, _: &CancelRename, _, cx| {
++                    this.adding_project = None;
++                    this.focus_active_chat = true;
++                    cx.notify();
++                }))
++                .child(div().px(px(2.)).child(adding.input.clone()))
++                .children(folders)
++                .into_any_element(),
++        )
++    }
++}
+diff -ruN a/src/hub.rs b/src/hub.rs
+--- a/src/hub.rs
++++ b/src/hub.rs
+@@ -66,6 +66,7 @@
+     ]
+ );
+ 
++mod add_project;
+ mod login;
+ mod search;
+ mod setups_page;
+@@ -91,6 +92,8 @@
+ const FILE_PANE_MIN_WIDTH: f32 = 260.;
+ const FILE_PANE_MAX_WIDTH: f32 = 1200.;
+ const MAIN_MIN_WIDTH: f32 = 260.;
++/// A window narrower than this, half a laptop's screen or a phone's, starts with no side panels.
++const NARROW_WINDOW: f32 = 760.;
+ const SESSIONS_PER_WORKSPACE: usize = 20;
+ /// How long the first sessions wait for plugin manifests to be read.
+ const PLUGIN_LOAD_PATIENCE: std::time::Duration = std::time::Duration::from_secs(3);
+@@ -125,6 +128,7 @@
+ const TRAFFIC_LIGHT_PADDING: f32 = 84.;
+ 
+ pub fn bind_keys(cx: &mut App) {
++    add_project::bind_keys(cx);
+     cx.bind_keys([
+         KeyBinding::new(
+             &crate::keys::binding("cmd-o"),
+@@ -455,6 +459,11 @@
+     /// opened from the title bar. Holds where it opens.
+     app_menu: Option<Point<Pixels>>,
+     renaming: Option<Renaming>,
++    adding_project: Option<add_project::AddProject>,
++    /// The project and session shown, as the state file has them.
++    saved_conversation: Option<(PathBuf, Option<PathBuf>)>,
++    /// Whether each side panel was open before the window became narrow.
++    docks_when_wide: Option<[bool; 2]>,
+     /// Sessions being renamed through a short-lived pi process.
+     renaming_sessions: HashSet<PathBuf>,
+     /// ⌘ is held: the tabs show ⌘1…⌘9.
+@@ -685,6 +694,9 @@
+             session_menu: None,
+             app_menu: None,
+             renaming: None,
++            adding_project: None,
++            saved_conversation: None,
++            docks_when_wide: None,
+             renaming_sessions: HashSet::new(),
+             command_held: false,
+             sidebar_scroll: ScrollHandle::new(),
+@@ -740,9 +752,29 @@
+             .as_deref()
+             .map(load_hidden_sessions)
+             .unwrap_or_default();
++        // The conversation that was shown when the state was last written, which may be in the
++        // middle of anything: Dolly saves a session at any moment. Another folder asked for wins.
++        let conversation = this
++            .state_path
++            .as_deref()
++            .and_then(load_conversation)
++            .filter(|(project, _)| {
++                initial_workspace.as_ref().is_none_or(|asked| asked == project) && project.is_dir()
++            });
++        let (initial_workspace, initial_session) = match conversation {
++            Some((project, session)) => (Some(project), session),
++            None => (initial_workspace, None),
++        };
++        // The folder the app was started in is the first project of one that has none.
++        let initial_workspace = initial_workspace.or_else(|| {
++            this.workspaces
++                .is_empty()
++                .then(std::env::current_dir)
++                .and_then(Result::ok)
++        });
+         if let Some(path) = initial_workspace {
+             this.add_workspace(path.clone(), cx);
+-            this.pending_open = Some((path, None));
++            this.pending_open = Some((path, initial_session));
+             this.save(cx);
+         }
+         this.publish_projects(cx);
+@@ -1321,47 +1353,13 @@
+         self.load_sessions(&path, cx);
+     }
+ 
+-    fn prompt_add_workspace(&mut self, _: &AddWorkspace, _: &mut Window, cx: &mut Context<Self>) {
+-        // On macOS our own picker reuses one panel; gpui's builds a new one each
+-        // time and blocks the main thread while doing it.
+-        #[cfg(target_os = "macos")]
+-        let picker = platform::pick_folders(t!("hub-add"));
+-        #[cfg(not(target_os = "macos"))]
+-        let picker = {
+-            let paths = cx.prompt_for_paths(gpui::PathPromptOptions {
+-                files: false,
+-                directories: true,
+-                multiple: true,
+-                prompt: Some(t!("hub-add").into()),
+-            });
+-            async move {
+-                match paths.await {
+-                    Ok(Ok(paths)) => Ok(paths),
+-                    Ok(Err(error)) => Err(error.to_string()),
+-                    Err(_) => Ok(None),
+-                }
+-            }
+-        };
+-        self._prompt_task = cx.spawn(async move |this, cx| {
+-            let selection = picker.await;
+-            this.update(cx, |this, cx| {
+-                match selection {
+-                    Ok(Some(paths)) => {
+-                        for path in paths {
+-                            this.add_workspace(path, cx);
+-                        }
+-                        this.save(cx);
+-                    }
+-                    Ok(None) => {}
+-                    Err(error) => {
+-                        this.notice =
+-                            Some((t!("hub-picker-failed", error = error), Color::Warning));
+-                    }
+-                }
+-                cx.notify();
+-            })
+-            .ok();
+-        });
++    fn prompt_add_workspace(
++        &mut self,
++        _: &AddWorkspace,
++        window: &mut Window,
++        cx: &mut Context<Self>,
++    ) {
++        self.ask_for_project(window, cx);
+     }
+ 
+     fn remove_workspace(&mut self, workspace: &Path, cx: &mut Context<Self>) {
+@@ -2271,6 +2269,10 @@
+             "docks": self.docks.to_json(),
+             "filePaneWidth": self.file_pane_width,
+             "hiddenSessions": self.hidden_sessions.iter().collect::<Vec<_>>(),
++            "conversation": self.saved_conversation.as_ref().map(|(project, session)| json!({
++                "project": project,
++                "session": session,
++            })),
+             "workspaces": self.workspaces.iter().map(|entry| json!({
+                 "path": entry.path,
+                 "expanded": entry.expanded,
+@@ -2290,6 +2292,24 @@
+         });
+     }
+ 
++    /// Writes which conversation is shown once that changes: a new session's file is known only
++    /// after pi names it.
++    fn save_conversation(&mut self, cx: &mut Context<Self>) {
++        let Some(shown) = self.active_chat.as_ref().map(|chat| {
++            let chat = chat.read(cx);
++            (
++                chat.workspace().to_path_buf(),
++                chat.session_file().map(Path::to_path_buf),
++            )
++        }) else {
++            return;
++        };
++        if self.saved_conversation.as_ref() != Some(&shown) {
++            self.saved_conversation = Some(shown);
++            self.save(cx);
++        }
++    }
++
+     /// Spinners in the sidebar. A running active chat already re-renders the
+     /// hub (notifying a view also dirties its ancestors), so it does not count.
+     fn sidebar_is_animating(&self, cx: &App) -> bool {
+@@ -2344,6 +2364,7 @@
+             ));
+         v_flex()
+             .size_full()
++            .children(self.render_add_project(cx))
+             .child(projects)
+             .child(self.render_installation_status(cx))
+             .into_any_element()
+@@ -3166,6 +3187,21 @@
+         cx.notify();
+     }
+ 
++    /// A narrow window has no room beside the chat: its side panels close, and open again as they
++    /// were once it is wide.
++    fn fit_docks(&mut self, width: f32) {
++        let open = [self.docks.left.open, self.docks.right.open];
++        if (width < NARROW_WINDOW) == self.docks_when_wide.is_some() {
++            return;
++        }
++        let (now, before) = match self.docks_when_wide {
++            Some(before) => (before, None),
++            None => ([false; 2], Some(open)),
++        };
++        [self.docks.left.open, self.docks.right.open] = now;
++        self.docks_when_wide = before;
++    }
++
+     fn set_dock_open(&mut self, side: DockSide, open: bool, cx: &mut Context<Self>) {
+         let dock = self.docks.dock_mut(side);
+         if dock.panels.is_empty() || dock.open == open {
+@@ -4144,6 +4180,8 @@
+                     .child(Spinner::new().size(IconSize::XSmall))
+                     .child(LoadingLabel::new(t!("setup-checking-pi")).size(LabelSize::Small)),
+             ),
++            // A workspace with its own welcome does not name its parts.
++            InstallationState::Ready(_) if crate::welcome::get().is_some() => footer,
+             InstallationState::Ready(installation) => {
+                 let untested = installation.is_untested();
+                 let buttons = self.render_update_buttons(cx);
+@@ -6086,6 +6124,8 @@
+     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+         let corners = crate::window_frame::content_corners(window);
+         let viewport_width = f32::from(window.viewport_size().width);
++        self.fit_docks(viewport_width);
++        self.save_conversation(cx);
+         if let Some(provider) = self.pending_login.take() {
+             self.show_providers(provider, window, cx);
+         }
+@@ -6513,6 +6553,18 @@
+         .collect()
+ }
+ 
++/// The project and the session shown when the state was written; no session once its file is gone,
++/// or was never written, as pi writes none before the first message.
++fn load_conversation(path: &Path) -> Option<(PathBuf, Option<PathBuf>)> {
++    let state: Value = serde_json::from_slice(&fs::read(path).ok()?).ok()?;
++    let conversation = &state["conversation"];
++    let session = conversation["session"].as_str().map(PathBuf::from);
++    Some((
++        PathBuf::from(conversation["project"].as_str()?),
++        session.filter(|file| file.is_file()),
++    ))
++}
++
+ fn load_hidden_sessions(path: &Path) -> HashSet<PathBuf> {
+     fs::read(path)
+         .ok()
+diff -ruN a/src/main.rs b/src/main.rs
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -40,6 +40,7 @@
+ mod text_input;
+ mod ui;
+ mod updater;
++mod welcome;
+ mod window_frame;
+ 
+ use std::path::PathBuf;
+@@ -128,7 +129,7 @@
+         settings::init(cx);
+         // gpui's built-in prompt overlay clips long text instead of wrapping
+         // it; macOS and Windows keep their native prompts.
+-        #[cfg(target_os = "linux")]
++        #[cfg(any(target_os = "linux", target_os = "emscripten"))]
+         ui::prompt::install(cx);
+         text_input::bind_keys(cx);
+         chat::bind_keys(cx);
+diff -ruN a/src/pi.rs b/src/pi.rs
+--- a/src/pi.rs
++++ b/src/pi.rs
+@@ -16,6 +16,8 @@
+ use crate::jsonl::{JsonlMessage, JsonlProcess};
+ 
+ const COMMAND_TIMEOUT: Duration = Duration::from_secs(10);
++/// pi's first start on a busy machine takes long, and is not an error.
++const PI_START_TIMEOUT: Duration = Duration::from_secs(120);
+ 
+ /// Where `node` lives when it is not next to pi (mise, fnm, or pi's own
+ /// installer with the user's node), by pi executable: each setup can run
+@@ -259,22 +261,14 @@
+         None => discover().ok_or(CheckError::NotFound)?,
+     };
+     remember_node_directory(&executable);
+-    let mut version_command = command(&executable);
+-    let output = run_with_timeout(
+-        version_command
+-            .arg("--version")
+-            .env("PATH", path_with_executable_dir(&executable)),
+-        COMMAND_TIMEOUT,
+-    )
+-    .map_err(|details| CheckError::VersionUnreadable {
+-        executable: executable.clone(),
+-        details,
+-    })?;
+-
+-    let version = Version::find_in(&output).ok_or_else(|| CheckError::VersionUnreadable {
+-        executable: executable.clone(),
+-        details: t!("pi-unexpected-output", output = output.trim()),
+-    })?;
++    let packaged = match launch.executable {
++        Some(_) => None,
++        None => packaged_version(),
++    };
++    let version = match packaged {
++        Some(version) => version,
++        None => ask_version(&executable)?,
++    };
+ 
+     let installation = Installation {
+         executable,
+@@ -290,6 +284,33 @@
+     }
+ }
+ 
++/// The version of the package pi runs from, where the system names it
++/// (`PI_PACKAGE_DIR`, pi's own variable): starting pi to ask takes seconds.
++fn packaged_version() -> Option<Version> {
++    let package = PathBuf::from(std::env::var_os("PI_PACKAGE_DIR")?).join("package.json");
++    let package: serde_json::Value = serde_json::from_slice(&std::fs::read(package).ok()?).ok()?;
++    Version::find_in(package["version"].as_str()?)
++}
++
++fn ask_version(executable: &Path) -> Result<Version, CheckError> {
++    let mut version_command = command(executable);
++    let output = run_with_timeout(
++        version_command
++            .arg("--version")
++            .env("PATH", path_with_executable_dir(executable)),
++        PI_START_TIMEOUT,
++    )
++    .map_err(|details| CheckError::VersionUnreadable {
++        executable: executable.to_path_buf(),
++        details,
++    })?;
++
++    Version::find_in(&output).ok_or_else(|| CheckError::VersionUnreadable {
++        executable: executable.to_path_buf(),
++        details: t!("pi-unexpected-output", output = output.trim()),
++    })
++}
++
+ /// Explicit `PI_EXECUTABLE` first, then the general lookup.
+ fn discover() -> Option<PathBuf> {
+     if let Some(explicit) = std::env::var_os("PI_EXECUTABLE") {
+diff -ruN a/src/pi_updates.rs b/src/pi_updates.rs
+--- a/src/pi_updates.rs
++++ b/src/pi_updates.rs
+@@ -53,6 +53,10 @@
+ 
+ /// Looks up what can be updated. Blocking (runs `pi list` and curl).
+ pub fn check(installation: &Installation) -> Updates {
++    // Dolly's packages bring pi and its extensions: `amy` updates them.
++    if cfg!(target_os = "emscripten") {
++        return Updates::default();
++    }
+     let pi = latest_version(PI_PACKAGE)
+         .and_then(|latest| Version::find_in(&latest))
+         .filter(|latest| *latest > installation.version);
+diff -ruN a/src/pty.rs b/src/pty.rs
+--- a/src/pty.rs
++++ b/src/pty.rs
+@@ -83,6 +83,7 @@
+     use std::ffi::OsString;
+     use std::fs::File;
+     use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
++    #[cfg(not(target_os = "emscripten"))]
+     use std::os::unix::process::CommandExt as _;
+     use std::path::Path;
+     use std::process::{Command, Stdio};
+@@ -104,7 +105,9 @@
+             .stdin(Stdio::from(slave.try_clone()?))
+             .stdout(Stdio::from(slave.try_clone()?))
+             .stderr(Stdio::from(slave));
++        // Dolly spawns without fork: the terminal is the child's three descriptors, and no session's.
+         // SAFETY: only async-signal-safe calls between fork and exec.
++        #[cfg(not(target_os = "emscripten"))]
+         unsafe {
+             command.pre_exec(|| {
+                 if libc::setsid() < 0 {
+diff -ruN a/src/ui/scale.rs b/src/ui/scale.rs
+--- a/src/ui/scale.rs
++++ b/src/ui/scale.rs
+@@ -182,7 +182,7 @@
+             ".max_h(px(480.))",
+             "a picture in a message",
+         ),
+-        ("src/chat.rs", ".max_h(px(200.))", "a picture's thumbnail"),
++        ("src/chat.rs", ".max_h(px(420.))", "a picture's thumbnail"),
+         (
+             "src/text_input.rs",
+             ".max_h(px(240.))",
+diff -ruN a/src/welcome.rs b/src/welcome.rs
+--- a/src/welcome.rs
++++ b/src/welcome.rs
+@@ -0,0 +1,33 @@
++//! What an empty session shows, from `welcome.json` beside `settings.json`, for a workspace that
++//! has its own words: `{"text": "one sentence", "examples": ["a request", "another"]}`. Read once.
++//! Without the file the app shows upstream's.
++
++use std::sync::OnceLock;
++
++use serde_json::Value;
++
++pub struct Welcome {
++    pub text: String,
++    /// Requests a click puts in the message field.
++    pub examples: Vec<String>,
++}
++
++pub fn get() -> Option<&'static Welcome> {
++    static WELCOME: OnceLock<Option<Welcome>> = OnceLock::new();
++    WELCOME.get_or_init(read).as_ref()
++}
++
++fn read() -> Option<Welcome> {
++    let path = crate::sessions::app_data_directory()?.join("welcome.json");
++    let text = std::fs::read_to_string(&path).ok()?;
++    let value: Value = serde_json::from_str(&crate::settings::strip_jsonc(&text))
++        .map_err(|error| eprintln!("pi-gpui: {}: {error}", path.display()))
++        .ok()?;
++    let examples = value["examples"].as_array().into_iter().flatten();
++    Some(Welcome {
++        text: value["text"].as_str().unwrap_or_default().to_string(),
++        examples: examples
++            .filter_map(|example| example.as_str().map(str::to_string))
++            .collect(),
++    })
++}

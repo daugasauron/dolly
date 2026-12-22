@@ -4,33 +4,30 @@
 // takes a line and Tab completes a path, by zsh's own completion and by its
 // completion system.
 // Usage: [DOLLY_BROWSER=firefox] node demos/zsh/test/zsh-browser.mjs
-import { browsers } from "../../browsers.mjs";
 import { demoTest, shellPrompt } from "../../browser.mjs";
 
-for (const browser of browsers) {
-  await demoTest("zsh", { image: "default", timeout: 300_000, browser }, async ({ open }) => {
-    const { page, run, input, waitText } = await open();
-    await run("amy install zsh");
-    await run("zsh -fc 'x=$(print inside); f() { print -r -- $1-$x }; g() { local y=$(f arg); print -r -- $y }; " +
-      "g | tr a-z A-Z' | grep -qx ARG-INSIDE");
-    await run("mkdir -p /tmp/zsh-tab/completed");
+await demoTest("zsh", { image: "default", timeout: 300_000, browser: process.env.DOLLY_BROWSER }, async ({ open }) => {
+  const { page, run, input, waitText } = await open();
+  await run("amy install zsh");
+  await run("zsh -fc 'x=$(print inside); f() { print -r -- $1-$x }; g() { local y=$(f arg); print -r -- $y }; " +
+    "g | tr a-z A-Z' | grep -qx ARG-INSIDE");
+  await run("mkdir -p /tmp/zsh-tab/completed");
 
-    await input("zsh -f\r");
-    await waitText(/^dolly# ?$/m);
-    await page.keyboard.type("ls -d /tmp/zsh-tab/co");
-    await page.keyboard.press("Tab");
-    await waitText(/ls -d \/tmp\/zsh-tab\/completed\//);
-    await page.keyboard.press("Enter");
-    await waitText(/^\/tmp\/zsh-tab\/completed\/?$/m);
+  await input("zsh -f\r");
+  await waitText(/^dolly# ?$/m);
+  await page.keyboard.type("ls -d /tmp/zsh-tab/co");
+  await page.keyboard.press("Tab");
+  await waitText(/ls -d \/tmp\/zsh-tab\/completed\//);
+  await page.keyboard.press("Enter");
+  await waitText(/^\/tmp\/zsh-tab\/completed\/?$/m);
 
-    await input("autoload -Uz compinit && compinit -D && print COMPSYS-${#_comps}\r");
-    await waitText(/^COMPSYS-\d{4,}$/m);
-    await page.keyboard.type("cd /tmp/zsh-t");
-    await page.keyboard.press("Tab");
-    await waitText(/cd \/tmp\/zsh-tab\//);
-    await page.keyboard.press("Enter");
-    await input("print -r -- IN-$PWD; exit\r");
-    await waitText(/^IN-\/tmp\/zsh-tab$/m);
-    await waitText(shellPrompt);
-  });
-}
+  await input("autoload -Uz compinit && compinit -D && print COMPSYS-${#_comps}\r");
+  await waitText(/^COMPSYS-\d{4,}$/m);
+  await page.keyboard.type("cd /tmp/zsh-t");
+  await page.keyboard.press("Tab");
+  await waitText(/cd \/tmp\/zsh-tab\//);
+  await page.keyboard.press("Enter");
+  await input("print -r -- IN-$PWD; exit\r");
+  await waitText(/^IN-\/tmp\/zsh-tab$/m);
+  await waitText(shellPrompt);
+});

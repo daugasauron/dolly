@@ -1,0 +1,64 @@
+--- a/src/shape.rs
++++ b/src/shape.rs
+@@ -75,12 +75,24 @@
+     }
+ }
+ 
++type PlanKey = (
++    fontdb::ID,
++    rustybuzz::Direction,
++    rustybuzz::Script,
++    Option<rustybuzz::Language>,
++    Vec<rustybuzz::Feature>,
++);
++const SHAPE_PLANS: usize = 16;
++
+ /// A set of buffers containing allocations for shaped text.
+ #[derive(Default)]
+ pub struct ShapeBuffer {
+     /// Buffer for holding unicode text.
+     rustybuzz_buffer: Option<rustybuzz::UnicodeBuffer>,
+ 
++    /// The last plans made: one costs more than shaping a word with it.
++    shape_plans: Vec<(PlanKey, rustybuzz::ShapePlan)>,
++
+     /// Temporary buffers for scripts.
+     scripts: Vec<Script>,
+ 
+@@ -152,14 +164,30 @@
+         ));
+     }
+ 
+-    let shape_plan = rustybuzz::ShapePlan::new(
+-        font.rustybuzz(),
++    let key: PlanKey = (
++        font.id(),
+         buffer.direction(),
+-        Some(buffer.script()),
+-        buffer.language().as_ref(),
+-        &rb_font_features,
++        buffer.script(),
++        buffer.language(),
++        rb_font_features,
+     );
+-    let glyph_buffer = rustybuzz::shape_with_plan(font.rustybuzz(), &shape_plan, buffer);
++    let plans = &mut scratch.shape_plans;
++    let made = plans.iter().position(|(made, _)| *made == key);
++    let at = made.unwrap_or_else(|| {
++        let plan = rustybuzz::ShapePlan::new(
++            font.rustybuzz(),
++            key.1,
++            Some(key.2),
++            key.3.as_ref(),
++            &key.4,
++        );
++        if plans.len() == SHAPE_PLANS {
++            plans.remove(0);
++        }
++        plans.push((key, plan));
++        plans.len() - 1
++    });
++    let glyph_buffer = rustybuzz::shape_with_plan(font.rustybuzz(), &plans[at].1, buffer);
+     let glyph_infos = glyph_buffer.glyph_infos();
+     let glyph_positions = glyph_buffer.glyph_positions();
+ 

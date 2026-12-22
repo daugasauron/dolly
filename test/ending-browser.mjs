@@ -18,7 +18,7 @@ const ended = async page => {
     log: document.querySelector("#bootstrap-log").hidden ? "" : document.querySelector("#bootstrap-log").textContent }));
 };
 
-await browserTest("ending", { image: "system", timeout: 300_000 }, async ({ browser, server, open }) => {
+await browserTest("ending", { image: "system", timeout: 300_000 }, async ({ name, browser, server, open }) => {
   // The page's element is smaller than the window, as an embedding's may be:
   // the notice is the element's, and its last frame stays above it.
   const { page } = await open({ setup: page => page.addInitScript(() => document.addEventListener("DOMContentLoaded", () =>
@@ -55,6 +55,8 @@ await browserTest("ending", { image: "system", timeout: 300_000 }, async ({ brow
   assert.match(end.notice, /SIGINT/);
   await loop.close();
 
+  // The kernel's own endings: one browser shows them.
+  if (name !== "chromium") return;
   // SIGKILL never reaches the program: the kernel ends the process itself, as
   // it ends one that Ctrl+C finds before its program has entered. A hundred
   // children that end so inside their own call first, each a call that ends

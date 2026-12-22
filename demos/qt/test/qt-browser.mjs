@@ -4,10 +4,9 @@
 // press outside it leaves those pixels as they were, as its dialog's Cancel does, its location
 // entry takes keys and copies to and pastes from the browser's clipboard, and its Quit gives
 // the terminal back. The program writes each thing it is told; the shell reads that.
-// Usage: [DOLLY_BROWSER=firefox] node demos/qt/test/qt-browser.mjs
+// Usage: node demos/qt/test/qt-browser.mjs
 import { mkdir } from "node:fs/promises";
 import assert from "node:assert/strict";
-import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint, shellPrompt, shellQuote, snapshotDisplay } from "../../browser.mjs";
 
 const evidence = new URL("../../../build/qt-evidence/", import.meta.url).pathname;
@@ -60,64 +59,60 @@ const wrote = expected => `awk -v want=${shellQuote(expected.join("|"))} ` +
 const menu = [22, 10], item = index => [60, 32 + index * 23 + (index > 2 ? 2 : 0)];
 const location = width => [width / 2, 36];
 
-for (const browser of browsers) {
-  await mkdir(evidence, { recursive: true });
-  // Firefox's testing pref lets the page read the clipboard at a paste without a prompt.
-  const launch = browser === "firefox" ? { "dom.events.testing.asyncClipboard": true } : undefined;
-  await demoTest("qt-check alone", { image: "default", timeout: 600_000, browser, launch }, async ({ open }) => {
-    const { page, run, start, prompt } = await open({ viewport: { width: 1280, height: 800 } });
-    await run("amy install qt-check > /tmp/amy.log 2>&1");
-    const running = start("qt-check > /tmp/check.log 2>&1");
-    await page.waitForFunction(() => __dolly.transport.graphicsActive(), null, { timeout: 120_000, polling: 100 });
-    const [width, height] = await frameSize(page);
-    // Its window is the whole frame: along each edge no pixel of the page behind the windows is left.
-    await settled(page, [0, 0, width, height]);
-    await page.screenshot({ path: `${evidence}qt-${browser}-start.png` });
-    for (const edge of [[0, 0, width, 1], [0, height - 1, width, 1], [0, 0, 1, height], [width - 1, 0, 1, height]]) {
-      assert.equal((await region(page, edge)).lit, edge[2] * edge[3], "qt-check's window does not fill the page");
-    }
-    // The view: a click marks it where it was, keys along its top, the wheel at its right.
-    const view = [0, 52, width, height - 52], under = [0, 24, 240, 140];
-    await changes(page, view, async () => page.mouse.click(...await at(page, width / 2, 500)), "the view showed no click");
-    await changes(page, view, () => page.keyboard.press("KeyA"), "the view showed no key");
-    await page.keyboard.press("KeyB");
-    await changes(page, view, () => page.mouse.wheel(0, 100), "the view showed no wheel");
-    // The menu is a popup over the view; a press outside it closes it and leaves their pixels as they were.
-    const shown = await changes(page, under, async () => page.mouse.click(...await at(page, ...menu)), "no menu at a click");
-    await page.screenshot({ path: `${evidence}qt-${browser}-menu.png` });
-    await page.mouse.click(...await at(page, width / 2, height - 100));
-    await returns(page, under, shown, "the menu left its pixels behind");
-    // Its second item shows a dialog over the window, which its Cancel closes.
-    const middle = [width / 2 - 100, height / 2 - 40, 200, 80], cancel = [width / 2 + 105, height / 2 + 27];
-    await page.mouse.click(...await at(page, ...menu));
-    await settled(page, under);
-    const before = await changes(page, middle, async () => page.mouse.click(...await at(page, ...item(1))), "no dialog from the menu");
-    await settled(page, middle);
-    await page.screenshot({ path: `${evidence}qt-${browser}-dialog.png` });
-    await page.mouse.click(...await at(page, ...cancel));
-    await returns(page, middle, before, "the dialog left its pixels behind");
-    // The location entry: keys, Enter, and the browser's clipboard both ways.
-    await page.mouse.click(...await at(page, ...location(width)));
-    for (const key of ["KeyD", "KeyO", "KeyL", "KeyL", "KeyY"]) await page.keyboard.press(key);
-    await page.keyboard.press("Enter");
-    await delay(500);
-    await page.evaluate(() => { delete document.documentElement.dataset.clipboardCopy; });
-    await page.keyboard.press("Control+KeyA");
-    await page.keyboard.press("Control+KeyC");
-    await page.waitForFunction(() => document.documentElement.dataset.clipboardCopy === "copied");
-    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "dolly");
-    await page.evaluate(() => navigator.clipboard.writeText("pasted"));
-    await page.keyboard.press("Control+KeyA");
-    await page.keyboard.press("Control+KeyV");
-    await delay(500);
-    await page.keyboard.press("Enter");
-    await delay(500);
-    await page.mouse.click(...await at(page, ...menu));
-    await settled(page, under);
-    await page.mouse.click(...await at(page, ...item(3)));
-    assert.equal(await running.done, 0, "qt-check did not end at its Quit");
-    await prompt(shellPrompt);
-    await run(wrote(["mapped dolly", "press 1", "key a", "key b", "scroll",
-      "dialog shown", "dialog cancel", "entry dolly", "entry pasted", "quit"]));
-  });
-}
+await mkdir(evidence, { recursive: true });
+await demoTest("qt-check alone", { image: "default", timeout: 600_000 }, async ({ open }) => {
+  const { page, run, start, prompt } = await open({ viewport: { width: 1280, height: 800 } });
+  await run("amy install qt-check > /tmp/amy.log 2>&1");
+  const running = start("qt-check > /tmp/check.log 2>&1");
+  await page.waitForFunction(() => __dolly.transport.graphicsActive(), null, { timeout: 120_000, polling: 100 });
+  const [width, height] = await frameSize(page);
+  // Its window is the whole frame: along each edge no pixel of the page behind the windows is left.
+  await settled(page, [0, 0, width, height]);
+  await page.screenshot({ path: `${evidence}qt-start.png` });
+  for (const edge of [[0, 0, width, 1], [0, height - 1, width, 1], [0, 0, 1, height], [width - 1, 0, 1, height]]) {
+    assert.equal((await region(page, edge)).lit, edge[2] * edge[3], "qt-check's window does not fill the page");
+  }
+  // The view: a click marks it where it was, keys along its top, the wheel at its right.
+  const view = [0, 52, width, height - 52], under = [0, 24, 240, 140];
+  await changes(page, view, async () => page.mouse.click(...await at(page, width / 2, 500)), "the view showed no click");
+  await changes(page, view, () => page.keyboard.press("KeyA"), "the view showed no key");
+  await page.keyboard.press("KeyB");
+  await changes(page, view, () => page.mouse.wheel(0, 100), "the view showed no wheel");
+  // The menu is a popup over the view; a press outside it closes it and leaves their pixels as they were.
+  const shown = await changes(page, under, async () => page.mouse.click(...await at(page, ...menu)), "no menu at a click");
+  await page.screenshot({ path: `${evidence}qt-menu.png` });
+  await page.mouse.click(...await at(page, width / 2, height - 100));
+  await returns(page, under, shown, "the menu left its pixels behind");
+  // Its second item shows a dialog over the window, which its Cancel closes.
+  const middle = [width / 2 - 100, height / 2 - 40, 200, 80], cancel = [width / 2 + 105, height / 2 + 27];
+  await page.mouse.click(...await at(page, ...menu));
+  await settled(page, under);
+  const before = await changes(page, middle, async () => page.mouse.click(...await at(page, ...item(1))), "no dialog from the menu");
+  await settled(page, middle);
+  await page.screenshot({ path: `${evidence}qt-dialog.png` });
+  await page.mouse.click(...await at(page, ...cancel));
+  await returns(page, middle, before, "the dialog left its pixels behind");
+  // The location entry: keys, Enter, and the browser's clipboard both ways.
+  await page.mouse.click(...await at(page, ...location(width)));
+  for (const key of ["KeyD", "KeyO", "KeyL", "KeyL", "KeyY"]) await page.keyboard.press(key);
+  await page.keyboard.press("Enter");
+  await delay(500);
+  await page.evaluate(() => { delete document.documentElement.dataset.clipboardCopy; });
+  await page.keyboard.press("Control+KeyA");
+  await page.keyboard.press("Control+KeyC");
+  await page.waitForFunction(() => document.documentElement.dataset.clipboardCopy === "copied");
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "dolly");
+  await page.evaluate(() => navigator.clipboard.writeText("pasted"));
+  await page.keyboard.press("Control+KeyA");
+  await page.keyboard.press("Control+KeyV");
+  await delay(500);
+  await page.keyboard.press("Enter");
+  await delay(500);
+  await page.mouse.click(...await at(page, ...menu));
+  await settled(page, under);
+  await page.mouse.click(...await at(page, ...item(3)));
+  assert.equal(await running.done, 0, "qt-check did not end at its Quit");
+  await prompt(shellPrompt);
+  await run(wrote(["mapped dolly", "press 1", "key a", "key b", "scroll",
+    "dialog shown", "dialog cancel", "entry dolly", "entry pasted", "quit"]));
+});

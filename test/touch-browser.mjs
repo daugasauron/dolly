@@ -28,7 +28,7 @@ function watchPaste() {
 }
 const pasteShown = page => page.evaluate(() => globalThis.pasteShown === true);
 // `system` with touch@0, in a page of the browser context's options.
-async function opened(open, server, context, initScript) {
+async function opened(open, server, context) {
   const errors = [], composedImage = await image();
   const session = await open({ ...composedImage, context,
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] },
@@ -36,7 +36,6 @@ async function opened(open, server, context, initScript) {
       await composedImage.setup(page);
       page.on("pageerror", error => errors.push(error.message));
       await page.addInitScript(watchPaste);
-      if (initScript) await page.addInitScript(initScript);
     } });
   return { ...session, errors, run: async command => assert.equal(await session.submit(command), 0, await session.text()) };
 }
@@ -277,6 +276,16 @@ async function phone(open, server) {
   assert.equal(await result(() => page.keyboard.press("Enter")), 0);
   assert.match(await text(), /^PASTED-made-up-42$/m);
 
+  // Refused, it says so and delivers nothing. (Before the drag below: Chrome makes no click of the
+  // first tap after one.)
+  await page.evaluate(() => { navigator.clipboard.readText = () => Promise.reject(new DOMException("refused", "NotAllowedError")); });
+  const refused = session.submit("/tmp/touch buttons");
+  refused.catch(() => {});
+  await page.locator("#paste").tap();
+  await page.waitForFunction(() => /Paste refused/.test(document.querySelector("#session-status").textContent));
+  for (const label of ["Two", "Three"]) await page.locator("#buttons button", { hasText: label }).tap();
+  assert.equal(await refused, 0, await text());
+
   // A finger dragged down five and a half rows shows five earlier lines.
   const top = await scrollback(session);
   const { cell, x, y } = await page.evaluate(() => {
@@ -291,17 +300,6 @@ async function phone(open, server) {
   await waitForText(line(top - 5));
   assert.doesNotMatch(await text(), line(top - 6));
   assert.deepEqual(errors, []);
-
-  // Refused, it says so and delivers nothing.
-  const refused = await opened(open, server, devices["Pixel 7"], () => {
-    navigator.clipboard.readText = () => Promise.reject(new DOMException("refused", "NotAllowedError"));
-  });
-  await runSteps(refused.submit, touchCases);
-  await refused.page.locator("#display").tap();
-  refused.submit("/tmp/touch buttons").catch(() => {});
-  await refused.page.locator("#paste").tap();
-  await refused.page.waitForFunction(() => /Paste refused/.test(document.querySelector("#session-status").textContent));
-  assert.deepEqual(refused.errors, []);
 }
 
 // A finger that lifts: Chromium's own touch event (CDP), and in Firefox a dispatched
@@ -327,7 +325,7 @@ for (const [label, chromiumPointers, firefoxPointers] of [["beside a fine pointe
   const fine = chromiumPointers === 6;
   const blink = `--blink-settings=availablePointerTypes=${chromiumPointers},primaryPointerType=2,` +
     `availableHoverTypes=${fine ? 3 : 1},primaryHoverType=1`;
-  await browserTest(`touch: no Paste on a laptop ${label}`, { image: "system", server: { fixtures }, timeout: 300_000,
+  await browserTest(`touch: no Paste on a laptop ${label}`, { image: "system", browsers: ["chromium"], server: { fixtures }, timeout: 300_000,
     launch: { chromium: [blink, "--touch-events=enabled"],
       firefox: { "ui.primaryPointerCapabilities": 1, "ui.allPointerCapabilities": firefoxPointers } } }, async ({ name, server, open }) => {
     const { page, submit, text, errors } = await opened(open, server, {});

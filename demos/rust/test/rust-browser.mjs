@@ -1,8 +1,8 @@
-// rustc, Cargo and a Tokio HTTP client in the rust-tools image.
-// Usage: node demos/rust/test/rust-browser.mjs (Tokio needs the Codex sources:
+// rustc, Cargo and a Tokio HTTP client in the rust-tools image. In Firefox:
+// images are built with rustc and Cargo in Chrome.
+// Usage: [DOLLY_BROWSER=chromium] node demos/rust/test/rust-browser.mjs (Tokio needs the Codex sources:
 // python3 demos/codex/prepare-codex-sources.py)
 import { execFileSync } from "node:child_process";
-import { browsers } from "../../browsers.mjs";
 import { demoTest } from "../../browser.mjs";
 import { composed } from "../../../test/browser.mjs";
 import { createCargoGitRepository, createCargoRegistry, runCargo, runCargoTest } from "./fixtures/cargo.mjs";
@@ -11,7 +11,7 @@ import { createTokioFixture } from "./fixtures/tokio.mjs";
 
 execFileSync("python3", ["demos/rust/test/fixtures/prepare-tokio.py"], { cwd: new URL("../../..", import.meta.url), stdio: "inherit" });
 const tokio = createTokioFixture(), registry = createCargoRegistry(), repository = createCargoGitRepository();
-for (const browser of browsers) await demoTest("rust", { image: "rust-tools", timeout: 900_000, browser, server: { fixtures: rustToolSources,
+await demoTest("rust", { image: "rust-tools", timeout: 900_000, browser: process.env.DOLLY_BROWSER ?? "firefox", server: { fixtures: rustToolSources,
   handle: async (request, response, path, headers) => {
     const url = new URL(request.url, "http://fixture");
     return registry.handle(request, response, url, headers) || await tokio.handle(request, response, url) ||

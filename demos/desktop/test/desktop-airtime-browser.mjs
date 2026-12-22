@@ -30,8 +30,13 @@ for (const name of browsers) await desktop(name, async page => {
   // Its world right of Ghostty's window, which now covers its left part.
   await click(page, [frame[2] - 200, frame[1] + 300]);
   await until(page, name, () => locked(page), 10, "a click in Airtime's world did not capture the pointer");
-  if (String(await focusedFrame(page)) !== String(frame))
-    throw new Error("the click that captured the pointer for Airtime left the focus elsewhere");
+  // The focus is read off the screen. Twice on 22 December Firefox failed here, once for 10 s after a
+  // first look that held, with Airtime framed in the screenshot taken then: each look is in the error.
+  const seen = [];
+  await until(page, name, async () => { seen.push(String(await focusedFrame(page))); return seen.at(-1) === String(frame); }, 10,
+    "the click that captured the pointer for Airtime left the focus elsewhere").catch(error => {
+    throw new Error(`${error.message}: its frame was ${frame}, the focused ones after ${seen.join(" ")}`);
+  });
   // A 40-pixel move turns the view; then, the mouse still, it does not turn. A band across the
   // window's middle, from the press's point, once the view answers the captured pointer.
   const [x, y] = [(frame[0] + frame[2]) / 2, frame[1] + 300], band = [frame[0] + 10, frame[1] + 200, frame[2] - 10, frame[1] + 400];

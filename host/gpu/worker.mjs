@@ -299,6 +299,8 @@ function makeDevice() {
     created.lost.then(info => {
       if (device !== created) return;
       device = null;
+      // Their frames are the lost device's: no later canvas shows one (Chrome's renderer aborts on it).
+      surfaces.length = 0;
       // The page counts no more frames: a batch waiting for one to be shown goes on.
       for (const scope of slots) if (scope) { scope.lost = true; for (const shown of scope.shows.splice(0)) shown(); }
       parent.postMessage({ type: "status", active: false, error: `GPU device lost: ${info.message}` });

@@ -1,10 +1,15 @@
 # Changelog
 
-## 0.1.11 (2026-12-22)
+## 0.1.11 (2026-12-23)
 
 - The front page is the system itself: cher with a screen of applications, each fetched when it is
   opened, in windows with a title bar on a PC and one workspace each on a phone, where a swipe moves
   between them. The menu of every image is at `images/`.
+- `workspace`: a coding agent in a window, not a terminal, which finds, installs and opens the
+  programs a job needs beside it: a document, a spreadsheet, a browser. A company builds its own from
+  npm packages, and its recipe says which model, Git, wiki and tracker the tab may reach
+  (`demos/personas/workspace`).
+- Pi GPUI and Padu, two windows for the Pi coding agent, run on cher as packages.
 - iPhone: installing an application no longer runs out of memory, and a tall screen no longer ends cher.
 - A package is installed only once its hash has been checked, and `amy` keeps the packages an image is
   made of.
@@ -13,7 +18,7 @@
   threaded program's shared memory is capped by its address limit, which a child inherits and
   `prlimit --as=4G COMMAND` raises. On iOS the kernel takes 4 GiB and programs start with 512 MiB
   (`host/runtime/runtime.mjs`, or an embedding's `boot()`); elsewhere nothing changes.
-  `/proc/memory` shows the room and each program's ceiling.
+  `/proc/memory` shows the budget, that room and each program's ceiling.
 - cher, a window manager for the page, in Mojo: workspaces, a bar, and every command a key behind
   one leader, with a panel of them. Its programs: adele (files), enya (a launcher), the terminal,
   Ladybird, the package manager and an ImGui demo. Windows draw on the GPU and stay there, from
@@ -36,8 +41,8 @@
 - Images build reproducibly, and a build rebuilds only the images whose inputs changed.
 - A fifth persona: an interview, a stock service to review with Pi.
 - Fixed: Firefox no longer stalls at boot; a program's GPU work ends at once when it exits in
-  Firefox; composed text and characters beyond a US keyboard reach the shell again; CMake builds
-  of threaded programs are threaded.
+  Firefox; a lost GPU device no longer ends a Chrome tab; composed text and characters beyond a US
+  keyboard reach the shell again; CMake builds of threaded programs are threaded.
 
 ## 0.1.10 (2026-12-08)
 

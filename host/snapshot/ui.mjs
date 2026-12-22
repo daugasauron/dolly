@@ -5,7 +5,7 @@ import {
   customSessionIdentity,
   encodeSessionStream,
   loadStoredSession,
-  saveStoredSession,
+  saveIfUnchanged,
   sessionImageIdentity,
   sessionLoadUrl,
   validSessionName,
@@ -81,11 +81,11 @@ export function mountSessionSave({ mount, keyboard, showStatus, site }, transpor
       : "Not saved yet. Refreshing or closing this tab loses its changes.");
   }
 
-  function open() {
+  function open(name = sessionName ?? base?.image ?? "session") {
     if (document.pointerLockElement) document.exitPointerLock();
-    nameField.value = sessionName ?? base?.image ?? "session";
+    nameField.value = name;
     update(dataset.sessionStatus === "failed" ? `Save failed: ${saveError}` : undefined);
-    dialog.showModal();
+    if (!dialog.open) dialog.showModal();
     nameField.focus();
     nameField.select();
   }
@@ -137,8 +137,9 @@ export function mountSessionSave({ mount, keyboard, showStatus, site }, transpor
       };
       const encoded = await encodeSessionStream(capture);
       dataset.sessionStatus = "storing";
-      const encodedSize = encoded.bytes.size, updatedAt = Date.now();
-      await saveStoredSession({
+      // Even when the browser rounds the clock, a successor must have a new stamp.
+      const encodedSize = encoded.bytes.size, updatedAt = Math.max(Date.now(), (stored?.updatedAt ?? 0) + 1);
+      const saved = await saveIfUnchanged({
         name,
         formatVersion: DOLLY_SESSION_FORMAT_VERSION,
         buildId: DOLLY_IMAGE_BUILD_ID,
@@ -148,7 +149,16 @@ export function mountSessionSave({ mount, keyboard, showStatus, site }, transpor
         updatedAt,
         encoding: encoded.encoding,
         bytes: encoded.bytes,
-      });
+      }, stored?.updatedAt ?? null);
+      if (!saved) {
+        dataset.sessionStatus = "failed";
+        saveError = `Another tab changed '${name}' during this save. Use another name to keep both, ` +
+          `or save again as '${name}' to confirm replacement.`;
+        showStatus(`Save failed: ${saveError}`, true);
+        nameField.disabled = saveButton.disabled = false;
+        open(name);
+        return null;
+      }
       knownSave = updatedAt;
       unsaved = false;
       sessionName = name;

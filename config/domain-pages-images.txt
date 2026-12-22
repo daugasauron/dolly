@@ -170,3 +170,6 @@ cher-session
 cher-phone
 libdolly-http
 landing
+workspace
+pi-gpui
+padu

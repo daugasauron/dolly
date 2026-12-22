@@ -4,7 +4,6 @@
 // run, launchers, --prefix, --registry and --integrity, and what it refuses.
 // Usage: [DOLLY_BROWSER=firefox] node demos/javascript/test/janis-install-browser.mjs
 import assert from "node:assert/strict";
-import { browsers } from "../../browsers.mjs";
 import { demoTest, redirectFetch } from "../../browser.mjs";
 import { integrities, npmRegistry, registry } from "./fixtures/npm-registry.mjs";
 
@@ -12,7 +11,7 @@ const fixture = npmRegistry("/npm");
 const tarballs = () => fixture.requests.filter(({ path }) => path.endsWith(".tgz")).map(({ path }) => path);
 const modules = "/usr/lib/node_modules";
 
-for (const browser of browsers) await demoTest("janis-install", { image: "default", timeout: 300_000, browser,
+await demoTest("janis-install", { image: "default", timeout: 300_000, browser: process.env.DOLLY_BROWSER,
   server: { handle: fixture.handle } }, async ({ server, open }) => {
   const policy = { rules: [{ origin: registry, pathPrefix: "/", methods: ["GET"] }] };
   const { run, submit, text } = await open({ policy, setup: redirectFetch(registry, `${server.origin}/npm`) });

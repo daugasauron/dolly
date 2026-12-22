@@ -211,7 +211,7 @@ export function meterAudio() {
 }
 export const heardAudio = page => page.evaluate(() => audioMeters.reduce((loudest, peak) => peak.map((x, i) => Math.max(x, loudest[i])), [0, 0]));
 
-const gpuWindow = ["--ozone-platform=x11", "--enable-unsafe-webgpu", "--use-angle=vulkan", "--enable-features=Vulkan,VulkanFromANGLE"];
+export const gpuWindow = ["--ozone-platform=x11", "--enable-unsafe-webgpu", "--use-angle=vulkan", "--enable-features=Vulkan,VulkanFromANGLE"];
 export async function demoTest(label, { image, server: serverOptions, timeout = 300_000, webgpu = false,
   browser: browserName = "chromium", launch } = {}, test) {
   const server = await startBrowserServer(projectDir, image, serverOptions);

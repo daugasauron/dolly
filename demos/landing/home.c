@@ -1,7 +1,7 @@
 /* home: the landing's first window, the whole screen under the bar. A tile for each thing a
  * visitor may open, in the groups of amy's categories (/usr/share/amy-categories/categories, the
  * X desktop's list, after the landing's own first ones, /usr/share/landing/first), each with its
- * icon; how a tile runs on cher is the landing's to say (/usr/share/landing/apps). A tap, a click
+ * icon; how a tile runs on cher is cher-apps's to say (/usr/share/cher/apps). A tap, a click
  * or Enter opens the tile: packages the session lacks are fetched first (amy install, which has
  * nena enable the host modules they need), showing how much has come; then its command runs, a
  * window of cher's (cherctl.h), which the bar's tab and the tile lead back to, or a program
@@ -116,8 +116,8 @@ static void read_list(const char *path) {
  * packages amy installs first (- for none). A tile the file does not name stays absent. */
 static void read_apps(void) {
   char line[LINE], package[48], number[16], kind[64];
-  FILE *file = fopen("/usr/share/landing/apps", "r");
-  if (file == NULL) return perror("home: /usr/share/landing/apps");
+  FILE *file = fopen("/usr/share/cher/apps", "r");
+  if (file == NULL) return perror("home: /usr/share/cher/apps");
   while (fgets(line, sizeof(line), file) != NULL) {
     if (line[0] == '#' || line[0] == '\n') continue;
     char *at = field(line, package, sizeof(package));
@@ -400,13 +400,13 @@ static void run(int index) {
   const unsigned share = narrow() ? 3 : 2;
   snprintf(size, sizeof(size), "%ux%u", frame.width * share / 3, frame.height * share / 3);
   snprintf(scale, sizeof(scale), "%u", frame.scale < 1500 ? 1 : (frame.scale + 500) / 1000);
-  setenv("LANDING_SIZE", size, 1);
-  setenv("LANDING_SCALE", scale, 1);
+  setenv("CHER_SIZE", size, 1);
+  setenv("CHER_SCALE", scale, 1);
   /* A window's program opens its windows in cher's space, which SDL's driver does only where it is
    * named; a page program draws the page itself. */
   if (app->title[0]) setenv(DOLLY_ARETHA_SPACE_VARIABLE, DOLLY_ARETHA_ROOT, 1);
   else unsetenv(DOLLY_ARETHA_SPACE_VARIABLE);
-  if (app->title[0]) app->window = cher_window_open(app->title, app->name);
+  if (app->title[0]) app->window = cher_window_open(app->title, app->name, 0);
   mkdir("/tmp/landing", 0755);
   mkdir("/tmp/landing/log", 0755);
   log_path(app, log, sizeof(log));
@@ -667,6 +667,7 @@ static void key(const tina_record *record) {
 }
 
 int main(void) {
+  cher_names_clear();
   read_list("/usr/share/landing/first");
   read_list("/usr/share/amy-categories/categories");
   read_apps();

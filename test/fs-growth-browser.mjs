@@ -6,7 +6,8 @@ import { browserTest, runSteps } from "./browser.mjs";
 import { DOLLY_ERRNO } from "../page/process-constants.mjs";
 import growthCases from "./cases/fs-growth.json" with { type: "json" };
 
-await browserTest("fs-growth", { image: growthCases.image, server: { fixtures: growthCases.fixtures }, timeout: 300_000 },
+await browserTest("fs-growth", { image: growthCases.image, server: { fixtures: growthCases.fixtures },
+  browsers: ["chromium"], timeout: 300_000 },
   async ({ server, open }) => {
   const { page, submit } = await open({
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });

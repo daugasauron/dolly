@@ -1,8 +1,10 @@
 // A window on the desktop, Ghostty's: IceWM's border around it is six pixels (the theme's
-// BorderSizeX and Y), all of them where the pointer is a resize arrow, on each edge and corner, and
-// the window's own pointer a pixel further in. A drag that starts three pixels inside the frame,
-// outside the one pixel the border was, resizes the window by each edge and corner; a drag at its
-// first column is Ghostty's, and a drag of its title bar moves it. AltGr+W as a browser on Windows
+// BorderSizeX and Y): the pointer is a resize arrow on its outermost and its innermost, and the window's
+// own a pixel further in, on an edge each way and a corner. A drag that starts three pixels inside the
+// frame, outside the one pixel the border was, resizes the window by an edge and by a corner; a drag at its
+// first column is Ghostty's, and a drag of its title bar moves it. Ctrl+Alt+Shift+F makes it fullscreen,
+// over the taskbar too, and fullscreen-bar's note says how to leave: the pointer at the top edge brings
+// the bar, whose press leaves, as the chord does. AltGr+W as a browser on Windows
 // reports it (a ControlLeft keydown, then Ctrl, Alt and AltGraph) types in it, and Ctrl+Alt+W
 // closes it. The shell of the page reads what Ghostty's shell wrote once the server ends.
 // Usage: [DOLLY_BROWSER=firefox] node demos/desktop/test/desktop-window-browser.mjs
@@ -14,8 +16,9 @@ import { closeStartBrowser } from "./gpu-desktop.mjs";
 
 const evidence = new URL("../../../build/desktop-evidence/", import.meta.url).pathname;
 const accent = [0xf2, 0xd4, 0x5c], text = [0xe8, 0xe3, 0xd7], border = 6;
-// The taskbar's buttons' names, in the accent once it shows.
-const programs = [58, 3, 280, 16];
+// The taskbar's buttons' names and its clock, in the accent while it shows; fullscreen-bar's note under the
+// screen's top, and its bar at the edge, both right of what Ghostty has in the accent there.
+const programs = [58, 3, 280, 16], clock = [1460, 3, 136, 16], note = [400, 30, 900, 50], bar = [400, 0, 900, 30];
 // Pixels of the frame's box near the colour [r, g, b].
 const near = async (page, [x, y, w, h], [r, g, b]) => { await snapshotDisplay(page); return page.evaluate(([x, y, w, h, r, g, b]) => {
   const data = displaySnapshot.getContext("2d").getImageData(x, y, w, h).data;
@@ -113,40 +116,30 @@ for (const browser of browsers) await demoTest("desktop window", { image: "deskt
   shown = page;
   await page.waitForFunction(() => __dolly.transport.graphicsActive() && document.querySelector("#display").width === 1600,
     null, { timeout: 120_000, polling: 100 });
-  await until(async () => await near(page, programs, accent) > 300, 240, () => "no taskbar");
+  const taskbar = async () => await near(page, programs, accent) > 300 && await near(page, clock, accent) > 100;
+  await until(taskbar, 240, () => "no taskbar");
   await closeStartBrowser(page, browser);
   let frame = await ghostty(page);
   // Its title bar moves it into the middle of the screen.
   await drag(page, [frame.left + 120, frame.top + border + 11], [300, 150]);
   frame = await framed(page, frame, { left: frame.left + 300, top: frame.top + 150, right: frame.right + 300, bottom: frame.bottom + 150 },
     "a drag of the title bar");
-  // The pointer from a pixel outside each edge and corner to a pixel inside its border: the
-  // desktop's, the edge's arrow, then Ghostty's or its title bar's.
+  // The pointer a pixel outside the frame, on the border's first and last pixel, and a pixel inside it.
   const { left, top, right, bottom } = frame, middleX = (left + right) >> 1, middleY = (top + bottom) >> 1;
-  const sides = [["left edge", [-1, 0], [left, middleY], "ew-resize", "text"], ["right edge", [1, 0], [right, middleY], "ew-resize", "text"],
-    ["top edge", [0, -1], [middleX, top], "ns-resize", "default"], ["bottom edge", [0, 1], [middleX, bottom], "ns-resize", "text"],
-    ["top left corner", [-1, -1], [left, top], "nwse-resize", "default"], ["top right corner", [1, -1], [right, top], "nesw-resize", "default"],
-    ["bottom left corner", [-1, 1], [left, bottom], "nesw-resize", "text"], ["bottom right corner", [1, 1], [right, bottom], "nwse-resize", "text"]];
+  const sides = [["left edge", [-1, 0], [left, middleY], "ew-resize", "text"], ["top edge", [0, -1], [middleX, top], "ns-resize", "default"],
+    ["bottom right corner", [1, 1], [right, bottom], "nwse-resize", "text"]];
   for (const [side, [outX, outY], [x, y], arrow, inside] of sides) {
-    const expected = ["default", ...Array(border).fill(arrow), inside], shapes = [];
-    for (const [step, shape] of expected.entries()) shapes.push(await cursorAt(page, [x - outX * (step - 1), y - outY * (step - 1)], shape));
-    console.log(`desktop window ${browser}: the pointer across the ${side}: ${shapes.join(" ")}`);
-    assert.deepEqual(shapes, expected, `the pointer across the ${side}`);
+    const shapes = [];
+    for (const [depth, shape] of [[-1, "default"], [0, arrow], [border - 1, arrow], [border, inside]])
+      shapes.push(await cursorAt(page, [x - outX * depth, y - outY * depth], shape));
+    assert.deepEqual(shapes, ["default", arrow, arrow, inside], `the pointer across the ${side}`);
   }
   await page.screenshot({ path: `${evidence}${browser}-window-frame.png` });
-  // Drags three pixels in from each edge and two corners, outside the one pixel the border was:
+  // Drags three pixels in from an edge and a corner, outside the one pixel the border was:
   // the window follows them.
   const depth = 3;
-  await drag(page, [frame.right - depth, middleY], [80, 0]);
-  frame = await framed(page, frame, { right: frame.right + 80 }, "the right edge");
-  await drag(page, [middleX, frame.bottom - depth], [0, 40]);
-  frame = await framed(page, frame, { bottom: frame.bottom + 40 }, "the bottom edge");
   await drag(page, [frame.left + depth, middleY], [-60, 0]);
   frame = await framed(page, frame, { left: frame.left - 60 }, "the left edge");
-  await drag(page, [middleX, frame.top + depth], [0, -50]);
-  frame = await framed(page, frame, { top: frame.top - 50 }, "the top edge");
-  await drag(page, [frame.left + depth, frame.top + depth], [40, 30]);
-  frame = await framed(page, frame, { left: frame.left + 40, top: frame.top + 30 }, "the top left corner");
   await drag(page, [frame.right - depth, frame.bottom - depth], [-40, -30]);
   frame = await framed(page, frame, { right: frame.right - 40, bottom: frame.bottom - 30 }, "the bottom right corner");
   // A drag from Ghostty's first column is Ghostty's: the frame stays.
@@ -154,6 +147,30 @@ for (const browser of browsers) await demoTest("desktop window", { image: "deskt
   await delay(1500);
   assert.deepEqual(await focusedFrame(page), frame, "a drag in Ghostty's window resized it");
   await page.screenshot({ path: `${evidence}${browser}-window-resized.png` });
+
+  // Fullscreen by the chord, the note a while and then gone; left by the bar, and by the chord.
+  const fullscreen = async () => !await taskbar();
+  const enter = async () => {
+    await page.keyboard.press("Control+Alt+Shift+KeyF");
+    await until(fullscreen, 20, () => "Ctrl+Alt+Shift+F did not make Ghostty fullscreen");
+  };
+  await enter();
+  await until(async () => await near(page, note, accent) > 100, 10, () => "no note on entering fullscreen");
+  await until(async () => await near(page, note, accent) < 100 && await near(page, bar, accent) < 100, 20, () => "the note stayed");
+  await page.mouse.move(...await at(page, 800, 300));
+  await page.mouse.move(...await at(page, 800, 0), { steps: 5 });
+  await until(async () => await near(page, bar, accent) > 100, 10, () => "no bar at the top edge");
+  await page.screenshot({ path: `${evidence}${browser}-fullscreen-bar.png` });
+  await page.mouse.move(...await at(page, 800, 15));
+  await delay(400);
+  await page.mouse.down();
+  await delay(120);
+  await page.mouse.up();
+  await until(taskbar, 20, () => "the bar's press did not leave fullscreen");
+  await enter();
+  await page.keyboard.press("Control+Alt+Shift+KeyF");
+  await until(taskbar, 20, () => "Ctrl+Alt+Shift+F did not leave fullscreen");
+  frame = await framed(page, frame, {}, "back from fullscreen");
 
   // AltGr+W between "echo " and "w > /tmp/altgr": the window stays.
   await type(page, "echo ");

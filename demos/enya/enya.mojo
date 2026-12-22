@@ -137,6 +137,7 @@ struct Launcher(Movable):
     var applications: List[Application]
     var query: String
     var found: List[Found]
+    var named: Bool  # The line is an application's whole name, which may hold spaces.
     var selected: Int
     var top: Int
     var running: Bool
@@ -150,6 +151,7 @@ struct Launcher(Movable):
         self.applications = applications()
         self.query = String()
         self.found = List[Found]()
+        self.named = False
         self.selected = 0
         self.top = 0
         self.running = True
@@ -160,8 +162,10 @@ struct Launcher(Movable):
         return max((self.window.height() - 2 * self.line) // self.line, 1)
 
     def find(mut self):
-        """`found` again for the query: its first word's matches, best first."""
+        """`found` again for the query: its first word's matches, best first, and before them the
+        application that it names whole."""
         self.found.clear()
+        self.named = False
         var words = self.query.split(" ")
         var wanted = String(words[0]) if len(words) > 0 else String()
         for application in self.applications:
@@ -172,6 +176,9 @@ struct Launcher(Movable):
                 if not in_command:
                     continue
                 points = score(application.command, in_command)
+            if wanted and application.name.lower() == self.query.lower():
+                self.named = True
+                points = Int.MAX
             var found = Found(application.copy(), places.copy(), points)
             var at = len(self.found)
             while at > 0 and found.score > self.found[at - 1].score:
@@ -188,8 +195,9 @@ struct Launcher(Movable):
             self.top = self.selected - self.rows() + 1
 
     def run(mut self):
-        """The chosen application, or the line as typed where it holds a space; enya ends."""
-        var command = self.query if " " in self.query else (self.found[self.selected].application.command if self.found else String())
+        """The chosen application, or the line as typed where it holds a space and is no application's
+        name; enya ends."""
+        var command = self.query if " " in self.query and not self.named else (self.found[self.selected].application.command if self.found else String())
         if command:
             var line = command + " &\0"  # A C string; the shell returns at once.
             _ = external_call["system", Int32](line.unsafe_ptr())

@@ -20,9 +20,9 @@ const namesAsked = process.argv.slice(2).filter(word => !["desktop", "phone"].in
 const unmeasured = { "Xonotic": 900, "0 A.D.": 1801, "Lean": 768 };
 const shots = process.env.LANDING_SHOTS;
 
-// Each tile's package, name and how it runs (/usr/share/landing/apps), read from the image itself.
+// Each tile's package, name and how it runs (/usr/share/cher/apps), read from the image itself.
 async function catalog(page) {
-  const { output } = await shell(page, "cat /usr/share/landing/first /usr/share/amy-categories/categories; echo '%%'; cat /usr/share/landing/apps");
+  const { output } = await shell(page, "cat /usr/share/landing/first /usr/share/amy-categories/categories; echo '%%'; cat /usr/share/cher/apps");
   const [lists, apps] = output.split("%%\n");
   const names = new Map();
   for (const line of lists.split("\n")) {
@@ -104,7 +104,7 @@ async function openOnce(page, box, tile, fingers, server, timeout) {
   const ready = tile.how === "X" ? () => shell(page, "for socket in /tmp/.X11-unix/X*; do DISPLAY=:${socket##*X} xdotool search --onlyvisible --name . 2> /dev/null; DISPLAY=:${socket##*X} xdotool search --onlyvisible --class . 2> /dev/null; done").then(({ output }) => output.trim())
     : program && program !== "slop" ? () => tileProcesses(page).then(({ under, lines }) =>
       // The program itself, or an interpreter running it: not the commands that start it.
-      lines.some(process => under.includes(process.pid) && process.argv[1] !== "-c" && !process.argv.includes("/usr/share/landing/run") &&
+      lines.some(process => under.includes(process.pid) && process.argv[1] !== "-c" && !process.argv.includes("/usr/share/cher/run") &&
         process.argv.some(word => word.split("/").pop().startsWith(program))))
     : null;
   if (ready) {

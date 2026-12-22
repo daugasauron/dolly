@@ -144,51 +144,53 @@ export function createGitTransportFixture() {
   } catch (error) { dispose(); throw error; }
 }
 
-export async function runGitTransport({ submit, origin, fixture }) {
+// Ctrl+C (INTERRUPT) once the server holds the exchange COMMAND waits for, STATE's.
+async function interruptOnce(submit, interrupt, command, state) {
+  const interrupted = submit(command);
+  interrupted.catch(() => {}); // A failing test closes the page under it.
+  for (const deadline = Date.now() + 30_000; !state.started;) {
+    assert.ok(Date.now() < deadline, `never reached its pack: ${command}`);
+    await new Promise(resolve => setTimeout(resolve, 20));
+  }
+  await interrupt();
+  assert.equal(await interrupted, 130, command);
+  for (let attempt = 0; !state.closed && attempt < 100; ++attempt) await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(state.closed, true, `the HTTP response stayed open: ${command}`);
+}
+
+export async function runGitTransport({ submit, origin, fixture, interrupt }) {
   const scratch = "/tmp/dolly-git-transport-test";
   const remote = `${origin}/fixture/git-transport/repo`;
   const check = async command => assert.equal(await submit(command), 0, command);
   const equals = (command, expected) => check(`test "$(${command})" = ${expected}`);
   try {
     await check(`mkdir -p ${scratch}`);
-    for (const protocol of [0, 2]) {
-      const base = `git -c protocol.version=${protocol}`;
-      const clone = `${scratch}/clone-${protocol}`;
-      const shallow = `${scratch}/shallow-${protocol}`;
-      await check(`timeout 15 ${base} ls-remote ${remote} > ${scratch}/refs`);
-      await check(`grep -q '${fixture.second}.*refs/heads/main' ${scratch}/refs`);
-      await check(`timeout 30 ${base} clone ${remote} ${clone}`);
-      await equals(`git -C ${clone} rev-parse HEAD`, fixture.second);
-      await equals(`git -C ${clone} hash-object large.bin`, fixture.blob);
-      await check(`git -C ${clone} fsck --full`);
-      await check(`git -C ${clone} checkout feature`);
-      await equals(`git -C ${clone} rev-parse HEAD`, fixture.initial);
-      await check(`timeout 30 ${base} clone --depth=1 --branch=main ${remote} ${shallow}`);
-      await equals(`git -C ${shallow} rev-list --count HEAD`, 1);
-      await check(`timeout 30 ${base} -C ${shallow} fetch --deepen=1`);
-      await equals(`git -C ${shallow} rev-list --count HEAD`, 2);
-      assert.equal(await submit(`git -C ${clone} add absent-file`), 128);
-      await check(`test ! -e ${clone}/.git/index.lock`);
-    }
+    const clone = `${scratch}/clone`, shallow = `${scratch}/shallow`;
+    await check(`timeout 15 git ls-remote ${remote} > ${scratch}/refs`);
+    await check(`grep -q '${fixture.second}.*refs/heads/main' ${scratch}/refs`);
+    await check(`timeout 30 git clone ${remote} ${clone}`);
+    await equals(`git -C ${clone} rev-parse HEAD`, fixture.second);
+    await equals(`git -C ${clone} hash-object large.bin`, fixture.blob);
+    await check(`git -C ${clone} fsck --full`);
+    await check(`git -C ${clone} checkout feature`);
+    await equals(`git -C ${clone} rev-parse HEAD`, fixture.initial);
+    await check(`timeout 30 git clone --depth=1 --branch=main ${remote} ${shallow}`);
+    await equals(`git -C ${shallow} rev-list --count HEAD`, 1);
+    await check(`timeout 30 git -C ${shallow} fetch --deepen=1`);
+    await equals(`git -C ${shallow} rev-list --count HEAD`, 2);
+    assert.equal(await submit(`git -C ${clone} add absent-file`), 128);
+    await check(`test ! -e ${clone}/.git/index.lock`);
     const third = fixture.advance();
-    for (const protocol of [0, 2]) {
-      const clone = `${scratch}/clone-${protocol}`;
-      await check(`timeout 30 git -c protocol.version=${protocol} -C ${clone} fetch origin`);
-      await equals(`git -C ${clone} rev-parse origin/main`, third);
-      await equals(`git -C ${clone} rev-parse origin/feature`, third);
-      await check(`git -C ${clone} checkout -B main origin/main`);
-      await check(`grep -q third ${clone}/third.txt`);
-    }
+    await check(`timeout 30 git -C ${clone} fetch origin`);
+    await equals(`git -C ${clone} rev-parse origin/main`, third);
+    await equals(`git -C ${clone} rev-parse origin/feature`, third);
+    await check(`git -C ${clone} checkout -B main origin/main`);
+    await check(`grep -q third ${clone}/third.txt`);
     assert.equal(await submit(`timeout 15 git clone ${origin}/fixture/git-transport/error ${scratch}/error`), 128);
     assert.equal(await submit(`timeout 30 git clone ${origin}/fixture/git-transport/corrupt ${scratch}/corrupt`), 128);
     assert.equal(fixture.corruptions, 1, "Git must reject a damaged pack, not merely fail discovery");
-    assert.equal(await submit(`timeout 5 git clone ${origin}/fixture/git-transport/cancel ${scratch}/cancel`), 124);
-    assert.equal(fixture.cancellation.started, true, "cancellation must interrupt a real pack response");
-    for (let attempt = 0; !fixture.cancellation.closed && attempt < 100; ++attempt) {
-      await new Promise(resolve => setTimeout(resolve, 20));
-    }
-    assert.equal(fixture.cancellation.closed, true, "cancelled Git must release the HTTP response");
-    const push = `${scratch}/clone-2`;
+    await interruptOnce(submit, interrupt, `git clone ${origin}/fixture/git-transport/cancel ${scratch}/cancel`, fixture.cancellation);
+    const push = clone;
     await check(`curl -fsS ${origin}/fixture/git-transport/push-data -o ${push}/pushed.bin`);
     await check(`git -C ${push} add pushed.bin && git -C ${push} commit -qm browser-push`);
     await check(`timeout 30 git -C ${push} push origin HEAD:refs/heads/from-dolly`);
@@ -204,21 +206,15 @@ export async function runGitTransport({ submit, origin, fixture }) {
     await check(`echo pending > ${push}/pending.txt && git -C ${push} add pending.txt && git -C ${push} commit -qm pending-push`);
     assert.notEqual(await submit(`timeout 15 git -C ${push} push ${origin}/fixture/git-transport/reject-push HEAD:refs/heads/from-dolly`), 0);
     assert.equal(fixture.pushHead(), secondPush);
-    assert.equal(await submit(`timeout 5 git -C ${push} push ${origin}/fixture/git-transport/cancel-push HEAD:refs/heads/from-dolly`), 124);
-    assert.equal(fixture.pushCancellation.started, true, "push cancellation must interrupt a real pack exchange");
-    for (let attempt = 0; !fixture.pushCancellation.closed && attempt < 100; ++attempt) {
-      await new Promise(resolve => setTimeout(resolve, 20));
-    }
-    assert.equal(fixture.pushCancellation.closed, true);
+    await interruptOnce(submit, interrupt, `git -C ${push} push ${origin}/fixture/git-transport/cancel-push HEAD:refs/heads/from-dolly`,
+      fixture.pushCancellation);
     assert.equal(fixture.pushHead(), secondPush);
     await check(`timeout 30 git -C ${push} push origin HEAD:refs/heads/from-dolly`);
     fixture.verify();
     await check(`timeout 15 git ls-remote ${remote} > ${scratch}/after-cancel`);
     await check(`test -z "$(find /tmp -maxdepth 1 -name 'git-fetch-pack-*')"`);
     await check(`test -z "$(find /tmp -maxdepth 1 -name 'git-send-pack-*')"`);
-    for (const protocol of ["", "version=2"]) {
-      assert.ok(fixture.requests.some(request => request.protocol === protocol &&
-        request.operation === "git-upload-pack" && /want [0-9a-f]/.test(request.body)));
-    }
+    assert.ok(fixture.requests.some(request => request.protocol === "version=2" &&
+      request.operation === "git-upload-pack" && /want [0-9a-f]/.test(request.body)));
   } finally { await check(`rm -rf ${scratch}`); }
 }

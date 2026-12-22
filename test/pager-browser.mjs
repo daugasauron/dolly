@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { browserTest, runSteps } from "./browser.mjs";
 import pagerCases from "./cases/pager.json" with { type: "json" };
 
-await browserTest("pager", { timeout: 300_000 }, async ({ server, open }) => {
+await browserTest("pager", { browsers: ["chromium"], timeout: 300_000 }, async ({ server, open }) => {
   const { page, submit, text } = await open();
   const run = async command => assert.equal(await submit(command), 0, `${command}\n${await text()}`);
   // Starts a command and resolves to its status; settled says whether it ended.

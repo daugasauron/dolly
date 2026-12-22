@@ -11,7 +11,8 @@ import { gpuAdapterMocks, startBrowserServer } from "./browser-server.mjs";
 //   firefox   Firefox as it ships, without navigator.gpu: unavailable from boot
 //   hardware  Chrome with Vulkan WebGPU, needs a display and a GPU: hardware
 // Unavailable, the image boots all the same, the status line says why, and a
-// program's OPEN fails.
+// program's OPEN fails. The note then goes like any other, off what lies under it, and comes back
+// when a program finds no adapter.
 const names = process.argv.slice(2);
 if (!names.length) names.push("chromium", "firefox");
 assert.ok(names.every(name => ["chromium", "firefox", "hardware"].includes(name)),
@@ -63,6 +64,17 @@ try {
       assert.equal(await submit("/tmp/open"), opens ? 0 : 1);
       assert.deepEqual(await indicator(), opens ? { gpu: state, link: null } : { gpu: "unavailable", link: enableSteps });
       if (opens) assert.equal(await page.evaluate(() => __dolly.gpu.isFallbackAdapter), state === "software");
+      if (unavailable) {
+        const corner = await page.evaluate(() => {
+          const { right, bottom } = document.querySelector("#gpu-status").getBoundingClientRect();
+          return document.elementFromPoint(right - 12, bottom - 12)?.closest("#gpu-status") === null;
+        });
+        assert.ok(corner, "the note takes a click in the corner");
+        const shown = state => page.waitForFunction(state => (document.documentElement.dataset.indicators === "hidden") !== state, state);
+        await shown(false);
+        assert.equal(await submit("/tmp/open"), 1);
+        await shown(true);
+      }
       console.log(`gpu indicator: ${label} passed`);
     } finally { clearTimeout(deadline); await browser.close(); }
   }

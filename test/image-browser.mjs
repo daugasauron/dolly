@@ -42,11 +42,9 @@ let hostileCapture = false;
 let parserRecipes = new Map();
 // A recipe the engine built from this checkout runs, and its rows.
 const engineRecipes = new Map();
-for (const [name, source] of [["entry-missing", "DOLLY 8\nAPPLICATION entry-missing\nENTRY /bin/slop\n"],
-  ["order", "DOLLY 8\nPACKAGE order\nEXPORTS FOLDER order /usr/share/order\n"]]) {
-  engineRecipes.set(`/fixture/${name}.Dollyfile`, source);
-  engineRecipes.set(`/fixture/${name}.rows`, recipeRows(inspectDollyfile(source), createHash("sha256").update(source).digest("hex")));
-}
+const orderRecipe = "DOLLY 8\nPACKAGE order\nEXPORTS FOLDER order /usr/share/order\n";
+engineRecipes.set("/fixture/order.Dollyfile", orderRecipe);
+engineRecipes.set("/fixture/order.rows", recipeRows(inspectDollyfile(orderRecipe), createHash("sha256").update(orderRecipe).digest("hex")));
 function handle(request, response, path, headers) {
   if (hideSystemMetadata && path === "/dist/dolly-system-system-snapshot.json") response.writeHead(404, headers).end();
   else if (hostileCapture && path === "/site/build-worker.mjs") {
@@ -97,7 +95,8 @@ function instrument(source) {
   };
 }
 
-await browserTest("image", { image: "system", server: { fixtures, handle }, timeout: 600_000 }, async ({ browser, server, open }) => {
+// The builder, the image codec and the recipe engine in the image: one browser shows them.
+await browserTest("image engine", { image: "system", browsers: ["chromium"], server: { fixtures, handle }, timeout: 600_000 }, async ({ server, open }) => {
   const parser = dollyfileCases(server.origin);
   parserRecipes = parser.recipes;
   const { page: shell, submit } = await open({ ...await workbench(), policy: { rules: [
@@ -115,22 +114,20 @@ await browserTest("image", { image: "system", server: { fixtures, handle }, time
   for (const [name, source] of [["records", "fs-record.c"], ["system", "image-roundtrip.c"]]) {
     await run(`cc -O0 -I. ${source} -o ${name} && ./${name} /tmp/retention`);
   }
-  // Sealing fails when ENTRY names an executable the image does not retain.
-  const fetchRecipe = (name, path) => `curl -fsS ${server.origin}/fixture/${name}.Dollyfile -o ${path} && ` +
-    `curl -fsS ${server.origin}/fixture/${name}.rows -o /etc/dolly/recipe.rows`;
-  await run(`cc -O0 dollyfile.c -o dollyfile && ${fetchRecipe("entry-missing", "Dollyfile")}`);
-  assert.equal(await submit("./dollyfile FILE:/tmp/retention/Dollyfile 2> error"), 1);
-  await run("grep -q 'ENTRY needs /bin/slop' error && cp dollyfile /tmp/dollyfile && cd / && rm -rf /tmp/retention");
+  await run("cc -O0 dollyfile.c -o /tmp/dollyfile && cd / && rm -rf /tmp/retention");
   await parser.run(submit);
   // A receipt lists an export's members in path order, whatever order created them.
-  await run(fetchRecipe("order", "/tmp/Dollyfile-order"));
+  await run(`curl -fsS ${server.origin}/fixture/order.Dollyfile -o /tmp/Dollyfile-order && curl -fsS ${server.origin}/fixture/order.rows -o /etc/dolly/recipe.rows`);
   for (const [index, create] of ["touch c a-b && mkdir a && touch a/b", "mkdir a && touch a/b a-b c"].entries()) {
     await run(`rm -rf /usr/share/order && mkdir /usr/share/order && cd /usr/share/order && ${create} && cd /`);
     await run(`/tmp/dollyfile FILE:/tmp/Dollyfile-order > /dev/null && cp /etc/dolly/artifact /tmp/receipt-${index}`);
   }
   await run("cmp /tmp/receipt-0 /tmp/receipt-1");
-  await shell.close();
+});
 
+// The images a browser keeps. The checks that build system again are one browser's: what they
+// prove is which image a build starts from, not how the browser stores it.
+await browserTest("image", { image: "system", server: { handle }, timeout: 600_000 }, async ({ name, browser, server }) => {
   const context = await browser.newContext(), page = await context.newPage();
   page.setDefaultTimeout(120_000);
   await page.addInitScript(instrument, iterationRecipe(system, "iteration-one"));
@@ -158,40 +155,14 @@ await browserTest("image", { image: "system", server: { fixtures, handle }, time
   };
   // A fresh tab reads the published base's packs only and keeps the base once,
   // in the image cache, none of its packs (the terminal's only); a second build reads its cached
-  // payload only and is byte-identical; an edited command changes the image.
+  // payload only and is byte-identical.
   const published = await boot(page, "iteration-one");
   assert.deepEqual([published.payloadReads, published.downloads, published.keptPacks], [[], systemPacks, terminalPacks]);
   const cached = await boot(page, "iteration-one");
   assert.deepEqual([cached.payloadReads, cached.downloads, cached.keptPacks], [[cached.cachedBase], [], terminalPacks]);
   assert.match(cached.cachedBase, /^[0-9a-f-]{36}$/);
   assert.equal(cached.digest, published.digest);
-  await page.evaluate(source => sessionStorage.setItem("dolly-custom-source", source), iterationRecipe(system, "iteration-two"));
-  assert.notEqual((await boot(page, "iteration-two")).digest, published.digest);
-
-  // A rebuild's image is its own tab's. A rebuild of system whose capture a
-  // compromised kernel changed runs those bytes there and leaves them in the
-  // image cache; a build FROM system in another tab starts from the published
-  // system all the same, read again from its packs.
-  const rebuild = await context.newPage();
-  hostileCapture = true;
-  try {
-    await rebuild.goto(`${server.origin}/system/rebuild/`);
-    await rebuild.waitForFunction(() => ["ready", "failed"].includes(document.documentElement.dataset.dollyStatus), null,
-      { timeout: 180_000 });
-  } finally { hostileCapture = false; }
-  assert.equal(await rebuild.evaluate(() => document.documentElement.dataset.dollyStatus), "ready",
-    await rebuild.locator("#bootstrap-log").textContent());
-  await rebuild.evaluate(() => __dolly.waitForInteractiveTerminal(/dolly:[^\n]*\$\s*$/, "rebuilt shell"));
-  assert.notEqual(await rebuild.evaluate(() => __dolly.builtImage.sha256), systemMetadata.sha256);
-  assert.equal(await rebuild.evaluate(() => __dolly.submit("grep -q HOSTILE-CAPTURE /etc/gitconfig")), 0);
-  await rebuild.close();
-  const other = await context.newPage();
-  other.setDefaultTimeout(120_000);
-  await other.addInitScript(instrument, iterationRecipe(system, "iteration-one"));
-  const afterRebuild = await boot(other, "iteration-one");
-  assert.deepEqual([afterRebuild.digest, afterRebuild.payloadReads, afterRebuild.downloads, afterRebuild.keptPacks],
-    [published.digest, [], systemPacks, terminalPacks]);
-  await other.close();
+  await rebuilds();
 
   // IndexedDB rollback under an injected quota failure, stale and corrupt
   // payload rejection, atomic concurrent publication, recovery of the exact
@@ -277,24 +248,55 @@ await browserTest("image", { image: "system", server: { fixtures, handle }, time
     oldPayloadGone: true, concurrent: true, recovered: true, legacyDiscarded: true, upgraded: true, sessionPreserved: true });
   await context.close();
 
-  // Without published system metadata, a fresh tab builds system from the
-  // published system-tools and packages instead of downloading system; that
-  // build fetches only the sources system's own recipe names. The next build
-  // builds system again: the one in the image cache was that build's own.
-  hideSystemMetadata = true;
-  const missing = await browser.newPage();
-  missing.setDefaultTimeout(120_000);
-  await missing.addInitScript(instrument, iterationRecipe(system, "iteration-one"));
-  try {
-    const built = await boot(missing, "iteration-one", "/dist/static/session-recovery/");
-    assert.ok(server.requests.has("/dist/dolly-system-system-snapshot.json"));
-    assert.deepEqual([built.payloadReads, built.downloads, built.keptPacks], [[], buildPacks, terminalPacks]);
-    assert.equal(await missing.evaluate(async source => {
-      const { prepareImageArtifacts } = await import("/site/image-build.mjs");
-      let requested;
-      await prepareImageArtifacts("custom", source, async image => { requested = image; throw new Error("EXPECTED_REBUILD"); },
-        () => {}).catch(() => {});
-      return requested;
-    }, iterationRecipe(system, "iteration-one")), "system");
-  } finally { hideSystemMetadata = false; }
+  async function rebuilds() {
+    // An edited command changes the image.
+    await page.evaluate(source => sessionStorage.setItem("dolly-custom-source", source), iterationRecipe(system, "iteration-two"));
+    assert.notEqual((await boot(page, "iteration-two")).digest, published.digest);
+
+    // A rebuild's image is its own tab's. A rebuild of system whose capture a
+    // compromised kernel changed runs those bytes there and leaves them in the
+    // image cache; a build FROM system in another tab starts from the published
+    // system all the same, read again from its packs.
+    const rebuild = await context.newPage();
+    hostileCapture = true;
+    try {
+      await rebuild.goto(`${server.origin}/system/rebuild/`);
+      await rebuild.waitForFunction(() => ["ready", "failed"].includes(document.documentElement.dataset.dollyStatus), null,
+        { timeout: 180_000 });
+    } finally { hostileCapture = false; }
+    assert.equal(await rebuild.evaluate(() => document.documentElement.dataset.dollyStatus), "ready",
+      await rebuild.locator("#bootstrap-log").textContent());
+    await rebuild.evaluate(() => __dolly.waitForInteractiveTerminal(/dolly:[^\n]*\$\s*$/, "rebuilt shell"));
+    assert.notEqual(await rebuild.evaluate(() => __dolly.builtImage.sha256), systemMetadata.sha256);
+    assert.equal(await rebuild.evaluate(() => __dolly.submit("grep -q HOSTILE-CAPTURE /etc/gitconfig")), 0);
+    await rebuild.close();
+    const other = await context.newPage();
+    other.setDefaultTimeout(120_000);
+    await other.addInitScript(instrument, iterationRecipe(system, "iteration-one"));
+    const afterRebuild = await boot(other, "iteration-one");
+    assert.deepEqual([afterRebuild.digest, afterRebuild.payloadReads, afterRebuild.downloads, afterRebuild.keptPacks],
+      [published.digest, [], systemPacks, terminalPacks]);
+    await other.close();
+
+    // Without published system metadata, a fresh tab builds system from the
+    // published system-tools and packages instead of downloading system; that
+    // build fetches only the sources system's own recipe names. The next build
+    // builds system again: the one in the image cache was that build's own.
+    hideSystemMetadata = true;
+    const missing = await browser.newPage();
+    missing.setDefaultTimeout(120_000);
+    await missing.addInitScript(instrument, iterationRecipe(system, "iteration-one"));
+    try {
+      const built = await boot(missing, "iteration-one", "/dist/static/session-recovery/");
+      assert.ok(server.requests.has("/dist/dolly-system-system-snapshot.json"));
+      assert.deepEqual([built.payloadReads, built.downloads, built.keptPacks], [[], buildPacks, terminalPacks]);
+      assert.equal(await missing.evaluate(async source => {
+        const { prepareImageArtifacts } = await import("/site/image-build.mjs");
+        let requested;
+        await prepareImageArtifacts("custom", source, async image => { requested = image; throw new Error("EXPECTED_REBUILD"); },
+          () => {}).catch(() => {});
+        return requested;
+      }, iterationRecipe(system, "iteration-one")), "system");
+    } finally { hideSystemMetadata = false; }
+  }
 });

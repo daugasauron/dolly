@@ -196,6 +196,29 @@ export async function saveStoredSession(record, { overwrite = true } = {}) {
   await transaction("readwrite", (store) => overwrite ? store.put(record) : store.add(record));
 }
 
+// A capture can take seconds. Compare the save the user agreed to replace
+// (null if the name was free) and put its successor in one write transaction.
+// A false result leaves the store alone. Never wait for a dialog here.
+export async function saveIfUnchanged(record, expected) {
+  validateSessionRecord(record);
+  let saved = false, failure;
+  await transaction("readwrite", store => {
+    const check = store.get(record.name);
+    check.addEventListener("success", () => {
+      if ((check.result?.updatedAt ?? null) !== expected) return;
+      // A synchronous put error in this callback must reach the caller too.
+      // Asynchronous failures abort the transaction.
+      try {
+        store.put(record);
+        saved = true;
+      } catch (error) { failure = error; }
+    }, { once: true });
+    return check;
+  });
+  if (failure) throw failure;
+  return saved;
+}
+
 export async function deleteStoredSession(name) {
   if (!validSessionName(name)) throw new TypeError("invalid Dolly session name");
   await transaction("readwrite", store => store.delete(name));

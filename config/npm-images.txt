@@ -94,3 +94,17 @@ ladybird
 ninja
 cyndi
 rclone
+amy
+amy-categories
+cher-apps
+cher-build
+evince
+gpicview
+ladybird-whitney
+mojo-terminal
+mousepad
+pi-gpui
+urw-base35-fonts
+whitney-fonts
+workspace-session
+padu

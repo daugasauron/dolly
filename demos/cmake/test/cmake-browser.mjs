@@ -1,8 +1,7 @@
 // CMake and a source-built libuv in the cmake-build image, opened with the
-// terminal display. Usage: node demos/cmake/test/cmake-browser.mjs
+// terminal display. Usage: [DOLLY_BROWSER=firefox] node demos/cmake/test/cmake-browser.mjs
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { browsers } from "../../browsers.mjs";
 import { demoTest, displayProbe, writeCommand } from "../../browser.mjs";
 
 const projectDir = new URL("../../..", import.meta.url).pathname;
@@ -45,7 +44,7 @@ int main(void) {
 `,
 };
 
-for (const browser of browsers) await demoTest("cmake", { browser, image: "cmake-build", timeout: 600_000,
+await demoTest("cmake", { browser: process.env.DOLLY_BROWSER, image: "cmake-build", timeout: 600_000,
   server: { fixtures: { "libuv-source.tar": "build/fixtures/libuv-source.tar" } } }, async ({ server, open }) => {
   const { page, run, start, waitText } = await open({ ...await displayProbe("cmake-build", ["dso@0", "threads@0"], ["curl"]),
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });

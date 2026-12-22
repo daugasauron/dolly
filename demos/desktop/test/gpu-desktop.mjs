@@ -20,15 +20,13 @@ export const accent = [0xf2, 0xd4, 0x5c], text = [0xe8, 0xe3, 0xd7];
 // list of packages, their names in the text's colour.
 export const packages = { x: 761, y: 143 };
 export const amyTop = (origin = packages) => [origin.x, origin.y, 600, 100];
-export const amyList = (origin = packages) => [origin.x + 12, origin.y + 100, 760, 400];
+const amyList = (origin = packages) => [origin.x + 12, origin.y + 100, 760, 400];
 // The names' colour within 60: a page that shows the frame smaller blurs their edges.
 export const amyShown = async (page, origin = packages) =>
   await near(page, amyTop(origin), accent) > 400 && await near(page, amyList(origin), text, 60) > 150;
-// A package named in amy-gui's search, which lists it first, then its row's first button: install
-// (which opens what it brought) or open, a click as a person makes it, whose window then takes the
-// focus. A click on "amy" gives amy-gui the focus, Escape leaves the search, / takes it again with
-// its text selected; each waits for the frame before it.
-export async function amyPick(page, name, origin = packages) {
+// A package named in amy-gui's search, which lists it first. A click on "amy" gives amy-gui the focus,
+// Escape leaves the search, / takes it again with its text selected; each waits for the frame before it.
+export async function amySearch(page, name, origin = packages) {
   await click(page, [origin.x + 24, origin.y + 21]);
   await sleep(500);
   await page.keyboard.press("Escape");
@@ -37,11 +35,17 @@ export async function amyPick(page, name, origin = packages) {
   await sleep(800);
   await type(page, name);
   await sleep(1500);
-  await click(page, [origin.x + 680, origin.y + 117]);
+}
+// Then its row's first button: install (which opens what it brought) or open, a click as a person makes
+// it, whose window then takes the focus.
+export const amyButton = (origin = packages) => [origin.x + 680, origin.y + 117];
+export async function amyPick(page, name) {
+  await amySearch(page, name);
+  await click(page, amyButton());
 }
 
 const shifted = { ">": "Period", "&": "Digit7", "+": "Equal", '"': "Quote", "_": "Minus", "$": "Digit4", "(": "Digit9", ")": "Digit0",
-  ":": "Semicolon", "%": "Digit5" };
+  ":": "Semicolon", "%": "Digit5", "*": "Digit8" };
 // A key every 20 ms, so the desktop reads them before the page's 256 records fill: the page drops
 // what has no room (data-input-dropped), and a command missing keys failed rounds at random (round
 // 10 of 0.1.10: Xonotic's options, the clipboard test's Pi command). A drop while typing is an error.
@@ -60,7 +64,7 @@ export async function type(page, characters) {
 // What the page shows on the display's canvas, as displaySnapshot at the display's size: a
 // screenshot, which has gpu@0's frames where the page shows them over the X server's (true
 // fullscreen), as the X server's frame alone does not.
-export async function snapshotShown(page) {
+async function snapshotShown(page) {
   const clip = await page.evaluate(() => {
     const canvas = document.querySelector("#display"), bounds = canvas.getBoundingClientRect();
     const scale = Math.min(bounds.width / canvas.width, bounds.height / canvas.height);
@@ -76,13 +80,9 @@ export async function snapshotShown(page) {
     canvas.getContext("2d", { willReadFrequently: true }).drawImage(image, 0, 0, width, height);
   }, png);
 }
-// Whether the browser's screenshots show what gpu@0 draws on the page (its box over the display
-// in true fullscreen): the installed Firefox here draws a WebGPU canvas black, in a screenshot and
-// drawn into a 2D canvas alike (measured on 27 November), so a test there judges those frames by
-// the box being shown and gpu@0's count of them. It hands WebGPU's frames to its compositor
-// without reading them back, which on Xvfb, a display without a GPU, shows none; with
-// dom.webgpu.allow-present-without-readback false they show (3 December, Firefox 159).
-export const seesGpuBox = name => name !== "firefox";
+// Whether the page shows gpu@0's box over the display (true fullscreen). The installed Firefox draws a
+// WebGPU canvas black in a screenshot: it presents without reading back, which Xvfb, a display without
+// a GPU, does not show; with dom.webgpu.allow-present-without-readback false it does (3 December, Firefox 159).
 export const gpuBoxShown = page => page.evaluate(() => !document.querySelector("#gpu-display").parentElement.hidden);
 // How many pixels of the box are within the tolerance of the colour.
 export const near = (page, [x, y, w, h], [r, g, b], tolerance = 30) => snapshotShown(page).then(() => page.evaluate(([x, y, w, h, r, g, b, tolerance]) => {
@@ -91,18 +91,19 @@ export const near = (page, [x, y, w, h], [r, g, b], tolerance = 30) => snapshotS
   for (let i = 0; i < data.length; i += 4) count += Math.abs(data[i] - r) + Math.abs(data[i + 1] - g) + Math.abs(data[i + 2] - b) < tolerance;
   return count;
 }, [x, y, w, h, r, g, b, tolerance]));
-// The screen kept, and its pixels that differ now with how many colours they have.
+// The screen kept, and a box's pixels that differ now with how many colours they have.
 export const keep = page => snapshotShown(page).then(() => page.evaluate(() => { window.kept = displaySnapshot.getContext("2d").getImageData(0, 0, 1600, 900).data; }));
-export const changed = page => snapshotShown(page).then(() => page.evaluate(() => {
+export const changed = (page, box = [0, 0, 1600, 900]) => snapshotShown(page).then(() => page.evaluate(([x0, y0, width, height]) => {
   const data = displaySnapshot.getContext("2d").getImageData(0, 0, 1600, 900).data, colours = new Set();
   let pixels = 0;
-  for (let i = 0; i < data.length; i += 4) {
+  for (let y = y0; y < y0 + height; y++) for (let x = x0; x < x0 + width; x++) {
+    const i = (y * 1600 + x) * 4;
     if (Math.abs(data[i] - kept[i]) + Math.abs(data[i + 1] - kept[i + 1]) + Math.abs(data[i + 2] - kept[i + 2]) <= 40) continue;
     pixels++;
     colours.add(data[i] << 16 | data[i + 1] << 8 | data[i + 2]);
   }
   return { pixels, colours: colours.size };
-}));
+}, box));
 // The taskbar's buttons' names and its clock, in the accent while it shows.
 export const taskbar = async page => await near(page, [58, 3, 280, 16], accent) > 300 && await near(page, [1460, 3, 136, 16], accent) > 100;
 export const at = (page, x, y) => page.evaluate(([x, y]) => {
@@ -236,7 +237,7 @@ export const serveDemosPage = (page, served = Promise.resolve()) => page.route(d
 });
 // Ladybird's window at the desktop's start, once IceWM has framed and focused it (in the X server's
 // frame: a phone's view of it may be zoomed): its frame, as focusedFrame gives it.
-const framed = page => snapshotDisplay(page).then(() => frameIn(page));
+export const framed = page => snapshotDisplay(page).then(() => frameIn(page));
 export async function startBrowser(page, name) {
   let frame = null;
   await until(page, name, async () => frame = await framed(page), 240, "the desktop opened no Ladybird");
@@ -278,7 +279,7 @@ export async function desktop(name, test) {
   const server = await startBrowserServer(new URL("../../..", import.meta.url).pathname, "desktop");
   const browser = await (name === "firefox" ? launchInstalledFirefox() : chromium.launch({ channel: "chrome", headless: false,
     args: ["--no-sandbox", "--ozone-platform=x11", "--enable-unsafe-webgpu", "--use-angle=vulkan", "--enable-features=Vulkan,VulkanFromANGLE"] }));
-  const deadline = setTimeout(() => void browser.close(), 1_800_000);
+  const deadline = setTimeout(() => void browser.close(), 600_000);
   try {
     const page = await browser.newPage({ viewport: { width: 1600, height: 900 } }), errors = [];
     page.setDefaultTimeout(0);
@@ -306,12 +307,14 @@ export async function desktop(name, test) {
     await server.close();
   }
 }
-// The X server ended from Ghostty, then the page's shell runs the command: its status and screen.
-export async function afterX(page, command) {
-  await page.mouse.click(...await at(page, 400, 400));
-  await sleep(1000);
-  await type(page, "kill $(cat /tmp/.X0-pid)\n");
-  await page.evaluate(() => __dolly.waitForInteractiveTerminal(/dolly:[^\n]*\$\s*$/, "shell"));
-  const status = await page.evaluate(command => __dolly.submit(command), command);
-  return { status, screen: await page.evaluate(() => __dolly.visibleTerminalText()) };
+// The desktop in demoTest's browser, without a GPU: its page (open()'s result) once the taskbar is up and
+// Ladybird closed, the keys the desktop's after a press on the wallpaper.
+export async function openDesktop(open, name) {
+  const session = await open({ prompt: null, viewport: { width: 1600, height: 900 } }), { page } = session;
+  await page.waitForFunction(() => globalThis.__dolly?.inputTransport?.leased() && document.querySelector("#display").width === 1600,
+    null, { timeout: 120_000, polling: 100 });
+  await until(page, name, () => taskbar(page), 120, "the desktop's taskbar");
+  await closeStartBrowser(page, name);
+  await click(page, [1000, 450]);
+  return session;
 }

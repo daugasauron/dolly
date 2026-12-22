@@ -32,6 +32,8 @@
 //   without building the image.
 // - The project as CI builds it: committed, cloned, and the workflow's own npm ci and
 //   build lines run in the clone write the same site.
+// - The second browser shows what is the browser's: the pages, dolly-build's build in it and Pi's
+//   site; the rest is npm's, dolly-build's and the image's, and the first browser's.
 // - A project of an older version: after dolly-build is installed at the new one, add
 //   installs the project's packages at it and writes the recipe's pins again, with the
 //   host modules its packages declare since, declared and installed.
@@ -66,6 +68,29 @@ const projectDir = resolve(import.meta.dirname, "..");
 const names = process.argv.length > 2 ? process.argv.slice(2) : ["chromium", "firefox"];
 const work = await mkdtemp(join(tmpdir(), "dolly-npm-"));
 const packs = join(work, "packs");
+const scope = "@daugasauron/dolly";
+// The packages a project of dolly-build's needs, and those they depend on, again at an older
+// VERSION, as scripts/package-npm.mjs OUT VERSION writes them: only package.json names a version.
+async function packOlder(version) {
+  const tarballs = new Map((await readdir(packs)).filter(file => file.endsWith(".tgz")).map(file =>
+    [JSON.parse(execFileSync("tar", ["-xzOf", join(packs, file), "package/package.json"], { encoding: "utf8" })), file])
+    .map(([manifest, file]) => [manifest.name, { manifest, file }]));
+  const needed = new Set([`${scope}-build`, `${scope}-package-git`, `${scope}-package-display`,
+    ...[...tarballs.keys()].filter(name => name.startsWith(`${scope}-host-`))]);
+  for (const name of needed) {
+    for (const dependency of Object.keys(tarballs.get(name).manifest.dependencies ?? {})) if (tarballs.has(dependency)) needed.add(dependency);
+  }
+  for (const name of needed) {
+    const { manifest, file } = tarballs.get(name), directory = join(work, "older", file);
+    await mkdir(directory, { recursive: true });
+    execFileSync("tar", ["-xzf", join(packs, file), "-C", directory]);
+    for (const dependency of Object.keys(manifest.dependencies ?? {})) if (tarballs.has(dependency)) manifest.dependencies[dependency] = version;
+    await writeFile(join(directory, "package/package.json"), JSON.stringify({ ...manifest, version }));
+    // Fast: a package's packs are compressed already.
+    execFileSync("tar", ["-I", "gzip -1", "-cf", join(packs, `older-${file}`), "-C", directory, "package"]);
+    await rm(directory, { recursive: true });
+  }
+}
 if (!process.env.DOLLY_NPM_OFFLINE) {
   try {
     const tested = process.env.DOLLY_NPM_PACKS;
@@ -73,8 +98,8 @@ if (!process.env.DOLLY_NPM_OFFLINE) {
       await mkdir(packs);
       for (const name of (await readdir(tested)).filter(name => name.endsWith(".tgz"))) await copyFile(resolve(tested, name), join(packs, name));
     } else execFileSync("node", [resolve(projectDir, "scripts/package-npm.mjs"), packs], { stdio: "ignore" });
-    // An older version of every package, for the update.
-    execFileSync("node", [resolve(projectDir, "scripts/package-npm.mjs"), packs, `${checkoutVersion}-rc.0`], { stdio: "ignore" });
+    // For the update.
+    await packOlder(`${checkoutVersion}-rc.0`);
     // dolly-build starts its browser with playwright-core, which the registry holds too.
     execFileSync("npm", ["pack", "--silent", "--pack-destination", packs], { cwd: resolve(projectDir, "node_modules/playwright-core") });
     // The namespace: loopback up, every other address local, and each TCP and UDP
@@ -418,7 +443,7 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
   const dollyBuild = (project, command, name) => npm(project, `${command} --browser ${name === "chromium" ? "chrome" : name}`);
   const git = (directory, ...words) => execFileSync("git", ["-c", "user.name=test", "-c", "user.email=test@example.com", ...words], { cwd: directory, stdio: "ignore" });
   for (const name of names) {
-    const started = performance.now();
+    const started = performance.now(), whole = name === names[0];
     // The browsers stand for the user's, whose own requests are their vendor's, not the
     // flow's: a proxy refuses them as dolly-build's does, and notes them apart.
     const proxy = { server: origin(refusal), bypass: "127.0.0.1" };
@@ -462,16 +487,16 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
       assert.equal(await run(`amy server ${origin(isolated)}/refused/ && ! amy list 2> /tmp/refused && ` +
         "grep -q 'policy does not admit' /tmp/refused && rm /etc/dolly/packages-server"), 0);
 
-      const lacking = await newPage();
-      await lacking.goto(`${origin(isolated)}/lacking.html`);
-      await lacking.waitForFunction(() => document.documentElement.dataset.dollyStatus === "failed", null, { timeout: 60_000 });
-      assert.match(await lacking.locator("#bootstrap-log").textContent(), /upload@0 is unavailable/);
-      const bare = await newPage();
-      await bare.goto(`${origin(plain)}/`);
-      await bare.waitForFunction(() => document.documentElement.dataset.dollyStatus === "failed", null, { timeout: 60_000 });
-      assert.match(await bare.locator("#bootstrap-log").textContent(), /cross-origin isolation/);
+      const refusing = [[`${origin(isolated)}/lacking.html`, /upload@0 is unavailable/], [`${origin(plain)}/`, /cross-origin isolation/]];
+      for (const [url, reason] of whole ? refusing : []) {
+        const refused = await newPage();
+        await refused.goto(url);
+        await refused.waitForFunction(() => document.documentElement.dataset.dollyStatus === "failed", null, { timeout: 60_000 });
+        assert.match(await refused.locator("#bootstrap-log").textContent(), reason);
+        await refused.close();
+      }
       // Each session holds its memory until its page closes: the builds below need it.
-      for (const done of [tab, devices, lacking, bare]) await done.close();
+      for (const done of [tab, devices]) await done.close();
 
       // The project's site, built in this browser (after the first, from nothing again). Its
       // start script asks for the key; Pi then lists the skill and the extension and runs its command.
@@ -480,19 +505,20 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
       const { stdout: summary } = await (name === "chromium" ? npm(piApp, buildCommand) : dollyBuild(piApp, buildCommand, name));
       // The build ends by saying what the site may reach: the recipe's rows.
       assert.match(summary, new RegExp(`lets the image make these requests and no other:\\n[\\s\\S]*\\n  GET ${origin(declaredHost)}/declared/\\*\\n`));
-      // As CI builds it: the project committed, cloned, and the workflow's npm ci and build
-      // lines run in the clone (the browser is the one under test, which is installed).
-      const clone = join(work, `ci-${name}`);
-      await rm(join(piApp, ".git"), { recursive: true, force: true });
-      git(piApp, "init", "-q");
-      git(piApp, "add", "-A");
-      git(piApp, "commit", "-q", "-m", "the project");
-      git(work, "clone", "-q", piApp, clone);
-      assert.ok(!existsSync(join(clone, "node_modules")) && !existsSync(join(clone, "my-pi")) && existsSync(join(clone, "package-lock.json")));
-      await npm(clone, workflowRuns[0]);
-      await dollyBuild(clone, workflowRuns[2].replace(" --browser chromium", ""), name);
-      assert.deepEqual(await siteFiles(join(clone, "my-pi")), await siteFiles(join(piApp, "my-pi")));
-      await rm(clone, { recursive: true, force: true });
+      if (whole) {
+        // As CI builds it: the project committed, cloned, and the workflow's npm ci and build
+        // lines run in the clone (the browser is the one under test, which is installed).
+        const clone = join(work, "ci");
+        git(piApp, "init", "-q");
+        git(piApp, "add", "-A");
+        git(piApp, "commit", "-q", "-m", "the project");
+        git(work, "clone", "-q", piApp, clone);
+        assert.ok(!existsSync(join(clone, "node_modules")) && !existsSync(join(clone, "my-pi")) && existsSync(join(clone, "package-lock.json")));
+        await npm(clone, workflowRuns[0]);
+        await dollyBuild(clone, workflowRuns[2].replace(" --browser chromium", ""), name);
+        assert.deepEqual(await siteFiles(join(clone, "my-pi")), await siteFiles(join(piApp, "my-pi")));
+        await rm(clone, { recursive: true, force: true });
+      }
       piPage ??= await startSite();
       const pi = await newPage();
       // Pi starts as it does anywhere, asking for no key.
@@ -511,6 +537,18 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
       await shows(pi, /Pi exited; this is a Slop shell\.[\s\S]*\ndolly:[^\n]*\$\s*$/, "the shell");
       const shell = command => within(pi.evaluate(command => window.dolly.submit(command), command), 120, command);
       assert.equal(await shell("grep -q 'coding agent' ~/.pi/agent/AGENTS.md && command -v todo > /dev/null"), 0);
+      const declaredAt = `${origin(declaredHost)}/declared/a`;
+      assert.equal(await shell(`test "$(curl -fsS ${declaredAt})" = 'GET /declared/a'`), 0, "the declared request");
+      for (const [command, what] of [[`${origin(declaredHost)}/other`, "another path"], [`-X POST --data x ${declaredAt}`, "another method"],
+        ["https://example.com", "another host"]]) assert.equal(await shell(`curl -fsS ${command} > /dev/null`), 9, what);
+      assert.deepEqual(declaredRequests.splice(0), ["GET /declared/a"]);
+      // The site holds every file its page asked for.
+      const asked = () => assert.deepEqual(requested.filter(line => / 404 /.test(line)), []);
+      if (!whole) {
+        asked();
+        console.log(`npm packages: ${name} passed in ${((performance.now() - started) / 1000).toFixed(1)}s`);
+        continue;
+      }
       // The command of Pi's upload tool shows the site's dialog, which Escape cancels.
       const uploading = shell("upload /tmp/chosen");
       await pi.locator("#file-upload[open]").waitFor({ timeout: 60_000 });
@@ -534,15 +572,10 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
       assert.equal(await shell(String.raw`python -c 'import numpy, matplotlib.pyplot as plot; plot.plot(numpy.arange(4) ** 2); ` +
         String.raw`plot.savefig("/tmp/squares.png"); assert open("/tmp/squares.png", "rb").read(4) == b"\x89PNG"'`), 0);
       assert.equal(await shell("grep -q 'deepest trench' '/workspace/notes/deep sea.txt' && test -f /workspace/README.md"), 0);
-      const declaredAt = `${origin(declaredHost)}/declared/a`;
-      assert.equal(await shell(`test "$(curl -fsS ${declaredAt})" = 'GET /declared/a'`), 0, "the declared request");
-      for (const [command, what] of [[`${origin(declaredHost)}/other`, "another path"], [`-X POST --data x ${declaredAt}`, "another method"],
-        ["https://example.com", "another host"]]) assert.equal(await shell(`curl -fsS ${command} > /dev/null`), 9, what);
-      assert.deepEqual(declaredRequests.splice(0), ["GET /declared/a"]);
       // Git clones from the remote the recipe declares, and pushes to it.
-      const remote = `${origin(forge)}/fixture/git-transport/repo`, pushed = `refs/heads/from-${name}`;
+      const remote = `${origin(forge)}/fixture/git-transport/repo`, pushed = "refs/heads/from-the-page";
       assert.equal(await shell(`git clone ${remote} /tmp/remote && test "$(git -C /tmp/remote rev-parse HEAD)" = ${gitRemote.second}`), 0, "git clone");
-      assert.equal(await shell(`cd /tmp/remote && echo ${name} > pushed.txt && git add pushed.txt && ` +
+      assert.equal(await shell(`cd /tmp/remote && echo pushed > pushed.txt && git add pushed.txt && ` +
         `git -c user.name=test -c user.email=test@example.com commit -qm pushed && git push origin HEAD:${pushed} && ` +
         `test "$(git ls-remote origin ${pushed} | cut -f1)" = "$(git rev-parse HEAD)"`), 0, "git push");
       // Save names the session in the address; a reload there opens it as it was, the
@@ -562,8 +595,7 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
       assert.equal((await stat(snapshot)).ino, before);
       assert.ok(JSON.parse(await readFile(join(piApp, "my-pi/workspace.json"), "utf8")).includes("later.txt"));
       await rm(join(piApp, "public/workspace/later.txt"));
-      // The site holds every file its page asked for.
-      assert.deepEqual(requested.filter(line => / 404 /.test(line)), []);
+      asked();
       await pi.close();
 
       const data = await newPage(), python = await booted(data, `${origin(dataServer)}/`);
@@ -580,7 +612,7 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
         .every(path => indexed.includes(path)), `the index served ${indexed}`);
       // Built again into a site of its own, through the proxy HTTP_PROXY names.
       proxied.length = 0;
-      await promisify(execFile)("sh", ["-c", `npx dolly-build Dollyfile-my-data my-data-proxied-${name} --browser ${name === "chromium" ? "chrome" : name}`],
+      await promisify(execFile)("sh", ["-c", `npx dolly-build Dollyfile-my-data my-data-proxied --browser ${name === "chromium" ? "chrome" : name}`],
         { cwd: dataApp, env: { ...environment, HTTP_PROXY: origin(indexProxy) } });
       assert.ok(proxied.includes(`127.0.0.1:${index.address().port}`), `the build's proxy saw ${proxied}`);
       console.log(`npm packages: ${name} passed in ${((performance.now() - started) / 1000).toFixed(1)}s`);

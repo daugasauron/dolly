@@ -19,6 +19,7 @@
 // closed and the test fails, whatever it awaits. launch adds to how the
 // browsers start: { chromium: [argument…], firefox: { preference: value } }.
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { mkdir, readFile } from "node:fs/promises";
 import { chromium, devices, firefox, webkit } from "playwright-core";
 import { startBrowserServer } from "./browser-server.mjs";
@@ -35,6 +36,15 @@ export async function launchInstalledFirefox(preferences = {}) {
   await mkdir(process.env.TMPDIR, { recursive: true });
   return firefox.launch({ channel: "moz-firefox", headless: false,
     firefoxUserPrefs: { "dom.webgpu.enabled": true, ...preferences } });
+}
+
+// Firefox's storage waits for the disk at each fsync, over 10 s beside other writers (measured 22
+// December 2026): its profile, which Playwright makes in TMPDIR, is in memory.
+async function launchHeadlessFirefox(firefoxUserPrefs) {
+  const { TMPDIR } = process.env;
+  if (existsSync("/dev/shm")) process.env.TMPDIR = "/dev/shm";
+  try { return await firefox.launch({ headless: true, firefoxUserPrefs }); }
+  finally { if (TMPDIR === undefined) delete process.env.TMPDIR; else process.env.TMPDIR = TMPDIR; }
 }
 
 // Writes BYTES to PATH in the session through its shell, which needs no network:
@@ -319,9 +329,12 @@ export async function compose(page, text, steps = []) {
   await cdp.detach();
 }
 
-export async function browserTest(label, { image = "default", server: serverOptions, timeout = 120_000, launch = {} } = {}, test) {
-  const names = process.argv.slice(2);
-  if (!names.length) names.push("chromium", "firefox");
+export async function browserTest(label, { image = "default", server: serverOptions, timeout = 120_000, launch = {}, browsers } = {}, test) {
+  const asked = process.argv.slice(2);
+  // A test whose claim is not the browser's names the one that shows it (`browsers`); another runs it
+  // only when it alone is asked for.
+  const both = !asked.length || asked.includes("chromium") && asked.includes("firefox");
+  const names = both && browsers ? browsers : asked.length ? asked : ["chromium", "firefox"];
   // webkit, never by default: WebKit as an iPhone runs it (openImage), with 64-bit memory.
   if (names.some(name => !["chromium", "firefox", "webkit"].includes(name))) {
     throw new Error(`usage: node ${process.argv[1]} [chromium|firefox|webkit ...]`);
@@ -336,8 +349,7 @@ export async function browserTest(label, { image = "default", server: serverOpti
         ? chromium.launch({ channel: "chrome", headless: true,
           args: ["--no-sandbox", "--disable-gpu", "--enable-unsafe-webgpu", ...launch.chromium ?? []] })
         : name === "webkit" ? webkit.launch({ headless: true })
-        : firefox.launch({ headless: true, firefoxUserPrefs: { "dom.events.testing.asyncClipboard": true,
-          "dom.webgpu.enabled": true, ...launch.firefox } }));
+        : launchHeadlessFirefox({ "dom.events.testing.asyncClipboard": true, "dom.webgpu.enabled": true, ...launch.firefox }));
       let expired = false;
       let deadline;
       // A test may await what no page settles, such as a request to the server.

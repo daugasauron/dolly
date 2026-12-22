@@ -1,0 +1,198 @@
+DOLLY 8
+PACKAGE cher-apps
+REQUIRES HOST runtime@0
+REQUIRES HOST aretha@0
+
+# Programs on cher, for a session on it (the landing, the workspace): which there are and how each is
+# started (/usr/share/cher/apps, run), cherctl, which opens them and works cher's windows from the
+# command line, and tabs, a bar with a tab a window.
+FROM /Dollyfile-system-tools 2175dc9e240c228c0ccbd65790b58c2aba542a7d1cef7d8a6425030af49fac0e
+USE /demos/tina/Dollyfile-tina c2d14228941aa39e76a4cd8842c0f903b802c25558712c0cc436c98ece434c13
+USE /Dollyfile-zlib 5cdd0b8427b667c8912c1ee0a5e43c8d3c5d1027ace427ff8e4ffe2e0d8d280c
+REQUIRES HEADER libc
+REQUIRES HEADER tina
+REQUIRES HEADER zlib
+REQUIRES LIB tina
+REQUIRES LIB z
+REQUIRES TOOL cc
+REQUIRES TOOL mkdir
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+
+SOURCE /dist/static/cher-apps/source.tar bf1d019fd5172330cf81c2f03782b5e0a726bc6681ec423fd3bf8790c884be5f /tmp/cher-apps.tar
+SLOP tar -xf /tmp/cher-apps.tar -C /
+SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/cher-apps/stb_truetype.h
+SOURCE /dist/static/default/stb_image.h dfc2aadda6295f67f677587773f25e5bf8c8ad427ed0db7c518525c91e72e020 /tmp/cher-apps/stb_image.h
+SOURCE /dist/static/desktop/amy-gui/nanosvg.h e34fd5d084be106cea972d19ce5d27fd96d17ba89f8d06bdceee058420c8b2b0 /tmp/cher-apps/nanosvg.h
+SOURCE /dist/static/desktop/amy-gui/nanosvgrast.h 79a9c5f4db19debf9f3a648a1589e96d92854f245a5cb4f3d823f263785234d8 /tmp/cher-apps/nanosvgrast.h
+SLOP CWD /tmp/cher-apps cc -O2 -c cherctl.c -o cherctl.o
+SLOP CWD /tmp/cher-apps cc -O2 tabs.c ui.c cherctl.o -ltina -o /usr/bin/tabs
+SLOP CWD /tmp/cher-apps cc -O2 cherctl-main.c cherctl.o -ltina -lz -o /usr/bin/cherctl
+SLOP rm -rf /tmp/cher-apps /tmp/cher-apps.tar
+EXPORTS TOOL tabs
+EXPORTS TOOL cherctl
+
+# How each program runs on cher, a line each: PACKAGE|INSTALL|MEGABYTES|window TITLE, page or
+# page x|COMMAND, which a file or URL to open follows. INSTALL is what amy installs first (- for none: packages, a blank between) and
+# MEGABYTES what that fetches beside cher and its terminal; a window is one of cher's, whose title
+# begins with TITLE (the terminal running a program, a native window; X for an X server's, run x,
+# which begins as the program's name, CHER_NAME, and becomes its X program's title); a
+# page program takes the page until it quits, and a `page x` one opens in an X server's window
+# instead where who opens it asks (cherctl does, the landing does not).
+FILE /usr/share/cher/apps
+    terminal|-|0|window terminal|/usr/share/cher/run shell
+    adele|adele|1|window adele|/usr/share/cher/run files
+    pi-dolly|pi-dolly|22|window terminal|/usr/share/cher/run term pi
+    pi-gpui|pi-gpui|50|window Pi GPUI|pi-gpui /workspace
+    padu|padu|59|window Padu|padu
+    codex|codex|46|window terminal|/usr/share/cher/run term codex
+    pi-desktop|pi-desktop|24|window terminal|/usr/share/cher/run term pi
+    classicube-game|classicube-game|1|window ClassiCube|classicube --singleplayer
+    seven-kingdoms|seven-kingdoms|44|window Seven|seven-kingdoms -win
+    lantern-drift|lantern-drift|15|page|lantern-drift
+    xonotic-game|xonotic-game|900|page|xonotic
+    zero-ad-game|zero-ad-game|1801|page|zero-ad
+    voxel-flyover|voxel-flyover|16|page|voxel-flyover
+    truck-town|truck-town|23|page|truck-town
+    dodge-the-creeps|dodge-the-creeps|17|page|dodge-the-creeps
+    airtime-godot|airtime-godot|15|page|airtime-godot
+    ladybird|ladybird-whitney whitney-fonts|66|window Ladybird|/usr/share/cher/run web
+    netsurf|netsurf xorg-server xdotool|14|window X|/usr/share/cher/run x netsurf-gtk
+    nvim|nvim|9|window terminal|/usr/share/cher/run term nvim
+    emacs-gtk|emacs-gtk xorg-server xdotool|79|window X|/usr/share/cher/run x emacs-gtk
+    mousepad|mousepad xorg-server xdotool|13|window X|/usr/share/cher/run x mousepad
+    geany|geany xorg-server xdotool|14|window X|/usr/share/cher/run x geany
+    tmux|tmux|1|window terminal|/usr/share/cher/run term tmux
+    python|python|45|window terminal|/usr/share/cher/run term python3
+    cyndi|cyndi|74|window cyndi|cyndi
+    go|go|72|window terminal|/usr/share/cher/run term slop
+    mojo|mojo|50|window terminal|/usr/share/cher/run term slop
+    rust|rust|90|window terminal|/usr/share/cher/run term slop
+    zig-llvm|zig-llvm|112|window terminal|/usr/share/cher/run term slop
+    lean|lean|768|window terminal|/usr/share/cher/run term slop
+    ocaml|ocaml|61|window terminal|/usr/share/cher/run term ocaml
+    godot-editor|godot-editor|58|page|godot-editor
+    blender|blender|123|page|blender
+    photocraft|photocraft|54|page x|/usr/share/cher/run images
+    mtpaint|mtpaint xorg-server xdotool|13|window X|/usr/share/cher/run x mtpaint
+    gpicview|gpicview xorg-server xdotool|13|window X|/usr/share/cher/run x gpicview
+    gridcraft|gridcraft|26|page x|/usr/share/cher/run sheets
+    wordcraft|wordcraft|43|page x|/usr/share/cher/run writer
+    deckcraft|deckcraft|29|page x|/usr/share/cher/run slides
+    evince|evince xorg-server xdotool|17|window X|/usr/share/cher/run x evince
+    galculator|galculator xorg-server xdotool|13|window X|/usr/share/cher/run x galculator
+    system-monitor|system-monitor|1|window System|system-monitor
+    donna|donna xorg-server xdotool|17|window X|/usr/share/cher/run x donna run default
+    pcmanfm|pcmanfm xorg-server xdotool|13|window X|/usr/share/cher/run x pcmanfm /home/dolly
+# What a tile runs, by name. An installed package's variables reach it (amy env); a document is
+# made the first time, by the application's own command line, where none is named.
+FILE /usr/share/cher/run
+    #!/bin/slop
+    eval "$(amy env)"
+    cd /home/dolly
+    mkdir -p Documents Pictures /tmp/cher
+    case "$1" in
+      shell) export SHELL=/usr/share/cher/shell; exec terminal ;;
+      term)
+        # A terminal whose program is the command, the shell's variables its own.
+        shift
+        {
+          printf '#!/bin/slop\neval "$(amy env)"\ncd %s\nexport SHELL=/bin/slop\nexec' "${CHER_FOLDER:-/home/dolly}"
+          for word in "$@"; do printf " '%s'" "$(printf '%s' "$word" | sed "s/'/'\\\\''/g")"; done
+          printf '\n'
+        } > /tmp/cher/term.$$
+        export SHELL=/tmp/cher/term.$$
+        exec terminal ;;
+      x)
+        # An X server in a window of cher's, the command its one client: with no window manager
+        # there, its first window is made the screen's size and given the keys (fit; the file
+        # CHER_READY then says so); the server ends with the command. The screen in the window's
+        # pixels, GTK drawn at the screen's scale (a phone's 2 or 3).
+        shift
+        export GDK_SCALE=${CHER_SCALE:-1}
+        display=1
+        while test -e /tmp/.X11-unix/X$display; do display=$((display + 1)); done
+        Xsdl :$display -title "${CHER_NAME:-X}" -screen ${CHER_SIZE:-1024x700} -nolock -noreset -dumbSched -s 0 2> /tmp/cher/x$display.log &
+        server=$!
+        tries=0
+        # Its socket's file is there before it listens. -noreset: the server else starts over, with a
+        # new window, as the last client goes, and each xdotool here is one.
+        until DISPLAY=:$display xdotool getdisplaygeometry > /dev/null 2>&1; do
+          tries=$((tries + 1))
+          if test $tries = 400; then echo "the X server did not start: $(tail -n 1 /tmp/cher/x$display.log)"; kill $server; exit 1; fi
+          sleep 0.05
+        done
+        export DISPLAY=:$display
+        "$@" &
+        client=$!
+        /usr/share/cher/run fit > /dev/null 2>&1 &
+        sizer=$!
+        wait $client
+        status=$?
+        # Its window closed ends the server, and the client with it: no error of the client's.
+        if kill -0 $server 2> /dev/null; then kill $server; else status=0; fi
+        kill $sizer 2> /dev/null
+        exit $status ;;
+      files) exec adele "${2:-/home/dolly}" ;;
+      fit)
+        # An X client's window made its screen's size, until it has kept that for a moment: a toolkit
+        # asks for its own size as it opens. After 20 seconds it is left as it is.
+        # The search leaves out a window without a class (the Craft programs'): the one under the
+        # pointer then, unless that is the root.
+        root=$(xdotool search --maxdepth 0 --name '')
+        find() {
+          window=$(xdotool search --onlyvisible --class . | head -n 1)
+          test -n "$window" || window=$(xdotool getmouselocation | sed 's/.*window://')
+          test "$window" != "$root"
+        }
+        kept=0 tries=0
+        while test $kept -lt 3 && test $tries -lt 200; do
+          tries=$((tries + 1))
+          sleep 0.1
+          screen=$(xdotool getdisplaygeometry) || exit
+          if ! find; then kept=0; continue; fi
+          kept=$((kept + 1))
+          size=$(xdotool getwindowgeometry --shell $window | sed -n 's/^WIDTH=//p;s/^HEIGHT=//p' | tr '\n' ' ')
+          test "$size" = "$screen " || xdotool windowmove $window 0 0 windowsize $window 100% 100%
+        done
+        xdotool windowfocus $window
+        test -n "$CHER_READY" && : > "$CHER_READY" ;;
+      web)
+        # What it opens at: the page asked for, else the tour of the image that has one.
+        if test -z "$2" && test -e /usr/share/landing/tour/index.html; then exec ladybird file:///usr/share/landing/tour/index.html; fi
+        shift
+        exec ladybird "$@" ;;
+      sheets)
+        test -n "$2" && exec gridcraft "$2"
+        test -e Documents/sales.xlsx || gridcraft-cli run --sample sales --out Documents/sales.xlsx --quiet
+        exec gridcraft Documents/sales.xlsx ;;
+      writer)
+        test -n "$2" && exec wordcraft "$2"
+        test -e Documents/handbook.docx || wordcraft-cli run --template sample --save Documents/handbook.docx
+        exec wordcraft Documents/handbook.docx ;;
+      slides)
+        test -n "$2" && exec deckcraft "$2"
+        test -e Documents/aurora.pptx || deckcraft-cli run --sample --save Documents/aurora.pptx
+        exec deckcraft Documents/aurora.pptx ;;
+      images)
+        test -n "$2" && exec photocraft "$2"
+        test -e Pictures/great-wave.jpg || cp /usr/share/photocraft/pictures/great-wave.jpg Pictures/
+        exec photocraft Pictures/great-wave.jpg ;;
+    esac
+FILE /usr/share/cher/shell
+    #!/bin/slop
+    printf 'A shell, in this page. Things to try:\n\n'
+    printf '  ls /usr/bin          the programs here now\n'
+    printf '  amy list             what can be added\n'
+    printf '  amy install tree     add one, then: tree /usr/share/cher\n'
+    printf '  cat /proc/memory     where the memory goes\n'
+    printf '  nena                 the bridges to the browser, and which are on\n\n'
+    cd /home/dolly
+    export SHELL=/bin/slop
+    exec /bin/slop
+FILE /usr/share/man/cat1/tabs.1
+    tabs: cher's bar with a tab for each window cher lists (/tmp/cher/state), home's first, each
+    named by who opened it in /tmp/cher/tabs (a file each, "SINCE WORKSPACE ID TITLE NAME") or else by its
+    title; a press on a tab shows its window. What a press does where is in /tmp/cher/bar.
+SLOP cherctl --help > /usr/share/man/cat1/cherctl.1
+FILE /usr/share/man/cat1/cherctl.1

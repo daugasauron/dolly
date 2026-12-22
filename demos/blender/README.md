@@ -162,12 +162,11 @@ package into `default`, runs a script on the default scene (a mesh added and
 arrayed, a `.blend` saved and loaded) and renders it with Cycles to a PNG
 whose size and pixels it checks; with NumPy and the glTF add-on it exports the
 cube rising over 25 frames and imports it back, risen at the last, and it
-enables each bundled add-on. It passed in Chromium (30.9 s) and Firefox
-(39.7 s) on 2026-11-19.
+enables each bundled add-on, in Chromium (28 s).
 
 [`test/blender-gpu-browser.mjs`](test/blender-gpu-browser.mjs) opens the
 window on a hardware adapter (the private X display `DISPLAY` names, under the
 GPU lock), reads its frame back (Firefox under Xvfb shows no WebGPU canvas),
 draws words on the GPU against Blender's font library drawing them on the
-CPU, times the redraws above and presses K, which its script's key map item
+CPU and presses K, which its script's key map item
 takes to quit.

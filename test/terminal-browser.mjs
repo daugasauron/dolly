@@ -268,7 +268,7 @@ await browserTest("terminal", { image: "system", server }, async ({ name, server
 
   // Reading and copying the selection while a child sleeps keeps queued
   // typed text, a paste and terminal query replies for that child.
-  for (const argument of ["", "query", "partial"]) {
+  for (const argument of name === "chromium" ? ["", "query", "partial"] : [""]) {
     assert.equal(await submit("printf '\\033[2J\\033[H'"), 0);
     await clearSelection();
     const sleeping = start(`${probe} ${argument}`);

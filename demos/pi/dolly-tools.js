@@ -143,6 +143,8 @@ export default function dollyTools(pi) {
         invalidate() {},
       }));
     }
+    // Another program's window (pi --mode rpc) has words of its own.
+    if (context.mode === "rpc") return;
     context.ui.notify(
       "Dolly runs entirely in a browser Wasm sandbox. ! and Pi's shell tool execute Slop; " +
       "Bash is not installed. Ctrl+C cancels. /login shows an API key as it is typed: " +

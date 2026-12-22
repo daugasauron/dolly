@@ -1,0 +1,10 @@
+{
+  "padu": {
+    "url": "https://codeload.github.com/wisnuwiry/padu/tar.gz/fbe97a38e0a1fea8a9a386bda5f969f1f0bc6d02",
+    "sha256": "f73460de462d4c31a5d07b09b6ce2de5e281df1cf1472f1de3396101a7476442"
+  },
+  "block": {
+    "url": "https://codeload.github.com/Dicklesworthstone/rust-block/tar.gz/b39ae859d1ee8e8cb5eef6a516471f1578d26b96",
+    "sha256": "c96888a36ef3a6a44455dc07671c0132018817019519c9c549dbc99c1196924c"
+  }
+}

@@ -6,7 +6,6 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { mkdir } from "node:fs/promises";
-import { browsers } from "../../browsers.mjs";
 import { demoTest } from "../../browser.mjs";
 import { composed } from "../../../test/browser.mjs";
 import { accent, click, closeStartBrowser, evidence, focusedFrame, ghostty, near, sleep, taskbar, type, until } from "../../desktop/test/gpu-desktop.mjs";
@@ -54,11 +53,10 @@ const models = JSON.stringify({ providers: { scripted: { baseUrl: `${llm}/v1`, a
 const image = await composed(["download", "html", "http", "threads", "upload"], ["pi-desktop"], { base: "desktop",
   files: { "/home/dolly/.pi/agent/models.json": models }, entry: "/bin/foreground -i /bin/slop /etc/dolly/init.slop" });
 
-for (const browser of browsers) await demoTest("pi desktop", { image: "desktop", timeout: 900_000, browser }, async ({ server, open }) => {
+await demoTest("pi desktop", { image: "desktop", timeout: 900_000, browser: process.env.DOLLY_BROWSER }, async ({ server, open }) => {
   await mkdir(evidence, { recursive: true });
   pageOrigin = server.origin;
-  seen.length = 0;
-  const name = `${browser}-pi-desktop`;
+  const name = "pi-desktop";
   const policy = { rules: [{ origin: llm, path: "/v1/chat/completions", methods: ["POST"] }] };
   const { page } = await open({ ...image, policy, prompt: null, viewport: { width: 1600, height: 900 } });
   await page.waitForFunction(() => __dolly.transport.graphicsActive() && document.querySelector("#display").width === 1600,
@@ -68,9 +66,8 @@ for (const browser of browsers) await demoTest("pi desktop", { image: "desktop",
   await click(page, [1000, 450]);
   // Ghostty, focused at the screen's top left under the taskbar (IceWM's placement): what is typed goes to Pi.
   await ghostty(page, name);
-  await type(page, "pi --offline --no-session --provider scripted --model scripted\n");
-  await sleep(15_000);
-  await type(page, "Open the System Monitor.\n");
+  // Its first message is an argument: Pi sends it once it has started.
+  await type(page, "pi --offline --no-session --provider scripted --model scripted 'Open the System Monitor.'\n");
   await until(page, name, async () => {
     const frame = await focusedFrame(page);
     return frame && await near(page, [frame[0] + 4, frame[1] + 24, Math.floor((frame[2] - frame[0]) / 2), 60], accent) > 500;
@@ -86,6 +83,5 @@ for (const browser of browsers) await demoTest("pi desktop", { image: "desktop",
   await until(page, name, async () => seen.length >= 2, 60, "desktop_screenshot's result reached the model");
   assert.match(seen[1].result, /The screen now/);
   assert.ok(seen[1].png, "desktop_screenshot returns the screen as a PNG");
-  console.log(`pi desktop ${browser}: Pi opened the System Monitor and saw the screen twice`);
 });
 provider.close();

@@ -15,7 +15,7 @@ REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/enya/source.tar cfc2551ba4e868dd980949e86fb5a836bba351a8739698cc91d413123d846fa3 /tmp/enya.tar
+SOURCE /dist/static/enya/source.tar 15cce2c8403277925b3c29eaa30b7d95ebb4014c5229f71cdd0c7a8c874668f2 /tmp/enya.tar
 SLOP tar -xf /tmp/enya.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/enya/stb_truetype.h
 SLOP CWD /tmp/enya cc -O2 -c -I . glyphs.c -o glyphs.o
@@ -26,4 +26,4 @@ FILE /usr/share/man/cat1/enya.1
     enya: cher's launcher, a window: typing finds the PATH's programs whose names hold its
     characters in order (any case), best first; the arrows or Control with n and p choose; Tab puts
     the name in the line for its arguments; Enter runs the program, or the line as typed where it
-    holds a space; Escape leaves.
+    holds a space and is not a program's whole name; Escape leaves.

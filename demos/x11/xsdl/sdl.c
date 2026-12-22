@@ -72,6 +72,7 @@ int dix_main(int argc, char *argv[], char *envp[]);
 #define FRAME_HOLD 250
 
 static SDL_Window *window;
+static const char *firstTitle = "Xsdl"; /* -title: until an X program has one */
 static SDL_Surface *screenSurface;
 static DamagePtr damage;
 static ScreenBlockHandlerProcPtr screenBlockHandler;
@@ -104,7 +105,7 @@ sdlScreenInit(KdScreenInfo *screen)
         screen->width = 1024;
         screen->height = 768;
     }
-    window = SDL_CreateWindow("Xsdl", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
+    window = SDL_CreateWindow(firstTitle, SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
                               screen->width, screen->height, 0);
     surface = window ? SDL_GetWindowSurface(window) : NULL;
     if (surface)
@@ -205,7 +206,7 @@ typedef struct {
 } SdlFrameWalk;
 
 static DevPrivateKeyRec frameKey;
-static Atom syncCounterAtom, frameDrawnAtom;
+static Atom syncCounterAtom, frameDrawnAtom, netWmNameAtom;
 static RESTYPE counterType;
 
 /* The value of a window's extended frame counter, if it has one. */
@@ -316,6 +317,41 @@ sdlAdoptKeyboard(void)
     inputInfo.keyboard->lastSlave = keyboard;
 }
 
+/* The window's title is its X program's: the name of the topmost window shown that has one, a
+ * dialog's (WM_TRANSIENT_FOR) apart, under a window manager's frames too. */
+static int
+sdlTitleVisit(WindowPtr pWin, void *data)
+{
+    PropertyPtr name, owner;
+
+    if (!pWin->parent)
+        return WT_WALKCHILDREN;
+    if (!pWin->mapped || pWin->overrideRedirect ||
+        dixLookupProperty(&owner, pWin, XA_WM_TRANSIENT_FOR, serverClient, DixReadAccess) == Success)
+        return WT_DONTWALKCHILDREN;
+    if (dixLookupProperty(&name, pWin, netWmNameAtom, serverClient, DixReadAccess) != Success &&
+        dixLookupProperty(&name, pWin, XA_WM_NAME, serverClient, DixReadAccess) != Success)
+        return WT_WALKCHILDREN;
+    if (name->format != 8 || name->size == 0)
+        return WT_WALKCHILDREN;
+    *(PropertyPtr *) data = name;
+    return WT_STOPWALKING;
+}
+
+static void
+sdlFollowTitle(ScreenPtr pScreen)
+{
+    PropertyPtr name = NULL;
+    char title[256];
+
+    TraverseTree(pScreen->root, sdlTitleVisit, &name);
+    if (!name)
+        return;
+    snprintf(title, sizeof(title), "%.*s", (int) name->size, (const char *) name->data);
+    if (strcmp(title, SDL_GetWindowTitle(window)) != 0)
+        SDL_SetWindowTitle(window, title);
+}
+
 static void sdlFollowGrab(void);
 static void sdlShowCursor(SDL_SystemCursor shape);
 
@@ -329,6 +365,7 @@ sdlBlockHandler(ScreenPtr pScreen, void *timeout)
      * before any client's request is read; the capture follows the game's grab. */
     sdlAdoptKeyboard();
     sdlFollowGrab();
+    sdlFollowTitle(pScreen);
     pScreen->BlockHandler = screenBlockHandler;
     (*pScreen->BlockHandler) (pScreen, timeout);
     screenBlockHandler = pScreen->BlockHandler;
@@ -756,6 +793,7 @@ sdlFinishInitScreen(ScreenPtr pScreen)
     if (!dixRegisterPrivateKey(&frameKey, PRIVATE_WINDOW, sizeof(SdlFrame)))
         return FALSE;
     syncCounterAtom = MakeAtom("_NET_WM_SYNC_REQUEST_COUNTER", strlen("_NET_WM_SYNC_REQUEST_COUNTER"), TRUE);
+    netWmNameAtom = MakeAtom("_NET_WM_NAME", strlen("_NET_WM_NAME"), TRUE);
     frameDrawnAtom = MakeAtom("_NET_WM_FRAME_DRAWN", strlen("_NET_WM_FRAME_DRAWN"), TRUE);
     counterType = 0;
     screenBlockHandler = pScreen->BlockHandler;
@@ -1267,12 +1305,17 @@ ddxBeforeReset(void)
 void
 ddxUseMsg(void)
 {
+    ErrorF("-title string          the window's title until an X program has one\n");
     KdUseMsg();
 }
 
 int
 ddxProcessArgument(int argc, char **argv, int i)
 {
+    if (strcmp(argv[i], "-title") == 0 && i + 1 < argc) {
+        firstTitle = argv[i + 1];
+        return 2;
+    }
     return KdProcessArgument(argc, argv, i);
 }
 

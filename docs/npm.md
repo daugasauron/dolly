@@ -76,6 +76,12 @@ Your backend answers CORS for the page's origin and takes bearer tokens:
 requests carry no cookies. None of these files is a secret: Pi's tools, and
 its model, can read them.
 
+## Packages the site offers
+
+A Dolly package in the project's `package.json` that the recipe does not `INSTALL` stays out of the image and
+goes into the site: `amy install NAME` in a session gets it from there, whatever the `HTTP` rows admit. An
+agent can then install a large program (`gridcraft`, `ladybird-whitney`) when a job needs it.
+
 ## Serving and CI
 
 - Any static server serves the site from any path. Where the host sends no

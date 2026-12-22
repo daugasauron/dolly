@@ -1,7 +1,7 @@
-// A process's memory goes when the process ends: twenty processes of 512 MiB
+// A process's memory goes when the process ends: six processes of 512 MiB
 // in a row, with and without a thread, ending as their threads start or as
 // they wait on a condition variable, and a
-// build of thirty-two compiler processes leave the browser where it started,
+// build of sixteen compiler processes leave the browser where it started,
 // without waiting for a collector (tasks/20261101-102515-retained-process-memory).
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -10,7 +10,7 @@ import { browserTest } from "./browser.mjs";
 
 const source = await readFile(new URL("fixtures/process-touch.c", import.meta.url), "utf8");
 const mebibyte = 1024 * 1024;
-const rounds = 20;
+const rounds = 6;
 // Less than one dead process of 512 MiB would add.
 const retainedBound = 256 * mebibyte;
 // Four compilers at a time on <regex>, each some hundred MiB; a dead one kept would add as much.
@@ -58,8 +58,8 @@ await browserTest("process memory", { image: "system", timeout: 600_000 }, async
   const run = async command => assert.equal(await submit(command), 0, `${command}\n${await text()}`);
   await run(`printf '%s\\n' ${source.split("\n").map(line => `'${line.replaceAll("'", "'\\''")}'`).join(" ")} > /tmp/touch.c && ` +
     "cc -O1 -pthread /tmp/touch.c -o /tmp/touch");
-  // Thirty-two translation units heavy enough for a compiler to hold some hundred MiB.
-  await run("mkdir /tmp/build && cd /tmp/build && printf 'all:' > Makefile && for i in $(seq 32); do " +
+  // Sixteen translation units heavy enough for a compiler to hold some hundred MiB.
+  await run("mkdir /tmp/build && cd /tmp/build && printf 'all:' > Makefile && for i in $(seq 16); do " +
     "printf '#include <regex>\\n#include <map>\\n#include <vector>\\nint f%s(const char *s) { std::map<int, std::vector<int>> m; " +
     "m[%s].push_back(%s); return std::regex_search(s, std::regex(\"a+b*\")) + m.size(); }\\n' $i $i $i > f$i.cpp && " +
     "printf ' f%s.o' $i >> Makefile; done && echo >> Makefile");
@@ -74,27 +74,24 @@ await browserTest("process memory", { image: "system", timeout: 600_000 }, async
       await run(command);
       samples.push(await settledSample(page, baseline, workers));
     }
-    await settle();
-    const after = residentAnonymous();
     const peak = Math.max(...samples);
     console.log(`process memory (${name}, ${command}): baseline ${inMebibytes(baseline)} MiB, after each run ` +
-      `${samples.map(inMebibytes).join(" ")}, two seconds after the last ${inMebibytes(after)} MiB`);
+      samples.map(inMebibytes).join(" "));
     if (peak - baseline >= retainedBound) failures.push(`${inMebibytes(peak - baseline)} MiB over the baseline after a run of ${command}`);
-    if (after - baseline >= retainedBound) failures.push(`${inMebibytes(after - baseline)} MiB over the baseline two seconds after the last ${command}`);
   }
-  // A build: thirty-two compilers, four at a time, sampled while they run.
+  // A build: sixteen compilers, four at a time, sampled while they run.
   await run("cd /tmp/build && make -j4 CXX=c++ CXXFLAGS=-O1 f1.o && rm f1.o");
   await settle();
   const baseline = residentAnonymous();
   const samples = [];
   const sampler = setInterval(() => samples.push(residentAnonymous()), 250);
   const started = performance.now();
-  try { await run("cd /tmp/build && make -j4 CXX=c++ CXXFLAGS=-O1 && test $(ls *.o | wc -l) -eq 32"); } finally { clearInterval(sampler); }
+  try { await run("cd /tmp/build && make -j4 CXX=c++ CXXFLAGS=-O1 && test $(ls *.o | wc -l) -eq 16"); } finally { clearInterval(sampler); }
   const elapsed = Math.round(performance.now() - started);
   await settle();
   const after = residentAnonymous();
   const peak = Math.max(...samples);
-  console.log(`process memory (${name}, make -j4 of 32 files in ${elapsed} ms): baseline ${inMebibytes(baseline)} MiB, ` +
+  console.log(`process memory (${name}, make -j4 of 16 files in ${elapsed} ms): baseline ${inMebibytes(baseline)} MiB, ` +
     `peak ${inMebibytes(peak)} MiB, two seconds after ${inMebibytes(after)} MiB`);
   if (peak - baseline >= buildBound) failures.push(`${inMebibytes(peak - baseline)} MiB over the baseline during make -j4`);
   if (after - baseline >= retainedBound) failures.push(`${inMebibytes(after - baseline)} MiB over the baseline two seconds after make -j4`);

@@ -6,7 +6,8 @@
 // separated by spaces) and an HTTP policy and relays other than the site's
 // (data-http-policy, data-http-relays: JSON, as boot() takes them; docs/http.md). The links out
 // of the page that href@0 offers by name are the site's (data-links, a JSON object of
-// NAME: { href, text }, each href a path of the site or a whole URL).
+// NAME: { href, text }, each href a path of the site or a whole URL). With data-ask-before-leaving the
+// browser asks before the page is left without a save; after the first, snapshot@0 asks for later changes.
 const assets = new URL("../", import.meta.url);
 const terminal = document.querySelector("#terminal");
 // The popup's font file, as a URL a route under any path resolves alike.
@@ -29,6 +30,9 @@ if (crossOriginIsolated) {
   } catch (error) {
     failed(`Dolly failed to load.\n${error instanceof Error ? error.stack ?? error.message : String(error)}`);
   }
+  if (terminal.dataset.askBeforeLeaving !== undefined) addEventListener("beforeunload", event => {
+    if (document.documentElement.dataset.session === undefined) event.preventDefault();
+  });
   // The route shows its own failure in the terminal.
   if (bootRoute) window.__dolly = await bootRoute(terminal, options).catch(error => console.error(error));
 } else if ("serviceWorker" in navigator) {

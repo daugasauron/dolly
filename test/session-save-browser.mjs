@@ -96,4 +96,39 @@ await browserTest("session save", { image: "system", timeout: 240_000 }, async (
   await third.click("#session-save");
   await third.waitForFunction(() => document.documentElement.dataset.sessionStatus === "saved");
   assert.equal(await dialogOpen(), false);
+
+  // The other tab saves after this one checked the name. Hold the last
+  // compressed bytes so the race needs neither a large file nor a sleep.
+  const shared = `${name}-dialog`, fork = `${name}-fork`;
+  await shell(second, third.url());
+  assert.equal(await submit(third, "echo one > /workspace/one"), 0);
+  assert.equal(await submit(second, "echo two > /workspace/two"), 0);
+  await third.evaluate(async () => {
+    const original = CompressionStream;
+    const hold = new Promise(resolve => { window.releaseSave = resolve; });
+    const ready = new Promise(resolve => {
+      window.CompressionStream = class extends original {
+        constructor(format) {
+          super(format);
+          window.CompressionStream = original;
+          const readable = this.readable.pipeThrough(new TransformStream({ flush() { resolve(); return hold; } }));
+          Object.defineProperty(this, "readable", { value: readable });
+        }
+      };
+    });
+    window.pendingSave = __dolly.saveSession();
+    await Promise.race([ready, window.pendingSave]);
+  });
+  assert.equal(await second.evaluate(() => __dolly.saveSession()), shared);
+  assert.equal(await third.evaluate(() => { window.releaseSave(); return window.pendingSave; }), null);
+  assert.equal(await dialogOpen(), true);
+  assert.match(await third.locator("#session-detail").textContent(), /another name/i);
+  // Before answering, opening the original must give the other tab's files.
+  await shell(second);
+  assert.equal(await submit(second, "test -e /workspace/two && test ! -e /workspace/one"), 0);
+  await third.fill("#session-name", fork);
+  await third.click("#session-save");
+  await third.waitForFunction(fork => document.documentElement.dataset.session === fork, fork);
+  await shell(third);
+  assert.equal(await submit(third, "test -e /workspace/one && test ! -e /workspace/two"), 0);
 });

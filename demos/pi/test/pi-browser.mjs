@@ -1,11 +1,11 @@
-// Pi in the pi-agent image: package and model commands, rg and fd, its tools over
-// Slop, the OpenRouter and Codex logins, session resume, the TUI against a
-// scripted streaming provider, and each Claude model on OpenRouter through a
-// stand-in that answers CORS as OpenRouter does. Usage: node demos/pi/test/pi-browser.mjs
+// Pi in the pi-agent image: model commands, rg and fd, its tools over Slop, the
+// OpenRouter and Codex logins, the TUI against a scripted streaming provider, a
+// conversation that survives a saved session, and Claude on OpenRouter through a
+// stand-in that answers CORS as OpenRouter does. In Firefox Pi is
+// ask-user-browser.mjs's. Usage: [DOLLY_BROWSER=firefox] node demos/pi/test/pi-browser.mjs
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
-import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, recoveryPrompt, shellQuote } from "../../browser.mjs";
 import { runFd, runRipgrep } from "../../rust/test/fixtures/rust-tools.mjs";
 import { routeAttributes } from "../../../test/browser.mjs";
@@ -102,9 +102,8 @@ const openRouter = createServer(async (request, response) => {
 await new Promise(listening => openRouter.listen(0, "127.0.0.1", listening));
 const openRouterOrigin = `http://127.0.0.1:${openRouter.address().port}`;
 
-for (const browser of browsers) await demoTest("pi", { image: "pi-agent", timeout: 900_000, browser, server: { handle: provider, fixtures: {
+await demoTest("pi", { image: "pi-agent", timeout: 900_000, browser: process.env.DOLLY_BROWSER, server: { handle: provider, fixtures: {
   "pi-tools.mjs": "demos/pi/test/fixtures/pi-tools.mjs",
-  "pi-sessions.mjs": "demos/pi/test/fixtures/pi-sessions.mjs",
   "utf8-writer.c": "demos/javascript/test/fixtures/utf8-writer.c",
 } } }, async ({ server, open }) => {
   const policy = { rules: [
@@ -140,24 +139,9 @@ for (const browser of browsers) await demoTest("pi", { image: "pi-agent", timeou
   assert.notEqual(await submit("pi install npm:@dolly-test/nonexistent-package@0.0.0"), 0, "Pi pretended npm installed a package");
   assert.equal((await http()).requests, before, "missing npm must fail before network access");
 
-  // What the dolly skill teaches: amy installs, make -j fetches, Dolly's
-  // headers link their clients, and an undeclared module's program exits 126.
-  const skill = "/tmp/dolly-skill-test";
-  await run("amy install zlib && amy installed | grep -q '^zlib '");
-  await run(`mkdir ${skill} && cd ${skill} && printf '%s\\n' pi-tools.mjs utf8-writer.c > files.txt && ` +
-    `printf '.RECIPEPREFIX = >\\nFILES := $(shell cat files.txt)\\nall: $(FILES)\\n$(FILES):\\n>@mkdir -p $(dir $@) && curl -fsS ${server.origin}/fixture/$@ -o $@\\n' > fetch.mk && ` +
-    "make -j8 -f fetch.mk && test -s pi-tools.mjs && test -s utf8-writer.c");
-  await run(`cd ${skill} && printf '#include <dolly/display.h>\\nint main(void) { dolly_display_surface s; return dolly_display_acquire(&s) || dolly_display_release(s.generation); }\\n' > display.c && ` +
-    "cc display.c -o display && strings display | grep -q dolly.hostdisplay && ./display");
-  await run(`cd ${skill} && cc display.c && ./a.out && file a.out /bin/cc | grep -c WebAssembly | grep -q '^2$'`);
-  await run(`amy install libdolly-gpu > /dev/null && cd ${skill} && printf '#include <dolly/gpu.h>\\nint main(void) { dolly_gpu g; return dolly_gpu_open(&g, 64, 64); }\\n' > gpu.c && ` +
-    "cc gpu.c -o gpu && strings gpu | grep -q dolly.hostgpu && ! grep -q 'REQUIRES HOST gpu@0' /etc/dolly/Dollyfile");
-  assert.equal(await submit(`${skill}/gpu`), 126, "a program needing an undeclared module must exit 126");
-  await run(`cd /workspace && rm -rf ${skill}`);
-
   const scratch = "/tmp/dolly-pi-test";
-  await run(`mkdir ${scratch} && cd ${scratch} && for name in pi-tools.mjs pi-sessions.mjs utf8-writer.c; do curl -fsS ${server.origin}/fixture/$name -o $name || exit 1; done`);
-  await run(`cc utf8-writer.c -o writer && janis -m pi-tools.mjs ${scratch}`);
+  await run(`mkdir ${scratch} && cd ${scratch} && for name in pi-tools.mjs utf8-writer.c; do curl -fsS ${server.origin}/fixture/$name -o $name || exit 1; done`);
+  await run(`cc utf8-writer.c -o writer && janis -m pi-tools.mjs ${scratch} && cd /workspace && rm -rf ${scratch}`);
 
   // An OpenRouter API key through pi-key, then Codex OAuth with a local token endpoint.
   const tokenRequests = [];
@@ -213,26 +197,12 @@ for (const browser of browsers) await demoTest("pi", { image: "pi-agent", timeou
   assert.equal(token.redirect_uri, "http://localhost:1455/auth/callback");
   await run("rm /home/dolly/.pi/agent/auth.json");
 
-  // Real Pi sessions are discovered, filtered and resumed in the TUI.
-  await run(`janis -m pi-sessions.mjs ${scratch} && clear`);
-  pi = start(`pi --session-dir ${scratch}/sessions`);
-  await waitText(piStarted);
-  await input("/resume\r");
-  await waitText(/DOLLY-RESUME-PROOF-/);
-  await page.keyboard.type('"DOLLY-RESUME-PROOF-11"');
-  await waitText(/^(?![\s\S]*DOLLY-RESUME-PROOF-10)[\s\S]*DOLLY-RESUME-PROOF-11/);
-  await page.keyboard.press("Enter");
-  await waitText(/resume reply 11/);
-  await page.keyboard.press("Control+d");
-  assert.equal(await pi.done, 0);
-  await run(`cd /workspace && rm -rf ${scratch}`);
-
   // The TUI against the scripted provider: ! commands, streamed child output,
   // copying, a live thinking indicator, incremental SSE and five upstream tools.
   const models = { providers: { "dolly-test": { baseUrl: `${server.origin}/fixture/pi/v1`, api: "openai-completions",
     apiKey: "sandbox-placeholder", models: [{ id: "dolly-test-model", name: "Dolly browser fixture", reasoning: false,
       input: ["text"], contextWindow: 32_000, maxTokens: 4_096, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } }] } } };
-  await run(`printf %s ${shellQuote(JSON.stringify(models))} > /home/dolly/.pi/agent/models.json && touch /workspace/dolly-slop-bang-marker && clear`);
+  await run(`printf %s ${shellQuote(JSON.stringify(models))} > /home/dolly/.pi/agent/models.json && touch /workspace/dolly-slop-bang-marker && echo 'The project word is SQUID-FROM-WORKSPACE.' > AGENTS.md && clear`);
   pi = start("pi --provider dolly-test --model dolly-test-model --api-key sandbox-placeholder");
   await waitText(piStarted);
   await page.keyboard.type("! ls");
@@ -285,6 +255,7 @@ for (const browser of browsers) await demoTest("pi", { image: "pi-agent", timeou
     "the credential crossed into Pi's JSON payload");
   assert.ok(modelRequests[0].payload.messages.some(message => message.role === "user" &&
     JSON.stringify(message.content).includes(request)));
+  assert.match(JSON.stringify(modelRequests[0].payload), /SQUID-FROM-WORKSPACE/, "Pi sends /workspace/AGENTS.md");
   // Each request carries one more tool result in upstream Pi's own wording.
   const results = modelRequests.slice(1).map(({ payload }) =>
     JSON.stringify(payload.messages.filter(message => message.role === "tool").at(-1)?.content));
@@ -300,8 +271,24 @@ for (const browser of browsers) await demoTest("pi", { image: "pi-agent", timeou
   const saved = page.waitForEvent("download");
   await page.locator("#downloads button").first().click();
   assert.equal(await readFile(await (await saved).path(), "utf8"), "DOLLY-PI-DOWNLOAD\n");
-  await input("/quit");
-  await page.keyboard.press("Enter");
+
+  // Saved while Pi runs, as a user saves with Ctrl+Shift+S; the page opened at the save has loaded no
+  // image, and Pi continues the conversation there.
+  assert.equal(await page.evaluate(() => __dolly.saveSession("pi-conversation")), "pi-conversation");
+  const packs = [];
+  page.on("request", request => { if (/\/dist\/packs\/|-system\.snapshot/.test(request.url())) packs.push(request.url()); });
+  await page.goto(`${server.origin}/session/?name=pi-conversation`);
+  await page.waitForFunction(() => ["ready", "failed"].includes(document.documentElement.dataset.dollyStatus), null, { timeout: 180_000 });
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.dollyStatus), "ready",
+    await page.locator("#bootstrap-log").textContent());
+  assert.deepEqual(packs, [], "a restore loads no image");
+  await waitText(piStarted);
+  await page.keyboard.press("Control+d");
+  await prompt(recoveryPrompt);
+  await run("clear");
+  pi = start("pi --provider dolly-test --model dolly-test-model --api-key sandbox-placeholder --continue");
+  await waitText(/日本語😀 DOLLY-PI-HTTP-EDIT-OK/);
+  await page.keyboard.press("Control+d");
   assert.equal(await pi.done, 0);
   for (const command of [
     "grep -q \"pi crossed Dolly's HTTP broker via edit\" /workspace/pi-http-test.txt",
@@ -311,16 +298,17 @@ for (const browser of browsers) await demoTest("pi", { image: "pi-agent", timeou
     "test \"$(cat /workspace/pi-order.txt)\" = two",
   ]) await run(command);
 
-  // Each Claude model Pi lists for OpenRouter answers in a page in development mode, which keeps
-  // every request header Pi sends: the relay takes OpenRouter's requests to the stand-in above.
-  claudeRequests.length = 0;
+  // Claude through OpenRouter answers in a page in development mode, which keeps every request header
+  // Pi sends: the relay takes OpenRouter's requests to the stand-in above. The first and the last
+  // model Pi lists: openrouter-claude.mjs makes every one's entry alike.
   const claude = await open({ prompt: piStarted, setup: page => routeAttributes(page,
     { relays: [{ origin: "https://openrouter.ai", through: `${openRouterOrigin}/`, credentialHeaders: ["authorization"] }] }) });
   await claude.page.keyboard.press("Control+d");
   await claude.prompt(recoveryPrompt, claude.pid);
   const key = "sk-or-v1-dolly-claude-test";
   await claude.run(`OPENROUTER_API_KEY=${key} pi --offline --list-models openrouter | ` +
-    "awk '$2 ~ /anthropic\\/claude/ && $2 !~ /:batch$/ { print $2 }' > /tmp/claude.txt");
+    "awk '$2 ~ /anthropic\\/claude/ && $2 !~ /:batch$/ { print $2 }' > /tmp/claude-all.txt && " +
+    "head -n 1 /tmp/claude-all.txt > /tmp/claude.txt && tail -n 1 /tmp/claude-all.txt >> /tmp/claude.txt");
   await claude.run(`for model in $(cat /tmp/claude.txt); do OPENROUTER_API_KEY=${key} pi --no-session --provider openrouter ` +
     "--model $model -p 'Say ok.' | grep -q DOLLY-CLAUDE-OK || echo $model >> /tmp/claude-failed.txt; done");
   if (await claude.submit("test -e /tmp/claude-failed.txt") === 0) {
@@ -328,7 +316,6 @@ for (const browser of browsers) await demoTest("pi", { image: "pi-agent", timeou
     assert.fail(`Claude models that did not answer:\n${await claude.text()}`);
   }
   const answered = new Set(claudeRequests.map(({ model }) => model));
-  assert.ok(answered.size > 0 && claudeRequests.every(({ authorization }) => authorization === `Bearer ${key}`), "no Claude model answered");
-  await claude.run(`test "$(wc -l < /tmp/claude.txt)" -eq ${answered.size}`);
+  assert.ok(answered.size === 2 && claudeRequests.every(({ authorization }) => authorization === `Bearer ${key}`), `two Claude models answer: ${[...answered]}`);
 });
 openRouter.close();

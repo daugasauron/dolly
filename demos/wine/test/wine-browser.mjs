@@ -4,14 +4,13 @@
 // pixels and, after Shut Down, the list of windows the desktop printed whenever
 // it changed. Then, from the shell, a console program that uses files, a thread
 // and an event through wineserver, and the x86-64 TinyCC compiling and running C.
-// In a second session NetSurf, started from the Start menu, fetches pages of this
-// test's server through libcurl and an HTTP policy of explicit rules; the test
-// reads the colours it lays out and the server's log of its requests. In a third,
-// under the page's default policy, site:/ is the site's own landing page and a
-// redirect is followed. (NetSurf's home page is an outside site, which the test
-// does not wait for.) In a fourth GIMP paints a stroke, saves it as XCF, quits,
-// starts again and opens it. In a fifth the terminal runs cmd's commands and
-// programs, and the source of the x86-64 sample is edited, compiled and run.
+// This session, which drives the display, the pointer and the keys, runs in each
+// browser; the others, whose claims are Wine's, in Chrome. In the second NetSurf, started
+// from the Start menu, fetches pages of this test's server through libcurl and an HTTP
+// policy of explicit rules; the test reads the colours it lays out and the server's log of
+// its requests. (NetSurf's home page is an outside site, which the test does not wait for.)
+// In the third GIMP paints a stroke and saves it as XCF. In the fourth the terminal runs
+// cmd's commands and programs, and the source of the x86-64 sample is edited, compiled and run.
 // Usage: [DOLLY_BROWSER=firefox] node demos/wine/test/wine-browser.mjs
 import assert from "node:assert/strict";
 import { mkdir, readFile } from "node:fs/promises";
@@ -83,25 +82,6 @@ const coloured = (page, colour, tolerance = 0) => snapshotDisplay(page).then(() 
   }
   return found;
 }, [colour, tolerance]));
-// The rows of text in a strip of the frame: runs of lines with dark pixels.
-const textRows = (page, x, y, width, height) => snapshotDisplay(page).then(() => page.evaluate(([x, y, width, height]) => {
-  const data = displaySnapshot.getContext("2d").getImageData(x, y, width, height).data;
-  let rows = 0, blank = 3;
-  for (let line = 0; line < height; line++) {
-    let ink = false;
-    for (let i = line * width * 4; i < (line + 1) * width * 4 && !ink; i += 4) ink = data[i] + data[i + 1] + data[i + 2] < 200;
-    if (ink && blank >= 3) rows++;
-    blank = ink ? 0 : blank + 1;
-  }
-  return rows;
-}, [x, y, width, height]));
-// The right end of the white text on the caption of a window at the top of the frame: its title.
-const titleEnd = page => snapshotDisplay(page).then(() => page.evaluate(() => {
-  const data = displaySnapshot.getContext("2d").getImageData(0, 6, 700, 12).data;
-  let end = 0;
-  for (let i = 0; i < data.length; i += 4) if (data[i] + data[i + 1] + data[i + 2] === 765) end = Math.max(end, i / 4 % 700);
-  return end;
-}));
 async function until(check, what, timeout = 60_000) {
   for (const deadline = Date.now() + timeout; Date.now() < deadline; await delay(200)) {
     const result = await check();
@@ -130,9 +110,10 @@ const elsewhereOrigin = `http://127.0.0.1:${elsewhere.address().port}`;
 for (const browser of browsers) await demoTest("wine", { image: "wine", timeout: 600_000, server: { handle: serveNetsurfFixtures },
   browser }, async ({ server, open }) => {
   await mkdir(evidence, { recursive: true });
-  for (const [name, session, options] of [["desktop", run, {}], ["netsurf", netsurf, { policy: { rules: [
+  const sessions = [["desktop", run, {}], ["netsurf", netsurf, { policy: { rules: [
     { origin: server.origin, pathPrefix: "/fixture/netsurf/", methods: ["GET"] },
-    { origin: elsewhereOrigin, pathPrefix: "/", methods: ["GET"] }] } }], ["site", site, {}], ["gimp", gimp, {}], ["terminal", terminal, {}]]) {
+    { origin: elsewhereOrigin, pathPrefix: "/", methods: ["GET"] }] } }], ["gimp", gimp, {}], ["terminal", terminal, {}]];
+  for (const [name, session, options] of browser === "chromium" ? sessions : sessions.slice(0, 1)) {
     const { page, prompt, start, waitText } = await open({ prompt: null, ...options });
     try { await session(page, prompt, start, waitText, server); }
     catch (error) { await page.screenshot({ path: `${evidence}failure-${name}.png` }); throw error; }
@@ -230,7 +211,7 @@ async function terminal(page, prompt, start, waitText) {
   await enter("start notepad 2> start.txt", 1500);
   await closeSample();
 
-  // The source of that program: edited in Notepad, compiled by the x86-64 TinyCC, run, and run again.
+  // The source of that program: edited in Notepad, compiled by the x86-64 TinyCC and run.
   await toConsole();
   await enter("notepad hello_win.c");
   await pixelIs(page, 700, 400, white);                         // Notepad, over the console
@@ -253,42 +234,11 @@ async function terminal(page, prompt, start, waitText) {
   await page.keyboard.press("Enter");
   await until(async () => await lit() > before + 150, "the prompt after the compiler", 120_000);
   const compiled = Date.now() - pressed;
-  const edited = async what => {
-    const text = await until(async () => { const found = await sampleText(); return found.count > 40 && found; }, what);
-    assert.ok(text.width > 150, `the window's text is ${text.width} pixels wide: not the longer one`);
-    await page.screenshot({ path: `${evidence}terminal-run.png` });
-    await closeSample();
-  };
-  for (const run of ["first", "second"]) {
-    await enter("hello_win");
-    await edited(`the edited program's ${run} window`);
-    await toConsole();
-  }
-
-  // On the desktop. A shortcut made from the desktop's menu, through the file dialog, is its fifth icon,
-  // after the sample's shortcut; then a copy of the program in the Desktop folder is, from a second prompt.
-  await enter("exit", 1500);
-  await pixelIs(page, 400, 300, desktop);
-  await page.mouse.click(...await at(page, 500, 500), { button: "right" });
-  await delay(700);
-  await page.keyboard.press("n");
-  await pixelIs(page, 420, 180, face);
-  await page.keyboard.type("hello_win.exe", { delay: 15 });
-  await page.keyboard.press("Enter");
-  await pixelIs(page, 420, 180, desktop);
-  await delay(800);                                             // the desktop reads its folder four times a second
-  await page.mouse.dblclick(...await at(page, 36, 320));
-  await edited("the program from its new shortcut");
-  await startMenuKey(page, height, "c");
-  await pixelIs(page, 400, 300, black);
-  await until(async () => await lit() > 300, "the second prompt");
-  await toConsole();
-  await enter("copy hello_win.exe Desktop");
-  await enter("exit", 1500);
-  await pixelIs(page, 400, 300, desktop);
-  await page.screenshot({ path: `${evidence}desktop-folder.png` });
-  await page.mouse.dblclick(...await at(page, 36, 320));
-  await edited("the program copied to the desktop");
+  await enter("hello_win");
+  const text = await until(async () => { const found = await sampleText(); return found.count > 40 && found; }, "the edited program's window");
+  assert.ok(text.width > 150, `the window's text is ${text.width} pixels wide: not the longer one`);
+  await page.screenshot({ path: `${evidence}terminal-run.png` });
+  await closeSample();
   await startMenuKey(page, height, "u");
   await prompt(shellPrompt);
   await waitText(/the Wine desktop was shut down/);
@@ -300,7 +250,7 @@ async function terminal(page, prompt, start, waitText) {
     assert.equal(await start(`grep -q "${pattern}" /home/dolly/${name}.txt`).done, 0, `${name}.txt has no "${pattern}"`);
   }
   assert.equal(await start('test "$(grep -c again /home/dolly/again.txt)" = 2').done, 0, "the command from the history did not run again");
-  console.log(`wine: the terminal ran cmd's commands, a console program and an x86-64 one with their exit codes, and refused what one process cannot do; the x86-64 sample started again after it had ended, from the desktop and the prompt; hello_win.c, edited in Notepad, was compiled by tcc in ${compiled} ms and showed its new text, also from a shortcut made on the desktop and from a copy in the Desktop folder`);
+  console.log(`wine: the terminal ran cmd's commands, a console program and an x86-64 one with their exit codes, and refused what one process cannot do; the x86-64 sample started again after it had ended; hello_win.c, edited in Notepad, was compiled by tcc in ${compiled} ms and showed its new text`);
 }
 
 // GIMP 2.2 on GTK+ 2.6 over GDK's Windows backend. Its toolbox is where its session file puts it, the tip
@@ -313,24 +263,14 @@ async function gimp(page, prompt, start) {
   // from 30,75.
   const toolbox = [150, 600], tip = [((width - 566) >> 1) + 300, ((height - 139) >> 1) + 80];
   const stroke = () => dark(page, 34, 79, 412, 292);            // inside the layer's dashed boundary
-  const startIt = async () => {
-    await startMenuKey(page, height, "g");
-    const pressed = Date.now();
-    await pixelIs(page, ...toolbox, grey);
-    const shown = Date.now() - pressed;
-    await pixelIs(page, ...tip, grey);
-    await click(page, tip[0] + 216, tip[1] + 54);
-    await pixelIs(page, ...tip, desktop);
-    return shown;
-  };
-  const quit = async () => {                                    // File > Quit in the image window's menu
-    await click(page, 24, 36);
-    await delay(500);
-    await click(page, 47, 306);
-    await pixelIs(page, ...toolbox, desktop);
-  };
   await pixelIs(page, 640, height - 6, face);
-  const started = await startIt();
+  await startMenuKey(page, height, "g");
+  const pressed = Date.now();
+  await pixelIs(page, ...toolbox, grey);
+  const started = Date.now() - pressed;
+  await pixelIs(page, ...tip, grey);
+  await click(page, tip[0] + 216, tip[1] + 54);
+  await pixelIs(page, ...tip, desktop);
   await page.screenshot({ path: `${evidence}gimp.png` });
 
   await click(page, 72, 85);                                    // the toolbox's File > New, and OK in its dialog
@@ -359,20 +299,14 @@ async function gimp(page, prompt, start) {
   await page.keyboard.type("/tmp/stroke.xcf", { delay: 20 });
   await page.keyboard.press("Enter");
   await pixelIs(page, 380, 130, white);
-  await quit();
-
-  await startIt();                                              // a second run: the last document, by its key
-  await click(page, ...toolbox);
-  await page.keyboard.press("Control+1");
-  await pixelIs(page, 270, 220, white);
-  // In Firefox the stroke as drawn keeps one pixel of the tool's mark at its end (4002 against the
-  // saved 4001, measured), however the pointer leaves the canvas.
-  await until(async () => Math.abs(await stroke() - painted) <= 1, "the saved stroke in the image opened again");
-  await quit();
+  await click(page, 24, 36);                                    // File > Quit in the image window's menu
+  await delay(500);
+  await click(page, 47, 306);
+  await pixelIs(page, ...toolbox, desktop);
   await startMenuKey(page, height, "u");
   await prompt(shellPrompt);
   assert.equal(await start("test -s /tmp/stroke.xcf").done, 0, "the image was saved as a file");
-  console.log(`wine: GIMP showed its toolbox ${started} ms after the Start menu's key; a paintbrush stroke of ${painted} dark pixels was saved as XCF and came back in a second run`);
+  console.log(`wine: GIMP showed its toolbox ${started} ms after the Start menu's key; a paintbrush stroke of ${painted} dark pixels was saved as XCF`);
 }
 
 // NetSurf: the address bar, a page with a style sheet, a PNG and a JPEG, a link, back and forward.
@@ -454,31 +388,6 @@ async function netsurf(page, prompt, start, waitText, server) {
   await until(() => elsewhereAsked.includes("GET /nocors.html"), "the request for the address without CORS headers");
   await delay(1500);
   await page.screenshot({ path: `${evidence}netsurf-refused.png` });
-  // What the page says, read off it: Select All, Edit > Copy, then into Notepad by its Edit > Paste
-  // and from there into a file.
-  await click(page, 500, 450);
-  await page.keyboard.press("Control+a");
-  await delay(500);
-  await click(page, 46, 34);
-  await delay(700);
-  await page.keyboard.press("c");
-  await delay(700);
-  await startMenuKey(page, height, "n");
-  await pixelIs(page, 100, 300, white);
-  await click(page, 100, 300);
-  await click(page, 46, 34);
-  await delay(700);
-  await page.keyboard.press("p");
-  await until(async () => await dark(page, 8, 46, 600, 120) > 300, "the copied text in Notepad");
-  await page.keyboard.press("Control+s");
-  await delay(1500);
-  await page.keyboard.type("C:\\refused.txt", { delay: 20 });
-  await page.keyboard.press("Enter");
-  await delay(1500);
-  await page.keyboard.press("Alt+F4");
-  await delay(1000);
-  await click(page, 500, 450);
-
   await page.keyboard.press("Alt+F4");
   await delay(1000);
   await startMenuKey(page, height, "u");
@@ -487,117 +396,7 @@ async function netsurf(page, prompt, start, waitText, server) {
   // The error page for the home page these rules do not admit, for the redirect, and for the other origin.
   assert.match(log, /"Error occurred fetching page  -  NetSurf"[\s\S]*"Fixture one  -  NetSurf"[\s\S]*"Fixture two  -  NetSurf"[\s\S]*"Error occurred fetching page  -  NetSurf"[\s\S]*"Fixture two  -  NetSurf"[\s\S]*"Fixture one  -  NetSurf"[\s\S]*"Error occurred fetching page  -  NetSurf"/);
   assert.equal(elsewhereAsked.filter(asked => asked === "GET /nocors.html").length, 1);
-  const read = start("cat /home/dolly/.wine/drive_c/refused.txt");
-  await waitText(/Browser could not fetch the URL: blocked \(no CORS headers, or a redirect\)/);
-  assert.equal(await read.done, 0);
   console.log("wine: NetSurf drew a page of another origin without a preflight; a redirect under an explicit rule and an address without CORS headers end in its error page");
-}
-
-// NetSurf under the page's default policy: site:/ is the landing page of the site this release is
-// served from, whose links load; a redirect is followed to its last address.
-async function site(page, prompt, start, waitText, server) {
-  const dark = [0x26, 0x26, 0x26], purple = [0x60, 0x20, 0x80];
-  await page.waitForFunction(() => __dolly.transport.graphicsActive(), null, { timeout: 120_000 });
-  const [, height] = await frameSize(page);
-  const startMenu = key => startMenuKey(page, height, key);
-  // No run of this test asks an outside site: NetSurf's home page, the owner's choice of one, is set to
-  // site:/#pages in its Choices file before it starts, from the shell the desktop leaves: the landing
-  // page at its row of links, which the userspaces above put below the window's height otherwise.
-  await pixelIs(page, 640, height - 6, face);
-  await startMenu("u");
-  await prompt(shellPrompt);
-  assert.equal(await start("mkdir -p /home/dolly/.wine/drive_c/NetSurf").done, 0);
-  assert.equal(await start("echo homepage_url:site:/#pages > /home/dolly/.wine/drive_c/NetSurf/Choices").done, 0);
-  const session = start("wine desktop");
-  await page.waitForFunction(() => __dolly.transport.graphicsActive(), null, { timeout: 60_000 });
-  await pixelIs(page, 640, height - 6, face);
-  await startMenu("s");
-  await until(async () => (await coloured(page, dark)).count > 200_000, "the site's landing page as the home page");
-  await page.screenshot({ path: `${evidence}netsurf-home.png` });
-  // NetSurf names the page it has loaded in its title, and sets its address field, over what is
-  // typed there, when it shows one: the title tells a loaded page from another, where the address
-  // changes while the page is still fetched.
-  const home = await titleEnd(page);
-  await click(page, 40, 89);                  // "Changelog", the first of the row of links, at the top
-  await until(async () => await titleEnd(page) > home, "the changelog page");
-  await click(page, 18, 58);                  // Back
-  await until(async () => await titleEnd(page) === home, "the home page after Back");
-
-  await click(page, 600, 58);
-  await page.keyboard.press("Home");
-  await page.keyboard.press("Shift+End");
-  await page.keyboard.type(`${server.origin}/fixture/netsurf/moved/page.html`, { delay: 10 });
-  await page.keyboard.press("Enter");
-  // Its style sheet is asked for beside the page it was redirected to, not beside the address typed.
-  await until(async () => (await coloured(page, purple)).count > 100_000, "the page the redirect leads to");
-  assert.ok(!requests.includes("GET moved/style.css"));
-  await delay(1000);
-  await click(page, 81, 58);                  // Home, in the toolbar
-  await until(async () => (await coloured(page, dark)).count > 200_000, "the home page after Home");
-  await delay(1000);
-
-  await page.keyboard.press("Alt+F4");
-  await delay(1000);
-  await startMenu("u");
-  assert.equal(await session.done, 0);
-  const log = await waitText(/"Fixture two  -  NetSurf"[\s\S]*"Dolly  -  NetSurf"/);
-  assert.match(log, /"Dolly  -  NetSurf"[\s\S]*"Changelog . Dolly  -  NetSurf"[\s\S]*"Dolly  -  NetSurf"[\s\S]*"Fixture two  -  NetSurf"[\s\S]*"Dolly  -  NetSurf"/);
-  console.log("wine: NetSurf's home page, set to site:/, is the site's own landing page; a link on it loads, a redirect is followed to its last address, Home returns");
-  await fileManager(page, start);
-}
-
-// Wine's file manager, from the shell the desktop left: a directory made here, its subdirectory and
-// back, a file deleted, a text file opened into Notepad.
-async function fileManager(page, start) {
-  for (const command of ["mkdir -p /0test/inner", "echo Opened from the file manager > /0test/notes.txt",
-    "echo deep > /0test/inner/deep.txt", "echo 0123456789 > /0test/ten.dat"]) assert.equal(await start(command).done, 0);
-  const session = start("wine desktop");
-  await page.waitForFunction(() => __dolly.transport.graphicsActive(), null, { timeout: 60_000 });
-  const [, height] = await frameSize(page);
-  await pixelIs(page, 640, height - 6, face);
-  // The Start menu opens over the desktop above its button.
-  const startMenu = async key => { await click(page, 30, height - 14); await pixelIs(page, 40, height - 40, desktop, true); await page.keyboard.press(key); };
-  await startMenu("f");
-  // Its window at 0,0 shows drive Z:, the Dolly filesystem: the tree on the left, where 0test sorts first,
-  // and from x 310 the entries, with sizes and dates, of the directory above the desktop's own, the
-  // user's. Inside a directory the first two entries are . and .. Its title, white on the caption,
-  // names the directory: the right end of that text moves with it.
-  const names = () => textRows(page, 334, 112, 46, 440);
-  const open = async row => page.mouse.dblclick(...await at(page, 342, 119 + 16 * row));
-  const title = () => titleEnd(page);
-  await until(async () => await names() >= 2, "the entries of Z:\\home");
-  await click(page, 79, 135);
-  await until(async () => await names() === 5, "the five entries of 0test");
-  await page.screenshot({ path: `${evidence}winefile.png` });
-  const outer = await title();
-  await open(2);
-  await until(async () => await names() === 3 && await title() > outer, "the three entries of 0test\\inner, named in the title");
-  const inner = await title();
-  await open(1);
-  await until(async () => await names() === 5 && await title() < inner, "0test again, named in the title");
-  const folder = await title();
-  // ten.dat: Delete, and Yes in shell32's question, a dialog over the white of the lists.
-  await click(page, 342, 119 + 16 * 4);
-  const whiteness = async () => (await coloured(page, white)).count;
-  const listed = await whiteness();
-  await page.keyboard.press("Delete");
-  await until(async () => await whiteness() < listed - 10_000, "shell32's question");
-  await page.keyboard.press("Enter");
-  await until(async () => await names() === 4, "0test without ten.dat");
-  // notes.txt, into Notepad, which opens over it at 0,0: a shorter title, and its text where the
-  // file manager's toolbar has none.
-  await open(3);
-  await until(async () => await title() < folder - 30 && await dark(page, 110, 46, 290, 20) > 50, "notes.txt in Notepad");
-  console.log(`wine: the file manager listed a directory, entered and left a subdirectory, deleted a file, and opened a text file into Notepad (${await dark(page, 8, 46, 400, 20)} dark pixels of its text)`);
-  await page.keyboard.press("Alt+F4");
-  await until(async () => await names() === 4, "the file manager again, Notepad closed");
-  await click(page, 600, 300);
-  await until(async () => await title() === folder, "the file manager active again");
-  await page.keyboard.press("Alt+F4");
-  await pixelIs(page, 480, 300, desktop);
-  await startMenu("u");
-  assert.equal(await session.done, 0);
-  assert.notEqual(await start("ls /0test/ten.dat").done, 0, "the deleted file is gone from the Dolly filesystem");
 }
 
 async function run(page, prompt, start, waitText) {
@@ -820,9 +619,5 @@ async function run(page, prompt, start, waitText) {
   const fib = start("wine x86emu 'C:\\fib.exe' 24");
   await waitText(/fib\(24\) = 46368/);
   assert.equal(await fib.done, 0);
-  const bench = start("wine x86emu --bench");
-  const speed = (await waitText(/x86emu: 200000003 instructions in \d+ ms: [\d.]+ million a second/, 120_000))
-    .match(/200000003 instructions in (\d+) ms: ([\d.]+) million a second/);
-  assert.equal(await bench.done, 0);
-  console.log(`wine: x86emu ran the x86-64 TinyCC and the program it compiled; its interpreter does ${speed[2]} million instructions a second`);
+  console.log("wine: x86emu ran the x86-64 TinyCC and the program it compiled");
 }

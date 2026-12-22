@@ -13,7 +13,7 @@ const recipe = ["DOLLY 8", "APPLICATION no-shell", "REQUIRES HOST runtime@0", "R
   "RUN /usr/libexec/dolly/process-bin/compiler --dolly-toolchain-mode=c -O1 /tmp/shell.c -o /bin/shell-probe",
   "EXPORTS FILE shell-probe /bin/shell-probe", "ENTRY /bin/shell-probe", ""].join("\n");
 
-await browserTest("shell environment", {}, async ({ open }) => {
+await browserTest("shell environment", { browsers: ["chromium"] }, async ({ open }) => {
   const shell = await open();
   assert.equal(await shell.submit('test "$SHELL" = /bin/slop'), 0, await shell.text());
   const bare = await open({ path: "/custom/rebuild/", prompt: null,

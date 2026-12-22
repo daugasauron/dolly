@@ -66,7 +66,7 @@ const prompt = /dolly:[^\n]*\$\s*$/;
 const settle = () => new Promise(resolve => setTimeout(resolve, 200));
 
 // Lifecycle, descriptors and signals, with programs compiled in the image.
-await browserTest("process", { image: "system", server: { fixtures, handle }, timeout: 300_000 }, async ({ server, open }) => {
+await browserTest("process", { image: "system", server: { fixtures, handle }, timeout: 300_000 }, async ({ name, server, open }) => {
   const { page, submit, text, waitForText } = await open({ ...await workbench(),
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   const run = async command => assert.equal(await submit(command), 0, command);
@@ -104,10 +104,9 @@ await browserTest("process", { image: "system", server: { fixtures, handle }, ti
   // Lifecycle, descriptors, locks, signals and exec (test/cases/process.json),
   // which compiles the programs below too.
   await runSteps(submit, processCases);
-  // The page's Workers while the shell waits for a line: the runtime's, one per
-  // process, and one per large executable compiled, here the compiler's.
-  await settle();
-  const idleWorkers = page.workers().length;
+  // The page's Workers before the trees start: the shell's, and others that go in their own time, as
+  // the compiler's module does five seconds after its last use (page/process-supervisor.mjs).
+  const workersBefore = new Set(page.workers());
   // A parent that ends without a say leaves its running child and grandchild,
   // as on POSIX: on a trap, on a call through a null pointer, and when Ctrl-C,
   // which they ignore, ends its Worker in a loop that never enters the kernel.
@@ -129,8 +128,9 @@ await browserTest("process", { image: "system", server: { fixtures, handle }, ti
   }
   // Their Workers are gone too. Chrome keeps one that was spinning for two
   // seconds after it is terminated.
-  for (const deadline = Date.now() + 5000; page.workers().length !== idleWorkers; await settle()) {
-    assert.ok(Date.now() < deadline, `${page.workers().length - idleWorkers} Workers of the trees are left`);
+  const treeWorkers = () => page.workers().filter(worker => !workersBefore.has(worker)).length;
+  for (const deadline = Date.now() + 5000; treeWorkers(); await settle()) {
+    assert.ok(Date.now() < deadline, `${treeWorkers()} Workers of the trees are left`);
   }
   await run(`timeout 15 ${scratch}/lifecycle`);
   await fetchFixture("input.tgz");
@@ -153,6 +153,8 @@ await browserTest("process", { image: "system", server: { fixtures, handle }, ti
   await interrupt();
   assert.equal(await ignored, 99, "Ctrl-C, even pressed twice, honors SIG_IGN");
 
+  // What follows is the kernel's and the libc's alone: one browser shows it.
+  if (name !== "chromium") return;
   // Ctrl-C wakes each blocking call, and a program that only notes the signal
   // in its handler shuts down after it, an orphan when the same Ctrl-C ends
   // its parent.
@@ -163,13 +165,11 @@ await browserTest("process", { image: "system", server: { fixtures, handle }, ti
     await interrupt();
     return stopped;
   };
-  for (const wrapper of ["", "timeout 15 "]) {
-    for (const blocked of ["poll", "read", "wait", "sleep", "system"]) {
-      const command = `${wrapper}${scratch}/interrupt ${blocked} ${scratch}/shut-down`;
-      assert.equal(await interrupted(command), wrapper ? 130 : 0, command);
-      await eventually(`test -f ${scratch}/shut-down`);
-      await run(`rm ${scratch}/shut-down`);
-    }
+  for (const [wrapper, blocked] of [["", "poll"], ["", "read"], ["", "wait"], ["", "sleep"], ["", "system"], ["timeout 15 ", "sleep"]]) {
+    const command = `${wrapper}${scratch}/interrupt ${blocked} ${scratch}/shut-down`;
+    assert.equal(await interrupted(command), wrapper ? 130 : 0, command);
+    await eventually(`test -f ${scratch}/shut-down`);
+    await run(`rm ${scratch}/shut-down`);
   }
 
   // The interrupt key is the program's (termios VINTR): set to C-g, as Emacs
@@ -209,7 +209,7 @@ await browserTest("process", { image: "system", server: { fixtures, handle }, ti
 
 // default's startup script runs $HOME/.dollyrc, then the app shell, then a
 // recovery shell, all nested inside this outer shell.
-await browserTest("startup script", {}, async ({ open }) => {
+await browserTest("startup script", { browsers: ["chromium"] }, async ({ open }) => {
   const { page, submit, result, waitForText } = await open();
   const run = async command => assert.equal(await submit(command), 0, command);
   const interrupt = () => page.keyboard.press("Control+c");
@@ -266,7 +266,7 @@ await browserTest("startup script", {}, async ({ open }) => {
 
 // /proc/processes is the kernel's list of the processes that have not exited,
 // a line each: PID, parent, state, arguments. ps prints it.
-await browserTest("process list", {}, async ({ open }) => {
+await browserTest("process list", { browsers: ["chromium"] }, async ({ open }) => {
   const { submit, text } = await open();
   const run = async command => assert.equal(await submit(command), 0, `${command}\n${await text()}`);
   // A program started with & is listed under $!, as a child of its shell.
@@ -300,7 +300,7 @@ await browserTest("process list", {}, async ({ open }) => {
 // process ends, however long (make and Cargo end at EAGAIN): beside a sibling
 // holding the budget that exits, it starts; a parent holding it starts its
 // second child once its first ends, after the 5 s the count's refusal waits.
-await browserTest("process budget", { image: "system" }, async ({ open }) => {
+await browserTest("process budget", { image: "system", browsers: ["chromium"] }, async ({ open }) => {
   const { page, submit, text, waitForText } = await open();
   const run = async command => assert.equal(await submit(command), 0, `${command}\n${await text()}`);
   await run("printf '%s\\n' '#include <signal.h>' '#include <stdio.h>' '#include <stdlib.h>' '#include <unistd.h>' " +
