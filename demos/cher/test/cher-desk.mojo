@@ -240,6 +240,30 @@ def controls() raises:
     assert_equal(desk.windows[desk.find(12)].restore.width, 533)
 
 
+def popups() raises:
+    # A popup is centred at its size, in CSS pixels: twice as many on a screen of scale 2, and centred
+    # again once it has them; on a phone's no wider than the screen.
+    var desk = Desk(1600, 1200, files=False)
+    desk.popups.append("enya")
+    line(desk, "new 1 560 360 0 default 0 enya")
+    assert_equal(desk.windows[0].x, 520)
+    assert_equal(sent(desk, 1, RESIZE), 0)
+    line(desk, "gone 1")
+    desk.route(Record.of_resize(1600, 1200, 2000))
+    line(desk, "new 2 560 360 0 default 0 enya")
+    assert_equal(last(desk, 2, RESIZE).x, 1120)
+    assert_equal(last(desk, 2, RESIZE).y, 720)
+    assert_equal(last(desk, 2, RESIZE).scale(), 2000)
+    line(desk, "ctl 2 1120 720 0 default 0 enya")
+    assert_equal(desk.windows[0].x, 240)
+    assert_equal(desk.windows[0].y, 160)
+    assert_equal(desk.focused, 2)
+    line(desk, "gone 2")
+    desk.route(Record.of_resize(1000, 2000, 2625))
+    line(desk, "new 3 560 360 0 default 0 enya")
+    assert_equal(last(desk, 3, RESIZE).x, 1000)
+
+
 def framed() raises:
     # Windows framed: home is the desktop, full and at the bottom; a window that asks to fill opens
     # framed in the middle, the next a title bar further; a press on home focuses it, under them.
@@ -377,6 +401,7 @@ def swipes() raises:
 def main() raises:
     windows()
     controls()
+    popups()
     framed()
     swipes()
     print("desk: checks passed")
