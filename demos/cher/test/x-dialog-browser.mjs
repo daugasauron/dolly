@@ -1,0 +1,59 @@
+// An X program's later windows have the keyboard under cher, where its X server has no window manager
+// (/usr/share/cher/run x, demos/x11/x-focus.c): Mousepad's Save As takes the file's name and Enter, its
+// text takes keys again after it, and with a second window over the first a click in the first types there.
+// Usage: [DOLLY_BROWSER=firefox] node demos/cher/test/x-dialog-browser.mjs
+import assert from "node:assert/strict";
+import { browsers } from "../../browsers.mjs";
+import { delay, demoTest } from "../../browser.mjs";
+import { shell } from "../../landing/test/landing.mjs";
+import { click, until, windowSession } from "./windows.mjs";
+
+for (const browser of browsers) await demoTest("an X program's dialog under cher", { image: "system", browser, timeout: 300_000 }, async ({ server, open }) => {
+  const { page, submit, text } = await open({ ...await windowSession(server, ["cher-apps", "xorg-server", "xdotool", "mousepad"], ["audio", "console", "dso"]),
+    viewport: { width: 1280, height: 860 } });
+  const output = async command => (await shell(page, `export DISPLAY=:1; ${command}`)).output;
+  const window = async () => (await output("cat /tmp/cher/state 2> /dev/null")).match(/^window \d+ \d+ \S+ (-?\d+) (-?\d+) (\d+) (\d+) /m)?.slice(1).map(Number);
+  // The window that has the keys, by its title, and its place on the X server's screen.
+  const keys = (what, title) => until(`the keys in ${what}`, async () => {
+    const [name, ...lines] = (await output("w=$(xdotool getwindowfocus); xdotool getwindowname $w; xdotool getwindowgeometry --shell $w; xdotool getdisplaygeometry")).trim().split("\n");
+    return title.test(name) && [...lines.slice(1, 5).map(line => Number(line.split("=")[1])), ...lines.at(-1).split(" ").map(Number)];
+  });
+  const holds = lines => until(`the file holds ${JSON.stringify(lines)}`, async () => await output("cat /home/dolly/kept.txt 2> /dev/null") === lines);
+
+  assert.equal(await submit("mkdir -p /tmp/home/.config/cher && echo 'F10 close' > /tmp/home/.config/cher/keys"), 0);
+  const ended = submit("export DOLLY_WINDOWS=/dev/win; HOME=/tmp/home cher & cher=$!; HOME=/tmp/home CHER_READY=/tmp/ready /usr/share/cher/run x mousepad; " +
+    "kill $cher; wait $cher; true");
+  ended.catch(() => {});
+  await until("Mousepad's window, the screen's size", async () => await output("test -e /tmp/ready && echo ready") === "ready\n", 120_000);
+
+  await page.keyboard.type("one");
+  await page.keyboard.press("Control+KeyS");
+  const inside = ([x, y, width, height, across, down]) => x >= 0 && y >= 0 && x + width <= across && y + height <= down;
+  await until("Save As wholly on the screen", async () => inside(await keys("Save As", /^Save As$/)));
+  // What is typed while GTK reads the folder leaves the first Enter without effect.
+  await delay(2000);
+  await page.keyboard.press("Control+KeyA");
+  await page.keyboard.type("kept.txt");
+  await delay(2000);
+  await page.keyboard.press("Enter");
+  await holds("one");
+  await keys("the text again", /kept\.txt/);
+
+  await page.keyboard.type(" two");
+  await page.keyboard.press("Control+KeyS");
+  await holds("one two");
+
+  await page.keyboard.press("Control+Shift+KeyN");
+  await keys("a second window", /^Untitled/);
+  // It opens as large as the first, over it.
+  await output("xdotool windowsize --sync $(xdotool getwindowfocus) 400 300");
+  const [x, y, width, height] = await window();
+  await click(page, x + width - 60, y + height - 80);
+  await keys("the first again", /kept\.txt/);
+  await page.keyboard.type(" three");
+  await page.keyboard.press("Control+KeyS");
+  await holds("one two three");
+
+  await page.keyboard.press("F10");
+  assert.equal(await ended, 0, await text());
+});
