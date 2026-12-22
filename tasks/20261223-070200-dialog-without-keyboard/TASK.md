@@ -12,6 +12,7 @@
   and gives them back after it, and brings a window larger than the screen inside it (Save As had its button cut off). No core
   change; seven images. Its test stops at "the keys in Save As" on the released code, once in each browser, and passes ten times
   in each on the fix. A dialog from a dialog, a menu, a tooltip and closing with a dialog open were right by hand, once, in Chrome.
-- Not explained: closing Mousepad once took more than 20 seconds, not again in 25 closings. Not tried yet: GridCraft's question
-  answered with Enter, with the fix.
+- Not explained: closing Mousepad once took more than 20 seconds, not again in 25 closings.
+- GridCraft's save question in the workspace, with the fix: Enter saved the copy, the original kept its bytes, and the keys went back
+  to GridCraft (once, Chrome).
 - Done when its browser test (Mousepad's Save As) fails on the released build and passes ten times in each browser on the fix.
