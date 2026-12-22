@@ -62,3 +62,8 @@ so a change of the app recompiles three crates. Picture: work/evidence-pi-gpui-i
 Codex, on Pi GPUI's image of 5143b6a77 in cher (CPU path, windows at full size, Chromium): 100 scripted
 model turns in a row, 808 edits in its message field checked by pixels, the app and Pi ended cleanly, a
 staged Git file intact. It predates the restored conversation.
+
+Pi GPUI ff420110c (22 December, built in Dolly in 286 s, 26.6 MB): a tool's row is its name in words and one
+telling argument, never JSON; the rest behind its expander. The conversation test on that image, CPU path, one
+run each: Chrome passed (median frame 14.9 ms, 95% under 44.6, worst 328, load about 20); Firefox failed at
+close and reopen, cause not yet proven. Open: that, 10 of 10 in both, the GPU path, frames with a long conversation.
