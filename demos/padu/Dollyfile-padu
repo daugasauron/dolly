@@ -12,7 +12,7 @@ REQUIRES HOST upload@0
 # Padu, a workspace for coding agents, and its daemon, compiled by Cargo from the pinned sources,
 # offline, over its dependencies (padu-deps), on GPUI's platform for whitney (demos/gpui, platform/): a window of /dev/win under whatever
 # manager runs. The daemon starts the installed `pi --mode rpc` over pipes and keeps its tasks in SQLite.
-FROM /demos/padu/Dollyfile-padu-deps b858fe3fc616bb22b9c2ae80967512b9767943e294dde3a45b62cf79d3f164aa
+FROM /demos/padu/Dollyfile-padu-deps 1ce9c043433273a9ec0353f60d60d31ee6d73a9c9720452c43a1c9cbaf0e6afe
 USE /demos/whitney/Dollyfile-whitney 436d3a9bef1a7fde1c3d81a295f70ecbf078c207227f3b48232b47e0ec2e1d1f
 USE /demos/mojo/Dollyfile-max 6a7a4b2b7af166d761646c1e4026c5331ca0f552fabbdb77844cae33ab87fc44
 USE /Dollyfile-libdolly-aretha c852697937c314d81fcaba07a0772854b971dedd49be270c88a8593da994834a

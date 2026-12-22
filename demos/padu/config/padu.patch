@@ -21,6 +21,22 @@ index 392013e..d7cacde 100644
  [target.'cfg(unix)'.dependencies]
  libc = "0.2"
  
+diff --git a/apps/desktop/build.rs b/apps/desktop/build.rs
+index ed9392f..a73d6f0 100644
+--- a/apps/desktop/build.rs
++++ b/apps/desktop/build.rs
+@@ -9,6 +9,11 @@ fn main() {
+     export_sparkle_public_key();
+     embed_whats_new_notes();
+ 
++    // Dolly's programs start with 16 MiB unless told: the fonts, translations and MathJax are more.
++    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("emscripten") {
++        println!("cargo:rustc-link-arg-bins=-Wl,--initial-memory=67108864");
++    }
++
+     #[cfg(target_os = "windows")]
+     {
+         // GPUI's Taffy layout and text shaping recurse deeply enough to
 diff --git a/apps/desktop/src/analytics.rs b/apps/desktop/src/analytics.rs
 index 0d80e93..b622a96 100644
 --- a/apps/desktop/src/analytics.rs

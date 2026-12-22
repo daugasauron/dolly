@@ -76,7 +76,54 @@ for (const browser of browsers) for (const path of process.env.DOLLY_PADU_PATH?.
       }
     }
   };
+  const press = async (...keys) => { for (const key of keys) { await page.keyboard.press(key); await sleep(150); } };
+  // The frame shown, as the page has it: it changes when Padu draws.
+  const frames = () => page.evaluate(adapter => adapter ? __dolly.gpu.stats?.frames ?? 0
+    : Number(document.documentElement.dataset.frameSequence ?? 0), adapter);
+  const settled = async () => {
+    for (let last = -1, now; (now = await frames()) !== last; last = now) await sleep(700);
+  };
+  const [width, height] = await until("cher's screen", 180, () => page.evaluate(adapter => {
+    const canvas = document.querySelector(adapter ? "#gpu-display" : "#display");
+    const shown = adapter ? !canvas.parentElement.hidden && __dolly.gpu.stats?.frames > 2 : __dolly.transport.graphicsActive();
+    return shown && [adapter ? __dolly.gpu.width : canvas.width, adapter ? __dolly.gpu.height : canvas.height];
+  }, adapter));
+  const at = (x, y) => page.evaluate(([x, y, width, height, adapter]) => {
+    const canvas = document.querySelector(adapter ? "#gpu-display" : "#display");
+    const bounds = (adapter ? canvas.parentElement : canvas).getBoundingClientRect();
+    const scale = Math.min(bounds.width / width, bounds.height / height);
+    return [bounds.left + (bounds.width - width * scale) / 2 + x * scale, bounds.top + (bounds.height - height * scale) / 2 + y * scale];
+  }, [x, y, width, height, adapter]);
+  const asked = text => until(`the model asked for ${text}`, 90, () => requests.some(request => request.text.includes(text)));
+
+  await sleep(8000);
+  await settled();
+  await shot("1-tour");
+  await press("ArrowRight", "ArrowRight", "Enter", "Control+o");
+  await settled();
+  await shot("2-folder");
+  await press("Enter");
+  await sleep(2500);
+  await page.keyboard.type("Make the file, please");
+  await settled();
+  await shot("3-typed");
+  await press("Enter");
+  await asked("Make the file, please");
+  await asked("TOOL-RAN");
+  await settled();
+  await shot("4-answer");
+  await press("Alt+t");
+  await sleep(2500);
+  await page.keyboard.type("echo $((6*7)) > pty.txt");
+  await press("Enter");
+  await settled();
+  await shot("5-terminal");
+  // Memory and threads while it is up, for the report.
+  const memory = await page.evaluate(() => ({ threads: __dolly.threads?.active ?? null, workers: __dolly.threads?.count ?? null }));
+  // cher's close is the title bar's last control, 28 wide.
+  const close = async () => page.mouse.click(...await at(width - 14, 36));
+  await close();
   if (process.env.PROBE) return void await (await import(process.env.PROBE)).default({ page, submit, text, until, shot, sleep, ended, adapter, name,
-    evidence, answer, requests: () => requests });
+    evidence, answer, press, settled, at, close, width, height, memory, requests: () => requests });
 });
 provider.close();
