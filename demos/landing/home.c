@@ -373,6 +373,13 @@ static int place(int group, int x, int y, int width, int columns, int height, in
   return y + (at + columns - 1) / columns * (height + gap);
 }
 
+/* The height of a workspace's tile WIDTH wide, whose sentence takes the lines it takes (draw_tile), and
+ * the icon's at least. */
+static int sentence_height(const tile *app, int width) {
+  const int pad = px(10), left = 2 * pad + icon_size(app), text = paragraph(left, pad + px(24), width - pad - left, px(13), app->sentence, 0, 0);
+  return (text > pad + icon_size(app) ? text : pad + icon_size(app)) + pad;
+}
+
 /* Where everything is, for the window's width: the page's height. */
 static int layout(void) {
   const int margin = px(narrow() ? 14 : 28), gap = px(narrow() ? 8 : 12), width = (int)frame.width - 2 * margin;
@@ -403,8 +410,13 @@ static int layout(void) {
       continue;
     }
     group_x[group] = margin, group_y[group] = y + px(12);
-    const int large = first->sentence[0] != 0;
-    y = place(group, margin, y + px(36), width, narrow() ? (large ? 1 : 2) : 2, px(large ? (narrow() ? 86 : 76) : first->link[0] ? 76 : 60), gap);
+    const int large = first->sentence[0] != 0, across = narrow() && large ? 1 : 2;
+    int height = px(first->link[0] ? 76 : 60);
+    for (int i = 0; large && i < tile_count; ++i) {
+      const int needs = tiles[i].group == group ? sentence_height(&tiles[i], (width - gap * (across - 1)) / across) : 0;
+      if (needs > height) height = needs;
+    }
+    y = place(group, margin, y + px(36), width, across, height, gap);
   }
   facts_top = y + px(12);
   hint_top = paragraph(margin, facts_top, width, px(13), facts, 0, 0) + px(4);
