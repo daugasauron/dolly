@@ -60,7 +60,8 @@ async function handle(request, response, path, headers) {
 const corp = page => {
   const status = () => page.locator("#status").textContent();
   return { status,
-    says: (what, holds) => until(what, async () => holds(await status()), 180_000),
+    says: (what, holds) => until(what, async () => holds(await status()), 180_000)
+      .catch(async error => { throw new Error(`${error.message}; the page says: ${await status()}`); }),
     saves: () => page.evaluate(async () => (await (await import("/host/snapshot/session-store.mjs")).listStoredSessions()).map(({ name, updatedAt }) => [name, updatedAt])),
     // So many minutes go by, at whose end the pointer moves.
     pass: minutes => page.evaluate(minutes => {
@@ -85,7 +86,7 @@ for (const browser of browsers) await demoTest("the corp workspace's saves", { i
   await changed("first");
   assert.deepEqual(await saves(), []);
   // Longer than the page waits at first, and shorter than it waits for a quiet moment.
-  await pass(5);
+  await pass(3);
   await says("a save by itself", text => text.startsWith("Saved at"));
   const [[name, first]] = await saves();
   assert.equal(await page.evaluate(() => __dolly.sessionName), name);
@@ -141,7 +142,7 @@ for (const browser of browsers) {
     const { context, says, pass, changed, saves } = await start();
     await says("the page's word", text => text === "Not saved yet.");
     await changed("noon");
-    await pass(5);
+    await pass(3);
     await says("a save by itself", text => text.startsWith("Saved at"));
     assert.equal((await saves()).length, 1);
     await changed("evening");
