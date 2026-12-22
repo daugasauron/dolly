@@ -209,6 +209,7 @@ try {
       assert.match(tasks[2], /branch/i);
       const pushed = await say("Please change the readme");
       assert.match(pushed[0], /ORD-142-readme-\w+ -> ORD-142-readme-\w+[\s\S]*status 0/);
+      assert.match(execFileSync("git", ["--git-dir", join(state, "company/repos/orders-service.git"), "log", "-1", "--format=%s", branch], { encoding: "utf8" }), /Say the unit/);
       const sheet = await say("Show me the prices in a spreadsheet");
       assert.match(sheet[1], /^gridcraft \(GridCraft, Office\)/m);
       assert.match(sheet[2], /gridcraft is open, window \d+/);
