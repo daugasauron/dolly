@@ -120,6 +120,11 @@ test("path prefixes match whole segments and reject encoded separators", () => {
   assert.deepEqual(["/v1", "/v1/", "/v1/models", "/v1/a/%2e%2e/b"].map(allowed), [true, true, true, true]);
   assert.deepEqual(["/v1-admin", "/v1%2F..", "/v1/..%2fadmin", "/v1/%5c..", "/v2", "/v1/../admin"].map(allowed),
     [false, false, false, false, false, false]);
+  // Tomcat's path parameters, which the URL parser leaves in place.
+  for (const path of ["/v1/..;/admin", "/v1/..;x=1/admin", "/v1/.;/..;/admin", "/v1/%2e%2e;/admin", "/v1/.%2E%3b/admin"]) {
+    assert.equal(allowed(path), false, path);
+  }
+  assert.deepEqual(["/v1/a;x=1/b", "/v1/file..;1", "/v1/a..b"].map(allowed), [true, true, true]);
 });
 
 test("the default policy admits every HTTP(S) destination, the page origin included", () => {

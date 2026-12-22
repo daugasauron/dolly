@@ -123,9 +123,12 @@ function normalizeRule(rule) {
 }
 
 // Whole segments only: "/v1" admits "/v1" and "/v1/x", never "/v1-admin".
-// Encoded separators could re-segment the path on the server.
+// Encoded separators could re-segment the path on the server, and a Java server (Tomcat, which
+// Jira and Confluence run on) drops a segment's ";parameters" before it resolves "..": "/v1/..;/admin"
+// is "/admin" there, and no dot segment to the browser's URL parser.
+const ambiguousPath = /%(?:2f|5c)|\/(?:\.|%2e){1,2}(?:;|%3b)/i;
 function pathWithin(pathname, prefix) {
-  if (/%(?:2f|5c)/i.test(pathname)) return false;
+  if (ambiguousPath.test(pathname)) return false;
   return pathname === prefix || pathname.startsWith(prefix.endsWith("/") ? prefix : `${prefix}/`);
 }
 
