@@ -31,8 +31,8 @@ REQUIRES TOOL mv
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/pi-gpui/sources-00.part 91e1fadd0eb1bf8749cb86ae30ef0687e7cc5455001240524b86b2ea2d3d75da /tmp/pi-gpui-00.part
-SOURCE /dist/static/pi-gpui/sources-01.part a8770a29399e508da9aa72a15672eef35799abaab9b144c83697995e67400b7c /tmp/pi-gpui-01.part
+SOURCE /dist/static/pi-gpui/sources-00.part 178d5e87b917e3fb874d5ce984ec8743d389bc8d1b6fcc7dec4544fd3cf0793d /tmp/pi-gpui-00.part
+SOURCE /dist/static/pi-gpui/sources-01.part af7b84b35365f4d6dc4f5471a282f159fb93c7bb1894580712afe109ee855367 /tmp/pi-gpui-01.part
 SLOP cat /tmp/pi-gpui-00.part /tmp/pi-gpui-01.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/pi-gpui-00.part /tmp/pi-gpui-01.part
 SLOP CWD /tmp/pi-gpui-sources/pi-gpui cargo build -j 2 --offline --target-dir /tmp/pi-gpui-build

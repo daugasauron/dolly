@@ -1,3 +1,5 @@
 [
-{"name": "Pi GPUI", "use": "pi-gpui, on GPUI's platform for whitney (demos/gpui)", "licence": "MIT", "repository": "https://github.com/bytesbay/pi-gpui", "sources": ["dist/static/pi-gpui/sources-00.part", "dist/static/pi-gpui/sources-01.part"]}
+{"name": "Pi GPUI", "use": "pi-gpui, on GPUI's platform for whitney (demos/gpui)", "licence": "MIT", "repository": "https://github.com/bytesbay/pi-gpui", "sources": ["dist/static/pi-gpui/sources-00.part", "dist/static/pi-gpui/sources-01.part"]},
+{"name": "GPUI", "use": "pi-gpui: gpui 0.2.2 of crates.io with a platform on whitney (demos/gpui)", "licence": "Apache-2.0", "repository": "https://github.com/zed-industries/zed", "sources": ["dist/static/pi-gpui/sources-00.part", "dist/static/pi-gpui/sources-01.part"]},
+{"name": "Dolly's Pi GPUI settings", "use": "pi-gpui: its default settings and Dolly's theme", "licence": "MIT", "repository": "https://github.com/daugasauron/dolly", "sources": ["dist/static/pi-gpui/settings.json", "dist/static/pi-gpui/theme.json"]}
 ]
