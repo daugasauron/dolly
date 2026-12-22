@@ -18,7 +18,7 @@ for (const browser of browsers) await demoTest("an X program's dialog under cher
     const [name, ...lines] = (await output("w=$(xdotool getwindowfocus); xdotool getwindowname $w; xdotool getwindowgeometry --shell $w; xdotool getdisplaygeometry")).trim().split("\n");
     return title.test(name) && [...lines.slice(1, 5).map(line => Number(line.split("=")[1])), ...lines.at(-1).split(" ").map(Number)];
   });
-  const holds = lines => until(`the file holds ${JSON.stringify(lines)}`, async () => await output("cat /tmp/kept.txt 2> /dev/null") === lines);
+  const holds = lines => until(`the file holds ${JSON.stringify(lines)}`, async () => await output("cat /home/dolly/kept.txt 2> /dev/null") === lines);
 
   assert.equal(await submit("mkdir -p /tmp/home/.config/cher && echo 'F10 close' > /tmp/home/.config/cher/keys"), 0);
   const ended = submit("export DOLLY_WINDOWS=/dev/win; HOME=/tmp/home cher & cher=$!; HOME=/tmp/home CHER_READY=/tmp/ready /usr/share/cher/run x mousepad; " +
@@ -31,7 +31,7 @@ for (const browser of browsers) await demoTest("an X program's dialog under cher
   const inside = ([x, y, width, height, across, down]) => x >= 0 && y >= 0 && x + width <= across && y + height <= down;
   await until("Save As wholly on the screen", async () => inside(await keys("Save As", /^Save As$/)));
   await page.keyboard.press("Control+KeyA");
-  await page.keyboard.type("/tmp/kept.txt");
+  await page.keyboard.type("kept.txt");
   await page.keyboard.press("Enter");
   await holds("one\n");
   await keys("the text again", /kept\.txt/);
