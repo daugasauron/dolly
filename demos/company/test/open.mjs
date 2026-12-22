@@ -35,8 +35,9 @@ export async function openWorkspace(browserName, example, model, { viewport = { 
       answer.pipe(response);
     }).on("error", () => response.destroy()));
   });
-  let browser;
+  let browser, context;
   const close = async () => {
+    await context?.close();
     await browser?.close();
     signOn.close();
     signOn.closeAllConnections();
@@ -46,14 +47,14 @@ export async function openWorkspace(browserName, example, model, { viewport = { 
   try {
     await new Promise((done, reject) => signOn.on("error", reject).listen(9120, "127.0.0.1", done));
     const window = Boolean(process.env.DISPLAY);
-    browser = await (browserName === "firefox" ? window ? launchInstalledFirefox({}) : firefox.launch({ headless: true })
-      : chromium.launch({ channel: "chrome", headless: !window, args: ["--no-sandbox", ...window ? gpuWindow : ["--disable-gpu", "--enable-unsafe-webgpu"], ...chromeArguments] }));
-    const context = await browser.newContext({ viewport }), newPage = async () => {
-      const page = await context.newPage();
-      page.setDefaultTimeout(60_000);
-      return page;
-    };
-    let page = await newPage(), status = page.locator("#status");
+    if (browserName === "firefox") browser = await (window ? launchInstalledFirefox() : firefox.launch({ headless: true }));
+    // Chrome with a profile on disk, as a person has: its private contexts keep a save in memory alone, and lose one
+    // now and then whose page closes as soon as it is saved ("network error" as it opens).
+    context = await (browser ? browser.newContext({ viewport })
+      : chromium.launchPersistentContext(join(folder, "profile"), { channel: "chrome", headless: !window, viewport,
+        args: ["--no-sandbox", ...window ? gpuWindow : ["--disable-gpu", "--enable-unsafe-webgpu"], ...chromeArguments] }));
+    context.setDefaultTimeout(60_000);
+    let page = context.pages()[0] ?? await context.newPage(), status = page.locator("#status");
     context.on("request", request => { if (/^(https?|wss?):/.test(request.url()) && new URL(request.url()).origin !== origin) outside.push(request.url()); });
     await page.goto(`${origin}/sign-in`);
     const until = async (what, holds, seconds = 120) => {
@@ -91,8 +92,9 @@ export async function openWorkspace(browserName, example, model, { viewport = { 
       async reopen() {
         await page.locator("#save").click();
         await until("the save never ended", async () => /Saved at/.test(await status.textContent()), 180);
-        await page.close({ runBeforeUnload: false });
-        page = await newPage();
+        const before = page;
+        page = await context.newPage();
+        await before.close();
         beside = false;
         status = page.locator("#status");
         await page.goto(`${origin}/`);
