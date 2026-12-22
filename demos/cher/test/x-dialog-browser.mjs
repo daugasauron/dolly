@@ -1,0 +1,47 @@
+// An X program's later windows have the keyboard under cher, where its X server has no window manager
+// (/usr/share/cher/run x, demos/x11/x-focus.c): Mousepad's Save As takes the file's name and Enter, its
+// text takes keys again after it, and with a second window over the first a click in the first types there.
+// Usage: [DOLLY_BROWSER=firefox] node demos/cher/test/x-dialog-browser.mjs
+import assert from "node:assert/strict";
+import { browsers } from "../../browsers.mjs";
+import { demoTest } from "../../browser.mjs";
+import { shell } from "../../landing/test/landing.mjs";
+import { click, until, windowSession } from "./windows.mjs";
+
+for (const browser of browsers) await demoTest("an X program's dialog under cher", { image: "system", browser, timeout: 300_000 }, async ({ server, open }) => {
+  const { page, submit, text } = await open({ ...await windowSession(server, ["cher-apps", "xorg-server", "xdotool", "mousepad"], ["audio", "console", "dso"]),
+    viewport: { width: 1280, height: 860 } });
+  const output = async command => (await shell(page, `export DISPLAY=:1; ${command}`)).output;
+  const window = async () => (await output("cat /tmp/cher/state 2> /dev/null")).match(/^window \d+ \d+ \S+ (-?\d+) (-?\d+) (\d+) (\d+) /m)?.slice(1).map(Number);
+  const named = (what, name) => until(what, async () => (await output(`xdotool search --onlyvisible --name '${name}' 2> /dev/null`)).trim(), 60_000);
+  const holds = lines => until(`the file holds ${JSON.stringify(lines)}`, async () => await output("cat /tmp/kept.txt 2> /dev/null") === lines);
+
+  assert.equal(await submit("mkdir -p /tmp/home/.config/cher && echo 'F10 close' > /tmp/home/.config/cher/keys"), 0);
+  const ended = submit("export DOLLY_WINDOWS=/dev/win; HOME=/tmp/home cher & cher=$!; HOME=/tmp/home CHER_READY=/tmp/ready /usr/share/cher/run x mousepad; " +
+    "status=$?; kill $cher; wait $cher; exit $status");
+  ended.catch(() => {});
+  await until("Mousepad's window, the screen's size", async () => await output("test -e /tmp/ready && echo ready") === "ready\n", 120_000);
+
+  await page.keyboard.type("one");
+  await page.keyboard.press("Control+KeyS");
+  await named("Save As", "Save As");
+  await page.keyboard.press("Control+KeyA");
+  await page.keyboard.type("/tmp/kept.txt");
+  await page.keyboard.press("Enter");
+  await holds("one\n");
+
+  await page.keyboard.type(" two");
+  await page.keyboard.press("Control+KeyS");
+  await holds("one two\n");
+
+  await page.keyboard.press("Control+Shift+KeyN");
+  await named("a second window", "Untitled");
+  const [x, y, width, height] = await window();
+  await click(page, x + width - 60, y + height - 80);
+  await page.keyboard.type(" three");
+  await page.keyboard.press("Control+KeyS");
+  await holds("one two three\n");
+
+  await page.keyboard.press("F10");
+  assert.equal(await ended, 0, await text());
+});
