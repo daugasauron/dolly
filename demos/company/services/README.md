@@ -41,5 +41,5 @@ which anyone who can open the page can read.
 - Jira Data Center: `search` in place of `search/jql`, with `startAt` and `total`. Confluence Data Center: the
   address without `/wiki`, `rest/api/content/ID` with `expand=body.storage,version` for a page.
 
-`node demos/company/services/test/ask.test.mjs` runs every command the skills show against stand-ins that answer
-as each service's documentation says.
+`node --test demos/company/services/test/ask.test.mjs` runs every command the skills show against stand-ins that
+answer as each service's documentation says; `test/services-browser.mjs` runs them in Dolly.
