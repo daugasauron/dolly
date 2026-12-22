@@ -841,18 +841,6 @@ class Gateway(SimpleHTTPRequestHandler):
     def __init__(self, *arguments):
         super().__init__(*arguments, directory=config["site"])
 
-    def parse_request(self):
-        """A body that is not plainly said would be left unread and taken for the next request, whoever that names."""
-        if not super().parse_request():
-            return False
-        length = self.headers.get("Content-Length", "0")
-        if ("Transfer-Encoding" in self.headers or not re.fullmatch(r"[0-9]{1,12}", length)
-                or (self.command in ("GET", "HEAD") and int(length))):
-            self.close_connection = True
-            self.refuse(400, "a request's body needs its length, and GET has none")
-            return False
-        return True
-
     def for_service(self):
         return any(self.path.startswith(service["at"]) for service in config["services"])
 
