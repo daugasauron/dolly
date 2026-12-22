@@ -1,7 +1,8 @@
 // The programs a team uses, each opened by the agent on a file of its own making, looked at and closed,
 // with the seconds and the memory each took: a page it built in Ladybird, a table in GridCraft, a
 // document in WordCraft, a PDF, a picture, code in Neovim and Geany, the files, a terminal. Each look has to show
-// something: a window of one colour fails. Usage: node demos/workspace/test/tour-browser.mjs
+// something: a window of one colour fails. Where the browser has no WebGPU (Firefox headless) the Craft
+// programs' files are shown as a copy to read. Usage: node demos/workspace/test/tour-browser.mjs
 // [chromium|firefox ...]; WORKSPACE_PROGRAMS="ladybird evince" opens those alone, WORKSPACE_SHOTS=DIR
 // keeps the pictures.
 import assert from "node:assert/strict";
@@ -35,7 +36,7 @@ const tour = {
   terminal: { prepare: [] },
 };
 const asked = (process.env.WORKSPACE_PROGRAMS ?? Object.keys(tour).join(" ")).split(" ");
-const id = results => results.join("\n").match(/open, window (\d+)/)?.[1] ?? "none";
+const id = results => results.join("\n").match(/, window (\d+)[.;]/)?.[1] ?? "none";
 const shots = process.env.WORKSPACE_SHOTS;
 
 // The picture's colours, at 16 levels a channel, each with its share.
@@ -69,12 +70,12 @@ await browserTest("the workspace's programs", { image: "workspace", timeout: 1_8
     const started = Date.now();
     try {
       const results = await ask(page, model, `Please open ${name} now`, 400_000);
-      const opened = results.find(result => /is open, window|whole page/.test(result)) ?? results.join(" | ");
+      const opened = results.find(result => /is open, window|is open instead/.test(result)) ?? results.join(" | ");
       if (shots) await page.screenshot({ path: `${shots}/${browser}-${name}.png` });
       const picture = model.turns.at(-1).images.at(-1), shares = picture ? await colours(page, picture) : [];
       const kernel = Number(/^kernel (\d+)/m.exec((await shell(page, "cat /proc/memory")).output)?.[1] ?? 0);
       console.log(`${browser} ${name}: ${seconds(Date.now() - started - 3000)} s; ${opened} ${shares.length} colours, the first ${(100 * (shares[0] ?? 1)).toFixed(0)} %; kernel ${mebibytes(kernel)} MiB`);
-      assert.match(opened, /is open, window \d+/);
+      assert.match(opened, /, window \d+[.;]/);
       assert.ok(shares.length > 3 && shares[0] < 0.995, "the window shows one colour");
       await shell(page, `cherctl close ${id(results)}`);
       await until(`${name} closed`, async () => (await windows(page)).length === 1, 30_000);

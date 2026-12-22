@@ -21,7 +21,7 @@ const says = (page, what, holds) => {
 };
 const saveState = page => page.evaluate(() => document.documentElement.dataset.sessionStatus);
 
-for (const browser of browsers) await demoTest("the workspace kept and opened again", { image: "workspace", webgpu: true, timeout: 900_000, browser }, async ({ server, open }) => {
+for (const browser of browsers) await demoTest("the workspace kept and opened again", { image: "workspace", timeout: 900_000, browser }, async ({ server, open }) => {
   const model = await scriptedModel([
     { says: "weather", answer: "Well: CONTROLANSWER: I cannot see the weather from here." },
     { says: "release plan", answer: "Well: PLANANSWER: the plan has three steps.", calls: [

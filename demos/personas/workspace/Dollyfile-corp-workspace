@@ -35,7 +35,7 @@ HTTP GET POST http://tasks.corp.localhost:9102/api/*
 INSTALL /Dollyfile-core 6c130f8ff989e265e0c55be5a1bc82b1240e8af86b3c1d4d7b8e87dae1c2cb7f
 INSTALL /Dollyfile-dollyfile 2ba3d03062abbcf21d57c56e7d8544eb40c39c664df79f34f63fab269cca10c9
 INSTALL /Dollyfile-posix 240a33ca1590ed2a593564a1a8e19be20d36cc4da7ef8dd4f021984d6b338e1b
-INSTALL /demos/workspace/Dollyfile-workspace-session a95e49949fa19fc4ddd109b60643ba06036fca713787d695d65dc4b1deaed97a
+INSTALL /demos/workspace/Dollyfile-workspace-session fb9698cf53ec47d4ef9b99e9a7e91048e19b5f06e98d025e867a5bfe86c0f31d
 INSTALL /demos/python/Dollyfile-python 413f17f1fa5c3b38c54733935cf971e243ea3415d540ac3f4eb21b5b64dcd328
 
 FILE /home/dolly/.gitconfig
