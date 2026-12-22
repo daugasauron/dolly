@@ -69,7 +69,32 @@ diff -ruN a/src/chat.rs b/src/chat.rs
          status: ToolStatus,
          output: String,
          /// Images the tool returned (e.g. `read` on a picture).
-@@ -1406,6 +1409,7 @@
+@@ -532,6 +535,8 @@
+     loading_history: bool,
+     /// A prompt was sent and pi has not started (or rejected) it yet.
+     pending_prompt: bool,
++    /// pi has said something: it is up.
++    answered: bool,
+     /// Set when rows were replaced wholesale; the list must be reset, not spliced.
+     needs_list_reset: bool,
+     /// The history from `get_messages` is in `rows`.
+@@ -768,6 +773,7 @@
+             stats_notice: false,
+             _usage_tick: Task::ready(()),
+             pending_prompt: false,
++            answered: false,
+             needs_list_reset: false,
+             history_loaded: false,
+             reveal: None,
+@@ -1304,6 +1310,7 @@
+         for message in batch {
+             match message {
+                 JsonlMessage::Record(record) => {
++                    self.answered = true;
+                     settled |= record["type"] == "agent_settled";
+                     self.apply_record(&record, &mut changed, cx);
+                 }
+@@ -1406,6 +1413,7 @@
                  self.rows.push(Row::Tool {
                      name,
                      detail,
@@ -77,7 +102,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
                      status: ToolStatus::Running,
                      output: String::new(),
                      images: Vec::new(),
-@@ -2692,8 +2696,16 @@
+@@ -2692,8 +2700,16 @@
  
      fn toggle_tool(&mut self, row: usize, cx: &mut Context<Self>) {
          let default = details_expanded(cx);
@@ -96,7 +121,24 @@ diff -ruN a/src/chat.rs b/src/chat.rs
              self.list_state.splice(row..row + 1, 1);
              cx.notify();
          }
-@@ -3004,7 +3016,7 @@
+@@ -2975,8 +2991,16 @@
+         }
+     }
+ 
++    /// pi's process runs and has not said anything yet.
++    pub fn starting(&self) -> bool {
++        !self.answered && matches!(self.connection, Connection::Ready(_))
++    }
++
+     /// What pi is doing right now, shown above the composer.
+     fn activity(&self) -> Option<String> {
++        if self.starting() {
++            return Some(t!("plugin-starting", title = "pi"));
++        }
+         if self.forking.is_some() {
+             return Some(t!("chat-status-forking"));
+         }
+@@ -3004,7 +3028,7 @@
              _ => None,
          });
          if let Some(name) = running_tool {
@@ -105,7 +147,21 @@ diff -ruN a/src/chat.rs b/src/chat.rs
          }
          let streaming = self.active_assistant.and_then(|index| self.rows.get(index));
          Some(match streaming {
-@@ -3254,6 +3266,7 @@
+@@ -3030,7 +3054,12 @@
+     pub fn status(&self) -> ChatStatus {
+         match &self.connection {
+             Connection::Failed(_) | Connection::Exited(_) => ChatStatus::Stopped,
+-            Connection::Ready(_) if self.running || self.pending_prompt || self.loading_history => {
++            Connection::Ready(_)
++                if self.running
++                    || self.pending_prompt
++                    || self.loading_history
++                    || self.starting() =>
++            {
+                 ChatStatus::Busy
+             }
+             Connection::Ready(_) => ChatStatus::Ready,
+@@ -3254,6 +3283,7 @@
              Row::Tool {
                  name,
                  detail,
@@ -113,7 +169,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
                  status,
                  output,
                  images,
-@@ -3267,11 +3280,12 @@
+@@ -3267,11 +3297,12 @@
                      .as_ref()
                      .map(|call_id| self.render_plugin_view(call_id, name, cx));
                  let plugin_prompt = self.render_plugin_prompt(index, window, cx);
@@ -130,7 +186,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
                  let timing = match (running, log.started, log.duration_ms) {
                      (true, Some(started), _) => Some(format!("{} s", started.elapsed().as_secs())),
                      (false, _, Some(ms)) => Some(format_duration(ms)),
-@@ -3324,7 +3338,7 @@
+@@ -3324,7 +3355,7 @@
                                      .color(Color::Muted),
                              )
                              .child(
@@ -139,7 +195,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
                                      .size(LabelSize::Small)
                                      .weight(FontWeight::MEDIUM),
                              )
-@@ -3367,17 +3381,33 @@
+@@ -3367,17 +3398,33 @@
                                  .py(px(6.))
                                  .border_t_1()
                                  .border_color(colors.border_variant)
@@ -183,7 +239,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
                                  .when(!images.is_empty(), |this| {
                                      this.child(
                                          div().pt(px(6.)).child(thumbnails(index, images, &colors)),
-@@ -4202,6 +4232,39 @@
+@@ -4202,6 +4249,39 @@
      }
  }
  
@@ -223,15 +279,29 @@ diff -ruN a/src/chat.rs b/src/chat.rs
  impl Render for ChatView {
      fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
          if let Some((item_ix, share)) = self.reveal_within.take() {
-@@ -4230,6 +4293,7 @@
+@@ -4229,7 +4309,12 @@
+                     .items_center()
                      .gap(px(10.))
                      .child(Spinner::new().size(IconSize::Large).color(Color::Muted))
-                     .child(LoadingLabel::new(t!("chat-loading-session-history"))),
+-                    .child(LoadingLabel::new(t!("chat-loading-session-history"))),
++                    .child(LoadingLabel::new(if self.starting() {
++                        t!("plugin-starting", title = "pi")
++                    } else {
++                        t!("chat-loading-session-history")
++                    })),
 +                Connection::Ready(_) if crate::welcome::get().is_some() => self.render_welcome(cx),
                  Connection::Ready(_) => v_flex()
                      .items_center()
                      .gap(px(8.))
-@@ -4484,6 +4548,7 @@
+@@ -4283,6 +4368,7 @@
+ 
+         // Spinners and loading labels only move while pi is busy.
+         let animating = self.running
++            || self.starting()
+             || self.pending_prompt
+             || self.loading_history
+             || self.switching_model
+@@ -4484,6 +4570,7 @@
                          ),
                          name,
                          detail: tool_detail(&block["arguments"]),
@@ -239,7 +309,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
                          status: ToolStatus::Running,
                          output: String::new(),
                          images: Vec::new(),
-@@ -4541,6 +4606,7 @@
+@@ -4541,6 +4628,7 @@
                  rows.push(Row::Tool {
                      name: "bash (manual)".to_string(),
                      detail: tool_detail(&json!({ "command": message["command"] })),
@@ -247,7 +317,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
                      status: if message["exitCode"].as_i64() == Some(0) {
                          ToolStatus::Done
                      } else {
-@@ -4707,8 +4773,8 @@
+@@ -4707,8 +4795,8 @@
                  })
                  .child(
                      gpui::img(picture.source())
@@ -258,7 +328,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
                          .object_fit(gpui::ObjectFit::Contain),
                  )
          }))
-@@ -4918,8 +4984,27 @@
+@@ -4918,8 +5006,27 @@
      Vec::new()
  }
  
@@ -287,7 +357,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
          "command",
          "path",
          "file_path",
-@@ -4927,19 +5012,39 @@
+@@ -4927,19 +5034,39 @@
          "query",
          "url",
          "task",
@@ -336,7 +406,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
  }
  
  fn preview_lines(text: &str) -> String {
-@@ -5232,6 +5337,16 @@
+@@ -5232,6 +5359,16 @@
      }
  
      #[test]
@@ -808,6 +878,83 @@ diff -ruN a/src/main.rs b/src/main.rs
          ui::prompt::install(cx);
          text_input::bind_keys(cx);
          chat::bind_keys(cx);
+diff -ruN a/src/pi.rs b/src/pi.rs
+--- a/src/pi.rs
++++ b/src/pi.rs
+@@ -16,6 +16,8 @@
+ use crate::jsonl::{JsonlMessage, JsonlProcess};
+ 
+ const COMMAND_TIMEOUT: Duration = Duration::from_secs(10);
++/// pi's first start on a busy machine takes long, and is not an error.
++const PI_START_TIMEOUT: Duration = Duration::from_secs(120);
+ 
+ /// Where `node` lives when it is not next to pi (mise, fnm, or pi's own
+ /// installer with the user's node), by pi executable: each setup can run
+@@ -259,22 +261,14 @@
+         None => discover().ok_or(CheckError::NotFound)?,
+     };
+     remember_node_directory(&executable);
+-    let mut version_command = command(&executable);
+-    let output = run_with_timeout(
+-        version_command
+-            .arg("--version")
+-            .env("PATH", path_with_executable_dir(&executable)),
+-        COMMAND_TIMEOUT,
+-    )
+-    .map_err(|details| CheckError::VersionUnreadable {
+-        executable: executable.clone(),
+-        details,
+-    })?;
+-
+-    let version = Version::find_in(&output).ok_or_else(|| CheckError::VersionUnreadable {
+-        executable: executable.clone(),
+-        details: t!("pi-unexpected-output", output = output.trim()),
+-    })?;
++    let packaged = match launch.executable {
++        Some(_) => None,
++        None => packaged_version(),
++    };
++    let version = match packaged {
++        Some(version) => version,
++        None => ask_version(&executable)?,
++    };
+ 
+     let installation = Installation {
+         executable,
+@@ -290,6 +284,33 @@
+     }
+ }
+ 
++/// The version of the package pi runs from, where the system names it
++/// (`PI_PACKAGE_DIR`, pi's own variable): starting pi to ask takes seconds.
++fn packaged_version() -> Option<Version> {
++    let package = PathBuf::from(std::env::var_os("PI_PACKAGE_DIR")?).join("package.json");
++    let package: serde_json::Value = serde_json::from_slice(&std::fs::read(package).ok()?).ok()?;
++    Version::find_in(package["version"].as_str()?)
++}
++
++fn ask_version(executable: &Path) -> Result<Version, CheckError> {
++    let mut version_command = command(executable);
++    let output = run_with_timeout(
++        version_command
++            .arg("--version")
++            .env("PATH", path_with_executable_dir(executable)),
++        PI_START_TIMEOUT,
++    )
++    .map_err(|details| CheckError::VersionUnreadable {
++        executable: executable.to_path_buf(),
++        details,
++    })?;
++
++    Version::find_in(&output).ok_or_else(|| CheckError::VersionUnreadable {
++        executable: executable.to_path_buf(),
++        details: t!("pi-unexpected-output", output = output.trim()),
++    })
++}
++
+ /// Explicit `PI_EXECUTABLE` first, then the general lookup.
+ fn discover() -> Option<PathBuf> {
+     if let Some(explicit) = std::env::var_os("PI_EXECUTABLE") {
 diff -ruN a/src/pi_updates.rs b/src/pi_updates.rs
 --- a/src/pi_updates.rs
 +++ b/src/pi_updates.rs
@@ -843,6 +990,18 @@ diff -ruN a/src/pty.rs b/src/pty.rs
          unsafe {
              command.pre_exec(|| {
                  if libc::setsid() < 0 {
+diff -ruN a/src/ui/scale.rs b/src/ui/scale.rs
+--- a/src/ui/scale.rs
++++ b/src/ui/scale.rs
+@@ -182,7 +182,7 @@
+             ".max_h(px(480.))",
+             "a picture in a message",
+         ),
+-        ("src/chat.rs", ".max_h(px(200.))", "a picture's thumbnail"),
++        ("src/chat.rs", ".max_h(px(420.))", "a picture's thumbnail"),
+         (
+             "src/text_input.rs",
+             ".max_h(px(240.))",
 diff -ruN a/src/welcome.rs b/src/welcome.rs
 --- a/src/welcome.rs
 +++ b/src/welcome.rs
