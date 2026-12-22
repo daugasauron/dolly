@@ -29,7 +29,8 @@ too, and its choice between X11 and Wayland at start, since Dolly's winit choose
 server `DISPLAY` names itself. It leaves out eframe's links there as well: their webbrowser crate
 would call the page's JavaScript to open a link, and Dolly gives its programs no browser. Without
 the craft-i18n and craft-fonts checkouts, which its build takes when given, the interface is
-English only. On the page Ctrl+Alt+W closes WordCraft's window, as IceWM's chord does on the
+English only. Its links to ArtCraft's Discord, which Dolly could not open, are off: the title bar's button by
+its own setting (Options), the others by the patch. On the page Ctrl+Alt+W closes WordCraft's window, as IceWM's chord does on the
 desktop.
 
 ## Images

@@ -14,7 +14,7 @@ REQUIRES HOST download@0
 # quitting it leaves a shell where wordcraft opens documents again and wordcraft-cli reads them.
 INSTALL /Dollyfile-core 6c130f8ff989e265e0c55be5a1bc82b1240e8af86b3c1d4d7b8e87dae1c2cb7f
 INSTALL /Dollyfile-posix 240a33ca1590ed2a593564a1a8e19be20d36cc4da7ef8dd4f021984d6b338e1b
-INSTALL /demos/wordcraft/Dollyfile-wordcraft 43d3fc4a16f316f64aeb606c9517f1f98c2407b22b7cf2ba90e8878107e90973
+INSTALL /demos/wordcraft/Dollyfile-wordcraft a981a0fc005b329c0a72d3c23a33ca49066758b7fd79af1c9b753d46c96ae58c
 # The shell it leaves takes documents from the computer and gives them back (transfer:
 # upload, download).
 INSTALL /Dollyfile-transfer 9c4698007da3e34b434f5948e2f1483e15da8fde5127de471ca5f94f0eb38b92
