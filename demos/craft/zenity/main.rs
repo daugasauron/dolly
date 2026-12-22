@@ -309,7 +309,7 @@ impl Dialog {
                 ui.label(egui::RichText::new(title).size(22.0).color(ACCENT));
                 ui.add_space(12.0);
             }
-            ui.label(egui::RichText::new(&self.options.text).size(15.0).color(ui.visuals().strong_text_color()));
+            ui.label(egui::RichText::new(&self.options.text).size(15.0).color(ui.visuals().widgets.inactive.text_color()));
             ui.add_space(24.0);
             ui.horizontal_wrapped(|ui| {
                 for (index, (accepted, label)) in answers.into_iter().enumerate() {

@@ -26,9 +26,9 @@ REQUIRES TOOL mv
 REQUIRES TOOL rm
 
 SOURCE /dist/static/gridcraft/sources-00.part 5dc809ddb2227aaef41b3a3ffb929c923036527e29b6bd1ff138e96a7b935a89 /tmp/gridcraft-sources-00.part
-SOURCE /dist/static/gridcraft/sources-01.part 7143f4c9d3d024649595db3fe98b768e0f7216c6d4d90322e2fa953ee5e0a4b1 /tmp/gridcraft-sources-01.part
-SOURCE /dist/static/gridcraft/sources-02.part 11a22f632963049a4f64917e96beea239f1a0a689d46a91fd48655930ec76317 /tmp/gridcraft-sources-02.part
-SOURCE /dist/static/gridcraft/sources-03.part 655f60caee9b31d1b5f6233b8b12ee4e89acd35969e15eeaa3f2b9596fcf9451 /tmp/gridcraft-sources-03.part
+SOURCE /dist/static/gridcraft/sources-01.part cc45ea17bfc6936e1fb035d91fd15c242e18c7d899afbf08eb743ff10465d3f1 /tmp/gridcraft-sources-01.part
+SOURCE /dist/static/gridcraft/sources-02.part 2367d92198635b8a04a5b5f07fe1bfc6384eb7612c94efdebe24cabfe1eb9c4f /tmp/gridcraft-sources-02.part
+SOURCE /dist/static/gridcraft/sources-03.part 921e0eca8a0292733a2c8b3cb7cb47d23eedf469b764d3b0930728532c95a631 /tmp/gridcraft-sources-03.part
 SLOP cat /tmp/gridcraft-sources-00.part /tmp/gridcraft-sources-01.part /tmp/gridcraft-sources-02.part /tmp/gridcraft-sources-03.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/gridcraft-sources-00.part /tmp/gridcraft-sources-01.part /tmp/gridcraft-sources-02.part /tmp/gridcraft-sources-03.part
 SLOP CWD /tmp/gridcraft-sources/gridcraft cargo build -j 2 --offline -p zenity --target-dir /tmp/zenity-build
