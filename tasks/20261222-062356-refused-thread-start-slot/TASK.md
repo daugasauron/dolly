@@ -13,3 +13,6 @@ times with it.
 
 Triage: the next maintenance batch. It takes an allocation refused at that moment, never seen by
 itself. Donna's counterpart: Codex looks at it.
+
+Donna (Codex, 22 December): the same on a refused OS thread, 1 MiB of kernel memory each; fixed on
+fix/display-terminal (a97af38), beside ea023c7 and 2a166e4, for Donna's next zips. Built and tested by Codex, not here.
