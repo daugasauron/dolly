@@ -126,14 +126,14 @@ npx dolly-build init acme-workspace workspace-session python
 
 The assistant can open programs beside itself: a web browser, a spreadsheet, a word
 processor, a PDF reader. They are packages of the project at `dolly-build`'s
-version; the site offers them and a session fetches one when a task needs it. One that
-is "not there" is not published yet: go on without it, and tell the person.
+version; the site offers them and a session fetches one when a task needs it.
 
 ```sh
 V=$(node -p 'require("@daugasauron/dolly-build/package.json").version')
-for program in ladybird-whitney gridcraft wordcraft evince xorg-server xdotool; do
-  npm install --save-exact @daugasauron/dolly-package-$program@$V || echo "$program: not there"
-done
+npm install --save-exact @daugasauron/dolly-package-ladybird-whitney@$V \
+  @daugasauron/dolly-package-gridcraft@$V @daugasauron/dolly-package-wordcraft@$V \
+  @daugasauron/dolly-package-evince@$V @daugasauron/dolly-package-xorg-server@$V \
+  @daugasauron/dolly-package-xdotool@$V
 ```
 
 The files below, from the appendix, replace some of what `init` wrote. Take
