@@ -24,7 +24,7 @@ export async function company({ example, folder, site, port, personHeader, model
     child.stderr.on("data", read);
     child.on("exit", status => reject(new Error(`${script} ended with ${status}: ${server.said}`)));
   });
-  const close = () => { for (const child of children) child.kill(); };
+  const close = () => Promise.all(children.filter(child => child.exitCode === null).map(child => new Promise(done => child.once("exit", done).kill())));
   try {
     const services = await serve(join(here, "standins.py"), [join(folder, "state"), ...modelUrl ? ["--model-url", modelUrl] : []]);
     const configuration = JSON.parse(await readFile(join(here, example, "gateway.json"), "utf8"));

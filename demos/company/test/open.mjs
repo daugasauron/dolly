@@ -1,7 +1,7 @@
 // An example's built site as a company's person has it in BROWSER: behind its gateway, behind a sign-on that
 // knows people by a cookie and names them to the gateway, on port 9120, the address in the recipes' rows.
 import { existsSync } from "node:fs";
-import { mkdtemp } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import { createServer, request as httpRequest } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -40,7 +40,8 @@ export async function openWorkspace(browserName, example, model, { viewport = { 
     await browser?.close();
     signOn.close();
     signOn.closeAllConnections();
-    running.close();
+    await running.close();
+    await rm(folder, { recursive: true, force: true });
   };
   try {
     await new Promise((done, reject) => signOn.on("error", reject).listen(9120, "127.0.0.1", done));
