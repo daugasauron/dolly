@@ -68,7 +68,7 @@ document.querySelector("#forget").addEventListener("click", async () => {
     const saves = (await indexedDB.databases()).filter(({ name }) => name.startsWith("dolly-sessions-v"));
     await Promise.all(saves.map(({ name }) => removed(name)));
     localStorage.removeItem(kept);
-    history.replaceState(null, "", "./");
+    history.replaceState(null, "", location.pathname);
     document.querySelector("#recover").hidden = true;
     say("Nothing is saved in this browser.");
   } catch (error) { say(`Not all of it was deleted: ${error.message}.`); }
