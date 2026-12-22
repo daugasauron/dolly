@@ -1,0 +1,30 @@
+# A company's coding-agent workspace on cher, the agent a window and not a terminal
+
+- STATUS: OPEN
+- PRIORITY: 300
+- TAGS: cher,pi,workspace,owner,0.1.11
+
+The owner, 22 December 2026, 14:00, leaving for the day: "Keep swarming with 5 opus56 agents focusing on
+getting the release ready. I want to be able to ship a cher based company coding agent workspace using
+a more "user friendly" non-terminal pi agent in one workspace that has access to all the programs
+from amy etc. GO!!!!"
+
+So the release (0.1.11, unpublished) is held for: the landing (done), Pi GPUI, Padu
+(20261222-035650-pi-gpui-and-padu), and this. The candidate of ca6ac9516 stays publishable.
+
+## What it is
+An image, `workspace`: cher opens with the agent's window (Pi GPUI; Padu if it turns out better) in
+workspace 1, ready to type into, no terminal in sight. The agent installs with amy what a job needs and
+opens it for the person, in a window beside it or a workspace of its own: a browser, an editor,
+documents, a spreadsheet, a terminal when asked. A company makes it its own with a short recipe of its
+own: its model endpoint, repositories, instructions and skills, the hosts it may reach, the packages it
+starts with; served by itself, from npm packages, with nothing going to a third party.
+
+## Done when
+- A person who has never seen Dolly opens it, signs in or uses the company's endpoint, asks for work on a
+  repository and gets it, sees and uses what the agent opens, on a PC and passably on a phone.
+- The agent finds and installs any amy package, and opens, lists, focuses and closes windows.
+- A company's example built with dolly-build from npm packages alone, its page's policy admitting its own
+  endpoint and no other host, tested to refuse the rest.
+- Work survives: saving, restoring, and getting files out.
+- Tests 10 times alone in both browsers; a guide; tiles and lists; the round passes with it.
