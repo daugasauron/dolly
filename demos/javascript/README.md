@@ -34,7 +34,13 @@ program linked with it reads Janis's two scripts when it starts.
   `import.meta.resolve`, resolved only inside WasmFS; missing modules fail.
   As in Node, a file, `-e` or stdin runs as CommonJS unless `.mjs`, package
   `type` or import syntax makes it ESM. Built-in modules and ESM views of
-  CommonJS are generated in memory.
+  CommonJS are generated in memory. `require()` finds a package by its `main`
+  and gives an ES module's namespace, as Node 22's; `Module._extensions`,
+  `_load` and `_resolveFilename` may be wrapped, as ts-node and test runners do.
+  An import that names something Node's module has and Janis's lacks links, and is `undefined`.
+- `console` and `util.inspect` show values as Node does, in colour on a
+  terminal. `node:vm` contexts are realms of their own: a script's globals and
+  its object's properties are brought together before and after it runs.
 - `Intl`: CLDR en-US date, number (standard, compact, percent) and relative
   time formatting in the clock's zone, plus `Segmenter` and `Locale`;
   QuickJS has no ICU, so other locales resolve to en-US and unsupported
@@ -114,8 +120,8 @@ the npm registry what `npm install --global --ignore-scripts` does
   modules are upstream's `std`, `os` and `bjson` (`--std`), `os.Worker`
   among them, and `os.exec` fails (nothing forks).
 - No npm client (`janis-install` installs from the registry), native addons, worker threads (constructing a `Worker` fails
-  with `ENOSYS`). Requiring an ES module fails with
-  `ERR_REQUIRE_ESM`.
+  with `ENOSYS`). Requiring an ES module that awaits at its top level fails with
+  `ERR_REQUIRE_ASYNC_MODULE`.
 - WebAssembly is interpreted (Rollup's parser takes four times its time in
   Node), and a module or instance is never freed. `Memory`, `Table` and
   `Global` are those an instance exports: constructing or importing one
@@ -123,7 +129,7 @@ the npm registry what `npm install --global --ignore-scripts` does
   modules that need SIMD, exceptions, threads, GC or memory64 fail to
   compile. Ctrl-C does not interrupt a loop inside a module.
 - Only three stdio descriptors; detached processes and IPC fail.
-- `os.cpus`, `os.totalmem`/`freemem` and `process.memoryUsage` fail with
+- `os.cpus()` is empty; `os.totalmem`/`freemem` and `process.memoryUsage` fail with
   `ENOSYS`. `chmod` reaches the kernel, which checks the path and changes nothing.
 - `redirect: "manual"` is rejected; response chunks are buffered eagerly.
 - Readable streams other than stdin are push-only. `fs.rmdir`'s deprecated `recursive`,

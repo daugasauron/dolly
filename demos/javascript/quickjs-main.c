@@ -144,10 +144,13 @@ static char *normalize_absolute_path(JSContext *context, const char *path) {
   return normalized;
 }
 
+// The program's own context, where the runtime prelude ran; node:vm makes others.
+static JSContext *janis_context;
+
 // Calls a function that the Janis runtime prelude defines on the global object.
 static JSValue call_janis(JSContext *context, const char *hook, int argc,
                           JSValueConst *argv) {
-  JSValue global = JS_GetGlobalObject(context);
+  JSValue global = JS_GetGlobalObject(janis_context);
   JSValue function = JS_GetPropertyStr(context, global, hook);
   JS_FreeValue(context, global);
   if (!JS_IsFunction(context, function)) {
@@ -186,7 +189,8 @@ static char *module_normalize(JSContext *context, const char *base_name,
                               const char *module_name, void *opaque) {
   (void)opaque;
   if (module_name[0] == '/') return normalize_absolute_path(context, module_name);
-  if (module_name[0] != '.' ||
+  // Code a program made from text (Function, -e) has no file: the runtime resolves from the program's.
+  if (base_name[0] != '/' || module_name[0] != '.' ||
       (module_name[1] != '/' &&
        !(module_name[1] == '.' && module_name[2] == '/'))) {
     return resolve_bare_module(context, base_name, module_name);
@@ -1434,6 +1438,55 @@ static JSValue js_dolly_clone_value(JSContext *context, JSValueConst this_value,
   return result;
 }
 
+static JSValue js_dolly_serialize(JSContext *context, JSValueConst this_value,
+                                  int argc, JSValueConst *argv) {
+  (void)this_value;
+  size_t length = 0;
+  uint8_t *bytes = JS_WriteObject(context, &length, argc > 0 ? argv[0] : JS_UNDEFINED,
+                                  JS_WRITE_OBJ_REFERENCE);
+  if (bytes == NULL) return JS_EXCEPTION;
+  JSValue result = JS_NewUint8ArrayCopy(context, bytes, length);
+  js_free(context, bytes);
+  return result;
+}
+
+static JSValue js_dolly_deserialize(JSContext *context, JSValueConst this_value,
+                                    int argc, JSValueConst *argv) {
+  (void)this_value;
+  size_t length = 0;
+  const uint8_t *bytes = argc > 0 ? JS_GetUint8Array(context, &length, argv[0]) : NULL;
+  if (bytes == NULL) return JS_ThrowTypeError(context, "deserialize requires bytes");
+  return JS_ReadObject(context, bytes, length, JS_READ_OBJ_REFERENCE);
+}
+
+// Evaluates a script in the realm this function was made in.
+static JSValue js_dolly_evaluate(JSContext *context, JSValueConst this_value,
+                                 int argc, JSValueConst *argv) {
+  (void)this_value;
+  if (argc < 2) return JS_ThrowTypeError(context, "evaluate requires source and filename");
+  size_t length = 0;
+  const char *source = JS_ToCStringLen(context, &length, argv[0]);
+  if (source == NULL) return JS_EXCEPTION;
+  const char *filename = JS_ToCString(context, argv[1]);
+  JSValue result = filename == NULL ? JS_EXCEPTION
+      : JS_Eval(context, source, length, filename, JS_EVAL_TYPE_GLOBAL);
+  JS_FreeCString(context, filename);
+  JS_FreeCString(context, source);
+  return result;
+}
+
+// node:vm's context: another global object with the language's own names and
+// nothing of Node's or Dolly's. Its evaluate is what keeps it.
+static JSValue js_dolly_create_realm(JSContext *context, JSValueConst this_value,
+                                     int argc, JSValueConst *argv) {
+  (void)this_value; (void)argc; (void)argv;
+  JSContext *realm = JS_NewContext(JS_GetRuntime(context));
+  if (realm == NULL) return JS_ThrowOutOfMemory(context);
+  JSValue evaluate = JS_NewCFunction(realm, js_dolly_evaluate, "evaluate", 2);
+  JS_FreeContext(realm);
+  return evaluate;
+}
+
 // Node's CommonJS wrapper, kept on the source's first line so stack frames
 // name the module's own file, line and column.
 static JSValue js_dolly_compile_commonjs(JSContext *context, JSValueConst this_value,
@@ -1461,6 +1514,42 @@ static JSValue js_dolly_compile_commonjs(JSContext *context, JSValueConst this_v
   JS_FreeCString(context, filename);
   JS_FreeCString(context, source);
   return result;
+}
+
+static void track_rejection(JSContext *context, JSValueConst promise, JSValueConst reason,
+                            bool is_handled, void *opaque);
+
+// Evaluates ES module text where it is called, for require() of an ES module:
+// its failure is thrown here, and false says that it awaits.
+static JSValue js_dolly_eval_module(JSContext *context, JSValueConst this_value,
+                                    int argc, JSValueConst *argv) {
+  (void)this_value;
+  if (argc < 1) return JS_ThrowTypeError(context, "evalModule requires source");
+  size_t length = 0;
+  const char *source = JS_ToCStringLen(context, &length, argv[0]);
+  if (source == NULL) return JS_EXCEPTION;
+  JSValue result = JS_Eval(context, source, length, "node:internal/require", JS_EVAL_TYPE_MODULE);
+  JS_FreeCString(context, source);
+  if (JS_IsException(result)) return result;
+  const JSPromiseStateEnum state = JS_PromiseState(context, result);
+  JSValue reason = state == JS_PROMISE_REJECTED ? JS_PromiseResult(context, result) : JS_UNDEFINED;
+  if (state == JS_PROMISE_REJECTED) track_rejection(context, result, reason, true, NULL);
+  JS_FreeValue(context, result);
+  return state == JS_PROMISE_REJECTED ? JS_Throw(context, reason)
+                                      : JS_NewBool(context, state != JS_PROMISE_PENDING);
+}
+
+// util.inspect's view of a promise: its state and, once settled, its value.
+static JSValue js_dolly_promise_state(JSContext *context, JSValueConst this_value,
+                                      int argc, JSValueConst *argv) {
+  (void)this_value;
+  const JSPromiseStateEnum state = argc < 1 ? JS_PROMISE_NOT_A_PROMISE : JS_PromiseState(context, argv[0]);
+  if (state == JS_PROMISE_NOT_A_PROMISE) return JS_ThrowTypeError(context, "promiseState requires a promise");
+  JSValue answer = JS_NewArray(context);
+  JS_SetPropertyUint32(context, answer, 0, JS_NewString(context,
+      state == JS_PROMISE_PENDING ? "pending" : state == JS_PROMISE_FULFILLED ? "fulfilled" : "rejected"));
+  JS_SetPropertyUint32(context, answer, 1, state == JS_PROMISE_PENDING ? JS_UNDEFINED : JS_PromiseResult(context, argv[0]));
+  return answer;
 }
 
 static int install_dolly_backend(JSContext *context) {
@@ -1514,6 +1603,12 @@ static int install_dolly_backend(JSContext *context) {
   DOLLY_JS_FUNCTION("shell", js_dolly_shell, 3);
   DOLLY_JS_FUNCTION("cloneValue", js_dolly_clone_value, 1);
   DOLLY_JS_FUNCTION("compileCommonJs", js_dolly_compile_commonjs, 2);
+  DOLLY_JS_FUNCTION("promiseState", js_dolly_promise_state, 1);
+  DOLLY_JS_FUNCTION("serialize", js_dolly_serialize, 1);
+  DOLLY_JS_FUNCTION("deserialize", js_dolly_deserialize, 1);
+  DOLLY_JS_FUNCTION("evaluate", js_dolly_evaluate, 2);
+  DOLLY_JS_FUNCTION("createRealm", js_dolly_create_realm, 0);
+  DOLLY_JS_FUNCTION("evalModule", js_dolly_eval_module, 1);
 #undef DOLLY_JS_FUNCTION
   JS_SetPropertyStr(context, dolly, "pid", JS_NewInt32(context, getpid()));
   JS_SetPropertyStr(context, dolly, "ppid", JS_NewInt32(context, getppid()));
@@ -1970,7 +2065,7 @@ int dolly_quickjs_embed(int argc, char **argv, const char *default_module,
   // 1 MiB default, while remaining below Dolly's fixed 16 MiB Wasm stack.
   JS_SetMaxStackSize(runtime, DOLLY_JS_MAX_STACK_BYTES);
   JS_SetModuleLoaderFunc(runtime, module_normalize, module_loader, NULL);
-  JSContext *context = JS_NewContext(runtime);
+  JSContext *context = janis_context = JS_NewContext(runtime);
   if (context == NULL ||
       install_globals(context, argv[0], strcmp(name, "[eval]") == 0 ? NULL : name,
                       argc - argument_index, argv + argument_index) != 0 ||

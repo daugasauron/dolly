@@ -22,11 +22,14 @@ REQUIRES TOOL   cc
 REQUIRES TOOL   cp
 REQUIRES TOOL   make
 REQUIRES TOOL   mkdir
+REQUIRES TOOL   sed
 REQUIRES TOOL   tar
 REQUIRES TOOL   wasm-opt
 
 SOURCE /dist/static/default/quickjs.tar 924469b36d52d71b02324b950eefe4af0ab5435ccdde412e62c58f4937d97d14 /tmp/quickjs.tar
 SLOP tar -xf /tmp/quickjs.tar -C /
+# Upstream refuses "-" outside a class under the v flag, as in /-256$/v, which npm packages use.
+SLOP sed 's/^        if (s->unicode_sets) {$/        if (s->unicode_sets \&\& inclass) {/' /usr/src/quickjs/libregexp.c > /tmp/libregexp.c && cp /tmp/libregexp.c /usr/src/quickjs/libregexp.c
 
 FILE /tmp/quickjs.mk
     .RECIPEPREFIX := >
@@ -50,6 +53,7 @@ SLOP make -j4 -f /tmp/quickjs.mk
 SLOP cp /usr/src/quickjs/quickjs.h /usr/include/quickjs.h
 
 SLOP test "$(qjs -e 'console.log(6 * 7)')" = 42
+SLOP test "$(qjs -e 'console.log(/-256$/v.test("xterm-256"))')" = true
 FILE /tmp/quickjs-worker.mjs
     import * as os from "qjs:os";
     const parent = os.Worker.parent;
