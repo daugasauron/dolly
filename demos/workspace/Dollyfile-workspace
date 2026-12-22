@@ -23,7 +23,7 @@ REQUIRES HOST snapshot@0
 INSTALL /Dollyfile-core 6c130f8ff989e265e0c55be5a1bc82b1240e8af86b3c1d4d7b8e87dae1c2cb7f
 INSTALL /Dollyfile-posix 240a33ca1590ed2a593564a1a8e19be20d36cc4da7ef8dd4f021984d6b338e1b
 INSTALL /Dollyfile-nena 167724598a9d9c8d082ef9243647c15adb05f6d96f4af4a2a9716a468e3bf965
-INSTALL /demos/workspace/Dollyfile-workspace-session dc6ae15889f7f08ce03185f5738d7d365852f613afd85afa8dde869e0fb80276
+INSTALL /demos/workspace/Dollyfile-workspace-session fb9698cf53ec47d4ef9b99e9a7e91048e19b5f06e98d025e867a5bfe86c0f31d
 REQUIRES TOOL foreground
 
 ENTRY /bin/foreground /usr/bin/cher workspace
