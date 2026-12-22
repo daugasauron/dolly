@@ -14,3 +14,15 @@ Repeat, in a tree with the images (gpu-crash-seed9.mjs is here):
 `SEED=9 N=1 HK='["records:gpu"]' node gpu-crash-seed9.mjs chromium`
 Done when the records that do it are known and gpu@0 refuses them, or Chrome's fault is shown, and the test runs seed 9.
 Also seen: a hostile answer to `exports:console` ends the session with a raw TypeError; contained, a poor message.
+
+## Found and fixed, 22 December 18:05 (be49e0cc8 on fix/gpu-seed-9; not merged yet)
+
+Both. Chrome's renderer aborts (exit 134) on a sequence that WebGPU allows: a frame is presented, the device is lost, a new
+device is configured on the same canvas, and a texture of the lost device is copied into it. A plain page without Dolly
+does it 7 times of 7 on SwiftShader (plain/plain.mjs). gpu@0 made that sequence by mistake: a lost device's surfaces
+stayed in `surfaces` (host/gpu/worker.mjs), so when the one on top closed, a dead one was shown again. The list is now
+emptied when the device is lost. A lost scope cannot come back into it: execute() refuses its SHOW, open() checks it.
+
+The test runs seed 7, which crashed Chrome 2 of 2 without the line and passed 3 of 3 with it, Firefox 1 of 1. The
+fixture's CLOSE, WAIT and CAPABILITIES had been malformed and always refused; with them mended seed 9 no longer
+gets there. To do before the merge: gpu-render on a real adapter and the whole hostile-kernel, ten times each.
