@@ -26,7 +26,7 @@ EXPORTS TOOL adele
 FILE /usr/share/man/cat1/adele.1
     adele [DIR]: cher's file browser, a window: j and k move, l opens a folder, h goes up, / finds,
     . shows hidden files, Enter opens a file with ~/.config/adele/open's command for its name
-    (lines SUFFIX COMMAND), else copies its path; y copies the path; q leaves.
+    (lines SUFFIX COMMAND), else with that of a package's file in /usr/share/adele/open, else copies its path; y copies the path; q leaves.
     adele pick [--multiple] [--folders] [DIR]: the same, printing the paths picked (Enter, space
     marks several), or nothing and status 1 where cancelled: how a program asks for files.
     Its bar at the top has a button for each command (a click does what its key does), its
