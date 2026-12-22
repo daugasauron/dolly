@@ -53,3 +53,8 @@ threads). Inside Dolly its daemon and Pi driver build (465 s) and hold a scripte
 SQLite, the terminal. Risks: threads (a page allows 384) and drawing speed, unmeasured. Left out, Dolly
 having no sockets: remote daemons, tunnels, its MCP server. No analytics, no updater. It carries
 provider logos (trademarks), upstream's own. The agent expects it good within the day.
+
+Pi GPUI in Dolly (22 December, 14:13): built inside Dolly in 751 s (5.0 GB at most, a 32.4 MB
+snapshot), it opens as a window of cher with Pi 1.10 ready, headless Chrome, CPU path. Not tried yet: a
+conversation there, the GPU, Firefox, frame times. The third-party crates are now an image of their own,
+so a change of the app recompiles three crates. Picture: work/evidence-pi-gpui-in-cher.png.
