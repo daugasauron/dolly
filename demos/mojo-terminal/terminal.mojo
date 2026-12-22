@@ -195,13 +195,13 @@ def font_key(record: Record) -> Int:
     return 0
 
 
-def report(var took: List[Int]):
+def report(total: Int, var took: List[Int]):
     """Its frames, and how long one took to paint and put in the window's frame file, in
     microseconds: the median and the 95th percentile."""
     if len(took) == 0:
         return
     sort(took)
-    print("terminal:", len(took), "frames, painting took", took[len(took) // 2] // 1000, "us (median),",
+    print("terminal:", total, "frames, last", len(took), "painting took", took[len(took) // 2] // 1000, "us (median),",
         took[len(took) * 95 // 100] // 1000, "us (95th percentile)")
 
 
@@ -218,7 +218,8 @@ def main() raises:
     var held_since = 0  # When the program's hold of the screen was first seen (perf_counter_ns), 0 for none.
     var output_since = 0  # When output not yet shown began coming (perf_counter_ns), 0 for none.
     var output_last = 0  # When its last bytes came.
-    var took = List[Int]()
+    var total = 0
+    var took = List[Int]()  # The last 100 painted frames, reported on exit.
     var running = True
     while running:
         var fds: List[PollFd] = [
@@ -291,7 +292,12 @@ def main() raises:
                 var start = perf_counter_ns()
                 waiting = screen.present()
                 if waiting:
-                    took.append(Int(perf_counter_ns() - start))
+                    var elapsed = Int(perf_counter_ns() - start)
+                    if len(took) < 100:
+                        took.append(elapsed)
+                    else:
+                        took[total % 100] = elapsed
+                    total += 1
     _ = mouse^  # Before the terminal, whose references its selection gesture holds.
     _ = screen^
-    report(took^)
+    report(total, took^)
