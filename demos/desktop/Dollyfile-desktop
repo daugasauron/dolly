@@ -21,7 +21,7 @@ REQUIRES HOST http@0
 # through the page's HTTP broker (http@0).
 INSTALL /Dollyfile-core 6c130f8ff989e265e0c55be5a1bc82b1240e8af86b3c1d4d7b8e87dae1c2cb7f
 INSTALL /Dollyfile-posix 240a33ca1590ed2a593564a1a8e19be20d36cc4da7ef8dd4f021984d6b338e1b
-INSTALL /demos/x11/Dollyfile-xorg-server 1e6c12ad10ffe82857db577627365116139a08cd7331861cb85a11fb90e61ebe
+INSTALL /demos/x11/Dollyfile-xorg-server dd968d856a91e110fd5ea3d9aec6ac9656e3b76bfbc3099762d17fdc3fb61a1a
 INSTALL /demos/x11/Dollyfile-x11-locale 6742711e1f42f51aa7e52a59b74cc74cbe078b2aa1e510ef175784c0eae1399c
 INSTALL /demos/x11/Dollyfile-x11-clipboard fda055b2f0bb5d485a5ee7ca6d789ce098e46c0f1f93650f8e896615e7befc29
 INSTALL /demos/desktop/Dollyfile-fullscreen-bar fed142db85fa7437a913b1ccdcb6bd259bdc1c29daf9a77a42f38da0731475ef

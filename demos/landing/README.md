@@ -11,7 +11,8 @@ with what the visitor does.
   server with one client) opens over home; an application that draws the page itself (GridCraft,
   WordCraft, DeckCraft, PhotoCraft, the Godot games) takes the page until it quits. Below the tiles are the page's links and what the
   system holds at that moment (`/proc/memory`).
-- [`tabs.c`](tabs.c): cher's bar, a tab for each window, named as its tile.
+- cher's bar with a tab for each window, and how each tile's program runs, are
+  [cher](../cher/README.md)'s (`cher-apps`).
 - [`href.c`](href.c): `href NAME` names one of the page's links (`href@0`, [`host/href`](../../host/href/href.mjs)).
   The page owns the list ([`site/links.json`](../../site/links.json), and the demo videos where
   the site has them); a program only names one, and the page offers it in its own words. The

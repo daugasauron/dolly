@@ -1,0 +1,8 @@
+// Pi GPUI's settings: the app applies them as soon as they are saved, and its Settings page (Ctrl+,)
+// writes here too. Its themes are in themes/ beside this file.
+{
+  "theme": "Dolly",
+  "ui_font_family": "IosevkaTerm Nerd Font Mono",
+  "buffer_font_family": "IosevkaTerm Nerd Font Mono",
+  "buffer_font_size": 14,
+}

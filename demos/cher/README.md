@@ -24,12 +24,19 @@ with `DOLLY_WINDOWS` set. SDL2 programs open their windows there unchanged, the 
 The contract is in [docs/display.md](../../docs/display.md); the design is
 `tasks/20261215-135440-minimal-desktop`.
 
+[`cherctl.c`](cherctl.c) is a program's side of cher: the `cherctl` command
+([`cherctl-main.c`](cherctl-main.c)) opens a program beside another window or on a workspace of its
+own, lists, shows and closes windows, and looks at one, clicks and types in it; `tabs`
+([`tabs.c`](tabs.c)) is a bar with a tab a window. The programs they know are `cher-apps`'s list
+([`Dollyfile-cher-apps`](Dollyfile-cher-apps)), the landing's tiles too.
+
 ## Images
 
 - `cher-build`: `cher`, `phone-shell` and `solo` in Mojo, and `launcher`.
 - `cher`: `cher` and its bar: the terminal on 1, Ladybird on whitney on 2, ImGui on 3.
 - `cher-cpu`: the same session drawn on the CPU's SIMD, to compare with `cher`.
 - `cher-session`: `cher`'s start script and the programs it starts.
+- `cher-apps`: programs on cher: how each is started, `cherctl` and a bar with tabs.
 - `cher-phone`: `phone-shell` and the launcher, with the same programs as apps.
 
 Test: `npm run test:demos -- cher` ([`test/`](test/)).

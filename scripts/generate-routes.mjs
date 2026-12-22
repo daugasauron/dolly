@@ -119,6 +119,8 @@ await Promise.all(definitions.map(({ source, parsed }) => {
 // The links out of the site's pages that href@0 offers by name (site/links.json), on the page of
 // an image that declares the module.
 const linksAttribute = ` data-links="${escapeHtml(JSON.stringify(JSON.parse(await readFile(resolve(projectDir, "site/links.json"), "utf8"))))}"`;
+// Images whose page asks before it is left with work no save holds (site/route.mjs): people keep a day in them.
+const askBeforeLeaving = new Set(["workspace"]);
 const routes = pageRoutes(definitions.map(({ image }) => ({ image, openable: openable.has(image) })), primaryImage);
 const credits = await imageCredits(projectDir, definitions,
   new Map(graphs.map(({ definition, graph }) => [definition.image, graph.artifacts.map(reference => reference.image)])));
@@ -135,6 +137,7 @@ for (const route of routes) {
     .replaceAll("{{DOLLY_LOAD_SESSION}}", String(route.loadSession ?? false))
     .replaceAll("{{DOLLY_IMAGE_RECORDS}}", record ? recordsAttribute(routeRecords(record, records)) : "")
     .replaceAll("{{DOLLY_LINKS}}", record && record.hostRequirements.includes("href@0") ? linksAttribute : "")
+    .replaceAll("{{DOLLY_ASK}}", askBeforeLeaving.has(route.image) ? " data-ask-before-leaving" : "")
     .replaceAll("{{DOLLY_CREDITS}}", renderCredits(credits.get(route.image) ?? [])));
 }
 

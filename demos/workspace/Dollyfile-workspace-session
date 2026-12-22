@@ -1,0 +1,72 @@
+DOLLY 8
+PACKAGE workspace-session
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST gpu@0
+REQUIRES HOST aretha@0
+REQUIRES HOST packages@0
+REQUIRES HOST http@0
+REQUIRES HOST html@0
+REQUIRES HOST threads@0
+REQUIRES HOST download@0
+REQUIRES HOST upload@0
+
+# A coding agent's workspace on cher (demos/workspace), for an application to run: Pi GPUI in a window
+# that fills the first tab, the tools with which it finds, installs and opens programs beside itself
+# (programs.js, over cherctl and amy), the skill that says when, and the start script, workspace. An
+# application adds what is its own: the model (~/.pi/agent/models.json, settings.json), instructions
+# (~/.pi/agent/AGENTS.md), skills, packages and HTTP rows.
+FROM /Dollyfile-system-tools 2175dc9e240c228c0ccbd65790b58c2aba542a7d1cef7d8a6425030af49fac0e
+INSTALL /demos/cher/Dollyfile-cher-build 8dadb7251dff66784511382a18aa2dd01085459272852b4766414d237656b53c
+INSTALL /demos/cher/Dollyfile-cher-apps 4f2ea601ff9ed2b89f12b5009652044b536f8dad1ebba39faa446f4e9b3016c1
+INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 079496ae0c35f932d25929caa8c0f7416578ac4615adb5c6499b854b91b39ca4
+INSTALL /demos/desktop/Dollyfile-amy-categories b659df9c2cc256640a060c88259b51238145b61e0e9e64a8d1f50d6b7e9f1e2e
+INSTALL /Dollyfile-amy 7cbe1d6db888d47b2bb34c93edf5127fe4cc7e61729f3fa6d04f9b9bd3d1b8a9
+INSTALL /Dollyfile-transfer 9c4698007da3e34b434f5948e2f1483e15da8fde5127de471ca5f94f0eb38b92
+INSTALL /Dollyfile-git 8ec72ba5487c2f3a54fba67eb3cf5bd3942aa41f01f8298811d0829c027dc683
+INSTALL /Dollyfile-git-http 09c1e754102d3929e6181910dc5a8feafd3bbc6425bf7ac31944e9f3892a0728
+INSTALL /Dollyfile-curl 1c90679bfec7f716ed73737cadd589291f51990718d2736c1203500fccbffc07
+INSTALL /demos/pi/Dollyfile-pi-dolly 855323ec919cd51c4d7967c8246b0d4f628fc2c08cd79d95f727063c5fc5e451
+INSTALL /demos/pi-gpui/Dollyfile-pi-gpui 1fa52d35c85b17d0b82b813042df510cc2b5ef68cccdb55c9cee4dfee9893d64
+
+SOURCE /dist/static/workspace/programs.js 2edb5eb65db0ebebce295509f8b3b4ea2eed3480a7184331bce5460d820c48d3 /home/dolly/.pi/agent/extensions/programs.js
+SOURCE /dist/static/workspace/programs-skill.md 6b4da2fe386480eb7a66e7ca284f22c0a2cd7153bbaf9ff3511085200f7fd719 /home/dolly/.pi/agent/skills/programs/SKILL.md
+FILE /home/dolly/.pi/agent/extensions/programs.js
+FILE /home/dolly/.pi/agent/skills/programs/SKILL.md
+SOURCE /dist/static/workspace/keys 2322e0254b0c7d6492de4d0c80a4a59a7da37243db9e2e306f882fb4c7778e28 /home/dolly/.config/cher/keys
+FILE /home/dolly/.config/cher/keys
+# cher and its windows draw on the CPU's SIMD: the agent's look at a window reads its pixels from its
+# file, and the start waits for no adapter.
+FILE /home/dolly/.config/tina/device
+    cpu
+
+# The session's first windows, cher's children: the bar and the agent, which comes back where it is
+# closed or ends, in the same conversation.
+FILE /usr/bin/workspace
+    #!/bin/slop
+    export DOLLY_WINDOWS=/dev/win
+    export WORKSPACE_WINDOW='Pi GPUI'
+    export CHER_FOLDER=/workspace
+    mkdir -p /workspace
+    rm -rf /tmp/cher/tabs
+    mkdir -p /tmp/cher/tabs
+    printf '0 1 0 Pi Agent\n' > /tmp/cher/tabs/agent
+    tabs &
+    while true; do
+      pi-gpui /workspace
+      sleep 1
+    done
+EXPORTS TOOL workspace
+FILE /usr/share/man/cat1/workspace.1
+    workspace: the workspace's session under cher (cher workspace): the bar with tabs and the
+    agent's window, Pi GPUI in /workspace, opened again in the same conversation whenever it ends.
+
+# What the empty conversation says, a company's to replace: a sentence, and examples a click puts in
+# the message field.
+FILE /home/dolly/.config/pi-gpui/welcome.json
+    { "text": "Tell me what you need. I can work on code and files, and open programs beside us: a browser, a spreadsheet, documents, editors.",
+      "examples": ["Make a small web page about our team and open it", "Put these numbers in a spreadsheet with a total: 12, 30, 45",
+        "Write a letter to a supplier asking for a new quote"] }

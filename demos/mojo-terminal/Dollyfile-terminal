@@ -11,8 +11,8 @@ REQUIRES HOST aretha@0
 # The Mojo terminal as the page: solo, a screen's window manager (demos/cher), shows its window.
 INSTALL /Dollyfile-core 6c130f8ff989e265e0c55be5a1bc82b1240e8af86b3c1d4d7b8e87dae1c2cb7f
 INSTALL /Dollyfile-posix 240a33ca1590ed2a593564a1a8e19be20d36cc4da7ef8dd4f021984d6b338e1b
-INSTALL /demos/cher/Dollyfile-cher-build 807ffdcf3762a2a323e0c22872f3c9a034ab762ed4c2ec8cfc9834aa82dce820
-INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 441e2c5428f9aa2ce8eeff327a2ab686d216dd7056798926ab969ed3247c146c
+INSTALL /demos/cher/Dollyfile-cher-build 8dadb7251dff66784511382a18aa2dd01085459272852b4766414d237656b53c
+INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 079496ae0c35f932d25929caa8c0f7416578ac4615adb5c6499b854b91b39ca4
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 99c4fd8fcd26e75b7a7cb2106e2564e64cff1528a33217a7f7ee59b59ca60cf8
 FILE /etc/dolly/init.slop
     export DOLLY_WINDOWS=/dev/win

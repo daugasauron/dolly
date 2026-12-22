@@ -12,7 +12,7 @@ from std.time import perf_counter_ns
 
 from held import Leases
 from pace import Pace
-from screen import Screen, report
+from screen import FrameTimes, Screen
 from shell import Shell
 from tina import DAMAGE, FRAME, POLL_IN, Change, Manager, PollFd, Record, poll
 from tina.leases import Fingers, Touch
@@ -35,9 +35,8 @@ def main() raises:
     var changes = List[Change]()
     var records = List[Record]()
     var touches = List[Touch]()
-    var took = List[Int]()  # Each frame, drawn and presented, in nanoseconds.
+    var times = FrameTimes()
     var pace = Pace()  # When the windows drawn into a frame are told FRAME.
-    var drawn = List[Int]()  # Each frame's drawing alone.
     print("phone-shell:", screen.width(), "x", screen.height(), "on", shell.compositor.device.name())
     while True:
         # Idle, it waits for a window's change, a finger or a key.
@@ -80,11 +79,9 @@ def main() raises:
         if not pace.owes() and (shell.dirty() or screen.behind()):
             var start = perf_counter_ns()
             var damage = shell.draw()
-            drawn.append(perf_counter_ns() - start)
+            var draw = Int(perf_counter_ns() - start)
             if screen.show(shell.compositor, damage):
-                took.append(perf_counter_ns() - start)
-                if len(took) % 100 == 0:
-                    report("phone-shell", took, drawn)
+                times.shown("phone-shell", Int(perf_counter_ns() - start), draw)
             tell = pace.presented(screen.display)
         if pace.ready(screen.display) or tell:
             # The windows drawn into it are told FRAME: at once, or once the page shows what was on its way.
@@ -92,5 +89,4 @@ def main() raises:
                 _ = manager.send(id, Record.of(FRAME))
             shell.framed.clear()
         manager.deliver(shell.outbox)
-    if took:
-        report("phone-shell", took, drawn)
+    times.report("phone-shell")

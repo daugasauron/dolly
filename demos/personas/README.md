@@ -1,6 +1,6 @@
 # Personas
 
-Five sandboxes of an agent at work, each an npm project that `dolly-build` builds from Dolly's
+Six sandboxes of an agent at work, each an npm project that `dolly-build` builds from Dolly's
 packages into a static site, served with `python3 -m http.server`. The point of each is what its
 agent may reach: the recipe's `HTTP` rows are every request the page lets it make
 ([docs/npm.md](../../docs/npm.md)).
@@ -12,16 +12,17 @@ agent may reach: the recipe's `HTTP` rows are every request the page lets it mak
 | `classroom` | "Ask the tutor", Pi with a skill that answers only about CSS layout and never types for the student, beside Ladybird | The model; Flexbox Froggy and Grid Garden |
 | `analyst` | Pi in cyndi's console, with cyndi's skill and an analysis skill | The model; the company's shared folder, read only (`analyst/share/`, made-up data) |
 | `interview` | Corp's interviewer for a senior engineer, Pi in tmux beside the candidate's zsh. It writes their dotfiles (Neovim or Emacs, with pylsp), asks question chains with follow-ups, then sets an incident (`stock-service`: find the Exception in the log, reproduce it in a test, fix it), where it is also the candidate's assistant | Corp's hiring service alone (`company/hiring.py`): the model through it, with the company's key, and the interview's events |
+| `workspace` | Corp's agent for people who do not live in a terminal: the [workspace](../workspace/README.md) on cher, with Python. It opens a spreadsheet, a document, a browser or an editor beside the conversation, and installs them from the site when a job needs one | The model, through Corp's gateway, which holds the key; Corp's Git (clone, push), wiki (read) and tracker |
 
 ## Run one
 
 Node 22, Python 3 and Chrome:
 
 ```sh
-cd office                # or classroom, analyst, coder, interview
+cd office                # or classroom, analyst, coder, interview, workspace
 npm install
 npm run build            # dolly-build: the image, in a headless browser
-npm start                # python3 -m http.server: http://127.0.0.1:8080/ (coder: 9103, interview: 9106)
+npm start                # python3 -m http.server: http://127.0.0.1:8080/ (coder: 9103, interview: 9106, workspace: 9108)
 ```
 
 Pi asks for an OpenRouter key at a prompt that does not show it. The key stays in the tab and goes
@@ -69,6 +70,27 @@ python3 ../company/hiring.py ../company/state/interview-1 --key-file ~/.openrout
   `npm_config_registry` naming it.
 - `node interview/test/interview-browser.mjs` runs an interview with a scripted model, after the
   build.
+
+The workspace's company is the coder's, with `CORP_ORIGINS=http://127.0.0.1:9108` before each service,
+and its gateway to the model, which adds the key of `--key-file` and drops the sandbox's
+(`company/gateway.py`: OpenRouter, or another endpoint with `--model-url`):
+
+```sh
+CORP_ORIGINS=http://127.0.0.1:9108 python3 ../company/gateway.py --key-file ~/.openrouter &   # http://llm.corp.localhost:9109/
+```
+
+What its recipe protects, and what it does not:
+
+- The tab makes the four rows' requests and no other. A repository that tells the agent to send files
+  elsewhere, its scripts, its page in Ladybird, a Pi extension, a Git proxy, a push, a package server and a
+  redirect out of an admitted host are each refused by the page, outside the sandbox
+  (`node workspace/test/corp-workspace-browser.mjs`, after the build).
+- What the rows admit, a hostile repository can use too: push a branch to Corp's Git, comment on a task, put
+  a file's text into a request to the model. Review on `main`, the services' own rights and the gateway's
+  log are what stands there; a row for less (`GET` alone, one repository's path) admits less.
+- The agent and what it runs can read and change everything in the tab, the saved session included. Keep no
+  secret in the image: the gateway holds the model's key.
+- Save keeps the session in this browser alone. `git push` and the download are what leave it.
 
 After a release, `npx dolly-build add NAME` repins a recipe to the packages `npm install` put in
 `node_modules`.

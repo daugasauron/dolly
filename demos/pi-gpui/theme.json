@@ -1,0 +1,35 @@
+{
+  "name": "Dolly",
+  "appearance": "dark",
+  "background": "#262626",
+  "text": "#e8e3d7",
+  "accent": "#f2d45c",
+  "added": "#a9b665",
+  "removed": "#e0785a",
+  "warning": "#f2d45c",
+  "style": {
+    "title_bar.background": "#1f1f1f",
+    "title_bar.inactive_background": "#1f1f1f",
+    "panel.background": "#1f1f1f",
+    "elevated_surface.background": "#30302e",
+    "code_block.background": "#1f1f1f",
+    "border": "#4a4742",
+    "border.variant": "#3a3835",
+    "text.muted": "#a39e93",
+    "text.placeholder": "#77736c",
+    "syntax": {
+      "comment": "#77736c",
+      "keyword": "#f2d45c",
+      "string": "#a9b665",
+      "number": "#e0a05a",
+      "function": "#e8e3d7",
+      "type": "#d8b84a",
+      "constant": "#e0a05a",
+      "operator": "#f2d45c",
+      "property": "#e8e3d7",
+      "tag": "#f2d45c",
+      "attribute": "#d8b84a",
+      "punctuation": "#a39e93"
+    }
+  }
+}

@@ -1,0 +1,63 @@
+diff -ruN a/Cargo.toml b/Cargo.toml
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -164,13 +164,13 @@
+ version = "0.2.2"
+ package = "gpui_util_macros"
+ 
+-[target."cfg(unix)".dependencies.command-fds]
++[target.'cfg(all(unix, not(target_os = "emscripten")))'.dependencies.command-fds]
+ version = "0.3.1"
+ 
+ [target."cfg(unix)".dependencies.libc]
+ version = "0.2"
+ 
+-[target."cfg(unix)".dependencies.nix]
++[target.'cfg(all(unix, not(target_os = "emscripten")))'.dependencies.nix]
+ version = "0.29"
+ features = ["user"]
+ 
+diff -ruN a/src/shell_env.rs b/src/shell_env.rs
+--- a/src/shell_env.rs
++++ b/src/shell_env.rs
+@@ -22,11 +22,17 @@
+ ) -> Result<collections::HashMap<String, String>> {
+     #[cfg(windows)]
+     return capture_windows(shell_path.as_ref(), args, directory.as_ref()).await;
+-    #[cfg(unix)]
++    // Reading a shell's environment takes a descriptor past the first three across fork.
++    #[cfg(target_os = "emscripten")]
++    {
++        let _ = (shell_path, args, directory);
++        anyhow::bail!("not supported on Dolly");
++    }
++    #[cfg(all(unix, not(target_os = "emscripten")))]
+     return capture_unix(shell_path.as_ref(), args, directory.as_ref()).await;
+ }
+ 
+-#[cfg(unix)]
++#[cfg(all(unix, not(target_os = "emscripten")))]
+ async fn capture_unix(
+     shell_path: &Path,
+     args: &[String],
+@@ -101,7 +107,7 @@
+     Ok(env_map)
+ }
+ 
+-#[cfg(unix)]
++#[cfg(all(unix, not(target_os = "emscripten")))]
+ async fn spawn_and_read_fd(
+     mut command: std::process::Command,
+     child_fd: std::os::fd::RawFd,
+diff -ruN a/src/util.rs b/src/util.rs
+--- a/src/util.rs
++++ b/src/util.rs
+@@ -222,7 +222,7 @@
+ /// This function checks if the current process is running with root privileges
+ /// and terminates the program with an error message unless explicitly allowed via the
+ /// `ZED_ALLOW_ROOT` environment variable.
+-#[cfg(unix)]
++#[cfg(all(unix, not(target_os = "emscripten")))]
+ pub fn prevent_root_execution() {
+     let is_root = nix::unistd::geteuid().is_root();
+     let allow_root = std::env::var("ZED_ALLOW_ROOT").is_ok_and(|val| val == "true");

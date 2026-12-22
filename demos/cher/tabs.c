@@ -1,11 +1,12 @@
-/* tabs: the landing's bar, the window titled bar that cher keeps across the top of every workspace.
+/* tabs: a bar for cher with a tab a window, the window titled bar that cher keeps across the top of
+ * every workspace.
  * A tab for each window cher lists (/tmp/cher/state): home's, the desktop, first, then the others
- * as they opened, each named as its tile (/tmp/landing/tabs) or else by its title; the focused one
+ * as they opened, each named by who opened it (/tmp/cher/tabs) or else by its title; the focused one
  * lit, a minimized one quiet. A press on a tab sends cher the command that shows its window
  * (window ID; home's: desktop). While the focused window is the whole screen where windows open
  * framed, a window's square before the clock makes it a window again (fullscreen). The clock is at
- * the right. What a press does where is in /tmp/landing/bar for anyone, "X WIDTH COMMAND" a line.
- * Sized by the screen's scale, and taller on a phone's narrow screen, for a fingertip. Usage: tabs */
+ * the right. What a press does where is in /tmp/cher/bar for anyone, "X WIDTH COMMAND" a line.
+ * The screen's scale in thousandths is in /tmp/cher/scale, for who sizes a program. Sized by it, and taller on a phone's narrow screen, for a fingertip. Usage: tabs */
 #include <poll.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -19,7 +20,7 @@
 enum { NARROW = 700 };
 
 typedef struct {
-  int lit, quiet;
+  int lit, quiet, still; /* still: a press on it does nothing */
   char label[64], command[48]; /* what a press on it tells cher */
 } tab;
 
@@ -64,9 +65,11 @@ static void read_tabs(void) {
     tab *made = &tabs[t];
     made->lit = cher_flag(window, "focused");
     made->quiet = cher_flag(window, "minimized");
+    made->still = made->lit && !made->quiet && !state.framed;
     snprintf(made->label, sizeof(made->label), "%s",
              desktop ? "Home" : names[order[t]] != NULL ? names[order[t]] : window->title[0] ? window->title : "window");
-    if (desktop) snprintf(made->command, sizeof(made->command), "desktop");
+    if (made->still) made->command[0] = 0;
+    else if (desktop) snprintf(made->command, sizeof(made->command), "desktop");
     else snprintf(made->command, sizeof(made->command), "window %lu", window->id);
   }
 }
@@ -102,15 +105,14 @@ static void draw(void) {
     x += width;
   }
   ui_show(&frame);
-  mkdir("/tmp/landing", 0755);
-  FILE *file = fopen("/tmp/landing/bar.new", "w");
+  FILE *file = fopen("/tmp/cher/bar.new", "w");
   if (file == NULL) return;
   for (int i = 0; i < target_count; ++i) fprintf(file, "%d %d %s\n", targets[i].x, targets[i].width, targets[i].command);
   fclose(file);
-  rename("/tmp/landing/bar.new", "/tmp/landing/bar");
+  rename("/tmp/cher/bar.new", "/tmp/cher/bar");
 }
 
-/* cher's state, the tiles' names and the minute, drawn when they changed. */
+/* cher's state, the windows' names and the minute, drawn when they changed. */
 static void refresh(void) {
   char text[sizeof(drawn)];
   read_tabs();
@@ -122,9 +124,17 @@ static void refresh(void) {
   draw();
 }
 
+static void write_scale(void) {
+  FILE *file = fopen("/tmp/cher/scale", "w");
+  if (file == NULL) return;
+  fprintf(file, "%u\n", frame.scale);
+  fclose(file);
+}
+
+/* A press where windows open full does not minimize the one shown, as cher's command would. */
 static void press(int x) {
   for (int i = 0; i < target_count; ++i)
-    if (x >= targets[i].x && x < targets[i].x + targets[i].width) cher_tell(targets[i].command);
+    if (x >= targets[i].x && x < targets[i].x + targets[i].width && targets[i].command[0]) cher_tell(targets[i].command);
 }
 
 int main(void) {
@@ -142,7 +152,7 @@ int main(void) {
       if (records[i].type == DOLLY_ARETHA_CLOSE) return 0;
       /* The width asked; its height its own, by the screen's scale. */
       if (records[i].type == DOLLY_ARETHA_RESIZE && records[i].x > 0) {
-        if (records[i].a > 0) frame.scale = records[i].a;
+        if (records[i].a > 0) frame.scale = records[i].a, write_scale();
         const uint32_t width = (uint32_t)records[i].x;
         frame.width = width;
         if (frame.pixels == NULL || width != frame.window.width || (uint32_t)bar_height() != frame.height) ui_resize(&frame, width, (uint32_t)bar_height());

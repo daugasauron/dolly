@@ -22,7 +22,7 @@ INSTALL /Dollyfile-html 82b9f2af9ad0eb992c9ee1d6ed7138485eee5d247bdfd8a3c9cb80d1
 INSTALL /Dollyfile-transfer 9c4698007da3e34b434f5948e2f1483e15da8fde5127de471ca5f94f0eb38b92
 INSTALL /Dollyfile-dolly-docs 559786f5affc3561e51c90af78600800fd1734ccdf84c0ac55114c52e7b195fa
 
-SOURCE /dist/static/default/pi/dolly-tools.js                    c2f856c7df5bfe580c345310cb6f6dc481d8bf94c3aeec6af9672b42d411dc1b /home/dolly/.pi/agent/extensions/dolly-tools.js
+SOURCE /dist/static/default/pi/dolly-tools.js                    e08dad09c7b662d9a550ec41498697ce51876219f788d6901d8244c7104ed78f /home/dolly/.pi/agent/extensions/dolly-tools.js
 SOURCE /dist/static/default/pi/ask-user.js                       aea9f9f4bbddd68d759d31d36fac3e5eac3079aeb94c181add468cc23e81c3b3 /home/dolly/.pi/agent/extensions/ask-user.js
 SOURCE /dist/static/default/pi/SYSTEM.md                         6c56ad9e7d82b3bb118445a7b50b3a97c1178861f5bacce5856d6b71f56c7529 /home/dolly/.pi/agent/SYSTEM.md
 SOURCE /dist/static/default/pi/settings.json                     852b78af9b490d627858723c8b67f24e55e58d9f621ce4afbc7424b872917c1f /home/dolly/.pi/agent/settings.json

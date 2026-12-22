@@ -71,6 +71,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def serve(name, handler, port):
-    server = ThreadingHTTPServer(("127.0.0.1", port), handler)
-    print(f"{name} on http://127.0.0.1:{port}/, answering {' '.join(ORIGINS)}", flush=True)
+    """Serves on PORT, or on CORP_PORT where it is set (0: any free one, a test's)."""
+    server = ThreadingHTTPServer(("127.0.0.1", int(os.environ.get("CORP_PORT", port))), handler)
+    print(f"{name} on http://127.0.0.1:{server.server_port}/, answering {' '.join(ORIGINS)}", flush=True)
     server.serve_forever()
