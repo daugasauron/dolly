@@ -9,4 +9,7 @@ bottom or the preview at the right of what the selected one holds (`bar off`, `t
 nothing and status 1 where cancelled: how a program asks for files (tina's `pick`, or any program
 reading its output, as zenity's file selection is read).
 
+Enter on a file runs what `~/.config/adele/open` says for the end of its name, a line each: `.mp4 play`. A package
+says what it opens in a file of its own, `/usr/share/adele/open/NAME`, of the same lines; the person's win.
+
 - `adele`: the file browser and picker.

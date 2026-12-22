@@ -11,7 +11,8 @@ holding what is typed (Enter keeps it, Escape drops it); . shows the hidden ones
 --multiple); Enter opens a folder, or picks a file (with the marked ones), or with --folders picks
 the folder under it; y puts the path on the clipboard; q or Escape leaves (cancels a pick).
 Browsing, Enter on a file runs the command ~/.config/adele/open gives for the end of its name (lines
-`SUFFIX COMMAND`, the path appended, `.txt vi` say), else puts its path on the clipboard.
+`SUFFIX COMMAND`, the path appended, `.txt vi` say), else the one a package gives in a file of its own
+in /usr/share/adele/open, of the same lines; without either it puts the path on the clipboard.
 
 The bar at the top has a button for each command but the moves, the settings' as checkboxes (the
 hidden ones shown), and a click on one does what its key does; a click on a row selects it, on the
@@ -24,7 +25,7 @@ are said.
 """
 
 from std.ffi import external_call
-from std.os import getenv
+from std.os import getenv, listdir
 from std.os.path import isfile
 from std.sys import argv, exit
 
@@ -39,6 +40,7 @@ comptime PREVIEW_BYTES = 16384  # Of a file, what its preview reads,
 comptime PREVIEW_LINES = 200  # and shows at most.
 comptime NARROW = 700  # A window narrower, in CSS pixels, is a phone's screen,
 comptime TOUCH = 44  # its rows at least this tall.
+comptime OPENERS = "/usr/share/adele/open"  # Packages' files of what opens which name.
 comptime SLOP = 8  # A press moved farther drags the list.
 # The terminal's palette, RGBA words, red in the low byte.
 comptime GROUND: UInt32 = 0xFF262626
@@ -123,6 +125,29 @@ def preview(path: String, entry: Entry) -> List[String]:
     except:
         return [String("(not text)")]
     return lines^
+
+
+def opener(path: String) -> String:
+    """The command that opens the file: the person's, else a package's, those in their files' order; empty
+    for none."""
+    var files: List[String] = [getenv("HOME") + "/.config/adele/open"]
+    try:
+        var given = listdir(OPENERS)
+        sort(given)
+        for name in given:
+            files.append(joined(OPENERS, name))
+    except:
+        pass  # No package gives any.
+    for file in files:
+        try:
+            with open(file, "r") as f:
+                for line in f.read().splitlines():
+                    var words = line.split(" ", 1)
+                    if len(words) == 2 and path.endswith(String(words[0])):
+                        return String(words[1])
+        except:
+            pass
+    return String()
 
 
 def human(size: Int) -> String:
@@ -289,19 +314,14 @@ struct Browser(Movable):
         self.running = False
 
     def open_file(mut self, path: String):
-        """A file opened while browsing: its command from ~/.config/adele/open, else its path copied."""
-        try:
-            with open(getenv("HOME") + "/.config/adele/open", "r") as f:
-                for line in f.read().splitlines():
-                    var words = line.split(" ", 1)
-                    if len(words) == 2 and path.endswith(String(words[0])):
-                        var command = String(words[1]) + " '" + path.replace("'", "'\\''") + "' &\0"
-                        _ = external_call["system", Int32](command.unsafe_ptr())
-                        self.note = String("opened with ", words[1])
-                        return
-        except:
-            pass
-        self.copy(path)
+        """A file opened while browsing: by its command (`opener`), else its path copied."""
+        var program = opener(path)
+        if not program:
+            self.copy(path)
+            return
+        var command = program + " '" + path.replace("'", "'\\''") + "' &\0"
+        _ = external_call["system", Int32](command.unsafe_ptr())
+        self.note = String("opened with ", program)
 
     def copy(mut self, path: String):
         try:
