@@ -35,7 +35,7 @@ from bindings import Binding, Bindings
 from desk import Desk
 from held import Leases
 from pace import Pace
-from screen import Screen, report
+from screen import FrameTimes, Screen
 from titles import panel, relabel, tile_at, touch_panel
 from tina import DAMAGE, FRAME, KEY, MOVE, POINTER, POLL_IN, PRESS, PRIMARY, RELEASE, Change, Manager, PollFd, Record, Told, poll
 from tina.leases import BUTTON, CANCEL, DOWN, UP, Fingers, Touch
@@ -262,9 +262,8 @@ def main() raises:
     var desk = Desk(screen.width(), screen.height(), space=manager.path)
     var changes = List[Change]()
     var records = List[Record]()
-    var took = List[Int]()  # Each frame, drawn and presented, in nanoseconds.
+    var times = FrameTimes()
     var pace = Pace()  # When the windows drawn into a frame are told FRAME.
-    var drawn = List[Int]()  # Each frame's drawing alone.
     var font = external_call["text_open", Int32]() == 0
     if not font:
         print("cher: no font: titles go without text")
@@ -377,12 +376,10 @@ def main() raises:
         if not covered and not pace.owes() and (desk.dirty() or screen.behind()):
             var start = perf_counter_ns()
             var damage = desk.draw()
-            drawn.append(perf_counter_ns() - start)
+            var draw = Int(perf_counter_ns() - start)
             if screen.show(desk.compositor, damage):
                 shown_frames += 1
-                took.append(perf_counter_ns() - start)
-                if len(took) % 100 == 0:
-                    report("cher", took, drawn)
+                times.shown("cher", Int(perf_counter_ns() - start), draw)
                 tell = pace.presented(screen.display)
             else:
                 covered = True
@@ -411,5 +408,4 @@ def main() raises:
         if current != published:
             publish(current)
             published = current^
-    if took:
-        report("cher", took, drawn)
+    times.report("cher")

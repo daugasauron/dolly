@@ -40,15 +40,35 @@ struct Screen(Movable):
             self.cursor = String(cursor)
 
 
-def report(name: StaticString, took: List[Int], drawn: List[Int]):
-    """How long frames took, drawn and presented, and their drawing alone, in microseconds: the
-    median and the 95th percentile."""
-    var frames = took.copy()
-    var draws = drawn.copy()
-    sort(frames)
-    sort(draws)
-    print(
-        name + ":", len(frames), "frames, composing took", frames[len(frames) // 2] // 1000, "us (median),",
-        frames[len(frames) * 95 // 100] // 1000, "us (95th percentile); drawing", draws[len(draws) // 2] // 1000,
-        "us (median),", draws[len(draws) * 95 // 100] // 1000, "us (95th percentile)",
-    )
+struct FrameTimes(Movable):
+    """Times of successful frames since the previous report. Keep only the current batch."""
+
+    var count: Int
+    var frames: List[Int]
+    var draws: List[Int]
+
+    def __init__(out self):
+        self.count = 0
+        self.frames = List[Int]()
+        self.draws = List[Int]()
+
+    def shown(mut self, name: StaticString, frame: Int, draw: Int):
+        self.frames.append(frame)
+        self.draws.append(draw)
+        self.count += 1
+        if len(self.frames) == 100:
+            self.report(name)
+
+    def report(mut self, name: StaticString):
+        var n = len(self.frames)
+        if n == 0:
+            return
+        sort(self.frames)
+        sort(self.draws)
+        print(
+            name + ":", self.count, "frames, last", n, "composing took", self.frames[n // 2] // 1000, "us (median),",
+            self.frames[n * 95 // 100] // 1000, "us (95th percentile); drawing", self.draws[n // 2] // 1000,
+            "us (median),", self.draws[n * 95 // 100] // 1000, "us (95th percentile)",
+        )
+        self.frames.clear()
+        self.draws.clear()
