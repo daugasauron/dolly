@@ -5,7 +5,7 @@ import { stream } from "@earendil-works/pi-ai/api/anthropic-messages";
 import assert from "node:assert/strict";
 import { execFile, execFileSync, spawn } from "node:child_process";
 import { Agent, createServer, request } from "node:http";
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
@@ -111,8 +111,15 @@ test("the recipe declares what the guide says", async () => {
     assert.ok(services.some(({ at }) => (path ?? pathPrefix).startsWith(at)), "a row for a path the gateway does not serve");
     assert.ok(!credentialHeaders.includes("authorization"), "the sandbox has no key to send");
   }
-  execFileSync("node", ["--check", join(project, "check.mjs")]);
   execFileSync("node", ["--check", join(project, "public/main.mjs")]);
+});
+
+test("check.mjs refuses a recipe with a row past the gateway", async () => {
+  const other = join(project, "Dollyfile-other"), row = "HTTP POST https://api.openai.com/v1/responses authorization";
+  await symlink(new URL("../node_modules", import.meta.url).pathname, join(project, "node_modules"));
+  await writeFile(other, `${row}\n`);
+  await assert.rejects(promisify(execFile)("node", ["check.mjs"], { cwd: project }), ({ code, stdout }) => code === 1 && stdout.includes(row) && !stdout.includes("localhost"));
+  await rm(other);
 });
 
 const forModel = '{"model":"company-model","messages":[]}';
