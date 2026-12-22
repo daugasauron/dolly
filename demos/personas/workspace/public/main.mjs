@@ -57,11 +57,20 @@ try {
 }
 say(session ? `Opened what you saved as ${session}.` : recover
   ? `The files you saved as ${recover} are in the folder recovered-${recover}. Save to keep them here.` : "Not saved yet.");
-document.querySelector("#save").addEventListener("click", async () => {
+let last = Date.now();
+async function save(name) {
   say("Saving...");
-  const name = await dolly.saveSession(dolly.sessionName ?? `work-${new Date().toISOString().slice(0, 10)}`).catch(() => null);
-  if (name) localStorage.setItem(kept, name);
-  say(name ? `Saved at ${new Date().toLocaleTimeString()}, in this browser.` : "Not saved.");
+  let why = "";
+  const saved = await dolly.saveSession(name).catch(error => { why = ` ${error.message}`; return null; });
+  if (saved) localStorage.setItem(kept, saved);
+  last = Date.now();
+  say(saved ? `Saved at ${new Date(last).toLocaleTimeString()}, in this browser.` : `Not saved.${why}`);
+}
+document.querySelector("#save").addEventListener("click", () => save(dolly.sessionName ?? `work-${new Date().toISOString().slice(0, 10)}`));
+// Work saved once is saved again as the person turns to another tab or window over this one, at most
+// every five minutes: every program waits while a save reads the files, so not under their hands.
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && dolly.sessionName && dolly.sessionUnsaved && Date.now() - last > 5 * 60_000) void save(dolly.sessionName);
 });
 // Leaving asks first, always: what changed since the last save would go with the tab.
 addEventListener("beforeunload", event => event.preventDefault());
