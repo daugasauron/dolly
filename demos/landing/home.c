@@ -22,6 +22,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -48,7 +49,7 @@ typedef struct {
   double came, size; /* megabytes of the package being fetched */
   int x, y, width, height; /* where it is in the page */
   ui_icon icon;
-  int icon_read;
+  int icon_read, hidden; /* hidden: it has not what was typed */
 } tile;
 
 static ui_frame frame = {.width = 800, .height = 600, .scale = 1000};
@@ -59,6 +60,7 @@ static int tile_count, group_count, selected, hovered = -1, facts_top, hint_top,
 static int keys_seen; /* a key came: the hints name keys */
 static int sized; /* the screen's size is known, or was waited for: frames are drawn */
 static char facts[160];
+static char wanted[32]; /* what was typed: only the tiles that have it are shown */
 static scroller scroll; /* the page's scroll by a held pointer (scroll.h) */
 /* The page's top asked for and not yet shown (NO_SCROLL: none; a pull past the top is below 0): one
  * scroll is shown a frame of cher's, the moves that come meanwhile added up; and whether cher still
@@ -274,6 +276,7 @@ static void draw_row(const tile *app, int lit) {
 
 static void draw_tile(int index) {
   const tile *app = &tiles[index];
+  if (app->hidden) return;
   const int x = app->x, y = app->y, width = app->width, height = app->height, pad = px(10);
   const int lit = index == selected || index == hovered;
   if (row(app)) {
@@ -339,9 +342,14 @@ static int read_facts(void) {
 
 static const char *lead = "A small computer, running in this page. Nothing is installed on your device and no server runs "
                           "it: the page's files are the whole system.";
-static const char *pick = "Pick something. It is fetched once, in the size it says, then starts.";
+static const char *pick(void) {
+  static char typed[LINE];
+  if (!wanted[0]) return keys_seen ? "Type to find something, Enter opens it. It is fetched once, in the size it says." : "Pick something, or type its name. It is fetched once, in the size it says, then starts.";
+  snprintf(typed, sizeof(typed), "> %s%s", wanted, tiles[selected].hidden ? "  (nothing has it; Escape shows everything)" : "");
+  return typed;
+}
 static const char *hint(void) {
-  return keys_seen ? "Keys: arrows and Enter; a letter goes to the next name that begins with it. ` then a key reaches the windows: ` shows which."
+  return keys_seen ? "Keys: arrows and Enter; letters find, Backspace and Escape take them back. ` then a key reaches the windows: ` shows which."
                    : "Tap or click a tile. The bar at the top leads to what is open.";
 }
 
@@ -359,7 +367,7 @@ static int top(int draw) {
   const int text_width = width < px(760) ? width : px(760);
   if (draw) ui_text(&frame, margin, margin, px(34), "DOLLY", UI_ACCENT, 0);
   int y = paragraph(left, narrow() ? margin + px(48) : margin, text_width, px(16), lead, UI_TEXT, draw);
-  y = paragraph(left, y + px(4), text_width, px(16), pick, UI_SOFT, draw);
+  y = paragraph(left, y + px(4), text_width, px(16), pick(), wanted[0] ? UI_ACCENT : UI_SOFT, draw);
   return y;
 }
 
@@ -368,7 +376,7 @@ static int place(int group, int x, int y, int width, int columns, int height, in
   const int tile_width = (width - gap * (columns - 1)) / columns;
   int at = 0;
   for (int i = 0; i < tile_count; ++i) {
-    if (tiles[i].group != group) continue;
+    if (tiles[i].group != group || tiles[i].hidden) continue;
     tiles[i].x = x + at % columns * (tile_width + gap), tiles[i].y = y + at / columns * (height + gap);
     tiles[i].width = tile_width, tiles[i].height = height;
     ++at;
@@ -396,7 +404,7 @@ static int layout(void) {
   for (int group = 0; group < group_count; ++group) {
     const tile *first = NULL;
     for (int i = tile_count - 1; i >= 0; --i)
-      if (tiles[i].group == group) first = &tiles[i];
+      if (tiles[i].group == group && !tiles[i].hidden) first = &tiles[i];
     group_y[group] = -1;
     if (first == NULL) continue;
     if (row(first)) {
@@ -416,7 +424,7 @@ static int layout(void) {
     const int large = first->sentence[0] != 0, across = narrow() && large ? 1 : 2;
     int height = px(first->link[0] ? 76 : 60);
     for (int i = 0; large && i < tile_count; ++i) {
-      const int needs = tiles[i].group == group ? sentence_height(&tiles[i], (width - gap * (across - 1)) / across) : 0;
+      const int needs = tiles[i].group == group && !tiles[i].hidden ? sentence_height(&tiles[i], (width - gap * (across - 1)) / across) : 0;
       if (needs > height) height = needs;
     }
     y = place(group, margin, y + px(36), width, across, height, gap);
@@ -431,9 +439,11 @@ static void write_state(void) {
   mkdir("/tmp/landing", 0755);
   FILE *file = fopen("/tmp/landing/home.new", "w");
   if (file == NULL) return;
-  for (int i = 0; i < tile_count; ++i)
+  for (int i = 0; i < tile_count; ++i) {
+    if (tiles[i].hidden) continue;
     fprintf(file, "%s %d %d %d %d %s%s%s\n", states[tiles[i].state], tiles[i].x, tiles[i].y - frame.scroll, tiles[i].width, tiles[i].height,
             tiles[i].name, tiles[i].state == FAILED ? "\t" : "", tiles[i].state == FAILED ? tiles[i].note : "");
+  }
   fclose(file);
   rename("/tmp/landing/home.new", "/tmp/landing/home");
 }
@@ -758,7 +768,7 @@ static long long now_ms(void) {
 static int tile_at(int x, int y) {
   y += frame.scroll;
   for (int i = 0; i < tile_count; ++i)
-    if (x >= tiles[i].x && x < tiles[i].x + tiles[i].width && y >= tiles[i].y && y < tiles[i].y + tiles[i].height) return i;
+    if (!tiles[i].hidden && x >= tiles[i].x && x < tiles[i].x + tiles[i].width && y >= tiles[i].y && y < tiles[i].y + tiles[i].height) return i;
   return -1;
 }
 
@@ -780,11 +790,35 @@ static void move(int dx, int dy) {
   long best_distance = 0;
   for (int i = 0; i < tile_count; ++i) {
     const int x = tiles[i].x + tiles[i].width / 2, y = tiles[i].y + tiles[i].height / 2;
-    if (i == selected || (dx && (x - fx) * dx <= 0) || (dy && (y - fy) * dy <= 0)) continue;
+    if (i == selected || tiles[i].hidden || (dx && (x - fx) * dx <= 0) || (dy && (y - fy) * dy <= 0)) continue;
     const long distance = labs((long)(x - fx)) + 4 * labs((long)(y - fy));
     if (best < 0 || distance < best_distance) best = i, best_distance = distance;
   }
   select_tile(best);
+}
+
+/* Whether TEXT has a word that begins as WANTED, whichever the case. */
+static int begins_word(const char *text, const char *word) {
+  for (const char *at = text; *at; ++at)
+    if ((at == text || !isalnum((unsigned char)at[-1])) && strncasecmp(at, word, strlen(word)) == 0) return 1;
+  return 0;
+}
+
+/* The tiles that have what was typed: in their name, their group's or what they are. The selected one
+ * is the first whose name begins so, else the first. */
+static void find(void) {
+  int first = -1, named = -1;
+  for (int i = 0; i < tile_count; ++i) {
+    tile *app = &tiles[i];
+    app->hidden = wanted[0] && !begins_word(app->name, wanted) && !begins_word(app->about, wanted) && !begins_word(app->sentence, wanted) &&
+                  !begins_word(groups[app->group], wanted);
+    if (!app->hidden && first < 0) first = i;
+    if (!app->hidden && named < 0 && strncasecmp(app->name, wanted, strlen(wanted)) == 0) named = i;
+  }
+  hovered = -1;
+  if (wanted[0] && (named >= 0 || first >= 0)) selected = named >= 0 ? named : first;
+  draw();
+  scroll_to(0);
 }
 
 static void key(const tina_record *record) {
@@ -796,14 +830,15 @@ static void key(const tina_record *record) {
   else if (strcmp(name, "ArrowRight") == 0) move(1, 0);
   else if (strcmp(name, "ArrowUp") == 0) move(0, -1);
   else if (strcmp(name, "ArrowDown") == 0) move(0, 1);
-  else if (strcmp(name, "Enter") == 0 || strcmp(name, " ") == 0) activate(selected);
-  else if (name[1] == 0 && isalnum((unsigned char)name[0])) {
-    /* The next tile after the selected one whose name begins with the letter, round from the first. */
-    for (int step = 1; step <= tile_count; ++step) {
-      const int i = (selected + step) % tile_count;
-      if (tolower((unsigned char)tiles[i].name[0]) == tolower((unsigned char)name[0])) return select_tile(i);
-    }
+  else if (strcmp(name, "Enter") == 0 || (strcmp(name, " ") == 0 && !wanted[0])) {
+    if (tiles[selected].hidden) return;
+    activate(selected);
+    if (wanted[0]) wanted[0] = 0, find();
   }
+  else if (strcmp(name, "Escape") == 0 && wanted[0]) wanted[0] = 0, find();
+  else if (strcmp(name, "Backspace") == 0 && wanted[0]) wanted[strlen(wanted) - 1] = 0, find();
+  else if (name[1] == 0 && isprint((unsigned char)name[0]) && name[0] != '`' && strlen(wanted) < sizeof(wanted) - 1)
+    wanted[strlen(wanted) + 1] = 0, wanted[strlen(wanted)] = name[0], find();
 }
 
 int main(void) {
