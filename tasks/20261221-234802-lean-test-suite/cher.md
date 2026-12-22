@@ -1,8 +1,6 @@
 # Area cher: cher, whitney, adele, enya, mojo, mojo-terminal, ladybird, landing, deep-hedger
 
-Nothing below has been run: `node --check` only. "After" times are estimates from the last round's
-lines (a session with cher-build installed boots in some 6 s; building the managers from Mojo in the
-session took 25 to 40 s of each test). "Before" for the landing: its own logs of 22 December.
+The "s expected" column is the estimate made before any run; what was measured is in the next table.
 
 | file | s before | claim | verdict | what changed | s expected |
 | --- | --- | --- | --- | --- | --- |
@@ -20,7 +18,7 @@ session took 25 to 40 s of each test). "Before" for the landing: its own logs of
 | whitney/c-window-browser, whitney/imgui-browser | 107 + 182 | the C ABI from C; ImGui on whitney, a click through it | MERGE into new whitney/whitney-browser | the whitney and imgui-whitney packages; no 40 s wait | 40 |
 | adele/adele-browser | 55 | pick by keys, marks, find, clicks, cancel | FASTER | Chrome alone; waits for the row it selects, no sleeps | 18 |
 | enya/enya-browser | 44 | entries found, completed, run | FASTER | Chrome alone; no sleeps | 14 |
-| mojo/mojo-browser | 364 gpu | DeviceContext's kernels on WebGPU in both browsers | FASTER, split | no software adapter run; six GPU programs; saxpy, mandelbrot and hello_writing removed (kernels, tiles and gpu_hello prove them) | 90 gpu |
+| mojo/mojo-browser | 364 gpu | DeviceContext's kernels on WebGPU in both browsers | FASTER, split | no software adapter run; four GPU programs; saxpy, mandelbrot, shared and upstream's two hellos removed (kernels, tiles and output prove them, and the hellos needed .cache's Modular checkout) | 90 gpu |
 | mojo/mojo-build-browser | (in it) | the compiler: std, coroutines, objects, archives, precompile, refusals, no adapter | new, split off | Chrome alone, headless, once | 55 suites |
 | mojo/amy-browser | 28 | the packages alone | KEEP | - | 28 |
 | mojo-terminal/terminal-browser | 184 | keys, scroll as painted whole, held updates, cursor, copy and paste | FASTER | the mojo-terminal package; 25 s of sleeps are waits; the holds wait for Enter, not a clock | 60 |
@@ -41,10 +39,44 @@ session took 25 to 40 s of each test). "Before" for the landing: its own logs of
 
 whitney/test/threaded.cpp is removed too (no test builds it).
 
+## Measured, 22 December 2026, on the round's images
+Each file ten times alone (both its browsers in a run), three of these at a time beside another agent's
+three, load 9 to 17; logs and results.txt in work/test-audit/x10. No failure in any of the ten.
+
+| file | s, mean | s, worst | passed |
+| --- | --- | --- | --- |
+| sdl-cher-browser | 27 | 32 | 10 of 10 |
+| cher-gpu-browser | 52 | 60 | 10 of 10 |
+| deep-hedger-browser | 13 | 15 | 10 of 10 |
+| phone-shell-browser | 39 | 42 | 10 of 10 |
+| cher-browser | 52 | 58 | 10 of 10 |
+| mojo-browser | 122 | 127 | 10 of 10 |
+| whitney-browser | 45 | 55 | 10 of 10 |
+| cher-touch-browser | 30 | 38 | 10 of 10 |
+| ladybird-whitney-browser | 76 | 80 | 10 of 10 |
+| ladybird-app-browser | 65 | 68 | 10 of 10 |
+| terminal-browser | 40 | 41 | 10 of 10 |
+| adele-browser | 13 | 16 | 10 of 10 |
+| windows-browser | 25 | 29 | 10 of 10 |
+| mojo-build-browser | 54 | 60 | 10 of 10 |
+| ladybird-browser | 36 | 40 | 10 of 10 |
+| enya-browser | 18 | 19 | 10 of 10 |
 ## Totals (test time)
-- All: about 3,625 s before, about 950 s after.
-- GPU stage: about 2,085 s before, about 205 s after (deep-hedger 25, mojo 90, cher-gpu 50, landing-gpu 40).
+- All: about 3,625 s before, about 873 s now (706 s of it measured in the table, 167 s the files left alone:
+  the landing's other four and the two amy tests, by their earlier logs).
+- GPU stage: about 2,085 s before, about 227 s now (mojo 120, cher-gpu 53, landing-gpu 40, deep-hedger 13).
 - Some 1,650 lines fewer in all (five files new, one of them the 2 kB video).
+
+## What the first runs found: the tests' faults, none of cher's
+- cher-touch: the page's "No GPU" note lies over the bottom of the frame and took the swipe (the browser
+  cancelled the finger's pointer). The old test hid the note and my rewrite had dropped that; it is back.
+  For the product: on a phone without WebGPU that note covers the panel's last row of tiles and takes its
+  fingers until it is gone. Not changed here: worth a task.
+- sdl-cher: ImGui keeps a folded window in imgui.ini, so the second program began folded. Removed first.
+- ladybird-app: the address typed was the start of one visited, and Ladybird's bar completed it, as it
+  should. The test types an address that starts no other.
+- mojo (GPU): upstream's gpu_hello is read from .cache, which this tree lacks. Dropped, and shared.mojo
+  with it (tiles has the same shared memory and barriers).
 
 ## Regressions of 0.1.11
 - cher above 2304 device pixels: landing/windows-browser, a live resize to 1000 by 2600, both browsers.
@@ -60,26 +92,10 @@ whitney/test/threaded.cpp is removed too (no test builds it).
 - `alone`: ladybird-app needs it no more (the list is then empty: drop it, or keep it for one round).
 - `onDemand`: remove ladybird-sites.
 
-## To run (a tree with the catalog's images; DISPLAY a private one, under the lock)
-```
-node --test demos/gpu-window-list.test.mjs
-for t in cher/test/cher cher/test/sdl-cher cher/test/cher-touch cher/test/phone-shell whitney/test/whitney \
-  adele/test/adele enya/test/enya mojo/test/mojo-build mojo-terminal/test/terminal ladybird/test/ladybird-app \
-  ladybird/test/ladybird ladybird/test/ladybird-whitney; do env -u DISPLAY node demos/$t-browser.mjs; done
-node demos/landing/test/windows-browser.mjs
-for t in cher/test/cher-gpu mojo/test/mojo deep-hedger/test/deep-hedger; do DISPLAY=:N node demos/$t-browser.mjs; done
-```
-Then each ten times alone, as every changed test.
-
-## Unsure, most likely to need a fix at the first run
-- cher-browser's paste waits for window two's fifth key mark: it counts on Control being a key of the window's.
-- Taps and swipes of cher-touch follow each other as soon as the tiles are seen; the old 600 ms may have hidden a need.
-- cher-gpu: ImGui's demo window covers (900, 400) and not (30, 600) of its window, by imgui_demo.cpp's
-  defaults as I remember them; Ladybird's window closing at cher's close is assumed.
-- ladybird-app: the redirected home page (fetch sent to this test's server) and the video's symbol at
-  (300, 265) are new. The 30 s render-blocking timeout of ladybird-dolly.patch has no test now.
-- deep-hedger no longer proves that a fit converges, that Pause holds it, or that it works in Firefox.
-- A changed manager is now tested after `npm run image -- cher-build`, no longer from its source in the session.
+## Left open
+- No test now: the 30 s render-blocking timeout of ladybird-dolly.patch; that a deep-hedger fit converges,
+  that Pause holds it, and Firefox there.
+- A changed manager is tested after `npm run image -- cher-build`, no longer from its source in the session.
 - Left alone, in no suite: cher's feel-measure, feel-control, feel-pointer (some 330 lines) and the
   landing's apps-measure (179): the owner's call whether the measurements earn their place.
 - tasks/20261217-003901-whitney-package/threaded-run.mjs names files that are gone (a closed one-off).
