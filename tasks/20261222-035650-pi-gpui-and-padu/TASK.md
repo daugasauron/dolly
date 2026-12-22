@@ -36,4 +36,5 @@ every frame's time and sorted them all each 100 frames, 95 to 144 ms after four 
 now the last hundred only. The apps here stay open for hours. The task's images rebuild cher's anyway.
 
 Also fix/thread-start-waiter (1297fa161, Codex): each thread left a wait on its parked Worker for ever; Padu
-and Pi GPUI start threads all day. The page's code only. Its Firefox trial is still to come.
+and Pi GPUI start threads all day. The page's code only. In Firefox 155 80,000 threads start and join in
+one process with it (12.7 s, 9 workers, a clean exit); the unmodified comparison is still running.
