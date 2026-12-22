@@ -413,7 +413,7 @@ workspace.acme.example {
 	handle /oauth2/* {
 		reverse_proxy 127.0.0.1:4180
 	}
-	handle {
+	route {
 		request_header -X-Forwarded-Email
 		forward_auth 127.0.0.1:4180 {
 			uri /oauth2/auth
@@ -427,6 +427,8 @@ workspace.acme.example {
 	}
 }
 ```
+
+`route` matters: elsewhere Caddy would remove the name after the sign-in has set it.
 
 Dolly sends the sandbox's requests without cookies. `public/main.mjs`, which the
 sandbox cannot change, adds the person's sign-in to those for its own address,
