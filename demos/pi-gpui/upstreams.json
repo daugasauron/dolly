@@ -1,0 +1,3 @@
+[
+{"name": "Pi GPUI", "use": "pi-gpui, on GPUI's platform for whitney (demos/gpui)", "licence": "MIT", "repository": "https://github.com/bytesbay/pi-gpui", "sources": ["dist/static/pi-gpui/sources-00.part", "dist/static/pi-gpui/sources-01.part"]}
+]

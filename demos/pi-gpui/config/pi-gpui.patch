@@ -1,0 +1,65 @@
+diff -ruN a/Cargo.lock b/Cargo.lock
+--- a/Cargo.lock	2026-12-22 13:24:04.861177269 +0900
++++ b/Cargo.lock	2026-12-22 13:24:04.948177302 +0900
+@@ -6731,14 +6731,6 @@
+ checksum = "bec9e4a500ca8864c5b47b8b482a73d62e4237670e5b5f1d6b9e3cae50f28f2b"
+ 
+ [[package]]
+-name = "xim-ctext"
+-version = "0.3.0"
+-source = "git+https://github.com/zed-industries/xim-rs?rev=16f35a2c881b815a2b6cdfd6687988e84f8447d8#16f35a2c881b815a2b6cdfd6687988e84f8447d8"
+-dependencies = [
+- "encoding_rs",
+-]
+-
+-[[package]]
+ name = "xim-parser"
+ version = "0.2.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+@@ -6994,7 +6986,6 @@
+  "hashbrown 0.14.5",
+  "log",
+  "x11rb",
+- "xim-ctext",
+  "xim-parser",
+ ]
+ 
+diff -ruN a/Cargo.toml b/Cargo.toml
+--- a/Cargo.toml	2026-12-22 13:24:04.861177269 +0900
++++ b/Cargo.toml	2026-12-22 13:24:04.943177300 +0900
+@@ -67,9 +67,3 @@
+ 
+ [profile.dev.package."*"]
+ opt-level = 3
+-
+-# gpui 0.2.2 pulls xim-ctext 0.3.0 from crates.io, which can't decode the
+-# GB2312 and EUC-KR text ibus sends over XIM, and zed-xim panics on it. Zed
+-# builds against the fixed decoder in its own xim-rs fork; use the same one.
+-[patch.crates-io]
+-xim-ctext = { git = "https://github.com/zed-industries/xim-rs", rev = "16f35a2c881b815a2b6cdfd6687988e84f8447d8" }
+diff -ruN a/src/main.rs b/src/main.rs
+--- a/src/main.rs	2026-12-22 13:24:04.904177286 +0900
++++ b/src/main.rs	2026-12-22 13:24:04.948177302 +0900
+@@ -128,7 +128,7 @@
+         settings::init(cx);
+         // gpui's built-in prompt overlay clips long text instead of wrapping
+         // it; macOS and Windows keep their native prompts.
+-        #[cfg(target_os = "linux")]
++        #[cfg(any(target_os = "linux", target_os = "emscripten"))]
+         ui::prompt::install(cx);
+         text_input::bind_keys(cx);
+         chat::bind_keys(cx);
+diff -ruN a/src/pi_updates.rs b/src/pi_updates.rs
+--- a/src/pi_updates.rs	2026-12-22 13:24:04.905177286 +0900
++++ b/src/pi_updates.rs	2026-12-22 13:24:04.948177302 +0900
+@@ -53,6 +53,10 @@
+ 
+ /// Looks up what can be updated. Blocking (runs `pi list` and curl).
+ pub fn check(installation: &Installation) -> Updates {
++    // Dolly's packages bring pi and its extensions: `amy` updates them.
++    if cfg!(target_os = "emscripten") {
++        return Updates::default();
++    }
+     let pi = latest_version(PI_PACKAGE)
+         .and_then(|latest| Version::find_in(&latest))
+         .filter(|latest| *latest > installation.version);
