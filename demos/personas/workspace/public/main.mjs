@@ -42,8 +42,12 @@ look.setProperty("--dolly-display-palette-8", vars.muted);
 // a fresh start with its files (?recover=NAME), which has the site's new programs and instructions too.
 const kept = "corp-workspace-session", status = document.querySelector("#status");
 const query = new URLSearchParams(location.search);
+// The last save is the newest the browser holds. The name kept beside it reaches the disk some seconds
+// later, too late where the browser was killed; it is what names a save of another version of Dolly.
+const { listStoredSessions } = await import("./dolly/host/snapshot/session-store.mjs");
+const newest = (await listStoredSessions()).sort((left, right) => right.updatedAt - left.updatedAt)[0]?.name;
 const recover = query.has("session") ? undefined : query.get("recover") ?? undefined;
-const session = recover ? undefined : query.get("session") ?? (query.has("new") ? undefined : localStorage.getItem(kept) ?? undefined);
+const session = recover ? undefined : query.get("session") ?? (query.has("new") ? undefined : newest ?? localStorage.getItem(kept) ?? undefined);
 const say = text => { status.textContent = text; };
 // The requests the sandbox may make are the HTTP rows of the recipe, which boot() applies.
 let dolly;
@@ -57,20 +61,41 @@ try {
 }
 say(session ? `Opened what you saved as ${session}.` : recover
   ? `The files you saved as ${recover} are in the folder recovered-${recover}. Save to keep them here.` : "Not saved yet.");
-let last = Date.now();
-async function save(name) {
-  say("Saving...");
+// What a save cost, which the times below follow from: until one is made, what the workspace's first takes.
+let last = Date.now(), cost = 2_500, busy = last, blocked = false;
+async function save(name, options) {
+  if (!options) say("Saving...");
+  const began = performance.now();
   let why = "";
-  const saved = await dolly.saveSession(name).catch(error => { why = ` ${error.message}`; return null; });
-  if (saved) localStorage.setItem(kept, saved);
+  const saved = await dolly.saveSession(name, options).catch(error => { why = ` ${error.message}.`; return null; });
   last = Date.now();
+  blocked = !saved;
+  if (saved) {
+    cost = performance.now() - began;
+    localStorage.setItem(kept, saved);
+  }
   say(saved ? `Saved at ${new Date(last).toLocaleTimeString()}, in this browser.` : `Not saved.${why}`);
 }
-document.querySelector("#save").addEventListener("click", () => save(dolly.sessionName ?? `work-${new Date().toISOString().slice(0, 10)}`));
-// Work saved once is saved again as the person turns to another tab or window over this one, at most
-// every five minutes: every program waits while a save reads the files, so not under their hands.
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden && dolly.sessionName && dolly.sessionUnsaved && Date.now() - last > 5 * 60_000) void save(dolly.sessionName);
-});
+const name = () => dolly.sessionName ?? `work-${new Date().toISOString().slice(0, 16).replace(/[T:]/g, "-")}`;
+document.querySelector("#save").addEventListener("click", () => save(name()));
+
+// The page saves by itself what changed since the last save. Programs that write files wait while a save
+// reads them, nothing else does; so it takes a fiftieth of the time, more where that would be longer than
+// two and a half minutes, and never over a tenth; and a moment when nobody typed or pointed and no request
+// of the agent's ran for as long as a save takes. Where no such moment comes in twice that wait it saves
+// all the same: five minutes of work are lost at most, unless a save takes over fifteen seconds. After a save that failed only the person's own
+// goes on: another tab's work is in the way, or the browser is full.
+for (const event of ["keydown", "pointerdown", "pointermove", "wheel"]) addEventListener(event, () => { busy = Date.now(); }, { capture: true, passive: true });
+let requests = 0;
+setInterval(() => {
+  const now = Date.now(), count = dolly.httpCompletedRequestCount;
+  if (dolly.httpActive || count !== requests) busy = now;
+  requests = count;
+  const waited = (now - last) / Math.max(10 * cost, Math.min(50 * cost, 150_000));
+  if (!blocked && dolly.sessionUnsaved && (waited > 2 || waited > 1 && now - busy > cost)) {
+    last = now;
+    void save(name(), { quiet: true });
+  }
+}, 500);
 // Leaving asks first, always: what changed since the last save would go with the tab.
 addEventListener("beforeunload", event => event.preventDefault());
