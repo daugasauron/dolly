@@ -421,3 +421,9 @@ relinkers gave back 212 snapshots and the rewritten packs (disk 25 GB at the end
 passed its handoff checks and merged 19a9bf128 (fix/stability, 12154ce33) and 99e70de06
 (feature/landing, 6fc5f7762; 11 recipes with digest-only conflicts kept round/21's digests), and
 runs round.sh seed..compiler on 6fc5f7762.
+
+09:36 (22 Dec): final-round's 10x runs all passed (amy, cher in Firefox, landing-gpu on desktop and phone).
+Its suites: 172 passed, one failure, perimeter-browser: the test boots every module, and href@0 (new
+with the landing) needs a page that lists links. Fixed in 5f637e8d8 (fix/perimeter-href; the
+hostile guest now attacks href@0 too; 10 of 10 in both browsers). Restarted from seed on it, images
+reused: units final-round2 and final-chain2. https://rc.local:9443 serves the 21g candidate until then.
