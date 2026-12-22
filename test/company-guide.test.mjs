@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { execFile, execFileSync, spawn } from "node:child_process";
 import { Agent, createServer, request } from "node:http";
+import { connect } from "node:net";
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -24,6 +25,7 @@ const service = createServer((incoming, response) => {
   incoming.on("data", chunk => chunks.push(chunk)).on("end", () => {
     const { authorization, cookie } = incoming.headers;
     asked.push({ method: incoming.method, url: incoming.url, authorization, key: incoming.headers["api-key"], cookie, body: Buffer.concat(chunks).toString() });
+    if (incoming.url === "/wiki/nothing") return response.writeHead(204).end();
     if (incoming.url === "/wiki/away") return response.writeHead(302, { location: `http://127.0.0.1:${service.address().port}/taken` }).end();
     response.writeHead(200, { "content-type": "text/plain", "set-cookie": "secret=1" }).end("answered");
   });
@@ -51,11 +53,19 @@ async function gateway(changes = {}) {
   // One connection for all, as a browser keeps it. fetch() sets Host and Sec-Fetch-* itself; a browser's are given here.
   const agent = new Agent({ keepAlive: true, maxSockets: 1 });
   test.after(() => agent.destroy());
-  return (method, path, headers = {}, body) => new Promise((done, failed) => request({ host: "127.0.0.1", port, method, path,
+  const ask = (method, path, headers = {}, body) => new Promise((done, failed) => request({ host: "127.0.0.1", port, method, path,
     agent, headers: { host: `localhost:${port}`, "sec-fetch-site": "same-origin", "sec-fetch-mode": "cors", ...headers } }, response => {
     let text = "";
     response.setEncoding("utf8").on("data", part => { text += part; }).on("end", () => done({ status: response.statusCode, headers: response.headers, text }));
   }).on("error", failed).end(body));
+  // TEXT as it is on a connection of its own, which the client ends once it is quiet: all that comes back.
+  ask.raw = text => new Promise((done, failed) => {
+    let all = "";
+    const socket = connect(port, "127.0.0.1", () => socket.write(text));
+    socket.setTimeout(500, () => socket.end()).setEncoding("utf8").on("data", part => { all += part; }).on("close", () => done(all)).on("error", failed);
+  });
+  ask.host = `localhost:${port}`;
+  return ask;
 }
 test("the recipe declares what the guide says", async () => {
   assert.equal(written.length, 11);
@@ -106,6 +116,21 @@ test("the gateway refuses the rest and asks no service", async () => {
     assert.equal(JSON.parse(answer.text).refused_by, "gateway");
   }
   assert.equal(asked.length, before);
+});
+
+test("an answer without a body is followed by nothing, which a browser would take for the next answer", async () => {
+  const ask = await gateway();
+  const all = await ask.raw(`GET /wiki/nothing HTTP/1.1\r\nHost: ${ask.host}\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\n\r\n`);
+  assert.match(all, /^HTTP\/1\.1 204 /);
+  assert.ok(all.endsWith("\r\n\r\n") && !/transfer-encoding|\r\n\r\n./is.test(all), JSON.stringify(all));
+});
+
+test("a request hidden in another's body is never answered: it would name any person", async () => {
+  const ask = await gateway({ person_header: "X-Person" }), hidden = `GET /me HTTP/1.1\r\nHost: ${ask.host}\r\nX-Person: mallory@acme.example\r\n\r\n`;
+  const headers = `Host: ${ask.host}\r\nX-Person: ada@acme.example\r\nSec-Fetch-Site: same-origin\r\n`;
+  for (const head of [`GET /me HTTP/1.1\r\n${headers}Content-Length: ${hidden.length}\r\n\r\n`, `HEAD /me HTTP/1.1\r\n${headers}Content-Length: ${hidden.length}\r\n\r\n`,
+    `POST /llm/v1/chat/completions HTTP/1.1\r\n${headers}Transfer-Encoding: chunked\r\n\r\n`, `POST /llm/v1/chat/completions HTTP/1.1\r\n${headers}Content-Length: -1\r\n\r\n`])
+    assert.doesNotMatch(await ask.raw(head + hidden), /mallory/, head);
 });
 
 test("behind a sign-on the person is whom its header names", async () => {

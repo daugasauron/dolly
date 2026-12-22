@@ -578,7 +578,10 @@ try {
   const kept = "acme-workspace", query = new URLSearchParams(location.search);
   const session = query.has("new") ? undefined : query.get("session") ?? localStorage.getItem(kept) ?? undefined;
   const dolly = await boot(document.querySelector("#dolly"), { images, image, modules, files, session });
-  say(`${person}. ${session ? `Opened what you saved as ${session}.` : "Not saved yet."}`);
+  // Without snapshot@0 in the recipe nothing can be saved.
+  document.querySelector("#save").hidden = !dolly.saveSession;
+  say(`${person}. ${!dolly.saveSession ? "Nothing is kept here: download what you want to keep before you close this tab."
+    : session ? `Opened what you saved as ${session}.` : "Not saved yet."}`);
   document.querySelector("#save").addEventListener("click", async () => {
     say("Saving...");
     const name = await dolly.saveSession(dolly.sessionName ?? `work-${new Date().toISOString().slice(0, 10)}`).catch(() => null);
@@ -680,6 +683,18 @@ class Gateway(SimpleHTTPRequestHandler):
     def __init__(self, *arguments):
         super().__init__(*arguments, directory=config["site"])
 
+    def parse_request(self):
+        """A body that is not plainly said would be left unread and taken for the next request, whoever that names."""
+        if not super().parse_request():
+            return False
+        length = self.headers.get("Content-Length", "0")
+        if ("Transfer-Encoding" in self.headers or not re.fullmatch(r"[0-9]{1,12}", length)
+                or (self.command in ("GET", "HEAD") and int(length))):
+            self.close_connection = True
+            self.refuse(400, "a request's body needs its length, and GET has none")
+            return False
+        return True
+
     def for_service(self):
         return any(self.path.startswith(service["at"]) for service in config["services"])
 
@@ -733,6 +748,8 @@ class Gateway(SimpleHTTPRequestHandler):
                     self.send_header(name, answer.headers[name])
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Cache-Control", "no-store")
+            if answer.status in (204, 304):
+                return self.end_headers()  # these have no body, not even an empty one's end
             self.send_header("Transfer-Encoding", "chunked")
             self.end_headers()
             # As it comes: a model's answer is read while it is written.
