@@ -23,8 +23,8 @@ await demoTest("slopyard world", { image: "slopyard-build" }, async ({ open }) =
   await upload(archive, "/tmp/source.tar");
   await run("tar -xf /tmp/source.tar -C /");
   for (const name of ["mechanics", "controllers"]) {
-    await upload(new URL(`fixtures/slopyard-${name}.c`, import.meta.url).pathname, "/tmp/fixture.c");
-    await run(compile.replace("/usr/src/dolly/slopyard/main.c", "-I /usr/src/dolly/slopyard /tmp/fixture.c")
+    await upload(new URL(`fixtures/slopyard-${name}.c`, import.meta.url).pathname, `/tmp/${name}.c`);
+    await run(compile.replace("/usr/src/dolly/slopyard/main.c", `-I /usr/src/dolly/slopyard /tmp/${name}.c`)
       .replace(" /usr/src/dolly/slopyard/world.c", "").replace("-o /usr/bin/slopyard", "-o /tmp/fixture"));
     await run("/tmp/fixture");
   }

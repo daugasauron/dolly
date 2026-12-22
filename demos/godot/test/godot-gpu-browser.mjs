@@ -212,13 +212,14 @@ for (const name of browsers) {
     await run("airtime-godot -- --autopilot 12 > /tmp/airtime.out 2>&1");
     await run("! grep -q 'refused a batch' /tmp/manager.out /tmp/forward.out /tmp/effects.out /tmp/truck.out /tmp/drift.out /tmp/airtime.out");
 
-    for (const [file, method] of [["manager", "mobile"], ["forward", "forward_plus"]]) {
+    for (const [file, method, box, floor, shadow] of [["manager", "mobile", [0xcb, 0x2c, 0x30], [0xbc, 0xc1, 0xc8], [0x52, 0x5e, 0x6e]],
+      ["forward", "forward_plus", [0xcb, 0x2f, 0x31], [0xbe, 0xc2, 0xc9], [0x53, 0x5e, 0x6f]]]) {
       const lines = await output(`/tmp/${file}.out | grep -E '^(ADAPTER|SKY|BOX|FLOOR|SHADOW|BACKGROUND|SPRITE|LABEL) '`);
       assert.match(lines, new RegExp(`^ADAPTER WebGPU ${method}$`, "m"));
       near(color(lines, "SKY"), [0x88, 0x91, 0x9c], `${method}'s sky`);
-      near(color(lines, "BOX"), [0xcb, 0x2c, 0x30], `${method}'s box`);
-      near(color(lines, "FLOOR"), [0xbc, 0xc1, 0xc8], `${method}'s lit floor`);
-      near(color(lines, "SHADOW"), [0x52, 0x5e, 0x6e], `${method}'s shadow`);
+      near(color(lines, "BOX"), box, `${method}'s box`);
+      near(color(lines, "FLOOR"), floor, `${method}'s lit floor`);
+      near(color(lines, "SHADOW"), shadow, `${method}'s shadow`);
       near(color(lines, "BACKGROUND"), [0x19, 0x33, 0x66], `${method}'s background`);
       near(color(lines, "SPRITE"), [0x80, 0x80, 0x7f], `${method}'s sprite's middle`);
       assert.ok(Number(lines.match(/^LABEL (\d+)$/m)?.[1]) > 100, `${method}'s label's text is drawn`);
@@ -241,10 +242,11 @@ for (const name of browsers) {
     assert.match(airtime, /^AIRTIME adapter WebGPU forward_plus$/m);
     const [, falls, pad] = airtime.match(/^AIRTIME seconds [\d.]+ frames \d+ fps [\d.]+ ticks \d+ jumps \d+ falls (\d+) pad (\d+) /m) ?? [];
     const [, lit, metal] = airtime.match(/^AIRTIME frame \d+x\d+ bright (\d+) warm (\d+)$/m) ?? [];
-    assert.ok(Number(falls) <= 2 && Number(pad) >= 4 && Number(lit) > 50 && Number(metal) > 2000, `Airtime runs and draws: ${airtime}`);
+    assert.ok(Number(falls) <= 2 && Number(pad) >= 8 && Number(lit) > 50 && Number(metal) > 2000, `Airtime runs and draws: ${airtime}`);
 
     assert.equal(await page.evaluate(() => __dolly.gpu.isFallbackAdapter), false);
     assert.deepEqual(errors, []);
+    console.log(name, ...[drift, airtime].flatMap(report => report.match(/^(?:DRIFT|AIRTIME) (?:seconds|frame) .*$/gm)));
     console.log(`godot-gpu: ${name} passed`);
   } finally {
     clearTimeout(deadline);

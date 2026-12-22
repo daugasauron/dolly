@@ -163,6 +163,7 @@ for (const name of browsers) {
       const turn = turned(Number(helms.at(-1)[2]), Number(heading));
       assert.ok(helm === "1" && Number(height) > 120 && turn >= 40 && turn <= 160 && Math.abs(Number(view)) >= 5 && Number(zoom) < 0.95 && Number(touches) >= 7,
         `fingers fly the board: ${report}`);
+      console.log(name, `fingers: high ${height} turned ${turn} view ${view} zoom ${zoom} touches ${touches}`);
     }
     await run("voxel-flyover -- --autopilot 10 --day 9 --cloud 1 > /tmp/flyover.out 2>&1");
     await run("! grep -qE 'refused a batch|SCRIPT ERROR|SHADER ERROR' /tmp/flyover.out");
@@ -175,7 +176,7 @@ for (const name of browsers) {
     // climbed to 300 units had 65 (2026-11-18).
     assert.ok(Number(clouds) >= 1 && Number(sky) > 100 && Number(colours) > 60, `Voxel Flyover flies and draws: ${report}`);
     assert.deepEqual(errors, []);
-    console.log(name, `view ${freed.view}, heading ${taken.heading} to ${freed.heading}, turned right ${right}, pitch ${pitch}, view there ${round} ${under}; clouds ${clouds}`);
+    console.log(name, `view ${freed.view}, heading ${taken.heading} to ${freed.heading}, turned right ${right}, pitch ${pitch}, view there ${round} ${under}; clouds ${clouds} sky ${sky} colours ${colours}`);
     console.log(`godot-flyover: ${name} passed`);
   } finally {
     clearTimeout(deadline);

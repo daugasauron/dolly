@@ -19,7 +19,7 @@ await demoTest("0ad multiplayer", { image: "default", browser: "firefox", server
   const origin = `http://127.0.0.1:${relay.address().port}`;
   try {
     const peers = [];
-    for (const { path } of room.endpoints) {
+    for (const [index, { path }] of room.endpoints.entries()) {
       const peer = await open({ policy: { rules: [
         { origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] },
         { origin, pathPrefix: path, methods: ["POST"] },
@@ -28,7 +28,7 @@ await demoTest("0ad multiplayer", { image: "default", browser: "firefox", server
       await peer.run(`curl -fsS ${server.origin}/fixture/0ad-data.tar -o /tmp/0ad.tar && tar -xf /tmp/0ad.tar -C /opt/0ad && rm /tmp/0ad.tar`);
       peers.push({ ...peer, play: options => peer.start(`DOLLY_ENET_RELAY=${origin}${path} ICU_DATA=/opt/0ad/data/icu ` +
         "/opt/0ad/system/pyrogenesis -quickstart -writableRoot -mod=public -nosound -autostart-nonvisual " +
-        `-autostart-playername=Player${peers.length + 1} ${options}`) });
+        `-autostart-playername=Player${index + 1} ${options}`) });
     }
     const [host, client] = peers;
     const hosting = host.play("-autostart=scenarios/combat_demo -autostart-host -autostart-host-players=2");

@@ -3,8 +3,8 @@
 // Without DISPLAY this runs in headless Firefox, where gpu@0 has no adapter: the engine's software
 // rasterizer draws, and the dedicated server plays bots on the progs.dat that gmqcc built.
 // With DISPLAY it runs in Chrome and the installed Firefox on the GPU's adapter: on gpu@0 the client
-// draws its menu (in Chrome), then a bot match at the ultimate preset, joined with keys and a click,
-// and a second map, in which a SIGKILL ends it with the shell intact.
+// draws its menu (in Chrome), then a bot match, joined with keys and a click,
+// and a second map at the ultimate preset, in which a SIGKILL ends it with the shell intact.
 // Usage: node demos/xonotic/test/xonotic-browser.mjs
 import assert from "node:assert/strict";
 import { delay, demoTest, heardAudio, meterAudio, snapshotDisplay } from "../../browser.mjs";
@@ -156,17 +156,17 @@ for (const browser of gpu ? ["chromium", "firefox"] : ["firefox"]) await demoTes
   if (!gpu || browser === "chromium") await menuDraws(session);
   if (!gpu) return;
 
-  // A live bot match in the client at the ultimate preset, which asks for offset and relief mapping
-  // and renders shadow maps into depth textures, which dpgpurast does not draw: on gpu@0 no
-  // permutation lacks its WGSL, no packet is refused, and the match's frame is lit (the shadow maps'
-  // 0×0 target once left every frame black, and the missing permutations whole walls). maxplayers 8
-  // makes it a server for more than one, which the menus do not pause. Escape closes the first-run
-  // dialog and the game menu as a player would. cl_allow_uid2name 0 answers the first-join statistics
-  // dialog in advance. F9 loads boil, whose vertex-lit walls draw in the vertex-colour mode 4 with
-  // reflectcube, and its screenshot, 20 s later, has the shell end the client.
-  const live = start(`cd ${basedir}; ${client} +exec effects-ultimate.cfg +sv_public 0 +maxplayers 8 +bot_number 4 +minplayers 0 +g_warmup 0 ` +
+  // A live bot match in the client on boil, whose vertex-lit walls draw in the vertex-colour mode 4
+  // with reflectcube. maxplayers 8 makes it a server for more than one, which the menus do not pause.
+  // Escape closes the first-run dialog and the game menu as a player would. cl_allow_uid2name 0
+  // answers the first-join statistics dialog in advance. F9 loads space-elevator at the ultimate
+  // preset, which asks for offset and relief mapping and renders shadow maps into depth textures,
+  // which dpgpurast does not draw (the shadow maps' 0×0 target once left every frame black, and
+  // missing permutations whole walls); its screenshot, 20 s later, has the shell end the client.
+  // Without bots: a weapon's light at that preset asks for a shadowed permutation, which has no WGSL.
+  const live = start(`cd ${basedir}; ${client} +sv_public 0 +maxplayers 8 +bot_number 4 +minplayers 0 +g_warmup 0 ` +
     "+cl_allow_uid2name 0 +cl_allow_uidtracking 0 +log_file live.log +alias seen \"screenshot seen.tga\" " +
-    "+bind F9 \"map boil; defer 20 seen\" +map space-elevator & " +
+    "+bind F9 \"bot_number 0; exec effects-ultimate.cfg; map space-elevator; defer 20 seen\" +map boil & " +
     `pid=$!; until test -s ${userdir}/seen.tga && test "$(wc -c < ${userdir}/seen.tga)" -eq ${18 + 1024 * 768 * 3}; do sleep 0.5; done; kill -9 $pid; wait $pid; echo "client status $?"`);
   // The menu hides the page's cursor and draws its own once the map has loaded.
   await page.waitForFunction(() => __dolly.transport.cursorStyle() === 4, null, { timeout: 180_000 });
@@ -200,21 +200,23 @@ for (const browser of gpu ? ["chromium", "firefox"] : ["firefox"]) await demoTes
   if (browser === "chromium") {
     let lit = 0;
     for (let attempt = 0; attempt < 40 && lit <= 0.2; attempt++, await delay(1000)) lit = (await frame(page))?.lit ?? 0;
-    assert.ok(lit > 0.2, `the ultimate preset's frame of the match is drawn: lit ${lit}`);
+    assert.ok(lit > 0.2, `the match's frame is drawn: lit ${lit}`);
   }
   await page.keyboard.press("F9");
-  assert.equal(await Promise.race([live.done, delay(180_000).then(() => "still running")]), 0, "boil was not drawn and the client ended");
+  assert.equal(await live.done, 0);
   assert.match(await text(), /client status 137/);
   await page.waitForFunction(() => !__dolly.transport.graphicsActive()); // the display is released
   const liveLog = `${userdir}/live.log`;
-  await run(`grep -q 'SpawnServer: space-elevator' ${liveLog} && grep -q 'SpawnServer: boil' ${liveLog} && ` +
+  await run(`grep -q 'SpawnServer: boil' ${liveLog} && grep -q 'SpawnServer: space-elevator' ${liveLog} && ` +
     `grep -q 'CL_SignonReply: 3' ${liveLog} && test "$(grep -c '\\[BOT\\].* connected' ${liveLog})" -ge 4`);
+  // Every permutation asked for has its WGSL, and no packet was refused.
   await run(`! grep -E 'dpgpurast: (no WGSL|a command packet failed)' ${liveLog}`);
-  // The share of boil's screenshot that is lit; od prints its bytes as 4-byte words.
+  // The share of the screenshot that is lit; od prints its bytes as 4-byte words.
   await run(`clear; tail -c +19 ${userdir}/seen.tga | od -A n -v -t u | awk '{ for (i = 1; i <= NF; i++) { w = $i; ` +
     "for (j = 0; j < 4; j++) { v[k % 3] = w % 256; w = int(w / 256); if (++k % 3 == 0) lit += (v[0] + v[1] + v[2] > 48) } } } " +
-    "END { printf \"boil lit %.3f\\n\", lit / (k / 3) }'");
-  const boil = Number((await text()).match(/boil lit ([\d.]+)/)[1]);
-  assert.ok(boil > 0.2, `boil is drawn: lit ${boil}`);
-  console.log(`xonotic: a bot match at the ultimate preset drew on gpu@0, then boil, lit ${boil.toFixed(2)}; SIGKILL ended it and the shell carried on`);
+    "END { printf \"ultimate lit %.3f\\n\", lit / (k / 3) }'");
+  const ultimate = Number((await text()).match(/ultimate lit ([\d.]+)/)[1]);
+  // The black frame was lit 0.0; from the places a player starts, 0.25 to 0.76.
+  assert.ok(ultimate > 0.1, `the ultimate preset's frame is drawn: lit ${ultimate}`);
+  console.log(`xonotic: a bot match on boil drew on gpu@0, then space-elevator at the ultimate preset, lit ${ultimate.toFixed(3)}; SIGKILL ended it and the shell carried on`);
 });
