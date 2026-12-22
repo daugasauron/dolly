@@ -14,4 +14,5 @@ The key bar's re-layout under the first touch is its own task (key-bar-relayout)
 - amy-gui (demos/desktop/amy-gui/amy-gui.zig:442) shows a remove button for the packages an image
   holds; amy refuses it. Show none.
 - On a phone without WebGPU, the page's "No GPU" note covers the last row of cher's panel tiles and
-  takes their touches (found by the cher tests, 22 December).
+  takes their touches (found by the cher tests, 22 December). Fixed for the next round on fix/gpu-note
+  (d7de11d3f): the note fades after ten seconds and returns when a program finds no GPU.
