@@ -45,6 +45,8 @@ for (const browser of browsers) await demoTest("an X program's dialog under cher
 
   await page.keyboard.press("Control+Shift+KeyN");
   await keys("a second window", /^Untitled/);
+  // It opens as large as the first, over it.
+  await output("xdotool windowsize --sync $(xdotool getwindowfocus) 400 300");
   const [x, y, width, height] = await window();
   await click(page, x + width - 60, y + height - 80);
   await keys("the first again", /kept\.txt/);
