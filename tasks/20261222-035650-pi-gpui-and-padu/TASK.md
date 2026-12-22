@@ -118,3 +118,8 @@ Pi GPUI, 18:00: the shaping cache is accepted (image 67730612b3651dc7). Five alt
 frame of 100 turns scrolled 103 ms before, 66 after (medians), opened 168 and 136 with overlapping ranges; 100 pictures
 in Latin, Japanese, Arabic, Hebrew, Greek, Cyrillic and emoji without a differing pixel. It ships if its tens pass, else
 09637295c96a91c8 does. Its remaining frames near 300 ms: 20261222-090033-http-admission-blocks-kernel.
+
+Padu's terminal mended: a0cdf582b, in round/22. A focused terminal has every key but Alt+T, which hides it and brings it
+back; its border is amber while it has the keys. The window test names each of 19 keys by its bytes and counts the
+model's turns; it fails on the build before, at Ctrl+U. It passed once in each browser on the CPU path; the tens run
+again. Not shown by the test: a browser tab may keep Ctrl+W, Ctrl+N and Ctrl+T for itself, as with every terminal in a tab.
