@@ -53,6 +53,7 @@ async function gateway(changes = {}) {
   configuration.services.push({ at: "/azure/", to: `${to}/azure/`, header: ["api-key", "$LLM_KEY"], allow: ["POST x"] },
     { at: "/token/", to: `${to}/token/`, bearer_command: ["echo", "printed"], allow: ["GET x"] },
     { at: "/aws/", to: `${to}/aws/`, aws: ["bedrock-mantle", "eu-west-1"], allow: ["POST v1/messages"] },
+    { at: "/vertex/", to: `${to}/v1/projects/p/locations/eu/publishers/anthropic/models/`, bearer_command: ["echo", "printed"], allow: ["POST v1/messages"] },
     { at: "/teams/", to: "$HOOK", allow: ["POST "] });
   await writeFile(join(project, "test.json"), JSON.stringify({ ...configuration, address, port, ...changes }));
   await writeFile(join(project, "keys.env"), `# keys\nLLM_KEY=llm=key\nWIKI_TOKEN=wiki-key\nGITHUB_TOKEN= "git-key" \nHOOK=${to}/secret-hook\n`);
@@ -104,6 +105,13 @@ test("the gateway passes on what is listed, with the service's key", async () =>
   assert.deepEqual([asked.at(-1).key, asked.at(-1).authorization], ["llm=key", undefined]);
   await ask("GET", "/token/x");
   assert.equal(asked.at(-1).authorization, "Bearer printed");
+  const claude = body => ask("POST", "/vertex/v1/messages?beta=true", { "anthropic-version": "2023-06-01" }, JSON.stringify(body));
+  await claude({ model: "claude-opus-5-5", stream: true, messages: [] });
+  assert.deepEqual([asked.at(-1).url, JSON.parse(asked.at(-1).body), signed["anthropic-version"]], ["/v1/projects/p/locations/eu/publishers/anthropic/models/claude-opus-5-5:streamRawPredict",
+    { stream: true, messages: [], anthropic_version: "vertex-2023-10-16" }, undefined]);
+  await claude({ model: "claude-haiku-4-5@20251001" });
+  assert.match(asked.at(-1).url, /claude-haiku-4-5@20251001:rawPredict$/);
+  assert.equal((await claude({ model: "../../google/models/x" })).status, 403);
   await ask("POST", "/teams/", {}, "{}");
   assert.equal(asked.at(-1).url, "/secret-hook");
   for (const path of ["/wiki/folder/", "/wiki/Q3%20reports/f%C3%BCr%20B%26B.txt"]) {
