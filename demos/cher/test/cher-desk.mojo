@@ -265,6 +265,91 @@ def fits() raises:
     assert_equal(desk.dragged, 0)
 
 
+def answer(mut desk: Desk, id: UInt64) raises:
+    """The window takes the size it was asked last."""
+    var asked = last(desk, id, RESIZE)
+    line(desk, String("ctl ", id, " ", asked.x, " ", asked.y, " 0 default 0 w"))
+
+
+def edges() raises:
+    var desk = Desk(1000, 800, files=False)
+    line(desk, "new 1 300 200 0 text 0 w")  # Its pixels from 40, 64; its frame from 39, 39 to 341, 265.
+    # The pointer over the band around it, a corner, and its pixels.
+    pointer(desk, MOVE, 343, 150, 0)
+    assert_equal(desk.cursor, "ew-resize")
+    pointer(desk, MOVE, 200, 268, 0)
+    assert_equal(desk.cursor, "ns-resize")
+    pointer(desk, MOVE, 343, 268, 0)
+    assert_equal(desk.cursor, "nwse-resize")
+    pointer(desk, MOVE, 36, 260, 0)
+    assert_equal(desk.cursor, "nesw-resize")
+    pointer(desk, MOVE, 200, 150, 0)
+    assert_equal(desk.cursor, "text")
+    # The right edge: one size asked at a time, the newest once the window answered.
+    desk.outbox.clear()
+    pointer(desk, PRESS, 343, 150, 1000)
+    assert_equal(sent(desk, 1, POINTER), 0)
+    pointer(desk, MOVE, 353, 150, 1010)
+    pointer(desk, MOVE, 363, 150, 1020)
+    pointer(desk, MOVE, 443, 150, 1030)
+    assert_equal(sent(desk, 1, RESIZE), 1)
+    assert_equal(last(desk, 1, RESIZE).x, 310)
+    answer(desk, 1)
+    assert_equal(sent(desk, 1, RESIZE), 2)
+    assert_equal(last(desk, 1, RESIZE).x, 400)
+    assert_equal(last(desk, 1, RESIZE).y, 200)
+    # One that does not answer is asked again after a while, and at the release in any case.
+    pointer(desk, MOVE, 453, 150, 1300)
+    assert_equal(last(desk, 1, RESIZE).x, 410)
+    pointer(desk, RELEASE, 463, 150, 1310)
+    assert_equal(last(desk, 1, RESIZE).x, 420)
+    answer(desk, 1)
+    assert_equal(desk.windows[0].x, 40)
+    assert_equal(desk.windows[0].width, 420)
+    # The left edge and the top: the right and the bottom ones stay, also where the answer comes after
+    # the release; the size has a least.
+    pointer(desk, PRESS, 36, 36, 2000)
+    assert_equal(desk.cursor, "nwse-resize")
+    pointer(desk, MOVE, 136, 66, 2010)
+    answer(desk, 1)
+    assert_equal(desk.windows[0].x, 140)
+    assert_equal(desk.windows[0].y, 94)
+    assert_equal(desk.windows[0].width, 320)
+    assert_equal(desk.windows[0].height, 170)
+    pointer(desk, RELEASE, 900, 700, 2020)
+    answer(desk, 1)
+    assert_equal(desk.windows[0].x + desk.windows[0].width, 460)
+    assert_equal(desk.windows[0].y + desk.windows[0].height, 264)
+    assert_equal(desk.windows[0].width, 160)
+    assert_equal(desk.windows[0].height, 80)
+    # A size of the program's own keeps its top left corner.
+    line(desk, "ctl 1 300 200 0 default 0 w")
+    assert_equal(desk.windows[0].x, 300)
+    # A window over it has its own pixels, and a maximized one no edges.
+    line(desk, "new 2 300 300 0 default 0 over")
+    pointer(desk, MOVE, 299, 200, 3000)
+    assert_equal(desk.cursor, "default")
+    # Two presses on the title bar maximize it, and two again put it back.
+    var x = desk.windows[1].x + 20
+    var y = desk.title_top(desk.windows[1]) + 5
+    for at in [4000, 4100]:
+        pointer(desk, PRESS, x, y, at)
+        pointer(desk, RELEASE, x, y, at + 20)
+    assert_true(desk.windows[1].maximized)
+    answer(desk, 2)
+    pointer(desk, MOVE, 0, 400, 4200)
+    assert_equal(desk.cursor, "default")
+    for at in [5000, 5100]:
+        pointer(desk, PRESS, 200, 5, at)
+        pointer(desk, RELEASE, 200, 5, at + 20)
+    assert_false(desk.windows[1].maximized)
+    # Two presses apart are none: the window may be dragged by each.
+    for at in [6000, 6500]:
+        pointer(desk, PRESS, x, y, at)
+        pointer(desk, RELEASE, x, y, at + 20)
+    assert_false(desk.windows[1].maximized)
+
+
 def framed() raises:
     # Windows framed: home is the desktop, full and at the bottom; a window that asks to fill opens
     # framed in the middle, the next a title bar further; a press on home focuses it, under them.
@@ -403,6 +488,7 @@ def main() raises:
     windows()
     controls()
     fits()
+    edges()
     framed()
     swipes()
     print("desk: checks passed")

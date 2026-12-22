@@ -9,7 +9,8 @@ shown) from its asking to fill (`fill 1`), or from its opening on a phone's narr
 toggled (`toggle_full`); with `windows framed` one that asks to fill opens as a window on a wide
 screen. The others are windows, framed, a title bar each with its controls at the right (minimize,
 window, fullscreen, close), placed by `align` or dragged, maximized (the screen beside the bar,
-framed) or minimized (hidden until shown again, `show_window`). A desktop window (`desktop TITLE`)
+framed: a second press on the title bar too) or minimized (hidden until shown again, `show_window`);
+a pointer just outside a window takes its edge or corner, which then follows it. A desktop window (`desktop TITLE`)
 is full and under every other window of its workspace. Each window is on a workspace, and only the
 shown workspace's windows are drawn (a switch draws the others' last frames at once, nothing
 redrawn); the window titled `bar` is on every one, across the top or the bottom. On a narrow screen
@@ -31,6 +32,12 @@ comptime CONTROL = 28
 comptime GLYPH = 10
 comptime CONTROLS = 4  # Minimize, window (maximize or restore), fullscreen, close.
 comptime GLYPHS = 5  # The glyphs' mask: minimize, window, restore, fullscreen, close.
+comptime EDGE = 6  # The band around a window whose press takes its edge,
+comptime CORNER = 18  # and how far from a corner that takes both its edges.
+comptime LEAST_WIDTH = 160  # The least pixels a window's edges leave it.
+comptime LEAST_HEIGHT = 80
+comptime ANSWER_MS = 200  # What a window has to answer a size before it is asked the next.
+comptime DOUBLE_MS = 400  # Two presses on a title bar within it are one double press.
 comptime REACH = 60  # Of a dragged window's title bar, what stays on the screen.
 comptime NARROW = 700  # A screen narrower, in CSS pixels, is a phone's: each window is the screen.
 # A swipe: a held pointer moved SLOP CSS pixels has a direction, sideways a swipe's; at the lift its
@@ -132,6 +139,38 @@ def control_glyphs(control: Int, title: Int, size: Int, line: Int) -> List[UInt8
     return coverage^
 
 
+struct Stretch(Movable):
+    """A window's edges held by the pointer: those it holds follow it, the others stay. The window is
+    asked a size at a time, the newest once it has answered, and is placed by the size it answers."""
+
+    var id: UInt64  # The window, until it is placed otherwise; 0: none.
+    var held: Bool  # The pointer still has it.
+    var across: Int  # The edge held: -1 the left, 1 the right, 0 neither;
+    var down: Int  # -1 the top, 1 the bottom.
+    var x: Int  # The press's point,
+    var y: Int
+    var frame: Rect  # and the window's pixels then.
+    var width: Int  # The size it is to have,
+    var height: Int
+    var asked_width: Int  # the one asked last,
+    var asked_height: Int
+    var asked_at: Int  # and when, until it answers (0: nothing owed).
+
+    def __init__(out self):
+        self.id = 0
+        self.held = False
+        self.across = 0
+        self.down = 0
+        self.x = 0
+        self.y = 0
+        self.frame = Rect(0, 0, 0, 0)
+        self.width = 0
+        self.height = 0
+        self.asked_width = 0
+        self.asked_height = 0
+        self.asked_at = 0
+
+
 struct Swipe(Movable):
     """A narrow screen's swipe between workspaces: the press held until its first move says which way
     it goes, the slide that follows the pointer sideways, and the settle after the lift."""
@@ -224,6 +263,8 @@ struct Desk(Movable):
     var panel_shown: Rect  # Where it was shown: what goes when it does.
     var panel_tiles: List[Rect]  # Its tiles, raised.
     var now: Int  # The caller's clock in milliseconds, for a swipe: set before `route` and `animate`.
+    var stretch: Stretch
+    var title_press: Tuple[UInt64, Int]  # The window whose title bar was pressed last, and when.
     var swipe: Swipe
     var slide: Int  # How far the shown workspace is moved sideways by a swipe, its neighbour beside it.
 
@@ -270,6 +311,8 @@ struct Desk(Movable):
         self.panel_shown = Rect(0, 0, 0, 0)
         self.panel_tiles = List[Rect]()
         self.now = 0
+        self.stretch = Stretch()
+        self.title_press = (UInt64(0), 0)
         self.swipe = Swipe()
         self.slide = 0
 
@@ -391,6 +434,7 @@ struct Desk(Movable):
     def fit(mut self, index: Int):
         """A full window: beside the bar, asked to take the screen there."""
         var area = self.area()
+        self.unstretch(self.windows[index].id)
         self.touch(index)
         self.windows[index].x = area.x
         self.windows[index].y = area.y
@@ -399,6 +443,7 @@ struct Desk(Movable):
 
     def frame_to(mut self, index: Int, frame: Rect):
         """A window placed and asked to take the size its frame leaves (its title bar's and border's)."""
+        self.unstretch(self.windows[index].id)
         self.touch(index)
         self.windows[index].x = frame.x + self.border
         self.windows[index].y = frame.y + self.title + self.border
@@ -765,6 +810,7 @@ struct Desk(Movable):
             self.grabbed = 0
         if self.dragged == w.id:
             self.dragged = 0
+        self.unstretch(w.id)
 
     def manage(mut self, change: Change) raises:
         """A change of /dev/win/wm; DAMAGE's rows are the files' side's (`damaged`)."""
@@ -785,6 +831,12 @@ struct Desk(Movable):
         w.relabel = True
         var resized = w.width != change.width or w.height != change.height
         if resized:
+            # The edges the pointer does not hold stay where they are.
+            ref s = self.stretch
+            if s.id == change.id and (s.asked_at != 0 or (change.width == s.asked_width and change.height == s.asked_height)):
+                w.x += w.width - change.width if s.across < 0 else 0
+                w.y += w.height - change.height if s.down < 0 else 0
+                s.asked_at = 0
             w.width = change.width
             w.height = change.height
             self.compositor.resize_image(w.image, change.width, change.height)
@@ -810,8 +862,97 @@ struct Desk(Movable):
             self.everything()
             self.fit_all()
         self.touch(at)
+        if resized and self.stretch.id == change.id:
+            self.ask_size()
         if not placed and change.title:
             self.placed(at)
+
+    def edge_at(self, x: Int, y: Int) -> Tuple[Int, Int, Int]:
+        """The window whose edge a press at the point takes, or -1, and the edge as Stretch has it: in the
+        band around its frame, where no window over it is."""
+        var over = self.window_at(x, y)
+        if over >= 0 and self.windows[over].workspace == 0:
+            return (-1, 0, 0)
+        var band = self.css(EDGE)
+        var corner = self.css(CORNER)
+        for i in reversed(range(len(self.windows))):
+            ref w = self.windows[i]
+            if not self.shown(w) or w.workspace == 0:
+                continue
+            var frame = self.frame(w)
+            var right = frame.x + frame.width
+            var bottom = frame.y + frame.height
+            if Self.inside(x, y, frame.x + self.border, frame.y + self.border, frame.width - 2 * self.border, frame.height - 2 * self.border):
+                break
+            if self.bare(w) or w.maximized or not Self.inside(x, y, frame.x - band, frame.y - band, frame.width + 2 * band, frame.height + 2 * band):
+                continue
+            # On a side, that edge, and within CORNER of its ends the one there too.
+            var reach_x = corner if y < frame.y + self.border or y >= bottom - self.border else self.border
+            var reach_y = corner if x < frame.x + self.border or x >= right - self.border else self.border
+            var across = -1 if x < frame.x + reach_x else (1 if x >= right - reach_x else 0)
+            var down = -1 if y < frame.y + reach_y else (1 if y >= bottom - reach_y else 0)
+            return (i, across, down)
+        return (-1, 0, 0)
+
+    @staticmethod
+    def edge_cursor(across: Int, down: Int) -> String:
+        """The pointer over an edge or a corner."""
+        if down == 0:
+            return "ew-resize"
+        if across == 0:
+            return "ns-resize"
+        return "nwse-resize" if across == down else "nesw-resize"
+
+    def take_edge(mut self, x: Int, y: Int) -> Bool:
+        """Whether a press takes a window's edge: the window is raised and focused, the edge held."""
+        var edge = self.edge_at(x, y)
+        if edge[0] < 0:
+            return False
+        var at = self.raise_window(edge[0])
+        ref w = self.windows[at]
+        var id = w.id
+        self.stretch = Stretch()
+        self.stretch.id = id
+        self.stretch.held = True
+        self.stretch.across = edge[1]
+        self.stretch.down = edge[2]
+        self.stretch.x = x
+        self.stretch.y = y
+        self.stretch.frame = Rect(w.x, w.y, w.width, w.height)
+        self.stretch.width = w.width
+        self.stretch.height = w.height
+        self.stretch.asked_width = w.width
+        self.stretch.asked_height = w.height
+        self.focus(id)
+        return True
+
+    def unstretch(mut self, id: UInt64):
+        """The window placed otherwise: no edge of it is held, nor kept where it was."""
+        if self.stretch.id == id:
+            self.stretch = Stretch()
+
+    def stretch_to(mut self, x: Int, y: Int):
+        """The held edges moved with the pointer: the size that leaves the window."""
+        ref s = self.stretch
+        var area = self.area()
+        var least_width = min(self.css(LEAST_WIDTH), s.frame.width)
+        var least_height = min(self.css(LEAST_HEIGHT), s.frame.height)
+        s.width = max(least_width, s.frame.width + (x - s.x) * s.across)
+        s.height = max(least_height, s.frame.height + (y - s.y) * s.down)
+        if s.down < 0:  # Its title bar not behind the bar.
+            s.height = min(s.height, max(least_height, s.frame.y + s.frame.height - area.y - self.title - self.border))
+        self.ask_size()
+
+    def ask_size(mut self):
+        """The held window asked the size its edges leave it, once it answered the one before."""
+        if self.stretch.width == self.stretch.asked_width and self.stretch.height == self.stretch.asked_height:
+            return
+        if self.stretch.asked_at != 0 and self.now - self.stretch.asked_at < ANSWER_MS:
+            return
+        self.stretch.asked_width = self.stretch.width
+        self.stretch.asked_height = self.stretch.height
+        self.stretch.asked_at = max(self.now, 1)
+        self.send(self.stretch.id, Record.of_resize(self.stretch.width, self.stretch.height, self.scale))
 
     # A window's frame: its title bar with its controls at the right end.
     def title_top(self, w: Window) -> Int:
@@ -866,6 +1007,8 @@ struct Desk(Movable):
         var x = Int(record.x)
         var y = Int(record.y)
         self.eaten = False
+        if self.take_edge(x, y):
+            return
         var at = self.window_at(x, y)
         if at < 0:
             return
@@ -890,7 +1033,15 @@ struct Desk(Movable):
                 self.toggle_full()
             else:
                 self.send(id, Record.of(CLOSE))
-        elif not self.windows[at].maximized:
+        elif self.title_press[0] == id and self.now - self.title_press[1] < DOUBLE_MS:
+            self.title_press = (UInt64(0), 0)
+            self.eaten = True
+            self.toggle_maximized(at)
+        elif self.windows[at].maximized:
+            self.title_press = (id, self.now)
+        else:
+            self.title_press = (id, self.now)
+            self.unstretch(id)
             self.dragged = id
             self.drag_x = x - self.windows[at].x
             self.drag_y = y - self.windows[at].y
@@ -899,7 +1050,12 @@ struct Desk(Movable):
         """The pointer's shape at the point: its window's over its pixels, else the default; hidden
         while it is held for a window."""
         var at = self.window_at(x, y)
+        var edge = self.edge_at(x, y)
         self.cursor = self.windows[at].cursor if at >= 0 and y >= self.windows[at].y else "default"
+        if self.stretch.held:
+            self.cursor = Self.edge_cursor(self.stretch.across, self.stretch.down)
+        elif edge[0] >= 0 and self.grabbed == 0 and self.dragged == 0:
+            self.cursor = Self.edge_cursor(edge[1], edge[2])
         if self.cursor == CAPTURED or self.captured != 0:
             self.cursor = "hidden"
 
@@ -1031,6 +1187,11 @@ struct Desk(Movable):
                 self.press(record^)
             elif self.eaten:
                 self.eaten = record.action != RELEASE
+            elif self.stretch.held:
+                if record.action == RELEASE:
+                    self.stretch.asked_at = 0  # The last size, whatever is owed.
+                self.stretch_to(Int(record.x), Int(record.y))
+                self.stretch.held = record.action != RELEASE
             elif self.dragged != 0:
                 var at = self.find(self.dragged)
                 self.touch(at)
