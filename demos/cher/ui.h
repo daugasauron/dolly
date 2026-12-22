@@ -1,9 +1,9 @@
-/* What the landing's two windows share (ui.c): a page of pixels drawn with rectangles, text and
+/* What the bar with tabs (tabs.c) and the landing's home share (ui.c): a page of pixels drawn with rectangles, text and
  * icons, of which the window shows the rows from `scroll` on, a band of rows at a time. The page may be taller than the window: a scroll draws nothing again, it
  * writes other rows of the same pixels. Colours are RGBA words, red in the low byte, as a frame's
  * pixels are: the terminal's palette. Sizes are in CSS pixels times the screen's scale (px). */
-#ifndef LANDING_UI_H
-#define LANDING_UI_H
+#ifndef CHER_UI_H
+#define CHER_UI_H
 #include <stdint.h>
 
 #include "tina.h"

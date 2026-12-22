@@ -1,3 +1,4 @@
 [
-{"name": "Dolly's window managers", "use": "cher and phone-shell over /dev/win: the cher-build package", "licence": "MIT", "repository": "https://github.com/daugasauron/dolly", "sources": ["dist/static/cher/source.tar"]}
+{"name": "Dolly's window managers", "use": "cher and phone-shell over /dev/win: the cher-build package", "licence": "MIT", "repository": "https://github.com/daugasauron/dolly", "sources": ["dist/static/cher/source.tar"]},
+{"name": "Programs on cher", "use": "cherctl and the bar with tabs: the cher-apps package", "licence": "MIT", "repository": "https://github.com/daugasauron/dolly", "sources": ["dist/static/cher-apps/source.tar"]}
 ]

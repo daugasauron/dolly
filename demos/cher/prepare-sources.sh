@@ -10,3 +10,9 @@ if has_image cher-build; then
   for name in __init__ draw text window; do files+=("demos/whitney/whitney/${name}.mojo" "/tmp/cher/whitney/whitney/${name}.mojo"); done
   node scripts/build-source-tar.mjs "${static_dir}/cher/source.tar" "${files[@]}"
 fi
+# The bar with tabs and cherctl, for cher-apps.
+if has_image cher-apps; then
+  files=()
+  for name in cherctl.c cherctl.h cherctl-main.c tabs.c ui.c ui.h; do files+=("demos/cher/${name}" "/tmp/cher-apps/${name}"); done
+  node scripts/build-source-tar.mjs "${static_dir}/cher-apps/source.tar" "${files[@]}"
+fi

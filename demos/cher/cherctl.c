@@ -1,26 +1,29 @@
-/* The landing's side of cher (cherctl.h). A tile's window is the first window cher lists after the
- * tile asked for it (its ID above the highest listed then) whose title begins with the tile's
- * title. /tmp/landing/tabs holds the tiles that have a window open, in the order they asked,
- * "SINCE WORKSPACE TITLE NAME" a line (WORKSPACE the one made for it on a phone, 0 where windows
- * open framed): home writes it, and home and the bar find the windows from it alike. A handle is
- * the tile's place in that list, from 1. */
+/* A program's side of cher (cherctl.h). A program's window is the first window cher lists after it
+ * was asked for (its ID above the highest listed then) whose title begins with the program's title.
+ * /tmp/cher/tabs holds a file for each program that has a window open, "SINCE WORKSPACE TITLE NAME"
+ * (WORKSPACE the one made for it, 0 where it opened on the one shown), named by the process that
+ * opened it and the place in its own list, so that several may open programs: all find the windows
+ * from them alike. A handle is that place, from 1. */
 #include "cherctl.h"
 
+#include <dirent.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
-enum { MAX_TILES = 32 };
+enum { MAX_TILES = 32, MAX_NAMED = 64 };
 
 typedef struct {
   unsigned long since;
   int workspace;
   char title[48], name[96]; /* no name: a free place */
+  char file[32]; /* its file in /tmp/cher/tabs */
 } tile_window;
 
-/* home's: the tiles with a window open. */
+/* This process's: the programs it opened, by handle. */
 static tile_window opened[MAX_TILES];
 
 void cher_read(cher_state *state) {
@@ -61,10 +64,15 @@ int cher_flag(const cher_window *window, const char *flag) {
 }
 
 void cher_tell(const char *command) {
-  FILE *file = fopen("/tmp/cher/command", "w");
+  /* The one before is taken first, a second at most: cher reads the file and removes it. */
+  for (int tries = 0; tries < 100 && access("/tmp/cher/command", F_OK) == 0; ++tries) usleep(10000);
+  char path[48];
+  snprintf(path, sizeof(path), "/tmp/cher/command.%d", (int)getpid());
+  FILE *file = fopen(path, "w");
   if (file == NULL) return;
   fprintf(file, "%s\n", command);
   fclose(file);
+  rename(path, "/tmp/cher/command");
   int pid = 0;
   FILE *pid_file = fopen("/tmp/cher/pid", "r");
   if (pid_file != NULL) {
@@ -77,7 +85,7 @@ void cher_tell(const char *command) {
 /* Each tile's window, its place among the state's or -1: the tiles in the order they asked, each
  * the window of lowest ID above its SINCE whose title begins with its own that none before took. */
 static void find_windows(const cher_state *state, const tile_window tiles[], int count, int window_of[]) {
-  int taken[CHER_WINDOWS] = {0}, done[MAX_TILES] = {0};
+  int taken[CHER_WINDOWS] = {0}, done[MAX_NAMED] = {0};
   for (int round = 0; round < count; ++round) {
     int next = -1;
     for (int t = 0; t < count; ++t)
@@ -93,38 +101,72 @@ static void find_windows(const cher_state *state, const tile_window tiles[], int
   }
 }
 
-void cher_names(const cher_state *state, const char *names[CHER_WINDOWS]) {
-  static tile_window tiles[MAX_TILES];
-  int count = 0, window_of[MAX_TILES];
-  char line[256];
-  FILE *file = fopen("/tmp/landing/tabs", "r");
-  while (file != NULL && count < MAX_TILES && fgets(line, sizeof(line), file) != NULL) {
+/* Every program with a window open, whoever opened it: their count. */
+static int read_named(tile_window tiles[MAX_NAMED]) {
+  int count = 0;
+  char path[320], line[256];
+  DIR *directory = opendir("/tmp/cher/tabs");
+  if (directory == NULL) return 0;
+  for (struct dirent *entry; count < MAX_NAMED && (entry = readdir(directory)) != NULL;) {
     tile_window *tile = &tiles[count];
     int name = 0;
+    if (entry->d_name[0] == '.' || strlen(entry->d_name) >= sizeof(tile->file)) continue;
+    snprintf(path, sizeof(path), "/tmp/cher/tabs/%s", entry->d_name);
+    FILE *file = fopen(path, "r");
+    if (file == NULL) continue;
+    const int read = fgets(line, sizeof(line), file) != NULL;
+    fclose(file);
+    if (!read) continue;
     line[strcspn(line, "\n")] = 0;
-    if (sscanf(line, "%lu %d %47s %n", &tile->since, &tile->workspace, tile->title, &name) == 3 && name > 0 && line[name]) {
-      snprintf(tile->name, sizeof(tile->name), "%s", line + name);
-      ++count;
-    }
+    if (sscanf(line, "%lu %d %47s %n", &tile->since, &tile->workspace, tile->title, &name) != 3 || name == 0 || line[name] == 0) continue;
+    snprintf(tile->name, sizeof(tile->name), "%s", line + name);
+    snprintf(tile->file, sizeof(tile->file), "%s", entry->d_name);
+    ++count;
   }
-  if (file != NULL) fclose(file);
+  closedir(directory);
+  return count;
+}
+
+void cher_names(const cher_state *state, const char *names[CHER_WINDOWS]) {
+  static tile_window tiles[MAX_NAMED];
+  int window_of[MAX_NAMED];
+  const int count = read_named(tiles);
   find_windows(state, tiles, count, window_of);
   for (int i = 0; i < CHER_WINDOWS; ++i) names[i] = NULL;
   for (int t = 0; t < count; ++t)
     if (window_of[t] >= 0) names[window_of[t]] = tiles[t].name;
 }
 
-static void write_tiles(void) {
-  mkdir("/tmp/landing", 0755);
-  FILE *file = fopen("/tmp/landing/tabs.new", "w");
-  if (file == NULL) return;
-  for (int t = 0; t < MAX_TILES; ++t)
-    if (opened[t].name[0]) fprintf(file, "%lu %d %s %s\n", opened[t].since, opened[t].workspace, opened[t].title, opened[t].name);
-  fclose(file);
-  rename("/tmp/landing/tabs.new", "/tmp/landing/tabs");
+void cher_names_clear(void) {
+  static tile_window tiles[MAX_NAMED];
+  char path[64];
+  const int count = read_named(tiles);
+  for (int t = 0; t < count; ++t) {
+    snprintf(path, sizeof(path), "/tmp/cher/tabs/%s", tiles[t].file);
+    unlink(path);
+  }
 }
 
-int cher_window_open(const char *title, const char *name) {
+/* A program's file written; removed where its place is free. */
+static void write_tile(const tile_window *tile) {
+  char path[64], made[72];
+  snprintf(path, sizeof(path), "/tmp/cher/tabs/%s", tile->file);
+  if (tile->name[0] == 0) {
+    unlink(path);
+    return;
+  }
+  mkdir("/tmp/cher", 0755);
+  mkdir("/tmp/cher/tabs", 0755);
+  snprintf(made, sizeof(made), "/tmp/cher/tabs/.%s", tile->file);
+  FILE *file = fopen(made, "w");
+  if (file == NULL) return;
+  fprintf(file, "%lu %d %s %s\n", tile->since, tile->workspace, tile->title, tile->name);
+  fclose(file);
+  rename(made, path);
+}
+
+int cher_window_open(const char *title, const char *name, int workspace) {
+  static tile_window tiles[MAX_NAMED];
   cher_state state;
   cher_read(&state);
   int slot = 0;
@@ -135,34 +177,49 @@ int cher_window_open(const char *title, const char *name) {
     if (state.windows[i].id > tile->since) tile->since = state.windows[i].id;
   snprintf(tile->title, sizeof(tile->title), "%.*s", (int)strcspn(title, " "), title);
   snprintf(tile->name, sizeof(tile->name), "%s", name);
+  snprintf(tile->file, sizeof(tile->file), "%d-%d", (int)getpid(), slot);
   tile->workspace = 0;
-  if (!state.framed) {
-    /* A phone's: the lowest workspace above home's that neither a tile nor a window has, shown, the
+  char command[160];
+  if (workspace > 0) {
+    snprintf(command, sizeof(command), "place %s %d", tile->title, workspace);
+    cher_tell(command);
+  } else if (!state.framed) {
+    /* The lowest workspace above the first that neither a program nor a window has, shown, the
      * window to open there whichever workspace is shown by then. */
+    const int count = read_named(tiles);
     int number = 2;
     for (int taken = 1; taken; number += taken) {
       taken = 0;
-      for (int t = 0; t < MAX_TILES; ++t) taken |= t != slot && opened[t].name[0] && opened[t].workspace == number;
+      for (int t = 0; t < count; ++t) taken |= tiles[t].workspace == number;
       for (int i = 0; i < state.count; ++i) taken |= state.spaces[i] == number;
     }
     tile->workspace = number;
-    char command[160];
     snprintf(command, sizeof(command), "place %s %d\nworkspace %d", tile->title, number, number);
     cher_tell(command);
   }
-  write_tiles();
+  write_tile(tile);
   return slot + 1;
+}
+
+unsigned long cher_window_id(int window, const cher_state *state) {
+  static tile_window tiles[MAX_NAMED];
+  int window_of[MAX_NAMED];
+  if (window < 1 || window > MAX_TILES || !opened[window - 1].name[0]) return 0;
+  const int count = read_named(tiles);
+  find_windows(state, tiles, count, window_of);
+  for (int t = 0; t < count; ++t)
+    if (strcmp(tiles[t].file, opened[window - 1].file) == 0) return window_of[t] >= 0 ? state->windows[window_of[t]].id : 0;
+  return 0;
 }
 
 void cher_window_show(int window) {
   if (window < 1 || window > MAX_TILES || !opened[window - 1].name[0]) return;
   cher_state state;
-  int window_of[MAX_TILES];
   cher_read(&state);
-  find_windows(&state, opened, MAX_TILES, window_of);
-  const int at = window_of[window - 1], workspace = opened[window - 1].workspace;
+  const unsigned long id = cher_window_id(window, &state);
+  const int workspace = opened[window - 1].workspace;
   char command[48];
-  if (at >= 0) snprintf(command, sizeof(command), "window %lu", state.windows[at].id);
+  if (id > 0) snprintf(command, sizeof(command), "window %lu", id);
   else if (workspace > 0) snprintf(command, sizeof(command), "workspace %d", workspace);
   else return;
   cher_tell(command);
@@ -177,6 +234,6 @@ void cher_window_closed(int window) {
   cher_read(&state);
   const int workspace = opened[window - 1].workspace;
   opened[window - 1].name[0] = 0;
-  write_tiles();
+  write_tile(&opened[window - 1]);
   if (workspace > 0 && state.shown == workspace) cher_tell("workspace 1");
 }

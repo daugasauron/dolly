@@ -25,7 +25,7 @@ for (const device of ["desktop", "phone"]) {
     assert.equal((await tiles(page)).Terminal.state, "open");
     // On a phone each window is a workspace; on a desktop they open framed over home.
     const narrow = device === "phone";
-    assert.match((await shell(page, "cat /tmp/landing/tabs")).output, / Terminal$/m);
+    assert.match((await shell(page, "cat /tmp/cher/tabs/*")).output, / Terminal$/m);
     if (narrow) assert.match((await shell(page, "cat /tmp/cher/state")).output, /^shown 2$/m);
     await home(page, homeTab);
 

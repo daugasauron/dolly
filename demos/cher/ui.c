@@ -1,4 +1,4 @@
-/* The landing's drawing (ui.h): the terminal's font through stb_truetype, each glyph rasterized once
+/* The drawing of the bar with tabs and of the landing's home (ui.h): the terminal's font through stb_truetype, each glyph rasterized once
  * a size; icons through stb_image (PNG) and nanosvg (SVG); and a page shown a band of rows at a
  * time, so a line that changes costs its own rows and a scroll costs one write. */
 #define STB_TRUETYPE_IMPLEMENTATION

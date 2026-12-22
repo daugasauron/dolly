@@ -1,4 +1,4 @@
-// cher's windows on the landing (demos/cher/desk.mojo, demos/landing/tabs.c). On a desktop's page a
+// cher's windows on the landing (demos/cher/desk.mojo, demos/cher/tabs.c). On a desktop's page a
 // tile's window opens framed over home: home's tab leaves home alone (the terminal minimized), the
 // Files tile opens its window, the terminal's tab brings the terminal back, and both show with title
 // bars, the focused one's in the accent; each control does what it says (maximize and back,
@@ -25,9 +25,9 @@ async function cher(page) {
 }
 const windowOf = async (page, id) => (await cher(page)).windows.find(window => window.id === id);
 
-// What a press on the bar does where (/tmp/landing/bar): the part of it that sends the command.
+// What a press on the bar does where (/tmp/cher/bar): the part of it that sends the command.
 async function barTarget(page, command) {
-  const lines = (await shell(page, "cat /tmp/landing/bar")).output.trim().split("\n");
+  const lines = (await shell(page, "cat /tmp/cher/bar")).output.trim().split("\n");
   const found = lines.map(line => line.split(" ")).find(([, , ...words]) => words.join(" ") === command);
   return found && { x: Number(found[0]), width: Number(found[1]) };
 }
