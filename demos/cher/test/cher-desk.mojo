@@ -271,6 +271,49 @@ def answer(mut desk: Desk, id: UInt64) raises:
     line(desk, String("ctl ", id, " ", asked.x, " ", asked.y, " 0 default 0 w"))
 
 
+def tiles() raises:
+    """The edge between two halves: both follow it, neither past its least; with a half and two quarters,
+    all three; a window that lies against none keeps its size."""
+    var desk = Desk(1000, 800, files=False)
+    for id in [1, 2, 3, 4]:
+        line(desk, String("new ", id, " 300 200 0 default 0 w"))
+    for place in [(1, "left"), (2, "right"), (2, "top"), (3, "right"), (3, "bottom")]:
+        desk.focus(UInt64(place[0]))
+        desk.align(place[1])
+        answer(desk, UInt64(place[0]))
+    desk.minimize(desk.find(4))
+    desk.focus(1)
+    var wide = desk.windows[desk.find(1)].width
+    var beside = desk.windows[desk.find(2)].width
+    var right = desk.windows[desk.find(2)].x + beside
+    var edge = desk.frame(desk.windows[desk.find(1)]).x + desk.frame(desk.windows[desk.find(1)]).width
+    desk.outbox.clear()
+    pointer(desk, PRESS, edge, 200, 1000)
+    pointer(desk, MOVE, edge + 100, 200, 1010)
+    for id in [1, 2, 3]:
+        answer(desk, UInt64(id))
+    assert_equal(desk.windows[desk.find(1)].width, wide + 100)
+    for id in [2, 3]:
+        assert_equal(desk.windows[desk.find(UInt64(id))].width, beside - 100)
+        assert_equal(desk.windows[desk.find(UInt64(id))].x + beside - 100, right)
+    assert_equal(sent(desk, 4, RESIZE), 0)
+    pointer(desk, RELEASE, 990, 200, 1020)
+    for id in [1, 2, 3]:
+        answer(desk, UInt64(id))
+    assert_equal(desk.windows[desk.find(2)].width, 160)
+    assert_equal(desk.windows[desk.find(1)].width, wide + beside - 160)
+    # The edge between the quarters is theirs alone.
+    var under = desk.frame(desk.windows[desk.find(3)])
+    var tall = desk.windows[desk.find(1)].height
+    var low = desk.windows[desk.find(3)].height
+    pointer(desk, PRESS, under.x + under.width // 2, under.y - 1, 2000)
+    pointer(desk, RELEASE, under.x + under.width // 2, under.y - 51, 2010)
+    answer(desk, 2)
+    answer(desk, 3)
+    assert_equal(desk.windows[desk.find(3)].height, low + 50)
+    assert_equal(desk.windows[desk.find(1)].height, tall)
+
+
 def edges() raises:
     var desk = Desk(1000, 800, files=False)
     line(desk, "new 1 300 200 0 text 0 w")  # Its pixels from 40, 64; its frame from 39, 39 to 341, 265.
@@ -558,6 +601,7 @@ def main() raises:
     controls()
     fits()
     edges()
+    tiles()
     snaps()
     framed()
     swipes()

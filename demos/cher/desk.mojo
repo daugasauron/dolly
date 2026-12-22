@@ -12,7 +12,8 @@ window, fullscreen, close), placed by `align` or dragged, maximized (the screen 
 framed: a second press on the title bar too) or minimized (hidden until shown again, `show_window`);
 one dragged with the pointer at the screen's left or right edge takes that half, at the top all of it,
 the frame it will have outlined until then; a maximized one dragged is a window again. A pointer just
-outside a window takes its edge or corner, which then follows it. A desktop window (`desktop TITLE`)
+outside a window takes its edge or corner, which then follows it, and an edge between windows side by
+side moves them all. A desktop window (`desktop TITLE`)
 is full and under every other window of its workspace. Each window is on a workspace, and only the
 shown workspace's windows are drawn (a switch draws the others' last frames at once, nothing
 redrawn); the window titled `bar` is on every one, across the top or the bottom. On a narrow screen
@@ -142,7 +143,7 @@ def control_glyphs(control: Int, title: Int, size: Int, line: Int) -> List[UInt8
     return coverage^
 
 
-struct Stretch(Movable):
+struct Stretch(Copyable, Movable):
     """A window's edges held by the pointer: those it holds follow it, the others stay. The window is
     asked a size at a time, the newest once it has answered, and is placed by the size it answers."""
 
@@ -268,7 +269,7 @@ struct Desk(Movable):
     var panel_shown: Rect  # Where it was shown: what goes when it does.
     var panel_tiles: List[Rect]  # Its tiles, raised.
     var now: Int  # The caller's clock in milliseconds, for a swipe: set before `route` and `animate`.
-    var stretch: Stretch
+    var stretches: List[Stretch]  # The edge the pointer took, then those that move with it.
     var title_press: Tuple[UInt64, Int, Int, Int]  # The window whose title bar was pressed last, when and where.
     var swipe: Swipe
     var slide: Int  # How far the shown workspace is moved sideways by a swipe, its neighbour beside it.
@@ -318,7 +319,7 @@ struct Desk(Movable):
         self.panel_shown = Rect(0, 0, 0, 0)
         self.panel_tiles = List[Rect]()
         self.now = 0
-        self.stretch = Stretch()
+        self.stretches = List[Stretch]()
         self.title_press = (UInt64(0), 0, 0, 0)
         self.swipe = Swipe()
         self.slide = 0
@@ -896,11 +897,12 @@ struct Desk(Movable):
         var resized = w.width != change.width or w.height != change.height
         if resized:
             # The edges the pointer does not hold stay where they are.
-            ref s = self.stretch
-            if s.id == change.id and (s.asked_at != 0 or (change.width == s.asked_width and change.height == s.asked_height)):
-                w.x += w.width - change.width if s.across < 0 else 0
-                w.y += w.height - change.height if s.down < 0 else 0
-                s.asked_at = 0
+            for i in range(len(self.stretches)):
+                ref s = self.stretches[i]
+                if s.id == change.id and (s.asked_at != 0 or (change.width == s.asked_width and change.height == s.asked_height)):
+                    w.x += w.width - change.width if s.across < 0 else 0
+                    w.y += w.height - change.height if s.down < 0 else 0
+                    s.asked_at = 0
             w.width = change.width
             w.height = change.height
             self.compositor.resize_image(w.image, change.width, change.height)
@@ -926,8 +928,10 @@ struct Desk(Movable):
             self.everything()
             self.fit_all()
         self.touch(at)
-        if resized and self.stretch.id == change.id:
-            self.ask_size()
+        if resized:
+            for i in range(len(self.stretches)):
+                if self.stretches[i].id == change.id:
+                    self.ask_size(i)
         if not placed and change.title:
             self.placed(at)
 
@@ -972,55 +976,107 @@ struct Desk(Movable):
         return "nwse-resize" if across == down else "nesw-resize"
 
     def take_edge(mut self, x: Int, y: Int) -> Bool:
-        """Whether a press takes a window's edge: the window is raised and focused, the edge held."""
+        """Whether a press takes a window's edge: the window is raised and focused, the edge held, and
+        with a side those of the windows it lies against (`along`)."""
         var edge = self.edge_at(x, y)
         if edge[0] < 0:
             return False
-        var at = self.raise_window(edge[0])
-        ref w = self.windows[at]
-        var id = w.id
-        self.stretch = Stretch()
-        self.stretch.id = id
-        self.stretch.held = True
-        self.stretch.across = edge[1]
-        self.stretch.down = edge[2]
-        self.stretch.x = x
-        self.stretch.y = y
-        self.stretch.frame = Rect(w.x, w.y, w.width, w.height)
-        self.stretch.width = w.width
-        self.stretch.height = w.height
-        self.stretch.asked_width = w.width
-        self.stretch.asked_height = w.height
+        var id = self.windows[self.raise_window(edge[0])].id
+        self.stretches.clear()
+        self.hold(id, edge[1], edge[2], x, y)
+        if edge[1] == 0 or edge[2] == 0:
+            self.along(x, y)
         self.focus(id)
         return True
 
+    def hold(mut self, id: UInt64, across: Int, down: Int, x: Int, y: Int):
+        ref w = self.windows[self.find(id)]
+        var s = Stretch()
+        s.id = id
+        s.held = True
+        s.across = across
+        s.down = down
+        s.x = x
+        s.y = y
+        s.frame = Rect(w.x, w.y, w.width, w.height)
+        s.width = w.width
+        s.height = w.height
+        s.asked_width = w.width
+        s.asked_height = w.height
+        self.stretches.append(s^)
+
+    def along(mut self, x: Int, y: Int):
+        """The windows side by side with one held, or over and under it, held by the edge between them;
+        and those along that edge from there: two halves, or a half and two quarters, move it together."""
+        var near = self.css(EDGE)
+        var at = 0
+        while at < len(self.stretches):  # It grows meanwhile.
+            var across = self.stretches[at].across
+            var down = self.stretches[at].down
+            var held = self.frame(self.windows[self.find(self.stretches[at].id)])
+            at += 1
+            var beside = List[UInt64]()
+            for w in self.windows:
+                if not self.shown(w) or w.workspace == 0 or self.bare(w) or w.maximized or self.holds(w.id):
+                    continue
+                var frame = self.frame(w)
+                var gap = frame.x - held.x - held.width if across > 0 else held.x - frame.x - frame.width
+                var shared = min(held.y + held.height, frame.y + frame.height) - max(held.y, frame.y)
+                if down != 0:
+                    gap = frame.y - held.y - held.height if down > 0 else held.y - frame.y - frame.height
+                    shared = min(held.x + held.width, frame.x + frame.width) - max(held.x, frame.x)
+                if abs(gap) <= near and shared > 0:
+                    beside.append(w.id)
+            for id in beside:
+                self.hold(id, -across, -down, x, y)
+
+    def holds(self, id: UInt64) -> Bool:
+        for s in self.stretches:
+            if s.id == id:
+                return True
+        return False
+
+    def stretching(self) -> Bool:
+        return len(self.stretches) > 0 and self.stretches[0].held
+
     def unstretch(mut self, id: UInt64):
         """The window placed otherwise: no edge of it is held, nor kept where it was."""
-        if self.stretch.id == id:
-            self.stretch = Stretch()
+        for i in range(len(self.stretches)):
+            if self.stretches[i].id == id:
+                _ = self.stretches.pop(i)
+                return
 
     def stretch_to(mut self, x: Int, y: Int):
-        """The held edges moved with the pointer: the size that leaves the window."""
-        ref s = self.stretch
-        var area = self.area()
-        var least_width = min(self.css(LEAST_WIDTH), s.frame.width)
-        var least_height = min(self.css(LEAST_HEIGHT), s.frame.height)
-        s.width = max(least_width, s.frame.width + (x - s.x) * s.across)
-        s.height = max(least_height, s.frame.height + (y - s.y) * s.down)
-        if s.down < 0:  # Its title bar not behind the bar.
-            s.height = min(s.height, max(least_height, s.frame.y + s.frame.height - area.y - self.title - self.border))
-        self.ask_size()
+        """The held edges moved with the pointer, as far as each window has its least size: the sizes
+        that leaves them."""
+        var dx = x
+        var dy = y
+        for s in self.stretches:
+            var spare_x = max(s.frame.width - self.css(LEAST_WIDTH), 0)
+            var spare_y = max(s.frame.height - self.css(LEAST_HEIGHT), 0)
+            if s.across != 0:
+                dx = max(dx, s.x - spare_x) if s.across > 0 else min(dx, s.x + spare_x)
+            if s.down != 0:
+                dy = max(dy, s.y - spare_y) if s.down > 0 else min(dy, s.y + spare_y)
+            if s.down < 0:  # Its title bar not behind the bar.
+                dy = max(dy, s.y - max(s.frame.y - self.area().y - self.title - self.border, 0))
+        for i in range(len(self.stretches)):
+            ref s = self.stretches[i]
+            s.width = s.frame.width + (dx - s.x) * s.across
+            s.height = s.frame.height + (dy - s.y) * s.down
+            self.ask_size(i)
 
-    def ask_size(mut self):
-        """The held window asked the size its edges leave it, once it answered the one before."""
-        if self.stretch.width == self.stretch.asked_width and self.stretch.height == self.stretch.asked_height:
+    def ask_size(mut self, index: Int):
+        """A held window asked the size its edges leave it, once it answered the one before."""
+        ref s = self.stretches[index]
+        if s.width == s.asked_width and s.height == s.asked_height:
             return
-        if self.stretch.asked_at != 0 and self.now - self.stretch.asked_at < ANSWER_MS:
+        if s.asked_at != 0 and self.now - s.asked_at < ANSWER_MS:
             return
-        self.stretch.asked_width = self.stretch.width
-        self.stretch.asked_height = self.stretch.height
-        self.stretch.asked_at = max(self.now, 1)
-        self.send(self.stretch.id, Record.of_resize(self.stretch.width, self.stretch.height, self.scale))
+        s.asked_width = s.width
+        s.asked_height = s.height
+        s.asked_at = max(self.now, 1)
+        self.send(s.id, Record.of_resize(s.width, s.height, self.scale))
 
     # A window's frame: its title bar with its controls at the right end.
     def title_top(self, w: Window) -> Int:
@@ -1122,8 +1178,8 @@ struct Desk(Movable):
         var at = self.window_at(x, y)
         var edge = self.edge_at(x, y)
         self.cursor = self.windows[at].cursor if at >= 0 and y >= self.windows[at].y else "default"
-        if self.stretch.held:
-            self.cursor = Self.edge_cursor(self.stretch.across, self.stretch.down)
+        if self.stretching():
+            self.cursor = Self.edge_cursor(self.stretches[0].across, self.stretches[0].down)
         elif edge[0] >= 0 and self.grabbed == 0 and self.dragged == 0:
             self.cursor = Self.edge_cursor(edge[1], edge[2])
         if self.cursor == CAPTURED or self.captured != 0:
@@ -1257,11 +1313,12 @@ struct Desk(Movable):
                 self.press(record^)
             elif self.eaten:
                 self.eaten = record.action != RELEASE
-            elif self.stretch.held:
-                if record.action == RELEASE:
-                    self.stretch.asked_at = 0  # The last size, whatever is owed.
+            elif self.stretching():
+                for i in range(len(self.stretches)):
+                    if record.action == RELEASE:
+                        self.stretches[i].asked_at = 0  # The last size, whatever is owed.
+                    self.stretches[i].held = record.action != RELEASE
                 self.stretch_to(Int(record.x), Int(record.y))
-                self.stretch.held = record.action != RELEASE
             elif self.dragged != 0:
                 self.drag(Int(record.x), Int(record.y), record.action == RELEASE)
             elif self.grabbed != 0:
