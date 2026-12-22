@@ -23,7 +23,7 @@ REQUIRES LIB avcodec
 REQUIRES LIB avformat
 REQUIRES TOOL cc
 
-SOURCE /dist/static/play/play.c cd5e13613b9b6d3700c20f0b3b9f6bbf9b275b6f560911411cafde2b853a1d41 /tmp/play.c
+SOURCE /dist/static/play/play.c 92300065c9a2785d81cf83f2c239e3e53de00fce97803b2cd3cc1e099d7436f8 /tmp/play.c
 SLOP cc -O2 -pthread /tmp/play.c -o /usr/bin/play -lwhitney -ltina -lmojo-rt -lmojo-gpu \
   -lavformat -lavcodec -lswscale -lswresample -lavutil -lz -lm -Wl,--strip-all && rm /tmp/play.c
 EXPORTS TOOL play

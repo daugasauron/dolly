@@ -329,9 +329,10 @@ static int decode_ahead(void) {
       worked = 1;
     }
   }
+  if (in.video.codec && in.video.ended && !shown && !picture_count && !in.failed) in.failed = "its picture could not be decoded";
   /* Nothing more comes, and nothing has. */
   if (starting && !worked && (!in.video.codec || still || in.video.ended) && (!in.sound.codec || in.sound.ended)) {
-    if (!shown) in.failed = "nothing in it could be decoded";
+    if (!shown && !in.failed) in.failed = "nothing in it could be decoded";
     begin_at(wall_time);
   }
   return worked;
@@ -669,7 +670,7 @@ static int play(int last) {
 
 int main(int count, char **paths) {
   if (count < 2) return fprintf(stderr, "usage: play FILE...\n"), 2;
-  av_log_set_level(AV_LOG_ERROR);
+  av_log_set_level(AV_LOG_FATAL);  /* a line for each bad picture otherwise */
   pthread_mutex_init(&in.lock, NULL), pthread_cond_init(&in.wake, NULL);
   int failed = 0;
   for (int at = 1; at < count;) {
