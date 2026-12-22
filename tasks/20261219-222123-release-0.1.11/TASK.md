@@ -450,7 +450,7 @@ Before the round with the Pi apps and the workspace (22 December), the coordinat
 - Padu carries 14 providers' logos and GitHub's, unchanged from upstream (notes-P.md names the files). For the
   owner to know before publishing.
 - The lists of notes-P.md, notes-G and notes-W.md, amy's category line `padu | Padu` under Agents among them.
-- After the seal and again after the Pages files, Codex's check (read-only, seconds; its copy is in
+- After the seal and again after the Pages files, Codex's check (read-only, seconds; its copy and notes are in
   work/rc0111): `node work/rc0111/seal-check.mjs ROUND work/rc0111/releases/current ROUND/build/pages-v0.1.11/v0.1.11`,
   ROUND the round's checkout. It must exit 0 with `PASS pages`, the round's commit and the seal's digest. It
   passes on the candidate of ca6ac9516 (seal d633db86). It adds to the checklist and replaces none of it.
