@@ -11,7 +11,8 @@ screen. The others are windows, framed, a title bar each with its controls at th
 window, fullscreen, close), placed by `align` or dragged, maximized (the screen beside the bar,
 framed: a second press on the title bar too) or minimized (hidden until shown again, `show_window`);
 one dragged with the pointer at the screen's left or right edge takes that half, at the top all of it,
-the frame it will have outlined until then; a maximized one dragged is a window again. A pointer just outside a window takes its edge or corner, which then follows it. A desktop window (`desktop TITLE`)
+the frame it will have outlined until then; a maximized one dragged is a window again. A pointer just
+outside a window takes its edge or corner, which then follows it. A desktop window (`desktop TITLE`)
 is full and under every other window of its workspace. Each window is on a workspace, and only the
 shown workspace's windows are drawn (a switch draws the others' last frames at once, nothing
 redrawn); the window titled `bar` is on every one, across the top or the bottom. On a narrow screen
