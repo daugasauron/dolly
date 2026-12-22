@@ -533,6 +533,14 @@ export class DollyProcessSupervisor {
       }
     }
     const compiled = { key, module, memoryRequirements, processInterface, threaded, largeStack, requirements, byteLength };
+    // Another exec may have published this module while we compiled it.
+    // Keep the one a third caller may already be using. Only our unpublished
+    // copy can go now, even if the first caller has already exited.
+    const published = this.#knownModule(key);
+    if (published) {
+      this.#release(compiled);
+      return published;
+    }
     this.#remember(compiled);
     return compiled;
   }
