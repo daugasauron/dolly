@@ -1,0 +1,32 @@
+# Pi GPUI and Padu, two native interfaces for Pi, on cher and whitney
+
+- STATUS: OPEN
+- PRIORITY: 200
+- TAGS: pi,cher,whitney,rust,packages,owner,0.1.11
+
+The owner, 22 December 2026: "I want to add Pi GPUI and Padu pi agent wrappers as amy packages that
+works natively on the cher/whitney stack. Start specialized opus5.6 agents for these. I want that
+included in the release."
+
+So 0.1.11 waits for them. The candidate of ca6ac9516 (d633db86, https://rc.local:9443) stays
+publishable as it is, if the owner prefers to publish it and take these in the next version.
+
+- Pi GPUI: https://github.com/bytesbay/pi-gpui (548588cf, 0.2.38, MIT), Rust on crates.io's gpui
+  0.2.2 (blade on Linux); runs the installed `pi --mode rpc`.
+- Padu: https://github.com/wisnuwiry/padu (fbe97a38, GPL-3.0, a fork of Waku), Rust on
+  bezel-gpui 0.3.21 (wgpu on Linux), 929 locked crates, a daemon and SQLite; its Pi driver runs
+  `pi --mode rpc --approve`.
+
+One piece is shared and missing: GPUI's platform and renderer on whitney (its C ABI: window, records,
+images, textured triangles, clipboard), no X, no Wayland, no blade or wgpu. It lives in demos/gpui,
+made by the Pi GPUI agent on feature/gpui; Padu's adapts it to its gpui version.
+
+## Done when
+
+- `amy install pi-gpui` and `amy install padu` in a session of cher: each opens as a cher window from
+  the launcher, the landing's tile and its command, starts Pi, sends a prompt to a (scripted) model,
+  streams the answer and a tool call, resizes, takes keys, pointer, scroll and copy and paste, and
+  closes without leaving a process.
+- Unsupported parts (updates, notifications, the browser) say so instead of failing.
+- A test each, 10 times alone in Chrome and Firefox; licences and sources shipped; READMEs.
+- The packages in amy's categories, the landing, npm and the domain; a round with them passes.
