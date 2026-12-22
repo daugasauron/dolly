@@ -88,3 +88,10 @@ Pi GPUI d8615720e (image 09637295): the limit on Pi's start is gone, checked nat
 and one run in each browser passed. The test now waits for the first app's pid to end with status 0 and a second
 app with another pid. The first Firefox failure at reopening remains likely the old test's fault, not proven: it
 kept no pids. Ten runs in each browser started over on this image.
+
+Padu, 16:25 (its build of 16:17): the whole window test passed once in Chrome and once in Firefox, on the CPU and
+on the GPU path: prompt, tool call, copy and paste, its terminal, maximize, a second start, a clean close. The
+`polling` patch brought the terminal back, so libc's POLLRDNORM gap is confirmed as its cause. A frame takes 4.8 to
+7.3 ms at the median, 12 to 19 at 95%. `amy install padu` works (Chrome, CPU, once). Upstream's own tests, natively:
+1,151 pass, 2 fail (settings pages the port hides; a newer Git than this machine's). Open: the final build,
+opening it from enya, 10 of 10 on each path, the first start without a key, the GPL's source offer, a phone.
