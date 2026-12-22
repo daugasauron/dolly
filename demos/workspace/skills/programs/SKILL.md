@@ -31,6 +31,9 @@ nothing of your shell: what they should see, open.
 | Files and folders | `adele` | `ls` |
 | A command line, when they ask for one | `terminal` | your shell tool |
 
+The four Craft programs draw with the browser's WebGPU. Where one ends with `CreateSurface`, this browser has
+none (Firefox on Linux, often): say so, and show the table or text as a page in `ladybird` instead.
+
 `find_program` knows the rest, commands and languages too.
 
 ## Before installing
