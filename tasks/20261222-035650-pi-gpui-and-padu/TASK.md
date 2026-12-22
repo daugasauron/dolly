@@ -123,3 +123,8 @@ Padu's terminal mended: a0cdf582b, in round/22. A focused terminal has every key
 back; its border is amber while it has the keys. The window test names each of 19 keys by its bytes and counts the
 model's turns; it fails on the build before, at Ctrl+U. It passed once in each browser on the CPU path; the tens run
 again. Not shown by the test: a browser tab may keep Ctrl+W, Ctrl+N and Ctrl+T for itself, as with every terminal in a tab.
+
+Pi GPUI ships as 67730612b3651dc7 (8ff3315ba, in round/22): its window test 10 of 10 on the CPU and on the GPU path, in
+Chrome and Firefox. Worst frame of a run 28 to 79 ms on the CPU, 25 to 104 on the GPU. On the card Chrome's slow frames
+are slower than Firefox's (95% under 22 to 39 ms against 6 to 12); why is not known. Its install from a cher session
+and its start from the launcher are being tested.
