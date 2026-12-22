@@ -39,7 +39,7 @@ REQUIRES TOOL sha256sum
 REQUIRES TOOL sed
 # dollyfile-build starts disposable image builds through the page.
 
-SOURCE /dist/static/studio/studio.tar 48059e12326c8a137d45feb5cdcd974b248c24aea2deb6832e159f0f4bf6e77b /tmp/dollyfile-studio/source.tar
+SOURCE /dist/static/studio/studio.tar c303418eced8a639abfc4b25a1b2bd31c2cd9e7e0c674c7f6ff7fffc88a623b8 /tmp/dollyfile-studio/source.tar
 SLOP tar -xf /tmp/dollyfile-studio/source.tar -C /
 SLOP slop -e /usr/share/dollyfile-studio/install.slop
 SLOP dollyfile-lint /usr/share/dollyfile-studio/examples/Dollyfile-hello
