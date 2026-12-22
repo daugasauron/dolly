@@ -50,7 +50,7 @@ if [ $status != 0 ]; then exit $status; fi
 # A refusal goes to standard error, so that a jq behind this command cannot swallow it. Slack refuses with 200.
 refusal=
 case $code in
-  2*) if jq -e 'objects | .ok == false' "$answer" >/dev/null 2>&1; then refusal="$service refused"; fi ;;
+  2*) if [ -s "$answer" ] && jq -e 'objects | .ok == false' "$answer" >/dev/null 2>&1; then refusal="$service refused"; fi ;;
   *) refusal="$service answered $code" ;;
 esac
 if [ -n "$refusal" ]; then echo "ask: $refusal" >&2; exec >&2; fi
