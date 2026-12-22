@@ -146,7 +146,8 @@ const examples = {
     await opens("wordcraft", ...letter.slice(-2), workspace);
     await shot("people-letter");
     const pdf = await say("Good. Make the PDF to send, too.");
-    assert.match(pdf[0], /made 0\s+%PDF-/);
+    // wordcraft-cli names the file on stderr, which arrives in its own time.
+    assert.match(pdf[0], /made 0\n[^]*%PDF-/);
     await opens("evince", ...pdf.slice(-2), workspace, false);
     await shot("people");
     assert.match((await say("Try the tickets"))[0], /jira 9/);
