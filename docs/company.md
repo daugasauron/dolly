@@ -192,7 +192,6 @@ model ask for each path you name and for `https://example.com/`. It passes when
 the paths were answered, the other was refused, and the browser asked nobody
 but the gateway. `node check.mjs --browser firefox /wiki/index.md` does it in Firefox,
 once `npx playwright-core install firefox` has fetched it. Look at `check.png`: the assistant's window, with the answer.
-("No GPU" in its corner is this browser without a window; people's browsers have one.)
 
 ## 5. Connect the model
 
