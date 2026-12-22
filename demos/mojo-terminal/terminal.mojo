@@ -11,7 +11,7 @@ from std.time import perf_counter_ns
 
 from aretha import Rect
 from tina import (
-    CLOSE, CONTROL, FRAME, KEY, POINTER, POLL_HANG_UP, POLL_IN, RELEASE, RESIZE, SCROLL, TEXT, Ending, File, PollFd,
+    CLOSE, CONTROL, FRAME, KEY, POINTER, POLL_HANG_UP, POLL_IN, POLL_OUT, RELEASE, RESIZE, SCROLL, TEXT, Ending, File, PollFd,
     Record, poll, read_clip,
 )
 from whitney import DrawList, Window, default_atlas
@@ -119,6 +119,10 @@ struct Screen:
         self.painter.measure(self.window.compositor)
         self.fit()
 
+    def send(self, bytes: Span[UInt8, _]):
+        """Input to the program: what its pty does not take now goes as it reads."""
+        external_call["terminal_send", NoneType](self.master.fd, bytes.unsafe_ptr(), len(bytes))
+
     def geometry(self) -> Geometry:
         return Geometry(
             self.window.width(), self.window.height(), self.painter.cell_width, self.painter.cell_height, self.columns, self.rows
@@ -223,7 +227,7 @@ def main() raises:
     var running = True
     while running:
         var fds: List[PollFd] = [
-            PollFd(screen.master.fd, POLL_IN, 0), PollFd(screen.window.descriptor(), POLL_IN, 0),
+            PollFd(screen.master.fd, POLL_IN | (POLL_OUT if external_call["terminal_unsent", Int]() > 0 else 0), 0), PollFd(screen.window.descriptor(), POLL_IN, 0),
             PollFd(ending.descriptor(), POLL_IN, 0),
         ]
         var timeout = -1  # While a hold is on, until it must end; while output settles, until it has.
@@ -237,6 +241,8 @@ def main() raises:
         _ = poll(Span(fds), timeout)
         if fds[2].revents != 0:
             break
+        if fds[0].revents & POLL_OUT:
+            external_call["terminal_flush", NoneType](screen.master.fd)
         if fds[0].revents & (POLL_IN | POLL_HANG_UP):
             var count: Int
             try:
@@ -262,13 +268,13 @@ def main() raises:
                     var bytes = keys.encode(record, screen.terminal.handle)
                     if len(bytes) > 0:
                         screen.terminal.bottom()  # Typing shows the newest output again.
-                        _ = screen.master.write(bytes)
+                        screen.send(bytes)
                 elif record.type == POINTER:
-                    _ = screen.master.write(mouse.pointer(screen.terminal, record, screen.geometry()))
+                    screen.send(mouse.pointer(screen.terminal, record, screen.geometry()))
                 elif record.type == SCROLL:
-                    _ = screen.master.write(mouse.scroll(screen.terminal, record, screen.geometry()))
+                    screen.send(mouse.scroll(screen.terminal, record, screen.geometry()))
                 elif record.type == TEXT:
-                    _ = screen.master.write(record.text().as_bytes())
+                    screen.send(record.text().as_bytes())
                 elif record.type == RESIZE:
                     screen.resize(Int(record.x), Int(record.y), record.scale())
                     waiting = False
