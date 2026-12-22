@@ -20,8 +20,8 @@ const apps = [
   { app: "deckcraft", image: "deckcraft-aurora", file: "comments.pptx", loses: "notes pages",
     url: "https://raw.githubusercontent.com/apache/poi/ecfbf38970c73cc48e33dab65238af509dfbe74a/test-data/slideshow/45545_Comment.pptx",
     sha256: "0295a51f63150e3ee680154d07dab88062ba2306030b790561f85436f3ded7c8",
-    edit: page => page.keyboard.press("Control+m"),
-    // Of 11 slides and the one Ctrl+M adds.
+    // Home's New Slide: its key, Ctrl+Shift+N, is Chrome's. The file has 11.
+    edit: page => page.mouse.click(194, 92),
     edited: file => `test "$(deckcraft-cli info '${file}' | grep -c '"animations"')" = 12` },
 ];
 
