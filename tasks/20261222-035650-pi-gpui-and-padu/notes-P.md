@@ -29,8 +29,9 @@
 - Other requests, each by `curl` through the page's policy: usage meters of Claude, ChatGPT and OpenCode
   where their credentials exist, and model prices from raw.githubusercontent.com (LiteLLM).
 - Padu is GPL-3.0-only, its fonts OFL and MIT, file icons MIT (Material Icon Theme); crates permissive or
-  MPL-2.0. What it links of Dolly's is compatible: whitney (MIT), Mojo's runtime (Apache-2.0 WITH
-  LLVM-exception, by demos/mojo/upstreams.json).
+  MPL-2.0. What it links of Dolly's is compatible: whitney (MIT), Mojo's runtime and MAX's
+  packages (Apache-2.0 WITH LLVM-exception: every .mojo file of the staged mojo-max.tar.gz says so). Their
+  licence texts are not in the package; imgui-whitney and pi-gpui link the same, so one answer serves all.
 
 ## The source GPL-3.0 asks for with the binary
 - Upstream: https://github.com/wisnuwiry/padu, commit fbe97a38e0a1fea8a9a386bda5f969f1f0bc6d02, its archive
