@@ -51,6 +51,7 @@ done
 # image build replaces dist/static whole and never writes a file of it in place.
 (cd "${project_dir}" && cp --parents --link "${static_sources[@]}" "${staging}/site/")
 if [[ "${site}" == "slopshare.dev" ]]; then
+  bash "${project_dir}/scripts/fetch-showcase-videos.sh"
   node "${project_dir}/scripts/package-domain.mjs" "${staging}/site"
 fi
 documents=("${project_dir}"/docs/*.md)

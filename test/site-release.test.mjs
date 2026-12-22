@@ -22,7 +22,14 @@ test("domain packaging adds the showcase, with public navigation and pinned medi
   // Its links are relative, so they lead to this site's pages wherever it is mounted.
   const links = [...page.matchAll(/<a href="([^"]+)"/g)].map(([, link]) => new URL(link, "https://site.example/v0.1.0/agents/").pathname);
   for (const path of ["/v0.1.0/", "/v0.1.0/rts-arena/"]) assert.ok(links.includes(path), path);
-  for (const [, path] of page.matchAll(/(?:src|poster)="([^"]+)"/g)) {
+  // The videos are not in the checkout: packaging fetches the ones listed (fetch-showcase-videos.sh).
+  const videos = (await readFile(resolve(root, "domain/agents/videos.sha256"), "utf8")).trim().split("\n").map(line => {
+    assert.match(line, /^[0-9a-f]{64}  [\w.-]+\.mp4$/);
+    return `videos/${line.slice(66)}`;
+  });
+  const media = [...page.matchAll(/(?:src|poster)="([^"]+)"/g)].map(([, path]) => path);
+  assert.deepEqual(media.filter(path => path.endsWith(".mp4")).sort(), videos.sort());
+  for (const path of media.filter(path => !path.endsWith(".mp4"))) {
     const bytes = await readFile(resolve(root, "domain/agents", path));
     assert.ok(bytes.length > 0 && bytes.length <= 25 * 1024 * 1024, `${path} must fit a Pages asset`);
   }

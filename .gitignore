@@ -2,6 +2,8 @@
 /dist
 # Every published version as it was deployed (docs/development.md).
 /published/
+# The demo videos (scripts/fetch-showcase-videos.sh).
+/sites/slopshare.dev/agents/videos/
 # Pages scripts/generate-routes.mjs writes at their served paths.
 /index.html
 /amy-index.txt
