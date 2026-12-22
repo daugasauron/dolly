@@ -739,6 +739,21 @@ index 7b43e6a..63d7f44 100644
                          .child(self.render_empty_state_card(EmptyStateCardAction::Terminal, cx)),
                  )
          };
+diff --git a/apps/desktop/src/daemon.rs b/apps/desktop/src/daemon.rs
+index ea0715d..069fa7a 100644
+--- a/apps/desktop/src/daemon.rs
++++ b/apps/desktop/src/daemon.rs
+@@ -127,7 +127,9 @@ fn daemon_executable_path() -> anyhow::Result<PathBuf> {
+     if let Some(path) = std::env::var_os("PADU_DAEMON_PATH").filter(|path| !path.is_empty()) {
+         return Ok(path.into());
+     }
+-    let executable = format!("padu-daemon{}", std::env::consts::EXE_SUFFIX);
++    // Rust's Emscripten target, which is Dolly's, calls an executable's suffix ".js"; Dolly's have none.
++    let suffix = if cfg!(target_os = "emscripten") { "" } else { std::env::consts::EXE_SUFFIX };
++    let executable = format!("padu-daemon{suffix}");
+     let current = std::env::current_exe().context("could not locate the Padu executable")?;
+ 
+     // Development keeps the daemon beside Cargo's debug artifacts rather than
 diff --git a/apps/desktop/src/lib.rs b/apps/desktop/src/lib.rs
 index e480f85..b15e55d 100644
 --- a/apps/desktop/src/lib.rs
@@ -1068,6 +1083,32 @@ index 8fc7832..884798b 100644
          command.process_group(0);
  
          let mut child = crate::command_env::spawn(&mut command)
+diff --git a/crates/padu-core/src/driver/pi.rs b/crates/padu-core/src/driver/pi.rs
+index 8304326..e3721fb 100644
+--- a/crates/padu-core/src/driver/pi.rs
++++ b/crates/padu-core/src/driver/pi.rs
+@@ -489,17 +489,15 @@ impl PiDriver {
+                                 json!({"type": "prompt", "message": prompt}),
+                             );
+                             if let Err(error) = result {
+-                                let _ = writer_events.send(DriverEvent::Error(tr!(
++                                let error = tr!(
+                                     "errors.provider_rejected_prompt_detail",
+                                     provider = flavor.display_name(),
+                                     error = error
+-                                )));
++                                );
++                                let _ = writer_events.send(DriverEvent::Error(error.clone()));
+                                 let _ = writer_events.send(DriverEvent::TurnFinished {
+                                     success: false,
+-                                    summary: Some(tr!(
+-                                        "errors.provider_rejected_prompt",
+-                                        provider = flavor.display_name()
+-                                    )),
++                                    summary: Some(error),
+                                 });
+                             }
+                         }
 diff --git a/crates/padu-core/src/git_commit.rs b/crates/padu-core/src/git_commit.rs
 index de4bee6..8b2c6db 100644
 --- a/crates/padu-core/src/git_commit.rs

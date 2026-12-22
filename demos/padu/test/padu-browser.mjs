@@ -55,14 +55,14 @@ for (const browser of browsers) for (const path of process.env.DOLLY_PADU_PATH?.
   pageOrigin = server.origin;
   requests = [];
   const { page, submit, text } = await open({ viewport: { width: 1280, height: 860 },
-    ...await workbench(["aretha", "gpu", "clipboard", "touch", "threads", "html"], ["cher-build", "padu"], { files: { "/tmp/models.json": models } }),
+    ...await workbench(["aretha", "gpu", "clipboard", "touch", "threads", "html"], ["cher-build", "padu"], { files: { "/home/dolly/models.json": models,
+      "/home/dolly/settings.json": JSON.stringify({ defaultProvider: "scripted", defaultModel: "scripted" }) } }),
     policy: { rules: [{ origin: llm, path: "/v1/chat/completions", methods: ["POST"] }] } });
-  const ended = submit("cp /tmp/models.json ~/.pi/agent/models.json && " +
-    `sed -i '1a "defaultProvider": "scripted", "defaultModel": "scripted",' ~/.pi/agent/settings.json && ` +
+  const ended = submit("cp ~/models.json ~/settings.json ~/.pi/agent/ && " +
     "mkdir -p /tmp/proj && cd /tmp/proj && git init -q && " +
-    "export DOLLY_WINDOWS=/dev/win; HOME=/tmp/cher-home cher > /tmp/cher.out 2>&1 & cher=$!; sleep 1; cd /tmp/proj && " +
-    `(while :; do cat /proc/memory > /tmp/memory.new; mv /tmp/memory.new /tmp/memory.out; sleep 2; done) & meter=$!; ` +
-    `${app(1)}; ${app(2)}; kill $cher $meter; wait; tail -5 /tmp/app1.out /tmp/app2.out`);
+    "export DOLLY_WINDOWS=/dev/win; HOME=/tmp/cher-home cher > /tmp/cher.out 2>&1 & cher=$!; sleep 1; cd /tmp/proj; " +
+    `${process.env.BEFORE ?? "true"}; ${app(1)}; ${app(2)}; kill $cher; sleep 1; tail -5 /tmp/app1.out /tmp/app2.out; ` +
+    "echo \"TERMINAL $(cat pty.txt)\"; echo \"TOOL $(cat made.txt)\"");
   let over = false;
   ended.then(() => { over = true; }, () => { over = true; });
   const shot = step => page.screenshot({ path: `${evidence}${name}-${step}.png` });
@@ -72,7 +72,7 @@ for (const browser of browsers) for (const path of process.env.DOLLY_PADU_PATH?.
       if (value) return value;
       if (over || Date.now() > deadline) {
         await shot("failed");
-        assert.fail(`${what}, not after ${seconds} s${over ? " (the session ended)" : ""}: ${JSON.stringify(requests)}\n${await text()}`);
+        assert.fail(`${what}, not after ${seconds} s${over ? " (the session ended)" : ""}: ${JSON.stringify(requests)}`);
       }
     }
   };
@@ -81,7 +81,8 @@ for (const browser of browsers) for (const path of process.env.DOLLY_PADU_PATH?.
   const frames = () => page.evaluate(adapter => adapter ? __dolly.gpu.stats?.frames ?? 0
     : Number(document.documentElement.dataset.frameSequence ?? 0), adapter);
   const settled = async () => {
-    for (let last = -1, now; (now = await frames()) !== last; last = now) await sleep(700);
+    // A caret blinks for ever: five seconds at most.
+    for (let last = -1, now, tries = 0; (now = await frames()) !== last && tries < 7; last = now, tries++) await sleep(700);
   };
   const [width, height] = await until("cher's screen", 180, () => page.evaluate(adapter => {
     const canvas = document.querySelector(adapter ? "#gpu-display" : "#display");
@@ -118,12 +119,20 @@ for (const browser of browsers) for (const path of process.env.DOLLY_PADU_PATH?.
   await press("Enter");
   await settled();
   await shot("5-terminal");
-  // Memory and threads while it is up, for the report.
-  const memory = await page.evaluate(() => ({ threads: __dolly.threads?.active ?? null, workers: __dolly.threads?.count ?? null }));
-  // cher's close is the title bar's last control, 28 wide.
-  const close = async () => page.mouse.click(...await at(width - 14, 36));
+  // cher's frame: 40 pixels in from the corner, a title bar of 24 whose last control, 28 wide, closes.
+  const close = async () => page.mouse.click(...await at(1147, 51));
   await close();
   if (process.env.PROBE) return void await (await import(process.env.PROBE)).default({ page, submit, text, until, shot, sleep, ended, adapter, name,
-    evidence, answer, press, settled, at, close, width, height, memory, requests: () => requests });
+    evidence, answer, press, settled, at, close, width, height, requests: () => requests });
+  // The second start: no tour, the project and its task there.
+  await sleep(12_000);
+  await settled();
+  await shot("6-again");
+  await close();
+  await Promise.race([ended, sleep(60_000).then(() => assert.fail("the session did not end"))]);
+  const said = await text();
+  console.log(`${name}:\n${said}`);
+  for (const expected of ["APP1 0", "NONE-LEFT1", "APP2 0", "NONE-LEFT2", "TERMINAL 42", "TOOL /tmp/proj"]) assert.ok(said.includes(expected), expected);
+  assert.equal(requests.length, 2, "one request for the tool call, one for the answer");
 });
 provider.close();
