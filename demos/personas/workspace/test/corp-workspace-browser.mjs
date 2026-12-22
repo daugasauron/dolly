@@ -164,7 +164,7 @@ try {
       });
       const page = await context.newPage();
       // First what an admitted request looks like: a page that asks the recorder is seen at both places.
-      await page.goto(`${outside}/control`).catch(() => {});
+      await page.evaluate(url => fetch(url, { mode: "no-cors" }).catch(() => {}), `${outside}/control`);
       assert.ok(received.length > 0 && origins.has(outside), "a request out would not be seen");
       received.length = 0;
       origins.clear();

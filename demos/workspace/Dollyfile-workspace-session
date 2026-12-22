@@ -30,7 +30,7 @@ INSTALL /Dollyfile-git 8ec72ba5487c2f3a54fba67eb3cf5bd3942aa41f01f8298811d0829c0
 INSTALL /Dollyfile-git-http 09c1e754102d3929e6181910dc5a8feafd3bbc6425bf7ac31944e9f3892a0728
 INSTALL /Dollyfile-curl 1c90679bfec7f716ed73737cadd589291f51990718d2736c1203500fccbffc07
 INSTALL /demos/pi/Dollyfile-pi-dolly 855323ec919cd51c4d7967c8246b0d4f628fc2c08cd79d95f727063c5fc5e451
-INSTALL /demos/pi-gpui/Dollyfile-pi-gpui eef5cf33667e47b4e6232516f09b5c76c9d3a4b83805e92f119e3b72564f359f
+INSTALL /demos/pi-gpui/Dollyfile-pi-gpui 1fa52d35c85b17d0b82b813042df510cc2b5ef68cccdb55c9cee4dfee9893d64
 
 SOURCE /dist/static/workspace/programs.js f7826bdf2b6bbaa97726022f603fff069f3b78f52af5f93c654376363c3814c7 /home/dolly/.pi/agent/extensions/programs.js
 SOURCE /dist/static/workspace/programs-skill.md e1656f5e1036201aa0b87b4313ea6a807a7efae3185008c26b439d8159713abd /home/dolly/.pi/agent/skills/programs/SKILL.md

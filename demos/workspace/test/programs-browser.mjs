@@ -16,8 +16,8 @@ const model = await scriptedModel([
     ["write", { path: "/workspace/my note.txt", content: "bread\n" }],
     ["find_program", { query: "text editor" }],
     ["open_program", { name: "mousepad", file: "my note.txt" }],
-    results => ["look_at_window", { id: id(results) }],
-    results => ["use_window", { id: id(results), steps: [{ text: "milk (2), it's \"fresh\"\n" }, { key: "C-s" }] }]] },
+    results => ["look_at_window", { id: id(results), program: "Mousepad" }],
+    results => ["use_window", { id: id(results), program: "Mousepad", steps: [{ text: "milk (2), it's \"fresh\"\n" }, { key: "C-s" }] }]] },
   { says: "close it", answer: "Closed.", calls: [["windows", { action: "list" }],
     results => ["windows", { action: "close", id: results[0].match(/^(\d+): Mousepad/m)[1] }]] },
 ]);
