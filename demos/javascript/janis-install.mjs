@@ -10,6 +10,10 @@ import { basename, dirname, resolve } from "node:path";
 
 const publicRegistry = "https://registry.npmjs.org";
 const usage = `usage: janis-install [--prefix DIR] [--integrity SRI] [--registry URL|COPY] NAME[@VERSION]...
+       janis-install
+Without a NAME, installs what package.json here asks for into ./node_modules,
+the versions of package-lock.json where there is one, with their commands in
+./node_modules/.bin.
 Installs each npm package and the packages it depends on into DIR, a
 node_modules directory (default /usr/lib/node_modules), and writes
 /usr/bin/COMMAND, which runs janis on the file, for each command a named
@@ -24,7 +28,7 @@ registry, @SCOPE:registry and a registry's //HOST/PATH/:_authToken, :_auth or
 COPY/NAME/metadata.json, the abbreviated metadata of the versions copied, and
 the tarballs at COPY/NAME/-/FILE, where their URLs put them.
 Lifecycle scripts are not run; packages that compile a native addon, and
-git, file, URL and alias specs, are refused.`;
+git, file, URL and workspace specs, are refused.`;
 
 // A failure janis-install explains: printed without a stack; status 2 is a usage error.
 class Refusal extends Error {}
@@ -122,6 +126,11 @@ function refuseSource(name, wanted) {
       : wanted.startsWith("npm:") ? "an alias" : wanted.startsWith("workspace:") ? "a workspace" : null;
   if (kind) refuse(`${name ? `${name}@` : ""}${wanted} is ${kind}; janis-install installs only from the npm registry`);
 }
+// A dependency under another name, "NAME": "npm:SOURCE@RANGE", is placed as NAME and fetched as SOURCE.
+function dependency(name, text) {
+  const [, source = name, wanted = text] = /^npm:(@?[^@]+)(?:@(.+))?$/.exec(text) ?? [];
+  return { name, source, wanted: wanted === text && source !== name ? "*" : wanted };
+}
 const namePattern = /^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$/;
 function parseSpec(text) {
   refuseSource("", text);
@@ -129,7 +138,7 @@ function parseSpec(text) {
   const [name, wanted] = separator === -1 ? [text, "latest"] : [text.slice(0, separator), text.slice(separator + 1)];
   refuseSource(name, wanted);
   if (!namePattern.test(name)) refuse(`${text}: not an npm package name`);
-  return { name, wanted };
+  return { name, source: name, wanted };
 }
 
 // npm's os and cpu fields: names to match, or names to exclude after "!".
@@ -324,13 +333,13 @@ function dependencies(node) {
   const { dependencies = {}, optionalDependencies = {}, peerDependencies = {}, peerDependenciesMeta = {} } = node.manifest;
   const peers = Object.entries(peerDependencies).filter(([name]) => !peerDependenciesMeta[name]?.optional);
   return [...Object.entries({ ...dependencies, ...Object.fromEntries(peers) }).filter(([name]) => !Object.hasOwn(optionalDependencies, name))
-    .map(([name, wanted]) => ({ name, wanted, optional: node.optional })),
-  ...Object.entries(optionalDependencies).map(([name, wanted]) => ({ name, wanted, optional: true }))]
+    .map(([name, wanted]) => ({ ...dependency(name, wanted), optional: node.optional })),
+  ...Object.entries(optionalDependencies).map(([name, wanted]) => ({ ...dependency(name, wanted), optional: true }))]
     .map(item => ({ ...item, dependent: node }));
 }
 // Resolves the tree breadth first, so a package's nearer dependencies are placed before its farther ones.
 async function resolveTree(requests, staging) {
-  let level = requests.map(request => ({ ...request, dependent: root, named: true, optional: false }));
+  let level = requests.map(request => ({ ...request, dependent: root }));
   while (level.length) {
     const wanted = level.filter(item => {
       if (!item.named) refuseSource(item.name, item.wanted);
@@ -339,7 +348,7 @@ async function resolveTree(requests, staging) {
     });
     const chosen = await Promise.all(wanted.map(async item => {
       if (item.integrity) return { item, manifest: null };
-      try { return { item, manifest: pick(item.name, item.wanted, await packument(item.name)) }; }
+      try { return { item, manifest: pick(item.source, item.wanted, await packument(item.source)) }; }
       catch (error) { if (error instanceof Refusal && item.optional) return { item, error }; throw error; }
     }));
     level = [];
@@ -347,7 +356,7 @@ async function resolveTree(requests, staging) {
       const label = `${item.name}@${item.wanted}`, mismatch = manifest && platformMismatch(manifest);
       if (error || mismatch) {
         if (!item.optional) refuse(`${label}: ${mismatch}`);
-        notes.push(`skipped optional ${label} (for ${item.dependent.name}): ${mismatch ?? error.message}`);
+        notes.push(`skipped optional ${label} (for ${item.dependent.name ?? "this project"}): ${mismatch ?? error.message}`);
         continue;
       }
       const version = manifest?.version ?? item.wanted, found = lookup(item.dependent, item.name);
@@ -360,7 +369,7 @@ async function resolveTree(requests, staging) {
         node.tarball = `${registryOf(item.name)}/${item.name}/-/${basename(item.name)}-${version}.tgz`;
         await stage(node, staging);
       } else {
-        Object.assign(node, { manifest, tarball: copy === null ? tarballUrl(item.name, manifest.dist.tarball) : manifest.dist.tarball,
+        Object.assign(node, { manifest, tarball: copy === null ? tarballUrl(item.source, manifest.dist.tarball) : manifest.dist.tarball,
           integrity: manifest.dist.integrity ?? `sha1-${Buffer.from(manifest.dist.shasum, "hex").toString("base64")}` });
       }
       level.push(...dependencies(node));
@@ -378,14 +387,47 @@ async function each(items, limit, work) {
   if (failure) throw failure;
 }
 const launcherMark = "# Written by janis-install";
-function launchers(node) {
+const launcher = (node, target) => `#!/bin/slop\n${launcherMark} for ${node.name}@${node.version}.\njanis '${target}' "$@"\n`;
+function launchers(node, folder) {
   const { bin = {} } = node.manifest;
   const commands = typeof bin === "string" ? { [basename(node.name)]: bin } : bin;
   return Object.entries(commands).map(([command, file]) => {
     const target = resolve(node.path, file);
     if (!/^[A-Za-z0-9._-]+$/.test(command) || !target.startsWith(`${node.path}/`)) refuse(`${node.name}: command ${command} (${file}) is not a file of the package`);
-    return { path: `/usr/bin/${command}`, text: `#!/bin/slop\n${launcherMark} for ${node.name}@${node.version}.\njanis '${target}' "$@"\n` };
+    return { path: `${folder}/${command}`, text: launcher(node, target) };
   });
+}
+
+// Places what a lock file says, each package where it says; what is there already in that version stays.
+function placeLocked(lock) {
+  if (!lock.packages) refuse("package-lock.json is older than npm 7's: write it again with npm install --package-lock-only");
+  const paths = Object.keys(lock.packages).filter(path => path.includes("node_modules/")).sort((left, right) => left.length - right.length);
+  const replaced = [];
+  for (const path of paths) {
+    const entry = lock.packages[path], name = entry.name ?? path.slice(path.lastIndexOf("node_modules/") + 13), optional = !!(entry.optional || entry.devOptional);
+    const label = `${name}@${entry.version}`, mismatch = platformMismatch(entry);
+    if (entry.link) refuse(`${path} is a workspace of this project: janis-install does not link workspaces`);
+    if (entry.inBundle || replaced.some(outer => outer.skipped && path.startsWith(`${outer.path}/`))) continue;
+    if (mismatch && !optional) refuse(`${label}: ${mismatch}`);
+    if (mismatch) {
+      notes.push(`skipped optional ${label}: ${mismatch}`);
+      replaced.push({ path, skipped: true });
+      continue;
+    }
+    const manifest = `${path}/package.json`;
+    if (existsSync(manifest) && !replaced.some(outer => path.startsWith(`${outer.path}/`)) &&
+        JSON.parse(readFileSync(manifest, "utf8")).version === entry.version) continue;
+    if (entry.resolved && !/^https?:/.test(entry.resolved)) refuseSource(name, entry.resolved);
+    replaced.push({ path });
+    placed.push({ name, version: entry.version, optional, path: resolve(path), depth: path.split("node_modules/").length - 1,
+      parent: root, children: new Map(), integrity: entry.integrity ?? "",
+      tarball: entry.resolved ? tarballUrl(name, entry.resolved) : `${registryOf(name)}/${name}/-/${basename(name)}-${entry.version}.tgz` });
+  }
+}
+// What package.json asks for, as requests of the project's own.
+function projectRequests({ dependencies = {}, devDependencies = {}, optionalDependencies = {} }) {
+  const all = Object.entries({ ...devDependencies, ...dependencies, ...optionalDependencies });
+  return all.map(([name, wanted]) => ({ ...dependency(name, wanted || "*"), optional: Object.hasOwn(optionalDependencies, name) }));
 }
 
 async function main(args) {
@@ -404,7 +446,9 @@ async function main(args) {
     } else if (arg.startsWith("-")) refuse(`unknown option ${arg}`, 2);
     else requests.push(parseSpec(arg));
   }
-  if (!requests.length) refuse(`name a package to install\n${usage}`, 2);
+  const project = !requests.length && args.length === 0 && existsSync("package.json") ? JSON.parse(readFileSync("package.json", "utf8")) : null;
+  if (project) prefix = resolve("node_modules");
+  else if (!requests.length) refuse(`name a package to install, or run it beside a package.json\n${usage}`, 2);
   if (basename(prefix) !== "node_modules") refuse(`--prefix ${prefix}: name a node_modules directory, where Janis looks for packages`);
   if (integrity !== null) {
     if (requests.length !== 1 || !parseVersion(requests[0].wanted)) refuse("--integrity pins exactly one NAME@VERSION", 2);
@@ -413,7 +457,8 @@ async function main(args) {
   const started = performance.now(), staging = mkdtempSync("/tmp/janis-install-");
   try {
     readInstalled();
-    await resolveTree(requests, staging);
+    if (project && existsSync("package-lock.json")) placeLocked(JSON.parse(readFileSync("package-lock.json", "utf8")));
+    else await resolveTree(project ? projectRequests(project) : requests.map(request => ({ ...request, named: true, optional: false })), staging);
     await each(placed.filter(node => !node.staged), 6, node => stage(node, staging));
     // An optional package refused after unpacking leaves with what was placed inside it.
     for (const refused of placed.filter(node => node.refused)) {
@@ -421,7 +466,8 @@ async function main(args) {
       refused.parent.children.delete(refused.name);
       placed.splice(0, placed.length, ...placed.filter(node => node !== refused && !node.path.startsWith(`${refused.path}/`)));
     }
-    const written = placed.filter(node => node.named).flatMap(launchers);
+    const written = project ? placed.filter(node => node.depth === 1).flatMap(node => launchers(node, `${prefix}/.bin`))
+      : placed.filter(node => node.named).flatMap(node => launchers(node, "/usr/bin"));
     for (const { path } of written) {
       if (existsSync(path) && !readFileSync(path, "utf8").includes(launcherMark)) refuse(`${path} exists and janis-install did not write it`);
     }
@@ -430,6 +476,7 @@ async function main(args) {
       mkdirSync(dirname(node.path), { recursive: true });
       renameSync(node.staged, node.path);
     }
+    if (project && written.length) mkdirSync(`${prefix}/.bin`, { recursive: true });
     for (const { path, text } of written) writeFileSync(path, text);
     for (const node of placed) {
       const scripts = Object.entries(node.manifest.scripts ?? {}).filter(([name]) => /^(pre|post)?install$/.test(name));
@@ -440,7 +487,8 @@ async function main(args) {
       console.log(`janis-install: added ${placed.length} package${placed.length === 1 ? "" : "s"} (${fetched} bytes fetched) to ${prefix} in ` +
         `${((performance.now() - started) / 1000).toFixed(1)} s`);
     }
-    for (const { path } of written) console.log(`janis-install: ${path}`);
+    if (project && !placed.length) console.log(`janis-install: ${prefix} has what the project asks for`);
+    if (!project) for (const { path } of written) console.log(`janis-install: ${path}`);
     return 0;
   } finally {
     rmSync(staging, { recursive: true, force: true });

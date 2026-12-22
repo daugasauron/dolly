@@ -3,12 +3,12 @@
 // names registry.npmjs.org for the tarballs, and a second one for a scope with a login.
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { npmRegistry } from "./fixtures/npm-registry.mjs";
+import { integrities, npmRegistry, registry } from "./fixtures/npm-registry.mjs";
 
 const script = new URL("../janis-install.mjs", import.meta.url).pathname;
 const login = `Basic ${Buffer.from("ci:pass:word").toString("base64")}`;
@@ -25,7 +25,7 @@ async function company(use) {
   const folder = mkdtempSync(join(tmpdir(), "janis-install-test-")), host = `127.0.0.1:${server.address().port}`;
   const install = (npmrc, args, environment = {}) => {
     writeFileSync(join(folder, ".npmrc"), npmrc);
-    return new Promise(resolve => execFile(process.execPath, [script, "--prefix", join(folder, "node_modules"), ...args],
+    return new Promise(resolve => execFile(process.execPath, [script, ...args.length ? ["--prefix", join(folder, "node_modules")] : [], ...args],
       { cwd: folder, env: { PATH: process.env.PATH, HOME: join(folder, "home"), ...environment } },
       (error, stdout, stderr) => resolve({ status: error?.code ?? 0, output: stdout + stderr })));
   };
@@ -66,4 +66,40 @@ test("a missing, wrong or unset token is named, and a token goes to its own path
   assert.deepEqual(credentials, [["/api/npm/all/dolly-left", undefined]]);
   assert.match((await install(`${registry}\n//${host}/api/npm/all/:_authToken=old`, ["dolly-left"])).output, /refused the token/);
   assert.match((await install(`${registry}\n//${host}/api/npm/all/:_authToken=\${NPM_TOKEN}`, ["dolly-left"])).output, /NPM_TOKEN is not set/);
+}));
+
+const asks = { dependencies: { "dolly-left": "^1.0.0" }, devDependencies: { "dolly-hello": "~1.1.0" }, optionalDependencies: { "dolly-darwin": "1.0.0" } };
+const settings = host => `registry=http://${host}/api/npm/all\n//${host}/api/npm/all/:_authToken=secret`;
+
+test("beside a package.json, what it asks for is installed, its commands in .bin", () => company(async ({ host, folder, install, credentials }) => {
+  writeFileSync(join(folder, "package.json"), JSON.stringify(asks));
+  const { status, output } = await install(settings(host), []);
+  assert.equal(status, 0, output);
+  assert.equal(version(folder, "dolly-hello"), "1.1.0");
+  assert.match(output, /skipped optional dolly-darwin@1.0.0 \(for this project\)/);
+  assert.match(readFileSync(join(folder, "node_modules/.bin/dolly-hello"), "utf8"), /node_modules\/dolly-hello\/bin\/hello.js/);
+  const before = credentials.filter(([url]) => url.endsWith(".tgz")).length;
+  assert.equal((await install(settings(host), [])).status, 0);
+  assert.equal(credentials.filter(([url]) => url.endsWith(".tgz")).length, before);
+}));
+
+test("a lock file's versions are placed where it says, without metadata", () => company(async ({ host, folder, install, credentials }) => {
+  const entry = (name, chosen, extra) => ({ version: chosen, integrity: integrities[`${name}@${chosen}`],
+    resolved: `${registry}/${name}/-/${name.split("/").at(-1)}-${chosen}.tgz`, ...extra });
+  const packages = { "": asks, "node_modules/@dolly/shared": entry("@dolly/shared", "2.0.0"), "node_modules/dolly-left": entry("dolly-left", "1.0.0"),
+    "node_modules/dolly-left/node_modules/@dolly/shared": entry("@dolly/shared", "1.0.0"),
+    "node_modules/dolly-darwin": entry("dolly-darwin", "1.0.0", { optional: true, os: ["darwin"] }) };
+  writeFileSync(join(folder, "package.json"), JSON.stringify(asks));
+  writeFileSync(join(folder, "package-lock.json"), JSON.stringify({ lockfileVersion: 3, packages }));
+  const { status, output } = await install(settings(host), []);
+  assert.equal(status, 0, output);
+  assert.equal(version(folder, "@dolly/shared"), "2.0.0");
+  assert.equal(version(folder, "dolly-left/node_modules/@dolly/shared"), "1.0.0");
+  assert.ok(!existsSync(join(folder, "node_modules/dolly-darwin")));
+  assert.ok(credentials.length === 3 && credentials.every(([url]) => url.endsWith(".tgz")));
+  // A package that changed is replaced with what is inside it; the rest is left.
+  writeFileSync(join(folder, "node_modules/dolly-left/package.json"), '{"version":"0.9.0"}');
+  assert.equal((await install(settings(host), [])).status, 0);
+  assert.equal(credentials.length, 5);
+  assert.equal(version(folder, "dolly-left/node_modules/@dolly/shared"), "1.0.0");
 }));

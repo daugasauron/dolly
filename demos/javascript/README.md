@@ -84,8 +84,12 @@ the npm registry what `npm install --global --ignore-scripts` does
 - An optional package for another `os` or `cpu` (Janis's are `wasm` and
   `wasm64`) is skipped and a required one refused. Lifecycle scripts are
   named and not run. A package with `binding.gyp`, a native addon to compile,
-  is refused, or skipped when optional. Git, file, URL, alias and workspace
-  specs are refused.
+  is refused, or skipped when optional. Git, file, URL and workspace
+  specs are refused, and an alias as a named package.
+- Beside a `package.json` and without a name it installs what the project asks
+  for into `./node_modules`, as `npm ci --ignore-scripts` does from
+  `package-lock.json` when there is one, and writes `node_modules/.bin`:
+  `node_modules/.bin/tsc`. It writes no lock file and links no workspaces.
 - A company's registry is npm's own setting: `registry`, `@SCOPE:registry` and
   `//HOST/PATH/:_authToken` (or `:_auth`, or `:username` with `:_password`) in
   `./.npmrc`, `~/.npmrc` or `/etc/npmrc`, `${NAME}` read from the environment;
