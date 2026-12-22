@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { browserTest } from "../../../test/browser.mjs";
 import { firstFrame, seconds, shell, until } from "../../landing/test/landing.mjs";
-import { agentReady, ask, scriptedModel, windowNamed, windows, workspaceWith } from "./workspace.mjs";
+import { agentReady, ask, clickField, scriptedModel, windowNamed, windows, workspaceWith } from "./workspace.mjs";
 
 const id = results => results.join("\n").match(/open, window (\d+)/)[1];
 const model = await scriptedModel([
@@ -47,7 +47,7 @@ await browserTest("the workspace's agent opens programs", { image: "workspace", 
   if (shots) pictures.forEach((url, index) => writeFileSync(`${shots}/${name}-look-${index}.png`, Buffer.from(url.split(",")[1], "base64")));
   await shot("beside");
   assert.equal((await shell(page, "cat '/workspace/my note.txt'")).output, "milk (2), it's \"fresh\"\nbread\n");
-  await page.mouse.click(200, 400);
+  await clickField(page);
   await ask(page, model, "close it");
   await until("the agent alone and whole", async () => {
     const open = await windows(page);

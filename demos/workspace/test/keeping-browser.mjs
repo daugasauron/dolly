@@ -35,7 +35,7 @@ for (const browser of browsers) await demoTest("the workspace kept and opened ag
   await agentReady(page);
   await ask(page, model, "What is the weather?");
   await until("the control's answer", async () => (await agentText(page)).includes("CONTROLANSWER"));
-  await page.keyboard.type("/new\n", { delay: 20 });
+  await page.keyboard.press("Control+n");
   await until("a new conversation", async () => !(await agentText(page)).includes("CONTROLANSWER"));
   await ask(page, model, "Write the release plan");
   await until("the plan's answer", async () => (await agentText(page)).includes("PLANANSWER"));

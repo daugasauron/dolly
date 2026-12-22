@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { browserTest } from "../../../test/browser.mjs";
 import { firstFrame, mebibytes, seconds, shell, until } from "../../landing/test/landing.mjs";
-import { agentReady, ask, scriptedModel, windows, workspaceWith } from "./workspace.mjs";
+import { agentReady, ask, clickField, scriptedModel, windows, workspaceWith } from "./workspace.mjs";
 
 const stream = "BT /F1 24 Tf 40 120 Td (Quote for Corp: 1,200.00) Tj ET";
 const pdf = `%PDF-1.4
@@ -82,7 +82,7 @@ await browserTest("the workspace's programs", { image: "workspace", timeout: 1_8
       console.log(`${browser} ${name}: FAILED ${error.message}\n${(await shell(page, `tail -n 5 /tmp/cher/log/${name}; cherctl list`)).output}`);
       for (const window of (await windows(page)).filter(window => window.name !== "Agent")) await shell(page, `cherctl close ${window.id}`);
     }
-    await page.mouse.click(300, 400);
+    await clickField(page);
   }
   model.close();
   assert.deepEqual(failures, []);

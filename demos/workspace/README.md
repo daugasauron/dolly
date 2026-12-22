@@ -1,7 +1,7 @@
 # Workspace
 
 A coding agent for people who do not live in a terminal: [cher](../cher/README.md) opens with the
-agent's window and nothing else. The agent finds a program among amy's packages, installs it and
+agent's window ([Pi GPUI](../pi-gpui/README.md)) and nothing else. The agent finds a program among amy's packages, installs it and
 opens it beside itself, in a window the person sees and uses.
 
 ## Images

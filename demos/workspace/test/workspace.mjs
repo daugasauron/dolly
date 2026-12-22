@@ -2,7 +2,8 @@
 // against it as a company's recipe would have it (its model, its HTTP rows), and what cher shows.
 import { createServer } from "node:http";
 import { composed } from "../../../test/browser.mjs";
-import { frameBox, shell, until } from "../../landing/test/landing.mjs";
+import { delay } from "../../browser.mjs";
+import { frameBox, share, shell, until } from "../../landing/test/landing.mjs";
 
 const textOf = ({ content }) => typeof content === "string" ? content : (content ?? []).map(part => part.text ?? "").join("");
 export const cors = (request, origin) => ({ "access-control-allow-origin": origin, vary: "origin", "access-control-allow-methods": "GET, POST",
@@ -70,31 +71,46 @@ export async function ask(page, model, message, timeout = 300_000) {
   await page.keyboard.type(message, { delay: 5 });
   await page.keyboard.press("Enter");
   await until(`the answer to "${message}"`, () => model.turns.length >= turns + (script.calls?.length ?? 0) + 1, timeout)
-    .catch(async error => { throw new Error(`${error.message}: ${model.turns.length - turns} requests, the results ` +
-      `${JSON.stringify(model.turns.at(-1)?.results)}; the agent's window says:\n${await agentText(page)}`); });
+    .catch(error => { throw new Error(`${error.message}: ${model.turns.length - turns} requests, the results ` +
+      `${JSON.stringify(model.turns.at(-1)?.results)}`); });
   return model.turns.at(-1).results;
 }
 
-// The text on the agent's window, as a person copies it: dragged over from corner to corner (Shift
-// keeps the drag from a program that asked for the mouse), read from Dolly's clipboard. This is the
-// stand-in's, Pi in cher's terminal.
-export async function agentText(page) {
+// The agent's message field clicked, as a person does who comes back to it from another window.
+export async function clickField(page) {
   const { x, y, width, height } = await windowNamed(page, "Agent"), box = await frameBox(page);
-  const point = (left, top) => [box.x + (x + left) * box.scale, box.y + (y + top) * box.scale];
-  await shell(page, "printf '' > /dev/clip");
-  await page.keyboard.down("Shift");
-  await page.mouse.move(...point(4, 4));
-  await page.mouse.down();
-  await page.mouse.move(...point(width / 2, height / 2), { steps: 4 });
-  await page.mouse.move(...point(width - 6, height - 6), { steps: 4 });
-  await page.mouse.up();
-  await page.keyboard.up("Shift");
-  return (await shell(page, "cat /dev/clip")).output;
+  await page.mouse.click(box.x + (x + width / 2) * box.scale, box.y + (y + height - 80) * box.scale);
 }
 
-// The agent's window with Pi reading the keys: its field shows the model's name.
+// The text at the end of the agent's conversation, as a person copies it: each line above the message
+// field dragged over, from the lowest up, Ctrl+C, and Dolly's clipboard read; the lines from top to bottom.
+export async function agentText(page, lines = 10) {
+  const { x, y, width, height } = await windowNamed(page, "Agent"), box = await frameBox(page);
+  const point = (left, top) => [box.x + (x + left) * box.scale, box.y + (y + top) * box.scale];
+  // The conversation is a column in the window's middle, 820 pixels at most; the field below it takes 130.
+  const left = Math.max(24, (width - 820) / 2 + 24), right = width - left, said = [];
+  for (let line = 0; line < lines; line++) {
+    const top = height - 140 - line * 20;
+    if (top < 80) break;
+    await shell(page, "printf '' > /dev/clip");
+    await page.mouse.move(...point(left, top));
+    await page.mouse.down();
+    await page.mouse.move(...point(left + 60, top), { steps: 2 });
+    await page.mouse.move(...point(right, top), { steps: 3 });
+    await page.mouse.up();
+    await page.keyboard.press("Control+c");
+    await delay(150);
+    const { output } = await shell(page, "cat /dev/clip");
+    if (output && output !== said[0]) said.unshift(output);
+  }
+  await clickField(page);
+  return said.join("\n");
+}
+
+// The agent's window with its message field ready: its border is the accent's while it has the keys.
 export async function agentReady(page) {
-  let text = "";
-  return until("the agent ready", async () => (text = await agentText(page)).includes("scripted") && text, 90_000)
-    .catch(error => { throw new Error(`${error.message}; its window says:\n${text}`); });
+  await windowNamed(page, "Agent");
+  const { frame } = await frameBox(page);
+  const low = { x: 0, y: Math.round(frame.height * 0.7), width: frame.width, height: Math.round(frame.height * 0.28) };
+  await until("the agent's message field ready", async () => await share(page, low, [0x7e, 0x71, 0x3b]) * low.width * low.height > 300, 120_000);
 }
