@@ -76,3 +76,10 @@ which libc/musl/src/dolly/descriptors.c:229 does not map (confirmed in the sourc
 its running build shows whether that was it. libc's own fix waits for the next libc batch: task
 libc-poll-rdnorm, on Padu's branch. Memory: Padu 291 MB and its daemon 283 MB by /proc/memory. Not tried: the
 GPU path, Firefox's window, copy and paste, `amy install padu`.
+
+Pi GPUI, 16:07: the ten runs on ff420110c's image were stopped after six passes in Chrome and six in Firefox
+(CPU path, load 15 to 35; median frame 14 to 24 ms, 95% under 26 to 69), the seventh of each cut short, for a
+real fault: the app gave Pi 10 s to answer `pi --version`, and on a loaded machine Pi takes longer, so the message
+field never came. The workspace met it twice, Pi GPUI once in Firefox. Fixed in the source (the version read from
+Pi's package file, no limit on the start, "Starting pi..." shown meanwhile); the image is building, and the ten
+runs start over on it.
