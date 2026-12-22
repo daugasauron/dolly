@@ -51,3 +51,11 @@ Counted by a script over the recipes' FROM and INSTALL rows, from the merge base
   `fullscreen ID`, so that two windows are placed without focusing them in turn.
 - GridCraft, WordCraft, DeckCraft and PhotoCraft need WebGPU. Without it the agent opens a copy to read.
 - "No GPU" lies over Send for about 9 s, its link where Send's lower half is (1200x780).
+
+## State, 22 December, 17:35
+- Built and passing in Chrome and Firefox: programs, tour (9 programs), keeping, first-click (no WebGPU, 1200x780),
+  phone (by finger), the persona corp-workspace from npm packages with its hostile repository, the landing on
+  cher-apps with all its tests, landing-gpu on :155.
+- Tens at load 21 to 42: first-click 20 of 20. The others run on the image of a4fd36a24.
+- The shipped page, 5 loads each at load 25 to 28: the field after 3 s (Firefox up to 5.5), Pi ready after 5 to 12 s.
+- Not shown: a real model's behaviour (all models are scripted), a real phone, signing in with a real account.
