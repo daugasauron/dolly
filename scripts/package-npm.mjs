@@ -97,13 +97,18 @@ for (const name of runtimeModules) {
 // The contracts the runtime reads (process-supervisor.mjs, host/dso/dso.mjs); a
 // device module's travel in its own package. coi-serviceworker.js isolates a site
 // dolly-build writes where the host sends no isolation headers.
-const runtimeFiles = [...await closure(runtimeEntries), "dist/dolly.wasm", "dist/dolly-process-worker.mjs", "dist/dolly-runtime-worker.mjs",
+// The documents travel with it, for a project's agent to read offline; a README is one of them at
+// a package's root, its links pointed at DOCS.
+const documents = (await readdir(resolve(projectDir, "docs"))).filter(file => file.endsWith(".md")).map(file => `docs/${file}`);
+const documentAsReadme = async (name, docs) => (await readFile(resolve(projectDir, `docs/${name}.md`), "utf8"))
+  .replaceAll("](../", "](").replace(/\]\((?=[\w-]+\.md[)#])/g, `](${docs}`);
+const runtimeFiles = [...await closure(runtimeEntries), ...documents, "dist/dolly.wasm", "dist/dolly-process-worker.mjs", "dist/dolly-runtime-worker.mjs",
   "dist/dolly-process-dso.mjs", "dist/dolly-process-stack.mjs", "LICENSE", "coi-serviceworker.js",
   ...["process-gate", "process", "threads", "dso"].map(name => `dist/dolly-${name}-0.wasm`)];
 await writePackage(join(out, "dolly"), runtimeFiles.map(file => [file, file]), {
   name: `${scope}/dolly`, license: "MIT", exports: { ".": "./page/browser.mjs" },
   description: "Dolly's runtime: a POSIX-like userspace for wasm64 in a browser tab. Run images with boot().",
-}, await readFile(resolve(projectDir, "docs/embedding.md"), "utf8"));
+}, await documentAsReadme("embedding", "docs/"));
 
 for (const name of deviceModules) {
   const { host } = await manifest(name);
@@ -175,7 +180,7 @@ async function writeImageDirectory(image) {
     description: `Dolly's ${image} ${record.role}: ${plainText(description)}`,
   }, bootable
     ? `# ${scope}/${name}\n\nDolly's \`${image}\` image, for ${scope}/dolly's \`boot()\`. ${description}\nIt depends on the runtime alone: install it with the runtime and the host modules it\ndeclares, all at version ${version}:\n\n\`\`\`sh\nnpm install ${install}\n\`\`\`\n\n\`\`\`js\nimport { boot } from "./node_modules/${scope}/dolly/page/browser.mjs";\nimport { images, image, modules } from "./node_modules/${scope}/${name}/index.mjs";\nawait boot(document.querySelector("#dolly"), { images, image, modules });\n\`\`\`\n\n` +
-      `\`dolly-build\` (${scope}/dolly-build's README, "A recipe on an image") builds a recipe of your own on it, with this row:\n\n` +
+      `\`dolly-build\` (${scope}/dolly-build's README) builds a recipe of your own on it, with this row:\n\n` +
       `\`\`\`text\nFROM ${siteReference(record.dollyfile)} ${record.sha256}\n\`\`\`\n\n${licensed}`
     : `# ${scope}/${name}\n\nDolly's \`${image}\` package, for an image of your own. ${description}\n` +
       `\`npx dolly-build init NAME ${image}\` writes a project whose recipe \`INSTALL\`s it with Pi's packages, and\n` +
@@ -203,13 +208,14 @@ await mkdir(join(out, "dolly-build"), { recursive: true });
 const devicesOf = role => Object.fromEntries(catalog.filter(record => record.role === role && listed.includes(record.image))
   .map(record => [record.image, record.hostRequirements.map(value => value.split("@")[0]).filter(name => deviceModules.includes(name))]));
 await writeFile(join(out, "dolly-build/packages.json"),
-  `${JSON.stringify({ packages: devicesOf("package"), images: devicesOf("application"), pi: piPackages }, null, 1)}\n`);
+  `${JSON.stringify({ packages: devicesOf("package"), images: devicesOf("application"), pi: piPackages,
+    descriptions: Object.fromEntries(Object.keys(devicesOf("package")).sort().map(image => [image, plainText(described.get(image))])) }, null, 1)}\n`);
 await writePackage(join(out, "dolly-build"), [...buildFiles, "LICENSE"].map(file => [file, file]), {
   name: `${scope}/dolly-build`, license: "MIT", bin: { "dolly-build": "scripts/dolly-build.mjs" },
   dependencies: { [`${scope}/dolly`]: version, "playwright-core": devDependencies["playwright-core"],
     ...Object.fromEntries(piPackages.map(needed => [`${scope}/${packageName(needed, "package")}`, version])) },
   description: "Build a Dolly image of your own from installed packages, in a browser, into a static site.",
-}, await readFile(resolve(projectDir, "docs/npm.md"), "utf8"));
+}, await documentAsReadme("npm", "../dolly/docs/"));
 const byName = new Map(packed.map(entry => [entry.name, entry]));
 if (byName.size !== packed.length) throw new Error("two packages have one npm name");
 const order = [];

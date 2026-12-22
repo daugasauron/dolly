@@ -28,7 +28,7 @@ Windows programs. `amy install NAME` adds a package.
 
 ```sh
 npm install @daugasauron/dolly @daugasauron/dolly-image-default   # and its host modules
-npx dolly-build init my-pi git python nvim                        # or: an agent as a static site
+npx dolly-build init my-pi git python nvim --model anthropic      # or: an agent as a static site
 ```
 
 → [Dolly from npm](docs/npm.md)
