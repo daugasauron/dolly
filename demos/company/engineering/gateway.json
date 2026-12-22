@@ -1,0 +1,17 @@
+{
+  "site": "engineering",
+  "port": 9120,
+  "developer": "Ada Lind <ada@corp.example>",
+  "services": [
+    { "at": "/llm/", "to": "http://127.0.0.1:9121/llm/", "bearer": "$LLM_KEY",
+      "allow": ["POST v1/chat/completions"] },
+    { "at": "/git/", "to": "http://127.0.0.1:9121/git/", "basic": ["x-access-token", "$GITHUB_TOKEN"],
+      "allow": ["GET acme/[\\w-]+\\.git/info/refs", "POST acme/[\\w-]+\\.git/git-(upload|receive)-pack"] },
+    { "at": "/github/", "to": "http://127.0.0.1:9121/github/", "bearer": "$GITHUB_TOKEN",
+      "allow": ["GET repos/acme/.+", "POST repos/acme/[\\w-]+/pulls", "POST repos/acme/[\\w-]+/issues/\\d+/comments"] },
+    { "at": "/jira/", "to": "http://127.0.0.1:9121/jira/", "basic": ["$ATLASSIAN_USER", "$ATLASSIAN_TOKEN"],
+      "allow": ["GET rest/api/2/(search/jql|issue/[A-Z]+-\\d+(/transitions)?)", "POST rest/api/2/issue/[A-Z]+-\\d+/(comment|transitions)"] },
+    { "at": "/confluence/", "to": "http://127.0.0.1:9121/confluence/", "basic": ["$ATLASSIAN_USER", "$ATLASSIAN_TOKEN"],
+      "allow": ["GET wiki/rest/api/search", "GET wiki/api/v2/pages/\\d+"] }
+  ]
+}

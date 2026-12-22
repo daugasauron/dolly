@@ -1,0 +1,7 @@
+/* The page: Dolly over it all but a line at the bottom, which saves. The popups' font (Pi's questions) and
+   their form controls' scheme; their colours and the terminal's are theme.json's. */
+body { margin: 0; background: #1c1c1c; color: #b7b1a6; font: 13px/28px ui-monospace, monospace; }
+#dolly { position: fixed; inset: 0 0 30px 0; --dolly-html-font: ui-monospace, monospace; --dolly-html-color-scheme: dark; }
+footer { position: fixed; inset: auto 0 0 0; height: 30px; padding: 0 10px; overflow: hidden; white-space: nowrap; }
+footer button { font: inherit; line-height: 20px; color: #262626; background: #f2d45c; border: 0; padding: 0 12px; cursor: pointer; }
+footer a { color: #f2d45c; }
