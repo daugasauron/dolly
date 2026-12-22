@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.11 (2026-12-22)
+## 0.1.11 (2026-12-23)
 
 - The front page is the system itself: cher with a screen of applications, each fetched when it is
   opened, in windows with a title bar on a PC and one workspace each on a phone, where a swipe moves
