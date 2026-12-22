@@ -19,5 +19,9 @@ and `audio@0`.
   pixel by pixel.
 - FFmpeg here has no SIMD (`--disable-asm`), and no AV1 decoder of its own.
 
+- A broken file ends with what is wrong on standard error and status 1. No more than 256 MB of a file is held
+  undecoded, no picture above 8192 x 4608 is decoded, and a file's name and tags are shown as one line of plain
+  characters: whitney's `title` is a line of a ctl, where a line break would begin another command.
+
 Test: `npm run test:demos -- play` ([`test/`](test/)): a clip of three colours made in the session plays, seeks,
 pauses and ends.

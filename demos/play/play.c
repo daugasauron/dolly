@@ -4,6 +4,7 @@
  * there nor the keys. */
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
+#include <libavutil/avstring.h>
 #include <libavutil/imgutils.h>
 #include <libavutil/opt.h>
 #include <libavutil/time.h>
@@ -33,6 +34,8 @@ enum {
   QUEUED = RATE / 4,        /* given to the browser ahead */
   BLOCK = 1024,
   PACKET_BYTES = 32 << 20,  /* read ahead */
+  MOST_BYTES = 256 << 20,   /* and where one of the streams has had none of it */
+  MOST_PIXELS = 8192 * 4608,
   BAR = 40,
   BAR_MARGIN = 16,
 };
@@ -47,6 +50,8 @@ typedef struct {
   Packet *first, *last;
   AVCodecContext *codec;
   int ended;   /* the decoder has given everything */
+  int dropped; /* nothing of it is read or decoded any more */
+  double next; /* the time of a frame that has none */
 } Track;
 
 static struct {
@@ -67,7 +72,10 @@ static int picture_count, still;  /* still: a cover, one picture for the whole f
 static struct SwsContext *scaler;
 static SwrContext *resampler;
 static float ring[2 * SOUND_FRAMES];
+static AVFrame *sound_like;       /* a frame of the kind the resampler is set for */
 static int64_t decoded, given;    /* sound frames since `origin`, in the ring and to the browser */
+static int sound_begun;
+static int64_t silence, skip;     /* before it begins: to put in, and to leave out */
 static double origin;             /* the file's time of the ring's frame 0 */
 static dolly_audio audio;
 static int audio_open;
@@ -81,7 +89,7 @@ static AVFrame *shown;
 static int32_t image = -1, image_width, image_height;
 static int dirty, seek_drag;
 static double bar_until;
-static const char *title;
+static char title[256];
 
 static double seconds(void) { return av_gettime_relative() / 1e6; }
 
@@ -113,9 +121,11 @@ static void empty(Track *track) {
 
 static int interrupted(void *unused) { return in.quit || in.seeking; }
 
-/* Enough is read, and no track waits. */
+static int waits(const Track *track) { return track->stream >= 0 && !track->dropped && !track->first; }
+
+/* Enough is read, and no track waits; or too much. */
 static int enough(void) {
-  return in.bytes > PACKET_BYTES && (in.sound.stream < 0 || in.sound.first) && (in.video.stream < 0 || still || in.video.first);
+  return in.bytes > MOST_BYTES || (in.bytes > PACKET_BYTES && !waits(&in.sound) && (still || !waits(&in.video)));
 }
 
 static void *read_file(void *unused) {
@@ -144,7 +154,7 @@ static void *read_file(void *unused) {
     pthread_mutex_lock(&in.lock);
     Track *track = error < 0 || in.seeking ? NULL : packet->stream_index == in.video.stream ? &in.video :
                    packet->stream_index == in.sound.stream ? &in.sound : NULL;
-    if (track) push(track, packet);
+    if (track && !track->dropped) push(track, packet);
     else av_packet_free(&packet);
     if (error < 0 && error != AVERROR(EAGAIN) && !in.seeking) {
       in.whole = 1;
@@ -175,7 +185,8 @@ static double now(void) {
   return wall_time + seconds() - wall_from;
 }
 
-static double length(void) { return in.file->duration == AV_NOPTS_VALUE ? 0 : in.file->duration / (double)AV_TIME_BASE; }
+/* 0: the file does not say. */
+static double length(void) { return in.file->duration <= 0 ? 0 : in.file->duration / (double)AV_TIME_BASE; }
 static double first(void) { return in.file->start_time == AV_NOPTS_VALUE ? 0 : in.file->start_time / (double)AV_TIME_BASE; }
 
 /* What the browser holds is dropped, and given again when the sound goes on. */
@@ -201,21 +212,43 @@ static double frame_time(const AVFrame *frame, const Track *track) {
   return frame->best_effort_timestamp * av_q2d(in.file->streams[track->stream]->time_base);
 }
 
+/* A frame without a time comes after the one before it. */
+static void time_frame(AVFrame *frame, Track *track) {
+  const double tick = av_q2d(in.file->streams[track->stream]->time_base);
+  if (frame->best_effort_timestamp == AV_NOPTS_VALUE) frame->best_effort_timestamp = llrint(track->next / tick);
+  const double lasts = frame->sample_rate > 0 ? (double)frame->nb_samples / frame->sample_rate : frame->duration * tick;
+  track->next = frame_time(frame, track) + (lasts > 0 ? lasts : 0.04);
+}
+
+/* The stream plays no further part in this file. */
+static void drop(Track *track) {
+  pthread_mutex_lock(&in.lock);
+  track->dropped = track->ended = 1;
+  empty(track);
+  pthread_mutex_unlock(&in.lock);
+}
+
 /* A decoder's next frame, or NULL: it waits for the file, or has ended. */
 static AVFrame *decode(Track *track) {
   AVFrame *frame = av_frame_alloc();
   while (!track->ended && in.read == in.wanted) {
     const int status = avcodec_receive_frame(track->codec, frame);
-    if (status >= 0) return frame;
+    if (status >= 0) {
+      time_frame(frame, track);
+      return frame;
+    }
     if (status != AVERROR(EAGAIN)) {
       track->ended = 1;
       break;
     }
     pthread_mutex_lock(&in.lock);
-    const int current = in.read == in.wanted, whole = current && in.whole;
+    const int current = in.read == in.wanted, whole = current && in.whole, starved = current && in.bytes > MOST_BYTES;
     AVPacket *packet = current ? pop(track) : NULL;
     pthread_mutex_unlock(&in.lock);
-    if (!packet && !whole) break;
+    if (!packet && !whole) {
+      if (starved) drop(track);
+      break;
+    }
     avcodec_send_packet(track->codec, packet);  /* NULL: no more comes. A bad packet is passed over. */
     av_packet_free(&packet);
   }
@@ -228,6 +261,40 @@ static void begin_at(double time) {
   starting = 0;
   origin = time;
   set_wall(time);
+}
+
+/* The frame into the resampler, set for its kind: a stream may change it as it goes. */
+static int resample(AVFrame *frame) {
+  if (!sound_like || sound_like->format != frame->format || sound_like->sample_rate != frame->sample_rate ||
+      av_channel_layout_compare(&sound_like->ch_layout, &frame->ch_layout)) {
+    const AVChannelLayout stereo = AV_CHANNEL_LAYOUT_STEREO;
+    av_frame_free(&sound_like);
+    if (swr_alloc_set_opts2(&resampler, &stereo, AV_SAMPLE_FMT_FLT, RATE, &frame->ch_layout, frame->format,
+                            frame->sample_rate, 0, NULL) < 0 || swr_init(resampler) < 0) return -1;
+    sound_like = av_frame_clone(frame);
+  }
+  return swr_convert(resampler, NULL, 0, (const uint8_t **)frame->extended_data, frame->nb_samples);
+}
+
+static void unset_resampler(void) {
+  av_frame_free(&sound_like);
+  swr_free(&resampler);
+}
+
+/* What the resampler holds, into the ring, the silence before it first: a second's worth at most. */
+static int fill_ring(void) {
+  static float converted[2 * RATE];
+  uint8_t *out[] = {(uint8_t *)converted};
+  int count = FFMIN(silence, RATE);
+  if (count) {
+    memset(converted, 0, count * 2 * sizeof(float));
+    silence -= count;
+  } else if (sound_like) count = swr_convert(resampler, out, RATE, (const uint8_t **)sound_like->extended_data, 0);
+  const int left_out = FFMIN(skip, FFMAX(count, 0));
+  skip -= left_out;
+  for (int i = left_out; i < count; i++, decoded++)
+    memcpy(&ring[2 * (decoded % SOUND_FRAMES)], &converted[2 * i], 2 * sizeof(float));
+  return count > 0;
 }
 
 /* One frame more of what is short; 0 where nothing was done. */
@@ -243,30 +310,29 @@ static int decode_ahead(void) {
   }
   /* The sound waits for the first picture: a seek comes to rest on a whole one. */
   const int wait = starting && in.video.codec && !still && !in.video.ended;
-  if (in.sound.codec && !wait && decoded - given < SOUND_AHEAD) {
+  if (in.sound.codec && !wait && decoded - given < SOUND_AHEAD && !(worked |= fill_ring())) {
     AVFrame *frame = decode(&in.sound);
     if (frame) {
       const double time = frame_time(frame, &in.sound);
       begin_at(time);
-      if (!swr_is_initialized(resampler)) {
-        const AVChannelLayout stereo = AV_CHANNEL_LAYOUT_STEREO;
-        swr_alloc_set_opts2(&resampler, &stereo, AV_SAMPLE_FMT_FLT, RATE, &frame->ch_layout, frame->format,
-                            frame->sample_rate, 0, NULL);
-        swr_init(resampler);
+      /* The first: sound from before the first picture is left out, and silence stands where some is missing. */
+      if (!sound_begun) {
+        const int64_t at = llrint(av_clipd(time - origin, -3600, 3600) * RATE);
+        silence = FFMAX(at, 0), skip = FFMAX(-at, 0);
+        sound_begun = 1;
       }
-      static float converted[2 * 4 * RATE];
-      uint8_t *out[] = {(uint8_t *)converted};
-      const int count = swr_convert(resampler, out, 4 * RATE, (const uint8_t **)frame->extended_data, frame->nb_samples);
-      /* Sound from before the first picture is left out, and silence stands where some is missing. */
-      const int64_t at = decoded ? decoded : llround((time - origin) * RATE);
-      int skip = at < 0 ? (int)FFMIN(-at, count) : 0;
-      for (int64_t gap = decoded ? 0 : FFMIN(at, SOUND_AHEAD); gap > 0; gap--, decoded++)
-        ring[2 * (decoded % SOUND_FRAMES)] = ring[2 * (decoded % SOUND_FRAMES) + 1] = 0;
-      for (int i = FFMAX(skip, 0); i < count; i++, decoded++)
-        memcpy(&ring[2 * (decoded % SOUND_FRAMES)], &converted[2 * i], 2 * sizeof(float));
+      if (resample(frame) < 0) {
+        in.failed = "its sound cannot be played";
+        drop(&in.sound);
+      }
       av_frame_free(&frame);
       worked = 1;
     }
+  }
+  /* Nothing more comes, and nothing has. */
+  if (starting && !worked && (!in.video.codec || still || in.video.ended) && (!in.sound.codec || in.sound.ended)) {
+    if (!shown) in.failed = "nothing in it could be decoded";
+    begin_at(wall_time);
   }
   return worked;
 }
@@ -275,10 +341,7 @@ static void give_sound(void) {
   if (paused || starting || !in.sound.codec) return;
   if (!audio_open && !(audio_open = dolly_audio_open(&audio) == 0)) {
     /* No sound here (another program may have it): the pictures go on by the wall. */
-    pthread_mutex_lock(&in.lock);
-    in.sound.stream = -1;
-    empty(&in.sound);
-    pthread_mutex_unlock(&in.lock);
+    drop(&in.sound);
     avcodec_free_context(&in.sound.codec);
     set_wall(wall_time);
     return;
@@ -303,7 +366,7 @@ static void drop_picture(void) {
 /* To the key picture before `time`, but past now when it goes forward. */
 static void seek(double time) {
   const double from = now();
-  time = av_clipd(time, first(), first() + FFMAX(length() - 0.5, 0));
+  time = av_clipd(time, first(), first() + (length() ? FFMAX(length() - 0.5, 0) : 1e6));
   pthread_mutex_lock(&in.lock);
   in.target = llrint(time * AV_TIME_BASE);
   in.least = time > from ? FFMIN(llrint((from + 0.1) * AV_TIME_BASE), in.target) : INT64_MIN;
@@ -314,9 +377,10 @@ static void seek(double time) {
   while (picture_count) drop_picture();
   if (in.video.codec) avcodec_flush_buffers(in.video.codec);
   if (in.sound.codec) avcodec_flush_buffers(in.sound.codec);
-  if (swr_is_initialized(resampler)) swr_close(resampler);
-  in.video.ended = in.sound.ended = 0;
-  decoded = given = 0;
+  unset_resampler();
+  in.video.ended = in.video.dropped, in.sound.ended = in.sound.dropped;
+  in.video.next = in.sound.next = time;
+  decoded = given = silence = skip = sound_begun = 0;
   starting = refresh = 1;
   wall_time = time;
   bar_until = seconds() + 2;
@@ -359,8 +423,22 @@ static void convert(void) {
   av_frame_free(&pixels);
 }
 
+/* A file's words, for a line of the window or of its ctl: well-formed characters, none a control's. */
+static const char *words(char line[256], const char *from) {
+  const uint8_t *at = (const uint8_t *)from, *end = at + strlen(from);
+  size_t length = 0;
+  while (at < end && length < 250) {
+    const uint8_t *start = at;
+    int32_t code;
+    if (av_utf8_decode(&code, &at, end, 0) < 0 || code < 0x20 || (code >= 0x7F && code < 0xA0)) line[length++] = '?';
+    else for (; start < at; start++) line[length++] = *start;
+  }
+  line[length] = 0;
+  return line;
+}
+
 static void clock_text(char *text, size_t size, double time) {
-  const int whole = FFMAX(0, (int)time);
+  const int whole = av_clipd(time, 0, 359999);
   if (whole >= 3600) snprintf(text, size, "%d:%02d:%02d", whole / 3600, whole / 60 % 60, whole % 60);
   else snprintf(text, size, "%d:%02d", whole / 60, whole % 60);
 }
@@ -378,8 +456,9 @@ static void draw(void) {
     whitney_text(window, BAR_MARGIN, 48, title, TEXT, 24);
     const AVDictionaryEntry *name = av_dict_get(in.file->metadata, "title", NULL, 0);
     const AVDictionaryEntry *artist = av_dict_get(in.file->metadata, "artist", NULL, 0);
-    if (name) whitney_text(window, BAR_MARGIN, 84, name->value, ACCENT, 16);
-    if (artist) whitney_text(window, BAR_MARGIN, 108, artist->value, FAINT, 16);
+    char line[256];
+    if (name) whitney_text(window, BAR_MARGIN, 84, words(line, name->value), ACCENT, 16);
+    if (artist) whitney_text(window, BAR_MARGIN, 108, words(line, artist->value), FAINT, 16);
   }
   if (bar_shown()) {
     const int32_t top = height - BAR, wide = width - 2 * BAR_MARGIN;
@@ -420,12 +499,19 @@ static void show_picture(void) {
   if (picture_count > 1 || in.video.ended) drop_picture();
 }
 
+/* Until a picture is decoded, or the file has kept the keys waiting long enough. */
+static void next_picture(void) {
+  const double until = seconds() + 2;
+  while (!picture_count && !in.video.ended && seconds() < until) if (!decode_ahead()) av_usleep(1000);
+}
+
 /* The next picture, alone: paused. */
 static void step(void) {
+  if (!in.video.codec || still) return;
   if (!paused) pause_or_go_on();
-  while (!picture_count && !in.video.ended && in.video.codec) if (!decode_ahead()) av_usleep(1000);
+  next_picture();
   if (picture_count && shown && frame_time(pictures[0], &in.video) <= frame_time(shown, &in.video)) drop_picture();
-  while (!picture_count && !in.video.ended && in.video.codec) if (!decode_ahead()) av_usleep(1000);
+  next_picture();
   if (!picture_count) return;
   av_frame_free(&shown);
   shown = pictures[0];
@@ -483,13 +569,15 @@ static void pointer(const whitney_record *r) {
 
 static AVCodecContext *open_track(enum AVMediaType type, Track *track) {
   const AVCodec *codec;
-  track->first = track->last = NULL, track->ended = 0, track->codec = NULL;
+  *track = (Track){.stream = -1};
   track->stream = av_find_best_stream(in.file, type, -1, -1, &codec, 0);
+  if (track->stream == AVERROR_DECODER_NOT_FOUND) in.failed = type == AVMEDIA_TYPE_VIDEO ? "its picture cannot be decoded here" : "its sound cannot be decoded here";
   if (track->stream < 0) return NULL;
   AVCodecContext *context = avcodec_alloc_context3(codec);
   avcodec_parameters_to_context(context, in.file->streams[track->stream]->codecpar);
   context->pkt_timebase = in.file->streams[track->stream]->time_base;
   context->thread_count = 4;
+  context->max_pixels = MOST_PIXELS;
   if (avcodec_open2(context, codec, NULL) < 0) {
     avcodec_free_context(&context);
     track->stream = -1;
@@ -510,6 +598,7 @@ static const char *open_file(const char *path) {
     av_strerror(error, why, sizeof why);
     return why;
   }
+  in.failed = NULL;
   open_track(AVMEDIA_TYPE_VIDEO, &in.video);
   open_track(AVMEDIA_TYPE_AUDIO, &in.sound);
   if (!in.video.codec && !in.sound.codec) {
@@ -517,11 +606,10 @@ static const char *open_file(const char *path) {
     return "it has no picture or sound this player can decode";
   }
   still = in.video.codec && (in.file->streams[in.video.stream]->disposition & AV_DISPOSITION_ATTACHED_PIC);
-  title = strrchr(path, '/') ? strrchr(path, '/') + 1 : path;
-  in.bytes = 0, in.whole = in.wanted = in.read = 0, in.failed = NULL;
-  decoded = given = 0, paused = refresh = seek_drag = 0, starting = 1;
+  words(title, strrchr(path, '/') ? strrchr(path, '/') + 1 : path);
+  in.bytes = 0, in.whole = in.wanted = in.read = 0;
+  decoded = given = silence = skip = sound_begun = 0, paused = refresh = seek_drag = 0, starting = 1;
   wall_time = first();
-  resampler = swr_alloc();
   bar_until = seconds() + 2, dirty = 1;
   pthread_create(&in.reader, NULL, read_file, NULL);
   return NULL;
@@ -538,7 +626,7 @@ static void close_file(void) {
   av_frame_free(&shown);
   empty(&in.video), empty(&in.sound);
   avcodec_free_context(&in.video.codec), avcodec_free_context(&in.sound.codec);
-  swr_free(&resampler), sws_freeContext(scaler), scaler = NULL;
+  unset_resampler(), sws_freeContext(scaler), scaler = NULL;
   avformat_close_input(&in.file);
 }
 
@@ -596,14 +684,15 @@ int main(int count, char **paths) {
       window = whitney_open("play", video ? FFMIN(FFMAX(video->width, 320), 1280) : 640, video ? FFMIN(FFMAX(video->height, 180), 720) : 200);
       if (!window) return fprintf(stderr, "play: no window\n"), 1;
     }
-    char line[256];
-    snprintf(line, sizeof line, "title %.200s", title);
+    char line[300];
+    snprintf(line, sizeof line, "title %s", title);
     whitney_command(window, line);
     const int next = play(at == count - 1);
+    if (in.failed) fprintf(stderr, "play: %s: %s\n", paths[at], in.failed), failed = 1;
     close_file();
     if (next == 2) break;
     at = FFMAX(1, at + next);
   }
   if (window) whitney_close(window);
-  return window ? 0 : failed;
+  return failed;
 }
