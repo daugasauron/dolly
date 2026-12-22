@@ -14,7 +14,8 @@ there is none, `solo` makes it the page. Its plan is `tasks/20261215-132930-mojo
   into cells, and its replies to the program (a cursor report) back through the pty.
 - [`mouse.mojo`](mouse.mojo): the pointer and wheel. To a program that asked for the mouse, its
   reports; otherwise the primary button selects (Shift even then, Alt for a rectangle), copied to
-  /dev/clip when let go, and the wheel scrolls 16 MiB of history.
+  /dev/clip when let go, and the wheel scrolls 16 MiB of history. On a phone a finger's drag is the
+  wheel, and a drag begun by holding still selects.
 - [`keys.mojo`](keys.mojo): a window's KEY records through libghostty-vt's key encoder, which
   writes what the program's modes ask for (legacy, the cursor keys' application mode, kitty's
   protocol).
