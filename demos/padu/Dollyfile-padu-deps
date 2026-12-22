@@ -23,7 +23,7 @@ SOURCE /dist/static/padu/deps-01.part ee345dffa086310f3561d39729de2b5e3838eed5f8
 SOURCE /dist/static/padu/deps-02.part c439c33f0e7c5c6663dca00ed2f751098e3fa1821fa46906cc84d8d7f4e6fa04 /tmp/padu-deps-02.part
 SLOP cat /tmp/padu-deps-00.part /tmp/padu-deps-01.part /tmp/padu-deps-02.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/padu-deps-00.part /tmp/padu-deps-01.part /tmp/padu-deps-02.part
-SLOP CWD /opt/padu/padu cargo build -j 4 --offline --keep-going -p padu -p padu-daemon --bin padu --bin padu-daemon --bin padu-provider-test --target-dir /opt/padu/build
+SLOP CWD /opt/padu/padu cargo build -j 4 --offline --keep-going -p padu -p padu-daemon --bin padu --bin padu-daemon --target-dir /opt/padu/build
 # The archives' files are all of one time, so Cargo could not tell a stub's crate from the real one.
 SLOP CWD /opt/padu/padu cargo clean --offline -p padu -p padu-client -p padu-core -p padu-daemon -p padu-mcp -p padu-prompts -p padu-protocol -p bezel-gpui-platform -p gpui-whitney --target-dir /opt/padu/build
 EXPORTS FOLDER padu-deps /opt/padu

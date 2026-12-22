@@ -32,7 +32,6 @@ in a terminal and `/login`, once.
 - Nothing is sent to Padu's makers. Model prices come from raw.githubusercontent.com (LiteLLM), if the
   page's network policy lets them.
 
-## Tests
+## Test
 
-- [`padu-daemon-browser.mjs`](test/padu-daemon-browser.mjs): the daemon's Pi driver, without a window.
-- [`padu-browser.mjs`](test/padu-browser.mjs): the window under `cher`.
+[`padu-browser.mjs`](test/padu-browser.mjs), with a scripted model: a whole turn in the window under `cher`.

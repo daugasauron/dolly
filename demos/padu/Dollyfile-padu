@@ -10,8 +10,8 @@ REQUIRES HOST threads@0
 REQUIRES HOST upload@0
 
 # Padu, a workspace for coding agents, and its daemon, compiled by Cargo from the pinned sources,
-# offline, over its dependencies (padu-deps), on GPUI's platform for whitney (demos/gpui, platform/): a window of /dev/win under whatever
-# manager runs. The daemon starts the installed `pi --mode rpc` over pipes and keeps its tasks in SQLite.
+# offline, over its dependencies (padu-deps), on GPUI's platform for whitney (demos/gpui, platform/):
+# a window of /dev/win under whatever manager runs. The daemon starts the installed `pi --mode rpc` over pipes and keeps its tasks in SQLite.
 FROM /demos/padu/Dollyfile-padu-deps 85135ab4eab9c2e42a984e3a758666b91ae354aea4970488ba3544ff2caefca6
 USE /demos/whitney/Dollyfile-whitney 436d3a9bef1a7fde1c3d81a295f70ecbf078c207227f3b48232b47e0ec2e1d1f
 USE /demos/mojo/Dollyfile-max 6a7a4b2b7af166d761646c1e4026c5331ca0f552fabbdb77844cae33ab87fc44
@@ -40,24 +40,25 @@ SOURCE /dist/static/padu/padu.tar.gz ede72901c6267dae6aad388c55c36d2c11328ed09a0
 SLOP find /opt/padu -exec touch -t 198001020000 {} +
 SLOP gzip -dc /tmp/padu.tar.gz | tar -xf - -C / && rm /tmp/padu.tar.gz
 # One crate at a time: padu-core and padu together passed 9 GB, the build browser's cap.
-SLOP CWD /opt/padu/padu cargo build -j 1 --offline -p padu -p padu-daemon --bin padu --bin padu-daemon --bin padu-provider-test --target-dir /opt/padu/build
-SLOP mkdir -p /usr/share/licenses/padu /usr/share/dolly/builds /usr/share/applications
+SLOP CWD /opt/padu/padu cargo build -j 1 --offline -p padu -p padu-daemon --bin padu --bin padu-daemon --target-dir /opt/padu/build
+SLOP mkdir -p /usr/share/licenses/padu /usr/share/dolly/builds /usr/share/icons/hicolor/scalable/apps
 # The app looks for its daemon beside itself.
-SLOP mv /opt/padu/build/debug/padu /opt/padu/build/debug/padu-daemon /opt/padu/build/debug/padu-provider-test /usr/bin
+SLOP mv /opt/padu/build/debug/padu /opt/padu/build/debug/padu-daemon /usr/bin
+SLOP cp /opt/padu/padu/apps/web/public/padu.svg /usr/share/icons/hicolor/scalable/apps
 SLOP cp /opt/padu/padu/Cargo.lock /usr/share/dolly/builds/padu.lock
 SLOP CWD /opt/padu/padu cp LICENSE NOTICE.md assets/fonts/OFL.txt assets/fonts/LICENSE-nerd-fonts.txt /usr/share/licenses/padu
 EXPORTS TOOL padu
 EXPORTS TOOL padu-daemon
-EXPORTS TOOL padu-provider-test
 FILE /usr/bin/padu
 FILE /usr/bin/padu-daemon
-FILE /usr/bin/padu-provider-test
 FILE /usr/share/applications/padu.desktop
     [Desktop Entry]
     Type=Application
     Name=Padu
     Comment=A workspace for coding agents
     Exec=padu
+    Icon=padu
     Categories=Development;
+FILE /usr/share/icons/hicolor/scalable/apps/padu.svg
 FILE /usr/share/dolly/builds/padu.lock
 FOLDER /usr/share/licenses/padu

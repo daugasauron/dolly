@@ -47,5 +47,5 @@
 ## For the coordinator to add
 - amy-categories: `padu` beside `pi`; config/npm-images.txt and config/domain-pages-images.txt: `padu`; the
   landing's tile: `padu`. `padu-deps` is a build stage and ships nowhere.
-- demos/run-browser-tests.mjs: `padu/test/padu-daemon-browser.mjs` and `padu/test/padu-browser.mjs`
-  (the second with a GPU window, as cher's).
+- demos/run-browser-tests.mjs: `padu/test/padu-browser.mjs`, with a GPU window, as cher's.
+- The tile's icon is upstream's, /usr/share/icons/hicolor/scalable/apps/padu.svg in the package.
