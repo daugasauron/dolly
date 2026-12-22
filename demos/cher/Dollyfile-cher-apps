@@ -43,6 +43,8 @@ FILE /usr/share/cher/apps
     terminal|-|0|window terminal|/usr/share/cher/run shell
     adele|adele|1|window adele|/usr/share/cher/run files
     pi-dolly|pi-dolly|22|window terminal|/usr/share/cher/run term pi
+    pi-gpui|pi-gpui|49|window Pi GPUI|pi-gpui /workspace
+    padu|padu|109|window Padu|padu
     codex|codex|46|window terminal|/usr/share/cher/run term codex
     pi-desktop|pi-desktop|24|window terminal|/usr/share/cher/run term pi
     classicube-game|classicube-game|1|window ClassiCube|classicube --singleplayer
