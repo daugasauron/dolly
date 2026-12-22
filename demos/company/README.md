@@ -7,13 +7,14 @@ builds one step by step and explains each part; these are finished ones, with st
 | Example | Its agent | What it may reach |
 | --- | --- | --- |
 | [`engineering`](engineering/) | Takes a Jira ticket to a tested pull request, with Git and Python | The model; Jira (read, comment, move a ticket); Confluence (read); one GitHub organisation (clone, push a branch, open a pull request, comment) |
-| [`support`](support/) | Reads a customer's ticket, finds what the team already knows, drafts the reply. It has no way to post: customers write the tickets | The model; Jira and Confluence, read only |
-| [`finance`](finance/) | Reconciles and explains the files a person gives it, with Python, openpyxl and a spreadsheet (`reconcile.py`) | The model |
+| [`support`](support/) | Reads a customer's ticket, finds what the team already knows, drafts the reply, in WordCraft to change by hand. It has no way to post: customers write the tickets | The model; Jira and Confluence, read only |
+| [`finance`](finance/) | Reconciles and explains the files a person gives it, with Python, openpyxl and GridCraft (`reconcile.py`) | The model |
 | [`people`](people/) | Answers from the company's own policies and drafts letters in WordCraft. Nothing is kept once the tab closes | The model; Confluence, read only |
 
 An example holds what is its own: the recipe, `gateway.json`, its skill and the packages it offers. The page
 and `gateway.py` come out of the guide and the services' skills out of [`services`](services/README.md): `take.mjs`
-writes them beside it at each build.
+writes them beside it at each build. The programs an agent opens beside the conversation (GridCraft, WordCraft) need
+WebGPU, which Chrome has; elsewhere it opens a copy to read. Save keeps a session in the browser, in all but `people`.
 
 ## Try one
 
