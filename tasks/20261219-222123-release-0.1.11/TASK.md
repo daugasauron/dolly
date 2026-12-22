@@ -440,3 +440,14 @@ work/rc0111/NOTES.md. Not tried on a real iPhone yet.
 
 Codex, 22 December: on the candidate d633db86, a saved session with a Git repository restores offline in
 Chrome and Firefox, twice each, the server shut and the browser started again.
+
+Before the round with the Pi apps and the workspace (22 December), the coordinator's own list:
+- Licence texts: padu, pi-gpui and imgui-whitney link whitney and Mojo's runtime (Apache-2.0 with LLVM's
+  exception) and carry no copy of the latter's licence. Put mojo-compiler's /usr/share/licenses/mojo/LICENSE
+  where these packages get it, one place for all, and name Padu in docs/licences.md's GPL-3.0 row.
+- Padu's source offer: packaging must carry padu.tar.gz and deps-00 to deps-02 beside the package, on the site
+  and in the npm package. Check it in the packaged files, not in the lists.
+- Padu carries 14 providers' logos and GitHub's, unchanged from upstream (notes-P.md names the files). For the
+  owner to know before publishing.
+- The lists of notes-P.md, notes-G and notes-W.md, amy's category line `padu | Padu` under Agents among them.
+- After the seal, compare every image's name, runtime and build with Codex's check.
