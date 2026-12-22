@@ -45,6 +45,13 @@ const markup = `<dialog id="session-dialog" aria-labelledby="session-title">
   </form>
 </dialog>`;
 
+// Whether a save of that many bytes goes with the window: Chrome counts the saves of an ordinary window
+// whole, and of an incognito one some 5 MB, whatever they hold. Firefox gives no sign.
+async function forgets(bytes) {
+  const { usageDetails } = await navigator.storage.estimate().catch(() => ({}));
+  return usageDetails?.indexedDB < bytes;
+}
+
 // Ctrl+Shift+S and its dialog, and the status line says how a save went: the
 // page shows no button of its own for it. A save captures the session
 // delta through the snapshot mailbox and keeps it in this browser. The page
@@ -99,7 +106,9 @@ export function mountSessionSave({ mount, keyboard, showStatus, site }, transpor
     void save(nameField.value.trim()).catch(() => {});
   });
 
-  async function save(requestedName) {
+  // quiet: a save the page makes by itself. It asks nothing, for a key meant for the work would
+  // answer, but fails where another tab's save is in its way; and it shows no notice but that.
+  async function save(requestedName, { quiet = false } = {}) {
     if (saving) return saving;
     // A save asks the browser to keep the origin's storage: the saves and the
     // packs images start from (page/pack-store.mjs). Chrome answers from the
@@ -119,13 +128,16 @@ export function mountSessionSave({ mount, keyboard, showStatus, site }, transpor
       const before = dataset.sessionStatus;
       dataset.sessionStatus = "capturing";
       const stored = await loadStoredSession(name);
+      if (quiet && stored !== null && (name !== sessionName || stored.updatedAt !== knownSave)) {
+        throw new Error(`'${name}' was saved from another tab. Save here to choose between them`);
+      }
       if (stored !== null && (name !== sessionName ? !window.confirm(`Replace the saved session '${name}'?`)
         : stored.updatedAt !== knownSave && !window.confirm(`'${name}' was saved from another tab at ` +
           `${new Date(stored.updatedAt).toLocaleTimeString()}. Replace that save with this tab's files?`))) {
         if (before === undefined) delete dataset.sessionStatus; else dataset.sessionStatus = before;
         return null;
       }
-      showStatus(`Saving ${name}…`, true);
+      if (!quiet) showStatus(`Saving ${name}…`, true);
       update(`Saving ${name}…`);
       nameField.disabled = saveButton.disabled = true;
       controller = new AbortController();
@@ -171,10 +183,13 @@ export function mountSessionSave({ mount, keyboard, showStatus, site }, transpor
       const address = new URL(location.href);
       address.searchParams.set("session", name);
       history.replaceState(null, "", site ? sessionLoadUrl(name, site) : address);
-      showStatus(`Saved ${name} locally${site ? " · /sessions lists your saves" : ""}`);
+      if (await forgets(encodedSize)) {
+        dataset.sessionForgets = "true";
+        showStatus("This private window forgets your work when it closes. Use an ordinary window, or take your files out first.", true);
+      } else if (!quiet) showStatus(`Saved ${name} locally${site ? " · /sessions lists your saves" : ""}`);
       update();
       // The status line says it was saved; a failed save keeps the dialog open with its reason.
-      dialog.close();
+      if (!quiet) dialog.close();
       // The site's runtime is kept beside the save, which then opens without a
       // network (offline.mjs); the save does not wait for it.
       if (site) void keepRuntime(site).then(() => "kept", () => "failed").then(state => { dataset.sessionOffline = state; });
@@ -187,7 +202,7 @@ export function mountSessionSave({ mount, keyboard, showStatus, site }, transpor
         : error instanceof Error ? error.message : String(error);
       showStatus(`Save failed: ${saveError}`, true);
       update(`Save failed: ${saveError}`);
-      throw error;
+      throw Object.assign(new Error(saveError, { cause: error }), { name: error?.name });
     }).finally(() => {
       saving = null;
       controller = null;
@@ -198,6 +213,7 @@ export function mountSessionSave({ mount, keyboard, showStatus, site }, transpor
 
   return {
     get name() { return sessionName; },
+    get unsaved() { return changed || unsaved; },
     save,
     changed(value) { changed = value; unsaved ||= value; },
     // The dialog keeps its keys; Ctrl+Shift+S saves, the first time through the dialog.
