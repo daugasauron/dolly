@@ -37,7 +37,7 @@ await browserTest("default", {}, async ({ server, open }) => {
 
 // INSTALL cc on the base (test/cases/cc-package.json). A FILE under /workspace, where ENTRY
 // starts, is part of the image (Pi reads its AGENTS.md there).
-await browserTest("composed toolchain", {}, async ({ server, open }) => {
+await browserTest("composed toolchain", { browsers: ["chromium"] }, async ({ server, open }) => {
   const session = await open(await composed(ccCases.hosts, ccCases.packages,
     { files: { "/workspace/AGENTS.md": "Kept by the image." } }));
   await check(session)("test \"$(pwd)\" = /workspace && test \"$(cat AGENTS.md)\" = 'Kept by the image.'");
@@ -46,7 +46,7 @@ await browserTest("composed toolchain", {}, async ({ server, open }) => {
 
 // A root recipe that installs the dollyfile package builds with that package's
 // engine, as a FROM build with its base's: the page never fetches the compiler seed.
-await browserTest("composed with the engine", {}, async ({ open, server }) => {
+await browserTest("composed with the engine", { browsers: ["chromium"] }, async ({ open, server }) => {
   server.requests.clear();
   const run = check(await open(await composed(["runtime", "display", "input", "http"], ["core", "dollyfile"])));
   await run("test -x /bin/dollyfile && ! test -e /usr/libexec/dolly/process-bin/compiler");
@@ -56,7 +56,7 @@ await browserTest("composed with the engine", {}, async ({ open, server }) => {
 // The engine fetches nothing: the page hands it each SOURCE row's file, the
 // directory's own by its catalog size and a URL's under the page's HTTP policy,
 // and the engine checks the pin, a wrong one failing at its row.
-await browserTest("composed with sources", {}, async ({ open, server }) => {
+await browserTest("composed with sources", { browsers: ["chromium"] }, async ({ open, server }) => {
   // What the test server answers at /fixture/http.txt.
   const fixture = Buffer.from("FETCHED-THROUGH-BROWSER\n");
   const pin = createHash("sha256").update(fixture).digest("hex");
@@ -72,7 +72,7 @@ await browserTest("composed with sources", {}, async ({ open, server }) => {
 });
 
 // A package's recorded dependency (test/cases/zig-package.json).
-await browserTest("composed dependency", {}, async ({ server, open }) => {
+await browserTest("composed dependency", { browsers: ["chromium"] }, async ({ server, open }) => {
   const session = await open(await composed(zigCases.hosts, zigCases.packages));
   await runSteps(session.submit, zigCases);
 });

@@ -84,7 +84,7 @@ try {
 await browserTest("nena", { image: "default", timeout: 300_000, server: { fixtures },
   // The browsers' fake microphone, given without a prompt.
   launch: { chromium: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
-    firefox: { "media.navigator.streams.fake": true, "media.navigator.permission.disabled": true } } }, async ({ server, open }) => {
+    firefox: { "media.navigator.streams.fake": true, "media.navigator.permission.disabled": true } } }, async ({ name, server, open }) => {
   const session = await open({ policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] },
     // Every stream the page is given, to count its live tracks after the
     // provider is gone, and every AudioContext, to see each closed.
@@ -108,9 +108,9 @@ await browserTest("nena", { image: "default", timeout: 300_000, server: { fixtur
 
   // The list is every module of the page, in the state the page holds.
   await run(`test "$(nena | wc -l)" -eq ${hostManifests.length}`);
-  for (const { name, version, fixed } of hostManifests) {
-    const here = (await enabled()).includes(`${name}@${version}`);
-    await state(name, here ? "declared" : fixed ? "-" : "available");
+  for (const { name: module, version, fixed } of hostManifests) {
+    const here = (await enabled()).includes(`${module}@${version}`);
+    await state(module, here ? "declared" : fixed ? "-" : "available");
   }
   await run("man nena > /dev/null && ! nena frobnicate 2> /dev/null");
 
@@ -218,9 +218,9 @@ await browserTest("nena", { image: "default", timeout: 300_000, server: { fixtur
   assert.equal(await indicated(), null);
   // An adapter that answers after the switch was refused changes nothing on the page.
   await page.evaluate(() => Object.defineProperty(Navigator.prototype, "gpu", { configurable: true, value: {
-    requestAdapter: () => new Promise(resolve => setTimeout(resolve, 6000, { info: { vendor: "late" }, features: new Set() })) } }));
+    requestAdapter: () => new Promise(resolve => { globalThis.answerLate = () => resolve({ info: { vendor: "late" }, features: new Set() }); }) } }));
   assert.equal(await submit("nena enable gpu 2> /dev/null"), 1);
-  await page.waitForTimeout(2000);
+  await page.evaluate(() => { answerLate(); return new Promise(settled => setTimeout(settled, 200)); });
   assert.deepEqual([await indicated(), (await enabled()).includes("gpu@0")], [null, false]);
 
   // A saved session has the modules it enabled again when it is loaded, and

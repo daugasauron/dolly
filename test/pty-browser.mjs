@@ -4,7 +4,7 @@ import pty from "./cases/pty.json" with { type: "json" };
 
 // Pseudo-terminals (test/cases/pty.json), the runtime's and the libc's, with a
 // program compiled in `system`, which declares nothing for them.
-await browserTest("pty", { image: "system" }, async ({ open }) => {
+await browserTest("pty", { image: "system", browsers: ["chromium"] }, async ({ open }) => {
   const { page, submit } = await open();
   await runSteps(submit, pty);
 

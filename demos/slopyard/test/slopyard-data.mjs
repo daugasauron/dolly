@@ -1,5 +1,3 @@
-import {readFile} from 'node:fs/promises';
-
 // Read the data-only Lua tables exported by the game; never evaluate Lua code.
 export function parseLua(source){
  let p=0;
@@ -36,4 +34,3 @@ export function writeLua(value){
  const literal=v=>v===null||v===undefined?'nil':typeof v==='string'?JSON.stringify(v):typeof v==='boolean'?String(v):typeof v==='number'?(Number.isFinite(v)?String(v):Number.isNaN(v)?'(0/0)':v>0?'(1/0)':'(-1/0)'):Array.isArray(v)?'array{'+Array.from(v,literal).join(',')+'}':'{'+Object.entries(v).map(([k,x])=>'['+literal(k)+']='+literal(x)).join(',')+'}';
  return 'return '+literal(value)+'\n';
 }
-export async function compileCommand(){return (await readFile(new URL('../Dollyfile-slopyard-game',import.meta.url),'utf8')).split('\n').find(s=>s.startsWith('SLOP cc ')).slice(5);}

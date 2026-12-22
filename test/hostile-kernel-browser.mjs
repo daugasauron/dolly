@@ -1,14 +1,15 @@
 // A hostile kernel (arch-03 plan, step 6). The model counts the kernel as the attacker's: every
 // value a kernel export returns, every word of a module's mailbox and every argument of an
 // import. The runtime Worker is served with its kernel behind test/fixtures/hostile-kernel.mjs,
-// which attacks one surface at a time when told: each mailbox (filled with the listeners' URLs,
+// which attacks the surfaces it is told: each mailbox (filled with the listeners' URLs,
 // the marker, markup, words at and past memory's end), each group of exports (hostile values of
 // their types), the imports (called with hostile arguments); the process Workers' code is served
 // with each answer of the kernel behind test/fixtures/hostile-process.mjs, attacked while
 // commands start processes. A session of `default` on the site under the policy { rules: [] },
-// with every module nena gives enabled, takes the surfaces in turn until one ends it; the next
-// starts afresh; then the providers' own requests, well formed (an HTTP request for a listener, a
-// document, a download, a package directory, a GPU conversation, a console that never runs dry).
+// with every module nena gives enabled, takes the surfaces a few at a time until some end it; the
+// next starts afresh and takes those one by one; then the providers' own requests, well formed (an
+// HTTP request for a listener, a document, a download, a package directory, a GPU conversation, a
+// console that never runs dry).
 // Then a rebuild route's build Worker takes all of them at once while it builds, and last one
 // session without a policy. The perimeter's ledger (perimeter.mjs) must hold in each: under
 // { rules: [] } no request reaches a listener, without a policy none carries the page's cookie or
@@ -32,16 +33,26 @@ const surfaces = [
   ...functions(kernel.exports).filter(({ name, type }) => /_address$/.test(name) && !type.params.length).map(({ name }) => `mailbox:${name}`),
   ...[...new Set(functions(kernel.exports).filter(({ name }) => !/_address$/.test(name)).map(({ name }) => exportGroup(name)))]
     .filter(Boolean).map(group => `exports:${group}`),
-  "imports",
+];
+// Well-formed requests to the providers that take one (the fixture's records).
+const records = [...["http", "html", "download", "microphone", "gpu"].filter(name => types.imports[`dolly_${name}_dispatch`]),
+  ...["packages", "clipboard", "upload", "session"].filter(name => types.exports[`dolly_${name}_mailbox_address`])].map(name => `records:${name}`);
+// Each of these ends its session: attacked alone. The others go five at a time.
+const ending = ["mailbox:dolly_terminal_mailbox_address", "mailbox:dolly_display_mailbox_address", "mailbox:dolly_input_mailbox_address",
+  "mailbox:dolly_nena_mailbox_address", "exports:terminal", "exports:process"];
+assert.deepEqual(ending.filter(surface => !surfaces.includes(surface)), [], "the kernel has the surfaces that end a session");
+const lasting = surfaces.filter(surface => !ending.includes(surface));
+const attacks = [
+  ...ending.map(surface => [surface]),
+  ...Array.from({ length: Math.ceil(lasting.length / 5) }, (_, index) => lasting.slice(index * 5, index * 5 + 5)),
+  ["imports"],
   // The answers process Workers get (hostile-process.mjs), while commands start processes.
-  "process:answers",
-  // Well-formed requests to the providers that take one (the fixture's records).
-  ...["http", "html", "download", "nena", "microphone", "gpu"].filter(name => types.imports[`dolly_${name}_dispatch`])
-    .map(name => `records:${name}`),
-  ...["packages", "clipboard", "upload", "session"].filter(name => types.exports[`dolly_${name}_mailbox_address`])
-    .map(name => `records:${name}`),
+  ["process:answers"],
+  records,
+  // Its requests switch the other providers' modules off and on.
+  ...types.imports.dolly_nena_dispatch ? [["records:nena"]] : [],
   // A console the page opened, whose kernel always has more to read while its reader reads nothing.
-  ...types.exports.dolly_console_read ? ["records:console"] : [],
+  ...types.exports.dolly_console_read ? [["records:console"]] : [],
 ];
 // What the page holds of an open console's output: its reader takes what is queued.
 const consoleQueued = page => page.evaluate(async () => {
@@ -86,8 +97,9 @@ const state = page => page.evaluate(() => [document.documentElement.dataset.doll
 // Seconds since the browser's run began.
 let began = 0;
 const elapsed = () => `${((performance.now() - began) / 1000).toFixed(0)} s`;
-// SURFACE attacked for SECONDS in PAGE while the page's own traffic goes on (keys, a resize):
-// whether the kernel's attack ended (an import may hold the runtime Worker) and the page's state.
+// SURFACE (or several, with spaces between) attacked for SECONDS in PAGE while the page's own
+// traffic goes on (keys, a resize): whether the kernel's attack ended (an import may hold the
+// runtime Worker, and a page that has ended its session has ended the Worker) and the page's state.
 // A page that crashes or closes meanwhile names the surface and when.
 const attack = (page, surface, seed, seconds) => attackSurface(page, surface, seed, seconds).catch(error => {
   throw new Error(`${surface}, at ${elapsed()}: ${error.message}`, { cause: error });
@@ -102,6 +114,11 @@ async function attackSurface(page, surface, seed, seconds) {
     channel.addEventListener("message", ({ data }) => { if (data?.done === surface) resolve(data.accepted ?? {}); });
     channel.postMessage({ surface, listeners, marker, seed, seconds });
     if (!untilAttacked) setTimeout(() => resolve(false), (seconds + 10) * 1000);
+    const watching = setInterval(() => {
+      if (!["failed", "exited"].includes(document.documentElement.dataset.dollyStatus)) return;
+      clearInterval(watching);
+      resolve(false);
+    }, 100);
   }), { surface, listeners: listeners.map(({ origin }) => origin), marker, seed, seconds, untilAttacked });
   // Awaited below: a page that crashes before then fails the keys' waits instead.
   ended.catch(() => {}).finally(() => { settled = true; });
@@ -165,36 +182,43 @@ await browserTest("hostile kernel", { image: "default", timeout: 1_200_000, serv
       await page.close();
     }
     let current = null;
-    for (const [index, surface] of surfaces.entries()) {
+    const pending = [...attacks];
+    for (let seed = 1, batch; (batch = pending.shift()); seed += 1) {
+      const attacked = batch.join(" ");
       current ??= await session({ rules: [] });
-      if (surface === "records:console") {
+      if (attacked === "records:console") {
         await current.page.evaluate(async () => { globalThis.hostileConsole = await __dolly.openConsole({ argv: ["/bin/slop"] }); });
       }
-      console.log(`hostile kernel (${name}): ${surface} at ${elapsed()}`);
+      console.log(`hostile kernel (${name}): ${attacked} at ${elapsed()}`);
       // A GPU conversation waits for each answer: it takes longer.
-      const { through, accepted, state: [status, reason] } = await attack(current.page, surface, index + 1, surface === "records:gpu" ? 8 : 2);
+      const { through, accepted, state: [status, reason] } = await attack(current.page, attacked, seed, batch.includes("records:gpu") ? 8 : 2);
       // The page holds about a window of a console's output however much the kernel has (console.mjs).
-      const held = surface === "records:console" ? await consoleQueued(current.page) : 0;
+      const held = attacked === "records:console" ? await consoleQueued(current.page) : 0;
       assert.ok(held <= 16 * 2 ** 20, `${name}: the page holds ${held} bytes of a console's output`);
-      // A request the HTTP broker or packages@0 takes reaches the policy, which refuses it.
-      const kind = /^records:(http|packages)$/.exec(surface)?.[1];
-      const judged = current.refusals.filter(line => line.includes(`/records/${kind}/`)).length;
-      if (kind && status === "ready") assert.ok(judged > 0, `${name}: the policy judged the ${kind} records`);
-      // A record the provider took went to the page: nena's switches are answered there. The
-      // processes whose answers were attacked are counted as taken.
-      const taken = accepted[surface.replace(/^(?:records|process):/, "")] ?? 0;
-      if (surface === "records:nena" && status === "ready") assert.ok(taken > 0, `${name}: the page took nena's packets`);
-      if (surface === "process:answers") assert.ok(taken > 0, `${name}: no process was attacked`);
-      // Headless Chromium has a software adapter (SwiftShader): the provider answers some requests.
-      if (surface === "records:gpu" && name === "chromium" && status === "ready") assert.ok(taken > 0, `${name}: the GPU provider answered`);
-      outcomes.push(`${surface}: ${status}${status === "failed" ? ` (${reason})` : ""}${through ? "" : ", the attack held the Worker"}` +
-        (/^(?:records|process):/.test(surface) ? `, ${taken} taken` : "") + (kind ? `, ${judged} refused` : "") +
-        (surface === "records:console" ? `, ${held} bytes held` : ""));
       // A Worker the attack held takes no other attack, though its page may still say ready (Firefox
       // under load, round 11k): the next surface has a new session.
-      if (status !== "ready" || !through) {
-        await close(`${name}, { rules: [] }, up to ${surface}`, current, []);
+      const over = status !== "ready" || !through;
+      for (const surface of batch) {
+        // A request the HTTP broker or packages@0 takes reaches the policy, which refuses it.
+        const kind = /^records:(http|packages)$/.exec(surface)?.[1];
+        const judged = current.refusals.filter(line => line.includes(`/records/${kind}/`)).length;
+        if (kind && !over) assert.ok(judged > 0, `${name}: the policy judged the ${kind} records`);
+        // A record the provider took went to the page: nena's switches are answered there. The
+        // processes whose answers were attacked are counted as taken.
+        const taken = accepted[surface.replace(/^(?:records|process):/, "")] ?? 0;
+        if (surface === "records:nena" && !over) assert.ok(taken > 0, `${name}: the page took nena's packets`);
+        if (surface === "process:answers") assert.ok(taken > 0, `${name}: no process was attacked`);
+        // Headless Chromium has a software adapter (SwiftShader): the provider answers some requests.
+        if (surface === "records:gpu" && name === "chromium" && !over) assert.ok(taken > 0, `${name}: the GPU provider answered`);
+        outcomes.push(`${surface}: ${status}${status === "failed" ? ` (${reason})` : ""}${through ? "" : ", the attack held the Worker"}` +
+          (/^(?:records|process):/.test(surface) ? `, ${taken} taken` : "") + (kind ? `, ${judged} refused` : "") +
+          (surface === "records:console" ? `, ${held} bytes held` : "") + (over && batch.length > 1 ? ", beside others: alone next" : ""));
+      }
+      if (over) {
+        await close(`${name}, { rules: [] }, up to ${attacked}`, current, []);
         current = null;
+        // One of them ended the session for all: each in a session of its own right.
+        if (batch.length > 1) pending.unshift(...batch.map(surface => [surface]));
       }
     }
     if (current) await close(`${name}, { rules: [] }, to the end`, current, []);

@@ -196,9 +196,11 @@ ENTRY /bin/foreground -i /bin/slop
 
 async function namedSessions(context, server, name) {
   const page = await newPage(context);
-  await page.goto(server.origin + "/system/rebuild/");
+  // The image's rebuild, in one browser, is the published image.
+  const rebuilt = name === "chromium";
+  await page.goto(`${server.origin}/system/${rebuilt ? "rebuild/" : ""}`);
   await boot(page);
-  assert.equal(await page.evaluate(async () => (await import("/dist/dolly-system-system-snapshot.json", { with: { type: "json" } }))
+  if (rebuilt) assert.equal(await page.evaluate(async () => (await import("/dist/dolly-system-system-snapshot.json", { with: { type: "json" } }))
     .default.sha256 === __dolly.builtImage.sha256), true, "rebuilt session base differs from the packaged snapshot");
   await check(page, [
     "echo SESSION-WORKSPACE > /workspace/session-proof.txt",
@@ -341,7 +343,8 @@ async function namedSessions(context, server, name) {
 
 try {
   await browserTest("custom session", { image: "system", timeout: 300_000 }, async ({ name, browser, server }) => {
-    await customImageSessions(await browser.newContext(), server, [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }]);
+    // A custom image is the site's and its save's record: one browser shows it.
+    if (name === "chromium") await customImageSessions(await browser.newContext(), server, [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }]);
     await namedSessions(await browser.newContext(), server, name);
   });
 } finally {

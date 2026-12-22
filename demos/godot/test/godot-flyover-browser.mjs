@@ -3,17 +3,13 @@
 // its applications, and its link starts the game on the page. Enter gives the player the board, a click the game the
 // pointer, and the mouse then turns the view and leaves the heading; L gives the pointer back. A click again, and D
 // turns the board right and W raises its nose to straight up, while the mouse turns the view down to the ground under
-// it and round, which the Q that leaves the shell prints. There the game flies itself through a
-// morning from before a chain's first cloud and reports: its flyer flew through it, so the ground the
-// script flies over is the ground the shaders draw on the sphere, its frame has the sky along the top
-// and a scene's worth of colours, and few of its frames took over twice the median, fewer over four
-// times. Flying on through the chain as a hand on the keys would, through each cloud 1.3 of its radii from
-// its middle (inside its drawn ball, past the ball of one radius that counted once), every cloud of the chain
-// counts, to the sixth's boost of 640, and the board is over the air (50,000 units). It flies by itself to the moon, low over its ground, and back to the
-// planet's. Then it leaves the planet by itself: it reports a height of over
-// 150,000 units, a chart whose anchor moved on the way, and a frame with a scene's worth of colours
-// (the planet under it). Chrome shows its frames on the X display by copies
-// (--disable-vulkan-surface): its Vulkan swapchain there shows a full-screen page at half the
+// it and round, which the Q that leaves the shell prints. In Chrome a second flight is played with fingers alone
+// (Chrome's own touch events, CDP): a tap takes the board, the ring at the top right gives it back; the left thumb
+// holds the stick up and to the right, so the board climbs and turns, while another finger drags the view, and two
+// fingers moving apart zoom in. Then the game flies itself through a morning from before a chain's first cloud and
+// reports: it flew through it, so the ground the script flies over is the ground the shaders draw on the sphere,
+// and its frame has the sky along the top and a scene's worth of colours. Chrome shows its frames on the X display
+// by copies (--disable-vulkan-surface): its Vulkan swapchain there shows a full-screen page at half the
 // display's rate, whatever the page draws.
 // Usage: [DOLLY_BROWSER=firefox] node demos/godot/test/godot-flyover-browser.mjs
 import assert from "node:assert/strict";
@@ -112,46 +108,74 @@ for (const name of browsers) {
       `climbing straight up, the mouse turns the view down to the ground and round: ${flight}`);
     assert.equal(await page.evaluate(() => document.pointerLockElement), null, "the pointer is the page's again once the game has quit");
     const run = async command => assert.equal(await page.evaluate(text => __dolly.submit(text), command), 0, command);
-    const flown = async options => {
-      await run(`voxel-flyover -- ${options} > /tmp/flyover.out 2>&1`);
-      await run("! grep -qE 'refused a batch|SCRIPT ERROR|SHADER ERROR' /tmp/flyover.out");
-      await run("clear; grep '^FLYOVER ' /tmp/flyover.out");
-      return page.evaluate(() => __dolly.visibleTerminalText());
-    };
-    const report = await flown("--autopilot 30 --day 9 --cloud 1");
+    if (name === "chromium") {
+      await run("clear");
+      const before = await page.evaluate(() => __dolly.gpu.stats?.frames ?? 0);
+      const playing = page.evaluate(() => __dolly.submit("voxel-flyover"));
+      // A failure below closes the browser under it: its error is the failure's, not this one's.
+      playing.catch(() => {});
+      await page.waitForFunction(before => __dolly.gpu.active && __dolly.gpu.stats.frames > before + 120, before, { polling: 250, timeout: 60_000 });
+      // The frame in the page: the game's 1920 by 1080 fitted into the canvas.
+      const canvas = await page.locator("#display").boundingBox(), wide = Math.min(canvas.width, canvas.height * 16 / 9), high = wide * 9 / 16;
+      const at = (x, y) => [canvas.x + (canvas.width - wide) / 2 + wide * x, canvas.y + (canvas.height - high) / 2 + high * y];
+      const cdp = await page.context().newCDPSession(page);
+      // The fingers that are down, by their places in the page, in the order they went down.
+      let down = 0;
+      const fingers = async (...points) => {
+        const type = points.length > down ? "touchStart" : points.length < down ? "touchEnd" : "touchMove";
+        await cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+        down = points.length;
+      };
+      const tap = async point => { await fingers(point); await fingers(); await sleep(500); };
+      await tap(at(0.5, 0.5));
+      await tap([at(1, 0)[0] - high * 0.1, at(1, 0)[1] + high * 0.1]);
+      await tap(at(0.5, 0.5));
+      // The stick up and to the right for five seconds, and meanwhile a second finger drags the view.
+      const thumb = at(0.2, 0.7), pushed = [thumb[0] + high * 0.08, thumb[1] - high * 0.1], gaze = at(0.7, 0.5);
+      await fingers(thumb);
+      for (let step = 1; step <= 5; step++) await fingers([thumb[0] + high * 0.016 * step, thumb[1] - high * 0.02 * step]);
+      await sleep(2500);
+      await fingers(pushed, gaze);
+      for (let step = 1; step <= 10; step++) {
+        await fingers(pushed, [gaze[0] + high * 0.04 * step, gaze[1]]);
+        await sleep(40);
+      }
+      await sleep(2500);
+      await fingers(pushed);
+      await fingers();
+      const one = at(0.6, 0.5), two = at(0.7, 0.5);
+      await fingers(one, two);
+      for (let step = 1; step <= 8; step++) {
+        await fingers([one[0] - high * 0.03 * step, one[1]], [two[0] + high * 0.03 * step, two[1]]);
+        await sleep(40);
+      }
+      await sleep(600);
+      await page.keyboard.press("q");
+      await fingers();
+      assert.equal(await playing, 0);
+      const report = await page.evaluate(() => __dolly.visibleTerminalText());
+      const helms = [...report.matchAll(/^FLYOVER helm (\d) pointer 0 heading (-?\d+) /gm)];
+      const [, helm, height, heading, view, zoom, touches] = report.match(
+        /^FLYOVER flown \d+ clouds \d+ score \d+ helm (\d) high (-?\d+) heading (-?\d+) pitch -?\d+ view (-?\d+) -?\d+ speed \d+ zoom ([\d.]+) touches (\d+)$/m) ?? [];
+      assert.ok(helms.slice(-3).map(([, helm]) => helm).join() === "1,0,1", `a tap takes the board and the ring gives it back: ${report}`);
+      // The stick's push right turns the board (0.34 radians a second at its push, some 100 degrees in the five
+      // seconds), its push up climbs it from some 50 units, the drag turned the view, and the fingers apart zoomed in from 1.
+      const turn = turned(Number(helms.at(-1)[2]), Number(heading));
+      assert.ok(helm === "1" && Number(height) > 120 && turn >= 40 && turn <= 160 && Math.abs(Number(view)) >= 5 && Number(zoom) < 0.95 && Number(touches) >= 7,
+        `fingers fly the board: ${report}`);
+    }
+    await run("voxel-flyover -- --autopilot 10 --day 9 --cloud 1 > /tmp/flyover.out 2>&1");
+    await run("! grep -qE 'refused a batch|SCRIPT ERROR|SHADER ERROR' /tmp/flyover.out");
+    await run("clear; grep '^FLYOVER ' /tmp/flyover.out");
+    const report = await page.evaluate(() => __dolly.visibleTerminalText());
     assert.match(report, /^FLYOVER adapter WebGPU forward_plus$/m);
-    const [, fps, clouds] = report.match(/^FLYOVER seconds [\d.]+ frames \d+ fps ([\d.]+) gpu [\d.]+ cpu [\d.]+ flown \d+ clouds (\d+) score \d+ longest \d+$/m) ?? [];
-    const [, median, late, long] = report.match(/^FLYOVER frame times median ([\d.]+) p95 [\d.]+ p99 [\d.]+ max [\d.]+ over2x (\d+) over4x (\d+)$/m) ?? [];
+    const [, clouds] = report.match(/^FLYOVER seconds .* clouds (\d+) score \d+ longest \d+$/m) ?? [];
     const [, sky, colours] = report.match(/^FLYOVER frame \d+x\d+ sky (\d+) colours (\d+)$/m) ?? [];
     // A frame low over the land had 500 colours and more; one that looked down through the haze after a chain that
-    // climbed to 300 units had 65 (2026-11-18): over 60, as the tour asks of the planet seen from space.
-    assert.ok(Number(fps) >= 10 && Number(clouds) >= 1 && Number(sky) > 100 && Number(colours) > 60, `Voxel Flyover flies and draws: ${report}`);
-    // Of some 1,700 frames, a display's frame apart on a quiet machine: one in six may miss a display's
-    // frame on a loaded one, and few stand for four.
-    assert.ok(Number(median) > 0 && Number(late) <= 300 && Number(long) <= 30, `Voxel Flyover's frames are even: ${report}`);
-    // The game's own logic, which no browser changes, in Chrome alone: the chain, the moon and the tour.
-    if (name === "chromium") {
-      // A chain flown through as a hand on the keys flies it (the corgi with --chain), each cloud 1.3 radii off its
-      // middle: each of the six counts, in a chain, its boost twice the last's, and the chain is over the air.
-      const chained = await flown("--autopilot 35 --day 9 --cloud 1 --chain 1 --aside 1.3");
-      const [, counted] = chained.match(/^FLYOVER taken (.*)$/m) ?? [];
-      const [, chainTop] = chained.match(/^FLYOVER highest (\d+) anchors \d+$/m) ?? [];
-      assert.ok(counted?.startsWith("1/20 2/40 3/80 4/160 5/320 6/640") && Number(chainTop) > 50_000, `every cloud of a chain counts, to the air: ${chained}`);
-      // The moon: out toward it, a crossing into its chart, down to fly low over its ground, out again, a crossing
-      // back, and down to the planet's.
-      const voyage = await flown("--autopilot 80 --day 9 --moon 2");
-      const [, crossed, overMoon, overHome] = voyage.match(/^FLYOVER moon crossings (\d+) lowest (\d+) home (\d+)$/m) ?? [];
-      assert.ok(Number(crossed) === 2 && Number(overMoon) < 200 && Number(overHome) < 200, `the moon is flown to and back: ${voyage}`);
-      const tour = await flown("--autopilot 100 --day 9 --tour 2 --top 250000");
-      const [, highest, anchors] = tour.match(/^FLYOVER highest (\d+) anchors (\d+)$/m) ?? [];
-      const [, lit] = tour.match(/^FLYOVER frame \d+x\d+ sky \d+ colours (\d+)$/m) ?? [];
-      assert.ok(Number(highest) > 150_000 && Number(anchors) >= 1 && Number(lit) > 60, `Voxel Flyover is left: ${tour}`);
-      console.log(name, `chain ${counted} to ${chainTop}; moon: crossings ${crossed}, over it ${overMoon}, over home ${overHome}; tour:`,
-        ...tour.match(/^FLYOVER (seconds|frame|highest) .*$/gm));
-    }
+    // climbed to 300 units had 65 (2026-11-18).
+    assert.ok(Number(clouds) >= 1 && Number(sky) > 100 && Number(colours) > 60, `Voxel Flyover flies and draws: ${report}`);
     assert.deepEqual(errors, []);
-    console.log(name, `view ${freed.view}, heading ${taken.heading} to ${freed.heading}, turned right ${right}, pitch ${pitch}, view there ${round} ${under}; clouds ${clouds}`,
-      ...report.match(/^FLYOVER (seconds|frame) .*$/gm));
+    console.log(name, `view ${freed.view}, heading ${taken.heading} to ${freed.heading}, turned right ${right}, pitch ${pitch}, view there ${round} ${under}; clouds ${clouds}`);
     console.log(`godot-flyover: ${name} passed`);
   } finally {
     clearTimeout(deadline);

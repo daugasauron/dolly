@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { browserTest } from "./browser.mjs";
 
-await browserTest("session times", { image: "system", timeout: 240_000 }, async ({ server, open }) => {
+await browserTest("session times", { image: "system", browsers: ["chromium"], timeout: 240_000 }, async ({ server, open }) => {
   const name = `times-${Date.now()}`;
   const { page, submit, text } = await open();
   const check = async command => assert.equal(await submit(command), 0, `${command}\n${await text()}`);

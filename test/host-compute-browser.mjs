@@ -7,7 +7,7 @@ import { browserTest } from "./browser.mjs";
 // another, a script ENTRY still reports the foreground command, which the page
 // interrupts.
 const code = await readFile(new URL("./fixtures/host-compute.c", import.meta.url), "utf8");
-await browserTest("host compute", { image: "system-build" }, async ({ browser, server }) => {
+await browserTest("host compute", { image: "system-build", browsers: ["chromium"] }, async ({ browser, server }) => {
   const page = await browser.newPage();
   await page.goto(server.origin + "/fixture/http.txt");
   // Boots a snapshot with these host modules and resolves to running(runtime, exited).

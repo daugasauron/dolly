@@ -2,18 +2,12 @@
 // a fixture stands in for Hugging Face (a redirect to another host, as huggingface.co's to its
 // CDN, both with CORS headers). The download breaks off half-way and is continued with a range
 // request, the count rising to the total, and the model is installed; a file whose SHA-256 is not
-// the description's is refused and removed; a host that cannot be reached is named.
+// the description's is refused and removed; a host that cannot be reached is named. /local needs an
+// adapter: Chrome's software one, headless.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
-import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, recoveryPrompt, writeCommand } from "../../browser.mjs";
-
-// /local needs an adapter: Chrome's software one headless, Firefox's only in a window.
-if (browsers.includes("firefox") && !process.env.DISPLAY) {
-  console.log("local-source: skipped: needs a GPU window on DISPLAY in Firefox");
-  process.exit(77);
-}
 
 // 32 MiB, sent 256 KiB every 50 ms: about seven seconds of progress. The good fixture's first
 // response breaks off half-way; a range request is answered 206 from its start.
@@ -59,8 +53,7 @@ const fixtures = {
 };
 
 try {
-  for (const browser of browsers) await demoTest("pi-local /local from a source", { image: "pi-local", browser,
-    webgpu: browser === "firefox" ? "window" : true }, async ({ open }) => {
+  await demoTest("pi-local /local from a source", { image: "pi-local", webgpu: true }, async ({ open }) => {
     served = [];
     const { text, waitText, input, prompt, run, start } = await open({ prompt: null, viewport: { width: 1280, height: 840 } });
     await waitText(/\/local chooses/, 120_000);

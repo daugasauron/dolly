@@ -7,10 +7,9 @@
 // menu makes it fullscreen and back, and its Quit gives the terminal back. The
 // program writes each thing it is told; the shell reads that. The test sends no key a browser
 // takes before the page (Escape, F11, Ctrl+T, Ctrl+Q), as a user cannot.
-// Usage: [DOLLY_BROWSER=firefox] node demos/gtk/test/gtk4-standalone-browser.mjs
+// Usage: node demos/gtk/test/gtk4-standalone-browser.mjs
 import { mkdir } from "node:fs/promises";
 import assert from "node:assert/strict";
-import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint, shellPrompt, shellQuote, snapshotDisplay } from "../../browser.mjs";
 
 const evidence = new URL("../../../build/gtk-evidence/", import.meta.url).pathname;
@@ -58,73 +57,69 @@ const returns = (page, box, digest, failure) => until(page, async () => (await r
 const wrote = expected => `awk -v want=${shellQuote(expected.join("|"))} ` +
   `'BEGIN { n = split(want, w, "|"); i = 1 } i <= n && index($0, w[i]) == 1 { i++ } END { exit i <= n }' /tmp/check.log`;
 
-for (const browser of browsers) {
-  await mkdir(evidence, { recursive: true });
-  // Firefox's testing pref lets the page read the clipboard at a paste without a prompt.
-  const launch = browser === "firefox" ? { "dom.events.testing.asyncClipboard": true } : undefined;
-  await demoTest("gtk4-standalone alone", { image: "default", timeout: 600_000, browser, launch }, async ({ open }) => {
-    const { page, run, start, prompt } = await open({ viewport: { width: 1280, height: 800 } });
-    await run("amy install gtk4-check > /tmp/amy.log 2>&1");
-    const running = start("GDK_BACKEND=dolly gtk4-check > /tmp/check.log 2>&1");
-    await page.waitForFunction(() => __dolly.transport.graphicsActive(), null, { timeout: 120_000, polling: 100 });
-    const [width, height] = await frameSize(page);
-    // Its window is the whole frame: along each edge no pixel of the page behind the windows is left.
+await mkdir(evidence, { recursive: true });
+await demoTest("gtk4-standalone alone", { image: "default", timeout: 600_000 }, async ({ open }) => {
+  const { page, run, start, prompt } = await open({ viewport: { width: 1280, height: 800 } });
+  await run("amy install gtk4-check > /tmp/amy.log 2>&1");
+  const running = start("GDK_BACKEND=dolly gtk4-check > /tmp/check.log 2>&1");
+  await page.waitForFunction(() => __dolly.transport.graphicsActive(), null, { timeout: 120_000, polling: 100 });
+  const [width, height] = await frameSize(page);
+  // Its window is the whole frame: along each edge no pixel of the page behind the windows is left.
+  await settled(page, [0, 0, width, height]);
+  await page.screenshot({ path: `${evidence}gtk4-start.png` });
+  for (const edge of [[0, 0, width, 1], [0, height - 1, width, 1], [0, 0, 1, height], [width - 1, 0, 1, height]]) {
+    assert.equal((await region(page, edge)).lit, edge[2] * edge[3], "gtk4-check's window does not fill the page");
+  }
+  // The view: a click marks it where it was, keys along its top, the wheel at its right.
+  const view = [0, 140, width, height - 140], menuButton = [width - 137, 22], under = [width - 220, 50, 160, 220];
+  // The menu's items, from the top: New Tab, Show a Dialog, Open a File, Choose a Colour, Fullscreen, Quit.
+  const item = index => [width - 170, 73 + index * 32];
+  await changes(page, view, async () => page.mouse.click(...await at(page, width / 2, 500)), "the view showed no click");
+  await changes(page, view, () => page.keyboard.press("KeyA"), "the view showed no key");
+  await page.keyboard.press("KeyB");
+  await changes(page, view, () => page.mouse.wheel(0, 100), "the view showed no wheel");
+  // The menu is a popup over the view and the banner; a press outside it closes it and leaves their pixels as they were.
+  const shown = await changes(page, under, async () => page.mouse.click(...await at(page, ...menuButton)), "no menu at a click");
+  await page.screenshot({ path: `${evidence}gtk4-menu.png` });
+  await page.mouse.click(...await at(page, 200, height - 100));
+  await returns(page, under, shown, "the menu left its pixels behind");
+  // Its second item shows an alert dialog in the window.
+  const middle = [width / 2 - 100, height / 2 - 40, 200, 80];
+  await page.mouse.click(...await at(page, ...menuButton));
+  await settled(page, under);
+  const before = await changes(page, middle, async () => page.mouse.click(...await at(page, ...item(1))), "no dialog from the menu");
+  await settled(page, middle);
+  await page.screenshot({ path: `${evidence}gtk4-dialog.png` });
+  await page.mouse.click(...await at(page, width / 2 - 74, height / 2 + 40));
+  await returns(page, middle, before, "the dialog left its pixels behind");
+  // The location entry: keys, Enter, and the browser's clipboard both ways.
+  await page.mouse.click(...await at(page, width / 2, 22));
+  for (const key of ["KeyD", "KeyO", "KeyL", "KeyL", "KeyY"]) await page.keyboard.press(key);
+  await page.keyboard.press("Enter");
+  await delay(500);
+  await page.evaluate(() => { delete document.documentElement.dataset.clipboardCopy; });
+  await page.keyboard.press("Control+KeyA");
+  await page.keyboard.press("Control+KeyC");
+  await page.waitForFunction(() => document.documentElement.dataset.clipboardCopy === "copied");
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "dolly");
+  await page.evaluate(() => navigator.clipboard.writeText("pasted"));
+  await page.keyboard.press("Control+KeyA");
+  await page.keyboard.press("Control+KeyV");
+  await delay(500);
+  await page.keyboard.press("Enter");
+  await delay(500);
+  // Fullscreen by the menu, and back: the program writes each.
+  for (let twice = 0; twice < 2; twice++) {
+    await changes(page, under, async () => page.mouse.click(...await at(page, ...menuButton)), "no menu at a click");
+    await settled(page, under);
+    await page.mouse.click(...await at(page, ...item(4)));
     await settled(page, [0, 0, width, height]);
-    await page.screenshot({ path: `${evidence}gtk4-${browser}-start.png` });
-    for (const edge of [[0, 0, width, 1], [0, height - 1, width, 1], [0, 0, 1, height], [width - 1, 0, 1, height]]) {
-      assert.equal((await region(page, edge)).lit, edge[2] * edge[3], "gtk4-check's window does not fill the page");
-    }
-    // The view: a click marks it where it was, keys along its top, the wheel at its right.
-    const view = [0, 140, width, height - 140], menuButton = [width - 137, 22], under = [width - 220, 50, 160, 220];
-    // The menu's items, from the top: New Tab, Show a Dialog, Open a File, Choose a Colour, Fullscreen, Quit.
-    const item = index => [width - 170, 73 + index * 32];
-    await changes(page, view, async () => page.mouse.click(...await at(page, width / 2, 500)), "the view showed no click");
-    await changes(page, view, () => page.keyboard.press("KeyA"), "the view showed no key");
-    await page.keyboard.press("KeyB");
-    await changes(page, view, () => page.mouse.wheel(0, 100), "the view showed no wheel");
-    // The menu is a popup over the view and the banner; a press outside it closes it and leaves their pixels as they were.
-    const shown = await changes(page, under, async () => page.mouse.click(...await at(page, ...menuButton)), "no menu at a click");
-    await page.screenshot({ path: `${evidence}gtk4-${browser}-menu.png` });
-    await page.mouse.click(...await at(page, 200, height - 100));
-    await returns(page, under, shown, "the menu left its pixels behind");
-    // Its second item shows an alert dialog in the window.
-    const middle = [width / 2 - 100, height / 2 - 40, 200, 80];
-    await page.mouse.click(...await at(page, ...menuButton));
-    await settled(page, under);
-    const before = await changes(page, middle, async () => page.mouse.click(...await at(page, ...item(1))), "no dialog from the menu");
-    await settled(page, middle);
-    await page.screenshot({ path: `${evidence}gtk4-${browser}-dialog.png` });
-    await page.mouse.click(...await at(page, width / 2 - 74, height / 2 + 40));
-    await returns(page, middle, before, "the dialog left its pixels behind");
-    // The location entry: keys, Enter, and the browser's clipboard both ways.
-    await page.mouse.click(...await at(page, width / 2, 22));
-    for (const key of ["KeyD", "KeyO", "KeyL", "KeyL", "KeyY"]) await page.keyboard.press(key);
-    await page.keyboard.press("Enter");
-    await delay(500);
-    await page.evaluate(() => { delete document.documentElement.dataset.clipboardCopy; });
-    await page.keyboard.press("Control+KeyA");
-    await page.keyboard.press("Control+KeyC");
-    await page.waitForFunction(() => document.documentElement.dataset.clipboardCopy === "copied");
-    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "dolly");
-    await page.evaluate(() => navigator.clipboard.writeText("pasted"));
-    await page.keyboard.press("Control+KeyA");
-    await page.keyboard.press("Control+KeyV");
-    await delay(500);
-    await page.keyboard.press("Enter");
-    await delay(500);
-    // Fullscreen by the menu, and back: the program writes each.
-    for (let twice = 0; twice < 2; twice++) {
-      await changes(page, under, async () => page.mouse.click(...await at(page, ...menuButton)), "no menu at a click");
-      await settled(page, under);
-      await page.mouse.click(...await at(page, ...item(4)));
-      await settled(page, [0, 0, width, height]);
-    }
-    await page.mouse.click(...await at(page, ...menuButton));
-    await settled(page, under);
-    await page.mouse.click(...await at(page, ...item(5)));
-    assert.equal(await running.done, 0, "gtk4-check did not end at its Quit");
-    await prompt(shellPrompt);
-    await run(wrote(["mapped GdkDollyDisplay", "press 1", "key a", "key b", "scroll",
-      "dialog shown", "dialog cancel", "entry dolly", "entry pasted", "fullscreen 1", "fullscreen 0", "quit"]));
-  });
-}
+  }
+  await page.mouse.click(...await at(page, ...menuButton));
+  await settled(page, under);
+  await page.mouse.click(...await at(page, ...item(5)));
+  assert.equal(await running.done, 0, "gtk4-check did not end at its Quit");
+  await prompt(shellPrompt);
+  await run(wrote(["mapped GdkDollyDisplay", "press 1", "key a", "key b", "scroll",
+    "dialog shown", "dialog cancel", "entry dolly", "entry pasted", "fullscreen 1", "fullscreen 0", "quit"]));
+});

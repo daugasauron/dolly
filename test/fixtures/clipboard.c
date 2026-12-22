@@ -23,7 +23,7 @@ static void check(int ok, const char *what) {
    and reads the child's text once it exited. copy holds the clipboard and the
    input lease, writes TEXT at Ctrl+C and prints the clipboard at Ctrl+V, then
    exits; it prints any text record it reads. Its Ctrl+C is a key, not the
-   terminal's interrupt (ISIG off), as a window's on a desktop. unprompted writes TEXT eight
+   terminal's interrupt (ISIG off), as a window's on a desktop. unprompted writes TEXT six
    seconds after it starts, with no key pressed, and exits two seconds later: the page
    judges the copy before the test, whose calls count as gestures, asks anything. */
 int main(int argc, char **argv) {
@@ -74,7 +74,7 @@ int main(int argc, char **argv) {
     return 0;
   }
   if (!strcmp(mode, "unprompted") && argc > 2) {
-    sleep(8);
+    sleep(6);
     check(dolly_clipboard_write(clipboard, argv[2], strlen(argv[2])) == 0, "a write");
     puts("CLIPBOARD-UNPROMPTED");
     fflush(stdout);

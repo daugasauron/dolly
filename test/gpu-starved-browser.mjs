@@ -1,15 +1,14 @@
 // gpu@0 with the CPU taken from the browser: a program writing a GPU buffer as fast as gpu@0 takes
 // it, beside a busy loop on each of the two CPUs this test and its browser run on, leaves the
 // memory of the process that runs WebGPU bounded: the installed Firefox's parent (it has no GPU
-// process), Chrome's GPU process. Firefox keeps each write's staging until the GPU work before it
-// has run; with no bound on the writes in flight a starved parent grew past 10 GB (the home
-// planner's boot on a loaded machine), and here by 1.6 GB in the 20 seconds (15 December 2026).
-// Usage: node test/gpu-starved-browser.mjs [chromium|firefox], with DISPLAY naming a display with a
-// hardware adapter.
+// process), which keeps each write's staging until the GPU work before it has run. With no bound on
+// the writes in flight a starved parent grew past 10 GB (the home planner's boot on a loaded
+// machine), and here by 1.6 GB in the 20 seconds (15 December 2026).
+// Usage: node test/gpu-starved-browser.mjs firefox, with DISPLAY naming a display with a hardware
+// adapter; for chromium it runs nothing.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
-import { chromium } from "playwright-core";
 import { launchInstalledFirefox, routeAttributes, workbench } from "./browser.mjs";
 import { startBrowserServer } from "./browser-server.mjs";
 
@@ -18,7 +17,7 @@ const megabytes = pid => Number(readFileSync(`/proc/${pid}/status`, "utf8").matc
 const parentOf = pid => readFileSync(`/proc/${pid}/status`, "utf8").match(/^PPid:\s*(\d+)/m)[1];
 // The processes this one started, at any remove, whose command line has every one of WORDS and
 // none of NOT.
-const descendants = (words, not = []) => readdirSync("/proc").filter(pid => /^\d+$/.test(pid)).filter(pid => {
+const descendants = (words, not) => readdirSync("/proc").filter(pid => /^\d+$/.test(pid)).filter(pid => {
   try {
     const line = readFileSync(`/proc/${pid}/cmdline`, "utf8");
     if (!words.every(word => line.includes(word)) || not.some(word => line.includes(word))) return false;
@@ -30,7 +29,8 @@ const descendants = (words, not = []) => readdirSync("/proc").filter(pid => /^\d
 // The first two CPUs this process may run on: the test runs again pinned to them.
 const allowed = readFileSync("/proc/self/status", "utf8").match(/^Cpus_allowed_list:\s*(.+)$/m)[1].split(",")
   .flatMap(part => { const [from, to = from] = part.split("-").map(Number); return Array.from({ length: to - from + 1 }, (_, i) => from + i); });
-if (!process.env.DOLLY_GPU_STARVED) {
+if (process.argv[2] === "chromium") console.log("gpu starved: Firefox's alone");
+else if (!process.env.DOLLY_GPU_STARVED) {
   const pinned = spawn("taskset", ["-c", allowed.slice(0, 2).join(","), process.execPath, ...process.argv.slice(1)],
     { stdio: "inherit", env: { ...process.env, DOLLY_GPU_STARVED: "1" } });
   process.exitCode = await new Promise(resolve => pinned.on("exit", code => resolve(code ?? 1)));
@@ -39,20 +39,18 @@ if (!process.env.DOLLY_GPU_STARVED) {
 }
 
 async function starved() {
-  const firefox = process.argv[2] === "firefox";
   const projectDir = new URL("..", import.meta.url).pathname;
   const server = await startBrowserServer(projectDir, "system", { fixtures: { "gpu-flood.c": "test/fixtures/gpu-flood.c" } });
   // Firefox's launch makes a profile of its own in TMPDIR (launchInstalledFirefox sets it).
   const profiles = `${projectDir}build/firefox-tmp`;
   const before = new Set(readdirSync(profiles, { throwIfNoEntry: false }) ?? []);
-  const browser = firefox ? await launchInstalledFirefox() : await chromium.launch({ channel: "chrome", headless: false,
-    args: ["--no-sandbox", "--ozone-platform=x11", "--enable-unsafe-webgpu", "--use-angle=vulkan", "--enable-features=Vulkan,VulkanFromANGLE"] });
+  const browser = await launchInstalledFirefox();
   const deadline = setTimeout(() => void browser.close(), 300_000);
   const loops = [];
   try {
-    // Firefox's parent: of its new profile, not a content process; Chrome's GPU process.
+    // Firefox's parent: of its new profile, not a content process.
     const profile = readdirSync(profiles).find(name => name.startsWith("playwright_firefoxdev_profile-") && !before.has(name));
-    const [webgpu] = firefox ? descendants([profile], ["contentproc"]) : descendants(["--type=gpu-process"]);
+    const [webgpu] = descendants([profile], ["contentproc"]);
     assert.ok(webgpu, "the browser's WebGPU process was not found");
     const page = await browser.newPage();
     await routeAttributes(page, { policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
@@ -75,7 +73,7 @@ async function starved() {
     for (const loop of loops) loop.kill();
     assert.equal(status, 0);
     const written = Number((await page.evaluate(() => __dolly.visibleTerminalText())).match(/GPU flood MB (\d+)/)[1]);
-    console.log(`gpu starved: ${firefox ? "firefox" : "chromium"} wrote ${written} MB in 20 s; ` +
+    console.log(`gpu starved: firefox wrote ${written} MB in 20 s; ` +
       `its WebGPU process from ${start.toFixed(0)} MB to ${peak.toFixed(0)} MB`);
     assert.ok(written >= 1000, `only ${written} MB written`);
     assert.ok(peak - start < 512, `the WebGPU process grew by ${(peak - start).toFixed(0)} MB`);

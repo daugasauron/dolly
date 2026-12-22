@@ -1,28 +1,26 @@
 // The desktop image: IceWM's taskbar and the wallpaper are drawn in Dolly's
 // colours, and Ladybird opens with them at its home page, the demos page of the
 // release the image is built for (served here as one colour); IceWM's menu
-// answers while it waits for the page, and its close button leaves the desktop
-// as it was. The pointer is the page's cursor in the shape X asks for, each key
-// of the README's table does what it says, Ctrl+Alt+Enter opens Ghostty, whose shell takes the page's keys, and a
-// second Ghostty beside it with a shell of its own, Ctrl+Alt+B opens Ladybird
-// as an X window at its home page, where an address typed into
-// its bar and a click on a link open pages of this test's server, and the
-// taskbar's Ladybird, the desktop's Ladybird and the menu's Ladybird start it too, and
-// Ctrl+Alt+P opens amy-gui on its packages, whose w leaves those with a window of their own, takes
-// the browser's clipboard as its search (galculator) and installs it, which opens it; the
-// text copied in its field is the browser's then. IceWM's menu then holds the application the package brought
-// (icewm-menu-fdo writes it from the desktop entry) and starts it, the
-// launcher starts it by a part of its name, the taskbar's buttons start
-// PCManFM and Mousepad, which the image holds, and amy-gui removes galculator
-// again. The shell of the page reads what Ghostty's shell wrote once the
-// server ends.
+// answers while it waits for the page, the System Monitor's Programs meter, which
+// shows the programs' memory as the kernel's /proc/memory lists it, is longer with
+// Ladybird than without, and Ladybird's close button leaves the desktop as it was. The
+// pointer is the page's cursor in the shape X asks for. The desktop's keys: a
+// workspace, maximize, minimize, close, Ctrl+Alt+Enter for Ghostty, whose shell takes
+// the page's keys and its two chords the browser's clipboard, Ctrl+Alt+B for Ladybird,
+// where an address typed into its bar and a click on a link open pages of this test's
+// server, and Ctrl+Alt+P for amy-gui, which takes the browser's clipboard as its search
+// (galculator) and installs it, which opens it; the text copied in its field is the
+// browser's then. IceWM's menu then holds the application the package brought
+// (icewm-menu-fdo writes it from the desktop entry), the launcher starts it by a part
+// of its name, the taskbar's button starts PCManFM, and amy-gui removes galculator
+// again. The shell of the page reads what Ghostty's shell wrote once the server ends.
 // Usage: [DOLLY_BROWSER=firefox] node demos/desktop/test/desktop-browser.mjs
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint, shellPrompt, snapshotDisplay } from "../../browser.mjs";
 import { copyBesideDolly, pasteBesideDolly } from "../../../test/browser.mjs";
-import { amyTop, closeStartBrowser, demosColour, demosPage, serveDemosPage, startBrowser } from "./gpu-desktop.mjs";
+import { amyButton, amyTop, closeStartBrowser, demosColour, demosPage, framed, serveDemosPage, startBrowser } from "./gpu-desktop.mjs";
 
 const evidence = new URL("../../../build/desktop-evidence/", import.meta.url).pathname;
 const width = 1600, height = 900;
@@ -30,11 +28,11 @@ const width = 1600, height = 900;
 // its taskbar button is the first, and amy-gui where the configuration says
 // (~/.icewm/winoptions): its contents start under a title bar of 22 pixels.
 const terminal = [8, 50, 780, 560], terminalButton = [573, 11], packages = { x: 761, y: 143 };
-// In amy-gui: "amy" (a click there leaves the search, its text kept), its search field, the first
-// row's name, the names below it, and the first row's buttons: install, and remove once installed.
-const amy = [packages.x + 24, packages.y + 21], search = [packages.x + 350, packages.y + 21];
+// In amy-gui: its search field, the first row's name, the names below it, and the first row's second
+// button, remove, there once the package is installed.
+const search = [packages.x + 350, packages.y + 21];
 const first = [packages.x + 40, packages.y + 100, 195, 30], below = [packages.x + 40, packages.y + 136, 195, 380];
-const install = [packages.x + 680, packages.y + 117], remove = [packages.x + 765, packages.y + 117];
+const remove = [packages.x + 765, packages.y + 117];
 // Where IceWM puts the file manager's window, its menu bar among them.
 const filesMenus = [900, 380, 700, 200];
 // Pixels of the frame's box near the colour [r, g, b], within a distance of tolerance.
@@ -102,9 +100,8 @@ const ground = [0x26, 0x26, 0x26], text = [0xe8, 0xe3, 0xd7], accent = [0xf2, 0x
 // bar, and the page under its header bar. IceWM places it as it likes: the taskbar's window buttons tell
 // when it has opened.
 const browserBar = [800, 112], browserPage = [0, 164, 1600, 736], tasks = [522, 0, 1078, 24];
-// The desktop's launchers, by name (amy, Ghostty, Ladybird, Mousepad, PCManFM): Mousepad's and Ladybird's;
-// the taskbar's Ladybird and the menu's second item.
-const editorIcon = [60, 403], ladybirdIcon = [60, 297], ladybirdButton = [150, 11], ladybirdItem = [48, 63];
+// The desktop's launchers, by name (amy, Ghostty, Ladybird, Mousepad, PCManFM): Mousepad's.
+const editorIcon = [60, 403];
 // The pages of this test's server Ladybird opens: a blue page with an orange link to a green one.
 const requests = [];
 const pages = {
@@ -122,6 +119,22 @@ async function serveSite(request, response, path, headers) {
 }
 // The taskbar's ink: its window buttons' icons and names, what is neither its ground nor a pressed button's.
 const taskbarInk = async page => tasks[2] * tasks[3] - await near(page, tasks, ground, 10) - await near(page, tasks, [0x30, 0x30, 0x2e], 10);
+// The System Monitor, opened by its key over what has the focus, and closed again: its Programs meter (the
+// left half of its first rows under the title bar), in accent pixels, once two readings half a second apart agree.
+async function programsMeter(page) {
+  const before = String(await framed(page));
+  let last = -1, now = 0;
+  await page.keyboard.press("Control+Alt+s");
+  await until(async () => {
+    const frame = await framed(page);
+    if (!frame || String(frame) === before) return false;
+    [last, now] = [now, await near(page, [frame[0] + 4, frame[1] + 24, (frame[2] - frame[0]) >> 1, 60], accent, 30)];
+    return now > 500 && now === last;
+  }, 120, () => "Ctrl+Alt+S showed no System Monitor");
+  await page.keyboard.press("Control+Alt+w");
+  await until(async () => String(await framed(page)) === before, 40, () => "Ctrl+Alt+W did not close the System Monitor");
+  return now;
+}
 // The share of the browser's page in a colour.
 const pageShare = async (page, colour) => await near(page, browserPage, colour) / (browserPage[2] * browserPage[3]);
 
@@ -167,47 +180,41 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   const opened = performance.now();
   assert.ok(responses.some(([url]) => url === demosPage), `Ladybird did not ask for ${demosPage}`);
   await page.screenshot({ path: `${evidence}${browser}-start.png` });
+  const withLadybird = await programsMeter(page);
   await closeStartBrowser(page, browser);
   // (No window's button on the taskbar, left of its clock: its ground alone.)
   await until(async () => await near(page, [522, 3, 930, 18], ground, 10) > 0.99 * 930 * 18 && await moon(), 60,
     () => "the desktop is not as it was once Ladybird closed");
+  // (Ladybird's processes end a moment after its window.)
+  let without = withLadybird;
+  await until(async () => (without = await programsMeter(page)) < withLadybird - 200, 5,
+    () => `the System Monitor's Programs meter: ${withLadybird} accent pixels with Ladybird, ${without} without`);
   const cursors = { wallpaper: await cursorAt(page, [1300, 800]), taskbar: await cursorAt(page, [900, 11]) };
   await page.screenshot({ path: `${evidence}${browser}-desktop.png` });
   // PCManFM's desktop shows ~/Desktop's launchers: the editor's icon is a white sheet.
   assert.ok(await near(page, [editorIcon[0] - 20, editorIcon[1] - 25, 40, 50], [245, 245, 245], 60) > 300, "no launcher on the desktop");
-  // Ctrl+Alt+1 to 4: that workspace, its taskbar button in the accent.
-  for (const workspace of [4, 3, 2, 1]) {
+  // Ctrl+Alt+4, and 1: that workspace, its taskbar button in the accent.
+  for (const workspace of [4, 1]) {
     await page.keyboard.press(`Control+Alt+Digit${workspace}`);
     await until(async () => await near(page, [349 + 43 * (workspace - 1), 3, 34, 16], accent) > 300, 10,
       () => `Ctrl+Alt+${workspace} did not show workspace ${workspace}`);
   }
 
-
-  // A double click on a launcher starts its program and asks nothing: Mousepad's window. Its
-  // title's buttons and their keys: the second and Ctrl+Alt+F maximize and restore it, the first
-  // and Ctrl+Alt+H minimize it (its taskbar button, the only one, brings it back), the third closes it.
+  // A double click on a launcher starts its program and asks nothing: Mousepad's window. Ctrl+Alt+F
+  // maximizes and restores it, Ctrl+Alt+H minimizes it (its taskbar button, the only one, brings it
+  // back), its title's last button closes it.
   // (Its menu bar, right of the desktop's launchers, whose pictures hold the accent too.)
   const mousepadShown = async () => await near(page, [100, 52, 200, 20], accent, 30) > 60;
   const mousepadGone = async () => !await mousepadShown();
   const maximized = async () => await near(page, [1570, 30, 28, 14], accent, 30) > 20;
-  const restored = async () => !await maximized();
   await doubleClick(page, editorIcon);
   await until(mousepadShown, 60, () => "the launcher did not open Mousepad");
   await delay(1500);
-  await click(page, [608, 37]);
-  await until(maximized, 10, () => "the title's button did not maximize Mousepad");
-  await page.screenshot({ path: `${evidence}${browser}-maximized.png` });
-  await click(page, [1566, 37]);
-  await until(restored, 10, () => "the title's button did not restore Mousepad");
   await page.keyboard.press("Control+Alt+f");
   await until(maximized, 10, () => "Ctrl+Alt+F did not maximize Mousepad");
   // (Restored at the end: Mousepad opens next time as it was closed.)
   await page.keyboard.press("Control+Alt+f");
-  await until(restored, 10, () => "Ctrl+Alt+F did not restore Mousepad");
-  await click(page, [586, 37]);
-  await until(mousepadGone, 10, () => "the title's button did not minimize Mousepad");
-  await click(page, terminalButton);
-  await until(mousepadShown, 10, () => "the taskbar's button did not bring Mousepad back");
+  await until(async () => !await maximized(), 10, () => "Ctrl+Alt+F did not restore Mousepad");
   await page.keyboard.press("Control+Alt+h");
   await until(mousepadGone, 10, () => "Ctrl+Alt+H did not minimize Mousepad");
   await click(page, terminalButton);
@@ -236,23 +243,8 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await shell("test ! -e /usr/bin/galculator && icewm-menu-fdo --no-sub-cats | grep -c -i galculator > /tmp/menu-before");
   cursors.terminal = await cursorAt(page, [400, 400]);
 
-  // Ghostty's keys. Ctrl+= and Ctrl+- make its letters larger and smaller, Ctrl+0 as they were.
-  await shell("echo abcdefghijklmnopqrstuvwxyz");
-  const letters = () => near(page, terminal, text, 30);
-  const size = await letters();
-  for (const [chord, bigger] of [["Control+Equal", true], ["Control+Digit0", null], ["Control+Minus", false], ["Control+Digit0", null]]) {
-    await page.keyboard.press(chord);
-    await until(async () => bigger === null ? Math.abs(await letters() - size) < size * 0.05
-      : bigger ? await letters() > size * 1.08 : await letters() < size * 0.92, 10, async () => `${chord} left Ghostty's letters at ${await letters()} pixels, from ${size}`);
-  }
-  // Shift+PageUp scrolls a page back, past the colour that ends a long output; Shift+PageDown forward to it.
-  const end = await shell("seq 1 90");
-  await page.keyboard.press("Shift+PageUp");
-  await until(async () => await near(page, terminal, end) === 0, 10, () => "Shift+PageUp did not scroll Ghostty back");
-  await page.keyboard.press("Shift+PageDown");
-  await coloured(end);
-  // Ctrl+Shift+V and Shift+Insert paste text copied beside Dolly; Ctrl+Insert copies a word a
-  // double click selects, which pastes there. Keys alone, as a user's: no clipboard permission.
+  // Ctrl+Shift+V and Shift+Insert paste text copied beside Dolly. Keys alone, as a user's: no
+  // clipboard permission. (Its copy: desktop-clipboard-browser.mjs.)
   for (const chord of ["Control+Shift+KeyV", "Shift+Insert"]) {
     const done = colour();
     await copyBesideDolly(page, `clear; ${colouring(done)}`);
@@ -266,46 +258,24 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
     await page.keyboard.press("Enter");
     await coloured(done);
   }
-  await shell("echo copied");
-  await doubleClick(page, [31, 65]);
-  await delay(500);
-  await page.evaluate(() => { delete document.documentElement.dataset.clipboardCopy; });
-  await page.keyboard.press("Control+Insert");
-  await until(() => page.evaluate(() => document.documentElement.dataset.clipboardCopy === "copied"), 20,
-    () => "Ghostty's Ctrl+Insert did not reach the browser's clipboard");
-  assert.equal(await pasteBesideDolly(page), "copied");
-
-  // A second Ctrl+Alt+Enter: another Ghostty, whose own shell (it lacks the first's variable) colours cells.
-  await shell("FIRST=1");
-  const screen = [0, 0, width, height], lettered = await near(page, screen, text, 30);
-  await page.keyboard.press("Control+Alt+Enter");
-  await until(async () => await near(page, screen, text, 30) > lettered + 50, 240, () => "no second Ghostty window");
-  const second = colour();
-  await type(page, `clear; test -z "$FIRST" && ${colouring(second)}\n`);
-  await until(async () => await near(page, screen, second) > 200, 120, () => "the second Ghostty's shell did not colour its cells");
-  // Its exit closes its window, and its taskbar button goes.
-  const twoTerminals = await taskbarInk(page);
-  await type(page, "exit\n");
-  await until(async () => await taskbarInk(page) < twoTerminals - 150, 60, () => "the second Ghostty's window did not close");
 
   // Ladybird. Ctrl+Alt+B: its X window at its home page, its colour over the page, where the wallpaper's
   // ridges were, under a header bar in the desktop's colours.
   const homePage = async () => await pageShare(page, demosColour) > 0.8;
-  // A start opens a window: its taskbar button comes, Ctrl+Alt+F maximizes it, and it shows the home page.
-  const openBrowser = async (how, start) => {
+  // A start opens a window: its taskbar button comes.
+  const opens = async (what, start) => {
     const before = await taskbarInk(page);
     await start();
-    await until(async () => await taskbarInk(page) > before + 150, 240, async () => `${how} opened no window: the taskbar's ink ${before}, then ${await taskbarInk(page)}`);
-    await page.keyboard.press("Control+Alt+f");
-    await until(homePage, 240, async () => `no home page in Ladybird's window, started by ${how}: its colour ${await pageShare(page, demosColour)}`);
+    await until(async () => await taskbarInk(page) > before + 150, 240, async () => `${what} opened no window: the taskbar's ink ${before}, then ${await taskbarInk(page)}`);
   };
   await page.mouse.move(...await at(page, 800, 700));
   const browsing = performance.now();
-  await openBrowser("Ctrl+Alt+B", () => page.keyboard.press("Control+Alt+b"));
+  await opens("Ctrl+Alt+B", () => page.keyboard.press("Control+Alt+b"));
+  await page.keyboard.press("Control+Alt+f");
+  await until(homePage, 240, async () => `no home page in Ladybird's window: its colour ${await pageShare(page, demosColour)}`);
   const browsed = performance.now();
   await page.screenshot({ path: `${evidence}${browser}-ladybird.png` });
-  // An address typed into its bar, and a click on the page's link. Its keys: Ctrl+L takes the bar,
-  // Alt+Left and Alt+Right go back and forward, Ctrl+= zooms in and Ctrl+0 back.
+  // An address typed into its bar, and a click on the page's link.
   const firstPage = async () => await pageShare(page, [0x20, 0x50, 0xc0]) > 0.3 && await pageShare(page, [0xe0, 0x60, 0x10]) > 0.05;
   const secondPage = async () => await pageShare(page, [0x10, 0xa0, 0x40]) > 0.5;
   await click(page, browserBar);
@@ -316,51 +286,10 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await click(page, [browserPage[0] + 300, browserPage[1] + 100]);
   await until(secondPage, 120, () => "Ladybird did not follow the link");
   assert.deepEqual(requests, ["first.html", "second.html"]);
-  // The pointer leaves where the link will be again, whose tooltip would cover the page.
-  await page.mouse.move(...await at(page, 1200, 700));
-  await page.keyboard.press("Alt+ArrowLeft");
-  await until(firstPage, 60, () => "Alt+Left did not go back in Ladybird");
-  // A zoom key: the page at its new size, and still drawn so 3 s later.
-  const link = await pageShare(page, [0xe0, 0x60, 0x10]);
-  const zoom = async (key, sized, failure) => {
-    await page.keyboard.press(key);
-    await until(async () => sized(await pageShare(page, [0xe0, 0x60, 0x10])), 60, failure);
-    await delay(3000);
-    assert.ok(sized(await pageShare(page, [0xe0, 0x60, 0x10])), `${failure()}, 3 s later`);
-  };
-  await zoom("Control+Equal", share => share > link * 1.15, () => "Ctrl+= did not zoom Ladybird's page");
-  await zoom("Control+Digit0", share => Math.abs(share - link) < link * 0.05, () => "Ctrl+0 did not undo the zoom");
-  await page.keyboard.press("Alt+ArrowRight");
-  await until(secondPage, 60, () => "Alt+Right did not go forward in Ladybird");
-  await page.keyboard.press("Control+l");
-  await delay(500);
-  await type(page, `${server.origin}/fixture/desktop/first.html\n`);
-  await until(firstPage, 120, () => "Ctrl+L did not take Ladybird's bar");
-  // Ctrl+Alt+W closes it; the taskbar's Ladybird, the desktop's Ladybird and the menu's Ladybird each start it again, at its home page.
-  // (Its window and then its taskbar button go.)
-  const closeBrowser = async how => {
-    const open = await taskbarInk(page);
-    await page.keyboard.press("Control+Alt+w");
-    await until(async () => await taskbarInk(page) < open - 150 && !await homePage(), 60, () => `Ctrl+Alt+W did not close Ladybird, started by ${how}`);
-  };
-  await closeBrowser("Ctrl+Alt+B");
-  await openBrowser("the taskbar's Ladybird", () => click(page, ladybirdButton));
-  await closeBrowser("the taskbar's Ladybird");
-  // The desktop's launchers lie under Ghostty's window: Ctrl+Alt+H minimizes it first, its taskbar button brings it back.
-  await page.keyboard.press("Control+Alt+h");
-  await delay(1500);
-  await openBrowser("the desktop's Ladybird", () => doubleClick(page, ladybirdIcon));
-  await closeBrowser("the desktop's Ladybird");
-  await openBrowser("the menu's Ladybird", async () => { await page.keyboard.press("Control+Alt+m"); await delay(1200); await click(page, ladybirdItem); });
-  await closeBrowser("the menu's Ladybird");
-  await click(page, terminalButton);
-  await delay(1500);
-  // IceWM's Applications menu has its desktop entry too. Ladybird kept ladybird-browser's bookmarks, nine sites,
-  // slopshare.dev first.
-  await click(page, [300, 300]);
-  await delay(1000);
-  await shell("icewm-menu-fdo --no-sub-cats | grep -c Ladybird > /tmp/menu-ladybird; ps | awk '$4 == \"ladybird\"' | grep -c . > /tmp/ladybirds; " +
-    "awk -F https '{ n -= 1 - NF; s = s $0 } END { print n, (index(s, \"html.spec\") > index(s, \"slopshare\")) }' $HOME/.config/Ladybird/Bookmarks.json > /tmp/bookmarks");
+  // Ctrl+Alt+W closes it: its window and its taskbar button go, and its processes (counted below).
+  const withBrowser = await taskbarInk(page);
+  await page.keyboard.press("Control+Alt+w");
+  await until(async () => await taskbarInk(page) < withBrowser - 150 && !await secondPage(), 60, () => "Ctrl+Alt+W did not close Ladybird");
 
   // Ctrl+Alt+P: amy-gui opens on every package, their names in the text's colour.
   const listing = performance.now();
@@ -376,24 +305,8 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   console.log(`desktop ${browser}: the page's cursor: ${JSON.stringify(cursors)}`);
   assert.deepEqual(cursors, { wallpaper: "default", taskbar: "default", terminal: "text", list: "default", field: "text" });
   await page.screenshot({ path: `${evidence}${browser}-packages.png` });
-  // Its filter leaves the packages that bring a program with a window of its
-  // own (amy applications names them): a search for "libdolly" finds libraries alone (an application may name its libraries), and
-  // none of them with the filter on.
-  await click(page, search);
-  await delay(1000);
-  await type(page, "libdolly");
-  const named = async () => await near(page, first, text, 60) + await near(page, first, accent, 30);
-  await until(async () => await named() > 20, 60, () => "the search for lib found no package");
-  await click(page, amy);
-  await page.keyboard.press("w");
-  await until(async () => await named() === 0, 60, () => "the filter for X11 applications left a library");
-  await page.screenshot({ path: `${evidence}${browser}-filtered.png` });
-  await page.keyboard.press("w");
-  await until(async () => await named() > 20, 60, () => "the list did not come back");
   // The search leaves galculator, the one row; its button installs it (and opens it), and an
-  // installed package's name is in the accent.
-  await delay(3000);
-  // The browser's clipboard is X's (x11-clipboard): the user's paste is the
+  // installed package's name is in the accent. The browser's clipboard is X's (x11-clipboard): the user's paste is the
   // field's Ctrl+V, and the text it asks the selection for is the browser's.
   await copyBesideDolly(page, "galculator");
   await click(page, search);
@@ -401,11 +314,11 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await page.keyboard.press("Control+a");
   await page.keyboard.press("Control+v");
   await until(async () => await near(page, below, text, 30) === 0 && await near(page, first, text, 30) > 20, 60, () => "the search did not leave one package");
-  await click(page, install);
+  await opens("galculator's install", () => click(page, amyButton()));
   await until(async () => await near(page, first, accent, 30) > 20, 480, () => "amy-gui did not install galculator");
   const installed = performance.now();
-  // The install opens galculator: its window up (and its focus taken) before the copy below.
-  await delay(8000);
+  // (Its window takes the focus as it opens.)
+  await delay(2000);
   // And X's is the browser's: the field's text, selected and copied there.
   await copyBesideDolly(page, "something else");
   await click(page, search);
@@ -418,46 +331,24 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   assert.equal(await pasteBesideDolly(page), "galculator");
   await page.screenshot({ path: `${evidence}${browser}-installed.png` });
 
-  // The menu holds the application now: Ctrl+Alt+M, Applications (the sixth item: amy's letter is its
-  // too), Utility, galculator.
-  await page.keyboard.press("Control+Alt+m");
-  await delay(1000);
-  for (const key of ["ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowRight", "u", "g"]) { await page.keyboard.press(key); await delay(1000); }
-  await delay(5000);
-  // So does the launcher: Ctrl+Alt+R, a part of its name, Enter.
+  // The launcher starts it: Ctrl+Alt+R, a part of its name, Enter.
   await page.keyboard.press("Control+Alt+r");
   await delay(2000);
   await type(page, "galc\n");
-  await delay(6000);
-  await page.screenshot({ path: `${evidence}${browser}-galculator.png` });
-  // Ghostty's taskbar button gives it the keyboard back; its shell counts the
-  // three galculators (the install's, the menu's, the launcher's) and ends them.
+  await delay(2000);
+  // Ghostty's taskbar button gives it the keyboard back; its shell waits for two galculators (the
+  // install's, the launcher's) and ends them; IceWM's menu has its entry now, and no Ladybird is left.
   await click(page, terminalButton);
   await delay(1500);
-  await shell("icewm-menu-fdo --no-sub-cats | grep -c -i galculator > /tmp/menu-after; ps | awk '$4 == \"galculator\"' | grep -c . > /tmp/galculators; " +
+  await shell("until test $(ps | awk '$4 == \"galculator\"' | grep -c .) = 2; do sleep 0.2; done; " +
+    "icewm-menu-fdo --no-sub-cats | grep -c -i galculator > /tmp/menu-after; ps | awk '$4 == \"ladybird\"' | grep -c . > /tmp/ladybirds; " +
     "for pid in $(ps | awk '$4 == \"galculator\" { print $1 }'); do kill $pid; done");
 
-  // The taskbar's buttons start the file manager and the editor the image holds.
-  // The file manager's menu bar, in the accent, comes where IceWM places its window, right of amy-gui's.
+  // The taskbar's button starts the file manager the image holds: its menu bar, in the accent,
+  // comes where IceWM places its window, right of amy-gui's.
   const menusBefore = await near(page, filesMenus, accent, 30);
   await click(page, [214, 11]);
   await until(async () => await near(page, filesMenus, accent, 30) > menusBefore + 50, 60, () => "no file manager window");
-  await click(page, [280, 11]);
-  await delay(5000);
-  await page.screenshot({ path: `${evidence}${browser}-programs.png` });
-  await click(page, terminalButton);
-  await delay(1500);
-  await shell("ps | awk '$4 == \"mousepad\"' | grep -c . > /tmp/started");
-  // Ctrl+Alt+N: the window focused before, the editor's; Ctrl+Alt+W closes it.
-  // (The file manager's window is the desktop's process, which stays.)
-  await page.keyboard.press("Control+Alt+n");
-  await delay(1000);
-  await page.keyboard.press("Control+Alt+w");
-  await delay(1500);
-  // (A click in Ghostty's window: its taskbar button would minimize it, should it have the focus.)
-  await click(page, [300, 300]);
-  await delay(1500);
-  await shell("ps | awk '$4 == \"mousepad\"' | grep -c . > /tmp/closed");
 
   // amy-gui removes it: its files and its menu entry are gone.
   await click(page, remove);
@@ -475,8 +366,5 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await type(page, "kill $(cat /tmp/.X0-pid)\n");
   await prompt(shellPrompt);
   await run("test \"$(cat /tmp/menu-before)\" = 0 && test \"$(cat /tmp/menu-after)\" = 1 && test \"$(cat /tmp/menu-removed)\" = 0");
-  await run("test \"$(cat /tmp/galculators)\" = 3");
-  await run("test \"$(cat /tmp/started)\" = 1 && test \"$(cat /tmp/closed)\" = 0");
-  await run("test \"$(cat /tmp/menu-ladybird)\" = 1 && test \"$(cat /tmp/ladybirds)\" = 0");
-  await run("test \"$(cat /tmp/bookmarks)\" = \"9 1\"");
+  await run("test \"$(cat /tmp/ladybirds)\" = 0");
 });

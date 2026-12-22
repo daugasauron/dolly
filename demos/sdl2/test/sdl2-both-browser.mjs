@@ -2,7 +2,6 @@
 // display when no X server is named, and is a window of the X server DISPLAY
 // names. Usage: node demos/sdl2/test/sdl2-both-browser.mjs
 import assert from "node:assert/strict";
-import { browsers } from "../../browsers.mjs";
 import { demoTest, framePoint, installProbe, waitForDisplay } from "../../browser.mjs";
 
 const libraries = "-L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -lm";
@@ -15,7 +14,7 @@ const quarters = ([width, height]) => {
     === "[[255,0,0,255],[0,255,0,255],[0,0,255,255],[255,255,255,255]]";
 };
 
-for (const browser of browsers) await demoTest("sdl2 both", { browser, image: "sdl2-x11", timeout: 600_000,
+await demoTest("sdl2 both", { image: "sdl2-x11", timeout: 600_000,
   server: { fixtures: { "sdl2-both.c": "demos/sdl2/test/fixtures/sdl2-both.c" } } }, async ({ server, open }) => {
   const { page, run, start } = await open({ ...await installProbe("curl", "sdl2-x11", "xorg-server"),
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });

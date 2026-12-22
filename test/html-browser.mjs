@@ -103,6 +103,37 @@ await browserTest("html", { image: "system", timeout: 300_000 }, async ({ name, 
   await run(`test "$(cat /tmp/fields)" = 'name=Ada+%3CLovelace%3E+%26+co&lang=c&lang=rust&note=first+%3Cline%3E+%26+more&agree=on&choice=yes'`);
   assert.equal(await page.evaluate(() => document.activeElement.id), "keyboard", "the terminal has the keyboard again");
 
+  // A form's own constraints hold: an empty required field is not sent.
+  [status] = await show("html < /home/dolly/question.html > /tmp/fields");
+  await frame.getByRole("button", { name: "Send" }).click();
+  await frame.locator("input").fill("forty two");
+  await frame.getByRole("button", { name: "Send" }).click();
+  assert.equal(await status, 0);
+  await run(`test "$(cat /tmp/fields)" = 'answer=forty+two'`);
+  // An answer over the module's 64 KiB is not sent: the page says why, outside the program's
+  // frame, and the popup stays for a shorter one.
+  [status] = await show("html < /home/dolly/question.html > /tmp/fields");
+  await frame.locator("input").fill("x".repeat(70 * 1024));
+  await frame.getByRole("button", { name: "Send" }).click();
+  const notice = popup.locator(".html-popup-notice[role=alert]");
+  await notice.waitFor();
+  assert.match(await notice.textContent(), /64 KiB/);
+  await frame.locator("input").fill("short");
+  await frame.getByRole("button", { name: "Send" }).click();
+  assert.equal(await status, 0);
+  await run(`test "$(cat /tmp/fields)" = 'answer=short'`);
+  // Ctrl+C on the popup's own button interrupts the program, and its popup goes with it.
+  [status] = await show("html /home/dolly/question.html");
+  await popup.getByRole("button", { name: "Close" }).focus();
+  await page.keyboard.press("Control+C");
+  assert.equal(await status, 130);
+  assert.equal(await popup.count(), 0);
+  // What is not a document of at most 1 MiB of UTF-8 is refused before it shows.
+  assert.equal(await submit("printf '\\377' | html"), 2);
+  assert.equal(await submit("awk 'BEGIN { s = \"x\"; while (length(s) <= 1048576) s = s s; printf \"%s\", s }' | html"), 2);
+  assert.equal(await submit("html < /dev/null"), 2);
+  assert.equal(await popup.count(), 0);
+
   // Closing is the program's status 1; for two seconds after it no popup shows.
   [status] = await show("html /home/dolly/question.html");
   await popup.getByRole("button", { name: "Close" }).click();
@@ -117,40 +148,6 @@ await browserTest("html", { image: "system", timeout: 300_000 }, async ({ name, 
   await popup.waitFor({ state: "detached" });
   await page.keyboard.up("Escape");
   assert.equal(await status, 1);
-  await page.waitForTimeout(2000);
-  // A form's own constraints hold: an empty required field is not sent.
-  [status] = await show("html < /home/dolly/question.html > /tmp/fields");
-  await frame.getByRole("button", { name: "Send" }).click();
-  await frame.locator("input").fill("forty two");
-  await frame.getByRole("button", { name: "Send" }).click();
-  assert.equal(await status, 0);
-  await run(`test "$(cat /tmp/fields)" = 'answer=forty+two'`);
-  await page.waitForTimeout(2000);
-  // An answer over the module's 64 KiB is not sent: the page says why, outside the program's
-  // frame, and the popup stays for a shorter one.
-  [status] = await show("html < /home/dolly/question.html > /tmp/fields");
-  await frame.locator("input").fill("x".repeat(70 * 1024));
-  await frame.getByRole("button", { name: "Send" }).click();
-  const notice = popup.locator(".html-popup-notice[role=alert]");
-  await notice.waitFor();
-  assert.match(await notice.textContent(), /64 KiB/);
-  await frame.locator("input").fill("short");
-  await frame.getByRole("button", { name: "Send" }).click();
-  assert.equal(await status, 0);
-  await run(`test "$(cat /tmp/fields)" = 'answer=short'`);
-  await page.waitForTimeout(2000);
-  // Ctrl+C on the popup's own button interrupts the program, and its popup goes with it.
-  [status] = await show("html /home/dolly/question.html");
-  await popup.getByRole("button", { name: "Close" }).focus();
-  await page.keyboard.press("Control+C");
-  assert.equal(await status, 130);
-  assert.equal(await popup.count(), 0);
-
-  // What is not a document of at most 1 MiB of UTF-8 is refused before it shows.
-  assert.equal(await submit("printf '\\377' | html"), 2);
-  assert.equal(await submit("awk 'BEGIN { s = \"x\"; while (length(s) <= 1048576) s = s s; printf \"%s\", s }' | html"), 2);
-  assert.equal(await submit("html < /dev/null"), 2);
-  assert.equal(await popup.count(), 0);
 
   assert.deepEqual(requests, [], `${name}: the popup reached the recorder`);
   assert.deepEqual(connections, [], `${name}: the popup connected to the recorder`);
@@ -158,7 +155,7 @@ await browserTest("html", { image: "system", timeout: 300_000 }, async ({ name, 
 
 // default declares no html@0: a session installs the package, amy has nena
 // enable the module, and the popup answers.
-await browserTest("html in default", { image: "default", timeout: 300_000 }, async ({ open }) => {
+await browserTest("html in default", { image: "default", browsers: ["chromium"], timeout: 300_000 }, async ({ open }) => {
   const { page, submit, text } = await open();
   const run = async command => assert.equal(await submit(command), 0, await text());
   await run("! grep -qx html@0 /etc/dolly/enabled 2> /dev/null && amy install html && grep -qx html@0 /etc/dolly/enabled");

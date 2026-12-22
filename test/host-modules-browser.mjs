@@ -17,7 +17,13 @@ function handle(request, response, path, headers) {
 // The refusals are test/cases/host-modules.json; what an executable declares is read here, from
 // the bytes Dolly offers for download.
 await browserTest("host modules", { image: "system", server: { sourceOverrides, handle, fixtures: hostCases.fixtures },
-  timeout: 300_000 }, async ({ server, open }) => {
+  timeout: 300_000 }, async ({ name, server, open }) => {
+  // What an executable declares and a program is refused is Wasm's: one browser shows it.
+  if (name === "chromium") await declarations(server, open);
+  await modulesOfAPage(server, open);
+});
+
+async function declarations(server, open) {
   const loaderFetches = () => server.requests.get("/dist/dolly-process-dso.mjs") ?? 0;
   const { page, submit, text } = await open({ ...await composed(hostCases.hosts, hostCases.packages, { base: hostCases.image }),
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] },
@@ -84,7 +90,9 @@ await browserTest("host modules", { image: "system", server: { sourceOverrides, 
   assert.deepEqual(await modules(), declared);
   await run("test \"$(cat /etc/dolly/enabled | tr '\\n' ' ')\" = 'audio@0 gpu@0 '");
   assert.deepEqual(errors, []);
+}
 
+async function modulesOfAPage(server, open) {
   // An image whose required provider is disabled fails before its large downloads.
   const requests = [];
   await open({ prompt: null, modules: ["runtime@0", "display@0", "input@0", "snapshot@0"],
@@ -163,4 +171,4 @@ int main(void) {
   await headless.page.keyboard.press("k");
   await logged("INPUT-KEY k KeyK");
   await logged("INPUT-STATUS 0");
-});
+}

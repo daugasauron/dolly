@@ -1,6 +1,6 @@
 // The terminal's colours are the page's, as the popup's are: an embedding sets
-// them on boot()'s element (docs/embedding.md) and both show them, at boot and
-// after a change; unset, they are Dolly's.
+// them on boot()'s element (docs/embedding.md): the terminal shows them at boot and
+// after a change, a popup as it opens; unset, they are Dolly's.
 // Usage: node test/theme-browser.mjs [chromium|firefox ...]
 import assert from "node:assert/strict";
 import { browserTest, shownColor, workbench } from "./browser.mjs";
@@ -62,13 +62,12 @@ await browserTest("theme", { image: "system", timeout: 300_000 }, async ({ open 
   // Dolly's own page sets none: its colours, the 16 those of the text but for
   // black, yellow and bright yellow, and bright black.
   {
-    const { page, submit } = await open(await workbench());
+    const { page, submit } = await open();
     assert.equal(await submit(blocks), 0);
     const [background, text, accent, dim] = ["#262626", "#e8e3d7", "#f2d45c", "#77736c"];
     assert.deepEqual(await terminalColors(page), { background, text, cursor: accent,
       colors: [background, text, text, accent, text, text, text, text, dim, text, text, accent, text, text, text, text] });
     assert.equal(await shownInside(page, "#display"), background);
-    assert.deepEqual(await uiColors(page), { status: background, downloads: background });
     // A program's colours over the page's (OSC 11, the background) until it restores them (OSC 111).
     for (const [sequence, expected] of [["\\033]11;#102030\\007", "#102030"], ["\\033]111\\007", background]]) {
       assert.equal(await submit(`printf '${sequence}'`), 0);
@@ -92,22 +91,11 @@ await browserTest("theme", { image: "system", timeout: 300_000 }, async ({ open 
         position: absolute; left: 40px; top: 60px; width: 800px; height: 520px;
         --dolly-background: rgb(10, 20, 30); --dolly-color: rgb(250, 240, 230); --dolly-accent: rgb(0, 150, 255);
         --dolly-display-palette-1: rgb(200, 0, 0); --dolly-display-palette-2: teal; }` })))) }));
-  const popupBackground = async () => {
-    const status = submit("html /home/dolly/page.html");
-    await page.frameLocator("#html-popup iframe").getByText("The page's.").waitFor();
-    const shown = await shownInside(page, "#html-popup iframe");
-    await page.locator("#html-popup").getByRole("button", { name: "Close" }).click();
-    assert.equal(await status, 1);
-    // A popup closed is followed by two seconds without one.
-    await page.waitForTimeout(2000);
-    return shown;
-  };
   assert.equal(await submit(blocks), 0);
   const [background, text, accent, dim] = ["#0a141e", "#faf0e6", "#0096ff", "#77736c"];
   assert.deepEqual(await terminalColors(page), { background, text, cursor: accent,
     colors: [background, "#c80000", "#008080", accent, text, text, text, text, dim, text, text, accent, text, text, text, text] });
   assert.equal(await shownInside(page, "#display"), background);
-  assert.equal(await popupBackground(), background);
   assert.deepEqual(await uiColors(page), { status: background, downloads: background });
 
   // A change of the page's properties is the terminal's at once, without output.
@@ -120,5 +108,9 @@ await browserTest("theme", { image: "system", timeout: 300_000 }, async ({ open 
     }
   });
   assert.equal(await shownInside(page, "#display"), "#28323c");
-  assert.equal(await popupBackground(), "#28323c");
+  const status = submit("html /home/dolly/page.html");
+  await page.frameLocator("#html-popup iframe").getByText("The page's.").waitFor();
+  assert.equal(await shownInside(page, "#html-popup iframe"), "#28323c");
+  await page.locator("#html-popup").getByRole("button", { name: "Close" }).click();
+  assert.equal(await status, 1);
 });

@@ -1,13 +1,11 @@
 // The closed-source-agent image: the notice sends nothing and Ctrl+C leaves
 // without a download; arguments reach Claude Code on the run that downloads
-// the pinned tarball, and later ones need no key; `p` starts Claude Code as
-// published (its connectivity check is requested); Enter starts it with
+// the pinned tarball, and later ones need no key; Enter starts it with
 // --bare and the API key typed at the launcher's prompt, and a file-tool turn
 // completes in its REPL against a scripted Messages endpoint.
-// Usage: node demos/closed-source-agent/test/closed-source-agent-browser.mjs
+// Usage: [DOLLY_BROWSER=firefox] node demos/closed-source-agent/test/closed-source-agent-browser.mjs
 import assert from "node:assert/strict";
 import { createReadStream } from "node:fs";
-import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, recoveryPrompt, redirectFetch } from "../../browser.mjs";
 import { claudeCodeTarball, registry, tarballPath } from "./fixtures/tarball.mjs";
 
@@ -69,7 +67,7 @@ async function handle(request, response, path, headers) {
   return true;
 }
 
-for (const browser of browsers) await demoTest("closed-source-agent", { image: "closed-source-agent", timeout: 600_000, browser,
+await demoTest("closed-source-agent", { image: "closed-source-agent", timeout: 600_000, browser: process.env.DOLLY_BROWSER,
   server: { handle } }, async ({ server, open }) => {
   const policy = { rules: [
     { origin: registry, path: tarballPath, methods: ["GET"], maxResponseBytes: 32 << 20 },
@@ -116,17 +114,6 @@ for (const browser of browsers) await demoTest("closed-source-agent", { image: "
   assert.deepEqual(tarballRequests().map(({ method }) => method), ["GET"]);
   await run("clear && closed-source-agent --version > /tmp/version && grep -q 2.1.112 /tmp/version");
 
-  // `p` is Claude Code as published: its first-run connectivity check, which fails here as in a browser.
-  const published = await launch("closed-source-agent");
-  await page.keyboard.press("p");
-  for (let step = 0; step < 6 && published.status === null && helloRequests().length === 0; step++) {
-    await settled();
-    await input("\r");
-  }
-  assert.ok(helloRequests().length > 0, `the as-published start did not run Claude Code's connectivity check:\n${await text()}`);
-  assert.notEqual(await published.done, 0);
-  const checks = helloRequests().length;
-
   // Enter is the --bare start: the launcher asks for the key without showing it.
   const claude = await launch("closed-source-agent");
   await page.keyboard.press("Enter");
@@ -153,7 +140,7 @@ for (const browser of browsers) await demoTest("closed-source-agent", { image: "
   assert.ok(turn.every(({ headers }) => headers["anthropic-dangerous-direct-browser-access"] === "true"));
   const result = turn[1].payload.messages.at(-1).content.find(block => block.type === "tool_result");
   assert.match(JSON.stringify(result), new RegExp(content), "the tool result did not carry the file's content");
-  assert.equal(helloRequests().length, checks, "the --bare start ran the connectivity check");
+  assert.equal(helloRequests().length, 0, "the --bare start ran the connectivity check");
   // Ctrl+C and Ctrl+D do not leave this REPL; /exit does, once its menu has settled.
   await page.keyboard.type("/exit");
   await settled();

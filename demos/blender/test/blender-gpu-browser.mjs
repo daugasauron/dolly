@@ -5,7 +5,6 @@
 // then presses K, which the script's key map item takes, and Blender quits.
 // Usage: [DOLLY_BROWSER=firefox] node demos/blender/test/blender-gpu-browser.mjs
 import assert from "node:assert/strict";
-import { writeFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 import { composed, launchInstalledFirefox } from "../../../test/browser.mjs";
 import { startBrowserServer } from "../../../test/browser-server.mjs";
@@ -13,11 +12,9 @@ import { browsers } from "../../browsers.mjs";
 import { writeCommand } from "../../browser.mjs";
 
 // The window's frame once the layout has drawn: its size, the share of the interface's greys and
-// of light pixels (text, icons), and the backend; the wall clock of the 3D view's first draw;
-// redraws of the window, the 3D view and a header (what a hover redraws), each timed by
-// Blender's redraw timer; then a key map item on K, which quits. Blender quits by itself after
-// four minutes (its Python takes the terminal's interrupt).
-const check = `import array, bpy, gpu, time, traceback
+// of light pixels (text, icons), and the backend; then a key map item on K, which quits. Blender
+// quits by itself after four minutes (its Python takes the terminal's interrupt).
+const check = `import array, bpy, gpu, traceback
 
 class DOLLY_OT_key(bpy.types.Operator):
     bl_idname = "wm.dolly_key"
@@ -29,23 +26,6 @@ class DOLLY_OT_key(bpy.types.Operator):
         return {'FINISHED'}
 
 bpy.utils.register_class(DOLLY_OT_key)
-
-drawn = []
-def first_draw():
-    if not drawn:
-        drawn.append(time.time())
-        print("FIRSTDRAW", round(drawn[0], 3), flush=True)
-handler = bpy.types.SpaceView3D.draw_handler_add(first_draw, (), 'WINDOW', 'POST_PIXEL')
-
-def redraw(kind, area=None, region_type='WINDOW', iterations=10):
-    window = bpy.context.window_manager.windows[0]
-    override = {"window": window, "screen": window.screen}
-    if area:
-        override.update(area=area, region=[r for r in area.regions if r.type == region_type][0])
-    with bpy.context.temp_override(**override):
-        started = time.perf_counter()
-        bpy.ops.wm.redraw_timer(type=kind, iterations=iterations)
-        return round((time.perf_counter() - started) / iterations * 1000, 1)
 
 def frame():
     window = bpy.context.window_manager.windows[0]
@@ -65,10 +45,6 @@ def frame():
     samples = (width * height + 6) // 7
     print("BACKEND", gpu.platform.backend_type_get(), flush=True)
     print("FRAME", width, height, round(grey / samples, 3), round(light / samples, 4), flush=True)
-    view = next(area for area in window.screen.areas if area.type == 'VIEW_3D')
-    print("REDRAW window", redraw('DRAW_WIN_SWAP'), "view3d", redraw('DRAW', view),
-          "header", redraw('DRAW', view, 'HEADER'), flush=True)
-    print("READY", flush=True)
 
 def text():
     """Words drawn on the GPU against the same words drawn by Blender's font library on the
@@ -143,30 +119,22 @@ for (const name of browsers) {
     await page.evaluate(() => __dolly.waitForInteractiveTerminal(/dolly:[^\n]*\$\s*$/, "shell"));
     const run = async command => assert.equal(await page.evaluate(text => __dolly.submit(text), command), 0, command);
     await run(writeCommand("/tmp/check.py", check));
-    const submitted = Date.now() / 1000;
     const blender = page.evaluate(text => __dolly.submit(text), "blender --python /tmp/check.py > /tmp/blender.out 2>&1");
     await page.waitForFunction(() => __dolly.gpu?.active, null, { polling: 200, timeout: 300_000 });
     // The script reads the frame, then takes K: pressed, after Escape for the splash screen,
-    // until Blender quits. Chrome's page is kept as it last showed the window (Firefox under
-    // Xvfb shows no WebGPU canvas).
-    let quit = false, shown = null;
+    // until Blender quits.
+    let quit = false;
     void blender.then(() => { quit = true; });
-    const showing = () => page.evaluate(() => __dolly.gpu?.active === true);
     while (!quit) {
       await page.keyboard.press("Escape");
       await page.keyboard.press("k");
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      if (name === "chromium" && await showing()) {
-        const shot = await page.screenshot();
-        if (await showing()) shown = shot;
-      }
+      await new Promise(resolve => setTimeout(resolve, 500));
     }
-    if (shown) writeFileSync(new URL("../../../build/blender-gpu-chromium.png", import.meta.url), shown);
     const status = await blender;
     await run("clear; grep -v '^$' /tmp/blender.out | tail -n 20");
     const log = await page.evaluate(() => __dolly.visibleTerminalText());
     assert.equal(status, 0, `Blender ended with ${status}:\n${log}`);
-    await run("clear; grep -E '^(BACKEND|TEXT|FRAME|FIRSTDRAW|REDRAW|READY|KEY)' /tmp/blender.out");
+    await run("clear; grep -E '^(BACKEND|TEXT|FRAME|KEY)' /tmp/blender.out");
     const output = await page.evaluate(() => __dolly.visibleTerminalText());
     assert.match(output, /^BACKEND WEBGPU$/m);
     const [, width, height, grey, light] = output.match(/^FRAME (\d+) (\d+) ([\d.]+) ([\d.]+)$/m) ?? [];
@@ -177,10 +145,8 @@ for (const name of browsers) {
     assert.ok(Number(lit) > 200 && Number(found) > 0.95 && Number(extra) > 0.95,
       `text drawn on the GPU against Blender's drawing on the CPU: ${lit} pixels, ${found} found, ${extra} of the GPU's`);
     assert.match(output, /^KEY$/m, "Blender took the key");
-    const firstDraw = Number(output.match(/^FIRSTDRAW ([\d.]+)$/m)?.[1]) - submitted;
     assert.equal(await page.evaluate(() => __dolly.gpu.isFallbackAdapter), false);
     assert.deepEqual(errors, []);
-    console.log(name, `first draw of the 3D view ${firstDraw.toFixed(1)} s after the command;`, output.match(/^REDRAW .*$/m)?.[0]);
     console.log(`blender-gpu: ${name} passed`);
   } finally {
     clearTimeout(deadline);

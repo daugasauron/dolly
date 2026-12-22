@@ -1,18 +1,17 @@
-// CPython in the python image: its REPL, output streaming, children, signals,
-// termios, shutil, ctypes, and pip, urllib.request and requests over the
-// HTTP broker against pinned PyPI files served from the test server. Then the
-// way a session gets it: default, amy, and pip building NumPy from its sdist.
-// Usage: node demos/python/test/python-browser.mjs
-// DOLLY_PYTHON_PACKAGES=1 also source-builds Pandas with pip (long).
+// CPython as a session gets it: default, amy, and pip building a C extension
+// from its sdist with the compiler the package brings and Ninja. Its REPL,
+// output streaming, children, signals, termios, shutil, ctypes, and pip,
+// urllib.request and requests over the HTTP broker against pinned PyPI files
+// served from the test server; a C program that embeds it.
+// Usage: [DOLLY_BROWSER=firefox] node demos/python/test/python-browser.mjs
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createReadStream } from "node:fs";
 import { basename } from "node:path";
 import { gzipSync } from "node:zlib";
-import { browsers } from "../../browsers.mjs";
-import { delay, demoTest, installProbe } from "../../browser.mjs";
+import { demoTest } from "../../browser.mjs";
+import { tarEntry } from "../../rust/test/fixtures/cargo.mjs";
 
-const packages = process.env.DOLLY_PYTHON_PACKAGES === "1";
 const projectDir = new URL("../../..", import.meta.url).pathname;
 const wheelhouse = new Map([
   ["a0/f4/c67b0b3f1b9245e8d266f0f112c500d50e5b4e83cb6f3b71b6528104182a/requests-2.34.2-py3-none-any.whl", "2a0d60c172f83ac6ab31e4554906c0f3b3588d37b5cb939b1c061f4907e278e0"],
@@ -20,22 +19,26 @@ const wheelhouse = new Map([
   ["58/a2/bb081bab032533a855d44de1d56f8e8426114ff1ba5d1f07a438a0a654f8/idna-3.20-py3-none-any.whl", "ab7ae7122974553370f0bdb919e1a960b2cd1bc1ef0276416d896db81c14582c"],
   ["92/9d/c4e665119135114480843e7ab388fa94d8480650450e6f8e26b70d323a4c/urllib3-2.8.0-py3-none-any.whl", "0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3"],
   ["0b/a7/71ac2cff56fec219ed242bb11b8efb69fcc4bec75db06fb7bfe35de520e6/certifi-2026.7.22-py3-none-any.whl", "62f22742b58a1a33014a2b6b706588a8d7e2a88ae7bd1a6ebe8c992928483775"],
-    ["9a/80/db0b4559e57ec36362bedbb05530a87fafbcb6067708c946967a41d449e7/numpy-2.5.2.tar.gz", "d482d171c406ae88c5b19cad3b6a1c4c5209f886ab74bc44c2c865c23f52d860"],
-    ["37/35/26a6c96ed91fa3baacd64da82f279bc282eade45003c00d99293332b45e1/meson_python-0.22.0-py3-none-any.whl", "0ce9fa40bb8bfaecccba97347063970e1a18cca2730d6e68a341dc0b73b284a4"],
-    ["57/99/36cd25f9598eef70db97577440a70a360af505f6f01c2338a18d1556079c/meson-1.12.1-py3-none-any.whl", "930bc7542cbd9f57009e182fd014eba48cf1a0180a7b9006d2d32d8f168d8b02"],
-    ["b9/8e/d883718e872abc214ba053f60f7e6edc2abd5ffbd1544beb01a9c92ddd3c/pyproject_metadata-0.12.1-py3-none-any.whl", "f7162d580a96386a8eb096da06215f981f547d1490f03055ef99e323bc2da427"],
-    ["63/34/ba1c580383c9eada3711951fef0795c80b829a078d72188184bcab9dd527/packaging-26.3-py3-none-any.whl", "d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c"],
-    ["bf/77/67b0b24e45073a699610e50f00c18474ff9b09ea29ecc95083bdf5e60acd/cython-3.3.0-py3-none-any.whl", "9b24b5c8cd536946b62086fcafee6d5509d3f549f72d553d2336af87ffbe0da1"],
-  ...packages ? [
-    ["be/4f/5f3422a2afec5ffc46308b79e53291365a93748b498ac2e58bead0197916/pandas-3.0.5.tar.gz", "dca3734d6ab7c906e6730f0788b0a1dbb9f2467731f9711f77995c8e9d62d712"],
-    ["2e/29/69cfbb602cd91690c55d38ba9fe53e6a7e76a6fa647bf38f19c138d25449/wheel-0.48.0-py3-none-any.whl", "3217dcc807155e45db462d7ef2431f5ddda0d7273b700d05a67b271ceb1287ab"],
-    ["b0/79/f0f1ca286b78f6f33c521a36b5cbd5bd697c0d66217d8856f443aeb9dd77/versioneer-0.29-py3-none-any.whl", "0f1a137bb5d6811e96a79bb0486798aeae9b9c6efc24b389659cebb0ee396cb9"],
-    ["ec/57/56b9bcc3c9c6a792fcbaf139543cee77261f3651ca9da0c93f5c1221264b/python_dateutil-2.9.0.post0-py2.py3-none-any.whl", "a8b2bc7bffae282281c8140a97d3aa9c14da0b136dfe83f850eea9a5f7470427"],
-    ["b7/ce/149a00dd41f10bc29e5921b496af8b574d8413afcd5e30dfa0ed46c2cc5e/six-1.17.0-py2.py3-none-any.whl", "4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274"],
-  ] : [],
+  ["37/35/26a6c96ed91fa3baacd64da82f279bc282eade45003c00d99293332b45e1/meson_python-0.22.0-py3-none-any.whl", "0ce9fa40bb8bfaecccba97347063970e1a18cca2730d6e68a341dc0b73b284a4"],
+  ["57/99/36cd25f9598eef70db97577440a70a360af505f6f01c2338a18d1556079c/meson-1.12.1-py3-none-any.whl", "930bc7542cbd9f57009e182fd014eba48cf1a0180a7b9006d2d32d8f168d8b02"],
+  ["b9/8e/d883718e872abc214ba053f60f7e6edc2abd5ffbd1544beb01a9c92ddd3c/pyproject_metadata-0.12.1-py3-none-any.whl", "f7162d580a96386a8eb096da06215f981f547d1490f03055ef99e323bc2da427"],
+  ["63/34/ba1c580383c9eada3711951fef0795c80b829a078d72188184bcab9dd527/packaging-26.3-py3-none-any.whl", "d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c"],
 ].map(([path, sha256]) => [basename(path), execFileSync("bash", ["scripts/fetch-verified-file.sh",
   `https://files.pythonhosted.org/packages/${path}`, sha256, `.cache/python-wheelhouse/${basename(path)}`],
 { cwd: projectDir, encoding: "utf8" }).trim()]));
+// A Meson project of one C extension, as NumPy is one of many.
+const sdist = gzipSync(Buffer.concat([...Object.entries({
+  "pyproject.toml": '[build-system]\nbuild-backend = "mesonpy"\nrequires = ["meson-python"]\n[project]\nname = "dolly-probe"\nversion = "1.0"\n',
+  "PKG-INFO": "Metadata-Version: 2.1\nName: dolly-probe\nVersion: 1.0\n",
+  "meson.build": "project('dolly-probe', 'c', version: '1.0')\nimport('python').find_installation(pure: false)" +
+    ".extension_module('dolly_probe', 'dolly_probe.c', install: true)\n",
+  "dolly_probe.c": `#include <Python.h>
+static PyObject *answer(PyObject *self, PyObject *none) { return PyLong_FromLong(42); }
+static PyMethodDef methods[] = {{"answer", answer, METH_NOARGS, NULL}, {NULL}};
+static struct PyModuleDef module = {PyModuleDef_HEAD_INIT, "dolly_probe", NULL, -1, methods};
+PyMODINIT_FUNC PyInit_dolly_probe(void) { return PyModule_Create(&module); }
+`,
+}).map(([name, text]) => tarEntry(`dolly_probe-1.0/${name}`, text)), Buffer.alloc(1024)]));
 const gzipText = gzipSync("DECODED-BY-THE-BROWSER\n".repeat(64));
 // A pip --find-links page and its files, and a gzip response which, read
 // cross-origin, hides its Content-Encoding but not the encoded Content-Length.
@@ -47,7 +50,9 @@ function handle(request, response, path, headers) {
     response.end(gzipText);
   } else if (path === "/fixture/wheels") {
     response.writeHead(200, { ...headers, "content-type": "text/html" });
-    response.end([...wheelhouse.keys()].map(name => `<a href="/fixture/wheels/${name}">${name}</a>`).join("\n"));
+    response.end([...wheelhouse.keys(), "dolly_probe-1.0.tar.gz"].map(name => `<a href="/fixture/wheels/${name}">${name}</a>`).join("\n"));
+  } else if (path === "/fixture/wheels/dolly_probe-1.0.tar.gz") {
+    response.writeHead(200, { ...headers, "content-type": "application/octet-stream" }).end(sdist);
   } else if (path.startsWith("/fixture/wheels/") && file) {
     response.writeHead(200, { ...headers, "content-type": "application/octet-stream" });
     createReadStream(projectDir + file).pipe(response);
@@ -61,11 +66,15 @@ const fixtures = {
   "python-shutil.py": "demos/python/test/fixtures/python-shutil.py",
   "python-sockets.py": "demos/python/test/fixtures/python-sockets.py",
 };
-for (const browser of browsers) await demoTest("python", { image: "python", browser, timeout: packages ? 7_200_000 : 600_000, server: { fixtures, handle } }, async ({ server, open }) => {
-  const { page, submit, run, start, waitText, input } = await open({ ...await installProbe("curl", "python"), policy: { rules: [
+await demoTest("python", { image: "default", browser: process.env.DOLLY_BROWSER, timeout: 600_000, server: { fixtures, handle } }, async ({ server, open }) => {
+  const { page, run, start, waitText, input } = await open({ policy: { rules: [
     { origin: server.origin, pathPrefix: "/fixture/", methods: ["GET", "POST"] },
     { origin: server.origin.replace("127.0.0.1", "localhost"), path: "/fixture/gzip" },
   ] } });
+  // default holds neither a compiler nor Ninja. The package brings the compiler; Ninja is a Meson
+  // project's need, and the session installs it: without one, meson-python asks the index for a
+  // ninja to build, and pip fails.
+  await run("! cc --version 2> /dev/null && amy install python && ! ninja --version 2> /dev/null && amy install ninja curl");
   const scratch = "/tmp/dolly-python-test";
   await run(`mkdir ${scratch} && cd ${scratch} && for name in ${Object.keys(fixtures).join(" ")}; do curl -fsS ${server.origin}/fixture/$name -o $name || exit 1; done`);
   await run(`python python-process.py ${scratch}`);
@@ -117,42 +126,15 @@ for (const browser of browsers) await demoTest("python", { image: "python", brow
   await run(`${pip} requests`);
   await run(`python python-http.py ${server.origin}`);
   await run(`python -m venv venv && venv/bin/${pip} idna`);
+  await run(`${pip} dolly-probe && python -c 'import dolly_probe; assert dolly_probe.answer() == 42'`);
+
+  // A program that embeds Python links libpython with what its built-in modules link (README).
+  await run("amy install sqlite bzip2 xz zlib");
+  await run("printf '%s\\n' '#include <Python.h>' 'int main(void) { Py_Initialize();' " +
+    "'int status = PyRun_SimpleString(\"import sqlite3, hashlib, pyexpat, bz2, lzma, zlib; print(6 * 7)\");' " +
+    "'Py_Finalize(); return status != 0; }' > /tmp/embed.c");
+  await run("cc -pthread /tmp/embed.c -I/usr/include/python3.14 -o /tmp/embed -lpython3.14 -lffi -llzma -lbz2 -lsqlite3 -lcurl " +
+    "-L/usr/lib/python3.14/embed -lpyexpat -lHacl_HMAC -lHacl_Hash_BLAKE2 -lHacl_Hash_MD5 -lHacl_Hash_SHA1 -lHacl_Hash_SHA2 -lHacl_Hash_SHA3 " +
+    "-lz -lm && test \"$(/tmp/embed)\" = 42");
   await run(`cd /workspace && rm -rf ${scratch}`);
-
-  if (!packages) return;
-  // NumPy comes as Pandas' dependency; naming it too would build it twice
-  // (once more inside Pandas' isolated build environment).
-  const install = start(`${pip} pandas`);
-  let frame = 0, frames = 0;
-  while (install.status === null) {
-    const next = await page.evaluate(() => Number(document.documentElement.dataset.frameSequence));
-    if (next !== frame) [frame, frames] = [next, frames + 1];
-    await delay(1000);
-  }
-  assert.equal(install.status, 0, "pip could not source-build NumPy and Pandas");
-  assert.ok(frames >= 3, "pip showed no progress while building");
-  await run("python -c 'import numpy as np, pandas as pd; assert int((np.array([1,2,3])**2).sum()) == 14; assert pd.DataFrame({\"kind\":[\"a\",\"b\",\"a\"],\"value\":[2,3,5]}).groupby(\"kind\")[\"value\"].sum().to_dict() == {\"a\":7,\"b\":3}'");
 });
-
-// A session gets Python from amy, on default, which holds neither a compiler
-// nor Ninja. The package brings the compiler; Ninja is NumPy's need, through
-// Meson, and the session installs it: without one, meson-python asks the index
-// for a ninja to build, and pip fails.
-for (const browser of browsers) {
-  await demoTest("python on default", { image: "default", browser, timeout: 1_800_000, server: { handle } }, async ({ server, open }) => {
-    const { run } = await open({ policy: { rules: [
-      { origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] },
-    ] } });
-    await run("! cc --version 2> /dev/null && amy install python && ! ninja --version 2> /dev/null && amy install ninja");
-    await run(`pip install --no-index --find-links ${server.origin}/fixture/wheels/ numpy`);
-    await run("python -c 'import numpy as np; assert int((np.array([1,2,3])**2).sum()) == 14'");
-    // A program that embeds Python links libpython with what its built-in modules link (README).
-    await run("amy install sqlite bzip2 xz zlib curl");
-    await run("printf '%s\\n' '#include <Python.h>' 'int main(void) { Py_Initialize();' " +
-      "'int status = PyRun_SimpleString(\"import sqlite3, hashlib, pyexpat, bz2, lzma, zlib; print(6 * 7)\");' " +
-      "'Py_Finalize(); return status != 0; }' > /tmp/embed.c");
-    await run("cc -pthread /tmp/embed.c -I/usr/include/python3.14 -o /tmp/embed -lpython3.14 -lffi -llzma -lbz2 -lsqlite3 -lcurl " +
-      "-L/usr/lib/python3.14/embed -lpyexpat -lHacl_HMAC -lHacl_Hash_BLAKE2 -lHacl_Hash_MD5 -lHacl_Hash_SHA1 -lHacl_Hash_SHA2 -lHacl_Hash_SHA3 " +
-      "-lz -lm && test \"$(/tmp/embed)\" = 42");
-  });
-}

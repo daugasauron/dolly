@@ -127,9 +127,9 @@ Nexuiz compatibility archives are left out. The browser test runs on
 `xonotic-build` and fetches the same archives through its fixture server into
 `/home/dolly/xonotic/data`, which is the test's arrangement. The compiled
 `progs.dat`, `csprogs.dat` and `menu.dat` inside `data.pk3` are the release's;
-the test runs its second match on the `progs.dat` built in Dolly. The test
-records its live bot match (the engine's `record`, with `maxplayers 8` so
-that its menus do not pause the game) and replays the recording as a
+the test's dedicated server plays on the `progs.dat` built in Dolly. A live
+match's recording (the engine's `record`, with `maxplayers 8` so
+that its menus do not pause the game) replayed as a
 timedemo: at 1024×768 and the normal preset, 39.2 fps on `gpu@0` in Chrome
 in a 1280×800 window and 14.0 fps in software in Firefox, on one thread.
 Under Xvfb each presented frame waits until the X server has the window,
@@ -159,4 +159,6 @@ the WGSL shaders by naga, and the data archives are the release's.
 build of the same engine (gcc, SDL2 2.0.20) used for measurement only; it is
 never a build input. Measurements are in the task.
 
-Test: `npm run test:demos -- xonotic` ([`test/`](test/)), in Chromium and Firefox.
+Test: `npm run test:demos -- xonotic` ([`test/`](test/)), in Firefox in software and, with a
+GPU window (`--display`), in Chrome and Firefox
+on `gpu@0`.

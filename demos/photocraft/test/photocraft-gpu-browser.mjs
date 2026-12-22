@@ -1,22 +1,16 @@
-// PhotoCraft on gpu@0, on a real adapter, on the private X display DISPLAY names: Chrome on
-// Vulkan, or the installed Firefox (docs/gpu.md). photocraft-photos opens the Great Wave and draws
-// it without WebGPU errors; Ctrl+I inverts it. Ctrl+O is the page's picker (upload@0): a picture of
-// the test's own opens, Ctrl+S saves it through zenity, and the page offers the file it wrote
-// (download@0), whose bytes the browser's download holds. Ctrl+Q asks to save the Great Wave,
-// zenity's dialog takes the page and gives it back, PhotoCraft writes the JPEG, offers it and
-// quits, and the shell reads the copy back. Copy and paste are the page's clipboard (clipboard@0):
-// text copied outside pastes into the Layers panel's New Layer dialog, and its Ctrl+C gives it
-// back to the browser's clipboard.
-// Usage: [DOLLY_BROWSER=firefox] node demos/photocraft/test/photocraft-gpu-browser.mjs
+// PhotoCraft on gpu@0, on a real adapter, in Chrome on the private X display DISPLAY names
+// (docs/gpu.md). photocraft-photos opens the Great Wave and draws it without WebGPU errors; Ctrl+I
+// inverts it. Ctrl+O is the page's picker (upload@0): a picture of the test's own opens, Ctrl+S saves
+// it through zenity, whose dialog takes the page and gives it back, and the page offers the file it
+// wrote (download@0), whose bytes the browser's download holds. The clipboard and Firefox are
+// wordcraft-gpu-browser.mjs's, on the same platform.
+// Usage: node demos/photocraft/test/photocraft-gpu-browser.mjs
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { crc32, deflateSync } from "node:zlib";
-import { chromium } from "playwright-core";
-import { launchInstalledFirefox } from "../../../test/browser.mjs";
-import { startBrowserServer } from "../../../test/browser-server.mjs";
-import { browsers } from "../../browsers.mjs";
+import { shownColor, shownShades } from "../../../test/browser.mjs";
+import { delay, demoTest } from "../../browser.mjs";
 
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 // A PNG of one colour, WIDTH by HEIGHT.
 function png(width, height, rgb) {
   const chunk = (type, data) => {
@@ -36,96 +30,42 @@ function png(width, height, rgb) {
     chunk("IDAT", deflateSync(Buffer.concat(Array(height).fill(row)))), chunk("IEND", Buffer.alloc(0))]);
 }
 
-for (const name of browsers) {
-  assert.ok(["chromium", "firefox"].includes(name));
-  const server = await startBrowserServer(new URL("../../..", import.meta.url).pathname, "photocraft-photos");
-  const browser = name === "firefox"
-    ? await launchInstalledFirefox({ "dom.events.testing.asyncClipboard": true })
-    : await chromium.launch({ channel: "chrome", headless: false,
-      args: ["--no-sandbox", "--ozone-platform=x11", "--enable-unsafe-webgpu", "--use-angle=vulkan", "--enable-features=Vulkan,VulkanFromANGLE"] });
-  const deadline = setTimeout(() => void browser.close(), 600_000);
-  try {
-    const context = await browser.newContext({ viewport: { width: 1600, height: 900 } });
-    if (name === "chromium") await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: server.origin });
-    const page = await context.newPage(), errors = [];
-    page.setDefaultTimeout(0);
+await demoTest("photocraft-gpu", { image: "photocraft-photos", webgpu: "window" }, async ({ open }) => {
+  const errors = [];
+  const { page } = await open({ prompt: null, viewport: { width: 1600, height: 900 }, setup: page => {
     page.on("pageerror", error => errors.push(error.message));
     // WebGPU's validation errors reach the page's console after their batch is answered.
     page.on("console", message => { if (message.text().startsWith("Dolly GPU:")) errors.push(message.text()); });
-    await page.goto(server.origin + "/photocraft-photos/");
-    await page.waitForFunction(() => window.__dolly?.gpu?.active, null, { polling: 250, timeout: 180_000 });
-    const frames = () => page.evaluate(() => __dolly.gpu.stats?.frames ?? 0);
-    // It has drawn the picture once it has decoded and uploaded it, and then idles.
-    await sleep(30_000);
-    const drawn = await frames();
-    assert.ok(drawn > 0, "PhotoCraft draws");
-    await page.mouse.click(800, 450);
-    await page.keyboard.press("Control+i");
-    await page.waitForFunction(count => __dolly.gpu.stats.frames > count, drawn, { polling: 250, timeout: 30_000 });
-    // The browser keeps the picked file's name, so the document is named for its bytes; its Save
-    // As is PhotoCraft's PSD in zenity's dialog, and the page offers what it wrote.
-    await page.keyboard.press("Control+o");
-    await page.setInputFiles("#file-upload[open] input", { name: "orange.png", mimeType: "image/png", buffer: png(640, 400, [240, 140, 20]) });
-    await sleep(10_000);
-    await page.keyboard.press("Control+s");
-    await sleep(15_000);
-    await page.keyboard.press("Enter");
-    const offer = page.locator("#downloads button", { hasText: "Save upload.psd" });
-    await offer.waitFor({ timeout: 60_000 });
-    const download = page.waitForEvent("download");
-    await offer.click();
-    const psd = await readFile(await (await download).path());
-    assert.equal(psd.toString("latin1", 0, 4), "8BPS", "the download is the PSD PhotoCraft wrote");
-    assert.deepEqual([psd.readUInt32BE(18), psd.readUInt32BE(14)], [640, 400], "of the picture uploaded");
-    // The browser's text pastes into the New Layer dialog's name (the Layers panel's menu), and
-    // the field's Ctrl+C gives it back.
-    await page.evaluate(() => navigator.clipboard.writeText("Copied outside"));
-    await page.mouse.click(1586, 390);
-    await sleep(1000);
-    await page.mouse.click(1396, 87);
-    await sleep(2000);
-    // egui takes a frame's events together: a key pressed in the frame of the click that focuses
-    // the field, or of the Ctrl+A before a copy, would act before them.
-    await page.mouse.click(750, 462);
-    await sleep(500);
-    await page.keyboard.press("Control+a");
-    await page.keyboard.press("Control+v");
-    await sleep(1000);
-    await page.keyboard.press("Control+a");
-    await page.evaluate(() => { delete document.documentElement.dataset.clipboardCopy; });
-    await sleep(500);
-    await page.keyboard.press("Control+c");
-    await page.waitForFunction(() => document.documentElement.dataset.clipboardCopy === "copied", null, { timeout: 10_000 });
-    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "Copied outside");
-    // Cancelled: the PSD stays as saved, and quitting asks about the Great Wave alone.
-    await page.keyboard.press("Escape");
-    await sleep(2000);
-    if (name === "chromium") await page.screenshot({ path: `build/photocraft-clipboard-${name}.png` });
-    await page.mouse.click(800, 450);
-    // Quitting asks to save: zenity's dialog opens in ~/Pictures on great-wave.jpg, Enter saves
-    // and then replaces it, and Enter takes PhotoCraft's JPEG options.
-    await sleep(3000);
-    await page.keyboard.press("Control+q");
-    await sleep(3000);
-    await page.keyboard.press("y");
-    await sleep(15_000);
-    for (const pause of [3000, 15_000, 0]) {
-      await page.keyboard.press("Enter");
-      await sleep(pause);
+  } });
+  const until = async (shown, what) => {
+    for (const end = Date.now() + 90_000; !await shown(); await delay(250)) {
+      if (Date.now() < end) continue;
+      await page.screenshot({ path: "build/photocraft-failed.png" });
+      throw new Error(`PhotoCraft never showed ${what} (build/photocraft-failed.png)`);
     }
-    await page.waitForFunction(() => !__dolly.gpu.active, null, { polling: 250, timeout: 120_000 });
-    await page.locator("#downloads button", { hasText: "Save great-wave.jpg" }).waitFor({ timeout: 30_000 });
-    await page.evaluate(() => __dolly.waitForInteractiveTerminal(/dolly:[^\n]*\$\s*$/, "shell"));
-    const run = async command => assert.equal(await page.evaluate(text => __dolly.submit(text), command), 0, command);
-    // The copy PhotoCraft wrote replaces the original, of the same size in pixels.
-    await run("test $(wc -c < ~/Pictures/great-wave.jpg) -ne 2354187");
-    await run("photocraft-cli info ~/Pictures/great-wave.jpg | grep -q '\"width\": 3859'");
-    await run("test -f ~/upload.psd");
-    assert.deepEqual(errors, [], `${name}: no WebGPU or page errors`);
-    console.log(`photocraft-gpu: ${name} passed (${drawn} frames before the edit)`);
-  } finally {
-    clearTimeout(deadline);
-    await browser.close();
-    await server.close();
-  }
-}
+  };
+  // The canvas about its middle, dark until the picture is decoded and uploaded; the print's paper
+  // is light, and dark once inverted.
+  const canvas = () => shownShades(page, { x: 250, y: 250, width: 800, height: 400 });
+  await until(async () => (await canvas()).light > 0.15, "the Great Wave");
+  const { dark } = await canvas();
+  await page.mouse.click(800, 450);
+  await page.keyboard.press("Control+i");
+  await until(async () => { const now = await canvas(); return now.dark > dark + 0.15 && now.light < 0.15; }, "the Great Wave inverted");
+  // The browser keeps the picked file's name, so the document is named for its bytes; its Save
+  // As is PhotoCraft's PSD in zenity's dialog, and the page offers what it wrote.
+  await page.keyboard.press("Control+o");
+  await page.setInputFiles("#file-upload[open] input", { name: "orange.png", mimeType: "image/png", buffer: png(640, 400, [240, 140, 20]) });
+  await until(async () => { const [red, green, blue] = await shownColor(page, 650, 480); return red > 200 && green > 100 && green < 180 && blue < 60; },
+    "the picture uploaded");
+  await page.keyboard.press("Control+s");
+  // Enter takes the dialog's name, once the dialog is up; before, PhotoCraft does nothing with it.
+  const offer = page.locator("#downloads button", { hasText: "Save upload.psd" });
+  await until(async () => { await page.keyboard.press("Enter"); await delay(3000); return offer.isVisible(); }, "the file saved");
+  const download = page.waitForEvent("download");
+  await offer.click();
+  const psd = await readFile(await (await download).path());
+  assert.equal(psd.toString("latin1", 0, 4), "8BPS", "the download is the PSD PhotoCraft wrote");
+  assert.deepEqual([psd.readUInt32BE(18), psd.readUInt32BE(14)], [640, 400], "of the picture uploaded");
+  assert.deepEqual(errors, [], "no WebGPU or page errors");
+});

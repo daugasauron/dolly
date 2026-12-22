@@ -2,10 +2,10 @@
 // tile's window opens framed over home: home's tab leaves home alone (the terminal minimized), the
 // Files tile opens its window, the terminal's tab brings the terminal back, and both show with title
 // bars, the focused one's in the accent; each control does what it says (maximize and back,
-// fullscreen and the bar's square back, minimize and the tab, close), and a title bar drags its
-// window. On a phone's page each window is a workspace: a finger dragged sideways from home shows
-// half of each workspace at its midpoint, a lift past half lands on the terminal's, and a short fast
-// flick back lands on home's. Prints frames shown per display frame and the longest gap while a
+// fullscreen and the bar's square back, minimize and the tab, close), a title bar drags its window,
+// and on a page above the display's largest screen cher draws the largest that fits. On a phone's page
+// each window is a workspace: a finger dragged sideways from home shows half of each workspace at its
+// midpoint, a lift past half lands on the terminal's, and a short fast flick back lands on home's. Prints frames shown per display frame and the longest gap while a
 // title bar is dragged and while a finger swipes.
 // Usage: node demos/landing/test/windows-browser.mjs [chromium|firefox ...]
 import assert from "node:assert/strict";
@@ -204,6 +204,12 @@ for (const device of ["desktop", "phone"]) {
     await press(await windowOf(page, files.id), 3);
     await until("the Files window closed", async () => !(await windowOf(page, files.id)));
     await until("the Files tile ready again", async () => (await tiles(page)).Files.state === "ready");
+    // A page taller than the display's largest screen (4096 by 2304), as an iPhone's is in device pixels:
+    // cher draws the largest that fits, in the page's shape, and goes on.
+    await page.setViewportSize({ width: 1000, height: 2600 });
+    await until("cher's screen the largest there is", () => page.evaluate(() => document.querySelector("#display").height === 2304));
+    await until("cher drawing it", async () => await share(page, { x: 0, y: 2000, width: 800, height: 300 }, [0x26, 0x26, 0x26]) > 0.3 &&
+      (await cher(page)).windows.some(window => window.title === "home" && window.height > 2200));
     console.log(`cher's windows on a desktop, ${browser}: title bar drag: ${dragged}`);
   });
 }

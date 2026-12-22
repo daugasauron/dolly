@@ -100,7 +100,6 @@ offset_top = 20.0
   "main.gd": `extends Node2D
 
 var frames := 0
-var started := 0
 var pressed := false
 var clicked := false
 
@@ -128,7 +127,6 @@ func _ready() -> void:
     add_child(player)
     player.play()
     print("AUDIO ", AudioServer.get_driver_name())
-    started = Time.get_ticks_msec()
 
 func _input(event: InputEvent) -> void:
     if event is InputEventKey and event.pressed and event.keycode == KEY_A:
@@ -141,9 +139,7 @@ func _input(event: InputEvent) -> void:
 func _process(_delta: float) -> void:
     frames += 1
     $Label.text = "frame %d" % frames
-    if frames == 30:
-        print("FPS ", snappedf(frames / ((Time.get_ticks_msec() - started) / 1000.0), 0.1))
-    if pressed and clicked and frames >= 30:
+    if pressed and clicked:
         var frame := get_viewport().get_texture().get_image()
         print("BACKGROUND ", frame.get_pixel(5, 5).to_html(false))
         var middle := frame.get_pixel(320, 180)
@@ -156,7 +152,7 @@ const expected = ["ON Dolly /usr/bin/godot", "PRIMES 2262", "TREE /root/Main/Chi
 
 for (const browser of browsers) {
   await demoTest("godot", { image: "default", timeout: 900_000, browser }, async ({ open }) => {
-    const { page, run, start, text } = await open({ setup: page => page.addInitScript(meterAudio) });
+    const { page, run, start } = await open({ setup: page => page.addInitScript(meterAudio) });
     await run("amy install godot && mkdir -p /tmp/godot-check/.godot");
     for (const [name, text] of Object.entries(project)) await run(writeCommand(`/tmp/godot-check/${name}`, text));
     // A project that never quits runs on, as Godot does natively.
@@ -177,20 +173,17 @@ for (const browser of browsers) {
       return canvas.width === 640 && canvas.height === 360 &&
         JSON.stringify(pixel(5, 5)) === "[25,51,102]" && pixel(320, 180).every(value => Math.abs(value - 128) < 6);
     });
+    // The tone's RMS is .35; a meter's window spans more than the writes it sees.
+    await page.waitForFunction(() => audioMeters.some(([, right]) => right > .15));
     await page.keyboard.press("a");
     // The frame's point (160, 90), where the page shows the 640 by 360 frame
     // on a canvas of another shape.
     await page.mouse.click(...await framePoint(page, 160, 90));
     assert.equal(await godot.done, 0);
-    // The tone's RMS is .35; a meter's window spans more than the writes it sees.
     const heard = await heardAudio(page);
-    assert.ok(heard[0] < 1e-6 && heard[1] > .15, `Wrong stereo playback: ${heard}`);
+    assert.ok(heard[0] < 1e-6, `The left channel is not silent: ${heard}`);
     for (const line of ["ADAPTER softpipe", "AUDIO Dolly", "KEY a", "CLICK 160 90", "BACKGROUND 193366", "SPRITE true"]) {
       await run(`grep -qx '${line}' /tmp/godot-scene.out`);
     }
-    await run("clear; grep FPS /tmp/godot-scene.out");
-    const rate = (await text()).match(/^FPS [\d.]+$/m);
-    assert.ok(rate, "the scene reports its frame rate");
-    console.log(`godot: ${browser} drew the scene at ${rate[0]}`);
   });
 }

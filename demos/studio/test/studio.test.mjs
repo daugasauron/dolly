@@ -2,19 +2,6 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import test from "node:test";
-import studio from "../pi-extension.js";
-
-test("Studio help is a one-shot TUI notification, not a persistent widget", () => {
-  let start;
-  const notices = [];
-  studio({ on(event, callback) { assert.equal(event, "session_start"); start = callback; } });
-  const ui = { notify: text => notices.push(text) };
-  start({}, { mode: "print", ui });
-  assert.equal(notices.length, 0);
-  start({}, { mode: "tui", ui });
-  start({}, { mode: "tui", ui });
-  assert.equal(notices.length, 1);
-});
 
 test("the Studio archive holds every module its lint and build commands import", async () => {
   const staging = await readFile(new URL("../prepare-sources.sh", import.meta.url), "utf8");

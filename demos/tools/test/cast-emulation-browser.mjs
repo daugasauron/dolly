@@ -2,8 +2,7 @@
 // a library linked so, and each calls the other's functions through pointers
 // of other types, and a libffi closure the host makes; a library linked without
 // it is refused (dso@0, docs/process-model.md). Stripped (-s) too.
-// Usage: node demos/tools/test/cast-emulation-browser.mjs
-import { browsers } from "../../browsers.mjs";
+// Usage: [DOLLY_BROWSER=firefox] node demos/tools/test/cast-emulation-browser.mjs
 import { demoTest, writeCommand } from "../../browser.mjs";
 import { composed } from "../../../test/browser.mjs";
 
@@ -46,15 +45,13 @@ int main(int argc, char **argv) {
   return dlopen(argv[2], RTLD_NOW) != NULL || strstr(dlerror(), "--dolly-cast-emulation") == NULL ? 5 : 0;
 }
 `;
-for (const browser of browsers) {
-  await demoTest("cast-emulation", { image: "system", browser }, async ({ open }) => {
-    const { run } = await open(await composed(["dso"], ["binaryen", "libffi"], { base: "system" }));
-    await run("mkdir /tmp/cast && cd /tmp/cast");
-    await run(writeCommand("library.c", library));
-    await run(writeCommand("host.c", host));
-    await run("cc -O1 -shared --dolly-cast-emulation library.c -o library.so && cc -O1 -shared library.c -o plain.so");
-    await run("cc -O1 -rdynamic --dolly-cast-emulation host.c -o host -lffi && ./host /tmp/cast/library.so /tmp/cast/plain.so");
-    // -s strips after the emulation, which reads the program's target features (zsh's configure adds it).
-    await run("cc -O1 -s -rdynamic --dolly-cast-emulation host.c -o stripped -lffi && ./stripped /tmp/cast/library.so /tmp/cast/plain.so");
-  });
-}
+await demoTest("cast-emulation", { image: "system", browser: process.env.DOLLY_BROWSER }, async ({ open }) => {
+  const { run } = await open(await composed(["dso"], ["binaryen", "libffi"], { base: "system" }));
+  await run("mkdir /tmp/cast && cd /tmp/cast");
+  await run(writeCommand("library.c", library));
+  await run(writeCommand("host.c", host));
+  await run("cc -O1 -shared --dolly-cast-emulation library.c -o library.so && cc -O1 -shared library.c -o plain.so");
+  await run("cc -O1 -rdynamic --dolly-cast-emulation host.c -o host -lffi && ./host /tmp/cast/library.so /tmp/cast/plain.so");
+  // -s strips after the emulation, which reads the program's target features (zsh's configure adds it).
+  await run("cc -O1 -s -rdynamic --dolly-cast-emulation host.c -o stripped -lffi && ./stripped /tmp/cast/library.so /tmp/cast/plain.so");
+});

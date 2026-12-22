@@ -35,7 +35,7 @@ flowchart LR
   (`AsyncRT_*`) over `gpu@0`. The runtimes' sources are the recipes' `FILE`
   bodies.
 - [`test/fixtures/`](test/fixtures): the programs and kernels that
-  [the mojo test](../test/mojo-browser.mjs) compiles and runs.
+  [Mojo's tests](../test) compile and run.
 
 ## Build and test
 

@@ -75,9 +75,10 @@ const shellPrompt = /dolly:[^\n]*\$\s*$/;
 // Every route page PAGE loads names, on its main element (site/route.mjs), the
 // host modules (names), HTTP policy and relays given, as a route page that sets
 // them does: they are written before its module script runs.
-export async function routeAttributes(page, { modules, policy, relays }) {
+export async function routeAttributes(page, { modules, policy, relays, links }) {
   const attributes = Object.fromEntries(Object.entries({ "data-modules": modules?.join(" "),
-    "data-http-policy": policy && JSON.stringify(policy), "data-http-relays": relays && JSON.stringify(relays) })
+    "data-http-policy": policy && JSON.stringify(policy), "data-http-relays": relays && JSON.stringify(relays),
+    "data-links": links && JSON.stringify(links) })
     .filter(([, value]) => value !== undefined));
   if (!Object.keys(attributes).length) return;
   await page.addInitScript(attributes => new MutationObserver((records, observer) => {
@@ -318,9 +319,12 @@ export async function compose(page, text, steps = []) {
   await cdp.detach();
 }
 
-export async function browserTest(label, { image = "default", server: serverOptions, timeout = 120_000, launch = {} } = {}, test) {
-  const names = process.argv.slice(2);
-  if (!names.length) names.push("chromium", "firefox");
+export async function browserTest(label, { image = "default", server: serverOptions, timeout = 120_000, launch = {}, browsers } = {}, test) {
+  const asked = process.argv.slice(2);
+  // A test whose claim is not the browser's names the one that shows it (`browsers`); another runs it
+  // only when it alone is asked for.
+  const both = !asked.length || asked.includes("chromium") && asked.includes("firefox");
+  const names = both && browsers ? browsers : asked.length ? asked : ["chromium", "firefox"];
   // webkit, never by default: WebKit as an iPhone runs it (openImage), with 64-bit memory.
   if (names.some(name => !["chromium", "firefox", "webkit"].includes(name))) {
     throw new Error(`usage: node ${process.argv[1]} [chromium|firefox|webkit ...]`);

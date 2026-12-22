@@ -129,7 +129,7 @@ function handle(request, response, path, headers) {
   return true;
 }
 
-await browserTest("dso", { image: "system", timeout: 300_000, server: { fixtures: served, handle } }, async ({ server, open }) => {
+await browserTest("dso", { image: "system", timeout: 300_000, server: { fixtures: served, handle } }, async ({ name: browser, server, open }) => {
   const loaderFetches = () => server.requests.get("/dist/dolly-process-dso.mjs") ?? 0;
   const before = loaderFetches();
   const { submit, text } = await open({ policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] },
@@ -148,8 +148,13 @@ await browserTest("dso", { image: "system", timeout: 300_000, server: { fixtures
     "a DSO exits only its owning process through the shared libc provider");
   // A module and the program that loads it share one libc (test/fixtures/libc/modules.c).
   await run("cc -O1 -shared -DMODULE modules.c -o modules.so && cc -O1 -rdynamic modules.c -o modules && ./modules");
-  await runSteps(submit, cppDso);
-  await run(`rm -rf ${cppDso.directory} && cd /tmp/dso`);
+  // The libc's and libc++'s part of loading is the same in each browser: one shows it.
+  if (browser === "chromium") {
+    await runSteps(submit, cppDso);
+    await run(`rm -rf ${cppDso.directory} && cd /tmp/dso`);
+    // A host keeps one owner of signal state although -rdynamic roots all of libc.
+    await run("cc -O0 -rdynamic process-signals.c -o signals && timeout 30 /tmp/dso/signals /tmp/dso");
+  }
   // A library's own records are checked before it is entered, and packets are bounded.
   await run("cc -O1 -shared denied.c -o denied.so && cc -O1 -rdynamic host.c -o host && ./host && test ! -e /tmp/dso/entered");
   await run("cc -O1 -shared weak.c -o weak.so && cc -O1 -rdynamic weak-host.c -o weak-host && ./weak-host");
@@ -170,8 +175,6 @@ await browserTest("dso", { image: "system", timeout: 300_000, server: { fixtures
   }
   // FFI needs no host: a program that links its client is served.
   await run("cc -O1 ffi.c -o ffi && ./ffi");
-  // A host keeps one owner of signal state although -rdynamic roots all of libc.
-  await run("cc -O0 -rdynamic process-signals.c -o signals && timeout 30 /tmp/dso/signals /tmp/dso");
   // A program that records nothing is served nothing, in this image too.
   await run("cc -O1 caller.c -o caller && ./caller");
   await run("cc -O1 -pthread threaded.c -o threaded && ./threaded");

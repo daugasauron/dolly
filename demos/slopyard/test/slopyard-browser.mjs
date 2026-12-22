@@ -1,23 +1,19 @@
 // Slopyard needs a GPU window; run it with DISPLAY set:
-//   node demos/slopyard/test/slopyard-browser.mjs [fixtures/NAME.c ...]
-// In slopyard-build, where the game's tests compile, compiles and runs every C
-// fixture (each includes world.c) against the checkout's game sources; then, in
-// the slopyard image, drives the starter car with a real keyboard.
-import {compileCommand,parseLua,writeLua} from './slopyard-data.mjs';
+//   node demos/slopyard/test/slopyard-browser.mjs
+// In the slopyard image, drives the starter car with a real keyboard, and edits, saves and
+// restores its program.
+import {parseLua,writeLua} from './slopyard-data.mjs';
 import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import {execFileSync} from 'node:child_process';
 import {chromium} from 'playwright-core';
 import {startBrowserServer} from '../../../test/browser-server.mjs';
 import {acceptDownload} from '../../browser.mjs';
 if(!process.env.DISPLAY){console.log('slopyard: skipped: needs DISPLAY: a GPU window');process.exit(77);}
 const output='build/slopyard-browser',fixtureDir='demos/slopyard/test/fixtures/';await fs.mkdir(output,{recursive:true});
-const fixtures=process.argv.length>2?process.argv.slice(2):(await fs.readdir(fixtureDir)).filter(name=>name.endsWith('.c')).sort().map(name=>fixtureDir+name);
-execFileSync(process.execPath,['scripts/build-source-tar.mjs',output+'/source.tar','demos/slopyard/src','/usr/src/dolly/slopyard']);
 const site=await startBrowserServer(process.cwd(),'slopyard');
 const browser=await chromium.launch({channel:'chrome',headless:false,args:['--no-sandbox','--ozone-platform=x11','--enable-unsafe-webgpu','--use-angle=vulkan','--enable-features=Vulkan,VulkanFromANGLE']});
 const errors=[];let page;
-async function open(image){page=await browser.newPage({viewport:{width:1280,height:720},acceptDownloads:true});page.setDefaultTimeout(60000);page.on('pageerror',e=>errors.push(e.message));await page.goto(`${site.origin}/${image}/`);}
+async function open(){page=await browser.newPage({viewport:{width:1280,height:720},acceptDownloads:true});page.setDefaultTimeout(60000);page.on('pageerror',e=>errors.push(e.message));await page.goto(`${site.origin}/slopyard/`);}
 const command=s=>page.evaluate(s=>__dolly.submit(s),s),shell=()=>page.evaluate(()=>__dolly.waitForInteractiveTerminal(/dolly:[^\n]*\$\s*$/,'shell'));
 async function run(text){assert.equal(await command(text),0,text);}
 async function upload(path,dest){const running=command('upload '+dest);await page.waitForSelector('#file-upload[open]');await page.locator('#file-upload input').setInputFiles(path);assert.equal(await running,0);}
@@ -29,16 +25,7 @@ async function hold(keys,ms){for(const k of keys)await page.keyboard.down(k);con
 async function importProgram(file){await page.mouse.click(845,170);await page.waitForSelector('#file-upload[open]');await page.locator('#file-upload input').setInputFiles(file);await frames();}
 async function exportProgram(name){const event=acceptDownload(page,()=>page.mouse.click(700,170));await(await event).saveAs(output+'/'+name);await frames();return fs.readFile(output+'/'+name,'utf8');}
 try{
- await open('slopyard-build');await page.waitForFunction(()=>document.documentElement.dataset.dollyStatus==='ready',null,{timeout:180000});await shell();
- await upload(output+'/source.tar','/tmp/slopyard-source.tar');await run('tar -xf /tmp/slopyard-source.tar -C /');
- const game=await compileCommand();
- for(const [index,fixture] of fixtures.entries()){
-  const started=Date.now(),source=`/tmp/fixture-${index}.c`;await upload(fixture,source);
-  await run(game.replace('/usr/src/dolly/slopyard/main.c','-I /usr/src/dolly/slopyard '+source).replace(' /usr/src/dolly/slopyard/world.c','').replace('-o /usr/bin/slopyard','-o /tmp/fixture'));
-  await run('/tmp/fixture');console.log(`${fixture}: passed in ${((Date.now()-started)/1000).toFixed(1)} s`);
- }
- await page.close();
- await open('slopyard');await page.waitForFunction(()=>globalThis.__dolly?.gpu?.stats?.frames>20);await page.keyboard.press('Escape');await shell();
+ await open();await page.waitForFunction(()=>globalThis.__dolly?.gpu?.stats?.frames>20);await page.keyboard.press('Escape');await shell();
  await run('rm -f /workspace/slopyard-world.lua /workspace/slopyard.character');
  await upload(fixtureDir+'slopyard-driver.mjs','/tmp/driver-check.mjs');await run('cp /tmp/driver-check.mjs /usr/src/dolly/slopyard/check.mjs');
  const driving=await start();await page.mouse.click(120,564);await frames();await page.screenshot({path:output+'/car-builder.png'});
@@ -70,6 +57,6 @@ try{
  await page.mouse.click(300,40);await frames();assert.equal(await exportProgram('active-character.lua'),edited);await page.screenshot({path:output+'/active-program.png'});await page.mouse.click(952,170);await frames();await finish(resumed,true);
  saved=await download('slopyard-world.lua');const player=saved.creatures.find(c=>c.id===saved.playerId);assert.equal(player.source,edited);const m=player.memory,w=Math.hypot(m.wEnd[0]-m.wStart[0],m.wEnd[1]-m.wStart[1]),i=Math.hypot(m.iEnd[0]-m.iStart[0],m.iEnd[1]-m.iStart[1]);assert.ok(w<.3&&i>1,'the imported binding replaces W and survives restart');
  assert.equal(await page.evaluate(()=>__dolly.httpRequestCount),0);assert.deepEqual(errors,[]);
- const proof={fixtures,moved,frames:trace.length,wDistance:w,iDistance:i,invalidImportKeptProgram:true,worldRestore:true,errors};await fs.writeFile(output+'/proof.lua',writeLua(proof));console.log(proof);
+ const proof={moved,frames:trace.length,wDistance:w,iDistance:i,invalidImportKeptProgram:true,worldRestore:true,errors};await fs.writeFile(output+'/proof.lua',writeLua(proof));console.log(proof);
 }catch(e){await page.screenshot({path:output+'/failure.png'});console.log(await page.evaluate(()=>__dolly.visibleTerminalText()).catch(()=>''));throw e;}
 finally{await browser.close();await site.close();}

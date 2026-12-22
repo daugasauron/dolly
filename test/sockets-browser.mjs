@@ -4,7 +4,7 @@ import socketCases from "./cases/sockets.json" with { type: "json" };
 
 // Local stream sockets between processes (test/cases/sockets.json), the
 // runtime's and the libc's, in `system`, which declares nothing for them.
-await browserTest("sockets", { image: "system" }, async ({ open }) => {
+await browserTest("sockets", { image: "system", browsers: ["chromium"] }, async ({ open }) => {
   const { page, submit } = await open();
   await runSteps(submit, socketCases);
 

@@ -52,8 +52,8 @@ rebuilds.
   tools, `opt` and `llc` for IR, and the libraries, headers and `llvm-config`
   that a program building against LLVM uses (`man llvm`).
 
-[`test/llvm-browser.mjs`](test/llvm-browser.mjs) checks both in Chrome and
-Firefox.
+[`test/llvm-browser.mjs`](test/llvm-browser.mjs) uses the package; `cc` itself is the
+core's ([`test/cpp-browser.mjs`](../../test/cpp-browser.mjs)), in Chrome and Firefox.
 
 ## Reproducing it
 
