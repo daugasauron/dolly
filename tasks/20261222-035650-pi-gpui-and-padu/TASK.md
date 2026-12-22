@@ -102,3 +102,29 @@ each (8.5 and 8.9 ms; 95% under 36 and 22). This image ships unless a better one
 Its worst frames took 150 to 510 ms. One trace: of 257 ms, 208 compile text shaping plans, which cosmic-text
 0.14.2 makes anew for every word and a later version keeps. The cache is backported and building; it is kept
 only if it shortens that frame and leaves the text the same to the pixel. Open: that, 100 turns, the GPU path ten times.
+
+Padu's shipping build (76.4 MB), 22 December: opens from amy-gui after a click on install, and from enya by name and
+by the arrow keys, once each in Chrome and Firefox (CPU path), and closes with no process left; now a test,
+padu-launch-browser.mjs. The runs of ten are on. amy-gui's categories do not list Padu or Pi GPUI: the X desktop
+shares them, and there neither has cher. Both are in amy-gui's list of every package, on the landing and in cher.
+
+Padu's build of feature/padu 742a6c247 passed its window test 10 of 10 in Chrome and in Firefox on the CPU path and once each
+on the GPU path, and is not to ship: in its own terminal Ctrl+U, Ctrl+L and Ctrl+D act as Padu's shortcuts, and after
+Ctrl+L the keys go to the prompt, so that the next shell command was sent to the agent (found by its agent, 17:55).
+Being fixed in padu.patch: a focused terminal gets every key but the chord that closes it. The tens start over. The
+first start without an account leads to a sign-in in the terminal; a real account and key are not tried.
+
+Pi GPUI, 18:00: the shaping cache is accepted (image 67730612b3651dc7). Five alternating runs of each image: the worst
+frame of 100 turns scrolled 103 ms before, 66 after (medians), opened 168 and 136 with overlapping ranges; 100 pictures
+in Latin, Japanese, Arabic, Hebrew, Greek, Cyrillic and emoji without a differing pixel. It ships if its tens pass, else
+09637295c96a91c8 does. Its remaining frames near 300 ms: 20261222-090033-http-admission-blocks-kernel.
+
+Padu's terminal mended: a0cdf582b, in round/22. A focused terminal has every key but Alt+T, which hides it and brings it
+back; its border is amber while it has the keys. The window test names each of 19 keys by its bytes and counts the
+model's turns; it fails on the build before, at Ctrl+U. It passed once in each browser on the CPU path; the tens run
+again. Not shown by the test: a browser tab may keep Ctrl+W, Ctrl+N and Ctrl+T for itself, as with every terminal in a tab.
+
+Pi GPUI ships as 67730612b3651dc7 (8ff3315ba, in round/22): its window test 10 of 10 on the CPU and on the GPU path, in
+Chrome and Firefox. Worst frame of a run 28 to 79 ms on the CPU, 25 to 104 on the GPU. On the card Chrome's slow frames
+are slower than Firefox's (95% under 22 to 39 ms against 6 to 12); why is not known. Its install from a cher session
+and its start from the launcher are being tested.

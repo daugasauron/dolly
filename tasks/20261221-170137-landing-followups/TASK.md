@@ -15,4 +15,6 @@ The key bar's re-layout under the first touch is its own task (key-bar-relayout)
   holds; amy refuses it. Show none.
 - On a phone without WebGPU, the page's "No GPU" note covers the last row of cher's panel tiles and
   takes their touches (found by the cher tests, 22 December). Fixed for the next round on fix/gpu-note
-  (d7de11d3f): the note fades after ten seconds and returns when a program finds no GPU.
+  (d7de11d3f): the note fades after ten seconds and returns when a program finds no GPU. Its link
+  comes first since a2ee76e5e, so a click on a program's buttons in the corner goes through the text. Its test
+  passed 10 of 10 in Chrome and in Firefox (22 December, load 22 to 40).

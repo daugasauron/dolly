@@ -442,9 +442,9 @@ Codex, 22 December: on the candidate d633db86, a saved session with a Git reposi
 Chrome and Firefox, twice each, the server shut and the browser started again.
 
 Before the round with the Pi apps and the workspace (22 December), the coordinator's own list:
-- Licence texts: padu, pi-gpui and imgui-whitney link whitney and Mojo's runtime (Apache-2.0 with LLVM's
-  exception) and carry no copy of the latter's licence. Put mojo-compiler's /usr/share/licenses/mojo/LICENSE
-  where these packages get it, one place for all, and name Padu in docs/licences.md's GPL-3.0 row.
+- Licence texts: settled, no package changes. Every .mojo file of mojo-max.tar.gz (103) names Apache-2.0 with LLVM's
+  exception, which frees compiled-in code from carrying the text; docs/licences.md said max/ had another licence
+  and is corrected on round/22, Padu's row added.
 - Padu's source offer: packaging must carry padu.tar.gz and deps-00 to deps-02 beside the package, on the site
   and in the npm package. Check it in the packaged files, not in the lists.
 - Padu carries 14 providers' logos and GitHub's, unchanged from upstream (notes-P.md names the files). For the
@@ -454,3 +454,9 @@ Before the round with the Pi apps and the workspace (22 December), the coordinat
   work/rc0111): `node work/rc0111/seal-check.mjs ROUND work/rc0111/releases/current ROUND/build/pages-v0.1.11/v0.1.11`,
   ROUND the round's checkout. It must exit 0 with `PASS pages`, the round's commit and the seal's digest. It
   passes on the candidate of ca6ac9516 (seal d633db86). It adds to the checklist and replaces none of it.
+- round/22 (work/stability, 22 December 16:56): main with tests/lean, feature/workspace, fix/gpu-note and
+  feature/padu merged without a conflict, the site's and npm's lists, cher's programs and the landing's first
+  screen with Pi GPUI and Padu. Later commits of the agents' branches are merged again before the round.
+- 16:57: the candidate that is ready as it is (ca6ac9516, seal d633db86) moved whole to work/rc0111/checkout, a checkout
+  of its commit with build/pages-v0.1.11, build/npm-v0.1.11 and the four seeds; publish.sh works there and the
+  npm server (4873) serves from there. work/night-1201 is free for round/22.

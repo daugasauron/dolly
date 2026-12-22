@@ -75,3 +75,19 @@ copy mends it; a repository made or cloned in Dolly has it already.
 - The landing on cher-apps passes its tests in both browsers except landing-gpu, not run. X programs carry their
   own titles (xsdl), so the images over xorg-server rebuild in the round.
 - GridCraft needs WebGPU: without it the agent is to say so and make a page; not yet tested.
+
+22 December, 17:23 (feature/workspace a4fd36a24 and after): the persona with Evince passes in Chrome (49 s) and headless Firefox
+(67 s, a copy to read where GridCraft cannot open); a phone's size by finger passes once in each browser; the tour in
+Firefox 9 of 9. The shipped image's field is there after 2.8 to 3.3 s in Chrome and 3.1 to 5.5 s in Firefox, Pi ready after
+4.6 to 12.1 s (five loads each, load about 26). first-click 20 of 20. The tens started over on the rebuilt image.
+Known and left: adele's text is very small on a phone; it does not follow the screen's scale.
+
+The tens on the rebuilt image, 17:45: programs, the persona (corp) and first-click 10 of 10 in Chrome and Firefox, the
+phone 10 of 10 in Firefox and 8 of 10 in Chrome; keeping at 6 of 6 and the tour still to run. The phone's two failures:
+the test read adele's window once, before the program had answered cher's request for the full size (760x520, its
+first size; Codex's reading, confirmed in desk.mojo). The test is to wait for the size and log how long it takes.
+
+Every workspace test 10 of 10 in Chrome and Firefox, 18:21: phone, programs, first-click, landing and tour after the
+tests' change (0b0540e66, in round/22), keeping and the persona before it, all on the same images, headless. adele's window
+fills a phone's screen 13 to 92 ms after it opens (20 runs, load 5 to 8). On WebGPU: landing-gpu twice in each browser,
+the persona once in Firefox. Not shown: a real model, a real account, a real phone. adele's text is very small on a phone.
