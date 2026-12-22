@@ -183,46 +183,53 @@ struct Bindings(Movable):
         self.open_framed = False
         self.fingers = True
         for raw in text.splitlines():
-            var parts = raw.split(" #")
-            var description = String(String(" #").join(parts[1:]).strip()) if len(parts) > 1 else String()
-            var words = parts[0].split()
-            if len(words) == 0:
-                continue
-            var first = String(words[0])
-            if first.startswith("#") or first.startswith("bar-"):
-                continue
-            if first == "leader" and len(words) == 2:
-                self.leader = String(words[1])
-            elif first == "back" and len(words) == 2:
-                self.back = String(words[1])
-            elif first == "panel" and len(words) == 2:
-                self.panel_side = String(words[1])
-            elif first == "panel-text" and len(words) == 2:
-                self.panel_text = max(8, Int(String(words[1])))
-            elif first == "bar" and len(words) == 2:
-                self.bar_bottom = words[1] == "bottom"
-            elif first == "windows" and len(words) == 2:
-                self.open_full = words[1] == "full"
-                self.open_framed = words[1] == "framed"
-            elif first == "fingers" and len(words) == 2:
-                self.fingers = not (words[1] == "off")
-            elif first == "popup" and len(words) == 2:
-                self.popups.append(String(words[1]))
-            elif first == "desktop" and len(words) == 2:
-                self.desktops.append(String(words[1]))
-            elif first == "place" and len(words) == 3:
-                self.places.append((String(words[1]), Int(String(words[2]))))
-            elif len(words) >= 2:
-                var chords = first.split("+")
-                var keys = self.named(String(chords[0]))
-                for i in range(1, len(chords)):
-                    keys.append(String(chords[i]))
-                var argument = String(" ").join(words[2:]) if len(words) > 2 else String()
-                if words[1] == "group":
-                    var stays = len(words) == 4 and words[3] == "stay"
-                    argument = String(words[2]) if len(words) > 2 else String()
-                    self.groups.append(Group(argument, keys.copy(), stays))
-                self.bindings.append(Binding(keys^, String(words[1]), argument, description))
+            try:
+                self.read(String(raw))
+            except e:
+                print("cher: keys line left out:", raw, e)
+
+    def read(mut self, raw: String) raises:
+        """A line of the file."""
+        var parts = raw.split(" #")
+        var description = String(String(" #").join(parts[1:]).strip()) if len(parts) > 1 else String()
+        var words = parts[0].split()
+        if len(words) == 0:
+            return
+        var first = String(words[0])
+        if first.startswith("#") or first.startswith("bar-"):
+            return
+        if first == "leader" and len(words) == 2:
+            self.leader = String(words[1])
+        elif first == "back" and len(words) == 2:
+            self.back = String(words[1])
+        elif first == "panel" and len(words) == 2:
+            self.panel_side = String(words[1])
+        elif first == "panel-text" and len(words) == 2:
+            self.panel_text = max(8, Int(String(words[1])))
+        elif first == "bar" and len(words) == 2:
+            self.bar_bottom = words[1] == "bottom"
+        elif first == "windows" and len(words) == 2:
+            self.open_full = words[1] == "full"
+            self.open_framed = words[1] == "framed"
+        elif first == "fingers" and len(words) == 2:
+            self.fingers = not (words[1] == "off")
+        elif first == "popup" and len(words) == 2:
+            self.popups.append(String(words[1]))
+        elif first == "desktop" and len(words) == 2:
+            self.desktops.append(String(words[1]))
+        elif first == "place" and len(words) == 3:
+            self.places.append((String(words[1]), Int(String(words[2]))))
+        elif len(words) >= 2:
+            var chords = first.split("+")
+            var keys = self.named(String(chords[0]))
+            for i in range(1, len(chords)):
+                keys.append(String(chords[i]))
+            var argument = String(" ").join(words[2:]) if len(words) > 2 else String()
+            if words[1] == "group":
+                var stays = len(words) == 4 and words[3] == "stay"
+                argument = String(words[2]) if len(words) > 2 else String()
+                self.groups.append(Group(argument, keys.copy(), stays))
+            self.bindings.append(Binding(keys^, String(words[1]), argument, description))
 
     def named(self, first: String) -> List[String]:
         """KEYS' first part: the leader, a group's keys, or a key."""

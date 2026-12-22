@@ -155,8 +155,16 @@ def held_long(mut desk: Desk, mut bindings: Bindings, mut finger: Finger, font: 
     touch_panel(desk, bindings.tiles(), font, bindings.panel_text)
 
 
-def act(mut desk: Desk, mut bindings: Bindings, binding: Binding) raises:
-    """A bound key's action, or a command's."""
+def act(mut desk: Desk, mut bindings: Bindings, binding: Binding):
+    """A bound key's action, or a command's: one that cannot be done (`workspace two`) is said, and cher
+    goes on."""
+    try:
+        carry_out(desk, bindings, binding)
+    except e:
+        print("cher: not done:", binding.action, binding.argument, e)
+
+
+def carry_out(mut desk: Desk, mut bindings: Bindings, binding: Binding) raises:
     if binding.action == "workspace":
         desk.switch(Int(binding.argument))
     elif binding.action == "next":
