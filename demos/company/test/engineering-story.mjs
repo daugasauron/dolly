@@ -38,8 +38,13 @@ export const story = [
       "- **ORD-140**, low: answer 405 for GET /quote. It is small and nothing is in its way.\n\nI would start with ORD-140.", calls: [
     bash(`ask jira search/jql jql='project = ORD AND status = "To Do" ORDER BY updated DESC' fields=summary,status,priority | jq -r '.issues[] | "\\(.key) \\(.fields.priority.name): \\(.fields.summary)"'`),
     bash(`ask jira issue/ORD-142 fields=description | jq -r .fields.description | tail -n 1`)] },
-  { says: "Do ORD-140", answer: "Done on the branch `" + branch + "`, not pushed yet.\n\n- `GET /quote` now answers **405** with `Allow: POST`; an unknown path is still 404.\n" +
-      "- Two new tests; all of them pass.\n\nShall I push it, open the pull request and move the ticket to In Review?", calls: [
+  { says: "Do ORD-140", answer: "Done on the branch `" + branch + "`, not pushed yet. In `orders/api.py`:\n\n```diff\n" +
+      `-    if (method, path) != ("POST", "/quote"):
++    if path != "/quote":
+         return respond(start_response, "404 Not Found", {"error": "not found"})
++    if method != "POST":
++        return respond(start_response, "405 Method Not Allowed", {"error": "use POST"}, [("Allow", "POST")])
+` + "```\n\n`respond` takes the extra header. Two new tests; all 13 pass.\n\nShall I push it, open the pull request and move the ticket to In Review?", calls: [
     bash(`ask jira issue/ORD-140 | jq -r '.fields | .summary, .description'`),
     bash(`ask confluence rest/api/search cql='type = page AND text ~ "branch"' | jq -r '.results[] | "\\(.content.id) \\(.title)"'; ask confluence api/v2/pages/4001 body-format=storage | jq -r .body.storage.value`),
     bash(`cd /workspace && git clone company:acme/orders-service.git 2>&1 && cd orders-service && git checkout -b ${branch} 2>&1 && cat orders/api.py`),
