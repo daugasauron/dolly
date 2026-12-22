@@ -11,7 +11,7 @@
 // same with a rule admitting the CORS listener.
 // Usage: node test/perimeter-browser.mjs [chromium|firefox ...]
 import assert from "node:assert/strict";
-import { browserTest, workbench } from "./browser.mjs";
+import { browserTest, routeAttributes, workbench } from "./browser.mjs";
 import { siteReference } from "../page/static-asset.mjs";
 import catalog from "../dist/dolly-images.json" with { type: "json" };
 import { hostManifests } from "../host/manifests.mjs";
@@ -113,6 +113,26 @@ async function guestProgram(submit, page, origin) {
   assert.equal(consoled.status, 0, JSON.stringify(consoled));
 }
 
+// href@0: a name that is not the page's offers nothing, whatever it holds; the page's own offers its
+// own URL and text, whatever header comes with it, and opens no tab: only the user's click does.
+async function hostileLinks(submit, page, origin) {
+  const service = "https://href.dolly.invalid", offer = () => page.evaluate(() => __dolly.hrefOffer);
+  const tabs = page.context().pages().length;
+  for (const name of [marker, `${silent.origin}/href`, `/${host}/href`, `%2F%2F${host}`, "<img src=x>", "javascript:alert(1)"]) {
+    assert.notEqual(await submit(`curl -gsSf '${service}/${name}'`), 0, name);
+  }
+  assert.notEqual(await submit(`curl -sSf --data '${silent.origin}/href' ${service}/about`), 0);
+  assert.notEqual(await submit(`curl -sSf '${service}/about?${marker}'`), 0);
+  assert.equal(await offer(), null);
+  assert.equal(await submit(`curl -sSf -H 'X-Href: ${silent.origin}/${marker}' ${service}/about`), 0);
+  assert.equal(await offer(), `${origin}/docs/`);
+  assert.equal(await page.locator("#href-offer a").textContent(), "The page's own link ↗");
+  assert.ok(!(await page.locator("#href-offer").innerHTML()).includes(marker));
+  assert.equal(page.context().pages().length, tabs);
+  await page.locator("#href-offer").getByRole("button", { name: "Dismiss" }).click();
+  assert.equal(await offer(), null);
+}
+
 await browserTest("perimeter, http@0", { image: "system", timeout: 900_000, launch,
   server: { fixtures: { "perimeter-guest.c": "test/fixtures/perimeter-guest.c" } } }, async ({ name, server, open }) => {
   devtools = name === "chromium" ? await devtoolsRecorder() : null;
@@ -127,6 +147,7 @@ await browserTest("perimeter, http@0", { image: "system", timeout: 900_000, laun
     // gpu@0's errors, the guest's shader text among them, reach the page's console as text.
     page.on("console", message => { if (message.text().startsWith("Dolly GPU")) console.log(`    ${message.text().slice(0, 300)}`); });
     recorded = await record(page);
+    await routeAttributes(page, { links: { about: { href: "docs/", text: "The page's own link" } } });
     await image.setup(page);
   } });
   assert.deepEqual((await page.evaluate(() => __dolly.hostModules)).toSorted(),
@@ -135,6 +156,7 @@ await browserTest("perimeter, http@0", { image: "system", timeout: 900_000, laun
     http: true, allowed: ["/leak/", "/curl/", "/source/"],
     directories: [`${silent.origin}/leak/${marker}/`, `${answering.origin}/leak/${marker}/`],
     async extra(submit, page) {
+      await hostileLinks(submit, page, origin); // Before the builds, whose panel covers the note.
       for (const target of [`${silent.origin}/curl/silent`, `${answering.origin}/curl/answering`, `${answering.origin}/curl/redirect`]) {
         await submit(`curl -sSL ${target} > /dev/null`);
       }

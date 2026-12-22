@@ -75,9 +75,10 @@ const shellPrompt = /dolly:[^\n]*\$\s*$/;
 // Every route page PAGE loads names, on its main element (site/route.mjs), the
 // host modules (names), HTTP policy and relays given, as a route page that sets
 // them does: they are written before its module script runs.
-export async function routeAttributes(page, { modules, policy, relays }) {
+export async function routeAttributes(page, { modules, policy, relays, links }) {
   const attributes = Object.fromEntries(Object.entries({ "data-modules": modules?.join(" "),
-    "data-http-policy": policy && JSON.stringify(policy), "data-http-relays": relays && JSON.stringify(relays) })
+    "data-http-policy": policy && JSON.stringify(policy), "data-http-relays": relays && JSON.stringify(relays),
+    "data-links": links && JSON.stringify(links) })
     .filter(([, value]) => value !== undefined));
   if (!Object.keys(attributes).length) return;
   await page.addInitScript(attributes => new MutationObserver((records, observer) => {
