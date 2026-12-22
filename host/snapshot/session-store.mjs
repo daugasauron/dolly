@@ -152,7 +152,9 @@ async function transaction(mode, operation) {
   const database = await openDatabase();
   try {
     return await new Promise((resolve, reject) => {
-      const active = database.transaction(storeName, mode);
+      // strict: told of a save, the disk has it. Both browsers' default keeps it in the system's memory a
+      // while, which a machine that stops loses.
+      const active = database.transaction(storeName, mode, { durability: "strict" });
       const request = operation(active.objectStore(storeName));
       let result;
       request.addEventListener("success", () => { result = request.result; }, { once: true });
