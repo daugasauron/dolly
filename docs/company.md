@@ -213,6 +213,7 @@ gateway, which sends them on with a key from `keys.env` or one a command prints.
 | Azure OpenAI; the model's `id` is the deployment's name | `https://RESOURCE.openai.azure.com/openai/` | `"header": ["api-key", "$LLM_KEY"]` | chat completions |
 | Claude in Microsoft Foundry | `https://RESOURCE.services.ai.azure.com/anthropic/` | `"header": ["x-api-key", "$LLM_KEY"]` | messages |
 | Gemini on Vertex AI | `https://aiplatform.googleapis.com/v1/projects/PROJECT/locations/global/endpoints/openapi/`, with `allow` `POST chat/completions` | `"bearer_command": ["gcloud", "auth", "print-access-token"]` | chat completions |
+| Claude on Vertex AI | `https://aiplatform.googleapis.com/v1/projects/PROJECT/locations/global/publishers/anthropic/models/` | `"bearer_command"` as above | messages |
 | Anthropic's API | `https://api.anthropic.com/` | `"header": ["x-api-key", "$LLM_KEY"]` | messages |
 
 The addresses are from the providers' documentation of December 2026; `--check`
@@ -221,8 +222,9 @@ below is the test.
 - **Bedrock**: `"aws"` signs each request with the machine's own role, which it asks of
   `aws configure export-credentials` (AWS CLI 2). It is what AWS prefers, and
   nothing goes in `keys.env`. A Bedrock API key as `"bearer"` works too.
-- **Claude on Vertex AI** takes another request than Anthropic's, which the gateway
-  does not write: put an LLM gateway such as LiteLLM between, and use the first row.
+- **Claude on Vertex AI** takes another request than Anthropic's; the gateway writes it
+  for an address that ends in `/publishers/anthropic/models/`. For data that stays in
+  the EU: `https://aiplatform.eu.rep.googleapis.com/` and `locations/eu`.
 - **vLLM** calls tools only with `--enable-auto-tool-choice --tool-call-parser
   NAME`, and the assistant can do nothing without tools. **Ollama** needs
   `OLLAMA_CONTEXT_LENGTH=65536`: its default is too short for an agent.
@@ -291,13 +293,23 @@ For each service, four small changes and a check:
 
 Then a build, and `node check.mjs /NAME/PATH`.
 
+**A rule names an address, not whose account it is.** `https://api.github.com/*` with
+`POST` is also a stranger's repository and gist, and a hostile ticket can bring the
+stranger's key along. So:
+
+- **Admit only your own part** of a service that many companies share:
+  `repos/YOUR-ORG/...` in `allow`, `https://YOU.atlassian.net/` as `to`; never `POST .+`.
+- **Every `HTTP` row names the gateway**, the model's too: it drops the key headers the
+  sandbox sends and adds the company's. `check.mjs` refuses a recipe with any other row,
+  such as the 21 for public AI providers that `init` writes and step 3's file replaces.
+
 | Key for | Where the person clicks | What to tick, to read (to write) |
 | --- | --- | --- |
 | GitHub | `https://github.com/settings/personal-access-tokens/new`; on a server of your own `https://HOST/settings/personal-access-tokens/new` | "Only select repositories"; Contents, Issues, Pull requests: Read (and write) |
 | GitLab | the project, Settings, Access tokens | role Reporter, `read_api`, `read_repository` (Developer, `api`, `write_repository`) |
 | Jira, Confluence Cloud | `https://id.atlassian.com/manage-profile/security/api-tokens`; `ATLASSIAN_USER` is the account's mail address | an expiry; with scopes, `read:jira-work` (`write:jira-work`) |
 | Jira, Confluence of your own | the person's picture, Profile, Personal access tokens | an expiry; it can do all its user can |
-| Slack | `https://api.slack.com/apps`, a new app, OAuth & Permissions, Bot token scopes | `channels:history`, `channels:read` (`chat:write`) |
+| Slack | `https://api.slack.com/apps`, a new app, OAuth & Permissions, Bot token scopes | `channels:history`, `channels:read` (to post: Incoming Webhooks, which gives an address for one channel) |
 
 | Service | `to` | Key | `allow`, to start from |
 | --- | --- | --- | --- |
@@ -308,8 +320,8 @@ Then a build, and `node check.mjs /NAME/PATH`.
 | Jira Cloud | `https://SITE.atlassian.net/`; for a token with scopes `https://api.atlassian.com/ex/jira/CLOUDID/` | `"basic": ["$ATLASSIAN_USER", "$ATLASSIAN_TOKEN"]` | `GET rest/api/2/(search/jql\|issue/[A-Z][A-Z0-9_]+-\\d+)`; to comment `POST rest/api/2/issue/[A-Z][A-Z0-9_]+-\\d+/comment` |
 | Confluence Cloud | the same; with scopes `https://api.atlassian.com/ex/confluence/CLOUDID/` | the same | `GET wiki/rest/api/search`, `GET wiki/api/v2/pages/\\d+` |
 | Jira, Confluence Data Center | its address | `"bearer": "$JIRA_TOKEN"`: a personal token, which can do all its user can: make a user for it | `GET rest/api/2/(search\|issue/[A-Z][A-Z0-9_]+-\\d+)`; `GET rest/api/(search\|content/\\d+)` |
-| Slack | `https://slack.com/api/` | `"bearer": "$SLACK_TOKEN"`: a bot, invited to the channels it needs | `GET conversations\\.history`, `POST chat\\.postMessage` |
-| Teams, posting to one channel | `$TEAMS_WEBHOOK`: a Workflows webhook's address is itself the secret | none | `POST ` |
+| Slack | `https://slack.com/api/` | `"bearer": "$SLACK_TOKEN"`: a bot, invited to the channels it needs | `GET conversations\\.history`; no `POST`: Slack also takes a key in the body, where the gateway does not look |
+| Teams, Slack, posting to one channel | `$TEAMS_WEBHOOK`, `$SLACK_WEBHOOK`: a webhook's address is itself the secret (in Teams from Workflows) | none | `POST ` |
 | SharePoint, Google Drive | `http://127.0.0.1:PORT/`, which rclone serves (below) | none | `GET .*` |
 
 - **A push that must not reach `main`** is the Git server's to refuse: protect the
@@ -848,6 +860,17 @@ def key(service, method, url, body, headers):
     return {"Authorization": "Bearer " + value(service["bearer"])} if "bearer" in service else {}
 
 
+def for_vertex(url, body, headers):
+    """Anthropic's request as Vertex AI takes it: the model in the URL, the version in the body, a stream's own address."""
+    asked = json.loads(body or b"{}")
+    model = asked.pop("model", "")
+    if not re.fullmatch(r"[\w@-][\w.@-]*", model, re.ASCII):
+        raise PermissionError(f"{model} is no model's name")
+    headers.pop("anthropic-version", None)
+    return (f"{url}{model}:{'streamRawPredict' if asked.get('stream') else 'rawPredict'}",
+            json.dumps({**asked, "anthropic_version": "vertex-2023-10-16"}).encode())
+
+
 def content(path):
     """The headers of a request of the gateway's own; Anthropic's protocol wants its version."""
     return {"content-type": "application/json", **({"anthropic-version": "2023-06-01"} if path.endswith("/messages") else {})}
@@ -898,6 +921,8 @@ def ask(method, path, body, headers):
     url = (config["stand-in"] + service["at"] if "stand-in" in config else value(service["to"])) + asked
     if query and "aws" not in service:  # a model's needs none, and it would have to be signed
         url += "?" + query
+    if "stand-in" not in config and service["to"].endswith("/publishers/anthropic/models/"):
+        url, body = for_vertex(service["to"], body, headers)
     headers = {"User-Agent": "workspace-gateway", **headers, **key(service, method, url, body, headers)}
     try:
         return opener.open(urllib.request.Request(url, body, headers, method=method), timeout=600)
@@ -1090,13 +1115,20 @@ if __name__ == "__main__":
 // node check.mjs [--browser firefox] [PATH...]: the built page in a browser without a window, with a stand-in for every
 // service. The stand-in model asks for each PATH (such as /wiki/index.md) and for an address no row admits.
 import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { createServer, request as ask } from "node:http";
 import { parseArgs } from "node:util";
 import { chromium, firefox } from "playwright-core";
 
 const { positionals: paths, values } = parseArgs({ allowPositionals: true, options: { browser: { type: "string" } } });
 const { address, port, person_header } = JSON.parse(readFileSync("gateway.json", "utf8"));
+const elsewhere = readdirSync(".").filter(file => file.startsWith("Dollyfile-"))
+  .flatMap(file => readFileSync(file, "utf8").match(/^HTTP\s.*/gm) ?? [])
+  .filter(row => !row.split(/\s+/).some(word => word.startsWith(`${address}/`)));
+if (elsewhere.length) {
+  console.log(`FAILED\n  these rows of the recipe go past the gateway, delete them:\n  ${elsewhere.join("\n  ")}`);
+  process.exit(1);
+}
 const command = [...paths.map(path => `company '${path}'; echo "${path} $?"`),
   "curl -sS -m 20 https://example.com/; echo \"example.com $?\""].join("; ");
 const words = "The check is done.";
