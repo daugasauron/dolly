@@ -28,3 +28,7 @@ starts with; served by itself, from npm packages, with nothing going to a third 
   endpoint and no other host, tested to refuse the rest.
 - Work survives: saving, restoring, and getting files out.
 - Tests 10 times alone in both browsers; a guide; tiles and lists; the round passes with it.
+
+Restore (Codex, 22 December): ENTRY runs again on a restored session, so the workspace must reopen the
+conversation that was active, its last answer shown before any request and with the model unreachable,
+a second conversation present as a control. The agents W and G have it.
