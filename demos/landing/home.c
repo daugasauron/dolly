@@ -307,7 +307,10 @@ static void draw_tile(int index) {
     paragraph(left, y + pad + px(24), x + width - pad - left, px(13), app->sentence, UI_SOFT, 1);
     return;
   }
-  ui_text(&frame, left, y + pad + px(24), px(12), status, colour, x + width - pad - left);
+  /* What it is, and its size: on a small phone, where both do not fit, the size alone. */
+  const char *size_alone = strrchr(status, ','), *said = status;
+  if (app->state == READY && size_alone != NULL && ui_text_width(px(12), status) > x + width - pad - left) said = size_alone + 2;
+  ui_text(&frame, left, y + pad + px(24), px(12), said, colour, x + width - pad - left);
   if (app->state == FETCHING && app->size > 0) {
     const int bar = px(3), full = width - 2 * pad;
     ui_fill(&frame, x + pad, y + height - bar - px(3), full, bar, UI_SUNKEN);
