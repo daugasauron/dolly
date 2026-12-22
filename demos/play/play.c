@@ -36,7 +36,8 @@ enum {
   PACKET_BYTES = 32 << 20,  /* read ahead */
   MOST_BYTES = 256 << 20,   /* and where one of the streams has had none of it */
   MOST_PIXELS = 8192 * 4608,
-  BAR = 40,
+  FONT = 18,                /* these three in CSS pixels */
+  BAR = 44,
   BAR_MARGIN = 16,
 };
 
@@ -390,6 +391,25 @@ static void seek(double time) {
 
 /* ---- the window ---- */
 
+static int32_t scale = 1000;  /* the screen's, in thousandths */
+
+/* The scale until a RESIZE says it: the tab bar's file, CHER_SCALE without one. */
+static void first_scale(void) {
+  const char *whole = getenv("CHER_SCALE");
+  FILE *file = fopen("/tmp/cher/scale", "r");
+  if (whole && atoi(whole) > 0) scale = 1000 * atoi(whole);
+  if (file && fscanf(file, "%d", &scale) != 1) scale = 1000;
+  if (file) fclose(file);
+}
+
+/* CSS pixels as the screen's. */
+static int32_t css(int32_t pixels) { return pixels * scale / 1000; }
+
+/* A line of text, all of one size: whitney keeps the glyphs of one. */
+static int32_t say(int32_t x, int32_t baseline, const char *text, uint32_t colour) {
+  return whitney_text(window, x, baseline, text, colour, css(FONT));
+}
+
 static void place(int32_t *x, int32_t *y, int32_t *width, int32_t *height) {
   const int32_t across = whitney_width(window), down = whitney_height(window);
   const AVRational aspect = av_guess_sample_aspect_ratio(in.file, in.file->streams[in.video.stream], shown);
@@ -454,28 +474,28 @@ static void draw(void) {
     place(&x, &y, &across, &down);
     whitney_blit(window, x, y, across, down, image, 0);
   } else {
-    whitney_text(window, BAR_MARGIN, 60, title, TEXT, 16);
+    say(css(BAR_MARGIN), css(60), title, TEXT);
     const AVDictionaryEntry *name = av_dict_get(in.file->metadata, "title", NULL, 0);
     const AVDictionaryEntry *artist = av_dict_get(in.file->metadata, "artist", NULL, 0);
     char line[256];
-    if (name) whitney_text(window, BAR_MARGIN, 84, words(line, name->value), ACCENT, 16);
-    if (artist) whitney_text(window, BAR_MARGIN, 108, words(line, artist->value), FAINT, 16);
+    if (name) say(css(BAR_MARGIN), css(84), words(line, name->value), ACCENT);
+    if (artist) say(css(BAR_MARGIN), css(108), words(line, artist->value), FAINT);
   }
   if (bar_shown()) {
-    const int32_t top = height - BAR, wide = width - 2 * BAR_MARGIN;
+    const int32_t top = height - css(BAR), left = css(BAR_MARGIN), wide = width - 2 * left;
     const double at = now() - first(), whole = length();
     char text[256], here[16], end[16];
     clock_text(here, sizeof here, at), clock_text(end, sizeof end, whole);
-    whitney_fill(window, 0, top, width, BAR, GROUND);
-    whitney_fill(window, BAR_MARGIN, top + 6, wide, 4, FAINT);
-    if (whole > 0) whitney_fill(window, BAR_MARGIN, top + 6, lrint(wide * av_clipd(at / whole, 0, 1)), 4, ACCENT);
+    whitney_fill(window, 0, top, width, css(BAR), GROUND);
+    whitney_fill(window, left, top + css(6), wide, css(4), FAINT);
+    if (whole > 0) whitney_fill(window, left, top + css(6), lrint(wide * av_clipd(at / whole, 0, 1)), css(4), ACCENT);
     snprintf(text, sizeof text, "%s / %s   %s%s", here, end, paused ? "paused" : "", in.failed ? in.failed : "");
-    int32_t x = whitney_text(window, BAR_MARGIN, top + 30, text, TEXT, 16);
+    int32_t x = say(left, top + css(32), text, TEXT);
     if (muted) snprintf(text, sizeof text, "muted   ");
     else if (volume != 1) snprintf(text, sizeof text, "volume %.0f%%   ", 100 * volume);
     else text[0] = 0;
-    x = whitney_text(window, x + 16, top + 30, text, TEXT, 16);
-    if (width > 760) whitney_text(window, x + 16, top + 30, "space pause   h l 5 s   H L 1 min   j k volume   m mute   q quit", FAINT, 16);
+    x = say(x + css(16), top + css(32), text, TEXT);
+    if (width > css(900)) say(x + css(16), top + css(32), "space pause   h l 5 s   H L 1 min   j k volume   m mute   q quit", FAINT);
   }
   whitney_present(window, 0, 0, width, height);
   dirty = 0;
@@ -556,13 +576,13 @@ static int key(const char *name, size_t size, int control) {
 }
 
 static void pointer(const whitney_record *r) {
-  const int32_t top = whitney_height(window) - BAR, wide = whitney_width(window) - 2 * BAR_MARGIN;
+  const int32_t top = whitney_height(window) - css(BAR), left = css(BAR_MARGIN), wide = whitney_width(window) - 2 * left;
   if (!bar_shown()) dirty = 1;
   bar_until = seconds() + 2;
   if (r->action == DOLLY_ARETHA_PRESS && r->y < top) pause_or_go_on();
   else if (r->action == DOLLY_ARETHA_PRESS) seek_drag = 1;
   if (seek_drag && (r->action == DOLLY_ARETHA_PRESS || r->action == DOLLY_ARETHA_RELEASE))
-    seek(first() + length() * av_clipd((r->x - BAR_MARGIN) / (double)wide, 0, 1));
+    seek(first() + length() * av_clipd((r->x - left) / (double)wide, 0, 1));
   if (r->action == DOLLY_ARETHA_RELEASE) seek_drag = 0;
 }
 
@@ -660,6 +680,7 @@ static int play(int last) {
       }
       if (r->type == DOLLY_ARETHA_POINTER && (r->flags & DOLLY_ARETHA_PRIMARY)) pointer(r);
       if (r->type == DOLLY_ARETHA_RESIZE && r->x > 0 && r->y > 0) {
+        if (r->a > 0) scale = r->a;
         whitney_resize(window, r->x, r->y);
         convert();
         dirty = 1;
@@ -672,6 +693,7 @@ int main(int count, char **paths) {
   if (count < 2) return fprintf(stderr, "usage: play FILE...\n"), 2;
   av_log_set_level(AV_LOG_FATAL);  /* a line for each bad picture otherwise */
   pthread_mutex_init(&in.lock, NULL), pthread_cond_init(&in.wake, NULL);
+  first_scale();
   int failed = 0;
   for (int at = 1; at < count;) {
     const char *why = open_file(paths[at]);
@@ -682,7 +704,7 @@ int main(int count, char **paths) {
     }
     if (!window) {
       const AVCodecParameters *video = in.video.codec && !still ? in.file->streams[in.video.stream]->codecpar : NULL;
-      window = whitney_open("play", video ? FFMIN(FFMAX(video->width, 320), 1280) : 640, video ? FFMIN(FFMAX(video->height, 180), 720) : 200);
+      window = whitney_open("play", video ? FFMIN(FFMAX(video->width, 320), 1280) : css(640), video ? FFMIN(FFMAX(video->height, 180), 720) : css(200));
       if (!window) return fprintf(stderr, "play: no window\n"), 1;
     }
     char line[300];
