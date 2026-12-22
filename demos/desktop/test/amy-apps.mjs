@@ -3,6 +3,8 @@
 import { mkdir } from "node:fs/promises";
 import { accent, amySearch, amyShown, amyButton, at, changed, click, evidence, keep, near, sleep, taskbar, until } from "./gpu-desktop.mjs";
 
+// The screen left of amy-gui and under the taskbar, where every window here has a part.
+const besideAmy = [0, 30, 750, 870];
 const greyText = [0x77, 0x73, 0x6c];
 // A window's button on the taskbar, 312 pixels wide each from x 520: its name is in the accent when the window
 // has the focus and grey otherwise. How many there are, and which has the focus.
@@ -18,24 +20,25 @@ async function windows(page) {
 }
 
 // APPS: each package and how many windows it opens. The first also goes fullscreen (Ctrl+Alt+Shift+F),
-// where it changes more of the screen than its window did, and back. Each shows its contents: the screen
-// changed in over 150 colours, where an empty window has a few (galculator's, the smallest, changes 16,801
-// pixels; Evince's, the plainest, 254 colours: 21 December). Each closes with Ctrl+Alt+W.
+// where it changes more of the screen than its window did, and back. Each shows its contents: left of amy-gui
+// the screen changed in over 140 colours. A window still empty changes it in 104 at most, one drawn in 177 at
+// least (Blender's; 22 December). Each closes with Ctrl+Alt+W.
 export async function openFromAmy(page, name, apps) {
   await mkdir(evidence, { recursive: true });
   await page.mouse.move(...await at(page, 400, 700));
   await page.keyboard.press("Control+Alt+p");
   await until(page, name, async () => (await windows(page)).count === 1 && await amyShown(page), 120, "amy-gui shows no list");
-  const seconds = [];
+  const opened = [];
   for (const [app, expected] of apps) {
     const pressed = performance.now();
     await amySearch(page, app);
     await keep(page);
     await click(page, amyButton());
     await until(page, name, async () => (await windows(page)).count === 1 + expected, 300, `${app} did not open its ${expected} window(s)`);
-    seconds.push(`${app} ${((performance.now() - pressed) / 1000).toFixed(1)}`);
-    await until(page, name, async () => { const { pixels, colours } = await changed(page); return pixels > 10_000 && colours > 150; }, 60,
-      `${app}'s window shows nothing`);
+    const seconds = ((performance.now() - pressed) / 1000).toFixed(1);
+    const looks = [];
+    await until(page, name, async () => looks.push((await changed(page, besideAmy)).colours) && looks.at(-1) > 140, 60, `${app}'s window shows nothing`);
+    opened.push(`${app} in ${seconds} s (${looks.join(", ")} colours)`);
     await page.screenshot({ path: `${evidence}${name}-amy-${app}.png` });
     // Its first window, the program's own, takes the focus by its button.
     if ((await windows(page)).focused !== 1) await click(page, [520 + 312 + 150, 12]);
@@ -58,5 +61,5 @@ export async function openFromAmy(page, name, apps) {
       if (expected > 1) await sleep(1500);
     }
   }
-  console.log(`${name}: opened from amy-gui, in seconds: ${seconds.join(", ")}`);
+  console.log(`${name}: opened from amy-gui: ${opened.join(", ")}`);
 }

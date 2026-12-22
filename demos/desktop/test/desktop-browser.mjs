@@ -189,6 +189,7 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   let without = withLadybird;
   await until(async () => (without = await programsMeter(page)) < withLadybird - 200, 5,
     () => `the System Monitor's Programs meter: ${withLadybird} accent pixels with Ladybird, ${without} without`);
+  console.log(`desktop ${browser}: the Programs meter ${withLadybird} accent pixels with Ladybird, ${without} without`);
   const cursors = { wallpaper: await cursorAt(page, [1300, 800]), taskbar: await cursorAt(page, [900, 11]) };
   await page.screenshot({ path: `${evidence}${browser}-desktop.png` });
   // PCManFM's desktop shows ~/Desktop's launchers: the editor's icon is a white sheet.

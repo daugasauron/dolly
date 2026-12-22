@@ -39,6 +39,7 @@ await demoTest("desktop games", { image: "desktop", timeout: 600_000 }, async ({
   const from = await answering(page, band, [x, y]);
   const turn = await turned(page, band, [from + 40, y]), after = await turned(page, band, [from + 40, y]);
   assert.ok(turn <= -12 && turn >= -60 && after === 0, `a 40-pixel move turned ClassiCube's view ${-turn} pixels, then ${-after}`);
+  console.log(`desktop games: a 40-pixel move turned ClassiCube's view ${-turn} pixels`);
   await page.keyboard.press("Control+Alt+Shift+KeyF");
   await until(page, name, async () => !await taskbar(page) && (await changed(page)).pixels > 900_000, 20,
     "Ctrl+Alt+Shift+F did not make ClassiCube fullscreen while it held the pointer");
