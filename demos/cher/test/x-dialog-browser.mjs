@@ -18,7 +18,7 @@ for (const browser of browsers) await demoTest("an X program's dialog under cher
 
   assert.equal(await submit("mkdir -p /tmp/home/.config/cher && echo 'F10 close' > /tmp/home/.config/cher/keys"), 0);
   const ended = submit("export DOLLY_WINDOWS=/dev/win; HOME=/tmp/home cher & cher=$!; HOME=/tmp/home CHER_READY=/tmp/ready /usr/share/cher/run x mousepad; " +
-    "status=$?; kill $cher; wait $cher; exit $status");
+    "status=$?; kill $cher; wait $cher; test $status = 0");
   ended.catch(() => {});
   await until("Mousepad's window, the screen's size", async () => await output("test -e /tmp/ready && echo ready") === "ready\n", 120_000);
 
