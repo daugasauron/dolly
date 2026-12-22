@@ -13,3 +13,6 @@ Older than 0.1.11's candidate, so not a regression, but the workspace (20261222-
 work survives. Codex trials a check and write in one IndexedDB transaction. The page's code only: no
 image rebuilds. Done when: of two tabs the second is asked (overwrite, or save under another name),
 in both browsers, a test in test/, and nothing is written before the answer.
+
+22 December: fixed on fix/two-tabs-save (b21435a70, Codex's patch): the test fails on the old page and passes in
+Chrome and Firefox here. Closed when the round with it passes; Codex runs it 10 times.
