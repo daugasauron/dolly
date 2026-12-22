@@ -45,6 +45,13 @@ const markup = `<dialog id="session-dialog" aria-labelledby="session-title">
   </form>
 </dialog>`;
 
+// Whether a save of that many bytes goes with the window: Chrome counts the saves of an ordinary window
+// whole, and of an incognito one some 5 MB, whatever they hold. Firefox gives no sign.
+async function forgets(bytes) {
+  const { usageDetails } = await navigator.storage.estimate().catch(() => ({}));
+  return usageDetails?.indexedDB < bytes;
+}
+
 // Ctrl+Shift+S and its dialog, and the status line says how a save went: the
 // page shows no button of its own for it. A save captures the session
 // delta through the snapshot mailbox and keeps it in this browser. The page
@@ -176,7 +183,10 @@ export function mountSessionSave({ mount, keyboard, showStatus, site }, transpor
       const address = new URL(location.href);
       address.searchParams.set("session", name);
       history.replaceState(null, "", site ? sessionLoadUrl(name, site) : address);
-      if (!quiet) showStatus(`Saved ${name} locally${site ? " · /sessions lists your saves" : ""}`);
+      if (await forgets(encodedSize)) {
+        dataset.sessionForgets = "true";
+        showStatus("This private window forgets your work when it closes. Use an ordinary window, or take your files out first.", true);
+      } else if (!quiet) showStatus(`Saved ${name} locally${site ? " · /sessions lists your saves" : ""}`);
       update();
       // The status line says it was saved; a failed save keeps the dialog open with its reason.
       if (!quiet) dialog.close();
