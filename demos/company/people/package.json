@@ -2,7 +2,7 @@
   "name": "people",
   "private": true,
   "scripts": {
-    "build": "node ../take.mjs people && dolly-build Dollyfile-people people",
+    "build": "node ../take.mjs people && dolly-build add people && dolly-build Dollyfile-people people",
     "services": "python3 ../standins.py ../state",
     "start": "python3 gateway.py gateway.json"
   },

@@ -2,7 +2,7 @@
   "name": "support",
   "private": true,
   "scripts": {
-    "build": "node ../take.mjs support && dolly-build Dollyfile-support support",
+    "build": "node ../take.mjs support && dolly-build add support && dolly-build Dollyfile-support support",
     "services": "python3 ../standins.py ../state",
     "start": "python3 gateway.py gateway.json"
   },

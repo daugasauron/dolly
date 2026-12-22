@@ -2,7 +2,7 @@
   "name": "finance",
   "private": true,
   "scripts": {
-    "build": "node ../take.mjs finance && dolly-build Dollyfile-finance finance",
+    "build": "node ../take.mjs finance && dolly-build add finance && dolly-build Dollyfile-finance finance",
     "services": "python3 ../standins.py ../state",
     "start": "python3 gateway.py gateway.json"
   },

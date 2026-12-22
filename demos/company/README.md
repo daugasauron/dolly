@@ -23,7 +23,7 @@ GitHub do, over made-up data.
 ```sh
 cd engineering               # or support, finance, people
 npm install
-npm run build                # the image, in a headless browser, and the site
+npm run build                # the recipe's pins as installed, the image, in a headless browser, and the site
 npm run services &           # the stand-ins, at http://127.0.0.1:9121/
 npm start                    # the gateway: http://localhost:9120/
 ```

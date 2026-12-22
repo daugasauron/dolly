@@ -2,7 +2,7 @@
   "name": "engineering",
   "private": true,
   "scripts": {
-    "build": "node ../take.mjs engineering && dolly-build Dollyfile-engineering engineering",
+    "build": "node ../take.mjs engineering && dolly-build add engineering && dolly-build Dollyfile-engineering engineering",
     "services": "python3 ../standins.py ../state",
     "start": "python3 gateway.py gateway.json"
   },
