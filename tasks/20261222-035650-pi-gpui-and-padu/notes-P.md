@@ -65,7 +65,9 @@ provider-agy, -amp, -claude, -command-code, -cursor, -deepseek, -fx, -grok, -kim
   Daemon pages (hidden here on purpose), and one that needs a newer Git than this machine's.
 
 ## For the coordinator to add
-- amy-categories: `padu | Padu` under Agents (opened by its desktop entry), icon apps/web/public/padu.svg; config/npm-images.txt and config/domain-pages-images.txt: `padu`; the
+- Not in amy-categories: the X desktop shares that file and has no cher; the launch test adds a line of its own.
+- config/npm-images.txt and config/domain-pages-images.txt: `padu`; the
   landing's tile: `padu`. `padu-deps` is a build stage and ships nowhere.
-- demos/run-browser-tests.mjs: `padu/test/padu-browser.mjs`, with a GPU window, as cher's.
+- demos/run-browser-tests.mjs: `padu/test/padu-browser.mjs`, with a GPU window, as cher's; `padu/test/padu-launch-browser.mjs`
+  needs none.
 - The tile's icon is upstream's, /usr/share/icons/hicolor/scalable/apps/padu.svg in the package.

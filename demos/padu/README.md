@@ -32,6 +32,8 @@ in a terminal and `/login`, once.
 - Nothing is sent to Padu's makers. Model prices come from raw.githubusercontent.com (LiteLLM), if the
   page's network policy lets them.
 
-## Test
+## Tests
 
-[`padu-browser.mjs`](test/padu-browser.mjs), with a scripted model: a whole turn in the window under `cher`.
+- [`padu-browser.mjs`](test/padu-browser.mjs), with a scripted model: a whole turn in the window under `cher`.
+- [`padu-launch-browser.mjs`](test/padu-launch-browser.mjs): installed and opened by its entry in `amy-gui`,
+  then from `enya`.
