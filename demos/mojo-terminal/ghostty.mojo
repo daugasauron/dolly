@@ -35,10 +35,12 @@ comptime _OPT_CURSOR: Int32 = 14
 comptime _OPT_PALETTE: Int32 = 15
 comptime _OPT_SCROLLBACK_BYTES: Int32 = 28
 comptime _OPT_MODE: Int32 = 35
+comptime _DATA_TITLE: Int32 = 12
 comptime _DATA_MODE: Int32 = 37
 # Synchronized output, DEC private mode 2026: GhosttyTerminalModeConfig is the mode (a uint16, ANSI in its
 # top bit) and its value (a bool).
 comptime _SYNCHRONIZED_OUTPUT: UInt16 = 2026
+comptime TITLE_LENGTH = 100
 comptime SCROLLBACK = 16 << 20  # Bytes of the screen's history, as the kernel's terminal keeps.
 # GhosttyStyle's flags, a uint16 at offset 12 of its 16 bytes.
 comptime _BOLD: UInt16 = 1 << 0
@@ -152,6 +154,23 @@ struct Terminal(Movable):
     def paste(self, text: Span[UInt8, _]):
         """A user's paste, to the program as its modes ask (bracketed or not)."""
         _ = external_call["terminal_paste", Int32](self.handle, text.unsafe_ptr(), len(text))
+
+    def title(self) -> String:
+        """The title the program gave (OSC 0 or 2), its first TITLE_LENGTH characters; empty for none."""
+        var string = List[Int](length=2, fill=0)  # GhosttyString: its bytes' address and their count.
+        if external_call["ghostty_terminal_get", Int32](self.handle, _DATA_TITLE, string.unsafe_ptr()) != 0 or string[1] == 0:
+            return String()
+        # SAFETY: the bytes are libghostty-vt's until the terminal's next write; they are copied here.
+        var bytes = Span(unsafe_ptr=ImmPointer[UInt8, ImmUntrackedOrigin](unsafe_from_address=string[0]), length=string[1])
+        var title = String()
+        var count = 0
+        for letter in String(from_utf8_lossy=bytes).codepoint_slices():
+            if count == TITLE_LENGTH:
+                break
+            if letter >= " ":  # A line of the window's ctl: no control characters.
+                title += String(letter)
+                count += 1
+        return title^
 
     def synchronized(self) -> Bool:
         """Whether the program holds the screen (synchronized output, mode 2026): it is mid-update."""

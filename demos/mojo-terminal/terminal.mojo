@@ -64,6 +64,7 @@ struct Screen:
     var rows: Int
     var cells: List[List[Cell]]
     var cursor: Cursor
+    var title: String  # The program's, as the window's shows it.
     var whole: Bool  # The next frame paints the window whole: it was resized, or the font was.
     var dirty: List[Int]
     var lines: List[List[Cell]]
@@ -87,6 +88,7 @@ struct Screen:
         self.terminal.colours(BACKGROUND, FOREGROUND, ACCENT, named_colours())
         self.cells = List[List[Cell]]()
         self.cursor = Cursor(0, -1, 0, ACCENT)
+        self.title = String()
         self.whole = True
         self.dirty = List[Int]()
         self.lines = List[List[Cell]]()
@@ -119,6 +121,13 @@ struct Screen:
         self.painter.atlas.size(self.pixels * self.scale // 1000)
         self.painter.measure(self.window.compositor)
         self.fit()
+
+    def retitle(mut self) raises:
+        """The window's title after the program's; `terminal` first, by which its manager knows it."""
+        var title = self.terminal.title()
+        if title != self.title:
+            self.window.command(String("title terminal", ": " if title else "", title))
+            self.title = title^
 
     def geometry(self) -> Geometry:
         return Geometry(
@@ -291,6 +300,7 @@ def main() raises:
                 held = False
             if not held:
                 held_since = 0
+                screen.retitle()
                 var start = perf_counter_ns()
                 waiting = screen.present()
                 if waiting:
