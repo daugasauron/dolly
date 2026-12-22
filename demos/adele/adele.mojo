@@ -16,14 +16,16 @@ Browsing, Enter on a file runs the command ~/.config/adele/open gives for the en
 The bar at the top has a button for each command but the moves, the settings' as checkboxes (the
 hidden ones shown), and a click on one does what its key does; a click on a row selects it, on the
 selected one opens it. The wheel scrolls the list, and so does a drag. The tooltip at the bottom says
-the keys. ~/.config/adele/config turns either off: `bar off`, `tooltip off` (lines; both on without
-the file). Sizes are CSS pixels times the screen's scale, which a RESIZE says (CHER_SCALE at first);
+the keys. Browsing, a wide window shows at the right what the selected one holds: a text file's first
+lines, a folder's names. ~/.config/adele/config turns each off: `bar off`, `tooltip off`, `preview off`
+(lines; all on without the file). Sizes are CSS pixels times the screen's scale, which a RESIZE says (CHER_SCALE at first);
 on a phone's narrow screen the rows are a finger's height, a tap opens a folder at once, and no keys
 are said.
 """
 
 from std.ffi import external_call
 from std.os import getenv
+from std.os.path import isfile
 from std.sys import argv, exit
 
 from aretha import Rect
@@ -33,6 +35,8 @@ from whitney import Atlas, DrawList, Window, default_atlas
 
 comptime PIXELS = 18
 comptime PAD = 10
+comptime PREVIEW_BYTES = 16384  # Of a file, what its preview reads,
+comptime PREVIEW_LINES = 200  # and shows at most.
 comptime NARROW = 700  # A window narrower, in CSS pixels, is a phone's screen,
 comptime TOUCH = 44  # its rows at least this tall.
 comptime SLOP = 8  # A press moved farther drags the list.
@@ -56,9 +60,11 @@ struct Button(Copyable, Movable):
     var check: Int  # A setting's checkbox before its label: 0 none, 1 off, 2 on.
 
 
-def settings() -> Tuple[Bool, Bool]:
-    """~/.config/adele/config's: whether the bar and the tooltip are shown (both, without the file)."""
+def settings() -> Tuple[Bool, Bool, Bool]:
+    """~/.config/adele/config's: whether the bar, the tooltip and the preview are shown (all, without the
+    file)."""
     var bar = True
+    var preview = True
     var tooltip = True
     try:
         with open(getenv("HOME") + "/.config/adele/config", "r") as f:
@@ -68,9 +74,55 @@ def settings() -> Tuple[Bool, Bool]:
                     bar = String(words[1]) != "off"
                 elif len(words) == 2 and words[0] == "tooltip":
                     tooltip = String(words[1]) != "off"
+                elif len(words) == 2 and words[0] == "preview":
+                    preview = String(words[1]) != "off"
     except:
         pass
-    return (bar, tooltip)
+    return (bar, tooltip, preview)
+
+
+def preview(path: String, entry: Entry) -> List[String]:
+    """What an entry holds, in lines: a folder's names, a text file's beginning; else why not."""
+    if entry.folder:
+        var names = List[String]()
+        try:
+            var inside = Directory(path)
+            for i in range(min(len(inside.shown), PREVIEW_LINES)):
+                names.append(inside.entry(i).name + ("/" if inside.entry(i).folder else ""))
+        except:
+            return [String("(cannot be opened)")]
+        return names^ if names else [String("(empty)")]
+    if not isfile(path):
+        return [String("(not a file)")]  # A device or a pipe: a read may wait, or take what is another's.
+    var bytes: List[UInt8]
+    try:
+        with open(path, "r") as f:
+            bytes = f.read_bytes(PREVIEW_BYTES)
+    except:
+        return [String("(cannot be read)")]
+    if not bytes:
+        return [String("(empty)")]
+    if UInt8(0) in bytes:
+        return [String("(not text)")]
+    # Cut where a character may be halved: the read's end, whose line is not whole either.
+    if len(bytes) == PREVIEW_BYTES:
+        while bytes and bytes[len(bytes) - 1] != UInt8(ord("\n")):
+            _ = bytes.pop()
+    var lines = List[String]()
+    try:
+        for line in StringSlice(from_utf8=Span(bytes)).split("\n"):
+            if len(lines) == PREVIEW_LINES:
+                break
+            var shown = String()
+            for letter in line.codepoint_slices():
+                if letter == "\t":
+                    shown += "    "
+                elif letter >= " ":
+                    shown += String(letter)
+            lines.append(shown^)
+    except:
+        return [String("(not text)")]
+    return lines^
 
 
 def human(size: Int) -> String:
@@ -125,6 +177,9 @@ struct Browser(Movable):
     var note: String  # Said for a while: "copied", an error.
     var bar: Bool  # The buttons at the top.
     var tooltip: Bool  # The keys at the bottom.
+    var preview: Bool  # What the selected one holds, at the right.
+    var previewed: String  # The path whose lines are read.
+    var lines: List[String]
     var pressed: List[Tuple[Rect, String]]  # Each button's place and command, as last drawn.
 
     def __init__(out self, start: String, picking: Bool, multiple: Bool, folders: Bool) raises:
@@ -155,6 +210,9 @@ struct Browser(Movable):
         var shown = settings()
         self.bar = shown[0]
         self.tooltip = shown[1]
+        self.preview = shown[2] and not picking
+        self.previewed = String()
+        self.lines = List[String]()
         self.pressed = List[Tuple[Rect, String]]()
         self.measure()
 
@@ -369,7 +427,7 @@ struct Browser(Movable):
         if command:
             return self.command(command)
         var first = self.first_row()
-        if y < first or y >= first + self.view():
+        if y < first or y >= first + self.view() or x >= self.list_width():
             return False
         var row = (self.scrolled + y - first) // self.line
         self.held = True
@@ -484,11 +542,39 @@ struct Browser(Movable):
         self.pressed.append((Rect(x, 0, width, self.line), button.command))
         return width
 
+    def draw_preview(mut self, mut list: DrawList, x: Int) raises:
+        """What the selected one holds, from x to the window's right edge, over what of the list goes there."""
+        var first = self.first_row()
+        list.rect(Rect(x, first, self.window.width() - x, self.view()), GROUND)
+        list.rect(Rect(x, first, max(self.css(1), 1), self.view()), RAISED)
+        if not self.directory.shown:
+            return
+        var path = self.current()
+        if path != self.previewed:
+            self.lines = preview(path, self.directory.entry(self.selected))
+            self.previewed = path
+        var text = self.atlas.font.line_height()
+        var left = x + self.css(PAD)
+        var columns = (self.window.width() - left) // max(self.cell, 1)
+        for i in range(min(len(self.lines), self.view() // text)):
+            var shown = String()
+            var n = 0
+            for letter in self.lines[i].codepoint_slices():
+                if n == columns:
+                    break
+                shown += String(letter)
+                n += 1
+            _ = list.text(self.atlas, self.window.compositor, shown, left, first + i * text + self.atlas.font.ascent, QUIET)
+
+    def list_width(self) -> Int:
+        """The list's part of the window: beside a preview, two fifths."""
+        return self.window.width() * 2 // 5 if self.preview and not self.narrow() else self.window.width()
+
     def draw(mut self) raises:
-        var width = self.window.width()
+        var width = self.list_width()
         var height = self.window.height()
         var list = DrawList()
-        list.rect(Rect(0, 0, width, height), GROUND)
+        list.rect(Rect(0, 0, self.window.width(), height), GROUND)
         var columns = max((width - 2 * self.css(PAD)) // max(self.cell, 1) - 4, 8)
         for at in range(self.scrolled // self.line, len(self.directory.shown)):
             var y = self.first_row() + at * self.line - self.scrolled
@@ -520,6 +606,9 @@ struct Browser(Movable):
             _ = list.text(self.atlas, self.window.compositor, name, self.css(PAD) + 4 * self.cell, baseline, TEXT)
             if size:
                 _ = list.text(self.atlas, self.window.compositor, size, width - self.css(PAD) - size.byte_length() * self.cell, baseline, QUIET)
+        if width < self.window.width():
+            self.draw_preview(list, width)
+            width = self.window.width()
         # What is over the list, which a scroll moves under it: the bar's buttons, then the folder's path.
         list.rect(Rect(0, 0, width, self.first_row()), GROUND)
         self.pressed.clear()
