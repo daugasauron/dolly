@@ -6,7 +6,7 @@
 // a file its lines, q ends it.
 // And a file opens in the program a package names for it (/usr/share/adele/open), or in the person's
 // (~/.config/adele/open), where that names one too.
-// In Chrome alone: how keys and clicks reach a window in either browser is cher's tests'.
+// In Chrome alone, or in the browser DOLLY_BROWSER names: how keys and clicks reach a window in either browser is cher's tests'.
 // Usage: node demos/adele/test/adele-browser.mjs
 import assert from "node:assert/strict";
 import { demoTest } from "../../browser.mjs";
@@ -28,7 +28,7 @@ const selected = page => page.evaluate(async () => {
   return null;
 });
 
-await demoTest("adele", { image: "system" }, async ({ server, open }) => {
+await demoTest("adele", { image: "system", browser: process.env.DOLLY_BROWSER ?? "chromium" }, async ({ server, open }) => {
   const { page, submit, text } = await open(await windowSession(server, ["adele", "whitney-fonts"]));
   assert.equal(await submit("mkdir -p /tmp/files/sub && echo a > /tmp/files/a.txt && echo b > /tmp/files/b.txt"), 0, await text());
   // A pick under solo, `act` done once adele's window shows its first row selected; its status and output.
