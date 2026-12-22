@@ -1,12 +1,14 @@
 // docs/company.md's files, taken out of it by its own command as a customer's agent does: the recipe
 // is one the parser takes, and the gateway passes on what its configuration lists, with the
 // service's key, for the page of a signed-in person alone.
+import { stream } from "@earendil-works/pi-ai/api/anthropic-messages";
 import assert from "node:assert/strict";
 import { execFile, execFileSync, spawn } from "node:child_process";
 import { Agent, createServer, request } from "node:http";
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Readable } from "node:stream";
 import test from "node:test";
 import { promisify } from "node:util";
 import { inspectDollyfile } from "../site/dollyfile-view.mjs";
@@ -21,6 +23,7 @@ const read = file => readFile(join(project, file), "utf8");
 // The service: what it was asked, and with which key.
 const asked = [];
 let signed; // the last request's headers
+let secondHalf; // of a streamed answer, when the second half may be sent
 const service = createServer((incoming, response) => {
   const chunks = [];
   incoming.on("data", chunk => chunks.push(chunk)).on("end", () => {
@@ -30,11 +33,28 @@ const service = createServer((incoming, response) => {
     if (incoming.url === "/wiki/broken") return response.writeHead(200, { "content-length": "100" }).write("half", () => response.destroy());
     if (incoming.url === "/wiki/cut") return response.writeHead(200).write("half", () => response.destroy());
     if (incoming.url === "/wiki/none") return response.writeHead(204).end();
+    if (secondHalf) return claude(response);
     response.writeHead(200, { "content-type": "text/plain", "set-cookie": "secret=1" }).end("data: answered");
   });
 });
 await new Promise(done => service.listen(0, "127.0.0.1", done));
 test.after(() => service.close());
+
+// Claude's streamed answer: its first half, and the second once secondHalf is done.
+async function claude(response) {
+  const send = part => response.write(`event: ${part.type}\ndata: ${JSON.stringify(part)}\n\n`);
+  response.writeHead(200, { "content-type": "text/event-stream" });
+  send({ type: "message_start", message: { id: "msg_1", type: "message", role: "assistant", model: "m", content: [], stop_reason: null, usage: { input_tokens: 1, output_tokens: 1 } } });
+  send({ type: "content_block_start", index: 0, content_block: { type: "text", text: "" } });
+  for (const text of ["First half, ", "second half."]) {
+    send({ type: "content_block_delta", index: 0, delta: { type: "text_delta", text } });
+    await secondHalf;
+  }
+  send({ type: "content_block_stop", index: 0 });
+  send({ type: "message_delta", delta: { stop_reason: "end_turn" }, usage: { output_tokens: 6 } });
+  send({ type: "message_stop" });
+  response.end();
+}
 
 // The AWS CLI, which prints the role's credentials.
 const role = { AccessKeyId: "AKIDEXAMPLE", SecretAccessKey: "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY", SessionToken: "session/token==" };
@@ -66,11 +86,17 @@ async function gateway(changes = {}) {
   // One connection for all, as a browser keeps it. fetch() sets Host and Sec-Fetch-* itself; a browser's are given here.
   const agent = new Agent({ keepAlive: true, maxSockets: 1 });
   test.after(() => agent.destroy());
-  return (method, path, headers = {}, body) => new Promise((done, failed) => request({ host: "127.0.0.1", port, method, path,
-    agent, headers: { host: `localhost:${port}`, "sec-fetch-site": "same-origin", "sec-fetch-mode": "cors", ...headers } }, response => {
+  const send = (method, path, headers, body) => new Promise((done, failed) => request({ host: "127.0.0.1", port, method, path,
+    agent, headers: { host: `localhost:${port}`, "sec-fetch-site": "same-origin", "sec-fetch-mode": "cors", ...headers } }, done).on("error", failed).end(body));
+  return Object.assign(async (method, path, headers = {}, body) => {
+    const response = await send(method, path, headers, body);
     let text = "";
-    response.on("error", failed).setEncoding("utf8").on("data", part => { text += part; }).on("end", () => done({ status: response.statusCode, headers: response.headers, text }));
-  }).on("error", failed).end(body));
+    for await (const part of response.setEncoding("utf8")) text += part;
+    return { status: response.statusCode, headers: response.headers, text };
+  }, { async fetch(url, { method, headers, body }) {
+    const { pathname, search } = new URL(url), response = await send(method, pathname + search, { ...Object.fromEntries(new Headers(headers)), "content-length": String(Buffer.byteLength(body)) }, body);
+    return new Response(Readable.toWeb(response), { status: response.statusCode, headers: response.headers });
+  } });
 }
 test("the recipe declares what the guide says", async () => {
   assert.equal(written.length, 11);
@@ -177,6 +203,22 @@ print(gateway.aws_signature("POST", "https://bedrock-mantle.eu-west-1.api.aws/an
   { cwd: project, env });
   assert.equal(stdout, "AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE/20261223/eu-west-1/bedrock-mantle/aws4_request, " +
     "SignedHeaders=content-type;host;x-amz-date;x-amz-security-token, Signature=5f79081e125322010b92b936edba6501f162ac058e58db2ba08bae3e356a2857\n");
+});
+
+test("Pi's Claude client reaches Bedrock and Vertex AI, and reads the answer while it is written", async () => {
+  const ask = await gateway();
+  for (const [at, url, model] of [["aws", "/aws/v1/messages", "claude-opus-5-5"], ["vertex", "/v1/projects/p/locations/eu/publishers/anthropic/models/claude-opus-5-5:streamRawPredict", undefined]]) {
+    let release;
+    secondHalf = new Promise(done => { release = done; });
+    const answer = stream({ id: "claude-opus-5-5", api: "anthropic-messages", provider: "company", baseUrl: `http://localhost/${at}`, reasoning: false, input: ["text"], contextWindow: 200_000, maxTokens: 100,
+      cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } }, { messages: [{ role: "user", content: "Hello", timestamp: 0 }] }, { apiKey: "none", maxRetries: 0, fetch: ask.fetch });
+    // A gateway that collects the answer never ends this.
+    for await (const event of answer) if (event.type === "text_delta") release();
+    const { content, errorMessage } = await answer.result();
+    assert.deepEqual([errorMessage, content.map(({ text }) => text).join("")], [undefined, "First half, second half."]);
+    assert.deepEqual([asked.at(-1).url, JSON.parse(asked.at(-1).body).model], [url, model]);
+  }
+  secondHalf = undefined;
 });
 
 test("behind a sign-on the person is whom its header names", async () => {
