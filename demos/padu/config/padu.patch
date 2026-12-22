@@ -1,0 +1,1455 @@
+diff --git a/apps/desktop/Cargo.toml b/apps/desktop/Cargo.toml
+index 392013e..d7cacde 100644
+--- a/apps/desktop/Cargo.toml
++++ b/apps/desktop/Cargo.toml
+@@ -42,7 +42,6 @@ bezel_mermaid = { package = "bezel-mermaid", version = "0.2.22" }
+ pulldown-cmark = "0.13"
+ regex = "1"
+ rust-i18n = "4"
+-rust-umami = "0.1.1"
+ smol = "2"
+ ropey = "=2.0.0-beta.1"
+ futures-lite = "2"
+@@ -60,6 +59,10 @@ gpui = { package = "bezel-gpui", version = "0.3.21", features = [
+     "test-support",
+ ] }
+ 
++# Dolly's build sends no analytics: the client is not in it.
++[target.'cfg(not(target_os = "emscripten"))'.dependencies]
++rust-umami = "0.1.1"
++
+ [target.'cfg(unix)'.dependencies]
+ libc = "0.2"
+ 
+diff --git a/apps/desktop/build.rs b/apps/desktop/build.rs
+index ed9392f..a73d6f0 100644
+--- a/apps/desktop/build.rs
++++ b/apps/desktop/build.rs
+@@ -9,6 +9,11 @@ fn main() {
+     export_sparkle_public_key();
+     embed_whats_new_notes();
+ 
++    // Dolly's programs start with 16 MiB unless told: the fonts, translations and MathJax are more.
++    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("emscripten") {
++        println!("cargo:rustc-link-arg-bins=-Wl,--initial-memory=67108864");
++    }
++
+     #[cfg(target_os = "windows")]
+     {
+         // GPUI's Taffy layout and text shaping recurse deeply enough to
+diff --git a/apps/desktop/src/analytics.rs b/apps/desktop/src/analytics.rs
+index 0d80e93..b622a96 100644
+--- a/apps/desktop/src/analytics.rs
++++ b/apps/desktop/src/analytics.rs
+@@ -12,6 +12,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
+ use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
+ use std::time::Duration;
+ 
++#[cfg(not(target_os = "emscripten"))]
+ use rust_umami::{Client, Context};
+ use serde_json::{Value, json};
+ use uuid::Uuid;
+@@ -240,7 +241,7 @@ impl Event {
+ }
+ 
+ fn analytics_available() -> bool {
+-    !cfg!(debug_assertions)
++    !cfg!(any(debug_assertions, target_os = "emscripten"))
+         && !env_flag("PADU_DISABLE_ANALYTICS")
+         && ENDPOINT.is_some_and(|value| !value.trim().is_empty())
+         && WEBSITE_ID.is_some_and(|value| !value.trim().is_empty())
+@@ -255,6 +256,10 @@ fn env_flag(name: &str) -> bool {
+     })
+ }
+ 
++#[cfg(target_os = "emscripten")]
++fn run(_: Receiver<Event>, _: &'static str, _: Uuid, _: Arc<AtomicBool>) {}
++
++#[cfg(not(target_os = "emscripten"))]
+ fn run(
+     receiver: Receiver<Event>,
+     language: &'static str,
+diff --git a/apps/desktop/src/app.rs b/apps/desktop/src/app.rs
+index 41f8676..b8ee9c4 100644
+--- a/apps/desktop/src/app.rs
++++ b/apps/desktop/src/app.rs
+@@ -305,7 +305,8 @@ impl SettingsPage {
+     /// its navigation entry points. Keeping this decision on the page itself
+     /// makes the Settings sidebar and command palette use the same gate.
+     fn is_visible_in_navigation(self) -> bool {
+-        self != Self::ComputerUse || cfg!(all(debug_assertions, target_os = "macos"))
++        // Dolly has no web view, no network sockets for a remote daemon, and no computer use.
++        !matches!(self, Self::ComputerUse | Self::Browser | Self::Daemon)
+     }
+ }
+ 
+@@ -1341,6 +1342,7 @@ pub struct Padu {
+     daemon_qr_tunnel_error: Option<String>,
+     settings_focus: FocusHandle,
+     onboarding_add_project_focus: FocusHandle,
++    root_focus: FocusHandle,
+     onboarding_projectless_focus: FocusHandle,
+     /// Mirror of Sparkle's persisted automatic-check setting. Refreshed when
+     /// settings opens and on toggle, so frames never read user defaults —
+@@ -3212,6 +3214,7 @@ impl Padu {
+             let browser_search_combobox = Self::create_browser_search_combobox(cx);
+             let settings_focus = cx.focus_handle();
+             let onboarding_add_project_focus = cx.focus_handle();
++            let root_focus = cx.focus_handle();
+             let onboarding_projectless_focus = cx.focus_handle();
+             let updater_button_focus = cx.focus_handle();
+             let model_picker_empty_focus = cx.focus_handle();
+@@ -3823,6 +3826,7 @@ impl Padu {
+                 daemon_qr_port_input: qr_port_input,
+                 settings_focus,
+                 onboarding_add_project_focus,
++                root_focus,
+                 onboarding_projectless_focus,
+                 automatic_updates_enabled: cx
+                     .try_global::<crate::updater::UpdaterState>()
+diff --git a/apps/desktop/src/app/command_palette.rs b/apps/desktop/src/app/command_palette.rs
+index 556be7e..b8a7e7d 100644
+--- a/apps/desktop/src/app/command_palette.rs
++++ b/apps/desktop/src/app/command_palette.rs
+@@ -181,6 +181,8 @@ enum PaletteAction {
+     ResumeProviderSession(ProviderSessionSummary),
+     EmbedNote(Note),
+     OpenProject,
++    EnterFolder(PathBuf),
++    AddFolder(PathBuf),
+     FocusComposer,
+     CopyIdentifier(PaletteIdentifier),
+     ChooseModel,
+@@ -213,6 +215,7 @@ enum CommandPaletteView {
+     ResumeProviders,
+     Notes,
+     FindFile,
++    Folders,
+ }
+ 
+ #[derive(Clone, Debug)]
+@@ -342,6 +345,52 @@ fn palette_content_match_text(
+     StyledText::new(text).with_runs(runs)
+ }
+ 
++/// What a typed path offers: that folder as a project, then the folders under it whose names begin
++/// with what follows its last slash.
++fn folder_items(query: &str) -> Vec<CommandPaletteItem> {
++    let typed = query.trim();
++    let typed = match typed.strip_prefix('~') {
++        Some(rest) => format!(
++            "{}{rest}",
++            dirs::home_dir().unwrap_or_default().to_string_lossy()
++        ),
++        None => typed.to_owned(),
++    };
++    let Some(slash) = typed.rfind('/') else {
++        return Vec::new();
++    };
++    let (parent, name) = (PathBuf::from(&typed[..=slash]), &typed[slash + 1..]);
++    let mut folders = std::fs::read_dir(&parent)
++        .into_iter()
++        .flatten()
++        .flatten()
++        .filter_map(|entry| {
++            let folder = entry.file_name().into_string().ok()?;
++            let shown = folder.starts_with(name) && (name.starts_with('.') || !folder.starts_with('.'));
++            (shown && entry.path().is_dir()).then_some(folder)
++        })
++        .collect::<Vec<_>>();
++    folders.sort();
++    let item = |label: String, icon, action, order| {
++        CommandPaletteItem::command(PaletteSection::Commands, label, icon, None, action, "", order)
++    };
++    let whole = PathBuf::from(typed.trim_end_matches('/'));
++    let mut items = Vec::new();
++    if whole.is_dir() {
++        items.push(item(
++            tr!("command_palette.add_folder", path = whole.display()),
++            "icons/folder-new.svg",
++            PaletteAction::AddFolder(whole),
++            0,
++        ));
++    }
++    items.extend(folders.into_iter().enumerate().map(|(order, folder)| {
++        let action = PaletteAction::EnterFolder(parent.join(&folder));
++        item(folder, "icons/folder.svg", action, order + 1)
++    }));
++    items
++}
++
+ fn command_palette_row_height(item: &CommandPaletteItem) -> f32 {
+     if matches!(item.action, PaletteAction::OpenFile(_)) {
+         FILE_RESULT_ROW_HEIGHT
+@@ -640,6 +689,39 @@ impl Padu {
+         cx.notify();
+     }
+ 
++    /// Dolly has no folder dialog: a project's folder is chosen here, by its path.
++    pub(super) fn open_command_palette_folder_view(
++        &mut self,
++        window: &mut Window,
++        cx: &mut Context<Self>,
++    ) {
++        if !self.command_palette.open {
++            self.open_command_palette(window, cx);
++        }
++        self.command_palette.view = CommandPaletteView::Folders;
++        self.command_palette.search.update(cx, |input, cx| {
++            input.set_placeholder(tr!("command_palette.folder_placeholder"), cx);
++        });
++        let start = std::env::current_dir()
++            .ok()
++            .filter(|path| path.parent().is_some())
++            .or_else(dirs::home_dir)
++            .unwrap_or_else(|| PathBuf::from("/"));
++        self.set_command_palette_folder(&start, cx);
++    }
++
++    fn set_command_palette_folder(&mut self, path: &std::path::Path, cx: &mut Context<Self>) {
++        let mut query = path.to_string_lossy().into_owned();
++        if !query.ends_with('/') {
++            query.push('/');
++        }
++        self.command_palette.search.update(cx, |input, cx| {
++            input.set_content(query.clone(), cx);
++        });
++        self.refresh_command_palette_results(&query, false, cx);
++        cx.notify();
++    }
++
+     fn leave_command_palette_file_view(&mut self, cx: &mut Context<Self>) {
+         self.command_palette.view = CommandPaletteView::Commands;
+         self.command_palette.search.update(cx, |input, cx| {
+@@ -669,6 +751,7 @@ impl Padu {
+             }
+             CommandPaletteView::Notes => self.leave_command_palette_note_view(cx),
+             CommandPaletteView::FindFile => self.leave_command_palette_file_view(cx),
++            CommandPaletteView::Folders => self.close_command_palette(window, cx),
+         }
+     }
+ 
+@@ -681,6 +764,7 @@ impl Padu {
+             }
+             CommandPaletteView::Notes => tr!("command_palette.note_placeholder"),
+             CommandPaletteView::FindFile => tr!("command_palette.find_file_placeholder"),
++            CommandPaletteView::Folders => tr!("command_palette.folder_placeholder"),
+         };
+         self.command_palette
+             .search
+@@ -701,6 +785,7 @@ impl Padu {
+                 | CommandPaletteView::ResumeProviders
+                 | CommandPaletteView::Notes
+                 | CommandPaletteView::FindFile
++                | CommandPaletteView::Folders
+         ) {
+             self.refresh_command_palette_results(query, false, cx);
+             cx.notify();
+@@ -816,7 +901,7 @@ impl Padu {
+                 display_section(PaletteSection::Suggested),
+                 tr!("command_palette.new_task"),
+                 "icons/pencil.svg",
+-                Some(crate::platform::primary_shortcut("⌘N", "Ctrl+N")),
++                Some(crate::platform::primary_shortcut("⌘N", "Alt+N")),
+                 PaletteAction::NewTask,
+                 "new task session chat conversation start",
+                 next(),
+@@ -980,15 +1065,6 @@ impl Padu {
+         }
+ 
+         commands.extend([
+-            CommandPaletteItem::command(
+-                PaletteSection::Commands,
+-                tr!("command_palette.open_browser"),
+-                "icons/globe.svg",
+-                Some(crate::platform::primary_shortcut("⌥⌘B", "Ctrl+Alt+B")),
+-                PaletteAction::OpenBrowser,
+-                "browser web webview open right panel",
+-                next(),
+-            ),
+             CommandPaletteItem::command(
+                 PaletteSection::Commands,
+                 tr!("command_palette.previous_session"),
+@@ -1011,7 +1087,7 @@ impl Padu {
+                 PaletteSection::Commands,
+                 tr!("command_palette.open_terminal"),
+                 "icons/terminal.svg",
+-                Some(crate::platform::primary_shortcut("⌘T", "Ctrl+T")),
++                Some(crate::platform::primary_shortcut("⌘T", "Alt+T")),
+                 PaletteAction::OpenTerminal,
+                 "terminal shell console bash zsh open right panel",
+                 next(),
+@@ -1574,6 +1650,12 @@ impl Padu {
+                     .scroll_to_item(self.command_palette.selected);
+                 return;
+             }
++            CommandPaletteView::Folders => {
++                self.command_palette.results = folder_items(query);
++                self.command_palette.selected = 0;
++                self.command_palette.scroll.scroll_to_item(0);
++                return;
++            }
+             CommandPaletteView::Commands => {}
+         }
+         let query = query.trim();
+@@ -2015,6 +2097,10 @@ impl Padu {
+                 self.open_command_palette_file_view(cx);
+                 return;
+             }
++            PaletteAction::EnterFolder(path) => {
++                self.set_command_palette_folder(&path, cx);
++                return;
++            }
+             PaletteAction::EmbedNote(note) => {
+                 self.close_command_palette(window, cx);
+                 self.add_note_to_chat(note.id, window, cx);
+@@ -2026,6 +2112,11 @@ impl Padu {
+         self.close_command_palette(window, cx);
+         match action {
+             PaletteAction::NewTask => self.new_session_action(&NewSession, window, cx),
++            PaletteAction::AddFolder(path) => {
++                self.add_project_at(path, cx);
++                let focus = self.composer_focus(cx);
++                window.focus(&focus, cx);
++            }
+             PaletteAction::OpenProject => self.new_project_action(&NewProject, window, cx),
+             PaletteAction::FocusComposer => self.focus_composer_action(&FocusComposer, window, cx),
+             PaletteAction::CopyIdentifier(identifier) => {
+@@ -2108,6 +2199,7 @@ impl Padu {
+             | PaletteAction::SelectResumeProvider(_)
+             | PaletteAction::ResumeProviderSession(_)
+             | PaletteAction::EmbedNote(_)
++            | PaletteAction::EnterFolder(_)
+             | PaletteAction::FindFile => {
+                 unreachable!("resume actions are handled before closing the palette")
+             }
+@@ -2145,7 +2237,9 @@ impl Padu {
+         let results_pending = match self.command_palette.view {
+             CommandPaletteView::Resume => self.command_palette.provider_sessions_pending,
+             CommandPaletteView::Commands => self.command_palette.message_search_pending,
+-            CommandPaletteView::ResumeProviders | CommandPaletteView::Notes => false,
++            CommandPaletteView::ResumeProviders
++            | CommandPaletteView::Notes
++            | CommandPaletteView::Folders => false,
+             CommandPaletteView::FindFile => self.mention_file_index_loading,
+         };
+         let show_empty_state = should_show_command_palette_empty_state(
+@@ -2777,6 +2871,30 @@ mod tests {
+         pattern.score(Utf32Str::new(candidate, &mut buf), &mut matcher)
+     }
+ 
++    #[test]
++    fn a_typed_path_offers_the_folder_and_those_under_it() {
++        let root = std::env::temp_dir().join(format!("padu-folders-{}", std::process::id()));
++        for name in ["alpha", "alpine", "beta", ".hidden"] {
++            std::fs::create_dir_all(root.join(name)).unwrap();
++        }
++        std::fs::write(root.join("almond.txt"), "").unwrap();
++        let actions = |query: String| {
++            folder_items(&query)
++                .into_iter()
++                .map(|item| item.action)
++                .collect::<Vec<_>>()
++        };
++        let enter = |name| PaletteAction::EnterFolder(root.join(name));
++        assert_eq!(
++            actions(format!("{}/", root.display())),
++            [PaletteAction::AddFolder(root.clone()), enter("alpha"), enter("alpine"), enter("beta")]
++        );
++        assert_eq!(actions(format!("{}/al", root.display())), [enter("alpha"), enter("alpine")]);
++        assert_eq!(actions(format!("{}/.h", root.display())), [enter(".hidden")]);
++        assert!(actions("alpha".into()).is_empty());
++        std::fs::remove_dir_all(root).unwrap();
++    }
++
+     #[test]
+     fn title_case_capitalizes_words_without_forcing_uppercase() {
+         assert_eq!(to_title_case("suggested"), "Suggested");
+diff --git a/apps/desktop/src/app/onboarding.rs b/apps/desktop/src/app/onboarding.rs
+index f6fed95..aa018c5 100644
+--- a/apps/desktop/src/app/onboarding.rs
++++ b/apps/desktop/src/app/onboarding.rs
+@@ -90,6 +90,18 @@ impl Padu {
+         self.onboarding.open(window, cx);
+     }
+ 
++    /// Focus on what is not drawn (the composer before there is a project, the closed tour) reaches no
++    /// shortcut. Once a frame shows that, it moves to the tour, the composer or the window's content.
++    pub(super) fn keep_focus_on_screen(&mut self, window: &mut Window, cx: &mut Context<Self>) {
++        let (root, tour) = (self.root_focus.clone(), self.onboarding.focus.clone());
++        let tour_open = self.onboarding.open;
++        window.on_next_frame(move |window, cx| {
++            if !root.contains_focused(window, cx) {
++                window.focus(if tour_open { &tour } else { &root }, cx);
++            }
++        });
++    }
++
+     pub fn dismiss_onboarding(&mut self, cx: &mut Context<Self>) {
+         self.state.has_completed_onboarding = true;
+         self.save();
+diff --git a/apps/desktop/src/app/project_actions.rs b/apps/desktop/src/app/project_actions.rs
+index ff00ddb..2ed6169 100644
+--- a/apps/desktop/src/app/project_actions.rs
++++ b/apps/desktop/src/app/project_actions.rs
+@@ -140,21 +140,9 @@ impl Padu {
+         self.right_panel_terminals.values().next().cloned()
+     }
+ 
++    /// Dolly has no web view: the platform opens the browser that is installed.
+     pub(crate) fn open_browser_url(&mut self, url: String, cx: &mut Context<Self>) {
+-        self.ensure_browser_surface(None, cx);
+-        if let Some(index) = self.right_panel_active_surface {
+-            if let Some(RightPanelSurface::Browser(browser_id)) =
+-                self.right_panel_surfaces.get(index)
+-            {
+-                let browser_id = *browser_id;
+-                if let Some(browser) = self.right_panel_browsers.get(&browser_id) {
+-                    browser.update(cx, |b, cx| b.navigate_to_url(url, cx));
+-                } else {
+-                    self.right_panel_pending_browser_urls
+-                        .insert(browser_id, url);
+-                }
+-            }
+-        }
++        cx.open_url(&url);
+     }
+ 
+     pub fn run_project_script(&mut self, script: &ProjectScript, cx: &mut Context<Self>) {
+diff --git a/apps/desktop/src/app/render.rs b/apps/desktop/src/app/render.rs
+index 331ffad..92b58e2 100644
+--- a/apps/desktop/src/app/render.rs
++++ b/apps/desktop/src/app/render.rs
+@@ -406,6 +406,8 @@ impl Render for Padu {
+         // settings covers them and while the window isn't drawing at all.
+         self.schedule_time_label_wake(cx);
+ 
++        self.keep_focus_on_screen(window, cx);
++
+         let theme = Theme::current(cx);
+         let notes_page = self.workspace_page == WorkspacePage::Notes;
+         let board_page = self.workspace_page == WorkspacePage::Board;
+@@ -420,6 +422,7 @@ impl Render for Padu {
+         // the center workspace and never share the right-panel takeover.
+         let fullscreen = self.right_panel_fullscreen_active() && !standalone_page;
+         let content = div()
++            .track_focus(&self.root_focus)
+             .key_context("Padu")
+             .on_action(cx.listener(Self::close_window_or_right_panel_tab_action))
+             .on_action(cx.listener(Self::new_session_action))
+diff --git a/apps/desktop/src/app/right_panel/diff.rs b/apps/desktop/src/app/right_panel/diff.rs
+index 5a9098b..8040bef 100644
+--- a/apps/desktop/src/app/right_panel/diff.rs
++++ b/apps/desktop/src/app/right_panel/diff.rs
+@@ -27,12 +27,12 @@ pub fn init_keys(cx: &mut App) {
+             Some(REVIEW_DIFF_TREE_CONTEXT),
+         ),
+         KeyBinding::new(
+-            "secondary-shift-t",
++            "alt-shift-t",
+             ToggleReviewDiffLayout,
+             Some(REVIEW_DIFF_CONTEXT),
+         ),
+         KeyBinding::new(
+-            "secondary-shift-t",
++            "alt-shift-t",
+             ToggleReviewDiffLayout,
+             Some(REVIEW_DIFF_TREE_CONTEXT),
+         ),
+@@ -86,7 +86,7 @@ fn review_refresh_shortcut() -> &'static str {
+ }
+ 
+ fn review_layout_shortcut() -> &'static str {
+-    crate::platform::primary_shortcut("⇧⌘T", "Ctrl+Shift+T")
++    crate::platform::primary_shortcut("⇧⌘T", "Alt+Shift+T")
+ }
+ 
+ fn review_files_shortcut() -> &'static str {
+diff --git a/apps/desktop/src/app/right_panel/mod.rs b/apps/desktop/src/app/right_panel/mod.rs
+index 78dfb10..e05fce6 100644
+--- a/apps/desktop/src/app/right_panel/mod.rs
++++ b/apps/desktop/src/app/right_panel/mod.rs
+@@ -709,7 +709,7 @@ mod tests {
+         );
+         assert_eq!(
+             RightPanelSurface::new_terminal().shortcut(),
+-            Some(crate::platform::primary_shortcut("⌘T", "Ctrl+T"))
++            Some(crate::platform::primary_shortcut("⌘T", "Alt+T"))
+         );
+         assert_eq!(
+             RightPanelSurface::Files.shortcut(),
+diff --git a/apps/desktop/src/app/right_panel/render.rs b/apps/desktop/src/app/right_panel/render.rs
+index af993f1..fc99f8d 100644
+--- a/apps/desktop/src/app/right_panel/render.rs
++++ b/apps/desktop/src/app/right_panel/render.rs
+@@ -738,10 +738,7 @@ impl Padu {
+     }
+ 
+     pub(crate) fn right_panel_add_surface_options(&self) -> Vec<RightPanelSurface> {
+-        let mut options = vec![
+-            RightPanelSurface::new_browser(),
+-            RightPanelSurface::new_terminal(),
+-        ];
++        let mut options = vec![RightPanelSurface::new_terminal()];
+         if self.active_project().is_some() {
+             options.push(RightPanelSurface::Files);
+             options.push(RightPanelSurface::Diff);
+@@ -836,11 +833,6 @@ impl Padu {
+                             .w_full()
+                             .flex()
+                             .gap(px(8.0))
+-                            .child(self.render_right_panel_card(
+-                                RightPanelSurface::new_browser(),
+-                                tr!("right_panel.browser_description"),
+-                                cx,
+-                            ))
+                             .child(self.render_right_panel_card(
+                                 RightPanelSurface::new_terminal(),
+                                 tr!("right_panel.terminal_description"),
+diff --git a/apps/desktop/src/app/right_panel/tabs.rs b/apps/desktop/src/app/right_panel/tabs.rs
+index 78c3f4c..d291b61 100644
+--- a/apps/desktop/src/app/right_panel/tabs.rs
++++ b/apps/desktop/src/app/right_panel/tabs.rs
+@@ -58,7 +58,7 @@ impl RightPanelSurface {
+     pub(crate) fn shortcut(&self) -> Option<&'static str> {
+         match self {
+             Self::Browser(_) => Some(crate::platform::primary_shortcut("⌥⌘B", "Ctrl+Alt+B")),
+-            Self::Terminal(_) => Some(crate::platform::primary_shortcut("⌘T", "Ctrl+T")),
++            Self::Terminal(_) => Some(crate::platform::primary_shortcut("⌘T", "Alt+T")),
+             Self::Files => Some(crate::platform::primary_shortcut("⇧⌘E", "Ctrl+Shift+E")),
+             Self::Diff => Some(crate::platform::primary_shortcut("⌘D", "Ctrl+D")),
+             _ => None,
+diff --git a/apps/desktop/src/app/sessions.rs b/apps/desktop/src/app/sessions.rs
+index a2aa7a4..d387584 100644
+--- a/apps/desktop/src/app/sessions.rs
++++ b/apps/desktop/src/app/sessions.rs
+@@ -1719,31 +1719,27 @@ impl Padu {
+             cx.notify();
+             return;
+         }
+-        let receiver = cx.prompt_for_paths(PathPromptOptions {
+-            files: false,
+-            directories: true,
+-            multiple: false,
+-            prompt: Some(tr!("project.add_project").into()),
+-        });
+-        cx.spawn(async move |this, cx| {
+-            if let Ok(Ok(Some(paths))) = receiver.await
+-                && let Some(path) = paths.into_iter().next()
+-            {
+-                let _ = this.update(cx, |this, cx| {
+-                    if let Some(existing) = this.state.projects.iter().find(|p| p.path == path) {
+-                        this.select_project(existing.id, cx);
+-                        return;
+-                    }
+-                    let project = Project::from_path(path);
+-                    let project_id = project.id;
+-                    this.state.projects.push(project);
+-                    this.sync_open_projects();
+-                    this.analytics.track(crate::analytics::Event::ProjectAdded);
+-                    this.create_session_for(project_id, this.state.last_provider, cx);
++        let padu = cx.entity().downgrade();
++        cx.defer(move |cx| {
++            if let Some(window) = cx.windows().into_iter().next() {
++                let _ = window.update(cx, |_, window, cx| {
++                    padu.update(cx, |this, cx| this.open_command_palette_folder_view(window, cx))
+                 });
+             }
+-        })
+-        .detach();
++        });
++    }
++
++    pub(super) fn add_project_at(&mut self, path: PathBuf, cx: &mut Context<Self>) {
++        if let Some(existing) = self.state.projects.iter().find(|project| project.path == path) {
++            self.select_project(existing.id, cx);
++            return;
++        }
++        let project = Project::from_path(path);
++        let project_id = project.id;
++        self.state.projects.push(project);
++        self.sync_open_projects();
++        self.analytics.track(crate::analytics::Event::ProjectAdded);
++        self.create_session_for(project_id, self.state.last_provider, cx);
+     }
+ 
+     pub(super) fn create_projectless_session(&mut self, cx: &mut Context<Self>) {
+diff --git a/apps/desktop/src/app/settings/keybindings.rs b/apps/desktop/src/app/settings/keybindings.rs
+index b06d41d..f7111c4 100644
+--- a/apps/desktop/src/app/settings/keybindings.rs
++++ b/apps/desktop/src/app/settings/keybindings.rs
+@@ -13,7 +13,7 @@ impl Padu {
+                     (
+                         "keybindings.new_task",
+                         "keybindings.new_task_desc",
+-                        crate::platform::primary_shortcut("⌘N", "Ctrl+N"),
++                        crate::platform::primary_shortcut("⌘N", "Alt+N"),
+                     ),
+                     (
+                         "keybindings.open_project",
+@@ -33,7 +33,7 @@ impl Padu {
+                     (
+                         "keybindings.close_window",
+                         "keybindings.close_window_desc",
+-                        crate::platform::primary_shortcut("⌘W", "Ctrl+W"),
++                        crate::platform::primary_shortcut("⌘W", "Alt+W"),
+                     ),
+                     (
+                         "keybindings.quit",
+@@ -55,15 +55,10 @@ impl Padu {
+                         "keybindings.toggle_right_panel_desc",
+                         crate::platform::primary_shortcut("⇧⌘B", "Ctrl+Shift+B"),
+                     ),
+-                    (
+-                        "keybindings.open_browser",
+-                        "keybindings.open_browser_desc",
+-                        crate::platform::primary_shortcut("⌥⌘B", "Ctrl+Alt+B"),
+-                    ),
+                     (
+                         "keybindings.open_terminal",
+                         "keybindings.open_terminal_desc",
+-                        crate::platform::primary_shortcut("⌘T", "Ctrl+T"),
++                        crate::platform::primary_shortcut("⌘T", "Alt+T"),
+                     ),
+                     (
+                         "keybindings.open_files",
+@@ -238,7 +233,7 @@ impl Padu {
+                     (
+                         "keybindings.toggle_review_layout",
+                         "keybindings.toggle_review_layout_desc",
+-                        crate::platform::primary_shortcut("⇧⌘T", "Ctrl+Shift+T"),
++                        crate::platform::primary_shortcut("⇧⌘T", "Alt+Shift+T"),
+                     ),
+                     (
+                         "keybindings.toggle_review_files",
+@@ -283,7 +278,7 @@ impl Padu {
+                     (
+                         "keybindings.terminal_close_pane",
+                         "keybindings.terminal_close_pane_desc",
+-                        crate::platform::primary_shortcut("⇧⌘W", "Ctrl+Shift+W"),
++                        crate::platform::primary_shortcut("⇧⌘W", "Alt+Shift+W"),
+                     ),
+                 ],
+             ),
+diff --git a/apps/desktop/src/app/sidebar.rs b/apps/desktop/src/app/sidebar.rs
+index 7b43e6a..63d7f44 100644
+--- a/apps/desktop/src/app/sidebar.rs
++++ b/apps/desktop/src/app/sidebar.rs
+@@ -1111,7 +1111,7 @@ impl Padu {
+             "sidebar-new-session",
+             "icons/plus.svg",
+             tr!("menu.new_task"),
+-            Some(crate::platform::primary_shortcut("⌘N", "Ctrl+N")),
++            Some(crate::platform::primary_shortcut("⌘N", "Alt+N")),
+             cx,
+         )
+         .on_click(cx.listener(|this, _, window, cx| {
+@@ -1155,7 +1155,7 @@ impl Padu {
+             "sidebar-board",
+             "icons/list-checks.svg",
+             tr!("board.title"),
+-            Some(crate::platform::primary_shortcut("⌘⇧T", "Ctrl+Shift+T")),
++            Some(crate::platform::primary_shortcut("⌘⇧T", "Alt+Shift+T")),
+             cx,
+         )
+         .on_click(cx.listener(|this, _, _, cx| {
+@@ -1356,6 +1356,7 @@ impl Padu {
+         }
+     }
+ 
++    #[allow(dead_code)]
+     fn render_sidebar_host_button(&self, cx: &mut Context<Self>) -> AnyElement {
+         let theme = Theme::current(cx);
+         let menu = self.menu_handle("sidebar-host", cx);
+@@ -1527,7 +1528,6 @@ impl Padu {
+                         }
+                     })),
+             )
+-            .child(self.render_sidebar_host_button(cx))
+             .child(div().flex_1())
+             .child(
+                 div()
+@@ -1558,51 +1558,6 @@ impl Padu {
+                         }
+                     })),
+             )
+-            .child(
+-                div()
+-                    .id("check-updates")
+-                    .tab_index(0)
+-                    .focus_visible(|style| style.border_1().border_color(theme.accent))
+-                    .w(px(26.0))
+-                    .h(px(26.0))
+-                    .flex_none()
+-                    .rounded(px(6.0))
+-                    .flex()
+-                    .items_center()
+-                    .justify_center()
+-                    .cursor_pointer()
+-                    .when(checking_updates, |button| button.cursor_default())
+-                    .hover(|element| element.bg(theme.overlay))
+-                    .active(|element| element.bg(theme.overlay_strong))
+-                    .tooltip(Tooltip::text(if checking_updates {
+-                        tr!("about.checking_for_updates")
+-                    } else {
+-                        tr!("menu.check_for_updates")
+-                    }))
+-                    .child(if checking_updates {
+-                        motion::spin_slow(icon(
+-                            "icons/loader-circle.svg",
+-                            14.0,
+-                            theme.text_tertiary,
+-                        ))
+-                        .into_any_element()
+-                    } else {
+-                        icon("icons/rotate-cw.svg", 14.0, theme.text_tertiary).into_any_element()
+-                    })
+-                    .on_click(cx.listener(move |this, _, _, cx| {
+-                        if !checking_updates {
+-                            this.check_for_updates(cx);
+-                        }
+-                    }))
+-                    .on_key_down(cx.listener(move |this, event: &KeyDownEvent, _, cx| {
+-                        if !checking_updates
+-                            && matches!(event.keystroke.key.as_str(), "enter" | "space")
+-                        {
+-                            this.check_for_updates(cx);
+-                            cx.stop_propagation();
+-                        }
+-                    })),
+-            )
+             .when_some(self.render_updater_button(cx), |footer, button| {
+                 footer.child(button)
+             })
+@@ -3266,9 +3221,6 @@ impl Padu {
+                                 .w_full()
+                                 .flex()
+                                 .gap(px(8.0))
+-                                .child(
+-                                    self.render_empty_state_card(EmptyStateCardAction::Browser, cx),
+-                                )
+                                 .child(
+                                     self.render_empty_state_card(
+                                         EmptyStateCardAction::Terminal,
+@@ -3389,7 +3341,6 @@ impl Padu {
+                         .flex()
+                         .gap(px(8.0))
+                         .child(self.render_empty_state_card(EmptyStateCardAction::Notes, cx))
+-                        .child(self.render_empty_state_card(EmptyStateCardAction::Browser, cx))
+                         .child(self.render_empty_state_card(EmptyStateCardAction::Terminal, cx)),
+                 )
+         };
+diff --git a/apps/desktop/src/daemon.rs b/apps/desktop/src/daemon.rs
+index ea0715d..069fa7a 100644
+--- a/apps/desktop/src/daemon.rs
++++ b/apps/desktop/src/daemon.rs
+@@ -127,7 +127,9 @@ fn daemon_executable_path() -> anyhow::Result<PathBuf> {
+     if let Some(path) = std::env::var_os("PADU_DAEMON_PATH").filter(|path| !path.is_empty()) {
+         return Ok(path.into());
+     }
+-    let executable = format!("padu-daemon{}", std::env::consts::EXE_SUFFIX);
++    // Rust's Emscripten target, which is Dolly's, calls an executable's suffix ".js"; Dolly's have none.
++    let suffix = if cfg!(target_os = "emscripten") { "" } else { std::env::consts::EXE_SUFFIX };
++    let executable = format!("padu-daemon{suffix}");
+     let current = std::env::current_exe().context("could not locate the Padu executable")?;
+ 
+     // Development keeps the daemon beside Cargo's debug artifacts rather than
+diff --git a/apps/desktop/src/lib.rs b/apps/desktop/src/lib.rs
+index e480f85..b15e55d 100644
+--- a/apps/desktop/src/lib.rs
++++ b/apps/desktop/src/lib.rs
+@@ -206,8 +206,8 @@ pub fn run() {
+                 [
+                     // `secondary` is Command on macOS and Control elsewhere.
+                     KeyBinding::new("secondary-q", Quit, None),
+-                    KeyBinding::new("secondary-w", CloseWindow, None),
+-                    KeyBinding::new("secondary-n", NewSession, None),
++                    KeyBinding::new("alt-w", CloseWindow, None),
++                    KeyBinding::new("alt-n", NewSession, None),
+                     KeyBinding::new("secondary-o", NewProject, None),
+                     KeyBinding::new("secondary-,", OpenSettings, None),
+                     KeyBinding::new("secondary-b", ToggleSidebar, None),
+@@ -215,13 +215,12 @@ pub fn run() {
+                     KeyBinding::new("secondary-j", ToggleRightPanelFullscreen, None),
+                     KeyBinding::new("secondary-alt-right", NextRightPanelTab, None),
+                     KeyBinding::new("secondary-alt-left", PrevRightPanelTab, None),
+-                    KeyBinding::new("secondary-alt-b", OpenBrowser, None),
+-                    KeyBinding::new("secondary-t", OpenTerminal, None),
++                    KeyBinding::new("alt-t", OpenTerminal, None),
+                     KeyBinding::new("secondary-shift-e", OpenFiles, None),
+                     KeyBinding::new("secondary-p", OpenFilePicker, None),
+                     KeyBinding::new("secondary-d", OpenReview, None),
+                     KeyBinding::new("secondary-shift-m", OpenNotes, None),
+-                    KeyBinding::new("secondary-shift-t", OpenBoard, None),
++                    KeyBinding::new("alt-shift-t", OpenBoard, None),
+                     KeyBinding::new("secondary-k", ToggleCommandPalette, None),
+                     KeyBinding::new("secondary-alt-shift-f", ToggleFpsCounter, None),
+                     KeyBinding::new("secondary-[", NavigateBack, Some("Padu")),
+@@ -472,7 +471,6 @@ pub(crate) fn set_app_menus(cx: &mut App, updater_available: bool) {
+                 ),
+                 MenuItem::action(tr!("menu.next_tab"), NextRightPanelTab),
+                 MenuItem::action(tr!("menu.previous_tab"), PrevRightPanelTab),
+-                MenuItem::action(tr!("menu.open_browser"), OpenBrowser),
+                 MenuItem::action(tr!("menu.open_terminal"), OpenTerminal),
+                 MenuItem::action(tr!("menu.open_files"), OpenFiles),
+                 MenuItem::action(tr!("menu.open_review"), OpenReview),
+diff --git a/apps/desktop/src/main.rs b/apps/desktop/src/main.rs
+index 280ceaa..8f21299 100644
+--- a/apps/desktop/src/main.rs
++++ b/apps/desktop/src/main.rs
+@@ -7,5 +7,11 @@
+ )]
+ 
+ fn main() {
++    // A page's threads are few, and shared by every program in it. The daemon inherits these.
++    #[cfg(target_os = "emscripten")]
++    for (name, threads) in [("BLOCKING_MAX_THREADS", "4"), ("RAYON_NUM_THREADS", "2")] {
++        // SAFETY: no other thread runs yet.
++        unsafe { std::env::set_var(name, threads) };
++    }
+     padu::run();
+ }
+diff --git a/apps/desktop/src/mcp_serve.rs b/apps/desktop/src/mcp_serve.rs
+index daf057e..95f3b98 100644
+--- a/apps/desktop/src/mcp_serve.rs
++++ b/apps/desktop/src/mcp_serve.rs
+@@ -61,6 +61,8 @@ pub fn serve(open: bool) {
+ }
+ 
+ pub fn serve_configured(open: bool, auto_configure: bool) {
++    // Dolly has no network sockets to serve on, and a runtime would hold a thread for each processor.
++    let open = open && cfg!(not(target_os = "emscripten"));
+     let Ok(mut door) = held().lock() else {
+         return;
+     };
+diff --git a/apps/desktop/src/terminal.rs b/apps/desktop/src/terminal.rs
+index 9a2ff36..25c0cd1 100644
+--- a/apps/desktop/src/terminal.rs
++++ b/apps/desktop/src/terminal.rs
+@@ -81,7 +81,7 @@ pub fn init(cx: &mut App) {
+             ToggleTerminalExpand,
+             Some("Terminal"),
+         ),
+-        KeyBinding::new("secondary-shift-w", CloseTerminalPane, Some("Terminal")),
++        KeyBinding::new("alt-shift-w", CloseTerminalPane, Some("Terminal")),
+     ]);
+ }
+ 
+@@ -1903,7 +1903,7 @@ impl TerminalView {
+         let h_shortcut = crate::platform::primary_shortcut("⌘⇧H", "Ctrl+Shift+H");
+         let v_shortcut = crate::platform::primary_shortcut("⌘⇧V", "Ctrl+Shift+V");
+         let expand_shortcut = crate::platform::primary_shortcut("⌘⇧Enter", "Ctrl+Shift+Enter");
+-        let close_shortcut = crate::platform::primary_shortcut("⌘⇧W", "Ctrl+Shift+W");
++        let close_shortcut = crate::platform::primary_shortcut("⌘⇧W", "Alt+Shift+W");
+ 
+         let mut actions_bar = div().flex().items_center().gap(px(2.0));
+ 
+diff --git a/crates/padu-client/Cargo.toml b/crates/padu-client/Cargo.toml
+index 3a06e6c..301d5f3 100644
+--- a/crates/padu-client/Cargo.toml
++++ b/crates/padu-client/Cargo.toml
+@@ -20,14 +20,14 @@ serde = { version = "1.0", features = ["derive"] }
+ serde_json = "1.0"
+ smol = "2"
+ thiserror = "2"
+-tungstenite = { version = "0.30", default-features = false, features = [
+-    "handshake",
+-    "rustls-tls-native-roots",
+-] }
++tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+ url = "2"
+ uuid = { version = "1.18", features = ["v4", "serde"] }
+ which = "7"
+ padu-protocol = { path = "../padu-protocol" }
+ 
++[target.'cfg(not(target_os = "emscripten"))'.dependencies]
++tungstenite = { version = "0.30", default-features = false, features = ["rustls-tls-native-roots"] }
++
+ [target.'cfg(unix)'.dependencies]
+ libc = "0.2"
+diff --git a/crates/padu-client/src/client.rs b/crates/padu-client/src/client.rs
+index 5f3e936..2c6445f 100644
+--- a/crates/padu-client/src/client.rs
++++ b/crates/padu-client/src/client.rs
+@@ -1,6 +1,5 @@
+ use std::collections::{HashMap, VecDeque};
+ use std::io;
+-use std::net::TcpStream;
+ use std::sync::Arc;
+ use std::sync::atomic::{AtomicBool, Ordering};
+ use std::time::Duration;
+@@ -8,6 +7,7 @@ use std::time::Duration;
+ use anyhow::{Context as _, anyhow, bail};
+ use crossbeam_channel::{Receiver, Sender, bounded, unbounded};
+ use parking_lot::Mutex;
++use padu_protocol::net::TcpStream;
+ use tungstenite::protocol::WebSocketConfig;
+ use tungstenite::stream::MaybeTlsStream;
+ use tungstenite::{Message, WebSocket};
+@@ -79,9 +79,26 @@ impl DaemonClient {
+         let config = WebSocketConfig::default()
+             .max_message_size(Some(MAX_WIRE_MESSAGE_BYTES))
+             .max_frame_size(Some(MAX_WIRE_MESSAGE_BYTES));
++        #[cfg(not(target_os = "emscripten"))]
+         let (mut socket, _) =
+             tungstenite::client::connect_with_config(url.as_str(), Some(config), 3)
+                 .context("could not connect to Padu daemon")?;
++        // Dolly: the daemon's local stream socket (padu_protocol::net); a remote one has no route.
++        #[cfg(target_os = "emscripten")]
++        let mut socket = {
++            let address = url
++                .strip_prefix("ws://")
++                .and_then(|rest| rest.strip_suffix("/v1"))
++                .context("Dolly has no network sockets: only this session's daemon is reachable")?;
++            let stream = TcpStream::connect(address).context("could not connect to Padu daemon")?;
++            tungstenite::client::client_with_config(
++                url.as_str(),
++                MaybeTlsStream::Plain(stream),
++                Some(config),
++            )
++            .map_err(|error| anyhow!("could not connect to Padu daemon: {error}"))?
++            .0
++        };
+         set_client_read_timeout(&mut socket, Some(Duration::from_secs(5)))?;
+         write_json(
+             &mut socket,
+@@ -445,6 +462,7 @@ fn set_client_read_timeout(
+ ) -> io::Result<()> {
+     match socket.get_mut() {
+         MaybeTlsStream::Plain(stream) => stream.set_read_timeout(timeout),
++        #[cfg(not(target_os = "emscripten"))]
+         MaybeTlsStream::Rustls(stream) => stream.sock.set_read_timeout(timeout),
+         #[allow(unreachable_patterns)]
+         _ => Ok(()),
+diff --git a/crates/padu-client/src/command_env.rs b/crates/padu-client/src/command_env.rs
+index cf37faf..fc68ee1 100644
+--- a/crates/padu-client/src/command_env.rs
++++ b/crates/padu-client/src/command_env.rs
+@@ -176,7 +176,12 @@ pub fn default_terminal_shell_args(shell: &Path) -> Vec<String> {
+     #[cfg(not(windows))]
+     {
+         let _ = shell;
+-        vec!["-l".to_owned()]
++        // Dolly's Slop has no login mode.
++        if cfg!(target_os = "emscripten") {
++            Vec::new()
++        } else {
++            vec!["-l".to_owned()]
++        }
+     }
+     #[cfg(windows)]
+     {
+diff --git a/crates/padu-client/src/persistence.rs b/crates/padu-client/src/persistence.rs
+index cfd4edd..0bb890f 100644
+--- a/crates/padu-client/src/persistence.rs
++++ b/crates/padu-client/src/persistence.rs
+@@ -194,7 +194,7 @@ fn default_analytics_enabled() -> bool {
+ }
+ 
+ fn default_provider() -> ProviderKind {
+-    ProviderKind::Codex
++    ProviderKind::Pi
+ }
+ 
+ fn default_sidebar_width() -> f32 {
+@@ -409,7 +409,7 @@ impl Default for AppSettings {
+             analytics_enabled: default_analytics_enabled(),
+             favorite_models: Vec::new(),
+             theme: ThemePreference::System,
+-            color_scheme: None,
++            color_scheme: Some("amber".to_owned()),
+             language: AppLanguage::default(),
+             ui_font_size: DEFAULT_UI_FONT_SIZE,
+             code_font_size: DEFAULT_CODE_FONT_SIZE,
+@@ -685,7 +685,7 @@ impl PersistedState {
+             sessions: Vec::new(),
+             selected_project: None,
+             selected_session: None,
+-            last_provider: ProviderKind::Codex,
++            last_provider: ProviderKind::Pi,
+             last_runtime_mode: RuntimeMode::default(),
+             last_model: None,
+             last_reasoning_effort: None,
+@@ -694,7 +694,7 @@ impl PersistedState {
+             remembered_model_traits: Vec::new(),
+             favorite_models: Vec::new(),
+             theme: ThemePreference::System,
+-            color_scheme: None,
++            color_scheme: Some("amber".to_owned()),
+             language: AppLanguage::default(),
+             ui_font_size: DEFAULT_UI_FONT_SIZE,
+             code_font_size: DEFAULT_CODE_FONT_SIZE,
+@@ -729,7 +729,7 @@ impl PersistedState {
+ 
+     pub fn fresh(cwd: PathBuf) -> Self {
+         let project = Project::from_path(cwd);
+-        let session = AgentSession::new(project.id, ProviderKind::Codex);
++        let session = AgentSession::new(project.id, ProviderKind::Pi);
+         Self {
+             selected_project: Some(project.id),
+             selected_session: Some(session.id),
+diff --git a/crates/padu-core/Cargo.toml b/crates/padu-core/Cargo.toml
+index fd3a6b2..abd5824 100644
+--- a/crates/padu-core/Cargo.toml
++++ b/crates/padu-core/Cargo.toml
+@@ -17,7 +17,7 @@ dirs = "7.0"
+ ignore = "0.4"
+ nucleo-matcher = "0.3"
+ parking_lot = "0.12"
+-reqwest = { version = "0.13", default-features = false, features = ["blocking", "rustls", "system-proxy"] }
++reqwest = { version = "0.13", default-features = false, features = ["blocking"] }
+ rust-i18n = "4"
+ rusqlite = { version = "0.40", features = ["bundled"] }
+ serde = { version = "1.0", features = ["derive"] }
+@@ -38,6 +38,9 @@ uuid = { version = "1.18", features = ["v4", "serde"] }
+ zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+ padu-protocol = { path = "../padu-protocol" }
+ 
++[target.'cfg(not(target_os = "emscripten"))'.dependencies]
++reqwest = { version = "0.13", default-features = false, features = ["rustls", "system-proxy"] }
++
+ [target.'cfg(unix)'.dependencies]
+ libc = "0.2"
+ 
+diff --git a/crates/padu-core/src/claude_metadata.rs b/crates/padu-core/src/claude_metadata.rs
+index 3053dea..fba7c71 100644
+--- a/crates/padu-core/src/claude_metadata.rs
++++ b/crates/padu-core/src/claude_metadata.rs
+@@ -110,6 +110,7 @@ fn isolate_process_group(command: &mut Command) {
+     #[cfg(unix)]
+     {
+         use std::os::unix::process::CommandExt as _;
++        #[cfg(not(target_os = "emscripten"))]
+         command.process_group(0);
+     }
+     #[cfg(not(unix))]
+diff --git a/crates/padu-core/src/command_env.rs b/crates/padu-core/src/command_env.rs
+index 0f5f027..caa5d79 100644
+--- a/crates/padu-core/src/command_env.rs
++++ b/crates/padu-core/src/command_env.rs
+@@ -391,7 +391,7 @@ pub fn executable_search_path() -> Option<std::ffi::OsString> {
+ /// Resolve the user's interactive login-shell environment and cache it for
+ /// provider discovery and every later child process. This starts a shell and
+ /// must therefore only be called from a background thread.
+-#[cfg(unix)]
++#[cfg(all(unix, not(target_os = "emscripten")))]
+ pub fn refresh_from_default_shell() -> bool {
+     let Some(environment) = resolve_default_shell_environment(LOGIN_SHELL_ENV_TIMEOUT) else {
+         return false;
+@@ -422,8 +422,8 @@ pub fn refresh_from_default_shell() -> bool {
+     true
+ }
+ 
+-/// Targets with neither probe keep the inherited environment.
+-#[cfg(not(any(unix, windows)))]
++/// Targets with neither probe keep the inherited environment: Dolly's Slop has no login files.
++#[cfg(any(target_os = "emscripten", not(any(unix, windows))))]
+ pub fn refresh_from_default_shell() -> bool {
+     true
+ }
+@@ -773,7 +773,12 @@ pub fn default_terminal_shell_args(shell: &Path) -> Vec<String> {
+     #[cfg(not(windows))]
+     {
+         let _ = shell;
+-        vec!["-l".to_owned()]
++        // Dolly's Slop has no login mode.
++        if cfg!(target_os = "emscripten") {
++            Vec::new()
++        } else {
++            vec!["-l".to_owned()]
++        }
+     }
+     #[cfg(windows)]
+     {
+@@ -848,7 +853,7 @@ fn capture_shell_environment(
+         .stdin(Stdio::null())
+         .stdout(Stdio::null())
+         .stderr(Stdio::null());
+-    #[cfg(unix)]
++    #[cfg(all(unix, not(target_os = "emscripten")))]
+     command.process_group(0);
+ 
+     let mut child = spawn(&mut command).ok()?;
+diff --git a/crates/padu-core/src/deepseek_session.rs b/crates/padu-core/src/deepseek_session.rs
+index 8fc7832..884798b 100644
+--- a/crates/padu-core/src/deepseek_session.rs
++++ b/crates/padu-core/src/deepseek_session.rs
+@@ -422,7 +422,7 @@ impl DeepSeekServer {
+         if let Some(dsh_home) = dsh_home {
+             command.env("DSH_HOME", dsh_home);
+         }
+-        #[cfg(unix)]
++        #[cfg(all(unix, not(target_os = "emscripten")))]
+         command.process_group(0);
+ 
+         let mut child = crate::command_env::spawn(&mut command)
+diff --git a/crates/padu-core/src/driver/pi.rs b/crates/padu-core/src/driver/pi.rs
+index 8304326..f7971b6 100644
+--- a/crates/padu-core/src/driver/pi.rs
++++ b/crates/padu-core/src/driver/pi.rs
+@@ -489,17 +489,21 @@ impl PiDriver {
+                                 json!({"type": "prompt", "message": prompt}),
+                             );
+                             if let Err(error) = result {
+-                                let _ = writer_events.send(DriverEvent::Error(tr!(
+-                                    "errors.provider_rejected_prompt_detail",
+-                                    provider = flavor.display_name(),
+-                                    error = error
+-                                )));
++                                // Pi's advice, /login, is its terminal's own command, and a
++                                // running Pi does not see a sign-in made elsewhere.
++                                let error = if error.contains("/login") {
++                                    tr!("errors.pi_sign_in")
++                                } else {
++                                    tr!(
++                                        "errors.provider_rejected_prompt_detail",
++                                        provider = flavor.display_name(),
++                                        error = error
++                                    )
++                                };
++                                let _ = writer_events.send(DriverEvent::Error(error.clone()));
+                                 let _ = writer_events.send(DriverEvent::TurnFinished {
+                                     success: false,
+-                                    summary: Some(tr!(
+-                                        "errors.provider_rejected_prompt",
+-                                        provider = flavor.display_name()
+-                                    )),
++                                    summary: Some(error),
+                                 });
+                             }
+                         }
+diff --git a/crates/padu-core/src/git_commit.rs b/crates/padu-core/src/git_commit.rs
+index de4bee6..8b2c6db 100644
+--- a/crates/padu-core/src/git_commit.rs
++++ b/crates/padu-core/src/git_commit.rs
+@@ -595,6 +595,7 @@ fn run_capture(command: &mut Command, timeout: Duration) -> anyhow::Result<Captu
+         use std::os::unix::process::CommandExt as _;
+         // Agent CLIs can start helpers. Give the invocation its own group so
+         // a timeout does not leave those descendants running in the workspace.
++        #[cfg(not(target_os = "emscripten"))]
+         command.process_group(0);
+     }
+     let command = command
+diff --git a/crates/padu-core/src/persistence.rs b/crates/padu-core/src/persistence.rs
+index c960236..f8362be 100644
+--- a/crates/padu-core/src/persistence.rs
++++ b/crates/padu-core/src/persistence.rs
+@@ -72,7 +72,7 @@ fn default_analytics_enabled() -> bool {
+ }
+ 
+ fn default_provider() -> ProviderKind {
+-    ProviderKind::Codex
++    ProviderKind::Pi
+ }
+ 
+ fn default_sidebar_width() -> f32 {
+@@ -206,7 +206,7 @@ impl Default for AppSettings {
+             analytics_enabled: default_analytics_enabled(),
+             favorite_models: Vec::new(),
+             theme: ThemePreference::System,
+-            color_scheme: None,
++            color_scheme: Some("amber".to_owned()),
+             language: AppLanguage::default(),
+         }
+     }
+@@ -339,7 +339,7 @@ impl PersistedState {
+             sessions: Vec::new(),
+             selected_project: None,
+             selected_session: None,
+-            last_provider: ProviderKind::Codex,
++            last_provider: ProviderKind::Pi,
+             last_model: None,
+             last_reasoning_effort: None,
+             last_service_tier: None,
+@@ -347,7 +347,7 @@ impl PersistedState {
+             remembered_model_traits: Vec::new(),
+             favorite_models: Vec::new(),
+             theme: ThemePreference::System,
+-            color_scheme: None,
++            color_scheme: Some("amber".to_owned()),
+             language: AppLanguage::default(),
+             sidebar_visible: true,
+             right_panel_visible: false,
+@@ -364,7 +364,7 @@ impl PersistedState {
+ 
+     pub fn fresh(cwd: PathBuf) -> Self {
+         let project = Project::from_path(cwd);
+-        let session = AgentSession::new(project.id, ProviderKind::Codex);
++        let session = AgentSession::new(project.id, ProviderKind::Pi);
+         Self {
+             selected_project: Some(project.id),
+             selected_session: Some(session.id),
+@@ -1365,8 +1365,15 @@ impl StateStore {
+             fs::create_dir_all(parent)?;
+         }
+         let connection = Connection::open(&self.path).map_err(to_io_error)?;
++        // Dolly's mmap copies, so WAL's shared index cannot join processes: a rollback journal,
++        // whose locks do, serves there.
++        #[cfg(target_os = "emscripten")]
++        connection
++            .execute_batch("PRAGMA journal_mode = DELETE; PRAGMA synchronous = OFF;")
++            .map_err(to_io_error)?;
+         // WAL keeps a streaming save from blocking on readers, and NORMAL
+         // sync is the right durability trade for per-second UI state.
++        #[cfg(not(target_os = "emscripten"))]
+         connection
+             .execute_batch("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;")
+             .map_err(to_io_error)?;
+diff --git a/crates/padu-core/src/server.rs b/crates/padu-core/src/server.rs
+index cb581c7..e4c3e3f 100644
+--- a/crates/padu-core/src/server.rs
++++ b/crates/padu-core/src/server.rs
+@@ -1,12 +1,12 @@
+ use std::collections::{HashMap, HashSet, VecDeque};
+ use std::io;
+-use std::net::{TcpListener, TcpStream};
+ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+ use std::sync::{Arc, Weak};
+ use std::time::Duration;
+ 
+ use anyhow::{Context as _, bail};
+ use crossbeam_channel::{Receiver, Sender, unbounded};
++use padu_protocol::net::{TcpListener, TcpStream};
+ use parking_lot::Mutex;
+ use subtle::ConstantTimeEq as _;
+ use tungstenite::handshake::server::{
+diff --git a/crates/padu-core/src/slash_command_catalog.rs b/crates/padu-core/src/slash_command_catalog.rs
+index c0c8249..eee10f2 100644
+--- a/crates/padu-core/src/slash_command_catalog.rs
++++ b/crates/padu-core/src/slash_command_catalog.rs
+@@ -542,6 +542,7 @@ fn isolate_process_group(command: &mut Command) {
+     #[cfg(unix)]
+     {
+         use std::os::unix::process::CommandExt as _;
++        #[cfg(not(target_os = "emscripten"))]
+         command.process_group(0);
+     }
+     #[cfg(not(unix))]
+diff --git a/crates/padu-daemon/src/main.rs b/crates/padu-daemon/src/main.rs
+index a937804..8761848 100644
+--- a/crates/padu-daemon/src/main.rs
++++ b/crates/padu-daemon/src/main.rs
+@@ -1,10 +1,11 @@
+ use std::io::Write as _;
+-use std::net::{SocketAddr, TcpListener};
++use std::net::SocketAddr;
+ use std::sync::Arc;
+ use std::sync::atomic::{AtomicBool, Ordering};
+ use std::time::{Duration, Instant};
+ 
+ use anyhow::{Context as _, anyhow, bail};
++use padu_protocol::net::TcpListener;
+ use padu_protocol::{DAEMON_TOKEN_ENV, DaemonReady, PROTOCOL_VERSION};
+ 
+ fn main() -> anyhow::Result<()> {
+diff --git a/crates/padu-protocol/Cargo.toml b/crates/padu-protocol/Cargo.toml
+index 8dccb0f..3148be7 100644
+--- a/crates/padu-protocol/Cargo.toml
++++ b/crates/padu-protocol/Cargo.toml
+@@ -17,6 +17,9 @@ similar = "3"
+ ts-rs = { version = "12.0.1", features = ["chrono-impl", "serde-json-impl", "uuid-impl"] }
+ uuid = { version = "1.18", features = ["v4", "serde"] }
+ 
++[target.'cfg(target_os = "emscripten")'.dependencies]
++libc = "0.2"
++
+ [target.'cfg(target_os = "macos")'.dependencies]
+ objc2-foundation = { version = "0.3", default-features = false, features = [
+     "std",
+diff --git a/crates/padu-protocol/src/lib.rs b/crates/padu-protocol/src/lib.rs
+index 6c115a6..066e981 100644
+--- a/crates/padu-protocol/src/lib.rs
++++ b/crates/padu-protocol/src/lib.rs
+@@ -42,6 +42,7 @@ pub mod identity;
+ pub mod kanban;
+ pub mod model;
+ pub mod model_catalog;
++pub mod net;
+ pub mod notes;
+ pub use notes::EmbeddedNote;
+ pub mod persistence;
+diff --git a/crates/padu-protocol/src/net.rs b/crates/padu-protocol/src/net.rs
+new file mode 100644
+index 0000000..22f3580
+--- /dev/null
++++ b/crates/padu-protocol/src/net.rs
+@@ -0,0 +1,150 @@
++//! The daemon's loopback transport. Dolly has no network family: there 127.0.0.1:PORT is the
++//! local stream socket /tmp/padu-PORT.sock, which only the processes of this session reach.
++
++#[cfg(not(target_os = "emscripten"))]
++pub use std::net::{TcpListener, TcpStream};
++
++#[cfg(target_os = "emscripten")]
++pub use local::{TcpListener, TcpStream};
++
++#[cfg(target_os = "emscripten")]
++mod local {
++    use std::io::{self, Read, Write};
++    use std::net::{Ipv4Addr, SocketAddr};
++    use std::os::fd::AsRawFd as _;
++    use std::os::unix::net::{UnixListener, UnixStream};
++    use std::path::PathBuf;
++    use std::sync::atomic::{AtomicI32, Ordering};
++    use std::time::Duration;
++
++    const FIRST_EPHEMERAL_PORT: u16 = 49152;
++
++    fn loopback(address: &str) -> io::Result<SocketAddr> {
++        let address: SocketAddr = address
++            .parse()
++            .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?;
++        if address.ip() != Ipv4Addr::LOCALHOST {
++            return Err(io::Error::new(
++                io::ErrorKind::Unsupported,
++                "Dolly has no network sockets: the daemon is reached on 127.0.0.1 only",
++            ));
++        }
++        Ok(address)
++    }
++
++    fn socket_path(port: u16) -> PathBuf {
++        PathBuf::from(format!("/tmp/padu-{port}.sock"))
++    }
++
++    #[derive(Debug)]
++    pub struct TcpListener {
++        socket: UnixListener,
++        address: SocketAddr,
++    }
++
++    impl TcpListener {
++        pub fn bind(address: &str) -> io::Result<Self> {
++            let mut address = loopback(address)?;
++            if address.port() != 0 {
++                return Self::bind_port(address);
++            }
++            for port in FIRST_EPHEMERAL_PORT..=u16::MAX {
++                address.set_port(port);
++                match Self::bind_port(address) {
++                    Err(error) if error.kind() == io::ErrorKind::AddrInUse => {}
++                    result => return result,
++                }
++            }
++            Err(io::ErrorKind::AddrInUse.into())
++        }
++
++        fn bind_port(address: SocketAddr) -> io::Result<Self> {
++            let path = socket_path(address.port());
++            // A daemon that was killed leaves its socket's file, which nothing answers.
++            if UnixStream::connect(&path)
++                .is_err_and(|error| error.kind() == io::ErrorKind::ConnectionRefused)
++            {
++                std::fs::remove_file(&path)?;
++            }
++            let socket = UnixListener::bind(&path)?;
++            Ok(Self { socket, address })
++        }
++
++        pub fn local_addr(&self) -> io::Result<SocketAddr> {
++            Ok(self.address)
++        }
++
++        pub fn set_nonblocking(&self, nonblocking: bool) -> io::Result<()> {
++            self.socket.set_nonblocking(nonblocking)
++        }
++
++        pub fn accept(&self) -> io::Result<(TcpStream, SocketAddr)> {
++            let (socket, _) = self.socket.accept()?;
++            Ok((TcpStream::new(socket), self.address))
++        }
++    }
++
++    impl Drop for TcpListener {
++        fn drop(&mut self) {
++            let _ = std::fs::remove_file(socket_path(self.address.port()));
++        }
++    }
++
++    #[derive(Debug)]
++    pub struct TcpStream {
++        socket: UnixStream,
++        /// As poll() takes it: milliseconds, or -1 for none.
++        read_timeout: AtomicI32,
++    }
++
++    impl TcpStream {
++        fn new(socket: UnixStream) -> Self {
++            Self { socket, read_timeout: AtomicI32::new(-1) }
++        }
++
++        pub fn connect(address: &str) -> io::Result<Self> {
++            let address = loopback(address)?;
++            UnixStream::connect(socket_path(address.port())).map(Self::new)
++        }
++
++        pub fn set_nonblocking(&self, nonblocking: bool) -> io::Result<()> {
++            self.socket.set_nonblocking(nonblocking)
++        }
++
++        /// Dolly's sockets have no SO_RCVTIMEO: a read waits in poll() first.
++        pub fn set_read_timeout(&self, timeout: Option<Duration>) -> io::Result<()> {
++            let milliseconds = timeout.map_or(-1, |timeout| timeout.as_millis() as i32);
++            self.read_timeout.store(milliseconds, Ordering::Relaxed);
++            Ok(())
++        }
++    }
++
++    impl Read for TcpStream {
++        fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
++            let timeout = self.read_timeout.load(Ordering::Relaxed);
++            if timeout >= 0 {
++                let mut descriptor = libc::pollfd {
++                    fd: self.socket.as_raw_fd(),
++                    events: libc::POLLIN,
++                    revents: 0,
++                };
++                match unsafe { libc::poll(&mut descriptor, 1, timeout) } {
++                    0 => return Err(io::ErrorKind::WouldBlock.into()),
++                    -1 => return Err(io::Error::last_os_error()),
++                    _ => {}
++                }
++            }
++            self.socket.read(buffer)
++        }
++    }
++
++    impl Write for TcpStream {
++        fn write(&mut self, buffer: &[u8]) -> io::Result<usize> {
++            self.socket.write(buffer)
++        }
++
++        fn flush(&mut self) -> io::Result<()> {
++            self.socket.flush()
++        }
++    }
++}
+diff --git a/locales/app.yml b/locales/app.yml
+index de734a7..7919512 100644
+--- a/locales/app.yml
++++ b/locales/app.yml
+@@ -152,6 +152,10 @@ command_palette.find_file:
+   en: Find File
+ command_palette.find_file_placeholder:
+   en: Search files…
++command_palette.folder_placeholder:
++  en: Type a folder's path…
++command_palette.add_folder:
++  en: "Open %{path} as a project"
+ command_palette.loading_files:
+   en: Loading files…
+ command_palette.no_files:
+@@ -3335,9 +3339,11 @@ onboarding.slide2_item3_desc:
+ onboarding.slide3_badge:
+   en: Get Started
+ onboarding.slide3_title:
+-  en: Ready to Build Something Great?
++  en: Pi Is Ready
+ onboarding.slide3_desc:
+-  en: "Everything is ready to go. Choose how you would like to start:"
++  en: "Padu runs the Pi agent. To sign in, open a terminal here, start pi and type /login."
++errors.pi_sign_in:
++  en: "Pi has no account to work with yet. Open a terminal here (Alt+T), start pi and type /login; then start a new task (Alt+N)."
+ onboarding.slide3_item1_title:
+   en: Open a Project Folder
+ onboarding.slide3_item1_desc:

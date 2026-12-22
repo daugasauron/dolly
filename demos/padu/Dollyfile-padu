@@ -1,0 +1,64 @@
+DOLLY 8
+PACKAGE padu
+REQUIRES HOST runtime@0
+REQUIRES HOST aretha@0
+REQUIRES HOST download@0
+REQUIRES HOST gpu@0
+REQUIRES HOST html@0
+REQUIRES HOST http@0
+REQUIRES HOST threads@0
+REQUIRES HOST upload@0
+
+# Padu, a workspace for coding agents, and its daemon, compiled by Cargo from the pinned sources,
+# offline, over its dependencies (padu-deps), on GPUI's platform for whitney (demos/gpui, platform/):
+# a window of /dev/win under whatever manager runs. The daemon starts the installed `pi --mode rpc` over pipes and keeps its tasks in SQLite.
+FROM /demos/padu/Dollyfile-padu-deps 3a7192d27ad6ccf70448e3ca7f69538be7a1d657c9de49760b47e43475b562cb
+USE /demos/whitney/Dollyfile-whitney 436d3a9bef1a7fde1c3d81a295f70ecbf078c207227f3b48232b47e0ec2e1d1f
+USE /demos/mojo/Dollyfile-max 6a7a4b2b7af166d761646c1e4026c5331ca0f552fabbdb77844cae33ab87fc44
+USE /Dollyfile-libdolly-aretha c852697937c314d81fcaba07a0772854b971dedd49be270c88a8593da994834a
+INSTALL /demos/pi/Dollyfile-pi-dolly a605817db983cd14bf5023e902c3d5489e992b196ee29bbb1dc41d44325be255
+INSTALL /demos/whitney/Dollyfile-whitney-fonts 99c4fd8fcd26e75b7a7cb2106e2564e64cff1528a33217a7f7ee59b59ca60cf8
+INSTALL /Dollyfile-git 8ec72ba5487c2f3a54fba67eb3cf5bd3942aa41f01f8298811d0829c027dc683
+REQUIRES LIB whitney
+REQUIRES LIB mojo-rt
+REQUIRES LIB mojo-gpu
+REQUIRES TOOL cargo
+REQUIRES TOOL cat
+REQUIRES TOOL cc
+REQUIRES TOOL cp
+REQUIRES TOOL find
+REQUIRES TOOL gzip
+REQUIRES TOOL mkdir
+REQUIRES TOOL mv
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+REQUIRES TOOL touch
+
+SOURCE /dist/static/padu/padu.tar.gz f5efecc41d694e85a30357a8edfce09ea7145d668facc7850bade4e803c7a4e6 /tmp/padu.tar.gz
+# FROM writes the stage's files one after another; a session gives an image's files one time. As they
+# are, Cargo finds each crate older than those it uses and compiles all of them again.
+SLOP find /opt/padu -exec touch -t 198001020000 {} +
+SLOP gzip -dc /tmp/padu.tar.gz | tar -xf - -C / && rm /tmp/padu.tar.gz
+# One crate at a time: padu-core and padu together passed 9 GB, the build browser's cap.
+SLOP CWD /opt/padu/padu cargo build -j 1 --offline -p padu -p padu-daemon --bin padu --bin padu-daemon --target-dir /opt/padu/build
+SLOP mkdir -p /usr/share/licenses/padu /usr/share/dolly/builds /usr/share/icons/hicolor/scalable/apps
+# The app looks for its daemon beside itself.
+SLOP mv /opt/padu/build/debug/padu /opt/padu/build/debug/padu-daemon /usr/bin
+SLOP cp /opt/padu/padu/apps/web/public/padu.svg /usr/share/icons/hicolor/scalable/apps
+SLOP cp /opt/padu/padu/Cargo.lock /usr/share/dolly/builds/padu.lock
+SLOP CWD /opt/padu/padu cp LICENSE NOTICE.md assets/fonts/OFL.txt assets/fonts/LICENSE-nerd-fonts.txt /usr/share/licenses/padu
+EXPORTS TOOL padu
+EXPORTS TOOL padu-daemon
+FILE /usr/bin/padu
+FILE /usr/bin/padu-daemon
+FILE /usr/share/applications/padu.desktop
+    [Desktop Entry]
+    Type=Application
+    Name=Padu
+    Comment=A workspace for coding agents
+    Exec=padu
+    Icon=padu
+    Categories=Development;
+FILE /usr/share/icons/hicolor/scalable/apps/padu.svg
+FILE /usr/share/dolly/builds/padu.lock
+FOLDER /usr/share/licenses/padu

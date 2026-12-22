@@ -1,0 +1,12 @@
+Dolly's poll knows POLLIN, not its synonym POLLRDNORM: the pipe that wakes a waiting thread asks for both.
+--- a/src/poll.rs
++++ b/src/poll.rs
+@@ -714,7 +714,7 @@
+ 
+         /// Provides the poll flags to be used when registering the read half of the notify pipe with the `Poller`.
+         pub(super) fn poll_flags(&self) -> PollFlags {
+-            PollFlags::RDNORM
++            PollFlags::RDNORM | PollFlags::IN
+         }
+ 
+         /// Notifies the `Poller` instance via the write half of the notify pipe.
