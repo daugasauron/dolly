@@ -38,8 +38,7 @@ yourself with the `-cli`.
 A workbook with formulas, from a table: `gridcraft-cli run --in numbers.csv --cmd
 'cell.set={"cell":"A5","input":"=SUM(A2:A4)"}' --out numbers.xlsx`; a formula in the CSV itself stays text.
 To change a workbook someone gave you, use `gridcraft-cli run --in THEIRS.xlsx ... --out NEW.xlsx`, not openpyxl or
-pandas: those save it without its shapes and pivot tables and without the results of its formulas, and say
-nothing. Keep an `.xlsm` an `.xlsm`, or its macros are gone. Leave their file as it was and write a new one.
+pandas: those save it without its drawn shapes and without the results of its formulas, and say nothing. Keep an `.xlsm` an `.xlsm`, or its macros are gone. Leave their file as it was and write a new one.
 
 A CSV with codes in it (`01234`, long numbers) is opened as text, or the zeros are gone: `gridcraft-cli run --cmd
 'file.open={"path":"codes.csv","csvAsText":true}' --out codes.xlsx`.

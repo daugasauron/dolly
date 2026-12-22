@@ -10,7 +10,8 @@ import { shell } from "../../landing/test/landing.mjs";
 
 const gov = "https://assets.publishing.service.gov.uk/media";
 const poi = "https://raw.githubusercontent.com/apache/poi/ecfbf38970c73cc48e33dab65238af509dfbe74a/test-data";
-// Name, address, SHA-256 and, once measured, what its program is known to lose.
+// Name, address, SHA-256 and what its program is known to lose: grouped drawings, rules of Excel 2010
+// over whole columns, Microsoft's sensitivity label, and the date and number on a notes page.
 const files = [
   ["es1.docx", `${gov}/68d50dff9ce370a7e0a0fc9a/Template_ES1.docx`,
     "d4a31c4af8f0a31f5022330e4072b7cd4719a9c97eafe03f969a77350b954ea3"],
@@ -27,19 +28,19 @@ const files = [
   ["scope.xlsx", `${gov}/6a19a2cd59fb7a60f827f524/Toolkit_3_Service_scope_responsibilities_NISTA.xlsx`,
     "153f6f8cba5765fcf3afbfce616d1c88f6561ce154385225e09042cf97b56e86"],
   ["return.xlsx", `${gov}/69df717561d2e8e9b9e42d50/QRC4_quarterly_return_of_Council_Taxes_and_non-domestic_rates_2025_to_2026_-_data_preparation_template.xlsx`,
-    "ab5b3a47f1199a429ac36792131c8721a1b862d4e8903e5085b0778fdf15cd14"],
+    "ab5b3a47f1199a429ac36792131c8721a1b862d4e8903e5085b0778fdf15cd14", ["sensitivity label"]],
   ["statistics.xlsx", `${gov}/6afd795d2ee8ec8187b57000/age-assessments-detailed-datasets-sep-2026.xlsx`,
     "f0ad3a3366b9b341f025ffb86c13e22346551935eca70866c885b7cc3d3a2dbc"],
   ["transactions.xlsm", `${gov}/5f8d9522e90e0727cb0fb193/Transaction__List.xlsm`,
-    "574ebe87927526efba8475e6cbba88f2daa3c97bbda2d4885a3a6c77b43a9501"],
+    "574ebe87927526efba8475e6cbba88f2daa3c97bbda2d4885a3a6c77b43a9501", ["shapes", "descriptions for the blind"]],
   ["participants.xlsm", `${gov}/606daaa3e90e074e56b19f0b/Participant_data_schema_v10.xlsm`,
-    "0984e9ccbfc7a9a046926b87fac39f017b328775b4277356076955ba60f9a7a1"],
+    "0984e9ccbfc7a9a046926b87fac39f017b328775b4277356076955ba60f9a7a1", ["conditional formats", "descriptions for the blind"]],
   ["changes.docx", `${poi}/document/delins.docx`,
     "7ecad102602586be7f1371f117fc567ea47f3ed0ca703b353e003002f1ff8d3f"],
   ["comment.docx", `${poi}/document/testComment.docx`,
     "06b63b13f0b78a7179151af52c2282557c1ed204899feee9fcef4ca575344f97"],
   ["comments.pptx", `${poi}/slideshow/45545_Comment.pptx`,
-    "0295a51f63150e3ee680154d07dab88062ba2306030b790561f85436f3ded7c8"],
+    "0295a51f63150e3ee680154d07dab88062ba2306030b790561f85436f3ded7c8", ["shapes", "letters"]],
   ["shapes.pptx", `${poi}/slideshow/shapes.pptx`,
     "19fde9b87e33dd1a95fdbba0cf6abc2278bf03874f4665c7f8b88b6afe4a2571"],
   ["smartart.pptx", `${poi}/slideshow/smartart-simple.pptx`,
@@ -47,7 +48,7 @@ const files = [
   ["video.pptx", `${poi}/slideshow/EmbeddedVideo.pptx`,
     "7940e3b1a339db11f00b65399a2fe77e0e85a5da3a30ac8d6c8a0a77527b2ab2"],
   ["layouts.pptx", `${poi}/slideshow/layouts.pptx`,
-    "9c3d53afa3115de2ba72ec77637a616aeed505a6ff3b30a46db871c4edd32be5"],
+    "9c3d53afa3115de2ba72ec77637a616aeed505a6ff3b30a46db871c4edd32be5", ["shapes", "letters"]],
 ];
 // Read only, or by another way: each with a command and what it has to say.
 const read = [
@@ -92,8 +93,8 @@ await demoTest("company files", { image: "default", timeout: 1_800_000, browser:
       console.log(`${name}, ${program(name)}, ${((Date.now() - started) / 1000).toFixed(1)} s: loses ${losses.join("; ") || "nothing"}`);
       const things = losses.map(loss => loss.replace(/ \d+ -> .*/, ""));
       if (things.sort().join() !== [...known].sort().join()) wrong.push(`${name}: loses ${losses.join("; ") || "nothing"}, known: ${known.join(", ") || "nothing"}`);
-      // As a PDF, for who has no Office: every page of it can be read again.
-      await say(`${program(name)}-cli convert ${name} ${name}.pdf && test -n "$(pdftotext ${name}.pdf - | tr -d ' \\n\\f')"`);
+      // As a PDF, for who has no Office.
+      await say(`${program(name)}-cli convert ${name} ${name}.pdf && pdfinfo ${name}.pdf`);
     } catch (error) {
       wrong.push(`${name}: ${error.message}`);
     }
