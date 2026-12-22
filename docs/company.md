@@ -409,8 +409,8 @@ sign-in the assistant answers, and the log names the person.
   result with the gateway, not on GitHub Pages, which passes no request on.
 - **Updates**: `npm install --save-exact @daugasauron/dolly-build@latest`, `npx
   dolly-build add NAME`, build, `node check.mjs`, then serve. Work saved with
-  one version of Dolly opens only in that version: before an update, have people
-  push or download theirs. A saved workspace also keeps the instructions, skills
+  one version of Dolly opens only in that version: after an update the page offers
+  a fresh start with its files, in `/workspace/recovered-NAME`. A saved workspace also keeps the instructions, skills
   and model it was started with; the `HTTP` rows apply to it at once.
 - **After an incident**: change the keys in `keys.env`, and have people start afresh.
   A save can carry what a hostile file left in it.
@@ -624,6 +624,7 @@ const read = async path => {
   return answer;
 };
 
+let opening;
 try {
   // The gateway says who this is; commits carry their name.
   const { person, email } = await (await read("./me")).json();
@@ -661,23 +662,38 @@ try {
     return answer;
   };
 
-  // The last save opens again; ?new starts afresh.
+  // The last save opens again; ?new starts afresh. After an update of the site it does not open: ?recover starts
+  // afresh too, with the save's files in a folder.
   const kept = "acme-workspace", query = new URLSearchParams(location.search);
-  const session = query.has("new") ? undefined : query.get("session") ?? localStorage.getItem(kept) ?? undefined;
-  const dolly = await boot(document.querySelector("#dolly"), { images, image, modules, files, session });
+  const recover = query.get("recover") ?? undefined;
+  const session = recover || query.has("new") ? undefined : query.get("session") ?? localStorage.getItem(kept) ?? undefined;
+  opening = session;
+  const dolly = await boot(document.querySelector("#dolly"), { images, image, modules, files, session, recover });
+  opening = undefined;
   // Without the recipe's snapshot@0 there is no Save.
   const save = document.querySelector("#save");
   save.hidden = !dolly.saveSession;
-  say(`${person}. ${session ? `Opened what you saved as ${session}.` : save.hidden ? "Nothing here is kept: download your results." : "Not saved yet."}`);
-  save.addEventListener("click", async () => {
+  say(`${person}. ${session ? `Opened what you saved as ${session}.` : recover ? `The files you saved as ${recover} are in /workspace/recovered-${recover}. Save to keep them here.` : save.hidden ? "Nothing here is kept: download your results." : "Not saved yet."}`);
+  let last = Date.now();
+  const keep = async name => {
     say("Saving...");
-    const name = await dolly.saveSession(dolly.sessionName ?? `work-${new Date().toISOString().slice(0, 10)}`).catch(() => null);
-    if (name) localStorage.setItem(kept, name);
-    say(name ? `Saved at ${new Date().toLocaleTimeString()}, in this browser.` : "Not saved.");
+    try {
+      localStorage.setItem(kept, await dolly.saveSession(name));
+      say(`Saved at ${new Date().toLocaleTimeString()}, in this browser.`);
+    } catch (error) {
+      say(`Not saved. ${error.message}`);
+    }
+    last = Date.now();
+  };
+  save.addEventListener("click", () => keep(dolly.sessionName ?? `work-${new Date().toISOString().slice(0, 10)}`));
+  // Work saved once is saved again as its tab is left, at most every five minutes: every program waits for a save.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && dolly.sessionName && dolly.sessionUnsaved && Date.now() - last > 5 * 60_000) keep(dolly.sessionName);
   });
   addEventListener("beforeunload", event => event.preventDefault());
 } catch (error) {
-  say(`It did not start: ${error.message}`);
+  say(opening ? `The work saved as ${opening} did not open: ${error.message} It is still kept. ` : `It did not start: ${error.message}`);
+  if (opening) status.append(Object.assign(document.createElement("a"), { href: `?recover=${encodeURIComponent(opening)}`, textContent: "Take its files into a fresh start" }));
   throw error;
 }
 ```
