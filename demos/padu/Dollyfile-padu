@@ -26,13 +26,18 @@ REQUIRES TOOL cargo
 REQUIRES TOOL cat
 REQUIRES TOOL cc
 REQUIRES TOOL cp
+REQUIRES TOOL find
 REQUIRES TOOL gzip
 REQUIRES TOOL mkdir
 REQUIRES TOOL mv
 REQUIRES TOOL rm
 REQUIRES TOOL tar
+REQUIRES TOOL touch
 
-SOURCE /dist/static/padu/padu.tar.gz 4c172e2c74d7f5cd73f58d61462134717a1b0e842aedfd28255f52bc03f2f138 /tmp/padu.tar.gz
+SOURCE /dist/static/padu/padu.tar.gz b0fd3e3eedf87bc6d5a7da7bc98eb1b89a823b8c966b2a1e8ed21d7c3c133d34 /tmp/padu.tar.gz
+# FROM writes the stage's files one after another; a session gives an image's files one time. As they
+# are, Cargo finds each crate older than those it uses and compiles all of them again.
+SLOP find /opt/padu -exec touch -t 198001020000 {} +
 SLOP gzip -dc /tmp/padu.tar.gz | tar -xf - -C / && rm /tmp/padu.tar.gz
 SLOP CWD /opt/padu/padu cargo build -j 4 --offline -p padu -p padu-daemon --bin padu --bin padu-daemon --bin padu-provider-test --target-dir /opt/padu/build
 SLOP mkdir -p /usr/share/licenses/padu /usr/share/dolly/builds /usr/share/applications
