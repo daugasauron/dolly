@@ -47,11 +47,14 @@ export async function openWorkspace(browserName, example, model, { viewport = { 
     const window = Boolean(process.env.DISPLAY);
     browser = await (browserName === "firefox" ? window ? launchInstalledFirefox({}) : firefox.launch({ headless: true })
       : chromium.launch({ channel: "chrome", headless: !window, args: ["--no-sandbox", ...window ? gpuWindow : ["--disable-gpu", "--enable-unsafe-webgpu"], ...chromeArguments] }));
-    const context = await browser.newContext({ viewport }), page = await context.newPage();
+    const context = await browser.newContext({ viewport }), newPage = async () => {
+      const page = await context.newPage();
+      page.setDefaultTimeout(60_000);
+      return page;
+    };
+    let page = await newPage(), status = page.locator("#status");
     context.on("request", request => { if (/^(https?|wss?):/.test(request.url()) && new URL(request.url()).origin !== origin) outside.push(request.url()); });
-    page.setDefaultTimeout(60_000);
     await page.goto(`${origin}/sign-in`);
-    const status = page.locator("#status");
     const until = async (what, holds, seconds = 120) => {
       for (const deadline = Date.now() + seconds * 1000; !await holds();) {
         if (Date.now() > deadline) throw new Error(`${what}; the page says "${await status.textContent().catch(() => "nothing")}", the last commands printed ${JSON.stringify(model.turns.at(-1)?.results)}`);
@@ -74,12 +77,23 @@ export async function openWorkspace(browserName, example, model, { viewport = { 
       await page.keyboard.type(message, { delay });
       await page.keyboard.press("Enter");
     };
-    return { page, context, status, folder, asked, outside, until, type, close,
+    return { get page() { return page; }, get status() { return status; }, context, folder, asked, outside, until, type, close,
       endSignOn() { live = null; },
       async open() {
         await page.goto(`${origin}/`);
-        await until("the page never started", async () => /Not saved yet|Nothing is kept/.test(await status.textContent()), 180);
+        await until("the page never started", async () => /Not saved yet|Nothing here is kept/.test(await status.textContent()), 180);
         await until("the agent's field never came", async () => await accent() >= 300);
+      },
+      // Save by the page's button, the tab closed, and the address opened again in a new one, as the next morning.
+      async reopen() {
+        await page.locator("#save").click();
+        await until("the save never ended", async () => /Saved at/.test(await status.textContent()), 180);
+        await page.close({ runBeforeUnload: false });
+        page = await newPage();
+        status = page.locator("#status");
+        await page.goto(`${origin}/`);
+        await until("the save never opened", async () => /Opened what you saved/.test(await status.textContent()), 180);
+        await until("the agent's field never came back", async () => await accent() >= 300);
       },
       // What the commands of the script MESSAGE starts printed, once the model has given its answer.
       async say(message, delay) {

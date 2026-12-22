@@ -17,9 +17,11 @@ REQUIRES HOST audio@0
 REQUIRES HOST packages@0
 REQUIRES HOST http@0
 REQUIRES HOST html@0
-# Files in and out on the user's click. No snapshot@0: nothing of a session is kept in the browser.
+# Files in and out on the user's click, and Save, which keeps the session in the browser, unencrypted, with what the files
+# say: take out snapshot@0 where company rules forbid that.
 REQUIRES HOST download@0
 REQUIRES HOST upload@0
+REQUIRES HOST snapshot@0
 
 # The one request the sandbox may make: to the model, through the gateway (gateway.json). Files come in and go out by
 # the person's hand alone; what the agent reads of them goes to the model, and nowhere else.
@@ -46,7 +48,7 @@ FILE /home/dolly/.pi/agent/settings.json
       "shellPath": "/bin/slop", "theme": "dolly", "tuiMode": "regular" }
 
 FILE /home/dolly/.config/pi-gpui/welcome.json
-    { "text": "Give me the files: I compare, add up and explain, and open the result beside us. They stay in this tab.",
+    { "text": "Give me the files: I compare, add up and explain, and open the result beside us. They go nowhere but to the model.",
       "examples": ["Reconcile the bank statement with the ledger", "Which invoices are over 60 days old, by customer?", "Explain what changed between these two months"] }
 
 ENTRY /bin/foreground /usr/bin/cher workspace

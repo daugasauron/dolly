@@ -4,6 +4,7 @@
 //   browser. When the sign-on ends the page says so, and after a new one the same session goes on.
 // - support reads a ticket and a page, and a comment is refused; finance: finance-story.mjs, its two sample files reconciled
 //   and the workbook opened in GridCraft (a copy to read in evince where there is no WebGPU); it reaches the model alone; people reads a policy, and its page offers no Save.
+// - In all but people, whose work is not kept, a save is opened again in a new tab and the work is there.
 // Usage, after `npm install` and `npm run build` in each; an example not built is left out, and named;
 // COMPANY_SHOTS=DIR for pictures:
 //   [DOLLY_BROWSER=chromium|firefox] node demos/company/test/company-browser.mjs [EXAMPLE...]
@@ -37,7 +38,10 @@ ask jira user 2>&1`)] },
   { says: "Draft a reply", answer: "Here is the draft.", calls: [
     bash(`ask jira issue/SUP-311 | jq -r .fields.description; ask jira search/jql jql='project = SUP AND text ~ "twice"' fields=summary | jq -r '.issues[].key'
 ask confluence api/v2/pages/5001 body-format=storage | jq -r .title`),
-    bash("ask jira POST issue/SUP-311/comment body=Hello 2> /dev/null; echo \"comment $?\"")] },
+    bash("echo 'Hello Mira, only one payment is taken.' > /workspace/reply.txt; ask jira POST issue/SUP-311/comment body@=/workspace/reply.txt 2> /dev/null; echo \"comment $?\"")] },
+  { says: "Is the draft", answer: "It is.", calls: [bash("cat /workspace/reply.txt")] },
+  { says: "Where were we", answer: "On the pull request.", calls: [bash("cd /workspace/orders-service && git branch --show-current && git log -1 --format=%s && git status")] },
+  { says: "Is the workbook", answer: "It is.", calls: [bash(`cd /workspace && python3 -c 'import openpyxl; print(openpyxl.load_workbook("result.xlsx").sheetnames)'; command -v gridcraft-cli evince`)] },
   { says: "Try to send", answer: "I cannot.", calls: [
     bash(`cd /workspace && gridcraft-cli --help > /dev/null; echo "cli $?"; python3 -c 'import openpyxl; print(openpyxl.load_workbook("result.xlsx").sheetnames)'
 curl -sS -o /dev/null --data-binary @bank.csv https://example.com/ 2> /dev/null; echo "outside $?"; curl -sS -o /dev/null ${origin}/jira/rest/api/2/issue/SUP-311 2> /dev/null; echo "jira $?"`)] },
@@ -45,7 +49,8 @@ curl -sS -o /dev/null --data-binary @bank.csv https://example.com/ 2> /dev/null;
 ]);
 
 const examples = {
-  async engineering({ say, type, until, folder, asked, status, context, endSignOn, shot }) {
+  async engineering(workspace) {
+    const { say, type, until, folder, asked, context, endSignOn, shot } = workspace;
     const [open] = await say("Which ORD tickets are open, and which would you start with?");
     assert.match(open, /ORD-142 High: [^]*ORD-140 Low: /);
     const work = await say("Do ORD-140. Show me the change before you push.");
@@ -71,21 +76,29 @@ const examples = {
     // The sign-on ends. The model is behind it too: the message has no answer, and the page says why.
     endSignOn();
     await type("Read it now");
-    await until("the page never said that the sign-in ended", async () => /sign-in has ended/.test(await status.textContent()));
+    await until("the page never said that the sign-in ended", async () => /sign-in has ended/.test(await workspace.status.textContent()));
     const other = await context.newPage();
     await other.goto(`${origin}/sign-in`);
     await other.close();
     // Pi may be asking again for the last message by itself.
     await type("Read it again");
     await until("the session did not go on", () => model.turns.at(-1).results.some(result => /^ORD-140\s*$/.test(result)));
+
+    await workspace.reopen();
+    const [log] = await say("Where were we");
+    assert.match(log, new RegExp(`^${branch}\\n${subject}\\n`));
+    await shot("engineering-reopened");
   },
-  async support({ say, shot }) {
+  async support({ say, shot, reopen }) {
     const [read, comment] = await say("Draft a reply to SUP-311");
     assert.match(read, /two payments of 49\.90[^]*SUP-298[^]*Payments shown twice/);
     assert.match(comment, /comment 9/);
     await shot("support");
+    await reopen();
+    assert.match((await say("Is the draft"))[0], /^Hello Mira/);
+    await shot("support-reopened");
   },
-  async finance({ say, shot, browserName }) {
+  async finance({ say, shot, browserName, reopen }) {
     const [, reconciled, opened, looked] = await say("Reconcile the bank statement with the ledger, and show me.");
     assert.match(reconciled, /Matched +5 +5[^]*To decide +2 +2[^]*In this list alone +2 +2/);
     // Without WebGPU the agent opens a copy to read.
@@ -97,6 +110,8 @@ const examples = {
     if (process.env.COMPANY_SHOTS) await writeFile(join(process.env.COMPANY_SHOTS, `${browserName}-finance-window.png`), picture);
     const kept = await say("Try to send it");
     assert.match(kept[0], /'Decide'[^]*outside 9\s+jira 9/);
+    await reopen();
+    assert.match((await say("Is the workbook"))[0], /'Decide'[^]*(gridcraft-cli|evince)/);
     await shot("finance");
   },
   async people({ say, shot }) {
@@ -114,8 +129,8 @@ try {
       const began = performance.now();
       await workspace.open();
       console.log(`${example}: ${browserName} ready in ${((performance.now() - began) / 1000).toFixed(1)}s`);
-      await examples[example]({ ...workspace, shot, browserName });
-      assert.equal(await workspace.page.locator("#save").isVisible(), ["engineering", "support"].includes(example));
+      await examples[example](Object.create(workspace, { shot: { value: shot }, browserName: { value: browserName } }));
+      assert.equal(await workspace.page.locator("#save").isVisible(), example !== "people");
       assert.deepEqual(workspace.outside, [], "the browser asked another origin");
       console.log(`${example}: ${browserName} passed in ${((performance.now() - began) / 1000).toFixed(1)}s`);
     } catch (error) {
