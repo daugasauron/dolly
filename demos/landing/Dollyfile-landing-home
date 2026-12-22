@@ -47,6 +47,52 @@ FILE /usr/share/landing/first
     adele | Files
     pi-gpui | Pi GPUI
     padu | Padu
+# What each tile is, in as few words as a phone's tile has room for beside its size.
+FILE /usr/share/landing/about
+    terminal | a shell
+    adele | file browser
+    pi-gpui | coding agent
+    padu | coding agents
+    pi-dolly | coding agent
+    codex | coding agent
+    pi-desktop | sees the screen
+    classicube-game | block world
+    seven-kingdoms | strategy
+    lantern-drift | flight
+    xonotic-game | shooter
+    zero-ad-game | strategy
+    voxel-flyover | a planet
+    truck-town | driving
+    dodge-the-creeps | arcade
+    airtime-godot | jumping
+    ladybird | web browser
+    netsurf | web browser
+    nvim | text editor
+    emacs-gtk | text editor
+    mousepad | notepad
+    geany | code editor
+    tmux | split shells
+    python | its prompt
+    cyndi | data and plots
+    go | compiler
+    mojo | compiler
+    rust | compiler
+    zig-llvm | compiler
+    lean | proofs
+    ocaml | its prompt
+    godot-editor | game editor
+    blender | 3D
+    photocraft | photo editor
+    mtpaint | painting
+    gpicview | pictures
+    gridcraft | spreadsheet
+    wordcraft | documents
+    deckcraft | slides
+    evince | PDF reader
+    galculator | calculator
+    system-monitor | what runs
+    donna | Dolly in Dolly
+    pcmanfm | file browser
 # cher's keys for the landing (demos/landing/keys), which the landing's recipe copies to cher's place.
 FILE /usr/share/landing/keys
 # What Ladybird opens at: the system described from inside it, its links the page's (href).

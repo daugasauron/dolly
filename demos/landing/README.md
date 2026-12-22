@@ -6,7 +6,7 @@ fetches what it needs when someone asks for it: `amy install` brings the package
 the host modules the package needs, and the tile's command runs. The base stays small and grows
 with what the visitor does.
 
-- [`home.c`](home.c): the screen of tiles (`/usr/share/landing/apps`). A tap, a click or a tile's
+- [`home.c`](home.c): the screen of tiles, each saying what it is and how much it fetches. A tap, a click or a tile's
   key opens it. A window of cher's (the terminal, Python at its prompt, the file browser, an X
   server with one client) opens over home; an application that draws the page itself (GridCraft,
   WordCraft, DeckCraft, PhotoCraft, the Godot games) takes the page until it quits. Below the tiles are the page's links and what the
