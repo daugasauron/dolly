@@ -3,10 +3,11 @@
 // terminal's, which has no logo) in the desktop's colours.
 // Usage: node demos/desktop/drawn-icons.mjs DIRECTORY
 import { writeFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 import { crc32, deflateSync } from "node:zlib";
 
 // A PNG of a grid of colour names, each cell `scale` pixels square; "." is transparent.
-function png(rows, colours, scale) {
+export function png(rows, colours, scale) {
   const width = rows[0].length * scale, height = rows.length * scale;
   const raw = Buffer.alloc(height * (width * 4 + 1));
   for (let y = 0; y < height; y++) {
@@ -29,24 +30,26 @@ function png(rows, colours, scale) {
     chunk("IDAT", deflateSync(raw, { level: 9 })), chunk("IEND", Buffer.alloc(0))]);
 }
 
-const directory = process.argv[2];
-writeFileSync(`${directory}/pi.png`, png(["ccc.", "b.c.", "bb.y", "b..y"],
-  { c: [228, 138, 122], b: [79, 142, 179], y: [234, 182, 93] }, 16));
-writeFileSync(`${directory}/codex.png`, png([
-  "gggggggggggggggg",
-  "gggggggggggggggg",
-  "gggggggggggggggg",
-  "ggaagggggggggggg",
-  "gggaaggggggggggg",
-  "ggggaagggggggggg",
-  "gggggaaggggggggg",
-  "ggggaagggggggggg",
-  "gggaaggggggggggg",
-  "ggaagggggggggggg",
-  "gggggggggggggggg",
-  "ggggggggaaaaaagg",
-  "ggggggggaaaaaagg",
-  "gggggggggggggggg",
-  "gggggggggggggggg",
-  "gggggggggggggggg",
-], { g: [0x30, 0x30, 0x2e], a: [0xf2, 0xd4, 0x5c] }, 4));
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const directory = process.argv[2];
+  writeFileSync(`${directory}/pi.png`, png(["ccc.", "b.c.", "bb.y", "b..y"],
+    { c: [228, 138, 122], b: [79, 142, 179], y: [234, 182, 93] }, 16));
+  writeFileSync(`${directory}/codex.png`, png([
+    "gggggggggggggggg",
+    "gggggggggggggggg",
+    "gggggggggggggggg",
+    "ggaagggggggggggg",
+    "gggaaggggggggggg",
+    "ggggaagggggggggg",
+    "gggggaaggggggggg",
+    "ggggaagggggggggg",
+    "gggaaggggggggggg",
+    "ggaagggggggggggg",
+    "gggggggggggggggg",
+    "ggggggggaaaaaagg",
+    "ggggggggaaaaaagg",
+    "gggggggggggggggg",
+    "gggggggggggggggg",
+    "gggggggggggggggg",
+  ], { g: [0x30, 0x30, 0x2e], a: [0xf2, 0xd4, 0x5c] }, 4));
+}

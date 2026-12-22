@@ -7,7 +7,7 @@ the host modules the package needs, and the tile's command runs. The base stays 
 with what the visitor does.
 
 - [`home.c`](home.c): the screen of tiles (`/usr/share/landing/apps`). A tap, a click or a tile's
-  key opens it. A window of cher's (the terminal, Python at its prompt, the file browser, an X
+  key opens it. Its icon is the landing's own ([`icons`](icons)), else the X desktop's. A window of cher's (the terminal, Python at its prompt, the file browser, an X
   server with one client) opens over home; an application that draws the page itself (GridCraft,
   WordCraft, DeckCraft, PhotoCraft, the Godot games) takes the page until it quits. Below the tiles are the page's links and what the
   system holds at that moment (`/proc/memory`).

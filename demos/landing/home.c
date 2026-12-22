@@ -1,7 +1,7 @@
 /* home: the landing's first window, the whole screen under the bar. A tile for each thing a
  * visitor may open, in the groups of amy's categories (/usr/share/amy-categories/categories, the
  * X desktop's list, after the landing's own first ones, /usr/share/landing/first), each with its
- * icon; how a tile runs on cher is cher-apps's to say (/usr/share/cher/apps). A tap, a click
+ * icon (the landing's own, else amy's); how a tile runs on cher is cher-apps's to say (/usr/share/cher/apps). A tap, a click
  * or Enter opens the tile: packages the session lacks are fetched first (amy install, which has
  * nena enable the host modules they need), showing how much has come; then its command runs, a
  * window of cher's (cherctl.h), which the bar's tab and the tile lead back to, or a program
@@ -595,10 +595,12 @@ static int read_icon(void) {
   for (; icons_read < tile_count; ++icons_read) {
     tile *app = &tiles[icons_read];
     if (app->icon_read) continue;
-    char path[160];
+    static const char *const places[] = {"landing/icons/%s.svg", "landing/icons/%s.png", "amy-categories/icons/%s.png", "amy-categories/icons/%s.svg"};
     app->icon_read = 1;
-    for (const char *const *extension = (const char *const[]){"png", "svg", NULL}; *extension != NULL && app->icon.pixels == NULL; ++extension) {
-      snprintf(path, sizeof(path), "/usr/share/amy-categories/icons/%s.%s", app->package, *extension);
+    for (int place = 0; place < 4 && app->icon.pixels == NULL; ++place) {
+      char name[96], path[128];
+      snprintf(name, sizeof(name), places[place], app->package);
+      snprintf(path, sizeof(path), "/usr/share/%s", name);
       if (access(path, R_OK) == 0) app->icon = ui_icon_read(path, px(36));
     }
     if (app->icon.pixels != NULL) show_tile(icons_read);
