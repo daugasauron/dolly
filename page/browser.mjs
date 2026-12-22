@@ -72,12 +72,14 @@ function element(tag, properties, attributes = {}) {
 // root of the routes a module may link to (session/, sessions/, docs/). `links`
 // ({ NAME: { href, text } }) are the links out of the page that href@0 offers by name. It
 // resolves to the page's API (window.__dolly on the site) once the image's ENTRY runs.
-export function boot(mount, { images, image, modules, site, http = {}, files = {}, session, memory, links } = {}) {
+export function boot(mount, { images, image, modules, site, http = {}, files = {}, session, recover, memory, links } = {}) {
   return run(mount, { images, modules, site, http, memory, links }, async registry => {
     // A saved session restores its image as it was saved, as the module that
-    // keeps sessions selects it: files are for a fresh start.
-    const selected = session === undefined ? null : await registry.selectBoot({ image, loadSession: true, session });
-    if (session !== undefined && !selected) throw new Error("no host module of this page opens a saved session");
+    // keeps sessions selects it: files are for a fresh start, which `recover` is,
+    // with the save's files in a directory of their own.
+    const saved = session ?? recover, recovering = session === undefined && recover !== undefined;
+    const selected = saved === undefined ? null : await registry.selectBoot({ image, loadSession: true, session: saved, recovering });
+    if (saved !== undefined && !selected) throw new Error("no host module of this page opens a saved session");
     const definition = imageDefinition(selected?.image ?? image);
     if (!definition || typeof files !== "object" || files === null) throw new Error("invalid Dolly boot options");
     if (definition.entry === null) throw new Error(`${image} has no ENTRY; it only builds`);
@@ -86,7 +88,7 @@ export function boot(mount, { images, image, modules, site, http = {}, files = {
     return { image: definition.image, label: selected?.label ?? "PRECOMPILED SYSTEM", configuration: selected?.configuration,
       declared: definition.httpPolicy,
       required: [...new Set([...given, ...selected ? [selected.module] : []])],
-      start: () => ({ message: { files: selected ? {} : files }, transfers: [] }) };
+      start: () => ({ message: { files: selected && !recovering ? {} : files }, transfers: [] }) };
   });
 }
 

@@ -38,22 +38,25 @@ look.setProperty("--dolly-display-palette-8", vars.muted);
 
 // The work is kept in this browser when it is saved: Save below, or Ctrl+Shift+S. The address then
 // names the save (?session=NAME), and the page without one opens the last save, unless ?new asks for
-// a fresh start. A save is one of this build of the site: after an update it stays, and an older one
-// that no longer opens is named with the way to start afresh.
+// a fresh start. A save opens on the version of Dolly that made it alone: after an update the page offers
+// a fresh start with its files (?recover=NAME), which has the site's new programs and instructions too.
 const kept = "corp-workspace-session", status = document.querySelector("#status");
 const query = new URLSearchParams(location.search);
-const session = query.get("session") ?? (query.has("new") ? undefined : localStorage.getItem(kept) ?? undefined);
+const recover = query.has("session") ? undefined : query.get("recover") ?? undefined;
+const session = recover ? undefined : query.get("session") ?? (query.has("new") ? undefined : localStorage.getItem(kept) ?? undefined);
 const say = text => { status.textContent = text; };
 // The requests the sandbox may make are the HTTP rows of the recipe, which boot() applies.
 let dolly;
 try {
-  dolly = await boot(document.querySelector("#dolly"), { images, image, modules, files, session });
+  dolly = await boot(document.querySelector("#dolly"), { images, image, modules, files, session, recover });
 } catch (error) {
   say(session ? `The work saved as ${session} did not open: ${error.message} It is still kept. ` : `${error.message} `);
   document.querySelector("#fresh").hidden = false;
+  if (session) Object.assign(document.querySelector("#recover"), { hidden: false, href: `?recover=${encodeURIComponent(session)}` });
   throw error;
 }
-say(session ? `Opened what you saved as ${session}.` : "Not saved yet.");
+say(session ? `Opened what you saved as ${session}.` : recover
+  ? `The files you saved as ${recover} are in the folder recovered-${recover}. Save to keep them here.` : "Not saved yet.");
 document.querySelector("#save").addEventListener("click", async () => {
   say("Saving...");
   const name = await dolly.saveSession(dolly.sessionName ?? `work-${new Date().toISOString().slice(0, 10)}`).catch(() => null);
