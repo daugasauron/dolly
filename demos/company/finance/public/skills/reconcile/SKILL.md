@@ -15,3 +15,5 @@ description: Compare two lists of payments (a bank statement and a ledger, CSV o
 - One side may write payments with the opposite sign: `--flip` turns the second file's.
 - It prints the sums, and that every row of both files is on exactly one sheet. Repeat those numbers, not your own.
 - Then `open_program` gridcraft with result.xlsx, and offer it as a download.
+- The person's own workbook you open only as a copy (`cp budget.xlsx budget-copy.xlsx`): GridCraft can drop sheet protection and
+  names when it saves.
