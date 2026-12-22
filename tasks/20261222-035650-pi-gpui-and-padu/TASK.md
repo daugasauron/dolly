@@ -34,3 +34,6 @@ made by the Pi GPUI agent on feature/gpui; Padu's adapts it to its gpui version.
 The same round takes fix/cher-history (Codex, 22 December): cher, phone-shell and the terminal kept
 every frame's time and sorted them all each 100 frames, 95 to 144 ms after four hours at 60 a second;
 now the last hundred only. The apps here stay open for hours. The task's images rebuild cher's anyway.
+
+Also fix/thread-start-waiter (1297fa161, Codex): each thread left a wait on its parked Worker for ever; Padu
+and Pi GPUI start threads all day. The page's code only. Its Firefox trial is still to come.
