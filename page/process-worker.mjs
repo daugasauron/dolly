@@ -171,6 +171,9 @@ async function threadMemory(port) {
     Promise.resolve(ended.value).then(() => { clearTimeout(timeout); reject(UNSTARTED); });
   });
   port.close();
+  // Memory won. Release the cancellation wait before reusing this Worker.
+  // Changing the start word below does not itself wake a waitAsync waiter.
+  Atomics.notify(control, controlWord.start);
   if (!(memory instanceof WebAssembly.Memory) || !(received instanceof Int32Array)) {
     throw new TypeError("Dolly thread received an invalid memory");
   }
