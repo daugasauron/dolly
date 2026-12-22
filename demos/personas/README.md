@@ -28,7 +28,7 @@ npm start                # python3 -m http.server: http://127.0.0.1:8080/ (coder
 Pi asks for an OpenRouter key at a prompt that does not show it. The key stays in the tab and goes
 to openrouter.ai alone.
 
-The analyst's shared folder, before `npm start`, with upstream rclone 1.75 or later
+The analyst's shared folder, before `npm start`, with upstream rclone 1.76.1 or later
 (`analyst/serve-share.sh`, as [rclone](../rclone/README.md) serves one):
 
 ```sh
