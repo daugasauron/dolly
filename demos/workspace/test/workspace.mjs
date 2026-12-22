@@ -2,7 +2,7 @@
 // against it as a company's recipe would have it (its model, its HTTP rows), and what cher shows.
 import { createServer } from "node:http";
 import { composed } from "../../../test/browser.mjs";
-import { shell, until } from "../../landing/test/landing.mjs";
+import { frameBox, shell, until } from "../../landing/test/landing.mjs";
 
 const textOf = ({ content }) => typeof content === "string" ? content : (content ?? []).map(part => part.text ?? "").join("");
 export const cors = (request, origin) => ({ "access-control-allow-origin": origin, vary: "origin", "access-control-allow-methods": "GET, POST",
@@ -71,4 +71,21 @@ export async function ask(page, model, message, timeout = 300_000) {
   await page.keyboard.press("Enter");
   await until(`the answer to "${message}"`, () => model.turns.length >= turns + (script.calls?.length ?? 0) + 1, timeout);
   return model.turns.at(-1).results;
+}
+
+// The text on the agent's window, as a person copies it: dragged over from corner to corner (Shift
+// keeps the drag from a program that asked for the mouse), read from Dolly's clipboard. This is the
+// stand-in's, Pi in cher's terminal.
+export async function agentText(page) {
+  const { x, y, width, height } = await windowNamed(page, "Agent"), box = await frameBox(page);
+  const point = (left, top) => [box.x + (x + left) * box.scale, box.y + (y + top) * box.scale];
+  await shell(page, "printf '' > /dev/clip");
+  await page.keyboard.down("Shift");
+  await page.mouse.move(...point(4, 4));
+  await page.mouse.down();
+  await page.mouse.move(...point(width / 2, height / 2), { steps: 4 });
+  await page.mouse.move(...point(width - 6, height - 6), { steps: 4 });
+  await page.mouse.up();
+  await page.keyboard.up("Shift");
+  return (await shell(page, "cat /dev/clip")).output;
 }

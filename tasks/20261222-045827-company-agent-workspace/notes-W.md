@@ -35,3 +35,16 @@ Everything else appears because they asked for something, next to the conversati
 
 ## For the coordinator to add
 - config/*-images.txt: cher-apps, workspace-session, workspace.
+
+## State, 22 December, 14:16
+- Built: cher-apps, workspace-session, workspace (109 MB unpacked), with fix/two-tabs-save,
+  fix/thread-start-waiter and fix/cher-history merged. The agent starts with `pi --continue` (Codex).
+- Passed: the unit test of the tools' search (programs.test.mjs), 2 of 2. Nothing has run in a browser yet: the
+  first run of programs-browser.mjs was declined at the permission prompt. No picture and no time exists.
+- Written, never run: programs-browser.mjs, keeping-browser.mjs (the last answer and a file after a restore, an
+  older conversation as the control, the model shut, two tabs), the persona corp-workspace with its gateway
+  (pins are zeros), dolly-build's offer of packages the recipe does not install, the landing on cher-apps
+  (not rebuilt, its tests not run).
+- Pi GPUI's package builds and opens in cher (G); not in the workspace yet.
+- To do: pi-dolly's start notice only in Pi's terminal mode (dolly-tools.js), as it speaks of the terminal.
+- A tab never saved: the company's page asks before leaving (main.mjs); the site's workspace page does not.

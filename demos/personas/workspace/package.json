@@ -1,0 +1,18 @@
+{
+  "name": "corp-workspace",
+  "private": true,
+  "scripts": {
+    "build": "dolly-build Dollyfile-corp-workspace corp-workspace",
+    "start": "python3 -m http.server -d corp-workspace -b 127.0.0.1 9108"
+  },
+  "dependencies": {
+    "@daugasauron/dolly-build": "0.1.11",
+    "@daugasauron/dolly-package-gridcraft": "0.1.11",
+    "@daugasauron/dolly-package-ladybird-whitney": "0.1.11",
+    "@daugasauron/dolly-package-python": "0.1.11",
+    "@daugasauron/dolly-package-wordcraft": "0.1.11",
+    "@daugasauron/dolly-package-workspace-session": "0.1.11",
+    "@daugasauron/dolly-package-xdotool": "0.1.11",
+    "@daugasauron/dolly-package-xorg-server": "0.1.11"
+  }
+}

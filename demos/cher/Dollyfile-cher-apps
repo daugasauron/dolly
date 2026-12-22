@@ -13,13 +13,13 @@ REQUIRES HEADER libc
 REQUIRES HEADER tina
 REQUIRES HEADER zlib
 REQUIRES LIB tina
-REQUIRES LIB zlib
+REQUIRES LIB z
 REQUIRES TOOL cc
 REQUIRES TOOL mkdir
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/cher-apps/source.tar 0000000000000000000000000000000000000000000000000000000000000000 /tmp/cher-apps.tar
+SOURCE /dist/static/cher-apps/source.tar f5ae21dee1bc4a2121529556b66caa9dc40ca8b2deba7a568098429c53465844 /tmp/cher-apps.tar
 SLOP tar -xf /tmp/cher-apps.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/cher-apps/stb_truetype.h
 SOURCE /dist/static/default/stb_image.h dfc2aadda6295f67f677587773f25e5bf8c8ad427ed0db7c518525c91e72e020 /tmp/cher-apps/stb_image.h
