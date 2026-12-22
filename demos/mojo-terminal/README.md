@@ -9,7 +9,7 @@ there is none, `solo` makes it the page. Its plan is `tasks/20261215-132930-mojo
   it, its output into the screen; each frame once the manager says the last is shown. The kernel
   terminal's colours; Ctrl+= and Ctrl+- change the font's size; Ctrl+Shift+V, Cmd+V and Shift+Insert
   paste /dev/clip's text, where the page puts a user's paste (Ctrl+V is the program's ^V); typing
-  shows the newest output again. At its end it prints its frames and how long they took to paint.
+  shows the newest output again. The window's title is `terminal: ` and the one its program gives. At its end it prints its frames and how long they took to paint.
 - [`ghostty.mojo`](ghostty.mojo): libghostty-vt's terminal and render state, its dirty rows read
   into cells, and its replies to the program (a cursor report) back through the pty.
 - [`mouse.mojo`](mouse.mojo): the pointer and wheel. To a program that asked for the mouse, its
