@@ -4,9 +4,9 @@
 - PRIORITY: 95
 - TAGS: kernel,fs,0.1.12
 
-- Filled by one big file (one probe, Chrome, 2 GiB kernel): `ls` and `rm` run, deleting the file recovers everything; only
-  `cat /proc/memory` failed. Filled to the last few KB: `cat` failed on every file tried, and Firefox refused to start a
-  program. An agent in the session hears "no space left". Found by swarm agent 06 (`company-full`), whose longer probe is queued.
+- What breaks varies from run to run. Three probes filled a 2 GiB kernel the same way: Chrome lost only `cat /proc/memory`;
+  Chrome again refused nearly every program, `ls` and `cat` too, for about two minutes; Firefox lost nothing. In all three the
+  agent deleted the file when asked, and everything ran again. Found by swarm agent 06 (`company-full`).
 - Likely cause: `reallocate_leaving_reserve` in `kernel/fs.c` allocates 128 MiB, checks it and frees it, and nothing reads it.
   C lets a compiler drop such a pair with its NULL check. Agent 06 finds the number once in the shipped `dolly.wasm`, in
   `fits()`, which only larger growths ask.
