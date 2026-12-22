@@ -8,7 +8,8 @@ import { browserTest, composed } from "./browser.mjs";
 let down = false;
 const server = { handle(request) { if (down) request.socket.destroy(); return down; } };
 await browserTest("session offline", { image: "system", timeout: 240_000, server }, async ({ server, open }) => {
-  // An image of the catalog, then one the page built, which another Worker restores.
+  // An image of the catalog, then one the page built, which another Worker restores and which,
+  // with no http@0, has no network policy to inherit.
   for (const [name, options] of [["offline-system"], ["offline-built", await composed(["runtime", "display", "input", "snapshot"], ["core"])]]) {
     const { page, submit, text } = await open(options);
     assert.equal(await submit("echo kept > $HOME/kept"), 0, await text());

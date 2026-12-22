@@ -50,5 +50,5 @@ replaces the other's files. Its LLVM libraries are linked in, so it brings no LL
 ## Test
 
 `node demos/zig/test/zig-llvm-browser.mjs` installs `zig-llvm` into a default
-session: `zig build-exe` builds a program that starts a child, and `zig build`
-builds it from a `build.zig`.
+session: `zig build-exe` builds a program that starts a thread, and `zig build`
+one that starts a child.

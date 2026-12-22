@@ -8,7 +8,7 @@ import { browserTest } from "./browser.mjs";
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-await browserTest("amy progress", { timeout: 300_000 }, async ({ open }) => {
+await browserTest("amy progress", { browsers: ["chromium"], timeout: 300_000 }, async ({ open }) => {
   const { page, submit, text } = await open();
   await page.route("**/dist/packs/*", async route => {
     await delay(500);

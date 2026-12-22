@@ -4,7 +4,6 @@
 // samples, the lossy video compared with its source, a frame written as PNG,
 // and a C program linked with the libraries.
 // Usage: [DOLLY_BROWSER=firefox] node demos/ffmpeg/test/ffmpeg-browser.mjs
-import { browsers } from "../../browsers.mjs";
 import { demoTest, writeCommand } from "../../browser.mjs";
 
 const video = "-f lavfi -i testsrc2=size=320x240:rate=25:duration=2";
@@ -20,35 +19,33 @@ int main(void) {
     avformat_version() != LIBAVFORMAT_VERSION_INT;
 }`;
 
-for (const browser of browsers) {
-  await demoTest("ffmpeg", { image: "default", timeout: 900_000, browser }, async ({ open }) => {
-    const { run } = await open();
-    await run("amy install ffmpeg");
-    // configure knew Clang by cc -v, so it chose Clang's optimization (-O3)
-    // and names it by cc --version.
-    await run("ffmpeg -version | grep -q '^built with clang version'");
-    await run("mkdir /tmp/media && cd /tmp/media && " +
-      `${quiet} ${video} ${tone} -c:v mpeg4 -q:v 3 -c:a aac -shortest clip.mp4 && ` +
-      `${quiet} ${video} ${tone} -pix_fmt yuv420p -c:v ffv1 -c:a flac lossless.mkv && ` +
-      `${quiet} -i lossless.mkv -vn -c:a pcm_s16le tone.wav`);
-    await run(`cd /tmp/media && ${lists(probe("stream=codec_name,width,height", "clip.mp4"), ["mpeg4,320,240", "aac"])} && ` +
-      `${lists(probe("stream=codec_name,width,height", "lossless.mkv"), ["ffv1,320,240", "flac"])} && ` +
-      `${lists(probe("stream=codec_name,sample_rate,channels", "tone.wav"), ["pcm_s16le,44100,1"])} && ` +
-      `${lists(probe("format=duration", "tone.wav"), ["2.000000"])}`);
-    // Lossless: what is decoded is what lavfi made, sample for sample.
-    await run("cd /tmp/media && " +
-      `test "$(${quiet} ${video} -pix_fmt yuv420p -f md5 -)" = "$(${quiet} -i lossless.mkv -map 0:v -f md5 -)" && ` +
-      `test "$(${quiet} ${tone} -f md5 -)" = "$(${quiet} -i tone.wav -f md5 -)"`);
-    // Lossy: MPEG-4 Part 2 decoded and compared with its source, above 30 dB.
-    await run("cd /tmp/media && " +
-      `${quiet.replace("error", "info")} -i clip.mp4 ${video} -lavfi '[0:v][1:v]psnr' -f null - 2> psnr.txt && ` +
-      "test \"$(sed -n 's/.* average:\\([0-9]*\\).*/\\1/p' psnr.txt)\" -gt 30");
-    // A frame as PNG, which ffprobe decodes to its size.
-    await run("cd /tmp/media && " +
-      `${quiet} -ss 1 -i clip.mp4 -frames:v 1 frame.png && ${lists(probe("stream=codec_name,width,height", "frame.png"), ["png,320,240"])}`);
-    // The libraries and headers, for programs the cc package builds.
-    await run("amy install cc");
-    await run(`cd /tmp/media && ${writeCommand("probe.c", program)} && ` +
-      "cc probe.c -pthread -lavformat -lavcodec -lavutil -lswresample -lz -lm -o probe && ./probe");
-  });
-}
+await demoTest("ffmpeg", { image: "default", timeout: 900_000, browser: process.env.DOLLY_BROWSER }, async ({ open }) => {
+  const { run } = await open();
+  await run("amy install ffmpeg");
+  // configure knew Clang by cc -v, so it chose Clang's optimization (-O3)
+  // and names it by cc --version.
+  await run("ffmpeg -version | grep -q '^built with clang version'");
+  await run("mkdir /tmp/media && cd /tmp/media && " +
+    `${quiet} ${video} ${tone} -c:v mpeg4 -q:v 3 -c:a aac -shortest clip.mp4 && ` +
+    `${quiet} ${video} ${tone} -pix_fmt yuv420p -c:v ffv1 -c:a flac lossless.mkv && ` +
+    `${quiet} -i lossless.mkv -vn -c:a pcm_s16le tone.wav`);
+  await run(`cd /tmp/media && ${lists(probe("stream=codec_name,width,height", "clip.mp4"), ["mpeg4,320,240", "aac"])} && ` +
+    `${lists(probe("stream=codec_name,width,height", "lossless.mkv"), ["ffv1,320,240", "flac"])} && ` +
+    `${lists(probe("stream=codec_name,sample_rate,channels", "tone.wav"), ["pcm_s16le,44100,1"])} && ` +
+    `${lists(probe("format=duration", "tone.wav"), ["2.000000"])}`);
+  // Lossless: what is decoded is what lavfi made, sample for sample.
+  await run("cd /tmp/media && " +
+    `test "$(${quiet} ${video} -pix_fmt yuv420p -f md5 -)" = "$(${quiet} -i lossless.mkv -map 0:v -f md5 -)" && ` +
+    `test "$(${quiet} ${tone} -f md5 -)" = "$(${quiet} -i tone.wav -f md5 -)"`);
+  // Lossy: MPEG-4 Part 2 decoded and compared with its source, above 30 dB.
+  await run("cd /tmp/media && " +
+    `${quiet.replace("error", "info")} -i clip.mp4 ${video} -lavfi '[0:v][1:v]psnr' -f null - 2> psnr.txt && ` +
+    "test \"$(sed -n 's/.* average:\\([0-9]*\\).*/\\1/p' psnr.txt)\" -gt 30");
+  // A frame as PNG, which ffprobe decodes to its size.
+  await run("cd /tmp/media && " +
+    `${quiet} -ss 1 -i clip.mp4 -frames:v 1 frame.png && ${lists(probe("stream=codec_name,width,height", "frame.png"), ["png,320,240"])}`);
+  // The libraries and headers, for programs the cc package builds.
+  await run("amy install cc");
+  await run(`cd /tmp/media && ${writeCommand("probe.c", program)} && ` +
+    "cc probe.c -pthread -lavformat -lavcodec -lavutil -lswresample -lz -lm -o probe && ./probe");
+});

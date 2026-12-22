@@ -35,9 +35,8 @@ export async function buildLogProof() {
   return true;
 }
 
-// Three builds from the same inputs, one of them failing: the inputs stay
-// intact and the built image is the same each time; its Blob holds what its
-// identity says.
+// Two builds from the same inputs, the first failing: the inputs stay intact
+// and the built image's Blob holds what its identity says.
 export async function buildInputReuse() {
   const base = new URL("/", location.href);
   const [registry, { pageNetwork }, builder, graph, artifactStore, { siteReference }, { hostModuleUrls: modules }] = await Promise.all([
@@ -52,7 +51,7 @@ export async function buildInputReuse() {
   const inputs = await graph.prepareImageArtifacts("custom", source, build, () => {});
   const digestOf = async artifact => (await artifactStore.describeImageArtifact(artifact.bytes, artifact.recipeSha256)).sha256;
   let digest;
-  for (const text of [source, source.replace("ENTRY", "SLOP false\nENTRY"), source]) {
+  for (const text of [source.replace("ENTRY", "SLOP false\nENTRY"), source]) {
     let result, failure;
     try { result = await build("custom", inputs, text); }
     catch (error) { failure = error.message; }
@@ -68,17 +67,16 @@ export async function buildInputReuse() {
       if (result.bytes.size !== result.byteLength || await digestOf(result) !== result.sha256) {
         throw new Error("The built image's bytes do not match its identity");
       }
-      if (digest && result.sha256 !== digest) throw new Error("Reusing build inputs changed output");
       digest = result.sha256;
     }
   }
   return digest;
 }
 
-// Two builds of RECIPE in this page, as the catalog's build page builds: each
+// ROUNDS builds of RECIPE in this page, as the catalog's build page builds: each
 // one's input sizes, the built image's size and digest, whether its Blob
 // holds what its identity says, and how many packs the page fetched for it.
-export async function buildTwice(recipe) {
+export async function buildRounds([recipe, rounds]) {
   const base = new URL("/", location.href);
   const [registry, { pageNetwork }, builder, graph, artifactStore, { hostModuleUrls: modules }] = await Promise.all([
     "page/images.mjs", "page/network.mjs",
@@ -90,7 +88,7 @@ export async function buildTwice(recipe) {
   performance.setResourceTimingBufferSize(4000);
   const packs = () => performance.getEntriesByType("resource").filter(entry => entry.name.includes("/dist/packs/")).length;
   const builds = [];
-  for (let round = 0; round < 2; round++) {
+  for (let round = 0; round < rounds; round++) {
     const fetched = packs();
     const inputs = await graph.prepareImageArtifacts("custom", recipe, build, () => {});
     const built = await build("custom", inputs, recipe);

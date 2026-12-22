@@ -58,6 +58,6 @@ export const typing = ([command, steps, holds = "true"]) => async session => {
 export async function amyCases(cases, after = {}) {
   const file = JSON.parse(await readFile(cases, "utf8"));
   const demo = new URL("..", new URL(".", cases)).pathname.split("/").filter(Boolean).at(-1);
-  await browserTest(`amy ${demo}`, { image: file.image, timeout: 900_000 }, ({ name, open }) =>
+  await browserTest(`amy ${demo}`, { image: file.image, browsers: ["chromium"], timeout: 900_000 }, ({ name, open }) =>
     eachSession(open, file, after, name));
 }

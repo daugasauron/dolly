@@ -66,7 +66,7 @@ const prompt = /dolly:[^\n]*\$\s*$/;
 const settle = () => new Promise(resolve => setTimeout(resolve, 200));
 
 // Lifecycle, descriptors and signals, with programs compiled in the image.
-await browserTest("process", { image: "system", server: { fixtures, handle }, timeout: 300_000 }, async ({ server, open }) => {
+await browserTest("process", { image: "system", server: { fixtures, handle }, timeout: 300_000 }, async ({ name, server, open }) => {
   const { page, submit, text, waitForText } = await open({ ...await workbench(),
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   const run = async command => assert.equal(await submit(command), 0, command);
@@ -153,6 +153,8 @@ await browserTest("process", { image: "system", server: { fixtures, handle }, ti
   await interrupt();
   assert.equal(await ignored, 99, "Ctrl-C, even pressed twice, honors SIG_IGN");
 
+  // What follows is the kernel's and the libc's alone: one browser shows it.
+  if (name !== "chromium") return;
   // Ctrl-C wakes each blocking call, and a program that only notes the signal
   // in its handler shuts down after it, an orphan when the same Ctrl-C ends
   // its parent.
@@ -163,13 +165,11 @@ await browserTest("process", { image: "system", server: { fixtures, handle }, ti
     await interrupt();
     return stopped;
   };
-  for (const wrapper of ["", "timeout 15 "]) {
-    for (const blocked of ["poll", "read", "wait", "sleep", "system"]) {
-      const command = `${wrapper}${scratch}/interrupt ${blocked} ${scratch}/shut-down`;
-      assert.equal(await interrupted(command), wrapper ? 130 : 0, command);
-      await eventually(`test -f ${scratch}/shut-down`);
-      await run(`rm ${scratch}/shut-down`);
-    }
+  for (const [wrapper, blocked] of [["", "poll"], ["", "read"], ["", "wait"], ["", "sleep"], ["", "system"], ["timeout 15 ", "sleep"]]) {
+    const command = `${wrapper}${scratch}/interrupt ${blocked} ${scratch}/shut-down`;
+    assert.equal(await interrupted(command), wrapper ? 130 : 0, command);
+    await eventually(`test -f ${scratch}/shut-down`);
+    await run(`rm ${scratch}/shut-down`);
   }
 
   // The interrupt key is the program's (termios VINTR): set to C-g, as Emacs
@@ -209,7 +209,7 @@ await browserTest("process", { image: "system", server: { fixtures, handle }, ti
 
 // default's startup script runs $HOME/.dollyrc, then the app shell, then a
 // recovery shell, all nested inside this outer shell.
-await browserTest("startup script", {}, async ({ open }) => {
+await browserTest("startup script", { browsers: ["chromium"] }, async ({ open }) => {
   const { page, submit, result, waitForText } = await open();
   const run = async command => assert.equal(await submit(command), 0, command);
   const interrupt = () => page.keyboard.press("Control+c");
@@ -266,7 +266,7 @@ await browserTest("startup script", {}, async ({ open }) => {
 
 // /proc/processes is the kernel's list of the processes that have not exited,
 // a line each: PID, parent, state, arguments. ps prints it.
-await browserTest("process list", {}, async ({ open }) => {
+await browserTest("process list", { browsers: ["chromium"] }, async ({ open }) => {
   const { submit, text } = await open();
   const run = async command => assert.equal(await submit(command), 0, `${command}\n${await text()}`);
   // A program started with & is listed under $!, as a child of its shell.
@@ -300,7 +300,7 @@ await browserTest("process list", {}, async ({ open }) => {
 // process ends, however long (make and Cargo end at EAGAIN): beside a sibling
 // holding the budget that exits, it starts; a parent holding it starts its
 // second child once its first ends, after the 5 s the count's refusal waits.
-await browserTest("process budget", { image: "system" }, async ({ open }) => {
+await browserTest("process budget", { image: "system", browsers: ["chromium"] }, async ({ open }) => {
   const { page, submit, text, waitForText } = await open();
   const run = async command => assert.equal(await submit(command), 0, `${command}\n${await text()}`);
   await run("printf '%s\\n' '#include <signal.h>' '#include <stdio.h>' '#include <stdlib.h>' '#include <unistd.h>' " +

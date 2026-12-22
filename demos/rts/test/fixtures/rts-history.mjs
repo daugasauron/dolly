@@ -28,7 +28,7 @@ for (const index of [1, 2]) {
   assert(fs.readFileSync(`${match}/player${index}-game/inputs.log`, "utf8").includes("action "), "execution frame log missing");
   assert(!history.includes("rts-fixture-only") && !events.includes("rts-fixture-only"), "API key must not enter histories");
 }
-assert(fs.readFileSync(`${match}/result.txt`, "utf8").includes(process.argv[2] ?? "Match time limit reached"), "unexpected match termination");
+assert(fs.readFileSync(`${match}/result.txt`, "utf8").includes("Viewer exited (0)"), "unexpected match termination");
 assert(!fs.readdirSync("/tmp").some(name => name.startsWith("dolly-rts-")), "match scratch was not cleaned");
 console.log("RTS-PI-HISTORY-OK");
 fs.rmSync(match, { recursive: true, force: true });

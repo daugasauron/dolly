@@ -675,30 +675,23 @@ script checks pixels of its frame, in Chromium and Firefox.
 editor and the game: the editor imports an SVG into a project and exports
 its pack, which `godot` runs; the game shows its title on the page and
 starts on Enter, its score counting; and the editor opens its own window on
-the page and shows its 2D view at a click on the tab, in Chromium (46.3 s)
-and Firefox (50.4 s).
+the page, shows its 2D view at a click on the tab and opens a script at a
+double click, in Chromium.
 
 [`test/godot-gpu-browser.mjs`](test/godot-gpu-browser.mjs) runs Godot's
 RenderingDevice on `gpu@0` (`platform/rendering_device_driver_webgpu.cpp`) on
-a hardware adapter, in Chrome and the installed Firefox on a display: a 2D
-scene on the Mobile renderer, a 3D scene with a sky, light and shadow, and
-the editor, each reading its own frame back.
+a hardware adapter, in Chrome and the installed Firefox on a display: a 3D
+scene with a sky, light and shadow under a sprite and a label, on Forward+
+with and without its effects, and on the Mobile renderer, run by the editor,
+which the Project Manager opened; each reads its own frame back. Truck Town,
+Lantern Drift and Airtime: Foundry start and draw.
 
 [`test/godot-flyover-browser.mjs`](test/godot-flyover-browser.mjs) opens `godot-voxel-flyover` from
 the front page's list of applications, on a hardware adapter, in Chrome and Firefox: the game
 draws on `gpu@0`, Enter takes the board, a click captures the pointer, 300 pixels of the mouse
 turn the view some 60 degrees and leave the heading as it was, and L gives the pointer back; a click
 captures it again, D held turns the board right and W held raises its nose to its limit, almost
-straight up; Q leaves the shell. A flight by itself through a morning, from before a chain's first
-cloud, flies through it
-and reports even frames and a frame with the sky along its top; one that flies on through the
-chain as a quick hand would chains five clouds or six and is over the air; and one that leaves the
-planet by itself reports a height of over 150,000 units, a chart whose anchor moved on the way,
-and a frame with the planet's colours; one flies to the moon, low over its ground, and back to the
-planet's, crossing twice.
-[`test/godot-flyover-touch-browser.mjs`](test/godot-flyover-touch-browser.mjs) plays it with
-fingers alone on a phone's screen (Chrome's touch events, Firefox's touch PointerEvents): held
-sideways, a tap takes the board, the left thumb's stick up and to the right turns it and climbs
-it while a second finger turns the view, and two fingers apart zoom; held upright (in Chrome), a
-tap takes the board and the ring gives it back.
-
+straight up, while the mouse turns the view to the ground under it and round; Q leaves the shell. In
+Chrome fingers alone play it: a tap takes the board, the ring gives it back, the left thumb's stick
+turns and climbs it while a second finger turns the view, and two fingers apart zoom. A flight by
+itself flies through a chain's first cloud and reports a frame with the sky along its top.

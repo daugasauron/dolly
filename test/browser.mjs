@@ -319,9 +319,12 @@ export async function compose(page, text, steps = []) {
   await cdp.detach();
 }
 
-export async function browserTest(label, { image = "default", server: serverOptions, timeout = 120_000, launch = {} } = {}, test) {
-  const names = process.argv.slice(2);
-  if (!names.length) names.push("chromium", "firefox");
+export async function browserTest(label, { image = "default", server: serverOptions, timeout = 120_000, launch = {}, browsers } = {}, test) {
+  const asked = process.argv.slice(2);
+  // A test whose claim is not the browser's names the one that shows it (`browsers`); another runs it
+  // only when it alone is asked for.
+  const both = !asked.length || asked.includes("chromium") && asked.includes("firefox");
+  const names = both && browsers ? browsers : asked.length ? asked : ["chromium", "firefox"];
   // webkit, never by default: WebKit as an iPhone runs it (openImage), with 64-bit memory.
   if (names.some(name => !["chromium", "firefox", "webkit"].includes(name))) {
     throw new Error(`usage: node ${process.argv[1]} [chromium|firefox|webkit ...]`);

@@ -1,114 +1,81 @@
-// Ladybird on whitney (ladybird-whitney, no Qt, no X) under cher: its window shows a served page and
-// gives it keys, clicks and the wheel. The page writes what it received into its title, which the
-// window carries (its ctl's state line on /dev/win); a page of one colour shows that colour on the
-// canvas (whitney's BGRA image the right way round). Then the address line: Ctrl+L, an address
-// typed, Enter, and the second page's title and blue. Then a file input: a click opens adele, cher's
-// picker, in Ladybird's home, Enter picks the file there, and the page reads its name and text. On
-// gpu@0 with a real adapter, and on the CPU.
+// Ladybird on whitney (ladybird-whitney, no Qt, no X) under cher, on the CPU's display as on the
+// landing. Its window shows a served page and gives it keys, clicks and the wheel: the page writes what
+// it received into its title, which the window carries (its ctl's state line on /dev/win). The address
+// line: Ctrl+L, an address typed, Enter, and the second page's blue. A file input: a click opens
+// adele, cher's picker, in Ladybird's home, Enter picks the file there, and the page reads its name and
+// text. A click makes a page fullscreen, which gives it the whole window (Ladybird's chrome hidden),
+// and Escape gives the chrome back. Then a second `ladybird` hands its address to the first and ends,
+// and the first opens it in a second window (one profile, one process: two processes would lock its
+// database). On the GPU: demos/cher/test/cher-gpu-browser.mjs.
 // Usage: [DOLLY_BROWSER=firefox] node demos/ladybird/test/ladybird-whitney-browser.mjs
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
-import { demoTest } from "../../browser.mjs";
-import { workbench } from "../../../test/browser.mjs";
+import { delay, demoTest } from "../../browser.mjs";
+import { click, drawing, shows, windowSession } from "../../cher/test/windows.mjs";
 
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-const fixtures = { "whitney-page.html": "demos/ladybird/test/fixtures/whitney-page.html",
-  "whitney-second.html": "demos/ladybird/test/fixtures/whitney-second.html",
-  "whitney-upload.html": "demos/ladybird/test/fixtures/whitney-upload.html" };
-const launch = { chromium: [], firefox: { "dom.webgpu.allow-present-without-readback": false } };
+const names = ["whitney-page.html", "whitney-second.html", "whitney-upload.html", "whitney-fullscreen.html"];
+const fixtures = Object.fromEntries(names.map(name => [name, `demos/ladybird/test/fixtures/${name}`]));
+const red = [0xe0, 0x20, 0x20], blue = [0x20, 0x50, 0xc0], green = [0x20, 0xa0, 0x50];
 
-for (const browser of browsers) for (const adapter of [true, false]) await demoTest(adapter ? "ladybird on whitney" : "ladybird on whitney on the CPU",
-  { image: "system", server: { fixtures }, webgpu: adapter && "window", browser, launch: adapter ? launch[browser] : undefined,
-    timeout: 600_000 }, async ({ server, open }) => {
-  const { page, submit, text } = await open({ ...await workbench(["aretha", "gpu", "clipboard", "touch", "dso", "threads"], ["cher-build", "ladybird-whitney", "whitney-fonts", "adele"]),
-    policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
-  // Ladybird under cher, its home a folder of one file; the shell keeps each title the window takes
-  // (its ctl's state line) until the upload page's picked file, at most two minutes, then prints them
-  // and ends them three seconds on.
-  // cher without the image's keys (~/.config/cher/keys places Ladybird on workspace 2): its window on the one shown.
+for (const browser of browsers) await demoTest("ladybird on whitney", { image: "system", server: { fixtures }, browser, timeout: 600_000 },
+  async ({ server, open }) => {
+  const { page, submit, text } = await open(await windowSession(server, ["ladybird-whitney", "whitney-fonts", "adele"], ["dso", "threads"]));
+  // The shell keeps each title the window takes until the page is back from fullscreen, at most three
+  // minutes, then runs the second ladybird (ended after thirty seconds if it has not ended) and waits,
+  // at most a minute, for its window; it prints what it saw and ends them.
+  const url = name => `${server.origin}/fixture/${name}`, titles = "cut -d' ' -f7- /dev/win/[0-9]*/ctl 2>/dev/null";
   const ended = submit(`export DOLLY_WINDOWS=/dev/win; HOME=/tmp/cher-home cher > /tmp/cher.out 2>&1 & s=$!; ` +
-    `mkdir -p /tmp/upload-home && echo hello from adele > /tmp/upload-home/hello.txt; ` +
-    `HOME=/tmp/upload-home ladybird ${server.origin}/fixture/whitney-page.html > /tmp/ladybird.out 2>&1 & l=$!; i=0; t=; seen=; ` +
-    `while [ $i -lt 600 ]; do t=$(cut -d' ' -f7- /dev/win/[0-9]*/ctl 2>/dev/null); ` +
-    `case "$t" in *scroll:true*) seen="$t";; *"picked "*) break;; esac; sleep 0.2; i=$((i + 1)); done; ` +
-    `echo "TITLE $seen"; echo "LAST $t"; sleep 3; kill $l $s; wait; case "$t" in *"picked hello.txt hello from adele"*) ;; *) false;; esac`);
+    `mkdir -p /tmp/lb && echo hello from adele > /tmp/lb/hello.txt; ` +
+    `HOME=/tmp/lb ladybird ${url("whitney-page.html")} > /tmp/first.out 2>&1 & l=$!; i=0; seen=; picked=; ready=; full=; back=; ` +
+    `while [ $i -lt 900 ]; do t=$(${titles}); case "$t" in *scroll:true*) seen=$t;; *"picked "*) picked=$t;; ` +
+    `ready:*) ready=$t;; full:*) full=$t;; back:*) back=$t; break;; esac; sleep 0.2; i=$((i + 1)); done; ` +
+    `HOME=/tmp/lb ladybird ${url("whitney-second.html")} > /tmp/second.out 2>&1 & m=$!; ` +
+    `(sleep 30; kill $m 2>/dev/null) & k=$!; wait $m; second=$?; kill $k 2>/dev/null; i=0; ` +
+    `while [ $i -lt 300 ]; do case "$(${titles})" in *second*) break;; esac; sleep 0.2; i=$((i + 1)); done; ` +
+    `clear; echo "SEEN $seen"; echo "PICKED $picked"; echo "READY $ready"; echo "FULL $full"; echo "BACK $back"; echo "SECOND $second"; ` +
+    `echo "WINDOWS $(ls -d /dev/win/[0-9]* | wc -l) $(${titles} | tr '\\n' '|')"; kill $l $s; wait; true`);
   ended.catch(() => {});
-  await page.waitForFunction(adapter => adapter ? !document.querySelector("#gpu-display").parentElement.hidden && __dolly.gpu.stats?.frames > 2
-    : __dolly.transport.graphicsActive() && Number(document.documentElement.dataset.frameSequence) > 2, adapter, { timeout: 180_000, polling: 100 });
-  const size = () => page.evaluate(adapter => adapter ? [__dolly.gpu.width, __dolly.gpu.height]
-    : [document.querySelector("#display").width, document.querySelector("#display").height], adapter);
-  const at = (x, y) => page.evaluate(([x, y, adapter]) => {
-    const canvas = document.querySelector(adapter ? "#gpu-display" : "#display");
-    const bounds = (adapter ? canvas.parentElement : canvas).getBoundingClientRect();
-    const { width, height } = adapter ? __dolly.gpu : canvas, scale = Math.min(bounds.width / width, bounds.height / height);
-    return [bounds.left + (bounds.width - width * scale) / 2 + x * scale, bounds.top + (bounds.height - height * scale) / 2 + y * scale];
-  }, [x, y, adapter]);
-  const colour = async (x, y) => {
-    const [left, top] = await at(x, y);
-    const png = (await page.screenshot({ clip: { x: left, y: top, width: 1, height: 1 } })).toString("base64");
-    return page.evaluate(async png => {
-      const image = new Image();
-      image.src = `data:image/png;base64,${png}`;
-      await image.decode();
-      const context = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d");
-      context.drawImage(image, 0, 0);
-      return [...context.getImageData(0, 0, 1, 1).data.subarray(0, 3)];
-    }, png);
+  await drawing(page, 0);
+  const { width, height } = await page.evaluate(() => { const { width, height } = document.querySelector("#display"); return { width, height }; });
+  const middle = [width / 2, height / 2];
+  const visit = async (name, colour) => {
+    await page.keyboard.press("Control+KeyL");
+    await page.keyboard.type(url(name));
+    await page.keyboard.press("Enter");
+    await shows(page, ...middle, colour, name);
   };
-  const [width, height] = await size();
-  // The page's red, below the chrome.
-  for (let tried = 0; ; tried++) {
-    const seen = await colour(width / 2, height / 2);
-    if (Math.abs(seen[0] - 0xe0) <= 12 && seen[1] <= 0x30 && seen[2] <= 0x30) break;
-    // The terminal is under cher's screen until the shell ends cher: its text comes after.
-    if (tried >= 600) {
-      await ended.catch(() => {});
-      assert.fail(`the page's red never shown: ${seen} at ${width / 2},${height / 2} of ${width}x${height}; ${await text()}`);
-    }
-    await sleep(100);
-  }
-  // A click, a key and a notch of the wheel, each in the page's title.
-  await page.mouse.click(...await at(width / 2, height / 2));
+  await shows(page, ...middle, red, "the first page");
+  // A click, a key and the wheel, each in the page's title.
+  await click(page, ...middle);
   await page.keyboard.press("KeyQ");
   for (let notch = 0; notch < 3; notch++) {
     await page.mouse.wheel(0, 200);
-    await sleep(300);
+    await delay(300);
   }
-  // The address line: the second page typed into it.
-  await sleep(1000);
-  await page.keyboard.press("Control+KeyL");
-  await page.keyboard.type(`${server.origin}/fixture/whitney-second.html`);
+  await delay(1000);  // The shell reads the title five times a second.
+  await visit("whitney-second.html", blue);
+  // The upload page, all of it its file input: adele's window, Enter on its one file.
+  await visit("whitney-upload.html", green);
+  await click(page, ...middle);
+  await delay(4000);
   await page.keyboard.press("Enter");
-  for (let tried = 0; ; tried++) {
-    const seen = await colour(width / 2, height / 2);
-    if (seen[0] <= 0x30 && Math.abs(seen[1] - 0x50) <= 12 && Math.abs(seen[2] - 0xc0) <= 12) break;
-    if (tried >= 600) {
-      await ended.catch(() => {});
-      assert.fail(`the second page's blue never shown: ${seen}; ${await text()}`);
-    }
-    await sleep(100);
-  }
-  // The upload page's green, then a click on its file input: adele's window, Enter on its one file.
-  await page.keyboard.press("Control+KeyL");
-  await page.keyboard.type(`${server.origin}/fixture/whitney-upload.html`);
-  await page.keyboard.press("Enter");
-  for (let tried = 0; ; tried++) {
-    const seen = await colour(width / 2, height / 2);
-    if (seen[0] <= 0x30 && Math.abs(seen[1] - 0xa0) <= 12 && Math.abs(seen[2] - 0x50) <= 12) break;
-    if (tried >= 600) {
-      await ended.catch(() => {});
-      assert.fail(`the upload page's green never shown: ${seen}; ${await text()}`);
-    }
-    await sleep(100);
-  }
-  await page.mouse.click(...await at(width / 2, height / 2));
-  await sleep(4000);
-  await page.keyboard.press("Enter");
+  await delay(1000);
+  await visit("whitney-fullscreen.html", red);
+  await delay(1000);
+  await click(page, ...middle);
+  await delay(3000);
+  await page.keyboard.press("Escape");
   assert.equal(await ended, 0, await text());
-  const seen = (await text()).split("\n").reverse().find(line => line.startsWith("TITLE ")) ?? "";
-  const [, viewport] = seen.match(/ready (\d+x\d+)/) ?? [];
-  assert.ok(viewport, `the page's size: ${seen}`);
-  assert.match(seen, /click:\d+,\d+:1/, "the click");
-  assert.match(seen, /key:KeyQ:q/, "the key");
-  console.log(`ladybird on whitney ${browser}${adapter ? "" : " on the CPU"}: the page red at ${width}x${height}, its viewport ${viewport}; ${seen}`);
+  const said = await text();
+  const line = name => said.split("\n").reverse().find(line => line.startsWith(`${name} `))?.slice(name.length + 1).trim() ?? "";
+  assert.match(line("SEEN"), /ready \d+x\d+/, said);
+  assert.match(line("SEEN"), /click:\d+,\d+:1/, "the click");
+  assert.match(line("SEEN"), /key:KeyQ:q/, "the key");
+  assert.equal(line("PICKED"), "picked hello.txt hello from adele");
+  const [ready, full, back] = ["READY", "FULL", "BACK"].map(name => line(name).match(/:(\d+)x(\d+)/)?.slice(1).map(Number) ?? [0, 0]);
+  assert.ok(ready[1] > 0, `the page's first size: ${said}`);
+  assert.ok(full[1] > ready[1] && full[0] >= ready[0], `fullscreen gives the page the chrome's rows too: ${ready} then ${full}; ${said}`);
+  assert.deepEqual(back, ready, `Escape gives the chrome back: ${said}`);
+  assert.equal(line("SECOND"), "0", `the second ladybird hands its address over and ends: ${said}`);
+  assert.match(line("WINDOWS"), /^2 .*second/, `the first opens it in a second window: ${said}`);
 });

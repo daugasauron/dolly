@@ -1,15 +1,14 @@
-// python-data in Chromium and Firefox: a script per library, with nothing to
+// python-data: a script per library, with nothing to
 // build or fetch (a NumPy computation, a pandas frame, a Matplotlib figure saved
 // as PNG and read back, text drawn with Pillow's FreeType, a plot shown in the
-// terminal), and the numpy package installed alone, which brings NumPy and no
-// other library, and the scipy package alone, which computes.
-// The openblas package alone links a C program that calls it as SciPy does.
-// The python-lsp-server package alone answers an editor's session: completion and a diagnostic.
-// Usage: node demos/python/test/python-data-browser.mjs
+// terminal). In default, the scipy package installed alone, which brings NumPy and
+// no other library and computes, and the openblas package, which links a C program that
+// calls it as SciPy does; in another session, the python-lsp-server package alone answers
+// an editor's session: completion and a diagnostic.
+// Usage: [DOLLY_BROWSER=firefox] node demos/python/test/python-data-browser.mjs
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { browsers } from "../../browsers.mjs";
-import { demoTest, installProbe, shellPrompt, waitForDisplay, writeCommand } from "../../browser.mjs";
+import { demoTest, shellPrompt, waitForDisplay, writeCommand } from "../../browser.mjs";
 
 const scripts = {
   numpy: `import numpy as np
@@ -86,36 +85,14 @@ const runScript = async (run, name) => {
   await run(`python /tmp/check-${name}.py`);
 };
 
-for (const browser of browsers) {
-  await demoTest("python-data", { image: "python-data", browser, timeout: 900_000 }, async ({ open }) => {
-    const { page, run, text } = await open();
-    for (const name of Object.keys(scripts)) await runScript(run, name);
-    await showPlot({ page, run, text });
-  });
-}
-
-const openblasCheck = await readFile(new URL("fixtures/openblas-check.c", import.meta.url), "utf8");
-for (const browser of browsers) {
-  await demoTest("openblas", { image: "system", browser, timeout: 300_000 }, async ({ open }) => {
-    const { run, text } = await open(await installProbe("cc", "pkgconf", "openblas"));
-    await run(writeCommand("/tmp/openblas-check.c", openblasCheck));
-    await run("cc $(pkg-config --cflags openblas) /tmp/openblas-check.c $(pkg-config --libs openblas) -o /tmp/openblas-check");
-    await run("/tmp/openblas-check 500");
-    console.log((await text()).match(/OPENBLAS-OK n \d+.*/)[0]);
-  });
-}
-
-// The numpy package alone, in default: NumPy and Python, and no other library.
-for (const browser of browsers) await demoTest("numpy", { image: "default", browser, timeout: 900_000 }, async ({ open }) => {
-  const { run } = await open();
-  await run("amy install numpy");
-  await runScript(run, "numpy");
-  await run("python -c 'import pandas'", 1);
-  await run("pip list | grep -q '^numpy '");
+await demoTest("python-data", { image: "python-data", browser: process.env.DOLLY_BROWSER, timeout: 900_000 }, async ({ open }) => {
+  const { page, run, text } = await open();
+  for (const name of Object.keys(scripts)) await runScript(run, name);
+  await showPlot({ page, run, text });
 });
 
-// The scipy package alone, in default: SciPy on OpenBLAS, LAPACK's calls among them (inv trapped
-// before scipy-dolly.patch), HiGHS, and pip lists it.
+const openblasCheck = await readFile(new URL("fixtures/openblas-check.c", import.meta.url), "utf8");
+// SciPy on OpenBLAS, LAPACK's calls among them (inv trapped before scipy-dolly.patch), and HiGHS.
 const scipyCheck = `import numpy as np, scipy, scipy.linalg, scipy.optimize, scipy.stats
 assert np.allclose(scipy.linalg.solve([[3, 1], [1, 2]], [9, 8]), [2, 3])
 assert np.allclose(scipy.linalg.inv([[2.0, 0], [0, 4]]), [[0.5, 0], [0, 0.25]])
@@ -123,19 +100,25 @@ assert abs(scipy.optimize.brentq(lambda x: x * x - 2, 0, 2) - 2 ** 0.5) < 1e-9
 assert np.allclose(scipy.optimize.linprog([-1, -2], A_ub=[[1, 1]], b_ub=[4], bounds=[(0, 3), (0, 3)]).x, [1, 3])
 assert scipy.stats.norm.cdf(0) == 0.5 and scipy.stats.ttest_ind([1, 2, 3, 4], [5, 6, 7, 8]).pvalue < 0.01
 print("SCIPY-OK", scipy.__version__)`;
-for (const browser of browsers) await demoTest("scipy", { image: "default", browser, timeout: 900_000 }, async ({ open }) => {
-  const { run } = await open();
+// pylsp, started as an editor starts it, over its standard streams.
+const pylspSession = await readFile(new URL("fixtures/pylsp-session.py", import.meta.url), "utf8");
+await demoTest("python packages", { image: "default", browser: process.env.DOLLY_BROWSER, timeout: 900_000 }, async ({ open }) => {
+  const { page, run } = await open();
   await run("amy install scipy");
+  await runScript(run, "numpy");
   await run(writeCommand("/tmp/check-scipy.py", scipyCheck));
   await run("python /tmp/check-scipy.py");
-  await run("pip list | grep -q '^scipy '");
-});
+  await run("python -c 'import pandas'", 1);
+  await run("pip list > /tmp/pip-list && grep -q '^numpy ' /tmp/pip-list && grep -q '^scipy ' /tmp/pip-list");
 
-// pylsp, started as an editor starts it, over its standard streams (fixtures/pylsp-session.py).
-const pylspSession = await readFile(new URL("fixtures/pylsp-session.py", import.meta.url), "utf8");
-for (const browser of browsers) await demoTest("python-lsp-server", { image: "default", browser, timeout: 900_000 }, async ({ open }) => {
-  const { run } = await open();
-  await run("amy install python-lsp-server");
-  await run(writeCommand("/tmp/pylsp-session.py", pylspSession));
-  await run("python /tmp/pylsp-session.py");
+  await run("amy install cc pkgconf openblas");
+  await run(writeCommand("/tmp/openblas-check.c", openblasCheck));
+  await run("cc $(pkg-config --cflags openblas) /tmp/openblas-check.c $(pkg-config --libs openblas) -o /tmp/openblas-check");
+  await run("/tmp/openblas-check 500");
+  await page.context().close();
+
+  const editor = await open();
+  await editor.run("amy install python-lsp-server");
+  await editor.run(writeCommand("/tmp/pylsp-session.py", pylspSession));
+  await editor.run("python /tmp/pylsp-session.py");
 });

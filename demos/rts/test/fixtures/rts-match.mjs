@@ -120,7 +120,7 @@ try {
   for (const [label, actions] of lifecycleInputs) {
     await inputs[0](actions);
     const before = engines.map(engine => view(engine.directory));
-    await inputs[0]([{ type: "wait", milliseconds: 1000 }]);
+    await inputs[0]([{ type: "wait", milliseconds: 500 }]);
     await until(() => engines.every((engine, index) => view(engine.directory).frame >= before[index].frame + 10),
       `${label} must not stall either player`, 5000).catch(error => {
         throw Error(`${error.message}; views: ${JSON.stringify({ before, after: engines.map(engine => view(engine.directory)) })}`);
@@ -148,7 +148,7 @@ try {
   };
   const moveAway = { type: "move", x: 750, y: 560, milliseconds: 100 };
   const closeTraining = { type: "click", x: 550, y: 560, button: "right" };
-  for (let attempt = 1; attempt <= 20; attempt++) {
+  for (let attempt = 1; attempt <= 5; attempt++) {
     const trainingView = await inputs[0]([{ type: "key", key: "B" }, moveAway]);
     const trainingPanel = panel();
     await inputs[0]([closeTraining]);

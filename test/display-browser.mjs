@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { browserTest, composed, putFixture } from "./browser.mjs";
+import { browserTest, composed, putFixture, shownColor } from "./browser.mjs";
 
 // The presenter and the input ring: an idle terminal requests no animation
 // frames (the presenter's, in the runtime Worker) and output wakes it; a burst of typed keys costs a frame a tick, not
@@ -7,7 +7,11 @@ import { browserTest, composed, putFixture } from "./browser.mjs";
 // for a program that does not read and never takes a key's slot; a record the
 // ring has no room for is counted, shown and marked in the ring where it was
 // lost; when a foreground program ends the terminal keeps its pointer records,
-// and the keys typed while that program's Worker retires reach the shell.
+// and the keys typed while that program's Worker retires reach the shell. A program that
+// holds the display chooses among the page's own cursors by number; the page shows each and
+// takes nothing else for one, and its frame, gray 0x60 in all four bytes, shows opaque.
+const cursors = ["text", "default", "crosshair", "pointer", "none", "ns-resize", "ew-resize", "nwse-resize",
+  "nesw-resize", "move", "wait", "progress", "not-allowed", "help"];
 await browserTest("display", { image: "system" }, async ({ open }) => {
   // system with display's and input's clients, which the programs below call.
   const { page, submit, text, waitForText, waitForSelection } = await open(await composed(["display", "input"],
@@ -125,4 +129,24 @@ await browserTest("display", { image: "system" }, async ({ open }) => {
   assert.equal(await retired, 0);
   await waitForText(/^TYPED-42$/m);
   assert.equal(await submit(`rm ${probe} ${probe}.c`), 0);
+
+  await putFixture(submit, "/tmp/cursor.c", "test/fixtures/display-cursor.c");
+  assert.equal(await submit("cc /tmp/cursor.c -o /tmp/cursor"), 0, await text());
+  const showing = submit("/tmp/cursor");
+  showing.catch(() => {}); // A failed check below closes the page; that check is the failure to report.
+  // Painted once the page's last frame holds the program's gray.
+  await page.evaluate(async () => {
+    while ((await __dolly.frame())?.data[0] !== 0x60) await new Promise(resolve => setTimeout(resolve, 20));
+  });
+  const { x, y, width, height } = await page.locator("#display").boundingBox();
+  const color = await shownColor(page, Math.round(x + width / 2), Math.round(y + height / 2));
+  assert.ok(color.every(channel => Math.abs(channel - 0x60) <= 2), `the frame shows as ${color}`);
+  await page.locator("#keyboard").focus();
+  for (const [value, cursor] of cursors.entries()) {
+    await page.waitForFunction(([value, cursor]) => __dolly.transport.cursorStyle() === value &&
+      document.querySelector("#display").style.cursor === cursor, [value, cursor], { timeout: 5000, polling: 20 });
+    await page.keyboard.press("n");
+  }
+  assert.equal(await showing, 0, await text());
+  assert.match(await text(), /CURSORS-SHOWN/);
 });

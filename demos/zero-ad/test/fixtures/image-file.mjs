@@ -1,15 +1,14 @@
-// Files the zero-ad image chain built inside Dolly, written as fixture files.
+// The engine's data for headless games, which zero-ad-data built inside Dolly, as a fixture file.
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { decodeSystemSnapshot, resolveSnapshotFile } from "../../../../scripts/system-snapshot-format.mjs";
 
 const root = new URL("../../../../", import.meta.url);
 // Returns the fixture's path relative to the checkout.
-export async function imageFile(image, path, name) {
-  const snapshot = decodeSystemSnapshot(await readFile(new URL(`dist/dolly-${image}-system.snapshot`, root)));
-  const output = `build/0ad/${name}`;
+export async function headlessData() {
+  const snapshot = decodeSystemSnapshot(await readFile(new URL("dist/dolly-zero-ad-data-system.snapshot", root)));
+  const output = "build/0ad/zero-ad-headless-data.tar", partial = new URL(`${output}.${process.pid}`, root);
   await mkdir(new URL("build/0ad/", root), { recursive: true });
-  await writeFile(new URL(`${output}.tmp`, root), resolveSnapshotFile(snapshot, path));
-  await rename(new URL(`${output}.tmp`, root), new URL(output, root));
+  await writeFile(partial, resolveSnapshotFile(snapshot, "/usr/share/zero-ad/headless-data.tar"));
+  await rename(partial, new URL(output, root));
   return output;
 }
-export const headlessData = () => imageFile("zero-ad-data", "/usr/share/zero-ad/headless-data.tar", "zero-ad-headless-data.tar");

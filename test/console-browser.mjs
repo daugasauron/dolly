@@ -68,13 +68,10 @@ await browserTest("console", { image: "system", timeout: 300_000 }, async ({ ope
     return { seen, status: await handle.exited };
   });
   assert.equal(seen.status, 3, seen.seen.join("\n---\n"));
-});
 
-// A pipe console: what is written is the program's standard input, byte for
-// byte, until its end; standard output and error come back apart.
-await browserTest("console pipes", { image: "system", timeout: 300_000 }, async ({ open }) => {
-  const { page } = await open(await composed(["console"], [], { base: "system" }));
-  const seen = await page.evaluate(async () => {
+  // A pipe console: what is written is the program's standard input, byte for
+  // byte, until its end; standard output and error come back apart.
+  const piped = await page.evaluate(async () => {
     const read = async stream => {
       const decoder = new TextDecoder(), reader = stream.getReader();
       let text = "";
@@ -97,23 +94,22 @@ await browserTest("console pipes", { image: "system", timeout: 300_000 }, async 
     await endless.close();
     // Without a terminal's interrupt key, interrupt() applies Ctrl+C's rules: SIGINT ends the program.
     const sleeper = await __dolly.openConsole({ pipes: true, argv: ["/bin/slop", "-c", "echo started; sleep 30"] });
-    const sleeping = read(sleeper.output);
-    await new Promise(resolve => setTimeout(resolve, 500));
+    const started = sleeper.output.getReader(), sleeping = new TextDecoder().decode((await started.read()).value);
     await sleeper.interrupt();
     // The page holds at most its window of a console's output: a program writing more than
     // anyone reads waits, and every byte comes once the page reads.
     const flood = await __dolly.openConsole({ pipes: true, argv: ["/bin/slop", "-c", "dd if=/dev/zero bs=1000000 count=20 2> /dev/null | cat"] });
-    await new Promise(resolve => setTimeout(resolve, 3000));
+    await new Promise(resolve => setTimeout(resolve, 1500));
     const early = await Promise.race([flood.exited.then(() => "exited"), new Promise(resolve => setTimeout(() => resolve("waiting"), 100))]);
     const flooded = flood.output.getReader();
     let bytes = 0;
     for (let chunk; !(chunk = await flooded.read()).done;) bytes += chunk.value.length;
-    return { cat, split, endless: await endless.exited, interrupted: { output: await sleeping, status: await sleeper.exited },
+    return { cat, split, endless: await endless.exited, interrupted: { output: sleeping, status: await sleeper.exited },
       flood: { early, bytes, status: await flood.exited } };
   });
-  assert.deepEqual(seen.cat, { output: "typed\nline two\n", errors: "", status: 0 });
-  assert.deepEqual(seen.split, { output: "out\nnot a terminal\n", errors: "err\n", status: 4 });
-  assert.equal(seen.endless, 141);
-  assert.deepEqual(seen.interrupted, { output: "started\n", status: 130 });
-  assert.deepEqual(seen.flood, { early: "waiting", bytes: 20_000_000, status: 0 });
+  assert.deepEqual(piped.cat, { output: "typed\nline two\n", errors: "", status: 0 });
+  assert.deepEqual(piped.split, { output: "out\nnot a terminal\n", errors: "err\n", status: 4 });
+  assert.equal(piped.endless, 141);
+  assert.deepEqual(piped.interrupted, { output: "started\n", status: 130 });
+  assert.deepEqual(piped.flood, { early: "waiting", bytes: 20_000_000, status: 0 });
 });

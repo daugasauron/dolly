@@ -40,7 +40,6 @@ Tests:
   device, compares every pixel, checks a clipped line, and times a terminal's screen of text.
   Natively: `cc -c -I DIR_OF_stb_truetype.h glyphs.c` and
   `mojo build -I ../aretha -I ../tina -I . -Xlinker glyphs.o -Xlinker -lm test/text.mojo`.
-- [`test/c-window-browser.mjs`](test/c-window-browser.mjs) builds the C ABI and a C program on it
-  ([`test/c-window.c`](test/c-window.c)) in a session: its fill, triangles, texture and text on the page.
-- [`test/imgui-browser.mjs`](test/imgui-browser.mjs) builds ImGui's example on whitney: its windows
-  drawn, a click closing one.
+- [`test/whitney-browser.mjs`](test/whitney-browser.mjs) builds a C program on the package's C ABI
+  ([`test/c-window.c`](test/c-window.c)) in a session: its fill, triangles, texture and text on the page;
+  then ImGui's example on whitney: its windows drawn, a click closing one.

@@ -28,15 +28,17 @@ async function handle(request, response, path, headers) {
   return true;
 }
 
-await browserTest("shell", { image: "system", server: { fixtures: shell.fixtures, handle } }, async ({ server, open }) => {
+await browserTest("shell", { image: "system", server: { fixtures: shell.fixtures, handle } }, async ({ name: browser, server, open }) => {
   recorded.curl = []; // each browser's run, one after the other on one server
   const { page, submit, result } = await open({ ...await workbench([], ["git-http"]), policy: {
     // A hardened rule names the headers beyond an ordinary request's that leave: curl's and git's below.
     rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET", "POST"], credentialHeaders: ["x-dolly-cli", "git-protocol"] }] } });
   // Input mailbox: ESC [A with empty history, then help with a deleted typo.
   assert.equal(await result(() => page.evaluate(() => __dolly.input("\x1b[Ahelx\x7fp\r"))), 0);
-  // Everyday commands (test/cases/shell.json), then those that reach the test server.
-  await runSteps(submit, shell);
+  // Everyday commands (test/cases/shell.json) and the broker's slots, one browser's to show, and
+  // those that reach the test server.
+  const whole = browser === "chromium";
+  await runSteps(submit, whole ? shell : { ...shell, steps: [] });
   const cases = [
     [`curl -fsSL ${server.origin}/fixture/http.txt -o fetched.txt && grep -q FETCHED-THROUGH-BROWSER fetched.txt`],
     // A cluster may end with a letter that takes a value, as agents write curl -fsSLo FILE.
@@ -52,9 +54,9 @@ await browserTest("shell", { image: "system", server: { fixtures: shell.fixtures
     [`curl -sS -m 0.3 ${server.origin}/fixture/slow -o slow.txt`, 28],
     // A cancelled transfer frees its slot: more cancellations than the kernel has
     // slots (16), by a timeout and by a closed pipe, then a request that completes.
-    [`i=0; while [ $i -lt 17 ]; do curl -sS -m 0.3 ${server.origin}/fixture/slow -o /dev/null; ` +
+    ...!whole ? [] : [[`i=0; while [ $i -lt 17 ]; do curl -sS -m 0.3 ${server.origin}/fixture/slow -o /dev/null; ` +
       `curl -sS ${server.origin}/fixture/large | head -c 1 > /dev/null; i=$((i + 1)); done; ` +
-      `curl -fsS ${server.origin}/fixture/http.txt | grep -q FETCHED-THROUGH-BROWSER`],
+      `curl -fsS ${server.origin}/fixture/http.txt | grep -q FETCHED-THROUGH-BROWSER`]],
     [`curl -sS ${server.origin}/outside-the-policy`, 9],
     [`curl -sS --retry 2 ${server.origin}/fixture/http.txt`, 2],
     [`printf 'list\\n\\n' | /usr/libexec/dolly/git-remote-http origin ${server.origin}/fixture/git`],
@@ -112,6 +114,7 @@ await browserTest("shell", { image: "system", server: { fixtures: shell.fixtures
   assert.notEqual(await submit("echo DOWNLOAD > 'a\u202Etxt.exe' && download 'a\u202Etxt.exe'"), 0);
   assert.equal(await page.locator("#downloads li").count(), 0);
 
+  if (!whole) return;
   // Ctrl-C ends an uncooperative CPU loop by terminating its Worker; the
   // kernel, the shell and its files survive.
   const looping = submit("./loop");

@@ -4,7 +4,7 @@ import toolchain from "./cases/toolchain.json" with { type: "json" };
 
 // Git, download and the rest of the toolchain image's tools are used below.
 const image = process.env.DOLLY_IMAGE ?? "system";
-await browserTest("core", { image }, async ({ server, open }) => {
+await browserTest("core", { image, browsers: ["chromium"] }, async ({ server, open }) => {
   const { page, submit } = await open({ ...await composed(toolchain.hosts, toolchain.packages, { base: toolchain.image }), policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   const starts = [];
   const recordRequest = request => { if (/^https?:/.test(request.url())) starts.push(request.url()); };

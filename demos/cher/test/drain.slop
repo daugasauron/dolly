@@ -1,3 +1,3 @@
 sleep 2
 printf 'MANAGER-ENDED\n'
-/tmp/drain-input 'DRAIN-PROMPT ' && echo DRAIN-SHELL-OK
+drain-input 'DRAIN-PROMPT ' && echo DRAIN-SHELL-OK

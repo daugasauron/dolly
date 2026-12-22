@@ -308,7 +308,7 @@ int main(int argc, char **argv) {
     puts("DOLLY-UI-PRIMED");
     fflush(stdout);
   }
-  sleep(8);
+  sleep(5);
   if (query) {
     char response[64];
     size_t length = 0;

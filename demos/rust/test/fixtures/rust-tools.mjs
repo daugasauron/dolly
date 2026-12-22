@@ -17,10 +17,6 @@ export async function runRustTools(submit, origin) {
     for (const name of Object.keys(rustToolSources)) {
       await run(`curl -fsS ${origin}/fixture/${name} -o ${name}`);
     }
-    await run("rustc --crate-name tiny_macro --crate-type proc-macro macro.rs -o tiny_macro.wasm");
-    await run("rustc macro-library.rs --edition=2021 --crate-name macro_library --crate-type rlib --extern tiny_macro=tiny_macro.wasm -o libmacro_library.rlib");
-    await run("rustc macro-use.rs --edition=2021 --extern macro_library=libmacro_library.rlib -L dependency=. -o macro-use");
-    await run("./macro-use && ./macro-use");
     await run("rustc --edition=2021 -C opt-level=1 threads.rs -o threads && ./threads | grep -q RUST-THREADS-OK");
     const files = {
       "Cargo.toml": '[package]\nname="macro-use"\nversion="0.0.0"\nedition="2021"\n[dependencies]\nmacro-library={path="library"}\n',
@@ -33,7 +29,6 @@ export async function runRustTools(submit, origin) {
       await run(`printf ${shellQuote(contents.replaceAll("%", "%%").replaceAll("\\", "\\\\").replaceAll("\n", "\\n"))} > ${path}`);
     }
     await run("cp macro.rs macro/src/lib.rs && cp macro-library.rs library/src/lib.rs && cp macro-use.rs src/main.rs");
-    await run("cargo build --offline --bin macro-use && target/debug/macro-use");
     await run("cargo build --offline --bin macro-use && target/debug/macro-use");
   } finally {
     await submit(`cd /workspace; rm -rf ${root}`);

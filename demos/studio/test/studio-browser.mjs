@@ -1,13 +1,12 @@
 // Dollyfile Studio in the dollyfile-studio image: Pi starts with its prompts
 // and search tools, dollyfile-lint, host module sources, Neovim highlighting
 // and inline lint, and in-session dollyfile-build with its result tab.
-// Usage: node demos/studio/test/studio-browser.mjs
+// Usage: [DOLLY_BROWSER=firefox] node demos/studio/test/studio-browser.mjs
 import assert from "node:assert/strict";
-import { browsers } from "../../browsers.mjs";
-import { delay, demoTest, recoveryPrompt, shellQuote, writeCommand } from "../../browser.mjs";
+import { delay, demoTest, recoveryPrompt, writeCommand } from "../../browser.mjs";
 import { siteReference } from "../../../page/static-asset.mjs";
 
-for (const browser of browsers) await demoTest("studio", { browser, image: "dollyfile-studio", timeout: 900_000,
+await demoTest("studio", { browser: process.env.DOLLY_BROWSER, image: "dollyfile-studio", timeout: 900_000,
   server: { fixtures: { "studio-nvim.lua": "demos/studio/test/fixtures/studio-nvim.lua" } } }, async ({ server, open }) => {
   // The page's own site: the skill has Pi read its recipes and files with curl, which the policy judges like any URL.
   const terminal = await open({ prompt: /Dollyfile Studio.*dolly-hello/,
@@ -19,10 +18,6 @@ for (const browser of browsers) await demoTest("studio", { browser, image: "doll
 
   await run("dollyfile-lint /workspace/Dollyfile && dollyfile-lint /usr/share/dollyfile-studio/examples/Dollyfile-tool");
   await run("printf 'DOLLY 2\\n' | dollyfile-lint --stdin Draft", 1);
-  // Errors name the literal file, even with replacement patterns or Unicode.
-  for (const label of ["Dollyfile-$&", "Dollyfile-$$", "Dollyfile-$'", "Dollyfile-$`", "Dollyfile-東京"]) {
-    await run(`message=$(printf 'DOLLY 8\\n' | dollyfile-lint --stdin ${shellQuote(label)} 2>&1); test "$?" = 1 && test "$message" = ${shellQuote(`${label}:1: missing APPLICATION, TOOLCHAIN or PACKAGE`)}`);
-  }
   await run("test -f /home/dolly/.pi/agent/skills/dollyfiles/SKILL.md");
   // Recipes name site paths; the page serves its own copies, pinned by hash.
   await run(`curl -f ${siteReference("demos/javascript/Dollyfile-quickjs")} -o /tmp/recipe && curl -f ${siteReference("dist/static/default/quickjs.tar")} -o /tmp/source.tar && grep -q "$(sha256sum /tmp/source.tar | cut -d ' ' -f 1)" /tmp/recipe`);

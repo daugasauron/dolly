@@ -2,11 +2,10 @@
 // builds on pi-runtime with a system prompt, a skill for an orders API and an
 // entry that asks for the user's token, whose HTTP rows declare that API and the
 // model's provider alone. A scripted model on an origin of its own makes the
-// calls a model would. Usage: node demos/pi/test/frontend-browser.mjs
+// calls a model would. Usage: [DOLLY_BROWSER=firefox] node demos/pi/test/frontend-browser.mjs
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
-import { browsers } from "../../browsers.mjs";
 import { delay, demoTest } from "../../browser.mjs";
 import { siteReference } from "../../../page/static-asset.mjs";
 import catalog from "../../../dist/dolly-images.json" with { type: "json" };
@@ -101,7 +100,7 @@ secretenv ORDERS_TOKEN 'Orders token (not shown): ' secretenv SHOP_LLM_KEY 'Mode
 /bin/foreground -i /bin/slop`),
   "ENTRY /bin/foreground -i /bin/slop /etc/agent/start.slop", ""].join("\n");
 
-for (const browser of browsers) await demoTest("pi frontend", { image: "pi-runtime", timeout: 300_000, browser }, async ({ server, open }) => {
+await demoTest("pi frontend", { image: "pi-runtime", timeout: 300_000, browser: process.env.DOLLY_BROWSER }, async ({ server, open }) => {
   pageOrigin = server.origin;
   const { page, input, text, run, prompt, waitText } = await open({ path: "/custom/rebuild/", prompt: /Orders token \(not shown\):/,
     setup: page => page.addInitScript(recipe => sessionStorage.setItem("dolly-custom-source", recipe), recipe) });

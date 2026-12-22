@@ -107,7 +107,7 @@ const timed = async (run, command) => { const started = performance.now(); await
 // packages@0 hands over without an HTTP rule, an install is the INSTALL row
 // executed by the engine, served by packages@0, recorded, and kept by a saved session.
 try {
-await browserTest("amy", { image: "default", timeout: 300_000, server: { fixtures, handle } }, async ({ server, open }) => {
+await browserTest("amy", { image: "default", browsers: ["chromium"], timeout: 300_000, server: { fixtures, handle } }, async ({ server, open }) => {
   const policy = { rules: [
     { origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] },
     { origin: server.origin, pathPrefix: "/mirror/", methods: ["GET"] }] };
@@ -144,7 +144,8 @@ await browserTest("amy", { image: "default", timeout: 300_000, server: { fixture
   // zig installs cc, which the other installs too.
   console.log(`amy install zig: ${await timed(run, "amy install zig > /tmp/amy-zig & z=$!; amy install cc > /dev/null & c=$!; " +
     "amy list > /tmp/amy-listed && wait $z && wait $c && grep -q '^zig ' /tmp/amy-listed")} ms`);
-  await run("test -x /usr/bin/zig");
+  await run("test -x /usr/bin/zig && ! amy files zig | grep -q ' /bin/cc$' && amy files cc | grep -q ' /bin/cc$'");
+  await run("echo 'int main(void) { return 42; }' > /tmp/amy-cc.c && cc /tmp/amy-cc.c -o /tmp/amy-cc; /tmp/amy-cc; test $? = 42");
   // The install says what it added and keeps the list: no index or service is needed to read it.
   await run("grep -q '^amy: zig installed: [1-9][0-9]* files, [1-9][0-9]* bytes, commands:.* zig' /tmp/amy-zig");
   await run("test \"$(amy files zig | wc -l)\" -eq \"$(sed -n 's/^amy: zig installed: \\([0-9]*\\) files.*/\\1/p' /tmp/amy-zig)\"");
@@ -285,11 +286,11 @@ await browserTest("amy another directory", { image: "default", server: { handle 
 
 // The core's packages in default sessions (test/cases/amy-*.json); a demo's are
 // its own (its test/amy-cases.json, and packages.test.mjs of the demos).
-await browserTest("amy programs", { image: programCases.image, timeout: 900_000 }, ({ open }) =>
+await browserTest("amy programs", { image: programCases.image, browsers: ["chromium"], timeout: 900_000 }, ({ open }) =>
   eachSession(open, programCases));
 // vi at the terminal, as typed (typing in amy-sessions.mjs).
 const vi = ["vi /tmp/amy-vi", [[/^~$/m, "ione\ntwo\x1b:wq\n"]], "test \"$(tr '\\n' ' ' < /tmp/amy-vi)\" = 'one two '"];
-await browserTest("amy tools", { image: toolCases.image, timeout: 900_000 }, ({ open }) =>
+await browserTest("amy tools", { image: toolCases.image, browsers: ["chromium"], timeout: 900_000 }, ({ open }) =>
   eachSession(open, toolCases, { vi: typing(vi) }));
 
 // Every package of the core is installed into default and used: by a case of
@@ -323,23 +324,9 @@ const used = new Set([...preinstalled, ...[programCases, toolCases].flatMap(({ s
   ...Object.keys(elsewhere)]);
 assert.deepEqual(corePackages.filter(name => !used.has(name)), [], "packages of the core that no test installs and uses");
 
-// The compiler is a package: default has none until amy installs it.
-await browserTest("amy cc", { image: "default", timeout: 300_000 }, async ({ open }) => {
-  const run = check(await open());
-  await run("! cc --version 2> /dev/null");
-  console.log(`amy install cc: ${await timed(run, "amy install cc")} ms`);
-  await run("echo 'int main(void) { return 42; }' > /tmp/amy-cc.c && cc /tmp/amy-cc.c -o /tmp/amy-cc; /tmp/amy-cc; test $? = 42");
-  // zig names cc and holds none of it. The session has cc: it is not installed
-  // again, so a file of it changed since stays; each package lists its own files.
-  await run("echo changed > /usr/share/man/cat1/cc.1");
-  console.log(`amy install zig beside cc: ${await timed(run, "amy install zig")} ms`);
-  await run("test \"$(cat /usr/share/man/cat1/cc.1)\" = changed && amy files zig | grep -q ' /usr/bin/zig$' && " +
-    "! amy files zig | grep -q ' /bin/cc$' && amy files cc | grep -q ' /bin/cc$'");
-});
-
 // An image built from an uploaded recipe names its root FILE:/path in its
 // record, and amy installs into it.
-await browserTest("amy in an uploaded recipe's image", { image: "default", timeout: 300_000 }, async ({ open }) => {
+await browserTest("amy in an uploaded recipe's image", { image: "default", browsers: ["chromium"], timeout: 300_000 }, async ({ open }) => {
   const run = check(await open(await composed(["runtime", "display", "input", "packages", "nena"],
     ["core", "posix", "amy"])));
   await run("amy install less && amy files less | grep -q ' /usr/bin/less$'");
@@ -347,7 +334,7 @@ await browserTest("amy in an uploaded recipe's image", { image: "default", timeo
 
 // An image that does not declare a package's host module refuses it, naming
 // the module and an image that can enable it, before any file changes.
-await browserTest("amy refusal", { image: "system" }, async ({ open }) => {
+await browserTest("amy refusal", { image: "system", browsers: ["chromium"] }, async ({ open }) => {
   const system = await open();
   const refuse = async command => assert.equal(await system.submit(command), 0, `${command}\n${await system.text()}`);
   await put(system.submit, artifact, await readFile(fixtures["loads.snapshot"]));
@@ -364,7 +351,7 @@ await browserTest("amy refusal", { image: "system" }, async ({ open }) => {
 // skips the used row, whose snapshot has gone, and records it. The engine's
 // sources, the snapshots, the recipe and the rows the page would give the
 // engine are written by the shell.
-await browserTest("USE", { image: "system" }, async ({ open }) => {
+await browserTest("USE", { image: "system", browsers: ["chromium"] }, async ({ open }) => {
   const system = await open();
   const run = check(system);
   for (const [name, path] of Object.entries({ "dollyfile.c": "programs/dollyfile.c", "sha256.h": "programs/sha256.h", "fs-record.h": "kernel/fs-record.h" }))

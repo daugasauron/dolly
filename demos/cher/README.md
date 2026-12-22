@@ -12,11 +12,11 @@ manage windows:
 
 A window drawn on the GPU names its buffer, its surface (`surface HANDLE`, gpu@0's IMPORT): `cher` and
 `phone-shell` import it and compose from it, `solo` presents it, and its pixels never leave the GPU
-([`test/surface-browser.mjs`](test/surface-browser.mjs)).
+([`test/cher-gpu-browser.mjs`](test/cher-gpu-browser.mjs)).
 
 A window whose cursor is `captured` (SDL's relative mode: a game's aim) asks for the pointer: while
 it is focused, `cher` and `solo` hold the page's pointer and give the window its moves as MOTION
-records ([`test/capture-browser.mjs`](test/capture-browser.mjs)).
+records ([`test/cher-browser.mjs`](test/cher-browser.mjs)).
 
 The phone's home screen ([`launcher.c`](launcher.c)) is a program, a window the shell is told of by
 its title (`phone-shell -home launcher`). A session's script starts the manager and the programs,

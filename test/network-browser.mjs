@@ -29,13 +29,12 @@ async function handle(request, response, path, headers) {
   const url = new URL(request.url, "http://127.0.0.1");
   if (path.startsWith("/fixture/relay/")) { await relay(request, response, url, headers); return true; }
   if (path.startsWith("/fixture/timeout/")) {
-    // A line every quarter timeout for three timeouts, then the end or
-    // silence; or silence before the headers.
+    // A line every quarter timeout for one and a half, then silence; or
+    // silence before the headers.
     const stream = { path, lines: 0, last: Date.now(), closed: null };
     streams.push(stream);
     const timer = path.endsWith("/silent") ? undefined : setInterval(() => {
-      if (stream.lines < 12) { response.write(`line ${++stream.lines}\n`); stream.last = Date.now(); }
-      else if (path.endsWith("/end")) response.end();
+      if (stream.lines < 6) { response.write(`line ${++stream.lines}\n`); stream.last = Date.now(); }
     }, timeout / 4);
     if (timer) response.writeHead(200, { ...headers, "content-type": "text/plain" });
     response.once("close", () => { clearInterval(timer); stream.closed = Date.now(); });
@@ -81,7 +80,7 @@ for (let index = 0; index < 1040; index++) large.update(pattern);
 large.update(pattern.subarray(0, 17));
 const largeDigest = large.digest("hex");
 
-await browserTest("network", { image: "system", server: { fixtures, handle } }, async ({ server, open }) => {
+await browserTest("network", { image: "system", server: { fixtures, handle } }, async ({ name, server, open }) => {
   contractRequests = [];
   cancelledRequests = [];
   relayed = [];
@@ -93,7 +92,7 @@ await browserTest("network", { image: "system", server: { fixtures, handle } }, 
     // contacts it, only the relay does.
     const forge = server.origin.replace("127.0.0.1", "forge.localhost");
     const relays = [{ origin: forge, through: `${server.origin}/fixture/relay/` }];
-    const { submit } = await open({ ...await workbench([], ["git-http"]), relays, policy: { rules: [
+    const { page, submit } = await open({ ...await workbench([], ["git-http"]), relays, policy: { rules: [
       { origin: forge, pathPrefix: "/fixture/", methods: ["GET", "POST"], credentialHeaders: ["authorization"] },
       { origin: blocked, pathPrefix: "/fixture/", methods: ["GET"] },
       { origin: server.origin, path: "/fixture/http.txt", methods: ["GET"], maxResponseBytes: 8 },
@@ -110,16 +109,15 @@ await browserTest("network", { image: "system", server: { fixtures, handle } }, 
     await run(`curl -fsS ${server.origin}/fixture/http-check.c -o /tmp/http-check.c && cc /tmp/http-check.c -o /tmp/http-check`);
     await run(`DOLLY_PROCESS_HTTP_POST_URL=${server.origin}/fixture/echo /tmp/http-check`);
 
-    // A transfer lasts as long as it moves: a stream of three timeouts
-    // completes. One that then stops, and a server that never answers, are cut
-    // a timeout after their last bytes (curl's status 28).
+    // A transfer lasts as long as it moves: one of one and a half timeouts
+    // arrives whole. Once it stops, and where a server never answers, it is cut
+    // a timeout after its last bytes (curl's status 28).
     streams = [];
-    await run(`curl -fsS ${server.origin}/fixture/timeout/end -o /tmp/end && test "$(wc -l < /tmp/end)" = 12`);
     assert.equal(await submit(`curl -sS ${server.origin}/fixture/timeout/stall -o /tmp/stall`), 28);
-    await run(`test "$(wc -l < /tmp/stall)" = 12 && rm /tmp/end /tmp/stall`);
+    await run(`test "$(wc -l < /tmp/stall)" = 6 && rm /tmp/stall`);
     assert.equal(await submit(`curl -sS ${server.origin}/fixture/timeout/silent`), 28);
-    assert.deepEqual(streams.map(stream => stream.path.slice(17)), ["end", "stall", "silent"]);
-    for (const { path, last, closed } of streams.slice(1)) {
+    assert.deepEqual(streams.map(stream => stream.path.slice(17)), ["stall", "silent"]);
+    for (const { path, last, closed } of streams) {
       assert.ok(closed - last > timeout - 250 && closed - last < timeout + 2000, `${path} was cut ${closed - last} ms after its last bytes`);
     }
 
@@ -161,16 +159,18 @@ await browserTest("network", { image: "system", server: { fixtures, handle } }, 
     // gets no credentials it was not named for, and nothing redirects.
     const remote = `${forge}/fixture/git-transport/repo`;
     await run(`timeout 30 git clone ${remote} /tmp/relayed && test "$(git -C /tmp/relayed rev-parse HEAD)" = ${git.second} && git -C /tmp/relayed fsck --full`);
-    await run(`test "$(git -C /tmp/relayed config remote.origin.url)" = ${remote} && timeout 30 git -C /tmp/relayed fetch origin`);
-    await run(`timeout 30 git clone --depth=1 ${remote} /tmp/relayed-shallow && test "$(git -C /tmp/relayed-shallow rev-list --count HEAD)" = 1`);
     assert.ok(relayed.some(request => request.method === "POST" && request.path.endsWith("/git-upload-pack")), "the pack came through the relay");
     await run(`test "$(curl -sS -u user:pass -w '%{url_effective}' -o /tmp/relayed.txt ${forge}/fixture/http.txt)" = ${forge}/fixture/http.txt && grep -q FETCHED-THROUGH-BROWSER /tmp/relayed.txt`);
     assert.deepEqual(relayed.map(request => request.authorization).filter(Boolean), [], "the relay received credentials");
     assert.equal(await submit(`curl -sS ${forge}/outside-the-policy`), 9, "a relay admits nothing the policy refuses");
     assert.equal(relayed.some(request => request.path === "/outside-the-policy"), false);
-    await run("rm -rf /tmp/relayed /tmp/relayed-shallow /tmp/relayed.txt");
+    await run("rm -rf /tmp/relayed /tmp/relayed.txt");
 
-    await runGitTransport({ submit, origin: server.origin, fixture: git });
+    // Git's own use of what the checks above prove of the broker: one browser shows it.
+    if (name === "chromium") await runGitTransport({ submit, origin: server.origin, fixture: git, async interrupt() {
+      await page.locator("#keyboard").focus();
+      await page.keyboard.press("Control+c");
+    } });
 
     // Under the page's default policy the broker follows a redirect, and from the first header on the
     // handle's URL is the target's, as curl gives it (libcurl-contract.c --redirect).

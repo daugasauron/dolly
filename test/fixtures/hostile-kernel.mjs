@@ -2,8 +2,8 @@
 // (arch-03 plan, step 6): hostile-kernel-browser.mjs serves the runtime Worker with its kernel
 // passed through dollyHostileKernel(exports, imports, memory). It changes nothing until the test
 // posts { surface, listeners, marker, seed, seconds } on the BroadcastChannel
-// "dolly-hostile-kernel"; then, for those seconds, it attacks that one surface as the kernel
-// could, and posts { done: surface } when through:
+// "dolly-hostile-kernel"; then, for those seconds, it attacks that surface, or each of several with
+// spaces between, as the kernel could, and posts { done: surface } when through:
 // - "mailbox:NAME": NAME, an export that gives a mailbox's address, has hostile bytes written over
 //   its mailbox every 20 ms (the listeners' URLs, the marker, markup, words at and past memory's
 //   end, random bytes);
@@ -63,7 +63,7 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
     }
     return bytes;
   }
-  const attacks = surface => attack?.surface === "all" || attack?.surface === surface;
+  const attacks = surface => attack?.surface === "all" || Boolean(attack?.surface.split(" ").includes(surface));
   const mailboxes = Object.keys(exports).filter(name => /_address$/.test(name) && types.exports[name]?.params.length === 0);
 
   // Well-formed hostile records: each provider's request in the form it parses (the modules'

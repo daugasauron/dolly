@@ -10,7 +10,8 @@ assert.ok(["auto","uncompressed"].includes(compression));
 const server=await startBrowserServer(new URL('..',import.meta.url).pathname,'system',
   {sourceOverrides:new Map(compression==='uncompressed'?[await gpuAdapterMocks('gpu-no-bc.mjs')]:[]),
    fixtures:{'gpu-render.c':'test/fixtures/gpu-render.c','gpu-offscreen.c':'test/fixtures/gpu-offscreen.c',
-     'gpu-import.c':'test/fixtures/gpu-import.c'}});
+     'gpu-import.c':'test/fixtures/gpu-import.c','gpu-explicit.c':'test/fixtures/gpu-explicit.c',
+     'gpu-present.c':'test/fixtures/gpu-present.c'}});
 let browser,deadline;
 try {
   browser=browserName==='firefox'
@@ -59,6 +60,11 @@ try {
   assert.equal(await submit('cc /tmp/gpu-offscreen.c -ldolly-gpu -o /tmp/gpu-offscreen && /tmp/gpu-offscreen'),0,
     await page.evaluate(()=>__dolly.visibleTerminalText()));
   assert.match(await page.evaluate(()=>__dolly.visibleTerminalText()),/GPU offscreen surface PASS/);
+  // The explicit records (gpu-explicit.c).
+  assert.equal(await submit(`curl -fsS ${server.origin}/fixture/gpu-explicit.c -o /tmp/gpu-explicit.c`),0);
+  assert.equal(await submit('cc /tmp/gpu-explicit.c -ldolly-gpu -o /tmp/gpu-explicit && /tmp/gpu-explicit'),0,
+    await page.evaluate(()=>__dolly.visibleTerminalText()));
+  assert.match(await page.evaluate(()=>__dolly.visibleTerminalText()),/GPU explicit records PASS/);
   // A buffer one process imports from another (IMPORT, gpu-import.c): read back, a forged and a
   // stale handle refused, 64 imports a scope; its bytes the page's until the last holder ends.
   // (A handle of a lost device: below, with the device lost.)
@@ -75,6 +81,38 @@ try {
   assert.match(await terminal(),/GPU import PASS[\s\S]*GPU import stale PASS/);
   assert.equal(await submit('/tmp/gpu-offscreen'),0);
   assert.equal(await allocated(),before,'the imported buffer\'s bytes were not returned');
+  // While the page does not display the canvas (as an embedding may hide Dolly's element) no frame of
+  // a presenting program goes to it, as Firefox's parent process keeps every frame presented to a
+  // canvas its compositor does not show (300 MB a second), and the program's frames go on. Displayed
+  // again, the canvas is presented frames again.
+  assert.equal(await submit(`curl -fsS ${server.origin}/fixture/gpu-present.c -o /tmp/gpu-present.c`),0);
+  assert.equal(await submit('cc -O2 /tmp/gpu-present.c -ldolly-gpu -o /tmp/gpu-present'),0);
+  const presents=()=>page.evaluate(()=>__dolly.gpu.stats.presents);
+  const presenting=async from=>page.waitForFunction(from=>__dolly.gpu.stats.presents>from+30,from,{timeout:20_000});
+  let presentedFrom=await presents();
+  await page.evaluate(()=>{globalThis.gpuPresentStatus=null;void __dolly.submit('/tmp/gpu-present').then(status=>{globalThis.gpuPresentStatus=status;});});
+  await presenting(presentedFrom);
+  // Each way of hiding: the style given to the canvas, or to its box.
+  for(const [which,style] of [['canvas',{display:'none'}],['canvas',{visibility:'hidden'}],['canvas',{opacity:'0'}],
+    ['box',{width:'0px',height:'0px'}]]) {
+    const restyle=hidden=>page.evaluate(([which,style,hidden])=>{
+      const canvas=document.querySelector('#gpu-display');
+      for(const [property,value] of Object.entries(style)) (which==='box'?canvas.parentElement:canvas).style[property]=hidden?value:'';
+    },[which,style,hidden]);
+    await restyle(true);
+    // 30 frames in a row with no present: the Worker has stopped presenting to the hidden canvas.
+    await page.waitForFunction(()=>{
+      const {frames,presents}=__dolly.gpu.stats;
+      if(presents!==globalThis.lastPresents)Object.assign(globalThis,{lastPresents:presents,framesThen:frames});
+      return frames-globalThis.framesThen>=30;
+    },null,{timeout:20_000}).catch(()=>assert.fail(`${which} ${JSON.stringify(style)}: presents went on`));
+    presentedFrom=await presents();
+    await restyle(false);
+    await presenting(presentedFrom);
+  }
+  await page.keyboard.press('Control+c');
+  await page.waitForFunction(()=>globalThis.gpuPresentStatus!==null);
+  assert.equal(await page.evaluate(()=>globalThis.gpuPresentStatus),130);
   // Shown (SHOW), it covers the display's box exactly, through a resize; interrupted while shown,
   // the page shows the display again.
   await page.evaluate(()=>{globalThis.gpuShowStatus=null;void __dolly.submit('/tmp/gpu-offscreen --hold').then(status=>{globalThis.gpuShowStatus=status;});});

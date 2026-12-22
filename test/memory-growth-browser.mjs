@@ -6,7 +6,7 @@ import { browserTest, workbench } from "./browser.mjs";
 
 const fixtures = { "fs-growth.c": "test/fixtures/fs-growth.c" };
 await browserTest("memory-growth", { image: "system", server: { fixtures }, timeout: 300_000,
-  launch: { chromium: ["--js-flags=--max-old-space-size=1024"] } }, async ({ server, open }) => {
+  browsers: ["chromium"], launch: { chromium: ["--js-flags=--max-old-space-size=1024"] } }, async ({ server, open }) => {
   const { submit } = await open({ ...await workbench(), policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   const run = async command => assert.equal(await submit(command), 0, command);
   const timed = async command => { const started = performance.now(); await run(command); return performance.now() - started; };

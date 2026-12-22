@@ -35,7 +35,7 @@ await browserTest("session unsaved", { image: "system", timeout: 240_000 }, asyn
 
   // After a save nothing is unsaved, and a program that only reads leaves it so
   // (a line typed at the shell goes into its history, a file).
-  assert.equal(await submit("echo 'sleep 8; cat /etc/dolly/image' > /tmp/read.sh; slop /tmp/read.sh &"), 0);
+  assert.equal(await submit("echo 'sleep 3; cat /etc/dolly/image' > /tmp/read.sh; slop /tmp/read.sh &"), 0);
   assert.equal(await page.evaluate(name => __dolly.saveSession(name), name), name);
   await settles(page, false, "the page asks after a save");
   await page.evaluate(async () => {

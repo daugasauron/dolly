@@ -29,7 +29,7 @@ there is none, `solo` makes it the page. Its plan is `tasks/20261215-132930-mojo
 - `terminal`: the terminal as the page, under solo.
 
 Tests:
-- [`test/terminal-browser.mjs`](test/terminal-browser.mjs): the terminal built in a session, under
+- [`test/terminal-browser.mjs`](test/terminal-browser.mjs): the terminal in a session, under
   solo on the CPU path; the prompt drawn, the page's keys reaching the shell, a row selected and
   copied, then pasted into a command, `exit` ending it.
 - Natively, with libghostty-vt built from the pinned ghostty (`zig build -Demit-lib-vt`):

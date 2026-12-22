@@ -1,11 +1,10 @@
 // The quickjs, janis and typescript packages in a session that installs the
 // last: upstream's qjs, Janis's commands, files, processes and HTTP, UTF-8
 // streams, and tsc.
-// Usage: node demos/javascript/test/javascript-browser.mjs
+// Usage: [DOLLY_BROWSER=firefox] node demos/javascript/test/javascript-browser.mjs
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, installProbe } from "../../browser.mjs";
 import { bundled, bundleWithNode, rollup } from "./fixtures/rollup-bundle.mjs";
 import { observe } from "./fixtures/node-oracle.mjs";
@@ -69,7 +68,7 @@ const overlapping = new Map();
 const fixtures = Object.fromEntries(["janis-files.mjs", "janis-process.mjs", "janis-terminal.mjs", "node-oracle.mjs", "utf8-browser.mjs", "utf8-cases.mjs", "utf8-writer.c"]
   .map(name => [name, `demos/javascript/test/fixtures/${name}`]));
 const bundleFixtures = { "rollup.tar": bundle.tree, ...Object.fromEntries(bundle.files.map(path => [path.split("/").at(-1), path])) };
-for (const browser of browsers) await demoTest("javascript", { image: "typescript", timeout: 600_000, browser, server: { handle, fixtures: { ...fixtures, ...bundleFixtures } } }, async ({ server, open }) => {
+await demoTest("javascript", { image: "typescript", timeout: 600_000, browser: process.env.DOLLY_BROWSER, server: { handle, fixtures: { ...fixtures, ...bundleFixtures } } }, async ({ server, open }) => {
   const { page, submit, run, start, waitText } = await open({ ...await installProbe("curl", "typescript"), policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET", "POST"] }] } });
   const scratch = "/tmp/dolly-javascript-test";
   await run(`mkdir ${scratch} && cd ${scratch} && for name in ${Object.keys(fixtures).join(" ")}; do curl -fsS ${server.origin}/fixture/$name -o $name || exit 1; done`);

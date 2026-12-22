@@ -103,7 +103,7 @@ It stays small: these are left out on purpose.
   of the `cyndi` command.
 - [`kernel.py`](kernel.py): the kernel and its protocol, described at its head.
 - Tests: [`test/kernel-check.py`](test/kernel-check.py) drives the kernel over its pipes;
-  [`test/cyndi-browser.mjs`](test/cyndi-browser.mjs) runs it and the app in Chrome and Firefox,
+  [`test/cyndi-browser.mjs`](test/cyndi-browser.mjs) runs it and the app,
   [`test/cyndi-console-browser.mjs`](test/cyndi-console-browser.mjs) the console in
   `cyndi-sales`, with Pi installed there as a user installs it.
 - Measurements and decisions: [task](../../tasks/20261205-033039-data-explorer/TASK.md).

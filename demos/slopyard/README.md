@@ -56,5 +56,6 @@ Open `/slopyard/`; build with `npm run image -- slopyard`. Slopyard needs
 - Winch cables do not collide with terrain.
 - Walking after rescue and repeated combat rounds are incomplete.
 
-Test: `node demos/slopyard/test/slopyard-browser.mjs` with `DISPLAY` set; it needs a GPU
-window, so `npm run test:demos` skips it ([`test/`](test/)).
+Test: `node demos/slopyard/test/slopyard-browser.mjs` with `DISPLAY` set plays the game in a GPU
+window; `npm run test:demos -- slopyard` checks its world and its packages without one
+([`test/`](test/)).

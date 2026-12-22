@@ -58,10 +58,9 @@ What does not work, and how it says so:
 - The compiler runs on one thread (LLVM is built without threads, as Dolly's
   other LLVMs are), and it sends no telemetry and no crash reports.
 
-Test: `npm run test:demos -- mojo` ([`test/`](test/)) builds and runs ten
-programs in the image, seven of them with kernels on WebGPU; with a GPU
-window on `DISPLAY`, `node demos/mojo/test/mojo-browser.mjs` runs it in
-Chrome on the GPU and in the installed Firefox too. `test/amy-browser.mjs`
+Test: `npm run test:demos -- mojo` ([`test/`](test/)): `test/mojo-build-browser.mjs` builds and
+runs programs of the compiler and the standard library; with a GPU window on `DISPLAY`,
+`test/mojo-browser.mjs` runs kernels on WebGPU in Chrome and the installed Firefox. `test/amy-browser.mjs`
 installs `mojo` alone into `default`, where the command and `cc` are
 absent, and builds and runs a hello.
 
