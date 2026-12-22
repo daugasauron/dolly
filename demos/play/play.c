@@ -454,7 +454,7 @@ static void draw(void) {
     place(&x, &y, &across, &down);
     whitney_blit(window, x, y, across, down, image, 0);
   } else {
-    whitney_text(window, BAR_MARGIN, 48, title, TEXT, 24);
+    whitney_text(window, BAR_MARGIN, 60, title, TEXT, 16);
     const AVDictionaryEntry *name = av_dict_get(in.file->metadata, "title", NULL, 0);
     const AVDictionaryEntry *artist = av_dict_get(in.file->metadata, "artist", NULL, 0);
     char line[256];
