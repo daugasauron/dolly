@@ -39,7 +39,7 @@ Also fix/thread-start-waiter (1297fa161, Codex): each thread left a wait on its 
 and Pi GPUI start threads all day. The page's code only. In Firefox 155 80,000 threads start and join in
 one process with it (12.7 s, 9 workers, a clean exit); the unmodified comparison is still running.
 
-Pi GPUI, milestone 1 (22 December, about 13:45): built natively, its real first screen and a scripted
+Pi GPUI, milestone 1 (22 December, 13:32): built natively, its real first screen and a scripted
 conversation with pi 1.10 (a prompt, a bash call, a streamed answer with code and a table) drawn
 through whitney's own C ABI on its CPU path, with no change to whitney. A transcript's scroll 1.4 to 3 ms
 natively. The app type-checks for wasm64; its first build inside Dolly runs. The agent expects most of
