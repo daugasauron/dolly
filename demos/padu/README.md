@@ -6,3 +6,4 @@ Waku), built from its Rust sources inside Dolly.
 ## Images
 
 - `padu`: `padu`, a workspace for coding agents in a window, and its daemon, with Pi.
+- `padu-deps`: the crates Padu depends on, compiled: the stage `padu` is built from.

@@ -321,6 +321,35 @@ index 556be7e..e06403c 100644
      #[test]
      fn title_case_capitalizes_words_without_forcing_uppercase() {
          assert_eq!(to_title_case("suggested"), "Suggested");
+diff --git a/apps/desktop/src/app/onboarding.rs b/apps/desktop/src/app/onboarding.rs
+index f6fed95..80ebc4d 100644
+--- a/apps/desktop/src/app/onboarding.rs
++++ b/apps/desktop/src/app/onboarding.rs
+@@ -90,6 +90,24 @@ impl Padu {
+         self.onboarding.open(window, cx);
+     }
+ 
++    /// The closed tour, and the composer while there is no task, hold no place in the window: a key
++    /// sent there reaches no shortcut. Focus moves to what is there.
++    pub(super) fn keep_focus_on_screen(&mut self, window: &mut Window, cx: &mut Context<Self>) {
++        let composer = self.composer_focus(cx);
++        let task_open = self.selected_session().is_some();
++        let lost = window.focused(cx).is_none_or(|focus| {
++            focus == self.onboarding.focus || (!task_open && focus == composer)
++        });
++        if lost && !self.onboarding.open && !self.command_palette.is_open() {
++            let target = if task_open {
++                composer
++            } else {
++                self.onboarding_add_project_focus.clone()
++            };
++            window.defer(cx, move |window, cx| window.focus(&target, cx));
++        }
++    }
++
+     pub fn dismiss_onboarding(&mut self, cx: &mut Context<Self>) {
+         self.state.has_completed_onboarding = true;
+         self.save();
 diff --git a/apps/desktop/src/app/project_actions.rs b/apps/desktop/src/app/project_actions.rs
 index ff00ddb..2ed6169 100644
 --- a/apps/desktop/src/app/project_actions.rs
@@ -349,6 +378,19 @@ index ff00ddb..2ed6169 100644
      }
  
      pub fn run_project_script(&mut self, script: &ProjectScript, cx: &mut Context<Self>) {
+diff --git a/apps/desktop/src/app/render.rs b/apps/desktop/src/app/render.rs
+index 331ffad..58b4d4c 100644
+--- a/apps/desktop/src/app/render.rs
++++ b/apps/desktop/src/app/render.rs
+@@ -406,6 +406,8 @@ impl Render for Padu {
+         // settings covers them and while the window isn't drawing at all.
+         self.schedule_time_label_wake(cx);
+ 
++        self.keep_focus_on_screen(window, cx);
++
+         let theme = Theme::current(cx);
+         let notes_page = self.workspace_page == WorkspacePage::Notes;
+         let board_page = self.workspace_page == WorkspacePage::Board;
 diff --git a/apps/desktop/src/app/right_panel/diff.rs b/apps/desktop/src/app/right_panel/diff.rs
 index 5a9098b..8040bef 100644
 --- a/apps/desktop/src/app/right_panel/diff.rs
@@ -993,9 +1035,54 @@ index de4bee6..8b2c6db 100644
      }
      let command = command
 diff --git a/crates/padu-core/src/persistence.rs b/crates/padu-core/src/persistence.rs
-index c960236..8362f80 100644
+index c960236..f8362be 100644
 --- a/crates/padu-core/src/persistence.rs
 +++ b/crates/padu-core/src/persistence.rs
+@@ -72,7 +72,7 @@ fn default_analytics_enabled() -> bool {
+ }
+ 
+ fn default_provider() -> ProviderKind {
+-    ProviderKind::Codex
++    ProviderKind::Pi
+ }
+ 
+ fn default_sidebar_width() -> f32 {
+@@ -206,7 +206,7 @@ impl Default for AppSettings {
+             analytics_enabled: default_analytics_enabled(),
+             favorite_models: Vec::new(),
+             theme: ThemePreference::System,
+-            color_scheme: None,
++            color_scheme: Some("amber".to_owned()),
+             language: AppLanguage::default(),
+         }
+     }
+@@ -339,7 +339,7 @@ impl PersistedState {
+             sessions: Vec::new(),
+             selected_project: None,
+             selected_session: None,
+-            last_provider: ProviderKind::Codex,
++            last_provider: ProviderKind::Pi,
+             last_model: None,
+             last_reasoning_effort: None,
+             last_service_tier: None,
+@@ -347,7 +347,7 @@ impl PersistedState {
+             remembered_model_traits: Vec::new(),
+             favorite_models: Vec::new(),
+             theme: ThemePreference::System,
+-            color_scheme: None,
++            color_scheme: Some("amber".to_owned()),
+             language: AppLanguage::default(),
+             sidebar_visible: true,
+             right_panel_visible: false,
+@@ -364,7 +364,7 @@ impl PersistedState {
+ 
+     pub fn fresh(cwd: PathBuf) -> Self {
+         let project = Project::from_path(cwd);
+-        let session = AgentSession::new(project.id, ProviderKind::Codex);
++        let session = AgentSession::new(project.id, ProviderKind::Pi);
+         Self {
+             selected_project: Some(project.id),
+             selected_session: Some(session.id),
 @@ -1365,8 +1365,15 @@ impl StateStore {
              fs::create_dir_all(parent)?;
          }
