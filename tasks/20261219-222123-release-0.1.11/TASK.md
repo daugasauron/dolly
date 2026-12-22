@@ -456,6 +456,7 @@ Before the round with the Pi apps and the workspace (22 December), the coordinat
   passes on the candidate of ca6ac9516 (seal d633db86). It adds to the checklist and replaces none of it.
 - round/22 (work/stability, 22 December 17:00): main with tests/lean, feature/workspace, fix/gpu-note and
   feature/padu merged without a conflict, the site's and npm's lists, cher's programs and the landing's first
-  screen with Pi GPUI and Padu. Later commits of the agents' branches are merged again before the round. The round
-  must not run in work/night-1201 before the published-as-is candidate (its build/pages-v0.1.11 and
-  build/npm-v0.1.11, which publish.sh reads) is kept elsewhere.
+  screen with Pi GPUI and Padu. Later commits of the agents' branches are merged again before the round.
+- 17:05: the candidate that is ready as it is (ca6ac9516, seal d633db86) moved whole to work/rc0111/checkout, a checkout
+  of its commit with build/pages-v0.1.11, build/npm-v0.1.11 and the four seeds; publish.sh works there and the
+  npm server (4873) serves from there. work/night-1201 is free for round/22.
