@@ -13,7 +13,7 @@ const rows = Object.keys(services).map(name => ({ origin: corp.origin, pathPrefi
 try {
   await demoTest("company services", { image: "default", browser: process.env.DOLLY_BROWSER }, async ({ server, open }) => {
     const { run, text } = await open({ policy: { rules: [...rows, { origin: server.origin, pathPrefix: "/", methods: ["GET", "HEAD"] }] } });
-    await run("amy install jq");
+    await run("amy install curl jq");
     await run("mkdir -p ~/.config/services ~/.pi/agent/skills/services /tmp/work");
     await run(writeCommand("~/.pi/agent/skills/services/ask", await readFile(join(skills, "services/ask"), "utf8")));
     await run(writeCommand("/usr/bin/ask", '#!/bin/slop\nexec /bin/slop /home/dolly/.pi/agent/skills/services/ask "$@"\n'));
