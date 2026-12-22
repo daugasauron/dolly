@@ -29,7 +29,26 @@
 - Other requests, each by `curl` through the page's policy: usage meters of Claude, ChatGPT and OpenCode
   where their credentials exist, and model prices from raw.githubusercontent.com (LiteLLM).
 - Padu is GPL-3.0-only, its fonts OFL and MIT, file icons MIT (Material Icon Theme); crates permissive or
-  MPL-2.0. Nothing forbids shipping. The provider logos (Claude, OpenAI and others) are their owners' trademarks.
+  MPL-2.0. What it links of Dolly's is compatible: whitney (MIT), Mojo's runtime (Apache-2.0 WITH
+  LLVM-exception, by demos/mojo/upstreams.json).
+
+## The source GPL-3.0 asks for with the binary
+- Upstream: https://github.com/wisnuwiry/padu, commit fbe97a38e0a1fea8a9a386bda5f969f1f0bc6d02, its archive
+  pinned by SHA-256 in demos/padu/config/sources.json.
+- Dolly's changes: demos/padu/config/padu.patch, demos/padu/config/patches/*.patch, demos/padu/platform and
+  demos/gpui/gpui-whitney; the staging, prepare-padu-sources.py; the build, Dollyfile-padu(-deps).
+- Served beside the package, already patched: /dist/static/padu/padu.tar.gz (Padu, platform, gpui-whitney) and
+  deps-00.part to deps-02.part (every crate, joined in order into one .tar.gz). Every page and npm package
+  that carries `padu` must carry or name these four files: packaging takes them from the catalog's closure,
+  where they are `padu-deps`'s and `padu`'s SOURCE rows. To check once the image lists have `padu`.
+- The package has LICENSE, NOTICE.md and the fonts' licences in /usr/share/licenses/padu, and the lock in
+  /usr/share/dolly/builds/padu.lock. docs/licences.md's GPL-3.0 row should name Padu (the coordinator's line).
+
+## Logos in the package
+Compiled into /usr/bin/padu from upstream's assets/icons, unchanged; marks of their owners, which the
+GPL does not license. Upstream's NOTICE.md says nothing of them. Shown for an agent offered or in Settings:
+provider-agy, -amp, -claude, -command-code, -cursor, -deepseek, -fx, -grok, -kimi, -ohmypi, -openai (Codex),
+-opencode, -pi, -qoder (.svg each), and github.svg. As a file: Padu's own, padu.svg, the package's icon.
 
 ## Measured
 - padu-daemon and padu-provider-test in Dolly: 465 s, 38 MB snapshot, 7.2 GB peak of Node and Chrome.
@@ -45,7 +64,7 @@
   Daemon pages (hidden here on purpose), and one that needs a newer Git than this machine's.
 
 ## For the coordinator to add
-- amy-categories: `padu` beside `pi`; config/npm-images.txt and config/domain-pages-images.txt: `padu`; the
+- amy-categories: `padu | Padu` under Agents (opened by its desktop entry), icon apps/web/public/padu.svg; config/npm-images.txt and config/domain-pages-images.txt: `padu`; the
   landing's tile: `padu`. `padu-deps` is a build stage and ships nowhere.
 - demos/run-browser-tests.mjs: `padu/test/padu-browser.mjs`, with a GPU window, as cher's.
 - The tile's icon is upstream's, /usr/share/icons/hicolor/scalable/apps/padu.svg in the package.
