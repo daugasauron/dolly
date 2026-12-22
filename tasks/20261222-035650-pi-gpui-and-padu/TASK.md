@@ -107,3 +107,9 @@ Padu's shipping build (76.4 MB), 22 December: opens from amy-gui after a click o
 by the arrow keys, once each in Chrome and Firefox (CPU path), and closes with no process left; now a test,
 padu-launch-browser.mjs. The runs of ten are on. amy-gui's categories do not list Padu or Pi GPUI: the X desktop
 shares them, and there neither has cher. Both are in amy-gui's list of every package, on the landing and in cher.
+
+Padu's build of feature/padu 742a6c247 passed its window test 10 of 10 in Chrome and in Firefox on the CPU path and once each
+on the GPU path, and is not to ship: in its own terminal Ctrl+U, Ctrl+L and Ctrl+D act as Padu's shortcuts, and after
+Ctrl+L the keys go to the prompt, so that the next shell command was sent to the agent (found by its agent, 17:55).
+Being fixed in padu.patch: a focused terminal gets every key but the chord that closes it. The tens start over. The
+first start without an account leads to a sign-in in the terminal; a real account and key are not tried.
