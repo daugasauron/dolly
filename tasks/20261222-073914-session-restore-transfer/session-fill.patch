@@ -1,0 +1,98 @@
+--- a/host/snapshot/snapshot.mjs
++++ b/host/snapshot/snapshot.mjs
+@@ -95,14 +95,23 @@
+   async function stream({ kernel, memory, stage }, doing, failed) {
+     const address = Number(kernel.dolly_session_transfer_address());
+     const reader = save.stream().pipeThrough(new DecompressionStream("gzip")).getReader();
+-    let taken = 0, reported = performance.now();
++    // The filesystem grows a file's last block on each short write. Fill
++    // the transfer range so decompressor chunks don't dictate how much
++    // space the restored files keep.
++    let used = 0, taken = 0, reported = performance.now();
++    function flush() {
++      if (used && kernel.dolly_session_restore_write(BigInt(used), 0) !== 0) throw failed();
++      used = 0;
++    }
+     for (;;) {
+       const { done, value } = await reader.read();
+       if (done) break;
+-      for (let offset = 0; offset < value.length; offset += DOLLY_SESSION_TRANSFER_CAPACITY) {
+-        const piece = value.subarray(offset, offset + DOLLY_SESSION_TRANSFER_CAPACITY);
+-        new Uint8Array(memory.buffer, address, piece.length).set(piece);
+-        if (kernel.dolly_session_restore_write(BigInt(piece.length), 0) !== 0) throw failed();
++      for (let offset = 0; offset < value.length;) {
++        const count = Math.min(DOLLY_SESSION_TRANSFER_CAPACITY - used, value.length - offset);
++        new Uint8Array(memory.buffer, address + used, count).set(value.subarray(offset, offset + count));
++        used += count;
++        offset += count;
++        if (used === DOLLY_SESSION_TRANSFER_CAPACITY) flush();
+       }
+       taken += value.length;
+       if (performance.now() - reported >= 1000) {
+@@ -110,6 +119,7 @@
+         reported = performance.now();
+       }
+     }
++    flush();
+     if (kernel.dolly_session_restore_write(0n, 1) !== 0) throw failed();
+     save = undefined;
+   }
+--- /dev/null
++++ b/test/session-restore-chunks.test.mjs
+@@ -0,0 +1,56 @@
++import assert from "node:assert/strict";
++import test from "node:test";
++import { gzipSync } from "node:zlib";
++import { DOLLY_SESSION_TRANSFER_CAPACITY as capacity } from "../host/snapshot/abi.mjs";
++import { worker } from "../host/snapshot/snapshot.mjs";
++
++// The kernel's file allocator can keep the slack from growing a file in many
++// short writes. Transfer in whole ranges even if inflation returns small chunks.
++function replay(length, recover, refuse = -1) {
++  const data = Buffer.alloc(length);
++  for (let i = 0; i < length; ++i) data[i] = (i * 7 + (i >> 13)) & 255;
++  const save = new Blob([gzipSync(data)]);
++  const service = worker({ configuration: { save, recover } });
++  const memory = new WebAssembly.Memory({ initial: Math.ceil((capacity + 64) / 65536) });
++  const parts = [], calls = [];
++  const transfer = size => Buffer.from(new Uint8Array(memory.buffer, 64, Number(size)));
++  const kernel = {
++    dolly_session_transfer_address: () => 64n,
++    dolly_session_recover_begin(size) {
++      assert.equal(transfer(size).toString(), "/workspace/recovered-demo\0/home\0/workspace\0");
++      return 0;
++    },
++    dolly_session_restore_begin: () => 0,
++    dolly_session_restore_write(size, last) {
++      calls.push([Number(size), last]);
++      if (calls.length === refuse) return -1;
++      parts.push(transfer(size));
++      memory.grow(1);
++      return 0;
++    },
++  };
++  const context = { kernel, memory, image: "system", stage() {} };
++  return { data, calls, parts, run: () => recover ? service.imageRestored(context) : service.restoreFilesystem(context) };
++}
++
++test("session restore and recovery fill each transfer except the tail", async () => {
++  for (const recover of [undefined, "demo"]) {
++    for (const length of [13, capacity - 1, capacity, 2 * capacity, 2 * capacity + 19]) {
++      const { data, calls, parts, run } = replay(length, recover);
++      await run();
++      const expected = [];
++      for (let i = 0; i < length; i += capacity) expected.push([Math.min(capacity, length - i), 0]);
++      expected.push([0, 1]);
++      assert.deepEqual(calls, expected);
++      assert.deepEqual(Buffer.concat(parts), data);
++    }
++  }
++});
++
++test("a refused full transfer, tail or final marker fails the restore", async () => {
++  for (const refuse of [1, 2, 3]) {
++    const { calls, run } = replay(capacity + 3, undefined, refuse);
++    await assert.rejects(run, /filesystem restore failed/);
++    assert.equal(calls.length, refuse);
++  }
++});
