@@ -1,8 +1,9 @@
 // enya, cher's launcher (demos/enya), under solo: two desktop entries ("Mark Run", whose Exec has a %U
 // field code, and "Mark Walk") and a program on the PATH without one. "mrun" finds Mark Run by its
 // name's letters in order, Tab puts its command in the line and "hello" follows, Enter runs it with
-// that; "mark" finds both, the down arrow then Enter runs the second; the program without an entry is
-// not offered; Escape runs nothing.
+// that; "mark walk", an application's whole name, runs it, not a command "mark"; "mark" finds both,
+// the down arrow then Enter runs the second; the program without an entry is not offered; Escape runs
+// nothing.
 // In Chrome alone: how keys reach a window in either browser is cher's tests'.
 // Usage: node demos/enya/test/enya-browser.mjs
 import assert from "node:assert/strict";
@@ -35,6 +36,7 @@ await demoTest("enya", { image: "system" }, async ({ server, open }) => {
     return (await text()).match(/RAN (.*)/)?.[1].trim();
   };
   assert.equal(await launch(["mrun", "Tab", "hello", "Enter"]), "ran hello");
+  assert.equal(await launch(["mark walk", "Enter"]), "walked");
   assert.equal(await launch(["mark", "ArrowDown", "Enter"]), "walked");
   assert.equal(await launch(["hidden", "Enter"]), "nothing");
   assert.equal(await launch(["mark", "Escape"]), "nothing");

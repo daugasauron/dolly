@@ -26,4 +26,4 @@ FILE /usr/share/man/cat1/enya.1
     enya: cher's launcher, a window: typing finds the PATH's programs whose names hold its
     characters in order (any case), best first; the arrows or Control with n and p choose; Tab puts
     the name in the line for its arguments; Enter runs the program, or the line as typed where it
-    holds a space; Escape leaves.
+    holds a space and is not a program's whole name; Escape leaves.
