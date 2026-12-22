@@ -6,8 +6,7 @@
 # agent needs, such as HTTP GET https://pypi.org/simple/* (docs/http.md in @daugasauron/dolly).
 #
 # A model of your own takes this row, with your address, in place of all the providers', and the FILE of
-# models.json below. The address answers CORS for the site's origin and every header Pi's request carries
-# (authorization, content-type, x-stainless-*).
+# models.json below. The address answers CORS for the site's origin, authorization and content-type.
 # HTTP POST https://llm.example.com/v1/chat/completions authorization
 HTTP POST https://api.anthropic.com/v1/messages x-api-key anthropic-version anthropic-beta anthropic-dangerous-direct-browser-access
 HTTP POST https://api.openai.com/v1/responses authorization
