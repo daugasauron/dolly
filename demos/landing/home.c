@@ -75,6 +75,9 @@ static size_t fetch_length, links_length, fetch_scanned;
 
 static int narrow(void) { return (int)frame.width * 1000 < NARROW * (int)frame.scale; }
 static int px(int css) { return ui_px(&frame, css); }
+/* On a wide screen a tile is a row of its group's list, and the lists stand in columns, so that
+ * everything there is fits one screen; on a phone it is a box a finger finds. */
+static int row(const tile *app) { return !narrow() && !app->sentence[0]; }
 
 /* A field of a `|` separated line, copied without the blanks around it; the rest of the line. */
 static char *field(char *at, char *into, size_t room) {
@@ -249,12 +252,35 @@ static void status_of(const tile *app, char *text, size_t room, uint32_t *colour
 }
 
 /* A tile's icon, square. */
-static int icon_size(const tile *app) { return px(app->sentence[0] ? 64 : 36); }
+static int icon_size(const tile *app) { return px(app->sentence[0] ? (narrow() ? 64 : 56) : row(app) ? 22 : 36); }
+
+/* A row: its icon, its name, and at its right end what it is or is doing. */
+static void draw_row(const tile *app, int lit) {
+  const int x = app->x, y = app->y, right = x + app->width - px(6), icon = icon_size(app);
+  ui_fill(&frame, x, y, app->width, app->height, lit ? UI_RAISED : UI_BACKGROUND);
+  char status[160];
+  uint32_t colour;
+  status_of(app, status, sizeof(status), &colour);
+  if (app->link[0]) snprintf(status, sizeof(status), "↗");
+  if (app->icon.pixels != NULL) ui_icon_draw(&frame, x + px(6), y + (app->height - icon) / 2, &app->icon);
+  const int left = app->link[0] ? x + px(6) : x + px(6) + icon + px(8);
+  const int after = ui_text(&frame, left, y + px(4), px(15), app->name, app->state == ABSENT ? UI_QUIET : UI_ACCENT, right - left);
+  /* A long one (why it failed) begins after the name, cut at the row's end. */
+  const int room = right - after - px(8), width = ui_text_width(px(12), status);
+  if (room > 0) ui_text(&frame, width < room ? right - width : after + px(8), y + px(6), px(12), status, colour, width < room ? 0 : room);
+  if (app->state == FETCHING && app->size > 0)
+    ui_fill(&frame, x, y + app->height - px(2), (int)(app->width * (app->came / app->size)), px(2), UI_ACCENT);
+}
 
 static void draw_tile(int index) {
   const tile *app = &tiles[index];
   const int x = app->x, y = app->y, width = app->width, height = app->height, pad = px(10);
   const int lit = index == selected || index == hovered;
+  if (row(app)) {
+    draw_row(app, lit);
+    if (index == selected) ui_border(&frame, x, y, width, height, px(1) > 0 ? px(1) : 1, UI_ACCENT);
+    return;
+  }
   ui_fill(&frame, x, y, width, height, lit ? UI_RAISED : UI_BACKGROUND);
   ui_border(&frame, x, y, width, height, px(1) > 0 ? px(1) : 1, index == selected ? UI_ACCENT : UI_QUIET);
   char status[160];
@@ -322,34 +348,63 @@ static void draw_facts(void) {
   paragraph(margin, facts_top, width, px(13), facts, UI_QUIET, 1);
 }
 
+static int group_x[MAX_GROUPS];
+
+/* The name and what this is: on a wide screen beside each other. The y after them. */
+static int top(int draw) {
+  const int margin = px(narrow() ? 14 : 28), left = narrow() ? margin : margin + px(100), width = (int)frame.width - margin - left;
+  const int text_width = width < px(760) ? width : px(760);
+  if (draw) ui_text(&frame, margin, margin, px(34), "DOLLY", UI_ACCENT, 0);
+  int y = paragraph(left, narrow() ? margin + px(48) : margin, text_width, px(16), lead, UI_TEXT, draw);
+  y = paragraph(left, y + px(4), text_width, px(16), pick, UI_SOFT, draw);
+  return y;
+}
+
+/* The group's tiles in `columns` from (x, y), each `height` tall: the y after them. */
+static int place(int group, int x, int y, int width, int columns, int height, int gap) {
+  const int tile_width = (width - gap * (columns - 1)) / columns;
+  int at = 0;
+  for (int i = 0; i < tile_count; ++i) {
+    if (tiles[i].group != group) continue;
+    tiles[i].x = x + at % columns * (tile_width + gap), tiles[i].y = y + at / columns * (height + gap);
+    tiles[i].width = tile_width, tiles[i].height = height;
+    ++at;
+  }
+  return y + (at + columns - 1) / columns * (height + gap);
+}
+
 /* Where everything is, for the window's width: the page's height. */
 static int layout(void) {
   const int margin = px(narrow() ? 14 : 28), gap = px(narrow() ? 8 : 12), width = (int)frame.width - 2 * margin;
-  const int text_width = width < px(760) ? width : px(760);
-  int y = margin + px(48);
-  y = paragraph(margin, y, text_width, px(16), lead, 0, 0);
-  y = paragraph(margin, y + px(4), text_width, px(16), pick, 0, 0) + px(6);
-  int across = (width + gap) / (px(narrow() ? 150 : 210) + gap);
-  if (across < 1) across = 1;
-  if (across > 6) across = 6;
+  int y = top(0) + px(6);
+  /* The lists' columns, each group under the shortest so far. */
+  int columns = (width + px(24)) / px(270 + 24), bottom[4];
+  if (columns > 4) columns = 4;
+  if (columns < 1) columns = 1;
+  const int column_width = (width - px(24) * (columns - 1)) / columns;
+  int lists = 0; /* the lists have begun: their columns' tops are set */
   for (int group = 0; group < group_count; ++group) {
-    int count = 0, large = 0;
-    for (int i = 0; i < tile_count; ++i)
-      if (tiles[i].group == group) ++count, large |= tiles[i].sentence[0] != 0;
-    const int columns = !large ? across : narrow() ? 1 : 2, tile_width = (width - gap * (columns - 1)) / columns;
+    const tile *first = NULL;
+    for (int i = tile_count - 1; i >= 0; --i)
+      if (tiles[i].group == group) first = &tiles[i];
     group_y[group] = -1;
-    if (count == 0) continue;
-    group_y[group] = y + px(12);
-    y += px(36);
-    const int height = px(strcmp(groups[group], "More") == 0 ? 76 : large ? 86 : 60);
-    int at = 0;
-    for (int i = 0; i < tile_count; ++i) {
-      if (tiles[i].group != group) continue;
-      tiles[i].x = margin + at % columns * (tile_width + gap), tiles[i].y = y + at / columns * (height + gap);
-      tiles[i].width = tile_width, tiles[i].height = height;
-      ++at;
+    if (first == NULL) continue;
+    if (row(first)) {
+      if (!lists)
+        for (int i = 0; i < columns; ++i) bottom[i] = y;
+      lists = 1;
+      int shortest = 0;
+      for (int i = 1; i < columns; ++i)
+        if (bottom[i] < bottom[shortest]) shortest = i;
+      group_x[group] = margin + shortest * (column_width + px(24)), group_y[group] = bottom[shortest] + px(12);
+      bottom[shortest] = place(group, group_x[group], bottom[shortest] + px(32), column_width, 1, px(26), 0);
+      for (int i = 0; i < columns; ++i)
+        if (bottom[i] > y) y = bottom[i];
+      continue;
     }
-    y += (count + columns - 1) / columns * (height + gap);
+    group_x[group] = margin, group_y[group] = y + px(12);
+    const int large = first->sentence[0] != 0;
+    y = place(group, margin, y + px(36), width, narrow() ? (large ? 1 : 2) : 2, px(large ? (narrow() ? 86 : 76) : first->link[0] ? 76 : 60), gap);
   }
   facts_top = y + px(12);
   hint_top = paragraph(margin, facts_top, width, px(13), facts, 0, 0) + px(4);
@@ -370,18 +425,16 @@ static void write_state(void) {
 
 /* Everything, laid out and drawn. */
 static void draw(void) {
-  const int margin = px(narrow() ? 14 : 28), width = (int)frame.width - 2 * margin, text_width = width < px(760) ? width : px(760);
+  const int margin = px(narrow() ? 14 : 28), width = (int)frame.width - 2 * margin;
   ui_rows(&frame, (uint32_t)layout());
   ui_fill(&frame, 0, 0, (int)frame.width, (int)frame.rows, UI_BACKGROUND);
-  ui_text(&frame, margin, margin, px(34), "DOLLY", UI_ACCENT, 0);
-  int y = paragraph(margin, margin + px(48), text_width, px(16), lead, UI_TEXT, 1);
-  paragraph(margin, y + px(4), text_width, px(16), pick, UI_SOFT, 1);
+  top(1);
   for (int group = 0; group < group_count; ++group) {
     if (group_y[group] < 0) continue;
     char name[48];
     snprintf(name, sizeof(name), "%s", groups[group]);
     for (char *at = name; *at; ++at) *at = (char)toupper((unsigned char)*at);
-    ui_text(&frame, margin, group_y[group], px(13), name, UI_QUIET, 0);
+    ui_text(&frame, group_x[group], group_y[group], px(13), name, UI_QUIET, 0);
   }
   for (int i = 0; i < tile_count; ++i) draw_tile(i);
   draw_facts();
@@ -712,7 +765,7 @@ static void move(int dx, int dy) {
   long best_distance = 0;
   for (int i = 0; i < tile_count; ++i) {
     const int x = tiles[i].x + tiles[i].width / 2, y = tiles[i].y + tiles[i].height / 2;
-    if (i == selected || (dx && ((x - fx) * dx <= 0 || y != fy)) || (dy && (y - fy) * dy <= 0)) continue;
+    if (i == selected || (dx && (x - fx) * dx <= 0) || (dy && (y - fy) * dy <= 0)) continue;
     const long distance = labs((long)(x - fx)) + 4 * labs((long)(y - fy));
     if (best < 0 || distance < best_distance) best = i, best_distance = distance;
   }
@@ -740,11 +793,12 @@ static void key(const tina_record *record) {
 
 int main(void) {
   cher_names_clear();
-  read_list("/usr/share/landing/first");
   read_workspaces();
+  read_list("/usr/share/landing/first");
   read_list("/usr/share/amy-categories/categories");
   read_apps();
   read_about();
+  selected = (int)(tile_of("terminal") - tiles);
   if (tina_window_open(&frame.window, "home", frame.width, frame.height) != 0) return perror("home: new window"), 1;
   tina_window_command(&frame.window, "fill 1");
   if (ui_font_open() != 0) fputs("home: no font: the tiles go without words\n", stderr);
