@@ -13,3 +13,8 @@ which goes one by one; an agent's programs side by side can do this all day in t
 
 The page's code only: no image changes. Done when concurrent execs of one module leave no Worker after
 the grace, in both browsers, with a small deterministic test that fails on the old code. Codex trials it.
+
+22 December: fixed on fix/module-worker-left (27b9d7117): test/module-worker-browser.mjs fails on the old page
+([1, 2] Workers for [1]) and passes in Chrome and Firefox here. Closed when the round passes with it.
+
+Codex: 10 of 10 in Chromium (median 8.9 s) and Firefox (13.5 s) on 27b9d7117's bytes.

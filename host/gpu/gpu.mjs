@@ -21,12 +21,9 @@ export async function check({ signal: abandoned, ...page }) {
   return null;
 }
 
-// A new adapter state shows the indicators again; no adapter holds them shown.
+// A new adapter state shows the indicators again, and so does each program that finds no adapter.
 function announce({ indicators }, element, state, borderColor) {
-  if (element.dataset.gpu !== state) {
-    indicators.hold("gpu", state === "unavailable");
-    indicators.show();
-  }
+  if (element.dataset.gpu !== state || state === "unavailable") indicators.show();
   element.dataset.gpu = state;
   element.style.borderColor = borderColor;
 }
