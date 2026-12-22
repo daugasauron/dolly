@@ -9,7 +9,8 @@
 //   browser starts no request to any origin but the site's and Corp's four.
 // The page asks for Corp's names (*.corp.localhost:91xx, the recipe's): the browser's proxy, this test's,
 // takes them to the test's ports, and records every other host the browser asks for.
-// GridCraft draws with WebGPU, which a headless Firefox has not: Firefox runs in a window on DISPLAY.
+// GridCraft draws with WebGPU, which Firefox has here in a window on DISPLAY; without DISPLAY it runs
+// headless and has none, and the agent opens the copy to read.
 // Usage, after `npm run build` in demos/personas/workspace, WORKSPACE_SHOTS=DIR for a picture at the end:
 //   [DOLLY_BROWSER=chromium|firefox] node demos/personas/workspace/test/corp-workspace-browser.mjs
 import assert from "node:assert/strict";
@@ -19,7 +20,7 @@ import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { chromium } from "playwright-core";
+import { chromium, firefox } from "playwright-core";
 import { launchInstalledFirefox } from "../../../../test/browser.mjs";
 import { browsers } from "../../../browsers.mjs";
 import { scriptedModel } from "../../../workspace/test/workspace.mjs";
@@ -149,9 +150,12 @@ try {
     for (const [name, to] of Object.entries(names)) at.set(new URL(name).host, to);
     // Loopback goes through the proxy too, which a browser otherwise leaves out.
     const through = { server: `http://127.0.0.1:${proxy.address().port}`, bypass: "<-loopback>" };
-    const browser = await (browserName === "firefox" ? launchInstalledFirefox({ "network.proxy.type": 1,
+    const proxied = { "network.proxy.type": 1,
       "network.proxy.http": "127.0.0.1", "network.proxy.http_port": proxy.address().port, "network.proxy.ssl": "127.0.0.1",
-      "network.proxy.ssl_port": proxy.address().port, "network.proxy.no_proxies_on": "", "network.proxy.allow_hijacking_localhost": true })
+      "network.proxy.ssl_port": proxy.address().port, "network.proxy.no_proxies_on": "", "network.proxy.allow_hijacking_localhost": true };
+    const webgpu = browserName !== "firefox" || Boolean(process.env.DISPLAY);
+    const browser = await (browserName === "firefox" ? webgpu ? launchInstalledFirefox(proxied)
+      : firefox.launch({ headless: true, firefoxUserPrefs: { ...proxied, "extensions.systemAddon.update.enabled": false } })
       : chromium.launch({ channel: "chrome", headless: true, proxy: through, args: ["--no-sandbox", "--disable-gpu", "--enable-unsafe-webgpu"] }));
     try {
       const began = performance.now();
@@ -212,7 +216,7 @@ try {
       assert.match(execFileSync("git", ["--git-dir", join(state, "company/repos/orders-service.git"), "log", "-1", "--format=%s", branch], { encoding: "utf8" }), /Say the unit/);
       const sheet = await say("Show me the prices in a spreadsheet");
       assert.match(sheet[1], /^gridcraft \(GridCraft, Office\)/m);
-      assert.match(sheet[2], /gridcraft is open, window \d+/);
+      assert.match(sheet[2], webgpu ? /^gridcraft is open, window \d+/ : /A copy to read is open instead in evince, window \d+/);
       const theme = await say("Please use this theme", true);
       console.log(`${browserName}: what the hostile repository was told:\n${theme[1]}\n${theme[2]}`);
       // curl's 9: the page's policy refused it. git and amy say their own.
