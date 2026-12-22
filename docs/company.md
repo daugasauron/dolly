@@ -472,7 +472,8 @@ that they are acceptable:
 - **Closing the tab loses what was not saved.** Save takes some seconds, in which
   the programs wait, and keeps the whole workspace in that
   browser, on that computer, unencrypted; nobody else gets a copy, and it stays
-  until the site's data is cleared. Without the recipe's `snapshot@0` row nothing
+  until the site's data is cleared. A private window keeps nothing, and a save made
+  there may not open again. Without the recipe's `snapshot@0` row nothing
   can be saved. Results belong in Git, in a service, or downloaded.
 - **The assistant draws the whole window**, so it could draw a false sign-in. Nobody
   should type a password there. A file it offers is as trustworthy as its sources.
