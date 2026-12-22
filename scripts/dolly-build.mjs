@@ -101,8 +101,8 @@ const { packages: published, images, pi: piPackages } = project
 // they declare (init: Pi's too, and the keyboard's), which packages.json lists for every
 // published package and image (scripts/package-npm.mjs). add also installs at that version
 // each Dolly package the project depends on and has at another, as after dolly-build's
-// update, and the host modules of the packages its recipe installs, of the image it starts
-// FROM, which a new version may add to, and those the recipe declares itself.
+// update, the packages its recipe installs and the image it starts FROM, their host modules,
+// which a new version may add to, and those the recipe declares itself.
 if (project) {
   const named = positionals.slice(2), unknown = named.filter(name => !published[name]);
   if (!validName(positionals[1])) fail(`${positionals[1]}: a name is lowercase letters, digits and dashes, at most 32 bytes`);
@@ -123,7 +123,8 @@ if (project) {
   const missing = [...new Set([...stale,
     ...["@daugasauron/dolly", ...hosts.map(hostPackage)].filter(name => !existsSync(join(scope, basename(name)))),
     // display@0 lays its terminal over a session: the terminal's package holds its packs.
-    ...[...named, ...hosts.includes("display") ? [terminalPackage] : []].map(name => `@daugasauron/${npmPackageName("package", name)}`)
+    ...[...named, ...recipePackages.filter(name => published[name] || images[name]), ...hosts.includes("display") ? [terminalPackage] : []]
+      .map(name => `@daugasauron/${npmPackageName(published[name] ? "package" : "image", name)}`)
       .filter(name => ![scope, beside].some(parent => existsSync(join(parent, basename(name)))))])];
   if (missing.length) {
     const manager = /^(pnpm|yarn)\//.exec(process.env.npm_config_user_agent ?? "")?.[1] ?? "npm";
@@ -221,7 +222,7 @@ async function add(name, packages) {
     if (!operation) continue;
     rows.push(index);
     const directory = directories.find(candidate => candidate.image === imageFileName(recipeFileName(location)));
-    if (!directory) continue;
+    if (!directory) fail(`${file}:${index + 1}: no installed package holds ${location}, and none of Dolly's is named so`);
     held.add(directory.image);
     const definition = definitionOf(directory);
     repeated.push(definition);

@@ -287,7 +287,7 @@ try {
   // the project's packages at it and writes the pin a row lost. As in a project of 0.1.5, whose
   // pi-dolly had no upload tool, the recipe and the project lack upload@0: add brings both back.
   // As in a project of 0.1.10, whose terminal came with Pi's packages, the project lacks the
-  // terminal's package, which only the display@0 its recipe declares asks for: add installs it.
+  // terminal's package, which only the display@0 its recipe declares asks for, and Git's, which only a row names: add installs both.
   const oldApp = join(work, "old-app");
   await mkdir(oldApp);
   await npm(oldApp, "npm init --yes");
@@ -296,13 +296,14 @@ try {
   const pinned = await readFile(join(oldApp, "Dollyfile-my-pi"), "utf8");
   await writeFile(join(oldApp, "Dollyfile-my-pi"), pinned.replace(/(Dollyfile-git) [0-9a-f]{64}/, `$1 ${"0".repeat(64)}`)
     .replace("REQUIRES HOST upload@0\n", ""));
-  await npm(oldApp, "npm uninstall @daugasauron/dolly-host-upload @daugasauron/dolly-package-display");
+  await npm(oldApp, "npm uninstall @daugasauron/dolly-host-upload @daugasauron/dolly-package-display @daugasauron/dolly-package-git");
   await npm(oldApp, `npm install --save-exact @daugasauron/dolly-build@${checkoutVersion}`);
   await npm(oldApp, "npx dolly-build add my-pi");
   assert.equal(await readFile(join(oldApp, "Dollyfile-my-pi"), "utf8"), pinned);
   const upgraded = JSON.parse(await readFile(join(oldApp, "package.json"), "utf8")).dependencies;
   assert.ok(upgraded["@daugasauron/dolly-host-upload"], "add installs the host module a package declares since");
   assert.ok(upgraded["@daugasauron/dolly-package-display"], "add installs the terminal for the display@0 the recipe declares");
+  assert.ok(upgraded["@daugasauron/dolly-package-git"], "add installs the package of a row the recipe has");
   for (const [name, version] of [["@daugasauron/dolly", checkoutVersion], ...Object.entries(upgraded)]) {
     assert.equal(version, checkoutVersion, name);
     assert.equal(JSON.parse(await readFile(join(oldApp, "node_modules", name, "package.json"), "utf8")).version, checkoutVersion, name);
