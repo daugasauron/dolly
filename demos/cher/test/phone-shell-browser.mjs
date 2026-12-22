@@ -29,14 +29,13 @@ for (const browser of browsers) await demoTest("phone shell", { image: "system",
     ended.catch(() => {});
     const size = () => page.evaluate(() => { const { width, height } = document.querySelector("#display"); return { width, height }; });
     // The shell's Back on the page's bar, which takes its row below the frame: the frame's size after
-    // it, once it has kept still for a second.
+    // it, once it has the shape of the room that the page gives it.
     await page.locator("#buttons button", { hasText: /^Back$/ }).waitFor();
-    let { width, height } = await size();
-    await until("the frame's size settled", async () => {
-      const before = height;
-      await delay(1000);
+    let width, height;
+    await until("a frame of the page's shape", async () => {
       ({ width, height } = await size());
-      return height === before;
+      const room = await page.evaluate(() => { const { clientWidth, clientHeight } = document.querySelector("#display"); return { clientWidth, clientHeight }; });
+      return Math.abs(height - width * room.clientHeight / room.clientWidth) <= 2;
     });
     const { fingers, tap, press } = await phone(browser, page);
     const at = (x, y, colour, what) => shows(page, x, y, colour, what);
