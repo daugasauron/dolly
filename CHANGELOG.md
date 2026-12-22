@@ -1,7 +1,13 @@
 # Changelog
 
-## 0.1.11 (2026-12-21)
+## 0.1.11 (2026-12-22)
 
+- The front page is the system itself: cher with a screen of applications, each fetched when it is
+  opened, in windows with a title bar on a PC and one workspace each on a phone, where a swipe moves
+  between them. The menu of every image is at `images/`.
+- iPhone: installing an application no longer runs out of memory, and a tall screen no longer ends cher.
+- A package is installed only once its hash has been checked, and `amy` keeps the packages an image is
+  made of.
 - iPhone and iPad: Dolly runs in the WebKit of every iOS browser, which gives shared WebAssembly
   memory 16 GiB in all. A program without threads gets memory that grows as it is used; a
   threaded program's shared memory is capped by its address limit, which a child inherits and
