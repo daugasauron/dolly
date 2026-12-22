@@ -2,13 +2,24 @@
 // field code, and "Mark Walk") and a program on the PATH without one. "mrun" finds Mark Run by its
 // name's letters in order, Tab puts its command in the line and "hello" follows, Enter runs it with
 // that; "mark walk", an application's whole name, runs it, not a command "mark"; "mark" finds both,
-// the down arrow then Enter runs the second; the program without an entry is not offered; Escape runs
+// the down arrow then Enter runs the second, as a click on its row does; the program without an entry is not offered; Escape runs
 // nothing.
 // In Chrome alone: how keys reach a window in either browser is cher's tests'.
 // Usage: node demos/enya/test/enya-browser.mjs
 import assert from "node:assert/strict";
 import { demoTest } from "../../browser.mjs";
-import { frames, pixels, until, windowSession } from "../../cher/test/windows.mjs";
+import { click, frames, pixels, until, windowSession } from "../../cher/test/windows.mjs";
+
+// The chosen row in the frame, a band drawn raised (#363636): { top, bottom }.
+const chosen = page => page.evaluate(async () => {
+  const { data, width, height } = await __dolly.frame();
+  const raised = y => [0, 1, 2].every(channel => data[(y * width + width - 4) * 4 + channel] === 0x36);
+  let top = 0;
+  while (top < height && !raised(top)) top++;
+  let bottom = top;
+  while (bottom < height && raised(bottom)) bottom++;
+  return { top, bottom };
+});
 
 await demoTest("enya", { image: "system" }, async ({ server, open }) => {
   const { page, submit, text } = await open(await windowSession(server, ["enya", "whitney-fonts"]));
@@ -28,7 +39,8 @@ await demoTest("enya", { image: "system" }, async ({ server, open }) => {
     await until("enya's window", async () => await page.evaluate(() => __dolly.transport.graphicsActive()) &&
       await frames(page) > before && (await pixels(page, [[0x36, 0x36, 0x36]]))[0] > 5000, 60_000);
     for (const key of keys) {
-      if (key.length > 1 && !/^[A-Z]/.test(key)) await page.keyboard.type(key);
+      if (typeof key === "function") await key();
+      else if (key.length > 1 && !/^[A-Z]/.test(key)) await page.keyboard.type(key);
       else await page.keyboard.press(key);
     }
     assert.equal(await ended, 0, await text());
@@ -38,6 +50,10 @@ await demoTest("enya", { image: "system" }, async ({ server, open }) => {
   assert.equal(await launch(["mrun", "Tab", "hello", "Enter"]), "ran hello");
   assert.equal(await launch(["mark walk", "Enter"]), "walked");
   assert.equal(await launch(["mark", "ArrowDown", "Enter"]), "walked");
+  assert.equal(await launch(["mark", async () => {
+    const { top, bottom } = await chosen(page);
+    await click(page, 100, top + 1.5 * (bottom - top));
+  }]), "walked");
   assert.equal(await launch(["hidden", "Enter"]), "nothing");
   assert.equal(await launch(["mark", "Escape"]), "nothing");
 });
