@@ -1084,20 +1084,29 @@ index 8fc7832..884798b 100644
  
          let mut child = crate::command_env::spawn(&mut command)
 diff --git a/crates/padu-core/src/driver/pi.rs b/crates/padu-core/src/driver/pi.rs
-index 8304326..e3721fb 100644
+index 8304326..f7971b6 100644
 --- a/crates/padu-core/src/driver/pi.rs
 +++ b/crates/padu-core/src/driver/pi.rs
-@@ -489,17 +489,15 @@ impl PiDriver {
+@@ -489,17 +489,21 @@ impl PiDriver {
                                  json!({"type": "prompt", "message": prompt}),
                              );
                              if let Err(error) = result {
 -                                let _ = writer_events.send(DriverEvent::Error(tr!(
-+                                let error = tr!(
-                                     "errors.provider_rejected_prompt_detail",
-                                     provider = flavor.display_name(),
-                                     error = error
+-                                    "errors.provider_rejected_prompt_detail",
+-                                    provider = flavor.display_name(),
+-                                    error = error
 -                                )));
-+                                );
++                                // Pi's advice, /login, is its terminal's own command, and a
++                                // running Pi does not see a sign-in made elsewhere.
++                                let error = if error.contains("/login") {
++                                    tr!("errors.pi_sign_in")
++                                } else {
++                                    tr!(
++                                        "errors.provider_rejected_prompt_detail",
++                                        provider = flavor.display_name(),
++                                        error = error
++                                    )
++                                };
 +                                let _ = writer_events.send(DriverEvent::Error(error.clone()));
                                  let _ = writer_events.send(DriverEvent::TurnFinished {
                                      success: false,
@@ -1416,7 +1425,7 @@ index 0000000..22f3580
 +    }
 +}
 diff --git a/locales/app.yml b/locales/app.yml
-index de734a7..f5019f6 100644
+index de734a7..7919512 100644
 --- a/locales/app.yml
 +++ b/locales/app.yml
 @@ -152,6 +152,10 @@ command_palette.find_file:
@@ -1430,7 +1439,7 @@ index de734a7..f5019f6 100644
  command_palette.loading_files:
    en: Loading files…
  command_palette.no_files:
-@@ -3335,9 +3339,9 @@ onboarding.slide2_item3_desc:
+@@ -3335,9 +3339,11 @@ onboarding.slide2_item3_desc:
  onboarding.slide3_badge:
    en: Get Started
  onboarding.slide3_title:
@@ -1439,6 +1448,8 @@ index de734a7..f5019f6 100644
  onboarding.slide3_desc:
 -  en: "Everything is ready to go. Choose how you would like to start:"
 +  en: "Padu runs the Pi agent. To sign in, open a terminal here, start pi and type /login."
++errors.pi_sign_in:
++  en: "Pi has no account to work with yet. Open a terminal here (Alt+T), start pi and type /login; then start a new task (Alt+N)."
  onboarding.slide3_item1_title:
    en: Open a Project Folder
  onboarding.slide3_item1_desc:

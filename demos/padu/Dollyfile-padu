@@ -12,7 +12,7 @@ REQUIRES HOST upload@0
 # Padu, a workspace for coding agents, and its daemon, compiled by Cargo from the pinned sources,
 # offline, over its dependencies (padu-deps), on GPUI's platform for whitney (demos/gpui, platform/):
 # a window of /dev/win under whatever manager runs. The daemon starts the installed `pi --mode rpc` over pipes and keeps its tasks in SQLite.
-FROM /demos/padu/Dollyfile-padu-deps 85135ab4eab9c2e42a984e3a758666b91ae354aea4970488ba3544ff2caefca6
+FROM /demos/padu/Dollyfile-padu-deps 3a7192d27ad6ccf70448e3ca7f69538be7a1d657c9de49760b47e43475b562cb
 USE /demos/whitney/Dollyfile-whitney 436d3a9bef1a7fde1c3d81a295f70ecbf078c207227f3b48232b47e0ec2e1d1f
 USE /demos/mojo/Dollyfile-max 6a7a4b2b7af166d761646c1e4026c5331ca0f552fabbdb77844cae33ab87fc44
 USE /Dollyfile-libdolly-aretha c852697937c314d81fcaba07a0772854b971dedd49be270c88a8593da994834a
@@ -34,7 +34,7 @@ REQUIRES TOOL rm
 REQUIRES TOOL tar
 REQUIRES TOOL touch
 
-SOURCE /dist/static/padu/padu.tar.gz ede72901c6267dae6aad388c55c36d2c11328ed09a0bc76a71708eee3fc986a5 /tmp/padu.tar.gz
+SOURCE /dist/static/padu/padu.tar.gz f5efecc41d694e85a30357a8edfce09ea7145d668facc7850bade4e803c7a4e6 /tmp/padu.tar.gz
 # FROM writes the stage's files one after another; a session gives an image's files one time. As they
 # are, Cargo finds each crate older than those it uses and compiles all of them again.
 SLOP find /opt/padu -exec touch -t 198001020000 {} +
