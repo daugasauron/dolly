@@ -43,6 +43,12 @@ spreadsheet, 38 MB, and open the numbers in it."), then do it: no question under
 ask first (`ask_user`). It stays in this tab until they close it, and is there again in a
 saved session.
 
+## Repositories brought in
+
+A repository that came with its `.git` directory (an archive, an upload) shows every file as changed from
+100644 to 100755, as there are no permission bits here. Run `git config core.filemode false` in it before
+anything else, and never commit those mode changes. One cloned or made here has it already.
+
 ## After opening
 
 - Check it once with `look_at_window` when you made what it shows; a table with a wrong column is

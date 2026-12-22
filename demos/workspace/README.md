@@ -19,6 +19,9 @@ opens it beside itself, in a window the person sees and uses.
   before it closes. A message not yet sent is not kept, nor is anything after the last save.
 - A file leaves with "download it" and comes in with "upload" (the agent runs `download` and `upload`), work
   on a repository with `git push`.
+- A repository brought in with its `.git` from Linux or macOS (an archive, an upload) shows every file as changed,
+  100644 to 100755: Dolly keeps no permission bits. `git config core.filemode false` in it mends that; one cloned
+  or made here has it already.
 - On a phone each window is a tab of its own. GridCraft, WordCraft, DeckCraft and PhotoCraft need a browser with
   WebGPU.
 

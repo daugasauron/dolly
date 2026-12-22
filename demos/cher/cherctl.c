@@ -89,9 +89,12 @@ static void write_tile(const tile_window *tile);
  * the window of lowest ID above its SINCE whose title begins with its own that none before took. */
 static void find_windows(const cher_state *state, tile_window tiles[], int count, int window_of[]) {
   int taken[CHER_WINDOWS] = {0}, done[MAX_NAMED] = {0};
-  for (int t = 0; t < count; ++t)
+  for (int t = 0; t < count; ++t) {
+    int listed = 0;
     for (int i = 0; i < state->window_count; ++i)
-      if (tiles[t].id == state->windows[i].id) taken[i] = 1;
+      if (tiles[t].id == state->windows[i].id) listed = taken[i] = 1;
+    if (!listed) tiles[t].id = 0; /* gone, or not yet there: a program started again opens another */
+  }
   for (int round = 0; round < count; ++round) {
     int next = -1;
     for (int t = 0; t < count; ++t)

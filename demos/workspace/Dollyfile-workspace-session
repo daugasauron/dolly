@@ -21,7 +21,7 @@ REQUIRES HOST upload@0
 # (~/.pi/agent/AGENTS.md), skills, packages and HTTP rows.
 FROM /Dollyfile-system-tools 2175dc9e240c228c0ccbd65790b58c2aba542a7d1cef7d8a6425030af49fac0e
 INSTALL /demos/cher/Dollyfile-cher-build 8dadb7251dff66784511382a18aa2dd01085459272852b4766414d237656b53c
-INSTALL /demos/cher/Dollyfile-cher-apps 82423c3553a3600f689855a7fa799b9925c5f21cf8af51edb1ae59bc17d1779d
+INSTALL /demos/cher/Dollyfile-cher-apps dd71c9bac4096edfc332ecaac2d40571e06ebf1461dcbc6c7a2298dc739cd4af
 INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 079496ae0c35f932d25929caa8c0f7416578ac4615adb5c6499b854b91b39ca4
 INSTALL /demos/desktop/Dollyfile-amy-categories b659df9c2cc256640a060c88259b51238145b61e0e9e64a8d1f50d6b7e9f1e2e
 INSTALL /Dollyfile-amy 7cbe1d6db888d47b2bb34c93edf5127fe4cc7e61729f3fa6d04f9b9bd3d1b8a9
@@ -33,7 +33,7 @@ INSTALL /demos/pi/Dollyfile-pi-dolly 855323ec919cd51c4d7967c8246b0d4f628fc2c08cd
 INSTALL /demos/pi-gpui/Dollyfile-pi-gpui eef5cf33667e47b4e6232516f09b5c76c9d3a4b83805e92f119e3b72564f359f
 
 SOURCE /dist/static/workspace/programs.js f7826bdf2b6bbaa97726022f603fff069f3b78f52af5f93c654376363c3814c7 /home/dolly/.pi/agent/extensions/programs.js
-SOURCE /dist/static/workspace/programs-skill.md 9b553ba1ec12e53b04e6b77cfb9ad207b0dc120b28dba66244192e257f3b346b /home/dolly/.pi/agent/skills/programs/SKILL.md
+SOURCE /dist/static/workspace/programs-skill.md e1656f5e1036201aa0b87b4313ea6a807a7efae3185008c26b439d8159713abd /home/dolly/.pi/agent/skills/programs/SKILL.md
 FILE /home/dolly/.pi/agent/extensions/programs.js
 FILE /home/dolly/.pi/agent/skills/programs/SKILL.md
 SOURCE /dist/static/workspace/keys 2322e0254b0c7d6492de4d0c80a4a59a7da37243db9e2e306f882fb4c7778e28 /home/dolly/.config/cher/keys
@@ -53,7 +53,7 @@ FILE /usr/bin/workspace
     mkdir -p /workspace
     rm -rf /tmp/cher/tabs
     mkdir -p /tmp/cher/tabs
-    printf '0 1 Pi Agent\n' > /tmp/cher/tabs/agent
+    printf '0 1 0 Pi Agent\n' > /tmp/cher/tabs/agent
     tabs &
     while true; do
       pi-gpui /workspace
