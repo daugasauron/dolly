@@ -32,7 +32,8 @@ try {
         if (refused) await run("grep -q 'no HTTP row that allows POST' /tmp/work/errors");
       }
     }
-    await run("ask gitlab projects/42/jobs/5005/trace > /tmp/work/out && grep -q FAILED /tmp/work/out && ! grep -q \"$(printf '\\033')\" /tmp/work/out");
+    await run("ask gitlab projects/42/jobs/5005/trace > /tmp/work/out && grep -q FAILED /tmp/work/out");
+    await run(`jq -Rse 'contains("\\u001b") | not' /tmp/work/out`);
   });
 } finally {
   corp.server.close();
