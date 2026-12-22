@@ -1,0 +1,205 @@
+diff -ruN a/Cargo.toml b/Cargo.toml
+--- a/Cargo.toml	2026-12-22 13:19:38.353156163 +0900
++++ b/Cargo.toml	2026-12-22 13:19:38.372156158 +0900
+@@ -14,7 +14,7 @@
+ name = "gpui"
+ version = "0.2.2"
+ authors = ["Nathan Sobo <nathan@zed.dev>"]
+-build = "build.rs"
++build = false
+ publish = true
+ autolib = false
+ autobins = false
+@@ -35,12 +35,7 @@
+ resolver = "2"
+ 
+ [features]
+-default = [
+-    "font-kit",
+-    "wayland",
+-    "x11",
+-    "windows-manifest",
+-]
++default = ["whitney"]
+ inspector = ["gpui_macros/inspector"]
+ leak-detection = ["backtrace"]
+ macos-blade = [
+@@ -80,6 +75,10 @@
+     "xkbcommon",
+     "open",
+ ]
++whitney = [
++    "cosmic-text",
++    "gpui-whitney",
++]
+ windows-manifest = []
+ x11 = [
+     "blade-graphics",
+@@ -450,6 +449,17 @@
+ features = ["test-support"]
+ package = "gpui_util"
+ 
++[dependencies.gpui-whitney]
++path = "../gpui-whitney"
++optional = true
++
++[target.'cfg(target_os = "emscripten")'.dependencies.cosmic-text]
++version = "0.14.0"
++optional = true
++
++[target.'cfg(target_os = "emscripten")'.dependencies.pathfinder_geometry]
++version = "0.5"
++
+ [target.'cfg(any(target_os = "linux", target_os = "freebsd"))'.dependencies.as-raw-xcb-connection]
+ version = "1"
+ optional = true
+diff -ruN a/src/platform/linux/text_system.rs b/src/platform/linux/text_system.rs
+--- a/src/platform/linux/text_system.rs	2026-12-22 13:19:38.351156164 +0900
++++ b/src/platform/linux/text_system.rs	2026-12-22 13:19:38.362156161 +0900
+@@ -102,19 +102,20 @@
+             state.font_ids_by_family_cache[&key].as_ref()
+         };
+ 
+-        // todo(linux) ideally we would make fontdb's `find_best_match` pub instead of using font-kit here
+-        let candidate_properties = candidates
++        // font-kit's match without font-kit, whose sources are the system's libraries: the style,
++        // then the nearest weight, the lighter one below 400 and the heavier above.
++        let ix = candidates
+             .iter()
+-            .map(|font_id| {
+-                let database_id = state.loaded_font(*font_id).font.id();
+-                let face_info = state.font_system.db().face(database_id).expect("");
+-                face_info_into_properties(face_info)
++            .enumerate()
++            .min_by_key(|(_, font_id)| {
++                let database_id = state.loaded_font(**font_id).font.id();
++                let face = state.font_system.db().face(database_id).expect("a loaded face");
++                let (wanted, weight) = (font.weight.0 as i32, i32::from(face.weight.0));
++                let farther = if wanted < 400 { weight > wanted } else { weight < wanted };
++                (face.style != font.style.into(), (weight - wanted).abs() * 2 + farther as i32)
+             })
+-            .collect::<SmallVec<[_; 4]>>();
+-
+-        let ix =
+-            font_kit::matching::find_best_match(&candidate_properties, &font_into_properties(font))
+-                .context("requested font family contains no font matching the other parameters")?;
++            .map(|(ix, _)| ix)
++            .context("requested font family contains no font")?;
+ 
+         Ok(candidates[ix])
+     }
+@@ -213,7 +214,8 @@
+         features: &FontFeatures,
+     ) -> Result<SmallVec<[FontId; 4]>> {
+         // TODO: Determine the proper system UI font.
+-        let name = crate::text_system::font_name_with_fallbacks(name, "IBM Plex Sans");
++        // Dolly's own font (the whitney-fonts package).
++        let name = crate::text_system::font_name_with_fallbacks(name, "IosevkaTerm Nerd Font Mono");
+ 
+         let families = self
+             .font_system
+@@ -538,43 +540,6 @@
+     }
+ }
+ 
+-fn font_into_properties(font: &crate::Font) -> font_kit::properties::Properties {
+-    font_kit::properties::Properties {
+-        style: match font.style {
+-            crate::FontStyle::Normal => font_kit::properties::Style::Normal,
+-            crate::FontStyle::Italic => font_kit::properties::Style::Italic,
+-            crate::FontStyle::Oblique => font_kit::properties::Style::Oblique,
+-        },
+-        weight: font_kit::properties::Weight(font.weight.0),
+-        stretch: Default::default(),
+-    }
+-}
+-
+-fn face_info_into_properties(
+-    face_info: &cosmic_text::fontdb::FaceInfo,
+-) -> font_kit::properties::Properties {
+-    font_kit::properties::Properties {
+-        style: match face_info.style {
+-            cosmic_text::Style::Normal => font_kit::properties::Style::Normal,
+-            cosmic_text::Style::Italic => font_kit::properties::Style::Italic,
+-            cosmic_text::Style::Oblique => font_kit::properties::Style::Oblique,
+-        },
+-        // both libs use the same values for weight
+-        weight: font_kit::properties::Weight(face_info.weight.0.into()),
+-        stretch: match face_info.stretch {
+-            cosmic_text::Stretch::Condensed => font_kit::properties::Stretch::CONDENSED,
+-            cosmic_text::Stretch::Expanded => font_kit::properties::Stretch::EXPANDED,
+-            cosmic_text::Stretch::ExtraCondensed => font_kit::properties::Stretch::EXTRA_CONDENSED,
+-            cosmic_text::Stretch::ExtraExpanded => font_kit::properties::Stretch::EXTRA_EXPANDED,
+-            cosmic_text::Stretch::Normal => font_kit::properties::Stretch::NORMAL,
+-            cosmic_text::Stretch::SemiCondensed => font_kit::properties::Stretch::SEMI_CONDENSED,
+-            cosmic_text::Stretch::SemiExpanded => font_kit::properties::Stretch::SEMI_EXPANDED,
+-            cosmic_text::Stretch::UltraCondensed => font_kit::properties::Stretch::ULTRA_CONDENSED,
+-            cosmic_text::Stretch::UltraExpanded => font_kit::properties::Stretch::ULTRA_EXPANDED,
+-        },
+-    }
+-}
+-
+ fn check_is_known_emoji_font(postscript_name: &str) -> bool {
+     // TODO: Include other common emoji fonts
+     postscript_name == "NotoColorEmoji"
+diff -ruN a/src/platform.rs b/src/platform.rs
+--- a/src/platform.rs	2026-12-22 13:19:38.353156163 +0900
++++ b/src/platform.rs	2026-12-22 13:19:38.360156162 +0900
+@@ -23,6 +23,9 @@
+ #[cfg(target_os = "windows")]
+ mod windows;
+ 
++#[cfg(feature = "whitney")]
++mod whitney;
++
+ #[cfg(all(
+     feature = "screen-capture",
+     any(
+@@ -79,6 +82,8 @@
+ pub use semantic_version::SemanticVersion;
+ #[cfg(any(test, feature = "test-support"))]
+ pub(crate) use test::*;
++#[cfg(target_os = "emscripten")]
++pub(crate) use whitney::*;
+ #[cfg(target_os = "windows")]
+ pub(crate) use windows::*;
+ 
+@@ -95,7 +100,12 @@
+     Rc::new(MacPlatform::new(headless))
+ }
+ 
+-#[cfg(any(target_os = "linux", target_os = "freebsd"))]
++#[cfg(feature = "whitney")]
++pub(crate) fn current_platform(_headless: bool) -> Rc<dyn Platform> {
++    Rc::new(whitney::WhitneyPlatform::new())
++}
++
++#[cfg(all(not(feature = "whitney"), any(target_os = "linux", target_os = "freebsd")))]
+ pub(crate) fn current_platform(headless: bool) -> Rc<dyn Platform> {
+     #[cfg(feature = "x11")]
+     use anyhow::Context as _;
+diff -ruN a/src/text_system.rs b/src/text_system.rs
+--- a/src/text_system.rs	2026-12-22 13:19:38.353156163 +0900
++++ b/src/text_system.rs	2026-12-22 13:19:38.360156162 +0900
+@@ -44,7 +44,7 @@
+ pub(crate) const SUBPIXEL_VARIANTS_X: u8 = 4;
+ 
+ pub(crate) const SUBPIXEL_VARIANTS_Y: u8 =
+-    if cfg!(target_os = "windows") || cfg!(target_os = "linux") {
++    if cfg!(target_os = "windows") || cfg!(feature = "whitney") || cfg!(target_os = "linux") {
+         1
+     } else {
+         SUBPIXEL_VARIANTS_X
+diff -ruN a/src/window.rs b/src/window.rs
+--- a/src/window.rs	2026-12-22 13:19:38.353156163 +0900
++++ b/src/window.rs	2026-12-22 13:19:38.360156162 +0900
+@@ -1729,7 +1729,8 @@
+         if cfg!(any(
+             target_os = "windows",
+             target_os = "linux",
+-            target_os = "freebsd"
++            target_os = "freebsd",
++            feature = "whitney"
+         )) {
+             self.hovered.get()
+         } else {
