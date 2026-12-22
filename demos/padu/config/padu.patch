@@ -389,7 +389,7 @@ index f6fed95..aa018c5 100644
          self.state.has_completed_onboarding = true;
          self.save();
 diff --git a/apps/desktop/src/app/project_actions.rs b/apps/desktop/src/app/project_actions.rs
-index ff00ddb..2ed6169 100644
+index ff00ddb..821cbb5 100644
 --- a/apps/desktop/src/app/project_actions.rs
 +++ b/apps/desktop/src/app/project_actions.rs
 @@ -140,21 +140,9 @@ impl Padu {
@@ -416,6 +416,14 @@ index ff00ddb..2ed6169 100644
      }
  
      pub fn run_project_script(&mut self, script: &ProjectScript, cx: &mut Context<Self>) {
+@@ -313,6 +301,7 @@ impl Padu {
+             || self.whats_new.is_some()
+             || self.command_palette.open
+             || self.settings_page.is_some()
++            || event.context_stack.iter().any(|context| context.contains("Terminal"))
+         {
+             return;
+         }
 diff --git a/apps/desktop/src/app/render.rs b/apps/desktop/src/app/render.rs
 index 331ffad..92b58e2 100644
 --- a/apps/desktop/src/app/render.rs
@@ -507,7 +515,7 @@ index af993f1..fc99f8d 100644
                                  RightPanelSurface::new_terminal(),
                                  tr!("right_panel.terminal_description"),
 diff --git a/apps/desktop/src/app/right_panel/tabs.rs b/apps/desktop/src/app/right_panel/tabs.rs
-index 78c3f4c..d291b61 100644
+index 78c3f4c..20712f4 100644
 --- a/apps/desktop/src/app/right_panel/tabs.rs
 +++ b/apps/desktop/src/app/right_panel/tabs.rs
 @@ -58,7 +58,7 @@ impl RightPanelSurface {
@@ -519,6 +527,21 @@ index 78c3f4c..d291b61 100644
              Self::Files => Some(crate::platform::primary_shortcut("⇧⌘E", "Ctrl+Shift+E")),
              Self::Diff => Some(crate::platform::primary_shortcut("⌘D", "Ctrl+D")),
              _ => None,
+@@ -831,6 +831,14 @@ impl Padu {
+         window: &mut Window,
+         cx: &mut Context<Self>,
+     ) {
++        // The way out of a terminal, which gets every other key.
++        #[cfg(not(target_os = "macos"))]
++        if window.context_stack().iter().any(|context| context.contains("Terminal")) {
++            self.set_right_panel_visible(false, cx);
++            let composer = self.composer_focus(cx);
++            window.focus(&composer, cx);
++            return;
++        }
+         self.show_conversation_for_right_panel(cx);
+         // “Open Terminal” is an idempotent navigation command. Toggling is
+         // reserved for the explicit right-panel toggle command so palette and
 diff --git a/apps/desktop/src/app/sessions.rs b/apps/desktop/src/app/sessions.rs
 index a2aa7a4..d387584 100644
 --- a/apps/desktop/src/app/sessions.rs
@@ -575,7 +598,7 @@ index a2aa7a4..d387584 100644
  
      pub(super) fn create_projectless_session(&mut self, cx: &mut Context<Self>) {
 diff --git a/apps/desktop/src/app/settings/keybindings.rs b/apps/desktop/src/app/settings/keybindings.rs
-index b06d41d..f7111c4 100644
+index b06d41d..8cdffc0 100644
 --- a/apps/desktop/src/app/settings/keybindings.rs
 +++ b/apps/desktop/src/app/settings/keybindings.rs
 @@ -13,7 +13,7 @@ impl Padu {
@@ -622,12 +645,37 @@ index b06d41d..f7111c4 100644
                      ),
                      (
                          "keybindings.toggle_review_files",
-@@ -283,7 +278,7 @@ impl Padu {
+@@ -266,24 +261,19 @@ impl Padu {
+                 "keybindings.section_terminal",
+                 &[
                      (
-                         "keybindings.terminal_close_pane",
-                         "keybindings.terminal_close_pane_desc",
+-                        "keybindings.terminal_split_horizontal",
+-                        "keybindings.terminal_split_horizontal_desc",
+-                        crate::platform::primary_shortcut("⇧⌘H", "Ctrl+Shift+H"),
+-                    ),
+-                    (
+-                        "keybindings.terminal_split_vertical",
+-                        "keybindings.terminal_split_vertical_desc",
+-                        crate::platform::primary_shortcut("⇧⌘V", "Ctrl+Shift+V"),
++                        "keybindings.terminal_leave",
++                        "keybindings.terminal_leave_desc",
++                        "Alt+T",
+                     ),
+                     (
+-                        "keybindings.terminal_toggle_expand",
+-                        "keybindings.terminal_toggle_expand_desc",
+-                        crate::platform::primary_shortcut("⇧⌘Enter", "Ctrl+Shift+Enter"),
++                        "keybindings.terminal_copy",
++                        "keybindings.terminal_copy_desc",
++                        "Ctrl+Shift+C",
+                     ),
+                     (
+-                        "keybindings.terminal_close_pane",
+-                        "keybindings.terminal_close_pane_desc",
 -                        crate::platform::primary_shortcut("⇧⌘W", "Ctrl+Shift+W"),
-+                        crate::platform::primary_shortcut("⇧⌘W", "Alt+Shift+W"),
++                        "keybindings.terminal_paste",
++                        "keybindings.terminal_paste_desc",
++                        "Ctrl+Shift+V",
                      ),
                  ],
              ),
@@ -755,7 +803,7 @@ index ea0715d..069fa7a 100644
  
      // Development keeps the daemon beside Cargo's debug artifacts rather than
 diff --git a/apps/desktop/src/lib.rs b/apps/desktop/src/lib.rs
-index e480f85..b15e55d 100644
+index e480f85..ef32375 100644
 --- a/apps/desktop/src/lib.rs
 +++ b/apps/desktop/src/lib.rs
 @@ -206,8 +206,8 @@ pub fn run() {
@@ -785,7 +833,31 @@ index e480f85..b15e55d 100644
                      KeyBinding::new("secondary-k", ToggleCommandPalette, None),
                      KeyBinding::new("secondary-alt-shift-f", ToggleFpsCounter, None),
                      KeyBinding::new("secondary-[", NavigateBack, Some("Padu")),
-@@ -472,7 +471,6 @@ pub(crate) fn set_app_menus(cx: &mut App, updater_available: bool) {
+@@ -299,6 +298,23 @@ pub fn run() {
+                 .into_iter()
+                 .chain(crate::browser::bindings()),
+             );
++            // A focused terminal gets every key, as a native one does: what is bound above rests there,
++            // but for the way out, Alt+T. After them all, since the last of equals wins.
++            #[cfg(not(target_os = "macos"))]
++            {
++                let resting: Vec<_> = cx
++                    .key_bindings()
++                    .borrow()
++                    .bindings()
++                    .map(|binding| {
++                        let keys = binding.keystrokes().iter();
++                        keys.map(|key| key.inner().unparse()).collect::<Vec<_>>().join(" ")
++                    })
++                    .filter(|keys| keys != "alt-t")
++                    .map(|keys| KeyBinding::new(&keys, gpui::NoAction {}, Some("Terminal")))
++                    .collect();
++                cx.bind_keys(resting);
++            }
+ 
+             cx.on_action(|_: &Quit, cx| cx.quit());
+ 
+@@ -472,7 +488,6 @@ pub(crate) fn set_app_menus(cx: &mut App, updater_available: bool) {
                  ),
                  MenuItem::action(tr!("menu.next_tab"), NextRightPanelTab),
                  MenuItem::action(tr!("menu.previous_tab"), PrevRightPanelTab),
@@ -823,7 +895,7 @@ index daf057e..95f3b98 100644
          return;
      };
 diff --git a/apps/desktop/src/terminal.rs b/apps/desktop/src/terminal.rs
-index 9a2ff36..25c0cd1 100644
+index 9a2ff36..ddefa59 100644
 --- a/apps/desktop/src/terminal.rs
 +++ b/apps/desktop/src/terminal.rs
 @@ -81,7 +81,7 @@ pub fn init(cx: &mut App) {
@@ -844,6 +916,17 @@ index 9a2ff36..25c0cd1 100644
  
          let mut actions_bar = div().flex().items_center().gap(px(2.0));
  
+@@ -2097,7 +2097,9 @@ impl TerminalView {
+             .flex_col()
+             .rounded(px(bezel::theme::Theme::panel_radius()))
+             .border_1()
+-            .border_color(if is_active {
++            .border_color(if terminal_focused {
++                theme.accent
++            } else if is_active {
+                 theme.border
+             } else {
+                 theme.border.opacity(0.6)
 diff --git a/crates/padu-client/Cargo.toml b/crates/padu-client/Cargo.toml
 index 3a06e6c..301d5f3 100644
 --- a/crates/padu-client/Cargo.toml
@@ -1425,7 +1508,7 @@ index 0000000..22f3580
 +    }
 +}
 diff --git a/locales/app.yml b/locales/app.yml
-index de734a7..7919512 100644
+index de734a7..b8be8cc 100644
 --- a/locales/app.yml
 +++ b/locales/app.yml
 @@ -152,6 +152,10 @@ command_palette.find_file:
@@ -1439,7 +1522,63 @@ index de734a7..7919512 100644
  command_palette.loading_files:
    en: Loading files…
  command_palette.no_files:
-@@ -3335,9 +3339,11 @@ onboarding.slide2_item3_desc:
+@@ -625,22 +629,18 @@ keybindings.toggle_review_tree:
+   en: Expand or Collapse Folders
+ keybindings.toggle_review_tree_desc:
+   en: Expand or collapse folders in the changed-file tree
+-keybindings.terminal_split_horizontal:
+-  en: Split Horizontal
+-keybindings.terminal_split_horizontal_desc:
+-  en: Split the active terminal pane horizontally
+-keybindings.terminal_split_vertical:
+-  en: Split Vertical
+-keybindings.terminal_split_vertical_desc:
+-  en: Split the active terminal pane vertically
+-keybindings.terminal_toggle_expand:
+-  en: Toggle Full Size
+-keybindings.terminal_toggle_expand_desc:
+-  en: Expand the active terminal pane or restore all panes
+-keybindings.terminal_close_pane:
+-  en: Close Terminal Pane
+-keybindings.terminal_close_pane_desc:
+-  en: Close the active terminal pane
++keybindings.terminal_leave:
++  en: Leave the Terminal
++keybindings.terminal_leave_desc:
++  en: Hide it and return to the prompt; every other key goes to the terminal while it has them
++keybindings.terminal_copy:
++  en: Copy
++keybindings.terminal_copy_desc:
++  en: Copy what is selected in the terminal
++keybindings.terminal_paste:
++  en: Paste
++keybindings.terminal_paste_desc:
++  en: Paste into the terminal
+ keybindings.search:
+   en: Search keybindings...
+ keybindings.no_results:
+@@ -2879,15 +2879,15 @@ terminal.no_workspace_description:
+ terminal.process_exited:
+   en: Process exited
+ terminal.split_horizontal:
+-  en: Split horizontal (%{shortcut})
++  en: Split horizontal
+ terminal.split_vertical:
+-  en: Split vertical (%{shortcut})
++  en: Split vertical
+ terminal.expand_full:
+-  en: Expand full (%{shortcut})
++  en: Expand full
+ terminal.show_all_panes:
+-  en: Show all panes (%{shortcut})
++  en: Show all panes
+ terminal.close_pane:
+-  en: Close terminal (%{shortcut})
++  en: Close terminal
+ terminal.switch_to_terminal:
+   en: Switch to %{title}
+ terminal.drag_to_dock:
+@@ -3335,9 +3335,11 @@ onboarding.slide2_item3_desc:
  onboarding.slide3_badge:
    en: Get Started
  onboarding.slide3_title:
