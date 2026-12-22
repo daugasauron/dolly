@@ -9,8 +9,9 @@
 //   browser starts no request to any origin but the site's and Corp's four.
 // The page asks for Corp's names (*.corp.localhost:91xx, the recipe's): the browser's proxy, this test's,
 // takes them to the test's ports, and records every other host the browser asks for.
-// GridCraft draws with WebGPU, which Firefox has here in a window on DISPLAY; without DISPLAY it runs
-// headless and has none, and the agent opens the copy to read.
+// GridCraft draws with WebGPU: on DISPLAY each browser runs in a window there, on the hardware adapter.
+// Without DISPLAY both run headless: Chrome on a software adapter, Firefox with none, where the agent
+// opens the copy to read.
 // Usage, after `npm run build` in demos/personas/workspace, WORKSPACE_SHOTS=DIR for a picture at the end:
 //   [DOLLY_BROWSER=chromium|firefox] node demos/personas/workspace/test/corp-workspace-browser.mjs
 import assert from "node:assert/strict";
@@ -22,6 +23,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium, firefox } from "playwright-core";
 import { launchInstalledFirefox } from "../../../../test/browser.mjs";
+import { gpuWindow } from "../../../browser.mjs";
 import { browsers } from "../../../browsers.mjs";
 import { scriptedModel } from "../../../workspace/test/workspace.mjs";
 
@@ -156,7 +158,8 @@ try {
     const webgpu = browserName !== "firefox" || Boolean(process.env.DISPLAY);
     const browser = await (browserName === "firefox" ? webgpu ? launchInstalledFirefox(proxied)
       : firefox.launch({ headless: true, firefoxUserPrefs: { ...proxied, "extensions.systemAddon.update.enabled": false } })
-      : chromium.launch({ channel: "chrome", headless: true, proxy: through, args: ["--no-sandbox", "--disable-gpu", "--enable-unsafe-webgpu"] }));
+      : chromium.launch({ channel: "chrome", headless: !process.env.DISPLAY, proxy: through,
+        args: ["--no-sandbox", ...process.env.DISPLAY ? gpuWindow : ["--disable-gpu", "--enable-unsafe-webgpu"]] }));
     try {
       const began = performance.now();
       const context = await browser.newContext({ viewport: { width: 1280, height: 830 } });
