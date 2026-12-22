@@ -1,35 +1,17 @@
 # The requests the site's page lets the sandbox make, and no other: an HTTP row each,
 # METHODS, a URL (with a final /* every path under it) and the headers beyond an
-# ordinary request's that may go with it, such as the one that carries a key. The page
-# enforces them outside the sandbox. These are the model providers Pi offers whose APIs
-# answer a page, each as Pi calls it: keep yours, and add a row for each other host the
-# agent needs, such as HTTP GET https://pypi.org/simple/* (docs/http.md in @daugasauron/dolly).
+# ordinary request's that may go with it, such as the one that carries a key, for each
+# host the agent needs: HTTP GET https://pypi.org/simple/* (docs/http.md in
+# @daugasauron/dolly). The page enforces them outside the sandbox. A row names an address,
+# not whose account it is: through a public model's, a hostile page or file could have the
+# agent send your files out under another's key.
 #
-# A model of your own takes this row, with your address, in place of all the providers', and the FILE of
-# models.json below. The address answers CORS for the site's origin, authorization and content-type.
+# The model: npx dolly-build add __NAME__ --model anthropic writes a provider's rows here.
+# A company takes one row, to its own gateway, which holds the key, and the
+# FILE of models.json below. The address answers CORS for the site's origin, authorization
+# and content-type.
 # HTTP POST https://llm.example.com/v1/chat/completions authorization
-HTTP POST https://api.anthropic.com/v1/messages x-api-key anthropic-version anthropic-beta anthropic-dangerous-direct-browser-access
-HTTP POST https://api.openai.com/v1/responses authorization
-HTTP POST https://generativelanguage.googleapis.com/v1beta/models/* x-goog-api-key
-HTTP POST https://openrouter.ai/api/v1/chat/completions authorization
-HTTP POST https://openrouter.ai/api/v1/messages x-api-key
-HTTP POST https://api.mistral.ai/v1/chat/completions authorization
-HTTP POST https://api.groq.com/openai/v1/chat/completions authorization
-HTTP POST https://api.cerebras.ai/v1/chat/completions authorization
-HTTP POST https://api.x.ai/v1/responses authorization
-HTTP POST https://api.deepseek.com/chat/completions authorization
-HTTP POST https://router.huggingface.co/v1/chat/completions authorization
-HTTP POST https://api.together.ai/v1/chat/completions authorization
-HTTP POST https://ai-gateway.vercel.sh/v1/messages x-api-key anthropic-version anthropic-beta
-HTTP POST https://api.moonshot.ai/v1/chat/completions authorization
-HTTP POST https://api.moonshot.cn/v1/chat/completions authorization
-HTTP POST https://api.meta.ai/v1/responses authorization
-HTTP POST https://api.ant-ling.com/v1/chat/completions authorization
-HTTP POST https://api.xiaomimimo.com/v1/chat/completions authorization
-HTTP POST https://token-plan-ams.xiaomimimo.com/v1/chat/completions authorization
-HTTP POST https://token-plan-cn.xiaomimimo.com/v1/chat/completions authorization
-HTTP POST https://token-plan-sgp.xiaomimimo.com/v1/chat/completions authorization
-
+__MODELS__
 __INSTALL__
 
 # Pi reads its instructions, skills, extensions and themes from /home/dolly/.pi/agent/

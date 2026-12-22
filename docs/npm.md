@@ -8,7 +8,7 @@ you choose. To put an existing image in your own page, see
 ```sh
 npm init --yes
 npm install @daugasauron/dolly-build
-npx dolly-build init my-pi git python nvim
+npx dolly-build init my-pi git python nvim --model anthropic
 npx dolly-build Dollyfile-my-pi my-pi
 python3 -m http.server -d my-pi -b 127.0.0.1 8080
 ```
@@ -49,8 +49,16 @@ them. A package's host modules come with it: `add` writes their `REQUIRES HOST` 
 ## The network
 
 The recipe's `HTTP` rows are the only requests the sandbox may make; the page
-enforces them in the browser ([HTTP](http.md)). `init` admits the model
-providers' APIs and nothing else.
+enforces them in the browser ([HTTP](http.md)). `init` admits the
+model provider you name, and without `--model` nothing at all; `npx dolly-build
+add my-pi --model openrouter` adds another.
+
+A row names an address, not whose account it is. Through a public model's
+address, or any host that many customers share, a hostile page or document can
+have the agent send your files out with the attacker's own key. A company
+therefore takes one row, to a gateway of its own that holds the key and drops
+the one the sandbox sends; `Dollyfile-my-pi` shows that row and its
+`models.json`.
 
 Git clones, fetches and pushes with `git-http`, through a row for its remote,
 such as `HTTP GET POST https://git.example.com/* git-protocol`; the remote

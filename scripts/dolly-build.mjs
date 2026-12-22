@@ -4,6 +4,8 @@
 // site a static host serves as it lies (docs/npm.md).
 //   npx dolly-build init NAME [PACKAGE…]   writes Dollyfile-NAME, Pi's project, public/ (the page) and a CI workflow
 //   npx dolly-build add NAME [PACKAGE…]    adds INSTALL rows to Dollyfile-NAME, and writes every row's installed pin
+// With --model PROVIDER, repeated for more, either writes the HTTP rows of a public model provider; without it
+// neither does: they let the sandbox send anything there, with anyone's key.
 //   npx dolly-build Dollyfile-NAME OUT [--browser chrome|chromium|firefox] [--no-browser-sandbox]
 // init and add install with the project's package manager what they name and lack.
 // OUT is the files of public/, workspace.json and skills.json listing public/workspace/
@@ -54,13 +56,13 @@ function fail(message) {
   process.exit(1);
 }
 const load = path => import(pathToFileURL(path).href);
-const usage = `usage: dolly-build init NAME [PACKAGE...]   a project: Pi with the packages named
+const usage = `usage: dolly-build init NAME [PACKAGE...] [--model PROVIDER]   a project: Pi with the packages named
        dolly-build init                     lists the packages
-       dolly-build add NAME [PACKAGE...]    Dollyfile-NAME with these packages too, every row at its installed pin
+       dolly-build add NAME [PACKAGE...] [--model PROVIDER]    Dollyfile-NAME with these too, every row at its installed pin
        dolly-build Dollyfile-NAME OUT [--browser chrome|chromium|firefox] [--no-browser-sandbox]   the site, built in a browser`;
-const { positionals, values: { browser: browserName, "no-browser-sandbox": unsandboxed, help } } = (() => {
+const { positionals, values: { browser: browserName, "no-browser-sandbox": unsandboxed, help, model: providers = [] } } = (() => {
   try {
-    return parseArgs({ allowPositionals: true, options: { browser: { type: "string" }, "no-browser-sandbox": { type: "boolean" }, help: { type: "boolean" } } });
+    return parseArgs({ allowPositionals: true, options: { browser: { type: "string" }, "no-browser-sandbox": { type: "boolean" }, help: { type: "boolean" }, model: { type: "string", multiple: true } } });
   } catch { fail(usage); }
 })();
 // A build runs the recipe's programs in the browser: Chrome keeps its OS sandbox
@@ -92,7 +94,7 @@ if (help) {
 }
 const project = ["init", "add"].includes(positionals[0]);
 const listing = positionals[0] === "init" && positionals.length === 1;
-if ((browserName && !browsers[browserName]) || (project ? positionals.length < 2 && !listing : positionals.length !== 2)) fail(usage);
+if ((browserName && !browsers[browserName]) || (providers.length && !project) || (project ? positionals.length < 2 && !listing : positionals.length !== 2)) fail(usage);
 const scope = resolve("node_modules/@daugasauron"), beside = resolve(import.meta.dirname, "../..");
 const hostPackage = name => `@daugasauron/${npmPackageName("host", name)}`;
 const own = JSON.parse(await readFile(join(import.meta.dirname, "../package.json"), "utf8"));
@@ -101,6 +103,11 @@ const own = JSON.parse(await readFile(join(import.meta.dirname, "../package.json
 // pi-minimal's, which init's recipe installs, in its order.
 const { packages: published, images, pi: piPackages, descriptions } = project
   ? JSON.parse(await readFile(join(import.meta.dirname, "../packages.json"), "utf8")) : {};
+// The public model providers whose APIs answer a page, by the name and with the requests Pi has for each.
+const providerLines = (await readFile(join(import.meta.dirname, "dolly-build-init/providers.txt"), "utf8")).trim().split("\n");
+const providerNames = [...new Set(providerLines.map(line => line.split(" ")[0]))];
+const providerRows = name => providerLines.filter(line => line.startsWith(`${name} `)).map(line => line.slice(name.length + 1));
+const modelRows = [...new Set(providers)].flatMap(providerRows);
 if (listing) {
   for (const [name, description] of Object.entries(descriptions)) console.log(`${name.padEnd(27)} ${description}`);
   process.exit();
@@ -116,6 +123,8 @@ if (listing) {
 if (project) {
   const named = positionals.slice(2), unknown = named.filter(name => !published[name]);
   if (!validName(positionals[1])) fail(`${positionals[1]}: a name is lowercase letters, digits and dashes, at most 32 bytes`);
+  const strange = providers.filter(name => !providerRows(name).length);
+  if (strange.length) fail(`${strange.join(", ")}: no such model provider. The providers: ${providerNames.join(", ")}`);
   if (unknown.length) fail(`${unknown.join(", ")}: no such package. The packages: ${Object.keys(published).sort().join(", ")}`);
   const recipeLines = positionals[0] === "init" ? [] : (await readFile(`Dollyfile-${positionals[1]}`, "utf8").catch(() => "")).split("\n");
   const recipePackages = recipeLines.map(line => /^(?:FROM|INSTALL)\s+(\S+)/.exec(line)?.[1]).filter(Boolean)
@@ -201,7 +210,7 @@ async function scaffold(name, packages) {
   const files = {
     // The template's HTTP rows follow the REQUIRES HOST rows, before the INSTALL rows (__INSTALL__).
     [`Dollyfile-${name}`]: `DOLLY 8\nAPPLICATION ${name}\n${hosts.map(host => `REQUIRES HOST ${host}\n`).join("")}\n` +
-      (await template("Dollyfile")).replace("__INSTALL__\n", installs.map(definition => `${installRow(definition)}\n`).join("")),
+      (await template("Dollyfile")).replace("__MODELS__", modelRows.map(row => `${row}\n`).join("")).replace("__INSTALL__\n", installs.map(definition => `${installRow(definition)}\n`).join("")),
     ...Object.fromEntries(await Promise.all(pages.map(async file => [file, await template(file)]))),
     [`.github/workflows/${name}.yml`]: await template("workflow.yml"),
   };
@@ -215,7 +224,9 @@ async function scaffold(name, packages) {
   if (!existsSync(".gitignore")) await writeFile(".gitignore", `node_modules/\n${name}/\n`);
   console.log(`dolly-build: wrote ${Object.keys(files).join(", ")}\n` +
     `  npx dolly-build Dollyfile-${name} ${name}   builds the image and the site, ${name}/ (again after a change)\n` +
-    `  python3 -m http.server -d ${name} -b 127.0.0.1 8080   serves it, as any static host does`);
+    `  python3 -m http.server -d ${name} -b 127.0.0.1 8080   serves it, as any static host does` +
+    (providers.length ? "" : `\nIt may ask no model yet: npx dolly-build add ${name} --model anthropic (openai, openrouter, ...) adds one; ` +
+      `a company takes its own gateway, as Dollyfile-${name} shows`));
 }
 
 // Dollyfile-NAME with every FROM and INSTALL row at the pin of the installed package that
@@ -245,9 +256,15 @@ async function add(name, packages) {
   const declared = new Set(lines.map(line => /^REQUIRES HOST (\S+)/.exec(line)?.[1]));
   const hosts = [...new Set([...repeated, ...added].flatMap(definition => definition.hostRequirements))].filter(host => !declared.has(host));
   lines.splice(lines.findLastIndex(line => line.startsWith("REQUIRES HOST ")) + 1, 0, ...hosts.map(host => `REQUIRES HOST ${host}`));
+  const models = modelRows.filter(row => !lines.includes(row));
+  if (models.length) {
+    // After the recipe's HTTP rows, or the place init leaves for them, or its host modules.
+    const at = ["HTTP ", "# HTTP ", "REQUIRES HOST ", "APPLICATION "].map(start => lines.findLastIndex(line => line.startsWith(start))).find(index => index >= 0);
+    lines.splice(at + 1, 0, ...models);
+  }
   await writeFile(file, lines.join("\n"));
   console.log(`dolly-build: ${file}: ${added.length ? `added ${added.map(definition => definition.image).join(", ")}` : "no package added"}` +
-    `${hosts.length ? ` (${hosts.join(", ")})` : ""}; rows at a new pin: ${repinned}\n` +
+    `${hosts.length ? ` (${hosts.join(", ")})` : ""}; rows at a new pin: ${repinned}${models.length ? `; HTTP rows for ${providers.join(", ")}: ${models.length}` : ""}\n` +
     `  npx dolly-build ${file} ${name}   builds it`);
 }
 
