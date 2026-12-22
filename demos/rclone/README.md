@@ -13,8 +13,9 @@ rclone serves the folder over WebDAV on the machine.
 ## The server
 
 On the machine whose folder it is, with [upstream's rclone](https://rclone.org/downloads/)
-1.75 or later, which added `--response-header` (a distribution's package
-may be older):
+1.76.1 or later: before it a write to a symlink in the folder, which listings leave
+out, went through it to a file outside (GHSA-m37p-m8f8-xmgf). A distribution's package
+may be older:
 
 ```sh
 token="$(openssl rand -hex 16)"; echo "$token"

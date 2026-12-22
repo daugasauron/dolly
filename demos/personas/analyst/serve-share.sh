@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # serve-share.sh FOLDER [PAGE_ORIGIN]: the company's shared folder, read only, over WebDAV on
 # 127.0.0.1:9112/nordwind, for the analyst's sandbox on PAGE_ORIGIN (http://127.0.0.1:8080):
-# upstream rclone 1.75 or later (rclone.org/downloads), as demos/rclone/README.md serves it.
+# upstream rclone 1.76.1 or later (rclone.org/downloads), as demos/rclone/README.md serves it.
 # The sandbox copies it into ~/data when it starts.
 set -euo pipefail
 folder="$1"
