@@ -460,3 +460,20 @@ Before the round with the Pi apps and the workspace (22 December), the coordinat
 - 16:57: the candidate that is ready as it is (ca6ac9516, seal d633db86) moved whole to work/rc0111/checkout, a checkout
   of its commit with build/pages-v0.1.11, build/npm-v0.1.11 and the four seeds; publish.sh works there and the
   npm server (4873) serves from there. work/night-1201 is free for round/22.
+
+22 December, 20:16: the owner, trying the local demo (http://127.0.0.1:9047/): "Regarding the urls, what are you planning?
+Also I don't see the home planner anywhere". The front page linked neither the home planner nor the workspace; only the menu
+at images/ did. Fixed on fix/front-page-apps (tiles under More, links in the page's line; packaging only, no image changes),
+its test passed once in each browser. Round 22 runs on without it; it is merged after, and the round runs again on its images.
+
+20:20: the owner, of the demo with the home planner and the workspace on the front page and of the URL plan: "Ok I like this
+lets release. Whats the timeline?" Round 22's GPU stage has one failure, desktop-airtime in Firefox: one immediate look at the
+focus after the click that took the pointer. A bounded wait is on fix/front-page-apps, being run ten times in each browser.
+Then the round again with both, the candidate, and the owner's publishing.
+
+20:32: the owner: "Ok. I want you as the main agent to focus on the release. You have full authority to tag and push. I got a new
+yubikey registered on this PC that should work for npm so the extra hassle shouldn't be necessary. I updated the token in
+~/.cloudflare." So the main agent does the release's steps for 0.1.11 once a round has passed: tag, push, GitHub release, site;
+npm with the owner's touch of the key.
+
+20:37: the owner on the push, whose unpushed commits hold the dropped 3D New Era AI port in 29 of them: "Option B, thats fine" (push as is).
