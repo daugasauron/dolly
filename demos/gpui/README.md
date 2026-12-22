@@ -10,6 +10,8 @@ Wayland, WebGPU library, portal or D-Bus. Programs that use it: [Pi GPUI](../pi-
   patches that put it in: in 0.2.2 the platform's traits are private, so it lives inside the crate.
   Patches of its helper crates leave out what no program here reaches and Dolly has no port of (`reqwest`,
   `nix`).
+  cosmic-text's keeps its shaping plans, as its later versions do: 0.14.2 makes one for every word,
+  which was 208 ms of a 257 ms frame that laid out a transcript.
 
 ## Drawing
 
