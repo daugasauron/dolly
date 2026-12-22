@@ -23,3 +23,9 @@ this file. Expected test time, seconds before to after: desktop 5066 to 1300, ga
 3625 to 950, apps 3309 to 1285, core 3447 to 2230, languages 2644 to 750; the GPU stage 142 min to
 about 32. 493 Node tests pass; no browser test has run yet. Overruled: three policy checks stay in
 both browsers, the planner's undo and doors stay proved.
+
+12:18: first headless runs of the 115 changed files (two at a time): 105 passed at once, 4300 s of test
+time in all. Not passed: rust and interview (inputs the tree lacked), cher-touch, sdl-cher and
+ladybird-app (the rewritten tests' faults, fixed), slopyard-world, 0ad-multiplayer, hostile-kernel
+("no process was attacked": the grouping lost an attack), npm, touch. Back with their agents, who then
+run their GPU files and each changed file ten times.
