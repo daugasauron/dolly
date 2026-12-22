@@ -16,7 +16,7 @@ test("malformed local credentials never appear in relay startup errors", async (
   try {
     const secret = "private-test-credential";
     await writeFile(resolve(directory, "auth.json"), `{${secret}`, { mode: 0o600 });
-    await assert.rejects(promisify(execFile)(process.execPath, ["demos/game-agent/codex-relay.mjs"],
+    await assert.rejects(promisify(execFile)(process.execPath, ["demos/slopyard/codex-relay.mjs"],
       { env: { ...process.env, CODEX_HOME: directory } }), error => {
         assert.match(error.stderr, /run codex login/);
         assert.ok(!error.stderr.includes(secret) && !error.stdout.includes(secret));

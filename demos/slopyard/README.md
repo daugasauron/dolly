@@ -32,10 +32,24 @@ Open `/slopyard/`; build with `npm run image -- slopyard`. Slopyard needs
   Lua controller; World Export/Import saves the whole population.
 - The Pi panel (Tab) runs an agent inside the game process whose tools build,
   observe, hold joints, run trials and install Lua controllers. Connect it with a
-  local Codex relay ([game-agent](../game-agent/README.md)); its state lives in
+  [local Codex relay](#local-codex-relay); its state lives in
   `/workspace/slopyard-agent`.
 - The world autosaves to `/workspace/slopyard-world.lua`; save a Dolly session to
   keep it across reloads.
+
+## Local Codex relay
+
+[`codex-relay.mjs`](codex-relay.mjs) lets the game's agent use your native Codex login. It runs on
+your computer, outside the browser:
+
+```sh
+node demos/slopyard/codex-relay.mjs 9002 http://127.0.0.1:9000   # port, then Dolly page origins
+```
+
+It prints the path of a temporary Pi `models.json` to upload in the game; never upload the native
+`~/.codex/auth.json`, which only the relay reads. It answers on loopback alone, to those origins and
+its own random capability ([`local-relay.mjs`](local-relay.mjs)): whoever holds that can spend the
+account's quota until the relay stops.
 
 ## How it works
 

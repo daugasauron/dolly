@@ -24,7 +24,7 @@ import { runSideBySide } from "../test/side-by-side.mjs";
 const limit = 6;
 // The longest first (their expected times of 22 December 2026, until a round measures them).
 const longest = ["lean/test/lean-browser.mjs", "desktop/test/desktop-browser.mjs", "rust/test/rust-browser.mjs", "cyndi/test/cyndi-browser.mjs",
-  "rts/test/rts-browser.mjs", "wine/test/wine-browser.mjs", "tools/test/amy-browser.mjs", "gtk-apps/test/gtk-apps-browser.mjs",
+  "wine/test/wine-browser.mjs", "tools/test/amy-browser.mjs", "gtk-apps/test/gtk-apps-browser.mjs",
   "xonotic/test/xonotic-browser.mjs"];
 const both = "a GPU window on a hardware adapter, in Chrome and the installed Firefox";
 const chrome = "a GPU window on a hardware adapter, in Chrome";

@@ -18,7 +18,6 @@ scipy
 python-lsp-server
 ffmpeg
 blender
-rts-arena
 rust-tools
 zero-ad
 slopyard
@@ -133,7 +132,7 @@ mtpaint
 gpicview
 galculator
 donna
-classicube-agent
+seven-kingdoms
 emacs
 twm
 voice

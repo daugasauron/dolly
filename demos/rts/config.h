@@ -22,5 +22,3 @@
 #define LOCALE_DIR "/usr/share/locale"
 #define VERSION "2.15.7"
 #define REGISTER
-#include "arena.h"
-#include "input.h"

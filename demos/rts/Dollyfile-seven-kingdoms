@@ -5,57 +5,44 @@ REQUIRES HOST display@0
 REQUIRES HOST input@0
 REQUIRES HOST audio@0
 REQUIRES HOST touch@0
-REQUIRES HOST download@0
-REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
-# Seven Kingdoms as rts-build compiled it, and its arena: rts-arena runs matches
-# between agents, rts-viewer shows one.
-FROM /demos/pi/Dollyfile-pi-runtime 7c7d27f8e6fdd003345206bee02d6925010e6b766b9ed8cf6296e073b80e8fa8
-USE /demos/sdl2/Dollyfile-sdl2 1c5628a54dd72819031526fd8aa483a05edccffbdb185f9a6fa41134570a1d8e
-COPY /demos/rts/Dollyfile-rts-build 6cc99cda704f502bb1fcf5c47dd7a3d3434e1ba848c0b9b4cd07840c49d23027 /usr/bin/seven-kingdoms /usr/bin/seven-kingdoms
-COPY /demos/rts/Dollyfile-rts-build 6cc99cda704f502bb1fcf5c47dd7a3d3434e1ba848c0b9b4cd07840c49d23027 /usr/share/7kaa /usr/share/7kaa
-COPY /demos/rts/Dollyfile-rts-build 6cc99cda704f502bb1fcf5c47dd7a3d3434e1ba848c0b9b4cd07840c49d23027 /usr/src/7kaa /usr/src/7kaa
-COPY /demos/rts/Dollyfile-rts-build 6cc99cda704f502bb1fcf5c47dd7a3d3434e1ba848c0b9b4cd07840c49d23027 /usr/src/dolly/rts /usr/src/dolly/rts
-COPY /demos/rts/Dollyfile-rts-build 6cc99cda704f502bb1fcf5c47dd7a3d3434e1ba848c0b9b4cd07840c49d23027 /usr/share/licenses/7kaa /usr/share/licenses/7kaa
-EXPORTS TOOL seven-kingdoms
+# Seven Kingdoms: Ancient Adversaries from its pinned source (Makefile), linked statically with
+# SDL2 and its X11 driver, and its data. A window of the X server DISPLAY names, or the page
+# without one.
+FROM /Dollyfile-system-tools 2175dc9e240c228c0ccbd65790b58c2aba542a7d1cef7d8a6425030af49fac0e
+USE /demos/sdl2/Dollyfile-sdl2-x11 ab67fb5b47f10d4fe028426e364beacf05bfb92687545561dcbb93ca7c5c4609
 REQUIRES HEADER cpp
-REQUIRES HEADER quickjs-runner
-REQUIRES HEADER sdl2
-REQUIRES LIB dolly-js
-REQUIRES LIB quickjs
-REQUIRES LIB SDL2
-REQUIRES TOOL cc
+REQUIRES HEADER sdl2-x11
+REQUIRES HEADER zlib
+REQUIRES HEADER zconf
+REQUIRES LIB SDL2-x11
+REQUIRES LIB z
 REQUIRES TOOL c++
-REQUIRES TOOL seven-kingdoms
-REQUIRES TOOL rm
+REQUIRES TOOL make
+REQUIRES TOOL mkdir
 REQUIRES TOOL tar
 REQUIRES TOOL gzip
-REQUIRES TOOL mkdir
+REQUIRES TOOL cp
+REQUIRES TOOL rm
 
-SOURCE /dist/static/rts/arena.tar c80826279f631eb735d2e76e0109a2ee6f94e9a6985295f77075aec0ac7b328e /tmp/rts-arena/source.tar
-SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/rts-arena/stb_truetype.h
-SLOP tar -xf /tmp/rts-arena/source.tar -C /
-SLOP mkdir -p /usr/share/dolly/rts
-SLOP gzip -dc /tmp/rts-arena/demo.tar.gz | tar -xf - -C /usr/share/dolly/rts
-FOLDER /usr/share/dolly/rts
-SLOP c++ -O1 -std=c++11 -I/usr/include/SDL2 -I/tmp/rts-arena \
-  /usr/src/dolly/rts/spectator/viewer.cpp -o /usr/bin/rts-viewer -lSDL2 -lm
-SLOP cc -std=gnu11 -I/usr/include/dolly -D_GNU_SOURCE \
-  -DQUICKJS_NG_BUILD -DNDEBUG -funsigned-char \
-  /usr/src/dolly/rts/spectator/launch.c -ldolly-js -lquickjs -o /usr/bin/rts-arena
+SOURCE /dist/static/rts/seven-kingdoms.tar.gz a40eed69240eb465c9deb1b7fe226af5345358a224f169ad221a7c6fe84ca317 /tmp/seven-kingdoms/source.tar.gz
+SLOP gzip -dc /tmp/seven-kingdoms/source.tar.gz | tar -xf - -C /
+SLOP make -f /usr/src/dolly/rts/Makefile
+SLOP rm -rf /tmp/seven-kingdoms
+# SDL2 and the X11 libraries it links, whose licences go with the binary.
+SLOP cp -R /usr/share/licenses/sdl2-x11 /usr/share/licenses/libXcursor /usr/share/licenses/libXrandr \
+  /usr/share/licenses/libXi /usr/share/licenses/libXfixes /usr/share/licenses/libXrender \
+  /usr/share/licenses/libXext /usr/share/licenses/libX11 /usr/share/licenses/libxcb \
+  /usr/share/licenses/libXau /usr/share/licenses/7kaa/
 
-EXPORTS TOOL rts-viewer
-EXPORTS TOOL rts-arena
-FILE /usr/share/man/cat1/rts-arena.1
-    rts-arena [[PROVIDER::]MODEL_1 [PROVIDER::]MODEL_2 [SECONDS] [USD]]
-    A Seven Kingdoms match between two models, 600 s and $1 of reported cost by
-    default; without arguments, the launcher.
-    rts-arena --replay /workspace/rts-matches/MATCH   replays a match
-    seven-kingdoms -noaudio -win [-replay FILE.RPL]   the game itself
-    rts-viewer                                        the match's spectator
-FOLDER /usr/src/dolly/rts
-SLOP rm -rf /tmp/rts-arena
+EXPORTS TOOL seven-kingdoms
+FOLDER /usr/share/7kaa
+FOLDER /usr/share/licenses/7kaa
+FILE /usr/share/man/cat1/seven-kingdoms.1
+    seven-kingdoms -win
+    Plays Seven Kingdoms: Ancient Adversaries, a real-time strategy game, alone against
+    the computer: a window of the X server DISPLAY names, or the page without one.
 FILE /usr/share/applications/seven-kingdoms.desktop
     [Desktop Entry]
     Type=Application
