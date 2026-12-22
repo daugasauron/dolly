@@ -23,7 +23,7 @@ export const story = [
     ["open_program", { name: "wordcraft", file: "/workspace/letter.docx" }],
     results => ["look_at_window", { id: windowOf(results.at(-1)) ?? "0", program: "WordCraft" }]] },
   { says: "the PDF", answer: "The PDF is open too: one page, as it will arrive.", calls: [
-    bash("cd /workspace && wordcraft-cli convert letter.docx letter.pdf; echo \"made $?\"; head -c 5 letter.pdf", 300),
+    bash("cd /workspace && wordcraft-cli convert letter.docx letter.pdf; echo \"made $?\"; head -n 1 letter.pdf", 300),
     ["open_program", { name: "evince", file: "/workspace/letter.pdf" }],
     results => ["look_at_window", { id: windowOf(results.at(-1)) ?? "0", program: "Evince" }]] },
 ];

@@ -1,7 +1,7 @@
 // An example's built site as a company's person has it in BROWSER: behind its gateway, behind a sign-on that
 // knows people by a cookie and names them to the gateway, on port 9120, the address in the recipes' rows.
 import { existsSync } from "node:fs";
-import { mkdtemp } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import { createServer, request as httpRequest } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -35,24 +35,26 @@ export async function openWorkspace(browserName, example, model, { viewport = { 
       answer.pipe(response);
     }).on("error", () => response.destroy()));
   });
-  let browser;
+  let browser, context;
   const close = async () => {
+    await context?.close();
     await browser?.close();
     signOn.close();
     signOn.closeAllConnections();
-    running.close();
+    await running.close();
+    await rm(folder, { recursive: true, force: true });
   };
   try {
     await new Promise((done, reject) => signOn.on("error", reject).listen(9120, "127.0.0.1", done));
     const window = Boolean(process.env.DISPLAY);
-    browser = await (browserName === "firefox" ? window ? launchInstalledFirefox({}) : firefox.launch({ headless: true })
-      : chromium.launch({ channel: "chrome", headless: !window, args: ["--no-sandbox", ...window ? gpuWindow : ["--disable-gpu", "--enable-unsafe-webgpu"], ...chromeArguments] }));
-    const context = await browser.newContext({ viewport }), newPage = async () => {
-      const page = await context.newPage();
-      page.setDefaultTimeout(60_000);
-      return page;
-    };
-    let page = await newPage(), status = page.locator("#status");
+    if (browserName === "firefox") browser = await (window ? launchInstalledFirefox() : firefox.launch({ headless: true }));
+    // Chrome with a profile on disk, as a person has: its private contexts keep a save in memory alone, and lose one
+    // now and then whose page closes as soon as it is saved ("network error" as it opens).
+    context = await (browser ? browser.newContext({ viewport })
+      : chromium.launchPersistentContext(join(folder, "profile"), { channel: "chrome", headless: !window, viewport,
+        args: ["--no-sandbox", ...window ? gpuWindow : ["--disable-gpu", "--enable-unsafe-webgpu"], ...chromeArguments] }));
+    context.setDefaultTimeout(60_000);
+    let page = context.pages()[0] ?? await context.newPage(), status = page.locator("#status");
     context.on("request", request => { if (/^(https?|wss?):/.test(request.url()) && new URL(request.url()).origin !== origin) outside.push(request.url()); });
     await page.goto(`${origin}/sign-in`);
     const until = async (what, holds, seconds = 120) => {
@@ -81,8 +83,9 @@ export async function openWorkspace(browserName, example, model, { viewport = { 
     };
     // The tab closed and a new one opened, as the next morning.
     const renew = async () => {
-      await page.close({ runBeforeUnload: false });
-      page = await newPage();
+      const before = page;
+      page = await context.newPage();
+      await before.close();
       beside = false;
       status = page.locator("#status");
     };
