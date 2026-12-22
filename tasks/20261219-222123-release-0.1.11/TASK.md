@@ -460,3 +460,8 @@ Before the round with the Pi apps and the workspace (22 December), the coordinat
 - 16:57: the candidate that is ready as it is (ca6ac9516, seal d633db86) moved whole to work/rc0111/checkout, a checkout
   of its commit with build/pages-v0.1.11, build/npm-v0.1.11 and the four seeds; publish.sh works there and the
   npm server (4873) serves from there. work/night-1201 is free for round/22.
+
+22 December, 20:16: the owner, trying the local demo (http://127.0.0.1:9047/): "Regarding the urls, what are you planning?
+Also I don't see the home planner anywhere". The front page linked neither the home planner nor the workspace; only the menu
+at images/ did. Fixed on fix/front-page-apps (tiles under More, links in the page's line; packaging only, no image changes),
+its test passed once in each browser. Round 22 runs on without it; it is merged after, and the round runs again on its images.
