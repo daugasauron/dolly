@@ -30,9 +30,10 @@ for (const browser of browsers) await demoTest("an X program's dialog under cher
   await page.keyboard.press("Control+KeyS");
   const inside = ([x, y, width, height, across, down]) => x >= 0 && y >= 0 && x + width <= across && y + height <= down;
   await until("Save As wholly on the screen", async () => inside(await keys("Save As", /^Save As$/)));
+  // What is typed while GTK reads the folder leaves the first Enter without effect.
+  await delay(2000);
   await page.keyboard.press("Control+KeyA");
   await page.keyboard.type("kept.txt");
-  // GTK takes no Enter while it looks the name up.
   await delay(2000);
   await page.keyboard.press("Enter");
   await holds("one\n");
