@@ -32,7 +32,7 @@ REQUIRES TOOL mv
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/padu/padu.tar.gz 6eb1c8bd2af24e250bdd077a6cc25ad80172fda4528848a3273a89cf576a88a7 /tmp/padu.tar.gz
+SOURCE /dist/static/padu/padu.tar.gz 4c172e2c74d7f5cd73f58d61462134717a1b0e842aedfd28255f52bc03f2f138 /tmp/padu.tar.gz
 SLOP gzip -dc /tmp/padu.tar.gz | tar -xf - -C / && rm /tmp/padu.tar.gz
 SLOP CWD /opt/padu/padu cargo build -j 4 --offline -p padu -p padu-daemon --bin padu --bin padu-daemon --bin padu-provider-test --target-dir /opt/padu/build
 SLOP mkdir -p /usr/share/licenses/padu /usr/share/dolly/builds /usr/share/applications
