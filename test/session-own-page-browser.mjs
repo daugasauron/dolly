@@ -45,8 +45,9 @@ await browserTest("session on a page of one's own", { image: "system", timeout: 
       request.onerror = () => failed(request.error);
     });
     const { loadStoredSession, deleteStoredSession } = await import("/host/snapshot/session-store.mjs");
+    const save = await loadStoredSession(name);
     const older = await open("dolly-sessions-v0.0.1", 1), saves = older.transaction("sessions", "readwrite");
-    saves.objectStore("sessions").put({ ...await loadStoredSession(name), buildId: "an-older-build" });
+    saves.objectStore("sessions").put({ ...save, buildId: "an-older-build" });
     await new Promise((done, failed) => { saves.oncomplete = done; saves.onabort = () => failed(saves.error); });
     older.close();
     await deleteStoredSession(name);
