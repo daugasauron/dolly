@@ -91,18 +91,19 @@ export const near = (page, [x, y, w, h], [r, g, b], tolerance = 30) => snapshotS
   for (let i = 0; i < data.length; i += 4) count += Math.abs(data[i] - r) + Math.abs(data[i + 1] - g) + Math.abs(data[i + 2] - b) < tolerance;
   return count;
 }, [x, y, w, h, r, g, b, tolerance]));
-// The screen kept, and its pixels that differ now with how many colours they have.
+// The screen kept, and a box's pixels that differ now with how many colours they have.
 export const keep = page => snapshotShown(page).then(() => page.evaluate(() => { window.kept = displaySnapshot.getContext("2d").getImageData(0, 0, 1600, 900).data; }));
-export const changed = page => snapshotShown(page).then(() => page.evaluate(() => {
+export const changed = (page, box = [0, 0, 1600, 900]) => snapshotShown(page).then(() => page.evaluate(([x0, y0, width, height]) => {
   const data = displaySnapshot.getContext("2d").getImageData(0, 0, 1600, 900).data, colours = new Set();
   let pixels = 0;
-  for (let i = 0; i < data.length; i += 4) {
+  for (let y = y0; y < y0 + height; y++) for (let x = x0; x < x0 + width; x++) {
+    const i = (y * 1600 + x) * 4;
     if (Math.abs(data[i] - kept[i]) + Math.abs(data[i + 1] - kept[i + 1]) + Math.abs(data[i + 2] - kept[i + 2]) <= 40) continue;
     pixels++;
     colours.add(data[i] << 16 | data[i + 1] << 8 | data[i + 2]);
   }
   return { pixels, colours: colours.size };
-}));
+}, box));
 // The taskbar's buttons' names and its clock, in the accent while it shows.
 export const taskbar = async page => await near(page, [58, 3, 280, 16], accent) > 300 && await near(page, [1460, 3, 136, 16], accent) > 100;
 export const at = (page, x, y) => page.evaluate(([x, y]) => {

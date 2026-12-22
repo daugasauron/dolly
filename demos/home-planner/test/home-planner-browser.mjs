@@ -515,7 +515,8 @@ await demoTest("home-planner", { image: "home-planner", webgpu: "window", timeou
   const band = (from, to) => ({ x: view.x + view.width * from, y: view.y + view.height * 0.3, width: view.width * (to - from), height: view.height * 0.3 });
   const wallSide = await count(band(0.18, 0.31), WALL_BLUE), windowMiddle = await count(band(0.43, 0.57), WALL_BLUE);
   assert.ok(wallSide.share < 0.1 && windowMiddle.share > 0.3, `from outside the wall stands, its window glass: ${JSON.stringify(wallSide)} ${JSON.stringify(windowMiddle)}`);
-  assert.ok((await count(view, MAGENTA)).found > 300, "the cube in its texture in Blender's picture");
+  const cube = await count(view, MAGENTA);
+  assert.ok(cube.found > 300, `the cube in its texture in Blender's picture: ${JSON.stringify(cube)}`);
   // Back to 3D, at the picture's bottom right; the right button on nothing turns the view.
   await page.mouse.click(1600 - 10 - 30, 900 - 10 - 18);
   await sleep(1500);
@@ -528,6 +529,8 @@ await demoTest("home-planner", { image: "home-planner", webgpu: "window", timeou
   await page.mouse.up({ button: "right" });
   const turned = await changed(back, await settled());
   assert.ok(turned > 0.05, `the right button turns the 3D view: ${turned}`);
+  console.log(`home-planner: the 3D view without a new frame for ${withoutFrames} ms at most while Blender rendered; in its picture blue is ` +
+    `${wallSide.share.toFixed(3)} of the wall, ${windowMiddle.share.toFixed(3)} of the window, the cube ${cube.found} pixels; back in 3D ${again.toFixed(3)} differs, turned ${turned.toFixed(3)}`);
 
   assert.match(JSON.stringify(requests.at(-1).payload.messages[0]), /home-planner[\s\S]*What you can do in the home planner/, "the home-planner skill in Pi's context");
   for (const { authorization, body } of requests) {

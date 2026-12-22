@@ -44,14 +44,15 @@ await demoTest("photocraft-gpu", { image: "photocraft-photos", webgpu: "window" 
       throw new Error(`PhotoCraft never showed ${what} (build/photocraft-failed.png)`);
     }
   };
-  // The canvas about its middle, dark until the picture is decoded and uploaded; the print's paper
-  // is light, and dark once inverted.
+  // The canvas about its middle, white until the picture is decoded and uploaded; the print's paper
+  // is light (0.59 of it, 0 dark), and dark once inverted (0.67, 0 light; 22 December).
   const canvas = () => shownShades(page, { x: 250, y: 250, width: 800, height: 400 });
-  await until(async () => (await canvas()).light > 0.15, "the Great Wave");
-  const { dark } = await canvas();
+  await until(async () => { const { light } = await canvas(); return light > 0.3 && light < 0.9; }, "the Great Wave");
+  const { dark, light } = await canvas();
   await page.mouse.click(800, 450);
   await page.keyboard.press("Control+i");
-  await until(async () => { const now = await canvas(); return now.dark > dark + 0.15 && now.light < 0.15; }, "the Great Wave inverted");
+  await until(async () => { const now = await canvas(); return now.dark > 0.4 && now.dark < 0.9 && now.light < 0.15; }, "the Great Wave inverted");
+  console.log(`photocraft-gpu: the photo ${JSON.stringify({ dark, light })}, inverted ${JSON.stringify(await canvas())}`);
   // The browser keeps the picked file's name, so the document is named for its bytes; its Save
   // As is PhotoCraft's PSD in zenity's dialog, and the page offers what it wrote.
   await page.keyboard.press("Control+o");
