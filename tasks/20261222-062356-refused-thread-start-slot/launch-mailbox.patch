@@ -1,0 +1,82 @@
+--- a/page/process-supervisor.mjs
++++ b/page/process-supervisor.mjs
+@@ -722,15 +722,18 @@
+   #launchWorker(process, thread, argument = undefined, port = undefined) {
+     const { pid, compiled: { module }, memoryRequirements, processInterface, threaded, local } = process;
+     const name = `dolly-process-${pid}-thread-${thread.tid}`;
++    // Allocate the control before taking a Worker from the provider or the parked list.
++    const control = new SharedArrayBuffer(controlBytes);
+     // A Worker that ran another of the process's threads, if one waits (#disposeThread).
+     const parked = thread === process ? undefined : process.parked.pop();
+     const worker = parked ?? (threaded ? this.#threadWorker(pid, name) : this.pageWorker(this.workerUrl, { type: "module", name }));
+     if (!worker) throw new Error("thread Worker capacity exhausted");
+-    const control = new SharedArrayBuffer(controlBytes);
+     thread.mailbox = Number(this.kernel.malloc(BigInt(packetLimit)));
+-    if (!thread.mailbox) { worker.terminate(); throw new Error("kernel memory for a process mailbox"); }
+-    if (this.kernel.dolly_process_worker_mailbox(pid, thread.tid, BigInt(thread.mailbox)) !== 0) {
+-      worker.terminate();
++    if (!thread.mailbox || this.kernel.dolly_process_worker_mailbox(pid, thread.tid, BigInt(thread.mailbox)) !== 0) {
++      // The thread does not own the Worker yet. Return its slot even if it was parked.
++      if (threaded) this.threadHost.release(worker);
++      else worker.terminate();
++      if (!thread.mailbox) throw new Error("kernel memory for a process mailbox");
+       this.kernel.free(BigInt(thread.mailbox));
+       thread.mailbox = 0;
+       throw new Error(`kernel does not know thread ${thread.tid} of process ${pid}`);
+--- /dev/null
++++ b/test/launch-mailbox.test.mjs
+@@ -0,0 +1,54 @@
++// A refused mailbox must return the Worker slot even though the thread
++// never owned the Worker. Drive the public spawn path on a cache hit.
++import assert from "node:assert/strict";
++import { test } from "node:test";
++import { DOLLY_PROCESS_EVENT_KIND_SHIFT, DOLLY_PROCESS_EVENT_LAUNCH } from "../host/runtime/abi.mjs";
++import { DollyProcessSupervisor } from "../page/process-supervisor.mjs";
++
++for (const threaded of [true, false]) for (const allocate of [false, true]) {
++  test(`a refused ${threaded ? "thread" : "process"} mailbox at ${allocate ? "registration" : "allocation"}`, async () => {
++    let event = (BigInt(DOLLY_PROCESS_EVENT_LAUNCH) << BigInt(DOLLY_PROCESS_EVENT_KIND_SHIFT)) | 100n;
++    const freed = [], kernel = {
++      dolly_process_memory() {},
++      dolly_process_mailbox_address: () => 16n,
++      dolly_process_spawn_serialized: () => 100,
++      dolly_process_spawn_flags: () => 0,
++      dolly_process_parent: () => 0,
++      dolly_process_next_event() { const current = event; event = 0n; return current; },
++      dolly_process_service_milliseconds: () => -1,
++      dolly_process_image_version: () => 1n,
++      dolly_process_image_consumed: () => 0,
++      dolly_process_exited: () => 0,
++      malloc: () => allocate ? 4096n : 0n,
++      dolly_process_worker_mailbox: () => -1,
++      free: address => freed.push(address),
++      dolly_process_worker_failed: () => 0,
++      dolly_process_worker_retired: () => 0,
++      dolly_process_collect: () => 126,
++    };
++    let terminated = 0, slots = 0;
++    const make = () => ({ terminate() { ++terminated; } });
++    const threads = {
++      attach: () => 1,
++      create() { ++slots; return make(); },
++      release(worker) { --slots; worker.terminate(); },
++    };
++    const module = new WebAssembly.Module(Uint8Array.of(0, 97, 115, 109, 1, 0, 0, 0));
++    const supervisor = new DollyProcessSupervisor(kernel, new WebAssembly.Memory({ initial: 32 }),
++      { shared: module, unshared: module }, new URL(import.meta.url), null, new Map(), () => {}, threads, new Map(), make);
++    supervisor.compiledVersions.set(1n, "program");
++    supervisor.compiledModules.set("program", { key: "program", module, threaded, byteLength: 8,
++      memoryRequirements: { initial: 1n, maximum: 1n }, requirements: new Map() });
++    supervisor.compiledModuleBytes = 8;
++    try {
++      await assert.rejects(supervisor.spawn(["/program"]), {
++        status: 126, message: allocate ? /kernel does not know thread/ : /kernel memory for a process mailbox/,
++      });
++      assert.equal(terminated, 1);
++      assert.deepEqual(freed, allocate ? [4096n] : []);
++      assert.equal(slots, 0);
++    } finally {
++      supervisor.dispose();
++    }
++  });
++}
