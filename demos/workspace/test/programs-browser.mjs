@@ -7,8 +7,8 @@
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { browserTest } from "../../../test/browser.mjs";
-import { firstFrame, seconds, shell, until } from "../../landing/test/landing.mjs";
-import { agentReady, ask, clickField, scriptedModel, windowNamed, windows, workspaceWith } from "./workspace.mjs";
+import { firstFrame, seconds, shell } from "../../landing/test/landing.mjs";
+import { agentReady, ask, clickField, scriptedModel, windowNamed, windowsWhen, workspaceWith } from "./workspace.mjs";
 
 const id = results => results.join("\n").match(/open, window (\d+)/)[1];
 const model = await scriptedModel([
@@ -29,10 +29,10 @@ await browserTest("the workspace's agent opens programs", { image: "workspace", 
   const { page } = await open({ prompt: null, context: { viewport: { width: 1280, height: 800 } }, ...await workspaceWith(model) });
   const shot = async step => { if (shots) await page.screenshot({ path: `${shots}/${name}-${step}.png` }); };
   await firstFrame(page);
-  const agent = await windowNamed(page, "Agent");
+  await windowNamed(page, "Agent");
   console.log(`first window after ${seconds(Date.now() - started)} s`);
-  assert.deepEqual((await windows(page)).map(window => window.name), ["Agent"]);
-  assert.ok(agent.flags.includes("full") && agent.flags.includes("focused"), JSON.stringify(agent));
+  const alone = open => open.length === 1 && open[0].name === "Agent" && open[0].width === 1280 && ["full", "focused"].every(flag => open[0].flags.includes(flag));
+  await windowsWhen(page, "the agent alone, the whole screen its own", alone);
   await agentReady(page);
   console.log(`ready to type into after ${seconds(Date.now() - started)} s`);
   await shot("first");
@@ -40,8 +40,10 @@ await browserTest("the workspace's agent opens programs", { image: "workspace", 
   const results = await ask(page, model, "I want to edit my note", 120_000);
   console.log(`opened, seen and typed into in ${seconds(Date.now() - asked)} s\n${results.join("\n")}`);
   assert.match(results.join("\n"), /^mousepad \(Mousepad, Tools\): [^-].*MB to fetch; opens a window/m);
-  const [left, right] = [await windowNamed(page, "Agent"), await windowNamed(page, "Mousepad")];
-  assert.ok(left.x === 0 && Math.abs(right.x - 640) <= 4 && Math.abs(left.width - 640) <= 4 && right.workspace === 1, JSON.stringify([left, right]));
+  await windowsWhen(page, "the agent's window on the left half, Mousepad's on the right", open => {
+    const [left, right] = ["Agent", "Mousepad"].map(name => open.find(window => window.name === name));
+    return left?.x === 0 && Math.abs(right?.x - 640) <= 4 && Math.abs(left.width - 640) <= 4 && right.workspace === 1;
+  });
   const pictures = model.turns.at(-1).images;
   assert.equal(pictures.length, 2);
   if (shots) pictures.forEach((url, index) => writeFileSync(`${shots}/${name}-look-${index}.png`, Buffer.from(url.split(",")[1], "base64")));
@@ -49,10 +51,7 @@ await browserTest("the workspace's agent opens programs", { image: "workspace", 
   assert.equal((await shell(page, "cat '/workspace/my note.txt'")).output, "milk (2), it's \"fresh\"\nbread\n");
   await clickField(page);
   await ask(page, model, "close it");
-  await until("the agent alone and whole", async () => {
-    const open = await windows(page);
-    return open.length === 1 && open[0].flags.includes("full");
-  });
+  await windowsWhen(page, "the agent alone and whole again", alone, 60_000);
   await shot("closed");
 });
 model.close();

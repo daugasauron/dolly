@@ -64,6 +64,14 @@ export async function windows(page) {
 }
 export const windowNamed = (page, name, timeout = 120_000) =>
   until(`${name}'s window`, async () => (await windows(page)).find(window => window.name === name), timeout);
+// cher's windows once HOLDS is true of them: a window's size is its program's answer to cher's, which
+// comes some time after the window. Where that never is, the error has every window's place and size.
+export async function windowsWhen(page, what, holds, timeout = 10_000) {
+  let open = [];
+  await until(what, async () => holds(open = await windows(page)), timeout)
+    .catch(error => { throw new Error(`${error.message}; the windows: ${JSON.stringify(open)}`); });
+  return open;
+}
 
 // The person's message typed and sent, and the model's last answer waited for: the results it got.
 export async function ask(page, model, message, timeout = 300_000) {

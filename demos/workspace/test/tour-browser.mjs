@@ -7,8 +7,8 @@
 // keeps the pictures.
 import assert from "node:assert/strict";
 import { browserTest } from "../../../test/browser.mjs";
-import { firstFrame, mebibytes, seconds, shell, until } from "../../landing/test/landing.mjs";
-import { agentReady, ask, clickField, scriptedModel, windows, workspaceWith } from "./workspace.mjs";
+import { firstFrame, mebibytes, seconds, shell } from "../../landing/test/landing.mjs";
+import { agentReady, ask, clickField, scriptedModel, windows, windowsWhen, workspaceWith } from "./workspace.mjs";
 
 const stream = "BT /F1 24 Tf 40 120 Td (Quote for Corp: 1,200.00) Tj ET";
 const pdf = `%PDF-1.4
@@ -78,7 +78,7 @@ await browserTest("the workspace's programs", { image: "workspace", timeout: 1_8
       assert.match(opened, /, window \d+[.;]/);
       assert.ok(shares.length > 3 && shares[0] < 0.995, "the window shows one colour");
       await shell(page, `cherctl close ${id(results)}`);
-      await until(`${name} closed`, async () => (await windows(page)).length === 1, 30_000);
+      await windowsWhen(page, `${name} closed, the agent's window whole`, open => open.length === 1 && open[0].width === 1280, 30_000);
     } catch (error) {
       failures.push(name);
       console.log(`${browser} ${name}: FAILED ${error.message}\n${(await shell(page, `tail -n 5 /tmp/cher/log/${name}; cherctl list`)).output}`);
