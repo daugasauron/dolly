@@ -464,7 +464,7 @@ async function offer(directory, image) {
     for (const record of installed.catalog.images) {
       const present = records.find(({ image }) => image === record.image);
       if (!present) records.push(record);
-      else if (present.sha256 !== record.sha256) fail(`${installed.package} holds ${record.image} at another pin than the image: install packages of one version`);
+      else if (present.sha256 !== record.sha256) throw new Error(`${installed.package} holds ${record.image} at another pin than the image: install packages of one version`);
     }
     for (const entry of installed.catalog.staticSources) if (!staticSources.some(({ path }) => path === entry.path)) staticSources.push(entry);
     // Its closure's recipes and metadata, as the image's own are beside it.
@@ -472,12 +472,21 @@ async function offer(directory, image) {
       join(installed.directory, "dist/packs"), join(installed.directory, "dist/dolly-images.json"), join(installed.directory, "index.mjs"),
       join(installed.directory, "amy-index.txt"), join(installed.directory, "package.json"), join(installed.directory, "README.md")].includes(path) });
   }
-  const closure = [...new Set(offered.flatMap(installed => [installed.image, ...heldPackages(records, installed.image)]))].filter(name => !held.includes(name));
+  // The packages they install, which npm installed as their dependencies.
+  const wanted = new Set(offered);
+  for (const { directory: at } of wanted) {
+    for (const name of Object.keys(JSON.parse(await readFile(join(at, "package.json"), "utf8")).dependencies ?? {})) {
+      const needed = directories.find(installed => installed.package === name);
+      if (needed) wanted.add(needed);
+    }
+  }
+  const closure = [...wanted].map(({ image }) => image).filter(name => !held.includes(name));
   for (const name of closure) {
     for (const { sha256 } of JSON.parse(await readFile(join(directory, `dist/dolly-${name}-system-snapshot.json`), "utf8")).packs) {
       const pack = `dist/packs/${sha256}.snapshot.gz`;
       if (existsSync(join(directory, pack))) continue;
-      const holding = directories.find(installed => existsSync(join(installed.directory, pack))) ?? fail(`no installed package holds a pack of ${name}`);
+      const holding = directories.find(installed => existsSync(join(installed.directory, pack)));
+      if (!holding) throw new Error(`no installed package holds a pack of ${name}`);
       await copyFile(join(holding.directory, pack), join(directory, pack));
     }
   }

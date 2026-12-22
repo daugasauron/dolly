@@ -102,6 +102,8 @@ async function picture(id, signal) {
 
 const object = (properties, required) => ({ type: "object", properties, required, additionalProperties: false });
 const id = { type: "string", description: "The window's id, as open_program or windows gave it" };
+// Pi GPUI's row of a tool names it with this, or with the program's own `name`: "use window Mousepad".
+const program = { type: "string", description: "The program's name, for the person who reads along" };
 const pause = milliseconds => new Promise(settle => setTimeout(settle, milliseconds));
 
 export default function programs(pi) {
@@ -161,7 +163,7 @@ export default function programs(pi) {
   tool({
     name: "windows", label: "windows",
     description: "The person's open windows: list them, or bring one to the front (show), or close one.",
-    parameters: object({ action: { type: "string", enum: ["list", "show", "close"] }, id }, ["action"]),
+    parameters: object({ action: { type: "string", enum: ["list", "show", "close"] }, id, program }, ["action"]),
     async execute(_id, { action, id }, signal) {
       if (action !== "list") {
         if (!id) throw new Error(`${action} needs the window's id`);
@@ -179,7 +181,7 @@ export default function programs(pi) {
   tool({
     name: "look_at_window", label: "look",
     description: "See a window as the person sees it: returns a picture of it. Use it to check what you opened or made.",
-    parameters: object({ id }, ["id"]),
+    parameters: object({ id, program }, ["id"]),
     execute: (_id, { id }, signal) => picture(id, signal),
   });
 
@@ -188,7 +190,7 @@ export default function programs(pi) {
     description: "Click and type in a window, then see it. Steps run in order: click at x,y of the window's picture (twice " +
       "for a double click), text to type, key by a browser's name after C- A- S- (Enter, Tab, Escape, C-s, C-S-z). " +
       "Prefer a program's files and commands to clicking; never type a password.",
-    parameters: object({ id, steps: { type: "array", minItems: 1, maxItems: 30, items: object({
+    parameters: object({ id, program, steps: { type: "array", minItems: 1, maxItems: 30, items: object({
       x: { type: "number" }, y: { type: "number" }, twice: { type: "boolean" }, text: { type: "string" }, key: { type: "string" },
     }, []) } }, ["id", "steps"]),
     async execute(_id, { id, steps }, signal) {

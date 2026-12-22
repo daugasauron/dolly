@@ -35,7 +35,8 @@ void cher_names_clear(void);
 /* A window about to open, of a program whose window's title begins with `title`, named `name`: on
  * WORKSPACE where that is above 0; else over what is shown where windows open framed, or on a
  * workspace of its own, shown at once, whatever is shown by the time it opens. The window's handle,
- * above 0. */
+ * above 0. TITLE "X" is an X server's, whose window begins as NAME: CHER_NAME is set to it for what is
+ * started next. */
 int cher_window_open(const char *title, const char *name, int workspace);
 /* The window's ID once cher lists it, else 0. */
 unsigned long cher_window_id(int window, const cher_state *state);

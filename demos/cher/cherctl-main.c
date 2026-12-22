@@ -72,7 +72,7 @@ static int next_app(FILE *file, app *into) {
       char command[sizeof(into->command)];
       snprintf(command, sizeof(command), "/usr/share/cher/run x %.200s", into->command);
       strcpy(into->command, command);
-      strcpy(into->kind, "window Xsdl");
+      strcpy(into->kind, "window X");
       strncat(into->install, " xorg-server xdotool", sizeof(into->install) - strlen(into->install) - 1);
       into->megabytes += 12;
     }

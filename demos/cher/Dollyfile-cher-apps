@@ -35,7 +35,8 @@ EXPORTS TOOL cherctl
 # How each program runs on cher, a line each: PACKAGE|INSTALL|MEGABYTES|window TITLE, page or
 # page x|COMMAND, which a file or URL to open follows. INSTALL is what amy installs first (- for none: packages, a blank between) and
 # MEGABYTES what that fetches beside cher and its terminal; a window is one of cher's, whose title
-# begins with TITLE (the terminal running a program, a native window, or an X server's, run x); a
+# begins with TITLE (the terminal running a program, a native window; X for an X server's, run x,
+# which begins as the program's name, CHER_NAME, and becomes its X program's title); a
 # page program takes the page until it quits, and a `page x` one opens in an X server's window
 # instead where who opens it asks (cherctl does, the landing does not).
 FILE /usr/share/cher/apps
@@ -54,11 +55,11 @@ FILE /usr/share/cher/apps
     dodge-the-creeps|dodge-the-creeps|17|page|dodge-the-creeps
     airtime-godot|airtime-godot|15|page|airtime-godot
     ladybird|ladybird-whitney whitney-fonts|66|window Ladybird|/usr/share/cher/run web
-    netsurf|netsurf xorg-server xdotool|14|window Xsdl|/usr/share/cher/run x netsurf-gtk
+    netsurf|netsurf xorg-server xdotool|14|window X|/usr/share/cher/run x netsurf-gtk
     nvim|nvim|9|window terminal|/usr/share/cher/run term nvim
-    emacs-gtk|emacs-gtk xorg-server xdotool|79|window Xsdl|/usr/share/cher/run x emacs-gtk
-    mousepad|mousepad xorg-server xdotool|13|window Xsdl|/usr/share/cher/run x mousepad
-    geany|geany xorg-server xdotool|14|window Xsdl|/usr/share/cher/run x geany
+    emacs-gtk|emacs-gtk xorg-server xdotool|79|window X|/usr/share/cher/run x emacs-gtk
+    mousepad|mousepad xorg-server xdotool|13|window X|/usr/share/cher/run x mousepad
+    geany|geany xorg-server xdotool|14|window X|/usr/share/cher/run x geany
     tmux|tmux|1|window terminal|/usr/share/cher/run term tmux
     python|python|45|window terminal|/usr/share/cher/run term python3
     cyndi|cyndi|74|window cyndi|cyndi
@@ -71,16 +72,16 @@ FILE /usr/share/cher/apps
     godot-editor|godot-editor|58|page|godot-editor
     blender|blender|123|page|blender
     photocraft|photocraft|54|page x|/usr/share/cher/run images
-    mtpaint|mtpaint xorg-server xdotool|13|window Xsdl|/usr/share/cher/run x mtpaint
-    gpicview|gpicview xorg-server xdotool|13|window Xsdl|/usr/share/cher/run x gpicview
+    mtpaint|mtpaint xorg-server xdotool|13|window X|/usr/share/cher/run x mtpaint
+    gpicview|gpicview xorg-server xdotool|13|window X|/usr/share/cher/run x gpicview
     gridcraft|gridcraft|26|page x|/usr/share/cher/run sheets
     wordcraft|wordcraft|43|page x|/usr/share/cher/run writer
     deckcraft|deckcraft|29|page x|/usr/share/cher/run slides
-    evince|evince xorg-server xdotool|17|window Xsdl|/usr/share/cher/run x evince
-    galculator|galculator xorg-server xdotool|13|window Xsdl|/usr/share/cher/run x galculator
+    evince|evince xorg-server xdotool|17|window X|/usr/share/cher/run x evince
+    galculator|galculator xorg-server xdotool|13|window X|/usr/share/cher/run x galculator
     system-monitor|system-monitor|1|window System|system-monitor
-    donna|donna xorg-server xdotool|17|window Xsdl|/usr/share/cher/run x donna run default
-    pcmanfm|pcmanfm xorg-server xdotool|13|window Xsdl|/usr/share/cher/run x pcmanfm /home/dolly
+    donna|donna xorg-server xdotool|17|window X|/usr/share/cher/run x donna run default
+    pcmanfm|pcmanfm xorg-server xdotool|13|window X|/usr/share/cher/run x pcmanfm /home/dolly
 # What a tile runs, by name. An installed package's variables reach it (amy env); a document is
 # made the first time, by the application's own command line, where none is named.
 FILE /usr/share/cher/run
@@ -109,7 +110,7 @@ FILE /usr/share/cher/run
         export GDK_SCALE=${CHER_SCALE:-1}
         display=1
         while test -e /tmp/.X11-unix/X$display; do display=$((display + 1)); done
-        Xsdl :$display -screen ${CHER_SIZE:-1024x700} -nolock -noreset -dumbSched -s 0 2> /tmp/cher/x$display.log &
+        Xsdl :$display -title "${CHER_NAME:-X}" -screen ${CHER_SIZE:-1024x700} -nolock -noreset -dumbSched -s 0 2> /tmp/cher/x$display.log &
         server=$!
         tries=0
         # Its socket's file is there before it listens. -noreset: the server else starts over, with a
