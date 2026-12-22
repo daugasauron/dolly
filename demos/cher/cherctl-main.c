@@ -189,9 +189,16 @@ static void set_room(const cher_state *state, const char *beside) {
   }
   snprintf(text, sizeof(text), "%u", scale < 1500 ? 1 : (scale + 500) / 1000);
   setenv("CHER_SCALE", text, 1);
-  int width = 1024, height = 700;
-  for (int i = 0; i < state->window_count; ++i)
-    if (cher_flag(&state->windows[i], "full")) width = state->windows[i].width, height = state->windows[i].height;
+  /* The screen under the bar: as far as the windows reach. */
+  int width = 0, height = 0, top = INT_MAX;
+  for (int i = 0; i < state->window_count; ++i) {
+    const cher_window *window = &state->windows[i];
+    if (window->x + window->width > width) width = window->x + window->width;
+    if (window->y + window->height > height) height = window->y + window->height;
+    if (window->y < top) top = window->y;
+  }
+  if (width == 0) width = 1024, height = 700, top = 0;
+  height -= top;
   snprintf(text, sizeof(text), "%dx%d", beside != NULL ? width / 2 : width, height);
   setenv("CHER_SIZE", text, 1);
 }

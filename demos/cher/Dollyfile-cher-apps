@@ -19,7 +19,7 @@ REQUIRES TOOL mkdir
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/cher-apps/source.tar 28bf869788c00465ae81deff1ab14120a3833a9159d2d321c2b99d4551670a58 /tmp/cher-apps.tar
+SOURCE /dist/static/cher-apps/source.tar c18537f11c136107737ebbe5eeb7766a156e63b8bc03cd15ebd9d71729c5f485 /tmp/cher-apps.tar
 SLOP tar -xf /tmp/cher-apps.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/cher-apps/stb_truetype.h
 SOURCE /dist/static/default/stb_image.h dfc2aadda6295f67f677587773f25e5bf8c8ad427ed0db7c518525c91e72e020 /tmp/cher-apps/stb_image.h
@@ -134,20 +134,25 @@ FILE /usr/share/cher/run
       fit)
         # An X client's window made its screen's size, until it has kept that for a moment: a toolkit
         # asks for its own size as it opens. After 20 seconds it is left as it is.
+        # The search leaves out a window without a class (the Craft programs'): the one under the
+        # pointer then, unless that is the root.
+        root=$(xdotool search --maxdepth 0 --name '')
+        find() {
+          window=$(xdotool search --onlyvisible --class . | head -n 1)
+          test -n "$window" || window=$(xdotool getmouselocation | sed 's/.*window://')
+          test "$window" != "$root"
+        }
         kept=0 tries=0
-        find='xdotool search --onlyvisible --any --class . --name .'
         while test $kept -lt 3 && test $tries -lt 200; do
           tries=$((tries + 1))
           sleep 0.1
           screen=$(xdotool getdisplaygeometry) || exit
-          size=$($find getwindowgeometry --shell %1 | sed -n 's/^WIDTH=//p;s/^HEIGHT=//p' | tr '\n' ' ')
-          case "$size" in
-            '') kept=0 ;;
-            "$screen ") kept=$((kept + 1)) ;;
-            *) kept=$((kept + 1)); $find windowmove %@ 0 0 windowsize %@ 100% 100% ;;
-          esac
+          if ! find; then kept=0; continue; fi
+          kept=$((kept + 1))
+          size=$(xdotool getwindowgeometry --shell $window | sed -n 's/^WIDTH=//p;s/^HEIGHT=//p' | tr '\n' ' ')
+          test "$size" = "$screen " || xdotool windowmove $window 0 0 windowsize $window 100% 100%
         done
-        $find windowfocus %1
+        xdotool windowfocus $window
         test -n "$CHER_READY" && : > "$CHER_READY" ;;
       web)
         # What it opens at: the page asked for, else the tour of the image that has one.

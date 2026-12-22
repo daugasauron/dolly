@@ -25,7 +25,7 @@ REQUIRES HOST snapshot@0
 
 # The requests the sandbox may make, and no other: Corp's model gateway, which holds the provider's
 # key; its Git; its wiki, read only; its tracker's API. The page refuses the rest.
-HTTP POST http://llm.corp.localhost:9104/v1/chat/completions
+HTTP POST http://llm.corp.localhost:9109/v1/chat/completions
 HTTP GET POST http://git.corp.localhost:9100/* git-protocol
 HTTP GET http://wiki.corp.localhost:9101/*
 HTTP GET POST http://tasks.corp.localhost:9102/api/*
@@ -53,7 +53,7 @@ FILE /home/dolly/.pi/agent/AGENTS.md
     - Before you push, show what will change and ask.
 
 FILE /home/dolly/.pi/agent/models.json
-    { "providers": { "corp": { "baseUrl": "http://llm.corp.localhost:9104/v1", "api": "openai-completions",
+    { "providers": { "corp": { "baseUrl": "http://llm.corp.localhost:9109/v1", "api": "openai-completions",
       "apiKey": "the-gateway-holds-it", "models": [{ "id": "corp", "name": "Corp's model", "input": ["text", "image"],
       "maxTokens": 8000 }] } } }
 

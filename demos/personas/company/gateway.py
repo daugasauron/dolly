@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The company's model gateway, on 127.0.0.1:9104: the one endpoint its agents ask, which keeps the
+"""The company's model gateway, on 127.0.0.1:9109: the one endpoint its agents ask, which keeps the
 provider's key on this side, so that no sandbox ever holds it.
 
     python3 gateway.py --key-file ~/.openrouter [--model anthropic/claude-sonnet-5.5]
@@ -52,4 +52,4 @@ class Gateway(Handler):
             self.wfile.flush()
 
 
-serve("gateway", Gateway, 9104)
+serve("gateway", Gateway, 9109)
