@@ -50,6 +50,20 @@ const llm = `http://127.0.0.1:${provider.address().port}`;
 const models = JSON.stringify({ providers: { scripted: { baseUrl: `${llm}/v1`, api: "openai-completions", apiKey: "scripted",
   models: [{ id: "scripted", name: "Scripted", reasoning: false, input: ["text"], contextWindow: 32_000, maxTokens: 4_096,
     cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } }] } } });
+// What a terminal sends for each key, and the program that reads it there: hexadecimal, a dot after each key.
+const bytes = { "Control+u": "15", "Control+l": "0c", "Control+d": "04", "Control+r": "12", "Control+w": "17", "Control+k": "0b",
+  "Control+a": "01", "Control+e": "05", "Control+c": "03", "Control+q": "11", "Control+n": "0e", "Control+p": "10", Escape: "1b", Tab: "09",
+  "Shift+Tab": "1b5b5a", "Alt+n": "1b6e", "Alt+w": "1b77", F1: "1b4f50", F5: "1b5b31357e" };
+const reader = `import { writeFileSync } from "node:fs";
+let read = "";
+process.stdin.setRawMode(true);
+process.stdin.on("data", data => {
+  read += data.toString("hex");
+  writeFileSync("raw.txt", read);
+  if (read.endsWith("71")) { process.stdin.setRawMode(false); process.exit(0); }
+});`;
+const hex = `import { readFileSync } from "node:fs";
+console.log(readFileSync("keys.txt").toString("hex"));`;
 // Padu's window, its end, and what then runs: [p]adu, since the search is a process too.
 // In the background: cher keeps the terminal, from which it takes Ctrl+C for its windows.
 // GPUI's own timer says what each frame took, laid out, painted and presented.
@@ -64,7 +78,7 @@ for (const browser of browsers) for (const path of process.env.DOLLY_PADU_PATH?.
   pageOrigin = server.origin;
   requests = [];
   const { page, submit, text } = await open({ viewport: { width: 1280, height: 860 },
-    ...await workbench(["aretha", "gpu", "clipboard", "touch", "threads", "html"], ["cher-build", "padu"], { files: { "/home/dolly/models.json": models,
+    ...await workbench(["aretha", "gpu", "clipboard", "touch", "threads", "html"], ["cher-build", "padu"], { files: { "/home/dolly/models.json": models, "/home/dolly/keys.mjs": reader, "/home/dolly/hex.mjs": hex,
       "/home/dolly/settings.json": JSON.stringify({ defaultProvider: "scripted", defaultModel: "scripted" }) } }),
     policy: { rules: [{ origin: llm, path: "/v1/chat/completions", methods: ["POST"] }] } });
   const ended = submit("cp ~/models.json ~/settings.json ~/.pi/agent/ && " +
@@ -73,7 +87,8 @@ for (const browser of browsers) for (const path of process.env.DOLLY_PADU_PATH?.
     `${process.env.BEFORE ?? "true"}; ${app(1)}; ${app(2)}; kill $cher; sleep 1; tail -5 /tmp/app1.out /tmp/app2.out; ` +
     "n=$(grep -c '^frame duration' /tmp/app1.out); grep '^frame duration' /tmp/app1.out | tr -dc '0-9.\\n' | sort -n > /tmp/frames; " +
     "echo \"FRAMES $n, median $(sed -n $((n / 2))p /tmp/frames) ms, 95% under $(sed -n $((n * 95 / 100))p /tmp/frames) ms\"; " +
-    "echo \"SIZES $(cat low.txt) $(cat tall.txt)\"; echo \"TERMINAL $(cat pty.txt)\"; echo \"TOOL $(cat made.txt)\"");
+    "echo \"SIZES $(cat low.txt) $(cat tall.txt)\"; echo \"RAW $(cat raw.txt)\"; echo \"LINE $(janis ~/hex.mjs 2> /dev/null)\"; " +
+    "echo \"SHELL $(cat after.txt back.txt click.txt | tr '\\n' ' ')\"; echo \"TERMINAL $(cat pty.txt)\"; echo \"TOOL $(cat made.txt)\"");
   let over = false;
   ended.then(() => { over = true; }, () => { over = true; });
   const shot = step => page.screenshot({ path: `${evidence}${name}-${step}.png` });
@@ -138,14 +153,67 @@ for (const browser of browsers) for (const path of process.env.DOLLY_PADU_PATH?.
     const [x, y] = await at(360, 130);
     return (await page.screenshot({ clip: { x, y, width: 720, height: 440 } })).toString("base64");
   };
+  // The accent's pixels in the terminal's left border, which is drawn in it while the terminal has the keys.
+  const focusBorder = async () => {
+    const [x, y] = await at(699, 200);
+    const png = (await page.screenshot({ clip: { x, y, width: 8, height: 200 } })).toString("base64");
+    return page.evaluate(async png => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${png}`;
+      await image.decode();
+      const context = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height }).getContext("2d");
+      context.drawImage(image, 0, 0);
+      const { data } = context.getImageData(0, 0, image.width, image.height);
+      let count = 0;
+      for (let at = 0; at < data.length; at += 4) if (data[at] > 200 && data[at + 1] > 110 && data[at + 1] < 200 && data[at + 2] < 80) count++;
+      return count;
+    }, png);
+  };
   const end = await transcript();
   await page.mouse.move(...await at(700, 350));
   await page.mouse.wheel(0, -600);
   await until("the answer scrolled", 10, async () => await transcript() !== end);
   await shot("5-scrolled");
-  // Padu's terminal knows its height, and the greater one of a maximized window.
+  // Padu's terminal gets the keys a native one does. First as bytes, read raw, a dot after each key: a
+  // key Padu keeps for itself is missing before its dot, or takes the rest with it.
+  const turns = requests.length;
   await press("Alt+t");
   await sleep(2500);
+  await until("the terminal shown focused", 10, async () => await focusBorder() > 100);
+  await page.keyboard.type("janis ~/keys.mjs");
+  await press("Enter");
+  await sleep(3000);
+  await press(".");
+  for (const key of Object.keys(bytes)) await press(key, ".");
+  await page.keyboard.type("q");
+  await sleep(1000);
+  // Then as the shell and the terminal's line discipline take them: a line cleared, a file ended, and a
+  // command typed after Control+l the shell's still.
+  await page.keyboard.type("cat > keys.txt");
+  await press("Enter");
+  await page.keyboard.type("junk");
+  await press("Control+u");
+  await page.keyboard.type("typed");
+  await press("Escape", "Enter", "Control+d", "Control+l");
+  await page.keyboard.type("echo shell > after.txt");
+  await press("Enter");
+  // Alt+T is the way out and back, and so is a click; the border says who has the keys.
+  await press("Alt+t");
+  await until("the terminal hidden", 10, async () => await focusBorder() === 0);
+  await page.keyboard.type("draft");
+  await press("Control+a", "Backspace", "Alt+t");
+  await sleep(1500);
+  await page.keyboard.type("echo back > back.txt");
+  await press("Enter");
+  await page.mouse.click(...await at(480, 655));
+  await until("the terminal shown without the keys", 10, async () => await focusBorder() === 0);
+  await page.mouse.click(...await at(900, 500));
+  await until("the terminal focused by a click", 10, async () => await focusBorder() > 100);
+  await page.keyboard.type("echo click > click.txt");
+  await press("Enter");
+  await sleep(1000);
+  assert.equal(requests.length, turns, "no key typed in the terminal reached the model");
+  // It knows its height, and the greater one of a maximized window.
   await page.keyboard.type("janis -e 'console.log(process.stderr.rows)' > low.txt; echo $((6*7)) > pty.txt");
   await press("Enter");
   await settled();
@@ -171,7 +239,13 @@ for (const browser of browsers) for (const path of process.env.DOLLY_PADU_PATH?.
   await Promise.race([ended, sleep(60_000).then(() => assert.fail("the session did not end"))]);
   const said = await text();
   console.log(`${name}:\n${said}`);
-  for (const expected of ["APP1 0", "NONE-LEFT1", "APP2 0", "NONE-LEFT2", "TERMINAL 42", "TOOL /tmp/proj"]) assert.ok(said.includes(expected), expected);
+  // The terminal wraps a long line: RAW's goes on to LINE.
+  const [ran, ...raw] = said.match(/^RAW([^]*?)^LINE/m)?.[1].replace(/\s/g, "").split("2e") ?? [];
+  assert.ok(ran === "" && raw.length, "the reader of raw keys ran");
+  for (const [at, [key, sent]] of Object.entries(bytes).entries()) assert.equal(raw[at], sent, `what ${key} sends to Padu's terminal`);
+  assert.equal(raw.at(-1), "71", "nothing after the last key");
+  assert.equal(said.match(/^LINE (\w*)$/m)?.[1], "74797065641b0a", "typed after Control+u, Escape, Enter, ended by Control+d");
+  for (const expected of ["SHELL shell back click", "APP1 0", "NONE-LEFT1", "APP2 0", "NONE-LEFT2", "TERMINAL 42", "TOOL /tmp/proj"]) assert.ok(said.includes(expected), expected);
   const [low, tall] = said.match(/^SIZES (\d+) (\d+)$/m)?.slice(1).map(Number) ?? [];
   assert.ok(tall > low, `the terminal's rows, ${low}, then ${tall} maximized`);
   assert.equal(requests.length, 3, "the tool call, its answer, the long answer");

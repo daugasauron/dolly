@@ -27,7 +27,8 @@ in a terminal and `/login`, once.
 - Pi is the agent offered; another is offered when its command is installed.
 - No updates from the app, no remote daemons or tunnels, no browser panel and no MCP server: these need
   sockets of the network, or a web view. Links open through Dolly.
-- New task, terminal and close are Alt+N, Alt+T and Alt+W: a browser keeps the Ctrl ones.
+- New task, terminal and close are Alt+N, Alt+T and Alt+W: a browser keeps the Ctrl ones. A focused
+  terminal gets every key but Alt+T, which hides it and returns to the prompt.
 - Pi runs with full access to Dolly's files, as Padu starts it.
 - Nothing is sent to Padu's makers. Model prices come from raw.githubusercontent.com (LiteLLM), if the
   page's network policy lets them.
