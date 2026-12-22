@@ -437,3 +437,6 @@ in the checker (fixed, a60b5c15c), and passes in Chrome and Firefox. 19,377 file
 built from the candidate's npm packages, passes in both. Served at https://rc.local:9443.
 The owner publishes: work/rc0111/publish.sh (git, npm, site, check, archive); notes in
 work/rc0111/NOTES.md. Not tried on a real iPhone yet.
+
+Codex, 22 December: on the candidate d633db86, a saved session with a Git repository restores offline in
+Chrome and Firefox, twice each, the server shut and the browser started again.
