@@ -282,30 +282,47 @@ impl Dialog {
         });
     }
 
+    /// A column a third down the window: what happened, then the answers, the first with the keyboard.
     fn message(&mut self, ui: &mut egui::Ui, kind: &str) {
-        egui::Panel::bottom("buttons").show(ui, |ui| {
-            ui.add_space(6.0);
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let ok = self.options.ok_label.clone().unwrap_or_else(|| if kind == "question" { "Yes".into() } else { "OK".into() });
-                if ui.button(ok).clicked() {
-                    self.finish(ui, true, String::new());
-                }
-                for extra in self.options.extra_buttons.clone() {
-                    if ui.button(&extra).clicked() {
-                        self.finish(ui, false, extra);
+        const ACCENT: egui::Color32 = egui::Color32::from_rgb(0xf2, 0xd4, 0x5c);
+        let widgets = &mut ui.visuals_mut().widgets;
+        for widget in [&mut widgets.inactive, &mut widgets.hovered, &mut widgets.active] {
+            widget.corner_radius = egui::CornerRadius::ZERO;
+            widget.expansion = 0.0;
+        }
+        for widget in [&mut widgets.hovered, &mut widgets.active] {
+            widget.bg_stroke = egui::Stroke::new(1.0, ACCENT);
+            widget.fg_stroke = egui::Stroke::new(1.0, ACCENT);
+        }
+        ui.spacing_mut().button_padding = egui::vec2(16.0, 8.0);
+        let mut answers = vec![(true, self.options.ok_label.clone().unwrap_or_else(|| if kind == "question" { "Yes" } else { "OK" }.into()))];
+        answers.extend(self.options.extra_buttons.iter().map(|extra| (false, extra.clone())));
+        if kind == "question" {
+            answers.push((false, self.options.cancel_label.clone().unwrap_or_else(|| "No".into())));
+        }
+        let cancel = (kind == "question").then(|| answers.len() - 1);
+        let (width, space) = ((ui.available_width() - 48.0).min(640.0), ui.available_size());
+        let column = egui::Rect::from_min_size(
+            ui.min_rect().min + egui::vec2((space.x - width) / 2.0, space.y / 4.0), egui::vec2(width, space.y * 0.7));
+        ui.scope_builder(egui::UiBuilder::new().max_rect(column), |ui| {
+            if let Some(title) = &self.options.title {
+                ui.label(egui::RichText::new(title).size(22.0).color(ACCENT));
+                ui.add_space(12.0);
+            }
+            ui.label(egui::RichText::new(&self.options.text).size(15.0).color(ui.visuals().strong_text_color()));
+            ui.add_space(24.0);
+            ui.horizontal_wrapped(|ui| {
+                for (index, (accepted, label)) in answers.into_iter().enumerate() {
+                    let button = ui.button(egui::RichText::new(&label).size(15.0));
+                    if index == 0 && ui.memory(|memory| memory.focused().is_none()) {
+                        button.request_focus();
+                    }
+                    if button.clicked() {
+                        let output = if accepted || Some(index) == cancel { String::new() } else { label };
+                        self.finish(ui, accepted, output);
                     }
                 }
-                if kind == "question" && ui.button(self.options.cancel_label.as_deref().unwrap_or("No")).clicked() {
-                    self.finish(ui, false, String::new());
-                }
             });
-            ui.add_space(6.0);
-        });
-        egui::CentralPanel::default().show(ui, |ui| {
-            if let Some(title) = &self.options.title {
-                ui.heading(title);
-            }
-            ui.label(&self.options.text);
         });
     }
 }

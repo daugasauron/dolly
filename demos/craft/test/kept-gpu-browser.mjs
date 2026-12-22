@@ -35,9 +35,10 @@ for (const browser of browsers) for (const { app, image, file, loses, url, sha25
       page.on("pageerror", error => errors.push(error.message));
       page.on("console", message => { if (message.text().startsWith("Dolly GPU:")) errors.push(message.text()); });
     } });
-    // The document's middle is light, the question's dark.
-    const middle = async (shade, what) => {
-      for (const end = Date.now() + 120_000; (await shownShades(page, { x: 300, y: 350, width: 1000, height: 400 }))[shade] < 0.6; await delay(250)) {
+    // The question is dark all over, the program's window with a document is not.
+    const darkness = async () => (await shownShades(page, { x: 0, y: 0, width: 1600, height: 900 })).dark;
+    const shows = async (question, what) => {
+      for (const end = Date.now() + 120_000; (await darkness() > 0.95) !== question; await delay(250)) {
         if (Date.now() < end) continue;
         await page.screenshot({ path: `build/${app}-asks-${browser}-failed.png` });
         assert.fail(what);
@@ -52,23 +53,23 @@ for (const browser of browsers) for (const { app, image, file, loses, url, sha25
     const opened = async () => {
       void page.evaluate(command => { __dolly.submit(command); }, `${app} ${file}`);
       await page.waitForFunction(() => __dolly.gpu.active, null, { polling: 250 });
-      await middle("light", `${app} shows ${file}`);
+      await shows(false, `${app} shows ${file}`);
       await delay(4000);
-      // Of a missing font, as wordcraft-gpu-browser.mjs has it.
+      // GridCraft's notice of what it skipped, DeckCraft's of a missing font.
       await page.keyboard.press("Escape");
       await delay(500);
       await edit(page);
       await delay(2000);
       await page.keyboard.press("Control+s");
-      await middle("dark", `${app} asks`);
+      await shows(true, `${app} asks`);
     };
     const answer = async keys => {
       for (const key of keys) { await page.keyboard.press(key); await delay(300); }
-      await middle("light", `${app} is back`);
+      await shows(false, `${app} is back`);
       await delay(3000);
     };
 
-    await middle("light", `${app} is open`);
+    await shows(false, `${app} is open`);
     await close();
     await run("mkdir /tmp/kept && cd /tmp/kept");
     const sent = page.evaluate(command => __dolly.submit(command), `upload /tmp/kept/${file}`);
@@ -81,19 +82,18 @@ for (const browser of browsers) for (const { app, image, file, loses, url, sha25
     await page.screenshot({ path: `build/${app}-asks-${browser}.png` });
     await answer(["Escape"]);
     await page.keyboard.press("Control+s");
-    await middle("dark", `${app} asks again after no answer`);
-    await answer(["Tab", "Enter"]);
+    await shows(true, `${app} asks again after no answer`);
+    await answer(["Enter"]);
     await close();
     await run(`cmp ${file} original`);
     const copy = file.replace(".", " (copy).");
     await run(edited(copy));
 
     await opened();
-    await answer(["Tab", "Tab", "Enter"]);
+    await answer(["Tab", "Enter"]);
     await page.keyboard.press("Control+s");
     await delay(4000);
-    const { dark } = await shownShades(page, { x: 300, y: 350, width: 1000, height: 400 });
-    assert.ok(dark < 0.6, `${app} asks once`);
+    assert.ok(await darkness() < 0.95, `${app} asks once`);
     await close();
     await run(edited(file));
     assert.deepEqual(errors, [], "no WebGPU or page errors");

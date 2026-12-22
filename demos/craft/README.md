@@ -53,6 +53,14 @@ staging that prepares an app's sources for an offline Cargo build in Dolly.
 - On the page, which has no window manager, Ctrl+Alt+W asks the window to close, as IceWM's
   chord does on the desktop, and so does the browser's Back, a phone's way.
 
+## What a save would lose
+
+Before GridCraft, WordCraft or DeckCraft saves over the file it opened, for the first time, it opens that
+file again, writes it to memory unchanged and compares the two ([`kept.rs`](kept.rs)): grouped drawings in
+a workbook, the date and number on a presentation's notes pages. Where this file would lose something it
+asks: save a copy, save over it, do not save. `gridcraft-cli`, `wordcraft-cli` and `deckcraft-cli convert`
+say it on stderr ([test](test/kept-gpu-browser.mjs), on the GPU, in Chrome and Firefox).
+
 ## Sources
 
 [`craft_sources.py`](craft_sources.py) stages an app's archive, the git dependencies its lock
