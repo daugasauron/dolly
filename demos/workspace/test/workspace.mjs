@@ -69,7 +69,9 @@ export async function ask(page, model, message, timeout = 300_000) {
   const script = model.scripts.find(({ says }) => message.includes(says)), turns = model.turns.length;
   await page.keyboard.type(message, { delay: 5 });
   await page.keyboard.press("Enter");
-  await until(`the answer to "${message}"`, () => model.turns.length >= turns + (script.calls?.length ?? 0) + 1, timeout);
+  await until(`the answer to "${message}"`, () => model.turns.length >= turns + (script.calls?.length ?? 0) + 1, timeout)
+    .catch(async error => { throw new Error(`${error.message}: ${model.turns.length - turns} requests, the results ` +
+      `${JSON.stringify(model.turns.at(-1)?.results)}; the agent's window says:\n${await agentText(page)}`); });
   return model.turns.at(-1).results;
 }
 
@@ -88,4 +90,11 @@ export async function agentText(page) {
   await page.mouse.up();
   await page.keyboard.up("Shift");
   return (await shell(page, "cat /dev/clip")).output;
+}
+
+// The agent's window with Pi reading the keys: its field shows the model's name.
+export async function agentReady(page) {
+  let text = "";
+  return until("the agent ready", async () => (text = await agentText(page)).includes("scripted") && text, 90_000)
+    .catch(error => { throw new Error(`${error.message}; its window says:\n${text}`); });
 }

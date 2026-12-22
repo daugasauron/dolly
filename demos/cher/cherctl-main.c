@@ -104,6 +104,23 @@ static int find_app(const char *package, app *into) {
   return found;
 }
 
+/* The name people know the program by, in amy's categories ("PACKAGE | NAME"), else its package's. */
+static void name_of(const char *package, char *into, size_t room) {
+  char line[LINE], listed[64];
+  snprintf(into, room, "%s", package);
+  FILE *file = fopen("/usr/share/amy-categories/categories", "r");
+  if (file == NULL) return;
+  while (fgets(line, sizeof(line), file) != NULL) {
+    int at = 0;
+    if (sscanf(line, "%63s | %n", listed, &at) != 1 || at == 0 || strcmp(listed, package) != 0) continue;
+    size_t length = strcspn(line + at, "|\n");
+    while (length > 0 && line[at + length - 1] == ' ') --length;
+    snprintf(into, room, "%.*s", (int)length, line + at);
+    break;
+  }
+  fclose(file);
+}
+
 static int list_apps(void) {
   app each;
   char lacks[240], state[24];
@@ -196,7 +213,7 @@ static void last_line(const char *path, char *into, size_t room) {
 static int look_after(const char *package, const char *beside, const char *file) {
   app of;
   cher_state state;
-  char log[96], script[320], text[LINE];
+  char log[96], script[320], text[LINE], name[64];
   if (!find_app(package, &of)) return 1;
   const int windowed = strncmp(of.kind, "window ", 7) == 0;
   cher_read(&state);
@@ -210,7 +227,14 @@ static int look_after(const char *package, const char *beside, const char *file)
   mkdir("/tmp/cher/log", 0755);
   snprintf(log, sizeof(log), "/tmp/cher/log/%s", package);
   snprintf(script, sizeof(script), "%s \"$@\"", of.command);
-  const int handle = windowed ? cher_window_open(of.kind + 7, package, beside != NULL ? left->workspace : 0) : 0;
+  name_of(package, name, sizeof(name));
+  /* An X server's window comes before its client's: the run command says when that is there. */
+  const int client = strncmp(of.command, "/usr/share/cher/run x ", 22) == 0;
+  char ready[64];
+  snprintf(ready, sizeof(ready), "/tmp/cher/ready.%d", (int)getpid());
+  unlink(ready);
+  setenv("CHER_READY", ready, 1);
+  const int handle = windowed ? cher_window_open(of.kind + 7, name, beside != NULL ? left->workspace : 0) : 0;
   char *argv[] = {"/bin/sh", "-c", script, "cherctl", (char *)file, NULL};
   posix_spawn_file_actions_t actions;
   posix_spawn_file_actions_init(&actions);
@@ -224,6 +248,7 @@ static int look_after(const char *package, const char *beside, const char *file)
     if (windowed) cher_window_closed(handle);
     return 1;
   }
+  const char *beside_placed = NULL; /* placed already, the neighbour to give the screen back to */
   int status = 0, ended = 0, told = 0;
   for (int waited = 0; !ended && !told; waited += 50) {
     usleep(50000);
@@ -236,7 +261,8 @@ static int look_after(const char *package, const char *beside, const char *file)
     cher_read(&state);
     const unsigned long id = cher_window_id(handle, &state);
     if (id > 0) {
-      if (beside != NULL) side_by_side(beside, id);
+      if (beside != NULL) side_by_side(beside, id), beside_placed = beside, beside = NULL;
+      if (client && access(ready, F_OK) != 0 && waited < OPEN_MS) continue;
       printf("%lu\n", id), told = 1;
     } else if (waited >= OPEN_MS) {
       printf("no window came in %d seconds; it runs on, its output in %s\n", OPEN_MS / 1000, log), told = 1;
@@ -249,11 +275,12 @@ static int look_after(const char *package, const char *beside, const char *file)
   fflush(stdout);
   close(1);
   if (!ended) waitpid(pid, &status, 0);
+  unlink(ready);
   if (windowed) cher_window_closed(handle);
-  if (beside != NULL) {
+  if (beside_placed != NULL) {
     /* cher takes the window from its state as it goes. */
     usleep(200000);
-    alone_again(beside);
+    alone_again(beside_placed);
   }
   return 0;
 }
@@ -410,24 +437,36 @@ static int click(const char *id, int x, int y, int count) {
   return 0;
 }
 
-/* A key pressed and let go: a browser's name of it, and of its place on a US keyboard. */
+static int stroke(const char *id, const char *key, const char *code, uint32_t action, uint32_t modifiers) {
+  tina_record record;
+  if (strlen(key) + strlen(code) > sizeof(record.data)) return fail(key, "no such key");
+  memset(&record, 0, sizeof(record));
+  record.type = DOLLY_ARETHA_KEY, record.action = action, record.modifiers = modifiers;
+  record.key_length = (uint16_t)strlen(key), record.code_length = (uint16_t)strlen(code);
+  memcpy(record.data, key, strlen(key));
+  memcpy(record.data + strlen(key), code, strlen(code));
+  const int status = send(id, &record, 1);
+  usleep(40000);
+  return status;
+}
+
+/* A key pressed and let go, its modifiers' keys held about it as a person's are (SDL follows those
+ * keys, not the record's word): a browser's name of it, and of its place on a US keyboard. */
 static int press(const char *id, const char *key, uint32_t modifiers) {
-  tina_record records[2];
+  static const struct { uint32_t bit; const char *key, *code; } held[] = {
+      {DOLLY_ARETHA_CONTROL, "Control", "ControlLeft"}, {DOLLY_ARETHA_ALT, "Alt", "AltLeft"}, {DOLLY_ARETHA_SHIFT, "Shift", "ShiftLeft"}};
   char code[24];
   if (strlen(key) == 1 && ((key[0] | 32) >= 'a' && (key[0] | 32) <= 'z')) snprintf(code, sizeof(code), "Key%c", key[0] & ~32);
   else if (strlen(key) == 1 && key[0] >= '0' && key[0] <= '9') snprintf(code, sizeof(code), "Digit%c", key[0]);
   else snprintf(code, sizeof(code), "%s", strcmp(key, " ") == 0 ? "Space" : key);
-  if (strlen(key) + strlen(code) > sizeof(records[0].data)) return fail(key, "no such key");
-  memset(records, 0, sizeof(records));
-  for (int i = 0; i < 2; ++i) {
-    records[i].type = DOLLY_ARETHA_KEY, records[i].action = i == 0 ? DOLLY_ARETHA_PRESS : DOLLY_ARETHA_RELEASE, records[i].modifiers = modifiers;
-    records[i].key_length = (uint16_t)strlen(key), records[i].code_length = (uint16_t)strlen(code);
-    memcpy(records[i].data, key, strlen(key));
-    memcpy(records[i].data + strlen(key), code, strlen(code));
-    if (send(id, &records[i], 1) != 0) return 1;
-    usleep(40000);
-  }
-  return 0;
+  int status = 0;
+  for (int i = 0; i < 3; ++i)
+    if (modifiers & held[i].bit) status |= stroke(id, held[i].key, held[i].code, DOLLY_ARETHA_PRESS, modifiers);
+  status |= stroke(id, key, code, DOLLY_ARETHA_PRESS, modifiers);
+  status |= stroke(id, key, code, DOLLY_ARETHA_RELEASE, modifiers);
+  for (int i = 2; i >= 0; --i)
+    if (modifiers & held[i].bit) status |= stroke(id, held[i].key, held[i].code, DOLLY_ARETHA_RELEASE, 0);
+  return status;
 }
 
 static int key(const char *id, const char *chord) {

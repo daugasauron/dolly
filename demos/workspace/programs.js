@@ -64,7 +64,7 @@ async function catalog(signal) {
   ]);
   const programs = readCategories(categories);
   const opens = new Map(apps.split("\n").filter(Boolean).map(line => line.split(" ")).map(([name, state, kind]) => [name, { state, kind }]));
-  return list.split("\n").map(line => /^(\S+)\s+(installed\s+)?(.*)$/.exec(line)).filter(Boolean).map(([, name, installed, description]) => {
+  return list.split("\n").map(line => /^(\S+)\s+(?:(installed)|-)\s+(.*)$/.exec(line)).filter(Boolean).map(([, name, installed, description]) => {
     const app = opens.get(name);
     return { name, ...programs.get(name), description, installed: app ? app.state === "installed" : !!installed,
       megabytes: app && app.state !== "installed" ? Number(app.state) : undefined, opens: app?.kind };
@@ -73,7 +73,7 @@ async function catalog(signal) {
 
 const text = (value, details = {}) => ({ content: [{ type: "text", text: value }], details });
 
-// Installed with amy, its progress shown in the tool's row; the megabytes that came.
+// Installed with amy, its progress shown in the tool's row; the megabytes they take here, unpacked.
 async function install(names, signal, update) {
   const sizes = new Map();
   await checked("amy", ["install", "--progress", ...names], { signal, onLine(line) {
@@ -131,7 +131,7 @@ export default function programs(pi) {
     parameters: object({ names: { type: "array", minItems: 1, items: { type: "string" } } }, ["names"]),
     async execute(_id, { names }, signal, update) {
       const megabytes = await install(names, signal, update);
-      return text(`Installed ${names.join(", ")}${megabytes ? `, ${megabytes.toFixed(1)} MB fetched` : ""}.`, { names, megabytes });
+      return text(`Installed ${names.join(", ")}${megabytes ? `, ${Math.ceil(megabytes)} MB here` : ""}.`, { names, megabytes });
     },
   });
 
@@ -152,7 +152,7 @@ export default function programs(pi) {
       const beside = process.env.WORKSPACE_WINDOW;
       const target = file === undefined ? [] : [file.includes("://") ? file : resolve(context.cwd, file)];
       const window = (await checked("cherctl", ["open", ...place === "beside" && beside ? ["--beside", beside] : [], name, ...target], { signal })).trim();
-      const installed = needs.length ? ` ${megabytes.toFixed(1)} MB were fetched first.` : "";
+      const installed = needs.length ? ` It was installed first and takes ${Math.ceil(megabytes)} MB here.` : "";
       return text((window === "page" ? `${name} has the whole page until the person closes it.`
         : /^\d+$/.test(window) ? `${name} is open, window ${window}.` : window) + installed, { window, megabytes });
     },

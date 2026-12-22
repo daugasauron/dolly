@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { browserTest } from "../../../test/browser.mjs";
 import { firstFrame, shell, until } from "../../landing/test/landing.mjs";
-import { agentText, ask, scriptedModel, windowNamed, workspaceWith } from "./workspace.mjs";
+import { agentReady, agentText, ask, scriptedModel, windowNamed, workspaceWith } from "./workspace.mjs";
 
 const settled = page => page.waitForFunction(() => ["ready", "failed"].includes(document.documentElement.dataset.dollyStatus), null, { timeout: 180_000 });
 const saveState = page => page.evaluate(() => document.documentElement.dataset.sessionStatus);
@@ -22,7 +22,7 @@ await browserTest("the workspace kept and opened again", { image: "workspace", t
   const { page } = await open({ prompt: null, context: { viewport: { width: 1280, height: 800 } }, ...await workspaceWith(model) });
   const context = page.context();
   await firstFrame(page);
-  await windowNamed(page, "Agent");
+  await agentReady(page);
   await ask(page, model, "What is the weather?");
   await until("the control's answer", async () => (await agentText(page)).includes("CONTROLANSWER"));
   await page.keyboard.type("/new\n", { delay: 20 });
@@ -36,7 +36,9 @@ await browserTest("the workspace kept and opened again", { image: "workspace", t
   await until("the save", async () => await saveState(page) === "saved", 180_000);
   await page.close();
   model.close();
-  const requests = model.turns.length;
+  // Every request the tabs try at the model from here on, the Workers' too: its server is shut and counts none.
+  const attempts = [];
+  context.on("request", request => { if (new URL(request.url()).origin === model.origin) attempts.push(request.method()); });
 
   const restore = async () => {
     const tab = await context.newPage();
@@ -54,9 +56,10 @@ await browserTest("the workspace kept and opened again", { image: "workspace", t
     .catch(error => { throw new Error(`${error.message}; the agent's window says:\n${text}`); });
   assert.ok(!text.includes("CONTROLANSWER"), text);
   assert.match((await shell(first, "cat /workspace/plan.md")).output, /3\. Release/);
-  assert.equal(model.turns.length, requests, "the restored session asked the model");
+  assert.deepEqual(attempts, [], "the restored session asked the model");
 
   const second = await restore(), asked = [];
+  assert.deepEqual(attempts, []);
   second.on("dialog", dialog => { asked.push(dialog.message()); void dialog.dismiss(); });
   await shell(first, "echo first > /workspace/tab");
   await shell(second, "echo second > /workspace/tab");
@@ -70,4 +73,6 @@ await browserTest("the workspace kept and opened again", { image: "workspace", t
   await Promise.all([first.close(), second.close()]);
   const third = await restore();
   assert.equal((await shell(third, "cat /workspace/tab")).output, "first\n");
+  await until("the third's agent", async () => (await agentText(third)).includes("PLANANSWER"));
+  assert.deepEqual(attempts, []);
 });
