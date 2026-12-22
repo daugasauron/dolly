@@ -44,6 +44,9 @@ for (const browser of browsers) await demoTest("cher by touch", { image: "system
       "/tmp/ws/window two 4060ff 120 80 /tmp/ws/two.log & two=$!; wait $one; wait $two; kill $bar $cher; wait $cher; true");
     ended.catch(() => {});
     await drawing(page, 0);
+    // The page's note that the browser gave no GPU lies over the frame's bottom, where the tiles are, and
+    // takes the fingers there.
+    await page.evaluate(() => { const note = document.querySelector("#gpu-status"); if (note) note.hidden = true; });
     const { fingers, tap, press } = await phone(browser, page);
     const size = () => page.evaluate(() => { const { width, height } = document.querySelector("#display"); return { width, height }; });
     const tapAt = async (x, y) => tap(await framePoint(page, x, y));

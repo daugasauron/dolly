@@ -50,7 +50,7 @@ const requests = [];
 const site = createServer((request, response) => {
   const name = new URL(request.url, "http://site").pathname.slice(1), headers = { "access-control-allow-origin": "*" };
   requests.push(name);
-  if (name === "") response.writeHead(302, { ...headers, location: "/v1/" }).end();
+  if (name === "moved") response.writeHead(302, { ...headers, location: "/v1/" }).end();
   else if (name in pages) response.writeHead(200, { ...headers, "content-type": types[name.split(".").at(-1)] ?? "text/html" }).end(pages[name]);
   else response.writeHead(404, headers).end();
 });
@@ -195,11 +195,11 @@ for (const browser of browsers) await demoTest("ladybird-browser", { image: "lad
   const blue = [[0x20, 0x50, 0xc0], [0xe0, 0x60, 0x10]], green = [[0x10, 0xa0, 0x40]];
   const first = ([ground, link]) => ground > 0.3 && link > 0.05, second = ([ground]) => ground > 0.5;
   requests.length = 0;
-  await typeAddress("");
+  await typeAddress("moved");  // Not a start of an address visited, which the bar would complete.
   await until(page, blue, first, "the typed address's page");
   await page.mouse.click(...await framePoint(page, 300, 150));
   await until(page, green, second, "the linked page");
-  assert.deepEqual(requests.filter(name => name !== "favicon.ico"), ["", "v1/", "v1/second.html"]);
+  assert.deepEqual(requests.filter(name => name !== "favicon.ico"), ["moved", "v1/", "v1/second.html"]);
   await page.mouse.move(...await framePoint(page, 1000, 600));
   await page.keyboard.press("Alt+ArrowLeft");
   const before = await until(page, blue, first, "the page before, after Alt+Left");

@@ -21,9 +21,10 @@ const programs = { "imgui-demo": "imgui-demo & a=$!",
 for (const browser of browsers) await demoTest("SDL programs under cher", { image: "system", browser, timeout: 300_000 }, async ({ server, open }) => {
   const { page, submit, text } = await open({ ...await windowSession(server, ["imgui-sdl2", "xorg-server", "imgui-x11"], ["audio"]), viewport });
   assert.equal(await submit("mkdir -p /tmp/home/.config/cher && printf '%s\\n' 'F9 fullscreen' 'F10 close' > /tmp/home/.config/cher/keys"), 0);
+  // ImGui keeps its windows' state, a fold too, in imgui.ini: each program begins without it.
   for (const [name, program] of Object.entries(programs)) {
     const before = await frames(page);
-    const ended = submit(`export DOLLY_WINDOWS=/dev/win; HOME=/tmp/home cher & cher=$!; ${program}${program.endsWith("&") ? "" : ";"} wait $a; kill $cher; wait $cher; true`);
+    const ended = submit(`rm -f imgui.ini; export DOLLY_WINDOWS=/dev/win; HOME=/tmp/home cher & cher=$!; ${program}${program.endsWith("&") ? "" : ";"} wait $a; kill $cher; wait $cher; true`);
     ended.catch(() => {});
     await drawing(page, before);
     await shows(page, left + 15, top + 300, clear, `${name}'s clear colour`);
