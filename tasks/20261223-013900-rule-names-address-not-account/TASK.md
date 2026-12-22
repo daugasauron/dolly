@@ -12,6 +12,7 @@
 - `dolly-build init` writes 21 such rows, for 16 model providers.
 - Today's answer: one row, to the company's gateway, which holds the key and drops what the sandbox sends. The company guide
   does this, explains it, and its `check.mjs` refuses a recipe with any other row (`swarm/company-guide`, not merged).
-- To decide: whether `init` writes no public provider unless asked; whether the page's policy can hold a credential itself
-  (page side only, no image rebuilt), so that a small company needs no gateway.
+- Done on `swarm/company-init-providers` (813163d86, 10 of 10 in both browsers, not merged): `init` writes no public provider;
+  `--model NAME` adds one. Projects that exist keep their rows.
+- Later, if a small company asks for it: the page's policy holding a credential itself, so that no gateway is needed.
 - Done when: the guide is merged, and the released READMEs say this where they show an `HTTP` row.
