@@ -38,6 +38,7 @@ enum { READY, FETCHING, OPEN, FAILED, ABSENT };
 
 typedef struct {
   char package[48], name[96], install[160], command[256], link[40], note[160];
+  char about[32]; /* what it is, in a word or two */
   char title[48]; /* its command opens a window of cher's, whose title begins so; none: it takes the page */
   int megabytes, group;
   int state, window; /* its window's handle (cherctl.h), 0 for none */
@@ -134,6 +135,19 @@ static void read_apps(void) {
   fclose(file);
 }
 
+/* What each is, for who does not know its name: "PACKAGE | A FEW WORDS" a line. */
+static void read_about(void) {
+  char line[LINE], package[48];
+  FILE *file = fopen("/usr/share/landing/about", "r");
+  if (file == NULL) return perror("home: /usr/share/landing/about");
+  while (fgets(line, sizeof(line), file) != NULL) {
+    char *at = field(line, package, sizeof(package));
+    tile *app = tile_of(package);
+    if (app != NULL) field(at, app->about, sizeof(app->about));
+  }
+  fclose(file);
+}
+
 /* Whether the session has every package the tile installs. */
 static int installed(const tile *app) {
   char path[256];
@@ -211,8 +225,8 @@ static void status_of(const tile *app, char *text, size_t room, uint32_t *colour
   else if (app->state == FAILED) snprintf(text, room, "%s", app->note), *colour = UI_ALERT;
   else if (app->state == ABSENT) snprintf(text, room, "not on cher yet");
   else if (app->link[0]) snprintf(text, room, "a new tab ↗");
-  else if (installed(app)) snprintf(text, room, "ready");
-  else snprintf(text, room, "fetches %d MB", app->megabytes);
+  else if (installed(app)) snprintf(text, room, "%s", app->about);
+  else snprintf(text, room, "%s, %d MB", app->about, app->megabytes);
 }
 
 static void draw_tile(int index) {
@@ -269,7 +283,7 @@ static int read_facts(void) {
 
 static const char *lead = "A small computer, running in this page. Nothing is installed on your device and no server runs "
                           "it: the page's files are the whole system.";
-static const char *pick = "Pick something. It is fetched once, then starts.";
+static const char *pick = "Pick something. It is fetched once, in the size it says, then starts.";
 static const char *hint(void) {
   return keys_seen ? "Keys: arrows and Enter; a letter goes to the next name that begins with it. ` then a key reaches the windows: ` shows which."
                    : "Tap or click a tile. The bar at the top leads to what is open.";
@@ -682,6 +696,7 @@ int main(void) {
   read_list("/usr/share/landing/first");
   read_list("/usr/share/amy-categories/categories");
   read_apps();
+  read_about();
   if (tina_window_open(&frame.window, "home", frame.width, frame.height) != 0) return perror("home: new window"), 1;
   tina_window_command(&frame.window, "fill 1");
   if (ui_font_open() != 0) fputs("home: no font: the tiles go without words\n", stderr);
