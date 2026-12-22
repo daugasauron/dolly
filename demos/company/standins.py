@@ -8,6 +8,7 @@ the few calls of each API that the skills use, answered in the services' own sha
   /github/repos/acme/…   GitHub's REST API: a repository, its pull requests and their comments
   /jira/rest/api/2/…     Jira's REST API: search by JQL, an issue, its comments and transitions
   /confluence/wiki/…     Confluence's: search by CQL, a page in its storage format
+  /acme/NAME/pull/N          a pull request's page, for a person
   /llm/v1/chat/completions   sent on to --model-url (an OpenAI-compatible endpoint; its key in MODEL_KEY)
 Each asks for the key of KEYS below, as the real one would: a request without it is a 401.
 STATE keeps what was changed. The first time it is filled from demos/personas/company (seed.py: repositories,
@@ -110,6 +111,8 @@ class Services(BaseHTTPRequestHandler):
 
     def route(self, body):
         url = urlsplit(self.path)
+        if pull := re.fullmatch(r"/acme/([\w-]+)/pull/(\d+)", url.path):
+            return self.pull_page(pull[1], int(pull[2]))
         _, name, *rest = url.path.split("/", 2)
         if name not in KEYS:
             return self.json(404, {"message": "Not Found"})
@@ -144,7 +147,7 @@ class Services(BaseHTTPRequestHandler):
                 return 422, {"message": "Validation Failed", "errors": [{"resource": "PullRequest", "field": "head", "code": "invalid"}]}
             count = len(pulls) + 1
             store["pulls"].append({"number": count, "state": "open", "title": body["title"], "body": body.get("body"), "draft": bool(body.get("draft")), "comments": [],
-                                   "html_url": f"https://github.corp.example/acme/{repo}/pull/{count}", "head": {"ref": branch},
+                                   "html_url": f"http://127.0.0.1:{self.server.server_port}/acme/{repo}/pull/{count}", "head": {"ref": branch},
                                    "base": {"ref": body.get("base", "main"), "repo": {"full_name": f"acme/{repo}"}}, "user": {"login": "workspace-app"}, "created_at": now()})
             return 201, store["pulls"][-1]
         pull = next((pull for pull in pulls if pull["number"] == int(number)), None)
@@ -156,6 +159,28 @@ class Services(BaseHTTPRequestHandler):
             pull["comments"].append({"user": {"login": "workspace-app"}, "body": body.get("body", ""), "created_at": now()})
             return 201, pull["comments"][-1]
         return 200, pull["comments"]
+
+    def pull_page(self, repo, number):
+        """What a person opens to review a pull request, to anyone here who asks."""
+        with lock, open(STORE) as file:
+            pull = next((pull for pull in json.load(file)["pulls"] if pull["number"] == number and pull["base"]["repo"]["full_name"] == f"acme/{repo}"), None)
+        if not pull:
+            return self.json(404, {"message": "Not Found"})
+        git = lambda *command: subprocess.run(["git", "-C", repository(repo), *command], capture_output=True, text=True).stdout
+        span = f"{pull['base']['ref']}...{pull['head']['ref']}"
+        lines = "".join(f'<span class="{ {"+": "added", "-": "removed", "@": "at"}.get(line[:1], "") }">{html.escape(line)}\n</span>' for line in git("diff", span).splitlines())
+        author = git("log", "-1", "--format=%an", pull["head"]["ref"]).strip()
+        page = f"""<!doctype html><meta charset="utf-8"><title>{html.escape(pull["title"])}</title><style>
+body {{ margin: 2em auto; max-width: 60em; background: #1c1c1c; color: #b7b1a6; font: 15px/1.5 monospace }} h1 {{ font-size: 1.3em; color: #f2d45c }}
+pre {{ border: 1px solid #55524c; padding: 1em; white-space: pre-wrap }} .added {{ color: #a9c77d }} .removed {{ color: #e08a70 }} .at {{ color: #8a857b }}</style>
+<p>acme/{repo}, a stand-in for GitHub</p><h1>{html.escape(pull["title"])} #{number}</h1>
+<p>{pull["state"]}: {html.escape(author)} wants to merge {html.escape(pull["head"]["ref"])} into {html.escape(pull["base"]["ref"])}</p>
+<p style="white-space: pre-wrap">{html.escape(pull["body"] or "")}</p><pre>{lines}</pre>""".encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(page)))
+        self.end_headers()
+        self.wfile.write(page)
 
     def jira(self, store, asked, query, body):
         if asked == "GET rest/api/2/search/jql":

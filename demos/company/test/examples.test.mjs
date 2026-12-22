@@ -2,8 +2,8 @@
 // gateway lists only services the rows reach; its gateway, the guide's, passes the example's work on to the stand-ins and no more; finance's
 // reconcile.py pairs what it should (reconcile_test.py).
 import assert from "node:assert/strict";
-import { execFile, execFileSync } from "node:child_process";
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { execFile, execFileSync, spawnSync } from "node:child_process";
+import { cp, mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -12,6 +12,7 @@ import { promisify } from "node:util";
 import { DollyHttpPolicy } from "../../../page/http-policy.mjs";
 import { inspectDollyfile } from "../../../site/dollyfile-view.mjs";
 import { company, freePort } from "./company.mjs";
+import { edits } from "./engineering-story.mjs";
 
 const here = join(import.meta.dirname, "..");
 // A path each pattern of the gateways stands for.
@@ -74,6 +75,8 @@ test("engineering: a ticket is read, moved and commented, a branch pushed and it
   const pull = { title: "ORD-140", head: "fix/ord-140", base: "main" };
   assert.equal((await ask("/github/repos/acme/orders-service/pulls", "POST", pull)).status, 201);
   assert.equal((await ask("/github/repos/acme/orders-service/pulls", "POST", { ...pull, head: "not-pushed" })).status, 422);
+  const page = await fetch(JSON.parse((await ask("/github/repos/acme/orders-service/pulls/1")).text).html_url);
+  assert.match(await page.text(), /<h1>ORD-140 #1<\/h1>/);
   for (const [method, path] of [["POST", "/github/repos/acme/orders-service/pulls/1/merge"], ["GET", "/github/repos/other/secret"], ["POST", "/jira/rest/api/2/issue/ORD-140"]])
     assert.equal((await ask(path, method)).status, 403, `${method} ${path}`);
   assert.match(log(), /"person": "Ada Lind <ada@corp\.example>", "asked": "POST \/github\/repos\/acme\/orders-service\/pulls", "status": 201/);
@@ -90,6 +93,27 @@ test("support and people read their tickets and pages, and can write nothing", a
     assert.equal((await ask("/confluence/wiki/api/v2/pages", "POST")).status, 403);
     assert.equal((await ask("/jira/rest/api/2/issue/SUP-311")).status, 404);
   });
+});
+
+test("engineering's scripted change is a real one: its edits apply, and only with them its tests pass", async () => {
+  const folder = await mkdtemp(join(tmpdir(), "dolly-company-")), run = () => spawnSync("python3", ["-B", "-m", "unittest", "discover", "-s", "tests"], { cwd: folder, encoding: "utf8" });
+  try {
+    await cp(join(here, "../personas/company/seed/orders-service"), folder, { recursive: true });
+    const apply = async path => {
+      let text = await readFile(join(folder, path), "utf8");
+      for (const { oldText, newText } of edits[path]) {
+        assert.equal(text.split(oldText).length, 2, `${path}: ${oldText}`);
+        text = text.replace(oldText, () => newText);
+      }
+      await writeFile(join(folder, path), text);
+    };
+    await apply("tests/test_api.py");
+    assert.match(run().stderr, /FAILED \(failures=1\)/);
+    await apply("orders/api.py");
+    assert.match(run().stderr, /Ran 1\d tests[^]*OK/);
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
 });
 
 test("reconcile.py", () => { execFileSync("python3", [join(here, "test/reconcile_test.py")], { stdio: "pipe" }); });
