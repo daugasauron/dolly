@@ -4,7 +4,7 @@
 // that; "mark walk", an application's whole name, runs it, not a command "mark"; "mark" finds both,
 // the down arrow then Enter runs the second, as a click on its row does; the program without an entry is not offered; Escape runs
 // nothing.
-// In Chrome alone: how keys reach a window in either browser is cher's tests'.
+// In Chrome alone, or in the browser DOLLY_BROWSER names: how keys reach a window in either browser is cher's tests'.
 // Usage: node demos/enya/test/enya-browser.mjs
 import assert from "node:assert/strict";
 import { demoTest } from "../../browser.mjs";
@@ -21,7 +21,7 @@ const chosen = page => page.evaluate(async () => {
   return { top, bottom };
 });
 
-await demoTest("enya", { image: "system" }, async ({ server, open }) => {
+await demoTest("enya", { image: "system", browser: process.env.DOLLY_BROWSER ?? "chromium" }, async ({ server, open }) => {
   const { page, submit, text } = await open(await windowSession(server, ["enya", "whitney-fonts"]));
   assert.equal(await submit("mkdir -p /tmp/bin /usr/share/applications && " +
     "printf '#!/bin/sh\\necho ran $* > /tmp/ran\\n' > /tmp/bin/zz-mark-run && " +
