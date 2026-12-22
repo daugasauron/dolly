@@ -1,7 +1,7 @@
 // Padu in a window under cher, with a scripted model on an origin of its own: from the tour's first
 // page by keys alone, a project opened by its path, a prompt typed, the model's tool call run in the
 // project and its answer streamed; a prompt copied and pasted; the wheel over a long answer; a command
-// typed into Padu's terminal, whose width follows the window's; a second start that finds the project
+// typed into Padu's terminal, whose height follows the window's; a second start that finds the project
 // and its task again (SQLite); and closed by its title bar, no process of it left.
 // On gpu@0 with a real adapter, and on the CPU (DOLLY_PADU_PATH=gpu or cpu for one of them).
 // Usage: [DOLLY_BROWSER=firefox] node demos/padu/test/padu-browser.mjs
@@ -51,8 +51,9 @@ const models = JSON.stringify({ providers: { scripted: { baseUrl: `${llm}/v1`, a
   models: [{ id: "scripted", name: "Scripted", reasoning: false, input: ["text"], contextWindow: 32_000, maxTokens: 4_096,
     cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } }] } } });
 // Padu's window, its end, and what then runs: [p]adu, since the search is a process too.
+// In the background: cher keeps the terminal, from which it takes Ctrl+C for its windows.
 // GPUI's own timer says what each frame took, laid out, painted and presented.
-const app = run => `ZED_MEASUREMENTS=1 padu > /tmp/app${run}.out 2>&1; echo "APP${run} $?"; sleep 2; cat /proc/processes > /tmp/ps${run}.out; ` +
+const app = run => `ZED_MEASUREMENTS=1 padu > /tmp/app${run}.out 2>&1 & wait $!; echo "APP${run} $?"; sleep 2; cat /proc/processes > /tmp/ps${run}.out; ` +
   `grep -E '[p]adu|[m]ode rpc' /tmp/ps${run}.out && echo LEFT${run} || echo NONE-LEFT${run}`;
 const paths = { gpu: true, cpu: false };
 
@@ -68,11 +69,11 @@ for (const browser of browsers) for (const path of process.env.DOLLY_PADU_PATH?.
     policy: { rules: [{ origin: llm, path: "/v1/chat/completions", methods: ["POST"] }] } });
   const ended = submit("cp ~/models.json ~/settings.json ~/.pi/agent/ && " +
     "mkdir -p /tmp/proj && cd /tmp/proj && git init -q && " +
-    "export DOLLY_WINDOWS=/dev/win; HOME=/tmp/cher-home cher > /tmp/cher.out 2>&1 & cher=$!; sleep 1; cd /tmp/proj; " +
+    "export DOLLY_WINDOWS=/dev/win; HOME=/tmp/cher-home cher & cher=$!; sleep 1; cd /tmp/proj; " +
     `${process.env.BEFORE ?? "true"}; ${app(1)}; ${app(2)}; kill $cher; sleep 1; tail -5 /tmp/app1.out /tmp/app2.out; ` +
     "n=$(grep -c '^frame duration' /tmp/app1.out); grep '^frame duration' /tmp/app1.out | tr -dc '0-9.\\n' | sort -n > /tmp/frames; " +
     "echo \"FRAMES $n, median $(sed -n $((n / 2))p /tmp/frames) ms, 95% under $(sed -n $((n * 95 / 100))p /tmp/frames) ms\"; " +
-    "echo \"SIZES $(cat narrow.txt) $(cat wide.txt)\"; echo \"TERMINAL $(cat pty.txt)\"; echo \"TOOL $(cat made.txt)\"");
+    "echo \"SIZES $(cat low.txt) $(cat tall.txt)\"; echo \"TERMINAL $(cat pty.txt)\"; echo \"TOOL $(cat made.txt)\"");
   let over = false;
   ended.then(() => { over = true; }, () => { over = true; });
   const shot = step => page.screenshot({ path: `${evidence}${name}-${step}.png` });
@@ -142,16 +143,16 @@ for (const browser of browsers) for (const path of process.env.DOLLY_PADU_PATH?.
   await page.mouse.wheel(0, -600);
   await until("the answer scrolled", 10, async () => await transcript() !== end);
   await shot("5-scrolled");
-  // Padu's terminal knows its width, and the wider one of a maximized window.
+  // Padu's terminal knows its height, and the greater one of a maximized window.
   await press("Alt+t");
   await sleep(2500);
-  await page.keyboard.type("janis -e 'console.log(process.stderr.columns)' > narrow.txt; echo $((6*7)) > pty.txt");
+  await page.keyboard.type("janis -e 'console.log(process.stderr.rows)' > low.txt; echo $((6*7)) > pty.txt");
   await press("Enter");
   await settled();
   await shot("6-terminal");
   await page.mouse.click(...await at(1091, 51));
   await sleep(2000);
-  await page.keyboard.type("janis -e 'console.log(process.stderr.columns)' > wide.txt");
+  await page.keyboard.type("janis -e 'console.log(process.stderr.rows)' > tall.txt");
   await press("Enter");
   await settled();
   await shot("7-maximized");
@@ -171,8 +172,8 @@ for (const browser of browsers) for (const path of process.env.DOLLY_PADU_PATH?.
   const said = await text();
   console.log(`${name}:\n${said}`);
   for (const expected of ["APP1 0", "NONE-LEFT1", "APP2 0", "NONE-LEFT2", "TERMINAL 42", "TOOL /tmp/proj"]) assert.ok(said.includes(expected), expected);
-  const [narrow, wide] = said.match(/^SIZES (\d+) (\d+)$/m)?.slice(1).map(Number) ?? [];
-  assert.ok(wide > narrow, `the terminal's columns, ${narrow}, then ${wide} maximized`);
+  const [low, tall] = said.match(/^SIZES (\d+) (\d+)$/m)?.slice(1).map(Number) ?? [];
+  assert.ok(tall > low, `the terminal's rows, ${low}, then ${tall} maximized`);
   assert.equal(requests.length, 3, "the tool call, its answer, the long answer");
 });
 provider.close();
