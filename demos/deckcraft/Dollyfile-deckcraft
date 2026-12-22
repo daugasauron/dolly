@@ -33,10 +33,10 @@ REQUIRES TOOL cp
 REQUIRES TOOL rm
 REQUIRES TOOL grep
 
-SOURCE /dist/static/deckcraft/sources-00.part 38f0cd2ee97eb98158e6ebf5aa22e810a4dc5c213172f90ffc8f2ef7f6359bac /tmp/deckcraft-sources-00.part
-SOURCE /dist/static/deckcraft/sources-01.part 1fae10353d271ebe237ff2611fa70f7969fb29f961bf5005ff351feec143bc2f /tmp/deckcraft-sources-01.part
-SOURCE /dist/static/deckcraft/sources-02.part 49225b895cdabd7cf2faa492582ee4f3a3a60df78d51e04369eb89eaf1817f30 /tmp/deckcraft-sources-02.part
-SOURCE /dist/static/deckcraft/sources-03.part 8dcf06ddf58d48a80a7905bbfeddfb1574fff25350b10cd0664ba0f0dcc8902d /tmp/deckcraft-sources-03.part
+SOURCE /dist/static/deckcraft/sources-00.part e02307ad0106026f474a1b3b4e37f048a77b92099dc27550c8a5ab8befb89a73 /tmp/deckcraft-sources-00.part
+SOURCE /dist/static/deckcraft/sources-01.part f85163739b94ad2875e0b7f0c80e037b7c7f57a174d6566015a4b6cf16f659c3 /tmp/deckcraft-sources-01.part
+SOURCE /dist/static/deckcraft/sources-02.part 46a5efb2142754c379e4a8b8c89f1bab75c965b6c3ecf0882faf78213ff0b9fb /tmp/deckcraft-sources-02.part
+SOURCE /dist/static/deckcraft/sources-03.part 58e28db8c01c15a311b9f46e4b7e1ff930fe85b3ca07ae1ba4f17360084cb679 /tmp/deckcraft-sources-03.part
 SLOP cat /tmp/deckcraft-sources-00.part /tmp/deckcraft-sources-01.part /tmp/deckcraft-sources-02.part /tmp/deckcraft-sources-03.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/deckcraft-sources-00.part /tmp/deckcraft-sources-01.part /tmp/deckcraft-sources-02.part /tmp/deckcraft-sources-03.part
 # Upstream's release profile (opt-level 3, thin LTO), with the images' abort on a panic: the dev

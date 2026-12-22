@@ -33,9 +33,9 @@ REQUIRES TOOL rm
 REQUIRES TOOL test
 
 SOURCE /dist/static/gridcraft/sources-00.part 5dc809ddb2227aaef41b3a3ffb929c923036527e29b6bd1ff138e96a7b935a89 /tmp/gridcraft-sources-00.part
-SOURCE /dist/static/gridcraft/sources-01.part 16bcea8132ed0f20ae29024b0cd4d7e704016dc899f554e5048e71f52f31db7d /tmp/gridcraft-sources-01.part
-SOURCE /dist/static/gridcraft/sources-02.part 59699b9576cb563a39fb9a00db372bc08ea0731cdda9688fc1c937c1d98fa2fc /tmp/gridcraft-sources-02.part
-SOURCE /dist/static/gridcraft/sources-03.part 2c7554acaab84039dd65ad455d77f7af761713d3cf508ef1f09242567b420551 /tmp/gridcraft-sources-03.part
+SOURCE /dist/static/gridcraft/sources-01.part e6975c8747fddd3c2954390fbe4eb06b9e9ec4f6d599cb290cdb0d9b403bab51 /tmp/gridcraft-sources-01.part
+SOURCE /dist/static/gridcraft/sources-02.part 72b5fd2d50dcbd36399227191a8c6ab1fa89911d94b87a7afd01e2816046d8d0 /tmp/gridcraft-sources-02.part
+SOURCE /dist/static/gridcraft/sources-03.part af65887500c877cee044f9d7ebe9648a338e72cd714d65f7c7b16e69769bdd77 /tmp/gridcraft-sources-03.part
 SLOP cat /tmp/gridcraft-sources-00.part /tmp/gridcraft-sources-01.part /tmp/gridcraft-sources-02.part /tmp/gridcraft-sources-03.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/gridcraft-sources-00.part /tmp/gridcraft-sources-01.part /tmp/gridcraft-sources-02.part /tmp/gridcraft-sources-03.part
 # Upstream's release profile (opt-level 3, thin LTO), with the images' abort on a panic: the dev

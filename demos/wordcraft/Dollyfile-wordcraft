@@ -34,7 +34,7 @@ REQUIRES TOOL grep
 
 SOURCE /dist/static/wordcraft/sources-00.part c49587d4e36a39cda472892f377b98e12206738bf5c1e78eea10e6d40100ebfe /tmp/wordcraft-sources-00.part
 SOURCE /dist/static/wordcraft/sources-01.part 9520445073f25ed08b83a591353290e65b19a95a431e5f57802b2985d36f87db /tmp/wordcraft-sources-01.part
-SOURCE /dist/static/wordcraft/sources-02.part 5811f52a1849f3926bc19d1ff3d7c18d600b41e4f83a24b280fbb5aaca0cad38 /tmp/wordcraft-sources-02.part
+SOURCE /dist/static/wordcraft/sources-02.part 43ad63e919296fba7decbf762c6b185824db925a20f9ebe549c5a9b15f52de9a /tmp/wordcraft-sources-02.part
 SLOP cat /tmp/wordcraft-sources-00.part /tmp/wordcraft-sources-01.part /tmp/wordcraft-sources-02.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/wordcraft-sources-00.part /tmp/wordcraft-sources-01.part /tmp/wordcraft-sources-02.part
 # Upstream's release profile (opt-level 3, thin LTO), with the images' abort on a panic: the dev
