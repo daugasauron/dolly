@@ -146,7 +146,7 @@ test("a body whose length is not said is refused, and none is taken for the next
   // A page's file asked with a body that is itself a request: the next answer is the next request's.
   const inner = "GET /wiki/smuggled HTTP/1.1\r\nHost: x\r\n\r\n", before = asked.length;
   assert.equal((await ask("GET", "/", { "content-length": String(inner.length) }, inner)).text, "the page");
-  assert.equal(JSON.parse((await ask("GET", "/me")).text).person, "Trial");
+  assert.equal(JSON.parse((await ask("GET", "/me")).text).person, "Your Name");
   assert.equal(asked.length, before);
 });
 
@@ -175,7 +175,7 @@ test("behind a sign-on the person is whom its header names", async () => {
   const ask = await gateway({ person_header: "X-Forwarded-Email" }), ada = { "x-forwarded-email": "ada@acme.example" }, before = asked.length;
   for (const path of ["/", "/me", "/wiki/a"]) assert.equal((await ask("GET", path)).status, 401, path);
   assert.equal(asked.length, before);
-  assert.deepEqual(JSON.parse((await ask("GET", "/me", ada)).text), { person: "ada@acme.example", email: "ada@acme.example" });
+  assert.deepEqual(JSON.parse((await ask("GET", "/me", ada)).text), { person: "ada@acme.example", email: "ada@acme.example", signed_in: true });
   assert.equal((await ask("GET", "/wiki/a", ada)).status, 200);
 });
 
