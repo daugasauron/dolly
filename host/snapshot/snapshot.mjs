@@ -4,29 +4,34 @@ import { mountSessionSave } from "./ui.mjs";
 import { DOLLY_IMAGE_BUILD_ID } from "../../page/generated.mjs";
 import { DOLLY_IMAGES } from "../../page/images.mjs";
 import { sha256 } from "../../page/static-asset.mjs";
-import { DOLLY_SESSION_FORMAT_VERSION, loadStoredSession, sessionCompatible,
+import { DOLLY_SESSION_FORMAT_VERSION, loadOtherVersionsSession, loadStoredSession, sessionCompatible,
   sessionLoadUrl, validSessionName, DOLLY_SESSION_MAX_BYTES } from "./session-store.mjs";
 
 // A session route (/session/?name=NAME), or boot()'s session option on a page
 // of one's own, boots the saved session's image from the save, which is its whole
 // filesystem: no image is loaded. With recover=1 the site's route unpacks the
-// files into a fresh system image instead.
+// files into a fresh system image instead, and boot()'s recover option into the
+// page's own image, from a save of any version.
 export async function boot(route) {
   if (!route.loadSession) return undefined;
   if (route.mode === "rebuild") throw new Error("invalid Dolly route configuration");
   const query = new URL(location.href).searchParams;
-  const name = route.session ?? query.get("name"), recovering = route.session === undefined && query.get("recover") === "1";
+  const own = route.session !== undefined, name = route.session ?? query.get("name");
+  const recovering = own ? route.recovering === true : query.get("recover") === "1";
   // The site lists its saves; a page of one's own has no such page.
-  const listed = route.session === undefined ? " Open /sessions to see saved sessions." : "";
+  const listed = !own ? " Open /sessions to see saved sessions." : "";
   if (!validSessionName(name)) throw new Error(`The Dolly session name is invalid.${listed}`);
-  const record = await loadStoredSession(name);
-  if (record === null) throw new Error(`Session '${name}' was not found in this browser.${listed}`);
+  const record = await loadStoredSession(name) ?? (recovering ? await loadOtherVersionsSession(name) : null);
+  if (record === null) {
+    throw new Error(await loadOtherVersionsSession(name) ? `Session '${name}' was saved by another version of Dolly.${listed}`
+      : `Session '${name}' was not found in this browser.${listed}`);
+  }
   if (record.name !== name) throw new Error("Stored session name does not match its key");
   let image = record.image;
   if (recovering) {
     if (record.formatVersion !== DOLLY_SESSION_FORMAT_VERSION) throw new Error("This save uses an unsupported recovery format");
-    if (!DOLLY_IMAGES.some(definition => definition.image === "system")) throw new Error("File recovery needs the system image in this distribution");
-    image = "system";
+    if (!own && !DOLLY_IMAGES.some(definition => definition.image === "system")) throw new Error("File recovery needs the system image in this distribution");
+    image = own ? route.image : "system";
   } else if (!sessionCompatible(record, DOLLY_IMAGES, DOLLY_IMAGE_BUILD_ID)) {
     throw new Error(`This save was made on another build of this version. It has not been deleted or overwritten.${listed}`);
   } else if (image === "custom" &&
@@ -127,10 +132,9 @@ export function worker({ get, ask, send, configuration: { save, recover } }) {
       return true;
     },
     // File recovery: the kernel takes the save's files and directories under
-    // /home and /workspace into a new directory of the system image.
+    // /home and /workspace into a new directory of the image that runs.
     async imageRestored(context) {
       if (recover === undefined) return;
-      if (context.image !== "system") throw new Error("invalid Dolly file recovery request");
       const destination = `/workspace/recovered-${recover}`, { kernel, memory, stage } = context;
       stage(`recovering saved files into ${destination}...`);
       const failed = () => new Error("File recovery failed; the original saved session is unchanged");
