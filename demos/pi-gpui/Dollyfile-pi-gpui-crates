@@ -1,11 +1,16 @@
 DOLLY 8
 TOOLCHAIN pi-gpui-crates
 REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST dso@0
 REQUIRES HOST threads@0
+REQUIRES HOST http@0
 
 # A build stage of pi-gpui: every crate its lock names, compiled by Cargo offline, with an empty
 # program and an empty gpui in the places of ours (prepare-pi-gpui-sources.py), which pi-gpui compiles
-# over the tree kept at /opt/pi-gpui (an image keeps nothing of /tmp).
+# over the tree kept at /opt/pi-gpui (an image keeps nothing of /tmp). The host modules are those of
+# the programs it keeps, rust-build's.
 FROM /demos/rust/Dollyfile-rust-build b6b4c653446f9f4e79ff0f45e96019ad7cea409c5dc57f1cc7ee9a4dd0849faf
 REQUIRES TOOL cargo
 REQUIRES TOOL cat
