@@ -467,8 +467,9 @@ that they are acceptable:
   answers of the services.
 - **It works without asking**, and can change or delete anything in the tab. Nothing
   on the person's computer is touched: files come in and go out on their click.
-- **Closing the tab loses what was not saved.** Save takes some seconds, in which
-  the programs wait, and keeps the whole workspace in that
+- **Closing the tab loses the last minutes at most.** The page saves by itself, about every
+  five minutes, and at the Save button. A save takes some seconds, in which the programs
+  wait, and keeps the whole workspace in that
   browser, on that computer, unencrypted; nobody else gets a copy, and it stays
   until the site's data is cleared. Without the recipe's `snapshot@0` row nothing
   can be saved. Results belong in Git, in a service, or downloaded.
@@ -718,7 +719,11 @@ try {
   // afresh too, with the save's files in a folder.
   const kept = "acme-workspace", query = new URLSearchParams(location.search);
   const recover = query.get("recover") ?? undefined;
-  const session = recover || query.has("new") ? undefined : query.get("session") ?? localStorage.getItem(kept) ?? undefined;
+  // The newest save the browser holds; the name kept beside it can miss the last seconds of a browser that was
+  // killed, and is for a save of another version.
+  const { listStoredSessions } = await import("./dolly/host/snapshot/session-store.mjs");
+  const newest = (await listStoredSessions()).sort((left, right) => right.updatedAt - left.updatedAt)[0]?.name;
+  const session = recover || query.has("new") ? undefined : query.get("session") ?? newest ?? localStorage.getItem(kept) ?? undefined;
   opening = session;
   const dolly = await boot(document.querySelector("#dolly"), { images, image, modules, files, session, recover });
   opening = undefined;
@@ -726,24 +731,36 @@ try {
   const save = document.querySelector("#save");
   save.hidden = !dolly.saveSession;
   say(`${signed_in ? `${person}. ` : ""}${session ? `Opened what you saved as ${session}.` : recover ? `The files you saved as ${recover} are in /workspace/recovered-${recover}. Save to keep them here.` : save.hidden ? "Nothing here is kept: download your results." : "Not saved yet."}`);
-  let last = Date.now();
-  const keep = async name => {
-    say("Saving...");
-    try {
-      // Null where the person keeps another tab's save of that name.
-      const saved = await dolly.saveSession(name);
-      if (saved) localStorage.setItem(kept, saved);
-      say(saved ? `Saved at ${new Date().toLocaleTimeString()}, in this browser.` : "Not saved.");
-    } catch (error) {
-      say(`Not saved. ${error.message}`);
-    }
+  // What a save cost, which the times below follow from.
+  let last = Date.now(), cost = 2_500, busy = last, blocked = false, requests = 0;
+  const keep = async options => {
+    if (!options) say("Saving...");
+    const began = performance.now(), name = dolly.sessionName ?? `work-${new Date().toISOString().slice(0, 16).replace(/[T:]/g, "-")}`;
+    let why = "";
+    const saved = await dolly.saveSession(name, options).catch(error => { why = ` ${error.message}.`; return null; });
     last = Date.now();
+    blocked = !saved;
+    if (saved) {
+      cost = performance.now() - began;
+      localStorage.setItem(kept, saved);
+    }
+    say(saved ? `Saved at ${new Date(last).toLocaleTimeString()}, in this browser.` : `Not saved.${why}`);
   };
-  save.addEventListener("click", () => keep(dolly.sessionName ?? `work-${new Date().toISOString().slice(0, 10)}`));
-  // Work saved once is saved again as its tab is left, at most every five minutes: every program waits for a save.
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden && dolly.sessionName && dolly.sessionUnsaved && Date.now() - last > 5 * 60_000) keep(dolly.sessionName);
-  });
+  save.addEventListener("click", () => keep());
+  // The page saves by itself what changed: in a quiet moment two and a half minutes after the last save, in any after
+  // five, and less often where a save takes long, for programs that write files wait for it. After one that failed
+  // only the person's own goes on: another tab's work is in the way, or the browser is full.
+  for (const event of ["keydown", "pointerdown", "pointermove", "wheel"]) addEventListener(event, () => { busy = Date.now(); }, { capture: true, passive: true });
+  if (dolly.saveSession) setInterval(() => {
+    const now = Date.now(), count = dolly.httpCompletedRequestCount;
+    if (dolly.httpActive || count !== requests) busy = now;
+    requests = count;
+    const waited = (now - last) / Math.max(10 * cost, Math.min(50 * cost, 150_000));
+    if (!blocked && dolly.sessionUnsaved && (waited > 2 || waited > 1 && now - busy > cost)) {
+      last = now;
+      void keep({ quiet: true });
+    }
+  }, 500);
   addEventListener("beforeunload", event => event.preventDefault());
 } catch (error) {
   say(opening ? `The work saved as ${opening} did not open: ${error.message} It is still kept. ` : `It did not start: ${error.message}`);

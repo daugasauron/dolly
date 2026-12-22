@@ -1,7 +1,7 @@
-// Nobody loses work in an example that saves (open.mjs), the model scripted: work saved once is saved again by itself
-// as its tab is left six minutes later; the address opens it again; and after an update of the site, whose version of
-// Dolly cannot open it, the page offers a fresh start with its files, which the agent finds and which is saved again.
-// Usage, after `npm run build` with packages that hold boot()'s recover and sessionUnsaved (later than 0.1.11):
+// Nobody loses work in an example that saves (open.mjs), the model scripted: the page saves by itself, no click asked;
+// the address opens the save again; and after an update of the site, whose version of Dolly cannot open it, the page
+// offers a fresh start with its files, which the agent finds and which is saved again.
+// Usage, after `npm run build` with packages that hold boot()'s recover and quiet saves (later than 0.1.11):
 //   [DOLLY_BROWSER=chromium|firefox] node demos/company/test/saves-browser.mjs [EXAMPLE]
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
@@ -29,26 +29,21 @@ try {
       const status = () => at.status.textContent();
       const store = `new URL("dolly/host/snapshot/session-store.mjs", location.href).href`;
       const saves = () => at.page.evaluate(`import(${store}).then(async ({ listStoredSessions }) => (await listStoredSessions()).map(({ name, updatedAt }) => [name, updatedAt]))`);
-      const leaveIn = minutes => at.page.evaluate(minutes => {
+      // So many minutes later: the page's clock moves on.
+      const later = minutes => at.page.evaluate(minutes => {
         const now = Date.now;
         Date.now = () => now() + minutes * 60_000;
-        Object.defineProperty(document, "hidden", { configurable: true, value: true });
-        document.dispatchEvent(new Event("visibilitychange"));
-        delete document.hidden;
-        Date.now = now;
       }, minutes);
 
       await at.say("Note the first");
-      await leaveIn(6);
-      assert.deepEqual(await saves(), [], "what nobody saved is not saved by itself");
-      await at.page.locator("#save").click();
-      await at.until("the save never ended", async () => /Saved at/.test(await status()), 180);
+      assert.deepEqual(await saves(), []);
+      await later(6);
+      await at.until("it was never saved by itself", async () => (await saves()).length === 1, 60);
+      await at.until("the page never said so", async () => /Saved at/.test(await status()));
       const [[name, first]] = await saves();
       await at.say("Note the second");
-      await leaveIn(1);
-      assert.deepEqual(await saves(), [[name, first]]);
-      await leaveIn(6);
-      await at.until("it was never saved by itself", async () => (await saves())[0][1] > first, 180);
+      await later(6);
+      await at.until("the change was never saved", async () => (await saves())[0][1] > first, 60);
       await at.until("the page never said so", async () => /Saved at/.test(await status()));
 
       const again = async query => {
