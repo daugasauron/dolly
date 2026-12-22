@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""Pi GPUI staged for an offline Cargo build in Dolly: its archive, the crates its lock names, and
-gpui 0.2.2 with its platform on whitney (demos/gpui)."""
+"""Pi GPUI staged for two offline Cargo builds in Dolly. The first (crates-NN.part, pi-gpui-crates)
+has every crate its lock names, with an empty program and an empty gpui in their places; the second
+(app.tar.gz, pi-gpui) has those two: the app, and gpui 0.2.2 with its platform on whitney
+(demos/gpui). An edit of ours compiles them alone."""
 import json
 from pathlib import Path
 import re
@@ -14,11 +16,12 @@ from rust_sources import cargo_config, crate_licences, download, inputs_key, kee
 
 demo = project / "demos/pi-gpui"
 gpui = project / "demos/gpui"
-root = "/tmp/pi-gpui-sources"
+root = "/opt/pi-gpui"
 
-parts = project / "build/pi-gpui/parts"
+output = project / "build/pi-gpui"
+outputs = [output / "crates", output / "app"]
 key = inputs_key(Path(__file__), demo / "config", gpui)
-if kept(parts, key):
+if all([kept(path, key) for path in outputs]):
     sys.exit()
 stage = project / "build/pi-gpui/sources"
 shutil.rmtree(stage, ignore_errors=True)
@@ -73,16 +76,35 @@ opt-level = 3
 [patch.crates-io]
 gpui = {{ path = "{root}/gpui/gpui-0.2.2" }}
 ''')
-output = project / "build/pi-gpui/sources.tar.gz"
-subprocess.run(["node", str(project / "scripts/build-source-tar.mjs"), str(output), "--exclude-suffix=.snap",
-                str(app), f"{root}/pi-gpui", str(stage / "gpui"), f"{root}/gpui", str(vendored), f"{root}/vendor",
-                *map(str, crate_licences(archives, stage, "/usr/share/licenses/pi-gpui/crates"))], check=True)
-shutil.rmtree(parts, ignore_errors=True)
-parts.mkdir()
-with output.open("rb") as archive:
+
+
+def tar(archive, *mappings):
+    subprocess.run(["node", str(project / "scripts/build-source-tar.mjs"), str(archive), "--exclude-suffix=.snap",
+                    *map(str, mappings)], check=True)
+
+
+for path in outputs:
+    shutil.rmtree(path, ignore_errors=True)
+    path.mkdir()
+tar(output / "app/app.tar.gz", app, f"{root}/pi-gpui", stage / "gpui", f"{root}/gpui")
+# What stands for the two in the first build: their manifests, and sources of nothing.
+for crate, sources, empty in [(app, ["src"], "src/main.rs"), (stage / "gpui/gpui-whitney", ["src", "build.rs"], "src/lib.rs"),
+                              (stage / "gpui/gpui-0.2.2", ["src"], "src/gpui.rs")]:
+    for name in sources:
+        path = crate / name
+        shutil.rmtree(path) if path.is_dir() else path.unlink()
+    (crate / "src").mkdir()
+    (crate / empty).write_text("fn main() {}\n" if crate == app else "")
+for unneeded in ["assets", "resources", "extensions"]:
+    shutil.rmtree(app / unneeded, ignore_errors=True)
+whole = output / "crates.tar.gz"
+tar(whole, app, f"{root}/pi-gpui", stage / "gpui", f"{root}/gpui", vendored, f"{root}/vendor",
+    *crate_licences(archives, stage, "/usr/share/licenses/pi-gpui/crates"))
+with whole.open("rb") as archive:
     # A static host takes no larger file.
     for number, data in enumerate(iter(lambda: archive.read(40 * 1024 * 1024), b"")):
-        (parts / f"sources-{number:02d}.part").write_bytes(data)
-output.unlink()
+        (output / f"crates/crates-{number:02d}.part").write_bytes(data)
+whole.unlink()
 shutil.rmtree(stage)
-keep(parts, key)
+for path in outputs:
+    keep(path, key)

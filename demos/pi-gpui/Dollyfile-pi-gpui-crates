@@ -1,0 +1,23 @@
+DOLLY 8
+TOOLCHAIN pi-gpui-crates
+REQUIRES HOST runtime@0
+REQUIRES HOST threads@0
+
+# A build stage of pi-gpui: every crate its lock names, compiled by Cargo offline, with an empty
+# program and an empty gpui in the places of ours (prepare-pi-gpui-sources.py), which pi-gpui compiles
+# over the tree kept at /opt/pi-gpui (an image keeps nothing of /tmp).
+FROM /demos/rust/Dollyfile-rust-build b6b4c653446f9f4e79ff0f45e96019ad7cea409c5dc57f1cc7ee9a4dd0849faf
+REQUIRES TOOL cargo
+REQUIRES TOOL cat
+REQUIRES TOOL gzip
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+
+SOURCE /dist/static/pi-gpui/crates-00.part 03b2a3ca9ef54be6f246c921b0d094c6f7594b0fe1b3ec0894f1806b99cd4a58 /tmp/crates-00.part
+SOURCE /dist/static/pi-gpui/crates-01.part 022751fe610343fb321711202a4e899c869b9e37feec211cd91ee0bc066bc8b1 /tmp/crates-01.part
+SLOP cat /tmp/crates-00.part /tmp/crates-01.part | gzip -dc - | tar -xf - -C /
+SLOP rm /tmp/crates-00.part /tmp/crates-01.part
+SLOP CWD /opt/pi-gpui/pi-gpui cargo build -j 2 --offline --keep-going --target-dir /opt/pi-gpui/target
+EXPORTS FOLDER pi-gpui-build /opt/pi-gpui
+
+ENTRY /bin/foreground -i /bin/slop
