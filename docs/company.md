@@ -242,6 +242,11 @@ A Claude model's entry in `models.json` also takes `"reasoning": true, "compat":
 For Gemini, whose path has no `v1`: `ADDRESS/llm`, `POST chat/completions` and a
 row for `/llm/chat/completions`.
 
+The gateway passes on requests for the models of `public/models.json` alone: with the
+company's key the assistant could otherwise use any model that key may. That stops at
+the `model` field. An LLM gateway that takes further models in others (LiteLLM's
+`fallbacks`) needs a key that may call these and no more, and so does a limit on cost.
+
 1. In `gateway.json` set `to`, the key and `allow`. In `public/models.json` set the
    model's `id` to the name the backend knows, `defaultModel` in the recipe's
    `settings.json` to the same, and `contextWindow` and `maxTokens` to the model's.
@@ -306,14 +311,24 @@ Then a build, and `node check.mjs /NAME/PATH`.
 | Jira, Confluence Data Center | its address | `"bearer": "$JIRA_TOKEN"`: a personal token, which can do all its user can: make a user for it | `GET rest/api/2/(search\|issue/[A-Z][A-Z0-9_]+-\\d+)`; `GET rest/api/(search\|content/\\d+)` |
 | Slack | `https://slack.com/api/` | `"bearer": "$SLACK_TOKEN"`: a bot, invited to the channels it needs | `GET conversations\\.history`, `POST chat\\.postMessage` |
 | Teams, posting to one channel | `$TEAMS_WEBHOOK`: a Workflows webhook's address is itself the secret | none | `POST ` |
-| SharePoint, Google Drive | a local `rclone serve http --read-only --addr 127.0.0.1:PORT REMOTE:FOLDER`, `http://127.0.0.1:PORT/`: a folder's address ends in `/` and lists it | none | `GET .*` |
+| SharePoint, Google Drive | `http://127.0.0.1:PORT/`, which rclone serves (below) | none | `GET .*` |
 
 - **A push that must not reach `main`** is the Git server's to refuse: protect the
   branch there. The gateway sees a push, not its branch.
-- **Queries and bodies are not checked**: "only project ORD" or "only this
-  channel" must come from the key's own rights.
+- **Queries and bodies are not checked**, but for the model's name: "only project ORD" or
+  "only this channel" must come from the key's own rights.
 - A path with `;`, `//`, `..` or an escaped slash (`%2F`) is refused; a space is `%20`.
   Use a service's numeric id (GitLab's `projects/42`, not `projects/group%2Fname`).
+- **SharePoint, Google Drive**: rclone 1.76.1 or later, beside the gateway, holds the
+  sign-in (`rclone config`, once, by the person) and serves one folder. The template
+  makes its list of a folder one name a line, as an address writes it (`&` as `&amp;`):
+
+  ```sh
+  printf '{{range .Entries}}{{.URL}} {{.Size}}\n{{end}}' > list.txt
+  rclone serve http --read-only --template list.txt --addr 127.0.0.1:PORT REMOTE:FOLDER
+  ```
+
+  A folder's address ends in `/`: `company '/drive/Shared%20docs/'`.
 - The gateway follows no redirect: a service that answers 302 to a sign-in page
   wants another kind of key, or another address.
 - Dolly's `curl` has no `-G` and no `--data-urlencode`: a skill's search shows the
@@ -369,7 +384,7 @@ the skill where the assistant went wrong, not the answer.
 *"We have a small web page with an AI assistant to put in front of WHO. It needs an
 address of its own with a certificate, our usual sign-in in front of every page of
 it, and the name of the header in which the sign-in names the person. Behind it runs
-one Python file, gateway.py, about 300 lines, which holds the keys: please review
+one Python file, gateway.py, about 330 lines, which holds the keys: please review
 it. Nothing but the sign-in may reach its port."* Everyone else opens a link, signs
 in as usual, and is told the points of step 9.
 
@@ -390,6 +405,28 @@ certificate and signs people in.
    (nginx: `client_max_body_size`); and is alone in reaching the gateway's port.
    A front on another machine needs `"host": "0.0.0.0"`, which the gateway takes
    only with a `person_header`.
+
+With Caddy, and oauth2-proxy on port 4180 (`--set-xauthrequest`) for the sign-in:
+
+```caddy
+workspace.acme.example {
+	handle /oauth2/* {
+		reverse_proxy 127.0.0.1:4180
+	}
+	handle {
+		request_header -X-Forwarded-Email
+		forward_auth 127.0.0.1:4180 {
+			uri /oauth2/auth
+			copy_headers X-Auth-Request-Email>X-Forwarded-Email
+			@signed_out status 401
+			handle_response @signed_out {
+				redir * /oauth2/sign_in
+			}
+		}
+		reverse_proxy 127.0.0.1:9120
+	}
+}
+```
 
 Dolly sends the sandbox's requests without cookies. `public/main.mjs`, which the
 sandbox cannot change, adds the person's sign-in to those for its own address,
@@ -448,6 +485,7 @@ that they are acceptable:
 | The page stays at "Starting..." | the browser's console; over plain `http://` at another address than `localhost`, step 8 |
 | "The HTTP policy refused ..." in the page's corner, `curl` status 9 | no `HTTP` row for it, or the page is open at another address than the rows name (`127.0.0.1` is not `localhost`) |
 | 403 with `"refused_by": "gateway"` | no `allow` pattern for it, or a wrong `address` in `gateway.json` |
+| "may ask ... and no other model" | the model is not in the `public/models.json` the site was built with |
 | 401 with `"refused_by": "gateway"`, or "Your sign-in has ended" | sign in again in another tab, then go on |
 | 401 or 403 without it | the service: its key |
 | 404 from the model | `v1` twice or missing: `baseUrl`, `to` |
@@ -795,6 +833,25 @@ def is_plain(path):
     return path == "" or not {"", ".", ".."} & set(parts[:-1]) and parts[-1] not in (".", "..")
 
 
+def models(folder):
+    """The models the page offers: of each, the path it is asked at, its name and whether the protocol is Anthropic's."""
+    with open(os.path.join(folder, "models.json")) as file:
+        for provider in json.load(file)["providers"].values():
+            messages = provider["api"] == "anthropic-messages"
+            path = provider["baseUrl"].replace("ADDRESS", "") + ("/v1/messages" if messages else "/chat/completions")
+            for model in provider["models"]:
+                yield path, model["id"], messages
+
+
+def names_one(body, names):
+    """Whether a body names one of these models, and no second one that a service could read in its place."""
+    try:
+        pairs = json.loads(body or b"", object_pairs_hook=tuple)
+    except (ValueError, RecursionError):
+        return False
+    return isinstance(pairs, tuple) and [text for name, text in pairs if name.lower() == "model"] in [[name] for name in names]
+
+
 def ask(method, path, body, headers):
     """The service's answer to a request the configuration allows; PermissionError for any other."""
     service = next((service for service in config["services"] if path.startswith(service["at"])), None)
@@ -802,6 +859,9 @@ def ask(method, path, body, headers):
     plain = is_plain(asked)
     if not service or not plain or not any(re.fullmatch(pattern, f"{method} {asked}") for pattern in service["allow"]):
         raise PermissionError(f"{method} {path.partition('?')[0]} is not among what this workspace may do")
+    names = {name for at, name, _ in config["models"] if at.startswith(service["at"])}
+    if names and method != "GET" and not names_one(body, names):
+        raise PermissionError(f"this workspace may ask {' or '.join(sorted(names))} and no other model")
     url = (config["stand-in"] + service["at"] if "stand-in" in config else value(service["to"])) + asked
     if query and "aws" not in service:  # a model's needs none, and it would have to be signed
         url += "?" + query
@@ -815,22 +875,17 @@ def ask(method, path, body, headers):
 def check():
     """Asks each model of public/models.json for a word, by the way the sandbox takes; how many did not answer."""
     failed = 0
-    with open(os.path.join(config["beside"], "public", "models.json")) as file:
-        providers = json.load(file)["providers"].values()
-    for provider in providers:
-        messages = provider["api"] == "anthropic-messages"
-        path = provider["baseUrl"].replace("ADDRESS", "") + ("/v1/messages" if messages else "/chat/completions")
-        for model in provider["models"]:
-            body = {"model": model["id"], "stream": True, "messages": [{"role": "user", "content": "Say yes."}], **({"max_tokens": 16} if messages else {})}
-            try:
-                with ask("POST", path, json.dumps(body).encode(), content(path)) as answer:
-                    text = answer.read(4000).decode(errors="replace")
-                    good = answer.status == 200 and "data:" in text
-                    said = "answers" if good else f"{answer.status} {answer.headers.get('Location', '')} {text}"
-            except FAILURES as error:
-                good, said = False, f"cannot be asked: {error}"
-            failed += not good
-            print(f"{model['id']} at {path}: {said}")
+    for path, model, messages in config["models"]:
+        body = {"model": model, "stream": True, "messages": [{"role": "user", "content": "Say yes."}], **({"max_tokens": 16} if messages else {})}
+        try:
+            with ask("POST", path, json.dumps(body).encode(), content(path)) as answer:
+                text = answer.read(4000).decode(errors="replace")
+                good = answer.status == 200 and "data:" in text
+                said = "answers" if good else f"{answer.status} {answer.headers.get('Location', '')} {text}"
+        except FAILURES as error:
+            good, said = False, f"cannot be asked: {error}"
+        failed += not good
+        print(f"{model} at {path}: {said}")
     return failed
 
 
@@ -968,6 +1023,10 @@ def main():
     host = config.get("host", "127.0.0.1")
     if host != "127.0.0.1" and "person_header" not in config:
         sys.exit("gateway: answering other machines needs person_header, the header a sign-on names the person in")
+    if option[:1] not in (["--check"], ["--try"]) and not os.path.exists(os.path.join(config["site"], "index.html")):
+        sys.exit(f"gateway: no site in {config['site']}: build it first")
+    # The page's own list, or before a build the one it will have.
+    config["models"] = list(models(os.path.join(beside, "public") if option[:1] in (["--check"], ["--try"]) else config["site"]))
     if option == ["--check"]:
         sys.exit(1 if check() else 0)
     if option[:1] == ["--try"]:
@@ -981,8 +1040,6 @@ def main():
         return
     if option[:1] == ["--stand-in"]:
         config["stand-in"] = option[1]
-    if not os.path.exists(os.path.join(config["site"], "index.html")):
-        sys.exit(f"gateway: no site in {config['site']}: build it first")
     try:
         server = ThreadingHTTPServer((host, config["port"]), Gateway)
     except OSError as error:
