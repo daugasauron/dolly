@@ -83,3 +83,8 @@ real fault: the app gave Pi 10 s to answer `pi --version`, and on a loaded machi
 field never came. The workspace met it twice, Pi GPUI once in Firefox. Fixed in the source (the version read from
 Pi's package file, no limit on the start, "Starting pi..." shown meanwhile); the image is building, and the ten
 runs start over on it.
+
+Pi GPUI d8615720e (image 09637295): the limit on Pi's start is gone, checked natively with a Pi that takes 13 s,
+and one run in each browser passed. The test now waits for the first app's pid to end with status 0 and a second
+app with another pid. The first Firefox failure at reopening remains likely the old test's fault, not proven: it
+kept no pids. Ten runs in each browser started over on this image.
