@@ -75,6 +75,7 @@ await demoTest("company files", { image: "default", timeout: 1_800_000, browser:
   server: { fixtures: { ...cached, "contents.py": "demos/workspace/test/files/contents.py" } } }, async ({ server, open }) => {
   const { page, run } = await open({ policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   for (const name of new Set(["curl", "python", "poppler", "unzip", ...chosen.map(([name]) => program(name)), ...looked.map(([, , , name]) => name)])) await run(`amy install ${name}`);
+  await run("nena enable console"); // For shell().
   await run(`mkdir /tmp/files && cd /tmp/files && ${["contents.py", ...Object.keys(cached)]
     .map(name => `curl -fsS -O ${server.origin}/fixture/${name}`).join(" && ")}`);
   const say = async command => {
