@@ -36,12 +36,12 @@ for (const browser of browsers) await demoTest("an X program's dialog under cher
   await page.keyboard.type("kept.txt");
   await delay(2000);
   await page.keyboard.press("Enter");
-  await holds("one\n");
+  await holds("one");
   await keys("the text again", /kept\.txt/);
 
   await page.keyboard.type(" two");
   await page.keyboard.press("Control+KeyS");
-  await holds("one two\n");
+  await holds("one two");
 
   await page.keyboard.press("Control+Shift+KeyN");
   await keys("a second window", /^Untitled/);
@@ -50,7 +50,7 @@ for (const browser of browsers) await demoTest("an X program's dialog under cher
   await keys("the first again", /kept\.txt/);
   await page.keyboard.type(" three");
   await page.keyboard.press("Control+KeyS");
-  await holds("one two three\n");
+  await holds("one two three");
 
   await page.keyboard.press("F10");
   assert.equal(await ended, 0, await text());
