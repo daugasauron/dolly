@@ -264,7 +264,7 @@ struct Desk(Movable):
     var panel_tiles: List[Rect]  # Its tiles, raised.
     var now: Int  # The caller's clock in milliseconds, for a swipe: set before `route` and `animate`.
     var stretch: Stretch
-    var title_press: Tuple[UInt64, Int]  # The window whose title bar was pressed last, and when.
+    var title_press: Tuple[UInt64, Int, Int, Int]  # The window whose title bar was pressed last, when and where.
     var swipe: Swipe
     var slide: Int  # How far the shown workspace is moved sideways by a swipe, its neighbour beside it.
 
@@ -312,7 +312,7 @@ struct Desk(Movable):
         self.panel_tiles = List[Rect]()
         self.now = 0
         self.stretch = Stretch()
-        self.title_press = (UInt64(0), 0)
+        self.title_press = (UInt64(0), 0, 0, 0)
         self.swipe = Swipe()
         self.slide = 0
 
@@ -882,9 +882,13 @@ struct Desk(Movable):
             var frame = self.frame(w)
             var right = frame.x + frame.width
             var bottom = frame.y + frame.height
+            if self.bare(w) or w.maximized:
+                if Self.inside(x, y, frame.x, frame.y, frame.width, frame.height):
+                    break
+                continue
             if Self.inside(x, y, frame.x + self.border, frame.y + self.border, frame.width - 2 * self.border, frame.height - 2 * self.border):
                 break
-            if self.bare(w) or w.maximized or not Self.inside(x, y, frame.x - band, frame.y - band, frame.width + 2 * band, frame.height + 2 * band):
+            if not Self.inside(x, y, frame.x - band, frame.y - band, frame.width + 2 * band, frame.height + 2 * band):
                 continue
             # On a side, that edge, and within CORNER of its ends the one there too.
             var reach_x = corner if y < frame.y + self.border or y >= bottom - self.border else self.border
@@ -1033,14 +1037,17 @@ struct Desk(Movable):
                 self.toggle_full()
             else:
                 self.send(id, Record.of(CLOSE))
-        elif self.title_press[0] == id and self.now - self.title_press[1] < DOUBLE_MS:
-            self.title_press = (UInt64(0), 0)
+        elif (
+            self.title_press[0] == id and self.now - self.title_press[1] < DOUBLE_MS
+            and max(abs(x - self.title_press[2]), abs(y - self.title_press[3])) < self.css(SLOP)
+        ):
+            self.title_press = (UInt64(0), 0, 0, 0)
             self.eaten = True
             self.toggle_maximized(at)
         elif self.windows[at].maximized:
-            self.title_press = (id, self.now)
+            self.title_press = (id, self.now, x, y)
         else:
-            self.title_press = (id, self.now)
+            self.title_press = (id, self.now, x, y)
             self.unstretch(id)
             self.dragged = id
             self.drag_x = x - self.windows[at].x
