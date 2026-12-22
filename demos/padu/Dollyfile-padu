@@ -1,15 +1,27 @@
 DOLLY 8
 PACKAGE padu
 REQUIRES HOST runtime@0
+REQUIRES HOST aretha@0
 REQUIRES HOST download@0
+REQUIRES HOST gpu@0
 REQUIRES HOST html@0
 REQUIRES HOST http@0
 REQUIRES HOST threads@0
 REQUIRES HOST upload@0
 
-# Padu's daemon, compiled by Cargo from the pinned sources, offline.
-FROM /demos/rust/Dollyfile-rust-build b6b4c653446f9f4e79ff0f45e96019ad7cea409c5dc57f1cc7ee9a4dd0849faf
-INSTALL /demos/pi/Dollyfile-pi-dolly a605817db983cd14bf5023e902c3d5489e992b196ee29bbb1dc41d44325be255
+# Padu, a workspace for coding agents, and its daemon, compiled by Cargo from the pinned sources,
+# offline, on GPUI's platform for whitney (demos/gpui, platform/): a window of /dev/win under whatever
+# manager runs. The daemon starts the installed `pi --mode rpc` over pipes and keeps its tasks in SQLite.
+FROM /demos/rust/Dollyfile-rust-build 0000000000000000000000000000000000000000000000000000000000000000
+USE /demos/whitney/Dollyfile-whitney 0000000000000000000000000000000000000000000000000000000000000000
+USE /demos/mojo/Dollyfile-max 0000000000000000000000000000000000000000000000000000000000000000
+USE /Dollyfile-libdolly-aretha 0000000000000000000000000000000000000000000000000000000000000000
+INSTALL /demos/pi/Dollyfile-pi-dolly 0000000000000000000000000000000000000000000000000000000000000000
+INSTALL /demos/whitney/Dollyfile-whitney-fonts 0000000000000000000000000000000000000000000000000000000000000000
+INSTALL /Dollyfile-git 0000000000000000000000000000000000000000000000000000000000000000
+REQUIRES LIB whitney
+REQUIRES LIB mojo-rt
+REQUIRES LIB mojo-gpu
 REQUIRES TOOL cargo
 REQUIRES TOOL cat
 REQUIRES TOOL cc
@@ -26,14 +38,25 @@ SOURCE /dist/static/padu/sources-02.part df6e19dffaacb221d55c5f2724a6d90d1291846
 SLOP cat /tmp/padu-sources-00.part /tmp/padu-sources-01.part /tmp/padu-sources-02.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/padu-sources-00.part /tmp/padu-sources-01.part /tmp/padu-sources-02.part
 SLOP CWD /tmp/padu-sources/padu cargo build -j 4 --offline -p padu-daemon --target-dir /tmp/padu-build
-SLOP mkdir -p /usr/share/licenses/padu /usr/share/dolly/builds
-SLOP mv /tmp/padu-build/debug/padu-daemon /tmp/padu-build/debug/padu-provider-test /usr/bin
+SLOP CWD /tmp/padu-sources/padu cargo rustc -j 4 --offline -p padu --bin padu --target-dir /tmp/padu-build -- -C link-arg=-ltina -C link-arg=-lmojo-rt -C link-arg=-lmojo-gpu -C link-arg=-lm
+SLOP mkdir -p /usr/share/licenses/padu /usr/share/dolly/builds /usr/share/applications
+# The app looks for its daemon beside itself.
+SLOP mv /tmp/padu-build/debug/padu /tmp/padu-build/debug/padu-daemon /tmp/padu-build/debug/padu-provider-test /usr/bin
 SLOP cp /tmp/padu-sources/padu/Cargo.lock /usr/share/dolly/builds/padu.lock
-SLOP CWD /tmp/padu-sources/padu cp LICENSE NOTICE.md /usr/share/licenses/padu
+SLOP CWD /tmp/padu-sources/padu cp LICENSE NOTICE.md assets/fonts/OFL.txt assets/fonts/LICENSE-nerd-fonts.txt /usr/share/licenses/padu
 SLOP rm -rf /tmp/padu-sources /tmp/padu-build
+EXPORTS TOOL padu
 EXPORTS TOOL padu-daemon
 EXPORTS TOOL padu-provider-test
+FILE /usr/bin/padu
 FILE /usr/bin/padu-daemon
 FILE /usr/bin/padu-provider-test
+FILE /usr/share/applications/padu.desktop
+    [Desktop Entry]
+    Type=Application
+    Name=Padu
+    Comment=A workspace for coding agents
+    Exec=padu
+    Categories=Development;
 FILE /usr/share/dolly/builds/padu.lock
 FOLDER /usr/share/licenses/padu

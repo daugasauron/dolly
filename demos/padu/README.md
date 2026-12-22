@@ -5,4 +5,4 @@ Waku), built from its Rust sources inside Dolly.
 
 ## Images
 
-- `padu`: Padu's daemon and its provider test, with Pi.
+- `padu`: `padu`, a workspace for coding agents in a window, and its daemon, with Pi.
