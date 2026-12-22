@@ -34,7 +34,7 @@ REQUIRES TOOL rm
 REQUIRES TOOL tar
 REQUIRES TOOL touch
 
-SOURCE /dist/static/padu/padu.tar.gz f5efecc41d694e85a30357a8edfce09ea7145d668facc7850bade4e803c7a4e6 /tmp/padu.tar.gz
+SOURCE /dist/static/padu/padu.tar.gz d3ba2f64e1815ad628f727bf4229e6e3420c1d2f6bdd79ced45ab7cc0ef54d6d /tmp/padu.tar.gz
 # FROM writes the stage's files one after another; a session gives an image's files one time. As they
 # are, Cargo finds each crate older than those it uses and compiles all of them again.
 SLOP find /opt/padu -exec touch -t 198001020000 {} +
