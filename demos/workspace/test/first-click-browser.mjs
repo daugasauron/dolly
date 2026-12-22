@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { demoTest } from "../../browser.mjs";
 import { browsers } from "../../browsers.mjs";
-import { firstFrame, frameBox, shell, until } from "../../landing/test/landing.mjs";
+import { firstFrame, frameBox, share, shell, until } from "../../landing/test/landing.mjs";
 import { agentReady, scriptedModel, windowNamed, windows, workspaceWith } from "./workspace.mjs";
 
 for (const browser of browsers) await demoTest("the workspace's first click without WebGPU", { image: "workspace", timeout: 300_000, browser }, async ({ server, open }) => {
@@ -34,6 +34,9 @@ for (const browser of browsers) await demoTest("the workspace's first click with
     // Pi GPUI's own places in a window of this size: the second example, and Send's button, 28 pixels high.
     const send = [box.x + x + width - 77, box.y + y + height - 35];
     await page.mouse.click(box.x + x + 736, box.y + y + 388);
+    // Its border turns yellow once there is a message to send.
+    const button = { x: Math.round(send[0] - box.x) - 14, y: Math.round(send[1] - box.y) - 14, width: 28, height: 28 };
+    await until("Send lit", async () => await share(page, button, [122, 108, 57]) > 0.01);
     assert.equal(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.id, [send[0], send[1] + 9]), "display");
     await page.mouse.click(send[0], send[1] + 9);
     await until("the agent's answer", () => model.turns.length >= 6, 90_000)
