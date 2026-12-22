@@ -1,6 +1,6 @@
 # poll's ready count and its results come from two scans: a change between them is EIO
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 950
 - TAGS: core,kernel,bug,0.1.12
 
@@ -34,3 +34,6 @@ decide with the test whether it needs the results built aside first.
 
 A kernel test drives readiness across the two scans (Codex's transitions as a test) and passes;
 the round's suites pass with it; Donna (the same kernel) passes its cases.
+
+Closed 22 December: in main and in 0.1.11; its tests passed 10 times alone and in the final round
+(ca6ac9516: suites 173, gpu 50).

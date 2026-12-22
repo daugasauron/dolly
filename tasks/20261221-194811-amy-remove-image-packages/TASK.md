@@ -1,6 +1,6 @@
 # amy removes the image packages
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
 - TAGS: amy,core
 
@@ -66,3 +66,6 @@ Counts (Codex, 05:03): the fix's own effect is 13 recipes re-pinned (single-line
 and 34 of the merged preview are the whole merge's (its pin refresh: 48 substitutions in 32 recipes
 against the preview before pins; 34 recipe paths differ from f59de2e31, landing-home and
 mojo-terminal among them), from selected hooks only.
+
+Closed 22 December: in main and in 0.1.11; its tests passed 10 times alone and in the final round
+(ca6ac9516: suites 173, gpu 50). amy-gui still shows the button, which amy refuses: tasks/20261221-170137-landing-followups.

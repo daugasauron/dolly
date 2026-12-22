@@ -11,3 +11,5 @@ Left by the landing's stream A (final report, 22 December 02:00, feature/landing
 - Ladybird's tile installs whitney-fonts (66 MiB in place of 47) until ladybird-whitney carries its
   Nerd Font (the morning round's rebuild).
 The key bar's re-layout under the first touch is its own task (key-bar-relayout).
+- amy-gui (demos/desktop/amy-gui/amy-gui.zig:442) shows a remove button for the packages an image
+  holds; amy refuses it. Show none.

@@ -1,6 +1,6 @@
 # touch@0's lease does not pass to a program over cher, as display's and input's do
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 600
 - TAGS: core,touch,cher,phone,0.1.12
 
@@ -22,3 +22,6 @@ poll-ready-count.
 
 A program over cher reads fingers while cher holds its own lease below; cher's touch tests and the
 phone shell pass; the landing's cher takes fingers again.
+
+Closed 22 December: in main and in 0.1.11; its tests passed 10 times alone and in the final round
+(ca6ac9516: suites 173, gpu 50).
