@@ -17,3 +17,9 @@ brief and each area's table of verdicts in work/test-audit/. They edit while 0.1
 runs, and run the changed tests after it: 0.1.11 keeps the suite it was tested with.
 Done when: every file has a verdict, the changed tests pass 10 times alone, and one round's suites
 and gpu stages have run on the new suite with their times recorded here.
+
+22 December, 09:10: all six areas judged and edited, committed on tests/lean; one table per area beside
+this file. Expected test time, seconds before to after: desktop 5066 to 1300, games 2968 to 1205, cher
+3625 to 950, apps 3309 to 1285, core 3447 to 2230, languages 2644 to 750; the GPU stage 142 min to
+about 32. 493 Node tests pass; no browser test has run yet. Overruled: three policy checks stay in
+both browsers, the planner's undo and doors stay proved.
