@@ -7,11 +7,11 @@ import { gpuAdapterMocks, startBrowserServer } from "./browser-server.mjs";
 //   chromium  headless Chrome as the core tests run it (SwiftShader): software;
 //             the GPU Worker's adapter mocked away (no browser setup gives the
 //             page an adapter and a Worker none): unavailable once a program opens;
-//             Chrome without WebGPU flags: unavailable from boot
-//   firefox   Firefox as it ships, without navigator.gpu: unavailable from boot
+//             Chrome without WebGPU flags: unavailable, said once a program opens
+//   firefox   Firefox as it ships, without navigator.gpu: the same
 //   hardware  Chrome with Vulkan WebGPU, needs a display and a GPU: hardware
-// Unavailable, the image boots all the same, the status line says why, and a
-// program's OPEN fails. The note then goes like any other, off what lies under it, and comes back
+// Unavailable, the image boots without a word of it, a program's OPEN fails, and
+// the note says why. The note then goes like any other, off what lies under it, and comes back
 // when a program finds no adapter.
 const names = process.argv.slice(2);
 if (!names.length) names.push("chromium", "firefox");
@@ -53,8 +53,8 @@ try {
       assert.equal(await page.evaluate(() => document.documentElement.dataset.dollyStatus), "ready",
         await page.locator("#bootstrap-log").textContent());
       const unavailable = state === "unavailable";
-      assert.deepEqual(await indicator(), unavailable ? { gpu: state, link: enableSteps } : { gpu: state, link: null });
-      if (unavailable) assert.match(await page.locator("#session-status").textContent(), /No WebGPU adapter/);
+      assert.deepEqual(await indicator(), { gpu: unavailable ? undefined : state, link: null });
+      if (unavailable) assert.doesNotMatch(await page.locator("#session-status").textContent(), /GPU/);
       await page.evaluate(() => __dolly.waitForInteractiveTerminal(/dolly:[^\n]*\$\s*$/, "shell"));
       const submit = command => page.evaluate(command => __dolly.submit(command), command);
       assert.equal(await submit(program), 0);
