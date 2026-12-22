@@ -43,10 +43,11 @@ function indicate(page, info, unavailable) {
   }
   if (unavailable) {
     element.replaceChildren(`No GPU: ${unavailable}`);
-    // The site's docs say how to enable WebGPU; another embedding has none.
+    // The site's docs say how to enable WebGPU; another embedding has none. The link comes first, away from
+    // the corner, where a program has its buttons: clicks go through the text.
     if (page.site) {
-      element.append(" · ", Object.assign(document.createElement("a"), { textContent: "How to enable WebGPU ↗",
-        href: new URL("docs/gpu.md#enabling-webgpu", page.site).href, target: "_blank", rel: "noopener" }));
+      element.prepend(Object.assign(document.createElement("a"), { textContent: "How to enable WebGPU ↗",
+        href: new URL("docs/gpu.md#enabling-webgpu", page.site).href, target: "_blank", rel: "noopener" }), " · ");
     }
     announce(page, element, "unavailable", "var(--dolly-ui-alert)");
     return {};
