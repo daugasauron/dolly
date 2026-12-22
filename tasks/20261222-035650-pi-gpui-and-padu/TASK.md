@@ -102,3 +102,8 @@ each (8.5 and 8.9 ms; 95% under 36 and 22). This image ships unless a better one
 Its worst frames took 150 to 510 ms. One trace: of 257 ms, 208 compile text shaping plans, which cosmic-text
 0.14.2 makes anew for every word and a later version keeps. The cache is backported and building; it is kept
 only if it shortens that frame and leaves the text the same to the pixel. Open: that, 100 turns, the GPU path ten times.
+
+Padu's shipping build (76.4 MB), 22 December: opens from amy-gui after a click on install, and from enya by name and
+by the arrow keys, once each in Chrome and Firefox (CPU path), and closes with no process left; now a test,
+padu-launch-browser.mjs. The runs of ten are on. amy-gui's categories do not list Padu or Pi GPUI: the X desktop
+shares them, and there neither has cher. Both are in amy-gui's list of every package, on the landing and in cher.

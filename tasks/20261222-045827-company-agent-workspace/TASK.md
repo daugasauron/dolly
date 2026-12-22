@@ -75,3 +75,9 @@ copy mends it; a repository made or cloned in Dolly has it already.
 - The landing on cher-apps passes its tests in both browsers except landing-gpu, not run. X programs carry their
   own titles (xsdl), so the images over xorg-server rebuild in the round.
 - GridCraft needs WebGPU: without it the agent is to say so and make a page; not yet tested.
+
+22 December, 17:23 (feature/workspace a4fd36a24 and after): the persona with Evince passes in Chrome (49 s) and headless Firefox
+(67 s, a copy to read where GridCraft cannot open); a phone's size by finger passes once in each browser; the tour in
+Firefox 9 of 9. The shipped image's field is there after 2.8 to 3.3 s in Chrome and 3.1 to 5.5 s in Firefox, Pi ready after
+4.6 to 12.1 s (five loads each, load about 26). first-click 20 of 20. The tens started over on the rebuilt image.
+Known and left: adele's text is very small on a phone; it does not follow the screen's scale.
