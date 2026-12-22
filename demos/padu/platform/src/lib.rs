@@ -750,6 +750,28 @@ impl PlatformState {
     }
 }
 
+/// fontdb finds the installed fonts by /etc/fonts/fonts.conf, which an image may not have.
+fn text_system() -> CosmicTextSystem {
+    let text_system = CosmicTextSystem::new("JetBrains Mono");
+    if text_system.all_font_names().is_empty() {
+        let mut folders = vec![PathBuf::from("/usr/share/fonts")];
+        let mut fonts = Vec::new();
+        while let Some(folder) = folders.pop() {
+            for path in std::fs::read_dir(folder).into_iter().flatten().flatten().map(|entry| entry.path()) {
+                if path.is_dir() {
+                    folders.push(path);
+                } else if path.extension().is_some_and(|kind| kind == "ttf" || kind == "otf" || kind == "ttc") {
+                    fonts.extend(std::fs::read(path).map(Cow::Owned));
+                }
+            }
+        }
+        if let Err(error) = text_system.add_fonts(fonts) {
+            log::error!("fonts: {error:#}");
+        }
+    }
+    text_system
+}
+
 struct WhitneyPlatform(Rc<PlatformState>);
 
 impl WhitneyPlatform {
@@ -757,7 +779,7 @@ impl WhitneyPlatform {
         let scheduler = Scheduler::new().expect("gpui: no threads");
         Self(Rc::new(PlatformState {
             dispatcher: Arc::new(WhitneyDispatcher(scheduler)),
-            text_system: Arc::new(CosmicTextSystem::new("JetBrains Mono")),
+            text_system: Arc::new(text_system()),
             windows: RefCell::default(),
             quit: Cell::new(false),
             on_quit: RefCell::default(),

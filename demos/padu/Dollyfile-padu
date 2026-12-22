@@ -12,13 +12,13 @@ REQUIRES HOST upload@0
 # Padu, a workspace for coding agents, and its daemon, compiled by Cargo from the pinned sources,
 # offline, on GPUI's platform for whitney (demos/gpui, platform/): a window of /dev/win under whatever
 # manager runs. The daemon starts the installed `pi --mode rpc` over pipes and keeps its tasks in SQLite.
-FROM /demos/rust/Dollyfile-rust-build 0000000000000000000000000000000000000000000000000000000000000000
-USE /demos/whitney/Dollyfile-whitney 0000000000000000000000000000000000000000000000000000000000000000
-USE /demos/mojo/Dollyfile-max 0000000000000000000000000000000000000000000000000000000000000000
-USE /Dollyfile-libdolly-aretha 0000000000000000000000000000000000000000000000000000000000000000
-INSTALL /demos/pi/Dollyfile-pi-dolly 0000000000000000000000000000000000000000000000000000000000000000
-INSTALL /demos/whitney/Dollyfile-whitney-fonts 0000000000000000000000000000000000000000000000000000000000000000
-INSTALL /Dollyfile-git 0000000000000000000000000000000000000000000000000000000000000000
+FROM /demos/rust/Dollyfile-rust-build b6b4c653446f9f4e79ff0f45e96019ad7cea409c5dc57f1cc7ee9a4dd0849faf
+USE /demos/whitney/Dollyfile-whitney 436d3a9bef1a7fde1c3d81a295f70ecbf078c207227f3b48232b47e0ec2e1d1f
+USE /demos/mojo/Dollyfile-max 6a7a4b2b7af166d761646c1e4026c5331ca0f552fabbdb77844cae33ab87fc44
+USE /Dollyfile-libdolly-aretha c852697937c314d81fcaba07a0772854b971dedd49be270c88a8593da994834a
+INSTALL /demos/pi/Dollyfile-pi-dolly a605817db983cd14bf5023e902c3d5489e992b196ee29bbb1dc41d44325be255
+INSTALL /demos/whitney/Dollyfile-whitney-fonts 99c4fd8fcd26e75b7a7cb2106e2564e64cff1528a33217a7f7ee59b59ca60cf8
+INSTALL /Dollyfile-git 8ec72ba5487c2f3a54fba67eb3cf5bd3942aa41f01f8298811d0829c027dc683
 REQUIRES LIB whitney
 REQUIRES LIB mojo-rt
 REQUIRES LIB mojo-gpu
@@ -32,13 +32,12 @@ REQUIRES TOOL mv
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/padu/sources-00.part cbf86b4925829e00ac0646d2912294d453fde83e2d54332c773c1857a60555dc /tmp/padu-sources-00.part
-SOURCE /dist/static/padu/sources-01.part ddc3cb39408aa401edd851a179e29158eb81da7f2886baecd11c3157cd42f9a2 /tmp/padu-sources-01.part
-SOURCE /dist/static/padu/sources-02.part df6e19dffaacb221d55c5f2724a6d90d1291846744e93495201c13202a7b3a81 /tmp/padu-sources-02.part
+SOURCE /dist/static/padu/sources-00.part add4c459aef2fa1e196a4bb1acdfd18c94baacdd80fce081f1c12bcf7f2d8fd2 /tmp/padu-sources-00.part
+SOURCE /dist/static/padu/sources-01.part fea623f8a7d357635fec2ed2534e32d4968b9bad9ce77ce1da4c1ebcab356565 /tmp/padu-sources-01.part
+SOURCE /dist/static/padu/sources-02.part 133115781a507bf69c1aed483472450c1f120d7389b79945073fd44399610c66 /tmp/padu-sources-02.part
 SLOP cat /tmp/padu-sources-00.part /tmp/padu-sources-01.part /tmp/padu-sources-02.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/padu-sources-00.part /tmp/padu-sources-01.part /tmp/padu-sources-02.part
-SLOP CWD /tmp/padu-sources/padu cargo build -j 4 --offline -p padu-daemon --target-dir /tmp/padu-build
-SLOP CWD /tmp/padu-sources/padu cargo rustc -j 4 --offline -p padu --bin padu --target-dir /tmp/padu-build -- -C link-arg=-ltina -C link-arg=-lmojo-rt -C link-arg=-lmojo-gpu -C link-arg=-lm
+SLOP CWD /tmp/padu-sources/padu cargo build -j 4 --offline -p padu -p padu-daemon --bin padu --bin padu-daemon --bin padu-provider-test --target-dir /tmp/padu-build
 SLOP mkdir -p /usr/share/licenses/padu /usr/share/dolly/builds /usr/share/applications
 # The app looks for its daemon beside itself.
 SLOP mv /tmp/padu-build/debug/padu /tmp/padu-build/debug/padu-daemon /tmp/padu-build/debug/padu-provider-test /usr/bin

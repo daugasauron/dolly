@@ -53,6 +53,694 @@ index 0d80e93..b622a96 100644
  fn run(
      receiver: Receiver<Event>,
      language: &'static str,
+diff --git a/apps/desktop/src/app.rs b/apps/desktop/src/app.rs
+index 41f8676..b469995 100644
+--- a/apps/desktop/src/app.rs
++++ b/apps/desktop/src/app.rs
+@@ -305,7 +305,8 @@ impl SettingsPage {
+     /// its navigation entry points. Keeping this decision on the page itself
+     /// makes the Settings sidebar and command palette use the same gate.
+     fn is_visible_in_navigation(self) -> bool {
+-        self != Self::ComputerUse || cfg!(all(debug_assertions, target_os = "macos"))
++        // Dolly has no web view, no network sockets for a remote daemon, and no computer use.
++        !matches!(self, Self::ComputerUse | Self::Browser | Self::Daemon)
+     }
+ }
+ 
+diff --git a/apps/desktop/src/app/command_palette.rs b/apps/desktop/src/app/command_palette.rs
+index 556be7e..e06403c 100644
+--- a/apps/desktop/src/app/command_palette.rs
++++ b/apps/desktop/src/app/command_palette.rs
+@@ -181,6 +181,8 @@ enum PaletteAction {
+     ResumeProviderSession(ProviderSessionSummary),
+     EmbedNote(Note),
+     OpenProject,
++    EnterFolder(PathBuf),
++    AddFolder(PathBuf),
+     FocusComposer,
+     CopyIdentifier(PaletteIdentifier),
+     ChooseModel,
+@@ -213,6 +215,7 @@ enum CommandPaletteView {
+     ResumeProviders,
+     Notes,
+     FindFile,
++    Folders,
+ }
+ 
+ #[derive(Clone, Debug)]
+@@ -342,6 +345,52 @@ fn palette_content_match_text(
+     StyledText::new(text).with_runs(runs)
+ }
+ 
++/// What a typed path offers: that folder as a project, then the folders under it whose names begin
++/// with what follows its last slash.
++fn folder_items(query: &str) -> Vec<CommandPaletteItem> {
++    let typed = query.trim();
++    let typed = match typed.strip_prefix('~') {
++        Some(rest) => format!(
++            "{}{rest}",
++            dirs::home_dir().unwrap_or_default().to_string_lossy()
++        ),
++        None => typed.to_owned(),
++    };
++    let Some(slash) = typed.rfind('/') else {
++        return Vec::new();
++    };
++    let (parent, name) = (PathBuf::from(&typed[..=slash]), &typed[slash + 1..]);
++    let mut folders = std::fs::read_dir(&parent)
++        .into_iter()
++        .flatten()
++        .flatten()
++        .filter_map(|entry| {
++            let folder = entry.file_name().into_string().ok()?;
++            let shown = folder.starts_with(name) && (name.starts_with('.') || !folder.starts_with('.'));
++            (shown && entry.path().is_dir()).then_some(folder)
++        })
++        .collect::<Vec<_>>();
++    folders.sort();
++    let item = |label: String, icon, action, order| {
++        CommandPaletteItem::command(PaletteSection::Commands, label, icon, None, action, "", order)
++    };
++    let whole = PathBuf::from(typed.trim_end_matches('/'));
++    let mut items = Vec::new();
++    if whole.is_dir() {
++        items.push(item(
++            tr!("command_palette.add_folder", path = whole.display()),
++            "icons/folder-new.svg",
++            PaletteAction::AddFolder(whole),
++            0,
++        ));
++    }
++    items.extend(folders.into_iter().enumerate().map(|(order, folder)| {
++        let action = PaletteAction::EnterFolder(parent.join(&folder));
++        item(folder, "icons/folder.svg", action, order + 1)
++    }));
++    items
++}
++
+ fn command_palette_row_height(item: &CommandPaletteItem) -> f32 {
+     if matches!(item.action, PaletteAction::OpenFile(_)) {
+         FILE_RESULT_ROW_HEIGHT
+@@ -640,6 +689,39 @@ impl Padu {
+         cx.notify();
+     }
+ 
++    /// Dolly has no folder dialog: a project's folder is chosen here, by its path.
++    pub(super) fn open_command_palette_folder_view(
++        &mut self,
++        window: &mut Window,
++        cx: &mut Context<Self>,
++    ) {
++        if !self.command_palette.open {
++            self.open_command_palette(window, cx);
++        }
++        self.command_palette.view = CommandPaletteView::Folders;
++        self.command_palette.search.update(cx, |input, cx| {
++            input.set_placeholder(tr!("command_palette.folder_placeholder"), cx);
++        });
++        let start = std::env::current_dir()
++            .ok()
++            .filter(|path| path.parent().is_some())
++            .or_else(dirs::home_dir)
++            .unwrap_or_else(|| PathBuf::from("/"));
++        self.set_command_palette_folder(&start, cx);
++    }
++
++    fn set_command_palette_folder(&mut self, path: &std::path::Path, cx: &mut Context<Self>) {
++        let mut query = path.to_string_lossy().into_owned();
++        if !query.ends_with('/') {
++            query.push('/');
++        }
++        self.command_palette.search.update(cx, |input, cx| {
++            input.set_content(query.clone(), cx);
++        });
++        self.refresh_command_palette_results(&query, false, cx);
++        cx.notify();
++    }
++
+     fn leave_command_palette_file_view(&mut self, cx: &mut Context<Self>) {
+         self.command_palette.view = CommandPaletteView::Commands;
+         self.command_palette.search.update(cx, |input, cx| {
+@@ -669,6 +751,7 @@ impl Padu {
+             }
+             CommandPaletteView::Notes => self.leave_command_palette_note_view(cx),
+             CommandPaletteView::FindFile => self.leave_command_palette_file_view(cx),
++            CommandPaletteView::Folders => self.close_command_palette(window, cx),
+         }
+     }
+ 
+@@ -681,6 +764,7 @@ impl Padu {
+             }
+             CommandPaletteView::Notes => tr!("command_palette.note_placeholder"),
+             CommandPaletteView::FindFile => tr!("command_palette.find_file_placeholder"),
++            CommandPaletteView::Folders => tr!("command_palette.folder_placeholder"),
+         };
+         self.command_palette
+             .search
+@@ -701,6 +785,7 @@ impl Padu {
+                 | CommandPaletteView::ResumeProviders
+                 | CommandPaletteView::Notes
+                 | CommandPaletteView::FindFile
++                | CommandPaletteView::Folders
+         ) {
+             self.refresh_command_palette_results(query, false, cx);
+             cx.notify();
+@@ -816,7 +901,7 @@ impl Padu {
+                 display_section(PaletteSection::Suggested),
+                 tr!("command_palette.new_task"),
+                 "icons/pencil.svg",
+-                Some(crate::platform::primary_shortcut("⌘N", "Ctrl+N")),
++                Some(crate::platform::primary_shortcut("⌘N", "Alt+N")),
+                 PaletteAction::NewTask,
+                 "new task session chat conversation start",
+                 next(),
+@@ -980,15 +1065,6 @@ impl Padu {
+         }
+ 
+         commands.extend([
+-            CommandPaletteItem::command(
+-                PaletteSection::Commands,
+-                tr!("command_palette.open_browser"),
+-                "icons/globe.svg",
+-                Some(crate::platform::primary_shortcut("⌥⌘B", "Ctrl+Alt+B")),
+-                PaletteAction::OpenBrowser,
+-                "browser web webview open right panel",
+-                next(),
+-            ),
+             CommandPaletteItem::command(
+                 PaletteSection::Commands,
+                 tr!("command_palette.previous_session"),
+@@ -1011,7 +1087,7 @@ impl Padu {
+                 PaletteSection::Commands,
+                 tr!("command_palette.open_terminal"),
+                 "icons/terminal.svg",
+-                Some(crate::platform::primary_shortcut("⌘T", "Ctrl+T")),
++                Some(crate::platform::primary_shortcut("⌘T", "Alt+T")),
+                 PaletteAction::OpenTerminal,
+                 "terminal shell console bash zsh open right panel",
+                 next(),
+@@ -1574,6 +1650,12 @@ impl Padu {
+                     .scroll_to_item(self.command_palette.selected);
+                 return;
+             }
++            CommandPaletteView::Folders => {
++                self.command_palette.results = folder_items(query);
++                self.command_palette.selected = 0;
++                self.command_palette.scroll.scroll_to_item(0);
++                return;
++            }
+             CommandPaletteView::Commands => {}
+         }
+         let query = query.trim();
+@@ -2015,6 +2097,10 @@ impl Padu {
+                 self.open_command_palette_file_view(cx);
+                 return;
+             }
++            PaletteAction::EnterFolder(path) => {
++                self.set_command_palette_folder(&path, cx);
++                return;
++            }
+             PaletteAction::EmbedNote(note) => {
+                 self.close_command_palette(window, cx);
+                 self.add_note_to_chat(note.id, window, cx);
+@@ -2026,6 +2112,7 @@ impl Padu {
+         self.close_command_palette(window, cx);
+         match action {
+             PaletteAction::NewTask => self.new_session_action(&NewSession, window, cx),
++            PaletteAction::AddFolder(path) => self.add_project_at(path, cx),
+             PaletteAction::OpenProject => self.new_project_action(&NewProject, window, cx),
+             PaletteAction::FocusComposer => self.focus_composer_action(&FocusComposer, window, cx),
+             PaletteAction::CopyIdentifier(identifier) => {
+@@ -2108,6 +2195,7 @@ impl Padu {
+             | PaletteAction::SelectResumeProvider(_)
+             | PaletteAction::ResumeProviderSession(_)
+             | PaletteAction::EmbedNote(_)
++            | PaletteAction::EnterFolder(_)
+             | PaletteAction::FindFile => {
+                 unreachable!("resume actions are handled before closing the palette")
+             }
+@@ -2145,7 +2233,9 @@ impl Padu {
+         let results_pending = match self.command_palette.view {
+             CommandPaletteView::Resume => self.command_palette.provider_sessions_pending,
+             CommandPaletteView::Commands => self.command_palette.message_search_pending,
+-            CommandPaletteView::ResumeProviders | CommandPaletteView::Notes => false,
++            CommandPaletteView::ResumeProviders
++            | CommandPaletteView::Notes
++            | CommandPaletteView::Folders => false,
+             CommandPaletteView::FindFile => self.mention_file_index_loading,
+         };
+         let show_empty_state = should_show_command_palette_empty_state(
+@@ -2777,6 +2867,30 @@ mod tests {
+         pattern.score(Utf32Str::new(candidate, &mut buf), &mut matcher)
+     }
+ 
++    #[test]
++    fn a_typed_path_offers_the_folder_and_those_under_it() {
++        let root = std::env::temp_dir().join(format!("padu-folders-{}", std::process::id()));
++        for name in ["alpha", "alpine", "beta", ".hidden"] {
++            std::fs::create_dir_all(root.join(name)).unwrap();
++        }
++        std::fs::write(root.join("almond.txt"), "").unwrap();
++        let actions = |query: String| {
++            folder_items(&query)
++                .into_iter()
++                .map(|item| item.action)
++                .collect::<Vec<_>>()
++        };
++        let enter = |name| PaletteAction::EnterFolder(root.join(name));
++        assert_eq!(
++            actions(format!("{}/", root.display())),
++            [PaletteAction::AddFolder(root.clone()), enter("alpha"), enter("alpine"), enter("beta")]
++        );
++        assert_eq!(actions(format!("{}/al", root.display())), [enter("alpha"), enter("alpine")]);
++        assert_eq!(actions(format!("{}/.h", root.display())), [enter(".hidden")]);
++        assert!(actions("alpha".into()).is_empty());
++        std::fs::remove_dir_all(root).unwrap();
++    }
++
+     #[test]
+     fn title_case_capitalizes_words_without_forcing_uppercase() {
+         assert_eq!(to_title_case("suggested"), "Suggested");
+diff --git a/apps/desktop/src/app/project_actions.rs b/apps/desktop/src/app/project_actions.rs
+index ff00ddb..2ed6169 100644
+--- a/apps/desktop/src/app/project_actions.rs
++++ b/apps/desktop/src/app/project_actions.rs
+@@ -140,21 +140,9 @@ impl Padu {
+         self.right_panel_terminals.values().next().cloned()
+     }
+ 
++    /// Dolly has no web view: the platform opens the browser that is installed.
+     pub(crate) fn open_browser_url(&mut self, url: String, cx: &mut Context<Self>) {
+-        self.ensure_browser_surface(None, cx);
+-        if let Some(index) = self.right_panel_active_surface {
+-            if let Some(RightPanelSurface::Browser(browser_id)) =
+-                self.right_panel_surfaces.get(index)
+-            {
+-                let browser_id = *browser_id;
+-                if let Some(browser) = self.right_panel_browsers.get(&browser_id) {
+-                    browser.update(cx, |b, cx| b.navigate_to_url(url, cx));
+-                } else {
+-                    self.right_panel_pending_browser_urls
+-                        .insert(browser_id, url);
+-                }
+-            }
+-        }
++        cx.open_url(&url);
+     }
+ 
+     pub fn run_project_script(&mut self, script: &ProjectScript, cx: &mut Context<Self>) {
+diff --git a/apps/desktop/src/app/right_panel/diff.rs b/apps/desktop/src/app/right_panel/diff.rs
+index 5a9098b..8040bef 100644
+--- a/apps/desktop/src/app/right_panel/diff.rs
++++ b/apps/desktop/src/app/right_panel/diff.rs
+@@ -27,12 +27,12 @@ pub fn init_keys(cx: &mut App) {
+             Some(REVIEW_DIFF_TREE_CONTEXT),
+         ),
+         KeyBinding::new(
+-            "secondary-shift-t",
++            "alt-shift-t",
+             ToggleReviewDiffLayout,
+             Some(REVIEW_DIFF_CONTEXT),
+         ),
+         KeyBinding::new(
+-            "secondary-shift-t",
++            "alt-shift-t",
+             ToggleReviewDiffLayout,
+             Some(REVIEW_DIFF_TREE_CONTEXT),
+         ),
+@@ -86,7 +86,7 @@ fn review_refresh_shortcut() -> &'static str {
+ }
+ 
+ fn review_layout_shortcut() -> &'static str {
+-    crate::platform::primary_shortcut("⇧⌘T", "Ctrl+Shift+T")
++    crate::platform::primary_shortcut("⇧⌘T", "Alt+Shift+T")
+ }
+ 
+ fn review_files_shortcut() -> &'static str {
+diff --git a/apps/desktop/src/app/right_panel/mod.rs b/apps/desktop/src/app/right_panel/mod.rs
+index 78dfb10..e05fce6 100644
+--- a/apps/desktop/src/app/right_panel/mod.rs
++++ b/apps/desktop/src/app/right_panel/mod.rs
+@@ -709,7 +709,7 @@ mod tests {
+         );
+         assert_eq!(
+             RightPanelSurface::new_terminal().shortcut(),
+-            Some(crate::platform::primary_shortcut("⌘T", "Ctrl+T"))
++            Some(crate::platform::primary_shortcut("⌘T", "Alt+T"))
+         );
+         assert_eq!(
+             RightPanelSurface::Files.shortcut(),
+diff --git a/apps/desktop/src/app/right_panel/render.rs b/apps/desktop/src/app/right_panel/render.rs
+index af993f1..fc99f8d 100644
+--- a/apps/desktop/src/app/right_panel/render.rs
++++ b/apps/desktop/src/app/right_panel/render.rs
+@@ -738,10 +738,7 @@ impl Padu {
+     }
+ 
+     pub(crate) fn right_panel_add_surface_options(&self) -> Vec<RightPanelSurface> {
+-        let mut options = vec![
+-            RightPanelSurface::new_browser(),
+-            RightPanelSurface::new_terminal(),
+-        ];
++        let mut options = vec![RightPanelSurface::new_terminal()];
+         if self.active_project().is_some() {
+             options.push(RightPanelSurface::Files);
+             options.push(RightPanelSurface::Diff);
+@@ -836,11 +833,6 @@ impl Padu {
+                             .w_full()
+                             .flex()
+                             .gap(px(8.0))
+-                            .child(self.render_right_panel_card(
+-                                RightPanelSurface::new_browser(),
+-                                tr!("right_panel.browser_description"),
+-                                cx,
+-                            ))
+                             .child(self.render_right_panel_card(
+                                 RightPanelSurface::new_terminal(),
+                                 tr!("right_panel.terminal_description"),
+diff --git a/apps/desktop/src/app/right_panel/tabs.rs b/apps/desktop/src/app/right_panel/tabs.rs
+index 78c3f4c..d291b61 100644
+--- a/apps/desktop/src/app/right_panel/tabs.rs
++++ b/apps/desktop/src/app/right_panel/tabs.rs
+@@ -58,7 +58,7 @@ impl RightPanelSurface {
+     pub(crate) fn shortcut(&self) -> Option<&'static str> {
+         match self {
+             Self::Browser(_) => Some(crate::platform::primary_shortcut("⌥⌘B", "Ctrl+Alt+B")),
+-            Self::Terminal(_) => Some(crate::platform::primary_shortcut("⌘T", "Ctrl+T")),
++            Self::Terminal(_) => Some(crate::platform::primary_shortcut("⌘T", "Alt+T")),
+             Self::Files => Some(crate::platform::primary_shortcut("⇧⌘E", "Ctrl+Shift+E")),
+             Self::Diff => Some(crate::platform::primary_shortcut("⌘D", "Ctrl+D")),
+             _ => None,
+diff --git a/apps/desktop/src/app/sessions.rs b/apps/desktop/src/app/sessions.rs
+index a2aa7a4..d387584 100644
+--- a/apps/desktop/src/app/sessions.rs
++++ b/apps/desktop/src/app/sessions.rs
+@@ -1719,31 +1719,27 @@ impl Padu {
+             cx.notify();
+             return;
+         }
+-        let receiver = cx.prompt_for_paths(PathPromptOptions {
+-            files: false,
+-            directories: true,
+-            multiple: false,
+-            prompt: Some(tr!("project.add_project").into()),
+-        });
+-        cx.spawn(async move |this, cx| {
+-            if let Ok(Ok(Some(paths))) = receiver.await
+-                && let Some(path) = paths.into_iter().next()
+-            {
+-                let _ = this.update(cx, |this, cx| {
+-                    if let Some(existing) = this.state.projects.iter().find(|p| p.path == path) {
+-                        this.select_project(existing.id, cx);
+-                        return;
+-                    }
+-                    let project = Project::from_path(path);
+-                    let project_id = project.id;
+-                    this.state.projects.push(project);
+-                    this.sync_open_projects();
+-                    this.analytics.track(crate::analytics::Event::ProjectAdded);
+-                    this.create_session_for(project_id, this.state.last_provider, cx);
++        let padu = cx.entity().downgrade();
++        cx.defer(move |cx| {
++            if let Some(window) = cx.windows().into_iter().next() {
++                let _ = window.update(cx, |_, window, cx| {
++                    padu.update(cx, |this, cx| this.open_command_palette_folder_view(window, cx))
+                 });
+             }
+-        })
+-        .detach();
++        });
++    }
++
++    pub(super) fn add_project_at(&mut self, path: PathBuf, cx: &mut Context<Self>) {
++        if let Some(existing) = self.state.projects.iter().find(|project| project.path == path) {
++            self.select_project(existing.id, cx);
++            return;
++        }
++        let project = Project::from_path(path);
++        let project_id = project.id;
++        self.state.projects.push(project);
++        self.sync_open_projects();
++        self.analytics.track(crate::analytics::Event::ProjectAdded);
++        self.create_session_for(project_id, self.state.last_provider, cx);
+     }
+ 
+     pub(super) fn create_projectless_session(&mut self, cx: &mut Context<Self>) {
+diff --git a/apps/desktop/src/app/settings/keybindings.rs b/apps/desktop/src/app/settings/keybindings.rs
+index b06d41d..f7111c4 100644
+--- a/apps/desktop/src/app/settings/keybindings.rs
++++ b/apps/desktop/src/app/settings/keybindings.rs
+@@ -13,7 +13,7 @@ impl Padu {
+                     (
+                         "keybindings.new_task",
+                         "keybindings.new_task_desc",
+-                        crate::platform::primary_shortcut("⌘N", "Ctrl+N"),
++                        crate::platform::primary_shortcut("⌘N", "Alt+N"),
+                     ),
+                     (
+                         "keybindings.open_project",
+@@ -33,7 +33,7 @@ impl Padu {
+                     (
+                         "keybindings.close_window",
+                         "keybindings.close_window_desc",
+-                        crate::platform::primary_shortcut("⌘W", "Ctrl+W"),
++                        crate::platform::primary_shortcut("⌘W", "Alt+W"),
+                     ),
+                     (
+                         "keybindings.quit",
+@@ -55,15 +55,10 @@ impl Padu {
+                         "keybindings.toggle_right_panel_desc",
+                         crate::platform::primary_shortcut("⇧⌘B", "Ctrl+Shift+B"),
+                     ),
+-                    (
+-                        "keybindings.open_browser",
+-                        "keybindings.open_browser_desc",
+-                        crate::platform::primary_shortcut("⌥⌘B", "Ctrl+Alt+B"),
+-                    ),
+                     (
+                         "keybindings.open_terminal",
+                         "keybindings.open_terminal_desc",
+-                        crate::platform::primary_shortcut("⌘T", "Ctrl+T"),
++                        crate::platform::primary_shortcut("⌘T", "Alt+T"),
+                     ),
+                     (
+                         "keybindings.open_files",
+@@ -238,7 +233,7 @@ impl Padu {
+                     (
+                         "keybindings.toggle_review_layout",
+                         "keybindings.toggle_review_layout_desc",
+-                        crate::platform::primary_shortcut("⇧⌘T", "Ctrl+Shift+T"),
++                        crate::platform::primary_shortcut("⇧⌘T", "Alt+Shift+T"),
+                     ),
+                     (
+                         "keybindings.toggle_review_files",
+@@ -283,7 +278,7 @@ impl Padu {
+                     (
+                         "keybindings.terminal_close_pane",
+                         "keybindings.terminal_close_pane_desc",
+-                        crate::platform::primary_shortcut("⇧⌘W", "Ctrl+Shift+W"),
++                        crate::platform::primary_shortcut("⇧⌘W", "Alt+Shift+W"),
+                     ),
+                 ],
+             ),
+diff --git a/apps/desktop/src/app/sidebar.rs b/apps/desktop/src/app/sidebar.rs
+index 7b43e6a..63d7f44 100644
+--- a/apps/desktop/src/app/sidebar.rs
++++ b/apps/desktop/src/app/sidebar.rs
+@@ -1111,7 +1111,7 @@ impl Padu {
+             "sidebar-new-session",
+             "icons/plus.svg",
+             tr!("menu.new_task"),
+-            Some(crate::platform::primary_shortcut("⌘N", "Ctrl+N")),
++            Some(crate::platform::primary_shortcut("⌘N", "Alt+N")),
+             cx,
+         )
+         .on_click(cx.listener(|this, _, window, cx| {
+@@ -1155,7 +1155,7 @@ impl Padu {
+             "sidebar-board",
+             "icons/list-checks.svg",
+             tr!("board.title"),
+-            Some(crate::platform::primary_shortcut("⌘⇧T", "Ctrl+Shift+T")),
++            Some(crate::platform::primary_shortcut("⌘⇧T", "Alt+Shift+T")),
+             cx,
+         )
+         .on_click(cx.listener(|this, _, _, cx| {
+@@ -1356,6 +1356,7 @@ impl Padu {
+         }
+     }
+ 
++    #[allow(dead_code)]
+     fn render_sidebar_host_button(&self, cx: &mut Context<Self>) -> AnyElement {
+         let theme = Theme::current(cx);
+         let menu = self.menu_handle("sidebar-host", cx);
+@@ -1527,7 +1528,6 @@ impl Padu {
+                         }
+                     })),
+             )
+-            .child(self.render_sidebar_host_button(cx))
+             .child(div().flex_1())
+             .child(
+                 div()
+@@ -1558,51 +1558,6 @@ impl Padu {
+                         }
+                     })),
+             )
+-            .child(
+-                div()
+-                    .id("check-updates")
+-                    .tab_index(0)
+-                    .focus_visible(|style| style.border_1().border_color(theme.accent))
+-                    .w(px(26.0))
+-                    .h(px(26.0))
+-                    .flex_none()
+-                    .rounded(px(6.0))
+-                    .flex()
+-                    .items_center()
+-                    .justify_center()
+-                    .cursor_pointer()
+-                    .when(checking_updates, |button| button.cursor_default())
+-                    .hover(|element| element.bg(theme.overlay))
+-                    .active(|element| element.bg(theme.overlay_strong))
+-                    .tooltip(Tooltip::text(if checking_updates {
+-                        tr!("about.checking_for_updates")
+-                    } else {
+-                        tr!("menu.check_for_updates")
+-                    }))
+-                    .child(if checking_updates {
+-                        motion::spin_slow(icon(
+-                            "icons/loader-circle.svg",
+-                            14.0,
+-                            theme.text_tertiary,
+-                        ))
+-                        .into_any_element()
+-                    } else {
+-                        icon("icons/rotate-cw.svg", 14.0, theme.text_tertiary).into_any_element()
+-                    })
+-                    .on_click(cx.listener(move |this, _, _, cx| {
+-                        if !checking_updates {
+-                            this.check_for_updates(cx);
+-                        }
+-                    }))
+-                    .on_key_down(cx.listener(move |this, event: &KeyDownEvent, _, cx| {
+-                        if !checking_updates
+-                            && matches!(event.keystroke.key.as_str(), "enter" | "space")
+-                        {
+-                            this.check_for_updates(cx);
+-                            cx.stop_propagation();
+-                        }
+-                    })),
+-            )
+             .when_some(self.render_updater_button(cx), |footer, button| {
+                 footer.child(button)
+             })
+@@ -3266,9 +3221,6 @@ impl Padu {
+                                 .w_full()
+                                 .flex()
+                                 .gap(px(8.0))
+-                                .child(
+-                                    self.render_empty_state_card(EmptyStateCardAction::Browser, cx),
+-                                )
+                                 .child(
+                                     self.render_empty_state_card(
+                                         EmptyStateCardAction::Terminal,
+@@ -3389,7 +3341,6 @@ impl Padu {
+                         .flex()
+                         .gap(px(8.0))
+                         .child(self.render_empty_state_card(EmptyStateCardAction::Notes, cx))
+-                        .child(self.render_empty_state_card(EmptyStateCardAction::Browser, cx))
+                         .child(self.render_empty_state_card(EmptyStateCardAction::Terminal, cx)),
+                 )
+         };
+diff --git a/apps/desktop/src/lib.rs b/apps/desktop/src/lib.rs
+index e480f85..b15e55d 100644
+--- a/apps/desktop/src/lib.rs
++++ b/apps/desktop/src/lib.rs
+@@ -206,8 +206,8 @@ pub fn run() {
+                 [
+                     // `secondary` is Command on macOS and Control elsewhere.
+                     KeyBinding::new("secondary-q", Quit, None),
+-                    KeyBinding::new("secondary-w", CloseWindow, None),
+-                    KeyBinding::new("secondary-n", NewSession, None),
++                    KeyBinding::new("alt-w", CloseWindow, None),
++                    KeyBinding::new("alt-n", NewSession, None),
+                     KeyBinding::new("secondary-o", NewProject, None),
+                     KeyBinding::new("secondary-,", OpenSettings, None),
+                     KeyBinding::new("secondary-b", ToggleSidebar, None),
+@@ -215,13 +215,12 @@ pub fn run() {
+                     KeyBinding::new("secondary-j", ToggleRightPanelFullscreen, None),
+                     KeyBinding::new("secondary-alt-right", NextRightPanelTab, None),
+                     KeyBinding::new("secondary-alt-left", PrevRightPanelTab, None),
+-                    KeyBinding::new("secondary-alt-b", OpenBrowser, None),
+-                    KeyBinding::new("secondary-t", OpenTerminal, None),
++                    KeyBinding::new("alt-t", OpenTerminal, None),
+                     KeyBinding::new("secondary-shift-e", OpenFiles, None),
+                     KeyBinding::new("secondary-p", OpenFilePicker, None),
+                     KeyBinding::new("secondary-d", OpenReview, None),
+                     KeyBinding::new("secondary-shift-m", OpenNotes, None),
+-                    KeyBinding::new("secondary-shift-t", OpenBoard, None),
++                    KeyBinding::new("alt-shift-t", OpenBoard, None),
+                     KeyBinding::new("secondary-k", ToggleCommandPalette, None),
+                     KeyBinding::new("secondary-alt-shift-f", ToggleFpsCounter, None),
+                     KeyBinding::new("secondary-[", NavigateBack, Some("Padu")),
+@@ -472,7 +471,6 @@ pub(crate) fn set_app_menus(cx: &mut App, updater_available: bool) {
+                 ),
+                 MenuItem::action(tr!("menu.next_tab"), NextRightPanelTab),
+                 MenuItem::action(tr!("menu.previous_tab"), PrevRightPanelTab),
+-                MenuItem::action(tr!("menu.open_browser"), OpenBrowser),
+                 MenuItem::action(tr!("menu.open_terminal"), OpenTerminal),
+                 MenuItem::action(tr!("menu.open_files"), OpenFiles),
+                 MenuItem::action(tr!("menu.open_review"), OpenReview),
+diff --git a/apps/desktop/src/main.rs b/apps/desktop/src/main.rs
+index 280ceaa..8f21299 100644
+--- a/apps/desktop/src/main.rs
++++ b/apps/desktop/src/main.rs
+@@ -7,5 +7,11 @@
+ )]
+ 
+ fn main() {
++    // A page's threads are few, and shared by every program in it. The daemon inherits these.
++    #[cfg(target_os = "emscripten")]
++    for (name, threads) in [("BLOCKING_MAX_THREADS", "4"), ("RAYON_NUM_THREADS", "2")] {
++        // SAFETY: no other thread runs yet.
++        unsafe { std::env::set_var(name, threads) };
++    }
+     padu::run();
+ }
+diff --git a/apps/desktop/src/mcp_serve.rs b/apps/desktop/src/mcp_serve.rs
+index daf057e..95f3b98 100644
+--- a/apps/desktop/src/mcp_serve.rs
++++ b/apps/desktop/src/mcp_serve.rs
+@@ -61,6 +61,8 @@ pub fn serve(open: bool) {
+ }
+ 
+ pub fn serve_configured(open: bool, auto_configure: bool) {
++    // Dolly has no network sockets to serve on, and a runtime would hold a thread for each processor.
++    let open = open && cfg!(not(target_os = "emscripten"));
+     let Ok(mut door) = held().lock() else {
+         return;
+     };
+diff --git a/apps/desktop/src/terminal.rs b/apps/desktop/src/terminal.rs
+index 9a2ff36..25c0cd1 100644
+--- a/apps/desktop/src/terminal.rs
++++ b/apps/desktop/src/terminal.rs
+@@ -81,7 +81,7 @@ pub fn init(cx: &mut App) {
+             ToggleTerminalExpand,
+             Some("Terminal"),
+         ),
+-        KeyBinding::new("secondary-shift-w", CloseTerminalPane, Some("Terminal")),
++        KeyBinding::new("alt-shift-w", CloseTerminalPane, Some("Terminal")),
+     ]);
+ }
+ 
+@@ -1903,7 +1903,7 @@ impl TerminalView {
+         let h_shortcut = crate::platform::primary_shortcut("⌘⇧H", "Ctrl+Shift+H");
+         let v_shortcut = crate::platform::primary_shortcut("⌘⇧V", "Ctrl+Shift+V");
+         let expand_shortcut = crate::platform::primary_shortcut("⌘⇧Enter", "Ctrl+Shift+Enter");
+-        let close_shortcut = crate::platform::primary_shortcut("⌘⇧W", "Ctrl+Shift+W");
++        let close_shortcut = crate::platform::primary_shortcut("⌘⇧W", "Alt+Shift+W");
+ 
+         let mut actions_bar = div().flex().items_center().gap(px(2.0));
+ 
 diff --git a/crates/padu-client/Cargo.toml b/crates/padu-client/Cargo.toml
 index 3a06e6c..301d5f3 100644
 --- a/crates/padu-client/Cargo.toml
@@ -148,6 +836,55 @@ index cf37faf..fc68ee1 100644
      }
      #[cfg(windows)]
      {
+diff --git a/crates/padu-client/src/persistence.rs b/crates/padu-client/src/persistence.rs
+index cfd4edd..0bb890f 100644
+--- a/crates/padu-client/src/persistence.rs
++++ b/crates/padu-client/src/persistence.rs
+@@ -194,7 +194,7 @@ fn default_analytics_enabled() -> bool {
+ }
+ 
+ fn default_provider() -> ProviderKind {
+-    ProviderKind::Codex
++    ProviderKind::Pi
+ }
+ 
+ fn default_sidebar_width() -> f32 {
+@@ -409,7 +409,7 @@ impl Default for AppSettings {
+             analytics_enabled: default_analytics_enabled(),
+             favorite_models: Vec::new(),
+             theme: ThemePreference::System,
+-            color_scheme: None,
++            color_scheme: Some("amber".to_owned()),
+             language: AppLanguage::default(),
+             ui_font_size: DEFAULT_UI_FONT_SIZE,
+             code_font_size: DEFAULT_CODE_FONT_SIZE,
+@@ -685,7 +685,7 @@ impl PersistedState {
+             sessions: Vec::new(),
+             selected_project: None,
+             selected_session: None,
+-            last_provider: ProviderKind::Codex,
++            last_provider: ProviderKind::Pi,
+             last_runtime_mode: RuntimeMode::default(),
+             last_model: None,
+             last_reasoning_effort: None,
+@@ -694,7 +694,7 @@ impl PersistedState {
+             remembered_model_traits: Vec::new(),
+             favorite_models: Vec::new(),
+             theme: ThemePreference::System,
+-            color_scheme: None,
++            color_scheme: Some("amber".to_owned()),
+             language: AppLanguage::default(),
+             ui_font_size: DEFAULT_UI_FONT_SIZE,
+             code_font_size: DEFAULT_CODE_FONT_SIZE,
+@@ -729,7 +729,7 @@ impl PersistedState {
+ 
+     pub fn fresh(cwd: PathBuf) -> Self {
+         let project = Project::from_path(cwd);
+-        let session = AgentSession::new(project.id, ProviderKind::Codex);
++        let session = AgentSession::new(project.id, ProviderKind::Pi);
+         Self {
+             selected_project: Some(project.id),
+             selected_session: Some(session.id),
 diff --git a/crates/padu-core/Cargo.toml b/crates/padu-core/Cargo.toml
 index fd3a6b2..abd5824 100644
 --- a/crates/padu-core/Cargo.toml
@@ -504,3 +1241,30 @@ index 0000000..22f3580
 +        }
 +    }
 +}
+diff --git a/locales/app.yml b/locales/app.yml
+index de734a7..f5019f6 100644
+--- a/locales/app.yml
++++ b/locales/app.yml
+@@ -152,6 +152,10 @@ command_palette.find_file:
+   en: Find File
+ command_palette.find_file_placeholder:
+   en: Search files…
++command_palette.folder_placeholder:
++  en: Type a folder's path…
++command_palette.add_folder:
++  en: "Open %{path} as a project"
+ command_palette.loading_files:
+   en: Loading files…
+ command_palette.no_files:
+@@ -3335,9 +3339,9 @@ onboarding.slide2_item3_desc:
+ onboarding.slide3_badge:
+   en: Get Started
+ onboarding.slide3_title:
+-  en: Ready to Build Something Great?
++  en: Pi Is Ready
+ onboarding.slide3_desc:
+-  en: "Everything is ready to go. Choose how you would like to start:"
++  en: "Padu runs the Pi agent. To sign in, open a terminal here, start pi and type /login."
+ onboarding.slide3_item1_title:
+   en: Open a Project Folder
+ onboarding.slide3_item1_desc:
