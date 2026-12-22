@@ -495,7 +495,8 @@ static void draw(void) {
     else if (volume != 1) snprintf(text, sizeof text, "volume %.0f%%   ", 100 * volume);
     else text[0] = 0;
     x = say(x + css(16), top + css(32), text, TEXT);
-    if (width > css(900)) say(x + css(16), top + css(32), "space pause   h l 5 s   H L 1 min   j k volume   m mute   q quit", FAINT);
+    if (width > css(560))
+      say(x + css(16), top + css(32), width > css(900) ? "space pause   h l 5 s   H L 1 min   j k volume   m mute   q quit" : "h l seek   j k volume   q quit", FAINT);
   }
   whitney_present(window, 0, 0, width, height);
   dirty = 0;
