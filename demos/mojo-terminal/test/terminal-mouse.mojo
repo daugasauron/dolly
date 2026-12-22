@@ -65,6 +65,27 @@ def main() raises:
     assert_equal(string(mouse.pointer(terminal, Record.of(POINTER, RELEASE, 25, 65), at)), "\x1b[<0;3;4m")
     assert_equal(string(mouse.scroll(terminal, Record.of(SCROLL, 1, 0, -1000), at)), "\x1b[<64;3;4M")
 
+    # A phone's finger: a drag scrolls, the text following it, in the program's wheel buttons or in the
+    # history; a tap is a click; held still first (the secondary button), a drag selects.
+    var phone = Geometry(200, 100, 10, 20, 20, 5, True)
+    assert_equal(len(mouse.pointer(terminal, Record.of(POINTER, PRESS, 25, 25), phone)), 0)
+    assert_equal(string(mouse.pointer(terminal, Record.of(POINTER, MOVE, 25, 65), phone)), "\x1b[<64;3;4M" * 2)
+    assert_equal(len(mouse.pointer(terminal, Record.of(POINTER, RELEASE, 25, 65), phone)), 0)
+    assert_equal(len(mouse.pointer(terminal, Record.of(POINTER, PRESS, 25, 65), phone)), 0)
+    assert_equal(string(mouse.pointer(terminal, Record.of(POINTER, RELEASE, 25, 65), phone)), "\x1b[<0;3;4M\x1b[<0;3;4m")
+    terminal.write("\x1b[?1000l".as_bytes())
+    _ = mouse.pointer(terminal, Record.of(POINTER, PRESS, 25, 5), phone)
+    _ = mouse.pointer(terminal, Record.of(POINTER, MOVE, 25, 65), phone)
+    _ = mouse.pointer(terminal, Record.of(POINTER, RELEASE, 25, 65), phone)
+    assert_equal(first_row(terminal), "line 23")
+    var hold = Record.of(POINTER, PRESS, 5, 5)
+    hold.flags = 2 << 8
+    _ = mouse.pointer(terminal, hold, phone)
+    _ = mouse.pointer(terminal, Record.of(POINTER, MOVE, 38, 5), phone)
+    _ = mouse.pointer(terminal, Record.of(POINTER, RELEASE, 38, 5), phone)
+    assert_equal(top(terminal)[3].bg, SELECTED)
+    terminal.bottom()
+
     terminal.write("\x1b[?2004h".as_bytes())  # Bracketed paste.
     terminal.paste("hi".as_bytes())
     var reply = List[UInt8](length=32, fill=0)

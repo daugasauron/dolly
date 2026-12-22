@@ -11,7 +11,7 @@ REQUIRES HOST http@0
 FROM /Dollyfile-system-tools 2175dc9e240c228c0ccbd65790b58c2aba542a7d1cef7d8a6425030af49fac0e
 USE /demos/tina/Dollyfile-tina c2d14228941aa39e76a4cd8842c0f903b802c25558712c0cc436c98ece434c13
 USE /Dollyfile-libdolly-http 35b7ab54776259f2e3a0e08b647b97494b3ed7dc4777d2af598047b72f0e2c88
-INSTALL /demos/cher/Dollyfile-cher-apps 1a4e56354cf5b704b044e6a029e0b13a317c2c87fc3fc4ececf724b534a832da
+INSTALL /demos/cher/Dollyfile-cher-apps 5c10279ae2a4b71fcbf05055947aac625ceca9932a3d541cb401ecdc931d6bac
 REQUIRES HEADER libc
 REQUIRES HEADER tina
 REQUIRES HEADER http
@@ -23,7 +23,7 @@ REQUIRES TOOL mkdir
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/landing/source.tar f2e8dfc50b3050a8f7ccdba909e7e5ca4e8cb3e2b45333a231bf77911a5599a9 /tmp/landing.tar
+SOURCE /dist/static/landing/source.tar 7293072a18e5ca0f32fa13827f305b953c02bcf99532817c2a713ac11bbae27d /tmp/landing.tar
 SLOP tar -xf /tmp/landing.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/landing/stb_truetype.h
 SOURCE /dist/static/default/stb_image.h dfc2aadda6295f67f677587773f25e5bf8c8ad427ed0db7c518525c91e72e020 /tmp/landing/stb_image.h
@@ -35,6 +35,7 @@ SLOP CWD /tmp/landing cc -O2 home.c scroll.c ui.o cherctl.o -ltina -o /usr/bin/h
 SLOP CWD /tmp/landing cc -O2 href.c -ldolly-http -o /usr/bin/href
 SLOP mkdir -p /usr/share/landing/tour && cp /tmp/landing/tour.html /usr/share/landing/tour/index.html
 SLOP cp /tmp/landing/keys /usr/share/landing/keys
+SLOP mkdir -p /usr/share/landing/icons && cp /tmp/landing/icons/* /usr/share/landing/icons/
 SLOP rm -rf /tmp/landing /tmp/landing.tar
 EXPORTS TOOL home
 EXPORTS TOOL href
@@ -47,8 +48,67 @@ FILE /usr/share/landing/first
     adele | Files
     pi-gpui | Pi GPUI
     padu | Padu
+# What each tile is, in as few words as a phone's tile has room for beside its size.
+FILE /usr/share/landing/about
+    terminal | a shell
+    adele | file browser
+    pi-gpui | coding agent
+    padu | coding agents
+    pi-dolly | coding agent
+    codex | coding agent
+    pi-desktop | sees the screen
+    classicube-game | block world
+    seven-kingdoms | strategy
+    lantern-drift | flight
+    xonotic-game | shooter
+    zero-ad-game | strategy
+    voxel-flyover | a planet
+    truck-town | driving
+    dodge-the-creeps | arcade
+    airtime-godot | jumping
+    ladybird | web browser
+    netsurf | web browser
+    nvim | text editor
+    emacs-gtk | text editor
+    mousepad | notepad
+    geany | code editor
+    tmux | split shells
+    python | its prompt
+    cyndi | data and plots
+    go | compiler
+    mojo | compiler
+    rust | compiler
+    zig-llvm | compiler
+    lean | proofs
+    ocaml | its prompt
+    godot-editor | game editor
+    blender | 3D
+    photocraft | photo editor
+    mtpaint | painting
+    gpicview | pictures
+    gridcraft | spreadsheet
+    wordcraft | documents
+    deckcraft | slides
+    evince | PDF reader
+    galculator | calculator
+    system-monitor | what runs
+    donna | Dolly in Dolly
+    pcmanfm | file browser
+# The images that are whole workspaces, shown after those with their icon where the page links them
+# (href): the group's name, then "LINK | NAME | WHAT IT IS".
+FILE /usr/share/landing/workspaces
+    Whole workspaces, each a page of its own
+    home-planner | Home planner | Draw a flat and furnish it with an agent: the plan and its 3D view side by side.
+    workspace | Workspace with an agent | An agent in a window that finds, installs and opens the programs a job needs.
 # cher's keys for the landing (demos/landing/keys), which the landing's recipe copies to cher's place.
 FILE /usr/share/landing/keys
+# The icons of tiles amy's categories have none for that home reads.
+FOLDER /usr/share/landing/icons
+FILE /usr/share/licenses/landing-home/NOTICE
+    padu.svg      Padu, its logo.svg in Dolly's colours; GPL-3.0-only
+    netsurf.png   NetSurf, frontends/gtk/res/netsurf.xpm as a PNG; GPL-2.0-only
+    pi-gpui.svg   Pi's logo in a window, drawn by Dolly; MIT
+    terminal.svg, adele.svg, home-planner.svg, workspace.svg  Drawn by Dolly; MIT
 # What Ladybird opens at: the system described from inside it, its links the page's (href).
 FILE /usr/share/landing/tour/index.html
 FILE /usr/share/man/cat1/home.1

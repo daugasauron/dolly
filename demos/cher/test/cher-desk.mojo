@@ -240,6 +240,252 @@ def controls() raises:
     assert_equal(desk.windows[desk.find(12)].restore.width, 533)
 
 
+def fits() raises:
+    # A window that the screen holds opens wholly on it, wherever the cascade is; and a window dragged
+    # off it keeps its title bar in reach.
+    var desk = Desk(1280, 770, files=False)
+    line(desk, "new 9 1280 30 0 default 0 bar")
+    for id in range(1, 12):
+        line(desk, String("new ", id + 20, " 1180 700 0 default 0 w"))
+        var frame = desk.frame(desk.windows[desk.find(UInt64(id + 20))])
+        assert_true(frame.x >= 0 and frame.x + frame.width <= 1280)
+        assert_true(frame.y >= 30 and frame.y + frame.height <= 770)
+    line(desk, "new 40 300 200 0 default 0 dragged")
+    var at = desk.find(40)
+    var x = desk.windows[at].x + 20
+    var y = desk.title_top(desk.windows[at]) + 5
+    pointer(desk, PRESS, x, y, 0)
+    pointer(desk, MOVE, x - 1000, -50, 0)
+    assert_equal(desk.title_top(desk.windows[desk.find(40)]), 30)  # Under the bar, never behind it.
+    assert_equal(desk.windows[desk.find(40)].x + 300, 60 + 4 * 28)
+    pointer(desk, MOVE, 1279, 769, 0)
+    assert_equal(desk.windows[desk.find(40)].x, 1280 - 60)
+    assert_equal(desk.title_top(desk.windows[desk.find(40)]), 770 - 24 - 1)
+    pointer(desk, RELEASE, 1279, 769, 0)
+    assert_equal(desk.dragged, 0)
+
+
+def answer(mut desk: Desk, id: UInt64) raises:
+    """The window takes the size it was asked last."""
+    var asked = last(desk, id, RESIZE)
+    line(desk, String("ctl ", id, " ", asked.x, " ", asked.y, " 0 default 0 w"))
+
+
+def tiles() raises:
+    """The edge between two halves: both follow it, neither past its least; with a half and two quarters,
+    all three; a window that lies against none keeps its size."""
+    var desk = Desk(1000, 800, files=False)
+    for id in [1, 2, 3, 4]:
+        line(desk, String("new ", id, " 300 200 0 default 0 w"))
+    for place in [(1, "left"), (2, "right"), (2, "top"), (3, "right"), (3, "bottom")]:
+        desk.focus(UInt64(place[0]))
+        desk.align(place[1])
+        answer(desk, UInt64(place[0]))
+    desk.minimize(desk.find(4))
+    desk.focus(1)
+    var wide = desk.windows[desk.find(1)].width
+    var beside = desk.windows[desk.find(2)].width
+    var right = desk.windows[desk.find(2)].x + beside
+    var edge = desk.frame(desk.windows[desk.find(1)]).x + desk.frame(desk.windows[desk.find(1)]).width
+    desk.outbox.clear()
+    pointer(desk, PRESS, edge, 200, 1000)
+    pointer(desk, MOVE, edge + 100, 200, 1010)
+    for id in [1, 2, 3]:
+        answer(desk, UInt64(id))
+    assert_equal(desk.windows[desk.find(1)].width, wide + 100)
+    for id in [2, 3]:
+        assert_equal(desk.windows[desk.find(UInt64(id))].width, beside - 100)
+        assert_equal(desk.windows[desk.find(UInt64(id))].x + beside - 100, right)
+    assert_equal(sent(desk, 4, RESIZE), 0)
+    pointer(desk, RELEASE, 990, 200, 1020)
+    for id in [1, 2, 3]:
+        answer(desk, UInt64(id))
+    assert_equal(desk.windows[desk.find(2)].width, 160)
+    assert_equal(desk.windows[desk.find(1)].width, wide + beside - 160)
+    # The edge between the quarters is theirs alone.
+    var under = desk.frame(desk.windows[desk.find(3)])
+    var tall = desk.windows[desk.find(1)].height
+    var low = desk.windows[desk.find(3)].height
+    pointer(desk, PRESS, under.x + under.width // 2, under.y - 1, 2000)
+    pointer(desk, RELEASE, under.x + under.width // 2, under.y - 51, 2010)
+    answer(desk, 2)
+    answer(desk, 3)
+    assert_equal(desk.windows[desk.find(3)].height, low + 50)
+    assert_equal(desk.windows[desk.find(1)].height, tall)
+
+
+def edges() raises:
+    var desk = Desk(1000, 800, files=False)
+    line(desk, "new 1 300 200 0 text 0 w")  # Its pixels from 40, 64; its frame from 39, 39 to 341, 265.
+    # The pointer over the band around it, a corner, and its pixels.
+    pointer(desk, MOVE, 343, 150, 0)
+    assert_equal(desk.cursor, "ew-resize")
+    pointer(desk, MOVE, 200, 268, 0)
+    assert_equal(desk.cursor, "ns-resize")
+    pointer(desk, MOVE, 343, 268, 0)
+    assert_equal(desk.cursor, "nwse-resize")
+    pointer(desk, MOVE, 36, 260, 0)
+    assert_equal(desk.cursor, "nesw-resize")
+    pointer(desk, MOVE, 200, 150, 0)
+    assert_equal(desk.cursor, "text")
+    # The right edge: one size asked at a time, the newest once the window answered.
+    desk.outbox.clear()
+    pointer(desk, PRESS, 343, 150, 1000)
+    assert_equal(sent(desk, 1, POINTER), 0)
+    pointer(desk, MOVE, 353, 150, 1010)
+    pointer(desk, MOVE, 363, 150, 1020)
+    pointer(desk, MOVE, 443, 150, 1030)
+    assert_equal(sent(desk, 1, RESIZE), 1)
+    assert_equal(last(desk, 1, RESIZE).x, 310)
+    answer(desk, 1)
+    assert_equal(sent(desk, 1, RESIZE), 2)
+    assert_equal(last(desk, 1, RESIZE).x, 400)
+    assert_equal(last(desk, 1, RESIZE).y, 200)
+    # One that does not answer is asked again after a while, and at the release in any case.
+    pointer(desk, MOVE, 453, 150, 1300)
+    assert_equal(last(desk, 1, RESIZE).x, 410)
+    pointer(desk, RELEASE, 463, 150, 1310)
+    assert_equal(last(desk, 1, RESIZE).x, 420)
+    answer(desk, 1)
+    assert_equal(desk.windows[0].x, 40)
+    assert_equal(desk.windows[0].width, 420)
+    # The left edge and the top: the right and the bottom ones stay, also where the answer comes after
+    # the release; the size has a least.
+    pointer(desk, PRESS, 36, 36, 2000)
+    assert_equal(desk.cursor, "nwse-resize")
+    pointer(desk, MOVE, 136, 66, 2010)
+    answer(desk, 1)
+    assert_equal(desk.windows[0].x, 140)
+    assert_equal(desk.windows[0].y, 94)
+    assert_equal(desk.windows[0].width, 320)
+    assert_equal(desk.windows[0].height, 170)
+    pointer(desk, RELEASE, 900, 700, 2020)
+    answer(desk, 1)
+    assert_equal(desk.windows[0].x + desk.windows[0].width, 460)
+    assert_equal(desk.windows[0].y + desk.windows[0].height, 264)
+    assert_equal(desk.windows[0].width, 160)
+    assert_equal(desk.windows[0].height, 80)
+    # A size of the program's own keeps its top left corner.
+    line(desk, "ctl 1 300 200 0 default 0 w")
+    assert_equal(desk.windows[0].x, 300)
+    # A window over it has its own pixels, and a maximized one no edges.
+    line(desk, "new 2 300 300 0 default 0 over")
+    pointer(desk, MOVE, 299, 200, 3000)
+    assert_equal(desk.cursor, "default")
+    # One that answers another size than it was asked keeps the edge that is not held where it was.
+    line(desk, "new 3 300 200 0 default 0 stubborn")
+    var right = desk.windows[2].x + 300
+    var side = desk.windows[2].y + 100
+    pointer(desk, PRESS, right - 303, side, 4000)
+    pointer(desk, MOVE, right - 203, side, 4010)
+    line(desk, "ctl 3 280 200 0 default 0 stubborn")
+    assert_equal(desk.windows[2].x + 280, right)
+    pointer(desk, RELEASE, right - 203, side, 4020)
+    # A full window has no edges, and those of the windows under it are not to be had through it.
+    line(desk, "new 4 1000 800 1 default 0 game")
+    desk.windows[0].x = 0
+    pointer(desk, MOVE, 0, desk.windows[0].y + 40, 4100)
+    assert_equal(desk.cursor, "default")
+    line(desk, "gone 4")
+    line(desk, "gone 3")
+    # A press soon after a drag is not a double press.
+    var grip = desk.windows[1].x + 20
+    var bar = desk.title_top(desk.windows[1]) + 5
+    pointer(desk, PRESS, grip, bar, 5000)
+    pointer(desk, RELEASE, grip + 40, bar, 5100)
+    pointer(desk, PRESS, grip + 40, bar, 5200)
+    pointer(desk, RELEASE, grip + 40, bar, 5210)
+    assert_false(desk.windows[1].maximized)
+    # Two presses on the title bar maximize it, and two again put it back.
+    var x = desk.windows[1].x + 20
+    var y = desk.title_top(desk.windows[1]) + 5
+    for at in [4000, 4100]:
+        pointer(desk, PRESS, x, y, at)
+        pointer(desk, RELEASE, x, y, at + 20)
+    assert_true(desk.windows[1].maximized)
+    answer(desk, 2)
+    pointer(desk, MOVE, 0, 400, 4200)
+    assert_equal(desk.cursor, "default")
+    for at in [5000, 5100]:
+        pointer(desk, PRESS, 200, 5, at)
+        pointer(desk, RELEASE, 200, 5, at + 20)
+    assert_false(desk.windows[1].maximized)
+    # Two presses apart are none: the window may be dragged by each.
+    for at in [6000, 6500]:
+        pointer(desk, PRESS, x, y, at)
+        pointer(desk, RELEASE, x, y, at + 20)
+    assert_false(desk.windows[1].maximized)
+
+
+def snaps() raises:
+    # A window dragged to the screen's edge: the frame it will have outlined, taken as it is let go.
+    var desk = Desk(1000, 800, files=False)
+    line(desk, "new 1 300 200 0 default 0 w")
+    painted(desk, 1, 0xFF0000AA)
+    var x = desk.windows[0].x + 20
+    var y = desk.title_top(desk.windows[0]) + 5
+    pointer(desk, PRESS, x, y, 1000)
+    pointer(desk, MOVE, 2, 400, 1100)
+    assert_equal(desk.snap.width, 500)
+    assert_equal(pixel(desk, 498, 600), ACCENT)
+    pointer(desk, MOVE, 300, 400, 1200)
+    assert_equal(desk.snap.width, 0)
+    assert_equal(pixel(desk, 498, 700), DESKTOP)
+    pointer(desk, MOVE, 999, 400, 1300)
+    pointer(desk, RELEASE, 999, 400, 1400)
+    assert_equal(desk.dragged, 0)
+    assert_equal(desk.snap.width, 0)
+    assert_equal(desk.windows[0].x, 501)
+    answer(desk, 1)
+    assert_equal(desk.frame(desk.windows[0]).width, 500)
+    assert_equal(desk.frame(desk.windows[0]).height, 800)
+    # A click on its title bar, which is at the screen's top now, leaves it as it is.
+    pointer(desk, PRESS, 600, 2, 2000)
+    pointer(desk, RELEASE, 601, 2, 2050)
+    assert_false(desk.windows[0].maximized)
+    # At the top: maximized; dragged from there, a window of the size it had, under the pointer.
+    pointer(desk, PRESS, 600, 10, 3000)
+    pointer(desk, MOVE, 500, 200, 3100)
+    pointer(desk, RELEASE, 500, 0, 3200)
+    assert_true(desk.windows[0].maximized)
+    answer(desk, 1)
+    assert_equal(desk.windows[0].width, 998)
+    pointer(desk, PRESS, 500, 10, 5000)
+    pointer(desk, MOVE, 503, 12, 5010)
+    assert_true(desk.windows[0].maximized)  # Not yet a drag.
+    pointer(desk, MOVE, 500, 300, 5100)
+    assert_false(desk.windows[0].maximized)
+    answer(desk, 1)
+    pointer(desk, RELEASE, 500, 300, 5200)
+    var frame = desk.frame(desk.windows[0])
+    assert_equal(frame.width, 500)
+    assert_true(frame.x < 500 and frame.x + frame.width > 500 and frame.y <= 300 and frame.y + 24 > 300)
+
+
+def popups() raises:
+    # A popup is centred at its size, in CSS pixels: twice as many on a screen of scale 2, and centred
+    # again once it has them; on a phone's no wider than the screen.
+    var desk = Desk(1600, 1200, files=False)
+    desk.popups.append("enya")
+    line(desk, "new 1 560 360 0 default 0 enya")
+    assert_equal(desk.windows[0].x, 520)
+    assert_equal(sent(desk, 1, RESIZE), 0)
+    line(desk, "gone 1")
+    desk.route(Record.of_resize(1600, 1200, 2000))
+    line(desk, "new 2 560 360 0 default 0 enya")
+    assert_equal(last(desk, 2, RESIZE).x, 1120)
+    assert_equal(last(desk, 2, RESIZE).y, 720)
+    assert_equal(last(desk, 2, RESIZE).scale(), 2000)
+    line(desk, "ctl 2 1120 720 0 default 0 enya")
+    assert_equal(desk.windows[0].x, 240)
+    assert_equal(desk.windows[0].y, 160)
+    assert_equal(desk.focused, 2)
+    line(desk, "gone 2")
+    desk.route(Record.of_resize(1000, 2000, 2625))
+    line(desk, "new 3 560 360 0 default 0 enya")
+    assert_equal(last(desk, 3, RESIZE).x, 1000)
+
+
 def framed() raises:
     # Windows framed: home is the desktop, full and at the bottom; a window that asks to fill opens
     # framed in the middle, the next a title bar further; a press on home focuses it, under them.
@@ -377,6 +623,11 @@ def swipes() raises:
 def main() raises:
     windows()
     controls()
+    fits()
+    edges()
+    tiles()
+    snaps()
+    popups()
     framed()
     swipes()
     print("desk: checks passed")

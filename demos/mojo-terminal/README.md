@@ -9,12 +9,13 @@ there is none, `solo` makes it the page. Its plan is `tasks/20261215-132930-mojo
   it, its output into the screen; each frame once the manager says the last is shown. The kernel
   terminal's colours; Ctrl+= and Ctrl+- change the font's size; Ctrl+Shift+V, Cmd+V and Shift+Insert
   paste /dev/clip's text, where the page puts a user's paste (Ctrl+V is the program's ^V); typing
-  shows the newest output again. At its end it prints its frames and how long they took to paint.
+  shows the newest output again. The window's title is `terminal: ` and the one its program gives. At its end it prints its frames and how long they took to paint.
 - [`ghostty.mojo`](ghostty.mojo): libghostty-vt's terminal and render state, its dirty rows read
   into cells, and its replies to the program (a cursor report) back through the pty.
 - [`mouse.mojo`](mouse.mojo): the pointer and wheel. To a program that asked for the mouse, its
   reports; otherwise the primary button selects (Shift even then, Alt for a rectangle), copied to
-  /dev/clip when let go, and the wheel scrolls 16 MiB of history.
+  /dev/clip when let go, and the wheel scrolls 16 MiB of history. On a phone a finger's drag is the
+  wheel, and a drag begun by holding still selects.
 - [`keys.mojo`](keys.mojo): a window's KEY records through libghostty-vt's key encoder, which
   writes what the program's modes ask for (legacy, the cursor keys' application mode, kitty's
   protocol).

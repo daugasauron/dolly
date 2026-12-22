@@ -7,7 +7,8 @@ desktop entries: Name and Exec), programs that open windows. Typing narrows them
 or command holds its characters in order, any case, best first (as Neovim's telescope and fzf find):
 a run of them counts, and one at the start or a word's (after - _ . or a space), and a shorter name.
 The arrows, or Control with n and p (j and k), choose; Tab puts the command chosen in the line, to type
-its arguments after; Enter runs the chosen application, or the line as typed where it holds a space.
+its arguments after; Enter runs the chosen application, or the line as typed where it holds a space; a
+click on an application runs it. Sizes are CSS pixels times the screen's scale, which a RESIZE says.
 enya is gone once it has run one, or Escape is typed, or it loses the focus: a launcher, not a window
 that stays (cher shows it as a popup, centred: its keys file's `popup enya`).
 """
@@ -16,11 +17,13 @@ from std.ffi import external_call
 from std.os import listdir
 
 from aretha import Rect
-from tina import CLOSE, FOCUS, FRAME, KEY, POLL_IN, RELEASE, RESIZE, Ending, PollFd, Record, poll
+from tina import CLOSE, FOCUS, FRAME, KEY, POINTER, POLL_IN, RELEASE, RESIZE, SCROLL, Ending, PollFd, Record, poll
 from whitney import Atlas, DrawList, Window, default_atlas
 
 comptime PIXELS = 16
 comptime PAD = 10
+comptime NARROW = 500  # A window narrower, in CSS pixels, is on a phone's screen,
+comptime TOUCH = 44  # its rows at least this tall.
 comptime CONTROL: UInt32 = 2
 # The terminal's palette, RGBA words, red in the low byte.
 comptime GROUND: UInt32 = 0xFF262626
@@ -131,9 +134,10 @@ struct Found(Copyable, Movable):
 struct Launcher(Movable):
     var window: Window
     var atlas: Atlas
-    var line: Int
+    var scale: Int  # The screen's, in thousandths.
+    var line: Int  # A row's height.
     var cell: Int
-    var ascent: Int
+    var baseline: Int  # A row's text's, from its top.
     var applications: List[Application]
     var query: String
     var found: List[Found]
@@ -145,9 +149,10 @@ struct Launcher(Movable):
     def __init__(out self) raises:
         self.window = Window("enya", 560, 360)
         self.atlas = default_atlas(self.window.compositor, PIXELS)
-        self.line = self.atlas.font.line_height() + 6
-        self.ascent = self.atlas.font.ascent
-        self.cell = (self.atlas.glyph(self.window.compositor, ord("0")).advance + 32) // 64
+        self.scale = 1000
+        self.line = 0
+        self.cell = 0
+        self.baseline = 0
         self.applications = applications()
         self.query = String()
         self.found = List[Found]()
@@ -155,7 +160,49 @@ struct Launcher(Movable):
         self.selected = 0
         self.top = 0
         self.running = True
+        self.measure()
         self.find()
+
+    def css(self, pixels: Int) -> Int:
+        """CSS pixels as the screen's."""
+        return pixels * self.scale // 1000
+
+    def narrow(self) -> Bool:
+        return self.window.width() < self.css(NARROW)
+
+    def measure(mut self) raises:
+        """A row's height and its text's place, for the font's size and the window's width."""
+        var text = self.atlas.font.line_height()
+        self.line = max(text + self.css(6), self.css(TOUCH) if self.narrow() else 0)
+        self.baseline = (self.line - text) // 2 + self.atlas.font.ascent
+        self.cell = (self.atlas.glyph(self.window.compositor, ord("0")).advance + 32) // 64
+
+    def resize(mut self, width: Int, height: Int, scale: Int) raises:
+        """The window at the size its manager gives, on a screen of the scale (0 unknown)."""
+        self.window.resize(width, height)
+        if scale != 0 and scale != self.scale:
+            self.scale = scale
+            self.atlas.size(self.css(PIXELS))
+        self.measure()
+        self.move(self.selected)
+
+    def row_at(self, y: Int) -> Int:
+        """The application shown at the height, or -1."""
+        var row = self.top + y // self.line - 1
+        return row if y >= self.line and row < min(self.top + self.rows(), len(self.found)) else -1
+
+    def pointer(mut self, action: UInt32, y: Int) -> Bool:
+        """The pointer chooses the application under it, and runs it as a press on it ends there."""
+        var row = self.row_at(y)
+        if row < 0:
+            return False
+        var chosen = row == self.selected
+        if action == RELEASE:
+            if chosen:
+                self.run()
+        elif not chosen:
+            self.selected = row
+        return not chosen
 
     def rows(self) -> Int:
         """Rows of applications between the line typed and the tooltip."""
@@ -241,12 +288,12 @@ struct Launcher(Movable):
         var list = DrawList()
         list.rect(Rect(0, 0, width, height), GROUND)
         # The line typed, and how many applications it finds.
-        var baseline = self.ascent + 3
-        var pen = list.text(self.atlas, self.window.compositor, "> ", PAD, baseline, ACCENT)
+        var baseline = self.baseline
+        var pen = list.text(self.atlas, self.window.compositor, "> ", self.css(PAD), baseline, ACCENT)
         pen = list.text(self.atlas, self.window.compositor, self.query, pen, baseline, TEXT)
         _ = list.text(self.atlas, self.window.compositor, "_", pen, baseline, ACCENT)
         var count = String(len(self.found), "/", len(self.applications))
-        _ = list.text(self.atlas, self.window.compositor, count, width - PAD - count.byte_length() * self.cell, baseline, QUIET)
+        _ = list.text(self.atlas, self.window.compositor, count, width - self.css(PAD) - count.byte_length() * self.cell, baseline, QUIET)
         # The applications found, the letters matched in the accent, each one's command after.
         for row in range(self.rows()):
             var at = self.top + row
@@ -256,18 +303,18 @@ struct Launcher(Movable):
             if at == self.selected:
                 list.rect(Rect(0, y, width, self.line), RAISED)
             ref found = self.found[at]
-            var x = PAD
+            var x = self.css(PAD)
             var at_byte = 0
             for letter in found.application.name.codepoint_slices():
-                x = list.text(self.atlas, self.window.compositor, letter, x, y + self.ascent + 3, ACCENT if at_byte in found.places else TEXT)
+                x = list.text(self.atlas, self.window.compositor, letter, x, y + self.baseline, ACCENT if at_byte in found.places else TEXT)
                 at_byte += letter.byte_length()
-            _ = list.text(self.atlas, self.window.compositor, String("  ", found.application.command), x, y + self.ascent + 3, QUIET)
+            _ = list.text(self.atlas, self.window.compositor, String("  ", found.application.command), x, y + self.baseline, QUIET)
         # The tooltip: each key in the accent, then what it does.
-        var x = PAD
+        var x = self.css(PAD)
         var hints: List[Tuple[String, String]] = [(String("↑/↓"), String("choose")), (String("tab"), String("complete")), (String("enter"), String("run")), (String("esc"), String("quit"))]
         for hint in hints:
-            x = list.text(self.atlas, self.window.compositor, hint[0], x, height - self.line + self.ascent + 3, ACCENT)
-            x = list.text(self.atlas, self.window.compositor, String(" ", hint[1], "  "), x, height - self.line + self.ascent + 3, QUIET)
+            x = list.text(self.atlas, self.window.compositor, hint[0], x, height - self.line + self.baseline, ACCENT)
+            x = list.text(self.atlas, self.window.compositor, String(" ", hint[1], "  "), x, height - self.line + self.baseline, QUIET)
         self.window.present(list.draws, [Rect(0, 0, width, height)])
 
 
@@ -288,9 +335,13 @@ def main() raises:
             for ref record in records:
                 if record.type == KEY and record.action != RELEASE:
                     dirty = launcher.key(record) or dirty
+                elif record.type == POINTER:
+                    dirty = launcher.pointer(record.action, Int(record.y)) or dirty
+                elif record.type == SCROLL:
+                    launcher.move(launcher.selected + (1 if record.y > 0 else -1))
+                    dirty = True
                 elif record.type == RESIZE and record.x > 0 and record.y > 0:
-                    launcher.window.resize(Int(record.x), Int(record.y))
-                    launcher.move(launcher.selected)
+                    launcher.resize(Int(record.x), Int(record.y), Int(record.scale()))
                     dirty = True
                     waiting = False
                 elif record.type == FRAME:
