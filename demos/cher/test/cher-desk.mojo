@@ -329,6 +329,30 @@ def edges() raises:
     line(desk, "new 2 300 300 0 default 0 over")
     pointer(desk, MOVE, 299, 200, 3000)
     assert_equal(desk.cursor, "default")
+    # One that answers another size than it was asked keeps the edge that is not held where it was.
+    line(desk, "new 3 300 200 0 default 0 stubborn")
+    var right = desk.windows[2].x + 300
+    var side = desk.windows[2].y + 100
+    pointer(desk, PRESS, right - 303, side, 4000)
+    pointer(desk, MOVE, right - 203, side, 4010)
+    line(desk, "ctl 3 280 200 0 default 0 stubborn")
+    assert_equal(desk.windows[2].x + 280, right)
+    pointer(desk, RELEASE, right - 203, side, 4020)
+    # A full window has no edges, and those of the windows under it are not to be had through it.
+    line(desk, "new 4 1000 800 1 default 0 game")
+    desk.windows[0].x = 0
+    pointer(desk, MOVE, 0, desk.windows[0].y + 40, 4100)
+    assert_equal(desk.cursor, "default")
+    line(desk, "gone 4")
+    line(desk, "gone 3")
+    # A press soon after a drag is not a double press.
+    var grip = desk.windows[1].x + 20
+    var bar = desk.title_top(desk.windows[1]) + 5
+    pointer(desk, PRESS, grip, bar, 5000)
+    pointer(desk, RELEASE, grip + 40, bar, 5100)
+    pointer(desk, PRESS, grip + 40, bar, 5200)
+    pointer(desk, RELEASE, grip + 40, bar, 5210)
+    assert_false(desk.windows[1].maximized)
     # Two presses on the title bar maximize it, and two again put it back.
     var x = desk.windows[1].x + 20
     var y = desk.title_top(desk.windows[1]) + 5
@@ -372,6 +396,10 @@ def snaps() raises:
     answer(desk, 1)
     assert_equal(desk.frame(desk.windows[0]).width, 500)
     assert_equal(desk.frame(desk.windows[0]).height, 800)
+    # A click on its title bar, which is at the screen's top now, leaves it as it is.
+    pointer(desk, PRESS, 600, 2, 2000)
+    pointer(desk, RELEASE, 601, 2, 2050)
+    assert_false(desk.windows[0].maximized)
     # At the top: maximized; dragged from there, a window of the size it had, under the pointer.
     pointer(desk, PRESS, 600, 10, 3000)
     pointer(desk, MOVE, 500, 200, 3100)
