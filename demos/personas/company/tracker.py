@@ -108,9 +108,9 @@ class Tracker(Handler):
                   f"<th>Priority</th><th>Updated</th></tr>{rows}</table>", refresh=3)
 
     def task_page(self, task):
-        entries = sorted([(c["at"], f'<div class="comment"><b>{c["author"]}</b> <span class="meta">{c["at"][11:16]}</span>'
+        entries = sorted([(c["at"], f'<div class="comment"><b>{html.escape(c["author"])}</b> <span class="meta">{c["at"][11:16]}</span>'
                            f'<div style="white-space:pre-wrap">{html.escape(c["body"])}</div></div>') for c in task["comments"]] +
-                         [(h["at"], f'<p class="meta">{h["at"][11:16]} {h["author"]}: {h["change"]}</p>') for h in task["history"]])
+                         [(h["at"], f'<p class="meta">{h["at"][11:16]} {html.escape(h["author"])}: {h["change"]}</p>') for h in task["history"]])
         self.page(task["id"], f'<a href="/">Corp Tasks</a> / {task["id"]}',
                   f'<h2>{task["id"]}: {html.escape(task["title"])}</h2>'
                   f'<p><span class="status {task["status"]}">{task["status"]}</span> &nbsp; assignee <b>{task["assignee"]}</b>'
