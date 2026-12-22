@@ -138,6 +138,12 @@ function blockedForEveryCrawler(robots) {
   };
 }
 
+async function started(page, name) {
+  await page.waitForFunction(() => ["ready", "failed"].includes(document.documentElement.dataset.dollyStatus));
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.dollyStatus), "ready",
+    `${name}: ${await page.locator("#bootstrap-log").textContent()}`);
+}
+
 async function bootVersions(site, names, browsers) {
   const { chromium, firefox } = await import("playwright-core");
   const root = siteRoot(site), newest = [...names].sort(compareVersions).at(-1);
@@ -155,6 +161,8 @@ async function bootVersions(site, names, browsers) {
       });
       await page.goto(root.href);
       await page.waitForURL(url => url.pathname === `${root.pathname}${newest}/`);
+      // A front page that is a running system (the landing) starts.
+      if (await page.locator("main#terminal").count()) await started(page, "the front page");
       assert.equal((await page.request.get(new URL("default/", root).href)).status(), 404, "an unversioned path is served");
       // At a host's root, robots.txt speaks for the newest version: each path it
       // names is served, and /llms.txt leads to that version's own.
@@ -169,11 +177,11 @@ async function bootVersions(site, names, browsers) {
       }
       for (const name of names) {
         const version = versionURL(site, name);
+        // The page before is left first: a running one still asks for files of its version.
+        await page.goto("about:blank");
         requested.length = 0;
         await page.goto(new URL("default/", version).href);
-        await page.waitForFunction(() => ["ready", "failed"].includes(document.documentElement.dataset.dollyStatus));
-        assert.equal(await page.evaluate(() => document.documentElement.dataset.dollyStatus), "ready",
-          `${name}: ${await page.locator("#bootstrap-log").textContent()}`);
+        await started(page, name);
         await page.evaluate(() => __dolly.waitForInteractiveTerminal(/dolly:[^\n]*\$\s*$/, "shell"));
         // Whichever packages the version's default installs: 0.1.8's has no curl.
         assert.equal(await page.evaluate(() => __dolly.submit("amy list | grep -q '^[^ ]*  *installed '")), 0, `${name}: amy list failed`);
