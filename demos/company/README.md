@@ -92,5 +92,5 @@ Copy `engineering/` and `gateway.py` (for another example its directory too), th
 
 ```sh
 node --test 'test/*.test.mjs'          # the gateway, the stand-ins, the recipes, reconcile.py: Python and Git
-node test/engineering-browser.mjs     # the built example behind a sign-on, with a scripted model
+node test/company-browser.mjs         # the built examples behind a sign-on, with a scripted model
 ```
