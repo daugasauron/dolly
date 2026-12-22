@@ -667,7 +667,7 @@ description: What this workspace is, what is kept, and what to do when a request
 
 - This is a sandbox in the person's browser tab, not their computer. A file comes in with `upload` and
   goes out with `download`, each on their click.
-- What is not saved is gone when the tab closes. The person saves with the page's Save button.
+- The page saves by itself about every five minutes, and at its Save button; a save stays in the person's browser.
 - The requests it may make are the `HTTP` rows of `/etc/dolly/Dollyfile`.
 - `find_program` lists the programs there are. npm, apt and pip reach nothing.
 ```

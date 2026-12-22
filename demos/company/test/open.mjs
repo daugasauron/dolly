@@ -81,25 +81,30 @@ export async function openWorkspace(browserName, example, model, { viewport = { 
       await page.keyboard.type(message, { delay });
       await page.keyboard.press("Enter");
     };
-    return { get page() { return page; }, get status() { return status; }, context, folder, asked, outside, until, type, close,
+    // The tab closed and a new one opened, as the next morning.
+    const renew = async () => {
+      const before = page;
+      page = await context.newPage();
+      await before.close();
+      beside = false;
+      status = page.locator("#status");
+    };
+    const ready = () => until("the agent's field never came", async () => await accent() >= 300);
+    return { get page() { return page; }, get status() { return status; }, context, folder, asked, outside, until, type, renew, ready, close,
       endSignOn() { live = null; },
       async open() {
         await page.goto(`${origin}/`);
         await until("the page never started", async () => /Not saved yet|Nothing here is kept/.test(await status.textContent()), 180);
-        await until("the agent's field never came", async () => await accent() >= 300);
+        await ready();
       },
-      // Save by the page's button, the tab closed, and the address opened again in a new one, as the next morning.
+      // Save by the page's button and the address opened again in a new tab.
       async reopen() {
         await page.locator("#save").click();
         await until("the save never ended", async () => /Saved at/.test(await status.textContent()), 180);
-        const before = page;
-        page = await context.newPage();
-        await before.close();
-        beside = false;
-        status = page.locator("#status");
+        await renew();
         await page.goto(`${origin}/`);
         await until("the save never opened", async () => /Opened what you saved/.test(await status.textContent()), 180);
-        await until("the agent's field never came back", async () => await accent() >= 300);
+        await ready();
       },
       // What the commands of the script MESSAGE starts printed, once the model has given its answer.
       async say(message, delay) {
