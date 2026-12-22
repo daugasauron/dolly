@@ -3,7 +3,7 @@
 // reconcile.py pairs what it should (reconcile_test.py).
 import assert from "node:assert/strict";
 import { execFile, execFileSync, spawnSync } from "node:child_process";
-import { cp, mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -39,9 +39,7 @@ for (const example of ["engineering", "support", "finance", "people"]) {
 
 async function running(example, use) {
   const folder = await mkdtemp(join(tmpdir(), "dolly-company-"));
-  await mkdir(join(folder, "site"));
-  await writeFile(join(folder, "site/index.html"), "");
-  const port = await freePort(), at = await company({ example, folder, site: join(folder, "site"), port });
+  const port = await freePort(), at = await company({ example, folder, site: join(folder, "public"), port });
   const headers = { host: at.host, "sec-fetch-site": "same-origin", "sec-fetch-mode": "cors" };
   // fetch() sets its own Host and Sec-Fetch-Mode; a browser's are given here.
   const ask = (path, method = "GET", body) => new Promise((done, failed) => request({ host: "127.0.0.1", port, path, method, headers: { ...headers,

@@ -58,6 +58,7 @@ async function gateway(changes = {}) {
   await writeFile(join(project, "keys.env"), `# keys\nLLM_KEY=llm=key\nWIKI_TOKEN=wiki-key\nGITHUB_TOKEN= "git-key" \nHOOK=${to}/secret-hook\n`);
   await mkdir(join(project, "bolt-desk"), { recursive: true });
   await writeFile(join(project, "bolt-desk/index.html"), "the page");
+  await writeFile(join(project, "bolt-desk/models.json"), await read("public/models.json"));
   const child = spawn("python3", ["gateway.py", "test.json"], { cwd: project, env, stdio: ["ignore", "pipe", "ignore"] });
   test.after(() => child.kill());
   await new Promise((done, failed) => { child.stdout.once("data", done); child.once("exit", failed); });
@@ -87,12 +88,13 @@ test("the recipe declares what the guide says", async () => {
   execFileSync("node", ["--check", join(project, "public/main.mjs")]);
 });
 
+const forModel = '{"model":"company-model","messages":[]}';
 test("the gateway passes on what is listed, with the service's key", async () => {
   const ask = await gateway();
-  const model = await ask("POST", "/llm/v1/chat/completions", { cookie: "sign-on=1", authorization: "Bearer another's" }, "{}");
+  const model = await ask("POST", "/llm/v1/chat/completions", { cookie: "sign-on=1", authorization: "Bearer another's" }, forModel);
   assert.deepEqual([model.status, model.text, model.headers["set-cookie"]], [200, "data: answered", undefined]);
   assert.match(model.headers["content-security-policy"], /^sandbox;/);
-  assert.deepEqual(asked.at(-1), { method: "POST", url: "/llm/v1/chat/completions", authorization: "Bearer llm=key", key: undefined, cookie: undefined, body: "{}" });
+  assert.deepEqual(asked.at(-1), { method: "POST", url: "/llm/v1/chat/completions", authorization: "Bearer llm=key", key: undefined, cookie: undefined, body: forModel });
   const page = await ask("GET", "/");
   assert.deepEqual([page.text, page.headers["cross-origin-opener-policy"], page.headers["cross-origin-embedder-policy"]], ["the page", "same-origin", "require-corp"]);
   assert.match(page.headers["content-security-policy"], /^default-src 'self'; script-src /);
@@ -126,6 +128,17 @@ test("the gateway refuses the rest and asks no service", async () => {
   assert.equal(asked.length, before);
 });
 
+test("the company's key answers for the models of models.json alone", async () => {
+  const ask = await gateway(), before = asked.length;
+  for (const body of ['{"model":"dearest-model"}', '{"model":"dearest-model","model":"company-model"}', '{"model":"company-model","Model":"dearest-model"}',
+    '{"messages":[{"model":"company-model"}]}', '[["model","company-model"]]', '{"model":["company-model"]}', "[".repeat(1e5), "{}", ""]) {
+    const answer = await ask("POST", "/llm/v1/chat/completions", {}, body);
+    assert.deepEqual([answer.status, JSON.parse(answer.text).error.message], [403, "this workspace may ask company-model and no other model"], body.slice(0, 80));
+  }
+  assert.equal(asked.length, before);
+  assert.equal((await ask("POST", "/llm/v1/chat/completions", {}, forModel)).status, 200);
+});
+
 test("a body whose length is not said is refused, and none is taken for the next request", async () => {
   const ask = await gateway();
   assert.equal((await ask("POST", "/llm/v1/chat/completions", { "transfer-encoding": "chunked" }, "{}")).status, 400);
@@ -133,7 +146,7 @@ test("a body whose length is not said is refused, and none is taken for the next
   // A page's file asked with a body that is itself a request: the next answer is the next request's.
   const inner = "GET /wiki/smuggled HTTP/1.1\r\nHost: x\r\n\r\n", before = asked.length;
   assert.equal((await ask("GET", "/", { "content-length": String(inner.length) }, inner)).text, "the page");
-  assert.equal(JSON.parse((await ask("GET", "/me")).text).person, "Trial");
+  assert.equal(JSON.parse((await ask("GET", "/me")).text).person, "Your Name");
   assert.equal(asked.length, before);
 });
 
@@ -162,7 +175,7 @@ test("behind a sign-on the person is whom its header names", async () => {
   const ask = await gateway({ person_header: "X-Forwarded-Email" }), ada = { "x-forwarded-email": "ada@acme.example" }, before = asked.length;
   for (const path of ["/", "/me", "/wiki/a"]) assert.equal((await ask("GET", path)).status, 401, path);
   assert.equal(asked.length, before);
-  assert.deepEqual(JSON.parse((await ask("GET", "/me", ada)).text), { person: "ada@acme.example", email: "ada@acme.example" });
+  assert.deepEqual(JSON.parse((await ask("GET", "/me", ada)).text), { person: "ada@acme.example", email: "ada@acme.example", signed_in: true });
   assert.equal((await ask("GET", "/wiki/a", ada)).status, 200);
 });
 

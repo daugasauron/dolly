@@ -57,5 +57,5 @@ if [ -n "$refusal" ]; then echo "ask: $refusal" >&2; exec >&2; fi
 
 printable='walk(if type == "string" then explode | map(select(. == 9 or . == 10 or (. >= 32 and . < 127) or . > 159)) | implode else . end)'
 if clean=$(jq "$printable" "$answer" 2>/dev/null); then printf '%s\n' "$clean"
-else tr -d '\000-\010\013-\037\177' <"$answer"; fi
+else jq -Rjs "$printable" "$answer"; fi
 if [ -n "$refusal" ]; then exit 22; fi
