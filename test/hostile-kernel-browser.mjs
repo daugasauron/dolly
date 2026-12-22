@@ -58,8 +58,7 @@ const sessions = [
     // The answers process Workers get (hostile-process.mjs), while commands start processes.
     ["process:answers"],
     records,
-    // Alone, so that its seed decides the whole conversation: some crash Chrome's renderer, as seed 9
-    // did each time (22 December 2026), an engine's bug that no surface beside it should bring in and out.
+    // Alone, so that its seed decides the whole conversation: at 7 a surface left open outlives its device.
     ...types.imports.dolly_gpu_dispatch ? [["records:gpu"]] : [],
     // Its requests switch the other providers' modules off and on.
     ...types.imports.dolly_nena_dispatch ? [["records:nena"]] : [],
@@ -236,7 +235,7 @@ await browserTest("hostile kernel", { image: "default", timeout: 1_200_000, serv
       console.log(`hostile kernel (${name}): ${attacked} at ${elapsed()}`);
       // A GPU conversation waits for each answer: it takes longer.
       const { through, accepted, hits, state: [status, reason] } = await attack(current.page, attacked,
-        attacked === "records:gpu" ? 43 : seed, attacked === "records:gpu" ? 8 : 2);
+        attacked === "records:gpu" ? 7 : seed, attacked === "records:gpu" ? 8 : 2);
       // The page holds about a window of a console's output however much the kernel has (console.mjs).
       const held = attacked === "records:console" ? await consoleQueued(current.page) : 0;
       assert.ok(held <= 16 * 2 ** 20, `${name}: the page holds ${held} bytes of a console's output`);
