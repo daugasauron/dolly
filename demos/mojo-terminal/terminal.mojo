@@ -22,6 +22,7 @@ from mouse import Geometry, Mouse
 from paint import Cell, Cursor, Painter, same, scrolled
 
 comptime PIXELS = 20  # The font's lines at first, on a screen of scale 1; Ctrl+= and Ctrl+- change them.
+comptime NARROW = 500  # A window narrower, in CSS pixels, is a phone's screen: a finger is the pointer.
 # A program's hold of the screen (synchronized output, mode 2026) ends after this, as Ghostty's own does
 # (src/termio/Thread.zig's sync_reset_ms): a program that stops mid-update cannot freeze the screen.
 comptime HOLD_NS = 1_000_000_000
@@ -121,7 +122,8 @@ struct Screen:
 
     def geometry(self) -> Geometry:
         return Geometry(
-            self.window.width(), self.window.height(), self.painter.cell_width, self.painter.cell_height, self.columns, self.rows
+            self.window.width(), self.window.height(), self.painter.cell_width, self.painter.cell_height, self.columns, self.rows,
+            self.window.width() * 1000 < NARROW * self.scale,
         )
 
     def present(mut self) raises -> Bool:
