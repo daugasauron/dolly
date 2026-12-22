@@ -1,6 +1,6 @@
 # Release 0.1.11: the candidate from round 20
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 980
 - TAGS: release,owner,0.1.11
 
@@ -494,3 +494,7 @@ What let it through: no test compares the list with the images before a release'
 - Site: uploading from 22:15. npm: waits for the owner's key (tmux window 7).
 - The owner, 22 December about 22:40: "hold off on the demo video upload step, I want to create a bunch of videos after the deploy".
   No new video goes to the site or GitHub until the owner has made and picked them; then the showcase deployment (docs/development.md).
+- npm, 23:49: all 124 packages at 0.1.11, each one's `dist.integrity` equal to the tested tarball. evince and wordcraft
+  stood at npm's placeholder `0.0.0-stage` for ten minutes or so after their publish.
+- Site, 22:59: slopshare.dev and daugasauron.com lead to /v0.1.11/; v0.1.10 and v0.1.11 boot on both in Chromium and
+  Firefox. The comparison of every file was stopped at the owner's word (20261222-235823-site-check-downloads-everything).
