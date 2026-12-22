@@ -54,20 +54,40 @@ try {
   throw error;
 }
 say(session ? `Opened what you saved as ${session}.` : "Not saved yet.");
-let last = Date.now();
-async function save(name) {
-  say("Saving...");
+// What a save cost is what the times below follow from: the first is a guess until one is made.
+let last = Date.now(), cost = 5_000, busy = last, blocked = false;
+async function save(name, options) {
+  if (!options) say("Saving...");
+  const began = performance.now();
   let why = "";
-  const saved = await dolly.saveSession(name).catch(error => { why = ` ${error.message}`; return null; });
-  if (saved) localStorage.setItem(kept, saved);
+  const saved = await dolly.saveSession(name, options).catch(error => { why = ` ${error.message}.`; return null; });
   last = Date.now();
+  blocked = !saved;
+  if (saved) {
+    cost = performance.now() - began;
+    localStorage.setItem(kept, saved);
+  }
   say(saved ? `Saved at ${new Date(last).toLocaleTimeString()}, in this browser.` : `Not saved.${why}`);
 }
-document.querySelector("#save").addEventListener("click", () => save(dolly.sessionName ?? `work-${new Date().toISOString().slice(0, 10)}`));
-// Work saved once is saved again as the person turns to another tab or window over this one, at most
-// every five minutes: every program waits while a save reads the files, so not under their hands.
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden && dolly.sessionName && dolly.sessionUnsaved && Date.now() - last > 5 * 60_000) void save(dolly.sessionName);
-});
+const name = () => dolly.sessionName ?? `work-${new Date().toISOString().slice(0, 16).replace(/[T:]/g, "-")}`;
+document.querySelector("#save").addEventListener("click", () => save(name()));
+
+// The page saves by itself what changed since the last save. Programs that write files wait while a save
+// reads them, nothing else does; so it takes at most a fiftieth of the time, and a moment when nobody
+// typed or pointed and no request of the agent's ran for as long as a save takes. Where no such moment
+// comes in three times that wait, it saves all the same. After a save that failed only the person's own
+// goes on: another tab's work is in the way, or the browser is full.
+for (const event of ["keydown", "pointerdown", "pointermove", "wheel"]) addEventListener(event, () => { busy = Date.now(); }, { capture: true, passive: true });
+let requests = 0;
+setInterval(() => {
+  const now = Date.now(), count = dolly.httpCompletedRequestCount;
+  if (dolly.httpActive || count !== requests) busy = now;
+  requests = count;
+  const waited = (now - last) / (50 * cost);
+  if (!blocked && dolly.sessionUnsaved && (waited > 3 || waited > 1 && now - busy > cost)) {
+    last = now;
+    void save(name(), { quiet: true });
+  }
+}, 500);
 // Leaving asks first, always: what changed since the last save would go with the tab.
 addEventListener("beforeunload", event => event.preventDefault());
