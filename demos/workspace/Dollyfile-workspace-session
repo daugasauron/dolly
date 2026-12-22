@@ -21,7 +21,7 @@ REQUIRES HOST upload@0
 # (~/.pi/agent/AGENTS.md), skills, packages and HTTP rows.
 FROM /Dollyfile-system-tools 2175dc9e240c228c0ccbd65790b58c2aba542a7d1cef7d8a6425030af49fac0e
 INSTALL /demos/cher/Dollyfile-cher-build 8dadb7251dff66784511382a18aa2dd01085459272852b4766414d237656b53c
-INSTALL /demos/cher/Dollyfile-cher-apps dd71c9bac4096edfc332ecaac2d40571e06ebf1461dcbc6c7a2298dc739cd4af
+INSTALL /demos/cher/Dollyfile-cher-apps 4f2ea601ff9ed2b89f12b5009652044b536f8dad1ebba39faa446f4e9b3016c1
 INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 079496ae0c35f932d25929caa8c0f7416578ac4615adb5c6499b854b91b39ca4
 INSTALL /demos/desktop/Dollyfile-amy-categories b659df9c2cc256640a060c88259b51238145b61e0e9e64a8d1f50d6b7e9f1e2e
 INSTALL /Dollyfile-amy 7cbe1d6db888d47b2bb34c93edf5127fe4cc7e61729f3fa6d04f9b9bd3d1b8a9
@@ -32,8 +32,8 @@ INSTALL /Dollyfile-curl 1c90679bfec7f716ed73737cadd589291f51990718d2736c1203500f
 INSTALL /demos/pi/Dollyfile-pi-dolly 855323ec919cd51c4d7967c8246b0d4f628fc2c08cd79d95f727063c5fc5e451
 INSTALL /demos/pi-gpui/Dollyfile-pi-gpui 1fa52d35c85b17d0b82b813042df510cc2b5ef68cccdb55c9cee4dfee9893d64
 
-SOURCE /dist/static/workspace/programs.js f7826bdf2b6bbaa97726022f603fff069f3b78f52af5f93c654376363c3814c7 /home/dolly/.pi/agent/extensions/programs.js
-SOURCE /dist/static/workspace/programs-skill.md e1656f5e1036201aa0b87b4313ea6a807a7efae3185008c26b439d8159713abd /home/dolly/.pi/agent/skills/programs/SKILL.md
+SOURCE /dist/static/workspace/programs.js 2edb5eb65db0ebebce295509f8b3b4ea2eed3480a7184331bce5460d820c48d3 /home/dolly/.pi/agent/extensions/programs.js
+SOURCE /dist/static/workspace/programs-skill.md 6b4da2fe386480eb7a66e7ca284f22c0a2cd7153bbaf9ff3511085200f7fd719 /home/dolly/.pi/agent/skills/programs/SKILL.md
 FILE /home/dolly/.pi/agent/extensions/programs.js
 FILE /home/dolly/.pi/agent/skills/programs/SKILL.md
 SOURCE /dist/static/workspace/keys 2322e0254b0c7d6492de4d0c80a4a59a7da37243db9e2e306f882fb4c7778e28 /home/dolly/.config/cher/keys

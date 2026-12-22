@@ -4,7 +4,7 @@
 // agent's own window begins: a program opened "beside" shares the screen with it.
 import { spawn } from "node:child_process";
 import { readFile, rm } from "node:fs/promises";
-import { resolve } from "node:path";
+import { basename, extname, resolve } from "node:path";
 
 // The command's status and output; each line of its errors as it comes (amy's progress ends in \r).
 function run(command, args, { signal, onLine } = {}) {
@@ -84,6 +84,10 @@ async function install(names, signal, update) {
   return [...sizes.values()].reduce((sum, size) => sum + size, 0);
 }
 
+// A program that draws with WebGPU ends at once where the browser has none; what shows its file then,
+// to read and not to edit: a PDF its own command line makes, or the picture itself.
+const withoutGpu = { gridcraft: "evince", wordcraft: "evince", deckcraft: "evince", photocraft: "gpicview" };
+
 const windowLine = line => {
   const [id, workspace, flags, , , width, height, ...name] = line.split(" ");
   return { id, workspace: Number(workspace), focused: flags.split(",").includes("focused"),
@@ -130,8 +134,9 @@ export default function programs(pi) {
     name: "install_program", label: "install",
     description: "Install packages by name (find_program gives the names). Their commands then work in the shell tool. " +
       "Tell the person first what you install and how large it is. open_program installs what it opens by itself.",
-    parameters: object({ names: { type: "array", minItems: 1, items: { type: "string" } } }, ["names"]),
-    async execute(_id, { names }, signal, update) {
+    parameters: object({ program: { type: "string", description: "Its name; several with a blank between" } }, ["program"]),
+    async execute(_id, { program }, signal, update) {
+      const names = program.split(/[\s,]+/).filter(Boolean);
       const megabytes = await install(names, signal, update);
       return text(`Installed ${names.join(", ")}${megabytes ? `, ${Math.ceil(megabytes)} MB here` : ""}.`, { names, megabytes });
     },
@@ -148,13 +153,30 @@ export default function programs(pi) {
       place: { type: "string", enum: ["beside", "own"] },
     }, ["name"]),
     async execute(_id, { name, file, place = "beside" }, signal, update, context) {
-      const needs = (await checked("cherctl", ["needs", name], { signal })).split(" ").map(word => word.trim()).filter(Boolean);
-      const megabytes = needs.length ? await install(needs, signal, update) : 0;
-      update?.(text(`Opening ${name}`));
-      const beside = process.env.WORKSPACE_WINDOW;
-      const target = file === undefined ? [] : [file.includes("://") ? file : resolve(context.cwd, file)];
-      const window = (await checked("cherctl", ["open", ...place === "beside" && beside ? ["--beside", beside] : [], name, ...target], { signal })).trim();
-      const installed = needs.length ? ` It was installed first and takes ${Math.ceil(megabytes)} MB here.` : "";
+      let megabytes = 0;
+      const show = async (name, target) => {
+        const needs = (await checked("cherctl", ["needs", name], { signal })).split(" ").map(word => word.trim()).filter(Boolean);
+        if (needs.length) megabytes += await install(needs, signal, update);
+        update?.(text(`Opening ${name}`));
+        const beside = process.env.WORKSPACE_WINDOW;
+        return (await checked("cherctl", ["open", ...place === "beside" && beside ? ["--beside", beside] : [], name, ...target ? [target] : []], { signal })).trim();
+      };
+      const target = file === undefined || file.includes("://") ? file : resolve(context.cwd, file);
+      let window;
+      try {
+        window = await show(name, target);
+      } catch (error) {
+        const viewer = withoutGpu[name];
+        if (!viewer || !/CreateSurface|adapter/i.test(error.message)) throw error;
+        const why = `${name} draws with WebGPU, which this browser does not offer`;
+        if (!target) throw new Error(`${why}: make the file with ${name}-cli and open that, a copy to read is shown then`);
+        const copy = viewer === "evince" ? `/tmp/${basename(target, extname(target))}.pdf` : target;
+        if (copy !== target) await checked(`${name}-cli`, ["convert", target, copy], { signal });
+        window = await show(viewer, copy);
+        return text(`${why}. A copy to read is open instead in ${viewer}, window ${window}; it cannot be edited there. Tell the ` +
+          `person so in a sentence; ${target} is made and theirs to download.`, { window, megabytes });
+      }
+      const installed = megabytes ? ` It was installed first and takes ${Math.ceil(megabytes)} MB here.` : "";
       return text((window === "page" ? `${name} has the whole page until the person closes it.`
         : /^\d+$/.test(window) ? `${name} is open, window ${window}.` : window) + installed, { window, megabytes });
     },

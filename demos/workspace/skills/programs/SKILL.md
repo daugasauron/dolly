@@ -31,8 +31,17 @@ nothing of your shell: what they should see, open.
 | Files and folders | `adele` | `ls` |
 | A command line, when they ask for one | `terminal` | your shell tool |
 
-The four Craft programs draw with the browser's WebGPU. Where one ends with `CreateSurface`, this browser has
-none (Firefox on Linux, often): say so, and show the table or text as a page in `ladybird` instead.
+The four Craft programs draw with the browser's WebGPU, which some browsers lack (Firefox on Linux, often).
+`open_program` then shows a copy to read and says so: pass that on, and make later changes to the file
+yourself with the `-cli`.
+
+A workbook with formulas, from a table: `gridcraft-cli run --in numbers.csv --cmd
+'cell.set={"cell":"A5","input":"=SUM(A2:A4)"}' --out numbers.xlsx`; a formula in the CSV itself stays text.
+`gridcraft-cli commands --search WORD` finds the other commands, `wordcraft-cli commands` WordCraft's.
+
+A document you write opens without questions in a font WordCraft has, `Source Sans 3`: write it as HTML with
+`<body style="font-family: Source Sans 3">` and run `wordcraft-cli convert letter.html letter.docx`. Markdown
+and the templates ask for Aptos, and WordCraft then offers to fetch it before anything is seen.
 
 `find_program` knows the rest, commands and languages too.
 

@@ -24,8 +24,9 @@ const write = (path, content) => ["write", { path: `/workspace/${path}`, content
 const tour = {
   ladybird: { file: "shop.html", prepare: [write("shop.html", "<!doctype html><title>Shop</title><body style='background:#f2d45c;font:40px sans-serif'><h1>Our prices</h1><p>Lamp 24.00</p>")] },
   gridcraft: { file: "prices.csv", prepare: [write("prices.csv", "item,price\nlamp,24.00\nkettle,31.50\n")] },
-  wordcraft: { file: "letter.docx", prepare: [["install_program", { names: ["wordcraft"] }],
-    ["bash", { command: "wordcraft-cli run --template sample --save /workspace/letter.docx" }]] },
+  wordcraft: { file: "letter.docx", prepare: [["install_program", { program: "wordcraft" }],
+    write("letter.html", "<!doctype html><body style='font-family: Source Sans 3'><h1>Quote</h1><p>Dear supplier,</p><p>please send a <b>new</b> quote.</p>"),
+    ["bash", { command: "cd /workspace && wordcraft-cli convert letter.html letter.docx" }]] },
   evince: { file: "quote.pdf", prepare: [write("quote.pdf", pdf)] },
   gpicview: { file: "logo.png", prepare: [["bash", { command: "cp /usr/share/amy-categories/icons/python.png /workspace/logo.png" }]] },
   geany: { file: "cart.py", prepare: [write("cart.py", "def total(lines):\n    return sum(line.price for line in lines)\n")] },

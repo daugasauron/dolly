@@ -199,7 +199,9 @@ static void set_room(const cher_state *state, const char *beside) {
   }
   if (width == 0) width = 1024, height = 700, top = 0;
   height -= top;
-  snprintf(text, sizeof(text), "%dx%d", beside != NULL ? width / 2 : width, height);
+  /* Half the screen has a frame: cher's title bar and border take 26 points of its height and 2 of its width. */
+  if (beside != NULL) width = width / 2 - 2 * (int)scale / 1000, height -= 26 * (int)scale / 1000;
+  snprintf(text, sizeof(text), "%dx%d", width, height);
   setenv("CHER_SIZE", text, 1);
 }
 

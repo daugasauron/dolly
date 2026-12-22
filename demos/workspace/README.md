@@ -23,7 +23,7 @@ opens it beside itself, in a window the person sees and uses.
   100644 to 100755: Dolly keeps no permission bits. `git config core.filemode false` in it mends that; one cloned
   or made here has it already.
 - On a phone each window is a tab of its own. GridCraft, WordCraft, DeckCraft and PhotoCraft need a browser with
-  WebGPU.
+  WebGPU; without it the agent shows a copy to read.
 
 ## For a company
 

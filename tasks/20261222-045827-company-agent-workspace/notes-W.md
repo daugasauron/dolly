@@ -25,26 +25,29 @@ Everything else appears because they asked for something, next to the conversati
    repositories, packages, HTTP rows. The page enforces the rows; the module list is fixed (no nena).
 6. Keeping work: the recipe itself declares snapshot@0, download@0 and upload@0 and installs transfer (cher's
    images have none of them; Codex). Restore is by the session's name. The save is tested with two tabs of
-   one session, once the page's check is atomic (Codex, this round), not designed around one tab.
+   one session.
 7. The agent's window is restarted in the same conversation when it is closed.
 
+## For the round
+Counted by a script over the recipes' FROM and INSTALL rows, from the merge base 9e300ed01.
+- New: cher-apps, workspace-session, workspace, pi-gpui, pi-gpui-crates.
+- Changed: cher-build and mojo-terminal (fix/cher-history), pi-dolly, landing-home, landing, xorg-server (Xsdl's
+  title is its program's).
+- Over them, 19: cher, cher-cpu, cher-phone, cher-session, classicube-agent, data-pi, desktop, dollyfile-studio,
+  home-planner, pi-agent, pi-desktop, pi-llm, pi-local, pi-minimal, pi-runtime, rts-arena, seven-kingdoms, slopyard,
+  terminal. Of these desktop and cher-phone stand over xorg-server.
+- The personas office and classroom install xorg-server from npm at 0.1.10's pins: they change when repinned.
+- Lists, not edited by me:
+  - config/domain-pages-images.txt: `workspace` (its closure brings the other four; test/dollyfile-graph.test.mjs
+    fails until then).
+  - config/npm-images.txt: amy, amy-categories, cher-apps, cher-build, evince, gpicview, ladybird-whitney,
+    mojo-terminal, mousepad, pi-gpui, urw-base35-fonts, whitney-fonts, workspace-session. The persona cannot be
+    installed from npm without them.
+  - amy's categories: `workspace` and `pi-gpui`, if people should find them in the menu.
+  - docs/licences.md and licences/index.html are written by `node scripts/upstreams.mjs`: run it after the merge.
+
 ## Open
-- A tab never saved is left without a question: the page asks only once a session was saved or restored.
 - cher's commands act on the focused window. Smallest proposal, not needed yet: `align WHERE ID`,
   `fullscreen ID`, so that two windows are placed without focusing them in turn.
-
-## For the coordinator to add
-- config/*-images.txt: cher-apps, workspace-session, workspace.
-
-## State, 22 December, 14:16
-- Built: cher-apps, workspace-session, workspace (109 MB unpacked), with fix/two-tabs-save,
-  fix/thread-start-waiter and fix/cher-history merged. The agent starts with `pi --continue` (Codex).
-- Passed: the unit test of the tools' search (programs.test.mjs), 2 of 2. Nothing has run in a browser yet: the
-  first run of programs-browser.mjs was declined at the permission prompt. No picture and no time exists.
-- Written, never run: programs-browser.mjs, keeping-browser.mjs (the last answer and a file after a restore, an
-  older conversation as the control, the model shut, two tabs), the persona corp-workspace with its gateway
-  (pins are zeros), dolly-build's offer of packages the recipe does not install, the landing on cher-apps
-  (not rebuilt, its tests not run).
-- Pi GPUI's package builds and opens in cher (G); not in the workspace yet.
-- To do: pi-dolly's start notice only in Pi's terminal mode (dolly-tools.js), as it speaks of the terminal.
-- A tab never saved: the company's page asks before leaving (main.mjs); the site's workspace page does not.
+- GridCraft, WordCraft, DeckCraft and PhotoCraft need WebGPU. Without it the agent opens a copy to read.
+- "No GPU" lies over Send for about 9 s, its link where Send's lower half is (1200x780).

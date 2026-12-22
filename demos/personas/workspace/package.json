@@ -17,6 +17,7 @@
     "@daugasauron/dolly-host-touch": "0.1.11",
     "@daugasauron/dolly-host-upload": "0.1.11",
     "@daugasauron/dolly-package-display": "0.1.11",
+    "@daugasauron/dolly-package-evince": "0.1.11",
     "@daugasauron/dolly-package-gridcraft": "0.1.11",
     "@daugasauron/dolly-package-ladybird-whitney": "0.1.11",
     "@daugasauron/dolly-package-python": "0.1.11",
