@@ -51,6 +51,13 @@ EXPORTS TOOL padu
 EXPORTS TOOL padu-daemon
 FILE /usr/bin/padu
 FILE /usr/bin/padu-daemon
+FILE /usr/share/man/cat1/padu.1
+    padu: Padu, a window for the Pi coding agent: projects, tasks, their files and a terminal.
+    
+      padu                 opens it, under whatever window manager runs
+    
+    It runs the installed pi, whose accounts and models it shares: sign in with `pi` and its /login
+    in a terminal, then start a new task. padu starts padu-daemon, which keeps the tasks in ~/.padu.
 FILE /usr/share/applications/padu.desktop
     [Desktop Entry]
     Type=Application
