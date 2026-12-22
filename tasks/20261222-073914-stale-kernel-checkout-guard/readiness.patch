@@ -1,0 +1,64 @@
+--- a/docs/development.md
++++ b/docs/development.md
+@@ -17,7 +17,7 @@
+ flowchart TD
+   E{"what changed?"} -- "scripts, Node code" --> T1["npm run test:source"]
+   E -- "page JavaScript" --> T2["reload; npm run test:core"]
+-  E -- "kernel C" --> T3["npm run build:runtime; npm run test:core"]
++  E -- "kernel C" --> T3["npm run build:runtime<br/>every image rebuilds in a round"]
+   E -- "a recipe or its sources" --> T4["npm run image -- IMAGE"]
+   E -- "seed: headers, Slop, commands, libc" --> T5["every image rebuilds: a round"]
+   T1 & T2 & T3 & T4 & T5 --> M["before merging:<br/>npm run test:browser, npm run test:demos"]
+@@ -25,8 +25,9 @@
+ 
+ - Image builds rewrite the SHA-256 pins in `Dollyfile*`; commit them.
+ - `npm run image -- IMAGE --plan` says what would rebuild.
+-- A kernel-only change keeps every image: check that `build:runtime` prints
+-  the same `image inputs`.
++- When `dist/dolly.wasm` changes, rebuild every image in a round. The
++  runtime build ID changes even if `build:runtime` prints the same `image inputs`.
++  For a local check, build the image you exercise and run `npm run test:core`.
+ - Browser tests run headless in Chrome and Firefox (`test/*-browser.mjs`,
+   `demos/*/test/`); never on the display of someone's desktop.
+ - A change to the page's input (`host/input/input.mjs`) runs, before a merge, the
+--- a/docs/sources.md
++++ b/docs/sources.md
+@@ -71,8 +71,12 @@
+ 
+ - Versions, URLs and digests: [`config/source-pins.sh`](../config/source-pins.sh)
+   and each demo's `source-pins.sh`. Recipes pin the exact bytes served.
+-- The image build ID covers the seed and the process-side contracts: a
+-  kernel-only change reuses every image. The runtime build ID adds the kernel;
+-  sessions require it ([`scripts/write-build-id.mjs`](../scripts/write-build-id.mjs)).
++- The image build ID covers the seed and the process-side contracts. The
++  runtime build ID also includes the kernel
++  ([`scripts/write-build-id.mjs`](../scripts/write-build-id.mjs)). Reusing a
++  built image requires both IDs. A changed kernel rebuilds every image.
++- A [saved session](sessions.md) carries its own files. The page checks its
++  format, the image build ID and the named image or custom recipe
++  ([`sessionCompatible`](../host/snapshot/session-store.mjs)).
+ - `npm run image -- system-build --reproducible` checks two cold builds match, the
+   second on another day and in another time zone.
+--- a/scripts/serve-checkout.mjs
++++ b/scripts/serve-checkout.mjs
+@@ -49,7 +49,8 @@
+     async function check(definition) {
+       if (checked.has(definition.image)) return checked.get(definition.image);
+       const metadata = await json(`dolly-${definition.image}-system-snapshot.json`);
+-      if (metadata.buildId !== DOLLY_IMAGE_BUILD_ID ||
++      if (metadata.image !== definition.image || metadata.buildId !== DOLLY_IMAGE_BUILD_ID ||
++          metadata.runtimeBuildId !== DOLLY_BUILD_ID ||
+           recipesDigest(metadata.recipes) !== definition.recipesSha256) {
+         throw new Error(`${definition.image} inputs are stale`);
+       }
+--- a/scripts/site-release.mjs
++++ b/scripts/site-release.mjs
+@@ -109,7 +109,7 @@
+       sha256: (await json(`dolly-${reference.image}-system-snapshot.json`)).sha256,
+     })));
+     if (!imageInputsMatch(metadata.inputs, inputs)) throw new Error(`${image}: release image inputs mismatch`);
+-    if (metadata.image !== image || metadata.buildId !== imageBuildId ||
++    if (metadata.image !== image || metadata.buildId !== imageBuildId || metadata.runtimeBuildId !== identity.buildId ||
+         metadata.formatVersion !== 2 || metadata.identityVersion !== 2 ||
+         !Number.isSafeInteger(metadata.byteLength) || metadata.byteLength < 16 ||
+         metadata.byteLength > MAX_SNAPSHOT_BYTES || metadata.encoding !== "packs") {
