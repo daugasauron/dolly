@@ -10,7 +10,8 @@ toggled (`toggle_full`); with `windows framed` one that asks to fill opens as a 
 screen. The others are windows, framed, a title bar each with its controls at the right (minimize,
 window, fullscreen, close), placed by `align` or dragged, maximized (the screen beside the bar,
 framed: a second press on the title bar too) or minimized (hidden until shown again, `show_window`);
-a pointer just outside a window takes its edge or corner, which then follows it. A desktop window (`desktop TITLE`)
+one dragged with the pointer at the screen's left or right edge takes that half, at the top all of it,
+the frame it will have outlined until then; a maximized one dragged is a window again. A pointer just outside a window takes its edge or corner, which then follows it. A desktop window (`desktop TITLE`)
 is full and under every other window of its workspace. Each window is on a workspace, and only the
 shown workspace's windows are drawn (a switch draws the others' last frames at once, nothing
 redrawn); the window titled `bar` is on every one, across the top or the bottom. On a narrow screen
@@ -32,6 +33,7 @@ comptime CONTROL = 28
 comptime GLYPH = 10
 comptime CONTROLS = 4  # Minimize, window (maximize or restore), fullscreen, close.
 comptime GLYPHS = 5  # The glyphs' mask: minimize, window, restore, fullscreen, close.
+comptime SNAP = 6  # From the screen's edge, a dragged window's pointer places it there.
 comptime EDGE = 6  # The band around a window whose press takes its edge,
 comptime CORNER = 18  # and how far from a corner that takes both its edges.
 comptime LEAST_WIDTH = 160  # The least pixels a window's edges leave it.
@@ -227,6 +229,8 @@ struct Desk(Movable):
     var dragged: UInt64
     var drag_x: Int
     var drag_y: Int
+    var drag_from: Rect  # The dragged window's frame before,
+    var snap: Rect  # and the frame it takes when let go here; empty: none.
     var eaten: Bool  # The pointer's press was on a control: its moves and its release are cher's too.
     var width: Int
     var height: Int
@@ -276,6 +280,8 @@ struct Desk(Movable):
         self.dragged = 0
         self.drag_x = 0
         self.drag_y = 0
+        self.drag_from = Rect(0, 0, 0, 0)
+        self.snap = Rect(0, 0, 0, 0)
         self.eaten = False
         self.width = width
         self.height = height
@@ -430,6 +436,59 @@ struct Desk(Movable):
         var least = area.x + min(reach + CONTROLS * self.control, w.width) - w.width
         w.x = max(least, min(most, x))
         w.y = max(area.y + self.title + self.border, min(area.y + area.height, y))
+
+    def snap_at(self, x: Int, y: Int) -> Rect:
+        """The frame a window let go with the pointer there takes: a half of the screen beside the bar at
+        its left or right edge, all of it at the top; else empty."""
+        var area = self.area()
+        var near = self.css(SNAP)
+        if y < area.y + near:
+            return area
+        if x < area.x + near:
+            return Rect(area.x, area.y, area.width // 2, area.height)
+        if x >= area.x + area.width - near:
+            return Rect(area.x + area.width // 2, area.y, area.width - area.width // 2, area.height)
+        return Rect(0, 0, 0, 0)
+
+    def outline(self) -> List[Rect]:
+        """The edges of the frame a dragged window will take."""
+        var line = self.css(3)
+        var s = self.snap
+        if s.width == 0:
+            return List[Rect]()
+        return [
+            Rect(s.x, s.y, s.width, line), Rect(s.x, s.y + s.height - line, s.width, line),
+            Rect(s.x, s.y, line, s.height), Rect(s.x + s.width - line, s.y, line, s.height),
+        ]
+
+    def drag(mut self, x: Int, y: Int, dropped: Bool):
+        """The dragged window with the pointer. A maximized one becomes a window again once it has a
+        way, as wide as before, the pointer as far along its title bar."""
+        var at = self.find(self.dragged)
+        if self.windows[at].maximized:
+            var moved = max(abs(x - self.drag_x - self.windows[at].x), abs(y - self.drag_y - self.windows[at].y))
+            if moved >= self.css(SLOP):
+                var restore = self.windows[at].restore
+                self.drag_x = self.drag_x * restore.width // max(self.windows[at].width, 1)
+                self.windows[at].maximized = False
+                self.drag_from = restore
+                self.frame_to(at, Rect(x - self.drag_x - self.border, y - self.drag_y - self.title - self.border, restore.width, restore.height))
+        if not self.windows[at].maximized:
+            self.touch(at)
+            self.drag_to(at, x - self.drag_x, y - self.drag_y)
+            self.touch(at)
+            self.damage.extend(self.outline())
+            self.snap = self.snap_at(x, y)
+            if dropped and self.snap.width != 0:
+                if self.snap.width == self.area().width:  # All of it.
+                    self.windows[at].maximized = True
+                    self.windows[at].restore = self.drag_from
+                self.frame_to(at, self.snap)
+            if dropped:
+                self.snap = Rect(0, 0, 0, 0)
+            self.damage.extend(self.outline())
+        if dropped:
+            self.dragged = 0
 
     def fit(mut self, index: Int):
         """A full window: beside the bar, asked to take the screen there."""
@@ -810,6 +869,8 @@ struct Desk(Movable):
             self.grabbed = 0
         if self.dragged == w.id:
             self.dragged = 0
+            self.damage.extend(self.outline())
+            self.snap = Rect(0, 0, 0, 0)
         self.unstretch(w.id)
 
     def manage(mut self, change: Change) raises:
@@ -1037,12 +1098,11 @@ struct Desk(Movable):
             self.title_press = (UInt64(0), 0)
             self.eaten = True
             self.toggle_maximized(at)
-        elif self.windows[at].maximized:
-            self.title_press = (id, self.now)
         else:
             self.title_press = (id, self.now)
             self.unstretch(id)
             self.dragged = id
+            self.drag_from = self.frame(self.windows[at])
             self.drag_x = x - self.windows[at].x
             self.drag_y = y - self.windows[at].y
 
@@ -1193,12 +1253,7 @@ struct Desk(Movable):
                 self.stretch_to(Int(record.x), Int(record.y))
                 self.stretch.held = record.action != RELEASE
             elif self.dragged != 0:
-                var at = self.find(self.dragged)
-                self.touch(at)
-                self.drag_to(at, Int(record.x) - self.drag_x, Int(record.y) - self.drag_y)
-                self.touch(at)
-                if record.action == RELEASE:
-                    self.dragged = 0
+                self.drag(Int(record.x), Int(record.y), record.action == RELEASE)
             elif self.grabbed != 0:
                 var at = self.find(self.grabbed)
                 if record.action == RELEASE:
@@ -1280,6 +1335,8 @@ struct Desk(Movable):
         for w in self.windows:
             if w.workspace == 0:
                 draws.append(Draw.image(Rect(w.x, w.y, w.width, w.height), w.image))
+        for edge in self.outline():
+            draws.append(Draw.fill(edge, ACCENT))
         if self.panel >= 0:
             var area = self.panel_area()
             draws.append(Draw.fill(area, DARK))

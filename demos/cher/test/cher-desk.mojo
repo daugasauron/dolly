@@ -350,6 +350,47 @@ def edges() raises:
     assert_false(desk.windows[1].maximized)
 
 
+def snaps() raises:
+    # A window dragged to the screen's edge: the frame it will have outlined, taken as it is let go.
+    var desk = Desk(1000, 800, files=False)
+    line(desk, "new 1 300 200 0 default 0 w")
+    painted(desk, 1, 0xFF0000AA)
+    var x = desk.windows[0].x + 20
+    var y = desk.title_top(desk.windows[0]) + 5
+    pointer(desk, PRESS, x, y, 1000)
+    pointer(desk, MOVE, 2, 400, 1100)
+    assert_equal(desk.snap.width, 500)
+    assert_equal(pixel(desk, 498, 600), ACCENT)
+    pointer(desk, MOVE, 300, 400, 1200)
+    assert_equal(desk.snap.width, 0)
+    assert_equal(pixel(desk, 498, 700), DESKTOP)
+    pointer(desk, MOVE, 999, 400, 1300)
+    pointer(desk, RELEASE, 999, 400, 1400)
+    assert_equal(desk.dragged, 0)
+    assert_equal(desk.snap.width, 0)
+    assert_equal(desk.windows[0].x, 501)
+    answer(desk, 1)
+    assert_equal(desk.frame(desk.windows[0]).width, 500)
+    assert_equal(desk.frame(desk.windows[0]).height, 800)
+    # At the top: maximized; dragged from there, a window of the size it had, under the pointer.
+    pointer(desk, PRESS, 600, 10, 3000)
+    pointer(desk, MOVE, 500, 200, 3100)
+    pointer(desk, RELEASE, 500, 0, 3200)
+    assert_true(desk.windows[0].maximized)
+    answer(desk, 1)
+    assert_equal(desk.windows[0].width, 998)
+    pointer(desk, PRESS, 500, 10, 5000)
+    pointer(desk, MOVE, 503, 12, 5010)
+    assert_true(desk.windows[0].maximized)  # Not yet a drag.
+    pointer(desk, MOVE, 500, 300, 5100)
+    assert_false(desk.windows[0].maximized)
+    answer(desk, 1)
+    pointer(desk, RELEASE, 500, 300, 5200)
+    var frame = desk.frame(desk.windows[0])
+    assert_equal(frame.width, 500)
+    assert_true(frame.x < 500 and frame.x + frame.width > 500 and frame.y <= 300 and frame.y + 24 > 300)
+
+
 def framed() raises:
     # Windows framed: home is the desktop, full and at the bottom; a window that asks to fill opens
     # framed in the middle, the next a title bar further; a press on home focuses it, under them.
@@ -489,6 +530,7 @@ def main() raises:
     controls()
     fits()
     edges()
+    snaps()
     framed()
     swipes()
     print("desk: checks passed")
