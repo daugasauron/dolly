@@ -1,6 +1,6 @@
 diff -ruN a/Cargo.toml b/Cargo.toml
---- a/Cargo.toml	2026-12-22 13:27:26.408287356 +0900
-+++ b/Cargo.toml	2026-12-22 13:27:26.422287366 +0900
+--- a/Cargo.toml
++++ b/Cargo.toml
 @@ -164,13 +164,13 @@
  version = "0.2.2"
  package = "gpui_util_macros"
@@ -18,8 +18,8 @@ diff -ruN a/Cargo.toml b/Cargo.toml
  features = ["user"]
  
 diff -ruN a/src/shell_env.rs b/src/shell_env.rs
---- a/src/shell_env.rs	2026-12-22 13:27:26.411287359 +0900
-+++ b/src/shell_env.rs	2026-12-22 13:27:26.422287366 +0900
+--- a/src/shell_env.rs
++++ b/src/shell_env.rs
 @@ -22,11 +22,17 @@
  ) -> Result<collections::HashMap<String, String>> {
      #[cfg(windows)]
@@ -50,8 +50,8 @@ diff -ruN a/src/shell_env.rs b/src/shell_env.rs
      mut command: std::process::Command,
      child_fd: std::os::fd::RawFd,
 diff -ruN a/src/util.rs b/src/util.rs
---- a/src/util.rs	2026-12-22 13:27:26.411287359 +0900
-+++ b/src/util.rs	2026-12-22 13:27:26.422287366 +0900
+--- a/src/util.rs
++++ b/src/util.rs
 @@ -222,7 +222,7 @@
  /// This function checks if the current process is running with root privileges
  /// and terminates the program with an error message unless explicitly allowed via the

@@ -31,8 +31,8 @@ REQUIRES TOOL mv
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/pi-gpui/sources-00.part 0000000000000000000000000000000000000000000000000000000000000000 /tmp/pi-gpui-00.part
-SOURCE /dist/static/pi-gpui/sources-01.part 0000000000000000000000000000000000000000000000000000000000000000 /tmp/pi-gpui-01.part
+SOURCE /dist/static/pi-gpui/sources-00.part 91e1fadd0eb1bf8749cb86ae30ef0687e7cc5455001240524b86b2ea2d3d75da /tmp/pi-gpui-00.part
+SOURCE /dist/static/pi-gpui/sources-01.part a8770a29399e508da9aa72a15672eef35799abaab9b144c83697995e67400b7c /tmp/pi-gpui-01.part
 SLOP cat /tmp/pi-gpui-00.part /tmp/pi-gpui-01.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/pi-gpui-00.part /tmp/pi-gpui-01.part
 SLOP CWD /tmp/pi-gpui-sources/pi-gpui cargo build -j 2 --offline --target-dir /tmp/pi-gpui-build
@@ -45,8 +45,8 @@ SLOP rm -rf /tmp/pi-gpui-sources /tmp/pi-gpui-build
 SLOP pi-gpui --version
 EXPORTS TOOL pi-gpui
 FILE /usr/bin/pi-gpui
-SOURCE /dist/static/pi-gpui/settings.json 0000000000000000000000000000000000000000000000000000000000000000 /home/dolly/.config/pi-gpui/settings.json
-SOURCE /dist/static/pi-gpui/theme.json 0000000000000000000000000000000000000000000000000000000000000000 /home/dolly/.config/pi-gpui/themes/dolly.json
+SOURCE /dist/static/pi-gpui/settings.json 7051228b6b6b720323373d37a3a042f64e656adcca24f7c4360bf6cc6cc7077b /home/dolly/.config/pi-gpui/settings.json
+SOURCE /dist/static/pi-gpui/theme.json 4df31b180635533422dbe0d963f5020479369a586352468eaca8d0c53e88fb9b /home/dolly/.config/pi-gpui/themes/dolly.json
 FILE /home/dolly/.config/pi-gpui/settings.json
 FILE /home/dolly/.config/pi-gpui/themes/dolly.json
 FILE /usr/share/man/cat1/pi-gpui.1

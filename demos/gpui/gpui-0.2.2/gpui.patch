@@ -1,6 +1,6 @@
 diff -ruN a/Cargo.toml b/Cargo.toml
---- a/Cargo.toml	2026-12-22 13:19:38.353156163 +0900
-+++ b/Cargo.toml	2026-12-22 13:19:38.372156158 +0900
+--- a/Cargo.toml
++++ b/Cargo.toml
 @@ -14,7 +14,7 @@
  name = "gpui"
  version = "0.2.2"
@@ -54,9 +54,20 @@ diff -ruN a/Cargo.toml b/Cargo.toml
  version = "1"
  optional = true
 diff -ruN a/src/platform/linux/text_system.rs b/src/platform/linux/text_system.rs
---- a/src/platform/linux/text_system.rs	2026-12-22 13:19:38.351156164 +0900
-+++ b/src/platform/linux/text_system.rs	2026-12-22 13:19:38.362156161 +0900
-@@ -102,19 +102,20 @@
+--- a/src/platform/linux/text_system.rs
++++ b/src/platform/linux/text_system.rs
+@@ -54,6 +54,10 @@
+     pub(crate) fn new() -> Self {
+         // todo(linux) make font loading non-blocking
+         let mut font_system = FontSystem::new();
++        // fontconfig's file names the folders of fonts, and an image may have none.
++        if font_system.db().is_empty() {
++            font_system.db_mut().load_fonts_dir("/usr/share/fonts");
++        }
+ 
+         Self(RwLock::new(CosmicTextSystemState {
+             font_system,
+@@ -102,19 +106,20 @@
              state.font_ids_by_family_cache[&key].as_ref()
          };
  
@@ -88,7 +99,7 @@ diff -ruN a/src/platform/linux/text_system.rs b/src/platform/linux/text_system.r
  
          Ok(candidates[ix])
      }
-@@ -213,7 +214,8 @@
+@@ -213,7 +218,8 @@
          features: &FontFeatures,
      ) -> Result<SmallVec<[FontId; 4]>> {
          // TODO: Determine the proper system UI font.
@@ -98,7 +109,7 @@ diff -ruN a/src/platform/linux/text_system.rs b/src/platform/linux/text_system.r
  
          let families = self
              .font_system
-@@ -538,43 +540,6 @@
+@@ -538,43 +544,6 @@
      }
  }
  
@@ -143,8 +154,8 @@ diff -ruN a/src/platform/linux/text_system.rs b/src/platform/linux/text_system.r
      // TODO: Include other common emoji fonts
      postscript_name == "NotoColorEmoji"
 diff -ruN a/src/platform.rs b/src/platform.rs
---- a/src/platform.rs	2026-12-22 13:19:38.353156163 +0900
-+++ b/src/platform.rs	2026-12-22 13:19:38.360156162 +0900
+--- a/src/platform.rs
++++ b/src/platform.rs
 @@ -23,6 +23,9 @@
  #[cfg(target_os = "windows")]
  mod windows;
@@ -179,8 +190,8 @@ diff -ruN a/src/platform.rs b/src/platform.rs
      #[cfg(feature = "x11")]
      use anyhow::Context as _;
 diff -ruN a/src/text_system.rs b/src/text_system.rs
---- a/src/text_system.rs	2026-12-22 13:19:38.353156163 +0900
-+++ b/src/text_system.rs	2026-12-22 13:19:38.360156162 +0900
+--- a/src/text_system.rs
++++ b/src/text_system.rs
 @@ -44,7 +44,7 @@
  pub(crate) const SUBPIXEL_VARIANTS_X: u8 = 4;
  
@@ -191,8 +202,8 @@ diff -ruN a/src/text_system.rs b/src/text_system.rs
      } else {
          SUBPIXEL_VARIANTS_X
 diff -ruN a/src/window.rs b/src/window.rs
---- a/src/window.rs	2026-12-22 13:19:38.353156163 +0900
-+++ b/src/window.rs	2026-12-22 13:19:38.360156162 +0900
+--- a/src/window.rs
++++ b/src/window.rs
 @@ -1729,7 +1729,8 @@
          if cfg!(any(
              target_os = "windows",

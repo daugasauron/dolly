@@ -1,6 +1,6 @@
 diff -ruN a/Cargo.toml b/Cargo.toml
---- a/Cargo.toml	2026-12-22 13:27:26.429287371 +0900
-+++ b/Cargo.toml	2026-12-22 13:27:26.440287378 +0900
+--- a/Cargo.toml
++++ b/Cargo.toml
 @@ -75,20 +75,6 @@
  [dependencies.parking_lot]
  version = "0.12.1"
@@ -23,8 +23,8 @@ diff -ruN a/Cargo.toml b/Cargo.toml
  version = "1.0.221"
  features = [
 diff -ruN a/src/async_body.rs b/src/async_body.rs
---- a/src/async_body.rs	2026-12-22 13:27:26.430287372 +0900
-+++ b/src/async_body.rs	2026-12-22 13:27:26.440287378 +0900
+--- a/src/async_body.rs
++++ b/src/async_body.rs
 @@ -88,17 +88,6 @@
      }
  }
@@ -44,8 +44,8 @@ diff -ruN a/src/async_body.rs b/src/async_body.rs
      fn from(body: Option<T>) -> Self {
          match body {
 diff -ruN a/src/http_client.rs b/src/http_client.rs
---- a/src/http_client.rs	2026-12-22 13:27:26.430287372 +0900
-+++ b/src/http_client.rs	2026-12-22 13:27:26.440287378 +0900
+--- a/src/http_client.rs
++++ b/src/http_client.rs
 @@ -111,14 +111,6 @@
      fn as_fake(&self) -> &FakeHttpClient {
          panic!("called as_fake on {}", type_name::<Self>())
