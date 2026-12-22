@@ -1,5 +1,6 @@
 // The corp workspace's page over the workspace image of this checkout. Work nobody saved is saved by the
-// page itself, once some minutes have passed and nobody types; a save that fails says why. A turn of the
+// page itself, once some minutes have passed and nobody types; a save that fails says why. Work forgotten
+// stays so: the page saves again once the person has. A turn of the
 // agent's and a message typed meanwhile come through saves made one after another. Then the browser
 // killed outright, in a tab nobody left or saved: started again it opens the page's own last save.
 // Usage: node demos/personas/workspace/test/corp-saves-browser.mjs, in each browser
@@ -10,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, firefox } from "playwright-core";
 import { startBrowserServer } from "../../../../test/browser-server.mjs";
-import { demoTest } from "../../../browser.mjs";
+import { delay, demoTest } from "../../../browser.mjs";
 import { browsers } from "../../../browsers.mjs";
 import { firstFrame, seconds, shell, until } from "../../../landing/test/landing.mjs";
 import { agentReady, ask, clickField, scriptedModel } from "../../../workspace/test/workspace.mjs";
@@ -126,6 +127,37 @@ for (const browser of browsers) await demoTest("the corp workspace's saves", { i
   await page.goto(new URL(`?session=${name}`, page.url()).href);
   await says("the save open", text => text.startsWith("Opened"));
   assert.equal(await work(), "second\n");
+
+  // Forgotten: this version's saves and another's go, and an hour of changes does not bring one back.
+  const databases = () => page.evaluate(async () => (await indexedDB.databases()).filter(({ name }) => name.startsWith("dolly-sessions-v")).length);
+  await page.evaluate(() => new Promise(done => {
+    indexedDB.open("dolly-sessions-v0.0.1").onsuccess = event => { event.target.result.close(); done(); };
+  }));
+  assert.equal(await databases(), 2);
+  page.on("dialog", dialog => dialog.accept());
+  await page.locator("#forget").click();
+  await says("nothing kept", text => text === "Nothing is saved in this browser.");
+  assert.equal(new URL(page.url()).search, "");
+  await changed("third");
+  await pass(60);
+  // Longer than the page's look at whether to save, every half second, and a save after it.
+  await delay(8_000);
+  assert.equal(await databases(), 0);
+  assert.equal(await status(), "Nothing is saved in this browser.");
+  await page.locator("#save").click();
+  await says("the person's save", text => text.startsWith("Saved at"));
+  const [[, own]] = await saves();
+  await changed("fourth");
+  await pass(60);
+  await until("a save by itself again", async () => (await saves())[0][1] > own, 180_000);
+
+  // A save that does not open can be forgotten too.
+  await says("its end", text => text.startsWith("Saved at"));
+  await page.goto(new URL("?session=no-such-save", page.url()).href);
+  await says("that it did not open", text => text.includes("did not open"));
+  await page.locator("#forget").click();
+  await says("nothing kept", text => text === "Nothing is saved in this browser.");
+  assert.equal(await databases(), 0);
 });
 
 for (const browser of browsers) {

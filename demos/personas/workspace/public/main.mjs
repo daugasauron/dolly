@@ -49,6 +49,30 @@ const newest = (await listStoredSessions()).sort((left, right) => right.updatedA
 const recover = query.has("session") ? undefined : query.get("recover") ?? undefined;
 const session = recover ? undefined : query.get("session") ?? (query.has("new") ? undefined : newest ?? localStorage.getItem(kept) ?? undefined);
 const say = text => { status.textContent = text; };
+// A save is the whole filesystem, unencrypted, whatever keys the work put there included, and each version
+// of Dolly keeps its own: this removes them all, one that no longer opens too. The page then saves by
+// itself again only once the person has saved: blocked, which a save that failed sets as well.
+let blocked = false;
+const removed = name => new Promise((done, failed) => {
+  const request = indexedDB.deleteDatabase(name);
+  request.addEventListener("success", done);
+  request.addEventListener("error", () => failed(request.error));
+  request.addEventListener("blocked", () => failed(new Error("another tab is using them; close it first")));
+});
+document.querySelector("#forget").addEventListener("click", async () => {
+  if (!confirm("Delete all work saved in this browser for this site? What is open here stays until you close the tab, and is not saved again unless you press Save.")) return;
+  // A save under way would come after the deletion.
+  if (["capturing", "compressing", "storing"].includes(document.documentElement.dataset.sessionStatus)) return say("Nothing deleted: a save is being made. Try again in a moment.");
+  blocked = true;
+  try {
+    const saves = (await indexedDB.databases()).filter(({ name }) => name.startsWith("dolly-sessions-v"));
+    await Promise.all(saves.map(({ name }) => removed(name)));
+    localStorage.removeItem(kept);
+    history.replaceState(null, "", location.pathname);
+    document.querySelector("#recover").hidden = true;
+    say("Nothing is saved in this browser.");
+  } catch (error) { say(`Not all of it was deleted: ${error.message}.`); }
+});
 // The requests the sandbox may make are the HTTP rows of the recipe, which boot() applies.
 let dolly;
 try {
@@ -62,7 +86,7 @@ try {
 say(session ? `Opened what you saved as ${session}.` : recover
   ? `The files you saved as ${recover} are in the folder recovered-${recover}. Save to keep them here.` : "Not saved yet.");
 // What a save cost, which the times below follow from: until one is made, what the workspace's first takes.
-let last = Date.now(), cost = 2_500, busy = last, blocked = false;
+let last = Date.now(), cost = 2_500, busy = last;
 async function save(name, options) {
   if (!options) say("Saving...");
   const began = performance.now();

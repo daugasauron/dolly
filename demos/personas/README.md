@@ -90,7 +90,9 @@ What its recipe protects, and what it does not:
   log are what stands there; a row for less (`GET` alone, one repository's path) admits less.
 - The agent and what it runs can read and change everything in the tab, the saved session included. Keep no
   secret in the image: the gateway holds the model's key.
-- The page saves what changed by itself every few minutes, in a quiet moment, in this browser alone. `git push` and the download are what leave it.
+- The page saves what changed by itself every few minutes, in a quiet moment, in this browser alone, unencrypted.
+  Forget saved work deletes every save of the site, those of older versions too, and nothing is saved again until
+  the person presses Save. `git push` and the download are what leave the browser.
 
 After a release, `npx dolly-build add NAME` repins a recipe to the packages `npm install` put in
 `node_modules`.
