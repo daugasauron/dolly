@@ -17,7 +17,7 @@ craft_patches = project / "demos/craft/config/patches"
 rust = {crate: project / f"demos/rust/config/patches/{crate}.patch" for crate in ["ring", "rustix"]}
 root = "/tmp/padu-sources"
 parts = Path("build/padu-source-parts")
-key = inputs_key(Path(__file__), config, craft_patches)
+key = inputs_key(Path(__file__), config, craft_patches, project / "demos/padu/platform", project / "demos/gpui")
 if kept(parts, key):
     sys.exit()
 stage = Path("build/padu-sources")
@@ -42,12 +42,19 @@ apply(padu, config / "padu.patch")
 manifest = padu / "Cargo.toml"
 manifest.write_text(re.sub(r'^block = \{ git = .*$', f'block = {{ path = "{root}/block" }}',
                            manifest.read_text(), flags=re.M))
+# GPUI's platform is Dolly's: whitney (demos/gpui), by the adapter to this GPUI's version (platform/), which
+# takes upstream's text system from the crate whose other half is wgpu.
+shutil.copytree(project / "demos/padu/platform", stage / "platform")
+shutil.copytree(project / "demos/gpui/gpui-whitney", stage / "gpui-whitney", ignore=shutil.ignore_patterns("target"))
+manifest.write_text(manifest.read_text() + f'bezel-gpui-platform = {{ path = "{root}/platform" }}\n')
 lock = padu / "Cargo.lock"
 lock.write_text(re.sub(r'\nsource = "git\+[^"\n]+"', "", lock.read_text()))
 
 libc = lock_sdk_libc(lock)
 archives = vendor(lock, stage / "vendor", stage / "archives")
 apply(stage / "vendor" / libc[0], project / "demos/rust" / libc[1])
+text_system, = (stage / "vendor").glob("bezel-gpui-wgpu-*/src/cosmic_text_system.rs")
+shutil.copyfile(text_system, stage / "platform/src/cosmic_text_system.rs")
 # Dolly's target in crates that do not know it: Padu's own patches, else the Craft apps', else the Rust demo's.
 for directory in sorted((stage / "vendor").iterdir()):
     crate, version = re.fullmatch(r"(.+?)-(\d+\.\d+\.\d+.*)", directory.name).groups()
@@ -81,7 +88,8 @@ cargo_config(padu, f"{root}/vendor", (config / "cargo.toml").read_text())
 for name in ["packages", "public-docs", "docs", "resources/screenshots"]:
     shutil.rmtree(padu / name, ignore_errors=True)
 
-mappings = [(padu, f"{root}/padu"), (stage / "block", f"{root}/block"), (stage / "vendor", f"{root}/vendor"),
+mappings = [(padu, f"{root}/padu"), (stage / "block", f"{root}/block"),
+            (stage / "platform", f"{root}/platform"), (stage / "gpui-whitney", f"{root}/gpui-whitney"), (stage / "vendor", f"{root}/vendor"),
             tuple(crate_licences(archives, stage, "/usr/share/licenses/padu/crates"))]
 for directory, _ in mappings:
     for path in directory.rglob("*"):
