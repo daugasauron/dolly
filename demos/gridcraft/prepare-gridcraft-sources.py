@@ -6,7 +6,13 @@ import shutil
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "craft"))
-from craft_sources import craft, stage  # noqa: E402
+from craft_sources import apply, craft, stage  # noqa: E402
 
-stage("gridcraft", lambda gridcraft: shutil.copytree(craft / "zenity", gridcraft / "apps/zenity"),
-      Path(__file__), craft / "zenity")
+
+def adapt(gridcraft):
+    shutil.copytree(craft / "zenity", gridcraft / "apps/zenity")
+    for patch in sorted((Path(__file__).resolve().parent / "config").glob("*.patch")):
+        apply(gridcraft, patch)
+
+
+stage("gridcraft", adapt, Path(__file__), craft / "zenity")
