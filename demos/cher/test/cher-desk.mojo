@@ -389,6 +389,8 @@ def snaps() raises:
     var frame = desk.frame(desk.windows[0])
     assert_equal(frame.width, 500)
     assert_true(frame.x < 500 and frame.x + frame.width > 500 and frame.y <= 300 and frame.y + 24 > 300)
+
+
 def popups() raises:
     # A popup is centred at its size, in CSS pixels: twice as many on a screen of scale 2, and centred
     # again once it has them; on a phone's no wider than the screen.
