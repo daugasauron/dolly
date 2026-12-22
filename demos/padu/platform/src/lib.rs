@@ -3,7 +3,7 @@
 //! this file is its types turned into those.
 
 use gpui::{
-    Action, ActivityGuard, AnyWindowHandle, AtlasKey, AtlasTextureId, AtlasTextureKind, AtlasTile, Background,
+    Action, ActivityGuard, AnyWindowHandle, AtlasKey, AtlasTextureId, AtlasTextureKind, AtlasTile, BackdropBlur, Background,
     BackgroundExecutor, BackgroundTag, BorderStyle, Bounds, Capslock, ClipboardItem, ColorSpace, ContentMask, Corners,
     CursorStyle, DevicePixels, DispatchEventResult, DummyKeyboardMapper, ForegroundExecutor, GpuSpecs, Hsla,
     KeyDownEvent, KeyUpEvent, Keymap, Keystroke, Menu, MenuItem, Modifiers, ModifiersChangedEvent, MouseButton,
@@ -184,18 +184,40 @@ fn fill_of(background: &Background) -> Fill {
     }
 }
 
+/// Frosted glass, without its blur: whitney reads nothing back, so its tint is over what is there.
+fn draw_blur(canvas: &mut Canvas, blur: &BackdropBlur) {
+    canvas.quad(&Quad {
+        rect: rect_of(&blur.bounds),
+        clip: clip_of(&blur.content_mask),
+        fill: Fill::Solid(colour_of(blur.tint.opacity(blur.opacity))),
+        radii: corners_of(&blur.corner_radii),
+        border_widths: [0.0; 4],
+        border: Colour::default(),
+        dashed: false,
+    });
+}
+
 fn draw_scene(canvas: &mut Canvas, atlas: &Atlas, scene: &Scene) {
+    let mut blurs = scene.backdrop_blurs.iter().peekable();
     for batch in scene.batches() {
+        while let Some(blur) = blurs.next_if(|blur| blur.order <= scene.batch_first_order(&batch)) {
+            draw_blur(canvas, blur);
+        }
         match batch {
             PrimitiveBatch::Shadows(range) => {
                 for shadow in &scene.shadows[range] {
+                    let (element, radii) = (rect_of(&shadow.element_bounds), corners_of(&shadow.element_corner_radii));
                     canvas.shadow(&Shadow {
                         rect: rect_of(&shadow.bounds),
                         clip: clip_of(&shadow.content_mask),
                         radii: corners_of(&shadow.corner_radii),
                         blur: shadow.blur_radius.0,
                         colour: colour_of(shadow.color),
-                        kind: ShadowKind::Drop,
+                        kind: match shadow.inset {
+                            1 => ShadowKind::Inset { element, radii },
+                            2 => ShadowKind::Outside { element, radii },
+                            _ => ShadowKind::Drop,
+                        },
                     });
                 }
             }
@@ -267,6 +289,9 @@ fn draw_scene(canvas: &mut Canvas, atlas: &Atlas, scene: &Scene) {
             // macOS's video, and the subpixel text the window says it has not.
             PrimitiveBatch::Surfaces(_) | PrimitiveBatch::SubpixelSprites { .. } => {}
         }
+    }
+    for blur in blurs {
+        draw_blur(canvas, blur);
     }
 }
 
@@ -361,14 +386,14 @@ impl WindowState {
             Event::KeyDown { key, text, modifiers, repeat } => {
                 let keystroke = Keystroke { modifiers: modifiers_of(modifiers), key, key_char: text.clone() };
                 let typed = text.filter(|_| !modifiers.alt);
-                let result = self.input(PlatformInput::KeyDown(KeyDownEvent { keystroke, is_held: repeat }));
+                let result = self.input(PlatformInput::KeyDown(KeyDownEvent { keystroke, is_held: repeat, prefer_character_input: false, layout: None }));
                 if let Some(text) = typed.filter(|_| result.propagate && !result.default_prevented) {
                     self.type_text(&text);
                 }
             }
             Event::KeyUp { key, modifiers } => {
                 let keystroke = Keystroke { modifiers: modifiers_of(modifiers), key, key_char: None };
-                self.input(PlatformInput::KeyUp(KeyUpEvent { keystroke }));
+                self.input(PlatformInput::KeyUp(KeyUpEvent { keystroke, layout: None }));
             }
             Event::Modifiers(modifiers) => {
                 let modifiers = modifiers_of(modifiers);
@@ -809,7 +834,7 @@ impl Platform for WhitneyPlatform {
     fn open_window(&self, handle: AnyWindowHandle, options: WindowParams) -> Result<Box<dyn PlatformWindow>> {
         let title = options.titlebar.and_then(|titlebar| titlebar.title).unwrap_or_default();
         let size = options.bounds.size;
-        let window = Window::open(&title, size.width.0 as i32, size.height.0 as i32)?;
+        let window = Window::open(&title, f32::from(size.width) as i32, f32::from(size.height) as i32)?;
         let state = Rc::new(WindowState {
             handle,
             window: RefCell::new(window),

@@ -54,7 +54,9 @@ libc = lock_sdk_libc(lock)
 archives = vendor(lock, stage / "vendor", stage / "archives")
 apply(stage / "vendor" / libc[0], project / "demos/rust" / libc[1])
 text_system, = (stage / "vendor").glob("bezel-gpui-wgpu-*/src/cosmic_text_system.rs")
-shutil.copyfile(text_system, stage / "platform/src/cosmic_text_system.rs")
+# The font-kit crate would choose a face there; Padu asks for that feature for macOS's sake.
+(stage / "platform/src/cosmic_text_system.rs").write_text(
+    text_system.read_text().replace('feature = "font-kit"', "any()"))
 # Dolly's target in crates that do not know it: Padu's own patches, else the Craft apps', else the Rust demo's.
 for directory in sorted((stage / "vendor").iterdir()):
     crate, version = re.fullmatch(r"(.+?)-(\d+\.\d+\.\d+.*)", directory.name).groups()
@@ -73,6 +75,9 @@ for crate in ["async-channel", "async-lock", "event-listener", "event-listener-s
     for path in [directory / "Cargo.toml", *sorted((directory / "src").rglob("*.rs"))]:
         path.write_text(re.sub(r'(target_os = "linux",\s+)?target_family = "wasm"',
                                lambda match: match[0] if match[1] else 'target_os = "unknown"', path.read_text()))
+# QuickJS's bindings for Dolly's target are x86_64 musl's: the same sizes, which bindgen's assertions check.
+bindings = stage / "vendor/rquickjs-sys-0.13.0/src/bindings"
+shutil.copyfile(bindings / "x86_64-unknown-linux-musl.rs", bindings / "wasm64-unknown-emscripten.rs")
 # Locked for other systems and compiled for none of Dolly's: each keeps its manifest and an empty library.
 elsewhere = re.compile(r"(winapi|windows|webview2|objc2?|core-(foundation|graphics|text|video)|cocoa|metal"
                        r"|wayland|x11|xkb|aws-lc|openssl-src|web-sys|js-sys|jni|ndk|zbus|ashpd|glutin)([-_].*)?")
