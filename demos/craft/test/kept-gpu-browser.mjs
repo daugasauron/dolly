@@ -21,7 +21,8 @@ const apps = [
     url: "https://raw.githubusercontent.com/apache/poi/ecfbf38970c73cc48e33dab65238af509dfbe74a/test-data/slideshow/45545_Comment.pptx",
     sha256: "0295a51f63150e3ee680154d07dab88062ba2306030b790561f85436f3ded7c8",
     edit: page => page.keyboard.press("Control+m"),
-    edited: file => `test "$(unzip -l '${file}' | grep -c 'slides/slide')" -gt "$(unzip -l original | grep -c 'slides/slide')"` },
+    // Of 11 slides and the one Ctrl+M adds.
+    edited: file => `test "$(deckcraft-cli info '${file}' | grep -c '"animations"')" = 12` },
 ];
 
 for (const browser of browsers) for (const { app, image, file, loses, url, sha256, edit, edited } of apps) {
