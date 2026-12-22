@@ -1,0 +1,39 @@
+DOLLY 8
+PACKAGE padu
+REQUIRES HOST runtime@0
+REQUIRES HOST download@0
+REQUIRES HOST html@0
+REQUIRES HOST http@0
+REQUIRES HOST threads@0
+REQUIRES HOST upload@0
+
+# Padu's daemon, compiled by Cargo from the pinned sources, offline.
+FROM /demos/rust/Dollyfile-rust-build b6b4c653446f9f4e79ff0f45e96019ad7cea409c5dc57f1cc7ee9a4dd0849faf
+INSTALL /demos/pi/Dollyfile-pi-dolly a605817db983cd14bf5023e902c3d5489e992b196ee29bbb1dc41d44325be255
+REQUIRES TOOL cargo
+REQUIRES TOOL cat
+REQUIRES TOOL cc
+REQUIRES TOOL cp
+REQUIRES TOOL gzip
+REQUIRES TOOL mkdir
+REQUIRES TOOL mv
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+
+SOURCE /dist/static/padu/sources-00.part cbf86b4925829e00ac0646d2912294d453fde83e2d54332c773c1857a60555dc /tmp/padu-sources-00.part
+SOURCE /dist/static/padu/sources-01.part ddc3cb39408aa401edd851a179e29158eb81da7f2886baecd11c3157cd42f9a2 /tmp/padu-sources-01.part
+SOURCE /dist/static/padu/sources-02.part df6e19dffaacb221d55c5f2724a6d90d1291846744e93495201c13202a7b3a81 /tmp/padu-sources-02.part
+SLOP cat /tmp/padu-sources-00.part /tmp/padu-sources-01.part /tmp/padu-sources-02.part | gzip -dc - | tar -xf - -C /
+SLOP rm /tmp/padu-sources-00.part /tmp/padu-sources-01.part /tmp/padu-sources-02.part
+SLOP CWD /tmp/padu-sources/padu cargo build -j 4 --offline -p padu-daemon --target-dir /tmp/padu-build
+SLOP mkdir -p /usr/share/licenses/padu /usr/share/dolly/builds
+SLOP mv /tmp/padu-build/debug/padu-daemon /tmp/padu-build/debug/padu-provider-test /usr/bin
+SLOP cp /tmp/padu-sources/padu/Cargo.lock /usr/share/dolly/builds/padu.lock
+SLOP CWD /tmp/padu-sources/padu cp LICENSE NOTICE.md /usr/share/licenses/padu
+SLOP rm -rf /tmp/padu-sources /tmp/padu-build
+EXPORTS TOOL padu-daemon
+EXPORTS TOOL padu-provider-test
+FILE /usr/bin/padu-daemon
+FILE /usr/bin/padu-provider-test
+FILE /usr/share/dolly/builds/padu.lock
+FOLDER /usr/share/licenses/padu

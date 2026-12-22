@@ -1,0 +1,23 @@
+--- a/src/tty/unix.rs
++++ b/src/tty/unix.rs
+@@ -240,11 +240,20 @@
+     builder.env_remove("XDG_ACTIVATION_TOKEN");
+     builder.env_remove("DESKTOP_STARTUP_ID");
+ 
++    // Dolly has no fork to run code in: a child leads its own session, the slave as its standard
++    // descriptors is its terminal, and spawn sets its directory and closes the rest.
++    #[cfg(target_os = "emscripten")]
++    if let Some(working_directory) = config.working_directory.as_ref().filter(|path| path.is_dir()) {
++        builder.current_dir(working_directory);
++    }
++
++    #[cfg(not(target_os = "emscripten"))]
+     let working_directory = config
+         .working_directory
+         .as_ref()
+         .and_then(|path| CString::new(path.as_os_str().as_bytes()).ok());
+ 
++    #[cfg(not(target_os = "emscripten"))]
+     unsafe {
+         builder.pre_exec(move || {
+             // Create a new process group.

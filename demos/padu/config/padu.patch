@@ -1,0 +1,506 @@
+diff --git a/apps/desktop/Cargo.toml b/apps/desktop/Cargo.toml
+index 392013e..d7cacde 100644
+--- a/apps/desktop/Cargo.toml
++++ b/apps/desktop/Cargo.toml
+@@ -42,7 +42,6 @@ bezel_mermaid = { package = "bezel-mermaid", version = "0.2.22" }
+ pulldown-cmark = "0.13"
+ regex = "1"
+ rust-i18n = "4"
+-rust-umami = "0.1.1"
+ smol = "2"
+ ropey = "=2.0.0-beta.1"
+ futures-lite = "2"
+@@ -60,6 +59,10 @@ gpui = { package = "bezel-gpui", version = "0.3.21", features = [
+     "test-support",
+ ] }
+ 
++# Dolly's build sends no analytics: the client is not in it.
++[target.'cfg(not(target_os = "emscripten"))'.dependencies]
++rust-umami = "0.1.1"
++
+ [target.'cfg(unix)'.dependencies]
+ libc = "0.2"
+ 
+diff --git a/apps/desktop/src/analytics.rs b/apps/desktop/src/analytics.rs
+index 0d80e93..b622a96 100644
+--- a/apps/desktop/src/analytics.rs
++++ b/apps/desktop/src/analytics.rs
+@@ -12,6 +12,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
+ use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
+ use std::time::Duration;
+ 
++#[cfg(not(target_os = "emscripten"))]
+ use rust_umami::{Client, Context};
+ use serde_json::{Value, json};
+ use uuid::Uuid;
+@@ -240,7 +241,7 @@ impl Event {
+ }
+ 
+ fn analytics_available() -> bool {
+-    !cfg!(debug_assertions)
++    !cfg!(any(debug_assertions, target_os = "emscripten"))
+         && !env_flag("PADU_DISABLE_ANALYTICS")
+         && ENDPOINT.is_some_and(|value| !value.trim().is_empty())
+         && WEBSITE_ID.is_some_and(|value| !value.trim().is_empty())
+@@ -255,6 +256,10 @@ fn env_flag(name: &str) -> bool {
+     })
+ }
+ 
++#[cfg(target_os = "emscripten")]
++fn run(_: Receiver<Event>, _: &'static str, _: Uuid, _: Arc<AtomicBool>) {}
++
++#[cfg(not(target_os = "emscripten"))]
+ fn run(
+     receiver: Receiver<Event>,
+     language: &'static str,
+diff --git a/crates/padu-client/Cargo.toml b/crates/padu-client/Cargo.toml
+index 3a06e6c..301d5f3 100644
+--- a/crates/padu-client/Cargo.toml
++++ b/crates/padu-client/Cargo.toml
+@@ -20,14 +20,14 @@ serde = { version = "1.0", features = ["derive"] }
+ serde_json = "1.0"
+ smol = "2"
+ thiserror = "2"
+-tungstenite = { version = "0.30", default-features = false, features = [
+-    "handshake",
+-    "rustls-tls-native-roots",
+-] }
++tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+ url = "2"
+ uuid = { version = "1.18", features = ["v4", "serde"] }
+ which = "7"
+ padu-protocol = { path = "../padu-protocol" }
+ 
++[target.'cfg(not(target_os = "emscripten"))'.dependencies]
++tungstenite = { version = "0.30", default-features = false, features = ["rustls-tls-native-roots"] }
++
+ [target.'cfg(unix)'.dependencies]
+ libc = "0.2"
+diff --git a/crates/padu-client/src/client.rs b/crates/padu-client/src/client.rs
+index 5f3e936..2c6445f 100644
+--- a/crates/padu-client/src/client.rs
++++ b/crates/padu-client/src/client.rs
+@@ -1,6 +1,5 @@
+ use std::collections::{HashMap, VecDeque};
+ use std::io;
+-use std::net::TcpStream;
+ use std::sync::Arc;
+ use std::sync::atomic::{AtomicBool, Ordering};
+ use std::time::Duration;
+@@ -8,6 +7,7 @@ use std::time::Duration;
+ use anyhow::{Context as _, anyhow, bail};
+ use crossbeam_channel::{Receiver, Sender, bounded, unbounded};
+ use parking_lot::Mutex;
++use padu_protocol::net::TcpStream;
+ use tungstenite::protocol::WebSocketConfig;
+ use tungstenite::stream::MaybeTlsStream;
+ use tungstenite::{Message, WebSocket};
+@@ -79,9 +79,26 @@ impl DaemonClient {
+         let config = WebSocketConfig::default()
+             .max_message_size(Some(MAX_WIRE_MESSAGE_BYTES))
+             .max_frame_size(Some(MAX_WIRE_MESSAGE_BYTES));
++        #[cfg(not(target_os = "emscripten"))]
+         let (mut socket, _) =
+             tungstenite::client::connect_with_config(url.as_str(), Some(config), 3)
+                 .context("could not connect to Padu daemon")?;
++        // Dolly: the daemon's local stream socket (padu_protocol::net); a remote one has no route.
++        #[cfg(target_os = "emscripten")]
++        let mut socket = {
++            let address = url
++                .strip_prefix("ws://")
++                .and_then(|rest| rest.strip_suffix("/v1"))
++                .context("Dolly has no network sockets: only this session's daemon is reachable")?;
++            let stream = TcpStream::connect(address).context("could not connect to Padu daemon")?;
++            tungstenite::client::client_with_config(
++                url.as_str(),
++                MaybeTlsStream::Plain(stream),
++                Some(config),
++            )
++            .map_err(|error| anyhow!("could not connect to Padu daemon: {error}"))?
++            .0
++        };
+         set_client_read_timeout(&mut socket, Some(Duration::from_secs(5)))?;
+         write_json(
+             &mut socket,
+@@ -445,6 +462,7 @@ fn set_client_read_timeout(
+ ) -> io::Result<()> {
+     match socket.get_mut() {
+         MaybeTlsStream::Plain(stream) => stream.set_read_timeout(timeout),
++        #[cfg(not(target_os = "emscripten"))]
+         MaybeTlsStream::Rustls(stream) => stream.sock.set_read_timeout(timeout),
+         #[allow(unreachable_patterns)]
+         _ => Ok(()),
+diff --git a/crates/padu-client/src/command_env.rs b/crates/padu-client/src/command_env.rs
+index cf37faf..fc68ee1 100644
+--- a/crates/padu-client/src/command_env.rs
++++ b/crates/padu-client/src/command_env.rs
+@@ -176,7 +176,12 @@ pub fn default_terminal_shell_args(shell: &Path) -> Vec<String> {
+     #[cfg(not(windows))]
+     {
+         let _ = shell;
+-        vec!["-l".to_owned()]
++        // Dolly's Slop has no login mode.
++        if cfg!(target_os = "emscripten") {
++            Vec::new()
++        } else {
++            vec!["-l".to_owned()]
++        }
+     }
+     #[cfg(windows)]
+     {
+diff --git a/crates/padu-core/Cargo.toml b/crates/padu-core/Cargo.toml
+index fd3a6b2..abd5824 100644
+--- a/crates/padu-core/Cargo.toml
++++ b/crates/padu-core/Cargo.toml
+@@ -17,7 +17,7 @@ dirs = "7.0"
+ ignore = "0.4"
+ nucleo-matcher = "0.3"
+ parking_lot = "0.12"
+-reqwest = { version = "0.13", default-features = false, features = ["blocking", "rustls", "system-proxy"] }
++reqwest = { version = "0.13", default-features = false, features = ["blocking"] }
+ rust-i18n = "4"
+ rusqlite = { version = "0.40", features = ["bundled"] }
+ serde = { version = "1.0", features = ["derive"] }
+@@ -38,6 +38,9 @@ uuid = { version = "1.18", features = ["v4", "serde"] }
+ zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+ padu-protocol = { path = "../padu-protocol" }
+ 
++[target.'cfg(not(target_os = "emscripten"))'.dependencies]
++reqwest = { version = "0.13", default-features = false, features = ["rustls", "system-proxy"] }
++
+ [target.'cfg(unix)'.dependencies]
+ libc = "0.2"
+ 
+diff --git a/crates/padu-core/src/claude_metadata.rs b/crates/padu-core/src/claude_metadata.rs
+index 3053dea..fba7c71 100644
+--- a/crates/padu-core/src/claude_metadata.rs
++++ b/crates/padu-core/src/claude_metadata.rs
+@@ -110,6 +110,7 @@ fn isolate_process_group(command: &mut Command) {
+     #[cfg(unix)]
+     {
+         use std::os::unix::process::CommandExt as _;
++        #[cfg(not(target_os = "emscripten"))]
+         command.process_group(0);
+     }
+     #[cfg(not(unix))]
+diff --git a/crates/padu-core/src/command_env.rs b/crates/padu-core/src/command_env.rs
+index 0f5f027..caa5d79 100644
+--- a/crates/padu-core/src/command_env.rs
++++ b/crates/padu-core/src/command_env.rs
+@@ -391,7 +391,7 @@ pub fn executable_search_path() -> Option<std::ffi::OsString> {
+ /// Resolve the user's interactive login-shell environment and cache it for
+ /// provider discovery and every later child process. This starts a shell and
+ /// must therefore only be called from a background thread.
+-#[cfg(unix)]
++#[cfg(all(unix, not(target_os = "emscripten")))]
+ pub fn refresh_from_default_shell() -> bool {
+     let Some(environment) = resolve_default_shell_environment(LOGIN_SHELL_ENV_TIMEOUT) else {
+         return false;
+@@ -422,8 +422,8 @@ pub fn refresh_from_default_shell() -> bool {
+     true
+ }
+ 
+-/// Targets with neither probe keep the inherited environment.
+-#[cfg(not(any(unix, windows)))]
++/// Targets with neither probe keep the inherited environment: Dolly's Slop has no login files.
++#[cfg(any(target_os = "emscripten", not(any(unix, windows))))]
+ pub fn refresh_from_default_shell() -> bool {
+     true
+ }
+@@ -773,7 +773,12 @@ pub fn default_terminal_shell_args(shell: &Path) -> Vec<String> {
+     #[cfg(not(windows))]
+     {
+         let _ = shell;
+-        vec!["-l".to_owned()]
++        // Dolly's Slop has no login mode.
++        if cfg!(target_os = "emscripten") {
++            Vec::new()
++        } else {
++            vec!["-l".to_owned()]
++        }
+     }
+     #[cfg(windows)]
+     {
+@@ -848,7 +853,7 @@ fn capture_shell_environment(
+         .stdin(Stdio::null())
+         .stdout(Stdio::null())
+         .stderr(Stdio::null());
+-    #[cfg(unix)]
++    #[cfg(all(unix, not(target_os = "emscripten")))]
+     command.process_group(0);
+ 
+     let mut child = spawn(&mut command).ok()?;
+diff --git a/crates/padu-core/src/deepseek_session.rs b/crates/padu-core/src/deepseek_session.rs
+index 8fc7832..884798b 100644
+--- a/crates/padu-core/src/deepseek_session.rs
++++ b/crates/padu-core/src/deepseek_session.rs
+@@ -422,7 +422,7 @@ impl DeepSeekServer {
+         if let Some(dsh_home) = dsh_home {
+             command.env("DSH_HOME", dsh_home);
+         }
+-        #[cfg(unix)]
++        #[cfg(all(unix, not(target_os = "emscripten")))]
+         command.process_group(0);
+ 
+         let mut child = crate::command_env::spawn(&mut command)
+diff --git a/crates/padu-core/src/git_commit.rs b/crates/padu-core/src/git_commit.rs
+index de4bee6..8b2c6db 100644
+--- a/crates/padu-core/src/git_commit.rs
++++ b/crates/padu-core/src/git_commit.rs
+@@ -595,6 +595,7 @@ fn run_capture(command: &mut Command, timeout: Duration) -> anyhow::Result<Captu
+         use std::os::unix::process::CommandExt as _;
+         // Agent CLIs can start helpers. Give the invocation its own group so
+         // a timeout does not leave those descendants running in the workspace.
++        #[cfg(not(target_os = "emscripten"))]
+         command.process_group(0);
+     }
+     let command = command
+diff --git a/crates/padu-core/src/persistence.rs b/crates/padu-core/src/persistence.rs
+index c960236..8362f80 100644
+--- a/crates/padu-core/src/persistence.rs
++++ b/crates/padu-core/src/persistence.rs
+@@ -1365,8 +1365,15 @@ impl StateStore {
+             fs::create_dir_all(parent)?;
+         }
+         let connection = Connection::open(&self.path).map_err(to_io_error)?;
++        // Dolly's mmap copies, so WAL's shared index cannot join processes: a rollback journal,
++        // whose locks do, serves there.
++        #[cfg(target_os = "emscripten")]
++        connection
++            .execute_batch("PRAGMA journal_mode = DELETE; PRAGMA synchronous = OFF;")
++            .map_err(to_io_error)?;
+         // WAL keeps a streaming save from blocking on readers, and NORMAL
+         // sync is the right durability trade for per-second UI state.
++        #[cfg(not(target_os = "emscripten"))]
+         connection
+             .execute_batch("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;")
+             .map_err(to_io_error)?;
+diff --git a/crates/padu-core/src/server.rs b/crates/padu-core/src/server.rs
+index cb581c7..e4c3e3f 100644
+--- a/crates/padu-core/src/server.rs
++++ b/crates/padu-core/src/server.rs
+@@ -1,12 +1,12 @@
+ use std::collections::{HashMap, HashSet, VecDeque};
+ use std::io;
+-use std::net::{TcpListener, TcpStream};
+ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+ use std::sync::{Arc, Weak};
+ use std::time::Duration;
+ 
+ use anyhow::{Context as _, bail};
+ use crossbeam_channel::{Receiver, Sender, unbounded};
++use padu_protocol::net::{TcpListener, TcpStream};
+ use parking_lot::Mutex;
+ use subtle::ConstantTimeEq as _;
+ use tungstenite::handshake::server::{
+diff --git a/crates/padu-core/src/slash_command_catalog.rs b/crates/padu-core/src/slash_command_catalog.rs
+index c0c8249..eee10f2 100644
+--- a/crates/padu-core/src/slash_command_catalog.rs
++++ b/crates/padu-core/src/slash_command_catalog.rs
+@@ -542,6 +542,7 @@ fn isolate_process_group(command: &mut Command) {
+     #[cfg(unix)]
+     {
+         use std::os::unix::process::CommandExt as _;
++        #[cfg(not(target_os = "emscripten"))]
+         command.process_group(0);
+     }
+     #[cfg(not(unix))]
+diff --git a/crates/padu-daemon/src/main.rs b/crates/padu-daemon/src/main.rs
+index a937804..8761848 100644
+--- a/crates/padu-daemon/src/main.rs
++++ b/crates/padu-daemon/src/main.rs
+@@ -1,10 +1,11 @@
+ use std::io::Write as _;
+-use std::net::{SocketAddr, TcpListener};
++use std::net::SocketAddr;
+ use std::sync::Arc;
+ use std::sync::atomic::{AtomicBool, Ordering};
+ use std::time::{Duration, Instant};
+ 
+ use anyhow::{Context as _, anyhow, bail};
++use padu_protocol::net::TcpListener;
+ use padu_protocol::{DAEMON_TOKEN_ENV, DaemonReady, PROTOCOL_VERSION};
+ 
+ fn main() -> anyhow::Result<()> {
+diff --git a/crates/padu-protocol/Cargo.toml b/crates/padu-protocol/Cargo.toml
+index 8dccb0f..3148be7 100644
+--- a/crates/padu-protocol/Cargo.toml
++++ b/crates/padu-protocol/Cargo.toml
+@@ -17,6 +17,9 @@ similar = "3"
+ ts-rs = { version = "12.0.1", features = ["chrono-impl", "serde-json-impl", "uuid-impl"] }
+ uuid = { version = "1.18", features = ["v4", "serde"] }
+ 
++[target.'cfg(target_os = "emscripten")'.dependencies]
++libc = "0.2"
++
+ [target.'cfg(target_os = "macos")'.dependencies]
+ objc2-foundation = { version = "0.3", default-features = false, features = [
+     "std",
+diff --git a/crates/padu-protocol/src/lib.rs b/crates/padu-protocol/src/lib.rs
+index 6c115a6..066e981 100644
+--- a/crates/padu-protocol/src/lib.rs
++++ b/crates/padu-protocol/src/lib.rs
+@@ -42,6 +42,7 @@ pub mod identity;
+ pub mod kanban;
+ pub mod model;
+ pub mod model_catalog;
++pub mod net;
+ pub mod notes;
+ pub use notes::EmbeddedNote;
+ pub mod persistence;
+diff --git a/crates/padu-protocol/src/net.rs b/crates/padu-protocol/src/net.rs
+new file mode 100644
+index 0000000..22f3580
+--- /dev/null
++++ b/crates/padu-protocol/src/net.rs
+@@ -0,0 +1,150 @@
++//! The daemon's loopback transport. Dolly has no network family: there 127.0.0.1:PORT is the
++//! local stream socket /tmp/padu-PORT.sock, which only the processes of this session reach.
++
++#[cfg(not(target_os = "emscripten"))]
++pub use std::net::{TcpListener, TcpStream};
++
++#[cfg(target_os = "emscripten")]
++pub use local::{TcpListener, TcpStream};
++
++#[cfg(target_os = "emscripten")]
++mod local {
++    use std::io::{self, Read, Write};
++    use std::net::{Ipv4Addr, SocketAddr};
++    use std::os::fd::AsRawFd as _;
++    use std::os::unix::net::{UnixListener, UnixStream};
++    use std::path::PathBuf;
++    use std::sync::atomic::{AtomicI32, Ordering};
++    use std::time::Duration;
++
++    const FIRST_EPHEMERAL_PORT: u16 = 49152;
++
++    fn loopback(address: &str) -> io::Result<SocketAddr> {
++        let address: SocketAddr = address
++            .parse()
++            .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?;
++        if address.ip() != Ipv4Addr::LOCALHOST {
++            return Err(io::Error::new(
++                io::ErrorKind::Unsupported,
++                "Dolly has no network sockets: the daemon is reached on 127.0.0.1 only",
++            ));
++        }
++        Ok(address)
++    }
++
++    fn socket_path(port: u16) -> PathBuf {
++        PathBuf::from(format!("/tmp/padu-{port}.sock"))
++    }
++
++    #[derive(Debug)]
++    pub struct TcpListener {
++        socket: UnixListener,
++        address: SocketAddr,
++    }
++
++    impl TcpListener {
++        pub fn bind(address: &str) -> io::Result<Self> {
++            let mut address = loopback(address)?;
++            if address.port() != 0 {
++                return Self::bind_port(address);
++            }
++            for port in FIRST_EPHEMERAL_PORT..=u16::MAX {
++                address.set_port(port);
++                match Self::bind_port(address) {
++                    Err(error) if error.kind() == io::ErrorKind::AddrInUse => {}
++                    result => return result,
++                }
++            }
++            Err(io::ErrorKind::AddrInUse.into())
++        }
++
++        fn bind_port(address: SocketAddr) -> io::Result<Self> {
++            let path = socket_path(address.port());
++            // A daemon that was killed leaves its socket's file, which nothing answers.
++            if UnixStream::connect(&path)
++                .is_err_and(|error| error.kind() == io::ErrorKind::ConnectionRefused)
++            {
++                std::fs::remove_file(&path)?;
++            }
++            let socket = UnixListener::bind(&path)?;
++            Ok(Self { socket, address })
++        }
++
++        pub fn local_addr(&self) -> io::Result<SocketAddr> {
++            Ok(self.address)
++        }
++
++        pub fn set_nonblocking(&self, nonblocking: bool) -> io::Result<()> {
++            self.socket.set_nonblocking(nonblocking)
++        }
++
++        pub fn accept(&self) -> io::Result<(TcpStream, SocketAddr)> {
++            let (socket, _) = self.socket.accept()?;
++            Ok((TcpStream::new(socket), self.address))
++        }
++    }
++
++    impl Drop for TcpListener {
++        fn drop(&mut self) {
++            let _ = std::fs::remove_file(socket_path(self.address.port()));
++        }
++    }
++
++    #[derive(Debug)]
++    pub struct TcpStream {
++        socket: UnixStream,
++        /// As poll() takes it: milliseconds, or -1 for none.
++        read_timeout: AtomicI32,
++    }
++
++    impl TcpStream {
++        fn new(socket: UnixStream) -> Self {
++            Self { socket, read_timeout: AtomicI32::new(-1) }
++        }
++
++        pub fn connect(address: &str) -> io::Result<Self> {
++            let address = loopback(address)?;
++            UnixStream::connect(socket_path(address.port())).map(Self::new)
++        }
++
++        pub fn set_nonblocking(&self, nonblocking: bool) -> io::Result<()> {
++            self.socket.set_nonblocking(nonblocking)
++        }
++
++        /// Dolly's sockets have no SO_RCVTIMEO: a read waits in poll() first.
++        pub fn set_read_timeout(&self, timeout: Option<Duration>) -> io::Result<()> {
++            let milliseconds = timeout.map_or(-1, |timeout| timeout.as_millis() as i32);
++            self.read_timeout.store(milliseconds, Ordering::Relaxed);
++            Ok(())
++        }
++    }
++
++    impl Read for TcpStream {
++        fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
++            let timeout = self.read_timeout.load(Ordering::Relaxed);
++            if timeout >= 0 {
++                let mut descriptor = libc::pollfd {
++                    fd: self.socket.as_raw_fd(),
++                    events: libc::POLLIN,
++                    revents: 0,
++                };
++                match unsafe { libc::poll(&mut descriptor, 1, timeout) } {
++                    0 => return Err(io::ErrorKind::WouldBlock.into()),
++                    -1 => return Err(io::Error::last_os_error()),
++                    _ => {}
++                }
++            }
++            self.socket.read(buffer)
++        }
++    }
++
++    impl Write for TcpStream {
++        fn write(&mut self, buffer: &[u8]) -> io::Result<usize> {
++            self.socket.write(buffer)
++        }
++
++        fn flush(&mut self) -> io::Result<()> {
++            self.socket.flush()
++        }
++    }
++}

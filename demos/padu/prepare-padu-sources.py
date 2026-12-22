@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Prepare Padu's pinned sources for an offline Cargo build; all compilation happens in Dolly."""
+import gzip
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "rust"))
+from rust_sources import cargo_config, crate_licences, download, inputs_key, keep, kept, lock_sdk_libc, project, vendor  # noqa: E402
+
+config = project / "demos/padu/config"
+craft_patches = project / "demos/craft/config/patches"
+rust = {crate: project / f"demos/rust/config/patches/{crate}.patch" for crate in ["ring", "rustix"]}
+root = "/tmp/padu-sources"
+parts = Path("build/padu-source-parts")
+key = inputs_key(Path(__file__), config, craft_patches)
+if kept(parts, key):
+    sys.exit()
+stage = Path("build/padu-sources")
+shutil.rmtree(stage, ignore_errors=True)
+stage.mkdir(parents=True)
+pins = json.loads((config / "sources.json").read_text())
+
+
+def apply(directory, patch):
+    subprocess.run(["patch", "--batch", "--fuzz=0", "-p1", "-d", str(directory),
+                    "-i", str(patch.resolve())], check=True)
+
+
+for name, pin in pins.items():
+    with tarfile.open(download(pin["url"], pin["sha256"])) as archive:
+        archive.extractall(stage / "unpack", filter="data")
+    unpacked, = (stage / "unpack").iterdir()
+    unpacked.rename(stage / name)
+padu = stage / "padu"
+apply(padu, config / "padu.patch")
+# macOS's `block`, which the workspace patches from Git, by its path: Cargo fetches nothing.
+manifest = padu / "Cargo.toml"
+manifest.write_text(re.sub(r'^block = \{ git = .*$', f'block = {{ path = "{root}/block" }}',
+                           manifest.read_text(), flags=re.M))
+lock = padu / "Cargo.lock"
+lock.write_text(re.sub(r'\nsource = "git\+[^"\n]+"', "", lock.read_text()))
+
+libc = lock_sdk_libc(lock)
+archives = vendor(lock, stage / "vendor", stage / "archives")
+apply(stage / "vendor" / libc[0], project / "demos/rust" / libc[1])
+# Dolly's target in crates that do not know it: Padu's own patches, else the Craft apps', else the Rust demo's.
+for directory in sorted((stage / "vendor").iterdir()):
+    crate, version = re.fullmatch(r"(.+?)-(\d+\.\d+\.\d+.*)", directory.name).groups()
+    for patch in [config / f"patches/{crate}-{version}.patch", config / f"patches/{crate}.patch",
+                  craft_patches / f"{crate}-{version}.patch", craft_patches / f"{crate}.patch",
+                  rust.get(crate)]:
+        if patch is not None and patch.exists():
+            apply(directory, patch)
+            break
+# Crates that take every WebAssembly target for a web page, without threads or a system: the page's is
+# target_os "unknown", and Dolly's has both.
+for crate in ["async-channel", "async-lock", "event-listener", "event-listener-strategy", "bezel-browser",
+              "bezel-gpui", "bezel-theme", "bezel-ui", "bezel-zed-http-client", "bezel-zed-scheduler",
+              "bezel-zed-ztracing"]:
+    directory, = (stage / "vendor").glob(f"{crate}-[0-9]*")
+    for path in [directory / "Cargo.toml", *sorted((directory / "src").rglob("*.rs"))]:
+        path.write_text(re.sub(r'(target_os = "linux",\s+)?target_family = "wasm"',
+                               lambda match: match[0] if match[1] else 'target_os = "unknown"', path.read_text()))
+# Locked for other systems and compiled for none of Dolly's: each keeps its manifest and an empty library.
+elsewhere = re.compile(r"(winapi|windows|webview2|objc2?|core-(foundation|graphics|text|video)|cocoa|metal"
+                       r"|wayland|x11|xkb|aws-lc|openssl-src|web-sys|js-sys|jni|ndk|zbus|ashpd|glutin)([-_].*)?")
+for directory in (stage / "vendor").iterdir():
+    if elsewhere.fullmatch(re.sub(r"-\d+\.\d+\.\d+.*", "", directory.name)):
+        for path in directory.iterdir():
+            if path.name not in {"Cargo.toml", ".cargo-checksum.json"}:
+                shutil.rmtree(path) if path.is_dir() else path.unlink()
+        (directory / "src").mkdir()
+        (directory / "src/lib.rs").touch()
+cargo_config(padu, f"{root}/vendor", (config / "cargo.toml").read_text())
+# Upstream's web client, its screenshots and its site: no part of the desktop app.
+for name in ["packages", "public-docs", "docs", "resources/screenshots"]:
+    shutil.rmtree(padu / name, ignore_errors=True)
+
+mappings = [(padu, f"{root}/padu"), (stage / "block", f"{root}/block"), (stage / "vendor", f"{root}/vendor"),
+            tuple(crate_licences(archives, stage, "/usr/share/licenses/padu/crates"))]
+for directory, _ in mappings:
+    for path in directory.rglob("*"):
+        if path.is_symlink():
+            target = path.resolve()
+            if not target.is_relative_to(stage.resolve()) or not target.is_file():
+                raise ValueError(f"unsupported source link: {path}")
+            data = target.read_bytes()
+            path.unlink()
+            path.write_bytes(data)
+archive = Path("build/padu-sources.tar")
+subprocess.run(["node", "scripts/build-source-tar.mjs", str(archive), "--exclude-suffix=.snap",
+                *[str(value) for mapping in mappings for value in mapping]], check=True)
+compressed = archive.with_suffix(".tar.gz")
+with archive.open("rb") as source, compressed.open("wb") as file:
+    with gzip.GzipFile(filename="", mode="wb", fileobj=file, mtime=0) as output:
+        shutil.copyfileobj(source, output)
+shutil.rmtree(parts, ignore_errors=True)
+parts.mkdir()
+with compressed.open("rb") as source:
+    number = 0
+    while data := source.read(40 * 1024 * 1024):
+        (parts / f"sources-{number:02d}.part").write_bytes(data)
+        number += 1
+print(f"Padu sources: {number} parts, {compressed.stat().st_size} bytes")
+archive.unlink()
+compressed.unlink()
+keep(parts, key)
