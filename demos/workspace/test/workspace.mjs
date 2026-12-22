@@ -1,0 +1,74 @@
+// What the workspace's tests share: a scripted model on an origin of its own, the workspace opened
+// against it as a company's recipe would have it (its model, its HTTP rows), and what cher shows.
+import { createServer } from "node:http";
+import { composed } from "../../../test/browser.mjs";
+import { shell, until } from "../../landing/test/landing.mjs";
+
+const textOf = ({ content }) => typeof content === "string" ? content : (content ?? []).map(part => part.text ?? "").join("");
+export const cors = (request, origin) => ({ "access-control-allow-origin": origin, vary: "origin", "access-control-allow-methods": "GET, POST",
+  "access-control-allow-headers": request.headers["access-control-request-headers"] ?? "" });
+
+// An OpenAI-compatible endpoint. SCRIPTS: { says, calls, answer }: for the user's message that holds
+// `says`, its calls one a turn ([tool, input], or a function of the results so far giving one), then
+// the answer. turns holds each request: the system prompt, the tools' names and the results' texts
+// and count of pictures.
+export async function scriptedModel(scripts) {
+  const model = { origin: "", pageOrigin: "*", turns: [], scripts };
+  const server = createServer(async (request, response) => {
+    if (request.method === "OPTIONS") return response.writeHead(204, cors(request, model.pageOrigin)).end();
+    const chunks = [];
+    for await (const chunk of request) chunks.push(chunk);
+    const { messages, tools = [] } = JSON.parse(Buffer.concat(chunks).toString());
+    const said = script => messages.findLastIndex(message => message.role === "user" && textOf(message).includes(script.says));
+    const script = model.scripts.filter(script => said(script) >= 0).sort((left, right) => said(right) - said(left))[0];
+    const since = script ? messages.slice(said(script)) : [];
+    const results = since.filter(({ role }) => role === "tool").map(textOf);
+    model.turns.push({ system: textOf(messages[0]), tools: tools.map(tool => tool.function.name), results, authorization: request.headers.authorization,
+      images: messages.flatMap(({ content }) => Array.isArray(content) ? content : []).filter(part => part.type === "image_url").map(part => part.image_url.url) });
+    const step = script?.calls?.[since.filter(({ role, tool_calls }) => role === "assistant" && tool_calls).length];
+    const call = typeof step === "function" ? step(results) : step;
+    const chunk = (delta, finish_reason = null) => `data: ${JSON.stringify({ id: `chatcmpl-${model.turns.length}`, object: "chat.completion.chunk",
+      created: 0, model: "scripted", choices: [{ index: 0, delta, finish_reason }] })}\n\n`;
+    response.writeHead(200, { ...cors(request, model.pageOrigin), "content-type": "text/event-stream; charset=utf-8" }).end((call
+      ? chunk({ role: "assistant", tool_calls: [{ index: 0, id: `call_${model.turns.length}`, type: "function",
+        function: { name: call[0], arguments: JSON.stringify(call[1]) } }] }) + chunk({}, "tool_calls")
+      : chunk({ role: "assistant", content: script?.answer ?? "No script for that." }) + chunk({}, "stop")) + "data: [DONE]\n\n");
+  });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  model.origin = `http://127.0.0.1:${server.address().port}`;
+  model.close = () => server.close();
+  return model;
+}
+
+// open() options for the workspace with MODEL, more HTTP rows and files; console@0 gives the test a
+// shell of its own (landing.mjs's shell).
+export const workspaceWith = (model, { http = [], files = {}, setup } = {}) => composed(["console"], [], { base: "workspace",
+  http: [`HTTP POST ${model.origin}/v1/chat/completions authorization`, ...http], setup, entry: "/bin/foreground /usr/bin/cher workspace",
+  files: {
+    "/home/dolly/.pi/agent/models.json": JSON.stringify({ providers: { company: { baseUrl: `${model.origin}/v1`, api: "openai-completions",
+      apiKey: "scripted", models: [{ id: "scripted", name: "Scripted", reasoning: false, input: ["text", "image"], contextWindow: 200_000,
+        maxTokens: 4_096, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } }] } } }),
+    "/home/dolly/.pi/agent/settings.json": JSON.stringify({ enableInstallTelemetry: false, images: { autoResize: false }, shellPath: "/bin/slop",
+      theme: "dolly", tuiMode: "regular", defaultProvider: "company", defaultModel: "scripted" }),
+    ...files,
+  } });
+
+// cher's windows as `cherctl list` prints them, by name.
+export async function windows(page) {
+  const { output } = await shell(page, "cherctl list");
+  return output.trim().split("\n").filter(Boolean).map(line => {
+    const [id, workspace, flags, x, y, width, height, ...name] = line.split(" ");
+    return { id, workspace: Number(workspace), flags: flags.split(","), x: Number(x), y: Number(y), width: Number(width), height: Number(height), name: name.join(" ") };
+  });
+}
+export const windowNamed = (page, name, timeout = 120_000) =>
+  until(`${name}'s window`, async () => (await windows(page)).find(window => window.name === name), timeout);
+
+// The person's message typed and sent, and the model's last answer waited for: the results it got.
+export async function ask(page, model, message, timeout = 300_000) {
+  const script = model.scripts.find(({ says }) => message.includes(says)), turns = model.turns.length;
+  await page.keyboard.type(message, { delay: 5 });
+  await page.keyboard.press("Enter");
+  await until(`the answer to "${message}"`, () => model.turns.length >= turns + (script.calls?.length ?? 0) + 1, timeout);
+  return model.turns.at(-1).results;
+}
