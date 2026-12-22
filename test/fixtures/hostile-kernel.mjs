@@ -250,8 +250,8 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
   // buffer's end, a draw into the surface with its capture, mapping and READs inside and past
   // the mapping, a texture at the largest a mesh texture may be and one past it, 1024 samplers in
   // one batch, releases of handles released or never made; WAIT, SHOW, INFO, LIMITS; then CLOSE,
-  // or the scope cancelled as a process's exit cancels it. A refused request is answered at
-  // once; one of a fifth of the steps goes with a stale scope or a repeated sequence instead.
+  // or the scope cancelled as a process's exit cancels it, or left open. A refused request is
+  // answered at once; one of a fifth of the steps goes with a stale scope or a repeated sequence instead.
   let gpu = null, gpuScope = 0x40000000;
   const gpuRecord = (op, size, fill = () => {}) => {
     const bytes = new Uint8Array(size), view = new DataView(bytes.buffer);
@@ -328,7 +328,7 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
     () => { const body = new Uint8Array(8); body[0] = 1; return gpu.offscreen ? [9, body] : [6]; },
     () => [8],
     () => [3],
-    () => random() < 0.5 ? [5] : ["cancel"],
+    () => pick([[5], ["cancel"], ["leave"]]),
   ];
   const gpuSlot = () => {
     const mailbox = Number(exports.dolly_gpu_mailbox_address?.() ?? 0), base = mailbox + ((gpu.scope - 1) % 8) * (64 + 262144);
@@ -349,7 +349,8 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
       gpu.waiting = 0;
     }
     if (gpu.step >= gpuSteps.length) { gpu = null; return; }
-    const [op, body = []] = gpuSteps[gpu.step++]();
+    const [op, body = new Uint8Array()] = gpuSteps[gpu.step++]();
+    if (op === "leave") { gpu = null; return; }
     if (op === "cancel") { env.dolly_gpu_dispatch(0n, BigInt(gpu.scope)); gpu = null; return; }
     const content = Array.isArray(body) ? (() => {
       const records = new Uint8Array(8 + body.reduce((sum, record) => sum + record.length, 0));
