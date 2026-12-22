@@ -1,10 +1,9 @@
 // The workspace on a phone, by finger: a message written as a phone's keyboard writes it, sent with Send;
 // the program the agent opens has the screen, and the bar's tabs go to the conversation and back.
 // Usage: node demos/workspace/test/phone-browser.mjs [chromium|firefox ...]; WORKSPACE_SHOTS=DIR keeps pictures
-import assert from "node:assert/strict";
 import { browserTest, phone, phoneContext } from "../../../test/browser.mjs";
 import { firstFrame, frameBox, share, until } from "../../landing/test/landing.mjs";
-import { agentReady, noteGone, scriptedModel, windowNamed, windows, workspaceWith } from "./workspace.mjs";
+import { agentReady, noteGone, scriptedModel, windowNamed, windows, windowsWhen, workspaceWith } from "./workspace.mjs";
 
 const model = await scriptedModel([{ says: "show my files", answer: "Your files are open.", calls: [["open_program", { name: "adele" }]] }]);
 await browserTest("the workspace on a phone", { image: "workspace", timeout: 240_000 }, async ({ name, server, open }) => {
@@ -36,9 +35,14 @@ await browserTest("the workspace on a phone", { image: "workspace", timeout: 240
     await shot("written");
     await noteGone(page);
     await fingers.tap(send);
+    const opened = await windowNamed(page, "adele"), since = Date.now();
+    await windowsWhen(page, "adele focused, the size of the agent's window", open => {
+      const [program, agent] = ["adele", "Agent"].map(name => open.find(window => window.name === name));
+      return ["focused", "full"].every(flag => program?.flags.includes(flag)) && program.width === agent?.width && program.height === agent.height;
+    });
+    console.log(`${name}: adele, first ${opened.width}x${opened.height}, had the screen after ${Date.now() - since} ms`);
     await until("the agent's answer", () => model.turns.length >= before + 2, 120_000);
-    const program = await windowNamed(page, "adele"), agent = await windowNamed(page, "Agent"), { box } = await corner(0, 0);
-    assert.ok(program.flags.includes("focused") && program.width === agent.width && program.height === agent.height, JSON.stringify(program));
+    const { box } = await corner(0, 0);
     await shot("program");
     const focused = async () => (await windows(page)).find(window => window.flags.includes("focused"))?.name;
     for (const [tab, x] of [["Agent", 24], ["adele", 80]]) {

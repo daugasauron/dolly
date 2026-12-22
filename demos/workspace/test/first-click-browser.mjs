@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { demoTest } from "../../browser.mjs";
 import { browsers } from "../../browsers.mjs";
 import { firstFrame, frameBox, share, shell, until } from "../../landing/test/landing.mjs";
-import { agentReady, noteGone, scriptedModel, windowNamed, windows, workspaceWith } from "./workspace.mjs";
+import { agentReady, noteGone, scriptedModel, windows, windowsWhen, workspaceWith } from "./workspace.mjs";
 
 for (const browser of browsers) await demoTest("the workspace's first click without WebGPU", { image: "workspace", timeout: 300_000, browser }, async ({ server, open }) => {
   const model = await scriptedModel([{ says: "Put these numbers in a spreadsheet", answer: "Your total is 87.", calls: [
@@ -23,9 +23,10 @@ for (const browser of browsers) await demoTest("the workspace's first click with
     browserPage = page;
     await firstFrame(page);
     await agentReady(page);
-await noteGone(page);
-    const { x, y, width, height } = await windowNamed(page, "Agent"), box = await frameBox(page);
-    assert.deepEqual([width, height, box.scale], [1200, 750, 1]);
+    await noteGone(page);
+    const [{ x, y, width, height }] = await windowsWhen(page, "the agent's window 1200x750", ([agent]) => agent?.width === 1200 && agent.height === 750);
+    const box = await frameBox(page);
+    assert.equal(box.scale, 1);
     // Pi GPUI's own places in a window of this size: the second example, and Send's button, 28 pixels high.
     const send = [box.x + x + width - 77, box.y + y + height - 35];
     await page.mouse.click(box.x + x + 736, box.y + y + 388);

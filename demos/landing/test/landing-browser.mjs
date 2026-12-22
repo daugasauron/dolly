@@ -42,7 +42,8 @@ for (const device of ["desktop", "phone"]) {
     }, 300_000).catch(error => { throw new Error(`${error.message}: its tile ${JSON.stringify(python)}`); });
     measured["Python fetched and opened (s)"] = seconds(Date.now() - asked);
     measured["Python fetched (MiB)"] = mebibytes(fetched(server).all - before);
-    if (narrow) assert.match((await shell(page, "cat /tmp/cher/state")).output, /^shown 3$/m);
+    // The tile says open once the program starts, before its window is there.
+    if (narrow) await until("Python's workspace shown", async () => /^shown 3$/m.test((await shell(page, "cat /tmp/cher/state")).output));
     asked = Date.now();
     await delay(500);
     await page.keyboard.type("open('/tmp/landing/answer', 'w').write(str(6 * 7))\n", { delay: 10 });
