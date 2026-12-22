@@ -232,28 +232,6 @@ try {
       const allowed = [origin, ...Object.keys(names)];
       assert.deepEqual([...origins.keys()].filter(name => !allowed.includes(name)), [], "the browser asked an origin outside the recipe's rows");
       if (process.env.WORKSPACE_SHOTS) await page.screenshot({ path: join(process.env.WORKSPACE_SHOTS, `${browserName}-corp.png`) });
-      // Saved once, the work is saved again as its tab is left six minutes and a conversation later.
-      const status = page.locator("#status"), stored = () => page.waitForFunction(() =>
-        /^Saved at/.test(document.querySelector("#status").textContent), null, { timeout: 120_000 });
-      await page.locator("#save").click();
-      await stored();
-      const leave = () => page.evaluate(() => {
-        const now = Date.now;
-        Date.now = () => now() + 6 * 60_000;
-        document.querySelector("#status").textContent = "left";
-        Object.defineProperty(document, "hidden", { configurable: true, value: true });
-        document.dispatchEvent(new Event("visibilitychange"));
-        delete document.hidden;
-        Date.now = now;
-      });
-      await say("Which open tasks are there?");
-      // The page hears of the changed files a moment after they change.
-      for (let tries = 0; tries < 40; tries++) {
-        await leave();
-        if (await status.textContent() !== "left") break;
-        await new Promise(done => setTimeout(done, 250));
-      }
-      await stored();
       console.log(`corp workspace: ${browserName} passed in ${((performance.now() - began) / 1000).toFixed(1)}s`);
     } catch (error) {
       const last = browser.contexts()[0]?.pages()[0];

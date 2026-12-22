@@ -187,7 +187,7 @@ export function mountSessionSave({ mount, keyboard, showStatus, site }, transpor
         : error instanceof Error ? error.message : String(error);
       showStatus(`Save failed: ${saveError}`, true);
       update(`Save failed: ${saveError}`);
-      throw error;
+      throw Object.assign(new Error(saveError, { cause: error }), { name: error?.name });
     }).finally(() => {
       saving = null;
       controller = null;
