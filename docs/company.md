@@ -124,6 +124,18 @@ npm install --save-exact @daugasauron/dolly-build
 npx dolly-build init acme-workspace workspace-session python
 ```
 
+The assistant can open programs beside itself: a web browser, a spreadsheet, a word
+processor, a PDF reader. They are packages of the project at `dolly-build`'s
+version; the site offers them and a session fetches one when a task needs it:
+
+```sh
+V=$(node -p 'require("@daugasauron/dolly-build/package.json").version')
+npm install --save-exact @daugasauron/dolly-package-ladybird-whitney@$V \
+  @daugasauron/dolly-package-gridcraft@$V @daugasauron/dolly-package-wordcraft@$V \
+  @daugasauron/dolly-package-evince@$V @daugasauron/dolly-package-xorg-server@$V \
+  @daugasauron/dolly-package-xdotool@$V
+```
+
 The files below, from the appendix, replace some of what `init` wrote. Take
 them out with this (`GUIDE` is the path of `guide.md`, `NAME` the project's name, `COMPANY` the company's):
 
@@ -180,6 +192,7 @@ model ask for each path you name and for `https://example.com/`. It passes when
 the paths were answered, the other was refused, and the browser asked nobody
 but the gateway. `node check.mjs --browser firefox /wiki/index.md` does it in Firefox,
 once `npx playwright-core install firefox` has fetched it. Look at `check.png`: the assistant's window, with the answer.
+("No GPU" in its corner is this browser without a window; people's browsers have one.)
 
 ## 5. Connect the model
 
@@ -332,19 +345,10 @@ step 1, and says what was wrong with the results.
   when the page opens. Anyone who can open the page can read them.
 - Colours are the five `vars` of `public/theme.json`, for the page, the
   terminal and the assistant.
-- Programs the assistant can open when a task needs them, installed in the
-  project at `dolly-build`'s version and in no `INSTALL` row (the site offers them):
-
-  ```sh
-  V=$(node -p 'require("@daugasauron/dolly-build/package.json").version')
-  npm install --save-exact @daugasauron/dolly-package-gridcraft@$V \
-    @daugasauron/dolly-package-wordcraft@$V @daugasauron/dolly-package-evince@$V \
-    @daugasauron/dolly-package-xorg-server@$V @daugasauron/dolly-package-xdotool@$V
-  ```
-
-  These are a spreadsheet, a word processor and a PDF reader, with what the
-  reader needs. Python's libraries are packages too: `npx dolly-build add NAME
-  numpy pandas openpyxl` puts them in the image.
+- Programs: the assistant opens those of step 3 when a task needs one. `npm uninstall`
+  one to leave it out; `npx dolly-build init` with a wrong package name lists all
+  there are. Python's libraries are packages too: `npx dolly-build add NAME numpy
+  pandas openpyxl` puts them in the image.
 
 What to tell the assistant about files, in `AGENTS.md`, if they are its work:
 
@@ -979,7 +983,11 @@ def main():
         config["stand-in"] = option[1]
     if not os.path.exists(os.path.join(config["site"], "index.html")):
         sys.exit(f"gateway: no site in {config['site']}: build it first")
-    server = ThreadingHTTPServer((host, config["port"]), Gateway)
+    try:
+        server = ThreadingHTTPServer((host, config["port"]), Gateway)
+    except OSError as error:
+        sys.exit(f"gateway: port {config['port']}: {error.strerror}. Another gateway may be running; another port goes in "
+                 "gateway.json and the recipe's HTTP rows")
     print(f"{config['address']}/", flush=True)
     server.serve_forever()
 
@@ -1039,7 +1047,7 @@ const wrong = [];
 try {
   await new Promise((done, failed) => {
     gateway.stdout.once("data", done);
-    gateway.once("exit", () => failed(new Error("the gateway did not start: is another one running?")));
+    gateway.once("exit", () => failed(new Error("the gateway did not start")));
   });
   browser = values.browser === "firefox" ? await firefox.launch()
     : await chromium.launch({ channel: "chrome" }).catch(() => chromium.launch());
