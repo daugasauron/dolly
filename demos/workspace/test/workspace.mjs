@@ -83,12 +83,14 @@ export async function clickField(page) {
 }
 
 // The text at the end of the agent's conversation, as a person copies it: each line above the message
-// field dragged over, from the lowest up, Ctrl+C, and Dolly's clipboard read; the lines from top to bottom.
+// field dragged over, from the lowest up, Ctrl+C, and Dolly's clipboard read; the lines from top to
+// bottom, without what of a line's first letter the drag leaves out.
 export async function agentText(page, lines = 10) {
   const { x, y, width, height } = await windowNamed(page, "Agent"), box = await frameBox(page);
   const point = (left, top) => [box.x + (x + left) * box.scale, box.y + (y + top) * box.scale];
-  // The conversation is a column in the window's middle, 820 pixels at most; the field below it takes 130.
-  const left = Math.max(24, (width - 820) / 2 + 24), right = width - left, said = [];
+  // The conversation is a column of 820 pixels at most in the middle of what the list of projects, 272
+  // on a wide window, leaves; the field below it takes 130.
+  const list = width > 900 ? 272 : 0, left = list + Math.max(28, (width - list - 820) / 2) + 4, right = width - 40, said = [];
   for (let line = 0; line < lines; line++) {
     const top = height - 140 - line * 20;
     if (top < 80) break;

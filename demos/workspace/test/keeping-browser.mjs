@@ -11,12 +11,20 @@ import { firstFrame, shell, until } from "../../landing/test/landing.mjs";
 import { agentReady, agentText, ask, scriptedModel, windowNamed, workspaceWith } from "./workspace.mjs";
 
 const settled = page => page.waitForFunction(() => ["ready", "failed"].includes(document.documentElement.dataset.dollyStatus), null, { timeout: 180_000 });
+// The agent's conversation ends with, or no longer has, the text; what it says and shows where not.
+const says = (page, what, holds) => {
+  let text = "";
+  return until(what, async () => holds(text = await agentText(page))).catch(async error => {
+    if (process.env.WORKSPACE_SHOTS) await page.screenshot({ path: `${process.env.WORKSPACE_SHOTS}/failed.png` });
+    throw new Error(`${error.message}; the agent's window says:\n${text}`);
+  });
+};
 const saveState = page => page.evaluate(() => document.documentElement.dataset.sessionStatus);
 
 for (const browser of browsers) await demoTest("the workspace kept and opened again", { image: "workspace", webgpu: true, timeout: 900_000, browser }, async ({ server, open }) => {
   const model = await scriptedModel([
-    { says: "weather", answer: "CONTROLANSWER: I cannot see the weather from here." },
-    { says: "release plan", answer: "PLANANSWER: the plan has three steps.", calls: [
+    { says: "weather", answer: "Well: CONTROLANSWER: I cannot see the weather from here." },
+    { says: "release plan", answer: "Well: PLANANSWER: the plan has three steps.", calls: [
       ["write", { path: "/workspace/plan.md", content: "# Plan\n\n1. Price\n2. Test\n3. Release\n" }]] },
   ]);
   model.pageOrigin = server.origin;
@@ -34,11 +42,11 @@ for (const browser of browsers) await demoTest("the workspace kept and opened ag
   await firstFrame(page);
   await agentReady(page);
   await ask(page, model, "What is the weather?");
-  await until("the control's answer", async () => (await agentText(page)).includes("CONTROLANSWER"));
+  await says(page, "the control's answer", text => text.includes("CONTROLANSWER"));
   await page.keyboard.press("Control+n");
-  await until("a new conversation", async () => !(await agentText(page)).includes("CONTROLANSWER"));
+  await says(page, "a new conversation", text => !text.includes("CONTROLANSWER"));
   await ask(page, model, "Write the release plan");
-  await until("the plan's answer", async () => (await agentText(page)).includes("PLANANSWER"));
+  await says(page, "the plan's answer", text => text.includes("PLANANSWER"));
 
   await page.keyboard.press("Control+Shift+S");
   await page.locator("#session-name").fill(name);
@@ -61,10 +69,7 @@ for (const browser of browsers) await demoTest("the workspace kept and opened ag
     return tab;
   };
   const first = await restore();
-  let text = "";
-  await until("the last answer on the restored screen", async () => (text = await agentText(first)).includes("PLANANSWER"))
-    .catch(error => { throw new Error(`${error.message}; the agent's window says:\n${text}`); });
-  assert.ok(!text.includes("CONTROLANSWER"), text);
+  await says(first, "the last answer on the restored screen", text => text.includes("PLANANSWER") && !text.includes("CONTROLANSWER"));
   assert.match((await shell(first, "cat /workspace/plan.md")).output, /3\. Release/);
   assert.deepEqual(attempts, [], "the restored session asked the model");
 
@@ -83,6 +88,6 @@ for (const browser of browsers) await demoTest("the workspace kept and opened ag
   await Promise.all([first.close(), second.close()]);
   const third = await restore();
   assert.equal((await shell(third, "cat /workspace/tab")).output, "first\n");
-  await until("the third's agent", async () => (await agentText(third)).includes("PLANANSWER"));
+  await says(third, "the third's agent", text => text.includes("PLANANSWER"));
   assert.deepEqual(attempts, []);
 });
