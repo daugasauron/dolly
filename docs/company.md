@@ -88,8 +88,9 @@ What they give is seldom what you need; work it out from it:
   `corp`, project `ORD`.
 - "Bedrock" is not an address. Write them a note to send to whoever runs it: *"I need
   to use Claude on Amazon Bedrock from one small server of ours. Please send me the
-  region, the exact model ID, and either a role for that server or a Bedrock API
-  key that may call this model and nothing else."* For another cloud, the same with
+  region, the ID of the model's inference profile, and either a role for that server or a
+  Bedrock API key that may call this model and nothing else."* Ask the person whether
+  the provider may keep prompts for 30 days (step 5, Opus 5.6). For another cloud, the same with
   the address, the model's (or deployment's) name and a key.
 - They will ask what it costs and who sees the data. Dolly is free software and
   asks nobody but the gateway, which asks the company's own model and services;
@@ -207,9 +208,8 @@ gateway, which sends them on with a key from `keys.env` or one a command prints.
 | Backend | `to` in `gateway.json` | Key | Protocol |
 | --- | --- | --- | --- |
 | A company LLM gateway (LiteLLM and others), vLLM, Ollama | its address up to `v1/` | `"bearer": "$LLM_KEY"` | chat completions |
-| Amazon Bedrock, Claude | `https://bedrock-mantle.REGION.api.aws/anthropic/` | `"bearer": "$LLM_KEY"` | messages |
-| Amazon Bedrock, either, with a role and no key | as above and below | `"aws": ["bedrock-mantle", "REGION"]`; for `bedrock-runtime` `"aws": ["bedrock", "REGION"]` | as the address |
-| Amazon Bedrock, others | `https://bedrock-runtime.REGION.amazonaws.com/openai/` | `"bearer": "$LLM_KEY"` | chat completions |
+| Amazon Bedrock, Claude ([AWS](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-messages-api.html), [Anthropic](https://platform.claude.com/docs/en/build-with-claude/claude-on-amazon-bedrock-legacy)) | `https://bedrock-runtime.REGION.amazonaws.com/anthropic/` | with a role `"aws": ["bedrock", "REGION"]`, with a Bedrock API key `"header": ["x-api-key", "$LLM_KEY"]` | messages |
+| Amazon Bedrock, others | `https://bedrock-runtime.REGION.amazonaws.com/openai/` | with a role as above, with a key `"bearer": "$LLM_KEY"` | chat completions |
 | Azure OpenAI; the model's `id` is the deployment's name | `https://RESOURCE.openai.azure.com/openai/` | `"header": ["api-key", "$LLM_KEY"]` | chat completions |
 | Claude in Microsoft Foundry | `https://RESOURCE.services.ai.azure.com/anthropic/` | `"header": ["x-api-key", "$LLM_KEY"]` | messages |
 | Gemini on Vertex AI | `https://aiplatform.googleapis.com/v1/projects/PROJECT/locations/global/endpoints/openapi/`, with `allow` `POST chat/completions` | `"bearer_command": ["gcloud", "auth", "print-access-token"]` | chat completions |
@@ -221,7 +221,19 @@ below is the test.
 
 - **Bedrock**: `"aws"` signs each request with the machine's own role, which it asks of
   `aws configure export-credentials` (AWS CLI 2). It is what AWS prefers, and
-  nothing goes in `keys.env`. A Bedrock API key as `"bearer"` works too.
+  nothing goes in `keys.env`. The role needs `bedrock:InvokeModel` and
+  `bedrock:InvokeModelWithResponseStream`.
+- **A Claude model's `id` on Bedrock** begins with where it may run; most regions refuse
+  it without. `global.` works from every commercial region and may run in any of them:
+  `global.anthropic.claude-opus-5-6`, `global.anthropic.claude-opus-5-5`. To stay in the
+  EU: `eu.anthropic.claude-opus-5-5`; Opus 5.6 has no `eu.`. The ones your region has:
+  `aws bedrock list-inference-profiles --region REGION`.
+- **Opus 5.6 is refused until the company agrees that what is asked and answered is kept
+  for up to 30 days and may be read by a reviewer**: on Bedrock by AWS (`aws bedrock
+  put-account-data-retention --mode aws_review --region REGION`), on Vertex AI by turning
+  on data sharing, which gives Anthropic access. That is the company's decision, not
+  yours; without it take Opus 5.5, which does not ask for it, or have the provider
+  approve the account for zero retention.
 - **Claude on Vertex AI** takes another request than Anthropic's; the gateway writes it
   for an address that ends in `/publishers/anthropic/models/`. For data that stays in
   the EU: `https://aiplatform.eu.rep.googleapis.com/` and `locations/eu`.
@@ -260,8 +272,8 @@ the `model` field. An LLM gateway that takes further models in others (LiteLLM's
    ```
 
    It asks each model of `public/models.json` for one word, by the way the sandbox
-   will take, and prints "answers", or what the backend said: a 401 is the key, a 403
-   its rights, a 404 the address or the model's name, a 400 what it says.
+   will take, and prints "answers", or the address it asked and the backend's own words: a
+   401 is the key, a 403 its rights, a 404 the address or the model's name, a 400 what it says.
 4. Build, start the gateway, and let the person ask the assistant something:
 
    ```sh
@@ -519,6 +531,8 @@ address, saving and coming back. The model and the services were stand-ins.
 | 401 or 403 without it | the service: its key |
 | 404 from the model | `v1` twice or missing: `baseUrl`, `to` |
 | `could not read Username` from Git | the Git server refuses the gateway's key |
+| "on-demand throughput isn't supported" from Bedrock | the model's `id` lacks `global.` or another beginning (step 5) |
+| a refusal over data retention (Bedrock) or "requires data sharing" (Vertex AI) | the company has not agreed to what Opus 5.6 asks (step 5): Opus 5.5 |
 | Long conversations end in an error | `contextWindow` in `public/models.json` is larger than the model's |
 | An answer that comes late and all at once | a front that collects it |
 | `No such file or directory: 'aws'` | the machine lacks AWS CLI 2, which `"aws"` asks for the role |
@@ -930,18 +944,28 @@ def ask(method, path, body, headers):
         return error
 
 
+def words(text):
+    """What a service says of its refusal: the message in its JSON, or all of it."""
+    try:
+        said = json.loads(text)
+        return said.get("message") or said.get("Message") or said["error"]["message"]
+    except (ValueError, LookupError, TypeError, AttributeError):
+        return text
+
+
 def check():
     """Asks each model of public/models.json for a word, by the way the sandbox takes; how many did not answer."""
     failed = 0
     for path, model, messages in config["models"]:
         body = {"model": model, "stream": True, "messages": [{"role": "user", "content": "Say yes."}], **({"max_tokens": 16} if messages else {})}
+        address = next((service["to"] for service in config["services"] if path.startswith(service["at"])), "no service")
         try:
             with ask("POST", path, json.dumps(body).encode(), content(path)) as answer:
                 text = answer.read(4000).decode(errors="replace")
-                good = answer.status == 200 and "data:" in text
-                said = "answers" if good else f"{answer.status} {answer.headers.get('Location', '')} {text}"
+                good = answer.status == 200 and "data:" in text and not re.search(r'^event: error|^data: *\{"error"', text, re.M)
+                said = "answers" if good else f"{address} refuses: {answer.status} {answer.headers.get('Location', '')} {words(text)}"
         except FAILURES as error:
-            good, said = False, f"cannot be asked: {error}"
+            good, said = False, f"{address} cannot be asked: {error}"
         failed += not good
         print(f"{model} at {path}: {said}")
     return failed

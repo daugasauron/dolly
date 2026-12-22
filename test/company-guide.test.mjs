@@ -23,6 +23,7 @@ const read = file => readFile(join(project, file), "utf8");
 // The service: what it was asked, and with which key.
 const asked = [];
 let signed; // the last request's headers
+let refusal; // the status and text of its answer, when it refuses
 let secondHalf; // of a streamed answer, when the second half may be sent
 const service = createServer((incoming, response) => {
   const chunks = [];
@@ -33,6 +34,7 @@ const service = createServer((incoming, response) => {
     if (incoming.url === "/wiki/broken") return response.writeHead(200, { "content-length": "100" }).write("half", () => response.destroy());
     if (incoming.url === "/wiki/cut") return response.writeHead(200).write("half", () => response.destroy());
     if (incoming.url === "/wiki/none") return response.writeHead(204).end();
+    if (refusal) return response.writeHead(refusal[0]).end(refusal[1]);
     if (secondHalf) return claude(response);
     response.writeHead(200, { "content-type": "text/plain", "set-cookie": "secret=1" }).end("data: answered");
   });
@@ -72,7 +74,7 @@ async function gateway(changes = {}) {
   for (const entry of configuration.services) entry.to = `${to}${entry.at}`;
   configuration.services.push({ at: "/azure/", to: `${to}/azure/`, header: ["api-key", "$LLM_KEY"], allow: ["POST x"] },
     { at: "/token/", to: `${to}/token/`, bearer_command: ["echo", "printed"], allow: ["GET x"] },
-    { at: "/aws/", to: `${to}/aws/`, aws: ["bedrock-mantle", "eu-west-1"], allow: ["POST v1/messages"] },
+    { at: "/aws/", to: `${to}/aws/`, aws: ["bedrock", "eu-west-1"], allow: ["POST v1/messages"] },
     { at: "/vertex/", to: `${to}/v1/projects/p/locations/eu/publishers/anthropic/models/`, bearer_command: ["echo", "printed"], allow: ["POST v1/messages"] },
     { at: "/teams/", to: "$HOOK", allow: ["POST "] });
   await writeFile(join(project, "test.json"), JSON.stringify({ ...configuration, address, port, ...changes }));
@@ -198,18 +200,22 @@ test("an answer that breaks off does not look whole", async () => {
 });
 
 test("a request to Bedrock is signed with the machine's role, as AWS signs it", async () => {
-  const body = '{"model":"m"}', message = ask => ask("POST", "/aws/v1/messages?beta=true", { "content-type": "application/json" }, body);
+  const body = '{"model":"global.anthropic.claude-haiku-4-5-20251001-v1:0"}', message = ask => ask("POST", "/aws/v1/messages?beta=true", { "content-type": "application/json" }, body);
   assert.equal((await message(await gateway())).status, 200);
   assert.equal(signed["x-amz-security-token"], role.SessionToken);
   assert.match(signed.authorization, /SignedHeaders=content-type;host;x-amz-date;x-amz-security-token,/);
   // For one moment and these credentials, what AWS's own library gives (botocore 1.45.6, SigV4Auth).
+  // The second path is one with a model's id in it, whose colon AWS wants escaped in what is signed.
   const { stdout } = await promisify(execFile)("python3", ["-c", `import gateway, time
 now = time.gmtime(1798000000)
 gateway.time.gmtime = lambda *_: now
-print(gateway.aws_signature("POST", "https://bedrock-mantle.eu-west-1.api.aws/anthropic/v1/messages", b'${body}', "application/json", "bedrock-mantle", "eu-west-1")["Authorization"])`],
+for path in "anthropic/v1/messages", "model/global.anthropic.claude-haiku-4-5-20251001-v1:0/invoke":
+    print(gateway.aws_signature("POST", "https://bedrock-runtime.eu-west-1.amazonaws.com/" + path,
+        b'{"model":"global.anthropic.claude-haiku-4-5-20251001-v1:0"}', "application/json", "bedrock", "eu-west-1")["Authorization"])`],
   { cwd: project, env });
-  assert.equal(stdout, "AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE/20261223/eu-west-1/bedrock-mantle/aws4_request, " +
-    "SignedHeaders=content-type;host;x-amz-date;x-amz-security-token, Signature=5f79081e125322010b92b936edba6501f162ac058e58db2ba08bae3e356a2857\n");
+  assert.deepEqual(stdout.trim().split("\n"), ["420c8a155a01132b5bccdaad00c4e725f57bea9da5e725581b6d2be77405be3a", "bfa522c6b20999ad78323f8ae306dcae614f7e7980094fce301afe9e70d06687"]
+    .map(signature => "AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE/20261223/eu-west-1/bedrock/aws4_request, " +
+      `SignedHeaders=content-type;host;x-amz-date;x-amz-security-token, Signature=${signature}`));
 });
 
 test("Pi's Claude client reaches Bedrock and Vertex AI, and reads the answer while it is written", async () => {
@@ -244,6 +250,13 @@ test("the gateway answers other machines only behind a sign-on, and --try says w
   assert.equal((await run("--try", "GET", "/llm/a")).stderr, "gateway: GET /llm/a is not among what this workspace may do\n");
   assert.equal((await run("--check")).stdout, "company-model at /llm/v1/chat/completions: answers\n");
   assert.equal(JSON.parse(asked.at(-1).body).model, "company-model");
+  // Refusals in the shapes of Anthropic's protocol and of AWS's own, and an error in a stream begun well.
+  for (const [status, text, says] of [[400, '{"type":"error","error":{"type":"invalid_request_error","message":"on-demand throughput isn\'t supported"}}', "400  on-demand throughput isn't supported"],
+    [403, '{"message":"no access to the model"}', "403  no access to the model"], [404, "<html>", "404  <html>"], [200, 'event: error\ndata: {"type":"error"}\n\n', "200  event: error"]]) {
+    refusal = [status, text];
+    assert.ok((await run("--check")).stdout.includes(`/llm/ refuses: ${says}`), text);
+  }
+  refusal = undefined;
   await writeFile(join(project, "keys.env"), "WIKI_TOKEN=\n");
   assert.match((await run("--check")).stdout, /cannot be asked: .*LLM_KEY is empty/);
   assert.match((await run("--try", "GET", "/wiki/a")).stderr, /^gateway: WIKI_TOKEN is empty in keys.env\n$/);
