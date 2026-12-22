@@ -427,3 +427,13 @@ Its suites: 172 passed, one failure, perimeter-browser: the test boots every mod
 with the landing) needs a page that lists links. Fixed in 5f637e8d8 (fix/perimeter-href; the
 hostile guest now attacks href@0 too; 10 of 10 in both browsers). Restarted from seed on it, images
 reused: units final-round2 and final-chain2. https://rc.local:9443 serves the 21g candidate until then.
+
+12:12 (22 Dec): READY TO PUBLISH. The final round passed on ca6ac9516 (suites 173 passed, gpu 50 passed)
+and is in main. The candidate, release d633db86, has the landing as its front page: packaging added
+the domain's pages only in the later showcase step, which would then have been refused; fixed on main
+(41f76b4ad), the same commit packaged again. The checklist's steps passed on it; its last, every
+version booting from the deployment, first counted the landing's late request against v0.1.10, a race
+in the checker (fixed, a60b5c15c), and passes in Chrome and Firefox. 19,377 files. The interview,
+built from the candidate's npm packages, passes in both. Served at https://rc.local:9443.
+The owner publishes: work/rc0111/publish.sh (git, npm, site, check, archive); notes in
+work/rc0111/NOTES.md. Not tried on a real iPhone yet.
