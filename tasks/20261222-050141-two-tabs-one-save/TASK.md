@@ -16,3 +16,5 @@ in both browsers, a test in test/, and nothing is written before the answer.
 
 22 December: fixed on fix/two-tabs-save (b21435a70, Codex's patch): the test fails on the old page and passes in
 Chrome and Firefox here. Closed when the round with it passes; Codex runs it 10 times.
+
+Codex: session-save-browser.mjs 10 of 10 in Chromium and Firefox on b21435a70's bytes.
