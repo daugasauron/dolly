@@ -39,7 +39,6 @@ pub struct Record {
 
 const _: () = assert!(size_of::<Record>() == 128);
 
-#[link(name = "whitney")]
 extern "C" {
     pub fn whitney_open(title: *const c_char, width: i32, height: i32) -> *mut Handle;
     pub fn whitney_close(window: *mut Handle);

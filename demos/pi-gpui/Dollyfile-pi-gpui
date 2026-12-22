@@ -1,0 +1,70 @@
+DOLLY 8
+PACKAGE pi-gpui
+REQUIRES HOST runtime@0
+REQUIRES HOST gpu@0
+REQUIRES HOST aretha@0
+REQUIRES HOST threads@0
+REQUIRES HOST http@0
+REQUIRES HOST download@0
+REQUIRES HOST html@0
+REQUIRES HOST upload@0
+
+# Pi GPUI, a native window for the Pi coding agent (bytesbay/pi-gpui), compiled by Cargo from its
+# pinned sources, offline, on GPUI's platform for whitney (demos/gpui): a window of /dev/win under
+# whatever manager runs, no X, Wayland or wgpu. It runs the installed `pi --mode rpc` over pipes.
+FROM /demos/rust/Dollyfile-rust-build b6b4c653446f9f4e79ff0f45e96019ad7cea409c5dc57f1cc7ee9a4dd0849faf
+USE /demos/whitney/Dollyfile-whitney 436d3a9bef1a7fde1c3d81a295f70ecbf078c207227f3b48232b47e0ec2e1d1f
+USE /demos/mojo/Dollyfile-max 6a7a4b2b7af166d761646c1e4026c5331ca0f552fabbdb77844cae33ab87fc44
+USE /Dollyfile-libdolly-aretha c852697937c314d81fcaba07a0772854b971dedd49be270c88a8593da994834a
+INSTALL /demos/pi/Dollyfile-pi-dolly a605817db983cd14bf5023e902c3d5489e992b196ee29bbb1dc41d44325be255
+INSTALL /demos/whitney/Dollyfile-whitney-fonts 99c4fd8fcd26e75b7a7cb2106e2564e64cff1528a33217a7f7ee59b59ca60cf8
+INSTALL /Dollyfile-git 8ec72ba5487c2f3a54fba67eb3cf5bd3942aa41f01f8298811d0829c027dc683
+REQUIRES LIB whitney
+REQUIRES LIB mojo-rt
+REQUIRES LIB mojo-gpu
+REQUIRES TOOL cargo
+REQUIRES TOOL cat
+REQUIRES TOOL cp
+REQUIRES TOOL gzip
+REQUIRES TOOL mkdir
+REQUIRES TOOL mv
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+
+SOURCE /dist/static/pi-gpui/sources-00.part 0000000000000000000000000000000000000000000000000000000000000000 /tmp/pi-gpui-00.part
+SOURCE /dist/static/pi-gpui/sources-01.part 0000000000000000000000000000000000000000000000000000000000000000 /tmp/pi-gpui-01.part
+SLOP cat /tmp/pi-gpui-00.part /tmp/pi-gpui-01.part | gzip -dc - | tar -xf - -C /
+SLOP rm /tmp/pi-gpui-00.part /tmp/pi-gpui-01.part
+SLOP CWD /tmp/pi-gpui-sources/pi-gpui cargo build -j 2 --offline --target-dir /tmp/pi-gpui-build
+SLOP mkdir -p /usr/share/licenses/pi-gpui /usr/share/dolly/builds /usr/share/applications /usr/share/icons/hicolor/scalable/apps
+SLOP mv /tmp/pi-gpui-build/debug/pi-gpui /usr/bin
+SLOP cp /tmp/pi-gpui-sources/pi-gpui/Cargo.lock /usr/share/dolly/builds/pi-gpui.lock
+SLOP CWD /tmp/pi-gpui-sources/pi-gpui cp LICENSE /usr/share/licenses/pi-gpui/LICENSE && cp assets/fonts/OFL.txt /usr/share/licenses/pi-gpui/JetBrainsMono-OFL.txt
+SLOP cp /tmp/pi-gpui-sources/pi-gpui/resources/AppIcon.svg /usr/share/icons/hicolor/scalable/apps/pi-gpui.svg
+SLOP rm -rf /tmp/pi-gpui-sources /tmp/pi-gpui-build
+SLOP pi-gpui --version
+EXPORTS TOOL pi-gpui
+FILE /usr/bin/pi-gpui
+SOURCE /dist/static/pi-gpui/settings.json 0000000000000000000000000000000000000000000000000000000000000000 /home/dolly/.config/pi-gpui/settings.json
+SOURCE /dist/static/pi-gpui/theme.json 0000000000000000000000000000000000000000000000000000000000000000 /home/dolly/.config/pi-gpui/themes/dolly.json
+FILE /home/dolly/.config/pi-gpui/settings.json
+FILE /home/dolly/.config/pi-gpui/themes/dolly.json
+FILE /usr/share/man/cat1/pi-gpui.1
+    pi-gpui: Pi GPUI, a window for the Pi coding agent, under whatever window manager runs.
+    
+      pi-gpui [FOLDER]     opens the folder as a project, with a new session in it
+    
+    It runs the installed pi, whose accounts, models and sessions it shares. Settings are in
+    ~/.config/pi-gpui/settings.json (Ctrl+,). Dolly has no trash, file dialog, link handler or
+    updates for it: a deleted session is refused, and a project is opened by naming its folder.
+FILE /usr/share/applications/pi-gpui.desktop
+    [Desktop Entry]
+    Type=Application
+    Name=Pi GPUI
+    Comment=The Pi coding agent in a window
+    Exec=pi-gpui /workspace
+    Icon=pi-gpui
+    Categories=Development;
+FILE /usr/share/icons/hicolor/scalable/apps/pi-gpui.svg
+FILE /usr/share/dolly/builds/pi-gpui.lock
+FOLDER /usr/share/licenses/pi-gpui

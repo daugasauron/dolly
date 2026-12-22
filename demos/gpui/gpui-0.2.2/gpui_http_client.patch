@@ -1,0 +1,93 @@
+diff -ruN a/Cargo.toml b/Cargo.toml
+--- a/Cargo.toml	2026-12-22 13:27:26.429287371 +0900
++++ b/Cargo.toml	2026-12-22 13:27:26.440287378 +0900
+@@ -75,20 +75,6 @@
+ [dependencies.parking_lot]
+ version = "0.12.1"
+ 
+-[dependencies.reqwest]
+-version = "0.12.15-zed"
+-features = [
+-    "charset",
+-    "http2",
+-    "macos-system-configuration",
+-    "multipart",
+-    "rustls-tls-native-roots",
+-    "socks",
+-    "stream",
+-]
+-default-features = false
+-package = "zed-reqwest"
+-
+ [dependencies.serde]
+ version = "1.0.221"
+ features = [
+diff -ruN a/src/async_body.rs b/src/async_body.rs
+--- a/src/async_body.rs	2026-12-22 13:27:26.430287372 +0900
++++ b/src/async_body.rs	2026-12-22 13:27:26.440287378 +0900
+@@ -88,17 +88,6 @@
+     }
+ }
+ 
+-impl TryFrom<reqwest::Body> for AsyncBody {
+-    type Error = anyhow::Error;
+-
+-    fn try_from(value: reqwest::Body) -> Result<Self, Self::Error> {
+-        value
+-            .as_bytes()
+-            .ok_or_else(|| anyhow::anyhow!("Underlying data is a stream"))
+-            .map(|bytes| Self::from_bytes(Bytes::copy_from_slice(bytes)))
+-    }
+-}
+-
+ impl<T: Into<Self>> From<Option<T>> for AsyncBody {
+     fn from(body: Option<T>) -> Self {
+         match body {
+diff -ruN a/src/http_client.rs b/src/http_client.rs
+--- a/src/http_client.rs	2026-12-22 13:27:26.430287372 +0900
++++ b/src/http_client.rs	2026-12-22 13:27:26.440287378 +0900
+@@ -111,14 +111,6 @@
+     fn as_fake(&self) -> &FakeHttpClient {
+         panic!("called as_fake on {}", type_name::<Self>())
+     }
+-
+-    fn send_multipart_form<'a>(
+-        &'a self,
+-        _url: &str,
+-        _request: reqwest::multipart::Form,
+-    ) -> BoxFuture<'a, anyhow::Result<Response<AsyncBody>>> {
+-        future::ready(Err(anyhow!("not implemented"))).boxed()
+-    }
+ }
+ 
+ /// An [`HttpClient`] that may have a proxy.
+@@ -170,14 +162,6 @@
+     fn as_fake(&self) -> &FakeHttpClient {
+         self.client.as_fake()
+     }
+-
+-    fn send_multipart_form<'a>(
+-        &'a self,
+-        url: &str,
+-        form: reqwest::multipart::Form,
+-    ) -> BoxFuture<'a, anyhow::Result<Response<AsyncBody>>> {
+-        self.client.send_multipart_form(url, form)
+-    }
+ }
+ 
+ /// An [`HttpClient`] that has a base URL.
+@@ -311,14 +295,6 @@
+     fn as_fake(&self) -> &FakeHttpClient {
+         self.client.as_fake()
+     }
+-
+-    fn send_multipart_form<'a>(
+-        &'a self,
+-        url: &str,
+-        request: reqwest::multipart::Form,
+-    ) -> BoxFuture<'a, anyhow::Result<Response<AsyncBody>>> {
+-        self.client.send_multipart_form(url, request)
+-    }
+ }
+ 
+ pub fn read_proxy_from_env() -> Option<Url> {
