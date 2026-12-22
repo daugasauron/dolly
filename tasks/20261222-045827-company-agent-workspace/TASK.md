@@ -81,3 +81,8 @@ copy mends it; a repository made or cloned in Dolly has it already.
 Firefox 9 of 9. The shipped image's field is there after 2.8 to 3.3 s in Chrome and 3.1 to 5.5 s in Firefox, Pi ready after
 4.6 to 12.1 s (five loads each, load about 26). first-click 20 of 20. The tens started over on the rebuilt image.
 Known and left: adele's text is very small on a phone; it does not follow the screen's scale.
+
+The tens on the rebuilt image, 17:45: programs, the persona (corp) and first-click 10 of 10 in Chrome and Firefox, the
+phone 10 of 10 in Firefox and 8 of 10 in Chrome; keeping at 6 of 6 and the tour still to run. The phone's two failures:
+the test read adele's window once, before the program had answered cher's request for the full size (760x520, its
+first size; Codex's reading, confirmed in desk.mojo). The test is to wait for the size and log how long it takes.
