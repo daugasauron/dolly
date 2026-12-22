@@ -10,7 +10,7 @@ REQUIRES HOST threads@0
 # launcher for each command it names. It is one Janis script linked with the
 # runner, as tsc is, and checks and decompresses tarballs with sha512sum and gzip.
 FROM /Dollyfile-system-tools 2175dc9e240c228c0ccbd65790b58c2aba542a7d1cef7d8a6425030af49fac0e
-INSTALL /demos/javascript/Dollyfile-janis 9f676f658cc6b993a5edd97a477c329c41be5017f3a64b7cccf41982fb02e1cd
+INSTALL /demos/javascript/Dollyfile-janis fdc8653da3ef500303c00ac8221efe00f84b7ff955f12f083e9d592b35ab8481
 INSTALL /Dollyfile-gzip f33f7462eb69d4cc31e6ae488b11e1f1b07c1ed55b719db340436667fa60f614
 INSTALL /demos/tools/Dollyfile-sbase a47d379a7b577ad93481bf391d46ae5d6e0d236d5cc18b9c03dceba2a1fe2bc5
 
@@ -23,7 +23,7 @@ REQUIRES TOOL   gzip
 REQUIRES TOOL   mkdir
 REQUIRES TOOL   sha512sum
 
-SOURCE /dist/static/default/runtimes/janis-install.mjs 2976a225d5440b4843580b8c85998c1cdc4d8abf017769aad854a2a333046405 /usr/lib/janis-install/janis-install.mjs
+SOURCE /dist/static/default/runtimes/janis-install.mjs e2890218e6ed087f19d102db22a7616ebeef266e81167a62a0067d99b2f70694 /usr/lib/janis-install/janis-install.mjs
 SOURCE /dist/static/default/commands/janis-install.c   3a9eeafa19aea3b722e725072b5296d63511a1e0a4859b057e1b6cb03befedb6 /tmp/janis-install/janis-install.c
 SLOP cc -I /usr/include/dolly /tmp/janis-install/janis-install.c -ldolly-js -lquickjs -o /usr/bin/janis-install
 

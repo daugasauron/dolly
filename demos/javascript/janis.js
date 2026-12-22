@@ -4,21 +4,52 @@
 
 globalThis.global = globalThis;
 
-// V8's error.stack: the error's own line, then one line per frame.
-Error.prepareStackTrace = (error, frames) => {
-  let header;
-  try {
-    const name = error?.name === undefined ? "Error" : String(error.name);
-    const message = error?.message === undefined ? "" : String(error.message);
-    header = !name ? message : !message ? name : `${name}: ${message}`;
-  } catch { header = "Error"; }
-  return header + frames.map((frame) => {
-    const name = frame.getFunctionName();
-    if (frame.isNative()) return `\n    at ${name || "<anonymous>"} (native)`;
-    const location = `${frame.getFileName()}:${frame.getLineNumber()}:${frame.getColumnNumber()}`;
-    return name ? `\n    at ${name} (${location})` : `\n    at ${location}`;
-  }).join("");
-};
+// A clock that programs may replace, as test libraries do, and its marks; nothing observes them.
+{
+  const { now, timeOrigin } = globalThis.performance, marks = new Map();
+  const at = (point, otherwise) => typeof point === "number" ? point : marks.get(point) ?? otherwise;
+  globalThis.performance = {
+    now: () => now.call(performance), timeOrigin, toJSON: () => ({ timeOrigin }),
+    mark(name, { startTime = performance.now(), detail = null } = {}) {
+      marks.set(name, startTime);
+      return { name, entryType: "mark", startTime, duration: 0, detail };
+    },
+    measure(name, start = {}, end) {
+      const range = start !== null && typeof start === "object" ? start : { start, end };
+      const startTime = at(range.start, 0);
+      return { name, entryType: "measure", startTime, duration: range.duration ?? at(range.end, performance.now()) - startTime, detail: range.detail ?? null };
+    },
+    clearMarks(name) { if (name === undefined) marks.clear(); else marks.delete(name); }, clearMeasures() {},
+    getEntries: () => [], getEntriesByName: () => [], getEntriesByType: () => [],
+  };
+}
+
+// V8's error.stack: the error's own line, then one line per frame. A program may put its own
+// prepareStackTrace here, as source map readers do: its frames answer what V8's do.
+function janisStackTraces(errors) {
+  let site;
+  errors.prepareStackTrace = (_error, frames) => { site = Object.getPrototypeOf(frames[0]); };
+  void new errors().stack;
+  for (const [name, value] of Object.entries({ isEval: false, isAsync: false, isPromiseAll: false, isToplevel: true, getThis: undefined,
+    getTypeName: null, getMethodName: null, getEvalOrigin: undefined, getPromiseIndex: null })) site[name] ??= () => value;
+  site.getScriptNameOrSourceURL ??= function() { return this.getFileName(); };
+  if (!Object.hasOwn(site, "toString")) site.toString = function() {
+    const name = this.getFunctionName();
+    if (this.isNative()) return `${name || "<anonymous>"} (native)`;
+    const location = `${this.getFileName()}:${this.getLineNumber()}:${this.getColumnNumber()}`;
+    return name ? `${name} (${location})` : location;
+  };
+  errors.prepareStackTrace = (error, frames) => {
+    let header;
+    try {
+      const name = error?.name === undefined ? "Error" : String(error.name);
+      const message = error?.message === undefined ? "" : String(error.message);
+      header = !name ? message : !message ? name : `${name}: ${message}`;
+    } catch { header = "Error"; }
+    return header + frames.map((frame) => `\n    at ${frame}`).join("");
+  };
+}
+janisStackTraces(Error);
 
 // QuickJS intentionally does not ship ICU. Pi only consumes Intl.Segmenter,
 // so Janis supplies that single API in-process instead of importing locale
@@ -375,10 +406,71 @@ class JanisLocale {
 }
 
 // ECMA-402 lets DateTimeFormat and NumberFormat be called without new.
+const janisEnglish = { supportedLocalesOf: (locales) => [locales ?? []].flat() };
+const janisListFormat = Object.assign(class ListFormat {
+  constructor(_locales, { type = "conjunction", style = "long" } = {}) { this.type = type; this.style = style; }
+  format(values) {
+    const items = [...values], word = this.type === "unit" ? "" : this.type === "disjunction" ? "or " : this.style === "short" ? "& " : this.style === "narrow" ? "" : "and ";
+    const pair = this.type === "unit" ? ", " : word ? ` ${word}` : ", ";
+    return items.length < 3 ? items.join(pair) : `${items.slice(0, -1).join(", ")}, ${word}${items.at(-1)}`;
+  }
+}, janisEnglish);
+const janisPluralRules = Object.assign(class PluralRules {
+  constructor(_locales, { type = "cardinal" } = {}) { this.type = type; }
+  select(count) {
+    if (this.type === "cardinal") return count === 1 ? "one" : "other";
+    const tens = count % 100;
+    return tens > 10 && tens < 14 ? "other" : ["other", "one", "two", "few"][count % 10] ?? "other";
+  }
+}, janisEnglish);
+// The order of the Unicode root collation for Latin text: spaces, punctuation, digits, then letters;
+// accents decide between equal letters, and then case, small letters first. Others go by code point.
+const janisPunctuation = "\t\n\v\f\r _-,;:!?.'\"()[]{}@*/\\&#%`^+<=>|~$0123456789";
+const janisWeight = (character) => {
+  const index = janisPunctuation.indexOf(character);
+  return (index < 0 ? character.codePointAt(0) + 128 : index) * 2 ** 40;
+};
+const janisAsciiWeights = Float64Array.from({ length: 128 }, (_, code) => janisWeight(String.fromCharCode(code).toLowerCase()));
+function janisCollate(left, right, { numeric = false, sensitivity = "variant" } = {}) {
+  // Plain ASCII, most of what is sorted, without taking the texts apart.
+  if (!numeric && sensitivity === "variant" && !/[^\x00-\x7f]/.test(left) && !/[^\x00-\x7f]/.test(right)) {
+    let sameLetters = 0;
+    for (let index = 0; index < Math.min(left.length, right.length); index++) {
+      const a = left.charCodeAt(index), b = right.charCodeAt(index);
+      if (janisAsciiWeights[a] !== janisAsciiWeights[b]) return janisAsciiWeights[a] < janisAsciiWeights[b] ? -1 : 1;
+      sameLetters ||= Math.sign(b - a);
+    }
+    return Math.sign(left.length - right.length) || sameLetters;
+  }
+  const keys = (text) => {
+    const bases = [], accents = [], cases = [];
+    for (const part of text.normalize("NFD").replaceAll("ß", "ss").match(numeric ? /\d+|[^]/gu : /[^]/gu) ?? []) {
+      if (/^\p{Mark}$/u.test(part)) { accents[Math.max(0, bases.length - 1)] = (accents[Math.max(0, bases.length - 1)] ?? "") + part; continue; }
+      const small = part.toLowerCase();
+      cases[bases.length] = part === small ? 0 : 1;
+      bases.push(numeric && /^\d/.test(part) ? janisWeight("0") + Number(part) : janisWeight(small));
+    }
+    return [bases, sensitivity === "base" || sensitivity === "case" ? [] : accents, sensitivity === "base" || sensitivity === "accent" ? [] : cases];
+  };
+  const a = keys(left), b = keys(right);
+  for (let level = 0; level < 3; level++) for (let index = 0; index < Math.max(a[level].length, b[level].length); index++) {
+    const [x, y] = [a[level][index], b[level][index]];
+    if (x !== y) return x === undefined ? -1 : y === undefined ? 1 : x < y ? -1 : 1;
+  }
+  return 0;
+}
+String.prototype.localeCompare = function(other, _locales, options) {
+  const text = String(this), against = String(other);
+  return text === against ? 0 : janisCollate(text, against, options);
+};
+const janisCollator = Object.assign(class Collator {
+  constructor(_locales, options) { this.compare = (left, right) => janisCollate(String(left), String(right), options); }
+}, janisEnglish);
 const janisCallable = (Class) => Object.assign(function(...args) { return new Class(...args); },
   { prototype: Class.prototype, supportedLocalesOf: Class.supportedLocalesOf });
 globalThis.Intl = { Segmenter: JanisSegmenter, NumberFormat: janisCallable(JanisNumberFormat),
-  DateTimeFormat: janisCallable(JanisDateTimeFormat), RelativeTimeFormat: JanisRelativeTimeFormat, Locale: JanisLocale };
+  DateTimeFormat: janisCallable(JanisDateTimeFormat), RelativeTimeFormat: JanisRelativeTimeFormat, Locale: JanisLocale,
+  ListFormat: janisListFormat, PluralRules: janisPluralRules, Collator: janisCallable(janisCollator) };
 // ECMA-402 defines the locale methods through Intl.
 Date.prototype.toLocaleString = function(locales, options) { return new JanisDateTimeFormat(locales, options, "any").format(this); };
 Date.prototype.toLocaleDateString = function(locales, options) { return new JanisDateTimeFormat(locales, options, "date").format(this); };
@@ -394,73 +486,134 @@ function janisEvents(emitter) {
   if (!events) janisListeners.set(emitter, events = new Map());
   return events;
 }
+const janisErrorMonitor = Symbol("events.errorMonitor");
 function JanisEventEmitter() {}
+function janisListen(emitter, name, listener, first) {
+  if (typeof listener !== "function") {
+    throw Object.assign(new TypeError(`The "listener" argument must be of type function. Received ${listener === null ? "null" : typeof listener}`), { code: "ERR_INVALID_ARG_TYPE" });
+  }
+  const events = janisEvents(emitter);
+  if (events.has("newListener")) emitter.emit("newListener", name, listener.listener ?? listener);
+  events.set(name, first ? [listener, ...events.get(name) ?? []] : [...events.get(name) ?? [], listener]);
+  return emitter;
+}
+function janisOnce(emitter, name, listener) {
+  if (typeof listener !== "function") return listener;
+  const wrapped = (...args) => {
+    emitter.removeListener(name, wrapped);
+    return listener.apply(emitter, args);
+  };
+  wrapped.listener = listener;
+  return wrapped;
+}
 Object.assign(JanisEventEmitter.prototype, {
-  on(name, listener) {
-    if (typeof listener !== "function") throw new TypeError("listener must be a function");
-    const listeners = janisEvents(this).get(name) ?? [];
-    listeners.push(listener);
-    janisEvents(this).set(name, listeners);
-    return this;
-  },
+  on(name, listener) { return janisListen(this, name, listener, false); },
   addListener(name, listener) { return this.on(name, listener); },
-  prependListener(name, listener) {
-    const listeners = janisEvents(this).get(name) ?? [];
-    listeners.unshift(listener);
-    janisEvents(this).set(name, listeners);
-    return this;
-  },
-  once(name, listener) {
-    const wrapped = (...args) => {
-      this.removeListener(name, wrapped);
-      listener.apply(this, args);
-    };
-    wrapped.listener = listener;
-    return this.on(name, wrapped);
-  },
-  prependOnceListener(name, listener) {
-    const wrapped = (...args) => {
-      this.removeListener(name, wrapped);
-      listener.apply(this, args);
-    };
-    wrapped.listener = listener;
-    return this.prependListener(name, wrapped);
-  },
+  prependListener(name, listener) { return janisListen(this, name, listener, true); },
+  once(name, listener) { return this.on(name, janisOnce(this, name, listener)); },
+  prependOnceListener(name, listener) { return this.prependListener(name, janisOnce(this, name, listener)); },
   off(name, listener) { return this.removeListener(name, listener); },
+  // One registration at a time, the latest first.
   removeListener(name, listener) {
-    const listeners = janisEvents(this).get(name);
-    if (!listeners) return this;
-    const filtered = listeners.filter((candidate) =>
-      candidate !== listener && candidate.listener !== listener);
-    if (filtered.length) janisEvents(this).set(name, filtered);
-    else janisEvents(this).delete(name);
+    const events = janisEvents(this), listeners = events.get(name) ?? [];
+    const index = listeners.findLastIndex((candidate) => candidate === listener || candidate.listener === listener);
+    if (index < 0) return this;
+    if (listeners.length === 1) events.delete(name);
+    else events.set(name, listeners.toSpliced(index, 1));
+    if (events.has("removeListener")) this.emit("removeListener", name, listener.listener ?? listener);
     return this;
   },
   removeAllListeners(name = undefined) {
-    if (name === undefined) janisEvents(this).clear();
-    else janisEvents(this).delete(name);
+    const events = janisEvents(this), names = name === undefined ? [...events.keys()].filter((key) => key !== "removeListener") : [name];
+    if (events.has("removeListener")) for (const key of names) for (const listener of this.rawListeners(key).reverse()) this.removeListener(key, listener);
+    if (name === undefined) events.clear(); else events.delete(name);
     return this;
   },
   emit(name, ...args) {
-    const listeners = [...(janisEvents(this).get(name) ?? [])];
-    if (name === "error" && listeners.length === 0) throw args[0];
+    const listeners = janisEvents(this).get(name) ?? [];
+    if (name === "error") {
+      for (const listener of janisEvents(this).get(janisErrorMonitor) ?? []) listener.apply(this, args);
+      if (listeners.length === 0) {
+        throw args[0] instanceof Error || janisTypes.isNativeError(args[0]) ? args[0]
+          : Object.assign(new Error(`Unhandled error. (${typeof args[0] === "string" ? args[0] : janisInspect(args[0])})`), { code: "ERR_UNHANDLED_ERROR", context: args[0] });
+      }
+    }
     for (const listener of listeners) listener.apply(this, args);
     return listeners.length !== 0;
   },
-  listeners(name) { return [...(janisEvents(this).get(name) ?? [])]; },
-  rawListeners(name) { return this.listeners(name); },
+  listeners(name) { return this.rawListeners(name).map((listener) => listener.listener ?? listener); },
+  rawListeners(name) { return [...(janisEvents(this).get(name) ?? [])]; },
   listenerCount(name) { return janisEvents(this).get(name)?.length ?? 0; },
   eventNames() { return [...janisEvents(this).keys()]; },
-  setMaxListeners() { return this; },
-  getMaxListeners() { return 0; },
+  // Janis never warns about how many there are; what is set is only told again.
+  setMaxListeners(count) { Object.defineProperty(this, "_maxListeners", { value: count, configurable: true }); return this; },
+  getMaxListeners() { return this._maxListeners ?? JanisEventEmitter.defaultMaxListeners; },
 });
+const janisIsTarget = (emitter) => typeof emitter.addEventListener === "function" && typeof emitter.on !== "function";
+function janisAbortError(signal) {
+  return Object.assign(new Error("The operation was aborted", { cause: signal.reason }), { name: "AbortError", code: "ABORT_ERR" });
+}
 // Enumerable, as Node assigns them: they are named exports of node:events.
 Object.assign(JanisEventEmitter, {
+  defaultMaxListeners: 10,
+  errorMonitor: janisErrorMonitor,
+  captureRejectionSymbol: Symbol.for("nodejs.rejection"),
+  setMaxListeners(count, ...emitters) { for (const emitter of emitters) emitter.setMaxListeners?.(count); },
+  getMaxListeners: (emitter) => emitter.getMaxListeners?.() ?? JanisEventEmitter.defaultMaxListeners,
   listenerCount: (emitter, name) => emitter.listenerCount(name),
-  once: (emitter, name) => new Promise((resolve, reject) => {
-    emitter.once(name, (...args) => resolve(args));
-    if (name !== "error") emitter.once("error", reject);
+  getEventListeners: (emitter, name) => emitter.listeners(name),
+  addAbortListener(signal, listener) {
+    if (signal.aborted) queueMicrotask(() => listener());
+    else signal.addEventListener("abort", listener, { once: true });
+    return { [Symbol.dispose ?? Symbol.for("Symbol.dispose")]() { signal.removeEventListener("abort", listener); } };
+  },
+  once: (emitter, name, { signal } = {}) => new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(janisAbortError(signal));
+    if (janisIsTarget(emitter)) return emitter.addEventListener(name, (event) => resolve([event]), { once: true });
+    const settle = (answer) => (...args) => {
+      emitter.removeListener(name, listener);
+      emitter.removeListener("error", failed);
+      signal?.removeEventListener("abort", aborted);
+      answer(args);
+    };
+    const listener = settle(resolve), failed = settle(([error]) => reject(error)), aborted = settle(() => reject(janisAbortError(signal)));
+    emitter.on(name, listener);
+    if (name !== "error") emitter.on("error", failed);
+    signal?.addEventListener("abort", aborted);
   }),
+  // The events as they come, until one of those named close, an error or the signal.
+  on(emitter, name, { signal, close = [] } = {}) {
+    if (signal?.aborted) throw janisAbortError(signal);
+    const queue = [], waiting = [], added = [];
+    let ended;
+    const listen = (event, listener) => {
+      added.push([event, listener]);
+      if (janisIsTarget(emitter)) emitter.addEventListener(event, listener); else emitter.on(event, listener);
+    };
+    const settle = () => {
+      while (waiting.length && (queue.length || ended)) {
+        const { resolve, reject } = waiting.shift();
+        if (queue.length) resolve({ value: queue.shift(), done: false });
+        else if (ended.error) { reject(ended.error); ended = {}; } else resolve({ value: undefined, done: true });
+      }
+    };
+    const end = (error) => {
+      if (ended) return;
+      ended = { error };
+      for (const [event, listener] of added) if (janisIsTarget(emitter)) emitter.removeEventListener(event, listener); else emitter.removeListener(event, listener);
+      settle();
+    };
+    listen(name, (...args) => { queue.push(args); settle(); });
+    if (name !== "error" && !janisIsTarget(emitter)) listen("error", (error) => end(error));
+    for (const event of close) listen(event, () => end());
+    signal?.addEventListener("abort", () => end(janisAbortError(signal)), { once: true });
+    return {
+      next: () => new Promise((resolve, reject) => { waiting.push({ resolve, reject }); settle(); }),
+      return: async () => { end(); queue.length = 0; return { value: undefined, done: true }; },
+      throw: async (error) => { end(error); throw error; },
+      [Symbol.asyncIterator]() { return this; },
+    };
+  },
 });
 
 // node:stream is the legacy Stream constructor, also callable as
@@ -702,20 +855,19 @@ class JanisStdin extends JanisEventEmitter {
 class JanisOutput extends JanisEventEmitter {
   writable = true;
   writableLength = 0;
-  #error;
-  constructor(error = false) { super(); this.#error = error; }
-  get isTTY() { return Boolean(Dolly.isatty(this.#error ? 2 : 1)); }
+  constructor(error = false) { super(); this.fd = error ? 2 : 1; }
+  get isTTY() { return Boolean(Dolly.isatty(this.fd)); }
   get columns() { return Dolly.terminalSize().columns || 80; }
   get rows() { return Dolly.terminalSize().rows || 24; }
   write(value, encoding, callback) {
     if (typeof encoding === "function") callback = encoding;
     const bytes = value instanceof Uint8Array ? value : String(value);
     let status;
-    try { status = this.#error ? Dolly.stderr(bytes) : Dolly.stdout(bytes); }
+    try { status = this.fd === 2 ? Dolly.stderr(bytes) : Dolly.stdout(bytes); }
     catch (error) {
       // As Node's: a write that fails, as one to a pipe nobody reads does, is the stream's error.
       if (typeof error.code !== "string") throw error;
-      queueMicrotask(() => { callback?.(error); this.emit("error", error); });
+      queueMicrotask(() => { callback?.(error); if (callback !== janisConsoleWritten) this.emit("error", error); });
       return false;
     }
     callback?.();
@@ -763,6 +915,7 @@ Object.assign(process, {
     return [Number(elapsed / 1000000000n), Number(elapsed % 1000000000n)];
   },
   uptime: () => performance.now() / 1000,
+  umask: () => 0o22,
   memoryUsage: unsupported("process.memoryUsage"),
   resourceUsage: unsupported("process.resourceUsage"),
 });
@@ -789,45 +942,6 @@ function janisEmitExit() {
 }
 // The native runner calls this when the event loop drains, as Node emits 'exit'.
 globalThis.__janisExiting = janisEmitExit;
-
-// Buffer operations used by Pi, TypeBox, model clients, and extension loaders.
-Buffer.isEncoding = (encoding) => /^(?:utf-?8|utf8|hex|base64|ascii|latin1|binary)$/i.test(encoding);
-Buffer.compare = (left, right) => {
-  const length = Math.min(left.length, right.length);
-  for (let index = 0; index < length; index++) if (left[index] !== right[index]) return left[index] - right[index];
-  return left.length - right.length;
-};
-Buffer.prototype.equals = function(other) { return Buffer.compare(this, other) === 0; };
-Buffer.prototype.slice = Buffer.prototype.subarray;
-Buffer.prototype.readUInt8 = function(offset = 0) { return this[offset]; };
-Buffer.prototype.readUInt16LE = function(offset = 0) { return this[offset] | this[offset + 1] << 8; };
-Buffer.prototype.readUInt16BE = function(offset = 0) { return this[offset] << 8 | this[offset + 1]; };
-Buffer.prototype.readUInt32LE = function(offset = 0) {
-  return (this[offset] | this[offset + 1] << 8 | this[offset + 2] << 16) + this[offset + 3] * 0x1000000;
-};
-Buffer.prototype.readUInt32BE = function(offset = 0) {
-  return this[offset] * 0x1000000 + (this[offset + 1] << 16 | this[offset + 2] << 8 | this[offset + 3]);
-};
-Buffer.prototype.writeUInt32LE = function(value, offset = 0) {
-  for (let index = 0; index < 4; index++) this[offset + index] = value >>> (index * 8);
-  return offset + 4;
-};
-Buffer.prototype.writeUInt32BE = function(value, offset = 0) {
-  for (let index = 0; index < 4; index++) this[offset + index] = value >>> ((3 - index) * 8);
-  return offset + 4;
-};
-Buffer.prototype.write = function(value, offset = 0, length = undefined, encoding = "utf8") {
-  const bytes = Buffer.from(value, encoding);
-  const count = Math.min(length ?? bytes.length, bytes.length, this.length - offset);
-  this.set(bytes.subarray(0, count), offset);
-  return count;
-};
-Buffer.prototype.copy = function(target, targetStart = 0, sourceStart = 0, sourceEnd = this.length) {
-  const source = this.subarray(sourceStart, sourceEnd);
-  const count = Math.min(source.length, target.length - targetStart);
-  target.set(source.subarray(0, count), targetStart);
-  return count;
-};
 
 function normalizePath(...values) {
   const joined = values.filter((value) => value !== "").join("/");
@@ -1478,6 +1592,8 @@ for (const [name, paths] of Object.entries({
   janisFs[name] = (...operands) => operation(...operands.map((operand, index) =>
     index < paths && operand instanceof URL ? fileURLToPath(operand) : operand));
 }
+janisFs.realpathSync.native = janisFs.realpathSync;
+if (janisFs.realpath) janisFs.realpath.native = janisFs.realpath;
 
 const janisFsPromises = {
   open: async (path, flags) => {
@@ -1517,6 +1633,20 @@ for (const name of ["access", "stat", "lstat", "fstat", "readFile", "writeFile",
 }
 janisFsPromises.constants = janisFs.constants;
 janisFs.promises = janisFsPromises;
+// Descriptors with a callback, which graceful-fs and what builds on it use.
+janisFs.open = (path, ...rest) => { const callback = rest.pop(); callbackResult(() => janisFs.openSync(path, ...rest), callback); };
+janisFs.close = (descriptor, callback = () => {}) => callbackResult(() => closeSync(descriptor), callback);
+for (const [name, operation] of [["read", readSync], ["write", writeSync]]) {
+  janisFs[name] = (descriptor, data, ...rest) => {
+    const callback = rest.pop();
+    queueMicrotask(() => {
+      let count;
+      try { count = operation(descriptor, data, ...rest); } catch (error) { return callback(error); }
+      callback(null, count, data);
+    });
+  };
+}
+janisFs.exists = (path, callback) => queueMicrotask(() => callback(janisFs.existsSync(path)));
 janisFs.fsync = (descriptor, callback) => callbackResult(() => janisFs.fsyncSync(descriptor), callback);
 janisFs.ftruncate = (descriptor, length, callback) => {
   if (typeof length === "function") [length, callback] = [0, length];
@@ -2066,6 +2196,17 @@ crypto.subtle ??= {
   },
 };
 const janisCrypto = {
+  getRandomValues: (array) => crypto.getRandomValues(array),
+  hash: (algorithm, data, encoding = "hex") => createHash(algorithm).update(data).digest(encoding === "buffer" ? undefined : encoding),
+  getHashes: () => ["md5", "sha1", "sha256"],
+  randomInt(low, high, callback) {
+    if (typeof high !== "number") [low, high, callback] = [0, low, high];
+    const range = high - low, limit = 2 ** 48 - 2 ** 48 % range;  // past which a remainder would favour the low ones
+    let value;
+    do value = Buffer.from(Dolly.random(6)).readUIntBE(0, 6); while (value >= limit);
+    if (!callback) return low + value % range;
+    queueMicrotask(() => callback(null, low + value % range));
+  },
   randomBytes: (size, callback) => { const bytes = Buffer.from(Dolly.random(size)); if (callback) queueMicrotask(() => callback(null, bytes)); return bytes; },
   randomFillSync: (buffer, offset = 0, size = buffer.length - offset) => { buffer.set(Dolly.random(size), offset); return buffer; },
   randomUUID: crypto.randomUUID,
@@ -2097,24 +2238,354 @@ const janisOs = {
   release: () => "0",
   hostname: () => "dolly",
   version: () => "Dolly",
+  machine: () => "wasm64",
+  uptime: () => performance.now() / 1000,
+  loadavg: () => [0, 0, 0],
+  networkInterfaces: () => ({}),
   userInfo: () => ({ username: "dolly", uid: 0, gid: 0, shell: "/bin/slop", homedir: process.env.HOME || "/home/dolly" }),
-  cpus: unsupported("os.cpus"),
+  // Node's answer where the platform tells it nothing; a program has one thread.
+  cpus: () => [],
+  availableParallelism: () => 1,
   totalmem: unsupported("os.totalmem"),
   freemem: unsupported("os.freemem"),
   endianness: () => "LE",
   // Only the signals a Dolly child can report.
-  constants: { signals: { ...childSignals } },
+  constants: { signals: { ...childSignals }, errno: { EPERM: 1, ENOENT: 2, EINTR: 4, EIO: 5, EBADF: 9, ECHILD: 10, EAGAIN: 11, ENOMEM: 12, EACCES: 13,
+    EBUSY: 16, EEXIST: 17, EXDEV: 18, ENOTDIR: 20, EISDIR: 21, EINVAL: 22, EMFILE: 24, EFBIG: 27, ENOSPC: 28, ESPIPE: 29, EROFS: 30, EPIPE: 32,
+    ENAMETOOLONG: 36, ENOSYS: 38, ENOTEMPTY: 39, ELOOP: 40, ENOTSUP: 95 } },
 };
 
-function formatValue(value) {
-  if (typeof value === "string") return value;
-  if (typeof value === "function") {
-    const kind = /^class\b/.test(Function.prototype.toString.call(value)) ? "class" : value.constructor?.name ?? "Function";
-    return kind === "class" ? `[class ${value.name || "(anonymous)"}]`
-      : value.name ? `[${kind}: ${value.name}]` : `[${kind} (anonymous)]`;
-  }
-  try { return JSON.stringify(value) ?? String(value); } catch { return String(value); }
+// util.types: what a value is by its own slots, not by its name or realm.
+const janisHas = (method, ...args) => (value) => { try { method.call(value, ...args); return true; } catch { return false; } };
+const janisGetter = (prototype, name) => Object.getOwnPropertyDescriptor(prototype, name).get;
+const janisTag = (name) => (value) => value !== null && typeof value === "object" && Object.prototype.toString.call(value) === `[object ${name}]`;
+const janisTypedArrayName = janisGetter(Object.getPrototypeOf(Uint8Array.prototype), Symbol.toStringTag);
+const janisTypes = {
+  isMap: janisHas(janisGetter(Map.prototype, "size")),
+  isSet: janisHas(janisGetter(Set.prototype, "size")),
+  isWeakMap: janisHas(WeakMap.prototype.has, {}),
+  isWeakSet: janisHas(WeakSet.prototype.has, {}),
+  isDate: janisHas(Date.prototype.getTime),
+  isRegExp: (value) => janisTag("RegExp")(value) && value !== RegExp.prototype,
+  isPromise: (value) => { try { Dolly.promiseState(value); return true; } catch { return false; } },
+  isNativeError: (value) => value instanceof Error || janisTag("Error")(value),
+  isArrayBuffer: janisHas(janisGetter(ArrayBuffer.prototype, "byteLength")),
+  isSharedArrayBuffer: janisHas(janisGetter(SharedArrayBuffer.prototype, "byteLength")),
+  isAnyArrayBuffer: (value) => janisTypes.isArrayBuffer(value) || janisTypes.isSharedArrayBuffer(value),
+  isDataView: janisHas(janisGetter(DataView.prototype, "byteLength")),
+  isArrayBufferView: (value) => ArrayBuffer.isView(value),
+  isTypedArray: (value) => janisTypedArrayName.call(value) !== undefined,
+  isModuleNamespaceObject: (value) => janisTag("Module")(value) && Object.getPrototypeOf(value) === null,
+  isArgumentsObject: janisTag("Arguments"),
+  isMapIterator: janisTag("Map Iterator"),
+  isSetIterator: janisTag("Set Iterator"),
+  isGeneratorObject: janisTag("Generator"),
+  isAsyncFunction: (value) => typeof value === "function" && /^Async/.test(Object.prototype.toString.call(value).slice(8)),
+  isGeneratorFunction: (value) => typeof value === "function" && /Generator/.test(Object.prototype.toString.call(value)),
+  isBoxedPrimitive: (value) => value !== null && typeof value === "object" &&
+    [Number, String, Boolean, Symbol, BigInt].some((type) => janisHas(type.prototype.valueOf)(value)),
+};
+for (const name of ["Int8Array", "Uint8Array", "Uint8ClampedArray", "Int16Array", "Uint16Array", "Int32Array", "Uint32Array",
+  "Float32Array", "Float64Array", "BigInt64Array", "BigUint64Array"])
+  janisTypes[`is${name}`] = (value) => janisTypedArrayName.call(value) === name;
+
+// util.inspect, with Node's layout: three inner levels on a line of 72 columns, long arrays in
+// columns, two levels below the first, circular references by number.
+const janisInspectCustom = Symbol.for("nodejs.util.inspect.custom");
+const janisInspectDefaults = { depth: 2, colors: false, customInspect: true, showHidden: false, maxArrayLength: 100,
+  maxStringLength: 10000, breakLength: 128, compact: 3, sorted: false, getters: false };
+const janisAnsi = { reset: [0, 0], bold: [1, 22], dim: [2, 22], italic: [3, 23], underline: [4, 24], blink: [5, 25], inverse: [7, 27],
+  hidden: [8, 28], strikethrough: [9, 29], doubleunderline: [21, 24], framed: [51, 54], overlined: [53, 55],
+  black: [30, 39], red: [31, 39], green: [32, 39], yellow: [33, 39], blue: [34, 39], magenta: [35, 39], cyan: [36, 39], white: [37, 39] };
+for (const name of ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"]) {
+  const [code] = janisAnsi[name], title = name[0].toUpperCase() + name.slice(1);
+  janisAnsi[`bg${title}`] = [code + 10, 49];
+  janisAnsi[`${name}Bright`] = [code + 60, 39];
+  janisAnsi[`bg${title}Bright`] = [code + 70, 49];
 }
+janisAnsi.gray = janisAnsi.grey = janisAnsi.blackBright;
+const janisInspectStyles = { special: "cyan", number: "yellow", bigint: "yellow", boolean: "yellow", undefined: "grey", null: "bold",
+  string: "green", symbol: "green", date: "magenta", regexp: "red" };
+const janisPaint = (text, name) => `\x1b[${janisAnsi[name][0]}m${text}\x1b[${janisAnsi[name][1]}m`;
+const janisPlain = (text) => String(text).replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, "");
+const janisEscapes = { "\b": "\\b", "\t": "\\t", "\n": "\\n", "\f": "\\f", "\r": "\\r", "\\": "\\\\", "'": "\\'" };
+function janisQuote(text) {
+  const quote = !text.includes("'") ? "'" : !text.includes('"') ? '"' : !text.includes("`") && !text.includes("${") ? "`" : "'";
+  return quote + text.replace(quote === "'" ? /[\x00-\x1f'\\\x7f-\x9f]|\p{Surrogate}/gu : /[\x00-\x1f\\\x7f-\x9f]|\p{Surrogate}/gu, (character) =>
+    janisEscapes[character] ?? (character > "\xff" ? `\\u${character.charCodeAt(0).toString(16)}` : undefined) ?? `\\x${character.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`) + quote;
+}
+const janisMore = (count, what = "item") => `... ${count} more ${what}${count > 1 ? "s" : ""}`;
+
+function janisConstructorName(value) {
+  for (let object = value; object !== null; object = Object.getPrototypeOf(object)) {
+    const descriptor = Object.getOwnPropertyDescriptor(object, "constructor");
+    if (typeof descriptor?.value === "function" && descriptor.value.name !== "") return descriptor.value.name;
+  }
+  return null;
+}
+function janisPrefix(name, tag, fallback, size = "") {
+  if (name === null) return `[${fallback}${size}: null prototype] ${tag && tag !== fallback ? `[${tag}] ` : ""}`;
+  return `${name}${size} ${tag && !name.includes(tag) ? `[${tag}] ` : ""}`;
+}
+// Six or more short entries of an array go into columns, numbers aligned to the right.
+function janisColumns(context, output, value, extra) {
+  const count = output.length - (extra ? 1 : 0), widths = output.slice(0, count).map((entry) => janisPlain(entry).length);
+  const total = widths.reduce((sum, width) => sum + width + 2, 0), widest = Math.max(...widths) + 2;
+  if (widest * 3 + context.indentation >= context.breakLength || !(total / widest > 5 || widest <= 8)) return output;
+  const biased = Math.max(widest - 3 - Math.sqrt(widest - total / output.length), 1);
+  const columns = Math.min(Math.round(Math.sqrt(2.5 * biased * count) / biased),
+    Math.floor((context.breakLength - context.indentation) / widest), context.compact * 4, 15);
+  if (columns <= 1) return output;
+  const size = Array.from({ length: columns }, (_, column) => Math.max(...widths.filter((_, index) => index % columns === column)) + 2);
+  const right = value !== undefined && Array.prototype.every.call(value, (entry) => typeof entry === "number" || typeof entry === "bigint");
+  const rows = [];
+  for (let start = 0; start < count; start += columns) {
+    const row = output.slice(start, Math.min(start + columns, count));
+    rows.push(row.map((entry, index) => {
+      const last = index === row.length - 1, text = last ? entry : `${entry}, `, padding = " ".repeat(size[index] - 2 - widths[start + index]);
+      return right ? padding + text : last ? text : text + padding;
+    }).join(""));
+  }
+  return extra ? [...rows, output[count]] : rows;
+}
+function janisLayout(context, output, base, [open, close], isArray, level, value, extra) {
+  const entries = output.length, head = base ? `${base} ` : "";
+  if (typeof context.compact === "number" && context.compact >= 1) {
+    if (isArray && entries > 6) output = janisColumns(context, output, value, extra);
+    if (context.currentDepth - level < context.compact && entries === output.length) {
+      const length = output.reduce((sum, entry) => sum + janisPlain(entry).length, 0) + output.length;
+      if (length + output.length + context.indentation + open.length + base.length + 10 <= Math.min(context.breakLength, 80) &&
+          !base.includes("\n") && !output.some((entry) => entry.includes("\n")))
+        return `${head}${open} ${output.join(", ")} ${close}`;
+    }
+  }
+  const line = `\n${" ".repeat(context.indentation)}`;
+  return `${head}${open}${line}  ${output.join(`,${line}  `)}${line}${close}`;
+}
+
+function janisInspectError(error, keys) {
+  let stack = error.stack ? String(error.stack) : Error.prototype.toString.call(error);
+  for (const name of ["name", "message", "stack"]) {
+    const index = keys.indexOf(name);
+    if (index >= 0 && (name === "stack" || stack.includes(String(error[name])))) keys.splice(index, 1);
+  }
+  for (const name of ["cause", "errors"]) if (Object.hasOwn(error, name) && !keys.includes(name)) keys.push(name);
+  return /\n    at/.test(stack) ? stack.trimEnd() : `[${stack}]`;
+}
+
+function janisInspectValue(context, value, level, typed = true) {
+  const style = context.colors ? (text, kind) => janisInspectStyles[kind] ? janisPaint(text, janisInspectStyles[kind]) : text : (text) => text;
+  if (value === null) return style("null", "null");
+  if (typeof value === "string") {
+    const cut = value.length > context.maxStringLength, text = cut ? value.slice(0, context.maxStringLength) : value;
+    const quoted = text.length > 16 && text.length > context.breakLength - context.indentation - 4
+      ? text.split(/(?<=\n)/).map((part) => style(janisQuote(part), "string")).join(` +\n${" ".repeat(context.indentation + 2)}`)
+      : style(janisQuote(text), "string");
+    return cut ? `${quoted}${janisMore(value.length - text.length, "character")}` : quoted;
+  }
+  if (typeof value === "number") return style(Object.is(value, -0) ? "-0" : String(value), "number");
+  if (typeof value === "bigint") return style(`${value}n`, "bigint");
+  if (typeof value !== "object" && typeof value !== "function") return style(String(value), typeof value);
+
+  const custom = context.customInspect && value[janisInspectCustom];
+  if (typeof custom === "function" && custom !== janisInspect) {
+    const { seen, currentDepth, indentation, ...options } = context;
+    const result = custom.call(value, context.depth - level, { ...options, stylize: style }, janisInspect);
+    if (result !== value)
+      return typeof result === "object" ? janisInspectValue(context, result, level) : String(result).replaceAll("\n", `\n${" ".repeat(context.indentation)}`);
+  }
+  if (context.seen.includes(value)) {
+    if (!context.circular.has(value)) context.circular.set(value, context.circular.size + 1);
+    return style(`[Circular *${context.circular.get(value)}]`, "special");
+  }
+
+  const name = janisConstructorName(value), types = janisTypes;
+  let tag = value[Symbol.toStringTag];
+  if (typeof tag !== "string" || Object.prototype.propertyIsEnumerable.call(value, Symbol.toStringTag) || tag === name) tag = "";
+  const isArray = Array.isArray(value), isTyped = types.isTypedArray(value);
+  let keys = (context.showHidden ? Object.getOwnPropertyNames(value) : Object.keys(value))
+    .filter((key) => !(isArray || isTyped) || !/^(?:0|[1-9][0-9]*)$/.test(key));
+  keys.push(...Object.getOwnPropertySymbols(value).filter((key) => context.showHidden || Object.prototype.propertyIsEnumerable.call(value, key)));
+  if (context.showHidden && (isArray || typeof value === "function")) keys = keys.filter((key) => key !== "prototype");
+  let base = "", braces = ["{", "}"], entries = () => [], extra = false;
+  const inner = (entry) => {
+    context.indentation += 2;
+    try { return janisInspectValue(context, entry, level + 1); } finally { context.indentation -= 2; }
+  };
+  const limited = (count, entry) => {
+    const shown = Math.min(count, Math.max(0, context.maxArrayLength));
+    const output = [];
+    for (let index = 0; index < shown; index++) output.push(entry(index));
+    if (count > shown) { output.push(janisMore(count - shown)); extra = true; }
+    return output;
+  };
+  if (isArray) {
+    braces = [`${name !== "Array" || tag ? janisPrefix(name, tag, "Array", `(${value.length})`) : ""}[`, "]"];
+    if (value.length === 0 && keys.length === 0) return `${braces[0]}]`;
+    entries = () => {
+      const present = [];  // a run of holes is one entry
+      for (let index = 0; index < value.length && present.length <= context.maxArrayLength; index++) {
+        if (index in value) present.push(index);
+        else if (present.at(-1)?.holes) present.at(-1).holes++;
+        else present.push({ holes: 1 });
+      }
+      const output = limited(present.length, (at) => typeof present[at] === "object"
+        ? style(`<${present[at].holes} empty item${present[at].holes > 1 ? "s" : ""}>`, "undefined") : janisInspectProperty(context, value, present[at], level, style, true));
+      if (extra) output[output.length - 1] = janisMore(value.length - context.maxArrayLength);
+      return output;
+    };
+  } else if (isTyped) {
+    braces = [`${janisPrefix(name, tag, janisTypedArrayName.call(value), `(${value.length})`)}[`, "]"];
+    if (value.length === 0 && keys.length === 0) return `${braces[0]}]`;
+    entries = () => limited(value.length, (index) => janisInspectValue(context, value[index], level + 1));
+  } else if (types.isSet(value)) {
+    braces[0] = `${janisPrefix(name, tag, "Set", `(${value.size})`)}{`;
+    const members = [...Set.prototype.values.call(value)];
+    entries = () => limited(members.length, (index) => inner(members[index]));
+  } else if (types.isMap(value)) {
+    braces[0] = `${janisPrefix(name, tag, "Map", `(${value.size})`)}{`;
+    const members = [...Map.prototype.entries.call(value)];
+    entries = () => limited(members.length, (index) => `${inner(members[index][0])} => ${inner(members[index][1])}`);
+  } else if (typeof value === "function") {
+    const source = Function.prototype.toString.call(value);
+    if (/^class\b/.test(source)) {
+      const parent = Object.getPrototypeOf(value)?.name;
+      base = `[class ${Object.hasOwn(value, "name") && value.name ? value.name : "(anonymous)"}${name !== "Function" && name !== null ? ` [${name}]` : ""}${parent ? ` extends ${parent}` : ""}]`;
+    } else {
+      const kind = Object.prototype.toString.call(value).slice(8, -1);
+      base = `[${kind}${value.name ? `: ${value.name}` : " (anonymous)"}]${name === null ? " [null prototype]" : ""}`;
+    }
+    if (keys.length === 0) return style(base, "special");
+  } else if (types.isArgumentsObject(value)) {
+    braces[0] = "[Arguments] {";
+  } else if (types.isRegExp(value) || types.isDate(value)) {
+    const kind = types.isDate(value) ? "Date" : "RegExp", prefix = janisPrefix(name, tag, kind);
+    base = `${prefix === `${kind} ` ? "" : prefix}${kind === "RegExp" ? RegExp.prototype.toString.call(value) : Number.isNaN(value.getTime()) ? "Invalid Date" : value.toISOString()}`;
+    if (keys.length === 0 || level > context.depth) return style(base, kind.toLowerCase());
+  } else if (types.isNativeError(value)) {
+    base = janisInspectError(value, keys).replaceAll("\n", `\n${" ".repeat(context.indentation)}`);
+    if (keys.length === 0) return base;
+  } else if (types.isAnyArrayBuffer(value)) {
+    braces[0] = `${janisPrefix(name, tag, "ArrayBuffer")}{`;
+    const bytes = new Uint8Array(value), shown = Math.min(bytes.length, 50);
+    entries = () => [`[Uint8Contents]: <${Array.from(bytes.subarray(0, shown), (byte) => byte.toString(16).padStart(2, "0")).join(" ")}${bytes.length > shown ? ` ... ${janisMore(bytes.length - shown, "byte").slice(4)}` : ""}>`,
+      `[byteLength]: ${style(String(value.byteLength), "number")}`];
+  } else if (types.isPromise(value)) {
+    braces[0] = `${janisPrefix(name, tag, "Promise")}{`;
+    entries = () => {
+      const [state, result] = Dolly.promiseState(value);
+      return state === "pending" ? [style("<pending>", "special")] : [state === "rejected" ? `${style("<rejected>", "special")} ${inner(result)}` : inner(result)];
+    };
+  } else if (types.isWeakSet(value) || types.isWeakMap(value)) {
+    braces[0] = `${janisPrefix(name, tag, types.isWeakSet(value) ? "WeakSet" : "WeakMap")}{`;
+    entries = () => [style("<items unknown>", "special")];
+  } else if (types.isModuleNamespaceObject(value)) {
+    braces[0] = "[Module: null prototype] {";
+  } else if (types.isBoxedPrimitive(value)) {
+    const primitive = value.valueOf(), kind = Object(primitive).constructor.name;
+    if (kind === "String") keys = keys.filter((key) => !/^[0-9]+$/.test(String(key)));
+    base = style(`[${kind}${name === kind ? "" : name === null ? " (null prototype)" : ` (${name})`}: ${janisInspectValue({ ...context, colors: false }, primitive, level)}]`, kind.toLowerCase());
+    if (keys.length === 0) return base;
+  } else {
+    if (name !== "Object" || tag) braces[0] = `${janisPrefix(name, tag, "Object")}{`;
+    if (keys.length === 0) return `${braces[0]}}`;
+  }
+  if (level > context.depth) return style(`[${isArray ? "Array" : (name ?? "Object: null prototype")}${tag ? ` [${tag}]` : ""}]`, "special");
+
+  context.seen.push(value);
+  context.currentDepth = level;
+  const output = entries();
+  if (context.sorted) keys.sort(typeof context.sorted === "function" ? context.sorted : undefined);
+  for (const key of keys) output.push(janisInspectProperty(context, value, key, level, style, false));
+  context.seen.pop();
+  if (context.circular.has(value)) {
+    const reference = style(`<ref *${context.circular.get(value)}>`, "special");
+    if (base === "") braces[0] = `${reference} ${braces[0]}`; else base = `${reference} ${base}`;
+  }
+  if (output.length === 0) return `${base ? `${base} ` : ""}${braces[0]}${braces[1]}`;
+  return janisLayout(context, output, base, braces, isArray || isTyped, level, value, extra);
+}
+function janisInspectProperty(context, object, key, level, style, isEntry) {
+  const descriptor = Object.getOwnPropertyDescriptor(object, key) ?? { value: object[key], enumerable: true };
+  let text;
+  context.indentation += 2;
+  if (!descriptor.get && !descriptor.set) text = janisInspectValue(context, descriptor.value, level + 1);
+  else if (context.getters && descriptor.get) text = `${style("[Getter]", "special")} ${janisInspectValue(context, object[key], level + 1)}`;
+  else text = style(descriptor.get ? descriptor.set ? "[Getter/Setter]" : "[Getter]" : "[Setter]", "special");
+  context.indentation -= 2;
+  if (isEntry) return text;
+  const label = typeof key === "symbol" ? `[${style(String(key), "symbol")}]` : key === "__proto__" ? "['__proto__']"
+    : !descriptor.enumerable ? `[${key}]` : /^[A-Za-z_][A-Za-z_0-9]*$/.test(key) ? key : style(janisQuote(key), "string");
+  return `${label}: ${text}`;
+}
+function janisInspect(value, options, depth, colors) {
+  const given = options !== null && typeof options === "object" ? options
+    : { showHidden: options, ...(depth !== undefined && { depth }), ...(colors !== undefined && { colors }) };
+  const context = { ...janisInspectDefaults };
+  for (const name of Object.keys(janisInspectDefaults)) if (given[name] !== undefined) context[name] = given[name];
+  for (const name of ["depth", "maxArrayLength", "maxStringLength", "breakLength"]) context[name] = given[name] === null ? Infinity : context[name];
+  if (context.compact === true) context.compact = 3; else if (context.compact === false) context.compact = 0;
+  return janisInspectValue(Object.assign(context, { seen: [], circular: new Map(), indentation: 0, currentDepth: 0 }), value, 0);
+}
+Object.assign(janisInspect, { custom: janisInspectCustom, defaultOptions: janisInspectDefaults, colors: janisAnsi, styles: janisInspectStyles });
+
+Object.defineProperty(URL.prototype, janisInspectCustom, { value(depth, options, inspect) {
+  if (depth < 0) return this;
+  const shown = new class URL {};
+  for (const name of ["href", "origin", "protocol", "username", "password", "host", "hostname", "port", "pathname", "search", "searchParams", "hash"]) shown[name] = this[name];
+  return inspect(shown, options);
+} });
+Object.defineProperty(URLSearchParams.prototype, janisInspectCustom, { value(depth, options, inspect) {
+  const entries = [...this].map(([name, value]) => `${inspect(name, options)} => ${inspect(value, options)}`);
+  return entries.length ? `URLSearchParams { ${entries.join(", ")} }` : "URLSearchParams {}";
+} });
+
+Object.defineProperty(Buffer.prototype, janisInspectCustom, { value() {
+  const shown = Array.from(this.subarray(0, 50), (byte) => byte.toString(16).padStart(2, "0")).join(" ");
+  return `<${this.constructor === Buffer ? "Buffer" : this.constructor.name} ${shown}${this.length > 50 ? ` ... ${janisMore(this.length - 50, "byte").slice(4)}` : ""}>`;
+} });
+
+// Whether an object's text is the language's own, which %s shows inspected instead.
+function janisBuiltInText(value) {
+  let object = value;
+  while (object !== null && !Object.hasOwn(object, "toString")) object = Object.getPrototypeOf(object);
+  const maker = object !== null && Object.hasOwn(object, "constructor") ? object.constructor : undefined;
+  return object === null || (typeof maker === "function" && globalThis[maker.name] === maker);
+}
+function janisFormatWithOptions(options, ...args) {
+  const inspected = (value) => typeof value === "string" ? value : janisInspect(value, options);
+  if (typeof args[0] !== "string" || args.length === 1) return args.map(inspected).join(" ");
+  const format = args.shift();
+  let index = 0;
+  const text = format.replace(/%[sdijoOfc%]/g, (token) => {
+    if (token === "%%") return "%";
+    if (index === args.length) return token;
+    const value = args[index++], number = (convert) => typeof value === "symbol" ? "NaN" : janisInspect(convert(value));
+    switch (token) {
+      case "%s": return typeof value === "bigint" || typeof value === "number" ? janisInspect(value)
+        : typeof value === "object" && value !== null && janisBuiltInText(value) ? janisInspect(value, { ...options, depth: 0, colors: false }) : String(value);
+      case "%d": return number((given) => typeof given === "bigint" ? given : Number(given));
+      case "%i": return number((given) => typeof given === "bigint" ? given : Number.parseInt(given, 10));
+      case "%f": return number(Number.parseFloat);
+      case "%j": try { return JSON.stringify(value); } catch { return "[Circular]"; }
+      case "%o": return janisInspect(value, { ...options, showHidden: true, depth: 4 });
+      case "%O": return janisInspect(value, options);
+      default: return "";
+    }
+  });
+  return [text, ...args.slice(index).map(inspected)].join(" ");
+}
+// util.styleText: text in one style or several, plain where the stream is no terminal unless told otherwise.
+function janisStyleText(styles, text, { validateStream = true, stream = process.stdout } = {}) {
+  const names = [styles].flat();
+  for (const name of names) if (name !== "none" && !janisAnsi[name])
+    throw Object.assign(new TypeError(`The argument 'format' must be one of: ${Object.keys(janisAnsi).join(", ")}. Received ${janisInspect(name)}`), { code: "ERR_INVALID_ARG_VALUE" });
+  if (validateStream && !janisColors(stream)) return text;
+  return names.filter((name) => name !== "none").reduceRight((painted, name) => janisPaint(painted, name), text);
+}
+const janisColors = (stream) => Boolean(process.env.FORCE_COLOR && process.env.FORCE_COLOR !== "0") ||
+  Boolean(stream?.isTTY) && !process.env.NO_COLOR && process.env.TERM !== "dumb";
+
 // util.parseArgs: long and short options of type "string" or "boolean", with
 // multiple and default; --name=value, grouped short flags, "--"; strict unless
 // told otherwise. No tokens.
@@ -2173,29 +2644,22 @@ function janisParseArgs({ args = process.argv.slice(2), options = {}, strict = t
 }
 const janisUtil = {
   parseArgs: janisParseArgs,
+  parseEnv: (text) => janisParseEnv(text),
   isDeepStrictEqual: (left, right) => janisDeepEqual(left, right, true),
-  inspect: (value) => formatValue(value),
-  format: (format, ...args) => {
-    if (typeof format !== "string") return [format, ...args].map(formatValue).join(" ");
-    let index = 0;
-    const output = format.replace(/%[sdijoOf%]/g, (token) => {
-      if (token === "%%") return "%";
-      const value = args[index++];
-      if (token === "%d" || token === "%i" || token === "%f") return String(Number(value));
-      if (token === "%j") { try { return JSON.stringify(value); } catch { return "[Circular]"; } }
-      return formatValue(value);
-    });
-    return [output, ...args.slice(index).map(formatValue)].join(" ");
-  },
+  inspect: janisInspect,
+  format: (...args) => janisFormatWithOptions({}, ...args),
+  formatWithOptions: (options, ...args) => janisFormatWithOptions(options, ...args),
+  styleText: janisStyleText,
   promisify: (fn) => (...args) => new Promise((resolve, reject) => fn(...args, (error, value) => error ? reject(error) : resolve(value))),
   callbackify: (fn) => (...args) => { const callback = args.pop(); Promise.resolve(fn(...args)).then((value) => callback(null, value), callback); },
   inherits: (constructor, superConstructor) => { Object.setPrototypeOf(constructor.prototype, superConstructor.prototype); Object.setPrototypeOf(constructor, superConstructor); },
-  types: { isUint8Array: (value) => value instanceof Uint8Array, isArrayBuffer: (value) => value instanceof ArrayBuffer, isDate: (value) => value instanceof Date },
+  types: janisTypes,
+  isArray: Array.isArray,
   TextEncoder,
   TextDecoder,
   deprecate: (fn) => fn,
   debuglog: () => () => {},
-  stripVTControlCharacters: (value) => String(value).replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, ""),
+  stripVTControlCharacters: janisPlain,
 };
 
 // Calls back once: when the stream ends or finishes, errors, or closes early.
@@ -2234,6 +2698,9 @@ const janisStream = Object.assign(JanisStream, {
   PassThrough: JanisPassThrough,
   pipeline: streamPipeline,
   finished: streamFinished,
+  getDefaultHighWaterMark: (objectMode) => objectMode ? 16 : 65536,
+  isReadable: (stream) => Boolean(stream) && stream.readable !== false && !stream.destroyed && !stream.readableEnded,
+  isWritable: (stream) => Boolean(stream) && stream.writable !== false && !stream.destroyed && !stream.writableEnded,
 });
 const settledBy = operation => (...args) => new Promise((resolve, reject) =>
   operation(...args, error => error ? reject(error) : resolve()));
@@ -2371,21 +2838,66 @@ const janisAsyncHooks = {
   executionAsyncResource: () => ({}),
 };
 
+// Node's console: util.format's text, a line each, to the streams a program may replace.
+// Its write to a pipe nobody reads is dropped, where the stream's own reports it.
+const janisConsoleWritten = () => {};
 class JanisConsole {
-  constructor(stdout = janisStdout, stderr = janisStderr) {
-    this.stdout = stdout;
-    this.stderr = stderr;
+  #indentation = "";
+  #counts = new Map();
+  #timers = new Map();
+  constructor(stdout, stderr = stdout) {
+    if (stdout?.stdout) ({ stdout, stderr = stdout } = stdout);
+    const print = (stream, values) => {
+      const target = stream(), text = janisFormatWithOptions({ colors: janisColors(target) }, ...values);
+      target.write(`${this.#indentation}${this.#indentation ? text.replaceAll("\n", `\n${this.#indentation}`) : text}\n`, undefined, janisConsoleWritten);
+    };
+    const out = (...values) => print(() => stdout ?? process.stdout, values), error = (...values) => print(() => stderr ?? process.stderr, values);
+    const elapsed = (label) => {
+      const spent = performance.now() - this.#timers.get(label);
+      return `${label}: ${spent < 1000 ? `${Number(spent.toFixed(3))}ms` : `${(spent / 1000).toFixed(3)}s`}`;
+    };
+    // Bound, since programs pass console.log on as a function.
+    Object.assign(this, {
+      log: out, info: out, debug: out, warn: error, error,
+      dir: (value, options) => out(janisInspect(value, { customInspect: false, colors: janisColors(stdout ?? process.stdout), ...options })),
+      dirxml: out,
+      trace: (...values) => error(`Trace${values.length ? `: ${janisFormatWithOptions({}, ...values)}` : ""}\n${new Error().stack.split("\n").slice(2).join("\n")}`),
+      assert: (value, ...values) => {
+        if (!value) error(...(typeof values[0] === "string" ? [`Assertion failed: ${values.shift()}`, ...values] : ["Assertion failed", ...values]));
+      },
+      count: (label = "default") => {
+        this.#counts.set(label, (this.#counts.get(label) ?? 0) + 1);
+        out(`${label}: ${this.#counts.get(label)}`);
+      },
+      countReset: (label = "default") => { this.#counts.delete(label); },
+      group: (...values) => { if (values.length) out(...values); this.#indentation += "  "; },
+      groupEnd: () => { this.#indentation = this.#indentation.slice(2); },
+      time: (label = "default") => { this.#timers.set(label, performance.now()); },
+      timeLog: (label = "default", ...values) => { if (this.#timers.has(label)) out(elapsed(label), ...values); },
+      timeEnd: (label = "default") => { if (this.#timers.has(label)) out(elapsed(label)); this.#timers.delete(label); },
+      table: (value, columns) => out(value !== null && typeof value === "object" ? janisTable(value, columns) : value),
+    });
+    this.groupCollapsed = this.group;
   }
-  log(...values) { this.stdout.write(`${values.map(formatValue).join(" ")}\n`); }
-  info(...values) { this.log(...values); }
-  debug(...values) { this.log(...values); }
-  warn(...values) { this.stderr.write(`${values.map(formatValue).join(" ")}\n`); }
-  error(...values) { this.warn(...values); }
-  dir(value) { this.log(value); }
-  time() {}
-  timeEnd() {}
-  trace(...values) { this.error(...values); }
 }
+function janisTable(value, columns) {
+  const isMap = value instanceof Map, rows = isMap || value instanceof Set
+    ? [...value.entries()].map(([key, entry], index) => [index, isMap ? { Key: key, Values: entry } : entry]) : Object.entries(value);
+  const names = columns ?? [...new Set(rows.flatMap(([, row]) => row !== null && typeof row === "object" ? Object.keys(row) : []))];
+  const plain = columns === undefined && rows.some(([, row]) => row === null || typeof row !== "object");
+  const cell = (entry) => janisInspect(entry, { depth: entry !== null && typeof entry === "object" && Object.keys(entry).length > 2 ? -1 : 0 });
+  const lines = [[isMap || value instanceof Set ? "(iteration index)" : "(index)", ...names, ...(plain ? ["Values"] : [])],
+    ...rows.map(([index, row]) => {
+      const isObject = row !== null && typeof row === "object";
+      return [String(index), ...names.map((name) => isObject && Object.hasOwn(row, name) ? cell(row[name]) : ""), ...(plain ? [isObject ? "" : cell(row)] : [])];
+    })];
+  const widths = lines[0].map((_, column) => Math.max(...lines.map((line) => line[column].length)) + 2);
+  const rule = (left, middle, right) => left + widths.map((width) => "─".repeat(width)).join(middle) + right;
+  const drawn = lines.map((line) => `│${line.map((text, column) => ` ${text.padEnd(widths[column] - 1)}`).join("│")}│`);
+  return [rule("┌", "┬", "┐"), drawn[0], rule("├", "┼", "┤"), ...drawn.slice(1), rule("└", "┴", "┘")].join("\n");
+}
+globalThis.console = new JanisConsole();
+console.Console = JanisConsole;
 
 class JanisReadableStream {
   constructor(source = {}) {
@@ -2491,22 +3003,59 @@ const janisStreamWeb = {
   TransformStream: globalThis.TransformStream,
 };
 
+// node:vm: a context is another realm, and its object's properties are that realm's globals.
+// The two are brought together before and after each script, not while one runs.
+const janisContexts = new WeakMap();
+function janisSyncContext({ global, seen, names }, sandbox) {
+  for (const [from, to] of [[sandbox, global], [global, sandbox]]) {
+    for (const name of Reflect.ownKeys(from)) {
+      const descriptor = Object.getOwnPropertyDescriptor(from, name);
+      if (from === global && names.has(name) && !seen.has(name)) {
+        if (names.get(name) === descriptor.value) continue;
+        names.delete(name);
+      }
+      if ("value" in descriptor ? seen.has(name) && Object.is(seen.get(name), descriptor.value) : Object.hasOwn(to, name)) continue;
+      Object.defineProperty(to, name, { ...descriptor, configurable: true });
+      seen.set(name, descriptor.value);
+    }
+  }
+  for (const name of seen.keys()) if (!Object.hasOwn(global, name) || !Object.hasOwn(sandbox, name)) {
+    delete global[name];
+    delete sandbox[name];
+    seen.delete(name);
+  }
+}
+const janisScriptName = (options) => String((typeof options === "string" ? options : options?.filename) ?? "evalmachine.<anonymous>");
 const janisVm = {
-  runInThisContext: (source) => (0, eval)(String(source)),
-  runInNewContext: (source, context = {}) => {
-    const names = Object.keys(context);
-    return Function(...names, String(source))(...names.map((name) => context[name]));
+  runInThisContext: (source, options) => Dolly.evaluate(String(source), janisScriptName(options)),
+  runInNewContext: (source, sandbox, options) => janisVm.runInContext(source, janisVm.createContext(sandbox), options),
+  runInContext(source, sandbox, options) {
+    const context = janisContexts.get(sandbox);
+    if (!context) throw Object.assign(new TypeError('The "contextifiedObject" argument must be an vm.Context'), { code: "ERR_INVALID_ARG_TYPE" });
+    janisSyncContext(context, sandbox);
+    try { return context.evaluate(String(source), janisScriptName(options)); }
+    finally { janisSyncContext(context, sandbox); }
   },
-  runInContext: (source, context) => janisVm.runInNewContext(source, context),
-  createContext: (context = {}) => context,
-  isContext: (context) => context !== null && typeof context === "object",
-  compileFunction: (source, parameters = []) => Function(...parameters, String(source)),
+  createContext(sandbox = {}) {
+    if (!janisContexts.has(sandbox)) {
+      const evaluate = Dolly.createRealm(), global = evaluate("this", "node:vm");
+      janisStackTraces(global.Error);
+      janisContexts.set(sandbox, { evaluate, global, seen: new Map(), names: new Map(Reflect.ownKeys(global).map((name) => [name, global[name]])) });
+    }
+    return sandbox;
+  },
+  isContext: (sandbox) => janisContexts.has(sandbox),
+  compileFunction(source, parameters = [], options = {}) {
+    const text = `(function (${parameters.join(", ")}) {${source}\n})`;
+    return options.parsingContext ? janisVm.runInContext(text, options.parsingContext, options) : janisVm.runInThisContext(text, options);
+  },
 };
 janisVm.Script = class Script {
-  constructor(source) { this.source = String(source); }
-  runInThisContext() { return janisVm.runInThisContext(this.source); }
-  runInContext(context) { return janisVm.runInContext(this.source, context); }
-  runInNewContext(context) { return janisVm.runInNewContext(this.source, context); }
+  #source; #options;
+  constructor(source, options) { this.#source = String(source); this.#options = options; }
+  runInThisContext() { return janisVm.runInThisContext(this.#source, this.#options); }
+  runInContext(context) { return janisVm.runInContext(this.#source, context, this.#options); }
+  runInNewContext(context) { return janisVm.runInNewContext(this.#source, context, this.#options); }
   createCachedData() { return Buffer.alloc(0); }
 };
 
@@ -2516,8 +3065,8 @@ const janisV8 = {
   getHeapSpaceStatistics: () => [],
   getHeapSnapshot: unsupported("heap snapshots"),
   setFlagsFromString() {},
-  serialize: (value) => Buffer.from(JSON.stringify(value)),
-  deserialize: (value) => JSON.parse(Buffer.from(value).toString()),
+  serialize: (value) => Buffer.from(Dolly.serialize(value)),
+  deserialize: (value) => Dolly.deserialize(new Uint8Array(value.buffer, value.byteOffset, value.byteLength)),
 };
 
 const janisDns = {
@@ -2540,8 +3089,36 @@ class JanisModule {
     this.parent = parent;
     this.children = [];
     this.paths = JanisModule._nodeModulePaths(this.path);
-    this.require = createJanisRequire(this.filename);
+    parent?.children?.push(this);
+    this.require = createJanisRequire(this.filename, this);
   }
+  load(filename) {
+    const extension = Object.keys(janisExtensions).filter((name) => filename.endsWith(name)).sort((a, b) => b.length - a.length)[0];
+    janisExtensions[extension ?? ".js"](this, filename);
+    this.loaded = true;
+  }
+  _compile(source, filename) {
+    const detected = janisDetectedCommonJs.get(filename);
+    janisDetectedCommonJs.delete(filename);
+    const compiled = detected?.source === source ? detected.compiled : janisCompileCommonJs(source, filename);
+    compiled.call(this.exports, this.exports, this.require, this, filename, filename.startsWith("/") ? dirname(filename) : ".");
+  }
+  // require() goes through these two, which programs replace to answer for a module or to map its name.
+  static _load(specifier, parent) {
+    if (janisIsBuiltin(String(specifier))) return globalThis.__janisBuiltin(specifier);
+    const resolved = JanisModule._resolveFilename(String(specifier), parent);
+    const cached = janisRequireCache[resolved];
+    if (cached) return cached.exports;
+    const child = new JanisModule(resolved, parent);
+    janisRequireCache[resolved] = child;
+    try { child.load(resolved); }
+    catch (error) {
+      delete janisRequireCache[resolved];
+      throw error;
+    }
+    return child.exports;
+  }
+  static _resolveFilename(specifier, parent) { return janisResolveRequire(String(specifier), parent?.filename ?? resolvePath("index.js")); }
   static _nodeModulePaths(from) {
     const paths = [];
     let directory = resolvePath(from);
@@ -2557,13 +3134,16 @@ class JanisModule {
 
 const janisBuiltinModuleNames = [
   "assert", "assert/strict", "async_hooks", "buffer", "child_process",
-  "console", "constants", "crypto", "diagnostics_channel", "dns", "events",
-  "fs", "fs/promises", "http", "http2", "https", "module", "net", "os",
-  "path", "path/posix", "path/win32", "perf_hooks", "process", "querystring", "readline", "readline/promises", "sqlite",
+  "cluster", "console", "constants", "crypto", "diagnostics_channel", "dns", "dns/promises", "events",
+  "fs", "fs/promises", "http", "http2", "https", "inspector", "module", "net", "os",
+  "path", "path/posix", "path/win32", "perf_hooks", "process", "querystring", "readline", "readline/promises", "repl", "sqlite",
   "stream", "stream/consumers", "stream/promises", "stream/web", "string_decoder", "timers",
   "timers/promises", "tls", "tty", "url", "util", "util/types", "v8", "vm",
   "worker_threads", "zlib", "undici",
 ];
+
+// "test" alone is a package's name: only node:test is built in.
+const janisIsBuiltin = (specifier) => specifier === "node:test" || janisBuiltinModuleNames.includes(specifier.replace(/^node:/, ""));
 
 function janisModuleFile(candidate) {
   return [candidate, `${candidate}.js`, `${candidate}.mjs`, `${candidate}.cjs`,
@@ -2696,15 +3276,77 @@ function janisCompileCommonJs(source, filename) {
 function janisIsCommonJs(path) {
   const format = janisModuleFormat(path);
   if (format !== "ambiguous" || janisDetectedCommonJs.has(path)) return format !== "module";
-  try { janisDetectedCommonJs.set(path, janisCompileCommonJs(Dolly.readFile(path), path)); }
+  const source = Dolly.readFile(path);
+  try { janisDetectedCommonJs.set(path, { source, compiled: janisCompileCommonJs(source, path) }); }
   catch (error) { if (error instanceof SyntaxError) return false; throw error; }
   return true;
 }
 
+// What Node's modules export and Janis's lack. An import statement that names one links, and
+// finds undefined, as a program that asks for it does; it would otherwise stop at the import.
+const janisAbsent = {
+  async_hooks: "asyncWrapProviders",
+  buffer: "Blob File resolveObjectURL transcode",
+  child_process: "fork",
+  crypto: "Certificate Cipher Cipheriv Decipher Decipheriv DiffieHellman DiffieHellmanGroup ECDH Hash Hmac KeyObject Sign Verify X509Certificate checkPrime " +
+    "checkPrimeSync createCipheriv createDecipheriv createDiffieHellman createDiffieHellmanGroup createECDH createSecretKey createSign createVerify " +
+    "diffieHellman generateKey generateKeyPair generateKeyPairSync generateKeySync generatePrime generatePrimeSync getCipherInfo getCiphers getCurves " +
+    "getDiffieHellman getFips getHashes getRandomValues hash hkdf hkdfSync pbkdf2 pbkdf2Sync privateDecrypt privateEncrypt publicDecrypt publicEncrypt " +
+    "randomFill randomInt scrypt scryptSync secureHeapUsed setEngine setFips sign verify",
+  diagnostics_channel: "Channel",
+  dns: "ADDRCONFIG ADDRGETNETWORKPARAMS ALL BADFAMILY BADFLAGS BADHINTS BADNAME BADQUERY BADRESP BADSTR CANCELLED CONNREFUSED DESTRUCTION EOF FILE FORMERR " +
+    "LOADIPHLPAPI NODATA NOMEM NONAME NOTFOUND NOTIMP NOTINITIALIZED REFUSED Resolver SERVFAIL TIMEOUT V4MAPPED getDefaultResultOrder getServers " +
+    "lookupService resolve resolve4 resolve6 resolveAny resolveCaa resolveCname resolveMx resolveNaptr resolveNs resolvePtr resolveSoa resolveSrv " +
+    "resolveTlsa resolveTxt reverse setDefaultResultOrder setServers",
+  events: "EventEmitterAsyncResource captureRejections init usingDomains",
+  fs: "Dir F_OK FileReadStream FileWriteStream R_OK ReadStream W_OK WriteStream X_OK chown chownSync close cp cpSync exists fchmod fchmodSync fchown " +
+    "fchownSync fdatasync fdatasyncSync futimes futimesSync lchmod lchmodSync lchown lchownSync lutimes lutimesSync open openAsBlob opendir opendirSync " +
+    "read readv readvSync statfs statfsSync write writev writevSync",
+  "fs/promises": "chown cp glob lchmod lchown lutimes opendir statfs watch",
+  http: "CloseEvent MessageEvent WebSocket globalAgent maxHeaderSize setMaxIdleHTTPParsers validateHeaderName validateHeaderValue",
+  http2: "Http2ServerRequest Http2ServerResponse createSecureServer createServer getDefaultSettings getPackedSettings getUnpackedSettings performServerHandshake " +
+    "sensitiveHeaders",
+  https: "globalAgent",
+  module: "SourceMap findPackageJSON findSourceMap flushCompileCache getCompileCacheDir getSourceMapsSupport globalPaths register registerHooks runMain " +
+    "setSourceMapsSupport stripTypeScriptTypes syncBuiltinESMExports",
+  net: "SocketAddress Stream getDefaultAutoSelectFamily getDefaultAutoSelectFamilyAttemptTimeout setDefaultAutoSelectFamily " +
+    "setDefaultAutoSelectFamilyAttemptTimeout",
+  os: "getPriority loadavg machine networkInterfaces setPriority uptime",
+  path: "matchesGlob",
+  perf_hooks: "Performance PerformanceEntry PerformanceMark PerformanceMeasure PerformanceObserver PerformanceObserverEntryList PerformanceResourceTiming constants " +
+    "createHistogram monitorEventLoopDelay",
+  process: "abort allowedNodeEnvironmentFlags assert availableMemory binding config constrainedMemory cpuUsage debugPort dlopen domain execve finalization " +
+    "getActiveResourcesInfo getegid geteuid getgid getgroups getuid hasUncaughtExceptionCaptureCallback initgroups moduleLoadList openStdin " +
+    "reallyExit ref report setSourceMapsEnabled setUncaughtExceptionCaptureCallback setegid seteuid setgid setgroups setuid sourceMapsEnabled " +
+    "threadCpuUsage umask unref",
+  readline: "Interface clearScreenDown promises",
+  stream: "addAbortSignal compose destroy duplexPair isDestroyed isDisturbed isErrored setDefaultHighWaterMark",
+  "stream/consumers": "blob",
+  "stream/web": "ByteLengthQueuingStrategy CompressionStream CountQueuingStrategy DecompressionStream ReadableByteStreamController ReadableStreamBYOBReader " +
+    "ReadableStreamBYOBRequest ReadableStreamDefaultController ReadableStreamDefaultReader TextDecoderStream TextEncoderStream " +
+    "TransformStreamDefaultController WritableStreamDefaultController WritableStreamDefaultWriter",
+  timers: "active enroll unenroll",
+  tls: "CLIENT_RENEG_LIMIT CLIENT_RENEG_WINDOW DEFAULT_CIPHERS DEFAULT_ECDH_CURVE DEFAULT_MAX_VERSION DEFAULT_MIN_VERSION SecureContext Server " +
+    "convertALPNProtocols createSecurePair createServer getCACertificates getCiphers setDefaultCACertificates",
+  url: "Url fileURLToPathBuffer resolve resolveObject",
+  util: "MIMEParams MIMEType aborted debug diff getCallSite getCallSites getSystemErrorMap getSystemErrorMessage getSystemErrorName isBoolean isBuffer isDate " +
+    "isError isFunction isNull isNullOrUndefined isNumber isObject isPrimitive isRegExp isString isSymbol isUndefined log setTraceSigInt " +
+    "toUSVString transferableAbortController transferableAbortSignal",
+  "util/types": "isBigIntObject isBooleanObject isCryptoKey isExternal isFloat16Array isKeyObject isNumberObject isProxy isStringObject isSymbolObject",
+  v8: "DefaultDeserializer DefaultSerializer Deserializer GCProfiler Serializer cachedDataVersionTag getCppHeapStatistics getHeapCodeStatistics " +
+    "isStringOneByteRepresentation promiseHooks queryObjects setHeapSnapshotNearHeapLimit startupSnapshot stopCoverage takeCoverage writeHeapSnapshot",
+  vm: "constants createScript measureMemory",
+  worker_threads: "BroadcastChannel MessageChannel MessagePort SHARE_ENV getEnvironmentData isInternalThread isMarkedAsUntransferable markAsUncloneable " +
+    "markAsUntransferable moveMessagePortToContext postMessageToThread receiveMessageOnPort resourceLimits setEnvironmentData threadName",
+  zlib: "ZstdCompress ZstdDecompress brotliCompress brotliCompressSync brotliDecompress brotliDecompressSync createBrotliCompress createBrotliDecompress " +
+    "createDeflateRaw createInflateRaw createUnzip createZstdCompress createZstdDecompress deflate deflateRaw gunzip gzip inflate inflateRaw inflateRawSync " +
+    "unzip unzipSync zstdCompress zstdCompressSync zstdDecompress zstdDecompressSync",
+};
+
 // An ES module view of a value, its default export plus its identifier keys.
-function janisModuleView(expression, value) {
+function janisModuleView(expression, value, absent = "") {
   const names = value !== null && (typeof value === "object" || typeof value === "function")
-    ? Object.keys(value).filter((key) => key !== "default" && /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key)).sort()
+    ? [...new Set([...Object.keys(value), ...absent.split(" ")])].filter((key) => key !== "default" && /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key)).sort()
     : [];
   return [`const value = ${expression};`, "export default value;",
     ...names.map((key) => `export const ${key} = value[${JSON.stringify(key)}];`), ""].join("\n");
@@ -2715,8 +3357,9 @@ function janisModuleView(expression, value) {
 globalThis.__janisModuleSource = (name) => {
   if (name.startsWith("node:")) {
     const builtin = name.slice("node:".length);
-    return janisModuleView(`globalThis.__janisBuiltin(${JSON.stringify(builtin)})`, globalThis.__janisBuiltin(builtin));
+    return janisModuleView(`globalThis.__janisBuiltin(${JSON.stringify(builtin)})`, globalThis.__janisBuiltin(builtin), janisAbsent[builtin]);
   }
+  if (!isFile(name)) throw Object.assign(new Error(`Cannot find module '${name}'`), { code: "ERR_MODULE_NOT_FOUND" });
   if (name.endsWith(".json") || !janisIsCommonJs(name)) return undefined;
   return janisModuleView(`globalThis.__janisRequireCjs(${JSON.stringify(name)})`, globalThis.__janisRequireCjs(name));
 };
@@ -2725,11 +3368,16 @@ function janisResolveModule(specifier, baseName, forRequire = false) {
   specifier = String(specifier);
   if (specifier.startsWith("#"))
     return janisPackageImport(specifier, baseName, forRequire);
+  if (specifier.startsWith("node:") && !janisIsBuiltin(specifier))
+    throw Object.assign(new Error(`No such built-in module: ${specifier}`), { code: "ERR_UNKNOWN_BUILTIN_MODULE" });
   // import() of a file URL, as a program does with a path it resolved itself.
   if (specifier.startsWith("file:")) return fileURLToPath(specifier);
-  if (specifier.startsWith("node:") ||
-      janisBuiltinModuleNames.includes(specifier)) {
-    return `node:${specifier.replace(/^node:/, "")}`;
+  if (janisIsBuiltin(specifier)) return `node:${specifier.replace(/^node:/, "")}`;
+  // A relative import from text with no file of its own, "[eval]" or a Function's: from the
+  // program's directory, or the working one.
+  if (/^\.\.?\//.test(specifier)) {
+    const program = globalThis.scriptPath;
+    return resolvePath(program && !String(baseName).startsWith("[") ? dirname(resolvePath(program)) : Dolly.cwd(), specifier);
   }
   const parts = specifier.split("/");
   const packageParts = specifier.startsWith("@") ? 2 : 1;
@@ -2747,6 +3395,10 @@ function janisResolveModule(specifier, baseName, forRequire = false) {
     });
   }
 
+  // Programs tell an optional package that is absent by the code.
+  const missing = () => forRequire
+    ? Object.assign(new Error(`Cannot find module '${specifier}'\nRequire stack:\n- ${baseName}`), { code: "MODULE_NOT_FOUND", requireStack: [baseName] })
+    : Object.assign(new Error(`Cannot find package '${specifier}' imported from ${baseName}`), { code: "ERR_MODULE_NOT_FOUND" });
   let directory = String(baseName).startsWith("/")
     ? dirname(baseName)
     : Dolly.cwd();
@@ -2779,11 +3431,10 @@ function janisResolveModule(specifier, baseName, forRequire = false) {
           code: "ERR_PACKAGE_PATH_NOT_EXPORTED",
         });
       }
-    } else if (subpath) target = `./${subpath}`;
-    else {
-      target = manifest.module ?? manifest.main ?? "./index.js";
-      if (typeof target === "string" && !target.startsWith(".") && !target.startsWith("/"))
-        target = `./${target}`;
+    } else {
+      const resolved = janisRequireFile(janisPath.join(packageRoot, subpath));
+      if (resolved !== undefined) return resolved;
+      throw missing();
     }
     if (typeof target !== "string" || !target.startsWith("./")) {
       throw Object.assign(new Error(`Package '${packageName}' has an unsupported export target`), {
@@ -2798,93 +3449,139 @@ function janisResolveModule(specifier, baseName, forRequire = false) {
     }
     const resolved = janisModuleFile(candidate);
     if (resolved !== undefined) return resolved;
-    throw Object.assign(new Error(`Cannot find exported module '${specifier}'`), {
-      code: "ERR_MODULE_NOT_FOUND",
-    });
+    throw missing();
   }
-  throw Object.assign(new Error(`Cannot find package '${packageName}' from '${baseName}'`), {
-    code: "ERR_MODULE_NOT_FOUND",
-  });
+  throw missing();
 }
 globalThis.__janisResolveModule = janisResolveModule;
 
-// Node's LOAD_AS_DIRECTORY: the directory's package.json "main" comes before its index.js.
-function janisDirectoryMain(directory) {
-  const manifest = `${directory}/package.json`;
-  if (!isFile(manifest)) return undefined;
-  const { main } = JSON.parse(fsRead(manifest, "utf8"));
-  if (typeof main !== "string" || !main) return undefined;
-  const target = resolvePath(directory, main);
-  return [target, `${target}.js`, `${target}.json`, `${target}/index.js`].find(isFile);
+// Node's LOAD_AS_FILE and LOAD_AS_DIRECTORY: a directory's package.json "main" comes before its index.js.
+function janisRequireFile(path) {
+  const extended = (file) => [file, ...[".js", ".cjs", ...Object.keys(janisExtensions)].map((extension) => file + extension)].find(isFile);
+  const found = extended(path);
+  if (found) return found;
+  const manifest = `${path}/package.json`, main = isFile(manifest) && JSON.parse(fsRead(manifest, "utf8")).main;
+  const target = typeof main === "string" && main && resolvePath(path, main);
+  return (target && (extended(target) ?? extended(`${target}/index`))) || extended(`${path}/index`);
 }
 
 const janisRequireCache = Object.create(null);
 let janisMainModule;
-function janisRunCommonJs(module, compiled, filename) {
-  compiled.call(module.exports, module.exports, module.require, module, filename,
-    filename.startsWith("/") ? dirname(filename) : ".");
-  module.loaded = true;
-}
-function createJanisRequire(filename = "/usr/lib/janis/index.js") {
-  const base = dirname(filename);
-  const require = (specifier) => {
-    const name = String(specifier).replace(/^node:/, "");
-    if (janisBuiltinModuleNames.includes(name)) return globalThis.__janisBuiltin(name);
-    const resolved = require.resolve(String(specifier));
-    if (resolved.endsWith(".json")) return JSON.parse(fsRead(resolved, "utf8"));
-    const cached = janisRequireCache[resolved];
-    if (cached) return cached.exports;
-    if (!janisIsCommonJs(resolved)) {
-      throw Object.assign(new Error(`Janis cannot require ES module '${resolved}'; import it`), {
-        code: "ERR_REQUIRE_ESM",
-      });
-    }
-    const compiled = janisDetectedCommonJs.get(resolved) ?? janisCompileCommonJs(Dolly.readFile(resolved), resolved);
-    janisDetectedCommonJs.delete(resolved);
-    const child = new JanisModule(resolved);
-    janisRequireCache[resolved] = child;
-    try { janisRunCommonJs(child, compiled, resolved); }
-    catch (error) {
-      delete janisRequireCache[resolved];
-      throw error;
-    }
-    return child.exports;
-  };
-  require.resolve = (specifier) => {
-    const value = String(specifier);
-    const name = value.replace(/^node:/, "");
-    if (janisBuiltinModuleNames.includes(name)) return value.startsWith("node:") ? value : name;
-    // "." and ".." are the directory and its parent, as "./" and "../" are.
-    if (!value.startsWith("/") && !value.startsWith("./") && !value.startsWith("../") && value !== "." && value !== "..")
-      return janisResolveModule(value, filename, true);
-    const candidate = value.startsWith("/") ? normalizePath(value) : resolvePath(base, value);
-    const resolved = [candidate, `${candidate}.js`, `${candidate}.cjs`, `${candidate}.json`].find(isFile) ??
-      janisDirectoryMain(candidate) ?? [`${candidate}/index.js`].find(isFile);
-    if (resolved) return resolved;
-    throw Object.assign(new Error(`Cannot find module '${specifier}'`), {
-      code: "MODULE_NOT_FOUND",
+// As in Node, require() of an ES module gives its namespace (or its export named "module.exports"),
+// marked __esModule when it has a default export, which compiled import statements look for.
+globalThis.__janisNamespaces = new Map();
+function janisRequireEsm(module, filename) {
+  const name = JSON.stringify(filename);
+  const evaluated = Dolly.evalModule(`import * as namespace from ${name}; globalThis.__janisNamespaces.set(${name}, namespace);`);
+  if (!evaluated) {
+    throw Object.assign(new Error(`require() cannot be used on an ES module with top-level await: '${filename}'; import it`), {
+      code: "ERR_REQUIRE_ASYNC_MODULE",
     });
+  }
+  const namespace = globalThis.__janisNamespaces.get(filename);
+  if ("module.exports" in namespace) module.exports = namespace["module.exports"];
+  else if (!("default" in namespace) || "__esModule" in namespace) module.exports = namespace;
+  else {
+    Object.defineProperty(module.exports, "__esModule", { value: true, enumerable: true });
+    for (const name of Object.keys(namespace))
+      Object.defineProperty(module.exports, name, { get: () => namespace[name], enumerable: true });
+  }
+}
+// How require() loads a file, by its extension: a program may add one, or wrap ".js", to
+// translate what it loads, as ts-node and coverage tools do.
+const janisExtensions = {
+  ".js"(module, filename) {
+    if (janisIsCommonJs(filename)) module._compile(Dolly.readFile(filename), filename);
+    else janisRequireEsm(module, filename);
+  },
+  ".json"(module, filename) { module.exports = JSON.parse(fsRead(filename, "utf8")); },
+};
+function janisResolveRequire(specifier, filename) {
+  if (janisIsBuiltin(specifier)) return specifier;
+  // "." and ".." are the directory and its parent, as "./" and "../" are.
+  if (!specifier.startsWith("/") && !specifier.startsWith("./") && !specifier.startsWith("../") && specifier !== "." && specifier !== "..")
+    return janisResolveModule(specifier, filename, true);
+  const resolved = janisRequireFile(specifier.startsWith("/") ? normalizePath(specifier) : resolvePath(dirname(filename), specifier));
+  if (resolved) return resolved;
+  throw Object.assign(new Error(`Cannot find module '${specifier}'\nRequire stack:\n- ${filename}`), { code: "MODULE_NOT_FOUND", requireStack: [filename] });
+}
+function createJanisRequire(filename = "/usr/lib/janis/index.js", module = { filename, id: filename }) {
+  const base = dirname(filename);
+  const require = (specifier) => JanisModule._load(specifier, module);
+  require.resolve = (specifier, { paths } = {}) => {
+    if (!paths) return JanisModule._resolveFilename(specifier, module);
+    for (const [index, path] of paths.entries()) {
+      try { return janisResolveRequire(String(specifier), resolvePath(path, "index.js")); }
+      catch (error) { if (error.code !== "MODULE_NOT_FOUND" || index === paths.length - 1) throw error; }
+    }
   };
   require.resolve.paths = (specifier) =>
-    janisBuiltinModuleNames.includes(String(specifier).replace(/^node:/, ""))
+    janisIsBuiltin(String(specifier))
       ? null
       : JanisModule._nodeModulePaths(base);
   require.cache = janisRequireCache;
-  require.extensions = { ".js": true, ".json": true };
+  require.extensions = janisExtensions;
   Object.defineProperty(require, "main", { get: () => janisMainModule, enumerable: true });
   return require;
 }
-globalThis.__janisRequireCjs = (path) => createJanisRequire(String(path))(String(path));
+globalThis.__janisRequireCjs = (path) => JanisModule._load(String(path));
 
 // The entry: CommonJS runs here; true asks the native runner for an ES module.
 // -e and stdin are named [eval] and [stdin] and resolve from the cwd, as in Node.
+// A .env file: NAME=VALUE lines, quoted values over several, and comments.
+function janisParseEnv(text) {
+  const values = {}, line = /^[ \t]*(?:export[ \t]+)?([\w.-]+)[ \t]*=[ \t]*("[^"]*"|'[^']*'|`[^`]*`|[^\n#]*)/gm;
+  for (const [, name, value] of text.replaceAll("\r\n", "\n").matchAll(line)) {
+    const quoted = /^(["'`])([^]*)\1$/.exec(value);
+    values[name] = !quoted ? value.trim() : quoted[1] === '"' ? quoted[2].replaceAll("\\n", "\n") : quoted[2];
+  }
+  return values;
+}
+// What the environment has already stays, as in Node.
+process.loadEnvFile = (path = ".env") => {
+  for (const [name, value] of Object.entries(janisParseEnv(fsRead(path, "utf8")))) if (!(name in process.env)) process.env[name] = value;
+};
+
+// What is given before the program's name: options Node has and Janis follows, and those that
+// change nothing here. Any other is refused, before anything runs.
+const janisOptions = { require: [], envFiles: [] };
+for (let index = 0, given = globalThis.scriptOptions ?? []; index < given.length; index++) {
+  const [, option, joined] = /^(--?[^=]*)=?([^]*)$/.exec(given[index]), value = () => given[index].includes("=") ? joined : given[++index];
+  if (["-r", "--require", "--import"].includes(option)) janisOptions.require.push(value());
+  else if (option === "--env-file") janisOptions.envFiles.push(value());
+  else if (["-p", "--print", "-pe"].includes(option)) janisOptions.print = true;
+  else if (option === "--input-type" && ["module", "commonjs"].includes(joined)) janisOptions.type = joined;
+  else if (option === "--test") janisOptions.test = true;
+  else if (option === "--test-only") (globalThis.__janisTestOptions ??= {}).only = true;
+  else if (option === "--test-timeout") (globalThis.__janisTestOptions ??= {}).timeout = Number(value());
+  else if (option === "--test-name-pattern") ((globalThis.__janisTestOptions ??= {}).patterns ??= []).push(value());
+  else if (!["-m", "--module", "-e", "--eval", "--no-warnings", "--no-deprecation", "--enable-source-maps", "--expose-gc", "--max-old-space-size", "--stack-size",
+    "--experimental-vm-modules", "--experimental-require-module", "--trace-warnings", "--trace-deprecation", "--trace-uncaught", "--test-reporter=spec",
+    "--test-concurrency"].some((known) => known === option || known === given[index])) {
+    console.error(`janis: unsupported option: ${given[index]}`);
+    Dolly.exit(64);
+  }
+}
+process.execArgv = [...globalThis.scriptOptions ?? []];
+for (const file of janisOptions.envFiles) process.loadEnvFile(file);
+
 globalThis.__janisMain = (source, name) => {
+  if (janisOptions.require.length) {
+    const load = createJanisRequire(resolvePath("[preload]"));
+    for (const module of janisOptions.require.splice(0)) load(module);
+  }
+  if (name === "[eval]" && janisOptions.test) {
+    globalThis.__janisBuiltin("test");
+    globalThis.__janisTestFiles(globalThis.scriptArgs);
+    return false;
+  }
+  if (name === "[eval]" && janisOptions.print) source = `console.log(eval(${JSON.stringify(source)}))`;
+  if (name === "[eval]" && janisOptions.type) { if (janisOptions.type === "module") return true; }
   const file = name !== "[eval]" && name !== "[stdin]";
   const filename = file ? resolvePath(name) : name;
   const format = file ? janisModuleFormat(filename) : "ambiguous";
   if (format === "module") return true;
-  let compiled;
-  try { compiled = janisCompileCommonJs(source, filename); }
+  try { janisDetectedCommonJs.set(filename, { source, compiled: janisCompileCommonJs(source, filename) }); }
   catch (error) {
     if (format === "ambiguous" && error instanceof SyntaxError) return true;
     throw error;
@@ -2893,13 +3590,14 @@ globalThis.__janisMain = (source, name) => {
   janisMainModule.id = ".";
   if (file) janisRequireCache[filename] = janisMainModule;
   process.mainModule = janisMainModule;
-  janisRunCommonJs(janisMainModule, compiled, filename);
+  janisMainModule._compile(source, filename);
+  janisMainModule.loaded = true;
   return false;
 };
 globalThis.__janisImportMetaResolve = (specifier, baseName) => {
   specifier = String(specifier);
   if (specifier.startsWith("node:")) return specifier;
-  if (janisBuiltinModuleNames.includes(specifier)) return `node:${specifier}`;
+  if (janisIsBuiltin(specifier)) return `node:${specifier}`;
   if (specifier.startsWith("file:")) return new URL(specifier).href;
   if (specifier.startsWith("/")) return `file://${normalizePath(specifier)}`;
   if (specifier.startsWith("./") || specifier.startsWith("../")) {
@@ -2944,12 +3642,54 @@ function janisIPv6(value) {
 // node:assert as tests use it: comparisons, throws, rejects and match, failing with an
 // AssertionError that carries actual, expected and operator. Deep equality compares own
 // enumerable keys, Maps, Sets, dates, regular expressions and typed arrays; strict also prototypes.
+const janisShown = (value) => janisInspect(value, { compact: false, customInspect: false, depth: 1000, maxArrayLength: Infinity, breakLength: Infinity, sorted: true });
+// The lines of two shown values against each other: "+" is the actual one's, "-" the expected one's.
+function janisLineDifference(actual, expected) {
+  const left = actual.split("\n"), right = expected.split("\n"), same = (x, y) => x === y || x.replace(/,$/, "") === y.replace(/,$/, "");
+  let head = 0, tail = 0;
+  while (head < left.length && head < right.length && same(left[head], right[head])) head++;
+  while (tail < left.length - head && tail < right.length - head && same(left.at(-1 - tail), right.at(-1 - tail))) tail++;
+  const a = left.slice(head, left.length - tail), b = right.slice(head, right.length - tail), lines = [];
+  // The longest common lines of what is left, when that is not too much to compare.
+  const table = a.length * b.length <= 250000 && Array.from({ length: a.length + 1 }, () => new Uint32Array(b.length + 1));
+  if (table) for (let x = a.length - 1; x >= 0; x--) for (let y = b.length - 1; y >= 0; y--)
+    table[x][y] = same(a[x], b[y]) ? table[x + 1][y + 1] + 1 : Math.max(table[x + 1][y], table[x][y + 1]);
+  for (let x = 0, y = 0; x < a.length || y < b.length;) {
+    if (table && x < a.length && y < b.length && same(a[x], b[y])) { lines.push(`  ${b[y++]}`); x++; }
+    else if (x < a.length && (!table || y >= b.length || table[x + 1][y] >= table[x][y + 1])) lines.push(`+ ${a[x++]}`);
+    else lines.push(`- ${b[y++]}`);
+  }
+  lines.unshift(...right.slice(0, head).map((line) => `  ${line}`));
+  lines.push(...right.slice(right.length - tail).map((line) => `  ${line}`));
+  // Far from a difference, equal lines are left out of a long one.
+  const near = lines.map((line, index) => lines.length <= 40 || index < 3 || lines.slice(Math.max(0, index - 3), index + 4).some((other) => other[0] !== " "));
+  const shown = lines.filter((_, index) => near[index] || near[index - 1]).map((line) => near[lines.indexOf(line)] ? line : "...");
+  return `+ actual - expected${near.includes(false) ? "\n... Skipped lines" : ""}\n\n${(near.includes(false) ? shown : lines).join("\n")}\n`;
+}
+function janisAssertionMessage(actual, expected, operator) {
+  const [a, b] = [janisShown(actual), janisShown(expected)];
+  switch (operator) {
+    case "strictEqual": case "deepStrictEqual": {
+      if (operator === "strictEqual" && typeof actual === "object" && actual !== null && a === b) return `Values have same structure but are not reference-equal:\n\n${a}\n`;
+      const title = operator === "strictEqual" ? "Expected values to be strictly equal:" : "Expected values to be strictly deep-equal:";
+      const simple = [actual, expected].every((value) => (typeof value !== "object" || value === null) && typeof value !== "function");
+      return simple && !a.includes("\n") && !b.includes("\n") && a.length + b.length <= 60 ? `${title}\n\n${a} !== ${b}\n` : `${title}\n${janisLineDifference(a, b)}`;
+    }
+    case "deepEqual": return `Expected values to be loosely deep-equal:\n\n${a}\n\nshould loosely deep-equal\n\n${b}`;
+    case "notStrictEqual": return `Expected "actual" to be strictly unequal to:${b.includes("\n") ? "\n\n" : " "}${b}`;
+    case "notDeepStrictEqual": case "notDeepEqual":
+      return `Expected "actual" not to be ${operator === "notDeepEqual" ? "loosely" : "strictly"} deep-equal to:${b.includes("\n") ? `\n\n${b}\n` : ` ${b}`}`;
+    case "match": return `The input did not match the regular expression ${b}. Input:\n\n${a}\n`;
+    case "doesNotMatch": return `The input was expected to not match the regular expression ${b}. Input:\n\n${a}\n`;
+    default: return `${a} ${operator} ${b}`;
+  }
+}
 class JanisAssertionError extends Error {
   constructor({ message, actual, expected, operator }) {
-    super(message instanceof Error ? message.message : message ??
-      `${formatValue(actual)} ${operator} ${formatValue(expected)}`);
-    Object.assign(this, { name: "AssertionError", code: "ERR_ASSERTION", actual, expected, operator,
-      generatedMessage: message === undefined });
+    super(message instanceof Error ? message.message : message ?? janisAssertionMessage(actual, expected, operator));
+    Object.defineProperty(this, "name", { value: "AssertionError", writable: true, configurable: true, enumerable: false });
+    Object.assign(this, { generatedMessage: message === undefined, code: "ERR_ASSERTION", actual, expected, operator });
+    this.stack = this.stack.replace(/^Error/, "AssertionError [ERR_ASSERTION]");
   }
 }
 const janisIsRegExp = value => Object.prototype.toString.call(value) === "[object RegExp]";
@@ -2999,13 +3739,18 @@ function janisAssertions(strict) {
   };
   const caught = (error, expected, message) => {
     if (typeof expected === "string") [message, expected] = [expected, undefined];
-    if (!matches(error, expected)) fail(error, expected, "throws", message ?? `The error is not what was expected: ${formatValue(error)}`);
+    if (!matches(error, expected)) fail(error, expected, "throws", message ?? (
+      janisIsRegExp(expected) ? janisAssertionMessage(String(error), expected, "match")
+        : typeof expected === "object" ? `Expected values to be strictly deep-equal:\n${janisLineDifference(...[error, expected].map((value) =>
+          janisShown(Object.fromEntries(Object.keys(expected).map((key) => [key, value?.[key]])))))}`
+          : expected.prototype !== undefined ? `The error is expected to be an instance of "${expected.name}". Received "${error?.constructor?.name ?? janisInspect(error)}"\n\nError message:\n\n${error?.message}`
+            : `The ${expected.name ? `"${expected.name}"` : ""} validation function is expected to return "true". Received something else\n\nCaught error:\n\n${janisInspect(error)}`));
   };
   const ok = (value, message) => { if (!value) fail(value, true, "==", message ?? "The expression evaluated to a falsy value"); };
   const assertions = {
     ok,
     fail: message => fail(undefined, undefined, "fail", message ?? "Failed"),
-    ifError: value => { if (value !== null && value !== undefined) throw value instanceof Error ? value : fail(value, null, "ifError"); },
+    ifError: value => { if (value !== null && value !== undefined) fail(value, null, "ifError", `ifError got unwanted exception: ${value?.message ?? janisInspect(value)}`); },
     equal: (a, b, message) => { if (!(strict ? Object.is(a, b) : a == b || (a !== a && b !== b))) fail(a, b, strict ? "strictEqual" : "==", message); },
     notEqual: (a, b, message) => { if (strict ? Object.is(a, b) : a == b) fail(a, b, strict ? "notStrictEqual" : "!=", message); },
     strictEqual: (a, b, message) => { if (!Object.is(a, b)) fail(a, b, "strictEqual", message); },
@@ -3018,19 +3763,19 @@ function janisAssertions(strict) {
     doesNotMatch: (text, pattern, message) => { if (typeof text !== "string" || pattern.test(text)) fail(text, pattern, "doesNotMatch", message); },
     throws(run, expected, message) {
       try { run(); } catch (error) { return caught(error, expected, message); }
-      fail(undefined, expected, "throws", typeof expected === "string" ? expected : message ?? "Missing expected exception.");
+      fail(undefined, expected, "throws", typeof expected === "string" ? `Missing expected exception: ${expected}` : message ?? `Missing expected exception${expected?.name ? ` (${expected.name}).` : "."}`);
     },
     doesNotThrow(run, message) {
-      try { run(); } catch (error) { fail(error, undefined, "doesNotThrow", typeof message === "string" ? message : `Got unwanted exception: ${error?.message}`); }
+      try { run(); } catch (error) { fail(error, undefined, "doesNotThrow", typeof message === "string" ? message : `Got unwanted exception.\nActual message: "${error?.message}"`); }
     },
     async rejects(promise, expected, message) {
       try { await (typeof promise === "function" ? promise() : promise); }
       catch (error) { return caught(error, expected, message); }
-      fail(undefined, expected, "rejects", typeof expected === "string" ? expected : message ?? "Missing expected rejection.");
+      fail(undefined, expected, "rejects", typeof expected === "string" ? `Missing expected rejection: ${expected}` : message ?? `Missing expected rejection${expected?.name ? ` (${expected.name}).` : "."}`);
     },
     async doesNotReject(promise, message) {
       try { await (typeof promise === "function" ? promise() : promise); }
-      catch (error) { fail(error, undefined, "doesNotReject", typeof message === "string" ? message : `Got unwanted rejection: ${error?.message}`); }
+      catch (error) { fail(error, undefined, "doesNotReject", typeof message === "string" ? message : `Got unwanted rejection.\nActual message: "${error?.message}"`); }
     },
     AssertionError: JanisAssertionError,
   };
@@ -3046,28 +3791,28 @@ const janisBuiltinModules = {
   async_hooks: janisAsyncHooks,
   assert: janisAssert,
   // QuickJS-ng's limits: an ArrayBuffer of INT32_MAX bytes, a string of JS_STRING_LEN_MAX.
-  buffer: { Buffer, SlowBuffer: Buffer, INSPECT_MAX_BYTES: 50, constants: { MAX_LENGTH: 2 ** 31 - 1, MAX_STRING_LENGTH: 2 ** 30 - 1 } },
+  buffer: { Buffer, SlowBuffer: Buffer, INSPECT_MAX_BYTES: 50, atob, btoa, kMaxLength: 2 ** 31 - 1, kStringMaxLength: 2 ** 30 - 1,
+    isAscii: (bytes) => bytes.every((byte) => byte < 0x80), isUtf8(bytes) { try { new TextDecoder("utf-8", { fatal: true }).decode(bytes); return true; } catch { return false; } }, constants: { MAX_LENGTH: 2 ** 31 - 1, MAX_STRING_LENGTH: 2 ** 30 - 1 } },
   child_process: janisChildProcess,
-  console: { Console: JanisConsole, ...console },
+  console,
   constants: janisFs.constants,
   crypto: janisCrypto,
   diagnostics_channel: janisDiagnosticsChannel,
   dns: janisDns,
-  // Janis never warns about listener counts, so there is no limit to set.
-  events: Object.assign(JanisEventEmitter, { EventEmitter: JanisEventEmitter, setMaxListeners() {} }),
+  events: Object.assign(JanisEventEmitter, { EventEmitter: JanisEventEmitter }),
   fs: janisFs,
   "fs/promises": janisFsPromises,
-  module: {
-    Module: JanisModule,
+  module: Object.assign(JanisModule, {
+    Module: JanisModule, _extensions: janisExtensions, _cache: janisRequireCache,
     createRequire: (filename) => createJanisRequire(
       filename instanceof URL || String(filename).startsWith("file:") ? fileURLToPath(filename) : String(filename),
     ),
-    builtinModules: [...janisBuiltinModuleNames, ...janisBuiltinModuleNames.map((name) => `node:${name}`)],
-    isBuiltin: (name) => Boolean(janisBuiltinModules[String(name).replace(/^node:/, "")]),
+    builtinModules: [...janisBuiltinModuleNames, ...janisBuiltinModuleNames.map((name) => `node:${name}`), "node:test"],
+    isBuiltin: (name) => janisIsBuiltin(String(name)),
     // Janis compiles a module each time it loads one: there is no cache to enable.
     enableCompileCache: () => ({ status: janisCompileCacheStatus.FAILED, message: "Janis has no compile cache" }),
     constants: { compileCacheStatus: janisCompileCacheStatus },
-  },
+  }),
   os: janisOs,
   path: janisPath,
   "path/posix": janisPath,
@@ -3091,8 +3836,10 @@ const janisBuiltinModules = {
   "stream/promises": janisStreamPromises,
   "stream/web": janisStreamWeb,
   string_decoder: { StringDecoder: JanisStringDecoder },
-  "timers/promises": { setTimeout: timerPromise, setImmediate: (value) => Promise.resolve(value) },
-  timers: { setTimeout, clearTimeout, setInterval, clearInterval, setImmediate, clearImmediate },
+  "timers/promises": { setTimeout: timerPromise, setImmediate: (value) => new Promise((resolve) => setImmediate(resolve, value)),
+    async *setInterval(delay, value, options) { for (;;) { await timerPromise(delay, undefined, options); yield value; } },
+    scheduler: { wait: (delay, options) => timerPromise(delay, undefined, options), yield: () => new Promise((resolve) => setImmediate(resolve)) } },
+  timers: { get promises() { return janisBuiltinModules["timers/promises"]; }, setTimeout, clearTimeout, setInterval, clearInterval, setImmediate, clearImmediate },
   tls: janisTls,
   tty: { isatty: (fd) => Boolean(Dolly.isatty(Number(fd))), ReadStream: JanisStdin, WriteStream: JanisOutput },
   undici: janisUndici,
@@ -3101,6 +3848,9 @@ const janisBuiltinModules = {
     URLSearchParams,
     pathToFileURL,
     fileURLToPath,
+    urlToHttpOptions: (url) => ({ protocol: url.protocol, hostname: url.hostname.replace(/^\[|\]$/g, ""), hash: url.hash, search: url.search, pathname: url.pathname,
+      path: `${url.pathname}${url.search}`, href: url.href, ...(url.port !== "" && { port: Number(url.port) }),
+      ...((url.username || url.password) && { auth: `${decodeURIComponent(url.username)}:${decodeURIComponent(url.password)}` }) }),
     domainToASCII: (value) => String(value),
     domainToUnicode: (value) => String(value),
     format: (url) => String(url),
@@ -3117,6 +3867,12 @@ const janisBuiltinModules = {
 };
 
 janisBuiltinModules["assert/strict"] = janisAssert.strict;
+janisBuiltinModules["dns/promises"] = janisDns.promises;
+// Present for the programs that name them where they start and use them only when asked to.
+janisBuiltinModules.cluster = { isPrimary: true, isMaster: true, isWorker: false, workers: {}, fork: unsupported("cluster workers") };
+janisBuiltinModules.inspector = { open: unsupported("the inspector"), close() {}, url: () => undefined,
+  Session: class Session { constructor() { unsupported("the inspector")(); } } };
+janisBuiltinModules.repl = { start: unsupported("an interactive prompt"), REPLServer: class REPLServer { constructor() { unsupported("an interactive prompt")(); } } };
 janisBuiltinModules.http2 = {
   constants: {},
   connect: () => { throw new Error("Janis has no HTTP/2 sockets; use fetch"); },
@@ -3127,6 +3883,12 @@ janisBuiltinModules.sqlite = {
   },
 };
 
+const janisStatusCodes = { 200: "OK", 201: "Created", 202: "Accepted", 204: "No Content", 206: "Partial Content", 301: "Moved Permanently", 302: "Found",
+  303: "See Other", 304: "Not Modified", 307: "Temporary Redirect", 308: "Permanent Redirect", 400: "Bad Request", 401: "Unauthorized", 403: "Forbidden",
+  404: "Not Found", 405: "Method Not Allowed", 406: "Not Acceptable", 408: "Request Timeout", 409: "Conflict", 410: "Gone", 411: "Length Required",
+  412: "Precondition Failed", 413: "Payload Too Large", 414: "URI Too Long", 415: "Unsupported Media Type", 416: "Range Not Satisfiable", 418: "I'm a Teapot",
+  422: "Unprocessable Entity", 425: "Too Early", 426: "Upgrade Required", 428: "Precondition Required", 429: "Too Many Requests", 431: "Request Header Fields Too Large",
+  500: "Internal Server Error", 501: "Not Implemented", 502: "Bad Gateway", 503: "Service Unavailable", 504: "Gateway Timeout", 505: "HTTP Version Not Supported" };
 for (const name of ["http", "https", "net"]) {
   class SocketLike extends JanisEventEmitter { setTimeout() { return this; } setNoDelay() { return this; } destroy() { this.emit("close"); } }
   class ServerLike extends JanisEventEmitter {
@@ -3157,7 +3919,9 @@ for (const name of ["http", "https", "net"]) {
   janisBuiltinModules[name] = {
     Agent: class extends JanisEventEmitter { destroy() {} },
     ClientRequest: SocketLike,
-    IncomingMessage: JanisReadable,
+    IncomingMessage: class IncomingMessage extends JanisReadable {},
+    OutgoingMessage: class OutgoingMessage extends JanisWritable {},
+    ServerResponse: class ServerResponse extends JanisWritable {},
     Server: ServerLike,
     createServer: (listener) => {
       const server = new ServerLike();
@@ -3170,8 +3934,8 @@ for (const name of ["http", "https", "net"]) {
     isIP: value => janisIPv4(value) ? 4 : janisIPv6(value) ? 6 : 0,
     isIPv4: janisIPv4,
     isIPv6: janisIPv6,
-    METHODS: [],
-    STATUS_CODES: {},
+    METHODS: ["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"],
+    STATUS_CODES: janisStatusCodes,
   };
 }
 // Addresses as integers; an IPv4 address and its ::ffff: mapping are the same.
@@ -3247,6 +4011,10 @@ janisBuiltinModules.zlib = {
 for (const name of ["Deflate", "Inflate", "Gzip", "Gunzip", "DeflateRaw", "InflateRaw", "Unzip", "BrotliCompress", "BrotliDecompress"])
   janisBuiltinModules.zlib[name] = function() { unavailableZlib(); };
 
+// node:test, which only tests load, is a script of its own.
+let janisTestModule;
+Object.defineProperty(janisBuiltinModules, "test", { get: () => janisTestModule ??= Dolly.evaluate(fsRead("/usr/lib/janis/test.js", "utf8"), "node:internal/test") });
+
 globalThis.__janisBuiltin = (name) => {
   name = String(name).replace(/^node:/, "");
   const module = janisBuiltinModules[name];
@@ -3258,18 +4026,6 @@ globalThis.__janisBuiltin = (name) => {
 // behavior through process.getBuiltinModule().
 process.getBuiltinModule = (name) =>
   janisBuiltinModules[String(name).replace(/^node:/, "")];
-
-if (typeof globalThis.Event !== "function") {
-  globalThis.Event = class Event { constructor(type) { this.type = type; } };
-}
-if (typeof globalThis.EventTarget !== "function") {
-  globalThis.EventTarget = class EventTarget {
-    #events = new JanisEventEmitter();
-    addEventListener(name, listener) { this.#events.on(name, listener); }
-    removeEventListener(name, listener) { this.#events.off(name, listener); }
-    dispatchEvent(event) { return this.#events.emit(event.type, event); }
-  };
-}
 
 function janisStreamPump() {
   runDueTimers();
