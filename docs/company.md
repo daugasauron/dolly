@@ -126,14 +126,14 @@ npx dolly-build init acme-workspace workspace-session python
 
 The assistant can open programs beside itself: a web browser, a spreadsheet, a word
 processor, a PDF reader. They are packages of the project at `dolly-build`'s
-version; the site offers them and a session fetches one when a task needs it:
+version; the site offers them and a session fetches one when a task needs it. One that
+is "not there" is not published yet: go on without it, and tell the person.
 
 ```sh
 V=$(node -p 'require("@daugasauron/dolly-build/package.json").version')
-npm install --save-exact @daugasauron/dolly-package-ladybird-whitney@$V \
-  @daugasauron/dolly-package-gridcraft@$V @daugasauron/dolly-package-wordcraft@$V \
-  @daugasauron/dolly-package-evince@$V @daugasauron/dolly-package-xorg-server@$V \
-  @daugasauron/dolly-package-xdotool@$V
+for program in ladybird-whitney gridcraft wordcraft evince xorg-server xdotool; do
+  npm install --save-exact @daugasauron/dolly-package-$program@$V || echo "$program: not there"
+done
 ```
 
 The files below, from the appendix, replace some of what `init` wrote. Take
@@ -468,7 +468,8 @@ that they are acceptable:
 - **It works without asking**, and can change or delete anything in the tab. Nothing
   on the person's computer is touched: files come in and go out on their click.
 - **Closing the tab loses what was not saved.** Saved once, the work is saved again as the
-  person turns to another tab, at most every five minutes. Save keeps the whole workspace in that
+  person turns to another tab, at most every five minutes. Save takes some seconds, in which
+  the programs wait, and keeps the whole workspace in that
   browser, on that computer, unencrypted; nobody else gets a copy, and it stays
   until the site's data is cleared. Without the recipe's `snapshot@0` row nothing
   can be saved. Results belong in Git, in a service, or downloaded.
@@ -477,6 +478,17 @@ that they are acceptable:
 - **The programs are ports**, close to the originals but not the originals, and
   Dolly is young. Check a document in the real program before it leaves the
   company.
+
+## What has been tried, and what has not
+
+This file's project was built from the 0.1.11 packages and used in Chrome and Firefox,
+on `localhost` and behind step 8's front: signing in and signing in again, both
+protocols, a wiki, a folder that rclone serves, a refused model and a refused
+address, saving and coming back. The model and the services were stand-ins.
+
+**Not tried**: a real model, a real identity provider, the real services of step
+6, SharePoint and Google Drive themselves, and the addresses of step 5. `--check`, `--try` and step
+8's check are the first test of each: do them before you promise anything.
 
 ## When something fails
 
