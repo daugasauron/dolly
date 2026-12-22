@@ -86,9 +86,14 @@ the npm registry what `npm install --global --ignore-scripts` does
   named and not run. A package with `binding.gyp`, a native addon to compile,
   is refused, or skipped when optional. Git, file, URL, alias and workspace
   specs are refused.
-- It requests `https://registry.npmjs.org` without credentials, so private
-  packages and other registries are out of reach; an embedding with an HTTP
-  policy needs a rule for that origin.
+- A company's registry is npm's own setting: `registry`, `@SCOPE:registry` and
+  `//HOST/PATH/:_authToken` (or `:_auth`, or `:username` with `:_password`) in
+  `./.npmrc`, `~/.npmrc` or `/etc/npmrc`, `${NAME}` read from the environment;
+  `npm_config_registry` or `--registry URL` for the registry alone. Tarballs the
+  metadata places at `registry.npmjs.org` are read from that registry
+  (`replace-registry-host=always`: all of them). A token goes to no other host
+  or path. An embedding with an HTTP policy needs a row for the registry:
+  `HTTP GET https://npm.example.com/api/npm/all/* authorization`.
 
 ## Key files
 
