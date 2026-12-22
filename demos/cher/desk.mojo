@@ -31,6 +31,7 @@ comptime CONTROL = 28
 comptime GLYPH = 10
 comptime CONTROLS = 4  # Minimize, window (maximize or restore), fullscreen, close.
 comptime GLYPHS = 5  # The glyphs' mask: minimize, window, restore, fullscreen, close.
+comptime REACH = 60  # Of a dragged window's title bar, what stays on the screen.
 comptime NARROW = 700  # A screen narrower, in CSS pixels, is a phone's: each window is the screen.
 # A swipe: a held pointer moved SLOP CSS pixels has a direction, sideways a swipe's; at the lift its
 # speed over its last SAMPLE_MS of moves (none if it had not moved for STILL_MS), past FLING CSS
@@ -376,6 +377,17 @@ struct Desk(Movable):
                 return self.windows[i].id
         return 0
 
+    def drag_to(mut self, index: Int, x: Int, y: Int):
+        """A dragged window's place: its title bar stays where the pointer can take it again, below the
+        bar and REACH of it on the screen, the controls beside that."""
+        var area = self.area()
+        ref w = self.windows[index]
+        var reach = self.css(REACH)
+        var most = area.x + area.width - reach
+        var least = area.x + min(reach + CONTROLS * self.control, w.width) - w.width
+        w.x = max(least, min(most, x))
+        w.y = max(area.y + self.title + self.border, min(area.y + area.height, y))
+
     def fit(mut self, index: Int):
         """A full window: beside the bar, asked to take the screen there."""
         var area = self.area()
@@ -695,13 +707,16 @@ struct Desk(Movable):
         self.focus(self.top())
 
     def open(mut self, change: Change) raises:
-        # Cascaded from the top left, a title bar's height apart; at the top where it would not fit.
+        # Cascaded from the top left, a title bar's height apart; moved up and left where it would not fit.
         var place = len(self.windows)
         var step = self.title + self.css(8)
         var x = self.css(40) + place % 10 * step
         var y = self.css(40) + self.title + place % 10 * step
-        if y + change.height > self.height:
-            y = self.area().y + self.title + self.border
+        var area = self.area()
+        if y + change.height + self.border > area.y + area.height:
+            y = area.y + self.title + self.border
+        if x + change.width + self.border > area.x + area.width:
+            x = max(area.x + area.width - change.width, area.x + 2 * self.border) - self.border
         var id = change.id
         var image = self.compositor.file_image(String(self.space, "/", id, "/frame"), change.width, change.height) if self.files else self.compositor.image(change.width, change.height)
         var mask = self.compositor.mask(change.width + 2 * self.border, self.title)
@@ -728,7 +743,6 @@ struct Desk(Movable):
             self.windows[at].full = True
             self.fit_all()
         # One larger than the screen beside the bar opens maximized; restored, it is in the middle.
-        var area = self.area()
         if at >= 0 and not change.fill and not self.bare(self.windows[at]):
             var frame_of = self.frame(self.windows[at])
             if frame_of.width > area.width or frame_of.height > area.height:
@@ -1020,8 +1034,7 @@ struct Desk(Movable):
             elif self.dragged != 0:
                 var at = self.find(self.dragged)
                 self.touch(at)
-                self.windows[at].x = Int(record.x) - self.drag_x
-                self.windows[at].y = Int(record.y) - self.drag_y
+                self.drag_to(at, Int(record.x) - self.drag_x, Int(record.y) - self.drag_y)
                 self.touch(at)
                 if record.action == RELEASE:
                     self.dragged = 0

@@ -240,6 +240,31 @@ def controls() raises:
     assert_equal(desk.windows[desk.find(12)].restore.width, 533)
 
 
+def fits() raises:
+    # A window that the screen holds opens wholly on it, wherever the cascade is; and a window dragged
+    # off it keeps its title bar in reach.
+    var desk = Desk(1280, 770, files=False)
+    line(desk, "new 9 1280 30 0 default 0 bar")
+    for id in range(1, 12):
+        line(desk, String("new ", id + 20, " 1180 700 0 default 0 w"))
+        var frame = desk.frame(desk.windows[desk.find(UInt64(id + 20))])
+        assert_true(frame.x >= 0 and frame.x + frame.width <= 1280)
+        assert_true(frame.y >= 30 and frame.y + frame.height <= 770)
+    line(desk, "new 40 300 200 0 default 0 dragged")
+    var at = desk.find(40)
+    var x = desk.windows[at].x + 20
+    var y = desk.title_top(desk.windows[at]) + 5
+    pointer(desk, PRESS, x, y, 0)
+    pointer(desk, MOVE, x - 1000, -50, 0)
+    assert_equal(desk.title_top(desk.windows[desk.find(40)]), 30)  # Under the bar, never behind it.
+    assert_equal(desk.windows[desk.find(40)].x + 300, 60 + 4 * 28)
+    pointer(desk, MOVE, 1279, 769, 0)
+    assert_equal(desk.windows[desk.find(40)].x, 1280 - 60)
+    assert_equal(desk.title_top(desk.windows[desk.find(40)]), 770 - 24 - 1)
+    pointer(desk, RELEASE, 1279, 769, 0)
+    assert_equal(desk.dragged, 0)
+
+
 def framed() raises:
     # Windows framed: home is the desktop, full and at the bottom; a window that asks to fill opens
     # framed in the middle, the next a title bar further; a press on home focuses it, under them.
@@ -377,6 +402,7 @@ def swipes() raises:
 def main() raises:
     windows()
     controls()
+    fits()
     framed()
     swipes()
     print("desk: checks passed")
