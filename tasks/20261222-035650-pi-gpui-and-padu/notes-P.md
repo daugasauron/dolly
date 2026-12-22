@@ -41,7 +41,11 @@
   /proc/memory, most of it an arena reserved (the same task). 25 Workers more with cher, Padu and the daemon.
 - Natively over the real whitney (CPU): 86 MB resident, 46 threads.
 
+- Padu's own tests, natively with the patch: 1,151 pass, 2 fail: the settings list without the Browser and
+  Daemon pages (hidden here on purpose), and one that needs a newer Git than this machine's.
+
 ## For the coordinator to add
 - amy-categories: `padu` beside `pi`; config/npm-images.txt and config/domain-pages-images.txt: `padu`; the
   landing's tile: `padu`. `padu-deps` is a build stage and ships nowhere.
-- demos/run-browser-tests.mjs: `padu/test/padu-daemon-browser.mjs` and `padu/test/padu-browser.mjs`.
+- demos/run-browser-tests.mjs: `padu/test/padu-daemon-browser.mjs` and `padu/test/padu-browser.mjs`
+  (the second with a GPU window, as cher's).
