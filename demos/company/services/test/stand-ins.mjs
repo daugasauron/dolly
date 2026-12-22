@@ -55,8 +55,9 @@ export const services = {
   } },
 };
 
-// Each service at http://127.0.0.1:PORT/NAME, for a browser too; received() empties what was asked.
-export async function standIns() {
+// Each service at http://127.0.0.1:PORT/NAME, for a browser too; received() empties what was asked;
+// more has routes by service, beside those the skills ask.
+export async function standIns(more = {}) {
   let requests = [];
   const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "GET, POST" };
   const server = createServer(async (request, response) => {
@@ -66,7 +67,7 @@ export async function standIns() {
     const url = new URL(request.url, "http://stand-in"), [, name, ...rest] = url.pathname.split("/");
     const query = Object.fromEntries(url.searchParams), body = sent ? JSON.parse(sent) : undefined;
     requests.push({ asked: `${request.method} ${rest.join("/")}`, query, body });
-    const { header, routes } = services[name], route = routes[`${request.method} ${rest.join("/")}`];
+    const { header, routes } = services[name], route = { ...routes, ...more[name] }[`${request.method} ${rest.join("/")}`];
     const signed = !header || request.headers.authorization === header.replace("Authorization: ", "");
     const typed = request.method === "GET" || request.headers["content-type"] === "application/json";
     const [status, answer] = !signed ? [401, {}] : !typed ? [415, {}] : route ? route(query, body) : [404, { message: "Not Found" }];

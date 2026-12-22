@@ -12,7 +12,7 @@ import { commands, configuration, files, services, skills, standIns } from "./st
 const shell = process.env.ASK_SHELL ?? "sh";
 let home, corp;
 before(async () => {
-  corp = await standIns();
+  corp = await standIns({ jira: { "GET empty": () => [204, ""], "GET line": () => [200, "\n"] } });
   home = await mkdtemp(join(tmpdir(), "ask-"));
   await mkdir(join(home, ".config/services"), { recursive: true });
   await mkdir(join(home, "bin"));
@@ -76,5 +76,12 @@ test("nothing is sent when the command is wrong", async () => {
   for (const command of ["ask", "ask nosuch x", "ask jira issue/ORD-1 fields", "ask slack POST chat.postMessage text@=no-such-file", "ask jira POST x transition:='{'"]) {
     const { status, errors, received } = await run(command);
     assert.deepEqual([status, received], [2, []], `${command}: ${errors}`);
+  }
+});
+
+test("an answer without a body, or with an empty line, is a success", async () => {
+  for (const path of ["empty", "line"]) {
+    const { status, errors } = await run(`ask jira ${path}`);
+    assert.deepEqual([status, errors], [0, ""], path);
   }
 });
