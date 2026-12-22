@@ -67,3 +67,12 @@ Pi GPUI ff420110c (22 December, built in Dolly in 286 s, 26.6 MB): a tool's row 
 telling argument, never JSON; the rest behind its expander. The conversation test on that image, CPU path, one
 run each: Chrome passed (median frame 14.9 ms, 95% under 44.6, worst 328, load about 20); Firefox failed at
 close and reopen, cause not yet proven. Open: that, 10 of 10 in both, the GPU path, frames with a long conversation.
+
+Padu, milestone 2 (22 December, feature/padu 322d8a363; Chrome, CPU path, single runs seen in pictures): the
+app built in Dolly (508 s over its dependencies, peak 7.2 GB, an 86.3 MB snapshot) opens in cher; tour, project,
+prompt, tool call, streamed answer, second start and clean closes work. A command typed into its terminal is
+not echoed, and its window test has not passed. Likely cause: Rust's `polling` waits with POLLRDNORM alone,
+which libc/musl/src/dolly/descriptors.c:229 does not map (confirmed in the source); Padu patches the crate, and
+its running build shows whether that was it. libc's own fix waits for the next libc batch: task
+libc-poll-rdnorm, on Padu's branch. Memory: Padu 291 MB and its daemon 283 MB by /proc/memory. Not tried: the
+GPU path, Firefox's window, copy and paste, `amy install padu`.
