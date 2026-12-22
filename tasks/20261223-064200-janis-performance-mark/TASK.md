@@ -6,7 +6,9 @@
 
 - Janis's `perf_hooks` is QuickJS's `performance` alone (`demos/javascript/janis.js`), with no `mark` or `measure`. Claude Code turns its
   own profiling on for a small random share of its starts, by swarm agent 02's reading about 1 in 200, and then ends with an error at
-  startup. Seen once, in Firefox, on a branch; the released v0.1.11 has the same `perf_hooks`, so it should happen there too.
+  startup. Seen once by chance, in Firefox. With the
+  profiling forced on (`Math.random` returning 0) the released code dies in Chrome and in Firefox: `TypeError: not a function`, from
+  Claude Code's `profileCheckpoint`.
 - `swarm/next-0.1.12` already has `mark` and `measure` (from the npm branches), so the crash should be gone there. `swarm/janis-user-timing`
   adds listing and clearing them; its runs in Dolly are queued. By swarm agent 09's reading Claude Code also profiles 1 `-p` run in 20.
 - A test that starts Claude Code meets it now and then: a source of flaky tests.
