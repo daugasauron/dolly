@@ -65,6 +65,11 @@ try {
       assert.deepEqual(await indicator(), opens ? { gpu: state, link: null } : { gpu: "unavailable", link: enableSteps });
       if (opens) assert.equal(await page.evaluate(() => __dolly.gpu.isFallbackAdapter), state === "software");
       if (unavailable) {
+        const corner = await page.evaluate(() => {
+          const { right, bottom } = document.querySelector("#gpu-status").getBoundingClientRect();
+          return document.elementFromPoint(right - 12, bottom - 12)?.closest("#gpu-status") === null;
+        });
+        assert.ok(corner, "the note takes a click in the corner");
         const shown = state => page.waitForFunction(state => (document.documentElement.dataset.indicators === "hidden") !== state, state);
         await shown(false);
         assert.equal(await submit("/tmp/open"), 1);
