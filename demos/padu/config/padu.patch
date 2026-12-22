@@ -54,7 +54,7 @@ index 0d80e93..b622a96 100644
      receiver: Receiver<Event>,
      language: &'static str,
 diff --git a/apps/desktop/src/app.rs b/apps/desktop/src/app.rs
-index 41f8676..b469995 100644
+index 41f8676..b8ee9c4 100644
 --- a/apps/desktop/src/app.rs
 +++ b/apps/desktop/src/app.rs
 @@ -305,7 +305,8 @@ impl SettingsPage {
@@ -67,8 +67,32 @@ index 41f8676..b469995 100644
      }
  }
  
+@@ -1341,6 +1342,7 @@ pub struct Padu {
+     daemon_qr_tunnel_error: Option<String>,
+     settings_focus: FocusHandle,
+     onboarding_add_project_focus: FocusHandle,
++    root_focus: FocusHandle,
+     onboarding_projectless_focus: FocusHandle,
+     /// Mirror of Sparkle's persisted automatic-check setting. Refreshed when
+     /// settings opens and on toggle, so frames never read user defaults —
+@@ -3212,6 +3214,7 @@ impl Padu {
+             let browser_search_combobox = Self::create_browser_search_combobox(cx);
+             let settings_focus = cx.focus_handle();
+             let onboarding_add_project_focus = cx.focus_handle();
++            let root_focus = cx.focus_handle();
+             let onboarding_projectless_focus = cx.focus_handle();
+             let updater_button_focus = cx.focus_handle();
+             let model_picker_empty_focus = cx.focus_handle();
+@@ -3823,6 +3826,7 @@ impl Padu {
+                 daemon_qr_port_input: qr_port_input,
+                 settings_focus,
+                 onboarding_add_project_focus,
++                root_focus,
+                 onboarding_projectless_focus,
+                 automatic_updates_enabled: cx
+                     .try_global::<crate::updater::UpdaterState>()
 diff --git a/apps/desktop/src/app/command_palette.rs b/apps/desktop/src/app/command_palette.rs
-index 556be7e..e06403c 100644
+index 556be7e..b8a7e7d 100644
 --- a/apps/desktop/src/app/command_palette.rs
 +++ b/apps/desktop/src/app/command_palette.rs
 @@ -181,6 +181,8 @@ enum PaletteAction {
@@ -263,15 +287,19 @@ index 556be7e..e06403c 100644
              PaletteAction::EmbedNote(note) => {
                  self.close_command_palette(window, cx);
                  self.add_note_to_chat(note.id, window, cx);
-@@ -2026,6 +2112,7 @@ impl Padu {
+@@ -2026,6 +2112,11 @@ impl Padu {
          self.close_command_palette(window, cx);
          match action {
              PaletteAction::NewTask => self.new_session_action(&NewSession, window, cx),
-+            PaletteAction::AddFolder(path) => self.add_project_at(path, cx),
++            PaletteAction::AddFolder(path) => {
++                self.add_project_at(path, cx);
++                let focus = self.composer_focus(cx);
++                window.focus(&focus, cx);
++            }
              PaletteAction::OpenProject => self.new_project_action(&NewProject, window, cx),
              PaletteAction::FocusComposer => self.focus_composer_action(&FocusComposer, window, cx),
              PaletteAction::CopyIdentifier(identifier) => {
-@@ -2108,6 +2195,7 @@ impl Padu {
+@@ -2108,6 +2199,7 @@ impl Padu {
              | PaletteAction::SelectResumeProvider(_)
              | PaletteAction::ResumeProviderSession(_)
              | PaletteAction::EmbedNote(_)
@@ -279,7 +307,7 @@ index 556be7e..e06403c 100644
              | PaletteAction::FindFile => {
                  unreachable!("resume actions are handled before closing the palette")
              }
-@@ -2145,7 +2233,9 @@ impl Padu {
+@@ -2145,7 +2237,9 @@ impl Padu {
          let results_pending = match self.command_palette.view {
              CommandPaletteView::Resume => self.command_palette.provider_sessions_pending,
              CommandPaletteView::Commands => self.command_palette.message_search_pending,
@@ -290,7 +318,7 @@ index 556be7e..e06403c 100644
              CommandPaletteView::FindFile => self.mention_file_index_loading,
          };
          let show_empty_state = should_show_command_palette_empty_state(
-@@ -2777,6 +2867,30 @@ mod tests {
+@@ -2777,6 +2871,30 @@ mod tests {
          pattern.score(Utf32Str::new(candidate, &mut buf), &mut matcher)
      }
  
@@ -322,29 +350,23 @@ index 556be7e..e06403c 100644
      fn title_case_capitalizes_words_without_forcing_uppercase() {
          assert_eq!(to_title_case("suggested"), "Suggested");
 diff --git a/apps/desktop/src/app/onboarding.rs b/apps/desktop/src/app/onboarding.rs
-index f6fed95..80ebc4d 100644
+index f6fed95..aa018c5 100644
 --- a/apps/desktop/src/app/onboarding.rs
 +++ b/apps/desktop/src/app/onboarding.rs
-@@ -90,6 +90,24 @@ impl Padu {
+@@ -90,6 +90,18 @@ impl Padu {
          self.onboarding.open(window, cx);
      }
  
-+    /// The closed tour, and the composer while there is no task, hold no place in the window: a key
-+    /// sent there reaches no shortcut. Focus moves to what is there.
++    /// Focus on what is not drawn (the composer before there is a project, the closed tour) reaches no
++    /// shortcut. Once a frame shows that, it moves to the tour, the composer or the window's content.
 +    pub(super) fn keep_focus_on_screen(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-+        let composer = self.composer_focus(cx);
-+        let task_open = self.selected_session().is_some();
-+        let lost = window.focused(cx).is_none_or(|focus| {
-+            focus == self.onboarding.focus || (!task_open && focus == composer)
++        let (root, tour) = (self.root_focus.clone(), self.onboarding.focus.clone());
++        let tour_open = self.onboarding.open;
++        window.on_next_frame(move |window, cx| {
++            if !root.contains_focused(window, cx) {
++                window.focus(if tour_open { &tour } else { &root }, cx);
++            }
 +        });
-+        if lost && !self.onboarding.open && !self.command_palette.is_open() {
-+            let target = if task_open {
-+                composer
-+            } else {
-+                self.onboarding_add_project_focus.clone()
-+            };
-+            window.defer(cx, move |window, cx| window.focus(&target, cx));
-+        }
 +    }
 +
      pub fn dismiss_onboarding(&mut self, cx: &mut Context<Self>) {
@@ -379,7 +401,7 @@ index ff00ddb..2ed6169 100644
  
      pub fn run_project_script(&mut self, script: &ProjectScript, cx: &mut Context<Self>) {
 diff --git a/apps/desktop/src/app/render.rs b/apps/desktop/src/app/render.rs
-index 331ffad..58b4d4c 100644
+index 331ffad..92b58e2 100644
 --- a/apps/desktop/src/app/render.rs
 +++ b/apps/desktop/src/app/render.rs
 @@ -406,6 +406,8 @@ impl Render for Padu {
@@ -391,6 +413,14 @@ index 331ffad..58b4d4c 100644
          let theme = Theme::current(cx);
          let notes_page = self.workspace_page == WorkspacePage::Notes;
          let board_page = self.workspace_page == WorkspacePage::Board;
+@@ -420,6 +422,7 @@ impl Render for Padu {
+         // the center workspace and never share the right-panel takeover.
+         let fullscreen = self.right_panel_fullscreen_active() && !standalone_page;
+         let content = div()
++            .track_focus(&self.root_focus)
+             .key_context("Padu")
+             .on_action(cx.listener(Self::close_window_or_right_panel_tab_action))
+             .on_action(cx.listener(Self::new_session_action))
 diff --git a/apps/desktop/src/app/right_panel/diff.rs b/apps/desktop/src/app/right_panel/diff.rs
 index 5a9098b..8040bef 100644
 --- a/apps/desktop/src/app/right_panel/diff.rs
