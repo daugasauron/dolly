@@ -2644,6 +2644,7 @@ function janisParseArgs({ args = process.argv.slice(2), options = {}, strict = t
 }
 const janisUtil = {
   parseArgs: janisParseArgs,
+  parseEnv: (text) => janisParseEnv(text),
   isDeepStrictEqual: (left, right) => janisDeepEqual(left, right, true),
   inspect: janisInspect,
   format: (...args) => janisFormatWithOptions({}, ...args),
@@ -3104,8 +3105,7 @@ class JanisModule {
   }
   // require() goes through these two, which programs replace to answer for a module or to map its name.
   static _load(specifier, parent) {
-    const name = String(specifier).replace(/^node:/, "");
-    if (janisBuiltinModuleNames.includes(name)) return globalThis.__janisBuiltin(name);
+    if (janisIsBuiltin(String(specifier))) return globalThis.__janisBuiltin(specifier);
     const resolved = JanisModule._resolveFilename(String(specifier), parent);
     const cached = janisRequireCache[resolved];
     if (cached) return cached.exports;
@@ -3141,6 +3141,9 @@ const janisBuiltinModuleNames = [
   "timers/promises", "tls", "tty", "url", "util", "util/types", "v8", "vm",
   "worker_threads", "zlib", "undici",
 ];
+
+// "test" alone is a package's name: only node:test is built in.
+const janisIsBuiltin = (specifier) => specifier === "node:test" || janisBuiltinModuleNames.includes(specifier.replace(/^node:/, ""));
 
 function janisModuleFile(candidate) {
   return [candidate, `${candidate}.js`, `${candidate}.mjs`, `${candidate}.cjs`,
@@ -3313,7 +3316,7 @@ const janisAbsent = {
   perf_hooks: "Performance PerformanceEntry PerformanceMark PerformanceMeasure PerformanceObserver PerformanceObserverEntryList PerformanceResourceTiming constants " +
     "createHistogram monitorEventLoopDelay",
   process: "abort allowedNodeEnvironmentFlags assert availableMemory binding config constrainedMemory cpuUsage debugPort dlopen domain execve finalization " +
-    "getActiveResourcesInfo getegid geteuid getgid getgroups getuid hasUncaughtExceptionCaptureCallback initgroups loadEnvFile moduleLoadList openStdin " +
+    "getActiveResourcesInfo getegid geteuid getgid getgroups getuid hasUncaughtExceptionCaptureCallback initgroups moduleLoadList openStdin " +
     "reallyExit ref report setSourceMapsEnabled setUncaughtExceptionCaptureCallback setegid seteuid setgid setgroups setuid sourceMapsEnabled " +
     "threadCpuUsage umask unref",
   readline: "Interface clearScreenDown promises",
@@ -3327,7 +3330,7 @@ const janisAbsent = {
     "convertALPNProtocols createSecurePair createServer getCACertificates getCiphers setDefaultCACertificates",
   url: "Url fileURLToPathBuffer resolve resolveObject",
   util: "MIMEParams MIMEType aborted debug diff getCallSite getCallSites getSystemErrorMap getSystemErrorMessage getSystemErrorName isBoolean isBuffer isDate " +
-    "isError isFunction isNull isNullOrUndefined isNumber isObject isPrimitive isRegExp isString isSymbol isUndefined log parseEnv setTraceSigInt " +
+    "isError isFunction isNull isNullOrUndefined isNumber isObject isPrimitive isRegExp isString isSymbol isUndefined log setTraceSigInt " +
     "toUSVString transferableAbortController transferableAbortSignal",
   "util/types": "isBigIntObject isBooleanObject isCryptoKey isExternal isFloat16Array isKeyObject isNumberObject isProxy isStringObject isSymbolObject",
   v8: "DefaultDeserializer DefaultSerializer Deserializer GCProfiler Serializer cachedDataVersionTag getCppHeapStatistics getHeapCodeStatistics " +
@@ -3365,14 +3368,11 @@ function janisResolveModule(specifier, baseName, forRequire = false) {
   specifier = String(specifier);
   if (specifier.startsWith("#"))
     return janisPackageImport(specifier, baseName, forRequire);
-  if (specifier.startsWith("node:") && !janisBuiltinModuleNames.includes(specifier.slice(5)))
+  if (specifier.startsWith("node:") && !janisIsBuiltin(specifier))
     throw Object.assign(new Error(`No such built-in module: ${specifier}`), { code: "ERR_UNKNOWN_BUILTIN_MODULE" });
   // import() of a file URL, as a program does with a path it resolved itself.
   if (specifier.startsWith("file:")) return fileURLToPath(specifier);
-  if (specifier.startsWith("node:") ||
-      janisBuiltinModuleNames.includes(specifier)) {
-    return `node:${specifier.replace(/^node:/, "")}`;
-  }
+  if (janisIsBuiltin(specifier)) return `node:${specifier.replace(/^node:/, "")}`;
   // A relative import from text with no file of its own, "[eval]" or a Function's: from the
   // program's directory, or the working one.
   if (/^\.\.?\//.test(specifier)) {
@@ -3497,8 +3497,7 @@ const janisExtensions = {
   ".json"(module, filename) { module.exports = JSON.parse(fsRead(filename, "utf8")); },
 };
 function janisResolveRequire(specifier, filename) {
-  const name = specifier.replace(/^node:/, "");
-  if (janisBuiltinModuleNames.includes(name)) return specifier.startsWith("node:") ? specifier : name;
+  if (janisIsBuiltin(specifier)) return specifier;
   // "." and ".." are the directory and its parent, as "./" and "../" are.
   if (!specifier.startsWith("/") && !specifier.startsWith("./") && !specifier.startsWith("../") && specifier !== "." && specifier !== "..")
     return janisResolveModule(specifier, filename, true);
@@ -3517,7 +3516,7 @@ function createJanisRequire(filename = "/usr/lib/janis/index.js", module = { fil
     }
   };
   require.resolve.paths = (specifier) =>
-    janisBuiltinModuleNames.includes(String(specifier).replace(/^node:/, ""))
+    janisIsBuiltin(String(specifier))
       ? null
       : JanisModule._nodeModulePaths(base);
   require.cache = janisRequireCache;
@@ -3529,7 +3528,55 @@ globalThis.__janisRequireCjs = (path) => JanisModule._load(String(path));
 
 // The entry: CommonJS runs here; true asks the native runner for an ES module.
 // -e and stdin are named [eval] and [stdin] and resolve from the cwd, as in Node.
+// A .env file: NAME=VALUE lines, quoted values over several, and comments.
+function janisParseEnv(text) {
+  const values = {}, line = /^[ \t]*(?:export[ \t]+)?([\w.-]+)[ \t]*=[ \t]*("[^"]*"|'[^']*'|`[^`]*`|[^\n#]*)/gm;
+  for (const [, name, value] of text.replaceAll("\r\n", "\n").matchAll(line)) {
+    const quoted = /^(["'`])([^]*)\1$/.exec(value);
+    values[name] = !quoted ? value.trim() : quoted[1] === '"' ? quoted[2].replaceAll("\\n", "\n") : quoted[2];
+  }
+  return values;
+}
+// What the environment has already stays, as in Node.
+process.loadEnvFile = (path = ".env") => {
+  for (const [name, value] of Object.entries(janisParseEnv(fsRead(path, "utf8")))) if (!(name in process.env)) process.env[name] = value;
+};
+
+// What is given before the program's name: options Node has and Janis follows, and those that
+// change nothing here. Any other is refused, before anything runs.
+const janisOptions = { require: [], envFiles: [] };
+for (let index = 0, given = globalThis.scriptOptions ?? []; index < given.length; index++) {
+  const [, option, joined] = /^(--?[^=]*)=?([^]*)$/.exec(given[index]), value = () => given[index].includes("=") ? joined : given[++index];
+  if (["-r", "--require", "--import"].includes(option)) janisOptions.require.push(value());
+  else if (option === "--env-file") janisOptions.envFiles.push(value());
+  else if (["-p", "--print", "-pe"].includes(option)) janisOptions.print = true;
+  else if (option === "--input-type" && ["module", "commonjs"].includes(joined)) janisOptions.type = joined;
+  else if (option === "--test") janisOptions.test = true;
+  else if (option === "--test-only") (globalThis.__janisTestOptions ??= {}).only = true;
+  else if (option === "--test-timeout") (globalThis.__janisTestOptions ??= {}).timeout = Number(value());
+  else if (option === "--test-name-pattern") ((globalThis.__janisTestOptions ??= {}).patterns ??= []).push(value());
+  else if (!["-m", "--module", "-e", "--eval", "--no-warnings", "--no-deprecation", "--enable-source-maps", "--expose-gc", "--max-old-space-size", "--stack-size",
+    "--experimental-vm-modules", "--experimental-require-module", "--trace-warnings", "--trace-deprecation", "--trace-uncaught", "--test-reporter=spec",
+    "--test-concurrency"].some((known) => known === option || known === given[index])) {
+    console.error(`janis: unsupported option: ${given[index]}`);
+    Dolly.exit(64);
+  }
+}
+process.execArgv = [...globalThis.scriptOptions ?? []];
+for (const file of janisOptions.envFiles) process.loadEnvFile(file);
+
 globalThis.__janisMain = (source, name) => {
+  if (janisOptions.require.length) {
+    const load = createJanisRequire(resolvePath("[preload]"));
+    for (const module of janisOptions.require.splice(0)) load(module);
+  }
+  if (name === "[eval]" && janisOptions.test) {
+    globalThis.__janisBuiltin("test");
+    globalThis.__janisTestFiles(globalThis.scriptArgs);
+    return false;
+  }
+  if (name === "[eval]" && janisOptions.print) source = `console.log(eval(${JSON.stringify(source)}))`;
+  if (name === "[eval]" && janisOptions.type) { if (janisOptions.type === "module") return true; }
   const file = name !== "[eval]" && name !== "[stdin]";
   const filename = file ? resolvePath(name) : name;
   const format = file ? janisModuleFormat(filename) : "ambiguous";
@@ -3550,7 +3597,7 @@ globalThis.__janisMain = (source, name) => {
 globalThis.__janisImportMetaResolve = (specifier, baseName) => {
   specifier = String(specifier);
   if (specifier.startsWith("node:")) return specifier;
-  if (janisBuiltinModuleNames.includes(specifier)) return `node:${specifier}`;
+  if (janisIsBuiltin(specifier)) return `node:${specifier}`;
   if (specifier.startsWith("file:")) return new URL(specifier).href;
   if (specifier.startsWith("/")) return `file://${normalizePath(specifier)}`;
   if (specifier.startsWith("./") || specifier.startsWith("../")) {
@@ -3595,12 +3642,54 @@ function janisIPv6(value) {
 // node:assert as tests use it: comparisons, throws, rejects and match, failing with an
 // AssertionError that carries actual, expected and operator. Deep equality compares own
 // enumerable keys, Maps, Sets, dates, regular expressions and typed arrays; strict also prototypes.
+const janisShown = (value) => janisInspect(value, { compact: false, customInspect: false, depth: 1000, maxArrayLength: Infinity, breakLength: Infinity, sorted: true });
+// The lines of two shown values against each other: "+" is the actual one's, "-" the expected one's.
+function janisLineDifference(actual, expected) {
+  const left = actual.split("\n"), right = expected.split("\n"), same = (x, y) => x === y || x.replace(/,$/, "") === y.replace(/,$/, "");
+  let head = 0, tail = 0;
+  while (head < left.length && head < right.length && same(left[head], right[head])) head++;
+  while (tail < left.length - head && tail < right.length - head && same(left.at(-1 - tail), right.at(-1 - tail))) tail++;
+  const a = left.slice(head, left.length - tail), b = right.slice(head, right.length - tail), lines = [];
+  // The longest common lines of what is left, when that is not too much to compare.
+  const table = a.length * b.length <= 250000 && Array.from({ length: a.length + 1 }, () => new Uint32Array(b.length + 1));
+  if (table) for (let x = a.length - 1; x >= 0; x--) for (let y = b.length - 1; y >= 0; y--)
+    table[x][y] = same(a[x], b[y]) ? table[x + 1][y + 1] + 1 : Math.max(table[x + 1][y], table[x][y + 1]);
+  for (let x = 0, y = 0; x < a.length || y < b.length;) {
+    if (table && x < a.length && y < b.length && same(a[x], b[y])) { lines.push(`  ${b[y++]}`); x++; }
+    else if (x < a.length && (!table || y >= b.length || table[x + 1][y] >= table[x][y + 1])) lines.push(`+ ${a[x++]}`);
+    else lines.push(`- ${b[y++]}`);
+  }
+  lines.unshift(...right.slice(0, head).map((line) => `  ${line}`));
+  lines.push(...right.slice(right.length - tail).map((line) => `  ${line}`));
+  // Far from a difference, equal lines are left out of a long one.
+  const near = lines.map((line, index) => lines.length <= 40 || index < 3 || lines.slice(Math.max(0, index - 3), index + 4).some((other) => other[0] !== " "));
+  const shown = lines.filter((_, index) => near[index] || near[index - 1]).map((line) => near[lines.indexOf(line)] ? line : "...");
+  return `+ actual - expected${near.includes(false) ? "\n... Skipped lines" : ""}\n\n${(near.includes(false) ? shown : lines).join("\n")}\n`;
+}
+function janisAssertionMessage(actual, expected, operator) {
+  const [a, b] = [janisShown(actual), janisShown(expected)];
+  switch (operator) {
+    case "strictEqual": case "deepStrictEqual": {
+      if (operator === "strictEqual" && typeof actual === "object" && actual !== null && a === b) return `Values have same structure but are not reference-equal:\n\n${a}\n`;
+      const title = operator === "strictEqual" ? "Expected values to be strictly equal:" : "Expected values to be strictly deep-equal:";
+      const simple = [actual, expected].every((value) => (typeof value !== "object" || value === null) && typeof value !== "function");
+      return simple && !a.includes("\n") && !b.includes("\n") && a.length + b.length <= 60 ? `${title}\n\n${a} !== ${b}\n` : `${title}\n${janisLineDifference(a, b)}`;
+    }
+    case "deepEqual": return `Expected values to be loosely deep-equal:\n\n${a}\n\nshould loosely deep-equal\n\n${b}`;
+    case "notStrictEqual": return `Expected "actual" to be strictly unequal to:${b.includes("\n") ? "\n\n" : " "}${b}`;
+    case "notDeepStrictEqual": case "notDeepEqual":
+      return `Expected "actual" not to be ${operator === "notDeepEqual" ? "loosely" : "strictly"} deep-equal to:${b.includes("\n") ? `\n\n${b}\n` : ` ${b}`}`;
+    case "match": return `The input did not match the regular expression ${b}. Input:\n\n${a}\n`;
+    case "doesNotMatch": return `The input was expected to not match the regular expression ${b}. Input:\n\n${a}\n`;
+    default: return `${a} ${operator} ${b}`;
+  }
+}
 class JanisAssertionError extends Error {
   constructor({ message, actual, expected, operator }) {
-    super(message instanceof Error ? message.message : message ??
-      `${janisInspect(actual)} ${operator} ${janisInspect(expected)}`);
-    Object.assign(this, { name: "AssertionError", code: "ERR_ASSERTION", actual, expected, operator,
-      generatedMessage: message === undefined });
+    super(message instanceof Error ? message.message : message ?? janisAssertionMessage(actual, expected, operator));
+    Object.defineProperty(this, "name", { value: "AssertionError", writable: true, configurable: true, enumerable: false });
+    Object.assign(this, { generatedMessage: message === undefined, code: "ERR_ASSERTION", actual, expected, operator });
+    this.stack = this.stack.replace(/^Error/, "AssertionError [ERR_ASSERTION]");
   }
 }
 const janisIsRegExp = value => Object.prototype.toString.call(value) === "[object RegExp]";
@@ -3650,13 +3739,18 @@ function janisAssertions(strict) {
   };
   const caught = (error, expected, message) => {
     if (typeof expected === "string") [message, expected] = [expected, undefined];
-    if (!matches(error, expected)) fail(error, expected, "throws", message ?? `The error is not what was expected: ${janisInspect(error)}`);
+    if (!matches(error, expected)) fail(error, expected, "throws", message ?? (
+      janisIsRegExp(expected) ? janisAssertionMessage(String(error), expected, "match")
+        : typeof expected === "object" ? `Expected values to be strictly deep-equal:\n${janisLineDifference(...[error, expected].map((value) =>
+          janisShown(Object.fromEntries(Object.keys(expected).map((key) => [key, value?.[key]])))))}`
+          : expected.prototype !== undefined ? `The error is expected to be an instance of "${expected.name}". Received "${error?.constructor?.name ?? janisInspect(error)}"\n\nError message:\n\n${error?.message}`
+            : `The ${expected.name ? `"${expected.name}"` : ""} validation function is expected to return "true". Received something else\n\nCaught error:\n\n${janisInspect(error)}`));
   };
   const ok = (value, message) => { if (!value) fail(value, true, "==", message ?? "The expression evaluated to a falsy value"); };
   const assertions = {
     ok,
     fail: message => fail(undefined, undefined, "fail", message ?? "Failed"),
-    ifError: value => { if (value !== null && value !== undefined) throw value instanceof Error ? value : fail(value, null, "ifError"); },
+    ifError: value => { if (value !== null && value !== undefined) fail(value, null, "ifError", `ifError got unwanted exception: ${value?.message ?? janisInspect(value)}`); },
     equal: (a, b, message) => { if (!(strict ? Object.is(a, b) : a == b || (a !== a && b !== b))) fail(a, b, strict ? "strictEqual" : "==", message); },
     notEqual: (a, b, message) => { if (strict ? Object.is(a, b) : a == b) fail(a, b, strict ? "notStrictEqual" : "!=", message); },
     strictEqual: (a, b, message) => { if (!Object.is(a, b)) fail(a, b, "strictEqual", message); },
@@ -3669,19 +3763,19 @@ function janisAssertions(strict) {
     doesNotMatch: (text, pattern, message) => { if (typeof text !== "string" || pattern.test(text)) fail(text, pattern, "doesNotMatch", message); },
     throws(run, expected, message) {
       try { run(); } catch (error) { return caught(error, expected, message); }
-      fail(undefined, expected, "throws", typeof expected === "string" ? expected : message ?? "Missing expected exception.");
+      fail(undefined, expected, "throws", typeof expected === "string" ? `Missing expected exception: ${expected}` : message ?? `Missing expected exception${expected?.name ? ` (${expected.name}).` : "."}`);
     },
     doesNotThrow(run, message) {
-      try { run(); } catch (error) { fail(error, undefined, "doesNotThrow", typeof message === "string" ? message : `Got unwanted exception: ${error?.message}`); }
+      try { run(); } catch (error) { fail(error, undefined, "doesNotThrow", typeof message === "string" ? message : `Got unwanted exception.\nActual message: "${error?.message}"`); }
     },
     async rejects(promise, expected, message) {
       try { await (typeof promise === "function" ? promise() : promise); }
       catch (error) { return caught(error, expected, message); }
-      fail(undefined, expected, "rejects", typeof expected === "string" ? expected : message ?? "Missing expected rejection.");
+      fail(undefined, expected, "rejects", typeof expected === "string" ? `Missing expected rejection: ${expected}` : message ?? `Missing expected rejection${expected?.name ? ` (${expected.name}).` : "."}`);
     },
     async doesNotReject(promise, message) {
       try { await (typeof promise === "function" ? promise() : promise); }
-      catch (error) { fail(error, undefined, "doesNotReject", typeof message === "string" ? message : `Got unwanted rejection: ${error?.message}`); }
+      catch (error) { fail(error, undefined, "doesNotReject", typeof message === "string" ? message : `Got unwanted rejection.\nActual message: "${error?.message}"`); }
     },
     AssertionError: JanisAssertionError,
   };
@@ -3713,8 +3807,8 @@ const janisBuiltinModules = {
     createRequire: (filename) => createJanisRequire(
       filename instanceof URL || String(filename).startsWith("file:") ? fileURLToPath(filename) : String(filename),
     ),
-    builtinModules: [...janisBuiltinModuleNames, ...janisBuiltinModuleNames.map((name) => `node:${name}`)],
-    isBuiltin: (name) => Boolean(janisBuiltinModules[String(name).replace(/^node:/, "")]),
+    builtinModules: [...janisBuiltinModuleNames, ...janisBuiltinModuleNames.map((name) => `node:${name}`), "node:test"],
+    isBuiltin: (name) => janisIsBuiltin(String(name)),
     // Janis compiles a module each time it loads one: there is no cache to enable.
     enableCompileCache: () => ({ status: janisCompileCacheStatus.FAILED, message: "Janis has no compile cache" }),
     constants: { compileCacheStatus: janisCompileCacheStatus },
@@ -3916,6 +4010,10 @@ janisBuiltinModules.zlib = {
 // The classes exist for modules that subclass them at load; constructing fails.
 for (const name of ["Deflate", "Inflate", "Gzip", "Gunzip", "DeflateRaw", "InflateRaw", "Unzip", "BrotliCompress", "BrotliDecompress"])
   janisBuiltinModules.zlib[name] = function() { unavailableZlib(); };
+
+// node:test, which only tests load, is a script of its own.
+let janisTestModule;
+Object.defineProperty(janisBuiltinModules, "test", { get: () => janisTestModule ??= Dolly.evaluate(fsRead("/usr/lib/janis/test.js", "utf8"), "node:internal/test") });
 
 globalThis.__janisBuiltin = (name) => {
   name = String(name).replace(/^node:/, "");

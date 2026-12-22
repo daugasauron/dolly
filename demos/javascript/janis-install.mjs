@@ -10,10 +10,10 @@ import { basename, dirname, resolve } from "node:path";
 
 const publicRegistry = "https://registry.npmjs.org";
 const usage = `usage: janis-install [--prefix DIR] [--integrity SRI] [--registry URL|COPY] NAME[@VERSION]...
-       janis-install
+       janis-install [--project NAME[@VERSION]...]
 Without a NAME, installs what package.json here asks for into ./node_modules,
 the versions of package-lock.json where there is one, with their commands in
-./node_modules/.bin.
+./node_modules/.bin. With --project, installs the packages named there instead.
 Installs each npm package and the packages it depends on into DIR, a
 node_modules directory (default /usr/lib/node_modules), and writes
 /usr/bin/COMMAND, which runs janis on the file, for each command a named
@@ -432,7 +432,7 @@ function projectRequests({ dependencies = {}, devDependencies = {}, optionalDepe
 
 async function main(args) {
   const requests = [];
-  let integrity = null;
+  let integrity = null, named = false;
   readSettings();
   for (let index = 0; index < args.length; index++) {
     const arg = args[index];
@@ -443,11 +443,12 @@ async function main(args) {
       else if (arg === "--registry" && /^https?:/.test(args[index + 1])) settings.set("registry", args[++index]);
       else if (arg === "--registry") copy = resolve(args[++index]);
       else integrity = args[++index];
-    } else if (arg.startsWith("-")) refuse(`unknown option ${arg}`, 2);
+    } else if (arg === "--project") named = true;
+    else if (arg.startsWith("-")) refuse(`unknown option ${arg}`, 2);
     else requests.push(parseSpec(arg));
   }
   const project = !requests.length && args.length === 0 && existsSync("package.json") ? JSON.parse(readFileSync("package.json", "utf8")) : null;
-  if (project) prefix = resolve("node_modules");
+  if (project || named) prefix = resolve("node_modules");
   else if (!requests.length) refuse(`name a package to install, or run it beside a package.json\n${usage}`, 2);
   if (basename(prefix) !== "node_modules") refuse(`--prefix ${prefix}: name a node_modules directory, where Janis looks for packages`);
   if (integrity !== null) {
@@ -466,7 +467,8 @@ async function main(args) {
       refused.parent.children.delete(refused.name);
       placed.splice(0, placed.length, ...placed.filter(node => node !== refused && !node.path.startsWith(`${refused.path}/`)));
     }
-    const written = project ? placed.filter(node => node.depth === 1).flatMap(node => launchers(node, `${prefix}/.bin`))
+    const local = project || named;
+    const written = local ? placed.filter(node => node.depth === 1).flatMap(node => launchers(node, `${prefix}/.bin`))
       : placed.filter(node => node.named).flatMap(node => launchers(node, "/usr/bin"));
     for (const { path } of written) {
       if (existsSync(path) && !readFileSync(path, "utf8").includes(launcherMark)) refuse(`${path} exists and janis-install did not write it`);
@@ -476,7 +478,7 @@ async function main(args) {
       mkdirSync(dirname(node.path), { recursive: true });
       renameSync(node.staged, node.path);
     }
-    if (project && written.length) mkdirSync(`${prefix}/.bin`, { recursive: true });
+    if (local && written.length) mkdirSync(`${prefix}/.bin`, { recursive: true });
     for (const { path, text } of written) writeFileSync(path, text);
     for (const node of placed) {
       const scripts = Object.entries(node.manifest.scripts ?? {}).filter(([name]) => /^(pre|post)?install$/.test(name));
@@ -488,7 +490,7 @@ async function main(args) {
         `${((performance.now() - started) / 1000).toFixed(1)} s`);
     }
     if (project && !placed.length) console.log(`janis-install: ${prefix} has what the project asks for`);
-    if (!project) for (const { path } of written) console.log(`janis-install: ${path}`);
+    if (!local) for (const { path } of written) console.log(`janis-install: ${path}`);
     return 0;
   } finally {
     rmSync(staging, { recursive: true, force: true });

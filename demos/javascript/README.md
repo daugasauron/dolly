@@ -15,6 +15,7 @@ cancellation tests.
 - `janis`: `janis`, QuickJS with a Node-compatible surface: `janis FILE.js`.
 - `typescript`: TypeScript's `tsc`, run by Janis.
 - `janis-install`: installs npm packages and a command for each program, run by Janis.
+- `npm`: `node`, `npm` and `npx` over Janis: `npm install` and `npm test`.
 
 Each package holds its own build on `system-tools`, and each is built on the
 one before: `quickjs` compiles upstream's engine and `qjs` from the pinned
@@ -26,7 +27,7 @@ ones below it.
 A C program that is one script links the runner, `-ldolly-js -lquickjs` with
 [`quickjs-runner.h`](quickjs-runner.h): `tsc`, `janis-install`, `pi` and the
 games' agents are such programs. The archive is in `janis` because every
-program linked with it reads Janis's two scripts when it starts.
+program linked with it reads Janis's scripts when it starts.
 
 ## Supported
 
@@ -105,13 +106,34 @@ the npm registry what `npm install --global --ignore-scripts` does
   or path. An embedding with an HTTP policy needs a row for the registry:
   `HTTP GET https://npm.example.com/api/npm/all/* authorization`.
 
+## npm
+
+`amy install npm` gives a cloned repository the commands its scripts call.
+[`npm.mjs`](npm.mjs) is Dolly's own, not npm Inc.'s: `npm install`, `ci`, `run`,
+`test`, `start`, `exec`, `ls` and `init`, and `npx`; the rest is refused by name.
+Scripts run in Slop with `node_modules/.bin` on the `PATH`, npm's variables, and
+their `pre` and `post` scripts. `node` is `janis`, whose version says so
+(`v22.19.0-janis`). `package-lock.json` is read and never written.
+
+What runs under it, tried on Janis's own code with the packages of December 2026:
+`node --test`, Mocha 11, Jest 29 with Babel, Jasmine, tape, Sinon, Chai, `nyc`,
+`tsc` 5 and 6, ESLint, Prettier, Rollup as `@rollup/wasm-node`.
+
+What cannot: Jest 30, Vitest, Vite, esbuild, `tsx`, SWC and Rolldown are native
+programs for other systems; AVA needs worker threads; tests that start a server
+and connect to it (supertest, Playwright) need a socket.
+
+`node:test` ([`janis-test.js`](janis-test.js)) has tests, suites, subtests, hooks,
+mocks and mocked timers, one test at a time, with the `spec` report. Without:
+snapshots, coverage, `mock.module`, `run()` and `--watch`.
+
 ## Key files
 
 - [`quickjs-main.c`](quickjs-main.c), [`quickjs-wasm.c`](quickjs-wasm.c), [`janis.c`](janis.c),
   [`janis.js`](janis.js), [`dolly-node.js`](dolly-node.js): the runtime.
 - [`Dollyfile-quickjs`](Dollyfile-quickjs), [`Dollyfile-janis`](Dollyfile-janis),
   [`Dollyfile-typescript`](Dollyfile-typescript), [`tsc-dolly.mjs`](tsc-dolly.mjs),
-  [`Dollyfile-janis-install`](Dollyfile-janis-install): builds. Upstream's `quickjs-libc.c` (`std`, `os`) is in `qjs` and not in Janis.
+  [`Dollyfile-janis-install`](Dollyfile-janis-install), [`Dollyfile-npm`](Dollyfile-npm): builds. Upstream's `quickjs-libc.c` (`std`, `os`) is in `qjs` and not in Janis.
 - Tests: [`test/`](test/).
 
 ## Limits
@@ -119,7 +141,8 @@ the npm registry what `npm install --global --ignore-scripts` does
 - `qjs` is upstream's command and has none of what follows `janis` here: its
   modules are upstream's `std`, `os` and `bjson` (`--std`), `os.Worker`
   among them, and `os.exec` fails (nothing forks).
-- No npm client (`janis-install` installs from the registry), native addons, worker threads (constructing a `Worker` fails
+- No native addons and no worker threads
+  (constructing a `Worker` fails
   with `ENOSYS`). Requiring an ES module that awaits at its top level fails with
   `ERR_REQUIRE_ASYNC_MODULE`.
 - WebAssembly is interpreted (Rollup's parser takes four times its time in

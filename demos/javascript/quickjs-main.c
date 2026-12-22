@@ -45,9 +45,12 @@ static int quickjs_interrupt_handler(JSContext *context, void *opaque) {
 }
 
 static void print_usage(FILE *stream) {
-  fputs("usage: janis [-m] [-e CODE | FILE [ARG...]]\n"
+  fputs("usage: janis [-m] [OPTION...] [-e CODE | -p CODE | FILE [ARG...]]\n"
+        "       janis --test [--test-name-pattern PATTERN] [FILE...]\n"
         "       janis --help\n"
-        "       janis --version\n",
+        "       janis --version\n"
+        "Options, as Node's: -r or --import MODULE, --env-file=FILE,\n"
+        "--input-type=module|commonjs, --test-only, --test-timeout=MS.\n",
         stream);
 }
 
@@ -1664,6 +1667,19 @@ static int install_dolly_backend(JSContext *context) {
   return 0;
 }
 
+static int install_strings(JSContext *context, const char *name, int count, char **strings) {
+  JSValue global = JS_GetGlobalObject(context);
+  JSValue list = JS_NewArray(context);
+  int failed = JS_IsException(list);
+  for (int index = 0; !failed && index < count; index++) {
+    failed = JS_SetPropertyUint32(context, list, (uint32_t)index, JS_NewString(context, strings[index])) < 0;
+  }
+  if (failed) JS_FreeValue(context, list);
+  else failed = JS_SetPropertyStr(context, global, name, list) < 0;
+  JS_FreeValue(context, global);
+  return failed ? -1 : 0;
+}
+
 static int install_globals(JSContext *context, const char *executable,
                            const char *script_path, int argc, char **argv) {
   JSValue global = JS_GetGlobalObject(context);
@@ -1709,25 +1725,9 @@ static int install_globals(JSContext *context, const char *executable,
     return -1;
   }
 
-  JSValue script_args = JS_NewArray(context);
-  if (JS_IsException(script_args)) {
-    JS_FreeValue(context, global);
-    return -1;
-  }
-  for (int index = 0; index < argc; index++) {
-    JSValue argument = JS_NewString(context, argv[index]);
-    if (JS_IsException(argument) ||
-        JS_SetPropertyUint32(context, script_args, (uint32_t)index,
-                             argument) < 0) {
-      JS_FreeValue(context, script_args);
-      JS_FreeValue(context, global);
-      return -1;
-    }
-  }
-  if (JS_SetPropertyStr(context, global, "scriptArgs", script_args) < 0) {
-    JS_FreeValue(context, global);
-    return -1;
-  }
+  JS_FreeValue(context, global);
+  if (install_strings(context, "scriptArgs", argc, argv) != 0) return -1;
+  global = JS_GetGlobalObject(context);
   if (JS_SetPropertyStr(context, global, "scriptExecutable",
                         JS_NewString(context, executable)) < 0) {
     JS_FreeValue(context, global);
@@ -1989,6 +1989,7 @@ int dolly_quickjs_embed(int argc, char **argv, const char *default_module,
   char *owned_source = NULL;
   size_t length = 0;
   int argument_index = 1;
+  int option_count = 0;
   int module_mode = 0;
   janis_interrupted = 0;
   // As Node at its start: a write to a pipe nobody reads fails with EPIPE where
@@ -2006,41 +2007,54 @@ int dolly_quickjs_embed(int argc, char **argv, const char *default_module,
       return 0;
     }
     if (argument_index < argc &&
-        strcmp(argv[argument_index], "--version") == 0) {
-      printf("QuickJS-ng %s\n", JS_GetVersion());
+        (strcmp(argv[argument_index], "--version") == 0 ||
+         strcmp(argv[argument_index], "-v") == 0)) {
+      const char *slash = strrchr(argv[0], '/');
+      if (strcmp(slash == NULL ? argv[0] : slash + 1, "node") == 0) puts("v22.19.0-janis");
+      else printf("QuickJS-ng %s\n", JS_GetVersion());
       return 0;
     }
-    if (argument_index < argc &&
-        (strcmp(argv[argument_index], "-m") == 0 ||
-         strcmp(argv[argument_index], "--module") == 0)) {
-      module_mode = 1;
-      argument_index++;
-    }
-
-    if (argument_index < argc && strcmp(argv[argument_index], "--") == 0) {
-      argument_index++;
-    } else if (argument_index < argc &&
-               (strcmp(argv[argument_index], "-e") == 0 ||
-                strcmp(argv[argument_index], "--eval") == 0)) {
-      if (++argument_index >= argc) {
-        fputs("janis: -e requires JavaScript source\n", stderr);
-        return DOLLY_JS_USAGE;
+    // Options come before the program. The runtime reads them, and refuses those it does not have.
+    static const char *const with_value[] = {"-r", "--require", "--import", "--test-name-pattern", NULL};
+    int tests = 0;
+    for (; source == NULL && argument_index < argc && argv[argument_index][0] == '-' &&
+           argv[argument_index][1] != '\0'; argument_index++) {
+      const char *option = argv[argument_index];
+      option_count++;
+      if (strcmp(option, "--") == 0) {
+        option_count--;
+        argument_index++;
+        break;
       }
-      source = argv[argument_index++];
-      length = strlen(source);
+      if (strcmp(option, "-m") == 0 || strcmp(option, "--module") == 0) module_mode = 1;
+      if (strcmp(option, "--test") == 0) tests = 1;
+      if (strcmp(option, "-e") == 0 || strcmp(option, "--eval") == 0 || strcmp(option, "-p") == 0 ||
+          strcmp(option, "--print") == 0 || strcmp(option, "-pe") == 0) {
+        if (++argument_index >= argc) {
+          fprintf(stderr, "janis: %s requires JavaScript source\n", option);
+          return DOLLY_JS_USAGE;
+        }
+        source = argv[argument_index];
+      }
+      for (size_t index = 0; with_value[index] != NULL; index++) {
+        if (strcmp(option, with_value[index]) == 0 && argument_index + 1 < argc) {
+          argument_index++;
+          option_count++;
+        }
+      }
+    }
+    if (source == NULL && tests) source = "";
+    if (source != NULL) {
       name = "[eval]";
-    } else if (argument_index < argc && argv[argument_index][0] == '-' &&
-               strcmp(argv[argument_index], "-") != 0) {
-      fprintf(stderr, "janis: unsupported option: %s\n", argv[argument_index]);
-      return DOLLY_JS_USAGE;
+      length = strlen(source);
     }
   }
 
   if (source == NULL) {
     if (name == NULL) {
       if (argument_index >= argc) {
-        fputs("janis: interactive mode is not implemented; use -e, FILE, or -\n",
-              stderr);
+        if (option_count > 0) fprintf(stderr, "janis: %s: no program after it\n", argv[1]);
+        else fputs("janis: interactive mode is not implemented; use -e, FILE, or -\n", stderr);
         return DOLLY_JS_USAGE;
       }
       name = argv[argument_index++];
@@ -2069,6 +2083,7 @@ int dolly_quickjs_embed(int argc, char **argv, const char *default_module,
   if (context == NULL ||
       install_globals(context, argv[0], strcmp(name, "[eval]") == 0 ? NULL : name,
                       argc - argument_index, argv + argument_index) != 0 ||
+      install_strings(context, "scriptOptions", option_count, argv + 1) != 0 ||
       install_dolly_backend(context) != 0 ||
       load_dolly_prelude(context) != 0 ||
       (initialize && initialize(context) != 0)) {
