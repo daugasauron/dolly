@@ -1,7 +1,8 @@
 // Padu in a window under cher, with a scripted model on an origin of its own: from the tour's first
 // page by keys alone, a project opened by its path, a prompt typed, the model's tool call run in the
-// project and its answer streamed; a command typed into Padu's terminal; a second start that finds the
-// project and its task again (SQLite); and closed by its title bar, no process of it left.
+// project and its answer streamed; a prompt copied and pasted; the wheel over a long answer; a command
+// typed into Padu's terminal, whose width follows the window's; a second start that finds the project
+// and its task again (SQLite); and closed by its title bar, no process of it left.
 // On gpu@0 with a real adapter, and on the CPU (DOLLY_PADU_PATH=gpu or cpu for one of them).
 // Usage: [DOLLY_BROWSER=firefox] node demos/padu/test/padu-browser.mjs
 import assert from "node:assert/strict";
@@ -12,6 +13,8 @@ import { demoTest } from "../../browser.mjs";
 import { workbench } from "../../../test/browser.mjs";
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+// Its clipboard testing pref lets Firefox's page read a paste without a prompt.
+const clipboard = { "dom.events.testing.asyncClipboard": true };
 const evidence = new URL("../../../build/evidence/padu/", import.meta.url).pathname;
 await mkdir(evidence, { recursive: true });
 const answer = "The file is made, 日本語, and it holds one line.";
@@ -24,12 +27,16 @@ const provider = createServer(async (request, response) => {
   const chunks = [];
   for await (const chunk of request) chunks.push(chunk);
   const { messages } = JSON.parse(Buffer.concat(chunks).toString()), last = messages.at(-1);
-  requests.push({ role: last.role, text: JSON.stringify(last.content) });
+  const text = JSON.stringify(last.content);
+  requests.push({ role: last.role, text });
   response.writeHead(200, { ...cors, "content-type": "text/event-stream; charset=utf-8" });
   const send = (delta, finish_reason = null) => response.write(`data: ${JSON.stringify({ id: "scripted", object: "chat.completion.chunk",
     created: 0, model: "scripted", choices: [{ index: 0, delta, finish_reason }] })}\n\n`);
   if (last.role === "tool") {
     for (const word of answer.split(/(?<=\s)/)) { send({ content: word }); await sleep(30); }
+    send({}, "stop");
+  } else if (text.includes("Again")) {
+    send({ content: Array.from({ length: 80 }, (_, line) => `Paragraph ${line + 1} of a long answer.`).join("\n\n") });
     send({}, "stop");
   } else {
     send({ role: "assistant", tool_calls: [{ index: 0, id: "call_1", type: "function",
@@ -44,13 +51,14 @@ const models = JSON.stringify({ providers: { scripted: { baseUrl: `${llm}/v1`, a
   models: [{ id: "scripted", name: "Scripted", reasoning: false, input: ["text"], contextWindow: 32_000, maxTokens: 4_096,
     cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } }] } } });
 // Padu's window, its end, and what then runs: [p]adu, since the search is a process too.
-const app = run => `padu > /tmp/app${run}.out 2>&1; echo "APP${run} $?"; sleep 2; cat /proc/processes > /tmp/ps${run}.out; ` +
+// GPUI's own timer says what each frame took, laid out, painted and presented.
+const app = run => `ZED_MEASUREMENTS=1 padu > /tmp/app${run}.out 2>&1; echo "APP${run} $?"; sleep 2; cat /proc/processes > /tmp/ps${run}.out; ` +
   `grep -E '[p]adu|[m]ode rpc' /tmp/ps${run}.out && echo LEFT${run} || echo NONE-LEFT${run}`;
 const paths = { gpu: true, cpu: false };
 
 for (const browser of browsers) for (const path of process.env.DOLLY_PADU_PATH?.split(",") ?? Object.keys(paths)) await demoTest(`padu on the ${path}`,
   { image: "system", webgpu: paths[path] && "window", browser, timeout: 600_000,
-    launch: browser === "firefox" ? { "dom.webgpu.allow-present-without-readback": false } : undefined }, async ({ server, open }) => {
+    launch: browser === "firefox" ? { "dom.webgpu.allow-present-without-readback": false, ...clipboard } : undefined }, async ({ server, open }) => {
   const adapter = paths[path], name = `${browser}-${path}`;
   pageOrigin = server.origin;
   requests = [];
@@ -62,7 +70,9 @@ for (const browser of browsers) for (const path of process.env.DOLLY_PADU_PATH?.
     "mkdir -p /tmp/proj && cd /tmp/proj && git init -q && " +
     "export DOLLY_WINDOWS=/dev/win; HOME=/tmp/cher-home cher > /tmp/cher.out 2>&1 & cher=$!; sleep 1; cd /tmp/proj; " +
     `${process.env.BEFORE ?? "true"}; ${app(1)}; ${app(2)}; kill $cher; sleep 1; tail -5 /tmp/app1.out /tmp/app2.out; ` +
-    "echo \"TERMINAL $(cat pty.txt)\"; echo \"TOOL $(cat made.txt)\"");
+    "n=$(grep -c '^frame duration' /tmp/app1.out); grep '^frame duration' /tmp/app1.out | tr -dc '0-9.\\n' | sort -n > /tmp/frames; " +
+    "echo \"FRAMES $n, median $(sed -n $((n / 2))p /tmp/frames) ms, 95% under $(sed -n $((n * 95 / 100))p /tmp/frames) ms\"; " +
+    "echo \"SIZES $(cat narrow.txt) $(cat wide.txt)\"; echo \"TERMINAL $(cat pty.txt)\"; echo \"TOOL $(cat made.txt)\"");
   let over = false;
   ended.then(() => { over = true; }, () => { over = true; });
   const shot = step => page.screenshot({ path: `${evidence}${name}-${step}.png` });
@@ -113,12 +123,40 @@ for (const browser of browsers) for (const path of process.env.DOLLY_PADU_PATH?.
   await asked("TOOL-RAN");
   await settled();
   await shot("4-answer");
+  // A click puts the caret back in the prompt; the word typed there, copied and pasted, is sent.
+  await page.mouse.click(...await at(700, 655));
+  await page.keyboard.type("Again ");
+  await page.evaluate(() => { delete document.documentElement.dataset.clipboardCopy; });
+  await press("Control+a", "Control+c");
+  await page.waitForFunction(() => document.documentElement.dataset.clipboardCopy === "copied", null, { timeout: 10_000 });
+  await press("End", "Control+v", "Enter");
+  await asked("Again Again");
+  await settled();
+  // The wheel moves the long answer, and back.
+  const transcript = async () => {
+    const [x, y] = await at(360, 130);
+    return (await page.screenshot({ clip: { x, y, width: 720, height: 440 } })).toString("base64");
+  };
+  const end = await transcript();
+  await page.mouse.move(...await at(700, 350));
+  await page.mouse.wheel(0, -600);
+  await until("the answer scrolled", 10, async () => await transcript() !== end);
+  await shot("5-scrolled");
+  // Padu's terminal knows its width, and the wider one of a maximized window.
   await press("Alt+t");
   await sleep(2500);
-  await page.keyboard.type("echo $((6*7)) > pty.txt");
+  await page.keyboard.type("janis -e 'console.log(process.stderr.columns)' > narrow.txt; echo $((6*7)) > pty.txt");
   await press("Enter");
   await settled();
-  await shot("5-terminal");
+  await shot("6-terminal");
+  await page.mouse.click(...await at(1091, 51));
+  await sleep(2000);
+  await page.keyboard.type("janis -e 'console.log(process.stderr.columns)' > wide.txt");
+  await press("Enter");
+  await settled();
+  await shot("7-maximized");
+  await page.mouse.click(...await at(width - 70, 12));
+  await sleep(1500);
   // cher's frame: 40 pixels in from the corner, a title bar of 24 whose last control, 28 wide, closes.
   const close = async () => page.mouse.click(...await at(1147, 51));
   await close();
@@ -127,12 +165,14 @@ for (const browser of browsers) for (const path of process.env.DOLLY_PADU_PATH?.
   // The second start: no tour, the project and its task there.
   await sleep(12_000);
   await settled();
-  await shot("6-again");
+  await shot("8-again");
   await close();
   await Promise.race([ended, sleep(60_000).then(() => assert.fail("the session did not end"))]);
   const said = await text();
   console.log(`${name}:\n${said}`);
   for (const expected of ["APP1 0", "NONE-LEFT1", "APP2 0", "NONE-LEFT2", "TERMINAL 42", "TOOL /tmp/proj"]) assert.ok(said.includes(expected), expected);
-  assert.equal(requests.length, 2, "one request for the tool call, one for the answer");
+  const [narrow, wide] = said.match(/^SIZES (\d+) (\d+)$/m)?.slice(1).map(Number) ?? [];
+  assert.ok(wide > narrow, `the terminal's columns, ${narrow}, then ${wide} maximized`);
+  assert.equal(requests.length, 3, "the tool call, its answer, the long answer");
 });
 provider.close();

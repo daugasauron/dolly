@@ -19,8 +19,8 @@ REQUIRES TOOL rm
 REQUIRES TOOL tar
 
 SOURCE /dist/static/padu/deps-00.part c085cc70f20a3b69f23247cccc2c9d4beee1e9751086a4913044ea68ab7f5fa2 /tmp/padu-deps-00.part
-SOURCE /dist/static/padu/deps-01.part b2da566e571241439d992528608be79057f12a2fd728ce843507ced0b0a7acda /tmp/padu-deps-01.part
-SOURCE /dist/static/padu/deps-02.part 8c3b3d96bf019dfb63301f255d0109d1c8de5dd32f6ccd8bc66c2ca248bb6562 /tmp/padu-deps-02.part
+SOURCE /dist/static/padu/deps-01.part ee345dffa086310f3561d39729de2b5e3838eed5f86e7f01a18d96e02cacc17d /tmp/padu-deps-01.part
+SOURCE /dist/static/padu/deps-02.part c439c33f0e7c5c6663dca00ed2f751098e3fa1821fa46906cc84d8d7f4e6fa04 /tmp/padu-deps-02.part
 SLOP cat /tmp/padu-deps-00.part /tmp/padu-deps-01.part /tmp/padu-deps-02.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/padu-deps-00.part /tmp/padu-deps-01.part /tmp/padu-deps-02.part
 SLOP CWD /opt/padu/padu cargo build -j 4 --offline --keep-going -p padu -p padu-daemon --bin padu --bin padu-daemon --bin padu-provider-test --target-dir /opt/padu/build

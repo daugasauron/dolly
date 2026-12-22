@@ -333,8 +333,6 @@ struct WindowState {
     due: Cell<Instant>,
     /// The first frame is presented whatever GPUI thinks of it.
     presented: Cell<bool>,
-    /// What each drawn frame took, from GPUI's layout to the end of whitney's drawing.
-    took: RefCell<Vec<Duration>>,
 }
 
 macro_rules! call {
@@ -376,14 +374,10 @@ impl WindowState {
         let first = !self.presented.replace(true);
         self.drew.set(false);
         self.due.set(Instant::now() + FRAME);
-        let started = Instant::now();
         call!(self, request_frame, RequestFrameOptions {
             require_presentation: options.require_presentation || first,
             ..options
         });
-        if self.drew.get() {
-            self.took.borrow_mut().push(started.elapsed());
-        }
     }
 
     /// False once the window is to go.
@@ -503,13 +497,6 @@ struct WhitneyWindow {
 
 impl Drop for WhitneyWindow {
     fn drop(&mut self) {
-        let mut took = self.state.took.borrow_mut();
-        took.sort();
-        if let [.., slowest] = took[..] {
-            eprintln!("{}: {} frames of {:?} (median), {:?} (95th percentile), {slowest:?} (slowest)",
-                self.state.title.borrow(), took.len(), took[took.len() / 2], took[took.len() * 95 / 100]);
-        }
-        drop(took);
         self.platform.forget(&self.state);
     }
 }
@@ -885,7 +872,6 @@ impl Platform for WhitneyPlatform {
             fill: Cell::new(false),
             pointer: Cell::default(),
             modifiers: Cell::default(),
-            took: RefCell::default(),
             drew: Cell::new(true),
             due: Cell::new(Instant::now()),
             presented: Cell::new(false),
