@@ -133,13 +133,14 @@ const [guide, name, company] = process.argv.slice(1), fs = require("fs"), path =
 for (const [, file, text] of fs.readFileSync(guide, "utf8").matchAll(/^```\w+ (\S+)\n([^]*?)^```$/gm)) {
   const to = file.replaceAll("acme-workspace", name);
   fs.mkdirSync(path.dirname(to), { recursive: true });
-  fs.writeFileSync(to, text.replaceAll("acme-workspace", name).replaceAll("Acme", company));
+  fs.writeFileSync(to, text.replaceAll("acme-workspace", name).replaceAll("Acme", () => company));
   console.log(to);
 }' GUIDE NAME 'COMPANY'
 npx dolly-build add NAME
 ```
 
-It prints eleven files. `add` writes the pins of the recipe's `INSTALL` rows (the
+In the shell a name with an apostrophe is written `'O'\''Brien'`; leave a double
+quote out of it. It prints eleven files. `add` writes the pins of the recipe's `INSTALL` rows (the
 rows of zeros) and installs the host modules it declares. Check: `grep -c
 0000000000 Dollyfile-NAME` prints 0. Run the first command once: it overwrites
 what you change later. `grep -rni acme . --include='*.json' --include='SKILL.md'
@@ -177,7 +178,8 @@ list with what the person agreed to**: it is what the tab can reach.
 page in a browser without a window, types a message, and lets the stand-in
 model ask for each path you name and for `https://example.com/`. It passes when
 the paths were answered, the other was refused, and the browser asked nobody
-but the gateway. Look at `check.png`: the assistant's window, with the answer.
+but the gateway. `node check.mjs --browser firefox /wiki/index.md` does it in Firefox,
+once `npx playwright-core install firefox` has fetched it. Look at `check.png`: the assistant's window, with the answer.
 
 ## 5. Connect the model
 
@@ -291,14 +293,14 @@ Then a build, and `node check.mjs /NAME/PATH`.
 | Jira, Confluence Data Center | its address | `"bearer": "$JIRA_TOKEN"`: a personal token, which can do all its user can: make a user for it | `GET rest/api/2/(search\|issue/[A-Z][A-Z0-9_]+-\\d+)`; `GET rest/api/(search\|content/\\d+)` |
 | Slack | `https://slack.com/api/` | `"bearer": "$SLACK_TOKEN"`: a bot, invited to the channels it needs | `GET conversations\\.history`, `POST chat\\.postMessage` |
 | Teams, posting to one channel | `$TEAMS_WEBHOOK`: a Workflows webhook's address is itself the secret | none | `POST ` |
-| SharePoint, Google Drive | a local `rclone serve webdav --read-only REMOTE:FOLDER`, `http://127.0.0.1:PORT/` | none | `GET .+` |
+| SharePoint, Google Drive | a local `rclone serve http --read-only --addr 127.0.0.1:PORT REMOTE:FOLDER`, `http://127.0.0.1:PORT/`: a folder's address ends in `/` and lists it | none | `GET .*` |
 
 - **A push that must not reach `main`** is the Git server's to refuse: protect the
   branch there. The gateway sees a push, not its branch.
 - **Queries and bodies are not checked**: "only project ORD" or "only this
   channel" must come from the key's own rights.
-- A path with `%`, `;`, `//` or `..` is refused. Use a service's numeric id
-  (GitLab's `projects/42`, not `projects/group%2Fname`).
+- A path with `;`, `//`, `..` or an escaped slash (`%2F`) is refused; a space is `%20`.
+  Use a service's numeric id (GitLab's `projects/42`, not `projects/group%2Fname`).
 - The gateway follows no redirect: a service that answers 302 to a sign-in page
   wants another kind of key, or another address.
 - Dolly's `curl` has no `-G` and no `--data-urlencode`: a skill's search shows the
@@ -448,6 +450,7 @@ that they are acceptable:
 | `could not read Username` from Git | the Git server refuses the gateway's key |
 | Long conversations end in an error | `contextWindow` in `public/models.json` is larger than the model's |
 | An answer that comes late and all at once | a front that collects it |
+| `No such file or directory: 'aws'` | the machine lacks AWS CLI 2, which `"aws"` asks for the role |
 | 502 | the gateway cannot reach the service: `--try` it; a company proxy is `HTTPS_PROXY`, its certificate `SSL_CERT_FILE` in the gateway's environment |
 | The assistant answers "Connection error" | the rows above, for `/llm/`: the gateway's log says which |
 
@@ -700,7 +703,7 @@ import urllib.error
 import urllib.request
 from email.utils import parseaddr
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote, unquote_to_bytes, urlsplit
 
 LARGEST = 64 << 20
 # What goes on of a request and of an answer; the rest stays on its side.
@@ -775,12 +778,24 @@ def content(path):
     return {"content-type": "application/json", **({"anthropic-version": "2023-06-01"} if path.endswith("/messages") else {})}
 
 
+def is_plain(path):
+    """Whether a service can read the path in one way only, the one the patterns are matched against: no
+    empty or dotted part, and no escape but of a space, a few signs and whole characters beyond ASCII."""
+    if not re.fullmatch(r"(?:[\w.~!$'()*+,=:@/-]|%(?:20|2[134678BCbc9]|5[BDbd]|[89A-Fa-f][0-9A-Fa-f]))*", path, re.ASCII):
+        return False
+    try:
+        unquote_to_bytes(path).decode()
+    except UnicodeDecodeError:
+        return False
+    parts = path.split("/")
+    return path == "" or not {"", ".", ".."} & set(parts[:-1]) and parts[-1] not in (".", "..")
+
+
 def ask(method, path, body, headers):
     """The service's answer to a request the configuration allows; PermissionError for any other."""
     service = next((service for service in config["services"] if path.startswith(service["at"])), None)
     asked, _, query = path[len(service["at"]):].partition("?") if service else ("", "", "")
-    # The patterns are matched against the path as it is sent, so nothing in it may be read another way.
-    plain = asked == "" or re.fullmatch(r"[\w.~!$'()*+,=:@/-]+", asked, re.ASCII) and not {"", ".", ".."} & set(asked.split("/"))
+    plain = is_plain(asked)
     if not service or not plain or not any(re.fullmatch(pattern, f"{method} {asked}") for pattern in service["allow"]):
         raise PermissionError(f"{method} {path.partition('?')[0]} is not among what this workspace may do")
     url = (config["stand-in"] + service["at"] if "stand-in" in config else value(service["to"])) + asked
@@ -974,14 +989,16 @@ if __name__ == "__main__":
 ```
 
 ```js check.mjs
-// node check.mjs [PATH...]: the built page in a browser without a window, with a stand-in for every
+// node check.mjs [--browser firefox] [PATH...]: the built page in a browser without a window, with a stand-in for every
 // service. The stand-in model asks for each PATH (such as /wiki/index.md) and for an address no row admits.
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createServer, request as ask } from "node:http";
-import { chromium } from "playwright-core";
+import { parseArgs } from "node:util";
+import { chromium, firefox } from "playwright-core";
 
-const paths = process.argv.slice(2), { address, port, person_header } = JSON.parse(readFileSync("gateway.json", "utf8"));
+const { positionals: paths, values } = parseArgs({ allowPositionals: true, options: { browser: { type: "string" } } });
+const { address, port, person_header } = JSON.parse(readFileSync("gateway.json", "utf8"));
 const command = [...paths.map(path => `company '${path}'; echo "${path} $?"`),
   "curl -sS -m 20 https://example.com/; echo \"example.com $?\""].join("; ");
 const words = "The check is done.";
@@ -1024,7 +1041,8 @@ try {
     gateway.stdout.once("data", done);
     gateway.once("exit", () => failed(new Error("the gateway did not start: is another one running?")));
   });
-  browser = await chromium.launch({ channel: "chrome" }).catch(() => chromium.launch());
+  browser = values.browser === "firefox" ? await firefox.launch()
+    : await chromium.launch({ channel: "chrome" }).catch(() => chromium.launch());
   const page = await browser.newPage({ viewport: { width: 1280, height: 830 } }), asked = new Set();
   page.context().on("request", request => /^(https?|wss?):/.test(request.url()) && asked.add(new URL(request.url()).origin));
   // The address others use is answered by the gateway here, as its front would ask it, and never reached.

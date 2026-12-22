@@ -104,6 +104,10 @@ test("the gateway passes on what is listed, with the service's key", async () =>
   assert.equal(asked.at(-1).authorization, "Bearer printed");
   await ask("POST", "/teams/", {}, "{}");
   assert.equal(asked.at(-1).url, "/secret-hook");
+  for (const path of ["/wiki/folder/", "/wiki/Q3%20reports/f%C3%BCr%20B%26B.txt"]) {
+    assert.equal((await ask("GET", path)).status, 200, path);
+    assert.equal(asked.at(-1).url, path);
+  }
   assert.equal((await ask("GET", "/wiki/away")).status, 302);
   assert.equal(asked.at(-1).url, "/wiki/away", "the redirect was not followed");
 });
@@ -112,7 +116,7 @@ test("the gateway refuses the rest and asks no service", async () => {
   const ask = await gateway(), before = asked.length;
   for (const [method, path, headers] of [
     ["GET", "/llm/v1/models"], ["POST", "/wiki/index.md"], ["DELETE", "/wiki/index.md"], ["GET", "/git/other/shop.git/info/refs"], ["POST", "/git/acme/shop.git/git-receive-pack"],
-    ["GET", "/wiki/../llm/x"], ["GET", "/wiki/%2e%2e/x"], ["GET", "/wiki/..;/x"], ["GET", "/wiki//x"], ["GET", "/wiki/x//y"], ["GET", "/wiki/x/./y"], ["GET", "/wiki/x\\y"], ["POST", "/elsewhere"],
+    ["GET", "/wiki/../llm/x"], ["GET", "/wiki/%2e%2e/x"], ["GET", "/wiki/..;/x"], ["GET", "/wiki//x"], ["GET", "/wiki/x//y"], ["GET", "/wiki/x//"], ["GET", "/wiki/x%2fy"], ["GET", "/wiki/x%c0%afy"], ["GET", "/wiki/x%2541"], ["GET", "/wiki/%61"], ["GET", "/wiki/x/./y"], ["GET", "/wiki/x\\y"], ["POST", "/elsewhere"],
     ["GET", "/wiki/a", { "sec-fetch-site": "cross-site" }], ["GET", "/wiki/a", { "sec-fetch-mode": "navigate" }], ["GET", "/wiki/a", { host: "evil.example" }],
   ]) {
     const answer = await ask(method, path, headers, method === "POST" ? "x".repeat(1 << 20) : undefined);
