@@ -71,6 +71,9 @@ await demoTest("janis-install", { image: "default", timeout: 300_000, browser: p
   await run(`printf '//%s/company/:_authToken=\${NPM_TOKEN}\\n' ${new URL(server.origin).host} >> .npmrc && ` +
     "NPM_TOKEN=secret janis-install --prefix /tmp/project/node_modules dolly-left && " +
     `test "$(janis -e 'console.log(require("dolly-left"))')" = 'left shared 1.0.0' && cd /workspace`);
+  // A project there: what its package.json asks for, with its commands in .bin.
+  await run(`cd /tmp/project && rm -r node_modules && printf '{"dependencies":{"dolly-hello":"~1.1.0"}}' > package.json && ` +
+    `NPM_TOKEN=secret janis-install && test "$(node_modules/.bin/dolly-hello)" = 'hello 1.1.0 left shared 1.0.0 shared 2.0.0' && cd /workspace`);
   assert.equal(fixture.requests.length, before);
 
   // Refused, with nothing installed: a tarball that does not match its integrity, another platform,
