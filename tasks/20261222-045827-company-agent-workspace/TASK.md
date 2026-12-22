@@ -61,3 +61,17 @@ clean commit came back, with no request to the model. The patch stays Codex's, f
 For the guide: a .git directory brought in from Linux by tar has core.filemode=true, and since Dolly keeps no
 permission bits Git shows every 100644 file as changed to 100755. `git config core.filemode false` in that
 copy mends it; a repository made or cloned in Dolly has it already.
+
+22 December, 16:22 (feature/workspace bb25536e6, Pi GPUI d8615720e; one or two runs each, no 10 of 10 yet):
+- The persona, built with dolly-build from npm packages of a local registry alone (49 s with the install),
+  passes its test in Chrome (31 s) and Firefox (48 s, in a window with the GPU). A hostile repository whose every
+  word the model obeys reached nothing outside the recipe's rows: other hosts, ports, paths and methods, a
+  lookalike host, a redirect, git push elsewhere, a Pi extension, Ladybird's page, amy from another server. The test
+  first shows that its recorder sees a request that does get out.
+- Not protected, and said in the personas README: what the rows admit. Such a repository can push a branch to
+  the company's Git, comment on a task and put text before the model.
+- The agent clones, commits and pushes to Corp's Git; the test reads the commit on the server.
+- Field ready on the persona's site: 3.8 s in Chrome, 9.6 s in Firefox, from the browser's start.
+- The landing on cher-apps passes its tests in both browsers except landing-gpu, not run. X programs carry their
+  own titles (xsdl), so the images over xorg-server rebuild in the round.
+- GridCraft needs WebGPU: without it the agent is to say so and make a page; not yet tested.
