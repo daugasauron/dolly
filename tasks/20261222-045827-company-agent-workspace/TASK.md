@@ -53,3 +53,11 @@ Codex, on c3d266caf with a scripted Pi (CPU path, Chromium and Firefox, a local 
 browser closed and opened again on the same profile, the named save restored: the newest conversation, a
 right continuation, the staged Git file, and no request to the blocked model during the restore. A message
 typed but not sent is not in the save.
+
+Codex, c3d266caf, Chrome, CPU path, a scripted local model: with the workspace's real tools Pi reproduced and
+fixed a pi-pane staging fault in an offline 900 KiB sparse checkout of ca6ac9516, committed it, and downloaded
+the same patch as the host's control. The browser was restarted twice on the way: the unstaged edit and then the
+clean commit came back, with no request to the model. The patch stays Codex's, for after the release.
+For the guide: a .git directory brought in from Linux by tar has core.filemode=true, and since Dolly keeps no
+permission bits Git shows every 100644 file as changed to 100755. `git config core.filemode false` in that
+copy mends it; a repository made or cloned in Dolly has it already.
