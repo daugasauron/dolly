@@ -37,7 +37,8 @@
 // - A project of an older version: after dolly-build is installed at the new one, add
 //   installs the project's packages at it and writes the recipe's pins again, with the
 //   host modules its packages declare since, declared and installed.
-// - dolly-build says its usage, and the packages there are, in one line each.
+// - dolly-build says its usage, and lists the packages there are with what each is; a wrong name
+//   gets the names alone. The documents its README links are in node_modules.
 // - python-data as its package's README has it: installed as the README says, its
 //   page runs NumPy, pandas and Matplotlib, and a recipe of the project's own on the
 //   README's FROM row, whose build runs Python with them and pip installs a wheel
@@ -231,7 +232,15 @@ try {
   await npm(piApp, piInstall);
   // The command says how it is used and what packages there are, each in a message of its own.
   const refused = command => npm(piApp, command).then(() => assert.fail(`${command} succeeded`), error => error.stderr);
-  assert.match(await refused("npx dolly-build --help"), /^dolly-build: usage: [^\n]*\n[^\n]*\n[^\n]*\n$/);
+  assert.match((await npm(piApp, "npx dolly-build --help")).stdout, /^usage: (?:[^\n]+\n){4}$/);
+  assert.match(await refused("npx dolly-build"), /^dolly-build: usage: /);
+  assert.match((await npm(piApp, "npx dolly-build init")).stdout, /^nvim +\S.*$/m);
+  for (const name of ["dolly", "dolly-build"]) {
+    const directory = join(piApp, "node_modules/@daugasauron", name);
+    for (const [, link] of (await readFile(join(directory, "README.md"), "utf8")).matchAll(/\]\(([^)#:]+\.md)/g)) {
+      assert(existsSync(join(directory, link)), `${name}'s README links ${link}`);
+    }
+  }
   assert.match(await refused("npx dolly-build init my-pi git no-such-package"), /^dolly-build: no-such-package: no such package\. The packages: .*\bnvim\b.*\n$/);
   // init installs what it names and lacks: nothing but dolly-build was installed.
   await npm(piApp, scaffold);

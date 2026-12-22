@@ -55,11 +55,12 @@ function fail(message) {
 }
 const load = path => import(pathToFileURL(path).href);
 const usage = `usage: dolly-build init NAME [PACKAGE...]   a project: Pi with the packages named
+       dolly-build init                     lists the packages
        dolly-build add NAME [PACKAGE...]    Dollyfile-NAME with these packages too, every row at its installed pin
        dolly-build Dollyfile-NAME OUT [--browser chrome|chromium|firefox] [--no-browser-sandbox]   the site, built in a browser`;
-const { positionals, values: { browser: browserName, "no-browser-sandbox": unsandboxed } } = (() => {
+const { positionals, values: { browser: browserName, "no-browser-sandbox": unsandboxed, help } } = (() => {
   try {
-    return parseArgs({ allowPositionals: true, options: { browser: { type: "string" }, "no-browser-sandbox": { type: "boolean" } } });
+    return parseArgs({ allowPositionals: true, options: { browser: { type: "string" }, "no-browser-sandbox": { type: "boolean" }, help: { type: "boolean" } } });
   } catch { fail(usage); }
 })();
 // A build runs the recipe's programs in the browser: Chrome keeps its OS sandbox
@@ -85,16 +86,25 @@ async function launch(options) {
   fail(`${browserName ?? "a browser"} is not installed: install Chrome, or Playwright's Chromium with ` +
     "npx playwright-core install chromium-headless-shell");
 }
+if (help) {
+  console.log(usage);
+  process.exit();
+}
 const project = ["init", "add"].includes(positionals[0]);
-if ((browserName && !browsers[browserName]) || (project ? positionals.length < 2 : positionals.length !== 2)) fail(usage);
+const listing = positionals[0] === "init" && positionals.length === 1;
+if ((browserName && !browsers[browserName]) || (project ? positionals.length < 2 && !listing : positionals.length !== 2)) fail(usage);
 const scope = resolve("node_modules/@daugasauron"), beside = resolve(import.meta.dirname, "../..");
 const hostPackage = name => `@daugasauron/${npmPackageName("host", name)}`;
 const own = JSON.parse(await readFile(join(import.meta.dirname, "../package.json"), "utf8"));
 // packages.json, which scripts/package-npm.mjs writes beside dolly-build: the published
 // packages and images with the device host modules each declares, and Pi's packages,
 // pi-minimal's, which init's recipe installs, in its order.
-const { packages: published, images, pi: piPackages } = project
+const { packages: published, images, pi: piPackages, descriptions } = project
   ? JSON.parse(await readFile(join(import.meta.dirname, "../packages.json"), "utf8")) : {};
+if (listing) {
+  for (const [name, description] of Object.entries(descriptions)) console.log(`${name.padEnd(27)} ${description}`);
+  process.exit();
+}
 
 // init and add install what they name and the project lacks, at dolly-build's version, with
 // the package manager that runs them: the runtime, each PACKAGE, and the device host modules
