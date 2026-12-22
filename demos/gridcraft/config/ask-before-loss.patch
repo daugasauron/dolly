@@ -71,7 +71,7 @@
 +            let mut file = archive.by_index(index).ok()?;
 +            let mut content = Vec::new();
 +            std::io::Read::read_to_end(&mut file, &mut content).ok()?;
-+            Some((file.name().to_string(), content))
++            Some((file.name().ok()?.to_string(), content))
 +        })
 +        .collect()
 +}

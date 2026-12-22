@@ -27,6 +27,7 @@ const THINGS: &[(&str, &str, &str)] = &[
     ("xl/", "slicer", "slicers"),
     ("xl/", "sparkline", "sparklines"),
     ("xl/", "mergeCell", "merged cells"),
+    ("xl/charts/", "chartSpace", "charts"),
     ("word/", "comment", "comments"),
     ("word/", "footnote", "footnotes"),
     ("word/", "sdt", "form fields"),
@@ -35,6 +36,8 @@ const THINGS: &[(&str, &str, &str)] = &[
     ("word/", "tbl", "tables"),
     ("word/", "blip", "pictures"),
     ("word/", "txbxContent", "text boxes"),
+    ("word/charts/", "chartSpace", "charts"),
+    ("ppt/charts/", "chartSpace", "charts"),
     ("ppt/slides/", "sp", "shapes"),
     ("ppt/slides/", "pic", "pictures"),
     ("ppt/slides/", "tbl", "tables"),
@@ -47,14 +50,11 @@ const THINGS: &[(&str, &str, &str)] = &[
 /// Parts of a package, by the start of their path and a piece of it.
 const PARTS: &[(&str, &str, &str)] = &[
     ("docMetadata/LabelInfo", "", "the sensitivity label"),
-    ("xl/charts/chart", "", "charts"),
     ("xl/pivotTables/pivotTable", "", "pivot tables"),
     ("xl/ctrlProps/", "", "form controls"),
     ("xl/externalLinks/externalLink", "", "links to other workbooks"),
     ("xl/threadedComments/", "", "comment threads"),
-    ("word/charts/chart", "", "charts"),
     ("word/diagrams/data", "", "SmartArt drawings"),
-    ("ppt/charts/chart", "", "charts"),
     ("ppt/diagrams/data", "", "SmartArt drawings"),
     ("", "vbaProject.bin", "macros"),
 ];
