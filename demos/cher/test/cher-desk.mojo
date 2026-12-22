@@ -389,6 +389,28 @@ def snaps() raises:
     var frame = desk.frame(desk.windows[0])
     assert_equal(frame.width, 500)
     assert_true(frame.x < 500 and frame.x + frame.width > 500 and frame.y <= 300 and frame.y + 24 > 300)
+def popups() raises:
+    # A popup is centred at its size, in CSS pixels: twice as many on a screen of scale 2, and centred
+    # again once it has them; on a phone's no wider than the screen.
+    var desk = Desk(1600, 1200, files=False)
+    desk.popups.append("enya")
+    line(desk, "new 1 560 360 0 default 0 enya")
+    assert_equal(desk.windows[0].x, 520)
+    assert_equal(sent(desk, 1, RESIZE), 0)
+    line(desk, "gone 1")
+    desk.route(Record.of_resize(1600, 1200, 2000))
+    line(desk, "new 2 560 360 0 default 0 enya")
+    assert_equal(last(desk, 2, RESIZE).x, 1120)
+    assert_equal(last(desk, 2, RESIZE).y, 720)
+    assert_equal(last(desk, 2, RESIZE).scale(), 2000)
+    line(desk, "ctl 2 1120 720 0 default 0 enya")
+    assert_equal(desk.windows[0].x, 240)
+    assert_equal(desk.windows[0].y, 160)
+    assert_equal(desk.focused, 2)
+    line(desk, "gone 2")
+    desk.route(Record.of_resize(1000, 2000, 2625))
+    line(desk, "new 3 560 360 0 default 0 enya")
+    assert_equal(last(desk, 3, RESIZE).x, 1000)
 
 
 def framed() raises:
@@ -531,6 +553,7 @@ def main() raises:
     fits()
     edges()
     snaps()
+    popups()
     framed()
     swipes()
     print("desk: checks passed")

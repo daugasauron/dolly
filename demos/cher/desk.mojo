@@ -759,17 +759,26 @@ struct Desk(Movable):
 
     def becomes_popup(mut self, index: Int):
         """A popup: centred over the screen beside the bar at its own size, a third down, unframed, on
-        top and focused."""
+        top and focused. Its size is CSS pixels: on a screen of another scale it is asked that many of
+        the screen's, as far as it has them."""
         self.touch(index)
-        ref w = self.windows[index]
-        w.popup = True
-        w.full = False
+        self.windows[index].popup = True
+        self.windows[index].full = False
+        self.centre_popup(index)
+        var id = self.windows[index].id
         var area = self.area()
-        w.x = area.x + max(0, (area.width - w.width) // 2)
-        w.y = area.y + max(0, (area.height - w.height) // 3)
-        var id = w.id
+        var width = min(self.css(self.windows[index].width), area.width)
+        var height = min(self.css(self.windows[index].height), area.height)
+        if width != self.windows[index].width or height != self.windows[index].height:
+            self.send(id, Record.of_resize(width, height, self.scale))
         _ = self.raise_window(index)
         self.focus(id)
+
+    def centre_popup(mut self, index: Int):
+        var area = self.area()
+        ref w = self.windows[index]
+        w.x = area.x + max(0, (area.width - w.width) // 2)
+        w.y = area.y + max(0, (area.height - w.height) // 3)
 
     def becomes_desktop(mut self, index: Int):
         """A desktop: full, at the bottom of its workspace's windows."""
@@ -922,6 +931,8 @@ struct Desk(Movable):
             self.bar = bar_height
             self.everything()
             self.fit_all()
+        if resized and self.windows[at].popup:
+            self.centre_popup(at)
         self.touch(at)
         if resized and self.stretch.id == change.id:
             self.ask_size()
