@@ -49,3 +49,27 @@ In Dolly, 1180x800 under cher, d8615720e, load 9 to 21:
 
 - amy-categories: `pi-gpui` beside `pi`; config/*-images.txt: `pi-gpui`; the landing's tile: `pi-gpui`.
 - demos/README.md's two lines (gpui, pi-gpui).
+
+## Installed and launched, 22 December
+
+- In a session of cher without it, on 67730612, CPU path, one run in Chrome and one in Firefox: `amy install
+  pi-gpui`, opened from enya as `gpui`, one scripted turn with its tool, closed with no process left, opened again
+  with a second turn, closed. Ready 4.2 to 4.4 s after Enter. No test of its own: padu-launch-browser.mjs has the path.
+- enya ran `pi gpui`, the application's name, as the command `pi` with an argument (a line with a space is one).
+  The coordinator changes enya in round/22.
+
+## Chrome's slower frames on the GPU path
+
+One traced run in Chrome on :155 (242 frames, median 10.6 ms, 95% under 27.6; traced runs are slower).
+
+- 46 frames of 18 ms and more, mean 36 ms, of which 25.6 ms is `mojo_gpu_surface_handle` in `whitney_present`: it
+  sends the frame's batch and waits for the answer. Pi GPUI's layout and paint are 8.6 ms of them. In the other
+  196 frames, mean 8.4 ms, the same wait is 1.4 ms.
+- 57 such waits are over 12 ms, 1,134 ms in all, most of them 17 to 22 ms. The GPU Worker is idle in 1,068 ms of that.
+  cher is then blocked in one call of its own for 1,071 ms, which ends within 2 ms of the application's wait in 48.
+- Read from `host/gpu/worker.mjs`, not traced: the Worker answers the batches of all processes in one order
+  (`serial`), and a batch of a scope with three presented frames not yet retired waits there (`queueFull`), with
+  whatever is behind it. So a frame of the application would wait for cher's to retire. cher's module has no
+  names, so that its call is a GPU batch is inferred.
+- Not known: whether cher's frames retire late for the GPU's work or for the page's next frame, and why
+  Firefox (95% under 6 to 12 ms) does not show it; Firefox was not traced.
