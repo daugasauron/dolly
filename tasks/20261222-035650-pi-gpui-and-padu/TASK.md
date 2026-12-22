@@ -95,3 +95,10 @@ on the GPU path: prompt, tool call, copy and paste, its terminal, maximize, a se
 7.3 ms at the median, 12 to 19 at 95%. `amy install padu` works (Chrome, CPU, once). Upstream's own tests, natively:
 1,151 pass, 2 fail (settings pages the port hides; a newer Git than this machine's). Open: the final build,
 opening it from enya, 10 of 10 on each path, the first start without a key, the GPL's source offer, a phone.
+
+Pi GPUI d8615720e (image 09637295): the conversation test passed 10 of 10 in Chrome and 10 of 10 in Firefox on the
+CPU path, two at once, load 9 to 21; median frame 11 to 18 ms, 95% under 18 to 39. The GPU path passed once in
+each (8.5 and 8.9 ms; 95% under 36 and 22). This image ships unless a better one follows.
+Its worst frames took 150 to 510 ms. One trace: of 257 ms, 208 compile text shaping plans, which cosmic-text
+0.14.2 makes anew for every word and a later version keeps. The cache is backported and building; it is kept
+only if it shortens that frame and leaves the text the same to the pixel. Open: that, 100 turns, the GPU path ten times.
