@@ -1,19 +1,25 @@
 // janis-install: installs packages from the npm registry, and the packages
 // they depend on, into one node_modules directory, and writes a /usr/bin
 // launcher (janis FILE "$@") for each command a named package declares.
-// Tarballs are checked with sha512sum and decompressed with gzip.
+// Tarballs are checked with sha512sum and decompressed with gzip. Which
+// registry, and its token, are npm's settings (.npmrc).
 import { spawn } from "node:child_process";
 import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { basename, dirname, resolve } from "node:path";
 
-const registry = "https://registry.npmjs.org";
-const usage = `usage: janis-install [--prefix DIR] [--integrity SRI] [--registry COPY] NAME[@VERSION]...
+const publicRegistry = "https://registry.npmjs.org";
+const usage = `usage: janis-install [--prefix DIR] [--integrity SRI] [--registry URL|COPY] NAME[@VERSION]...
 Installs each npm package and the packages it depends on into DIR, a
 node_modules directory (default /usr/lib/node_modules), and writes
 /usr/bin/COMMAND, which runs janis on the file, for each command a named
 package declares. VERSION is a version, a range or a tag (default latest).
 --integrity pins the tarball of the one NAME@VERSION given (sha512-...),
 which is then fetched without the registry's metadata.
+--registry URL fetches from that registry. Without it npm's settings say which:
+registry, @SCOPE:registry and a registry's //HOST/PATH/:_authToken, :_auth or
+:username and :_password, from npm_config_registry, .npmrc here, ~/.npmrc and
+/etc/npmrc, with \${NAME} read from the environment.
 --registry COPY reads a copy of the registry's files instead of fetching:
 COPY/NAME/metadata.json, the abbreviated metadata of the versions copied, and
 the tarballs at COPY/NAME/-/FILE, where their URLs put them.
@@ -136,6 +142,59 @@ function platformMismatch(manifest) {
   return null;
 }
 
+// npm's settings, the later file over the earlier: /etc/npmrc, ~/.npmrc, .npmrc here, then the environment.
+const settings = new Map();
+function readSettings() {
+  for (const path of ["/etc/npmrc", `${homedir()}/.npmrc`, resolve(".npmrc")]) {
+    if (!existsSync(path)) continue;
+    for (const line of readFileSync(path, "utf8").split("\n")) {
+      const [, name, value] = /^\s*([^;#=\s][^=]*?)\s*=\s*(.*?)\s*$/.exec(line) ?? [];
+      if (name) settings.set(name, value.replace(/^(["'])(.*)\1$/, "$2"));
+    }
+  }
+  const [, registry] = Object.entries(process.env).find(([name, value]) => /^npm_config_registry$/i.test(name) && value) ?? [];
+  if (registry) settings.set("registry", registry);
+}
+// A setting's value, with the variables npm fills in: an unset one is named rather than sent as it stands.
+const setting = name => settings.get(name)?.replace(/\$\{([^}]+)\}/g, (_, variable) =>
+  process.env[variable] ?? refuse(`${name} in .npmrc: ${variable} is not set`));
+function registryOf(name) {
+  const url = (name.startsWith("@") && setting(`${name.split("/")[0]}:registry`)) || setting("registry") || publicRegistry;
+  if (!/^https?:$/.test(URL.parse(url)?.protocol)) refuse(`the registry ${url} is not an http(s) URL`);
+  return url.replace(/\/+$/, "");
+}
+// The Authorization a URL gets: the settings of the nearest //HOST/PATH/ above it, as npm looks for them.
+function authorization(url) {
+  const { host, pathname } = new URL(url);
+  for (let path = pathname; ; path = path.replace(/[^/]*\/?$/, "")) {
+    for (const place of [`//${host}${path}`, `//${host}${path.replace(/\/$/, "")}`]) {
+      const token = setting(`${place}:_authToken`), pair = setting(`${place}:_auth`);
+      const username = setting(`${place}:username`), password = setting(`${place}:_password`);
+      if (token) return `Bearer ${token}`;
+      if (pair) return `Basic ${pair}`;
+      if (username && password) return `Basic ${Buffer.from(`${username}:${Buffer.from(password, "base64")}`).toString("base64")}`;
+    }
+    if (path === "/") return null;
+  }
+}
+// Where a version's tarball is fetched: npm's own address, or any with replace-registry-host=always, is
+// read from the configured registry, which is the one that a company's network and a page's policy admit.
+function tarballUrl(name, tarball) {
+  const registry = registryOf(name), { origin, pathname } = new URL(tarball), replace = setting("replace-registry-host");
+  if (replace === "never" || origin !== publicRegistry && replace !== "always") return tarball;
+  const path = decodeURIComponent(pathname), file = path.lastIndexOf(`/${name}/-/`);
+  return file === -1 ? `${new URL(registry).origin}${pathname}` : `${registry}${path.slice(file)}`;
+}
+async function request(url, label, headers = {}) {
+  const credential = authorization(url);
+  const response = await fetch(url, { headers: { ...headers, ...credential && { authorization: credential } } })
+    .catch(error => refuse(`${label}: ${url} could not be fetched: ${error.message}`));
+  if (response.ok) return response;
+  const why = response.status !== 401 && response.status !== 403 ? "" :
+    credential ? ": it refused the token .npmrc has for it" : `: .npmrc has no //${new URL(url).host}/:_authToken`;
+  return refuse(`${label}: ${url} answered ${response.status}${why}`);
+}
+
 // The registry's abbreviated metadata of each name, fetched once.
 const packuments = new Map();
 function packument(name) {
@@ -145,10 +204,7 @@ function packument(name) {
       return existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : refuse(`${name}: not in ${copy}`);
     }
     // The registry also answers a scope's unencoded slash, which a policy's path prefix admits.
-    const response = await fetch(`${registry}/${name}`, { headers: { accept: "application/vnd.npm.install-v1+json" } })
-      .catch(error => refuse(`${name}: the registry could not be reached: ${error.message}`));
-    if (!response.ok) refuse(`${name}: the registry answered ${response.status}`);
-    return response.json();
+    return (await request(`${registryOf(name)}/${name}`, name, { accept: "application/vnd.npm.install-v1+json" })).json();
   })());
   return packuments.get(name);
 }
@@ -214,9 +270,7 @@ function extract(tar, destination, label) {
   }
 }
 async function fetchTarball(url, label) {
-  const response = await fetch(url).catch(error => refuse(`${label}: ${url} could not be fetched: ${error.message}`));
-  if (!response.ok) refuse(`${label}: ${url} answered ${response.status}`);
-  const bytes = new Uint8Array(await response.arrayBuffer());
+  const bytes = new Uint8Array(await (await request(url, label)).arrayBuffer());
   fetched += bytes.length;
   return bytes;
 }
@@ -303,10 +357,10 @@ async function resolveTree(requests, staging) {
       }
       const node = place(item.dependent, item, version, !item.named && found !== null);
       if (item.integrity) {
-        node.tarball = `${registry}/${item.name}/-/${basename(item.name)}-${version}.tgz`;
+        node.tarball = `${registryOf(item.name)}/${item.name}/-/${basename(item.name)}-${version}.tgz`;
         await stage(node, staging);
       } else {
-        Object.assign(node, { manifest, tarball: manifest.dist.tarball,
+        Object.assign(node, { manifest, tarball: copy === null ? tarballUrl(item.name, manifest.dist.tarball) : manifest.dist.tarball,
           integrity: manifest.dist.integrity ?? `sha1-${Buffer.from(manifest.dist.shasum, "hex").toString("base64")}` });
       }
       level.push(...dependencies(node));
@@ -337,12 +391,14 @@ function launchers(node) {
 async function main(args) {
   const requests = [];
   let integrity = null;
+  readSettings();
   for (let index = 0; index < args.length; index++) {
     const arg = args[index];
     if (arg === "--help") { console.log(usage); return 0; }
     if (arg === "--prefix" || arg === "--integrity" || arg === "--registry") {
       if (index + 1 === args.length) refuse(`${arg} needs a value`, 2);
       if (arg === "--prefix") prefix = resolve(args[++index]);
+      else if (arg === "--registry" && /^https?:/.test(args[index + 1])) settings.set("registry", args[++index]);
       else if (arg === "--registry") copy = resolve(args[++index]);
       else integrity = args[++index];
     } else if (arg.startsWith("-")) refuse(`unknown option ${arg}`, 2);

@@ -10,10 +10,20 @@ import { integrities, npmRegistry, registry } from "./fixtures/npm-registry.mjs"
 const fixture = npmRegistry("/npm");
 const tarballs = () => fixture.requests.filter(({ path }) => path.endsWith(".tgz")).map(({ path }) => path);
 const modules = "/usr/lib/node_modules";
+// A company's registry on an origin of its own, which wants a token and whose metadata names npm's host for the tarballs.
+const company = npmRegistry("/company");
+async function handle(request, response, path, headers) {
+  if (path.startsWith("/company/") && request.headers.authorization !== "Bearer secret") {
+    response.writeHead(401, headers).end();
+    return true;
+  }
+  return await fixture.handle(request, response, path, headers) || company.handle(request, response, path, headers);
+}
 
 await demoTest("janis-install", { image: "default", timeout: 300_000, browser: process.env.DOLLY_BROWSER,
-  server: { handle: fixture.handle } }, async ({ server, open }) => {
-  const policy = { rules: [{ origin: registry, pathPrefix: "/", methods: ["GET"] }] };
+  server: { handle } }, async ({ server, open }) => {
+  const policy = { rules: [{ origin: registry, pathPrefix: "/", methods: ["GET"] },
+    { origin: server.origin, pathPrefix: "/company", methods: ["GET"], credentialHeaders: ["authorization"] }] };
   const { run, submit, text } = await open({ policy, setup: redirectFetch(registry, `${server.origin}/npm`) });
   const fails = async command => assert.notEqual(await submit(command), 0, `${command} succeeded:\n${await text()}`);
   await run("amy install janis-install && man janis-install > /dev/null");
@@ -53,6 +63,15 @@ await demoTest("janis-install", { image: "default", timeout: 300_000, browser: p
   await run(`test ! -e ${modules}/dolly-pinned && janis-install --integrity ${integrities["dolly-pinned@1.0.0"]} dolly-pinned@1.0.0`);
   await run(`test "$(dolly-pinned with 'two words')" = 'pinned with two words'`);
   assert.ok(!fixture.requests.some(({ path }) => path === "/dolly-pinned"));
+
+  // The company's registry, from .npmrc: nothing goes to npm's, and without its token nothing is installed.
+  const before = fixture.requests.length;
+  await run(`mkdir -p /tmp/project && cd /tmp/project && printf 'registry=%s\\n' ${server.origin}/company > .npmrc`);
+  await fails("janis-install --prefix /tmp/project/node_modules dolly-left");
+  await run(`printf '//%s/company/:_authToken=\${NPM_TOKEN}\\n' ${new URL(server.origin).host} >> .npmrc && ` +
+    "NPM_TOKEN=secret janis-install --prefix /tmp/project/node_modules dolly-left && " +
+    `test "$(janis -e 'console.log(require("dolly-left"))')" = 'left shared 1.0.0' && cd /workspace`);
+  assert.equal(fixture.requests.length, before);
 
   // Refused, with nothing installed: a tarball that does not match its integrity, another platform,
   // a command another package owns, and sources other than the registry, which are not requested.
