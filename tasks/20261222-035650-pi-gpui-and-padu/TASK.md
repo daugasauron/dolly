@@ -30,3 +30,7 @@ made by the Pi GPUI agent on feature/gpui; Padu's adapts it to its gpui version.
 - Unsupported parts (updates, notifications, the browser) say so instead of failing.
 - A test each, 10 times alone in Chrome and Firefox; licences and sources shipped; READMEs.
 - The packages in amy's categories, the landing, npm and the domain; a round with them passes.
+
+The same round takes fix/cher-history (Codex, 22 December): cher, phone-shell and the terminal kept
+every frame's time and sorted them all each 100 frames, 95 to 144 ms after four hours at 60 a second;
+now the last hundred only. The apps here stay open for hours. The task's images rebuild cher's anyway.
