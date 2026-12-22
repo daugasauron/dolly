@@ -60,5 +60,23 @@ document.querySelector("#save").addEventListener("click", async () => {
   if (name) localStorage.setItem(kept, name);
   say(name ? `Saved at ${new Date().toLocaleTimeString()}, in this browser.` : "Not saved.");
 });
+// A save is the whole filesystem, unencrypted, whatever keys the work put there included, and each
+// version of Dolly keeps its own: this removes them all, those an update left behind too.
+const removed = name => new Promise((done, failed) => {
+  const request = indexedDB.deleteDatabase(name);
+  request.addEventListener("success", done);
+  request.addEventListener("error", () => failed(request.error));
+  request.addEventListener("blocked", () => failed(new Error("another tab is using them; close it first")));
+});
+document.querySelector("#forget").addEventListener("click", async () => {
+  if (!confirm("Delete all work saved in this browser for this site? What is open here stays until you close the tab.")) return;
+  try {
+    const saves = (await indexedDB.databases()).filter(({ name }) => name.startsWith("dolly-sessions-v"));
+    await Promise.all(saves.map(({ name }) => removed(name)));
+    localStorage.removeItem(kept);
+    history.replaceState(null, "", "./");
+    say("Nothing is saved in this browser.");
+  } catch (error) { say(`Not all of it was deleted: ${error.message}.`); }
+});
 // Leaving asks first, always: what changed since the last save would go with the tab.
 addEventListener("beforeunload", event => event.preventDefault());
