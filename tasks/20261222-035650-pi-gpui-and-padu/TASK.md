@@ -113,3 +113,8 @@ on the GPU path, and is not to ship: in its own terminal Ctrl+U, Ctrl+L and Ctrl
 Ctrl+L the keys go to the prompt, so that the next shell command was sent to the agent (found by its agent, 17:55).
 Being fixed in padu.patch: a focused terminal gets every key but the chord that closes it. The tens start over. The
 first start without an account leads to a sign-in in the terminal; a real account and key are not tried.
+
+Pi GPUI, 18:00: the shaping cache is accepted (image 67730612b3651dc7). Five alternating runs of each image: the worst
+frame of 100 turns scrolled 103 ms before, 66 after (medians), opened 168 and 136 with overlapping ranges; 100 pictures
+in Latin, Japanese, Arabic, Hebrew, Greek, Cyrillic and emoji without a differing pixel. It ships if its tens pass, else
+09637295c96a91c8 does. Its remaining frames near 300 ms: 20261222-090033-http-admission-blocks-kernel.
