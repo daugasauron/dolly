@@ -21,7 +21,7 @@ const types = { html: "text/html", mjs: "text/javascript", css: "text/css", svg:
 const built = {
   "image/index.mjs": `const { images: [...all] } = await (await fetch("/dist/dolly-images.json")).json();
 export const images = location.origin, image = "workspace";
-export const modules = [...all.find(({ image }) => image === "workspace").hostRequirements].filter(name => name !== "nena@0")
+export const modules = [...all.find(({ image }) => image === "workspace").hostRequirements, "console@0"].filter(name => name !== "nena@0")
   .map(name => new URL("/host/" + name.replace(/@.*/, "") + "/module.json", location.href).href);`,
   "workspace.json": "[]", "skills.json": "[]",
 };
@@ -40,11 +40,10 @@ const agent = JSON.stringify({
     shellPath: "/bin/slop", theme: "dolly", tuiMode: "regular" }),
 });
 async function handle(request, response, path, headers) {
-  if (path === "/dist/dolly-images.json") {
-    // The test's shell is console@0's: the workspace declares it here, since a page gives an image no other.
-    const catalog = JSON.parse(await readFile(new URL("../../../../dist/dolly-images.json", import.meta.url), "utf8"));
-    catalog.images.find(({ image }) => image === "workspace").hostRequirements.push("console@0");
-    return response.writeHead(200, { ...headers, "content-type": types.json }).end(JSON.stringify(catalog)), true;
+  if (path === "/page/browser.mjs") {
+    // The test's shell is console@0's, which no image declares: this page gives it to any.
+    const page = await readFile(new URL("../../../../page/browser.mjs", import.meta.url), "utf8");
+    return response.writeHead(200, { ...headers, "content-type": "text/javascript" }).end(page.replace("const given = [];", 'const given = ["console@0"];')), true;
   }
   if (!path.startsWith("/fixture/corp/")) return false;
   const name = path.slice("/fixture/corp/".length);
