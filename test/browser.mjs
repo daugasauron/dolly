@@ -19,6 +19,7 @@
 // closed and the test fails, whatever it awaits. launch adds to how the
 // browsers start: { chromium: [argument…], firefox: { preference: value } }.
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { mkdir, readFile } from "node:fs/promises";
 import { chromium, devices, firefox, webkit } from "playwright-core";
 import { startBrowserServer } from "./browser-server.mjs";
@@ -35,6 +36,15 @@ export async function launchInstalledFirefox(preferences = {}) {
   await mkdir(process.env.TMPDIR, { recursive: true });
   return firefox.launch({ channel: "moz-firefox", headless: false,
     firefoxUserPrefs: { "dom.webgpu.enabled": true, ...preferences } });
+}
+
+// Firefox's storage waits for the disk at each fsync, over 10 s beside other writers (measured 22
+// December 2026): its profile, which Playwright makes in TMPDIR, is in memory.
+async function launchHeadlessFirefox(firefoxUserPrefs) {
+  const { TMPDIR } = process.env;
+  if (existsSync("/dev/shm")) process.env.TMPDIR = "/dev/shm";
+  try { return await firefox.launch({ headless: true, firefoxUserPrefs }); }
+  finally { if (TMPDIR === undefined) delete process.env.TMPDIR; else process.env.TMPDIR = TMPDIR; }
 }
 
 // Writes BYTES to PATH in the session through its shell, which needs no network:
@@ -339,8 +349,7 @@ export async function browserTest(label, { image = "default", server: serverOpti
         ? chromium.launch({ channel: "chrome", headless: true,
           args: ["--no-sandbox", "--disable-gpu", "--enable-unsafe-webgpu", ...launch.chromium ?? []] })
         : name === "webkit" ? webkit.launch({ headless: true })
-        : firefox.launch({ headless: true, firefoxUserPrefs: { "dom.events.testing.asyncClipboard": true,
-          "dom.webgpu.enabled": true, ...launch.firefox } }));
+        : launchHeadlessFirefox({ "dom.events.testing.asyncClipboard": true, "dom.webgpu.enabled": true, ...launch.firefox }));
       let expired = false;
       let deadline;
       // A test may await what no page settles, such as a request to the server.

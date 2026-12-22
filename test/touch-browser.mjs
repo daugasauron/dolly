@@ -276,6 +276,16 @@ async function phone(open, server) {
   assert.equal(await result(() => page.keyboard.press("Enter")), 0);
   assert.match(await text(), /^PASTED-made-up-42$/m);
 
+  // Refused, it says so and delivers nothing. (Before the drag below: Chrome makes no click of the
+  // first tap after one.)
+  await page.evaluate(() => { navigator.clipboard.readText = () => Promise.reject(new DOMException("refused", "NotAllowedError")); });
+  const refused = session.submit("/tmp/touch buttons");
+  refused.catch(() => {});
+  await page.locator("#paste").tap();
+  await page.waitForFunction(() => /Paste refused/.test(document.querySelector("#session-status").textContent));
+  for (const label of ["Two", "Three"]) await page.locator("#buttons button", { hasText: label }).tap();
+  assert.equal(await refused, 0, await text());
+
   // A finger dragged down five and a half rows shows five earlier lines.
   const top = await scrollback(session);
   const { cell, x, y } = await page.evaluate(() => {
@@ -289,13 +299,6 @@ async function phone(open, server) {
   await finger("touchEnd");
   await waitForText(line(top - 5));
   assert.doesNotMatch(await text(), line(top - 6));
-  assert.deepEqual(errors, []);
-
-  // Refused, it says so and delivers nothing.
-  await page.evaluate(() => { navigator.clipboard.readText = () => Promise.reject(new DOMException("refused", "NotAllowedError")); });
-  session.submit("/tmp/touch buttons").catch(() => {});
-  await page.locator("#paste").tap();
-  await page.waitForFunction(() => /Paste refused/.test(document.querySelector("#session-status").textContent));
   assert.deepEqual(errors, []);
 }
 
