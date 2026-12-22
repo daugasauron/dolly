@@ -1,0 +1,15 @@
+# Two programs that exec the same large module at once leave a Worker behind for ever
+
+- STATUS: OPEN
+- PRIORITY: 150
+- TAGS: page,process,memory,0.1.11
+
+Found by Codex (22 December, ca6ac9516, Chromium): two exec callers of one 96 MB compiler at the same
+time; both end well, and after the cache's 5 s one dolly-module Worker stays. Four pairs in one tab
+leave four. page/process-supervisor.mjs:464 (#remember) replaces the first caller's cached module by
+key once it has ended; its expiry then meets another object and ends neither. cc's own wrapper spawns,
+which goes one by one; an agent's programs side by side can do this all day in the workspace
+(20261222-045827).
+
+The page's code only: no image changes. Done when concurrent execs of one module leave no Worker after
+the grace, in both browsers, with a small deterministic test that fails on the old code. Codex trials it.

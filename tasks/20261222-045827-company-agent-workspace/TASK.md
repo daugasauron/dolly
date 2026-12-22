@@ -28,3 +28,14 @@ starts with; served by itself, from npm packages, with nothing going to a third 
   endpoint and no other host, tested to refuse the rest.
 - Work survives: saving, restoring, and getting files out.
 - Tests 10 times alone in both browsers; a guide; tiles and lists; the round passes with it.
+
+Restore (Codex, 22 December): ENTRY runs again on a restored session, so the workspace must reopen the
+conversation that was active, its last answer shown before any request and with the model unreachable,
+a second conversation present as a control. The agents W and G have it.
+
+Agent W, 22 December 14:25 (feature/workspace 4167142db, notes-W.md there): built inside Dolly,
+cher-apps (one list of how each program starts on cher, with cherctl and the tab bar, from the
+landing), workspace-session and workspace; the agent's tools (find, install, open, list, show, close,
+look, click, type) and their skill; the company's persona and a model gateway that keeps the provider's
+key out of the sandbox. Nothing of it has run in a browser yet. The branch moves the landing to
+cher-apps: not merged before the landing's own tests pass on it.
