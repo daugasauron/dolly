@@ -40,7 +40,7 @@ look.setProperty("--dolly-display-palette-8", vars.muted);
 // names the save (?session=NAME), and the page without one opens the last save, unless ?new asks for
 // a fresh start. A save is one of this build of the site: after an update it stays, and an older one
 // that no longer opens is named with the way to start afresh.
-const kept = "engineering-session", status = document.querySelector("#status");
+const kept = "workspace-session", status = document.querySelector("#status");
 const query = new URLSearchParams(location.search);
 const session = query.get("session") ?? (query.has("new") ? undefined : localStorage.getItem(kept) ?? undefined);
 const say = text => { status.textContent = text; };
@@ -72,7 +72,10 @@ try {
   document.querySelector("#fresh").hidden = false;
   throw error;
 }
-say(session ? `Opened what you saved as ${session}.` : "Not saved yet.");
+// An image without snapshot@0 keeps nothing, and says so.
+document.querySelector("#save").hidden = !dolly.saveSession;
+say(!dolly.saveSession ? "Nothing is kept: what you want to keep, download before you close this tab."
+  : session ? `Opened what you saved as ${session}.` : "Not saved yet.");
 document.querySelector("#save").addEventListener("click", async () => {
   say("Saving...");
   const name = await dolly.saveSession(dolly.sessionName ?? `work-${new Date().toISOString().slice(0, 10)}`).catch(() => null);

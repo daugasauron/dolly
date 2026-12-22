@@ -6,6 +6,12 @@ agent, the programs its work needs and skills for the company's services, in a b
 | Example | Its agent | What it may reach |
 | --- | --- | --- |
 | [`engineering`](engineering/) | Takes a Jira ticket to a tested pull request, with Git and Python | The model; Jira (read, comment, move a ticket); Confluence (read); one GitHub organisation (clone, push a branch, open a pull request, comment) |
+| [`support`](support/) | Reads a customer's ticket, finds what the team already knows, drafts the reply. It has no way to post: customers write the tickets | The model; Jira and Confluence, read only |
+| [`finance`](finance/) | Reconciles and explains the files a person gives it, with Python, openpyxl and a spreadsheet (`reconcile.py`) | The model |
+| [`people`](people/) | Answers from the company's own policies and drafts letters in WordCraft. Nothing is kept once the tab closes | The model; Confluence, read only |
+
+`support`, `finance` and `people` are a recipe, a `gateway.json` and skills; their page is `engineering`'s, which
+`npm run build` copies.
 
 ```mermaid
 flowchart LR
@@ -20,7 +26,7 @@ Node 22, Python 3.9, Git and Chrome. No account and no key: the services are sta
 (`standins.py`) that answer as the real ones do, over made-up data.
 
 ```sh
-cd engineering
+cd engineering                # or support, finance, people
 npm install
 npm run build                # the image, in a headless browser, and the site: engineering/
 npm run services &           # the stand-ins, at http://127.0.0.1:9121/
@@ -37,7 +43,7 @@ MODEL_KEY=... npm run services -- --model-url https://llm.corp.example/v1/chat/c
 
 ## Make it yours
 
-Copy `engineering/` and `gateway.py`, then:
+Copy `engineering/` and `gateway.py` (for another example its directory too), then:
 
 1. **Services**: in `gateway.json`, each `to` is the service's address and `allow` what may be asked of it.
 
@@ -79,11 +85,12 @@ Copy `engineering/` and `gateway.py`, then:
 - **Every person acts as the gateway's account** in Jira and GitHub, and reads what it can read; only the log and the
   commits' author tell them apart. Where that will not do, exchange the sign-on for each person's own token in
   `authorization()`.
+- **What the agent reads goes to the model**, a payroll file as much as a ticket: choose the model's host accordingly.
 - The gateway has no limit per person and no cache. It is small enough to read whole, which you should.
 
 ## Tests
 
 ```sh
-node --test test/gateway.test.mjs     # the gateway and the stand-ins: Python and Git
+node --test 'test/*.test.mjs'          # the gateway, the stand-ins, the recipes, reconcile.py: Python and Git
 node test/engineering-browser.mjs     # the built example behind a sign-on, with a scripted model
 ```

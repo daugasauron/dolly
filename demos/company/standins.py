@@ -10,7 +10,8 @@ the few calls of each API that the skills use, answered in the services' own sha
   /confluence/wiki/…     Confluence's: search by CQL, a page in its storage format
   /llm/v1/chat/completions   sent on to --model-url (an OpenAI-compatible endpoint; its key in MODEL_KEY)
 Each asks for the key of KEYS below, as the real one would: a request without it is a 401.
-STATE keeps what was changed; seed.py of demos/personas/company makes its repositories the first time.
+STATE keeps what was changed. The first time it is filled from demos/personas/company (seed.py: repositories,
+tickets, the engineers' pages) and standins.json (customers' tickets, the support and people teams' pages).
 """
 import argparse
 import base64
@@ -61,6 +62,11 @@ def seed():
         for ours, jiras in STATUSES.items():
             text = text.replace(f"`{ours}`", jiras)
         pages.append({"id": str(4001 + index), "title": text.split("\n")[0].lstrip("# "), "text": text.split("\n", 1)[1].strip()})
+    with open(os.path.join(HERE, "standins.json")) as file:
+        more = json.load(file)
+    issues += [{"key": issue["key"], "fields": {"assignee": {"displayName": "Unassigned"}, "issuetype": {"name": "Support"}, "components": [{"name": "support"}],
+                                                "comment": {"comments": []}, **issue["fields"]}} for issue in more["issues"]]
+    pages += more["pages"]
     with open(STORE, "w") as file:
         json.dump({"issues": issues, "pages": pages, "pulls": []}, file, indent=1)
 
