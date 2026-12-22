@@ -3,7 +3,8 @@
 `dolly-build` builds an image of your own, from packages you install with npm,
 into a static site: by default Pi, a coding agent, in a sandbox with the tools
 you choose. To put an existing image in your own page, see
-[Embedding](embedding.md).
+[Embedding](embedding.md); for a workspace against a company's own model and
+services, point your agent at [A workspace for your company](company.md).
 
 ```sh
 npm init --yes
