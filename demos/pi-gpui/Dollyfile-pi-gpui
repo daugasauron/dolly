@@ -12,7 +12,7 @@ REQUIRES HOST upload@0
 # Pi GPUI, a native window for the Pi coding agent (bytesbay/pi-gpui), compiled by Cargo from its
 # pinned sources, offline, on GPUI's platform for whitney (demos/gpui): a window of /dev/win under
 # whatever manager runs, no X, Wayland or wgpu. It runs the installed `pi --mode rpc` over pipes.
-FROM /demos/pi-gpui/Dollyfile-pi-gpui-crates 661aa2b58276345f305c87bb6a60d5672b50a4740579fc5c1bf2fbb8fb61eb44
+FROM /demos/pi-gpui/Dollyfile-pi-gpui-crates 70f76b5d92abf4022654f68c1f859ac30f38bd801f4627f6bfd48eebcb5981d1
 USE /demos/whitney/Dollyfile-whitney 436d3a9bef1a7fde1c3d81a295f70ecbf078c207227f3b48232b47e0ec2e1d1f
 USE /demos/mojo/Dollyfile-max 6a7a4b2b7af166d761646c1e4026c5331ca0f552fabbdb77844cae33ab87fc44
 USE /Dollyfile-libdolly-aretha c852697937c314d81fcaba07a0772854b971dedd49be270c88a8593da994834a

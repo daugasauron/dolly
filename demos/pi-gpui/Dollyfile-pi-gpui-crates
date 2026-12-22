@@ -18,8 +18,8 @@ REQUIRES TOOL gzip
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/pi-gpui/crates-00.part 03b2a3ca9ef54be6f246c921b0d094c6f7594b0fe1b3ec0894f1806b99cd4a58 /tmp/crates-00.part
-SOURCE /dist/static/pi-gpui/crates-01.part 022751fe610343fb321711202a4e899c869b9e37feec211cd91ee0bc066bc8b1 /tmp/crates-01.part
+SOURCE /dist/static/pi-gpui/crates-00.part 427cb4d70a09057f5e145f0545238e8b0ed951a9b357acdbe0fe1912f5ced02b /tmp/crates-00.part
+SOURCE /dist/static/pi-gpui/crates-01.part c2c007e747e88cb8faebc527c10d9fa3847c578e4482cb73e05df7b6db18b245 /tmp/crates-01.part
 SLOP cat /tmp/crates-00.part /tmp/crates-01.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/crates-00.part /tmp/crates-01.part
 SLOP CWD /opt/pi-gpui/pi-gpui cargo build -j 2 --offline --keep-going --target-dir /opt/pi-gpui/target

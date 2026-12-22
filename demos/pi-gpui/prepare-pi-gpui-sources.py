@@ -53,6 +53,7 @@ shutil.copyfile(gpui / "gpui-0.2.2/whitney.rs", stage / "gpui/gpui-0.2.2/src/pla
 
 for crate in ["gpui_util", "gpui_http_client"]:
     apply(vendored / f"{crate}-0.2.2", gpui / f"gpui-0.2.2/{crate}.patch")
+apply(vendored / "cosmic-text-0.14.2", gpui / "gpui-0.2.2/cosmic-text.patch")
 apply(vendored / libc[0], project / "demos/rust" / libc[1])
 for rustix in vendored.glob("rustix-*"):
     apply(rustix, project / "demos/rust/config/patches/rustix.patch")
