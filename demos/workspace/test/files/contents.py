@@ -22,7 +22,7 @@ THINGS = {
             "transitions": "transition", "animations": "timing", "comments": "cm", "media": "videoFile audioFile", "embedded objects": "oleObj"},
 }
 # Parts a package has or has not, by their path without its numbers.
-PARTS = {"charts": r"/charts/chart\.xml", "SmartArt": r"/diagrams/data\.xml", "macros": r"vbaProject\.bin", "speaker notes": r"/notesSlides/notesSlide\.xml$",
+PARTS = {"SmartArt": r"/diagrams/data\.xml", "macros": r"vbaProject\.bin", "speaker notes": r"/notesSlides/notesSlide\.xml$",
          "layouts": r"/slideLayouts/slideLayout\.xml$", "headers": r"/header\.xml$", "footers": r"/footer\.xml$", "Excel tables": r"/tables/table\.xml",
          "pivot tables": r"/pivotTables/pivotTable\.xml$", "form controls": r"/ctrlProps/", "queries and connections": r"connections\.xml|externalLinks/externalLink\.xml$",
          "threaded comments": r"/threadedComments/", "embedded fonts": r"/fonts/", "sensitivity label": r"docMetadata/LabelInfo\.xml"}
@@ -85,6 +85,8 @@ def contents(path):
             plain = re.sub(r"\d+(?=\.)", "", name)
             for part, pattern in PARTS.items():
                 counts[part] += re.search(pattern, plain) is not None
+            # By its markup: GridCraft carries a chart through as charts/keptN.xml.
+            counts["charts"] += "/charts/" in name and b"chartSpace" in package.read(name)
             if not name.startswith(f"{family}/") or not name.endswith(".xml") or re.search(LOOKS, name):
                 continue
             for element in elements(ElementTree.fromstring(package.read(name))):
