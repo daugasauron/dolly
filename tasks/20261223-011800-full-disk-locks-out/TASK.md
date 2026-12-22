@@ -10,7 +10,8 @@
   and frees it; clang drops the unused pair with its check. `void *volatile` brings it back, but costs every session 154 MiB.
 - Remedy, on `swarm/company-full-disk` (e1ab2704e): every growth asks `fits()`, and `kernel/malloc.c` keeps a running count of the
   bytes in use, so nothing walks the heap. No program fails when full, no memory at boot, no slower writes; the count equals
-  dlmalloc's own at seven points in each browser. One round so far; two more and the `fs-growth` step are queued.
+  dlmalloc's own at seven points in each browser. Three rounds agree; the
+  new `fs-growth` step passes 10 of 10 with it and fails twice of two on the released kernel (Chrome). No image is built with it yet.
 - Left for another remedy: when free memory lies in holes smaller than a file's 1 MiB blocks, `fits()` counts it as room and the
   file grows into the reserve; a pipe of three programs is then refused memory for a mailbox. The released kernel does the same.
 - A kernel change rebuilds every image: it waits for the next core batch, with `sort-options-after-key`.
