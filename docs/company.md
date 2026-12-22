@@ -365,15 +365,17 @@ step 1, and says what was wrong with the results.
   there are. Python's libraries are packages too: `npx dolly-build add NAME numpy
   pandas openpyxl` puts them in the image.
 
-What to tell the assistant about files, in `AGENTS.md`, if they are its work:
+What to tell the assistant about files, in `AGENTS.md`, if they are its work. First of
+all: **work on a copy, and keep the original.** A save here can lose what the program
+does not know, without a word:
 
-| File | |
-| --- | --- |
-| `.xlsx` | Change someone's workbook with `gridcraft-cli`, never with openpyxl or pandas, which lose drawings, pivot tables and every formula's stored result; those are for new ones |
-| `.csv` | A code such as `01234` becomes a number when a spreadsheet opens it |
-| `.docx`, `.pptx` | `wordcraft-cli`, `deckcraft-cli` (its package is `deckcraft`); macros do not run |
-| `.pdf` | To read; no program here edits one |
-| All | Work on a copy and keep the original |
+| File | With | Mind |
+| --- | --- | --- |
+| `.xlsx`, `.xlsm` | `gridcraft-cli` | Slicers, timelines, Power Pivot and some chart settings go when it is saved. Macros stay in an `.xlsm` and never run. Python's openpyxl loses drawn shapes and every formula's stored result: for new workbooks only |
+| `.xls`, `.ods` | `gridcraft-cli convert IN OUT.xlsx` | Values and number formats, not the look |
+| `.csv` | `gridcraft-cli`, Python | A code such as `01234` becomes a number when a spreadsheet opens it |
+| `.docx`, `.pptx` | `wordcraft-cli`, `deckcraft-cli` (its package is `deckcraft`) | Young programs: compare the result with the original in Word or PowerPoint. `.doc` and `.ppt` are read only, `.pptm` does not open |
+| `.pdf` | to read | No program here edits one |
 
 Then run the tasks of step 1 with the person and the real model, once each. Fix
 the skill where the assistant went wrong, not the answer.
