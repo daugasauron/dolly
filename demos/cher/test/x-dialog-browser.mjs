@@ -13,7 +13,11 @@ for (const browser of browsers) await demoTest("an X program's dialog under cher
     viewport: { width: 1280, height: 860 } });
   const output = async command => (await shell(page, `export DISPLAY=:1; ${command}`)).output;
   const window = async () => (await output("cat /tmp/cher/state 2> /dev/null")).match(/^window \d+ \d+ \S+ (-?\d+) (-?\d+) (\d+) (\d+) /m)?.slice(1).map(Number);
-  const named = (what, name) => until(what, async () => (await output(`xdotool search --onlyvisible --name '${name}' 2> /dev/null`)).trim(), 60_000);
+  // The window that has the keys, by its title, and its place on the X server's screen.
+  const keys = (what, title) => until(`the keys in ${what}`, async () => {
+    const [name, ...lines] = (await output("w=$(xdotool getwindowfocus); xdotool getwindowname $w; xdotool getwindowgeometry --shell $w; xdotool getdisplaygeometry")).trim().split("\n");
+    return title.test(name) && [...lines.slice(1, 5).map(line => Number(line.split("=")[1])), ...lines.at(-1).split(" ").map(Number)];
+  });
   const holds = lines => until(`the file holds ${JSON.stringify(lines)}`, async () => await output("cat /tmp/kept.txt 2> /dev/null") === lines);
 
   assert.equal(await submit("mkdir -p /tmp/home/.config/cher && echo 'F10 close' > /tmp/home/.config/cher/keys"), 0);
@@ -24,20 +28,23 @@ for (const browser of browsers) await demoTest("an X program's dialog under cher
 
   await page.keyboard.type("one");
   await page.keyboard.press("Control+KeyS");
-  await named("Save As", "Save As");
+  const inside = ([x, y, width, height, across, down]) => x >= 0 && y >= 0 && x + width <= across && y + height <= down;
+  await until("Save As wholly on the screen", async () => inside(await keys("Save As", /^Save As$/)));
   await page.keyboard.press("Control+KeyA");
   await page.keyboard.type("/tmp/kept.txt");
   await page.keyboard.press("Enter");
   await holds("one\n");
+  await keys("the text again", /kept\.txt/);
 
   await page.keyboard.type(" two");
   await page.keyboard.press("Control+KeyS");
   await holds("one two\n");
 
   await page.keyboard.press("Control+Shift+KeyN");
-  await named("a second window", "Untitled");
+  await keys("a second window", /^Untitled/);
   const [x, y, width, height] = await window();
   await click(page, x + width - 60, y + height - 80);
+  await keys("the first again", /kept\.txt/);
   await page.keyboard.type(" three");
   await page.keyboard.press("Control+KeyS");
   await holds("one two three\n");

@@ -1,6 +1,7 @@
-// x-focus: gives the keyboard to the windows of an X server that has no window manager. The newest
-// window has it, a dialog among them; a press in another moves it there; and when the one that has
-// it goes, the topmost of those left takes it, where X leaves it with none. Runs until the server ends.
+// x-focus: gives the keyboard to the windows of an X server that has no window manager, and keeps them
+// on its screen. The newest window has the keys, a dialog among them; a press in another moves them
+// there; and when the one that has them goes, the topmost of those left takes them, where X leaves
+// them with none. Runs until the server ends.
 #include <X11/Xlib.h>
 
 static Window focused = None;
@@ -23,6 +24,18 @@ static int takes_keys(Display *display, Window window) {
   return XGetWindowAttributes(display, window, &is) && is.map_state == IsViewable && is.class == InputOutput && !is.override_redirect;
 }
 
+// A dialog asks for its own size and the middle of its program, and may be larger than the screen.
+static void bring_inside(Display *display, Window window) {
+  XWindowAttributes is;
+  if (!XGetWindowAttributes(display, window, &is)) return;
+  const int across = is.screen->width, down = is.screen->height;
+  const int width = is.width < across ? is.width : across, height = is.height < down ? is.height : down;
+  const int x = is.x < 0 ? 0 : is.x + width > across ? across - width : is.x;
+  const int y = is.y < 0 ? 0 : is.y + height > down ? down - height : is.y;
+  if (x != is.x || y != is.y || width != is.width || height != is.height)
+    XMoveResizeWindow(display, window, x, y, (unsigned)width, (unsigned)height);
+}
+
 static Window topmost(Display *display) {
   Window root, parent, *windows = NULL, top = None;
   unsigned count = 0;
@@ -41,7 +54,10 @@ int main(void) {
   for (;;) {
     XEvent event;
     XNextEvent(display, &event);
-    if (event.type == MapNotify && takes_keys(display, event.xmap.window)) focus(display, event.xmap.window);
+    if (event.type == MapNotify && takes_keys(display, event.xmap.window)) {
+      bring_inside(display, event.xmap.window);
+      focus(display, event.xmap.window);
+    }
     if (event.type == UnmapNotify && event.xunmap.window == focused) focused = None, focus(display, topmost(display));
     if (event.type == ButtonPress) {
       focus(display, event.xbutton.window);
