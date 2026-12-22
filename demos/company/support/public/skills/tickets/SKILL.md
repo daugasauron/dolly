@@ -1,18 +1,14 @@
 ---
 name: tickets
-description: Customers' support tickets and the engineers' own in Jira, read only - find them, read one with its comments, look for the same problem before, and draft a reply. Read it before any work on a ticket.
+description: Answering a customer's support ticket - what to look up, in which order, and what a reply looks like. Read it before any work on a ticket.
 ---
+Read the services, jira and confluence skills first. Customers' tickets are the project SUP, the engineers' own ORD.
 
-`J=http://127.0.0.1:9120/jira/rest/api/2`. The gateway signs in for you; send no key.
+    ask jira search/jql jql='project = SUP AND status != "Done" ORDER BY created' fields=summary,status,priority | jq -r '.issues[] | "\(.key) \(.fields.priority.name): \(.fields.summary)"'
 
-- Waiting: `curl -sS -G $J/search/jql --data-urlencode 'jql=project = SUP AND status != "Done" ORDER BY created' -d fields=summary,status,priority`
-- Read, comments included: `curl -sS $J/issue/SUP-311`
-- Seen before: `jql=project = SUP AND text ~ "charged twice"`, then the engineers' tickets with `project = ORD`. Try the customer's
-  words and then ours.
-
-## The reply
-
-1. What happened, in the customer's words, one sentence. 2. What we know, from the page or ticket you name to the person (not to the
-customer). 3. What happens next and when, only if a page or ticket says it. No promise, refund or date of your own.
-Leave out other customers, internal names and ticket numbers. Under 120 words, in the customer's language.
-Then tell the person apart from the draft: where it comes from, and what you could not confirm.
+1. Read the ticket with its comments.
+2. Look for the answer on the team's pages, and for the same problem before in SUP and ORD: the customer's words, then ours.
+3. Write the reply: what happened, in the customer's words, one sentence; what happens next and when, only if a page or ticket
+   says it. No promise, refund or date of your own. Leave out other customers, internal names and ticket numbers. Under 120
+   words, in the customer's language.
+4. Apart from the reply, tell the person which page or ticket it rests on, and what you could not confirm.

@@ -2,10 +2,9 @@
   "name": "finance",
   "private": true,
   "scripts": {
-    "page": "cp ../engineering/public/*.* public/",
-    "build": "npm run page && dolly-build Dollyfile-finance finance",
+    "build": "node ../take.mjs finance && dolly-build Dollyfile-finance finance",
     "services": "python3 ../standins.py ../state",
-    "start": "python3 ../gateway.py gateway.json"
+    "start": "python3 gateway.py gateway.json"
   },
   "dependencies": {
     "@daugasauron/dolly-build": "0.1.11",

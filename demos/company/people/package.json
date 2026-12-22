@@ -2,10 +2,9 @@
   "name": "people",
   "private": true,
   "scripts": {
-    "page": "cp ../engineering/public/*.* public/",
-    "build": "npm run page && dolly-build Dollyfile-people people",
+    "build": "node ../take.mjs people && dolly-build Dollyfile-people people",
     "services": "python3 ../standins.py ../state",
-    "start": "python3 ../gateway.py gateway.json"
+    "start": "python3 gateway.py gateway.json"
   },
   "dependencies": {
     "@daugasauron/dolly-build": "0.1.11",
@@ -20,7 +19,7 @@
     "@daugasauron/dolly-host-upload": "0.1.11",
     "@daugasauron/dolly-package-display": "0.1.11",
     "@daugasauron/dolly-package-evince": "0.1.11",
-    "@daugasauron/dolly-package-python": "0.1.11",
+    "@daugasauron/dolly-package-jq": "0.1.11",
     "@daugasauron/dolly-package-wordcraft": "0.1.11",
     "@daugasauron/dolly-package-workspace-session": "0.1.11",
     "@daugasauron/dolly-package-xdotool": "0.1.11",

@@ -1,3 +1,7 @@
 node_modules/
-support/
+/support/
+keys.env
+gateway.py
 public/*.*
+public/skills/*/
+!public/skills/tickets/

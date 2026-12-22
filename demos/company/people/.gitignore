@@ -1,3 +1,7 @@
 node_modules/
-people/
+/people/
+keys.env
+gateway.py
 public/*.*
+public/skills/*/
+!public/skills/letters/

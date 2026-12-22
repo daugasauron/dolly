@@ -88,7 +88,8 @@ def storage(text):
 def matches(issue, jql):
     """Enough of JQL: FIELD = VALUE, != and ~, joined by AND, an ORDER BY passed over. None: not understood."""
     fields = issue["fields"]
-    values = {"project": issue["key"].split("-")[0], "key": issue["key"], "status": fields["status"]["name"], "assignee": fields["assignee"]["displayName"],
+    values = {"project": issue["key"].split("-")[0], "key": issue["key"], "status": fields["status"]["name"], "statuscategory": "Done" if fields["status"]["name"] == "Done" else "To Do",
+              "assignee": fields["assignee"]["displayName"],
               "component": fields["components"][0]["name"], "summary": fields["summary"], "text": f"{fields['summary']} {fields['description']}", "priority": fields["priority"]["name"]}
     for term in re.split(r"\s+AND\s+", re.split(r"\s*ORDER BY\s", jql, flags=re.I)[0].strip(), flags=re.I):
         found = re.fullmatch(r'(\w+)\s*(!=|=|~)\s*"?([^"]*)"?', term.strip())
@@ -187,11 +188,12 @@ class Services(BaseHTTPRequestHandler):
             if not words:
                 return 400, {"statusCode": 400, "message": "Could not parse cql"}
             hits = [page for page in store["pages"] if all(word.lower() in f"{page['title']} {page['text']}".lower() for words_ in words for word in words_.split())]
-            return 200, {"results": [{"content": {"id": page["id"], "type": "page", "title": page["title"]}, "title": page["title"], "excerpt": page["text"][:160]} for page in hits]}
+            return 200, {"results": [{"content": {"id": page["id"], "type": "page", "title": page["title"]}, "title": page["title"], "excerpt": page["text"][:160], "lastModified": "2026-11-30T10:00:00.000Z"} for page in hits]}
         page = next((page for page in store["pages"] if asked == f"GET wiki/api/v2/pages/{page['id']}"), None)
         if not page:
             return 404, {"errors": [{"status": 404, "code": "NOT_FOUND"}]}
-        return 200, {"id": page["id"], "title": page["title"], "body": {"storage": {"representation": "storage", "value": storage(page["text"])}} if query.get("body-format") == "storage" else {}}
+        return 200, {"id": page["id"], "title": page["title"], "version": {"createdAt": "2026-11-30T10:00:00.000Z"},
+                     "body": {"storage": {"representation": "storage", "value": storage(page["text"])}} if query.get("body-format") == "storage" else {}}
 
     def git(self, path, query, body):
         """git http-backend, Git's own CGI program, for one request."""
