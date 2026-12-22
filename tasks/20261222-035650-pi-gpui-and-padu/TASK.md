@@ -46,3 +46,10 @@ conversation with pi 1.10 (a prompt, a bash call, a streamed answer with code an
 through whitney's own C ABI on its CPU path, with no change to whitney. A transcript's scroll 1.4 to 3 ms
 natively. The app type-checks for wasm64; its first build inside Dolly runs. The agent expects most of
 a day of iterations after the build links. Picture: work/evidence-pi-gpui-m1.png.
+
+Padu, milestone 1 (22 December): its real first screen natively through whitney's calls (86 MB, 46
+threads). Inside Dolly its daemon and Pi driver build (465 s) and hold a scripted conversation with
+`pi --mode rpc` in Chrome and Firefox, one run each. Not yet in Dolly: the window, the daemon's socket,
+SQLite, the terminal. Risks: threads (a page allows 384) and drawing speed, unmeasured. Left out, Dolly
+having no sockets: remote daemons, tunnels, its MCP server. No analytics, no updater. It carries
+provider logos (trademarks), upstream's own. The agent expects it good within the day.
