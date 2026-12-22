@@ -38,7 +38,9 @@ for (const browser of browsers) for (const { app, image, file, loses, url, sha25
     // The document's middle is light, the question's dark.
     const middle = async (shade, what) => {
       for (const end = Date.now() + 120_000; (await shownShades(page, { x: 300, y: 350, width: 1000, height: 400 }))[shade] < 0.6; await delay(250)) {
-        assert.ok(Date.now() < end, what);
+        if (Date.now() < end) continue;
+        await page.screenshot({ path: `build/${app}-asks-${browser}-failed.png` });
+        assert.fail(what);
       }
       await delay(1000);
     };

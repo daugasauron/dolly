@@ -28,7 +28,7 @@ USE /Dollyfile-libdolly-display 73485bc888e1de94b19bb79fd896a39c3fb91decd3a1d418
 USE /Dollyfile-libdolly-input d2d37680f40a051722e32d898ddefe6bfc2d6464f88bf85428ae21abaac955b8
 USE /Dollyfile-libdolly-upload f6d86f528bff5d653bbba0d204d8e27e1b86b8540bb92312420061c97e07ed7c
 USE /Dollyfile-libdolly-download db86b24855c5d51a49649c82be5e2041fe93c7cb9f8a776dba5afe7c3485470e
-INSTALL /demos/craft/Dollyfile-zenity 21c8629b9ddc0a8dde92da8a306a76ef3c053cf1ab4bb1b2a6388013bb25e2e5
+INSTALL /demos/craft/Dollyfile-zenity 377307536fd02523b7cf505d3e5cf3901ce1401b725ef444e1c49c63543e9fd4
 REQUIRES TOOL cargo
 REQUIRES TOOL cat
 REQUIRES TOOL gzip
