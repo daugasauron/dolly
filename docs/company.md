@@ -214,6 +214,7 @@ gateway, which sends them on with a key from `keys.env` or one a command prints.
 | Azure OpenAI; the model's `id` is the deployment's name | `https://RESOURCE.openai.azure.com/openai/` | `"header": ["api-key", "$LLM_KEY"]` | chat completions |
 | Claude in Microsoft Foundry | `https://RESOURCE.services.ai.azure.com/anthropic/` | `"header": ["x-api-key", "$LLM_KEY"]` | messages |
 | Gemini on Vertex AI | `https://aiplatform.googleapis.com/v1/projects/PROJECT/locations/global/endpoints/openapi/`, with `allow` `POST chat/completions` | `"bearer_command": ["gcloud", "auth", "print-access-token"]` | chat completions |
+| Claude on Vertex AI | `https://aiplatform.googleapis.com/v1/projects/PROJECT/locations/global/publishers/anthropic/models/` | `"bearer_command"` as above | messages |
 | Anthropic's API | `https://api.anthropic.com/` | `"header": ["x-api-key", "$LLM_KEY"]` | messages |
 
 The addresses are from the providers' documentation of December 2026; `--check`
@@ -222,8 +223,9 @@ below is the test.
 - **Bedrock**: `"aws"` signs each request with the machine's own role, which it asks of
   `aws configure export-credentials` (AWS CLI 2). It is what AWS prefers, and
   nothing goes in `keys.env`. A Bedrock API key as `"bearer"` works too.
-- **Claude on Vertex AI** takes another request than Anthropic's, which the gateway
-  does not write: put an LLM gateway such as LiteLLM between, and use the first row.
+- **Claude on Vertex AI** takes another request than Anthropic's; the gateway writes it
+  for an address that ends in `/publishers/anthropic/models/`. For data that stays in
+  the EU: `https://aiplatform.eu.rep.googleapis.com/` and `locations/eu`.
 - **vLLM** calls tools only with `--enable-auto-tool-choice --tool-call-parser
   NAME`, and the assistant can do nothing without tools. **Ollama** needs
   `OLLAMA_CONTEXT_LENGTH=65536`: its default is too short for an agent.
@@ -832,6 +834,17 @@ def key(service, method, url, body, headers):
     return {"Authorization": "Bearer " + value(service["bearer"])} if "bearer" in service else {}
 
 
+def for_vertex(url, body, headers):
+    """Anthropic's request as Vertex AI takes it: the model in the URL, the version in the body, a stream's own address."""
+    asked = json.loads(body or b"{}")
+    model = asked.pop("model", "")
+    if not re.fullmatch(r"[\w@-][\w.@-]*", model, re.ASCII):
+        raise PermissionError(f"{model} is no model's name")
+    headers.pop("anthropic-version", None)
+    return (f"{url}{model}:{'streamRawPredict' if asked.get('stream') else 'rawPredict'}",
+            json.dumps({**asked, "anthropic_version": "vertex-2023-10-16"}).encode())
+
+
 def content(path):
     """The headers of a request of the gateway's own; Anthropic's protocol wants its version."""
     return {"content-type": "application/json", **({"anthropic-version": "2023-06-01"} if path.endswith("/messages") else {})}
@@ -882,6 +895,8 @@ def ask(method, path, body, headers):
     url = (config["stand-in"] + service["at"] if "stand-in" in config else value(service["to"])) + asked
     if query and "aws" not in service:  # a model's needs none, and it would have to be signed
         url += "?" + query
+    if "stand-in" not in config and service["to"].endswith("/publishers/anthropic/models/"):
+        url, body = for_vertex(service["to"], body, headers)
     headers = {"User-Agent": "workspace-gateway", **headers, **key(service, method, url, body, headers)}
     try:
         return opener.open(urllib.request.Request(url, body, headers, method=method), timeout=600)
