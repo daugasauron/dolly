@@ -58,3 +58,7 @@ Pi GPUI in Dolly (22 December, 14:13): built inside Dolly in 751 s (5.0 GB at mo
 snapshot), it opens as a window of cher with Pi 1.10 ready, headless Chrome, CPU path. Not tried yet: a
 conversation there, the GPU, Firefox, frame times. The third-party crates are now an image of their own,
 so a change of the app recompiles three crates. Picture: work/evidence-pi-gpui-in-cher.png.
+
+Codex, on Pi GPUI's image of 5143b6a77 in cher (CPU path, windows at full size, Chromium): 100 scripted
+model turns in a row, 808 edits in its message field checked by pixels, the app and Pi ended cleanly, a
+staged Git file intact. It predates the restored conversation.
