@@ -1,0 +1,89 @@
+--- a/apps/gridcraft/src/main.rs
++++ b/apps/gridcraft/src/main.rs
+@@ -411,6 +411,7 @@
+         }
+     }
+     // First, so the panic hook and every start-up warning are recorded (`logging`).
++    gridcraft_engine::kept::ASKS.store(true, std::sync::atomic::Ordering::Relaxed);
+     let logger = logging::install();
+     // Commands catch their panics (`Session::execute`), but the default hook only prints to
+     // standard error; this one sends every panic, caught or not, to the log file too, with a
+--- a/apps/gridcraft-cli/src/main.rs
++++ b/apps/gridcraft-cli/src/main.rs
+@@ -328,6 +328,7 @@
+         eprintln!("wrote {out} ({} bytes, {} pages)", result["bytes"], result["pages"]);
+         return Ok(());
+     }
++    let _ = gridcraft_engine::kept::before_writing(out, Some(input));
+     let d = s.doc().map_err(|e| e.to_string())?;
+     let bytes = gridcraft_engine::io::save_file_bytes(&d.wb, out).map_err(|e| e.to_string())?;
+     gridcraft_engine::io::write_file(out, &bytes).map_err(|e| e.to_string())?;
+--- a/crates/engine/Cargo.toml
++++ b/crates/engine/Cargo.toml
+@@ -28,8 +28,8 @@
+ gridcraft-math = { workspace = true }
+ image = { workspace = true }
+ unicode-segmentation = "=1.13.3"
++zip = { workspace = true }
+ 
+ [dev-dependencies]
+ gridcraft-xlsx = { workspace = true, features = ["test-support"] }
+ gridcraft-model = { workspace = true, features = ["test-support"] }
+-zip = { workspace = true }
+--- a/crates/engine/src/cmd/file.rs
++++ b/crates/engine/src/cmd/file.rs
+@@ -146,6 +146,8 @@
+     if std::path::Path::new(&path).extension().and_then(std::ffi::OsStr::to_str).is_some_and(|e| e.eq_ignore_ascii_case("pdf")) {
+         return super::print::export_pdf(s, &json!({"path": path}));
+     }
++    let source = s.active().and_then(|d| d.path.clone());
++    let path = crate::kept::before_writing(&path, source.as_deref()).ok_or_else(|| bad("file.save", "nothing was saved"))?;
+     let d = s.doc_mut()?;
+     // The document's own file keeps the format its content had when opened; any other path
+     // goes by its extension. Relative paths to linked workbooks are rewritten for the new folder.
+--- a/crates/engine/src/lib.rs
++++ b/crates/engine/src/lib.rs
+@@ -10,6 +10,7 @@
+ pub mod cf;
+ pub mod chart_data;
+ mod chart_svg;
++pub mod kept;
+ mod clip_html;
+ pub mod cmd;
+ pub mod display;
+@@ -1182,3 +1183,23 @@
+ 
+ #[cfg(test)]
+ mod tests;
++
++/// A package opened and written again unchanged by this program, both unpacked, for [`kept`].
++fn rewritten(path: &std::path::Path) -> Option<(kept::Parts, kept::Parts)> {
++    let (name, before) = (path.to_str()?, std::fs::read(path).ok()?);
++    before.starts_with(b"PK").then_some(())?;
++    let after = io::save_file_bytes(&io::open_bytes(name, &before).ok()?.0, name).ok()?;
++    Some((unpacked(before)?, unpacked(after)?))
++}
++
++fn unpacked(bytes: Vec<u8>) -> Option<kept::Parts> {
++    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(bytes)).ok()?;
++    (0..archive.len())
++        .map(|index| {
++            let mut file = archive.by_index(index).ok()?;
++            let mut content = Vec::new();
++            std::io::Read::read_to_end(&mut file, &mut content).ok()?;
++            Some((file.name().to_string(), content))
++        })
++        .collect()
++}
+--- a/crates/ui-egui/src/app/files.rs
++++ b/crates/ui-egui/src/app/files.rs
+@@ -119,7 +119,8 @@
+         if autosave_due {
+             self.grid.last_autosave = now;
+             self.store_view_state();
+-            let _ = self.session.run("file.save", json!({}));
++            // Refused once (the file would lose something), it does not ask every two seconds.
++            self.ui.autosave = self.session.run("file.save", json!({})).is_ok();
+         } else if self.ui.autosave && dirty_xlsx {
+             // Keep checking even when no input arrives while the window is hidden.
+             ctx.request_repaint_after(std::time::Duration::from_secs(2));

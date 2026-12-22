@@ -58,3 +58,76 @@
      if x11 {
          options.event_loop_builder = Some(Box::new(|b| {
              use winit::platform::x11::EventLoopBuilderExtX11;
+--- a/apps/deckcraft/src/main.rs
++++ b/apps/deckcraft/src/main.rs
+@@ -307,6 +307,7 @@
+     let exit_notice = notice_shown.clone();
+     // First, so every start-up record (and the engine's panic hook, installed with the first
+     // Session) is captured; see `logging`.
++    deckcraft_engine::kept::ASKS.store(true, std::sync::atomic::Ordering::Relaxed);
+     let logger = logging::install();
+     // Nightly is managed by ArtCraft Launcher: no stable self-update helper runs in it.
+     if !nightly
+--- a/crates/engine/Cargo.toml
++++ b/crates/engine/Cargo.toml
+@@ -9,6 +9,7 @@
+ workspace = true
+ 
+ [dependencies]
++zip = { workspace = true }
+ craft-mime = { workspace = true }
+ deckcraft-geom = { workspace = true }
+ deckcraft-color = { workspace = true }
+@@ -31,7 +32,6 @@
+ 
+ [dev-dependencies]
+ deckcraft-anim = { workspace = true }
+-zip = { workspace = true }
+ 
+ # The browser clock for comment timestamps (wasm has no std::time::SystemTime).
+ [target.'cfg(target_arch = "wasm32")'.dependencies]
+--- a/crates/engine/src/cmd/file.rs
++++ b/crates/engine/src/cmd/file.rs
+@@ -524,6 +524,8 @@
+         return Ok(json!({"needsPath": true}));
+     };
+     let format = str_param(p, "format").unwrap_or(format_for_path(&path));
++    let source = s.active().and_then(|d| d.path.clone());
++    let path = crate::kept::before_writing(&path, source.as_deref()).ok_or_else(|| EngineError::Other("nothing was saved".into()))?;
+     let bytes = save_bytes(&s.doc()?.doc, format)?;
+     write_file(&path, &bytes)?;
+     mark_saved(s, Some(path.clone()))?;
+--- a/crates/engine/src/lib.rs
++++ b/crates/engine/src/lib.rs
+@@ -15,6 +15,7 @@
+ pub mod fonts;
+ pub mod gif_export;
+ pub mod guard;
++pub mod kept;
+ pub mod icons;
+ pub mod inkshape;
+ pub mod io;
+@@ -915,3 +916,23 @@
+ mod tests;
+ #[cfg(test)]
+ mod tests_keys;
++
++/// A package opened and written again unchanged by this program, both unpacked, for [`kept`].
++fn rewritten(path: &std::path::Path) -> Option<(kept::Parts, kept::Parts)> {
++    let (name, before) = (path.to_str()?, std::fs::read(path).ok()?);
++    before.starts_with(b"PK").then_some(())?;
++    let after = cmd::file::save_bytes(&cmd::file::open_presentation(name, &before).ok()?, cmd::file::format_for_path(name)).ok()?;
++    Some((unpacked(before)?, unpacked(after)?))
++}
++
++fn unpacked(bytes: Vec<u8>) -> Option<kept::Parts> {
++    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(bytes)).ok()?;
++    (0..archive.len())
++        .map(|index| {
++            let mut file = archive.by_index(index).ok()?;
++            let mut content = Vec::new();
++            std::io::Read::read_to_end(&mut file, &mut content).ok()?;
++            Some((file.name().to_string(), content))
++        })
++        .collect()
++}

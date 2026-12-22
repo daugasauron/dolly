@@ -60,3 +60,70 @@
      {
          let (x11, why) = uses_x11(saved.as_ref().map(|ui| ui.display_server).unwrap_or_default(), |name| std::env::var_os(name), x11_libraries);
          log::info!("{why}");
+--- a/apps/wordcraft/src/main.rs
++++ b/apps/wordcraft/src/main.rs
+@@ -587,6 +587,7 @@
+     #[cfg(not(target_os = "linux"))]
+     let updates_unsafe = false;
+     // First, so the panic hook and every start-up warning are recorded (`logging`).
++    wordcraft_engine::kept::ASKS.store(true, std::sync::atomic::Ordering::Relaxed);
+     let logger = logging::install();
+     logging::install_panic_hook();
+     #[cfg(target_os = "linux")]
+--- a/crates/engine/Cargo.toml
++++ b/crates/engine/Cargo.toml
+@@ -15,6 +15,7 @@
+ test-support = []
+ 
+ [dependencies]
++craft-zip = { workspace = true }
+ craft-mime.workspace = true
+ wordcraft-geom = { workspace = true, features = ["image"] }
+ wordcraft-doc = { workspace = true }
+@@ -65,5 +66,4 @@
+ wordcraft-doc = { workspace = true, features = ["test-support"] }
+ wordcraft-formats = { workspace = true, features = ["test-support"] }
+ encoding_rs = { workspace = true }
+-craft-zip = { workspace = true }
+ cfb = { workspace = true }
+--- a/crates/engine/src/cmd/file.rs
++++ b/crates/engine/src/cmd/file.rs
+@@ -401,6 +401,10 @@
+         }
+     };
+     check_strict_output(p::bool(v, "strict").unwrap_or(false), &path.to_string_lossy())?;
++    let source = s.path.as_ref().map(|source| source.to_string_lossy().into_owned());
++    let path = crate::kept::before_writing(&path.to_string_lossy(), source.as_deref())
++        .map(std::path::PathBuf::from)
++        .ok_or_else(|| CmdError::Failed("nothing was saved".into()))?;
+     if let Some(pw) = v.get("password").filter(|pw| !pw.is_null()) {
+         let Some(pw) = pw.as_str().filter(|pw| !pw.is_empty()) else {
+             return Err(CmdError::Params("`password` must be a non-empty string (file.encrypt removes a password)".into()));
+--- a/crates/engine/src/lib.rs
++++ b/crates/engine/src/lib.rs
+@@ -13,6 +13,7 @@
+ pub(crate) mod ime;
+ pub mod io;
+ mod io_ext;
++pub mod kept;
+ pub mod keymap;
+ pub(crate) mod locale;
+ pub mod math_gallery;
+@@ -211,3 +212,17 @@
+ 
+ #[cfg(test)]
+ mod tests;
++
++/// A package opened and written again unchanged by this program, both unpacked, for [`kept`].
++fn rewritten(path: &std::path::Path) -> Option<(kept::Parts, kept::Parts)> {
++    let (name, before) = (path.to_str()?, std::fs::read(path).ok()?);
++    before.starts_with(b"PK").then_some(())?;
++    let after = io::save_bytes(name, &io::open_bytes(name, &before).ok()?).ok()?;
++    Some((unpacked(before)?, unpacked(after)?))
++}
++
++fn unpacked(bytes: Vec<u8>) -> Option<kept::Parts> {
++    let mut archive = craft_zip::Archive::open_owned(bytes, craft_zip::Limits { max_entries: 100_000, max_total_bytes: 1 << 32 }).ok()?;
++    let names: Vec<String> = archive.names().map(|name| name.into_owned()).collect();
++    names.into_iter().map(|name| archive.read(&name, u64::MAX).ok()?.map(|content| (name, content))).collect()
++}
