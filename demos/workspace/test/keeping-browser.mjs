@@ -2,16 +2,18 @@
 // again with the conversation that was active on the screen and the project's file in place, with the
 // model's server shut and no request made; an older, unrelated conversation is not the one shown. Then
 // two tabs of that save: the second to save is told that another tab saved, and refusing keeps the
-// first one's work. Usage: node demos/workspace/test/keeping-browser.mjs [chromium|firefox ...]
+// first one's work. Usage: node demos/workspace/test/keeping-browser.mjs, in each browser
+// (DOLLY_BROWSER=chromium or firefox: that one)
 import assert from "node:assert/strict";
-import { browserTest } from "../../../test/browser.mjs";
+import { demoTest } from "../../browser.mjs";
+import { browsers } from "../../browsers.mjs";
 import { firstFrame, shell, until } from "../../landing/test/landing.mjs";
 import { agentReady, agentText, ask, scriptedModel, windowNamed, workspaceWith } from "./workspace.mjs";
 
 const settled = page => page.waitForFunction(() => ["ready", "failed"].includes(document.documentElement.dataset.dollyStatus), null, { timeout: 180_000 });
 const saveState = page => page.evaluate(() => document.documentElement.dataset.sessionStatus);
 
-await browserTest("the workspace kept and opened again", { image: "workspace", timeout: 900_000 }, async ({ server, open }) => {
+for (const browser of browsers) await demoTest("the workspace kept and opened again", { image: "workspace", webgpu: true, timeout: 900_000, browser }, async ({ server, open }) => {
   const model = await scriptedModel([
     { says: "weather", answer: "CONTROLANSWER: I cannot see the weather from here." },
     { says: "release plan", answer: "PLANANSWER: the plan has three steps.", calls: [
@@ -19,8 +21,16 @@ await browserTest("the workspace kept and opened again", { image: "workspace", t
   ]);
   model.pageOrigin = server.origin;
   const name = `day-${Date.now()}`;
-  const { page } = await open({ prompt: null, context: { viewport: { width: 1280, height: 800 } }, ...await workspaceWith(model) });
+  const { page } = await open({ prompt: null, ...await workspaceWith(model) });
   const context = page.context();
+  // The site's own page of the workspace asks before it is left with nothing saved; the default's does not.
+  for (const [image, expected] of [["workspace", true], ["default", false]]) {
+    const own = await context.newPage();
+    await own.goto(`${server.origin}/${image}/`);
+    await settled(own);
+    assert.equal(await own.evaluate(() => !dispatchEvent(new Event("beforeunload", { cancelable: true }))), expected, image);
+    await own.close();
+  }
   await firstFrame(page);
   await agentReady(page);
   await ask(page, model, "What is the weather?");

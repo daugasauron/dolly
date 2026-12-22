@@ -109,10 +109,12 @@ FILE /usr/share/cher/run
         export GDK_SCALE=${CHER_SCALE:-1}
         display=1
         while test -e /tmp/.X11-unix/X$display; do display=$((display + 1)); done
-        Xsdl :$display -screen ${CHER_SIZE:-1024x700} -nolock -dumbSched -s 0 2> /tmp/cher/x$display.log &
+        Xsdl :$display -screen ${CHER_SIZE:-1024x700} -nolock -noreset -dumbSched -s 0 2> /tmp/cher/x$display.log &
         server=$!
         tries=0
-        until test -e /tmp/.X11-unix/X$display; do
+        # Its socket's file is there before it listens. -noreset: the server else starts over, with a
+        # new window, as the last client goes, and each xdotool here is one.
+        until DISPLAY=:$display xdotool getdisplaygeometry > /dev/null 2>&1; do
           tries=$((tries + 1))
           if test $tries = 400; then echo "the X server did not start: $(tail -n 1 /tmp/cher/x$display.log)"; kill $server; exit 1; fi
           sleep 0.05
@@ -131,21 +133,21 @@ FILE /usr/share/cher/run
       files) exec adele "${2:-/home/dolly}" ;;
       fit)
         # An X client's window made its screen's size, until it has kept that for a moment: a toolkit
-        # asks for its own size as it opens.
-        kept=0
-        while test $kept -lt 3; do
+        # asks for its own size as it opens. After 20 seconds it is left as it is.
+        kept=0 tries=0
+        find='xdotool search --onlyvisible --any --class . --name .'
+        while test $kept -lt 3 && test $tries -lt 200; do
+          tries=$((tries + 1))
           sleep 0.1
           screen=$(xdotool getdisplaygeometry) || exit
-          size=$(xdotool search --onlyvisible --class . getwindowgeometry --shell %1 | sed -n 's/^WIDTH=//p;s/^HEIGHT=//p' | tr '\n' ' ')
+          size=$($find getwindowgeometry --shell %1 | sed -n 's/^WIDTH=//p;s/^HEIGHT=//p' | tr '\n' ' ')
           case "$size" in
             '') kept=0 ;;
             "$screen ") kept=$((kept + 1)) ;;
-            *)
-              kept=$((kept + 1))
-              xdotool search --onlyvisible --class . windowmove %@ 0 0 windowsize %@ 100% 100% ;;
+            *) kept=$((kept + 1)); $find windowmove %@ 0 0 windowsize %@ 100% 100% ;;
           esac
         done
-        xdotool search --onlyvisible --class . windowfocus %1
+        $find windowfocus %1
         test -n "$CHER_READY" && : > "$CHER_READY" ;;
       web)
         # What it opens at: the page asked for, else the tour of the image that has one.
