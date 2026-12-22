@@ -32,7 +32,7 @@ REQUIRES TOOL rm
 REQUIRES TOOL tar
 REQUIRES TOOL touch
 
-SOURCE /dist/static/pi-gpui/app.tar.gz f0b65fba82186d940583ca4a152c605b520b8ddf8fea32622b4ee4351d6df68e /tmp/app.tar.gz
+SOURCE /dist/static/pi-gpui/app.tar.gz 1eac58a31a9061f00a8f1e22b0ce72031dc7d4990270d14eac691341cb8ebad1 /tmp/app.tar.gz
 SLOP gzip -dc /tmp/app.tar.gz | tar -xf - -C / && rm /tmp/app.tar.gz
 # Cargo tells what changed by files' times. A stage's files come with those of their writing, some
 # later than what was built from them: all get one time, and ours, built empty there, are built again.
