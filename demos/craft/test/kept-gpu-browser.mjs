@@ -81,6 +81,9 @@ for (const browser of browsers) for (const { app, image, file, loses, url, sha25
     await opened();
     await page.screenshot({ path: `build/${app}-asks-${browser}.png` });
     await answer(["Escape"]);
+    // GridCraft says that nothing was saved.
+    await page.keyboard.press("Escape");
+    await delay(1000);
     await page.keyboard.press("Control+s");
     await shows(true, `${app} asks again after no answer`);
     await answer(["Enter"]);
