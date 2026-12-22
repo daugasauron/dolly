@@ -1057,7 +1057,9 @@ try {
   if (new URL(address).protocol === "https:") {
     await page.context().route(`${address}/**`, async route => {
       const request = route.request(), { host, pathname, search } = new URL(request.url());
-      const headers = { ...await request.allHeaders(), host, ...person_header && { [person_header]: "check@example.com" } };
+      // Taken before the browser adds Sec-Fetch-*, which say whose page asks: this one's, and no other is open.
+      const headers = { ...await request.allHeaders(), host, "sec-fetch-site": "same-origin",
+        "sec-fetch-mode": request.isNavigationRequest() ? "navigate" : "cors", ...person_header && { [person_header]: "check@example.com" } };
       for (const name of Object.keys(headers)) if (name.startsWith(":")) delete headers[name];
       const answer = await new Promise((done, failed) => ask({ host: "127.0.0.1", port, method: request.method(), path: pathname + search,
         headers }, done).on("error", failed).end(request.postDataBuffer() ?? undefined));
