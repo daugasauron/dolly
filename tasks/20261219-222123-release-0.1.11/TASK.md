@@ -485,3 +485,12 @@ The checklist stopped on `dolly-padu-deps`: Padu's and Pi GPUI's vendored crates
 static.crates.io: twelve of twelve are upstream's published test keys. They are listed on main; 0.1.11's tag (68ab04e81, the commit the
 round passed on) has the older list, so its checklist was run from a copy that reads main's list, with nothing else changed.
 What let it through: no test compares the list with the images before a release's last step. To do in 0.1.12: the artifacts suite does.
+
+## Released (22 December)
+
+- Round 23 passed on 68ab04e81 (21:42); packaged as e720e161; checklist passed 22:12 with v0.1.9 off the site too (Pages' 20,000 files;
+  kept in work/rc019/retired). The npm packages booted in Chrome and Firefox, and the company workspace built from them passed in both.
+- 22:15: tag v0.1.11, main and the GitHub release with its four seeds (their digests are the pins); the videos' release is public.
+- Site: uploading from 22:15. npm: waits for the owner's key (tmux window 7).
+- The owner, 22 December about 22:40: "hold off on the demo video upload step, I want to create a bunch of videos after the deploy".
+  No new video goes to the site or GitHub until the owner has made and picked them; then the showcase deployment (docs/development.md).
