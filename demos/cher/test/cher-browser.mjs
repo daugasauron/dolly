@@ -1,7 +1,7 @@
 // Windows as files (aretha@0) under cher (demos/cher/cher.mojo), on gpu@0 with a real adapter,
 // and on the CPU into the display's frames where the browser gives no adapter: two windows of test/window.c drawn, framed and composed; a click focuses and raises a window and
 // its keys go there from the first, a press in the window's own pixels; a title bar drags its
-// window; a copy in one (Ctrl+C, to /dev/clip) is pasted in the other (Ctrl+V); the close boxes end
+// window; a copy in one (Ctrl+C, to /dev/clip) is pasted in the other (Ctrl+V); the close controls end
 // both programs. A session's script
 // starts cher and the programs, and ends cher. A window's frames are paced by the manager's
 // (FRAME). Usage: [DOLLY_BROWSER=firefox] node demos/cher/test/cher-browser.mjs
@@ -13,10 +13,11 @@ import { buildManagers, fetchManagers, managerFixtures, managerPackages, tinaFla
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const fixtures = { ...managerFixtures, "window.c": "demos/cher/test/window.c" };
-// cher's frame (desk.mojo): a title bar of 22 pixels over a window, a border of 2, the close box 14
-// pixels square 4 from the bar's right end. Windows open cascaded from (40, 62), 30 apart.
-const one = { x: 40, y: 62 }, two = { x: 70, y: 92 }, size = { width: 480, height: 320 };
-const closeBox = ({ x, y }) => [x + size.width - 4 - 7, y - 22 + 4 + 7];
+// cher's frame (desk.mojo) on a page of scale 1: a title bar of 24 pixels over a window, a border of
+// 1, the close control the last of four 28 wide at the bar's right end. Windows open cascaded from
+// (40, 64), 32 apart.
+const one = { x: 40, y: 64 }, two = { x: 72, y: 96 }, size = { width: 480, height: 320 };
+const closeBox = ({ x, y }) => [x + size.width + 1 - 14, y - 1 - 12];
 // Screenshots show gpu@0's canvas in Firefox only without its present without readback (gpu-desktop.mjs);
 // its clipboard testing pref lets the page read a paste without a prompt.
 const clipboard = { "dom.events.testing.asyncClipboard": true };
@@ -94,7 +95,7 @@ for (const browser of browsers) for (const adapter of [true, false]) await demoT
   await page.mouse.click(...await at(two.x + 10, two.y + 10));
   await page.keyboard.press("Control+v");
   await sleep(1000);
-  // Closed by their close boxes, the top one first: the programs end, then cher.
+  // Closed by their close controls, the top one first: the programs end, then cher.
   await page.mouse.click(...await at(...closeBox(moved)));
   await page.mouse.click(...await at(...closeBox(two)));
   assert.equal(await ended, 0, await text());

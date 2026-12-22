@@ -13,7 +13,7 @@ REQUIRES HEADER libc
 REQUIRES TOOL cc
 REQUIRES TOOL rm
 
-SOURCE /dist/static/default/commands/amy.c 3392f3f25f55b0a08232a718da692c3e7b0d6ecb91525048dadbb02eb27322a3 /tmp/amy/amy.c
+SOURCE /dist/static/default/commands/amy.c e4adfea3635d89f8bf102b30d6fa8f8943db1798316b5d72db150a2d9e3d9fd9 /tmp/amy/amy.c
 SLOP cc -O2 /tmp/amy/amy.c -o /bin/amy
 
 EXPORTS TOOL amy

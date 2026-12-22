@@ -23,6 +23,7 @@ flowchart TB
   IMP --> POL["the page's HTTP policy"] --> F(("fetch"))
   MB -- "packages: another directory, with http@0" --> POL
   MB --> U["a user's click, key or paste"]
+  POL -- "href: a name of the page's list" --> U
   IMP --> PR["the browser's own prompt (microphone)"]
 ```
 
@@ -38,7 +39,7 @@ to this table.
 
 | Module | Channel | Authority |
 | --- | --- | --- |
-| `runtime@0` | memory, clocks, entropy, boot text, build inputs | Grow kernel memory to its maximum, which the page chose (`memory`); the clocks; the browser's time-zone name (`TZ`, 64 bytes); 64 KiB of entropy a call; process Workers, made by the page from `blob:` URLs only, each memory's ceiling the program's declared maximum capped by the kernel's limit for it (a kernel's larger answer changes nothing); where shared memory is scarce, a Worker of the page's own file (`room.mjs`) measures its room once and ends. Local sockets and pseudo-terminals stay in kernel memory, between processes only (512 sockets, 32 pseudo-terminals), and grant nothing of the browser: no network |
+| `runtime@0` | memory, clocks, entropy, boot text, build inputs | Grow kernel memory to its maximum, which the page chose (`memory`); the clocks; the browser's time-zone name (`TZ`, 64 bytes); 64 KiB of entropy a call; process Workers, made by the page from `blob:` URLs only, each memory's ceiling the program's declared maximum capped by the kernel's limit for it (a kernel's larger answer changes nothing). Local sockets and pseudo-terminals stay in kernel memory, between processes only (512 sockets, 32 pseudo-terminals), and grant nothing of the browser: no network |
 | `http@0` | `dolly_http_dispatch`, 16 slots | The one network edge, under the page's policy ([network](http.md)) |
 | `download@0` | `dolly_download_dispatch` | One file at a time into a Blob; saved only on the user's click; 4 waiting |
 | `html@0` | `dolly_html_dispatch` | One document of 1 MiB in a sandboxed, scriptless popup the page rebuilds from an allowlist of elements; returns the submitted form's fields, 64 KiB |
@@ -57,6 +58,7 @@ to this table.
 | `dso@0`, `stack@0` | the process's own Worker | Instantiate the process's own Wasm in its own memory; call on a fresh stack. Nothing outside that process |
 | `console@0` | kernel exports | Standard streams of a root process the page starts; the page holds about 4 MiB of each stream its reader has not taken |
 | `build@0` | reserved URL via `http@0` | Start a disposable image build |
+| `href@0` | reserved URL via `http@0` | Name one of the links the embedding listed (`links`, at most 32, names of `[a-z0-9-]`, 32 bytes) and read their names and texts; the page then shows its own text and URL for that link, one note at a time, and only the user's click on that note opens it, in a new tab with `noopener noreferrer`. No byte of the guest reaches the URL or the note, and the module opens nothing itself |
 | `packages@0` | mailbox | An image directory's index and verified package snapshots; another directory only while `http@0` is enabled, each file admitted and counted by the HTTP policy |
 
 ## Rules

@@ -9,17 +9,26 @@ Fingers (touch@0, a phone's) reach the same keys: a swipe up from the bottom edg
 the bar for half a second (a shorter one is a tap there), or the page's keys
 button (shown once a finger has touched), opens the keys panel as a band of tiles at the bottom; a tap on a tile types its
 key (a group's opens its own), a swipe to the right goes back a step, a tap elsewhere ends it; any
-other finger is a pointer to the window under it.
+other finger is a pointer to the window under it. On a phone's narrow screen a sideways drag, a
+finger's or the mouse's, moves between the workspaces (desk.mojo).
 
 Its state goes to /tmp/cher/state for the bar and anyone (`workspaces`, the ones with windows;
-`shown`; `fps`, the frames it showed in the last second), and its process ID to /tmp/cher/pid. A
-program tells it a command (an action and its argument, as in the keys file: `fullscreen`,
-`workspace 3`) by writing it to /tmp/cher/command and sending it SIGUSR1: every command is a
-key's, and every click's is one too. Usage: cher, until SIGTERM ends it (its keys and leases given
-back).
+`shown`; `windows framed` or `full`, how a window that asks for the screen opens now; a line `window
+ID WORKSPACE FLAGS X Y WIDTH HEIGHT TITLE` for each window bottom to top, FLAGS those of focused,
+minimized, maximized, full and desktop it is, joined by commas, or -, then its frame on the screen
+(its decorations included); `fps`, the frames it showed in the last
+second), and its process ID to /tmp/cher/pid. A program tells it a command (an action and its
+argument, as in the keys file: `fullscreen`, `maximize`, `minimize`, `workspace 3`, `window ID` (shown,
+raised and focused; minimized where it was so already, on a wide screen), `desktop` (the desktop
+alone), a line each) by writing it to /tmp/cher/command and sending it SIGUSR1: every command is a
+key's, and every click's is one too, but `place TITLE WORKSPACE`, the keys file's setting as a
+command: the next window whose title begins so opens on that workspace, whichever is shown then. Usage: cher [COMMAND], until SIGTERM ends it (its keys and leases given
+back). `cher COMMAND` starts the command by the shell as it begins, as its child: what that runs may
+take the page over cher (an application that draws the page itself), and gives it back as it ends.
 """
 
 from std.ffi import external_call
+from std.sys import argv
 from std.time import perf_counter_ns
 
 from bindings import Binding, Bindings
@@ -28,7 +37,7 @@ from held import Leases
 from pace import Pace
 from screen import Screen, report
 from titles import panel, relabel, tile_at, touch_panel
-from tina import DAMAGE, FRAME, KEY, MOVE, POINTER, POLL_IN, PRESS, PRIMARY, RELEASE, Change, Manager, PollFd, Record, Told, poll, read_records
+from tina import DAMAGE, FRAME, KEY, MOVE, POINTER, POLL_IN, PRESS, PRIMARY, RELEASE, Change, Manager, PollFd, Record, Told, poll
 from tina.leases import BUTTON, CANCEL, DOWN, UP, Fingers, Touch
 
 comptime STATE = "/tmp/cher/state"
@@ -164,8 +173,21 @@ def act(mut desk: Desk, mut bindings: Bindings, binding: Binding) raises:
         desk.close_focused()
     elif binding.action == "fullscreen":
         desk.toggle_full()
+    elif binding.action == "maximize":
+        desk.toggle_maximized(desk.find(desk.focused))
+    elif binding.action == "minimize":
+        desk.minimize(desk.find(desk.focused))
+    elif binding.action == "window":
+        desk.show_window(UInt64(Int(binding.argument)))
+    elif binding.action == "desktop":
+        desk.show_desktop()
     elif binding.action == "align":
         desk.align(binding.argument)
+    elif binding.action == "place":
+        # A command's (the keys file's line is a setting): the next window of that title opens there.
+        var words = binding.argument.split()
+        if len(words) == 2:
+            desk.places.append((String(words[0]), Int(String(words[1]))))
     elif binding.action == "run":
         var command = binding.argument + " &\0"  # A C string; the shell returns at once.
         _ = external_call["system", Int32](command.unsafe_ptr())
@@ -181,6 +203,9 @@ def settle(mut desk: Desk, mut bindings: Bindings) raises:
     bindings.load()
     desk.places = bindings.places.copy()
     desk.popups = bindings.popups.copy()
+    desk.desktops = bindings.desktops.copy()
+    desk.open_full = bindings.open_full
+    desk.open_framed = bindings.open_framed
     desk.settings(bindings.bar_bottom, bindings.panel_side)
 
 
@@ -207,6 +232,11 @@ def state(desk: Desk, fps: Int) -> String:
     for workspace in desk.workspaces():
         text += String(" ", workspace)
     text += String("\nshown ", desk.workspace)
+    text += String("\nwindows ", "framed" if desk.frames() else "full")
+    for w in desk.windows:
+        if w.workspace > 0:
+            var frame = desk.frame(w)
+            text += String("\nwindow ", w.id, " ", w.workspace, " ", desk.flags(w), " ", frame.x, " ", frame.y, " ", frame.width, " ", frame.height, " ", w.title)
     text += String("\nfps ", fps, "\n")
     return text^
 
@@ -248,7 +278,8 @@ def main() raises:
     var fingers: Optional[Fingers] = None
     var buttoned = False  # The page's keys button, once a finger has touched: a desktop's page keeps no bar.
     try:
-        fingers = Fingers()
+        if bindings.fingers:
+            fingers = Fingers()
     except:
         pass  # Not the foreground's: keys and the pointer alone.
     var directory = String("/tmp/cher\0")
@@ -258,10 +289,17 @@ def main() raises:
             f.write(String(external_call["getpid", Int32]()), "\n")
     except:
         pass
+    if len(argv()) > 1:
+        var command = String(" ").join(argv()[1:]) + "\0"
+        if external_call["manager_start", Int32](command.unsafe_ptr()) < 0:
+            print("cher: its command did not start")
     var shown_frames = 0  # Since the second began.
     var second = Int(perf_counter_ns())
     var fps = 0
     var published = String()
+    # A program cher started has the page over it (the display gave no frame): nothing is drawn, and
+    # no present waited for, until the page's records come again, or the second's turn tries.
+    var covered = False
     print("cher:", screen.width(), "x", screen.height(), "on", desk.compositor.device.name())
     while True:
         # Idle, it waits for a window's change, a record or a command; a second at most (the FPS).
@@ -278,9 +316,12 @@ def main() raises:
         if finger.held:  # Woken when a finger held on the bar becomes the leader.
             var hold_ms = max(0, (finger.since + LONG_NS - Int(perf_counter_ns())) // 1_000_000 + 1)
             timeout = min(timeout, hold_ms)
-        if not pace.owes() and (desk.dirty() or screen.behind()):
+        if desk.swipe.settling:  # A swipe's settle moves on with the clock.
+            timeout = min(timeout, 1)
+        if not covered and not pace.owes() and (desk.dirty() or screen.behind()):
             timeout = 0
         _ = poll(Span(ready), timeout)
+        desk.now = Int(perf_counter_ns()) // 1_000_000
         if ready[2].revents & POLL_IN:
             break
         if ready[3].revents & POLL_IN:
@@ -296,8 +337,9 @@ def main() raises:
                 touched(desk, bindings, finger, touch, font)
         held_long(desk, bindings, finger, font)
         if ready[1].revents & POLL_IN:
+            covered = False  # The input is cher's again: so is the page.
             records.clear()
-            _ = read_records(leases.input.records, records)
+            _ = leases.input.read(records)
             var typed = len(bindings.typed)
             var keyed = False  # A key, or a click that ended the sequence: the panel follows the keys.
             for record in records:
@@ -330,8 +372,9 @@ def main() raises:
         for i in range(len(desk.windows)):
             if desk.windows[i].relabel:
                 relabel(desk, i, font)
+        _ = desk.animate()
         var tell = False
-        if not pace.owes() and (desk.dirty() or screen.behind()):
+        if not covered and not pace.owes() and (desk.dirty() or screen.behind()):
             var start = perf_counter_ns()
             var damage = desk.draw()
             drawn.append(perf_counter_ns() - start)
@@ -340,7 +383,9 @@ def main() raises:
                 took.append(perf_counter_ns() - start)
                 if len(took) % 100 == 0:
                     report("cher", took, drawn)
-            tell = pace.presented(screen.display)
+                tell = pace.presented(screen.display)
+            else:
+                covered = True
         if pace.ready(screen.display) or tell:
             # The windows drawn into it are told FRAME: at once, or once the page shows what was on its way.
             for id in desk.framed:
@@ -361,6 +406,7 @@ def main() raises:
             fps = shown_frames * SECOND_NS // (now - second)
             shown_frames = 0
             second = now
+            covered = False
         var current = state(desk, fps)
         if current != published:
             publish(current)

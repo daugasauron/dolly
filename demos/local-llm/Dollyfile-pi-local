@@ -25,13 +25,13 @@ INSTALL /Dollyfile-libdolly-upload f6d86f528bff5d653bbba0d204d8e27e1b86b8540bb92
 INSTALL /Dollyfile-libdolly-threads 60cedc5354b106fefab3f46a523284a9e7fba9498e93eb1eab28702a00e4f023
 INSTALL /Dollyfile-git 8ec72ba5487c2f3a54fba67eb3cf5bd3942aa41f01f8298811d0829c027dc683
 INSTALL /Dollyfile-curl 1c90679bfec7f716ed73737cadd589291f51990718d2736c1203500fccbffc07
-INSTALL /Dollyfile-amy d7d5a608f3650e21b5971de5a5cd03e50173d6a2dc4e83c8f6117265b4c83800
+INSTALL /Dollyfile-amy 7cbe1d6db888d47b2bb34c93edf5127fe4cc7e61729f3fa6d04f9b9bd3d1b8a9
 # nena enables the host modules a package needs beyond these.
 INSTALL /Dollyfile-nena 167724598a9d9c8d082ef9243647c15adb05f6d96f4af4a2a9716a468e3bf965
 # Pi with its provider of the models it runs in the tab (pi-dolly and
 # dolly-llama), and the bundled Qwen3.5-2B, which Pi's settings here choose,
 # with a context its compaction keeps within.
-INSTALL /demos/local-llm/Dollyfile-pi-llm 06a966abaaed31a47237c46c8fafd76ce725e96d2c91bb3dc89825435ea32e7a
+INSTALL /demos/local-llm/Dollyfile-pi-llm aee3954371b44e1bd5be821a392b2e1cf310b8e222d65d145f0f4465dae46e6a
 INSTALL /demos/local-llm/Dollyfile-qwen3.5-2b 125ecf377dbcf233b475c44d2e72bec7c612ca13c5d5b7fc83121d15814cb9e0
 FILE /home/dolly/.pi/agent/settings.json
     {"enableInstallTelemetry":false,"images":{"autoResize":false},"shellPath":"/bin/slop","theme":"dolly","tuiMode":"regular","defaultProvider":"webgpu","defaultModel":"qwen3.5-2b","defaultThinkingLevel":"off","compaction":{"reserveTokens":4096,"keepRecentTokens":6144}}

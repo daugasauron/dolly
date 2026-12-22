@@ -32,8 +32,9 @@ int main(void) {
   // A texture of 64 by 64: squares of 8 in two colours.
   static uint32_t checks[64 * 64];
   for (int i = 0; i < 64 * 64; i++) checks[i] = ((i % 64 / 8 + i / 64 / 8) % 2) ? 0xFF2FD45C : 0xFFD43A2F;
-  const int32_t texture = whitney_image(window, 64, 64);
-  whitney_image_rows(window, texture, 0, 64, checks);
+  const int32_t texture = whitney_image(window, 8, 8);
+  if (texture < 0 || whitney_image_resize(window, texture, 64, 64) != 0 ||
+      whitney_image_rows(window, texture, 0, 64, checks) != 0) return 4;
   draw(window, texture);
   for (;;) {
     struct pollfd ready = {whitney_fd(window), POLLIN, 0};
@@ -43,6 +44,9 @@ int main(void) {
     for (int32_t i = 0; i < count; i++) {
       const whitney_record *r = &records[i];
       if (r->type == 1 && r->action == 1 && r->key_length == 1 && r->data[0] == 'q') {
+        if (whitney_image_release(window, texture) != 0 ||
+            whitney_image_resize(window, texture, 16, 16) != -1 ||
+            whitney_image_release(window, texture) != -1) return 5;
         whitney_close(window);
         return 0;
       }

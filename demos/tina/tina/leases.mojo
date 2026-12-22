@@ -11,7 +11,30 @@ from std.sys import size_of
 
 from .errors import SystemError
 from .files import CLOSE_ON_EXEC, READ, File
-from .windows import Record
+from .windows import RESIZE, Record, read_records
+
+comptime MAX_WIDTH = 4096  # display@0's largest screen, in pixels (dolly/display-abi.h).
+comptime MAX_HEIGHT = 2304
+
+
+def fit(mut record: Record):
+    """A RESIZE larger than display@0's largest screen (the page's canvas in its device pixels: an
+    iPhone's at three a CSS pixel is 2556 tall) made to fit it: its width, height and scale times one
+    factor, so that a screen laid out at the scale is the canvas's shape and the page scales it up
+    to the canvas; any other record as it was."""
+    var width = Int(record.x)
+    var height = Int(record.y)
+    if record.type != RESIZE or width <= 0 or height <= 0 or (width <= MAX_WIDTH and height <= MAX_HEIGHT):
+        return
+    # The smaller of MAX_WIDTH / width and MAX_HEIGHT / height, as a fraction: to / of.
+    var to = MAX_WIDTH
+    var of = width
+    if MAX_HEIGHT * width < MAX_WIDTH * height:
+        to = MAX_HEIGHT
+        of = height
+    record.x = Int32(max(1, min(MAX_WIDTH, width * to // of)))
+    record.y = Int32(max(1, min(MAX_HEIGHT, height * to // of)))
+    record.a = UInt32(Int(record.a) * to // of)
 
 
 def _acquired(status: Int32, operation: StaticString) raises SystemError:
@@ -59,19 +82,22 @@ struct Display(Movable):
         _ = external_call["dolly_display_release", Int32](self.surface.generation)
 
     def frame(mut self, width: Int, height: Int) -> Frame:
-        """The next frame, at the size (which the screen then takes); its pixels 0 where none is free."""
-        var generation = self.surface.generation  # A copy: the call writes the surface.
-        if UInt32(width) != self.surface.width or UInt32(height) != self.surface.height:
-            _ = external_call["dolly_display_set_size", Int32](generation, UInt32(width), UInt32(height), Pointer(to=self.surface))
+        """The next frame, at the size (which the screen then takes); its pixels 0 where none is free,
+        or where the display refused the size (a frame of another size is never given for it)."""
         var frame = Frame(0, 0, 0, 0, 0, 0, 0)
-        if external_call["dolly_display_begin_frame", Int32](self.surface.generation, Pointer(to=frame)) != 0:
+        if (UInt32(width) != self.surface.width or UInt32(height) != self.surface.height) and not self.set_size(width, height):
+            return frame
+        if external_call["dolly_display_begin_frame", Int32](self.surface.generation, Pointer(to=frame)) != 0 or
+            frame.width != UInt32(width) or frame.height != UInt32(height):
             frame.pixels = 0
         return frame
 
-    def set_size(mut self, width: Int, height: Int):
-        """The screen at the size, which the page scales to its canvas."""
+    def set_size(mut self, width: Int, height: Int) -> Bool:
+        """The screen at the size, which the page scales to its canvas; False where the display refused
+        it (larger than MAX_WIDTH by MAX_HEIGHT: `fit`), the screen as it was."""
         var generation = self.surface.generation  # A copy: the call writes the surface.
-        _ = external_call["dolly_display_set_size", Int32](generation, UInt32(width), UInt32(height), Pointer(to=self.surface))
+        var status = external_call["dolly_display_set_size", Int32](generation, UInt32(width), UInt32(height), Pointer(to=self.surface))
+        return status == 0 and self.surface.width == UInt32(width) and self.surface.height == UInt32(height)
 
     def present(self, frame: Frame):
         _ = external_call["dolly_display_present", Int32](self.surface.generation, frame.buffer_index)
@@ -116,6 +142,14 @@ struct Input(Movable):
 
     def __deinit__(deinit self):
         _ = external_call["dolly_input_release", Int32](self.generation)
+
+    def read(self, mut records: List[Record]) raises SystemError -> Int:
+        """The page's records waiting, added to `records`, a resize fitted to the display (`fit`);
+        how many."""
+        var count = read_records(self.records, records)
+        for i in range(len(records) - count, len(records)):
+            fit(records[i])
+        return count
 
     def relative(self, held: Bool) raises SystemError:
         """The pointer held by the page (pointer lock) and its moves given relative, as MOTION

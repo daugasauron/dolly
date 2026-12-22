@@ -143,10 +143,41 @@ def whitney_image_format(window: Int, width: Int32, height: Int32, format: Int32
         return -1
 
 
+def _live_image(handle: Handle, image: Int) -> Bool:
+    ref sizes = handle.window.compositor.image_sizes
+    return 0 <= image < len(sizes) and sizes[image][0] != 0
+
+
+@export("whitney_image_resize")
+def whitney_image_resize(
+    window: Int, image: Int32, width: Int32, height: Int32
+) abi("C") -> Int32:
+    ref h = _handle(window)[]
+    if width <= 0 or height <= 0 or not _live_image(h, Int(image)):
+        return -1
+    try:
+        h.window.compositor.resize_image(Int(image), Int(width), Int(height))
+        return 0
+    except:
+        return -1
+
+
+@export("whitney_image_release")
+def whitney_image_release(window: Int, image: Int32) abi("C") -> Int32:
+    ref h = _handle(window)[]
+    if not _live_image(h, Int(image)):
+        return -1
+    h.window.compositor.release_image(Int(image))
+    return 0
+
+
 @export("whitney_image_rows")
 def whitney_image_rows(window: Int, image: Int32, top: Int32, rows: Int32, pixels: ImmPointer[UInt32, ImmUntrackedOrigin]) abi("C") -> Int32:
+    ref h = _handle(window)[]
+    if not _live_image(h, Int(image)):
+        return -1
     try:
-        _handle(window)[].window.compositor.write_rows(Int(image), Int(top), Int(rows), pixels)
+        h.window.compositor.write_rows(Int(image), Int(top), Int(rows), pixels)
         return 0
     except:
         return -1

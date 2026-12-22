@@ -14,9 +14,9 @@ REQUIRES HOST clipboard@0
 # directory; quitting it leaves a shell.
 INSTALL /Dollyfile-core 6c130f8ff989e265e0c55be5a1bc82b1240e8af86b3c1d4d7b8e87dae1c2cb7f
 INSTALL /Dollyfile-posix 240a33ca1590ed2a593564a1a8e19be20d36cc4da7ef8dd4f021984d6b338e1b
-INSTALL /demos/godot/Dollyfile-lantern-drift f450b5acf0a00bded6ea946bcdd8fa3a1560a8e6075d531352218cc0b93cbe93
-INSTALL /demos/godot/Dollyfile-godot-editor d50d8183769d3bde3dc10ab365606b06c7663e2a9c2fcd58160ca7df979d9448
-COPY /demos/godot/Dollyfile-lantern-drift f450b5acf0a00bded6ea946bcdd8fa3a1560a8e6075d531352218cc0b93cbe93 /usr/share/lantern-drift/project /home/dolly/lantern-drift
+INSTALL /demos/godot/Dollyfile-lantern-drift 9804bb2764ad67629e98868cd85649d55d38d1570da329f6298d86f739bc799b
+INSTALL /demos/godot/Dollyfile-godot-editor 24b7941497359e50726cf0b01f68bc313abefc744264e232457b1f79144334db
+COPY /demos/godot/Dollyfile-lantern-drift 9804bb2764ad67629e98868cd85649d55d38d1570da329f6298d86f739bc799b /usr/share/lantern-drift/project /home/dolly/lantern-drift
 REQUIRES TOOL godot-editor
 REQUIRES TOOL lantern-drift
 

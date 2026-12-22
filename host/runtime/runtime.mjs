@@ -181,18 +181,6 @@ export function browser({ ask, send, memory }) {
         grower.onmessage = () => { grower.postMessage(port, [port]); port = null; };
         grower.onerror = event => { event.preventDefault(); port?.postMessage({ failed: event.message || "the memory Worker failed" }); };
       },
-      // The Worker that measures the room for shared memories (room.mjs, worker() below), from its
-      // own file: loaded, it measures; measured, it ends, and what it held is the browser's again
-      // before the runtime Worker, which waits on the port, goes on.
-      "room-start"({ port }) {
-        const room = new Worker(new URL("./room.mjs", import.meta.url), { type: "module", name: "dolly-memory-room" });
-        room.onmessage = ({ data }) => {
-          if (data === null) return room.postMessage(null);
-          room.terminate();
-          port.postMessage(data);
-        };
-        room.onerror = event => { event.preventDefault(); room.terminate(); port.postMessage({ failed: event.message || "the room Worker failed" }); };
-      },
     },
     // The page's memory settings, for the Worker side (worker below).
     configuration: { memory: { ...memorySettings(memory), scarce: memorySettings(scarceMemory) } },
@@ -234,17 +222,11 @@ function pageWorkers(send) {
 
 export function worker({ send, runtimeBase, abi, service, configuration }) {
   const kernelSetup = kernelMemory(configuration.memory), { memory } = kernelSetup;
-  // Where shared memory is scarce, the room it has in all, the kernel's and what is left beside it
-  // (room.mjs, a Worker the page makes), for /proc/memory; zero elsewhere, where nothing limits it.
-  const measured = !kernelSetup.scarce ? Promise.resolve(kernelSetup.room = 0n) : new Promise((resolve, reject) => {
-    const { port1, port2 } = new MessageChannel();
-    port1.onmessage = ({ data }) => {
-      port1.close();
-      if (typeof data === "bigint") resolve(kernelSetup.room = kernelSetup.maximum + data);
-      else reject(new Error(data?.failed ?? "the Worker measuring shared memory failed"));
-    };
-    send({ type: "room-start", port: port2 }, [port2]);
-  });
+  // The browser's room for shared memories, for /proc/memory: unspecified (zero) on every browser. A
+  // refused 16 GiB says neither the total nor which browser, and filling the room to measure it, even
+  // for a moment, left WebKit's ArrayBuffers in the page's process tens of MiB in all (GiBs
+  // otherwise): installs ran out of memory.
+  kernelSetup.room = 0n;
   // The kernel's memory grows in a Worker of its own (grower.mjs), which the
   // page makes (browser above) and this one reaches on a port, while this one
   // waits. Chrome counts a shared memory as external memory of the isolate
@@ -303,9 +285,8 @@ export function worker({ send, runtimeBase, abi, service, configuration }) {
   };
   return {
     memory,
-    // Before the kernel runs: it must not ask for memory before the Worker that grows it waits,
-    // nor be configured (start) before the room is known.
-    growing: Promise.all([growing, measured]),
+    // Before the kernel runs: it must not ask for memory before the Worker that grows it waits.
+    growing,
     get terminal() { return terminal; },
     reportForeground,
     service: reportForeground,

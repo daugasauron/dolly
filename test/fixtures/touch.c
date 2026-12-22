@@ -1,11 +1,17 @@
 #include <dolly/input.h>
 #include <dolly/touch.h>
 #include <errno.h>
+#include <fcntl.h>
+#include <poll.h>
+#include <spawn.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/wait.h>
 #include <termios.h>
 #include <unistd.h>
+
+extern char **environ;
 
 static void check(int ok, const char *what) {
   if (ok) return;
@@ -13,7 +19,12 @@ static void check(int ok, const char *what) {
   exit(1);
 }
 
-/* touch wheel | refuse | idle | busy | buttons | hold [input]. buttons shows
+/* touch wheel | refuse | idle | busy | buttons | nest [quiet] | hold [input]. nest holds the
+   lease, and once a finger is down runs `touch nest-child`, which takes the lease over it and
+   exits after one finger went down and up (with quiet, `touch nest-quiet`, which exits at once);
+   nest reads nothing meanwhile, then a cancel of its finger, then exits at a finger's down, which
+   must be the next record (with quiet, read from /dev/touch, which poll must not call readable
+   before it: the cancelled finger's move and lift are not records to read). buttons shows
    One and Two, then Three alone after a press, prints each press's label and
    exits after the second. wheel asks for the
    mouse, as tmux does, and prints the first report it reads. busy is refused beside a
@@ -60,6 +71,77 @@ int main(int argc, char **argv) {
     return 0;
   }
   check(dolly_touch_acquire(&touch) == 0, "acquire");
+  if (!strcmp(mode, "nest-quiet")) {
+    puts("TOUCH-NEST-QUIET");
+    return 0;
+  }
+  if (!strcmp(mode, "nest-child")) {
+    puts("TOUCH-NEST-CHILD");
+    fflush(stdout);
+    for (unsigned downs = 0, ups = 0; !downs || !ups;) {
+      const int count = dolly_touch_read(touch, records, DOLLY_TOUCH_READ_RECORDS, -1);
+      check(count >= 0, "the child's read");
+      for (int index = 0; index < count; ++index) {
+        downs += records[index].phase == DOLLY_TOUCH_DOWN;
+        ups += downs && (records[index].phase == DOLLY_TOUCH_UP || records[index].phase == DOLLY_TOUCH_CANCEL);
+      }
+    }
+    puts("TOUCH-NEST-CHILD-TAP");
+    return 0;
+  }
+  if (!strcmp(mode, "nest")) {
+    puts("TOUCH-NEST-PARENT");
+    fflush(stdout);
+    uint32_t held = 0;
+    while (!held) {
+      const int count = dolly_touch_read(touch, records, DOLLY_TOUCH_READ_RECORDS, -1);
+      check(count >= 0, "the parent's read");
+      for (int index = 0; index < count && !held; ++index)
+        if (records[index].phase == DOLLY_TOUCH_DOWN) held = records[index].id;
+    }
+    puts("TOUCH-NEST-DOWN");
+    fflush(stdout);
+    char *child_argv[] = {argv[0], argc > 2 && !strcmp(argv[2], "quiet") ? "nest-quiet" : "nest-child", NULL};
+    pid_t child;
+    check(posix_spawn(&child, argv[0], NULL, NULL, child_argv, environ) == 0, "the child's spawn");
+    /* Covered: nothing to read until the child's lease ends, at its exit. */
+    int count = 0, status = 0;
+    while (count == 0 && waitpid(child, &status, WNOHANG) == 0) {
+      count = dolly_touch_read(touch, records, DOLLY_TOUCH_READ_RECORDS, 50);
+      check(count >= 0, "the covered read");
+    }
+    if (count > 0) check(waitpid(child, &status, 0) == child, "a read while the child held the lease");
+    check(WIFEXITED(status) && WEXITSTATUS(status) == 0, "the child's exit");
+    while (count == 0) count = dolly_touch_read(touch, records, DOLLY_TOUCH_READ_RECORDS, -1);
+    check(count > 0 && records[0].phase == DOLLY_TOUCH_CANCEL && records[0].id == held, "a cancel of the finger it had down");
+    puts("TOUCH-NEST-CANCEL");
+    fflush(stdout);
+    /* The cancelled finger's move or lift, which the page may write under this lease, is not read. */
+    if (argc > 2 && count == 1) {
+      const int device = open("/dev/touch", O_RDONLY);
+      check(device >= 0 && fcntl(device, F_SETFL, O_NONBLOCK) == 0, "/dev/touch");
+      for (;;) {
+        struct pollfd ready = {device, POLLIN, 0};
+        const int polled = poll(&ready, 1, 50);
+        check(polled >= 0, "poll");
+        if (polled == 0) continue;
+        const ssize_t got = read(device, records, sizeof(records));
+        check(got >= (ssize_t)sizeof(records[0]), "poll called /dev/touch readable with no record to read");
+        check(records[0].phase == DOLLY_TOUCH_DOWN, "a record of the finger it read a cancel of");
+        puts("TOUCH-NEST-BACK");
+        return 0;
+      }
+    }
+    for (int index = 1;; index = 0) {
+      if (index < count) {
+        check(records[index].phase == DOLLY_TOUCH_DOWN, "a record of the finger it read a cancel of");
+        puts("TOUCH-NEST-BACK");
+        return 0;
+      }
+      count = dolly_touch_read(touch, records, DOLLY_TOUCH_READ_RECORDS, -1);
+      check(count >= 0, "the resumed read");
+    }
+  }
   if (!strcmp(mode, "refuse")) {
     uint64_t second;
     check(dolly_touch_acquire(&second) == -EBUSY, "a second acquire");

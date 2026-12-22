@@ -29,7 +29,7 @@ USE /Dollyfile-libdolly-clipboard 0fdbdc6d0e971ae2a50004027ff88741d03adace9c63dc
 USE /demos/x11/Dollyfile-x11-window 55878f0398f0fa006f2d26fcd8eeb129ec10cdcbd99efb95e8794df4ff0fd077
 USE /Dollyfile-libdolly-display 73485bc888e1de94b19bb79fd896a39c3fb91decd3a1d4188fa9d3024bc16ee9
 USE /Dollyfile-libdolly-input d2d37680f40a051722e32d898ddefe6bfc2d6464f88bf85428ae21abaac955b8
-USE /Dollyfile-libdolly-touch 6027e5199fc854f20c38e85df4a03014ae5799a28b73fe9c4899706f9cdcdbcf
+USE /Dollyfile-libdolly-touch 026f5eea9246bc98bdbb9a43b253204563bf60f8eeda4f88d828e8e4cbbf9bb8
 
 REQUIRES TOOL cp
 REQUIRES TOOL grep

@@ -183,11 +183,21 @@ struct Atlas(Movable):
 comptime FONTS = "/usr/share/fonts/iosevka-term-nerd/IosevkaTermNerdFontMono-"
 
 
+def regular_font(pixels: Int) raises -> Font:
+    """Iosevka Term Nerd Font Mono where the image has it, else the terminal's Iosevka Term, which
+    every session with a display has."""
+    try:
+        return Font(FONTS + "Regular.ttf", pixels)
+    except:
+        return Font("/usr/share/fonts/IosevkaTerm-SemiBold.ttf", pixels)
+
+
 def default_atlas(mut compositor: Compositor, pixels: Int) raises -> Atlas:
-    """whitney's font at lines of `pixels`: Iosevka Term Nerd Font Mono (the whitney-fonts package)
-    in its four faces, then for what it lacks the fallbacks an image has: Noto Sans JP, Droid Sans
-    Fallback (CJK), Noto Emoji."""
-    var atlas = Atlas(Font(FONTS + "Regular.ttf", pixels), compositor)
+    """whitney's font at lines of `pixels`: Iosevka Term Nerd Font Mono in its four faces where the
+    image has them (the whitney-fonts package, 56 MiB), else the terminal's Iosevka Term for all
+    four; then for what it lacks the fallbacks an image has: Noto Sans JP, Droid Sans Fallback
+    (CJK), Noto Emoji."""
+    var atlas = Atlas(regular_font(pixels), compositor)
     atlas.styled(FONTS + "Bold.ttf", FONTS + "Italic.ttf", FONTS + "BoldItalic.ttf")
     var fallbacks: List[StaticString] = [
         "/usr/share/fonts/noto-sans-jp/NotoSansJP-Regular.otf", "/usr/share/fonts/DroidSansFallback.ttf",

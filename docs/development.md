@@ -43,15 +43,15 @@ still matches all of these
 
 - the image build ID: the seed, `dist/dolly.data`, and the process-side
   contracts programs are built for ([`scripts/write-build-id.mjs`](../scripts/write-build-id.mjs));
+- the kernel that built it (the runtime build ID: the image build ID and `dist/dolly.wasm`);
 - every recipe of its closure, by SHA-256: a recipe pins its `SOURCE` files and
   the recipes it imports;
 - its host requirements;
 - its inputs: each image it reads (`FROM`, `INSTALL`, `USE`, `COPY`), by that
   image's recipe and the SHA-256 of its snapshot.
 
-The kernel and the page are not among them. So a seed change rebuilds every
-image, and a recipe change rebuilds its image and every image whose closure
-holds it. Every image but a few dozen descends from `system-build` by `FROM` and
+The page is not among them. So a seed or kernel change rebuilds every image,
+and a recipe change rebuilds its image and every image whose closure holds it. Every image but a few dozen descends from `system-build` by `FROM` and
 runs its Dollyfile engine, Slop and `cc`: a change to one of them rebuilds
 nearly everything, though most packages come out byte-identical.
 

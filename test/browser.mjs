@@ -75,9 +75,10 @@ const shellPrompt = /dolly:[^\n]*\$\s*$/;
 // Every route page PAGE loads names, on its main element (site/route.mjs), the
 // host modules (names), HTTP policy and relays given, as a route page that sets
 // them does: they are written before its module script runs.
-export async function routeAttributes(page, { modules, policy, relays }) {
+export async function routeAttributes(page, { modules, policy, relays, links }) {
   const attributes = Object.fromEntries(Object.entries({ "data-modules": modules?.join(" "),
-    "data-http-policy": policy && JSON.stringify(policy), "data-http-relays": relays && JSON.stringify(relays) })
+    "data-http-policy": policy && JSON.stringify(policy), "data-http-relays": relays && JSON.stringify(relays),
+    "data-links": links && JSON.stringify(links) })
     .filter(([, value]) => value !== undefined));
   if (!Object.keys(attributes).length) return;
   await page.addInitScript(attributes => new MutationObserver((records, observer) => {
@@ -101,12 +102,22 @@ async function openImage(browser, origin, image, { policy, modules, relays, prom
   context } = {}) {
   const page = await browser.newPage(context);
   page.setDefaultTimeout(30000);
-  // WebKit stands for an iPhone: the room iOS gives shared memories (fixtures/ios-cage.js), measured in
-  // this page's process from a page of the same origin before the image's loads.
+  // WebKit stands in for an iPhone as a stress test of scarce memory, not an exact iPhone: a cage like
+  // iOS's room for shared memories (fixtures/ios-cage.js), its free room measured on a page of its own
+  // (another process) before the image's loads. Filling the room in the tested page's process, even
+  // for a moment, leaves WebKit's ArrayBuffers there tens of MiB in all (GiBs otherwise). Two
+  // processes' rooms differ by up to 4 GiB (16 chunks of 256 MiB), so the ballast takes 4 GiB more:
+  // the image gets 7.75 to 15.75 GiB, never its 16 GiB kernel.
   if (browser.browserType() === webkit) {
-    await page.goto(`${origin}/__cage`);
-    const free = await page.evaluate(freeChunks);
-    await page.addInitScript(`(${await readFile(new URL("fixtures/ios-cage.js", import.meta.url), "utf8")})(${free})`);
+    const measuring = await browser.newPage();
+    let free;
+    try {
+      await measuring.goto(`${origin}/__cage`);
+      free = await measuring.evaluate(freeChunks);
+    } finally {
+      await measuring.close();
+    }
+    await page.addInitScript(`(${await readFile(new URL("fixtures/ios-cage.js", import.meta.url), "utf8")})(${free + 16})`);
   }
   await routeAttributes(page, { modules, policy, relays });
   await setup?.(page);

@@ -128,6 +128,46 @@ await browserTest("touch", { image: "system", server: { fixtures }, timeout: 300
   // A process beside the foreground program is refused; a program holding both leases reads no finger as the pointer, a mouse still is.
   await run("/tmp/touch busy & foreground /tmp/touch idle");
   await waitForText(/TOUCH-BUSY/);
+
+  // A program it runs takes the fingers over it (a window over cher); it reads nothing meanwhile,
+  // and when that program ends, first a cancel of the finger it had down, then fingers again. The
+  // lease word the page writes under shows each handoff.
+  const leaseWord = () => page.evaluate(() => __dolly.touchTransport.lease());
+  const leaseBecomes = test => page.waitForFunction(test, null, { polling: 20 });
+  const lift = finger => fingers("touchEnd", cdp ? [] : start.slice(finger, finger + 1), cdp ? [] : [finger]);
+  await run("clear");
+  const nested = submit("/tmp/touch nest");
+  nested.catch(() => {});
+  await leaseBecomes(() => __dolly.touchTransport.lease() !== 0);
+  const parentLease = await leaseWord();
+  await fingers("touchStart", start.slice(0, 1), [0]);
+  await page.waitForFunction(parent => ![0, parent].includes(__dolly.touchTransport.lease()), parentLease, { polling: 20 });
+  await lift(0);
+  await fingers("touchStart", start.slice(1, 2), [1]);
+  await lift(1);
+  await page.waitForFunction(parent => __dolly.touchTransport.lease() === parent, parentLease, { polling: 20 });
+  await waitForText(/TOUCH-NEST-CANCEL/);
+  await fingers("touchStart", start.slice(0, 1), [0]);
+  await lift(0);
+  assert.equal(await nested, 0, await text());
+  assert.match(await text(), /TOUCH-NEST-CHILD-TAP[\s\S]*TOUCH-NEST-CANCEL[\s\S]*TOUCH-NEST-BACK/);
+
+  // A program that takes the fingers and ends before any: the page may not see its lease at all
+  // and go on writing the finger under the first one's, whose move and lift then are not read.
+  await run("clear");
+  const quiet = submit("/tmp/touch nest quiet");
+  quiet.catch(() => {});
+  await leaseBecomes(() => __dolly.touchTransport.lease() !== 0);
+  await fingers("touchStart", start.slice(0, 1), [0]);
+  await waitForText(/TOUCH-NEST-CANCEL/);
+  await fingers("touchMove", step(start, 1).slice(0, 1), [0]);
+  await lift(0);
+  // Its poll of /dev/touch runs every 50 ms: a few of them before the next finger.
+  await new Promise(resolve => setTimeout(resolve, 300));
+  await fingers("touchStart", start.slice(1, 2), [1]);
+  await lift(1);
+  assert.equal(await quiet, 0, await text());
+  assert.match(await text(), /TOUCH-NEST-QUIET[\s\S]*TOUCH-NEST-CANCEL[\s\S]*TOUCH-NEST-BACK/);
   await run("clear");
   const both = submit("/tmp/touch hold input");
   both.catch(() => {});

@@ -20,9 +20,9 @@ REQUIRES HOST download@0
 # so pip reaches PyPI and read_csv a URL. Quitting cyndi leaves a shell.
 INSTALL /Dollyfile-core 6c130f8ff989e265e0c55be5a1bc82b1240e8af86b3c1d4d7b8e87dae1c2cb7f
 INSTALL /Dollyfile-posix 240a33ca1590ed2a593564a1a8e19be20d36cc4da7ef8dd4f021984d6b338e1b
-INSTALL /Dollyfile-amy d7d5a608f3650e21b5971de5a5cd03e50173d6a2dc4e83c8f6117265b4c83800
+INSTALL /Dollyfile-amy 7cbe1d6db888d47b2bb34c93edf5127fe4cc7e61729f3fa6d04f9b9bd3d1b8a9
 INSTALL /Dollyfile-nena 167724598a9d9c8d082ef9243647c15adb05f6d96f4af4a2a9716a468e3bf965
-INSTALL /demos/cyndi/Dollyfile-cyndi e05dc97ad6ffc3044f9f2ac019d585ebac6bf8ce2e61f1c23e0c2c9063ae54f0
+INSTALL /demos/cyndi/Dollyfile-cyndi 0edb97b00e325269d01d29bcf75db529b6443a719dbbb4e6d6953e14e27af488
 REQUIRES TOOL python
 
 # The sales, the same rows on every build, and the font list Matplotlib

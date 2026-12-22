@@ -17,14 +17,14 @@ REQUIRES HOST aretha@0
 # on 3), and the programs it starts and offers (adele, the file browser; enya, the launcher),
 # installed with it. cher runs it on the GPU, cher-cpu on the CPU.
 FROM /Dollyfile-system-tools 2175dc9e240c228c0ccbd65790b58c2aba542a7d1cef7d8a6425030af49fac0e
-INSTALL /demos/cher/Dollyfile-cher-build 6861b3d6646641e2841d4f927ea1a0a6a7da7a92e5412554866392f63c583d81
-INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 97b3b6d6656f8affdb8179ac1222671740de32bc785e5ce384ec94ee1ab298af
+INSTALL /demos/cher/Dollyfile-cher-build 807ffdcf3762a2a323e0c22872f3c9a034ab762ed4c2ec8cfc9834aa82dce820
+INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 441e2c5428f9aa2ce8eeff327a2ab686d216dd7056798926ab969ed3247c146c
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 99c4fd8fcd26e75b7a7cb2106e2564e64cff1528a33217a7f7ee59b59ca60cf8
-INSTALL /demos/ladybird/Dollyfile-ladybird-whitney 58bb69d7ab12e2042b241ec0834a73104bdb90862652331bafb6b362aa468681
-INSTALL /demos/whitney/Dollyfile-imgui-whitney a5c58f105d6a890bc2eca03d6aa6d706f14b960f6dd1b23c8de031b7bb354470
-INSTALL /demos/adele/Dollyfile-adele dce11204d01010e1b76c4cd95e80d15d99e846595eeff6e351f9788d254511b0
-INSTALL /demos/enya/Dollyfile-enya bf09736338a1f3e47f65baad3d9b81e13e44f149f0c6ec1f51b3cf5b677bb23e
-INSTALL /demos/desktop/Dollyfile-amy-gui 9e3be73b126a856c03d0d098b8b364e040961af9067d02315a1eab48dfbc50f5
+INSTALL /demos/ladybird/Dollyfile-ladybird-whitney 210e84dc14ed90a1c49ca1924dc643f3f5be3136243caa1d4b7d43328e4f3579
+INSTALL /demos/whitney/Dollyfile-imgui-whitney c78b550346bec19066f175a5b4dec8ad50d936c87235efa4300d342a75c7ffd8
+INSTALL /demos/adele/Dollyfile-adele e7caab42513e880c7c6a83749eaa52cd98ae40c7eb8e42fe3635e1a33560c3f1
+INSTALL /demos/enya/Dollyfile-enya b40dd7b53c4d88f0b3e84132a8c39527346161b38c86f3b8a47b47377b982a6c
+INSTALL /demos/desktop/Dollyfile-amy-gui f417ec0b55d7a1a643ac7287582a0d806fcdcebdc83335fac49631e1269f1513
 INSTALL /demos/desktop/Dollyfile-amy-categories b659df9c2cc256640a060c88259b51238145b61e0e9e64a8d1f50d6b7e9f1e2e
 FILE /etc/dolly/init.slop
     export DOLLY_WINDOWS=/dev/win
@@ -35,5 +35,5 @@ FILE /etc/dolly/init.slop
     ladybird https://slopshare.dev &
     imgui-whitney &
     wait $manager
-    printf '\nDolly: cher has ended; this is the recovery Slop shell.\n'
-    /bin/foreground -i /bin/slop
+    printf '\nDolly: cher has ended.\n'
+    drain-input 'Press Enter for the recovery Slop shell. ' && /bin/foreground -i /bin/slop
