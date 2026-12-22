@@ -465,3 +465,8 @@ Before the round with the Pi apps and the workspace (22 December), the coordinat
 Also I don't see the home planner anywhere". The front page linked neither the home planner nor the workspace; only the menu
 at images/ did. Fixed on fix/front-page-apps (tiles under More, links in the page's line; packaging only, no image changes),
 its test passed once in each browser. Round 22 runs on without it; it is merged after, and the round runs again on its images.
+
+20:20: the owner, of the demo with the home planner and the workspace on the front page and of the URL plan: "Ok I like this
+lets release. Whats the timeline?" Round 22's GPU stage has one failure, desktop-airtime in Firefox: one immediate look at the
+focus after the click that took the pointer. A bounded wait is on fix/front-page-apps, being run ten times in each browser.
+Then the round again with both, the candidate, and the owner's publishing.
