@@ -580,7 +580,7 @@ ENTRY /bin/foreground /usr/bin/cher workspace
   "site": "acme-workspace",
   "address": "http://localhost:9120",
   "port": 9120,
-  "person": "Trial <trial@acme.example>",
+  "person": "Your Name <you@acme.example>",
   "services": [
     { "at": "/llm/", "to": "https://llm.acme.example/", "bearer": "$LLM_KEY",
       "allow": ["POST v1/chat/completions"] },
@@ -677,8 +677,8 @@ const read = async path => {
 };
 
 try {
-  // The gateway says who this is; commits carry their name.
-  const { person, email } = await (await read("./me")).json();
+  // The gateway says who this is; commits carry their name, and the page says it where people sign in.
+  const { person, email, signed_in } = await (await read("./me")).json();
   const home = "/home/dolly", files = {
     [`${home}/.company-address`]: location.origin,
     [`${home}/.gitconfig`]: `[user]\n\tname = ${JSON.stringify(person)}\n\temail = ${JSON.stringify(email)}\n` +
@@ -720,7 +720,7 @@ try {
   // Without the recipe's snapshot@0 there is no Save.
   const save = document.querySelector("#save");
   save.hidden = !dolly.saveSession;
-  say(`${person}. ${session ? `Opened what you saved as ${session}.` : save.hidden ? "Nothing here is kept: download your results." : "Not saved yet."}`);
+  say(`${signed_in ? `${person}. ` : ""}${session ? `Opened what you saved as ${session}.` : save.hidden ? "Nothing here is kept: download your results." : "Not saved yet."}`);
   save.addEventListener("click", async () => {
     say("Saving...");
     const name = await dolly.saveSession(dolly.sessionName ?? `work-${new Date().toISOString().slice(0, 10)}`).catch(() => null);
@@ -941,7 +941,7 @@ class Gateway(SimpleHTTPRequestHandler):
         if self.path != "/me":
             return super().do_GET()
         name, email = parseaddr(self.person())
-        self.answer(200, {"person": name or email, "email": email})
+        self.answer(200, {"person": name or email, "email": email, "signed_in": "person_header" in config})
 
     def do_HEAD(self):
         self.close_connection = True
