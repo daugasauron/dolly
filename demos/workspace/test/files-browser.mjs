@@ -49,16 +49,32 @@ const files = [
   ["layouts.pptx", `${poi}/slideshow/layouts.pptx`,
     "9c3d53afa3115de2ba72ec77637a616aeed505a6ff3b30a46db871c4edd32be5"],
 ];
+// Read only, or by another way: each with a command and what it has to say.
+const read = [
+  ["budget.xls", `${gov}/5a7c2e8240f0b674ed20f5a7/cscf-budget-template.xls`, "67dd99d582ee81ea344212c0ca7a4a16bea4b43a07841456fc17a6d253318b8a", "gridcraft",
+    "gridcraft-cli convert budget.xls budget.xlsx && unzip -p budget.xlsx xl/sharedStrings.xml", /GRAND TOTAL/],
+  ["transcript.doc", `${gov}/69a019a56457311dafbbcd29/transcript-of-the-fsas-prepacked-for-direct-sale-ppds-food-labelling-webinar-for-uk-food-businesses.doc`,
+    "1870fc35ae1cf847c34f413176f1bf935bd88a5f331dfaf18fb7e12839cd7279", "wordcraft",
+    "wordcraft-cli convert transcript.doc transcript.docx && wordcraft-cli text transcript.docx", /deputy director of food safety policy/],
+  // The total Python's csv makes of the same column.
+  ["spending.csv", `${gov}/5b7ffd9aed915d74c810b118/HMRC_spending_over_25000_for_July_2018.csv`,
+    "0667c482f66a6b433a29211ea663e511a5cb2b7cc69d4cc884d8f8ce67e54194", "gridcraft",
+    "gridcraft-cli eval '=TEXT(SUM(H:H),\"0.00\")' --in spending.csv", /^117497681\.85$/],
+  ["memorandum.pdf", `${gov}/6b1a797a9155be4b7811ed0a/E03741972__HC_791__-_EXPLANATORY_MEMORANDUM__Web_Accessible_.pdf`,
+    "330d80fbcfcc3684b7f8cc50a72a3e0678478088023c626c2a8174a0fcbe40a7", "poppler",
+    "pdfinfo memorandum.pdf && pdftotext memorandum.pdf -", /Pages: +14[\s\S]*PRESENTED TO PARLIAMENT ON 10 DECEMBER 2026/],
+];
 const asked = process.env.COMPANY_FILES?.split(" ");
-const chosen = files.filter(([name]) => !asked || asked.includes(name));
-const cached = Object.fromEntries(chosen.map(([name, url, sha256]) => [name, execFileSync("bash",
+const wanted = ([name]) => !asked || asked.includes(name);
+const chosen = files.filter(wanted), looked = read.filter(wanted);
+const cached = Object.fromEntries([...chosen, ...looked].map(([name, url, sha256]) => [name, execFileSync("bash",
   ["scripts/fetch-verified-file.sh", url, sha256, `.cache/company-files/${sha256}`], { encoding: "utf8" }).trim()]));
 const program = name => ({ docx: "wordcraft", pptx: "deckcraft" })[name.split(".").pop()] ?? "gridcraft";
 
 await demoTest("company files", { image: "default", timeout: 1_800_000, browser: process.env.DOLLY_BROWSER,
   server: { fixtures: { ...cached, "contents.py": "demos/workspace/test/files/contents.py" } } }, async ({ server, open }) => {
   const { page, run } = await open({ policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
-  for (const name of new Set(["curl", "python", "poppler", ...chosen.map(([name]) => program(name))])) await run(`amy install ${name}`);
+  for (const name of new Set(["curl", "python", "poppler", "unzip", ...chosen.map(([name]) => program(name)), ...looked.map(([, , , name]) => name)])) await run(`amy install ${name}`);
   await run(`mkdir /tmp/files && cd /tmp/files && ${["contents.py", ...Object.keys(cached)]
     .map(name => `curl -fsS -O ${server.origin}/fixture/${name}`).join(" && ")}`);
   const say = async command => {
@@ -80,6 +96,10 @@ await demoTest("company files", { image: "default", timeout: 1_800_000, browser:
     } catch (error) {
       wrong.push(`${name}: ${error.message}`);
     }
+  }
+  for (const [name, , , , command, expected] of looked) {
+    const said = await say(command).catch(error => error.message);
+    if (!expected.test(said)) wrong.push(`${name}: ${command} said ${said.slice(0, 400)}`);
   }
   if (chosen.some(([name]) => program(name) === "gridcraft")) {
     // A code keeps its leading zeros only where the CSV is read as text.
