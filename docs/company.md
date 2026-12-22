@@ -658,8 +658,11 @@ try {
   const kept = "acme-workspace", query = new URLSearchParams(location.search);
   const session = query.has("new") ? undefined : query.get("session") ?? localStorage.getItem(kept) ?? undefined;
   const dolly = await boot(document.querySelector("#dolly"), { images, image, modules, files, session });
-  say(`${person}. ${session ? `Opened what you saved as ${session}.` : "Not saved yet."}`);
-  document.querySelector("#save").addEventListener("click", async () => {
+  // Without the recipe's snapshot@0 there is no Save.
+  const save = document.querySelector("#save");
+  save.hidden = !dolly.saveSession;
+  say(`${person}. ${session ? `Opened what you saved as ${session}.` : save.hidden ? "Nothing here is kept: download your results." : "Not saved yet."}`);
+  save.addEventListener("click", async () => {
     say("Saving...");
     const name = await dolly.saveSession(dolly.sessionName ?? `work-${new Date().toISOString().slice(0, 10)}`).catch(() => null);
     if (name) localStorage.setItem(kept, name);
