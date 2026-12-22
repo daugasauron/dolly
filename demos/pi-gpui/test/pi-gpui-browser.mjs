@@ -21,12 +21,18 @@ const paragraphs = Array.from({ length: 150 }, (_, line) => `Paragraph ${line + 
 let pageOrigin;
 // What the user's last message and the last tool result of each request say.
 let requests = [];
+// What the session's shell says of the programs it runs: "NAME started PID", "NAME PID ended STATUS".
+let reports = [];
 const provider = createServer(async (request, response) => {
   const cors = { "access-control-allow-origin": pageOrigin, vary: "origin", "access-control-allow-methods": "POST",
     "access-control-allow-headers": request.headers["access-control-request-headers"] ?? "" };
   if (request.method === "OPTIONS") return response.writeHead(204, cors).end();
   const chunks = [];
   for await (const chunk of request) chunks.push(chunk);
+  if (request.url === "/report") {
+    reports.push(Buffer.concat(chunks).toString());
+    return response.writeHead(200, cors).end();
+  }
   const { messages } = JSON.parse(Buffer.concat(chunks).toString());
   const text = message => typeof message?.content === "string" ? message.content : (message?.content ?? []).map(part => part.text ?? "").join("");
   const last = messages.at(-1), user = text(messages.findLast(({ role }) => role === "user"));
@@ -63,11 +69,12 @@ for (const browser of browsers) for (const adapter of process.env.ONLY === "cpu"
     timeout: 600_000 }, async ({ server, open }) => {
   pageOrigin = server.origin;
   requests = [];
+  reports = [];
   const name = `${browser}-${adapter ? "gpu" : "cpu"}`;
   const { page, submit, text } = await open({ viewport: { width: 1280, height: 940 },
     ...await workbench(["aretha", "gpu", "clipboard", "touch", "threads", "html"], ["cher-build", "pi-gpui"],
       { files: { "/etc/pi-gpui-test/models.json": models } }),
-    policy: { rules: [{ origin: llm, path: "/v1/chat/completions", methods: ["POST"] }] } });
+    policy: { rules: ["/v1/chat/completions", "/report"].map(path => ({ origin: llm, path, methods: ["POST"] })) } });
   const start = Date.now();
   const ended = submit("cp /etc/pi-gpui-test/models.json ~/.pi/agent/models.json && " +
 `sed 's/^{/{ "defaultProvider": "scripted", "defaultModel": "scripted",/' ~/.pi/agent/settings.json > /tmp/settings && ` +
@@ -75,7 +82,9 @@ for (const browser of browsers) for (const adapter of process.env.ONLY === "cpu"
     "mkdir -p /tmp/proj && cd /tmp/proj && git init -q && echo one sentence > first.txt && echo two > second.txt && " +
     "export DOLLY_WINDOWS=/dev/win; HOME=/tmp/cher-home cher & cher=$!; sleep 1; " +
     // cher keeps the terminal, from which it takes Ctrl+C for its windows.
-    "ZED_MEASUREMENTS=1 pi-gpui /tmp/proj > /tmp/app.out 2>&1; echo \"APP $?\"; pi-gpui /tmp/proj > /tmp/again.out 2>&1; echo \"AGAIN $?\"; sleep 1; cat /proc/processes > /tmp/ps.out; cat /tmp/ps.out; kill $cher; wait; " +
+    `report() { curl -sS -d "$*" ${llm}/report; }; ` +
+    "run() { ZED_MEASUREMENTS=1 pi-gpui /tmp/proj > /tmp/$1.out 2>&1 & app=$!; report $1 started $app; wait $app; report $1 $app ended $?; }; " +
+    "run app; run again; sleep 1; cat /proc/processes > /tmp/ps.out; cat /tmp/ps.out; kill $cher; wait; " +
     // GPUI's own timer: a frame laid out, painted and presented.
     "sed -n 's/^frame duration: \\([0-9.]*\\)ms$/\\1/p' /tmp/app.out | sort -n > /tmp/frames; n=$(grep -c . /tmp/frames); " +
     "echo \"FRAMES $n, median $(sed -n $((n / 2))p /tmp/frames) ms, 95% under $(sed -n $((n * 95 / 100))p /tmp/frames) ms, most $(tail -1 /tmp/frames) ms\"; " +
@@ -89,7 +98,7 @@ for (const browser of browsers) for (const adapter of process.env.ONLY === "cpu"
       if (value) return value;
       if (over || Date.now() > deadline) {
         await page.screenshot({ path: `${evidence}${name}-failed.png` });
-        assert.fail(`${what}, not after ${seconds} s${over ? " (the session ended)" : ""}: ${JSON.stringify(requests)}${over ? `\n${await text()}` : ""}`);
+        assert.fail(`${what}, not after ${seconds} s${over ? " (the session ended)" : ""}: ${JSON.stringify([requests, reports])}${over ? `\n${await text()}` : ""}`);
       }
     }
   };
@@ -187,7 +196,12 @@ for (const browser of browsers) for (const adapter of process.env.ONLY === "cpu"
   await page.mouse.click(...await at(width - 1 - 14, 12));
   // Started again on the folder, it shows the same conversation before anything is asked of the model.
   const asked = requests.length;
-  await until("the window gone", 30, async () => near(await colours(0, height * 0.7, width, height * 0.22), accentBorder) < 50);
+  const started = name => reports.map(report => report.match(`^${name} started (\\d+)$`)?.[1]).find(Boolean);
+  const first = started("app");
+  await until("the first app's end, with status 0", 30, () => reports.includes(`app ${first} ended 0`));
+  const second = await until("the second app's start", 30, () => started("again"));
+  assert.notEqual(second, first);
+  await until("the maximized window gone", 30, async () => uniform(await colours(...corner)));
   await until("the message field again", 60, async () => near(await colours(0, height * 0.7, width, height * 0.22), accentBorder) > 400);
   await until("the conversation again", 30, async () => near(await colours(...transcript), ink) > 1500);
   assert.equal(requests.length, asked, "no request to the model");
@@ -195,7 +209,7 @@ for (const browser of browsers) for (const adapter of process.env.ONLY === "cpu"
   await page.keyboard.press("Control+q");
   await ended;
   const last = await text();
-  assert.match(last, /APP 0[^]*AGAIN 0/, last);
+  assert.deepEqual(reports, [`app started ${first}`, `app ${first} ended 0`, `again started ${second}`, `again ${second} ended 0`]);
   assert.match(last, /NONE-LEFT/, last);
   console.log(`${name}: ${last.match(/FRAMES \d.*/)?.[0]}`);
 });
