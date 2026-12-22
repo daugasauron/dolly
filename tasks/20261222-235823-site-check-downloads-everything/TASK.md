@@ -10,6 +10,7 @@
   a NULL pointer (rtw89_8852be, kernel 6.8.0-149). The three power options known to help were already set in
   /etc/modprobe.d/rtw89.conf. Second crash: a record exists, /var/lib/systemd/pstore/179795118/dmesg.txt, readable only by
   root; that it is the same fault is likely, not shown.
+- A minute before the second crash a swarm agent also fetched Firefox, 311 MB in 20 seconds (about 125 Mbit/s).
 - The owner: "That sounds like a stupid test. I DO NOT want my PC to crash again, don't do stuff like that but record the
   problem." The check was stopped and is not to be run again; no large downloads from this PC.
 - What it adds is little: the upload tool already sends each file by its hash, and the site serves the tested list.
