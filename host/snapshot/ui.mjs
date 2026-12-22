@@ -198,6 +198,7 @@ export function mountSessionSave({ mount, keyboard, showStatus, site }, transpor
 
   return {
     get name() { return sessionName; },
+    get unsaved() { return changed || unsaved; },
     save,
     changed(value) { changed = value; unsaved ||= value; },
     // The dialog keeps its keys; Ctrl+Shift+S saves, the first time through the dialog.

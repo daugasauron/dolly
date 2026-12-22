@@ -66,7 +66,7 @@ export function browser(page) {
   const session = mountSessionSave(page, () => capture, name === undefined ? null : { name, recovering, updatedAt });
   return {
     configuration: save === undefined ? {} : { save, ...(recovering ? { recover: name } : {}) },
-    page: { get sessionName() { return session.name; }, saveSession: session.save },
+    page: { get sessionName() { return session.name; }, get sessionUnsaved() { return session.unsaved; }, saveSession: session.save },
     claimsKey: session.claimsKey,
     entryStarted: session.entryStarted,
     // An ended image leaves the session this tab saved or restored to open again.
