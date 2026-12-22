@@ -8,28 +8,40 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { promisify } from "node:util";
 import { inspectDollyfile } from "../site/dollyfile-view.mjs";
 
 const guide = new URL("../docs/company.md", import.meta.url).pathname;
 const project = await mkdtemp(join(tmpdir(), "dolly-company-"));
 test.after(() => rm(project, { recursive: true }));
-const [, extract] = /^node -e '\n([^]*?)' GUIDE NAME$/m.exec(await readFile(guide, "utf8"));
-const written = execFileSync("node", ["-e", extract, guide, "bolt-desk"], { cwd: project, encoding: "utf8" }).trim().split("\n");
+const [, extract] = /^node -e '\n([^]*?)' GUIDE NAME 'COMPANY'$/m.exec(await readFile(guide, "utf8"));
+const written = execFileSync("node", ["-e", extract, guide, "bolt-desk", "Bolt & Co"], { cwd: project, encoding: "utf8" }).trim().split("\n");
 const read = file => readFile(join(project, file), "utf8");
 
 // The service: what it was asked, and with which key.
 const asked = [];
+let signed; // the last request's headers
 const service = createServer((incoming, response) => {
   const chunks = [];
   incoming.on("data", chunk => chunks.push(chunk)).on("end", () => {
-    const { authorization, cookie } = incoming.headers;
+    const { authorization, cookie } = signed = incoming.headers;
     asked.push({ method: incoming.method, url: incoming.url, authorization, key: incoming.headers["api-key"], cookie, body: Buffer.concat(chunks).toString() });
     if (incoming.url === "/wiki/away") return response.writeHead(302, { location: `http://127.0.0.1:${service.address().port}/taken` }).end();
-    response.writeHead(200, { "content-type": "text/plain", "set-cookie": "secret=1" }).end("answered");
+    if (incoming.url === "/wiki/broken") return response.writeHead(200, { "content-length": "100" }).write("half", () => response.destroy());
+    if (incoming.url === "/wiki/cut") return response.writeHead(200).write("half", () => response.destroy());
+    if (incoming.url === "/wiki/none") return response.writeHead(204).end();
+    response.writeHead(200, { "content-type": "text/plain", "set-cookie": "secret=1" }).end("data: answered");
   });
 });
 await new Promise(done => service.listen(0, "127.0.0.1", done));
 test.after(() => service.close());
+
+// The AWS CLI, which prints the role's credentials.
+const role = { AccessKeyId: "AKIDEXAMPLE", SecretAccessKey: "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY", SessionToken: "session/token==" };
+await mkdir(join(project, "bin"));
+await writeFile(join(project, "bin/aws"), `#!/bin/sh\n[ "$*" = "configure export-credentials" ] && cat role.json\n`, { mode: 0o755 });
+await writeFile(join(project, "role.json"), JSON.stringify(role));
+const env = { ...process.env, PATH: `${join(project, "bin")}:${process.env.PATH}` };
 
 async function gateway(changes = {}) {
   const free = createServer();
@@ -40,12 +52,13 @@ async function gateway(changes = {}) {
   for (const entry of configuration.services) entry.to = `${to}${entry.at}`;
   configuration.services.push({ at: "/azure/", to: `${to}/azure/`, header: ["api-key", "$LLM_KEY"], allow: ["POST x"] },
     { at: "/token/", to: `${to}/token/`, bearer_command: ["echo", "printed"], allow: ["GET x"] },
+    { at: "/aws/", to: `${to}/aws/`, aws: ["bedrock-mantle", "eu-west-1"], allow: ["POST v1/messages"] },
     { at: "/teams/", to: "$HOOK", allow: ["POST "] });
   await writeFile(join(project, "test.json"), JSON.stringify({ ...configuration, address, port, ...changes }));
-  await writeFile(join(project, "keys.env"), `# keys\nLLM_KEY=llm=key\nWIKI_TOKEN=wiki-key\nGITHUB_TOKEN=git-key\nHOOK=${to}/secret-hook\n`);
+  await writeFile(join(project, "keys.env"), `# keys\nLLM_KEY=llm=key\nWIKI_TOKEN=wiki-key\nGITHUB_TOKEN= "git-key" \nHOOK=${to}/secret-hook\n`);
   await mkdir(join(project, "bolt-desk"), { recursive: true });
   await writeFile(join(project, "bolt-desk/index.html"), "the page");
-  const child = spawn("python3", ["gateway.py", "test.json"], { cwd: project, stdio: ["ignore", "pipe", "inherit"] });
+  const child = spawn("python3", ["gateway.py", "test.json"], { cwd: project, env, stdio: ["ignore", "pipe", "ignore"] });
   test.after(() => child.kill());
   await new Promise((done, failed) => { child.stdout.once("data", done); child.once("exit", failed); });
   // One connection for all, as a browser keeps it. fetch() sets Host and Sec-Fetch-* itself; a browser's are given here.
@@ -54,13 +67,14 @@ async function gateway(changes = {}) {
   return (method, path, headers = {}, body) => new Promise((done, failed) => request({ host: "127.0.0.1", port, method, path,
     agent, headers: { host: `localhost:${port}`, "sec-fetch-site": "same-origin", "sec-fetch-mode": "cors", ...headers } }, response => {
     let text = "";
-    response.setEncoding("utf8").on("data", part => { text += part; }).on("end", () => done({ status: response.statusCode, headers: response.headers, text }));
+    response.on("error", failed).setEncoding("utf8").on("data", part => { text += part; }).on("end", () => done({ status: response.statusCode, headers: response.headers, text }));
   }).on("error", failed).end(body));
 }
 test("the recipe declares what the guide says", async () => {
   assert.equal(written.length, 11);
   const { image, httpPolicy, entry } = inspectDollyfile(await read("Dollyfile-bolt-desk"), "Dollyfile-bolt-desk");
   assert.equal(image, "bolt-desk");
+  assert.match(await read("public/index.html"), /<title>Bolt & Co workspace/);
   assert.deepEqual(entry, ["/bin/foreground", "/usr/bin/cher", "workspace"]);
   const { address, site, services } = JSON.parse(await read("gateway.json"));
   assert.equal(site, "bolt-desk");
@@ -76,7 +90,7 @@ test("the recipe declares what the guide says", async () => {
 test("the gateway passes on what is listed, with the service's key", async () => {
   const ask = await gateway();
   const model = await ask("POST", "/llm/v1/chat/completions", { cookie: "sign-on=1", authorization: "Bearer another's" }, "{}");
-  assert.deepEqual([model.status, model.text, model.headers["set-cookie"]], [200, "answered", undefined]);
+  assert.deepEqual([model.status, model.text, model.headers["set-cookie"]], [200, "data: answered", undefined]);
   assert.match(model.headers["content-security-policy"], /^sandbox;/);
   assert.deepEqual(asked.at(-1), { method: "POST", url: "/llm/v1/chat/completions", authorization: "Bearer llm=key", key: undefined, cookie: undefined, body: "{}" });
   const page = await ask("GET", "/");
@@ -97,8 +111,8 @@ test("the gateway passes on what is listed, with the service's key", async () =>
 test("the gateway refuses the rest and asks no service", async () => {
   const ask = await gateway(), before = asked.length;
   for (const [method, path, headers] of [
-    ["GET", "/llm/v1/models"], ["POST", "/wiki/index.md"], ["DELETE", "/wiki/index.md"], ["GET", "/git/other/shop.git/info/refs"],
-    ["GET", "/wiki/../llm/x"], ["GET", "/wiki/%2e%2e/x"], ["GET", "/wiki/..;/x"], ["GET", "/wiki//x"], ["POST", "/elsewhere"],
+    ["GET", "/llm/v1/models"], ["POST", "/wiki/index.md"], ["DELETE", "/wiki/index.md"], ["GET", "/git/other/shop.git/info/refs"], ["POST", "/git/acme/shop.git/git-receive-pack"],
+    ["GET", "/wiki/../llm/x"], ["GET", "/wiki/%2e%2e/x"], ["GET", "/wiki/..;/x"], ["GET", "/wiki//x"], ["GET", "/wiki/x//y"], ["GET", "/wiki/x/./y"], ["GET", "/wiki/x\\y"], ["POST", "/elsewhere"],
     ["GET", "/wiki/a", { "sec-fetch-site": "cross-site" }], ["GET", "/wiki/a", { "sec-fetch-mode": "navigate" }], ["GET", "/wiki/a", { host: "evil.example" }],
   ]) {
     const answer = await ask(method, path, headers, method === "POST" ? "x".repeat(1 << 20) : undefined);
@@ -106,6 +120,38 @@ test("the gateway refuses the rest and asks no service", async () => {
     assert.equal(JSON.parse(answer.text).refused_by, "gateway");
   }
   assert.equal(asked.length, before);
+});
+
+test("a body whose length is not said is refused, and none is taken for the next request", async () => {
+  const ask = await gateway();
+  assert.equal((await ask("POST", "/llm/v1/chat/completions", { "transfer-encoding": "chunked" }, "{}")).status, 400);
+  assert.equal((await ask("POST", "/llm/v1/chat/completions", { "content-length": String(65 * 2 ** 20) })).status, 400);
+  // A page's file asked with a body that is itself a request: the next answer is the next request's.
+  const inner = "GET /wiki/smuggled HTTP/1.1\r\nHost: x\r\n\r\n", before = asked.length;
+  assert.equal((await ask("GET", "/", { "content-length": String(inner.length) }, inner)).text, "the page");
+  assert.equal(JSON.parse((await ask("GET", "/me")).text).person, "Trial");
+  assert.equal(asked.length, before);
+});
+
+test("an answer that breaks off does not look whole", async () => {
+  const ask = await gateway();
+  for (const path of ["/wiki/broken", "/wiki/cut"]) await assert.rejects(ask("GET", path), /aborted|ECONNRESET|socket hang up/, path);
+  assert.equal((await ask("GET", "/wiki/none")).status, 204);
+});
+
+test("a request to Bedrock is signed with the machine's role, as AWS signs it", async () => {
+  const body = '{"model":"m"}', message = ask => ask("POST", "/aws/v1/messages?beta=true", { "content-type": "application/json" }, body);
+  assert.equal((await message(await gateway())).status, 200);
+  assert.equal(signed["x-amz-security-token"], role.SessionToken);
+  assert.match(signed.authorization, /SignedHeaders=content-type;host;x-amz-date;x-amz-security-token,/);
+  // For one moment and these credentials, what AWS's own library gives (botocore 1.45.6, SigV4Auth).
+  const { stdout } = await promisify(execFile)("python3", ["-c", `import gateway, time
+now = time.gmtime(1798000000)
+gateway.time.gmtime = lambda *_: now
+print(gateway.aws_signature("POST", "https://bedrock-mantle.eu-west-1.api.aws/anthropic/v1/messages", b'${body}', "application/json", "bedrock-mantle", "eu-west-1")["Authorization"])`],
+  { cwd: project, env });
+  assert.equal(stdout, "AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE/20261223/eu-west-1/bedrock-mantle/aws4_request, " +
+    "SignedHeaders=content-type;host;x-amz-date;x-amz-security-token, Signature=5f79081e125322010b92b936edba6501f162ac058e58db2ba08bae3e356a2857\n");
 });
 
 test("behind a sign-on the person is whom its header names", async () => {
@@ -117,12 +163,15 @@ test("behind a sign-on the person is whom its header names", async () => {
 });
 
 test("the gateway answers other machines only behind a sign-on, and --try says what is wrong", async () => {
-  const run = (...options) => new Promise(done => execFile("python3", ["gateway.py", "test.json", ...options], { cwd: project },
+  const run = (...options) => new Promise(done => execFile("python3", ["gateway.py", "test.json", ...options], { cwd: project, env },
     (error, stdout, stderr) => done({ stdout, stderr })));
   await gateway();
   assert.match((await run("--try", "GET", "/wiki/a")).stdout, /^200 text\/plain/);
   assert.equal((await run("--try", "GET", "/llm/a")).stderr, "gateway: GET /llm/a is not among what this workspace may do\n");
+  assert.equal((await run("--check")).stdout, "company-model at /llm/v1/chat/completions: answers\n");
+  assert.equal(JSON.parse(asked.at(-1).body).model, "company-model");
   await writeFile(join(project, "keys.env"), "WIKI_TOKEN=\n");
+  assert.match((await run("--check")).stdout, /cannot be asked: .*LLM_KEY is empty/);
   assert.match((await run("--try", "GET", "/wiki/a")).stderr, /^gateway: WIKI_TOKEN is empty in keys.env\n$/);
   await writeFile(join(project, "test.json"), JSON.stringify({ ...JSON.parse(await read("test.json")), host: "0.0.0.0" }));
   assert.match((await run()).stderr, /needs person_header/);

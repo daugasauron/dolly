@@ -1,10 +1,33 @@
 # A workspace for your company
 
-You are a coding agent, and a person has pointed you at this file. Follow it
-from top to bottom and you end with a web page of the company's own: opened in
-a browser tab, it holds an assistant (Pi) with files, Git, Python and office
-programs, answered by the company's own model and able to reach the services
-the company names, and nothing else.
+**For a person.** Give this to a coding agent that can run commands on your
+machine, in an empty folder:
+
+> Read https://raw.githubusercontent.com/daugasauron/dolly/main/docs/company.md
+> down to its appendix and follow it, to make a workspace for our company: a web
+> page with an assistant in it, on our own model, that reaches only the services I
+> name. Ask me what it says to ask, in plain words and all at once. Never ask me
+> for a key here: tell me which file to put it in. Do every check, and show me the
+> result before you go on to our real services.
+
+You need no key for the first half: it shows the workspace working with an
+invented model. Have ready who will use it and for what, the address of your
+model, and the names of the services it should reach.
+
+**For the agent.** From here on this is for you. You end with a web page of the
+company's own: opened in a browser tab, it holds an assistant (Pi) with files,
+Git, Python and office programs, answered by the company's own model and able to
+reach the services the company names, and nothing else.
+
+Save this file first, then read only what you need:
+
+```sh
+curl -fsSo guide.md https://raw.githubusercontent.com/daugasauron/dolly/main/docs/company.md
+sed '/^## Appendix/,$d' guide.md     # all there is to read; or one step: sed -n '/^## 5/,/^## 6/p' guide.md
+```
+
+The appendix is the project's files. Step 3 takes them out with a command; do not
+read or retype them here.
 
 ```mermaid
 flowchart LR
@@ -36,29 +59,45 @@ Rules for you:
   one. Keys go in `keys.env`, which the person fills in.
 - Never put a key in the recipe or under `public/`: whoever opens the page can
   read both.
+- Keep the answers, and each step you have finished, in the project's `README.md`:
+  if you lose the thread, read that and go on from there.
+- Tell the person, at the start of each step, what its line "The person" says.
 - Do each check. When one fails, look in [When something fails](#when-something-fails)
   before you go on.
 
 ## 1. Ask the person
 
-Ask these together, offer the default, and write the answers in the project's
-`README.md`.
+**The person** answers these, once. Ask them together, in these words, and offer
+the default. "I don't know" is an answer: build with the default and go on.
 
-| Question | Default |
+| Ask | Default |
 | --- | --- |
-| Who will use it, and for what? Two or three real tasks | the asker, for the tasks they name |
-| Which model backend: its address, the model's name, how it is authenticated? | none: build against the stand-in first |
-| Which services does the work need, and for each: read only, or also write? | read only |
-| For each service: is there an account for a machine or a bot, with a key of its own? | the person's own key, for a trial on their machine |
-| Where will it run: this machine alone, or for others at an `https://` address? | this machine, `http://localhost:9120` |
-| If for others: what signs people in (Okta, Entra ID, Google, ...), and what stands in front of web servers? | |
-| May work be saved in the browser, with company files in it? | yes |
-| Is there data that must not reach the model? | |
+| What is the company's name, and what should the workspace be called? | |
+| Who will use it, and for what? Two or three real tasks, please | you, for the tasks you name |
+| Which AI model does the company use, in which cloud (Amazon, Google, Microsoft, one of its own), and who runs it there? | none yet: an invented one |
+| Which systems does the work need? Paste a link to one page of each | none yet |
+| In each: may the assistant only read, or also write? What must it never touch? | only read |
+| Is it for you on this computer, or for others too? | you, on this computer |
+| May work be saved in the browser, company files with it? | yes |
+| Is there anything the AI model must not be shown? | |
 
-Do not wait for all of it. Steps 2 to 5 need only a name for the project; the
-backend and the services come one at a time after that.
+What they give is seldom what you need; work it out from it:
+
+- A link holds the address and the project: `https://corp.atlassian.net/jira/software/projects/ORD/boards/7`
+  is Jira Cloud (`atlassian.net`; any other address is a server of their own), site
+  `corp`, project `ORD`.
+- "Bedrock" is not an address. Write them a note to send to whoever runs it: *"I need
+  to use Claude on Amazon Bedrock from one small server of ours. Please send me the
+  region, the exact model ID, and either a role for that server or a Bedrock API
+  key that may call this model and nothing else."* For another cloud, the same with
+  the address, the model's (or deployment's) name and a key.
+- They will ask what it costs and who sees the data. Dolly is free software and
+  asks nobody but the gateway, which asks the company's own model and services;
+  nothing goes to Dolly's makers. The model's use is billed as the company's always is.
 
 ## 2. Check the machine
+
+**The person** sees nothing, or is asked to install Node, Python or Chrome.
 
 ```sh
 node --version      # 22 or later
@@ -73,6 +112,8 @@ needs Chrome, or this, once in the project of step 3:
 
 ## 3. Make the project
 
+**The person** sees a new folder, and is asked for its name if they gave none.
+
 `acme-workspace` stands for the project's name here and in every file below:
 lowercase letters, digits and dashes.
 
@@ -84,25 +125,26 @@ npx dolly-build init acme-workspace workspace-session python
 ```
 
 The files below, from the appendix, replace some of what `init` wrote. Take
-them out of this document instead of retyping them (`GUIDE` is this file's
-path, `NAME` the project's name):
+them out with this (`GUIDE` is the path of `guide.md`, `NAME` the project's name, `COMPANY` the company's):
 
 ```sh
 node -e '
-const [guide, name] = process.argv.slice(1), fs = require("fs"), path = require("path");
+const [guide, name, company] = process.argv.slice(1), fs = require("fs"), path = require("path");
 for (const [, file, text] of fs.readFileSync(guide, "utf8").matchAll(/^```\w+ (\S+)\n([^]*?)^```$/gm)) {
   const to = file.replaceAll("acme-workspace", name);
   fs.mkdirSync(path.dirname(to), { recursive: true });
-  fs.writeFileSync(to, text.replaceAll("acme-workspace", name));
+  fs.writeFileSync(to, text.replaceAll("acme-workspace", name).replaceAll("Acme", company));
   console.log(to);
-}' GUIDE NAME
+}' GUIDE NAME 'COMPANY'
 npx dolly-build add NAME
 ```
 
 It prints eleven files. `add` writes the pins of the recipe's `INSTALL` rows (the
 rows of zeros) and installs the host modules it declares. Check: `grep -c
 0000000000 Dollyfile-NAME` prints 0. Run the first command once: it overwrites
-what you change later.
+what you change later. `grep -rni acme . --include='*.json' --include='SKILL.md'
+--exclude-dir=node_modules` lists the invented addresses and names that steps 5 and
+6 replace; `person` in `gateway.json` is the author of the assistant's commits.
 
 | File | What you change in it |
 | --- | --- |
@@ -117,6 +159,10 @@ what you change later.
 Add `keys.env` and `check.png` to `.gitignore`.
 
 ## 4. Build it and see it work, without any key
+
+**The person** sees the workspace for the first time, with an invented answer in
+it. Show them `check.png` and the list of what the tab can reach, and ask: is that
+list right?
 
 ```sh
 npx dolly-build Dollyfile-NAME NAME
@@ -135,6 +181,12 @@ but the gateway. Look at `check.png`: the assistant's window, with the answer.
 
 ## 5. Connect the model
 
+**The person** puts the model's key in `keys.env`, or has their administrator do it.
+Open the file for them (`open -e keys.env` on a Mac, `notepad keys.env` on Windows,
+`xdg-open keys.env` on Linux) and say: *"After `LLM_KEY=`, paste the key, so that the
+line reads `LLM_KEY=abc123`, and save. The key stays in this file; I do not read
+it."* Then they open the workspace and ask it something.
+
 Pi, the assistant, speaks `openai-completions` or `anthropic-messages` to the
 gateway, which sends them on with a key from `keys.env` or one a command prints.
 
@@ -142,22 +194,21 @@ gateway, which sends them on with a key from `keys.env` or one a command prints.
 | --- | --- | --- | --- |
 | A company LLM gateway (LiteLLM and others), vLLM, Ollama | its address up to `v1/` | `"bearer": "$LLM_KEY"` | chat completions |
 | Amazon Bedrock, Claude | `https://bedrock-mantle.REGION.api.aws/anthropic/` | `"bearer": "$LLM_KEY"` | messages |
+| Amazon Bedrock, either, with a role and no key | as above and below | `"aws": ["bedrock-mantle", "REGION"]`; for `bedrock-runtime` `"aws": ["bedrock", "REGION"]` | as the address |
 | Amazon Bedrock, others | `https://bedrock-runtime.REGION.amazonaws.com/openai/` | `"bearer": "$LLM_KEY"` | chat completions |
 | Azure OpenAI; the model's `id` is the deployment's name | `https://RESOURCE.openai.azure.com/openai/` | `"header": ["api-key", "$LLM_KEY"]` | chat completions |
 | Claude in Microsoft Foundry | `https://RESOURCE.services.ai.azure.com/anthropic/` | `"header": ["x-api-key", "$LLM_KEY"]` | messages |
 | Gemini on Vertex AI | `https://aiplatform.googleapis.com/v1/projects/PROJECT/locations/global/endpoints/openapi/`, with `allow` `POST chat/completions` | `"bearer_command": ["gcloud", "auth", "print-access-token"]` | chat completions |
 | Anthropic's API | `https://api.anthropic.com/` | `"header": ["x-api-key", "$LLM_KEY"]` | messages |
 
-The addresses are from the providers' documentation of December 2026; `--try`
+The addresses are from the providers' documentation of December 2026; `--check`
 below is the test.
 
-- **Bedrock** takes a Bedrock API key here. A short-term one, which AWS prefers,
-  lives 12 hours at most: `"bearer_command": ["python3", "-c", "from
-  aws_bedrock_token_generator import provide_token; print(provide_token())"]`, with
-  the pip package `aws-bedrock-token-generator` and the machine's role. Where the
-  company allows signed requests (SigV4) only, put an LLM gateway that signs,
-  such as LiteLLM, between, and use the first row.
-- **Claude on Vertex AI** takes another request than Anthropic's: the same answer.
+- **Bedrock**: `"aws"` signs each request with the machine's own role, which it asks of
+  `aws configure export-credentials` (AWS CLI 2). It is what AWS prefers, and
+  nothing goes in `keys.env`. A Bedrock API key as `"bearer"` works too.
+- **Claude on Vertex AI** takes another request than Anthropic's, which the gateway
+  does not write: put an LLM gateway such as LiteLLM between, and use the first row.
 - **vLLM** calls tools only with `--enable-auto-tool-choice --tool-call-parser
   NAME`, and the assistant can do nothing without tools. **Ollama** needs
   `OLLAMA_CONTEXT_LENGTH=65536`: its default is too short for an agent.
@@ -180,17 +231,16 @@ row for `/llm/chat/completions`.
    model's `id` to the name the backend knows, `defaultModel` in the recipe's
    `settings.json` to the same, and `contextWindow` and `maxTokens` to the model's.
    Leave `"image"` in `input` only if it reads pictures.
-2. Ask the person to put the key in `keys.env` themselves.
+2. Have the person put the key in `keys.env`; with a role there is none.
 3. Ask the backend, from the gateway's side:
 
    ```sh
-   python3 gateway.py gateway.json --try POST /llm/v1/chat/completions \
-     '{"model": "MODEL", "stream": true, "messages": [{"role": "user", "content": "Say hello"}]}'
+   python3 gateway.py gateway.json --check
    ```
 
-   (For messages the path is `/llm/v1/messages` and the body needs `"max_tokens": 100`.)
-   It prints 200 and lines that start with `data:` or `event:`. A 401 is the key,
-   a 403 its rights, a 404 the address or the model's name.
+   It asks each model of `public/models.json` for one word, by the way the sandbox
+   will take, and prints "answers", or what the backend said: a 401 is the key, a 403
+   its rights, a 404 the address or the model's name, a 400 what it says.
 4. Build, start the gateway, and let the person ask the assistant something:
 
    ```sh
@@ -199,6 +249,12 @@ row for `/llm/chat/completions`.
    ```
 
 ## 6. Connect the services, one at a time
+
+**The person** makes a key for each service, or asks its administrator for "a login
+that belongs to the tool, not to me, with a key that may only ...". With their own
+key the assistant acts as them. Say where to click (below), what to tick, and which
+line of `keys.env` it goes on. Then show them the lines of `allow` in words: "it can
+read any page of the wiki, and change none".
 
 For each service, four small changes and a check:
 
@@ -216,15 +272,23 @@ For each service, four small changes and a check:
 
 Then a build, and `node check.mjs /NAME/PATH`.
 
+| Key for | Where the person clicks | What to tick, to read (to write) |
+| --- | --- | --- |
+| GitHub | `https://github.com/settings/personal-access-tokens/new`; on a server of your own `https://HOST/settings/personal-access-tokens/new` | "Only select repositories"; Contents, Issues, Pull requests: Read (and write) |
+| GitLab | the project, Settings, Access tokens | role Reporter, `read_api`, `read_repository` (Developer, `api`, `write_repository`) |
+| Jira, Confluence Cloud | `https://id.atlassian.com/manage-profile/security/api-tokens`; `ATLASSIAN_USER` is the account's mail address | an expiry; with scopes, `read:jira-work` (`write:jira-work`) |
+| Jira, Confluence of your own | the person's picture, Profile, Personal access tokens | an expiry; it can do all its user can |
+| Slack | `https://api.slack.com/apps`, a new app, OAuth & Permissions, Bot token scopes | `channels:history`, `channels:read` (`chat:write`) |
+
 | Service | `to` | Key | `allow`, to start from |
 | --- | --- | --- | --- |
 | GitHub API | `https://api.github.com/`; Enterprise Server: `https://HOST/api/v3/` | `"bearer": "$GITHUB_TOKEN"`: a fine-grained token for the chosen repositories | `GET repos/ORG/.+`, `POST repos/ORG/[\\w.-]+/pulls` |
-| Git on GitHub | `https://github.com/` | `"basic": ["x-access-token", "$GITHUB_TOKEN"]` | `GET ORG/[\\w.-]+/info/refs`, `POST ORG/[\\w.-]+/git-upload-pack`; to push also `POST ORG/[\\w.-]+/git-receive-pack` |
+| Git on GitHub | `https://github.com/`; Enterprise Server: `https://HOST/` | `"basic": ["x-access-token", "$GITHUB_TOKEN"]` | `GET ORG/[\\w.-]+/info/refs`, `POST ORG/[\\w.-]+/git-upload-pack` (this is reading); to push also `POST ORG/[\\w.-]+/git-receive-pack` |
 | GitLab API | `https://HOST/api/v4/` | `"bearer": "$GITLAB_TOKEN"`: a project access token | `GET projects/42/.+`, `POST projects/42/merge_requests` |
 | Git on GitLab | `https://HOST/` | `"basic": ["oauth2", "$GITLAB_TOKEN"]` | as Git on GitHub, with the group's path |
-| Jira Cloud | `https://SITE.atlassian.net/`; for a token with scopes `https://api.atlassian.com/ex/jira/CLOUDID/` | `"basic": ["$ATLASSIAN_USER", "$ATLASSIAN_TOKEN"]` | `GET rest/api/2/(search/jql\|issue/[A-Z]+-\\d+)`; to comment `POST rest/api/2/issue/[A-Z]+-\\d+/comment` |
+| Jira Cloud | `https://SITE.atlassian.net/`; for a token with scopes `https://api.atlassian.com/ex/jira/CLOUDID/` | `"basic": ["$ATLASSIAN_USER", "$ATLASSIAN_TOKEN"]` | `GET rest/api/2/(search/jql\|issue/[A-Z][A-Z0-9_]+-\\d+)`; to comment `POST rest/api/2/issue/[A-Z][A-Z0-9_]+-\\d+/comment` |
 | Confluence Cloud | the same; with scopes `https://api.atlassian.com/ex/confluence/CLOUDID/` | the same | `GET wiki/rest/api/search`, `GET wiki/api/v2/pages/\\d+` |
-| Jira, Confluence Data Center | its address | `"bearer": "$JIRA_TOKEN"`: a personal token, which can do all its user can: make a user for it | `GET rest/api/2/(search\|issue/[A-Z]+-\\d+)`; `GET rest/api/(search\|content/\\d+)` |
+| Jira, Confluence Data Center | its address | `"bearer": "$JIRA_TOKEN"`: a personal token, which can do all its user can: make a user for it | `GET rest/api/2/(search\|issue/[A-Z][A-Z0-9_]+-\\d+)`; `GET rest/api/(search\|content/\\d+)` |
 | Slack | `https://slack.com/api/` | `"bearer": "$SLACK_TOKEN"`: a bot, invited to the channels it needs | `GET conversations\\.history`, `POST chat\\.postMessage` |
 | Teams, posting to one channel | `$TEAMS_WEBHOOK`: a Workflows webhook's address is itself the secret | none | `POST ` |
 | SharePoint, Google Drive | a local `rclone serve webdav --read-only REMOTE:FOLDER`, `http://127.0.0.1:PORT/` | none | `GET .+` |
@@ -250,6 +314,9 @@ Then a build, and `node check.mjs /NAME/PATH`.
   commit's author name the person.
 
 ## 7. Make it theirs
+
+**The person** sees their company's name and colours, tries the tasks they named in
+step 1, and says what was wrong with the results.
 
 - `AGENTS.md`, in the recipe: who the assistant works for, how to speak to them,
   what to ask before doing. Keep it under twenty lines; what only one kind of
@@ -292,6 +359,14 @@ the skill where the assistant went wrong, not the answer.
 
 ## 8. Give it to others
 
+**The person** sends this to whoever runs the company's servers, filled in by you:
+*"We have a small web page with an AI assistant to put in front of WHO. It needs an
+address of its own with a certificate, our usual sign-in in front of every page of
+it, and the name of the header in which the sign-in names the person. Behind it runs
+one Python file, gateway.py, about 300 lines, which holds the keys: please review
+it. Nothing but the sign-in may reach its port."* Everyone else opens a link, signs
+in as usual, and is told the points of step 9.
+
 The page needs `https://` anywhere but on `localhost`: browsers refuse shared
 memory without it. The gateway speaks plain HTTP on 127.0.0.1; the company's own
 front (nginx, Caddy, oauth2-proxy, an identity-aware load balancer) holds the
@@ -319,6 +394,10 @@ Check, from another machine: a private window lands on the sign-in; `curl -i -X
 POST https://ADDRESS/llm/v1/chat/completions` does not reach the model; after the
 sign-in the assistant answers, and the log names the person.
 
+- **What `gateway.py` leaves out**, for a reviewer to weigh: a limit per person, the
+  text of requests in its log, following redirects, answering other sites (CORS), and
+  each person's own key for a service. Where those are needed, a company's API
+  gateway goes between it and the service.
 - **Who can change the site sets the rules**: protect its deployment as production.
 - **CI**: `init` wrote `.github/workflows/NAME.yml`, which builds the site. Serve its
   result with the gateway, not on GitHub Pages, which passes no request on.
@@ -332,7 +411,8 @@ sign-in the assistant answers, and the log names the person.
 
 ## 9. Tell the person what it does not do
 
-Say these in your own words before anyone else uses it:
+**The person** hears these, in your own words, before anyone else uses it, and says
+that they are acceptable:
 
 - **It cannot reach a place that is not listed. It can misuse a place that is.** Text
   in a ticket, a page or a repository can talk the assistant into something, and
@@ -448,13 +528,13 @@ ENTRY /bin/foreground /usr/bin/cher workspace
     { "at": "/wiki/", "to": "https://wiki.acme.example/", "bearer": "$WIKI_TOKEN",
       "allow": ["GET .+"] },
     { "at": "/git/", "to": "https://github.com/", "basic": ["x-access-token", "$GITHUB_TOKEN"],
-      "allow": ["GET acme/[\\w.-]+/info/refs", "POST acme/[\\w.-]+/git-(upload|receive)-pack"] }
+      "allow": ["GET acme/[\\w.-]+/info/refs", "POST acme/[\\w.-]+/git-upload-pack"] }
   ]
 }
 ```
 
 ```sh keys.env
-# The gateway alone reads this file. One NAME=value a line, no quotes; never commit it.
+# The gateway alone reads this file. One NAME=value a line; never commit it.
 LLM_KEY=
 WIKI_TOKEN=
 GITHUB_TOKEN=
@@ -485,7 +565,7 @@ description: Acme's services - where the wiki and the repositories are, and how 
 `company PATH` asks a service, as curl does, and takes curl's options after the path.
 
 - **Wiki**, read only: `company /wiki/index.md`.
-- **Git**: `cd /workspace && git clone company:acme/REPOSITORY.git`. Push a branch of your own, never `main`.
+- **Git**: `cd /workspace && git clone company:acme/REPOSITORY.git`. Reading only: a push is refused.
 
 Another address is refused before it leaves the browser (curl's status 9), and a request the company
 did not list with a 403 from the gateway. Do not look for a way around: say what is missing.
@@ -595,13 +675,18 @@ try {
 ```python gateway.py
 #!/usr/bin/env python3
 """Serves the workspace's page, and passes the sandbox's requests on to the company's services with
-keys the sandbox never sees. Python 3.9 or later, nothing to install.
+keys the sandbox never sees. Python 3.9 or later, nothing to install. To review it, read ask(), which
+decides what is sent where, key(), which adds the key, and Gateway, which decides who may ask.
 
     python3 gateway.py gateway.json                          serves
+    python3 gateway.py gateway.json --check                  asks each model of public/models.json for a word
     python3 gateway.py gateway.json --try GET /wiki/PATH     asks one service, as the sandbox would
     python3 gateway.py gateway.json --stand-in URL           every service is URL, without keys
 """
 import base64
+import hashlib
+import hmac
+import http.client
 import json
 import os
 import re
@@ -612,13 +697,14 @@ import urllib.error
 import urllib.request
 from email.utils import parseaddr
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, urlsplit
 
 LARGEST = 64 << 20
 # What goes on of a request and of an answer; the rest stays on its side.
 SENT = ("accept", "content-type", "content-encoding", "git-protocol", "anthropic-version", "anthropic-beta")
 ANSWERED = ("content-type", "content-encoding", "retry-after", "link")
 config, keys, printed = {}, {}, {}
+FAILURES = (OSError, LookupError, ValueError, http.client.HTTPException, subprocess.SubprocessError)
 # The page may ask this address alone: a second wall behind Dolly's own.
 POLICY = ("default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; "
           "img-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'")
@@ -640,37 +726,90 @@ def value(name):
     return keys[name[1:]]
 
 
-def key(service):
-    """The header with the service's key."""
+def output(command):
+    """What a command prints, asked again after five minutes: a cloud's key that expires."""
+    at, text = printed.get(tuple(command), (0, ""))
+    if at < time.time() - 300:
+        at, text = time.time(), subprocess.run(command, check=True, stdout=subprocess.PIPE, text=True, timeout=60).stdout.strip()
+        printed[tuple(command)] = at, text
+    return text
+
+
+def aws_signature(method, url, body, content_type, service, region):
+    """The headers of AWS Signature Version 4, with the credentials the machine's role gives."""
+    role = json.loads(output(["aws", "configure", "export-credentials"]))
+    at = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+    headers = {"content-type": content_type, "host": urlsplit(url).netloc, "x-amz-date": at}
+    if role.get("SessionToken"):
+        headers["x-amz-security-token"] = role["SessionToken"]
+    names, scope = ";".join(sorted(headers)), f"{at[:8]}/{region}/{service}/aws4_request"
+    asked = "\n".join([method, quote(urlsplit(url).path, safe="/-_.~"), "", *(f"{name}:{headers[name]}" for name in sorted(headers)),
+                       "", names, hashlib.sha256(body or b"").hexdigest()])
+    mark = ("AWS4" + role["SecretAccessKey"]).encode()
+    for part in (*scope.split("/"), "\n".join(["AWS4-HMAC-SHA256", at, scope, hashlib.sha256(asked.encode()).hexdigest()])):
+        mark = hmac.new(mark, part.encode(), hashlib.sha256).digest()
+    del headers["host"]  # urllib sends it
+    return {**headers, "Authorization": f"AWS4-HMAC-SHA256 Credential={role['AccessKeyId']}/{scope}, SignedHeaders={names}, Signature={mark.hex()}"}
+
+
+def key(service, method, url, body, headers):
+    """The headers that carry the service's key."""
     if "stand-in" in config:
         return {}
+    if "aws" in service:
+        return aws_signature(method, url, body, headers.get("content-type", "application/json"), *service["aws"])
     if "basic" in service:
         return {"Authorization": "Basic " + base64.b64encode(":".join(map(value, service["basic"])).encode()).decode()}
-    if "bearer_command" in service:
-        command = tuple(service["bearer_command"])
-        if printed.get(command, (0,))[0] < time.time() - 300:
-            printed[command] = time.time(), subprocess.run(command, check=True, capture_output=True, text=True).stdout.strip()
-        return {"Authorization": "Bearer " + printed[command][1]}
     if "header" in service:
         return {service["header"][0]: value(service["header"][1])}
+    if "bearer_command" in service:
+        return {"Authorization": "Bearer " + output(service["bearer_command"])}
     return {"Authorization": "Bearer " + value(service["bearer"])} if "bearer" in service else {}
+
+
+def content(path):
+    """The headers of a request of the gateway's own; Anthropic's protocol wants its version."""
+    return {"content-type": "application/json", **({"anthropic-version": "2023-06-01"} if path.endswith("/messages") else {})}
 
 
 def ask(method, path, body, headers):
     """The service's answer to a request the configuration allows; PermissionError for any other."""
     service = next((service for service in config["services"] if path.startswith(service["at"])), None)
-    rest = path[len(service["at"]):] if service else ""
-    asked = rest.partition("?")[0]
+    asked, _, query = path[len(service["at"]):].partition("?") if service else ("", "", "")
     # The patterns are matched against the path as it is sent, so nothing in it may be read another way.
-    plain = not re.search(r"[%;\\]|^/|//|(^|/)\.\.?(/|$)", asked)
+    plain = asked == "" or re.fullmatch(r"[\w.~!$'()*+,=:@/-]+", asked, re.ASCII) and not {"", ".", ".."} & set(asked.split("/"))
     if not service or not plain or not any(re.fullmatch(pattern, f"{method} {asked}") for pattern in service["allow"]):
         raise PermissionError(f"{method} {path.partition('?')[0]} is not among what this workspace may do")
-    to = config["stand-in"] + service["at"] if "stand-in" in config else value(service["to"])
-    request = urllib.request.Request(to + rest, body, {"User-Agent": "workspace-gateway", **headers, **key(service)}, method=method)
+    url = (config["stand-in"] + service["at"] if "stand-in" in config else value(service["to"])) + asked
+    if query and "aws" not in service:  # a model's needs none, and it would have to be signed
+        url += "?" + query
+    headers = {"User-Agent": "workspace-gateway", **headers, **key(service, method, url, body, headers)}
     try:
-        return opener.open(request, timeout=600)
+        return opener.open(urllib.request.Request(url, body, headers, method=method), timeout=600)
     except urllib.error.HTTPError as error:
         return error
+
+
+def check():
+    """Asks each model of public/models.json for a word, by the way the sandbox takes; how many did not answer."""
+    failed = 0
+    with open(os.path.join(config["beside"], "public", "models.json")) as file:
+        providers = json.load(file)["providers"].values()
+    for provider in providers:
+        messages = provider["api"] == "anthropic-messages"
+        path = provider["baseUrl"].replace("ADDRESS", "") + ("/v1/messages" if messages else "/chat/completions")
+        for model in provider["models"]:
+            body = {"model": model["id"], "stream": True, "messages": [{"role": "user", "content": "Say yes."}], **({"max_tokens": 16} if messages else {})}
+            try:
+                with ask("POST", path, json.dumps(body).encode(), content(path)) as answer:
+                    text = answer.read(4000).decode(errors="replace")
+                    good = answer.status == 200 and "data:" in text
+                    said = "answers" if good else f"{answer.status} {answer.headers.get('Location', '')} {text}"
+            except FAILURES as error:
+                good, said = False, f"cannot be asked: {error}"
+            failed += not good
+            print(f"{model['id']} at {path}: {said}")
+    return failed
 
 
 class Gateway(SimpleHTTPRequestHandler):
@@ -692,9 +831,20 @@ class Gateway(SimpleHTTPRequestHandler):
         """Who asks: whom the sign-on in front names, or without one this machine's own."""
         return self.headers.get(config["person_header"]) if "person_header" in config else config["person"]
 
+    def body(self):
+        """The request's body; None, with a refusal, where its length is not plainly said: what is left
+        unread would be taken for the connection's next request, with whoever it names in its headers."""
+        length = self.headers.get("Content-Length", "0")
+        if "Transfer-Encoding" in self.headers or not re.fullmatch(r"[0-9]{1,12}", length) or int(length) > LARGEST:
+            self.close_connection = True
+            return self.refuse(400, "a body of a length that is said, and at most 64 MB")
+        return self.rfile.read(int(length))
+
     def do_GET(self):
         if self.for_service():
             return self.pass_on()
+        if self.body() is None:
+            return None
         if not self.person():
             return self.refuse(401, "sign in first")
         if self.path != "/me":
@@ -703,6 +853,7 @@ class Gateway(SimpleHTTPRequestHandler):
         self.answer(200, {"person": name or email, "email": email})
 
     def do_HEAD(self):
+        self.close_connection = True
         self.refuse(405, "GET alone")
 
     def do_POST(self):
@@ -711,21 +862,20 @@ class Gateway(SimpleHTTPRequestHandler):
     do_PUT = do_PATCH = do_DELETE = do_POST
 
     def pass_on(self):
-        length = int(self.headers.get("Content-Length") or 0)
-        if length > LARGEST:
-            self.close_connection = True
-            return self.refuse(413, "too large")
-        body = self.rfile.read(length) if length else None
+        body = self.body()
+        if body is None:
+            return None
         if not self.person():
             return self.refuse(401, "sign in again")
         if not self.pages_own():
             return self.refuse(403, f"only the page at {config['address']} may ask this")
         try:
-            answer = ask(self.command, self.path, body, {name: self.headers[name] for name in SENT if name in self.headers})
+            answer = ask(self.command, self.path, body or None, {name: self.headers[name] for name in SENT if name in self.headers})
         except PermissionError as error:
             return self.refuse(403, str(error))
-        except (OSError, LookupError, subprocess.SubprocessError) as error:
-            return self.refuse(502, f"the service cannot be asked: {error}")
+        except FAILURES as error:
+            print(f"gateway: {self.path.partition('?')[0]}: {error}", file=sys.stderr, flush=True)
+            return self.refuse(502, "the service cannot be asked: the gateway's log says why")
         with answer:
             self.send_response(answer.status)
             for name in ANSWERED:
@@ -733,13 +883,20 @@ class Gateway(SimpleHTTPRequestHandler):
                     self.send_header(name, answer.headers[name])
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Cache-Control", "no-store")
+            if answer.status in (204, 304):
+                return self.end_headers()
             self.send_header("Transfer-Encoding", "chunked")
             self.end_headers()
-            # As it comes: a model's answer is read while it is written.
-            while part := answer.read1(65536):
-                self.wfile.write(b"%x\r\n%s\r\n" % (len(part), part))
-                self.wfile.flush()
-            self.wfile.write(b"0\r\n\r\n")
+            # As it comes: a model's answer is read while it is written. One that breaks off gets no last
+            # chunk, so that it does not look whole.
+            try:
+                while part := answer.read1(65536):
+                    self.wfile.write(b"%x\r\n%s\r\n" % (len(part), part))
+                if answer.length:  # what is missing of the length it said
+                    raise ConnectionError
+                self.wfile.write(b"0\r\n\r\n")
+            except (OSError, http.client.HTTPException):
+                self.close_connection = True
 
     def refuse(self, status, why):
         self.answer(status, {"error": {"message": why}, "refused_by": "gateway"})
@@ -777,25 +934,27 @@ def main():
     path, option = os.path.abspath(sys.argv[1]), sys.argv[2:]
     with open(path) as file:
         config.update(json.load(file))
-    beside = os.path.dirname(path)
+    config["beside"] = beside = os.path.dirname(path)
     config["site"] = os.path.join(beside, config["site"])
     try:
         with open(os.path.join(beside, "keys.env")) as file:
-            keys.update(line.strip().split("=", 1) for line in file if "=" in line and not line.startswith("#"))
+            pairs = [line.split("=", 1) for line in file if "=" in line and not line.startswith("#")]
+            keys.update((name.strip(), text.strip().strip("\"'")) for name, text in pairs)
     except FileNotFoundError:
         pass
     keys.update((name, os.environ[name]) for name in list(keys) if name in os.environ)
     host = config.get("host", "127.0.0.1")
     if host != "127.0.0.1" and "person_header" not in config:
         sys.exit("gateway: answering other machines needs person_header, the header a sign-on names the person in")
+    if option == ["--check"]:
+        sys.exit(1 if check() else 0)
     if option[:1] == ["--try"]:
         method, asked, *body = option[1:]
-        headers = {"Content-Type": "application/json"} if body else {}
         try:
-            with ask(method, asked, body[0].encode() if body else None, headers) as answer:
+            with ask(method, asked, body[0].encode() if body else None, content(asked) if body else {}) as answer:
                 print(answer.status, answer.headers.get("Content-Type", ""), answer.headers.get("Location", ""))
                 print(answer.read(4000).decode(errors="replace"))
-        except (OSError, LookupError, subprocess.SubprocessError) as error:
+        except FAILURES as error:
             sys.exit(f"gateway: {error}")
         return
     if option[:1] == ["--stand-in"]:
@@ -816,26 +975,41 @@ if __name__ == "__main__":
 // service. The stand-in model asks for each PATH (such as /wiki/index.md) and for an address no row admits.
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { createServer } from "node:http";
+import { createServer, request as ask } from "node:http";
 import { chromium } from "playwright-core";
 
-const paths = process.argv.slice(2), { address, services } = JSON.parse(readFileSync("gateway.json", "utf8"));
+const paths = process.argv.slice(2), { address, port, person_header } = JSON.parse(readFileSync("gateway.json", "utf8"));
 const command = [...paths.map(path => `company '${path}'; echo "${path} $?"`),
   "curl -sS -m 20 https://example.com/; echo \"example.com $?\""].join("; ");
+const words = "The check is done.";
 let results; // what the assistant's shell printed
+
+// Its next answer, the command first and then words, as the two protocols stream it.
+const lines = events => events.map(event => `${event.type ? `event: ${event.type}\n` : ""}data: ${JSON.stringify(event)}\n\n`).join("");
+const chat = (done, id) => lines([done ? { role: "assistant", content: words } : { role: "assistant",
+  tool_calls: [{ index: 0, id, type: "function", function: { name: "bash", arguments: JSON.stringify({ command }) } }] }, {}].map((delta, index) =>
+  ({ id: "check", object: "chat.completion.chunk", created: 0, model: "stand-in",
+    choices: [{ index: 0, delta, finish_reason: index === 0 ? null : done ? "stop" : "tool_calls" }] }))) + "data: [DONE]\n\n";
+const messages = (done, id) => lines([
+  { type: "message_start", message: { id: "check", type: "message", role: "assistant", model: "stand-in", content: [], stop_reason: null,
+    stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } } },
+  { type: "content_block_start", index: 0, content_block: done ? { type: "text", text: "" } : { type: "tool_use", id, name: "bash", input: {} } },
+  { type: "content_block_delta", index: 0, delta: done ? { type: "text_delta", text: words } : { type: "input_json_delta", partial_json: JSON.stringify({ command }) } },
+  { type: "content_block_stop", index: 0 },
+  { type: "message_delta", delta: { stop_reason: done ? "end_turn" : "tool_use", stop_sequence: null }, usage: { output_tokens: 1 } },
+  { type: "message_stop" }]);
+const textOf = content => typeof content === "string" ? content : (content ?? []).map(part => part.text ?? textOf(part.content)).join("");
 
 const standIn = createServer(async (request, response) => {
   const chunks = [];
   for await (const chunk of request) chunks.push(chunk);
-  if (!request.url.endsWith("/chat/completions")) return response.end(`stand-in for ${request.method} ${request.url}\n`);
-  const { messages } = JSON.parse(Buffer.concat(chunks).toString()), last = messages.at(-1);
-  if (last.role === "tool") results = typeof last.content === "string" ? last.content : last.content.map(part => part.text ?? "").join("");
-  const delta = last.role === "tool" ? { role: "assistant", content: "The check is done." } : { role: "assistant",
-    tool_calls: [{ index: 0, id: `call_${messages.length}`, type: "function", function: { name: "bash", arguments: JSON.stringify({ command }) } }] };
-  const chunk = (delta, finish_reason) => `data: ${JSON.stringify({ id: "check", object: "chat.completion.chunk", created: 0, model: "stand-in",
-    choices: [{ index: 0, delta, finish_reason }] })}\n\n`;
+  const answer = /\/(chat\/completions|messages)(\?|$)/.exec(request.url)?.[1]; // Anthropic's SDK adds ?beta=true
+  if (!answer) return response.end(`stand-in for ${request.method} ${request.url}\n`);
+  const said = JSON.parse(Buffer.concat(chunks).toString()).messages, last = said.at(-1);
+  const done = last.role === "tool" || Array.isArray(last.content) && last.content.some(part => part.type === "tool_result");
+  if (done) results = textOf(last.content);
   response.writeHead(200, { "content-type": "text/event-stream" })
-    .end(`${chunk(delta, null)}${chunk({}, last.role === "tool" ? "stop" : "tool_calls")}data: [DONE]\n\n`);
+    .end((answer === "messages" ? messages : chat)(done, `call_${said.length}`));
 });
 await new Promise(done => standIn.listen(0, "127.0.0.1", done));
 const gateway = spawn("python3", ["gateway.py", "gateway.json", "--stand-in", `http://127.0.0.1:${standIn.address().port}`],
@@ -850,6 +1024,19 @@ try {
   browser = await chromium.launch({ channel: "chrome" }).catch(() => chromium.launch());
   const page = await browser.newPage({ viewport: { width: 1280, height: 830 } }), asked = new Set();
   page.context().on("request", request => /^(https?|wss?):/.test(request.url()) && asked.add(new URL(request.url()).origin));
+  // The address others use is answered by the gateway here, as its front would ask it, and never reached.
+  if (new URL(address).protocol === "https:") {
+    await page.context().route(`${address}/**`, async route => {
+      const request = route.request(), { host, pathname, search } = new URL(request.url());
+      const headers = { ...await request.allHeaders(), host, ...person_header && { [person_header]: "check@example.com" } };
+      for (const name of Object.keys(headers)) if (name.startsWith(":")) delete headers[name];
+      const answer = await new Promise((done, failed) => ask({ host: "127.0.0.1", port, method: request.method(), path: pathname + search,
+        headers }, done).on("error", failed).end(request.postDataBuffer() ?? undefined));
+      const chunks = [];
+      for await (const chunk of answer) chunks.push(chunk);
+      await route.fulfill({ status: answer.statusCode, headers: answer.headers, body: Buffer.concat(chunks) });
+    });
+  }
   await page.goto(`${address}/?new`);
   await page.waitForFunction(() => !/^Starting/.test(document.querySelector("#status").textContent), null, { timeout: 180_000 });
   console.log(`the page: ${await page.locator("#status").textContent()}`);
