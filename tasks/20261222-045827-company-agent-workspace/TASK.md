@@ -48,3 +48,8 @@ Firefox, the test's own recipe included. Open: the persona and its hostile-repos
 agent, a phone, a real GPU, 10 of 10, the landing on cher-apps (its X programs are never resized to their
 window on main). Rough for someone who is no programmer: X programs' title bars say "Xsdl", and Pi GPUI shows
 a tool's call as JSON.
+
+Codex, on c3d266caf with a scripted Pi (CPU path, Chromium and Firefox, a local server, not offline): the
+browser closed and opened again on the same profile, the named save restored: the newest conversation, a
+right continuation, the staged Git file, and no request to the blocked model during the restore. A message
+typed but not sent is not in the save.
