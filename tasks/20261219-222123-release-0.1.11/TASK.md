@@ -470,3 +470,8 @@ its test passed once in each browser. Round 22 runs on without it; it is merged 
 lets release. Whats the timeline?" Round 22's GPU stage has one failure, desktop-airtime in Firefox: one immediate look at the
 focus after the click that took the pointer. A bounded wait is on fix/front-page-apps, being run ten times in each browser.
 Then the round again with both, the candidate, and the owner's publishing.
+
+20:32: the owner: "Ok. I want you as the main agent to focus on the release. You have full authority to tag and push. I got a new
+yubikey registered on this PC that should work for npm so the extra hassle shouldn't be necessary. I updated the token in
+~/.cloudflare." So the main agent does the release's steps for 0.1.11 once a round has passed: tag, push, GitHub release, site;
+npm with the owner's touch of the key.
