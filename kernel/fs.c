@@ -402,14 +402,6 @@ static int fits(size_t growth) {
       growth <= dolly_kernel_memory_maximum - reserve_bytes - used;
 }
 
-static void *reallocate_leaving_reserve(void *bytes, size_t size) {
-  void *reserve = malloc(reserve_bytes);
-  if (reserve == NULL) return NULL;
-  void *resized = realloc(bytes, size);
-  free(reserve);
-  return resized;
-}
-
 static int reserve(node *file, size_t wanted) {
   /* A growth of many blocks that cannot fit is refused before it takes any: allocating until
    * memory ran out left kernel memory at its maximum, which never shrinks, and Chrome then
@@ -426,7 +418,8 @@ static int reserve(node *file, size_t wanted) {
     const size_t start = (file->file.count - 1) * (size_t)BLOCK;
     size_t grown = wanted - start > 2 * file->file.last ? wanted - start : 2 * file->file.last;
     if (grown > BLOCK) grown = BLOCK;
-    void *block = reallocate_leaving_reserve(file->file.blocks[file->file.count - 1], grown);
+    if (!fits(grown - file->file.last)) return 0;
+    void *block = realloc(file->file.blocks[file->file.count - 1], grown);
     if (block == NULL) return 0;
     file->file.blocks[file->file.count - 1] = block;
     file_bytes += grown - file->file.last;
