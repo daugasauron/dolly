@@ -71,9 +71,11 @@ export async function openWorkspace(browserName, example, model, { viewport = { 
       for (let at = 0; at < data.length; at += 4) near += [0x7e, 0x71, 0x3b].every((value, part) => Math.abs(data[at + part] - value) < 24);
       return near;
     }, (await page.screenshot()).toString("base64"));
+    // A program opened beside the conversation leaves it the left half.
+    let beside = false;
     const type = async (message, delay = 5) => {
       const stage = await page.locator("canvas").first().boundingBox();
-      await page.mouse.click(stage.x + stage.width * 0.6, stage.y + stage.height - 80);
+      await page.mouse.click(stage.x + stage.width * (beside ? 0.25 : 0.6), stage.y + stage.height - 80);
       await page.keyboard.type(message, { delay });
       await page.keyboard.press("Enter");
     };
@@ -90,6 +92,7 @@ export async function openWorkspace(browserName, example, model, { viewport = { 
         await until("the save never ended", async () => /Saved at/.test(await status.textContent()), 180);
         await page.close({ runBeforeUnload: false });
         page = await newPage();
+        beside = false;
         status = page.locator("#status");
         await page.goto(`${origin}/`);
         await until("the save never opened", async () => /Opened what you saved/.test(await status.textContent()), 180);
@@ -100,6 +103,7 @@ export async function openWorkspace(browserName, example, model, { viewport = { 
         const turns = model.turns.length, { calls } = model.scripts.find(({ says }) => message.includes(says));
         await type(message, delay);
         await until(`no answer to "${message}"`, () => model.turns.length >= turns + calls.length + 1, 300);
+        beside ||= calls.some(([tool]) => tool === "open_program");
         return model.turns.at(-1).results;
       } };
   } catch (error) {
