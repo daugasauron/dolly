@@ -86,7 +86,8 @@ export async function devtoolsRecorder() {
   socket.addEventListener("message", ({ data }) => {
     const { method, params } = JSON.parse(data);
     if (method === "Target.attachedToTarget") { send("Network.enable", {}, params.sessionId); attach(params.sessionId); }
-    if (method === "Network.requestWillBeSent") requests.push(`${params.request.method} ${params.request.url}`);
+    // The browser's own windows (chrome://omnibox-popup) are no page's.
+    if (method === "Network.requestWillBeSent" && !/^chrome:/.test(params.documentURL)) requests.push(`${params.request.method} ${params.request.url}`);
   });
   await new Promise(resolve => socket.addEventListener("open", resolve, { once: true }));
   attach();

@@ -104,10 +104,9 @@ await browserTest("process", { image: "system", server: { fixtures, handle }, ti
   // Lifecycle, descriptors, locks, signals and exec (test/cases/process.json),
   // which compiles the programs below too.
   await runSteps(submit, processCases);
-  // The page's Workers while the shell waits for a line: the runtime's, one per
-  // process, and one per large executable compiled, here the compiler's.
-  await settle();
-  const idleWorkers = page.workers().length;
+  // The page's Workers before the trees start: the shell's, and others that go in their own time, as
+  // the compiler's module does five seconds after its last use (page/process-supervisor.mjs).
+  const workersBefore = new Set(page.workers());
   // A parent that ends without a say leaves its running child and grandchild,
   // as on POSIX: on a trap, on a call through a null pointer, and when Ctrl-C,
   // which they ignore, ends its Worker in a loop that never enters the kernel.
@@ -129,8 +128,9 @@ await browserTest("process", { image: "system", server: { fixtures, handle }, ti
   }
   // Their Workers are gone too. Chrome keeps one that was spinning for two
   // seconds after it is terminated.
-  for (const deadline = Date.now() + 5000; page.workers().length !== idleWorkers; await settle()) {
-    assert.ok(Date.now() < deadline, `${page.workers().length - idleWorkers} Workers of the trees are left`);
+  const treeWorkers = () => page.workers().filter(worker => !workersBefore.has(worker)).length;
+  for (const deadline = Date.now() + 5000; treeWorkers(); await settle()) {
+    assert.ok(Date.now() < deadline, `${treeWorkers()} Workers of the trees are left`);
   }
   await run(`timeout 15 ${scratch}/lifecycle`);
   await fetchFixture("input.tgz");

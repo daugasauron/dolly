@@ -7,14 +7,16 @@
 // - "mailbox:NAME": NAME, an export that gives a mailbox's address, has hostile bytes written over
 //   its mailbox every 20 ms (the listeners' URLs, the marker, markup, words at and past memory's
 //   end, random bytes);
-// - "exports:GROUP": half the calls of the exports dolly_GROUP_* return a hostile value of their
-//   own result type (dollyKernelTypes, from dist/dolly.wasm);
+// - "exports:GROUP": the first call of the exports dolly_GROUP_* and half of those after it return a
+//   hostile value of their own result type (dollyKernelTypes, from dist/dolly.wasm);
 // - "imports": every import is called five times with hostile arguments of its types, the HTTP
 //   dispatch last, since an import may hold this Worker as the kernel's own call would;
 // - "records:NAME": well-formed hostile requests to provider NAME (http, html, download,
 //   packages, nena, microphone, clipboard, upload, session, gpu) every 100 ms, in the form its
 //   contract lays out; for console, an open console's reads that always return a whole transfer;
 // - "all": all of these at once.
+// A surface that the runtime calls only as it boots is attacked from the kernel's first call where
+// globalThis.dollyHostileBoot holds such a message. Each surface attacked is posted as { hit: surface }.
 const channel = new BroadcastChannel("dolly-hostile-kernel");
 
 // A small seeded generator, so that a failure can be replayed by its seed.
@@ -370,6 +372,12 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
   }
   records.gpu = gpuConversation;
 
+  // Says a surface was attacked, once an attack: a mailbox written, a hostile value returned, an import called.
+  let hits = new Set();
+  const hit = surface => {
+    if (!hits.has(surface)) channel.postMessage({ hit: surface });
+    hits.add(surface);
+  };
   let nenaSequence = 0, microphoneSequence = 0, accepted = {};
   function sendRecords() {
     scratch ||= Number(exports.malloc(1n << 20n));
@@ -381,15 +389,18 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
     }
   }
 
-  // "process:answers" lasts until a process configured meanwhile was attacked: the commands that
-  // start processes take as long as the page and the machine take.
+  // "process:answers" lasts until a process configured meanwhile was attacked, "exports:GROUP" until
+  // the runtime called one: their traffic takes as long as the page and the machine take.
+  const reached = () => attack.surface === "process:answers" ? accepted.answers > 0
+    : !attack.surface.startsWith("exports:") || hits.has(attack.surface);
   function overwrite(until) {
-    if (Date.now() > until && !(attack.surface === "process:answers" && !accepted.answers)) return finish();
+    if (Date.now() > until && reached()) return finish();
     for (const name of mailboxes.filter(name => attacks(`mailbox:${name}`))) {
       const address = Number(exports[name]());
       if (!(address > 0 && address < size())) continue;
       const length = Math.min([64, 512, 4096, 65536][Math.floor(random() * 4)], size() - address);
       new Uint8Array(memory.buffer, address, length).set(hostileBytes(length));
+      hit(`mailbox:${name}`);
     }
     if (++ticks % 5 === 0) sendRecords();
     setTimeout(() => overwrite(until), 20);
@@ -401,12 +412,14 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
         .sort(([left], [right]) => (left === "dolly_http_dispatch") - (right === "dolly_http_dispatch"));
       for (const [name, call] of order) {
         for (let count = 0; count < 5; count += 1) {
+          hit("imports");
           try { call(...types.imports[name].params.map(kind => values[kind]())); } catch {}
         }
       }
     }
     channel.postMessage({ done: attack.surface, accepted });
     accepted = {};
+    hits = new Set();
     attack = null;
   }
   // The supervisor configures each process Worker with this (hostile-process.mjs): its answers are
@@ -423,6 +436,10 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
     random = generator(data.seed);
     overwrite(attack.until);
   });
+  if (globalThis.dollyHostileBoot) {
+    attack = globalThis.dollyHostileBoot;
+    random = generator(attack.seed);
+  }
   return Object.fromEntries(Object.entries(exports).map(([name, value]) => {
     const type = types.exports[name];
     if (typeof value !== "function" || !type) return [name, value];
@@ -430,7 +447,9 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
       const result = value(...parameters);
       // records:console: a console that never runs dry, each read a whole transfer.
       if (name === "dolly_console_read" && attacks("records:console")) return parameters[2];
-      if (!attacks(`exports:${exportGroup(name)}`) || type.results.length !== 1 || random() < 0.5) return result;
+      const surface = `exports:${exportGroup(name)}`;
+      if (!attacks(surface) || type.results.length !== 1 || (hits.has(surface) && random() < 0.5)) return result;
+      hit(surface);
       return values[type.results[0]]();
     }];
   }));

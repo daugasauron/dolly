@@ -72,7 +72,7 @@ const scope = "@daugasauron/dolly";
 // The packages a project of dolly-build's needs, and those they depend on, again at an older
 // VERSION, as scripts/package-npm.mjs OUT VERSION writes them: only package.json names a version.
 async function packOlder(version) {
-  const tarballs = new Map((await readdir(packs)).map(file =>
+  const tarballs = new Map((await readdir(packs)).filter(file => file.endsWith(".tgz")).map(file =>
     [JSON.parse(execFileSync("tar", ["-xzOf", join(packs, file), "package/package.json"], { encoding: "utf8" })), file])
     .map(([manifest, file]) => [manifest.name, { manifest, file }]));
   const needed = new Set([`${scope}-build`, `${scope}-package-git`, `${scope}-package-display`,
