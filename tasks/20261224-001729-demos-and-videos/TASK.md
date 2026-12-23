@@ -41,3 +41,4 @@ of the published v0.1.11 stays.
 24 December, about 01:55: "I had a look this is starting to look serious, I like it. Being able to shape the dinosaur by fingers on the phone and then launch
 it into a world is a very nice idea. Keep pushing stuff like this. I also like the HTML summary page format." So shaping a creature and letting it loose is
 the second main project beside the room of windows, and `work/swarm/overview/first.html` stays the format for showing demos.
+Just after: "I also really liked the engine. The first glances looked very nice." `swarm/engine` is the third main project, with one agent for it alone.
