@@ -252,6 +252,11 @@
       "why": "A file a process writes is executable, and upstream scripts start #!/usr/bin/env: meson runs glib's and numpy's so.",
       "script": "printf '#!/usr/bin/env sh\\necho ENV-SCRIPT\\n' > env-script && test \"$(./env-script)\" = ENV-SCRIPT",
       "status": 0
+    },
+    {
+      "why": "sort's options count for every key that has none of its own, before -k or after it; -n reads a number, not an exponent.",
+      "script": "test \"$(printf 'b|2|x\\na|10|y\\nc|1|z\\n' > rows && sort -t'|' -k2 -nr rows | cut -d'|' -f2 | tr '\\n' ' ')\" = \"10 2 1 \" && test \"$(sort -t'|' -nr -k2 rows | cut -d'|' -f2 | tr '\\n' ' ')\" = \"10 2 1 \" && test \"$(printf '2 b\\n1 b\\n10 a\\n' | sort -r -k2,2 -k1,1n | tr '\\n' ' ')\" = \"1 b 2 b 10 a \" && test \"$(printf '1e3\\n5\\n0x9\\n-1\\n' | sort -n | tr '\\n' ' ')\" = \"-1 0x9 1e3 5 \"",
+      "status": 0
     }
   ]
 }

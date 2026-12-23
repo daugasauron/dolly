@@ -1,0 +1,74 @@
+--- a/sort.c
++++ b/sort.c
+@@ -31,6 +31,7 @@
+ 	MOD_D      = 1 << 4,
+ 	MOD_F      = 1 << 5,
+ 	MOD_I      = 1 << 6,
++	MOD_OWN    = 1 << 7, /* the key has options of its own */
+ };
+ 
+ static TAILQ_HEAD(kdhead, keydef) kdhead = TAILQ_HEAD_INITIALIZER(kdhead);
+@@ -173,6 +174,15 @@
+ 	return r1 - r2;
+ }
+ 
++/* blanks, a minus and digits with a point: no exponent, hexadecimal or inf, which strtod takes */
++static double
++number(char *s)
++{
++	s += strspn(s, " \t");
++	s[(*s == '-') + strspn(s + (*s == '-'), "0123456789.")] = '\0';
++	return strtod(s, NULL);
++}
++
+ static int
+ slinecmp(struct line *a, struct line *b)
+ {
+@@ -190,8 +200,8 @@
+ 		    TAILQ_LAST(&kdhead, kdhead) != TAILQ_FIRST(&kdhead)) {
+ 			res = 0;
+ 		} else if (kd->flags & MOD_N) {
+-			x = strtod(col1.line.data, NULL);
+-			y = strtod(col2.line.data, NULL);
++			x = number(col1.line.data);
++			y = number(col2.line.data);
+ 			res = (x < y) ? -1 : (x > y);
+ 		} else if (kd->flags & (MOD_D | MOD_F | MOD_I)) {
+ 			res = skipmodcmp(&col1.line, &col2.line, kd->flags);
+@@ -244,6 +254,7 @@
+ parse_flags(char **s, int *flags, int bflag)
+ {
+ 	while (isalpha((int)**s)) {
++		*flags |= MOD_OWN;
+ 		switch (*((*s)++)) {
+ 		case 'b':
+ 			*flags |= bflag;
+@@ -329,6 +340,7 @@
+ 	FILE *fp, *ofp = stdout;
+ 	struct linebuf linebuf = EMPTY_LINEBUF;
+ 	size_t i;
++	struct keydef *kd;
+ 	int global_flags = 0, ret = 0;
+ 	char *outfile = NULL;
+ 
+@@ -352,7 +364,7 @@
+ 		global_flags |= MOD_I;
+ 		break;
+ 	case 'k':
+-		addkeydef(EARGF(usage()), global_flags);
++		addkeydef(EARGF(usage()), 0);
+ 		break;
+ 	case 'm':
+ 		/* more or less for free, but for performance-reasons,
+@@ -383,6 +395,11 @@
+ 		usage();
+ 	} ARGEND
+ 
++	/* wherever they stand, the options are those of every key without its own */
++	TAILQ_FOREACH(kd, &kdhead, entry)
++		if (!(kd->flags & MOD_OWN))
++			kd->flags = global_flags;
++
+ 	/* -b shall only apply to custom key definitions */
+ 	if (TAILQ_EMPTY(&kdhead) && global_flags)
+ 		addkeydef("1", global_flags & ~(MOD_STARTB | MOD_ENDB));
