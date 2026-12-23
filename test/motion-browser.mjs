@@ -1,7 +1,9 @@
 // motion@0: a phone's page asks its user before anything listens to the device's orientation; after
 // Allow a program reads the turn from /dev/motion, and nothing listens once it has closed the file or
-// while the page is hidden. After No, on a device without a sensor's page (a desktop) and without the
-// module an open fails, and so does a process's beside the foreground program.
+// while the page is hidden. A program that ends while it asks takes its question with it. After No (also
+// when nena@0 has switched the module off and on), where no sensor answers, on a device no finger
+// touches (a desktop) and without the module an open fails, and so does that of a process beside the
+// foreground program.
 // Chromium's orientation is DevTools' override; in Firefox the events are dispatched by the test.
 // Usage: node test/motion-browser.mjs [chromium|firefox ...]
 import assert from "node:assert/strict";
@@ -22,8 +24,8 @@ function countListeners() {
 }
 
 await browserTest("motion", { image: "system", timeout: 300_000 }, async ({ name, open }) => {
-  async function opened(hosts, context) {
-    const image = await composed(hosts, [], { base: "system" });
+  async function opened(hosts, context, packages = []) {
+    const image = await composed(hosts, packages, { base: "system" });
     const session = await open({ ...image, context, async setup(page) {
       await image.setup(page);
       await page.addInitScript(countListeners);
@@ -51,6 +53,13 @@ await browserTest("motion", { image: "system", timeout: 300_000 }, async ({ name
   assert.equal(await question.count(), 0, "nothing is asked before a program opens the file");
   await run("cat /dev/motion 2>/dev/null & foreground sleep 1");
   assert.equal(await question.count(), 0, "a process beside the foreground program is refused");
+
+  // A question withdrawn with its program gives the focus back.
+  const leaving = submit("foreground sleep 4 < /dev/motion");
+  leaving.catch(() => {});
+  await question.locator("button", { hasText: "Allow" }).focus();
+  assert.equal(await leaving, 0, await text());
+  await page.waitForFunction(() => document.activeElement.id === "keyboard" && !document.querySelector("#motion-question"));
 
   const reading = submit("head -n 2 /dev/motion > /tmp/turns");
   reading.catch(() => {});
@@ -88,7 +97,7 @@ await browserTest("motion", { image: "system", timeout: 300_000 }, async ({ name
   await listening(0);
 
   // No: the reader is at the file's end, and the file does not open again on this page.
-  const refused = await opened(["motion"], phoneContext(name));
+  const refused = await opened(["motion", "nena"], phoneContext(name), ["nena"]);
   const waiting = refused.submit("cat /dev/motion");
   waiting.catch(() => {});
   await refused.question.waitFor();
@@ -101,6 +110,20 @@ await browserTest("motion", { image: "system", timeout: 300_000 }, async ({ name
   assert.equal(await refused.page.evaluate(() => document.activeElement.id), "keyboard");
   await refused.run("cat /dev/motion 2>/dev/null", 1);
   assert.deepEqual([await refused.listeners(), await refused.question.count()], [0, 0]);
+
+  // The No is the page's: the module switched off and on again asks nothing.
+  await refused.run("nena disable motion && nena enable motion");
+  await refused.run("cat /dev/motion 2>/dev/null", 1);
+  assert.deepEqual([await refused.listeners(), await refused.question.count()], [0, 0]);
+
+  // Allowed, and no sensor answers: the reader learns that there is none.
+  const still = await opened(["motion"], phoneContext(name));
+  const hoping = still.submit("cat /dev/motion");
+  hoping.catch(() => {});
+  await answer(still, "Allow");
+  assert.equal(await hoping, 0);
+  await still.run("cat /dev/motion 2>/dev/null", 1);
+  assert.equal(await still.listeners(), 0);
 
   for (const [hosts, context] of [[[], phoneContext(name)], [["motion"], {}]]) {
     const without = await opened(hosts, context);

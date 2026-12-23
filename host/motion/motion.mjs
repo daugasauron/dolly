@@ -15,43 +15,60 @@ export function turn({ alpha, beta, gamma }, rotated) {
   return upright.map(value => Math.round(value * 1000));
 }
 
+// The page's answer, for its life: a module switched off and on (nena@0) asks no second time. A sensor that
+// gives nothing within SENSOR milliseconds of listening is none, and that is a no.
+let consent, sensed = false;
+const SENSOR = 3000;
+
 // The page listens to the device's orientation only while a program has /dev/motion open, the page is
-// seen and its user has said yes, asked once a page when a program first opens the file.
+// seen and its user has said yes, asked when a program first opens the file.
 export function browser({ question, send }) {
   const Orientation = globalThis.DeviceOrientationEvent;
   // A desktop has the event and no sensor: it is not asked, and an open there is ENODEV.
   const device = Orientation !== undefined && navigator.maxTouchPoints > 0;
-  let started = false, wanted = false, consent, asking, last = 0;
+  let started = false, wanted = false, asking, prompting = false, last = 0, waiting;
   function moved(event) {
     if (![event.alpha, event.beta, event.gamma].every(Number.isFinite) || event.timeStamp - last < RATE) return;
     last = event.timeStamp;
+    sensed = true;
+    clearTimeout(waiting);
     send({ type: "motion-turn", turn: turn(event, screen.orientation?.angle ?? 0) });
   }
-  async function answered(allowed) {
-    asking = undefined;
-    // Safari's own prompt, which it shows only inside a click.
-    if (allowed && Orientation.requestPermission) {
-      allowed = await Orientation.requestPermission().catch(() => "denied") === "granted";
-    }
+  function decide(allowed) {
     consent = allowed;
     if (!consent) send({ type: "motion-refused" });
     follow();
   }
+  async function answered(allowed) {
+    asking = undefined;
+    if (allowed && Orientation.requestPermission) {
+      // Safari's own prompt, which it shows only inside a click; the page asks nothing while it is open.
+      prompting = true;
+      allowed = await Orientation.requestPermission().catch(() => "denied") === "granted";
+      prompting = false;
+    }
+    decide(allowed);
+  }
   function follow() {
     window.removeEventListener("deviceorientation", moved);
+    clearTimeout(waiting);
     const wants = started && device && wanted;
-    if (wants && consent && document.visibilityState === "visible") window.addEventListener("deviceorientation", moved);
-    if (wants && consent === undefined) asking ??= question("motion", "A program asks how you hold this device.", answered);
-    else if (!wants && asking?.isConnected) {
-      asking.remove();
+    if (wants && consent && document.visibilityState === "visible") {
+      window.addEventListener("deviceorientation", moved);
+      if (!sensed) waiting = setTimeout(decide, SENSOR, false);
+    }
+    if (wants && consent === undefined && !prompting) {
+      asking ??= question("motion", "A program asks how you hold this device.", answered);
+    } else if (!wants) {
+      asking?.withdraw();
       asking = undefined;
     }
   }
   document.addEventListener("visibilitychange", follow);
   return {
-    configuration: { device },
+    configuration: { device: device && consent !== false },
     messages: { "motion-lease"({ lease }) { wanted = lease !== 0; follow(); } },
-    claimsKey: event => asking?.contains(event.target) ?? false,
+    claimsKey: event => asking?.holds(event) ?? false,
     start() { started = true; },
     dispose() {
       started = false;
