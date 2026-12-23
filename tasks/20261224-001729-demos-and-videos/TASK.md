@@ -47,3 +47,11 @@ Just after: "I also really liked the engine. The first glances looked very nice.
 unlock more stuff. This work should not implement/fix those tasks, it should just explore these kind of demos. Why do you need to have "main projects"? Theres
 10 different agents I think they should work on 10 different things." So: no main projects; ten agents on ten things (`work/swarm/BRIEF.md`); the mends begun
 (`swarm/fast-*`, `gpu-phone-textures`, `without-x`) stop and serve as evidence; findings are gathered in `work/swarm/needs/` and each becomes a task here.
+
+## Five auditors beside the ten (02:10)
+
+The owner, 24 December, 02:09: "Add 5 additional agents whose only job is to search through the current codebase, the existing dollyfiles (how programs
+were ported) and their only job is to find problems/inconsistencies. The job here is only to create tasks on reconciling/improving the system. The core is
+the important part as always." Five read and write tasks, and mend nothing: the kernel, processes and libc; the page, host modules and boundary; the
+commands, Slop and the build engine; how programs were ported; the display stack, tests and documents. Brief: `work/swarm/AUDIT.md`; each finding is
+checked before it becomes a task (tag `audit`).
