@@ -325,7 +325,7 @@ stranger's key along. So:
 
 | Service | `to` | Key | `allow`, to start from |
 | --- | --- | --- | --- |
-| GitHub API | `https://api.github.com/`; Enterprise Server: `https://HOST/api/v3/` | `"bearer": "$GITHUB_TOKEN"`: a fine-grained token for the chosen repositories | `GET repos/ORG/.+`, `POST repos/ORG/[\\w.-]+/pulls`; a list's further pages, which GitHub names by the repository's number: `GET repositories/\\d+/.+` |
+| GitHub API | `https://api.github.com/`; Enterprise Server: `https://HOST/api/v3/` | `"bearer": "$GITHUB_TOKEN"`: a fine-grained token for the chosen repositories | `GET repos/ORG/.+`, `POST repos/ORG/[\\w.-]+/pulls`; for a list's further pages, which GitHub names by the repository's number (`id` in the answer to `GET repos/ORG/NAME`), a row for each repository: `GET repositories/42/.+` |
 | Git on GitHub | `https://github.com/`; Enterprise Server: `https://HOST/` | `"basic": ["x-access-token", "$GITHUB_TOKEN"]` | `GET ORG/[\\w.-]+/info/refs`, `POST ORG/[\\w.-]+/git-upload-pack` (this is reading); to push also `POST ORG/[\\w.-]+/git-receive-pack` |
 | GitLab API | `https://HOST/api/v4/` | `"bearer": "$GITLAB_TOKEN"`: a project access token | `GET projects/42/.+`, `POST projects/42/merge_requests` |
 | Git on GitLab | `https://HOST/` | `"basic": ["oauth2", "$GITLAB_TOKEN"]` | as Git on GitHub, with the group's path |
