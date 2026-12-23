@@ -230,6 +230,8 @@ await runImage(async (config, host) => {
       sources.clear();
       host.kernel.setBuildInputs([]);
       if (status !== 0) return { status };
+      // A step may leave a program running: it is not to write while the image is read.
+      supervisor.dispose();
       // Kernel memory never shrinks: its size now is the build's high-water mark.
       stage(`capturing userspace image (kernel memory ${Math.round(memory.buffer.byteLength / 2 ** 20)} MiB)...`);
       const total = Number(kernel.dolly_snapshot_capture_begin());
