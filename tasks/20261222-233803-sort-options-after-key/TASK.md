@@ -11,3 +11,23 @@
 - Fix: give such keys the options after all of them are read, a few lines. `sort` is in the base, so this rebuilds every
   image: it goes with the next core batch.
 - Done when a test in a real browser gives the same order for both spellings, and a key with its own options keeps them.
+
+## The commands an assistant types, against GNU's (agent 09, 23 December)
+
+325 forms of grep, sort, sed, cut, tail, head, wc, od, find and xargs, run natively with GNU's in the POSIX locale. Mended on `swarm/core-batch`, one
+commit a command, each with a step in `test/cases/shell.json` that fails without it:
+
+- sort: options after `-k`; a key with options of its own takes none of the global ones; `-n` reads no exponent.
+- grep: `-c` names the file; `-n` no longer replaces `-c`, `-l` or `-q`; standard input's name.
+- tail: a file's name came after its lines when the output was no terminal. head: `-c`.
+- sed: `s///i` did nothing; tab and return in a replacement; a one-line `a`, `i` or `c` kept the blank before its text.
+- od: `0a` was written `a`, so `od -An -tx1 | tr -d ' \n'` gave a wrong hash; `-c`; words of two bytes by default; the sign of `-t d`.
+- find: `-iname`, `-xdev`, `-exec` without `{}`. xargs `-I`: a line's leading blanks.
+
+Left as they are:
+
+- An error today, so an assistant sees it: options after the operands (`sort p -r`); grep `-o -r -A -B -C -m`; sort `-s -V -h -z`, long options; head
+  `-n -N`, `-q`; tail `+N`, `-q`; sed `1~5`, `1,+2`, `/re/I`, `-s`; find `-printf -regex -mmin -ls -execdir -links`; xargs `-d -a -i`.
+  toybox's grep and sed have most of theirs.
+- **Silent, still wrong:** sed takes `\t` in a pattern as `t`, `\U&` as `U`, and `0,/re/`; it adds the last line's missing newline. `sort -m` of unsorted
+  files, where POSIX promises nothing.
