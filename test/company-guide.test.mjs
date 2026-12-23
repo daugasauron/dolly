@@ -117,6 +117,12 @@ test("the recipe declares what the guide says", async () => {
   execFileSync("node", ["--check", join(project, "public/main.mjs")]);
 });
 
+test("an upgrade takes the page's own files alone", async () => {
+  const [, files] = /with `(gateway\.py [^`]*)` after the company's name/.exec((await readFile(guide, "utf8")).replace(/\s+/g, " "));
+  const taken = execFileSync("node", ["-e", extract, guide, "bolt-desk", "Bolt & Co", ...files.split(" ")], { cwd: project, encoding: "utf8" });
+  assert.deepEqual(taken.trim().split("\n").sort(), files.split(" ").sort());
+});
+
 test("check.mjs refuses a recipe with a row past the gateway", async () => {
   const other = join(project, "Dollyfile-other"), row = "HTTP POST https://api.openai.com/v1/responses authorization";
   await symlink(new URL("../node_modules", import.meta.url).pathname, join(project, "node_modules"));

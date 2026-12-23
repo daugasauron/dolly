@@ -410,7 +410,7 @@ the skill where the assistant went wrong, not the answer.
 *"We have a small web page with an AI assistant to put in front of WHO. It needs an
 address of its own with a certificate, our usual sign-in in front of every page of
 it, and the name of the header in which the sign-in names the person. Behind it runs
-one Python file, gateway.py, about 330 lines, which holds the keys: please review
+one Python file, gateway.py, about 390 lines, which holds the keys: please review
 it. Nothing but the sign-in may reach its port."* Everyone else opens a link, signs
 in as usual, and is told the points of step 9.
 
