@@ -33,6 +33,7 @@ const service = createServer((incoming, response) => {
     if (incoming.url === "/wiki/away") return response.writeHead(302, { location: `http://127.0.0.1:${service.address().port}/taken` }).end();
     if (incoming.url === "/wiki/broken") return response.writeHead(200, { "content-length": "100" }).write("half", () => response.destroy());
     if (incoming.url === "/wiki/cut") return response.writeHead(200).write("half", () => response.destroy());
+    if (incoming.url === "/wiki/list") return response.writeHead(200, { link: `<http://127.0.0.1:${service.address().port}/wiki/list?page=2>; rel="next", <https://elsewhere.example/>; rel="help"` }).end();
     if (incoming.url === "/wiki/none") return response.writeHead(204).end();
     if (refusal) return response.writeHead(refusal[0]).end(refusal[1]);
     if (secondHalf) return claude(response);
@@ -153,6 +154,8 @@ test("the gateway passes on what is listed, with the service's key", async () =>
     assert.equal((await ask("GET", path)).status, 200, path);
     assert.equal(asked.at(-1).url, path);
   }
+  const { link } = (await ask("GET", "/wiki/list")).headers;
+  assert.match(link, /^<http:\/\/localhost:\d+\/wiki\/list\?page=2>; rel="next", <https:\/\/elsewhere\.example\/>; rel="help"$/, "the next page is asked through the gateway");
   assert.equal((await ask("GET", "/wiki/away")).status, 302);
   assert.equal(asked.at(-1).url, "/wiki/away", "the redirect was not followed");
 });
