@@ -37,7 +37,16 @@ The second rule. A turn is dispatches, a copy of 2 KiB, a map and a read, no pic
 | 128 dispatches: a turn | 3.23 to 3.27 ms | 2.67 to 2.70 ms | 0.92 to 1.21 ms |
 | 128 dispatches: one answer every | the same as a turn, about 3.2 ms | 3.09 to 3.17 ms | 0.56 to 0.73 ms |
 
-A bare page with three under way gets answers about five times as often. Firefox is queued. Native was not measured.
+A bare page with three under way gets answers about five times as often. Native was not measured.
+
+The same in Firefox (two rounds whole and part of a third, then stopped to free the card; three medians for Dolly at 1 dispatch and bare, two bare at 128):
+
+| | Dolly | bare, one at a time | bare, three under way |
+| --- | --- | --- | --- |
+| 1 dispatch: a turn | 3.26 to 3.58 ms | 100.08 ms | 0.18, 0.26 and 99.82 ms |
+| 128 dispatches: a turn | 3.34 to 4.06 ms | 100.08 ms | 4.32 and 100.06 ms |
+
+Here Dolly is thirty times faster than the plain page, by its own doing: Firefox settles `mapAsync` when its queue next submits or on a 100 ms timer, and `settled` (worker.mjs, line 171) submits nothing at 2 ms and every 3 ms after. That the turn is 3.3 ms and not less fits the first of those nudges at 2 ms and the next at 5; an earlier first one was not tried.
 
 Again: `work/swarm/scratch-08/need/turn.sh` and `paced.sh`; the hall's lines are what `hall -v` prints.
 
@@ -57,6 +66,7 @@ The wait is there for a reason: Firefox's canvas doesn't pace a program by itsel
 **Ways to do it**
 1. Only a batch that draws to the surface waits for the oldest picture. Batches that compute or read pass. Page side only, no contract, no image rebuilt; pictures stay bounded by three. Small, and the first thing to try.
 2. A map is asked for in one batch, answered at once, and awaited by the buffer's first READ, so two or three turns overlap. Page side only, but a program would learn of a failed map later than now.
-3. A second mailbox for a process, so one thread draws while another computes. A change of the contract.
+3. In Firefox, the first empty submit sooner than 2 ms. One number in one line; what the extra submits cost has to be measured.
+4. A second mailbox for a process, so one thread draws while another computes. A change of the contract.
 
 **How to know it's done.** In `paced.c` a turn without a picture takes as long beside pictures as without any, within a fifth; and the hall makes at least 9000 of its 9600 steps a second with a picture in every batch.
