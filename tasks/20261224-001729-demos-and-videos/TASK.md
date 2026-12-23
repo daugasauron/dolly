@@ -37,3 +37,7 @@ with 10 agents in parallel like this until tomorrow 5pm. They should NEVER WAIT.
 ideas. I like these ones, I think the "windows in space" concept can be pushed a lot further, I really like the initial screenshots." So `swarm/wm-3d` is
 the main project and keeps its look; the agents work until 25 December, 17:00. The old local release copies were allowed to go and are gone; the archive
 of the published v0.1.11 stays.
+
+24 December, about 01:55: "I had a look this is starting to look serious, I like it. Being able to shape the dinosaur by fingers on the phone and then launch
+it into a world is a very nice idea. Keep pushing stuff like this. I also like the HTML summary page format." So shaping a creature and letting it loose is
+the second main project beside the room of windows, and `work/swarm/overview/first.html` stays the format for showing demos.
