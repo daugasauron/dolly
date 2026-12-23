@@ -17,7 +17,9 @@
 - Fix on `swarm/landing-console` (5171b2746, read by the coordinator): a window gets the keyboard with its first line. Its test holds the
   bar back and fails on the old images in both browsers. The old test's check is corrected apart (df03d8487). Nine images, about 3.4
   minutes: cher-build, cher-phone, cher-session, cher, cher-cpu, terminal, workspace-session, workspace, landing. Its runs are going.
-- Open: a program that opens a window and never writes a line about it would no longer get the keyboard; being checked.
+- No program opens a window without a line about it; a window whose size came with its opening now counts too (86ef75c73).
+- Passed on 36fb2c839 (agent 01): the first-key test and `landing-gpu` 10 of 10 in each browser; cher, cher-touch, cher-gpu, the terminal,
+  the workspace, its session and the landing once in each. In both 0.1.12 branches. Left: a final run that passes whole.
 - The stages before it (seed, images, compiler, lint, suites) passed on this commit, and so did the repeats of the memory fix: 30 of 30
   beside a load, 20 of 20 in Chromium beside hostile-kernel and image (npm did not run there: that tree lacked playwright-core).
 - Done when the cause is known and mended, the test passes ten times in both browsers, and the final run passes whole.
