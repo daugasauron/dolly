@@ -27,6 +27,7 @@ flowchart LR
 | [display](../host/display/module.json) | The terminal and programs' frames | none |
 | [input](../host/input/module.json) | Keys, text, paste, pointer, wheel | none |
 | [touch](../host/touch/module.json) | Fingers on a touchscreen | none |
+| [motion](../host/motion/module.json) | How a phone is held, as `/dev/motion` | none |
 | [clipboard](../host/clipboard/module.json) | Copy and paste for programs | none |
 | [aretha](../host/aretha/module.json) | Windows as files, shown by a window manager | none, nor a mailbox: its windows are kernel state |
 | [http](../host/http/module.json) | HTTP(S) under the page's policy | `dolly_http_dispatch` |

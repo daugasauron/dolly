@@ -18,7 +18,7 @@ the Workers post to the page. Every value in them is the attacker's.
 flowchart TB
   G["Kernel + processes<br/>assume compromised"]
   G --> IMP["imports: runtime, http, download,<br/>html, gpu, audio, microphone, nena"]
-  G --> MB["mailboxes: display, input, touch,<br/>clipboard, upload, snapshot, packages"]
+  G --> MB["mailboxes: display, input, touch, motion,<br/>clipboard, upload, snapshot, packages"]
   G --> PW["in the process's own Worker: dso, stack"]
   IMP --> POL["the page's HTTP policy"] --> F(("fetch"))
   MB -- "packages: another directory, with http@0" --> POL
@@ -48,6 +48,7 @@ to this table.
 | `display@0` | mailbox | Publish checked RGBA frames and a cursor; read the surface size and colours; the selection reaches the clipboard on the user's Ctrl+Shift+C. The page compiles the terminal from the `display` package of its own image directory, checked as an image is; no byte of Wasm memory names or holds it |
 | `input@0` | mailbox | Receive bounded records of keys, text, paste, pointer, wheel, focus; pointer lock only after a press on the canvas; the browser's Back as the key BrowserBack, through one history entry a press adds while a program holds the lease |
 | `touch@0` | mailbox | Fingers on the canvas, 10 at once, while a program holds the lease; up to 12 labelled buttons |
+| `motion@0` | mailbox | How the device is held: a turn in thousandths, at most 60 a second, while a program has `/dev/motion` open and the page is seen; after the browser's own prompt where it has one (Safari; Chrome on Android asks nobody). No acceleration, rate or compass heading |
 | `clipboard@0` | mailbox | Write 256 KiB of text to the clipboard, only while the page has the focus and the user's activation; read nothing |
 | `aretha@0` | none | Nothing of the page's: windows as files in kernel memory, no import, no page code, no mailbox; a manager shows them through `display@0` and `gpu@0` |
 | `gpu@0` | `dolly_gpu_dispatch` | Bounded WebGPU packets: 56 scopes (one for each process), one canvas, bytes counted and bounded by the device; at most 128 MiB of all scopes' writes together waiting to run in the browser; each scope's requests run one after another and the scopes' beside each other, so up to 56 batches wait at once, each scope with at most 64 submissions and three frames queued, all together with 512 submissions; a batch's validation errors reach its own scope alone; no frame presented while the page does not display the canvas (Intersection and Resize observers, `checkVisibility`); nothing without an adapter. IMPORT: a scope holds a buffer of another live scope of this page's device by its handle (scope << 32 \| buffer), buffers only, at most 64 a scope (else EBADF, EINVAL, ENOSPC); a shared buffer's bytes stay counted until its last holder releases it or ends |
