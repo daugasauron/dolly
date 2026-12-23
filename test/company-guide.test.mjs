@@ -174,7 +174,9 @@ test("a browser asks for the page's files each time, and keeps those named by th
   assert.equal(page.headers["cache-control"], "no-cache");
   assert.match((await ask("GET", `/${pack}`)).headers["cache-control"], /^max-age=\d{8}, immutable$/);
   assert.equal((await ask("GET", `/image/dist/packs/${"0b".repeat(32)}.snapshot.gz`)).headers["cache-control"], "no-store");
-  assert.equal((await ask("GET", "/me")).headers["cache-control"], "no-store");
+  const me = await ask("GET", "/me"), cookie = me.headers["set-cookie"][0].split(";")[0];
+  assert.deepEqual([me.headers["cache-control"], me.headers["clear-site-data"]], ["no-store", '"cache"']);
+  assert.equal((await ask("GET", "/me", { cookie: `sign-on=1; ${cookie}` })).headers["clear-site-data"], undefined, "once");
   assert.equal((await ask("GET", "/", dated)).status, 304);
   // The site of last month put back in its place.
   await utimes(join(site, "index.html"), new Date("2026-01-02"), new Date("2026-01-02"));

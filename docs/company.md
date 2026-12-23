@@ -1140,6 +1140,11 @@ class Gateway(SimpleHTTPRequestHandler):
     def end_headers(self):
         if self.keeping:
             self.send_header("Cache-Control", self.keeping)
+        if self.path == "/me" and "asks=1" not in self.headers.get("Cookie", ""):
+            # Before this gateway said so, a browser kept the site's files for days unasked. The page asks /me each
+            # time it starts: the browser drops those files, once. Its saves are not in that cache.
+            self.send_header("Clear-Site-Data", '"cache"')
+            self.send_header("Set-Cookie", "asks=1; Path=/me; Max-Age=31536000; HttpOnly; SameSite=Lax")
         # Shared memory needs the first two. A service's answer is data: opened as a page it may run nothing.
         policy = "sandbox; default-src 'none'" if self.for_service() else POLICY
         for name, text in (("Cross-Origin-Opener-Policy", "same-origin"), ("Cross-Origin-Embedder-Policy", "require-corp"),
