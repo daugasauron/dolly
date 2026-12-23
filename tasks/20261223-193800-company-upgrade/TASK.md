@@ -27,6 +27,9 @@
   the old address, so a page runs one version or fails plainly. The page says that files are there once the sandbox has reported them, and
   keeps the offer until then. New saves get a key of their own, so going back opens the old one. Then "Upgrading", true to the runs. What
   people wrote in their own sites must go on working. An old tab finds no new programs after an upgrade; it has to say so.
+- 46ed9a032 also failed four of the company sites' tests: the gateway's new cookie, which the test's sign-on does not expect. A real one
+  reads its own cookie; but one that drops cookies would make the gateway clear the cache at every start. Asked for instead: the new page asks
+  another address than the old one, and only the old address clears.
 - For a later version: a list of every older save, `older-saves.md` in this folder on `swarm/company-upgrade`.
 - If a run shows work lost, or a workspace that does not start, 0.1.12 waits.
 - Done when the upgrade, the way back and the open tab have run in both browsers, and `docs/company.md` says what a company has to do.
