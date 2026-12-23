@@ -15,7 +15,10 @@
 - 15:39, that cause is open again: with the note held back 3 seconds the unchanged test passed once in each browser. The visible note does
   give the same error, but how it came to be visible in the failed run is not shown. Tried next: 1, 3 and 5 seconds late, with and without
   the fix. The fix is not committed before the late note brings the failure about.
-- Signals, 15:39: 172 runs without a failure, 72 of them beside the same three tests as in the failed run.
+- Touch, shown by a run: with the note 1 second late the unchanged test fails in Firefox with the release run's error; the note came 1 second
+  before the swipe and the finger landed on its link. At 3 and 5 seconds the swipe is over before the note comes, so it passes. In Chromium
+  the finger lands beside the link. A fault of the test. The fix (wait for the note, then hide it) is being run with the same delays.
+- Signals: 232 runs without a failure, 132 of them beside the same three tests as in the failed run.
 - Signals, earlier: no failure in 64 rounds (idle, beside 16 busy processes, after the test's earlier steps). No slot is lost (53 free before and after)
   and 80 children take at most 0.68 s, so neither a leak nor the 5 s limit explains it. Next: beside the same tests as in the failed run,
   with the program's message kept.
