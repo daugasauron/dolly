@@ -42,3 +42,8 @@ of the published v0.1.11 stays.
 it into a world is a very nice idea. Keep pushing stuff like this. I also like the HTML summary page format." So shaping a creature and letting it loose is
 the second main project beside the room of windows, and `work/swarm/overview/first.html` stays the format for showing demos.
 Just after: "I also really liked the engine. The first glances looked very nice." `swarm/engine` is the third main project, with one agent for it alone.
+
+24 December, about 01:55: "I also want this swarm work to result in actual improvement tasks (in hte kernel/system/runtime) of what is needed/blocking to
+unlock more stuff. This work should not implement/fix those tasks, it should just explore these kind of demos. Why do you need to have "main projects"? Theres
+10 different agents I think they should work on 10 different things." So: no main projects; ten agents on ten things (`work/swarm/BRIEF.md`); the mends begun
+(`swarm/fast-*`, `gpu-phone-textures`, `without-x`) stop and serve as evidence; findings are gathered in `work/swarm/needs/` and each becomes a task here.
