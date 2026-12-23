@@ -26,11 +26,13 @@ export async function openWorkspace(browserName, example, model, { viewport = { 
       live = `signed-in-${++next}`;
       return response.writeHead(200, { "set-cookie": `sign_on=${live}; HttpOnly; SameSite=Lax; Path=/`, "content-type": "text/html" }).end("Signed in");
     }
-    const signedIn = live !== null && request.headers.cookie === `sign_on=${live}`;
-    asked.push({ url: request.url, signedIn });
+    const signedIn = live !== null && (request.headers.cookie ?? "").split("; ").includes(`sign_on=${live}`);
+    const entry = { url: request.url, signedIn };
+    asked.push(entry);
     if (!signedIn) return response.writeHead(302, { location: "/sign-in" }).end();
     const { cookie, "x-person": _, ...headers } = request.headers;
     request.pipe(httpRequest(`${running.gateway}${request.url}`, { method: request.method, headers: { ...headers, "x-person": person } }, answer => {
+      entry.cleared = answer.headers["clear-site-data"];
       response.writeHead(answer.statusCode, answer.headers);
       answer.pipe(response);
     }).on("error", () => response.destroy()));

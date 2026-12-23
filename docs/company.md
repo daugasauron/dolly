@@ -753,7 +753,7 @@ const offer = name => status.after(" ", Object.assign(document.createElement("a"
 let opening, failed;
 try {
   // The gateway says who this is; commits carry their name, and the page says it where people sign in.
-  const { person, email, signed_in } = await (await read("./me")).json();
+  const { person, email, signed_in } = await (await read("./me?page=2")).json();
   const home = "/home/dolly", files = {
     [`${home}/.company-address`]: location.origin,
     [`${home}/.gitconfig`]: `[user]\n\tname = ${JSON.stringify(person)}\n\temail = ${JSON.stringify(email)}\n` +
@@ -777,7 +777,7 @@ try {
   // Dolly sends the sandbox's requests without cookies, and judges them by the recipe's HTTP rows before
   // they come here. Those for this address get the person's sign-in, which the sandbox never sees.
   const send = globalThis.fetch.bind(globalThis);
-  const signedIn = () => send("./me", { redirect: "error" }).then(answer => answer.ok, () => false);
+  const signedIn = () => send("./me?page=2", { redirect: "error" }).then(answer => answer.ok, () => false);
   globalThis.fetch = async (url, options) => {
     if (new URL(url?.url ?? url, location.href).origin !== location.origin) return send(url, options);
     const answer = await send(url, { ...options, credentials: "same-origin" }).catch(error => error);
@@ -1090,7 +1090,7 @@ class Gateway(SimpleHTTPRequestHandler):
             return None
         if not self.person():
             return self.refuse(401, "sign in first")
-        if self.path != "/me":
+        if self.path.partition("?")[0] != "/me":
             self.keeping = self.may_keep()
             super().do_GET()
             self.keeping = None
@@ -1174,11 +1174,10 @@ class Gateway(SimpleHTTPRequestHandler):
     def end_headers(self):
         if self.keeping:
             self.send_header("Cache-Control", self.keeping)
-        if self.path == "/me" and "asks=1" not in self.headers.get("Cookie", ""):
-            # Before this gateway said so, a browser kept the site's files for days unasked. The page asks /me each
-            # time it starts: the browser drops those files, once. Its saves are not in that cache.
+        if self.path == "/me":
+            # 0.1.11's page asks this at each start, later ones /me?page=2. Its gateway let browsers keep the site's
+            # files for days unasked: they drop them here, and the next visit is the new page. Saves are not in there.
             self.send_header("Clear-Site-Data", '"cache"')
-            self.send_header("Set-Cookie", "asks=1; Path=/me; Max-Age=31536000; HttpOnly; SameSite=Lax")
         # Shared memory needs the first two. A service's answer is data: opened as a page it may run nothing.
         policy = "sandbox; default-src 'none'" if self.for_service() else POLICY
         for name, text in (("Cross-Origin-Opener-Policy", "same-origin"), ("Cross-Origin-Embedder-Policy", "require-corp"),

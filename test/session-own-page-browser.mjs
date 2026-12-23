@@ -65,14 +65,15 @@ await browserTest("session on a page of one's own", { image: "system", timeout: 
   assert.equal(await submit(`grep -qx second /workspace/instructions && test -e /workspace/recovered-${name}/workspace/work`), 0);
   assert.ok((await tab.evaluate(() => indexedDB.databases())).some(({ name }) => name === "dolly-sessions-v0.0.1"));
   assert.equal(await tab.evaluate(() => dolly.recovered), undefined);
-  // A save cut short, whose first files came: none counts.
+  // A save cut short, whose first files came: none counts. (Its bytes read out: Firefox stores a part of a stored
+  // Blob as the whole.)
   await tab.evaluate(async name => {
+    const { loadOtherVersionsSession } = await import("/host/snapshot/session-store.mjs"), save = await loadOtherVersionsSession(name);
+    const bytes = new Blob([await save.bytes.slice(0, save.bytes.size - 1000).arrayBuffer()]);
     const database = await new Promise((done, failed) => Object.assign(indexedDB.open("dolly-sessions-v0.0.1"), { onsuccess: event => done(event.target.result), onerror: failed }));
-    const saves = database.transaction("sessions", "readwrite").objectStore("sessions"), read = saves.get(name);
-    await new Promise((done, failed) => {
-      read.onsuccess = () => saves.put({ ...read.result, name: "cut", bytes: read.result.bytes.slice(0, read.result.bytes.size - 1000) });
-      Object.assign(saves.transaction, { oncomplete: done, onabort: failed });
-    });
+    const saves = database.transaction("sessions", "readwrite");
+    saves.objectStore("sessions").put({ ...save, name: "cut", bytes });
+    await new Promise((done, failed) => Object.assign(saves, { oncomplete: done, onabort: failed }));
     database.close();
   }, name);
   assert.match(await open({ site: "third", recover: "cut" }), /^failed: /);

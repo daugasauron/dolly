@@ -179,9 +179,11 @@ test("a browser asks for the page's files each time, and keeps those named by th
   for (const file of named) assert.match((await ask("GET", `/${file}`)).headers["cache-control"], /^max-age=\d{8}, immutable$/, file);
   for (const file of others) assert.equal((await ask("GET", `/${file}`)).headers["cache-control"], "no-cache", file);
   assert.equal((await ask("GET", `/${"0b".repeat(8)}/main.mjs`)).headers["cache-control"], "no-store");
-  const me = await ask("GET", "/me"), cookie = me.headers["set-cookie"][0].split(";")[0];
-  assert.deepEqual([me.headers["cache-control"], me.headers["clear-site-data"]], ["no-store", '"cache"']);
-  assert.equal((await ask("GET", "/me", { cookie: `sign-on=1; ${cookie}` })).headers["clear-site-data"], undefined, "once");
+  // 0.1.11's page empties the browser's cache; this one never does, whatever a sign-on in front lets through.
+  const me = await ask("GET", "/me"), asks = [...(await read("public/main.mjs")).matchAll(/"\.(\/me\b[^"]*)"/g)].map(([, path]) => path);
+  assert.deepEqual([me.headers["cache-control"], me.headers["clear-site-data"], me.headers["set-cookie"]], ["no-store", '"cache"', undefined]);
+  assert.ok(asks.length);
+  for (const path of asks) assert.deepEqual(await ask("GET", path).then(({ status, text, headers }) => [status, text, headers["clear-site-data"]]), [200, me.text, undefined], path);
   assert.equal((await ask("GET", "/", dated)).status, 304);
   // The site of last month put back in its place.
   await utimes(join(site, "index.html"), new Date("2026-01-02"), new Date("2026-01-02"));

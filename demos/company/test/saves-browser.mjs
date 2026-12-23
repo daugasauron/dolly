@@ -79,6 +79,7 @@ try {
       await at.page.locator("#save").click();
       await at.until("the save never ended", async () => /Saved at/.test(await status()), 180);
       assert.deepEqual((await saves()).map(([name]) => name).length, 1);
+      assert.deepEqual(at.asked.filter(({ cleared }) => cleared), [], "a start emptied the browser's cache");
       console.log(`${example} saves: ${browserName}: passed`);
     } finally {
       await at.close();
