@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // A published version on a site, held to its deployment.sha256:
 //   mirror SITE vX.Y.Z ARCHIVE     copy SITE/vX.Y.Z/ into ARCHIVE, checking every file
-//   verify SITE DEPLOYMENT vX.Y.Z [ARCHIVE]
-//                                  after DEPLOYMENT is deployed: every file of that version (but
-//                                  those of its deployment in ARCHIVE), and every other version's
-//                                  list against the one the site serves
+//   check SITE DEPLOYMENT vX.Y.Z   after DEPLOYMENT is deployed: a few megabytes, never the whole
+//                                  version (18 GB, a download that crashed the PC twice): every
+//                                  version's list against the one the site serves, then a sample
+//                                  of that version's small files by SHA-256, its largest files'
+//                                  sizes by HEAD, the redirects, the 404 and the headers
 //   boot SITE|DEPLOYMENT vX.Y.Z... [chromium|firefox ...]
 //                                  in real browsers: SITE/ leads to the newest of the versions, an
 //                                  unversioned path is 404, and each version boots default from
@@ -12,15 +13,17 @@
 //                                  referenced by; at a host's root, robots.txt names the newest
 //                                  version's paths and keeps crawlers out of each version's bulk;
 //                                  a DEPLOYMENT directory is served as Pages serves it (pages-host.mjs)
+//                                  and read further: each recipe and source of at most 1 MiB
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
-import { get as getHttp } from "node:http";
-import { get as getHttps } from "node:https";
+import { mkdir, mkdtemp, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
+import { get as getHttp, request as requestHttp } from "node:http";
+import { get as getHttps, request as requestHttps } from "node:https";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { refuseExisting } from "./export-cloudflare-pages.mjs";
 import { compareVersions, versionName } from "./release-layout.mjs";
 import { safePath } from "./site-release.mjs";
+import { siteContentSecurityPolicy } from "./serve.mjs";
 import { sha256 } from "./sha256.mjs";
 
 // The bytes the site stores at URL. A file stored compressed arrives as stored
@@ -96,18 +99,79 @@ export async function mirrorVersion(site, name, archive) {
   }
 }
 
-// With ARCHIVE holding NAME as an earlier deployment served it, the files that deployment
-// verified are not fetched again: a showcase's deployment fetches its showcase.
-export async function verifyDeployment(site, deployment, name, archive) {
+// The most a check receives from a site, and which files of a version it asks for.
+export const checkLimit = 16 * 1024 * 1024;
+const smallFile = 128 * 1024, sampledSmall = 40, sampledLarge = 8;
+
+// Whether SITE serves DEPLOYMENT, by a sample of its version NAME: one request at a time, and a body
+// is cut off at the size the deployment's own file has, so what is received stays below LIMIT.
+export async function checkDeployment(site, deployment, name, limit = checkLimit) {
   const names = (await readdir(deployment)).filter(entry => versionName.test(entry)).sort(compareVersions);
   if (!names.includes(name)) throw new Error(`${deployment} holds no ${name}`);
-  const verified = new Set(archive ? (await readFile(resolve(archive, name, "deployment.sha256"), "utf8")).split("\n") : []);
-  for (const version of names) {
-    const base = versionURL(site, version), list = await readFile(resolve(deployment, version, "deployment.sha256"));
-    if (!list.equals(await stored(new URL("deployment.sha256", base)))) throw new Error(`${base} serves another deployment.sha256`);
-    if (version === name) await checkFiles(base, list.toString().split("\n").filter(row => !verified.has(row)).join("\n"));
+  const root = siteRoot(site), base = versionURL(site, name), directory = resolve(deployment, name);
+  let received = 0, requests = 0;
+  async function ask(url, { size = 64 * 1024, method = "GET", encoding = "identity" } = {}) {
+    requests += 1;
+    if (method === "GET" && received + size > limit) throw new Error(`the check would receive more than ${limit} bytes`);
+    const response = await new Promise((resolveResponse, reject) => (url.protocol === "http:" ? requestHttp : requestHttps)(
+      url, { method, headers: { "accept-encoding": encoding } }, resolveResponse).once("error", reject).end());
+    const chunks = [];
+    let length = 0;
+    for await (const chunk of response) {
+      received += chunk.length;
+      if ((length += chunk.length) > size) throw new Error(`${url} serves more than the ${size} bytes it should have`);
+      chunks.push(chunk);
+    }
+    return { status: response.statusCode, headers: response.headers, body: Buffer.concat(chunks) };
   }
-  return names;
+  async function served(url, file) {
+    const expected = await readFile(resolve(deployment, file));
+    const { status, body } = await ask(url, { size: expected.length });
+    if (status !== 200 || !body.equals(expected)) throw new Error(`${url} (HTTP ${status}) differs from the deployment's ${file}`);
+  }
+
+  for (const version of names) await served(new URL("deployment.sha256", versionURL(site, version)), `${version}/deployment.sha256`);
+
+  const newest = names.at(-1);
+  for (const [path, target] of [["", `${newest}/`], ["llms.txt", `${newest}/llms.txt`]]) {
+    const { status, headers } = await ask(new URL(path, root));
+    if (status !== 302 || new URL(headers.location, root).href !== new URL(target, root).href) {
+      throw new Error(`${new URL(path, root)} (HTTP ${status}) does not lead to ${target}`);
+    }
+  }
+  // A host may add rules of its own above the site's (Cloudflare's managed robots.txt).
+  const robots = (await ask(new URL("robots.txt", root), { size: 256 * 1024 })).body.toString();
+  if (!robots.includes((await readFile(resolve(deployment, "robots.txt"), "utf8")).trim())) throw new Error("the site serves another robots.txt");
+  for (const url of [new URL("default/", root), new URL("missing.mjs", base)]) {
+    const { status } = await ask(url, { size: 256 * 1024 });
+    if (status !== 404) throw new Error(`${url} is HTTP ${status}, not 404`);
+  }
+  const { headers } = await ask(base, { method: "HEAD" });
+  for (const [header, value] of [["cross-origin-opener-policy", "same-origin"], ["cross-origin-embedder-policy", "require-corp"],
+    ["content-security-policy", siteContentSecurityPolicy]]) {
+    if (headers[header] !== value) throw new Error(`${base} has ${header}: ${headers[header]}`);
+  }
+
+  const rows = (await readFile(resolve(directory, "deployment.sha256"), "utf8")).trimEnd().split("\n");
+  const files = await Promise.all(rows.map(async row => ({ path: safePath(row.slice(66)), size: (await stat(resolve(directory, row.slice(66)))).size })));
+  const small = files.filter(({ size }) => size > 0 && size <= smallFile);
+  const sampled = new Set(["index.html", "default/index.html", "page/browser.mjs", "deployment.headers"]
+    .map(path => small.find(file => file.path === path)).filter(Boolean));
+  for (let index = 0; index < sampledSmall; index += 1) sampled.add(small[Math.floor(index * small.length / sampledSmall)]);
+  // Pages serves a page at its address without index.html or .html.
+  const address = path => new URL(path.replace(/(^|\/)index\.html$/, "$1").replace(/\.html$/, "").split("/").map(encodeURIComponent).join("/"), base);
+  for (const { path } of sampled) await served(address(path), `${name}/${path}`);
+
+  const encodings = storedEncodings(await readFile(resolve(directory, "deployment.headers"), "utf8"));
+  const large = [...files].sort((a, b) => b.size - a.size).slice(0, sampledLarge);
+  let sizes = 0;
+  for (const { path, size } of large) {
+    const { status, headers } = await ask(address(path), { method: "HEAD", encoding: encodings.get(path) });
+    const length = headers["content-length"];
+    if (status !== 200 || (length !== undefined && Number(length) !== size)) throw new Error(`${address(path)} is HTTP ${status} with ${length} bytes, not ${size}`);
+    sizes += length !== undefined;
+  }
+  return { versions: names, sampled: sampled.size, files: files.length, large: large.length, sizes, requests, received };
 }
 
 // In the page, the files a version's catalog (its dist/dolly-images.json) names by site path.
@@ -144,7 +208,7 @@ async function started(page, name) {
     `${name}: ${await page.locator("#bootstrap-log").textContent()}`);
 }
 
-async function bootVersions(site, names, browsers) {
+async function bootVersions(site, names, browsers, readSources) {
   const { chromium, firefox } = await import("playwright-core");
   const root = siteRoot(site), newest = [...names].sort(compareVersions).at(-1);
   for (const browserName of browsers) {
@@ -192,7 +256,7 @@ async function bootVersions(site, names, browsers) {
         // A reference a recipe writes is a file of its version: each recipe
         // and source of at most 1 MiB the version publishes returns its pinned bytes.
         const sources = await page.evaluate(catalogStaticSources, version.href);
-        assert.deepEqual(await page.evaluate(async ([root, sources]) => {
+        if (readSources) assert.deepEqual(await page.evaluate(async ([root, sources]) => {
           const wrong = [];
           for (const { path, sha256, byteLength } of sources) if (byteLength <= 1048576) {
             const response = await fetch(new URL(path.slice(1), root));
@@ -225,19 +289,20 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const [name, archive] = rest;
     await mirrorVersion(site, name, archive);
     console.log(`dolly: mirrored ${name} into ${resolve(archive)}; every file matches its deployment.sha256`);
-  } else if (command === "verify" && [2, 3].includes(rest.length)) {
-    const [deployment, name, archive] = rest;
-    console.log(`dolly: ${site} serves every file of ${name} and the lists of ${(await verifyDeployment(site, deployment, name, archive)).join(", ")}`);
+  } else if (command === "check" && rest.length === 2) {
+    const { versions, sampled, files, large, sizes, requests, received } = await checkDeployment(site, ...rest);
+    console.log(`dolly: ${site} serves the lists of ${versions.join(", ")}, and of ${rest[1]} ${sampled} of ${files} files byte for byte and its ${large} largest ` +
+      `(${sizes} with their sizes): ${requests} requests, ${(received / 1e6).toFixed(1)} MB`);
   } else if (command === "boot" && rest.some(name => versionName.test(name)) &&
       rest.every(name => versionName.test(name) || ["chromium", "firefox"].includes(name))) {
     const browsers = rest.filter(name => !versionName.test(name));
     const host = /^https?:/.test(site) ? undefined : await (await import("../test/pages-host.mjs")).startPagesHost(site);
     try {
-      await bootVersions(host?.origin ?? site, rest.filter(name => versionName.test(name)), browsers.length ? browsers : ["chromium", "firefox"]);
+      await bootVersions(host?.origin ?? site, rest.filter(name => versionName.test(name)), browsers.length ? browsers : ["chromium", "firefox"], Boolean(host));
     } finally {
       await host?.close();
     }
   } else {
-    throw new Error("usage: published-version.mjs mirror SITE VERSION ARCHIVE | verify SITE DEPLOYMENT VERSION [ARCHIVE] | boot SITE|DEPLOYMENT VERSION... [chromium|firefox ...]");
+    throw new Error("usage: published-version.mjs mirror SITE VERSION ARCHIVE | check SITE DEPLOYMENT VERSION | boot SITE|DEPLOYMENT VERSION... [chromium|firefox ...]");
   }
 }
