@@ -1,13 +1,21 @@
 # A program cannot know how the phone is held
 
 - STATUS: OPEN
-- PRIORITY: 120
+- PRIORITY: 240
 - TAGS: phone,boundary,unlock
 
 ## State
 
-Found by the demo swarm of 24 December 2026; explored, not mended (the owner: "This work should not implement/fix those tasks"). Branches named below
-hold evidence or a first try and are not merged. Lines of code are those of commit edf841846, on the branch `round/0.1.12` and not on main.
+24 December 2026, 02:03: **the owner wants it**: "Yes absolutely I want some kind of host module so the program can tell how the phone is held. This is one
+of the main points of dolly ! modular stuff. Very good idea." So this one finding is built now, on the branch `swarm/motion-0`, and not merged.
+The first form (`motion@0`, the file `/dev/motion`) is written there and was never built; its design is that branch's
+`tasks/20261224-015500-motion/TASK.md`. Settled by Claude, for the owner to overrule:
+
+- The page asks the user itself where the browser asks nobody (Chrome and Firefox on Android), so consent is the same on every phone.
+- 60 lines a second, rounded to thousandths (about a tenth of a degree); the turn alone, no acceleration and no compass.
+
+Left: the page's question, the build, the browser test under "How to know it's done", the room of windows (`swarm/wm-3d`) reading it, a real phone.
+Lines of code are those of commit edf841846, on the branch `round/0.1.12` and not on main.
 
 ## The finding
 
