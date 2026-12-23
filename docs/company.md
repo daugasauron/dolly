@@ -142,8 +142,9 @@ them out with this (`GUIDE` is the path of `guide.md`, `NAME` the project's name
 
 ```sh
 node -e '
-const [guide, name, company] = process.argv.slice(1), fs = require("fs"), path = require("path");
+const [guide, name, company, ...only] = process.argv.slice(1), fs = require("fs"), path = require("path");
 for (const [, file, text] of fs.readFileSync(guide, "utf8").matchAll(/^```\w+ (\S+)\n([^]*?)^```$/gm)) {
+  if (only.length && !only.includes(file)) continue;
   const to = file.replaceAll("acme-workspace", name);
   fs.mkdirSync(path.dirname(to), { recursive: true });
   fs.writeFileSync(to, text.replaceAll("acme-workspace", name).replaceAll("Acme", () => company));
@@ -471,13 +472,33 @@ sign-in the assistant answers, and the log names the person.
 - **Who can change the site sets the rules**: protect its deployment as production.
 - **CI**: `init` wrote `.github/workflows/NAME.yml`, which builds the site. Serve its
   result with the gateway, not on GitHub Pages, which passes no request on.
-- **Updates**: `npm install --save-exact @daugasauron/dolly-build@latest`, `npx
-  dolly-build add NAME`, build, `node check.mjs`, then serve. Work saved with
-  one version of Dolly opens only in that version: after an update the page offers
-  a fresh start with its files, in `/workspace/recovered-NAME`. A saved workspace also keeps the instructions, skills
-  and model it was started with; the `HTTP` rows apply to it at once.
+- **Updates**: see Upgrading, below.
 - **After an incident**: change the keys in `keys.env`, and have people start afresh.
   A save can carry what a hostile file left in it.
+
+### Upgrading
+
+A saved workspace opens only in the version of Dolly that made it. After an upgrade the
+page says so and offers a fresh start with its files, so tell people the day before to
+finish and save. Try the upgrade on a copy of the project first.
+
+1. Commit the project. That commit, whole, is the way back.
+2. Take the new `guide.md`, then the new packages, and the pins of the recipe's rows:
+
+   ```sh
+   npm install --save-exact @daugasauron/dolly-build@latest
+   npx dolly-build add NAME
+   ```
+3. Take the page's own files too, which belong to that version: run step 3's command that
+   takes files out of the guide again, with `gateway.py check.mjs public/main.mjs
+   public/skills/sandbox/SKILL.md` after the company's name. It writes those four alone. Without
+   the new `main.mjs` nobody is offered their saved files.
+4. Build and check as in step 4, then serve the new folder and start the gateway again.
+
+What a person sees then: "The work saved as work-2026-12-23 did not open", and "Take its files into a
+fresh start". One click, and the files are in `/workspace/recovered-work-2026-12-23`; Save keeps them in
+the new version. Programs, settings and the assistant's memory of the conversation start new.
+The old save stays in that browser, and going back to the old version opens it again.
 
 ## 9. Tell the person what it does not do
 
@@ -1036,7 +1057,10 @@ class Gateway(SimpleHTTPRequestHandler):
         if not self.person():
             return self.refuse(401, "sign in first")
         if self.path != "/me":
-            return super().do_GET()
+            self.keeping = self.may_keep()
+            super().do_GET()
+            self.keeping = None
+            return None
         name, email = parseaddr(self.person())
         self.answer(200, {"person": name or email, "email": email, "signed_in": "person_header" in config})
 
@@ -1099,7 +1123,23 @@ class Gateway(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(text)
 
+    keeping = None
+
+    def may_keep(self):
+        """How long a browser may keep a file of the site unasked: one named by its digest for good, any other not
+        at all, so that nobody mixes two versions after an update. Asked, "you have it" is said of the same date
+        alone: a site gone back to is older than what the browser has."""
+        file = self.translate_path(self.path)
+        file = os.path.join(file, "index.html") if os.path.isdir(file) else file
+        if not os.path.isfile(file):
+            return "no-store"
+        if self.headers.get("If-Modified-Since") != self.date_time_string(os.path.getmtime(file)):
+            del self.headers["If-Modified-Since"]
+        return "max-age=31536000, immutable" if re.search(r"/packs/[0-9a-f]{64}\.snapshot\.gz$", file) else "no-cache"
+
     def end_headers(self):
+        if self.keeping:
+            self.send_header("Cache-Control", self.keeping)
         # Shared memory needs the first two. A service's answer is data: opened as a page it may run nothing.
         policy = "sandbox; default-src 'none'" if self.for_service() else POLICY
         for name, text in (("Cross-Origin-Opener-Policy", "same-origin"), ("Cross-Origin-Embedder-Policy", "require-corp"),

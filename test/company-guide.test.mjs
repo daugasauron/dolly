@@ -5,7 +5,7 @@ import { stream } from "@earendil-works/pi-ai/api/anthropic-messages";
 import assert from "node:assert/strict";
 import { execFile, execFileSync, spawn } from "node:child_process";
 import { Agent, createServer, request } from "node:http";
-import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, symlink, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
@@ -158,6 +158,21 @@ test("the gateway passes on what is listed, with the service's key", async () =>
   assert.match(link, /^<http:\/\/localhost:\d+\/wiki\/list\?page=2>; rel="next", <https:\/\/elsewhere\.example\/>; rel="help"$/, "the next page is asked through the gateway");
   assert.equal((await ask("GET", "/wiki/away")).status, 302);
   assert.equal(asked.at(-1).url, "/wiki/away", "the redirect was not followed");
+});
+
+test("a browser asks for the page's files each time, and keeps those named by their digest", async () => {
+  const ask = await gateway(), site = join(project, "bolt-desk"), pack = `image/dist/packs/${"0a".repeat(32)}.snapshot.gz`;
+  await mkdir(join(site, "image/dist/packs"), { recursive: true });
+  await writeFile(join(site, pack), "a pack");
+  const page = await ask("GET", "/"), dated = { "if-modified-since": page.headers["last-modified"] };
+  assert.equal(page.headers["cache-control"], "no-cache");
+  assert.match((await ask("GET", `/${pack}`)).headers["cache-control"], /^max-age=\d{8}, immutable$/);
+  assert.equal((await ask("GET", `/image/dist/packs/${"0b".repeat(32)}.snapshot.gz`)).headers["cache-control"], "no-store");
+  assert.equal((await ask("GET", "/me")).headers["cache-control"], "no-store");
+  assert.equal((await ask("GET", "/", dated)).status, 304);
+  // The site of last month put back in its place.
+  await utimes(join(site, "index.html"), new Date("2026-01-02"), new Date("2026-01-02"));
+  assert.deepEqual(await ask("GET", "/", dated).then(({ status, text }) => [status, text]), [200, "the page"]);
 });
 
 test("the gateway refuses the rest and asks no service", async () => {
