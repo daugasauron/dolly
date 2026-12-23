@@ -18,3 +18,6 @@
   into `swarm/next-0.1.12-office-npm` one conflict, a pin, and 36 images.
 - The check now follows `FROM` for libraries a recipe names itself; not what CMake, Meson or configure finds.
 - Two more without their texts, left for a later batch: `desktop-file-utils` (GLib) and `xkbcomp` (three X libraries; rebuilds the X server).
+- 23 December, noon: `swarm/company-licences` (b8835662c): all seven built with their texts, the check passes, and each program's own test
+  passed once in each browser. In that partial tree 28 of 33 artifact checks pass; the other five need all images up to date, so they are
+  proven only in a full set. `swarm/next-0.1.12-full` (office version, licences, the new shared-mime-info address) is being made for that.
