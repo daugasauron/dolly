@@ -134,7 +134,7 @@ V=$(node -p 'require("@daugasauron/dolly-build/package.json").version')
 npm install --save-exact @daugasauron/dolly-package-ladybird-whitney@$V \
   @daugasauron/dolly-package-gridcraft@$V @daugasauron/dolly-package-wordcraft@$V \
   @daugasauron/dolly-package-evince@$V @daugasauron/dolly-package-xorg-server@$V \
-  @daugasauron/dolly-package-xdotool@$V
+  @daugasauron/dolly-package-xdotool@$V @daugasauron/dolly-package-gpicview@$V
 ```
 
 The files below, from the appendix, replace some of what `init` wrote. Take
@@ -238,6 +238,15 @@ below is the test.
 - **Claude on Vertex AI** takes another request than Anthropic's; the gateway writes it
   for an address that ends in `/publishers/anthropic/models/`. For data that stays in
   the EU: `https://aiplatform.eu.rep.googleapis.com/` and `locations/eu`.
+- **Azure OpenAI by deployment**, where the address must have `api-version` (older resources, and many a
+  company's own gateway before Azure): the whole address is `to`, and `at` ends where it is asked:
+
+  ```json
+  { "at": "/llm/chat/completions", "to": "https://HOST/openai/deployments/NAME/chat/completions?api-version=2024-10-21",
+    "header": ["api-key", "$LLM_KEY"], "allow": ["POST "] }
+  ```
+
+  With it `baseUrl` is `ADDRESS/llm`, and the recipe's row ends in `/llm/chat/completions`.
 - **vLLM** calls tools only with `--enable-auto-tool-choice --tool-call-parser
   NAME`, and the assistant can do nothing without tools. **Ollama** needs
   `OLLAMA_CONTEXT_LENGTH=65536`: its default is too short for an agent.
@@ -300,7 +309,8 @@ For each service, four small changes and a check:
 2. **`HTTP` row** in the recipe: `HTTP GET http://localhost:9120/NAME/*`, with
    `POST` (`PUT`, `PATCH`, `DELETE`) only where `allow` has it.
 3. **Key**: its name in `keys.env`, for the person to fill in. Ask for the
-   narrowest the service offers, with an end date.
+   narrowest the service offers, with an end date, and note the date in `README.md`. The gateway reads
+   `keys.env` and `gateway.json` when it starts: start it again after a change; open tabs go on.
 4. **Skill**: a section in `public/skills/company/SKILL.md` with commands that
    work: run each with `--try` first.
 
@@ -333,18 +343,26 @@ stranger's key along. So:
 | Jira Cloud | `https://SITE.atlassian.net/`; for a token with scopes `https://api.atlassian.com/ex/jira/CLOUDID/` | `"basic": ["$ATLASSIAN_USER", "$ATLASSIAN_TOKEN"]` | `GET rest/api/[23]/(search/jql\|issue/[A-Z][A-Z0-9_]+-\\d+)`; to comment `POST rest/api/2/issue/[A-Z][A-Z0-9_]+-\\d+/comment` and, for the npm package `jira.js`, which reads it back, `GET rest/api/3/issue/[A-Z][A-Z0-9_]+-\\d+/comment/\\d+` |
 | Confluence Cloud | the same; with scopes `https://api.atlassian.com/ex/confluence/CLOUDID/` | the same | `GET wiki/rest/api/search`, `GET wiki/api/v2/pages/\\d+` |
 | Jira, Confluence Data Center | its address | `"bearer": "$JIRA_TOKEN"`: a personal token, which can do all its user can: make a user for it | `GET rest/api/2/(search\|issue/[A-Z][A-Z0-9_]+-\\d+)`; `GET rest/api/(search\|content/\\d+)` |
+| Linear | `https://api.linear.app/` | `"header": ["Authorization", "$LINEAR_KEY"]`, without Bearer: a read-only key | `POST graphql` |
+| Zendesk | `https://YOU.zendesk.com/api/v2/` | `"basic": ["MAIL/token", "$ZENDESK_TOKEN"]` | `GET search\\.json`, `GET tickets/\\d+(/comments)?\\.json` |
 | Slack | `https://slack.com/api/` | `"bearer": "$SLACK_TOKEN"`: a bot, invited to the channels it needs | `GET conversations\\.history`; no `POST`: Slack also takes a key in the body, where the gateway does not look. The npm package `@slack/web-api` asks everything with `POST` and so does not work here: use `fetch` |
 | Teams, Slack, posting to one channel | `$TEAMS_WEBHOOK`, `$SLACK_WEBHOOK`: a webhook's address is itself the secret (in Teams from Workflows) | none | `POST ` |
-| SharePoint, Google Drive | `http://127.0.0.1:PORT/`, which rclone serves (below) | none | `GET .*` |
+| SharePoint, Google Drive, Amazon S3 | `http://127.0.0.1:PORT/`, which rclone serves (below) | none; not `"aws"`, which signs for Bedrock alone: S3 answers it with 400 | `GET .*` |
 
 - **A push that must not reach `main`** is the Git server's to refuse: protect the
   branch there. The gateway sees a push, not its branch.
 - **Queries and bodies are not checked**, but for the model's name: "only project ORD" or
-  "only this channel" must come from the key's own rights.
+  "only this channel" must come from the key's own rights. So must "only read" where every request is a
+  `POST` to one address: GraphQL (Linear, GitHub's v4) and SQL over HTTP. Make Linear's key read only,
+  and give a database a user that may do nothing but `SELECT`.
+- **A list's next page** is in the answer's `Link` header, which the gateway passes on, or in its body
+  (Zendesk's `next_page`), where it names the service's own address and is refused. Have the skill ask for the
+  next page by its number or cursor, at `company`'s address.
 - A path with `;`, `//`, `..` or an escaped slash (`%2F`) is refused; a space is `%20`.
   Use a service's numeric id (GitLab's `projects/42`, not `projects/group%2Fname`).
-- **SharePoint, Google Drive**: rclone 1.76.1 or later, beside the gateway, holds the
-  sign-in (`rclone config`, once, by the person) and serves one folder. The template
+- **SharePoint, Google Drive, Amazon S3**: rclone 1.76.1 or later, beside the gateway, holds the
+  sign-in (`rclone config`, once, by the person; for S3 its `env_auth` takes the machine's role) and
+  serves one folder, or one bucket's (`REMOTE:BUCKET/FOLDER`). The template
   makes its list of a folder one name a line, as an address writes it (`&` as `&amp;`):
 
   ```sh
@@ -387,7 +405,11 @@ step 1, and says what was wrong with the results.
 - Programs: the assistant opens those of step 3 when a task needs one. `npm uninstall`
   one to leave it out; `npx dolly-build init` with a wrong package name lists all
   there are. Python's libraries are packages too: `npx dolly-build add NAME numpy
-  pandas openpyxl` puts them in the image.
+  pandas openpyxl` puts them in the image. `jq` is one too.
+- A tool from the company's own package mirror: a service `/pypi/` with `GET .+`, its row, and `pip install
+  --index-url $(cat ~/.company-address)/pypi/simple/ NAME` in the skill. Pure Python only, and the mirror's links
+  must be relative or name the workspace. `janis-install`, npm's place here, takes `--registry`, but a mirror
+  whose answers name its own address (`dist.tarball`) is refused. Either lasts as long as the save.
 
 What to tell the assistant about files, in `AGENTS.md`, if they are its work. First of
 all: **work on a copy, and keep the original.** A save here can lose what the program
@@ -398,11 +420,20 @@ does not know, without a word:
 | `.xlsx`, `.xlsm` | `gridcraft-cli` | Slicers, timelines, Power Pivot and some chart settings go when it is saved. Macros stay in an `.xlsm` and never run. Python's openpyxl loses drawn shapes and every formula's stored result: for new workbooks only |
 | `.xls`, `.ods` | `gridcraft-cli convert IN OUT.xlsx` | Values and number formats, not the look |
 | `.csv` | `gridcraft-cli`, Python | A code such as `01234` becomes a number when a spreadsheet opens it |
-| `.docx`, `.pptx` | `wordcraft-cli`, `deckcraft-cli` (its package is `deckcraft`) | Young programs: compare the result with the original in Word or PowerPoint. `.doc` and `.ppt` are read only, `.pptm` does not open |
+| `.docx`, `.pptx` | `wordcraft-cli`, `deckcraft-cli` (its package is `deckcraft`) | Young programs: compare the result with the original in Word or PowerPoint. `.doc` and `.ppt` are read only, `.pptm` does not open. A new report with charts: write it as HTML with `<img src="chart.png">`, then `wordcraft-cli convert report.html report.docx`. From Markdown the pictures are left out, without a word |
 | `.pdf` | to read | No program here edits one |
 
 Then run the tasks of step 1 with the person and the real model, once each. Fix
 the skill where the assistant went wrong, not the answer.
+
+**A change reaches only a fresh start.** Whoever has a save opens it with the skills, the
+`AGENTS.md`, the model and the programs of the day it was begun, and goes on without yours: a rule
+you have made stricter does not hold there, and a model you have renamed is refused. So after each
+change of those, you too open the workspace with "Start afresh" to try it, and tell the others to: once
+they have saved, `ADDRESS/?recover=work-2026-12-23` (the name the page gave their save) starts afresh
+with their files in `/workspace/recovered-work-2026-12-23`. A build also changes the folder the
+programs come from: a tab left open keeps its work and still saves, but installs nothing more until
+it is loaded again. `gateway.json` and `keys.env` hold for everybody once the gateway is started again.
 
 ## 8. Give it to others
 
@@ -431,6 +462,11 @@ certificate and signs people in.
    (nginx: `client_max_body_size`); and is alone in reaching the gateway's port.
    A front on another machine needs `"host": "0.0.0.0"`, which the gateway takes
    only with a `person_header`.
+5. A front that lets only the headers it knows through must know these. On the way in:
+   `Sec-Fetch-Site`, `Sec-Fetch-Mode`, `Content-Type`, `Content-Encoding`, `Accept`, `Git-Protocol`, and with messages
+   (step 5) `Anthropic-Version` and `Anthropic-Beta`. On the way out: `Cross-Origin-Opener-Policy`,
+   `Cross-Origin-Embedder-Policy`, `Cross-Origin-Resource-Policy`, `Content-Security-Policy`,
+   `Clear-Site-Data`, `Cache-Control`, `Link`.
 
 With Caddy, and oauth2-proxy on port 4180 (`--set-xauthrequest`) for the sign-in:
 
@@ -567,7 +603,7 @@ protocols, a wiki, a folder that rclone serves, a refused model and a refused
 address, saving and coming back. The model and the services were stand-ins.
 
 **Not tried**: a real model, a real identity provider, the real services of step
-6, SharePoint and Google Drive themselves, and the addresses of step 5. `--check`, `--try` and step
+6, SharePoint, Google Drive and S3 themselves, and the addresses of step 5. `--check`, `--try` and step
 8's check are the first test of each: do them before you promise anything.
 
 ## When something fails
@@ -582,15 +618,18 @@ address, saving and coming back. The model and the services were stand-ins.
 | 403 with `"refused_by": "gateway"` | no `allow` pattern for it, or a wrong `address` in `gateway.json` |
 | "may ask ... and no other model" | the model is not in the `public/models.json` the site was built with |
 | 401 with `"refused_by": "gateway"`, or "Your sign-in has ended" | sign in again in another tab, then go on |
-| 401 or 403 without it | the service: its key |
+| 401 or 403 without it | the service: its key, or its end date. With a new one in `keys.env`, start the gateway again |
 | 404 from the model | `v1` twice or missing: `baseUrl`, `to` |
-| `could not read Username` from Git | the Git server refuses the gateway's key |
+| Git stands still at "Cloning into", or says `could not read Username` | the Git server refuses the gateway's key, or its end date has passed, and Git waits for a name nobody can type. `GIT_TERMINAL_PROMPT=0 git clone ...` in the skill says so at once |
 | "on-demand throughput isn't supported" from Bedrock | the model's `id` lacks `global.` or another beginning (step 5) |
 | a refusal over data retention (Bedrock) or "requires data sharing" (Vertex AI) | the company has not agreed to what Opus 5.6 asks (step 5): Opus 5.5 |
 | Long conversations end in an error | `contextWindow` in `public/models.json` is larger than the model's |
 | An answer that comes late and all at once | a front that collects it |
 | `No such file or directory: 'aws'` | the machine lacks AWS CLI 2, which `"aws"` asks for the role |
-| 502 | the gateway cannot reach the service: `--try` it; a company proxy is `HTTPS_PROXY`, its certificate `SSL_CERT_FILE` in the gateway's environment |
+| 502 | the gateway cannot reach the service: `--try` it; a company proxy is `HTTPS_PROXY` in the gateway's environment |
+| `CERTIFICATE_VERIFY_FAILED` | a certificate of the company's own: `SSL_CERT_FILE` in the gateway's environment names a file with the company's root certificate, and the public ones after it if the gateway also asks outside. `npm` takes `NODE_EXTRA_CA_CERTS` |
+| 403, "only the page at ... may ask this", for every request | the page is open at another address than `address` in `gateway.json`, or the front takes `Sec-Fetch-Site` away (step 8) |
+| "It did not start: ... cross-origin isolation is required" | the front takes the `Cross-Origin-` headers away (step 8), or the page is open over plain `http://` |
 | The assistant answers "Connection error" | the rows above, for `/llm/`: the gateway's log says which |
 
 ## Appendix: the files
@@ -723,7 +762,8 @@ description: What this workspace is, what is kept, and what to do when a request
   goes out with `download`, each on their click.
 - The page saves by itself about every five minutes, and at its Save button; a save stays in the person's browser.
 - The requests it may make are the `HTTP` rows of `/etc/dolly/Dollyfile`.
-- `find_program` lists the programs there are. npm, apt and pip reach nothing.
+- `find_program` lists the programs there are. npm, apt and pip reach nothing, unless the company skill
+  names a mirror.
 ```
 
 ```html public/index.html
