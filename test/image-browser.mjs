@@ -57,7 +57,8 @@ function handle(request, response, path, headers) {
 
 // A derived image built in the tab from a published base: the base's snapshot
 // gone once FROM has read it, shell, exports, deletions, and an ENTRY argument
-// that must keep its U+FEFF.
+// that must keep its U+FEFF. One step leaves a program that would write into
+// the image while it is read, once the recipe engine has ended.
 const iterationRecipe = (base, marker) => `DOLLY 8
 APPLICATION iteration
 ${base.hostRequirements.map(module => `REQUIRES HOST ${module}\n`).join("")}FROM ${siteReference(base.dollyfile)} ${base.sha256}
@@ -68,6 +69,10 @@ EXPORTS TOOL echo
 FILE /usr/share/iteration-deleted
     old
 SLOP rm /usr/share/iteration-deleted
+FILE /usr/share/iteration-left
+    before
+SLOP (while grep -q '[/]dollyfile' /proc/processes; do sleep 0.05; done; sleep 0.1; while :; do echo after >> /usr/share/iteration-left; done) &
+EXPORTS FILE iteration-left /usr/share/iteration-left
 FILE /tmp/iteration.c
     #include <stdio.h>
     int main(void) { puts("${marker}"); return 0; }
@@ -139,7 +144,7 @@ await browserTest("image", { image: "system", server: { handle }, timeout: 600_0
       await target.locator("#bootstrap-log").textContent());
     await target.evaluate(() => __dolly.waitForInteractiveTerminal(/dolly:[^\n]*\$\s*$/, "iteration shell"));
     assert.equal(await target.evaluate(command => __dolly.submit(command), `test "$(iteration)" = ${marker} && ` +
-      'test "$DOLLY_ITERATION" = first:second && test ! -e /usr/share/iteration-deleted && test "$(which echo)" = /opt/iteration/bin/echo'), 0);
+      'test "$DOLLY_ITERATION" = first:second && test ! -e /usr/share/iteration-deleted && test "$(cat /usr/share/iteration-left)" = before && test "$(which echo)" = /opt/iteration/bin/echo'), 0);
     assert.deepEqual([...server.requests.keys()].filter(path =>
       (path.startsWith("/dist/static/") && !path.startsWith(ownSources)) || path === "/dist/dolly.data"), [],
       "a derived build fetched build sources or the compiler seed");
