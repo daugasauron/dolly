@@ -21,8 +21,10 @@ Proof that it goes: Godot's Lantern Drift in a cher window in Dolly, no X in its
 
 - Packages outside `demos/x11` that name or install a package of X, counted from the recipes: 28 on main, 21 after Godot, zenity and
   the four Craft programs moved, 10 after the SDL cut. Again: `python3 -I work/swarm/scratch-07/x-inventory.py TREE`.
-- Lantern Drift in a cher window, 1600x1000, Chrome, RTX 5070, busy PC: 809 frames in 25 s, 32 a second. The same run straight on the
-  page was not made, so the window's cost is unknown.
+- Lantern Drift in a cher window, 1600x1000, Chrome, RTX 5070, busy PC: 809 frames in 25 s, 32 a second. **A lower bound**: it was
+  measured on an Xvfb screen, which may itself hold the frames down. Agent 06 saw about 75 ms a frame at 1440p, natively too, that belong
+  to neither the scene nor Dolly; the cause is not proven and 06 is testing it. The same run straight on the page was not made, so the
+  window's cost is unknown.
 - Emacs without X (pure GTK on cher) against Emacs in an X server: starts in 0.8 to 0.95 s against 1.15 to 1.2; page down 15 ms against
   23; letters 15 to 19 ms against 16; a copy reaches Dolly's clipboard, today it does not; C-g ends a shell command in 0.2 s, today not within 60 s.
 - Built and run in Dolly without X: Godot, Mousepad, Evince, Emacs. Built, not run: zenity. Everything else below: recipes only, pinned

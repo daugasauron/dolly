@@ -34,3 +34,5 @@ Again: `./hardware threads` (`swarm/hardware`).
 2. Keep as many Workers as there are processors (`09-processors.md`), not 8. Costs memory on phones.
 
 **How to know it's done.** Under 80 us in both browsers, the thread and process browser tests pass, no Worker is left when a process ends.
+
+**Measured later** (24 December, 02:03, the last state of `swarm/fast-calls`, in which a waiting caller watches only as long as that paid before; Chrome, two pairs in turn, load 36 to 41): start and join 186 and 190 us before, 77 and 65 after. A system call 7.7 and 7.8 us before, 7.1 and 7.7 after, so the calls are no longer slowed, nor made faster. The pipe stayed the same in one pair (833 and 829 MB/s) and lost 9 % in the other (830 and 758). Firefox was not run on this state, nor the thread and process tests.

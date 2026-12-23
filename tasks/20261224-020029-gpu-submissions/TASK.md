@@ -30,7 +30,17 @@ Again: `./hardware gpu` as in `09-gpu-round-trip.md`.
 **The way round today, which costs nothing in Dolly.** Few, large, instanced or indirect draws, and one submission a frame: `demos/currents` draws 786 432 instances with five draws and 0.15 ms of the program's time a frame (native).
 
 **Ways to do it**
-1. Page side only: one reusable reader for all records, one kept buffer for the packet, the timers shared. No contract, no rebuild. On `swarm/fast-gpu-transfer`; its after figures are queued.
+1. Page side only: one reusable reader for all records, one kept buffer for the packet, the timers shared. No contract, no rebuild. On `swarm/fast-gpu-transfer` (6f7500259), tried once in each browser, load 40 to 53:
+
+   | | Dolly before, Firefox | the branch, Firefox | the branch, Chrome | bare page the same night, Firefox / Chrome |
+   | --- | --- | --- | --- | --- |
+   | draw calls | 0.89 M/s | 4.06 M/s | 1.41 M/s | 4.9 / 5.2 M/s |
+   | triangles | 448 M/s | 4026 M/s | 1317 M/s | 4687 / 4210 M/s |
+   | submit one copy | 475 us | 88 us | 154 us | 24 / 32 us |
+
+   So in Firefox the branch closes most of the gap. In Chrome draws are no better than the 1.9 M/s measured before it (another run, another load); that browser's run without the branch failed this time, so there is no pair for it.
 2. Render bundles as a new record: the page replays a recorded list. A contract addition; helps only what doesn't change.
 
 **How to know it's done.** 2000 draws a pass reach at least half the bare page's rate in both browsers, and the triangle row at least 0.7 of it.
+
+**No screen in it.** Every row was measured without a surface: the device is opened at 0 by 0 and the draws go into a 1024 by 1024 texture, on the bare page too, so nothing was presented and no frame copied to a display.

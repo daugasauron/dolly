@@ -22,7 +22,7 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 | f32 vectors, all threads | 936 GFLOP/s (AVX-512) | 137 (4 threads) | 194 (32 threads) |
 | memory read, all threads | 188 GB/s | 47.7 (4 threads) | 151 (12 threads) |
 
-The Workers do run beside each other past four: memory bandwidth is three times as high with 12 threads. The browser and the counts differ between the last two columns, so it isn't a clean 4 against 16. A compile, an x264 encoding and Blender's Cycles at 1, 4, 8 and 16 threads are queued; the figures follow here.
+The Workers do run beside each other past four: memory bandwidth is three times as high with 12 threads. The browser and the counts differ between the last two columns, so it isn't a clean 4 against 16. A real program: Blender's Cycles, one small picture in Chrome, best of three, load 38 to 52: 11.6 s with 1 thread, 6.5 with 4, 4.5 with 8, 5.6 with 16. The runs of one count differ by up to 2.8 times (8 threads: 4.5, 6.1 and 12.7 s), so more than "8 can beat 4 even on a busy machine" doesn't follow. A compile and an x264 encoding were tried too, but neither trial did its work (the encoder isn't in that image), so there are no figures for them.
 
 Again: `demos/hardware` on `swarm/hardware`, `./hardware core memory`, `-j N` sets the threads.
 
