@@ -8,18 +8,22 @@
 Found by reading, 24 December 2026, at main 8b5d1dc35 (the same on round/0.1.12). Nothing is changed.
 - **Proven from sources and built programs:** the locks are missing, and threaded programs link these libraries.
 - **Seen on the PC, not in Dolly:** a C program with eight threads, each with its own connection and its own database file (`work/swarm/audit/scratch-A4/run/sq.c`, compiled with gcc for Linux), aborts with `free(): invalid pointer` when SQLite has `THREADSAFE=0`. With `THREADSAFE=1` it made 1,786 databases in 2 seconds, none wrong. One run of each.
-- **Seen in Dolly (24 December, 02:51, built images of edf841846, Chromium, one run each):**
+- **Seen in Dolly (24 December, 02:51 to 02:57, built images of edf841846, Chromium, one session, each line run twice and added up):**
 
   | what ran | calls | wrong |
   | --- | --- | --- |
-  | Python: `lapack.dgetrf` and `dgetrs` of SciPy, 8 threads (`scratch-A4/run/lu.py`) | 181,824 | **2** (off by 0.0154 for 16 unknowns, by 0.00004 for 160) |
-  | the same, one Python lock around each call | 51,840 | 0 |
-  | C: `dgetrf_` and `dgemm_`, 8 threads, each with its own matrices (`scratch-A4/run/blas.c`) | 197,744 | **307** |
-  | the same, one mutex around each call | 73,954 | 0 |
-  | the same, one thread | 47,472 | 0 |
+  | C: `dgetrf_` and `dgemm_`, 8 threads, each with its own matrices (`scratch-A4/run/blas.c`) | 362,674 | **570** (307 and 263) |
+  | the same, one mutex around each call | 132,532 | 0 |
+  | the same, one thread | 96,310 | 0 |
+  | Python: SciPy's `lapack.dgetrf` and `dgetrs`, 8 threads (`scratch-A4/run/lu.py`) | 358,400 | **2** (2 and 0; off by 0.0154 for 16 unknowns, by 0.00004 for 160) |
+  | the same, one Python lock around each call | 104,192 | 0 |
+  | Python: `scipy.linalg.solve`, 8 threads | 175,296 | 0 |
 
-  No error is raised: the numbers are simply wrong. In NumPy-only code nothing changes (it links no OpenBLAS).
-- **SQLite in Dolly: not seen yet.** The C test did not link in this run (my command named `-lz`, which that session lacked).
+  No error is raised: the numbers are simply wrong. The C rows prove that the missing lock is the cause. In Python it is rare, and the row with a lock is too short to prove the same there by itself.
+- **SQLite in Dolly: suspicious, not yet clear.** `python sq.py 45 8` (8 threads, a database each) ended with status 126 both times, which Dolly gives a program that trapped or was refused; my script hid the message.
+  The C test did not link (my command named `-lz`, which that session lacked). A second run for SQLite alone, with one thread as control, is queued (`scratch-A4/run/sqlite.mjs`).
+
+**In the released version too:** `git show v0.1.11:demos/python/Dollyfile-openblas` has the same `USE_THREAD=0` without `USE_LOCKING`.
 
 ## The finding
 Four packages switch off the locks that let several threads call them. Programs with real threads link them:
@@ -47,7 +51,7 @@ In Ladybird the browser's stores (cookies, history) and the disk cache's index u
 
 The reason given for SQLite, "a -pthread library would need threads@0 in every program", is not so: see A4-threaded-library-belief.
 
-`scipy.linalg.solve` is probably not affected (an earlier version of this finding named it): in SciPy 1.18.1 it goes through `_batched_linalg`, whose sources release the lock nowhere. The queued run tries it too.
+`scipy.linalg.solve` is probably not affected (an earlier version of this finding named it): in SciPy 1.18.1 it goes through `_batched_linalg`, whose sources release the lock nowhere. The run found nothing wrong with it.
 
 NumPy alone is not affected: its recipe links no OpenBLAS (`demos/python/Dollyfile-numpy`).
 

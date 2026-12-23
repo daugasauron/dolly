@@ -6,6 +6,8 @@
 
 ## State
 
+The plan program by program, with corrections to what stands below (Wine never reaches X11; Ladybird on whitney still waits for Qt), is in `plan.md` beside this file.
+
 Found by the demo swarm of 24 December 2026; explored, not mended (the owner: "This work should not implement/fix those tasks"). Branches named below
 hold evidence or a first try and are not merged. Lines of code are those of commit edf841846, on the branch `round/0.1.12` and not on main.
 
