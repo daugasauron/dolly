@@ -22,4 +22,6 @@
 - Third run, with both Janis fixes (fcdeb1085): 10 of 10 in Chrome and 10 of 10 in Firefox, Pi's own request with a tool that reports its
   progress included, against a stand-in server. The comparison of Janis with Node then found that a strict `TextDecoder`'s error lacked Node's
   code; mended (86b5fe426, in e75fb93cf), and all runs are queued again on it. A real MCP server was never asked.
+- e75fb93cf, the final commit: MCP, the API clients and the comparison of Janis with Node each 10 of 10 in Chrome and in Firefox, against stand-ins.
+  Not tried: a cut stream resumed, a server with only a sign-in page, any real server. Left: merging after 0.1.12.
 - For the version after 0.1.12. Done when the test passed ten times in both browsers and the guide has its section.
