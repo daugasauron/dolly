@@ -296,7 +296,7 @@ try {
   // The folder of a site's version, named by what it holds; two builds of an image differ in its files' times.
   const versionOf = async site => (await readdir(site)).find(name => versionFolder.test(name));
   const siteFiles = async site => (await readdir(site, { recursive: true, withFileTypes: true })).filter(entry => entry.isFile())
-    .map(entry => join(entry.parentPath, entry.name).slice(site.length).replace(/^\/[0-9a-f]{16}\//, "/VERSION/")).filter(path => !path.startsWith("/VERSION/image/dist/packs/")).sort();
+    .map(entry => join(entry.parentPath, entry.name).slice(site.length).replace(/^\/[0-9a-f]{16}\//, "/VERSION/")).filter(path => !path.startsWith("/image/dist/packs/")).sort();
 
   // A project made at an older version: dolly-build at the new one, then add, which installs
   // the project's packages at it and writes the pin a row lost. As in a project of 0.1.5, whose

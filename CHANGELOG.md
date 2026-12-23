@@ -18,10 +18,10 @@
 - `dolly-build init` admits no public model provider unless `--model NAME` names one: a row admits an
   address, not whose account is used there. Projects that exist keep their rows. `add` installs the
   packages that the recipe's rows name.
-- `dolly-build` puts a page's modules, Dolly and the image into a folder named by a digest of its contents, and writes
-  that name into the site's pages: a browser that kept files of the last version never mixes two. Pages stay as
-  they are written; one that names its script in a way the build cannot read, or a Worker beside the page and not
-  beside its script, stops the build with what to write (`docs/npm.md`).
+- `dolly-build` puts Dolly, the image's index and the modules a site's pages start into a folder named by a digest of
+  its contents, and writes that name into the pages: a browser that kept files of the last version never mixes two.
+  The image's data stays in `image/dist/packs/`, and all else of `public/` where it was. A page stays as it is
+  written; where a name in it would not be found any more, the build stops with what to write (`docs/npm.md`).
 - `boot()`'s handle says in `recovered` which folder holds the files of the save it was to `recover`, once all are there.
 - The guide's page and the example workspace save by themselves, can forget what they saved, and offer an
   older version's files. The page says a save is done once it is on the disk.

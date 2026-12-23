@@ -49,7 +49,7 @@ try {
         await page.waitForFunction(() => /Not saved yet|Opened|did not/.test(document.querySelector("#status")?.textContent), null, { timeout: 180_000 });
         return page.evaluate(() => ({ says: document.querySelector("#status").textContent,
           folders: [...new Set(performance.getEntriesByType("resource").map(({ name }) => /\/([0-9a-f]{16})\//.exec(name)?.[1]).filter(Boolean))],
-          beside: performance.getEntriesByType("resource").map(({ name }) => new URL(name).pathname).filter(path => /^\/(?:dolly|image|main\.mjs)/.test(path)) }));
+          beside: performance.getEntriesByType("resource").map(({ name }) => new URL(name).pathname).filter(path => /^\/(?:dolly|image\/(?!dist\/packs\/)|main\.mjs)/.test(path)) }));
       };
       const open = async () => {
         await page?.close();

@@ -36,24 +36,29 @@ site read `node_modules` and each other alone. A build that changes only
 
 ## The site
 
-The page's modules, Dolly and the image go into a folder named by the digest of all it holds, and the build
-writes that name into the pages: a browser that still has an earlier version's files never mixes them with
-this one's.
+Dolly, the image's index and the modules your pages start are in a folder named by the digest of all it holds,
+and the build writes that name into the pages: a browser that still has files of the last version never mixes them
+with this one's.
 
 | In `my-pi/` | |
 | --- | --- |
-| `index.html`, `page.css`, `theme.json`, `workspace/`, all else of `public/` | Where they were: `fetch("./theme.json")` and `<img src>` find them beside the page |
-| `0f3a.../main.mjs`, every `.mjs`, the scripts a page names | Only here. `import "./dolly/page/browser.mjs"` and `import "./helper.mjs"` stay as they are |
-| `0f3a.../dolly/`, `dolly-host-*/`, `image/` | Dolly, the host modules, the image |
+| `index.html`, `page.css`, `theme.json`, `workspace/`, all else of `public/` | Where you put it. `fetch("./theme.json")`, `<img src>` and a service worker work as before |
+| `0f3a.../main.mjs` | Only here: what a page starts with `<script type="module">` |
+| `0f3a.../dolly/`, `dolly-host-*/`, `image/` | Only here: Dolly, the host modules, the image's index |
+| `0f3a.../helper.mjs`, `art/plan.png` | Copies: every script of `public/`, and what a script names with `import` or `import.meta.url` |
+| `image/dist/packs/` | The image's data, each file named by its digest: a new version fetches only what changed |
 
-- A page names its script as `src="./main.mjs"`, in quotes; one written into the page itself imports
-  `"./dolly/page/browser.mjs"`. The build stops at another spelling, and says what to write.
-- A Worker, or a module file the page fetches, is beside the script:
-  `new Worker(new URL("./worker.mjs", import.meta.url), { type: "module" })`.
-- A tab left open while the site is replaced goes on, but what it has not loaded yet is gone:
-  `amy install` fails there until the page is loaded again.
-- Let browsers keep the folder's files for good (`Cache-Control: max-age=31536000, immutable`) and ask for
-  every other each time (`no-cache`), where your server lets you say so.
+- In a module, `import "./dolly/page/browser.mjs"` and `import "./helper.mjs"` stay as they are. Anything else that
+  names Dolly, the image or the page's module needs `new URL("./dolly/...", import.meta.url)`; a worker that imports
+  them starts with `new Worker(new URL("./worker.js", import.meta.url), { type: "module" })`. The build stops at a name
+  it sees would not be found, and says what to write. It cannot see one your code puts together from parts.
+- `Cache-Control`, where your server lets you say it: `max-age=31536000, immutable` for the folder of 16 letters and digits
+  and for `image/dist/packs/`, `no-cache` for all else.
+- Upload the new folder and `image/dist/packs/` first, then the rest, `index.html` last, and delete the old folder and
+  packs later. With two servers, both have the new folder before either has the new `index.html`; build once and
+  copy, since two builds of an image differ in its files' times and so in the folder's name.
+- A tab left open while the site is replaced goes on, but what it has not loaded yet is gone with the old folder:
+  `amy install` ends there in an error until the page is loaded again.
 
 ## Tools
 

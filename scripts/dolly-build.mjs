@@ -12,8 +12,8 @@
 // and public/skills/, coi-serviceworker.js for hosts without isolation headers, and a folder
 // named by the digest of what it holds (site-version.mjs): the page's scripts, the runtime
 // (dolly/), the host modules the image declares (dolly-host-NAME/), and image/, the image's
-// directory as an image package lays it out (catalog, metadata, packs, recipes,
-// amy-index.txt, index.mjs). It runs in the directory whose node_modules/@daugasauron/
+// directory as an image package lays it out (catalog, metadata, recipes,
+// amy-index.txt, index.mjs), whose packs are in image/dist/packs/ beside the page. It runs in the directory whose node_modules/@daugasauron/
 // holds the runtime, the image and package directories and the host module packages
 // (pnpm links there what it keeps elsewhere); the runtime runs only in the browser.
 import { copyFile, cp, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
@@ -32,7 +32,7 @@ import { terminalPackage } from "../host/display/terminal.mjs";
 import { buildImageInPage, savePageSnapshot } from "./page-image-build.mjs";
 import { isolationHeaders, mimeTypes } from "./serve.mjs";
 import { readLargeFile } from "./sha256.mjs";
-import { siteVersion, versionFolder } from "./site-version.mjs";
+import { packsPath, siteVersion, versionFolder } from "./site-version.mjs";
 import { ensureSnapshotPacks } from "./share-pages-snapshots.mjs";
 import { verifySnapshotIdentity } from "./snapshot-identity.mjs";
 import { decodeSystemSnapshot } from "./system-snapshot-format.mjs";
@@ -326,10 +326,16 @@ async function build(recipePath, outArgument) {
       await cp(join(scope, name), join(staging, name), { recursive: true, dereference: true });
     }
     // The image a build of this recipe on this runtime wrote before is kept.
-    if (previous && await built(previous, image, source, identities)) await rename(previous, join(staging, "image"));
-    else await buildImage(join(staging, "image"), { filename, source, image, parsed, holders, records, staticSources, declared, identities });
+    if (previous && await built(previous, image, source, identities)) {
+      await rename(previous, join(staging, "image"));
+      const packs = join(outArgument, packsPath);
+      if (existsSync(packs)) await rename(packs, join(staging, packsPath));
+    } else await buildImage(join(staging, "image"), { filename, source, image, parsed, holders, records, staticSources, declared, identities });
     const offered = await offer(join(staging, "image"), image);
     if (offered.length) console.log(`dolly-build: amy installs these packages from the site too: ${offered.join(", ")}`);
+    // Its catalog says where the packs are, which every version of the site has at one address.
+    const catalog = join(staging, "image/dist/dolly-images.json");
+    await writeFile(catalog, `${JSON.stringify({ ...JSON.parse(await readFile(catalog, "utf8")), packs: `../../${packsPath}/` }, null, 2)}\n`);
     await giveVersion();
     await cp(join(scope, "dolly/coi-serviceworker.js"), join(staging, "coi-serviceworker.js"));
     await rm(outArgument, { recursive: true, force: true });

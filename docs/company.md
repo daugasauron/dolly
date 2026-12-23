@@ -510,15 +510,26 @@ In the project's folder, with `NAME` and `COMPANY` as in step 3:
 To go back, stop the gateway, `cp gateway.py ../before-upgrade/`, and start it in that folder: the
 earlier gateway would let browsers keep the newer files.
 
-Someone who was there before may get the old version once more, from the browser's cache; the
-gateway has the browser drop it, and the next visit is the new one. A server of your own in
-place of `gateway.py` has to send `Cache-Control: no-cache` for all but `image/dist/packs/`;
-where it did not, people reload with Ctrl+Shift+R, or see old files for days.
+Tell people, beside "finish and save":
 
-What a person with saved work sees then: "The work saved as work-2026-12-23 did not open", and "Take its files into a
-fresh start". One click, and the files are in `/workspace/recovered-work-2026-12-23`; Save keeps them in
-the new version. Programs, settings and the assistant's memory of the conversation start new.
-The old save stays in that browser, and going back to the old version opens it again.
+- **The first visit may say "It did not start".** Browsers that were there under 0.1.11 kept files of its
+  page. That visit empties them out; load the page again and it is the new one.
+- **"The work saved as work-2026-12-23 did not open"**, with "Take the files of work-2026-12-23 into a fresh
+  start" beside it: one click. Once the page says "The files you saved as work-2026-12-23 are in
+  `/workspace/recovered-work-2026-12-23`", all of `/workspace` and the home folder is there, and Save keeps it in
+  the new version. Links between files, programs that were installed, settings and the assistant's memory of the
+  conversation start new. The page offers this until it has been done and saved, also beside newer work.
+- **A tab left open during the upgrade goes on** and still saves, for the old version. What it has not loaded yet
+  is gone: installing a program there ends in "I/O error". Save, and load the page again.
+
+No old save is deleted. Where you go back, each person's last one opens again by itself, and what they do there
+meanwhile is offered once more after the next upgrade.
+
+A server of your own in place of `gateway.py` sends `Cache-Control: no-cache` for all but the folder in the site whose
+name is 16 letters and digits, which is new with each version, and `image/dist/packs/`. Without that, people see the old
+version, or "It did not start", until they reload with Ctrl+Shift+R; never a mix of two. Where the site is uploaded, or
+two servers have it: build once, upload that folder and `image/dist/packs/` first, then the rest, `index.html` last, and
+delete the old folder later; until then a tab left open can install programs too.
 
 ## 9. Tell the person what it does not do
 
@@ -1160,8 +1171,8 @@ class Gateway(SimpleHTTPRequestHandler):
     keeping = None
 
     def may_keep(self):
-        """How long a browser may keep a file of the site unasked: one in a folder named by its digest for good, any
-        other not at all, so that an update is seen at once. (0.1.11's sites have such names for packs alone.) Asked, "you have it" is said of the same date
+        """How long a browser may keep a file of the site unasked: one in the version's folder and a pack, both
+        named by their digest, for good; any other not at all, so that an update is seen at once. Asked, "you have it" is said of the same date
         alone: a site gone back to is older than what the browser has."""
         file = self.translate_path(self.path)
         file = os.path.join(file, "index.html") if os.path.isdir(file) else file
