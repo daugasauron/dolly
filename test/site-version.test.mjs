@@ -98,7 +98,7 @@ test("a name that would not be found any more stops the build with a sentence", 
     await refused({ "main.mjs": `\n${line};` }, /^public\/main\.mjs:2: ".*import\.meta\.url/);
   }
   // Scripts that run from beside the page, where Dolly is not.
-  await refused({ "main.mjs": 'new Worker("./worker.js", { type: "module" })', "worker.js": 'import "./dolly/page/browser.mjs";' }, /^public\/worker\.js:1: .*new Worker\(new URL\("\.\/worker\.js", import\.meta\.url\)\)/);
+  await refused({ "main.mjs": 'new Worker("./worker.js", { type: "module" })', "worker.js": 'import "./dolly/page/browser.mjs";' }, /^public\/worker\.js:1: .*new Worker\(new URL\("worker\.js", import\.meta\.url\)\)/);
   await refused({ "main.mjs": 'navigator.serviceWorker.register("./sw.js")', "sw.js": 'const files = ["./index.html", "./main.mjs"];' }, /^public\/sw\.js:1: "\.\/main\.mjs"/);
   await refused({ "index.html": `<script src="./old.js"></script>${page}`, "old.js": 'import("./dolly/page/browser.mjs")' }, /^public\/old\.js:1: /);
 });

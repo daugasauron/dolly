@@ -69,7 +69,7 @@ export async function siteVersion(site, directories) {
       if (besideItself) for (const file of own) if (file === target || (target.endsWith("/") && file.startsWith(target))) copied.add(file);
       if ((relativeName || call) && moved(target) && (!besideItself || beside.has(path))) {
         throw new Error(`public/${path}:${line}: "${name}" is not beside the page any more, but in the folder of the site's version. ` +
-          `In a module write new URL("${name}", import.meta.url), and start a worker with new Worker(new URL("./worker.js", import.meta.url)). ` +
+          `In a module write new URL("${name}", import.meta.url), and start a worker with new Worker(new URL("worker.js", import.meta.url)). ` +
           "A service worker or a script that is no module cannot name it");
       }
     }
