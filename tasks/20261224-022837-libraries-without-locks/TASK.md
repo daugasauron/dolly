@@ -1,4 +1,4 @@
-# SciPy gives wrong results when several Python threads solve systems at once: OpenBLAS is built without locks, and so are SQLite, libxml2 and SDL2
+# With several threads SciPy gives wrong results and SQLite ends the program: OpenBLAS, SQLite, libxml2 and SDL2 are built without locks
 
 - STATUS: OPEN
 - PRIORITY: 290
@@ -20,10 +20,18 @@ Found by reading, 24 December 2026, at main 8b5d1dc35 (the same on round/0.1.12)
   | Python: `scipy.linalg.solve`, 8 threads | 175,296 | 0 |
 
   No error is raised: the numbers are simply wrong. The C rows prove that the missing lock is the cause. In Python it is rare, and the row with a lock is too short to prove the same there by itself.
-- **SQLite in Dolly: suspicious, not yet clear.** `python sq.py 45 8` (8 threads, a database each) ended with status 126 both times, which Dolly gives a program that trapped or was refused; my script hid the message.
-  The C test did not link (my command named `-lz`, which that session lacked). A second run for SQLite alone, with one thread as control, is queued (`scratch-A4/run/sqlite.mjs`).
+- **SQLite crashes in Dolly** (03:07 to 03:14, the same images, Chromium). Each thread had its own connection and its own database file:
 
-**In the released version too:** `git show v0.1.11:demos/python/Dollyfile-openblas` has the same `USE_THREAD=0` without `USE_LOCKING`.
+  | what ran | runs | crashed |
+  | --- | --- | --- |
+  | C, `THREADSAFE=0` as the package has it, 8 threads, 30 s (`scratch-A4/run/sq.c`) | 3 | **3** ("memory access out of bounds") |
+  | C, `THREADSAFE=1`, 8 threads, 30 s: 50,249 databases | 3 | 0 |
+  | C, `THREADSAFE=0`, one thread: 11,445 databases | 3 | 0 |
+  | Python's `sqlite3`, 8 threads, 45 s (`scratch-A4/run/sq.py`) | 5 | **3** (one with that message; for two, status 126 is known and the message was hidden) |
+  | Python's `sqlite3`, one thread, 8 s: 6,025 databases | 3 | 0 |
+
+  No wrong content was seen. The program ends, and with it whatever it had not saved.
+  With `THREADSAFE=1` the C test itself reported 14 databases of 50,249 as not empty; natively it does too (3 of 10,801), so that is the test's or SQLite's and not Dolly's.
 
 ## The finding
 Four packages switch off the locks that let several threads call them. Programs with real threads link them:
