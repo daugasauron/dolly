@@ -1,28 +1,26 @@
-# `sed -i` doesn't exist in Dolly, and it is the command coding agents change files with
+# `sed -i` needs a package in Dolly, and agents reach for it before they read that
 
 - STATUS: OPEN
-- PRIORITY: 200
-- TAGS: commands,agent-experience,unlock
+- PRIORITY: 120
+- TAGS: commands,agent-experience
 
 ## State
 
-Found on 24 December 2026 by agent 03 of the demo swarm; nothing is changed.
+Found on 24 December 2026 by agent 03 of the demo swarm; nothing is changed. The gap itself is known: `demos/pi/SYSTEM.md` tells Pi that `grep` and `sed` are POSIX (no `grep -r`, no `sed -i`) and that `amy install toybox` brings ones that have them.
 
 ## The finding
 
-An agent in the pop-up card's sandbox (`swarm/sandbox-popup`) was to move a boat. Its command was `sed -i`. Dolly's own `sed` has no `-i`: it prints its usage and leaves the file as it was. Ten times out of ten, in two folders, with and without a window reading the file. The agent's answer was scripted and claimed success, so for hours the fault looked like the window's.
+The agent in the pop-up card's sandbox (`swarm/sandbox-popup`) was to move a boat with `sed -i`. The base image's `sed` (sbase) printed its usage and left the file as it was, ten times out of ten. The scripted answer claimed success all the same, so for hours the fault looked like the window's. The script was wrong; but the command is the first one many models try.
 
-A real model sees the error and tries something else, which costs a turn each time; one that doesn't look says that it changed what it didn't. Other traces of the same gap:
-- five recipes write a copy and move it (20261224-021857-slop-differs-from-sh);
-- the company workspace got the package `toybox` for `sed -i` and `grep -rn`, `-A`, `-o` (20261223-160500-toybox-for-the-company-workspace). The card's and the box's images take it now too.
+Two of tonight's sandboxes (the card, the box) and the company workspace (20261223-160500-toybox-for-the-company-workspace) had to add `toybox`, each after somebody noticed. Five recipes write a copy and move it (20261224-021857-slop-differs-from-sh).
 
 ## Ways to do it
 
-1. `-i` and `-i.SUFFIX` in Dolly's `sed`: write beside the file, then rename over it, so that a failure loses nothing. The rename has a fault of its own while the disk is full (20261222-001023). `sed` is in the seed, so it goes with a core round.
-2. Every image with an agent installs `toybox` (0.3 MB). No core change; each image pays for it, and somebody has to remember it.
+1. Every image with an agent in it installs `toybox` (0.3 MB), and the lines about `grep` and `sed` leave `SYSTEM.md`. Packages only.
+2. `-i` in the base image's `sed`, a patch to sbase: seed, so a core round. Not worth one by itself.
 
-Recommended: 1 in the next core round, 2 until then.
+Recommended: 1.
 
 ## Done when
 
-`sed -i s/a/b/ FILE` changes the file in the base image, `sed -i.old` keeps the old one, and a failed write leaves the file as it was; a row in `test/fixtures/shell.json`.
+In every image with an agent `sed -i s/a/b/ FILE` changes the file, and a test of those images says so.
