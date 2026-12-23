@@ -752,8 +752,9 @@ const { images, image, modules } = await import("./image/index.mjs");
 
 const status = document.querySelector("#status");
 const say = text => { status.textContent = text; };
+// Asked each time: a browser may keep a file of the last version for days unless it is told not to.
 const read = async path => {
-  const answer = await fetch(path);
+  const answer = await fetch(path, { cache: "no-cache" });
   if (!answer.ok) throw new Error(`${path} answered ${answer.status}`);
   return answer;
 };

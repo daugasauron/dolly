@@ -1,6 +1,6 @@
 // A site replaced under people who were there: a server that says nothing of how long its files keep lets a browser use
 // them for days unasked, and still no page runs files of two versions. The first page after the change is the old one,
-// a failure it says, or the new one; a reload is the new one, and what was saved opens.
+// a failure it says, or the new one; a reload is the new one, with its own skills, and what was saved opens.
 // Usage, after `npm run build`: [DOLLY_BROWSER=chromium|firefox] node demos/company/test/upgrade-browser.mjs [EXAMPLE]
 import assert from "node:assert/strict";
 import { cp, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
@@ -25,9 +25,10 @@ await cp(site, later, { recursive: true });
 await rename(join(later, folder), join(later, laterFolder));
 await writeFile(join(later, "index.html"), (await readFile(join(site, "index.html"), "utf8")).replaceAll(folder, laterFolder));
 
-let served = site;
+let served = site, asked = [];
 const server = createServer(async (request, response) => {
   const path = decodeURIComponent(new URL(request.url, "http://x").pathname);
+  asked.push(path);
   if (path === "/me") return response.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }).end('{"person":"Ada","email":"ada@corp.example"}');
   const file = join(served, path === "/" ? "index.html" : path), found = await stat(file).catch(() => null);
   if (!found?.isFile()) return response.writeHead(404, { ...isolationHeaders, "cache-control": "no-store" }).end();
@@ -66,10 +67,12 @@ try {
       served = later;
       const first = await open();
       assert.equal(first.folders.length, 1, `two versions in one page: ${first.folders}`);
+      asked = [];
       await page.reload();
       const reloaded = await settled();
       assert.deepEqual([reloaded.folders, reloaded.beside], [[laterFolder], []]);
       assert.match(reloaded.says, /Opened what you saved/);
+      for (const path of ["/skills.json", "/skills/sandbox/SKILL.md", "/models.json"]) assert.ok(asked.includes(path), `${path} was the last version's`);
       console.log(`${example} replaced under a visitor: ${browserName}: passed; the first page said "${first.says}"`);
     } finally {
       await context.close();

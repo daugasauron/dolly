@@ -18,17 +18,17 @@ const { images, image, modules } = await import("./image/index.mjs");
 // beside this page. Pi's tools can read these files; they are not for secrets.
 const files = {};
 for (const [tree, directory] of [["workspace", "/workspace"], ["skills", "/home/dolly/.pi/agent/skills"]]) {
-  const listing = await fetch(`./${tree}.json`);
+  const listing = await fetch(`./${tree}.json`, { cache: "no-cache" });
   if (!listing.ok) throw new Error(`${tree}.json must list the files under ${tree}/, as dolly-build writes it`);
   await Promise.all((await listing.json()).map(async path => {
     const url = `./${tree}/${path.split("/").map(encodeURIComponent).join("/")}`;
-    files[`${directory}/${path}`] = new Uint8Array(await (await fetch(url)).arrayBuffer());
+    files[`${directory}/${path}`] = new Uint8Array(await (await fetch(url, { cache: "no-cache" })).arrayBuffer());
   }));
 }
 // The sandbox's colours, all in theme.json: Pi's theme (Pi's docs/themes.md), written
 // over the image's, whose background, text, accent and muted the terminal and the
 // popups take too (docs/embedding.md in @daugasauron/dolly).
-const theme = await (await fetch("./theme.json")).text();
+const theme = await (await fetch("./theme.json", { cache: "no-cache" })).text();
 files["/home/dolly/.pi/agent/themes/dolly.json"] = theme;
 const { vars } = JSON.parse(theme), look = document.querySelector("#dolly").style;
 look.setProperty("--dolly-background", vars.background);

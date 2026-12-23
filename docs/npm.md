@@ -53,7 +53,8 @@ with this one's.
   them starts with `new Worker(new URL("./worker.js", import.meta.url), { type: "module" })`. The build stops at a name
   it sees would not be found, and says what to write. It cannot see one your code puts together from parts.
 - `Cache-Control`, where your server lets you say it: `max-age=31536000, immutable` for the folder of 16 letters and digits
-  and for `image/dist/packs/`, `no-cache` for all else.
+  and for `image/dist/packs/`, `no-cache` for all else. A page of your own fetches its files with
+  `{ cache: "no-cache" }`, as `init`'s does, for servers that say nothing.
 - Upload the new folder and `image/dist/packs/` first, then the rest, `index.html` last, and delete the old folder and
   packs later. With two servers, both have the new folder before either has the new `index.html`; build once and
   copy, since two builds of an image differ in its files' times and so in the folder's name.
