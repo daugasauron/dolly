@@ -26,6 +26,8 @@
 - cher: a window is resized by its edges and corners, dropped at an edge of the screen to take that half, and
   maximized by a double press on its title; windows side by side are resized together. A line of its
   configuration that it cannot read no longer ends the session.
+- The start page: the first key pressed, such as Enter to open the terminal, could be lost when the bar came up
+  a moment after the tiles. It no longer is.
 - cher: a dialog of an X program, such as Save As, has the keyboard, and a dialog larger than the screen
   is brought inside it.
 - Files (adele) shows what a file or a folder holds, scrolls, has a phone's sizes, and opens a file with the program
