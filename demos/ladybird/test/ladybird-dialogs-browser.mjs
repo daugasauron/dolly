@@ -8,26 +8,26 @@ import { delay, demoTest } from "../../browser.mjs";
 import { drawing, pixels, shows, until, windowSession } from "../../cher/test/windows.mjs";
 
 const fixtures = { "dialogs.html": "demos/ladybird/test/fixtures/dialogs.html" };
-const green = [0x20, 0xa0, 0x50], blue = [0x20, 0x50, 0xc0], lime = [0, 0xff, 0], aqua = [0, 0xff, 0xff];
+const green = [0x20, 0xa0, 0x50], blue = [0x20, 0x50, 0xc0], brown = [0xa0, 0x50, 0x20], lime = [0, 0xff, 0], aqua = [0, 0xff, 0xff];
 
 for (const browser of browsers) await demoTest("ladybird's dialogs", { image: "system", server: { fixtures }, browser, timeout: 600_000 },
   async ({ server, open }) => {
   const { page, submit, text } = await open(await windowSession(server, ["ladybird-whitney", "whitney-fonts"], ["dso", "threads"]));
   const url = question => `${server.origin}/fixture/dialogs.html?${question}`;
   const ended = submit("export DOLLY_WINDOWS=/dev/win HOME=/tmp/lb; mkdir -p /tmp/lb; solo > /tmp/solo.out 2>&1 & s=$!; " +
-    `ladybird '${url(12000)}' '${url(14000)}' > /tmp/lb.out 2>&1; echo "LADYBIRD $?"; kill $s; cat /tmp/lb.out`);
+    `ladybird '${url(12000)}' '${url("14000&&a05020")}' > /tmp/lb.out 2>&1; echo "LADYBIRD $?"; kill $s; cat /tmp/lb.out`);
   ended.catch(() => {});
   await drawing(page, 0);
   const height = await page.evaluate(() => document.querySelector("#display").height);
   const foot = [8, height - 8];
   // A dialog dims the page under it.
-  const asked = what => shows(page, ...foot, green.map(value => value * 0.6), `a question over ${what}`);
+  const asked = (what, ground = green) => shows(page, ...foot, ground.map(value => value * 0.6), `a question over ${what}`);
   await until("the page", async () => (await pixels(page, [green], { x: foot[0], y: foot[1], width: 1, height: 1 }))[0] === 1, 90_000);
   await asked("the first page");
   await delay(6000);  // The other page asks too.
   await page.keyboard.type("lime");
   await page.keyboard.press("Enter");
-  await asked("the other page");
+  await asked("the other page", brown);
   await page.keyboard.type("aqua");
   await page.keyboard.press("Enter");
   await shows(page, ...foot, aqua, "the second question's page");

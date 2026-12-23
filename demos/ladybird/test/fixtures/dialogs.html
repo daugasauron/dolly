@@ -4,7 +4,8 @@
 <script>
 // Asks for a colour when its address says, in milliseconds after its load, and takes it for its ground.
 // "cut": the text it proposes is longer than the dialog's field, whose end falls inside a two-byte character.
-const [after, cut] = location.search.slice(1).split("&");
+const [after, cut, ground] = location.search.slice(1).split("&");
+if (ground) document.body.style.background = `#${ground}`;
 addEventListener("load", () => setTimeout(() => {
   const answer = prompt(`A colour for the page of ${after}?`, cut ? "é".repeat(600) : "");
   document.body.style.background = cut ? (answer?.startsWith("é") ? "#2050c0" : "#fff") : answer;
