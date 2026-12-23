@@ -114,7 +114,7 @@ the npm registry what `npm install --global --ignore-scripts` does
   modules that need SIMD, exceptions, threads, GC or memory64 fail to
   compile. Ctrl-C does not interrupt a loop inside a module.
 - Only three stdio descriptors; IPC fails. A `detached` child outlives Janis;
-  any other is killed at its exit.
+  any other is killed when Janis has nothing more to do, and not by `process.exit`.
 - `os.cpus`, `os.totalmem`/`freemem` and `process.memoryUsage` fail with
   `ENOSYS`. `chmod` reaches the kernel, which checks the path and changes nothing.
 - `redirect: "manual"` is rejected; response chunks are buffered eagerly.

@@ -129,7 +129,7 @@ await check('QuickJS CPU-loop polling preserves SIGTERM', async () => {
   } finally { child.kill('SIGKILL'); await done; }
 });
 await check('a detached child outlives its parent, a plain one does not', async () => {
-  // The parent prints both pids, then exits or is ended by a signal.
+  // The parent prints both pids, then has nothing more to do or is ended by a signal.
   const parent = ending => `const { spawn } = require("node:child_process");
     const pids = [false, true].map(detached => {
       const child = spawn("/bin/sleep", ["60"], { detached, stdio: "ignore" });
@@ -143,12 +143,12 @@ await check('a detached child outlives its parent, a plain one does not', async 
     for (const deadline = Date.now() + 5000; runs(pid); await new Promise(resolve => setTimeout(resolve, 20)))
       assert(Date.now() < deadline, `process ${pid} is left`);
   };
-  for (const ending of ['process.exit(0)', 'process.kill(process.pid, "SIGTERM"); setTimeout(() => {}, 5000)']) {
+  for (const ending of ['', 'process.kill(process.pid, "SIGTERM"); setTimeout(() => {}, 5000)']) {
     const child = spawn('/usr/bin/janis', ['-e', parent(ending)]);
     let output = '';
     child.stdout.on('data', data => { output += data; });
     const result = await completion(child);
-    assert(ending.includes('exit') ? result.status === 0 : result.signal === 'SIGTERM', `the parent ended otherwise: ${JSON.stringify(result)}`);
+    assert(ending === '' ? result.status === 0 : result.signal === 'SIGTERM', `the parent ended otherwise: ${JSON.stringify(result)}`);
     const [plain, detached] = output.trim().split(' ').map(Number);
     await ends(plain);
     assert(runs(detached), 'the detached child ended with its parent');

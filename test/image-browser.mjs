@@ -71,7 +71,11 @@ FILE /usr/share/iteration-deleted
 SLOP rm /usr/share/iteration-deleted
 FILE /usr/share/iteration-left
     before
-SLOP (while grep -q '[/]dollyfile' /proc/processes; do sleep 0.05; done; sleep 0.1; while :; do echo after >> /usr/share/iteration-left; done) &
+FILE /tmp/left.slop
+    while grep -q '[/]dollyfile' /proc/processes; do sleep 0.05; done
+    sleep 0.1
+    while :; do echo after >> /usr/share/iteration-left; done
+SLOP slop /tmp/left.slop &
 EXPORTS FILE iteration-left /usr/share/iteration-left
 FILE /tmp/iteration.c
     #include <stdio.h>
