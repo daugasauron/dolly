@@ -42,6 +42,7 @@ README. Demos may use each other; the core never uses a demo.
 - [padu](padu/README.md): Padu, projects, tasks and terminals for the Pi coding agent in a window on cher, built inside Dolly by Cargo, as a package.
 - [company](company/README.md): workspaces a company builds from the npm packages for its people (engineering, support, finance, people), with stand-in services to try them on.
 - [personas](personas/README.md): six sandboxes of an agent at work (coder, office, classroom, analyst, interview, a company's workspace), each an npm project that reaches only what its recipe admits.
+- [play](play/README.md): `play`, a video and music player in a window on cher, over FFmpeg's libraries, as a package.
 - [python](python/README.md): CPython and stock pip over the HTTP broker.
 - [rclone](rclone/README.md): rclone, which keeps a folder of the session in step with a folder a WebDAV server holds, as a package.
 - [rts](rts/README.md): Seven Kingdoms matches between two Pi players.
