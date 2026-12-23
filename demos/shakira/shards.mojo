@@ -7,7 +7,8 @@ from sheet import SHARD, SHARDS
 from space import Turn, Vec, cross, dot, length, unit, vec
 from stage import Sheet
 
-comptime LASTS: Float32 = 5.5  # Seconds, the last of them fading.
+comptime LIES: Float32 = 2  # Seconds on the floor, all of them at rest, then one to fade.
+comptime CRACK: Float32 = 3  # Screens' heights a second the crack runs from the blow.
 
 
 struct Broken(Movable):
@@ -19,6 +20,8 @@ struct Broken(Movable):
     var spins: List[Vec]
     var wide: Float32  # A piece's half width, about.
     var age: Float32
+    var waits: List[Float32]  # Until the crack has come to it.
+    var rest: Float32  # Since all of them lie.
 
     def __init__(out self, var sheet: Sheet, x: Float32, y: Float32, height: Float32):
         """The sheet struck at X, Y of its own measure, in a room HEIGHT pixels high."""
@@ -29,6 +32,8 @@ struct Broken(Movable):
         self.speeds = List[Vec]()
         self.spins = List[Vec]()
         self.age = 0
+        self.waits = List[Float32]()
+        self.rest = 0
         ref s = self.sheet
         var w = Float32(s.width) * s.scale
         var h = Float32(s.height + s.strip) * s.scale
@@ -49,6 +54,7 @@ struct Broken(Movable):
             var out = unit(away) * (0.25 + 0.5 * near)
             # Struck from the front: most fly back, some toward the eye.
             var into: Float32 = -0.8 * near + 0.30 * sin(Float32(n) * 3.7)
+            self.waits.append(length(seed - vec(x, y, 0)) / (CRACK * height))
             self.seeds.append(seed)
             self.at.append(s.world(seed[0], seed[1]))
             self.turns.append(s.turn)
@@ -60,7 +66,11 @@ struct Broken(Movable):
         self.age += dt
         var fall = height / 1.6 * 9.81
         var step = min(dt, Float32(0.033))
+        var fast: Float32 = 0
         for n in range(SHARDS):
+            if self.age < self.waits[n]:
+                fast = height
+                continue
             self.speeds[n][1] -= fall * step
             self.at[n] += self.speeds[n] * step
             var turned = length(self.spins[n]) * step
@@ -79,7 +89,11 @@ struct Broken(Movable):
                 # It tips over onto its face or its back.
                 var up = vec(0, Float32(1) if normal[1] > 0 else Float32(-1), 0)
                 self.spins[n] = self.spins[n] * (1 - 5 * step) + cross(normal, up) * (45 * step)
-        self.sheet.seen = (LASTS - self.age).clamp(0, 1)
+            fast = max(fast, length(self.spins[n]) * self.wide + (length(self.speeds[n]) if under <= 0 else Float32(0)))
+        # At rest, or as good as it gets: what still rocks after six seconds is left to.
+        if fast < height * 0.05 or self.age > 6:
+            self.rest += dt
+        self.sheet.seen = (LIES + 1 - self.rest).clamp(0, 1)
         self.sheet.shards.clear()
         var middle = vec(0, 0, 0)
         for n in range(SHARDS):
@@ -93,4 +107,4 @@ struct Broken(Movable):
                 self.sheet.shards.extend([v[0], v[1], v[2]])
         self.sheet.at = middle
         self.sheet.reach = far + self.wide * 3
-        return self.age < LASTS
+        return self.rest < LIES + 1

@@ -34,7 +34,7 @@ comptime TIME = 23  # Seconds.
 comptime LAMP = 24  # The lamp's place across.
 comptime INSIDE = 27  # A door's sheet's place in the scene, where the eye has gone through it; 0 none.
 comptime DEPTH = 26  # 0 a flat desktop, 1 the room.
-comptime DETAIL = 25  # 1: the windows are seen in each other too.
+comptime COARSE = 25  # Pixels a side of the screen for one of what is behind the windows; 1: they are seen in each other too.
 
 # A sheet's words.
 comptime CENTRE = 0  # Of its pixels, the title's strip left out; then its x (right), y (up) and normal.

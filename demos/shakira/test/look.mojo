@@ -46,6 +46,8 @@ def main() raises:
     var kind = String(argv()[3])
     _ = external_call["text_open", Int32]()
     var stage = Stage(width, height)
+    if len(argv()) > 4:
+        stage.spare(Int(argv()[4]))
     var sheets = List[Sheet]()
     add(stage, sheets, "term", 960, 600, "terminal")
     add(stage, sheets, "game", 800, 600, "xonotic")
@@ -87,5 +89,5 @@ def main() raises:
     var out = List[UInt32](length=width * height, fill=0)
     stage.device.read(stage.screen, 0, out.unsafe_ptr(), width * height)
     var bytes = Span(unsafe_ptr=out.unsafe_ptr().unsafe_bitcast[UInt8](), length=width * height * 4)
-    with open("/home/daug/dev/dolly/work/swarm/scratch-01/room/out-" + kind + ".rgba", "w") as f:
+    with open("/home/daug/dev/dolly/work/swarm/scratch-01/room/out-" + kind + String(stage.thrift) + ".rgba", "w") as f:
         f.write_bytes(bytes)

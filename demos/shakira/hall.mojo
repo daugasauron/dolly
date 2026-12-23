@@ -79,6 +79,9 @@ struct Window(Copyable, Movable):
         self.placed = False
 
 
+comptime BACK: Float32 = 1.4  # How far back the eye stands to see them all; at 1 the front one is sharp to the pixel.
+
+
 struct Hall(Movable):
     var width: Int
     var height: Int
@@ -424,6 +427,8 @@ struct Hall(Movable):
     def tip(mut self):
         """The flat desktop tipped into the room, or the room folded flat again."""
         self.lay(ARC if self.layout == FLAT else FLAT)
+        if self.layout == ARC:
+            self.to_near = 1.12 if self.tall() else BACK
 
     def far(self) -> Float32:
         """The eye's distance at rest: what hangs in the middle is shown pixel for pixel."""
@@ -663,6 +668,8 @@ struct Hall(Movable):
     def down(mut self, mut stage: Stage, contact: Int, x: Float32, y: Float32, var record: Record, turns: Bool):
         """A hand comes down: on a window's picture it is the window's, on its strip it takes the
         window, elsewhere the room."""
+        self.pointer_x = x
+        self.pointer_y = y
         var ago = self.moment(stage, x, y) if self.past.open != 0 else 0
         if ago > 0:
             self.past.pulled = 0 if ago == self.past.pulled else ago

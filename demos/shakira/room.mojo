@@ -6,7 +6,7 @@ from std.math import exp, floor, log2, sqrt
 from std.memory import bitcast
 
 from sheet import (
-    APERTURE, BEYOND, CENTRE, COUNT, DEPTH, DOOR, FARS, INSIDE, METRE, DETAIL, EYE, FLOOR, FOCAL, FOCUS, GLOW, HALF_H, HALF_W, HEAD, HEIGHT, HEIGHTS, HIGH, LABEL, LABEL_H,
+    APERTURE, BEYOND, CENTRE, COUNT, DEPTH, DOOR, FARS, INSIDE, METRE, COARSE, EYE, FLOOR, FOCAL, FOCUS, GLOW, HALF_H, HALF_W, HEAD, HEIGHT, HEIGHTS, HIGH, LABEL, LABEL_H,
     LABEL_W, LAMP, LEVELS, LIT, MATERIAL, GLASS, NOWHERE, OBJECT, PIXELS, SCALE, SEEN, SHEET, STRIP, TIME, WIDE, WIDTH, REACH, ACROSS, RISE, SHARDED, border, height, hit, number, vector, whole,
 )
 from space import Vec, cross, dot, length, unit, vec
@@ -535,38 +535,104 @@ def _slow(x: Float32, y: Float32) -> Float32:
     return 0.5 * sin(x * 2.1 + 1.7 * sin(y * 1.3)) + 0.5 * sin(y * 2.7 + 1.9 * sin(x * 0.9 + 1))
 
 
-def draw[width: Int](x: Int, y: Int, screen: Words, scene: ReadWords, pixels: ReadWords):
+@always_inline
+def _packed(c: Vec) -> UInt32:
+    """Light in 11, 11 and 10 bits: the dark keeps its steps apart."""
+    var r = UInt32(Int(sqrt(c[0].clamp(0, 1)) * 2047 + 0.5))
+    var g = UInt32(Int(sqrt(c[1].clamp(0, 1)) * 2047 + 0.5))
+    var b = UInt32(Int(sqrt(c[2].clamp(0, 1)) * 1023 + 0.5))
+    return r | (g << 11) | (b << 22)
+
+
+@always_inline
+def _coarse(back: ReadWords, at: Int, w: Int, x: Float32, y: Float32) -> Vec:
+    """The coarse picture that begins AT, W wide, between the four about X, Y."""
+    var ix = Int(x)
+    var iy = Int(y)
+    var tx = x - Float32(ix)
+    var ty = y - Float32(iy)
+    var sum = vec(0, 0, 0)
+    comptime for n in range(4):
+        var p = back.unsafe_offset(at + (iy + n // 2) * w + ix + n % 2)[]
+        var c = vec(Float32(Int(p & 2047)) / 2047, Float32(Int((p >> 11) & 2047)) / 2047, Float32(Int(p >> 22)) / 1023)
+        sum += c * c * ((tx if n % 2 == 1 else 1 - tx) * (ty if n // 2 == 1 else 1 - ty))
+    return sum
+
+
+@always_inline
+def _ray(scene: ReadWords, x: Float32, y: Float32) -> Vec:
+    """From the eye through the screen's X, Y."""
+    var across = x - number(scene, WIDTH) / 2 - number(scene, ACROSS)
+    var rise = number(scene, HEIGHT) / 2 - y - number(scene, RISE)
+    return unit(vector(scene, EYE + 12) * number(scene, FOCAL) + vector(scene, EYE + 4) * across + vector(scene, EYE + 8) * rise)
+
+
+@always_inline
+def _bottom(scene: ReadWords, eye: Vec, ray: Vec) -> Float32:
+    return (number(scene, FLOOR) - eye[1]) / ray[1] if ray[1] < -1e-4 else NOWHERE
+
+
+@always_inline
+def _beyond(scene: ReadWords, pixels: ReadWords, eye: Vec, ray: Vec, bottom: Float32) -> Vec:
+    """What is behind all the windows: the floor or the air, a flat desktop's ground where there is no depth."""
+    var depth = number(scene, DEPTH)
+    var c = ground(scene, pixels, eye, ray, bottom) if bottom < NOWHERE else air(scene, ray)
+    return c * depth + DESK * (1 - depth)
+
+
+def behind[width: Int](x: Int, y: Int, back: Words, scene: ReadWords, pixels: ReadWords):
+    """The room without its windows, a pixel for COARSE of the screen's a side, and after it the haze alone."""
+    var step = whole(scene, COARSE)
+    var w = Int(number(scene, WIDTH)) // step + 2
+    var size = w * (Int(number(scene, HEIGHT)) // step + 2)
+    comptime for lane in range(width):
+        var ray = _ray(scene, Float32((x + lane) * step), Float32(y * step))
+        var eye = vector(scene, EYE)
+        var bottom = _bottom(scene, eye, ray)
+        var air = vec(0, 0, 0)
+        if whole(scene, INSIDE) == 0:
+            air = haze(scene, pixels, eye, ray, min(bottom, number(scene, FOCUS) * 3))
+        back.unsafe_offset(y * w + x + lane)[] = _packed(_beyond(scene, pixels, eye, ray, bottom))
+        back.unsafe_offset(size + y * w + x + lane)[] = _packed(air)
+
+
+def draw[width: Int](x: Int, y: Int, screen: Words, scene: ReadWords, pixels: ReadWords, back: ReadWords):
     """The room at a pixel of the screen."""
-    var right = vector(scene, EYE + 4)
-    var up = vector(scene, EYE + 8)
-    var forward = vector(scene, EYE + 12)
     var w = number(scene, WIDTH)
     var h = number(scene, HEIGHT)
+    var step = whole(scene, COARSE)
+    var coarse_w = Int(w) // step + 2
     comptime for lane in range(width):
         var eye = vector(scene, EYE)
-        var across = Float32(x + lane) + 0.5 - w / 2 - number(scene, ACROSS)
-        var rise = h / 2 - Float32(y) - 0.5 - number(scene, RISE)
-        var ray = unit(forward * number(scene, FOCAL) + right * across + up * rise)
-        var bottom = NOWHERE
-        if ray[1] < -1e-4:
-            bottom = (number(scene, FLOOR) - eye[1]) / ray[1]
-        var eye_first = eye
-        var ray_first = ray
-        var bottom_first = bottom
-        var seen = windows(scene, pixels, eye, ray, bottom, 0, 0, whole(scene, DETAIL) == 1)
+        var ray = _ray(scene, Float32(x + lane) + 0.5, Float32(y) + 0.5)
+        var bottom = _bottom(scene, eye, ray)
+        var seen = windows(scene, pixels, eye, ray, bottom, 0, 0, step == 1)
         var c = seen.colour
         if seen.over < 0.98:
-            eye = seen.eye
-            ray = seen.ray
-            bottom = (number(scene, FLOOR) - eye[1]) / ray[1] if ray[1] < -1e-4 else NOWHERE
-            var depth = number(scene, DEPTH)
-            var beyond = ground(scene, pixels, eye, ray, bottom) if bottom < NOWHERE else air(scene, ray)
-            c += (beyond * depth + DESK * (1 - depth)) * (1 - seen.over)
+            var there: Vec
+            if step == 1:
+                there = _beyond(scene, pixels, seen.eye, seen.ray, _bottom(scene, seen.eye, seen.ray))
+            else:
+                # Where the ray, bent by a pane or not, comes out on the screen.
+                var far = min(_bottom(scene, seen.eye, seen.ray), number(scene, FOCUS) * 20)
+                var out = seen.eye + seen.ray * far - eye
+                var part = number(scene, FOCAL) / max(dot(out, vector(scene, EYE + 12)), Float32(1))
+                var sx = w / 2 + number(scene, ACROSS) + dot(out, vector(scene, EYE + 4)) * part
+                var sy = h / 2 - number(scene, RISE) - dot(out, vector(scene, EYE + 8)) * part
+                there = _coarse(back, 0, coarse_w, sx.clamp(0, w) / Float32(step), sy.clamp(0, h) / Float32(step))
+            c += there * (1 - seen.over)
         if whole(scene, INSIDE) == 0:
-            c += haze(scene, pixels, eye_first, ray_first, min(bottom_first, number(scene, FOCUS) * 3)) * (1 - seen.over * 0.75)
+            var hazy: Vec
+            if step == 1:
+                hazy = haze(scene, pixels, eye, ray, min(bottom, number(scene, FOCUS) * 3))
+            else:
+                hazy = _coarse(
+                    back, coarse_w * (Int(h) // step + 2), coarse_w, (Float32(x + lane) + 0.5) / Float32(step), (Float32(y) + 0.5) / Float32(step)
+                )
+            c += hazy * (1 - seen.over * 0.75)
         # Darker to the corners where no window is, and a grain under a step of colour: no bands in the dark.
-        var nx = (across + number(scene, ACROSS)) / w  # The screen's own corners darken.
-        var ny = (rise + number(scene, RISE)) / h
+        var nx = (Float32(x + lane) + 0.5) / w - 0.5
+        var ny = (Float32(y) + 0.5) / h - 0.5
         c = c * (1 - (1 - seen.over) * (nx * nx + ny * ny) * 0.9)
         var g = _grain(x + lane, y, number(scene, TIME) - floor(number(scene, TIME))) * 0.0016
         g *= sqrt(max(c[1], Float32(0))) * 2 + 0.05

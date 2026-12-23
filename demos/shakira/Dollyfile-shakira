@@ -14,7 +14,7 @@ REQUIRES HOST audio@0
 REQUIRES HOST packages@0
 REQUIRES HOST nena@0
 
-# shakira's room (demos/shakira) with programs in it: the Mojo terminal and Dear ImGui drawn into
+# shakira's room (demos/shakira) with programs in it: the Mojo terminal and Ladybird drawn into
 # buffers of the graphics card, ClassiCube drawn by the CPU, and play for a video.
 INSTALL /Dollyfile-core 6c130f8ff989e265e0c55be5a1bc82b1240e8af86b3c1d4d7b8e87dae1c2cb7f
 INSTALL /Dollyfile-posix 240a33ca1590ed2a593564a1a8e19be20d36cc4da7ef8dd4f021984d6b338e1b
@@ -22,29 +22,70 @@ INSTALL /Dollyfile-amy 7cbe1d6db888d47b2bb34c93edf5127fe4cc7e61729f3fa6d04f9b9bd
 INSTALL /Dollyfile-nena 167724598a9d9c8d082ef9243647c15adb05f6d96f4af4a2a9716a468e3bf965
 INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 57105beaeaedb2763ef187e979635853ecdb882dfef96b99422f1d71d3062829
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 99c4fd8fcd26e75b7a7cb2106e2564e64cff1528a33217a7f7ee59b59ca60cf8
-INSTALL /demos/whitney/Dollyfile-imgui-whitney c78b550346bec19066f175a5b4dec8ad50d936c87235efa4300d342a75c7ffd8
 INSTALL /demos/ladybird/Dollyfile-ladybird-whitney 210e84dc14ed90a1c49ca1924dc643f3f5be3136243caa1d4b7d43328e4f3579
-INSTALL /demos/shakira/Dollyfile-shakira-build f9d2fa4c8c1eb4292067a677acedce92a9d0d2ad612904a1816dc33eb107b718
+INSTALL /demos/shakira/Dollyfile-shakira-build ee4c4860d213973d4bd013649ade4b20faf069c2c2cf707be8b715dc6199fa26
 INSTALL /demos/play/Dollyfile-play a833e10f4ff2dc1913bc57a4f3840fb22e7085ff475b5e173bbfb694c3caf842
 INSTALL /demos/classicube/Dollyfile-classicube-game a2c5e972b549c53dc1a9d3ef9705d7e68d7d36d4f44d5ac9724eb8d657f55d1c
 FILE /usr/share/shakira/page.html
-    <!DOCTYPE html><title>A page</title>
+    <!DOCTYPE html><meta charset="utf-8"><title>Windows in a room</title>
     <style>
-      body { margin: 0; font: 20px sans-serif; color: #fff; background: linear-gradient(160deg, #ff7a18, #af002d 55%, #319197); min-height: 100vh }
-      h1 { font-size: 54px; margin: 0; padding: 40px 40px 8px } p { margin: 0; padding: 0 40px 24px }
-      div { display: inline-block; width: 120px; height: 120px; margin: 0 0 24px 40px; background: #f2d45c }
-      div:nth-of-type(2) { background: #25c2a0 } div:nth-of-type(3) { background: #5b7cfa }
+      body { margin: 0; font: 19px/1.5 serif; color: #2b2722; background: #efe6d2 }
+      header { background: linear-gradient(#e9a35c, #d9694a 60%, #7c3f58); color: #fff; padding: 34px 44px 26px }
+      h1 { font-size: 50px; line-height: 1; margin: 0 0 8px } header p { margin: 0; font-size: 21px }
+      main { padding: 18px 44px } h2 { font-size: 24px; margin: 18px 0 4px } p { margin: 0 0 12px }
+      canvas { display: block; background: #fffdf6; border: 1px solid #a8977a; touch-action: none }
     </style>
-    <h1>Hung in the air</h1><p>Ladybird draws this page into a buffer of the graphics card. Scroll it where it hangs.</p>
-    <div></div><div></div><div></div>
-    <p style="margin-top: 60vh">Further down.</p>
+    <header><h1>Windows in a room</h1><p>Each of them is a program, and each still answers where it hangs.</p></header>
+    <main>
+    <h2>Draw here, however it is turned</h2>
+    <canvas id="board" width="820" height="230"></canvas>
+    <h2>What is around you</h2>
+    <p>A shell, a block world, a list of what runs, and this page, which Ladybird draws. They run in one tab: a small
+    kernel in WebAssembly holds their files, their processes and their windows.</p>
+    <p>The room is a program as well, shakira, in Mojo. For each pixel it asks the graphics card what a ray from your eye
+    meets: a window, a window in the floor, or the dark. The light on the floor is the windows' own.</p>
+    <h2>What to do</h2>
+    <p>Drag beside a window to look around. Take one by its title and throw it. Press <b>`</b> and then <b>h</b> to have
+    the front one straight before you, <b>g</b> for glass, <b>Space</b> for a flat desktop.</p>
+    </main>
+    <script>
+      const board = document.getElementById("board"), ink = board.getContext("2d");
+      ink.lineWidth = 5; ink.lineCap = "round"; ink.strokeStyle = "#1f6feb";
+      let from = null;
+      const at = event => { const box = board.getBoundingClientRect(); return [event.clientX - box.left, event.clientY - box.top]; };
+      board.addEventListener("mousedown", event => {
+        from = at(event); ink.fillStyle = "#d62828"; ink.beginPath(); ink.arc(...from, 7, 0, 7); ink.fill();
+      });
+      addEventListener("mousemove", event => {
+        if (!from) return;
+        const to = at(event); ink.beginPath(); ink.moveTo(...from); ink.lineTo(...to); ink.stroke(); from = to;
+      });
+      addEventListener("mouseup", () => { from = null; });
+    </script>
+# What runs and what it holds, anew each second, as long as its window is open.
+FILE /usr/bin/what-runs
+    #!/bin/slop
+    while :; do
+      shown=$(date '+%H:%M:%S  what runs here'; echo; cut -c1-76 /proc/processes; echo; head -n 12 /proc/memory | cut -c1-76)
+      printf '\033[?25l\033[H\033[J%s' "$shown"
+      sleep 1
+    done
+FILE /usr/share/classicube/options.txt
+    window-width=960
+    window-height=600
+    viewdist=128
+    fpslimit=Limit60FPS
+    auto-pause=False
 FILE /etc/dolly/init.slop
     export DOLLY_WINDOWS=/dev/win
     shakira > /tmp/shakira.log 2>&1 &
     manager=$!
-    imgui-whitney &
     ladybird file:///usr/share/shakira/page.html > /dev/null 2>&1 &
     classicube --singleplayer > /dev/null 2>&1 &
+    SHELL=/usr/bin/what-runs terminal &
+    # The shell comes last, so that it has the keys.
+    tries=0
+    until test $(cat /tmp/shakira/windows 2>/dev/null | wc -l) -ge 3 || test $tries -ge 100; do sleep 0.2; tries=$((tries + 1)); done
     terminal &
     wait $manager
     printf '\nDolly: shakira has ended.\n'

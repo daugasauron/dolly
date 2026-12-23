@@ -200,13 +200,17 @@ struct Leader(Movable):
 
 
 def measure(mut stage: Stage) raises -> Float64:
-    """Milliseconds a frame of the room takes the device now."""
-    stage.device.synchronize()
-    var start = perf_counter_ns()
-    stage.draw()
-    stage.draw()
-    stage.device.synchronize()
-    return Float64(Int(perf_counter_ns() - start)) / 2e6
+    """Milliseconds a frame of the room takes the device: three less one, so that the way there and
+    back is not counted. Another program on the device adds to it, so the least of several is the room's own."""
+    var took: List[Int] = [0, 0]
+    for n in range(2):
+        stage.device.synchronize()
+        var start = perf_counter_ns()
+        for _ in range(1 + 2 * n):
+            stage.draw()
+        stage.device.synchronize()
+        took[n] = Int(perf_counter_ns() - start)
+    return Float64(max(took[1] - took[0], 0)) / 2e6
 
 
 def main() raises:
@@ -238,6 +242,7 @@ def main() raises:
     var frames = 0
     var took = List[Int]()
     var judged = 0  # When the device was last timed.
+    var timed = List[Float64]()  # What a frame took, since the room was last drawn otherwise.
     var buttoned = False
     var cursor = String("default")
     makedirs(WINDOWS, exist_ok=True)
@@ -283,8 +288,8 @@ def main() raises:
                     var keys: List[String] = ["f", "s", "p", "n"]
                     leader.act(keys[min(Int(touch.id), 3)], hall)
                     continue
-                var x = Float32(Int(touch.x)) / stage.part
-                var y = Float32(Int(touch.y)) / stage.part
+                var x = Float32(Int(touch.x))
+                var y = Float32(Int(touch.y))
                 var over = touch.phase == UP or touch.phase == CANCEL
                 var record = Record.of(POINTER, PRESS if touch.phase == DOWN else (RELEASE if over else UInt32(2)))
                 record.flags = PRIMARY
@@ -304,9 +309,10 @@ def main() raises:
                 if record.type == RESIZE:
                     if record.x > 0 and record.y > 0 and (Int(record.x) != hall.width or Int(record.y) != hall.height or record.a != hall.scale):
                         hall.resized(Int(record.x), Int(record.y), record.scale())
-                        stage.resize(hall.width, hall.height, stage.part)
+                        stage.resize(hall.width, hall.height)
                         hall.tilt.anew()
                         judged = 0
+                        timed.clear()
                     continue
                 if hall.capture != 0 and (record.type == MOTION or record.type == CAPTURE or record.type == POINTER):
                     hall.send(hall.capture, record.copy())
@@ -317,8 +323,8 @@ def main() raises:
                     if hall.focused() != 0:
                         hall.send(hall.focused(), record.copy())
                 elif record.type == POINTER:
-                    var x = Float32(Int(record.x)) / stage.part
-                    var y = Float32(Int(record.y)) / stage.part
+                    var x = Float32(Int(record.x))
+                    var y = Float32(Int(record.y))
                     if record.action == PRESS:
                         hall.down(stage, 0, x, y, record.copy(), record.modifiers & ALT != 0)
                     elif record.action == RELEASE:
@@ -390,28 +396,28 @@ def main() raises:
             stage.draw()
             folders.show(hall)
             took.append(Int(perf_counter_ns()) - now)
-            var all: List[Rect] = [Rect(0, 0, stage.columns(), stage.rows())]
-            if on_display.show(display, stage.device, stage.screen, stage.columns(), stage.rows(), all):
+            var all: List[Rect] = [Rect(0, 0, stage.width, stage.height)]
+            if on_display.show(display, stage.device, stage.screen, stage.width, stage.height, all):
                 frames += 1
                 if pace.presented(display):
                     for id in framed:
                         _ = manager.send(id, Record.of(FRAME))
                     framed.clear()
-            # The detail that keeps the display's rate, by what a frame takes here, not by a guess at the device.
-            if now - judged > 4_000_000_000 and hall.moving:
+            # What a slow device spares, by what a frame takes here, not by a guess at the device: often until
+            # it is known, then seldom.
+            if now - judged > (700_000_000 if len(timed) < 5 else 20_000_000_000) and hall.moving and hall.layout != FLAT:
                 judged = now
-                var ms = measure(stage)
-                var part = stage.part
-                if ms > 9 and part > 0.5:
-                    part = part - 0.25
-                    stage.detail = 0
-                elif ms < 2.2 and part < 1:
-                    part = part + 0.25
-                elif ms < 3 and stage.detail == 0:
-                    stage.detail = 1
-                if part != stage.part:
-                    stage.resize(hall.width, hall.height, part)
-                print("shakira: a frame takes", ms, "ms on the device at", stage.columns(), "x", stage.rows())
+                if len(timed) == 5:
+                    timed.clear()
+                timed.append(measure(stage))
+                if len(timed) == 5:
+                    var ms = timed[0]
+                    for one in timed:
+                        ms = min(ms, one)
+                    print("shakira: a frame takes", ms, "ms on the device at", stage.width, "x", stage.height, "thrift", stage.thrift, "of", timed)
+                    if (ms > 9 and stage.thrift < 2) or (ms < 1.5 and stage.thrift > 0):
+                        stage.spare(stage.thrift + (1 if ms > 9 else -1))
+                        timed.clear()
         elif not hall.moving:
             last = now
         if pace.ready(display):

@@ -4,9 +4,9 @@ The program keeps the same words, so that a finger is looked for in the room tha
 from std.math import tan
 from std.memory import bitcast
 
-from room import draw, halve
+from room import behind, draw, halve
 from sheet import (
-    APERTURE, CENTRE, BEYOND, COUNT, DEPTH, DOOR, FARS, INSIDE, METRE, DETAIL, EYE, FLOOR, FOCAL, FOCUS, GLOW, REACH, ACROSS, RISE, SHARDED, GRID_X, GRID_Y, HALF_H, HALF_W, HEAD, HEIGHT, HEIGHTS, HIGH,
+    APERTURE, CENTRE, BEYOND, COUNT, DEPTH, DOOR, FARS, INSIDE, METRE, COARSE, EYE, FLOOR, FOCAL, FOCUS, GLOW, REACH, ACROSS, RISE, SHARDED, GRID_X, GRID_Y, HALF_H, HALF_W, HEAD, HEIGHT, HEIGHTS, HIGH,
     HIGHEST, Hit, LABEL, LABEL_H, LABEL_W, LAMP, LEVELS, LIT, LOWEST, MATERIAL, NOWHERE, PAPER, PIXELS, SCALE, SEEN, SHEET, SHEETS, STRIP, TIME,
     WIDE, WIDTH, hit,
 )
@@ -83,9 +83,9 @@ struct Stage(Movable):
     var device: Device
     var width: Int  # The screen's.
     var height: Int
-    var part: Float32  # How much of it is drawn, a side: 1, or less where the device is slow.
-    var detail: Int  # 1: the windows are seen in each other too.
+    var thrift: Int  # What a slow device leaves out, never of a window's own pixels: see `spare`.
     var screen: Buffer
+    var back: Buffer  # The floor and the air alone, drawn coarser where the device is slow.
     var pixels: Buffer
     var capacity: Int
     var scene: Buffer
@@ -99,9 +99,9 @@ struct Stage(Movable):
         self.device = Device(cpu)
         self.width = width
         self.height = height
-        self.part = 1
-        self.detail = 1
+        self.thrift = 0
         self.screen = self.device.buffer(width * height)
+        self.back = self.device.buffer(1)
         self.capacity = SLACK
         self.pixels = self.device.buffer(SLACK)
         self.scene = self.device.buffer(HEAD + SHEETS * (SHEET + GRID_X * GRID_Y))
@@ -111,17 +111,22 @@ struct Stage(Movable):
         self.inside = -1
         self.metre = 1
 
-    def resize(mut self, width: Int, height: Int, part: Float32) raises:
+    def resize(mut self, width: Int, height: Int) raises:
         self.width = width
         self.height = height
-        self.part = part
-        self.screen = self.device.buffer(self.columns() * self.rows())
+        self.screen = self.device.buffer(width * height)
+        self.back = self.device.buffer(1)
+        self.spare(self.thrift)
 
-    def columns(self) -> Int:
-        return Int(Float32(self.width) * self.part)
+    def spare(mut self, thrift: Int) raises:
+        """0: all of it. 1: no window is seen in another's face, and the floor with what it mirrors is drawn
+        for every fourth pixel. 2: for every sixteenth."""
+        self.thrift = thrift
+        if thrift > 0 and len(self.back) == 1:
+            self.back = self.device.buffer((self.width // 2 + 2) * (self.height // 2 + 2) * 2)
 
-    def rows(self) -> Int:
-        return Int(Float32(self.height) * self.part)
+    def coarse(self) -> Int:
+        return 1 << self.thrift
 
     def focal(self) -> Float32:
         """The eye's distance to what is shown pixel for pixel."""
@@ -202,13 +207,13 @@ struct Stage(Movable):
         self._put(EYE + 4, eye.turn.of_vec(vec(1, 0, 0)))
         self._put(EYE + 8, eye.turn.of_vec(vec(0, 1, 0)))
         self._put(EYE + 12, eye.turn.of_vec(vec(0, 0, -1)))
-        self._put(ACROSS, eye.across * self.part)
-        self._put(RISE, eye.rise * self.part)
-        self._put(WIDTH, Float32(self.columns()))
-        self._put(HEIGHT, Float32(self.rows()))
-        self.written[DETAIL] = UInt32(self.detail)
+        self._put(ACROSS, eye.across)
+        self._put(RISE, eye.rise)
+        self._put(WIDTH, Float32(self.width))
+        self._put(HEIGHT, Float32(self.height))
+        self.written[COARSE] = UInt32(self.coarse())
         self.written[COUNT] = UInt32(count)
-        self._put(FOCAL, self.focal() * self.part)
+        self._put(FOCAL, self.focal())
         self._put(FOCUS, eye.focus)
         self._put(APERTURE, eye.aperture)
         self._put(FLOOR, self.floor)
@@ -261,7 +266,12 @@ struct Stage(Movable):
         self.device.write(self.scene, 0, self.written.unsafe_ptr(), len(self.written))
 
     def draw(self) raises:
-        self.device.submit[draw](self.columns(), self.rows(), words(self.screen), read_words(self.scene), read_words(self.pixels))
+        if self.thrift > 0:
+            var step = self.coarse()
+            self.device.submit[behind](self.width // step + 2, self.height // step + 2, words(self.back), read_words(self.scene), read_words(self.pixels))
+        self.device.submit[draw](
+            self.width, self.height, words(self.screen), read_words(self.scene), read_words(self.pixels), read_words(self.back)
+        )
 
     def ray(self, eye: Eye, x: Float32, y: Float32) -> Vec:
         """The direction the eye sees the screen's X, Y in."""

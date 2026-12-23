@@ -50,7 +50,7 @@ def main() raises:
     hall.sheets[6].seen = 0
     hall.sheets[6].material = DOOR
     stage.room_for(hall.sheets[6])
-    stage.device.copy(stage.pixels, hall.sheets[6].place, stage.pixels, sheets[6].place, sheets[6].taken)
+    stage.device.move(stage.pixels, sheets[6].place, hall.sheets[6].place, sheets[6].taken)
     var fars = List[Float32](length=width * height, fill=12)
     stage.device.write(stage.pixels, hall.sheets[6].place + hall.sheets[6].fars, fars.unsafe_ptr().unsafe_bitcast[UInt32](), len(fars))
     hall.fit(6)
