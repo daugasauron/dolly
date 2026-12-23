@@ -507,7 +507,8 @@ that they are acceptable:
 
 ## What has been tried, and what has not
 
-This file's project was built from the 0.1.11 packages and used in Chrome and Firefox,
+This file's commands and its check ran on the 0.1.12 packages, from an empty folder.
+On the 0.1.11 packages its project was used in Chrome and Firefox,
 on `localhost` and behind step 8's front: signing in and signing in again, both
 protocols, a wiki, a folder that rclone serves, a refused model and a refused
 address, saving and coming back. The model and the services were stand-ins.

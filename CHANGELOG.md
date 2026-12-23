@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.1.12 (2026-12-23)
+
+- Security: an `HTTP` row that ends in a path, such as `/wiki/*`, could admit a request for another path of
+  the same server when that is a Java server such as Tomcat, which Jira and Confluence run on. Fixed for
+  such servers; the address, the method and the key's own rights always held. A page built with 0.1.11 or earlier
+  is fixed by building it again with this version. Until then, limit what the key itself may do.
+- Work saved in the browser with 0.1.11 does not open in 0.1.12. On the site it still opens at
+  `/v0.1.11/`. A page of your own can start afresh with the old save's files (`recover` of `boot()`): its `/home`
+  and `/workspace` are then in `/workspace/recovered-NAME`.
+- A guide to a workspace for a company, written for its coding agent: `docs/company.md`, also in the npm
+  packages. It covers the recipe, a gateway that holds the keys, sign-in, the services and a check of the
+  result. Four examples, engineering, support, finance and people, and skills for GitHub, GitLab, Jira,
+  Confluence, Slack and Teams are in `demos/company`.
+- `dolly-build init` admits no public model provider unless `--model NAME` names one: a row admits an
+  address, not whose account is used there. Projects that exist keep their rows. `add` installs the
+  packages that the recipe's rows name.
+- The guide's page and the example workspace save by themselves, can forget what they saved, and offer an
+  older version's files. The page says a save is done once it is on the disk.
+- New package `npm`: `npm install`, `ci`, `run`, `test`, `exec` and `npx` over Janis, and `node --test`.
+  `janis-install` fills a project's own `node_modules` from its lock file, and reads a company's registry,
+  scopes and tokens from `.npmrc`. mocha, jest 29, jasmine, tape and eslint start.
+- cher: a window is resized by its edges and corners, dropped at an edge of the screen to take that half, and
+  maximized by a double press on its title; windows side by side are resized together. A line of its
+  configuration that it cannot read no longer ends the session.
+- cher: a dialog of an X program, such as Save As, has the keyboard, and a dialog larger than the screen
+  is brought inside it.
+- Files (adele) shows what a file or a folder holds, scrolls, has a phone's sizes, and opens a file with the program
+  a package names for it. The launcher (enya) takes the pointer and follows the screen's scale.
+- The Mojo terminal sends a paste longer than 4096 bytes whole, scrolls by a drag on a phone, and shows the
+  program's title.
+- The front page: every tile says what the application is, typing finds one, and a wide screen shows all of them at once.
+- The example company's services escape the author of a comment and refuse requests from another site's page.
+- A browser without a GPU is reported to the program that asks for one, no longer at every start.
+
 ## 0.1.11 (2026-12-23)
 
 - The front page is the system itself: cher with a screen of applications, each fetched when it is
