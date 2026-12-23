@@ -21,6 +21,7 @@ window's folder, `/tmp/shakira/window/ID` (`mkdir -p`; ID is the window's number
 |---|---|---|
 | `kind` | the program | one word: `paper`, `glass`, `door` (below) or `object`: no strip, no rim, nothing where the picture's alpha is 0 (colours multiplied by alpha) |
 | `shape` | the program | 25 by 17 32-bit floats, row by row from the top left: the sheet's height over its plane in the window's pixels, toward its front. Written again it moves; pointer and finger follow it |
+| `stands` | the program | with `object`, for a thing that walks by itself: 4 32-bit floats, one `pwrite`: x, y (its middle, over the floor), z in the room and its picture's height, metres |
 | `eye` | the room, after each frame it draws | 32 little-endian 32-bit floats, one `pwrite`, below |
 
 `eye`, in the window's own pixels from its middle, x right, y up, z out of its face:
@@ -30,11 +31,11 @@ window's folder, `/tmp/shakira/window/ID` (`mkdir -p`; ID is the window's number
 | 0-2, 3 | the eye (z below 0: it is behind the window); the window's width |
 | 4-6, 7 | which way is up in the room; the window's height |
 | 8-10, 11 | toward the lamp; how deep the room is, 0 the flat desktop, 1 the room |
-| 12-14, 15 | the floor's height, the window's scale, the window's pixels to a metre; 0 |
+| 12-14, 15 | the floor's height, the window's scale, the window's pixels to a metre; the window's turn about the vertical in the room, radians |
 | 16-18, 19 | the screen's right; its width in pixels |
 | 20-22, 23 | the screen's up; its height |
 | 24-26, 27 | the screen's back, away from what is seen; the picture's focal length in screen pixels |
-| 28-31 | 1 where the eye is behind the window, a door it went through; 0 |
+| 28, 29-31 | 1 where the eye is behind the window, a door it went through; the window's middle in the room, metres (as in `places`) |
 
 A press in the window is a ray, too: from the eye through (x - width/2, height/2 - y, 0).
 
@@ -44,6 +45,11 @@ In any engine, with n a small near distance and e the eye: `frustum(left = n(-w/
 bottom = n(-h/2 - ey)/ez, top = n(h/2 - ey)/ez, n, far)`, the camera at e looking along -z. What is behind z = 0 stands
 in the room behind the window's place, what is before it comes out toward the eye, as far as the window's edges reach.
 No depth picture is needed: walked around, it is drawn from there. It is a frame behind the room.
+
+**To walk about**, write `stands` as well. The window is then a pane the room turns to the eye wherever the thing goes, so it has
+no thin side; it takes no place among the windows, is mirrored in the floor and keeps the light from it. The program holds the
+thing's place and turn in the room itself: draw it with its own turn less the pane's (float 15), tilted by the up of 4-6.
+
 At `depth` 0 draw it as in an ordinary window.
 
 **To be a way into another place**, write `door`. The window is as large as the screen (19 and 23) and its surface twice

@@ -42,7 +42,6 @@ FILE /etc/dolly/init.slop
     export DOLLY_WINDOWS=/dev/win
     shakira > /tmp/shakira.log 2>&1 &
     manager=$!
-    test -e /workspace/film.mp4 && play /workspace/film.mp4 &
     imgui-whitney &
     ladybird file:///usr/share/shakira/page.html > /dev/null 2>&1 &
     classicube --singleplayer > /dev/null 2>&1 &

@@ -1,7 +1,7 @@
 """What other programs tell the room, in files under /tmp/shakira: what a window is, its shape, and commands."""
 
 from std.ffi import external_call
-from std.math import isfinite
+from std.math import atan2, isfinite
 from std.os import listdir
 from std.os.path import exists
 
@@ -23,12 +23,14 @@ struct Folder(Movable):
     var id: UInt64
     var shape: Optional[File]
     var eye: Optional[File]
+    var stands: Optional[File]
     var kind: String
 
     def __init__(out self, id: UInt64):
         self.id = id
         self.shape = None
         self.eye = None
+        self.stands = None
         self.kind = String()
 
     def path(self, name: StringSlice) -> String:
@@ -56,6 +58,8 @@ struct Folders(Movable):
             var i = hall.find(self.folders[n].id)
             if i >= 0 and self.folders[n].shape:
                 self.bend(hall, i, self.folders[n].shape.value().fd)
+            if i >= 0 and self.folders[n].stands:
+                self.stand(hall, i, self.folders[n].stands.value().fd)
 
     def list(mut self, mut hall: Hall) raises:
         var windows = String()
@@ -100,6 +104,12 @@ struct Folders(Movable):
         for n in range(len(self.folders)):
             ref folder = self.folders[n]
             var i = hall.find(folder.id)
+            if exists(folder.path("stands")):
+                if not folder.stands:
+                    folder.stands = File.open(folder.path("stands"), READ)
+            else:
+                folder.stands = None
+                hall.windows[i].tall = 0
             var kind = String()
             try:
                 with open(folder.path("kind"), "r") as f:
@@ -125,6 +135,20 @@ struct Folders(Movable):
             for word in f.read().split():
                 hall.walls.append(Float32(atof(word)))
 
+    def stand(self, mut hall: Hall, i: Int, fd: Int32):
+        """Where a thing says it is: x, y, z and its height, metres."""
+        var said = List[Float32](length=4, fill=0)
+        if external_call["pread", Int](fd, said.unsafe_ptr(), 16, 0) != 16:
+            return
+        for number in said:
+            if not isfinite(number) or abs(number) > 40:
+                return
+        ref w = hall.windows[i]
+        if w.tall != said[3] or w.stands[0] != said[0] or w.stands[1] != said[1] or w.stands[2] != said[2]:
+            w.stands = vec(said[0], said[1], said[2])
+            w.tall = max(said[3], Float32(0))
+            hall.changed = True
+
     def bend(self, mut hall: Hall, i: Int, fd: Int32):
         var shape = List[Float32](length=GRID_X * GRID_Y, fill=0)
         var size = GRID_X * GRID_Y * 4
@@ -149,15 +173,18 @@ struct Folders(Movable):
             var back = s.turn.back()
             var eye = back.of_vec(hall.eye.at - s.at) * (1 / s.scale)
             var up = back.of_vec(vec(0, 1, 0))
+            var face = s.turn.of_vec(vec(0, 0, 1))
+            var metre = hall.metre()
             var lamp = back.of_vec(vec(0.45, 0.65, 0.6))
             var across = back.of_vec(hall.eye.turn.of_vec(vec(1, 0, 0)))
             var upward = back.of_vec(hall.eye.turn.of_vec(vec(0, 1, 0)))
             var behind = back.of_vec(hall.eye.turn.of_vec(vec(0, 0, 1)))
             var said: List[Float32] = [
                 eye[0], eye[1], eye[2], Float32(s.width), up[0], up[1], up[2], Float32(s.height), lamp[0], lamp[1], lamp[2], hall.eye.depth,
-                (hall.floor() - s.at[1]) / s.scale, s.scale, hall.metre() / s.scale, 0,
+                (hall.floor() - s.at[1]) / s.scale, s.scale, hall.metre() / s.scale, atan2(face[0], face[2]),
                 across[0], across[1], across[2], Float32(hall.width), upward[0], upward[1], upward[2], Float32(hall.height),
-                behind[0], behind[1], behind[2], hall.far(), Float32(1) if hall.inside else Float32(0), 0, 0, 0,
+                behind[0], behind[1], behind[2], hall.far(), Float32(1) if hall.inside else Float32(0),
+                s.at[0] / metre, (s.at[1] - hall.floor()) / metre, s.at[2] / metre,
             ]
             _ = folder.eye.value().write_at(Span(unsafe_ptr=said.unsafe_ptr().unsafe_bitcast[UInt8](), length=128), 0)
         self.say(hall)

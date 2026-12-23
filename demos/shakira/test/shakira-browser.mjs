@@ -8,14 +8,16 @@ import { delay, demoTest } from "../../browser.mjs";
 
 const shots = process.env.SHOTS, phone = process.env.PHONE, film = process.env.FILM_FILE;
 const launch = { chromium: [], firefox: { "dom.webgpu.allow-present-without-readback": false } };
-const size = phone ? { width: 412, height: 915 } : { width: 2560, height: 1440 };
+// SOFT: drawn by the processor, to see that it runs and not how fast.
+const soft = process.env.SOFT;
+const size = soft && !phone ? { width: 1120, height: 630 } : phone ? { width: 412, height: 915 } : { width: 2560, height: 1440 };
 
-for (const browser of browsers) await demoTest(`shakira${phone ? " on a phone's screen" : ""}`, { image: "shakira", webgpu: "window", browser,
+for (const browser of browsers) await demoTest(`shakira${phone ? " on a phone's screen" : ""}`, { image: "shakira", webgpu: soft ? true : "window", browser,
   server: { fixtures: film ? { "film.mp4": film } : {} }, launch: launch[browser], timeout: 400_000 }, async ({ server, open }) => {
   const { page } = await open({ prompt: null, ...phone ? { device: { viewport: size, deviceScaleFactor: 2.625, hasTouch: true, isMobile: browser === "chromium" } }
     : { viewport: size } });
   page.on("console", message => console.log(`page: ${message.text()}`));
-  const shot = async name => { if (shots) await page.screenshot({ path: `${shots}/shakira-${browser}${phone ? "-phone" : ""}-${name}.png` }); };
+  const shot = async name => { if (shots) await page.screenshot({ path: `${shots}/shakira-${browser}${phone ? "-phone" : ""}${soft ? "-soft" : ""}-${name}.png` }); };
   const leader = async key => { await page.keyboard.press("`"); await page.keyboard.press(key); };
   const type = async text => { await page.keyboard.type(text, { delay: 25 }); await page.keyboard.press("Enter"); };
   const at = (x, y) => page.evaluate(([x, y]) => {
@@ -24,6 +26,7 @@ for (const browser of browsers) await demoTest(`shakira${phone ? " on a phone's 
   }, [x, y]);
   try {
     await page.waitForFunction(() => globalThis.__dolly?.gpu?.stats?.presents > 5, null, { timeout: 120_000, polling: 100 });
+    console.log(`drawn after ${Math.round(performance.now())} ms`);
     await delay(12_000);
     if (film) await type(`curl -fsS ${server.origin}/fixture/film.mp4 -o /tmp/film.mp4 && play /tmp/film.mp4 &`);
     await delay(4000);

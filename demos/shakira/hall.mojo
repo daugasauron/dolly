@@ -55,6 +55,8 @@ struct Window(Copyable, Movable):
     var owed: Bool  # Told FRAME once what it drew is on the page.
     var scale: Float32  # Its sheet's, in the room.
     var to_scale: Float32
+    var stands: Vec  # A thing's own place in metres (x, over the floor, z), where TALL is not 0: it walks there itself.
+    var tall: Float32
     var placed: Bool  # Thrown somewhere: the arc leaves it there.
 
     def __init__(out self, id: UInt64):
@@ -70,6 +72,8 @@ struct Window(Copyable, Movable):
         self.owed = False
         self.scale = 1
         self.to_scale = 1
+        self.stands = vec(0, 0, 0)
+        self.tall = 0
         self.placed = False
 
 
@@ -353,21 +357,30 @@ struct Hall(Movable):
         """The windows side by side, in the order they opened: an ordinary desktop."""
         var count = 0
         for w in self.windows:
-            count += 1 if w.opened else 0
+            count += 1 if w.opened and w.tall == 0 else 0
         if count == 0:
             return
-        var columns = 1
-        while columns * (1 if count < 3 and not self.tall() else 2) < count:
-            columns += 1
-        if self.tall():
-            columns = 1 if count < 3 else 2
-        var rows = (count + columns - 1) // columns
+        # As many columns as show the windows largest.
         var gap = Float32(self.height) * 0.018
+        var columns = 1
+        var best: Float32 = 0
+        for tried in range(1, count + 1):
+            var wide = (Float32(self.width) - gap) / Float32(tried) - gap
+            var high = (Float32(self.height) - gap) / Float32((count + tried - 1) // tried) - gap
+            var sum: Float32 = 0
+            for i in range(len(self.windows)):
+                if self.windows[i].opened and self.windows[i].tall == 0:
+                    ref s = self.sheets[i]
+                    sum += min(min(wide / Float32(s.width), high / Float32(s.height + s.strip)), Float32(1))
+            if sum > best:
+                best = sum
+                columns = tried
+        var rows = (count + columns - 1) // columns
         var w = (Float32(self.width) - gap) / Float32(columns)
         var h = (Float32(self.height) - gap) / Float32(rows)
         var n = 0
         for i in range(len(self.windows)):
-            if not self.windows[i].opened:
+            if not self.windows[i].opened or self.windows[i].tall > 0:
                 continue
             ref s = self.sheets[i]
             var across = (w - gap) / Float32(s.width)
@@ -437,7 +450,7 @@ struct Hall(Movable):
         self.eye.aperture = 7 * self.eye.depth
         self.eye.at = turn.of_vec(vec(0, 0, self.far() * self.near))
         # The eye stays over the floor.
-        self.eye.at[1] = max(self.eye.at[1], -Float32(self.height) * 0.26)
+        self.eye.at[1] = max(self.eye.at[1], self.floor_there() + Float32(self.height) * 0.05)
         moves = self.pass_through(dt) or moves
         var focus = self.far() * self.near
         var i = self.find(self.focused())
@@ -451,6 +464,16 @@ struct Hall(Movable):
         if i >= 0:
             var of = self.find(self.past.open)
             moves = self.past.step(self.sheets[of if of >= 0 else i], dt) or moves
+        # What walks by itself stands where it says, its pane turned to the eye.
+        for n in range(len(self.windows)):
+            ref w = self.windows[n]
+            if w.tall > 0:
+                var metre = self.metre()
+                self.sheets[n].at = vec(w.stands[0] * metre, self.floor() + w.stands[1] * metre, w.stands[2] * metre)
+                self.sheets[n].turn = self.eye.turn
+                self.sheets[n].scale = w.tall * metre / Float32(self.sheets[n].height)
+                self.sheets[n].seen = self.eye.depth if self.sheets[n].place >= 0 else 0
+                self.sheets[n].heights.clear()
         self.moving = moves
         return moves
 
@@ -499,7 +522,7 @@ struct Hall(Movable):
         return Float32(self.height) / 1.6
 
     def floor_there(self) -> Float32:
-        return -Float32(self.height) * 0.31
+        return -Float32(self.height) * (0.23 if self.tall() else 0.31)
 
     def pass_through(mut self, dt: Float32) -> Bool:
         """The eye on its way through the door, or behind it, or back; and which side of it each window is."""

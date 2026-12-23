@@ -500,6 +500,15 @@ def ground(scene: ReadWords, pixels: ReadWords, eye: Vec, ray: Vec, far: Float32
     var fade = exp(-far / (focus * 2.2))
     var c = Vec(0.008, 0.008, 0.009) + Vec(0.022, 0.020, 0.015) * (lines * fade)
     c += light(scene, pixels, -1, at, vec(0, 1, 0)) * 0.42
+    # What stands on the floor as a thing keeps the light from it there.
+    for i in range(whole(scene, COUNT)):
+        var sheet = HEAD + i * SHEET
+        if whole(scene, sheet + MATERIAL) == OBJECT:
+            var from_foot = at - vector(scene, sheet + CENTRE)
+            var wide = number(scene, sheet + HALF_W) * 0.55
+            var over = max((-from_foot[1] - number(scene, sheet + HALF_H)) / wide, Float32(0))
+            var near = (from_foot[0] * from_foot[0] + from_foot[2] * from_foot[2]) / (wide * wide * (1 + over))
+            c = c * (1 - 0.75 * exp(-near * 1.6) / (1 + 3 * over) * number(scene, sheet + SEEN))
     var down = vec(ray[0], -ray[1], ray[2])
     # Wet in patches: the mirror a little rougher here than there.
     var wave = 0.5 + 0.5 * _smooth(-0.6, 0.6, _slow(at[0] * 0.0021, at[2] * 0.0017))
