@@ -36,7 +36,7 @@ REQUIRES TOOL sed
 REQUIRES TOOL tar
 REQUIRES TOOL wasm-opt
 
-SOURCE /dist/static/ladybird/ui.tar bc15f38ee7ea51577d541dd86d5872aaab2692de485fd9d403e9739ae4e5b258 /tmp/ladybird-ui.tar
+SOURCE /dist/static/ladybird/ui.tar 85de365d57345f611c3ce559ba1a8f0eba98f303dca22433d47ae81194193445 /tmp/ladybird-ui.tar
 SLOP tar -xf /tmp/ladybird-ui.tar -C / && rm /tmp/ladybird-ui.tar
 # Its settings and bookmarks, the X11 desktop's Ladybird's (Bookmarks.json, ladybird-browser's too):
 # sites that send CORS headers and load whole, slopshare.dev first, the bookmarks bar shown.
