@@ -355,8 +355,13 @@ fn main() {
     };
     let title = options.title.clone().unwrap_or_else(|| "zenity".into());
     let answer = Arc::new(Mutex::new(Answer::default()));
+    // A message has a dialog's size where the windows are X's; the page alone gives each the whole canvas.
+    let viewport = match options.message {
+        Some(_) => egui::ViewportBuilder::default().with_inner_size([688.0, 240.0 + 22.0 * options.text.lines().count() as f32]),
+        None => egui::ViewportBuilder::default(),
+    };
     let dialog = Dialog::new(options, answer.clone());
-    let native = eframe::NativeOptions { renderer: eframe::Renderer::Wgpu, ..Default::default() };
+    let native = eframe::NativeOptions { viewport, renderer: eframe::Renderer::Wgpu, ..Default::default() };
     if let Err(error) = eframe::run_native(&title, native, Box::new(|_| Ok(Box::new(dialog)))) {
         eprintln!("zenity: {error}");
         std::process::exit(2);
