@@ -6,12 +6,12 @@
 
 ## State
 
-The plan program by program, with corrections to what stands below (Wine never reaches X11; Ladybird on whitney still waits for Qt), is in `plan.md` beside this file.
-
 Found by the demo swarm of 24 December 2026; explored, not mended (the owner: "This work should not implement/fix those tasks"). Branches named below
 hold evidence or a first try and are not merged. Lines of code are those of commit edf841846, on the branch `round/0.1.12` and not on main.
 
 ## The finding
+
+**The plan, program by program,** with corrections to what stands below (Wine never reaches X11; Ladybird on whitney still waits for Qt while it is built), is in `plan.md` beside this task.
 
 **What was to be done, and what stopped it.** The owner wants X11 deprecated in favour of cher (windows as files in `/dev/win`).
 Most programs that name X use it only to open a window, and Dolly's own drivers already open one on cher. What is left is link lines,
