@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 240
-- TAGS: audit,gpu,sdl,cher,performance
+- TAGS: audit,gpu,sdl2,cher,performance
 
 ## State
 Found by reading, 24 December 2026, at main e65e5edec (code as 069e5a4c0). Not run. Nothing is changed. Still so on round/0.1.12.

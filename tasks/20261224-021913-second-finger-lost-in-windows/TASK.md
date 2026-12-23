@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 200
-- TAGS: audit,cher,phone,input,sdl
+- TAGS: audit,cher,phone,input,sdl2
 
 ## State
 Found by reading, 24 December 2026, at main e65e5edec (code as 069e5a4c0). Not run. Nothing is changed. Still so on round/0.1.12.

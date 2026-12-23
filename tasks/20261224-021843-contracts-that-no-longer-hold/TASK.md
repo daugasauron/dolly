@@ -1,4 +1,4 @@
-# Eleven places where a contract or a document says what the code no longer does
+# Thirteen places where a contract or a document says what the code no longer does
 
 - STATUS: OPEN
 - PRIORITY: 150
@@ -30,15 +30,20 @@ AGENTS.md makes the WAT files the contract and `docs/browser-boundary.md` the ma
 10. The microphone: `docs/browser-boundary.md:27,55`, `docs/host-modules.md:39`, `docs/audio.md:4,10,16` and `dolly-browser-0.wat` name the
     browser's prompt alone. A session that switched the module on is asked by the page first (`host/microphone/microphone.mjs:28-51`).
 11. `docs/browser-boundary.md:109-113`: the count of trusted lines is "counted at each release" and stops at v0.1.9; 0.1.10 is released.
+12. `abi/dolly-pty-0.wat:27` and the comment at `kernel/process-kernel.c:3223`: `dolly_process_take_raised` delivers a terminal's signals. No such
+    function exists; the supervisor's contract has `next_event`.
+13. `libc/musl/src/thread/dolly/pthread_create.c` and `programs/commands/nproc.c` name `host/threads/pthreads.c`, which is gone.
+
+7, 12 and 13 came from listing every name and file the contracts, the host docs and the core sources mention and looking each up; that list has no others.
 
 Also `docs/host-modules.md` and `host/README.md` each describe the fields of `module.json`; the first lacks `provides`, `dependencies`, `process`,
 `processWorker`, `tools`, `package`, `fixtures`, `ccExports` and `files`.
 
 ## Ways to reconcile
 1. Recommended: the words that rebuild nothing now (5 to 6 in page files, 9 to 11, and one table of fields with a link from the other), and
-   the WAT, C header and libcurl lines (1 to 4, 7, 8) in the next core batch, since a changed contract may change the seed's inputs. Check that before
+   the WAT and C lines (1 to 4, 7, 8, 12, 13) in the next core batch, since a changed contract may change the seed's inputs. Check that before
    splitting: a contract nobody's image includes can go at once.
 2. Leave 11 and stop counting: a table that is not kept is better gone.
 
 ## Done when
-Each of the eleven says what the code does, and `git grep -n "EDQUOT" host` finds nothing but the errno table.
+Each of the thirteen says what the code does, and `git grep -n "EDQUOT" host` finds nothing but the errno table.
