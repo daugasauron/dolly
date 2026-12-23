@@ -40,6 +40,9 @@ Chrome and native Rust both take a layout made from the shader; only Dolly's pla
 **A `smoothstep` with falling edges is not refused**: this Chrome takes `smoothstep(1.0, 0.0, x)`, and with a constant x too. What stopped 09 must have been
 something near it, such as equal edges; its shader should be looked at before a rule is made of it.
 
+**09, from its log:** Chrome refused one line of `draw.wgsl`, `hash(q.x * 73856093u ^ q.y * 19349663u ^ q.z * 83492791u)`, with "103:39 error: mixing '*' and '^' requires parenthesis";
+I put parentheses round each product (b4d7bbc6d). It never refused a `smoothstep` of mine: I turned round five with falling edges as a precaution (0dfa85b5f) and reported them as if they had been refused.
+
 Both refuse the rest that is wrong, so it costs a Rust program nothing: a buffer copied onto itself (01's program is Mojo, whose native path isn't wgpu), rows of
 100 bytes, writes and clears of 6 bytes, `1.0 / 0.0`, `sqrt(-1.0)`, `normalize(vec3f(0.0))` and the like, `i / 0u`, reserved names, an index past the end. Nobody refuses
 `x / 0.0`, `4000000000u * 2u` or `u32(-1.0)`. Native refuses three that Chrome takes: `const K = smoothstep(...)`, a `smoothstep` with constant falling edges and x, and
