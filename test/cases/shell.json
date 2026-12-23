@@ -273,6 +273,11 @@
       "why": "od writes every digit of a byte, as od -An -tx1 | tr -d ' \\n' needs for hexadecimal, and takes -c.",
       "script": "test \"$(printf 'a\\n\\001\\377' | od -An -tx1 | tr -d ' \\n')\" = \"610a01ff\" && test \"$(dd if=/dev/zero bs=4 count=1 2> /dev/null | od -A n -t x1 | tr -d ' ')\" = \"00000000\" && test \"$(printf '\\377\\377a\\n' | od -An -td2)\" = \"     -1   2657\" && test \"$(printf 'a\\n' | od -An -c)\" = \"   a  \\\\n\"",
       "status": 0
+    },
+    {
+      "why": "find's -iname and -xdev, and an -exec that names no file; xargs -I leaves out a line's leading blanks.",
+      "script": "test \"$(mkdir -p tree/sub && touch tree/Read.TXT tree/sub/b.c && find tree -xdev -iname '*.txt')\" = \"tree/Read.TXT\" && test \"$(find tree -type f -exec echo x ';' | tr '\\n' ' ')\" = \"x x \" && test \"$(find tree -exec sh -c 'echo {}' ';' 2> /dev/null || echo refused)\" = \"refused\" && test \"$(printf '  a b\\nc\\n' | xargs -I{} echo '<{}>' | tr '\\n' ' ')\" = \"<a b> <c> \"",
+      "status": 0
     }
   ]
 }

@@ -66,6 +66,8 @@ static int read_item(buffer *item, int nul, int line_mode, int *line_end) {
   while ((byte = getchar()) != EOF) {
     const int separator = nul ? byte == '\0'
         : quote == 0 && (byte == '\n' || (!line_mode && isspace(byte)));
+    // A line of -I starts at its first character that is no blank.
+    if (line_mode && !nul && !started && (byte == ' ' || byte == '\t')) continue;
     if (separator) {
       *line_end = byte == '\n';
       if (nul || started) return push_byte(item, '\0') == 0 ? 1 : -1;

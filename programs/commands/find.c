@@ -1,4 +1,4 @@
-#define _XOPEN_SOURCE 700
+#define _GNU_SOURCE
 
 #include <ctype.h>
 #include <dirent.h>
@@ -101,7 +101,8 @@ static void usage(FILE *stream) {
   fputs(
       "usage: find [path ...] [expression]\n"
       "expression: [-maxdepth N] [-mindepth N] [-depth]\n"
-      "            [-name PATTERN] [-path PATTERN] [-type f|d|l|p|s|b|c] [-empty]\n"
+      "            [-name|-iname PATTERN] [-path PATTERN] [-xdev]\n"
+      "            [-type f|d|l|p|s|b|c] [-empty]\n"
       "            [-newer FILE] [-atime|-ctime|-mtime [+-]DAYS] [-size [+-]N[c]]\n"
       "            [-print|-print0|-prune|-quit]\n"
       "            [-exec COMMAND ... {} ';' | -exec COMMAND ... {} +]\n"
@@ -328,15 +329,18 @@ static expression *parse_primary(parser *input) {
     else input->minimum_depth = depth;
     return new_node(input, NODE_TRUE);
   }
-  if (strcmp(token, "-name") == 0 || strcmp(token, "-path") == 0) {
+  if (strcmp(token, "-name") == 0 || strcmp(token, "-iname") == 0 || strcmp(token, "-path") == 0) {
     if (input->index >= input->argc) {
       fprintf(stderr, "find: %s requires a pattern\n", token);
       input->failed = 1;
       return NULL;
     }
     expression *node = new_node(
-        input, strcmp(token, "-name") == 0 ? NODE_NAME : NODE_PATH);
-    if (node != NULL) node->text = input->argv[input->index++];
+        input, strcmp(token, "-path") == 0 ? NODE_PATH : NODE_NAME);
+    if (node != NULL) {
+      node->type = token[1]; /* i: either case */
+      node->text = input->argv[input->index++];
+    }
     return node;
   }
   if (strcmp(token, "-newer") == 0) {
@@ -395,6 +399,7 @@ static expression *parse_primary(parser *input) {
     input->has_output_action = 1;
     return new_node(input, NODE_PRINT0);
   }
+  if (strcmp(token, "-xdev") == 0) return new_node(input, NODE_TRUE); /* Dolly has one filesystem. */
   if (strcmp(token, "-prune") == 0) return new_node(input, NODE_PRUNE);
   if (strcmp(token, "-quit") == 0) {
     input->has_output_action = 1;
@@ -414,14 +419,15 @@ static expression *parse_primary(parser *input) {
     }
     const int batched = strcmp(input->argv[input->index], "+") == 0;
     const size_t count = (size_t)(input->index - start);
-    size_t placeholders = 0;
+    size_t placeholders = 0, embedded = 0;
     for (size_t index = 0; index < count; ++index) {
       if (strcmp(input->argv[start + (int)index], "{}") == 0) placeholders++;
+      else embedded += strstr(input->argv[start + (int)index], "{}") != NULL;
     }
-    if (placeholders == 0 ||
+    if (embedded != 0 ||
         (batched && (placeholders != 1 ||
                      strcmp(input->argv[start + (int)count - 1], "{}") != 0))) {
-      fputs("find: -exec requires '{}'; with '+' it must appear once at the end\n",
+      fputs("find: -exec replaces '{}' only as an argument of its own; with '+' it must appear once, at the end\n",
             stderr);
       input->failed = 1;
       return NULL;
@@ -559,7 +565,7 @@ static int evaluate_expression(expression *node, evaluation *item) {
     case NODE_NOT:
       return !evaluate_expression(node->left, item);
     case NODE_NAME:
-      return fnmatch(node->text, item->name, 0) == 0;
+      return fnmatch(node->text, item->name, node->type == 'i' ? FNM_CASEFOLD : 0) == 0;
     case NODE_PATH:
       return fnmatch(node->text, item->path, 0) == 0;
     case NODE_TYPE: {
