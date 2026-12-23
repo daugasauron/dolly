@@ -976,20 +976,20 @@ long __dolly_sys_renameat2(long from_directory, long from_path, long to_director
   else if (replaced != NULL && moved->kind != DIRECTORY && replaced->kind == DIRECTORY) status = -EISDIR;
   else if (replaced != NULL && replaced->kind == DIRECTORY && replaced->directory.live != 0) status = -ENOTEMPTY;
   if (status == 0 && moved != replaced) {
-    /* The new name first: a failed allocation leaves the moved file its old one. */
+    /* The new name first: a failed allocation leaves both files their old ones. */
     entry *old_name = moved->named;
-    if (replaced != NULL) {
-      take(to->parent, replaced->named);
-      replaced->change = now();
-    }
     status = insert(to->parent, to->name, to->length, moved);
     if (status == 0) {
       entry *new_name = moved->named;
+      if (replaced != NULL) {
+        take(to->parent, replaced->named);
+        replaced->change = now();
+        unreferenced(replaced);
+      }
       take(from->parent, old_name);
       moved->named = new_name;
       moved->change = now();
     }
-    unreferenced(replaced);
   }
   free(from);
   return status;
