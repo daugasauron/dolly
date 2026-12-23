@@ -75,7 +75,7 @@ def main() raises:
                     var u = Float32(i) / Float32(GRID_X - 1)
                     var v = Float32(j) / Float32(GRID_Y - 1)
                     sheets[n].heights.append(sin(u * 7 + v * 2 + Float32(n)) * 60 * v + cos(v * 5 + u * 3) * 24 * v)
-    var eye = Eye(vec(0, 150, focal), Turn.of(0, -0.105), focal, 4, 1)
+    var eye = Eye(vec(0, 150, focal), Turn.of(0, -0.105), 0, 0, focal, 4, 1)
     stage.set(sheets, eye, 0, 0.1)
     stage.draw()
     stage.device.synchronize()

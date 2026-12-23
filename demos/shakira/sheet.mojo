@@ -9,7 +9,7 @@ the heights of the bent ones."""
 from std.math import floor
 from std.memory import bitcast
 
-from space import Vec, cross, dot, vec
+from space import Vec, cross, dot, length, vec
 from tina.device import ReadWords
 
 comptime HEAD = 32
@@ -21,6 +21,8 @@ comptime NOWHERE: Float32 = 1e9
 
 # The head's words.
 comptime EYE = 0  # The eye's place, then its right, up and forward, four words each.
+comptime ACROSS = 3  # Where the eye is before the screen, from its middle: pixels to the right and up.
+comptime RISE = 7
 comptime WIDTH = 16
 comptime HEIGHT = 17
 comptime COUNT = 18
@@ -62,6 +64,10 @@ comptime PAPER = 0
 comptime GLASS = 1
 comptime OBJECT = 2  # No sheet: a thing drawn for the eye where it is, nothing where its picture is clear.
 
+comptime SHARDED = 4  # In pieces: SHARDS of them, SHARD words each, where HEIGHTS says: a seed, a place, a right and an up.
+comptime SHARDS = 24
+comptime SHARD = 12
+comptime REACH = 39  # A broken one's: how far its pieces are from CENTRE.
 comptime DOOR = 3  # Its picture is the whole screen's, seen from the room's eye, and has depth.
 
 
@@ -128,12 +134,67 @@ struct Hit(Copyable, Movable, TrivialRegisterPassable):
     var far: Float32
     var x: Float32
     var y: Float32
+    var shard: Int  # Its piece's words, 0 where it is whole.
+
+
+@always_inline
+def _pieces(scene: ReadWords, sheet: Int, eye: Vec, ray: Vec) -> Hit:
+    """Where the ray meets the nearest of a broken sheet's pieces."""
+    var met = Hit(NOWHERE, 0, 0, 0)
+    var first = whole(scene, sheet + HEIGHTS)
+    for n in range(SHARDS):
+        var shard = first + n * SHARD
+        var right = vector(scene, shard + 6)
+        var up = vector(scene, shard + 9)
+        var normal = cross(right, up)
+        var out = vector(scene, shard + 3) - eye
+        var down = dot(ray, normal)
+        if abs(down) < 1e-4:
+            continue
+        var far = dot(out, normal) / down
+        if far < 1 or far > met.far:
+            continue
+        var at = ray * far - out
+        var seed = vector(scene, shard)
+        var x = seed[0] + dot(at, right)
+        var y = seed[1] + dot(at, up)
+        if abs(x) > number(scene, sheet + HALF_W) or y < -number(scene, sheet + HALF_H) or y > number(scene, sheet + HALF_H) + number(scene, sheet + STRIP):
+            continue
+        # Its own piece is where no other seed is nearer.
+        var own = (x - seed[0]) * (x - seed[0]) + (y - seed[1]) * (y - seed[1])
+        var mine = True
+        for m in range(SHARDS):
+            var other = vector(scene, first + m * SHARD)
+            if (x - other[0]) * (x - other[0]) + (y - other[1]) * (y - other[1]) < own:
+                mine = False
+                break
+        if mine:
+            met = Hit(far, x, y, shard)
+    return met
+
+
+@always_inline
+def border(scene: ReadWords, sheet: Int, shard: Int, x: Float32, y: Float32) -> Float32:
+    """How far X, Y is from the edge of its piece."""
+    var first = whole(scene, sheet + HEIGHTS)
+    var seed = vector(scene, shard)
+    var least = NOWHERE
+    for m in range(SHARDS):
+        var other = vector(scene, first + m * SHARD)
+        var across = other - seed
+        var wide = length(across)
+        if wide > 0.01:
+            var half = seed + across * 0.5
+            least = min(least, ((half[0] - x) * across[0] + (half[1] - y) * across[1]) / wide)
+    return least
 
 
 @always_inline
 def hit(scene: ReadWords, sheet: Int, eye: Vec, ray: Vec, margin: Float32) -> Hit:
     """Where the ray from EYE meets the sheet or the MARGIN around it."""
-    var none = Hit(NOWHERE, 0, 0)
+    var none = Hit(NOWHERE, 0, 0, 0)
+    if whole(scene, sheet + MATERIAL) == SHARDED:
+        return _pieces(scene, sheet, eye, ray)
     var from_centre = eye - vector(scene, sheet + CENTRE)
     var axis_x = vector(scene, sheet + CENTRE + 4)
     var axis_y = vector(scene, sheet + CENTRE + 8)
@@ -195,4 +256,4 @@ def hit(scene: ReadWords, sheet: Int, eye: Vec, ray: Vec, margin: Float32) -> Hi
     var y = o[1] + d[1] * far
     if abs(x) > right or y < low or y > high:
         return none
-    return Hit(far, x, y)
+    return Hit(far, x, y, 0)

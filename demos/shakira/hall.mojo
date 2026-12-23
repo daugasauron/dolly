@@ -2,11 +2,13 @@
 goes among them. Input comes as records and fingers and leaves as records in a window's own pixels,
 found by the ray that drew it."""
 
-from std.math import cos, exp, floor, sin, sqrt
+from std.math import asin, atan2, cos, exp, floor, sin, sqrt
 
 from hang import Hung, fall
 from past import Past
-from sheet import DOOR, GLASS, OBJECT, PAPER
+from shards import Broken
+from tilt import Tilt
+from sheet import SHARDED, DOOR, GLASS, OBJECT, PAPER
 from space import Turn, Vec, dot, length, unit, vec
 from stage import Eye, Sheet, Stage
 from tina import (
@@ -104,6 +106,9 @@ struct Hall(Movable):
     var capture: UInt64
     var glass: Bool
     var past: Past
+    var tilt: Tilt
+    var broken: List[Broken]
+    var ended: List[Sheet]  # Those that have faded: their pixels are to be given back.
     var door: UInt64  # The one the eye goes through or has gone through; 0 none.
     var through: Float32  # How far it has gone: 0 the room's own place, 1 where it stands behind the door.
     var stands: Vec  # There, in the door's own measure.
@@ -123,7 +128,7 @@ struct Hall(Movable):
         self.layout = FLAT
         self.hands = List[Hand]()
         self.outbox = List[Sent]()
-        self.eye = Eye(vec(0, 0, 1000), Turn.none(), 1000, 0, 0)
+        self.eye = Eye(vec(0, 0, 1000), Turn.none(), 0, 0, 1000, 0, 0)
         self.yaw = 0
         self.pitch = 0
         self.near = 1
@@ -139,6 +144,9 @@ struct Hall(Movable):
         self.capture = 0
         self.glass = False
         self.past = Past()
+        self.tilt = Tilt()
+        self.broken = List[Broken]()
+        self.ended = List[Sheet]()
         self.door = 0
         self.through = 0
         self.stands = vec(0, 0, 0)
@@ -232,9 +240,25 @@ struct Hall(Movable):
         if i < 0:
             return
         self.past.forget(stage, id)
-        stage.release(self.sheets[i])
+        var struck_x: Float32 = 0
+        var struck_y: Float32 = 0
+        var broken = self.layout != FLAT and self.sheets[i].material < OBJECT and self.sheets[i].seen > 0.5
+        if broken:
+            # Where the pointer last was on it, if it was: the hand that closed it struck it.
+            var under = stage.under(self.eye, self.pointer_x, self.pointer_y, self.sheets)
+            if under[0] == i:
+                struck_x = under[1].x
+                struck_y = under[1].y
         _ = self.windows.pop(i)
-        _ = self.sheets.pop(i)
+        var last = self.sheets.pop(i)
+        if broken:
+            last.material = SHARDED
+            last.lit = False
+            last.heights.clear()
+            last.shape.clear()
+            self.broken.append(Broken(last^, struck_x, struck_y, Float32(self.height)))
+        else:
+            stage.release(last)
         _ = self.hung.pop(i)
         for n in range(len(self.order)):
             if self.order[n] == id:
@@ -439,7 +463,18 @@ struct Hall(Movable):
             self.near = self.to_near
         else:
             moves = True
-        var turn = Turn.of(self.yaw, self.pitch)
+        moves = self.tilt.step(dt) or moves
+        var yaw = self.yaw
+        var pitch = self.pitch
+        var hole = not self.has_door()
+        if not hole:
+            # A door's program draws for an eye before the screen's middle: the phone turns the eye round the
+            # room's middle, and behind the door about itself.
+            ref round = self.tilt.eye
+            ref about = self.tilt.back
+            yaw += atan2(round[0], round[2]) * (1 - self.through) + atan2(about[0], about[2]) * self.through
+            pitch -= asin(round[1].clamp(-1, 1)) * (1 - self.through) + asin(about[1].clamp(-1, 1)) * self.through
+        var turn = Turn.of(yaw, pitch)
         self.eye.turn = turn
         var deep: Float32 = 0 if self.layout == FLAT else 1
         self.eye.depth += (deep - self.eye.depth) * (1 - exp(-dt * 6))
@@ -449,6 +484,14 @@ struct Hall(Movable):
             moves = True
         self.eye.aperture = 7 * self.eye.depth
         self.eye.at = turn.of_vec(vec(0, 0, self.far() * self.near))
+        self.eye.across = 0
+        self.eye.rise = 0
+        if hole:
+            var most = Float32(self.height) * 0.6
+            var least = min(self.floor_there() + Float32(self.height) * 0.05 - self.eye.at[1], Float32(0))
+            self.eye.across = (self.tilt.eye[0] * self.far()).clamp(-most, most) * self.eye.depth
+            self.eye.rise = max((self.tilt.eye[1] * self.far()).clamp(-most, most) * self.eye.depth, least)
+            self.eye.at += turn.of_vec(vec(self.eye.across, self.eye.rise, 0))
         # The eye stays over the floor.
         self.eye.at[1] = max(self.eye.at[1], self.floor_there() + Float32(self.height) * 0.05)
         moves = self.pass_through(dt) or moves
@@ -464,6 +507,10 @@ struct Hall(Movable):
         if i >= 0:
             var of = self.find(self.past.open)
             moves = self.past.step(self.sheets[of if of >= 0 else i], dt) or moves
+        for n in reversed(range(len(self.broken))):
+            moves = True
+            if not self.broken[n].step(dt, self.floor(), Float32(self.height)):
+                self.ended.append(self.broken.pop(n).sheet.copy())
         # What walks by itself stands where it says, its pane turned to the eye.
         for n in range(len(self.windows)):
             ref w = self.windows[n]
@@ -476,6 +523,12 @@ struct Hall(Movable):
                 self.sheets[n].heights.clear()
         self.moving = moves
         return moves
+
+    def has_door(self) -> Bool:
+        for n in range(len(self.windows)):
+            if self.sheets[n].material == DOOR:
+                return True
+        return False
 
     def enter(mut self):
         """Through the front window, if it is a door, with the others, which hang behind it; or back."""
@@ -522,7 +575,7 @@ struct Hall(Movable):
         return Float32(self.height) / 1.6
 
     def floor_there(self) -> Float32:
-        return -Float32(self.height) * (0.23 if self.tall() else 0.31)
+        return -Float32(self.height) * (Float32(0.23) if self.tall() else Float32(0.31))
 
     def pass_through(mut self, dt: Float32) -> Bool:
         """The eye on its way through the door, or behind it, or back; and which side of it each window is."""
@@ -563,6 +616,8 @@ struct Hall(Movable):
         for n in range(len(self.past.moments)):
             if self.past.moments[n].sheet.seen > 0:
                 all.append(self.past.moments[n].sheet.copy())
+        for n in range(len(self.broken)):
+            all.append(self.broken[n].sheet.copy())
         return all^
 
     def remember(mut self):

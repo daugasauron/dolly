@@ -66,7 +66,7 @@ def main() raises:
     var h = Float32(height)
     var worst: Float32 = 0
     var bent = 0
-    for f in range(1200):
+    for f in range(1380):
         var t = Float32(f)
         # A flat desktop; one drag on it tips it over; then the front window by its strip, swung and thrown.
         if f == 60:
@@ -111,10 +111,16 @@ def main() raises:
             hall.lay(ROW)
         elif f == 840:
             hall.knock(hall.order[0])
-        elif f == 960:
+        elif f == 930:
+            hall.lay(ARC)
+        elif f == 990:
+            hall.pointer_x = w * 0.45
+            hall.pointer_y = h * 0.45
+            hall.gone(hall.focused(), stage)
+        elif f == 1130:
             hall.lay(ARC)
             hall.focus(7)
-        elif f == 1030:
+        elif f == 1200:
             hall.enter()
         _ = hall.step(1.0 / 60)
         stage.floor = hall.floor()

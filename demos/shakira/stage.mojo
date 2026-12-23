@@ -6,7 +6,7 @@ from std.memory import bitcast
 
 from room import draw, halve
 from sheet import (
-    APERTURE, CENTRE, BEYOND, COUNT, DEPTH, DOOR, FARS, INSIDE, METRE, DETAIL, EYE, FLOOR, FOCAL, FOCUS, GLOW, GRID_X, GRID_Y, HALF_H, HALF_W, HEAD, HEIGHT, HEIGHTS, HIGH,
+    APERTURE, CENTRE, BEYOND, COUNT, DEPTH, DOOR, FARS, INSIDE, METRE, DETAIL, EYE, FLOOR, FOCAL, FOCUS, GLOW, REACH, ACROSS, RISE, SHARDED, GRID_X, GRID_Y, HALF_H, HALF_W, HEAD, HEIGHT, HEIGHTS, HIGH,
     HIGHEST, Hit, LABEL, LABEL_H, LABEL_W, LAMP, LEVELS, LIT, LOWEST, MATERIAL, NOWHERE, PAPER, PIXELS, SCALE, SEEN, SHEET, SHEETS, STRIP, TIME,
     WIDE, WIDTH, hit,
 )
@@ -28,6 +28,8 @@ struct Sheet(Copyable, Movable):
     var strip: Int  # The title's strip over it, in pixels.
     var heights: List[Float32]  # GRID_X by GRID_Y from the top left; none: flat.
     var shape: List[Float32]  # What a program gave it, under its own bending; none: flat.
+    var shards: List[Float32]  # A broken one's pieces (shards.mojo).
+    var reach: Float32
     var seen: Float32
     var lit: Bool
     var material: Int  # PAPER, GLASS, OBJECT or DOOR.
@@ -48,6 +50,8 @@ struct Sheet(Copyable, Movable):
         self.strip = strip
         self.heights = List[Float32]()
         self.shape = List[Float32]()
+        self.shards = List[Float32]()
+        self.reach = 0
         self.seen = 1
         self.lit = False
         self.material = PAPER
@@ -68,6 +72,8 @@ struct Sheet(Copyable, Movable):
 struct Eye(Copyable, Movable):
     var at: Vec
     var turn: Turn
+    var across: Float32  # Before the screen, from its middle, in its pixels: the screen is a hole the eye looks through.
+    var rise: Float32
     var focus: Float32
     var aperture: Float32
     var depth: Float32  # 0 a flat desktop, 1 the room.
@@ -196,6 +202,8 @@ struct Stage(Movable):
         self._put(EYE + 4, eye.turn.of_vec(vec(1, 0, 0)))
         self._put(EYE + 8, eye.turn.of_vec(vec(0, 1, 0)))
         self._put(EYE + 12, eye.turn.of_vec(vec(0, 0, -1)))
+        self._put(ACROSS, eye.across * self.part)
+        self._put(RISE, eye.rise * self.part)
         self._put(WIDTH, Float32(self.columns()))
         self._put(HEIGHT, Float32(self.rows()))
         self.written[DETAIL] = UInt32(self.detail)
@@ -234,6 +242,11 @@ struct Stage(Movable):
             self._put(at + SEEN, s.seen if s.place >= 0 else 0)
             self.written[at + MATERIAL] = UInt32(s.material)
             self.written[at + HEIGHTS] = 0
+            self._put(at + REACH, s.reach)
+            if s.shards:
+                self.written[at + HEIGHTS] = UInt32(len(self.written))
+                for number in s.shards:
+                    self.written.append(bitcast[DType.uint32](number))
             if len(s.heights) + len(s.shape) > 0:
                 self.written[at + HEIGHTS] = UInt32(len(self.written))
                 var low: Float32 = 1e9
@@ -252,7 +265,7 @@ struct Stage(Movable):
 
     def ray(self, eye: Eye, x: Float32, y: Float32) -> Vec:
         """The direction the eye sees the screen's X, Y in."""
-        return unit(eye.turn.of_vec(vec(x - Float32(self.width) / 2, Float32(self.height) / 2 - y, -self.focal())))
+        return unit(eye.turn.of_vec(vec(x - Float32(self.width) / 2 - eye.across, Float32(self.height) / 2 - y - eye.rise, -self.focal())))
 
     def meet(self, number: Int, eye: Vec, ray: Vec, margin: Float32 = 0) -> Hit:
         """Where a ray meets the sheet of the NUMBER, as it was last set."""
@@ -262,11 +275,11 @@ struct Stage(Movable):
     def under(self, eye: Eye, x: Float32, y: Float32, sheets: List[Sheet]) -> Tuple[Int, Hit]:
         """The nearest sheet the screen's X, Y shows, and where on it; -1 none."""
         var which = -1
-        var nearest = Hit(NOWHERE, 0, 0)
+        var nearest = Hit(NOWHERE, 0, 0, 0)
         var ray = self.ray(eye, x, y)
         for i in range(min(len(sheets), SHEETS)):
             var h = self.meet(i, eye.at, ray)
-            if sheets[i].material == DOOR or sheets[i].beyond != (self.inside >= 0):
+            if sheets[i].material == DOOR or sheets[i].material == SHARDED or sheets[i].beyond != (self.inside >= 0):
                 continue  # A door is gone through; what is on its other side is out of reach.
             if sheets[i].seen > 0.5 and h.far < nearest.far:
                 which = i

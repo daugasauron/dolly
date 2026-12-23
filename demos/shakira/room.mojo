@@ -7,7 +7,7 @@ from std.memory import bitcast
 
 from sheet import (
     APERTURE, BEYOND, CENTRE, COUNT, DEPTH, DOOR, FARS, INSIDE, METRE, DETAIL, EYE, FLOOR, FOCAL, FOCUS, GLOW, HALF_H, HALF_W, HEAD, HEIGHT, HEIGHTS, HIGH, LABEL, LABEL_H,
-    LABEL_W, LAMP, LEVELS, LIT, MATERIAL, GLASS, NOWHERE, OBJECT, PIXELS, SCALE, SEEN, SHEET, STRIP, TIME, WIDE, WIDTH, height, hit, number, vector, whole,
+    LABEL_W, LAMP, LEVELS, LIT, MATERIAL, GLASS, NOWHERE, OBJECT, PIXELS, SCALE, SEEN, SHEET, STRIP, TIME, WIDE, WIDTH, REACH, ACROSS, RISE, SHARDED, border, height, hit, number, vector, whole,
 )
 from space import Vec, cross, dot, length, unit, vec
 from tina.device import ReadWords, Words
@@ -187,6 +187,7 @@ struct Met(Copyable, Movable, TrivialRegisterPassable):
     var far: Float32
     var x: Float32
     var y: Float32
+    var shard: Int
 
 
 @always_inline
@@ -195,7 +196,7 @@ def nearest(
 ) -> Met:
     """The first window the ray meets past AFTER, until UNTIL, the sheet BUT left out; GONE: the way
     the ray came before EYE; SIDE: 1 behind a door, where other windows hang."""
-    var met = Met(-1, until, 0, 0)
+    var met = Met(-1, until, 0, 0, 0)
     for i in range(whole(scene, COUNT)):
         var sheet = HEAD + i * SHEET
         var out = vector(scene, sheet + CENTRE) - eye
@@ -203,6 +204,8 @@ def nearest(
         var reach = number(scene, sheet + HALF_W) + number(scene, sheet + HALF_H) + number(scene, sheet + STRIP)
         if sheet == but or (whole(scene, sheet + BEYOND) != side and whole(scene, sheet + MATERIAL) != DOOR):
             continue
+        if whole(scene, sheet + MATERIAL) == SHARDED:
+            reach = number(scene, sheet + REACH)
         if along < -reach or dot(out, out) - along * along > reach * reach:
             continue
         var whole_way = max(along + gone, Float32(1))
@@ -210,7 +213,7 @@ def nearest(
         var margin = away * number(scene, APERTURE) * whole_way / number(scene, FOCAL) + rough * max(along, Float32(0)) + root + 2
         var h = hit(scene, sheet, eye, ray, margin)
         if h.far > after and h.far < met.far:
-            met = Met(sheet, h.far, h.x, h.y)
+            met = Met(sheet, h.far, h.x, h.y, h.shard)
     return met
 
 
@@ -246,10 +249,14 @@ def face(
     var strip = number(scene, sheet + STRIP)
     var normal = vector(scene, sheet + CENTRE + 12)
     var bend = vec(0, 0, 0)
-    if whole(scene, sheet + HEIGHTS) != 0:
+    if met.shard != 0:
+        normal = cross(vector(scene, met.shard + 6), vector(scene, met.shard + 9))
+    elif whole(scene, sheet + HEIGHTS) != 0:
         var h = height(scene, sheet, x, y)
         bend = vec(h[1], h[2], 0)
     var inside = min(half_w - abs(x), min(half_h + strip - y, y + half_h))
+    if met.shard != 0:
+        inside = min(inside, border(scene, sheet, met.shard, x, y))
     var glass = whole(scene, sheet + MATERIAL) == GLASS
     if glass:
         # A pane's rim is ground round: near it the face falls away.
@@ -537,8 +544,8 @@ def draw[width: Int](x: Int, y: Int, screen: Words, scene: ReadWords, pixels: Re
     var h = number(scene, HEIGHT)
     comptime for lane in range(width):
         var eye = vector(scene, EYE)
-        var across = Float32(x + lane) + 0.5 - w / 2
-        var rise = h / 2 - Float32(y) - 0.5
+        var across = Float32(x + lane) + 0.5 - w / 2 - number(scene, ACROSS)
+        var rise = h / 2 - Float32(y) - 0.5 - number(scene, RISE)
         var ray = unit(forward * number(scene, FOCAL) + right * across + up * rise)
         var bottom = NOWHERE
         if ray[1] < -1e-4:
@@ -558,8 +565,8 @@ def draw[width: Int](x: Int, y: Int, screen: Words, scene: ReadWords, pixels: Re
         if whole(scene, INSIDE) == 0:
             c += haze(scene, pixels, eye_first, ray_first, min(bottom_first, number(scene, FOCUS) * 3)) * (1 - seen.over * 0.75)
         # Darker to the corners where no window is, and a grain under a step of colour: no bands in the dark.
-        var nx = across / w
-        var ny = rise / h
+        var nx = (across + number(scene, ACROSS)) / w  # The screen's own corners darken.
+        var ny = (rise + number(scene, RISE)) / h
         c = c * (1 - (1 - seen.over) * (nx * nx + ny * ny) * 0.9)
         var g = _grain(x + lane, y, number(scene, TIME) - floor(number(scene, TIME))) * 0.0016
         g *= sqrt(max(c[1], Float32(0))) * 2 + 0.05

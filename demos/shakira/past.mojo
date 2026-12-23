@@ -52,7 +52,7 @@ struct Past(Movable):
             self.drop(stage, oldest)
         var kept = Sheet(sheet.width, sheet.height, sheet.strip)
         stage.room_for(kept)
-        stage.device.copy(stage.pixels, kept.place, stage.pixels, sheet.place, sheet.taken)
+        stage.device.move(stage.pixels, sheet.place, kept.place, sheet.taken)
         kept.seen = 0
         self.words += kept.taken
         self.moments.append(Moment(id, now, kept^))

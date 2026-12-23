@@ -77,7 +77,7 @@ struct Broken(Movable):
                 self.speeds[n][0] *= 1 - 4 * step
                 self.speeds[n][2] *= 1 - 4 * step
                 # It tips over onto its face or its back.
-                var up = vec(0, 1 if normal[1] > 0 else -1, 0)
+                var up = vec(0, Float32(1) if normal[1] > 0 else Float32(-1), 0)
                 self.spins[n] = self.spins[n] * (1 - 5 * step) + cross(normal, up) * (45 * step)
         self.sheet.seen = (LASTS - self.age).clamp(0, 1)
         self.sheet.shards.clear()

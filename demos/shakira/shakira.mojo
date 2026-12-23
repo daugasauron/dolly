@@ -11,11 +11,11 @@ from std.os import makedirs
 from std.sys import argv
 from std.time import perf_counter_ns
 
-from hall import ARC, CARDS, ROW, Hall
+from hall import ARC, CARDS, FLAT, ROW, Hall
 from held import Leases
 from pace import Pace
 from sheet import DOOR, SHEETS
-from space import Turn, vec
+from space import Turn, length, vec
 from stage import Sheet, Stage
 from told import HOME, WINDOWS, Folders, told
 from tina import (
@@ -255,6 +255,9 @@ def main() raises:
         ]
         if fingers:
             ready.append(PollFd(fingers.value().records.fd, POLL_IN, 0))
+        hall.tilt.want(hall.layout != FLAT)
+        if hall.tilt.file:
+            ready.append(PollFd(hall.tilt.file.value().fd, POLL_IN, 0))
         var busy = hall.moving or hall.changed
         _ = poll(Span(ready), 1 if pace.owes() else (0 if busy else max(pace.timeout(), -1) if pace.timeout() > 0 else (8 if folders.folders else 100)))
         if ready[2].revents & POLL_IN:
@@ -264,7 +267,12 @@ def main() raises:
             tell_me.taken()
             told(hall)
         folders.look(hall)
-        if len(ready) > 4 and ready[4].revents & POLL_IN:
+        if hall.tilt.file:
+            var before = hall.tilt.to_eye
+            hall.tilt.read()
+            if length(hall.tilt.to_eye - before) > 0.0006:
+                hall.moving = True
+        if fingers and ready[4].revents & POLL_IN:
             touches.clear()
             _ = fingers.value().read(touches)
             if touches and not buttoned:
@@ -297,6 +305,7 @@ def main() raises:
                     if record.x > 0 and record.y > 0 and (Int(record.x) != hall.width or Int(record.y) != hall.height or record.a != hall.scale):
                         hall.resized(Int(record.x), Int(record.y), record.scale())
                         stage.resize(hall.width, hall.height, stage.part)
+                        hall.tilt.anew()
                         judged = 0
                     continue
                 if hall.capture != 0 and (record.type == MOTION or record.type == CAPTURE or record.type == POINTER):
@@ -369,6 +378,9 @@ def main() raises:
                     hall.windows[i].owed = False
                     framed.append(hall.windows[i].id)
             _ = hall.step(max(dt, Float32(0.001)))
+            for n in range(len(hall.ended)):
+                stage.release(hall.ended[n])
+            hall.ended.clear()
             hall.changed = False
             var seconds = Float32(Float64(now - began) / 1e9)
             stage.floor = hall.floor()
