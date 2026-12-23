@@ -38,6 +38,10 @@
 - da7b8cb74 is 0.1.12's commit unless agent 03 finds something: npm packages' test, the four sites, saves and a site replaced under a visitor
   passed once in Chromium and once in Firefox (at 47ed154c7, prose after it), host tests 546 of 546. Doing step 3 late mends the upgrade (Chrome,
   once). Left: a full packaging, corp-saves-browser.mjs, the release checks, the six stages.
+- npm keeps an installed 0.1.12 though its bytes changed: agent 03's site and saves runs on 762494fb9 and 46ed9a032 had the packages of
+  16964ae20, so "passed on 762494fb9" says nothing of the memory fix. The runs on 47ed154c7 are right (installed from nothing; the installed
+  files compared with the tree and the release's bundle, the same). release-last.sh now installs from nothing and compares.
+- Known gap: dolly-build does not see a `new URL(` written over several lines, and that file is then missing from the version's folder.
 - For a later version: a list of every older save, `older-saves.md` in this folder on `swarm/company-upgrade`.
 - If a run shows work lost, or a workspace that does not start, 0.1.12 waits.
 - Done when the upgrade, the way back and the open tab have run in both browsers, and `docs/company.md` says what a company has to do.
