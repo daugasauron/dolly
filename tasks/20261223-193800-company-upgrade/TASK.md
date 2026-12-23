@@ -42,6 +42,9 @@
   16964ae20, so "passed on 762494fb9" says nothing of the memory fix. The runs on 47ed154c7 are right (installed from nothing; the installed
   files compared with the tree and the release's bundle, the same). release-last.sh now installs from nothing and compares.
 - Known gap: dolly-build does not see a `new URL(` written over several lines, and that file is then missing from the version's folder.
+- The release checks on da7b8cb74 (source, lint and corp-saves in both browsers passed) stopped at the packages: the packer follows `new URL("./...",
+  import.meta.url)` in what it packs and read the example in site-version.mjs's message as a file. fb4f93912 writes the example without `./`;
+  the checks run again from the start on it. For the version after: a host test of the packer's search, which finds this in seconds.
 - For a later version: a list of every older save, `older-saves.md` in this folder on `swarm/company-upgrade`.
 - If a run shows work lost, or a workspace that does not start, 0.1.12 waits.
 - Done when the upgrade, the way back and the open tab have run in both browsers, and `docs/company.md` says what a company has to do.
