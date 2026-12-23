@@ -36,7 +36,17 @@
  		}
  		s = p + runelen(delim);
  	}
-@@ -906,15 +912,24 @@
+@@ -894,7 +900,8 @@
+ 	s = p + runelen(delim);
+ 
+ 	/* Flags */
+-	p = semicolon_arg(s = chomp(s));
++	s = chomp(s);
++	p = s + strcspn(s, ";}#"); /* a comment may follow */
+ 
+ 	/* FIXME: currently for simplicity take last of g or occurrence flags and
+ 	 *        ignore multiple p flags. need to fix that */
+@@ -906,15 +913,26 @@
  			switch (*s) {
  			case 'g': c->u.s.occurrence = 0; break;
  			case 'p': c->u.s.p = 1;          break;
@@ -45,7 +55,8 @@
  			case 'w':
  				/* must be last flag, take everything up to newline/semicolon
  				 * s == p after this */
- 				s = get_w_arg(&buf, chomp(s+1));
+-				s = get_w_arg(&buf, chomp(s+1));
++				p = s = get_w_arg(&buf, chomp(s+1));
  				c->u.s.file = buf.u.file;
  				break;
 +			default:
@@ -54,7 +65,9 @@
  			}
  		}
  	}
-+	if (icase && c->u.s.re) {
++	if (icase && !c->u.s.re)
++		leprintf("flag I needs a pattern");
++	if (icase) {
 +		regfree(c->u.s.re);
 +		eregcomp(c->u.s.re, find, (gflags.E ? REG_EXTENDED : 0) | REG_ICASE);
 +	}

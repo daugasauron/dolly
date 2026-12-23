@@ -64,10 +64,10 @@ with a grandchild. (a) SIGTERM to the parent, (b) SIGKILL, (c) the parent's dead
 deadline ends its pair. Then Janis against Node: `detached`, the parent's exit, `kill(-pid)`.
 
 **An image build.** A step's leftovers are not new: a child in the background already outlives a step that exits normally, and the page read the
-image while it could write. `site/build-worker.mjs` now ends every process before it reads the image: one line, where naming the leftovers and
-failing would need the engine to tell them from a user's own programs (it also runs in a live session). What a leftover writes while later steps run
-is still a matter of time, and the recipe's own fault, as is what it writes between the engine's exit and that line. No recipe in the tree leaves one: none starts a program in the background, and Meson's test runner,
-which asks Python for a session, gets none (below).
+image while it could write. Ending every process before the image is read (`supervisor.dispose()` in `site/build-worker.mjs`) was written, tried and taken
+out again: the test with a leftover writer passed without it too, and the curl image had the same bytes either way. A heavier try (300 MB to capture beside a
+program that rewrites one 30 MB file) was written and not run. No recipe in the tree leaves a program running: none starts one in the background, and Meson's
+test runner, which asks Python for a session, gets none (below).
 
 **Save.** Nothing differs for such a child: `snapshot@0` holds every process's calls while it reads the files, then lets them go on, and an opened save has
 no processes at all (docs/sessions.md says so).
@@ -94,3 +94,11 @@ None relied on ending with its parent. Read, not run: IceWM and Emacs. The round
 
 **Cost:** `process.h` is part of every program's identity, so this rebuilds every image, as the rest of the batch does.
 Claude Code also calls `ps`: `Dollyfile-ps` goes into its image with this.
+
+**Results** (agent 09, 24 December; one run each in Dolly, a trial kernel and libc with the flag outside `process.h`, so that no image was rebuilt for it):
+
+- Cases (a) to (h) with 300 orphaned leaders: pass in Chrome (67 s) and Firefox (61 s). Startup script, process list and process budget: pass in Chrome.
+- Janis's suite with the detached cases: passes in Chrome and Firefox.
+- **Not proven:** the flag in `process.h` itself, which only a round builds (the runs used a trial definition outside it), and a comparison of configure
+  results under the old and new commands, stopped before it ended.
+- IceWM and Emacs: not run, as above.

@@ -86,7 +86,16 @@
  	case 'd':
  		addtype('u', 2);
  		break;
-@@ -282,6 +290,8 @@
+@@ -263,6 +271,8 @@
+ 				/* todo: allow multiple digits */
+ 				if (*(s+1) > '0' && *(s+1) <= '9') {
+ 					len = *(s+1) - '0';
++					if (len > (int)sizeof(long long) || len & (len - 1))
++						eprintf("no type of %d bytes\n", len);
+ 				} else {
+ 					switch (*(s+1)) {
+ 					case 'C':
+@@ -282,6 +292,8 @@
  					}
  				}
  				addtype(*s, len);
@@ -95,7 +104,7 @@
  				break;
  			default:
  				usage();
-@@ -298,11 +308,12 @@
+@@ -298,11 +310,12 @@
  		usage();
  	} ARGEND
  

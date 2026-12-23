@@ -32,3 +32,7 @@ Left as they are:
   toybox's grep and sed have most of theirs.
 - **Silent, still wrong:** sed takes `\U&` as `U`, `\t` in the text of `a`, `i` or `c` as `t`, and `0,/re/`; it adds the last line's missing newline. `sort -m` of unsorted
   files, where POSIX promises nothing.
+
+**In Dolly** (24 December, one run each): the shell cases pass in Chrome and Firefox with these commands and fail with the old ones.
+A review (agent 05) then found that `s/a/b/ # comment` had become an error; mended with a case, and `s//x/I` and `od -t x9` are refused as in GNU's.
+That last change has only been run natively: 287 of the forms compared then give GNU's output, as before it.
