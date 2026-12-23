@@ -24,7 +24,27 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 
 In the last step of the 16-thread run, the stages that synchronise most take the time: warm start 207 ms, impulses 135, relaxing 209, against 14, 8 and 8 with 4 threads. Finding contacts, which synchronises rarely, goes from 38 to 60.
 
-That the empty `sched_yield` is the cause is so far a reading of the code, not proven: a build whose waiting threads sleep 20 microseconds after some spinning is queued against the plain one, and its figures follow here. What is certain is the slowdown, and that it appears in Dolly and not natively.
+**The test** (24 December, 02:52 to 02:55, Chrome, load 41 to 54). The same program in two builds, run in turns within one session: `sleeps` lets a waiting thread sleep 20 microseconds after every 4096 turns of its loop (`demos/babel/patience.h`), `spins` is Box3D as it comes. Milliseconds a step, mean.
+
+The falling tower of 12 rings, 2 seconds, twice each:
+
+| threads | sleeps | spins |
+| --- | --- | --- |
+| 16 | 52, 66 | 250, 349 |
+| 8 | 93, 95 | 245, 106 |
+
+A tower of 2 458 stones that are all free and stand, 960 substeps a second, so many short stages and many waits; once each:
+
+| threads | sleeps | spins |
+| --- | --- | --- |
+| 1 | 50 | 52 |
+| 2 | 62 | 40 |
+| 4 | 72 | 136 |
+| 8 | 101 | 416 |
+
+So with 4 threads and more, sleeping helps in every row and by up to five times; with 2 it was slower once. That shows waiting by spinning is what costs so much. It doesn't show that a mended `sched_yield` would do as well as `patience.h`, which sleeps at another place in the code: that is not tried.
+
+What it isn't: the plain cost of WebAssembly. On one thread the standing tower takes 50 ms in Dolly and 31 natively. Nor missing vectors: the wasm build has them, and natively Box3D without any is only 1.45 times slower. And sleeping is no cure for a program with this many waits: even with it, every thread beyond the first made the standing tower slower at this load. On a quiet machine nothing was measured.
 
 Again: `demos/babel` on `swarm/babel`; `stones.c` with `work/swarm/scratch-09/hw/fall.c`: `./fall 16 40 THREADS b 6`.
 
@@ -35,7 +55,7 @@ Again: `demos/babel` on `swarm/babel`; `stones.c` with `work/swarm/scratch-09/hw
 **Ways to do it**
 1. `sched_yield` waits on a word of its own that nobody writes, with the shortest time-out (`memory.atomic.wait32`). The thread leaves the processor, and the system runs another. No contract change; libc, so the seed. Its cost must be measured first: a wake takes about 6 us in Chrome (`09-thread-start.md`), so programs that yield often on a quiet machine lose something.
 2. The same only after some calls in a row without a pause between them, so that a short wait stays as cheap as today.
-3. Outside the core, in each program's package, as `demos/babel/patience.h` does. That is the way round today: 8 lines and one `sed` for Box3D.
+3. Outside the core, in each program's package, as `demos/babel/patience.h` does. That is the way round today: 8 lines and one `sed` for Box3D, with the effect above.
 
 The browser's main thread may not wait this way; Dolly's programs run in Workers, where it is allowed.
 
