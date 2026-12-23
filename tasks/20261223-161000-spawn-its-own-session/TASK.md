@@ -88,7 +88,7 @@ and Node's `detached`, Python's `start_new_session`). The change reaches a progr
 
 None relied on ending with its parent. Read, not run: IceWM and Emacs. The round builds both, and checks them by hand:
 
-1. IceWM, in `x11-desktop`: start xterm from its menu, end IceWM with `kill`; xterm runs on. End the X server: `/proc/processes` lists neither.
+1. IceWM, in the image of demos/desktop/Dollyfile-desktop: start xterm from its menu, end IceWM with `kill`; xterm runs on. End the X server: `/proc/processes` lists neither.
 2. Emacs: `M-x shell` (a pseudo-terminal), then `kill -TERM` of Emacs from another shell, and once more with `-KILL`; `/proc/processes` lists no shell
    that Emacs started. The same with `(start-process "s" nil "sleep" "600")` with `process-connection-type` nil: gone on SIGTERM and on SIGKILL.
 

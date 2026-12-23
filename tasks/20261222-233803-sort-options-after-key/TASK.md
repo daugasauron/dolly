@@ -27,7 +27,6 @@ commit a command, each with a step in `test/cases/shell.json` that fails without
 Left as they are:
 
 - grep: `[\t]` is a backslash or a t, as in GNU's; `\t` outside brackets is a tab in Dolly's regex, where GNU's takes a t and warns.
-
 - An error today, so an assistant sees it: options after the operands (`sort p -r`); grep `-o -r -A -B -C -m`; sort `-s -V -h -z`, long options; head
   `-n -N`, `-q`; tail `+N`, `-q`; sed `1~5`, `1,+2`, `/re/I`, `-s`; find `-printf -regex -mmin -ls -execdir -links`; xargs `-d -a -i`.
   toybox's grep and sed have most of theirs.
