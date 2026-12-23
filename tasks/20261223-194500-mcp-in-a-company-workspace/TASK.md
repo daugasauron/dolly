@@ -19,4 +19,7 @@
 - Second run in Dolly (Chrome, once): both official packages passed over HTTP and stdio, and `pi mcp list`. Pi's own request failed: the
   test's helper reads its input with `for await (... of process.stdin)`, which Janis did not support. Fixed in Janis (aa04096b3, in
   `swarm/company-mcp` fcdeb1085); its new cases have not run in Dolly. The third run waits.
+- Third run, with both Janis fixes (fcdeb1085): 10 of 10 in Chrome and 10 of 10 in Firefox, Pi's own request with a tool that reports its
+  progress included, against a stand-in server. The comparison of Janis with Node then found that a strict `TextDecoder`'s error lacked Node's
+  code; mended (86b5fe426, in e75fb93cf), and all runs are queued again on it. A real MCP server was never asked.
 - For the version after 0.1.12. Done when the test passed ten times in both browsers and the guide has its section.
