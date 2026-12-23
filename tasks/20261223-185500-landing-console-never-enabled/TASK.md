@@ -10,8 +10,14 @@
 - Seen again in round 10 of a hunt, alone on the card, with a screenshot (agent 01, `swarm/landing-console`): the first Enter opened no
   Terminal, and the line stands in home's search field. So the console was never asked for. The test's check "the terminal is shown" passes
   when home's tab is not lit yet, 10 ms after the Enter.
-- Suspected, not shown: in the first moments cher gives the keyboard to the bar's window, which has no title until its second call and
-  ignores keys. A visitor's key in that moment would be lost too. A second hunt records who has the keyboard, and for how long.
+- Cause: a window opens without a title and says it in a second call; cher gave it the keyboard at once and took it back from the bar only
+  when it saw the title "bar". A key pressed in between goes to the bar, which ignores it. Seen in cher's state with a bar held back on
+  purpose; the natural failure itself was not caught in that state. About 1 in 35 with the old test. In 183 good starts home was visible
+  before its tab was lit in 6, for 33 ms at most. A second Enter worked in all 12 lost rounds where it was pressed.
+- Fix on `swarm/landing-console` (5171b2746, read by the coordinator): a window gets the keyboard with its first line. Its test holds the
+  bar back and fails on the old images in both browsers. The old test's check is corrected apart (df03d8487). Nine images, about 3.4
+  minutes: cher-build, cher-phone, cher-session, cher, cher-cpu, terminal, workspace-session, workspace, landing. Its runs are going.
+- Open: a program that opens a window and never writes a line about it would no longer get the keyboard; being checked.
 - The stages before it (seed, images, compiler, lint, suites) passed on this commit, and so did the repeats of the memory fix: 30 of 30
   beside a load, 20 of 20 in Chromium beside hostile-kernel and image (npm did not run there: that tree lacked playwright-core).
 - Done when the cause is known and mended, the test passes ten times in both browsers, and the final run passes whole.
