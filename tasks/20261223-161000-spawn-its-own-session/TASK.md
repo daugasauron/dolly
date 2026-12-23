@@ -16,3 +16,6 @@
 - Decided (23 December, coordinator), on agent 09's design in `swarm/core-batch`: one spawn flag; a signal to the parent, the page's Ctrl+C and a deadline above
   do not reach such a child; a pseudo-terminal it holds does; left alone it runs until the page closes. To answer before the kernel part: what an image
   build's step does with one left behind, what Save does, and which programs of the catalogue call `setsid` today.
+- Written in `swarm/core-batch` (63e09269a) with the batch's other changes: the kernel's rename and full-disk fixes, sort, grep, sed, od, tail, head, find,
+  xargs, vi +LINE. The coordinator read the kernel, libc and build Worker parts. Native tests only so far; nothing built in Dolly yet.
+  To prove there before a round: the session cases, 300 orphans reaped, a build step that leaves a writer, configure scripts' answers unchanged.
