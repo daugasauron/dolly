@@ -28,4 +28,7 @@
   `page/process-worker.mjs`); the unshared memory of a program without threads, since eb90d776f, is asked for once. The program then does not
   start. A fault of the product, in 0.1.11 too: anything that starts many small programs quickly in Chrome can meet it.
 - Fix: the same patience for both. Page side only; no image rebuilds. Release commit 0023d602e is withdrawn, the six stages wait for it.
+- Fixed on `swarm/process-memory-patience` (762494fb9), read by the coordinator: one function asks for both kinds. `test/process-room-browser.mjs`
+  fills Chrome's room: the old code refuses after 20 to 40 ms; the new one runs when room comes after 1 s, and refuses with one clear line
+  after 5.2 s when none comes. Chrome holds 62 memories of 64-bit programs a page. Repeats beside a load are running.
 - Done when each cause is shown by a run, the fix passes ten times per browser idle and beside a load, and both versions have it.
