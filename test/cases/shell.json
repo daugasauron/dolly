@@ -257,6 +257,11 @@
       "why": "sort's options count for every key that has none of its own, before -k or after it; -n reads a number, not an exponent.",
       "script": "test \"$(printf 'b|2|x\\na|10|y\\nc|1|z\\n' > rows && sort -t'|' -k2 -nr rows | cut -d'|' -f2 | tr '\\n' ' ')\" = \"10 2 1 \" && test \"$(sort -t'|' -nr -k2 rows | cut -d'|' -f2 | tr '\\n' ' ')\" = \"10 2 1 \" && test \"$(printf '2 b\\n1 b\\n10 a\\n' | sort -r -k2,2 -k1,1n | tr '\\n' ' ')\" = \"1 b 2 b 10 a \" && test \"$(printf '1e3\\n5\\n0x9\\n-1\\n' | sort -n | tr '\\n' ' ')\" = \"-1 0x9 1e3 5 \"",
       "status": 0
+    },
+    {
+      "why": "grep names the file of a count as it names a line's, and -l and -q say no more than they are asked.",
+      "script": "echo a > one && printf 'a\\na\\n' > two && test \"$(grep -c a one two | tr '\\n' ' ')\" = \"one:1 two:2 \" && test \"$(grep -ch a one two | tr '\\n' ' ')\" = \"1 2 \" && test \"$(grep -cH a two)\" = \"two:2\" && test \"$(grep -c a two)\" = \"2\" && test \"$(grep -ln a one two | tr '\\n' ' ')\" = \"one two \" && test \"$(grep -qn a one two)\" = \"\" && test \"$(grep -cn a one two | tr '\\n' ' ')\" = \"one:1 two:2 \"",
+      "status": 0
     }
   ]
 }
