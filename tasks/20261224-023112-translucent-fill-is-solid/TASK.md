@@ -5,7 +5,10 @@
 - TAGS: audit,bug,whitney,aretha
 
 ## State
-Found by reading, 24 December 2026, at main f238e231c (code as 069e5a4c0; the same on round/0.1.12). Not run. Nothing is changed.
+Found by reading, 24 December 2026, at main f238e231c (code as 069e5a4c0; the same on round/0.1.12). Nothing is changed.
+
+**Seen**, 24 December, natively on the PC, on the CPU, with the tree's own Mojo and C and a stand-in for the window's files (`work/swarm/audit/scratch-A5/show`: `sh build.sh [TREE]`, then `sh run.sh fill`; it ends 1 until this is mended). A quarter of yellow over black and over white: the fill leaves `4000ffff` in both, full yellow; two triangles of the same colour leave a quarter over black (`cf004040`) and a light tint over white (`cfbfffff`). Not run on `gpu@0`.
+The same numbers show that blending leaves the window's own alpha at 0xCF over an opaque picture. The managers copy windows as opaque, so nothing shows it today.
 
 ## The finding
 `demos/aretha/aretha/compose.mojo:138-145`: a FILL stores its colour over the lanes it covers. `replaces` (alpha 255) only decides whether the screen is read first, to keep the lanes outside the fill; the

@@ -5,11 +5,20 @@
 - TAGS: audit,bug,whitney,terminal
 
 ## State
-Found by reading, 24 December 2026, at main f238e231c (code as 069e5a4c0; the same on round/0.1.12). Not run. Nothing is changed. A relative of 20261224-021704's fault (two text sizes in one frame), not the same: that one empties the atlas too early, this one never.
+Found by reading, 24 December 2026, at main f238e231c (code as 069e5a4c0; the same on round/0.1.12). Nothing is changed.
+
+**Seen** for C, 24 December, natively on the PC, on the CPU, with the tree's own Mojo and C and a stand-in for the window's files (`work/swarm/audit/scratch-A5/show`: `sh build.sh [TREE]`, then `sh run.sh letters PIXELS FIRST COUNT`), 50 new Chinese letters a frame. **Not seen** with 2,000 letters at 23 pixels: they fit. The Mojo terminal's end was read, not run.
+
+| Text's size | First line that fails | After it |
+| --- | --- | --- |
+| 23 | after 3,200 letters | any new letter -1, "Close" too |
+| 32 | after 1,700 | the same |
+| 46 (23 on a scale of 2) | after 900 | the same |
+| 69 (23 on a scale of 3) | after 400 | the same | A relative of 20261224-021704's fault (two text sizes in one frame), not the same: that one empties the atlas too early, this one never.
 
 ## The finding
 `demos/whitney/whitney/text.mojo`, `Atlas.glyph`: letters go into one mask of 1024 by 1024 (:88), and where none fits it raises "the glyph atlas is full" (:156). Only `size()` (:111), a change of the text's size, empties it.
-By count, a cell of 23 by 23 pixels leaves room for about 1,800 letters; bold and italic take their own, and at twice the size a quarter fit. Latin text never gets there. Chinese or Japanese text, or a long session with many scripts, does.
+Bold and italic take their own room. Latin text never gets there. On a phone's screen 400 different letters do: a few pages of Chinese or Japanese. An old letter is still drawn; a plain word whose letters had not come before is not.
 
 - C: `whitney_text` (`demos/whitney/abi.mojo:219-228`) answers -1. The line with one new letter is not drawn, nor any later line with one. No C program found looks at the -1.
 - Mojo: the error goes up through the program's drawing. `demos/mojo-terminal/terminal.mojo:311` (`screen.present()`) has no `try` round it, so the terminal ends, and with it the shell in it. adele and enya draw the same way.

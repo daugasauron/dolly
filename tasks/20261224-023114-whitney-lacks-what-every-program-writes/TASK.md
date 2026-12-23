@@ -5,7 +5,7 @@
 - TAGS: audit,whitney,unlock,design,phone
 
 ## State
-Found by reading, 24 December 2026, at main f238e231c (code as 069e5a4c0; the same on round/0.1.12). Not run. Nothing is changed. Compared with the programs on `swarm/apart` (590a361c8: light, live, play, splice, talk) and the `swarm/mojo-app-*` branches (strata, every-moment, time-block, every-byte, tunnel).
+Found by reading, 24 December 2026, at main f238e231c (code as 069e5a4c0; the same on round/0.1.12). Not run: a comparison of sources. Nothing is changed. Compared with the programs on `swarm/apart` (590a361c8: light, live, play, splice, talk) and the `swarm/mojo-app-*` branches (strata, every-moment, time-block, every-byte, tunnel).
 
 ## The finding
 **What Mojo has and `whitney.h` has not:** moving a part of the window (scrolling without drawing it again), more than one damaged rectangle, a clip for fills, images and text (only triangles take one), a line's width and height without drawing it,

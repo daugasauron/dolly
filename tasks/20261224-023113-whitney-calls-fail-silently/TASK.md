@@ -1,16 +1,18 @@
-# whitney's drawing calls take an image that does not exist, and other small silences of the Mojo stack
+# Drawing an image that does not exist ends a whitney program, and other small faults of the Mojo stack
 
 - STATUS: OPEN
-- PRIORITY: 110
+- PRIORITY: 170
 - TAGS: audit,whitney,aretha,tina
 
 ## State
-Found by reading, 24 December 2026, at main f238e231c (code as 069e5a4c0; the same on round/0.1.12). Not run. Nothing is changed.
+Found by reading, 24 December 2026, at main f238e231c (code as 069e5a4c0; the same on round/0.1.12). Nothing is changed.
+
+**Seen** for 1, 24 December, natively on the PC, on the CPU, with the tree's own Mojo and C and a stand-in for the window's files (`work/swarm/audit/scratch-A5/show`: `sh build.sh [TREE]`, then `sh run.sh dead NUMBER`). Worse than the first reading, which said only "silent": a blit of image -1 or 99 ends the program ("index -1 is out of bounds", exit 132), one of a released image too (exit 139; in WebAssembly it may read other pixels instead). 2 to 5 were read, not run.
 
 ## The finding
 1. `whitney_blit` and `whitney_triangles` (`demos/whitney/abi.mojo:191-215`) take any image number. `_live_image` (:146) guards resize, release and rows, not these. A -1 from a failed `whitney_image`, or a released number, goes to
-   `compositor.mojo:370-388`, which uses it as an index into its lists at the present: out of range, or another image's place. ImGui's backend does not look at `whitney_image`'s -1 either.
-2. Both calls and `whitney_fill` return nothing, so a program cannot learn of it.
+   `compositor.mojo:370-388`, which uses it as an index into its lists at the present. A program whose image could not be made and who drew all the same is gone. ImGui's backend does not look at `whitney_image`'s -1 either.
+2. Both calls and `whitney_fill` return nothing, so a program cannot learn of a mistake.
 3. `demos/whitney/imgui/main.cpp` draws and presents its whole window at each FRAME, also when nothing moved: against the stack's own rule that an unchanged frame costs nothing, and it is the example people copy.
 4. `demos/aretha/aretha/compositor.mojo:350`: every triangle of the frame is uploaded, also those outside the damage.
 5. `write_file` in tina's device (`demos/tina/tina/device.mojo:99-109`) does not look at what `pread` answers: after a short or failed read the rows stay as they were on the CPU and turn black on the GPU.

@@ -5,7 +5,9 @@
 - TAGS: audit,bug,cher,phone,input
 
 ## State
-Found by reading, 24 December 2026, at main f238e231c (code as 069e5a4c0; the same on round/0.1.12). Not run. Nothing is changed. 20261223-145500 lists programs that ignore the screen's scale; the phone shell is not among them. The second finger is in 20261224-021913-second-finger-lost-in-windows and not repeated.
+Found by reading, 24 December 2026, at main f238e231c (code as 069e5a4c0; the same on round/0.1.12). Nothing is changed.
+
+**Seen**, 24 December, natively (`work/swarm/audit/scratch-A5/show/phone.sh`): a finger goes down 40 CSS pixels above the bottom, inside a bar of 48, and swipes up. At scale 1 the shell takes the swipe; at 2 and 3 the app gets the press. The smaller points were read, not run. 20261223-145500 lists programs that ignore the screen's scale; the phone shell is not among them. The second finger is in 20261224-021913-second-finger-lost-in-windows and not repeated.
 
 ## The finding
 `demos/cher/shell.mojo:23-25`: `BAR = 48`, `EDGE = 32`, `GAP = 24`; the swipes 80, 60 and 40 (:287, :296, :299); the handle 120 by 6 (:353). The shell knows the scale (:321) and only passes it on to the windows (:136). On a screen of scale 3 the bar

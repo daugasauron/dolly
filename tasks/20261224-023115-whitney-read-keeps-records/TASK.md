@@ -5,7 +5,9 @@
 - TAGS: audit,bug,whitney,input
 
 ## State
-Found by reading, 24 December 2026, at main f238e231c (code as 069e5a4c0; the same on round/0.1.12). Not run. Nothing is changed.
+Found by reading, 24 December 2026, at main f238e231c (code as 069e5a4c0; the same on round/0.1.12). Nothing is changed.
+
+**Seen**, 24 December, natively on the PC, on the CPU, with the tree's own Mojo and C and a stand-in for the window's files (`work/swarm/audit/scratch-A5/show`: `sh build.sh [TREE]`, then `sh run.sh read`). 40 records at once, the last a FRAME, 16 read a wake: one wake, 16 records, then `poll` sleeps with 24 still inside the program, the FRAME among them.
 
 ## The finding
 `demos/whitney/abi.mojo:68-83`: a call reads all that one read of the window gives (up to 64 records) into `pending` and hands out at most `capacity`. The rest wait inside the program, where `whitney_fd` is not readable for them.
