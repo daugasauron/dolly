@@ -255,8 +255,8 @@
       "status": 0
     },
     {
-      "why": "grep names the file of a count as it names a line's, and -l and -q say no more than they are asked.",
-      "script": "echo a > one && printf 'a\\na\\n' > two && test \"$(grep -c a one two | tr '\\n' ' ')\" = \"one:1 two:2 \" && test \"$(grep -ch a one two | tr '\\n' ' ')\" = \"1 2 \" && test \"$(grep -cH a two)\" = \"two:2\" && test \"$(grep -c a two)\" = \"2\" && test \"$(grep -ln a one two | tr '\\n' ' ')\" = \"one two \" && test \"$(grep -qn a one two)\" = \"\" && test \"$(grep -cn a one two | tr '\\n' ' ')\" = \"one:1 two:2 \"",
+      "why": "grep names the file of a count as it names a line's, and -l and -q say no more than they are asked. In its brackets \\t is a backslash or a t, as GNU's.",
+      "script": "echo a > one && printf 'a\\na\\n' > two && test \"$(grep -c a one two | tr '\\n' ' ')\" = \"one:1 two:2 \" && test \"$(grep -ch a one two | tr '\\n' ' ')\" = \"1 2 \" && test \"$(grep -cH a two)\" = \"two:2\" && test \"$(grep -c a two)\" = \"2\" && test \"$(grep -ln a one two | tr '\\n' ' ')\" = \"one two \" && test \"$(grep -qn a one two)\" = \"\" && test \"$(grep -cn a one two | tr '\\n' ' ')\" = \"one:1 two:2 \" && test \"$(printf 'x\\\\\\nt\\n\\t\\n' | grep -c '[\\t]')\" = \"2\"",
       "status": 0
     },
     {
@@ -265,8 +265,8 @@
       "status": 0
     },
     {
-      "why": "sed's s takes the flag i, and tab and return in its replacement; a one-line a, i or c starts its text at the first character.",
-      "script": "test \"$(echo Foo foo | sed 's/foo/x/gI')\" = \"x x\" && test \"$(echo a,b | sed 's/,/\\t/' | od -A n -t x1 | tr -d ' ')\" = \"6109620a\" && test \"$(echo a | sed '1a b' | tr '\\n' ' ')\" = \"a b \" && test \"$(echo a | sed '1i b' | tr '\\n' ' ')\" = \"b a \" && test \"$(echo a | sed 's/a/b/k' 2> /dev/null || echo refused)\" = \"refused\"",
+      "why": "\\t is a tab in sed's patterns, brackets and replacements, as \\n is a newline; s takes the flag i; a one-line a, i or c starts its text at the first character.",
+      "script": "test \"$(echo Foo foo | sed 's/foo/x/gI')\" = \"x x\" && test \"$(echo a,b | sed 's/,/\\t/' | od -A n -t x1 | tr -d ' ')\" = \"6109620a\" && test \"$(printf 'at\\tb\\n' | sed 's/\\t/ /g')\" = \"at b\" && test \"$(printf 'at\\tb\\n' | sed 's/[\\t]/ /g')\" = \"at b\" && test \"$(printf 'at\\tb\\n' | sed -n '/[\\t]b/s/a[^\\t]*/x/p' | tr '\\t' ,)\" = \"x,b\" && test \"$(printf 'at\\\\\\tb\\n' | sed 's/[\\\\]t*/-/g' | tr '\\t' ,)\" = \"at-,b\" && test \"$(printf 'a\\nb\\n' | sed 'N;s/[\\n]/ /')\" = \"a b\" && test \"$(printf 'a\\nb\\n' | sed 'N;s/\\n/ /')\" = \"a b\" && test \"$(echo at | sed 'st\\ttxt')\" = \"ax\" && test \"$(echo a | sed '1a b' | tr '\\n' ' ')\" = \"a b \" && test \"$(echo a | sed '1i b' | tr '\\n' ' ')\" = \"b a \" && test \"$(echo a | sed 's/a/b/k' 2> /dev/null || echo refused)\" = \"refused\"",
       "status": 0
     },
     {

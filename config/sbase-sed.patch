@@ -1,6 +1,15 @@
 --- a/sed.c
 +++ b/sed.c
-@@ -731,6 +731,7 @@
+@@ -654,6 +654,8 @@
+ 				*src = n_newline ? '\n' : 'n'; /* src so we can still memmove() */
+ 			} else if (r == 'n') {
+ 				*src = '\n';
++			} else if ((r == 't' || r == 'r') && r != delim) {
++				*src = r == 't' ? '\t' : '\r'; /* in brackets too, where a regex takes it for two characters */
+ 			} else if (r != delim) {
+ 				*dst++ = '\\';
+ 				num--;
+@@ -731,6 +733,7 @@
  	c->u.acir.print = check_puts;
  	c->u.acir.str = (String){ NULL, 0 };
  
@@ -8,7 +17,7 @@
  	gflags.aci_cont = !!*s; /* no continue flag if empty string */
  
  	/* neither empty string nor POSIX compliant */
-@@ -821,7 +822,8 @@
+@@ -821,7 +824,8 @@
  	Rune delim, r;
  	Cmd buf;
  	char *p;
@@ -18,7 +27,7 @@
  
  	/* s/Find/Replace/Flags */
  
-@@ -856,6 +858,8 @@
+@@ -856,6 +860,8 @@
  			c->u.s.re = emalloc(sizeof(*c->u.s.re));
  			/* FIXME: different eregcomp that calls fatal */
  			eregcomp(c->u.s.re, s, gflags.E ? REG_EXTENDED : 0);
@@ -27,7 +36,7 @@
  		}
  		s = p + runelen(delim);
  	}
-@@ -906,15 +910,24 @@
+@@ -906,15 +912,24 @@
  			switch (*s) {
  			case 'g': c->u.s.occurrence = 0; break;
  			case 'p': c->u.s.p = 1;          break;
@@ -52,12 +61,3 @@
  	return p;
  }
  
-@@ -1480,7 +1493,7 @@
- 						rm = &pmatch[*p - '0'];
- 						strnacat(&genbuf, s + rm->rm_so, rm->rm_eo - rm->rm_so);
- 					} else { /* character after backslash taken literally (well one byte, but it works) */
--						strnacat(&genbuf, p, 1);
-+						strnacat(&genbuf, *p == 't' ? "\t" : *p == 'r' ? "\r" : p, 1);
- 					}
- 					break;
- 				}
