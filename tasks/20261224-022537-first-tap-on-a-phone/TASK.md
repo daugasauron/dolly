@@ -1,0 +1,26 @@
+# The first tap on a phone moves the page under the finger
+
+- STATUS: OPEN
+- PRIORITY: 230
+- TAGS: phone,display,unlock
+
+## State
+
+Found by the demo swarm of 24 December 2026; explored, not mended (the owner: "This work should not implement/fix those tasks"). Branches named below
+hold evidence or a first try and are not merged. Lines of code are those of commit edf841846, on the branch `round/0.1.12` and not on main.
+
+## The finding
+
+**What was to be done, and what stopped it.** On a phone somebody taps a tool in the composer and it should fall into the box. The very first tap did nothing. The page shows its row of keys (Esc, Tab, Ctrl, arrows, Keyboard) only once a finger has been seen, that is, while that finger is still down. The picture gets shorter, everything in it moves, and the finger that never moved arrives at the program at another place. A program that tells a tap from a drag by the distance takes it for a drag.
+
+**Measured.** Chrome's phone mode, Pixel 7: after the first tap the picture is about 90 device pixels lower than before (34 CSS pixels) and the rows of the composer stand 41 higher (pictures of 02:20 in `work/swarm/scratch-03/compose/build/`: `compose-chromium-phone-asked.png` before, `compose-chromium-phone-failed.png` after). One run, one lost tap; not repeated yet. The test sends exactly one touch down and one touch up at the same point, 40 ms apart.
+
+**Where.** The page, not the kernel: the buttons' row appears on the first touch (`demos/cher/test/phone-shell-browser.mjs` relies on it: "A finger has been seen: on a phone the page shows its Keyboard"). cher then gets a new screen size and every window is laid out again.
+
+**What it would unlock.** The first impression of every sandbox on a phone. It is the tap by which somebody decides whether the thing works.
+
+**Ways to do it**
+1. Show the row from the start where the browser says the main pointer is a finger (`matchMedia("(pointer: coarse)")`), before any program starts. Page side only. It costs those 90 pixels also for who never needs a key.
+2. Show it only after the finger has lifted, and send the finger's end with the size its beginning had. Page side only, no pixels lost before the first touch; the picture still jumps once.
+
+**How to know it's done.** In phone mode the first tap on a row of `swarm/compose`'s list picks the tool, twenty fresh starts out of twenty, with the way round in the program (only moves count as a drag) taken out.
