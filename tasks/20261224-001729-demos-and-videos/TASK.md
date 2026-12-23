@@ -12,3 +12,22 @@
 - Same message: the owner allowed the old files' removal. Removed: images in work/home-planner/dist that the planner, its demo and Blender do not
   need (30.8 GB), and the local copies of v0.1.6 to v0.1.9. v0.1.10's copy stays, as it was not asked about.
 - Films: `work/swarm/videos/INDEX.md`; shown with their branches in `work/swarm/overview/index.html`. Nothing is uploaded until the owner picks.
+
+## The owner's direction, 24 December 2026, 00:35 to 00:45 (replaces the film list above)
+
+- "I DONT GIVE A SHIT ABOUT v0.1.12." No release work. "Do NOT merge anything to main, I just want a bunch of features/demos/ideas that I can look
+  through later when I have time." Each on a branch `swarm/NAME` with its own task.
+- "If there is a security issue that needs fixing: CREATE A BRANCH FOR IT WITH A DETAILED TATR TASK."
+- The films so far are "completely underwhelming, it's just remakes of stuff from before". No remakes.
+- No custom LLM backends ("already in pi agent"), and "I don't care about MCP".
+- Good tools, and combining them, "so it's easy to create a custom sandbox"; tools an agent finds useful, for work or "to interact better with the
+  user", that "compile nicely".
+- Phones: Godot and Blender with touch; a 3D window manager whose windows tilt and rotate (a showcase).
+- "Ideally the X11 stuff should get deprecated now that we have the mojo stack with cher, I want to explore those possibilities."
+- "Your games so far suck tbh. What would impress me in games is detailed graphics running at high performance through WebGPU. Use an engine or godot
+  or just create your own." "The important thing once again is unlocking hardware performance in the browser through the power of POSIX and dolly and
+  everything that's already been compiled."
+- "This should work on phones AND PC, thats one of the strengths."
+- Ten agents, always busy; they do not wait. Their brief is `work/swarm/BRIEF.md`.
+
+Done when the owner has a list of working demos, each with its branch, picture, numbers and how to try it, and has picked from it.
