@@ -56,12 +56,37 @@ its parent's child: `wait`, SIGCHLD and `getppid` do not change.
 **Not promised:** job control, `setpgid` to another group, `POSIX_SPAWN_SETPGROUP`, a controlling terminal, or a process that leaves its session after its start.
 
 **Others who gain, each in its own package, later:** Neovim's language servers (libuv refuses `UV_PROCESS_DETACHED`), and Python's
-`start_new_session=True`, which is accepted today and does nothing. Emacs's patch that drops `POSIX_SPAWN_SETSID` can go.
+`start_new_session=True`, which is accepted today and does nothing.
 
 **Tests.** In `test/fixtures/process-lifecycle.c`'s manner, through `test/cases/process.json`, no Claude Code needed: a parent with a plain child and one that leads its session, each
 with a grandchild. (a) SIGTERM to the parent, (b) SIGKILL, (c) the parent's deadline, (d) Ctrl+C: each time the plain pair ends and the other pair lives; then `kill(-PID)` ends that pair.
 (e) The parent waits for the leader and gets its status. (f) The leader asks for the foreground: `-EBUSY`. (g) `vfork`, `setsid`, `execve`: as (a). (h) The leader's own
 deadline ends its pair. Then Janis against Node: `detached`, the parent's exit, `kill(-pid)`.
+
+**An image build.** A step's leftovers are not new: a child in the background already outlives a step that exits normally, and the page read the
+image while it could write. `site/build-worker.mjs` now ends every process before it reads the image: one line, where naming the leftovers and
+failing would need the engine to tell them from a user's own programs (it also runs in a live session). What a leftover writes while later steps run
+is still a matter of time, and the recipe's own fault. No recipe in the tree leaves one: none starts a program in the background, and Meson's test runner,
+which asks Python for a session, gets none (below).
+
+**Save.** Nothing differs for such a child: `snapshot@0` holds every process's calls while it reads the files, then lets them go on, and an opened save has
+no processes at all (docs/sessions.md says so).
+
+**Who asks for a session today** (the cached upstream sources and the ports' patches, searched for `setsid`, `POSIX_SPAWN_SETSID`, `daemon`, libuv's
+and Node's `detached`, Python's `start_new_session`). The change reaches a program only through `vfork` and `posix_spawn`: a `fork` fails here.
+
+| | on Dolly | changes |
+| --- | --- | --- |
+| IceWM, the programs of its menu | `vfork`, `setsid` | yes, as on Linux: they outlive IceWM. They are X clients, which end with the server |
+| Emacs, a program at a pseudo-terminal | `vfork`, `setsid` | yes: the closed terminal ends it, no longer Emacs's signal |
+| Emacs, any other program | the port's patch leaves the flag out | no; the patch stays, so that they end with Emacs |
+| Pi's commands and servers, Claude Code's shell | Janis refused `detached` | yes, wanted. Both end them on their way out |
+| Neovim, CMake | libuv's port refuses `UV_PROCESS_DETACHED` | no |
+| Python, Meson | its own spawn accepts the request and ignores it | no |
+| tmux, Lean, Codex, pi-gpui, xterm | the ports leave `setsid` out | no |
+| Git's `gc` and fsmonitor, PCManFM's menu daemon, Wine's Unix programs, SDL's background programs, rclone's mount | `fork` | no |
+
+None relied on ending with its parent. Read, not run: IceWM and Emacs.
 
 **Cost:** `process.h` is part of every program's identity, so this rebuilds every image, as the rest of the batch does.
 Claude Code also calls `ps`: `Dollyfile-ps` goes into its image with this.
