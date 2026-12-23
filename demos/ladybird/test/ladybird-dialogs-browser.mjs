@@ -34,9 +34,10 @@ for (const browser of browsers) await demoTest("ladybird's dialogs", { image: "s
   await page.keyboard.press("Control+Tab");
   await shows(page, ...foot, lime, "the first question's page");
   await page.keyboard.press("Control+KeyL");
-  await page.keyboard.type(url("1000&cut"));
+  await page.keyboard.type(url("8000&cut"));
   await page.keyboard.press("Enter");
-  await asked("the page that proposes too much");
+  await shows(page, ...foot, green, "the page that proposes too much");
+  await asked("it");
   await page.keyboard.press("Enter");
   await shows(page, ...foot, blue, "its answer");
   await page.keyboard.press("Control+KeyW");
