@@ -15,51 +15,92 @@ export function turn({ alpha, beta, gamma }, rotated) {
   return upright.map(value => Math.round(value * 1000));
 }
 
-// The page listens to the device's orientation only while a program has /dev/motion open and the page is
-// seen. Where the browser asks the user first (Safari), it asks at the next tap on the canvas.
-export function browser({ canvas, send }) {
-  let started = false, wanted = false, asked = false, allowed = false, last = 0;
+// The page's question, in a row of its own under its bar: a program's frame never covers it, and a tap
+// already on its way when it came answers nothing. answered(allowed) is called inside the user's click.
+function question(mount, answered) {
+  const row = mount.appendChild(document.createElement("div")), came = performance.now();
+  row.id = "motion-question";
+  row.setAttribute("role", "alertdialog");
+  row.style.cssText = "grid-area:3/1;display:flex;flex-wrap:wrap;align-items:center;gap:0.4rem;padding:0.4rem;font-size:15px;" +
+    "color:var(--dolly-ui-color);background:var(--dolly-ui-background);border-top:1px solid var(--dolly-ui-accent)";
+  row.append("A program asks how you hold this device.");
+  for (const [label, allowed] of [["Allow", true], ["No", false]]) {
+    const button = Object.assign(document.createElement("button"), { type: "button", textContent: label });
+    button.style.cssText = "padding:0.2rem 0.9rem;color:inherit;font:inherit;background:var(--dolly-ui-raised);border:1px solid var(--dolly-ui-accent)";
+    button.addEventListener("pointerdown", event => event.preventDefault());  // The focus stays where it is.
+    button.addEventListener("click", () => { if (performance.now() - came > 500) { row.remove(); answered(allowed); } });
+    row.append(button);
+  }
+  return row;
+}
+
+// The page listens to the device's orientation only while a program has /dev/motion open, the page is
+// seen and its user has said yes, asked once a page when a program first opens the file.
+export function browser({ mount, send }) {
   const Orientation = globalThis.DeviceOrientationEvent;
-  const asks = typeof Orientation?.requestPermission === "function";
+  // A desktop has the event and no sensor: it is not asked, and an open there is ENODEV.
+  const device = Orientation !== undefined && navigator.maxTouchPoints > 0;
+  let started = false, wanted = false, consent, asking, last = 0;
   function moved(event) {
-    if (document.visibilityState !== "visible" || ![event.alpha, event.beta, event.gamma].every(Number.isFinite) ||
-        event.timeStamp - last < RATE) return;
+    if (![event.alpha, event.beta, event.gamma].every(Number.isFinite) || event.timeStamp - last < RATE) return;
     last = event.timeStamp;
     send({ type: "motion-turn", turn: turn(event, screen.orientation?.angle ?? 0) });
   }
-  function follow() {
-    window.removeEventListener("deviceorientation", moved);
-    if (started && wanted && (allowed || !asks)) window.addEventListener("deviceorientation", moved);
-  }
-  async function tapped() {
-    if (!started || !wanted || !asks || asked) return;
-    asked = true;
-    allowed = await Orientation.requestPermission().catch(() => "denied") === "granted";
+  async function answered(allowed) {
+    asking = undefined;
+    // Safari's own prompt, which it shows only inside a click.
+    if (allowed && Orientation.requestPermission) {
+      allowed = await Orientation.requestPermission().catch(() => "denied") === "granted";
+    }
+    consent = allowed;
+    if (!consent) send({ type: "motion-refused" });
     follow();
   }
-  canvas.addEventListener("click", tapped);
+  function follow() {
+    window.removeEventListener("deviceorientation", moved);
+    const wants = started && device && wanted;
+    if (wants && consent && document.visibilityState === "visible") window.addEventListener("deviceorientation", moved);
+    if (wants && consent === undefined) asking ??= question(mount, answered);
+    else if (!wants && asking?.isConnected) {
+      asking.remove();
+      asking = undefined;
+    }
+  }
+  document.addEventListener("visibilitychange", follow);
   return {
-    messages: { "motion-lease"(message) { wanted = message.lease !== 0; follow(); } },
-    start() { started = Orientation !== undefined; follow(); },
+    configuration: { device },
+    messages: { "motion-lease"({ lease }) { wanted = lease !== 0; follow(); } },
+    start() { started = true; },
     dispose() {
       started = false;
       follow();
-      canvas.removeEventListener("click", tapped);
+      document.removeEventListener("visibilitychange", follow);
     },
   };
 }
 
 // The Worker's end of the mailbox.
-export function worker({ get, send }) {
+export function worker({ get, send, configuration }) {
   let words, at = 0, reported = 0;
+  // A reader that waits looks again when the count changes.
+  function counted() {
+    Atomics.add(words, at + M.DOLLY_MOTION_WORD_COUNT, 1);
+    Atomics.notify(words, at + M.DOLLY_MOTION_WORD_COUNT);
+  }
+  // No turn comes any more: a reader is at the file's end, and a later open is ENODEV.
+  function close() {
+    if (!words) return;
+    Atomics.store(words, at + M.DOLLY_MOTION_WORD_ENABLED, 0);
+    counted();
+  }
   return {
     messages: {
       "motion-turn"({ turn }) {
         if (!words || !Atomics.load(words, at + M.DOLLY_MOTION_WORD_LEASE)) return;
         turn.forEach((value, axis) => Atomics.store(words, at + M.DOLLY_MOTION_WORD_TURN + axis, value));
-        Atomics.add(words, at + M.DOLLY_MOTION_WORD_COUNT, 1);
-        Atomics.notify(words, at + M.DOLLY_MOTION_WORD_COUNT);
+        counted();
       },
+      "motion-refused": close,
     },
     service() {
       const lease = words ? Atomics.load(words, at + M.DOLLY_MOTION_WORD_LEASE) : 0;
@@ -72,12 +113,12 @@ export function worker({ get, send }) {
       }
       words = new Int32Array(memory.buffer);
       at = address / 4;
-      Atomics.store(words, at + M.DOLLY_MOTION_WORD_ENABLED, 1);
+      Atomics.store(words, at + M.DOLLY_MOTION_WORD_ENABLED, configuration.device ? 1 : 0);
       this.stop = get("runtime").serviceOnNotify(words, at + M.DOLLY_MOTION_WORD_COUNT);
       return {};
     },
     dispose() {
-      if (words) Atomics.store(words, at + M.DOLLY_MOTION_WORD_ENABLED, 0);
+      close();
       words = undefined;
       this.stop?.();
     },

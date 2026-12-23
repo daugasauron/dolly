@@ -51,6 +51,21 @@ flowchart LR
 which its provider reads; the authority is still the provider's
 ([boundary](browser-boundary.md)).
 
+## How a phone is held
+
+`motion@0` has no header and no library: its file is the interface.
+
+```sh
+$ cat /dev/motion
+0 0 0 1000
+-87 0 0 996
+```
+
+The page asks its user once, and a line comes each time the phone has turned, at most 60 a second, the newest one:
+`x y z w` in thousandths, the turn (a unit quaternion) from the screen's axes, x right, y up, z toward who looks at it, to
+axes fixed in the room, y up. Upright is `0 0 0 1000`; leaned back by ten degrees is the second line. A program takes the first
+line as straight ahead. After a No the read is at the file's end; there, and where there is no such sensor or no module, an open fails.
+
 ## module.json
 
 | Field | |

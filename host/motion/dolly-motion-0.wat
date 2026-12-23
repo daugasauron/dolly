@@ -6,10 +6,11 @@
   (import "env" "memory" (memory i64 1024 262144 shared))
 
   ;; Eight atomic little-endian 32-bit words. The kernel writes the first alone: nonzero while a
-  ;; program has /dev/motion open. The page writes the others: 1 while it can listen (without it an
-  ;; open is ENODEV); the count of turns given, written last; and the turn, a unit quaternion x, y, z, w
-  ;; in thousandths, from the screen's own axes (x right, y up, z out of it, as the screen is rotated
-  ;; now) to axes fixed in the room, y up. Which way they face about the vertical is the browser's.
+  ;; program has /dev/motion open. The page writes the others: 1 while a turn may come (0, where there
+  ;; is no sensor or the user said no: an open is ENODEV and a read the file's end); the count of turns
+  ;; given, written last; and the turn, a unit quaternion x, y, z, w in thousandths, from the screen's
+  ;; own axes (x right, y up, z out of it, as the screen is rotated now) to axes fixed in the room,
+  ;; y up. Which way they face about the vertical is the browser's.
   (global (export "DOLLY_MOTION_WORD_LEASE") i32 (i32.const 0))
   (global (export "DOLLY_MOTION_WORD_ENABLED") i32 (i32.const 1))
   (global (export "DOLLY_MOTION_WORD_COUNT") i32 (i32.const 2))
