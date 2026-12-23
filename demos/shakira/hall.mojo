@@ -183,8 +183,6 @@ struct Hall(Movable):
         self.windows.append(w^)
         var sheet = Sheet(max(change.width, 1), max(change.height, 1), self.strip())
         sheet.seen = 0
-        sheet.scale = 0.3
-        sheet.at = vec(0, 0, -Float32(self.height) * 0.2)
         sheet.material = GLASS if self.glass else PAPER
         self.sheets.append(sheet^)
         self.hung.append(Hung())
@@ -217,6 +215,12 @@ struct Hall(Movable):
                 self.send(id, Record.of_resize(size[0], size[1], self.scale))
             self.send(id, Record.of(SHOWN, 1))
             self.focus(id)
+            self.arrange()
+            # It comes up where it will hang, never through the others.
+            self.sheets[i].at = self.hung[i].home - self.hung[i].home_turn.of_vec(vec(0, 0, Float32(self.height) * 0.12))
+            self.sheets[i].turn = self.hung[i].home_turn
+            self.sheets[i].scale = self.windows[i].to_scale
+            return
         self.arrange()
 
     def gone(mut self, id: UInt64, mut stage: Stage):

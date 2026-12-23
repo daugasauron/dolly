@@ -102,7 +102,7 @@ struct Past(Movable):
             var to = vec(0, 0, 0)
             if here and k > self.pulled:
                 var behind = Float32(k - self.pulled)
-                to = vec(0, behind * h * 0.15, -behind * h * 0.34)
+                to = vec(0, behind * h * 0.26, -behind * h * 0.42)
             elif here:
                 # Those later than the one pulled are laid down before the window, out of its way.
                 var before = Float32(self.pulled - k)

@@ -38,11 +38,13 @@ struct Folder(Movable):
 struct Folders(Movable):
     var folders: List[Folder]
     var looked: Int  # ms
+    var listed: String  # /tmp/shakira/windows, as it is.
     var places: Optional[File]  # /tmp/shakira/places, where somebody made it.
 
     def __init__(out self):
         self.folders = List[Folder]()
         self.looked = 0
+        self.listed = String()
         self.places = None
 
     def look(mut self, mut hall: Hall) raises:
@@ -56,6 +58,13 @@ struct Folders(Movable):
                 self.bend(hall, i, self.folders[n].shape.value().fd)
 
     def list(mut self, mut hall: Hall) raises:
+        var windows = String()
+        for id in hall.order:
+            windows += String(id, " ", hall.windows[hall.find(id)].title, "\n")
+        if windows != self.listed:
+            with open(HOME + "/windows", "w") as f:
+                f.write(windows)
+            self.listed = windows
         if not self.places and exists(HOME + "/places"):
             self.places = File.open(HOME + "/places", WRITE)
         var names = List[String]()

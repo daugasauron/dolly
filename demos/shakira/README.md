@@ -56,6 +56,8 @@ middle, a right and an up, half a width and half a height, in the door's pixels 
 floor, the front window's place at x = z = 0, the eye at z above 0: `ear X Y Z` and the direction it looks in, then for
 each window (14 at most) `window ID X Y Z`, its middle, the direction its face looks in, its width and its height.
 
+`/tmp/shakira/windows` lists the windows, `ID TITLE` a line, the front one first.
+
 `/tmp/shakira/command`, then SIGUSR1 to the process in `/tmp/shakira/pid`: a line each of `flat`, `arc`, `cards`, `row`, `knock ID`, `past`, `enter`, `home`,
 `look YAW PITCH NEAR`, `front ID`, `close ID`, `glass ID`, `paper ID`, `hang ID X Y Z YAW PITCH` (in screens' heights, radians).
 
