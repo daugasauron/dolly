@@ -480,20 +480,35 @@ sign-in the assistant answers, and the log names the person.
 
 A saved workspace opens only in the version of Dolly that made it. After an upgrade the
 page says so and offers a fresh start with its files, so tell people the day before to
-finish and save. Try the upgrade on a copy of the project first.
+finish and save. Try the upgrade first on a machine that serves nobody.
 
-1. Commit the project. That commit, built again, is the way back, with the new `gateway.py`.
-2. Take the new `guide.md`, then the new packages, and the pins of the recipe's rows:
+In the project's folder, with `NAME` and `COMPANY` as in step 3:
+
+1. Stop the gateway if it runs on this machine: the build replaces the folder it serves, and
+   the check needs its port. Then keep the whole folder, its built site and `keys.env` included,
+   as the way back:
 
    ```sh
+   cp -a . ../before-upgrade
+   ```
+2. Take the new guide, the new packages, and the pins of the recipe's rows:
+
+   ```sh
+   curl -fsSo guide.md https://raw.githubusercontent.com/daugasauron/dolly/main/docs/company.md
    npm install --save-exact @daugasauron/dolly-build@latest
    npx dolly-build add NAME
    ```
-3. Take the page's own files too, which belong to that version: run step 3's command that
-   takes files out of the guide again, with `gateway.py check.mjs public/main.mjs
-   public/skills/sandbox/SKILL.md` after the company's name. It writes those four alone. Without
-   the new `main.mjs` nobody is offered their saved files.
-4. Build and check as in step 4, then serve the new folder and start the gateway again.
+3. Take the page's own files, which belong to that version; without the new `main.mjs` nobody is
+   offered their saved files. Copy the `node -e` command of step 3 again, with this as its last line.
+   It writes those four files and no other:
+
+   ```sh
+   }' guide.md NAME 'COMPANY' gateway.py check.mjs public/main.mjs public/skills/sandbox/SKILL.md
+   ```
+4. Build and check with step 4's two commands, then start the gateway: `python3 gateway.py gateway.json`.
+
+To go back, stop the gateway, `cp gateway.py ../before-upgrade/`, and start it in that folder: the
+earlier gateway would let browsers keep the newer files.
 
 Someone who was there before may get the old version once more, from the browser's cache; the
 gateway has the browser drop it, and the next visit is the new one. A server of your own in

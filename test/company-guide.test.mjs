@@ -118,9 +118,10 @@ test("the recipe declares what the guide says", async () => {
 });
 
 test("an upgrade takes the page's own files alone", async () => {
-  const [, files] = /with `(gateway\.py [^`]*)` after the company's name/.exec((await readFile(guide, "utf8")).replace(/\s+/g, " "));
-  const taken = execFileSync("node", ["-e", extract, guide, "bolt-desk", "Bolt & Co", ...files.split(" ")], { cwd: project, encoding: "utf8" });
-  assert.deepEqual(taken.trim().split("\n").sort(), files.split(" ").sort());
+  const [, names] = /^ +\}' guide\.md NAME 'COMPANY' (.+)$/m.exec(await readFile(guide, "utf8")), files = names.split(" ");
+  const taken = execFileSync("node", ["-e", extract, guide, "bolt-desk", "Bolt & Co", ...files], { cwd: project, encoding: "utf8" });
+  assert.deepEqual(taken.trim().split("\n").sort(), files.sort());
+  assert.ok(files.includes("public/main.mjs") && files.includes("gateway.py"));
 });
 
 test("check.mjs refuses a recipe with a row past the gateway", async () => {
