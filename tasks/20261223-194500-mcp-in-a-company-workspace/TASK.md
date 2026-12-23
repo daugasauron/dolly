@@ -13,4 +13,7 @@
   service, judged by the call's body; a section in the guide, reading first and writing as a second step; a browser test with both kinds.
 - `exposure` must be `direct` or `deferred`: Pi's default reaches tools through `codemode`, which fails in Dolly.
 - Local servers over stdio from Pi do not work: it starts them with `detached` (`tasks/20261223-161000-spawn-its-own-session`).
+- Written on `swarm/company-mcp` (b6233053b); in Node everything passed, Pi's calls included. The first run in Dolly (Chrome) failed: the
+  official packages read an event stream through the global `TextDecoderStream`, which Janis lacked, and hide the error. Janis has it and
+  `TextEncoderStream` now (`swarm/company-janis-web`, d959b58ef; 26 recipes get new pins). The rerun waits.
 - For the version after 0.1.12. Done when the test passed ten times in both browsers and the guide has its section.
