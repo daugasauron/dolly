@@ -498,9 +498,10 @@ In the project's folder, with `NAME` and `COMPANY` as in step 3:
    npm install --save-exact @daugasauron/dolly-build@latest
    npx dolly-build add NAME
    ```
-3. Take the page's own files, which belong to that version; without the new `main.mjs` nobody is
-   offered their saved files. Copy the `node -e` command of step 3 again, with this as its last line.
-   It writes those four files and no other:
+3. Take the page's own files, which belong to that version. Without them the page says "It did not start" at
+   every visit to whoever was there before, and offers nobody their saved files. The saves are kept: if that
+   happens, do this step and the next, and it is mended. Copy the `node -e` command of step 3 again, with this
+   as its last line. It writes those four files and no other:
 
    ```sh
    }' guide.md NAME 'COMPANY' gateway.py check.mjs public/main.mjs public/skills/sandbox/SKILL.md
