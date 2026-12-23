@@ -393,7 +393,7 @@ static void seek(double time) {
 
 static int32_t scale = 1000;  /* the screen's, in thousandths */
 
-/* The scale until a RESIZE says it: the tab bar's file, CHER_SCALE without one. */
+/* The scale until cher says it: the tab bar's file, CHER_SCALE without one. */
 static void first_scale(void) {
   const char *whole = getenv("CHER_SCALE");
   FILE *file = fopen("/tmp/cher/scale", "r");
@@ -404,6 +404,17 @@ static void first_scale(void) {
 
 /* CSS pixels as the screen's. */
 static int32_t css(int32_t pixels) { return pixels * scale / 1000; }
+
+/* The window at the size cher gives, on a screen of the scale (0 unknown). Told the scale at the size it
+   opened with, it takes as many CSS pixels as that was; a size cher chose stays. */
+static void resize(int32_t width, int32_t height, int32_t told) {
+  static int opening = 1;
+  if (told <= 0) told = scale;
+  if (opening && width == whitney_width(window) && height == whitney_height(window))
+    width = (int64_t)width * told / scale, height = (int64_t)height * told / scale;
+  opening = 0, scale = told;
+  whitney_resize(window, width, height);
+}
 
 /* A line of text, all of one size: whitney keeps the glyphs of one. */
 static int32_t say(int32_t x, int32_t baseline, const char *text, uint32_t colour) {
@@ -681,8 +692,7 @@ static int play(int last) {
       }
       if (r->type == DOLLY_ARETHA_POINTER && (r->flags & DOLLY_ARETHA_PRIMARY)) pointer(r);
       if (r->type == DOLLY_ARETHA_RESIZE && r->x > 0 && r->y > 0) {
-        if (r->a > 0) scale = r->a;
-        whitney_resize(window, r->x, r->y);
+        resize(r->x, r->y, r->a);
         convert();
         dirty = 1;
       }
@@ -705,7 +715,7 @@ int main(int count, char **paths) {
     }
     if (!window) {
       const AVCodecParameters *video = in.video.codec && !still ? in.file->streams[in.video.stream]->codecpar : NULL;
-      window = whitney_open("play", video ? FFMIN(FFMAX(video->width, 320), 1280) : css(640), video ? FFMIN(FFMAX(video->height, 180), 720) : css(200));
+      window = whitney_open("play", css(video ? av_clip(video->width, 320, 1280) : 640), css(video ? av_clip(video->height, 180, 720) : 200));
       if (!window) return fprintf(stderr, "play: no window\n"), 1;
     }
     char line[300];
