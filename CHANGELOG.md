@@ -34,6 +34,8 @@
   program's title.
 - The front page: every tile says what the application is, typing finds one, and a wide screen shows all of them at once.
 - The example company's services escape the author of a comment and refuse requests from another site's page.
+- Chrome: a program could fail to start, "could not allocate memory", when many were started at once. It now waits
+  up to 5 seconds for the memory of programs that have just ended.
 - A browser without a GPU is reported to the program that asks for one, no longer at every start.
 
 ## 0.1.11 (2026-12-23)
