@@ -62,10 +62,6 @@
       "status": 0
     },
     {
-      "script": "test \"$(printf AB | od -A n -t x1 | tr -d ' ')\" = 4142 && test \"$(dd if=/dev/zero bs=4 count=1 2> /dev/null | od -A n -t x1 | tr -d ' ')\" = 0000",
-      "status": 0
-    },
-    {
       "script": "echo discarded > /dev/zero && test \"$(dd if=/dev/zero bs=512 count=8 2> /dev/null | wc -c)\" -eq 4096",
       "status": 0
     },
@@ -271,6 +267,11 @@
     {
       "why": "sed's s takes the flag i, and tab and return in its replacement; a one-line a, i or c starts its text at the first character.",
       "script": "test \"$(echo Foo foo | sed 's/foo/x/gI')\" = \"x x\" && test \"$(echo a,b | sed 's/,/\\t/' | od -A n -t x1 | tr -d ' ')\" = \"6109620a\" && test \"$(echo a | sed '1a b' | tr '\\n' ' ')\" = \"a b \" && test \"$(echo a | sed '1i b' | tr '\\n' ' ')\" = \"b a \" && test \"$(echo a | sed 's/a/b/k' 2> /dev/null || echo refused)\" = \"refused\"",
+      "status": 0
+    },
+    {
+      "why": "od writes every digit of a byte, as od -An -tx1 | tr -d ' \\n' needs for hexadecimal, and takes -c.",
+      "script": "test \"$(printf 'a\\n\\001\\377' | od -An -tx1 | tr -d ' \\n')\" = \"610a01ff\" && test \"$(dd if=/dev/zero bs=4 count=1 2> /dev/null | od -A n -t x1 | tr -d ' ')\" = \"00000000\" && test \"$(printf '\\377\\377a\\n' | od -An -td2)\" = \"     -1   2657\" && test \"$(printf 'a\\n' | od -An -c)\" = \"   a  \\\\n\"",
       "status": 0
     }
   ]
