@@ -325,14 +325,14 @@ stranger's key along. So:
 
 | Service | `to` | Key | `allow`, to start from |
 | --- | --- | --- | --- |
-| GitHub API | `https://api.github.com/`; Enterprise Server: `https://HOST/api/v3/` | `"bearer": "$GITHUB_TOKEN"`: a fine-grained token for the chosen repositories | `GET repos/ORG/.+`, `POST repos/ORG/[\\w.-]+/pulls` |
+| GitHub API | `https://api.github.com/`; Enterprise Server: `https://HOST/api/v3/` | `"bearer": "$GITHUB_TOKEN"`: a fine-grained token for the chosen repositories | `GET repos/ORG/.+`, `POST repos/ORG/[\\w.-]+/pulls`; a list's further pages, which GitHub names by the repository's number: `GET repositories/\\d+/.+` |
 | Git on GitHub | `https://github.com/`; Enterprise Server: `https://HOST/` | `"basic": ["x-access-token", "$GITHUB_TOKEN"]` | `GET ORG/[\\w.-]+/info/refs`, `POST ORG/[\\w.-]+/git-upload-pack` (this is reading); to push also `POST ORG/[\\w.-]+/git-receive-pack` |
 | GitLab API | `https://HOST/api/v4/` | `"bearer": "$GITLAB_TOKEN"`: a project access token | `GET projects/42/.+`, `POST projects/42/merge_requests` |
 | Git on GitLab | `https://HOST/` | `"basic": ["oauth2", "$GITLAB_TOKEN"]` | as Git on GitHub, with the group's path |
-| Jira Cloud | `https://SITE.atlassian.net/`; for a token with scopes `https://api.atlassian.com/ex/jira/CLOUDID/` | `"basic": ["$ATLASSIAN_USER", "$ATLASSIAN_TOKEN"]` | `GET rest/api/2/(search/jql\|issue/[A-Z][A-Z0-9_]+-\\d+)`; to comment `POST rest/api/2/issue/[A-Z][A-Z0-9_]+-\\d+/comment` |
+| Jira Cloud | `https://SITE.atlassian.net/`; for a token with scopes `https://api.atlassian.com/ex/jira/CLOUDID/` | `"basic": ["$ATLASSIAN_USER", "$ATLASSIAN_TOKEN"]` | `GET rest/api/[23]/(search/jql\|issue/[A-Z][A-Z0-9_]+-\\d+)`; to comment `POST rest/api/2/issue/[A-Z][A-Z0-9_]+-\\d+/comment` and, for the npm package `jira.js`, which reads it back, `GET rest/api/3/issue/[A-Z][A-Z0-9_]+-\\d+/comment/\\d+` |
 | Confluence Cloud | the same; with scopes `https://api.atlassian.com/ex/confluence/CLOUDID/` | the same | `GET wiki/rest/api/search`, `GET wiki/api/v2/pages/\\d+` |
 | Jira, Confluence Data Center | its address | `"bearer": "$JIRA_TOKEN"`: a personal token, which can do all its user can: make a user for it | `GET rest/api/2/(search\|issue/[A-Z][A-Z0-9_]+-\\d+)`; `GET rest/api/(search\|content/\\d+)` |
-| Slack | `https://slack.com/api/` | `"bearer": "$SLACK_TOKEN"`: a bot, invited to the channels it needs | `GET conversations\\.history`; no `POST`: Slack also takes a key in the body, where the gateway does not look |
+| Slack | `https://slack.com/api/` | `"bearer": "$SLACK_TOKEN"`: a bot, invited to the channels it needs | `GET conversations\\.history`; no `POST`: Slack also takes a key in the body, where the gateway does not look. The npm package `@slack/web-api` asks everything with `POST` and so does not work here: use `fetch` |
 | Teams, Slack, posting to one channel | `$TEAMS_WEBHOOK`, `$SLACK_WEBHOOK`: a webhook's address is itself the secret (in Teams from Workflows) | none | `POST ` |
 | SharePoint, Google Drive | `http://127.0.0.1:PORT/`, which rclone serves (below) | none | `GET .*` |
 
@@ -937,9 +937,22 @@ def names_one(body, names):
     return isinstance(pairs, tuple) and [text for name, text in pairs if name.lower() == "model"] in [[name] for name in names]
 
 
+def service_at(path):
+    return next((service for service in config["services"] if path.startswith(service["at"])), None)
+
+
+def address(service):
+    return config["stand-in"] + service["at"] if "stand-in" in config else value(service["to"])
+
+
+def at_the_gateway(link, service):
+    """A Link header, which names a list's next page, with the service's addresses as the sandbox may ask them."""
+    return link.replace("<" + address(service), "<" + config["address"] + service["at"])
+
+
 def ask(method, path, body, headers):
     """The service's answer to a request the configuration allows; PermissionError for any other."""
-    service = next((service for service in config["services"] if path.startswith(service["at"])), None)
+    service = service_at(path)
     asked, _, query = path[len(service["at"]):].partition("?") if service else ("", "", "")
     plain = is_plain(asked)
     if not service or not plain or not any(re.fullmatch(pattern, f"{method} {asked}") for pattern in service["allow"]):
@@ -947,7 +960,7 @@ def ask(method, path, body, headers):
     names = {name for at, name, _ in config["models"] if at.startswith(service["at"])}
     if names and method != "GET" and not names_one(body, names):
         raise PermissionError(f"this workspace may ask {' or '.join(sorted(names))} and no other model")
-    url = (config["stand-in"] + service["at"] if "stand-in" in config else value(service["to"])) + asked
+    url = address(service) + asked
     if query and "aws" not in service:  # a model's needs none, and it would have to be signed
         url += "?" + query
     if "stand-in" not in config and service["to"].endswith("/publishers/anthropic/models/"):
@@ -1054,7 +1067,8 @@ class Gateway(SimpleHTTPRequestHandler):
             self.send_response(answer.status)
             for name in ANSWERED:
                 if name in answer.headers:
-                    self.send_header(name, answer.headers[name])
+                    text = answer.headers[name]
+                    self.send_header(name, at_the_gateway(text, service_at(self.path)) if name == "link" else text)
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Cache-Control", "no-store")
             if answer.status in (204, 304):
