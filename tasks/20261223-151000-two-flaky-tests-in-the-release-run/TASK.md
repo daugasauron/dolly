@@ -1,4 +1,4 @@
-# Two browser tests fail in one release run and pass in the other
+# Chrome refuses a new program its memory, once in a while, and Dolly does not ask again
 
 - STATUS: OPEN
 - PRIORITY: 90
@@ -22,4 +22,10 @@
 - Signals, earlier: no failure in 64 rounds (idle, beside 16 busy processes, after the test's earlier steps). No slot is lost (53 free before and after)
   and 80 children take at most 0.68 s, so neither a leak nor the 5 s limit explains it. Next: beside the same tests as in the failed run,
   with the program's message kept.
+- Signals, the cause (16:53): beside a load the whole test failed 2 of 10 in Chromium, its message now kept:
+  `process 590 was refused: WebAssembly.Memory(): could not allocate memory`. Not signals: the step starts 80 programs at once, and Chrome,
+  still holding the memories of ended ones, refuses a new one. A shared memory is asked for again for 5 seconds (`reservedMemory` in
+  `page/process-worker.mjs`); the unshared memory of a program without threads, since eb90d776f, is asked for once. The program then does not
+  start. A fault of the product, in 0.1.11 too: anything that starts many small programs quickly in Chrome can meet it.
+- Fix: the same patience for both. Page side only; no image rebuilds. Release commit 0023d602e is withdrawn, the six stages wait for it.
 - Done when each cause is shown by a run, the fix passes ten times per browser idle and beside a load, and both versions have it.
