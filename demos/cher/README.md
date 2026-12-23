@@ -14,6 +14,10 @@ A window drawn on the GPU names its buffer, its surface (`surface HANDLE`, gpu@0
 `phone-shell` import it and compose from it, `solo` presents it, and its pixels never leave the GPU
 ([`test/cher-gpu-browser.mjs`](test/cher-gpu-browser.mjs)).
 
+A window opens 1 by 1 with no title. `cher` gives it the keyboard once it has said more, a title, a
+size or `fill 1`, so a program that wants keys writes one of them; until then the keyboard stays where
+it was, as the window may be the bar.
+
 A window whose cursor is `captured` (SDL's relative mode: a game's aim) asks for the pointer: while
 it is focused, `cher` and `solo` hold the page's pointer and give the window its moves as MOTION
 records ([`test/cher-browser.mjs`](test/cher-browser.mjs)).

@@ -859,7 +859,8 @@ struct Desk(Movable):
         elif change.fill:
             self.fit_all()
         self.touch(len(self.windows) - 1)
-        if change.title or change.fill:
+        # Its first line may have come before this one was read: a window opens 1 by 1, with neither.
+        if change.title or change.fill or change.width > 1 or change.height > 1:
             self.speaks(len(self.windows) - 1)
         if change.title:
             self.placed(len(self.windows) - 1)

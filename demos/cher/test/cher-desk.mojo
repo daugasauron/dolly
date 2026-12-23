@@ -253,6 +253,9 @@ def silent() raises:
     line(desk, "new 3 1 1 0 default 0 ")
     line(desk, "ctl 3 300 200 0 default 0 ")
     assert_equal(desk.focused, 3)
+    # A size with no title already in its first line, where the program wrote it before it was read.
+    line(desk, "new 6 300 200 0 default 0 ")
+    assert_equal(desk.focused, 6)
     # Once only: a line of a window behind another does not take it again.
     line(desk, "new 4 200 100 0 default 0 four")
     line(desk, "ctl 3 320 200 0 default 0 late")
