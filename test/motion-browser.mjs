@@ -91,8 +91,14 @@ await browserTest("motion", { image: "system", timeout: 300_000 }, async ({ name
   const refused = await opened(["motion"], phoneContext(name));
   const waiting = refused.submit("cat /dev/motion");
   waiting.catch(() => {});
-  await answer(refused, "No");
+  await refused.question.waitFor();
+  await page.waitForTimeout(600);
+  // By keyboard, once it has the focus: a key the program took would press no button.
+  await refused.question.locator("button", { hasText: "Allow" }).focus();
+  await refused.page.keyboard.press("Tab");
+  await refused.page.keyboard.press("Enter");
   assert.equal(await waiting, 0);
+  assert.equal(await refused.page.evaluate(() => document.activeElement.id), "keyboard");
   await refused.run("cat /dev/motion 2>/dev/null", 1);
   assert.deepEqual([await refused.listeners(), await refused.question.count()], [0, 0]);
 

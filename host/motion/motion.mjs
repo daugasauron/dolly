@@ -15,28 +15,9 @@ export function turn({ alpha, beta, gamma }, rotated) {
   return upright.map(value => Math.round(value * 1000));
 }
 
-// The page's question, in a row of its own under its bar: a program's frame never covers it, and a tap
-// already on its way when it came answers nothing. answered(allowed) is called inside the user's click.
-function question(mount, answered) {
-  const row = mount.appendChild(document.createElement("div")), came = performance.now();
-  row.id = "motion-question";
-  row.setAttribute("role", "alertdialog");
-  row.style.cssText = "grid-area:3/1;display:flex;flex-wrap:wrap;align-items:center;gap:0.4rem;padding:0.4rem;font-size:15px;" +
-    "color:var(--dolly-ui-color);background:var(--dolly-ui-background);border-top:1px solid var(--dolly-ui-accent)";
-  row.append("A program asks how you hold this device.");
-  for (const [label, allowed] of [["Allow", true], ["No", false]]) {
-    const button = Object.assign(document.createElement("button"), { type: "button", textContent: label });
-    button.style.cssText = "padding:0.2rem 0.9rem;color:inherit;font:inherit;background:var(--dolly-ui-raised);border:1px solid var(--dolly-ui-accent)";
-    button.addEventListener("pointerdown", event => event.preventDefault());  // The focus stays where it is.
-    button.addEventListener("click", () => { if (performance.now() - came > 500) { row.remove(); answered(allowed); } });
-    row.append(button);
-  }
-  return row;
-}
-
 // The page listens to the device's orientation only while a program has /dev/motion open, the page is
 // seen and its user has said yes, asked once a page when a program first opens the file.
-export function browser({ mount, send }) {
+export function browser({ question, send }) {
   const Orientation = globalThis.DeviceOrientationEvent;
   // A desktop has the event and no sensor: it is not asked, and an open there is ENODEV.
   const device = Orientation !== undefined && navigator.maxTouchPoints > 0;
@@ -60,7 +41,7 @@ export function browser({ mount, send }) {
     window.removeEventListener("deviceorientation", moved);
     const wants = started && device && wanted;
     if (wants && consent && document.visibilityState === "visible") window.addEventListener("deviceorientation", moved);
-    if (wants && consent === undefined) asking ??= question(mount, answered);
+    if (wants && consent === undefined) asking ??= question("motion", "A program asks how you hold this device.", answered);
     else if (!wants && asking?.isConnected) {
       asking.remove();
       asking = undefined;
@@ -70,6 +51,7 @@ export function browser({ mount, send }) {
   return {
     configuration: { device },
     messages: { "motion-lease"({ lease }) { wanted = lease !== 0; follow(); } },
+    claimsKey: event => asking?.contains(event.target) ?? false,
     start() { started = true; },
     dispose() {
       started = false;
