@@ -262,6 +262,11 @@
       "why": "grep names the file of a count as it names a line's, and -l and -q say no more than they are asked.",
       "script": "echo a > one && printf 'a\\na\\n' > two && test \"$(grep -c a one two | tr '\\n' ' ')\" = \"one:1 two:2 \" && test \"$(grep -ch a one two | tr '\\n' ' ')\" = \"1 2 \" && test \"$(grep -cH a two)\" = \"two:2\" && test \"$(grep -c a two)\" = \"2\" && test \"$(grep -ln a one two | tr '\\n' ' ')\" = \"one two \" && test \"$(grep -qn a one two)\" = \"\" && test \"$(grep -cn a one two | tr '\\n' ' ')\" = \"one:1 two:2 \"",
       "status": 0
+    },
+    {
+      "why": "tail names a file before its lines; head -c takes bytes.",
+      "script": "seq 3 > three && seq 4 > four && test \"$(tail -n 1 three four | tr '\\n' ' ')\" = \"==> three <== 3  ==> four <== 4 \" && test \"$(printf abcdef | head -c 3)\" = \"abc\" && test \"$(printf abcdef | head -c4 | wc -c | tr -d ' ')\" = \"4\"",
+      "status": 0
     }
   ]
 }
