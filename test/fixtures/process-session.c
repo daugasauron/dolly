@@ -104,6 +104,15 @@ int main(int argc, char **argv) {
   const char *self = argv[0], *mode = argc > 1 ? argv[1] : "";
   if (strcmp(mode, "rest") == 0) return sleep(60), 1;
   if (strcmp(mode, "exit") == 0) return getppid() > 0 ? 7 : 1;
+  if (strcmp(mode, "abandon") == 0) {
+    for (int index = 0; index < 10; ++index) if (start(self, "late", FLAG, -1) <= 0) return 1;
+    return 0;
+  }
+  /* Ends once its parent has: as an orphan. */
+  if (strcmp(mode, "late") == 0) {
+    while (getppid() > 0) usleep(1000);
+    return 0;
+  }
   if (strcmp(mode, "pair") == 0) {
     fcntl(9, F_SETFD, FD_CLOEXEC);
     const pid_t grandchild = start(self, "rest", PLAIN, -1);
@@ -148,6 +157,21 @@ int main(int argc, char **argv) {
   const struct pair timed = start_pair(self, FLAG, 1000);
   CHECK(waitpid(timed.child, &status, 0) == timed.child && WIFEXITED(status) && WEXITSTATUS(status) == 124);
   CHECK(ends(timed.grandchild));
+
+  /* 300 of them whose parent has gone are reaped: the process table holds 56. */
+  for (int round = 0; round < 30; ++round) {
+    const pid_t parent = start(self, "abandon", PLAIN, -1);
+    CHECK(parent > 0 && waitpid(parent, &status, 0) == parent && WIFEXITED(status) && WEXITSTATUS(status) == 0);
+    int left = 1;
+    for (int tenth = 0; left != 0 && tenth < 100; ++tenth) {
+      FILE *list = fopen("/proc/processes", "r");
+      left = 0;
+      for (char line[4096]; fgets(line, sizeof(line), list) != NULL;) left += strstr(line, " late") != NULL;
+      fclose(list);
+      if (left != 0) usleep(100000);
+    }
+    CHECK(left == 0);
+  }
 
   const pid_t terminal = start(self, "terminal", FLAG, -1);
   CHECK(waitpid(terminal, &status, 0) == terminal && WIFEXITED(status) && WEXITSTATUS(status) == 0);

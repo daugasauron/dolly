@@ -28,7 +28,7 @@
     },
     {
       "why": "A child that leads a session of its own outlives the signal or deadline that ends its parent.",
-      "script": "timeout 60 /tmp/dolly-process-test/session",
+      "script": "timeout 120 /tmp/dolly-process-test/session",
       "status": 0
     },
     {
