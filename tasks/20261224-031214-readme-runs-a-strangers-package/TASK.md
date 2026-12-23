@@ -8,6 +8,8 @@
 
 Found by following README.md to the letter in an empty folder, 24 December 2026, at main 069e5a4c0, with the 0.1.11 packages in a strict local registry. Nothing is changed. Still so on round/0.1.12 (edf841846), README.md:30-31.
 
+Branch `fix/readme-npx` (2a088062a), from main, does way 1: text of README.md only; the document tests pass. The commands were not run again from npm. Not merged. GitHub shows the old line until it is merged and pushed.
+
 ## The finding
 
 README.md, "In your own page":
