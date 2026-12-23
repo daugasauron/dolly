@@ -1,0 +1,828 @@
+"""The room's windows and who moves them: where each hangs, the hands that hold them, the eye that
+goes among them. Input comes as records and fingers and leaves as records in a window's own pixels,
+found by the ray that drew it."""
+
+from std.math import cos, exp, floor, sin, sqrt
+
+from hang import Hung, fall
+from past import Past
+from sheet import DOOR, GLASS, OBJECT, PAPER
+from space import Turn, Vec, dot, length, unit, vec
+from stage import Eye, Sheet, Stage
+from tina import (
+    CAPTURE, CAPTURED, CLOSE, FOCUS, KEY, MOTION, POINTER, PRESS, PRIMARY, RELEASE, RESIZE, SCROLL, SHOWN, Change, Record, Sent,
+)
+from tina import TEXT as TEXT_RECORD
+
+comptime ARC = 0  # The windows about the eye.
+comptime CARDS = 1  # One behind the other.
+comptime FLAT = 2  # Side by side on a flat desktop, the room folded away.
+comptime ROW = 3  # On their feet on the floor, one before the other: what falls knocks over the next.
+comptime CONTENT = 0  # What a hand does: the window's own,
+comptime CARRY = 1  # carries it by its strip,
+comptime TURNS = 2  # turns it about its middle,
+comptime ROOM = 3  # or turns the room.
+comptime NONE = -1
+
+
+@fieldwise_init
+struct Hand(Copyable, Movable):
+    """The mouse (contact 0) or a finger while it is down."""
+
+    var contact: Int
+    var does: Int
+    var id: UInt64
+    var x: Float32
+    var y: Float32
+    var last_x: Float32
+    var last_y: Float32
+    var far: Float32  # Along the ray, where it took the sheet.
+    var began_x: Float32
+    var began_y: Float32
+    var began: Int  # ms.
+
+
+struct Window(Copyable, Movable):
+    var id: UInt64  # 0: the panel, the room's own.
+    var title: String
+    var cursor: String
+    var surface: UInt64
+    var fill: Bool
+    var opened: Bool  # It said its size or title: a window opens 1 by 1, with neither.
+    var top: Int  # Its damaged rows, none where top >= bottom.
+    var bottom: Int
+    var relabel: Bool
+    var owed: Bool  # Told FRAME once what it drew is on the page.
+    var scale: Float32  # Its sheet's, in the room.
+    var to_scale: Float32
+    var placed: Bool  # Thrown somewhere: the arc leaves it there.
+
+    def __init__(out self, id: UInt64):
+        self.id = id
+        self.title = String()
+        self.cursor = "default"
+        self.surface = 0
+        self.fill = False
+        self.opened = False
+        self.top = 0
+        self.bottom = 0
+        self.relabel = True
+        self.owed = False
+        self.scale = 1
+        self.to_scale = 1
+        self.placed = False
+
+
+struct Hall(Movable):
+    var width: Int
+    var height: Int
+    var scale: UInt32
+    var windows: List[Window]
+    var sheets: List[Sheet]  # Beside them, each its window's.
+    var hung: List[Hung]
+    var order: List[UInt64]  # The one last used first.
+    var layout: Int
+    var hands: List[Hand]
+    var outbox: List[Sent]
+    var eye: Eye
+    var yaw: Float32  # The eye about the room's middle, as it is and as it is going to be.
+    var pitch: Float32
+    var near: Float32
+    var to_yaw: Float32
+    var to_pitch: Float32
+    var to_near: Float32
+    var now: Int  # ms
+    var pointer_x: Float32
+    var pointer_y: Float32
+    var moving: Bool
+    var changed: Bool  # The room is to be drawn, though nothing in it moves.
+    var spread: Float32  # Two fingers' last distance.
+    var capture: UInt64
+    var glass: Bool
+    var past: Past
+    var door: UInt64  # The one the eye goes through or has gone through; 0 none.
+    var through: Float32  # How far it has gone: 0 the room's own place, 1 where it stands behind the door.
+    var stands: Vec  # There, in the door's own measure.
+    var inside: Bool
+    var walls: List[Float32]  # Where windows hang behind it, eleven numbers each, the door's measure.
+    var leans: List[Float32]  # In the row: each one's angle and its speed, the front one first.
+    var falls: List[Float32]
+
+    def __init__(out self, width: Int, height: Int):
+        self.width = width
+        self.height = height
+        self.scale = 0
+        self.windows = List[Window]()
+        self.sheets = List[Sheet]()
+        self.hung = List[Hung]()
+        self.order = List[UInt64]()
+        self.layout = FLAT
+        self.hands = List[Hand]()
+        self.outbox = List[Sent]()
+        self.eye = Eye(vec(0, 0, 1000), Turn.none(), 1000, 0, 0)
+        self.yaw = 0
+        self.pitch = 0
+        self.near = 1
+        self.to_yaw = 0
+        self.to_pitch = 0
+        self.to_near = 1
+        self.now = 0
+        self.pointer_x = Float32(width) / 2
+        self.pointer_y = Float32(height) / 2
+        self.moving = True
+        self.changed = True
+        self.spread = 0
+        self.capture = 0
+        self.glass = False
+        self.past = Past()
+        self.door = 0
+        self.through = 0
+        self.stands = vec(0, 0, 0)
+        self.inside = False
+        self.walls = List[Float32]()
+        self.leans = List[Float32]()
+        self.falls = List[Float32]()
+
+    def tall(self) -> Bool:
+        """A phone held upright."""
+        return self.height > self.width
+
+    def strip(self) -> Int:
+        """A title strip's height: a finger's on a phone."""
+        var css = Float32(max(Int(self.scale), 1000)) / 1000
+        return Int((Float32(40) if self.tall() else Float32(30)) * css)
+
+    def find(self, id: UInt64) -> Int:
+        for i in range(len(self.windows)):
+            if self.windows[i].id == id:
+                return i
+        return -1
+
+    def focused(self) -> UInt64:
+        return self.order[0] if self.order else UInt64(0)
+
+    def send(mut self, id: UInt64, var record: Record):
+        self.outbox.append(Sent(id, record^))
+
+    def asked(self) -> Tuple[Int, Int]:
+        """The size a window that fills what it is given is asked to take."""
+        if self.tall():
+            return (Int(Float32(self.width) * 0.86) // 16 * 16, Int(Float32(self.height) * 0.40))
+        return (Int(Float32(self.width) * 0.42) // 16 * 16, Int(Float32(self.height) * 0.48))
+
+    def fit(mut self, i: Int):
+        """A picture larger than the room for it hangs smaller."""
+        var most = self.asked()
+        ref s = self.sheets[i]
+        self.windows[i].scale = min(
+            Float32(1), min(Float32(most[0]) * 1.12 / Float32(s.width), Float32(most[1]) * 1.12 / Float32(s.height))
+        )
+
+    def open(mut self, change: Change):
+        var w = Window(change.id)
+        self.windows.append(w^)
+        var sheet = Sheet(max(change.width, 1), max(change.height, 1), self.strip())
+        sheet.seen = 0
+        sheet.scale = 0.3
+        sheet.at = vec(0, 0, -Float32(self.height) * 0.2)
+        sheet.material = GLASS if self.glass else PAPER
+        self.sheets.append(sheet^)
+        self.hung.append(Hung())
+        self.order.append(change.id)
+        self.state(len(self.windows) - 1, change)
+
+    def state(mut self, i: Int, change: Change):
+        """A window's own line: its size, title, cursor, surface."""
+        ref w = self.windows[i]
+        w.cursor = change.cursor
+        w.surface = change.surface
+        if change.title != w.title:
+            w.title = change.title
+            w.relabel = True
+        w.fill = change.fill
+        ref s = self.sheets[i]
+        if change.width != s.width or change.height != s.height or s.place < 0:
+            s.width = max(change.width, 1)
+            s.height = max(change.height, 1)
+            s.stale = True
+            w.relabel = True
+            w.top = 0
+            w.bottom = s.height
+            self.fit(i)
+        if not self.windows[i].opened and (change.width > 1 or change.height > 1 or change.title or change.fill):
+            self.windows[i].opened = True
+            var size = self.asked()
+            var id = change.id
+            if change.fill:
+                self.send(id, Record.of_resize(size[0], size[1], self.scale))
+            self.send(id, Record.of(SHOWN, 1))
+            self.focus(id)
+        self.arrange()
+
+    def gone(mut self, id: UInt64, mut stage: Stage):
+        var i = self.find(id)
+        if i < 0:
+            return
+        self.past.forget(stage, id)
+        stage.release(self.sheets[i])
+        _ = self.windows.pop(i)
+        _ = self.sheets.pop(i)
+        _ = self.hung.pop(i)
+        for n in range(len(self.order)):
+            if self.order[n] == id:
+                _ = self.order.pop(n)
+                break
+        for n in reversed(range(len(self.hands))):
+            if self.hands[n].id == id:
+                _ = self.hands.pop(n)
+        if self.order:
+            self.send(self.order[0], Record.of(FOCUS, 1))
+        self.arrange()
+
+    def focus(mut self, id: UInt64):
+        var i = self.find(id)
+        if i < 0 or id == 0:
+            return
+        if self.order and self.order[0] == id and self.sheets[i].lit:
+            return
+        if self.order and self.order[0] != id:
+            self.send(self.order[0], Record.of(FOCUS, 0))
+        for n in range(len(self.order)):
+            if self.order[n] == id:
+                _ = self.order.pop(n)
+                break
+        self.order.insert(0, id)
+        self.send(id, Record.of(FOCUS, 1))
+        for n in range(len(self.windows)):
+            var lit = self.windows[n].id == id
+            if self.sheets[n].lit != lit:
+                self.sheets[n].lit = lit
+                self.windows[n].relabel = True
+        self.arrange()
+
+    def place(mut self, i: Int, at: Vec, turn: Turn):
+        self.hung[i].home = at
+        self.hung[i].home_turn = turn
+
+    def arrange(mut self):
+        """Each window's place in the layout."""
+        self.moving = True
+        if self.layout == FLAT:
+            self.tile()
+            return
+        if self.layout == ROW:
+            self.stand()
+            return
+        var h = Float32(self.height)
+        var base = -h * 0.02
+        var far = self.far()
+        for n in range(len(self.order)):
+            var i = self.find(self.order[n])
+            if i < 0:
+                continue
+            self.windows[i].to_scale = self.windows[i].scale
+            if self.windows[i].placed and n > 0:
+                continue
+            self.windows[i].placed = False
+            var k = Float32(n)
+            var side: Float32 = 1 if n % 2 == 1 else -1
+            if n == 0:
+                self.place(i, self.sharp(i, vec(0, base, 0)), Turn.none())
+            elif self.layout == CARDS:
+                self.place(i, vec(sin(k * 2.4) * h * 0.03, base + k * h * 0.085, -k * h * 0.26), Turn.of(sin(k * 1.7) * 0.05, -0.06))
+            elif self.tall():
+                # Upright there is no room beside: they rise behind it, each turned a little.
+                self.place(
+                    i, vec(side * h * 0.05, base + h * (0.02 + 0.17 * k), -h * 0.34 * k), Turn.of(-side * 0.28, 0.05)
+                )
+            else:
+                # About the eye and turned to it: two at its sides that the front one overlaps, two behind and over
+                # those, one over the front one, the rest farther round.
+                var front = self.find(self.order[0])
+                var half = Float32(self.sheets[front].width) * self.windows[front].scale / 2
+                var own = Float32(self.sheets[i].width) * self.windows[i].scale / 2
+                var angle = side * (half / far - 0.05 + own / (far * 1.25))
+                var radius = far * 1.25
+                var up = base + h * 0.015
+                if n == 3 or n == 4:
+                    angle = side * own / (far * 1.75) * 1.12
+                    radius = far * 1.75
+                    up = base + h * 0.60
+                elif n > 4:
+                    angle = side * (0.62 + 0.28 * Float32((n - 5) // 2))
+                    radius = far * 1.9
+                    up = base + h * 0.52
+                self.place(i, vec(sin(angle) * radius, up, far - cos(angle) * radius), Turn.of(-angle, 0))
+
+    def stand(mut self):
+        self.leans = List[Float32](length=len(self.order), fill=0)
+        self.falls = List[Float32](length=len(self.order), fill=0)
+        for n in range(len(self.order)):
+            self.windows[self.find(self.order[n])].to_scale = self.windows[self.find(self.order[n])].scale * 0.8
+        self.to_yaw = 0.95
+        self.to_pitch = -0.12
+        self.to_near = 1.15
+
+    def topple(mut self, dt: Float32) -> Bool:
+        """The row a step on: each window a board on its lower edge, held there by the floor."""
+        var gap = Float32(self.height) * 0.30
+        var tall = List[Float32]()
+        for id in self.order:
+            ref s = self.sheets[self.find(id)]
+            tall.append(Float32(s.height + s.strip) * self.windows[self.find(id)].to_scale)
+        var moves = fall(self.leans, self.falls, tall, gap, dt)
+        for n in range(len(self.order)):
+            var i = self.find(self.order[n])
+            var turn = Turn.of(0, -self.leans[n])
+            var foot = vec(0, self.floor() + 2, gap * (1.6 - Float32(n)))
+            var middle = Float32(self.sheets[i].height) * self.windows[i].to_scale / 2
+            self.place(i, foot + turn.of_vec(vec(0, middle, 0)), turn)
+        return moves
+
+    def sharp(self, i: Int, at: Vec) -> Vec:
+        """The place moved under a pixel, so that the window's pixels fall on the screen's."""
+        var x = Float32((self.width + self.sheets[i].width) % 2) / 2
+        var y = Float32((self.height + self.sheets[i].height) % 2) / 2
+        return vec(floor(at[0]) + x, floor(at[1]) + y, at[2])
+
+    def tile(mut self):
+        """The windows side by side, in the order they opened: an ordinary desktop."""
+        var count = 0
+        for w in self.windows:
+            count += 1 if w.opened else 0
+        if count == 0:
+            return
+        var columns = 1
+        while columns * (1 if count < 3 and not self.tall() else 2) < count:
+            columns += 1
+        if self.tall():
+            columns = 1 if count < 3 else 2
+        var rows = (count + columns - 1) // columns
+        var gap = Float32(self.height) * 0.018
+        var w = (Float32(self.width) - gap) / Float32(columns)
+        var h = (Float32(self.height) - gap) / Float32(rows)
+        var n = 0
+        for i in range(len(self.windows)):
+            if not self.windows[i].opened:
+                continue
+            ref s = self.sheets[i]
+            var across = (w - gap) / Float32(s.width)
+            var down = (h - gap) / Float32(s.height + s.strip)
+            var scale = min(min(across, down), Float32(1))
+            self.windows[i].to_scale = scale
+            self.windows[i].placed = False
+            var x = gap + Float32(n % columns) * w + (w - gap) / 2 - Float32(self.width) / 2
+            var y = Float32(self.height) / 2 - gap - Float32(n // columns) * h - (h - gap) / 2 - Float32(s.strip) * scale / 2
+            self.place(i, self.sharp(i, vec(x, y, 0)) if scale == 1 else vec(x, y, 0), Turn.none())
+            n += 1
+
+    def floor(self) -> Float32:
+        """The floor's height: under the windows in the room, sunk out of sight of a flat desktop."""
+        return self.floor_there() - Float32(self.height) * (0.75 * (1 - self.eye.depth))
+
+    def tip(mut self):
+        """The flat desktop tipped into the room, or the room folded flat again."""
+        self.lay(ARC if self.layout == FLAT else FLAT)
+
+    def far(self) -> Float32:
+        """The eye's distance at rest: what hangs in the middle is shown pixel for pixel."""
+        return Float32(self.height) / 2 / 0.37640  # tan(LENS / 2)
+
+    def step(mut self, dt: Float32) -> Bool:
+        """The room a step on; whether anything in it moves."""
+        var moves = self.layout == ROW and self.topple(dt)
+        for i in range(len(self.windows)):
+            if self.hung[i].move(self.sheets[i], dt):
+                moves = True
+            # One about to pass the eye is let through; one just opened comes out of the dark.
+            var ahead = -self.eye.turn.back().of_vec(self.sheets[i].at - self.eye.at)[2]
+            var seen = ((ahead - self.far() * 0.16) / (self.far() * 0.2)).clamp(0, 1)
+            if not self.windows[i].opened or self.sheets[i].place < 0:
+                seen = 0
+            var size = self.sheets[i].scale
+            self.sheets[i].scale += (self.windows[i].to_scale - size) * (1 - exp(-dt * 9))
+            if abs(self.windows[i].to_scale - self.sheets[i].scale) < 0.0004:
+                self.sheets[i].scale = self.windows[i].to_scale
+            else:
+                moves = True
+            var was = self.sheets[i].seen
+            self.sheets[i].seen += (seen - was) * (1 - exp(-dt * 12))
+            if abs(seen - self.sheets[i].seen) < 0.004:
+                self.sheets[i].seen = seen
+            elif abs(was - self.sheets[i].seen) > 0.0005:
+                moves = True
+        var part = 1 - exp(-dt * 16)
+        var way = abs(self.to_yaw - self.yaw) + abs(self.to_pitch - self.pitch) + abs(self.to_near - self.near)
+        self.yaw += (self.to_yaw - self.yaw) * part
+        self.pitch += (self.to_pitch - self.pitch) * part
+        self.near += (self.to_near - self.near) * part
+        if way < 0.0004:
+            self.yaw = self.to_yaw
+            self.pitch = self.to_pitch
+            self.near = self.to_near
+        else:
+            moves = True
+        var turn = Turn.of(self.yaw, self.pitch)
+        self.eye.turn = turn
+        var deep: Float32 = 0 if self.layout == FLAT else 1
+        self.eye.depth += (deep - self.eye.depth) * (1 - exp(-dt * 6))
+        if abs(deep - self.eye.depth) < 0.002:
+            self.eye.depth = deep
+        else:
+            moves = True
+        self.eye.aperture = 7 * self.eye.depth
+        self.eye.at = turn.of_vec(vec(0, 0, self.far() * self.near))
+        # The eye stays over the floor.
+        self.eye.at[1] = max(self.eye.at[1], -Float32(self.height) * 0.26)
+        moves = self.pass_through(dt) or moves
+        var focus = self.far() * self.near
+        var i = self.find(self.focused())
+        if i >= 0 and self.windows[i].id != self.door:
+            focus = max(dot(self.sheets[i].at - self.eye.at, turn.of_vec(vec(0, 0, -1))), self.far() * 0.3)
+        self.eye.focus += (focus - self.eye.focus) * (1 - exp(-dt * 9))
+        if abs(focus - self.eye.focus) > 0.5:
+            moves = True
+        else:
+            self.eye.focus = focus
+        if i >= 0:
+            var of = self.find(self.past.open)
+            moves = self.past.step(self.sheets[of if of >= 0 else i], dt) or moves
+        self.moving = moves
+        return moves
+
+    def enter(mut self):
+        """Through the front window, if it is a door, with the others, which hang behind it; or back."""
+        if self.door != 0:
+            self.door = 0
+            for i in range(len(self.windows)):
+                self.windows[i].placed = False
+            self.home()
+            self.arrange()
+            return
+        var i = -1
+        for n in range(len(self.windows)):
+            if self.sheets[n].material == DOOR:
+                i = n
+        if i < 0:
+            return
+        if self.layout != ARC:
+            self.lay(ARC)
+        self.focus(self.windows[i].id)
+        self.door = self.windows[i].id
+        var metre = self.metre()
+        var scale = self.windows[i].to_scale
+        # A person's eyes over the floor, three metres in.
+        self.stands = vec(0, self.floor_there() + 1.6 * metre - self.hung[i].home[1], -3 * metre) * (1 / scale)
+        self.home()
+        var n = 0
+        for id in self.order:
+            var j = self.find(id)
+            if j == i or (n + 1) * 11 > len(self.walls):
+                continue
+            var w = n * 11
+            var at = vec(self.walls[w], self.walls[w + 1], self.walls[w + 2])
+            var turn = Turn.with_axes(
+                vec(self.walls[w + 3], self.walls[w + 4], self.walls[w + 5]), vec(self.walls[w + 6], self.walls[w + 7], self.walls[w + 8])
+            )
+            ref door = self.hung[i]
+            self.place(j, door.home + door.home_turn.of_vec(at * scale), door.home_turn * turn)
+            self.windows[j].placed = True
+            self.windows[j].to_scale = scale * 2 * min(self.walls[w + 9] / Float32(self.sheets[j].width), self.walls[w + 10] / Float32(self.sheets[j].height))
+            n += 1
+
+    def metre(self) -> Float32:
+        """The room's size: the screen is 1.6 m high where the front window hangs."""
+        return Float32(self.height) / 1.6
+
+    def floor_there(self) -> Float32:
+        return -Float32(self.height) * 0.31
+
+    def pass_through(mut self, dt: Float32) -> Bool:
+        """The eye on its way through the door, or behind it, or back; and which side of it each window is."""
+        var to: Float32 = 1 if self.door != 0 else 0
+        var was = self.through
+        self.through += (to - was) * (1 - exp(-dt * 2.2))
+        if abs(to - self.through) < 0.001:
+            self.through = to
+        var i = -1
+        for n in range(len(self.windows)):
+            if self.sheets[n].material == DOOR:
+                i = n
+        if i < 0:
+            self.inside = False
+            self.through = 0
+            return self.through != was
+        ref s = self.sheets[i]
+        if self.through > 0:
+            var there = s.world(self.stands[0] * s.scale, self.stands[1] * s.scale, self.stands[2] * s.scale)
+            self.eye.at = self.eye.at * (1 - self.through) + there * self.through
+        self.inside = s.turn.back().of_vec(self.eye.at - s.at)[2] < 0 and self.through > 0
+        for n in range(len(self.windows)):
+            self.sheets[n].beyond = n != i and self.through > 0 and s.turn.back().of_vec(self.sheets[n].at - s.at)[2] < 0
+        return self.through != was
+
+    def inside_of(self) -> Int:
+        """The number of the door the eye is behind, -1 none."""
+        if not self.inside:
+            return -1
+        for n in range(len(self.windows)):
+            if self.sheets[n].material == DOOR:
+                return n
+        return -1
+
+    def shown(self) -> List[Sheet]:
+        """All that hangs: the windows, then the moments of the one whose past is open."""
+        var all = self.sheets.copy()
+        for n in range(len(self.past.moments)):
+            if self.past.moments[n].sheet.seen > 0:
+                all.append(self.past.moments[n].sheet.copy())
+        return all^
+
+    def remember(mut self):
+        """The past of the window that has the keys, or away again."""
+        var i = self.find(self.focused())
+        if i >= 0:
+            self.past.show(self.focused(), self.sheets[i])
+            self.moving = True
+
+    def moment(self, stage: Stage, x: Float32, y: Float32) -> Int:
+        """How many moments ago the picture at X, Y is, where it is one of the open past; 0 not."""
+        var shown = self.shown()
+        var under = stage.under(self.eye, x, y, shown)[0]
+        var n = len(self.sheets)
+        for m in range(len(self.past.moments)):
+            if self.past.moments[m].sheet.seen > 0:
+                if n == under:
+                    return self.past.back(m)
+                n += 1
+        return 0
+
+    def hand(self, contact: Int) -> Int:
+        for n in range(len(self.hands)):
+            if self.hands[n].contact == contact:
+                return n
+        return -1
+
+    def into(self, stage: Stage, i: Int, x: Float32, y: Float32) -> Tuple[Int, Int]:
+        """The screen's point in the window's own pixels, on its sheet as it hangs and bends; past its
+        edges where the hand has left it, for a drag that goes on."""
+        var hit = stage.meet(i, self.eye.at, stage.ray(self.eye, x, y), 4000)
+        ref s = self.sheets[i]
+        return (
+            Int(hit.x / s.scale + Float32(s.width) / 2), Int(Float32(s.height) / 2 - hit.y / s.scale)
+        )
+
+    def forward(mut self, stage: Stage, i: Int, var record: Record, x: Float32, y: Float32):
+        var at = self.into(stage, i, x, y)
+        record.x = Int32(at[0].clamp(-32000, 32000))
+        record.y = Int32(at[1].clamp(-32000, 32000))
+        self.send(self.windows[i].id, record^)
+
+    def down(mut self, mut stage: Stage, contact: Int, x: Float32, y: Float32, var record: Record, turns: Bool):
+        """A hand comes down: on a window's picture it is the window's, on its strip it takes the
+        window, elsewhere the room."""
+        var ago = self.moment(stage, x, y) if self.past.open != 0 else 0
+        if ago > 0:
+            self.past.pulled = 0 if ago == self.past.pulled else ago
+            self.hands.append(Hand(contact, NONE, 0, x, y, x, y, 0, x, y, self.now))
+            self.moving = True
+            return
+        var under = stage.under(self.eye, x, y, self.sheets)
+        var i = under[0]
+        var hand = Hand(contact, ROOM, 0, x, y, x, y, 0, x, y, self.now)
+        if contact > 0 and len(self.hands) == 1 and self.hands[0].does != CONTENT:
+            # A second finger: both have the room, whatever the first had taken.
+            self.let_go(0)
+            self.hands[0].does = ROOM
+            self.hands[0].id = 0
+        elif i >= 0 and self.windows[i].id != 0 and not (contact > 0 and len(self.hands) > 0 and self.hands[0].does == ROOM):
+            hand.id = self.windows[i].id
+            hand.far = under[1].far
+            var half_h = Float32(self.sheets[i].height) * self.sheets[i].scale / 2
+            if self.layout != ROW:
+                self.focus(hand.id)
+            if self.layout == ROW:
+                hand.does = NONE
+                self.knock(hand.id)
+            elif turns:
+                hand.does = TURNS
+                self.hung[i].spin = vec(0, 0, 0)
+            elif under[1].y > half_h:
+                hand.does = CARRY
+                var half_w = Float32(self.sheets[i].width) * self.sheets[i].scale / 2
+                if under[1].x > half_w - Float32(self.sheets[i].strip) * self.sheets[i].scale * 1.3:
+                    self.send(hand.id, Record.of(CLOSE))
+                    hand.does = NONE
+                else:
+                    self.take(stage, i, hand, under[1].x, under[1].y)
+            else:
+                hand.does = CONTENT
+                self.hung[i].poke(self.sheets[i], under[1].x, under[1].y, Float32(260) if self.glass else Float32(420))
+                self.forward(stage, i, record^, x, y)
+        self.hands.append(hand^)
+        self.moving = True
+
+    def knock(mut self, id: UInt64):
+        for n in range(len(self.order)):
+            if self.order[n] == id:
+                self.falls[n] += 1.5
+        self.moving = True
+
+    def take(mut self, stage: Stage, i: Int, hand: Hand, x: Float32, y: Float32):
+        ref h = self.hung[i]
+        h.held = True
+        h.by = vec(x, y, 0)
+        h.pull = self.eye.at + stage.ray(self.eye, hand.x, hand.y) * hand.far
+
+    def let_go(mut self, n: Int):
+        """The hand's window flies on from where it is let go."""
+        var i = self.find(self.hands[n].id)
+        if i < 0 or not self.hung[i].held:
+            return
+        ref h = self.hung[i]
+        h.held = False
+        var flung = length(h.speed)
+        if self.layout == CARDS and flung > Float32(self.height) * 1.1:
+            # A card flicked away goes to the back of the pile.
+            for m in range(len(self.order)):
+                if self.order[m] == self.hands[n].id and len(self.order) > 1:
+                    var id = self.order.pop(m)
+                    self.order.append(id)
+                    self.send(id, Record.of(FOCUS, 0))
+                    var next = self.order[0]
+                    for k in range(len(self.windows)):
+                        self.sheets[k].lit = self.windows[k].id == next
+                        self.windows[k].relabel = True
+                    self.send(next, Record.of(FOCUS, 1))
+                    break
+            self.arrange()
+            return
+        var h_room = Float32(self.height)
+        var w_room = Float32(self.width)
+        var to = self.sheets[i].at + h.speed * 0.42
+        if h.speed[1] > h_room * 2 and h.speed[1] > abs(h.speed[0]):
+            # Thrown up and away: onto the far wall.
+            h.home = vec((to[0] * 1.6).clamp(-w_room * 1.3, w_room * 1.3), h_room * 0.75, -h_room * 2.2)
+            h.home_turn = Turn.none()
+            self.windows[i].placed = True
+            return
+        to[0] = to[0].clamp(-w_room * 1.4, w_room * 1.4)
+        to[1] = to[1].clamp(-h_room * 0.02, h_room * 0.75)
+        to[2] = to[2].clamp(-h_room * 2.4, h_room * 0.4)
+        # It settles turned to the room's middle, where the eye is.
+        var toward = vec(0, 0, self.far()) - to
+        from std.math import atan2
+        h.home = to
+        h.home_turn = Turn.of(atan2(toward[0], toward[2]) * 0.8, 0)
+        self.windows[i].placed = True
+
+    def drag(mut self, stage: Stage, contact: Int, x: Float32, y: Float32, var record: Record):
+        self.pointer_x = x
+        self.pointer_y = y
+        var n = self.hand(contact)
+        if n < 0:
+            # The mouse over a window: its own to know.
+            var under = stage.under(self.eye, x, y, self.sheets)
+            if under[0] >= 0 and self.windows[under[0]].id != 0:
+                if under[1].y <= Float32(self.sheets[under[0]].height) * self.sheets[under[0]].scale / 2:
+                    self.forward(stage, under[0], record^, x, y)
+            return
+        var dx = x - self.hands[n].x
+        var dy = y - self.hands[n].y
+        self.hands[n].last_x = self.hands[n].x
+        self.hands[n].last_y = self.hands[n].y
+        self.hands[n].x = x
+        self.hands[n].y = y
+        var i = self.find(self.hands[n].id)
+        var does = self.hands[n].does
+        if does == CONTENT and i >= 0:
+            self.forward(stage, i, record^, x, y)
+        elif does == CARRY and i >= 0:
+            self.hung[i].pull = self.eye.at + stage.ray(self.eye, x, y) * self.hands[n].far
+        elif does == TURNS and i >= 0:
+            var by = Turn.about(self.eye.turn.of_vec(vec(0, 1, 0)), dx * 0.006) * Turn.about(
+                self.eye.turn.of_vec(vec(1, 0, 0)), dy * 0.006
+            )
+            self.hung[i].home_turn = (by * self.hung[i].home_turn).whole()
+            self.windows[i].placed = True
+        elif does == ROOM:
+            if self.layout == FLAT:
+                self.tip()  # A hand on the desktop itself tips it over.
+            var rooms = 0
+            for hand in self.hands:
+                rooms += 1 if hand.does == ROOM else 0
+            var part = 1 / Float32(rooms)
+            self.to_yaw -= dx / Float32(self.width) * 2.2 * part
+            self.to_pitch = (self.to_pitch - dy / Float32(self.height) * 1.2 * part).clamp(-0.5, 0.12)
+            if rooms == 2:
+                self.pinch()
+        self.moving = True
+
+    def pinch(mut self):
+        var a = -1
+        var b = -1
+        for n in range(len(self.hands)):
+            if self.hands[n].does == ROOM:
+                if a < 0:
+                    a = n
+                else:
+                    b = n
+        if b < 0:
+            return
+        var dx = self.hands[a].x - self.hands[b].x
+        var dy = self.hands[a].y - self.hands[b].y
+        var apart = sqrt(dx * dx + dy * dy)
+        if self.spread > 0:
+            self.dolly(self.spread / max(apart, Float32(1)))
+        self.spread = apart
+
+    def dolly(mut self, by: Float32):
+        self.to_near = (self.to_near * by).clamp(0.12, 2.6)
+        if self.layout == FLAT and by != 1:
+            self.tip()
+        self.moving = True
+
+    def up(mut self, stage: Stage, contact: Int, x: Float32, y: Float32, var record: Record):
+        var n = self.hand(contact)
+        if n < 0:
+            return
+        var i = self.find(self.hands[n].id)
+        if self.hands[n].does == CONTENT and i >= 0:
+            self.forward(stage, i, record^, x, y)
+        self.let_go(n)
+        _ = self.hands.pop(n)
+        self.spread = 0
+        self.moving = True
+
+    def scroll(mut self, stage: Stage, var record: Record, room: Bool):
+        """The wheel is the window's under the pointer; over the strips and the room it moves the eye."""
+        if self.past.open != 0 and not room:
+            self.past.pull(1 if record.y < 0 else -1)
+            self.moving = True
+            return
+        var under = stage.under(self.eye, self.pointer_x, self.pointer_y, self.sheets)
+        var i = under[0]
+        if i >= 0 and not room and under[1].y <= Float32(self.sheets[i].height) * self.sheets[i].scale / 2:
+            self.send(self.windows[i].id, record^)
+            return
+        self.dolly(exp(Float32(record.y) / 1000 * (Float32(0.0012) if record.action == 0 else Float32(0.03))))
+
+    def home(mut self):
+        """The eye back where it began."""
+        self.to_yaw = 0
+        self.to_pitch = 0
+        self.to_near = 1
+        self.moving = True
+
+    def lay(mut self, layout: Int):
+        self.layout = layout
+        for i in range(len(self.windows)):
+            self.windows[i].placed = False
+        self.past.open = 0
+        self.home()
+        self.arrange()
+
+    def front(mut self, n: Int):
+        """The Nth window that opened, flat before the eye."""
+        if 0 < n <= len(self.windows):
+            if self.layout != FLAT:
+                self.home()
+            self.focus(self.windows[n - 1].id)
+
+    def next(mut self):
+        if len(self.order) > 1:
+            self.focus(self.order[len(self.order) - 1])
+
+    def kind(mut self, i: Int, kind: String):
+        """What the window is made of: `glass`, `object` (its strip and rim gone, clear where its picture is) or paper."""
+        self.sheets[i].material = OBJECT if kind == "object" else DOOR if kind == "door" else (GLASS if kind == "glass" or (self.glass and kind == "") else PAPER)
+        self.sheets[i].stale = True
+        self.windows[i].top = 0
+        self.windows[i].bottom = self.sheets[i].height
+        self.windows[i].relabel = True
+        self.changed = True
+
+    def glaze(mut self):
+        """Every window of glass, or of paper again."""
+        self.glass = not self.glass
+        for i in range(len(self.sheets)):
+            if self.sheets[i].material < OBJECT:
+                self.sheets[i].material = GLASS if self.glass else PAPER
+        self.changed = True
+
+    def resized(mut self, width: Int, height: Int, scale: UInt32):
+        self.width = width
+        self.height = height
+        self.scale = scale
+        var size = self.asked()
+        for i in range(len(self.windows)):
+            if self.windows[i].fill and self.windows[i].id != 0:
+                self.send(self.windows[i].id, Record.of_resize(size[0], size[1], scale))
+            if self.sheets[i].strip != self.strip():
+                self.sheets[i].strip = self.strip()
+                self.sheets[i].stale = True
+                self.windows[i].relabel = True
+                self.windows[i].top = 0
+                self.windows[i].bottom = self.sheets[i].height
+            self.fit(i)
+        self.arrange()

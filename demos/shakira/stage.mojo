@@ -1,0 +1,274 @@
+"""The room on the device: the windows' pictures with their halves, the scene's words, the screen.
+The program keeps the same words, so that a finger is looked for in the room that was drawn."""
+
+from std.math import tan
+from std.memory import bitcast
+
+from room import draw, halve
+from sheet import (
+    APERTURE, CENTRE, BEYOND, COUNT, DEPTH, DOOR, FARS, INSIDE, METRE, DETAIL, EYE, FLOOR, FOCAL, FOCUS, GLOW, GRID_X, GRID_Y, HALF_H, HALF_W, HEAD, HEIGHT, HEIGHTS, HIGH,
+    HIGHEST, Hit, LABEL, LABEL_H, LABEL_W, LAMP, LEVELS, LIT, LOWEST, MATERIAL, NOWHERE, PAPER, PIXELS, SCALE, SEEN, SHEET, SHEETS, STRIP, TIME,
+    WIDE, WIDTH, hit,
+)
+from space import Turn, Vec, unit, vec
+from tina.device import Buffer, Device, ReadWords, read_words, words
+
+comptime SLACK = 1 << 20  # Words of pixels to begin with.
+comptime LENS: Float32 = 0.72  # The view's height as an angle.
+
+
+struct Sheet(Copyable, Movable):
+    """A window as it hangs in the room: its picture's size, its place, its turn and its bend."""
+
+    var width: Int
+    var height: Int
+    var at: Vec
+    var turn: Turn
+    var scale: Float32  # A pixel of its picture's in the room.
+    var strip: Int  # The title's strip over it, in pixels.
+    var heights: List[Float32]  # GRID_X by GRID_Y from the top left; none: flat.
+    var shape: List[Float32]  # What a program gave it, under its own bending; none: flat.
+    var seen: Float32
+    var lit: Bool
+    var material: Int  # PAPER, GLASS, OBJECT or DOOR.
+    var beyond: Bool  # It hangs behind the door.
+    var fars: Int  # A door's depth's place, after its picture's.
+    var place: Int  # Its picture's in the stage's pixels, -1 none.
+    var stale: Bool  # Its size or kind changed: it needs another place.
+    var taken: Int
+    var levels: Int
+    var mark: Int  # Its strip's picture's.
+
+    def __init__(out self, width: Int, height: Int, strip: Int):
+        self.width = width
+        self.height = height
+        self.at = vec(0, 0, 0)
+        self.turn = Turn.none()
+        self.scale = 1
+        self.strip = strip
+        self.heights = List[Float32]()
+        self.shape = List[Float32]()
+        self.seen = 1
+        self.lit = False
+        self.material = PAPER
+        self.beyond = False
+        self.fars = 0
+        self.place = -1
+        self.stale = False
+        self.taken = 0
+        self.levels = 1
+        self.mark = 0
+
+    def world(self, x: Float32, y: Float32, z: Float32 = 0) -> Vec:
+        """A point of the sheet's own (from its middle, y up) in the room."""
+        return self.at + self.turn.of_vec(vec(x, y, z))
+
+
+@fieldwise_init
+struct Eye(Copyable, Movable):
+    var at: Vec
+    var turn: Turn
+    var focus: Float32
+    var aperture: Float32
+    var depth: Float32  # 0 a flat desktop, 1 the room.
+
+
+struct Stage(Movable):
+    var device: Device
+    var width: Int  # The screen's.
+    var height: Int
+    var part: Float32  # How much of it is drawn, a side: 1, or less where the device is slow.
+    var detail: Int  # 1: the windows are seen in each other too.
+    var screen: Buffer
+    var pixels: Buffer
+    var capacity: Int
+    var scene: Buffer
+    var written: List[UInt32]  # The scene's words, as the device has them.
+    var spans: List[Tuple[Int, Int]]  # The pixels taken: where, how many.
+    var floor: Float32
+    var inside: Int  # The door the eye has gone through, its number; -1 none.
+    var metre: Float32
+
+    def __init__(out self, width: Int, height: Int, cpu: Bool = False) raises:
+        self.device = Device(cpu)
+        self.width = width
+        self.height = height
+        self.part = 1
+        self.detail = 1
+        self.screen = self.device.buffer(width * height)
+        self.capacity = SLACK
+        self.pixels = self.device.buffer(SLACK)
+        self.scene = self.device.buffer(HEAD + SHEETS * (SHEET + GRID_X * GRID_Y))
+        self.written = List[UInt32](length=HEAD, fill=0)
+        self.spans = List[Tuple[Int, Int]]()
+        self.floor = 0
+        self.inside = -1
+        self.metre = 1
+
+    def resize(mut self, width: Int, height: Int, part: Float32) raises:
+        self.width = width
+        self.height = height
+        self.part = part
+        self.screen = self.device.buffer(self.columns() * self.rows())
+
+    def columns(self) -> Int:
+        return Int(Float32(self.width) * self.part)
+
+    def rows(self) -> Int:
+        return Int(Float32(self.height) * self.part)
+
+    def focal(self) -> Float32:
+        """The eye's distance to what is shown pixel for pixel."""
+        return Float32(self.height) / 2 / tan(LENS / 2)
+
+    def room_for(mut self, mut sheet: Sheet) raises:
+        """Pixels for the sheet's picture, its halves and its strip."""
+        self.release(sheet)
+        var need = 0
+        var w = sheet.width
+        var h = sheet.height
+        sheet.levels = 0
+        while True:
+            need += w * h
+            sheet.levels += 1
+            if w == 1 and h == 1:
+                break
+            w = (w + 1) // 2
+            h = (h + 1) // 2
+        sheet.mark = need
+        need += sheet.width * sheet.strip
+        sheet.fars = need
+        if sheet.material == DOOR:
+            need += sheet.width * sheet.height
+        sheet.taken = need
+        var at = 0
+        var found = False
+        while not found:
+            found = True
+            for span in self.spans:
+                if at < span[0] + span[1] and span[0] < at + need:
+                    at = span[0] + span[1]
+                    found = False
+        sheet.place = at
+        sheet.stale = False
+        self.spans.append((at, need))
+        if at + need <= self.capacity:
+            return
+        var before = self.capacity
+        while self.capacity < at + need:
+            self.capacity *= 2
+        var larger = self.device.buffer(self.capacity)
+        self.device.copy(larger, 0, self.pixels, 0, before)
+        self.pixels = larger^
+
+    def release(mut self, mut sheet: Sheet):
+        for i in range(len(self.spans)):
+            if self.spans[i][0] == sheet.place:
+                _ = self.spans.pop(i)
+                break
+        sheet.place = -1
+
+    def halves(self, sheet: Sheet) raises:
+        """The picture's smaller ones made again, on the device."""
+        var at = sheet.place
+        var w = sheet.width
+        var h = sheet.height
+        for _ in range(sheet.levels - 1):
+            var next = at + w * h
+            self.device.submit[halve]((w + 1) // 2, (h + 1) // 2, words(self.pixels), Int32(at), Int32(next), Int32(w), Int32(h))
+            at = next
+            w = (w + 1) // 2
+            h = (h + 1) // 2
+
+    def _put(mut self, at: Int, value: Float32):
+        self.written[at] = bitcast[DType.uint32](value)
+
+    def _put(mut self, at: Int, v: Vec):
+        self._put(at, v[0])
+        self._put(at + 1, v[1])
+        self._put(at + 2, v[2])
+
+    def set(mut self, sheets: List[Sheet], eye: Eye, time: Float32, lamp: Float32) raises:
+        """The room as it is now: what `draw` draws and `under` looks in."""
+        var count = min(len(sheets), SHEETS)
+        self.written.resize(HEAD + count * SHEET, 0)
+        self._put(EYE, eye.at)
+        self._put(EYE + 4, eye.turn.of_vec(vec(1, 0, 0)))
+        self._put(EYE + 8, eye.turn.of_vec(vec(0, 1, 0)))
+        self._put(EYE + 12, eye.turn.of_vec(vec(0, 0, -1)))
+        self._put(WIDTH, Float32(self.columns()))
+        self._put(HEIGHT, Float32(self.rows()))
+        self.written[DETAIL] = UInt32(self.detail)
+        self.written[COUNT] = UInt32(count)
+        self._put(FOCAL, self.focal() * self.part)
+        self._put(FOCUS, eye.focus)
+        self._put(APERTURE, eye.aperture)
+        self._put(FLOOR, self.floor)
+        self._put(DEPTH, eye.depth)
+        self.written[INSIDE] = UInt32(HEAD + self.inside * SHEET) if self.inside >= 0 else 0
+        self._put(TIME, time)
+        self._put(LAMP, lamp)
+        for i in range(count):
+            ref s = sheets[i]
+            var at = HEAD + i * SHEET
+            self._put(at + CENTRE, s.at)
+            self._put(at + CENTRE + 4, s.turn.of_vec(vec(1, 0, 0)))
+            self._put(at + CENTRE + 8, s.turn.of_vec(vec(0, 1, 0)))
+            self._put(at + CENTRE + 12, s.turn.of_vec(vec(0, 0, 1)))
+            self._put(at + HALF_W, Float32(s.width) * s.scale / 2)
+            self._put(at + HALF_H, Float32(s.height) * s.scale / 2)
+            self._put(at + STRIP, Float32(s.strip) * s.scale)
+            self._put(at + SCALE, s.scale)
+            self.written[at + FARS] = UInt32(max(s.place, 0) + s.fars)
+            self.written[at + BEYOND] = 1 if s.beyond else 0
+            self._put(at + METRE, self.metre)
+            self.written[at + LIT] = 1 if s.lit else 0
+            self.written[at + PIXELS] = UInt32(max(s.place, 0))
+            self.written[at + WIDE] = UInt32(s.width)
+            self.written[at + HIGH] = UInt32(s.height)
+            self.written[at + LEVELS] = UInt32(s.levels)
+            self.written[at + LABEL] = UInt32(max(s.place, 0) + s.mark)
+            self.written[at + LABEL_W] = UInt32(s.width)
+            self.written[at + LABEL_H] = UInt32(s.strip)
+            self.written[at + GLOW] = UInt32(max(s.place, 0) + s.mark - 1)
+            self._put(at + SEEN, s.seen if s.place >= 0 else 0)
+            self.written[at + MATERIAL] = UInt32(s.material)
+            self.written[at + HEIGHTS] = 0
+            if len(s.heights) + len(s.shape) > 0:
+                self.written[at + HEIGHTS] = UInt32(len(self.written))
+                var low: Float32 = 1e9
+                var high: Float32 = -1e9
+                for n in range(GRID_X * GRID_Y):
+                    var h = (s.heights[n] if s.heights else Float32(0)) + (s.shape[n] if s.shape else Float32(0))
+                    low = min(low, h)
+                    high = max(high, h)
+                    self.written.append(bitcast[DType.uint32](h))
+                self._put(at + LOWEST, low - 0.5)
+                self._put(at + HIGHEST, high + 0.5)
+        self.device.write(self.scene, 0, self.written.unsafe_ptr(), len(self.written))
+
+    def draw(self) raises:
+        self.device.submit[draw](self.columns(), self.rows(), words(self.screen), read_words(self.scene), read_words(self.pixels))
+
+    def ray(self, eye: Eye, x: Float32, y: Float32) -> Vec:
+        """The direction the eye sees the screen's X, Y in."""
+        return unit(eye.turn.of_vec(vec(x - Float32(self.width) / 2, Float32(self.height) / 2 - y, -self.focal())))
+
+    def meet(self, number: Int, eye: Vec, ray: Vec, margin: Float32 = 0) -> Hit:
+        """Where a ray meets the sheet of the NUMBER, as it was last set."""
+        # SAFETY: read while `self` is held; the words are the scene's own.
+        return hit(ReadWords(unsafe_from_address=Int(self.written.unsafe_ptr())), HEAD + number * SHEET, eye, ray, margin)
+
+    def under(self, eye: Eye, x: Float32, y: Float32, sheets: List[Sheet]) -> Tuple[Int, Hit]:
+        """The nearest sheet the screen's X, Y shows, and where on it; -1 none."""
+        var which = -1
+        var nearest = Hit(NOWHERE, 0, 0)
+        var ray = self.ray(eye, x, y)
+        for i in range(min(len(sheets), SHEETS)):
+            var h = self.meet(i, eye.at, ray)
+            if sheets[i].material == DOOR or sheets[i].beyond != (self.inside >= 0):
+                continue  # A door is gone through; what is on its other side is out of reach.
+            if sheets[i].seen > 0.5 and h.far < nearest.far:
+                which = i
+                nearest = h
+        return (which, nearest)

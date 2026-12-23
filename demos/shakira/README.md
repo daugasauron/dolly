@@ -1,0 +1,69 @@
+# shakira: windows that hang in a room
+
+A window manager over `/dev/win` (aretha@0) in Mojo on tina. Every window is a sheet of paper or glass in space, its
+program running in it. A sheet is carried by its strip, thrown, turned, walked around and read from behind; it bends as
+it flies, and what is under the pointer or the finger still answers there. The windows light the floor and each other
+and are seen in both; glass refracts what hangs behind it.
+
+- `room.mojo`: the kernels. A pixel is a ray; no triangles, no textures, one storage buffer of pictures with their halves.
+- `sheet.mojo`: the scene's words, and `hit`, where a ray meets a sheet. The kernel draws with it and the program finds
+  the finger with it, so the two cannot disagree.
+- `stage.mojo`: the device's buffers. `hang.mojo`: springs and the bend's waves. `hall.mojo`: layouts, hands, the eye.
+- `shakira.mojo`: the loop. A window's surface is copied on the device; a frame file's damaged rows go up from the CPU.
+- `test/look.mojo` draws the room to a file on this machine's own device, without Dolly.
+
+## What the room offers a program
+
+Any window of `/dev/win` hangs in it unchanged. A program (the window's own or another) that wants more makes the
+window's folder, `/tmp/shakira/window/ID` (`mkdir -p`; ID is the window's number in `/dev/win`), and uses what it needs of:
+
+| File | Who writes | What |
+|---|---|---|
+| `kind` | the program | one word: `paper`, `glass`, `door` (below) or `object`: no strip, no rim, nothing where the picture's alpha is 0 (colours multiplied by alpha) |
+| `shape` | the program | 25 by 17 32-bit floats, row by row from the top left: the sheet's height over its plane in the window's pixels, toward its front. Written again it moves; pointer and finger follow it |
+| `eye` | the room, after each frame it draws | 32 little-endian 32-bit floats, one `pwrite`, below |
+
+`eye`, in the window's own pixels from its middle, x right, y up, z out of its face:
+
+| Floats | What |
+|---|---|
+| 0-2, 3 | the eye (z below 0: it is behind the window); the window's width |
+| 4-6, 7 | which way is up in the room; the window's height |
+| 8-10, 11 | toward the lamp; how deep the room is, 0 the flat desktop, 1 the room |
+| 12-14, 15 | the floor's height, the window's scale, the window's pixels to a metre; 0 |
+| 16-18, 19 | the screen's right; its width in pixels |
+| 20-22, 23 | the screen's up; its height |
+| 24-26, 27 | the screen's back, away from what is seen; the picture's focal length in screen pixels |
+| 28-31 | 1 where the eye is behind the window, a door it went through; 0 |
+
+A press in the window is a ray, too: from the eye through (x - width/2, height/2 - y, 0).
+
+**To stand in the room as a thing**, write `object` to `kind` and each frame draw what stands there as that eye sees it
+through the window: the plane z = 0, from (-width/2, -height/2) to (width/2, height/2), is the near plane's rectangle.
+In any engine, with n a small near distance and e the eye: `frustum(left = n(-w/2 - ex)/ez, right = n(w/2 - ex)/ez,
+bottom = n(-h/2 - ey)/ez, top = n(h/2 - ey)/ez, n, far)`, the camera at e looking along -z. What is behind z = 0 stands
+in the room behind the window's place, what is before it comes out toward the eye, as far as the window's edges reach.
+No depth picture is needed: walked around, it is drawn from there. It is a frame behind the room.
+At `depth` 0 draw it as in an ordinary window.
+
+**To be a way into another place**, write `door`. The window is as large as the screen (19 and 23) and its surface twice
+that: what the eye sees of the other place on the WHOLE screen, then for each of those pixels a 32-bit float, the metres
+along its ray to what it shows (1e9: nothing). The room shows of it what lies in the door's edges. `enter` (the leader's e)
+takes the eye through, and the other windows, which hang there at the places of `/tmp/shakira/walls`: eleven numbers a line, a
+middle, a right and an up, half a width and half a height, in the door's pixels from its middle.
+
+`/tmp/shakira/places`, once somebody made it empty, says after each frame where things are, in metres, y up from the
+floor, the front window's place at x = z = 0, the eye at z above 0: `ear X Y Z` and the direction it looks in, then for
+each window (14 at most) `window ID X Y Z`, its middle, the direction its face looks in, its width and its height.
+
+`/tmp/shakira/command`, then SIGUSR1 to the process in `/tmp/shakira/pid`: a line each of `flat`, `arc`, `cards`, `row`, `knock ID`, `past`, `enter`, `home`,
+`look YAW PITCH NEAR`, `front ID`, `close ID`, `glass ID`, `paper ID`, `hang ID X Y Z YAW PITCH` (in screens' heights, radians).
+
+## Run it
+
+`npm run image -- shakira`, then `npm run serve` and open the image `shakira`. Its keys are in `man shakira`.
+
+## Images
+
+- `shakira-build`: shakira, the window manager, as a package.
+- `shakira`: its room with a terminal, Dear ImGui, ClassiCube and a video player in it.

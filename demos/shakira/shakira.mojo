@@ -1,0 +1,427 @@
+"""shakira: a window manager whose windows hang in a room. Each is a sheet of paper or glass in space:
+thrown, caught, turned, walked around, bent by its own flight, its program running in it all the while
+and answering the pointer or the finger where the bent sheet shows it.
+
+It draws with one kernel a pixel (room.mojo) on tina's device. A window drawn into a buffer of the
+graphics card is copied to the room's pixels there; one drawn into its frame file goes up as its
+damaged rows. shakira COMMAND starts COMMAND as its child. It runs until SIGTERM ends it."""
+
+from std.ffi import external_call
+from std.os import makedirs
+from std.sys import argv
+from std.time import perf_counter_ns
+
+from hall import ARC, CARDS, ROW, Hall
+from held import Leases
+from pace import Pace
+from sheet import DOOR, SHEETS
+from space import Turn, vec
+from stage import Sheet, Stage
+from told import HOME, WINDOWS, Folders, told
+from tina import (
+    CAPTURE, CAPTURED, CLOSE, DAMAGE, FRAME, GONE, KEY, MOTION, POINTER, POLL_IN, PRESS, PRIMARY, READ, RELEASE, REPEAT, RESIZE, SCROLL,
+    Change, File, Manager, PollFd, Record, Told, poll,
+)
+from tina import TEXT as TEXT_RECORD
+from tina.device import Buffer
+from tina.leases import BUTTON, CANCEL, DOWN, UP, Display, Fingers, Touch
+from tina.pixels import Rect
+from tina.shown import OnDisplay
+
+comptime ALT: UInt32 = 4
+comptime PAPER_INK: UInt32 = 0xFFD7E3E8
+comptime YELLOW: UInt32 = 0xFF5CD4F2
+comptime GREY: UInt32 = 0xFF8E9094
+comptime STRIP_GROUND: UInt32 = 0xFF1F1F1F
+
+
+def write_text(mut pixels: List[UInt32], width: Int, height: Int, x: Int, y: Int, size: Float32, text: String, ink: UInt32):
+    var c = text + "\0"
+    _ = external_call["text_draw", NoneType](
+        pixels.unsafe_ptr(), UInt32(width), UInt32(height), Int32(x), Int32(y), size, c.unsafe_ptr(), ink
+    )
+
+
+def text_width(size: Float32, text: String) -> Int:
+    var c = text + "\0"
+    return Int(external_call["text_width", Int32](size, c.unsafe_ptr()))
+
+
+struct Pictures(Movable):
+    """Where each window's pixels come from: its frame file, or its surface's buffer, imported."""
+
+    var ids: List[UInt64]
+    var files: List[File]
+    var handles: List[UInt64]
+    var surfaces: List[Optional[Buffer]]
+    var uploaded: Int  # Bytes that went up from the CPU, and those copied on the device, since the report.
+    var copied: Int
+
+    def __init__(out self):
+        self.ids = List[UInt64]()
+        self.files = List[File]()
+        self.handles = List[UInt64]()
+        self.surfaces = List[Optional[Buffer]]()
+        self.uploaded = 0
+        self.copied = 0
+
+    def forget(mut self, id: UInt64):
+        for i in range(len(self.ids)):
+            if self.ids[i] == id:
+                _ = self.ids.pop(i)
+                _ = self.files.pop(i)
+                _ = self.handles.pop(i)
+                _ = self.surfaces.pop(i)
+                return
+
+    def bring(mut self, manager: Manager, mut stage: Stage, mut hall: Hall, i: Int) raises -> Bool:
+        """The window's damaged rows into the room's pixels; False when nothing was."""
+        ref w = hall.windows[i]
+        ref s = hall.sheets[i]
+        var top = max(w.top, 0)
+        var bottom = min(w.bottom, s.height)
+        w.top = 0
+        w.bottom = 0
+        if top >= bottom or s.place < 0:
+            return False
+        var at = -1
+        for n in range(len(self.ids)):
+            if self.ids[n] == w.id:
+                at = n
+        if at < 0:
+            self.files.append(File.open(manager.file(w.id, "frame"), READ))
+            self.ids.append(w.id)
+            self.handles.append(0)
+            self.surfaces.append(None)
+            at = len(self.ids) - 1
+        var count = (bottom - top) * s.width
+        var deep = s.material == DOOR  # Its depth after its picture, in one surface.
+        if w.surface != 0:
+            if self.handles[at] != w.surface:
+                self.surfaces[at] = None
+                self.handles[at] = 0
+                try:
+                    self.surfaces[at] = stage.device.import_surface(w.surface, s.width * s.height * (2 if deep else 1))
+                    self.handles[at] = w.surface
+                except:
+                    pass  # A handle of another size, a resize on its way: at its next damage.
+            if self.surfaces[at]:
+                stage.device.copy(stage.pixels, s.place + top * s.width, self.surfaces[at].value(), top * s.width, count)
+                if deep:
+                    stage.device.copy(stage.pixels, s.place + s.fars, self.surfaces[at].value(), s.width * s.height, s.width * s.height)
+                self.copied += count * 4
+                return True
+        stage.device.write_file(stage.pixels, s.place + top * s.width, self.files[at].fd, top * s.width * 4, count)
+        self.uploaded += count * 4
+        return True
+
+
+def label(mut stage: Stage, hall: Hall, i: Int) raises:
+    """The window's strip: its title, and the mark that closes it."""
+    ref s = hall.sheets[i]
+    var pixels = List[UInt32](length=s.width * s.strip, fill=STRIP_GROUND)
+    var size = Float32(s.strip) * 0.58
+    var ink = YELLOW if s.lit else GREY
+    var y = Int(Float32(s.strip) * 0.18)
+    write_text(pixels, s.width, s.strip, s.strip // 3, y, size, hall.windows[i].title, ink)
+    var close = String("x")
+    write_text(pixels, s.width, s.strip, s.width - s.strip // 3 - text_width(size, close), y, size, close, ink)
+    stage.device.write(stage.pixels, s.place + s.mark, pixels.unsafe_ptr(), len(pixels))
+
+
+struct Leader(Movable):
+    """The keys after the leader, `: one at a time, and what the page's buttons do."""
+
+    var begun: Bool
+
+    def __init__(out self):
+        self.begun = False
+
+    def take(mut self, record: Record, mut hall: Hall) -> Bool:
+        """Whether the record was the room's."""
+        if record.type == TEXT_RECORD:
+            return self.begun or record.text() == "`"
+        if record.type != KEY:
+            return False
+        var key = String(record.key())
+        if not self.begun:
+            if key == "`" and record.modifiers & (ALT | 2) == 0:
+                self.begun = record.action == PRESS or self.begun
+                return True
+            return False
+        if record.action != PRESS:
+            return True
+        if key == "Shift" or key == "Control" or key == "Alt":
+            return True
+        self.begun = False
+        self.act(key, hall)
+        return True
+
+    def act(mut self, key: String, mut hall: Hall):
+        if key == "a":
+            hall.lay(ARC)
+        elif key == "s":
+            hall.lay(CARDS)
+        elif key == " " or key == "f":
+            hall.tip()
+        elif key == "g":
+            hall.glaze()
+        elif key == "e" or key == "Enter":
+            hall.enter()
+        elif key == "p":
+            hall.remember()
+        elif key == "r":
+            hall.lay(ROW)
+        elif key.byte_length() == 1 and "1" <= key <= "9":
+            hall.front(ord(key) - ord("0"))
+        elif key == "h":
+            hall.home()
+        elif key == "Tab" or key == "n":
+            hall.next()
+        elif key == "q" and hall.focused() != 0:
+            hall.send(hall.focused(), Record.of(CLOSE))
+        elif key == "ArrowLeft":
+            hall.to_yaw += 0.6
+        elif key == "ArrowRight":
+            hall.to_yaw -= 0.6
+        elif key == "ArrowUp":
+            hall.dolly(0.75)
+        elif key == "ArrowDown":
+            hall.dolly(1.33)
+        elif key == "t":
+            var command = String("terminal &\0")
+            _ = external_call["system", Int32](command.unsafe_ptr())
+        elif key == "`":
+            var typed = Record.of(KEY, PRESS)
+            typed.data[0] = UInt8(ord("`"))
+            typed.key_length = 1
+            if hall.focused() != 0:
+                hall.send(hall.focused(), typed^)
+
+
+def measure(mut stage: Stage) raises -> Float64:
+    """Milliseconds a frame of the room takes the device now."""
+    stage.device.synchronize()
+    var start = perf_counter_ns()
+    stage.draw()
+    stage.draw()
+    stage.device.synchronize()
+    return Float64(Int(perf_counter_ns() - start)) / 2e6
+
+
+def main() raises:
+    var manager = Manager()
+    var display = Display()
+    var on_display = OnDisplay()
+    var leases = Leases()
+    var fingers: Optional[Fingers] = None
+    try:
+        fingers = Fingers()
+    except:
+        pass  # No fingers here: keys and the pointer alone.
+    if external_call["text_open", Int32]() != 0:
+        print("shakira: no font: titles go without text")
+    var hall = Hall(Int(display.surface.width), Int(display.surface.height))
+    var stage = Stage(hall.width, hall.height)
+    var pictures = Pictures()
+    var pace = Pace()
+    var leader = Leader()
+    var folders = Folders()
+    var tell_me = Told()
+    var changes = List[Change]()
+    var records = List[Record]()
+    var touches = List[Touch]()
+    var framed = List[UInt64]()
+    var began = Int(perf_counter_ns())
+    var last = began
+    var tick = began  # The second's.
+    var frames = 0
+    var took = List[Int]()
+    var judged = 0  # When the device was last timed.
+    var buttoned = False
+    var cursor = String("default")
+    makedirs(WINDOWS, exist_ok=True)
+    with open(HOME + "/pid", "w") as f:
+        f.write(String(external_call["getpid", Int32]()), "\n")
+    if len(argv()) > 1:
+        var command = String(" ").join(argv()[1:]) + "\0"
+        if external_call["manager_start", Int32](command.unsafe_ptr()) < 0:
+            print("shakira: its command did not start")
+    print("shakira:", hall.width, "x", hall.height, "on", stage.device.name())
+    while True:
+        var ready: List[PollFd] = [
+            PollFd(manager.descriptor(), POLL_IN, 0), PollFd(leases.input.records.fd, POLL_IN, 0),
+            PollFd(leases.ending.descriptor(), POLL_IN, 0), PollFd(tell_me.descriptor(), POLL_IN, 0),
+        ]
+        if fingers:
+            ready.append(PollFd(fingers.value().records.fd, POLL_IN, 0))
+        var busy = hall.moving or hall.changed
+        _ = poll(Span(ready), 1 if pace.owes() else (0 if busy else max(pace.timeout(), -1) if pace.timeout() > 0 else (8 if folders.folders else 100)))
+        if ready[2].revents & POLL_IN:
+            break
+        hall.now = Int(perf_counter_ns()) // 1_000_000
+        if ready[3].revents & POLL_IN:
+            tell_me.taken()
+            told(hall)
+        folders.look(hall)
+        if len(ready) > 4 and ready[4].revents & POLL_IN:
+            touches.clear()
+            _ = fingers.value().read(touches)
+            if touches and not buttoned:
+                fingers.value().buttons(["space", "cards", "past", "next"])
+                buttoned = True
+            for touch in touches:
+                if touch.phase == BUTTON:
+                    var keys: List[String] = ["f", "s", "p", "n"]
+                    leader.act(keys[min(Int(touch.id), 3)], hall)
+                    continue
+                var x = Float32(Int(touch.x)) / stage.part
+                var y = Float32(Int(touch.y)) / stage.part
+                var over = touch.phase == UP or touch.phase == CANCEL
+                var record = Record.of(POINTER, PRESS if touch.phase == DOWN else (RELEASE if over else UInt32(2)))
+                record.flags = PRIMARY
+                record.a = touch.id + 1
+                record.b = touch.pressure
+                var contact = Int(touch.id) + 1
+                if touch.phase == DOWN:
+                    hall.down(stage, contact, x, y, record^, False)
+                elif over:
+                    hall.up(stage, contact, x, y, record^)
+                else:
+                    hall.drag(stage, contact, x, y, record^)
+        if ready[1].revents & POLL_IN:
+            records.clear()
+            _ = leases.input.read(records)
+            for record in records:
+                if record.type == RESIZE:
+                    if record.x > 0 and record.y > 0 and (Int(record.x) != hall.width or Int(record.y) != hall.height or record.a != hall.scale):
+                        hall.resized(Int(record.x), Int(record.y), record.scale())
+                        stage.resize(hall.width, hall.height, stage.part)
+                        judged = 0
+                    continue
+                if hall.capture != 0 and (record.type == MOTION or record.type == CAPTURE or record.type == POINTER):
+                    hall.send(hall.capture, record.copy())
+                    continue
+                if leader.take(record, hall):
+                    continue
+                if record.type == KEY or record.type == TEXT_RECORD:
+                    if hall.focused() != 0:
+                        hall.send(hall.focused(), record.copy())
+                elif record.type == POINTER:
+                    var x = Float32(Int(record.x)) / stage.part
+                    var y = Float32(Int(record.y)) / stage.part
+                    if record.action == PRESS:
+                        hall.down(stage, 0, x, y, record.copy(), record.modifiers & ALT != 0)
+                    elif record.action == RELEASE:
+                        hall.up(stage, 0, x, y, record.copy())
+                    else:
+                        hall.drag(stage, 0, x, y, record.copy())
+                elif record.type == SCROLL:
+                    hall.scroll(stage, record.copy(), record.modifiers & ALT != 0)
+        changes.clear()
+        manager.changes(changes)
+        for change in changes:
+            if change.kind == GONE:
+                pictures.forget(change.id)
+                hall.gone(change.id, stage)
+                continue
+            var i = hall.find(change.id)
+            if change.kind == DAMAGE:
+                if i >= 0:
+                    ref w = hall.windows[i]
+                    if w.top >= w.bottom:
+                        w.top = change.y
+                        w.bottom = change.y + change.height
+                    else:
+                        w.top = min(w.top, change.y)
+                        w.bottom = max(w.bottom, change.y + change.height)
+                    w.owed = True
+                    hall.changed = True
+            elif i < 0:
+                hall.open(change)
+            else:
+                hall.state(i, change)
+        # The pointer held for the front window while it asks.
+        var front = hall.find(hall.focused())
+        var wants = hall.focused() if front >= 0 and hall.windows[front].cursor == CAPTURED else UInt64(0)
+        if wants != hall.capture:
+            try:
+                leases.input.relative(wants != 0)
+                hall.capture = wants
+            except e:
+                print("shakira: the pointer not held:", e)
+        manager.deliver(hall.outbox)
+        var now = Int(perf_counter_ns())
+        if (hall.moving or hall.changed) and not pace.owes():
+            var dt = Float32(min(now - last, 50_000_000)) / 1e9
+            last = now
+            for i in range(len(hall.windows)):
+                if hall.sheets[i].stale or (hall.sheets[i].place < 0 and hall.windows[i].opened):
+                    stage.room_for(hall.sheets[i])
+                    hall.windows[i].relabel = True
+                if hall.windows[i].relabel and hall.sheets[i].place >= 0:
+                    label(stage, hall, i)
+                    hall.windows[i].relabel = False
+                if pictures.bring(manager, stage, hall, i):
+                    stage.halves(hall.sheets[i])
+                    hall.past.keep(stage, hall.windows[i].id, hall.sheets[i], hall.now)
+                if hall.windows[i].owed:
+                    hall.windows[i].owed = False
+                    framed.append(hall.windows[i].id)
+            _ = hall.step(max(dt, Float32(0.001)))
+            hall.changed = False
+            var seconds = Float32(Float64(now - began) / 1e9)
+            stage.floor = hall.floor()
+            stage.inside = hall.inside_of()
+            stage.metre = hall.metre()
+            stage.set(hall.shown(), hall.eye, seconds, hall.yaw * 0.6 + 0.1)
+            stage.draw()
+            folders.show(hall)
+            took.append(Int(perf_counter_ns()) - now)
+            var all: List[Rect] = [Rect(0, 0, stage.columns(), stage.rows())]
+            if on_display.show(display, stage.device, stage.screen, stage.columns(), stage.rows(), all):
+                frames += 1
+                if pace.presented(display):
+                    for id in framed:
+                        _ = manager.send(id, Record.of(FRAME))
+                    framed.clear()
+            # The detail that keeps the display's rate, by what a frame takes here, not by a guess at the device.
+            if now - judged > 4_000_000_000 and hall.moving:
+                judged = now
+                var ms = measure(stage)
+                var part = stage.part
+                if ms > 9 and part > 0.5:
+                    part = part - 0.25
+                    stage.detail = 0
+                elif ms < 2.2 and part < 1:
+                    part = part + 0.25
+                elif ms < 3 and stage.detail == 0:
+                    stage.detail = 1
+                if part != stage.part:
+                    stage.resize(hall.width, hall.height, part)
+                print("shakira: a frame takes", ms, "ms on the device at", stage.columns(), "x", stage.rows())
+        elif not hall.moving:
+            last = now
+        if pace.ready(display):
+            for id in framed:
+                _ = manager.send(id, Record.of(FRAME))
+            framed.clear()
+        var shape = String("default")
+        if hall.capture != 0:
+            shape = "hidden"
+        if shape != cursor:
+            display.set_cursor(shape)
+            cursor = shape
+        if now - tick > 2_000_000_000:
+            if frames > 10:
+                sort(took)
+                print(
+                    "shakira:", Float64(frames) * 1e9 / Float64(now - tick), "frames a second;", took[len(took) // 2] // 1000,
+                    "us of the CPU a frame (median),", took[len(took) * 95 // 100] // 1000, "us (95th);", pictures.uploaded // 1024,
+                    "KiB up from the CPU,", pictures.copied // 1024, "KiB copied on the device;", len(hall.windows), "windows",
+                )
+            took.clear()
+            pictures.uploaded = 0
+            pictures.copied = 0
+            frames = 0
+            tick = now

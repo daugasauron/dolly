@@ -167,6 +167,8 @@ imgui-whitney
 ladybird-whitney
 adele
 play
+shakira-build
+shakira
 enya
 cher-session
 cher-phone

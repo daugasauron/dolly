@@ -48,6 +48,7 @@ README. Demos may use each other; the core never uses a demo.
 - [rts](rts/README.md): Seven Kingdoms matches between two Pi players.
 - [rust](rust/README.md): rustc and Cargo built inside Dolly, ripgrep and fd.
 - [sdl2](sdl2/README.md): SDL2 over the Dolly framebuffer.
+- [shakira](shakira/README.md): a window manager whose windows hang in a room, of paper or glass, their programs running in them, in Mojo on `gpu@0`.
 - [slopyard](slopyard/README.md): Slopyard and the raylib/Box3D gamedev SDK.
 - [speech](speech/README.md): speech to text from the microphone, and `voice`: a terminal program worked by speech and buttons a finger taps.
 - [studio](studio/README.md): Dollyfile Studio.

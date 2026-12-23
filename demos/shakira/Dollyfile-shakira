@@ -1,0 +1,54 @@
+DOLLY 8
+APPLICATION shakira
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST gpu@0
+REQUIRES HOST http@0
+REQUIRES HOST dso@0
+REQUIRES HOST threads@0
+REQUIRES HOST aretha@0
+REQUIRES HOST audio@0
+REQUIRES HOST packages@0
+REQUIRES HOST nena@0
+
+# shakira's room (demos/shakira) with programs in it: the Mojo terminal and Dear ImGui drawn into
+# buffers of the graphics card, ClassiCube drawn by the CPU, and play for a video.
+INSTALL /Dollyfile-core 6c130f8ff989e265e0c55be5a1bc82b1240e8af86b3c1d4d7b8e87dae1c2cb7f
+INSTALL /Dollyfile-posix 240a33ca1590ed2a593564a1a8e19be20d36cc4da7ef8dd4f021984d6b338e1b
+INSTALL /Dollyfile-amy 7cbe1d6db888d47b2bb34c93edf5127fe4cc7e61729f3fa6d04f9b9bd3d1b8a9
+INSTALL /Dollyfile-nena 167724598a9d9c8d082ef9243647c15adb05f6d96f4af4a2a9716a468e3bf965
+INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 57105beaeaedb2763ef187e979635853ecdb882dfef96b99422f1d71d3062829
+INSTALL /demos/whitney/Dollyfile-whitney-fonts 99c4fd8fcd26e75b7a7cb2106e2564e64cff1528a33217a7f7ee59b59ca60cf8
+INSTALL /demos/whitney/Dollyfile-imgui-whitney c78b550346bec19066f175a5b4dec8ad50d936c87235efa4300d342a75c7ffd8
+INSTALL /demos/ladybird/Dollyfile-ladybird-whitney 210e84dc14ed90a1c49ca1924dc643f3f5be3136243caa1d4b7d43328e4f3579
+INSTALL /demos/shakira/Dollyfile-shakira-build c41137b3547d498f1176a798a61f532ed91848b7e56d8d3a37918fd50e60ec23
+INSTALL /demos/play/Dollyfile-play a833e10f4ff2dc1913bc57a4f3840fb22e7085ff475b5e173bbfb694c3caf842
+INSTALL /demos/classicube/Dollyfile-classicube-game a2c5e972b549c53dc1a9d3ef9705d7e68d7d36d4f44d5ac9724eb8d657f55d1c
+FILE /usr/share/shakira/page.html
+    <!DOCTYPE html><title>A page</title>
+    <style>
+      body { margin: 0; font: 20px sans-serif; color: #fff; background: linear-gradient(160deg, #ff7a18, #af002d 55%, #319197); min-height: 100vh }
+      h1 { font-size: 54px; margin: 0; padding: 40px 40px 8px } p { margin: 0; padding: 0 40px 24px }
+      div { display: inline-block; width: 120px; height: 120px; margin: 0 0 24px 40px; background: #f2d45c }
+      div:nth-of-type(2) { background: #25c2a0 } div:nth-of-type(3) { background: #5b7cfa }
+    </style>
+    <h1>Hung in the air</h1><p>Ladybird draws this page into a buffer of the graphics card. Scroll it where it hangs.</p>
+    <div></div><div></div><div></div>
+    <p style="margin-top: 60vh">Further down.</p>
+FILE /etc/dolly/init.slop
+    export DOLLY_WINDOWS=/dev/win
+    shakira > /tmp/shakira.log 2>&1 &
+    manager=$!
+    test -e /workspace/film.mp4 && play /workspace/film.mp4 &
+    imgui-whitney &
+    ladybird file:///usr/share/shakira/page.html > /dev/null 2>&1 &
+    classicube --singleplayer > /dev/null 2>&1 &
+    terminal &
+    wait $manager
+    printf '\nDolly: shakira has ended.\n'
+    /bin/foreground -i /bin/slop
+
+ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop
