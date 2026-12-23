@@ -1,28 +1,41 @@
-# SQLite, OpenBLAS and libxml2 are built without locks and then used by threaded programs, which can give wrong results
+# SQLite, OpenBLAS, libxml2 and SDL2 are built without locks and then used by threaded programs, which can give wrong results
 
 - STATUS: OPEN
 - PRIORITY: 260
 - TAGS: audit,python,threads
 
 ## State
-Found by reading, 24 December 2026, at main 8b5d1dc35 (the same on round/0.1.12). Not run: that the lock is missing is proven from the sources; a wrong result has not been provoked. Nothing is changed.
+Found by reading, 24 December 2026, at main 8b5d1dc35 (the same on round/0.1.12). Nothing is changed.
+- **Proven from sources and built programs:** the locks are missing, and threaded programs link these libraries.
+- **Seen on the PC, not in Dolly:** a C program with eight threads, each with its own connection and its own database file (`work/swarm/audit/scratch-A4/run/sq.c`, compiled with gcc for Linux), aborts with `free(): invalid pointer` when SQLite has `THREADSAFE=0`. With `THREADSAFE=1` it made 1,786 databases in 2 seconds, none wrong. One run of each.
+- **Still to come:** the run in Dolly (`scratch-A4/run/locks.mjs`, queued), for SQLite and OpenBLAS, with one thread, an outer lock and a SQLite with locks as controls. Until then a wrong result in Dolly is possible, not seen.
 
 ## The finding
-Three packages switch off the locks that let several threads call them. Programs with real threads link them:
+Four packages switch off the locks that let several threads call them. Programs with real threads link them:
 
 | package | switch | what is then unprotected | threaded programs that link it |
 | --- | --- | --- | --- |
 | `openblas` | `-DUSE_THREAD=0` without `USE_LOCKING` (`demos/python/Dollyfile-openblas:29`) | the table of work buffers: `driver/others/memory.c` 2874-2924 finds a free one and marks it used with no lock, so two threads can take the same buffer and overwrite each other | `scipy` |
 | `sqlite` | `-DSQLITE_THREADSAFE=0` (`demos/tools/Dollyfile-sqlite:51`) | every mutex is left out (`sqlite3.c`: `SQLITE_MUTEX_OMIT`), so also the process-wide list of open files (`inodeList`) and the random generator, even with a connection for each thread | `python`, Blender's Python, Ladybird |
 | `libxml2` | `-DLIBXML2_WITH_THREADS=OFF` (`demos/zero-ad/Dollyfile-libxml2:24`) | its global state is one for all threads | Ladybird, the GTK programs |
+| `sdl2` | `-DSDL_THREADS=OFF` (`demos/sdl2/Dollyfile-sdl2:39`, the same in `Dollyfile-sdl2-x11:53`) | SDL's mutexes do nothing (`SDL_sysmutex.c:75, 104, 136`), so also the lock of its event queue | `Xsdl` alone |
+
+**The whole catalog, as far as it is certain.** Every recipe was searched for a switch that turns threads or locks off, and the built programs that link such a library were read (`scratch-A4/threaded.py`): a threaded one exports `dolly_thread_start`, and SQLite's text in it says `THREADSAFE=0` or `1`.
+- Threaded, with a SQLite without locks: `python`, `blender`, `ladybird`. With locks, from a SQLite of their own: `duckdb`, `padu-daemon`, `codex`, `cargo`.
+- Threaded, with this libxml2: `ladybird`, `mousepad`, `netsurf-gtk`, `evince`, `geany`, `pcmanfm`, `gtk4-check`, `update-mime-database`. Whether two of their threads are in it at once was not looked at.
+- Threaded, with this SDL2: `Xsdl`. Its input thread waits in `SDL_WaitEventTimeout` while the server's thread calls `SDL_PushEvent` (`demos/x11/xsdl/sdl.c:747, 874, 1196`), so both change one queue without a lock. Lost or mixed events are possible, not seen. X11 is being taken out, so this needs no work of its own.
+- Not affected, though a library in them is built for one thread: the 12 other SDL2 programs read (0 A.D., Xonotic, ClassiCube, Seven Kingdoms, cyndi, amy-gui and others) have one thread, so OpenAL's serial build in 0 A.D. is right too; libevent is linked by tmux alone, which asks for no threads.
+- Not covered: a library whose own configure script found no threads and said nothing in the recipe.
 
 Upstream says it for OpenBLAS in `Makefile.rule:66-70`: a build for one thread that is called from several needs `USE_LOCKING=1`. SQLite says a `THREADSAFE=0` build must not be used by more than one thread.
 
-Python does call them at the same time: `_sqlite3` releases the interpreter lock around open, prepare and step (`Modules/_sqlite`, 56 places), and SciPy marks its BLAS and LAPACK wrappers `threadsafe`, which releases it too. So a `ThreadPoolExecutor` over
-`scipy.linalg.solve`, or a `ThreadingHTTPServer` that opens a database for each request, runs unprotected. `sqlite3.threadsafety` says 0 here, which few programs read.
+Python does call them at the same time: `_sqlite3` releases the interpreter lock around open, prepare and step (`Modules/_sqlite`, 56 places), and SciPy marks some of its LAPACK wrappers `threadsafe`, which releases it too: `getrf` and `getrs` among them (`scipy/linalg/flapack_gen.pyf.src:186, 202`). So a `ThreadPoolExecutor` over
+`scipy.linalg.lu_factor` and `lu_solve`, or a `ThreadingHTTPServer` that opens a database for each request, runs unprotected. `sqlite3.threadsafety` says 0 here, which few programs read.
 In Ladybird the browser's stores (cookies, history) and the disk cache's index use SQLite from two threads (`LibWebView/Application.cpp:742`, `LibHTTP/Cache/DiskCache.cpp:65`), because its helper processes are threads here. On another system each has a process.
 
 The reason given for SQLite, "a -pthread library would need threads@0 in every program", is not so: see A4-threaded-library-belief.
+
+`scipy.linalg.solve` is probably not affected (an earlier version of this finding named it): in SciPy 1.18.1 it goes through `_batched_linalg`, whose sources release the lock nowhere. The queued run tries it too.
 
 NumPy alone is not affected: its recipe links no OpenBLAS (`demos/python/Dollyfile-numpy`).
 
@@ -32,4 +45,4 @@ Recommended, all in the packages, none in the core:
 - Together with 20261224-021906 (SQLite's locking) and 20261224-020037 (OpenBLAS with threads), which touch the same two recipes. If OpenBLAS gets threads, it locks by itself.
 
 ## Done when
-`python3 -c 'import sqlite3; print(sqlite3.threadsafety)'` prints 3, and a test solves many systems with SciPy on eight threads and gets the results one thread gets.
+`python3 -c 'import sqlite3; print(sqlite3.threadsafety)'` prints 3, and a test solves many systems with `lu_factor` and `lu_solve` on eight threads and gets the results one thread gets.
