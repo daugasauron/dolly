@@ -21,8 +21,12 @@
   were in `/workspace/recovered-…`, and that folder did not exist. After the next save the page no longer offered the old one. The 0.1.11 save
   was whole: back in 0.1.11 it opened by its name in the address. Likely cause, not proven: the new `main.mjs` over the browser's cached
   `browser.mjs` of 0.1.11, which ignores `recover` without an error. **This holds 0.1.12.**
-- Direction: Dolly's page files are loaded under a name that changes with the version; the page says that files are there only after it has
-  seen them, and keeps the offer until then; going back finds the old save. Then the whole upgrade again in both browsers.
+- Cause proven in Chrome with the same kept profile: with an empty cache the files are there; after a reload 0.1.11's `boot()` runs under
+  0.1.12's `main.mjs` and they are missing. The recovery itself is right.
+- Decided (coordinator, agent 02's design): `dolly-build` puts each build in a folder named by its contents, and only `index.html` stays at
+  the old address, so a page runs one version or fails plainly. The page says that files are there once the sandbox has reported them, and
+  keeps the offer until then. New saves get a key of their own, so going back opens the old one. Then "Upgrading", true to the runs. What
+  people wrote in their own sites must go on working. An old tab finds no new programs after an upgrade; it has to say so.
 - For a later version: a list of every older save, `older-saves.md` in this folder on `swarm/company-upgrade`.
 - If a run shows work lost, or a workspace that does not start, 0.1.12 waits.
 - Done when the upgrade, the way back and the open tab have run in both browsers, and `docs/company.md` says what a company has to do.
