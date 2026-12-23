@@ -45,13 +45,13 @@ export async function framePoint(page, x, y) {
 // What each page wrote to its console, for a test that failed.
 const pageSaid = new WeakMap();
 // The page as it is now, for a test that failed: a screenshot in build/evidence, named here, the page's
-// console, its status line and what Dolly's own terminal holds.
+// console, its status line and, where no program has the display, what Dolly's own terminal holds.
 export async function pageState(page, name) {
   const path = `${projectDir}build/evidence/${name.replace(/[^a-z0-9]+/gi, "-")}-${Date.now()}.png`;
   await mkdir(`${projectDir}build/evidence`, { recursive: true });
   const shot = await page.screenshot({ path }).then(() => path, error => error.message);
-  const dolly = await page.evaluate(() => ({ status: document.documentElement.dataset.dollyStatus,
-    line: document.querySelector("#session-status")?.textContent, terminal: globalThis.__dolly?.visibleTerminalText(),
+  const dolly = await page.evaluate(async () => ({ status: document.documentElement.dataset.dollyStatus,
+    line: document.querySelector("#session-status")?.textContent, terminal: globalThis.__dolly?.transport?.graphicsActive() ? "a program has the display" : await globalThis.__dolly?.visibleTerminalText(),
     boot: document.querySelector("#bootstrap-log")?.textContent })).catch(error => error.message);
   return `${name}: ${shot}\npage console:\n${(pageSaid.get(page) ?? []).join("\n")}\nDolly: ${JSON.stringify(dolly, null, 1)}`;
 }

@@ -116,14 +116,15 @@ export async function arrive(page, started, server, fetchedBefore = 0) {
   const box = await frameBox(page);
   // The top left corner, where they are, whatever the screen's width.
   const top = { x: 0, y: 0, width: Math.min(box.frame.width, Math.round(400 / box.scale)), height: Math.min(box.frame.height, Math.round(120 / box.scale)) };
-  await until("home's title and the bar's lit tab", async () => await share(page, top, accent) > 0.01);
+  const homeTab = { x: 2, y: 2, width: 12, height: 8 }, tabs = { ...top, y: 2, height: 8 };
+  // The bar's lit tab is the focused window's, as cher has it.
+  await until("home's title and its lit tab", async () => await share(page, top, accent) > 0.01 && await share(page, homeTab, accent) > 0.7);
   measured["home shown (s)"] = seconds(Date.now() - started);
   measured["home shown (MiB)"] = mebibytes(fetched(server).all - fetchedBefore);
-  const homeTab = { x: 2, y: 2, width: 12, height: 8 };
   const asked = Date.now();
   // The first tile, selected at the start, is the Terminal; Enter opens it.
   await page.keyboard.press("Enter");
-  await until("the terminal's workspace shown", async () => await share(page, homeTab, accent) < 0.1);
+  await until("the terminal's tab lit, not home's", async () => await share(page, homeTab, accent) < 0.1 && await share(page, tabs, accent) > 0.05);
   measured["Terminal opened (s)"] = seconds(Date.now() - asked);
   // Typed again where the first went before the terminal's shell read it (a loaded host).
   for (let tries = 0; ; tries++) {
@@ -186,5 +187,5 @@ export async function openTile(page, box, name, fingers) {
 export async function home(page, homeTab) {
   await page.keyboard.press("`");
   await page.keyboard.press("h");
-  await until("home shown", async () => await share(page, homeTab, accent) > 0.9);
+  await until("home shown", async () => await share(page, homeTab, accent) > 0.7);
 }
