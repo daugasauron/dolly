@@ -14,7 +14,9 @@ the compiler "cannot yet link compiler-rt's multiplication and division helpers"
 Those helpers are now in every program's library: `libc/prepare.sh:90-100` compiles the whole list of compiler-rt's CMake file, `multi3.c`, `udivti3.c` and `umodti3.c` in it, and Slopyard's `-U__SIZEOF_INT128__`, there for the same limit, was taken out in task 20261102-133232-recipes-apps.
 So the first reason is gone by the code. Whether the compile is still very slow, with the 128-bit path or without, nobody has looked since; the compiler has been replaced several times.
 
-What it costs: money sums, pandas and openpyxl on `Decimal`, and DuckDB results in Python run upstream's Python version of `decimal`, which upstream describes as much slower (often tens of times; not measured here).
+What it costs: money sums, pandas and openpyxl on `Decimal`, and DuckDB results in Python run upstream's version of `decimal` written in Python, which is known to be many times slower (not measured here).
+
+(Task 20261224-021943-python-configured-for-the-old-libc covers the first answer alone and expects `test_decimal` to gain; it cannot while `_decimal` is left out. Do both together.)
 
 ## Ways to reconcile
 1. Recommended: take out the `__uint128_t` answer and the `_decimal` line, build, and note the seconds that `libmpdec` takes. Rebuilds Python and what stands on it; no core.

@@ -29,8 +29,8 @@ The task to take X11 out (20261224-020035) moves ten SDL packages to cher and do
 1. Recommended: libdolly-gpu copies the offscreen frame into one of two storage buffers (COPY_TEXTURE_TO_BUFFER exists, `gpu-abi.h:65`) in the
    batch that presents, and hands the window the handle in place of pixels; SDL's driver writes `surface HANDLE` once a size, `damage` a frame,
    and waits for FRAME. The read-back stays for a page without the import. To settle: the buffer's row stride (256-byte multiples) and BGRA order
-   against what IMPORT takes (RGBA words, no stride). libdolly-gpu is a client library, but whether it is in the seed's inputs is to be checked
-   before planning the round; sdl2 and its users rebuild.
+   against what IMPORT takes (RGBA words, no stride). libdolly-gpu is a package (`Dollyfile-libdolly-gpu`), not in the seed: it, sdl2
+   and their users rebuild, not every image.
 2. IMPORT of a texture as well as a buffer: no copy at all, but it widens gpu@0's contract and the page's checks.
 
 ## Done when
