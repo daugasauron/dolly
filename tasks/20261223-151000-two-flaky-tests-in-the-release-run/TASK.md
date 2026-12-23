@@ -9,4 +9,10 @@
   Both passed at `swarm/release-0.1.12-keys` (16964ae20) with the same code.
 - Suspected, not shown: 80 children started at once under load, a start being refused after 5 s; the page's late "No GPU" note taking the
   swipe. Swarm agent 05 probes both, idle and under load, and counts process slots to rule out a leak.
+- Touch, shown at will: with the page's "No GPU" note left visible, the swipe starts on its link and never reaches cher; same error as in the
+  release run. The test hides the note only if it is already there. That it came late in the failed run is expected, not shown yet. The fix
+  waits for the note itself.
+- Signals: no failure in 64 rounds (idle, beside 16 busy processes, after the test's earlier steps). No slot is lost (53 free before and after)
+  and 80 children take at most 0.68 s, so neither a leak nor the 5 s limit explains it. Next: beside the same tests as in the failed run,
+  with the program's message kept.
 - Done when each cause is shown by a run, the fix passes ten times per browser idle and beside a load, and both versions have it.
