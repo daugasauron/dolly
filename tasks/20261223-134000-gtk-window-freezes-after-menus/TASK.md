@@ -1,8 +1,8 @@
 # Mousepad's window under cher stops for good after a few menus
 
 - STATUS: OPEN
-- PRIORITY: 90
-- TAGS: cher,gtk,release,0.1.12
+- PRIORITY: 60
+- TAGS: cher,gtk
 
 - On `swarm/x11-gtk3-on-cher` (GTK 3 without an X server, not released), Mousepad's window stopped in 4 of 14 sessions after a few menus,
   in Chrome and in Firefox: clicks reach the page, no menu opens, the caret stands still. Cause unknown. Swarm agent 07, 23 December.
@@ -14,4 +14,10 @@
   popups, longer sessions, `next-0.1.12-full`.
 - On the branch, 5 of 8 sessions of up to 250 menus froze. cher goes on working; Mousepad answers nothing and seems to run in circles.
   The channel between them is not proven innocent. A trace of the frozen program is being taken.
+- Complete for 0.1.12: 56 sessions of 60 menus, 14 each for Mousepad and enya in each browser, none froze.
+- Cause, shown by a diagnostic build: GDK pauses its events while it paints. A click or key arriving then made the branch's GDK backend report
+  "something to read" again and again, above the paint's priority, so the paint's timer never ran (7 seconds overdue). Only the branch's own
+  backend; not cher, the kernel's channel or 0.1.12.
+- The fix is committed on `swarm/x11-gtk3-on-cher`, not built or tested yet: it polls as GDK's X11 backend does, and not while events are
+  paused. A test of 100 menus with a moving pointer first has to fail on the faulty build.
 - Done when the cause is known, the many-menus test passes ten times in both browsers, and the candidates are shown not to have it.
