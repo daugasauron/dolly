@@ -1,4 +1,4 @@
-# motion@0: how a phone is held, for the owner to judge
+# motion@0: how a phone is held
 
 - STATUS: OPEN
 - PRIORITY: 40
@@ -6,60 +6,64 @@
 
 ## State
 
-24 December 2026: written on `swarm/motion-0`, its angles checked in Node. Not built, not run in a browser, on no phone.
-A new host module is the owner's decision: this page is what there is to decide.
+24 December 2026, branch `swarm/motion-0`, not merged. The owner wants it (`tasks/20261224-020040-phone-tilt` on main).
+Written, with the page's question and a browser test. **Not built with its kernel and not run in a browser yet.** On no phone.
 
 ## What it is
 
-`/dev/motion`, a file of lines: `x y z w`, the turn of the screen in the room in thousandths. A program that draws a
-space (`demos/shakira`) can make the phone's screen a hole into it: turn the phone and you look round the edge.
-A module like `touch@0`, with no import, no process operation and no C library: `cat /dev/motion` shows it.
+`/dev/motion`, a file of lines: `x y z w`, the turn of the screen in the room in thousandths (`docs/host-modules.md`). `cat /dev/motion`
+shows it. A module like `touch@0`, with no import, no process operation and no C library. `demos/shakira` (`swarm/wm-3d`) reads it: its
+screen is a hole into the room.
 
 ## What the page gives out
 
-- The turn alone, from the browser's `deviceorientation`: four whole numbers from -1000 to 1000, so to about a tenth of a
-  degree, at most 60 a second, the newest one only.
-- Not given: acceleration, turning rate, their sensors' names or rates. The heading is whatever `alpha` is: an iPhone's
-  starts anywhere, Android's may be tied to where the phone stood when the page opened. `deviceorientationabsolute`, the
-  compass, is not listened to.
+- The turn alone, from the browser's `deviceorientation`: four whole numbers from -1000 to 1000, about a tenth of a degree, at
+  most 60 a second, the newest one only.
+- Not given: acceleration, turning rate. The heading is whatever `alpha` is: an iPhone's starts anywhere, Android's may be tied to
+  where the phone stood when the page opened. `deviceorientationabsolute`, the compass, is not listened to.
 
 ## When it gives
 
 All of these at once, else the page has no listener at all:
 
 1. the image declares `motion@0`, or enabled it with `nena@0` on a page that has it;
-2. a program of the foreground has `/dev/motion` open, and has not closed it or ended;
-3. the browser allowed it. Safari asks the user, and only at a tap: the page asks at the next tap on the canvas, once a page.
-   **Chrome and Firefox on Android ask nobody.** There, 1 and 2 are the only consent;
-4. the page is seen, on `https`, and not in a frame whose embedder withheld the sensors.
+2. a program of the foreground has `/dev/motion` open;
+3. the user has said Allow in the page's own row under the canvas (`page/question.mjs`), asked when a program first opens the file. On an
+   iPhone Safari's own prompt follows. The answer is the page's, both ways, until it is loaded again;
+4. the page is seen.
+
+A device no finger touches is not asked: there an open is ENODEV. A sensor that gives nothing within three seconds of listening is a No.
 
 ## What stops it
 
-The program's end or its close of the file (the kernel clears the lease word, the page takes its listener away); the page
-hidden; the module disabled. What a compromised userspace can do: hold the lease word itself, so that (2) falls away. It then
-gets what is under "gives out" for as long as the page is seen, and no more. It cannot raise the rate or the precision, which
-are the page's.
+The program's end or its close of the file; the page hidden; the module disabled; a No, after which a reader is at the file's end. A
+compromised userspace can hold the file open itself: after one Allow it gets what is under "gives out" for as long as the page is seen.
+It cannot raise the rate or the precision, and cannot ask again after an answer. Before the answer it can open and close the file, so
+that the row comes and goes.
 
 ## What that could tell an attacker
 
 - Coarsely, how a person sits, walks or lies with the phone; that two sessions are on one moving phone.
-- Published work guessed typed digits from orientation at 60 a second. Here the keys typed into the page are the userspace's
-  already; those typed into *another* app are not reachable, because the page is then hidden. A keyboard in another tab of a
-  split screen is the case that is left. 20 a second and a whole degree would weaken it, and a program can smooth that.
-- Telling a phone apart by its sensor's error needs raw rates and acceleration, which are not given.
+- Published work guessed typed digits from orientation at 60 a second. Keys typed into the page are the userspace's already; another
+  app hides the page. A keyboard in the other half of a split screen is the case that is left.
 
-## To decide
+## What it rebuilds
 
-1. Whether Dolly has this at all. Without it, a finger turns the room as well.
-2. Whether the page asks by itself where the browser does not (Android): a line in its bar, "This program wants to know how
-   you hold the phone", with Allow. Recommended: yes, then the consent is the same on every phone.
-3. The rate and the rounding. Written as 60 and a tenth of a degree.
+The kernel image, whose result is pinned as the seed's kernel. The image inputs are the same with and without it (`sha256:fd2ab82a...`,
+`npm run build:runtime` on this branch and on `swarm/wm-3d`, both from edf841846), so no other image is rebuilt except `dolly-docs`,
+which carries two changed pages.
+
+## Not tested, by reading only
+
+- Everything of Safari: its prompt inside the click, and that the page asks no second time while that prompt is open.
+- A real sensor's trembling and rate; what a touch PC without a sensor sends.
+- The test's hidden page is `document.visibilityState` replaced by the test, not a tab put away.
+
+## Known price
+
+At a phone's 2,400 rows one thousandth moves the eye of a room by about 6 pixels, computed and not measured, which the room smooths.
+Whether that is seen needs a hand and a phone.
 
 ## Left
 
-- The question of 2, if wanted. The build of the kernel (`npm run build:runtime`; by the pattern of `touch@0`'s first commit
-  the images' inputs stay, which is to be measured).
-- A test: `deviceorientation` events in Chromium (CDP `DeviceOrientation.setDeviceOrientationOverride`) with nothing open give
-  no listener and no count; opened, they give lines; closed or hidden, they stop; a page without the module has no `/dev/motion`
-  that opens; a second process beside the foreground is refused.
-- `shakira` reads it.
+Build the kernel, run `test/motion-browser.mjs` in Chrome and Firefox; the room with it; a real phone.
