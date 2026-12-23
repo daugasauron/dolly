@@ -46,10 +46,12 @@ const markup = `<dialog id="session-dialog" aria-labelledby="session-title">
 </dialog>`;
 
 // Whether a save of that many bytes goes with the window: Chrome counts the saves of an ordinary window
-// whole, and of an incognito one some 5 MB, whatever they hold. Firefox gives no sign.
+// whole, and of an incognito one some 5 MB, whatever they hold. Firefox gives no sign. An ordinary window's
+// count of its first save was 2 KB more than the save's 38 MB: half of it leaves room for a count that lags
+// or a store that compresses, since a false warning is worse than none, which a save under 10 MB gets.
 async function forgets(bytes) {
   const { usageDetails } = await navigator.storage.estimate().catch(() => ({}));
-  return usageDetails?.indexedDB < bytes;
+  return usageDetails?.indexedDB < bytes / 2;
 }
 
 // Ctrl+Shift+S and its dialog, and the status line says how a save went: the
