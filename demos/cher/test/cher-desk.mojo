@@ -240,6 +240,30 @@ def controls() raises:
     assert_equal(desk.windows[desk.find(12)].restore.width, 533)
 
 
+def silent() raises:
+    # A window that has only opened leaves the keyboard where it is; its first line takes it, a size with
+    # no title too, unless it is the bar's title.
+    var desk = Desk(800, 600, files=False)
+    line(desk, "new 1 200 100 0 default 0 home")
+    line(desk, "new 2 1 1 0 default 0 ")
+    assert_equal(desk.focused, 1)
+    line(desk, "ctl 2 800 30 0 default 0 bar")
+    assert_equal(desk.focused, 1)
+    assert_equal(desk.windows[desk.find(2)].workspace, 0)
+    line(desk, "new 3 1 1 0 default 0 ")
+    line(desk, "ctl 3 300 200 0 default 0 ")
+    assert_equal(desk.focused, 3)
+    # Once only: a line of a window behind another does not take it again.
+    line(desk, "new 4 200 100 0 default 0 four")
+    line(desk, "ctl 3 320 200 0 default 0 late")
+    assert_equal(desk.focused, 4)
+    # One that opened on a workspace left since does not take the keyboard of the one shown.
+    line(desk, "new 5 1 1 0 default 0 ")
+    desk.switch(2)
+    line(desk, "ctl 5 200 100 0 default 0 five")
+    assert_true(desk.focused != 5)
+
+
 def fits() raises:
     # A window that the screen holds opens wholly on it, wherever the cascade is; and a window dragged
     # off it keeps its title bar in reach.
@@ -623,6 +647,7 @@ def swipes() raises:
 def main() raises:
     windows()
     controls()
+    silent()
     fits()
     edges()
     tiles()

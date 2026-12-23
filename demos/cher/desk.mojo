@@ -87,6 +87,7 @@ struct Window(Copyable, Movable):
     var maximized: Bool  # Framed over the screen beside the bar.
     var restore: Rect  # Its frame before it was maximized or made full; empty: none.
     var desktop: Bool  # Full, under every other window of its workspace, never raised.
+    var silent: Bool  # Open, and nothing said yet, its title neither: it has no keyboard, as it may be the bar.
 
 
 def _block(mut coverage: List[UInt8], stride: Int, x: Int, y: Int, width: Int, height: Int):
@@ -823,6 +824,12 @@ struct Desk(Movable):
         self.fit_all()
         self.focus(self.top())
 
+    def speaks(mut self, index: Int):
+        """A window's first line: the keyboard is its, where it opened."""
+        self.windows[index].silent = False
+        if self.shown(self.windows[index]):
+            self.focus(self.windows[index].id)
+
     def open(mut self, change: Change) raises:
         # Cascaded from the top left, a title bar's height apart; moved up and left where it would not fit.
         var place = len(self.windows)
@@ -844,7 +851,7 @@ struct Desk(Movable):
         self.windows.append(
             Window(
                 id, x, y, change.width, change.height, change.fill, change.fill and not framed, change.cursor, change.title, image,
-                change.surface, mask, True, False, self.workspace, False, False, False, False, Rect(0, 0, 0, 0), False,
+                change.surface, mask, True, False, self.workspace, False, False, False, False, Rect(0, 0, 0, 0), False, True,
             )
         )
         if framed:
@@ -852,7 +859,8 @@ struct Desk(Movable):
         elif change.fill:
             self.fit_all()
         self.touch(len(self.windows) - 1)
-        self.focus(id)
+        if change.title or change.fill:
+            self.speaks(len(self.windows) - 1)
         if change.title:
             self.placed(len(self.windows) - 1)
         var at = self.find(id)
@@ -943,6 +951,8 @@ struct Desk(Movable):
             for i in range(len(self.stretches)):
                 if self.stretches[i].id == change.id:
                     self.ask_size(i)
+        if self.windows[at].silent:
+            self.speaks(at)
         if not placed and change.title:
             self.placed(at)
 
