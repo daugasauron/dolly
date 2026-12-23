@@ -1,0 +1,16 @@
+# MCP servers in a company's workspace
+
+- STATUS: OPEN
+- PRIORITY: 70
+- TAGS: npm,docs,agents
+
+- Atlassian, GitHub, Slack and many in-house platforms offer MCP servers; the company guide says nothing of them. Agent 09, `swarm/company-mcp`.
+- Found on 23 December, in Node only: Pi 1.10.0, in the workspace image already, has a whole MCP client (`~/.pi/agent/mcp.json`). The guide's
+  gateway drops MCP's headers, so both kinds of remote server fail today. Five request headers and one answer header let both through, with
+  the token on the gateway's side only. The protocol changed on 2026-07-28: no sessions any more, every call a POST; older servers still use
+  sessions, so both are needed.
+- Decided by the coordinator: no new command, skill or host module. The gateway passes the headers and may hold a list of allowed tools per
+  service, judged by the call's body; a section in the guide, reading first and writing as a second step; a browser test with both kinds.
+- `exposure` must be `direct` or `deferred`: Pi's default reaches tools through `codemode`, which fails in Dolly.
+- Local servers over stdio from Pi do not work: it starts them with `detached` (`tasks/20261223-161000-spawn-its-own-session`).
+- For the version after 0.1.12. Done when the test passed ten times in both browsers and the guide has its section.
