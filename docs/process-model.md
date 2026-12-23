@@ -95,7 +95,8 @@ guest can exhaust its own tab as any page can, which the browser bounds.
   which reserve their ceilings at once (zero: unspecified), and what the
   kernel's and the shared programs' ceilings take of it; `limit BYTES`,
   the address limit a process the host spawns starts with; `files BYTES`, the
-  files' share of the kernel's; then `PID BYTES CEILING KIND` for each live
+  files' share of the kernel's; `processors COUNT`, the browser's, which
+  `sysconf` and `nproc` answer; then `PID BYTES CEILING KIND` for each live
   process: its memory as its Worker last reported it (once a second), the most
   it may have, and `shared` or `unshared`.
 

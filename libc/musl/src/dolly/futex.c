@@ -10,7 +10,9 @@
  * priority there is, so no owner can need another's: the lock is a plain one,
  * which an unlock leaves free for whichever waiter takes it first. */
 #include <errno.h>
+#include <fcntl.h>
 #include <limits.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include "dolly.h"
@@ -141,12 +143,26 @@ long __dolly_sys_sched_yield(void)
 	return 0;
 }
 
-/* Four processors, as threads@0 lets a process run 32 Workers and the page
- * reports no cores: sysconf counts these. */
+/* The browser's logical processors, as the kernel has them of the page: the line
+ * "processors COUNT" of /proc/memory. Four from a kernel without that line. */
+static long processors(void)
+{
+	char text[512];
+	const long file = __syscall(SYS_openat, AT_FDCWD, "/proc/memory", O_RDONLY | O_CLOEXEC, 0);
+	if (file < 0) return 4;
+	const long length = __syscall(SYS_read, file, text, sizeof(text) - 1);
+	__syscall(SYS_close, file);
+	text[length > 0 ? length : 0] = 0;
+	const char *line = strstr(text, "\nprocessors ");
+	const int count = line ? atoi(line + sizeof("\nprocessors ") - 1) : 0;
+	return count > 0 ? count : 4;
+}
+
+/* What sysconf counts. */
 long __dolly_sys_sched_getaffinity(long pid, long size, long set)
 {
 	if (size < (long)sizeof(long)) return -EINVAL;
 	memset((void *)set, 0, size);
-	*(unsigned char *)set = 0x0f;
-	return sizeof(long);
+	for (long i = 0, count = processors(); i < count && i < size * 8; i++) ((unsigned char *)set)[i / 8] |= 1 << i % 8;
+	return size;
 }

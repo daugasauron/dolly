@@ -222,6 +222,9 @@ function pageWorkers(send) {
 
 export function worker({ send, runtimeBase, abi, service, configuration }) {
   const kernelSetup = kernelMemory(configuration.memory), { memory } = kernelSetup;
+  // The processors programs count on (sysconf, nproc): the browser's, which it may round or cap; four
+  // where shared memory is scarce, since a program that starts a thread for each gives each a stack.
+  kernelSetup.processors = kernelSetup.scarce ? 4 : Math.min(Math.max(navigator.hardwareConcurrency || 4, 1), 1024);
   // The browser's room for shared memories, for /proc/memory: unspecified (zero) on every browser. A
   // refused 16 GiB says neither the total nor which browser, and filling the room to measure it, even
   // for a moment, left WebKit's ArrayBuffers in the page's process tens of MiB in all (GiBs
@@ -347,7 +350,7 @@ export function worker({ send, runtimeBase, abi, service, configuration }) {
       // A kernel seed from before dolly_memory_configure (a round's first pass, which builds the
       // kernel that has it) keeps its build's 16 GiB and no limit, which is all it can be given.
       if (kernel.dolly_memory_configure) {
-        const configured = kernel.dolly_memory_configure(kernelSetup.maximum, kernelSetup.limit, kernelSetup.room);
+        const configured = kernel.dolly_memory_configure(kernelSetup.maximum, kernelSetup.limit, kernelSetup.room, kernelSetup.processors);
         if (configured !== 0) throw new Error(`Dolly's kernel refused its memory settings (${configured})`);
       } else if (kernelSetup.maximum !== kernelMaximumBytes || kernelSetup.limit !== unlimited) {
         throw new Error("this kernel takes no memory settings");

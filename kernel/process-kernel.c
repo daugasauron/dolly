@@ -629,10 +629,13 @@ static void arm_grace(dolly_kernel_process *process, int signal_number) {
 uint64_t dolly_kernel_memory_maximum = DOLLY_KERNEL_MEMORY_MAXIMUM;
 static uint64_t default_memory_limit = UINT64_MAX;
 static uint64_t shared_memory_room;
+/* The browser's logical processors, which sysconf and nproc count (/proc/memory). */
+static uint32_t processors = 4;
 
-int dolly_memory_configure(uint64_t kernel_maximum, uint64_t process_limit, uint64_t shared_room) {
+int dolly_memory_configure(uint64_t kernel_maximum, uint64_t process_limit, uint64_t shared_room, uint32_t processor_count) {
   if (kernel_maximum == 0 || kernel_maximum % 65536 != 0 || kernel_maximum > DOLLY_KERNEL_MEMORY_MAXIMUM ||
-      process_limit == 0) return -EINVAL;
+      process_limit == 0 || processor_count == 0 || processor_count > 1024) return -EINVAL;
+  processors = processor_count;
   dolly_kernel_memory_maximum = kernel_maximum;
   default_memory_limit = process_limit;
   shared_memory_room = shared_room;
@@ -1301,7 +1304,7 @@ int dolly_process_memory(int pid, uint64_t bytes) {
  * memories (zero where it is not limited) and what the kernel's and the shared
  * programs' ceilings reserve of it; "limit BYTES", the address limit a process
  * the host spawns starts with (UINT64_MAX: none); "files BYTES", what the files'
- * contents take of the kernel's; then a line "PID BYTES CEILING KIND" for each
+ * contents take of the kernel's; "processors COUNT", the browser's; then a line "PID BYTES CEILING KIND" for each
  * process that has not exited: its memory in use, the most it may have, and
  * "shared" (reserved at once) or "unshared" (grown as used). */
 static int memory_file(int kernel_fd) {
@@ -1315,7 +1318,7 @@ static uint64_t kernel_memory_used(void) { return *dolly_kernel_heap_break() - d
 
 static int64_t open_memory_list(dolly_kernel_process *reader, uint32_t flags) {
   enum { line_limit = 64 };
-  _Static_assert(line_limit * (DOLLY_KERNEL_PROCESS_LIMIT + 5) <= DOLLY_KERNEL_PIPE_CAPACITY,
+  _Static_assert(line_limit * (DOLLY_KERNEL_PROCESS_LIMIT + 6) <= DOLLY_KERNEL_PIPE_CAPACITY,
                  "every line fits the pipe");
   if ((flags & ~(DOLLY_PROCESS_OPEN_READ | DOLLY_PROCESS_OPEN_NOFOLLOW |
                  DOLLY_PROCESS_OPEN_CLOEXEC)) != 0) return -EACCES;
@@ -1343,6 +1346,7 @@ static int64_t open_memory_list(dolly_kernel_process *reader, uint32_t flags) {
                                (unsigned long long)default_memory_limit);
     length += (size_t)snprintf(lines + length, line_limit, "files %llu\n",
                                (unsigned long long)dolly_kernel_file_bytes());
+    length += (size_t)snprintf(lines + length, line_limit, "processors %u\n", processors);
     for (const dolly_kernel_process *process = next_live_process(0); process != NULL;
          process = next_live_process(process->pid)) {
       length += (size_t)snprintf(lines + length, line_limit, "%d %llu %llu %s\n", process->pid,
