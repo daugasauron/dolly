@@ -12,7 +12,11 @@
 - Touch, shown at will: with the page's "No GPU" note left visible, the swipe starts on its link and never reaches cher; same error as in the
   release run. The test hides the note only if it is already there. That it came late in the failed run is expected, not shown yet. The fix
   waits for the note itself.
-- Signals: no failure in 64 rounds (idle, beside 16 busy processes, after the test's earlier steps). No slot is lost (53 free before and after)
+- 15:45, that cause is open again: with the note held back 3 seconds the unchanged test passed once in each browser. The visible note does
+  give the same error, but how it came to be visible in the failed run is not shown. Tried next: 1, 3 and 5 seconds late, with and without
+  the fix. The fix is not committed before the late note brings the failure about.
+- Signals, 15:45: 172 runs without a failure, 72 of them beside the same three tests as in the failed run.
+- Signals, earlier: no failure in 64 rounds (idle, beside 16 busy processes, after the test's earlier steps). No slot is lost (53 free before and after)
   and 80 children take at most 0.68 s, so neither a leak nor the 5 s limit explains it. Next: beside the same tests as in the failed run,
   with the program's message kept.
 - Done when each cause is shown by a run, the fix passes ten times per browser idle and beside a load, and both versions have it.
