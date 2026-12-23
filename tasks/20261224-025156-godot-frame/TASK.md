@@ -1,0 +1,63 @@
+# A Godot scene of 2,500 draws takes three to four times as long a frame in Dolly as natively
+
+- STATUS: OPEN
+- PRIORITY: 240
+- TAGS: gpu,godot,performance,unlock
+
+## State
+
+Found by the demo swarm of 24 December 2026; explored, not mended (the owner: "This work should not implement/fix those tasks"). Branches named below
+hold evidence or a first try and are not merged. Lines of code are those of commit edf841846, on the branch `round/0.1.12` and not on main.
+
+## The finding
+
+**What was to be done.** The Abbey (`demos/godot/abbey`, branch `swarm/godot-real`), Godot 4.7's Forward+ at 2560x1440 with everything on, at the native frame rate. The card is not what stops it: it needs 16 to 17 ms in Dolly and 14 to 16 natively. The rest is the way of the drawing commands to the card.
+
+**Measured** (24 December, RTX card, one still view, 36.8 million triangles, 2,536 draws by Godot's count, 3,153 DRAW_INDEXED recorded; the PC under load 35 to 50; picture drawn into a 1440p SubViewport in a 480x360 window, both sides)
+
+| | native | Dolly, Chrome |
+| --- | --- | --- |
+| card's time asked for | 40 to 45 fps | 11 to 15 fps (67 to 91 ms) |
+| not asked for | 46 to 51 fps | 19 to 23 fps (44 to 54 ms); in a second session, busier, 12 to 21 |
+| without plants (116 draws), asked for | 55 to 105 fps | 27 to 30 fps |
+
+Natively Godot's main thread takes 18.5 to 19.7 ms of processor time a frame. That includes the graphics driver.
+
+One frame in Dolly, card's time not asked for (first session, 44 to 54 ms):
+
+| part | ms | whose |
+| --- | --- | --- |
+| Godot between frames' packets, one stretch | 8 to 18 | Godot |
+| 24 to 28 gaps between packets, median 0.25 each | 5 to 10 | wake-ups there and back, and Godot copying the next 1,024 records; not separated |
+| records run (calls into Chrome's WebGPU) | 10 to 11 | gpu@0's worker and Chrome's binding |
+| records decoded and checked | 6 to 7 | gpu@0's worker |
+| waiting for a picture to retire | 0.1 to 8 | the card and the screen |
+
+The parts are ranges over frames and don't add up to one frame. Beside them Chrome's GPU process works about 25 ms a frame on another thread (2 s trace).
+
+With the card's time asked for, one MAP_READ a frame adds a wait of 25 to 39 ms. That was Godot's driver: it resolved a frame's timestamps only when it read them, behind the newest frame's work. Changed on the branch; the measurement is queued.
+
+A frame's records: about 25,200, namely 9,447 SET_BIND_GROUP, 8,991 SET_VERTEX_BUFFER, 3,153 DRAW_INDEXED, 3,017 SET_INDEX_BUFFER and 600 others, 1.7 MB in 26 packets. Only 24 of them set what is set already, so leaving out repeats wins nothing.
+
+**The price of a draw.** Eight records. In gpu@0's worker, decoding and running: 16 to 18 ms for 3,153 draws, 5 to 6 microseconds a draw. Godot's side and Chrome's GPU process come on top. The native price could not be told from the noise: 2,535 draws took 18.5 ms of the main thread, 313 draws of the same plants 16.7.
+
+**Packets by count.** 26 packets because a packet holds 1,024 records; by bytes (1 MiB) two would do. Each packet is a full round trip, since the program sends one and waits until it has run. The most that lifting the count can win here is most of the 5 to 10 ms above, less the copying.
+
+**Where**
+- `host/gpu/dolly-gpu-0.wat:25`, `gpu-abi.h:20`, `abi.mjs:19`: 1,024 records. `host/gpu/client.c:117` refuses more, `worker.mjs:354` too.
+- What the limit protects: no comment says. It sizes the pass timers, `worker.mjs:196` (2 x 1,024 queries; WebGPU allows 4,096 in a set), and line 491 already leaves passes untimed when they run out. It doesn't bound the time of a batch (a full one takes about 0.65 ms here, while a single dispatch can take any time), nor memory, which the 1 MiB does.
+- `worker.mjs`, `execute`: the answer is published after `runBatch`, so the program sleeps while its records run.
+- MAP_READ (`worker.mjs:740`) is answered when the map is there; nothing asks for a map and comes back.
+
+**What it would unlock.** Other people's Godot scenes, and any engine that draws thousands of objects one by one, without being rewritten. The Abbey itself gets fewer draws (376 instead of 2,536 with three shapes a plant and larger beds, for 43 million triangles instead of 37); that doesn't help the next scene.
+
+**Ways to do it**, by what they can win here at most
+1. A batch that maps nothing is answered once it is checked, before it runs. Godot then prepares the next packet meanwhile. Up to the 10 to 11 ms of running. Page side only, no image rebuilt, but a refusal at run time reaches the program one batch late. A trial in a served copy of the worker is queued.
+2. One record that sets groups, vertex and index buffers and draws: eight records become one. It cuts the decoding (6 to 7 ms) and the packets; the calls into WebGPU stay. Additive to the contract, and Godot's driver must write it. How much of the decoding remains is a guess until tried.
+3. More records a packet: the constant raised, the timers' number made one of its own. 5 to 10 ms less the copying. The constant is compiled into programs, so it needs a feature bit or a limit the program can ask for, as `DOLLY_GPU_FEATURE_LARGE_BATCH` was for 256 to 1,024.
+4. Render bundles kept in the browser for what doesn't change. They would save decoding, running and packets for those draws, the largest win for a still scene. gpu@0 has no record for them, and Godot has no place for them: it writes every draw anew each frame, and its secondary command buffers, the nearest thing, are switched off (`rendering_device.cpp`, `SECONDARY_COMMAND_BUFFERS_PER_FRAME 0`) and also written anew. The driver would have to recognise a repeated pass itself. Its push constants lie in a ring, bound at an offset that changes with the frame (`rendering_device_driver_webgpu.cpp:441`), and a bundle fixes its offsets, so each pass would need one bundle for every frame of the ring.
+5. A map asked for without waiting. No longer needed for Godot's timers if the driver's change holds; for programs that read back every frame see `08-gpu-one-at-a-time.md`.
+
+**Belongs with** 20261224-020029-gpu-submissions, which measured the same path with a synthetic page. Its branch `swarm/fast-gpu-transfer` (6f7500259, page side only) reads records without an object for each and keeps the packet's buffer: it aims at the 6 to 7 ms of decoding here, and has not been tried with this scene. One change to `worker.mjs` should settle both.
+
+**How to know it's done.** `SIZE=480,360 PACK=1 PACKNAME=abbey-bench5.pck SCENE=res://bench.tscn COUNT=1 bash work/swarm/scratch-06/real/dolly.sh chrome NAME "level=3 hour=1.4 still at=0,-12,3.3,0.12,-0.02,9 swap=7"` prints SWAP lines, plain, card asked and no plants in turns; the plain one near the native 20 to 22 ms.
