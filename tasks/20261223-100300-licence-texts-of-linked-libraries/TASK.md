@@ -13,3 +13,8 @@
 - The owner decides: the texts of musl, mimalloc and Dolly inside `core` as well (215 images, so a core round); Pi's npm packages
   whose authors ship no text; what a company is told about LGPL libraries linked statically.
 - Done when the seven images carry their texts, the check passes, and a published package holds its `LICENCES.md`.
+- 23 December, 11:20: six of the seven are built with their texts, `ladybird-whitney` is building; none has been run in a browser yet.
+  Merging the branch into `swarm/next-0.1.12-keys` gives no conflict and rebuilds 35 images, about two hours one after another;
+  into `swarm/next-0.1.12-office-npm` one conflict, a pin, and 36 images.
+- The check now follows `FROM` for libraries a recipe names itself; not what CMake, Meson or configure finds.
+- Two more without their texts, left for a later batch: `desktop-file-utils` (GLib) and `xkbcomp` (three X libraries; rebuilds the X server).
