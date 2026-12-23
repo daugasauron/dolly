@@ -30,6 +30,11 @@
 - 46ed9a032 also failed four of the company sites' tests: the gateway's new cookie, which the test's sign-on does not expect. A real one
   reads its own cookie; but one that drops cookies would make the gateway clear the cache at every start. Asked for instead: the new page asks
   another address than the old one, and only the old address clears.
+- `swarm/company-upgrade` (47ed154c7; phases run at 419f2202c, once in Chrome and once in Firefox, no save lost or changed). The packs stay at
+  one address, so that a changed page fetches no pack again; no cookie. After the upgrade: "It did not start" once, then the offer, and one
+  click brings the files; back to 0.1.11 and forward again works; an old tab goes on and saves, but installs nothing. Skipping the guide's
+  step 3 gives "It did not start" at every visit; the guide gets that symptom. The npm packages' test, the four sites, saves and the host tests
+  run; then agent 03 with a full packaging and corp-saves-browser.mjs.
 - For a later version: a list of every older save, `older-saves.md` in this folder on `swarm/company-upgrade`.
 - If a run shows work lost, or a workspace that does not start, 0.1.12 waits.
 - Done when the upgrade, the way back and the open tab have run in both browsers, and `docs/company.md` says what a company has to do.
