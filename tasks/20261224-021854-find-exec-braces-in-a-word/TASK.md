@@ -6,7 +6,8 @@
 
 ## State
 Proven by running, 24 December 2026, at main e65e5edec: `find.c` unchanged, compiled for this PC, beside GNU's find, in a
-closed sandbox (`work/swarm/audit/scratch-A3/native/proof.sh`). Not run in Dolly. The round branch does not touch it.
+closed sandbox (`work/swarm/audit/scratch-A3/native/proof.sh`). The `mv` and a `cp`
+were run in Dolly too, with the same loss and status 0 (`work/swarm/audit/scratch-A3/dolly-run.mjs`, result `dolly-run.log`). The round branch does not touch it.
 
 | In a folder of `1.txt`, `2.txt`, `3.txt` | Dolly's | GNU's |
 |---|---|---|

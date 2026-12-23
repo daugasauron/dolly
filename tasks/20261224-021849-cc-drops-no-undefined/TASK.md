@@ -5,7 +5,9 @@
 - TAGS: audit,compiler,dso,compatibility
 
 ## State
-Found by reading, 24 December 2026, at main e65e5edec; not run. The round branch does not touch it.
+Proven in Dolly, 24 December 2026 (`work/swarm/audit/scratch-A3/dolly-run.mjs`, result `dolly-run.log`): `cc -shared -fPIC -Wl,--no-undefined u.c -o u.so`,
+where `u.c` calls a function that nothing defines, ends with status 0 and writes the library, without a word. `-Wl,-z,defs`, the other spelling of the same wish,
+says "unknown -z value: defs" and also ends with 0. The round branch does not touch it.
 
 ## The finding
 `add_linker_arguments` (`programs/compiler.cpp:330-337`) drops `--no-undefined`, `--as-needed`, `--no-as-needed`,

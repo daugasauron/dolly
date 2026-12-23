@@ -8,7 +8,8 @@
 Read whole and then run, 24 December 2026, at main e65e5edec: `slop.c` unchanged, compiled for this PC, beside dash and
 `bash --posix`, in a closed sandbox. 210 small scripts by POSIX's chapters: **160 give the output and status of dash or of Bash**,
 50 neither's; many of those 50 are refusals by name, as intended. The lists are `cases-sh.txt` and `cases-bash.txt` in
-`work/swarm/audit/scratch-A3/native`, the results `out-sh.txt` and `out-bash.txt`. Not run in Dolly. The round branch does not
+`work/swarm/audit/scratch-A3/native`, the results `out-sh.txt` and `out-bash.txt`. Points 1 and 6 were run in Dolly as well and are the same there
+(`dolly-run.log`: `echo new >| ./prog` prints RAN, status 0, and `prog` is unchanged; `cd link; cd ..` ends in `/tmp/run/real`). The round branch does not
 touch the file. What quotes do inside `${x:-...}` is a file of its own, A3-slop-quotes-in-default. `docs/slop.md` says of POSIX "used by a build or an agent: a gap is a defect" and "not yet
 needed: fails explicitly". These neither work nor fail explicitly.
 
@@ -52,6 +53,22 @@ Within the file itself: here-documents are scanned twice in two ways (`heredoc_b
 functions (`separator_end` for `read`, `expand_word_arguments` for words), one asking `isspace` where the other asks for
 space, tab and newline. `substitution_end` is a second reader of the shell's grammar, needed since `lex` works on whole
 texts; point 4's remedy would let it go.
+
+## Who meets it today
+Searched, 24 December 2026: 387 recipes, their scripts and patches, for each of the 50 differences and for comments that name Slop.
+
+- **Our own recipes and scripts step around one of the 50**: `&` after anything but a single program. Three places wrap the loop in `slop -c '...' &`
+  (`demos/desktop/Dollyfile-desktop:993,1214`, `demos/rclone/Dollyfile-rclone:30`), and the Pi skill teaches it.
+- None of them holds a `>|`, `readonly`, `hash`, `set -a`, `cd ..` or a brace expansion. So no recipe breaks when they are mended, and none shows that they are wrong: the
+  recipes were written against Slop.
+- Who meets the rest is upstream's scripts (`hash`: 8 uses in 7 files, 20261006-121403) and agents and people at the prompt. The Pi skill warns of three: a loop
+  before a pipe ends first, `pipefail`, `&`. It says nothing of the silent ones.
+- What the recipes do step around often is not in Slop: `tar` refuses a symbolic link (six staging scripts take links out: `ghostty-gtk` two, Lean, OpenEXR, both NetSurfs;
+  task commands-disagree), `sed` has no `-i` (five recipes write a copy and move it), `cp` has no `-L` (SpiderMonkey copies with Python). Eighteen give a
+  `configure` by hand for a reason that is gone (A4-configure-answers-by-hand).
+
+So the order is by harm, not by use: first those that do the wrong thing with status 0 (`>|`, `readonly`, `cd ..`), then `hash`, then `&` after a loop, which is the one we pay for.
+Before all of them, links in `tar`.
 
 ## Ways to reconcile
 Recommended: 1, 2, 3 and 7 now, in the next batch: `>|` is `>` in the lexer, `readonly` joins the list of declarations, `hash NAME` is

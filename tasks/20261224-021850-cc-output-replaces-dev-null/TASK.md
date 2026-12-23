@@ -5,7 +5,9 @@
 - TAGS: audit,core,compiler,commands,filesystem,bug
 
 ## State
-Found by reading, 24 December 2026, at main e65e5edec; not run. The round branch changes neither file.
+Proven in Dolly, 24 December 2026 (Chrome, image `system` of `work/night-1201`, whose sources of these parts equal main's; `work/swarm/audit/scratch-A3/dolly-run.mjs`, result `dolly-run.log`): after
+`cc -c m.c -o /dev/null`, status 0, `/dev/null` is a regular file of 533 bytes and no device; `echo written > /dev/null` then leaves 8 bytes in it.
+Linking to it gives the same with 33,351 bytes. `cc -S -o - m.c` prints nothing and makes a file `-`, status 0. The round branch changes neither file.
 
 ## The finding
 `cc -c`, `cc -S`, every link and `ar` write to a staged file in `/tmp` and end in `publish_file`
