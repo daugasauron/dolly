@@ -13,3 +13,6 @@
 - Seen in Chrome (agent 02, 23 December): ending a parent alone, with SIGTERM or SIGKILL, ended its child too, as read in the kernel.
 - The `closed-source-agent` image has no `ps`, which Claude Code calls when it stops a command; from its code, stopping would fail there (not
   run). `Dollyfile-ps` goes in together with this.
+- Decided (23 December, coordinator), on agent 09's design in `swarm/core-batch`: one spawn flag; a signal to the parent, the page's Ctrl+C and a deadline above
+  do not reach such a child; a pseudo-terminal it holds does; left alone it runs until the page closes. To answer before the kernel part: what an image
+  build's step does with one left behind, what Save does, and which programs of the catalogue call `setsid` today.
