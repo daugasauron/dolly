@@ -482,7 +482,7 @@ A saved workspace opens only in the version of Dolly that made it. After an upgr
 page says so and offers a fresh start with its files, so tell people the day before to
 finish and save. Try the upgrade on a copy of the project first.
 
-1. Commit the project. That commit, whole, is the way back.
+1. Commit the project. That commit, built again, is the way back, with the new `gateway.py`.
 2. Take the new `guide.md`, then the new packages, and the pins of the recipe's rows:
 
    ```sh
@@ -495,7 +495,12 @@ finish and save. Try the upgrade on a copy of the project first.
    the new `main.mjs` nobody is offered their saved files.
 4. Build and check as in step 4, then serve the new folder and start the gateway again.
 
-What a person sees then: "The work saved as work-2026-12-23 did not open", and "Take its files into a
+Someone who was there before may get the old version once more, from the browser's cache; the
+gateway has the browser drop it, and the next visit is the new one. A server of your own in
+place of `gateway.py` has to send `Cache-Control: no-cache` for all but `image/dist/packs/`;
+where it did not, people reload with Ctrl+Shift+R, or see old files for days.
+
+What a person with saved work sees then: "The work saved as work-2026-12-23 did not open", and "Take its files into a
 fresh start". One click, and the files are in `/workspace/recovered-work-2026-12-23`; Save keeps them in
 the new version. Programs, settings and the assistant's memory of the conversation start new.
 The old save stays in that browser, and going back to the old version opens it again.
