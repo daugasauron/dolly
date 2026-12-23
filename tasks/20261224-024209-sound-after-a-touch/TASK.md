@@ -39,6 +39,7 @@ This page first blamed the 10 ms in `provider.mjs`, line 87. The second measurem
 | **1024 (nearly holds)** | **8.0 ms** | **12.7 ms** | **21.2 ms** |
 | 2048 | 6.0 ms | 34.0 ms | 41.5 ms |
 
+- A demo shows the same: kintsugi refilled below 640 frames (13 to 19 ms ahead) and found its queue empty 25 times in one Chrome session at load 45. 18 of them fell while one whole vessel stood there, none in the seconds of its two breaks: the short queue fits this, a heavy picture doesn't. It keeps 1024 now; not measured again yet.
 - A bare page's AudioWorklet that watches a shared flag: -5.1 ms on the same clock. Below nothing, because the sample joins a step the clock has already counted: an offset, not a speed. The distance to it is 26 ms at 1024.
 - The press reaches the program in 0.2 to 1.0 ms. One STATUS costs 0.22 to 0.38 ms.
 - The browser's own output comes after all this and is not Dolly's: it reported 24 to 64 ms.
