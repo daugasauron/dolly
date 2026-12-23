@@ -1,0 +1,26 @@
+# What the next core round and the next package round hold, in what order, and what stays out
+
+- STATUS: OPEN
+- PRIORITY: 260
+- TAGS: core,packages,unlock
+
+## State
+
+Planned on 24 December 2026 by two auditors from all open tasks; nothing is built, merged or decided. The owner decides whether and when.
+
+- `core-round.md`: which tasks belong in one core round, what proves each before it, the order, what is not worth doing now, and the owner's decisions.
+- `package-round.md`: what recipes alone can mend (24 images, about 45 minutes), and what goes with the core round, because a change to Python rebuilds 195 of 380 images.
+
+Paths under `scratch-A1` and `scratch-A4` in them are in `work/swarm/audit/`, which is not in git. Times are estimates from each image's last build log.
+
+## For the owner to decide
+
+1. `round/0.1.12` (213 commits): `swarm/core-batch` starts from it. Its 23 own commits also go onto main alone, with a small conflict in a README and a task.
+2. Whether programs learn the machine's true number of processors.
+3. What `/proc/pipes` shows: advised are counts only, not contents.
+4. How a program watches files, and whether a session saves `/tmp`.
+5. Whether X11 leaves in the same round.
+
+## Done when
+
+Both rounds have passed or been turned down, and each task they name says which.

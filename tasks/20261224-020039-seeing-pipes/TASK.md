@@ -20,7 +20,7 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 **What it would unlock.** Why a pipeline stands still, seen at once (a `top` for pipes); agent 10's city of what programs do; agent 01's room showing what goes on beneath its windows.
 
 **Ways to do it**
-1. `/proc/pipes`, a line an end: `NUMBER PID DESCRIPTOR read`, `NUMBER PID DESCRIPTOR write WRITTEN WAITING LAST48HEX`. A counter more for each pipe, nothing else while nobody looks. Kernel only: no image is rebuilt. Written on `swarm/pipes-seen` (1cf0d2c5d), never compiled. The last 48 bytes let any program read a glimpse of what others send each other; today every program in Dolly may already read every file, so it is no wall broken, but it is a choice.
+1. `/proc/pipes`, a line an end: `NUMBER PID DESCRIPTOR read`, `NUMBER PID DESCRIPTOR write WRITTEN WAITING LAST48HEX`. A counter more for each pipe, nothing else while nobody looks. Kernel only: but since ae05d6f53 a kernel change rebuilds every image. Written on `swarm/pipes-seen` (1cf0d2c5d), never compiled. The last 48 bytes let any program read a glimpse of what others send each other; today every program in Dolly may already read every file, so it is no wall broken, but it is a choice.
 2. `/proc/windows`, `ID PID` a line. A kernel and aretha change.
 
 **How to know it's done.** `cat big | sleep 100` shows a full pipe with both processes' numbers; throughput of a pipe (`./hardware system`) is unchanged within its noise with and without a program reading the file sixty times a second.

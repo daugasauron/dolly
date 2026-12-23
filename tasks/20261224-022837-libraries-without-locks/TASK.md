@@ -1,14 +1,25 @@
-# SQLite, OpenBLAS, libxml2 and SDL2 are built without locks and then used by threaded programs, which can give wrong results
+# SciPy gives wrong results when several Python threads solve systems at once: OpenBLAS is built without locks, and so are SQLite, libxml2 and SDL2
 
 - STATUS: OPEN
-- PRIORITY: 260
+- PRIORITY: 290
 - TAGS: audit,python,threads
 
 ## State
 Found by reading, 24 December 2026, at main 8b5d1dc35 (the same on round/0.1.12). Nothing is changed.
 - **Proven from sources and built programs:** the locks are missing, and threaded programs link these libraries.
 - **Seen on the PC, not in Dolly:** a C program with eight threads, each with its own connection and its own database file (`work/swarm/audit/scratch-A4/run/sq.c`, compiled with gcc for Linux), aborts with `free(): invalid pointer` when SQLite has `THREADSAFE=0`. With `THREADSAFE=1` it made 1,786 databases in 2 seconds, none wrong. One run of each.
-- **Still to come:** the run in Dolly (`scratch-A4/run/locks.mjs`, queued), for SQLite and OpenBLAS, with one thread, an outer lock and a SQLite with locks as controls. Until then a wrong result in Dolly is possible, not seen.
+- **Seen in Dolly (24 December, 02:51, built images of edf841846, Chromium, one run each):**
+
+  | what ran | calls | wrong |
+  | --- | --- | --- |
+  | Python: `lapack.dgetrf` and `dgetrs` of SciPy, 8 threads (`scratch-A4/run/lu.py`) | 181,824 | **2** (off by 0.0154 for 16 unknowns, by 0.00004 for 160) |
+  | the same, one Python lock around each call | 51,840 | 0 |
+  | C: `dgetrf_` and `dgemm_`, 8 threads, each with its own matrices (`scratch-A4/run/blas.c`) | 197,744 | **307** |
+  | the same, one mutex around each call | 73,954 | 0 |
+  | the same, one thread | 47,472 | 0 |
+
+  No error is raised: the numbers are simply wrong. In NumPy-only code nothing changes (it links no OpenBLAS).
+- **SQLite in Dolly: not seen yet.** The C test did not link in this run (my command named `-lz`, which that session lacked).
 
 ## The finding
 Four packages switch off the locks that let several threads call them. Programs with real threads link them:

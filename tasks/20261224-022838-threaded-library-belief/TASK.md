@@ -5,7 +5,10 @@
 - TAGS: audit,threads,docs
 
 ## State
-Found by reading, 24 December 2026, at main 8b5d1dc35 (the same on round/0.1.12). Proven from the driver, libc and the page's loader. Nothing is changed.
+Found by reading, 24 December 2026, at main 8b5d1dc35 (the same on round/0.1.12). Proven from the driver, libc and the page's loader, and by a run in Dolly the same day. Nothing is changed.
+
+**The run** (`work/swarm/audit/scratch-A4/run/one.c`, `result.txt`; Chromium, built images of edf841846): `sqlite3.c` compiled with `-pthread -DSQLITE_THREADSAFE=1` into a library, then one program linked twice with it.
+Linked without `-pthread`, it ran and gave the right answer, also after `nena disable threads`. Linked with `-pthread`, it ran with the module and was refused without it (status 126). So the program's own link decides, not the library.
 
 ## The finding
 The rule is written in `demos/tools/Dollyfile-sqlite:9`, `Dollyfile-xz:25-26`, `demos/ffmpeg/Dollyfile-ffmpeg:17` and `demos/javascript/Dollyfile-quickjs:9-12`. It fails at each step:
@@ -26,7 +29,6 @@ library whose users are told to ask for a module they may not need.
 
 ## Ways to reconcile
 Recommended: build libraries with `-pthread` and let the program choose; one sentence in `docs/process-model.md` where threads are explained; correct the comments above when each package is next built. QuickJS: one library for both (20261224-021903). Rebuilds only those packages.
-First a proof in a session, minutes: compile `sqlite3.c` with `-pthread -DSQLITE_THREADSAFE=1`, link a program without `-pthread`, run it in an image without `threads@0`.
 
 ## Done when
-That program runs, the comments are gone, and `libquickjs.a` is compiled once.
+The comments are gone, and `libquickjs.a` is compiled once.
