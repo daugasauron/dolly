@@ -13,6 +13,8 @@
   packages. It covers the recipe, a gateway that holds the keys, sign-in, the services and a check of the
   result. Four examples, engineering, support, finance and people, and skills for GitHub, GitLab, Jira,
   Confluence, Slack and Teams are in `demos/company`.
+- The guide's gateway names a list's next page (the `Link` header, as GitHub sends it) by its own address, so a
+  client that follows it stays with the gateway.
 - `dolly-build init` admits no public model provider unless `--model NAME` names one: a row admits an
   address, not whose account is used there. Projects that exist keep their rows. `add` installs the
   packages that the recipe's rows name.
