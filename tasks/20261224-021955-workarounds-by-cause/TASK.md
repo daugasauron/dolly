@@ -77,7 +77,7 @@ modules in instead, since a static program is smaller and needs no module. Termi
 | Optimisation | `cc` alone means `-O2` (`programs/compiler.cpp:878`), Meson and CMake builds say release. Only Emacs, Emacs on GTK and seven files of Python are at `-O0`, with a reason (20261224-021900) |
 | SIMD | five recipes name it: openblas, transcribe, speech-to-text, voice, ghostty-gtk; Slopyard and Skia have it through `wasm-sse`. Without, and saying so: ffmpeg, Box3D's plain build, tesseract, libjpeg-turbo, OpenColorIO, Blender's Cycles. ImageMagick and libwebp do not say. No measurement says which would gain |
 | Debug data | none found: `cc` strips it unless asked with `-g`, and no recipe that ships asks |
-| Sizes | not compared: this pass read recipes, not images |
+| Sizes | compared since, on the 33 built application images: five leftovers worth a change, 2.5 to 36 MB each, beside the two filed (compiler, fonts); see A4-images-carry-what-they-do-not-use |
 | Manual pages | all 156 packages with a command have one |
 | Upstream's own tests | searched by word, only CMake's recipe names any; the rest check with a line or two of their own |
 | Licence files | no package of somebody else's code found without its text at hand, its own or a package it installs. Libraries linked in are 20261223-100300. The 290 were searched by word, the claims in `upstreams.json` compared by keyword with the licence file at the top of about 150 cached archives (wheels, git trees, large ones and those without such a file were not): no contradiction |
