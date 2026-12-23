@@ -45,6 +45,8 @@
 - The release checks on da7b8cb74 (source, lint and corp-saves in both browsers passed) stopped at the packages: the packer follows `new URL("./...",
   import.meta.url)` in what it packs and read the example in site-version.mjs's message as a file. fb4f93912 writes the example without `./`;
   the checks run again from the start on it. For the version after: a host test of the packer's search, which finds this in seconds.
+- The release checks passed whole on fb4f93912 (packages and all sites from nothing, both browsers), and the six stages on edf841846, 0.1.12's
+  commit, which adds cher-touch's wait alone (23 December, 21:41 to 22:26, 380 images reused).
 - For a later version: a list of every older save, `older-saves.md` in this folder on `swarm/company-upgrade`.
 - If a run shows work lost, or a workspace that does not start, 0.1.12 waits.
 - Done when the upgrade, the way back and the open tab have run in both browsers, and `docs/company.md` says what a company has to do.
