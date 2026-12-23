@@ -11,7 +11,7 @@ e65e5edec. The limit is the same on round/0.1.12.
 ## The finding
 `programs/commands/amy.c:37` sets `MAX_INDEX_BYTES = 64 * 1024`. `channel_text` (line 113) turns a longer index
 into `-EIO`. The index holds every package of the site, so at that size `amy list`, `amy install`, `amy which`,
-`amy search` and the rest fail together, for old packages as well as new ones, with "Input/output error".
+`amy info` and the rest fail together, for old packages as well as new ones, with "Input/output error".
 
 The index of main's 309 packages is 51,095 bytes by `amyIndex` (`scripts/image-directory.mjs:90`), without the names of the
 desktop entries that `scripts/generate-routes.mjs:108` adds. That is about 165 bytes a package, so near 85 more

@@ -44,8 +44,8 @@ growing list of strings five times. `cc.c` and `cxx.c` carry one banner twice.
 ## Ways to reconcile
 Recommended: one batch for the next core round, in this order: links in `tar`, `xargs`' input, durations in one function of a shared
 header, `cp -a` (as `-R` keeping times and links: there are no permission bits), `realpath`, `ls`' option done or refused, `patch`
-as GNU. The helpers move to `path.h` as each file is opened, not as a task of their own. All reach the seed or
-`system-tools`, so every image; none is worth a round alone.
+as GNU. The helpers move to `path.h` as each file is opened, not as a task of their own. `patch` is built by
+`Dollyfile-git`, the others by `system-build` or `system-tools`, so nearly every image; none is worth a round alone.
 
 ## Done when
 The commands above behave as named, a test holds each, and the four staging scripts keep their links.

@@ -14,8 +14,7 @@ leaves that to the implementation, so a refusal would be allowed, but Dolly's ne
 
 - `find . -name '*.txt' -exec mv {} {}.bak \;`: the first `{}` is there, so the parser accepts the command.
   Each file is renamed to the literal `{}.bak`, each over the one before. All but the last are gone, with
-  status 0 and no message. `-exec cp {} {}.orig \;` and `-exec sh -c 'cc -c {}' \; ` are the same kind of command,
-  and agents write them every day.
+  status 0 and no message. `-exec cp {} {}.orig \;` is accepted and wrong in the same way.
 - `find . -exec sh -c 'wc -l {}' \;` has no argument that is `{}` and is refused with "-exec requires '{}'", as
   is `find d -maxdepth 0 -exec echo hello \;`. POSIX asks for `{}` only with `+`.
 - `+` anywhere ends the command, where POSIX says only a `+` right after `{}` does: `-exec expr {} + 1 \;`
@@ -31,8 +30,8 @@ No recipe in the tree uses a `{}` inside a word, so the ports hide it.
 ## Ways to reconcile
 Recommended: replace every `{}` in every argument for `;`, ask for one only with `+`, take `+` as the end only
 after `{}`, and `fflush(stdout)` before a program starts. The flush belongs in `start_program`, so `xargs -t`,
-`time` and the next command have it as well. About 25 lines in `find.c` and one in `run-program.h`. It is in
-`Dollyfile-system-build` or `-tools`, so every image; it waits for the next core round.
+`time` and the next command have it as well. About 25 lines in `find.c` and one in `run-program.h`. Both files are built
+by `Dollyfile-system-tools`, so nearly every image; it waits for the next core round.
 
 Other: refuse a word that holds `{}` with something else around it. It loses no file and still breaks scripts.
 

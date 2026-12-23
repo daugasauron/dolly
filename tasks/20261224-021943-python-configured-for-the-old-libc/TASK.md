@@ -8,8 +8,7 @@
 Found by reading, 24 December 2026, at main e65e5edec (kernel, libc, include and abi are the same on round/0.1.12). Nothing is changed. `demos/python/config.site-dolly` is the same on round/0.1.12. That the answers below can change is a guess until a build shows it.
 
 ## The finding
-- Lines 10 to 14: `ac_cv_type___uint128_t=no`, since "the embedded compiler ... cannot yet link compiler-rt's multiplication and division helpers". The seed has built all of compiler-rt's builtins into
-  `libclang_rt.builtins.a` since December (`libc/prepare.sh:350`), and the games' `-U__SIZEOF_INT128__` went on 2 November (20261102-133232-recipes-apps). `decimal` still runs libmpdec's slower portable arithmetic for it.
+- Lines 10 to 14, `ac_cv_type___uint128_t=no`: described in full, with what it costs `decimal`, in task 20261224-021956-python-decimal-slow; do both together.
 - Lines 47 to 50: "sigwait, sigwaitinfo and sigtimedwait fail with ENOTSUP". They work since 28eab7b42 (`rt_sigtimedwait` in `syscalls.def`). Only the comment is wrong; but Python's own tests of them may be switched off for it.
 
 ## Ways to reconcile
