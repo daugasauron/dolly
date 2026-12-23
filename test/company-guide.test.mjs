@@ -212,6 +212,9 @@ test("the company's key answers for the models of models.json alone", async () =
     assert.deepEqual([answer.status, JSON.parse(answer.text).error.message], [403, "this workspace may ask company-model and no other model"], body.slice(0, 80));
   }
   assert.equal(asked.length, before);
+  // A service may honour a charset the gateway did not read the body in: "+AG0-odel" is "model" in UTF-7.
+  assert.equal((await ask("POST", "/llm/v1/chat/completions", { "content-type": "application/json; charset=utf-7" }, '{"model":"company-model","+AG0-odel":"dearest-model"}')).status, 200);
+  assert.equal(signed["content-type"], "application/json");
   assert.equal((await ask("POST", "/llm/v1/chat/completions", {}, forModel)).status, 200);
 });
 

@@ -1072,6 +1072,8 @@ def ask(method, path, body, headers):
     names = {name for at, name, _ in config["models"] if at.startswith(service["at"])}
     if names and method != "GET" and not names_one(body, names):
         raise PermissionError(f"this workspace may ask {' or '.join(sorted(names))} and no other model")
+    if names and body:  # as it was read here: in another charset a service could find another model in it
+        headers = {**headers, "content-type": "application/json"}
     url = address(service) + asked
     if query and "aws" not in service:  # a model's needs none, and it would have to be signed
         url += "?" + query
