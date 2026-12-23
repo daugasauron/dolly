@@ -31,3 +31,9 @@
 - Ten agents, always busy; they do not wait. Their brief is `work/swarm/BRIEF.md`.
 
 Done when the owner has a list of working demos, each with its branch, picture, numbers and how to try it, and has picked from it.
+
+24 December, 01:26, after the first pictures (`work/swarm/overview/first.html`): "Ok these demos are a lot better. Keep pushing the limits like this. Work
+with 10 agents in parallel like this until tomorrow 5pm. They should NEVER WAIT. If something is "blocked", have it do something else, generate some new
+ideas. I like these ones, I think the "windows in space" concept can be pushed a lot further, I really like the initial screenshots." So `swarm/wm-3d` is
+the main project and keeps its look; the agents work until 25 December, 17:00. The old local release copies were allowed to go and are gone; the archive
+of the published v0.1.11 stays.
