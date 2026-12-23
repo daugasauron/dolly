@@ -512,8 +512,8 @@ earlier gateway would let browsers keep the newer files.
 
 Tell people, beside "finish and save":
 
-- **The first visit may say "It did not start".** Browsers that were there under 0.1.11 kept files of its
-  page. That visit empties them out; load the page again and it is the new one.
+- **Once, the page may say "It did not start"**, mostly at the first visit. Browsers that were there under 0.1.11
+  kept files of its page. That visit empties them out; load the page again and it is the new one.
 - **"The work saved as work-2026-12-23 did not open"**, with "Take the files of work-2026-12-23 into a fresh
   start" beside it: one click. Once the page says "The files you saved as work-2026-12-23 are in
   `/workspace/recovered-work-2026-12-23`", all of `/workspace` and the home folder is there, and Save keeps it in
