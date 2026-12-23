@@ -9,9 +9,9 @@
 //   npx dolly-build Dollyfile-NAME OUT [--browser chrome|chromium|firefox] [--no-browser-sandbox]
 // init and add install with the project's package manager what they name and lack.
 // OUT is the files of public/, workspace.json and skills.json listing public/workspace/
-// and public/skills/, the runtime
-// (dolly/), the host modules the image declares (dolly-host-NAME/),
-// coi-serviceworker.js for hosts without isolation headers, and image/, the image's
+// and public/skills/, coi-serviceworker.js for hosts without isolation headers, and a folder
+// named by the digest of what it holds (site-version.mjs): the page's scripts, the runtime
+// (dolly/), the host modules the image declares (dolly-host-NAME/), and image/, the image's
 // directory as an image package lays it out (catalog, metadata, packs, recipes,
 // amy-index.txt, index.mjs). It runs in the directory whose node_modules/@daugasauron/
 // holds the runtime, the image and package directories and the host module packages
@@ -32,6 +32,7 @@ import { terminalPackage } from "../host/display/terminal.mjs";
 import { buildImageInPage, savePageSnapshot } from "./page-image-build.mjs";
 import { isolationHeaders, mimeTypes } from "./serve.mjs";
 import { readLargeFile } from "./sha256.mjs";
+import { siteVersion, versionFolder } from "./site-version.mjs";
 import { ensureSnapshotPacks } from "./share-pages-snapshots.mjs";
 import { verifySnapshotIdentity } from "./snapshot-identity.mjs";
 import { decodeSystemSnapshot } from "./system-snapshot-format.mjs";
@@ -278,8 +279,11 @@ async function build(recipePath, outArgument) {
   if (!parsed.from && !engine) fail(`${filename}: FROM an installed image, or INSTALL the dollyfile package`);
   if (!existsSync("public/index.html")) fail("public/index.html: the page of the site (dolly-build init writes one)");
   // A rebuild replaces the site it wrote before, and nothing else.
-  const previous = join(outArgument, "image");
-  if (existsSync(outArgument) && !existsSync(join(previous, "dist/dolly-images.json"))) {
+  const earlier = existsSync(outArgument) ? await readdir(outArgument) : [];
+  // 0.1.11 and earlier wrote image/ beside the page.
+  const previous = ["image", ...earlier.filter(name => versionFolder.test(name)).map(name => `${name}/image`)].map(path => join(outArgument, path))
+    .find(path => existsSync(join(path, "dist/dolly-images.json")));
+  if (existsSync(outArgument) && !previous) {
     fail(`${outArgument} exists and is not a site dolly-build wrote: remove it, or name another`);
   }
   // Every row that names an image names one of the installed directories at its pin.
@@ -316,15 +320,18 @@ async function build(recipePath, outArgument) {
         .map(entry => relative(join(staging, tree), join(entry.parentPath, entry.name)).split(sep).join("/")).sort();
       await writeFile(join(staging, `${tree}.json`), `${JSON.stringify(files)}\n`);
     }
-    for (const name of new Set(["dolly", ...declared.map(module => modules.get(module).split("/")[0])])) {
+    const runtimes = [...new Set(["dolly", ...declared.map(module => modules.get(module).split("/")[0])])];
+    const giveVersion = await siteVersion(staging, [...runtimes, "image"]);
+    for (const name of runtimes) {
       await cp(join(scope, name), join(staging, name), { recursive: true, dereference: true });
     }
-    await cp(join(scope, "dolly/coi-serviceworker.js"), join(staging, "coi-serviceworker.js"));
     // The image a build of this recipe on this runtime wrote before is kept.
-    if (await built(previous, image, source, identities)) await rename(previous, join(staging, "image"));
+    if (previous && await built(previous, image, source, identities)) await rename(previous, join(staging, "image"));
     else await buildImage(join(staging, "image"), { filename, source, image, parsed, holders, records, staticSources, declared, identities });
     const offered = await offer(join(staging, "image"), image);
     if (offered.length) console.log(`dolly-build: amy installs these packages from the site too: ${offered.join(", ")}`);
+    await giveVersion();
+    await cp(join(scope, "dolly/coi-serviceworker.js"), join(staging, "coi-serviceworker.js"));
     await rm(outArgument, { recursive: true, force: true });
     await rename(staging, outArgument);
   } catch (error) {

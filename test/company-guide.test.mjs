@@ -7,7 +7,7 @@ import { execFile, execFileSync, spawn } from "node:child_process";
 import { Agent, createServer, request } from "node:http";
 import { mkdtemp, mkdir, readFile, rm, symlink, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { Readable } from "node:stream";
 import test from "node:test";
 import { promisify } from "node:util";
@@ -168,13 +168,17 @@ test("the gateway passes on what is listed, with the service's key", async () =>
 });
 
 test("a browser asks for the page's files each time, and keeps those named by their digest", async () => {
-  const ask = await gateway(), site = join(project, "bolt-desk"), pack = `image/dist/packs/${"0a".repeat(32)}.snapshot.gz`;
-  await mkdir(join(site, "image/dist/packs"), { recursive: true });
-  await writeFile(join(site, pack), "a pack");
+  const ask = await gateway(), site = join(project, "bolt-desk"), folder = "0a".repeat(8);
+  const pack = `image/dist/packs/${"0a".repeat(32)}.snapshot.gz`, named = [pack, `${folder}/main.mjs`], others = ["main.mjs", `workspace/${folder}/x`];
+  for (const file of [...named, ...others]) {
+    await mkdir(dirname(join(site, file)), { recursive: true });
+    await writeFile(join(site, file), "a file");
+  }
   const page = await ask("GET", "/"), dated = { "if-modified-since": page.headers["last-modified"] };
   assert.equal(page.headers["cache-control"], "no-cache");
-  assert.match((await ask("GET", `/${pack}`)).headers["cache-control"], /^max-age=\d{8}, immutable$/);
-  assert.equal((await ask("GET", `/image/dist/packs/${"0b".repeat(32)}.snapshot.gz`)).headers["cache-control"], "no-store");
+  for (const file of named) assert.match((await ask("GET", `/${file}`)).headers["cache-control"], /^max-age=\d{8}, immutable$/, file);
+  for (const file of others) assert.equal((await ask("GET", `/${file}`)).headers["cache-control"], "no-cache", file);
+  assert.equal((await ask("GET", `/${"0b".repeat(8)}/main.mjs`)).headers["cache-control"], "no-store");
   const me = await ask("GET", "/me"), cookie = me.headers["set-cookie"][0].split(";")[0];
   assert.deepEqual([me.headers["cache-control"], me.headers["clear-site-data"]], ["no-store", '"cache"']);
   assert.equal((await ask("GET", "/me", { cookie: `sign-on=1; ${cookie}` })).headers["clear-site-data"], undefined, "once");

@@ -63,6 +63,7 @@ import { promisify } from "node:util";
 import { chromium, firefox } from "playwright-core";
 import { registryHandler, registryPackages } from "../scripts/npm-registry.mjs";
 import { createGitTransportFixture } from "./fixtures/git-transport.mjs";
+import { versionFolder } from "../scripts/site-version.mjs";
 import { inspectDollyfile } from "../site/dollyfile-view.mjs";
 import { isolationHeaders, mimeTypes } from "../scripts/serve.mjs";
 import { DOLLY_VERSION as checkoutVersion } from "../page/version.mjs";
@@ -292,8 +293,10 @@ try {
   const workflowRuns = [...(await readFile(join(piApp, ".github/workflows/my-pi.yml"), "utf8")).matchAll(/^ {6}- run: (.*)$/gm)].map(([, run]) => run);
   assert.deepEqual(workflowRuns.map(run => run.split(" ").slice(0, 2).join(" ")), ["npm ci", "npx playwright-core", "npx dolly-build"]);
   assert.ok(workflowRuns[2].endsWith(" --browser chromium"));
+  // The folder of a site's version, named by what it holds; two builds of an image differ in its files' times.
+  const versionOf = async site => (await readdir(site)).find(name => versionFolder.test(name));
   const siteFiles = async site => (await readdir(site, { recursive: true, withFileTypes: true })).filter(entry => entry.isFile())
-    .map(entry => join(entry.parentPath, entry.name).slice(site.length)).filter(path => !path.startsWith("/image/dist/packs/")).sort();
+    .map(entry => join(entry.parentPath, entry.name).slice(site.length).replace(/^\/[0-9a-f]{16}\//, "/VERSION/")).filter(path => !path.startsWith("/VERSION/image/dist/packs/")).sort();
 
   // A project made at an older version: dolly-build at the new one, then add, which installs
   // the project's packages at it and writes the pin a row lost. As in a project of 0.1.5, whose
@@ -617,10 +620,11 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
       await shows(pi, /Pi exited; this is a Slop shell\.[\s\S]*\ndolly:[^\n]*\$\s*$/, "the restored shell");
       assert.equal(await shell("grep -q 'kept by the save' /workspace/README.md"), 0);
       // A change to the workspace alone: the build keeps the image and writes the page's files.
-      const snapshot = join(piApp, "my-pi/image/dist/dolly-my-pi-system-snapshot.json"), before = (await stat(snapshot)).ino;
+      const site = join(piApp, "my-pi"), version = await versionOf(site), snapshot = join(site, version, "image/dist/dolly-my-pi-system-snapshot.json"), before = (await stat(snapshot)).ino;
       await writeFile(join(piApp, "public/workspace/later.txt"), "added after the build\n");
       await dollyBuild(piApp, buildCommand, name);
       assert.equal((await stat(snapshot)).ino, before);
+      assert.equal(await versionOf(site), version, "a file of the workspace alone gives no new version");
       assert.ok(JSON.parse(await readFile(join(piApp, "my-pi/workspace.json"), "utf8")).includes("later.txt"));
       await rm(join(piApp, "public/workspace/later.txt"));
       asked();

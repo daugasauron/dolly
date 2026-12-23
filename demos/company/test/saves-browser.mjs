@@ -27,7 +27,7 @@ try {
     try {
       await at.open();
       const status = () => at.status.textContent();
-      const store = `new URL("dolly/host/snapshot/session-store.mjs", location.href).href`;
+      const store = `new URL("dolly/host/snapshot/session-store.mjs", document.querySelector("script").src).href`;
       const saves = () => at.page.evaluate(`import(${store}).then(async ({ listStoredSessions }) => (await listStoredSessions()).map(({ name, updatedAt }) => [name, updatedAt]))`);
       // So many minutes later: the page's clock moves on.
       const later = minutes => at.page.evaluate(minutes => {
@@ -72,7 +72,7 @@ try {
       })`);
       await again("");
       await at.until("the page never said it cannot open it", async () => /did not open: .*another version/.test(await status()), 180);
-      await at.page.getByRole("link", { name: "Take its files into a fresh start" }).click();
+      await at.page.getByRole("link", { name: `Take the files of ${name} into a fresh start` }).click();
       await at.until("the files never came", async () => (await status()).includes(`/workspace/recovered-${name}`), 180);
       await at.ready();
       assert.match((await at.say("Read my earlier notes"))[0], /^second\s+here 1/);

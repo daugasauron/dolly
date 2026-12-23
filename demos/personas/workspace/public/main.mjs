@@ -83,8 +83,8 @@ try {
   if (session) Object.assign(document.querySelector("#recover"), { hidden: false, href: `?recover=${encodeURIComponent(session)}` });
   throw error;
 }
-say(session ? `Opened what you saved as ${session}.` : recover
-  ? `The files you saved as ${recover} are in the folder recovered-${recover}. Save to keep them here.` : "Not saved yet.");
+say(session ? `Opened what you saved as ${session}.` : dolly.recovered
+  ? `The files you saved as ${recover} are in the folder ${dolly.recovered}. Save to keep them here.` : "Not saved yet.");
 // What a save cost, which the times below follow from: until one is made, what the workspace's first takes.
 let last = Date.now(), cost = 2_500, busy = last;
 async function save(name, options) {

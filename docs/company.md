@@ -747,7 +747,10 @@ const read = async path => {
   return answer;
 };
 
-let opening;
+const offer = name => status.after(" ", Object.assign(document.createElement("a"), { href: `?recover=${encodeURIComponent(name)}`,
+  textContent: `Take the files of ${name} into a fresh start` }));
+
+let opening, failed;
 try {
   // The gateway says who this is; commits carry their name, and the page says it where people sign in.
   const { person, email, signed_in } = await (await read("./me")).json();
@@ -785,20 +788,27 @@ try {
     return answer;
   };
 
-  // The newest save opens again; ?new starts afresh. After an update of the site it does not open: ?recover starts
-  // afresh too, with the save's files in a folder.
-  const kept = "acme-workspace", query = new URLSearchParams(location.search);
-  const recover = query.get("recover") ?? undefined;
-  const { listStoredSessions } = await import("./dolly/host/snapshot/session-store.mjs");
-  const newest = (await listStoredSessions()).sort((left, right) => right.updatedAt - left.updatedAt)[0]?.name;
-  const session = recover || query.has("new") ? undefined : query.get("session") ?? newest ?? localStorage.getItem(kept) ?? undefined;
-  opening = session;
+  // The newest save opens again; ?new starts afresh. Only the version of Dolly that made a save opens it: after an
+  // update ?recover starts afresh with its files in a folder, and the page offers that until it has been saved.
+  // It remembers its saves' names, each with when its files were taken. The name 0.1.11's page opens stays as it is.
+  const query = new URLSearchParams(location.search), recover = query.get("recover") ?? undefined, started = Date.now();
+  const { listStoredSessions, loadOtherVersionsSession } = await import("./dolly/host/snapshot/session-store.mjs");
+  const newestFirst = saves => saves.sort((left, right) => right.updatedAt - left.updatedAt);
+  const names = newestFirst(await listStoredSessions()).map(({ name }) => name);
+  const taken = JSON.parse(localStorage.getItem("acme-workspace saves") ?? "{}"), first = localStorage.getItem("acme-workspace");
+  if (first) taken[first] ??= 0;
+  const others = await Promise.all(Object.keys(taken).filter(name => !names.includes(name)).map(loadOtherVersionsSession));
+  const earlier = newestFirst(others.filter(save => save?.updatedAt > taken[save.name]))[0]?.name;
+  const session = recover || query.has("new") ? undefined : query.get("session") ?? names[0] ?? earlier;
+  opening = session ?? recover;
+  failed = session ? `The work saved as ${session} did not open` : `The files you saved as ${recover} did not come`;
   const dolly = await boot(document.querySelector("#dolly"), { images, image, modules, files, session, recover });
   opening = undefined;
   // Without the recipe's snapshot@0 there is no Save.
   const save = document.querySelector("#save");
   save.hidden = !dolly.saveSession;
-  say(`${signed_in ? `${person}. ` : ""}${session ? `Opened what you saved as ${session}.` : recover ? `The files you saved as ${recover} are in /workspace/recovered-${recover}. Save to keep them here.` : save.hidden ? "Nothing here is kept: download your results." : "Not saved yet."}`);
+  say(`${signed_in ? `${person}. ` : ""}${session ? `Opened what you saved as ${session}.` : dolly.recovered ? `The files you saved as ${recover} are in ${dolly.recovered}. Save to keep them here.` : recover ? `${failed}.` : save.hidden ? "Nothing here is kept: download your results." : "Not saved yet."}`);
+  if (earlier && !dolly.recovered) offer(earlier);
   let last = Date.now(), busy = last, cost = 2_500, blocked = false, requests = 0;
   const keep = async options => {
     if (!options) say("Saving...");
@@ -810,7 +820,9 @@ try {
     blocked = !name;
     if (name) {
       cost = performance.now() - began;
-      localStorage.setItem(kept, name);
+      taken[name] ??= 0;
+      if (dolly.recovered) taken[recover] = started;
+      localStorage.setItem("acme-workspace saves", JSON.stringify(taken));
     }
     say(name ? `Saved at ${new Date(last).toLocaleTimeString()}, in this browser.` : `Not saved.${why}`);
   };
@@ -830,8 +842,8 @@ try {
   }, 500);
   addEventListener("beforeunload", event => event.preventDefault());
 } catch (error) {
-  say(opening ? `The work saved as ${opening} did not open: ${error.message} It is still kept. ` : `It did not start: ${error.message}`);
-  if (opening) status.append(Object.assign(document.createElement("a"), { href: `?recover=${encodeURIComponent(opening)}`, textContent: "Take its files into a fresh start" }));
+  say(opening ? `${failed}: ${error.message} It is still kept.` : `It did not start: ${error.message}`);
+  if (opening) offer(opening);
   throw error;
 }
 ```
@@ -867,6 +879,8 @@ LARGEST = 64 << 20
 # What goes on of a request and of an answer; the rest stays on its side.
 SENT = ("accept", "content-type", "content-encoding", "git-protocol", "anthropic-version", "anthropic-beta")
 ANSWERED = ("content-type", "content-encoding", "retry-after", "link")
+# The site's files that never change: an update gives new ones another name.
+NAMED = re.compile(r"[0-9a-f]{16}/|image/dist/packs/[0-9a-f]{64}\.snapshot\.gz$")
 config, keys, printed = {}, {}, {}
 FAILURES = (OSError, LookupError, ValueError, http.client.HTTPException, subprocess.SubprocessError)
 # The page may ask this address alone: a second wall behind Dolly's own.
@@ -1146,8 +1160,8 @@ class Gateway(SimpleHTTPRequestHandler):
     keeping = None
 
     def may_keep(self):
-        """How long a browser may keep a file of the site unasked: one named by its digest for good, any other not
-        at all, so that nobody mixes two versions after an update. Asked, "you have it" is said of the same date
+        """How long a browser may keep a file of the site unasked: one in a folder named by its digest for good, any
+        other not at all, so that an update is seen at once. (0.1.11's sites have such names for packs alone.) Asked, "you have it" is said of the same date
         alone: a site gone back to is older than what the browser has."""
         file = self.translate_path(self.path)
         file = os.path.join(file, "index.html") if os.path.isdir(file) else file
@@ -1155,7 +1169,7 @@ class Gateway(SimpleHTTPRequestHandler):
             return "no-store"
         if self.headers.get("If-Modified-Since") != self.date_time_string(os.path.getmtime(file)):
             del self.headers["If-Modified-Since"]
-        return "max-age=31536000, immutable" if re.search(r"/packs/[0-9a-f]{64}\.snapshot\.gz$", file) else "no-cache"
+        return "max-age=31536000, immutable" if NAMED.match(os.path.relpath(file, self.directory)) else "no-cache"
 
     def end_headers(self):
         if self.keeping:

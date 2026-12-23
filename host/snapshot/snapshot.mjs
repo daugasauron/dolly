@@ -66,18 +66,24 @@ function sessionCapture({ send, ask }) {
   };
 }
 
+const recoveryDirectory = name => `/workspace/recovered-${name}`;
+
 export function browser(page) {
   const { save, name, recovering, updatedAt } = page.configuration, capture = sessionCapture(page);
   const session = mountSessionSave(page, () => capture, name === undefined ? null : { name, recovering, updatedAt });
+  let recovered;
   return {
     configuration: save === undefined ? {} : { save, ...(recovering ? { recover: name } : {}) },
-    page: { get sessionName() { return session.name; }, get sessionUnsaved() { return session.unsaved; }, saveSession: session.save },
+    page: { get sessionName() { return session.name; }, get sessionUnsaved() { return session.unsaved; }, saveSession: session.save,
+      // The folder that holds the files of the save boot() was to recover, all of them; undefined while there is none.
+      get recovered() { return recovered; } },
     claimsKey: session.claimsKey,
     entryStarted: session.entryStarted,
     // An ended image leaves the session this tab saved or restored to open again.
     ended: () => session.name && page.site ? [{ text: `Open saved session ${session.name}`,
       href: sessionLoadUrl(session.name, page.site).href }] : [],
-    messages: { "snapshot-chunk": capture.chunk, "snapshot-changed": ({ changed }) => session.changed(changed) },
+    messages: { "snapshot-chunk": capture.chunk, "snapshot-changed": ({ changed }) => session.changed(changed),
+      "snapshot-recovered": () => { recovered = recoveryDirectory(name); session.recovered(recovered); } },
     dispose() { session.abort(); },
   };
 }
@@ -135,13 +141,14 @@ export function worker({ get, ask, send, configuration: { save, recover } }) {
     // /home and /workspace into a new directory of the image that runs.
     async imageRestored(context) {
       if (recover === undefined) return;
-      const destination = `/workspace/recovered-${recover}`, { kernel, memory, stage } = context;
+      const destination = recoveryDirectory(recover), { kernel, memory, stage } = context;
       stage(`recovering saved files into ${destination}...`);
       const failed = () => new Error("File recovery failed; the original saved session is unchanged");
       const names = new TextEncoder().encode(`${destination}\0/home\0/workspace\0`);
       new Uint8Array(memory.buffer, Number(kernel.dolly_session_transfer_address()), names.length).set(names);
       if (kernel.dolly_session_recover_begin(BigInt(names.length)) !== 0) throw failed();
       await stream(context, "recovering saved files", failed);
+      send({ type: "snapshot-recovered" });
     },
     service,
     messages: {

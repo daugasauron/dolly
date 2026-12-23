@@ -44,7 +44,7 @@ npm install @daugasauron/dolly-host-gpu @daugasauron/dolly-host-microphone @daug
 | `files` | `{ "/path": text or bytes }` written before the program starts |
 | `site` | A site serving Dolly's own pages (sessions, docs) |
 | `session` | A saved session to open ([sessions](sessions.md)) |
-| `recover` | In place of `session`, a saved session, of any version, whose files to take: a fresh start with `files`, and the save's `/home` and `/workspace` under `/workspace/recovered-NAME` |
+| `recover` | In place of `session`, a saved session, of any version, whose files to take: a fresh start with `files`, and the save's `/home` and `/workspace` under `/workspace/recovered-NAME`; the handle's `recovered` then names that folder |
 | `links` | `{ name: { href, text } }`: the links out of the page. A program names one (`href@0`); the page offers it in a note of its own, and the user's click there opens it in a new tab |
 | `memory` | `{ kernel, threads }`: the kernel's memory, and the address limit processes start with, which ceils a threaded program's shared memory; bytes, or `"4G"`, `"512M"` ([processes](process-model.md)) |
 
@@ -57,7 +57,13 @@ The page chooses the modules and the policy before anything of the image runs
 ([`page/browser.mjs`](../page/browser.mjs)). The guest's requests need
 `http@0`: a page whose `modules` leave it out makes none for the guest. `boot()` resolves to a handle:
 `hostModules`, `visibleTerminalText()`, `waitForInteractiveTerminal(pattern)`,
-`submit(command)`, and what modules add (`openConsole()` of `console@0`).
+`submit(command)`, and what modules add (`openConsole()` of `console@0`;
+`saveSession()`, `sessionName`, `sessionUnsaved` and `recovered` of `snapshot@0`).
+
+`recovered` is the folder that holds a `recover`ed save's files, set once the
+sandbox has taken every one of them; where one could not be taken, `boot()`
+rejects and the folder is not there. Say that the files came only when it is set.
+Files are what is kept: links, programs and settings outside those two folders are not.
 
 ## nena: a fixed set, unless you give it
 

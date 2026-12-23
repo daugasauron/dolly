@@ -79,6 +79,7 @@ export function mountSessionSave({ mount, keyboard, showStatus, site }, transpor
   // count, snapshot.mjs), and whether any change was reported since the last save
   // that was stored: a failed save leaves it set.
   let changed = false, unsaved = false;
+  let recoveredIn;
   // A tab of the site whose session was saved or restored asks, with the
   // browser's own prompt, before it is left with changes no save holds.
   if (site) addEventListener("beforeunload", event => { if (sessionName !== null && (changed || unsaved)) event.preventDefault(); });
@@ -218,6 +219,7 @@ export function mountSessionSave({ mount, keyboard, showStatus, site }, transpor
     get unsaved() { return changed || unsaved; },
     save,
     changed(value) { changed = value; unsaved ||= value; },
+    recovered(directory) { recoveredIn = directory; },
     // The dialog keeps its keys; Ctrl+Shift+S saves, the first time through the dialog.
     claimsKey(event) {
       if (dialog.open) return true;
@@ -236,10 +238,10 @@ export function mountSessionSave({ mount, keyboard, showStatus, site }, transpor
     entryStarted({ image, custom }) {
       base = { image, custom,
         identity: custom ? customSessionIdentity(custom) : sessionImageIdentity(DOLLY_IMAGES, image) };
-      if (restored?.recovering) {
+      if (recoveredIn) {
         dataset.sessionStatus = "recovered";
-        showStatus(`Recovered files in /workspace/recovered-${restored.name}. Ctrl+Shift+S saves this as a new session.`, true);
-      } else if (restored) {
+        showStatus(`Recovered files in ${recoveredIn}. Ctrl+Shift+S saves this as a new session.`, true);
+      } else if (restored && !restored.recovering) {
         sessionName = restored.name;
         knownSave = restored.updatedAt;
         dataset.session = restored.name;

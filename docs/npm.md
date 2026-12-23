@@ -34,6 +34,27 @@ site read `node_modules` and each other alone. A build that changes only
 | `.github/workflows/my-pi.yml` | The same build in CI |
 | `my-pi/` | The site |
 
+## The site
+
+The page's modules, Dolly and the image go into a folder named by the digest of all it holds, and the build
+writes that name into the pages: a browser that still has an earlier version's files never mixes them with
+this one's.
+
+| In `my-pi/` | |
+| --- | --- |
+| `index.html`, `page.css`, `theme.json`, `workspace/`, all else of `public/` | Where they were: `fetch("./theme.json")` and `<img src>` find them beside the page |
+| `0f3a.../main.mjs`, every `.mjs`, the scripts a page names | Only here. `import "./dolly/page/browser.mjs"` and `import "./helper.mjs"` stay as they are |
+| `0f3a.../dolly/`, `dolly-host-*/`, `image/` | Dolly, the host modules, the image |
+
+- A page names its script as `src="./main.mjs"`, in quotes; one written into the page itself imports
+  `"./dolly/page/browser.mjs"`. The build stops at another spelling, and says what to write.
+- A Worker, or a module file the page fetches, is beside the script:
+  `new Worker(new URL("./worker.mjs", import.meta.url), { type: "module" })`.
+- A tab left open while the site is replaced goes on, but what it has not loaded yet is gone:
+  `amy install` fails there until the page is loaded again.
+- Let browsers keep the folder's files for good (`Cache-Control: max-age=31536000, immutable`) and ask for
+  every other each time (`no-cache`), where your server lets you say so.
+
 ## Tools
 
 A tool is a package, built inside Dolly from upstream source. `add` installs

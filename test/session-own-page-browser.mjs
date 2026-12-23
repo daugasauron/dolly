@@ -57,10 +57,24 @@ await browserTest("session on a page of one's own", { image: "system", timeout: 
   assert.equal(await open({ site: "second", recover: name }), "ready");
   assert.equal(await submit(`cd /workspace/recovered-${name} && grep -qx kept home/dolly/notes/plan && grep -qx mine workspace/work`), 0);
   assert.equal(await submit("grep -qx second /workspace/instructions && test ! -e /workspace/work"), 0);
+  // The page is told of the files once all of them are there.
+  assert.equal(await tab.evaluate(() => dolly.recovered), `/workspace/recovered-${name}`);
   // The new version's own save of that name, and the older one still there.
   assert.equal(await tab.evaluate(name => dolly.saveSession(name), name), name);
   assert.equal(await open({ site: "third", session: name }), "ready");
   assert.equal(await submit(`grep -qx second /workspace/instructions && test -e /workspace/recovered-${name}/workspace/work`), 0);
   assert.ok((await tab.evaluate(() => indexedDB.databases())).some(({ name }) => name === "dolly-sessions-v0.0.1"));
+  assert.equal(await tab.evaluate(() => dolly.recovered), undefined);
+  // A save cut short, whose first files came: none counts.
+  await tab.evaluate(async name => {
+    const database = await new Promise((done, failed) => Object.assign(indexedDB.open("dolly-sessions-v0.0.1"), { onsuccess: event => done(event.target.result), onerror: failed }));
+    const saves = database.transaction("sessions", "readwrite").objectStore("sessions"), read = saves.get(name);
+    await new Promise((done, failed) => {
+      read.onsuccess = () => saves.put({ ...read.result, name: "cut", bytes: read.result.bytes.slice(0, read.result.bytes.size - 1000) });
+      Object.assign(saves.transaction, { oncomplete: done, onabort: failed });
+    });
+    database.close();
+  }, name);
+  assert.match(await open({ site: "third", recover: "cut" }), /^failed: /);
   assert.match(await open({ site: "third", recover: "nothing" }), /^failed: .*was not found/);
 });
