@@ -27,11 +27,12 @@ Windows programs. `amy install NAME` adds a package.
 ## In your own page
 
 ```sh
-npm install @daugasauron/dolly @daugasauron/dolly-image-default   # and its host modules
-npx dolly-build init my-pi git python nvim                        # or: an agent as a static site
+npm install @daugasauron/dolly-build
+npx dolly-build init my-pi git python nvim   # an agent with these tools
+npx dolly-build Dollyfile-my-pi my-pi        # as a static site
 ```
 
-→ [Dolly from npm](docs/npm.md)
+→ [Dolly from npm](docs/npm.md), [an image in your own page](docs/embedding.md)
 
 ## Build it
 
