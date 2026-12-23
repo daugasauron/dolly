@@ -35,6 +35,9 @@
   click brings the files; back to 0.1.11 and forward again works; an old tab goes on and saves, but installs nothing. Skipping the guide's
   step 3 gives "It did not start" at every visit; the guide gets that symptom. The npm packages' test, the four sites, saves and the host tests
   run; then agent 03 with a full packaging and corp-saves-browser.mjs.
+- da7b8cb74 is 0.1.12's commit unless agent 03 finds something: npm packages' test, the four sites, saves and a site replaced under a visitor
+  passed once in Chromium and once in Firefox (at 47ed154c7, prose after it), host tests 546 of 546. Doing step 3 late mends the upgrade (Chrome,
+  once). Left: a full packaging, corp-saves-browser.mjs, the release checks, the six stages.
 - For a later version: a list of every older save, `older-saves.md` in this folder on `swarm/company-upgrade`.
 - If a run shows work lost, or a workspace that does not start, 0.1.12 waits.
 - Done when the upgrade, the way back and the open tab have run in both browsers, and `docs/company.md` says what a company has to do.
