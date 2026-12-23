@@ -39,7 +39,17 @@ With the card's time asked for, one MAP_READ a frame adds a wait of 25 to 39 ms.
 
 A frame's records: about 25,200, namely 9,447 SET_BIND_GROUP, 8,991 SET_VERTEX_BUFFER, 3,153 DRAW_INDEXED, 3,017 SET_INDEX_BUFFER and 600 others, 1.7 MB in 26 packets. Only 24 of them set what is set already, so leaving out repeats wins nothing.
 
-**The price of a draw.** Eight records. In gpu@0's worker, decoding and running: 16 to 18 ms for 3,153 draws, 5 to 6 microseconds a draw. Godot's side and Chrome's GPU process come on top. The native price could not be told from the noise: 2,535 draws took 18.5 ms of the main thread, 313 draws of the same plants 16.7.
+**In turns within one run** (seven seconds each in Dolly, six natively, so that the load falls on all alike; ms a frame)
+
+| | native | Dolly, Chrome |
+| --- | --- | --- |
+| as it is, 2,536 draws | 22.8 to 25.8 | 39.4, 40.2 |
+| card's time asked for | 21.2 to 26.7 | 68.3, 79.9 |
+| without plants, 116 draws | 7.8 to 10.1 | 16.9 to 18.7 |
+
+Natively the frame is about as long as the card needs, and asking for the card's time costs nothing one can see. In Dolly it costs 29 to 40 ms.
+
+**The price of a draw.** Plants against no plants, divided by the 2,420 draws between them: about 9 microseconds in Dolly and 6 natively. Both are upper bounds, since the plants also bring triangles; natively most of it may be the card's. Of Dolly's 9, gpu@0's worker takes 5 to 6 to decode and run the eight records of a draw. For Godot's main thread alone the native price could not be told from the noise: 2,535 draws took 18.5 ms of it, 313 draws of the same plants 16.7.
 
 **Packets by count.** 26 packets because a packet holds 1,024 records; by bytes (1 MiB) two would do. Each packet is a full round trip, since the program sends one and waits until it has run. The most that lifting the count can win here is most of the 5 to 10 ms above, less the copying.
 
@@ -60,7 +70,7 @@ A frame's records: about 25,200, namely 9,447 SET_BIND_GROUP, 8,991 SET_VERTEX_B
 
 **Belongs with** 20261224-020029-gpu-submissions, which measured the same path with a synthetic page. Its branch `swarm/fast-gpu-transfer` (6f7500259, page side only) reads records without an object for each and keeps the packet's buffer: it aims at the 6 to 7 ms of decoding here, and has not been tried with this scene. One change to `worker.mjs` should settle both.
 
-**A refusal after the answer** (for way 1; read in the code and built into the trial, not yet provoked in a run)
+**A refusal after the answer** (for way 1)
 - What is checked before the answer, as today: the framing, each record's layout and its values. A refusal there is the batch's own answer.
 - What is only found while running: a handle that names nothing, a span outside its buffer, a command outside its pass, an unsubmitted encoder. The program has had a 0 for that batch by then.
 - No later packet can build on it. The worker runs a scope's requests one after another and answers a batch when its turn comes, so the one before has run by then. The next request is not run at all and gets the earlier refusal as its answer. The program learns of it exactly one request late, and what is lost is the rest of the refused batch and the whole of the next.
@@ -69,6 +79,21 @@ A frame's records: about 25,200, namely 9,447 SET_BIND_GROUP, 8,991 SET_VERTEX_B
 - Not a new kind of lateness: WebGPU's own validation errors already come after the answer and fail the scope's next WAIT (`worker.mjs`, `validated`). There, later batches do run in between.
 - The program's memory: free at once, as today. A packet carries its data within it (`client.c`, `dolly_gpu_write`), and the worker copies the packet before the kernel's call comes back (`worker.mjs`, `answer`), before anything is answered.
 - With `swarm/fast-gpu-transfer` (6f7500259) that no longer holds by itself: it keeps one buffer for each scope and copies every packet into it, so with an early answer the next packet overwrites records still waiting to run. The two can only be joined if each packet has a buffer of its own until it has run, as in the trial.
+
+Provoked in Chrome (`scratch-06/real/refuse.c`, `EARLY=1 bash scratch-06/real/refuse.sh`; today's worker and swarm/fast-gpu-transfer's gave the same answers in every case):
+
+| | answered after it ran | answered early |
+| --- | --- | --- |
+| write 1, a wrong handle, write 2 | EBADF | 0 |
+| the next batch: write 3 | 0; the buffer holds 3 | EBADF, not run; the buffer holds 1 |
+| the one after it | 0 | 0 |
+| a copy only the browser refuses | 0, then EINVAL from WAIT; batches between them run | the same |
+| a wrong last batch, then WAIT | EBADF from the batch, 0 from WAIT | 0 from the batch, EBADF from WAIT |
+| a wrong last batch, then CLOSE | EBADF from the batch | 0 and 0: the program never learns of it |
+| a wrong last batch, then the program ends | EBADF from the batch | 0: only the page's console says it |
+| 20 writes of 800 kB, the program's array and packet overwritten after each answer | all words right | all words right |
+
+After each a new program ran as it should. CLOSE could carry the refusal, which would leave only the program that ends without one. A program that doesn't look at its answers loses a whole batch where today it loses part of one.
 
 **This is the owner's decision.** An answer of 0 would mean "accepted" where today it means "done". That is a change of the contract, not of the page alone, and programs that take a batch's answer as proof that it ran have to be looked for first.
 
