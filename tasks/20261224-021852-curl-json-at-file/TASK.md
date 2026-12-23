@@ -5,7 +5,17 @@
 - TAGS: audit,commands,network,bug,compatibility
 
 ## State
-Found by reading, 24 December 2026, at main e65e5edec; not run. The round branch does not touch it.
+Proven by running, 24 December 2026, at main e65e5edec: `curl.c` unchanged, compiled for this PC with its libcurl, against a
+listener on 127.0.0.1 (`work/swarm/audit/scratch-A3/native/proof.sh`). Not run in Dolly. The round branch does not touch it.
+This PC's own curl is older than `--json`, so what curl does is from its manual.
+
+| Sent, with `body.json` holding `{"a":1}` | The listener got |
+|---|---|
+| `--json @body.json` | `@body.json` |
+| `--json @-`, `{"b":2}` on standard input | `@-` |
+| `--json '{"a":' --json '1}'` | `{"a":&1}`, and `Content-Type` twice |
+| `-H 'Content-Type: application/vnd.api+json' --json '{}'` | `Content-Type` twice, both values |
+| `-d @body.json` | `{"a":1}`, right |
 
 ## The finding
 `programs/commands/curl.c:248-261` takes `--json VALUE` and appends the value as it is. The branch above it, for

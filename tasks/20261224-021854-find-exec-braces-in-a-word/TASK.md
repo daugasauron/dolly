@@ -5,11 +5,21 @@
 - TAGS: audit,core,commands,bug,compatibility
 
 ## State
-Found by reading, 24 December 2026, at main e65e5edec; not run. The round branch does not touch it.
+Proven by running, 24 December 2026, at main e65e5edec: `find.c` unchanged, compiled for this PC, beside GNU's find, in a
+closed sandbox (`work/swarm/audit/scratch-A3/native/proof.sh`). Not run in Dolly. The round branch does not touch it.
+
+| In a folder of `1.txt`, `2.txt`, `3.txt` | Dolly's | GNU's |
+|---|---|---|
+| `find . -name '*.txt' -exec mv {} {}.bak \;` | one file, `{}.bak`, holding the third; status 0 | three `.bak` files |
+| `find . -type f -print -exec cat {} \; \| cat` | contents first, names last | each name, then its contents |
+| `-exec sh -c 'echo x {}' \;`, `-exec echo hello \;` | refused, 2 | run |
+
+**The `toybox` package of `swarm/tool-toybox`, which is to replace this `find`, loses the files in the same way** (run as agent 10
+built it: one `{}.bak` left, status 0), and hands `sh -c` a literal `{}`. Its order of output is right. Merging it does not mend this.
 
 ## The finding
 `immediate_execution` in `programs/commands/find.c` replaces an argument only when it is exactly `{}`.
-Everything else is passed on as it stands. GNU, BSD, busybox and toybox replace `{}` inside a word too; POSIX
+Everything else is passed on as it stands. GNU and busybox replace `{}` inside a word too (both run here); POSIX
 leaves that to the implementation, so a refusal would be allowed, but Dolly's neither replaces nor refuses.
 
 - `find . -name '*.txt' -exec mv {} {}.bak \;`: the first `{}` is there, so the parser accepts the command.
@@ -32,6 +42,8 @@ Recommended: replace every `{}` in every argument for `;`, ask for one only with
 after `{}`, and `fflush(stdout)` before a program starts. The flush belongs in `start_program`, so `xargs -t`,
 `time` and the next command have it as well. About 25 lines in `find.c` and one in `run-program.h`. Both files are built
 by `Dollyfile-system-tools`, so nearly every image; it waits for the next core round.
+
+If `toybox` takes over `find`, the same few lines go into its patch, and this file's `find.c` leaves.
 
 Other: refuse a word that holds `{}` with something else around it. It loses no file and still breaks scripts.
 

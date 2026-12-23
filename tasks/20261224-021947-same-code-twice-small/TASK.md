@@ -33,6 +33,13 @@ its own; each goes along when its file is opened.
 - `fetch-iosevka.sh` runs the font subsetter twice each time it is called, with nothing changed, though its results are named by
   their pins and could be kept; `build.sh` and `prepare-image-sources.sh` both call it.
 
+- Which modules a page or a package needs is asked by two readers of import lines: `moduleGraph` in `generate-routes.mjs:37` (static ones
+  only, for preloading) and `closure` in `package-npm.mjs:58` (dynamic imports and Workers too), whose patterns `test/host-modules.test.mjs:111` repeats.
+- `dolly-abi.mjs emit-emscripten-exports` writes a JSON file with an underscore before each name, which Emscripten wanted; `build.sh:141` then
+  takes the underscores off for wasm-ld. Emscripten is gone from the kernel since 18 December: the command can write the list itself.
+- `published-version.mjs mirror` copies a whole published version from the site, 18 GB today. Only its test calls it, no document names it, and the
+  same file says that such a download crashed the PC twice. It can go, with its half of `test/cloudflare-pages.test.mjs`.
+
 **Looked at and left**: the engine's list of kept paths is searched from the start for each new path. The largest image keeps 53,688, and a
 small C program with 40,000 paths of that kind took 5.4 s natively, but only four images keep more than 23,000. It is no cause of long
 builds. The many readers of `dist/` and the four small HTTP servers (`serve.mjs`, `serve-checkout.mjs`, `accept-release.mjs`,
