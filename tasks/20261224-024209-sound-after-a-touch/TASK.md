@@ -13,7 +13,7 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 
 **What was to be done, and what stopped it.** Things that sound when touched: a tube in a hall (`swarm/hall`), a porcelain bowl (`swarm/kintsugi`), a window played as a drum (`swarm/drumhead`). The hand notices lateness here before anywhere else. A program that keeps little sound waiting answers sooner, but under `audio@0` it then has holes: it learns how much is left only when the browser's clock moves, which is every 512 frames.
 
-This page first blamed the 10 ms in `provider.mjs`, line 87. The second measurement below shows that they are not what matters.
+This page first blamed the 10 ms in `provider.mjs`, line 87. The second measurement below seemed to show that they are not what matters. **Open again, 24 December 03:24:** between 512 and 1024 frames they do seem to matter. Chrome, one run each, load 60, holes with 10 ms and with 3 ms: 640 frames kept 310 and 18; 768 frames 308 and 26; 1024 frames 23 and 6. With 3 ms, 640 frames would hold about as well as 1024 today, some 10 ms sooner. Repeats are queued.
 
 **Measured** (Chrome, 24 December, one run each)
 
@@ -58,6 +58,6 @@ Again: `work/swarm/scratch-08/need/steady.sh` and `click.sh`.
 **Ways to do it**
 1. STATUS counts on from the last step by `performance.now()`, so the queue is seen to shrink evenly. The page's side only: no contract, no image rebuilt. Not tried; it has to be shown that the estimate never runs ahead of the speakers.
 2. An AudioWorklet that reads the program's samples from shared memory: no steps, no packets to time. This is what the bare page shows. It needs a page isolated across origins and a ring in `audio@0`, a change of the contract.
-3. The 10 ms alone: by these runs lowering them neither costs nor gains anything that shows at a queue that holds. Not worth doing by itself.
+3. The 10 ms alone: open, see the top. If the repeats agree, one constant on the page side wins about 10 ms.
 
 **How to know it's done.** `steady.sh` at 256 frames counts no more holes than at 1024 today, and `click.sh` at 256 gives a press to the browser's output of at most 10 ms.
