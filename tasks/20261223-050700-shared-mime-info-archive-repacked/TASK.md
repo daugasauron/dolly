@@ -15,6 +15,8 @@ to the byte (473a3aad…), fetched once on 2026-12-23 at 05:07. The fetch refuse
 - Every pinned address answered a request for its headers on 23 December, 05:57 (326 of 327 on 60 hosts; the last is ReactOS's
   base address, no file). That shows the files are there, not that their bytes match. v0.1.11 itself still names zsh 5.9.2 where
   zsh.org no longer keeps it; main has the new address (36d31198e).
+- Remedy on `swarm/source-mime` (eacdfb254): Beyond Linux From Scratch's store at ftp.osuosl.org has the pinned bytes; only the address
+  changes, so no recipe and no image. A checkout with an empty `.cache` fetched it there and the pin held.
 
 Done when a checkout with an empty `.cache` fetches the file and its pin holds: an address whose bytes do not change (a file the
 project attached to its release, or a distribution's source mirror), or our own copy beside the release.
