@@ -1,4 +1,4 @@
-# A touch takes 16 to 21 ms to the browser's output, and 10 of them are one constant
+# A program must keep about 21 ms of sound waiting, because it sees its queue only in steps of 10.7 ms
 
 - STATUS: OPEN
 - PRIORITY: 170
@@ -11,37 +11,52 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 
 ## The finding
 
-**What was to be done, and what stopped it.** Things that sound when touched: a tube in a hall (`swarm/hall`), a porcelain bowl (`swarm/kintsugi`), a window played as a drum (`swarm/drumhead`). The hand notices lateness here before anywhere else. However short a program keeps its queue, `audio@0` lets a packet that finds the queue dry begin 10 ms from now, and since each packet begins where the last one ended, those 10 ms stay for as long as the sound runs.
+**What was to be done, and what stopped it.** Things that sound when touched: a tube in a hall (`swarm/hall`), a porcelain bowl (`swarm/kintsugi`), a window played as a drum (`swarm/drumhead`). The hand notices lateness here before anywhere else. A program that keeps little sound waiting answers sooner, but under `audio@0` it then has holes: it learns how much is left only when the browser's clock moves, which is every 512 frames.
 
-**Measured** (Chrome, load 46, 24 December; medians of 12 presses; one run). A press on the page, a program that answers it with a click in packets of 128 frames, by how many frames it keeps waiting:
+This page first blamed the 10 ms in `provider.mjs`, line 87. The second measurement below shows that they are not what matters.
 
-| queue asked for | press to the program | program to its write | frames it found waiting | then waited | press to the browser's output |
-| --- | --- | --- | --- | --- | --- |
-| 128 (2.7 ms) | 0.2 ms | 8.0 ms | 96 (2.0 ms) | 10.0 ms | 19.6 ms |
-| 512 (10.7 ms) | 0.7 ms | 4.0 ms | 352 (7.3 ms) | 10.0 ms | 15.8 ms |
-| 1024 (21.3 ms) | 0.2 ms | 8.0 ms | 608 (12.7 ms) | 12.7 ms | 21.2 ms |
-| 2048 (42.7 ms) | 1.0 ms | 6.0 ms | 1632 (34.0 ms) | 34.0 ms | 41.5 ms |
+**Measured** (Chrome, 24 December, one run each)
 
-- A bare page beside it, an AudioWorklet that watches a shared flag: **-5.1 ms** on the same clock. Below nothing, because `currentTime` moves in steps of about 10.7 ms (the browser's base latency) and the sample joins a step already stamped. So it is an offset, not a speed: what counts is the distance, 21 to 26 ms.
-- With 2 and 7 ms of sound waiting the click still waited exactly 10.0: that is the constant. Below 512 frames a shorter queue gains nothing.
-- The browser's own output comes after all this and is not Dolly's: it reported 24 to 64 ms in the same run, 40 for the bare page.
-- One STATUS costs 0.22 to 0.38 ms.
-- Firefox is queued. A native program was not measured. No real phone was.
+*Holes.* A program plays a constant level for 6.5 s and refills in packets of 128 frames whenever fewer than so many wait; an AudioWorklet between it and the speakers counts what isn't that level. The page was given a provider with other values for the 10 ms. Load 50 to 60. Holes, and what they add up to:
 
-Again: `work/swarm/scratch-08/need/click.sh chromium`.
+| queue kept | 10 ms (today) | 5 ms | 3 ms | 0 ms |
+| --- | --- | --- | --- | --- |
+| 128 | 609, 4893 ms | 610, 4883 ms | 608, 4888 ms | 605, 4883 ms |
+| 256 | 607, 4067 ms | 601, 3315 ms | 606, 3285 ms | 606, 3277 ms |
+| 512 | 305, 2472 ms | 308, 877 ms | 303, 856 ms | 8, 45 ms |
+| 1024 | 7, 37 ms | 4, 64 ms | 6, 43 ms | 11, 109 ms |
 
-**Where** (edf841846)
-- `host/audio/provider.mjs`, line 87: `start = Math.max(stream.end, now + 0.01)`.
-- The same file, STATUS: what has been played is counted from `currentTime`, so a program sees its queue shrink in steps of about 10.7 ms. That fits the 4 to 8 ms before the write; it was not taken apart further.
+- About 608 holes in 6.5 s are 94 a second, one every 10.7 ms: one for each step of the clock, whatever the constant.
+- Only 1024 frames nearly hold, and there the four values differ no more than single runs do. Then a packet waits 13 to 18 ms.
+- Overlaps, which the constant seems meant to prevent: one, of 2.3 ms, in all sixteen.
 
-**What the 10 ms protect against.** The commit that brought them (faf8f364c) gives no reason, and `docs/audio.md` doesn't mention them. From reading the code: a source started in the past begins at once, while `stream.end` is still counted from the time asked for, so it would overlap the next packet; and `currentTime` is up to one step old when the page reads it. So the constant covers about one step, and the lateness of the packet after it.
+*A press to a click.* Medians of 12 presses, load 46:
 
-**What 5 ms would cost: not known yet.** `need/steady.sh` plays a constant level with floors of 10, 5, 3 and 0 ms and queues of 128 to 1024 frames, and counts holes and overlaps at the speakers' side. It is queued; its table belongs here, and nothing should be changed before it.
+| queue kept | program to its write | then waited | press to the browser's output |
+| --- | --- | --- | --- |
+| 128 (full of holes) | 8.0 ms | 10.0 ms | 19.6 ms |
+| 512 (holes) | 4.0 ms | 10.0 ms | 15.8 ms |
+| **1024 (nearly holds)** | **8.0 ms** | **12.7 ms** | **21.2 ms** |
+| 2048 | 6.0 ms | 34.0 ms | 41.5 ms |
+
+- A bare page's AudioWorklet that watches a shared flag: -5.1 ms on the same clock. Below nothing, because the sample joins a step the clock has already counted: an offset, not a speed. The distance to it is 26 ms at 1024.
+- The press reaches the program in 0.2 to 1.0 ms. One STATUS costs 0.22 to 0.38 ms.
+- The browser's own output comes after all this and is not Dolly's: it reported 24 to 64 ms.
+- Firefox is queued for both. No native program and no real phone was measured.
+
+Again: `work/swarm/scratch-08/need/steady.sh` and `click.sh`.
+
+**Where** (`host/audio/provider.mjs` at edf841846)
+- STATUS counts what has been played from `context.currentTime`, which moved in steps of 512 frames here (`baseLatency` 10.7 ms).
+- Line 87, `start = Math.max(stream.end, now + 0.01)`: used when the queue is dry. The commit that brought it (faf8f364c) gives no reason and `docs/audio.md` doesn't mention it.
 
 **What it would unlock.** Instruments, drums, games and toys whose sound seems to come from the finger.
 
-**Ways to do it**
-1. A smaller floor, or one taken from `context.baseLatency`. One line on the page's side: no contract, no image rebuilt. It gains at most the 10 ms and may crackle under load.
-2. An AudioWorklet that reads the program's samples from shared memory. This removes the floor, the packets' timing and the coarse count at once, and is what the bare page shows. It needs a page isolated across origins and a ring in `audio@0`: a change of the contract.
+**The way round today.** Keep 1024 frames or more waiting, or don't ask at all: a program with a clock of its own can write a packet every 2.7 ms and look at STATUS only to correct its drift. Not tried yet.
 
-**How to know it's done.** `click.sh` with a queue of 128 gives a press to the browser's output of at most 10 ms, and `steady.sh` counts no more holes or overlaps than with today's floor at the same load.
+**Ways to do it**
+1. STATUS counts on from the last step by `performance.now()`, so the queue is seen to shrink evenly. The page's side only: no contract, no image rebuilt. Not tried; it has to be shown that the estimate never runs ahead of the speakers.
+2. An AudioWorklet that reads the program's samples from shared memory: no steps, no packets to time. This is what the bare page shows. It needs a page isolated across origins and a ring in `audio@0`, a change of the contract.
+3. The 10 ms alone: by these runs lowering them neither costs nor gains anything that shows at a queue that holds. Not worth doing by itself.
+
+**How to know it's done.** `steady.sh` at 256 frames counts no more holes than at 1024 today, and `click.sh` at 256 gives a press to the browser's output of at most 10 ms.
