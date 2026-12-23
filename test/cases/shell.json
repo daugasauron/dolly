@@ -267,6 +267,11 @@
       "why": "tail names a file before its lines; head -c takes bytes.",
       "script": "seq 3 > three && seq 4 > four && test \"$(tail -n 1 three four | tr '\\n' ' ')\" = \"==> three <== 3  ==> four <== 4 \" && test \"$(printf abcdef | head -c 3)\" = \"abc\" && test \"$(printf abcdef | head -c4 | wc -c | tr -d ' ')\" = \"4\"",
       "status": 0
+    },
+    {
+      "why": "sed's s takes the flag i, and tab and return in its replacement; a one-line a, i or c starts its text at the first character.",
+      "script": "test \"$(echo Foo foo | sed 's/foo/x/gI')\" = \"x x\" && test \"$(echo a,b | sed 's/,/\\t/' | od -A n -t x1 | tr -d ' ')\" = \"6109620a\" && test \"$(echo a | sed '1a b' | tr '\\n' ' ')\" = \"a b \" && test \"$(echo a | sed '1i b' | tr '\\n' ' ')\" = \"b a \" && test \"$(echo a | sed 's/a/b/k' 2> /dev/null || echo refused)\" = \"refused\"",
+      "status": 0
     }
   ]
 }

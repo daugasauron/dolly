@@ -1,0 +1,63 @@
+--- a/sed.c
++++ b/sed.c
+@@ -731,6 +731,7 @@
+ 	c->u.acir.print = check_puts;
+ 	c->u.acir.str = (String){ NULL, 0 };
+ 
++	s = chomp(s); /* a text on the command's own line starts at its first character */
+ 	gflags.aci_cont = !!*s; /* no continue flag if empty string */
+ 
+ 	/* neither empty string nor POSIX compliant */
+@@ -821,7 +822,8 @@
+ 	Rune delim, r;
+ 	Cmd buf;
+ 	char *p;
+-	int esc, lastre;
++	int esc, lastre, icase = 0;
++	static char *find; /* the pattern, for a flag that compiles it again */
+ 
+ 	/* s/Find/Replace/Flags */
+ 
+@@ -856,6 +858,8 @@
+ 			c->u.s.re = emalloc(sizeof(*c->u.s.re));
+ 			/* FIXME: different eregcomp that calls fatal */
+ 			eregcomp(c->u.s.re, s, gflags.E ? REG_EXTENDED : 0);
++			free(find);
++			find = estrdup(s);
+ 		}
+ 		s = p + runelen(delim);
+ 	}
+@@ -906,15 +910,24 @@
+ 			switch (*s) {
+ 			case 'g': c->u.s.occurrence = 0; break;
+ 			case 'p': c->u.s.p = 1;          break;
++			case 'i':
++			case 'I': icase = 1;             break;
+ 			case 'w':
+ 				/* must be last flag, take everything up to newline/semicolon
+ 				 * s == p after this */
+ 				s = get_w_arg(&buf, chomp(s+1));
+ 				c->u.s.file = buf.u.file;
+ 				break;
++			default:
++				if (!isspace((unsigned char)*s))
++					leprintf("unknown flag of s");
+ 			}
+ 		}
+ 	}
++	if (icase && c->u.s.re) {
++		regfree(c->u.s.re);
++		eregcomp(c->u.s.re, find, (gflags.E ? REG_EXTENDED : 0) | REG_ICASE);
++	}
+ 	return p;
+ }
+ 
+@@ -1480,7 +1493,7 @@
+ 						rm = &pmatch[*p - '0'];
+ 						strnacat(&genbuf, s + rm->rm_so, rm->rm_eo - rm->rm_so);
+ 					} else { /* character after backslash taken literally (well one byte, but it works) */
+-						strnacat(&genbuf, p, 1);
++						strnacat(&genbuf, *p == 't' ? "\t" : *p == 'r' ? "\r" : p, 1);
+ 					}
+ 					break;
+ 				}
