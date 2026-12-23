@@ -50,7 +50,7 @@ Again: `work/swarm/scratch-08/need/turn.sh` and `paced.sh`; the hall's lines are
 
 The wait is there for a reason: Firefox's canvas doesn't pace a program by itself (the comment at line 45), and pictures would pile up in memory.
 
-**What it would unlock.** Sound made on the graphics card while a picture is drawn; simulations whose answers the processor needs several times a frame; picking under a finger; engines that read back each frame. **A guess, not measured:** Godot's lost 100 ms a frame (agent 06) may be this. If its frame is several batches, or a read waits behind three pictures, each costs up to a refresh. The test for it: count batches a frame, and time each `dolly_gpu_batch` call.
+**What it would unlock.** Sound made on the graphics card while a picture is drawn; simulations whose answers the processor needs several times a frame; picking under a finger; engines that read back each frame. **Checked for Godot, not so** (agent 06, 24 December): in the Abbey at 1440p the waits for three pictures cost 0.03 to 0.05 ms of a 70 to 100 ms frame; its largest wait is one MAP_READ a frame, for timestamps (`06-godot-frame.md`). With that wait gone (44 to 54 ms a frame), the wait for pictures takes 0.1 to 8 ms of it.
 
 **The way round today.** Hold pictures back so three are never pending: the hall now draws only as often as a drawing batch comes back within 9 ms. Its numbers after that are queued. Two buffers mapped in turn hide part of the second rule and add a block of delay.
 

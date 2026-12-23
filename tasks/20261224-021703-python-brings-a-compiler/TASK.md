@@ -23,7 +23,7 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 | pandas | 244 MB | 122 MB |
 | scipy | 272 MB | 122 MB |
 
-The start every sandbox has (cher, Pi, shell) is 198 MB. Reports with pandas come to 442 MB, without the compiler 320 MB. pandas itself is 43 MB, NumPy 23, Python 52.
+The start every sandbox has (cher, Pi, shell) is 198 MB. Reports with pandas come to 442 MB, without the compiler 320 MB. pandas itself is 43 MB, NumPy 23, Python 52. In a running session `amy remove cc` gives back 121 MB, and `import pandas` and a DataFrame's sum still work (Chrome, `node demos/compose/test/cost-browser.mjs` on `swarm/compose`).
 
 **Where.** `demos/python/Dollyfile-python` line 381, `INSTALL /Dollyfile-cc`, with the reason in lines 379 and 380. A recipe has only one kind of INSTALL: everything it names comes along always.
 
