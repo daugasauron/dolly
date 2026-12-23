@@ -1,7 +1,7 @@
 // What the landing's tests share: cher's frame read as the display painted it, a shell of the test's
 // own in the session, and home's tiles.
 import { statSync } from "node:fs";
-import { delay } from "../../browser.mjs";
+import { delay, pageState } from "../../browser.mjs";
 
 const projectDir = new URL("../../..", import.meta.url).pathname;
 
@@ -131,6 +131,7 @@ export async function arrive(page, started, server, fetchedBefore = 0) {
     await page.keyboard.type("nena enable console\n", { delay: 10 });
     const enabled = await page.waitForFunction(() => typeof __dolly.openConsole === "function", undefined, { timeout: 10_000 }).then(() => true, () => false);
     if (enabled) break;
+    console.error(await pageState(page, `the console not enabled, try ${tries + 1}`));
     if (tries === 2) throw new Error("the console was never enabled");
   }
   // The page has the module's side a moment before the Worker has its own: a console asked for
