@@ -320,6 +320,25 @@ int dolly_process_descends_from(int pid, int ancestor_pid) {
   return 0;
 }
 
+/* How many parents up ANCESTOR_PID is, within PID's session; zero for none.
+ * What passes down a tree of processes (a parent's fatal signal, Ctrl-C, a
+ * deadline) stops at one that leads a session of its own. */
+static size_t descent_depth(int pid, int ancestor_pid) {
+  const dolly_kernel_process *process = find_process(pid);
+  for (size_t depth = 0; process != NULL && depth < DOLLY_KERNEL_PROCESS_LIMIT &&
+       (process->spawn_flags & DOLLY_PROCESS_SPAWN_SESSION) == 0; ++depth) {
+    if (process->parent_pid == 0) return 0;
+    if (process->parent_pid == ancestor_pid) return depth + 1;
+    process = find_process(process->parent_pid);
+  }
+  return 0;
+}
+
+/* Whether PID may use the boot terminal as its foreground's. */
+static int in_foreground(int pid) {
+  return foreground_pid == 0 || pid == foreground_pid || descent_depth(pid, foreground_pid) != 0;
+}
+
 static void refresh_foreground(void) {
   dolly_kernel_process *owner = find_process(foreground_pid);
   while (owner != NULL &&
@@ -566,7 +585,7 @@ static void mark_process_exited(dolly_kernel_process *process, int status,
       dolly_kernel_process *descendant = &process_table[index];
       if ((descendant->state == DOLLY_KERNEL_PROCESS_PENDING ||
            descendant->state == DOLLY_KERNEL_PROCESS_RUNNING) && descendant->pid != pid &&
-          descendant->last_signal != signal_number && dolly_process_descends_from(descendant->pid, pid))
+          descendant->last_signal != signal_number && descent_depth(descendant->pid, pid) != 0)
         dolly_process_signal(descendant->pid, signal_number);
     }
   }
@@ -973,9 +992,12 @@ static int spawn_packet(int parent_pid, size_t size) {
       request.mapping_count > DOLLY_KERNEL_DESCRIPTOR_LIMIT ||
       (request.flags & ~(DOLLY_PROCESS_SPAWN_INHERIT_ENVIRONMENT |
                         DOLLY_PROCESS_SPAWN_FOREGROUND |
-                        DOLLY_PROCESS_SPAWN_INTERACTIVE)) != 0 ||
+                        DOLLY_PROCESS_SPAWN_INTERACTIVE |
+                        DOLLY_PROCESS_SPAWN_SESSION)) != 0 ||
       ((request.flags & DOLLY_PROCESS_SPAWN_INTERACTIVE) != 0 &&
        (request.flags & DOLLY_PROCESS_SPAWN_FOREGROUND) == 0) ||
+      ((request.flags & DOLLY_PROCESS_SPAWN_SESSION) != 0 &&
+       (request.flags & DOLLY_PROCESS_SPAWN_FOREGROUND) != 0) ||
       request.argument_bytes > SIZE_MAX || request.environment_bytes > SIZE_MAX ||
       !valid_spawn_deadline(request.deadline_nanoseconds) ||
       request.signals.pending_signals != 0 || request.signals.reserved != 0 ||
@@ -996,8 +1018,7 @@ static int spawn_packet(int parent_pid, size_t size) {
   const unsigned char *cursor = process_mailbox + sizeof(request);
   if (memchr(cursor, 0, path_size) != NULL || cursor[0] != '/') return -EINVAL;
   if ((request.flags & DOLLY_PROCESS_SPAWN_FOREGROUND) != 0 &&
-      foreground_pid != 0 &&
-      !dolly_process_descends_from(parent_pid, foreground_pid)) return -EBUSY;
+      !in_foreground(parent_pid)) return -EBUSY;
 
   dolly_kernel_process *process = allocate_process();
   if (process == NULL) return -EAGAIN;
@@ -1915,8 +1936,7 @@ static int64_t terminal_foreground(const dolly_kernel_process *process,
   dolly_process_terminal_response response = {0};
   const int64_t result = stream->kind->terminal(stream, &request, &response);
   if (result < 0 || response.value != 1) return result < 0 ? result : -ENOTTY;
-  return stream != dolly_kernel_boot_terminal() || foreground_pid == 0 ||
-      dolly_process_descends_from(process->pid, foreground_pid) ? process->pid : foreground_pid;
+  return stream != dolly_kernel_boot_terminal() || in_foreground(process->pid) ? process->pid : foreground_pid;
 }
 
 static int64_t terminal_packet(dolly_kernel_process *process,
@@ -3256,17 +3276,6 @@ static void deliver_raised(void) {
 
 static int live(const dolly_kernel_process *process) {
   return process->state == DOLLY_KERNEL_PROCESS_PENDING || process->state == DOLLY_KERNEL_PROCESS_RUNNING;
-}
-
-/* How many parents up PID's ancestor is; zero for none. */
-static size_t descent_depth(int pid, int ancestor_pid) {
-  const dolly_kernel_process *process = find_process(pid);
-  for (size_t depth = 0; process != NULL && depth < DOLLY_KERNEL_PROCESS_LIMIT; ++depth) {
-    if (process->parent_pid == ancestor_pid) return depth + 1;
-    if (process->parent_pid == 0) return 0;
-    process = find_process(process->parent_pid);
-  }
-  return 0;
 }
 
 /* Ctrl-C: like a job-control shell, an interactive owner's running commands

@@ -194,6 +194,9 @@ enum dolly_process_spawn_flags {
   DOLLY_PROCESS_SPAWN_FOREGROUND = 1u << 1,
   /* While the owner has active descendants, Ctrl-C sends SIGINT to them only. */
   DOLLY_PROCESS_SPAWN_INTERACTIVE = 1u << 2,
+  /* The child leads a session of its own (setsid): its parent's fatal signal and deadline and
+   * the boot terminal's Ctrl-C do not reach it or its descendants. Not with FOREGROUND. */
+  DOLLY_PROCESS_SPAWN_SESSION = 1u << 3,
 };
 
 enum dolly_process_descriptor_inheritance {

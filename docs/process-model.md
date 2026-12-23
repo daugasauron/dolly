@@ -65,7 +65,13 @@ guest can exhaust its own tab as any page can, which the browser bounds.
   parent's again afterwards; its exit is a child that has ended
   (`SPAWN_EXITED`). In the child `getpid` is the parent's, and `abort` or a
   crash ends the parent; with threads, or inside a child, `vfork` fails.
-- Each process is its own group and session. No job control.
+- Each process is its own group. No job control.
+- A child spawned to lead a session (`POSIX_SPAWN_SETSID`, `setsid` in a
+  `vfork` child, Janis's `detached`) is out of reach of what passes down a tree:
+  the signal or deadline that ends its parent, and Ctrl-C at the page's
+  terminal. `kill(-PID)` ends it and its children. Closing a pseudo-terminal it
+  holds still ends it. Left alone, it runs until the page closes; an image
+  build ends it before the image is captured.
 - `make -j`, Ninja and `xargs -P` run children in parallel Workers; only the
   kernel's dispatch is serial.
 
@@ -104,5 +110,5 @@ guest can exhaust its own tab as any page can, which the browser bounds.
 
 ## Unsupported
 
-`fork`, job control, process groups and sessions of more than one process,
+`fork`, job control, process groups of more than one process, leaving a session after the start,
 network sockets, users and groups: each fails with an errno.

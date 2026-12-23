@@ -7,7 +7,7 @@ import { tarArchive } from "./fixtures/tar.mjs";
 import { DOLLY_ERRNO } from "../page/process-constants.mjs";
 
 const scratch = "/tmp/dolly-process-test";
-const fixtures = Object.fromEntries(["process-tree.c", "process-lifecycle.c", "process-descriptors.c", "process-locks.c", "process-full-read.c", "process-signals.c", "process-jump.c", "process-sigchld.c", "process-dispositions.c", "process-interrupt.c", "process-exec.c", "process-serial-threads.c"]
+const fixtures = Object.fromEntries(["process-tree.c", "process-lifecycle.c", "process-descriptors.c", "process-locks.c", "process-full-read.c", "process-signals.c", "process-jump.c", "process-sigchld.c", "process-dispositions.c", "process-interrupt.c", "process-exec.c", "process-serial-threads.c", "process-session.c"]
   .map(name => [name, `test/fixtures/${name}`]));
 for (const name of await readdir(new URL("../build", import.meta.url))) {
   if (/^(?:process|dso)-.+\.wasm$/.test(name)) fixtures[name] = `build/${name}`;
@@ -146,6 +146,13 @@ await browserTest("process", { image: "system", server: { fixtures, handle }, ti
   await settle();
   await interrupt();
   assert.equal(await execInterrupted, 0, "Ctrl+C reaches the program exec started");
+
+  const session = submit(`${scratch}/session interrupt /tmp/session-pids`);
+  await waitForText(/SESSION-READY\s*$/);
+  await settle();
+  await interrupt();
+  assert.equal(await session, 130, "Ctrl+C ends the parent of a child that leads a session");
+  await run(`${scratch}/session interrupted /tmp/session-pids`);
 
   const ignored = submit(`${scratch}/signals ${scratch} ignore-loop`);
   await waitForText(/SIGNAL-IGNORE-READY\s*$/);

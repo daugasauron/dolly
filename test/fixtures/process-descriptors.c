@@ -269,7 +269,7 @@ static void posix_spawning(char *self) {
   CHECK(posix_spawn_file_actions_addfchdir_np(&actions, 21) == 0);
   CHECK(posix_spawn(&pid, self, &actions, NULL, arguments, environ) == ENOTSUP);
   CHECK(posix_spawnattr_init(&attributes) == 0);
-  CHECK(posix_spawnattr_setflags(&attributes, POSIX_SPAWN_SETSID) == 0);
+  CHECK(posix_spawnattr_setflags(&attributes, POSIX_SPAWN_SETPGROUP) == 0);
   CHECK(posix_spawn(&pid, self, NULL, &attributes, arguments, environ) == ENOTSUP);
   CHECK(posix_spawnattr_destroy(&attributes) == 0 && posix_spawn_file_actions_destroy(&actions) == 0);
 #endif
