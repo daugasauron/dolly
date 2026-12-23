@@ -12,5 +12,11 @@
   - A company that raises only the packages keeps its old page, which has no link to those files. The work is in the browser, but nobody
     sees a way to it.
   - The guide's gateway does not tell a browser to ask for newer page files, so old and new files could mix for days.
+- 0.1.11's half has run in both browsers: files changed, saved, opened again and saved again; nothing lost.
+- Shown in both browsers (agent 02): after an upgrade at the same address a browser that had visited keeps running the old files, for about a
+  tenth of their age; a reload mixes the new `index.html` with the old `main.mjs`. No work was lost, every page started. `no-cache` from the
+  gateway helps only browsers that come later. Next try (cf09e9936, not run yet): the gateway's answer to `/me` tells each browser once to
+  drop its cached files. A company with its own web server and no lifetimes in it needs a hard reload; "Upgrading" has to say so.
+- For a later version: a list of every older save, `older-saves.md` in this folder on `swarm/company-upgrade`.
 - If a run shows work lost, or a workspace that does not start, 0.1.12 waits.
 - Done when the upgrade, the way back and the open tab have run in both browsers, and `docs/company.md` says what a company has to do.
