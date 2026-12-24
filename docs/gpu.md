@@ -23,6 +23,8 @@ flowchart LR
 - A scope's requests run one after another, the scopes' beside each other: where one waits (for a
   compile, a map, its queue) the others' go on. Only a batch that draws the surface's next frame
   waits for the frames before it (three at most). `OPEN` waits until ended programs' memory is given back.
+- A frame has at most as many pixels as 4096 × 2304, in any shape a texture takes.
+- `MAP_READ` is answered at once; the buffer's first `READ` waits until it is mapped.
 - An offscreen surface's frames come back to the program (`READ` of handle 0)
   instead of the page: a window on the X desktop. Shown (`SHOW`), the page
   shows them, one present a page frame; with `SHOW_NEWEST` every present is

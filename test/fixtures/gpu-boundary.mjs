@@ -354,8 +354,13 @@ export async function gpuSurfaceFrameProof() {
     worker.postMessage({type:"test-completion",hold:false});
     check(await waiting===0,"A frame waiting at SUBMIT failed");
     check(await send(packet(3))===0,`A frame that waited at SUBMIT submitted an expired texture: ${errors.join("; ")}`);
+    // An upright phone's frame is higher than display@0's largest, and has fewer pixels.
+    const sized=(width,height)=>{pass.v.setUint32(20,width,true);pass.v.setUint32(24,height,true);return batch(frame);};
+    check(await send(sized(1170,2532))===0&&await send(packet(3))===0,`An upright phone's frame failed: ${errors.join("; ")}`);
+    check(await send(sized(4096,2305))===E.EINVAL,"A frame of more pixels than the largest was drawn");
+    check(await send(sized(1<<20,1))===E.EINVAL,"A frame wider than a texture was drawn");
     check(await send(packet(5))===0,"Surface frame scope close failed");
-    return {continuedFrame:true,waitingFrame:true};
+    return {continuedFrame:true,waitingFrame:true,uprightFrame:true};
   } finally {worker.terminate();}
 }
 
@@ -429,7 +434,7 @@ export async function gpuProgramsBesideProof() {
     await sleep(50);
     check(!fourth.answered,"More than three frames were queued");
     worker.postMessage({type:"test-completion",hold:false});
-    check(await fourth.status===0,"The fourth frame failed");
+    check(await fourth.status===0&&await as(4,()=>packet(3))===0,"The fourth frame failed");
     worker.postMessage({type:"test-completion",hold:true});
     for(let i=0;i<3;i++) check(await as(4,()=>batch(frame))===0,"A frame failed");
     check(await as(4,()=>batch([buffer(1,8)]))===0,"A batch without a picture waited for the pictures");
@@ -489,11 +494,13 @@ export async function gpuManyProgramsProof() {
     submitted=0;
     worker.postMessage({type:"test-completion",hold:true});
     const submitting=every(busy,()=>batch(Array.from({length:64},()=>[copy,record(13,8)]).flat()),"Submissions failed");
-    await new Promise(resolve=>setTimeout(resolve,500));
+    while(submitted<512) await new Promise(resolve=>setTimeout(resolve,1));
+    await new Promise(resolve=>setTimeout(resolve,50));
     check(submitted===512,`${submitted} submissions were queued together`);
     worker.postMessage({type:"test-completion",hold:false});
     await submitting;
-    check(submitted===640,"The submissions that waited did not run");
+    // The count comes by a message, the answers through shared memory.
+    while(submitted<640) await new Promise(resolve=>setTimeout(resolve,1));
     await every(all,()=>packet(5),"A program's CLOSE failed");
     return {programs:slots,ownPictures:true,oneMoreRefused:true,submissionsBoundTogether:true};
   } finally {worker.terminate();}

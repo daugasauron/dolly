@@ -142,7 +142,7 @@
   ;; Copies the current batch's rendered surface rectangle, before SUBMIT, to
   ;; buffer offset zero. Four bytes/pixel, row stride ceil(width*4/256)*256.
   ;; Surface lease required; no other surfaces or browser content are accessible.
-  ;; MAP_READ[32]: u64 buffer,offset,bytes. Completes only after mapping is ready.
+  ;; MAP_READ[32]: u64 buffer,offset,bytes. The buffer's next READ waits until it is mapped.
   ;; UNMAP/RELEASE[16]: u64 object. SUBMIT[8]: finish/submit this batch's encoder.
   ;; TEXTURE[48]: u64 id; u32 width,height,layers,mips,format,usage; u64 reserved.
   ;; Layers 1 or 6; cube faces must be square. Dimensions <=8192 and device limit.

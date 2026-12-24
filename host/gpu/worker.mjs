@@ -54,6 +54,9 @@ function present(scope, completed) {
 // Firefox 159 on NVIDIA's driver loses the device presenting a canvas whose width is not a multiple
 // of 32 pixels: the canvas takes the next such width.
 const canvasWidth = width => Math.ceil(width / 32) * 32;
+// A frame has at most as many pixels as display@0's largest, in any shape a texture takes
+// (surfaceTexture): an upright phone's is higher than that one.
+const isFrame = (width, height) => width > 0 && height > 0 && width * height <= 4096 * 2304;
 // The texture a surface scope draws a frame into: one of its own, charged to the quota. The
 // canvas's texture expires at the canvas's next animation frame, which a frame may span (a batch
 // continued across packets, a SUBMIT waiting for the queue), so the shown scope's frame is copied
@@ -61,6 +64,7 @@ const canvasWidth = width => Math.ceil(width / 32) * 32;
 // (gpu.mjs).
 function surfaceTexture(scope, width, height) {
   if (scope.own?.width !== width || scope.own?.height !== height) {
+    ensure(Math.max(canvasWidth(width), height) <= device.limits.maxTextureDimension2D, "Invalid GPU surface dimensions");
     dropOwn(scope);
     scope.own = device.createTexture({ size: [width, height], format,
       usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC });
@@ -123,7 +127,7 @@ async function readFrame(request, scope) {
     throw Object.assign(new Error("no frame of that size kept"), { errno: E.EAGAIN, reported: true });
   ensure(frame?.mapped && size <= A.DOLLY_GPU_REPLY_BYTES && offset <= frame.size - size, "Invalid readback");
   stats.readbackBytes += size;
-  return new Uint8Array(frame.mapped, offset, size).slice();
+  return new Uint8Array(frame.mapped, offset, size);
 }
 function dropOwn(scope) {
   if (!scope.own) return;
@@ -163,13 +167,26 @@ async function show(scope) {
     else scope.shows.shift()?.();
   }
 }
-// Firefox settles onSubmittedWorkDone and mapAsync when its queue next submits, or on a 100 ms
-// timer (bug 1870699): while a frame, a WAIT or a map is pending, empty submissions settle it.
+// Firefox settles onSubmittedWorkDone and mapAsync when its queue next submits, or on a 100 ms timer
+// (bug 1870699): while any is pending, an empty submission settles it, half a millisecond after the
+// newest began and then less and less often. A Worker's nested timers wait 4 ms; Atomics.waitAsync's do not.
+const quiet = new Int32Array(new SharedArrayBuffer(4));
+let pending = 0, nudging = false, pause;
 function settled(device, promise) {
-  let done = false;
-  promise.then(() => { done = true; }, () => { done = true; });
-  for (let ms = 2; ms < 100; ms += 3) setTimeout(() => { if (!done) device.queue.submit([]); }, ms);
+  pending++;
+  pause = 0.5;
+  promise.then(() => { pending--; }, () => { pending--; });
+  if (!nudging) void nudge();
   return promise;
+}
+async function nudge() {
+  nudging = true;
+  while (pending) {
+    await Atomics.waitAsync(quiet, 0, 0, pause).value;
+    pause = Math.min(pause * 1.2, 10);
+    if (pending) device?.queue.submit([]);
+  }
+  nudging = false;
 }
 // Firefox copies each queue write into staging that its parent process holds until the GPU work
 // before it has run: a page writing faster than a starved parent runs it grew that parent past
@@ -227,6 +244,8 @@ const reportedLimits = ["maxTextureDimension1D", "maxTextureDimension2D", "maxTe
   "maxStorageBuffersInVertexStage", "maxStorageBuffersInFragmentStage", "maxStorageTexturesInVertexStage",
   "maxStorageTexturesInFragmentStage"];
 let maxBuffer = 0, capabilities, limits, adapterName;
+// Each slot's packet, kept between requests: a scope has one unanswered at a time.
+const packets = [];
 const slots = Array(A.DOLLY_GPU_SLOTS).fill(null), generations = slots.map(() => 0);
 // The page makes this Worker and, once it has loaded, sends it the canvas and the port of the
 // runtime Worker, its parent in all but name (gpu.mjs), which configures it and asks for its work.
@@ -333,13 +352,12 @@ function integer(v, at) {
   ensure(high <= 0x1fffff, "GPU integer exceeds host range");
   return high * 0x100000000 + u32(v, at);
 }
-function header(bytes) {
-  ensure(bytes.length >= 32, "Short GPU packet");
+function header(bytes, size) {
   const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const scope = integer(v, 8), sequence = integer(v, 16);
-  ensure(u32(v, 0) === A.DOLLY_GPU_VERSION && u32(v, 28) === 0 && u32(v, 24) === bytes.length - 32 &&
+  ensure(u32(v, 0) === A.DOLLY_GPU_VERSION && u32(v, 28) === 0 && u32(v, 24) === size - 32 &&
     scope > 0 && scope <= 0xffffffff && sequence > 0 && sequence <= 0xffffffff, "Invalid GPU header");
-  return { op: u32(v, 4), scope, sequence, index: (scope - 1) % slots.length, bytes, v };
+  return { op: u32(v, 4), scope, sequence, index: (scope - 1) % slots.length };
 }
 function text(bytes, start, count) {
   ensure(count > 0 && start <= bytes.length - count, "Invalid GPU text span");
@@ -347,6 +365,22 @@ function text(bytes, start, count) {
   ensure(!value.includes("\0"), "NUL in GPU text");
   return value;
 }
+
+// A record's bytes as its decode reads them: one object for all records of a batch, placed on each
+// (records). A read past the record throws, as it would from a DataView of the record alone.
+const fields = {
+  place(view, base, size) { this.view = view; this.base = base; this.size = size; return this; },
+  at(offset, bytes) {
+    if (!(offset >= 0 && offset + bytes <= this.size)) throw new RangeError("Read past a GPU record");
+    return this.base + offset;
+  },
+  getUint16(offset) { return this.view.getUint16(this.at(offset, 2), true); },
+  getUint32(offset) { return this.view.getUint32(this.at(offset, 4), true); },
+  getInt32(offset) { return this.view.getInt32(this.at(offset, 4), true); },
+  getFloat32(offset) { return this.view.getFloat32(this.at(offset, 4), true); },
+  getFloat64(offset) { return this.view.getFloat64(this.at(offset, 8), true); },
+  getBigUint64(offset) { return this.view.getBigUint64(this.at(offset, 8), true); },
+};
 
 // A batch's records: framed, each decoded by its operation, before any runs.
 function records(request) {
@@ -361,9 +395,9 @@ function records(request) {
     ensure(size >= 8 && size % 8 === 0 && size <= bytes.length - offset, "Invalid GPU command length");
     if (definition?.bytes) ensure(size === definition.bytes, "Wrong GPU command layout");
     else ensure(definition && size >= definition.least, "Unsupported GPU command", E.ENOTSUP);
-    const b = bytes.subarray(offset, offset + size), w = new DataView(b.buffer, b.byteOffset, b.byteLength);
     try {
-      const record = definition.decode?.(w, b) ?? {};
+      const w = fields.place(v, offset, size);
+      const record = definition.decode?.(w, definition.bytes ? null : bytes.subarray(offset, offset + size)) ?? {};
       record.op = op;
       record.position = position;
       result.push(record);
@@ -468,7 +502,7 @@ function retire(scope) {
       if (scope.device) { scope.device.queue.submit([scope.device.createCommandEncoder().finish()]); await settled(scope.device, scope.device.queue.onSubmittedWorkDone()); }
     } catch {}
     if (slots[scope.index] === scope) slots[scope.index] = null;
-    parent.postMessage({ type: "complete" });
+    answered();
   })();
   return scope.retiring;
 }
@@ -685,7 +719,7 @@ operation(A.DOLLY_GPU_BIND_GROUP, { least: 32, creates: true,
 function decodeSurfaceDraw(w, vertexBuffer) {
   const vertices = u32(w, 24), instances = u32(w, 28), width = u32(w, 32), height = u32(w, 36), load = u32(w, 56);
   const clearValue = [40, 44, 48, 52].map(at => f32(w, at));
-  ensure(width > 0 && height > 0 && width <= 4096 && height <= 2304, "Invalid GPU surface dimensions");
+  ensure(isFrame(width, height), "Invalid GPU surface dimensions");
   ensure(u32(w, 60) === 0 && load <= 1, "Render reserved field");
   ensure(vertices > 0 && instances > 0 && vertices * instances <= 4 * 1024 * 1024, "Draw limit", E.E2BIG);
   ensure(clearValue.every(Number.isFinite), "Invalid clear color");
@@ -747,20 +781,26 @@ operation(A.DOLLY_GPU_MAP_READ, { bytes: 32,
     ensure(size <= 16 * 1024 * 1024, "Mapping limit", E.E2BIG);
     return { buffer: integer(w, 8), offset: integer(w, 16), size };
   },
-  *run(batch, { buffer, offset, size }) {
+  // Asked for here and waited for by the buffer's first READ (readback): a program that reads a
+  // frame's results some frames later waits for nothing.
+  run(batch, { buffer, offset, size }) {
     ensure(!batch.encoder, "Submit before mapping");
     const r = object(batch.scope, buffer, "buffer");
     range(r, offset, size);
     ensure(!r.mapped, "Mapping a mapped buffer");
-    yield settled(batch.device, r.value.mapAsync(GPUMapMode.READ, offset, size));
-    r.mapped = r.value.getMappedRange(offset, size);
+    const mapping = settled(batch.device, r.value.mapAsync(GPUMapMode.READ, offset, size)).then(() => {
+      if (r.mapping === mapping) { r.mapped = r.value.getMappedRange(offset, size); r.mapping = null; }
+    });
+    mapping.catch(() => {});
+    r.mapping = mapping;
+    r.mapped = new ArrayBuffer(0);
   } });
 
 operation(A.DOLLY_GPU_UNMAP, { bytes: 16, decode: w => ({ buffer: integer(w, 8) }),
   run(batch, { buffer }) {
     const r = object(batch.scope, buffer, "buffer");
     r.value.unmap();
-    r.mapped = null;
+    r.mapped = r.mapping = null;
   } });
 
 operation(A.DOLLY_GPU_RELEASE, { bytes: 16, decode: w => ({ handle: integer(w, 8) }),
@@ -1023,7 +1063,7 @@ operation(A.DOLLY_GPU_BEGIN_RENDER_PASS, { bytes: 64,
         "Color attachment dimensions/format");
       colorTexture = r.value;
     } else {
-      ensure(scope.surface && width <= 4096 && height <= 2304, "Surface attachment dimensions/ownership");
+      ensure(scope.surface && isFrame(width, height), "Surface attachment dimensions/ownership");
       colorTexture = surfaceFrame(batch, width, height);
     }
     let depthStencilAttachment;
@@ -1443,7 +1483,7 @@ operation(A.DOLLY_GPU_BEGIN_VIEW_PASS, { least: 64,
         view = r.value;
         size ??= [r.width, r.height];
       } else {
-        ensure(scope.surface && width > 0 && height > 0 && width <= 4096 && height <= 2304, "Surface attachment dimensions/ownership");
+        ensure(scope.surface && isFrame(width, height), "Surface attachment dimensions/ownership");
         view = surfaceFrame(batch, width, height).createView();
         size ??= [width, height];
       }
@@ -1476,8 +1516,10 @@ operation(A.DOLLY_GPU_END_COMPUTE_PASS, { bytes: 8,
   } });
 
 operation(A.DOLLY_GPU_SET_PIPELINE, { bytes: 16, decode: w => ({ pipeline: integer(w, 8) }),
-  *run(batch, { pipeline }) {
-    yield* compiled(batch);
+  *compiledFirst(batch, record) { yield* compiled(batch); this.run(batch, record); },
+  run(batch, record) {
+    if (batch.compiling.length) return this.compiledFirst(batch, record);
+    const { pipeline } = record;
     if (batch.viewPass) {
       batch.renderPass.setPipeline(object(batch.scope, pipeline, "view-render").value);
       return;
@@ -1486,12 +1528,13 @@ operation(A.DOLLY_GPU_SET_PIPELINE, { bytes: 16, decode: w => ({ pipeline: integ
     batch.computePass.setPipeline(object(batch.scope, pipeline, "view-compute").value);
   } });
 
+const noOffsets = [];
 operation(A.DOLLY_GPU_SET_BIND_GROUP, { least: 24,
   decode(w, b) {
     const index = u32(w, 16), count = u32(w, 20);
     ensure(count <= 16 && b.length === Math.ceil((24 + 4 * count) / 8) * 8, "Bind group offsets");
     ensure(index < 8, "Bind group index");
-    return { group: integer(w, 8), index, offsets: Array.from({ length: count }, (_, i) => u32(w, 24 + i * 4)) };
+    return { group: integer(w, 8), index, offsets: count ? Array.from({ length: count }, (_, i) => u32(w, 24 + i * 4)) : noOffsets };
   },
   run(batch, { group, index, offsets }) {
     ensure(batch.viewPass || batch.explicitCompute, "Bind group outside a pass");
@@ -1530,7 +1573,7 @@ operation(A.DOLLY_GPU_SET_INDEX_BUFFER, { bytes: 40,
     batch.renderPass.setIndexBuffer(buffer, record.indexFormat, record.offset, record.size);
   } });
 
-operation(A.DOLLY_GPU_DRAW, { bytes: 24, decode: w => ({ args: [8, 12, 16, 20].map(at => u32(w, at)) }),
+operation(A.DOLLY_GPU_DRAW, { bytes: 24, decode: w => ({ args: [u32(w, 8), u32(w, 12), u32(w, 16), u32(w, 20)] }),
   run(batch, { args }) {
     ensure(batch.viewPass, "Draw outside a render pass");
     batch.renderPass.draw(...args);
@@ -1596,7 +1639,7 @@ operation(A.DOLLY_GPU_SET_STENCIL_REFERENCE, { bytes: 16,
 operation(A.DOLLY_GPU_DISPATCH, { bytes: 24,
   decode(w) {
     ensure(u32(w, 20) === 0, "Dispatch reserved field");
-    return { workgroups: [8, 12, 16].map(at => u32(w, at)) };
+    return { workgroups: [u32(w, 8), u32(w, 12), u32(w, 16)] };
   },
   run(batch, { workgroups }) {
     ensure(batch.explicitCompute, "Dispatch outside a compute pass");
@@ -1677,15 +1720,16 @@ function publish(request, error, data = new Uint8Array()) {
   Atomics.store(words, 3, error);
   Atomics.store(words, 4, data.length);
   Atomics.store(words, 0, 1);
-  parent.postMessage({ type: "complete" });
 }
+// The bridge serves the kernel's waiting requests again (bridge.mjs).
+function answered() { Atomics.add(control, 6, 1); Atomics.notify(control, 6); }
 async function open(request, scope) {
   // Programs that end give their memory back first: the next one's may not fit beside it.
   await Promise.all(slots.map(other => other !== scope && other?.lost ? other.serial : null));
   scope.device = await getDevice();
   ensure(!scope.lost, "GPU scope cancelled", E.ECANCELED);
   const width = u32(request.v, 32), height = u32(request.v, 36), flags = u32(request.v, 40);
-  ensure((width === 0 && height === 0) || (width > 0 && height > 0 && width <= 4096 && height <= 2304), "Invalid surface size");
+  ensure((width === 0 && height === 0) || isFrame(width, height), "Invalid surface size");
   ensure(u32(request.v, 44) === 0 && (flags === 0 || (flags === A.DOLLY_GPU_OPEN_OFFSCREEN && !width)), "Invalid open flags");
   if (width) configureCanvas();
   // An offscreen surface is never shown: its frames draw into its own texture (surfaceTexture)
@@ -1715,11 +1759,28 @@ async function wait(scope) {
   scope.invalid = null;
   if (invalid) throw Object.assign(new Error(invalid[1]), { errno: invalid[0], reported: true });
 }
-function readback(request, scope) {
-  const r = object(scope, integer(request.v, 32), "buffer"), offset = integer(request.v, 40), size = integer(request.v, 48);
-  ensure(r.mapped && size <= A.DOLLY_GPU_REPLY_BYTES && offset <= r.mapped.byteLength - size, "Invalid readback");
+async function readback(request, scope) {
+  const r = object(scope, integer(request.v, 32), "buffer");
+  if (r.mapping) await r.mapping;
+  const bytes = mappedBytes(request, r);
+  ensure(bytes, "Invalid readback");
+  return bytes;
+}
+// The span of a mapped buffer a READ names, or null.
+function mappedBytes(request, r) {
+  const offset = integer(request.v, 40), size = integer(request.v, 48);
+  if (!r.mapped || size > A.DOLLY_GPU_REPLY_BYTES || offset > r.mapped.byteLength - size) return null;
   stats.readbackBytes += size;
-  return new Uint8Array(r.mapped, offset, size).slice();
+  return new Uint8Array(r.mapped, offset, size);
+}
+// A request that waits for nothing and changes nothing (a mapped buffer's READ, INFO) is answered
+// before the bridge's dispatch returns: the kernel finds the reply there and never parks the call.
+function atOnce(request, scope) {
+  if (scope.lost || !device || scope.device !== device) return null;
+  if (request.op === A.DOLLY_GPU_INFO) return info(scope);
+  if (request.op !== A.DOLLY_GPU_READ) return null;
+  const r = scope.objects.get(integer(request.v, 32));
+  return r?.kind === "buffer" && !r.mapping ? mappedBytes(request, r) : null;
 }
 function info(scope) {
   const output = new Uint8Array(80), v = new DataView(output.buffer);
@@ -1746,7 +1807,7 @@ async function execute(request, scope, parsed) {
       ensure(!scope.lost && device && scope.device === device, "GPU scope lost", E.EIO);
       if (request.op === A.DOLLY_GPU_BATCH) await runBatch(scope, parsed, u32(request.v, 36));
       else if (request.op === A.DOLLY_GPU_WAIT) await wait(scope);
-      else if (request.op === A.DOLLY_GPU_READ) output = integer(request.v, 32) ? readback(request, scope) : await readFrame(request, scope);
+      else if (request.op === A.DOLLY_GPU_READ) output = integer(request.v, 32) ? await readback(request, scope) : await readFrame(request, scope);
       else if (request.op === A.DOLLY_GPU_CLOSE) await retire(scope);
       else if (request.op === A.DOLLY_GPU_CAPABILITIES) output = capabilities;
       else if (request.op === A.DOLLY_GPU_LIMITS) output = limits;
@@ -1760,7 +1821,10 @@ async function execute(request, scope, parsed) {
     if (!error.reported && !lost) parent.postMessage({ type: "status", error: String(error.message ?? error).slice(0, 2048) });
     if (request.op === A.DOLLY_GPU_OPEN) await retire(scope);
     publish(request, lost ? E.ENODEV : error.errno ?? E.EIO);
-  } finally { scope.busy = false; }
+  } finally {
+    scope.busy = false;
+    answered();
+  }
 }
 
 self.addEventListener("message", ({ data }) => {
@@ -1808,11 +1872,18 @@ function answer(address, size) {
     } else {
       ensure(Number.isSafeInteger(address) && Number.isSafeInteger(size) && address > 0 && size >= 32 &&
         size <= A.DOLLY_GPU_PACKET_BYTES && address <= memory.byteLength - size, "Invalid GPU request span", E.EFAULT);
-      const request = header(new Uint8Array(memory, address, size).slice());
+      // The header's fields are checked in a copy of it and used from that alone; the rest is copied
+      // once the scope is known to be idle, into the slot's buffer, and checked there.
+      const shared = new Uint8Array(memory, address, size), request = header(shared.slice(0, 32), size);
       ensure(request.op >= A.DOLLY_GPU_OPEN && request.op <= A.DOLLY_GPU_SHOW, "Unknown GPU operation", E.ENOTSUP);
       ensure(!requestBytes.has(request.op) || requestBytes.get(request.op) === size, "GPU operation layout");
-      const parsed = request.op === A.DOLLY_GPU_BATCH ? records(request) : null;
       let scope = slots[request.index];
+      if (request.op !== A.DOLLY_GPU_OPEN) ensure(scope?.id === request.scope, "Stale GPU scope", E.ESTALE);
+      ensure(!scope?.busy, "GPU request is busy or repeated", E.EBUSY);
+      request.bytes = (packets[request.index] ??= new Uint8Array(A.DOLLY_GPU_PACKET_BYTES)).subarray(0, size);
+      request.bytes.set(shared);
+      request.v = new DataView(request.bytes.buffer, 0, size);
+      const parsed = request.op === A.DOLLY_GPU_BATCH ? records(request) : null;
       if (request.op === A.DOLLY_GPU_OPEN) {
         ensure(!scope && request.scope > generations[request.index], "GPU scope slot is busy", E.EBUSY);
         scope = { id: request.scope, index: request.index, sequence: 0, objects: new Map(), retired: new Map(), imported: new Set(), high: 0,
@@ -1822,15 +1893,16 @@ function answer(address, size) {
         generations[request.index] = scope.id;
         slots[request.index] = scope;
       }
-      ensure(scope?.id === request.scope, "Stale GPU scope", E.ESTALE);
-      ensure(!scope.busy && request.sequence > scope.sequence, "GPU request is busy or repeated", E.EBUSY);
+      ensure(request.sequence > scope.sequence, "GPU request is busy or repeated", E.EBUSY);
       scope.sequence = request.sequence;
-      scope.busy = true;
       stats.packets++;
       stats.packetBytes += size;
+      const output = atOnce(request, scope);
+      if (output) { publish(request, 0, output); return; }
+      scope.busy = true;
       scope.serial = scope.serial.then(() => execute(request, scope, parsed)).catch(error => {
         publish(request, E.EIO);
-        scope.busy = false;
+        answered();
         parent.postMessage({ type: "status", error: String(error).slice(0, 2048) });
       });
     }
