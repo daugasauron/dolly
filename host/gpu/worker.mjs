@@ -1652,32 +1652,22 @@ operation(A.DOLLY_GPU_DISPATCH, { bytes: 24,
 // requests are served, so no program's wait holds another's. The device has one stack of error
 // scopes for all of them: each stretch, which nothing interrupts, has its own pair, and no error is
 // told to another program.
-// A batch that waits for nothing has run when this returns; else the promise is of its rest.
-function runBatch(scope, records, flags) {
+async function runBatch(scope, records, flags) {
   const started = performance.now(), steps = batchSteps(scope, records, flags), { device } = scope;
-  const stretch = resume => {
-    device.pushErrorScope("validation");
-    device.pushErrorScope("out-of-memory");
-    try { return resume(); }
-    finally { validated(scope, Promise.all([device.popErrorScope(), device.popErrorScope()])); }
-  };
-  const ended = () => { stats.batchWallMilliseconds += performance.now() - started; };
-  let step;
-  try { step = stretch(() => steps.next()); }
-  catch (error) { ended(); throw error; }
-  if (step.done) return ended();
-  return (async () => {
-    try {
-      while (!step.done) {
-        let resume;
-        try {
-          const value = await step.value;
-          resume = () => steps.next(value);
-        } catch (error) { resume = () => steps.throw(error); }
-        step = stretch(resume);
-      }
-    } finally { ended(); }
-  })();
+  try {
+    for (let resume = () => steps.next(); ;) {
+      let step;
+      device.pushErrorScope("validation");
+      device.pushErrorScope("out-of-memory");
+      try { step = resume(); }
+      finally { validated(scope, Promise.all([device.popErrorScope(), device.popErrorScope()])); }
+      if (step.done) return;
+      try {
+        const value = await step.value;
+        resume = () => steps.next(value);
+      } catch (error) { resume = () => steps.throw(error); }
+    }
+  } finally { stats.batchWallMilliseconds += performance.now() - started; }
 }
 function* batchSteps(scope, records, flags) {
   if (records.some(record => record.surface)) yield* frameRoom(scope);
@@ -1791,9 +1781,9 @@ function info(scope) {
   v.setBigUint64(72, BigInt(usedBytes), true);
   return output;
 }
-// Begun as the request is admitted: one that waits for nothing (a batch whose pipelines are compiled,
-// a mapped buffer's READ, INFO) is answered before the bridge's dispatch returns, and the kernel finds
-// the reply there without parking the call. Any other rings the bridge.
+// One that waits for nothing (a mapped buffer's READ, INFO) is answered as it is admitted, before the
+// bridge's dispatch returns: the kernel finds the reply there without parking the call. Any other rings
+// the bridge.
 async function execute(request, scope, parsed) {
   try {
     let output = new Uint8Array();
@@ -1802,10 +1792,7 @@ async function execute(request, scope, parsed) {
     else if (scope.device !== device && request.op === A.DOLLY_GPU_CLOSE) await retire(scope);
     else {
       ensure(!scope.lost && device && scope.device === device, "GPU scope lost", E.EIO);
-      if (request.op === A.DOLLY_GPU_BATCH) {
-        const rest = runBatch(scope, parsed, u32(request.v, 36));
-        if (rest) await rest;
-      }
+      if (request.op === A.DOLLY_GPU_BATCH) await runBatch(scope, parsed, u32(request.v, 36));
       else if (request.op === A.DOLLY_GPU_WAIT) await wait(scope);
       else if (request.op === A.DOLLY_GPU_READ) {
         const r = integer(request.v, 32) ? object(scope, integer(request.v, 32), "buffer") : null;
@@ -1903,7 +1890,8 @@ function answer(address, size) {
       stats.packetBytes += size;
       scope.busy = request.admitting = true;
       const run = () => execute(request, scope, parsed);
-      scope.serial = (scope.lost ? scope.serial.then(run) : run()).catch(error => {
+      // A batch runs after its admission, so that the kernel does not wait for its work.
+      scope.serial = (parsed || scope.lost ? scope.serial.then(run) : run()).catch(error => {
         publish(request, E.EIO);
         answered();
         parent.postMessage({ type: "status", error: String(error).slice(0, 2048) });
