@@ -19,7 +19,7 @@ REQUIRES TOOL c++
 REQUIRES TOOL rm
 SOURCE /dist/static/bench/bench.hpp 87862a523110a0fdaf551e4e83cf30bbba724e0cee1ebf6c525f4b50c5e9a0f4 /tmp/jumping-jack/bench.hpp
 SOURCE /dist/static/bench/compute.hpp b04bc7bc634b15cca6b1ebbb7145e2988b6b5904faa92c751fb6dc7006cec14d /tmp/jumping-jack/compute.hpp
-SOURCE /dist/static/bench/picture.hpp 4fdace2b00d42a72476836782a7ef24213ac54ee2cd4e51f69a0f74427cd85cb /tmp/jumping-jack/picture.hpp
+SOURCE /dist/static/bench/picture.hpp 931f465939b35367299f54f58b30a90b2bb1a427e7ab79953bd92b73f406a029 /tmp/jumping-jack/picture.hpp
 SOURCE /dist/static/jumping-jack/cut.hpp e3144779c4628a522e6153136769216015a4cdf57ef316dc4837574dc698ccef /tmp/jumping-jack/cut.hpp
 SOURCE /dist/static/jumping-jack/puppet.hpp 61ed9760b400049e1a3a8471031c5dc539c4f1027c4d8d42b36a4b90cf72be92 /tmp/jumping-jack/puppet.hpp
 SOURCE /dist/static/jumping-jack/stage.hpp 82f339bc1636c6468306f45c9859a9280f74641f9aaa9e46a48d35649d044f9c /tmp/jumping-jack/stage.hpp

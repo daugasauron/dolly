@@ -336,8 +336,7 @@ def main() raises:
     for name in ["/built", "/built-coarse", "/drawn"]:
         if exists(HOME + name):
             remove(HOME + name)
-    var compiler = String("shakira --compile &\0")
-    _ = external_call["system", Int32](compiler.unsafe_ptr())
+    var compiling = False
     var asked_for = began  # When the room was last looked for.
     if len(argv()) > 1:
         var command = String(" ").join(argv()[1:]) + "\0"
@@ -448,6 +447,12 @@ def main() raises:
                 hall.open(change)
             else:
                 hall.state(i, change)
+        if not compiling and frames > 0 and not pace.flying:
+            # Only now: what the room's kernels keep busy would hold up the first picture.
+            compiling = True
+            print("shakira: the first picture after", (Int(perf_counter_ns()) - began) // 1_000_000, "ms")
+            var compiler = String("shakira --compile &\0")
+            _ = external_call["system", Int32](compiler.unsafe_ptr())
         if not stage.built and Int(perf_counter_ns()) - asked_for > 100_000_000:
             asked_for = Int(perf_counter_ns())
             if exists(HOME + "/built") or asked_for - began > 120_000_000_000:
@@ -529,9 +534,11 @@ def main() raises:
         elif not hall.moving:
             last = now
         _ = pace.ready(display)
-        if framed and not pace.flying and not (now - typed < 400_000_000 and now - others < 100_000_000):
-            asked(manager, framed, hall.focused(), False)
-            others = now
+        if framed and not pace.flying:
+            # The front window never waits: only the others do, while someone types.
+            asked(manager, framed, hall.focused(), now - typed < 400_000_000 and now - others < 100_000_000)
+            if not framed:
+                others = now
         var shape = String("default")
         if hall.capture != 0:
             shape = "hidden"

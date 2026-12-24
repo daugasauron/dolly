@@ -157,7 +157,7 @@ struct Jack : App {
       const double pulls[] = {m.arms, m.legs}; for (size_t c = 0; c < puppet.cords.size(); c++) { Cord &cord = puppet.cords[c]; const double pull = pulls[puppet.cords.size() == 1 && !cord.parts.empty() && puppet.parts[(size_t)cord.parts[0]].pin.y > puppet.parts[0].middle.y ? 1 : c]; cord.held = pull > 0 && part < 0.55, cord.to = puppet.parts[0].place(cord.rest) + P2{0, 0.075 * pull}; }
       const double ease = part * part * (3 - 2 * part); puppet.nail = home; swing = {(m.sway + (next.sway - m.sway) * ease) * 0.05, -0.045 * m.hop * sin(3.14159 * part)}; }
     else swing = swing * std::max(0.0, 1 - 5 * time);
-    puppet.hung = home + swing; puppet.step(std::min(time, 0.05)), stage.pose(puppet);
+    puppet.hung = home + swing; puppet.step(std::min(time, 0.1)), stage.pose(puppet);
     if (!still() || picture.passes < 12) stale = true;
     return stale || dancing || !fingers.empty();
   }

@@ -668,10 +668,10 @@ def beyond(scene: ReadWords, eye: Vec, ray: Vec) -> Vec:
             var tall = number(scene, ROOF) - number(scene, FLOOR)
             var foot = max(far / number(scene, FOCAL), Float32(1))
             var over = eye[1] + ray[1] * far - number(scene, FLOOR) - tall * 0.17
-            var line = _smooth(tall * 0.004 + foot, tall * 0.004 - foot * 0.3, abs(over))
+            var line = _smooth(tall * 0.0018 + foot, tall * 0.0018 - foot * 0.3, abs(over))
             if over < 0:
                 c = c * 0.90 + Vec(0.0015, 0.0018, 0.0020)
-            c = c * (1 - line) + ACCENT * (0.75 * line)
+            c = c * (1 - line) + ACCENT * (0.6 * line)
     return c
 
 

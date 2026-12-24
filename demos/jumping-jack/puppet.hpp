@@ -25,7 +25,7 @@ struct Cord { std::vector<int> parts; P2 rest, bead; bool held = false; P2 to; d
 
 struct Puppet {
   Cut cut; std::vector<int> of; // the part each place belongs to, -1 outside
-  std::vector<Part> parts; std::vector<Cord> cords; std::map<uint32_t, Grip> grips; P2 nail, hung; // the body's hole, and the nail it hangs from
+  std::vector<Part> parts; std::vector<Cord> cords; std::map<uint32_t, Grip> grips; P2 nail, hung, last; double owed = 0; // the body's hole, the nail it hangs from, where that was a step ago; time not yet lived through
   double unit() const { return std::max(cut.width, cut.height); }
   int partAt(P2 p) const { const int x = (int)(p.x * unit()), y = (int)(p.y * unit()); return x < 0 || y < 0 || x >= cut.width || y >= cut.height ? -1 : of[(size_t)(y * cut.width + x)]; }
 
@@ -114,7 +114,7 @@ limb.pin = limb.cut; auto within = [&](P2 at, double r) { for (int a = 0; a < 12
     double top = 1e9, low = 0; for (size_t i = 0; i < of.size(); i++) if (of[i] >= 0) top = std::min(top, (double)(i / (size_t)cut.width) / unit()), low = std::max(low, (double)(i / (size_t)cut.width) / unit());
     nail = {parts[0].middle.x, (parts[0].middle.y * 2 + top) / 3};
     for (auto lies = [&] { for (int a = 0; a < 12; a++) if (partAt(nail + turned({0.022, 0}, a * 0.5236)) != 0) return false; return true; }; nail.y < parts[0].middle.y && !lies();) nail.y += 0.003; // whole paper round the hole
-    hung = nail;
+    last = hung = nail;
     // The limbs on the body, higher ones on one string, lower ones on the other; each lever goes on behind the body.
     cords.clear(); Cord upper, lower;
     for (size_t p = 1; p < parts.size(); p++) {
@@ -166,8 +166,10 @@ limb.pin = limb.cut; auto within = [&](P2 at, double r) { for (int a = 0; a < 12
     const P2 way = d * (1 / far), push = way * (far / (light(limb, a, way) + light(on, b, way))); moved(limb, a, push), moved(on, b, push * -1.0);
   }
   void step(double seconds) {
-    const int times = std::max(1, (int)ceil(seconds / 0.0015)); const double dt = seconds / times;
+    const double dt = 0.0015; owed += seconds; const int times = (int)(owed / dt); if (times == 0) return; // always this long: a shorter step makes speeds that throw it over
+    owed -= times * dt; const P2 from = last, by = hung - from; last = hung;
     for (int s = 0; s < times; s++) {
+      const P2 hung = from + by * ((s + 1.0) / times); // the nail moves on a little each time: a leap throws the figure over
       for (Part &p : parts) p.was = p.at, p.before = p.turn, p.speed.y += 3.2 * dt, p.at = p.at + p.speed * dt, p.turn += p.spin * dt;
       for (int again = 0; again < 4; again++) {
         bool carried = false; for (auto &[id, g] : grips) if (g.part >= 0) pulled(parts[(size_t)g.part], g.drawn, g.to, 0, 4), carried |= g.part == 0;

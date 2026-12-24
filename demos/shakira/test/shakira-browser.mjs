@@ -47,9 +47,12 @@ for (const browser of browsers) await demoTest(`shakira${phone ? " on a phone's 
     while (!await met()) { assert.ok(performance.now() < end, what); await delay(500); }
   };
   try {
+    await page.evaluate(() => {
+      const watch = setInterval(() => { if (globalThis.__dolly?.gpu?.stats?.presents > 0) { globalThis.firstPicture = performance.now(); clearInterval(watch); } }, 50);
+    });
     for (const second of [2, 5, 9, 14]) { await delay(second * 1000 - await page.evaluate(() => performance.now())); await shot(`0-after-${second}-s`); }
     await page.waitForFunction(() => globalThis.__dolly?.gpu?.stats?.presents > 5, null, { timeout: 120_000, polling: 100 });
-    console.log(`drawn after ${Math.round(performance.now())} ms`);
+    console.log(`the first picture ${Math.round(await page.evaluate(() => firstPicture))} ms after the page was opened`);
     // The page of Ladybird's is the only large light thing; the shell comes last and has the keys.
     await until("Ladybird's page is shown", async () => (await found(light))?.count > 20_000, 90_000);
     await delay(20_000);
@@ -155,7 +158,7 @@ for (const browser of browsers) await demoTest(`shakira${phone ? " on a phone's 
     await type("echo written on the terrace"); await delay(1500);
     await shot("17-typed-there");
     await leader("x"); await delay(2500);
-    await type("clear; cat /tmp/shakira.log");
+    await type("clear; grep after /tmp/shakira.log; tail -n 9 /tmp/shakira.log");
     await delay(2500);
     await shot("18-times");
     console.log("gpu", JSON.stringify(await page.evaluate(() => ({ width: __dolly.gpu.width, height: __dolly.gpu.height, ...__dolly.gpu.stats }))));
