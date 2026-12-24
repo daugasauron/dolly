@@ -32,7 +32,7 @@ addresses you list. Everything runs in the browser tab; the page is static files
 You need [Node](https://nodejs.org) 22 or later, and Chrome (without it: [Troubles](#troubles)).
 
 ```sh
-npx @daugasauron/dolly-build init my-agent git python --model anthropic
+npx -y @daugasauron/dolly-build init my-agent git python --model anthropic
 cd my-agent
 npm start
 ```
@@ -42,7 +42,7 @@ prints the requests it may make, and serves it at http://127.0.0.1:8080/. Open t
 terminal, with a sentence over the prompt that says what to do next. Without a key that is `/login`: choose the
 provider, paste an API key, then ask for something. Ctrl+D leaves Pi for a shell, `/network` lists where it may go.
 
-`git` and `python` are tools: `npx @daugasauron/dolly-build init` with no name lists all there are, each with a
+`git` and `python` are tools: `npx -y @daugasauron/dolly-build init` with no name lists all there are, each with a
 line on what it is. `--model` also takes `openai`, `google`, `openrouter`, `mistral` and others; a wrong name
 prints them all.
 
@@ -63,7 +63,7 @@ Know this before you put work in it:
 A sandbox that writes release notes, on a company's own model, which may read one API besides:
 
 ```sh
-npx @daugasauron/dolly-build init release-notes git jq
+npx -y @daugasauron/dolly-build init release-notes git jq
 cd release-notes
 ```
 

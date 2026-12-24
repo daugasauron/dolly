@@ -348,9 +348,10 @@ async function build(recipePath, outArgument) {
     // modules the image declares, as their packages hold them, and the worker
     // that isolates the page where the host sends no headers.
     await cp("public", staging, { recursive: true });
-    for (const tree of ["workspace", "agent", "skills"].filter(tree => existsSync(join(staging, tree)))) {
-      const files = (await readdir(join(staging, tree), { recursive: true, withFileTypes: true })).filter(entry => entry.isFile())
-        .map(entry => relative(join(staging, tree), join(entry.parentPath, entry.name)).split(sep).join("/")).sort();
+    // A folder the project has not is an empty listing: the page asks for all three.
+    for (const tree of ["workspace", "agent", "skills"]) {
+      const entries = existsSync(join(staging, tree)) ? await readdir(join(staging, tree), { recursive: true, withFileTypes: true }) : [];
+      const files = entries.filter(entry => entry.isFile()).map(entry => relative(join(staging, tree), join(entry.parentPath, entry.name)).split(sep).join("/")).sort();
       await writeFile(join(staging, `${tree}.json`), `${JSON.stringify(files)}\n`);
     }
     const runtimes = [...new Set(["dolly", ...declared.map(module => modules.get(module).split("/")[0])])];
