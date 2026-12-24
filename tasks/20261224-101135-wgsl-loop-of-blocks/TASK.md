@@ -7,10 +7,25 @@
 ## State
 
 Found by the demo swarm of 24 December 2026. The printer writes ifs and loops since round/mojo, 25 December (`WGSLKernel` and `Flow` in
-`demos/mojo/target/patches/compiler.patch`); the old form is gone, for irreducible graphs and barriers too. OPEN until Dolly's own compiler,
-built with it, passes Mojo's WebGPU tests in both browsers.
+`demos/mojo/target/patches/compiler.patch`); the old form is gone, for irreducible graphs and barriers too. Dolly's own compiler built with it passes. OPEN until the round has it.
 
-### What is shown, 25 December, before Dolly's compiler was built with it
+### In Dolly, 25 December, 07:32
+
+`demos/mojo/test/mojo-browser.mjs` passes in Chrome and in Firefox 162, on the card: pointers, tiles with the matmul's barriers, printing, the
+random control flow with barriers and atomics, and presenting. 20 of 20 kernels compared have the text the native printer gives.
+
+deep-hedger's fit (eight kernels), AAPL, 208 contracts, 1,024 paths, Chrome on the card, two runs each, ms an iteration's part:
+
+| | before | after | native |
+|---|---|---|---|
+| forward | 58, 62 | 35, 37 | 9 |
+| adjoint | 221, 225 | 129, 126 | 63 |
+| sums | 30, 36 | 15, 15 | 11 |
+| 40 iterations of the fit, once, s | 12.8 | 7.5 | - |
+
+Its gradient check and those 40 iterations print 33,221 numbers, all equal before and after.
+
+### The printer alone, 25 December
 
 The printer was compiled natively against LLVM and fed the kernels' own IR (`mojo build -D DUMP_GPU_LLVM=1`). The old printer built in the
 same way gives Dolly's text in 21 of 21 kernels compared.
