@@ -34,6 +34,11 @@ int main(int argc, char **argv)
     char typed[128] = "";
     int clicks = 0, right_clicks = 0, keys = 0, quit = 0;
     int enters = 0, leaves = 0, focus_losses = 0;
+    /* Where each finger is, across the window: two go down, apart, and up. */
+    const int fingers = argc > 1 && !strcmp(argv[1], "fingers");
+    SDL_FingerID ids[2] = { 0 };
+    float went_down[2] = { 0 }, across[2] = { 0 };
+    int down = 0, up = 0;
     const int presence = argc > 1 && !strcmp(argv[1], "presence");
     for (int frame = 0; !quit; ++frame) {
         assert(SDL_RenderClear(renderer) == 0);
@@ -51,6 +56,14 @@ int main(int argc, char **argv)
                 }
             }
             if (event.type == SDL_QUIT) quit = 1;
+            if (fingers && event.type == SDL_FINGERDOWN && down < 2) {
+                ids[down] = event.tfinger.fingerId;
+                went_down[down] = across[down] = event.tfinger.x;
+                ++down;
+            }
+            if (fingers && (event.type == SDL_FINGERMOTION || event.type == SDL_FINGERUP))
+                for (int i = 0; i < down; ++i) if (ids[i] == event.tfinger.fingerId) across[i] = event.tfinger.x;
+            if (fingers && event.type == SDL_FINGERUP && ++up == 2) quit = 1;
             if (event.type == SDL_TEXTINPUT) {
                 assert(strlen(typed) + strlen(event.text.text) < sizeof(typed));
                 strcat(typed, event.text.text);
@@ -76,6 +89,11 @@ int main(int argc, char **argv)
         assert(clicks == 1 && right_clicks == 1 && keys == 1);
         printf("typed %s\n", typed);
         assert(!strcmp(typed, "aB!é😀xx日本語 ✓"));
+    }
+    if (fingers) {
+        printf("fingers from %.2f %.2f to %.2f %.2f, clicks %d\n", went_down[0], went_down[1], across[0], across[1], clicks);
+        assert(down == 2 && ids[0] != ids[1] && clicks == 1);
+        assert(across[0] < went_down[0] - .1f && across[1] > went_down[1] + .1f);
     }
     if (presence) assert(enters >= 2 && leaves >= 1 && focus_losses >= 1);
     puts("SDL2-PROBE-OK");

@@ -1,14 +1,17 @@
 // The sdl2 package installed on `system`: a source build, RGB565 presentation,
-// text and key input, clicks, pointer presence and blur. Usage: node demos/sdl2/test/sdl2-browser.mjs
+// text and key input, clicks, pointer presence and blur; on a phone's page two
+// fingers, each a finger of its own. Usage: node demos/sdl2/test/sdl2-browser.mjs
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
 import { demoTest, framePoint, installProbe, waitForDisplay } from "../../browser.mjs";
-import { compose } from "../../../test/browser.mjs";
+import { compose, phone, phoneContext } from "../../../test/browser.mjs";
 
 for (const browser of browsers) await demoTest("sdl2", { browser, image: "sdl2", timeout: 600_000,
   server: { fixtures: { "sdl2-probe.c": "demos/sdl2/test/fixtures/sdl2-probe.c" } } }, async ({ server, open }) => {
-  const { page, run, start } = await open({ ...await installProbe("curl", "sdl2"),
-    policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
+  const session = { ...await installProbe("curl", "sdl2"),
+    policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } };
+  const build = `mkdir /tmp/dolly-sdl2 && cd /tmp/dolly-sdl2 && curl -fsS ${server.origin}/fixture/sdl2-probe.c -o probe.c && cc -O0 -I/usr/include/SDL2 probe.c -o probe -lSDL2 -lm`;
+  const { page, run, start } = await open(session);
   // Keys with layout-specific text and repeats: Chrome's own key events; in Firefox Playwright's
   // keyboard (a repeated down is a repeat), and the page's key events for text off its layout.
   const cdp = browser === "chromium" && await page.context().newCDPSession(page);
@@ -36,7 +39,7 @@ for (const browser of browsers) await demoTest("sdl2", { browser, image: "sdl2",
     await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key: "x", code: "KeyX" });
   };
   const displayActive = () => page.waitForFunction(() => __dolly.transport.graphicsActive());
-  await run(`mkdir /tmp/dolly-sdl2 && cd /tmp/dolly-sdl2 && curl -fsS ${server.origin}/fixture/sdl2-probe.c -o probe.c && cc -O0 -I/usr/include/SDL2 probe.c -o probe -lSDL2 -lm`);
+  await run(build);
   await run("./probe && ./probe");
 
   let probe = start("./probe input");
@@ -85,4 +88,16 @@ for (const browser of browsers) await demoTest("sdl2", { browser, image: "sdl2",
   await page.mouse.up();
   await page.keyboard.up("ArrowRight");
   await run("cd / && rm -rf /tmp/dolly-sdl2");
+  await page.close();
+
+  const touched = await open({ ...session, device: phoneContext(browser) });
+  await touched.run(build);
+  probe = touched.start("./probe fingers");
+  await touched.page.waitForFunction(() => __dolly.transport.graphicsActive() && document.querySelector("canvas").width === 320);
+  const { fingers } = await phone(browser, touched.page);
+  const apart = async spread => [await framePoint(touched.page, 160 - spread, 120), await framePoint(touched.page, 160 + spread, 120)];
+  await fingers("touchStart", await apart(20));
+  for (const spread of [40, 60, 80, 100]) await fingers("touchMove", await apart(spread));
+  await fingers("touchEnd", await apart(100));
+  assert.equal(await probe.done, 0, "two fingers");
 });
