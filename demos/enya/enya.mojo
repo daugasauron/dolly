@@ -19,7 +19,7 @@ from std.os.path import exists
 from std.time import perf_counter_ns
 
 from aretha import Compositor, Rect
-from finder import APART, HERE, PACKAGE, TOOL, WINDOW, Doing, Entry, Finder, doings
+from finder import APART, FILE, HERE, PACKAGE, TOOL, WINDOW, Doing, Entry, Finder, doings
 from tina import CLOSE, FOCUS, FRAME, KEY, POINTER, POLL_IN, PRESS, RELEASE, RESIZE, SCROLL, Ending, PollFd, Record, poll
 from whitney import Atlas, DrawList, Window, default_atlas
 
@@ -157,7 +157,7 @@ struct Face(Movable):
             pen = list.text(self.atlas, compositor, finder.query, pen, y + self.ascent, TEXT)
         list.rect(Rect(pen + 1, y, max(self.cell, 2), self.line), ACCENT)
         if not finder.query:
-            _ = self.words(list, compositor, "a program, a window, or what it should do", pen + 2 * self.cell, y, QUIET, self.width - pen - 2 * self.cell - pad)
+            _ = self.words(list, compositor, "a program, a file, a window, or what it should do", pen + 2 * self.cell, y, QUIET, self.width - pen - 2 * self.cell - pad)
         list.rect(Rect(0, self.head() - max(self.css(1), 1), self.width, max(self.css(1), 1)), RAISED)
         for shown in range(self.rows()):
             var n = self.top + shown
@@ -232,7 +232,7 @@ struct Face(Movable):
             state_tint = ACCENT
         elif not state and (entry.kind == APART or entry.kind == PACKAGE):
             state = String(entry.megabytes, " MB") if entry.megabytes > 0 else "fetch"
-        elif not state:
+        elif not state and entry.kind != FILE:
             state = "here"
         var right = self.width - pad - state.count_codepoints() * self.cell
         var state_y = top + (self.row - self.line) // 2
@@ -420,6 +420,8 @@ struct Launcher(Movable):
                 break
         if entry.kind == WINDOW:
             shell(String(START, " window ", entry.command))
+        elif entry.kind == FILE:
+            shell(String(START, " path ", quoted(entry.command)))
         else:
             var name = entry.package if entry.package else entry.name
             shell(String(START, " open ", quoted(name), " ", quoted(entry.command), " ", entry.install))

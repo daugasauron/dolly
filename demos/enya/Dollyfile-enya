@@ -57,8 +57,8 @@ FILE /usr/share/adele/open/enya
     .docx /usr/share/enya/start file wordcraft
     .pptx /usr/share/enya/start file deckcraft
 FILE /usr/share/man/cat1/enya.1
-    enya: cher's launcher, a window. Typing finds the open windows, the applications that are here and
-    what amy can fetch, by name or by what they are; what is here comes first, with nothing typed the
+    enya: cher's launcher, a window. Typing finds the open windows, the applications that are here,
+    what amy can fetch, by name or by what they are, and the files in /workspace and the home folder; what is here comes first, with nothing typed the
     windows. The arrows or Control with n and p choose, and Enter does what the last line says: goes to
     the window, opens the application, or fetches the package first, whose line shows how far it is.
     An install goes on when enya is closed. A tool without a window opens a terminal that has it. Tab

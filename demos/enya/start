@@ -7,6 +7,7 @@
 #                                    the application NAME brought, else a terminal that says what it did
 #   start file NAME PATH             opens the file with the program NAME of /usr/share/cher/apps, its
 #                                    packages installed first where they are not here
+#   start path PATH                  opens a folder in adele, a file as adele opens it
 #   start remove PACKAGE             amy removes it
 # What amy says is in /tmp/enya/NAME meanwhile, and in NAME.failed once it has failed.
 mkdir -p /tmp/enya
@@ -33,6 +34,14 @@ case "$1" in
     rm -f "$said.failed"
     echo removing > "$said"
     if amy remove "$2" >> "$said" 2>&1; then list; rm -f "$said"; else mv "$said" "$said.failed"; fi ;;
+  path)
+    if test -d "$2"; then exec adele "$2"; fi
+    # SUFFIX COMMAND, the person's lines first
+    command=$(cat "$HOME/.config/adele/open" /usr/share/adele/open/* 2> /dev/null | while read -r suffix command; do
+      case "$2" in *"$suffix") test -n "$command" && echo "$command" && break ;; esac
+    done)
+    test -z "$command" || exec /bin/slop -c "$command '$(printf '%s' "$2" | sed "s/'/'\\\\''/g")'"
+    exec /usr/share/enya/start file nvim "$2" ;;
   file)
     # PACKAGE|INSTALL|MEGABYTES|KIND|COMMAND
     row=$(sed -n "s/^$2|//p" /usr/share/cher/apps | head -n 1)
