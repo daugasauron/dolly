@@ -1670,9 +1670,9 @@ function childString(value) {
   return text;
 }
 function childOptions(command, args, options) {
-  if (options.detached || options.uid !== undefined || options.gid !== undefined ||
+  if (options.uid !== undefined || options.gid !== undefined ||
       options.serialization !== undefined || options.windowsVerbatimArguments)
-    throw unsupportedChild("Dolly does not support detached processes, identities or IPC");
+    throw unsupportedChild("Dolly does not support identities or IPC");
   if (options.timeout !== undefined && (!Number.isInteger(options.timeout) || options.timeout < 0 || options.timeout > 86400000))
     throw new RangeError("child timeout is out of range");
   if (options.maxBuffer !== undefined && (!Number.isSafeInteger(options.maxBuffer) || options.maxBuffer < 0))
@@ -1707,7 +1707,7 @@ function childOptions(command, args, options) {
       });
     if (!path) throw Object.assign(new Error(`executable not found: ${command}`), { code: "ENOENT", path: String(command), syscall: "spawn" });
   } else path = janisPath.resolve(cwd, path);
-  return { path, argv, env, cwd, stdio, killSignal };
+  return { path, argv, env, cwd, stdio, killSignal, detached: Boolean(options.detached) };
 }
 function closeChildFd(record, index) {
   if (record.fds[index] !== null) Dolly.fsClose(record.fds[index]);
@@ -1805,7 +1805,8 @@ function spawn(command, args = [], options = {}) {
       }
       return typeof mode === "number" ? mode : mode.fd;
     });
-    child.pid = Dolly.processSpawn(config.path, config.argv, config.env, config.cwd, descriptors, -1);
+    child.pid = Dolly.processSpawn(config.path, config.argv, config.env, config.cwd, descriptors, -1, config.detached);
+    record.detached = config.detached;
     child.spawnfile = config.path;
     child.spawnargs = config.argv;
     for (const descriptor of owned) if (!record.fds.includes(descriptor)) Dolly.fsClose(descriptor);
@@ -4092,8 +4093,11 @@ globalThis.__janisPump = () => {
 
 globalThis.__janisCleanup = () => {
   for (const record of janisChildren.values()) {
-    record.child.kill("SIGKILL");
-    if (!record.waited) Dolly.processWait(record.child.pid);
+    // A detached child outlives this process, as in Node.
+    if (!record.detached) {
+      record.child.kill("SIGKILL");
+      if (!record.waited) Dolly.processWait(record.child.pid);
+    }
     clearTimeout(record.timer);
     record.signal?.removeEventListener("abort", record.abort);
     for (let index = 0; index < 3; ++index) closeChildFd(record, index);

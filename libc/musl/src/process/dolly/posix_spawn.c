@@ -3,7 +3,7 @@
  * mappings over the inherited non-CLOEXEC set: dup2 and close as mappings, an
  * open opened here for the child to take at its descriptor, chdir and fchdir
  * choosing its directory. posix_spawnp (musl's, which sets __fn) searches
- * PATH. Process groups, sessions and scheduling are not Dolly's: ENOTSUP. */
+ * PATH. Process groups and scheduling are not Dolly's: ENOTSUP. */
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>
@@ -42,7 +42,7 @@ static dolly_process_exec_state child_signals(const posix_spawnattr_t *attribute
 /* The SPAWN packet: header, path, arguments, environment, directory, mappings. */
 static int spawn_packet(const char *path, char *const argv[], char *const envp[], const char *directory,
                         const dolly_process_fd_mapping *mappings, uint32_t mapping_count,
-                        dolly_process_exec_state signals)
+                        dolly_process_exec_state signals, uint32_t flags)
 {
 	size_t argument_bytes = 0, environment_bytes = 0;
 	uint32_t argument_count = 0, environment_count = 0;
@@ -55,7 +55,7 @@ static int spawn_packet(const char *path, char *const argv[], char *const envp[]
 	unsigned char *packet = malloc(size);
 	if (!packet) return -ENOMEM;
 	*(dolly_process_spawn_request *)packet = (dolly_process_spawn_request){
-		.argument_count = argument_count, .environment_count = environment_count,
+		.flags = flags, .argument_count = argument_count, .environment_count = environment_count,
 		.cwd_size = directory_size, .mapping_count = mapping_count,
 		.descriptor_inheritance = DOLLY_PROCESS_INHERIT_FDS_ALL, .path_size = path_size,
 		.argument_bytes = argument_bytes, .environment_bytes = environment_bytes,
@@ -85,7 +85,8 @@ static int absolute(char *target, const char *directory, const char *path)
 int posix_spawn(pid_t *restrict pid, const char *restrict program, const posix_spawn_file_actions_t *actions,
                 const posix_spawnattr_t *restrict attributes, char *const argv[restrict], char *const envp[restrict])
 {
-	const int honored = POSIX_SPAWN_RESETIDS | POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_USEVFORK;
+	const int honored = POSIX_SPAWN_RESETIDS | POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETSIGMASK |
+		POSIX_SPAWN_USEVFORK | POSIX_SPAWN_SETSID;
 	if (attributes && (attributes->__flags & ~honored)) return ENOTSUP;
 	if (!program[0]) return ENOENT;
 	const int search = attributes && attributes->__fn == (void *)__execvpe && !strchr(program, '/');
@@ -127,6 +128,7 @@ int posix_spawn(pid_t *restrict pid, const char *restrict program, const posix_s
 		if (slot == mapped) ++mapped;
 	}
 	const dolly_process_exec_state signals = child_signals(attributes);
+	const uint32_t session = attributes && attributes->__flags & POSIX_SPAWN_SETSID ? DOLLY_PROCESS_SPAWN_SESSION : 0;
 	const char *entry = search ? getenv("PATH") : NULL;
 	if (search && !entry) entry = "/bin:/usr/bin";
 	while (!error) {
@@ -137,7 +139,7 @@ int posix_spawn(pid_t *restrict pid, const char *restrict program, const posix_s
 		else error = snprintf(file, sizeof(file), "%s", program) >= (int)sizeof(file) ? ENAMETOOLONG : 0;
 		if (!error) error = absolute(path, directory, file);
 		if (error) break;
-		const int child = spawn_packet(path, argv, envp, directory, mappings, mapped, signals);
+		const int child = spawn_packet(path, argv, envp, directory, mappings, mapped, signals, session);
 		if (child > 0) {
 			if (pid) *pid = child;
 			break;

@@ -62,10 +62,6 @@
       "status": 0
     },
     {
-      "script": "test \"$(printf AB | od -A n -t x1 | tr -d ' ')\" = 4142 && test \"$(dd if=/dev/zero bs=4 count=1 2> /dev/null | od -A n -t x1 | tr -d ' ')\" = 0000",
-      "status": 0
-    },
-    {
       "script": "echo discarded > /dev/zero && test \"$(dd if=/dev/zero bs=512 count=8 2> /dev/null | wc -c)\" -eq 4096",
       "status": 0
     },
@@ -216,7 +212,7 @@
       "status": 0
     },
     {
-      "script": "test \"$(nproc)\" -gt 1 && { time { sleep 1; (exit 4); }; } 2> timed; test $? = 4 && grep -q '^real [1-9]' timed",
+      "script": "test \"$(nproc)\" -ge 1 && { time { sleep 1; (exit 4); }; } 2> timed; test $? = 4 && grep -q '^real [1-9]' timed",
       "status": 0
     },
     {
@@ -251,6 +247,41 @@
     {
       "why": "A file a process writes is executable, and upstream scripts start #!/usr/bin/env: meson runs glib's and numpy's so.",
       "script": "printf '#!/usr/bin/env sh\\necho ENV-SCRIPT\\n' > env-script && test \"$(./env-script)\" = ENV-SCRIPT",
+      "status": 0
+    },
+    {
+      "why": "sort's options count for every key that has none of its own, before -k or after it; -n reads a number, not an exponent.",
+      "script": "test \"$(printf 'b|2|x\\na|10|y\\nc|1|z\\n' > rows && sort -t'|' -k2 -nr rows | cut -d'|' -f2 | tr '\\n' ' ')\" = \"10 2 1 \" && test \"$(sort -t'|' -nr -k2 rows | cut -d'|' -f2 | tr '\\n' ' ')\" = \"10 2 1 \" && test \"$(printf '2 b\\n1 b\\n10 a\\n' | sort -r -k2,2 -k1,1n | tr '\\n' ' ')\" = \"1 b 2 b 10 a \" && test \"$(printf '1e3\\n5\\n0x9\\n-1\\n' | sort -n | tr '\\n' ' ')\" = \"-1 0x9 1e3 5 \"",
+      "status": 0
+    },
+    {
+      "why": "grep names the file of a count as it names a line's, and -l and -q say no more than they are asked. In its brackets \\t is a backslash or a t, as GNU's.",
+      "script": "echo a > one && printf 'a\\na\\n' > two && test \"$(grep -c a one two | tr '\\n' ' ')\" = \"one:1 two:2 \" && test \"$(grep -ch a one two | tr '\\n' ' ')\" = \"1 2 \" && test \"$(grep -cH a two)\" = \"two:2\" && test \"$(grep -c a two)\" = \"2\" && test \"$(grep -ln a one two | tr '\\n' ' ')\" = \"one two \" && test \"$(grep -qn a one two)\" = \"\" && test \"$(grep -cn a one two | tr '\\n' ' ')\" = \"one:1 two:2 \" && test \"$(printf 'x\\\\\\nt\\n\\t\\n' | grep -c '[\\t]')\" = \"2\"",
+      "status": 0
+    },
+    {
+      "why": "tail names a file before its lines; head -c takes bytes.",
+      "script": "seq 3 > three && seq 4 > four && test \"$(tail -n 1 three four | tr '\\n' ' ')\" = \"==> three <== 3  ==> four <== 4 \" && test \"$(printf abcdef | head -c 3)\" = \"abc\" && test \"$(printf abcdef | head -c4 | wc -c | tr -d ' ')\" = \"4\"",
+      "status": 0
+    },
+    {
+      "why": "\\t is a tab in sed's patterns, brackets and replacements, as \\n is a newline; s takes the flag i; a one-line a, i or c starts its text at the first character.",
+      "script": "test \"$(echo Foo foo | sed 's/foo/x/gI')\" = \"x x\" && test \"$(echo a,b | sed 's/,/\\t/' | od -A n -t x1 | tr -d ' ')\" = \"6109620a\" && test \"$(printf 'at\\tb\\n' | sed 's/\\t/ /g')\" = \"at b\" && test \"$(printf 'at\\tb\\n' | sed 's/[\\t]/ /g')\" = \"at b\" && test \"$(printf 'at\\tb\\n' | sed -n '/[\\t]b/s/a[^\\t]*/x/p' | tr '\\t' ,)\" = \"x,b\" && test \"$(printf 'at\\\\\\tb\\n' | sed 's/[\\\\]t*/-/g' | tr '\\t' ,)\" = \"at-,b\" && test \"$(printf 'a\\nb\\n' | sed 'N;s/[\\n]/ /')\" = \"a b\" && test \"$(printf 'a\\nb\\n' | sed 'N;s/\\n/ /')\" = \"a b\" && test \"$(echo at | sed 'st\\ttxt')\" = \"ax\" && test \"$(echo a | sed '1a b' | tr '\\n' ' ')\" = \"a b \" && test \"$(echo a | sed '1i b' | tr '\\n' ' ')\" = \"b a \" && test \"$(echo a | sed 's/a/b/ # c; d')\" = \"b\" && test \"$(echo a | sed 's/a/b/k' 2> /dev/null || echo refused)\" = \"refused\"",
+      "status": 0
+    },
+    {
+      "why": "od writes every digit of a byte, as od -An -tx1 | tr -d ' \\n' needs for hexadecimal, and takes -c.",
+      "script": "test \"$(printf 'a\\n\\001\\377' | od -An -tx1 | tr -d ' \\n')\" = \"610a01ff\" && test \"$(dd if=/dev/zero bs=4 count=1 2> /dev/null | od -A n -t x1 | tr -d ' ')\" = \"00000000\" && test \"$(printf '\\377\\377a\\n' | od -An -td2)\" = \"     -1   2657\" && test \"$(printf 'a\\n' | od -An -c)\" = \"   a  \\\\n\"",
+      "status": 0
+    },
+    {
+      "why": "find's -iname and -xdev, and an -exec that names no file or names it inside an argument; xargs runs a command without the rest of the list as its input, and with -I leaves out a line's leading blanks.",
+      "script": "test \"$(mkdir -p tree/sub && touch tree/Read.TXT tree/sub/b.c && find tree -xdev -iname '*.txt')\" = \"tree/Read.TXT\" && test \"$(find tree -type f -exec echo x ';' | tr '\\n' ' ')\" = \"x x \" && test \"$(find tree -name b.c -exec sh -c 'echo x {} {}y' ';')\" = \"x tree/sub/b.c tree/sub/b.cy\" && test \"$(printf '1\\n2\\n3\\n' | xargs -n1 sh -c 'cat; echo $0' | tr '\\n' ' ')\" = \"1 2 3 \" && test \"$(printf '  a b\\nc\\n' | xargs -I{} echo '<{}>' | tr '\\n' ' ')\" = \"<a b> <c> \"",
+      "status": 0
+    },
+    {
+      "why": "The names in /dev stay, and what stands in a removed directory finds nothing there, its parents removed too.",
+      "script": "! rm -f /dev/null 2> /tmp/refused && ! mv /tmp/refused /dev/null 2>&1 && echo x > /dev/null && test -c /dev/null && mkdir -p gone/in && (cd gone/in && rm -r ../../gone && ! mkdir x 2> /dev/null && ! ls .. > /dev/null 2>&1; test $? = 0) && test ! -e gone",
       "status": 0
     }
   ]

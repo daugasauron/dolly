@@ -1,6 +1,7 @@
 #define _XOPEN_SOURCE 700
 
 #include <ctype.h>
+#include <fcntl.h>
 #include <limits.h>
 #include <stdint.h>
 #include <sys/wait.h>
@@ -56,6 +57,8 @@ static int push_item(string_list *list, char *item) {
   return 0;
 }
 
+static FILE *input;
+
 // Reads the next input item: 1 when one was read, 0 at end of input, -1 on
 // error. *line_end says whether a newline ended it, which ends a line of -L:
 // an item that a blank ends continues its line.
@@ -63,9 +66,11 @@ static int read_item(buffer *item, int nul, int line_mode, int *line_end) {
   int quote = 0, started = 0, byte;
   item->length = 0;
   *line_end = 1;
-  while ((byte = getchar()) != EOF) {
+  while ((byte = getc(input)) != EOF) {
     const int separator = nul ? byte == '\0'
         : quote == 0 && (byte == '\n' || (!line_mode && isspace(byte)));
+    // A line of -I starts at its first character that is no blank.
+    if (line_mode && !nul && !started && (byte == ' ' || byte == '\t')) continue;
     if (separator) {
       *line_end = byte == '\n';
       if (nul || started) return push_byte(item, '\0') == 0 ? 1 : -1;
@@ -73,7 +78,7 @@ static int read_item(buffer *item, int nul, int line_mode, int *line_end) {
     }
     started = 1;
     if (!nul && quote == 0 && byte == '\\') {
-      if ((byte = getchar()) == EOF) {
+      if ((byte = getc(input)) == EOF) {
         fputs("xargs: backslash at end of input\n", stderr);
         return -1;
       }
@@ -83,8 +88,8 @@ static int read_item(buffer *item, int nul, int line_mode, int *line_end) {
     }
     if (push_byte(item, byte) != 0) return -1;
   }
-  if (ferror(stdin)) {
-    fprintf(stderr, "xargs: could not read stdin: %s\n", strerror(errno));
+  if (ferror(input)) {
+    fprintf(stderr, "xargs: could not read the list: %s\n", strerror(errno));
     return -1;
   }
   if (quote != 0) {
@@ -233,6 +238,13 @@ int main(int argc, char **argv) {
     index += consumes;
   }
   if (maximum_bytes > MAXIMUM_COMMAND_BYTES) maximum_bytes = MAXIMUM_COMMAND_BYTES;
+
+  // The list is on a descriptor of its own: a command that reads its input would take the rest.
+  const int list = fcntl(STDIN_FILENO, F_DUPFD_CLOEXEC, 3), nothing = open("/dev/null", O_RDONLY | O_CLOEXEC);
+  if (list < 0 || nothing < 0 || dup2(nothing, STDIN_FILENO) < 0 || (input = fdopen(list, "r")) == NULL) {
+    fprintf(stderr, "xargs: standard input: %s\n", strerror(errno));
+    return 1;
+  }
 
   char *echo[] = {"echo", NULL};
   char **base = index < argc ? argv + index : echo;

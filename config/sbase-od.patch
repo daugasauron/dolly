@@ -1,6 +1,101 @@
 --- a/od.c
 +++ b/od.c
-@@ -282,6 +282,8 @@
+@@ -28,9 +28,7 @@
+ {
+ 	char fmt[] = "%07j#";
+ 
+-	if (addr_format == 'n') {
+-		fputc(' ', stdout);
+-	} else {
++	if (addr_format != 'n') {
+ 		fmt[4] = addr_format;
+ 		printf(fmt, (intmax_t)addr);
+ 	}
+@@ -41,7 +39,8 @@
+ {
+ 	long long res, basefac;
+ 	size_t i;
+-	char fmt[] = " %#*ll#";
++	char fmt[] = " %*.*ll#";
++	int digits, width;
+ 	unsigned char c;
+ 
+ 	const char *namedict[] = {
+@@ -71,7 +70,7 @@
+ 		if (strchr("\a\b\t\n\v\f\r\0", *s)) {
+ 			printf(" %3s", escdict[*s]);
+ 		} else if (!isprint(*s)) {
+-			printf(" %3o", *s);
++			printf(" %03o", *s);
+ 		} else {
+ 			printf(" %3c", *s);
+ 		}
+@@ -88,9 +87,15 @@
+ 				basefac <<= 8;
+ 			}
+ 		}
+-		fmt[2] = big_endian ? '-' : ' ';
+-		fmt[6] = format;
+-		printf(fmt, (int)(3 * len + len - 1), res);
++		if (format == 'd' && len < sizeof(res)) /* the type's own sign */
++			res -= (res >> (8 * len - 1)) * basefac;
++		/* o and x have all the digits of the type, d and u the room for them */
++		digits = format == 'x' ? 2 * len : format == 'o' ? (8 * len + 2) / 3 :
++		         snprintf(NULL, 0, "%llu", ~0ULL >> (64 - 8 * len)) + (format == 'd');
++		/* several types stand below each other */
++		width = TAILQ_FIRST(&head) == TAILQ_LAST(&head, head) ? digits : 4 * len - 1;
++		fmt[7] = format;
++		printf(fmt, width, format == 'x' || format == 'o' ? digits : 1, res);
+ 	}
+ }
+ 
+@@ -110,7 +115,7 @@
+ 			printaddress(addr);
+ 			first = 0;
+ 		} else {
+-			printf("%*c", (addr_format == 'n') ? 1 : 7, ' ');
++			printf("%*s", (addr_format == 'n') ? 0 : 7, "");
+ 		}
+ 		for (i = 0; i < len; i += MIN(len - i, t ? t->len : 4)) {
+ 			if (len - i < (t ? t->len : 4)) {
+@@ -170,7 +175,7 @@
+ 	}
+ 	if (lineoff && last)
+ 		printline(line, lineoff, addr - lineoff);
+-	if (last)
++	if (last && addr_format != 'n')
+ 		printline((unsigned char *)"", 0, addr);
+ 	return 0;
+ }
+@@ -203,7 +208,7 @@
+ static void
+ usage(void)
+ {
+-	eprintf("usage: %s [-bdosvx] [-A addressformat] [-E | -e] [-j skip] "
++	eprintf("usage: %s [-bcdosvx] [-A addressformat] [-E | -e] [-j skip] "
+ 	        "[-t outputformat] [file ...]\n", argv0);
+ }
+ 
+@@ -227,6 +232,9 @@
+ 	case 'b':
+ 		addtype('o', 1);
+ 		break;
++	case 'c':
++		addtype('c', 1);
++		break;
+ 	case 'd':
+ 		addtype('u', 2);
+ 		break;
+@@ -263,6 +271,8 @@
+ 				/* todo: allow multiple digits */
+ 				if (*(s+1) > '0' && *(s+1) <= '9') {
+ 					len = *(s+1) - '0';
++					if (len > (int)sizeof(long long) || len & (len - 1))
++						eprintf("no type of %d bytes\n", len);
+ 				} else {
+ 					switch (*(s+1)) {
+ 					case 'C':
+@@ -282,6 +292,8 @@
  					}
  				}
  				addtype(*s, len);
@@ -9,3 +104,18 @@
  				break;
  			default:
  				usage();
+@@ -298,11 +310,12 @@
+ 		usage();
+ 	} ARGEND
+ 
++	if (TAILQ_EMPTY(&head))
++		addtype('o', 2);
++
+ 	/* line length is lcm of type lengths and >= 16 by doubling */
+ 	TAILQ_FOREACH(t, &head, entry)
+ 		linelen = lcm(linelen, t->len);
+-	if (TAILQ_EMPTY(&head))
+-		linelen = 16;
+ 	while (linelen < 16)
+ 		linelen *= 2;
+ 

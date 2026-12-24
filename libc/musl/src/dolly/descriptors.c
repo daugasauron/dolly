@@ -226,7 +226,8 @@ long __dolly_poll(struct pollfd *descriptors, unsigned long count, uint64_t dead
 		const short events = descriptors[index].events;
 		queries[index] = (dolly_process_poll_query){
 			descriptors[index].fd < 0 ? DOLLY_PROCESS_POLL_IGNORED_DESCRIPTOR : (uint32_t)descriptors[index].fd,
-			(events & POLLIN ? DOLLY_PROCESS_POLL_READ : 0) | (events & POLLOUT ? DOLLY_PROCESS_POLL_WRITE : 0) |
+			(events & (POLLIN | POLLRDNORM) ? DOLLY_PROCESS_POLL_READ : 0) |
+				(events & (POLLOUT | POLLWRNORM) ? DOLLY_PROCESS_POLL_WRITE : 0) |
 				(events & POLLPRI ? DOLLY_PROCESS_POLL_PRIORITY : 0),
 			0,
 		};
@@ -246,9 +247,9 @@ long __dolly_poll(struct pollfd *descriptors, unsigned long count, uint64_t dead
 	uint32_t ready = 0;
 	for (unsigned long index = 0; index < count; ++index) {
 		const uint16_t events = results[index].events;
-		if (results[index].reserved || results[index].reserved2) goto done;
-		descriptors[index].revents = (events & DOLLY_PROCESS_POLL_READ ? POLLIN : 0) |
-			(events & DOLLY_PROCESS_POLL_WRITE ? POLLOUT : 0) | (events & DOLLY_PROCESS_POLL_PRIORITY ? POLLPRI : 0) |
+		if (results[index].reserved || results[index].waiting) goto done;
+		descriptors[index].revents = (events & DOLLY_PROCESS_POLL_READ ? descriptors[index].events & (POLLIN | POLLRDNORM) : 0) |
+			(events & DOLLY_PROCESS_POLL_WRITE ? descriptors[index].events & (POLLOUT | POLLWRNORM) : 0) | (events & DOLLY_PROCESS_POLL_PRIORITY ? POLLPRI : 0) |
 			(events & DOLLY_PROCESS_POLL_ERROR ? POLLERR : 0) | (events & DOLLY_PROCESS_POLL_HANGUP ? POLLHUP : 0) |
 			(events & DOLLY_PROCESS_POLL_INVALID ? POLLNVAL : 0);
 		if (descriptors[index].revents) ++ready;

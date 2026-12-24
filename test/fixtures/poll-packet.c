@@ -61,7 +61,7 @@ static void verify(unsigned count, uint64_t deadline, unsigned first, unsigned l
   for (unsigned index = 0; index < count; ++index) {
     dolly_process_poll_result result;
     memcpy(&result, process_mailbox + sizeof(header) + index * sizeof(result), sizeof(result));
-    assert(!result.reserved && !result.reserved2);
+    assert(!result.reserved && !result.waiting);
     ready += result.events != 0;
     assert(!!result.events == !!(first & (1U << (index % 32))));
   }

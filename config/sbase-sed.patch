@@ -1,0 +1,76 @@
+--- a/sed.c
++++ b/sed.c
+@@ -654,6 +654,8 @@
+ 				*src = n_newline ? '\n' : 'n'; /* src so we can still memmove() */
+ 			} else if (r == 'n') {
+ 				*src = '\n';
++			} else if ((r == 't' || r == 'r') && r != delim) {
++				*src = r == 't' ? '\t' : '\r'; /* in brackets too, where a regex takes it for two characters */
+ 			} else if (r != delim) {
+ 				*dst++ = '\\';
+ 				num--;
+@@ -731,6 +733,7 @@
+ 	c->u.acir.print = check_puts;
+ 	c->u.acir.str = (String){ NULL, 0 };
+ 
++	s = chomp(s); /* a text on the command's own line starts at its first character */
+ 	gflags.aci_cont = !!*s; /* no continue flag if empty string */
+ 
+ 	/* neither empty string nor POSIX compliant */
+@@ -821,7 +824,8 @@
+ 	Rune delim, r;
+ 	Cmd buf;
+ 	char *p;
+-	int esc, lastre;
++	int esc, lastre, icase = 0;
++	static char *find; /* the pattern, for a flag that compiles it again */
+ 
+ 	/* s/Find/Replace/Flags */
+ 
+@@ -856,6 +860,8 @@
+ 			c->u.s.re = emalloc(sizeof(*c->u.s.re));
+ 			/* FIXME: different eregcomp that calls fatal */
+ 			eregcomp(c->u.s.re, s, gflags.E ? REG_EXTENDED : 0);
++			free(find);
++			find = estrdup(s);
+ 		}
+ 		s = p + runelen(delim);
+ 	}
+@@ -894,7 +900,8 @@
+ 	s = p + runelen(delim);
+ 
+ 	/* Flags */
+-	p = semicolon_arg(s = chomp(s));
++	s = chomp(s);
++	p = s + strcspn(s, ";}#"); /* a comment may follow */
+ 
+ 	/* FIXME: currently for simplicity take last of g or occurrence flags and
+ 	 *        ignore multiple p flags. need to fix that */
+@@ -906,15 +913,26 @@
+ 			switch (*s) {
+ 			case 'g': c->u.s.occurrence = 0; break;
+ 			case 'p': c->u.s.p = 1;          break;
++			case 'i':
++			case 'I': icase = 1;             break;
+ 			case 'w':
+ 				/* must be last flag, take everything up to newline/semicolon
+ 				 * s == p after this */
+-				s = get_w_arg(&buf, chomp(s+1));
++				p = s = get_w_arg(&buf, chomp(s+1));
+ 				c->u.s.file = buf.u.file;
+ 				break;
++			default:
++				if (!isspace((unsigned char)*s))
++					leprintf("unknown flag of s");
+ 			}
+ 		}
+ 	}
++	if (icase && !c->u.s.re)
++		leprintf("flag I needs a pattern");
++	if (icase) {
++		regfree(c->u.s.re);
++		eregcomp(c->u.s.re, find, (gflags.E ? REG_EXTENDED : 0) | REG_ICASE);
++	}
+ 	return p;
+ }
+ 

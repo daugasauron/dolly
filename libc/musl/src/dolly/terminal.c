@@ -4,9 +4,12 @@
 #include <dolly/runtime.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <limits.h>
 #include <string.h>
 #include <sys/ioctl.h>
+#include <sys/stat.h>
 #include <termios.h>
+#include <unistd.h>
 #include "dolly.h"
 
 static long terminal_call(uint32_t operation, long descriptor, uint32_t flags,
@@ -91,6 +94,30 @@ static long discard_input(long descriptor)
 	return result;
 }
 
+/* FIONREAD: what a read has waiting in a pipe, a socket or a terminal, or of a file from its offset. */
+static long bytes_waiting(long descriptor, int *count)
+{
+	const struct { dolly_process_poll_request header; dolly_process_poll_query query; } request = {
+		{0, 1, 0}, {(uint32_t)descriptor, DOLLY_PROCESS_POLL_COUNT, 0}};
+	struct { dolly_process_poll_response header; dolly_process_poll_result result; } response;
+	const int64_t called = dolly_process_call(DOLLY_PROCESS_FD_POLL, &request, sizeof(request), &response, sizeof(response));
+	if (called < 0) return called;
+	if (called != sizeof(response)) return -EIO;
+	if (response.result.waiting != DOLLY_PROCESS_POLL_UNCOUNTED) {
+		*count = response.result.waiting;
+		return 0;
+	}
+	struct stat file;
+	const long status = __dolly_sys_fstat(descriptor, (long)&file);
+	if (status < 0) return status;
+	if (!S_ISREG(file.st_mode)) return -ENOTTY;
+	const long offset = __dolly_sys_lseek(descriptor, 0, SEEK_CUR);
+	if (offset < 0) return offset;
+	const long left = file.st_size - offset;
+	*count = left < 0 ? 0 : left > INT_MAX ? INT_MAX : left;
+	return 0;
+}
+
 long __dolly_sys_ioctl(long descriptor, long request, long argument)
 {
 	dolly_process_terminal_response response;
@@ -142,6 +169,14 @@ long __dolly_sys_ioctl(long descriptor, long request, long argument)
 		if ((result = terminal_call(DOLLY_PROCESS_TERMINAL_SIZE, descriptor, 0, &response))) return result;
 		*(struct winsize *)argument = (struct winsize){.ws_row = response.rows, .ws_col = response.columns};
 		return 0;
+	case FIONREAD:
+		return argument ? bytes_waiting(descriptor, (int *)argument) : -EFAULT;
+	/* What login_tty asks for the child it starts: its terminal is the one its
+	 * descriptors 0 to 2 name, so there is nothing to set. */
+	case TIOCSCTTY: {
+		const long mode = terminal_mode(descriptor);
+		return mode < 0 ? mode : 0;
+	}
 	/* Every process is its own group (docs/process-model.md): the kernel
 	 * names the caller's while it has the terminal. Nothing gives a terminal
 	 * to another group, so TIOCSPGRP (tcsetpgrp) fails ENOTTY below. */

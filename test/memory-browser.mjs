@@ -40,7 +40,7 @@ await browserTest("memory", { image: "default" }, async ({ name, open }) => {
   for (const [command, why] of [
     [`prlimit | grep -qx 'AS address space limit ${limit}'`, "a process's limit"],
     ["prlimit --as=1G prlimit | grep -qx 'AS address space limit 1073741824 bytes'", "a command's own limit"],
-    ["prlimit --as=1G cat /proc/memory | grep -Eq '^[0-9]+ [0-9]+ 1073741824 unshared$'", "an unshared memory up to its limit"],
+    ["prlimit --as=1G cat /proc/memory | grep -Eq '^[0-9]+ [0-9]+ 1073741824 unshared [0-9]+$'", "an unshared memory up to its limit"],
     ["prlimit --as=unlimited prlimit | grep -qx 'AS address space limit unlimited'", "no limit"],
   ]) assert.equal(await submit(command), 0, why);
 });

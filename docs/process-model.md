@@ -65,7 +65,13 @@ guest can exhaust its own tab as any page can, which the browser bounds.
   parent's again afterwards; its exit is a child that has ended
   (`SPAWN_EXITED`). In the child `getpid` is the parent's, and `abort` or a
   crash ends the parent; with threads, or inside a child, `vfork` fails.
-- Each process is its own group and session. No job control.
+- Each process is its own group. No job control.
+- A child spawned to lead a session (`POSIX_SPAWN_SETSID`, `setsid` in a
+  `vfork` child, Janis's `detached`) is out of reach of what passes down a tree:
+  the signal or deadline that ends its parent, and Ctrl-C at the page's
+  terminal. `kill(-PID)` ends it and its children. Closing a pseudo-terminal it
+  holds still ends it. Left alone, it runs until the page closes; an image
+  build ends it before the image is captured.
 - `make -j`, Ninja and `xargs -P` run children in parallel Workers; only the
   kernel's dispatch is serial.
 
@@ -83,15 +89,19 @@ guest can exhaust its own tab as any page can, which the browser bounds.
   it starts as `stty sane` leaves it. Ctrl+C is `SIGINT` to the foreground.
 - `mmap` makes copies; `MAP_SHARED` writes back on `msync` and `munmap`
   ([`libc/musl/src/dolly/mmap.c`](../libc/musl/src/dolly/mmap.c)).
-- `/proc/processes` lists the processes (PID, parent, state, command).
+- `/proc/processes` lists the processes: PID, parent, state (`starting`,
+  `running`, or `waiting` in a call that waits; a program with threads is
+  `running`) and command.
   `/proc/memory`: `budget BYTES`, the memory all programs share; `kernel BYTES
   MAXIMUM`; `shared ROOM RESERVED`, the browser's room for shared memories,
   which reserve their ceilings at once (zero: unspecified), and what the
   kernel's and the shared programs' ceilings take of it; `limit BYTES`,
   the address limit a process the host spawns starts with; `files BYTES`, the
-  files' share of the kernel's; then `PID BYTES CEILING KIND` for each live
+  files' share of the kernel's; `processors COUNT`, the browser's, which
+  `sysconf` and `nproc` answer; then `PID BYTES CEILING KIND STARTED` for each live
   process: its memory as its Worker last reported it (once a second), the most
-  it may have, and `shared` or `unshared`.
+  it may have, `shared` or `unshared`, and when it started, in seconds since
+  1970.
 
   A program's memory: a program without threads gets an unshared memory, which
   grows as it is used and reserves nothing. A threaded program's is shared, and
@@ -104,5 +114,5 @@ guest can exhaust its own tab as any page can, which the browser bounds.
 
 ## Unsupported
 
-`fork`, job control, process groups and sessions of more than one process,
+`fork`, job control, process groups of more than one process, leaving a session after the start,
 network sockets, users and groups: each fails with an errno.

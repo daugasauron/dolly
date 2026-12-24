@@ -10,7 +10,9 @@
  * priority there is, so no owner can need another's: the lock is a plain one,
  * which an unlock leaves free for whichever waiter takes it first. */
 #include <errno.h>
+#include <fcntl.h>
 #include <limits.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include "dolly.h"
@@ -57,6 +59,10 @@ static long wait(volatile int *address, int value, const struct timespec *timeou
 	}
 	return result == 0 ? 0 : result == 1 ? -EAGAIN : -ETIMEDOUT;
 }
+
+/* sched_yield waits this long at one of so many calls of a thread. */
+#define YIELD_CALLS_A_WAIT 16
+#define YIELD_NANOSECONDS 1000
 
 #define FUTEX_WAITERS 0x80000000
 #define FUTEX_OWNER_DIED 0x40000000
@@ -134,19 +140,40 @@ long __dolly_sys_get_robust_list(long pid, long head, long length)
 	return 0;
 }
 
-/* Each thread is a Worker the browser schedules: there is no scheduler to
- * cede to. */
+/* Each thread is a Worker the browser schedules: what gives its processor to
+ * another is a wait, here on a word nobody writes. Threads that spin and yield
+ * until another has done its part kept the processors from it (a physics
+ * engine's step with 16 threads: 207 ms, 37 so). A wait costs 55 microseconds
+ * and more where a thread alone would go on at once, so not every call has one. */
 long __dolly_sys_sched_yield(void)
 {
+	static _Thread_local unsigned calls;
+	static int never;
+	if (libc.threads_minus_1 && ++calls % YIELD_CALLS_A_WAIT == 0)
+		__builtin_wasm_memory_atomic_wait32(&never, 0, YIELD_NANOSECONDS);
 	return 0;
 }
 
-/* Four processors, as threads@0 lets a process run 32 Workers and the page
- * reports no cores: sysconf counts these. */
+/* The browser's logical processors, as the kernel has them of the page: the line
+ * "processors COUNT" of /proc/memory; one where it cannot be read. */
+static long processors(void)
+{
+	char text[512];
+	const long file = __syscall(SYS_openat, AT_FDCWD, "/proc/memory", O_RDONLY | O_CLOEXEC, 0);
+	if (file < 0) return 1;
+	const long length = __syscall(SYS_read, file, text, sizeof(text) - 1);
+	__syscall(SYS_close, file);
+	text[length > 0 ? length : 0] = 0;
+	const char *line = strstr(text, "\nprocessors ");
+	const int count = line ? atoi(line + sizeof("\nprocessors ") - 1) : 0;
+	return count > 0 ? count : 1;
+}
+
+/* What sysconf counts. */
 long __dolly_sys_sched_getaffinity(long pid, long size, long set)
 {
 	if (size < (long)sizeof(long)) return -EINVAL;
 	memset((void *)set, 0, size);
-	*(unsigned char *)set = 0x0f;
-	return sizeof(long);
+	for (long i = 0, count = processors(); i < count && i < size * 8; i++) ((unsigned char *)set)[i / 8] |= 1 << i % 8;
+	return size;
 }

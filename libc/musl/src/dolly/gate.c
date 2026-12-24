@@ -7,6 +7,7 @@
 #include <fcntl.h>
 #include <signal.h>
 #include <string.h>
+#include <dolly/sockets.h>
 #include "dolly.h"
 #include "ksigaction.h"
 #include "lock.h"
@@ -231,13 +232,34 @@ long __dolly_mask_swap(const uint64_t *mask, uint64_t *previous)
 	return delivered < 0 ? -ENOTSUP : delivered < 2 ? -EINTR : 0;
 }
 
-/* Whether a read or write of REQUEST's descriptor may wait: Linux interrupts
- * one only while it waits, and libxcb, for one, ends its X connection on a
- * writev that fails with anything but EAGAIN. */
+/* Whether a call that failed with EINTR may have waited: Linux interrupts one
+ * only while it waits, and libxcb, for one, ends its X connection on a writev
+ * that fails with anything but EAGAIN. */
 static int may_wait(uint32_t operation, const void *request)
 {
-	if (operation != DOLLY_PROCESS_FD_READ && operation != DOLLY_PROCESS_FD_WRITE) return 1;
-	const dolly_process_fd_request flags_request = {((const dolly_process_fd_io_request *)request)->descriptor, 0};
+	uint32_t descriptor;
+	switch (operation) {
+	case DOLLY_PROCESS_WAIT:
+	case DOLLY_PROCESS_FD_POLL:
+	case DOLLY_PROCESS_CLOCK_SLEEP:
+	case DOLLY_PROCESS_FD_LOCK:
+		return 1;
+	case DOLLY_PROCESS_FD_READ:
+	case DOLLY_PROCESS_FD_WRITE:
+		descriptor = ((const dolly_process_fd_io_request *)request)->descriptor;
+		break;
+	case DOLLY_SOCKET_SEND:
+	case DOLLY_SOCKET_RECEIVE:
+		if (((const dolly_socket_request *)request)->argument & DOLLY_SOCKET_DONTWAIT) return 0;
+		/* fall through */
+	case DOLLY_SOCKET_ACCEPT:
+	case DOLLY_SOCKET_CONNECT:
+		descriptor = ((const dolly_socket_request *)request)->descriptor;
+		break;
+	default:
+		return 0;
+	}
+	const dolly_process_fd_request flags_request = {descriptor, 0};
 	dolly_process_fd_flags flags = {0};
 	const int64_t result = __dolly_process_raw(DOLLY_PROCESS_FD_GET_FLAGS, &flags_request,
 	                                           sizeof(flags_request), &flags, sizeof(flags));
@@ -255,10 +277,7 @@ static int64_t interrupted(uint32_t operation, const void *request)
 	const int restart = deliver_pending();
 	if (__dolly_handler_finished() != sizeof(number)) return -EIO;
 	if (restart < 0) return -ENOTSUP;
-	if (!restart && (operation == DOLLY_PROCESS_FD_READ || operation == DOLLY_PROCESS_FD_WRITE ||
-	    operation == DOLLY_PROCESS_WAIT || operation == DOLLY_PROCESS_FD_POLL ||
-	    operation == DOLLY_PROCESS_CLOCK_SLEEP || operation == DOLLY_PROCESS_FD_LOCK) &&
-	    may_wait(operation, request)) return -EINTR;
+	if (!restart && may_wait(operation, request)) return -EINTR;
 	if (restart == 1 && (operation == DOLLY_PROCESS_FD_POLL || operation == DOLLY_PROCESS_CLOCK_SLEEP))
 		return -EINTR;
 	return 0;

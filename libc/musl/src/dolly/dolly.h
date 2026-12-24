@@ -83,6 +83,8 @@ weak hidden long __dolly_vfork_keep(long descriptor);
 weak hidden void __dolly_vfork_made(long descriptor);
 /* Before the child changes the working directory: remembers the parent's. */
 weak hidden long __dolly_vfork_directory(void);
+/* The child's setsid: the program it execs is to lead a session. */
+weak hidden long __dolly_vfork_session(void);
 /* The child's exec, a spawn: on success the parent resumes. */
 weak hidden long __dolly_vfork_exec(const char *path, char *const argv[], char *const envp[]);
 /* The child's exit without exec: the parent resumes. */

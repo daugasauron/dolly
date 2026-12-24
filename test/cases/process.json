@@ -14,6 +14,7 @@
     "process-interrupt.c": "test/fixtures/process-interrupt.c",
     "process-exec.c": "test/fixtures/process-exec.c",
     "process-serial-threads.c": "test/fixtures/process-serial-threads.c",
+    "process-session.c": "test/fixtures/process-session.c",
     "process-wrong-import.wasm": "build/process-wrong-import.wasm"
   },
   "steps": [
@@ -23,6 +24,11 @@
     },
     {
       "script": "timeout 15 /tmp/dolly-process-test/lifecycle",
+      "status": 0
+    },
+    {
+      "why": "A child that leads a session of its own outlives the signal or deadline that ends its parent.",
+      "script": "timeout 120 /tmp/dolly-process-test/session",
       "status": 0
     },
     {

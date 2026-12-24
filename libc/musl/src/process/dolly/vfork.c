@@ -40,6 +40,7 @@ static int admitted, failure;
 static pid_t child;
 static char directory[PATH_MAX];
 static mode_t mask;
+static int session;
 
 /* The jump itself, whatever <setjmp.h> makes of the name longjmp. */
 _Noreturn void __dolly_jump(jmp_buf, int) __asm__("longjmp");
@@ -64,6 +65,7 @@ pid_t __dolly_vfork(int resumed)
 		return -1;
 	}
 	directory[0] = 0;
+	session = 0;
 	umask(mask = umask(0));
 	__dolly_vfork_signals(1);
 	__dolly_vfork_child = 1;
@@ -115,6 +117,13 @@ long __dolly_vfork_directory(void)
 	return result < 0 ? result : 0;
 }
 
+long __dolly_vfork_session(void)
+{
+	if (session) return -EPERM;
+	session = 1;
+	return __dolly_sys_getpid();
+}
+
 /* The child is over: the parent's descriptors, directory and umask are back,
  * and vfork returns PID in it, or -1 with ERROR, once its signals are too. */
 static _Noreturn void parent_resumes(pid_t pid, int error)
@@ -140,7 +149,8 @@ static _Noreturn void parent_resumes(pid_t pid, int error)
 long __dolly_vfork_exec(const char *path, char *const argv[], char *const envp[])
 {
 	pid_t pid;
-	const int error = posix_spawn(&pid, path, NULL, NULL, argv, envp);
+	const posix_spawnattr_t attributes = {.__flags = session ? POSIX_SPAWN_SETSID : 0};
+	const int error = posix_spawn(&pid, path, NULL, &attributes, argv, envp);
 	if (error) return -error;
 	parent_resumes(pid, 0);
 }

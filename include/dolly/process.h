@@ -194,6 +194,9 @@ enum dolly_process_spawn_flags {
   DOLLY_PROCESS_SPAWN_FOREGROUND = 1u << 1,
   /* While the owner has active descendants, Ctrl-C sends SIGINT to them only. */
   DOLLY_PROCESS_SPAWN_INTERACTIVE = 1u << 2,
+  /* The child leads a session of its own (setsid): its parent's fatal signal and deadline and
+   * the boot terminal's Ctrl-C do not reach it or its descendants. Not with FOREGROUND. */
+  DOLLY_PROCESS_SPAWN_SESSION = 1u << 3,
 };
 
 enum dolly_process_descriptor_inheritance {
@@ -308,9 +311,14 @@ enum dolly_process_poll_event {
   DOLLY_PROCESS_POLL_ERROR = 1u << 3,
   DOLLY_PROCESS_POLL_HANGUP = 1u << 4,
   DOLLY_PROCESS_POLL_INVALID = 1u << 5,
+  /* In a query: the result's `waiting` is the bytes a read has waiting. Such a
+   * poll answers at once, whatever its deadline. */
+  DOLLY_PROCESS_POLL_COUNT = 1u << 6,
 };
 
 #define DOLLY_PROCESS_POLL_IGNORED_DESCRIPTOR UINT32_MAX
+/* `waiting` of a descriptor whose bytes are not counted: a file's or some devices'. */
+#define DOLLY_PROCESS_POLL_UNCOUNTED UINT32_MAX
 
 enum dolly_process_terminal_operation {
   DOLLY_PROCESS_TERMINAL_READ = 1,
@@ -477,7 +485,7 @@ typedef struct {
 typedef struct {
   uint16_t events;
   uint16_t reserved;
-  uint32_t reserved2;
+  uint32_t waiting; /* Zero unless the query has DOLLY_PROCESS_POLL_COUNT. */
 } dolly_process_poll_result;
 
 typedef struct {

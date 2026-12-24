@@ -1160,7 +1160,7 @@ static char **array_strings(JSContext *context, JSValueConst array, uint32_t *le
 static JSValue js_dolly_process_spawn(JSContext *context, JSValueConst this_value,
                                       int argc, JSValueConst *argv) {
   (void)this_value;
-  if (argc < 6) return JS_ThrowTypeError(context, "processSpawn requires path, argv, env, cwd, stdio and timeout");
+  if (argc < 7) return JS_ThrowTypeError(context, "processSpawn requires path, argv, env, cwd, stdio, timeout and session");
   const char *path = NULL, *cwd = NULL;
   char **arguments = NULL, **environment = NULL;
   uint32_t count, environment_count;
@@ -1175,8 +1175,11 @@ static JSValue js_dolly_process_spawn(JSContext *context, JSValueConst this_valu
   for (uint32_t index = 0; index < 3; ++index) {
     if (array_integer(context, argv[4], index, &descriptors[index]) < 0) goto done;
   }
-  const int pid = dolly_spawn_env_cwd(path, (int)count, arguments, environment, cwd,
-      descriptors[0], descriptors[1], descriptors[2], timeout);
+  const dolly_process_fd_mapping mappings[] = {
+    {(uint32_t)descriptors[0], 0}, {(uint32_t)descriptors[1], 1}, {(uint32_t)descriptors[2], 2},
+  };
+  const int pid = dolly_spawn_flags(path, (int)count, arguments, environment, cwd, DOLLY_PROCESS_INHERIT_FDS_NONE,
+      mappings, 3, timeout, JS_ToBool(context, argv[6]) ? DOLLY_PROCESS_SPAWN_SESSION : 0);
   result = pid < 0 ? fs_error(context, "spawn", -pid) : JS_NewInt32(context, pid);
 done:
   JS_FreeCString(context, path);
@@ -1594,7 +1597,7 @@ static int install_dolly_backend(JSContext *context) {
   DOLLY_JS_FUNCTION("httpStart", js_dolly_http_start, 5);
   DOLLY_JS_FUNCTION("httpPoll", js_dolly_http_poll, 1);
   DOLLY_JS_FUNCTION("httpCancel", js_dolly_http_cancel, 1);
-  DOLLY_JS_FUNCTION("processSpawn", js_dolly_process_spawn, 6);
+  DOLLY_JS_FUNCTION("processSpawn", js_dolly_process_spawn, 7);
   DOLLY_JS_FUNCTION("processWait", js_dolly_process_wait, 1);
   DOLLY_JS_FUNCTION("processKill", js_dolly_process_kill, 2);
   DOLLY_JS_FUNCTION("fsPipe", js_dolly_fs_pipe, 0);

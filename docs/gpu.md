@@ -19,7 +19,10 @@ flowchart LR
 - Not `webgpu.h`, OpenGL or Vulkan. Compact records carry a whole draw;
   explicit ones keep WebGPU's object model, for Godot's RenderingDevice and
   wgpu.
-- Bounds: 8 scopes and one canvas. A buffer is as large as the device's `maxBufferSize`; all buffers and textures are counted, and the device bounds them: its out-of-memory answer is the program's `ENOMEM`.
+- Bounds: a scope for each of the kernel's 56 processes, and one canvas. A buffer is as large as the device's `maxBufferSize`; all buffers and textures are counted, and the device bounds them: its out-of-memory answer is the program's `ENOMEM`.
+- A scope's requests run one after another, the scopes' beside each other: where one waits (for a
+  compile, a map, its queue) the others' go on. Only a batch that draws the surface's next frame
+  waits for the frames before it (three at most). `OPEN` waits until ended programs' memory is given back.
 - An offscreen surface's frames come back to the program (`READ` of handle 0)
   instead of the page: a window on the X desktop. Shown (`SHOW`), the page
   shows them, one present a page frame; with `SHOW_NEWEST` every present is

@@ -151,7 +151,8 @@ snapshots, coverage, `mock.module`, `run()` and `--watch`.
   fails, as do `externref`, `funcref` and `v128` values across a call, and
   modules that need SIMD, exceptions, threads, GC or memory64 fail to
   compile. Ctrl-C does not interrupt a loop inside a module.
-- Only three stdio descriptors; detached processes and IPC fail.
+- Only three stdio descriptors; IPC fails. A `detached` child outlives Janis;
+  any other is killed when Janis has nothing more to do, and not by `process.exit`.
 - `os.cpus()` is empty; `os.totalmem`/`freemem` and `process.memoryUsage` fail with
   `ENOSYS`. `chmod` reaches the kernel, which checks the path and changes nothing.
 - `redirect: "manual"` is rejected; response chunks are buffered eagerly.
