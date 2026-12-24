@@ -13,7 +13,7 @@ REQUIRES HOST clipboard@0
 # platform of Dolly's own (platform/dolly, from demos/godot/platform): the
 # engine with GDScript, 2D and 3D and Godot's own physics for both, the
 # fallback text server, Ogg Vorbis, MP3, WebP, regular expressions and glTF
-# scenes read at run time (GLTFDocument: Voxel Flyover reads its flyer so), what an
+# scenes read at run time (GLTFDocument), what an
 # exported game loads; its Mobile and Forward+ renderers on gpu@0 where the
 # browser grants WebGPU, and its Compatibility renderer on Mesa's OpenGL (EGL
 # and softpipe, the mesa package's, linked in) where it does not, with its

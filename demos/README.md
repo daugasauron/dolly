@@ -5,7 +5,7 @@ Applications built on the core runtime and userspace. Each directory keeps its
 README. Demos may use each other; the core never uses a demo.
 
 - [chromium](chromium/README.md): an attempt at Chromium, a component at a time: GN so far.
-- [classicube](classicube/README.md): ClassiCube block world with Pi agents.
+- [classicube](classicube/README.md): ClassiCube, a block world.
 - [closed-source-agent](closed-source-agent/README.md): Claude Code, downloaded from npm into the session after a notice.
 - [cmake](cmake/README.md): CMake and libuv, a base for C/C++ ports.
 - [blender](blender/README.md): Blender 5.3 headless, built inside Dolly by its own CMake: `blender -b` with its Python and Cycles on the CPU, as a package.
@@ -19,10 +19,10 @@ README. Demos may use each other; the core never uses a demo.
 - [emacs](emacs/README.md): GNU Emacs for the terminal, as a package.
 - [ffmpeg](ffmpeg/README.md): FFmpeg, `ffmpeg` and `ffprobe` with its libraries, built inside Dolly by its own configure, as a package.
 - [fingers](fingers/README.md): a figure that fingers on a touchscreen move and zoom, through SDL2's finger events.
-- [game-agent](game-agent/README.md): agent code and the Codex relay shared by the games.
+- [gamedev](gamedev/README.md): raylib, Box3D and Lua 5.5, as packages.
 - [ghostty-gtk](ghostty-gtk/README.md): Ghostty's GTK application on Dolly's X server: its window, its OpenGL renderer on Mesa and a shell.
 - [go](go/README.md): Go's toolchain, ported as `GOOS=dolly GOARCH=wasm64`, rebuilt inside Dolly from its seed; gofmt and esbuild.
-- [godot](godot/README.md): Godot 4.7 and its editor, built inside Dolly by SCons: its renderers on `gpu@0` through Dolly's WebGPU driver, the Project Manager's too, its sound on `audio@0`, and games on them: Airtime, Voxel Flyover, Truck Town, Lantern Drift and Dodge the Creeps.
+- [godot](godot/README.md): Godot 4.7 and its editor, built inside Dolly by SCons: its renderers on `gpu@0` through Dolly's WebGPU driver, the Project Manager's too, its sound on `audio@0`, and two of Godot's own sample games on them: Truck Town and Dodge the Creeps.
 - [gridcraft](gridcraft/README.md): GridCraft, a spreadsheet in Rust built inside Dolly by Cargo, drawn on `gpu@0` or in a window on the desktop, as a package.
 - [gpui](gpui/README.md): GPUI, the Zed editor's interface library, on whitney: a platform for its programs, without X.
 - [home-planner](home-planner/README.md): plan a home with an agent in one window, the plan and its 3D view in Godot on `gpu@0`, Pi on the left; drag, raise and draw on both.
@@ -44,10 +44,9 @@ README. Demos may use each other; the core never uses a demo.
 - [personas](personas/README.md): six sandboxes of an agent at work (coder, office, classroom, analyst, interview, a company's workspace), each an npm project that reaches only what its recipe admits.
 - [python](python/README.md): CPython and stock pip over the HTTP broker.
 - [rclone](rclone/README.md): rclone, which keeps a folder of the session in step with a folder a WebDAV server holds, as a package.
-- [rts](rts/README.md): Seven Kingdoms matches between two Pi players.
+- [rts](rts/README.md): Seven Kingdoms, a real-time strategy game.
 - [rust](rust/README.md): rustc and Cargo built inside Dolly, ripgrep and fd.
 - [sdl2](sdl2/README.md): SDL2 over the Dolly framebuffer.
-- [slopyard](slopyard/README.md): Slopyard and the raylib/Box3D gamedev SDK.
 - [speech](speech/README.md): speech to text from the microphone, and `voice`: a terminal program worked by speech and buttons a finger taps.
 - [studio](studio/README.md): Dollyfile Studio.
 - [tesseract](tesseract/README.md): Tesseract, OCR with English and Japanese models, and Leptonica, built inside Dolly by their CMake projects, as packages.
