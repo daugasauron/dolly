@@ -1,6 +1,6 @@
 # A program's GPU batch waits behind another program's
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 110
 - TAGS: gpu,cher,performance,0.1.12
 
@@ -19,3 +19,5 @@ one scope's stay in order, and a batch that uses another scope's shared surface 
 
 Done when two programs that draw at once do not wait for each other's frames, by a test that fails today, and Pi
 GPUI's frames under cher in Chrome are measured again.
+
+Closed 25 December 2026, not done: the same queue as 20261225-015038-programs-wait-for-each-other-on-the-card, which has the measurements and a prototype.

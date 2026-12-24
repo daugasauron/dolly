@@ -1,0 +1,51 @@
+# A round builds the whole catalog before it learns that its seeds were old, and then builds it all again
+
+- STATUS: OPEN
+- PRIORITY: 240
+- TAGS: audit,build,iteration,bootstrap,release
+
+## State
+Found by reading, 24 December 2026, at main e65e5edec, with the logs of `work/night-1201/build`. Nothing is changed.
+
+## The finding
+`scripts/round.sh` runs `seed`, `images`, `compiler` in that order (line 28). `images` builds every image.
+Only then does `compiler` (`stage_compiler`, lines 72-86) take the C compiler, the kernel, the Rust and the
+Go seeds out of the images just built and pin them. If one differs it commits "Seeds: pinned as the round
+built them; not yet a fixed point" and fails with "the seeds changed, a round on them is next". A new
+compiler changes the image build ID, a new kernel the runtime build ID, and both make every image stale
+(`scripts/build-system-snapshot.mjs`, `inspectSnapshot`). So the whole first catalog is thrown away.
+
+What it cost, from the logs (a stale count is the plan's lines with that reason):
+
+| Seeds changed | The next images stage | Finished |
+| --- | --- | --- |
+| 2ed30d970, 17 December 04:34 (compiler, Rust) | 356 images stale, "seed or image ABI changed" | 11:27, near 7 hours |
+| 93740278c, 20 December 21:30 (compiler) | 370 images stale | 03:52, over 6 hours |
+
+67a1553af (20 December 01:33, the kernel) came before ae05d6f53; since that commit a kernel change alone
+does the same. On 21-22 December somebody built the kernel image and pinned it by hand first
+(`verify-kernel-image.log`), and the round then rebuilt 365 images once, not twice. That is the order the
+script lacks.
+
+What the seeds are made of is small. The closure of `kernel`, `llvm-cc`, `rust-build`, `cargo` and `go` is
+39 of 379 images, and their last build times add up to 3.8 hours of the catalog's 26.5 (one job; a round runs
+several side by side). The kernel alone needs `system-build` and an image that builds in 8 seconds.
+
+Not the same as the settled rule that a core change rebuilds every image: it does, but once is enough.
+
+## Ways to reconcile
+Recommended: a stage between `seed` and `images` that builds only those five images, pins the seeds, runs
+`build:runtime` again and repeats until the pins hold, then lets `images` build the catalog once. The
+`compiler` stage stays where it is as the check. Touches `scripts/round.sh` and the paragraph on it in
+`docs/development.md`. Rebuilds nothing by itself.
+
+Others:
+- The kernel only, in the `seed` stage: a few lines, and it saves the round for every kernel change.
+- Leave it, and write the by-hand order in `docs/development.md`.
+
+Not proven: that the C compiler reaches its fixed point in one pass of the small closure as it does in one
+round. Nothing in the pins suggests otherwise, since all of its inputs are in the closure.
+
+## Done when
+A round after a change to `kernel/` or `programs/compiler.cpp` has one images stage that builds the catalog,
+and its `compiler` stage finds the seeds unchanged.
