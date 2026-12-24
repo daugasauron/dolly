@@ -7,11 +7,11 @@ REQUIRES HOST aretha@0
 # imgui-whitney: Dear ImGui's example windows on whitney (demos/whitney/imgui): ImGui's draw data as
 # aretha's triangles on tina's device: into the window's surface, which the manager imports, or
 # into its frame file. It draws with whitney's font (whitney-fonts), which an image installs with it.
-FROM /Dollyfile-system-tools ff8612cce5f3580b5ae855f1718c6db817663c9db6edf45ab600562c1b70e66c
-USE /demos/mojo/Dollyfile-max 19307298f67a405785783abe4af53d1ad6bf0a11af2b41e330b22bec2a4ac8d6
-USE /demos/whitney/Dollyfile-whitney b446d7e7a220bdb393ea3af2cb400c7d212b39e8b163d201a973be3616ddc0b2
-USE /Dollyfile-libdolly-aretha affe5d38c6c311de492f8baebb626fce8e04f1d406a46dbc5080244fc382bdc2
-USE /demos/imgui/Dollyfile-imgui 633415d0d86b59612da7d62c2ae2b201e643c983931cdad056d9fc59558bb697
+FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
+USE /demos/mojo/Dollyfile-max 2fc3564fcb8729114ecf9b6ce99b7bd490403b044abe3a8a24990ca8251786ca
+USE /demos/whitney/Dollyfile-whitney d8b18f313de9c92d4353acb985b753d843a44afdd2a18a9127738a33a1ea9d06
+USE /Dollyfile-libdolly-aretha beacfdbda63d0a6d0a0ac1c0b60ad6df984da0ec507283e262a7a689da0facab
+USE /demos/imgui/Dollyfile-imgui bbf6fd4ea60694ae8175e4c0d3341f0a1e4390d5277973ed5198269117009642
 REQUIRES HEADER libc
 REQUIRES HEADER whitney
 REQUIRES LIB whitney

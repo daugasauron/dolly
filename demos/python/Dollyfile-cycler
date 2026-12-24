@@ -6,8 +6,8 @@ REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
 # cycler, Matplotlib's style cycles, from the wheel PyPI publishes.
-FROM /demos/tools/Dollyfile-tools-build 4176c9bfd62bbe4df02bf84244abf81fe03a3432fb4d0266f3f7d14650851ea4
-INSTALL /demos/python/Dollyfile-python 80fef4c12107d8e5e8ac57165b6963a30d119f7c97c6ede78653d771402febe6
+FROM /demos/tools/Dollyfile-tools-build d65da3ce9c220f2aa70fda53c16c4c9b482fcead0ba822c106e793d1a5ebfbff
+INSTALL /demos/python/Dollyfile-python 3cddffd9583c60b55c6f72ba81de0f27169085e47d0e11dafd555b3521dc19d1
 REQUIRES TOOL pip
 
 SOURCE /dist/static/python-data/cycler-0.12.1-py3-none-any.whl 85cef7cff222d8644161529808465972e51340599459b8ac3ccbac5a854e0d30 /tmp/cycler-0.12.1-py3-none-any.whl

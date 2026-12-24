@@ -7,8 +7,8 @@ REQUIRES HOST runtime@0
 # them as sha256sum does, and libxxhash and its headers for programs the cc
 # package builds (the Mojo compiler's). Upstream's Makefile is for its x86
 # dispatch and shared library: the recipe compiles the sources it names.
-FROM /demos/cmake/Dollyfile-cmake-build aed21d97629c3d232a1dd0f7cd7fe9baa60bdd100a8c7635e30b1b083773c641
-USE /Dollyfile-mandoc 1613b4c29110c2fdac77c8163e3213a911d5fd4afbd26d1e4b588f411b5f833e
+FROM /demos/cmake/Dollyfile-cmake-build 25002302ac23b24f3251b30ffed1750845b3113fb2461118692d77d92339f64a
+USE /Dollyfile-mandoc 35a1897ccefcb051f8a7d87a26a5e5e923c3345abcc8ef6e73ad2446efbf1a27
 REQUIRES HEADER libc
 REQUIRES TOOL ar
 REQUIRES TOOL cc

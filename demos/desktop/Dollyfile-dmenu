@@ -6,8 +6,8 @@ REQUIRES HOST threads@0
 # dmenu from suckless.org's release archive, unchanged: a menu of the lines
 # it reads, narrowed as one types, which prints the line chosen. Its colours
 # and font are options, so its config.h is upstream's default.
-FROM /demos/gtk/Dollyfile-gtk-build 8cc4c98d6bfca84b405e875dedef0b30a67b1ef44f3ab3b39a4b4643d626c2ac
-USE /demos/desktop/Dollyfile-libxft 8ef6ab49daf796aba8d53307da30a7a9ac33e8c12dd2d068c00d15aed37b0a34
+FROM /demos/gtk/Dollyfile-gtk-build cac08f2317a8cb16d390803acd54b85f54f968c666c30eb6560a30f783aecbe5
+USE /demos/desktop/Dollyfile-libxft 001fea66f87a74b5a2a3a544f85ff614a885759c23f5a4dd2a10d1fb7734fdf2
 REQUIRES TOOL cc
 REQUIRES TOOL cp
 REQUIRES TOOL gzip

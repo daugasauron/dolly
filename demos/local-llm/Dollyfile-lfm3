@@ -3,7 +3,7 @@ PACKAGE lfm3
 REQUIRES HOST runtime@0
 
 # LFM3-1.7B Q4_K_M, Liquid AI's GGUF, its description and its license.
-FROM /Dollyfile-system 8437cc0cb534ecd91022c6c2b81f1a0df42bf2130aed513029130237cffc6769
+FROM /Dollyfile-system 5575a386365497c193278646cb3090df9d1fd9a3fab1c2d17e9bf3b5e9b2f5e7
 
 SOURCE /dist/static/llm/lfm3/lfm3.gguf 3793e1e6e2266919d6e015287221b41100175a98eddaba92e111aed3b05c93c4 /usr/share/dolly/llm/lfm3.gguf
 SOURCE /dist/static/llm/lfm3/lfm3.json 7a24848e9c85a5aeae5c8a8d71160c92e850abebd860208a53c16e4734ea6313 /usr/share/dolly/llm/lfm3.json
