@@ -258,13 +258,17 @@ def bar(mut stage: Stage, hall: Hall) raises:
     var line = String("the programs start") if len(hall.windows) == 0 else String("drag the empty desktop: into the room")
     var lead = String()
     if hall.out and hall.past.whole:
-        line = ago(hall) + "      drag left or right      a press: now"
+        lead = ago(hall)
+        line = "drag left or right      a press: now"
     elif hall.out:
         lead = "press a room to go in"
-        line = "drag a window to another room"
+        line = "drag: up, down     hold a window: carry it" if hall.above > 0 else "drag a window to another room"
         if hall.offered > 0:
             lead = "past: the whole house goes back in time"
             line = String()
+    elif hall.past.open != 0:
+        lead = "this window, " + ago(hall)
+        line = "drag left or right     a press: close"
     elif hall.layout != FLAT:
         line = "one finger beside a window: look round" if hall.tall() else "beside a window: one finger looks round, two go nearer        a title: carry it, or throw it at a wall"
     var row = hall.css(44)
@@ -305,7 +309,7 @@ def shine(glow: Int) -> UInt32:
 
 
 def ago(hall: Hall) -> String:
-    var s = hall.past.ago // 1000
+    var s = (hall.past.ago if hall.past.whole else hall.past.when(hall.now)) // 1000
     if s == 0:
         return String("now")
     return String(s // 60, " min ", s % 60, " s ago") if s >= 60 else String(s, " s ago")
@@ -328,7 +332,8 @@ def note(mut stage: Stage, hall: Hall, asked: Bool) raises:
     elif len(hall.windows) == 0:
         lines = ["The programs start: a shell, a block world, a page in a browser"]
     elif hall.out and hall.past.whole:
-        lines = [ago(hall) + "        drag left or right, or the wheel   through the past of the house        a press   now again"]
+        lead = "the house, " + ago(hall)
+        lines = ["drag left or right, or the wheel   through its past        a press   now again"]
     elif hall.out:
         lead = "press a room to go in"
         lines = ["drag a window into another room        ` v   in or out        `   all keys"]
@@ -337,6 +342,9 @@ def note(mut stage: Stage, hall: Hall, asked: Bool) raises:
             lines = ["` p"]
     elif hall.layout == FLAT:
         lines = ["`  Space   into the room            `   all keys"]
+    elif hall.past.open != 0:
+        lead = "this window, " + ago(hall)
+        lines = ["drag left or right, or the wheel   through its past        a press beside it   closes it"]
     else:
         lead = "press here: out to the house"
         lines = ["`  h   straight before you        drag beside a window   look round        drag a title   carry it        `   all keys"]
@@ -380,7 +388,7 @@ def measure(mut stage: Stage) raises -> Float64:
 def sign(mut stage: Stage, mut hall: Hall, room: Int) raises:
     """The room's number and name as a thing without a ground, to hang over its windows."""
     var size: Float32 = 72
-    var text = String(room + 1, "  ", hall.names[room])
+    var text = hall.called(room) if room < ROOMS else String("its programs are starting")
     var sheet = Sheet(text_width(size, text) + 8, 96, 0)
     sheet.material = OBJECT
     stage.room_for(sheet)
@@ -399,7 +407,7 @@ def sign(mut stage: Stage, mut hall: Hall, room: Int) raises:
 
 
 def signs(mut stage: Stage, mut hall: Hall) raises:
-    for room in range(ROOMS):
+    for room in range(ROOMS + 1):  # The last hangs in each room that is still empty.
         sign(stage, hall, room)
     hall.renamed = False
     hall.changed = True
@@ -471,6 +479,7 @@ def main() raises:
         f.write(String(external_call["getpid", Int32]()), "\n")
     stage.built = False
     hall.begin()
+    told(hall)  # What was said before it ran.
     for name in ["/built", "/built-coarse", "/drawn", "/fingers"]:
         if exists(HOME + name):
             remove(HOME + name)
@@ -625,7 +634,7 @@ def main() raises:
         if not stage.built and stage.sketch_step > 0 and stage.sketch():
             hall.changed = True
         manager.deliver(hall.outbox)
-        var noting = (4 if leader.begun else 0) + (2 if hall.layout == FLAT else 0) + (1 if len(hall.windows) == 0 else 0) + (8 if stage.built else 0) + (16 if hall.fingers else 0) + (32 if hall.to_day > 0.5 else 0) + (64 if hall.hanging() != 0 else 0) + stage.height * 128 + stage.width * 8388608 + (((hall.past.ago // 1000 + 1) if hall.past.whole else 0) * 2 + (1 if hall.out else 0)) * (1 << 40)
+        var noting = (4 if leader.begun else 0) + (2 if hall.layout == FLAT else 0) + (1 if len(hall.windows) == 0 else 0) + (8 if stage.built else 0) + (16 if hall.fingers else 0) + (32 if hall.to_day > 0.5 else 0) + (64 if hall.hanging() != 0 else 0) + stage.height * 128 + stage.width * 8388608 + (((hall.past.ago // 1000 + 1) if hall.past.whole else ((hall.past.when(hall.now) // 1000 + 1) * 2 if hall.past.open != 0 else 0)) * 4 + (2 if hall.above > 0 else 0) + (1 if hall.out else 0)) * (1 << 40)
         if stage.built:
             hall.offer(began // 1_000_000)
         if noting != noted or hall.glow() != glowed:

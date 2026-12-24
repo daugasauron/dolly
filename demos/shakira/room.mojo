@@ -1122,5 +1122,5 @@ def noted[width: Int](x: Int, y: Int, screen: Words, note: ReadWords, across: In
         var sum = UInt32(0xFF000000)
         comptime for part in range(3):
             comptime shift = UInt32(part * 8)
-            sum |= max(((under >> shift) & 0xFF) * 3 / 8, (over >> shift) & 0xFF) << shift
+            sum |= max(((under >> shift) & 0xFF) / 5, (over >> shift) & 0xFF) << shift
         screen.unsafe_offset(at)[] = sum

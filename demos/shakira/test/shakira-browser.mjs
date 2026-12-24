@@ -96,7 +96,7 @@ for (const browser of browsers) await demoTest(`shakira${phone ? " on a phone's 
 
     // A click on what is seen of the page brings it to the front; then a line is drawn on it as it hangs turned.
     const page_ = await found(light);
-    await page.mouse.click(page_.x, page_.y);
+    await page.mouse.click(page_.x, page_.top + 8);  // Over the board: a press there draws already.
     await delay(2500);
     const board = await found(white);
     const from = [board.left + board.width * 0.25, board.top + board.height * 0.45], to = [board.left + board.width * 0.7, board.top + board.height * 0.6];

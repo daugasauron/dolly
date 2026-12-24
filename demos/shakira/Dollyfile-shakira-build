@@ -57,4 +57,5 @@ FILE /usr/share/man/cat1/shakira.1
     p the window's past, arrows round the room and in and out, t a terminal, q closes, ` types one.
     
     /tmp/shakira/command takes lines: `room N`, `house`, `name N TEXT`, `opens N` (windows from now
-    on in that room, 0: where the eye is). It runs until SIGTERM ends it.
+    on in that room, 0: where the eye is). `starts N N N N`: so many programs start in each
+    room, and its sign says so; alone: all have. It runs until SIGTERM ends it.

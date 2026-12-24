@@ -18,10 +18,8 @@ def expect(met: Bool, what: String) raises:
         raise Error(what)
 
 
-def shoot(mut hall: Hall, mut stage: Stage, mut out: FileHandle, steps: Int = 400) raises:
-    for _ in range(steps):
-        _ = hall.step(1.0 / 60)
-    note(stage, hall, False)
+def seen(mut hall: Hall, mut stage: Stage) raises:
+    """The scene as the next picture and the next press have it."""
     stage.floor = hall.floor()
     stage.here = hall.room
     stage.columns = hall.columns
@@ -30,6 +28,13 @@ def shoot(mut hall: Hall, mut stage: Stage, mut out: FileHandle, steps: Int = 40
     stage.pointed = hall.pointed if hall.out else hall.room
     stage.day = hall.day
     stage.set(hall.shown(), hall.eye, 0, 0.1)
+
+
+def shoot(mut hall: Hall, mut stage: Stage, mut out: FileHandle, steps: Int = 400) raises:
+    for _ in range(steps):
+        _ = hall.step(1.0 / 60)
+    note(stage, hall, False)
+    seen(hall, stage)
     stage.draw()
     stage.device.synchronize()
     var start = perf_counter_ns()
@@ -106,6 +111,7 @@ def main() raises:
     hall.down(stage, 0, from_[0], from_[1], Record.of(POINTER, PRESS), False)
     expect(hall.hands[0].id == 8 or hall.hands[0].id == 9 or hall.hands[0].id == 7, "a window of the third room is under the hand")
     var held = hall.hands[0].id
+    hall.now += 400  # A finger rests before it lifts.
     var h = hall.find(held)
     for k in range(1, 11):
         var part = Float32(k) / 10 * 0.6
@@ -126,6 +132,23 @@ def main() raises:
     shoot(hall, stage, out)
     expect(hall.room == 3 and hall.focused() == held and keyed(hall) == held and not hall.housed, "the eye is in the fourth room, before the window pressed, which has the keys")
     expect(length(hall.eye.at - vec(0, hall.eye.at[1], hall.far())) < 2, "at its seat")
+    # Whichever window of a room is pressed is the front one inside; on the wall beside them, the nearest.
+    for i in range(4):
+        hall.leave()
+        for _ in range(300):
+            _ = hall.step(1.0 / 60)
+        seen(hall, stage)
+        var at = screen_of(hall, stage, i)
+        hall.down(stage, 0, at[0], at[1], Record.of(POINTER, PRESS), False)
+        hall.up(stage, 0, at[0], at[1], Record.of(POINTER, RELEASE))
+        expect(hall.room == 0 and hall.focused() == UInt64(i + 1), String("the window pressed is the front one: ", i + 1, ", not ", hall.focused(), " at ", at[0], " ", at[1]))
+    shoot(hall, stage, out)
+    hall.focus(1)
+    shoot(hall, stage, out)
+    hall.go(3)
+    hall.focus(held)
+    for _ in range(200):
+        _ = hall.step(1.0 / 60)
     hall.beside(1, True)
     shoot(hall, stage, out, 38)
     shoot(hall, stage, out)
@@ -161,6 +184,32 @@ def main() raises:
     hall.down(stage, 0, 50, 50, Record.of(POINTER, PRESS), False)
     hall.up(stage, 0, 50, 50, Record.of(POINTER, RELEASE))
     expect(hall.out and not hall.past.whole and hall.shown()[1].seen > 0, "a press is now again")
+    # A program's own past: a drag goes back in it, a press beside it closes it.
+    hall.enter(0)
+    if hall.layout == FLAT:
+        hall.tip()
+    hall.focus(4)
+    for _ in range(300):
+        _ = hall.step(1.0 / 60)
+    hall.remember()
+    for _ in range(200):
+        _ = hall.step(1.0 / 60)
+    seen(hall, stage)
+    var low = Float32(stage.height) * 0.05
+    hall.down(stage, 0, Float32(stage.width) * 0.9, low, Record.of(POINTER, PRESS), False)
+    hall.drag(stage, 0, Float32(stage.width) * 0.9 - Float32(hall.css(100)), low, Record.of(POINTER, 2))
+    hall.up(stage, 0, Float32(stage.width) * 0.9 - Float32(hall.css(100)), low, Record.of(POINTER, RELEASE))
+    expect(hall.past.open == 4 and hall.past.pulled == 3 and hall.past.when(hall.now) > 0, "a drag to the left pulls earlier pictures before it")
+    shoot(hall, stage, out)
+    hall.down(stage, 0, 6, Float32(stage.height) * 0.04, Record.of(POINTER, PRESS), False)
+    hall.up(stage, 0, 6, Float32(stage.height) * 0.04, Record.of(POINTER, RELEASE))
+    expect(hall.past.open == 0, "a press beside it closes it")
+    hall.due[1] = 9
+    hall.renamed = True
+    signs(stage, hall)
+    hall.leave()
+    for _ in range(400):
+        _ = hall.step(1.0 / 60)
     # What is seen until the room's kernel is compiled: the processor's sketch, coarse at once and then finer.
     stage.built = False
     for look in range(2):

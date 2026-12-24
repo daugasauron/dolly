@@ -111,6 +111,9 @@ FILE /etc/dolly/init.slop
     printf '  \033[33mpress a room to go in\033[0m, the wheel (or two fingers) to go out again\n'
     printf '  drag beside a window to look round, a title to carry it\n'
     printf '  `  all keys\n'
+    mkdir -p /tmp/shakira
+    # So many programs start in each room: their signs say so until they are there.
+    echo starts 3 2 2 1 > /tmp/shakira/command
     shakira > /tmp/shakira.log 2>&1 &
     manager=$!
     # Until there are COUNT windows, or some seconds have gone by: what opens next is for another room.
@@ -148,7 +151,8 @@ FILE /etc/dolly/init.slop
     for doubled in 1 2 3 4 5 6 7 8; do film="$film $film"; done
     play $film > /dev/null 2>&1 &
     windows 8
-    opens 0
+    printf 'opens 0\nstarts\n' > /tmp/shakira/command
+    kill -USR1 $(cat /tmp/shakira/pid)
     wait $manager
     printf '\nDolly: shakira has ended.\n'
     /bin/foreground -i /bin/slop

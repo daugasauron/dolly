@@ -240,6 +240,11 @@ def command(mut hall: Hall, line: String) raises:
         hall.renamed = True
     elif word == "opens" and len(words) == 2:  # opens N: windows from now on in that room, 0 where the eye is
         hall.opens = min(Int(words[1]), 4) - 1
+    elif word == "starts":  # starts N N N N: so many programs start in each room; alone: all have
+        for room in range(4):
+            hall.due[room] = max(Int(words[room + 1]) if len(words) == 5 else 0, 0)
+            hall.due[room] = 0 if hall.started(room) >= hall.due[room] else hall.due[room]
+        hall.renamed = True
     elif word == "past":
         hall.remember()
     elif word == "knock" and len(words) == 2:

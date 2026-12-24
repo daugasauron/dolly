@@ -154,6 +154,13 @@ struct Past(Movable):
             k += 1 if self.moments[m].id == self.moments[n].id else 0
         return k
 
+    def when(self, now: Int) -> Int:
+        """How many ms ago the picture before the window is; 0 the window itself."""
+        for n in range(len(self.moments)):
+            if self.pulled > 0 and self.moments[n].id == self.open and self.back(n) == self.pulled:
+                return now - self.moments[n].at
+        return 0
+
     def pull(mut self, by: Int):
         var count = 0
         for n in range(len(self.moments)):
