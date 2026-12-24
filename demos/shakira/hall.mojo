@@ -1246,21 +1246,22 @@ struct Hall(Movable):
                 all.append(self.past.moments[n].sheet.copy())
         for n in range(len(self.broken)):
             all.append(self.broken[n].sheet.copy())
-        for room in range(ROOMS if self.part_out > 0.02 and len(self.signs) > ROOMS else 0):
+        var named = max(self.part_out, self.doll.part)
+        for room in range(ROOMS if named > 0.02 and len(self.signs) > ROOMS else 0):
             var sign = self.signs[room].copy()
             var h = Float32(self.height)
             var walls = walls_of(self.width, self.height)
             sign.scale = h * (Float32(0.12) if self.tall() else Float32(0.16)) / Float32(sign.height)
             sign.at = vec(-walls.sides + h * 0.07 + Float32(sign.width) * sign.scale / 2, walls.roof - h * (Float32(0.09) if self.tall() else Float32(0.10)), CUT * h - h * 0.02)
             sign.room = room
-            sign.seen = self.part_out
+            sign.seen = named
             all.append(sign^)
             if self.due[room] > 0 and self.started(room) == 0:
                 var starting = self.signs[ROOMS].copy()
                 starting.scale = min(walls.sides * 1.2 / Float32(starting.width), h * 0.16 / Float32(starting.height))
                 starting.at = vec(0, (walls.roof + self.floor_there()) / 2, h * 1.5)
                 starting.room = room
-                starting.seen = self.part_out
+                starting.seen = named
                 all.append(starting^)
         return all^
 
