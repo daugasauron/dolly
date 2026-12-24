@@ -20,9 +20,13 @@ flowchart LR
   explicit ones keep WebGPU's object model, for Godot's RenderingDevice and
   wgpu.
 - Bounds: a scope for each of the kernel's 56 processes, and one canvas. A buffer is as large as the device's `maxBufferSize`; all buffers and textures are counted, and the device bounds them: its out-of-memory answer is the program's `ENOMEM`.
+- One scope more than those is refused with `EBUSY`.
+- Memory has no share per program: one can take all the card has, and the next one's allocation then fails.
 - A scope's requests run one after another, the scopes' beside each other: where one waits (for a
   compile, a map, its queue) the others' go on. Only a batch that draws the surface's next frame
   waits for the frames before it (three at most). `OPEN` waits until ended programs' memory is given back.
+- A frame has at most as many pixels as 4096 × 2304, in any shape a texture takes.
+- `MAP_READ` is answered at once; the buffer's first `READ` waits until it is mapped.
 - An offscreen surface's frames come back to the program (`READ` of handle 0)
   instead of the page: a window on the X desktop. Shown (`SHOW`), the page
   shows them, one present a page frame; with `SHOW_NEWEST` every present is
@@ -34,6 +38,23 @@ flowchart LR
 - A lost device (the browser's GPU process restarting, a driver reset): the page says so once, and
   every request of a scope opened on it fails with `ENODEV`, but `CLOSE`, which frees the scope:
   the device and its objects are gone; `CLOSE` and `OPEN` again, on a new device.
+
+## What the browsers offer
+
+`LIMITS` reports what the device was granted, `CAPABILITIES` a part of it. On Linux with an RTX 5070,
+25 December 2026:
+
+| | Chrome 156 | Firefox 162 |
+| --- | --- | --- |
+| `shader-f16` | no | yes |
+| subgroups | yes | no |
+| `clip-distances` | yes | yes |
+| `primitive-index` | yes | no |
+| timestamps, indirect draws, BC textures | yes | yes |
+| texture formats tier 1 and 2, component swizzle | yes | no |
+| Largest buffer, largest storage binding | 4 GiB, 2 GiB | 2 GiB, 2 GiB |
+| Workgroup memory | 48 KiB | 48 KiB |
+| Immediates: 64 bytes, not passed on | yes | no |
 
 ## Enabling WebGPU
 

@@ -142,7 +142,7 @@
   ;; Copies the current batch's rendered surface rectangle, before SUBMIT, to
   ;; buffer offset zero. Four bytes/pixel, row stride ceil(width*4/256)*256.
   ;; Surface lease required; no other surfaces or browser content are accessible.
-  ;; MAP_READ[32]: u64 buffer,offset,bytes. Completes only after mapping is ready.
+  ;; MAP_READ[32]: u64 buffer,offset,bytes. The buffer's next READ waits until it is mapped.
   ;; UNMAP/RELEASE[16]: u64 object. SUBMIT[8]: finish/submit this batch's encoder.
   ;; TEXTURE[48]: u64 id; u32 width,height,layers,mips,format,usage; u64 reserved.
   ;; Layers 1 or 6; cube faces must be square. Dimensions <=8192 and device limit.
@@ -353,7 +353,8 @@
   ;; 16 indirect-first-instance,32 shader-f16,64 rg11b10ufloat-renderable,
   ;; 128 float32-filterable,256 float32-blendable,512 subgroups,
   ;; 1024 texture-component-swizzle,2048 texture-formats-tier1,
-  ;; 4096 texture-formats-tier2.
+  ;; 4096 texture-formats-tier2,8192 clip-distances,16384 primitive-index (a
+  ;; shader asks for these two with enable).
   ;; GPU timestamps are optional, asynchronously sampled per submitted encoder;
   ;; zero samples means unavailable/pending. They include passes, not CPU work.
   ;; One encoder per batch unless continued, explicit SUBMIT. No replay or

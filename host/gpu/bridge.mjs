@@ -25,14 +25,23 @@ export async function createGpuBridge(memory, mailbox, port, shown, complete, st
     status({active:false,error:message});
     queueMicrotask(complete);
   }
+  // An answer the Worker published rings the seventh word: as a message each took a turn of both
+  // Workers' message queues.
+  async function listen() {
+    for (let seen = 0; !failed;) {
+      await Atomics.waitAsync(control, 6, seen).value;
+      seen = Atomics.load(control, 6);
+      if (!failed) complete();
+    }
+  }
   port.onmessage = ({data}) => {
     if (data.type === "ready") { clearTimeout(timer); ready(); }
-    else if (data.type === "complete") complete();
     else if (data.type === "status") status(data);
     else if (data.type === "failed") stop(data.message);
   };
   port.postMessage({type:"configure", memory, mailbox, shown, control:control.buffer});
   await initialized;
+  void listen();
   function dispatch({address, bytes}) {
     if (failed) return -E.EIO;
     request[1] = BigInt(address); request[2] = BigInt(bytes);

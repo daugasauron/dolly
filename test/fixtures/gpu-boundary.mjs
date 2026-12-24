@@ -2,6 +2,12 @@ import {DOLLY_GPU_SLOTS as slots} from "../../host/gpu/abi.mjs";
 
 const check=(value,message)=>{if(!value)throw Error(message);};
 
+// The provider heard the test's order before the next request, which does not wait in its message queue.
+const tell=(worker,order)=>new Promise(resolve=>{
+  worker.addEventListener("message",function listener({data}){if(data.type==="test-heard"){worker.removeEventListener("message",listener);resolve();}});
+  worker.postMessage(order);
+});
+
 async function gpuFixture(workerUrl=new URL("../../host/gpu/worker.mjs",import.meta.url), surface=true, placeholder=false) {
   // The mailbox's slots, each of 64 bytes and a 256 KiB reply; packets go after them.
   const megabyte=1024*1024, pages=16*(2+Math.ceil(slots*(64+256*1024)/megabyte));
@@ -216,16 +222,16 @@ export async function gpuRetirementProof() {
       check(await send(batch(Array.from({length:Math.min(1024,limit-base)},(_,i)=>record(12,16,base+i+1))))===0,"Release waited for held queue completion");
     check(await send(batch([upload(1)]))===E.EBADF,"Released buffer handle remained usable");
     check(await allocated()===BigInt(limit*16),"Released allocations stopped counting before completion");
-    worker.postMessage({type:"test-completion",hold:false});
+    await tell(worker,{type:"test-completion",hold:false});
     const end=performance.now()+10000;
     while(await allocated()!==0n) {
       check(performance.now()<end,"Completed allocations were never reclaimed");
       await new Promise(resolve=>setTimeout(resolve,10));
     }
     check(await send(batch([create(limit+1)]))===0,"An object after the retired ones was refused");
-    worker.postMessage({type:"test-completion",hold:true});
+    await tell(worker,{type:"test-completion",hold:true});
     check(await send(batch([upload(limit+1),record(12,16,limit+1)]))===0,"Second retirement failed");
-    worker.postMessage({type:"test-phase",phase:"close"});
+    await tell(worker,{type:"test-phase",phase:"close"});
     const fenced=new Promise(resolve=>worker.addEventListener("message",function listener({data}) {
       if(data.type!=="test-fence"||data.phase!=="close")return;
       worker.removeEventListener("message",listener);resolve();
@@ -234,7 +240,7 @@ export async function gpuRetirementProof() {
     const closing=send(packet(5)).then(status=>{closed=true;return status;});
     await fenced;
     check(!closed,"Close released the scope before outstanding work settled");
-    worker.postMessage({type:"test-completion",hold:false});
+    await tell(worker,{type:"test-completion",hold:false});
     check(await closing===0,"Retirement close failed");
     setScope(1+slots);
     check(await send(packet(1,new Uint8Array(16)))===0,"Retirement scope restart failed");
@@ -309,14 +315,14 @@ async function queuedSubmissionsProof(size) {
       await new Promise(resolve=>setTimeout(resolve,1));
     }
     check(submitted===bound&&!finished,"More submissions ran than the scope may queue");
-    worker.postMessage({type:"test-completion",count:1});
+    await tell(worker,{type:"test-completion",count:1});
     check(await completion===0,"The oldest completion did not admit the next submission");
     while(held<bound+1) {
       check(performance.now()<deadline,"The last completion was never held");
       await new Promise(resolve=>setTimeout(resolve,1));
     }
     check(submitted===bound+1,"The last submission did not reach the GPU");
-    worker.postMessage({type:"test-completion",hold:false});
+    await tell(worker,{type:"test-completion",hold:false});
     check(await send(packet(5))===0,"Submission scope close failed");
   } finally {worker.terminate();}
 }
@@ -337,7 +343,7 @@ export async function gpuSurfaceFrameProof() {
   const end=record(24,8),submit=record(13,8),frame=[pass,end,submit];
   const continued=records=>{const bytes=batch(records);new DataView(bytes.buffer).setUint32(36,1,true);return bytes;};
   try {
-    worker.postMessage({type:"test-completion",hold:false});
+    await tell(worker,{type:"test-completion",hold:false});
     check(await send(packet(1,new Uint8Array(new Uint32Array([width,height,0,0]).buffer)))===0,"Surface frame scope open failed");
     for(let run=0;run<3;run++) {
       check(await send(continued([pass,end]))===0,"Continued surface pass failed");
@@ -347,15 +353,20 @@ export async function gpuSurfaceFrameProof() {
     }
     // Two frames queued and held; the next batch's first frame fills the queue, so its second
     // waits at SUBMIT with its texture taken until the queue's oldest frame completes.
-    worker.postMessage({type:"test-completion",hold:true});
+    await tell(worker,{type:"test-completion",hold:true});
     check(await send(batch([...frame,...frame]))===0,"Held surface frames failed");
     const waiting=send(batch([...frame,...frame]));
     await sleep(100);
-    worker.postMessage({type:"test-completion",hold:false});
+    await tell(worker,{type:"test-completion",hold:false});
     check(await waiting===0,"A frame waiting at SUBMIT failed");
     check(await send(packet(3))===0,`A frame that waited at SUBMIT submitted an expired texture: ${errors.join("; ")}`);
+    // An upright phone's frame is higher than display@0's largest, and has fewer pixels.
+    const sized=(width,height)=>{pass.v.setUint32(20,width,true);pass.v.setUint32(24,height,true);return batch(frame);};
+    check(await send(sized(1170,2532))===0&&await send(packet(3))===0,`An upright phone's frame failed: ${errors.join("; ")}`);
+    check(await send(sized(4096,2305))===E.EINVAL,"A frame of more pixels than the largest was drawn");
+    check(await send(sized(1<<20,1))===E.EINVAL,"A frame wider than a texture was drawn");
     check(await send(packet(5))===0,"Surface frame scope close failed");
-    return {continuedFrame:true,waitingFrame:true};
+    return {continuedFrame:true,waitingFrame:true,uprightFrame:true};
   } finally {worker.terminate();}
 }
 
@@ -379,33 +390,33 @@ export async function gpuProgramsBesideProof() {
     if(data.type!==type)return;worker.removeEventListener("message",listener);resolve();}));
   const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   try {
-    worker.postMessage({type:"test-completion",hold:false});
+    await tell(worker,{type:"test-completion",hold:false});
     for(const scope of [1,2]) check(await as(scope,()=>packet(1,new Uint8Array(16)))===0,"Scope open failed");
     // A compile held in the first program: the second works, and neither hears the other's error.
-    worker.postMessage({type:"test-compiles",hold:true});
+    await tell(worker,{type:"test-compiles",hold:true});
     let held=heard("test-compile-held");
     const compiling=asked(1,()=>batch([shader(1),pipeline(2,1)]));
     await held;
     check(await as(2,()=>batch([forbidden(1)]))===0&&await as(2,()=>packet(3))===E.EINVAL,"A program did not hear its own error beside a compile");
     check(await as(2,()=>batch([buffer(2,8)]))===0&&await as(2,()=>packet(3))===0,"A program's work waited for another's compile");
     check(!compiling.answered,"The held compile was answered");
-    worker.postMessage({type:"test-compiles",hold:false});
+    await tell(worker,{type:"test-compiles",hold:false});
     check(await compiling.status===0&&await as(1,()=>packet(3))===0,"A program heard another's error");
     // Two compile at once, and the one that began first ends first: its error stays its own.
-    worker.postMessage({type:"test-compiles",hold:true});
+    await tell(worker,{type:"test-compiles",hold:true});
     held=heard("test-compile-held");
     const failing=asked(1,()=>batch([forbidden(3),shader(4),pipeline(5,4)]));
     await held;
     held=heard("test-compile-held");
     const beside=asked(2,()=>batch([shader(3),pipeline(4,3)]));
     await held;
-    worker.postMessage({type:"test-compiles",hold:true,count:1});
+    await tell(worker,{type:"test-compiles",hold:true,count:1});
     check(await failing.status===0&&await as(1,()=>packet(3))===E.EINVAL,"An error before a compile was lost");
     check(!beside.answered,"The second held compile was answered");
-    worker.postMessage({type:"test-compiles",hold:false});
+    await tell(worker,{type:"test-compiles",hold:false});
     check(await beside.status===0&&await as(2,()=>packet(3))===0,"A program heard the error of one that compiled beside it");
     // A program that ends while it compiles: its slot and its memory are free before the next opens.
-    worker.postMessage({type:"test-compiles",hold:true});
+    await tell(worker,{type:"test-compiles",hold:true});
     held=heard("test-compile-held");
     void as(1,()=>batch([shader(6),pipeline(7,6)])).catch(()=>{});
     await held;
@@ -414,7 +425,7 @@ export async function gpuProgramsBesideProof() {
     check(await as(2,()=>batch([buffer(5,8)]))===0,"A program waited for one that ends");
     await sleep(50);
     check(!next.answered,"A program opened beside one whose memory was not yet given back");
-    worker.postMessage({type:"test-compiles",hold:false});
+    await tell(worker,{type:"test-compiles",hold:false});
     check(await next.status===0,"The next program did not open");
     check(await as(1+slots,()=>packet(1,new Uint8Array(16)))===0,"The ended program's slot stayed busy");
     // Three frames queued: what computes goes on, in the same program and in another; a fourth frame waits.
@@ -422,15 +433,15 @@ export async function gpuProgramsBesideProof() {
     const pass=record(40,104,0);
     pass.v.setUint32(16,1,true);pass.v.setUint32(20,64,true);pass.v.setUint32(24,64,true);pass.v.setUint32(80,1,true);
     const frame=[pass,record(24,8),record(13,8)];
-    worker.postMessage({type:"test-completion",hold:true});
+    await tell(worker,{type:"test-completion",hold:true});
     for(let i=0;i<3;i++) check(await as(4,()=>batch(frame))===0,"A frame failed");
     const fourth=asked(4,()=>batch(frame));
     check(await as(2,()=>batch([buffer(6,8)]))===0,"A program waited for another's frames");
     await sleep(50);
     check(!fourth.answered,"More than three frames were queued");
-    worker.postMessage({type:"test-completion",hold:false});
-    check(await fourth.status===0,"The fourth frame failed");
-    worker.postMessage({type:"test-completion",hold:true});
+    await tell(worker,{type:"test-completion",hold:false});
+    check(await fourth.status===0&&await as(4,()=>packet(3))===0,"The fourth frame failed");
+    await tell(worker,{type:"test-completion",hold:true});
     for(let i=0;i<3;i++) check(await as(4,()=>batch(frame))===0,"A frame failed");
     check(await as(4,()=>batch([buffer(1,8)]))===0,"A batch without a picture waited for the pictures");
     // The bound on writes the browser has yet to run is one for all programs.
@@ -446,7 +457,7 @@ export async function gpuProgramsBesideProof() {
       check(written<=130*1024*1024,"Programs together wrote past the bound of one");
     }
     check(written>=126*1024*1024,`Writes waited after ${written>>20} MiB`);
-    worker.postMessage({type:"test-completion",hold:false});
+    await tell(worker,{type:"test-completion",hold:false});
     for(const {status} of waiting) check(await status===0,"A write that waited failed");
     for(const scope of [2,3,4,1+slots]) check(await as(scope,()=>packet(5))===0,"Scope close failed");
     return {compileBeside:true,ownErrors:true,endWhileCompiling:true,framesBeside:true,writesBoundTogether:written>>20};
@@ -463,7 +474,7 @@ export async function gpuManyProgramsProof() {
   let submitted=0;
   worker.addEventListener("message",({data})=>{if(data.type==="test-submit")submitted++;});
   try {
-    worker.postMessage({type:"test-completion",hold:false});
+    await tell(worker,{type:"test-completion",hold:false});
     const offscreen=new Uint8Array(new Uint32Array([0,0,1,0]).buffer);
     await every(all,()=>packet(1,offscreen),"A program found no place on the card");
     check(await as(1+slots,()=>packet(1,offscreen))===E.EBUSY,"More programs than slots");
@@ -487,14 +498,65 @@ export async function gpuManyProgramsProof() {
     await every(busy,()=>batch([buffer(1),buffer(2)]),"Buffers failed");
     const copy=record(9,48,1);copy.v.setBigUint64(16,2n,true);copy.v.setBigUint64(40,16n,true);
     submitted=0;
-    worker.postMessage({type:"test-completion",hold:true});
+    await tell(worker,{type:"test-completion",hold:true});
     const submitting=every(busy,()=>batch(Array.from({length:64},()=>[copy,record(13,8)]).flat()),"Submissions failed");
-    await new Promise(resolve=>setTimeout(resolve,500));
+    while(submitted<512) await new Promise(resolve=>setTimeout(resolve,1));
+    await new Promise(resolve=>setTimeout(resolve,50));
     check(submitted===512,`${submitted} submissions were queued together`);
-    worker.postMessage({type:"test-completion",hold:false});
+    await tell(worker,{type:"test-completion",hold:false});
     await submitting;
-    check(submitted===640,"The submissions that waited did not run");
+    // The count comes by a message, the answers through shared memory.
+    while(submitted<640) await new Promise(resolve=>setTimeout(resolve,1));
     await every(all,()=>packet(5),"A program's CLOSE failed");
     return {programs:slots,ownPictures:true,oneMoreRefused:true,submissionsBoundTogether:true};
+  } finally {worker.terminate();}
+}
+
+// What a shader asks for with `enable`: where LIMITS reports the feature it does what it says, and
+// elsewhere the shader is refused.
+export async function gpuShaderFeaturesProof() {
+  const {DOLLY_ERRNO:E}=await import("../../page/process-constants.mjs");
+  const {worker,port,memory,mailbox,packet,record,batch,send}=await gpuFixture();
+  const errors=[];
+  port.onmessage=({data})=>{if(data.type==="status"&&data.error)errors.push(data.error);};
+  const triangle="vec4f(f32((i%3u)&1u)*4.0-1.0,f32((i%3u)>>1u)*4.0-1.0,0.0,1.0)";
+  const plain=`@vertex fn vertex(@builtin(vertex_index) i:u32)->@builtin(position) vec4f {return ${triangle};}\n`;
+  const features={
+    // The left half is clipped away.
+    "clip-distances":{bit:8192n,vertices:3,row:[0,255],code:"enable clip_distances;\nstruct V {@builtin(position) at:vec4f,@builtin(clip_distances) clip:array<f32,1>}\n"+
+      `@vertex fn vertex(@builtin(vertex_index) i:u32)->V {let at=${triangle};return V(at,array<f32,1>(at.x));}\n`+
+      "@fragment fn fragment()->@location(0) vec4f {return vec4f(0,1,0,1);}"},
+    // The second triangle, over the first, is primitive 1.
+    "primitive-index":{bit:16384n,vertices:6,row:[255,255],code:"enable primitive_index;\n"+plain+
+      "@fragment fn fragment(@builtin(primitive_index) n:u32)->@location(0) vec4f {return vec4f(0,f32(n),0,1);}"},
+  };
+  const text=new TextEncoder(),result={};
+  try {
+    check(await send(packet(1,new Uint8Array(new Uint32Array([0,0,1,0]).buffer)))===0,"Feature scope open failed");
+    check(await send(packet(8))===0,"LIMITS failed");
+    const granted=new DataView(memory,mailbox+64,8).getBigUint64(0,true);
+    let id=1;
+    for(const [name,{bit,vertices,row,code}] of Object.entries(features)) {
+      const source=text.encode(code),shader=record(3,(24+source.length+7)&~7,id);
+      shader.v.setUint32(16,source.length,true);shader.bytes.set(source,24);
+      const pipeline=record(4,56,id+1);pipeline.v.setBigUint64(16,BigInt(id),true);pipeline.v.setUint32(32,6,true);pipeline.v.setUint32(36,8,true);
+      pipeline.bytes.set(text.encode("vertexfragment"),40);
+      const made=await send(batch([shader,pipeline]));
+      if(!(granted&bit)) {
+        check(made!==0,`${name}: not reported, and its shader was taken`);
+        result[name]="not offered";id+=2;continue;
+      }
+      check(made===0,`${name}: its shader was refused: ${errors.join("; ")}`);
+      const draw=record(7,64,id+1);[vertices,1,64,64].forEach((n,i)=>draw.v.setUint32(24+i*4,n,true));
+      draw.v.setFloat32(52,1,true);draw.v.setUint32(56,1,true);
+      check(await send(batch([draw,record(13,8)]))===0&&await send(packet(3))===0,`${name}: the draw failed`);
+      const read=new Uint8Array(24);new DataView(read.buffer).setBigUint64(16,256n,true);
+      check(await send(packet(4,read))===0,`${name}: the frame was not read`);
+      const pixels=new Uint8Array(memory,mailbox+64,256),green=[pixels[1],pixels[63*4+1]];
+      check(green.every((value,i)=>value===row[i]),`${name}: ${green} for ${row}`);
+      result[name]="works";id+=2;
+    }
+    check(await send(packet(5))===0,"Feature scope close failed");
+    return result;
   } finally {worker.terminate();}
 }
