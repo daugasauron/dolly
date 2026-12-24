@@ -300,13 +300,13 @@ FILE /usr/share/man/cat1/mojo.1
       mojo build NAME.mojo && ./NAME     compiles a program for Dolly, then runs it
       mojo precompile -o P.mojoc DIR     makes a package; -I finds it
       mojo doc, mojo demangle            as upstream's
-
+    
     C code in the program may start threads, where threads@0 is enabled: compile
     it with cc -pthread and give the same option to the link, by the setting
     whose list the compiler hands to cc:
-
+    
       MODULAR_MOJO_MAX_SHARED_LIBS=-lm,-pthread mojo build -Xlinker t.o NAME.mojo
-
+    
     Mojo's own tasks (parallelize) all run on the thread that waits for them.
     
     mojo run and mojo NAME.mojo run a program through a JIT, which a WebAssembly
