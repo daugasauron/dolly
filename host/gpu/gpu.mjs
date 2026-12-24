@@ -8,8 +8,13 @@ export { DOLLY_GPU_ABI_DIGEST as digest } from "./abi.mjs";
 // without one starts without a warning. The module is admitted either way:
 // without a device it grants nothing, and OPEN fails with ENODEV, so a program
 // can fall back. That switch passes `signal`, aborted once the registry stops
-// waiting: late, it shows nothing, since nena says why.
+// waiting: late, it shows nothing, since nena says why. At boot nothing waits
+// for the adapter, which the browser's GPU process answers for once it is up.
 export async function check({ signal: abandoned, ...page }) {
+  const named = nameAdapter(page, abandoned);
+  return abandoned ? named : null;
+}
+async function nameAdapter(page, abandoned) {
   let adapter, reason = null;
   if (!globalThis.navigator?.gpu) reason = "WebGPU is unavailable in this browser";
   else try {

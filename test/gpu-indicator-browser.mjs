@@ -53,6 +53,8 @@ try {
       assert.equal(await page.evaluate(() => document.documentElement.dataset.dollyStatus), "ready",
         await page.locator("#bootstrap-log").textContent());
       const unavailable = state === "unavailable";
+      // The start does not wait for the adapter's name.
+      if (!unavailable) await page.waitForFunction(() => document.querySelector("#gpu-status")?.dataset.gpu, null, { timeout: 30_000 });
       assert.deepEqual(await indicator(), { gpu: unavailable ? undefined : state, link: null });
       if (unavailable) assert.doesNotMatch(await page.locator("#session-status").textContent(), /GPU/);
       await page.evaluate(() => __dolly.waitForInteractiveTerminal(/dolly:[^\n]*\$\s*$/, "shell"));

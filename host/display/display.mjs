@@ -276,9 +276,12 @@ export class FramebufferPresenter {
 export function browser({ canvas, keyboard, fatal, showStatus, send, ask, imageDefinition }) {
   const surface = canvas.transferControlToOffscreen();
   let state, resizeObserver;
-  // A CSS colour as 0xRRGGBB, as the page paints it.
-  const probe = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true });
+  // A CSS colour as 0xRRGGBB: #rrggbb, as the defaults are, says it; any other as a canvas paints it,
+  // whose first one holds the page until the browser's GPU process is up.
+  let probe;
   const rgb = color => {
+    if (/^#[0-9a-f]{6}$/i.test(color)) return parseInt(color.slice(1), 16);
+    probe ??= new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true });
     probe.clearRect(0, 0, 1, 1);
     probe.fillStyle = color;
     probe.fillRect(0, 0, 1, 1);
