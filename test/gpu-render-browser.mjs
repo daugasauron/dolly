@@ -11,7 +11,7 @@ const server=await startBrowserServer(new URL('..',import.meta.url).pathname,'sy
   {sourceOverrides:new Map(compression==='uncompressed'?[await gpuAdapterMocks('gpu-no-bc.mjs')]:[]),
    fixtures:{'gpu-render.c':'test/fixtures/gpu-render.c','gpu-offscreen.c':'test/fixtures/gpu-offscreen.c',
      'gpu-import.c':'test/fixtures/gpu-import.c','gpu-explicit.c':'test/fixtures/gpu-explicit.c',
-     'gpu-present.c':'test/fixtures/gpu-present.c'}});
+     'gpu-many.c':'test/fixtures/gpu-many.c','gpu-present.c':'test/fixtures/gpu-present.c'}});
 let browser,deadline;
 try {
   browser=browserName==='firefox'
@@ -60,6 +60,10 @@ try {
   assert.equal(await submit('cc /tmp/gpu-offscreen.c -ldolly-gpu -o /tmp/gpu-offscreen && /tmp/gpu-offscreen'),0,
     await page.evaluate(()=>__dolly.visibleTerminalText()));
   assert.match(await page.evaluate(()=>__dolly.visibleTerminalText()),/GPU offscreen surface PASS/);
+  // Twelve programs draw at once (gpu-many.c).
+  assert.equal(await submit(`curl -fsS ${server.origin}/fixture/gpu-many.c -o /tmp/gpu-many.c`),0);
+  assert.equal(await submit('cc /tmp/gpu-many.c -ldolly-gpu -o /tmp/gpu-many && /tmp/gpu-many'),0,
+    await page.evaluate(()=>__dolly.visibleTerminalText()));
   // The explicit records (gpu-explicit.c).
   assert.equal(await submit(`curl -fsS ${server.origin}/fixture/gpu-explicit.c -o /tmp/gpu-explicit.c`),0);
   assert.equal(await submit('cc /tmp/gpu-explicit.c -ldolly-gpu -o /tmp/gpu-explicit && /tmp/gpu-explicit'),0,
