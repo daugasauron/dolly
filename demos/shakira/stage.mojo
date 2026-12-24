@@ -1,6 +1,7 @@
 """The room on the device: the windows' pictures with their halves, the scene's words, the screen.
 The program keeps the same words, so that a finger is looked for in the room that was drawn."""
 
+from board import Board
 from std.math import tan
 from std.memory import bitcast
 
@@ -78,6 +79,23 @@ struct Eye(Copyable, Movable):
     var depth: Float32  # 0 a flat desktop, 1 the room.
 
 
+struct Layer(Movable):
+    """A board on the screen itself, over the room; none where its height is 0."""
+
+    var pixels: Buffer
+    var x: Int
+    var y: Int
+    var width: Int
+    var height: Int
+
+    def __init__(out self, var pixels: Buffer):
+        self.pixels = pixels^
+        self.x = 0
+        self.y = 0
+        self.width = 0
+        self.height = 0
+
+
 struct Stage(Movable):
     var device: Device
     var width: Int  # The screen's.
@@ -103,9 +121,7 @@ struct Stage(Movable):
     var sketch_step: Int  # its step under way, 0 where there is no finer one to do,
     var sketch_row: Int  # the next row of it,
     var sketch_words: List[UInt32]  # and what is done of it.
-    var note: Buffer  # What is written at the screen's lower edge, NOTE_W by NOTE_H.
-    var note_w: Int
-    var note_h: Int
+    var layers: List[Layer]
 
     def __init__(out self, width: Int, height: Int, cpu: Bool = False) raises:
         self.device = Device(cpu)
@@ -114,9 +130,9 @@ struct Stage(Movable):
         self.thrift = 0
         self.screen = self.device.buffer(width * height)
         self.back = self.device.buffer(1)
-        self.note = self.device.buffer(1)
-        self.note_w = 0
-        self.note_h = 0
+        self.layers = List[Layer]()
+        for _ in range(4):
+            self.layers.append(Layer(self.device.buffer(1)))
         self.capacity = SLACK
         self.pixels = self.device.buffer(SLACK)
         self.scene = self.device.buffer(HEAD + SHEETS * (SHEET + GRID_X * GRID_Y))
@@ -353,20 +369,24 @@ struct Stage(Movable):
             self.device.submit[plainly](
                 self.width, self.height, words(self.screen), read_words(self.scene), read_words(self.pixels), read_words(self.back)
             )
-        if self.note_h > 0 and self.note_w <= self.width and self.note_h * 2 <= self.height:
-            var under = self.height // 90
-            self.device.submit[noted](
-                self.note_w, self.note_h, words(self.screen), read_words(self.note), Int32(self.width),
-                Int32((self.width - self.note_w) // 2), Int32(self.height - self.note_h - under), Int32(self.note_w)
-            )
+        for n in range(len(self.layers)):
+            ref layer = self.layers[n]
+            if layer.height > 0 and layer.x >= 0 and layer.y >= 0 and layer.x + layer.width <= self.width and layer.y + layer.height <= self.height:
+                self.device.submit[noted](
+                    layer.width, layer.height, words(self.screen), read_words(layer.pixels), Int32(self.width), Int32(layer.x), Int32(layer.y),
+                    Int32(layer.width)
+                )
 
-    def write(mut self, var note: List[UInt32], width: Int, height: Int) raises:
-        """What is written over the room at its lower edge from now on; nothing where HEIGHT is 0."""
-        self.note_w = width
-        self.note_h = height
-        if height > 0:
-            self.note = self.device.buffer(width * height)
-            self.device.write(self.note, 0, note.unsafe_ptr(), width * height)
+    def lay(mut self, n: Int, board: Board, x: Int, y: Int) raises:
+        """The board of the Nth layer from now on, its upper left corner at X, Y of the screen."""
+        ref layer = self.layers[n]
+        if layer.width * layer.height != len(board.pixels):
+            layer.pixels = self.device.buffer(len(board.pixels))
+        layer.width = board.width
+        layer.height = board.height
+        layer.x = x
+        layer.y = y
+        self.device.write(layer.pixels, 0, board.pixels.unsafe_ptr(), len(board.pixels))
 
     def ray(self, eye: Eye, x: Float32, y: Float32) -> Vec:
         """The direction the eye sees the screen's X, Y in."""

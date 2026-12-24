@@ -225,12 +225,10 @@ def told(mut hall: Hall) raises:
 def command(mut hall: Hall, line: String) raises:
     var words = line.split()
     var word = String(words[0])
-    if word == "arc":
-        hall.lay(0)
-    elif word == "cards":
-        hall.lay(1)
-    elif word == "row":
-        hall.lay(3)
+    if word == "tidy":
+        hall.tidy(hall.room)
+    elif word == "letters" and len(words) == 2:  # letters N, in hundredths
+        hall.lettered(Int(words[1]))
     elif word == "house":
         hall.leave()
     elif word == "room" and len(words) == 2:  # room N, 1 the first
@@ -247,17 +245,11 @@ def command(mut hall: Hall, line: String) raises:
         hall.renamed = True
     elif word == "past":
         hall.remember()
-    elif word == "knock" and len(words) == 2:
-        hall.knock(UInt64(Int(words[1])))
-    elif word == "flat":
-        hall.lay(2)
     elif word == "evening" or word == "night":
         hall.to_day = 1 if word == "evening" else 0
         hall.moving = True
     elif word == "home":
         hall.home()
-    elif word == "round":
-        hall.turn_round()
     elif word == "look":  # look YAW PITCH NEAR
         hall.to_yaw = Float32(Float64(words[1]))
         hall.to_pitch = Float32(Float64(words[2]))
@@ -269,16 +261,13 @@ def command(mut hall: Hall, line: String) raises:
             raise Error("no such window")
         if word == "front":
             hall.focus(hall.windows[i].id)
-        elif word == "wall" or word == "pile":
+        elif word == "wall":
             hall.focus(hall.windows[i].id)
-            if word == "wall":
-                hall.onto_wall()
-            else:
-                hall.onto_pile()
+            hall.onto_wall()
+        elif word == "large":
+            hall.enlarge(i)
         elif word == "shelf":
             hall.shelve(hall.windows[i].id)
-        elif word == "behind":
-            hall.put_behind(hall.windows[i].id)
         elif word == "glass" or word == "paper":
             hall.kind(i, word)
         elif word == "close":

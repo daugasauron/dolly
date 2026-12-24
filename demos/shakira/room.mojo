@@ -1114,7 +1114,7 @@ def plainly[width: Int](x: Int, y: Int, screen: Words, scene: ReadWords, pixels:
 
 
 def noted[width: Int](x: Int, y: Int, screen: Words, note: ReadWords, across: Int32, left: Int32, top: Int32, wide: Int32):
-    """A line written over the room, the picture darker under it."""
+    """A board over the room; where it is clear, the picture is seen darker under it."""
     comptime for lane in range(width):
         var at = (Int(top) + y) * Int(across) + Int(left) + x + lane
         var under = screen.unsafe_offset(at)[]
@@ -1122,5 +1122,5 @@ def noted[width: Int](x: Int, y: Int, screen: Words, note: ReadWords, across: In
         var sum = UInt32(0xFF000000)
         comptime for part in range(3):
             comptime shift = UInt32(part * 8)
-            sum |= max(((under >> shift) & 0xFF) / 5, (over >> shift) & 0xFF) << shift
+            sum |= ((over >> shift) & 0xFF if over >= 0xFF000000 else max(((under >> shift) & 0xFF) / 5, (over >> shift) & 0xFF)) << shift
         screen.unsafe_offset(at)[] = sum

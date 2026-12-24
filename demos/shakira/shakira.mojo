@@ -1,19 +1,20 @@
-"""shakira: a window manager whose windows hang in a room. Each is a sheet of paper or glass in space:
-thrown, caught, turned, walked around, bent by its own flight, its program running in it all the while
-and answering the pointer or the finger where the bent sheet shows it.
+"""shakira: a window manager whose windows hang in a room, all round the one who sits in it. Each is a sheet of
+paper or glass in space, its program running in it all the while and answering the pointer or the finger where the
+bent sheet shows it. A bar, menus and a finder of programs lie on the screen itself (front.mojo).
 
 It draws with one kernel a pixel (room.mojo) on tina's device. A window drawn into a buffer of the
 graphics card is copied to the room's pixels there; one drawn into its frame file goes up as its
 damaged rows. shakira COMMAND starts COMMAND as its child. It runs until SIGTERM ends it."""
 
 from std.ffi import external_call
-from std.math import sqrt
 from std.os import makedirs, remove
 from std.os.path import exists
 from std.sys import argv
 from std.time import perf_counter_ns
 
-from hall import ARC, CARDS, FLAT, ROOMS, ROW, Hall
+from board import GREY, LETTERS, YELLOW, text_width, write_text
+from front import BAR, FINDER, HINT, MENU, Front, Item, ago, leader_keys
+from hall import CARRY, IN_CLOSE, IN_CONTENT, IN_LARGE, IN_SMALL, MARK, NOTHING, ROOMS, Hall
 from held import Leases
 from keepsake import png
 from pace import Pace
@@ -22,7 +23,7 @@ from space import Turn, length, vec
 from stage import Eye, Sheet, Stage
 from told import HOME, WINDOWS, Folders, told
 from tina import (
-    CAPTURE, CAPTURED, CLOSE, DAMAGE, FRAME, GONE, KEY, MOTION, POINTER, POLL_IN, PRESS, PRIMARY, READ, RELEASE, REPEAT, RESIZE, SCROLL,
+    CAPTURE, CAPTURED, CLOSE, CONTROL, DAMAGE, FRAME, GONE, KEY, MOTION, POINTER, POLL_IN, PRESS, PRIMARY, READ, RELEASE, REPEAT, RESIZE, SCROLL,
     Change, File, Manager, PollFd, Record, Told, poll,
 )
 from tina import TEXT as TEXT_RECORD
@@ -32,24 +33,10 @@ from tina.pixels import Rect
 from tina.shown import OnDisplay
 
 comptime ALT: UInt32 = 4
-comptime PROGRAMS = "/etc/shakira/programs"  # What a room may open, a line each: its name, a space, the command.
 comptime TYPING = 1_200_000_000  # Nanoseconds after a key in which somebody still types.
-comptime PAPER_INK: UInt32 = 0xFFD7E3E8
-comptime YELLOW: UInt32 = 0xFF5CD4F2
-comptime GREY: UInt32 = 0xFF8E9094
 comptime STRIP_GROUND: UInt32 = 0xFF1F1F1F
-
-
-def write_text(mut pixels: List[UInt32], width: Int, height: Int, x: Int, y: Int, size: Float32, text: String, ink: UInt32):
-    var c = text + "\0"
-    _ = external_call["text_draw", NoneType](
-        pixels.unsafe_ptr(), UInt32(width), UInt32(height), Int32(x), Int32(y), size, c.unsafe_ptr(), ink
-    )
-
-
-def text_width(size: Float32, text: String) -> Int:
-    var c = text + "\0"
-    return Int(external_call["text_width", Int32](size, c.unsafe_ptr()))
+comptime STRIP_LIT: UInt32 = 0xFF303030  # The front window's,
+comptime MARK_GROUND: UInt32 = 0xFF4C4C4C  # and the mark's under the mouse.
 
 
 struct Pictures(Movable):
@@ -119,146 +106,258 @@ struct Pictures(Movable):
 
 
 def label(mut stage: Stage, hall: Hall, i: Int) raises:
-    """The window's strip: its title, and the mark that closes it."""
+    """The window's strip: its title, and the marks that put it away, make it large and close it."""
     ref s = hall.sheets[i]
-    var pixels = List[UInt32](length=s.width * s.strip, fill=STRIP_GROUND)
-    var size = Float32(s.strip) * 0.58
+    ref w = hall.windows[i]
+    var ground = STRIP_LIT if s.lit else STRIP_GROUND
+    var pixels = List[UInt32](length=s.width * s.strip, fill=ground)
+    var size = Float32(s.strip) * 0.62
     var ink = YELLOW if s.lit else GREY
-    var y = Int(Float32(s.strip) * 0.18)
-    write_text(pixels, s.width, s.strip, s.strip // 3, y, size, hall.windows[i].title, ink)
-    var close = String("x")
-    write_text(pixels, s.width, s.strip, s.width - s.strip // 3 - text_width(size, close), y, size, close, ink)
+    write_text(pixels, s.width, s.strip, s.strip // 3, Int(Float32(s.strip) * 0.14), size, w.title, ink)
+    var wide = Int(Float32(s.strip) * MARK)
+    var line = max(s.strip // 15, 1)
+    var side = s.strip * 36 // 100
+
+    def dot(mut pixels: List[UInt32], x: Int, y: Int) {imm}:
+        if 0 <= x < s.width and 0 <= y < s.strip:
+            pixels[y * s.width + x] = ink
+
+    for n in range(3):
+        var from_ = s.width - (n + 1) * wide
+        var over = hall.over[0] == w.id and hall.over[1] == [IN_CLOSE, IN_LARGE, IN_SMALL][n]
+        for y in range(s.strip):
+            for x in range(max(from_, 0), max(from_ + wide, 0)):
+                pixels[y * s.width + x] = MARK_GROUND if over else ground
+        var left = from_ + (wide - side) // 2
+        var top = (s.strip - side) // 2
+        for a in range(side):
+            for b in range(line):
+                if n == 0:
+                    dot(pixels, left + a + b - line // 2, top + a)
+                    dot(pixels, left + side - 1 - a + b - line // 2, top + a)
+                elif n == 1:
+                    dot(pixels, left + a, top + b)
+                    dot(pixels, left + a, top + side - 1 - b)
+                    dot(pixels, left + b, top + a)
+                    dot(pixels, left + side - 1 - b, top + a)
+                else:
+                    dot(pixels, left + a, top + side - 1 - b)
     stage.device.write(stage.pixels, s.place + s.mark, pixels.unsafe_ptr(), len(pixels))
 
 
+def start(command: String):
+    """The command as a child of this program: only one of those may take the whole screen from it (docs/display.md)."""
+    var line = command + " > /dev/null 2>&1\0"
+    _ = external_call["manager_start", Int32](line.unsafe_ptr())
+
+
+def words(hall: Hall) -> List[Tuple[String, String]]:
+    """What the finder finds beside programs and files: what the house does."""
+    return [
+        (String("house: all rooms"), String("house")), (String("tidy the room"), String("tidy")),
+        (String("evening") if hall.to_day < 0.5 else String("night"), String("day")), (String("larger letters"), String("larger")),
+        (String("smaller letters"), String("smaller")), (String("glass windows") if not hall.glass else String("paper windows"), String("glass")),
+        (String("a picture of yours on the wall"), String("picture")), (String("the past of this window"), String("past")),
+        (String("window: large"), String("large")), (String("window: onto a wall"), String("wall")), (String("window: onto the terrace"), String("terrace")),
+        (String("window: put away"), String("away")), (String("window: close"), String("close")),
+    ]
+
+
 struct Leader(Movable):
-    """The keys after the leader, `: one at a time, and what the page's buttons do."""
+    """The keys after the leader, `: one at a time."""
 
     var begun: Bool
 
     def __init__(out self):
         self.begun = False
 
-    def take(mut self, record: Record, mut hall: Hall) -> Bool:
+    def take(mut self, record: Record, mut hall: Hall, mut front: Front) -> Bool:
         """Whether the record was the room's."""
         if record.type == TEXT_RECORD:
-            return self.begun or record.text() == "`"
+            if front.finder.open:
+                for c in record.text().codepoint_slices():
+                    _ = front.finder.key(String(c), False)
+                return True
+            return self.begun or record.text() == "`" or len(front.menu) > 0
         if record.type != KEY:
             return False
         var key = String(record.key())
-        if hall.menu:  # A program's number, or any other key: no more.
-            if record.action == PRESS:
-                self.act(key, hall)
+        if key == "Shift" or key == "Control" or key == "Alt" or key == "Meta":
+            return self.begun
+        if front.finder.open:
+            if record.action == PRESS or record.action == REPEAT:
+                if key == "`":
+                    front.shut()
+                    return True
+                act(front.finder.key(key, record.modifiers & CONTROL != 0), hall, front)
+            return True
+        if len(front.menu) > 0:
+            if record.action == PRESS or record.action == REPEAT:
+                act(front.menu_key(key), hall, front)
             return True
         if not self.begun:
-            if key == "`" and record.modifiers & (ALT | 2) == 0:
+            if key == "`" and record.modifiers & (ALT | CONTROL) == 0:
                 self.begun = record.action == PRESS or self.begun
                 return True
             return False
         if record.action != PRESS:
             return True
-        if key == "Shift" or key == "Control" or key == "Alt":
-            return True
         self.begun = False
-        self.act(key, hall)
+        self.key(key, hall, front)
         return True
 
-    def act(mut self, key: String, mut hall: Hall):
-        if hall.menu:
-            hall.menu = False
-            if key.byte_length() == 1 and "1" <= key <= "9" and ord(key) - ord("1") < len(hall.programs):
-                ref program = hall.programs[ord(key) - ord("1")]
-                hall.awaited = program[0]
-                hall.awaited_since = hall.now
-                var command = program[1] + " > /dev/null 2>&1 &\0"
-                _ = external_call["system", Int32](command.unsafe_ptr())
-            return
-        if key == "v":
-            if hall.out:
-                hall.enter(hall.pointed if hall.pointed >= 0 else hall.room)
-            else:
-                hall.leave()
-            return
-        if hall.out and key.byte_length() == 1 and "1" <= key <= "4":
-            hall.enter(ord(key) - ord("1"))
-            return
-        if key == "," or key == "." or key == "<" or key == ">":
+    def key(mut self, key: String, mut hall: Hall, mut front: Front):
+        """What the KEY after the leader does; one that means nothing ends it."""
+        if key.byte_length() == 1 and "1" <= key <= "4":
+            act(String("room ", key), hall, front)
+        elif key == "," or key == "." or key == "<" or key == ">":
             hall.beside(-1 if key == "," or key == "<" else 1, key == "<" or key == ">")
-            return
-        if hall.out and key != "o" and key != "t" and key != "g" and key != "p":
-            hall.enter(hall.room)  # The rest is done in a room.
-            if key == "h":
-                return
-        if key == "e":
-            hall.menu = len(hall.programs) > 0
-        elif key == "h" and hall.layout == FLAT:
-            hall.tip()
-        elif key == "a":
-            hall.lay(ARC)
-        elif key == "s":
-            hall.lay(CARDS)
-        elif key == " " or key == "f":
-            hall.tip()
-        elif key == "g":
-            hall.glaze()
-        elif key == "p":
-            hall.remember()
-        elif key == "r":
-            hall.lay(ROW)
-        elif key.byte_length() == 1 and "1" <= key <= "9":
-            hall.front(ord(key) - ord("0"))
-        elif key == "h":
-            hall.straight()
-        elif key == "b":
-            hall.turn_round()
-        elif key == "B":
-            hall.put_behind(hall.focused())
-        elif key == "d":
-            hall.shelve(hall.focused())
-        elif key == "o":
-            hall.to_day = 1 - hall.to_day
-            hall.moving = True
-        elif key == "w":
-            hall.onto_wall()
-        elif key == "W":
-            hall.fetch()
-        elif key == "x":
-            hall.go_out()
-        elif key == "l":
-            hall.onto_pile()
-        elif key == "Tab" or key == "n":
-            hall.next()
-        elif key == "q" and hall.focused() != 0:
-            hall.send(hall.focused(), Record.of(CLOSE))
-        elif key == "ArrowLeft":
-            hall.before = 0
-            hall.to_yaw += 0.6
-        elif key == "ArrowRight":
-            hall.before = 0
-            hall.to_yaw -= 0.6
-        elif key == "ArrowUp":
-            hall.dolly(0.75)
-        elif key == "ArrowDown":
-            hall.dolly(1.33)
-        elif key == "i":
-            if hall.past.open != 0:
-                hall.keeps = True
-                return
-            var command = String("picture &\0")  # The browser asks for a file.
-            _ = external_call["system", Int32](command.unsafe_ptr())
-        elif key == "t":
-            var command = String("terminal &\0")
-            _ = external_call["system", Int32](command.unsafe_ptr())
+        elif key == "h" or key == "ArrowLeft":
+            act("left", hall, front)
+        elif key == "l" or key == "ArrowRight":
+            act("right", hall, front)
+        elif key == "k" or key == "ArrowUp":
+            act("up", hall, front)
+        elif key == "j" or key == "ArrowDown":
+            act("down", hall, front)
         elif key == "`":
             var typed = Record.of(KEY, PRESS)
             typed.data[0] = UInt8(ord("`"))
             typed.key_length = 1
             if hall.focused() != 0:
                 hall.send(hall.focused(), typed^)
+        else:
+            for item in leader_keys():
+                if item.says and item.key == ("Space" if key == " " else ("Tab" if key == "n" else ("+" if key == "=" else key))):
+                    act(item.says, hall, front)
+                    return
+
+
+def act(word: String, mut hall: Hall, mut front: Front):
+    """Does what a key, a button, a menu's line or the finder says."""
+    if not word:
+        return
+    var parts = word.split(" ", 1)
+    var what = String(parts[0])
+    var rest = String(parts[1]) if len(parts) > 1 else String()
+    var called = front.finder.called(word) if front.finder.open else rest
+    var again = front.finder.open and what == "programs"
+    var menu = len(front.menu) > 0 and what == "menu"
+    front.shut()
+    hall.menu_of = 0
+    if what == "shut" or again or menu:
+        return
+    if what == "programs":
+        if not exists(HOME + "/doing"):
+            try:
+                makedirs(HOME + "/doing", exist_ok=True)
+            except:
+                pass
+        start("amy list > /tmp/shakira/amy.new && mv /tmp/shakira/amy.new /tmp/shakira/amy")
+        front.finder.begin(hall, words(hall))
+    elif what == "menu":
+        front.open_menu(room_menu(hall), hall.width, hall.height)
+    elif what == "house":
+        if hall.out:
+            hall.enter(hall.pointed if hall.pointed >= 0 else hall.room)
+        else:
+            hall.leave()
+    elif what == "day":
+        hall.to_day = 1 - hall.to_day
+        hall.moving = True
+    elif what == "glass":
+        hall.glaze()
+    elif what == "larger" or what == "smaller":
+        hall.lettered(hall.text * 115 // 100 + 1 if what == "larger" else hall.text * 87 // 100)
+    elif what == "past":
+        if hall.past.open != 0:
+            hall.past.open = 0
+            hall.arrange()
+        else:
+            hall.remember()
+    elif what == "keep":
+        hall.keeps = True
+    else:
+        # The rest is done in a room.
+        if what == "room":
+            hall.enter(number(rest) - 1)
+            return
+        if hall.out:
+            hall.enter(hall.room)
+        if what == "window":
+            var id = UInt64(number(rest))
+            if id == hall.focused() and hall.windows[hall.find(id)].shelved == False:
+                hall.look_at(hall.find(id), straight=True)
+            else:
+                hall.focus(id)
+        elif what == "run" or what == "terminal" or what == "files" or what == "web" or what == "picture":
+            var command = rest if what == "run" else front.finder.own(what)
+            if not command:
+                command = what
+            hall.awaited = String() if what == "picture" else (called if what == "run" else what)
+            hall.awaited_since = hall.now
+            start(command)
+        elif what == "open":
+            start(String("/etc/shakira/open '", rest, "'"))
+        elif what == "bring" or what == "shell":
+            start(String("/etc/shakira/bring ", what, " ", rest))
+        elif what == "straight":
+            hall.straight()
+        elif what == "next":
+            hall.next()
+        elif what == "tidy":
+            hall.tidy(hall.room)
+        elif what == "wall":
+            hall.onto_wall()
+        elif what == "terrace":
+            hall.go_out()
+        elif what == "away":
+            hall.shelve(hall.focused())
+        elif what == "large":
+            if hall.focused() != 0:
+                hall.enlarge(hall.find(hall.focused()))
+        elif what == "to":
+            if hall.focused() != 0:
+                hall.settle(hall.find(hall.focused()), number(rest) - 1)
+        elif what == "close":
+            if hall.focused() != 0:
+                hall.send(hall.focused(), Record.of(CLOSE))
+        elif what == "left" or what == "right" or what == "up" or what == "down":
+            var id = hall.beside_of(1 if what == "right" else (-1 if what == "left" else 0), 1 if what == "up" else (-1 if what == "down" else 0))
+            if id != 0:
+                hall.focus(id)
+
+
+def number(text: String) -> Int:
+    try:
+        return Int(text)
+    except:
+        return 0
+
+
+def room_menu(hall: Hall) -> List[Item]:
+    return [
+        Item("programs, files, all", "programs", "Space"), Item("a terminal", "terminal", "t"), Item("files", "files", "o"), Item("the web", "web", "w"),
+        Item("a picture of yours", "picture", "i"), Item("tidy the room", "tidy", "r"), Item("evening" if hall.to_day < 0.5 else "night", "day", "e"),
+        Item("larger letters", "larger", "+"), Item("smaller letters", "smaller", "-"),
+        Item("paper windows" if hall.glass else "glass windows", "glass", "g"), Item("out to the house", "house", "v"),
+    ]
+
+
+def window_menu(hall: Hall, i: Int) -> List[Item]:
+    ref w = hall.windows[i]
+    var items: List[Item] = [Item("as it was" if w.large else "large", "large", "f"), Item("put away", "away", "d"), Item("straight before you", "straight", "c")]
+    items.append(Item("onto a wall", "wall", "u"))
+    items.append(Item("in from the terrace" if w.outside else "onto the terrace", "terrace", "x"))
+    items.append(Item("its past", "past", "p"))
+    for room in range(ROOMS):
+        if room != hall.room:
+            items.append(Item(String("to ", room + 1, " ", hall.names[room]), String("to ", room + 1), String()))
+    items.append(Item("close", "close", "q"))
+    return items^
 
 
 comptime PICTURES = "/workspace/pictures"
-comptime LETTERS: Float32 = 0.0267  # Of the screen's height: what is written at its foot, 24 pixels of 900.
 comptime FIRST_WINDOWS = 3  # Those of the room before the house's eye: with them the room's kernel is asked for.
 
 
@@ -290,124 +389,6 @@ def compile_room() raises:
             return
 
 
-def icon(mut pixels: List[UInt32], width: Int, strokes: List[Float32], left: Int, top: Int, side: Int):
-    """A program's small picture: lines from point to point on a square of 24, a negative number between two strokes."""
-    var unit = Float32(side) / 24
-    for y in range(side):
-        for x in range(side):
-            var near: Float32 = 1e9
-            var n = 0
-            while n + 3 < len(strokes):
-                if strokes[n] < 0:
-                    n += 1
-                    continue
-                if strokes[n + 2] < 0:
-                    n += 3
-                    continue
-                var ax = (Float32(x) + 0.5) / unit - strokes[n]
-                var ay = (Float32(y) + 0.5) / unit - strokes[n + 1]
-                var bx = strokes[n + 2] - strokes[n]
-                var by = strokes[n + 3] - strokes[n + 1]
-                var part = ((ax * bx + ay * by) / max(bx * bx + by * by, Float32(0.001))).clamp(0, 1)
-                near = min(near, (ax - bx * part) * (ax - bx * part) + (ay - by * part) * (ay - by * part))
-                n += 2
-            var ink = ((Float32(1.1) - sqrt(near)) * unit + 0.5).clamp(0, 1)
-            if ink > 0:
-                var at = (top + y) * width + left + x
-                var mixed = UInt32(0xFF000000)
-                for shift in range(0, 24, 8):
-                    var under = Float32((pixels[at] >> UInt32(shift)) & 0xFF)
-                    mixed |= UInt32(under + (Float32((YELLOW >> UInt32(shift)) & 0xFF) - under) * ink) << UInt32(shift)
-                pixels[at] = mixed
-
-
-def bar(mut stage: Stage, hall: Hall) raises:
-    """The buttons for fingers, and over them what fingers do."""
-    var line = String("the programs start") if len(hall.windows) == 0 else String("drag the empty desktop: into the room")
-    var lead = String()
-    if hall.menu:
-        lead = "open in this room"
-        line = "press one" if hall.fingers else "press one, or its number"
-    elif hall.awaited:
-        lead = hall.awaited + " is starting"
-        line = String()
-    elif hall.out and hall.past.whole:
-        lead = ago(hall)
-        line = "drag left or right      a press: now"
-    elif hall.out:
-        lead = "press a room to go in"
-        line = "drag: up, down     hold a window: carry it" if hall.above > 0 else "drag a window to another room"
-        if hall.offered > 0:
-            lead = "past: the whole house goes back in time"
-            line = String()
-    elif hall.past.open != 0:
-        lead = "this window, " + ago(hall)
-        line = "drag left or right     a press: close" if hall.past.count() > 0 else "nothing else yet     a press: close"
-    elif hall.layout != FLAT:
-        line = "one finger beside a window: look round" if hall.tall() else "beside a window: one finger looks round, two go nearer        a title: carry it, or throw it at a wall"
-    var row = hall.row_high()
-    var head = hall.head()
-    var width = stage.width
-    var high = head + hall.rows() * row
-    var pixels = List[UInt32](length=width * high, fill=0xFF000000)
-    var small = Float32(hall.css(15)) if hall.fingers else Float32(stage.height) * LETTERS
-    if hall.fingers and hall.tall() and lead and line:
-        write_text(pixels, width, high, (width - text_width(small, lead)) // 2, hall.css(1), small, lead, YELLOW)
-        write_text(pixels, width, high, (width - text_width(small, line)) // 2, hall.css(21), small, line, PAPER_INK)
-    else:
-        var after = text_width(small, lead) + (Int(small * 1.5) if lead and line else 0)
-        var from_ = (width - after - text_width(small, line)) // 2
-        var top = (head - Int(small * 1.25)) // 2
-        write_text(pixels, width, high, from_, top, small, lead, YELLOW)
-        write_text(pixels, width, high, from_ + after, top, small, line, PAPER_INK)
-    var each = hall.across_bar()
-    var size = Float32(hall.css(16)) if hall.fingers else Float32(stage.height) * LETTERS
-    var gap = hall.css(2)
-    var buttons = hall.buttons()
-    var words = List[String]()
-    var widest = 0
-    for button in buttons:
-        words.append(String(button[1], " ", button[0]) if hall.menu and not hall.fingers else button[0])
-        widest = max(widest, text_width(size, words[len(words) - 1]) + (Int(size * 2) if hall.menu else 0))
-    size *= min(Float32(1), Float32(width // each - 6 * gap) / Float32(widest))
-    for n in range(len(buttons)):
-        var left = n % each * width // each + gap
-        var right = (n % each + 1) * width // each - gap
-        var top = head + n // each * row + gap
-        var low = top + row - 2 * gap
-        var lit = hall.glow() >= 0 and buttons[n][1] == "p"
-        for y in range(top, low):
-            var rim = y - top < gap // 2 or low - y <= gap // 2
-            for x in range(left, right):
-                pixels[y * width + x] = YELLOW if rim or x - left < gap // 2 or right - x <= gap // 2 else (shine(hall.glow()) if lit else 0xFF2E2E2E)
-        var side = Int(size * 1.5)
-        var drawn = -1
-        for k in range(len(hall.icons)):
-            drawn = k if hall.menu and hall.icons[k][0] == buttons[n][0] else drawn
-        var x = (left + right - text_width(size, words[n]) - (side + Int(size * 0.5) if drawn >= 0 else 0)) // 2
-        if drawn >= 0:
-            icon(pixels, width, hall.icons[drawn][1], x, top + (row - 2 * gap - side) // 2, side)
-            x += side + Int(size * 0.5)
-        write_text(pixels, width, high, x, top + (row - 2 * gap - Int(size * 1.25)) // 2, size, words[n], 0xFF1A1A1A if lit else PAPER_INK)
-    stage.write(pixels^, width, high)
-
-
-def shine(glow: Int) -> UInt32:
-    """The accent, from half to all of its light."""
-    var part = UInt32(60 + max(glow, 0) * 40 // 6)  # Of a hundred.
-    var sum = UInt32(0xFF000000)
-    for shift in range(0, 24, 8):
-        sum |= (((YELLOW >> UInt32(shift)) & 0xFF) * part // 100) << UInt32(shift)
-    return sum
-
-
-def ago(hall: Hall) -> String:
-    var s = (hall.past.ago if hall.past.whole else hall.past.when(hall.now)) // 1000
-    if s == 0:
-        return String("now")
-    return String(s // 60, " min ", s % 60, " s ago") if s >= 60 else String(s, " s ago")
-
-
 def keep(mut stage: Stage, mut hall: Hall) raises:
     """The picture looked at in a window's past, as a file named by the window and how long ago it was, and framed on the wall."""
     var i = hall.find(hall.past.open)
@@ -437,82 +418,6 @@ def keep(mut stage: Stage, mut hall: Hall) raises:
     hall.arrange()
     var command = String("picture ", path, " &\0")
     _ = external_call["system", Int32](command.unsafe_ptr())
-
-
-def note(mut stage: Stage, hall: Hall, asked: Bool) raises:
-    """The keys, written under the room: a few of them, or all once the leader is pressed."""
-    var lines: List[String]
-    var lead = String()  # What to do first, brighter.
-    if hall.fingers or hall.menu:
-        bar(stage, hall)
-        return
-    if hall.tall():
-        lines = []
-    elif asked:
-        lines = [
-            "v  the house", ", .  the next room", "< >  and the window with you", "Space  into the room, or flat", "h  straight before you",
-            "1 to 9  that window", "Tab  the next", "arrows  turn, nearer, farther", "w  onto a wall", "l  onto the floor", "x  onto the terrace",
-            "d  to the shelf", "B  behind you", "b  turn round", "g  glass", "s  cards", "a  about you", "o  evening or night",
-            "i  a picture of yours", "p  its past", "e  open a program", "q  close",
-        ]
-    elif len(hall.windows) == 0:
-        lines = ["The programs start: a shell, a block world, a page in a browser"]
-    elif hall.out and hall.past.whole:
-        lead = "the house, " + ago(hall)
-        lines = ["drag left or right: through its past", "a press: now again"]
-    elif hall.out:
-        lead = "press a room to go in"
-        lines = ["drag a window into another room", "` v  in or out", "`  all keys"]
-        if hall.offered > 0:
-            lead = "press here: the whole house goes back in time"
-            lines = ["` p"]
-    elif hall.awaited:
-        lead = hall.awaited + " is starting"
-        lines = ["it opens before you"]
-    elif hall.layout == FLAT:
-        lines = ["` Space  into the room", "`  all keys"]
-    elif hall.past.open != 0:
-        lead = "this window, " + ago(hall)
-        lines = ["drag left or right: through its past", "` i  hang this picture on the wall", "a press closes it"]
-        if hall.past.count() == 0:
-            lines = ["it has shown nothing else yet", "a press closes it"]
-    else:
-        lead = "press here: out to the house"
-        lines = ["` e  open a program", "` h  straight before you", "drag beside a window: look round", "drag a title: carry it", "`  all keys"]
-    var size = Float32(stage.height) * (LETTERS * 0.84 if asked else LETTERS)
-    var pieces = lines.copy()
-    if lead:
-        pieces.insert(0, lead)
-    var gap = Int(size * 1.6)
-    var pad = Int(size * 0.8)
-    var most = stage.width - 2 * pad
-    # Where each piece stands: its row, and how far in; a row's length.
-    var places = List[Tuple[Int, Int]]()
-    var rows = List[Int]()
-    for piece in pieces:
-        var own = text_width(size, piece)
-        if len(rows) == 0 or rows[len(rows) - 1] + gap + own > most:
-            rows.append(-gap)
-        var row = len(rows) - 1
-        places.append((row, rows[row] + gap))
-        rows[row] += gap + own
-    var wide = 0
-    for row in rows:
-        wide = max(wide, row)
-    if wide > most:
-        rows.clear()
-        pieces.clear()
-        wide = 0
-    var high = Int(size * 1.5)
-    var full = high * len(rows)
-    var pixels = List[UInt32](length=(wide + 2 * pad) * full, fill=0xFF000000)
-    for n in range(len(pieces)):
-        var row = places[n][0]
-        var ink = PAPER_INK
-        if lead and n == 0:
-            ink = shine(hall.glow()) if hall.glow() >= 0 else YELLOW
-        write_text(pixels, wide + 2 * pad, full, pad + (wide - rows[row]) // 2 + places[n][1], row * high + high // 8, size, pieces[n], ink)
-    stage.write(pixels^, wide + 2 * pad, full)
 
 
 def measure(mut stage: Stage) raises -> Float64:
@@ -579,6 +484,42 @@ def asked(mut manager: Manager, mut hall: Hall, mut framed: List[UInt64]) raises
     framed = later^
 
 
+def press(mut hall: Hall, mut front: Front, x: Float32, y: Float32, finger: Bool) -> Bool:
+    """A press on what lies on the screen: whether it was one. Beside an open menu or finder it closes that and is spent."""
+    var there = front.at(x, y)
+    if there[0] < 0:
+        if len(front.menu) > 0 or front.finder.open:
+            front.shut()
+            return True
+        return False
+    if there[1] >= 0 and not finger:
+        act(front.says(there), hall, front)
+    return True
+
+
+def carries(hall: Hall, contact: Int) -> Bool:
+    var n = hall.hand(contact)
+    return n >= 0 and hall.hands[n].does == CARRY
+
+
+def drop(mut hall: Hall, front: Front, contact: Int, x: Float32, y: Float32):
+    """A window let go on a room's button in the bar goes into that room."""
+    var there = front.at(x, y)
+    if not carries(hall, contact) or there[0] != BAR or there[1] < 0:
+        return
+    ref says = front.spots[BAR][there[1]].says
+    if not says.startswith("room "):
+        return
+    var n = hall.hand(contact)
+    var i = hall.find(hall.hands[n].id)
+    var room = number(String(says.removeprefix("room "))) - 1
+    _ = hall.hands.pop(n)
+    if i >= 0:
+        hall.hung[i].held = False
+        if room != hall.room:
+            hall.settle(i, room)
+
+
 def main() raises:
     if len(argv()) == 2 and argv()[1] == "--compile":
         compile_room()
@@ -612,40 +553,26 @@ def main() raises:
     var asked_of = 0  # When the device was asked whether it is still there.
     var drawn = 0  # When the room was last drawn, and whether a window behind the front one has something new since.
     var waiting = False
+    var listed = 0  # ms, when what the finder shows was last looked after.
     var kept = 0  # ms, when the past was last looked after.
     var frames = 0
     var took = List[Int]()
     var judged = 0  # When the device was last timed.
     var timed = List[Float64]()  # What a frame took, since the room was last drawn otherwise.
     var buttoned = False
-    var glowed = -1  # How bright that was.
-    var noted = -1  # What the line at the lower edge was written for.
     var cursor = String("default")
+    var front = Front()
+    var covered = False  # Another program has the screen: nothing is drawn until the page's records come again.
+    var pulled = -1  # The finger's contact that moves the finder's list,
+    var pulled_y: Float32 = 0  # from where, and the line that was first then.
+    var pulled_top = 0
     makedirs(WINDOWS, exist_ok=True)
     with open(HOME + "/pid", "w") as f:
         f.write(String(external_call["getpid", Int32]()), "\n")
     stage.built = False
     hall.begin()
     told(hall)  # What was said before it ran.
-    try:
-        with open(PROGRAMS, "r") as f:
-            for line in f.read().splitlines():
-                var said = line.split(" ", 1)
-                if len(said) == 2 and len(hall.programs) < 9:
-                    hall.programs.append((String(said[0]), String(said[1])))
-    except:
-        pass  # None here: the leader's `t` still opens a terminal.
-    try:
-        with open("/etc/shakira/icons", "r") as f:
-            for line in f.read().splitlines():
-                var said = line.split()
-                var strokes = List[Float32]()
-                for n in range(1, len(said)):
-                    strokes.append(-1 if said[n] == "/" else Float32(atof(said[n])))
-                if len(said) > 1:
-                    hall.icons.append((String(said[0]), strokes^))
-    except:
-        pass
+    front.read_icons("/etc/shakira/icons")
     for name in ["/shown", "/built", "/built-coarse", "/slow", "/judged", "/drawn", "/fingers"]:
         if exists(HOME + name):
             remove(HOME + name)
@@ -665,10 +592,10 @@ def main() raises:
         ]
         if fingers:
             ready.append(PollFd(fingers.value().records.fd, POLL_IN, 0))
-        hall.tilt.want(hall.layout != FLAT)
+        hall.tilt.want(True)
         if hall.tilt.file:
             ready.append(PollFd(hall.tilt.file.value().fd, POLL_IN, 0))
-        var busy = hall.moving or hall.changed or (not stage.built and stage.sketch_step > 0)
+        var busy = (hall.moving or hall.changed or (not stage.built and stage.sketch_step > 0)) and not covered
         _ = poll(Span(ready), 1 if pace.flying else (0 if busy else max(pace.timeout(), -1) if pace.timeout() > 0 else (4 if framed else 8 if folders.folders or waiting else 100)))
         if ready[2].revents & POLL_IN:
             break
@@ -698,7 +625,7 @@ def main() raises:
             hall.fingers = hall.fingers or len(touches) > 0
             for touch in touches:
                 if touch.phase == BUTTON:
-                    leader.act("e", hall)
+                    act("programs", hall, front)
                     continue
                 var x = Float32(Int(touch.x))
                 var y = Float32(Int(touch.y))
@@ -708,17 +635,32 @@ def main() raises:
                 record.a = touch.id + 1
                 record.b = touch.pressure
                 var contact = Int(touch.id) + 1
+                if contact == pulled:
+                    if over:
+                        pulled = -1
+                        if abs(y - pulled_y) < Float32(hall.css(9)):
+                            var there = front.at(x, y)
+                            if there[0] >= 0 and there[1] >= 0:
+                                act(front.says(there), hall, front)
+                    elif front.finder.open:
+                        front.finder.pull(pulled_top, Int(pulled_y - y))
+                    continue
                 if touch.phase == DOWN:
-                    var key = hall.pressed(contact, x, y)
-                    if key:
-                        leader.act(key, hall)
+                    if press(hall, front, x, y, True):
+                        pulled = contact
+                        pulled_y = y
+                        pulled_top = front.finder.top
                         continue
                     hall.down(stage, contact, x, y, record^, False)
                 elif over:
+                    drop(hall, front, contact, x, y)
                     hall.up(stage, contact, x, y, record^)
                 else:
                     hall.drag(stage, contact, x, y, record^)
         if ready[1].revents & POLL_IN:
+            if covered:
+                covered = False
+                hall.changed = True
             records.clear()
             _ = leases.input.read(records)
             for record in records:
@@ -733,7 +675,7 @@ def main() raises:
                 if hall.capture != 0 and (record.type == MOTION or record.type == CAPTURE or record.type == POINTER):
                     hall.send(hall.capture, record.copy())
                     continue
-                if leader.take(record, hall):
+                if leader.take(record, hall, front):
                     continue
                 if record.type == KEY or record.type == TEXT_RECORD:
                     typed = Int(perf_counter_ns())
@@ -743,16 +685,22 @@ def main() raises:
                     var x = Float32(Int(record.x))
                     var y = Float32(Int(record.y))
                     if record.action == PRESS:
-                        var key = hall.pressed(0, x, y)
-                        if key:
-                            leader.act(key, hall)
+                        leader.begun = False
+                        if press(hall, front, x, y, False):
                             continue
                         hall.down(stage, 0, x, y, record.copy(), record.modifiers & ALT != 0)
                     elif record.action == RELEASE:
+                        drop(hall, front, 0, x, y)
                         hall.up(stage, 0, x, y, record.copy())
                     else:
-                        hall.drag(stage, 0, x, y, record.copy())
-                elif record.type == SCROLL:
+                        front.hover = front.at(x, y) if hall.hand(0) < 0 or carries(hall, 0) else (-1, -1)
+                        if front.hover[0] < 0 or hall.hand(0) >= 0:
+                            hall.drag(stage, 0, x, y, record.copy())
+                        hall.pointer_x = x
+                        hall.pointer_y = y
+                elif record.type == SCROLL and front.finder.open:
+                    front.finder.wheel(Int(record.y), record.action != 0)
+                elif record.type == SCROLL and front.at(hall.pointer_x, hall.pointer_y)[0] < 0:
                     hall.scroll(stage, record.copy(), record.modifiers & ALT != 0)
         changes.clear()
         manager.changes(changes)
@@ -806,8 +754,9 @@ def main() raises:
                 if hall.windows[i].news and hall.sheets[i].place >= 0:
                     hall.windows[i].news = not hall.past.keep(stage, hall.windows[i].id, hall.sheets[i], hall.now, hall.still)
         # The pointer held for the front window while it asks.
-        var front = hall.find(hall.focused())
-        var wants = hall.focused() if front >= 0 and hall.windows[front].cursor == CAPTURED else UInt64(0)
+        var first = hall.find(hall.focused())
+        var free = front.finder.open or len(front.menu) > 0 or leader.begun or hall.out
+        var wants = hall.focused() if first >= 0 and not free and hall.windows[first].cursor == CAPTURED else UInt64(0)
         if wants != hall.capture:
             try:
                 leases.input.relative(wants != 0)
@@ -817,20 +766,38 @@ def main() raises:
         if not stage.built and stage.sketch_step > 0 and stage.sketch():
             hall.changed = True
         manager.deliver(hall.outbox)
-        var noting = (4 if leader.begun else 0) + (2 if hall.layout == FLAT else 0) + (1 if len(hall.windows) == 0 else 0) + (8 if stage.built else 0) + (16 if hall.fingers else 0) + (32 if hall.to_day > 0.5 else 0) + (64 if hall.hanging() != 0 else 0) + stage.height * 128 + stage.width * 8388608 + (((hall.past.ago // 1000 + 1) if hall.past.whole else ((hall.past.when(hall.now) // 1000 + 1) * 2 + (1 if hall.past.count() > 0 else 0) if hall.past.open != 0 else 0)) * 16 + (8 if hall.awaited else 0) + (4 if hall.menu else 0) + (2 if hall.above > 0 else 0) + (1 if hall.out else 0)) * (1 << 40)
-        if stage.built:
-            hall.offer(began // 1_000_000)
-        if noting != noted or hall.glow() != glowed:
-            noted = noting
-            glowed = hall.glow()
-            note(stage, hall, leader.begun)
+        if hall.menu_of != 0:  # The mouse's right button.
+            var of = hall.menu_of
+            hall.menu_of = 0
+            if of == NOTHING:
+                front.open_menu(room_menu(hall), Int(hall.pointer_x), Int(hall.pointer_y))
+            else:
+                hall.focus(of, see=False)
+                front.open_menu(window_menu(hall, hall.find(of)), Int(hall.pointer_x), Int(hall.pointer_y))
+        if front.finder.open and hall.now - listed > 300:
+            listed = hall.now
+            front.finder.refresh(hall)
+        front.look(hall.now)
+        if front.update(stage, hall, leader.begun):
             hall.changed = True
+        var before_over = hall.over
+        var shape = String("hidden") if hall.capture != 0 else (String("pointer") if front.hover[0] >= 0 and front.hover[1] >= 0 else String("default"))
+        if hall.capture == 0 and front.hover[0] < 0:
+            shape = hall.pointer_shape(stage, hall.pointer_x, hall.pointer_y)
+        else:
+            hall.over = (UInt64(0), IN_CONTENT)
+        if hall.over[0] != before_over[0] or hall.over[1] != before_over[1]:
+            for id in [hall.over[0], before_over[0]]:
+                var i = hall.find(id)
+                if i >= 0 and id != 0:
+                    hall.windows[i].relabel = True
+                    hall.changed = True
         var now = Int(perf_counter_ns())
         # A letter waits for each picture before it. So while someone types, the windows behind have no picture of their own
         # more often than four times a second, and one picture is on its way, not the two that keep a slow page busy.
         if waiting and (now - drawn > 250_000_000 or now - typed > TYPING):
             hall.changed = True
-        if (hall.moving or hall.changed) and (not pace.flying or not (pace.owes() or now - typed < TYPING)):
+        if not covered and (hall.moving or hall.changed) and (not pace.flying or not (pace.owes() or now - typed < TYPING)):
             waiting = False
             drawn = now
             var dt = Float32(min(now - last, 50_000_000)) / 1e9
@@ -882,9 +849,11 @@ def main() raises:
                 frames += 1
                 if pace.presented(display):
                     asked(manager, hall, framed)
+            elif shown > 0:
+                covered = True
             # What a slow device spares, by what a frame takes here, not by a guess at the device: often until
             # it is known, then seldom.
-            if stage.built and now - judged > (700_000_000 if len(timed) < 5 else 20_000_000_000) and hall.moving and hall.layout != FLAT:
+            if stage.built and now - judged > (700_000_000 if len(timed) < 5 else 20_000_000_000) and hall.moving:
                 judged = now
                 if len(timed) == 5:
                     timed.clear()
@@ -914,9 +883,6 @@ def main() raises:
             asked_of = Int(perf_counter_ns())
         if framed and not pace.flying:
             asked(manager, hall, framed)
-        var shape = String("default")
-        if hall.capture != 0:
-            shape = "hidden"
         if shape != cursor:
             display.set_cursor(shape)
             cursor = shape
@@ -928,6 +894,9 @@ def main() raises:
                     "us of the CPU a frame (median),", took[len(took) * 95 // 100] // 1000, "us (95th);", pictures.uploaded // 1024,
                     "KiB up from the CPU,", pictures.copied // 1024, "KiB copied on the device;", len(hall.windows), "windows",
                 )
+            covered = False  # Tried again, for a program that gave the screen back without a word.
+            while external_call["waitpid", Int32](Int32(-1), Int(0), Int32(1)) > 0:
+                pass  # What was started from here and has ended.
             took.clear()
             pictures.uploaded = 0
             pictures.copied = 0

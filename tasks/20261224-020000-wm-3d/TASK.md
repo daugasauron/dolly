@@ -156,3 +156,24 @@ door, w onto a wall, x out onto the terrace, o evening or night, h back before y
 - A game's picture (SDL's window) goes up from the CPU each frame; only surfaces of the graphics card are copied on the card.
 - The door has been seen with a still of a canyon only, not with a running program.
 - The phone's tilt: Dolly gives none (`swarm/motion-0` has a design).
+
+## Controls anybody knows (25 December)
+
+The owner of house5: great, but the controls are weird; a complete environment that launches other programs too. Played as a stranger on it,
+25 December 05:30, 1600x900, on the card. What was weird:
+
+1. A click on a window moved all of them, so the next click at the same spot hit another one: what was typed went into the file browser.
+2. A window dragged by its title flew on after it was let go, to a wall or the floor. Nothing stayed where it was put.
+3. A double click on a title did nothing, there was no button for large or put away, and `x` and the titles were 16 pixels.
+4. An edge could not be pulled.
+5. The wheel beside a window zoomed and threw one out to the house; over a title it pushed the window.
+6. A drag of the empty room swung it about its middle, not the eye.
+7. A right click did nothing.
+8. The pointer never changed its shape.
+9. A long line of text at the foot in place of something to press; after a minute it hid the way out.
+10. Three dense lines of keys; nine fixed programs, no search, nothing from amy.
+11. A window behind the front one never knew the mouse. A flat desktop, cards, a row, a pile and a place behind the eye to stumble into.
+
+Now each window hangs in a direction from the seat, on a round wall that goes all the way (`Hall.dome`): a click raises it along the eye's own ray,
+so nothing on the screen moves. It is carried, sized at its edges, made as large as the screen, put away and closed as anywhere else. The arc,
+the cards, the row, the pile, throwing and the turn to the back are gone. A bar, menus, hints and the finder lie on the screen (`front.mojo`).
