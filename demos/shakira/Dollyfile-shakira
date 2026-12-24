@@ -15,6 +15,7 @@ REQUIRES HOST packages@0
 REQUIRES HOST nena@0
 REQUIRES HOST upload@0
 REQUIRES HOST download@0
+REQUIRES HOST snapshot@0
 
 # shakira's house (demos/shakira) with programs in its four rooms: a desk (the Mojo terminal, Ladybird, adele), agents at
 # work (sweep's city of files, Neovim), play (ClassiCube, a paper king) and a film.
@@ -114,7 +115,7 @@ FILE /etc/shakira/programs
     notes SHELL=/etc/dolly/notes terminal
     blocks classicube --singleplayer
     king BENCH_CARD=1 jumping-jack /workspace/king.txt
-    film play /usr/share/shakira/film.mp4
+    film /etc/shakira/film
     globe snow-globe
 # Their small pictures: strokes from point to point on a square of 24.
 FILE /etc/shakira/icons
@@ -237,6 +238,8 @@ FILE /etc/shakira/bring
     esac
     (sleep 6; rm -f $doing) &
     log=/tmp/shakira/$package.log
+    echo "expect /etc/shakira/bring bring $package" >> /tmp/shakira/command
+    kill -USR1 $(cat /tmp/shakira/pid)
     $command > $log 2>&1 && exit
     if grep -qi 'gpu\|device\|adapter' $log; then
         sorry "$package got no place on the graphics card, which has eight: close a window that draws there"
@@ -257,56 +260,39 @@ FILE /usr/share/classicube/options.txt
     viewdist=128
     fpslimit=Limit60FPS
     auto-pause=False
+# What the house has when it is first opened (`window ROOM COMMAND`); after that it is as it was left, ~/.config/shakira/house.
+FILE /etc/shakira/house
+    window 1 adele /workspace
+    window 1 ladybird file:///usr/share/shakira/page.html
+    window 1 SHELL=/etc/dolly/shell terminal
+    window 2 /etc/shakira/city
+    window 2 SHELL=/etc/dolly/editor terminal
+    window 3 classicube --singleplayer
+    window 3 BENCH_CARD=1 jumping-jack /workspace/king.txt
+    window 4 /etc/shakira/film
+FILE /etc/shakira/city
+    #!/bin/slop
+    # Ten agents at work in Dolly's repository, two hours of it in two minutes. The city hangs as a window here, not as a thing on its own.
+    sweep -f /usr/share/sweep/agents.acts -x 60 /usr/src/dolly &
+    city=$!
+    tries=0
+    until grep -l object /tmp/shakira/window/*/kind 2>/dev/null || test $tries -ge 100; do sleep 0.1; tries=$((tries + 1)); done
+    for kind in $(grep -l object /tmp/shakira/window/*/kind 2>/dev/null); do echo paper > $kind; done
+    wait $city
+FILE /etc/shakira/film
+    #!/bin/slop
+    # Over and over: it plays the files it is given one after the other.
+    film=/usr/share/shakira/film.mp4
+    for doubled in 1 2 3 4 5 6 7 8; do film="$film $film"; done
+    exec play $film
 FILE /etc/dolly/init.slop
     export DOLLY_WINDOWS=/dev/win
     # Seen until the desktop draws its first picture.
     printf '\n  A house of windows\n\n  Four rooms, and programs in each of them, are starting.\n\n'
     printf '  \033[33mpress a room to go in\033[0m; Programs, House and the rooms are at the lower edge\n'
     mkdir -p /tmp/shakira
-    # So many programs start in each room: their signs say so until they are there.
-    echo starts 3 2 2 1 > /tmp/shakira/command
-    /bin/slop -c 'shakira > /tmp/shakira.log 2>&1; echo yes > /tmp/shakira/ended' &
+    /bin/slop -c 'shakira > /tmp/shakira.log 2>&1' &
     manager=$!
-    # The house is seen before its programs take the processors.
-    tries=0
-    until test -f /tmp/shakira/shown || test $tries -ge 60 || test -f /tmp/shakira/ended; do sleep 0.05; tries=$((tries + 1)); done
-    # Until there are COUNT windows, or some seconds have gone by: what opens next is for another room.
-    windows() {
-        tries=0
-        until test $(cat /tmp/shakira/windows 2>/dev/null | wc -l) -ge $1 || test $tries -ge 60 || test -f /tmp/shakira/ended; do sleep 0.2; tries=$((tries + 1)); done
-    }
-    opens() {
-        echo opens $1 > /tmp/shakira/command
-        kill -USR1 $(cat /tmp/shakira/pid) 2>/dev/null
-    }
-    ladybird file:///usr/share/shakira/page.html > /dev/null 2>&1 &
-    adele /usr/src/dolly > /dev/null 2>&1 &
-    windows 2
-    # The shell comes last, so that it has the keys.
-    SHELL=/etc/dolly/shell terminal &
-    windows 3
-    opens 2
-    # Ten agents at work in Dolly's repository, two hours of it in two minutes.
-    sweep -f /usr/share/sweep/agents.acts -x 60 /usr/src/dolly > /dev/null 2>&1 &
-    SHELL=/etc/dolly/editor terminal &
-    windows 5
-    # The city hangs as a window here, not as a thing on its own: with a frame, and a view into it that follows the eye.
-    tries=0
-    until test -f /tmp/shakira/window/*/kind || test $tries -ge 50 || test -f /tmp/shakira/ended; do sleep 0.2; tries=$((tries + 1)); done
-    for kind in /tmp/shakira/window/*/kind; do echo paper > $kind; done
-    opens 3
-    classicube --singleplayer > /dev/null 2>&1 &
-    # A paper king on strings, who dances: its beads can be pulled.
-    BENCH_CARD=1 jumping-jack /workspace/king.txt > /dev/null 2>&1 &
-    windows 7
-    opens 4
-    # Over and over: it plays the files it is given one after the other.
-    film=/usr/share/shakira/film.mp4
-    for doubled in 1 2 3 4 5 6 7 8; do film="$film $film"; done
-    play $film > /dev/null 2>&1 &
-    windows 8
-    printf 'opens 0\nstarts\n' > /tmp/shakira/command
-    kill -USR1 $(cat /tmp/shakira/pid) 2>/dev/null
     wait $manager
     printf '\n  \033[33mThe house has ended.\033[0m Load the page again to start it; /tmp/shakira.log says why.\n'
     /bin/foreground -i /bin/slop

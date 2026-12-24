@@ -5,7 +5,7 @@ from std.ffi import external_call
 from std.sys import argv
 
 from front import Front
-from hall import CARRY, Hall
+from hall import Hall, Wish
 from look import add
 from shakira import act, label, room_menu, signs, window_menu
 from space import length, vec
@@ -60,7 +60,9 @@ struct Room(Movable):
     @inline(.never)
     def open(mut self, there: Int, id: UInt64, sheet: Sheet, name: String) raises:
         """A program's window in the room THERE, with the picture of the SHEET; the second takes no size but its own."""
-        self.hall.opens = there
+        var wish = Wish(there, name)
+        wish.began = 1
+        self.hall.wishes.append(wish^)
         self.hall.open(Change(NEW, id, sheet.width, sheet.height, 0, 0, id != 2, "text", 0, name))
         self.hall.sheets[Int(id) - 1].strip = self.hall.strip()
         self.hall.sheets[Int(id) - 1].stale = True
@@ -149,7 +151,6 @@ def main() raises:
     room.hall.begin()
     for i in range(len(sheets)):
         room.open(rooms[i], UInt64(i + 1), sheets[i], names[i])
-    room.hall.opens = -1
     signs(room.stage, room.hall)
     room.settle()
     room.shoot()

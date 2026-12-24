@@ -7,21 +7,21 @@ graphics card is copied to the room's pixels there; one drawn into its frame fil
 damaged rows. shakira COMMAND starts COMMAND as its child. It runs until SIGTERM ends it."""
 
 from std.ffi import external_call
-from std.os import makedirs, remove
+from std.os import getenv, makedirs, remove
 from std.os.path import exists
 from std.sys import argv
 from std.time import perf_counter_ns
 
 from board import GREY, LETTERS, YELLOW, text_width, write_text
 from front import BAR, FINDER, HINT, MENU, Front, Item, ago, leader_keys
-from hall import CARRY, IN_CLOSE, IN_CONTENT, IN_LARGE, IN_SMALL, MARK, NOTHING, ROOMS, Hall
+from hall import Wish, CARRY, IN_CLOSE, IN_CONTENT, IN_LARGE, IN_SMALL, MARK, NOTHING, ROOMS, Hall
 from held import Leases
 from keepsake import png
 from pace import Pace
 from sheet import OBJECT
 from space import Turn, length, vec
 from stage import Eye, Sheet, Stage
-from told import HOME, WINDOWS, Folders, told
+from told import HOME, WINDOWS, Folders, built, told
 from tina import (
     CAPTURE, CAPTURED, CLOSE, CONTROL, DAMAGE, FRAME, GONE, KEY, MOTION, POINTER, POLL_IN, PRESS, PRIMARY, READ, RELEASE, REPEAT, RESIZE, SCROLL,
     Change, File, Manager, PollFd, Record, Told, poll,
@@ -295,9 +295,12 @@ def act(word: String, mut hall: Hall, mut front: Front):
                 command = what
             hall.awaited = String() if what == "picture" else (called if what == "run" else what)
             hall.awaited_since = hall.now
-            start(command)
+            if what == "picture":  # The browser asks for a file first.
+                start(command)
+            else:
+                hall.wishes.insert(1 if len(hall.wishes) > 0 and hall.wishes[0].began > 0 else 0, Wish(hall.room, command))
         elif what == "open":
-            start(String("/etc/shakira/open '", rest, "'"))
+            hall.wishes.insert(1 if len(hall.wishes) > 0 and hall.wishes[0].began > 0 else 0, Wish(hall.room, String("/etc/shakira/open '", rest, "'")))
         elif what == "bring" or what == "shell":
             start(String("/etc/shakira/bring ", what, " ", rest))
         elif what == "straight":
@@ -553,6 +556,7 @@ def main() raises:
     var drawn = 0  # When the room was last drawn, and whether a window behind the front one has something new since.
     var waiting = False
     var listed = 0  # ms, when what the finder shows was last looked after.
+    var housekept = 0  # ms, when the house was last looked at to be kept.
     var kept = 0  # ms, when the past was last looked after.
     var frames = 0
     var took = List[Int]()
@@ -571,6 +575,11 @@ def main() raises:
     stage.built = False
     hall.begin()
     told(hall)  # What was said before it ran.
+    var own = getenv("HOME", "/home/dolly") + "/.config/shakira"
+    var kept_house = String()  # As it was last written there.
+    makedirs(own, exist_ok=True)
+    built(hall, own + "/house" if exists(own + "/house") else String("/etc/shakira/house"))
+    var whole_house = False  # All of it has opened: from now on it is kept.
     front.read_icons("/etc/shakira/icons")
     for name in ["/shown", "/built", "/built-coarse", "/slow", "/judged", "/drawn", "/fingers"]:
         if exists(HOME + name):
@@ -747,6 +756,20 @@ def main() raises:
         hall.still = not stage.built or hall.now - starting < 3000
         if hall.awaited and hall.now - hall.awaited_since > 20_000:
             hall.awaited = String()
+        if len(hall.wishes) > 0 and frames > 0:  # The house is seen before its programs take the processors.
+            if hall.wishes[0].began == 0:
+                hall.wishes[0].began = hall.now
+                start(hall.wishes[0].command)
+            elif hall.now - hall.wishes[0].began > 15_000:
+                hall.waive()
+        whole_house = whole_house or len(hall.wishes) == 0
+        if whole_house and hall.now - housekept > 2000 and len(hall.hands) == 0:
+            housekept = hall.now
+            var text = hall.kept()
+            if text != kept_house:
+                kept_house = text
+                with open(own + "/house", "w") as f:
+                    f.write(text)
         if hall.now - kept > 500:  # What came too soon after a window's last moment is its next, though nothing follows.
             kept = hall.now
             for i in range(len(hall.windows)):

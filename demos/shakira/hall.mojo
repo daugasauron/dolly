@@ -102,6 +102,32 @@ struct Hand(Copyable, Movable):
         self.high = 1
 
 
+struct Wish(Copyable, Movable):
+    """A window that is to open: its command, the room for it, and where and how large it hung when the house was last left. Lengths are
+    parts of the screen's height."""
+
+    var room: Int
+    var command: String
+    var began: Int  # ms, when the command was started; 0: not yet.
+    var given: Bool  # It has a place:
+    var angle: Float32
+    var rise: Float32
+    var wide: Float32
+    var high: Float32
+    var how: String  # `large`, `shelf`, `left`, `right`, `terrace`, or `free`.
+
+    def __init__(out self, room: Int, command: String):
+        self.room = room
+        self.command = command
+        self.began = 0
+        self.given = False
+        self.angle = 0
+        self.rise = 0
+        self.wide = 0
+        self.high = 0
+        self.how = "free"
+
+
 struct Window(Copyable, Movable):
     var id: UInt64  # 0: the panel, the room's own.
     var title: String
@@ -146,10 +172,12 @@ struct Window(Copyable, Movable):
     var room: Int
     var fed: Int  # ms, when it was last asked for a picture.
     var news: Bool  # Its past has not its last picture yet.
+    var wish: Wish  # What it was opened by; without a command: by another program.
 
     def __init__(out self, id: UInt64, room: Int):
         self.fed = 0
         self.news = False
+        self.wish = Wish(room, String())
         self.id = id
         self.room = room
         self.title = String()
@@ -241,7 +269,7 @@ struct Hall(Movable):
     var room: Int  # The one the eye is in, or was in last.
     var columns: Int  # The house's rooms side by side, and over each other.
     var floors: Int
-    var opens: Int  # Where windows open, -1 in the eye's room.
+    var wishes: List[Wish]  # What is still to open, one after the other: only the first has been started.
     var out: Bool  # The eye is to be before the house,
     var gone_out: Float32  # and how far it is on its way there.
     var part_out: Float32  # That, eased at both ends.
@@ -312,7 +340,7 @@ struct Hall(Movable):
         self.room = 0
         self.columns = 2
         self.floors = 2
-        self.opens = -1
+        self.wishes = List[Wish]()
         self.out = False
         self.gone_out = 0
         self.part_out = 0
@@ -583,11 +611,21 @@ struct Hall(Movable):
         )
 
     def open(mut self, change: Change):
-        var w = Window(change.id, self.room if self.opens < 0 else self.opens)
+        var there = self.room
+        var wish = Wish(there, String())
+        if len(self.wishes) > 0 and self.wishes[0].began > 0:
+            wish = self.wishes.pop(0)
+            there = wish.room
+        var w = Window(change.id, there)
+        if wish.given:
+            w.angle = wish.angle
+            w.rise = wish.rise * Float32(self.height)
+            w.has_place = True
+        w.wish = wish^
         self.windows.append(w^)
         var sheet = Sheet(max(change.width, 1), max(change.height, 1), self.strip())
         sheet.seen = 0
-        sheet.room = self.room if self.opens < 0 else self.opens
+        sheet.room = there
         sheet.material = GLASS if self.glass else PAPER
         self.sheets.append(sheet^)
         self.hung.append(Hung())
@@ -621,6 +659,9 @@ struct Hall(Movable):
                 self.grow(i, wide, high)
         if fills:
             var size = self.asked()
+            if self.windows[i].wish.given:
+                var h = Float32(self.height)
+                size = (max(Int(self.windows[i].wish.wide * h), 160), max(Int(self.windows[i].wish.high * h), 100))
             self.windows[i].sent_w = size[0]
             self.windows[i].sent_h = size[1]
             self.windows[i].answered = change.width == size[0] and change.height == size[1]
@@ -628,6 +669,9 @@ struct Hall(Movable):
         if not self.windows[i].opened and (change.width > 1 or change.height > 1 or change.title or change.fill):
             self.windows[i].opened = True
             var there = self.windows[i].room
+            var wish = self.windows[i].wish.copy()
+            if wish.given and not change.fill:
+                self.windows[i].size = wish.wide * Float32(self.height) / Float32(self.sheets[i].width)
             self.awaited = String()
             var all = False
             if self.due[there] > 0:
@@ -643,14 +687,59 @@ struct Hall(Movable):
             else:
                 self.settle(i, self.windows[i].room)
             self.arrange()
-            if all:
+            if all and not wish.given:
                 self.tidy(there)
+            if wish.how == "large":
+                self.enlarge(i)
+            elif wish.how == "shelf":
+                self.shelve(id)
+            elif wish.how == "left" or wish.how == "right":
+                self.pin(i, Float32(1) if wish.how == "right" else Float32(-1), wish.rise * Float32(self.height))
             # It comes up where it will hang, never through the others.
             self.sheets[i].at = self.hung[i].home - self.hung[i].home_turn.of_vec(vec(0, 0, Float32(self.height) * 0.12))
             self.sheets[i].turn = self.hung[i].home_turn
             self.sheets[i].scale = self.windows[i].to_scale
             return
         self.arrange()
+
+    def wishing(mut self, var wish: Wish):
+        """A window that will open, after those before it. The room's sign says so until it is there."""
+        self.due[wish.room] = (self.due[wish.room] if self.due[wish.room] > 0 else self.started(wish.room)) + 1
+        self.renamed = True
+        self.wishes.append(wish^)
+
+    def waive(mut self):
+        """The first of them does not open."""
+        var wish = self.wishes.pop(0)
+        self.due[wish.room] -= 1
+        if self.started(wish.room) >= self.due[wish.room]:
+            self.due[wish.room] = 0
+        self.renamed = True
+
+    def kept(self) -> String:
+        """The house as commands (told.mojo) that make it again: the windows whose programs were started from here, the front one last."""
+        var h = Float32(self.height)
+        var text = String("evening\n" if self.to_day > 0.5 else "night\n", "letters ", self.text, "\n")
+        text += "glass\n" if self.glass else ""
+        for id in reversed(self.order):
+            var i = self.find(id)
+            ref w = self.windows[i]
+            ref s = self.sheets[i]
+            if not w.wish.command or not w.opened:
+                continue
+            var how = String("free")
+            if w.large:
+                how = "large"
+            elif w.shelved:
+                how = "shelf"
+            elif w.walled and not w.outside:
+                how = "right" if self.hung[i].home[0] > 0 else "left"
+            var angle = w.kept_angle if w.large else w.angle
+            var rise = w.kept_rise if w.large else (self.hung[i].home[1] if how == "left" or how == "right" else w.rise)
+            var wide = Float32(w.kept_w) * w.kept_size if w.large else Float32(s.width) * w.size
+            var high = Float32(w.kept_h) * w.kept_size if w.large else Float32(s.height) * w.size
+            text += String("window ", w.room + 1, " ", angle, " ", rise / h, " ", wide / h, " ", high / h, " ", how, " ", w.wish.command, "\n")
+        return text + ("house\n" if self.out else String("room ", self.room + 1, "\n"))
 
     def gone(mut self, id: UInt64, mut stage: Stage):
         var i = self.find(id)

@@ -5,7 +5,7 @@ from std.math import atan2, isfinite
 from std.os import listdir
 from std.os.path import exists
 
-from hall import Hall
+from hall import Hall, Wish
 from sheet import GRID_X, GRID_Y
 from space import Turn, vec
 from tina import CLOSE, CREATE, READ, WRITE, File, Record
@@ -222,6 +222,28 @@ def told(mut hall: Hall) raises:
             print("shakira: not done:", line, e)
 
 
+def is_number(text: String) -> Bool:
+    try:
+        _ = Float64(text)
+        return True
+    except:
+        return False
+
+
+def built(mut hall: Hall, path: String):
+    """The house as the file has it, a command a line."""
+    try:
+        with open(path, "r") as f:
+            for line in f.read().splitlines():
+                try:
+                    if line.strip():
+                        command(hall, String(line))
+                except e:
+                    print("shakira: not done:", line, e)
+    except:
+        print("shakira: no house in", path)
+
+
 def command(mut hall: Hall, line: String) raises:
     var words = line.split()
     var word = String(words[0])
@@ -236,13 +258,24 @@ def command(mut hall: Hall, line: String) raises:
     elif word == "name" and len(words) > 2:  # name N TEXT
         hall.names[(Int(words[1]) - 1).clamp(0, 3)] = String(" ").join(words[2:])
         hall.renamed = True
-    elif word == "opens" and len(words) == 2:  # opens N: windows from now on in that room, 0 where the eye is
-        hall.opens = min(Int(words[1]), 4) - 1
-    elif word == "starts":  # starts N N N N: so many programs start in each room; alone: all have
-        for room in range(4):
-            hall.due[room] = max(Int(words[room + 1]) if len(words) == 5 else 0, 0)
-            hall.due[room] = 0 if hall.started(room) >= hall.due[room] else hall.due[room]
-        hall.renamed = True
+    elif word == "window" and len(words) > 2:  # window ROOM COMMAND, or window ROOM ANGLE RISE WIDTH HEIGHT HOW COMMAND (Hall.kept)
+        var wish = Wish((Int(words[1]) - 1).clamp(0, 3), String(" ").join(words[2:]))
+        if len(words) > 7 and is_number(String(words[2])):
+            wish.given = True
+            wish.angle = Float32(Float64(words[2]))
+            wish.rise = Float32(Float64(words[3]))
+            wish.wide = Float32(Float64(words[4]))
+            wish.high = Float32(Float64(words[5]))
+            wish.how = String(words[6])
+            wish.command = String(" ").join(words[7:])
+        hall.wishing(wish^)
+    elif word == "expect" and len(words) > 1:  # expect COMMAND: the next window is that command's, started by whoever says so
+        var wish = Wish(hall.room, String(" ").join(words[1:]))
+        wish.began = max(hall.now, 1)
+        hall.wishes.insert(0, wish^)
+    elif word == "glass" and len(words) == 1:
+        if not hall.glass:
+            hall.glaze()
     elif word == "past":
         hall.remember()
     elif word == "evening" or word == "night":
