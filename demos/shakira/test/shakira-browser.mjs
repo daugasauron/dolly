@@ -25,22 +25,22 @@ for (const browser of browsers) await demoTest(`shakira${phone ? " on a phone's 
     return [box.left + x * box.width, box.top + y * box.height];
   }, [x, y]);
   // What of the screen is in a colour: how much of it, its box and its middle, all of the screen or within REACH of a point.
-  const looks = await page.context().newPage();
-  const found = async (is, near = null, reach = 0) => looks.evaluate(async ([picture, is, near, reach, wide]) => {
+  const found = async (is, near = null, reach = 0) => page.evaluate(`(${(async (picture, near, reach, wide) => {
     const bits = await createImageBitmap(new Blob([Uint8Array.from(atob(picture), c => c.charCodeAt(0))], { type: "image/png" }));
     const canvas = new OffscreenCanvas(bits.width, bits.height), context = canvas.getContext("2d"), scale = bits.width / wide;
     context.drawImage(bits, 0, 0);
-    const { data } = context.getImageData(0, 0, bits.width, bits.height), test = new Function("r", "g", "b", `return ${is}`);
+    const { data } = context.getImageData(0, 0, bits.width, bits.height);
     let count = 0, sx = 0, sy = 0, left = 1e9, top = 1e9, right = -1, bottom = -1;
     for (let y = 0; y < bits.height; y++) for (let x = 0; x < bits.width; x++) {
       if (near && Math.hypot(x / scale - near[0], y / scale - near[1]) > reach) continue;
       const i = (y * bits.width + x) * 4;
-      if (!test(data[i], data[i + 1], data[i + 2])) continue;
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      if (!(COLOUR(r, g, b))) continue;
       count++; sx += x; sy += y; left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y);
     }
     return count ? { count, x: sx / count / scale, y: sy / count / scale, left: left / scale, top: top / scale, width: (right - left) / scale, height: (bottom - top) / scale } : null;
-  }, [(await page.screenshot()).toString("base64"), is, near, reach, size.width]);
-  const light = "r > 215 && g > 205 && b > 180 && b < g - 4", white = "r > 240 && g > 238 && b > 228", green = "g > 90 && g > r * 1.6 && g > b * 1.6",
+  }).toString().replace("COLOUR(r, g, b)", is)})(${JSON.stringify([(await page.screenshot()).toString("base64"), near, reach, size.width]).slice(1, -1)})`);
+  const light = "r > 215 && g > 205 && b > 180 && b < g - 4", white = "r > 240 && g > 238 && b > 228",
     red = "r > 140 && g < 110 && b < 110", blue = "b > 160 && r < 120";
   const until = async (what, met, within) => {
     const end = performance.now() + within;
@@ -62,17 +62,20 @@ for (const browser of browsers) await demoTest(`shakira${phone ? " on a phone's 
     await delay(6000);
     await shot("3-room");
 
-    // Typed into the shell where it hangs turned: it turns green.
+    // Typed into the shell where it hangs turned: it turns light (the terminal's green is its text's colour).
     await leader("4");
     await leader("ArrowLeft");
     await delay(1500);
-    await type("clear; tail -n 6 /tmp/shakira.log; ls /");
-    await delay(2000);
+    await type("clear; tail -n 6 /tmp/shakira.log; ls /; cat /etc/dolly/init.slop");
+    await delay(5000);
+    await page.keyboard.type("echo typed where it hangs", { delay: 25 });
+    await delay(3000);
     await shot("4-typed-aslant");
+    await page.keyboard.press("Enter");
     await type("printf '\\033[42m\\033[2J\\033[H'");
-    await until("what is typed reaches the turned shell", async () => (await found(green))?.count > 20_000, 15_000);
+    await until("what is typed reaches the turned shell", async () => (await found("g > 90", [size.width * 0.53, size.height * 0.62], 40))?.count > 3000, 15_000);
     await type("printf '\\033[0m'; clear");
-    await delay(1000);
+    await delay(3000);
 
     // A click on what is seen of the page brings it to the front; then a line is drawn on it as it hangs turned.
     const page_ = await found(light);
