@@ -30,14 +30,18 @@ for (const browser of browsers) await demoTest(`shakira${phone ? " on a phone's 
     const canvas = new OffscreenCanvas(bits.width, bits.height), context = canvas.getContext("2d"), scale = bits.width / wide;
     context.drawImage(bits, 0, 0);
     const { data } = context.getImageData(0, 0, bits.width, bits.height);
-    let count = 0, sx = 0, sy = 0, left = 1e9, top = 1e9, right = -1, bottom = -1;
+    let count = 0, sx = 0, sy = 0;
+    const columns = new Uint32Array(bits.width), rows = new Uint32Array(bits.height);
     for (let y = 0; y < bits.height; y++) for (let x = 0; x < bits.width; x++) {
       if (near && Math.hypot(x / scale - near[0], y / scale - near[1]) > reach) continue;
       const i = (y * bits.width + x) * 4;
       const r = data[i], g = data[i + 1], b = data[i + 2];
       if (!(COLOUR(r, g, b))) continue;
-      count++; sx += x; sy += y; left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y);
+      count++; sx += x; sy += y; columns[x]++; rows[y]++;
     }
+    // Its box leaves out stray pixels: three on the king's white edge made the board begin on him.
+    const ends = line => { const most = line.reduce((a, b) => Math.max(a, b), 0) / 10; return [line.findIndex(n => n >= most), line.findLastIndex(n => n >= most)]; };
+    const [left, right] = ends(columns), [top, bottom] = ends(rows);
     return count ? { count, x: sx / count / scale, y: sy / count / scale, left: left / scale, top: top / scale, width: (right - left) / scale, height: (bottom - top) / scale } : null;
   }).toString().replace("COLOUR(r, g, b)", is)})(${JSON.stringify([(await page.screenshot()).toString("base64"), near, reach, size.width]).slice(1, -1)})`);
   const light = "r > 215 && g > 205 && b > 180 && b < g - 4", white = "r > 246 && g > 244 && b > 225 && b < r - 4",

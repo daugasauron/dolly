@@ -12,7 +12,7 @@ a window behind the seat and the turn round to it, a window that breaks as it is
 fire, a shell taken out onto the terrace and typed into there, and two pictures hung from files.
 The shell came up at its full width in six starts of six (it had stayed narrow now and then).
 
-Last build: 609b3d724, copied to `work/swarm/scratch-01/shown-12`.
+Last build: cd2734b3c, copied to `work/swarm/scratch-01/shown-13`.
 
 Doesn't work, or isn't known:
 
@@ -24,18 +24,18 @@ Doesn't work, or isn't known:
   started without it needs a newer glibc than this Ubuntu has.
 - A real phone has not been used.
 
-Under a finger, looked at once in Chrome's phone emulation (844x390 at 3, touch, this PC's card, so nothing about a phone's speed). One finger
-on the empty desktop tips it into the room, two turn it, and the bar's space, cards, past, next, round and shelf each do what they say. Missing:
+Under a finger, played in Chrome's phone emulation (3 pixels a CSS pixel, touch, this PC's card, so nothing about a phone's speed), 844x390 and
+390x844: twelve buttons of 44 CSS pixels from the first picture on, drawn by the room, in one row or two; the hints speak of fingers. By finger
+alone: into the room, looking round, straight before you, wall, terrace, evening, a picture, the fire, the next window, typing with the
+page's Keyboard button, a title thrown at the wall. Upright the screen would be 2,532 pixels high, more than the 2,304 a frame may have: tina
+makes it and its scale smaller by one factor (1109x2304), and the page gives a finger's place in the frame's own pixels. Missing:
 
-- The hints speak of keys and the mouse only (the leader key, Alt, "a title taken by the mouse"); nothing says what fingers do.
-- Straight before you, onto a wall, the terrace, evening, glass, a picture and a new terminal have no button: they need the leader key.
-- The bar comes with the first touch, not before it, so the first look offers nothing to press.
-- The bar's buttons are 26 pixels high, small for a finger; the paper king's own buttons and the windows' x are smaller still.
-- The terminal has some 38 columns: its opening lines break inside words again, and its first ones have scrolled away.
-- The web page's window shows its heading and little more.
-- On the flat desktop the hint lies over the terminal's lower edge.
-- Two fingers moved apart over the terminal changed nothing to be seen; whether they near the room from beside a window was not tried.
-- Not tried: typing by the page's Keyboard button, carrying and throwing a window, a picture, upright.
+- `cards` pressed before the fire leaves the eye at the fire; `next`, or `fire` again, turns it back.
+- Upright, a window thrown at a wall is out of sight and no button fetches it: one looks round and taps it.
+- `front` on the flat desktop does nothing to be seen.
+- The page's bar (terminal, Paste, Keyboard) is 26 pixels high; the paper king's own buttons are smaller still.
+- On its side the web page's window shows its heading and little more.
+- `past`, `shelf` and `glass` were not pressed in these runs, nor two fingers moved apart beside a window.
 
 ## What it is
 
@@ -65,7 +65,7 @@ npm run serve    # /shakira/
 ```
 
 Drag the desktop. The leader is `` ` ``: Space room or desktop, 1-9 a window before you, a the arc, s cards, r the row, p the past, g glass, e the
-door, w onto a wall, x out onto the terrace, o evening or night, h back before you, l onto the floor, d the shelf, i a picture of yours on the wall, B behind the seat, b turn round to the fire, t a terminal. Fingers: two turn and near the room; the page's bar has space, cards, past, next.
+door, w onto a wall, x out onto the terrace, o evening or night, h back before you, l onto the floor, d the shelf, i a picture of yours on the wall, B behind the seat, b turn round to the fire, t a terminal. On a phone's screen, or after the first touch, the room shows buttons for these.
 
 ## Numbers
 
