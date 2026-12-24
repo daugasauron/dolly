@@ -55,7 +55,7 @@ await browserTest("motion", { image: "system", timeout: 300_000 }, async ({ name
   assert.equal(await question.count(), 0, "a process beside the foreground program is refused");
 
   // A question withdrawn with its program gives the focus back.
-  const leaving = submit("foreground /bin/sleep 4 < /dev/motion");
+  const leaving = submit("foreground /bin/slop -c 'exec 3< /dev/motion; sleep 4'");
   leaving.catch(() => {});
   await question.locator("button", { hasText: "Allow" }).focus();
   assert.equal(await leaving, 0, await text());
