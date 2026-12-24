@@ -58,3 +58,6 @@ cher-phone
 rust-build
 imgui-x11
 deep-hedger
+numpy
+scipy
+python-data
