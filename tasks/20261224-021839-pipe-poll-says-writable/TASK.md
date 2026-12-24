@@ -22,3 +22,8 @@ Linux says writable only when a buffer of PIPE_BUF bytes is free, for this reaso
 
 ## Done when
 A fixture fills a nonblocking pipe to 100 bytes short: `poll(POLLOUT, 0)` gives 0; after 4096 bytes are read it gives POLLOUT and a 4096-byte write succeeds whole.
+
+## Done on round/core, 25 December 2026
+
+`pipe_poll` answers writable from PIPE_BUF free bytes. Natively: the old kernel called a pipe with 100 bytes of room writable, the new one does not.
+`test/fixtures/sockets.c` has the case for the browser.
