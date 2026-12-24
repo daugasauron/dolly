@@ -162,6 +162,10 @@ def main() raises:
         _ = hall.past.keep(stage, 4, hall.sheets[4 + k // 50], k * 3000)
         if k >= 100:
             _ = hall.past.keep(stage, 2, hall.sheets[1], k * 3000)
+    var before = len(hall.past.moments)
+    expect(hall.past.keep(stage, 9, hall.sheets[8], 700000) and hall.past.keep(stage, 9, hall.sheets[8], 701000), "a new window's first picture gives way to its next")
+    expect(len(hall.past.moments) == before + 1 and not hall.past.keep(stage, 9, hall.sheets[8], 702900), "and is kept once")
+    hall.past.forget(stage, 9)
     var own = List[Int]()
     for n in range(len(hall.past.moments)):
         if hall.past.moments[n].id == 4:
@@ -195,6 +199,12 @@ def main() raises:
     for _ in range(200):
         _ = hall.step(1.0 / 60)
     seen(hall, stage)
+    var on = screen_of(hall, stage, hall.find(4))
+    hall.down(stage, 0, on[0], on[1], Record.of(POINTER, PRESS), False)
+    hall.drag(stage, 0, on[0] - Float32(hall.css(60)), on[1], Record.of(POINTER, 2))
+    hall.up(stage, 0, on[0] - Float32(hall.css(60)), on[1], Record.of(POINTER, RELEASE))
+    expect(hall.past.open == 4 and hall.past.pulled == 2, "a drag on the window itself goes back, too")
+    hall.past.pulled = 0
     var low = Float32(stage.height) * 0.05
     hall.down(stage, 0, Float32(stage.width) * 0.9, low, Record.of(POINTER, PRESS), False)
     hall.drag(stage, 0, Float32(stage.width) * 0.9 - Float32(hall.css(100)), low, Record.of(POINTER, 2))

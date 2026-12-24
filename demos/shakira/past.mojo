@@ -44,7 +44,7 @@ struct Past(Movable):
         self.since = 0
 
     def keep(mut self, mut stage: Stage, id: UInt64, sheet: Sheet, now: Int) raises -> Bool:
-        """The window's picture as it is, if its last was long enough ago; whether it is kept."""
+        """The window's picture as it is, if its last was long enough ago; whether its past has it now."""
         if self.whole or self.open == id:
             return False
         var count = 0
@@ -56,7 +56,7 @@ struct Past(Movable):
                 ref first = self.moments[n].sheet
                 if first.width == sheet.width and first.height == sheet.height and first.strip == sheet.strip:
                     stage.device.move(stage.pixels, sheet.place, first.place, sheet.taken)
-                    return False  # The next may still be more of a beginning.
+                    return True
                 self.drop(stage, n)
                 count = 0
                 break

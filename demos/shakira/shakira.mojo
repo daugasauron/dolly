@@ -144,6 +144,10 @@ struct Leader(Movable):
         if record.type != KEY:
             return False
         var key = String(record.key())
+        if hall.menu:  # A program's number, or any other key: no more.
+            if record.action == PRESS:
+                self.act(key, hall)
+            return True
         if not self.begun:
             if key == "`" and record.modifiers & (ALT | 2) == 0:
                 self.begun = record.action == PRESS or self.begun
@@ -294,13 +298,13 @@ def bar(mut stage: Stage, hall: Hall) raises:
     var width = stage.width
     var high = head + hall.rows() * row
     var pixels = List[UInt32](length=width * high, fill=0xFF000000)
-    var small = Float32(hall.css(12))
+    var small = Float32(hall.css(12 if hall.fingers else 16))
     var after = text_width(small, lead) + (hall.css(18) if lead and line else 0)
     var from_ = (width - after - text_width(small, line)) // 2
     write_text(pixels, width, high, from_, hall.css(3), small, lead, YELLOW)
     write_text(pixels, width, high, from_ + after, hall.css(3), small, line, PAPER_INK if lead else GREY)
     var each = hall.across_bar()
-    var size = Float32(hall.css(13))
+    var size = Float32(hall.css(13 if hall.fingers else 17))
     var gap = hall.css(2)
     var buttons = hall.buttons()
     for n in range(len(buttons)):
@@ -366,7 +370,7 @@ def note(mut stage: Stage, hall: Hall, asked: Bool) raises:
         lines = ["`  Space   into the room            `   all keys"]
     elif hall.past.open != 0:
         lead = "this window, " + ago(hall)
-        lines = ["drag left or right, or the wheel   through its past        a press beside it   closes it"]
+        lines = ["drag left or right, or the wheel   through its past        a press   closes it"]
     else:
         lead = "press here: out to the house"
         lines = ["`  e   open a program        `  h   straight before you        drag beside a window   look round        drag a title   carry it        `   all keys"]

@@ -194,6 +194,15 @@ for (const browser of browsers) await demoTest(`shakira${phone ? " on a phone's 
     await type("clear; grep after /tmp/shakira.log; tail -n 9 /tmp/shakira.log");
     await delay(2500);
     await shot("18-times");
+    // A program opened from the next room opens there: the page, by its number, among the agents' dark windows.
+    await leader("."); await delay(4000);
+    assert.ok(((await found(light))?.count ?? 0) < 20_000, "no page hangs with the agents");
+    await leader("e"); await delay(800);
+    await shot("19-programs");
+    await page.keyboard.press("3");
+    await until("the page opens in the room", async () => (await found(light))?.count > 60_000, 30_000);
+    await delay(1500);
+    await shot("19-opened-there");
     console.log("gpu", JSON.stringify(await page.evaluate(() => ({ width: __dolly.gpu.width, height: __dolly.gpu.height, ...__dolly.gpu.stats }))));
   } catch (error) { await shot("failed"); throw error; }
   assert.ok(await page.evaluate(() => __dolly.gpu.stats.presents > 100), "the room is drawn as it moves");

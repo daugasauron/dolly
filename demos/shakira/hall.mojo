@@ -1258,7 +1258,7 @@ struct Hall(Movable):
                 self.moving = True
             return
         var under = stage.under(self.eye, x, y, self.sheets)
-        if self.past.open != 0 and (self.past.pulled > 0 or under[0] < 0 or self.windows[under[0]].id != self.past.open or self.moment(stage, x, y) > 0):
+        if self.past.open != 0:  # Also on the window itself: its program is out of reach until its past is closed.
             self.hands.append(Hand(contact, LEAF, 0, x, y, x, y, Float32(self.past.pulled), x, y, self.now))
             self.moving = True
             return
