@@ -27,9 +27,8 @@ opens it beside itself, in a window the person sees and uses.
 
 ## For a company
 
-[`demos/personas/workspace`](../personas/README.md) is one built from npm packages: a recipe of a page that
-installs `workspace-session` and says which model, Git, wiki and tracker the tab may reach, and what the agent
-is told. What that protects, and what not, is there.
+[`demos/company`](../company/README.md) has four built from the npm packages, by the guide in
+[A workspace for your company](../../docs/company.md).
 
 ## How it works
 

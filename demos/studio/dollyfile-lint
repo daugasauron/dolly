@@ -1,2 +1,0 @@
-#!/bin/slop
-janis /usr/share/dollyfile-studio/lint.mjs "$@"

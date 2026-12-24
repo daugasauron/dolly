@@ -51,8 +51,6 @@ FILE /usr/share/cher/apps
     seven-kingdoms|seven-kingdoms|44|window Seven|seven-kingdoms -win
     xonotic-game|xonotic-game|900|page|xonotic
     zero-ad-game|zero-ad-game|1801|page|zero-ad
-    truck-town|truck-town|23|page|truck-town
-    dodge-the-creeps|dodge-the-creeps|17|page|dodge-the-creeps
     ladybird|ladybird-whitney whitney-fonts|66|window Ladybird|/usr/share/cher/run web
     netsurf|netsurf xorg-server xdotool|14|window X|/usr/share/cher/run x netsurf-gtk
     nvim|nvim|9|window terminal|/usr/share/cher/run term nvim

@@ -4,7 +4,7 @@
 // SSIL, glow, volumetric fog, depth of field, FSR 1 scaling); then the Project Manager opens it in the
 // editor, which takes its place and runs it on the Mobile renderer: the game's window takes the page
 // until it quits, and the editor then takes a key. Each reads its own frame back, as Firefox under
-// Xvfb shows no WebGPU canvas. Truck Town's menu, its cars turning in 3D viewports, draws.
+// Xvfb shows no WebGPU canvas.
 // Usage: [DOLLY_BROWSER=firefox] node demos/godot/test/godot-gpu-browser.mjs
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
@@ -158,7 +158,7 @@ for (const name of browsers) {
     page.on("pageerror", error => errors.push(error.message));
     // WebGPU's validation errors reach the page's console after their batch is answered.
     page.on("console", message => { if (message.text().startsWith("Dolly GPU:")) errors.push(message.text()); });
-    const image = await composed(["gpu", "audio", "display", "input", "threads", "clipboard", "touch"], ["godot", "godot-editor", "truck-town"], { base: "system" });
+    const image = await composed(["gpu", "audio", "display", "input", "threads", "clipboard", "touch"], ["godot", "godot-editor"], { base: "system" });
     await image.setup(page);
     await page.goto(server.origin + image.path);
     await page.waitForFunction(() => ["ready", "failed"].includes(document.documentElement.dataset.dollyStatus), null, { timeout: 300_000 });
@@ -206,8 +206,7 @@ for (const name of browsers) {
     // Each prints what the checks read, and gpu@0 refused no batch of its.
     await run("godot --rendering-method forward_plus --path /tmp/scene3d > /tmp/forward.out 2>&1");
     await run("godot --path /tmp/effects > /tmp/effects.out 2>&1");
-    await run("truck-town --quit-after 120 > /tmp/truck.out 2>&1");
-    await run("! grep -q 'refused a batch' /tmp/manager.out /tmp/forward.out /tmp/effects.out /tmp/truck.out");
+    await run("! grep -q 'refused a batch' /tmp/manager.out /tmp/forward.out /tmp/effects.out");
 
     for (const [file, method, box, floor, shadow] of [["manager", "mobile", [0xcb, 0x2c, 0x30], [0xbc, 0xc1, 0xc8], [0x52, 0x5e, 0x6e]],
       ["forward", "forward_plus", [0xcb, 0x2f, 0x31], [0xbe, 0xc2, 0xc9], [0x53, 0x5e, 0x6f]]]) {

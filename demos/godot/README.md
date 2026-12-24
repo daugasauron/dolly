@@ -19,17 +19,13 @@ where the browser grants WebGPU, and by its Compatibility renderer on Mesa's
 OpenGL otherwise, and `godot --headless` runs one without drawing; `--script FILE` runs a script in the project of the
 current directory. Its sound plays through `audio@0`. `godot-editor` is
 Godot's editor: it imports a project's assets and exports its pack inside
-Dolly, as it exported Dodge the Creeps for `amy install dodge-the-creeps`
-([task](../../tasks/20261107-131836-godot/TASK.md)).
+Dolly ([task](../../tasks/20261107-131836-godot/TASK.md)).
 
 ## Images
 
 - `godot`: Godot 4.7's engine: GDScript, 2D and 3D, renderers on `gpu@0` and Mesa.
 - `godot-editor`: Godot 4.7's editor: imports, exports, its window on the page or on X.
-- `godot-editor-ui`: Godot's editor at once, on a copy of Truck Town's project.
 - `spirv-wgsl`: A build stage: Tint and SPIRV-Tools, which turn Godot's SPIR-V into WGSL.
-- `dodge-the-creeps`: Dodge the Creeps, the game of Godot's first 2D tutorial.
-- `truck-town`: Truck Town, Godot's vehicle physics demo, on `gpu@0`.
 
 ## Building
 
@@ -104,11 +100,6 @@ not built (upstream's switch), and the patch leaves the adapter out. The templat
 modules an exported game loads beside the engine's: Ogg Vorbis, MP3, WebP,
 regular expressions and glTF.
 
-[`Dollyfile-dodge-the-creeps`](Dollyfile-dodge-the-creeps) takes the game
-from the demo projects' release as published, gives it an export preset,
-which the release does not carry, and has the editor import its assets and
-export its pack while the package builds.
-
 What the platform decides ([process model](../../docs/process-model.md)):
 
 - Threads: Mesa is built with `-pthread`, so Godot is too (`threads@0`).
@@ -159,5 +150,4 @@ RenderingDevice on `gpu@0` (`platform/rendering_device_driver_webgpu.cpp`) on
 a hardware adapter, in Chrome and the installed Firefox on a display: a 3D
 scene with a sky, light and shadow under a sprite and a label, on Forward+
 with and without its effects, and on the Mobile renderer, run by the editor,
-which the Project Manager opened; each reads its own frame back. Truck Town
-starts and draws.
+which the Project Manager opened; each reads its own frame back.

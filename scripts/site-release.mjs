@@ -239,7 +239,7 @@ async function acceptSite(site, project) {
         // A new profile per image: only the release can supply its artifacts. Its
         // origin-private storage is on disk, as a person's is; an off-the-record
         // context holds it in memory, under a limit (3.8 GB on 2026-11-05) that
-        // a build on dollyfile-studio's 1.6 GB image exceeds.
+        // a build on a 1.6 GB image exceeded.
         const profile = await mkdtemp(resolve(tmpdir(), "dolly-acceptance-"));
         const browser = await chromium.launchPersistentContext(profile, { channel: "chrome", headless: true,
           args: ["--no-sandbox", "--disable-gpu", "--enable-unsafe-webgpu"] });

@@ -1,6 +1,5 @@
 default
 codex-agent
-dollyfile-studio
 quickjs
 janis
 typescript
@@ -20,10 +19,6 @@ ffmpeg
 blender
 rust-tools
 zero-ad
-fingers
-godot-editor-ui
-truck-town
-dodge-the-creeps
 photocraft-photos
 gridcraft-sales
 wordcraft-handbook
@@ -170,3 +165,5 @@ landing
 workspace
 pi-gpui
 padu
+godot-editor
+nvim

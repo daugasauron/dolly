@@ -38,8 +38,6 @@ SOURCE /dist/static/desktop/icons/galculator.png c2175b18cff206cf0d1e576b61ed31a
 SOURCE /dist/static/desktop/icons/donna.svg c22b043d6f4f5089d9020a95f1f92005a7eecba02e4d327a34848d6b7408fe1f /usr/share/amy-categories/icons/donna.svg
 SOURCE /dist/static/desktop/icons/system-monitor.svg caf995111702d3ea57f8734c025f3d55fd16f9191460532b15348f9fbb6576cf /usr/share/amy-categories/icons/system-monitor.svg
 SOURCE /dist/static/desktop/icons/pcmanfm.png e066c803336c6abbd5053769cfcc0e50ffc30b18638d3a3dbec4981eb7ee4edb /usr/share/amy-categories/icons/pcmanfm.png
-SOURCE /dist/static/desktop/icons/truck-town.png 5e31797667e0ba188ccd26300ddc8d02c0ef8c9a3dbcb6357403fd6c0191e20f /usr/share/amy-categories/icons/truck-town.png
-SOURCE /dist/static/desktop/icons/dodge-the-creeps.png c900115c670bbcbd360459bdcb92002c67871f9dc037c2e7e4bb27fe5d376f41 /usr/share/amy-categories/icons/dodge-the-creeps.png
 SOURCE /dist/static/desktop/icons/photocraft.png bc03601d01b058a723f6c07b1af45281133148218ccd66de2c6c296ea706f56a /usr/share/amy-categories/icons/photocraft.png
 SOURCE /dist/static/desktop/icons/gridcraft.png 01ef35442b8d466b52068fda67ab740309321c8bc813b62b9207dfc4116208e7 /usr/share/amy-categories/icons/gridcraft.png
 SOURCE /dist/static/desktop/icons/wordcraft.png 96505c7153c1b8a7e0cf0f90353fae669f4ed9de5524ba50ba99af79003cff43 /usr/share/amy-categories/icons/wordcraft.png
@@ -78,8 +76,6 @@ FILE /usr/share/licenses/amy-categories/NOTICE
     galculator.png       galculator, pixmaps/galculator.png; GPL-2.0-or-later
     donna.svg            Donna, dolly/donna.svg of its checkout; MIT
     system-monitor.svg   System Monitor, Dolly's, drawn for it; MIT
-    truck-town.png       Truck Town, 3d/truck_town/icon.png of godot-demo-projects; MIT
-    dodge-the-creeps.png Dodge the Creeps, 2d/dodge_the_creeps/icon.png of godot-demo-projects; MIT
     photocraft.png       PhotoCraft, assets/app-icon/hicolor/128x128/apps/ai.storyteller.photocraft.png; MIT OR Apache-2.0
     gridcraft.png        GridCraft, assets/app-icon/hicolor/128x128/apps/ai.storyteller.gridcraft.png; MIT OR Apache-2.0
     wordcraft.png        WordCraft, assets/app-icon/hicolor/128x128/apps/ai.storyteller.wordcraft.png; MIT OR Apache-2.0
@@ -97,8 +93,6 @@ FILE /usr/share/amy-categories/categories
     seven-kingdoms | Seven Kingdoms
     xonotic-game | Xonotic
     zero-ad-game | 0 A.D.
-    truck-town | Truck Town | !truck-town
-    dodge-the-creeps | Dodge the Creeps | !dodge-the-creeps
     Internet
     ladybird | Ladybird
     netsurf | NetSurf

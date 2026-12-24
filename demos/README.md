@@ -18,11 +18,10 @@ README. Demos may use each other; the core never uses a demo.
 - [duckdb](duckdb/README.md): DuckDB, `duckdb`, SQL straight over CSV, JSON and Parquet files, built inside Dolly by its own CMake project, as a package.
 - [emacs](emacs/README.md): GNU Emacs for the terminal, as a package.
 - [ffmpeg](ffmpeg/README.md): FFmpeg, `ffmpeg` and `ffprobe` with its libraries, built inside Dolly by its own configure, as a package.
-- [fingers](fingers/README.md): a figure that fingers on a touchscreen move and zoom, through SDL2's finger events.
 - [gamedev](gamedev/README.md): raylib, Box3D and Lua 5.5, as packages.
 - [ghostty-gtk](ghostty-gtk/README.md): Ghostty's GTK application on Dolly's X server: its window, its OpenGL renderer on Mesa and a shell.
 - [go](go/README.md): Go's toolchain, ported as `GOOS=dolly GOARCH=wasm64`, rebuilt inside Dolly from its seed; gofmt and esbuild.
-- [godot](godot/README.md): Godot 4.7 and its editor, built inside Dolly by SCons: its renderers on `gpu@0` through Dolly's WebGPU driver, the Project Manager's too, its sound on `audio@0`, and two of Godot's own sample games on them: Truck Town and Dodge the Creeps.
+- [godot](godot/README.md): Godot 4.7 and its editor, built inside Dolly by SCons: its renderers on `gpu@0` through Dolly's WebGPU driver, the Project Manager's too, its sound on `audio@0`.
 - [gridcraft](gridcraft/README.md): GridCraft, a spreadsheet in Rust built inside Dolly by Cargo, drawn on `gpu@0` or in a window on the desktop, as a package.
 - [gpui](gpui/README.md): GPUI, the Zed editor's interface library, on whitney: a platform for its programs, without X.
 - [home-planner](home-planner/README.md): plan a home with an agent in one window, the plan and its 3D view in Godot on `gpu@0`, Pi on the left; drag, raise and draw on both.
@@ -41,14 +40,12 @@ README. Demos may use each other; the core never uses a demo.
 - [pi-gpui](pi-gpui/README.md): Pi GPUI, a native window for the Pi coding agent on cher, built inside Dolly by Cargo, as a package.
 - [padu](padu/README.md): Padu, projects, tasks and terminals for the Pi coding agent in a window on cher, built inside Dolly by Cargo, as a package.
 - [company](company/README.md): workspaces a company builds from the npm packages for its people (engineering, support, finance, people), with stand-in services to try them on.
-- [personas](personas/README.md): six sandboxes of an agent at work (coder, office, classroom, analyst, interview, a company's workspace), each an npm project that reaches only what its recipe admits.
 - [python](python/README.md): CPython and stock pip over the HTTP broker.
 - [rclone](rclone/README.md): rclone, which keeps a folder of the session in step with a folder a WebDAV server holds, as a package.
 - [rts](rts/README.md): Seven Kingdoms, a real-time strategy game.
 - [rust](rust/README.md): rustc and Cargo built inside Dolly, ripgrep and fd.
 - [sdl2](sdl2/README.md): SDL2 over the Dolly framebuffer.
 - [speech](speech/README.md): speech to text from the microphone, and `voice`: a terminal program worked by speech and buttons a finger taps.
-- [studio](studio/README.md): Dollyfile Studio.
 - [tesseract](tesseract/README.md): Tesseract, OCR with English and Japanese models, and Leptonica, built inside Dolly by their CMake projects, as packages.
 - [tmux](tmux/README.md): tmux on pseudo-terminals, as a package; libevent and NetBSD's terminfo library as packages.
 - [tools](tools/README.md): SQLite, jq, the xz, zstd, bzip2, lz4 and pigz compressors, zip and unzip, tree, bc, xxd, base64, Meson, yacc, flex and gperf, wabt and Binaryen, toybox's grep and sed, a tar that writes archives, a small vi and the dte editor, and the libraries other demos build with (pkgconf, libpng, FreeType, Brotli, libjpeg-turbo, libtiff, expat, {fmt}), as packages built from their release archives.

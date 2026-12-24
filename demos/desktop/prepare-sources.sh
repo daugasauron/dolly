@@ -69,7 +69,7 @@ ICONS
   # ... or a file of its repository at a commit (source-pins.sh). OCaml's logo keeps its colours in
   # a style sheet, which nanosvg does not read: each shape gets its class's rule as its style.
   (source config/source-pins.sh
-  for name in python tmux zig-llvm rust mojo ocaml truck-town dodge-the-creeps lean; do
+  for name in python tmux zig-llvm rust mojo ocaml lean; do
     key="DOLLY_ICON_${name//-/_}"; key="${key^^}"; url="${key}_URL" sha="${key}_SHA256"
     file="$(bash scripts/fetch-verified-file.sh "${!url}" "${!sha}" ".cache/icon-${!sha}")"
     if [[ "${name}" == ocaml ]]; then
