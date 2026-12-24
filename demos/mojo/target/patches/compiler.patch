@@ -65,10 +65,10 @@ index 9eaa6a2..03ca3bc 100644
    }
 diff --git a/Mojo/lib/Compiler/ObjectCompiler/Target/Dolly/DollyBackend.cpp b/Mojo/lib/Compiler/ObjectCompiler/Target/Dolly/DollyBackend.cpp
 new file mode 100644
-index 0000000..af99c7a
+index 0000000..437f31b
 --- /dev/null
 +++ b/Mojo/lib/Compiler/ObjectCompiler/Target/Dolly/DollyBackend.cpp
-@@ -0,0 +1,2141 @@
+@@ -0,0 +1,2148 @@
 +//===----------------------------------------------------------------------===//
 +// Added for Dolly, a POSIX-like userspace for wasm64 in the browser.
 +//
@@ -2210,6 +2210,13 @@ index 0000000..af99c7a
 +};
 +
 +#pragma GCC diagnostic push
++#pragma GCC diagnostic ignored "-Wglobal-constructors"
++RegisterTargetBackend<DollyBackend> registerDollyBackend;
++RegisterTargetBackend<WebGPUBackend> registerWebGPUBackend;
++#pragma GCC diagnostic pop
++
++} // namespace
++} // namespace M::KGEN
 diff --git a/Mojo/lib/KGENToLLVM/Target/Dolly/DollyLowering.cpp b/Mojo/lib/KGENToLLVM/Target/Dolly/DollyLowering.cpp
 new file mode 100644
 index 0000000..1c0aa50
