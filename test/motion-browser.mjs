@@ -23,7 +23,7 @@ function countListeners() {
   };
 }
 
-await browserTest("motion", { image: "system", timeout: 300_000 }, async ({ name, open }) => {
+await browserTest("motion", { image: "system", timeout: 300_000, launch: { firefox: { "dom.maxtouchpoints.testing.value": 5 } } }, async ({ name, open }) => {
   async function opened(hosts, context, packages = []) {
     const image = await composed(hosts, packages, { base: "system" });
     const session = await open({ ...image, context, async setup(page) {
@@ -51,7 +51,7 @@ await browserTest("motion", { image: "system", timeout: 300_000 }, async ({ name
   const { page, submit, run, listeners, listening, question, hold, text } = phone;
   assert.equal(await listeners(), 0);
   assert.equal(await question.count(), 0, "nothing is asked before a program opens the file");
-  await run("cat /dev/motion 2>/dev/null & foreground /bin/sleep 1");
+  await run("(sleep 0.4; cat /dev/motion 2>/dev/null) & foreground /bin/sleep 1.5");
   assert.equal(await question.count(), 0, "a process beside the foreground program is refused");
 
   // A question withdrawn with its program gives the focus back.
