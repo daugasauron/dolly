@@ -40,6 +40,12 @@ This answered the proposal of the same morning, so it also decides:
 - Wave 2: Ladybird and what stands on it, on the same commit; the house of windows moves after it. The rest of the catalog when it is needed.
 - The kernel's seed is pinned before the images (about 2 minutes), so nothing is built twice. The C compiler stays, unless the core's changes need a new one.
 
+## State of the round (R4, 25 December, 06:15, branch round/unlock)
+
+- In: round/core with round/gpu (449005a20), round/fewer, the round's scripts, C, Rust and Go seeds restamped (the process contract only adds). All 512 source tests pass. Nothing of round/core has run in a browser yet.
+- Waiting: round/mojo (the printer), round/speed (OpenBLAS with locks, NumPy on it, SciPy; SIMD per package), round/amy-gui (built by the core's zig; its build and window test are queued).
+- The order: the 97 images of `config/round-images.txt` that do not stand on the Mojo compiler, then round/mojo, then the twelve that do. Calculated 1.85 hours if round/mojo is in from the start, 2.2 if it comes between.
+
 ## Done when
 
 The round has passed on its branch, the measurements of `/hardware` before and after stand here, and the demos above run on the new images.
