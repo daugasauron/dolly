@@ -247,6 +247,8 @@ def act(word: String, mut hall: Hall, mut front: Front):
     hall.menu_of = 0
     if what == "shut" or again or menu:
         return
+    if what == "later":
+        return
     if what == "programs":
         if not exists(HOME + "/doing"):
             try:
@@ -261,7 +263,7 @@ def act(word: String, mut hall: Hall, mut front: Front):
         if hall.out:
             hall.enter(hall.pointed if hall.pointed >= 0 else hall.room)
         else:
-            hall.leave()
+            hall.hold_model(not hall.doll.held)
     elif what == "day":
         hall.to_day = 1 - hall.to_day
         hall.moving = True
@@ -342,7 +344,8 @@ def room_menu(hall: Hall) -> List[Item]:
         Item("programs, files, all", "programs", "Space"), Item("a terminal", "terminal", "t"), Item("files", "files", "o"), Item("the web", "web", "w"),
         Item("a picture of yours", "picture", "i"), Item("tidy the room", "tidy", "r"), Item("evening" if hall.to_day < 0.5 else "night", "day", "e"),
         Item("larger letters", "larger", "+"), Item("smaller letters", "smaller", "-"),
-        Item("paper windows" if hall.glass else "glass windows", "glass", "g"), Item("out to the house", "house", "v"),
+        Item("paper windows" if hall.glass else "glass windows", "glass", "g"), Item("the house, live and small", "house", "v"),
+        Item("keep it all for later", "later", "Ctrl+Shift+S"),  # The page's own key: a program cannot ask for it.
     ]
 
 
@@ -853,7 +856,10 @@ def main() raises:
             stage.columns = hall.columns
             stage.floors = hall.floors
             stage.housed = hall.housed
-            stage.pointed = hall.pointed if hall.out else hall.room
+            stage.pointed = hall.pointed if hall.out or hall.doll.held else hall.room
+            stage.model = hall.doll.pose.copy()
+            stage.nested = hall.doll.rest.copy()
+            stage.lights = hall.lights()
             stage.day = hall.day * hall.day * (3 - 2 * hall.day)
             stage.set(hall.shown(), hall.eye, seconds, hall.yaw * 0.6 + 0.1)
             if not stage.built and stage.sketch():

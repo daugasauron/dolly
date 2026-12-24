@@ -6,6 +6,7 @@ from std.math import exp, floor, log2, sin, sqrt
 from std.memory import bitcast
 
 from sheet import (
+    LIGHTS, MODEL, NESTED, SMALL, TO_SHELL, TO_SKY, Arrival, Entry, entered,
     APERTURE, CENTRE, COUNT, DEPTH, COARSE, EYE, FLOOR, FOCAL, FOCUS, GLOW, HALF_H, HALF_W, HEAD, HEIGHT, HEIGHTS, HIGH, LABEL, LABEL_H,
     LABEL_W, LAMP, LEVELS, LIT, MATERIAL, GLASS, NOWHERE, OBJECT, PIXELS, SCALE, SEEN, SHEET, STRIP, TIME, WIDE, WIDTH, REACH, ACROSS, RISE, SHARDED, SIDES, FRONT, REAR, ROOF, DAY, HERE, HOUSED, POINTED, ROOM, OUTSIDE,
     TO_ROOM, TO_WALL, TO_WATER, arrive, border, height, hit, number, vector, whole,
@@ -199,7 +200,7 @@ struct Met(Copyable, Movable, TrivialRegisterPassable):
 
 @always_inline
 def nearest(
-    scene: ReadWords, room: Int, eye: Vec, ray: Vec, after: Float32, until: Float32, but: Int, gone: Float32, rough: Float32, root: Float32,
+    scene: ReadWords, room: Int, eye: Vec, ray: Vec, after: Float32, until: Float32, but: Int, gone: Float32, rough: Float32, root: Float32, focus: Float32,
 ) -> Met:
     """The first window the ray meets past AFTER, until UNTIL, the sheet BUT left out; GONE: the way
     the ray came before EYE; ROOM: the room whose windows they are."""
@@ -216,7 +217,7 @@ def nearest(
         if along < -reach or dot(out, out) - along * along > reach * reach:
             continue
         var whole_way = max(along + gone, Float32(1))
-        var away = abs(whole_way - number(scene, FOCUS)) / number(scene, FOCUS)
+        var away = abs(whole_way - focus) / focus
         var margin = away * number(scene, APERTURE) * whole_way / number(scene, FOCAL) + rough * max(along, Float32(0)) + root + 2
         var h = hit(scene, sheet, eye, ray, margin)
         if h.far > after and h.far < met.far:
@@ -244,7 +245,7 @@ def light(scene: ReadWords, pixels: ReadWords, room: Int, but: Int, at: Vec, nor
 
 @always_inline
 def face(
-    scene: ReadWords, pixels: ReadWords, met: Met, eye: Vec, ray: Vec, gone: Float32, rough: Float32, mirrors: Bool,
+    scene: ReadWords, pixels: ReadWords, met: Met, eye: Vec, ray: Vec, gone: Float32, rough: Float32, mirrors: Bool, focus: Float32,
 ) -> Layer:
     """The window's sheet where the ray met it. MIRRORS: the other windows are seen in it."""
     var sheet = met.sheet
@@ -286,7 +287,7 @@ def face(
     var straight = max(abs(dot(ray, vector(scene, EYE + 12))), Float32(0.2))
     var foot = far * straight / number(scene, FOCAL)
     flat_facing = max(flat_facing / straight, Float32(0.02))
-    var blur = abs(far * straight - number(scene, FOCUS)) / number(scene, FOCUS)
+    var blur = abs(far * straight - focus) / focus
     blur = max(blur - 0.03, Float32(0)) * number(scene, APERTURE) * foot + rough
     var slant = foot / max(sqrt(flat_facing), Float32(0.2))
     var soft = max(foot * 0.75 / max(flat_facing, Float32(0.25)), blur)
@@ -338,7 +339,7 @@ def face(
     var fresnel = 0.04 + 0.7 * aslant * aslant * aslant * aslant * aslant
     var shine = Vec(1.0, 0.93, 0.8) * (lamp(scene, mirrored) * (0.35 + fresnel)) + air(scene, mirrored) * 2
     if mirrors:
-        var other = nearest(scene, whole(scene, sheet + ROOM), at, mirrored, 2, NOWHERE, sheet, far, 0.02, foot)
+        var other = nearest(scene, whole(scene, sheet + ROOM), at, mirrored, 2, NOWHERE, sheet, far, 0.02, foot, focus)
         if other.sheet >= 0:
             var o_w = number(scene, other.sheet + HALF_W)
             var o_h = number(scene, other.sheet + HALF_H)
@@ -370,7 +371,7 @@ def through(ray: Vec, normal: Vec) -> Vec:
 
 @always_inline
 def windows(
-    scene: ReadWords, pixels: ReadWords, room: Int, from_eye: Vec, from_ray: Vec, until: Float32, came: Float32, rough: Float32, root: Float32, mirrors: Bool,
+    scene: ReadWords, pixels: ReadWords, room: Int, from_eye: Vec, from_ray: Vec, until: Float32, came: Float32, rough: Float32, root: Float32, mirrors: Bool, focus: Float32,
 ) -> Seen:
     """ROOM's windows a ray meets, the nearest first, until UNTIL: at most five, and none past one that covers. CAME: the
     way the ray came before. ROUGH and ROOT: the blur of a mirror that is not clean, more the farther from it."""
@@ -384,10 +385,10 @@ def windows(
     var end = until
     var frost: Float32 = root
     for _ in range(5):
-        var met = nearest(scene, room, eye, ray, last, end, but, gone, rough, frost)
+        var met = nearest(scene, room, eye, ray, last, end, but, gone, rough, frost, focus)
         if met.sheet < 0:
             break
-        var layer = face(scene, pixels, met, eye, ray, gone, rough * met.far + frost, mirrors)
+        var layer = face(scene, pixels, met, eye, ray, gone, rough * met.far + frost, mirrors, focus)
         sum += layer.colour * (left * layer.over)
         left *= 1 - layer.over
         if left < 0.02:
@@ -881,12 +882,20 @@ def _view(scene: ReadWords, pixels: ReadWords, from_eye: Vec, from_ray: Vec, dir
     var foot: Float32 = 0
     var came: Float32 = 0
     var straight = True
-    for _ in range(4):
+    var focus = number(scene, FOCUS)
+    var modelled = False  # The ray has gone into the model.
+    for _ in range(6):
         var until = NOWHERE
         if room != OUTSIDE and straight:
             until = _bottom(scene, eye, ray)
+        # The model stands in the room; in the model's rooms it stands again.
+        var model = Entry(Arrival(TO_SKY, NOWHERE, 0, eye, NOWHERE), ray)
+        if room != OUTSIDE and number(scene, SMALL) > 0:
+            model = entered(scene, NESTED if modelled else MODEL, eye, ray)
+            until = min(until, model.to.far)
+        var began = eye
         if direct or not straight:
-            var seen = windows(scene, pixels, room, eye, ray, until, came, rough, foot, on and straight and came == 0)
+            var seen = windows(scene, pixels, room, eye, ray, until, came, rough, foot, on and straight and came == 0, focus)
             eye = seen.eye
             ray = seen.ray
             if straight:
@@ -930,6 +939,29 @@ def _view(scene: ReadWords, pixels: ReadWords, from_eye: Vec, from_ray: Vec, dir
             foot = came / number(scene, FOCAL)
             straight = False
             continue
+        if model.to.kind != TO_SKY and model.to.far <= until:
+            var small = number(scene, SMALL + (NESTED - MODEL if modelled else 0))
+            if model.to.kind == TO_ROOM:
+                room = model.to.room
+                eye = model.to.at
+                ray = model.ray
+                came = (came + model.to.far) / small
+                foot /= small
+                focus /= small
+                modelled = True
+                continue
+            modelled = True
+            if on:
+                var footed = (came + model.to.far) / small
+                if model.to.kind == TO_WALL:
+                    sum += cut_through(scene, model.to.room, model.to.at, model.to.lip, footed) * left
+                else:
+                    # Its outside: black steel, a line of light along its edges.
+                    var line = max(footed / number(scene, FOCAL) * 1.4, Float32(1.4))
+                    var rim = _smooth(line * 2, line, model.to.lip)
+                    var lit = light(scene, pixels, room, -1, began + ray * model.to.far, model.to.at)
+                    sum += (Vec(0.007, 0.007, 0.008) + lit * 0.10 + Vec(0.012, 0.012, 0.013) * max(model.to.at[1], Float32(0)) + ACCENT * (0.35 * rim)) * left
+            break
         if not on:
             break
         # Through the wall of glass, from whichever side.
@@ -955,6 +987,10 @@ def _view(scene: ReadWords, pixels: ReadWords, from_eye: Vec, from_ray: Vec, dir
         rough = floor_.rough
         foot = floor_.foot
         straight = False
+    if modelled:  # What is drawn coarser is looked up where the ray began.
+        eye = from_eye
+        ray = from_ray
+        came = 0
     if not on:
         return Seen(first, over, eye, ray, came)
     # A flat desktop's ground where there is no depth.
@@ -1015,6 +1051,14 @@ def draw[width: Int](x: Int, y: Int, screen: Words, scene: ReadWords, pixels: Re
                 back, coarse_w * (Int(h) // step + 2), coarse_w, (Float32(x + lane) + 0.5) / Float32(step), (Float32(y) + 0.5) / Float32(step)
             )
         c += hazy * (1 - seen.over * 0.75)
+        comptime for n in range(2):
+            var size = number(scene, LIGHTS + n * 4 + 3)
+            if size > 0:
+                var to = vector(scene, LIGHTS + n * 4) - eye
+                var along = dot(to, ray)
+                var off = (dot(to, to) - along * along) / (size * size)
+                if along > 0:
+                    c += ACCENT * (1.6 * exp(-off * 3) + 0.10 / (1 + off))
         # Darker to the corners where no window is, and a grain under a step of colour: no bands in the dark.
         var nx = (Float32(x + lane) + 0.5) / w - 0.5
         var ny = (Float32(y) + 0.5) / h - 0.5

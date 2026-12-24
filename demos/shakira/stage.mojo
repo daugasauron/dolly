@@ -2,17 +2,19 @@
 The program keeps the same words, so that a finger is looked for in the room that was drawn."""
 
 from board import Board
-from std.math import tan
+from std.math import cos, sin, tan
 from std.memory import bitcast
 
 from std.time import perf_counter_ns
 
 from room import behind, draw, halve, noted, plainly
 from sheet import (
+    LIGHTS, MODEL, NESTED, SMALL, TURNED, Entry, entered,
     APERTURE, CENTRE, COUNT, DEPTH, COARSE, HERE, COLUMNS, FLOORS, HOUSED, POINTED, ROOM, OUTSIDE, TO_ROOM, CUT, EYE, FLOOR, FOCAL, FOCUS, GLOW, REACH, ACROSS, RISE, SHARDED, GRID_X, GRID_Y, HALF_H, HALF_W, HEAD, HEIGHT, HEIGHTS, HIGH,
     HIGHEST, Hit, LABEL, LABEL_H, LABEL_W, LAMP, LEVELS, LIT, LOWEST, MATERIAL, NOWHERE, PAPER, PIXELS, SCALE, SEEN, SHEET, SHEETS, STRIP, TIME,
     WIDE, WIDTH, LENS, SIDES, FRONT, REAR, ROOF, DAY, arrive, hit, moved, walls_of,
 )
+from doll import Pose
 from space import Turn, Vec, unit, vec
 from tina.device import Buffer, Device, ReadWords, Words, read_words, words
 
@@ -122,6 +124,9 @@ struct Stage(Movable):
     var sketch_row: Int  # the next row of it,
     var sketch_words: List[UInt32]  # and what is done of it.
     var layers: List[Layer]
+    var model: Pose  # The house as a model of itself, and that one in the model's own rooms,
+    var nested: Pose
+    var lights: List[Tuple[Vec, Float32]]  # and the two lights that go with it (sheet.mojo).
 
     def __init__(out self, width: Int, height: Int, cpu: Bool = False) raises:
         self.device = Device(cpu)
@@ -151,6 +156,9 @@ struct Stage(Movable):
         self.sketch_step = 0
         self.sketch_row = 0
         self.sketch_words = List[UInt32]()
+        self.model = Pose.none()
+        self.nested = Pose.none()
+        self.lights = [(vec(0, 0, 0), Float32(0)), (vec(0, 0, 0), Float32(0))]
 
     def resize(mut self, width: Int, height: Int) raises:
         self.width = width
@@ -315,6 +323,16 @@ struct Stage(Movable):
         self._put(FRONT, walls.front)
         self._put(REAR, walls.rear)
         self._put(ROOF, walls.roof)
+        for n in range(2):
+            var pose = self.model.copy() if n == 0 else self.nested.copy()
+            var at = MODEL if n == 0 else NESTED
+            self._put(at, pose.at)
+            self._put(at + SMALL - MODEL, pose.small)
+            self._put(at + TURNED - MODEL, cos(pose.turned))
+            self._put(at + TURNED - MODEL + 1, sin(pose.turned))
+        for n in range(2):
+            self._put(LIGHTS + n * 4, self.lights[n][0])
+            self._put(LIGHTS + n * 4 + 3, self.lights[n][1])
         for i in range(count):
             ref s = sheets[i]
             var at = HEAD + i * SHEET
@@ -404,6 +422,23 @@ struct Stage(Movable):
         """The room the screen's X, Y shows from before the house; -1 none."""
         var to = arrive(self._scene(), eye.at, self.ray(eye, x, y))
         return to.room if to.kind == TO_ROOM else -1
+
+    def modelled(self, eye: Eye, x: Float32, y: Float32) -> Entry:
+        """Where in the model the screen's X, Y is; its `to.kind` is TO_SKY beside it."""
+        return entered(self._scene(), MODEL, eye.at, self.ray(eye, x, y))
+
+    def in_model(self, there: Entry, sheets: List[Sheet]) -> Int:
+        """The window of the model's room that the ray comes to; -1 none."""
+        var which = -1
+        var nearest = NOWHERE
+        for i in range(min(len(sheets), SHEETS)):
+            if sheets[i].material == SHARDED or sheets[i].room != there.to.room or sheets[i].seen < 0.5:
+                continue
+            var h = hit(self._scene(), HEAD + i * SHEET, there.to.at, there.ray, Float32(self.height) * 0.02)
+            if h.far < nearest:
+                nearest = h.far
+                which = i
+        return which
 
     def under(self, eye: Eye, x: Float32, y: Float32, sheets: List[Sheet]) -> Tuple[Int, Hit]:
         """The nearest sheet the screen's X, Y shows, and where on it; -1 none."""

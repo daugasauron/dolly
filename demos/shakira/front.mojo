@@ -6,7 +6,7 @@ from std.ffi import external_call
 from std.os import listdir
 
 from board import CLEAR, DARK, GREY, GROUND, INK, LETTERS, LINE, RAISED, YELLOW, Board, Spot, short, strokes_of, text_width
-from hall import CARRY, ROOMS, Hall
+from hall import MODEL, CARRY, ROOMS, Hall
 from finder import Finder
 from stage import Stage
 
@@ -201,7 +201,7 @@ struct Front(Movable):
         hall.bar_high = high
         var over = self.hover[1] if self.hover[0] == BAR else -1
         var clock = time_of_day()
-        var key = String(stage.width, " ", high, " ", over, " ", clock, " ", hall.room, " ", hall.out, " ", hall.to_day > 0.5, " ", hall.fingers, " ", hall.focused(), " ", self.finder.open)
+        var key = String(stage.width, " ", high, " ", over, " ", clock, " ", hall.room, " ", hall.out, hall.doll.held, " ", hall.to_day > 0.5, " ", hall.fingers, " ", hall.focused(), " ", self.finder.open)
         var carried = False
         for hand in hall.hands:
             carried = carried or hand.does == CARRY
@@ -242,7 +242,7 @@ struct Front(Movable):
         var phone = hall.tall() and hall.fingers
         var each = stage.width // 8 if phone else 0
         x = button(board, spots, x, self.icon("programs"), String() if phone else String("Programs"), "programs", self.finder.open, each, INK)
-        x = button(board, spots, x, self.icon("house"), String() if phone else String("House"), "house", hall.out, each, INK)
+        x = button(board, spots, x, self.icon("house"), String() if phone else String("House"), "house", hall.out or hall.doll.held, each, INK)
         for room in range(ROOMS):
             var text = String(room + 1) if phone else String(room + 1, " ", hall.names[room])
             x = button(board, spots, x, List[Float32](), text, String("room ", room + 1), not hall.out and hall.room == room, each, INK)
@@ -289,6 +289,13 @@ struct Front(Movable):
         for hand in hall.hands:
             if hand.does == CARRY:
                 return ["let go", "on a room in the bar: it goes there", "at the upper edge: as large as the screen"]
+        if hall.doll.held:
+            for hand in hall.hands:
+                if hand.does == MODEL and hand.id != 0:
+                    return ["let go in a room", "beside the house: it comes out to you"]
+            if hall.fingers:
+                return ["the house you sit in", "press a room: into it", "drag a window: room to room, or out to you"]
+            return ["the house you sit in", "click a room: into it", "drag a window: from room to room, or out to you", "wheel: out of the house"]
         if hall.out and hall.past.whole:
             return ["the house, " + ago(hall), "drag left or right: through its past", "a press: now again"]
         if hall.out:
@@ -421,7 +428,7 @@ def leader_keys() -> List[Item]:
     """What the leader ` takes, in the order in which it is shown."""
     return [
         Item("programs, files, all", "programs", "Space"), Item("a terminal", "terminal", "t"), Item("files", "files", "o"),
-        Item("the web", "web", "w"), Item("a picture of yours", "picture", "i"), Item("out to the house, in", "house", "v"),
+        Item("the web", "web", "w"), Item("a picture of yours", "picture", "i"), Item("the house, live and small", "house", "v"),
         Item("a room", "", "1-4"), Item("the next room", "", ", ."), Item("with this window", "", "< >"),
         Item("the window beside", "", "hjkl"), Item("the window before", "next", "Tab"), Item("straight before you", "straight", "c"),
         Item("large, or as it was", "large", "f"), Item("put away", "away", "d"), Item("close", "close", "q"),

@@ -13,7 +13,7 @@ from space import Vec, cross, dot, length, vec
 from tina.device import ReadWords
 
 comptime LENS: Float32 = 0.72  # The view's height as an angle.
-comptime HEAD = 40
+comptime HEAD = 56
 comptime SHEET = 40
 comptime GRID_X = 25
 comptime GRID_Y = 17
@@ -49,6 +49,12 @@ comptime HOUSED = 34  # 1: the eye is outside, before the house, which is cut op
 comptime POINTED = 35  # The room under the pointer, or the one last left.
 
 # A sheet's words.
+# The house as a model of itself in each of its rooms.
+comptime MODEL = 36  # The middle of its foot, told from the room's middle;
+comptime SMALL = 39  # its size to the house's, 0: there is none;
+comptime TURNED = 40  # how it is turned: the cosine and the sine of that.
+comptime LIGHTS = 42  # Two lights: a place and a size, 0: none. Where the eye is in the model, and where a hand in the model is in the room.
+comptime NESTED = 50  # The model again, as MODEL to TURNED: how it stands in the rooms of the model.
 comptime CENTRE = 0  # Of its pixels, the title's strip left out; then its x (right), y (up) and normal.
 comptime HALF_W = 16
 comptime HALF_H = 17
@@ -293,6 +299,7 @@ comptime TO_ROOM = 0  # What a ray from before the house comes to: a room, throu
 comptime TO_WALL = 1  # a wall or a floor, cut through,
 comptime TO_SKY = 2  # nothing, beside the house,
 comptime TO_WATER = 3  # or the water before it.
+comptime TO_SHELL = 4  # The model's sides, its roof and its back: AT is the way they face, LIP how near their edge is.
 
 
 @fieldwise_init
@@ -354,3 +361,61 @@ def moved(scene: ReadWords, room: Int, at: Vec) -> Vec:
         at[0] + Float32(here % columns - room % columns) * (2 * number(scene, SIDES) + WALL * h),
         at[1] + Float32(here // columns - room // columns) * (number(scene, ROOF) - number(scene, FLOOR) + WALL * h), at[2],
     )
+
+
+@fieldwise_init
+struct Entry(Copyable, Movable, TrivialRegisterPassable):
+    """Where a ray comes to the model: `to.far` in the room's own measure, and the ray as it is in the model."""
+
+    var to: Arrival
+    var ray: Vec
+
+
+@always_inline
+def entered(scene: ReadWords, model: Int, eye: Vec, from_ray: Vec) -> Entry:
+    """The MODEL that stands in the room: a block, cut open before as the house is."""
+    var none = Entry(Arrival(TO_SKY, NOWHERE, 0, eye, NOWHERE), from_ray)
+    var small = number(scene, model + SMALL - MODEL)
+    if small <= 0:
+        return none
+    var h = number(scene, HEIGHT)
+    var tall = number(scene, ROOF) - number(scene, FLOOR)
+    var wide = 2 * number(scene, SIDES) + WALL * h
+    var high = tall + WALL * h
+    var c = number(scene, model + TURNED - MODEL)
+    var s = number(scene, model + TURNED - MODEL + 1)
+    var out = (eye - vector(scene, model)) * (1 / small)
+    var ray = vec(from_ray[0] * c - from_ray[2] * s, from_ray[1], from_ray[0] * s + from_ray[2] * c)
+    # Told from the middle of its block.
+    var half = vec(Float32(whole(scene, COLUMNS)) * wide / 2, (Float32(whole(scene, FLOORS)) * high + PLINTH * h) / 2, (CUT * h - number(scene, FRONT)) / 2)
+    var from_ = vec(out[0] * c - out[2] * s, out[1] - half[1], out[0] * s + out[2] * c)
+    var near: Float32 = 0
+    var last = NOWHERE
+    var axis = -1
+    comptime for n in range(3):
+        var d = ray[n] if abs(ray[n]) > 1e-6 else Float32(1e-6)
+        var a = (-half[n] - from_[n]) / d
+        var b = (half[n] - from_[n]) / d
+        if min(a, b) > near:
+            near = min(a, b)
+            axis = n
+        last = min(last, max(a, b))
+    if axis < 0 or near >= last:
+        return none
+    var at = from_ + ray * near
+    if axis != 2 or ray[2] > 0:
+        var one = 1 if axis == 0 else 0
+        var two = 1 if axis == 2 else 2
+        var lip = min(half[one] - abs(at[one]), half[two] - abs(at[two]))
+        var normal = vec(0, 0, 0)
+        normal[axis] = Float32(-1) if ray[axis] > 0 else Float32(1)
+        return Entry(Arrival(TO_SHELL, near * small, 0, vec(normal[0] * c + normal[2] * s, normal[1], normal[2] * c - normal[0] * s), lip), ray)
+    var x = at[0] + half[0]
+    var y = at[1] + half[1] - PLINTH * h
+    var column = min(Int(x / wide), whole(scene, COLUMNS) - 1)
+    var row = Int(floor(y / high + 1)) - 1
+    var in_x = x - (Float32(column) + 0.5) * wide
+    var in_y = y - Float32(row) * high
+    var lip = max(abs(in_x) - number(scene, SIDES), max(-in_y, in_y - tall)) if row >= 0 else -y
+    var there = Arrival(TO_WALL if lip > 0 or row < 0 else TO_ROOM, near * small, max(row, 0) * whole(scene, COLUMNS) + column, vec(in_x, in_y + number(scene, FLOOR), CUT * h), lip)
+    return Entry(there, ray)

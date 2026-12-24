@@ -44,19 +44,17 @@ FILE /usr/share/man/cat1/shakira.1
     shakira [COMMAND]: a window manager whose windows hang in the rooms of a house, over its window
     space (DOLLY_WINDOWS, else /dev/win). COMMAND, given, is started as its child.
     
-      a title strip, dragged    the window is carried; let go in flight it flies on
-      Alt and a drag            the window turns
-      a drag beside a window    the room turns; two fingers turn it and go in and out
-      the wheel there, or Alt   in and out, and at last out before the house
+      a press on a window       it has the keys, and the press is its program's
+      its title, dragged        carries it; on a room's name in the bar, or in the house, it goes into that room
+      its edge, dragged         its size; a double press on the title, or its square: as large as the screen
+      the right button          a menu, of a title or of the room
+      a drag beside a window    looks round; the wheel there goes nearer and farther
+      House, or the wheel back  the house you sit in, small, live, in your hands: press a room to go into it,
+                                drag a window from room to room or out of it to you, the wheel once more: outside
+      Programs                  finds what is open, installed, what amy can install, and files
     
-    From there every room is seen: a press goes into one, a window dragged from its room hangs in the
-    one it is let go before. After the leader, `: v out to the house or in, , and . the room before
-    and after, < and > with the front window, Space a flat desktop and back, a the arc, s a deck of
-    cards, g glass or paper, n or Tab the next window, w onto a wall, i a picture of yours on a wall
-    (the browser asks for the file; `picture FILE` hangs one that is there), h straight before you,
-    p the window's past (there i keeps the picture seen: /workspace/pictures, and on a wall), arrows round the room and in and out, e the programs of
-    /etc/shakira/programs, t a terminal, q closes, ` types one.
+    Every key is a program's but the leader, `: after it a panel says what each key does; ` again types one.
+    The house comes back as it was left ($HOME/.config/shakira/house); Ctrl+Shift+S keeps all files under an address.
     
-    /tmp/shakira/command takes lines: `room N`, `house`, `name N TEXT`, `opens N` (windows from now
-    on in that room, 0: where the eye is). `starts N N N N`: so many programs start in each
-    room, and its sign says so; alone: all have. It runs until SIGTERM ends it.
+    /tmp/shakira/command takes lines: `room N`, `house`, `name N TEXT`, `window ROOM COMMAND`
+    (opens it there), `tidy`, `past`, `front ID`, `close ID`. It runs until SIGTERM ends it.

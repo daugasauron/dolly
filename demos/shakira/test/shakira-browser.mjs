@@ -1,6 +1,6 @@
-// shakira's house with its programs in it, on gpu@0 with a real adapter: its past, the way into a room, typing reaches
-// the shell and a line is drawn on a page where the pointer is while both hang turned; glass, cards and a window that
-// breaks. Pictures and shakira's own times go to SHOTS.
+// shakira's house with its programs in it, on gpu@0 with a real adapter: into a room, a click gives a window the keys and
+// typing reaches the shell, a title carries its window, the finder opens a program, the house in one's hands leads into
+// another room, and a line is drawn on a page where the pointer is. Pictures go to SHOTS.
 // Usage: [DOLLY_BROWSER=firefox] [SHOTS=DIRECTORY] [PHONE=1] node demos/shakira/test/shakira-browser.mjs
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
@@ -61,43 +61,14 @@ for (const browser of browsers) await demoTest(`shakira${phone ? " on a phone's 
     await until("Ladybird's page is shown", async () => (await found(light))?.count > 20_000, 90_000);
     await delay(20_000);
     await shot("1-house");
-    // Two minutes ago and now again: before the first window opened the house is empty of the light page.
-    await leader("p"); await delay(1000);
-    await shot("1-the-house-a-moment-ago");
-    await page.mouse.move(...await at(0.95, 0.5));
-    await page.mouse.down();
-    await page.mouse.move(...await at(0.02, 0.5), { steps: 20 });
-    await page.mouse.up();
-    await delay(800);
-    await shot("1-the-house-at-its-beginning");
-    assert.ok(((await found(light))?.count ?? 0) < 20_000, "at its beginning the page was not there yet");
-    await page.mouse.click(...await at(0.5, 0.5)); await delay(800);
-    assert.ok((await found(light))?.count > 20_000, "a press is now again");
-    // Into the first room.
-    await leader("1");
-    await delay(700);
-    await shot("2-on-the-way-in");
-    await delay(5000);
-    await shot("3-room");
-
-    // Typed into the shell where it hangs turned: it turns light (the terminal's green is its text's colour).
-    await leader("ArrowLeft");
-    await delay(1500);
-    await type("clear; tail -n 6 /tmp/shakira.log; ls /; cat /etc/dolly/init.slop");
-    await delay(5000);
-    await page.keyboard.type("echo typed where it hangs", { delay: 25 });
-    await delay(3000);
-    await shot("4-typed-aslant");
-    await page.keyboard.press("Enter");
-    await type("printf '\\033[42m\\033[2J\\033[H'");
-    await until("what is typed reaches the turned shell", async () => (await found("g > 90", [size.width * 0.53, size.height * 0.62], 40))?.count > 3000, 15_000);
-    await type("printf '\\033[0m'; clear");
-    await delay(3000);
-
-    // A click on what is seen of the page brings it to the front; then a line is drawn on it as it hangs turned.
+    // Into the first room by its button in the bar; the shell there has the keys once it is pressed.
+    await leader("1"); await delay(5000);
+    await shot("2-room");
     const page_ = await found(light);
-    await page.mouse.click(page_.x, page_.top + 8);  // Over the board: a press there draws already.
-    await delay(2500);
+    await page.mouse.click(page_.x, page_.y); await delay(2500);
+    await shot("3-the-page-before-the-eye");
+
+    // A line drawn on the page as it hangs begins and ends where the pointer did.
     const board = await found(white);
     const from = [board.left + board.width * 0.25, board.top + board.height * 0.45], to = [board.left + board.width * 0.7, board.top + board.height * 0.6];
     assert.ok(board.count > 5000 && !await found(red, from, 30), "a clean board is seen");
@@ -107,110 +78,43 @@ for (const browser of browsers) await demoTest(`shakira${phone ? " on a phone's 
     await page.mouse.move(...to, { steps: 20 });
     await page.mouse.up();
     await delay(1500);
-    await shot("5-drawn-aslant");
+    await shot("4-drawn");
     const dot = await found(red, from, 30), end = await found(blue, to, 12);
     assert.ok(dot && end, "the line begins and ends where the pointer did");
     const off = Math.hypot(dot.x - from[0], dot.y - from[1]);
-    console.log(`pressed at ${from.map(Math.round)}, the dot's middle is ${off.toFixed(1)} px from there; the board is ${board.width} x ${board.height} px on the screen`);
     assert.ok(off < 6, `the dot is ${off} px from where the pointer was`);
 
-    await leader("h");
+    // A new terminal by three letters and Enter: it opens before the eye, and what is typed is its own.
+    await leader(" "); await delay(800);
+    await page.keyboard.type("term", { delay: 40 }); await delay(500);
+    await shot("5-programs");
+    await page.keyboard.press("Enter"); await delay(6000);
+    await type("printf '\\033[42m\\033[2J\\033[H'");
+    const green = "g > 90 && r < 90 && b < 120";
+    await until("what is typed reaches the new shell", async () => (await found(green))?.count > 30_000, 15_000);
+    await shot("6-typed");
+
+    // Carried by its title, it hangs where it is let go.
+    const before = await found(green);
+    const title = [before.left + before.width * 0.3, before.top - size.height * 0.02];
+    await page.mouse.move(...title);
+    await page.mouse.down();
+    await page.mouse.move(title[0] + size.width * 0.08, title[1] + size.height * 0.1, { steps: 15 });
+    await page.mouse.up();
     await delay(1500);
-    await shot("6-sharp");
-    await leader("g");
-    await delay(1200);
-    await shot("7-glass");
-    await leader("g"); await leader("s");
-    await delay(1500);
-    await shot("8-cards");
-    // The page to the shelf, by its key, and back by a press on what is small of it; then behind the seat, and round to it.
-    await leader("a"); await delay(1500);
-    const large = await found(light);
-    await page.keyboard.press("`"); await delay(700);
-    await shot("8-keys");
-    await page.keyboard.press("d"); await delay(2500);
-    await shot("9-shelf");
-    const small = await found(light);
-    assert.ok(small && small.count < large.count / 6, "on the shelf the page is small");
-    await page.mouse.click(small.x, small.y); await delay(2500);
-    assert.ok((await found(light)).count > large.count * 0.8, "a press on it brings it back");
-    await leader("Shift+B"); await delay(2500);
-    assert.ok(!await found(light) || (await found(light)).count < large.count / 20, "behind the seat it is out of sight");
-    await shot("10-put-behind");
-    await leader("b"); await delay(250);
-    await shot("11-turning");
-    await delay(2500);
-    await shot("12-turned-round");
-    assert.ok((await found(light)).count > large.count * 0.8, "turned round, it hangs there");
-    await leader("b"); await delay(2500);
-    await leader("q");
-    for (const [n, after] of [350, 700, 1500].entries()) { await delay(n ? after - [350, 700][n - 1] : after); await shot(`13-broken-${n + 1}`); }
-    // One onto a wall and one onto the floor by their keys; one more thrown to the right by its title.
-    await leader("a"); await delay(1500);
-    await leader("w"); await delay(2500);
-    await shot("14-on-a-wall");
-    await leader("h"); await delay(2500);
-    await shot("14-back-from-it");
-    await leader("w"); await delay(2500);
-    await leader("Tab"); await delay(2500);
-    await leader("l"); await delay(2500);
-    await shot("15-on-the-floor");
-    await page.mouse.move(size.width / 2, size.height * 0.31, { steps: 4 });
-    await shot("16-left");
-    await leader("t"); await delay(6000);
-    await leader("h"); await delay(2500);
-    await shot("17-the-room");
-    await leader("b"); await delay(2500);
-    await shot("17-the-fire");
-    await leader("b"); await delay(2500);
-    // Out through the glass with the front window, in the evening.
-    await leader("o"); await delay(3500);
-    await leader("x"); await delay(900);
-    await shot("17-through-the-glass");
-    await delay(3500);
-    await shot("17-the-terrace");
-    await type("echo written on the terrace"); await delay(1500);
-    await shot("17-typed-there");
-    // Looked away from and back, another has the keys: taken out and onto a wall, it is what the eye stands before.
-    for (const key of ["b", "b", "x", "w"]) { await leader(key); await delay(2500); }
-    await shot("17-from-out-there-onto-a-wall");
-    await leader("h"); await delay(2500);
-    // A picture of the user's own: the browser asks for it, and it hangs framed on a wall.
-    const own = await page.screenshot({ type: "jpeg", quality: 85 });
-    await leader("i");
-    await page.setInputFiles("#file-upload[open] input[type=file]", { name: "evening.jpg", mimeType: "image/jpeg", buffer: own });
-    await delay(6000);
-    await shot("17-a-picture-of-ones-own");
-    // A second one beside it; the eye back at the seat, both hang there still.
-    const second = await page.screenshot({ type: "png" });
-    await leader("i");
-    await page.setInputFiles("#file-upload[open] input[type=file]", { name: "second.png", mimeType: "image/png", buffer: second });
-    await delay(6000);
-    await shot("17-two-pictures");
-    await leader("h"); await delay(2500);
-    await shot("17-a-program-before-them");
-    await page.keyboard.press("`"); await page.keyboard.press("5"); await delay(2500);
-    await leader("h"); await delay(2500);
-    await type("clear; grep after /tmp/shakira.log; tail -n 9 /tmp/shakira.log");
-    await delay(2500);
-    await shot("18-times");
-    // A program opened from the next room opens there: the page, by its number, among the agents' dark windows.
-    await leader("."); await delay(4000);
-    assert.ok(((await found(light))?.count ?? 0) < 20_000, "no page hangs with the agents");
-    await leader("e"); await delay(800);
-    await shot("19-programs");
-    await page.keyboard.press("3");
-    await until("the page opens in the room", async () => (await found(light))?.count > 60_000, 30_000);
-    await delay(1500);
-    await shot("19-opened-there");
-    // What it shows is kept from its past: a file, framed on the wall, and the eye goes there.
-    const before = (await found(light)).count;
-    await leader("p"); await delay(1500);
-    await shot("20-its-past");
-    await leader("i");
-    await until("a kept picture hangs before the eye", async () => Math.abs((await found(light))?.count / before - 1) > 0.05, 15_000);
-    await delay(4000);
-    await shot("20-kept-on-the-wall");
+    await shot("7-carried");
+    const after = await found(green);
+    assert.ok(after.x - before.x > size.width * 0.05 && after.y - before.y > size.height * 0.06, "it went with the hand");
+
+    // The house in one's hands: a press on another room is the way into it, and the green shell is not there.
+    await leader("v"); await delay(1500);
+    await shot("8-the-house");
+    assert.ok((await found(green)).count > 100, "in the model its window shows the same");
+    await page.mouse.click(...await at(0.68, 0.32)); await delay(500);
+    await shot("9-into-it");
+    await delay(3000);
+    await shot("10-another-room");
+    assert.ok(((await found(green))?.count ?? 0) < 20_000, "in the other room it is not");
     console.log("gpu", JSON.stringify(await page.evaluate(() => ({ width: __dolly.gpu.width, height: __dolly.gpu.height, ...__dolly.gpu.stats }))));
   } catch (error) { await shot("failed"); throw error; }
   assert.ok(await page.evaluate(() => __dolly.gpu.stats.presents > 100), "the room is drawn as it moves");

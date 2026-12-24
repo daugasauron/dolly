@@ -5,10 +5,11 @@ found by the ray that drew it."""
 from std.math import atan2, cos, exp, floor, pi, sin, sqrt
 
 from hang import Hung
+from doll import Doll
 from past import Past
 from shards import Broken
 from tilt import Tilt
-from sheet import CUT, GLASS, OBJECT, OUTSIDE, PAPER, PLINTH, SHARDED, WALL, walls_of
+from sheet import CUT, GLASS, OBJECT, OUTSIDE, PAPER, PLINTH, SHARDED, TO_ROOM, TO_SKY, WALL, walls_of
 from space import Turn, Vec, dot, length, unit, vec
 from stage import Eye, Sheet, Stage
 from tina import (
@@ -26,6 +27,8 @@ comptime SCRUB = 6  # Through the house's past, to the left the earlier.
 comptime LEAF = 7  # Through the past of the one window whose past is open.
 comptime TITLE = 8  # On a title and not moved yet.
 comptime RESIZES = 9  # Pulls a window's edge.
+comptime MODEL = 10  # In the model of the house: goes into the room there, or carries its window,
+comptime SPIN = 11  # or turns the model.
 comptime HOLD = 350  # ms a finger rests on a window before it lifts it, where a drag scrolls the house.
 comptime ROOMS = 4
 comptime NONE = -1
@@ -264,6 +267,7 @@ struct Hall(Movable):
     var glass: Bool
     var past: Past
     var tilt: Tilt
+    var doll: Doll
     var broken: List[Broken]
     var ended: List[Sheet]  # Those that have faded: their pixels are to be given back.
     var room: Int  # The one the eye is in, or was in last.
@@ -335,6 +339,7 @@ struct Hall(Movable):
         self.glass = False
         self.past = Past()
         self.tilt = Tilt()
+        self.doll = Doll()
         self.broken = List[Broken]()
         self.ended = List[Sheet]()
         self.room = 0
@@ -910,10 +915,14 @@ struct Hall(Movable):
                 return "move"
             if hand.does == RESIZES:
                 return edge_shape(hand.edge_x, hand.edge_y)
-            if hand.does == ROOM:
+            if hand.does == ROOM or hand.does == SPIN or (hand.does == MODEL and hand.id != 0):
                 return "move"
         if self.gone_out > 0:
             return "pointer" if self.out and stage.room_at(self.eye, x, y) >= 0 else "default"
+        if self.doll.held:
+            var there = stage.modelled(self.eye, x, y)
+            if there.to.kind != TO_SKY:
+                return "pointer" if there.to.kind == TO_ROOM else "ew-resize"
         if self.past.open != 0:
             return "ew-resize"
         if self.fingers:
@@ -1058,6 +1067,7 @@ struct Hall(Movable):
         if i >= 0:
             focus = max(dot(self.sheets[i].at - self.eye.at, turn.of_vec(vec(0, 0, -1))), self.far() * 0.3)
         moves = self.step_out(dt) or moves
+        moves = self.step_doll(dt) or moves
         if self.part_out > 0:
             focus = focus * (1 - self.part_out) + (self.eye.at[2] + Float32(self.height) * 0.4) * self.part_out
         self.eye.focus += (focus - self.eye.focus) * (1 - exp(-dt * 9))
@@ -1084,6 +1094,103 @@ struct Hall(Movable):
                 self.sheets[n].heights.clear()
         self.moving = moves
         return moves
+
+    def step_doll(mut self, dt: Float32) -> Bool:
+        """The model where it stands or is held; and the eye, where it goes into it, until it is in the house itself."""
+        if self.out or self.gone_out > 0:
+            self.doll.held = False
+            self.doll.part = 0
+        var moves = self.doll.step(dt)
+        self.doll.stand(self.width, self.height, self.columns, self.floors, self.floor_there(), self.far(), self.yaw)
+        if self.doll.into < 0:
+            return moves
+        var h = Float32(self.height)
+        self.doll.gone = min(self.doll.gone + dt / 1.5, Float32(1))
+        var eye = self.doll.on_its_way(h)
+        var seat = vec(0, 0, self.far())
+        if not self.doll.inside and seat[2] + eye[0][2] < CUT * h * 1.06:
+            # The room there fills the screen: it is this one from now on.
+            self.doll.inside = True
+            self.doll.held = False
+            self.doll.part = 0
+            self.go(self.doll.into)
+            self.trip = 0
+            self.housed = False
+            self.yaw = self.to_yaw
+            self.pitch = self.to_pitch
+            self.near = self.to_near
+        if self.doll.inside:
+            self.eye.at = seat + eye[0]
+            self.eye.turn = eye[1]
+            self.eye.focus = length(eye[0]) + self.far()
+            self.housed = self.eye.at[2] > CUT * h + 1
+        else:
+            self.eye.at = self.doll.of_house(self.cell(self.doll.into) + seat + eye[0])
+            self.eye.turn = Turn.of(self.doll.pose.turned, 0) * eye[1]
+            self.eye.focus = (length(eye[0]) + self.far()) * self.doll.pose.small
+        if self.doll.gone == 1:
+            self.doll.into = -1
+        return True
+
+    def lights(self) -> List[Tuple[Vec, Float32]]:
+        """Where the eye is in the model; and where the window that a hand carries in the model is in this room."""
+        var lights: List[Tuple[Vec, Float32]] = [(vec(0, 0, 0), Float32(0)), (vec(0, 0, 0), Float32(0))]
+        if self.doll.part < 0.5 or self.doll.into >= 0:
+            return lights^
+        var h = Float32(self.height)
+        lights[0] = (self.doll.of_house(self.cell(self.room) + vec(0, self.floor_there() * 0.8, self.far())), h * 0.007 * self.doll.part)
+        for hand in self.hands:
+            var i = self.find(hand.id)
+            if hand.does == MODEL and i >= 0 and self.hung[i].held and self.windows[i].room == self.room:
+                lights[1] = (self.hung[i].pull, h * 0.03)
+        return lights^
+
+    def dive(mut self, room: Int):
+        """Into a room of the model, which is that room of the house."""
+        self.past.open = 0
+        self.before = 0
+        self.stood = 0
+        self.doll.dive(room, self.cell(room) + vec(0, 0, self.far()), self.eye.at, self.eye.turn, self.to_yaw if room == self.room else self.looks[room])
+        self.moving = True
+
+    def hold_model(mut self, held: Bool):
+        """The model of the house before the eye, or back on the floor."""
+        self.doll.held = held
+        self.doll.turn = 0
+        self.before = 0
+        self.past.open = 0
+        self.moving = True
+
+    def carry_in_model(mut self, stage: Stage, n: Int):
+        """A window carried in the model goes with the hand from room to room; beside the model it comes out into this one, full size."""
+        var i = self.find(self.hands[n].id)
+        var there = stage.modelled(self.eye, self.hands[n].x, self.hands[n].y)
+        if there.to.kind == TO_SKY:
+            self.settle(i, self.room)
+            self.focus(self.hands[n].id, see=False)
+            self.hands[n].does = CARRY
+            self.hands[n].far = self.far() * 0.9
+            self.hung[i].by = vec(0, 0, 0)
+            self.hung[i].held = True
+            self.carry(n)
+            return
+        if there.to.kind != TO_ROOM or abs(there.ray[2]) < 1e-3:
+            return
+        if there.to.room != self.windows[i].room:
+            self.settle(i, there.to.room)
+        var to = there.to.at + there.ray * ((self.hands[n].far - there.to.at[2]) / there.ray[2]) - Turn.of(-self.windows[i].angle, 0).of_vec(self.hung[i].by)
+        to[1] = max(to[1], self.floor_there() + Float32(self.sheets[i].height) * self.sheets[i].scale / 2)
+        self.windows[i].free()
+        self.windows[i].shelved = False
+        self.windows[i].large = False
+        self.windows[i].has_place = True
+        var from_seat = to - vec(0, 0, self.far())
+        var out = max(sqrt(from_seat[0] * from_seat[0] + from_seat[2] * from_seat[2]), Float32(1))
+        self.windows[i].angle = atan2(from_seat[0], -from_seat[2])
+        self.windows[i].rise = from_seat[1] * self.far() / out
+        self.hung[i].held = True
+        self.hung[i].pull = to + Turn.of(-self.windows[i].angle, 0).of_vec(self.hung[i].by)
+        self.hung[i].home_turn = Turn.of(-self.windows[i].angle, 0) * self.windows[i].twist
 
     def metre(self) -> Float32:
         """The room's size: the screen is 1.6 m high where the front window hangs."""
@@ -1216,6 +1323,30 @@ struct Hall(Movable):
                 self.pointed = stage.room_at(self.eye, x, y)
                 self.hands.append(Hand(contact, VISIT, self.windows[under[0]].id if under[0] >= 0 else UInt64(0), x, y, under[1].far, self.now))
                 self.moving = True
+            return
+        if self.doll.into >= 0:
+            return
+        var there = stage.modelled(self.eye, x, y)
+        var model = there.to.kind != TO_SKY and there.to.far < stage.under(self.eye, x, y, self.sheets)[1].far
+        if self.doll.held and not model:
+            self.hold_model(False)  # Beside it: it is put back, and the press is spent.
+            self.hands.append(Hand(contact, NONE, 0, x, y, 0, self.now))
+            return
+        if model and not self.doll.held:
+            self.hold_model(True)
+            self.hands.append(Hand(contact, NONE, 0, x, y, 0, self.now))
+            return
+        if model:
+            var i = stage.in_model(there, self.sheets) if there.to.kind == TO_ROOM else -1
+            var hand = Hand(contact, MODEL if there.to.kind == TO_ROOM else SPIN, UInt64(0), x, y, 0, self.now)
+            if i >= 0 and i < len(self.windows) and self.windows[i].id != 0:
+                hand.id = self.windows[i].id
+                hand.far = self.sheets[i].at[2]
+                var at = there.to.at + there.ray * ((hand.far - there.to.at[2]) / min(there.ray[2], Float32(-1e-3)))
+                hand.hold_x = at[0] - self.sheets[i].at[0]
+                hand.hold_y = at[1] - self.sheets[i].at[1]
+            self.hands.append(hand^)
+            self.moving = True
             return
         if self.past.open != 0:  # Also on the window itself: its program is out of reach until its past is closed.
             self.hands.append(Hand(contact, LEAF, 0, x, y, Float32(self.past.pulled), self.now))
@@ -1406,6 +1537,12 @@ struct Hall(Movable):
                 self.pointed = room
                 self.changed = True
             return
+        if n < 0 and self.doll.held:
+            var there = stage.modelled(self.eye, x, y)
+            var room = there.to.room if there.to.kind == TO_ROOM else self.room
+            self.changed = self.changed or room != self.pointed
+            self.pointed = room
+            return
         if n < 0:
             # What is under the mouse knows it, whether it has the keys or not; but one that wants the pointer for itself only with them.
             var under = stage.under(self.eye, x, y, self.sheets)
@@ -1475,6 +1612,21 @@ struct Hall(Movable):
             self.pointed = room if room >= 0 else self.pointed
         elif does == CARRY and i >= 0:
             self.carry(n)
+            if self.doll.held and self.doll.part == 1 and stage.modelled(self.eye, x, y).to.kind == TO_ROOM:
+                self.hands[n].does = MODEL
+                self.hands[n].far = 0
+                self.hands[n].wide = 0
+                self.hung[i].by = vec(0, 0, 0)
+                self.carry_in_model(stage, n)
+        elif does == MODEL and off > Float32(self.css(6)):
+            if i >= 0:
+                if not self.hung[i].held:
+                    self.hung[i].by = vec(self.hands[n].hold_x, self.hands[n].hold_y, 0)
+                self.carry_in_model(stage, n)
+            else:
+                self.hands[n].does = SPIN
+        elif does == SPIN:
+            self.doll.turn = (self.doll.turn + dx * 0.006).clamp(-1.2, 1.2)
         elif does == TURNS and i >= 0:
             var by = Turn.about(self.eye.turn.of_vec(vec(0, 1, 0)), dx * 0.006) * Turn.about(
                 self.eye.turn.of_vec(vec(1, 0, 0)), dy * 0.006
@@ -1525,10 +1677,22 @@ struct Hall(Movable):
                 self.enter(self.pointed if self.pointed >= 0 else self.room)
             return
         self.before = 0
-        self.to_near = (self.to_near * by).clamp(0.4, 2.6)
         self.did_wheel = True
+        if self.doll.into >= 0:
+            return
+        if self.doll.held:  # Out of the room altogether, or into the room the pointer is on.
+            self.left_at = self.now
+            self.to_near = 1
+            if by > 1:
+                self.leave()
+            else:
+                self.dive(self.pointed)
+            return
+        self.to_near = (self.to_near * by).clamp(0.4, 2.6)
         if self.to_near > 1.45:
-            self.leave()
+            self.to_near = 1
+            self.left_at = self.now
+            self.hold_model(True)
             return
         self.moving = True
 
@@ -1554,6 +1718,15 @@ struct Hall(Movable):
         elif self.hands[n].does == LIFT and i >= 0:
             self.hung[i].held = False
             self.settle(i, self.pointed if self.pointed >= 0 else self.windows[i].room)
+        elif self.hands[n].does == MODEL:
+            if i >= 0 and self.hung[i].held:
+                self.let_go(n)
+            else:
+                var there = stage.modelled(self.eye, x, y)
+                if there.to.kind == TO_ROOM:
+                    if i >= 0:
+                        self.first(i)
+                    self.dive(there.to.room)
         elif self.hands[n].does == LEAF:
             if off < Float32(self.css(7)):
                 # A picture pressed comes before the others; beside them, it is now again.
@@ -1570,6 +1743,24 @@ struct Hall(Movable):
         _ = self.hands.pop(n)
         self.spread = 0
         self.moving = True
+
+    def first(mut self, i: Int):
+        """The window is the front one of its room; the keys stay where they are."""
+        var id = self.windows[i].id
+        if self.windows[i].room == self.room:
+            self.focus(id, see=False)
+            return
+        for n in range(len(self.order)):
+            if self.order[n] == id:
+                _ = self.order.pop(n)
+                break
+        var at = len(self.order)
+        for n in range(len(self.order)):
+            if self.windows[self.find(self.order[n])].room == self.windows[i].room:
+                at = n
+                break
+        self.order.insert(at, id)
+        self.arrange()
 
     def nearest(self, stage: Stage, room: Int, x: Float32, y: Float32) -> Int:
         """The window of the room there that the ray of X, Y passes closest to; -1 none."""
@@ -1599,16 +1790,19 @@ struct Hall(Movable):
                 var room = stage.room_at(self.eye, self.pointer_x, self.pointer_y)
                 self.enter(room if room >= 0 else self.room)
             return
-        if self.past.open != 0 and not room:
+        if self.past.open != 0 and not room and not self.doll.held:
             self.past.pull(1 if record.y < 0 else -1)
             self.moving = True
             return
         var i = stage.under(self.eye, self.pointer_x, self.pointer_y, self.sheets)[0]
-        if i >= 0 and not room and self.part_at(i, self.onto(self.sheets[i], self.pointer_x, self.pointer_y)) == IN_CONTENT and not self.windows[i].framed:
+        if i >= 0 and not room and self.part_at(i, self.onto(self.sheets[i], self.pointer_x, self.pointer_y)) == IN_CONTENT and not self.windows[i].framed and not self.doll.held:
             self.send(self.windows[i].id, record^)
             return
         if self.now - self.left_at < 900:
             return  # The wheel still turns that went in.
+        if self.doll.held:
+            var there = stage.modelled(self.eye, self.pointer_x, self.pointer_y)
+            self.pointed = there.to.room if there.to.kind == TO_ROOM else self.room
         self.dolly(exp(Float32(record.y) / 1000 * (Float32(0.0012) if record.action == 0 else Float32(0.03))))
 
     def home(mut self):
@@ -1741,6 +1935,7 @@ struct Hall(Movable):
         ref w = self.windows[i]
         w.want_w = width.clamp(160, 8192)
         w.want_h = height.clamp(100, 8192)
+        w.fixed = w.fixed or not w.fill
         if w.fixed:
             self.zoom(i)
         elif self.now - w.asked_at > 40 or w.answered:

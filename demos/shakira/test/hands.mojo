@@ -1,8 +1,9 @@
 """What a hand does to a window, natively: click, drag, edge, double click, the marks, the menu, the finder. Checks where windows
-come to be and writes a frame of each step, RGBA, to the file named.  Usage: hands WIDTH HEIGHT FILE SCALE"""
+come to be and writes a frame of each step, RGBA, to the file named
+(built with -D LOGIC: only checks, and compiles in a minute).  Usage: hands WIDTH HEIGHT FILE SCALE"""
 
 from std.ffi import external_call
-from std.sys import argv
+from std.sys import argv, is_defined
 
 from front import Front
 from hall import Hall, Wish
@@ -31,6 +32,7 @@ struct Room(Movable):
     var front: Front
     var out: FileHandle
     var frames: Int
+    var pictures: List[Sheet]  # What each window shows as long as it has its first size.
 
     def __init__(out self, width: Int, height: Int, scale: Int, path: String) raises:
         self.hall = Hall(width, height)
@@ -38,8 +40,10 @@ struct Room(Movable):
         self.front = Front()
         self.out = open(path, "w")
         self.frames = 0
+        self.pictures = List[Sheet]()
         self.hall.resized(width, height, UInt32(scale))
 
+    @inline(.never)
     def settle(mut self, steps: Int = 300) raises:
         for _ in range(steps):
             self.hall.now += 16
@@ -47,13 +51,17 @@ struct Room(Movable):
             self.answer()
         self.set()
 
+    @inline(.never)
     def set(mut self) raises:
         self.stage.floor = self.hall.floor()
         self.stage.here = self.hall.room
         self.stage.columns = self.hall.columns
         self.stage.floors = self.hall.floors
         self.stage.housed = self.hall.housed
-        self.stage.pointed = self.hall.pointed if self.hall.out else self.hall.room
+        self.stage.pointed = self.hall.pointed if self.hall.out or self.hall.doll.held else self.hall.room
+        self.stage.model = self.hall.doll.pose.copy()
+        self.stage.nested = self.hall.doll.rest.copy()
+        self.stage.lights = self.hall.lights()
         self.stage.day = self.hall.day
         self.stage.set(self.hall.shown(), self.hall.eye, 0, 0.1)
 
@@ -66,6 +74,7 @@ struct Room(Movable):
         self.hall.open(Change(NEW, id, sheet.width, sheet.height, 0, 0, id != 2, "text", 0, name))
         self.hall.sheets[Int(id) - 1].strip = self.hall.strip()
         self.hall.sheets[Int(id) - 1].stale = True
+        self.pictures.append(sheet.copy())
 
     @inline(.never)
     def answer(mut self) raises:
@@ -78,23 +87,36 @@ struct Room(Movable):
                 continue
             self.hall.state(i, Change(NEW, one.id, Int(one.record.x), Int(one.record.y), 0, 0, True, "text", 0, self.hall.windows[i].title))
 
+    @inline(.never)
     def shoot(mut self, begun: Bool = False) raises:
         for i in range(len(self.hall.windows)):
             if self.hall.sheets[i].stale:
                 self.stage.room_for(self.hall.sheets[i])
+                if self.pictures[i].width == self.hall.sheets[i].width and self.pictures[i].height == self.hall.sheets[i].height:
+                    self.stage.device.copy(self.stage.pixels, self.hall.sheets[i].place, self.stage.pixels, self.pictures[i].place, self.pictures[i].width * self.pictures[i].height)
+                    self.stage.halves(self.hall.sheets[i])
                 self.hall.windows[i].relabel = True
             if self.hall.windows[i].relabel:
                 label(self.stage, self.hall, i)
                 self.hall.windows[i].relabel = False
         _ = self.front.update(self.stage, self.hall, begun)
         self.set()
+        self.frames += 1
+        comptime if is_defined["LOGIC"]():
+            return
         self.stage.draw()
         self.stage.device.synchronize()
         var row = List[UInt32](length=self.hall.width * self.hall.height, fill=0)
         self.stage.device.read(self.stage.screen, 0, row.unsafe_ptr(), len(row))
         self.out.write_bytes(Span(unsafe_ptr=row.unsafe_ptr().unsafe_bitcast[UInt8](), length=len(row) * 4))
-        self.frames += 1
 
+    @inline(.never)
+    def film(mut self, pictures: Int) raises:
+        for _ in range(pictures):
+            self.settle(15)
+            self.shoot()
+
+    @inline(.never)
     def point(self, id: UInt64, u: Float32, v: Float32) -> Point:
         """Where the window's point is on the screen: U, V from its middle in halves of its picture, y up; past 1 in V its strip."""
         var i = self.hall.find(id)
@@ -105,24 +127,29 @@ struct Room(Movable):
         var part = self.stage.focal() / -to[2]
         return (Float32(self.hall.width) / 2 + to[0] * part, Float32(self.hall.height) / 2 - to[1] * part)
 
+    @inline(.never)
     def press(mut self, at: Point, button: UInt32 = 0) raises:
         var record = Record.of(POINTER, PRESS)
         record.flags = 1 | button << 8
         self.set()
         self.hall.down(self.stage, 0, at[0], at[1], record^, False)
 
+    @inline(.never)
     def move(mut self, at: Point) raises:
         self.set()
         self.hall.drag(self.stage, 0, at[0], at[1], Record.of(POINTER, 2))
 
+    @inline(.never)
     def release(mut self, at: Point) raises:
         self.set()
         self.hall.up(self.stage, 0, at[0], at[1], Record.of(POINTER, RELEASE))
 
+    @inline(.never)
     def click(mut self, at: Point) raises:
         self.press(at)
         self.release(at)
 
+    @inline(.never)
     def pull(mut self, from_: Point, to: Point) raises:
         self.press(from_)
         for n in range(1, 11):
@@ -130,19 +157,21 @@ struct Room(Movable):
             self.move(there(from_[0] + (to[0] - from_[0]) * part, from_[1] + (to[1] - from_[1]) * part))
             self.settle(2)
 
+    @inline(.never)
     def near(self, a: Point, b: Point, most: Float32, what: String) raises:
         expect(abs(a[0] - b[0]) <= most and abs(a[1] - b[1]) <= most, String(what, ": ", a[0], ",", a[1], " not ", b[0], ",", b[1]))
 
 
 @inline(.never)
 def clicked(mut room: Room) raises:
-    # A click on a window at the side: it has the keys, and nothing has moved.
-    var other = room.hall.order[1]
-    var was = room.point(other, 0, 0)
-    room.click(room.point(other, 0.2, 0.2))
+    # A click on what is seen of a window at the side: it has the keys, and most of it is seen.
+    var other = room.hall.mine()[1]
+    var side: Float32 = -0.8 if room.point(other, 0, 0)[0] > Float32(room.hall.width) / 2 else 0.8
+    room.click(room.point(other, side, 0.2))
     room.settle()
     expect(room.hall.focused() == other, "clicked, it has the keys")
-    room.near(room.point(other, 0, 0), was, 3, "clicked, it stays")
+    var middle = room.point(other, 0, 0)[0]
+    expect(middle > 0 and middle < Float32(room.hall.width), "clicked, most of it is seen")
     room.shoot()
 
 
@@ -163,6 +192,9 @@ def carried(mut room: Room) raises:
 
 @inline(.never)
 def pulled_at(mut room: Room) raises:
+    room.hall.focus(3)
+    room.hall.tidy(0)
+    room.settle()
     var other = room.hall.focused()
     # Its lower right edge pulled: the corner goes with the hand, the opposite one stays.
     var i = room.hall.find(other)
@@ -170,9 +202,11 @@ def pulled_at(mut room: Room) raises:
     var kept = room.point(other, -1, 1)
     print("shape at the corner:", room.hall.pointer_shape(room.stage, corner[0], corner[1]))
     expect(room.hall.pointer_shape(room.stage, corner[0], corner[1]) == "nwse-resize", "the corner's cursor")
+    print("corner", corner[0], corner[1], "size", room.hall.sheets[i].width, room.hall.sheets[i].height, room.hall.windows[i].size, "fixed", room.hall.windows[i].fixed, "large", room.hall.windows[i].large)
     var pulled = there(corner[0] - 130, corner[1] - 70)
     room.pull(corner, pulled)
     room.settle(80)
+    print("now", room.hall.sheets[i].width, room.hall.sheets[i].height, room.hall.windows[i].size, room.hall.windows[i].sent_w, room.hall.windows[i].fixed)
     room.near(room.point(other, 1, -1), pulled, 14, "the corner goes with the hand")
     room.near(room.point(other, -1, 1), kept, 14, "the opposite one stays")
     room.release(pulled)
@@ -236,6 +270,52 @@ def boards(mut room: Room) raises:
     print("frames", room.frames)
 
 
+@inline(.never)
+def in_model(room: Room, id: UInt64) -> Point:
+    """Where the middle of a window's picture in the model is on the screen."""
+    var i = room.hall.find(id)
+    var at = room.hall.doll.of_house(room.hall.cell(room.hall.windows[i].room) + room.hall.sheets[i].at)
+    var to = room.hall.eye.turn.back().of_vec(at - room.hall.eye.at)
+    var part = room.stage.focal() / -to[2]
+    return (Float32(room.hall.width) / 2 + to[0] * part, Float32(room.hall.height) / 2 - to[1] * part)
+
+
+@inline(.never)
+def modelled(mut room: Room) raises:
+    # The house before the eye; a window carried in it into the room over this one, then out of it into this one; then into a room of it.
+    room.hall.tidy(0)
+    room.settle()
+    act("house", room.hall, room.front)
+    room.settle(12)
+    room.shoot()
+    room.settle()
+    room.shoot()
+    var id = room.hall.mine()[1]
+    var from_ = in_model(room, id)
+    var up = there(from_[0], from_[1] - Float32(room.hall.height) * 0.33)
+    room.pull(from_, up)
+    room.settle(60)
+    room.shoot()
+    room.release(up)
+    room.settle()
+    print("in the model carried to room", room.hall.windows[room.hall.find(id)].room + 1)
+    expect(room.hall.windows[room.hall.find(id)].room == 2, "carried in the model into the room above")
+    from_ = in_model(room, id)
+    var beside = there(Float32(room.hall.width) * 0.04, Float32(room.hall.height) * 0.5)
+    room.pull(from_, beside)
+    room.settle(60)
+    room.shoot()
+    room.release(beside)
+    room.settle()
+    expect(room.hall.windows[room.hall.find(id)].room == 0, "taken out of the model it is in this room")
+    from_ = in_model(room, 4)
+    room.click(from_)
+    room.film(6)
+    room.settle()
+    room.shoot()
+    expect(room.hall.room == 1, "in the room pressed in the model")
+
+
 def main() raises:
     var width = Int(argv()[1])
     var height = Int(argv()[2])
@@ -274,3 +354,4 @@ def main() raises:
     doubled(room)
     looked(room)
     boards(room)
+    modelled(room)
