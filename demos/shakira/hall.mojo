@@ -621,6 +621,9 @@ struct Hall(Movable):
                 self.grow(i, wide, high)
         if fills:
             var size = self.asked()
+            self.windows[i].sent_w = size[0]
+            self.windows[i].sent_h = size[1]
+            self.windows[i].answered = change.width == size[0] and change.height == size[1]
             self.send(change.id, Record.of_resize(size[0], size[1], self.letters()))
         if not self.windows[i].opened and (change.width > 1 or change.height > 1 or change.title or change.fill):
             self.windows[i].opened = True
@@ -634,7 +637,9 @@ struct Hall(Movable):
             var id = change.id
             self.send(id, Record.of(SHOWN, 1))
             if self.windows[i].room == self.room:
-                self.focus(id, see=not self.out)
+                self.focus(id, see=False)
+                if not self.out and self.due[there] == 0 and not all:
+                    self.look_at(i, straight=True)
             else:
                 self.settle(i, self.windows[i].room)
             self.arrange()
@@ -1744,6 +1749,7 @@ struct Hall(Movable):
         for n in range(len(ids)):
             if not self.windows[ids[n]].has_place:
                 self.give_place(ids[n])
+            self.fit_strip(ids[n])
         for n in range(len(ids)):
             var i = ids[n]
             ref s = self.sheets[i]
@@ -1753,12 +1759,14 @@ struct Hall(Movable):
             var near: Float32 = 0.97
             if w.rise - tall < 0:
                 near = min(near, (self.floor_there() + h * 0.004) / (w.rise - tall))
-            for m in range(n):  # Before those it covers.
+            var half = atan2(Float32(s.width) * w.size / 2, far)
+            for m in range(n):  # Before those it covers, also where its edge is farther than its middle and theirs is nearer.
                 ref other = self.windows[ids[m]]
                 var apart = abs(wrapped(w.angle - other.angle))
-                var wide = (Float32(s.width) * w.size + Float32(self.sheets[ids[m]].width) * other.size) / 2 / far
-                if apart < wide:
-                    near = min(near, other.near - 0.02)
+                var other_half = atan2(Float32(self.sheets[ids[m]].width) * other.size / 2, far)
+                var reach = min(half, apart + other_half)
+                if apart < half + other_half:
+                    near = min(near, other.near * min(cos(reach) / cos(apart - reach), Float32(1)) - 0.02)
             near = max(near, Float32(0.3))
             w.near = near
             w.to_scale = w.size * near
@@ -1775,6 +1783,24 @@ struct Hall(Movable):
                 if self.windows[i].id != self.past.open:
                     self.hung[i].home += vec(0, 0, far * 1.6)
 
+    def fit_strip(mut self, i: Int):
+        """The title as high on the screen as every other, however much smaller the picture under it is shown."""
+        var strip = Int(Float32(self.strip()) / self.windows[i].size)
+        if abs(strip - self.sheets[i].strip) * 12 < strip:
+            return
+        self.sheets[i].strip = strip
+        self.sheets[i].stale = True
+        self.windows[i].relabel = True
+        self.windows[i].top = 0
+        self.windows[i].bottom = self.sheets[i].height
+
+    def size_of(self, i: Int) -> Tuple[Int, Int]:
+        """The window's size, the one it has been asked to take where it has not answered yet."""
+        ref w = self.windows[i]
+        if w.sent_w > 0 and not w.answered and not w.fixed:
+            return (w.sent_w, w.sent_h)
+        return (self.sheets[i].width, self.sheets[i].height)
+
     def levels(self, i: Int) -> List[Float32]:
         """How high a window may be hung by the room itself: in the middle, or on an upright screen one over the other."""
         var h = Float32(self.height)
@@ -1790,7 +1816,7 @@ struct Hall(Movable):
         """The first free place, from where the eye looks to both sides: a room is round, and there is more of it behind."""
         self.windows[i].size = self.windows[i].scale
         if self.tall():
-            var part = (Float32(self.height - self.bar()) * 0.484) / Float32(self.sheets[i].height + self.sheets[i].strip)
+            var part = (Float32(self.height - self.bar()) * 0.484) / Float32(self.size_of(i)[1] + self.strip())
             self.windows[i].size = min(self.windows[i].size, part)
         var room = self.windows[i].room
         var middle = -(self.to_yaw if room == self.room and not self.out else self.looks[room])
@@ -1809,14 +1835,14 @@ struct Hall(Movable):
         self.windows[i].has_place = True
 
     def is_free(self, i: Int, angle: Float32, rise: Float32) -> Bool:
-        ref s = self.sheets[i]
+        var own = self.size_of(i)
         for n in range(len(self.windows)):
             ref w = self.windows[n]
             if n == i or w.room != self.windows[i].room or not w.has_place or w.walled or w.shelved or w.placed or not w.opened:
                 continue
-            ref o = self.sheets[n]
-            var wide = (Float32(s.width) * self.windows[i].size + Float32(o.width) * w.size) / 2 / self.far() + 0.025
-            var high = (Float32(s.height + s.strip) * self.windows[i].size + Float32(o.height + o.strip) * w.size) / 2
+            var other = self.size_of(n)
+            var wide = (Float32(own[0]) * self.windows[i].size + Float32(other[0]) * w.size) / 2 / self.far() + 0.025
+            var high = (Float32(own[1]) * self.windows[i].size + Float32(other[1]) * w.size) / 2 + Float32(self.strip())
             if abs(wrapped(angle - w.angle)) < wide and abs(rise - w.rise) < high:
                 return False
         return True
@@ -1847,7 +1873,7 @@ struct Hall(Movable):
                 w.size = w.scale
                 w.rise = self.levels(ids[n])[0]
                 w.has_place = True
-                var own = Float32(self.sheets[ids[n]].width) * w.size / 2 / far
+                var own = Float32(self.size_of(ids[n])[0]) * w.size / 2 / far
                 if n == 0:
                     half = own
                     w.angle = 0

@@ -286,10 +286,9 @@ def act(word: String, mut hall: Hall, mut front: Front):
             hall.enter(hall.room)
         if what == "window":
             var id = UInt64(number(rest))
-            if id == hall.focused() and hall.windows[hall.find(id)].shelved == False:
+            hall.focus(id, see=False)
+            if hall.find(id) >= 0:
                 hall.look_at(hall.find(id), straight=True)
-            else:
-                hall.focus(id)
         elif what == "run" or what == "terminal" or what == "files" or what == "web" or what == "picture":
             var command = rest if what == "run" else front.finder.own(what)
             if not command:

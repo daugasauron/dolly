@@ -57,6 +57,15 @@ struct Room(Movable):
         self.stage.day = self.hall.day
         self.stage.set(self.hall.shown(), self.hall.eye, 0, 0.1)
 
+    @inline(.never)
+    def open(mut self, there: Int, id: UInt64, sheet: Sheet, name: String) raises:
+        """A program's window in the room THERE, with the picture of the SHEET; the second takes no size but its own."""
+        self.hall.opens = there
+        self.hall.open(Change(NEW, id, sheet.width, sheet.height, 0, 0, id != 2, "text", 0, name))
+        self.hall.sheets[Int(id) - 1].strip = self.hall.strip()
+        self.hall.sheets[Int(id) - 1].stale = True
+
+    @inline(.never)
     def answer(mut self) raises:
         """The programs do what they are told: a RESIZE is a new size."""
         var sent = self.hall.outbox.copy()
@@ -139,10 +148,7 @@ def main() raises:
     var names: List[String] = ["terminal", "Ladybird", "ClassiCube", "sailing.mp4", "a table"]
     room.hall.begin()
     for i in range(len(sheets)):
-        room.hall.opens = rooms[i]
-        room.hall.open(Change(NEW, UInt64(i + 1), sheets[i].width, sheets[i].height, 0, 0, i != 1, "text", 0, names[i]))
-        room.hall.sheets[i].strip = room.hall.strip()
-        room.stage.room_for(room.hall.sheets[i])
+        room.open(rooms[i], UInt64(i + 1), sheets[i], names[i])
     room.hall.opens = -1
     signs(room.stage, room.hall)
     room.settle()
