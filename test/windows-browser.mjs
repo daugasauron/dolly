@@ -21,7 +21,7 @@ async function handle(request, response, path, headers) {
 }
 const windowOf = (page, index) => {
   const section = page.locator(".dolly-window").nth(index);
-  return { section, bar: section.locator("header"), title: section.locator("h2"), press: name => section.getByRole("button", { name, exact: true }).click() };
+  return { section, bar: section.locator("header"), title: section.locator(".title"), press: name => section.getByRole("button", { name, exact: true }).click() };
 };
 async function ready(page, index) {
   const frame = await (await page.locator(".dolly-window iframe").nth(index).elementHandle()).contentFrame();

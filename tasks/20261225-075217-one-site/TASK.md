@@ -46,6 +46,8 @@ Bytes on the wire of a first visit, from the newest build on this disk, 25 Decem
 | bell | 204.4 | 467 | |
 | six worlds, hedger | not found under that name | | |
 
+The eight together are 428 MB, 378 of them beside what default, landing, desktop, wine, workspace and home-planner bring already.
+
 For comparison: default 2.8, landing 4.4, wine 16.3, workspace 56.8, home-planner 69.6, desktop 126.8.
 
 ## Open

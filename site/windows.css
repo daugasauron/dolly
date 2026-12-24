@@ -1,11 +1,11 @@
 /* The windows of the front page (windows.mjs): flat, in the terminal's colours. */
 .dolly-window { --bar: 34px; position: fixed; z-index: 100; display: grid; grid-template: var(--bar) auto minmax(0, 1fr) / minmax(0, 1fr);
-  color: #e8e3d7; background: #262626; border: 1px solid #77736c; font: 600 15px/1.4 Iosevka, monospace; }
+  color: #e8e3d7; background: #262626; border: 1px solid #77736c; font: 600 15px/1.4 "Dolly IosevkaTerm SemiBold", Iosevka, monospace; }
 .dolly-window.front { border-color: #f2d45c; }
 .dolly-window header { display: flex; min-width: 0; background: #1c1c1c; touch-action: none; user-select: none; -webkit-user-select: none; cursor: move; }
-.dolly-window h2 { flex: 1; min-width: 0; margin: 0; padding: 0 .8rem; overflow: hidden; color: #b7b1a6;
-  font: inherit; line-height: var(--bar); text-overflow: ellipsis; white-space: nowrap; }
-.dolly-window.front h2 { color: #f2d45c; }
+.dolly-window .title { flex: 1; min-width: 0; margin: 0; padding: 0 .8rem; overflow: hidden; color: #b7b1a6;
+  line-height: var(--bar); text-overflow: ellipsis; white-space: nowrap; }
+.dolly-window.front .title { color: #f2d45c; }
 .dolly-window :is(header a, button) { display: grid; place-items: center; min-width: 40px; padding: 0 .6rem; border: 0;
   color: inherit; background: none; font: inherit; text-decoration: none; cursor: pointer; }
 .dolly-window :is(header a, button):is(:hover, :focus-visible) { color: #262626; background: #f2d45c; outline: 0; }

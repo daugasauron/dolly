@@ -139,7 +139,7 @@ export function openWindow({ href, title }, opener) {
   const url = new URL(href, document.baseURI);
   if (url.origin !== location.origin) throw new Error("a window holds a page of this site");
   const view = { opener };
-  const heading = element("h2", { textContent: title });
+  const heading = element("span", { className: "title", textContent: title });
   const large = button("□", "Large", () => {
     const now = view.section.classList.toggle("large");
     large.textContent = now ? "❐" : "□";
