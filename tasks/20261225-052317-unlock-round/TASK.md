@@ -46,6 +46,7 @@ This answered the proposal of the same morning, so it also decides:
 
 - On branch `round/fewer`, merged into the round. Out: Slopyard, Airtime, Voxel Flyover (with its Blender image), Lantern Drift, ClassiCube's agent world, RTS Arena, their shared agent code.
 - Stay: external programs and libraries (Godot and its own sample games, Blender, Seven Kingdoms, ClassiCube, Xonotic, 0 A.D., Box3D, raylib, Lua) and the toolchain.
+  The owner, 05:32: "The X11 desktop and cher etc stays of course, I also want to keep wine."
 - All of it is in the public repository's history (checked: the last commit of each is in origin/main).
 
 ## Done when
