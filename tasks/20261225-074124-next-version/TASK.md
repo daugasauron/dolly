@@ -44,6 +44,9 @@ No release, tag, npm publish, deploy or push without the owner's word. The base 
 
 ## Waiting for the owner
 
+- 25 Dec 08:04: steps 1 and 3 of `tasks/20261225-080100-short-cycles` (a new kernel, and a new library below it, no longer make an image stale). Step 2 (a passed test
+  isn't run again while everything it read is the same) changes no rule of the owner's and is begun.
+
 - 25 Dec 07:56: may a kernel change with the same contracts leave the images standing? The rule of 22 December (commit ae05d6f53, the owner: "When the kernel changes all
   images should rebuild, there's no way around that.") against the measurement of the same day: 26 hours for 370 images, 306 byte for byte as before; of the other 64 one
   is the kernel, 39 stand on libdolly-touch, which changed in that run, 24 aren't explained. Only `system-build` and `kernel` would be built, 6 minutes. Lost: an
