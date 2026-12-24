@@ -15,6 +15,8 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 
 **Measured** (24 December, RTX card, one still view, 36.8 million triangles, 2,536 draws by Godot's count, 3,153 DRAW_INDEXED recorded; the PC under load 35 to 50; picture drawn into a 1440p SubViewport in a 480x360 window, both sides)
 
+**All of Dolly's numbers here come from Chrome on a virtual screen (Xvfb), which has a ceiling of its own.** Agent 10 measured a bare page that only clears a WebGPU canvas: 15.6 pictures a second at 2560x1440, 55.4 at 1280x720, 60.4 without a canvas, with Chrome's GPU process filling one processor (one run each, `scratch-10/sweep/bare.mjs`). The pages here were 480x360 with the 1440p picture drawn inside, so those ceilings are not theirs; the one at 480x360 has not been measured. Part of the difference to native below, the wait for the oldest of three pictures above all, may be the virtual screen and not Dolly (guess). To be settled: the Abbey at 1280x720 with the bare page beside it.
+
 | | native | Dolly, Chrome |
 | --- | --- | --- |
 | card's time asked for | 40 to 45 fps | 11 to 15 fps (67 to 91 ms) |
