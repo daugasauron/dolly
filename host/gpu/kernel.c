@@ -6,6 +6,8 @@
 #include <errno.h>
 #include <string.h>
 
+// Every process may hold the card, so none is refused for the others' number.
+_Static_assert(DOLLY_GPU_SLOTS >= DOLLY_KERNEL_PROCESS_LIMIT, "a slot for each process");
 static _Alignas(64) unsigned char replies[DOLLY_GPU_SLOTS * (DOLLY_DEVICE_REPLY_HEADER_BYTES + DOLLY_GPU_REPLY_BYTES)];
 static dolly_device_lease leases[DOLLY_GPU_SLOTS];
 
@@ -27,7 +29,7 @@ static int admit(int pid, const unsigned char *packet, uintptr_t size) {
   for (unsigned i = 0; i < surfaces; ++i)
     if (surface_pids[i] == pid) return 0;
   const int shown = surfaces ? surface_pids[surfaces - 1] : 0;
-  if (surfaces == DOLLY_GPU_SLOTS || (shown && !dolly_process_descends_from(pid, shown))) return -EBUSY;
+  if (shown && !dolly_process_descends_from(pid, shown)) return -EBUSY;
   surface_pids[surfaces++] = pid;
   return 0;
 }
