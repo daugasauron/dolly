@@ -37,6 +37,12 @@ Not a fault of cher's: a program with no icon of its own has none in the list; a
 shows them only for programs in cher's list (`needs/03-packages-dont-say-their-weight.md`).
 
 ## Decisions
+- **Few keys at each step.** The owner, 17 December: "All shortcuts should be from the leader, then drill down", little in
+  the panel at each step. So the first step holds what is used all the time (find, terminal, files, close, whole screen,
+  next window, the window left, below, above, right) and two groups: size and place, workspaces.
+- **What the image starts** changes what the owner said then ("workspace 1 is terminal, workspace 2 is a demo of some imgui
+  app"): the example and Ladybird no longer start by themselves. They made the start wait and filled two workspaces that
+  somebody new did not ask for. If he wants them back it is two lines in `Dollyfile-cher-session`.
 - **One finder, not two.** enya takes over amy's window for cher, in Mojo on whitney; `amy-gui` (Zig, ImGui)
   stays the X desktop's. enya installs nothing itself: `/usr/share/enya/start` runs amy, writes what it says to
   `/tmp/enya/NAME`, and opens the program at the end, so an install outlives the window, and the bar shows it.

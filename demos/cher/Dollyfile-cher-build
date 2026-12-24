@@ -63,7 +63,7 @@ FILE /usr/share/man/cat1/cher.1
     to the focused window and the pointer to the window under it. Its keys and settings (places,
     popups, the desktop, windows tiled, full or framed, the back key, the keys panel's side and text size,
     the bar's place) are in ~/.config/cher/keys (/home/dolly's at first), whose comments say how; its
-    leader's R reads them again, and after its leader a panel shows the keys that may follow. On a
+    leader's w, then R, reads them again, and after its leader a panel shows the keys that may follow. On a
     phone the fingers reach the same keys: a swipe up from the bottom edge (or the page's keys button)
     shows the panel as tiles, a tap types a tile's key, a swipe to the right goes back; elsewhere a
     sideways swipe moves between the workspaces. Every command is a key's: a program sends one by
