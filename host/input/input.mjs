@@ -56,6 +56,7 @@ export class InputTransport {
     this.movementX = 0;
     this.movementY = 0;
     this.position = null;
+    this.waiting = [];
     this.address = address;
     this.word = address / 4;
     this.eventCapacity = eventCapacity;
@@ -107,8 +108,8 @@ export class InputTransport {
     return true;
   }
 
-  // The ring is the only queue of input, so a record it has no room for is
-  // lost. It is counted and reported, and one mark in the ring's last slot
+  // The ring is the only queue of input but for typed text (pushTyped), so a
+  // record it has no room for is lost. It is counted and reported, and one mark in the ring's last slot
   // tells the reader where; the next mark follows only after later records.
   refuse() {
     this.dropped(++this.droppedRecords);
@@ -117,8 +118,30 @@ export class InputTransport {
   }
 
   pushRecord(record) {
+    if (this.waiting.length) return this.wait([record]);
     this.flushMotion(1);
     return this.writeRecord(record) || this.refuse();
+  }
+
+  // The keys of text put in at once, by a phone's dictation or an input method: more than the ring
+  // holds waits here, and what comes after it behind it, and goes on as the program reads
+  // (sendWaiting). As many records as a paste has bytes at most.
+  pushTyped(records) {
+    this.flushMotion(records.length);
+    return this.wait(records);
+  }
+
+  wait(records) {
+    if (this.waiting.length + records.length > this.pasteCapacity) return this.refuse();
+    this.waiting = this.waiting.concat(records);
+    this.sendWaiting();
+    return true;
+  }
+
+  sendWaiting() {
+    let sent = 0;
+    while (sent < this.waiting.length && this.writeRecord(this.waiting[sent])) sent++;
+    if (sent) this.waiting = this.waiting.slice(sent);
   }
 
   // Pointer motion is a sample, not an event: relative deltas add up and the
@@ -159,9 +182,11 @@ export class InputTransport {
       chunks.push(textDecoder.decode(bytes.subarray(offset, end)));
       offset = end;
     }
-    this.flushMotion(chunks.length);
-    if (chunks.length > this.freeRecords()) return this.refuse();
-    for (const chunk of chunks) this.writeRecord({ type: A.DOLLY_INPUT_EVENT_TEXT, text: chunk });
+    const records = chunks.map(text => ({ type: A.DOLLY_INPUT_EVENT_TEXT, text }));
+    if (this.waiting.length) return this.wait(records);
+    this.flushMotion(records.length);
+    if (records.length > this.freeRecords()) return this.refuse();
+    for (const record of records) this.writeRecord(record);
     return true;
   }
 
@@ -173,7 +198,7 @@ export class InputTransport {
     if (this.leased()) return this.pushText(text);
     const published = Atomics.load(this.words, this.word + A.DOLLY_INPUT_WORD_PASTE_SEQUENCE) >>> 0;
     const consumed = Atomics.load(this.words, this.word + A.DOLLY_INPUT_WORD_PASTE_CONSUMED_SEQUENCE) >>> 0;
-    if (published !== consumed) return false;
+    if (published !== consumed || this.waiting.length) return false;
 
     // The record must follow its bytes; the caller reports a paste that is not delivered.
     this.flushMotion(1);
@@ -231,7 +256,7 @@ export class InputTransport {
   }
 
   inputIdle() {
-    return Atomics.load(this.words, this.word + A.DOLLY_INPUT_WORD_EVENT_READ) ===
+    return !this.waiting.length && Atomics.load(this.words, this.word + A.DOLLY_INPUT_WORD_EVENT_READ) ===
       Atomics.load(this.words, this.word + A.DOLLY_INPUT_WORD_EVENT_WRITE);
   }
 
@@ -762,20 +787,23 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
     if (!event.isComposing || !leased()) typeChanges();
   });
   keyboard.addEventListener("compositionend", typeChanges);
-  // The terminal reads text; a program holding the lease, and the bar's Ctrl, read keys: each
-  // character's key on a US keyboard, as the X server reads them, or text where it has none. A
+  // The terminal reads text; a program holding the lease, and the bar's Ctrl for one character, read
+  // keys: each character's key on a US keyboard, as the X server reads them, or text where it has none. A
   // line break (Enter in Firefox's textarea) is the Enter key, after which the textarea starts over.
   function typeText(text) {
-    const [line, ...after] = text.split("\n");
-    if (!leased() && !ctrlDown()) {
-      if (line) post({ type: "input-text", text: line });
-    } else {
-      for (const character of line) {
-        const [code, shiftKey] = usKeys.get(character) ?? [];
-        if (code) tapKey(character === "\t" ? "Tab" : character, code, { shiftKey });
-        else post({ type: "input-text", text: character });
-      }
+    let [line, ...after] = text.split("\n");
+    if (ctrlDown() && line) {
+      const [character] = line, [code, shiftKey] = usKeys.get(character) ?? [];
+      if (code) tapKey(character, code, { shiftKey });
+      line = line.slice(code ? character.length : 0);
     }
+    if (line && leased()) {
+      post({ type: "input-typed", records: [...line].flatMap(character => {
+        const [code, shiftKey] = usKeys.get(character) ?? [];
+        return code ? tap(character === "\t" ? "Tab" : character, code, { shiftKey }).map(event => ({ type: A.DOLLY_INPUT_EVENT_KEY, ...keyRecord(event) }))
+          : [{ type: A.DOLLY_INPUT_EVENT_TEXT, text: character }];
+      }) });
+    } else if (line) post({ type: "input-text", text: line });
     if (!after.length) return;
     tapKey("Enter", "Enter");
     forget();
@@ -783,14 +811,13 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
   }
   // A key pressed and let go, with Shift held around it where asked and Ctrl while the bar's
   // Ctrl is down, which it then lets go: the X server reads which keys are held.
-  function tapKey(key, code, { shiftKey = false } = {}) {
+  const tapKey = (key, code, options) => tap(key, code, options).forEach(sendKey);
+  function tap(key, code, { shiftKey = false } = {}) {
     const ctrlKey = ctrlDown(), held = [...ctrlKey ? [["Control", "ControlLeft"]] : [], ...shiftKey ? [["Shift", "ShiftLeft"]] : []];
     setCtrl(false);
     const keyEvent = (type, [key, code]) => ({ type, key, code, ctrlKey, shiftKey });
-    for (const pair of held) sendKey(keyEvent("keydown", pair));
-    sendKey(keyEvent("keydown", [key, code]));
-    sendKey(keyEvent("keyup", [key, code]));
-    for (const pair of held.reverse()) sendKey(keyEvent("keyup", pair));
+    return [...held, [key, code]].map(pair => keyEvent("keydown", pair))
+      .concat([[key, code], ...held.reverse()].map(pair => keyEvent("keyup", pair)));
   }
   // A module that keeps a clipboard (clipboard@0) takes each paste first and
   // says whether a program reads it from there: the program holding the lease
@@ -982,6 +1009,7 @@ export function worker({ get, send }) {
       "input-interrupt-key": record(({ key, code, modifiers, action, flags, interrupt }) =>
         get("runtime").terminal.interruptForeground(interrupt) || transport.pushSyntheticKey(key, code, modifiers, action, flags)),
       "input-text": record(({ text }) => transport.pushText(text)),
+      "input-typed": record(({ records }) => transport.pushTyped(records)),
       "input-paste": record(({ text }) => transport.pushPaste(text)),
       "input-pointer": record(({ x, y, action, event }) => transport.pushPointer(x, y, action, event)),
       "input-scroll": record(({ delta, unit }) => transport.pushScroll(delta, unit)),
@@ -1009,6 +1037,7 @@ export function worker({ get, send }) {
     // the last record the page sent.
     service() {
       if (!transport) return;
+      transport.sendWaiting();
       transport.flushMotion(transport.eventCapacity / 2);
       if (handled !== reported && transport.inputIdle() && !transport.motionPending()) {
         reported = handled;
@@ -1026,8 +1055,12 @@ export function worker({ get, send }) {
       // The kernel notifies the flags word when the lease or its pointer
       // request changes; the page decides with what it was last told.
       const index = started.word + A.DOLLY_INPUT_WORD_FLAGS;
+      let wasLeased = started.leased();
       const follow = () => {
         if (transport !== started) return;
+        // Typed text still waiting was the former reader's, as the ring's unread records were.
+        if (started.leased() !== wasLeased) started.waiting = [];
+        wasLeased = started.leased();
         const seen = Atomics.load(started.words, index);
         send({ type: "input-flags", flags: seen });
         void Promise.resolve(Atomics.waitAsync(started.words, index, seen).value).then(follow);

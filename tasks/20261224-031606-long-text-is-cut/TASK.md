@@ -9,6 +9,11 @@
 Found by the demo swarm of 24 December 2026; explored, not mended (the owner: "This work should not implement/fix those tasks"). Branches named below
 hold evidence or a first try and are not merged. Lines of code are those of commit edf841846, on the branch `round/0.1.12` and not on main.
 
+**Mended on `round/speed`, 25 December, 06:08** (way 1): the page's Worker keeps typed text that found no room in the ring, and what comes after it
+behind it, and sends it on as the program reads; at most as many records as a paste has bytes, gone when the lease changes. 5,000 characters put in
+at once and Enter reach a program that holds the lease and stops reading for a second, all 5,001 keys, in Chrome and Firefox
+(`test/phone-browser.mjs`, one run each). **Not yet run:** the terminal under cher, which waits for cher's images.
+
 ## The finding
 
 **What was to be done, and what stopped it.** `swarm/agents-city` has a terminal in a window under cher. A line of about 400 characters was put in at once (Playwright's `insertText`, which reaches the page as a phone's keyboard does: one

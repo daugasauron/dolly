@@ -57,6 +57,26 @@ test("a full ring marks where it lost records, once, in its last slot", () => {
   assert.equal(records(transport).at(-1).action, 3);
 });
 
+test("typed text longer than the ring waits for the reader, in order, and is refused whole past its bound", () => {
+  const transport = transportOf(), key = action => ({ type: A.DOLLY_INPUT_EVENT_KEY, action, key: "k", code: "KeyK" });
+  assert.equal(transport.pushTyped(Array.from({ length: 20 }, (_, index) => key(index))), true);
+  assert.equal(transport.pushSyntheticKey("Enter", "Enter", 0, 20), true);
+  assert.equal(transport.pushText("after"), true);
+  assert.equal(transport.pushTyped(Array(1024).fill(key(0))), false);
+  const read = [];
+  while (!transport.inputIdle()) {
+    // The reader takes three records at a time.
+    const taken = records(transport).slice(0, 3);
+    read.push(...taken);
+    transport.words[transport.word + A.DOLLY_INPUT_WORD_EVENT_READ] += taken.length;
+    transport.sendWaiting();
+  }
+  const kept = read.filter(({ type }) => type !== A.DOLLY_INPUT_EVENT_DROPPED);
+  assert.deepEqual(kept.slice(0, 21).map(({ action }) => action), Array.from({ length: 21 }, (_, index) => index));
+  assert.deepEqual([kept.length, kept.at(-1).text.toString()], [22, "after"]);
+  assert.equal(read.length, 23, "the refusal is marked once");
+});
+
 test("a wheel delta keeps its unit; a paste goes to the buffer or, under a lease, into text", () => {
   const transport = transportOf();
   assert.equal(transport.pushScroll(-1.5, 1), true);

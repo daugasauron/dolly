@@ -13,7 +13,7 @@
 //   view when the page gets shorter, as the phone's keyboard makes it. The bar's Keyboard focuses
 //   the phone's keyboard, whose text the program reads as a US keyboard's keys, as text what that
 //   keyboard lacks, a composition once it ends; Esc and Ctrl are keys too. The view is the whole
-//   frame again when the program ends.
+//   frame again when the program ends. Text put in at once, longer than the ring, arrives whole.
 // Usage: node test/phone-browser.mjs [chromium|firefox ...]
 import assert from "node:assert/strict";
 import { browserTest, compose, composed, phone, phoneContext, putFixture } from "./browser.mjs";
@@ -152,5 +152,17 @@ await browserTest("phone", { image: "system", timeout: 400_000 }, async ({ name,
   assert.deepEqual(records.filter(line => line.startsWith("KEY ")), ["KEY ShiftLeft 1", "KEY KeyH 1", "KEY KeyI 0", "KEY Escape 0",
     "KEY ControlLeft 2", "KEY KeyA 2"], output);
   assert.deepEqual(records.filter(line => line.startsWith('TEXT "')), ["é", "😀", "日", "本", "語"].map(text => `TEXT "${text}"`), output);
+
+  // 5,000 characters put in at once, as dictation does, and Enter: each reaches a program that
+  // stops reading for a second.
+  const slow = submit("/tmp/phone 1600 900 slow");
+  slow.catch(() => {});
+  await page.waitForFunction(() => __dolly.inputTransport.leased() && document.querySelector("#display").width === 1600);
+  await press("Keyboard");
+  await insert("A sentence of 25 letters.".repeat(200));
+  await page.keyboard.press("Enter");
+  await page.evaluate(() => __dolly.key("F10", "F10"));
+  assert.equal(await slow, 0, await text());
+  await waitForText(/^KEYS 5001$/m);
   assert.deepEqual(errors, []);
 });
