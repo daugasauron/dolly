@@ -1,7 +1,5 @@
 // Godot's editor in default, as a person installs it: it imports an SVG into a
-// project and exports the project's pack, which godot runs. Then Dodge the
-// Creeps, which the editor exported when its package was built, shows its title
-// on the page and starts on Enter: its score counts. Last the editor opens its
+// project and exports the project's pack, which godot runs. Then the editor opens its
 // own window on the page, changes its view at a click and opens a script at a double click.
 // In Chrome alone: both browsers run Godot in godot-browser.mjs and the editor in godot-gpu-browser.mjs.
 // Usage: node demos/godot/test/godot-editor-browser.mjs
@@ -39,27 +37,12 @@ func _ready() -> void:
 
 await demoTest("godot editor", { image: "default", timeout: 1_200_000 }, async ({ open }) => {
   const { page, run, start } = await open();
-  await run("amy install godot-editor dodge-the-creeps && mkdir -p /tmp/editor-check");
+  await run("amy install godot-editor && mkdir -p /tmp/editor-check");
   for (const [name, text] of Object.entries(project)) await run(writeCommand(`/tmp/editor-check/${name}`, text));
   await run("cd /tmp/editor-check && godot-editor --headless --import > /dev/null 2>&1 && " +
     "godot-editor --headless --export-pack Dolly /tmp/editor-check.pck > /dev/null 2>&1");
   await run("cd /tmp && godot --headless --main-pack /tmp/editor-check.pck > /tmp/editor-check.out 2>&1");
   await run("grep -qx 'ICON (16.0, 16.0) 4080ff' /tmp/editor-check.out");
-
-  const game = start("dodge-the-creeps");
-  await page.waitForFunction(() => __dolly.transport.graphicsActive());
-  // The title on the game's background; then the score, at the top, counts.
-  const title = await waitForDisplay(page, () => {
-    const canvas = document.querySelector("canvas");
-    const pixels = (x, y, width, height) => [...displaySnapshot.getContext("2d").getImageData(x, y, width, height).data].join();
-    return canvas.width === 480 && canvas.height === 720 && pixels(5, 700, 1, 1) === "56,95,97,255" && pixels(200, 10, 80, 60);
-  });
-  await page.keyboard.press("Enter");
-  await waitForDisplay(page, title =>
-    [...displaySnapshot.getContext("2d").getImageData(200, 10, 80, 60).data].join() !== title, title, { timeout: 60_000 });
-  await page.keyboard.press("Control+c");
-  assert.equal(await game.done, 130);
-  await page.waitForFunction(() => !__dolly.transport.graphicsActive());
 
   // The editor's own window, windowed at 1152 by 648 (maximized, it fills the
   // page): the project opens in the 3D view, whose ground is brown; a click on

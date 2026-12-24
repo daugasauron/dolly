@@ -19,7 +19,6 @@ INSTALL /demos/cher/Dollyfile-cher-build db7a915e009032901e0b6b5004ab4f971dc66f5
 INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 57105beaeaedb2763ef187e979635853ecdb882dfef96b99422f1d71d3062829
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 99c4fd8fcd26e75b7a7cb2106e2564e64cff1528a33217a7f7ee59b59ca60cf8
 INSTALL /demos/sdl2/Dollyfile-imgui-sdl2 4142cf328f27f28a90ca944dbf88bd34260b0561a80d49eda90541eac893009d
-INSTALL /demos/fingers/Dollyfile-fingers-build a98d93f256c6b3ce17b6087c0a0b2d22cacf322e20a5f14f9b15beb4ba3925d8
 INSTALL /demos/sdl2/Dollyfile-gpu-window dab67121888f2dc4cb13ea15443ee9f522280fa80a0dd745d5de74fcaf73eaf9
 INSTALL /demos/x11/Dollyfile-xorg-server dd968d856a91e110fd5ea3d9aec6ac9656e3b76bfbc3099762d17fdc3fb61a1a
 INSTALL /demos/x11/Dollyfile-xterm a95e614783b831a65eccf8928d9e119bfc192e8bf1d72ff7a425e671669fbc97
@@ -36,7 +35,7 @@ FILE /etc/dolly/init.slop
     export DOLLY_WINDOWS=/dev/win
     phone-shell -home launcher &
     manager=$!
-    launcher terminal imgui-demo fingers 'gpu-window 86400' x-terminal &
+    launcher terminal imgui-demo 'gpu-window 86400' x-terminal &
     wait $manager
     printf '\nDolly: phone-shell has ended.\n'
     drain-input 'Press Enter for the recovery Slop shell. ' && /bin/foreground -i /bin/slop

@@ -172,10 +172,7 @@ fails when a recipe `SOURCE` or a pin of [`source-pins.sh`](../config/source-pin
   Godot's `COPYRIGHT.txt` (FreeType under the FTL among them: portions of this
   software are copyright The FreeType Project, www.freetype.org), and Mesa
   (MIT and permissive parts), linked in: permissive throughout. Both texts and
-  Mesa's are in each package. `dodge-the-creeps`'s pack holds the demo's code
-  (MIT), Kenney's images (CC0-1.0), the Xolonium font (OFL-1.1) and HorrorPen's
-  music (CC-BY-3.0, credited in the game's `README.md`); each text is in
-  `/usr/share/licenses/dodge-the-creeps`.
+  Mesa's are in each package.
 - `ladybird-js` is one executable of Ladybird's libraries (BSD-2-Clause) and, statically, ICU 78
   (Unicode-3.0), simdutf, simdjson and fast_float (Apache-2.0 OR MIT), LibTomMath (Unlicense),
   libedit (BSD-3-Clause), NetBSD's libterminfo, {fmt} (MIT) and the vendored crates of LibJS's,

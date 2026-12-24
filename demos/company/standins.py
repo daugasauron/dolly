@@ -11,8 +11,7 @@ the few calls of each API that the skills use, answered in the services' own sha
   /acme/NAME/pull/N          a pull request's page, for a person
   /llm/v1/chat/completions   sent on to --model-url (an OpenAI-compatible endpoint; its key in MODEL_KEY)
 Each asks for the key of KEYS below, as the real one would: a request without it is a 401.
-STATE keeps what was changed. The first time it is filled from demos/personas/company (seed.py: repositories,
-tickets, the engineers' pages) and standins.json (customers' tickets, the support and people teams' pages).
+STATE keeps what was changed. The first time it is filled from seed.py (repositories, tickets), wiki (the engineers' pages) and standins.json (customers' tickets, the support and people teams' pages).
 """
 import argparse
 import base64
@@ -30,7 +29,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PERSONAS = os.path.join(HERE, "../personas/company")
 basic = lambda user, token: "Basic " + base64.b64encode(f"{user}:{token}".encode()).decode()
 KEYS = {"git": basic("x-access-token", "github-standin"), "github": "Bearer github-standin", "llm": "Bearer llm-standin",
         "jira": basic("workspace@corp.example", "atlassian-standin"), "confluence": basic("workspace@corp.example", "atlassian-standin")}
@@ -47,7 +45,7 @@ now = lambda: datetime.now().astimezone().isoformat(timespec="seconds")
 
 
 def seed():
-    subprocess.run([sys.executable, os.path.join(PERSONAS, "seed.py"), STATE], check=True, stdout=subprocess.DEVNULL)
+    subprocess.run([sys.executable, os.path.join(HERE, "seed.py"), STATE], check=True, stdout=subprocess.DEVNULL)
     with open(os.path.join(STATE, "tasks.json")) as file:
         tasks = json.load(file)["tasks"]
     issues = [{"key": task["id"], "fields": {
@@ -57,8 +55,8 @@ def seed():
         "comment": {"comments": [{"author": {"displayName": comment["author"].capitalize()}, "created": comment["at"], "body": comment["body"]}
                                  for comment in task["comments"]]}}} for task in tasks]
     pages = []
-    for index, name in enumerate(sorted(os.listdir(os.path.join(PERSONAS, "wiki")))):
-        with open(os.path.join(PERSONAS, "wiki", name)) as file:
+    for index, name in enumerate(sorted(os.listdir(os.path.join(HERE, "wiki")))):
+        with open(os.path.join(HERE, "wiki", name)) as file:
             text = file.read()
         for ours, jiras in STATUSES.items():
             text = text.replace(f"`{ours}`", jiras)

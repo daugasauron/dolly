@@ -96,7 +96,7 @@ test("support and people read their tickets and pages, and can write nothing", a
 test("engineering's scripted change is a real one: its edits apply, and only with them its tests pass", async () => {
   const folder = await mkdtemp(join(tmpdir(), "dolly-company-")), run = () => spawnSync("python3", ["-B", "-m", "unittest", "discover", "-s", "tests"], { cwd: folder, encoding: "utf8" });
   try {
-    await cp(join(here, "../personas/company/seed/orders-service"), folder, { recursive: true });
+    await cp(join(here, "seed/orders-service"), folder, { recursive: true });
     const apply = async path => {
       let text = await readFile(join(folder, path), "utf8");
       for (const { oldText, newText } of edits[path]) {

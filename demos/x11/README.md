@@ -123,8 +123,8 @@ X program copies is the browser's. twm, xclock, xeyes and xterm are packages.
 ## Programs of the page
 
 Godot and PhotoCraft, which draw on the page through `display@0` and
-`input@0`, open windows of their own here: `amy install godot-editor
-truck-town` or `amy install photocraft` in xterm, then `truck-town`,
+`input@0`, open windows of their own here: `amy install godot-editor`
+or `amy install photocraft` in xterm, then
 `godot-editor -e --path DIRECTORY` or `photocraft
 /usr/share/photocraft/pictures/great-wave.jpg`. Where `DISPLAY` names an X
 display (`:0`, which only this image sets) their platforms open the window through
