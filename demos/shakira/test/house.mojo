@@ -23,6 +23,7 @@ def still(mut hall: Hall, mut stage: Stage, mut out: FileHandle) raises:
         _ = hall.step(1.0 / 60)
     stage.floor = hall.floor()
     stage.metre = hall.metre()
+    stage.day = hall.day
     stage.set(hall.shown(), hall.eye, 0, 0.1)
     stage.draw()
     var row = List[UInt32](length=hall.width * hall.height, fill=0)
@@ -62,6 +63,7 @@ def main() raises:
     note(stage, hall, False)
     still(hall, stage, out)
     hall.to_yaw = 0.35
+    hall.to_day = 1
     still(hall, stage, out)
     hall.home()
     hall.to_near = 1.2
@@ -78,6 +80,7 @@ def main() raises:
     hall.to_yaw = -0.75
     hall.to_near = 1.6
     hall.to_pitch = -0.12
+    hall.to_day = 0
     still(hall, stage, out)
     hall.turn_round()
     still(hall, stage, out)

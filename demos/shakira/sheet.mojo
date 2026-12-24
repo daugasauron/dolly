@@ -24,6 +24,7 @@ comptime NOWHERE: Float32 = 1e9
 comptime EYE = 0  # The eye's place, then its right, up and forward, four words each.
 comptime ACROSS = 3  # Where the eye is before the screen, from its middle: pixels to the right and up.
 comptime RISE = 7
+comptime DAY = 11  # 0 the night with its moon, 1 the evening with its sun.
 comptime WIDTH = 16
 comptime HEIGHT = 17
 comptime COUNT = 18

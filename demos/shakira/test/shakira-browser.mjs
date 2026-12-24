@@ -64,7 +64,6 @@ for (const browser of browsers) await demoTest(`shakira${phone ? " on a phone's 
     await shot("3-room");
 
     // Typed into the shell where it hangs turned: it turns light (the terminal's green is its text's colour).
-    await leader("4");
     await leader("ArrowLeft");
     await delay(1500);
     await type("clear; tail -n 6 /tmp/shakira.log; ls /; cat /etc/dolly/init.slop");

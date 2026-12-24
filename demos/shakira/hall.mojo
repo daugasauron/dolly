@@ -105,6 +105,8 @@ struct Hall(Movable):
     var hung: List[Hung]
     var order: List[UInt64]  # The one last used first.
     var layout: Int
+    var day: Float32  # Outside: 0 the night, 1 the evening; and what it is going to be.
+    var to_day: Float32
     var hands: List[Hand]
     var outbox: List[Sent]
     var eye: Eye
@@ -145,6 +147,8 @@ struct Hall(Movable):
         self.hung = List[Hung]()
         self.order = List[UInt64]()
         self.layout = FLAT
+        self.day = 0
+        self.to_day = 0
         self.hands = List[Hand]()
         self.outbox = List[Sent]()
         self.eye = Eye(vec(0, 0, 1000), Turn.none(), 0, 0, 1000, 0, 0)
@@ -537,6 +541,10 @@ struct Hall(Movable):
             self.pitch = self.to_pitch
             self.near = self.to_near
         else:
+            moves = True
+        if self.day != self.to_day:
+            var by = dt / 2.5
+            self.day = min(self.day + by, self.to_day) if self.to_day > self.day else max(self.day - by, self.to_day)
             moves = True
         moves = self.tilt.step(dt) or moves
         var yaw = self.yaw
@@ -939,12 +947,14 @@ struct Hall(Movable):
         elif does == ROOM:
             if self.layout == FLAT:
                 self.tip()  # A hand on the desktop itself tips it over.
+                self.hands[n].began = NONE  # This one only turns it to the sides.
             var rooms = 0
             for hand in self.hands:
                 rooms += 1 if hand.does == ROOM else 0
             var part = 1 / Float32(rooms)
             self.to_yaw -= dx / Float32(self.width) * 2.2 * part
-            self.to_pitch = (self.to_pitch - dy / Float32(self.height) * 1.2 * part).clamp(-0.5, 0.12)
+            if self.hands[n].began != NONE:
+                self.to_pitch = (self.to_pitch - dy / Float32(self.height) * 1.2 * part).clamp(-0.5, 0.12)
             if rooms == 2:
                 self.pinch()
         self.moving = True

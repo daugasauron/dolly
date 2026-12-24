@@ -247,6 +247,9 @@ def command(mut hall: Hall, line: String) raises:
         hall.knock(UInt64(Int(words[1])))
     elif word == "flat":
         hall.lay(2)
+    elif word == "evening" or word == "night":
+        hall.to_day = 1 if word == "evening" else 0
+        hall.moving = True
     elif word == "home":
         hall.home()
     elif word == "round":

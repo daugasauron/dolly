@@ -182,6 +182,9 @@ struct Leader(Movable):
             hall.put_behind(hall.focused())
         elif key == "d":
             hall.shelve(hall.focused())
+        elif key == "o":
+            hall.to_day = 1 - hall.to_day
+            hall.moving = True
         elif key == "w":
             hall.onto_wall()
         elif key == "l":
@@ -217,7 +220,7 @@ def note(mut stage: Stage, hall: Hall, asked: Bool) raises:
     elif asked:
         lines = [
             "Space  into the room, or flat      h  straight before you      1 to 9  that window      Tab  the next      arrows  turn, nearer, farther",
-            "w  onto a wall      l  onto the floor      d  to the shelf      B  behind you      b  turn round      g  glass      s  cards      a  about you      t  a terminal      q  close",
+            "w  onto a wall      l  onto the floor      d  to the shelf      B  behind you      b  turn round      g  glass      s  cards      a  about you      o  evening or night      t  a terminal      q  close",
         ]
     elif len(hall.windows) == 0:
         lines = ["The programs start: a shell, a block world, a page in a browser"]
@@ -429,7 +432,8 @@ def main() raises:
             note(stage, hall, leader.begun)
             hall.changed = True
         var now = Int(perf_counter_ns())
-        if (hall.moving or hall.changed) and not pace.flying:
+        # Two pictures on their way keep a slow page busy; one alone while someone types, for a key waits for all before it.
+        if (hall.moving or hall.changed) and (not pace.flying or not (pace.owes() or now - typed < 400_000_000)):
             var dt = Float32(min(now - last, 50_000_000)) / 1e9
             last = now
             for i in range(len(hall.windows)):
@@ -454,6 +458,7 @@ def main() raises:
             stage.floor = hall.floor()
             stage.inside = hall.inside_of()
             stage.metre = hall.metre()
+            stage.day = hall.day * hall.day * (3 - 2 * hall.day)
             stage.set(hall.shown(), hall.eye, seconds, hall.yaw * 0.6 + 0.1)
             stage.draw()
             folders.show(hall)

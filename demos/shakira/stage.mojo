@@ -8,7 +8,7 @@ from room import behind, draw, halve, noted
 from sheet import (
     APERTURE, CENTRE, BEYOND, COUNT, DEPTH, DOOR, FARS, INSIDE, METRE, COARSE, EYE, FLOOR, FOCAL, FOCUS, GLOW, REACH, ACROSS, RISE, SHARDED, GRID_X, GRID_Y, HALF_H, HALF_W, HEAD, HEIGHT, HEIGHTS, HIGH,
     HIGHEST, Hit, LABEL, LABEL_H, LABEL_W, LAMP, LEVELS, LIT, LOWEST, MATERIAL, NOWHERE, PAPER, PIXELS, SCALE, SEEN, SHEET, SHEETS, STRIP, TIME,
-    WIDE, WIDTH, LENS, SIDES, FRONT, REAR, ROOF, hit, walls_of,
+    WIDE, WIDTH, LENS, SIDES, FRONT, REAR, ROOF, DAY, hit, walls_of,
 )
 from space import Turn, Vec, unit, vec
 from tina.device import Buffer, Device, ReadWords, read_words, words
@@ -93,6 +93,7 @@ struct Stage(Movable):
     var floor: Float32
     var inside: Int  # The door the eye has gone through, its number; -1 none.
     var metre: Float32
+    var day: Float32  # 0 the night, 1 the evening.
     var note: Buffer  # What is written at the screen's lower edge, NOTE_W by NOTE_H.
     var note_w: Int
     var note_h: Int
@@ -115,6 +116,7 @@ struct Stage(Movable):
         self.floor = 0
         self.inside = -1
         self.metre = 1
+        self.day = 0
 
     def resize(mut self, width: Int, height: Int) raises:
         self.width = width
@@ -226,6 +228,7 @@ struct Stage(Movable):
         self.written[INSIDE] = UInt32(HEAD + self.inside * SHEET) if self.inside >= 0 else 0
         self._put(TIME, time)
         self._put(LAMP, lamp)
+        self._put(DAY, self.day)
         var walls = walls_of(self.width, self.height)
         self._put(SIDES, walls.sides)
         self._put(FRONT, walls.front)
