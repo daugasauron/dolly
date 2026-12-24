@@ -49,7 +49,8 @@ export async function startCheckoutServer(projectDir, image = "default",
     async function check(definition) {
       if (checked.has(definition.image)) return checked.get(definition.image);
       const metadata = await json(`dolly-${definition.image}-system-snapshot.json`);
-      if (metadata.buildId !== DOLLY_IMAGE_BUILD_ID ||
+      if (metadata.image !== definition.image || metadata.buildId !== DOLLY_IMAGE_BUILD_ID ||
+          metadata.runtimeBuildId !== DOLLY_BUILD_ID ||
           recipesDigest(metadata.recipes) !== definition.recipesSha256) {
         throw new Error(`${definition.image} inputs are stale`);
       }

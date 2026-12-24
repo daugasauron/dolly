@@ -7,6 +7,7 @@
     "lint:dollyfiles": "node scripts/lint-dollyfiles.mjs",
     "build:runtime": "./scripts/build.sh",
     "image": "node scripts/build-image.mjs",
+    "build:kernel": "DOLLY_BUILD_IMAGES=kernel node scripts/build-image.mjs && node scripts/pin-seed-kernel.mjs && ./scripts/build.sh",
     "test": "npm run test:source && npm run test:artifacts && node test/core-browser.mjs",
     "test:source": "node --test 'test/*.test.mjs' 'demos/**/*.test.mjs'",
     "serve": "node scripts/serve.mjs",

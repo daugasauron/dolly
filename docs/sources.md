@@ -1,13 +1,13 @@
 # Sources and bootstrap
 
-Outside the browser, a pinned container builds only the kernel. Every program,
-the compiler itself among them, is compiled inside Dolly from pinned upstream
+No program is compiled outside the browser. The kernel and every program, the
+compiler itself among them, are compiled inside Dolly from pinned upstream
 source, and so is the C runtime they link: the seed carries it as source.
 
 ```mermaid
 flowchart TD
   P["source-pins.sh<br/>package-lock.json"] --> C[".cache: verified downloads"]
-  C --> RT["npm run build:runtime<br/>kernel + seed (container)"]
+  C --> RT["npm run build:runtime<br/>seed + pinned kernel"]
   C --> ST["prepare-image-sources.sh<br/>dist/static, deterministic tars"]
   RT & ST --> IMG["image builds in a browser"]
   IMG --> CC["llvm-cc: the next seed compiler"]
@@ -71,8 +71,12 @@ runs the bootstrap only on a site that has none for its seed.
 
 - Versions, URLs and digests: [`config/source-pins.sh`](../config/source-pins.sh)
   and each demo's `source-pins.sh`. Recipes pin the exact bytes served.
-- The image build ID covers the seed and the process-side contracts: a
-  kernel-only change reuses every image. The runtime build ID adds the kernel;
-  sessions require it ([`scripts/write-build-id.mjs`](../scripts/write-build-id.mjs)).
+- The image build ID covers the seed and the process-side contracts. The
+  runtime build ID also includes the kernel
+  ([`scripts/write-build-id.mjs`](../scripts/write-build-id.mjs)). Reusing a
+  built image requires both IDs. A changed kernel rebuilds every image.
+- A [saved session](sessions.md) carries its own files. The page checks its
+  format, the image build ID and the named image or custom recipe
+  ([`sessionCompatible`](../host/snapshot/session-store.mjs)).
 - `npm run image -- system-build --reproducible` checks two cold builds match, the
   second on another day and in another time zone.

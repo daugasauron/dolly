@@ -16,6 +16,8 @@ const limit = 4;
 const alone = ["fs-growth-browser.mjs", "session-large-file-browser.mjs"];
 // Each over 4 minutes in round 10o of 0.1.10: begun first, so that none runs on after the others have ended.
 const longest = ["npm-browser.mjs", "hostile-kernel-browser.mjs", "process-browser.mjs", "image-browser.mjs"];
+// Of the whole catalog, its menu and its npm packages: not run when DOLLY_BUILD_IMAGES chose images.
+const catalog = process.env.DOLLY_BUILD_IMAGES ? ["npm-browser.mjs", "site-browser.mjs"] : [];
 const hardware = ["gpu-render-browser.mjs", "gpu-starved-browser.mjs", "pointer-browser.mjs", "thread-workers-browser.mjs"];
 
 const started = performance.now();
@@ -32,9 +34,10 @@ if (options.display) {
   }
 } else {
   const names = readdirSync(import.meta.dirname)
-    .filter(name => name.endsWith("-browser.mjs") && !hardware.includes(name)).sort()
+    .filter(name => name.endsWith("-browser.mjs") && !hardware.includes(name) && !catalog.includes(name)).sort()
     .sort((left, right) => longest.includes(right) - longest.includes(left) || longest.indexOf(left) - longest.indexOf(right));
   for (const name of hardware) console.log(`skipped: test/${name} needs the installed browsers in a window: run with --display`);
+  for (const name of catalog) console.log(`skipped: test/${name} needs the whole catalog`);
   const statuses = await runSideBySide(names.map(path), { limit, alone: alone.map(path), arguments: browsers });
   failed.push(...names.filter((name, index) => statuses[index] !== 0));
 }

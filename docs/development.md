@@ -1,12 +1,11 @@
 # Development
 
-Host tools: Node.js, Git, Chrome, Podman or Docker, Python 3, a C compiler,
-GNU Make. None of them is part of the sandbox.
+Host tools: Node.js, Git, Chrome, Python 3, a C compiler. None of them is part of the sandbox.
 
 ```sh
 npm ci
 npx playwright-core install firefox
-npm run build:runtime              # kernel and seed, in the pinned container
+npm run build:runtime              # the seed, and the pinned kernel
 npm run image -- default           # an image and what it needs
 npm run dev -- default             # serve this checkout (DOLLY_PORT)
 ```
@@ -17,7 +16,7 @@ npm run dev -- default             # serve this checkout (DOLLY_PORT)
 flowchart TD
   E{"what changed?"} -- "scripts, Node code" --> T1["npm run test:source"]
   E -- "page JavaScript" --> T2["reload; npm run test:core"]
-  E -- "kernel C" --> T3["npm run build:runtime; npm run test:core"]
+  E -- "kernel C" --> T3["npm run build:kernel;<br/>npm run image -- default;<br/>npm run test:core"]
   E -- "a recipe or its sources" --> T4["npm run image -- IMAGE"]
   E -- "seed: headers, Slop, commands, libc" --> T5["every image rebuilds: a round"]
   T1 & T2 & T3 & T4 & T5 --> M["before merging:<br/>npm run test:browser, npm run test:demos"]
@@ -25,8 +24,10 @@ flowchart TD
 
 - Image builds rewrite the SHA-256 pins in `Dollyfile*`; commit them.
 - `npm run image -- IMAGE --plan` says what would rebuild.
-- A kernel-only change keeps every image: check that `build:runtime` prints
-  the same `image inputs`.
+- `npm run build:kernel` compiles `kernel/` in Dolly, pins the result and serves it;
+  `build:runtime` alone serves the pinned kernel, whatever the sources say. A changed
+  kernel makes every image stale: for a local check, build the images you exercise.
+- `scripts/core-impact.sh` says what a branch rebuilds.
 - Browser tests run headless in Chrome and Firefox (`test/*-browser.mjs`,
   `demos/*/test/`); never on the display of someone's desktop.
 - A change to the page's input (`host/input/input.mjs`) runs, before a merge, the
@@ -76,12 +77,20 @@ flowchart LR
 - The round ([`scripts/round.sh`](../scripts/round.sh)) commits the pins it
   changes with its stage's minutes: `git log --grep='^Round stage' vA..vB`
   lists a release's rounds and their times.
-- Between releases a round is `scripts/round.sh seed images`, then
-  `scripts/round.sh lint suites`: the compilers' fixed point (the `compiler`
-  stage, which costs a second round whenever a seed's libc changed) is the
-  release round's. Each round still checks the compilers it builds: `llvm-cc`
-  compiles its sample with the seed's compiler and its own to the same bytes,
-  and `rust-build`'s second generation rebuilds its library byte for byte.
+- The round builds and pins the seeds before the catalog, which any new seed makes stale:
+  `kernel` (minutes), then `compiler`, the compilers' fixed point (hours, for a release only).
+- Between releases a round covers the images named in
+  [`config/round-images.txt`](../config/round-images.txt) and what they need, then those of
+  [`config/round-images-later.txt`](../config/round-images-later.txt):
+
+  ```sh
+  DOLLY_BUILD_IMAGES="$(paste -sd, config/round-images.txt)" scripts/round.sh seed kernel images lint suites gpu
+  ```
+
+  It proves the core, those images and the demos of which every image was built. It says
+  nothing of the rest: their images are stale, their recipes' source pins may be old, and the
+  catalog's menu and npm tests are skipped. `npm run image -- IMAGE` pins and builds one of
+  them. `round.sh verdict`, which a release needs, accepts a whole catalog only.
 - [`scripts/release-checklist.sh`](../scripts/release-checklist.sh) checks
   everything it can, then prints the steps that publish: it never publishes
   itself.

@@ -109,7 +109,7 @@ async function verifySite(site) {
       sha256: (await json(`dolly-${reference.image}-system-snapshot.json`)).sha256,
     })));
     if (!imageInputsMatch(metadata.inputs, inputs)) throw new Error(`${image}: release image inputs mismatch`);
-    if (metadata.image !== image || metadata.buildId !== imageBuildId ||
+    if (metadata.image !== image || metadata.buildId !== imageBuildId || metadata.runtimeBuildId !== identity.buildId ||
         metadata.formatVersion !== 2 || metadata.identityVersion !== 2 ||
         !Number.isSafeInteger(metadata.byteLength) || metadata.byteLength < 16 ||
         metadata.byteLength > MAX_SNAPSHOT_BYTES || metadata.encoding !== "packs") {
