@@ -27,6 +27,7 @@ flowchart LR
 | [display](../host/display/module.json) | The terminal and programs' frames | none |
 | [input](../host/input/module.json) | Keys, text, paste, pointer, wheel | none |
 | [touch](../host/touch/module.json) | Fingers on a touchscreen | none |
+| [motion](../host/motion/module.json) | How a phone is held, as `/dev/motion` | none |
 | [clipboard](../host/clipboard/module.json) | Copy and paste for programs | none |
 | [aretha](../host/aretha/module.json) | Windows as files, shown by a window manager | none, nor a mailbox: its windows are kernel state |
 | [http](../host/http/module.json) | HTTP(S) under the page's policy | `dolly_http_dispatch` |
@@ -49,6 +50,21 @@ flowchart LR
 "None" means the module reaches the page through a mailbox in kernel memory,
 which its provider reads; the authority is still the provider's
 ([boundary](browser-boundary.md)).
+
+## How a phone is held
+
+`motion@0` has no header and no library: its file is the interface.
+
+```sh
+$ cat /dev/motion
+0 0 0 1000
+-87 0 0 996
+```
+
+The page asks its user once, and a line comes each time the phone has turned, at most 60 a second, the newest one:
+`x y z w` in thousandths, the turn (a unit quaternion) from the screen's axes, x right, y up, z toward who looks at it, to
+axes fixed in the room, y up. Upright is `0 0 0 1000`; leaned back by ten degrees is the second line. A program takes the first
+line as straight ahead. After a No the read is at the file's end; there, and where there is no such sensor or no module, an open fails.
 
 ## module.json
 

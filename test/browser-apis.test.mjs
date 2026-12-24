@@ -20,6 +20,7 @@ const allowed = {
   http: ["fetch"],
   input: ["navigator.clipboard", "requestPointerLock"],
   microphone: ["navigator.mediaDevices", "AudioContext", "audioWorklet", "AudioWorkletNode"],
+  motion: ["device orientation", "a permission prompt", "navigator.maxTouchPoints"],
   packages: ["fetch", "URL.createObjectURL"],
   runtime: ["Worker", "time zone", "navigator.hardwareConcurrency"],
   snapshot: ["navigator.storage", "navigator.serviceWorker", "indexedDB", "caches", "fetch"],
@@ -57,6 +58,8 @@ const capabilities = {
   "file picker": /type=["']?file\b|\bshow(?:Open|Save)FilePicker\b|\bshowDirectoryPicker\b/,
   "Notification": /\bNotification\b/,
   "navigator.sendBeacon": /\bnavigator\.sendBeacon\b/,
+  "device orientation": /["'`]device(?:orientation|motion)|\bDevice(?:Orientation|Motion)Event\b/,
+  "a permission prompt": /\.requestPermission\b/,
   "time zone": /\.timeZone\b|\bgetTimezoneOffset\b/,
   // Text run as code: allowed in no row.
   "eval": /(?<![\w.])eval\s*\(/,
@@ -131,7 +134,7 @@ const sinkCounts = {
   packages: { "createObjectURL": 1 },
   snapshot: { "insertAdjacentHTML": 1, ".href =": 1, "location.": 2, "replaceSync": 1 },
   upload: { "innerHTML": 1, "replaceSync": 1 },
-  page: { "setAttribute(": 4, "location.": 1, "import(": 4, "createObjectURL": 3, "replaceSync": 1, "cssText": 1 },
+  page: { "setAttribute(": 5, "location.": 1, "import(": 4, "createObjectURL": 3, "replaceSync": 1, "cssText": 3 },
   site: { ".href =": 3, "setAttribute(": 1, "window.open": 1, "location.": 8, "import(": 12, "createObjectURL": 2 },
 };
 

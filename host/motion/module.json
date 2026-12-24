@@ -1,0 +1,14 @@
+{
+  "name": "motion",
+  "version": 0,
+  "gives": "how the phone is held, as /dev/motion",
+  "dependencies": ["runtime@0"],
+  "phase": "image",
+  "imports": [],
+  "host": "motion.mjs",
+  "contracts": ["dolly-motion-0.wat"],
+  "process": [],
+  "headers": [],
+  "kernel": ["kernel.c"],
+  "client": []
+}
