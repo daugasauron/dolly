@@ -1,0 +1,63 @@
+DOLLY 8
+PACKAGE sweep-build
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST gpu@0
+REQUIRES HOST threads@0
+REQUIRES HOST aretha@0
+
+# sweep (demos/sweep): a folder's files as a city and a search over them seen as it goes. The search is C on
+# threads, the picture Mojo on tina: one kernel a pixel, on the GPU where there is one.
+FROM /Dollyfile-system-tools 2175dc9e240c228c0ccbd65790b58c2aba542a7d1cef7d8a6425030af49fac0e
+USE /demos/mojo/Dollyfile-max 6a7a4b2b7af166d761646c1e4026c5331ca0f552fabbdb77844cae33ab87fc44
+USE /demos/tina/Dollyfile-tina c2d14228941aa39e76a4cd8842c0f903b802c25558712c0cc436c98ece434c13
+USE /Dollyfile-libdolly-display 73485bc888e1de94b19bb79fd896a39c3fb91decd3a1d4188fa9d3024bc16ee9
+USE /Dollyfile-libdolly-input d2d37680f40a051722e32d898ddefe6bfc2d6464f88bf85428ae21abaac955b8
+USE /Dollyfile-libdolly-touch 026f5eea9246bc98bdbb9a43b253204563bf60f8eeda4f88d828e8e4cbbf9bb8
+USE /Dollyfile-libdolly-aretha c852697937c314d81fcaba07a0772854b971dedd49be270c88a8593da994834a
+USE /Dollyfile-libdolly-clipboard 0fdbdc6d0e971ae2a50004027ff88741d03adace9c63dcb364724fccd0ce681c
+REQUIRES HEADER libc
+REQUIRES TOOL cc
+REQUIRES TOOL cp
+REQUIRES TOOL mkdir
+REQUIRES TOOL mojo
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+
+SOURCE /dist/static/sweep/source.tar ef31b6ee4ffb578c31bfd58b306e1aa149c4d1202a300172916897bcf5ff0ba0 /tmp/sweep.tar
+SLOP tar -xf /tmp/sweep.tar -C /
+SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/sweep/stb_truetype.h
+SLOP CWD /tmp/sweep cc -O2 -c text.c -o text.o
+SLOP CWD /tmp/sweep cc -O3 -msimd128 -pthread -c tree.c -o tree.o
+SLOP CWD /tmp/sweep mojo build -I tina -I . sweep.mojo -Xlinker text.o -Xlinker tree.o -Xlinker -ltina -Xlinker -ldolly-display \
+  -Xlinker -ldolly-input -Xlinker -ldolly-clipboard -Xlinker -ldolly-touch -Xlinker --strip-all -o /usr/bin/sweep
+SLOP mkdir -p /usr/share/sweep && cp /tmp/sweep/pi-extension.js /usr/share/sweep/pi-extension.js
+SLOP rm -rf /tmp/sweep /tmp/sweep.tar
+FILE /usr/share/sweep/pi-extension.js
+EXPORTS TOOL sweep
+FILE /usr/share/man/cat1/sweep.1
+    sweep [-t] [-j THREADS] [-f FILE [-x TIMES] | -w DAYS] [FOLDER [TEXT]]: a folder's files as a city, and a search
+    over them seen as it goes; with -t only how long it takes on 1 to 16 threads.
+    
+    Every block is a file, its height its size, its street its folder. Type: each key searches all the files
+    again, on every thread. A block lights up when its file is read, and stays lit where TEXT is in it. The
+    search is over sooner than an eye can follow, so it is shown slower; the line at the top says how much.
+    
+      drag, one finger, arrows          turn            Shift and drag, two fingers   go along
+      wheel, two fingers, Page Up/Down  nearer, farther  Tab                          to the next file with TEXT
+      a click or tap on a file          goes there      again, or Enter               opens it at its line
+      Escape                            closes the file, else clears TEXT             Home   all of it again
+      Ctrl+C                            ends it and prints what it measured
+    
+    -f follows FILE as it grows: a line each time somebody reads or writes a file here, `WHO r|w PATH [SIZE [LINE]]`,
+    PATH under FOLDER (/usr/share/sweep/pi-extension.js in ~/.pi/agent/extensions writes them to
+    /tmp/sweep.acts for Pi). Each WHO is a column of light over the file it is at; what was read is blue for a while,
+    what was written stays gold, and its house grows to SIZE bytes. With @SECONDS before it a line waits for its
+    time, -x TIMES as fast.
+    The bar at the foot is the whole time, a lane for each: a finger or the pointer on it goes to any moment, back as
+    well as on; a space holds it. A tap on a sign goes with whoever it names. -w shows the files changed in the last DAYS so.
+    
+    With DOLLY_WINDOWS it draws in a window; in shakira's room it stands there as a thing.

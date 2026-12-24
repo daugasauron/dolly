@@ -15,7 +15,7 @@ REQUIRES HOST packages@0
 REQUIRES HOST nena@0
 
 # shakira's room (demos/shakira) with programs in it: the Mojo terminal and Ladybird drawn into
-# buffers of the graphics card, ClassiCube drawn by the CPU, and play for a video.
+# buffers of the graphics card, ClassiCube drawn by the CPU, sweep's city of files, and play for a video.
 INSTALL /Dollyfile-core 6c130f8ff989e265e0c55be5a1bc82b1240e8af86b3c1d4d7b8e87dae1c2cb7f
 INSTALL /Dollyfile-posix 240a33ca1590ed2a593564a1a8e19be20d36cc4da7ef8dd4f021984d6b338e1b
 INSTALL /Dollyfile-amy 7cbe1d6db888d47b2bb34c93edf5127fe4cc7e61729f3fa6d04f9b9bd3d1b8a9
@@ -23,7 +23,9 @@ INSTALL /Dollyfile-nena 167724598a9d9c8d082ef9243647c15adb05f6d96f4af4a2a9716a46
 INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 57105beaeaedb2763ef187e979635853ecdb882dfef96b99422f1d71d3062829
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 99c4fd8fcd26e75b7a7cb2106e2564e64cff1528a33217a7f7ee59b59ca60cf8
 INSTALL /demos/ladybird/Dollyfile-ladybird-whitney 210e84dc14ed90a1c49ca1924dc643f3f5be3136243caa1d4b7d43328e4f3579
-INSTALL /demos/shakira/Dollyfile-shakira-build 190b1fabcc7d55af4f47a4a87da52a94f263e8e8825d59def0d9281dcd80e384
+INSTALL /demos/shakira/Dollyfile-shakira-build 8d7fcb61c22ca5c2e0ff17bfd0008ca5b6057bc0836b3b19857e8ffc205ea782
+INSTALL /demos/sweep/Dollyfile-sweep-build e97a071285b81efed80c493d084037a6a525f2d79a64ae3b3a1b8145edf810a3
+INSTALL /demos/sweep/Dollyfile-agents-repo 14aa7814c46ee138013940cdfa225425929a7ef8880558680b231c63fd0025df
 INSTALL /demos/play/Dollyfile-play a833e10f4ff2dc1913bc57a4f3840fb22e7085ff475b5e173bbfb694c3caf842
 INSTALL /demos/classicube/Dollyfile-classicube-game a2c5e972b549c53dc1a9d3ef9705d7e68d7d36d4f44d5ac9724eb8d657f55d1c
 FILE /usr/share/shakira/page.html
@@ -40,7 +42,8 @@ FILE /usr/share/shakira/page.html
     <h2>Draw here, however it is turned</h2>
     <canvas id="board" width="820" height="230"></canvas>
     <h2>What is around you</h2>
-    <p>A shell, a block world, a list of what runs, and this page, which Ladybird draws. They run in one tab: a small
+    <p>A shell, a block world, this page, which Ladybird draws, and Dolly's
+    own files as a city, where ten agents worked for two hours: each column of light is one of them at a file. They run in one tab: a small
     kernel in WebAssembly holds their files, their processes and their windows.</p>
     <p>The room is a program as well, shakira, in Mojo. For each pixel it asks the graphics card what a ray from your eye
     meets: a window, a window in the floor, or the dark. The light on the floor is the windows' own.</p>
@@ -62,14 +65,6 @@ FILE /usr/share/shakira/page.html
       });
       addEventListener("mouseup", () => { from = null; });
     </script>
-# What runs and what it holds, anew each second, as long as its window is open.
-FILE /usr/bin/what-runs
-    #!/bin/slop
-    while :; do
-      shown=$(date '+%H:%M:%S  what runs here'; echo; cut -c1-76 /proc/processes; echo; head -n 12 /proc/memory | cut -c1-76)
-      printf '\033[?25l\033[H\033[J%s' "$shown"
-      sleep 1
-    done
 FILE /usr/share/classicube/options.txt
     window-width=960
     window-height=600
@@ -79,7 +74,7 @@ FILE /usr/share/classicube/options.txt
 FILE /etc/dolly/init.slop
     export DOLLY_WINDOWS=/dev/win
     # Seen until the room draws its first picture.
-    printf '\n  Windows in a room\n\n  A shell, a block world, a page in a browser and a list of what runs are starting.\n\n'
+    printf '\n  Windows in a room\n\n  A shell, a block world, a page in a browser and a city of files are starting.\n\n'
     printf '  `  then Space   from the flat desktop into the room, and back\n'
     printf '  `  then h       the front window straight before you\n'
     printf '  drag            beside a window to look round, a title to carry it\n'
@@ -88,7 +83,8 @@ FILE /etc/dolly/init.slop
     manager=$!
     ladybird file:///usr/share/shakira/page.html > /dev/null 2>&1 &
     classicube --singleplayer > /dev/null 2>&1 &
-    SHELL=/usr/bin/what-runs terminal &
+    # Ten agents at work in Dolly's repository, two hours of it in two minutes.
+    sweep -f /usr/share/sweep/agents.acts -x 60 /usr/src/dolly > /dev/null 2>&1 &
     # The shell comes last, so that it has the keys.
     tries=0
     until test $(cat /tmp/shakira/windows 2>/dev/null | wc -l) -ge 3 || test $tries -ge 100; do sleep 0.2; tries=$((tries + 1)); done

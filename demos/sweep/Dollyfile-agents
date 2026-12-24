@@ -1,0 +1,24 @@
+DOLLY 8
+APPLICATION agents
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST gpu@0
+REQUIRES HOST threads@0
+REQUIRES HOST aretha@0
+
+# sweep (demos/sweep) with ten coding agents at work in one repository, a record of two hours shown in two minutes.
+INSTALL /Dollyfile-core 6c130f8ff989e265e0c55be5a1bc82b1240e8af86b3c1d4d7b8e87dae1c2cb7f
+INSTALL /Dollyfile-posix 240a33ca1590ed2a593564a1a8e19be20d36cc4da7ef8dd4f021984d6b338e1b
+INSTALL /demos/whitney/Dollyfile-whitney-fonts 99c4fd8fcd26e75b7a7cb2106e2564e64cff1528a33217a7f7ee59b59ca60cf8
+INSTALL /demos/sweep/Dollyfile-sweep-build e97a071285b81efed80c493d084037a6a525f2d79a64ae3b3a1b8145edf810a3
+INSTALL /demos/sweep/Dollyfile-agents-repo 14aa7814c46ee138013940cdfa225425929a7ef8880558680b231c63fd0025df
+SLOP test -n "$(ls /usr/src/dolly 2>/dev/null)" || { echo 'agents: its files are not in /usr/src/dolly'; exit 1; }
+FILE /etc/dolly/init.slop
+    test -n "$(ls /usr/src/dolly 2>/dev/null)" || { echo 'agents: its files are not in /usr/src/dolly'; exec /bin/foreground -i /bin/slop; }
+    SWEEP_TIMES=/tmp/times sweep -f /usr/share/sweep/agents.acts -x 60 /usr/src/dolly
+    /bin/foreground -i /bin/slop
+
+ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop

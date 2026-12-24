@@ -1,0 +1,14 @@
+DOLLY 8
+PACKAGE sweep-tree
+REQUIRES HOST runtime@0
+
+# 86,595 files to search: those of LLVM's llvm, clang and lld folders that are 6 KB or less. An image may hold 100,000 paths, folders among them.
+FROM /Dollyfile-system-tools 2175dc9e240c228c0ccbd65790b58c2aba542a7d1cef7d8a6425030af49fac0e
+REQUIRES TOOL tar
+REQUIRES TOOL gzip
+REQUIRES TOOL rm
+
+SOURCE /dist/static/sweep/tree.tar.gz 2b143d7a92f1145e8091abb1e0a746b83265fb8157bf0f63c140a28bb0109f1e /tmp/tree.tar.gz
+SLOP gzip -dc /tmp/tree.tar.gz | tar -xf - -C /
+SLOP rm /tmp/tree.tar.gz
+FOLDER /usr/src/llvm-project

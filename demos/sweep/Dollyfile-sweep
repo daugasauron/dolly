@@ -1,0 +1,25 @@
+DOLLY 8
+APPLICATION sweep
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST gpu@0
+REQUIRES HOST threads@0
+REQUIRES HOST aretha@0
+
+# sweep (demos/sweep) over 86,595 files of LLVM.
+INSTALL /Dollyfile-core 6c130f8ff989e265e0c55be5a1bc82b1240e8af86b3c1d4d7b8e87dae1c2cb7f
+INSTALL /Dollyfile-posix 240a33ca1590ed2a593564a1a8e19be20d36cc4da7ef8dd4f021984d6b338e1b
+INSTALL /demos/whitney/Dollyfile-whitney-fonts 99c4fd8fcd26e75b7a7cb2106e2564e64cff1528a33217a7f7ee59b59ca60cf8
+INSTALL /demos/sweep/Dollyfile-sweep-build e97a071285b81efed80c493d084037a6a525f2d79a64ae3b3a1b8145edf810a3
+INSTALL /demos/sweep/Dollyfile-sweep-tree d94b883a00a708650cd05942ec6a55e4431f8dddc203b966281fd7b4b1908ed8
+SLOP test -n "$(ls /usr/src/llvm-project 2>/dev/null)" || { echo 'sweep: its files are not in /usr/src/llvm-project'; exit 1; }
+FILE /etc/dolly/init.slop
+    test -n "$(ls /usr/src/llvm-project 2>/dev/null)" || { echo 'sweep: its files are not in /usr/src/llvm-project'; exec /bin/foreground -i /bin/slop; }
+    SWEEP_TIMES=/tmp/times sweep /usr/src/llvm-project memcpy
+    echo "sweep /usr/src/llvm-project opens the city again."
+    /bin/foreground -i /bin/slop
+
+ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop

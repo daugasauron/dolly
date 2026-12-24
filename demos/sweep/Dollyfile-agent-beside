@@ -1,0 +1,58 @@
+DOLLY 8
+APPLICATION agent-beside
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST gpu@0
+REQUIRES HOST http@0
+REQUIRES HOST threads@0
+REQUIRES HOST aretha@0
+REQUIRES HOST html@0
+REQUIRES HOST download@0
+REQUIRES HOST upload@0
+
+# Pi in a terminal and, beside it, sweep (demos/sweep): Pi's extension tells which files Pi reads and writes, and they light up as it does.
+# A touched file can be asked about there: the extension puts the question to Pi.
+INSTALL /Dollyfile-core 6c130f8ff989e265e0c55be5a1bc82b1240e8af86b3c1d4d7b8e87dae1c2cb7f
+INSTALL /Dollyfile-posix 240a33ca1590ed2a593564a1a8e19be20d36cc4da7ef8dd4f021984d6b338e1b
+INSTALL /demos/cher/Dollyfile-cher-build db7a915e009032901e0b6b5004ab4f971dc66f50e8a80f46e9342cfffb417abb
+INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 57105beaeaedb2763ef187e979635853ecdb882dfef96b99422f1d71d3062829
+INSTALL /demos/whitney/Dollyfile-whitney-fonts 99c4fd8fcd26e75b7a7cb2106e2564e64cff1528a33217a7f7ee59b59ca60cf8
+INSTALL /demos/pi/Dollyfile-pi-dolly fe28e7447ec600b6a6f21063d8780d08dfa499445fd46c33f02b6adde5969131
+INSTALL /demos/sweep/Dollyfile-sweep-build e97a071285b81efed80c493d084037a6a525f2d79a64ae3b3a1b8145edf810a3
+INSTALL /demos/sweep/Dollyfile-agents-repo 14aa7814c46ee138013940cdfa225425929a7ef8880558680b231c63fd0025df
+SOURCE /dist/static/sweep/pi-extension.js f8a528592d32d1b2b17ce02eeecf31e9602508b124513dc5b7b87da2845e5d69 /home/dolly/.pi/agent/extensions/sweep.js
+FILE /etc/dolly/shell
+    #!/bin/slop
+    cd /usr/src/dolly
+    printf 'Start the agent with: pi\n'
+    export SHELL=/bin/slop
+    exec /bin/slop
+SLOP test -n "$(ls /usr/src/dolly 2>/dev/null)" || { echo 'agent-beside: its files are not in /usr/src/dolly'; exit 1; }
+FILE /etc/dolly/init.slop
+    test -n "$(ls /usr/src/dolly 2>/dev/null)" || { echo 'agent-beside: its files are not in /usr/src/dolly'; exec /bin/foreground -i /bin/slop; }
+    export DOLLY_WINDOWS=/dev/win
+    tell() {
+      while test -e /tmp/cher/command; do sleep 0.05; done
+      printf '%s\n' "$1" > /tmp/cher/next
+      mv /tmp/cher/next /tmp/cher/command
+      kill -USR1 "$(cat /tmp/cher/pid)"
+    }
+    shown() { until grep -q "^window .* $1" /tmp/cher/state 2>/dev/null; do sleep 0.1; done; }
+    cher &
+    manager=$!
+    SHELL=/etc/dolly/shell terminal &
+    shown terminal
+    tell 'align left'
+    : > /tmp/sweep.ask
+    printf '# An agent at work\n# since %s\n' "$(date +%s)" > /tmp/sweep.acts
+    sweep -f /tmp/sweep.acts -a /tmp/sweep.ask /usr/src/dolly &
+    shown sweep
+    tell 'align right'
+    tell "window $(sed -n 's/^window \([0-9]*\) .* terminal.*/\1/p' /tmp/cher/state)"
+    wait $manager
+    /bin/foreground -i /bin/slop
+
+ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop

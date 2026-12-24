@@ -1,0 +1,88 @@
+DOLLY 8
+PACKAGE compile-git
+REQUIRES HOST runtime@0
+
+# Git's sources and a makefile that compiles them with seen-cc, which tells sweep what each compile reads and writes.
+FROM /Dollyfile-system-tools 2175dc9e240c228c0ccbd65790b58c2aba542a7d1cef7d8a6425030af49fac0e
+REQUIRES TOOL tar
+REQUIRES TOOL rm
+REQUIRES TOOL mkdir
+
+REQUIRES TOOL find
+REQUIRES TOOL wc
+REQUIRES TOOL awk
+
+# The sources stay packed: the image opens with their ground laid out, and they rise as they are unpacked. git.record says how large each will be.
+SOURCE /dist/static/default/git.tar 733047277038d8b81f012a428d915accaf7d91a492b4549bbc06dc9bbcf9244d /usr/share/sweep/git.tar
+SLOP mkdir -p /tmp/git && tar -xf /usr/share/sweep/git.tar -C /tmp/git
+SLOP echo '# Git is unpacked, compiled and run in this tab' > /usr/share/sweep/git.record
+SLOP CWD /tmp/git/usr/src/git find . -type f -exec wc -c {} + | awk '$2 != "total" { sub(/^\.\//, "", $2); print "- n", $2, $1 }' >> /usr/share/sweep/git.record
+SLOP CWD /tmp/git/usr/src/git awk '{ sub(/\.c$/, ".o"); print "- n objects/" $0, 12000 }' dolly-sources.txt >> /usr/share/sweep/git.record
+SLOP echo '- n git 4000000' >> /usr/share/sweep/git.record
+SLOP rm -rf /tmp/git
+FILE /usr/share/sweep/git.tar
+FILE /usr/share/sweep/git.record
+SOURCE /include/dolly/runtime.h b1f90e3a02ceea5cfa75c4a0760e0b6003a1fe3a2f5c9b8589cf8c13a8560968 /usr/src/git/dolly/runtime.h
+SOURCE /dist/static/sweep/seen-cc b4985edad4945e24baec6d9a9d3c99e42eb31d500573747daf872343c0821d9d /usr/bin/seen-cc
+EXPORTS TOOL seen-cc
+FOLDER /usr/src/git
+FILE /usr/src/git/seen.mk
+    .RECIPEPREFIX := >
+    SOURCES := $(file <dolly-sources.txt)
+    OBJECTS := $(addprefix objects/,$(SOURCES:.c=.o))
+    CPPFLAGS := \
+      -O1 \
+      -std=gnu99 \
+      -Wno-ignored-attributes \
+      -D_DEFAULT_SOURCE \
+      -DNO_GETTEXT \
+      -DNO_ICONV \
+      -DNO_EXPAT \
+      -DNO_CURL \
+      -pthread \
+      -DNO_UNIX_SOCKETS \
+      -DNO_OPENSSL \
+      -DNO_PERL \
+      -DNO_PYTHON \
+      -DNO_IPV6 \
+      -DNO_MMAP \
+      -DNO_REGEX \
+      -DGAWK \
+      -DNO_MBSUPPORT \
+      -DNO_STRLCPY \
+      -DSHA1_BLK \
+      -DSHA256_BLK \
+      -DHAVE_ALLOCA_H \
+      -DHAVE_STRINGS_H \
+      -DHAVE_CLOCK_GETTIME \
+      -DHAVE_GETRANDOM \
+      '-DGIT_VERSION_H="version-def.h"' \
+      '-DBINDIR="/usr/bin"' \
+      '-DGIT_EXEC_PATH="/usr/libexec/dolly"' \
+      '-DDEFAULT_GIT_TEMPLATE_DIR="/usr/share/git-core/templates"' \
+      '-DFALLBACK_RUNTIME_PREFIX="/usr"' \
+      '-DGIT_HOST_CPU="wasm64"' \
+      '-DGIT_LOCALE_PATH="/usr/share/locale"' \
+      '-DSHELL_PATH="/bin/slop"' \
+      '-DDEFAULT_PAGER="$$(command -v less || command -v cat)"' \
+      '-DPAGER_ENV="LESS=FRX LV=-c"' \
+      '-DETC_GITCONFIG="/etc/gitconfig"' \
+      '-DETC_GITATTRIBUTES="/etc/gitattributes"' \
+      '-DGIT_HTML_PATH="/usr/share/doc/git/html"' \
+      '-DGIT_MAN_PATH="/usr/share/man"' \
+      '-DGIT_INFO_PATH="/usr/share/info"' \
+      -I compat/regex \
+      -I . \
+      -include dolly/runtime.h
+    all: git
+    objects/%.o: %.c
+    >@mkdir -p $(dir $@)
+    >@echo cc $<
+    >@seen-cc $< $@ $(CPPFLAGS)
+    # The linker reads every object, and writes the largest file of all.
+    git: $(OBJECTS)
+    >@echo ld git
+    >@for object in $^; do echo "ld r $$object"; done >> $(SEEN)
+    >@ar rcs /tmp/libgit.a $^
+    >@cc $(CPPFLAGS) common-main.c git.c /tmp/libgit.a -lz -o git
+    >@echo "ld w git $$(wc -c < git | tr -d ' ')" >> $(SEEN)

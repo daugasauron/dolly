@@ -1,0 +1,16 @@
+DOLLY 8
+PACKAGE agents-repo
+REQUIRES HOST runtime@0
+
+# Dolly's own repository as ten agents found it on 24 December 2026, and what they read and wrote in it in two hours.
+FROM /Dollyfile-system-tools 2175dc9e240c228c0ccbd65790b58c2aba542a7d1cef7d8a6425030af49fac0e
+REQUIRES TOOL tar
+REQUIRES TOOL gzip
+REQUIRES TOOL rm
+
+SOURCE /dist/static/sweep/repo.tar.gz a2cbcba410fc3de209b781db21a6857726a0c76d8b570b887d9259be2644e748 /tmp/repo.tar.gz
+SLOP gzip -dc /tmp/repo.tar.gz | tar -xf - -C /
+SLOP rm /tmp/repo.tar.gz
+SOURCE /dist/static/sweep/agents.acts 988927ccfc738d883bdfaed0e81c928dfa7898e09299cf4441a0b63af3877813 /usr/share/sweep/agents.acts
+FOLDER /usr/src/dolly
+FILE /usr/share/sweep/agents.acts

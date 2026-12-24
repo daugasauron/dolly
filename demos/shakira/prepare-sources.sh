@@ -2,7 +2,7 @@
 if has_image shakira-build; then
   files=()
   for name in past shards tilt shakira told hall hang stage room sheet space; do files+=("demos/shakira/${name}.mojo" "/tmp/shakira/${name}.mojo"); done
-  files+=(demos/shakira/bend.c /tmp/shakira/bend.c)
+  for name in bend plain; do files+=("demos/shakira/${name}.c" "/tmp/shakira/${name}.c"); done
   for name in held.mojo pace.mojo text.c text.h; do files+=("demos/cher/${name}" "/tmp/shakira/${name}"); done
   for name in __init__ clip device errors files leases pixels processes shown triangles windows; do files+=("demos/tina/tina/${name}.mojo" "/tmp/shakira/tina/tina/${name}.mojo"); done
   node scripts/build-source-tar.mjs "${static_dir}/shakira/source.tar" "${files[@]}"

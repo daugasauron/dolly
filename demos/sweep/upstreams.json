@@ -1,0 +1,5 @@
+[
+{"name": "sweep", "use": "a folder's files as a city and a search over them seen as it goes: the sweep-build package", "licence": "MIT", "repository": "https://github.com/daugasauron/dolly", "sources": ["dist/static/sweep/source.tar", "dist/static/sweep/seen-cc", "dist/static/sweep/pi-extension.js"]},
+{"name": "llvm-files", "use": "86,595 files of LLVM for sweep to search: the sweep-tree package", "licence": "Apache-2.0 WITH LLVM-exception", "repository": "https://github.com/llvm/llvm-project", "sources": ["dist/static/sweep/tree.tar.gz"]},
+{"name": "agents-repo", "use": "Dolly's repository and a record of agents at work in it: the agents-repo package", "licence": "MIT", "repository": "https://github.com/daugasauron/dolly", "sources": ["dist/static/sweep/repo.tar.gz", "dist/static/sweep/agents.acts"]}
+]

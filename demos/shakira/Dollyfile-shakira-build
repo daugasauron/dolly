@@ -30,6 +30,9 @@ SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17
 SLOP CWD /tmp/shakira cc -O2 -c text.c -o text.o
 SLOP CWD /tmp/shakira mojo build -I tina -I . shakira.mojo -Xlinker text.o -Xlinker -ldolly-display -Xlinker -ldolly-input \
   -Xlinker -ldolly-clipboard -Xlinker -ldolly-touch -Xlinker --strip-all -o /usr/bin/shakira
+# The kernels' text with ifs and loops, where Mojo's printer writes a block number.
+SLOP CWD /tmp/shakira cc -O2 plain.c -o plain
+SLOP /tmp/shakira/plain /usr/bin/shakira
 SLOP CWD /tmp/shakira cc -O2 bend.c -lm -o /usr/bin/bend
 SLOP rm -rf /tmp/shakira /tmp/shakira.tar
 EXPORTS TOOL shakira

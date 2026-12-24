@@ -40,13 +40,14 @@ for (const browser of browsers) await demoTest(`shakira${phone ? " on a phone's 
     }
     return count ? { count, x: sx / count / scale, y: sy / count / scale, left: left / scale, top: top / scale, width: (right - left) / scale, height: (bottom - top) / scale } : null;
   }).toString().replace("COLOUR(r, g, b)", is)})(${JSON.stringify([(await page.screenshot()).toString("base64"), near, reach, size.width]).slice(1, -1)})`);
-  const light = "r > 215 && g > 205 && b > 180 && b < g - 4", white = "r > 240 && g > 238 && b > 228",
+  const light = "r > 215 && g > 205 && b > 180 && b < g - 4", white = "r > 246 && g > 244 && b > 225 && b < r - 4",
     red = "r > 140 && g < 110 && b < 110", blue = "b > 160 && r < 120";
   const until = async (what, met, within) => {
     const end = performance.now() + within;
     while (!await met()) { assert.ok(performance.now() < end, what); await delay(500); }
   };
   try {
+    for (const second of [2, 5, 9]) { await delay(second * 1000 - await page.evaluate(() => performance.now())); await shot(`0-after-${second}-s`); }
     await page.waitForFunction(() => globalThis.__dolly?.gpu?.stats?.presents > 5, null, { timeout: 120_000, polling: 100 });
     console.log(`drawn after ${Math.round(performance.now())} ms`);
     // The page of Ladybird's is the only large light thing; the shell comes last and has the keys.

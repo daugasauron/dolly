@@ -1,0 +1,88 @@
+DOLLY 8
+APPLICATION compile
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST gpu@0
+REQUIRES HOST threads@0
+REQUIRES HOST aretha@0
+REQUIRES HOST html@0
+REQUIRES HOST download@0
+REQUIRES HOST upload@0
+
+# Git's sources unpacked, compiled four at a time by Dolly's own compiler, linked and run in the tab, in a terminal; beside it sweep
+# (demos/sweep) shows each file as it is written and read. SWEEP_TIMES keeps when each step began and sweep's own clocks.
+INSTALL /Dollyfile-core 6c130f8ff989e265e0c55be5a1bc82b1240e8af86b3c1d4d7b8e87dae1c2cb7f
+INSTALL /Dollyfile-posix 240a33ca1590ed2a593564a1a8e19be20d36cc4da7ef8dd4f021984d6b338e1b
+INSTALL /Dollyfile-transfer 9c4698007da3e34b434f5948e2f1483e15da8fde5127de471ca5f94f0eb38b92
+INSTALL /Dollyfile-cc 40e0a8dfb7fafc6492dd7ac563af8cbe54df62d5d1c80ed3d89c3d80dea40a1b
+INSTALL /Dollyfile-zlib 5cdd0b8427b667c8912c1ee0a5e43c8d3c5d1027ace427ff8e4ffe2e0d8d280c
+INSTALL /demos/cher/Dollyfile-cher-build db7a915e009032901e0b6b5004ab4f971dc66f50e8a80f46e9342cfffb417abb
+INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 57105beaeaedb2763ef187e979635853ecdb882dfef96b99422f1d71d3062829
+INSTALL /demos/whitney/Dollyfile-whitney-fonts 99c4fd8fcd26e75b7a7cb2106e2564e64cff1528a33217a7f7ee59b59ca60cf8
+INSTALL /demos/sweep/Dollyfile-sweep-build e97a071285b81efed80c493d084037a6a525f2d79a64ae3b3a1b8145edf810a3
+INSTALL /demos/sweep/Dollyfile-compile-git 81cd8ccb412a8ac0d6e5e1d928ee7f796fb5077c35adcc02bc77d5946bbbbcb3
+FILE /usr/bin/again
+    #!/bin/slop
+    # Git from its archive to its first run; typed again, all of it once more.
+    cd /usr/src/git
+    rm -rf objects git
+    step() { echo "$(date +%s) $1" >> $SWEEP_TIMES; printf '\033[33m%s\033[0m\n' "$1"; }
+    stops() { echo "$(date +%s) $1 failed" >> $SWEEP_TIMES; printf '\033[31m%s failed, so it stops here.\033[0m\n' "$1"; exit 1; }
+    step 'tar -xf git.tar'
+    tar -xf /usr/share/sweep/git.tar -C / || stops tar
+    test -s common-main.c || stops 'git.tar: common-main.c is missing, so tar'
+    find . -type f -exec wc -c {} + | awk '$2 != "total" { sub(/^\.\//, "", $2); print "tar w", $2, $1 }' >> $SEEN
+    step 'make -j4'
+    make -j4 -f seen.mk || stops make
+    step './git --version'
+    version=$(./git --version) || stops './git --version'
+    echo "$version"
+    echo "$(date +%s) $version" >> $SWEEP_TIMES
+FILE /etc/dolly/shell
+    #!/bin/slop
+    if again; then
+      printf '\nThis Git is yours to use: ./git init makes a repository. \033[33magain\033[0m builds it once more.\n'
+    else
+      printf '\nNo Git was built. \033[33magain\033[0m tries once more.\n'
+    fi
+    export SHELL=/bin/slop
+    cd /usr/src/git
+    exec /bin/slop
+# The whole of it once as the image is built, so that no image is made whose Git does not come to run; then all as it was.
+SLOP cp -R /usr/src/git /tmp/packed && SEEN=/tmp/seen SWEEP_TIMES=/tmp/times again && cat /tmp/times && grep -q 'git version' /tmp/times
+SLOP rm -rf /usr/src/git && cp -R /tmp/packed /usr/src/git && rm -rf /tmp/packed /tmp/seen /tmp/times /tmp/libgit.a
+SLOP test -n "$(ls /usr/share/sweep/git.tar 2>/dev/null)" || { echo 'compile: its files are not in /usr/share/sweep/git.tar'; exit 1; }
+FILE /etc/dolly/init.slop
+    test -n "$(ls /usr/share/sweep/git.tar 2>/dev/null)" || { echo 'compile: its files are not in /usr/share/sweep/git.tar'; exec /bin/foreground -i /bin/slop; }
+    export DOLLY_WINDOWS=/dev/win SEEN=/tmp/seen SWEEP_TIMES=/tmp/times
+    echo "$(date +%s) the image runs" > $SWEEP_TIMES
+    cp /usr/share/sweep/git.record $SEEN
+    tell() {
+      while test -e /tmp/cher/command; do sleep 0.05; done
+      printf '%s\n' "$1" > /tmp/cher/next
+      mv /tmp/cher/next /tmp/cher/command
+      kill -USR1 "$(cat /tmp/cher/pid)"
+    }
+    shown() { until grep -q "^window .* $1" /tmp/cher/state 2>/dev/null; do sleep 0.1; done; }
+    # How many compilers are at work, each second: seen-cc keeps a folder for each.
+    while sleep 1; do
+      n=0
+      for one in $SEEN.*; do test -d "$one" && n=$((n + 1)); done
+      echo "$(date +%s) compilers $n" >> $SWEEP_TIMES
+    done &
+    cher &
+    manager=$!
+    sweep -f $SEEN /usr/src/git &
+    shown sweep
+    tell 'align right'
+    echo "$(date +%s) the city's window stands" >> $SWEEP_TIMES
+    SHELL=/etc/dolly/shell terminal &
+    shown terminal
+    tell 'align left'
+    wait $manager
+    /bin/foreground -i /bin/slop
+
+ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop
