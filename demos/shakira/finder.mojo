@@ -112,7 +112,8 @@ struct Finder(Movable):
         self.entries.clear()
         for id in hall.order:
             var i = hall.find(id)
-            if i >= 0 and hall.windows[i].opened and hall.windows[i].title and not hall.windows[i].framed:
+            var here = id == hall.focused() and not hall.out  # It has the keys already.
+            if i >= 0 and not here and hall.windows[i].opened and hall.windows[i].title and not hall.windows[i].framed:
                 self.entries.append(Entry(WINDOW, hall.windows[i].title, String("window ", id), String("open, in ", hall.names[hall.windows[i].room]), String(), String(), False))
         var known = List[String]()
         for line in lines_of(OWN):

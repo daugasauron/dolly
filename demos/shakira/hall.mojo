@@ -1627,7 +1627,7 @@ struct Hall(Movable):
             else:
                 self.hands[n].does = SPIN
         elif does == SPIN:
-            self.doll.turn = (self.doll.turn + dx * 0.006).clamp(-1.2, 1.2)
+            self.doll.turn = (self.doll.turn + dx * 0.006).clamp(-0.75, 0.45)  # The open front stays in sight.
         elif does == TURNS and i >= 0:
             var by = Turn.about(self.eye.turn.of_vec(vec(0, 1, 0)), dx * 0.006) * Turn.about(
                 self.eye.turn.of_vec(vec(1, 0, 0)), dy * 0.006
