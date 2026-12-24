@@ -21,7 +21,7 @@ const allowed = {
   input: ["navigator.clipboard", "requestPointerLock"],
   microphone: ["navigator.mediaDevices", "AudioContext", "audioWorklet", "AudioWorkletNode"],
   packages: ["fetch", "URL.createObjectURL"],
-  runtime: ["Worker", "time zone"],
+  runtime: ["Worker", "time zone", "navigator.hardwareConcurrency"],
   snapshot: ["navigator.storage", "navigator.serviceWorker", "indexedDB", "caches", "fetch"],
   stack: ["fetch"],
   threads: ["fetch"],

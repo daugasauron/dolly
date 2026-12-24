@@ -49,7 +49,7 @@ History in `$HISTFILE`, Tab completion, Ctrl-R search, cursor keys.
 | Where | Commands |
 | --- | --- |
 | Dolly's own, `programs/commands/`, built by [`Dollyfile-system-build`](../Dollyfile-system-build) and [`Dollyfile-system-tools`](../Dollyfile-system-tools) | `cat cp mv ls echo printf touch pwd mkdir rm test stat file sleep env find time timeout xargs install du nproc realpath` |
-| sbase, with [patches](../config) where it left POSIX | the other POSIX file and text tools (`dd bs=1024k`, not `1M`) |
+| sbase, with patches (`config/sbase-*.patch`) where it left POSIX | the other POSIX file and text tools (`dd bs=1024k`, not `1M`) |
 | Packages | `make` (GNU, `-jN`), `ninja` (Samurai), `cc`, `git`, `curl`, `gzip`, `less`, … |
 
 - No permission bits: `test -x` is "a regular file or a directory".

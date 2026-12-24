@@ -18,6 +18,10 @@ static uint16_t fd_poll_events(dolly_kernel_process *process, const dolly_proces
   const unsigned mask = read < process->count ? process->first : process->later;
   return (mask & (1U << (query->descriptor % 32))) ? DOLLY_PROCESS_POLL_READ : 0;
 }
+static uint32_t fd_waiting(const dolly_kernel_process *process, const dolly_process_poll_query *query) {
+  (void)process;
+  return query->events & DOLLY_PROCESS_POLL_COUNT ? 17 + query->descriptor : 0;
+}
 static int dolly_kernel_deadline_pending(uint64_t deadline) { return deadline != 0; }
 #ifndef DOLLY_PROCESS_DISPATCH_DEFERRED
 #define DOLLY_PROCESS_DISPATCH_DEFERRED (-9999)
@@ -91,6 +95,23 @@ static void refuse(unsigned scenario) {
   ++refused;
 }
 
+/* A query that asks for a count answers at once, ready or not, and the unready ones before it with zeros. */
+static void counted(void) {
+  const size_t bytes = prepare(3, 1);
+  const dolly_process_poll_query query = {1, DOLLY_PROCESS_POLL_READ | DOLLY_PROCESS_POLL_COUNT, 0};
+  memcpy(process_mailbox + sizeof(dolly_process_poll_request) + sizeof(query), &query, sizeof(query));
+  dolly_kernel_process process = {0, 3, 0, 0};
+  assert(fd_poll_packet(&process, bytes, bytes) == (int64_t)bytes && process.calls == 3);
+  dolly_process_poll_response header;
+  memcpy(&header, process_mailbox, sizeof(header));
+  assert(header.ready == 0 && header.count == 3);
+  for (unsigned index = 0; index < 3; ++index) {
+    dolly_process_poll_result result;
+    memcpy(&result, process_mailbox + sizeof(header) + index * sizeof(result), sizeof(result));
+    assert(!result.events && !result.reserved && result.waiting == (index == 1 ? 18 : 0));
+  }
+}
+
 int main(void) {
   const unsigned most = (DOLLY_PROCESS_PACKET_LIMIT - sizeof(dolly_process_poll_request)) / sizeof(dolly_process_poll_query);
   for (unsigned count = 0; count <= 5; ++count)
@@ -102,6 +123,7 @@ int main(void) {
   verify(most, 1, UINT32_MAX, UINT32_MAX);
   verify(most, 0, 0x80000000U, 0x80000000U);
   for (unsigned scenario = 0; scenario < 7; ++scenario) refuse(scenario);
+  counted();
   printf("POLL-PACKET-OK %u cases, %u deferred, %u refused\n", cases, deferred, refused);
   return 0;
 }
