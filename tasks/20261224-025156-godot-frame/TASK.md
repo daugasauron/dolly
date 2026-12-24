@@ -49,6 +49,17 @@ A frame's records: about 25,200, namely 9,447 SET_BIND_GROUP, 8,991 SET_VERTEX_B
 
 Natively the frame is about as long as the card needs, and asking for the card's time costs nothing one can see. In Dolly it costs 29 to 40 ms.
 
+**Where a plain frame's time goes, with many draws and with few** (the served worker's own clock; ms a frame, one four-second stretch each; no MAP_READ and no WAIT in any of them). Two sessions: "older" (real/old-turns.log), and 24 December 03:22, load about 63, priority 15 (real/few-turns.log). Compare within a session only.
+
+| | many, 2,536 draws (older) | few, 377 draws (03:22) | no plants (older / 03:22) |
+| --- | --- | --- | --- |
+| frame | 41.4 | 54.1 | 16.9 / 27.9 |
+| Godot between its calls | 22.6 | 20.3 | 9.7 / 14.9 |
+| worker: decoding and running | 12.5 | 7.0 | 3.0 / 4.2 |
+| three pictures queued already | 0.8 | 24.4 | 3.7 / 7.9 |
+
+With many draws the processors' work, one piece after another, is the frame. With few it is 27 ms, and then the frame waits for the oldest of three pictures. The card needs 17.6 to 20.5 ms for the picture in Chrome and 15.7 to 20.0 natively, so the card is not what is slow. Whether it is Chrome's GPU process without a processor (load), or the animation frame that a picture waits for before it retires (`worker.mjs`, `present`), is being measured at priority 5. On a PC that isn't crowded this wait may not be there at all.
+
 **The price of a draw.** Plants against no plants, divided by the 2,420 draws between them: about 9 microseconds in Dolly and 6 natively. Both are upper bounds, since the plants also bring triangles; natively most of it may be the card's. Of Dolly's 9, gpu@0's worker takes 5 to 6 to decode and run the eight records of a draw. For Godot's main thread alone the native price could not be told from the noise: 2,535 draws took 18.5 ms of it, 313 draws of the same plants 16.7.
 
 **Packets by count.** 26 packets because a packet holds 1,024 records; by bytes (1 MiB) two would do. Each packet is a full round trip, since the program sends one and waits until it has run. The most that lifting the count can win here is most of the 5 to 10 ms above, less the copying.
