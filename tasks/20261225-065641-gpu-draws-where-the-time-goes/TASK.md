@@ -1,7 +1,7 @@
 # Where a draw's and a submission's time goes through gpu@0
 
 - STATUS: OPEN
-- PRIORITY: 260
+- PRIORITY: 200
 - TAGS: gpu,performance,core
 
 ## State
@@ -44,3 +44,33 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 **How to know it's done.** 2,000 draws a pass at half the bare page's rate in both browsers; a submission of one copy at twice the bare page's time or less.
 
 **Again.** `scratch-r1/prof.sh chrome|firefox` (through `heavy`, with `gpu-155.lock`), then `python3 scratch-r1/sum.py scratch-r1/prof-c.log`. The runs: `scratch-r1/prof-c.log`, `prof-f.log`. The bare page's values are from the evening's other series (`rows-c.log`, `rows-f.log`), not taken in turn with these.
+
+### A real program: Truck Town (25 December, 07:03 to 07:21)
+
+Godot's vehicle demo, standing or driving in the town, page 1600x1000, on images of 22 December with the page side of 16d0dbd62 plus clocks (`scratch-r1/truck.sh`, `gsum.py`; stretches of five seconds; other plays beside it, load 19 to 45). Two runs a browser and one with more clocks; the first stretch of a run, in which it still loads, is left out where it is far off.
+
+| | Chrome | Chrome, nothing copied to the canvas (one run) | Firefox |
+| --- | --- | --- | --- |
+| Frames a second | 23 to 40 | 57 to 60 | 55 to 59 |
+| Requests a frame | 3 to 4 | 3 to 4 | 3 to 4 |
+| of them cut at 1,024 records | 0 to 1.1 | 0 to 1.1 | 0 to 1 |
+| Records, draws | 540 to 1,510, 64 to 257 | 710 to 1,510, 101 to 257 | 500 to 1,460, 54 to 244 |
+| Godot, the kernel, waking (ms a frame) | 5 to 16 | 10 to 11 | 7 to 12 |
+| The page reads and runs the records | 0.9 to 2.9 | 2.6 to 2.9 | 1.5 to 3.6 |
+| Handing over and answering | 0.4 to 2.8 | 1.7 to 1.9 | 0.8 to 2.7 |
+| Waiting for room among three frames | 14 to 27 | 1.7 to 3.3 | 0.6 to 8 |
+
+- **Way 1 does nothing one can see here.** At most one request a frame is there because of the 1,024 records; one less saves 0.1 to 0.7 ms (arithmetic). Hand-overs are 6 to 18 % of what a frame costs without the waiting. Where it counts is a scene like the Abbey: 26 requests a frame, 5 to 10 ms in the gaps between them (`06-godot-frame.md`).
+- **What holds Chrome here is showing the frame on the virtual screen**, not the way to the card: the card reports a frame done after 75 to 126 ms, after 14 without the copy to the canvas, and the page itself gets 33 to 43 animation frames a second instead of 60. Agent 10 saw the same ceiling with a bare page. Not measured on a real screen.
+- **The largest part is Godot's own turn**, 5 to 16 ms, which also holds the kernel and the waking; these three are not separated.
+- Way 2 as "one record for many draws of the same kind" does not fit Godot: it sets three to five things before each draw (about six records a draw). One record that sets and draws would.
+
+### Immediates (a bare page, Chrome 156, 2,000 draws or dispatches each with its own bytes; one run, load 54)
+
+| Milliseconds a frame on the page's side | 16 bytes, draws | 64 bytes, draws | 16 bytes, dispatches | 64 bytes, dispatches |
+| --- | --- | --- | --- | --- |
+| a dynamic offset into one buffer (possible today) | 1.44 | 1.29 | 1.68 | 1.76 |
+| immediates | 0.50 | 0.63 | 0.48 | 0.58 |
+| a bind group for each | 6.39 | 5.45 | 5.32 | 5.78 |
+
+Of our programs none would use them as they are. Godot is the one that needs such bytes a draw; it takes 128, and WebGPU gives 64. The port of wgpu (Craft) reports none, and nothing in it asks. No Mojo program or demo has them. So no record now.
