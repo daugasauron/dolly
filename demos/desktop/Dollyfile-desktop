@@ -1158,7 +1158,7 @@ FILE /home/dolly/Desktop/ladybird.desktop
 # bookmarks bar, and IceWM's frame in place of its own title bar, so its border
 # has IceWM's resize cursors as every window's does: its own settings, where
 # its settings page writes them.
-SOURCE /dist/static/desktop/release 66d60356172ccafdd334fca9bf33243c8409216a733dcde0d66a24fd70ee8132 /tmp/release
+SOURCE /dist/static/desktop/release 0a6c8dc4148eed841498d2c2be544947a62f8f50c381b2e64bcd7ce40461cf34 /tmp/release
 SLOP mkdir -p /home/dolly/.config/Ladybird && printf '{"newTabPageURL": "https://slopshare.dev/v%s/agents/", "showBookmarksBar": true,\n "configVariables": {"ui.window.use_server_side_decorations": true}}\n' "$(cat /tmp/release)" > /home/dolly/.config/Ladybird/Settings.json
 FILE /home/dolly/.config/Ladybird/Settings.json
 # Its bookmarks: ladybird-browser's, sites that send CORS headers and load whole.

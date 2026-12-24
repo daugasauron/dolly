@@ -11,7 +11,7 @@ from std.time import perf_counter_ns
 
 from aretha import Rect
 from tina import (
-    CLOSE, CONTROL, FRAME, KEY, POINTER, POLL_HANG_UP, POLL_IN, RELEASE, RESIZE, SCROLL, TEXT, Ending, File, PollFd,
+    CLOSE, CONTROL, FRAME, KEY, POINTER, POLL_HANG_UP, POLL_IN, POLL_OUT, RELEASE, RESIZE, SCROLL, TEXT, Ending, File, PollFd,
     Record, poll, read_clip,
 )
 from whitney import DrawList, Window, default_atlas
@@ -22,6 +22,7 @@ from mouse import Geometry, Mouse
 from paint import Cell, Cursor, Painter, same, scrolled
 
 comptime PIXELS = 20  # The font's lines at first, on a screen of scale 1; Ctrl+= and Ctrl+- change them.
+comptime NARROW = 500  # A window narrower, in CSS pixels, is a phone's screen: a finger is the pointer.
 # A program's hold of the screen (synchronized output, mode 2026) ends after this, as Ghostty's own does
 # (src/termio/Thread.zig's sync_reset_ms): a program that stops mid-update cannot freeze the screen.
 comptime HOLD_NS = 1_000_000_000
@@ -63,6 +64,7 @@ struct Screen:
     var rows: Int
     var cells: List[List[Cell]]
     var cursor: Cursor
+    var title: String  # The program's, as the window's shows it.
     var whole: Bool  # The next frame paints the window whole: it was resized, or the font was.
     var dirty: List[Int]
     var lines: List[List[Cell]]
@@ -86,6 +88,7 @@ struct Screen:
         self.terminal.colours(BACKGROUND, FOREGROUND, ACCENT, named_colours())
         self.cells = List[List[Cell]]()
         self.cursor = Cursor(0, -1, 0, ACCENT)
+        self.title = String()
         self.whole = True
         self.dirty = List[Int]()
         self.lines = List[List[Cell]]()
@@ -119,9 +122,21 @@ struct Screen:
         self.painter.measure(self.window.compositor)
         self.fit()
 
+    def retitle(mut self) raises:
+        """The window's title after the program's; `terminal` first, by which its manager knows it."""
+        var title = self.terminal.title()
+        if title != self.title:
+            self.window.command(String("title terminal", ": " if title else "", title))
+            self.title = title^
+
+    def send(self, bytes: Span[UInt8, _]):
+        """Input to the program: what its pty does not take now goes as it reads."""
+        external_call["terminal_send", NoneType](self.master.fd, bytes.unsafe_ptr(), len(bytes))
+
     def geometry(self) -> Geometry:
         return Geometry(
-            self.window.width(), self.window.height(), self.painter.cell_width, self.painter.cell_height, self.columns, self.rows
+            self.window.width(), self.window.height(), self.painter.cell_width, self.painter.cell_height, self.columns, self.rows,
+            self.window.width() * 1000 < NARROW * self.scale,
         )
 
     def present(mut self) raises -> Bool:
@@ -223,7 +238,7 @@ def main() raises:
     var running = True
     while running:
         var fds: List[PollFd] = [
-            PollFd(screen.master.fd, POLL_IN, 0), PollFd(screen.window.descriptor(), POLL_IN, 0),
+            PollFd(screen.master.fd, POLL_IN | (POLL_OUT if external_call["terminal_unsent", Int]() > 0 else 0), 0), PollFd(screen.window.descriptor(), POLL_IN, 0),
             PollFd(ending.descriptor(), POLL_IN, 0),
         ]
         var timeout = -1  # While a hold is on, until it must end; while output settles, until it has.
@@ -237,6 +252,8 @@ def main() raises:
         _ = poll(Span(fds), timeout)
         if fds[2].revents != 0:
             break
+        if fds[0].revents & POLL_OUT:
+            external_call["terminal_flush", NoneType](screen.master.fd)
         if fds[0].revents & (POLL_IN | POLL_HANG_UP):
             var count: Int
             try:
@@ -262,13 +279,13 @@ def main() raises:
                     var bytes = keys.encode(record, screen.terminal.handle)
                     if len(bytes) > 0:
                         screen.terminal.bottom()  # Typing shows the newest output again.
-                        _ = screen.master.write(bytes)
+                        screen.send(bytes)
                 elif record.type == POINTER:
-                    _ = screen.master.write(mouse.pointer(screen.terminal, record, screen.geometry()))
+                    screen.send(mouse.pointer(screen.terminal, record, screen.geometry()))
                 elif record.type == SCROLL:
-                    _ = screen.master.write(mouse.scroll(screen.terminal, record, screen.geometry()))
+                    screen.send(mouse.scroll(screen.terminal, record, screen.geometry()))
                 elif record.type == TEXT:
-                    _ = screen.master.write(record.text().as_bytes())
+                    screen.send(record.text().as_bytes())
                 elif record.type == RESIZE:
                     screen.resize(Int(record.x), Int(record.y), record.scale())
                     waiting = False
@@ -289,6 +306,7 @@ def main() raises:
                 held = False
             if not held:
                 held_since = 0
+                screen.retitle()
                 var start = perf_counter_ns()
                 waiting = screen.present()
                 if waiting:

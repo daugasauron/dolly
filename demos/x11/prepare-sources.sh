@@ -66,6 +66,7 @@ ARCHIVES
 if has_image xdotool; then
   copy_static "$(bash scripts/fetch-pinned-archive.sh xdotool)" x11/xdotool-4.20260303.1.tar.gz
   copy_static "$(bash scripts/fetch-pinned-archive.sh libxtst)" x11/libXtst-1.2.6.tar.xz
+  copy_static demos/x11/x-focus.c x11/x-focus.c
 fi
 if has_image xterm; then
   # The release as GitHub archives it, and xterm-pty.c, Dolly's part.

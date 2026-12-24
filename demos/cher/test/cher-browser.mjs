@@ -69,7 +69,7 @@ async function twoWindows({ page, submit, text }) {
   assert.deepEqual(logged, { keys1: "abc", keys2: "xyz", press1: "2", press2: "2", paste2: "copied by one" });
 }
 
-const keys = ["leader C-;", "place two 2", "F1 workspace 1 # one", "F2 workspace 2 # two",
+const keys = ["leader C-;", "place three second", "place two 2", "F3 workspace third # a mistake", "F1 workspace 1 # one", "F2 workspace 2 # two",
   "leader+1 workspace 1 # one", "leader+2 workspace 2 # two", "leader+w group window", "window+1-9 move # to 1-9",
   "leader+c group cher stay", "cher+f fullscreen # full", "cher+ArrowLeft/h align left # left half",
   "cher+ArrowUp/k align top # top half", "cher+m align max # whole screen", "leader+q close # close"];
@@ -100,6 +100,8 @@ async function workspaces({ page, submit, text }) {
   await at(width / 2, height / 2, blue, "workspace 2");
   await press("F1");
   await at(width / 2, height / 2, red, "workspace 1");
+  // A key whose action cannot be done, as a line that cannot be read above, leaves cher and its windows.
+  await press("F3");
   // Spammed, the switches end on the last key pressed.
   for (let i = 0; i < 20; i++) await press(i % 2 ? "F1" : "F2");
   await press("F2");

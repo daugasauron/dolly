@@ -103,7 +103,7 @@ await browserTest("process", { image: "system", server: { fixtures, handle }, ti
 
   // Lifecycle, descriptors, locks, signals and exec (test/cases/process.json),
   // which compiles the programs below too.
-  await runSteps(submit, processCases);
+  await runSteps(submit, processCases, text);
   // The page's Workers before the trees start: the shell's, and others that go in their own time, as
   // the compiler's module does five seconds after its last use (page/process-supervisor.mjs).
   const workersBefore = new Set(page.workers());

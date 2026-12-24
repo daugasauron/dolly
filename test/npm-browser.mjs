@@ -25,7 +25,8 @@
 //   (the template's and one of the project's own with a script), the instructions, the
 //   tools (the template's, the packages' and a C program the recipe compiles), the
 //   workspace and the user's theme; the page admits the requests the recipe's HTTP rows
-//   declare, one of them the test's, and refuses another path, method and host; Neovim
+//   declare, the model provider's init was given and one of the test's, and refuses another path,
+//   method, host and provider; a project whose init names none may ask none; Neovim
 //   edits a file; Python draws a figure with NumPy and Matplotlib; Save, whose row init's
 //   recipe leaves out and the project adds, keeps a session the page opens again from its
 //   address. A change to the page alone is built again
@@ -37,7 +38,8 @@
 // - A project of an older version: after dolly-build is installed at the new one, add
 //   installs the project's packages at it and writes the recipe's pins again, with the
 //   host modules its packages declare since, declared and installed.
-// - dolly-build says its usage, and the packages there are, in one line each.
+// - dolly-build says its usage, and lists the packages there are with what each is; a wrong name
+//   gets the names alone. The documents its README links are in node_modules.
 // - python-data as its package's README has it: installed as the README says, its
 //   page runs NumPy, pandas and Matplotlib, and a recipe of the project's own on the
 //   README's FROM row, whose build runs Python with them and pip installs a wheel
@@ -61,6 +63,8 @@ import { promisify } from "node:util";
 import { chromium, firefox } from "playwright-core";
 import { registryHandler, registryPackages } from "../scripts/npm-registry.mjs";
 import { createGitTransportFixture } from "./fixtures/git-transport.mjs";
+import { versionFolder } from "../scripts/site-version.mjs";
+import { inspectDollyfile } from "../site/dollyfile-view.mjs";
 import { isolationHeaders, mimeTypes } from "../scripts/serve.mjs";
 import { DOLLY_VERSION as checkoutVersion } from "../page/version.mjs";
 
@@ -231,8 +235,17 @@ try {
   await npm(piApp, piInstall);
   // The command says how it is used and what packages there are, each in a message of its own.
   const refused = command => npm(piApp, command).then(() => assert.fail(`${command} succeeded`), error => error.stderr);
-  assert.match(await refused("npx dolly-build --help"), /^dolly-build: usage: [^\n]*\n[^\n]*\n[^\n]*\n$/);
+  assert.match((await npm(piApp, "npx dolly-build --help")).stdout, /^usage: (?:[^\n]+\n){4}$/);
+  assert.match(await refused("npx dolly-build"), /^dolly-build: usage: /);
+  assert.match((await npm(piApp, "npx dolly-build init")).stdout, /^nvim +\S.*$/m);
+  for (const name of ["dolly", "dolly-build"]) {
+    const directory = join(piApp, "node_modules/@daugasauron", name);
+    for (const [, link] of (await readFile(join(directory, "README.md"), "utf8")).matchAll(/\]\(([^)#:]+\.md)/g)) {
+      assert(existsSync(join(directory, link)), `${name}'s README links ${link}`);
+    }
+  }
   assert.match(await refused("npx dolly-build init my-pi git no-such-package"), /^dolly-build: no-such-package: no such package\. The packages: .*\bnvim\b.*\n$/);
+  assert.match(await refused("npx dolly-build init my-pi git --model no-such-model"), /^dolly-build: no-such-model: no such model provider\. The providers: .*\banthropic\b.*\n$/);
   // init installs what it names and lacks: nothing but dolly-build was installed.
   await npm(piApp, scaffold);
   await npm(piApp, addCommand);
@@ -280,29 +293,40 @@ try {
   const workflowRuns = [...(await readFile(join(piApp, ".github/workflows/my-pi.yml"), "utf8")).matchAll(/^ {6}- run: (.*)$/gm)].map(([, run]) => run);
   assert.deepEqual(workflowRuns.map(run => run.split(" ").slice(0, 2).join(" ")), ["npm ci", "npx playwright-core", "npx dolly-build"]);
   assert.ok(workflowRuns[2].endsWith(" --browser chromium"));
+  // The folder of a site's version, named by what it holds; two builds of an image differ in its files' times.
+  const versionOf = async site => (await readdir(site)).find(name => versionFolder.test(name));
   const siteFiles = async site => (await readdir(site, { recursive: true, withFileTypes: true })).filter(entry => entry.isFile())
-    .map(entry => join(entry.parentPath, entry.name).slice(site.length)).filter(path => !path.startsWith("/image/dist/packs/")).sort();
+    .map(entry => join(entry.parentPath, entry.name).slice(site.length).replace(/^\/[0-9a-f]{16}\//, "/VERSION/")).filter(path => !path.startsWith("/image/dist/packs/")).sort();
 
   // A project made at an older version: dolly-build at the new one, then add, which installs
   // the project's packages at it and writes the pin a row lost. As in a project of 0.1.5, whose
   // pi-dolly had no upload tool, the recipe and the project lack upload@0: add brings both back.
   // As in a project of 0.1.10, whose terminal came with Pi's packages, the project lacks the
-  // terminal's package, which only the display@0 its recipe declares asks for: add installs it.
+  // terminal's package, which only the display@0 its recipe declares asks for, and Git's, which only a row names: add installs both.
   const oldApp = join(work, "old-app");
   await mkdir(oldApp);
   await npm(oldApp, "npm init --yes");
   await npm(oldApp, `npm install --save-exact @daugasauron/dolly-build@${checkoutVersion}-rc.0`);
-  await npm(oldApp, "npx dolly-build init my-pi git");
+  // It names no model provider: the recipe has no HTTP row, and init says how to add one. A provider's
+  // rows come with add, once, in place for the build to read.
+  assert.match((await npm(oldApp, "npx dolly-build init my-pi git")).stdout, /^It may ask no model yet: npx dolly-build add my-pi --model anthropic .*$/m);
   const pinned = await readFile(join(oldApp, "Dollyfile-my-pi"), "utf8");
+  assert.doesNotMatch(pinned, /^HTTP |__/m);
+  for (const again of ["", " --model openrouter"]) await npm(oldApp, `npx dolly-build add my-pi --model openrouter${again}`);
+  const openrouter = ["chat/completions authorization", "messages x-api-key"].map(rest => `HTTP POST https://openrouter.ai/api/v1/${rest}`);
+  const asking = inspectDollyfile(await readFile(join(oldApp, "Dollyfile-my-pi"), "utf8"));
+  assert.deepEqual(asking.source.split("\n").filter(line => line.startsWith("HTTP ")), openrouter);
+  assert.equal(asking.source.replace(`${openrouter.join("\n")}\n`, ""), pinned);
   await writeFile(join(oldApp, "Dollyfile-my-pi"), pinned.replace(/(Dollyfile-git) [0-9a-f]{64}/, `$1 ${"0".repeat(64)}`)
     .replace("REQUIRES HOST upload@0\n", ""));
-  await npm(oldApp, "npm uninstall @daugasauron/dolly-host-upload @daugasauron/dolly-package-display");
+  await npm(oldApp, "npm uninstall @daugasauron/dolly-host-upload @daugasauron/dolly-package-display @daugasauron/dolly-package-git");
   await npm(oldApp, `npm install --save-exact @daugasauron/dolly-build@${checkoutVersion}`);
   await npm(oldApp, "npx dolly-build add my-pi");
   assert.equal(await readFile(join(oldApp, "Dollyfile-my-pi"), "utf8"), pinned);
   const upgraded = JSON.parse(await readFile(join(oldApp, "package.json"), "utf8")).dependencies;
   assert.ok(upgraded["@daugasauron/dolly-host-upload"], "add installs the host module a package declares since");
   assert.ok(upgraded["@daugasauron/dolly-package-display"], "add installs the terminal for the display@0 the recipe declares");
+  assert.ok(upgraded["@daugasauron/dolly-package-git"], "add installs the package of a row the recipe has");
   for (const [name, version] of [["@daugasauron/dolly", checkoutVersion], ...Object.entries(upgraded)]) {
     assert.equal(version, checkoutVersion, name);
     assert.equal(JSON.parse(await readFile(join(oldApp, "node_modules", name, "package.json"), "utf8")).version, checkoutVersion, name);
@@ -396,9 +420,9 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
       response.end(body);
     } catch { response.writeHead(404).end(); }
   }));
-  const [isolated, plain, dataServer, dataSite] = await Promise.all([serve(true), serve(false), serve(true, dataApp),
-    serve(true, join(dataApp, "my-data"))]);
-  servers.push(isolated, plain, dataServer, dataSite);
+  const [isolated, plain, dataServer, dataSite, quietSite] = await Promise.all([serve(true), serve(false), serve(true, dataApp),
+    serve(true, join(dataApp, "my-data")), serve(true, join(oldApp, "my-pi"))]);
+  servers.push(isolated, plain, dataServer, dataSite, quietSite);
   // A host one path of which the project's recipe declares: it answers with CORS headers, as a
   // public API does, and says what it was asked.
   const declaredRequests = [];
@@ -529,7 +553,7 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
       await pi.keyboard.type("/network");
       await shows(pi, /List the requests/, "the menu");
       await pi.keyboard.press("Enter");
-      await shows(pi, /HTTP POST https:\/\/openrouter\.ai\/api\/v1\/chat\/completions authorization/, "/network");
+      await shows(pi, /HTTP POST https:\/\/api\.anthropic\.com\/v1\/messages x-api-key/, "/network");
       assert.deepEqual((await pi.evaluate(() => window.dolly.hostModules)).sort(), declaredByRecipe);
       // Ctrl+D leaves Pi for the shell: the instructions, the tools, Git, Python with NumPy and
       // Matplotlib and the workspace are there, and the page admits what the recipe declares alone.
@@ -542,6 +566,13 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
       for (const [command, what] of [[`${origin(declaredHost)}/other`, "another path"], [`-X POST --data x ${declaredAt}`, "another method"],
         ["https://example.com", "another host"]]) assert.equal(await shell(`curl -fsS ${command} > /dev/null`), 9, what);
       assert.deepEqual(declaredRequests.splice(0), ["GET /declared/a"]);
+      // The provider the project named may be asked, which the test's proxy ends, and no other.
+      const model = "api.anthropic.com", post = address => shell(`curl -sS -X POST --data x https://${address} > /dev/null`);
+      assert.equal(await post("openrouter.ai/api/v1/chat/completions"), 9, "a provider the recipe does not name");
+      assert.ok(!vendors.has(`${model}:443`));
+      assert.notEqual(await post(`${model}/v1/messages`), 9, "the provider the recipe names");
+      assert.ok(vendors.delete(`${model}:443`), "the request to the named provider left the page");
+      attempts.splice(0, attempts.length, ...attempts.filter(attempt => attempt !== `page https://${model}/v1/messages`));
       // The site holds every file its page asked for.
       const asked = () => assert.deepEqual(requested.filter(line => / 404 /.test(line)), []);
       if (!whole) {
@@ -589,14 +620,27 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
       await shows(pi, /Pi exited; this is a Slop shell\.[\s\S]*\ndolly:[^\n]*\$\s*$/, "the restored shell");
       assert.equal(await shell("grep -q 'kept by the save' /workspace/README.md"), 0);
       // A change to the workspace alone: the build keeps the image and writes the page's files.
-      const snapshot = join(piApp, "my-pi/image/dist/dolly-my-pi-system-snapshot.json"), before = (await stat(snapshot)).ino;
+      const site = join(piApp, "my-pi"), version = await versionOf(site), snapshot = join(site, version, "image/dist/dolly-my-pi-system-snapshot.json"), before = (await stat(snapshot)).ino;
       await writeFile(join(piApp, "public/workspace/later.txt"), "added after the build\n");
       await dollyBuild(piApp, buildCommand, name);
       assert.equal((await stat(snapshot)).ino, before);
+      assert.equal(await versionOf(site), version, "a file of the workspace alone gives no new version");
       assert.ok(JSON.parse(await readFile(join(piApp, "my-pi/workspace.json"), "utf8")).includes("later.txt"));
       await rm(join(piApp, "public/workspace/later.txt"));
       asked();
       await pi.close();
+
+      // The project whose init named no provider: the same agent, which may ask none.
+      const quietMain = join(oldApp, "public/main.mjs");
+      await writeFile(quietMain, (await readFile(quietMain, "utf8")).replace(/^await boot\(/m, "window.dolly = await boot("));
+      assert.match((await dollyBuild(oldApp, "npx dolly-build Dollyfile-my-pi my-pi", name)).stdout, /no request: the recipe declares no HTTP row/);
+      const quiet = await newPage();
+      await booted(quiet, `${origin(quietSite)}/`, /Bash is not installed/);
+      await quiet.keyboard.press("Control+d");
+      await shows(quiet, /Pi exited; this is a Slop shell\.[\s\S]*\ndolly:[^\n]*\$\s*$/, "the shell");
+      const refusedModel = `curl -sS -X POST --data x https://${model}/v1/messages > /dev/null`;
+      assert.equal(await within(quiet.evaluate(command => window.dolly.submit(command), refusedModel), 120, refusedModel), 9);
+      await quiet.close();
 
       const data = await newPage(), python = await booted(data, `${origin(dataServer)}/`);
       assert.equal(await python("python -c 'import numpy, pandas, matplotlib.pyplot; " +

@@ -3,7 +3,7 @@
 // serves, and its packs: streamed into a booting kernel, or merged in path
 // order into the image's canonical snapshot.
 import { DOLLY_IMAGE_BUILD_ID } from "./generated.mjs";
-import { DOLLY_IMAGES, directoryFetch, directoryJSON, imageBase } from "./images.mjs";
+import { DOLLY_IMAGES, directoryFetch, directoryJSON, packBase } from "./images.mjs";
 import { imageInputs, imageInputsMatch, recipesDigest } from "./image-inputs.mjs";
 import { hostRequirements } from "../host/requirements.mjs";
 import { siteReference, decodeStaticAsset, hex } from "./static-asset.mjs";
@@ -175,7 +175,7 @@ async function* packagedSnapshotParts(metadata, signal) {
 // network error"). The first download starts at once, as the prefetch asks.
 const PACK_DOWNLOADS = 3;
 function downloadedPack(pack, signal) {
-  const url = new URL(`dist/packs/${pack.sha256}.snapshot.gz`, imageBase), fetchRequest = directoryFetch ?? fetch;
+  const url = new URL(`${pack.sha256}.snapshot.gz`, packBase), fetchRequest = directoryFetch ?? fetch;
   const init = { cache: "force-cache", credentials: "same-origin", redirect: "error", signal };
   let downloads = 0, delivered = 0, position = 0;
   const download = async () => {
