@@ -32,7 +32,7 @@ USE /Dollyfile-libdolly-clipboard 857b8d6cb1cedf8ddf8eb0376d6e63055de23c39d4b3c0
 COPY /Dollyfile-ghostty-build 0a5317c777a3cd17c018f68c08af1b826fbf51c0f456f8ce1b6e63d88020205a /usr/lib/libghostty-vt.a /usr/lib/cyndi/ghostty/libghostty-vt.a
 COPY /Dollyfile-ghostty-build 0a5317c777a3cd17c018f68c08af1b826fbf51c0f456f8ce1b6e63d88020205a /usr/include/ghostty /usr/lib/cyndi/ghostty/ghostty
 COPY /Dollyfile-ghostty-build 0a5317c777a3cd17c018f68c08af1b826fbf51c0f456f8ce1b6e63d88020205a /usr/share/licenses/ghostty /usr/share/licenses/cyndi/ghostty
-INSTALL /demos/python/Dollyfile-seaborn 1692f2cd0987dfc70d477967d967ea3835b140f7d00e805523ed7b2635db2e97
+INSTALL /demos/python/Dollyfile-seaborn e7fb6ed04c9082f080d568519e01fd853ce55f2eab1c6e0b86d04359dba490c0
 INSTALL /Dollyfile-ninja b466f374f10a0dd0abb845449fd32d4c6d08a7edc353025df217de0e4b5480dc
 INSTALL /Dollyfile-transfer 0e5b5e1f46588b511659a5fcd4150889990d694d36813fde4f3f27cd9e46a4f6
 REQUIRES TOOL ar

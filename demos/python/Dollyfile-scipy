@@ -13,11 +13,11 @@ REQUIRES HOST threads@0
 # module's rounding directions (its head says why, proposed upstream).
 FROM /Dollyfile-system 8437cc0cb534ecd91022c6c2b81f1a0df42bf2130aed513029130237cffc6769
 INSTALL /demos/python/Dollyfile-python 80fef4c12107d8e5e8ac57165b6963a30d119f7c97c6ede78653d771402febe6
-INSTALL /demos/python/Dollyfile-numpy 83a73761bca82b55c6012d6ee212e7479d362775526786ebdda8a3f531be2e87
+INSTALL /demos/python/Dollyfile-numpy 2611d140977cfdd5024843c60f262c5edc2205fef444e3d1680758775932c863
 USE /demos/python/Dollyfile-meson-python c62cdb2966fdd5ccc5e124c945d5e773986003dc43783c7f6f04af7792e5a94a
 USE /demos/python/Dollyfile-cython 6d402b3c6447cc77b253816259c1b5bb39f18a779457acf914fa185ed3f599d7
 USE /demos/python/Dollyfile-pybind11 776e4ad98d2a0e66c66d7208d45c11556fefd50962d6bac8a07448872b3c7c9d
-USE /demos/python/Dollyfile-openblas 7d7420c0940d6fd15f1681328c6dd84bbb766abfde019b139687594070fa4884
+USE /demos/python/Dollyfile-openblas ece564182e768afb8f0e3511b2e07dac4b4d4915ea196bca1d8b3519301b2672
 USE /demos/tools/Dollyfile-pkgconf 0f9bce2de1bf22623d0ea91fa24abd57e6b956979ef4cb8c5b6d878908ea6653
 REQUIRES LIB openblas
 REQUIRES TOOL cc

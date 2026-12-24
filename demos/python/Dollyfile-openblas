@@ -6,10 +6,12 @@ REQUIRES HOST runtime@0
 # CMake project for programs and Python extensions the cc package builds:
 # WebAssembly (ARCH=wasm, 64-bit, which OpenBLAS detects under Emscripten
 # alone) with its SIMD128 kernels (WASM128_GENERIC, -msimd128 on each unit),
-# LAPACK from its C translation (C_LAPACK, no Fortran), one thread, static,
+# LAPACK from its C translation (C_LAPACK, no Fortran), one thread, callable from
+# several (USE_LOCKING), static,
 # found by pkg-config as openblas. openblas-dolly.patch makes LAPACK's
 # subroutines return void, as their callers declare them: WebAssembly traps a
-# call of another type (proposed upstream).
+# call of another type (proposed upstream). openblas-tile.patch gives it matrix
+# kernels of the shape 128-bit vectors want (its text).
 FROM /demos/cmake/Dollyfile-cmake-build aed21d97629c3d232a1dd0f7cd7fe9baa60bdd100a8c7635e30b1b083773c641
 REQUIRES HEADER libc
 REQUIRES TOOL cmake
@@ -22,11 +24,13 @@ REQUIRES TOOL tar
 
 SOURCE /dist/static/openblas/OpenBLAS-0.3.34.tar.gz cd7e129868320cc2d033afa920e31202dfe0b8066a5b66661900ccc0f197dfed /tmp/openblas.tar.gz
 SOURCE /dist/static/openblas/openblas-dolly.patch 551ff6898e9f1c58cb0a1b9f0d82a2421fa8f23d21321bfa0adf08e7431baf8f /tmp/openblas-dolly.patch
+SOURCE /dist/static/openblas/openblas-tile.patch 609fbb0684dd389ee1f0d7c7eab6ccb4a94ae089bfe75f439bf7d1c1c26b40d1 /tmp/openblas-tile.patch
 SLOP gzip -dc /tmp/openblas.tar.gz | tar -xf - -C /tmp
 SLOP patch -p1 -d /tmp/OpenBLAS-0.3.34 -i /tmp/openblas-dolly.patch
+SLOP patch -p1 -d /tmp/OpenBLAS-0.3.34 -i /tmp/openblas-tile.patch
 SLOP cmake -S /tmp/OpenBLAS-0.3.34 -B /tmp/openblas-build -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS=-msimd128 \
   -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DARCH=wasm -DBINARY=64 -DTARGET=WASM128_GENERIC \
-  -DNOFORTRAN=1 -DC_LAPACK=1 -DNO_LAPACKE=1 -DUSE_THREAD=0 -DBUILD_SHARED_LIBS=OFF -DBUILD_STATIC_LIBS=ON \
+  -DNOFORTRAN=1 -DC_LAPACK=1 -DNO_LAPACKE=1 -DUSE_THREAD=0 -DUSE_LOCKING=1 -DBUILD_SHARED_LIBS=OFF -DBUILD_STATIC_LIBS=ON \
   -DBUILD_TESTING=OFF
 SLOP cmake --build /tmp/openblas-build -j8
 SLOP cmake --install /tmp/openblas-build
@@ -37,4 +41,4 @@ EXPORTS LIB    openblas /usr/lib/libopenblas.a
 EXPORTS HEADER openblas /usr/include/openblas
 FILE /usr/lib/pkgconfig/openblas.pc
 FOLDER /usr/share/licenses/openblas
-SLOP rm -rf /tmp/OpenBLAS-0.3.34 /tmp/openblas-build /tmp/openblas.tar.gz /tmp/openblas-dolly.patch
+SLOP rm -rf /tmp/OpenBLAS-0.3.34 /tmp/openblas-build /tmp/openblas.tar.gz /tmp/openblas-dolly.patch /tmp/openblas-tile.patch

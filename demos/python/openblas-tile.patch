@@ -1,0 +1,211 @@
+OpenBLAS 0.3.34's WebAssembly matrix product: a kernel of a tile of two vectors by
+four columns (f32 8x4, f64 4x4) in place of the 2x2 one, which loads and shuffles
+four vectors for four multiply-adds and holds four sums. The packing, triangular
+and solving kernels are OpenBLAS's generic ones of that tile; P and Q grow to fill
+the second cache, and f64's R shrinks to stay within BUFFER_SIZE. Upstream's tests
+of level 1 to 3 (ctest) pass with it.
+
+--- a/kernel/wasm/KERNEL.WASM128_GENERIC
++++ b/kernel/wasm/KERNEL.WASM128_GENERIC
+@@ -95,20 +95,24 @@
+ CGEMVTKERNEL = ../riscv64/zgemv_t.c
+ ZGEMVTKERNEL = ../riscv64/zgemv_t.c
+ 
+-STRMMKERNEL	= ../generic/trmmkernel_2x2.c
+-DTRMMKERNEL	= ../generic/trmmkernel_2x2.c
++STRMMKERNEL	= ../generic/trmmkernel_8x4.c
++DTRMMKERNEL	= ../generic/trmmkernel_4x4.c
+ CTRMMKERNEL	= ../generic/ztrmmkernel_2x2.c
+ ZTRMMKERNEL	= ../generic/ztrmmkernel_2x2.c
+ 
+-SGEMMKERNEL    =  gemmkernel_wasm128.c
+-SGEMMONCOPY    =  ../generic/gemm_ncopy_2.c
+-SGEMMOTCOPY    =  ../generic/gemm_tcopy_2.c
++SGEMMKERNEL    =  gemmkernel_wasm128_tile.c
++SGEMMINCOPY    =  ../generic/gemm_ncopy_8.c
++SGEMMITCOPY    =  ../generic/gemm_tcopy_8.c
++SGEMMINCOPYOBJ =  sgemm_incopy$(TSUFFIX).$(SUFFIX)
++SGEMMITCOPYOBJ =  sgemm_itcopy$(TSUFFIX).$(SUFFIX)
++SGEMMONCOPY    =  ../generic/gemm_ncopy_4.c
++SGEMMOTCOPY    =  ../generic/gemm_tcopy_4.c
+ SGEMMONCOPYOBJ =  sgemm_oncopy$(TSUFFIX).$(SUFFIX)
+ SGEMMOTCOPYOBJ =  sgemm_otcopy$(TSUFFIX).$(SUFFIX)
+ 
+-DGEMMKERNEL    =  gemmkernel_wasm128.c
+-DGEMMONCOPY    = ../generic/gemm_ncopy_2.c
+-DGEMMOTCOPY    = ../generic/gemm_tcopy_2.c
++DGEMMKERNEL    =  gemmkernel_wasm128_tile.c
++DGEMMONCOPY    =  ../generic/gemm_ncopy_4.c
++DGEMMOTCOPY    =  ../generic/gemm_tcopy_4.c
+ DGEMMONCOPYOBJ = dgemm_oncopy$(TSUFFIX).$(SUFFIX)
+ DGEMMOTCOPYOBJ = dgemm_otcopy$(TSUFFIX).$(SUFFIX)
+ 
+--- a/kernel/wasm/gemmkernel_wasm128_tile.c
++++ b/kernel/wasm/gemmkernel_wasm128_tile.c
+@@ -0,0 +1,109 @@
++/***************************************************************************
++Copyright (c) 2026, The OpenBLAS Project
++All rights reserved.
++Redistribution and use in source and binary forms, with or without
++modification, are permitted provided that the following conditions are
++met:
++1. Redistributions of source code must retain the above copyright
++notice, this list of conditions and the following disclaimer.
++2. Redistributions in binary form must reproduce the above copyright
++notice, this list of conditions and the following disclaimer in
++the documentation and/or other materials provided with the
++distribution.
++3. Neither the name of the OpenBLAS project nor the names of
++its contributors may be used to endorse or promote products
++derived from this software without specific prior written permission.
++THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
++AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
++IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
++ARE DISCLAIMED. IN NO EVENT SHALL THE OPENBLAS PROJECT OR CONTRIBUTORS BE
++LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
++DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
++SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
++CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
++OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE
++USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
++*****************************************************************************/
++
++/* A tile of two vectors by four columns: eight sums, two vectors of A and one
++ * of B fit the sixteen vector registers an engine has on x86-64, and the eight
++ * chains keep two multipliers and two adders busy. Written with the vector
++ * types of GCC and Clang, so that it can be tested outside WebAssembly. */
++#include "common.h"
++
++typedef FLOAT vector __attribute__((vector_size(16), aligned(sizeof(FLOAT)), may_alias));
++enum { LANES = sizeof(vector) / sizeof(FLOAT) };
++#define INLINE static inline __attribute__((always_inline))
++
++INLINE void vectors(BLASLONG bk, int count, int columns, FLOAT alpha,
++                    const FLOAT *a, const FLOAT *b, FLOAT *C, BLASLONG ldc) {
++  vector sum[4][2] = {{{0}}};
++  for (BLASLONG k = 0; k < bk; k++) {
++    vector row[2];
++#pragma unroll
++    for (int v = 0; v < count; v++) row[v] = *(const vector *)(a + v * LANES);
++#pragma unroll
++    for (int j = 0; j < columns; j++) {
++      const vector column = b[j] - (vector){0};
++#pragma unroll
++      for (int v = 0; v < count; v++) sum[j][v] += row[v] * column;
++    }
++    a += count * LANES;
++    b += columns;
++  }
++#pragma unroll
++  for (int j = 0; j < columns; j++)
++#pragma unroll
++    for (int v = 0; v < count; v++) *(vector *)(C + j * ldc + v * LANES) += sum[j][v] * alpha;
++}
++
++INLINE void scalars(BLASLONG bk, int rows, int columns, FLOAT alpha,
++                    const FLOAT *a, const FLOAT *b, FLOAT *C, BLASLONG ldc) {
++  FLOAT sum[4][2] = {{0}};
++  for (BLASLONG k = 0; k < bk; k++) {
++#pragma unroll
++    for (int j = 0; j < columns; j++)
++#pragma unroll
++      for (int i = 0; i < rows; i++) sum[j][i] += a[i] * b[j];
++    a += rows;
++    b += columns;
++  }
++  for (int j = 0; j < columns; j++)
++    for (int i = 0; i < rows; i++) C[j * ldc + i] += sum[j][i] * alpha;
++}
++
++INLINE void panel(BLASLONG bm, BLASLONG bk, int columns, FLOAT alpha,
++                  const FLOAT *a, const FLOAT *b, FLOAT *C, BLASLONG ldc) {
++  for (BLASLONG i = bm / (2 * LANES); i > 0; i--) {
++    vectors(bk, 2, columns, alpha, a, b, C, ldc);
++    a += 2 * LANES * bk;
++    C += 2 * LANES;
++  }
++  if (bm & LANES) {
++    vectors(bk, 1, columns, alpha, a, b, C, ldc);
++    a += LANES * bk;
++    C += LANES;
++  }
++  if (LANES > 2 && (bm & 2)) {
++    scalars(bk, 2, columns, alpha, a, b, C, ldc);
++    a += 2 * bk;
++    C += 2;
++  }
++  if (bm & 1) scalars(bk, 1, columns, alpha, a, b, C, ldc);
++}
++
++int CNAME(BLASLONG bm, BLASLONG bn, BLASLONG bk, FLOAT alpha, FLOAT *ba,
++          FLOAT *bb, FLOAT *C, BLASLONG ldc) {
++  for (BLASLONG j = bn / 4; j > 0; j--) {
++    panel(bm, bk, 4, alpha, ba, bb, C, ldc);
++    bb += 4 * bk;
++    C += 4 * ldc;
++  }
++  if (bn & 2) {
++    panel(bm, bk, 2, alpha, ba, bb, C, ldc);
++    bb += 2 * bk;
++    C += 2 * ldc;
++  }
++  if (bn & 1) panel(bm, bk, 1, alpha, ba, bb, C, ldc);
++  return 0;
++}
+--- a/param.h
++++ b/param.h
+@@ -3048,7 +3048,7 @@
+ #define SYMV_P  16
+ #endif
+ 
+-#if defined(RISCV64_GENERIC) || defined(WASM128_GENERIC)
++#if defined(RISCV64_GENERIC)
+ #define GEMM_DEFAULT_OFFSET_A 0
+ #define GEMM_DEFAULT_OFFSET_B 0
+ #define GEMM_DEFAULT_ALIGN (BLASLONG)0x03fffUL
+@@ -3080,6 +3080,45 @@
+ #define CGEMM_DEFAULT_R 4096
+ #define ZGEMM_DEFAULT_R 4096
+ 
++#define SYMV_P	16
++
++#define GEMM_DEFAULT_OFFSET_A 0
++#define GEMM_DEFAULT_OFFSET_B 0
++
++#endif
++
++#if defined(WASM128_GENERIC)
++#define GEMM_DEFAULT_OFFSET_A 0
++#define GEMM_DEFAULT_OFFSET_B 0
++#define GEMM_DEFAULT_ALIGN (BLASLONG)0x03fffUL
++
++#define SGEMM_DEFAULT_UNROLL_M 8
++#define SGEMM_DEFAULT_UNROLL_N 4
++
++#define DGEMM_DEFAULT_UNROLL_M 4
++#define DGEMM_DEFAULT_UNROLL_N 4
++
++#define CGEMM_DEFAULT_UNROLL_M  2
++#define CGEMM_DEFAULT_UNROLL_N  2
++
++#define ZGEMM_DEFAULT_UNROLL_M  2
++#define ZGEMM_DEFAULT_UNROLL_N  2
++
++#define SGEMM_DEFAULT_P 256
++#define DGEMM_DEFAULT_P 128
++#define CGEMM_DEFAULT_P 96
++#define ZGEMM_DEFAULT_P 64
++
++#define SGEMM_DEFAULT_Q 320
++#define DGEMM_DEFAULT_Q 256
++#define CGEMM_DEFAULT_Q 120
++#define ZGEMM_DEFAULT_Q 120
++
++#define SGEMM_DEFAULT_R 12288
++#define DGEMM_DEFAULT_R 6144
++#define CGEMM_DEFAULT_R 4096
++#define ZGEMM_DEFAULT_R 4096
++
+ #define SYMV_P	16
+ 
+ #define GEMM_DEFAULT_OFFSET_A 0

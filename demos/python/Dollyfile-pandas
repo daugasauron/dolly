@@ -9,7 +9,7 @@ REQUIRES HOST threads@0
 # CSV: HTML through Jinja's templates, Excel with openpyxl, Markdown with tabulate.
 FROM /Dollyfile-system 8437cc0cb534ecd91022c6c2b81f1a0df42bf2130aed513029130237cffc6769
 INSTALL /demos/python/Dollyfile-python 80fef4c12107d8e5e8ac57165b6963a30d119f7c97c6ede78653d771402febe6
-INSTALL /demos/python/Dollyfile-numpy 83a73761bca82b55c6012d6ee212e7479d362775526786ebdda8a3f531be2e87
+INSTALL /demos/python/Dollyfile-numpy 2611d140977cfdd5024843c60f262c5edc2205fef444e3d1680758775932c863
 INSTALL /demos/python/Dollyfile-python-dateutil 5dbd6cd237a1f11deff29def1b98d84a83a5551ca5c3fd51f5e235e0c83aec90
 INSTALL /demos/python/Dollyfile-python-tzdata 5c766528a21b6c1b04de002b2ed53597c29112684825d6f04eea3999b03c4c94
 INSTALL /demos/python/Dollyfile-jinja2 32548d7624dd736eae5af1bf87c42159ff71421060e41765954a0b3f61df8c0f

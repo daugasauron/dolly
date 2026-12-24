@@ -5,20 +5,39 @@ REQUIRES HOST dso@0
 REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
-# NumPy from its PyPI source release, built by meson-python as upstream builds its wheels.
+# NumPy from its PyPI source release, built by meson-python as upstream builds its wheels,
+# on the openblas package's BLAS and LAPACK (linked into its extensions).
+# numpy-dolly.patch: declarations wasm-ld links to traps (its head says why, proposed upstream).
 FROM /Dollyfile-system 8437cc0cb534ecd91022c6c2b81f1a0df42bf2130aed513029130237cffc6769
 INSTALL /demos/python/Dollyfile-python 80fef4c12107d8e5e8ac57165b6963a30d119f7c97c6ede78653d771402febe6
 USE /demos/python/Dollyfile-meson-python c62cdb2966fdd5ccc5e124c945d5e773986003dc43783c7f6f04af7792e5a94a
 USE /demos/python/Dollyfile-cython 6d402b3c6447cc77b253816259c1b5bb39f18a779457acf914fa185ed3f599d7
+USE /demos/python/Dollyfile-openblas ece564182e768afb8f0e3511b2e07dac4b4d4915ea196bca1d8b3519301b2672
+USE /demos/tools/Dollyfile-pkgconf 0f9bce2de1bf22623d0ea91fa24abd57e6b956979ef4cb8c5b6d878908ea6653
+REQUIRES LIB openblas
 REQUIRES TOOL cc
+REQUIRES TOOL cp
+REQUIRES TOOL gzip
 REQUIRES TOOL meson
+REQUIRES TOOL mkdir
 REQUIRES TOOL ninja
+REQUIRES TOOL patch
 REQUIRES TOOL pip
+REQUIRES TOOL pkg-config
+REQUIRES TOOL tar
 
 SOURCE /dist/static/python-data/numpy-2.5.5.tar.gz 5cddc243c75114ba845f01b1f87aca1572dbf7b6c2d88636ed3e1d2bccd7f1bf /tmp/numpy-2.5.5.tar.gz
-SLOP pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --find-links /tmp numpy==2.5.5
+SOURCE /dist/static/python-data/numpy-dolly.patch 359cab6b38027b999b64c66c191dd08ad1d6ae7aa78d22615ed3c5f5486fd722 /tmp/numpy-dolly.patch
+SLOP gzip -dc /tmp/numpy-2.5.5.tar.gz | tar -xf - -C /tmp
+SLOP patch -p1 -d /tmp/numpy-2.5.5 -i /tmp/numpy-dolly.patch
+SLOP pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location \
+  --config-settings=setup-args=-Dblas=openblas --config-settings=setup-args=-Dlapack=openblas \
+  --config-settings=setup-args=-Dallow-noblas=false /tmp/numpy-2.5.5
+# Its extensions link OpenBLAS, whose licence its wheel does not carry.
+SLOP mkdir -p /usr/share/licenses/numpy && cp -R /usr/share/licenses/openblas /usr/share/licenses/numpy/
 
 FOLDER /usr/lib/python3.14/site-packages/numpy
 FOLDER /usr/lib/python3.14/site-packages/numpy-2.5.5.dist-info
+FOLDER /usr/share/licenses/numpy
 FILE /usr/bin/f2py
 FILE /usr/bin/numpy-config
