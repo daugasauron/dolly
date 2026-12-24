@@ -24,12 +24,3 @@ Not measured: that the limit is what refused them (the driver does not print the
 
 What would help: a limit that follows the processor count, or one large enough not to be met first; and the driver naming the error when a start is refused.
 Until then `rise` starts at most 12 compilers.
-
-## Measured, and decided (R3 and the coordinator, 25 December)
-
-300 small C files, one run each, on round/core's kernel. Chrome: `make -j16` 10.3 s against 26.8 s with `-j4`; `ninja -j18`, its default with 16 processors, failed at 17
-of 300. Firefox: `make -j16` 18.6 s; ninja finished only because `cc` tried again. The kernel's table of 56 refuses with EAGAIN; the page's 5 s of waiting never begins,
-since it counts Workers and not ended processes that nobody has collected. 56 comes from Chrome's 62 memories a page: a larger table would only move the refusal.
-
-- In this round, on the page's side: a spawn refused for a full table waits for a place; `nproc` is bounded by the places divided by the three processes of a job.
-- Next core round: `cc` becomes the compiler, and the shell its last command: one process a job instead of three. Then the bound falls.
