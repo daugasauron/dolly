@@ -19,7 +19,7 @@ REQUIRES TOOL mkdir
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/cher-apps/source.tar bf1d019fd5172330cf81c2f03782b5e0a726bc6681ec423fd3bf8790c884be5f /tmp/cher-apps.tar
+SOURCE /dist/static/cher-apps/source.tar 8344013ae126738aa691522a6820e5f59926f07fd6eedea946f084bc40e2bdd6 /tmp/cher-apps.tar
 SLOP tar -xf /tmp/cher-apps.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/cher-apps/stb_truetype.h
 SOURCE /dist/static/default/stb_image.h dfc2aadda6295f67f677587773f25e5bf8c8ad427ed0db7c518525c91e72e020 /tmp/cher-apps/stb_image.h
@@ -105,8 +105,8 @@ FILE /usr/share/cher/run
         exec terminal ;;
       x)
         # An X server in a window of cher's, the command its one client: with no window manager
-        # there, its first window is made the screen's size and given the keys (fit; the file
-        # CHER_READY then says so); the server ends with the command. The screen in the window's
+        # there, its first window is made the screen's size and each new one is given the keys (fit;
+        # the file CHER_READY says that the first is there); the server ends with the command. The screen in the window's
         # pixels, GTK drawn at the screen's scale (a phone's 2 or 3).
         shift
         export GDK_SCALE=${CHER_SCALE:-1}
@@ -156,7 +156,9 @@ FILE /usr/share/cher/run
           test "$size" = "$screen " || xdotool windowmove $window 0 0 windowsize $window 100% 100%
         done
         xdotool windowfocus $window
-        test -n "$CHER_READY" && : > "$CHER_READY" ;;
+        test -n "$CHER_READY" && : > "$CHER_READY"
+        # A dialog that opens later gets the keys, and the program again after it.
+        exec x-focus ;;
       web)
         # What it opens at: the page asked for, else the tour of the image that has one.
         if test -z "$2" && test -e /usr/share/landing/tour/index.html; then exec ladybird file:///usr/share/landing/tour/index.html; fi

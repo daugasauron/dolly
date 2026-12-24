@@ -8,13 +8,16 @@
 // its session reads (`records`, scripts/generate-routes.mjs): the image's, and the
 // terminal's where it declares display@0 (host/display/terminal.mjs). They are
 // all its page and runtime Worker read: DOLLY_IMAGES is then those records, and
-// what reads more of the catalog (a build) loads it.
-export let DOLLY_IMAGES = [], DOLLY_STATIC_SOURCES = [], imageBase, directoryFetch;
+// what reads more of the catalog (a build) loads it. A catalog whose `packs` names another
+// place, relative to its directory, has its packs there (packBase; scripts/dolly-build.mjs).
+export let DOLLY_IMAGES = [], DOLLY_STATIC_SOURCES = [], imageBase, packBase, directoryFetch;
 export async function loadImages(base, fetchRequest, records) {
   imageBase = new URL(base);
   directoryFetch = fetchRequest;
-  ({ images: DOLLY_IMAGES, staticSources: DOLLY_STATIC_SOURCES } = records ? { images: records, staticSources: [] }
+  let packs;
+  ({ images: DOLLY_IMAGES, staticSources: DOLLY_STATIC_SOURCES, packs = "dist/packs/" } = records ? { images: records, staticSources: [] }
     : await directoryJSON("dist/dolly-images.json"));
+  packBase = new URL(packs, imageBase);
 }
 
 // The JSON file at PATH of the image directory.

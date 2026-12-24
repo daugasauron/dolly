@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { sha256 as pin } from "../scripts/sha256.mjs";
-import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { brotliCompressSync, brotliDecompressSync } from "node:zlib";
 import test from "node:test";
 import { exportCloudflarePages, pagesAsset, pagesHeaders, refuseChange, versionHeaders } from "../scripts/export-cloudflare-pages.mjs";
-import { mirrorVersion, verifyDeployment } from "../scripts/published-version.mjs";
+import { checkDeployment, checkLimit, mirrorVersion } from "../scripts/published-version.mjs";
 import { fileManifest } from "../scripts/site-release.mjs";
 import { decodeStaticAsset } from "../page/static-asset.mjs";
 import { startPagesHost } from "./pages-host.mjs";
@@ -183,7 +183,7 @@ test("one deployment serves every published version under its path and nothing e
   assert.deepEqual([headers.split("zig.tar").length, headers.split(pack).length], [2, 1]);
 
   // The live site is the second copy: a mirror takes a version back, file by
-  // file against its list, and the same check finds a byte changed after a deploy.
+  // file against its list, and finds a byte changed after a deploy.
   const mirror = resolve(root, "mirror");
   await mkdir(mirror);
   await mirrorVersion(host.origin, "v0.1.0", mirror);
@@ -192,13 +192,49 @@ test("one deployment serves every published version under its path and nothing e
   }
   assert.deepEqual(await exportCloudflarePages(mirror, resolve(root, "redeployed")).then(({ versions }) => versions), { "v0.1.0": summary.versions["v0.1.0"] });
   await assert.rejects(mirrorVersion(host.origin, "v0.1.0", mirror), /already exists/);
-  assert.deepEqual(await verifyDeployment(host.origin, output, "v0.10.0"), ["v0.1.0", "v0.2.0", "v0.10.0"]);
   // The archive and the deployment share their files, so the byte changes in both.
   await writeFile(resolve(output, "v0.10.0/page/browser.mjs"), "export {};;");
-  await assert.rejects(verifyDeployment(host.origin, output, "v0.10.0"), /page\/browser\.mjs differs from deployment\.sha256/);
   await assert.rejects(mirrorVersion(host.origin, "v0.10.0", mirror), /page\/browser\.mjs differs/);
   assert.deepEqual(await readdir(mirror), ["v0.1.0"]);
   await assert.rejects(exportCloudflarePages(archive, resolve(root, "tampered")), /published v0\.10\.0 differs from its deployment\.sha256/);
+});
+
+test("the check of a deployed site finds what is wrong by a sample, and never fetches a large file", async t => {
+  const root = await mkdtemp(resolve(tmpdir(), "dolly-pages-check-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const archive = resolve(root, "published"), output = resolve(root, "deployment");
+  const page = "<!doctype html><title>Dolly</title>", large = "dist/static/default/large.data";
+  await publish(archive, "v0.1.9", { "index.html": page, "Dollyfile-system": "DOLLY 6\n" });
+  await publish(archive, "v0.1.10", { "index.html": page, "default/index.html": page, "404.html": "none", "Dollyfile-system": "DOLLY 6\n",
+    "page/browser.mjs": "export {};\n", "agents/index.html": page, [large]: "x".repeat(2 * checkLimit),
+    ...Object.fromEntries(Array.from({ length: 200 }, (_, index) => [`docs/${index}.txt`, `text ${index}\n`])) });
+  await exportCloudflarePages(archive, output);
+  // What the site serves is a copy of its own, for the deployment to be compared with.
+  const live = resolve(root, "live");
+  await cp(output, live, { recursive: true });
+  const host = await startPagesHost(live);
+  t.after(() => host.close());
+  const check = limit => checkDeployment(host.origin, output, "v0.1.10", limit);
+
+  const { versions, received, sizes, sampled } = await check();
+  assert.deepEqual(versions, ["v0.1.9", "v0.1.10"]);
+  assert.ok(sampled >= 40 && sizes > 0 && received < 100_000, `${sampled} files, ${sizes} sizes, ${received} bytes`);
+  await assert.rejects(check(1000), /would receive more than 1000 bytes/);
+
+  const spoiled = async (path, contents, failure) => {
+    const file = resolve(live, path), kept = await readFile(file);
+    await writeFile(file, contents);
+    await assert.rejects(check(), failure, path);
+    await writeFile(file, kept);
+  };
+  const other = Buffer.from(await readFile(resolve(output, "v0.1.9/deployment.sha256")));
+  other[0] ^= 1;
+  await spoiled("v0.1.9/deployment.sha256", other, /v0\.1\.9\/deployment\.sha256 .*differs/);
+  await spoiled("v0.1.10/page/browser.mjs", "export [];\n", /page\/browser\.mjs .*differs/);
+  await spoiled("v0.1.10/page/browser.mjs", "export {};\n".repeat(9), /serves more than the 11 bytes/);
+  await spoiled(`v0.1.10/${large}`, "cut off", /large\.data is HTTP 200 with 7 bytes/);
+  await spoiled("robots.txt", "User-agent: *\n", /another robots\.txt/);
+  await check();
 });
 
 test("Pages export refuses what it cannot publish whole and leaves nothing behind", async t => {

@@ -5,7 +5,8 @@ REQUIRES HOST runtime@0
 # xdotool from the archive GitHub makes of its release tag (4.x publishes no other), unchanged:
 # it moves and clicks the pointer, types and presses keys through the X server's XTEST extension,
 # and finds, raises, moves and closes windows. libXtst, X.Org's client of XTEST, which x11-libs
-# does not hold, is compiled into it from its own release.
+# does not hold, is compiled into it from its own release. x-focus, Dolly's own, gives each new
+# window of a server without a window manager the keyboard and a place on the screen.
 FROM /demos/x11/Dollyfile-x11-build 8040f50c2d3e0b8bbe57f14eece938f798c6149762512c270658aa9daa9b97e8
 USE /demos/x11/Dollyfile-libxkbcommon caf525a5c1448ebe1c4a717a45288ce5d6fde37d74a7fc0107c6c4550aa085d0
 USE /demos/tools/Dollyfile-xz 1388455bd2b68c8d32c2d7bd6bd8512d61d7b3371649896ca18a25e4bb57d2fb
@@ -17,15 +18,18 @@ REQUIRES TOOL xz
 
 SOURCE /dist/static/x11/xdotool-4.20260303.1.tar.gz c1f971a384da588eb99ca0755fc4300316d49c1e612537e3f1de52215e104fa3 /tmp/xdotool.tar.gz
 SOURCE /dist/static/x11/libXtst-1.2.6.tar.xz f94f0b37c07d80d877f3eda2c2405cc7e62aa9842f6310354aa349e3d66a4fe5 /tmp/libXtst.tar.xz
+SOURCE /dist/static/x11/x-focus.c 2f1cb61126aefffedf40256a80fc99b4d1753e6608bb5e05471c20cc66b262c8 /tmp/x-focus.c
 SLOP CWD /tmp gzip -dc xdotool.tar.gz | tar -xf -
 SLOP CWD /tmp xz -dc libXtst.tar.xz | tar -xf -
 SLOP CWD /tmp/xdotool-4.20260303.1 cc -O2 -std=gnu99 -I/tmp/libXtst-1.2.6/include xdo.c xdo_search.c xdotool.c cmd_*.c \
   /tmp/libXtst-1.2.6/src/XTest.c -o /usr/bin/xdotool -lxkbcommon -lXinerama -lXi -lXext -lX11 -lxcb -lXau -lm
+SLOP cc -O2 /tmp/x-focus.c -o /usr/bin/x-focus -lX11 -lxcb -lXau
 SLOP mkdir -p /usr/share/licenses/xdotool /usr/share/licenses/libXtst
 SLOP cp /tmp/xdotool-4.20260303.1/COPYRIGHT /usr/share/licenses/xdotool/
 SLOP cp /tmp/libXtst-1.2.6/COPYING /usr/share/licenses/libXtst/
 
 EXPORTS TOOL xdotool
+EXPORTS TOOL x-focus
 FOLDER /usr/share/licenses/xdotool
 FOLDER /usr/share/licenses/libXtst
 # The licences of the libraries it links.

@@ -16,7 +16,7 @@ import { buildWindow, drawing, opened, pixels, shows, swipe, until, windowFixtur
 
 const keys = ["leader C-;", "place two 2", "F1 workspace 1 # one", "leader+w group workspace", "workspace+1-9 workspace",
   "leader+c group cher stay", "cher+m align max # whole screen", "cher+f fullscreen # full", "leader+q close # close"];
-const red = [0xff, 0x40, 0x40], blue = [0x40, 0x60, 0xff], dark = [0x26, 0x26, 0x26];
+const red = [0xff, 0x40, 0x40], blue = [0x40, 0x60, 0xff], dark = [0x26, 0x26, 0x26], quiet = [0x6c, 0x73, 0x77];
 
 // The middles of the panel's tiles in the frame: its raised (#3a3a3a) rectangles.
 const raised = page => page.evaluate(async () => {
@@ -45,8 +45,8 @@ for (const browser of browsers) await demoTest("cher by touch", { image: "system
     ended.catch(() => {});
     await drawing(page, 0);
     // The page's note that the browser gave no GPU lies over the frame's bottom, where the tiles are, and
-    // takes the fingers there.
-    await page.evaluate(() => { const note = document.querySelector("#gpu-status"); if (note) note.hidden = true; });
+    // takes the fingers there on its link; on a busy machine it comes after cher's first frames.
+    await page.locator("#gpu-status").evaluate(note => { note.hidden = true; });
     const { fingers, tap, press } = await phone(browser, page);
     const size = () => page.evaluate(() => { const { width, height } = document.querySelector("#display"); return { width, height }; });
     const tapAt = async (x, y) => tap(await framePoint(page, x, y));
@@ -64,7 +64,11 @@ for (const browser of browsers) await demoTest("cher by touch", { image: "system
     // its reach) shows window two; one left of 1, window one again. The first finger brings the page's
     // keys button, which moves the frame before the finger lifts: well inside the reach (24 CSS
     // pixels; 2 ends near x 39).
-    await until("workspace 2 on the bar", async () => (await pixels(page, [dark], { x: 27, y: 4, width: 12, height: 16 }))[0] < 12 * 16 - 10);
+    // The number is the bar's quiet grey on its dark: before the bar has drawn, window one's red or black is there.
+    await until("workspace 2 on the bar", async () => {
+      const [number, bar] = await pixels(page, [quiet, dark], { x: 27, y: 4, width: 12, height: 16 });
+      return number > 3 && bar > 12 * 16 / 2;
+    });
     await tapAt(48, 12);
     await shows(page, 4, height / 2, blue, "workspace 2 by a finger beside the bar's 2");
     // The page's keys button, there since that first finger, took its row: the frame is shorter.

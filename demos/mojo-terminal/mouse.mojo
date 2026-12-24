@@ -2,11 +2,13 @@
 to a program that asked for the mouse, its reports, through libghostty-vt's mouse encoder;
 otherwise, and with Shift held, the primary button selects (Alt for a rectangle), and the selection
 is copied to /dev/clip when it is let go; the wheel scrolls the screen's history, or is the
-program's wheel buttons where it asked for the mouse."""
+program's wheel buttons where it asked for the mouse. On a phone, whose finger is the pointer, a drag
+is the wheel, the text following the finger, and one begun by holding still for half a second (the
+page's secondary button) selects."""
 
 from std.ffi import external_call
 
-from tina import MOVE, PRESS, RELEASE, Record, write_clip
+from tina import MOVE, PRESS, RELEASE, SCROLL, Record, write_clip
 
 from ghostty import Terminal
 
@@ -47,14 +49,16 @@ struct Geometry(Copyable, Movable, TrivialRegisterPassable):
     var cell_height: Int
     var columns: Int
     var rows: Int
+    var phone: Bool  # A phone's screen: the pointer is a finger.
 
-    def __init__(out self, width: Int, height: Int, cell_width: Int, cell_height: Int, columns: Int, rows: Int):
+    def __init__(out self, width: Int, height: Int, cell_width: Int, cell_height: Int, columns: Int, rows: Int, phone: Bool = False):
         self.width = width
         self.height = height
         self.cell_width = cell_width
         self.cell_height = cell_height
         self.columns = columns
         self.rows = rows
+        self.phone = phone
 
 
 def _put[T: TrivialRegisterPassable](mut bytes: List[UInt8], at: Int, value: T):
@@ -75,6 +79,9 @@ struct Mouse(Movable):
     var formatter: Int  # GhosttyFormatter: the selection's text.
     var held: Int32  # The button held, libghostty-vt's number; 0 for none.
     var reported: Bool  # The held button's events are the program's.
+    var finger: Optional[Record]  # A phone's finger down: its press, a tap's or a scroll's.
+    var finger_y: Int  # Where it was last, and whether it has moved.
+    var finger_moved: Bool
     var selection: List[UInt8]  # GhosttySelection, the last drag's: two GhosttyGridRef and a bool.
     var selecting: Bool
     var wheel: Int  # Thousandths of a row not yet scrolled.
@@ -107,6 +114,9 @@ struct Mouse(Movable):
         _ = external_call["ghostty_formatter_set", Int32](self.formatter, _FORMAT_UNWRAP, Pointer(to=unwrap).unsafe_bitcast[UInt8]())
         self.held = 0
         self.reported = False
+        self.finger = None
+        self.finger_y = 0
+        self.finger_moved = False
         self.selection = List[UInt8](length=40, fill=0)
         self.selecting = False
         self.wheel = 0
@@ -163,6 +173,37 @@ struct Mouse(Movable):
     def pointer(mut self, terminal: Terminal, record: Record, at: Geometry) raises -> List[UInt8]:
         """A POINTER record: the bytes for the program, if any; the selection changed in the
         terminal where it is the terminal's."""
+        if at.phone and record.action == PRESS and record.flags >> 8 == 2:  # Held still first: it selects.
+            var press = record.copy()
+            press.flags &= 0xFF
+            press.modifiers |= _SHIFT
+            return self.button(terminal, press, at)
+        if at.phone and record.action == PRESS:
+            self.finger = record.copy()
+            self.finger_y = Int(record.y)
+            self.finger_moved = False
+            return List[UInt8]()
+        if not self.finger:
+            return self.button(terminal, record, at)
+        if record.action == RELEASE:
+            var press = self.finger.take()
+            if self.finger_moved:
+                return List[UInt8]()
+            # A tap: a click for the program, or what a click is to the selection.
+            var bytes = self.button(terminal, press, at)
+            bytes += self.button(terminal, record, at)
+            return bytes^
+        var moved = Int(record.y) - self.finger_y
+        if moved == 0:
+            return List[UInt8]()
+        self.finger_y = Int(record.y)
+        self.finger_moved = True
+        self.x = Float32(max(Int(record.x), 0))
+        self.y = Float32(max(Int(record.y), 0))
+        return self.scroll(terminal, Record.of(SCROLL, _SCROLL_PIXEL, 0, -1000 * moved), at)
+
+    def button(mut self, terminal: Terminal, record: Record, at: Geometry) raises -> List[UInt8]:
+        """The mouse's press, move or release."""
         self.x = Float32(max(Int(record.x), 0))
         self.y = Float32(max(Int(record.y), 0))
         var shifted = record.modifiers & _SHIFT != 0

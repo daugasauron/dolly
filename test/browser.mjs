@@ -65,8 +65,8 @@ export const putFixture = async (submit, name, path) => put(submit, name, await 
 // Runs a case file's steps (test/cases/README.md) in the session's shell: its
 // files and fixtures first, each fixture the file of this repository it names,
 // then each step by /bin/slop in its directory, in order. Fails with the steps
-// whose status was not their own.
-export async function runSteps(submit, { directory, files = {}, fixtures = {}, steps }) {
+// whose status was not their own, each with the terminal as it left it where text() is given.
+export async function runSteps(submit, { directory, files = {}, fixtures = {}, steps }, text) {
   assert.equal(await submit(`mkdir -p ${directory} && cd ${directory}`), 0, directory);
   for (const [name, text] of Object.entries(files)) {
     const bytes = text.replaceAll("\\", "\\\\").replaceAll("\n", "\\n").replaceAll("\t", "\\t");
@@ -76,7 +76,7 @@ export async function runSteps(submit, { directory, files = {}, fixtures = {}, s
   const failures = [];
   for (const { why, script, status, fails } of steps) {
     const actual = await submit(`/bin/slop -c ${shellQuote(script)}`);
-    if (fails ? actual === 0 : actual !== status) failures.push({ why, script, expected: fails ? "a failure" : status, actual });
+    if (fails ? actual === 0 : actual !== status) failures.push({ why, script, expected: fails ? "a failure" : status, actual, terminal: await text?.() });
   }
   assert.deepEqual(failures, []);
 }

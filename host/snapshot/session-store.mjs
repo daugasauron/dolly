@@ -135,9 +135,9 @@ export async function decodeSessionSnapshot(bytes) {
   return collectStream(bytes.stream().pipeThrough(new DecompressionStream("gzip")), 2 * 1024 * 1024 * 1024);
 }
 
-function openDatabase() {
+function openDatabase(name) {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(databaseName, 1);
+    const request = indexedDB.open(name, 1);
     request.addEventListener("upgradeneeded", () => {
       if (!request.result.objectStoreNames.contains(storeName)) {
         request.result.createObjectStore(storeName, { keyPath: "name" });
@@ -148,11 +148,13 @@ function openDatabase() {
   });
 }
 
-async function transaction(mode, operation) {
-  const database = await openDatabase();
+async function transaction(mode, operation, from = databaseName) {
+  const database = await openDatabase(from);
   try {
     return await new Promise((resolve, reject) => {
-      const active = database.transaction(storeName, mode);
+      // strict: told of a save, the disk has it. Both browsers' default keeps it in the system's memory a
+      // while, which a machine that stops loses.
+      const active = database.transaction(storeName, mode, { durability: "strict" });
       const request = operation(active.objectStore(storeName));
       let result;
       request.addEventListener("success", () => { result = request.result; }, { once: true });
@@ -173,6 +175,18 @@ export async function loadStoredSession(name) {
     throw new Error("Stored Dolly session is invalid");
   }
   return record;
+}
+
+// The newest save of that name in the databases of other versions, or null: this version cannot open
+// it, but can take its files (snapshot.mjs's recovering).
+export async function loadOtherVersionsSession(name) {
+  let newest = null;
+  for (const { name: database } of await indexedDB.databases()) {
+    if (database === databaseName || !database.startsWith("dolly-sessions-v")) continue;
+    const record = await transaction("readonly", store => store.get(name), database);
+    if (record && record.updatedAt > (newest?.updatedAt ?? 0)) newest = record;
+  }
+  return newest;
 }
 
 export function validateSessionRecord(record) {

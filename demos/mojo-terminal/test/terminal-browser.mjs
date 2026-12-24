@@ -88,8 +88,18 @@ for (const browser of browsers) await demoTest("mojo terminal", { image: "system
   await until("the paste drawn", async () => await hash() !== typed);
   await still();
   await line(" > /tmp/ws/pasted");
+  // A paste longer than the pty's input (4096 bytes) comes whole, as the program reads.
+  await page.evaluate(() => { delete document.documentElement.dataset.clipboardCopy; });
+  await line("seq 1 3000 > /dev/clip");
+  await page.waitForFunction(() => document.documentElement.dataset.clipboardCopy === "copied");
+  await line("cat > /tmp/ws/long");
+  await still();
+  await page.keyboard.press("Control+Shift+V");
+  await still();
+  await page.keyboard.press("Control+D");
   await line("exit");
   assert.equal(await ended, 0, await text());
   assert.equal(await submit("grep -qx 42 /tmp/ws/answer"), 0, "the keys reached the shell");
+  assert.equal(await submit("seq 1 3000 | cmp - /tmp/ws/long"), 0, "the long paste came whole");
   assert.equal(await submit("grep -qx pasted-ok /tmp/ws/pasted"), 0, "the copy was pasted");
 });

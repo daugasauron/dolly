@@ -2,10 +2,6 @@
 // evaluated inside QuickJS. Its only native authority is the in-Wasm `Dolly`
 // object installed by quickjs-main.c; it never reaches browser JavaScript.
 
-console.warn ??= console.error;
-console.info ??= console.log;
-console.debug ??= console.log;
-
 const envTarget = Object.create(null);
 const env = new Proxy(envTarget, {
   get(_target, property) {
@@ -59,18 +55,55 @@ globalThis.process = {
   emitWarning() {},
 };
 
-class DollyAbortSignal {
+// The web's events, for one target: no tree to bubble through.
+globalThis.Event = class Event {
+  #canceled = false;
+  constructor(type, { bubbles = false, cancelable = false, composed = false } = {}) {
+    Object.assign(this, { type: String(type), bubbles, cancelable, composed, target: null, currentTarget: null, timeStamp: performance.now() });
+  }
+  get defaultPrevented() { return this.#canceled; }
+  preventDefault() { if (this.cancelable) this.#canceled = true; }
+  stopPropagation() {}
+  stopImmediatePropagation() { this.stopped = true; }
+};
+globalThis.CustomEvent = class CustomEvent extends Event {
+  constructor(type, options = {}) { super(type, options); this.detail = options.detail ?? null; }
+};
+globalThis.MessageEvent = class MessageEvent extends Event {
+  constructor(type, options = {}) {
+    super(type, options);
+    for (const [name, otherwise] of [["data", null], ["origin", ""], ["lastEventId", ""], ["source", null], ["ports", []]]) this[name] = options[name] ?? otherwise;
+  }
+};
+globalThis.EventTarget = class EventTarget {
+  #listeners = new Map();
+  addEventListener(type, listener, options = {}) {
+    if (listener === null || listener === undefined || options?.signal?.aborted) return;
+    const listeners = this.#listeners.get(String(type)) ?? [];
+    if (listeners.some((entry) => entry.listener === listener)) return;
+    this.#listeners.set(String(type), [...listeners, { listener, once: Boolean(options?.once) }]);
+    options?.signal?.addEventListener("abort", () => this.removeEventListener(type, listener), { once: true });
+  }
+  removeEventListener(type, listener) {
+    this.#listeners.set(String(type), (this.#listeners.get(String(type)) ?? []).filter((entry) => entry.listener !== listener));
+  }
+  dispatchEvent(event) {
+    event.target = event.currentTarget = this;
+    const property = this[`on${event.type}`];
+    for (const { listener, once } of [...typeof property === "function" ? [{ listener: property }] : [], ...this.#listeners.get(event.type) ?? []]) {
+      if (once) this.removeEventListener(event.type, listener);
+      if (typeof listener === "function") listener.call(this, event); else listener.handleEvent(event);
+      if (event.stopped) break;
+    }
+    event.currentTarget = null;
+    return !event.defaultPrevented;
+  }
+};
+
+class DollyAbortSignal extends EventTarget {
   aborted = false;
   reason = undefined;
-  #listeners = new Set();
-
-  addEventListener(type, listener) {
-    if (type === "abort") this.#listeners.add(listener);
-  }
-
-  removeEventListener(type, listener) {
-    if (type === "abort") this.#listeners.delete(listener);
-  }
+  onabort = null;
 
   throwIfAborted() {
     if (this.aborted) throw this.reason ?? new Error("This operation was aborted");
@@ -80,8 +113,7 @@ class DollyAbortSignal {
     if (this.aborted) return;
     this.aborted = true;
     this.reason = reason === undefined ? new DOMException("This operation was aborted", "AbortError") : reason;
-    for (const listener of this.#listeners) listener.call(this, { type: "abort", target: this });
-    this.#listeners.clear();
+    this.dispatchEvent(new Event("abort"));
   }
 
   static abort(reason) {
@@ -229,10 +261,14 @@ globalThis.structuredClone = (value, options = undefined) => {
 
 globalThis.TextEncoder = class TextEncoder {
   get encoding() { return "utf-8"; }
-  encode(value = "") { return Dolly.encode(String(value)); }
+  encode(value = "") { return Dolly.encode(String(value).toWellFormed()); }
 };
 
+// What bytes 0x80 to 0x9f are in windows-1252, which the web's "latin1" names.
+const WINDOWS_1252 = "\u20ac\x81\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\x8d\u017d\x8f\x90\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\x9d\u017e\u0178";
 globalThis.TextDecoder = class TextDecoder {
+  #encoding;
+  #odd = [];
   #fatal;
   #ignoreBOM;
   #stream = false;
@@ -243,13 +279,14 @@ globalThis.TextDecoder = class TextDecoder {
   #upper = 0xbf;
   constructor(label = "utf-8", options = {}) {
     label = String(label).replace(/^[\t\n\f\r ]+|[\t\n\f\r ]+$/g, "").toLowerCase();
-    if (!["utf-8", "utf8", "unicode-1-1-utf-8", "unicode11utf8", "unicode20utf8", "x-unicode20utf8"].includes(label)) {
-      throw new RangeError("Dolly supports only UTF-8");
-    }
+    this.#encoding = ["utf-8", "utf8", "unicode-1-1-utf-8", "unicode11utf8", "unicode20utf8", "x-unicode20utf8"].includes(label) ? "utf-8"
+      : ["utf-16le", "utf-16", "ucs-2", "iso-10646-ucs-2", "unicode"].includes(label) ? "utf-16le" : ["utf-16be", "unicodefffe"].includes(label) ? "utf-16be"
+      : ["windows-1252", "latin1", "iso-8859-1", "iso8859-1", "l1", "ascii", "us-ascii", "cp1252", "x-cp1252"].includes(label) ? "windows-1252" : undefined;
+    if (!this.#encoding) throw Object.assign(new RangeError(`The "${label}" encoding is not supported`), { code: "ERR_ENCODING_NOT_SUPPORTED" });
     this.#fatal = Boolean(options?.fatal);
     this.#ignoreBOM = Boolean(options?.ignoreBOM);
   }
-  get encoding() { return "utf-8"; }
+  get encoding() { return this.#encoding; }
   get fatal() { return this.#fatal; }
   get ignoreBOM() { return this.#ignoreBOM; }
   decode(value = new Uint8Array(), options = {}) {
@@ -257,6 +294,15 @@ globalThis.TextDecoder = class TextDecoder {
     else if (value instanceof ArrayBuffer ||
         typeof SharedArrayBuffer !== "undefined" && value instanceof SharedArrayBuffer) value = new Uint8Array(value);
     else throw new TypeError("TextDecoder input must be an ArrayBuffer or byte view");
+    if (this.#encoding === "windows-1252") return bufferText(value, "latin1").replace(/[\x80-\x9f]/g, (character) => WINDOWS_1252[character.charCodeAt(0) - 0x80]);
+    if (this.#encoding !== "utf-8") {
+      const bytes = Uint8Array.of(...this.#odd, ...value), whole = options?.stream ? bytes.length & ~1 : bytes.length;
+      if (this.#encoding === "utf-16be") for (let index = 0; index + 1 < whole; index += 2) bytes.subarray(index, index + 2).reverse();
+      const start = !this.#stream && !this.#ignoreBOM && bytes[0] === 0xff && bytes[1] === 0xfe ? 2 : 0;
+      this.#odd = bytes.subarray(whole);
+      this.#stream = Boolean(options?.stream);
+      return bufferText(bytes.subarray(start, whole), "utf16le") + (whole & 1 ? "\ufffd" : "");
+    }
     if (!this.#stream) {
       this.#remaining = this.#point = 0;
       this.#lower = 0x80; this.#upper = 0xbf; this.#bomSeen = false;
@@ -308,41 +354,84 @@ globalThis.TextDecoder = class TextDecoder {
   }
 };
 
-function bytesToBinary(bytes) {
-  let result = "";
-  for (let index = 0; index < bytes.length; index++) {
-    result += String.fromCharCode(bytes[index]);
-  }
-  return result;
+// Node's Buffer: a Uint8Array with text encodings, numbers at an offset and searches.
+function bufferEncoding(encoding = "utf8") {
+  const name = String(encoding || "utf8").toLowerCase();
+  const known = { "utf8": "utf8", "utf-8": "utf8", "hex": "hex", "base64": "base64", "base64url": "base64url", "ascii": "ascii",
+    "latin1": "latin1", "binary": "latin1", "ucs2": "utf16le", "ucs-2": "utf16le", "utf16le": "utf16le", "utf-16le": "utf16le" }[name];
+  if (!known) throw Object.assign(new TypeError(`Unknown encoding: ${encoding}`), { code: "ERR_UNKNOWN_ENCODING" });
+  return known;
 }
-
-class DollyBuffer extends Uint8Array {
-  static from(value, encoding = "utf8") {
-    if (typeof value === "string") {
-      if (encoding === "base64") {
-        const binary = atob(value);
-        return new DollyBuffer([...binary].map((character) => character.charCodeAt(0)));
-      }
-      if (encoding === "hex") {
-        const bytes = [];
-        for (let index = 0; index + 1 < value.length; index += 2) {
-          bytes.push(Number.parseInt(value.slice(index, index + 2), 16));
-        }
-        return new DollyBuffer(bytes);
-      }
-      return new DollyBuffer(Dolly.encode(value));
+function bufferBytes(text, encoding) {
+  switch (bufferEncoding(encoding)) {
+    case "utf8": return Dolly.encode(text.toWellFormed());
+    case "hex": {
+      const digits = /^(?:[0-9a-f]{2})*/i.exec(text)[0];
+      return Uint8Array.from({ length: digits.length / 2 }, (_, index) => Number.parseInt(digits.substr(index * 2, 2), 16));
     }
-    if (value instanceof ArrayBuffer) return new DollyBuffer(value);
+    // Either alphabet, with or without padding, up to the first "=" and past any other character.
+    case "base64": case "base64url": {
+      const digits = text.replace(/=.*$/s, "").replace(/-/g, "+").replace(/_/g, "/").replace(/[^A-Za-z0-9+/]/g, "");
+      return bufferBytes(atob(digits.length % 4 === 1 ? digits.slice(0, -1) : digits), "latin1");
+    }
+    case "utf16le": {
+      const units = new Uint8Array(text.length * 2);
+      for (let index = 0; index < text.length; index++) {
+        units[index * 2] = text.charCodeAt(index);
+        units[index * 2 + 1] = text.charCodeAt(index) >> 8;
+      }
+      return units;
+    }
+    default: {
+      const bytes = new Uint8Array(text.length);
+      for (let index = 0; index < text.length; index++) bytes[index] = text.charCodeAt(index);
+      return bytes;
+    }
+  }
+}
+function bufferCharacters(codes) {
+  let text = "";
+  for (let index = 0; index < codes.length; index += 4096) text += String.fromCharCode.apply(null, codes.subarray(index, index + 4096));
+  return text;
+}
+function bufferText(bytes, encoding) {
+  switch (bufferEncoding(encoding)) {
+    case "utf8": return new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes);
+    case "hex": return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+    case "base64": return btoa(bufferCharacters(bytes));
+    case "base64url": return btoa(bufferCharacters(bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    case "utf16le": return bufferCharacters(Uint16Array.from({ length: bytes.length >> 1 }, (_, index) => bytes[index * 2] | bytes[index * 2 + 1] << 8));
+    case "ascii": return bufferCharacters(Uint8Array.from(bytes, (byte) => byte & 0x7f));
+    default: return bufferCharacters(bytes);
+  }
+}
+class DollyBuffer extends Uint8Array {
+  static get [Symbol.species]() { return DollyBuffer; }
+  static from(value, encoding, length) {
+    if (typeof value === "string") {
+      const bytes = bufferBytes(value, encoding);
+      return new DollyBuffer(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    }
+    if (value instanceof ArrayBuffer || value instanceof SharedArrayBuffer) return new DollyBuffer(value, encoding, length);
+    if (value?.type === "Buffer" && Array.isArray(value.data)) return new DollyBuffer(value.data);
+    if (value === null || typeof value !== "object") throw Object.assign(new TypeError("The first argument must be of type string or an instance of Buffer, " +
+      `ArrayBuffer, or Array or an Array-like Object. Received ${value === null ? "null" : `type ${typeof value}`}`), { code: "ERR_INVALID_ARG_TYPE" });
+    const primitive = value.valueOf?.();
+    if (primitive !== value && typeof primitive === "string") return DollyBuffer.from(primitive, encoding);
     return new DollyBuffer(value);
   }
-  static alloc(size, fill = 0) {
-    const result = new DollyBuffer(size);
-    result.fill(fill);
-    return result;
-  }
+  static of(...values) { return new DollyBuffer(values); }
+  static alloc(size, fill = 0, encoding = undefined) { return new DollyBuffer(size).fill(fill, encoding); }
   static allocUnsafe(size) { return new DollyBuffer(size); }
+  static allocUnsafeSlow(size) { return new DollyBuffer(size); }
   static isBuffer(value) { return value instanceof DollyBuffer; }
-  static byteLength(value) { return Dolly.encode(String(value)).length; }
+  static isEncoding(encoding) { try { return typeof encoding === "string" && encoding !== "" && Boolean(bufferEncoding(encoding)); } catch { return false; } }
+  static byteLength(value, encoding) { return typeof value === "string" ? bufferBytes(value, encoding).length : value.byteLength; }
+  static compare(left, right) {
+    const length = Math.min(left.length, right.length);
+    for (let index = 0; index < length; index++) if (left[index] !== right[index]) return left[index] < right[index] ? -1 : 1;
+    return Math.sign(left.length - right.length);
+  }
   static concat(values, length) {
     const size = length ?? values.reduce((sum, value) => sum + value.length, 0);
     const result = new DollyBuffer(size);
@@ -355,15 +444,115 @@ class DollyBuffer extends Uint8Array {
     }
     return result;
   }
-  toString(encoding = "utf8", start = 0, end = this.length) {
-    const bytes = this.subarray(start, end);
-    if (encoding === "base64") return btoa(bytesToBinary(bytes));
-    if (encoding === "hex") return [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-    return new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes);
+  toString(encoding = "utf8", start = 0, end = this.length) { return bufferText(this.subarray(Math.max(0, start), Math.max(0, end)), encoding); }
+  toJSON() { return { type: "Buffer", data: Array.from(this) }; }
+  equals(other) { return DollyBuffer.compare(this, other) === 0; }
+  compare(other, start = 0, end = other.length, ownStart = 0, ownEnd = this.length) {
+    return DollyBuffer.compare(this.subarray(ownStart, ownEnd), other.subarray(start, end));
+  }
+  slice(start, end) { return this.subarray(start, end); }
+  // write(text), write(text, encoding), write(text, offset[, length][, encoding])
+  write(text, offset = 0, length = undefined, encoding = undefined) {
+    if (typeof offset === "string") [offset, encoding] = [0, offset];
+    else if (typeof length === "string") [length, encoding] = [undefined, length];
+    const bytes = bufferBytes(text, encoding);
+    let count = Math.min(length ?? Infinity, bytes.length, this.length - offset);
+    // A character that does not fit is not written in part.
+    if (count < bytes.length && bufferEncoding(encoding) === "utf8") while (count > 0 && (bytes[count] & 0xc0) === 0x80) count--;
+    this.set(bytes.subarray(0, count), offset);
+    return count;
+  }
+  copy(target, targetStart = 0, start = 0, end = this.length) {
+    const source = this.subarray(start, end), count = Math.max(0, Math.min(source.length, target.length - targetStart));
+    target.set(source.subarray(0, count), targetStart);
+    return count;
+  }
+  // fill(value[, offset[, end]][, encoding])
+  fill(value, offset = 0, end = this.length, encoding = undefined) {
+    if (typeof offset === "string") [offset, encoding] = [0, offset];
+    else if (typeof end === "string") [end, encoding] = [this.length, end];
+    if (typeof value !== "string" && !ArrayBuffer.isView(value)) return super.fill(value, offset, end);
+    const bytes = typeof value === "string" ? bufferBytes(value, encoding) : value;
+    if (bytes.length === 0) return super.fill(0, offset, end);
+    for (let index = offset; index < end; index++) this[index] = bytes[(index - offset) % bytes.length];
+    return this;
+  }
+  #find(value, offset, encoding, last) {
+    if (typeof offset === "string") [offset, encoding] = [undefined, offset];
+    if (typeof value === "number") value = [value & 255];
+    else if (typeof value === "string") value = bufferBytes(value, encoding);
+    const end = this.length - value.length;
+    let at = offset === undefined ? (last ? end : 0) : offset < 0 ? Math.max(offset + this.length, last ? -1 : 0) : offset;
+    if (last) at = Math.min(at, end);
+    for (; last ? at >= 0 : at <= end; at += last ? -1 : 1) {
+      let index = 0;
+      while (index < value.length && this[at + index] === value[index]) index++;
+      if (index === value.length) return at;
+    }
+    return -1;
+  }
+  indexOf(value, offset, encoding) { return this.#find(value, offset, encoding, false); }
+  lastIndexOf(value, offset, encoding) { return this.#find(value, offset, encoding, true); }
+  includes(value, offset, encoding) { return this.indexOf(value, offset, encoding) !== -1; }
+  get parent() { return this.buffer; }
+  get offset() { return this.byteOffset; }
+  #swap(size) {
+    if (this.length % size) throw Object.assign(new RangeError(`Buffer size must be a multiple of ${size * 8}-bits`), { code: "ERR_INVALID_BUFFER_SIZE" });
+    for (let index = 0; index < this.length; index += size) this.subarray(index, index + size).reverse();
+    return this;
+  }
+  swap16() { return this.#swap(2); }
+  swap32() { return this.#swap(4); }
+  swap64() { return this.#swap(8); }
+}
+DollyBuffer.poolSize = 8192;
+{
+  const outOfRange = (what, value, low, high) => Object.assign(new RangeError(
+    `The value of "${what}" is out of range. It must be >= ${low} and <= ${high}. Received ${value}`), { code: "ERR_OUT_OF_RANGE" });
+  const viewAt = (buffer, offset, bytes) => {
+    if (buffer.length < bytes) throw Object.assign(new RangeError("Attempt to access memory outside buffer bounds"), { code: "ERR_BUFFER_OUT_OF_BOUNDS" });
+    if (!Number.isInteger(offset) || offset < 0 || offset + bytes > buffer.length) throw outOfRange("offset", offset, 0, buffer.length - bytes);
+    return new DataView(buffer.buffer, buffer.byteOffset + offset, bytes);
+  };
+  const define = (names, method) => { for (const name of names) Object.defineProperty(DollyBuffer.prototype, name, { value: method, writable: true, configurable: true }); };
+  const spellings = (verb, name, order) => name.includes("Uint") ? [`${verb}${name}${order}`, `${verb}${name.replace("Uint", "UInt")}${order}`] : [`${verb}${name}${order}`];
+  for (const [name, type, bytes] of [["Uint8", "Uint8", 1], ["Int8", "Int8", 1], ["Uint16", "Uint16", 2], ["Int16", "Int16", 2], ["Uint32", "Uint32", 4], ["Int32", "Int32", 4],
+    ["Float", "Float32", 4], ["Double", "Float64", 8], ["BigUint64", "BigUint64", 8], ["BigInt64", "BigInt64", 8]]) {
+    const isBig = name.startsWith("Big"), signed = !name.includes("Uint"), one = isBig ? 1n : 1, bits = isBig ? BigInt(bytes * 8) : bytes * 8, two = isBig ? 2n : 2;
+    const low = name === "Float" || name === "Double" ? undefined : signed ? -(two ** (bits - one)) : 0, high = signed ? two ** (bits - one) - one : two ** bits - one;
+    for (const order of bytes === 1 ? [""] : ["LE", "BE"]) {
+      define(spellings("read", name, order), function(offset = 0) { return viewAt(this, offset, bytes)[`get${type}`](0, order === "LE"); });
+      define(spellings("write", name, order), function(value, offset = 0) {
+        if (low !== undefined && (value < low || value > high)) throw outOfRange("value", value, low, high);
+        viewAt(this, offset, bytes)[`set${type}`](0, value, order === "LE");
+        return offset + bytes;
+      });
+    }
+  }
+  // Whole numbers of 1 to 6 bytes.
+  for (const order of ["LE", "BE"]) for (const signed of [false, true]) {
+    const name = signed ? "Int" : "Uint";
+    define(spellings("read", name, order), function(offset, bytes) {
+      viewAt(this, offset, bytes);
+      let value = 0;
+      for (let index = 0; index < bytes; index++) value = value * 256 + this[offset + (order === "LE" ? bytes - 1 - index : index)];
+      return signed && value >= 2 ** (bytes * 8 - 1) ? value - 2 ** (bytes * 8) : value;
+    });
+    define(spellings("write", name, order), function(value, offset, bytes) {
+      viewAt(this, offset, bytes);
+      let rest = value < 0 ? value + 2 ** (bytes * 8) : value;
+      for (let index = 0; index < bytes; index++, rest = Math.floor(rest / 256)) this[offset + (order === "LE" ? index : bytes - 1 - index)] = rest % 256;
+      return offset + bytes;
+    });
   }
 }
 
-globalThis.Buffer = DollyBuffer;
+// Also a function, and a constructor of text, as older packages use it.
+globalThis.Buffer = new Proxy(DollyBuffer, {
+  apply: (target, _this, args) => typeof args[0] === "number" ? target.alloc(args[0]) : target.from(...args),
+  construct: (target, args, made) => typeof args[0] === "string" ? target.from(...args) : Reflect.construct(target, args, made),
+});
+DollyBuffer.prototype.constructor = Buffer;
 
 function randomUUID() {
   const bytes = Dolly.random(16);

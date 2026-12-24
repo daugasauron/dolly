@@ -18,6 +18,7 @@ if has_image janis; then
   copy_static demos/javascript/quickjs-runner.h default/runtimes/quickjs-runner.h
   copy_static demos/javascript/dolly-node.js default/runtimes/dolly-node.js
   copy_static demos/javascript/janis.js default/runtimes/janis.js
+  copy_static demos/javascript/janis-test.js default/runtimes/janis-test.js
   copy_static demos/javascript/quickjs-wasm.c default/runtimes/quickjs-wasm.c
   # WAMR, which runs WebAssembly modules for Janis, with the core's platform
   # layer for a Dolly process (the one zig1 runs on).
@@ -37,4 +38,7 @@ fi
 if has_image janis-install; then
   copy_static demos/javascript/janis-install.c default/commands/janis-install.c
   copy_static demos/javascript/janis-install.mjs default/runtimes/janis-install.mjs
+fi
+if has_image npm; then
+  copy_static demos/javascript/npm.mjs default/runtimes/npm.mjs
 fi
