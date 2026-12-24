@@ -239,11 +239,17 @@ static int may_wait(uint32_t operation, const void *request)
 {
 	uint32_t descriptor;
 	switch (operation) {
-	case DOLLY_PROCESS_WAIT:
-	case DOLLY_PROCESS_FD_POLL:
 	case DOLLY_PROCESS_CLOCK_SLEEP:
-	case DOLLY_PROCESS_FD_LOCK:
 		return 1;
+	case DOLLY_PROCESS_WAIT:
+		return !(((const dolly_process_wait_request *)request)->flags & DOLLY_PROCESS_WAIT_NONBLOCK);
+	case DOLLY_PROCESS_FD_LOCK:
+		return ((const dolly_process_fd_lock_request *)request)->flags & DOLLY_PROCESS_LOCK_WAIT;
+	case DOLLY_PROCESS_FD_POLL: {
+		/* A count (FIONREAD) is answered at once; poll itself Linux interrupts even with no time to wait. */
+		const struct { dolly_process_poll_request header; dolly_process_poll_query first; } *poll = request;
+		return !poll->header.count || !(poll->first.events & DOLLY_PROCESS_POLL_COUNT);
+	}
 	case DOLLY_PROCESS_FD_READ:
 	case DOLLY_PROCESS_FD_WRITE:
 		descriptor = ((const dolly_process_fd_io_request *)request)->descriptor;
@@ -259,11 +265,13 @@ static int may_wait(uint32_t operation, const void *request)
 	default:
 		return 0;
 	}
-	const dolly_process_fd_request flags_request = {descriptor, 0};
+	const dolly_process_fd_request named = {descriptor, 0};
 	dolly_process_fd_flags flags = {0};
-	const int64_t result = __dolly_process_raw(DOLLY_PROCESS_FD_GET_FLAGS, &flags_request,
-	                                           sizeof(flags_request), &flags, sizeof(flags));
-	return result != sizeof(flags) || !(flags.flags & DOLLY_PROCESS_FD_STATUS_NONBLOCK);
+	if (__dolly_process_raw(DOLLY_PROCESS_FD_GET_FLAGS, &named, sizeof(named), &flags, sizeof(flags)) == sizeof(flags) &&
+	    (flags.flags & DOLLY_PROCESS_FD_STATUS_NONBLOCK)) return 0;
+	dolly_process_stat_response file = {0};
+	return __dolly_process_raw(DOLLY_PROCESS_FD_STAT, &named, sizeof(named), &file, sizeof(file)) != sizeof(file) ||
+	       file.file_type != DOLLY_PROCESS_FILE_REGULAR;
 }
 
 /* After a call returned EINTR: delivers the signal the kernel hands over.
@@ -274,13 +282,13 @@ static int64_t interrupted(uint32_t operation, const void *request)
 	if (kernel_call(DOLLY_PROCESS_INTERRUPT_POLL, NULL, 0, &number, sizeof(number)) != sizeof(number) || !number)
 		return -EINTR;
 	pending |= BIT(number);
+	/* Asked while this signal holds the next one back, which would fail these calls too. */
+	const int waits = may_wait(operation, request);
 	const int restart = deliver_pending();
 	if (__dolly_handler_finished() != sizeof(number)) return -EIO;
 	if (restart < 0) return -ENOTSUP;
-	if (!restart && may_wait(operation, request)) return -EINTR;
-	if (restart == 1 && (operation == DOLLY_PROCESS_FD_POLL || operation == DOLLY_PROCESS_CLOCK_SLEEP))
-		return -EINTR;
-	return 0;
+	if (!waits || restart == 2) return 0;
+	return restart && operation != DOLLY_PROCESS_FD_POLL && operation != DOLLY_PROCESS_CLOCK_SLEEP ? 0 : -EINTR;
 }
 
 int64_t dolly_process_call(uint32_t operation, const void *request, uint64_t request_size,

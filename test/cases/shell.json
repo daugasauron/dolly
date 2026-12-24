@@ -280,8 +280,8 @@
       "status": 0
     },
     {
-      "why": "The names in /dev stay, and what stands in a removed directory finds nothing there, its parents removed too.",
-      "script": "! rm -f /dev/null 2> /tmp/refused && ! mv /tmp/refused /dev/null 2>&1 && echo x > /dev/null && test -c /dev/null && mkdir -p gone/in && (cd gone/in && rm -r ../../gone && ! mkdir x 2> /dev/null && test -z \"$(ls ..)\") && test ! -e gone",
+      "why": "The names in /dev stay, and in a removed directory `..` is still its parent, empty when that is removed too.",
+      "script": "! rm -f /dev/null 2> /tmp/refused && ! mv /tmp/refused /dev/null 2>&1 && echo x > /dev/null && test -c /dev/null && mkdir -p gone/in && (cd gone/in && rm -r ../../gone && ! mkdir x 2> /dev/null && test -z \"$(ls ..)\") && test ! -e gone && mkdir -p kept/in && (cd kept/in && rm -r ../in && touch ../seen && test \"$(ls ..)\" = seen) && rm -r kept",
       "status": 0
     }
   ]
