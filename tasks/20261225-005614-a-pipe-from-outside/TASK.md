@@ -30,3 +30,10 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 The first two with the next batch that touches the kernel.
 
 **How to know it's done.** 1,000 bytes written into a pipe read as 1,000 from `FIONREAD`; `yes | sleep 100` shows `yes` as waiting.
+
+**Also from** 20261224-021901-fionread, closed as the first way above: who asks for FIONREAD today and is patched round it: the `cc` crate (Codex, Craft,
+Padu), crossterm in Codex, Emacs twice (`emacs_cv_usable_FIONREAD=no`). It is done when Emacs's two answers are gone too. No gain in speed is to be expected.
+
+**Also from** 20261224-020039-seeing-pipes, closed as the third way above: `/proc/pipes`, a line an end with its process, how much was written and how much
+waits, is written on `swarm/pipes-seen` (1cf0d2c5d) and was never compiled. Its last 48 bytes of each pipe are a choice of their own. Whose a window is has
+a task of its own.

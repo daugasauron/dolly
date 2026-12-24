@@ -1,6 +1,6 @@
 # Keys typed or sent faster than a program reads them are lost at 255 records
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 190
 - TAGS: input,host-modules,unlock
 
@@ -37,3 +37,5 @@ Repeat: `scratch-01/room/lost.sh TREE NAME` in `heavy` (script `lost.mjs`), with
 
 Possible: the Worker keeps what the ring refuses, in order, and writes it when there is room, as it does with
 pointer motion. A larger ring only moves the limit. The first changes the trusted side: what waits there needs a bound.
+
+Closed 25 December 2026, not done: the same 256 places as 20261224-031606-long-text-is-cut; one mend on the page is for both.

@@ -54,8 +54,9 @@ undefined-behaviour checkers, no browser (`scratch-A1/k`, `fuzz.c`). **Done**: w
 | **A child on a terminal of its own** (workarounds-by-cause, row 2; no task of its own) | small, **libc alone** (see "Order", 2) | a libc fixture: `openpty`, `vfork`, `login_tty`, `exec`; `tty` and `/dev/tty` in the child |
 | blocked-socket-calls-ignore-signals (021838) | small, libc | two cases in `process-interrupt.c`; the line of Python |
 | http-never-waits (021844) | a day: kernel, `client.c`, `libcurl.c`, one line of page code | time to first byte and throughput measured before and after, both browsers. The driver cannot prove it without a stand-in for the page |
-| fionread (021901), poll's POLLRDNORM (20261222-155100, part 1), SO_PEERCRED and SO_REUSEADDR on local sockets (row 10, no task) | small, one commit | native for the kernel part, a libc fixture. FIONREAD fits in the poll answer's unused 32 bits (`dolly_process_poll_result.reserved2`), so no layout changes |
+| fionread (now in 20261225-005614-a-pipe-from-outside), poll's POLLRDNORM (20261222-155100, part 1), SO_PEERCRED and SO_REUSEADDR on local sockets (row 10, no task) | small, one commit | native for the kernel part, a libc fixture. FIONREAD fits in the poll answer's unused 32 bits (`dolly_process_poll_result.reserved2`), so no layout changes |
 | process-times (020038), the start alone | small | native |
+| eight-programs-on-the-card (20261225-045933), added on 25 December | small: a count and an error of its own (a guess) | a ninth program with the card under cher; the memory eight more scopes take, measured |
 | threads-that-wait-by-spinning (023528), `sched_yield` | small, but **measure first** | the queued run of `fall.c`; linked into one program, no round needed |
 | processors (020031) | **done**, `swarm/fast-processors`; the owner decides | a row in `browser-apis.test.mjs`; the largest build with a high count |
 | memory-size-means-two-things (021942) | a day, libc | one source with and without `-pthread`; DuckDB's first join |

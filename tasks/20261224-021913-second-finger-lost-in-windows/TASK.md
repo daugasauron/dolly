@@ -1,6 +1,6 @@
 # In a window only the first finger exists, so a program with two loses one when it moves from the page to cher or the phone shell
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
 - TAGS: audit,cher,phone,input,sdl2
 
@@ -28,3 +28,5 @@ purpose is a phone, is where it fails. The owner's rule is one program for phone
 
 ## Done when
 `fingers` shows two contacts in a window under the phone shell, by the emulated touches its own test sends.
+
+Closed 25 December 2026, not done: the same thing as 20261224-142706-one-finger-in-a-window, which now names the phone shell and SDL too.

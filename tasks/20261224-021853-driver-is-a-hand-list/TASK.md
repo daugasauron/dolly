@@ -46,3 +46,9 @@ say `-O2` in `cc --help`. This is worth doing even if the trial starts.
 ## Done when
 Either the trial's figures are written down with a decision, or the silent differences are gone and
 `cc -c a.c b.c`, `cc -g -c x.c && cc x.o` and `ar t` behave as clang's and LLVM's.
+
+## Also from 20261224-094518-cc-refuses-what-clang-takes, closed into this one
+
+That task has the table of options that stopped a build, and two demos that need LLVM's text (`cc -S -emit-llvm -fno-discard-value-names`, refused 14 times
+of 14). A way between the two above: an option `cc` does not know by name goes through Clang's own option table (`getDriverOptTable`), what cc1 knows is
+passed on, the rest is refused by name as today. Done also when tmux builds with `-iquote`, Poppler with `-fno-check-new`, and `cc -fno-such-thing` still fails.

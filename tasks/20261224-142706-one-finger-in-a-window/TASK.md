@@ -36,3 +36,8 @@ The first is the smaller for programs. Each program on whitney must be looked at
 
 **How to know it's done.** A test of cher's sends two touches into one window: the program sees two contacts, each with its down, moves and up, and a
 finger lifted first leaves the other going. `phone-shell-browser.mjs` still passes.
+
+**Also from** 20261224-021913-second-finger-lost-in-windows, closed as the same thing: the phone shell drops a further finger too
+(`demos/cher/shell.mojo:263`, `:276`), and SDL's window half hands a window's pointer record to the mouse path (`SDL_dollyvideo.c:529-533`), so a program
+on SDL needs `SDL_SendTouch` for a contact that is not 0. It is done when the program `fingers` shows two contacts in a window under the phone shell too.
+In `/winnable/` nobody can jump while running for the same reason.

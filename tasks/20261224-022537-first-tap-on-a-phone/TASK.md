@@ -28,3 +28,10 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 **Seen again** (25 December, 03:41, Chrome's emulation 390x844 at scale 3): in "Sing a glass to pieces" the line one has to meet with the finger moved from y 187 to 179 when the row came. In "A world made of twenty lines of C" a second tap, aimed at where a button had been, missed it.
 
 **Also from** 20261221-170109-key-bar-relayout, closed as the same thing: the landing's home lays itself out again under the first touch.
+
+**Where it is today** (read in main at c60a8a39a, 25 December): the second way is done in the page, which waits until the finger lifts
+(`host/input/input.mjs`, `pointerSeen`). cher does not wait: it asks for its "keys" button with the first record of a finger (`demos/cher/cher.mojo:333`).
+So for programs under cher the mend is there: ask when the first finger lifts.
+
+**Also from** 20261224-151833-fingers-under-cher, closed as the same thing: in moby, find the formula and cutout the first line drawn gets a jump near its
+beginning; after one tap anywhere the same line is right. It is done when the first stroke in `/moby/` has no jump.

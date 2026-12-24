@@ -1,6 +1,6 @@
 # cc knows only the options someone met before, and cannot give LLVM's text
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 180
 - TAGS: compiler,ports,unlock
 
@@ -58,3 +58,5 @@ Both change the seed: `cc` is in every image, so it goes with a round that is ru
 
 **How to know it's done.** `cc -O0 -S -emit-llvm -fno-discard-value-names f.c -o f.ll` writes the text with `%sum` in it, `cc f.ll` is
 another question. For way 2 also: tmux with `-iquote`, Poppler with `-fno-check-new`, unpatched; and `cc -fno-such-thing` still fails.
+
+Closed 25 December 2026, not done: into 20261224-021853-driver-is-a-hand-list, which refers to the table here.

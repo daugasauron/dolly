@@ -29,3 +29,7 @@ reading it", which is not the reason here. For a terminal without a lease the sa
 3. In a program, today: nothing; the loss is before it. A test puts the text in in pieces of 40 characters.
 
 **How to know it's done.** 5,000 characters put in at once into the terminal under cher, then Enter: `wc -c` counts 5,001 in both browsers, also while the program is held up for a second.
+
+**Also from** 20261224-133124-keys-ring, closed as the same 256 places: keys sent without a pause to a window of cher, load about 30: 160 characters
+arrived whole, twice; of 240 the ring refused 166 records and 157 characters arrived, so all of the loss is at the ring, none in cher or the terminal.
+What waits on the page needs a bound, since it is on the trusted side.

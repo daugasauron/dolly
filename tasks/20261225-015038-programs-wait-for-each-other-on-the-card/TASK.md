@@ -37,3 +37,9 @@ Frames were counted in two of the four sessions of each kind (the script read th
 **Who could gain by it.** A program that computes beside one that draws: it has no pictures to wait for and stands behind those that do. Not measured. That is the test to make before anything is changed: A draws to a surface as fast as it is let, B sends small compute batches; B's time for a batch with A, against alone, with either host.
 
 **The change, should that show a gain.** Page side only, no contract, no image rebuilt: about four lines around line 1807. The prototype and the clocks: `scratch-02/build/instrument.py`; the runs: `scratch-02/glass/pair.sh`, `pairs.sh`, `pairs2.sh`; the numbers: `scratch-02/tmp/pairs.txt`.
+
+**Also from** 20261222-095837-gpu-batches-wait-for-another-scope, closed as the same queue: Pi GPUI's window under cher in Chrome, 22 December, ten runs
+each: 95 % of its frames under 22 to 39 ms, against 6 to 12 in Firefox. In one trace 46 of 242 frames took 18 ms or more, 25.6 ms of them waiting for the
+batch's answer while the GPU Worker was idle. Trace: `work/evidence-2026-12-22-pi-gpui/evidence/pi-gpui/chrome-gpu-frames-wait-behind-cher/trace.json.gz`.
+Why Firefox does not show it is not known. A mend keeps one program's batches in order, and a batch that uses another's shared surface keeps its place.
+Measure Pi's window again with it.

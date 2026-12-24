@@ -1,6 +1,6 @@
 # No program can see what runs between programs, or whose a window is
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 130
 - TAGS: kernel,unlock
 
@@ -24,3 +24,5 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 2. `/proc/windows`, `ID PID` a line. A kernel and aretha change.
 
 **How to know it's done.** `cat big | sleep 100` shows a full pipe with both processes' numbers; throughput of a pipe (`./hardware system`) is unchanged within its noise with and without a program reading the file sixty times a second.
+
+Closed 25 December 2026, not done: into 20261225-005614-a-pipe-from-outside; whose window it is has a task of its own (whose-window-is-it).

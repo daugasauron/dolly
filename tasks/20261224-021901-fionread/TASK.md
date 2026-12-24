@@ -1,6 +1,6 @@
 # A program cannot ask how many bytes wait in a pipe or terminal (FIONREAD), and seven patches in five ports go round it
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 90
 - TAGS: audit,kernel,libc,compatibility
 
@@ -21,3 +21,5 @@ The kernel knows the number for a pipe and a local socket. The request fails wit
 
 ## Done when
 A C program writes 5 bytes into a pipe and FIONREAD says 5, and Emacs's two answers are gone.
+
+Closed 25 December 2026, not done: the first way of 20261225-005614-a-pipe-from-outside.
