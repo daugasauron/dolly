@@ -282,7 +282,10 @@ def act(word: String, mut hall: Hall, mut front: Front):
     else:
         # The rest is done in a room.
         if what == "room":
-            hall.enter(number(rest) - 1)
+            if hall.doll.held:
+                hall.dive((number(rest) - 1).clamp(0, ROOMS - 1))
+            else:
+                hall.enter(number(rest) - 1)
             return
         if hall.out:
             hall.enter(hall.room)
