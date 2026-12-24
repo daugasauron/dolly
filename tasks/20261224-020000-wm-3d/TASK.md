@@ -9,7 +9,8 @@
 24 December 2026, branch `swarm/wm-3d`. Played through in Chrome 156 on this PC's card at 2560x1440 (`test/shakira-browser.mjs`): the desktop
 tipped into the room, typing into a turned terminal, a line drawn on a turned page within 1.2 pixels of the pointer, glass, cards, the shelf,
 a window behind the seat and the turn round to it, a window that breaks as it is closed, a window on the wall with the eye before it, the
-fire, and a shell taken out onto the terrace and typed into there. Not yet run: Firefox, a phone's size in a browser.
+fire, a shell taken out onto the terrace and typed into there, and two pictures hung from files.
+The shell came up at its full width in six starts of six (it had stayed narrow now and then). Not yet run: Firefox, a phone's size in a browser.
 
 ## What it is
 
@@ -45,8 +46,8 @@ door, w onto a wall, x out onto the terrace, o evening or night, h back before y
 
 - The kernel in Chrome at 2560x1440: 22.4 ms a frame as Mojo prints it, 1.8 ms with ifs and loops in place of its block number (`plain.c`),
   the picture equal in every byte (`work/swarm/needs/01-wgsl-loop-of-blocks.md`). That is the kernel before the room had walls.
-- The start, 24 December, single runs of builds since 7472e6f85: the first picture, a flat desktop still without its programs, 4.0, 13.4, 4.0
-  and 5.4 s after the page was opened; the machine was busy with other builds and the spread is not explained. The room's kernels are compiled
+- The start, 24 December, single runs of builds since 7472e6f85: the first picture, a flat desktop still without its programs, 4.0, 13.4, 4.0,
+  5.4 and 2.4 s after the page was opened; the machine was busy with other builds and the spread is not explained. The room's kernels are compiled
   by a process of its own (`shakira --compile`) once that picture is shown; begun with the window manager they held it up.
 - Key to picture, 2560x1440, 30 keys, median (nine of ten within): the terminal without the room 16 ms (21); in the room by itself 21 (28);
   with the web page, which stands still, 19 (26); with the city, which draws all the time, 94 (152); with all five programs 71 (125) and

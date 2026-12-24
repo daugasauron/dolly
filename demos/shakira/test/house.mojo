@@ -9,7 +9,7 @@ from look import add
 from shakira import note
 from space import dot, length, vec
 from stage import Sheet, Stage
-from tina import NEW, SCROLL, Change, Record
+from tina import NEW, RESIZE, SCROLL, Change, Record
 
 
 def expect(met: Bool, what: String) raises:
@@ -148,5 +148,14 @@ def main() raises:
     hall.focus(4)
     hall.gone(4, stage)
     expect(hall.focused() == 1 and hall.sheets[0].lit, "the next one has the keys")
+    # A window asks to fill what it is given with its first line or a later one: it is told its size once.
+    for late in range(2):
+        var fresh = Hall(width, height)
+        fresh.open(Change(NEW, 1, 640, 480, 0, 0, late == 0, "default", 0, "terminal"))
+        fresh.state(0, Change(NEW, 1, 640, 480, 0, 0, True, "default", 0, "terminal"))
+        var told = 0
+        for sent in fresh.outbox:
+            told += 1 if sent.record.type == RESIZE else 0
+        expect(told == 1, "told its size once")
     out.close()
     print("house passed")
