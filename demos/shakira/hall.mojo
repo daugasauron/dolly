@@ -75,9 +75,11 @@ struct Window(Copyable, Movable):
     var low: Bool  # Of the two an upright screen shows, the lower.
     var room: Int
     var fed: Int  # ms, when it was last asked for a picture.
+    var news: Bool  # Its past has not its last picture yet.
 
     def __init__(out self, id: UInt64, room: Int):
         self.fed = 0
+        self.news = False
         self.id = id
         self.room = room
         self.title = String()
@@ -170,6 +172,7 @@ struct Hall(Movable):
     var names: List[String]  # The rooms', on SIGNS over their windows, seen from outside.
     var signs: List[Sheet]
     var renamed: Bool
+    var still: Bool  # The page may stand at any picture for seconds: what opens is in its place at once.
     var due: List[Int]  # So many windows are to open in each room before its sign no longer says that its programs start.
     var climb: Float32  # Before a house higher than the screen: 0 its foot, 1 its roof, and where it is going to be.
     var to_climb: Float32
@@ -233,6 +236,7 @@ struct Hall(Movable):
         self.names = [String("desk"), String("agents"), String("play"), String("film")]
         self.signs = List[Sheet]()
         self.renamed = True
+        self.still = False
         self.due = List[Int](length=ROOMS, fill=0)
         self.climb = 0
         self.to_climb = 0
@@ -981,6 +985,12 @@ struct Hall(Movable):
         """The room a step on; whether anything in it moves."""
         var moves = self.layout == ROW and self.topple(dt)
         for i in range(len(self.windows)):
+            if self.still and self.out and not self.hung[i].held:
+                self.sheets[i].at = self.hung[i].home
+                self.sheets[i].turn = self.hung[i].home_turn
+                self.sheets[i].scale = self.windows[i].to_scale
+                self.sheets[i].seen = 1 if self.windows[i].opened and self.sheets[i].place >= 0 else 0
+                self.hung[i].speed = vec(0, 0, 0)
             if self.hung[i].move(self.sheets[i], dt):
                 moves = True
             # One about to pass the eye is let through; one just opened comes out of the dark.

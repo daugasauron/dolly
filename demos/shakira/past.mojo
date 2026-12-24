@@ -43,10 +43,10 @@ struct Past(Movable):
         self.ago = 0
         self.since = 0
 
-    def keep(mut self, mut stage: Stage, id: UInt64, sheet: Sheet, now: Int) raises:
-        """The window's picture as it is, if its last was long enough ago."""
+    def keep(mut self, mut stage: Stage, id: UInt64, sheet: Sheet, now: Int) raises -> Bool:
+        """The window's picture as it is, if its last was long enough ago; whether it is kept."""
         if self.whole or self.open == id:
-            return
+            return False
         var count = 0
         for n in range(len(self.moments)):
             if self.moments[n].id != id:
@@ -56,12 +56,12 @@ struct Past(Movable):
                 ref first = self.moments[n].sheet
                 if first.width == sheet.width and first.height == sheet.height and first.strip == sheet.strip:
                     stage.device.move(stage.pixels, sheet.place, first.place, sheet.taken)
-                    return
+                    return False  # The next may still be more of a beginning.
                 self.drop(stage, n)
                 count = 0
                 break
             if now - self.moments[n].at < EVERY:
-                return
+                return False
         if count >= MOMENTS:
             self.drop(stage, self.spare(id, now))
         var kept = Sheet(sheet.width, sheet.height, sheet.strip)
@@ -72,6 +72,7 @@ struct Past(Movable):
         while self.words > MOST and len(self.moments) > 0:
             self.drop(stage, self.spare(0, now))
         self.moments.append(Moment(id, now, kept^))
+        return True
 
     def first(self, id: UInt64) -> Int:
         for n in range(len(self.moments)):

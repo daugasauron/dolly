@@ -87,7 +87,7 @@ def main() raises:
             hall.lay(ARC)
             hall.glaze()
             for n in range(5):
-                hall.past.keep(stage, 6, hall.sheets[n], n * 4000)
+                _ = hall.past.keep(stage, 6, hall.sheets[n], n * 4000)
         elif f == 640:
             hall.remember()
         elif f == 710:

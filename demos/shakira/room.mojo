@@ -1088,8 +1088,8 @@ def plainly[width: Int](x: Int, y: Int, screen: Words, scene: ReadWords, pixels:
                 var v = ((half_h - my) / (2 * half_h)).clamp(0, 1)
                 c = picture(scene, pixels, sheet, u, v, max(spread, Float32(1)))
                 if thing:
-                    left *= 1 - clear(scene, pixels, sheet, u, v, max(spread, Float32(1))) * over
                     sum += c * (left * over)
+                    left *= 1 - clear(scene, pixels, sheet, u, v, max(spread, Float32(1))) * over
                     continue
             elif thing:
                 continue

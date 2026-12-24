@@ -394,9 +394,10 @@ def sign(mut stage: Stage, mut hall: Hall, room: Int) raises:
     stage.room_for(sheet)
     var pixels = List[UInt32](length=sheet.width * sheet.height, fill=0xFF000000)
     write_text(pixels, sheet.width, sheet.height, 4, 8, size, text, 0xFFFFFFFF)
+    var blue: UInt32 = 0x5C if room == ROOMS or hall.due[room] > 0 else 0xC6  # Yellow while programs start.
     for i in range(len(pixels)):  # Light where ink is, clear elsewhere.
         var p = pixels[i] & 0xFF
-        pixels[i] = p << 24 | (p * 0xC6 / 255) << 16 | (p * 0xD9 / 255) << 8 | (p * 0xDE / 255)
+        pixels[i] = p << 24 | (p * blue / 255) << 16 | (p * 0xD9 / 255) << 8 | (p * 0xE6 / 255)
     stage.device.write(stage.pixels, sheet.place, pixels.unsafe_ptr(), len(pixels))
     stage.halves(sheet)
     if room < len(hall.signs):
@@ -466,6 +467,7 @@ def main() raises:
     var typed = -TYPING  # When a key last came.
     var drawn = 0  # When the room was last drawn, and whether a window behind the front one has something new since.
     var waiting = False
+    var kept = 0  # ms, when the past was last looked after.
     var frames = 0
     var took = List[Int]()
     var judged = 0  # When the device was last timed.
@@ -622,6 +624,12 @@ def main() raises:
                 stage.built = True
                 hall.changed = True
                 print("shakira: the room is built after", (asked_for - began) // 1_000_000, "ms")
+        hall.still = not stage.built
+        if hall.now - kept > 500:  # What came too soon after a window's last moment is its next, though nothing follows.
+            kept = hall.now
+            for i in range(len(hall.windows)):
+                if hall.windows[i].news and hall.sheets[i].place >= 0:
+                    hall.windows[i].news = not hall.past.keep(stage, hall.windows[i].id, hall.sheets[i], hall.now)
         # The pointer held for the front window while it asks.
         var front = hall.find(hall.focused())
         var wants = hall.focused() if front >= 0 and hall.windows[front].cursor == CAPTURED else UInt64(0)
@@ -661,7 +669,7 @@ def main() raises:
                     hall.windows[i].relabel = False
                 if pictures.bring(manager, stage, hall, i):
                     stage.halves(hall.sheets[i])
-                    hall.past.keep(stage, hall.windows[i].id, hall.sheets[i], hall.now)
+                    hall.windows[i].news = not hall.past.keep(stage, hall.windows[i].id, hall.sheets[i], hall.now)
                 if hall.windows[i].owed:
                     hall.windows[i].owed = False
                     framed.append(hall.windows[i].id)

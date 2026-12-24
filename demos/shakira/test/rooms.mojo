@@ -159,9 +159,9 @@ def main() raises:
     expect(hall.layout == FLAT and hall.focused() == 6, "the second room's own desktop")
     # The house's past: ten minutes of it, a window opened in the middle of them, and pictures that differ.
     for k in range(200):
-        hall.past.keep(stage, 4, hall.sheets[4 + k // 50], k * 3000)
+        _ = hall.past.keep(stage, 4, hall.sheets[4 + k // 50], k * 3000)
         if k >= 100:
-            hall.past.keep(stage, 2, hall.sheets[1], k * 3000)
+            _ = hall.past.keep(stage, 2, hall.sheets[1], k * 3000)
     var own = List[Int]()
     for n in range(len(hall.past.moments)):
         if hall.past.moments[n].id == 4:
