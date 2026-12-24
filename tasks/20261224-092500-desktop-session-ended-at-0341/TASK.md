@@ -16,6 +16,9 @@ Owner (24 December 2026, morning): "I just woke up and logger in.. you crashed m
 - `test/fixtures/process-lifecycle.c:329` calls `kill(-1, SIGTERM)` and expects Dolly to refuse it. Built for Linux it would do exactly this. No sign that anybody ran it so was found.
 - `work/swarm/scratch-10/brush/behave.py` and `replay/pick.py` call `kill(-1, 9)`. That is SIGKILL, behind a check for a process namespace in the first; it doesn't fit the orderly exit.
 
+## Mended for the swarm, 24 December 09:20
+Owner: "CONTINUE". `work/swarm/box` runs a job with bwrap in process ids of its own, without session bus and systemd, at most 32 GB and 12 processors for all together; the queue uses it. `kill(-1, SIGTERM)` sent inside stopped only the box's own program; the session and its manager stayed. Chrome has the real graphics card in it as outside. What agents start by hand is boxed only by rule (BRIEF.md). The fixture is not changed yet.
+
 ## Before many agents run again
 - Their jobs in a process namespace of their own (`unshare --pid` or a container), so that no signal reaches the owner's session.
 - A cap on the processors, memory and browsers with the graphics card that they use together.
