@@ -9,7 +9,7 @@ import test from "node:test";
 // not in its row here fails, and so does a row nothing calls any more, so a
 // change to either is a change to both.
 const allowed = {
-  audio: ["AudioContext", "navigator.userActivation"],
+  audio: ["AudioContext", "audioWorklet", "AudioWorkletNode", "navigator.userActivation"],
   build: ["fetch"],
   clipboard: ["navigator.clipboard", "navigator.userActivation"],
   display: ["navigator.clipboard", "OffscreenCanvas", "transferControlToOffscreen", "URL.createObjectURL"],

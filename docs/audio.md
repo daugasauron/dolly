@@ -6,7 +6,7 @@ own prompt, records the microphone.
 ```mermaid
 flowchart LR
   P["program"] -- "call 129" --> K["host/audio/kernel.c<br/>a lease per process"]
-  K -- "dolly_audio_dispatch" --> L["lease-bridge.mjs"] --> A["AudioContext"]
+  K -- "dolly_audio_dispatch" --> L["provider.mjs<br/>in the kernel's Worker"] -- "shared ring" --> A["worklet.mjs<br/>the audio thread"]
   M["microphone"] -- "browser prompt" --> MP["host/microphone"] --> K2["kernel"] --> P2["program"]
 ```
 

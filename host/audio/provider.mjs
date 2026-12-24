@@ -1,46 +1,29 @@
 import * as A from "./abi.mjs";
 import { DOLLY_ERRNO as E } from "./abi.mjs";
+import { audioRing, FRAMES, CLOSED, READ, RUNNING, STATE, WRITTEN } from "./ring.mjs";
 
 const fail = errno => { throw Object.assign(new Error("Audio request failed"), {errno}); };
 const response = size => new Uint8Array(size);
 
-export function createAudioProvider() {
+// audio@0 in the kernel's Worker: each stream is a ring of samples which the audio thread reads
+// (worklet.mjs), so a program's writes and questions wait for nothing the page does. `opened`
+// hands a stream's ring to the page, which connects it to the speakers; `playable` is whether
+// the page can.
+export function createAudioProvider({ playable, opened }) {
   const streams = new Map(), generations = new Uint32Array(A.DOLLY_AUDIO_SLOTS);
-  let context, resumePending = false;
 
-  function finish(stream, node) {
-    if (!stream.nodes.delete(node)) return;
-    node.source.disconnect();
-    stream.played += node.frames;
-  }
-  function queued(stream) {
-    const now = context.currentTime;
-    let frames = 0;
-    for (const node of stream.nodes) {
-      if (now >= node.end) finish(stream, node);
-      else frames += node.frames - Math.max(0, Math.floor((now - node.start) * A.DOLLY_AUDIO_RATE));
-    }
-    return frames;
-  }
-  function status() {
-    let queuedFrames = 0, buffers = 0;
-    for (const stream of streams.values()) { queuedFrames += queued(stream); buffers += stream.nodes.size; }
-    return {activeScopes: streams.size, queuedFrames, buffers, state: context?.state ?? "closed"};
-  }
-  function resume() {
-    if (!resumePending && context?.state === "suspended" && streams.size &&
-        navigator.userActivation?.hasBeenActive) {
-      resumePending = true;
-      const settled = () => { resumePending = false; };
-      void context.resume().then(settled, settled);
-    }
+  // The audio thread's count of frames read wraps at 2^32; played does not.
+  function position(stream) {
+    const read = Atomics.load(stream.head, READ) >>> 0;
+    stream.played += (read - stream.read) >>> 0;
+    stream.read = read;
+    return { queued: (Atomics.load(stream.head, WRITTEN) - read) >>> 0, played: stream.played };
   }
   function release(scope) {
     const stream = streams.get(scope);
     if (!stream) return;
     streams.delete(scope);
-    for (const node of stream.nodes) { node.source.onended = null; node.source.stop(); node.source.disconnect(); }
-    stream.nodes.clear();
+    Atomics.store(stream.head, CLOSED, 1);
   }
   // A request the lease bridge checked: the packet's operation, scope and
   // sequence (dolly_device_header) and its body.
@@ -53,18 +36,15 @@ export function createAudioProvider() {
         if (body.length) fail(E.EINVAL);
         if (scope <= generations[slot]) fail(E.ESTALE);
         if ([...streams.keys()].some(key => (key - 1) % A.DOLLY_AUDIO_SLOTS === slot)) fail(E.EBUSY);
-        if (!context) {
-          if (typeof AudioContext !== "function") fail(E.ENODEV);
-          context = new AudioContext({sampleRate: A.DOLLY_AUDIO_RATE, latencyHint: "interactive"});
-        }
-        if (context.state === "closed") fail(E.EIO);
-        stream = {scope, sequence, nodes: new Set(), end: context.currentTime, played: 0};
+        if (!playable) fail(E.ENODEV);
+        const ring = audioRing();
+        stream = {sequence, ...ring, read: 0, played: 0};
         streams.set(scope, stream); generations[slot] = scope;
+        opened(scope, ring.buffer);
         result = response(16);
         const output = new DataView(result.buffer);
         output.setBigUint64(0, BigInt(scope), true);
         output.setUint32(8, A.DOLLY_AUDIO_RATE, true); output.setUint32(12, A.DOLLY_AUDIO_CHANNELS, true);
-        resume();
       } else {
         if (!stream) fail(E.EBADF);
         if (sequence <= stream.sequence) fail(E.ESTALE);
@@ -75,28 +55,21 @@ export function createAudioProvider() {
           if (frames < A.DOLLY_AUDIO_MIN_FRAMES || frames > A.DOLLY_AUDIO_MAX_FRAMES ||
               view.getUint32(4, true) || body.length !== 8 + frames * 8) fail(E.EINVAL);
           for (let at = 8; at < body.length; at += 4) if (!Number.isFinite(view.getFloat32(at, true))) fail(E.EINVAL);
-          const pending = queued(stream);
-          if (pending + frames > A.DOLLY_AUDIO_QUEUE_FRAMES || stream.nodes.size >= A.DOLLY_AUDIO_MAX_BUFFERS) fail(E.EAGAIN);
-          const buffer = context.createBuffer(A.DOLLY_AUDIO_CHANNELS, frames, A.DOLLY_AUDIO_RATE);
-          for (let channel = 0; channel < A.DOLLY_AUDIO_CHANNELS; ++channel) {
-            const data = buffer.getChannelData(channel);
-            for (let i = 0; i < frames; ++i) data[i] = Math.max(-1, Math.min(1, view.getFloat32(8 + (i * 2 + channel) * 4, true)));
+          if (position(stream).queued + frames > A.DOLLY_AUDIO_QUEUE_FRAMES) fail(E.EAGAIN);
+          const written = Atomics.load(stream.head, WRITTEN);
+          for (let i = 0; i < frames; ++i) {
+            const to = ((written + i) & (FRAMES - 1)) * 2;
+            for (let channel = 0; channel < A.DOLLY_AUDIO_CHANNELS; ++channel)
+              stream.samples[to + channel] = Math.max(-1, Math.min(1, view.getFloat32(8 + (i * 2 + channel) * 4, true)));
           }
-          const source = context.createBufferSource(); source.buffer = buffer;
-          source.connect(context.destination);
-          const now = context.currentTime, start = Math.max(stream.end, now + 0.01);
-          const node = {source, frames, start, end: start + frames / A.DOLLY_AUDIO_RATE};
-          source.onended = () => finish(stream, node);
-          source.start(start); stream.end = node.end; stream.nodes.add(node);
+          Atomics.store(stream.head, WRITTEN, written + frames);
           result = response(4); new DataView(result.buffer).setUint32(0, frames, true);
         } else if (op === A.DOLLY_AUDIO_STATUS) {
           if (body.length) fail(E.EINVAL);
-          const pending = queued(stream);
-          let played = stream.played;
-          for (const node of stream.nodes) played += Math.min(node.frames, Math.max(0, Math.floor((context.currentTime - node.start) * A.DOLLY_AUDIO_RATE)));
+          const { queued, played } = position(stream);
           result = response(16);
           const output = new DataView(result.buffer);
-          output.setUint32(0, pending, true); output.setUint32(4, context.state === "running" ? 1 : 2, true);
+          output.setUint32(0, queued, true); output.setUint32(4, Atomics.load(stream.head, STATE) === RUNNING ? 1 : 2, true);
           output.setBigUint64(8, BigInt(played), true);
         } else if (op === A.DOLLY_AUDIO_CLOSE) {
           if (body.length) fail(E.EINVAL);
@@ -109,9 +82,5 @@ export function createAudioProvider() {
       return {bytes: response(0), error: error.errno ?? E.EIO};
     }
   }
-  async function close() {
-    for (const scope of [...streams.keys()]) release(scope);
-    if (context && context.state !== "closed") await context.close();
-  }
-  return {dispatch, release, resume, status, close};
+  return {dispatch, release, close() { for (const scope of [...streams.keys()]) release(scope); }};
 }
