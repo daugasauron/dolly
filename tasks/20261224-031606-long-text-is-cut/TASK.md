@@ -14,7 +14,7 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 **What was to be done, and what stopped it.** `swarm/agents-city` has a terminal in a window under cher. A line of about 400 characters was put in at once (Playwright's `insertText`, which reaches the page as a phone's keyboard does: one
 `input` event with the whole text). The shell got the first 130 characters; the rest, and the Enter after it, never came. Nothing in the terminal says so.
 
-**Measured** (24 December, 03:04, Chrome, load about 60, one run of `demos/sweep/test/agent-beside-browser.mjs`, picture `scratch-10/sweep/shots/beside-chromium-failed.png`): 130 characters arrived. Firefox and a phone's own dictation
+**Measured** (24 December, 03:04, Chrome, load about 60, one run of `demos/sweep/test/agent-beside-browser.mjs`, its picture was deleted on 24 December, about 22:47, to free disk; the test makes it again): 130 characters arrived. Firefox and a phone's own dictation
 were not tried.
 
 **Where.** `host/input/input.mjs`, `typeText` (from line 764): for a program that holds the input lease (every windowed program) each character is a key pressed and let go, two records, four where it takes Shift. The ring to the program holds
