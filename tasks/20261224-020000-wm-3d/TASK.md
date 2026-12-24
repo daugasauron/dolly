@@ -49,6 +49,23 @@ PC, an emulated phone upright and on its side; the frozen copy again on the firs
 5af61b4ba is compiled only after a slow device is found: no slow device was at hand. Marked slow by hand (`/tmp/shakira/slow`, one run), the kernel
 is compiled; that the room then draws with it has not been seen since that change.
 
+## Moving in
+
+What a program made elsewhere has to keep to, so that it can hang in a room unchanged:
+
+- It opens a window (`tina_window_open` in C, `Window.open` in Mojo, or a toolkit on them) and never takes the display, the keyboard or the
+  fingers from the page itself: the house holds the display, and a second `dolly_display_acquire` ends with error 10.
+- It draws at whatever size the RESIZE record names, and goes on when that changes.
+- It gives a new picture only after the FRAME record for the last one: seen small or from another room it is asked less often.
+- On the graphics card it hands its picture over as a buffer (`surface N`), or writes the window's rows.
+- It is one package that exports its command, and a line `NAME COMMAND` in `/etc/shakira/programs`; its picture is a line in
+  `/etc/shakira/icons`. Nine fit, by their digits.
+
+The snow globe (`swarm/snow-globe` e7b6051b6) keeps to all of it and is number 8, its recipe and sources unchanged; what it shares with the paper king,
+`demos/bench/bench.hpp`, got the one line it needs (`seen`). The world of twenty lines of C (`swarm/sheet` ac40cda6b) does not: `main.mojo`
+takes `Display()` for the whole page, and in the house it ends with "dolly_display_acquire: error 10". It also needs the C compiler in the image,
+which made the image 484 MB instead of 359.
+
 What follows was written before the house; buttons and keys have changed since (README, `man shakira`).
 
 ## State
