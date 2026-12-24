@@ -24,7 +24,3 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 2. Show it only after the finger has lifted, and send the finger's end with the size its beginning had. Page side only, no pixels lost before the first touch; the picture still jumps once.
 
 **How to know it's done.** In phone mode the first tap on a row of `swarm/compose`'s list picks the tool, twenty fresh starts out of twenty, with the way round in the program (only moves count as a drag) taken out.
-
-**Seen again** (25 December, 03:41, Chrome's emulation 390x844 at scale 3): in "Sing a glass to pieces" the line one has to meet with the finger moved from y 187 to 179 when the row came. In "A world made of twenty lines of C" a second tap, aimed at where a button had been, missed it.
-
-**Also from** 20261221-170109-key-bar-relayout, closed as the same thing: the landing's home lays itself out again under the first touch.

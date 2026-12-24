@@ -32,3 +32,29 @@ In both slow ones a single request was slow as well: `IosevkaTerm-SemiBold-page.
 **Ways to do it.** First find out: fifty starts on a quiet machine, then the same with the font's request blocked. If the slow ones go away without the font, it can be preloaded or asked for later. If not, look at the server's log beside the browser's.
 
 **How to know it's done.** Fifty starts in a row, none over two seconds on a quiet machine, or the cause named.
+
+### A second demo, 25 December: the snow globe
+
+**What was to be done:** the snow globe shows something within two seconds. **What stopped it:** some starts take 3 to 10 s, and
+nothing the program does can shorten them.
+
+**Measured** (25 December, 03:31, `scratch-03/st6.log`; Chrome, empty profile, 1600x900, real card, load 17 to 22), eight starts:
+
+| | last of the page's requests ended | first picture |
+|---|---|---|
+| first start | 5.7 s | 9.1 s |
+| second | 2.0 s | 3.3 s |
+| the other six | 0.25 to 0.38 s | 1.5 to 2.1 s |
+
+Times from the navigation, by screenshots, each up to half a second late. In both slow ones the slowest single request was again `IosevkaTerm-SemiBold-page.woff`.
+Against that being the only cause: in another eight (03:41, `st7.log`) three pictures came after 3.9 to 4.9 s though the requests
+had ended by 0.51 s. There the time goes between the page and the picture, and I do not know on what.
+
+**What the program can do, and does now:** a still picture before its shaders are compiled. In six pairs in turn (03:49,
+`bl10.log`, filmed by the browser) the first full picture came after 0.56 to 0.63 s in five and 1.84 s in one, without it after
+0.91 to 1.33 s. That takes away the 0.35 s of compiling, not the seconds above.
+
+**Not known:** whether the font delays the page or both wait for the same thing; a quiet machine was not to be had tonight.
+
+**Learned on the way:** the first FRAME after a window's damage is sent at once (`demos/cher/pace.mojo`), so it does not say that
+the picture is on the screen; the second does. Whoever shows a still picture and then blocks the card must wait for the second.
