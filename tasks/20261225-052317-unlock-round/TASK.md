@@ -40,6 +40,13 @@ This answered the proposal of the same morning, so it also decides:
 - Wave 2: Ladybird and what stands on it, on the same commit; the house of windows moves after it. The rest of the catalog when it is needed.
 - The kernel's seed is pinned before the images (about 2 minutes), so nothing is built twice. The C compiler stays, unless the core's changes need a new one.
 
+## SIMD (decided 25 December, 05:50)
+
+Almost no package is built with `-msimd128`; bare kernels gain 1.7 to 5.6 times in Chrome from it, float to bytes loses 1.7 times.
+This round sets it per package, where a loop is hot and a test shows the same results. As the compiler's default (one line in
+`programs/compiler.cpp`) it is the first candidate for the next round: it changes about 100 packages at once, and why Dolly's
+integer row stays at 1.30 Gop/s against 3.9 in a bare kernel is still open.
+
 ## A demo of how Dolly works (the owner, 25 December, 05:41)
 
 "It would also be really cool with a 3d demo that shows off how dolly works. Visualized processes, memory, kernel, bytes flowing,
