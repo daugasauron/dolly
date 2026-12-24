@@ -421,8 +421,7 @@ def keep(mut stage: Stage, mut hall: Hall) raises:
         f.write_bytes(png(pixels, width, height))
     hall.past.open = 0
     hall.arrange()
-    var command = String("picture ", path, " &\0")
-    _ = external_call["system", Int32](command.unsafe_ptr())
+    hall.wishes.insert(1 if len(hall.wishes) > 0 and hall.wishes[0].began > 0 else 0, Wish(hall.room, String("/etc/shakira/open '", path, "'")))
 
 
 def measure(mut stage: Stage) raises -> Float64:

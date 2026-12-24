@@ -294,6 +294,8 @@ def command(mut hall: Hall, line: String) raises:
             raise Error("no such window")
         if word == "front":
             hall.focus(hall.windows[i].id)
+        elif word == "wall" and hall.windows[i].walled:
+            pass  # The house was opened again with it there.
         elif word == "wall":
             hall.focus(hall.windows[i].id)
             hall.onto_wall()

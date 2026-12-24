@@ -109,13 +109,14 @@ static int room(uint64_t id) {
   return 0;
 }
 
-static void onto_wall(uint64_t id) {
-  char line[64]; int pid = 0; FILE *file = fopen(ROOM "/pid", "r"); if (file) { if (fscanf(file, "%d", &pid) != 1) pid = 0; fclose(file); }
+static void tell(const char *line) {
+  int pid = 0; FILE *file = fopen(ROOM "/pid", "r"); if (file) { if (fscanf(file, "%d", &pid) != 1) pid = 0; fclose(file); }
   if (pid <= 0) return;
-  snprintf(line, sizeof line, "wall %llu\n", (unsigned long long)id); if (put(ROOM "/command", line) == 0) kill(pid, SIGUSR1);
+  if (put(ROOM "/command", line) == 0) kill(pid, SIGUSR1);
 }
 
-/* The browser's file, in a folder of its own: upload never replaces one. PATH is where it lies. */
+/* The browser's file, in a folder of its own: upload never replaces one. PATH is where it lies; the room is told, to hang it again when the
+ * house is opened the next time. */
 static int asked(char *path, size_t size) {
   char folder[64], command[96], line[400]; mkdir("/workspace", 0777), mkdir(PICTURES, 0777);
   int n = 1; do snprintf(folder, sizeof folder, PICTURES "/%d", n); while (mkdir(folder, 0777) != 0 && errno == EEXIST && ++n < 1000);
@@ -123,6 +124,7 @@ static int asked(char *path, size_t size) {
   FILE *said = popen(command, "r"); if (!said) return perror("picture: upload"), -1;
   while (fgets(line, sizeof line, said)) if (strncmp(line, "upload: saved ", 14) == 0) line[strcspn(line, "\n")] = 0, snprintf(path, size, "%s", line + 14);
   pclose(said); if (!*path) rmdir(folder);
+  if (*path) snprintf(line, sizeof line, "expect picture %.380s\n", path), tell(line);
   return *path ? 0 : -1;
 }
 
@@ -138,7 +140,8 @@ static int hang(const char *path) {
   draw(&p, pixels, w, h, wood, mount), stbi_image_free(p.rgba);
   if (tina_window_resize(&window, (uint32_t)w, (uint32_t)h) != 0 || tina_window_rows(&window, 0, (uint32_t)h, pixels) != 0) return perror("picture: frame"), 1;
   tina_window_damage(&window, 0, 0, (uint32_t)w, (uint32_t)h); free(pixels);
-  if (high) usleep(300000), onto_wall(window.id);
+  char line[64]; snprintf(line, sizeof line, "wall %llu\n", (unsigned long long)window.id);
+  if (high) usleep(300000), tell(line);
   for (;;) {
     struct pollfd ready = {window.events, POLLIN, 0}; if (poll(&ready, 1, -1) < 0 && errno != EINTR) return perror("picture"), 1;
     tina_record records[16]; const int got = tina_window_read(&window, records, 16); if (got < 0) return 1;

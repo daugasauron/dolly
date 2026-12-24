@@ -94,7 +94,10 @@ struct Room(Movable):
                 self.stage.room_for(self.hall.sheets[i])
                 if self.pictures[i].width == self.hall.sheets[i].width and self.pictures[i].height == self.hall.sheets[i].height:
                     self.stage.device.copy(self.stage.pixels, self.hall.sheets[i].place, self.stage.pixels, self.pictures[i].place, self.pictures[i].width * self.pictures[i].height)
-                    self.stage.halves(self.hall.sheets[i])
+                else:
+                    var plain = List[UInt32](length=self.hall.sheets[i].width * self.hall.sheets[i].height, fill=0xFF8090A0)
+                    self.stage.device.write(self.stage.pixels, self.hall.sheets[i].place, plain.unsafe_ptr(), len(plain))
+                self.stage.halves(self.hall.sheets[i])
                 self.hall.windows[i].relabel = True
             if self.hall.windows[i].relabel:
                 label(self.stage, self.hall, i)
