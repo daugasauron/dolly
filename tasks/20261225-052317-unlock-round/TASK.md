@@ -95,3 +95,23 @@ The round has passed on its branch, the measurements of `/hardware` before and a
   and libc passed process, pty, sockets and threads in Chrome and Firefox and the storm in Chrome (41,599 programs, 0 bad) before it. Held back: the
   sound ring (a test failed once in two), threads and SIMD in more packages, display@0 by pixel count. Wave 2: Ladybird and cher, directly after.
 - 07:27: started again on 5481c0ed4 with motion@0 in it (12 minutes lost). Open: in Firefox a page hung after a green storm with 512 Workers alive.
+
+### What compiled code costs (R1, 25 Dec, 07:45)
+
+Time a call, native `-O2` with vectors (clang 21) = 1; best of two runs at load 20 to 28, so less than about 10 % means nothing. Five small loops, not our programs.
+"cc" is the binary of Dolly's own compiler (clang 24, `-O2`), on the same bare page.
+
+| | Chrome 156: wasm32 | wasm64 | cc | cc `-msimd128` | Firefox 155: wasm32 | wasm64 | cc | cc `-msimd128` |
+|---|---|---|---|---|---|---|---|---|
+| float matrices | 2.8 | 2.9 | 2.8 | 1.5 | 3.0 | 3.2 | 2.7 | 1.5 |
+| walking a tree | 1.3 | 1.4 | 1.4 | 1.5 | 1.5 | 1.6 | 1.5 | 1.5 |
+| sorting | 1.4 | 1.5 | 1.8 | 1.7 | 1.8 | 2.7 | 2.1 | 2.0 |
+| hashing | 1.4 | 1.6 | 2.1 | 2.2 | 1.4 | 2.6 | 1.7 | 2.0 |
+| virtual calls | 1.7 | 1.7 | 1.7 | 1.7 | 1.2 | 1.3 | 1.35 | 1.4 |
+
+No switch is worth changing for everything. `-msimd128` belongs to the packages whose time is in float vectors (1.8 times), not to the default (a loop of 64-bit products
+ran 2.7 times slower). `-O3` and `-pthread`: nothing clear. Open: in Chrome cc's sorting and hashing take 20 to 30 % longer than clang 21's.
+
+### Firefox keeps the threads of ended Workers (R3, 25 Dec, 07:45)
+
+Main has it too. The first mend, to end a Worker only once it has said that it runs, did not hold: 514 threads stayed after a storm. Not part of wave 1.
