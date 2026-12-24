@@ -11,10 +11,10 @@ REQUIRES HOST gpu@0
 # the GPU of the image that runs it, and dh-gui, an ImGui program over SDL2.
 # The compilers and the libraries are linked in and needed by no one who
 # installs it.
-FROM /Dollyfile-system-tools f58062ef9f8cccc3369d04ad9eb0671982007c92190803c42113ee2dd6bcd9df
-USE /demos/imgui/Dollyfile-imgui 0ddc3273d04ac3a7f2eae41cbebe3228d055885ffe1a8274cc22ddbb64c377d5
-USE /demos/sdl2/Dollyfile-imgui-sdl2 863f8ec815dc26beb85ce23b6d4666b7bce0e16c7b06150f0898d1f119d65ac4
-USE /demos/mojo/Dollyfile-max 27839eba513bd3c99369bc3cf1817a4fb9dc16efb743c2da6a18ccbdbd536512
+FROM /Dollyfile-system-tools ff8612cce5f3580b5ae855f1718c6db817663c9db6edf45ab600562c1b70e66c
+USE /demos/imgui/Dollyfile-imgui 633415d0d86b59612da7d62c2ae2b201e643c983931cdad056d9fc59558bb697
+USE /demos/sdl2/Dollyfile-imgui-sdl2 218566db8691becf90f565e03248505aff289bc005de4c28eb33d843fec08794
+USE /demos/mojo/Dollyfile-max 19307298f67a405785783abe4af53d1ad6bf0a11af2b41e330b22bec2a4ac8d6
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES HEADER sdl2
@@ -45,7 +45,7 @@ FILE /usr/share/man/cat1/dh-gui.1
       dh-fit check CHAIN PATHS  its gradients against finite differences
     
     dh-fit needs gpu@0; curl fetches the chain through http@0.
-COPY /demos/sdl2/Dollyfile-sdl2 ec5e202af43a7fcb2a5e08b6a6424f91ebed7c6e459526664ba8a5ae7c98e86e /usr/share/licenses/SDL2 /usr/share/licenses/SDL2
-COPY /demos/imgui/Dollyfile-imgui 0ddc3273d04ac3a7f2eae41cbebe3228d055885ffe1a8274cc22ddbb64c377d5 /usr/share/licenses/imgui /usr/share/licenses/imgui
-COPY /demos/mojo/Dollyfile-mojo 47e33456d9dd4a728334aaf63178e43bdf14fe9fe220325239104c3cb8dd0a65 /usr/share/licenses/mojo /usr/share/licenses/mojo
+COPY /demos/sdl2/Dollyfile-sdl2 11ecb20c4bca228cb595a8c8f39f843ab4a73852c27be0161b5de510853f2d20 /usr/share/licenses/SDL2 /usr/share/licenses/SDL2
+COPY /demos/imgui/Dollyfile-imgui 633415d0d86b59612da7d62c2ae2b201e643c983931cdad056d9fc59558bb697 /usr/share/licenses/imgui /usr/share/licenses/imgui
+COPY /demos/mojo/Dollyfile-mojo e3ffad4df523322cb19df89b35007fc274ab34dff9be6554436b41083a4a307e /usr/share/licenses/mojo /usr/share/licenses/mojo
 SLOP rm -rf /tmp/deep-hedger

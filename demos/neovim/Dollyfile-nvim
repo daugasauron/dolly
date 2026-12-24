@@ -6,11 +6,11 @@ REQUIRES HOST threads@0
 
 # Neovim and its grammars over the utf8proc and tree-sitter packages; Lua,
 # LPeg and luv come from the lua package. All are linked in.
-FROM /demos/cmake/Dollyfile-cmake-build a038186ce0c8809f882de140174f898410106cb160ac8d48a46585dd59c8e47a
-USE /demos/neovim/Dollyfile-lua ed36e140a7fe3c405dfbf1e8d3b8ae9618ef469556bba13b358b12cdcb995c62
-USE /demos/neovim/Dollyfile-utf8proc 34cb158fcdf12a12a2af1c20cf10f54eed0cdc59dd6c807c6a6031284c3353de
-USE /demos/neovim/Dollyfile-tree-sitter 8146e0d0a3e6ff3dab3b004bbc091fc0e8f24be9f7f0a10790ac50c36a33a3e5
-USE /Dollyfile-mandoc 5d9218f79bcf8cc254c54c7698d0d3a764b513bed65afc19484898f1be1d3a75
+FROM /demos/cmake/Dollyfile-cmake-build aed21d97629c3d232a1dd0f7cd7fe9baa60bdd100a8c7635e30b1b083773c641
+USE /demos/neovim/Dollyfile-lua c4406f35a32d9b36d11149d47a305ee4cd9f660c3c902b75467f525f137f5b4a
+USE /demos/neovim/Dollyfile-utf8proc 9ce09f45a886e8055b9d96074b85f51494c33aee647ee4526aa8eaa7233f1d2a
+USE /demos/neovim/Dollyfile-tree-sitter 94acbf603289e754c082804dd027c3e8c84ace9e88c62d314e866c7fd52e36e7
+USE /Dollyfile-mandoc 1613b4c29110c2fdac77c8163e3213a911d5fd4afbd26d1e4b588f411b5f833e
 REQUIRES TOOL uname
 REQUIRES LIB utf8proc
 REQUIRES LIB tree-sitter

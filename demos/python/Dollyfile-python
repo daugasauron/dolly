@@ -5,12 +5,12 @@ REQUIRES HOST dso@0
 REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
-FROM /Dollyfile-system 445bf7bc68936c4789592de6d5b78d544b415cebc1f72a6b9299fcddbecfec07
-USE /Dollyfile-gnu-config 2e3e102f7f70b9991835ceed341c31018e16af9913a9802620fc9407edae0b7b
-USE /Dollyfile-curl 1c90679bfec7f716ed73737cadd589291f51990718d2736c1203500fccbffc07
-USE /demos/tools/Dollyfile-sqlite 288640d28d65dab1aa38ce6f4b84ff0c76629e22020fc0b503d6c0dacca4ef39
-USE /demos/tools/Dollyfile-bzip2 61be66563dab1cc60cca5a8a99bb5afdea75e68c321aac893c5214eb1ebe9852
-USE /demos/tools/Dollyfile-xz 24d9ff11f64f9c3555807a784f0b0bad442cdda2e94aef0266acdc83e203e282
+FROM /Dollyfile-system 8437cc0cb534ecd91022c6c2b81f1a0df42bf2130aed513029130237cffc6769
+USE /Dollyfile-gnu-config 5724a0c342f0f078c7f9acd3cc983aba685c867b76593beb4a78a2cb5d0bfc55
+USE /Dollyfile-curl e81fd48d4ddb88d78fe8914eeed9df4c64cd3df083a8766ed731df20188a498a
+USE /demos/tools/Dollyfile-sqlite 23d9c26c82cdf09d2671eb3ca3555845a040d79321fa91842e6ad3b56b4dfa49
+USE /demos/tools/Dollyfile-bzip2 aa97e21507832432330a6a6d6ffc02b0749e7c620143d797d6a40a0f44c7a924
+USE /demos/tools/Dollyfile-xz 7dfa5e3ab874a6054245f3792c0afef3bd36a0fbcfe930d764b2790ac1af36f5
 # Build the Python runtime and native extension SDK; pip.dm adds pip.
 REQUIRES HEADER curl
 REQUIRES HEADER http
@@ -37,7 +37,7 @@ REQUIRES TOOL   tar
 REQUIRES TOOL   test
 REQUIRES TOOL   touch
 
-INSTALL /demos/python/Dollyfile-libffi 89bfcbc97e63760e93fc35be5b6e6e5291a5dc41ab5672060ff2d4c70d789ecb
+INSTALL /demos/python/Dollyfile-libffi 539c6ab0d31b976e30ebe949005b8a6e83ccb6f6f1fa62c1520ad4b586e654c8
 # python links the three USEd libraries statically and carries their licences.
 FILE /usr/share/licenses/sqlite/blessing
 FILE /usr/share/licenses/bzip2/LICENSE
@@ -378,7 +378,7 @@ EXPORTS TOOL pip3
 
 # pip builds what has no wheel for Dolly, which is every native package: a C
 # extension with the compiler, a Meson project such as NumPy with Ninja too.
-INSTALL /Dollyfile-cc 40e0a8dfb7fafc6492dd7ac563af8cbe54df62d5d1c80ed3d89c3d80dea40a1b
+INSTALL /Dollyfile-cc 7e0dd316b6316a7bcbc31472d3e9db03f1b494210a18224f51f9060d39c70e6e
 
 # The browser policy decides which indexes are reachable; skip pip's own
 # PyPI version check. Dolly has one user, uid 0. sdists build as upstream

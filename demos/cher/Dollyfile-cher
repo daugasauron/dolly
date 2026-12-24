@@ -18,10 +18,10 @@ REQUIRES HOST nena@0
 # workspace 1, Ladybird on whitney on workspace 2 and Dear ImGui's example on whitney on workspace 3,
 # the whole of it on the Mojo stack on the GPU (cher-cpu: the same on the CPU); amy installs packages
 # in its terminal, nena enables the host modules they need.
-INSTALL /Dollyfile-core dcaaf447e7b1ac97e6539e45564d534a04e70a573905d9e442e4757ce76e2a39
-INSTALL /Dollyfile-posix 5f5c3851465cb689a74f72944f9acfeebc85c083f3786591699fa8e24380c7bf
-INSTALL /Dollyfile-amy 7cbe1d6db888d47b2bb34c93edf5127fe4cc7e61729f3fa6d04f9b9bd3d1b8a9
-INSTALL /Dollyfile-nena 167724598a9d9c8d082ef9243647c15adb05f6d96f4af4a2a9716a468e3bf965
-INSTALL /demos/cher/Dollyfile-cher-session a9f24a7075227dcc5487ef4b69281b0dc1bc6f7b34d4cfa14de458a430f61205
+INSTALL /Dollyfile-core e98ed98963494fde721f3c122485191c70e4ce95e1db907bbb1b0b503d862fdd
+INSTALL /Dollyfile-posix d5f474b25fe7d02e6ac29e196989a4589f600524e19c353628c3b5977362f2d7
+INSTALL /Dollyfile-amy 49585cd716057423ec345ba1948318dc290e79a7aca6ff1aa631f8165dfe528a
+INSTALL /Dollyfile-nena 17524a60c335167657890b8c1e873ea6c903eadfe4048fa4d9376c1abcbd4560
+INSTALL /demos/cher/Dollyfile-cher-session cf89e9612b0c37857fc3d5a694958f4d2e7e93391f06668f1982215c9f170556
 
 ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop

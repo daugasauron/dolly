@@ -15,11 +15,11 @@ REQUIRES HOST upload@0
 # its upload tool (the upload command), and html for its ask_user and show_html
 # tools (the html command). The recipe engine lets an npm user build an image
 # FROM it (dolly-build).
-INSTALL /Dollyfile-core dcaaf447e7b1ac97e6539e45564d534a04e70a573905d9e442e4757ce76e2a39
-INSTALL /Dollyfile-dollyfile 2ba3d03062abbcf21d57c56e7d8544eb40c39c664df79f34f63fab269cca10c9
-INSTALL /Dollyfile-posix 5f5c3851465cb689a74f72944f9acfeebc85c083f3786591699fa8e24380c7bf
-INSTALL /Dollyfile-curl 1c90679bfec7f716ed73737cadd589291f51990718d2736c1203500fccbffc07
-INSTALL /demos/pi/Dollyfile-pi-dolly 526edf1e11c50b5be3a96a722e46d4e0d04f188eac70df3e0bd56bad7e526ca0
+INSTALL /Dollyfile-core e98ed98963494fde721f3c122485191c70e4ce95e1db907bbb1b0b503d862fdd
+INSTALL /Dollyfile-dollyfile dd047f108885289dc70a307a899415e0f1dc937766d1532d4ada612ad64c4c46
+INSTALL /Dollyfile-posix d5f474b25fe7d02e6ac29e196989a4589f600524e19c353628c3b5977362f2d7
+INSTALL /Dollyfile-curl e81fd48d4ddb88d78fe8914eeed9df4c64cd3df083a8766ed731df20188a498a
+INSTALL /demos/pi/Dollyfile-pi-dolly 5ea9f3cd53024f917bd4cbb595bd914e5af68e2fdface6f467244e92cd3402da
 REQUIRES TOOL foreground
 REQUIRES TOOL printf
 REQUIRES TOOL pi

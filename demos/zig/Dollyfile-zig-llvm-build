@@ -6,7 +6,7 @@ REQUIRES HOST runtime@0
 # LLVM, zig1 (upstream's zig1.wasm, run by WAMR as in zig-build) with
 # upstream's stage1/config.zig.in, and cc's objects of it. zig-llvm links
 # them with LLVM.
-FROM /Dollyfile-system-build 381bca41651a5dcbbac941ec6d305b12fdf04bd7fb8cde08c83724faa72bc419
+FROM /Dollyfile-system-build 2468d23f72d5f80ddb2bedc2f21e728b9faf59c1d41d57dc3adbd66ed5d01f69
 REQUIRES HEADER libc
 REQUIRES TOOL   cc
 REQUIRES TOOL   tar

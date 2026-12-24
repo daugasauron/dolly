@@ -20,10 +20,10 @@ REQUIRES HOST snapshot@0
 
 # A coding agent's workspace (demos/workspace): cher opens with the agent's window, ready to type into,
 # and the agent opens the programs a job needs beside it. Saved with Ctrl+Shift+S (snapshot@0).
-INSTALL /Dollyfile-core dcaaf447e7b1ac97e6539e45564d534a04e70a573905d9e442e4757ce76e2a39
-INSTALL /Dollyfile-posix 5f5c3851465cb689a74f72944f9acfeebc85c083f3786591699fa8e24380c7bf
-INSTALL /Dollyfile-nena 167724598a9d9c8d082ef9243647c15adb05f6d96f4af4a2a9716a468e3bf965
-INSTALL /demos/workspace/Dollyfile-workspace-session 4203079aeba12b9bc385696f79b669ffea3235387393827a3961fab31e7591aa
+INSTALL /Dollyfile-core e98ed98963494fde721f3c122485191c70e4ce95e1db907bbb1b0b503d862fdd
+INSTALL /Dollyfile-posix d5f474b25fe7d02e6ac29e196989a4589f600524e19c353628c3b5977362f2d7
+INSTALL /Dollyfile-nena 17524a60c335167657890b8c1e873ea6c903eadfe4048fa4d9376c1abcbd4560
+INSTALL /demos/workspace/Dollyfile-workspace-session e46b9f2c3314c068a8549c5e3170d739dd76ec696b0a020192c7bf0988867954
 REQUIRES TOOL foreground
 
 ENTRY /bin/foreground /usr/bin/cher workspace

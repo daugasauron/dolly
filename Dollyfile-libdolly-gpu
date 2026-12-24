@@ -6,14 +6,14 @@ REQUIRES HOST runtime@0
 # for programs the cc package builds: cc links every client archive in
 # /usr/lib/dolly/process, and a program records gpu@0 only when it calls the
 # client.
-FROM /Dollyfile-system-build 381bca41651a5dcbbac941ec6d305b12fdf04bd7fb8cde08c83724faa72bc419
+FROM /Dollyfile-system-build 2468d23f72d5f80ddb2bedc2f21e728b9faf59c1d41d57dc3adbd66ed5d01f69
 REQUIRES HEADER libc
 REQUIRES TOOL ar
 REQUIRES TOOL cc
 REQUIRES TOOL rm
 
 SOURCE /host/gpu/gpu.h ed14804043559c48be42b30ff6388c7400c3660d155b122ad7636152d64baa5c /usr/include/dolly/gpu.h
-SOURCE /host/gpu/gpu-abi.h 338307b586533dc55bc68f9ac932559fb53df38e993d2890d7eeb16891bc2c50 /usr/include/dolly/gpu-abi.h
+SOURCE /host/gpu/gpu-abi.h e3640abffa32455f4b0644da679f2d728ae963a16ae2f84d77a2c479e79e0a91 /usr/include/dolly/gpu-abi.h
 SOURCE /host/gpu/client.c 2b85c2868747fe44c7d41ead41da3f4e0e32266fc38a921a9fdfe3da7fbbd002 /tmp/libdolly-gpu/client.c
 SLOP cc -O1 -c /tmp/libdolly-gpu/client.c -o /tmp/libdolly-gpu/client.o
 SLOP ar rcs /usr/lib/dolly/process/libdolly-gpu.a /tmp/libdolly-gpu/client.o

@@ -4,8 +4,8 @@ REQUIRES HOST runtime@0
 
 # Ninja as system-tools builds it: Samurai, unchanged, which runs its jobs at
 # once through posix_spawn and starts each command with /bin/sh, Slop.
-FROM /Dollyfile-system-tools f58062ef9f8cccc3369d04ad9eb0671982007c92190803c42113ee2dd6bcd9df
-USE /Dollyfile-mandoc 5d9218f79bcf8cc254c54c7698d0d3a764b513bed65afc19484898f1be1d3a75
+FROM /Dollyfile-system-tools ff8612cce5f3580b5ae855f1718c6db817663c9db6edf45ab600562c1b70e66c
+USE /Dollyfile-mandoc 1613b4c29110c2fdac77c8163e3213a911d5fd4afbd26d1e4b588f411b5f833e
 
 REQUIRES TOOL text-page
 SLOP text-page /usr/share/man/man1/ninja.1

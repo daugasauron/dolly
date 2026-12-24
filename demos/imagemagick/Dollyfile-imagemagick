@@ -13,16 +13,16 @@ REQUIRES HOST threads@0
 # - pkg-config --static: the libraries are static, so their own dependencies are linked too;
 # - no OpenMP, OpenCL, X11, Perl, Magick++, documentation or modules (one static program).
 # It runs threads for its pixel caches, so the package needs threads@0.
-FROM /demos/cmake/Dollyfile-cmake-build a038186ce0c8809f882de140174f898410106cb160ac8d48a46585dd59c8e47a
-USE /Dollyfile-zlib 5cdd0b8427b667c8912c1ee0a5e43c8d3c5d1027ace427ff8e4ffe2e0d8d280c
-USE /demos/tools/Dollyfile-libjpeg-turbo d2deab6206a1edbfbccfcddc6beb4ef4d18fe72a81a2e371a4bab99f9571da50
-USE /demos/tools/Dollyfile-libpng 10d16bbc120552e84feae954dc7048c39c49620b6985ad5f9acd7d5897fef8d8
-USE /demos/tools/Dollyfile-libtiff 91914b004f1c5dfa6112dcf656719eb18c964bb0b2c768833eb935aff0cf3538
-USE /demos/tools/Dollyfile-libwebp 887a649983f42866b65702af5696c76face9f136d1f5df9f37a81ea44047017b
-USE /demos/tools/Dollyfile-freetype 4a9ad5022e631b32271d8a883890ec15b32005642420ef335611d3ed5cbbc2c4
-USE /demos/tools/Dollyfile-pkgconf 53281346b72a430919d7b5318ab4815591cdf6c430980b12c2170053bd2aacde
-USE /Dollyfile-gnu-config 2e3e102f7f70b9991835ceed341c31018e16af9913a9802620fc9407edae0b7b
-INSTALL /demos/gtk/Dollyfile-urw-base35-fonts 56d51f3810418a45c8454f0a57251da773531c3807ad6bf8d56b505d13eb330b
+FROM /demos/cmake/Dollyfile-cmake-build aed21d97629c3d232a1dd0f7cd7fe9baa60bdd100a8c7635e30b1b083773c641
+USE /Dollyfile-zlib 4092ba0d136eaa710097484a9e60ceb282de8bc17b511df136c9fa8fcc1667a0
+USE /demos/tools/Dollyfile-libjpeg-turbo c03f401b7d00c390886dff05ccc0bfe695be72be6fea135b16f965a5e6946367
+USE /demos/tools/Dollyfile-libpng e8cf7ef2c5b9b3ee49f5eef8dbf4b0c86772868e001f8216f6e5d27269f9f96e
+USE /demos/tools/Dollyfile-libtiff 7c99cfba6281f664d4036bfaff2b830cad452de74b53070a671d2a59505eef6b
+USE /demos/tools/Dollyfile-libwebp 245eb49c640b54c5aac16aee2d81aabcb772eafcd311ca7e406dbeecaddeb5f7
+USE /demos/tools/Dollyfile-freetype 21d30301b44fd581e3bbcb588ab204a6f59ed860a06a6183cba9dc91e2589747
+USE /demos/tools/Dollyfile-pkgconf 0f9bce2de1bf22623d0ea91fa24abd57e6b956979ef4cb8c5b6d878908ea6653
+USE /Dollyfile-gnu-config 5724a0c342f0f078c7f9acd3cc983aba685c867b76593beb4a78a2cb5d0bfc55
+INSTALL /demos/gtk/Dollyfile-urw-base35-fonts 8978b819f16eee2c48503fb489c4ce81aab724f143ce60d7447d3d1dd76bd913
 REQUIRES HEADER libc
 REQUIRES TOOL cc
 REQUIRES TOOL cp

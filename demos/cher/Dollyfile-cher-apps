@@ -6,9 +6,9 @@ REQUIRES HOST aretha@0
 # Programs on cher, for a session on it (the landing, the workspace): which there are and how each is
 # started (/usr/share/cher/apps, run), cherctl, which opens them and works cher's windows from the
 # command line, and tabs, a bar with a tab a window.
-FROM /Dollyfile-system-tools f58062ef9f8cccc3369d04ad9eb0671982007c92190803c42113ee2dd6bcd9df
-USE /demos/tina/Dollyfile-tina c2d14228941aa39e76a4cd8842c0f903b802c25558712c0cc436c98ece434c13
-USE /Dollyfile-zlib 5cdd0b8427b667c8912c1ee0a5e43c8d3c5d1027ace427ff8e4ffe2e0d8d280c
+FROM /Dollyfile-system-tools ff8612cce5f3580b5ae855f1718c6db817663c9db6edf45ab600562c1b70e66c
+USE /demos/tina/Dollyfile-tina 6b101fe91cebe53d56e93b3ce1a89efceaf54a0d0550a1cd0d30dab2b895e345
+USE /Dollyfile-zlib 4092ba0d136eaa710097484a9e60ceb282de8bc17b511df136c9fa8fcc1667a0
 REQUIRES HEADER libc
 REQUIRES HEADER tina
 REQUIRES HEADER zlib

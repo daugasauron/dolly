@@ -6,15 +6,15 @@ REQUIRES HOST input@0
 REQUIRES HOST snapshot@0
 REQUIRES HOST threads@0
 
-FROM /Dollyfile-system-tools f58062ef9f8cccc3369d04ad9eb0671982007c92190803c42113ee2dd6bcd9df
-INSTALL /Dollyfile-session-recover 8ea8f33273987e157c35de31f7d84e92d1739470421b0e78d5df92ada613b6ec
+FROM /Dollyfile-system-tools ff8612cce5f3580b5ae855f1718c6db817663c9db6edf45ab600562c1b70e66c
+INSTALL /Dollyfile-session-recover 5ff06c86d0a29f277c4ef5376fa96632633931edcace3cf988ab334793433709
 # The packages made of what system-build and system-tools built: this image
 # holds their files, and its record says so, as it does for every INSTALL.
-INSTALL /Dollyfile-core dcaaf447e7b1ac97e6539e45564d534a04e70a573905d9e442e4757ce76e2a39
-INSTALL /Dollyfile-cc 40e0a8dfb7fafc6492dd7ac563af8cbe54df62d5d1c80ed3d89c3d80dea40a1b
-INSTALL /Dollyfile-posix 5f5c3851465cb689a74f72944f9acfeebc85c083f3786591699fa8e24380c7bf
-INSTALL /Dollyfile-ninja 9c48b041010b2eb146ccc0db796fefe1a1d5a2de39c40423f1adb6e3000654da
+INSTALL /Dollyfile-core e98ed98963494fde721f3c122485191c70e4ce95e1db907bbb1b0b503d862fdd
+INSTALL /Dollyfile-cc 7e0dd316b6316a7bcbc31472d3e9db03f1b494210a18224f51f9060d39c70e6e
+INSTALL /Dollyfile-posix d5f474b25fe7d02e6ac29e196989a4589f600524e19c353628c3b5977362f2d7
+INSTALL /Dollyfile-ninja b466f374f10a0dd0abb845449fd32d4c6d08a7edc353025df217de0e4b5480dc
 # threads@0's header and client, for the programs it builds (cc -pthread).
-INSTALL /Dollyfile-libdolly-threads 60cedc5354b106fefab3f46a523284a9e7fba9498e93eb1eab28702a00e4f023
+INSTALL /Dollyfile-libdolly-threads e92f9aae09ea2cac130a3cc3ec7ab9b2f3871c156735e5739e12faf44c240a13
 
 ENTRY /bin/foreground -i /bin/slop

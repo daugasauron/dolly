@@ -5,8 +5,8 @@ REQUIRES HOST http@0
 
 # Go's GOROOT for dolly/wasm64: the seed, the go package's commands as the
 # previous round built them, and the sources the go package builds again.
-FROM /Dollyfile-system-build 381bca41651a5dcbbac941ec6d305b12fdf04bd7fb8cde08c83724faa72bc419
-INSTALL /Dollyfile-gzip f33f7462eb69d4cc31e6ae488b11e1f1b07c1ed55b719db340436667fa60f614
+FROM /Dollyfile-system-build 2468d23f72d5f80ddb2bedc2f21e728b9faf59c1d41d57dc3adbd66ed5d01f69
+INSTALL /Dollyfile-gzip 0a9e8511c73e97e48b84a1a52232bab4e7e5861f3435d3ae87b83f8c4bff3c18
 REQUIRES TOOL gzip
 REQUIRES TOOL tar
 SOURCE /dist/static/go/go-source.tar.gz 042bb3eb078a096bd45898ff7a1e2b624492d27dc6c00096da9f49021e23bf35 /tmp/go-source.tar.gz

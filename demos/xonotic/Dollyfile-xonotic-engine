@@ -11,17 +11,17 @@ REQUIRES HOST touch@0
 # (Makefile, dpgpurast.c, dpshaders.c, simd-unit.c): the SDL client, which draws
 # on gpu@0 with the shaders it installs or in its software rasterizer, and the
 # dedicated server.
-FROM /Dollyfile-system-tools f58062ef9f8cccc3369d04ad9eb0671982007c92190803c42113ee2dd6bcd9df
-USE /demos/sdl2/Dollyfile-sdl2-x11 1eddc722939dac7c7e4de07e0a8c0de3b2c60275847c6a72e50b83d34531c873
+FROM /Dollyfile-system-tools ff8612cce5f3580b5ae855f1718c6db817663c9db6edf45ab600562c1b70e66c
+USE /demos/sdl2/Dollyfile-sdl2-x11 b30e7606baf230decb8b6d5bcfd4be966ac2b6d3cecf8b35e6dd4c25082eb94f
 # FreeType (with its libpng and Brotli) for the client's fonts, libjpeg-turbo
 # for its textures, Vorbis (with its Ogg) for its sounds.
-USE /demos/xonotic/Dollyfile-libvorbis 5b6092fda48f711f34b3911a8fffb24d27d0221b98a10ab896b37c2321d256aa
-USE /demos/tools/Dollyfile-libjpeg-turbo d2deab6206a1edbfbccfcddc6beb4ef4d18fe72a81a2e371a4bab99f9571da50
-USE /demos/tools/Dollyfile-freetype 4a9ad5022e631b32271d8a883890ec15b32005642420ef335611d3ed5cbbc2c4
-USE /demos/tools/Dollyfile-wasm-sse d6c3318905aefd4f67ec270a32c09d3dc08cb23f6976baf9ea91674694b63210
+USE /demos/xonotic/Dollyfile-libvorbis bbe01f0c090e391d39a20c3ae79312f9fe572ea82450bfb6b0f1d6cff4775a7d
+USE /demos/tools/Dollyfile-libjpeg-turbo c03f401b7d00c390886dff05ccc0bfe695be72be6fea135b16f965a5e6946367
+USE /demos/tools/Dollyfile-freetype 21d30301b44fd581e3bbcb588ab204a6f59ed860a06a6183cba9dc91e2589747
+USE /demos/tools/Dollyfile-wasm-sse 1f6775594d12aba44e79e7cdf7cabf6d8ed18b21f8a52cdcc8848d2eeab0b9ab
 # The gpu@0 client the render path draws with, and its shaders.
-USE /Dollyfile-libdolly-gpu 417529d50599dd9c963f6bbf5005d6c38cccf2ff858666dffa24da604b10681e
-INSTALL /demos/xonotic/Dollyfile-xonotic-shaders e623d5e4406ac4b475c425fbd80c55e866a6d7bb13d534c869f63bd29cce1a64
+USE /Dollyfile-libdolly-gpu ee7707ce475f9b0ebd9a0b16dd82873bd34841f2e105b59db914bc9cf8f94dfa
+INSTALL /demos/xonotic/Dollyfile-xonotic-shaders 757e976816e9b774d953a5772cfbc81bb3899fbc6d25375d73de08b45488d9fc
 REQUIRES HEADER cpp
 REQUIRES HEADER gpu
 REQUIRES HEADER sdl2-x11

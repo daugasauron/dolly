@@ -7,9 +7,9 @@ REQUIRES HOST snapshot@0
 REQUIRES HOST microphone@0
 REQUIRES HOST threads@0
 
-INSTALL /Dollyfile-core dcaaf447e7b1ac97e6539e45564d534a04e70a573905d9e442e4757ce76e2a39
-INSTALL /Dollyfile-posix 5f5c3851465cb689a74f72944f9acfeebc85c083f3786591699fa8e24380c7bf
-INSTALL /demos/speech/Dollyfile-speech-to-text 554fddd38a2927113840d59a364489610fa9d939b1c124ee030cf7403df5f2de
+INSTALL /Dollyfile-core e98ed98963494fde721f3c122485191c70e4ce95e1db907bbb1b0b503d862fdd
+INSTALL /Dollyfile-posix d5f474b25fe7d02e6ac29e196989a4589f600524e19c353628c3b5977362f2d7
+INSTALL /demos/speech/Dollyfile-speech-to-text bef0f0e8f39300b417922baeef4ee12b92254431201de8b169d1e8e31ddaf0af
 
 FILE /etc/dolly/init.slop
     /bin/foreground -i /usr/bin/speech-to-text

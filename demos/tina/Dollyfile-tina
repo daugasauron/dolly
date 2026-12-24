@@ -6,8 +6,8 @@ REQUIRES HOST runtime@0
 # over <dolly/aretha.h>, which it installs with libdolly-aretha. A C program links -ltina and so
 # records aretha@0; a Mojo program links it with -Xlinker -ltina. SDL2 carries tina's object in its
 # own archive, without the record (tina.c's TINA_NO_RECORD).
-FROM /Dollyfile-system-build 381bca41651a5dcbbac941ec6d305b12fdf04bd7fb8cde08c83724faa72bc419
-INSTALL /Dollyfile-libdolly-aretha c852697937c314d81fcaba07a0772854b971dedd49be270c88a8593da994834a
+FROM /Dollyfile-system-build 2468d23f72d5f80ddb2bedc2f21e728b9faf59c1d41d57dc3adbd66ed5d01f69
+INSTALL /Dollyfile-libdolly-aretha affe5d38c6c311de492f8baebb626fce8e04f1d406a46dbc5080244fc382bdc2
 REQUIRES HEADER libc
 REQUIRES TOOL ar
 REQUIRES TOOL cc

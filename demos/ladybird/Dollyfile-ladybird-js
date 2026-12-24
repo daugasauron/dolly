@@ -7,13 +7,13 @@ REQUIRES HOST threads@0
 # with their own CMakeLists.txt under Dolly's top level, its Rust crates with Cargo, its C++
 # bytecode interpreter (upstream's path where it has no assembly interpreter for the
 # processor). The dependencies Dolly has no package of are built first by deps.mk.
-FROM /demos/rust/Dollyfile-rust-build 4785de0e0c68127c598c82f1fb3557d2698057f07b87f4b69bbb91f91577fbdd
-USE /demos/python/Dollyfile-python a1caaeeedc5843b44d8990be5a4df8226e1611570a16c5397033f9b8d9505547
-USE /demos/cmake/Dollyfile-cmake 933c2cf4cc512325f60e8280b9e0f01bd27f82486cbc25a615283dec86acc868
-USE /Dollyfile-ninja 9c48b041010b2eb146ccc0db796fefe1a1d5a2de39c40423f1adb6e3000654da
-USE /demos/tools/Dollyfile-fmt 57e77eeaa98a8beb2a0476b99fd1c0bfb35df4374b7282539147b763a7cabd0f
-USE /demos/tmux/Dollyfile-libterminfo 71a6b0ba90d01b3d3a4f1730f0c3fb357ace8faf5ad3f118e45ec6f3cc202fd8
-USE /demos/tools/Dollyfile-binaryen 81d0e5bc108c6a3c473ee4b999a4fc36260838609deed42dcf83bdb56eb1a9bd
+FROM /demos/rust/Dollyfile-rust-build f8eb6dfbfb4d7a017386f028657c9e7c258efbda8c4547be4cf8938eee4e5f00
+USE /demos/python/Dollyfile-python 80fef4c12107d8e5e8ac57165b6963a30d119f7c97c6ede78653d771402febe6
+USE /demos/cmake/Dollyfile-cmake dd101c303d161368b0a2347466ba3e0e7d27611b43b09024410562c41ba7299b
+USE /Dollyfile-ninja b466f374f10a0dd0abb845449fd32d4c6d08a7edc353025df217de0e4b5480dc
+USE /demos/tools/Dollyfile-fmt c8caaf36861ff300b8326ea4d6c7380685ed16855859866a8810264d4da60677
+USE /demos/tmux/Dollyfile-libterminfo 34b8c32571c895243c2a5d647a8b2d5740b85fca0eba816ab039df0d17cc931c
+USE /demos/tools/Dollyfile-binaryen 09d5d76426d80e59cc8e565648f092b550f119f3266c9745fa6cd8d61b0fa4fd
 
 REQUIRES TOOL ar
 REQUIRES TOOL c++

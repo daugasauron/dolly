@@ -10,8 +10,8 @@ REQUIRES HOST threads@0
 # Seven Kingdoms: Ancient Adversaries from its pinned source (Makefile), linked statically with
 # SDL2 and its X11 driver, and its data. A window of the X server DISPLAY names, or the page
 # without one.
-FROM /Dollyfile-system-tools f58062ef9f8cccc3369d04ad9eb0671982007c92190803c42113ee2dd6bcd9df
-USE /demos/sdl2/Dollyfile-sdl2-x11 1eddc722939dac7c7e4de07e0a8c0de3b2c60275847c6a72e50b83d34531c873
+FROM /Dollyfile-system-tools ff8612cce5f3580b5ae855f1718c6db817663c9db6edf45ab600562c1b70e66c
+USE /demos/sdl2/Dollyfile-sdl2-x11 b30e7606baf230decb8b6d5bcfd4be966ac2b6d3cecf8b35e6dd4c25082eb94f
 REQUIRES HEADER cpp
 REQUIRES HEADER sdl2-x11
 REQUIRES HEADER zlib

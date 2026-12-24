@@ -19,19 +19,19 @@ REQUIRES HOST upload@0
 # (programs.js, over cherctl and amy), the skill that says when, and the start script, workspace. An
 # application adds what is its own: the model (~/.pi/agent/models.json, settings.json), instructions
 # (~/.pi/agent/AGENTS.md), skills, packages and HTTP rows.
-INSTALL /Dollyfile-core dcaaf447e7b1ac97e6539e45564d534a04e70a573905d9e442e4757ce76e2a39
-INSTALL /Dollyfile-posix 5f5c3851465cb689a74f72944f9acfeebc85c083f3786591699fa8e24380c7bf
-INSTALL /demos/cher/Dollyfile-cher-build 70bc1d795a0d0e0c0b49e99fed3c38fbeb942030798085adc8038480724f66a7
-INSTALL /demos/cher/Dollyfile-cher-apps 6dcf25bd7a5ce4288caf889411e358b3b691197f3e25ebffcf89da0ef5726e39
-INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal e7abb2fc8e1716821046138821d86d8325d1d1ee155c21abb70cd46bb8b5055a
+INSTALL /Dollyfile-core e98ed98963494fde721f3c122485191c70e4ce95e1db907bbb1b0b503d862fdd
+INSTALL /Dollyfile-posix d5f474b25fe7d02e6ac29e196989a4589f600524e19c353628c3b5977362f2d7
+INSTALL /demos/cher/Dollyfile-cher-build 846b8ca77eda103055cf4cff451c9e749a772704729adf65a7e049ceb490f2dc
+INSTALL /demos/cher/Dollyfile-cher-apps 3aadee72de6026f542c660eb9604d65184fb5fb83ac332d62aaac62551dc13f1
+INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal e74175ec14c9b3ec47ca421b51e5cc3f3de393731744f0c8e167b6be8f7c398c
 INSTALL /demos/desktop/Dollyfile-amy-categories 4bb779c342ac490f201d8ce2026fc82c8179ccf97664b91e1b49269ed8ac7e69
-INSTALL /Dollyfile-amy 7cbe1d6db888d47b2bb34c93edf5127fe4cc7e61729f3fa6d04f9b9bd3d1b8a9
-INSTALL /Dollyfile-transfer 9c4698007da3e34b434f5948e2f1483e15da8fde5127de471ca5f94f0eb38b92
-INSTALL /Dollyfile-git e750af3158f9f35762b4e9535444ccf5d237cff66ef7609701eb4d722eca5b44
-INSTALL /Dollyfile-git-http 09c1e754102d3929e6181910dc5a8feafd3bbc6425bf7ac31944e9f3892a0728
-INSTALL /Dollyfile-curl 1c90679bfec7f716ed73737cadd589291f51990718d2736c1203500fccbffc07
-INSTALL /demos/pi/Dollyfile-pi-dolly 526edf1e11c50b5be3a96a722e46d4e0d04f188eac70df3e0bd56bad7e526ca0
-INSTALL /demos/pi-gpui/Dollyfile-pi-gpui c25d23950398cce621501906ad9f1bb0ef8b8a9d952235054adf98f1e9ac1c04
+INSTALL /Dollyfile-amy 49585cd716057423ec345ba1948318dc290e79a7aca6ff1aa631f8165dfe528a
+INSTALL /Dollyfile-transfer 0e5b5e1f46588b511659a5fcd4150889990d694d36813fde4f3f27cd9e46a4f6
+INSTALL /Dollyfile-git 622ff62820600753da4d2c37c4445c002d2b3147da4304d097ed9c911b6190c3
+INSTALL /Dollyfile-git-http 18de2d73cf1c6e9c79a1e50924d397fe8f90415a3c40540f7313cd030baa47ea
+INSTALL /Dollyfile-curl e81fd48d4ddb88d78fe8914eeed9df4c64cd3df083a8766ed731df20188a498a
+INSTALL /demos/pi/Dollyfile-pi-dolly 5ea9f3cd53024f917bd4cbb595bd914e5af68e2fdface6f467244e92cd3402da
+INSTALL /demos/pi-gpui/Dollyfile-pi-gpui e9b15f06d8df54aa8ddf2a9e4c70ac4c84d4e528cc2507236cc7a7e7261ce0e6
 
 SOURCE /dist/static/workspace/programs.js e19ea1f063f9e784c8071268e7773e3728e89c54f1757c9872fc6ee0799147f7 /home/dolly/.pi/agent/extensions/programs.js
 SOURCE /dist/static/workspace/programs-skill.md 6b4da2fe386480eb7a66e7ca284f22c0a2cd7153bbaf9ff3511085200f7fd719 /home/dolly/.pi/agent/skills/programs/SKILL.md

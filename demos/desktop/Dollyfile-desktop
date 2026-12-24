@@ -19,28 +19,28 @@ REQUIRES HOST http@0
 # what makes them one desktop is the configuration below, files in the home
 # directory as a person would write them. Ladybird reaches the network
 # through the page's HTTP broker (http@0).
-INSTALL /Dollyfile-core dcaaf447e7b1ac97e6539e45564d534a04e70a573905d9e442e4757ce76e2a39
-INSTALL /Dollyfile-posix 5f5c3851465cb689a74f72944f9acfeebc85c083f3786591699fa8e24380c7bf
-INSTALL /demos/x11/Dollyfile-xorg-server 3823db5e6ba11ff2ffcda5135eb0904310b3dc3d7eaa4d3d89456ee98a38c33d
-INSTALL /demos/x11/Dollyfile-x11-locale 81c2e9ae286f96f85f358e6ea7041dc1aeae2345d898309e7c4c3735a4f19d79
-INSTALL /demos/x11/Dollyfile-x11-clipboard 134a4aff1802946aec3340466384b8eed9f267d756ab83ea915248a6784b0486
-INSTALL /demos/desktop/Dollyfile-fullscreen-bar 40cd2cd0c3f1fb28a1a284d97229dee28a223cbd8b3b97a839ff0fbe90e9b005
-INSTALL /demos/desktop/Dollyfile-icewm 2621232cc6cc97d59a7c70e192f5cfa52e5031ba2d0c7389e9786616892bee74
-INSTALL /demos/desktop/Dollyfile-desktop-wallpaper 2eb2d42144f09a13af1d54ff3ce7402a1b1b631898d6fa0874a8004bcc7a68ee
-INSTALL /demos/desktop/Dollyfile-dmenu a86efc4068e812ed85db22008b342fb4a5f7e477a1718e28a81ab84481854581
-INSTALL /demos/ghostty-gtk/Dollyfile-ghostty-gtk 6732f550f3fb07ff094dbad37a7f91f8231c50795b8ad9abd0f431e774f39477
-INSTALL /demos/gtk/Dollyfile-gtk-runtime db05379886c58cd105f31c506dd6b0ad06476f8bdde8b6439d5d75fd0db5688a
-INSTALL /demos/gtk/Dollyfile-desktop-file-utils 84ed7b1f7412ae06585fa776e80acc321a988cd9237db2535e8474e427df073f
-INSTALL /demos/desktop/Dollyfile-amy-gui b5f636ffb9ba1090f3cff13e425f128283dd0a4acd041fc47c6b0b5dbcb73226
-INSTALL /demos/desktop/Dollyfile-system-monitor 936a7b7ed49916feb6d7af6ee2f4d775d15cc53247db60071817709f7258a015
+INSTALL /Dollyfile-core e98ed98963494fde721f3c122485191c70e4ce95e1db907bbb1b0b503d862fdd
+INSTALL /Dollyfile-posix d5f474b25fe7d02e6ac29e196989a4589f600524e19c353628c3b5977362f2d7
+INSTALL /demos/x11/Dollyfile-xorg-server 6aae960684955991934fa12446857b9bc6ceaad3e1fa69faa4111ce7475e18c1
+INSTALL /demos/x11/Dollyfile-x11-locale 53dbb4e6e0db87d765048f725b275543a561e05ec11b2dc5e2eae8969d2ddbde
+INSTALL /demos/x11/Dollyfile-x11-clipboard 39d1c7e1b4bb4e63583eb2ac3f9e21c141c40e2ea3402a4643e0d94fb34842d3
+INSTALL /demos/desktop/Dollyfile-fullscreen-bar 3d372f4f6aa28b7b9ab564e6619d8cf9e07d700f95e3ff97a6d7b2d657f3b806
+INSTALL /demos/desktop/Dollyfile-icewm af400d4eef21ad629faa4232ff6dbdffa75951332836560e655f188a3ad2afe2
+INSTALL /demos/desktop/Dollyfile-desktop-wallpaper 50e7e01245dfd6480f1265fec9b6412aa6eb715c1751e8fcfb7b12951fd29c30
+INSTALL /demos/desktop/Dollyfile-dmenu dff6069a27ff76714465a2cf7a0be8835be4d7639e07bac922c0ba33f4a2da9f
+INSTALL /demos/ghostty-gtk/Dollyfile-ghostty-gtk e6e5dfdfbe43984fb1bf3460c636dec1d43a5e5f633cf1380fdfbc2d24ad3635
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 25397f921ffa305f701873f398d018fa0e19576ad6f45ac6e1fd3622035d6377
+INSTALL /demos/gtk/Dollyfile-desktop-file-utils 23a6ad3c9d4458a15feeb7321e532d94874ee1f711b3f72e275d076038f1f78b
+INSTALL /demos/desktop/Dollyfile-amy-gui 0ea6d87fcea86a66c21b942598c90dc6e4e6ecc19b4e950378481054d799a828
+INSTALL /demos/desktop/Dollyfile-system-monitor 4bc9c6a883a135b98300553427afc21b0ae25df23a0bd4704b0f5ac548fd508f
 INSTALL /demos/desktop/Dollyfile-amy-categories 4bb779c342ac490f201d8ce2026fc82c8179ccf97664b91e1b49269ed8ac7e69
-INSTALL /demos/gtk-apps/Dollyfile-mousepad e6c5406cc19964264ab11d2190b466de39ece8a5415fa7bf1ef7fb4beccec69f
-INSTALL /demos/gtk-apps/Dollyfile-pcmanfm 90d4e9473eb4bafe0e54b1f680507253b85f34493659326c1758ce1ef818c4e6
-INSTALL /demos/gtk-apps/Dollyfile-evince 3a44b42e5d0773b79c87f89685d9b37cacd7a728c853788c735c926c32604a9a
-INSTALL /demos/ladybird/Dollyfile-ladybird bc4d8f88946c8727ff5a7bb7cea56afa2ca4f340b94f8dc03665908c4a376822
-INSTALL /demos/gtk/Dollyfile-urw-base35-fonts 56d51f3810418a45c8454f0a57251da773531c3807ad6bf8d56b505d13eb330b
-INSTALL /Dollyfile-amy 7cbe1d6db888d47b2bb34c93edf5127fe4cc7e61729f3fa6d04f9b9bd3d1b8a9
-INSTALL /Dollyfile-nena 167724598a9d9c8d082ef9243647c15adb05f6d96f4af4a2a9716a468e3bf965
+INSTALL /demos/gtk-apps/Dollyfile-mousepad 116420157b977372029f48d2ba25ffe7341c302d87393d217c90424d720271d0
+INSTALL /demos/gtk-apps/Dollyfile-pcmanfm d1c0e832a66f2263dce38062cb63fb3337d1dfe68eaca73aa5844474d935f520
+INSTALL /demos/gtk-apps/Dollyfile-evince a352b2cb6434a27e16a515afba3b97f2129155378c9cbbf1cc626c11af544bd1
+INSTALL /demos/ladybird/Dollyfile-ladybird c68b33686d790b58235387a7dd7d215e4278bac995a661038f7dd908bbaab679
+INSTALL /demos/gtk/Dollyfile-urw-base35-fonts 8978b819f16eee2c48503fb489c4ce81aab724f143ce60d7447d3d1dd76bd913
+INSTALL /Dollyfile-amy 49585cd716057423ec345ba1948318dc290e79a7aca6ff1aa631f8165dfe528a
+INSTALL /Dollyfile-nena 17524a60c335167657890b8c1e873ea6c903eadfe4048fa4d9376c1abcbd4560
 INSTALL /Dollyfile-ps 625a0024173e64f0fc44ef6c71bd4dd3f225a17943c5a080c63aace319f34dc9
 
 # The look is Dolly's site: its ground, its text, one yellow for titles and
@@ -1162,7 +1162,7 @@ SOURCE /dist/static/desktop/release 0a6c8dc4148eed841498d2c2be544947a62f8f50c381
 SLOP mkdir -p /home/dolly/.config/Ladybird && printf '{"newTabPageURL": "https://slopshare.dev/v%s/agents/", "showBookmarksBar": true,\n "configVariables": {"ui.window.use_server_side_decorations": true}}\n' "$(cat /tmp/release)" > /home/dolly/.config/Ladybird/Settings.json
 FILE /home/dolly/.config/Ladybird/Settings.json
 # Its bookmarks: ladybird-browser's, sites that send CORS headers and load whole.
-COPY /demos/ladybird/Dollyfile-ladybird-browser 8f703e1d5cfbc314f30f6b23efa2afee6138a47db74c21f79dc64c21b3c7b9c9 /home/dolly/.config/Ladybird/Bookmarks.json /home/dolly/.config/Ladybird/Bookmarks.json
+COPY /demos/ladybird/Dollyfile-ladybird-browser 41eba1a3fb78114cb827a969991b73657bf8d60cb4087158456c811f69894e58 /home/dolly/.config/Ladybird/Bookmarks.json /home/dolly/.config/Ladybird/Bookmarks.json
 FILE /home/dolly/Desktop/pcmanfm.desktop
     [Desktop Entry]
     Type=Application

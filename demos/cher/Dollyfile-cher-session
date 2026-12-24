@@ -16,15 +16,15 @@ REQUIRES HOST aretha@0
 # (cher and its bar, the Mojo terminal on workspace 1, Ladybird on whitney on 2, Dear ImGui's example
 # on 3), and the programs it starts and offers (adele, the file browser; enya, the launcher),
 # installed with it. cher runs it on the GPU, cher-cpu on the CPU.
-FROM /Dollyfile-system-tools f58062ef9f8cccc3369d04ad9eb0671982007c92190803c42113ee2dd6bcd9df
-INSTALL /demos/cher/Dollyfile-cher-build 70bc1d795a0d0e0c0b49e99fed3c38fbeb942030798085adc8038480724f66a7
-INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal e7abb2fc8e1716821046138821d86d8325d1d1ee155c21abb70cd46bb8b5055a
-INSTALL /demos/whitney/Dollyfile-whitney-fonts 9359dcbdfbee6cf4ab34adc9129cd66c7f2948d5542ef766c6e42016297f370d
-INSTALL /demos/ladybird/Dollyfile-ladybird-whitney 903b0c2b3d14fdf6b08c085cf9c52c034c0cdbf1fc3e2b37b41d9e63ef086d0c
-INSTALL /demos/whitney/Dollyfile-imgui-whitney 4db5ea914a777c36de66ecd9f9e7588a95abce49919f7dc7c1035c2384cf51f1
-INSTALL /demos/adele/Dollyfile-adele 61c8e9fa5b0cd859b7e2444732a0a31adadcdba5c5d1446260dde1fdbd836214
-INSTALL /demos/enya/Dollyfile-enya 4dbea5a52d2bd02ede45293d2088fab92a447ff59213e66ff3375819a26d3309
-INSTALL /demos/desktop/Dollyfile-amy-gui b5f636ffb9ba1090f3cff13e425f128283dd0a4acd041fc47c6b0b5dbcb73226
+FROM /Dollyfile-system-tools ff8612cce5f3580b5ae855f1718c6db817663c9db6edf45ab600562c1b70e66c
+INSTALL /demos/cher/Dollyfile-cher-build 846b8ca77eda103055cf4cff451c9e749a772704729adf65a7e049ceb490f2dc
+INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal e74175ec14c9b3ec47ca421b51e5cc3f3de393731744f0c8e167b6be8f7c398c
+INSTALL /demos/whitney/Dollyfile-whitney-fonts 82b7731e0e6ab770da61d476fd3c3bdc82f9be6e6ee7020a275008e336959054
+INSTALL /demos/ladybird/Dollyfile-ladybird-whitney 18db7871f22c5111fee4c4d02e9fe3ba9470436dd0b7257078b575de8f6b61b6
+INSTALL /demos/whitney/Dollyfile-imgui-whitney cbdfc1aeb6ff443fff6fb486325e9beb4f225dd1ac665f11fb7cc276780726ca
+INSTALL /demos/adele/Dollyfile-adele d18095ca48f8ae5288a03ecd567042e2038a81a7f4ece1388e92bccfe79c0053
+INSTALL /demos/enya/Dollyfile-enya f1eec3a6ab00953d2c3f1ae187b54d98a840b7aad87c336db8969b71f2c39991
+INSTALL /demos/desktop/Dollyfile-amy-gui 0ea6d87fcea86a66c21b942598c90dc6e4e6ecc19b4e950378481054d799a828
 INSTALL /demos/desktop/Dollyfile-amy-categories 4bb779c342ac490f201d8ce2026fc82c8179ccf97664b91e1b49269ed8ac7e69
 FILE /etc/dolly/init.slop
     export DOLLY_WINDOWS=/dev/win

@@ -6,10 +6,10 @@ REQUIRES HOST threads@0
 
 # speech-to-text, linked against the transcribe package, with the model it
 # reads. Silero VAD tells speech from other sound.
-FROM /Dollyfile-system 445bf7bc68936c4789592de6d5b78d544b415cebc1f72a6b9299fcddbecfec07
+FROM /Dollyfile-system 8437cc0cb534ecd91022c6c2b81f1a0df42bf2130aed513029130237cffc6769
 INSTALL /demos/speech/Dollyfile-parakeet d72034d79192813851cca73e6521be053f72a10295d0a1906184e2fadcc8ba26
-USE /demos/speech/Dollyfile-transcribe d8418336f419cf870fd4a93b1a75a52ee6cdfae2af7d6361504668d2553a1f00
-USE /Dollyfile-libdolly-microphone 3cf2636c35d7d36d66c05614af8c7b6cecdb61c852dab7d137d1dc509c2c2bfe
+USE /demos/speech/Dollyfile-transcribe f3c4187041afb8827c36e81d406487e27c7c8849ad27611f4d81f8079442ac4c
+USE /Dollyfile-libdolly-microphone d259118970dd36a180e2d3329798fa4d411b73354827df5927cf0ccd2df565b0
 REQUIRES TOOL cc
 REQUIRES TOOL c++
 REQUIRES TOOL tar

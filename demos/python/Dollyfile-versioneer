@@ -6,8 +6,8 @@ REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
 # Versioneer, pandas' version, from the wheel PyPI publishes.
-FROM /demos/tools/Dollyfile-tools-build 6b8a9c8590c511f8a65f10913b83de34e8ce4654660d867c6599fca9f16bd430
-INSTALL /demos/python/Dollyfile-python a1caaeeedc5843b44d8990be5a4df8226e1611570a16c5397033f9b8d9505547
+FROM /demos/tools/Dollyfile-tools-build 4176c9bfd62bbe4df02bf84244abf81fe03a3432fb4d0266f3f7d14650851ea4
+INSTALL /demos/python/Dollyfile-python 80fef4c12107d8e5e8ac57165b6963a30d119f7c97c6ede78653d771402febe6
 REQUIRES TOOL pip
 
 SOURCE /dist/static/python-data/versioneer-0.30-py3-none-any.whl 9397182f741c16a96a769a92ff2b814cb08398f9612c3d1ff652df223b7bd9e5 /tmp/versioneer-0.30-py3-none-any.whl

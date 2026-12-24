@@ -6,10 +6,10 @@ REQUIRES HOST runtime@0
 # (README.md, zsh-dolly.patch). Its configure and Makefiles build it here,
 # the modules linked in, through Binaryen's cast emulation: zsh calls its
 # hooks, builtins and callbacks through pointers of a common type.
-FROM /demos/tools/Dollyfile-tools-build 6b8a9c8590c511f8a65f10913b83de34e8ce4654660d867c6599fca9f16bd430
-USE /Dollyfile-gnu-config 2e3e102f7f70b9991835ceed341c31018e16af9913a9802620fc9407edae0b7b
-USE /demos/tmux/Dollyfile-libterminfo 71a6b0ba90d01b3d3a4f1730f0c3fb357ace8faf5ad3f118e45ec6f3cc202fd8
-USE /demos/tools/Dollyfile-binaryen 81d0e5bc108c6a3c473ee4b999a4fc36260838609deed42dcf83bdb56eb1a9bd
+FROM /demos/tools/Dollyfile-tools-build 4176c9bfd62bbe4df02bf84244abf81fe03a3432fb4d0266f3f7d14650851ea4
+USE /Dollyfile-gnu-config 5724a0c342f0f078c7f9acd3cc983aba685c867b76593beb4a78a2cb5d0bfc55
+USE /demos/tmux/Dollyfile-libterminfo 34b8c32571c895243c2a5d647a8b2d5740b85fca0eba816ab039df0d17cc931c
+USE /demos/tools/Dollyfile-binaryen 09d5d76426d80e59cc8e565648f092b550f119f3266c9745fa6cd8d61b0fa4fd
 
 REQUIRES HEADER libc
 REQUIRES HEADER termcap

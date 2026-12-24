@@ -7,9 +7,9 @@ REQUIRES HOST runtime@0
 # and finds, raises, moves and closes windows. libXtst, X.Org's client of XTEST, which x11-libs
 # does not hold, is compiled into it from its own release. x-focus, Dolly's own, gives each new
 # window of a server without a window manager the keyboard and a place on the screen.
-FROM /demos/x11/Dollyfile-x11-build c9d6353ad6e323ae4723434c4fab0e2003afd4dd4bca83f2fe769ed5d56d95bc
-USE /demos/x11/Dollyfile-libxkbcommon a1e2e32fcaa951adbaf6e1f72da5f8afd6e293d09d76b75822a0e6695e13cd51
-USE /demos/tools/Dollyfile-xz 24d9ff11f64f9c3555807a784f0b0bad442cdda2e94aef0266acdc83e203e282
+FROM /demos/x11/Dollyfile-x11-build e458e0345a094824896ebb147e1ab63726368e1f57a7b730407901b3c39f3e01
+USE /demos/x11/Dollyfile-libxkbcommon 5fae3fe995f720db23d94d05c43d1240b5d35f3caf78ae9a0720c383c8d97d6c
+USE /demos/tools/Dollyfile-xz 7dfa5e3ab874a6054245f3792c0afef3bd36a0fbcfe930d764b2790ac1af36f5
 REQUIRES TOOL cc
 REQUIRES TOOL gzip
 REQUIRES TOOL rm

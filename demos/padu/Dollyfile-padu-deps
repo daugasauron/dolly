@@ -10,7 +10,7 @@ REQUIRES HOST threads@0
 # A build stage: Rust with the crates Padu depends on compiled by Padu's own Cargo command, its crates
 # and its GPUI platform being empty here (prepare-padu-sources.py). The padu package puts those in place
 # and compiles them alone.
-FROM /demos/rust/Dollyfile-rust-build 4785de0e0c68127c598c82f1fb3557d2698057f07b87f4b69bbb91f91577fbdd
+FROM /demos/rust/Dollyfile-rust-build f8eb6dfbfb4d7a017386f028657c9e7c258efbda8c4547be4cf8938eee4e5f00
 REQUIRES TOOL cargo
 REQUIRES TOOL cat
 REQUIRES TOOL cc

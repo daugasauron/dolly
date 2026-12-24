@@ -11,7 +11,7 @@ REQUIRES HOST http@0
 # program and an empty gpui in the places of ours (prepare-pi-gpui-sources.py), which pi-gpui compiles
 # over the tree kept at /opt/pi-gpui (an image keeps nothing of /tmp). The host modules are those of
 # the programs it keeps, rust-build's.
-FROM /demos/rust/Dollyfile-rust-build 4785de0e0c68127c598c82f1fb3557d2698057f07b87f4b69bbb91f91577fbdd
+FROM /demos/rust/Dollyfile-rust-build f8eb6dfbfb4d7a017386f028657c9e7c258efbda8c4547be4cf8938eee4e5f00
 REQUIRES TOOL cargo
 REQUIRES TOOL cat
 REQUIRES TOOL gzip
