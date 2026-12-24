@@ -210,21 +210,37 @@ static int queue_execution(exec_spec *execution, const char *path) {
   return 1;
 }
 
+// TEXT with every "{}" replaced by PATH, in memory of its own.
+static char *with_path(const char *text, const char *path) {
+  const size_t path_length = strlen(path);
+  size_t length = strlen(text) + 1;
+  for (const char *at = text; (at = strstr(at, "{}")) != NULL; at += 2) length += path_length;
+  char *made = malloc(length), *end = made;
+  if (made == NULL) return NULL;
+  for (const char *at; (at = strstr(text, "{}")) != NULL; text = at + 2) {
+    end = mempcpy(end, text, (size_t)(at - text));
+    end = mempcpy(end, path, path_length);
+  }
+  strcpy(end, text);
+  return made;
+}
+
 static int immediate_execution(exec_spec *execution, const char *path) {
   char **arguments = calloc(execution->count + 1, sizeof(*arguments));
-  if (arguments == NULL) {
+  size_t made = 0;
+  while (arguments != NULL && made < execution->count &&
+         (arguments[made] = with_path(execution->arguments[made], path)) != NULL) ++made;
+  if (made < execution->count) {
+    while (arguments != NULL && made != 0) free(arguments[--made]);
+    free(arguments);
     fputs("find: out of memory while building -exec command\n", stderr);
     state.had_error = 1;
     state.quit = 1;
     return 0;
   }
-  for (size_t index = 0; index < execution->count; ++index) {
-    arguments[index] = strcmp(execution->arguments[index], "{}") == 0
-                           ? (char *)path
-                           : execution->arguments[index];
-  }
   const int status = run_program("find", (int)execution->count, arguments,
                                  getenv("PATH"), -1);
+  while (made != 0) free(arguments[--made]);
   free(arguments);
   if (status == 130) {
     state.interrupted = 1;
@@ -409,7 +425,8 @@ static expression *parse_primary(parser *input) {
     const int start = input->index;
     while (input->index < input->argc &&
            strcmp(input->argv[input->index], ";") != 0 &&
-           strcmp(input->argv[input->index], "+") != 0) {
+           (strcmp(input->argv[input->index], "+") != 0 || input->index == start ||
+            strcmp(input->argv[input->index - 1], "{}") != 0)) {
       input->index++;
     }
     if (input->index >= input->argc || input->index == start) {
@@ -419,16 +436,11 @@ static expression *parse_primary(parser *input) {
     }
     const int batched = strcmp(input->argv[input->index], "+") == 0;
     const size_t count = (size_t)(input->index - start);
-    size_t placeholders = 0, embedded = 0;
-    for (size_t index = 0; index < count; ++index) {
-      if (strcmp(input->argv[start + (int)index], "{}") == 0) placeholders++;
-      else embedded += strstr(input->argv[start + (int)index], "{}") != NULL;
-    }
-    if (embedded != 0 ||
-        (batched && (placeholders != 1 ||
-                     strcmp(input->argv[start + (int)count - 1], "{}") != 0))) {
-      fputs("find: -exec replaces '{}' only as an argument of its own; with '+' it must appear once, at the end\n",
-            stderr);
+    size_t placeholders = 0;
+    for (size_t index = 0; index < count; ++index)
+      placeholders += strstr(input->argv[start + (int)index], "{}") != NULL;
+    if (batched && placeholders != 1) {
+      fputs("find: with '+', -exec takes '{}' once, as its last argument\n", stderr);
       input->failed = 1;
       return NULL;
     }

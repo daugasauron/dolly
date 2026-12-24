@@ -275,8 +275,8 @@
       "status": 0
     },
     {
-      "why": "find's -iname and -xdev, and an -exec that names no file; xargs -I leaves out a line's leading blanks.",
-      "script": "test \"$(mkdir -p tree/sub && touch tree/Read.TXT tree/sub/b.c && find tree -xdev -iname '*.txt')\" = \"tree/Read.TXT\" && test \"$(find tree -type f -exec echo x ';' | tr '\\n' ' ')\" = \"x x \" && test \"$(find tree -exec sh -c 'echo {}' ';' 2> /dev/null || echo refused)\" = \"refused\" && test \"$(printf '  a b\\nc\\n' | xargs -I{} echo '<{}>' | tr '\\n' ' ')\" = \"<a b> <c> \"",
+      "why": "find's -iname and -xdev, and an -exec that names no file or names it inside an argument; xargs runs a command without the rest of the list as its input, and with -I leaves out a line's leading blanks.",
+      "script": "test \"$(mkdir -p tree/sub && touch tree/Read.TXT tree/sub/b.c && find tree -xdev -iname '*.txt')\" = \"tree/Read.TXT\" && test \"$(find tree -type f -exec echo x ';' | tr '\\n' ' ')\" = \"x x \" && test \"$(find tree -name b.c -exec sh -c 'echo x {} {}y' ';')\" = \"x tree/sub/b.c tree/sub/b.cy\" && test \"$(printf '1\\n2\\n3\\n' | xargs -n1 sh -c 'cat; echo $0' | tr '\\n' ' ')\" = \"1 2 3 \" && test \"$(printf '  a b\\nc\\n' | xargs -I{} echo '<{}>' | tr '\\n' ' ')\" = \"<a b> <c> \"",
       "status": 0
     }
   ]
