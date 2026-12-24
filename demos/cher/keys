@@ -39,7 +39,7 @@ popup enya
 # screen beside the bar, as on a phone; framed: over each other). fingers off: the page's fingers stay
 # the pointer's (a tap a click), for programs that take the page over cher.
 windows tiled
-# back KEY: a step back in the panel. panel left|right|top|bottom, panel-text PIXELS: the keys
+# back KEY: a step back in the panel. panel left|right|top|bottom, panel-text CSS-PIXELS: the keys
 # panel. bar top|bottom: the bar's place. bar-clock FORMAT (strftime): its clock.
 back b
 panel bottom

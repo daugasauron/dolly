@@ -92,6 +92,7 @@ struct Window(Copyable, Movable):
     var desktop: Bool  # Full, under every other window of its workspace, never raised.
     var silent: Bool  # Open, and nothing said yet, its title neither: it has no keyboard, as it may be the bar.
     var zoomed: Bool  # A tile over the others for a while.
+    var scale: UInt32  # The screen's as it was last told, in thousandths.
 
 
 def _block(mut coverage: List[UInt8], stride: Int, x: Int, y: Int, width: Int, height: Int):
@@ -348,7 +349,17 @@ struct Desk(Movable):
         return -1
 
     def send(mut self, id: UInt64, var record: Record):
+        if record.type == RESIZE and record.scale() != 0:
+            var at = self.find(id)
+            if at >= 0:
+                self.windows[at].scale = record.scale()
         self.outbox.append(Sent(id, record^))
+
+    def tell_scale(mut self, index: Int):
+        """The screen's scale to a window that was not told it: a RESIZE to the size it has."""
+        ref w = self.windows[index]
+        if self.scale != 0 and w.scale != self.scale:
+            self.send(w.id, Record.of_resize(w.width, w.height, self.scale))
 
     def bare(self, w: Window) -> Bool:
         """Without decorations: a full window, a popup, and the bar."""
@@ -1070,7 +1081,7 @@ struct Desk(Movable):
         self.windows.append(
             Window(
                 id, x, y, change.width, change.height, change.fill, change.fill and not framed, change.cursor, change.title, image,
-                change.surface, mask, True, False, self.workspace, False, False, False, False, Rect(0, 0, 0, 0), False, True, False,
+                change.surface, mask, True, False, self.workspace, False, False, False, False, Rect(0, 0, 0, 0), False, True, False, 1000,
             )
         )
         if framed:
@@ -1094,6 +1105,8 @@ struct Desk(Movable):
                 self.windows[at].maximized = True
                 self.windows[at].restore = self.centre()
                 self.frame_to(at, area)
+        if at >= 0:
+            self.tell_scale(at)
 
     def close(mut self, index: Int):
         self.touch(index)
@@ -1610,6 +1623,8 @@ struct Desk(Movable):
             self.everything()
             self.compositor.resize(self.width, self.height)
             self.fit_all()
+            for i in range(len(self.windows)):
+                self.tell_scale(i)
 
     def flags(self, w: Window) -> String:
         """The window's state as cher's state file says it: focused, minimized, maximized, full and

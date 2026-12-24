@@ -18,7 +18,7 @@ unchanged.
 Settings: `place TITLE WORKSPACE` opens the first window whose title starts with TITLE there; `popup
 TITLE` shows such windows as popups (centred at their own size, unframed, on top: a launcher); `desktop
 TITLE` makes such a window the desktop (full, under the others of its workspace: a home screen);
-`back KEY` (b) names the back key; `panel left|right|top|bottom` (left) and `panel-text PIXELS` place
+`back KEY` (b) names the back key; `panel left|right|top|bottom` (left) and `panel-text CSS-PIXELS` place
 the keys panel and size its text; `bar top|bottom` places the bar; `windows full` opens each window as
 the screen beside the bar, `windows framed` one that asks for the screen as a window where the
 screen is wide, `windows tiled` has a wide screen's windows share it (tiles.mojo); `fingers off` leaves the page's fingers the pointer's (a tap a click), read at
@@ -141,7 +141,7 @@ struct Bindings(Movable):
     var popups: List[String]  # `popup`: titles' starts.
     var back: String  # `back`: the key that goes back a step of a sequence.
     var panel_side: String  # `panel`: left, right, top or bottom.
-    var panel_text: Int  # `panel-text`: its text's size in pixels.
+    var panel_text: Int  # `panel-text`: its text's size in CSS pixels.
     var bar_bottom: Bool  # `bar bottom`.
     var open_full: Bool  # `windows full`.
     var open_framed: Bool  # `windows framed`.
