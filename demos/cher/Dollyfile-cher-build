@@ -86,7 +86,7 @@ FILE /usr/share/man/cat1/nest.1
 FILE /usr/share/man/cat1/bar.1
     bar: a line across cher's screen on every workspace, the window titled bar: the leader key and
     "menu", the workspaces with windows (the shown one lit), the title of the window in use, what
-    amy fetches for enya, the clock (the keys file's bar-clock FORMAT, strftime), and a cross that
+    was just copied, what amy fetches for enya, the clock (the keys file's bar-clock FORMAT, strftime), and a cross that
     closes the window in use where it has no title bar. A click sends cher the command its key sends.
 FILE /usr/share/man/cat1/drain-input.1
     drain-input [PROMPT]: drops what was typed for a program that has ended (a window manager's

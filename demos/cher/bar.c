@@ -1,7 +1,7 @@
 /* bar: a line across the screen, the window titled bar that cher keeps on every workspace (at the top,
  * or the bottom with the keys file's `bar bottom`). At its left the leader key and "menu", which opens the
  * keys panel, and the workspaces that have windows, the shown one lit; then the title of the window in
- * use; at its right what amy is fetching (enya's /tmp/enya, a file a package), the clock, and a cross
+ * use; at its right what was just copied, what amy is fetching (enya's /tmp/enya, a file a package), the clock, and a cross
  * that closes the window in use where that has no title bar of its own. cher's state is /tmp/cher/state,
  * read four times a second; a click (a finger's, the nearest within REACH CSS pixels: a fingertip is
  * wider than a number) sends cher the command its key sends (written to /tmp/cher/command, then SIGUSR1
@@ -33,6 +33,12 @@ static int spaces[32], space_count, current, bare;
 static char title[256];
 /* What amy fetches: the package, and how much of it. */
 static char fetching[160];
+/* The clipboard as it was, that a copy is said for a while: a drag over text copies without a word. */
+enum { COPIED_SECONDS = 3, CLIP_BYTES = 262144 };
+static char clip[CLIP_BYTES], news[CLIP_BYTES];
+static long clip_length = -1;
+static time_t copied_at;
+static char copied[64];
 /* Where a click goes: each place's command. */
 static struct { int left, right; char command[32]; } places[MAX_PLACES];
 static int place_count;
@@ -85,6 +91,10 @@ static void draw(void) {
   if (fetching[0]) {
     right -= text_width((float)size, fetching) + 2 * gap;
     if (right > x) put(right, fetching, ACCENT, "run enya");
+  }
+  if (copied[0]) {
+    right -= text_width((float)size, copied) + 2 * gap;
+    if (right > x) put(right, copied, ACCENT, NULL);
   }
   /* The title as far as there is room, whole characters. */
   char cut[sizeof(title)];
@@ -144,7 +154,23 @@ static void read_fetching(void) {
   closedir(folder);
 }
 
-/* cher's state, amy's and the clock, drawn when they changed. */
+/* What was copied since the last look, by whatever program. */
+static void read_copied(void) {
+  const long length = tina_clip_read(news, sizeof(news));
+  if (length >= 0 && (length != clip_length || memcmp(news, clip, (size_t)length) != 0)) {
+    if (clip_length >= 0 && length > 0) {
+      int letters = 0;
+      for (long i = 0; i < length; ++i) letters += ((unsigned char)news[i] & 0xc0) != 0x80;
+      snprintf(copied, sizeof(copied), letters == 1 ? "clipboard: 1 letter" : "clipboard: %d letters", letters);
+      copied_at = time(NULL);
+    }
+    memcpy(clip, news, (size_t)length);
+    clip_length = length;
+  }
+  if (copied[0] && time(NULL) - copied_at > COPIED_SECONDS) copied[0] = 0;
+}
+
+/* cher's state, amy's, the clipboard and the clock, drawn when they changed. */
 static void refresh(void) {
   char text[sizeof(shown)] = "", line[512];
   FILE *state = fopen("/tmp/cher/state", "r");
@@ -166,10 +192,11 @@ static void refresh(void) {
     fclose(state);
   }
   read_fetching();
+  read_copied();
   char clock[128];
   const time_t now = time(NULL);
   strftime(clock, sizeof(clock), clock_format, localtime(&now));
-  int length = snprintf(text, sizeof(text), "%d %d %s\n%s\n%s\n", current, bare, title, fetching, clock);
+  int length = snprintf(text, sizeof(text), "%d %d %s\n%s\n%s\n%s\n", current, bare, title, fetching, copied, clock);
   for (int i = 0; i < space_count && length < (int)sizeof(text); ++i) length += snprintf(text + length, sizeof(text) - (size_t)length, "%d ", spaces[i]);
   if (strcmp(text, shown) == 0) return;
   snprintf(shown, sizeof(shown), "%s", text);

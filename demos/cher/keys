@@ -33,7 +33,6 @@ leader+R reload # read these keys again
 leader+` pass # type a `
 # place TITLE WORKSPACE: the first window whose title begins with TITLE opens there. popup TITLE:
 # such windows are popups (centred, unframed, on top), as a launcher is.
-place Ladybird 2
 popup enya
 # windows tiled: a wide screen's windows share it, each new one half of the last (full: each the whole
 # screen beside the bar, as on a phone; framed: over each other). fingers off: the page's fingers stay
