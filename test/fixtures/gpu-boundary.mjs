@@ -505,3 +505,52 @@ export async function gpuManyProgramsProof() {
     return {programs:slots,ownPictures:true,oneMoreRefused:true,submissionsBoundTogether:true};
   } finally {worker.terminate();}
 }
+
+// What a shader asks for with `enable`: where LIMITS reports the feature it does what it says, and
+// elsewhere the shader is refused.
+export async function gpuShaderFeaturesProof() {
+  const {DOLLY_ERRNO:E}=await import("../../page/process-constants.mjs");
+  const {worker,port,memory,mailbox,packet,record,batch,send}=await gpuFixture();
+  const errors=[];
+  port.onmessage=({data})=>{if(data.type==="status"&&data.error)errors.push(data.error);};
+  const triangle="vec4f(f32((i%3u)&1u)*4.0-1.0,f32((i%3u)>>1u)*4.0-1.0,0.0,1.0)";
+  const plain=`@vertex fn vertex(@builtin(vertex_index) i:u32)->@builtin(position) vec4f {return ${triangle};}\n`;
+  const features={
+    // The left half is clipped away.
+    "clip-distances":{bit:8192n,vertices:3,row:[0,255],code:"enable clip_distances;\nstruct V {@builtin(position) at:vec4f,@builtin(clip_distances) clip:array<f32,1>}\n"+
+      `@vertex fn vertex(@builtin(vertex_index) i:u32)->V {let at=${triangle};return V(at,array<f32,1>(at.x));}\n`+
+      "@fragment fn fragment()->@location(0) vec4f {return vec4f(0,1,0,1);}"},
+    // The second triangle, over the first, is primitive 1.
+    "primitive-index":{bit:16384n,vertices:6,row:[255,255],code:"enable primitive_index;\n"+plain+
+      "@fragment fn fragment(@builtin(primitive_index) n:u32)->@location(0) vec4f {return vec4f(0,f32(n),0,1);}"},
+  };
+  const text=new TextEncoder(),result={};
+  try {
+    check(await send(packet(1,new Uint8Array(new Uint32Array([0,0,1,0]).buffer)))===0,"Feature scope open failed");
+    check(await send(packet(8))===0,"LIMITS failed");
+    const granted=new DataView(memory,mailbox+64,8).getBigUint64(0,true);
+    let id=1;
+    for(const [name,{bit,vertices,row,code}] of Object.entries(features)) {
+      const source=text.encode(code),shader=record(3,(24+source.length+7)&~7,id);
+      shader.v.setUint32(16,source.length,true);shader.bytes.set(source,24);
+      const pipeline=record(4,56,id+1);pipeline.v.setBigUint64(16,BigInt(id),true);pipeline.v.setUint32(32,6,true);pipeline.v.setUint32(36,8,true);
+      pipeline.bytes.set(text.encode("vertexfragment"),40);
+      const made=await send(batch([shader,pipeline]));
+      if(!(granted&bit)) {
+        check(made!==0,`${name}: not reported, and its shader was taken`);
+        result[name]="not offered";id+=2;continue;
+      }
+      check(made===0,`${name}: its shader was refused: ${errors.join("; ")}`);
+      const draw=record(7,64,id+1);[vertices,1,64,64].forEach((n,i)=>draw.v.setUint32(24+i*4,n,true));
+      draw.v.setFloat32(52,1,true);draw.v.setUint32(56,1,true);
+      check(await send(batch([draw,record(13,8)]))===0&&await send(packet(3))===0,`${name}: the draw failed`);
+      const read=new Uint8Array(24);new DataView(read.buffer).setBigUint64(16,256n,true);
+      check(await send(packet(4,read))===0,`${name}: the frame was not read`);
+      const pixels=new Uint8Array(memory,mailbox+64,256),green=[pixels[1],pixels[63*4+1]];
+      check(green.every((value,i)=>value===row[i]),`${name}: ${green} for ${row}`);
+      result[name]="works";id+=2;
+    }
+    check(await send(packet(5))===0,"Feature scope close failed");
+    return result;
+  } finally {worker.terminate();}
+}

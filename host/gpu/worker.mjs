@@ -231,7 +231,7 @@ const requestBytes = new Map([[A.DOLLY_GPU_OPEN, 48], [A.DOLLY_GPU_WAIT, 32], [A
 // The device features and limits LIMITS reports, in its order: the adapter's own.
 const reportedFeatures = ["depth-clip-control", "depth32float-stencil8", "texture-compression-bc", "timestamp-query",
   "indirect-first-instance", "shader-f16", "rg11b10ufloat-renderable", "float32-filterable", "float32-blendable",
-  "subgroups", "texture-component-swizzle", "texture-formats-tier1", "texture-formats-tier2"];
+  "subgroups", "texture-component-swizzle", "texture-formats-tier1", "texture-formats-tier2", "clip-distances", "primitive-index"];
 const reportedLimits = ["maxTextureDimension1D", "maxTextureDimension2D", "maxTextureDimension3D", "maxTextureArrayLayers",
   "maxBindGroups", "maxBindingsPerBindGroup", "maxDynamicUniformBuffersPerPipelineLayout",
   "maxDynamicStorageBuffersPerPipelineLayout", "maxSampledTexturesPerShaderStage", "maxSamplersPerShaderStage",

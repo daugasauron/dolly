@@ -180,6 +180,9 @@ try {
   const programsBeside=await page.evaluate(async()=>{
     const {gpuProgramsBesideProof}=await import('/test/fixtures/gpu-boundary.mjs');return gpuProgramsBesideProof();
   });
+  const shaderFeatures=await page.evaluate(async()=>{
+    const {gpuShaderFeaturesProof}=await import('/test/fixtures/gpu-boundary.mjs');return gpuShaderFeaturesProof();
+  });
   const manyPrograms=await page.evaluate(async()=>{
     const {gpuManyProgramsProof}=await import('/test/fixtures/gpu-boundary.mjs');return gpuManyProgramsProof();
   });
@@ -187,7 +190,7 @@ try {
   assert.equal(await submit('echo GPU_SHELL_RECOVERY > /tmp/gpu-recovery && cat /tmp/gpu-recovery'),0);
   const adapter=await page.evaluate(()=>__dolly.gpu.adapter);
   assert.equal(await page.evaluate(()=>__dolly.gpu.isFallbackAdapter),false);
-  console.log(JSON.stringify({browser:browser.version(),adapter,compression,guestCompiled:true,freshProcesses:3,interruptRecovery:true,textureDepthIndexed:true,lost,boundary,retirement,submission,surfaceFrames,programsBeside,manyPrograms}));
+  console.log(JSON.stringify({browser:browser.version(),adapter,compression,guestCompiled:true,freshProcesses:3,interruptRecovery:true,textureDepthIndexed:true,lost,boundary,retirement,submission,surfaceFrames,programsBeside,shaderFeatures,manyPrograms}));
 } finally {
   clearTimeout(deadline);await browser?.close();await server.close();
 }
