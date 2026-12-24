@@ -253,6 +253,19 @@ def measure(mut stage: Stage) raises -> Float64:
     return Float64(max(took[1] - took[0], 0)) / 2e6
 
 
+def asked(mut manager: Manager, mut framed: List[UInt64], front: UInt64, typing: Bool) raises:
+    """The windows whose pictures are on their way asked for the next; while someone is TYPING the front one alone, the others
+    after it, so that a letter has the device to itself."""
+    var later = List[UInt64]()
+    for id in framed:
+        if typing and id != front:
+            if id not in later:
+                later.append(id)
+        else:
+            _ = manager.send(id, Record.of(FRAME))
+    framed = later^
+
+
 def main() raises:
     var manager = Manager()
     var display = Display()
@@ -279,6 +292,8 @@ def main() raises:
     var began = Int(perf_counter_ns())
     var last = began
     var tick = began  # The second's.
+    var typed = 0  # When a key last came, and when the windows behind the front one were last asked for a picture.
+    var others = 0
     var frames = 0
     var took = List[Int]()
     var judged = 0  # When the device was last timed.
@@ -305,7 +320,7 @@ def main() raises:
         if hall.tilt.file:
             ready.append(PollFd(hall.tilt.file.value().fd, POLL_IN, 0))
         var busy = hall.moving or hall.changed
-        _ = poll(Span(ready), 1 if pace.owes() else (0 if busy else max(pace.timeout(), -1) if pace.timeout() > 0 else (8 if folders.folders else 100)))
+        _ = poll(Span(ready), 1 if pace.flying else (0 if busy else max(pace.timeout(), -1) if pace.timeout() > 0 else (8 if folders.folders else 100)))
         if ready[2].revents & POLL_IN:
             break
         hall.now = Int(perf_counter_ns()) // 1_000_000
@@ -361,6 +376,7 @@ def main() raises:
                 if leader.take(record, hall):
                     continue
                 if record.type == KEY or record.type == TEXT_RECORD:
+                    typed = Int(perf_counter_ns())
                     if hall.focused() != 0:
                         hall.send(hall.focused(), record.copy())
                 elif record.type == POINTER:
@@ -413,7 +429,7 @@ def main() raises:
             note(stage, hall, leader.begun)
             hall.changed = True
         var now = Int(perf_counter_ns())
-        if (hall.moving or hall.changed) and not pace.owes():
+        if (hall.moving or hall.changed) and not pace.flying:
             var dt = Float32(min(now - last, 50_000_000)) / 1e9
             last = now
             for i in range(len(hall.windows)):
@@ -446,9 +462,9 @@ def main() raises:
             if on_display.show(display, stage.device, stage.screen, stage.width, stage.height, all):
                 frames += 1
                 if pace.presented(display):
-                    for id in framed:
-                        _ = manager.send(id, Record.of(FRAME))
-                    framed.clear()
+                    asked(manager, framed, hall.focused(), now - typed < 400_000_000 and now - others < 100_000_000)
+                    if not framed:
+                        others = now
             # What a slow device spares, by what a frame takes here, not by a guess at the device: often until
             # it is known, then seldom.
             if now - judged > (700_000_000 if len(timed) < 5 else 20_000_000_000) and hall.moving and hall.layout != FLAT:
@@ -466,10 +482,10 @@ def main() raises:
                         timed.clear()
         elif not hall.moving:
             last = now
-        if pace.ready(display):
-            for id in framed:
-                _ = manager.send(id, Record.of(FRAME))
-            framed.clear()
+        _ = pace.ready(display)
+        if framed and not pace.flying and not (now - typed < 400_000_000 and now - others < 100_000_000):
+            asked(manager, framed, hall.focused(), False)
+            others = now
         var shape = String("default")
         if hall.capture != 0:
             shape = "hidden"
