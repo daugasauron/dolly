@@ -69,6 +69,7 @@ FILE /usr/share/enya/about
     evince|Read a PDF
     galculator|A calculator
     system-monitor|What runs, and what it takes of processor and memory
+    imgui-whitney|Dear ImGui's example, drawn on the graphics card
     bc|A calculator in the terminal, to any number of digits
     ffmpeg|Convert and cut video and sound
     sqlite|A database in a file, with SQL

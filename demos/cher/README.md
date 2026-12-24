@@ -38,7 +38,9 @@ own, lists, shows and closes windows, and looks at one, clicks and types in it; 
 ## Images
 
 - `cher-build`: `cher`, `phone-shell` and `solo` in Mojo, and `launcher`.
-- `cher`: `cher`, its bar, the terminal and [enya](../enya), which finds and fetches programs.
+- `cher`: `cher`, its bar, the terminal and [enya](../enya), which finds and fetches programs. Ladybird waits on
+  workspace 2 and Dear ImGui's example on 3: each is fetched and started when its workspace is first shown
+  (the keys file's `start`).
 - `cher-cpu`: the same session drawn on the CPU's SIMD, to compare with `cher`.
 - `cher-session`: `cher`'s start script and the programs it starts.
 - `cher-apps`: programs on cher: how each is started, `cherctl` and a bar with tabs.

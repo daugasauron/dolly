@@ -40,6 +40,25 @@ def write(mut coverage: List[UInt8], width: Int, height: Int, x: Int, y: Int, si
     )
 
 
+def ground(mut desk: Desk, said: String, font: Bool) raises:
+    """The line on an empty workspace, 18 CSS pixels tall; none for "", or without a font."""
+    var shown = String(desk.width, " by ", desk.height, " ", said)
+    if shown == desk.ground_said:
+        return
+    if not said or not font:
+        desk.show_ground(shown, 0, 0)
+        return
+    var size = desk.css(18)
+    # A phone's screen may be narrower than the line: smaller then.
+    size = min(size, size * (desk.width - desk.css(24)) // max(text_width(said, size), 1))
+    var width = text_width(said, size) + 2
+    var height = size * 3 // 2
+    desk.show_ground(shown, width, height)
+    var glyphs = List[UInt8](length=width * height, fill=0)
+    write(glyphs, width, height, 0, (height - size) // 2, size, said)
+    desk.compositor.write_mask(desk.ground, glyphs.unsafe_ptr().as_imm())
+
+
 def panel(mut desk: Desk, lines: List[Tuple[String, String]], font: Bool, text: Int) raises:
     """The keys panel with a line for each key that may follow, its text TEXT CSS pixels tall: the key in
     the accent, then what it does. A column on the right or left as wide as its widest line, else a

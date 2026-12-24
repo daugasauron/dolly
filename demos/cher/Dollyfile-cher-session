@@ -13,7 +13,8 @@ REQUIRES HOST audio@0
 REQUIRES HOST aretha@0
 
 # cher's desktop session (demos/cher), for an application to run: its start script, /etc/dolly/init.slop
-# (cher and its bar, the Mojo terminal, and enya over it, which finds and opens everything), and the
+# (cher and its bar, the Mojo terminal, and enya over it, which finds and opens everything; Ladybird waits
+# on workspace 2 and Dear ImGui's example on 3 until they are shown, cher's keys file), and the
 # programs it offers (adele, the file browser; how the others are fetched and opened, cher-apps),
 # installed with it. cher runs it on the GPU, cher-cpu on the CPU.
 FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3

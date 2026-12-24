@@ -454,11 +454,9 @@ def read_doing(package: String, failed: Bool, text: String) -> Doing:
                 total = Float64(String(amounts[1])) if len(amounts) > 1 else 0
             except:
                 pass
-            doing.says = String("fetching ", now) if fetched < total else String("unpacking ", now)
+            doing.says = "being fetched"
         elif line.startswith("dollyfile: INSTALL "):
-            var words = line.split(" ")
-            var path = words[2].split("/")
-            doing.says = String("unpacking ", String(path[len(path) - 1]).removeprefix("Dollyfile-"))
+            doing.says = "being fetched"  # Unpacked, one package while the next comes: one thing to who waits.
         elif line == "removing":
             doing.says = "being removed"
         elif line and failed:

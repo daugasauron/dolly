@@ -1,6 +1,7 @@
 /* bar: a line across the screen, the window titled bar that cher keeps on every workspace (at the top,
  * or the bottom with the keys file's `bar bottom`). At its left the leader key and "menu", which opens the
- * keys panel, and the workspaces that have windows, the shown one lit; then the title of the window in
+ * keys panel (a whole sentence until the leader has been typed once), and the workspaces that have windows,
+ * the shown one lit, and those a program waits on, with its name; then the title of the window in
  * use; at its right what was just copied, what amy is fetching (enya's /tmp/enya, a file a package), the clock, and a cross
  * that closes the window in use where that has no title bar of its own. cher's state is /tmp/cher/state,
  * read four times a second; a click (a finger's, the nearest within REACH CSS pixels: a fingertip is
@@ -19,7 +20,7 @@
 #include "text.h"
 #include "tina.h"
 
-enum { HEIGHT = 24, FINGER_HEIGHT = 32, SIZE = 15, PAD = 10, NARROW = 700, MAX_PLACES = 40, REACH = 24, CLOSE_REACH = 8 };
+enum { HEIGHT = 24, FINGER_HEIGHT = 44, SIZE = 15, PAD = 10, NARROW = 700, MAX_PLACES = 40, REACH = 24, CLOSE_REACH = 8 };
 /* RGBA words, red in the low byte: the terminal's palette. */
 enum { BACKGROUND = 0xff262626, FOREGROUND = 0xffd7e3e8, ACCENT = 0xff5cd4f2, QUIET = 0xff8e8982 };
 
@@ -31,6 +32,9 @@ static char clock_format[128] = "%a %d %b %H:%M", leader[32] = "`", shown[2048];
 /* cher's state: the workspaces with windows, the shown one, the window in use and whether it is bare. */
 static int spaces[32], space_count, current, bare;
 static char title[256];
+/* What waits on a workspace until it is shown, by name; and whether the leader has never been typed. */
+static struct { int space; char name[40]; } waits[8];
+static int wait_count, unused;
 /* What amy fetches: the package, and how much of it. */
 static char fetching[160];
 /* The clipboard as it was, that a copy is said for a while: a drag over text copies without a word. */
@@ -66,17 +70,12 @@ static int put(int x, const char *text, uint32_t colour, const char *command) {
 static void draw(void) {
   fill(0, 0, (int)width, (int)height, BACKGROUND);
   place_count = 0;
-  const int gap = css(PAD), narrow = (int)width < css(NARROW), size = css(SIZE);
+  const int gap = css(PAD), between = css((int)width < css(NARROW) ? 2 * PAD : PAD), narrow = (int)width < css(NARROW), size = css(SIZE);
   int x = gap;
+  if (unused) x = put(x, narrow ? "tap" : "press", FOREGROUND, "keys") + size / 2;
   if (!narrow) x = put(x, leader, ACCENT, "keys") + size / 2;
-  x = put(x, "menu", FOREGROUND, "keys") + 2 * gap;
-  for (int i = 0; i < space_count; ++i) {
-    char number[16], command[32];
-    snprintf(number, sizeof(number), "%d", spaces[i]);
-    snprintf(command, sizeof(command), "workspace %d", spaces[i]);
-    x = put(x, number, spaces[i] == current ? ACCENT : QUIET, command) + gap;
-  }
-  x += gap;
+  if (unused && !narrow) x = put(x, "for the", FOREGROUND, "keys") + size / 2;
+  x = put(x, "menu", unused && narrow ? ACCENT : FOREGROUND, "keys") + 2 * gap;
   int right = (int)width - gap;
   if (bare && title[0]) {
     right -= text_width((float)size, "\u00d7") + css(6);
@@ -88,6 +87,19 @@ static void draw(void) {
   strftime(clock, sizeof(clock), narrow ? "%H:%M" : clock_format, localtime(&now));
   right -= text_width((float)size, clock);
   put(right, clock, FOREGROUND, NULL);
+  for (int i = 0; i < space_count; ++i) {
+    char number[64], command[32];
+    snprintf(number, sizeof(number), "%d", spaces[i]);
+    snprintf(command, sizeof(command), "workspace %d", spaces[i]);
+    const int room = right - x - (space_count - 1 - i) * (size + between) - gap;
+    for (int j = 0; j < wait_count; ++j) {
+      char named[64];
+      snprintf(named, sizeof(named), "%d %s", spaces[i], waits[j].name);
+      if (waits[j].space == spaces[i] && text_width((float)size, named) < room) snprintf(number, sizeof(number), "%s", named);
+    }
+    x = put(x, number, spaces[i] == current ? ACCENT : QUIET, command) + between;
+  }
+  x += gap;
   if (fetching[0]) {
     right -= text_width((float)size, fetching) + 2 * gap;
     if (right > x) put(right, fetching, ACCENT, "run enya");
@@ -131,24 +143,48 @@ static void read_settings(void) {
   fclose(file);
 }
 
-/* The package that enya has amy fetch, and the megabytes its last line says: "amy: fetching gtk from URL: 1.2/3.4 MB". */
+/* The megabytes that cher's list of programs (cher-apps) says PACKAGE fetches with all it needs, or 0. */
+static double listed_megabytes(const char *package) {
+  char line[512], name[128];
+  double megabytes = 0, found = 0;
+  FILE *file = fopen("/usr/share/cher/apps", "r");
+  if (file == NULL) return 0;
+  while (!found && fgets(line, sizeof(line), file) != NULL)
+    if (sscanf(line, "%127[^|]|%*[^|]|%lf", name, &megabytes) == 2 && strcmp(name, package) == 0) found = megabytes;
+  fclose(file);
+  return found;
+}
+
+/* The program that enya has amy fetch, and how much of all that it needs is here: amy says a package after
+ * another, "amy: fetching gtk from URL: 1.2/3.4 MB", each line over the last. */
 static void read_fetching(void) {
   fetching[0] = 0;
   DIR *folder = opendir("/tmp/enya");
   if (folder == NULL) return;
   for (struct dirent *entry; (entry = readdir(folder)) != NULL && !fetching[0];) {
     if (entry->d_name[0] == '.' || strstr(entry->d_name, ".failed") != NULL) continue;
-    char path[512], tail[257] = "";
+    char path[512], line[512], name[128] = "", last[128] = "";
     snprintf(path, sizeof(path), "/tmp/enya/%s", entry->d_name);
     FILE *file = fopen(path, "r");
     if (file == NULL) continue;
-    if (fseek(file, -(long)(sizeof(tail) - 1), SEEK_END) != 0) rewind(file);
-    tail[fread(tail, 1, sizeof(tail) - 1, file)] = 0;
+    double before = 0, got = 0, of = 0;
+    size_t length = 0;
+    for (int c; (c = getc(file)) != EOF;) {
+      if (c != '\r' && c != '\n') {
+        if (length + 1 < sizeof(line)) line[length++] = (char)c;
+        continue;
+      }
+      line[length] = 0, length = 0;
+      double now, all;
+      const char *amount = strstr(line, "/: ");
+      if (amount == NULL || sscanf(line, "amy: fetching %127s", name) != 1 || sscanf(amount + 3, "%lf/%lf", &now, &all) != 2) continue;
+      if (strcmp(name, last) != 0) before += of;
+      snprintf(last, sizeof(last), "%s", name);
+      got = now, of = all;
+    }
     fclose(file);
-    char *amount = NULL;
-    for (char *at = tail; (at = strstr(at, "/: ")) != NULL; ++at) amount = at + 3;
-    if (amount != NULL) amount[strcspn(amount, "\r\n")] = 0;
-    if (amount != NULL && strchr(amount, '/') != NULL) snprintf(fetching, sizeof(fetching), "%.60s %.40s", entry->d_name, amount);
+    const double listed = listed_megabytes(entry->d_name), total = before + of > listed ? before + of : listed;
+    if (total > 0) snprintf(fetching, sizeof(fetching), "%.60s %.0f of %.0f MB", entry->d_name, before + got, total);
     else snprintf(fetching, sizeof(fetching), "%.60s \u2026", entry->d_name);
   }
   closedir(folder);
@@ -174,7 +210,7 @@ static void read_copied(void) {
 static void refresh(void) {
   char text[sizeof(shown)] = "", line[512];
   FILE *state = fopen("/tmp/cher/state", "r");
-  space_count = 0, current = 0, bare = 0, title[0] = 0;
+  space_count = 0, wait_count = 0, unused = 0, current = 0, bare = 0, title[0] = 0;
   if (state != NULL) {
     while (fgets(line, sizeof(line), state) != NULL) {
       line[strcspn(line, "\n")] = 0;
@@ -183,6 +219,10 @@ static void refresh(void) {
       if (strncmp(line, "workspaces", 10) == 0) {
         char *at = line + 10, *end;
         for (long n; space_count < (int)(sizeof(spaces) / sizeof(*spaces)) && (n = strtol(at, &end, 10), end != at); at = end) spaces[space_count++] = (int)n;
+      } else if (strcmp(line, "keys unused") == 0) {
+        unused = 1;
+      } else if (wait_count < (int)(sizeof(waits) / sizeof(*waits)) && sscanf(line, "waits %d %39s", &waits[wait_count].space, waits[wait_count].name) == 2) {
+        ++wait_count;
       } else if (sscanf(line, "window %*s %*s %63s %*s %*s %*s %*s %n", flags, &named) == 1 && named > 0) {
         if (strstr(flags, "focused") == NULL) continue;
         snprintf(title, sizeof(title), "%s", line + named);
@@ -196,8 +236,9 @@ static void refresh(void) {
   char clock[128];
   const time_t now = time(NULL);
   strftime(clock, sizeof(clock), clock_format, localtime(&now));
-  int length = snprintf(text, sizeof(text), "%d %d %s\n%s\n%s\n%s\n", current, bare, title, fetching, copied, clock);
+  int length = snprintf(text, sizeof(text), "%d %d %d %s\n%s\n%s\n%s\n", current, bare, unused, title, fetching, copied, clock);
   for (int i = 0; i < space_count && length < (int)sizeof(text); ++i) length += snprintf(text + length, sizeof(text) - (size_t)length, "%d ", spaces[i]);
+  for (int i = 0; i < wait_count && length < (int)sizeof(text); ++i) length += snprintf(text + length, sizeof(text) - (size_t)length, "%s ", waits[i].name);
   if (strcmp(text, shown) == 0) return;
   snprintf(shown, sizeof(shown), "%s", text);
   draw();

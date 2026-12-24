@@ -34,6 +34,10 @@ leader+` pass # type a `
 # place TITLE WORKSPACE: the first window whose title begins with TITLE opens there. popup TITLE:
 # such windows are popups (centred, unframed, on top), as a launcher is.
 popup enya
+# start WORKSPACE NAME COMMAND: run when that workspace is first shown; the window whose title begins
+# with NAME opens there, and the bar names it until then.
+start 2 Ladybird /usr/share/enya/start waited Ladybird ladybird
+start 3 imgui /usr/share/enya/start waited imgui imgui-whitney
 # windows tiled: a wide screen's windows share it, each new one half of the last (full: each the whole
 # screen beside the bar, as on a phone; framed: over each other). fingers off: the page's fingers stay
 # the pointer's (a tap a click), for programs that take the page over cher.

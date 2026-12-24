@@ -15,7 +15,9 @@ keys that may follow are shown (`panel`), as Neovim's which-key, the back key la
 step. Any key not bound there ends it. Every key bound to nothing goes to the focused window
 unchanged.
 
-Settings: `place TITLE WORKSPACE` opens the first window whose title starts with TITLE there; `popup
+Settings: `place TITLE WORKSPACE` opens the first window whose title starts with TITLE there; `start
+WORKSPACE NAME COMMAND` runs the command when the workspace is first shown, whose window, its title
+beginning with NAME, opens there; `popup
 TITLE` shows such windows as popups (centred at their own size, unframed, on top: a launcher); `desktop
 TITLE` makes such a window the desktop (full, under the others of its workspace: a home screen);
 `back KEY` (b) names the back key; `panel left|right|top|bottom` (left) and `panel-text CSS-PIXELS` place
@@ -138,6 +140,7 @@ struct Bindings(Movable):
     var bindings: List[Binding]
     var groups: List[Group]
     var places: List[Tuple[String, Int]]  # A title's start, its workspace.
+    var starts: List[Tuple[Int, String, String]]  # `start`: a workspace, a title's start, a command.
     var popups: List[String]  # `popup`: titles' starts.
     var back: String  # `back`: the key that goes back a step of a sequence.
     var panel_side: String  # `panel`: left, right, top or bottom.
@@ -157,6 +160,7 @@ struct Bindings(Movable):
         self.bindings = List[Binding]()
         self.groups = List[Group]()
         self.places = List[Tuple[String, Int]]()
+        self.starts = List[Tuple[Int, String, String]]()
         self.popups = List[String]()
         self.desktops = List[String]()
         self.back = "b"
@@ -179,6 +183,7 @@ struct Bindings(Movable):
         self.bindings.clear()
         self.groups.clear()
         self.places.clear()
+        self.starts.clear()
         self.popups.clear()
         self.desktops.clear()
         self.back = "b"
@@ -227,6 +232,8 @@ struct Bindings(Movable):
             self.desktops.append(String(words[1]))
         elif first == "place" and len(words) == 3:
             self.places.append((String(words[1]), Int(String(words[2]))))
+        elif first == "start" and len(words) > 3:
+            self.starts.append((Int(String(words[1])), String(words[2]), String(" ").join(words[3:])))
         elif len(words) >= 2:
             var chords = first.split("+")
             var keys = self.named(String(chords[0]))

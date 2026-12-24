@@ -157,7 +157,7 @@ struct Face(Movable):
             pen = list.text(self.atlas, compositor, finder.query, pen, y + self.ascent, TEXT)
         list.rect(Rect(pen + 1, y, max(self.cell, 2), self.line), ACCENT)
         if not finder.query:
-            _ = self.words(list, compositor, "a program, a file, a window, or what it should do", pen + 2 * self.cell, y, QUIET, self.width - pen - 2 * self.cell - pad)
+            _ = self.words(list, compositor, "type a program, a file, a window, or what it should do", pen + 2 * self.cell, y, QUIET, self.width - pen - 2 * self.cell - pad)
         list.rect(Rect(0, self.head() - max(self.css(1), 1), self.width, max(self.css(1), 1)), RAISED)
         for shown in range(self.rows()):
             var n = self.top + shown

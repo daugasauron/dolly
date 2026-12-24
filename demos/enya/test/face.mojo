@@ -17,7 +17,7 @@ from whitney import Atlas, Font
 
 def check() raises:
     var doing = read_doing("galculator", False, "amy: fetching galculator from http://x/\ramy: fetching galculator from http://x/: 2.0/23.4 MB\ramy: fetching galculator from http://x/: 23.4/23.4 MB\namy: fetching gtk-runtime from http://x/: 0.3/0.8 MB")
-    assert_equal(doing.says, "fetching gtk-runtime")
+    assert_equal(doing.says, "being fetched")
     assert_equal(Int(doing.fetched * 10 + 0.5), 237)
     assert_equal(Int(doing.total * 10 + 0.5), 242)
     assert_equal(read_doing("x", True, "amy: x: Connection refused\n").says, "x: Connection refused")
@@ -43,7 +43,7 @@ def main() raises:
             finder.query = String(query.removesuffix("!").removesuffix("?"))
             finder.find()
             if query.endswith("!"):
-                busy.append(Doing(finder.entries[finder.found[0].entry].package, False, String("fetching gtk-runtime"), 8.4, 9))
+                busy.append(Doing(finder.entries[finder.found[0].entry].package, False, String("being fetched"), 8.4, 9))
             if query.endswith("?"):
                 busy.append(Doing(finder.entries[finder.found[0].entry].package, True, String("http://127.0.0.1/: Connection refused"), 0, 0))
             print("==", query, len(finder.found))
