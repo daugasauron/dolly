@@ -62,6 +62,7 @@ struct Shell(Movable):
     var finger: Int  # Its id, or -1.
     var finger_x: Int
     var finger_y: Int
+    var further: List[Int]  # The other fingers that went down in the window while it was in it.
     var edge: Int  # 0 content, 1 the bottom, 2 a side.
 
     def __init__(out self, width: Int, height: Int, home: String = "", files: Bool = True, space: String = ""):
@@ -84,6 +85,7 @@ struct Shell(Movable):
         self.finger = -1
         self.finger_x = 0
         self.finger_y = 0
+        self.further = []
         self.edge = 0
 
     def dirty(self) -> Bool:
@@ -235,12 +237,12 @@ struct Shell(Movable):
         var height = width * self.height // self.width
         return Rect(GAP + index % 2 * (width + GAP), GAP * 2 + index // 2 * (height + GAP), width, height)
 
-    def pointer(mut self, record: Touch, action: UInt32):
-        """The first finger, to what it reaches: its contact (from 1) and pressure, and primary."""
+    def pointer(mut self, record: Touch, action: UInt32, primary: Bool = True):
+        """A finger, to what it reaches: its contact (from 1) and pressure, and whether it is the first."""
         var id = self.target()
         if id != 0:
             var pointer = Record.of(POINTER, action, Int(record.x), Int(record.y))
-            pointer.flags = PRIMARY
+            pointer.flags = PRIMARY if primary else 0
             pointer.a = record.id + 1
             pointer.b = record.pressure
             self.send(id, pointer^)
@@ -272,7 +274,8 @@ struct Shell(Movable):
                 self.edge = 0
                 self.pointer(record, PRESS)
             return
-        if self.finger < 0 or Int(record.id) != self.finger:
+        if Int(record.id) != self.finger:
+            self.further_touch(record)
             return
         var dx = x - self.finger_x
         var dy = self.finger_y - y
@@ -312,6 +315,19 @@ struct Shell(Movable):
                         self.bring(self.apps[i].id)
                     return
             self.bring(0)
+
+    def further_touch(mut self, record: Touch):
+        """A finger beside the first in an app: a contact of its own until it lifts."""
+        for i in range(len(self.further)):
+            if self.further[i] == Int(record.id):
+                var ended = record.phase == UP or record.phase == CANCEL
+                if ended:
+                    _ = self.further.pop(i)
+                self.pointer(record, RELEASE if ended else MOVE, primary=False)
+                return
+        if record.phase == DOWN and self.finger >= 0 and self.edge == 0 and self.front != 0:
+            self.further.append(Int(record.id))
+            self.pointer(record, PRESS, primary=False)
 
     def key(mut self, var record: Record) raises:
         if record.type == RESIZE and record.x > 0 and record.y > 0:

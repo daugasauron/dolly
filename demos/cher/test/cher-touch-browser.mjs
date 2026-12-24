@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint } from "../../browser.mjs";
 import { phone, phoneContext } from "../../../test/browser.mjs";
-import { buildWindow, drawing, opened, pixels, shows, swipe, until, windowFixture, windowSession } from "./windows.mjs";
+import { buildWindow, drawing, opened, pixels, shows, swipe, twoContacts, twoFingers, until, windowFixture, windowSession } from "./windows.mjs";
 
 const keys = ["leader C-;", "place two 2", "F1 workspace 1 # one", "leader+w group workspace", "workspace+1-9 workspace",
   "leader+c group cher stay", "cher+m align max # whole screen", "cher+f fullscreen # full", "leader+q close # close"];
@@ -40,14 +40,14 @@ for (const browser of browsers) await demoTest("cher by touch", { image: "system
     assert.equal(await submit(`${buildWindow(server)} && mkdir -p /tmp/home/.config/cher && ` +
       `printf '%s\\n' ${keys.map(line => `'${line}'`).join(" ")} > /tmp/home/.config/cher/keys`), 0, await text());
     const ended = submit("export DOLLY_WINDOWS=/dev/win; HOME=/tmp/home cher & cher=$!; bar & bar=$!; " +
-      `/tmp/ws/window one ff4040 120 80 /tmp/ws/one.log & one=$!; ${opened(2)}; ` +
+      `/tmp/ws/window one ff4040 120 80 /tmp/ws/one.log contacts & one=$!; ${opened(2)}; ` +
       "/tmp/ws/window two 4060ff 120 80 /tmp/ws/two.log & two=$!; wait $one; wait $two; kill $bar $cher; wait $cher; true");
     ended.catch(() => {});
     await drawing(page, 0);
     // The page's note that the browser gave no GPU lies over the frame's bottom, where the tiles are, and
     // takes the fingers there on its link; on a busy machine it comes after cher's first frames.
     await page.locator("#gpu-status").evaluate(note => { note.hidden = true; });
-    const { fingers, tap, press } = await phone(browser, page);
+    const device = await phone(browser, page), { fingers, tap, press } = device;
     const size = () => page.evaluate(() => { const { width, height } = document.querySelector("#display"); return { width, height }; });
     const tapAt = async (x, y) => tap(await framePoint(page, x, y));
     const count = async (expected, what) => {
@@ -60,10 +60,18 @@ for (const browser of browsers) await demoTest("cher by touch", { image: "system
     // Window one the whole screen as it opens: its red at the left edge, which its own 120 pixels at
     // cher's cascade (x 40) would not reach.
     await shows(page, 4, height / 2, red, "window one the whole screen from its opening");
+    // The first finger brings the page's keys button once it has lifted, whose row makes the frame shorter:
+    // the frame does not move under it.
+    const middle = await framePoint(page, width / 2, height / 2), keysButton = page.locator("#buttons button", { hasText: /^keys$/ });
+    await fingers("touchStart", [middle]);
+    await delay(1000);
+    assert.equal(await keysButton.count(), 0, "the page's keys button under the first finger");
+    await fingers("touchEnd", [middle]);
+    await keysButton.waitFor();
+    const whole = height;
+    await until("the frame above the page's buttons", async () => ({ width, height } = await size()).height < whole);
     // The bar's workspaces, 1 and 2 at its left (24 rows): a finger beside 2 (outside the number, inside
-    // its reach) shows window two; one left of 1, window one again. The first finger brings the page's
-    // keys button, which moves the frame before the finger lifts: well inside the reach (24 CSS
-    // pixels; 2 ends near x 39).
+    // its reach, 24 CSS pixels; 2 ends near x 39) shows window two; one left of 1, window one again.
     // The number is the bar's quiet grey on its dark: before the bar has drawn, window one's red or black is there.
     await until("workspace 2 on the bar", async () => {
       const [number, bar] = await pixels(page, [quiet, dark], { x: 27, y: 4, width: 12, height: 16 });
@@ -71,12 +79,12 @@ for (const browser of browsers) await demoTest("cher by touch", { image: "system
     });
     await tapAt(48, 12);
     await shows(page, 4, height / 2, blue, "workspace 2 by a finger beside the bar's 2");
-    // The page's keys button, there since that first finger, took its row: the frame is shorter.
-    await page.locator("#buttons button", { hasText: /^keys$/ }).waitFor();
-    const whole = height;
-    await until("the frame above the page's buttons", async () => ({ width, height } = await size()).height < whole);
     await tapAt(2, 12);
     await shows(page, 4, height / 2, red, "workspace 1 by a finger beside the bar's 1");
+    // Two fingers in window one, apart sideways, which one finger's drag would slide the workspaces by:
+    // each a contact of its own, and the first lifted leaves the other going.
+    await twoFingers(page, device, width, height);
+    await shows(page, 4, height / 2, red, "window one still, after two fingers");
     // A finger held on the bar's empty right: the leader's tiles; a tap beside them ends them.
     const held = await framePoint(page, width - 40, 12);
     await fingers("touchStart", [held]);
@@ -111,4 +119,5 @@ for (const browser of browsers) await demoTest("cher by touch", { image: "system
     for (const key of ["Control+;", "q", "F1", "Control+;", "q"]) await page.keyboard.press(key);
     assert.equal(await ended, 0, await text());
     assert.equal(await submit("grep -q 'shown 1' /tmp/ws/two.log"), 0, await text());
+    await twoContacts(submit, text, "/tmp/ws/one.log");
   });
