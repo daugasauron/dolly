@@ -281,34 +281,31 @@ export const phoneContext = name => name === "chromium" ? devices["Pixel 7"] : {
 
 // A phone's fingers and keyboard on a page of phoneContext: Chromium's own touch events and input
 // method (CDP); in Firefox touch PointerEvents dispatched where they land and Playwright's
-// insertText. fingers(type, points) puts fingers down at CSS points, moves or lifts them;
+// insertText. fingers(type, points) puts fingers down at CSS points, moves or lifts them, all
+// together; dispatched(type, points) does it with PointerEvents in both browsers, for some of them
+// too, each with its number, [x, y, number] (Chromium's own interface lifts only all at once);
 // tap(point, hold) is a finger down for hold milliseconds; press(label) taps a button of the
 // page's bar, which Firefox's dispatched events do not click; insert(text) is what the phone's
 // keyboard writes without a key event, as Gboard writes each letter.
 export async function phone(name, page) {
   const cdp = name === "chromium" && await page.context().newCDPSession(page);
-  async function fingers(type, points) {
-    if (cdp) {
-      await cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : points.map(([x, y], id) => ({ x, y, id })) });
-      return;
-    }
-    // A finger's events go where it went down, as a touchscreen's do.
-    const dispatched = { touchStart: "pointerdown", touchMove: "pointermove", touchEnd: "pointerup" }[type];
-    await page.evaluate(([type, points]) => points.forEach(([x, y], id) => {
-      const targets = globalThis.fingerTargets ??= new Map();
-      if (type === "pointerdown") targets.set(id, document.elementFromPoint(x, y));
-      targets.get(id).dispatchEvent(new PointerEvent(type, { pointerId: 20 + id, pointerType: "touch", isPrimary: id === 0, button: 0,
-        buttons: type === "pointerup" ? 0 : 1, pressure: type === "pointerup" ? 0 : 0.5, clientX: x, clientY: y,
-        bubbles: true, cancelable: true }));
-    }), [dispatched, points]);
-  }
+  // A finger's events go where it went down, as a touchscreen's do.
+  const dispatched = (type, points) => page.evaluate(([type, points]) => points.forEach(([x, y, own], at) => {
+    const id = own ?? at, targets = globalThis.fingerTargets ??= new Map();
+    if (type === "pointerdown") targets.set(id, document.elementFromPoint(x, y));
+    targets.get(id).dispatchEvent(new PointerEvent(type, { pointerId: 20 + id, pointerType: "touch", isPrimary: id === 0, button: 0,
+      buttons: type === "pointerup" ? 0 : 1, pressure: type === "pointerup" ? 0 : 0.5, clientX: x, clientY: y,
+      bubbles: true, cancelable: true }));
+  }), [{ touchStart: "pointerdown", touchMove: "pointermove", touchEnd: "pointerup" }[type], points]);
+  const fingers = cdp ? (type, points) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : points.map(([x, y], id) => ({ x, y, id })) })
+    : dispatched;
   async function tap(point, hold = 40) {
     await fingers("touchStart", [point]);
     await new Promise(resolve => setTimeout(resolve, hold));
     await fingers("touchEnd", [point]);
   }
   return {
-    cdp, fingers, tap,
+    cdp, dispatched, fingers, tap,
     async press(label) {
       const button = page.locator("#buttons button", { hasText: new RegExp(`^${label}$`) });
       const box = await button.boundingBox();
