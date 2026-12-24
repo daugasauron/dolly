@@ -51,11 +51,11 @@ await browserTest("motion", { image: "system", timeout: 300_000 }, async ({ name
   const { page, submit, run, listeners, listening, question, hold, text } = phone;
   assert.equal(await listeners(), 0);
   assert.equal(await question.count(), 0, "nothing is asked before a program opens the file");
-  await run("cat /dev/motion 2>/dev/null & foreground sleep 1");
+  await run("cat /dev/motion 2>/dev/null & foreground /bin/sleep 1");
   assert.equal(await question.count(), 0, "a process beside the foreground program is refused");
 
   // A question withdrawn with its program gives the focus back.
-  const leaving = submit("foreground sleep 4 < /dev/motion");
+  const leaving = submit("foreground /bin/sleep 4 < /dev/motion");
   leaving.catch(() => {});
   await question.locator("button", { hasText: "Allow" }).focus();
   assert.equal(await leaving, 0, await text());
