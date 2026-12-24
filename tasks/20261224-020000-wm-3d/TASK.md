@@ -10,7 +10,19 @@
 tipped into the room, typing into a turned terminal, a line drawn on a turned page within 1.2 pixels of the pointer, glass, cards, the shelf,
 a window behind the seat and the turn round to it, a window that breaks as it is closed, a window on the wall with the eye before it, the
 fire, a shell taken out onto the terrace and typed into there, and two pictures hung from files.
-The shell came up at its full width in six starts of six (it had stayed narrow now and then). Not yet run: Firefox, a phone's size in a browser.
+The shell came up at its full width in six starts of six (it had stayed narrow now and then).
+
+Last build: 609b3d724, copied to `work/swarm/scratch-01/shown-12`.
+
+Doesn't work, or isn't known:
+
+- Letters typed while a neighbour draws all the time take 50 to 100 ms, with single ones over 400 (Numbers below).
+- More than some 127 keys sent at once are lost at the page's input ring.
+- Pictures are chosen one file at a time by the browser's dialog; a file dropped on the page does nothing.
+- Pictures, places on the walls and the hour are gone with the next start: nothing is kept.
+- Firefox has not been run: here it is a snap, whose launcher gets no rights in the box the swarm's programs run in, and its binary
+  started without it needs a newer glibc than this Ubuntu has.
+- A real phone has not been used.
 
 ## What it is
 
