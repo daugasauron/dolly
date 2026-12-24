@@ -19,7 +19,7 @@ if has_image cimgui; then
   copy_static "$(bash scripts/fetch-pinned-archive.sh cimgui)" desktop/cimgui-1.92.9b.tar.gz
 fi
 if has_image amy-gui; then
-  for source in amy-gui.zig amy-gui.h amy-gui-io.c build.zig; do
+  for source in amy-gui.zig c.zig amy-gui-io.c; do
     copy_static "demos/desktop/amy-gui/${source}" "desktop/amy-gui/${source}"
   done
   # The category view's icons: PNGs stb_image reads (the core stages it for Ghostty too), SVGs nanosvg draws.

@@ -24,7 +24,7 @@ INSTALL /demos/ladybird/Dollyfile-ladybird-whitney 18db7871f22c5111fee4c4d02e9fe
 INSTALL /demos/whitney/Dollyfile-imgui-whitney cbdfc1aeb6ff443fff6fb486325e9beb4f225dd1ac665f11fb7cc276780726ca
 INSTALL /demos/adele/Dollyfile-adele d18095ca48f8ae5288a03ecd567042e2038a81a7f4ece1388e92bccfe79c0053
 INSTALL /demos/enya/Dollyfile-enya f1eec3a6ab00953d2c3f1ae187b54d98a840b7aad87c336db8969b71f2c39991
-INSTALL /demos/desktop/Dollyfile-amy-gui 0ea6d87fcea86a66c21b942598c90dc6e4e6ecc19b4e950378481054d799a828
+INSTALL /demos/desktop/Dollyfile-amy-gui c383c89eb19f2c2431896bff781f6b2403d5a3663735fddfb37c2a431a079c1f
 INSTALL /demos/desktop/Dollyfile-amy-categories 4bb779c342ac490f201d8ce2026fc82c8179ccf97664b91e1b49269ed8ac7e69
 FILE /etc/dolly/init.slop
     export DOLLY_WINDOWS=/dev/win
