@@ -16,8 +16,9 @@
 // below with what it needs, printed as skipped and counted, never as passed.
 // A test that finds its own need unmet says "skipped: needs ..." and exits
 // with status 77, which counts the same.
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { runSideBySide } from "../test/side-by-side.mjs";
+import { leftOut } from "../test/left-out.mjs";
 
 // Six: every test passed so beside the GPU stage's tests on 16 cores (9 December 2026, 25 minutes;
 // 37 at four, 89 with two thirds of them one after another).
@@ -66,14 +67,16 @@ const place = test => first.includes(test) ? first.indexOf(test) : first.length;
 const demos = named.length ? named
   : readdirSync(root, { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => entry.name).sort();
 const { DISPLAY, ...environment } = process.env;
-const passed = [], skipped = [], failed = [], started = [];
+const passed = [], skipped = [], failed = [], started = [], unproven = [];
 for (const demo of demos) {
   const found = tests(demo);
   // A demo that was asked for by name has tests.
   if (!found.length && named.length && !options.display) failed.push(`${demo} (no browser test)`);
   for (const test of found) {
     if (options.display ? display.has(test) : !display.has(test) || withoutDisplayToo.includes(test)) {
-      started.push(test);
+      const needs = leftOut(readFileSync(root + test, "utf8"));
+      if (needs.length) unproven.push(`${test} (${needs.join(", ")})`);
+      else started.push(test);
       continue;
     }
     if (options.display) continue;
@@ -88,7 +91,6 @@ const statuses = await runSideBySide(started.map(test => root + test), options.d
   : { limit, env: environment });
 for (const [index, test] of started.entries()) (statuses[index] === 0 ? passed : statuses[index] === 77 ? skipped : failed).push(test);
 console.log(`demo browser tests${options.display ? ` on ${options.display}` : ""}: ${passed.length} passed, ` +
-  `${skipped.length} skipped, ${failed.length} failed${failed.length ? `: ${failed.join(" ")}` : ""}`);
-const unproven = started.filter((test, index) => statuses[index] === 77);
-if (unproven.length) console.log(`unproven, their need unmet: ${unproven.join(" ")}`);
+  `${skipped.length + unproven.length} skipped, ${failed.length} failed${failed.length ? `: ${failed.join(" ")}` : ""}`);
+for (const test of unproven) console.log(`unproven, its images left out: ${test}`);
 process.exitCode = failed.length ? 1 : 0;
