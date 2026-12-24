@@ -45,8 +45,9 @@ struct Past(Movable):
         self.ago = 0
         self.since = 0
 
-    def keep(mut self, mut stage: Stage, id: UInt64, sheet: Sheet, now: Int) raises -> Bool:
-        """The window's picture as it is, if its last was long enough ago; whether its past has it now."""
+    def keep(mut self, mut stage: Stage, id: UInt64, sheet: Sheet, now: Int, starting: Bool = False) raises -> Bool:
+        """The window's picture as it is, if its last was long enough ago; whether its past has it now.
+        While the house is STARTING a program may take long to its first picture."""
         if self.whole or self.open == id:
             return False
         var count = 0
@@ -54,7 +55,7 @@ struct Past(Movable):
             if self.moments[n].id != id:
                 continue
             count += 1
-            if now - self.moments[n].at < EMPTY and n == self.first(id):
+            if (starting or now - self.moments[n].at < EMPTY) and n == self.first(id):
                 ref first = self.moments[n].sheet
                 if first.width == sheet.width and first.height == sheet.height and first.strip == sheet.strip:
                     stage.device.move(stage.pixels, sheet.place, first.place, sheet.taken)
@@ -167,12 +168,17 @@ struct Past(Movable):
             k += 1 if self.moments[m].id == self.moments[n].id else 0
         return k
 
-    def when(self, now: Int) -> Int:
-        """How many ms ago the picture before the window is; 0 the window itself."""
+    def before(self) -> Int:
+        """The moment pulled before the window; -1 the window itself."""
         for n in range(len(self.moments)):
             if self.pulled > 0 and self.moments[n].id == self.open and self.back(n) == self.pulled:
-                return now - self.moments[n].at
-        return 0
+                return n
+        return -1
+
+    def when(self, now: Int) -> Int:
+        """How many ms ago the picture before the window is; 0 the window itself."""
+        var n = self.before()
+        return now - self.moments[n].at if n >= 0 else 0
 
     def count(self) -> Int:
         """How many moments of the open window differ from what it shows."""

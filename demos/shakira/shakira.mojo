@@ -14,6 +14,7 @@ from std.time import perf_counter_ns
 
 from hall import ARC, CARDS, FLAT, ROOMS, ROW, Hall
 from held import Leases
+from keepsake import png
 from pace import Pace
 from sheet import OBJECT
 from space import Turn, length, vec
@@ -239,6 +240,9 @@ struct Leader(Movable):
         elif key == "ArrowDown":
             hall.dolly(1.33)
         elif key == "i":
+            if hall.past.open != 0:
+                hall.keeps = True
+                return
             var command = String("picture &\0")  # The browser asks for a file.
             _ = external_call["system", Int32](command.unsafe_ptr())
         elif key == "t":
@@ -252,24 +256,36 @@ struct Leader(Movable):
                 hall.send(hall.focused(), typed^)
 
 
+comptime PICTURES = "/workspace/pictures"
 comptime FIRST_WINDOWS = 3  # Those of the room before the house's eye: with them the room's kernel is asked for.
+
+
+def mark(name: String) raises:
+    with open(HOME + name, "w") as f:
+        f.write("yes\n")
+
+
+def waits_for(name: String, tenths: Int) -> Bool:
+    for _ in range(tenths):
+        if exists(HOME + name):
+            return True
+        _ = external_call["usleep", Int32](UInt32(100_000))
+    return False
 
 
 def compile_room() raises:
     """`shakira --compile`: the room's kernels drawn once in a process of its own, for a compiling program waits. The
-    browser keeps what it compiled while this one lives; it ends once the window manager has drawn with it."""
+    browser keeps what it compiled while this one lives; it ends once the window manager has drawn with it. The page stands
+    still while the card's compiler works, so the kernel for a slow device is made only once the device is known to be one."""
     var stage = Stage(16, 16)
     stage.set(List[Sheet](), Eye(vec(0, 0, 100), Turn.none(), 0, 0, 100, 0, 1), 0, 0)
     for step in range(2):
         stage.spare(step)
         stage.draw()
         stage.device.synchronize()
-        with open(HOME + ("/built" if step == 0 else "/built-coarse"), "w") as f:
-            f.write("yes\n")
-    for _ in range(600):
-        if exists(HOME + "/drawn"):
+        mark("/built" if step == 0 else "/built-coarse")
+        if not waits_for("/judged" if step == 0 else "/drawn", 6000) or (step == 0 and not exists(HOME + "/slow")):
             return
-        _ = external_call["usleep", Int32](UInt32(100_000))
 
 
 def bar(mut stage: Stage, hall: Hall) raises:
@@ -293,7 +309,7 @@ def bar(mut stage: Stage, hall: Hall) raises:
             line = String()
     elif hall.past.open != 0:
         lead = "this window, " + ago(hall)
-        line = "drag left or right     a press: close" if hall.past.count() > 0 else "nothing else yet     a press: close"
+        line = "drag left or right     hang it: as a picture     a press: close" if hall.past.count() > 0 else "nothing else yet     a press: close"
     elif hall.layout != FLAT:
         line = "one finger beside a window: look round" if hall.tall() else "beside a window: one finger looks round, two go nearer        a title: carry it, or throw it at a wall"
     var row = hall.css(44)
@@ -341,6 +357,37 @@ def ago(hall: Hall) -> String:
     return String(s // 60, " min ", s % 60, " s ago") if s >= 60 else String(s, " s ago")
 
 
+def keep(mut stage: Stage, mut hall: Hall) raises:
+    """The picture looked at in a window's past, as a file named by the window and how long ago it was, and framed on the wall."""
+    var i = hall.find(hall.past.open)
+    var n = hall.past.before()
+    var place = hall.past.moments[n].sheet.place if n >= 0 else hall.sheets[i].place
+    var width = hall.past.moments[n].sheet.width if n >= 0 else hall.sheets[i].width
+    var height = hall.past.moments[n].sheet.height if n >= 0 else hall.sheets[i].height
+    if place < 0:
+        return
+    var name = String()
+    for c in String(hall.windows[i].title, " ", ago(hall)).codepoint_slices():
+        var one = String(c)
+        var plain = one.byte_length() == 1 and (one.is_ascii_digit() or (one.lower() >= "a" and one.lower() <= "z"))
+        if plain or not name.endswith("-"):
+            name += one if plain else "-"
+    var path = String()
+    var many = 1
+    makedirs(PICTURES, exist_ok=True)
+    while many == 1 or exists(path):
+        path = String(PICTURES, "/", name, "-" + String(many) if many > 1 else String(), ".png")
+        many += 1
+    var pixels = List[UInt32](length=width * height, fill=0)
+    stage.device.read(stage.pixels, place, pixels.unsafe_ptr(), width * height)
+    with open(path, "w") as f:
+        f.write_bytes(png(pixels, width, height))
+    hall.past.open = 0
+    hall.arrange()
+    var command = String("picture ", path, " &\0")
+    _ = external_call["system", Int32](command.unsafe_ptr())
+
+
 def note(mut stage: Stage, hall: Hall, asked: Bool) raises:
     """The keys, written under the room: a few of them, or all once the leader is pressed."""
     var lines: List[String]
@@ -373,7 +420,7 @@ def note(mut stage: Stage, hall: Hall, asked: Bool) raises:
         lines = ["`  Space   into the room            `   all keys"]
     elif hall.past.open != 0:
         lead = "this window, " + ago(hall)
-        lines = ["drag left or right, or the wheel   through its past        a press   closes it"]
+        lines = ["drag left or right, or the wheel   through its past        `  i   hang this picture on the wall        a press   closes it"]
         if hall.past.count() == 0:
             lines = ["it has shown nothing else yet        a press   closes it"]
     else:
@@ -521,7 +568,7 @@ def main() raises:
                     hall.programs.append((String(said[0]), String(said[1])))
     except:
         pass  # None here: the leader's `t` still opens a terminal.
-    for name in ["/shown", "/built", "/built-coarse", "/drawn", "/fingers"]:
+    for name in ["/shown", "/built", "/built-coarse", "/slow", "/judged", "/drawn", "/fingers"]:
         if exists(HOME + name):
             remove(HOME + name)
     var shown = 0  # When the first picture was seen.
@@ -552,6 +599,9 @@ def main() raises:
             tell_me.taken()
             told(hall)
         folders.look(hall)
+        if hall.keeps:
+            hall.keeps = False
+            keep(stage, hall)
         if hall.tilt.file:
             var before = hall.tilt.to_eye
             hall.tilt.read()
@@ -560,8 +610,7 @@ def main() raises:
         if hall.fingers and not buttoned:
             buttoned = True
             hall.arrange()
-            with open(HOME + "/fingers", "w") as f:
-                f.write("yes\n")
+            mark("/fingers")
             if fingers:
                 # The page's own bar, for its Paste and Keyboard; the room's buttons are the room's (`bar`).
                 fingers.value().buttons(["programs"])
@@ -656,8 +705,7 @@ def main() raises:
         if shown == 0 and frames > 0 and not pace.flying:
             shown = Int(perf_counter_ns())
             print("shakira: the first picture after", (shown - began) // 1_000_000, "ms")
-            with open(HOME + "/shown", "w") as f:
-                f.write("yes\n")
+            mark("/shown")
         if not compiling and shown > 0 and (len(hall.windows) >= FIRST_WINDOWS or Int(perf_counter_ns()) - shown > 2_500_000_000):
             # The page shows nothing new while the card's compiler works, so there is something to look at before.
             compiling = True
@@ -678,7 +726,7 @@ def main() raises:
             kept = hall.now
             for i in range(len(hall.windows)):
                 if hall.windows[i].news and hall.sheets[i].place >= 0:
-                    hall.windows[i].news = not hall.past.keep(stage, hall.windows[i].id, hall.sheets[i], hall.now)
+                    hall.windows[i].news = not hall.past.keep(stage, hall.windows[i].id, hall.sheets[i], hall.now, hall.still)
         # The pointer held for the front window while it asks.
         var front = hall.find(hall.focused())
         var wants = hall.focused() if front >= 0 and hall.windows[front].cursor == CAPTURED else UInt64(0)
@@ -691,7 +739,7 @@ def main() raises:
         if not stage.built and stage.sketch_step > 0 and stage.sketch():
             hall.changed = True
         manager.deliver(hall.outbox)
-        var noting = (4 if leader.begun else 0) + (2 if hall.layout == FLAT else 0) + (1 if len(hall.windows) == 0 else 0) + (8 if stage.built else 0) + (16 if hall.fingers else 0) + (32 if hall.to_day > 0.5 else 0) + (64 if hall.hanging() != 0 else 0) + stage.height * 128 + stage.width * 8388608 + (((hall.past.ago // 1000 + 1) if hall.past.whole else ((hall.past.when(hall.now) // 1000 + 1) * 2 if hall.past.open != 0 else 0)) * 16 + (8 if hall.awaited else 0) + (4 if hall.menu else 0) + (2 if hall.above > 0 else 0) + (1 if hall.out else 0)) * (1 << 40)
+        var noting = (4 if leader.begun else 0) + (2 if hall.layout == FLAT else 0) + (1 if len(hall.windows) == 0 else 0) + (8 if stage.built else 0) + (16 if hall.fingers else 0) + (32 if hall.to_day > 0.5 else 0) + (64 if hall.hanging() != 0 else 0) + stage.height * 128 + stage.width * 8388608 + (((hall.past.ago // 1000 + 1) if hall.past.whole else ((hall.past.when(hall.now) // 1000 + 1) * 2 + (1 if hall.past.count() > 0 else 0) if hall.past.open != 0 else 0)) * 16 + (8 if hall.awaited else 0) + (4 if hall.menu else 0) + (2 if hall.above > 0 else 0) + (1 if hall.out else 0)) * (1 << 40)
         if stage.built:
             hall.offer(began // 1_000_000)
         if noting != noted or hall.glow() != glowed:
@@ -718,7 +766,7 @@ def main() raises:
                     hall.windows[i].relabel = False
                 if pictures.bring(manager, stage, hall, i):
                     stage.halves(hall.sheets[i])
-                    hall.windows[i].news = not hall.past.keep(stage, hall.windows[i].id, hall.sheets[i], hall.now)
+                    hall.windows[i].news = not hall.past.keep(stage, hall.windows[i].id, hall.sheets[i], hall.now, hall.still)
                     hall.past.drew(hall.windows[i].id)
                 if hall.windows[i].owed:
                     hall.windows[i].owed = False
@@ -763,15 +811,20 @@ def main() raises:
                 if len(timed) == 5:
                     timed.clear()
                 timed.append(measure(stage))
-                if len(timed) == 1 and not exists(HOME + "/drawn") and exists(HOME + "/built-coarse"):
-                    with open(HOME + "/drawn", "w") as f:
-                        f.write("yes\n")
+                if len(timed) == 1 and stage.thrift > 0 and not exists(HOME + "/drawn"):
+                    mark("/drawn")
                 if len(timed) == 5:
                     var ms = timed[0]
                     for one in timed:
                         ms = min(ms, one)
                     print("shakira: a frame takes", ms, "ms on the device at", stage.width, "x", stage.height, "thrift", stage.thrift, "of", timed)
-                    if (ms > 9 and stage.thrift < 2 and exists(HOME + "/built-coarse")) or (ms < 1.5 and stage.thrift > 0):
+                    if not exists(HOME + "/judged"):
+                        if ms > 9:
+                            mark("/slow")
+                        mark("/judged")
+                    if ms > 9 and not exists(HOME + "/built-coarse"):
+                        timed.clear()  # Looked at again soon: it is being compiled.
+                    elif (ms > 9 and stage.thrift < 2) or (ms < 1.5 and stage.thrift > 0):
                         stage.spare(stage.thrift + (1 if ms > 9 else -1))
                         timed.clear()
         elif not hall.moving:

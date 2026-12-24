@@ -173,6 +173,7 @@ struct Hall(Movable):
     var renamed: Bool
     var programs: List[Tuple[String, String]]  # What a room may open: its name, and the command.
     var menu: Bool  # They are offered at the lower edge.
+    var keeps: Bool  # The picture looked at in a window's past is to be kept as a file, and hung.
     var awaited: String  # The one chosen there that has no window yet, and
     var awaited_since: Int  # since when, ms.
     var still: Bool  # The page may stand at any picture for seconds: what opens is in its place at once.
@@ -240,6 +241,7 @@ struct Hall(Movable):
         self.signs = List[Sheet]()
         self.renamed = True
         self.still = False
+        self.keeps = False
         self.programs = List[Tuple[String, String]]()
         self.menu = False
         self.awaited = String()
@@ -281,7 +283,7 @@ struct Hall(Movable):
             return all^
         return [
             ("into" if self.out else "house", "v"), ("next", "n"), ("front", "h"), ("fetch" if self.hanging() != 0 else "wall", "W" if self.hanging() != 0 else "w"), ("terrace", "x"),
-            ("evening" if self.to_day < 0.5 else "night", "o"), ("desktop" if self.layout != FLAT else "room", " "), ("fire", "b"), ("picture", "i"), ("now" if self.past.whole else "past", "p"), ("cards", "s"), ("glass", "g"),
+            ("evening" if self.to_day < 0.5 else "night", "o"), ("desktop" if self.layout != FLAT else "room", " "), ("fire", "b"), ("hang it" if self.past.open != 0 else "picture", "i"), ("now" if self.past.whole else "past", "p"), ("cards", "s"), ("glass", "g"),
         ]
 
     def started(self, room: Int) -> Int:

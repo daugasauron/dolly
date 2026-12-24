@@ -203,6 +203,14 @@ for (const browser of browsers) await demoTest(`shakira${phone ? " on a phone's 
     await until("the page opens in the room", async () => (await found(light))?.count > 60_000, 30_000);
     await delay(1500);
     await shot("19-opened-there");
+    // What it shows is kept from its past: a file, framed on the wall, and the eye goes there.
+    const before = (await found(light)).count;
+    await leader("p"); await delay(1500);
+    await shot("20-its-past");
+    await leader("i");
+    await until("a kept picture hangs before the eye", async () => Math.abs((await found(light))?.count / before - 1) > 0.05, 15_000);
+    await delay(4000);
+    await shot("20-kept-on-the-wall");
     console.log("gpu", JSON.stringify(await page.evaluate(() => ({ width: __dolly.gpu.width, height: __dolly.gpu.height, ...__dolly.gpu.stats }))));
   } catch (error) { await shot("failed"); throw error; }
   assert.ok(await page.evaluate(() => __dolly.gpu.stats.presents > 100), "the room is drawn as it moves");
