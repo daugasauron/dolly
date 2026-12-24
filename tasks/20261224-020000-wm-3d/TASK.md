@@ -41,7 +41,10 @@ Since the first house (00:00 to the last build of the night):
 - What is written at the foot is 24 pixels high on a screen of 1600x900 (the list of all keys 20) and wraps into rows; a phone's is 15 to 16 CSS
   pixels. The programs' small pictures are strokes in `/etc/shakira/icons`. Titles on windows seen from outside stay small.
 
-Checked on 178ee6e50 (`work/swarm/serve-01-house4`), 25 December 03:55 to 04:15: the browser test in Chrome at 2560x1440, one run, 239.3 s; the native
+Checked on 5d49051fd (`work/swarm/serve-01-house5`, with the snow globe), 25 December 04:40 to 04:57: the browser test in Chrome at 2560x1440, one run, 265.6 s (the
+test does not open the globe); the globe opened, shaken and wound until the sleigh flew, on a PC and upright; the frozen copy on both.
+
+Before it, on 178ee6e50 (`work/swarm/serve-01-house4`), 25 December 03:55 to 04:15: the browser test in Chrome at 2560x1440, one run, 239.3 s; the native
 tests of rooms (upright and 1920x1080, before the larger titles) and fingers; walks on a PC, upright and on its side.
 
 Before it, on 2ee395887 (`work/swarm/serve-01-house3`), 25 December 03:15 to 03:28: `test/shakira-browser.mjs` in Chrome at 2560x1440, one run, 241.9 s; walks on a
@@ -65,6 +68,10 @@ The snow globe (`swarm/snow-globe` e7b6051b6) keeps to all of it and is number 8
 `demos/bench/bench.hpp`, got the one line it needs (`seen`). The world of twenty lines of C (`swarm/sheet` ac40cda6b) does not: `main.mojo`
 takes `Display()` for the whole page, and in the house it ends with "dolly_display_acquire: error 10". It also needs the C compiler in the image,
 which made the image 484 MB instead of 359.
+
+Only eight programs at a time get the graphics card, and one place is left when the house has started: a second snow globe beside the first says "no graphics card
+for WebGPU"; closing the first makes room (`work/swarm/needs/01-eight-programs-on-the-card.md`).
+Pictures a second at 1600x900 in the play room, alone on the card, load 27, 8 s each, one run: 33 before the globe, 29 with it.
 
 What follows was written before the house; buttons and keys have changed since (README, `man shakira`).
 
