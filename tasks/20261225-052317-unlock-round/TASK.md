@@ -33,6 +33,13 @@ This answered the proposal of the same morning, so it also decides:
 
 "Also push the limits more and be more creative..."
 
+## The shape of the round (coordinator, 25 December, from R4's measurements of rounds' logs)
+
+- A whole catalog takes 6.3 to 6.8 hours because of its 370 images, not because of waiting. The images under the good demos are 109; without Ladybird 76.
+- Wave 1: those 76, the core's suites and the graphics tests; calculated 1.85 hours with the processors to itself. Then the demos start to move.
+- Wave 2: Ladybird and what stands on it, on the same commit; the house of windows moves after it. The rest of the catalog when it is needed.
+- The kernel's seed is pinned before the images (about 2 minutes), so nothing is built twice. The C compiler stays, unless the core's changes need a new one.
+
 ## Done when
 
 The round has passed on its branch, the measurements of `/hardware` before and after stand here, and the demos above run on the new images.
