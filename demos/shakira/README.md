@@ -19,7 +19,7 @@ window's folder, `/tmp/shakira/window/ID` (`mkdir -p`; ID is the window's number
 
 | File | Who writes | What |
 |---|---|---|
-| `kind` | the program | one word: `paper`, `glass`, `door` (below) or `object`: no strip, no rim, nothing where the picture's alpha is 0 (colours multiplied by alpha) |
+| `kind` | the program | one word: `paper`, `glass`, `door` (below) or `object`: no strip, no rim, nothing where the picture's alpha is 0 (colours multiplied by alpha); or `picture`: that, carried wherever it is taken, and it stays on its wall (`picture.c`) |
 | `shape` | the program | 25 by 17 32-bit floats, row by row from the top left: the sheet's height over its plane in the window's pixels, toward its front. Written again it moves; pointer and finger follow it |
 | `stands` | the program | with `object`, for a thing that walks by itself: 4 32-bit floats, one `pwrite`: x, y (its middle, over the floor), z in the room and its picture's height, metres |
 | `eye` | the room, after each frame it draws | 32 little-endian 32-bit floats, one `pwrite`, below |

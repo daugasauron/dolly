@@ -25,6 +25,7 @@ What else is in it:
 - a row of windows on their feet on the floor: knock the first and they fall against each other;
 - a window thrown up lands on the far wall, thrown to a side it hangs on that wall, thrown down it lies on the floor, on those that lie there;
 - a window hung on a wall is gone to: the eye stands straight before it, and it keeps the keys;
+- a picture of one's own on the wall, framed: the browser asks for the file; the next one hangs beside it;
 - a terrace behind the glass, over the sea: the front window is carried out there; evening with a low sun, or night;
 - a shelf on the floor before the seat, and a second side of the room behind it, with a fire in the wall;
 - any program may bend any window, by a file of 25 by 17 heights (`bend.c` does: a flag, a roll, rain);
@@ -38,17 +39,20 @@ npm run serve    # /shakira/
 ```
 
 Drag the desktop. The leader is `` ` ``: Space room or desktop, 1-9 a window before you, a the arc, s cards, r the row, p the past, g glass, e the
-door, w onto a wall, x out onto the terrace, o evening or night, h back before you, l onto the floor, d the shelf, B behind the seat, b turn round to the fire, t a terminal. Fingers: two turn and near the room; the page's bar has space, cards, past, next.
+door, w onto a wall, x out onto the terrace, o evening or night, h back before you, l onto the floor, d the shelf, i a picture of yours on the wall, B behind the seat, b turn round to the fire, t a terminal. Fingers: two turn and near the room; the page's bar has space, cards, past, next.
 
 ## Numbers
 
 - The kernel in Chrome at 2560x1440: 22.4 ms a frame as Mojo prints it, 1.8 ms with ifs and loops in place of its block number (`plain.c`),
   the picture equal in every byte (`work/swarm/needs/01-wgsl-loop-of-blocks.md`). That is the kernel before the room had walls.
-- The start, one run on 24 December: the first picture, a flat desktop still without its programs, 4.0 s after the page was opened, and the
-  room's kernels compiled 8.0 s after shakira began. They are compiled by a process of its own (`shakira --compile`) once that picture is
-  shown; begun with the window manager they held it up: nothing was drawn at 14 s.
-- Key to picture: the terminal without the room 13 to 16 ms. The times for the room taken before the key test was mended (dfc161841) are
-  withdrawn: it went to window 4, which is not the shell since there are five programs, and took any yellow block for the cursor.
+- The start, 24 December, single runs of builds since 7472e6f85: the first picture, a flat desktop still without its programs, 4.0, 13.4, 4.0
+  and 5.4 s after the page was opened; the machine was busy with other builds and the spread is not explained. The room's kernels are compiled
+  by a process of its own (`shakira --compile`) once that picture is shown; begun with the window manager they held it up.
+- Key to picture, 2560x1440, 30 keys, median (nine of ten within): the terminal without the room 16 ms (21); in the room by itself 21 (28);
+  with the web page, which stands still, 19 (26); with the city, which draws all the time, 94 (152); with all five programs 71 (125) and
+  49 (242). Before the windows behind were held to four pictures a second while someone types: 258 with five programs. One run each
+  (`work/swarm/needs/01-letters-behind-drawing.md`). Times taken before the key test was mended (dfc161841) are withdrawn.
+- Keys sent without a pause: 60, 100 and 160 at once all arrive; of 240 the page's input ring refused 83 (`work/swarm/needs/01-keys-ring.md`).
 - A point of a bent sheet is found again within 0.0002 pixels of where it is seen (`test/play.mojo`, natively).
 
 ## Not there

@@ -247,6 +247,7 @@ struct Hall(Movable):
         if change.title != w.title:
             w.title = change.title
             w.relabel = True
+        var fills = change.fill and not w.fill  # Said with the first line or a later one.
         w.fill = change.fill
         ref s = self.sheets[i]
         if change.width != s.width or change.height != s.height or s.place < 0:
@@ -257,12 +258,12 @@ struct Hall(Movable):
             w.top = 0
             w.bottom = s.height
             self.fit(i)
+        if fills:
+            var size = self.asked()
+            self.send(change.id, Record.of_resize(size[0], size[1], self.scale))
         if not self.windows[i].opened and (change.width > 1 or change.height > 1 or change.title or change.fill):
             self.windows[i].opened = True
-            var size = self.asked()
             var id = change.id
-            if change.fill:
-                self.send(id, Record.of_resize(size[0], size[1], self.scale))
             self.send(id, Record.of(SHOWN, 1))
             self.focus(id)
             self.arrange()
@@ -935,7 +936,7 @@ struct Hall(Movable):
             if n != i and self.windows[n].walled and self.windows[n].behind == self.windows[i].behind:
                 var there = self.across(self.hung[n].home) if self.windows[i].behind else self.hung[n].home
                 if there[0] * side > 0:
-                    at[2] = max(at[2], there[2] + Float32(self.sheets[n].width) * self.windows[n].to_scale / 2 + half + h * 0.05)
+                    at[2] = max(at[2], there[2] + Float32(self.sheets[n].width) * self.windows[n].to_scale / 2 + half + h * 0.09)
         self.hang(i, at, Turn.of(-side * pi / 2, 0))
 
     def lie(mut self, i: Int, x: Float32, z: Float32):
@@ -956,18 +957,27 @@ struct Hall(Movable):
                     at[0] += self.hung[n].home[0] / k
         self.hang(i, at, Turn.of(sin(k * 1.9 + 0.6) * 0.34, -pi / 2))
 
+    def side_for(self, i: Int) -> Float32:
+        """The wall for a window: a picture's is the one with the pictures, any other's the one that has fewer."""
+        var there = 0
+        for n in range(len(self.windows)):
+            if self.windows[n].walled and not self.windows[n].outside and n != i:
+                var side = 1 if self.hung[n].home[0] > 0 else -1
+                if self.windows[i].framed and self.windows[n].framed:
+                    return Float32(side)
+                there += side
+        return Float32(-1) if there > 0 else Float32(1)
+
     def onto_wall(mut self):
-        """The front window onto the wall that has fewer; the eye goes there with it, and it keeps the keys."""
+        """The front window onto a wall; the eye goes there with it, and it keeps the keys."""
+        var id = self.focused()
         if self.layout == FLAT:
             self.lay(ARC)
-        var i = self.find(self.focused())
+            self.focus(id)
+        var i = self.find(id)
         if i < 0 or self.layout == ROW:
             return
-        var there = 0
-        for w in range(len(self.windows)):
-            if self.windows[w].walled and not self.windows[w].outside and w != i:
-                there += 1 if self.hung[w].home[0] > 0 else -1
-        self.pin(i, Float32(-1) if there > 0 else Float32(1), 0)
+        self.pin(i, self.side_for(i), 0)
         self.home()
         self.before = self.windows[i].id
         self.arrange()
@@ -1201,9 +1211,11 @@ struct Hall(Movable):
         self.last(id)
 
     def straight(mut self):
-        """The front window back before the eye, and the eye where it began."""
+        """The front window back before the eye, and the eye where it began. A picture on its wall stays: the window before it comes."""
         var i = self.find(self.focused())
-        if i >= 0:
+        if i >= 0 and self.windows[i].framed and self.windows[i].walled and not self.windows[i].outside:
+            self.last(self.windows[i].id)
+        elif i >= 0:
             self.windows[i].free()
         self.home()
         self.arrange()
@@ -1216,6 +1228,15 @@ struct Hall(Movable):
             self.windows[i].free()
         self.past.open = 0
         self.home()
+        self.arrange()
+        if layout == FLAT or layout == ROW:
+            return
+        for i in range(len(self.windows)):  # Pictures go back to their wall.
+            if self.windows[i].framed and not self.windows[i].behind:
+                self.pin(i, self.side_for(i), 0)
+        var i = self.find(self.focused())
+        if i >= 0 and self.windows[i].framed:
+            self.last(self.windows[i].id)
         self.arrange()
 
     def front(mut self, n: Int):

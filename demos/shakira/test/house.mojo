@@ -4,7 +4,7 @@ RGBA, to the file named.  Usage: house WIDTH HEIGHT FILE"""
 from std.ffi import external_call
 from std.sys import argv
 
-from hall import ARC, CARRY, Hall, Hand
+from hall import ARC, CARRY, FLAT, Hall, Hand
 from look import add
 from shakira import note
 from space import dot, length, vec
@@ -88,6 +88,26 @@ def main() raises:
     hall.go_out()
     hall.onto_wall()
     expect(hall.before == hall.focused() and not hall.windows[hall.find(hall.before)].outside, "it hangs in the room, and the eye goes to it")
+    # Two pictures hang side by side on one wall; `h` leaves them there, and so does the flat desktop.
+    hall.lay(FLAT)
+    hall.kind(0, "picture")
+    hall.kind(1, "picture")
+    for id in range(1, 3):
+        hall.focus(UInt64(id))
+        hall.onto_wall()
+        expect(hall.before == UInt64(id) and hall.focused() == UInt64(id), "the eye stands before the picture just hung")
+    for again in range(2):
+        still(hall, stage, out)
+        var apart = abs(hall.sheets[0].at[2] - hall.sheets[1].at[2])
+        expect(hall.sheets[0].at[0] * hall.sheets[1].at[0] > 0 and apart > Float32(hall.sheets[0].width + hall.sheets[1].width) * 0.4 * hall.sheets[0].scale, "side by side on one wall")
+        if again == 0:
+            hall.straight()
+            expect(hall.focused() > 2 and hall.windows[0].walled and hall.windows[1].walled, "a program is before the eye, the pictures hang")
+            hall.lay(FLAT)
+            hall.lay(ARC)
+            hall.to_yaw = 0.75
+    hall.kind(0, "")
+    hall.kind(1, "")
     hall.lay(ARC)
     hall.focus(1)
     hall.onto_wall()

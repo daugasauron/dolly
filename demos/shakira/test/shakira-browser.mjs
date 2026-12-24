@@ -167,6 +167,14 @@ for (const browser of browsers) await demoTest(`shakira${phone ? " on a phone's 
     await page.setInputFiles("#file-upload[open] input[type=file]", { name: "evening.jpg", mimeType: "image/jpeg", buffer: own });
     await delay(6000);
     await shot("17-a-picture-of-ones-own");
+    // A second one beside it; the eye back at the seat, both hang there still.
+    const second = await page.screenshot({ type: "png" });
+    await leader("i");
+    await page.setInputFiles("#file-upload[open] input[type=file]", { name: "second.png", mimeType: "image/png", buffer: second });
+    await delay(6000);
+    await shot("17-two-pictures");
+    await leader("h"); await delay(2500);
+    await shot("17-a-program-before-them");
     await page.keyboard.press("`"); await page.keyboard.press("5"); await delay(2500);
     await leader("h"); await delay(2500);
     await type("clear; grep after /tmp/shakira.log; tail -n 9 /tmp/shakira.log");
