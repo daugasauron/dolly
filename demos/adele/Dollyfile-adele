@@ -8,7 +8,7 @@ REQUIRES HOST aretha@0
 # (demos/adele). `adele pick` prints the paths chosen: how a program asks for files. It draws with
 # whitney's font (whitney-fonts), which an image installs with it.
 FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
-USE /demos/mojo/Dollyfile-max 2fc3564fcb8729114ecf9b6ce99b7bd490403b044abe3a8a24990ca8251786ca
+USE /demos/mojo/Dollyfile-max 84197af42989512031c0dddecb4c8523e99e5dbc77268b66e0f5b8204c58ea35
 USE /demos/tina/Dollyfile-tina b33260565398b0776ea888aecb7f8b974ae73f501f7d40bf96672d5e5eb94f2f
 REQUIRES HEADER libc
 REQUIRES TOOL cc

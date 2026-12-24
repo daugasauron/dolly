@@ -12,7 +12,7 @@ REQUIRES HOST aretha@0
 # phone-shell, a phone's, and solo, a screen's with one window, which only manage windows; and
 # launcher, a phone's home screen, a window of phone-shell's; bar, a line across cher's screen.
 FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
-USE /demos/mojo/Dollyfile-max 2fc3564fcb8729114ecf9b6ce99b7bd490403b044abe3a8a24990ca8251786ca
+USE /demos/mojo/Dollyfile-max 84197af42989512031c0dddecb4c8523e99e5dbc77268b66e0f5b8204c58ea35
 USE /demos/tina/Dollyfile-tina b33260565398b0776ea888aecb7f8b974ae73f501f7d40bf96672d5e5eb94f2f
 USE /Dollyfile-libdolly-display 4c437df85e1b05422c62130ad06dbb3c751692783874c4d49d1ea1d6587fe449
 USE /Dollyfile-libdolly-input f23f89e80b1d63075ca9f12628a945ee7e1dda2140446d38a0a3588a43519ac8

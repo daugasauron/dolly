@@ -15,8 +15,8 @@ REQUIRES HOST aretha@0
 # the switcher, one in from a side is the app's back.
 INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa0004c907
 INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
-INSTALL /demos/cher/Dollyfile-cher-build 6b7af98ed9550483e0d0423a6780a1fd8961924a6c7387da7915f4bc9110c015
-INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal fac97a77e60e12e5407c5ba39babc2709ddd5f470ce907f5e5928093ec4fe933
+INSTALL /demos/cher/Dollyfile-cher-build f1e375759899b312d46270d463cd5a14ae36c080c97b24c8e363def1a4bf4d31
+INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 01584abfd79c8c00657270ceb4ecaca06f9de6346dc755d96652f5b59bfcc553
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 6c2149e21fa06586822f5990ee9008d5cfeaa7b1dd6bc421a935ecfb32095ace
 INSTALL /demos/sdl2/Dollyfile-imgui-sdl2 a007cded8ab9fe7fc4077174b11ad29774eaa50710c38d42ca13a481df96f89e
 INSTALL /demos/sdl2/Dollyfile-gpu-window a6c6aed3efa53c56e6e5506816d8ccfaac6d45363d4c01e99e7227d53314fbd5
