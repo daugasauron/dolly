@@ -23,4 +23,6 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 1. Where `(pointer: coarse)` matches, `min-height: 44px` for the bar's buttons. The canvas gets 18 pixels less, which programs learn as for any resize.
 2. Leave them, and let each program draw its own: the same work many times over.
 
-**How to know it's done.** On an emulated phone the buttons' boxes are at least 44 high; on the PC they are as today.
+**On the PC too** (25 December): the coordinator, at 1920 wide, calls still-life's seven buttons tiny. They are the same 26 pixels there, letters of 15, under a picture 950 high. A program can't ask for larger ones; `dolly_touch_buttons` takes labels only. A size that follows the page's height, as the terminal's letters do, would serve both.
+
+**How to know it's done.** On an emulated phone the buttons' boxes are at least 44 high; on a 1920x1080 page they can be read from a metre away (a guess: letters of 20).
