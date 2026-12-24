@@ -31,7 +31,7 @@ const cursors = async frames => {
 for (const image of images) await demoTest(`keys in ${image}`, { image, webgpu: process.env.SOFT ? true : "window", browser: "chromium", timeout: 400_000 }, async ({ open }) => {
   const { page } = await open({ prompt: null,
     setup: page => page.addInitScript(() => { globalThis.keyTimes = []; addEventListener("keydown", () => keyTimes.push(performance.timeOrigin + performance.now()), true); }),
-    viewport: process.env.SOFT ? { width: 1280, height: 720 } : { width: 2560, height: 1440 } });
+    viewport: process.env.SOFT || process.env.SMALL ? { width: 1280, height: 720 } : { width: 2560, height: 1440 } });
   await page.waitForFunction(() => __dolly?.gpu?.stats?.presents > 0 || __dolly?.transport?.graphicsActive?.(), null, { timeout: 120_000, polling: 100 });
   await delay(image === "shakira" ? 40_000 : 8000);
   const reader = await page.context().browser().newPage(), session = await page.context().newCDPSession(page);

@@ -108,7 +108,7 @@ for (const browser of browsers) await demoTest(`shakira${phone ? " on a phone's 
     await delay(1500);
     await shot("8-cards");
     // The page to the shelf, by its key, and back by a press on what is small of it; then behind the seat, and round to it.
-    await leader("a"); await leader("1"); await delay(1500);
+    await leader("a"); await delay(1500);
     const large = await found(light);
     await page.keyboard.press("`"); await delay(700);
     await shot("8-keys");

@@ -27,13 +27,16 @@ REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/sweep/source.tar ef31b6ee4ffb578c31bfd58b306e1aa149c4d1202a300172916897bcf5ff0ba0 /tmp/sweep.tar
+SOURCE /dist/static/sweep/source.tar 9d1c1ce3677033e862529331c3c98c5a2d797eae13e15a5c5c1297b41a6caa00 /tmp/sweep.tar
 SLOP tar -xf /tmp/sweep.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/sweep/stb_truetype.h
 SLOP CWD /tmp/sweep cc -O2 -c text.c -o text.o
 SLOP CWD /tmp/sweep cc -O3 -msimd128 -pthread -c tree.c -o tree.o
 SLOP CWD /tmp/sweep mojo build -I tina -I . sweep.mojo -Xlinker text.o -Xlinker tree.o -Xlinker -ltina -Xlinker -ldolly-display \
   -Xlinker -ldolly-input -Xlinker -ldolly-clipboard -Xlinker -ldolly-touch -Xlinker --strip-all -o /usr/bin/sweep
+# The kernels' text with ifs and loops, where Mojo's printer writes a block number.
+SLOP CWD /tmp/sweep cc -O2 plain.c -o plain
+SLOP /tmp/sweep/plain /usr/bin/sweep
 SLOP mkdir -p /usr/share/sweep && cp /tmp/sweep/pi-extension.js /usr/share/sweep/pi-extension.js
 SLOP rm -rf /tmp/sweep /tmp/sweep.tar
 FILE /usr/share/sweep/pi-extension.js

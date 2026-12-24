@@ -3,7 +3,7 @@ if has_image sweep-build; then
   files=()
   for name in sweep.mojo town.mojo acts.mojo pi-extension.js city.mojo stage.mojo space.mojo tree.c tree.h; do files+=("demos/sweep/${name}" "/tmp/sweep/${name}"); done
   for name in held.mojo pace.mojo text.c text.h; do files+=("demos/cher/${name}" "/tmp/sweep/${name}"); done
-  files+=(demos/tina/tina /tmp/sweep/tina/tina)
+  files+=(demos/shakira/plain.c /tmp/sweep/plain.c demos/tina/tina /tmp/sweep/tina/tina)
   node scripts/build-source-tar.mjs "${static_dir}/sweep/source.tar" "${files[@]}"
 fi
 if has_image agents-repo; then
