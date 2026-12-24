@@ -189,6 +189,8 @@ struct Leader(Movable):
             hall.moving = True
         elif key == "w":
             hall.onto_wall()
+        elif key == "W":
+            hall.fetch()
         elif key == "x":
             hall.go_out()
         elif key == "l":
@@ -518,7 +520,7 @@ def main() raises:
             except e:
                 print("shakira: the pointer not held:", e)
         manager.deliver(hall.outbox)
-        var noting = (4 if leader.begun else 0) + (2 if hall.layout == FLAT else 0) + (1 if len(hall.windows) == 0 else 0) + (8 if stage.built else 0) + (16 if hall.fingers else 0) + (32 if hall.to_day > 0.5 else 0) + stage.height * 64 + stage.width * 4194304
+        var noting = (4 if leader.begun else 0) + (2 if hall.layout == FLAT else 0) + (1 if len(hall.windows) == 0 else 0) + (8 if stage.built else 0) + (16 if hall.fingers else 0) + (32 if hall.to_day > 0.5 else 0) + (64 if hall.hanging() != 0 else 0) + stage.height * 128 + stage.width * 8388608
         if noting != noted:
             noted = noting
             note(stage, hall, leader.begun)

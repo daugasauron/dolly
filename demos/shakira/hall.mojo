@@ -203,9 +203,10 @@ struct Hall(Movable):
         return Int(pixels * Float32(max(Int(self.scale), 1000)) / 1000)
 
     def buttons(self) -> List[Tuple[String, String]]:
+        """The rarer ones last: the page's note of the GPU lies over them at first."""
         return [
-            ("desktop" if self.layout != FLAT else "room", " "), ("front", "h"), ("wall", "w"), ("picture", "i"), ("terrace", "x"),
-            ("evening" if self.to_day < 0.5 else "night", "o"), ("fire", "b"), ("glass", "g"), ("cards", "s"), ("next", "n"), ("past", "p"), ("shelf", "d"),
+            ("desktop" if self.layout != FLAT else "room", " "), ("front", "h"), ("fetch" if self.hanging() != 0 else "wall", "W" if self.hanging() != 0 else "w"), ("picture", "i"), ("terrace", "x"),
+            ("evening" if self.to_day < 0.5 else "night", "o"), ("fire", "b"), ("next", "n"), ("cards", "s"), ("glass", "g"), ("past", "p"), ("shelf", "d"),
         ]
 
     def rows(self) -> Int:
@@ -1005,6 +1006,21 @@ struct Hall(Movable):
                 there += side
         return Float32(-1) if there > 0 else Float32(1)
 
+    def hanging(self) -> UInt64:
+        """A program on a wall, the front window before others; 0 none. Pictures stay where they hang."""
+        for id in self.order:
+            ref w = self.windows[self.find(id)]
+            if w.walled and not w.outside and not w.framed and not w.behind:
+                return id
+        return 0
+
+    def fetch(mut self):
+        """That program home before the eye."""
+        var id = self.hanging()
+        if id != 0:
+            self.focus(id)
+            self.straight()
+
     def onto_wall(mut self):
         """The front window onto a wall; the eye goes there with it, and it keeps the keys."""
         var id = self.focused()
@@ -1259,7 +1275,10 @@ struct Hall(Movable):
 
     def lay(mut self, layout: Int):
         self.layout = layout
-        if layout == FLAT or layout == ROW:
+        var some = False  # Whether windows hang behind the seat; before the fire alone there is nothing to lay out.
+        for w in self.windows:
+            some = some or w.behind
+        if layout == FLAT or layout == ROW or not some:
             self.behind = False
         for i in range(len(self.windows)):
             self.windows[i].free()

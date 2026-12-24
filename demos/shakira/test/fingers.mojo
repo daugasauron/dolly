@@ -4,7 +4,7 @@ RGBA, to the file named.  Usage: house WIDTH HEIGHT FILE"""
 from std.ffi import external_call
 from std.sys import argv
 
-from hall import BUTTONS, Hall
+from hall import BUTTONS, CARDS, Hall
 from look import add
 from shakira import note
 from space import dot, length, vec
@@ -80,5 +80,17 @@ def main() raises:
     hall.onto_wall()
     note(stage, hall, False)
     still(hall, stage, out)
+    expect(hall.buttons()[2][0] == "fetch", "a program hangs on the wall")
+    hall.focus(1)
+    hall.fetch()
+    note(stage, hall, False)
+    still(hall, stage, out)
+    expect(hall.focused() == 4 and not hall.windows[3].walled and hall.buttons()[2][0] == "wall", "fetched home, though another had the keys")
+    hall.turn_round()
+    expect(hall.behind, "at the fire")
+    hall.lay(CARDS)
+    for _ in range(400):
+        _ = hall.step(1.0 / 60)
+    expect(not hall.behind and abs(hall.yaw) < 0.1, "the cards are before the eye")
     out.close()
     print("fingers passed")
