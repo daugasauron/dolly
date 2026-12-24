@@ -157,7 +157,12 @@ for (const browser of browsers) await demoTest(`shakira${phone ? " on a phone's 
     await shot("17-the-terrace");
     await type("echo written on the terrace"); await delay(1500);
     await shot("17-typed-there");
-    await leader("x"); await delay(2500);
+    // Looked away from and back, another has the keys: taken out and onto a wall, it is what the eye stands before.
+    for (const key of ["b", "b", "x", "w"]) { await leader(key); await delay(2500); }
+    await shot("17-from-out-there-onto-a-wall");
+    await leader("h"); await delay(2500);
+    await page.keyboard.press("`"); await page.keyboard.press("5"); await delay(2500);
+    await leader("h"); await delay(2500);
     await type("clear; grep after /tmp/shakira.log; tail -n 9 /tmp/shakira.log");
     await delay(2500);
     await shot("18-times");

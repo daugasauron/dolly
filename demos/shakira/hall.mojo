@@ -417,8 +417,17 @@ struct Hall(Movable):
                 # those, one over the front one, the rest farther round.
                 var half = Float32(self.sheets[front].width) * self.windows[front].scale / 2
                 var own = Float32(self.sheets[i].width) * self.windows[i].scale / 2
-                var angle = side * (half / far - 0.05 + own / (far * 1.25))
                 var radius = far * 1.25
+                if n < 3:
+                    # Its outer edge stays in the picture: a wide one is drawn smaller, then hangs farther in.
+                    var most = atan2(Float32(self.width) / 2, far) * 1.08
+                    var fits = ((most - half / far + 0.05) * radius / 2 / own).clamp(0.6, 1)
+                    self.windows[i].to_scale = self.windows[i].scale * fits
+                    own *= fits
+                var angle = side * (half / far - 0.05 + own / radius)
+                if n < 3:
+                    var most = atan2(Float32(self.width) / 2, far) * 1.08
+                    angle = side * min(abs(angle), most - own / radius)
                 var up = base + h * 0.015
                 if n == 3 or n == 4:
                     angle = side * own / (far * 1.75) * 1.12
@@ -910,6 +919,7 @@ struct Hall(Movable):
     def pin(mut self, i: Int, side: Float32, y: Float32):
         """The window onto the wall at the SIDE (1 the right one), beside what hangs there."""
         var h = Float32(self.height)
+        self.windows[i].free()
         self.windows[i].placed = True
         self.windows[i].walled = True
         var x = (walls_of(self.width, self.height).sides - 12) * side
@@ -929,6 +939,7 @@ struct Hall(Movable):
         var under = 0
         for n in range(len(self.windows)):
             under += 1 if n != i and self.windows[n].piled else 0
+        self.windows[i].free()
         self.windows[i].placed = True
         self.windows[i].piled = True
         self.windows[i].to_scale = self.windows[i].scale * 0.72
@@ -947,7 +958,7 @@ struct Hall(Movable):
             return
         var there = 0
         for w in range(len(self.windows)):
-            if self.windows[w].walled and w != i:
+            if self.windows[w].walled and not self.windows[w].outside and w != i:
                 there += 1 if self.hung[w].home[0] > 0 else -1
         self.pin(i, Float32(-1) if there > 0 else Float32(1), 0)
         self.home()
@@ -978,7 +989,7 @@ struct Hall(Movable):
         # Beside the middle, so that the sea is seen; the next one on the other side, more behind those.
         var side: Float32 = -1 if there % 2 == 0 else 1
         var half = Float32(self.sheets[i].width) * self.windows[i].scale / 2
-        var at = vec(side * (half + h * 0.05), h * (0.03 + 0.3 * Float32(there // 2)), walls_of(self.width, self.height).front - h * 0.42 - self.far() - h * 0.1 * Float32(there // 2))
+        var at = vec(side * min(half + h * 0.05, Float32(self.width) / 2 - half - h * 0.03), h * (0.03 + 0.3 * Float32(there // 2)), walls_of(self.width, self.height).front - h * 0.42 - self.far() - h * 0.1 * Float32(there // 2))
         self.hang(i, at, Turn.none())
         self.home()
         self.before = self.windows[i].id
