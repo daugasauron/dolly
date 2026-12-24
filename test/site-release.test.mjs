@@ -137,8 +137,9 @@ test("the release server serves the current release as deployed: its files under
   // The root speaks for the release's version, as a deployment's root does for its newest.
   assert.equal(await (await get("/robots.txt")).text(), "# Dolly\n#\n# - default /v1.2.3/default/: a shell\n\nUser-agent: *\nDisallow: /v1.2.3/dist/\n");
   assert.deepEqual(await answer("/llms.txt"), [302, "/v1.2.3/llms.txt"]);
+  assert.deepEqual(await answer("/default/"), [302, "/v1.2.3/default/"]);
   // Nothing is served outside the version or the release.
-  for (const path of ["/default/", "/page/browser.mjs", "/Dollyfile-system", "/v1.2.4/default/", "/v1.2.3/AGENTS.md", "/v1.2.3/programs/compiler.cpp",
+  for (const path of ["/desktop/", "/page/browser.mjs", "/Dollyfile-system", "/v1.2.4/default/", "/v1.2.3/AGENTS.md", "/v1.2.3/programs/compiler.cpp",
     "/v1.2.3/docs/..%2fAGENTS.md", "/v1.2.3/docs/..%2fprograms%2fcompiler.cpp", "/v1.2.3/dist/..%2fAGENTS.md", "/v1.2.3/..%2f..%2fAGENTS.md"]) {
     assert.equal((await get(path)).status, 404, path);
   }
