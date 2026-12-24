@@ -28,3 +28,5 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 **How to know it's done.** On the emulated phone the first stroke in `/moby/` has no jump. In `/winnable/` the arrow and Jump are both lit under two fingers.
 
 **The second finger** has a task of its own, `20261224-142706-one-finger-in-a-window`; winnable is one more case of it. This task is the bent first line.
+
+**The way round in a demo, until then.** While a stroke is held, a program keeps its picture where it was and fits it to the new size only when the finger lifts; an arrow runs until the next press, so one finger is enough; or it runs without cher and reads `touch@0` itself, which gives every finger.
