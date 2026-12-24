@@ -1025,15 +1025,27 @@ def draw[width: Int](x: Int, y: Int, screen: Words, scene: ReadWords, pixels: Re
         screen.unsafe_offset(y * Int(w) + x + lane)[] = _word(c)
 
 
-def plainly[width: Int](x: Int, y: Int, screen: Words, scene: ReadWords, pixels: ReadWords):
-    """The windows alone, flat, over the dark: what is seen until the card's compiler has the room (`draw`)."""
+def plainly[width: Int](x: Int, y: Int, screen: Words, scene: ReadWords, pixels: ReadWords, back: ReadWords):
+    """The windows without their light, before what the processor has drawn of the room (`Stage.sketch`): what is seen
+    until the card's compiler has the room (`draw`)."""
     var w = number(scene, WIDTH)
+    var step = whole(scene, COARSE)
+    var coarse_w = Int(w) // max(step, 1) + 2
+    var coarse_size = coarse_w * (Int(number(scene, HEIGHT)) // max(step, 1) + 2)
     comptime for lane in range(width):
         var eye = vector(scene, EYE)
         var ray = _ray(scene, Float32(x + lane) + 0.5, Float32(y) + 0.5)
+        var start = eye
+        var room = whole(scene, HERE)
+        var came: Float32 = 0
+        if whole(scene, HOUSED) != 0:
+            var to = arrive(scene, eye, ray)
+            room = to.room if to.kind == TO_ROOM else -1
+            came = to.far if to.kind == TO_ROOM else Float32(0)
+            eye = to.at if to.kind == TO_ROOM else eye
         var sum = vec(0, 0, 0)
         var left: Float32 = 1
-        var after: Float32 = 1
+        var after: Float32 = 1 - came
         for _ in range(4):
             var sheet = -1
             var far = NOWHERE
@@ -1043,12 +1055,14 @@ def plainly[width: Int](x: Int, y: Int, screen: Words, scene: ReadWords, pixels:
                 var one = HEAD + i * SHEET
                 var axis = vector(scene, one + CENTRE + 12)
                 var turned = dot(ray, axis)
-                if whole(scene, one + ROOM) != whole(scene, HERE) or whole(scene, one + MATERIAL) == SHARDED or number(scene, one + SEEN) < 0.01 or abs(turned) < 0.01:
+                var carried = whole(scene, one + ROOM) == OUTSIDE  # Before the house, told from the eye there.
+                if (whole(scene, one + ROOM) != room and not carried) or whole(scene, one + MATERIAL) == SHARDED or number(scene, one + SEEN) < 0.01 or abs(turned) < 0.01:
                     continue
-                var way = dot(vector(scene, one + CENTRE) - eye, axis) / turned
+                var from_ = start - ray * -came if carried else eye
+                var way = dot(vector(scene, one + CENTRE) - from_, axis) / turned
                 if way <= after or way >= far:
                     continue
-                var on = eye + ray * way - vector(scene, one + CENTRE)
+                var on = from_ + ray * way - vector(scene, one + CENTRE)
                 var across = dot(on, vector(scene, one + CENTRE + 4))
                 var up = dot(on, vector(scene, one + CENTRE + 8))
                 var half_h = number(scene, one + HALF_H)
@@ -1064,7 +1078,7 @@ def plainly[width: Int](x: Int, y: Int, screen: Words, scene: ReadWords, pixels:
             var half_w = number(scene, sheet + HALF_W)
             var half_h = number(scene, sheet + HALF_H)
             var strip = number(scene, sheet + STRIP)
-            var foot = far / number(scene, FOCAL)
+            var foot = (came + far) / number(scene, FOCAL)
             var u = (mx + half_w) / (2 * half_w)
             var spread = foot / number(scene, sheet + SCALE)
             var over = number(scene, sheet + SEEN)
@@ -1091,7 +1105,12 @@ def plainly[width: Int](x: Int, y: Int, screen: Words, scene: ReadWords, pixels:
             left *= 1 - over
             if left < 0.02:
                 break
-        screen.unsafe_offset(y * Int(w) + x + lane)[] = _word(sum + DESK * left)
+        var ground_ = DESK
+        if step > 0 and left > 0.01:
+            var bx = (Float32(x + lane) + 0.5) / Float32(step)
+            var by = (Float32(y) + 0.5) / Float32(step)
+            ground_ = _coarse(back, 0, coarse_w, bx, by) + _coarse(back, coarse_size, coarse_w, bx, by)
+        screen.unsafe_offset(y * Int(w) + x + lane)[] = _word(sum + ground_ * left)
 
 
 def noted[width: Int](x: Int, y: Int, screen: Words, note: ReadWords, across: Int32, left: Int32, top: Int32, wide: Int32):

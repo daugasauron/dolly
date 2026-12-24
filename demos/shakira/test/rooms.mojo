@@ -134,5 +134,50 @@ def main() raises:
     hall.go(1)
     shoot(hall, stage, out)
     expect(hall.layout == FLAT and hall.focused() == 6, "the second room's own desktop")
+    # The house's past: ten minutes of it, a window opened in the middle of them, and pictures that differ.
+    for k in range(200):
+        hall.past.keep(stage, 4, hall.sheets[4 + k // 50], k * 3000)
+        if k >= 100:
+            hall.past.keep(stage, 2, hall.sheets[1], k * 3000)
+    var own = List[Int]()
+    for n in range(len(hall.past.moments)):
+        if hall.past.moments[n].id == 4:
+            own.append(hall.past.moments[n].at)
+    expect(own[0] == 0 and own[len(own) - 1] == 597000 and len(own) <= 12, "the first moment and the last are kept")
+    expect(own[len(own) - 1] - own[len(own) - 2] < 10000 and own[1] - own[0] > 30000, "the late ones close together, the early ones far apart")
+    hall.leave()
+    for _ in range(200):
+        _ = hall.step(1.0 / 60)
+    hall.now = 600000
+    hall.remember()
+    expect(hall.past.whole and hall.past.reach() == 600000, "all of it can be reached")
+    hall.down(stage, 0, Float32(stage.width) * 0.9, Float32(stage.height) * 0.5, Record.of(POINTER, PRESS), False)
+    hall.drag(stage, 0, Float32(stage.width) * 0.3, Float32(stage.height) * 0.5, Record.of(POINTER, 2))
+    hall.up(stage, 0, Float32(stage.width) * 0.3, Float32(stage.height) * 0.5, Record.of(POINTER, RELEASE))
+    expect(hall.out and hall.past.whole and hall.past.ago > 400000, "a drag to the left goes back, and stays there")
+    var then = hall.shown()
+    expect(then[1].seen == 0 and then[3].seen > 0 and then[3].place != hall.sheets[3].place, "one not open yet is away, another has its old picture")
+    shoot(hall, stage, out)
+    hall.down(stage, 0, 50, 50, Record.of(POINTER, PRESS), False)
+    hall.up(stage, 0, 50, 50, Record.of(POINTER, RELEASE))
+    expect(hall.out and not hall.past.whole and hall.shown()[1].seen > 0, "a press is now again")
+    # What is seen until the room's kernel is compiled: the processor's sketch, coarse at once and then finer.
+    stage.built = False
+    for look in range(2):
+        var steps = List[Int]()
+        var start = perf_counter_ns()
+        while stage.sketch_step > 0 or len(steps) == 0:
+            if stage.sketch():
+                steps.append(stage.sketched)
+                print("sketch of", stage.sketched, "after", Float64(perf_counter_ns() - start) / 1e6, "ms")
+                if stage.sketched == 16 or stage.sketched == 2:
+                    shoot(hall, stage, out, 1)
+        expect(steps[0] == 16 and steps[len(steps) - 1] == 2, "it became finer step by step")
+        hall.enter(0)
+        for _ in range(200):
+            _ = hall.step(1.0 / 60)
+        stage.here = hall.room
+        stage.housed = hall.housed
+        stage.set(hall.shown(), hall.eye, 1, 0.1)
     out.close()
     print("rooms passed")

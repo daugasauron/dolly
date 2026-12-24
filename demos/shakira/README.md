@@ -10,6 +10,9 @@ From outside (`arrive` in `sheet.mojo`) it is cut open: a ray comes into a room,
 water, which mirrors it; from there all rooms are one room, told apart by the number of the ray's. A window in a room nobody
 looks into is asked for a picture once a second.
 
+The card's compiler needs some seconds for the kernel. Meanwhile the processor draws the room with the same functions (`Stage.sketch`),
+coarse and then finer, and a small kernel hangs the windows in it, so the house stands and answers from the first picture.
+
 - `room.mojo`: the kernels. A pixel is a ray; no triangles, no textures, one storage buffer of pictures with their halves.
 - `sheet.mojo`: the scene's words, and `hit`, where a ray meets a sheet. The kernel draws with it and the program finds
   the finger with it, so the two cannot disagree.

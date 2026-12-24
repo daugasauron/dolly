@@ -4,6 +4,8 @@ The program keeps the same words, so that a finger is looked for in the room tha
 from std.math import tan
 from std.memory import bitcast
 
+from std.time import perf_counter_ns
+
 from room import behind, draw, halve, noted, plainly
 from sheet import (
     APERTURE, CENTRE, COUNT, DEPTH, COARSE, HERE, COLUMNS, FLOORS, HOUSED, POINTED, ROOM, OUTSIDE, TO_ROOM, CUT, EYE, FLOOR, FOCAL, FOCUS, GLOW, REACH, ACROSS, RISE, SHARDED, GRID_X, GRID_Y, HALF_H, HALF_W, HEAD, HEIGHT, HEIGHTS, HIGH,
@@ -11,7 +13,7 @@ from sheet import (
     WIDE, WIDTH, LENS, SIDES, FRONT, REAR, ROOF, DAY, arrive, hit, moved, walls_of,
 )
 from space import Turn, Vec, unit, vec
-from tina.device import Buffer, Device, ReadWords, read_words, words
+from tina.device import Buffer, Device, ReadWords, Words, read_words, words
 
 comptime SLACK = 1 << 20  # Words of pixels to begin with.
 
@@ -95,7 +97,12 @@ struct Stage(Movable):
     var housed: Bool  # The eye is before the house.
     var pointed: Int  # The room marked there.
     var day: Float32  # 0 the night, 1 the evening.
-    var built: Bool  # The room's kernel is compiled; until then the windows alone are drawn.
+    var built: Bool  # The room's kernel is compiled; until then the windows are drawn before the sketch.
+    var sketched: Int  # The step of the sketch the device has, 0 none.
+    var sketch_of: List[UInt32]  # The scene's head that the sketch is of,
+    var sketch_step: Int  # its step under way, 0 where there is no finer one to do,
+    var sketch_row: Int  # the next row of it,
+    var sketch_words: List[UInt32]  # and what is done of it.
     var note: Buffer  # What is written at the screen's lower edge, NOTE_W by NOTE_H.
     var note_w: Int
     var note_h: Int
@@ -123,12 +130,19 @@ struct Stage(Movable):
         self.pointed = 0
         self.day = 0
         self.built = True
+        self.sketched = 0
+        self.sketch_of = List[UInt32]()
+        self.sketch_step = 0
+        self.sketch_row = 0
+        self.sketch_words = List[UInt32]()
 
     def resize(mut self, width: Int, height: Int) raises:
         self.width = width
         self.height = height
         self.screen = self.device.buffer(width * height)
         self.back = self.device.buffer(1)
+        self.sketched = 0
+        self.sketch_of.clear()
         self.spare(self.thrift)
 
     def spare(mut self, thrift: Int) raises:
@@ -139,7 +153,50 @@ struct Stage(Movable):
             self.back = self.device.buffer((self.width // 2 + 2) * (self.height // 2 + 2) * 2)
 
     def coarse(self) -> Int:
-        return 1 << self.thrift
+        return 1 << self.thrift if self.built else self.sketched
+
+    def sketch(mut self) raises -> Bool:
+        """The room without its windows drawn by the processor, with the same words as the card's, while the card's compiler
+        is at it: at once for every sixteenth pixel a side, then, some milliseconds a call, finer. Whether the device has a
+        better one now."""
+        var head = List[UInt32](length=HEAD, fill=0)
+        for n in range(HEAD):
+            head[n] = self.written[n]
+        head[COUNT] = 0
+        head[TIME] = 0
+        head[COARSE] = 0
+        var same = len(self.sketch_of) == HEAD
+        for n in range(HEAD if same else 0):
+            same = same and head[n] == self.sketch_of[n]
+        if not same:
+            self.sketch_of = head.copy()
+            self.sketch_step = 16
+            self.sketch_row = 0
+        if self.sketch_step == 0:
+            return False
+        var step = self.sketch_step
+        var w = self.width // step + 2
+        var h = self.height // step + 2
+        if self.sketch_row == 0:
+            self.sketch_words.resize(w * h * 2, 0)
+        head[COARSE] = UInt32(step)
+        var scene = ReadWords(unsafe_from_address=Int(head.unsafe_ptr()))
+        var into = Words(unsafe_from_address=Int(self.sketch_words.unsafe_ptr()))
+        var until = perf_counter_ns() + 10_000_000
+        while self.sketch_row < h and (step == 16 or perf_counter_ns() < until):
+            for x in range(w):
+                behind[1](x, self.sketch_row, into, scene, scene)
+            self.sketch_row += 1
+        _ = head^
+        if self.sketch_row < h:
+            return False
+        if len(self.back) == 1:
+            self.back = self.device.buffer((self.width // 2 + 2) * (self.height // 2 + 2) * 2)
+        self.device.write(self.back, 0, self.sketch_words.unsafe_ptr(), w * h * 2)
+        self.sketched = step
+        self.sketch_step = step // 2 if step > 2 else 0
+        self.sketch_row = 0
+        return True
 
     def focal(self) -> Float32:
         """The eye's distance to what is shown pixel for pixel."""
@@ -292,7 +349,9 @@ struct Stage(Movable):
                 self.width, self.height, words(self.screen), read_words(self.scene), read_words(self.pixels), read_words(self.back)
             )
         else:
-            self.device.submit[plainly](self.width, self.height, words(self.screen), read_words(self.scene), read_words(self.pixels))
+            self.device.submit[plainly](
+                self.width, self.height, words(self.screen), read_words(self.scene), read_words(self.pixels), read_words(self.back)
+            )
         if self.note_h > 0 and self.note_w <= self.width and self.note_h * 2 <= self.height:
             var under = self.height // 90
             self.device.submit[noted](

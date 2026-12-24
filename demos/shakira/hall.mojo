@@ -25,6 +25,7 @@ comptime CARRY = 1  # carries it by its strip,
 comptime TURNS = 2  # turns it about its middle,
 comptime ROOM = 3  # or turns the room.
 comptime VISIT = 4  # Before the house: a press goes into the room there,
+comptime SCRUB = 6  # through the house's past, to the left the earlier.
 comptime LIFT = 5  # a drag takes the window out of its room, to be let go before another.
 comptime ROOMS = 4
 comptime NONE = -1
@@ -233,7 +234,7 @@ struct Hall(Movable):
         """The rarer ones last: the page's note of the GPU lies over them at first."""
         return [
             ("into" if self.out else "house", "v"), ("next", "n"), ("front", "h"), ("fetch" if self.hanging() != 0 else "wall", "W" if self.hanging() != 0 else "w"), ("terrace", "x"),
-            ("evening" if self.to_day < 0.5 else "night", "o"), ("desktop" if self.layout != FLAT else "room", " "), ("fire", "b"), ("picture", "i"), ("past", "p"), ("cards", "s"), ("glass", "g"),
+            ("evening" if self.to_day < 0.5 else "night", "o"), ("desktop" if self.layout != FLAT else "room", " "), ("fire", "b"), ("picture", "i"), ("now" if self.past.whole else "past", "p"), ("cards", "s"), ("glass", "g"),
         ]
 
     def rows(self) -> Int:
@@ -320,15 +321,23 @@ struct Hall(Movable):
         self.home()
         self.behind = False
         self.past.open = 0
+        self.past.whole = False
         self.pointed = self.room
         self.out = True
         self.arrange()
+
+    def begin(mut self):
+        """The house is what is seen first."""
+        self.leave()
+        self.gone_out = 1
+        self.eye.depth = 1
 
     def enter(mut self, room: Int):
         """From there into a room."""
         self.go(room)
         self.home()
         self.out = False
+        self.past.whole = False
         self.arrange()
 
     def beside(mut self, by: Int, along: Bool):
@@ -956,6 +965,20 @@ struct Hall(Movable):
     def shown(self) -> List[Sheet]:
         """All that hangs: the windows, then the moments of the one whose past is open."""
         var all = self.sheets.copy()
+        if self.past.whole and self.past.ago > 0:
+            for i in range(len(all)):
+                var n = self.past.then(self.windows[i].id)
+                if n < 0:
+                    all[i].seen = 0  # Not open yet, then.
+                    continue
+                var was = self.past.moments[n].sheet.copy()
+                was.at = all[i].at
+                was.turn = all[i].turn
+                was.room = all[i].room
+                was.scale = all[i].scale * Float32(all[i].width) / Float32(was.width)
+                was.material = all[i].material
+                was.seen = all[i].seen
+                all[i] = was^
         for n in range(len(self.past.moments)):
             if self.past.moments[n].sheet.seen > 0:
                 all.append(self.past.moments[n].sheet.copy())
@@ -974,6 +997,10 @@ struct Hall(Movable):
 
     def remember(mut self):
         """The past of the window that has the keys, or away again."""
+        if self.out:
+            self.past.look(self.now)
+            self.moving = True
+            return
         var i = self.find(self.focused())
         if i >= 0:
             self.past.show(self.focused(), self.sheets[i])
@@ -1018,7 +1045,9 @@ struct Hall(Movable):
         self.pointer_x = x
         self.pointer_y = y
         if self.gone_out > 0 or self.trip > 0:
-            if self.out:
+            if self.out and self.past.whole:
+                self.hands.append(Hand(contact, SCRUB, 0, x, y, x, y, Float32(self.past.ago), x, y, self.now))
+            elif self.out:
                 var under = stage.under(self.eye, x, y, self.sheets)
                 self.pointed = stage.room_at(self.eye, x, y)
                 self.hands.append(Hand(contact, VISIT, self.windows[under[0]].id if under[0] >= 0 else UInt64(0), x, y, x, y, under[1].far, x, y, self.now))
@@ -1285,7 +1314,12 @@ struct Hall(Movable):
                     self.hung[i].held = True
                     self.hung[i].home_turn = Turn.none()
                     does = LIFT
-        if does == CONTENT and i >= 0:
+        if does == SCRUB:
+            # The screen's width is the whole past.
+            var across = (x - self.hands[n].began_x) / Float32(self.width)
+            self.past.back_to(Int(self.hands[n].far - across * Float32(self.past.reach()) * 1.3))
+            self.moving = True
+        elif does == CONTENT and i >= 0:
             self.forward(stage, i, record^, x, y)
         elif does == LIFT and i >= 0:
             var ray = stage.ray(self.eye, x, y)
@@ -1357,7 +1391,11 @@ struct Hall(Movable):
         var i = self.find(self.hands[n].id)
         if self.hands[n].does == CONTENT and i >= 0:
             self.forward(stage, i, record^, x, y)
-        if self.hands[n].does == VISIT:
+        if self.hands[n].does == SCRUB:
+            var off = abs(x - self.hands[n].began_x) + abs(y - self.hands[n].began_y)
+            if off < Float32(self.css(7)):
+                self.past.whole = False  # Pressed: now again.
+        elif self.hands[n].does == VISIT:
             var room = stage.room_at(self.eye, x, y)
             if i >= 0 or room >= 0:
                 self.enter(self.windows[i].room if i >= 0 else room)
@@ -1375,7 +1413,10 @@ struct Hall(Movable):
     def scroll(mut self, stage: Stage, var record: Record, room: Bool):
         """The wheel is the window's under the pointer; over the strips and the room it moves the eye."""
         if self.out or self.gone_out > 0:
-            if self.out and self.gone_out == 1 and record.y < 0:
+            if self.past.whole:
+                self.past.back_to(self.past.ago + (self.past.reach() // 24 + 500) * (-1 if record.y < 0 else 1))
+                self.moving = True
+            elif self.out and self.gone_out == 1 and record.y < 0:
                 var room = stage.room_at(self.eye, self.pointer_x, self.pointer_y)
                 self.enter(room if room >= 0 else self.room)
             return

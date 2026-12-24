@@ -256,8 +256,8 @@ def compile_room() raises:
 def bar(mut stage: Stage, hall: Hall) raises:
     """The buttons for fingers, and over them what fingers do."""
     var line = String("the programs start") if len(hall.windows) == 0 else String("drag the empty desktop: into the room")
-    if not stage.built:
-        line = "the room is being built"
+    if hall.out and hall.past.whole:
+        line = ago(hall) + "      drag left or right      a press: now"
     elif hall.out:
         line = "press a room to go in      drag a window to another room"
     elif hall.layout != FLAT:
@@ -286,6 +286,13 @@ def bar(mut stage: Stage, hall: Hall) raises:
     stage.write(pixels^, width, high)
 
 
+def ago(hall: Hall) -> String:
+    var s = hall.past.ago // 1000
+    if s == 0:
+        return String("now")
+    return String(s // 60, " min ", s % 60, " s ago") if s >= 60 else String(s, " s ago")
+
+
 def note(mut stage: Stage, hall: Hall, asked: Bool) raises:
     """The keys, written under the room: a few of them, or all once the leader is pressed."""
     var lines: List[String]
@@ -301,12 +308,14 @@ def note(mut stage: Stage, hall: Hall, asked: Bool) raises:
         ]
     elif len(hall.windows) == 0:
         lines = ["The programs start: a shell, a block world, a page in a browser"]
+    elif hall.out and hall.past.whole:
+        lines = [ago(hall) + "        drag left or right, or the wheel   through the past of the house        a press   now again"]
     elif hall.out:
-        lines = ["press a room to go in        drag a window into another room        ` v   in or out        `   all keys"]
+        lines = ["press a room to go in        drag a window into another room        ` p   its past        ` v   in or out        `   all keys"]
     elif hall.layout == FLAT:
-        lines = ["`  Space   into the room            `   all keys" + ("" if stage.built else "            its floor, walls and light are being built")]
+        lines = ["`  Space   into the room            `   all keys"]
     else:
-        lines = ["its floor, walls and light are being built        `  Space   flat again"] if not stage.built else ["`  v  or the wheel   out to the house        `  h   straight before you        drag beside a window   look round        drag a title   carry it        `   all keys"]
+        lines = ["`  v  or the wheel   out to the house        `  h   straight before you        drag beside a window   look round        drag a title   carry it        `   all keys"]
     var size = max(Float32(stage.height) * 0.0125, Float32(13) * Float32(hall.scale) / 1000)
     var wide = 0
     for line in lines:
@@ -423,11 +432,11 @@ def main() raises:
     with open(HOME + "/pid", "w") as f:
         f.write(String(external_call["getpid", Int32]()), "\n")
     stage.built = False
+    hall.begin()
     for name in ["/built", "/built-coarse", "/drawn", "/fingers"]:
         if exists(HOME + name):
             remove(HOME + name)
     var compiling = False
-    var touched = False
     var asked_for = began  # When the room was last looked for.
     if len(argv()) > 1:
         var command = String(" ").join(argv()[1:]) + "\0"
@@ -444,7 +453,7 @@ def main() raises:
         hall.tilt.want(hall.layout != FLAT)
         if hall.tilt.file:
             ready.append(PollFd(hall.tilt.file.value().fd, POLL_IN, 0))
-        var busy = hall.moving or hall.changed
+        var busy = hall.moving or hall.changed or (not stage.built and stage.sketch_step > 0)
         _ = poll(Span(ready), 1 if pace.flying else (0 if busy else max(pace.timeout(), -1) if pace.timeout() > 0 else (8 if folders.folders or waiting else 100)))
         if ready[2].revents & POLL_IN:
             break
@@ -470,7 +479,6 @@ def main() raises:
             touches.clear()
             _ = fingers.value().read(touches)
             hall.fingers = hall.fingers or len(touches) > 0
-            touched = touched or len(touches) > 0
             for touch in touches:
                 if touch.phase == BUTTON:
                     leader.act("t", hall)
@@ -508,7 +516,6 @@ def main() raises:
                 if hall.capture != 0 and (record.type == MOTION or record.type == CAPTURE or record.type == POINTER):
                     hall.send(hall.capture, record.copy())
                     continue
-                touched = touched or record.type == KEY or (record.type == POINTER and record.action == PRESS)
                 if leader.take(record, hall):
                     continue
                 if record.type == KEY or record.type == TEXT_RECORD:
@@ -567,8 +574,6 @@ def main() raises:
             if exists(HOME + "/built") or asked_for - began > 120_000_000_000:
                 stage.built = True
                 hall.changed = True
-                if not touched:
-                    hall.leave()  # The house shows itself first, to one who has not begun yet.
                 print("shakira: the room is built after", (asked_for - began) // 1_000_000, "ms")
         # The pointer held for the front window while it asks.
         var front = hall.find(hall.focused())
@@ -579,8 +584,10 @@ def main() raises:
                 hall.capture = wants
             except e:
                 print("shakira: the pointer not held:", e)
+        if not stage.built and stage.sketch_step > 0 and stage.sketch():
+            hall.changed = True
         manager.deliver(hall.outbox)
-        var noting = (4 if leader.begun else 0) + (2 if hall.layout == FLAT else 0) + (1 if len(hall.windows) == 0 else 0) + (8 if stage.built else 0) + (16 if hall.fingers else 0) + (32 if hall.to_day > 0.5 else 0) + (64 if hall.hanging() != 0 else 0) + stage.height * 128 + stage.width * 8388608
+        var noting = (4 if leader.begun else 0) + (2 if hall.layout == FLAT else 0) + (1 if len(hall.windows) == 0 else 0) + (8 if stage.built else 0) + (16 if hall.fingers else 0) + (32 if hall.to_day > 0.5 else 0) + (64 if hall.hanging() != 0 else 0) + stage.height * 128 + stage.width * 8388608 + (((hall.past.ago // 1000 + 1) if hall.past.whole else 0) * 2 + (1 if hall.out else 0)) * (1 << 40)
         if noting != noted:
             noted = noting
             note(stage, hall, leader.begun)
@@ -616,6 +623,8 @@ def main() raises:
             hall.ended.clear()
             hall.changed = False
             var seconds = Float32(Float64(now - began) / 1e9)
+            if hall.past.whole:  # The sea and the sky go back, too.
+                seconds = max(seconds - Float32(hall.now - hall.past.since + hall.past.ago) / 1000, 0)
             stage.floor = hall.floor()
             stage.here = hall.room
             stage.columns = hall.columns
@@ -624,6 +633,8 @@ def main() raises:
             stage.pointed = hall.pointed if hall.out else hall.room
             stage.day = hall.day * hall.day * (3 - 2 * hall.day)
             stage.set(hall.shown(), hall.eye, seconds, hall.yaw * 0.6 + 0.1)
+            if not stage.built and stage.sketch():
+                stage.set(hall.shown(), hall.eye, seconds, hall.yaw * 0.6 + 0.1)  # With the sketch's step.
             stage.draw()
             folders.show(hall)
             took.append(Int(perf_counter_ns()) - now)

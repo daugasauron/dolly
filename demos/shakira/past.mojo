@@ -1,13 +1,14 @@
-"""A window's past: copies of its picture on the device, one whenever it changed and a while has gone by,
-the oldest given up for the newest. Asked for, they stand behind the window like cards, the oldest
-farthest, and one may be pulled forward."""
+"""The windows' past: copies of their pictures on the device, one whenever a window changed and a while has gone by.
+The late ones lie close together, the early ones far apart, and a window's first stays. Asked for, a window's stand
+behind it like cards, the oldest farthest, and one may be pulled forward; before the house all windows go back together."""
 
 from std.math import exp
 
 from space import Turn, vec
 from stage import Sheet, Stage
 
-comptime MOMENTS = 6
+comptime MOMENTS = 12
+comptime CARDS = 6  # So many stand behind the window at once.
 comptime EVERY = 3000  # ms
 comptime MOST = 40_000_000  # Pixels that all windows' moments may take together.
 
@@ -28,37 +29,87 @@ struct Past(Movable):
     var open: UInt64  # The window whose past stands behind it, 0 none.
     var pulled: Int  # Which moment is before it, 1 the last; 0 the window itself.
     var words: Int  # What the moments take on the device.
+    var whole: Bool  # The house's past is seen,
+    var ago: Int  # as it was so many ms before
+    var since: Int  # this time.
 
     def __init__(out self):
         self.moments = List[Moment]()
         self.open = 0
         self.pulled = 0
         self.words = 0
+        self.whole = False
+        self.ago = 0
+        self.since = 0
 
     def keep(mut self, mut stage: Stage, id: UInt64, sheet: Sheet, now: Int) raises:
         """The window's picture as it is, if its last was long enough ago."""
-        if self.open == id:
+        if self.whole or self.open == id:
             return
         var count = 0
-        var oldest = -1
         for n in range(len(self.moments)):
             if self.moments[n].id != id:
                 continue
             count += 1
-            if oldest < 0:
-                oldest = n
             if now - self.moments[n].at < EVERY:
                 return
         if count >= MOMENTS:
-            self.drop(stage, oldest)
+            self.drop(stage, self.spare(id, now))
         var kept = Sheet(sheet.width, sheet.height, sheet.strip)
         stage.room_for(kept)
         stage.device.move(stage.pixels, sheet.place, kept.place, sheet.taken)
         kept.seen = 0
         self.words += kept.taken
         while self.words > MOST and len(self.moments) > 0:
-            self.drop(stage, 0)
+            self.drop(stage, self.spare(0, now))
         self.moments.append(Moment(id, now, kept^))
+
+    def spare(self, id: UInt64, now: Int) -> Int:
+        """The moment of the window (0: of any) that is missed least: its neighbours are close for how long ago it is."""
+        var least: Float32 = 1e30
+        var found = 0
+        for n in range(len(self.moments)):
+            var own = self.moments[n].id
+            if id != 0 and own != id:
+                continue
+            var before = -1
+            for m in range(n):
+                if self.moments[m].id == own:
+                    before = self.moments[m].at
+            if before < 0:
+                continue
+            var after = now
+            for m in reversed(range(n + 1, len(self.moments))):
+                if self.moments[m].id == own:
+                    after = self.moments[m].at
+            var missed = Float32(after - before) / Float32(max(now - self.moments[n].at, 1))
+            if missed < least:
+                least = missed
+                found = n
+        return found
+
+    def look(mut self, now: Int):
+        """The whole house as it was a moment ago, or as it is again."""
+        self.whole = not self.whole and len(self.moments) > 0
+        self.since = now
+        self.ago = 0
+        if self.whole:
+            self.back_to(EVERY * 2)
+
+    def reach(self) -> Int:
+        """How long ago the first moment is."""
+        return self.since - self.moments[0].at if len(self.moments) > 0 else 0
+
+    def back_to(mut self, ago: Int):
+        self.ago = ago.clamp(0, self.reach())
+
+    def then(self, id: UInt64) -> Int:
+        """The moment that shows the window at the time looked at; -1 where it was not open yet."""
+        var found = -1
+        for n in range(len(self.moments)):
+            if self.moments[n].id == id and self.moments[n].at <= self.since - self.ago:
+                found = n
+        return found
 
     def drop(mut self, mut stage: Stage, n: Int):
         self.words -= self.moments[n].sheet.taken
@@ -112,7 +163,7 @@ struct Past(Movable):
                 to = vec(0, -before * h * 0.55, 6 + before * h * 0.42)
             var seen: Float32 = 0
             if here:
-                seen = 1 if k >= self.pulled else 0
+                seen = 1 if k >= self.pulled and k <= self.pulled + CARDS else 0
             var place = sheet.world(to[0], to[1], to[2])
             var part = 1 - exp(-dt * 13)
             var way = place - s.at
