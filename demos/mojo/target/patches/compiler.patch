@@ -65,10 +65,10 @@ index 9eaa6a2..03ca3bc 100644
    }
 diff --git a/Mojo/lib/Compiler/ObjectCompiler/Target/Dolly/DollyBackend.cpp b/Mojo/lib/Compiler/ObjectCompiler/Target/Dolly/DollyBackend.cpp
 new file mode 100644
-index 0000000..84096fa
+index 0000000..ca8063e
 --- /dev/null
 +++ b/Mojo/lib/Compiler/ObjectCompiler/Target/Dolly/DollyBackend.cpp
-@@ -0,0 +1,2139 @@
+@@ -0,0 +1,2141 @@
 +//===----------------------------------------------------------------------===//
 +// Added for Dolly, a POSIX-like userspace for wasm64 in the browser.
 +//
@@ -1759,7 +1759,9 @@ index 0000000..84096fa
 +
 +  /// `node` and all that only it leads to.
 +  void write(unsigned node) {
-+    // Chrome nests 127 deep at most and counts an if in braces twice.
++    // WGSL lets an implementation stop at 127 statements within each other, and
++    // Chrome does: an if and its braces are two, so 63 ifs pass and 64 do not.
++    // What a node adds of its own, a hub's halves or a phi's braces, is the rest.
 +    if (Depth > 50 && Graph->Nodes[node].block) {
 +      TooDeep.push_back(node);
 +      return;
