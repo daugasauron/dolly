@@ -21,13 +21,14 @@ the keys. Browsing, a wide window shows at the right what the selected one holds
 lines, a folder's names. ~/.config/adele/config turns each off: `bar off`, `tooltip off`, `preview off`
 (lines; all on without the file). Sizes are CSS pixels times the screen's scale, which a RESIZE says (CHER_SCALE at first);
 on a phone's narrow screen the rows are a finger's height, a tap opens a folder at once, and no keys
-are said.
+are said. A folder is read again within a second of a name's coming or going.
 """
 
 from std.ffi import external_call
 from std.os import getenv, listdir
 from std.os.path import isfile
 from std.sys import argv, exit
+from std.time import perf_counter_ns
 
 from aretha import Rect
 from tina import CLOSE, FRAME, KEY, MOVE, POINTER, POLL_IN, PRESS, RELEASE, RESIZE, SCROLL, Ending, PollFd, Record, poll
@@ -42,12 +43,13 @@ comptime NARROW = 700  # A window narrower, in CSS pixels, is a phone's screen,
 comptime TOUCH = 44  # its rows at least this tall.
 comptime OPENERS = "/usr/share/adele/open"  # Packages' files of what opens which name.
 comptime SLOP = 8  # A press moved farther drags the list.
+comptime LOOK = 1000  # ms between looks at whether the folder has changed.
 # The terminal's palette, RGBA words, red in the low byte.
 comptime GROUND: UInt32 = 0xFF262626
 comptime RAISED: UInt32 = 0xFF363636
 comptime TEXT: UInt32 = 0xFFD7E3E8
 comptime ACCENT: UInt32 = 0xFF5CD4F2
-comptime QUIET: UInt32 = 0xFF77736C
+comptime QUIET: UInt32 = 0xFF8E8982
 comptime FOLDER = ""
 comptime FILE = ""
 comptime MARK = ""
@@ -294,6 +296,23 @@ struct Browser(Movable):
             self.note = String()
         except e:
             self.note = String("cannot open ", path)
+
+    def look(mut self) -> Bool:
+        """The folder as it is by now, the same entry selected; whether anything changed."""
+        if not self.directory.stale():
+            return False
+        var was = self.directory.entry(self.selected).name if self.directory.shown else String()
+        try:
+            self.directory.load()
+        except:
+            self.go(self.directory.parent())
+            return True
+        var at = 0
+        for i in range(len(self.directory.shown)):
+            if self.directory.entry(i).name == was:
+                at = i
+        self.move(at)
+        return True
 
     def move(mut self, to: Int):
         var count = len(self.directory.shown)
@@ -692,11 +711,15 @@ def main() raises:
     var records = List[Record]()
     var waiting = False  # For the manager's FRAME: the last frame is not on the screen yet.
     var dirty = True
+    var looked = perf_counter_ns()  # When the folder was last looked at.
     while browser.running:
         var fds: List[PollFd] = [PollFd(browser.window.descriptor(), POLL_IN, 0), PollFd(ending.descriptor(), POLL_IN, 0)]
-        _ = poll(Span(fds), 0 if dirty and not waiting else -1)
+        _ = poll(Span(fds), 0 if dirty and not waiting else LOOK)
         if fds[1].revents != 0:
             break
+        if perf_counter_ns() - looked > LOOK * 1_000_000:
+            looked = perf_counter_ns()
+            dirty = browser.look() or dirty
         if fds[0].revents & POLL_IN:
             records.clear()
             _ = browser.window.read(records)
