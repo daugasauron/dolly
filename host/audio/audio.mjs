@@ -14,8 +14,9 @@ export function browser({ send }) {
   const playable = typeof AudioContext === "function" && typeof AudioWorkletNode === "function";
   const streams = new Map();
   let context, loaded, resumePending = false;
-  // The page starts with the worklet loaded into a context that plays nothing: loading it into one whose
-  // output is starting takes Firefox as long as the output, up to two seconds of the program's OPEN.
+  // The worklet loads into a context that is suspended: into one whose output is starting, it takes Firefox
+  // as long as the output, up to two seconds of the program's OPEN. Not before the first OPEN: a new
+  // context holds the page's thread, in Chrome for 40 to 60 ms.
   function load() {
     if (!context) {
       context = new AudioContext({ sampleRate: A.DOLLY_AUDIO_RATE, latencyHint: "interactive" });
@@ -58,7 +59,6 @@ export function browser({ send }) {
   const touched = event => { if (event.isTrusted) resume(); };
   window.addEventListener("keydown", touched, { capture: true });
   window.addEventListener("pointerdown", touched, { capture: true });
-  if (playable) (async () => load())().catch(() => {});
   return {
     configuration: { playable },
     page: { get audio() {
