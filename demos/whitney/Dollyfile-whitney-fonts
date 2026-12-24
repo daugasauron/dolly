@@ -2,9 +2,10 @@ DOLLY 8
 PACKAGE whitney-fonts
 REQUIRES HOST runtime@0
 
-# whitney's fonts: Iosevka Term Nerd Font Mono (regular, bold, italic, bold italic), the complete
-# patched faces of the Nerd Fonts release, unchanged. Iosevka is under the OFL 1.1; the icon sets
-# patched in are under their own licences, which the release's README lists.
+# whitney's fonts: Iosevka Term Nerd Font Mono (regular, bold, italic, bold italic) of the
+# Nerd Fonts release, every character and icon of it; the variants no character reaches are left out.
+# Iosevka is under the OFL 1.1; the icon sets patched in are under their own licences, which the
+# release's README lists.
 FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
 REQUIRES TOOL gzip
 REQUIRES TOOL rm

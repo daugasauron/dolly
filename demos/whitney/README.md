@@ -31,7 +31,7 @@ its textures as whitney's images, and upstream's example's windows on it ([`imgu
 
 ## Images
 
-- `whitney-fonts`: Iosevka Term Nerd Font Mono, four faces, as Nerd Fonts releases it.
+- `whitney-fonts`: Iosevka Term Nerd Font Mono, four faces, every character and icon of the Nerd Fonts release.
 - `whitney`: the package of `libwhitney.a` and `whitney.h`.
 - `imgui-whitney`: Dear ImGui's example windows drawn by whitney.
 

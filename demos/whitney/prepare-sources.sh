@@ -1,8 +1,13 @@
 # Sourced by scripts/prepare-image-sources.sh. whitney's fonts: Iosevka Term Nerd Font Mono's
-# regular, bold, italic and bold italic faces, unchanged, with the release's licence and its list of
-# icon sets and their licences.
+# regular, bold, italic and bold italic faces, with the glyphs a program can draw, as the terminal's
+# font (scripts/fetch-iosevka.sh): every character's and every icon's. The variants no character
+# reaches are 45 of the release's 59 MB, which every cher session unpacked at its start. With the
+# release's licence and its list of icon sets and their licences.
 if has_image whitney-fonts; then
   (source demos/whitney/source-pins.sh
+  source config/source-pins.sh
+  fonttools=".cache/fonts/fonttools-${DOLLY_FONTTOOLS_VERSION}-py3-none-any.whl"
+  bash scripts/fetch-verified-file.sh "${DOLLY_FONTTOOLS_URL}" "${DOLLY_FONTTOOLS_SHA256}" "${fonttools}" >/dev/null
   archive="$(bash scripts/fetch-verified-file.sh \
     "https://github.com/ryanoasis/nerd-fonts/releases/download/${DOLLY_NERD_FONTS_VERSION}/IosevkaTerm.tar.xz" \
     "${DOLLY_NERD_FONTS_IOSEVKA_TERM_SHA256}" ".cache/nerd-fonts-${DOLLY_NERD_FONTS_VERSION}-IosevkaTerm.tar.xz")"
@@ -12,7 +17,15 @@ if has_image whitney-fonts; then
   tar -xJf "${archive}" -C "${unpacked}" LICENSE.md README.md $(printf "IosevkaTermNerdFontMono-%s.ttf " "${faces[@]}")
   files=()
   for face in "${faces[@]}"; do
-    files+=("${unpacked}/IosevkaTermNerdFontMono-${face}.ttf" "/usr/share/fonts/iosevka-term-nerd/IosevkaTermNerdFontMono-${face}.ttf")
+    drawn="${unpacked}/IosevkaTermNerdFontMono-${face}-drawn-fonttools-${DOLLY_FONTTOOLS_VERSION}.ttf"
+    if [[ ! -s "${drawn}" ]]; then
+      temporary="$(mktemp "${unpacked}/.subset.XXXXXX")"
+      python3 -I -c 'import sys; sys.path.insert(0, sys.argv.pop(1)); from fontTools.subset import main; sys.exit(main())' \
+        "${fonttools}" "${unpacked}/IosevkaTermNerdFontMono-${face}.ttf" --unicodes='*' --notdef-outline --name-IDs='*' \
+        --name-languages='*' --drop-tables+=PfEd --output-file="${temporary}"
+      mv -f -- "${temporary}" "${drawn}"
+    fi
+    files+=("${drawn}" "/usr/share/fonts/iosevka-term-nerd/IosevkaTermNerdFontMono-${face}.ttf")
   done
   node scripts/build-source-tar.mjs "${static_dir}/whitney/whitney-fonts.tar.gz" "${files[@]}" \
     "${unpacked}/LICENSE.md" /usr/share/licenses/iosevka-term-nerd-font/LICENSE.md \
