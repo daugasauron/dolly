@@ -44,6 +44,14 @@
 - Chrome: a program could fail to start, "could not allocate memory", when many were started at once. It now waits
   up to 5 seconds for the memory of programs that have just ended.
 - A browser without a GPU is reported to the program that asks for one, no longer at every start.
+- Programs behave more as on Linux, which can surprise one that relied on the difference: a name in `/dev`
+  cannot be created (`EACCES`); a signal interrupts `accept`, `connect`, `send` and `receive` that wait (`EINTR`);
+  a pipe is ready for writing only with 4096 bytes of room. `/proc/processes` says `waiting` of a process that waits.
+- A child that starts its own session (`setsid`, Janis's `detached`) goes on when its parent ends. It runs until
+  the page closes, or in an image build until the build's end.
+- `nproc` and `sysconf` give the browser's number of processors. The page and the kernel must be of one build.
+- `gpu@0`: up to 56 programs use the card, and one that compiles or waits no longer holds up the others. A
+  program built for an earlier version's `gpu@0` is refused when it starts, with a message that says so.
 
 ## 0.1.11 (2026-12-23)
 

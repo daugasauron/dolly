@@ -49,3 +49,9 @@ round. Nothing in the pins suggests otherwise, since all of its inputs are in th
 ## Done when
 A round after a change to `kernel/` or `programs/compiler.cpp` has one images stage that builds the catalog,
 and its `compiler` stage finds the seeds unchanged.
+
+## State (25 December 2026, branch round/unlock)
+`scripts/round.sh kernel` builds the kernel, pins it, rebuilds the runtime on it and repeats until the pin
+holds; `images` then builds the catalog once. `compiler` does the same for the compilers, for a release only.
+Tried with round/core's kernel (a07e31ea1): the first pass took 6.3 minutes at a load of 40 and pinned a new kernel.
+Open: that the second pass holds, and a whole round after it. The compiler stage has not been run.

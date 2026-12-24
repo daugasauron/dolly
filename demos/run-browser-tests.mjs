@@ -89,4 +89,6 @@ const statuses = await runSideBySide(started.map(test => root + test), options.d
 for (const [index, test] of started.entries()) (statuses[index] === 0 ? passed : statuses[index] === 77 ? skipped : failed).push(test);
 console.log(`demo browser tests${options.display ? ` on ${options.display}` : ""}: ${passed.length} passed, ` +
   `${skipped.length} skipped, ${failed.length} failed${failed.length ? `: ${failed.join(" ")}` : ""}`);
+const unproven = started.filter((test, index) => statuses[index] === 77);
+if (unproven.length) console.log(`unproven, their need unmet: ${unproven.join(" ")}`);
 process.exitCode = failed.length ? 1 : 0;

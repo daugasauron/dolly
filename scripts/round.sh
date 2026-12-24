@@ -129,6 +129,7 @@ for stage in "${stages[@]}"; do
   if "stage_${stage}" > "${out}/${stage}.log" 2>&1; then
     echo "${start} $(git rev-parse HEAD) ${selection}" > "${out}/${stage}.passed"
     log "${stage} passed in $(((SECONDS - began) / 60)) min"
+    grep '^unproven' "${out}/${stage}.log" || true
   else
     log "${stage} FAILED in $(((SECONDS - began) / 60)) min: ${out}/${stage}.log"
     failed="${failed} ${stage}"
