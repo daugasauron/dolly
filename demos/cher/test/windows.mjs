@@ -74,14 +74,14 @@ export async function facts({ submit, text }, commands) {
 }
 
 // Two fingers in the middle of a screen of WIDTH by HEIGHT, apart sideways; the first lifts, and the other goes on.
-export async function twoFingers(page, { fingers, lift }, width, height) {
+export async function twoFingers(page, { dispatched }, width, height) {
   const apart = async spread => [await framePoint(page, width / 2 - spread, height / 2), await framePoint(page, width / 2 + spread, height / 2)];
-  await fingers("touchStart", await apart(40));
-  for (const spread of [60, 90, 120, 150]) await fingers("touchMove", await apart(spread));
+  await dispatched("touchStart", await apart(40));
+  for (const spread of [60, 90, 120, 150]) await dispatched("touchMove", await apart(spread));
   const [gone, [x, y]] = await apart(150);
-  await lift(gone, [[x, y, 1]]);
-  await fingers("touchMove", [[x, y + 20, 1]]);
-  await fingers("touchEnd", [[x, y + 20, 1]]);
+  await dispatched("touchEnd", [gone]);
+  await dispatched("touchMove", [[x, y + 20, 1]]);
+  await dispatched("touchEnd", [[x, y + 20, 1]]);
 }
 
 // What twoFingers is in window.c's LOG, run with "contacts": two contacts, each with its number to its end.

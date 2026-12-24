@@ -60,8 +60,15 @@ for (const browser of browsers) await demoTest("phone shell", { image: "system",
     }
     await twoFingers(page, device, width, height);
     await at(...middle, red, "app one still, after two fingers");
-    await swiped(bottom(16), bottom(200));
+    // A second finger still down in app one while another goes home is app one's until it lifts.
+    const [first, second, from, to] = await Promise.all([[width / 3, height / 2], [width * 2 / 3, height / 2], bottom(16), bottom(200)].map(point => framePoint(page, ...point)));
+    await device.dispatched("touchStart", [first, second]);
+    await device.dispatched("touchEnd", [first]);
+    await device.dispatched("touchStart", [[...from, 2]]);
+    for (const part of [0.25, 0.5, 0.75, 1]) await device.dispatched("touchMove", [[to[0], from[1] + (to[1] - from[1]) * part, 2]]);
+    await device.dispatched("touchEnd", [[...to, 2]]);
     await at(...middle, home, "the home screen, after a short swipe up");
+    await device.dispatched("touchEnd", [[...second, 1]]);
     await tapAt(...tile(1));
     await at(...middle, blue, "app two, from its tile");
     await swiped(bottom(16), [width / 2, height * 0.4]);
@@ -89,6 +96,8 @@ for (const browser of browsers) await demoTest("phone shell", { image: "system",
     }
     assert.equal(await ended, 0, await text());
     await twoContacts(submit, text, "/tmp/ws/one.log");
+    assert.equal(await submit("test $(grep -c 'down further' /tmp/ws/one.log) = 2 && test $(grep -c 'up further' /tmp/ws/one.log) = 2"), 0,
+      (await submit("clear; grep contact /tmp/ws/one.log"), await text()));
     // What the apps' logs hold.
     const count = (pattern, log) => `grep -c '${pattern}' /tmp/ws/${log}.log`;
     const fact = Object.fromEntries(Object.entries(await facts({ submit, text }, {

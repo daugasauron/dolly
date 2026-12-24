@@ -59,8 +59,7 @@ struct Finger(Movable):
     var pointer: Bool  # A pointer to the windows.
     var held: Bool  # Down on the bar: its press waits, a tap at its lift or the leader at LONG_NS.
     var since: Int  # When it went down (perf_counter_ns).
-    var window: UInt64  # The further fingers' window.
-    var further: List[Int]  # Their ids.
+    var further: List[Tuple[Int, UInt64]]  # Each further finger, and its window until it lifts.
 
     def __init__(out self):
         self.id = -1
@@ -70,7 +69,6 @@ struct Finger(Movable):
         self.pointer = False
         self.held = False
         self.since = 0
-        self.window = 0
         self.further = []
 
 
@@ -88,18 +86,19 @@ def further(mut desk: Desk, mut finger: Finger, touch: Touch):
     makes it a contact there until it lifts, whichever lifts first."""
     var at = -1
     for i in range(len(finger.further)):
-        if finger.further[i] == Int(touch.id):
+        if finger.further[i][0] == Int(touch.id):
             at = i
     if touch.phase == DOWN and at < 0 and finger.pointer and finger.id >= 0:
-        finger.window = desk.shared(Int(touch.x), Int(touch.y))
-        if finger.window != 0:
-            finger.further.append(Int(touch.id))
-            desk.contact(finger.window, as_pointer(touch, PRESS, primary=False))
+        var window = desk.shared(Int(touch.x), Int(touch.y))
+        if window != 0:
+            finger.further.append((Int(touch.id), window))
+            desk.contact(window, as_pointer(touch, PRESS, primary=False))
     elif at >= 0:
         var ended = touch.phase == UP or touch.phase == CANCEL
+        var window = finger.further[at][1]
         if ended:
             _ = finger.further.pop(at)
-        desk.contact(finger.window, as_pointer(touch, RELEASE if ended else MOVE, primary=False))
+        desk.contact(window, as_pointer(touch, RELEASE if ended else MOVE, primary=False))
 
 
 def touched(mut desk: Desk, mut bindings: Bindings, mut finger: Finger, touch: Touch, font: Bool) raises:
