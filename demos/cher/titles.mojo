@@ -50,27 +50,30 @@ def panel(mut desk: Desk, lines: List[Tuple[String, String]], font: Bool, size: 
         desk.show_panel(0, 0)
         return
     var line_height = size * 3 // 2
-    var keys_width = 0
-    var widest = 0
-    for line in lines:
-        keys_width = max(keys_width, text_width(line[0], size))
-        widest = max(widest, text_width(line[1], size))
     var gap = size
-    var column = 16 + keys_width + gap + widest + 16
     var area = desk.area()
     var band = desk.panel_side == "top" or desk.panel_side == "bottom"
     var rows = min(len(lines), 8) if band else len(lines)
+    # Each column's left edge, and its descriptions'; the last left edge is the panel's right one.
+    var lefts: List[Int] = [16]
+    var middles = List[Int]()
+    for first in range(0, len(lines), rows):
+        var keys_width = 0
+        var widest = 0
+        for i in range(first, min(first + rows, len(lines))):
+            keys_width = max(keys_width, text_width(lines[i][0], size))
+            widest = max(widest, text_width(lines[i][1], size))
+        middles.append(lefts[len(lefts) - 1] + keys_width + gap)
+        lefts.append(middles[len(middles) - 1] + widest + (3 * gap if band else 16))
     var height = min(rows * line_height + 16, area.height)
-    desk.show_panel(column if not band else area.width, height)
+    desk.show_panel(lefts[1] if not band else area.width, height)
     var panel_area = desk.panel_area()
     var keys = List[UInt8](length=panel_area.width * panel_area.height, fill=0)
     var texts = List[UInt8](length=panel_area.width * panel_area.height, fill=0)
-    var columns = (len(lines) + rows - 1) // rows
     for i in range(len(lines)):
-        var left = 16 + (i // rows) * (panel_area.width // columns if band else 0)
         var top = 8 + (i % rows) * line_height
-        write(keys, panel_area.width, panel_area.height, left, top, size, lines[i][0])
-        write(texts, panel_area.width, panel_area.height, left + keys_width + gap, top, size, lines[i][1])
+        write(keys, panel_area.width, panel_area.height, lefts[i // rows], top, size, lines[i][0])
+        write(texts, panel_area.width, panel_area.height, middles[i // rows], top, size, lines[i][1])
     desk.compositor.write_mask(desk.panel_keys, keys.unsafe_ptr().as_imm())
     desk.compositor.write_mask(desk.panel, texts.unsafe_ptr().as_imm())
 

@@ -101,7 +101,7 @@ def matches(key: String, typed: String) -> Bool:
 
 
 def label(key: String) -> String:
-    """A key as the panel shows it: its named keys as symbols, its alternatives joined by a slash."""
+    """A key as the panel shows it: its named keys as symbols, its alternatives joined by a slash, but arrows."""
     var shown = List[String]()
     for alternative in alternatives(key):
         if alternative == "ArrowLeft":
@@ -117,12 +117,16 @@ def label(key: String) -> String:
         elif alternative == "Enter":
             shown.append("⏎")
         elif alternative == "Space":
-            shown.append("␣")
+            shown.append("space")
         elif alternative == "Backspace":
             shown.append("⌫")
         else:
             shown.append(alternative)
-    return String("/").join(shown)
+    var text = String()
+    for one in shown:
+        var arrows = one in ["←", "→", "↑", "↓"] and (text.endswith("←") or text.endswith("→") or text.endswith("↑") or text.endswith("↓"))
+        text += (String() if arrows or not text else String("/")) + one
+    return text^
 
 
 def config_path() -> String:
@@ -280,7 +284,7 @@ struct Bindings(Movable):
                 continue
             seen.append(key)
             if binding.action == "group":
-                lines.append((label(key), "+" + binding.argument))
+                lines.append((label(key), "+" + (binding.description if binding.description else binding.argument)))
             elif len(binding.keys) == depth + 1:
                 lines.append((label(key), binding.description if binding.description else binding.action + " " + binding.argument))
             else:
@@ -379,7 +383,7 @@ struct Bindings(Movable):
             seen.append(key)
             var does: String
             if binding.action == "group":
-                does = "+" + binding.argument
+                does = "+" + (binding.description if binding.description else binding.argument)
             elif len(binding.keys) != depth + 1:
                 does = String("+more")
             else:

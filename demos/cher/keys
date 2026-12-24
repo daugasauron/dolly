@@ -7,25 +7,25 @@
 # none. The panel shows what may follow at each step, the back key going back one. A key bound to
 # nothing goes to the focused window (Alt+1 to Alt+4 reach tmux).
 # Actions: run COMMAND, go WHERE (the window there: left, bottom, top, right, or h, j, k, l and the
-# arrows), align WHERE (that whole side of the screen, center, max), grow HOW (wider, narrower, taller,
+# arrows), align WHERE (its window to that whole side of the screen, center, max), grow HOW (wider, narrower, taller,
 # shorter, or the same keys), float (out of the tiles and back), fullscreen, cycle, close, workspace N,
 # next, previous, new, move N, reload, pass. The bar's clicks send the same as commands (man cher).
 leader `
-leader+Space run enya # find and open anything
+leader+Space run enya # find and open
 leader+t run terminal # terminal
 leader+o run adele /workspace # files
 leader+q close # close window
-leader+f fullscreen # whole screen, and back
+leader+f fullscreen # whole screen
 leader+Tab cycle # next window
 leader+h-l/ArrowLeft/ArrowDown/ArrowUp/ArrowRight go # to the window there
-leader+H-L/S-ArrowLeft/S-ArrowDown/S-ArrowUp/S-ArrowRight align # window to that side
-leader+s group size stay
+leader+H-L align # window to that side
+leader+s group size stay # size
 size+h-l/ArrowLeft/ArrowDown/ArrowUp/ArrowRight grow # narrower, taller, shorter, wider
-leader+v float # over the others, and back
+leader+v float # over the others
 leader+1-9 workspace # workspace
-leader+m group move
-move+1-9 move # window to that workspace
-leader+w group workspace
+leader+m group move # move window to
+move+1-9 move # workspace
+leader+w group workspace # workspaces
 workspace+n next # next workspace
 workspace+p previous # previous workspace
 workspace+c new # empty workspace

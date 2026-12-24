@@ -31,6 +31,8 @@ FILE /etc/dolly/init.slop
     manager=$!
     bar &
     terminal &
+    # enya over it, once it is there: a launcher goes when another window takes the keyboard.
+    for try in $(seq 100); do grep -q ' terminal' /tmp/cher/state 2> /dev/null && break; sleep 0.05; done
     enya &
     wait $manager
     printf '\nDolly: cher has ended.\n'
