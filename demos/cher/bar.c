@@ -1,11 +1,14 @@
 /* bar: a line across the screen, the window titled bar that cher keeps on every workspace (at the top,
- * or the bottom with the keys file's `bar bottom`). At its left the workspaces that have windows, the
- * shown one lit; at its right the frames cher showed in the last second and the clock. cher's state is
- * /tmp/cher/state, read four times a second; a click on a workspace (a finger's, the nearest within
- * REACH CSS pixels: a fingertip is wider than a number) sends cher the command its key sends (written
- * to /tmp/cher/command, then
- * SIGUSR1 to /tmp/cher/pid), so that a click does nothing a key does not. The clock's format is the
- * keys file's `bar-clock FORMAT` line (strftime; "%a %d %b %H:%M" without one). Usage: bar */
+ * or the bottom with the keys file's `bar bottom`). At its left the leader key and "menu", which opens the
+ * keys panel, and the workspaces that have windows, the shown one lit; then the title of the window in
+ * use; at its right what amy is fetching (enya's /tmp/enya, a file a package), the clock, and a cross
+ * that closes the window in use where that has no title bar of its own. cher's state is /tmp/cher/state,
+ * read four times a second; a click (a finger's, the nearest within REACH CSS pixels: a fingertip is
+ * wider than a number) sends cher the command its key sends (written to /tmp/cher/command, then SIGUSR1
+ * to /tmp/cher/pid), so that a click does nothing a key does not. The clock's format is the keys file's
+ * `bar-clock FORMAT` line (strftime; "%a %d %b %H:%M" without one). Sizes are CSS pixels times the
+ * screen's scale. Usage: bar */
+#include <dirent.h>
 #include <poll.h>
 #include <signal.h>
 #include <stdio.h>
@@ -16,19 +19,25 @@
 #include "text.h"
 #include "tina.h"
 
-enum { HEIGHT = 24, SIZE = 15, PAD = 10, MAX_SPACES = 32, REACH = 24 };
+enum { HEIGHT = 24, FINGER_HEIGHT = 32, SIZE = 15, PAD = 10, NARROW = 700, MAX_PLACES = 40, REACH = 24 };
 /* RGBA words, red in the low byte: the terminal's palette. */
-enum { BACKGROUND = 0xff262626, FOREGROUND = 0xffd7e3e8, ACCENT = 0xff5cd4f2, QUIET = 0xff77736c };
+enum { BACKGROUND = 0xff262626, FOREGROUND = 0xffd7e3e8, ACCENT = 0xff5cd4f2, QUIET = 0xff8e8982 };
 
 static uint32_t width = 640, height = HEIGHT, *pixels;
-/* The screen's scale in thousandths (RESIZE's), for a finger's reach in CSS pixels. */
+/* The screen's scale in thousandths (RESIZE's). */
 static uint32_t scale = 1000;
 static tina_window window;
-static char clock_format[128] = "%a %d %b %H:%M", shown[1024];
-/* cher's state: the workspaces with windows, the shown one, the frames a second. */
-static int spaces[MAX_SPACES], space_count, current, fps;
-/* Where a click goes: each workspace's number. */
-static int space_left[MAX_SPACES], space_right[MAX_SPACES];
+static char clock_format[128] = "%a %d %b %H:%M", leader[32] = "`", shown[2048];
+/* cher's state: the workspaces with windows, the shown one, the window in use and whether it is bare. */
+static int spaces[32], space_count, current, bare;
+static char title[256];
+/* What amy fetches: the package, and how much of it. */
+static char fetching[160];
+/* Where a click goes: each place's command. */
+static struct { int left, right; char command[32]; } places[MAX_PLACES];
+static int place_count;
+
+static int css(int value) { return (int)((long)value * scale / 1000); }
 
 static void fill(int left, int top, int w, int h, uint32_t colour) {
   for (int y = top; y < top + h && y < (int)height; ++y)
@@ -36,26 +45,56 @@ static void fill(int left, int top, int w, int h, uint32_t colour) {
       if (x >= 0 && y >= 0) pixels[(size_t)y * width + x] = colour;
 }
 
+/* TEXT at x, a place that sends COMMAND where there is one; the x after it. */
+static int put(int x, const char *text, uint32_t colour, const char *command) {
+  const int size = css(SIZE);
+  text_draw(pixels, width, height, x, ((int)height - size) / 2, (float)size, text, colour);
+  const int after = x + text_width((float)size, text);
+  if (command != NULL && place_count < MAX_PLACES) {
+    places[place_count].left = x - css(4), places[place_count].right = after + css(4);
+    snprintf(places[place_count++].command, sizeof(places[0].command), "%s", command);
+  }
+  return after;
+}
+
 static void draw(void) {
   fill(0, 0, (int)width, (int)height, BACKGROUND);
-  const int top = (HEIGHT - SIZE) / 2 - 1;
-  int x = PAD;
+  place_count = 0;
+  const int gap = css(PAD), narrow = (int)width < css(NARROW), size = css(SIZE);
+  int x = gap;
+  if (!narrow) x = put(x, leader, ACCENT, "keys") + size / 2;
+  x = put(x, "menu", FOREGROUND, "keys") + 2 * gap;
   for (int i = 0; i < space_count; ++i) {
-    char number[16];
+    char number[16], command[32];
     snprintf(number, sizeof(number), "%d", spaces[i]);
-    space_left[i] = x - 4;
-    text_draw(pixels, width, height, x, top, SIZE, number, spaces[i] == current ? ACCENT : QUIET);
-    x += text_width(SIZE, number);
-    space_right[i] = x + 4;
-    x += 10;
+    snprintf(command, sizeof(command), "workspace %d", spaces[i]);
+    x = put(x, number, spaces[i] == current ? ACCENT : QUIET, command) + gap;
   }
-  char clock[128], right[192];
+  x += gap;
+  int right = (int)width - gap;
+  if (bare && title[0]) {
+    right -= text_width((float)size, "\u00d7") + css(6);
+    put(right + css(3), "\u00d7", FOREGROUND, "close");
+    right -= gap;
+  }
+  char clock[128];
   const time_t now = time(NULL);
-  strftime(clock, sizeof(clock), clock_format, localtime(&now));
-  snprintf(right, sizeof(right), "%d fps", fps);
-  const int clock_left = (int)width - PAD - text_width(SIZE, clock);
-  text_draw(pixels, width, height, clock_left - 16 - text_width(SIZE, right), top, SIZE, right, QUIET);
-  text_draw(pixels, width, height, clock_left, top, SIZE, clock, FOREGROUND);
+  strftime(clock, sizeof(clock), narrow ? "%H:%M" : clock_format, localtime(&now));
+  right -= text_width((float)size, clock);
+  put(right, clock, FOREGROUND, NULL);
+  if (fetching[0]) {
+    right -= text_width((float)size, fetching) + 2 * gap;
+    if (right > x) put(right, fetching, ACCENT, "run enya");
+  }
+  /* The title as far as there is room, whole characters. */
+  char cut[sizeof(title)];
+  snprintf(cut, sizeof(cut), "%s", title);
+  size_t length = strlen(cut);
+  while (length > 0 && x + text_width((float)size, cut) > right - gap) {
+    do --length; while (length > 0 && ((unsigned char)cut[length] & 0xc0) == 0x80);
+    cut[length] = 0;
+  }
+  if (cut[0]) put(x, cut, QUIET, NULL);
   if (tina_window_rows(&window, 0, height, pixels) != 0) perror("bar: frame");
   tina_window_damage(&window, 0, 0, width, height);
 }
@@ -68,41 +107,70 @@ static void resize(uint32_t new_width, uint32_t new_height) {
   draw();
 }
 
-/* The keys file's bar-clock line, where there is one. */
+/* The keys file's leader and bar-clock lines, where there are any. */
 static void read_settings(void) {
   char path[512], line[256];
   snprintf(path, sizeof(path), "%s/.config/cher/keys", getenv("HOME") ? getenv("HOME") : "");
   FILE *file = fopen(path, "r");
   if (file == NULL) return;
-  while (fgets(line, sizeof(line), file) != NULL)
-    if (strncmp(line, "bar-clock ", 10) == 0) {
-      line[strcspn(line, "\n")] = 0;
-      snprintf(clock_format, sizeof(clock_format), "%s", line + 10);
-    }
+  while (fgets(line, sizeof(line), file) != NULL) {
+    line[strcspn(line, "\n")] = 0;
+    if (strncmp(line, "bar-clock ", 10) == 0) snprintf(clock_format, sizeof(clock_format), "%s", line + 10);
+    if (strncmp(line, "leader ", 7) == 0) snprintf(leader, sizeof(leader), "%s%s", strncmp(line + 7, "C-", 2) == 0 ? "Ctrl+" : "", line + (strncmp(line + 7, "C-", 2) == 0 ? 9 : 7));
+  }
   fclose(file);
 }
 
-/* cher's state and the clock, drawn when they changed. */
+/* The package that enya has amy fetch, and the megabytes its last line says: "amy: fetching gtk from URL: 1.2/3.4 MB". */
+static void read_fetching(void) {
+  fetching[0] = 0;
+  DIR *folder = opendir("/tmp/enya");
+  if (folder == NULL) return;
+  for (struct dirent *entry; (entry = readdir(folder)) != NULL && !fetching[0];) {
+    if (entry->d_name[0] == '.' || strstr(entry->d_name, ".failed") != NULL) continue;
+    char path[512], tail[257] = "";
+    snprintf(path, sizeof(path), "/tmp/enya/%s", entry->d_name);
+    FILE *file = fopen(path, "r");
+    if (file == NULL) continue;
+    if (fseek(file, -(long)(sizeof(tail) - 1), SEEK_END) != 0) rewind(file);
+    tail[fread(tail, 1, sizeof(tail) - 1, file)] = 0;
+    fclose(file);
+    char *amount = NULL;
+    for (char *at = tail; (at = strstr(at, "/: ")) != NULL; ++at) amount = at + 3;
+    if (amount != NULL) amount[strcspn(amount, "\r\n")] = 0;
+    if (amount != NULL && strchr(amount, '/') != NULL) snprintf(fetching, sizeof(fetching), "%.60s %.40s", entry->d_name, amount);
+    else snprintf(fetching, sizeof(fetching), "%.60s \u2026", entry->d_name);
+  }
+  closedir(folder);
+}
+
+/* cher's state, amy's and the clock, drawn when they changed. */
 static void refresh(void) {
-  char text[1024] = "", line[256];
+  char text[sizeof(shown)] = "", line[512];
   FILE *state = fopen("/tmp/cher/state", "r");
-  space_count = 0, current = 0, fps = 0;
+  space_count = 0, current = 0, bare = 0, title[0] = 0;
   if (state != NULL) {
     while (fgets(line, sizeof(line), state) != NULL) {
-      strncat(text, line, sizeof(text) - strlen(text) - 1);
+      line[strcspn(line, "\n")] = 0;
+      char flags[64];
+      int named = 0;
       if (strncmp(line, "workspaces", 10) == 0) {
         char *at = line + 10, *end;
-        for (long n; space_count < MAX_SPACES && (n = strtol(at, &end, 10), end != at); at = end) spaces[space_count++] = (int)n;
-      } else if (sscanf(line, "shown %d", &current) != 1) {
-        sscanf(line, "fps %d", &fps);
-      }
+        for (long n; space_count < (int)(sizeof(spaces) / sizeof(*spaces)) && (n = strtol(at, &end, 10), end != at); at = end) spaces[space_count++] = (int)n;
+      } else if (sscanf(line, "window %*s %*s %63s %*s %*s %*s %*s %n", flags, &named) == 1 && named > 0) {
+        if (strstr(flags, "focused") == NULL) continue;
+        snprintf(title, sizeof(title), "%s", line + named);
+        bare = strstr(flags, "full") != NULL && strstr(flags, "desktop") == NULL;
+      } else sscanf(line, "shown %d", &current);
     }
     fclose(state);
   }
+  read_fetching();
   char clock[128];
   const time_t now = time(NULL);
   strftime(clock, sizeof(clock), clock_format, localtime(&now));
-  strncat(text, clock, sizeof(text) - strlen(text) - 1);
+  int length = snprintf(text, sizeof(text), "%d %d %s\n%s\n%s\n", current, bare, title, fetching, clock);
+  for (int i = 0; i < space_count && length < (int)sizeof(text); ++i) length += snprintf(text + length, sizeof(text) - (size_t)length, "%d ", spaces[i]);
   if (strcmp(text, shown) == 0) return;
   snprintf(shown, sizeof(shown), "%s", text);
   draw();
@@ -123,18 +191,15 @@ static void tell(const char *command) {
   if (pid > 0) kill(pid, SIGUSR1);
 }
 
-/* A press at x: the workspace under it, or a finger's (contact above 0) nearest within its reach. */
+/* A press at x: the place under it, or a finger's (contact above 0) nearest within its reach. */
 static void click(int x, int finger) {
-  const int reach = finger ? REACH * (int)scale / 1000 : 0;
+  const int reach = finger ? css(REACH) : 0;
   int chosen = -1, nearest = reach + 1;
-  for (int i = 0; i < space_count; ++i) {
-    const int away = x < space_left[i] ? space_left[i] - x : x >= space_right[i] ? x - space_right[i] + 1 : 0;
+  for (int i = 0; i < place_count; ++i) {
+    const int away = x < places[i].left ? places[i].left - x : x >= places[i].right ? x - places[i].right + 1 : 0;
     if (away < nearest) chosen = i, nearest = away;
   }
-  if (chosen < 0) return;
-  char command[32];
-  snprintf(command, sizeof(command), "workspace %d", spaces[chosen]);
-  tell(command);
+  if (chosen >= 0) tell(places[chosen].command);
 }
 
 int main(void) {
@@ -151,10 +216,10 @@ int main(void) {
     if (got < 0) break;
     for (int i = 0; i < got; ++i) {
       if (records[i].type == DOLLY_ARETHA_CLOSE) return 0;
-      /* The width asked; its height its own. */
+      /* The width asked; its height its own: a phone's a finger's. */
       if (records[i].type == DOLLY_ARETHA_RESIZE && records[i].x > 0) {
         if (records[i].a > 0) scale = records[i].a;
-        resize((uint32_t)records[i].x, HEIGHT);
+        resize((uint32_t)records[i].x, (uint32_t)css(records[i].x < css(NARROW) ? FINGER_HEIGHT : HEIGHT));
       }
       if (records[i].type == DOLLY_ARETHA_POINTER && records[i].action == DOLLY_ARETHA_PRESS) click(records[i].x, records[i].a > 0);
     }

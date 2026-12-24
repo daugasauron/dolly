@@ -13,18 +13,17 @@ REQUIRES HOST audio@0
 REQUIRES HOST aretha@0
 
 # cher's desktop session (demos/cher), for an application to run: its start script, /etc/dolly/init.slop
-# (cher and its bar, the Mojo terminal on workspace 1, Ladybird on whitney on 2, Dear ImGui's example
-# on 3), and the programs it starts and offers (adele, the file browser; enya, the launcher),
+# (cher and its bar, the Mojo terminal, and enya over it, which finds and opens everything), and the
+# programs it offers (Ladybird on whitney; adele, the file browser; how the others are opened, cher-apps),
 # installed with it. cher runs it on the GPU, cher-cpu on the CPU.
 FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
 INSTALL /demos/cher/Dollyfile-cher-build f1e375759899b312d46270d463cd5a14ae36c080c97b24c8e363def1a4bf4d31
 INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 01584abfd79c8c00657270ceb4ecaca06f9de6346dc755d96652f5b59bfcc553
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 6c2149e21fa06586822f5990ee9008d5cfeaa7b1dd6bc421a935ecfb32095ace
 INSTALL /demos/ladybird/Dollyfile-ladybird-whitney a8bb6d21a6e96bfad939badd587acd641583f9ee7b23d66dd0f0eb948e41e0ae
-INSTALL /demos/whitney/Dollyfile-imgui-whitney 3d94029f73e8b16aa2bbbcc741d9778624ed545c87b0288b09ee90ff06217a71
 INSTALL /demos/adele/Dollyfile-adele a5a0f2e5dbf45d09e2a1bf080440eea9e918685fb8683397311e1b8bfd2eb5ad
+INSTALL /demos/cher/Dollyfile-cher-apps 2144647e045a97e4526733ea91cc17ce55b73a9fef2e48f6e935eba1e3b239bb
 INSTALL /demos/enya/Dollyfile-enya 797dd97596181edb026d4e7a9a3cb330a169ca95e915ec1be51b93c08f4ac656
-INSTALL /demos/desktop/Dollyfile-amy-gui 148657e33b79d461b79d2d3045255f3ec4b1998c1641c07ef6c47db6a73c36ab
 INSTALL /demos/desktop/Dollyfile-amy-categories 4bb779c342ac490f201d8ce2026fc82c8179ccf97664b91e1b49269ed8ac7e69
 FILE /etc/dolly/init.slop
     export DOLLY_WINDOWS=/dev/win
@@ -32,8 +31,7 @@ FILE /etc/dolly/init.slop
     manager=$!
     bar &
     terminal &
-    ladybird https://slopshare.dev &
-    imgui-whitney &
+    enya &
     wait $manager
     printf '\nDolly: cher has ended.\n'
     drain-input 'Press Enter for the recovery Slop shell. ' && /bin/foreground -i /bin/slop

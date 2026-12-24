@@ -61,13 +61,13 @@ FILE /usr/share/man/cat1/cher.1
     places the windows there on workspaces, each fullscreen or a window (its title bar's controls:
     minimize, maximize, fullscreen, close), composes the shown one's on the display and routes keys
     to the focused window and the pointer to the window under it. Its keys and settings (places,
-    popups, the desktop, windows full or framed, the back key, the keys panel's side and text size,
+    popups, the desktop, windows tiled, full or framed, the back key, the keys panel's side and text size,
     the bar's place) are in ~/.config/cher/keys (/home/dolly's at first), whose comments say how; its
-    leader's r reads them again, and after its leader a panel shows the keys that may follow. On a
+    leader's R reads them again, and after its leader a panel shows the keys that may follow. On a
     phone the fingers reach the same keys: a swipe up from the bottom edge (or the page's keys button)
     shows the panel as tiles, a tap types a tile's key, a swipe to the right goes back; elsewhere a
     sideways swipe moves between the workspaces. Every command is a key's: a program sends one by
-    writing it (`fullscreen`, `workspace 3`, `window ID`, `desktop`) to /tmp/cher/command and SIGUSR1
+    writing it (`fullscreen`, `workspace 3`, `window ID`, `go left`, `keys` for the leader's panel) to /tmp/cher/command and SIGUSR1
     to the process in /tmp/cher/pid. Its state is /tmp/cher/state (workspaces, shown, windows framed
     or full, a line for each window, fps). It runs until SIGTERM ends it.
 FILE /usr/share/man/cat1/phone-shell.1
@@ -84,9 +84,10 @@ FILE /usr/share/man/cat1/nest.1
     set to that space and manages the windows there as cher does, composed into its own window.
     When nest ends, its space closes and each window there is told CLOSE.
 FILE /usr/share/man/cat1/bar.1
-    bar: a line across cher's screen on every workspace, the window titled bar: the workspaces
-    with windows (the shown one lit), cher's frames a second and the clock (the keys file's bar-clock FORMAT, strftime). A click sends cher the command its
-    key sends.
+    bar: a line across cher's screen on every workspace, the window titled bar: the leader key and
+    "menu", the workspaces with windows (the shown one lit), the title of the window in use, what
+    amy fetches for enya, the clock (the keys file's bar-clock FORMAT, strftime), and a cross that
+    closes the window in use where it has no title bar. A click sends cher the command its key sends.
 FILE /usr/share/man/cat1/drain-input.1
     drain-input [PROMPT]: drops what was typed for a program that has ended (a window manager's
     keys, still on their way when it exited), waits a moment and drops the rest; with PROMPT,

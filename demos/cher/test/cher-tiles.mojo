@@ -1,0 +1,171 @@
+"""cher's tiles, natively: windows that share the screen as they open, the focus by direction, a window
+at a side, zoomed, let go, dragged onto another and out over the rest, and the edge between two moved.
+
+  cher-tiles [OUT]    writes a picture of the desk after each step (RGBA, 1000 by 640)"""
+
+from std.sys import argv
+from std.testing import assert_equal, assert_false, assert_true
+
+from aretha import Rect
+from desk import Desk
+from tina import MOVE, POINTER, PRESS, RELEASE, RESIZE, Record, change
+
+comptime COLOURS: List[UInt32] = [0xFF262626, 0xFF4A3A2A, 0xFF2A4A3A, 0xFF3A2A4A, 0xFF2A3A5A]
+
+
+def frame(desk: Desk, id: UInt64) -> List[Int]:
+    var f = desk.frame(desk.windows[desk.find(id)])
+    return [f.x, f.y, f.width, f.height]
+
+
+def answered(mut desk: Desk) raises:
+    """Every window takes the last size it was asked."""
+    var asked = List[Tuple[UInt64, Int, Int]]()
+    for s in desk.outbox:
+        if s.record.type == RESIZE:
+            asked.append((s.id, Int(s.record.x), Int(s.record.y)))
+    desk.outbox.clear()
+    for one in asked:
+        var at = desk.find(one[0])
+        if at < 0:
+            continue
+        desk.manage(change(String("ctl ", one[0], " ", one[1], " ", one[2], " 0 default 0 ", desk.windows[at].title)).value())
+
+
+def shown(mut desk: Desk, mut pictures: List[UInt32]) raises:
+    answered(desk)
+    for i in range(len(desk.windows)):
+        ref w = desk.windows[i]
+        var colour = materialize[COLOURS]()[Int(w.id) % 5]
+        var pixels = List[UInt32](length=w.width * w.height, fill=colour)
+        desk.compositor.write_rows(w.image, 0, w.height, pixels.unsafe_ptr().as_imm())
+    var screen = List[UInt32](length=desk.width * desk.height, fill=0)
+    desk.everything()
+    _ = desk.draw()
+    desk.compositor.read(Rect(0, 0, desk.width, desk.height), screen.unsafe_ptr(), desk.width)
+    pictures += screen^
+
+
+def pointer(mut desk: Desk, action: UInt32, x: Int, y: Int, now: Int) raises:
+    desk.now = now
+    desk.route(Record.of(POINTER, action, x, y))
+
+
+def opened(mut desk: Desk, id: UInt64, title: String) raises:
+    desk.manage(change(String("new ", id, " 1 1 0 default 0 ")).value())
+    desk.manage(change(String("ctl ", id, " 300 200 0 default 0 ", title)).value())
+
+
+def main() raises:
+    var desk = Desk(1000, 640, files=False, space="/none")
+    desk.open_tiled = True
+    desk.popups.append("enya")
+    desk.route(Record.of_resize(1000, 640, 1000))
+    var pictures = List[UInt32]()
+    opened(desk, 9, "bar")
+    desk.manage(change("ctl 9 1000 40 0 default 0 bar").value())
+    shown(desk, pictures)
+    # One alone has it all, bare; the next takes the right half, the one after half of that.
+    opened(desk, 1, "one")
+    shown(desk, pictures)
+    assert_equal(frame(desk, 1), [0, 40, 1000, 600])
+    assert_true(desk.windows[desk.find(1)].full)
+    opened(desk, 2, "two")
+    shown(desk, pictures)
+    assert_equal(frame(desk, 1), [0, 40, 500, 600])
+    assert_equal(frame(desk, 2), [500, 40, 500, 600])
+    opened(desk, 3, "three")
+    shown(desk, pictures)
+    assert_equal(frame(desk, 2), [500, 40, 500, 300])
+    assert_equal(frame(desk, 3), [500, 340, 500, 300])
+    assert_equal(desk.focused, 3)
+    # The focus by direction, and none where there is no window.
+    desk.go("top")
+    assert_equal(desk.focused, 2)
+    desk.go("left")
+    assert_equal(desk.focused, 1)
+    desk.go("left")
+    assert_equal(desk.focused, 1)
+    # A popup is over them and takes no part.
+    opened(desk, 4, "enya")
+    shown(desk, pictures)
+    assert_equal(frame(desk, 1), [0, 40, 500, 600])
+    desk.manage(change("gone 4").value())
+    # The whole of a side.
+    desk.go("right")
+    desk.align("bottom")
+    shown(desk, pictures)
+    assert_equal(frame(desk, 2), [0, 340, 1000, 300])
+    assert_equal(frame(desk, 1), [0, 40, 500, 300])
+    # Over the rest for a while, and by direction out of that again.
+    desk.toggle_full()
+    shown(desk, pictures)
+    assert_equal(frame(desk, 2), [0, 40, 1000, 600])
+    desk.go("top")
+    shown(desk, pictures)
+    assert_equal(desk.focused, 1)
+    assert_equal(frame(desk, 2), [0, 340, 1000, 300])
+    # Out of the tiles, over them also once a tile is clicked; and in again.
+    desk.float()
+    shown(desk, pictures)
+    assert_false(desk.tiles.holds(1))
+    assert_equal(frame(desk, 3), [0, 40, 1000, 300])
+    pointer(desk, PRESS, 20, 600, 10)
+    pointer(desk, RELEASE, 20, 600, 11)
+    assert_equal(desk.focused, 2)
+    assert_equal(desk.windows[len(desk.windows) - 1].id, 1)
+    shown(desk, pictures)
+    pointer(desk, PRESS, 500, 300, 20)
+    pointer(desk, RELEASE, 500, 300, 21)
+    desk.float()
+    shown(desk, pictures)
+    assert_true(desk.tiles.holds(1))
+    # Dragged by the title onto another's middle they change places, onto its right it stands there.
+    var one = frame(desk, 1)
+    var three = frame(desk, 3)
+    pointer(desk, PRESS, one[0] + 30, one[1] + 8, 1000)
+    pointer(desk, MOVE, three[0] + three[2] // 2, three[1] + three[3] // 2, 1010)
+    shown(desk, pictures)
+    pointer(desk, RELEASE, three[0] + three[2] // 2, three[1] + three[3] // 2, 1020)
+    shown(desk, pictures)
+    assert_equal(frame(desk, 1), three)
+    assert_equal(frame(desk, 3), one)
+    # The edge between two moved: both answer, and the rest keeps its place.
+    for tile in desk.tiles.frames(1, desk.area()):
+        print(tile.id, tile.frame.x, tile.frame.y, tile.frame.width, tile.frame.height)
+    # A window gone leaves its place.
+    desk.manage(change("gone 3").value())
+    desk.manage(change("gone 1").value())
+    shown(desk, pictures)
+    assert_equal(frame(desk, 2), [0, 40, 1000, 600])
+    opened(desk, 5, "five")
+    answered(desk)
+    pointer(desk, PRESS, 500, 300, 2000)
+    pointer(desk, MOVE, 600, 300, 2010)
+    pointer(desk, RELEASE, 600, 300, 2020)
+    shown(desk, pictures)
+    assert_equal(frame(desk, 2), [0, 40, 600, 600])
+    assert_equal(frame(desk, 5), [600, 40, 400, 600])
+    desk.focus(5)
+    desk.grow("wider")
+    shown(desk, pictures)
+    assert_true(frame(desk, 5)[2] > 440)
+    # Put away, moved to another workspace and back.
+    desk.minimize(desk.find(5))
+    shown(desk, pictures)
+    assert_true(desk.windows[desk.find(2)].full)
+    desk.show_window(5)
+    desk.move(2)
+    answered(desk)
+    assert_true(desk.windows[desk.find(2)].full)
+    desk.switch(2)
+    shown(desk, pictures)
+    assert_true(desk.windows[desk.find(5)].full)
+    print("tiles: passed")
+    if len(argv()) > 1:
+        var bytes = List[UInt8](capacity=len(pictures) * 4)
+        for pixel in pictures:
+            for shift in range(0, 32, 8):
+                bytes.append(UInt8((pixel >> UInt32(shift)) & 0xFF))
+        with open(String(argv()[1]), "w") as f:
+            f.write_bytes(bytes)

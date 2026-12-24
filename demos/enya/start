@@ -1,0 +1,68 @@
+#!/bin/slop
+# What enya runs, without waiting for it:
+#   start list                       what amy lists and what is the image's own, for enya to read
+#   start window ID                  cher shows the window
+#   start open NAME COMMAND [PACKAGE...]
+#                                    installs the packages, then opens the program: COMMAND, or with none
+#                                    a terminal that says what NAME brought
+#   start remove PACKAGE             amy removes it
+# What amy says is in /tmp/enya/NAME meanwhile, and in NAME.failed once it has failed.
+mkdir -p /tmp/enya
+list() {
+  : > /tmp/enya/.listing
+  amy list > /tmp/enya/.list.new 2> /tmp/enya/.trouble && mv /tmp/enya/.list.new /tmp/enya/.list
+  amy applications > /tmp/enya/.applications.new 2> /dev/null && mv /tmp/enya/.applications.new /tmp/enya/.applications
+  sed -n 's|^/etc/dolly/files/||p' /etc/dolly/image.manifest > /tmp/enya/.own
+  rm -f /tmp/enya/.listing
+}
+# A terminal that runs the script it is given.
+terminal_of() {
+  export SHELL=$1
+  exec terminal
+}
+case "$1" in
+  list) list ;;
+  window)
+    echo "window $2" > /tmp/cher/command.enya
+    mv /tmp/cher/command.enya /tmp/cher/command
+    kill -USR1 "$(cat /tmp/cher/pid)" ;;
+  remove)
+    said=/tmp/enya/$2
+    rm -f "$said.failed"
+    echo removing > "$said"
+    if amy remove "$2" >> "$said" 2>&1; then list; rm -f "$said"; else mv "$said" "$said.failed"; fi ;;
+  open)
+    name=$2 command=$3
+    shift 3
+    said=/tmp/enya/$name
+    rm -f "$said.failed"
+    if test $# != 0; then
+      : > "$said"
+      if ! amy install --progress "$@" >> "$said" 2>&1; then mv "$said" "$said.failed"; exit 1; fi
+      list
+      rm -f "$said"
+    fi
+    eval "$(amy env)"
+    script=/tmp/enya/.shell-$name
+    if test -z "$command"; then
+      {
+        printf '#!/bin/slop\nexport SHELL=/bin/slop\n'
+        printf 'echo "%s is here. Its programs:"\n' "$name"
+        printf "amy files '%s' | sed -n 's|.* /usr/bin/|  |p;s|.* /bin/|  |p'\n" "$name"
+        printf 'exec /bin/slop\n'
+      } > "$script"
+      terminal_of "$script"
+    fi
+    began=$(date +%s)
+    /bin/slop -c "$command" > "/tmp/enya/.out-$name" 2>&1
+    status=$?
+    # One that ends at once and badly says why; a program's own status later is its own affair.
+    if test $status != 0 && test $(($(date +%s) - began)) -lt 5; then
+      {
+        printf '#!/bin/slop\nexport SHELL=/bin/slop\n'
+        printf 'echo "%s ended at once (status %s). It said:"\n' "$name" "$status"
+        printf "tail -n 20 '/tmp/enya/.out-%s'\nexec /bin/slop\n" "$name"
+      } > "$script"
+      terminal_of "$script"
+    fi ;;
+esac

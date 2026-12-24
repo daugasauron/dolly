@@ -14,10 +14,9 @@ REQUIRES HOST audio@0
 REQUIRES HOST packages@0
 REQUIRES HOST nena@0
 
-# cher, a desktop's window manager over /dev/win (demos/cher), with its bar: the Mojo terminal on
-# workspace 1, Ladybird on whitney on workspace 2 and Dear ImGui's example on whitney on workspace 3,
-# the whole of it on the Mojo stack on the GPU (cher-cpu: the same on the CPU); amy installs packages
-# in its terminal, nena enables the host modules they need.
+# cher, a desktop's window manager over /dev/win (demos/cher), with its bar, the Mojo terminal
+# and enya, which opens a program or has amy fetch it first; the whole of it on the Mojo stack on the
+# GPU (cher-cpu: the same on the CPU). nena enables the host modules a package needs.
 INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa0004c907
 INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
 INSTALL /Dollyfile-amy b93f7e8e877ad0339bffabceb28178c677fc9ace2f6c56157f81c192c034c18f

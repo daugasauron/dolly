@@ -190,7 +190,17 @@ def carry_out(mut desk: Desk, mut bindings: Bindings, binding: Binding) raises:
     elif binding.action == "desktop":
         desk.show_desktop()
     elif binding.action == "align":
-        desk.align(binding.argument)
+        desk.align(toward(binding.argument))
+    elif binding.action == "go":
+        desk.go(toward(binding.argument))
+    elif binding.action == "grow":
+        var where = toward(binding.argument)
+        desk.grow("narrower" if where == "left" else "wider" if where == "right" else "taller" if where == "bottom" else "shorter" if where == "top" else where)
+    elif binding.action == "keys":
+        bindings.end()  # The leader's panel, as its key opens it.
+        _ = bindings.typed_chord(String(bindings.leader))
+    elif binding.action == "float":
+        desk.float()
     elif binding.action == "place":
         # A command's (the keys file's line is a setting): the next window of that title opens there.
         var words = binding.argument.split()
@@ -206,6 +216,16 @@ def carry_out(mut desk: Desk, mut bindings: Bindings, binding: Binding) raises:
             print("cher: keys not read again:", e)
 
 
+def toward(key: String) -> String:
+    """The side a key is for: Neovim's h, j, k and l, or an arrow; any other word as it is."""
+    var names: List[Tuple[String, String]] = [("h", "left"), ("j", "bottom"), ("k", "top"), ("l", "right"), ("ArrowLeft", "left"), ("ArrowDown", "bottom"), ("ArrowUp", "top"), ("ArrowRight", "right")]
+    var plain = String(key.removeprefix("S-"))
+    for name in names:
+        if plain == name[0] or (plain.byte_length() == 1 and plain.lower() == name[0]):
+            return name[1]
+    return key
+
+
 def settle(mut desk: Desk, mut bindings: Bindings) raises:
     """The keys file read, its settings the desk's."""
     bindings.load()
@@ -214,6 +234,7 @@ def settle(mut desk: Desk, mut bindings: Bindings) raises:
     desk.desktops = bindings.desktops.copy()
     desk.open_full = bindings.open_full
     desk.open_framed = bindings.open_framed
+    desk.open_tiled = bindings.open_tiled
     desk.settings(bindings.bar_bottom, bindings.panel_side)
 
 
@@ -334,6 +355,11 @@ def main() raises:
         if ready[3].revents & POLL_IN:
             tell_me.taken()
             told(desk, bindings)
+            if bindings.typed:  # The bar's word for the keys.
+                if desk.narrow():
+                    touch_panel(desk, bindings.tiles(), font, bindings.panel_text)
+                else:
+                    panel(desk, bindings.panel(), font, bindings.panel_text)
         if len(ready) > 4 and ready[4].revents & POLL_IN:
             touches.clear()
             _ = fingers.value().read(touches)

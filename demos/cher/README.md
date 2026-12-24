@@ -5,7 +5,8 @@ events, and a window manager, an ordinary program, shows them. The managers are 
 [aretha](../aretha) (the pixels, on the GPU or the CPU) and [tina](../tina) (Dolly's files), and only
 manage windows:
 - [`cher.mojo`](cher.mojo), a desktop's, with title bars (minimize, maximize, fullscreen, close),
-  drag, and edges the pointer takes to change a window's size, and on a phone's narrow screen a sideways swipe between workspaces ([`desk.mojo`](desk.mojo));
+  drag, edges the pointer takes to change a window's size, and tiles that share the screen as
+  Neovim's splits do ([`tiles.mojo`](tiles.mojo), `windows tiled`), and on a phone's narrow screen a sideways swipe between workspaces ([`desk.mojo`](desk.mojo));
 - [`phone-shell.mojo`](phone-shell.mojo), a phone's, one app at a time with a switcher and edge
   gestures ([`shell.mojo`](shell.mojo));
 - [`solo.mojo`](solo.mojo), a screen's with one window, which the kernel scans out with no copy.
@@ -37,10 +38,11 @@ own, lists, shows and closes windows, and looks at one, clicks and types in it; 
 ## Images
 
 - `cher-build`: `cher`, `phone-shell` and `solo` in Mojo, and `launcher`.
-- `cher`: `cher` and its bar: the terminal on 1, Ladybird on whitney on 2, ImGui on 3.
+- `cher`: `cher`, its bar, the terminal and [enya](../enya), which finds and fetches programs.
 - `cher-cpu`: the same session drawn on the CPU's SIMD, to compare with `cher`.
 - `cher-session`: `cher`'s start script and the programs it starts.
 - `cher-apps`: programs on cher: how each is started, `cherctl` and a bar with tabs.
 - `cher-phone`: `phone-shell` and the launcher, with the same programs as apps.
 
-Test: `npm run test:demos -- cher` ([`test/`](test/)).
+Test: `npm run test:demos -- cher` ([`test/`](test/)); natively, with `mojo run` and aretha and tina in the
+path, [`test/cher-desk.mojo`](test/cher-desk.mojo) and [`test/cher-tiles.mojo`](test/cher-tiles.mojo).
