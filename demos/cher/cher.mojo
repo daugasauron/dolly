@@ -49,7 +49,8 @@ comptime LONG_NS = 500_000_000  # A finger held on the bar so long is the leader
 
 
 struct Finger(Movable):
-    """The finger followed (one at a time): where it went down, and what it is."""
+    """The finger followed, the first down: where it went down, and what it is; and the further ones
+    that went down in its window meanwhile, contacts of their own there."""
 
     var id: Int  # -1: none.
     var x: Int
@@ -58,6 +59,8 @@ struct Finger(Movable):
     var pointer: Bool  # A pointer to the windows.
     var held: Bool  # Down on the bar: its press waits, a tap at its lift or the leader at LONG_NS.
     var since: Int  # When it went down (perf_counter_ns).
+    var window: UInt64  # The further fingers' window.
+    var further: List[Int]  # Their ids.
 
     def __init__(out self):
         self.id = -1
@@ -67,15 +70,36 @@ struct Finger(Movable):
         self.pointer = False
         self.held = False
         self.since = 0
+        self.window = 0
+        self.further = []
 
 
-def as_pointer(touch: Touch, action: UInt32) -> Record:
-    """A finger as the pointer: its contact (from 1) and pressure, primary."""
+def as_pointer(touch: Touch, action: UInt32, primary: Bool = True) -> Record:
+    """A finger as the pointer: its contact (from 1) and pressure, and whether it is the first."""
     var record = Record.of(POINTER, action, Int(touch.x), Int(touch.y))
-    record.flags = PRIMARY
+    record.flags = PRIMARY if primary else 0
     record.a = touch.id + 1
     record.b = touch.pressure
     return record^
+
+
+def further(mut desk: Desk, mut finger: Finger, touch: Touch):
+    """A finger that is not the one followed: its down where the first has a window, in that window,
+    makes it a contact there until it lifts, whichever lifts first."""
+    var at = -1
+    for i in range(len(finger.further)):
+        if finger.further[i] == Int(touch.id):
+            at = i
+    if touch.phase == DOWN and at < 0 and finger.pointer and finger.id >= 0:
+        finger.window = desk.shared(Int(touch.x), Int(touch.y))
+        if finger.window != 0:
+            finger.further.append(Int(touch.id))
+            desk.contact(finger.window, as_pointer(touch, PRESS, primary=False))
+    elif at >= 0:
+        var ended = touch.phase == UP or touch.phase == CANCEL
+        if ended:
+            _ = finger.further.pop(at)
+        desk.contact(finger.window, as_pointer(touch, RELEASE if ended else MOVE, primary=False))
 
 
 def touched(mut desk: Desk, mut bindings: Bindings, mut finger: Finger, touch: Touch, font: Bool) raises:
@@ -105,6 +129,7 @@ def touched(mut desk: Desk, mut bindings: Bindings, mut finger: Finger, touch: T
             desk.route(as_pointer(touch, PRESS))
         return
     if Int(touch.id) != finger.id:
+        further(desk, finger, touch)
         return
     var ended = touch.phase == UP or touch.phase == CANCEL
     if finger.held:
@@ -363,11 +388,13 @@ def main() raises:
         if len(ready) > 4 and ready[4].revents & POLL_IN:
             touches.clear()
             _ = fingers.value().read(touches)
-            if touches and not buttoned:
-                fingers.value().buttons(["keys"])  # Beside the page's keyboard: the keys panel for fingers.
-                buttoned = True
             for touch in touches:
                 touched(desk, bindings, finger, touch, font)
+                # Beside the page's keyboard: the keys panel for fingers. Once the first has lifted, since
+                # the buttons' row makes the frame shorter under it.
+                if not buttoned and (touch.phase == UP or touch.phase == CANCEL):
+                    fingers.value().buttons(["keys"])
+                    buttoned = True
         held_long(desk, bindings, finger, font)
         if ready[1].revents & POLL_IN:
             covered = False  # The input is cher's again: so is the page.

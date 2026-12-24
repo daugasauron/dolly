@@ -289,12 +289,13 @@ export async function phone(name, page) {
   const cdp = name === "chromium" && await page.context().newCDPSession(page);
   async function fingers(type, points) {
     if (cdp) {
-      await cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : points.map(([x, y], id) => ({ x, y, id })) });
+      await cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : points.map(([x, y, id], at) => ({ x, y, id: id ?? at })) });
       return;
     }
     // A finger's events go where it went down, as a touchscreen's do.
     const dispatched = { touchStart: "pointerdown", touchMove: "pointermove", touchEnd: "pointerup" }[type];
-    await page.evaluate(([type, points]) => points.forEach(([x, y], id) => {
+    await page.evaluate(([type, points]) => points.forEach(([x, y, own], at) => {
+      const id = own ?? at;
       const targets = globalThis.fingerTargets ??= new Map();
       if (type === "pointerdown") targets.set(id, document.elementFromPoint(x, y));
       targets.get(id).dispatchEvent(new PointerEvent(type, { pointerId: 20 + id, pointerType: "touch", isPrimary: id === 0, button: 0,
@@ -302,13 +303,15 @@ export async function phone(name, page) {
         bubbles: true, cancelable: true }));
     }), [dispatched, points]);
   }
+  // Chromium lifts the finger a move leaves out.
+  const lift = (gone, rest) => cdp ? fingers("touchMove", rest) : fingers("touchEnd", [gone]);
   async function tap(point, hold = 40) {
     await fingers("touchStart", [point]);
     await new Promise(resolve => setTimeout(resolve, hold));
     await fingers("touchEnd", [point]);
   }
   return {
-    cdp, fingers, tap,
+    cdp, fingers, lift, tap,
     async press(label) {
       const button = page.locator("#buttons button", { hasText: new RegExp(`^${label}$`) });
       const box = await button.boundingBox();

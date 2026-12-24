@@ -1,7 +1,8 @@
 // A phone's window manager over /dev/win (demos/cher/phone-shell.mojo) on a phone-sized page with
 // touch (Chrome's Pixel 7). The home screen is the launcher (launcher.c), a program of its own, the
 // window the shell is told of by its title (-home launcher), whose tile starts its app, shown at the
-// screen's size; a tap in it is its press, with the finger's contact; a short swipe up from the
+// screen's size; a tap in it is its press, with the finger's contact, and two
+// fingers are two contacts; a short swipe up from the
 // bottom edge goes home, a long one to the switcher, whose cards show every app live; a card tapped
 // is shown, swiped up it closes its app; a swipe in from the left edge is the app's back (the key
 // BrowserBack); one along the bottom edge is the app before; the browser's Back and the shell's Back
@@ -12,7 +13,7 @@ import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint } from "../../browser.mjs";
 import { phone, phoneContext } from "../../../test/browser.mjs";
-import { buildWindow, facts, pixels, shows, swipe, until, windowFixture, windowSession } from "./windows.mjs";
+import { buildWindow, facts, pixels, shows, swipe, twoContacts, twoFingers, until, windowFixture, windowSession } from "./windows.mjs";
 
 const red = [0xff, 0x40, 0x40], blue = [0x40, 0x60, 0xff], home = [0x1c, 0x1c, 0x1c], firstTile = [0xf2, 0xd4, 0x5c];
 
@@ -23,7 +24,7 @@ for (const browser of browsers) await demoTest("phone shell", { image: "system",
     // The session: the shell and the launcher; when both apps have closed (each log's last line), they
     // are ended.
     const ended = submit("export DOLLY_WINDOWS=/dev/win; phone-shell -home launcher & shell=$!; " +
-      "launcher '/tmp/ws/window one ff4040 64 64 /tmp/ws/one.log' '/tmp/ws/window two 4060ff 64 64 /tmp/ws/two.log' & home=$!; " +
+      "launcher '/tmp/ws/window one ff4040 64 64 /tmp/ws/one.log contacts' '/tmp/ws/window two 4060ff 64 64 /tmp/ws/two.log' & home=$!; " +
       "until grep -q '^frames' /tmp/ws/one.log 2> /dev/null && grep -q '^frames' /tmp/ws/two.log 2> /dev/null; do sleep 0.2; done; " +
       "kill $home $shell; wait $shell; true");
     ended.catch(() => {});
@@ -37,7 +38,7 @@ for (const browser of browsers) await demoTest("phone shell", { image: "system",
       const room = await page.evaluate(() => { const { clientWidth, clientHeight } = document.querySelector("#display"); return { clientWidth, clientHeight }; });
       return Math.abs(height - width * room.clientHeight / room.clientWidth) <= 2;
     });
-    const { fingers, tap, press } = await phone(browser, page);
+    const device = await phone(browser, page), { fingers, tap, press } = device;
     const at = (x, y, colour, what) => shows(page, x, y, colour, what);
     const tapAt = async (x, y) => tap(await framePoint(page, x, y));
     const swiped = (from, to) => swipe(page, fingers, from, to);
@@ -57,6 +58,8 @@ for (const browser of browsers) await demoTest("phone shell", { image: "system",
       await press("Keyboard");
       assert.equal(await page.evaluate(() => document.activeElement?.id), "keyboard", "the bar's Keyboard gives the phone's keyboard the focus");
     }
+    await twoFingers(page, device, width, height);
+    await at(...middle, red, "app one still, after two fingers");
     await swiped(bottom(16), bottom(200));
     await at(...middle, home, "the home screen, after a short swipe up");
     await tapAt(...tile(1));
@@ -85,6 +88,7 @@ for (const browser of browsers) await demoTest("phone shell", { image: "system",
       await delay(1000);
     }
     assert.equal(await ended, 0, await text());
+    await twoContacts(submit, text, "/tmp/ws/one.log");
     // What the apps' logs hold.
     const count = (pattern, log) => `grep -c '${pattern}' /tmp/ws/${log}.log`;
     const fact = Object.fromEntries(Object.entries(await facts({ submit, text }, {

@@ -9,6 +9,12 @@
 Found by the demo swarm of 24 December 2026; explored, not mended (the owner: "This work should not implement/fix those tasks"). Branches named below
 hold evidence or a first try and are not merged. Lines of code are those of commit edf841846, on the branch `round/0.1.12` and not on main.
 
+**Written on `round/speed`, 25 December** (way 1): cher and the phone shell pass each further finger to the window the first is in, as a contact of its
+own that is not primary, until it lifts, whichever lifts first. tina's plain read leaves further fingers out, so a program that knows one pointer sees
+what it saw; `tina_window_read_contacts` gives them all, and SDL2 makes its own fingers of them unless a program sets `SDL_DOLLY_TOUCH` to 0.
+`cher-touch-browser.mjs` and `phone-shell-browser.mjs` passed in Chrome and Firefox, with emulated touches. **Open:** a real phone; zoom and turn in the
+demos named below.
+
 ## The finding
 
 **What was to be done, and what stopped it.** On a phone, one finger was to draw icing on the gingerbread house and two to turn it; on the candle
