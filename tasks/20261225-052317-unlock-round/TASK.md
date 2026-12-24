@@ -48,6 +48,12 @@ This answered the proposal of the same morning, so it also decides:
 - Stay: external programs and libraries (Godot and its own sample games, Blender, Seven Kingdoms, ClassiCube, Xonotic, 0 A.D., Box3D, raylib, Lua) and the toolchain.
   The owner, 05:32: "The X11 desktop and cher etc stays of course, I also want to keep wine."
 - The owner, 05:39: "That list was very short, things like trucktown etc should go as well". So a second, wider cut: everything that only shows something off.
+- Done (round/fewer, second commit): Truck Town, Dodge the Creeps, the Godot editor's page, fingers, Dollyfile Studio, the six
+  personas. The company examples stay and keep their sample company.
+- The owner, 05:45: "Actually, I want to keep the deep hedger and include that as one of the main ideas for the next rount. Take
+  that idea (and refer to other stuff on this computer, theres lot of local projects/ideas etc so you should be able to understand
+  what I want out of that project, refer to whats on this PC) and create a new demo based on it." and "But rework the GUI from
+  scratch (for deep hedger)". An agent of its own does it on `swarm/deep-hedger`; the model stays as THEORY.md has it.
 - All of it is in the public repository's history (checked: the last commit of each is in origin/main).
 
 ## Done when
