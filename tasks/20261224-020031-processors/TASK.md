@@ -37,3 +37,6 @@ Again: `demos/hardware` on `swarm/hardware`, `./hardware core memory`, `-j N` se
 It tells a program one number more about the machine. A web page can read the same number, but a program that is let onto the network could send it on; that is the decision to take. Sixteen threads also want more parked Workers than the present 8 (`page/process-supervisor.mjs` line 51), and memory: a tab on a phone may not hold 16 stacks.
 
 **How to know it's done.** `nproc` prints the browser's number in Chrome and Firefox; a C program's `sysconf` gives the same; `ffmpeg` without `-threads` encodes a clip at least twice as fast as with `-threads 4` on a quiet 16-thread PC.
+
+
+**Decided by the owner, 25 December 2026:** "the sstem should be able to see how many processors the host has not hardcode to 4." Everywhere, no fixed four; it goes into 20261225-052317-unlock-round.

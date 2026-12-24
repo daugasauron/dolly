@@ -12,7 +12,8 @@ as well but don't make it take too long, I want to have shorter iterations going
 One things are upgraded, migrate the good demos to it."
 
 This answered the proposal of the same morning, so it also decides:
-- programs see the browser's true processor count, four where memory is scarce (20261224-020031-processors), with a mended `sched_yield`;
+- programs see the host's true processor count, everywhere, with no fixed four (20261224-020031-processors), with a mended `sched_yield`. The owner, 05:26:
+  "Btw yes the sstem should be able to see how many processors the host has not hardcode to 4." So the exception for small devices is dropped too;
 - order: the graphics module (page side), Mojo's printer, one core round;
 - the ban on mending the system from the swarm is lifted for this round's five agents, and for them alone.
 

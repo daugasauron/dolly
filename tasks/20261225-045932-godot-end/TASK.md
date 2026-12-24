@@ -15,10 +15,14 @@ Seen on the emulated phone page of the creature, build fd29c4444 of tree-06e: `g
 ("15 ObjectDB instances were leaked at exit"), and the shell that waits for it waits on, 35 s and more. 3 times of 4 (load 26 to 34).
 Creature 12, the same script: 4 times of 4 it ended, clay after 6.3 to 7.1 s (load 21 to 24).
 
-Between the two: a script function (`wear`: reads a file, fills arrays, makes a mesh and sets shader parameters) run once with
-`WorkerThreadPool.add_task` in `_ready`, and awaited there with `wait_for_task_completion`; and the game with the stone. Which of the two it is
-was not separated: the build after it left out the first and ends the process with `OS.kill(OS.get_process_id())`.
-Guess: the first. Creature 12 also runs script on the pool (its sounds), but on nothing of the renderer.
+The cause on our side: a script function (`wear`: reads a file, fills arrays, makes a mesh and sets shader parameters) run once with
+`WorkerThreadPool.add_task` in `_ready` and awaited there with `wait_for_task_completion`. In turn in one session at 03:00, two times, before the
+game with the stone was written: the pack without it ended after `quit()` and the next run began; the pack with it struck its stone and nothing
+came after it, in 200 s and more. I took that for a cut log then. So with it 5 of 6 hung, without it 0 of 6 there and in creature 12.
+Script on the pool that only computes (the sounds) does not do it: 6 runs of 6 ended.
+Guess: it is the calls into the renderer from the pool's thread, or the order in which the pool and the renderer are taken down.
+
+The creature no longer does it, and ends itself with `OS.kill(OS.get_process_id())`: 14 ways back of 14 upright.
 
 Not known: which threads still live and where they wait.
 
