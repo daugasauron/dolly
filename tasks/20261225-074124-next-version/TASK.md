@@ -41,3 +41,12 @@ No release, tag, npm publish, deploy or push without the owner's word. The base 
 - The demos on it, until the owner picks: dominoes, rise, gravity, every-byte-land, shakira, world, six worlds, bell, hedger, machine-page.
 - 25 Dec 07:42, sandboxes: `npm install` in an empty folder inside another project works on that project (it emptied this checkout's packages). The readme's first line
   has to be safe anywhere.
+
+## Waiting for the owner
+
+- 25 Dec 07:56: may a kernel change with the same contracts leave the images standing? The rule of 22 December (commit ae05d6f53, the owner: "When the kernel changes all
+  images should rebuild, there's no way around that.") against the measurement of the same day: 26 hours for 370 images, 306 byte for byte as before; of the other 64 one
+  is the kernel, 39 stand on libdolly-touch, which changed in that run, 24 aren't explained. Only `system-build` and `kernel` would be built, 6 minutes. Lost: an
+  image is then proven by its tests on the new kernel, not by having been built on it. Prepared on a branch, not used before a yes.
+- 25 Dec 07:51: push the README's corrected npm lines (`fix/readme-npx`) to GitHub now? Register the npm name `dolly-build`?
+- The first real case: `make -j16` seems to meet the kernel's limit of 56 processes now that `nproc` tells the truth (agent 02; being measured).
