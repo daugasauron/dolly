@@ -26,13 +26,13 @@ INSTALL /Dollyfile-transfer 9c4698007da3e34b434f5948e2f1483e15da8fde5127de471ca5
 INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 57105beaeaedb2763ef187e979635853ecdb882dfef96b99422f1d71d3062829
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 99c4fd8fcd26e75b7a7cb2106e2564e64cff1528a33217a7f7ee59b59ca60cf8
 INSTALL /demos/ladybird/Dollyfile-ladybird-whitney 210e84dc14ed90a1c49ca1924dc643f3f5be3136243caa1d4b7d43328e4f3579
-INSTALL /demos/shakira/Dollyfile-shakira-build 76d4ba3efa83dee6e46c7f2e9db53861ccf343044f1bb988781e96e12655d309
+INSTALL /demos/shakira/Dollyfile-shakira-build 4f2b71dabbb4d9e8c2169738b5ceb55417aa6f4bd1597f70994adb9599da109f
 INSTALL /demos/sweep/Dollyfile-sweep-build a0fdad487c740bc6e7e931fb81ab7be55f409d90a7df02f64eedc7ae9a960a11
 INSTALL /demos/sweep/Dollyfile-agents-repo 14aa7814c46ee138013940cdfa225425929a7ef8880558680b231c63fd0025df
 INSTALL /demos/jumping-jack/Dollyfile-jumping-jack-build 747ba82e10082a8cf20611d005e6d8ccf1f4c0ba3b53dd31940c068f77358fac
 INSTALL /demos/play/Dollyfile-play a833e10f4ff2dc1913bc57a4f3840fb22e7085ff475b5e173bbfb694c3caf842
 INSTALL /demos/adele/Dollyfile-adele f60e1e3d68ad5eeb56ae12497594de73dd1db77720acb0199040322b215a9515
-INSTALL /demos/neovim/Dollyfile-nvim ef8bcd8f6c264730d39dc4dd5592d0fcf1750b82cfd3f4a043d00d3273690f81
+INSTALL /demos/neovim/Dollyfile-nvim 3e7e70c31df3466f4612e90df2b939cad641e3a7ea231bdc9290d4f435c905ec
 INSTALL /demos/classicube/Dollyfile-classicube-game a2c5e972b549c53dc1a9d3ef9705d7e68d7d36d4f44d5ac9724eb8d657f55d1c
 SOURCE /dist/static/shakira/film.mp4 0000000000000000000000000000000000000000000000000000000000000000 /usr/share/shakira/film.mp4
 FILE /usr/share/shakira/page.html
@@ -117,13 +117,17 @@ FILE /etc/dolly/init.slop
         tries=0
         until test $(cat /tmp/shakira/windows 2>/dev/null | wc -l) -ge $1 || test $tries -ge 60; do sleep 0.2; tries=$((tries + 1)); done
     }
+    opens() {
+        echo opens $1 > /tmp/shakira/command
+        kill -USR1 $(cat /tmp/shakira/pid)
+    }
     ladybird file:///usr/share/shakira/page.html > /dev/null 2>&1 &
     adele /usr/src/dolly > /dev/null 2>&1 &
     windows 2
     # The shell comes last, so that it has the keys.
     SHELL=/etc/dolly/shell terminal &
     windows 3
-    echo opens 2 > /tmp/shakira/command
+    opens 2
     # Ten agents at work in Dolly's repository, two hours of it in two minutes.
     sweep -f /usr/share/sweep/agents.acts -x 60 /usr/src/dolly > /dev/null 2>&1 &
     SHELL=/etc/dolly/editor terminal &
@@ -132,18 +136,18 @@ FILE /etc/dolly/init.slop
     tries=0
     until test -f /tmp/shakira/window/*/kind || test $tries -ge 50; do sleep 0.2; tries=$((tries + 1)); done
     for kind in /tmp/shakira/window/*/kind; do echo paper > $kind; done
-    echo opens 3 > /tmp/shakira/command
+    opens 3
     classicube --singleplayer > /dev/null 2>&1 &
     # A paper king on strings, who dances: its beads can be pulled.
     BENCH_CARD=1 jumping-jack /workspace/king.txt > /dev/null 2>&1 &
     windows 7
-    echo opens 4 > /tmp/shakira/command
+    opens 4
     # Over and over: it plays the files it is given one after the other.
     film=/usr/share/shakira/film.mp4
     for doubled in 1 2 3 4 5 6 7 8; do film="$film $film"; done
     play $film > /dev/null 2>&1 &
     windows 8
-    echo opens 0 > /tmp/shakira/command
+    opens 0
     wait $manager
     printf '\nDolly: shakira has ended.\n'
     /bin/foreground -i /bin/slop

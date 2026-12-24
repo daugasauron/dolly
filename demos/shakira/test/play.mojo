@@ -8,7 +8,7 @@ from std.sys import argv
 
 from hall import ARC, CARDS, ROW, Hall
 from look import add
-from sheet import DOOR, HEAD, SHEET, height as rise
+from sheet import HEAD, SHEET, height as rise
 from space import dot, vec
 from stage import Sheet, Stage
 from tina import NEW, POINTER, PRESS, PRIMARY, RELEASE, Change, Record
@@ -43,21 +43,6 @@ def main() raises:
         hall.sheets[i].lit = kept.lit
         hall.fit(i)
         hall.windows[i].opened = True
-    # A door: a still picture of a canyon, every pixel of it twelve metres away.
-    add(stage, sheets, "gorge", width, height, "gorge")
-    hall.open(Change(NEW, UInt64(7), width, height, 0, 0, False, "default", 0, "window"))
-    hall.sheets[6] = sheets[6].copy()
-    hall.sheets[6].seen = 0
-    hall.sheets[6].material = DOOR
-    stage.room_for(hall.sheets[6])
-    stage.device.move(stage.pixels, sheets[6].place, hall.sheets[6].place, sheets[6].taken)
-    var fars = List[Float32](length=width * height, fill=12)
-    stage.device.write(stage.pixels, hall.sheets[6].place + hall.sheets[6].fars, fars.unsafe_ptr().unsafe_bitcast[UInt32](), len(fars))
-    hall.fit(6)
-    hall.windows[6].opened = True
-    for n in range(4):
-        var x = Float32(n) * 260 - 420
-        hall.walls.extend([x, Float32(40), Float32(-2600), Float32(0.94), Float32(0), Float32(0.34), Float32(0), Float32(1), Float32(0), Float32(230), Float32(150)])
     hall.focus(UInt64(4))
     hall.arrange()
     var out = open(String(argv()[4]), "w")
@@ -66,7 +51,7 @@ def main() raises:
     var h = Float32(height)
     var worst: Float32 = 0
     var bent = 0
-    for f in range(1380):
+    for f in range(1130):
         var t = Float32(f)
         # A flat desktop; one drag on it tips it over; then the front window by its strip, swung and thrown.
         if f == 60:
@@ -117,15 +102,8 @@ def main() raises:
             hall.pointer_x = w * 0.45
             hall.pointer_y = h * 0.45
             hall.gone(hall.focused(), stage)
-        elif f == 1130:
-            hall.lay(ARC)
-            hall.focus(7)
-        elif f == 1200:
-            hall.enter()
         _ = hall.step(1.0 / 60)
         stage.floor = hall.floor()
-        stage.inside = hall.inside_of()
-        stage.metre = hall.metre()
         stage.set(hall.shown(), hall.eye, t / 60, hall.yaw * 0.6 + 0.1)
         # What is under a point of the screen, taken out into the room and seen from the eye again, is that point.
         var x = w * (0.5 + 0.3 * sin(t * 0.7))

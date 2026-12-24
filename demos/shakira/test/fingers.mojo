@@ -22,7 +22,6 @@ def still(mut hall: Hall, mut stage: Stage, mut out: FileHandle) raises:
     for _ in range(400):
         _ = hall.step(1.0 / 60)
     stage.floor = hall.floor()
-    stage.metre = hall.metre()
     stage.day = hall.day
     stage.set(hall.shown(), hall.eye, 0, 0.1)
     stage.draw()
@@ -80,12 +79,12 @@ def main() raises:
     hall.onto_wall()
     note(stage, hall, False)
     still(hall, stage, out)
-    expect(hall.buttons()[2][0] == "fetch", "a program hangs on the wall")
+    expect(hall.buttons()[3][0] == "fetch", "a program hangs on the wall")
     hall.focus(1)
     hall.fetch()
     note(stage, hall, False)
     still(hall, stage, out)
-    expect(hall.focused() == 4 and not hall.windows[3].walled and hall.buttons()[2][0] == "wall", "fetched home, though another had the keys")
+    expect(hall.focused() == 4 and not hall.windows[3].walled and hall.buttons()[3][0] == "wall", "fetched home, though another had the keys")
     hall.turn_round()
     expect(hall.behind, "at the fire")
     hall.lay(CARDS)

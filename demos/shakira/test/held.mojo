@@ -55,12 +55,11 @@ def main() raises:
             hall.now = f * 1000 // 60
             _ = hall.step(1.0 / 60)
             stage.floor = hall.floor()
-            stage.metre = hall.metre()
             stage.set(hall.shown(), hall.eye, t, 0.1)
             stage.draw()
             if f > 118:
                 var i = hall.find(hall.focused())
-                var hit = stage.meet(i, hall.eye.at, stage.ray(hall.eye, Float32(width) * 0.3, Float32(height) * 0.5))
+                var hit = stage.meet(i, hall.sheets[i], hall.eye.at, stage.ray(hall.eye, Float32(width) * 0.3, Float32(height) * 0.5))
                 if f == 119:
                     at_first = vec(hit.x, hit.y, 0)
                 farthest = max(farthest, max(abs(hit.x - at_first[0]), abs(hit.y - at_first[1])))
