@@ -68,7 +68,13 @@ recorded from the running kernel and programs; any command one types works.
 - The owner, 05:45: "Actually, I want to keep the deep hedger and include that as one of the main ideas for the next rount. Take
   that idea (and refer to other stuff on this computer, theres lot of local projects/ideas etc so you should be able to understand
   what I want out of that project, refer to whats on this PC) and create a new demo based on it." and "But rework the GUI from
-  scratch (for deep hedger)". An agent of its own does it on `swarm/deep-hedger`; the model stays as THEORY.md has it.
+  scratch (for deep hedger)". An agent of its own does it on `swarm/deep-hedger`.
+- The owner, 05:50, on the first sketches: "It seems you're focusing on the wrong part. There should be no "choose how much you
+  trade" reread the local material and research so you understand the point of the project." The point, from their own words since
+  February: from one day's bids and asks find the law of the stock's future under which hedging each contract costs its quoted
+  bid and ask; the generator is the unknown, the hedger learns by itself. Each day's quotes are made backward from the next
+  day's, and the hedger may trade the stock and every option at them. So the new demo carries options as hedge instruments
+  (deferred so far), and its screen is about the whole chain's calibration, not about one contract or a person's trading.
 - All of it is in the public repository's history (checked: the last commit of each is in origin/main).
 
 ## Done when
