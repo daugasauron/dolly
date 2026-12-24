@@ -54,6 +54,13 @@ static void DollyVideoQuit(_THIS)
     SDL_zero(video->display);
 }
 
+// A program with no touch input of its own (the X server) sets SDL_DOLLY_TOUCH to 0: a finger is
+// then its pointer, on the page as the page makes it, with the page's long press and zoom.
+static SDL_bool DollyTakesFingers(void)
+{
+    return SDL_GetHintBoolean("SDL_DOLLY_TOUCH", SDL_TRUE);
+}
+
 static int DollyVideoInit(_THIS)
 {
     DollyVideo *video = _this->driverdata;
@@ -71,10 +78,8 @@ static int DollyVideoInit(_THIS)
     // so the variable or a program's own hint still choose.
     SDL_SetHintWithPriority(SDL_HINT_RENDER_DRIVER, "software", SDL_HINT_DEFAULT);
     // Fingers where the page has a touchscreen for the program; without one
-    // the program goes on with the mouse and keys. A program with no touch
-    // input of its own (the X server) sets SDL_DOLLY_TOUCH to 0: a finger is
-    // then its pointer as the page makes it, with the page's long press and zoom.
-    if (!SDL_GetHintBoolean("SDL_DOLLY_TOUCH", SDL_TRUE) || dolly_touch_acquire(&video->touch) != 0) video->touch = 0;
+    // the program goes on with the mouse and keys.
+    if (!DollyTakesFingers() || dolly_touch_acquire(&video->touch) != 0) video->touch = 0;
     else if (SDL_AddTouch(DOLLY_TOUCH_ID, SDL_TOUCH_DEVICE_DIRECT, "Dolly touchscreen") < 0) {
         dolly_touch_release(video->touch);
         video->touch = 0;
@@ -516,6 +521,15 @@ static int DollyWinUpdateFramebuffer(_THIS, SDL_Window *window, const SDL_Rect *
     return 0;
 }
 
+/* A finger, as the page's are SDL's (DollyPumpTouch); SDL makes its mouse of the first. */
+static void DollyWinSendFinger(SDL_Window *window, const dolly_aretha_record *record)
+{
+    const float x = DollyTouchFraction(record->x, window->w), y = DollyTouchFraction(record->y, window->h);
+    const float pressure = record->b ? SDL_min(record->b / 1000.0f, 1.0f) : 1.0f;
+    if (record->action == DOLLY_ARETHA_MOVE) SDL_SendTouchMotion(DOLLY_TOUCH_ID, record->a, window, x, y, pressure);
+    else SDL_SendTouch(DOLLY_TOUCH_ID, record->a, window, record->action == DOLLY_ARETHA_PRESS, x, y, pressure);
+}
+
 /* aretha's records are input@0's where they are input (host/aretha/kernel.c asserts the layout). */
 static void DollyWinDispatch(DollyVideo *video, SDL_Window *window, const dolly_aretha_record *record)
 {
@@ -527,6 +541,13 @@ static void DollyWinDispatch(DollyVideo *video, SDL_Window *window, const dolly_
         SDL_SendWindowEvent(window, record->action ? SDL_WINDOWEVENT_SHOWN : SDL_WINDOWEVENT_HIDDEN, 0, 0);
         break;
     case DOLLY_ARETHA_POINTER:
+        if (record->a && DollyTakesFingers()) {
+            DollyWinSendFinger(window, record);
+            break;
+        }
+        SDL_SetMouseFocus(window);
+        DollyDispatch(video, window, (const dolly_input_event *)record);
+        break;
     case DOLLY_ARETHA_SCROLL:
         SDL_SetMouseFocus(window);
         DollyDispatch(video, window, (const dolly_input_event *)record);
@@ -546,7 +567,7 @@ static void DollyWinPumpEvents(_THIS)
         dolly_aretha_record records[16];
         int count;
         if (!data) continue;
-        while ((count = tina_window_read(&data->window, records, SDL_arraysize(records))) > 0)
+        while ((count = (DollyTakesFingers() ? tina_window_read_contacts : tina_window_read)(&data->window, records, SDL_arraysize(records))) > 0)
             for (int i = 0; i < count; ++i) DollyWinDispatch(video, window, &records[i]);
     }
 }
@@ -577,7 +598,7 @@ static int DollyWinVideoInit(_THIS)
     SDL_SetHintWithPriority(SDL_HINT_RENDER_DRIVER, "software", SDL_HINT_DEFAULT);
     SDL_Cursor *cursor = SDL_calloc(1, sizeof(SDL_Cursor));
     if (cursor) SDL_SetDefaultCursor(cursor);
-    return 0;
+    return DollyTakesFingers() && SDL_AddTouch(DOLLY_TOUCH_ID, SDL_TOUCH_DEVICE_DIRECT, "Dolly touchscreen") < 0 ? -1 : 0;
 }
 
 static void DollyWinVideoQuit(_THIS)
