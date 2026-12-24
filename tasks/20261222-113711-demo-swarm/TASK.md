@@ -17,3 +17,8 @@ branches with different improvements that I can look through. Go."
 - Each branch has a line in work/swarm/index/AREA.md: what it changes, what was tested, what to look at.
 
 Done when the owner has looked through the branches: each is then a task of its own, merged, or deleted.
+
+## 24 December, morning: the demos as one page of links
+- Owner, 09:57: "Keep MAXXXXING THIS until 4pm"; 10:16: "Keep maxxing everything. I like this way of showing demos".
+- The way: each demo is hosted on the PC and played in Chrome on the real card before it is listed on http://127.0.0.1:9100 (`work/swarm/play-page/index.html`, user units `demo-*`). No scripts to run.
+- Listed at 10:17, each on its own branch, nothing merged: street and reef (`swarm/engine-2`), bowl (`swarm/kintsugi`), tower (`swarm/babel`), room (`swarm/wm-3d`), two cities (`swarm/agents-city`), 3D parts (`swarm/tool-scad`), timetable (`swarm/tool-timetable`), jumping jack, pop-up card, paper desk, bell foundry (`swarm/jumping-jack`, `swarm/sandbox-popup`, `swarm/paper-desk`, `swarm/sandbox-bells`).
