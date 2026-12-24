@@ -186,6 +186,14 @@ struct Finder(Movable):
             var said = line.split("|")
             if len(said) >= 2:
                 names.append((String(said[0].strip()), String(said[1].strip())))
+        var words = Dict[String, String]()
+        for line in lines_of(self.root + "/usr/share/enya/about"):
+            var said = line.split("|", 1)
+            if len(said) == 2:
+                words[String(said[0])] = String(said[1])
+        for ref one in listed:
+            if one.name in words:
+                one.about = words.get(one.name, one.about)
         # The package each desktop entry comes from: NAME ENTRY.desktop...
         var brings = List[Tuple[String, String]]()
         for line in lines_of(self.root + "/tmp/enya/.applications"):
@@ -199,7 +207,7 @@ struct Finder(Movable):
         except:
             pass  # None in this image.
         var known = List[String]()
-        self.applications(brings, programs, listed, own, icons, known)
+        self.applications(brings, programs, listed, own, icons, words, known)
         for ref one in listed:
             if one.name in known:
                 continue
@@ -255,7 +263,7 @@ struct Finder(Movable):
             var where = String("open, on workspace ", said[2], ", put away" if "minimized" in flags else "")
             self.entries.append(Entry(WINDOW, title, where, String(said[1]), String(), String(), 0, False, False, String(), True))
 
-    def applications(mut self, brings: List[Tuple[String, String]], programs: List[Program], listed: List[Listed], own: List[String], icons: List[String], mut known: List[String]):
+    def applications(mut self, brings: List[Tuple[String, String]], programs: List[Program], listed: List[Listed], own: List[String], icons: List[String], words: Dict[String, String], mut known: List[String]):
         """The applications the packages declare: each desktop entry's Name, Comment and Exec (its field
         codes, %u and the like, left out), by name. An X program's is opened as cher's apps say."""
         var folder = self.root + "/usr/share/applications"
@@ -308,7 +316,7 @@ struct Finder(Movable):
             for ref one in listed:
                 if one.name == package:
                     removable = package not in own
-                    about = about if about else one.about
+                    about = one.about if not about or package in words else about
             var at = len(self.entries)
             while at > first and name.lower() < self.entries[at - 1].name.lower():
                 at -= 1
@@ -346,7 +354,7 @@ struct Finder(Movable):
                     if package and package[len(package) - 1] - package[0] < len(package):
                         points = score(entry.package, package) * 3 // 4
                     elif wanted.byte_length() > 2 and entry.kind != WINDOW and entry.kind != FILE and has_word(entry.about, wanted.lower()):
-                        points = 150
+                        points = 300
                     else:
                         continue
                 if entry.name.lower() == self.query.lower() or entry.package.lower() == self.query.lower():

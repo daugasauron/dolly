@@ -30,6 +30,50 @@ SLOP mkdir -p /usr/share/enya
 SLOP cp /tmp/enya/start /usr/share/enya/start
 SLOP rm -rf /tmp/enya /tmp/enya.tar
 EXPORTS TOOL enya
+# What a program is for, in the words of one who looks for it: PACKAGE|WORDS.
+FILE /usr/share/enya/about
+    terminal|A shell in a window
+    adele|The files here: look, find, open
+    pi-dolly|A coding agent in the terminal, with the model you choose
+    pi-gpui|The Pi agent in a window of its own
+    pi-desktop|The Pi agent, with tools to see and use the windows here
+    padu|A database tool: tables, queries, charts
+    codex|OpenAI's coding agent in the terminal
+    classicube-game|Build with blocks, in a world of your own
+    seven-kingdoms|Strategy: seven peoples, trade, spies and war
+    xonotic-game|A fast shooter, against bots
+    zero-ad-game|Strategy: build an ancient civilisation and lead its army
+    ladybird|A web browser
+    netsurf|A small, quick web browser
+    nvim|The text editor for the keyboard: Neovim, a vi
+    emacs-gtk|A text editor that is a world of its own
+    mousepad|A simple text editor
+    geany|A text editor for programs, with their outline
+    tmux|Several shells in one terminal
+    python|The Python language, with pip
+    cyndi|Python in cells, for data and charts
+    go|The Go language and its tools
+    mojo|The Mojo language, for the processor and the graphics card
+    rust|The Rust language, with cargo
+    zig-llvm|The Zig language, with its LLVM back end
+    lean|A language to write proofs and programs in
+    ocaml|The OCaml language
+    godot-editor|Make games: the Godot editor
+    blender|3D: model, animate, render
+    photocraft|Edit photos, with layers
+    mtpaint|Paint, and pixel art
+    gpicview|Look at pictures
+    gridcraft|Spreadsheets: xlsx and csv
+    wordcraft|Documents, letters: a word processor for docx
+    deckcraft|Slides for a presentation: pptx
+    evince|Read a PDF
+    galculator|A calculator
+    system-monitor|What runs, and what it takes of processor and memory
+    bc|A calculator in the terminal, to any number of digits
+    ffmpeg|Convert and cut video and sound
+    sqlite|A database in a file, with SQL
+    donna|Dolly inside Dolly: its programs on wasmtime
+    pcmanfm|A file manager with folders as icons
 # What adele, the file browser, opens a file with (man adele): the program is fetched first where it is not here.
 FILE /usr/share/adele/open/enya
     .txt /usr/share/enya/start file nvim
