@@ -188,8 +188,12 @@ function written(device, bytes) {
 // What a scope may have queued: 64 submissions, and three presented frames not yet
 // retired (a frame may submit many times), for which only what draws the next frame
 // waits. Firefox settles completions on a 100 ms timer (bug 1870699), and a model
-// token takes about 25 submissions.
-function* submissionRoom(scope) { if (scope.submissions.length >= 64) yield scope.submissions[0]; }
+// token takes about 25 submissions. All scopes together: 512.
+const submissions = [];
+function* submissionRoom(scope) {
+  if (scope.submissions.length >= 64) yield scope.submissions[0];
+  while (submissions.length >= 512) yield submissions[0];
+}
 function* frameRoom(scope) { if (scope.frames.length >= 3) yield scope.frames[0]; }
 const timestampQueries = A.DOLLY_GPU_MAX_COMMANDS * 2;
 // The records a render pass may hold, between BEGIN_RENDER_PASS and END_RENDER_PASS.
@@ -801,9 +805,8 @@ operation(A.DOLLY_GPU_SUBMIT, { bytes: 8,
     batch.queries = 0;
     const completed = settled(device, device.queue.onSubmittedWorkDone()).then(() => {
       progress.completed = Math.max(progress.completed, submittedWork);
-    }).finally(() => scope.submissions.splice(scope.submissions.indexOf(completed), 1));
-    scope.submissions.push(completed);
-    completed.catch(() => {});
+    }, () => {}).then(() => { for (const queued of [submissions, scope.submissions]) queued.splice(queued.indexOf(completed), 1); });
+    for (const queued of [submissions, scope.submissions]) queued.push(completed);
     if (!texture) return;
     batch.texture = null;
     // An offscreen frame is counted as a shown one is, for the page's measures; nothing is shown.

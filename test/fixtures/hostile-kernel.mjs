@@ -331,7 +331,7 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
     () => pick([[5], ["cancel"], ["leave"]]),
   ];
   const gpuSlot = () => {
-    const mailbox = Number(exports.dolly_gpu_mailbox_address?.() ?? 0), base = mailbox + ((gpu.scope - 1) % 8) * (64 + 262144);
+    const mailbox = Number(exports.dolly_gpu_mailbox_address?.() ?? 0), base = mailbox + ((gpu.scope - 1) % 56) * (64 + 262144);
     return mailbox > 0 && base + 64 + 262144 <= size() ? base : 0;
   };
   function gpuConversation(env) {

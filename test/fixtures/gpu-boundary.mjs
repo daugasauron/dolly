@@ -1,9 +1,12 @@
+import {DOLLY_GPU_SLOTS as slots} from "../../host/gpu/abi.mjs";
+
 const check=(value,message)=>{if(!value)throw Error(message);};
 
 async function gpuFixture(workerUrl=new URL("../../host/gpu/worker.mjs",import.meta.url), surface=true, placeholder=false) {
-  // The mailbox's 8 slots of 64 bytes and a 256 KiB reply end past 2 MiB; packets go after them.
-  const heap=new WebAssembly.Memory({initial:64n,maximum:96n,shared:true,address:"i64"});
-  let memory=heap.buffer, address=3*1024*1024;
+  // The mailbox's slots, each of 64 bytes and a 256 KiB reply; packets go after them.
+  const megabyte=1024*1024, pages=16*(2+Math.ceil(slots*(64+256*1024)/megabyte));
+  const heap=new WebAssembly.Memory({initial:BigInt(pages),maximum:BigInt(pages+32),shared:true,address:"i64"});
+  let memory=heap.buffer, address=(pages/16-1)*megabyte;
   const control=new Int32Array(new SharedArrayBuffer(32)),request=new BigInt64Array(control.buffer);
   const mailbox=64;
   const worker=new Worker(workerUrl,{type:"module"});
@@ -47,8 +50,8 @@ async function gpuFixture(workerUrl=new URL("../../host/gpu/worker.mjs",import.m
     return status;
   }
   async function send(bytes, mutate) {
-    // Each program's reply is in its scope's slot, as the kernel numbers them (slot = (scope - 1) % 8).
-    const slot=(new DataView(bytes.buffer).getUint32(8,true)-1)%8, reply=new Int32Array(memory,mailbox+slot*(64+256*1024),16);
+    // Each program's reply is in its scope's slot, as the kernel numbers them (slot = (scope - 1) % slots).
+    const slot=(new DataView(bytes.buffer).getUint32(8,true)-1)%slots, reply=new Int32Array(memory,mailbox+slot*(64+256*1024),16);
     const refused=await admit(()=>{
       new Uint8Array(memory,address,bytes.length).set(bytes);Atomics.store(reply,0,0);
       request[1]=BigInt(address);request[2]=BigInt(bytes.length);
@@ -63,7 +66,7 @@ async function gpuFixture(workerUrl=new URL("../../host/gpu/worker.mjs",import.m
   const cancel=scope=>admit(()=>{request[1]=0n;request[2]=BigInt(scope);});
   return {worker,port,get memory(){return memory;},mailbox,get address(){return address;},packet,record,batch,send,
     cancel,
-    setScope:id=>{scope=id;}, grow(){heap.grow(32n);memory=heap.buffer;address=5*1024*1024;}};
+    setScope:id=>{scope=id;}, grow(){heap.grow(32n);memory=heap.buffer;address=pages/16*megabyte;}};
 }
 
 export async function gpuBoundaryProof({surface=true}={}) {
@@ -141,7 +144,7 @@ export async function gpuBoundaryProof({surface=true}={}) {
     check(performance.now()-closing<50,`GPU close took ${Math.round(performance.now()-closing)} ms`);
     check(await send(packet(3))===E.ESTALE,"Closed GPU scope accepted");
     if (surface) {
-    setScope(9);
+    setScope(1+slots);
     const surface=new Uint8Array(16);new DataView(surface.buffer).setUint32(0,64,true);new DataView(surface.buffer).setUint32(4,64,true);
     check(await send(packet(1,surface))===0,"Surface scope open failed");
     check(await send(packet(7))===0,"Capture capabilities failed");
@@ -174,9 +177,9 @@ export async function gpuBoundaryProof({surface=true}={}) {
     check(await send(packet(5))===0,"Capture scope close failed");
     } else {
       const size=new Uint8Array(16);new DataView(size.buffer).setUint32(0,64,true);new DataView(size.buffer).setUint32(4,64,true);
-      setScope(9);check(await send(packet(1,size))===E.ENOSYS,"Headless GPU accepted a display surface");
+      setScope(1+slots);check(await send(packet(1,size))===E.ENOSYS,"Headless GPU accepted a display surface");
     }
-    setScope(17);check(await send(packet(1,new Uint8Array(16)))===0,"Validation scope open failed");
+    setScope(1+2*slots);check(await send(packet(1,new Uint8Array(16)))===0,"Validation scope open failed");
     const invalidUsage=record(1,32,1);invalidUsage.v.setBigUint64(16,16n,true);invalidUsage.v.setUint32(24,129,true);
     // MAP_READ | STORAGE passes packet checks but WebGPU rejects the combination, after the
     // batch is answered: the next WAIT reports it, once.
@@ -233,7 +236,7 @@ export async function gpuRetirementProof() {
     check(!closed,"Close released the scope before outstanding work settled");
     worker.postMessage({type:"test-completion",hold:false});
     check(await closing===0,"Retirement close failed");
-    setScope(9);
+    setScope(1+slots);
     check(await send(packet(1,new Uint8Array(16)))===0,"Retirement scope restart failed");
     check(await allocated()===0n,"Close and fence completion charged allocations twice");
     check(await send(packet(5))===0,"Restarted scope close failed");
@@ -260,8 +263,8 @@ export async function gpuDeviceLostProof() {
     for(const request of [packet(6),batch([buffer(2,9)]),packet(3),packet(4,read)])
       check(await send(request)===E.ENODEV,"A request of a scope on the lost device did not fail ENODEV");
     check(await send(packet(5))===0,"CLOSE of a scope on the lost device failed");
-    // The slot's next scope, as the kernel numbers them (slot = (scope - 1) % 8).
-    setScope(9);
+    // The slot's next scope, as the kernel numbers them (slot = (scope - 1) % slots).
+    setScope(1+slots);
     check(await send(packet(1,new Uint8Array(16)))===0,"OPEN after the loss failed");
     const write=record(2,48,1);write.v.setUint32(24,32,true);write.v.setUint32(28,16,true);
     new Uint32Array(write.bytes.buffer,32,4).set([1,2,3,4]);
@@ -413,7 +416,7 @@ export async function gpuProgramsBesideProof() {
     check(!next.answered,"A program opened beside one whose memory was not yet given back");
     worker.postMessage({type:"test-compiles",hold:false});
     check(await next.status===0,"The next program did not open");
-    check(await as(9,()=>packet(1,new Uint8Array(16)))===0,"The ended program's slot stayed busy");
+    check(await as(1+slots,()=>packet(1,new Uint8Array(16)))===0,"The ended program's slot stayed busy");
     // Three frames queued: what computes goes on, in the same program and in another; a fourth frame waits.
     check(await as(4,()=>surface(64))===0,"Surface open failed");
     const pass=record(40,104,0);
@@ -445,7 +448,53 @@ export async function gpuProgramsBesideProof() {
     check(written>=126*1024*1024,`Writes waited after ${written>>20} MiB`);
     worker.postMessage({type:"test-completion",hold:false});
     for(const {status} of waiting) check(await status===0,"A write that waited failed");
-    for(const scope of [2,3,4,9]) check(await as(scope,()=>packet(5))===0,"Scope close failed");
+    for(const scope of [2,3,4,1+slots]) check(await as(scope,()=>packet(5))===0,"Scope close failed");
     return {compileBeside:true,ownErrors:true,endWhileCompiling:true,framesBeside:true,writesBoundTogether:written>>20};
+  } finally {worker.terminate();}
+}
+
+// Every slot's program draws, all at once, each its own picture; one more is refused; and what they
+// queue together is bounded.
+export async function gpuManyProgramsProof() {
+  const {DOLLY_ERRNO:E}=await import("../../page/process-constants.mjs");
+  const {worker,memory,mailbox,packet,record,batch,send,setScope}=await gpuFixture(new URL("./gpu-retirement-worker.mjs",import.meta.url));
+  const as=(scope,make)=>{setScope(scope);return send(make());};
+  const all=Array.from({length:slots},(_,i)=>i+1),every=async(scopes,make,why)=>check((await Promise.all(scopes.map(scope=>as(scope,()=>make(scope))))).every(status=>status===0),why);
+  let submitted=0;
+  worker.addEventListener("message",({data})=>{if(data.type==="test-submit")submitted++;});
+  try {
+    worker.postMessage({type:"test-completion",hold:false});
+    const offscreen=new Uint8Array(new Uint32Array([0,0,1,0]).buffer);
+    await every(all,()=>packet(1,offscreen),"A program found no place on the card");
+    check(await as(1+slots,()=>packet(1,offscreen))===E.EBUSY,"More programs than slots");
+    const frame=scope=>{
+      const pass=record(40,104,0);
+      pass.v.setUint32(16,1,true);pass.v.setUint32(20,64,true);pass.v.setUint32(24,64,true);pass.v.setUint32(80,1,true);
+      [0,scope/255,0,1].forEach((n,i)=>pass.v.setFloat32(88+i*4,n,true));
+      return batch([pass,record(24,8),record(13,8)]);
+    };
+    for(let i=0;i<10;i++) await every(all,frame,"A program's frame failed");
+    await every(all,()=>packet(3),"A program's WAIT failed");
+    const read=new Uint8Array(24);new DataView(read.buffer).setBigUint64(16,4n,true);
+    await every(all,()=>packet(4,read),"A program's frame was not read");
+    for(const scope of all) {
+      const green=new Uint8Array(memory,mailbox+(scope-1)*(64+256*1024)+64,4)[1];
+      check(green===scope,`Program ${scope} shows ${green}`);
+    }
+    // Ten programs submit 64 times each while nothing completes.
+    await every(all,()=>packet(3),"A second WAIT failed");
+    const busy=all.slice(0,10),buffer=id=>{const r=record(1,32,id);r.v.setBigUint64(16,16n,true);r.v.setUint32(24,12,true);return r;};
+    await every(busy,()=>batch([buffer(1),buffer(2)]),"Buffers failed");
+    const copy=record(9,48,1);copy.v.setBigUint64(16,2n,true);copy.v.setBigUint64(40,16n,true);
+    submitted=0;
+    worker.postMessage({type:"test-completion",hold:true});
+    const submitting=every(busy,()=>batch(Array.from({length:64},()=>[copy,record(13,8)]).flat()),"Submissions failed");
+    await new Promise(resolve=>setTimeout(resolve,500));
+    check(submitted===512,`${submitted} submissions were queued together`);
+    worker.postMessage({type:"test-completion",hold:false});
+    await submitting;
+    check(submitted===640,"The submissions that waited did not run");
+    await every(all,()=>packet(5),"A program's CLOSE failed");
+    return {programs:slots,ownPictures:true,oneMoreRefused:true,submissionsBoundTogether:true};
   } finally {worker.terminate();}
 }
