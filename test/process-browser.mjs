@@ -160,6 +160,9 @@ await browserTest("process", { image: "system", server: { fixtures, handle }, ti
   await interrupt();
   assert.equal(await ignored, 99, "Ctrl-C, even pressed twice, honors SIG_IGN");
 
+  // Programs count the browser's processors.
+  await run(`test "$(nproc)" = ${await page.evaluate(() => navigator.hardwareConcurrency)}`);
+
   // What follows is the kernel's and the libc's alone: one browser shows it.
   if (name !== "chromium") return;
   // Ctrl-C wakes each blocking call, and a program that only notes the signal
@@ -172,7 +175,7 @@ await browserTest("process", { image: "system", server: { fixtures, handle }, ti
     await interrupt();
     return stopped;
   };
-  for (const [wrapper, blocked] of [["", "poll"], ["", "read"], ["", "wait"], ["", "sleep"], ["", "system"], ["timeout 15 ", "sleep"]]) {
+  for (const [wrapper, blocked] of [["", "poll"], ["", "read"], ["", "wait"], ["", "sleep"], ["", "accept"], ["", "receive"], ["", "system"], ["timeout 15 ", "sleep"]]) {
     const command = `${wrapper}${scratch}/interrupt ${blocked} ${scratch}/shut-down`;
     assert.equal(await interrupted(command), wrapper ? 130 : 0, command);
     await eventually(`test -f ${scratch}/shut-down`);

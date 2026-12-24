@@ -212,7 +212,7 @@
       "status": 0
     },
     {
-      "script": "test \"$(nproc)\" -gt 1 && { time { sleep 1; (exit 4); }; } 2> timed; test $? = 4 && grep -q '^real [1-9]' timed",
+      "script": "test \"$(nproc)\" -ge 1 && { time { sleep 1; (exit 4); }; } 2> timed; test $? = 4 && grep -q '^real [1-9]' timed",
       "status": 0
     },
     {
@@ -277,6 +277,11 @@
     {
       "why": "find's -iname and -xdev, and an -exec that names no file or names it inside an argument; xargs runs a command without the rest of the list as its input, and with -I leaves out a line's leading blanks.",
       "script": "test \"$(mkdir -p tree/sub && touch tree/Read.TXT tree/sub/b.c && find tree -xdev -iname '*.txt')\" = \"tree/Read.TXT\" && test \"$(find tree -type f -exec echo x ';' | tr '\\n' ' ')\" = \"x x \" && test \"$(find tree -name b.c -exec sh -c 'echo x {} {}y' ';')\" = \"x tree/sub/b.c tree/sub/b.cy\" && test \"$(printf '1\\n2\\n3\\n' | xargs -n1 sh -c 'cat; echo $0' | tr '\\n' ' ')\" = \"1 2 3 \" && test \"$(printf '  a b\\nc\\n' | xargs -I{} echo '<{}>' | tr '\\n' ' ')\" = \"<a b> <c> \"",
+      "status": 0
+    },
+    {
+      "why": "The names in /dev stay, and what stands in a removed directory finds nothing there, its parents removed too.",
+      "script": "! rm -f /dev/null 2> /tmp/refused && ! mv /tmp/refused /dev/null 2>&1 && echo x > /dev/null && test -c /dev/null && mkdir -p gone/in && (cd gone/in && rm -r ../../gone && ! mkdir x 2> /dev/null && ! ls .. > /dev/null 2>&1; test $? = 0) && test ! -e gone",
       "status": 0
     }
   ]

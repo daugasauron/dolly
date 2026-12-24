@@ -28,6 +28,7 @@
 
 extern char **environ;
 static char *self;
+static const char sockets_text[4096];
 
 /* Starts this program in `mode` with `descriptor` as its descriptor 3. */
 static pid_t spawn_with(int descriptor, char *mode) {
@@ -126,6 +127,19 @@ static void pair(void) {
   CHECK(send(pipes[1], "x", 1, 0) == -1 && errno == ENOTSOCK);
   CHECK(shutdown(pipes[0], SHUT_RD) == -1 && errno == ENOTSOCK);
   CHECK(send(99, "x", 1, 0) == -1 && errno == EBADF);
+  int waiting = -1;
+  CHECK(ioctl(pipes[0], FIONREAD, &waiting) == 0 && waiting == 0);
+  CHECK(write(pipes[1], sockets_text, 1000) == 1000 && ioctl(pipes[0], FIONREAD, &waiting) == 0 && waiting == 1000);
+  CHECK(write(ends[0], "seventeen letters", 17) == 17 && ioctl(ends[1], FIONREAD, &waiting) == 0 && waiting == 17);
+  char letters[17];
+  CHECK(read(ends[1], letters, 17) == 17);
+  struct pollfd synonyms = {ends[0], POLLRDNORM | POLLWRNORM, 0};
+  CHECK(poll(&synonyms, 1, 0) == 1 && synonyms.revents == POLLWRNORM);
+  /* With less room than PIPE_BUF a pipe is not writable: the write could wait. */
+  CHECK(fcntl(pipes[1], F_SETFL, O_NONBLOCK) == 0);
+  for (int block = 0; block < 15; ++block) CHECK(write(pipes[1], sockets_text, 4096) == 4096);
+  struct pollfd full = {pipes[1], POLLOUT, 0};
+  CHECK(poll(&full, 1, 0) == 0 && write(pipes[1], sockets_text, 4096) == -1 && errno == EAGAIN);
   signal_wake();
   vectors();
 
