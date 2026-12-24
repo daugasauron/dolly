@@ -26,6 +26,10 @@ After `npm install`, nothing is downloaded: the build, its browser and the
 site read `node_modules` and each other alone. A build that changes only
 `public/` keeps the image and takes seconds.
 
+`npx dolly-build start Dollyfile-my-pi site` builds, serves the site on 127.0.0.1:8080 and builds it again when a
+file changes. `npx dolly-build check site` opens it in a browser and ends with 0 if the sandbox started; with
+`--ask "QUESTION"` also only if its agent answered. In a folder `init` made, they are `npm start` and `npm run check`.
+
 ## The project
 
 | File | |

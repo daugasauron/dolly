@@ -31,7 +31,9 @@ Windows programs. `amy install NAME` adds a package.
 A web page with a coding agent ([Pi](https://pi.dev)) in it, the tools you choose, and no network but the
 addresses you list. Everything runs in the browser tab; the page is static files, for any web server.
 
-You need [Node](https://nodejs.org) 22 or later, and Chrome (without it: [Troubles](#troubles)).
+To build it you need [Node](https://nodejs.org) 22 or later and Chrome (without it: [Troubles](#troubles)). To
+open the finished page, Chrome or Firefox does. It also ran in WebKit, the engine of Safari, on a computer; Safari
+itself has not been tried, and an iPhone gives a page less memory, so larger tools may fail there.
 
 ```sh
 npx -y @daugasauron/dolly-build init my-agent git python --model anthropic

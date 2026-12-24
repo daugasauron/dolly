@@ -26,7 +26,7 @@
 import { copyFile, cp, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { spawn, spawnSync } from "node:child_process";
-import { createReadStream, existsSync, readFileSync, watch } from "node:fs";
+import { createReadStream, existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
 import { Readable } from "node:stream";
@@ -133,7 +133,6 @@ if (serving) {
 }
 if (starting) {
   await start(...positionals.slice(1, 3), Number(positionals[3] ?? 8080));
-  await new Promise(() => {});
 }
 if (checking) {
   await check(positionals[1]);
@@ -621,25 +620,20 @@ async function serve(out, port) {
 async function start(recipe, out, port) {
   const options = [...browserName ? ["--browser", browserName] : [], ...unsandboxed ? ["--no-browser-sandbox"] : []];
   const build = () => new Promise(done => spawn(process.execPath, [process.argv[1], recipe, out, ...options], { stdio: "inherit" }).once("exit", done));
+  // The files are looked at, not watched: Node's recursive watch loses a file that an editor saves by replacing it.
+  const written = async () => (await Promise.all([recipe, ...(await readdir("public", { recursive: true })).map(file => join("public", file))]
+    .map(file => stat(file).then(({ mtimeMs, size }) => `${file} ${mtimeMs} ${size}`, () => "")))).join("\n");
+  const pause = () => new Promise(over => setTimeout(over, 400));
+  let last = await written();
   if (await build() !== 0) process.exit(1);
   await serve(out, port);
-  let timer, building = false, changed = false;
-  // An editor writes a file in several steps: a build waits until they are over.
-  const again = () => {
-    changed = true;
-    clearTimeout(timer);
-    timer = setTimeout(async () => {
-      if (building) return;
-      building = true;
-      while (changed) {
-        changed = false;
-        console.log(await build() === 0 ? "dolly-build: built again: reload the page" : "dolly-build: the page is still the last one that was built");
-      }
-      building = false;
-    }, 300);
-  };
-  watch("public", { recursive: true }, again);
-  watch(".", (_, file) => { if (file === recipe) again(); });
+  for (;; await pause()) {
+    let now = await written();
+    if (now === last) continue;
+    // An editor writes in several steps: a build waits until they are over.
+    while (last !== now) [last, now] = [now, await pause().then(written)];
+    console.log(await build() === 0 ? "dolly-build: built again: reload the page" : "dolly-build: the page is still the last one that was built");
+  }
 }
 
 // Opens the site as its user does. With --ask, leaves Pi for the shell, as Ctrl+D does in the start
@@ -651,22 +645,28 @@ async function check(out) {
     fail([message, ...errors].join("\n  "));
   };
   const page = await browser.newPage();
-  page.on("pageerror", error => errors.push(error.message));
+  const failure = new Promise(failed => page.on("pageerror", error => { errors.push(error.message); failed("failed"); }));
   page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
   await page.goto(address);
-  const state = await page.waitForFunction(() => document.documentElement.dataset.dollyStatus === "failed" ? "failed" : window.dolly && "ready", null, { timeout: 180_000 })
+  // Until boot() resolves, window.dolly is the page's element of that id.
+  const started = page.waitForFunction(() => document.documentElement.dataset.dollyStatus === "failed" ? "failed" : window.dolly?.submit && "ready", null, { timeout: 180_000 })
     .then(handle => handle.jsonValue(), () => "late");
-  if (state !== "ready") await refuse(state === "failed" ? `the sandbox did not start: ${await page.locator("#bootstrap-log").textContent()}`
+  const state = await Promise.race([started, failure]);
+  if (state !== "ready") await refuse(state === "failed" ? `the sandbox did not start. ${await page.locator("#bootstrap-log").textContent({ timeout: 1000 }).catch(() => "")}`
     : "the sandbox did not start in three minutes (public/main.mjs must set window.dolly to what boot() resolves to)");
   const shows = (pattern, seconds) => page.evaluate(([source, seconds]) => Promise.race([
     window.dolly.waitForInteractiveTerminal(new RegExp(source), "the check", 0).then(() => true, () => false),
     new Promise(late => setTimeout(late, seconds * 1000, false))]), [pattern.source, seconds]);
   const screen = async () => (await page.evaluate(() => window.dolly.visibleTerminalText())).split("\n").map(line => line.trimEnd()).filter(Boolean).join("\n");
-  if (!await shows(/\S/, 60)) await refuse("the sandbox started and its screen stayed empty");
   if (ask === undefined) {
-    // What starts draws its first screen in steps.
-    await page.waitForTimeout(3000);
-    console.log(`${await screen()}\ndolly-build: the sandbox started; its first screen is above`);
+    // What starts draws its first screen in steps: it is done when three seconds change nothing.
+    let before, now = "";
+    for (let waited = 0; (!now || now !== before) && waited < 60; waited += 3) {
+      await page.waitForTimeout(3000);
+      [before, now] = [now, await screen()];
+    }
+    if (!now) await refuse("the sandbox started and its screen stayed empty for a minute");
+    console.log(`${now}\ndolly-build: the sandbox started; its first screen is above`);
   } else {
     if (!await shows(/Bash is not installed/, 60)) await refuse(`--ask needs the start init writes, Pi and then a shell. The screen:\n${await screen()}`);
     await page.keyboard.press("Control+d");
