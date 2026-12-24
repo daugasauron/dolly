@@ -13,7 +13,7 @@ REQUIRES HOST threads@0
 # /usr/share/classicube, where they are, from wherever it starts. A window of the
 # X server DISPLAY names, or the page without one.
 FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
-USE /demos/sdl2/Dollyfile-sdl2-x11 2f33561c0fd97241a6f05e5cd463e408ee574729370bb09825863b3dd919329d
+USE /demos/sdl2/Dollyfile-sdl2-x11 91317e4f6fbfcd3eb33c0783447b91b8052bc27432506278060ca90b2be5b9d1
 REQUIRES HEADER sdl2-x11
 REQUIRES LIB SDL2-x11
 REQUIRES TOOL cc
@@ -24,7 +24,7 @@ REQUIRES TOOL gzip
 REQUIRES TOOL cp
 REQUIRES TOOL rm
 
-SOURCE /dist/static/classicube/source.tar.gz 6729f442596df7c5fcdcabe5b5a84942843c3e5cd2d2f9ec1fc7522fd17edc29 /tmp/classicube/source.tar.gz
+SOURCE /dist/static/classicube/source.tar.gz db848f88b0ce1ab29ec3750ce09584c58f4690eb4f68a6434af415847074e1b7 /tmp/classicube/source.tar.gz
 SLOP gzip -dc /tmp/classicube/source.tar.gz | tar -xf - -C /
 SLOP make -f /usr/src/dolly/classicube/Makefile
 SLOP rm -rf /tmp/classicube
