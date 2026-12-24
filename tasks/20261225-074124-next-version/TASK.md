@@ -13,6 +13,10 @@
 > documentation etc. It should be enough to point at ONE readme file on github to be able to spin up a customized sandbox quickly. ~~ Keep the 15 total
 > agents, and start working towards this target.
 
+A minute later:
+
+> Also, feel free to redesign/refactor the whole build/release workflow. It's very slow and timeconsuming as it is right now. I want shorter cycles.
+
 ## State
 
 No release, tag, npm publish, deploy or push without the owner's word. The base is `round/unlock` once its waves are green
@@ -25,3 +29,4 @@ No release, tag, npm publish, deploy or push without the owner's word. The base 
 | 3 | The landing page | R1 | scrolling native and without a dropped frame on an emulated phone and a PC, in Chrome, Firefox and WebKit where it can be tested |
 | 4 | One site: everything reached from the landing page, each thing starts in a window | 08 | no page of its own for terminal, X11 or windows that a visitor has to know; old addresses still lead somewhere |
 | 5 | npm sandboxes from ONE readme on GitHub | 03 | somebody (and an agent) with only that file makes a sandbox of their own that runs |
+| 6 | The build and release workflow, redesigned for short cycles | R4 | measured before and after: a change of the kernel, of libc, of one demo and of the page, each from commit to a tested candidate |
