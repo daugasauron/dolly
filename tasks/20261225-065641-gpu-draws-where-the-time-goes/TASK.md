@@ -74,3 +74,21 @@ Godot's vehicle demo, standing or driving in the town, page 1600x1000, on images
 | a bind group for each | 6.39 | 5.45 | 5.32 | 5.78 |
 
 Of our programs none would use them as they are. Godot is the one that needs such bytes a draw; it takes 128, and WebGPU gives 64. The port of wgpu (Craft) reports none, and nothing in it asks. No Mojo program or demo has them. So no record now.
+
+### Godot's own turn in Truck Town, taken apart (25 December, 07:23 to 07:27)
+
+The same scene. Clocks round every call in the process Worker (`scratch-r1/calls-worker.mjs`), and each thread's processor time and its wait for a processor from `/proc` (`schedstat`). Three runs a browser, load 21 to 26; Chrome without the copy to the canvas, so that the virtual screen does not hold it. 60 frames a second in Chrome, 58 to 59 in Firefox (46 in one run whose window still held some loading). Again: `scratch-r1/truck-calls.sh`, `csum.py`.
+
+| Milliseconds a frame, Godot's main thread | Chrome, three runs | Firefox, three runs |
+| --- | --- | --- |
+| Outside any call | 4.1, 6.8, 5.6 | 5.1, 6.6, 7.9 |
+| The thread's processor time, calls included | 4.1, 4.8, 4.8 | 5.0, 5.1, 5.7 |
+| It was ready but had no processor | 0.4, 4.0, 1.8 | 1.0, 1.1, 3.3 |
+| Kernel calls but gpu@0's: 2 to 3 a frame | 0.15, 0.85, 0.46 | 0.28, 0.49, 0.88 |
+| gpu@0's calls, 3 to 4 a frame, without the page's work and the waiting for a frame | 0.7, 2.9, 1.7 | 1.2, 1.5, 2.1 |
+
+- **Godot's turn is its own computing**, 4 to 6 ms of processor time a frame. What came on top in the earlier runs (up to 16 ms at load 30 to 45) fits waiting for a processor on the crowded PC; those runs did not measure it.
+- **Which calls:** the clock, 48 a frame, of which 1.0 to 2.3 reach the kernel and the rest are answered in the process's Worker; `touch@0`'s read, one a frame; gpu@0, 3.1 to 3.7. No file, no pipe, no semaphore call.
+- **Its other threads** hardly run: the sound thread sleeps (1.2 to 1.7 sleeps and 1.3 to 2.2 sound calls a frame), the input thread waits for the next event, the four of the pool made no call in five of the six windows and took at most 14 ms of processor a second each. So waking threads is no part of a frame here. A wait on a lock inside the program makes no call and would be counted under "outside any call"; as the processor time and the wait for a processor nearly fill that row, little is left for it.
+- **Not known: how long the same scene takes natively.** No native Godot is on the disk. Only that comparison says whether 4 to 6 ms is Wasm's price or the scene's.
+- The rows come from two clocks whose windows differ by up to a few seconds, so the last row is good to about half a millisecond.
