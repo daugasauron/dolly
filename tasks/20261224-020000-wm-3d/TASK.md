@@ -35,9 +35,16 @@ Since the first house (00:00 to the last build of the night):
 
 - A lost device ends the house at once and the terminal says to load the page again; before, the old text stood there until a key was pressed.
   Lost it was once on this PC's card (upright phone, b9bdce2e2, load 36; no reason in the logs), not in ten more starts of that build, nor in twenty of 2ee395887 (ten upright, ten at 1600x900). On Chrome's
-  software adapter it is lost some two seconds after every start, before a large kernel is asked for; why is not known.
+  software adapter it is lost some two seconds after every start, before a large kernel is asked for; why is not known. To repeat it, in
+  `work/swarm`: `SOFTWARE=1 TREE=$PWD/serve-01-house4 ./playcard bash scratch-01/room/fall.sh 800x620 soft 1` (headless Chrome with
+  `--disable-gpu --enable-unsafe-webgpu`; the shell's log then says "GPU device lost: Device was destroyed.").
+- What is written at the foot is 24 pixels high on a screen of 1600x900 (the list of all keys 20) and wraps into rows; a phone's is 15 to 16 CSS
+  pixels. The programs' small pictures are strokes in `/etc/shakira/icons`. Titles on windows seen from outside stay small.
 
-Checked on 2ee395887 (`work/swarm/serve-01-house3`), 25 December 03:15 to 03:28: `test/shakira-browser.mjs` in Chrome at 2560x1440, one run, 241.9 s; walks on a
+Checked on 178ee6e50 (`work/swarm/serve-01-house4`), 25 December 03:55 to 04:15: the browser test in Chrome at 2560x1440, one run, 239.3 s; the native
+tests of rooms (upright and 1920x1080, before the larger titles) and fingers; walks on a PC, upright and on its side.
+
+Before it, on 2ee395887 (`work/swarm/serve-01-house3`), 25 December 03:15 to 03:28: `test/shakira-browser.mjs` in Chrome at 2560x1440, one run, 241.9 s; walks on a
 PC, an emulated phone upright and on its side; the frozen copy again on the first two. Not run: Firefox, a real phone, sound, and the coarse kernel, which since
 5af61b4ba is compiled only after a slow device is found: no slow device was at hand. Marked slow by hand (`/tmp/shakira/slow`, one run), the kernel
 is compiled; that the room then draws with it has not been seen since that change.
