@@ -10,7 +10,7 @@ import { basename, dirname, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { Readable } from "node:stream";
 import { constants, createBrotliCompress } from "node:zlib";
-import { compareVersions, releaseVersion, robotsText, versionName } from "./release-layout.mjs";
+import { compareVersions, releaseVersion, robotsText, rootPaths, versionName } from "./release-layout.mjs";
 import { fileManifest, releaseFiles, safePath } from "./site-release.mjs";
 import { sha256 } from "./sha256.mjs";
 import { siteContentSecurityPolicy } from "./serve.mjs";
@@ -213,11 +213,7 @@ export async function exportCloudflarePages(archive, output, site) {
     if (!newest) throw new Error("no version to deploy");
     const published = path => readFile(resolve(destination, path), "utf8");
     const root = {
-      // An agent asking for /llms.txt is led to the newest version's, whose links are relative to it.
-      // So are the pages whose address people type without a version.
-      "_redirects": ["", "llms.txt", ...["default", "landing", "desktop", "wine", "images", "agents", "docs"]
-        .filter(name => versions.get(newest).includes(`${name}/index.html`)).map(name => `${name}/`)]
-        .map(path => `/${path} /${newest}/${path} 302\n`).join(""),
+      "_redirects": rootPaths(path => versions.get(newest).includes(path)).map(path => `/${path} /${newest}/${path} 302\n`).join(""),
       "_headers": pagesHeaders(await Promise.all(names.map(async name =>
         ({ name, paths: versions.get(name), headers: await published(`${name}/deployment.headers`) })))),
       "404.html": await published(`${newest}/404.html`),

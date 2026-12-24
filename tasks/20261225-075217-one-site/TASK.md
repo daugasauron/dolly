@@ -54,4 +54,3 @@ For comparison: default 2.8, landing 4.4, wine 16.3, workspace 56.8, home-planne
 
 - Measured: ten times open and close; three at once; Chrome, Firefox, WebKit.
 - The npm sandboxes' entry: a live example and the link to the one readme (row 5).
-- `scripts/serve.mjs` has not the root's new redirects.
