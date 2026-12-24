@@ -334,6 +334,7 @@ static int64_t pty_terminal(dolly_kernel_socket *shared, const dolly_process_ter
     case DOLLY_PROCESS_TERMINAL_MODE_SET:
       if ((request->flags & ~DOLLY_TERMINAL_MODE_BITS) != 0) return -EINVAL;
       pty->mode = request->flags;
+      dolly_kernel_wake(); /* What a line held back can be read at once. */
       return 0;
     case DOLLY_PROCESS_TERMINAL_SIZE:
       response->columns = pty->columns;
