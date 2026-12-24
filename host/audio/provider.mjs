@@ -6,10 +6,10 @@ const fail = errno => { throw Object.assign(new Error("Audio request failed"), {
 const response = size => new Uint8Array(size);
 
 // audio@0 in the kernel's Worker: each stream is a ring of samples which the audio thread reads
-// (worklet.mjs), so a program's writes and questions wait for nothing the page does. `opened`
-// hands a stream's ring to the page, which connects it to the speakers; `playable` is whether
+// (worklet.mjs), so a program's writes and questions wait for nothing the page does. An OPEN's
+// result has the stream's ring, for the page to connect to the speakers; `playable` is whether
 // the page can.
-export function createAudioProvider({ playable, opened }) {
+export function createAudioProvider({ playable }) {
   const streams = new Map(), generations = new Uint32Array(A.DOLLY_AUDIO_SLOTS);
 
   // The audio thread's count of frames read wraps at 2^32; played does not.
@@ -31,16 +31,16 @@ export function createAudioProvider({ playable, opened }) {
     try {
       const view = new DataView(body.buffer, body.byteOffset, body.byteLength);
       const slot = (scope - 1) % A.DOLLY_AUDIO_SLOTS;
-      let stream = streams.get(scope), result;
+      let stream = streams.get(scope), result, ring;
       if (op === A.DOLLY_AUDIO_OPEN) {
         if (body.length) fail(E.EINVAL);
         if (scope <= generations[slot]) fail(E.ESTALE);
         if ([...streams.keys()].some(key => (key - 1) % A.DOLLY_AUDIO_SLOTS === slot)) fail(E.EBUSY);
         if (!playable) fail(E.ENODEV);
-        const ring = audioRing();
-        stream = {sequence, ...ring, read: 0, played: 0};
+        const { buffer, head, samples } = audioRing();
+        ring = buffer;
+        stream = {sequence, head, samples, read: 0, played: 0};
         streams.set(scope, stream); generations[slot] = scope;
-        opened(scope, ring.buffer);
         result = response(16);
         const output = new DataView(result.buffer);
         output.setBigUint64(0, BigInt(scope), true);
@@ -76,7 +76,7 @@ export function createAudioProvider({ playable, opened }) {
           release(scope); result = response(0);
         } else fail(E.ENOSYS);
       }
-      return {bytes: result, error: 0};
+      return {bytes: result, error: 0, ring};
     } catch (error) {
       if (!error.errno) console.warn("Dolly audio:", error);
       return {bytes: response(0), error: error.errno ?? E.EIO};

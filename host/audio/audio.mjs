@@ -11,8 +11,19 @@ export const lease = { type: "audio", version: A.DOLLY_AUDIO_VERSION, slots: A.D
 // The page's side: it alone may start sound, after the user's first touch or key, and connects each
 // stream's ring to the speakers.
 export function browser({ send }) {
+  const playable = typeof AudioContext === "function" && typeof AudioWorkletNode === "function";
   const streams = new Map();
   let context, loaded, resumePending = false;
+  // The page starts with the worklet loaded into a context that plays nothing: loading it into one whose
+  // output is starting takes Firefox as long as the output, up to two seconds of the program's OPEN.
+  function load() {
+    if (!context) {
+      context = new AudioContext({ sampleRate: A.DOLLY_AUDIO_RATE, latencyHint: "interactive" });
+      context.addEventListener("statechange", tell);
+      void context.suspend();
+    }
+    return loaded ??= context.audioWorklet.addModule(new URL("./worklet.mjs", import.meta.url));
+  }
   const tell = () => streams.forEach(({ head }) => Atomics.store(head, STATE, context.state === "running" ? RUNNING : 0));
   function resume() {
     // Suspended until the user acts, or interrupted: a phone's call took the sound.
@@ -22,34 +33,41 @@ export function browser({ send }) {
       void context.resume().then(settled, settled);
     }
   }
-  async function connect(scope, stream) {
-    await (loaded ??= context.audioWorklet.addModule(new URL("./worklet.mjs", import.meta.url)));
-    if (streams.get(scope) !== stream) return;
-    stream.node = new AudioWorkletNode(context, "dolly-audio", { numberOfInputs: 0, outputChannelCount: [A.DOLLY_AUDIO_CHANNELS],
-      processorOptions: { ring: stream.buffer } });
-    stream.node.connect(context.destination);
+  // Answers a stream's OPEN once the audio thread can read its ring; where the browser refuses, the
+  // program has no device, and the next OPEN tries again.
+  async function open({ scope, sequence, ring, bytes }) {
+    const stream = audioRing(ring);
+    streams.set(scope, stream);
+    let error = 0;
+    try {
+      await load();
+      if (streams.get(scope) !== stream) return;
+      stream.node = new AudioWorkletNode(context, "dolly-audio", { numberOfInputs: 0, outputChannelCount: [A.DOLLY_AUDIO_CHANNELS],
+        processorOptions: { ring: stream.buffer } });
+      stream.node.connect(context.destination);
+      tell(); resume();
+    } catch (refused) {
+      if (streams.get(scope) !== stream) return;
+      console.warn("Dolly audio:", refused);
+      loaded = undefined;
+      streams.delete(scope);
+      error = E.ENODEV;
+    }
+    send({ type: "audio-opened", scope, sequence, bytes, error });
   }
   const touched = event => { if (event.isTrusted) resume(); };
   window.addEventListener("keydown", touched, { capture: true });
   window.addEventListener("pointerdown", touched, { capture: true });
+  if (playable) (async () => load())().catch(() => {});
   return {
-    configuration: { playable: typeof AudioContext === "function" && typeof AudioWorkletNode === "function" },
+    configuration: { playable },
     page: { get audio() {
       const sum = of => [...streams.values()].reduce((total, { head }) => total + of(head), 0);
       return { activeScopes: streams.size, queuedFrames: sum(head => (Atomics.load(head, WRITTEN) - Atomics.load(head, READ)) >>> 0),
         gaps: sum(head => Atomics.load(head, GAPS)), gapFrames: sum(head => Atomics.load(head, GAP_FRAMES)), state: context?.state ?? "closed" };
     } },
     messages: {
-      "audio-open"({ scope, ring }) {
-        if (!context) {
-          context = new AudioContext({ sampleRate: A.DOLLY_AUDIO_RATE, latencyHint: "interactive" });
-          context.addEventListener("statechange", tell);
-        }
-        const stream = audioRing(ring);
-        streams.set(scope, stream);
-        tell(); resume();
-        connect(scope, stream).catch(error => console.warn("Dolly audio:", error));
-      },
+      "audio-open": open,
       "audio-close"({ scope, sequence, revoked }) {
         streams.get(scope)?.node?.disconnect();
         streams.delete(scope);
@@ -67,8 +85,9 @@ export function browser({ send }) {
 
 export function worker({ send, get, configuration }) {
   let bridge, provider;
-  // The provider answers in the call itself, so the program's call returns at once. Only a stream's end
-  // waits for the page: its slot is free once the page let go of it, so it never holds more than four.
+  // The provider answers in the call itself, so the program's call returns at once. Only a stream's
+  // start and end wait for the page: until the audio thread reads its ring, and until the page let go
+  // of it, which frees its slot, so the page never holds more than four.
   function answer(message) {
     const { type, operation, scope, sequence } = message;
     if (type === "audio-revoke") {
@@ -76,17 +95,24 @@ export function worker({ send, get, configuration }) {
       return send({ type: "audio-close", scope, revoked: true });
     }
     const result = provider.dispatch(message);
-    if (operation === A.DOLLY_AUDIO_CLOSE && !result.error) send({ type: "audio-close", scope, sequence });
+    if (operation === A.DOLLY_AUDIO_OPEN && !result.error) send({ type: "audio-open", scope, sequence, ...result });
+    else if (operation === A.DOLLY_AUDIO_CLOSE && !result.error) send({ type: "audio-close", scope, sequence });
     else bridge.acknowledge({ ...message, ...result });
   }
   return {
     bindings: { "env.dolly_audio_dispatch": (address, bytes) =>
       bridge ? bridge.dispatch({ address, bytes }) : -E.ENOSYS },
     start({ kernel }) {
-      provider = createAudioProvider({ playable: configuration.playable, opened: (scope, ring) => send({ type: "audio-open", scope, ring }) });
+      provider = createAudioProvider(configuration);
       bridge = get("runtime").leaseBridge(lease, Number(kernel.dolly_audio_mailbox_address()), answer);
     },
-    messages: { "audio-closed": message => bridge?.acknowledge({ ...message, error: 0, bytes: new Uint8Array() }) },
+    messages: {
+      "audio-opened"(message) {
+        if (message.error) provider?.release(message.scope);
+        bridge?.acknowledge(message);
+      },
+      "audio-closed": message => bridge?.acknowledge({ ...message, error: 0, bytes: new Uint8Array() }),
+    },
     dispose() { provider?.close(); bridge?.dispose(); bridge = undefined; },
   };
 }

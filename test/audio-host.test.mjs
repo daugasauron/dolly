@@ -4,7 +4,7 @@ import { worker } from "../host/audio/audio.mjs";
 import { DOLLY_ERRNO as E } from "../page/process-constants.mjs";
 import { createLeaseBridge } from "../host/runtime/lease-bridge.mjs";
 
-test("audio module answers in the call, and frees a slot once the page let go of its stream", () => {
+test("audio module answers writes and questions in the call, and frees a slot once the page let go of its stream", () => {
   const memory = new WebAssembly.Memory({ initial: 1, maximum: 2, shared: true });
   const mailbox = 64, address = 1024, sent = [];
   let serviced = 0, sequence = 0;
@@ -29,29 +29,37 @@ test("audio module answers in the call, and frees a slot once the page let go of
     assert.equal(dispatch(BigInt(address), 32n), -E.EINVAL, `a header altered at ${offset}`);
     view().setUint32(offset, 0, true);
   }
-  // OPEN and STATUS are answered when the call returns, with nothing left to service; the page is told of the stream.
+  // OPEN waits for the page to connect the stream: where it cannot, the program has no device and the slot is free.
+  const opened = (error = 0) => module.messages["audio-opened"]({ scope: sent.at(-1).scope, sequence: sent.at(-1).sequence, bytes: sent.at(-1).bytes, error });
   assert.equal(request(1, 1), 0);
-  assert.deepEqual(reply(), [1, 1, sequence, 0, 16]);
-  assert.deepEqual([sent.length, sent[0].type, sent[0].scope], [1, "audio-open", 1]);
+  assert.deepEqual([reply()[0], sent.length, sent[0].type, sent[0].scope], [0, 1, "audio-open", 1]);
+  opened(E.ENODEV);
+  assert.deepEqual(reply(), [1, 1, sequence, E.ENODEV, 0]);
+  assert.equal(request(1, 5), 0);
+  opened();
+  assert.deepEqual(reply(), [1, 5, sequence, 0, 16]);
   memory.grow(1);
-  assert.equal(request(3, 1), 0);
-  assert.deepEqual(reply(), [1, 1, sequence, 0, 16]);
+  // STATUS is answered when the call returns, with nothing left to service.
+  serviced = 0;
+  assert.equal(request(3, 5), 0);
+  assert.deepEqual(reply(), [1, 5, sequence, 0, 16]);
   assert.equal(serviced, 0);
   // An ended stream holds its slot until the page let go of it, however often it is revoked.
-  assert.equal(dispatch(0n, 1n), 0);
-  assert.equal(dispatch(0n, 1n), 0);
-  assert.deepEqual(sent.slice(1), [{ type: "audio-close", scope: 1, revoked: true }]);
-  assert.equal(request(1, 5), -E.EBUSY);
-  module.messages["audio-closed"]({ scope: 1, revoked: true });
+  assert.equal(dispatch(0n, 5n), 0);
+  assert.equal(dispatch(0n, 5n), 0);
+  assert.deepEqual(sent.slice(2), [{ type: "audio-close", scope: 5, revoked: true }]);
+  assert.equal(request(1, 9), -E.EBUSY);
+  module.messages["audio-closed"]({ scope: 5, revoked: true });
   assert.equal(serviced, 1);
-  assert.equal(request(1, 5), 0);
+  assert.equal(request(1, 9), 0);
+  opened();
   // CLOSE waits for the page; one still waiting when the module goes is answered ENOSYS.
   Atomics.store(new Int32Array(memory.buffer, mailbox, 1), 0, 0);
-  assert.equal(request(4, 5), 0);
+  assert.equal(request(4, 9), 0);
   assert.deepEqual([reply()[0], sent.at(-1).type], [0, "audio-close"]);
-  module.messages["audio-closed"]({ scope: 5, sequence: sequence - 1 });
+  module.messages["audio-closed"]({ scope: 9, sequence: sequence - 1 });
   assert.equal(reply()[0], 0, "a stale answer must not complete a request");
   module.dispose();
-  assert.deepEqual(reply(), [1, 5, sequence, E.ENOSYS, 0]);
+  assert.deepEqual(reply(), [1, 9, sequence, E.ENOSYS, 0]);
   assert.equal(dispatch(BigInt(address), 32n), -E.ENOSYS);
 });

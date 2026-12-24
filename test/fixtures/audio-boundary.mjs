@@ -1,5 +1,5 @@
 export async function audioBoundaryProof() {
-  const [{createAudioProvider}, {audioRing, CLOSED, READ, RUNNING, STATE, WRITTEN}, {createLeaseBridge}, {browser, lease}, {DOLLY_ERRNO: E}] = await Promise.all([
+  const [{createAudioProvider}, {audioRing, CLOSED, READ, RUNNING, STATE, WRITTEN}, {createLeaseBridge}, {browser, lease, worker}, {DOLLY_ERRNO: E}] = await Promise.all([
     import("../../host/audio/provider.mjs"), import("../../host/audio/ring.mjs"), import("../../host/runtime/lease-bridge.mjs"), import("../../host/audio/audio.mjs"),
     import("../../page/process-constants.mjs")]);
   const check = (ok, message) => { if (!ok) throw Error(message); };
@@ -16,14 +16,18 @@ export async function audioBoundaryProof() {
     return bytes;
   }
   const rings = new Map();
-  const provider = createAudioProvider({playable: true, opened: (scope, ring) => rings.set(scope, audioRing(ring))});
+  const provider = createAudioProvider({playable: true});
   const status = scope => {
     const {error, bytes} = provider.dispatch(request(3, scope)), view = new DataView(bytes.buffer);
     check(!error, "Audio status failed");
     return {queued: view.getUint32(0, true), state: view.getUint32(4, true), played: Number(view.getBigUint64(8, true))};
   };
   check(createAudioProvider({playable: false}).dispatch(request(1)).error === E.ENODEV, "Audio opened without Web Audio");
-  for (let scope = 1; scope <= 4; ++scope) check(provider.dispatch(request(1, scope)).error === 0, "Four audio leases unavailable");
+  for (let scope = 1; scope <= 4; ++scope) {
+    const {error, ring} = provider.dispatch(request(1, scope));
+    check(error === 0, "Four audio leases unavailable");
+    rings.set(scope, audioRing(ring));
+  }
   check(provider.dispatch(request(1, 5)).error === E.EBUSY, "Audio slot quota bypassed");
   check(provider.dispatch(request(1)).error === E.ESTALE, "Audio lease reused");
   const invalid = request(2, 1, 128);
@@ -54,30 +58,44 @@ export async function audioBoundaryProof() {
   provider.close();
 
   // The page resumes a context a phone call interrupted, one request at a time.
-  const NativeAudioContext = globalThis.AudioContext, page = browser({send() {}});
-  let resumeCalls = 0, settleResume;
+  const NativeAudioContext = globalThis.AudioContext;
+  let resumeCalls = 0, settleResume, page;
   globalThis.AudioContext = class extends NativeAudioContext {
     get state() { return "interrupted"; }
     resume() { ++resumeCalls; return new Promise(resolve => { settleResume = resolve; }); }
   };
   try {
-    for (const scope of [1, 2, 3]) page.messages["audio-open"]({scope, ring: audioRing().buffer});
+    page = browser({send() {}});
+    for (const scope of [1, 2, 3]) await page.messages["audio-open"]({scope, ring: audioRing().buffer});
     check(resumeCalls === 1, "An interrupted context was not resumed, or more than once at a time");
     settleResume(); await Promise.resolve();
-    page.messages["audio-open"]({scope: 4, ring: audioRing().buffer});
+    await page.messages["audio-open"]({scope: 4, ring: audioRing().buffer});
     check(resumeCalls === 2, "A settled resume request blocked the next");
   } finally { globalThis.AudioContext = NativeAudioContext; page.dispose(); }
+
+  // A worklet that does not load leaves the program no device and the page no stream; the next OPEN asks for it again.
+  const addModule = AudioWorklet.prototype.addModule, opened = [];
+  let refused;
+  try {
+    AudioWorklet.prototype.addModule = async () => { throw new Error("no module"); };
+    refused = browser({send: message => opened.push(message)});
+    await refused.messages["audio-open"]({scope: 1, sequence: 1, ring: audioRing().buffer});
+  } finally { AudioWorklet.prototype.addModule = addModule; }
+  check(opened[0].error === E.ENODEV && refused.page.audio.activeScopes === 0, "A worklet that failed to load went unsaid");
+  await refused.messages["audio-open"]({scope: 5, sequence: 2, ring: audioRing().buffer});
+  check(opened[1].error === 0 && refused.page.audio.activeScopes === 1, "The worklet was not asked for again");
+  refused.dispose();
 
   // Wild positions: every index stays within the ring, and the audio thread goes on over the wrap at 2^31.
   const answers = [], live = browser({send: message => answers.push(message)}), wild = audioRing();
   Atomics.store(wild.head, READ, 0x7fffff00); Atomics.store(wild.head, WRITTEN, -5);
-  live.messages["audio-open"]({scope: 1, ring: wild.buffer});
+  await live.messages["audio-open"]({scope: 1, ring: wild.buffer});
   for (const end = performance.now() + 20000; Atomics.load(wild.head, READ) > 0;) {
     check(performance.now() < end, "The audio thread stopped at a wild position");
     await new Promise(resolve => setTimeout(resolve, 20));
   }
   live.messages["audio-close"]({scope: 1, sequence: 7});
-  check(answers.length === 1 && answers[0].type === "audio-closed" && answers[0].sequence === 7 && live.page.audio.activeScopes === 0,
+  check(answers.map(({type}) => type).join() === "audio-opened,audio-closed" && answers[1].sequence === 7 && live.page.audio.activeScopes === 0,
     "The page did not confirm the end of a stream");
   live.dispose();
 
@@ -113,5 +131,24 @@ export async function audioBoundaryProof() {
   bridge.acknowledge({scope: 5, sequence: current.sequence, error: 0, bytes: new Uint8Array(17)});
   check(Atomics.load(new Int32Array(memory.buffer, mailbox), 3) === E.EIO, "Oversized reply escaped validation");
   check(completions >= 3, "Audio completions did not wake the supervisor");
+
+  // A kernel that opens and closes without waiting: a slot is free only once the page let go of its stream.
+  const shared = new WebAssembly.Memory({initial: 1, maximum: 1, shared: true}), told = [];
+  const device = worker({send: message => told.push(message), configuration: {playable: true},
+    get: () => ({leaseBridge: (lease, mailbox, answer) => createLeaseBridge(lease, shared, mailbox, answer, () => {})})});
+  device.start({kernel: {dolly_audio_mailbox_address: () => BigInt(mailbox)}});
+  function ask(bytes) {
+    new Uint8Array(shared.buffer, address, bytes.length).set(bytes);
+    return device.bindings["env.dolly_audio_dispatch"](address, bytes.length);
+  }
+  const connected = () => device.messages["audio-opened"]({...told.at(-1), type: "audio-opened", error: 0});
+  check(ask(packet(1)) === 0 && ask(packet(4)) === -E.EBUSY, "A stream ended before it began");
+  connected();
+  check(ask(packet(4)) === 0, "The kernel's Worker refused a stream or its end");
+  for (let scope = 5; scope < 105; scope += 4) check(ask(packet(1, scope)) === -E.EBUSY, "A slot was free before the page let go of its stream");
+  check(told.map(({type}) => type).join() === "audio-open,audio-close", "The page was flooded");
+  device.messages["audio-closed"]({type: "audio-closed", scope: 1, sequence: told[1].sequence});
+  check(ask(packet(1, 5)) === 0 && told.at(-1).type === "audio-open", "The page's answer did not free the slot");
+  device.dispose();
   return {frameQuota: 48000, scopes: 4, copiedPackets: true, revoked: true, forgedCompletionDenied: true};
 }

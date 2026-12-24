@@ -1,11 +1,12 @@
 // SDL's audio callback plays through audio@0: an SDL2 program's right-channel
 // tone is heard on the right only, and a WAV SDL_mixer plays on the left on the
-// left only. In Chrome: audio@0's own test (test/audio-browser.mjs) has both browsers.
-// Usage: node demos/sdl2/test/sdl2-audio-browser.mjs
+// left only. Firefox starts no sound on a machine without a sound server.
+// Usage: [DOLLY_BROWSER=firefox] node demos/sdl2/test/sdl2-audio-browser.mjs
 import assert from "node:assert/strict";
+import { browsers } from "../../browsers.mjs";
 import { demoTest, heardAudio, installProbe, meterAudio } from "../../browser.mjs";
 
-await demoTest("sdl2 audio", { image: "sdl2", timeout: 600_000,
+for (const browser of browsers) await demoTest("sdl2 audio", { browser, image: "sdl2", timeout: 600_000,
   server: { fixtures: { "sdl2-tone.c": "demos/sdl2/test/fixtures/sdl2-tone.c",
     "sdl2-mixer-tone.c": "demos/sdl2/test/fixtures/sdl2-mixer-tone.c" } } }, async ({ server, open }) => {
   const probe = await installProbe("curl", "sdl2-mixer");

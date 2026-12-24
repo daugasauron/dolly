@@ -20,7 +20,7 @@ async function queueBeforeActivation(origin) {
   let resumeCalls = 0;
   const resume = AudioContext.prototype.resume;
   AudioContext.prototype.resume = function() { ++resumeCalls; return resume.call(this); };
-  provider.messages["audio-open"]({ scope: 1, ring: audioRing().buffer });
+  await provider.messages["audio-open"]({ scope: 1, ring: audioRing().buffer });
   reportAutoplay({ activated: navigator.userActivation.hasBeenActive, resumeCalls });
 }
 
