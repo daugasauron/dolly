@@ -73,7 +73,7 @@ export async function startBrowserServer(projectDir, image = "default", { fixtur
     } else return false;
     return true;
   }
-  if (image) await catalogImage(projectDir, image);
+  if (image && process.env.DOLLY_BUILD_IMAGES) await catalogImage(projectDir, image);
   const server = await startCheckoutServer(projectDir, image, { ...options, files, handle: handleFixture });
   return { ...server, get cancelledRequests() { return cancelledRequests; } };
 }
