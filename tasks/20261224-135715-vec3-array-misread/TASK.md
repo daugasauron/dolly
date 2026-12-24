@@ -33,9 +33,13 @@ It should give 5.208 4.707 4.207 and gives 0.4472 0.994 1.541. That is x * d.x +
 | similar reckoning written straight into `main`'s loop, without a function (2 to 32 elements) | right |
 | the pyramid's numbers in a storage buffer | right |
 
-SwiftShader in the same Chrome: all sixteen lines of that test right. Each line ran once.
+SwiftShader in the same Chrome: all sixteen lines of `array8.mjs` right. That test ran three times on the card (13:55, and twice at 13:58) and three times in SwiftShader: the same each time, on the card to the last digit printed. The row about `main`'s loop comes from another test, `array7.mjs`, and ran once; the pyramid's numbers in a buffer ran in several tests.
 
-**Not known.** Whether Chrome's translation or the driver does it; other cards, drivers, Firefox; a loop inside the function instead of an index handed in.
+**Chrome's translation or the driver?** The driver, as far as this shows (14:03). Chrome started with `--enable-dawn-features=dump_shaders` prints the SPIR-V it hands to the driver, in a run that gave the wrong numbers again. For the smallest shader it is right as I read it: the constants stand in their order, `f` loads the whole `v3float` from the `Private` array, takes parts 0 and 1 (`OpVectorShuffle ... 0 1`) and forms the dot product. The version with `vec4f` differs only in the type and the fourth number, and comes out right. I read it by eye; no validator and no Vulkan program without Chrome was run. The text is kept in `work/swarm/scratch-03/wgsl/vec3-smallest.spvasm`.
+
+**Firefox: no answer.** The installed one is a snap and doesn't start in the box. Playwright's Firefox 155, already on this PC, gave no WebGPU adapter in two tries, the second with the Vulkan backend set and the fallback adapter asked for as well.
+
+**Not known.** Other cards and drivers; Firefox; a loop inside the function instead of an index handed in. If it is the driver, any browser on this card may be hit.
 
 **Where.** `demos/candle-pyramid/scene.hpp` before and after `aebc4a788` on `swarm/candle-pyramid`. The test: `work/swarm/scratch-03/wgsl/array8.mjs`; on the card `work/swarm/playcard bash work/swarm/scratch-03/wgsl/array8.sh`, in SwiftShader `work/swarm/box node work/swarm/scratch-03/wgsl/array8.mjs soft`.
 

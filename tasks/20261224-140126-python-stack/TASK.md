@@ -37,7 +37,8 @@ No cost to be seen. (The first runs of a new copy take twice as long, with eithe
 sample with it failed, the sleepers were already gone. So no difference seen, from three samples. Not measured: Firefox (the document says it gains nothing there), threads, signals while it waits.
 
 **Still wrong with it.** At 4,000 Python dies instead of raising `RecursionError`. It looks at the C stack in its memory, of which it is told 8 MiB (`resource.getrlimit(RLIMIT_STACK)` says 8388608), and that one is far from full when the
-browser's is. `ulimit -s` cannot tell it less: "limits are fixed". stack@0 (`stack-wrap`) continues on a fresh stack and would go deeper; not tried with Python, neither its size nor its speed.
+browser's is. The 8 MiB are the linker's: `Python/ceval.c` (`hardware_stack_limits`) asks `pthread_getattr_np`, and Dolly's answers for the main thread `__stack_high - __stack_low`, the stack the program was linked with (`libc/musl/src/thread/dolly/pthread_getattr_np.c`); CPython has `PyUnstable_ThreadState_SetStackProtection` to be told another.
+`ulimit -s` cannot tell it less: "limits are fixed". stack@0 (`stack-wrap`) continues on a fresh stack and would go deeper; not tried with Python, neither its size nor its speed.
 
 **The same gap elsewhere.** Neither the section nor stack@0 in the recipes of: `lua`, `lua5.5`, `ocaml`, `qjs`, `janis`, `ladybird-js`, `nvim`, `zsh`, `sqlite3`, `duckdb`, `cmake`, `typst`, `rustc`, `cargo`, `go`. They have one of them: the compiler, `emacs`,
 `emacs-gtk`, `donna`, `lean`. Read from the recipes only; whether each of them needs it was not tried, and some guard themselves with a count of their own.
