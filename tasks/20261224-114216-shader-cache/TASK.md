@@ -34,3 +34,17 @@ Godot keeps what it compiled: `ShaderRD` writes `user://shader_cache`, in Dolly 
 3. The page keeps a folder an image names, as the creature's page keeps its creatures (`demos/creature/public/main.mjs`, console@0 out, `files` in). It helps from the second visit on, for any program's cache, but the first visit stays slow. The bytes come from the sandbox and go back into it, so the page needs to trust nothing in them.
 
 A cache in the pack is only good for the engine build that wrote it; a changed shader is compiled as before, so an old one costs time and is not wrong (its name is a hash of the source).
+
+**Before and after** (24 December, 12:00 to 12:28; `scratch-06/creature/wait.sh`: version 2 and version 3 in turns, each from an empty profile, Chrome,
+1920x1080, RTX card, SWARM_NICE=5; load 26 to 50, mean 38 before and 37 after). Seconds, median and range:
+
+| | runs | address opened to the clay | of it, page ready to the clay |
+| --- | --- | --- | --- |
+| before (`swarm/creature-2`) | 9 | 37.4 (29.2 to 54.4) | 23.1 (15.1 to 43.7) |
+| after (`swarm/creature-3`) | 10 | 29.9 (22.2 to 67.8) | 18.6 (13.4 to 29.2) |
+
+- So about 5 s of 23, not the 24 s the trace showed for the shaders: the trace was one run, slowed by the tracing. The ranges overlap.
+- "After" holds two changes together: the cache in the pack, and Blender's program loaded while Godot starts. Which of them wins how much was not measured.
+- The first part, the page and the image until the programs start, has nothing to do with either and took 5 to 45 s. Its two worst runs, 44.8 and 44.5 s, are both "after"; in one of them
+  a play of the same demo was loading at the same time.
+- Other agents' builds ran throughout, and plays ran on the card beside some of the runs. One run of the first series was cut off by a restart of its server and is not counted.

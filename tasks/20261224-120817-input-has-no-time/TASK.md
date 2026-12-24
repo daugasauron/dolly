@@ -15,8 +15,8 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 `input@0` has a type, a place, keys and pressure, but no time. So the program takes its own clock when it reads the record, and it reads between two frames. While a frame takes long, the release is read a frame later, and a click of 50 ms looks like a
 hold: nothing happens, and one clicks again.
 
-**Measured** (24 December). In `thought` with 350 ms as the limit, a scripted click of 50 ms on a floor of the wall opened nothing, in the native program, while the PC was busy (load about 40); two others in the same run worked. That the time was the
-cause is my reading of the code; I did not log the two times. How often it happens in Dolly is not measured.
+**Measured** (24 December). Nothing yet: this is from reading the five programs and the record, found while a scripted click on `thought`'s wall opened no card. With the limit at 1.5 s instead of 0.35 that click failed once more, so there the
+time was not the cause, and the same click worked in the next runs. How often a frame longer than 350 ms takes a click in Dolly is not known; pictures of 20 to 50 ms are usual, over a second while a model computes.
 
 **Gone round.** The limit is 1.5 s now in all five: a still finger that stays down long also clicks, so a long press can't mean something of its own.
 
