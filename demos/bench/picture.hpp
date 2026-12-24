@@ -25,7 +25,7 @@ struct Picture {
     const double first = now(); // the quickest: others use the card too, the page's own drawing among them
     for (int i = 0; i < 12 && ((card > took / 3 && now() - first < 1) || i < 3); i++) { began = now(), samples = 1, passes = 0, fill(); if (!graphics((uint32_t)across, (uint32_t)down)) break; card = std::min(card, now() - began); }
     fprintf(stderr, "a sample of %d by %d points takes the processors %.1f ms, the graphics card %.1f ms\n", across, down, took * 1000, card * 1000);
-    if (card > took) compute.close();
+    if (card > took && !getenv("BENCH_CARD")) compute.close(); // BENCH_CARD: the card is the better one, though others keep it busy now
     return passes = 0, samples = 1, compute.well();
   }
   // `fill` brings the card's buffers up to date.

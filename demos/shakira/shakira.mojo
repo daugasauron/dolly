@@ -7,7 +7,8 @@ graphics card is copied to the room's pixels there; one drawn into its frame fil
 damaged rows. shakira COMMAND starts COMMAND as its child. It runs until SIGTERM ends it."""
 
 from std.ffi import external_call
-from std.os import makedirs
+from std.os import makedirs, remove
+from std.os.path import exists
 from std.sys import argv
 from std.time import perf_counter_ns
 
@@ -16,7 +17,7 @@ from held import Leases
 from pace import Pace
 from sheet import DOOR, SHEETS
 from space import Turn, length, vec
-from stage import Sheet, Stage
+from stage import Eye, Sheet, Stage
 from told import HOME, WINDOWS, Folders, told
 from tina import (
     CAPTURE, CAPTURED, CLOSE, DAMAGE, FRAME, GONE, KEY, MOTION, POINTER, POLL_IN, PRESS, PRIMARY, READ, RELEASE, REPEAT, RESIZE, SCROLL,
@@ -187,6 +188,8 @@ struct Leader(Movable):
             hall.moving = True
         elif key == "w":
             hall.onto_wall()
+        elif key == "x":
+            hall.go_out()
         elif key == "l":
             hall.onto_pile()
         elif key == "Tab" or key == "n":
@@ -194,8 +197,10 @@ struct Leader(Movable):
         elif key == "q" and hall.focused() != 0:
             hall.send(hall.focused(), Record.of(CLOSE))
         elif key == "ArrowLeft":
+            hall.before = 0
             hall.to_yaw += 0.6
         elif key == "ArrowRight":
+            hall.before = 0
             hall.to_yaw -= 0.6
         elif key == "ArrowUp":
             hall.dolly(0.75)
@@ -212,6 +217,23 @@ struct Leader(Movable):
                 hall.send(hall.focused(), typed^)
 
 
+def compile_room() raises:
+    """`shakira --compile`: the room's kernels drawn once in a process of its own, for a compiling program waits. The
+    browser keeps what it compiled while this one lives; it ends once the window manager has drawn with it."""
+    var stage = Stage(16, 16)
+    stage.set(List[Sheet](), Eye(vec(0, 0, 100), Turn.none(), 0, 0, 100, 0, 1), 0, 0)
+    for step in range(2):
+        stage.spare(step)
+        stage.draw()
+        stage.device.synchronize()
+        with open(HOME + ("/built" if step == 0 else "/built-coarse"), "w") as f:
+            f.write("yes\n")
+    for _ in range(600):
+        if exists(HOME + "/drawn"):
+            return
+        _ = external_call["usleep", Int32](UInt32(100_000))
+
+
 def note(mut stage: Stage, hall: Hall, asked: Bool) raises:
     """The keys, written under the room: a few of them, or all once the leader is pressed."""
     var lines: List[String]
@@ -220,14 +242,14 @@ def note(mut stage: Stage, hall: Hall, asked: Bool) raises:
     elif asked:
         lines = [
             "Space  into the room, or flat      h  straight before you      1 to 9  that window      Tab  the next      arrows  turn, nearer, farther",
-            "w  onto a wall      l  onto the floor      d  to the shelf      B  behind you      b  turn round      g  glass      s  cards      a  about you      o  evening or night      t  a terminal      q  close",
+            "w  onto a wall      l  onto the floor      x  out onto the terrace      d  to the shelf      B  behind you      b  turn round      g  glass      s  cards      a  about you      o  evening or night      t  a terminal      q  close",
         ]
     elif len(hall.windows) == 0:
         lines = ["The programs start: a shell, a block world, a page in a browser"]
     elif hall.layout == FLAT:
-        lines = ["`  Space   into the room            `   all keys"]
+        lines = ["`  Space   into the room            `   all keys" + ("" if stage.built else "            its floor, walls and light are being built")]
     else:
-        lines = ["`  Space   flat again        `  h   straight before you        drag beside a window   look round        drag a title   carry it        `   all keys"]
+        lines = ["its floor, walls and light are being built        `  Space   flat again"] if not stage.built else ["`  Space   flat again        `  h   straight before you        drag beside a window   look round        drag a title   carry it        `   all keys"]
     var size = max(Float32(stage.height) * 0.0125, Float32(13) * Float32(hall.scale) / 1000)
     var wide = 0
     for line in lines:
@@ -270,6 +292,9 @@ def asked(mut manager: Manager, mut framed: List[UInt64], front: UInt64, typing:
 
 
 def main() raises:
+    if len(argv()) == 2 and argv()[1] == "--compile":
+        compile_room()
+        return
     var manager = Manager()
     var display = Display()
     var on_display = OnDisplay()
@@ -307,6 +332,13 @@ def main() raises:
     makedirs(WINDOWS, exist_ok=True)
     with open(HOME + "/pid", "w") as f:
         f.write(String(external_call["getpid", Int32]()), "\n")
+    stage.built = False
+    for name in ["/built", "/built-coarse", "/drawn"]:
+        if exists(HOME + name):
+            remove(HOME + name)
+    var compiler = String("shakira --compile &\0")
+    _ = external_call["system", Int32](compiler.unsafe_ptr())
+    var asked_for = began  # When the room was last looked for.
     if len(argv()) > 1:
         var command = String(" ").join(argv()[1:]) + "\0"
         if external_call["manager_start", Int32](command.unsafe_ptr()) < 0:
@@ -416,6 +448,12 @@ def main() raises:
                 hall.open(change)
             else:
                 hall.state(i, change)
+        if not stage.built and Int(perf_counter_ns()) - asked_for > 100_000_000:
+            asked_for = Int(perf_counter_ns())
+            if exists(HOME + "/built") or asked_for - began > 120_000_000_000:
+                stage.built = True
+                hall.changed = True
+                print("shakira: the room is built after", (asked_for - began) // 1_000_000, "ms")
         # The pointer held for the front window while it asks.
         var front = hall.find(hall.focused())
         var wants = hall.focused() if front >= 0 and hall.windows[front].cursor == CAPTURED else UInt64(0)
@@ -426,7 +464,7 @@ def main() raises:
             except e:
                 print("shakira: the pointer not held:", e)
         manager.deliver(hall.outbox)
-        var noting = (4 if leader.begun else 0) + (2 if hall.layout == FLAT else 0) + (1 if len(hall.windows) == 0 else 0) + stage.height * 8 + stage.width * 65536
+        var noting = (4 if leader.begun else 0) + (2 if hall.layout == FLAT else 0) + (1 if len(hall.windows) == 0 else 0) + (8 if stage.built else 0) + stage.height * 16 + stage.width * 1048576
         if noting != noted:
             noted = noting
             note(stage, hall, leader.begun)
@@ -472,17 +510,20 @@ def main() raises:
                         others = now
             # What a slow device spares, by what a frame takes here, not by a guess at the device: often until
             # it is known, then seldom.
-            if now - judged > (700_000_000 if len(timed) < 5 else 20_000_000_000) and hall.moving and hall.layout != FLAT:
+            if stage.built and now - judged > (700_000_000 if len(timed) < 5 else 20_000_000_000) and hall.moving and hall.layout != FLAT:
                 judged = now
                 if len(timed) == 5:
                     timed.clear()
                 timed.append(measure(stage))
+                if len(timed) == 1 and not exists(HOME + "/drawn") and exists(HOME + "/built-coarse"):
+                    with open(HOME + "/drawn", "w") as f:
+                        f.write("yes\n")
                 if len(timed) == 5:
                     var ms = timed[0]
                     for one in timed:
                         ms = min(ms, one)
                     print("shakira: a frame takes", ms, "ms on the device at", stage.width, "x", stage.height, "thrift", stage.thrift, "of", timed)
-                    if (ms > 9 and stage.thrift < 2) or (ms < 1.5 and stage.thrift > 0):
+                    if (ms > 9 and stage.thrift < 2 and exists(HOME + "/built-coarse")) or (ms < 1.5 and stage.thrift > 0):
                         stage.spare(stage.thrift + (1 if ms > 9 else -1))
                         timed.clear()
         elif not hall.moving:

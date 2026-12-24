@@ -4,7 +4,7 @@ The program keeps the same words, so that a finger is looked for in the room tha
 from std.math import tan
 from std.memory import bitcast
 
-from room import behind, draw, halve, noted
+from room import behind, draw, halve, noted, plainly
 from sheet import (
     APERTURE, CENTRE, BEYOND, COUNT, DEPTH, DOOR, FARS, INSIDE, METRE, COARSE, EYE, FLOOR, FOCAL, FOCUS, GLOW, REACH, ACROSS, RISE, SHARDED, GRID_X, GRID_Y, HALF_H, HALF_W, HEAD, HEIGHT, HEIGHTS, HIGH,
     HIGHEST, Hit, LABEL, LABEL_H, LABEL_W, LAMP, LEVELS, LIT, LOWEST, MATERIAL, NOWHERE, PAPER, PIXELS, SCALE, SEEN, SHEET, SHEETS, STRIP, TIME,
@@ -94,6 +94,7 @@ struct Stage(Movable):
     var inside: Int  # The door the eye has gone through, its number; -1 none.
     var metre: Float32
     var day: Float32  # 0 the night, 1 the evening.
+    var built: Bool  # The room's kernel is compiled; until then the windows alone are drawn.
     var note: Buffer  # What is written at the screen's lower edge, NOTE_W by NOTE_H.
     var note_w: Int
     var note_h: Int
@@ -117,6 +118,7 @@ struct Stage(Movable):
         self.inside = -1
         self.metre = 1
         self.day = 0
+        self.built = True
 
     def resize(mut self, width: Int, height: Int) raises:
         self.width = width
@@ -279,12 +281,15 @@ struct Stage(Movable):
         self.device.write(self.scene, 0, self.written.unsafe_ptr(), len(self.written))
 
     def draw(self) raises:
-        if self.thrift > 0:
+        if self.built and self.thrift > 0:
             var step = self.coarse()
             self.device.submit[behind](self.width // step + 2, self.height // step + 2, words(self.back), read_words(self.scene), read_words(self.pixels))
-        self.device.submit[draw](
-            self.width, self.height, words(self.screen), read_words(self.scene), read_words(self.pixels), read_words(self.back)
-        )
+        if self.built:
+            self.device.submit[draw](
+                self.width, self.height, words(self.screen), read_words(self.scene), read_words(self.pixels), read_words(self.back)
+            )
+        else:
+            self.device.submit[plainly](self.width, self.height, words(self.screen), read_words(self.scene), read_words(self.pixels))
         if self.note_h > 0 and self.note_w <= self.width and self.note_h * 2 <= self.height:
             var under = self.height // 90
             self.device.submit[noted](

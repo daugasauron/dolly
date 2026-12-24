@@ -23,7 +23,7 @@ INSTALL /Dollyfile-nena 167724598a9d9c8d082ef9243647c15adb05f6d96f4af4a2a9716a46
 INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 57105beaeaedb2763ef187e979635853ecdb882dfef96b99422f1d71d3062829
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 99c4fd8fcd26e75b7a7cb2106e2564e64cff1528a33217a7f7ee59b59ca60cf8
 INSTALL /demos/ladybird/Dollyfile-ladybird-whitney 210e84dc14ed90a1c49ca1924dc643f3f5be3136243caa1d4b7d43328e4f3579
-INSTALL /demos/shakira/Dollyfile-shakira-build 061d774d72580dad04dd286d27cf9208a40bdc6d153dbefb65448f331941a971
+INSTALL /demos/shakira/Dollyfile-shakira-build 140ba5033a380db4bfab89ae6b182609f76edb73b76e115cc520896a0c0cb24c
 INSTALL /demos/sweep/Dollyfile-sweep-build a0fdad487c740bc6e7e931fb81ab7be55f409d90a7df02f64eedc7ae9a960a11
 INSTALL /demos/sweep/Dollyfile-agents-repo 14aa7814c46ee138013940cdfa225425929a7ef8880558680b231c63fd0025df
 INSTALL /demos/jumping-jack/Dollyfile-jumping-jack-build e856f44a46ff42f5887c2053520664cc24be3c2c560306e5a2dfa694a9516112
@@ -75,8 +75,8 @@ FILE /etc/dolly/shell
     printf '\n\033[33mThis is a shell.\033[0m Those files are the city: each house is one, each column of light an agent at work on it.\n\n'
     printf '  \033[33m`\033[0m is the leader key (under Esc). After it:\n'
     printf '  \033[33mSpace\033[0m  into the room and back    \033[33mh\033[0m  this straight before you\n'
-    printf '  \033[33mw\033[0m      onto a wall              \033[33ml\033[0m  onto the floor\n'
-    printf '  \033[33mg\033[0m      all of it glass          \033[33mb\033[0m  turn round\n\n'
+    printf '  \033[33mw\033[0m      onto a wall, and there   \033[33ml\033[0m  onto the floor\n'
+    printf '  \033[33mg\033[0m      all of it glass          \033[33mb\033[0m  turn round, to the fire\n  \033[33mo\033[0m      evening or night         \033[33mx\033[0m  out onto the terrace\n\n'
     printf 'A title taken by the mouse can be thrown: to a side, up or down. Alt and a drag turn a window.\n\n'
     exec /bin/slop
 FILE /usr/share/classicube/options.txt
@@ -87,7 +87,7 @@ FILE /usr/share/classicube/options.txt
     auto-pause=False
 FILE /etc/dolly/init.slop
     export DOLLY_WINDOWS=/dev/win
-    # Seen until the room draws its first picture.
+    # Seen until the desktop draws its first picture.
     printf '\n  Windows in a room\n\n  A shell, a block world, a page in a browser, a paper king and a city of files are starting.\n\n'
     printf '  `  then Space   from the flat desktop into the room, and back\n'
     printf '  `  then h       the front window straight before you\n'
@@ -98,13 +98,17 @@ FILE /etc/dolly/init.slop
     ladybird file:///usr/share/shakira/page.html > /dev/null 2>&1 &
     classicube --singleplayer > /dev/null 2>&1 &
     # A paper king on strings, who dances: its beads can be pulled.
-    jumping-jack /workspace/king.txt > /dev/null 2>&1 &
+    BENCH_CARD=1 jumping-jack /workspace/king.txt > /dev/null 2>&1 &
     # Ten agents at work in Dolly's repository, two hours of it in two minutes.
     sweep -f /usr/share/sweep/agents.acts -x 60 /usr/src/dolly > /dev/null 2>&1 &
     # The shell comes last, so that it has the keys.
     tries=0
     until test $(cat /tmp/shakira/windows 2>/dev/null | wc -l) -ge 4 || test $tries -ge 100; do sleep 0.2; tries=$((tries + 1)); done
     SHELL=/etc/dolly/shell terminal &
+    # The city hangs as a window here, not as a thing on its own: with a frame, and a view into it that follows the eye.
+    tries=0
+    until test -f /tmp/shakira/window/*/kind || test $tries -ge 50; do sleep 0.2; tries=$((tries + 1)); done
+    for kind in /tmp/shakira/window/*/kind; do echo paper > $kind; done
     wait $manager
     printf '\nDolly: shakira has ended.\n'
     /bin/foreground -i /bin/slop

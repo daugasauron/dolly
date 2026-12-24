@@ -24,7 +24,7 @@ REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/shakira/source.tar 9fd24d61c7d814b1386cd83f0d07dbc18d56c99b20a3c80b0a254736e30e7973 /tmp/shakira.tar
+SOURCE /dist/static/shakira/source.tar e9540b0c13ef4fa88a557d5f2ab507fc908cdcc6ebe2365005a456498a32cdae /tmp/shakira.tar
 SLOP tar -xf /tmp/shakira.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/shakira/stb_truetype.h
 SLOP CWD /tmp/shakira cc -O2 -c text.c -o text.o

@@ -47,7 +47,7 @@ for (const browser of browsers) await demoTest(`shakira${phone ? " on a phone's 
     while (!await met()) { assert.ok(performance.now() < end, what); await delay(500); }
   };
   try {
-    for (const second of [2, 5, 9]) { await delay(second * 1000 - await page.evaluate(() => performance.now())); await shot(`0-after-${second}-s`); }
+    for (const second of [2, 5, 9, 14]) { await delay(second * 1000 - await page.evaluate(() => performance.now())); await shot(`0-after-${second}-s`); }
     await page.waitForFunction(() => globalThis.__dolly?.gpu?.stats?.presents > 5, null, { timeout: 120_000, polling: 100 });
     console.log(`drawn after ${Math.round(performance.now())} ms`);
     // The page of Ladybird's is the only large light thing; the shell comes last and has the keys.
@@ -132,6 +132,10 @@ for (const browser of browsers) await demoTest(`shakira${phone ? " on a phone's 
     await leader("a"); await delay(1500);
     await leader("w"); await delay(2500);
     await shot("14-on-a-wall");
+    await leader("h"); await delay(2500);
+    await shot("14-back-from-it");
+    await leader("w"); await delay(2500);
+    await leader("Tab"); await delay(2500);
     await leader("l"); await delay(2500);
     await shot("15-on-the-floor");
     await page.mouse.move(size.width / 2, size.height * 0.31, { steps: 4 });
@@ -139,6 +143,18 @@ for (const browser of browsers) await demoTest(`shakira${phone ? " on a phone's 
     await leader("t"); await delay(6000);
     await leader("h"); await delay(2500);
     await shot("17-the-room");
+    await leader("b"); await delay(2500);
+    await shot("17-the-fire");
+    await leader("b"); await delay(2500);
+    // Out through the glass with the front window, in the evening.
+    await leader("o"); await delay(3500);
+    await leader("x"); await delay(900);
+    await shot("17-through-the-glass");
+    await delay(3500);
+    await shot("17-the-terrace");
+    await type("echo written on the terrace"); await delay(1500);
+    await shot("17-typed-there");
+    await leader("x"); await delay(2500);
     await type("clear; cat /tmp/shakira.log");
     await delay(2500);
     await shot("18-times");

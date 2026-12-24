@@ -63,6 +63,7 @@ struct Window(Copyable, Movable):
     var behind: Bool  # It hangs behind the one who sits here.
     var shelved: Bool  # Small, on the floor before the others.
     var walled: Bool  # It hangs on a side wall.
+    var outside: Bool  # Or on the terrace, WALLED as well.
     var piled: Bool  # It lies on the floor where it was thrown, on those that lay there.
 
     def __init__(out self, id: UInt64):
@@ -84,12 +85,14 @@ struct Window(Copyable, Movable):
         self.behind = False
         self.shelved = False
         self.walled = False
+        self.outside = False
         self.piled = False
 
     def free(mut self):
         """Back where the layout has it."""
         self.placed = False
         self.walled = False
+        self.outside = False
         self.piled = False
 
 
@@ -105,6 +108,10 @@ struct Hall(Movable):
     var hung: List[Hung]
     var order: List[UInt64]  # The one last used first.
     var layout: Int
+    var before: UInt64  # The window on a wall the eye stands before; 0 none, it sits in its place.
+    var stood: Float32  # How far it has gone there.
+    var stand_at: Vec
+    var stand_turn: Turn
     var day: Float32  # Outside: 0 the night, 1 the evening; and what it is going to be.
     var to_day: Float32
     var hands: List[Hand]
@@ -147,6 +154,10 @@ struct Hall(Movable):
         self.hung = List[Hung]()
         self.order = List[UInt64]()
         self.layout = FLAT
+        self.before = 0
+        self.stood = 0
+        self.stand_at = vec(0, 0, 0)
+        self.stand_turn = Turn.none()
         self.day = 0
         self.to_day = 0
         self.hands = List[Hand]()
@@ -308,7 +319,9 @@ struct Hall(Movable):
                 break
         self.order.insert(0, id)
         self.windows[i].shelved = False
-        self.windows[i].free()
+        if self.layout == FLAT or not self.windows[i].walled:
+            self.windows[i].free()
+            self.before = 0
         if self.layout != FLAT:
             self.behind = self.windows[i].behind
         self.send(id, Record.of(FOCUS, 1))
@@ -411,6 +424,7 @@ struct Hall(Movable):
                     angle = side * own / (far * 1.75) * 1.12
                     radius = far * 1.75
                     up = base + h * 0.60
+                    self.windows[i].to_scale = self.windows[i].scale * 0.82
                 elif n > 4:
                     angle = side * (0.62 + 0.28 * Float32((n - 5) // 2))
                     radius = far * 1.9
@@ -588,6 +602,8 @@ struct Hall(Movable):
         self.eye.at[1] = max(self.eye.at[1], self.floor_there() + Float32(self.height) * 0.05)
         var most_x = walls_of(self.width, self.height).sides - Float32(self.height) * 0.12
         self.eye.at[0] = self.eye.at[0].clamp(-most_x, most_x)  # And between the walls.
+        moves = self.walk(dt) or moves
+        turn = self.eye.turn
         moves = self.pass_through(dt) or moves
         var focus = self.far() * self.near
         var i = self.find(self.focused())
@@ -670,6 +686,31 @@ struct Hall(Movable):
 
     def floor_there(self) -> Float32:
         return -Float32(self.height) * (Float32(0.23) if self.tall() else Float32(0.31))
+
+    def walk(mut self, dt: Float32) -> Bool:
+        """The eye on its way to a window on a wall, straight before it, or back to its seat."""
+        var i = self.find(self.before)
+        if i < 0 or not self.windows[i].walled:
+            self.before = 0
+        else:
+            if self.windows[i].outside:
+                # There one looks round from where one stands.
+                self.stand_turn = Turn.of(self.yaw, self.pitch)
+                self.stand_at = vec(0, 0, walls_of(self.width, self.height).front - Float32(self.height) * 0.42)
+            else:
+                self.stand_turn = self.hung[i].home_turn
+                self.stand_at = self.hung[i].home + self.stand_turn.of_vec(vec(0, Float32(self.height) * 0.02, self.far()))
+        var to: Float32 = 1 if self.before != 0 else 0
+        self.stood += (to - self.stood) * (1 - exp(-dt * 5))
+        if abs(to - self.stood) < 0.0005:
+            self.stood = to
+        if self.stood > 0:
+            self.eye.at = self.eye.at * (1 - self.stood) + self.stand_at * self.stood
+            var by = self.eye.turn.toward(self.stand_turn)
+            var angle = length(by)
+            if angle > 1e-4:
+                self.eye.turn = (Turn.about(by * (1 / angle), angle * self.stood) * self.eye.turn).whole()
+        return self.stood != to
 
     def pass_through(mut self, dt: Float32) -> Bool:
         """The eye on its way through the door, or behind it, or back; and which side of it each window is."""
@@ -796,6 +837,9 @@ struct Hall(Movable):
                     hand.does = NONE
                 else:
                     self.take(stage, i, hand, under[1].x, under[1].y)
+            elif self.windows[i].walled and self.before != hand.id and self.layout != FLAT:
+                hand.does = NONE  # The eye goes there; the next press is its own.
+                self.before = hand.id
             else:
                 hand.does = CONTENT
                 self.hung[i].poke(self.sheets[i], under[1].x, under[1].y, Float32(260) if self.glass else Float32(420))
@@ -897,7 +941,7 @@ struct Hall(Movable):
         self.hang(i, at, Turn.of(sin(k * 1.9 + 0.6) * 0.34, -pi / 2))
 
     def onto_wall(mut self):
-        """The front window onto the wall that has fewer; the next one comes to the front."""
+        """The front window onto the wall that has fewer; the eye goes there with it, and it keeps the keys."""
         var i = self.find(self.focused())
         if i < 0 or self.layout == FLAT or self.layout == ROW:
             return
@@ -906,7 +950,39 @@ struct Hall(Movable):
             if self.windows[w].walled and w != i:
                 there += 1 if self.hung[w].home[0] > 0 else -1
         self.pin(i, Float32(-1) if there > 0 else Float32(1), 0)
-        self.last(self.windows[i].id)
+        self.home()
+        self.before = self.windows[i].id
+        self.arrange()
+
+    def go_out(mut self):
+        """Onto the terrace with the front window, which hangs before the rail there; or back in with it."""
+        if self.layout == FLAT or self.layout == ROW:
+            self.lay(ARC)
+        var i = self.find(self.focused())
+        if i < 0:
+            return
+        if self.windows[i].outside:
+            self.straight()
+            return
+        var h = Float32(self.height)
+        var there = 0
+        for n in range(len(self.windows)):
+            there += 1 if self.windows[n].outside else 0
+        self.windows[i].free()
+        self.windows[i].placed = True
+        self.windows[i].walled = True
+        self.windows[i].outside = True
+        self.behind = False
+        self.windows[i].behind = False
+        self.windows[i].to_scale = self.windows[i].scale
+        # Beside the middle, so that the sea is seen; the next one on the other side, more behind those.
+        var side: Float32 = -1 if there % 2 == 0 else 1
+        var half = Float32(self.sheets[i].width) * self.windows[i].scale / 2
+        var at = vec(side * (half + h * 0.05), h * (0.03 + 0.3 * Float32(there // 2)), walls_of(self.width, self.height).front - h * 0.42 - self.far() - h * 0.1 * Float32(there // 2))
+        self.hang(i, at, Turn.none())
+        self.home()
+        self.before = self.windows[i].id
+        self.arrange()
 
     def onto_pile(mut self):
         var i = self.find(self.focused())
@@ -952,6 +1028,9 @@ struct Hall(Movable):
             for hand in self.hands:
                 rooms += 1 if hand.does == ROOM else 0
             var part = 1 / Float32(rooms)
+            var there = self.find(self.before)
+            if there < 0 or not self.windows[there].outside:
+                self.before = 0
             self.to_yaw -= dx / Float32(self.width) * 2.2 * part
             if self.hands[n].began != NONE:
                 self.to_pitch = (self.to_pitch - dy / Float32(self.height) * 1.2 * part).clamp(-0.5, 0.12)
@@ -978,6 +1057,7 @@ struct Hall(Movable):
         self.spread = apart
 
     def dolly(mut self, by: Float32):
+        self.before = 0
         self.to_near = (self.to_near * by).clamp(0.12, 2.6)
         if self.layout == FLAT and by != 1:
             self.tip()
@@ -1016,6 +1096,7 @@ struct Hall(Movable):
         self.to_yaw = 0
         self.to_pitch = 0
         self.to_near = 1
+        self.before = 0
         self.moving = True
 
     def push(mut self, i: Int, by: Float32):
@@ -1053,11 +1134,18 @@ struct Hall(Movable):
         self.windows[i].relabel = True
         self.front_here()
 
-    def front_here(mut self):
+    def front_here(mut self, turned: Bool = False):
         for id in self.order.copy():
             ref w = self.windows[self.find(id)]
             if self.layout == FLAT or (w.behind == self.behind and not (w.shelved or w.walled or w.piled)):
                 self.focus(id)
+                self.arrange()
+                return
+        # None hangs before the seat: to one on a wall, unless what is behind was asked for.
+        for id in self.order.copy():
+            if not self.behind and not turned and self.windows[self.find(id)].walled:
+                self.focus(id)
+                self.before = id
                 break
         self.arrange()
 
@@ -1081,7 +1169,7 @@ struct Hall(Movable):
             return
         self.behind = not self.behind
         self.home()
-        self.front_here()
+        self.front_here(turned=True)
 
     def put_behind(mut self, id: UInt64):
         """The window to the other side of the room; the eye stays."""
@@ -1117,6 +1205,8 @@ struct Hall(Movable):
             if self.layout != FLAT:
                 self.home()
             self.focus(self.windows[n - 1].id)
+            if self.windows[n - 1].walled:
+                self.before = self.windows[n - 1].id
 
     def next(mut self):
         # The one on the shelf, on a wall or on the floor stays there.

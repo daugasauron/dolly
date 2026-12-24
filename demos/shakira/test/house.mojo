@@ -57,9 +57,12 @@ def main() raises:
         hall.windows[i].opened = True
     hall.focus(4)
     var out = open(String(argv()[3]), "w")
+    stage.built = False
     note(stage, hall, False)
     still(hall, stage, out)
     hall.tip()
+    still(hall, stage, out)
+    stage.built = True
     note(stage, hall, False)
     still(hall, stage, out)
     hall.to_yaw = 0.35
@@ -68,6 +71,15 @@ def main() raises:
     hall.home()
     hall.to_near = 1.2
     hall.focus(1)
+    hall.onto_wall()
+    still(hall, stage, out)
+    expect(hall.before == 1 and hall.focused() == 1 and hall.stood == 1, "the eye stands before the window it hung")
+    hall.go_out()
+    still(hall, stage, out)
+    hall.to_yaw = 2.6
+    still(hall, stage, out)
+    hall.straight()
+    expect(not hall.windows[0].walled and hall.before == 0, "and it comes back before the seat")
     hall.onto_wall()
     hall.focus(2)
     hall.onto_wall()
@@ -84,6 +96,7 @@ def main() raises:
     still(hall, stage, out)
     hall.turn_round()
     still(hall, stage, out)
+    expect(hall.stood == 0 and hall.about > 3, "turned round to the fire, not to a wall")
     hall.turn_round()
     # Thrown by the hand: to the right onto that wall, down onto the pile.
     hall.focus(2)
