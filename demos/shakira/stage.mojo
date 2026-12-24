@@ -167,7 +167,8 @@ struct Stage(Movable):
         head[COARSE] = 0
         var same = len(self.sketch_of) == HEAD
         for n in range(HEAD if same else 0):
-            same = same and head[n] == self.sketch_of[n]
+            # The eye's focus and the lamp go slowly by themselves; they hardly show here.
+            same = same and (head[n] == self.sketch_of[n] or n == FOCUS or n == APERTURE or n == LAMP)
         if not same:
             self.sketch_of = head.copy()
             self.sketch_step = 16
