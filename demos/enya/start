@@ -4,7 +4,7 @@
 #   start window ID                  cher shows the window
 #   start open NAME COMMAND [PACKAGE...]
 #                                    installs the packages, then opens the program: COMMAND, or with none
-#                                    a terminal that says what NAME brought
+#                                    the application NAME brought, else a terminal that says what it did
 #   start remove PACKAGE             amy removes it
 # What amy says is in /tmp/enya/NAME meanwhile, and in NAME.failed once it has failed.
 mkdir -p /tmp/enya
@@ -43,6 +43,11 @@ case "$1" in
       rm -f "$said"
     fi
     eval "$(amy env)"
+    # An application that it brought, where nobody said how the package is opened.
+    entry=$(sed -n "s|^$name \([^ ]*\).*|/usr/share/applications/\1|p" /tmp/enya/.applications)
+    if test -z "$command" && test -e "$entry"; then
+      command=$(sed -n 's/^Exec=//p' "$entry" | head -n 1 | sed 's/ %[a-zA-Z]//g')
+    fi
     script=/tmp/enya/.shell-$name
     if test -z "$command"; then
       {

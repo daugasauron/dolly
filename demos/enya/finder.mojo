@@ -33,6 +33,7 @@ struct Entry(Copyable, Movable):
     var page: Bool  # It takes the whole page until it is quit.
     var removable: Bool
     var icon: String  # Its picture's file, "" for none.
+    var opens: Bool  # It has a window of its own to open, else a terminal that has it.
 
 
 @fieldwise_init
@@ -198,9 +199,12 @@ struct Finder(Movable):
             for ref pair in names:
                 if pair[0] == one.name:
                     name = pair[1]
-            var entry = Entry(TOOL if one.installed else PACKAGE, name, one.about, String(), one.name, String() if one.installed else one.name, -1, False, one.installed and one.name not in own, icon_of(one.name, icons))
+            var entry = Entry(TOOL if one.installed else PACKAGE, name, one.about, String(), one.name, String() if one.installed else one.name, -1, False, one.installed and one.name not in own, icon_of(one.name, icons), False)
+            for ref pair in brings:
+                entry.opens = entry.opens or pair[1] == one.name
             for ref program in programs:
                 if program.package == one.name:
+                    entry.opens = True
                     entry.command = program.command
                     entry.page = program.page
                     entry.kind = HERE if one.installed else APART
@@ -225,7 +229,7 @@ struct Finder(Movable):
             if title == "enya" or title == "bar" or "focused" in flags or "desktop" in flags:
                 continue
             var where = String("open, on workspace ", said[2], ", put away" if "minimized" in flags else "")
-            self.entries.append(Entry(WINDOW, title, where, String(said[1]), String(), String(), 0, False, False, String()))
+            self.entries.append(Entry(WINDOW, title, where, String(said[1]), String(), String(), 0, False, False, String(), True))
 
     def applications(mut self, brings: List[Tuple[String, String]], programs: List[Program], listed: List[Listed], own: List[String], icons: List[String], mut known: List[String]):
         """The applications the packages declare: each desktop entry's Name, Comment and Exec (its field
@@ -284,7 +288,7 @@ struct Finder(Movable):
             var at = len(self.entries)
             while at > first and name.lower() < self.entries[at - 1].name.lower():
                 at -= 1
-            self.entries.insert(at, Entry(HERE, name, about, command, package, install, 0, page, removable, icon_of(package, icons)))
+            self.entries.insert(at, Entry(HERE, name, about, command, package, install, 0, page, removable, icon_of(package, icons), True))
             if package:
                 known.append(package)
 
@@ -337,7 +341,7 @@ struct Finder(Movable):
 
     def again(mut self):
         """Everything read again, the same entry chosen."""
-        var chosen = self.entries[self.found[self.selected].entry].copy() if self.found else Entry(-1, "", "", "", "", "", 0, False, False, "")
+        var chosen = self.entries[self.found[self.selected].entry].copy() if self.found else Entry(-1, "", "", "", "", "", 0, False, False, "", False)
         self.gather()
         self.find()
         for n in range(len(self.found)):

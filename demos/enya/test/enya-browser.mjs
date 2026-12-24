@@ -3,7 +3,8 @@
 // name's letters in order, Tab puts its command in the line and "hello" follows, Enter runs it with
 // that; "mark walk", an application's whole name, runs it, not a command "mark"; "mark" finds both,
 // the down arrow then Enter runs the second, as a click on its row does; the program without an entry is not offered; Escape runs
-// nothing.
+// nothing. "bc", a package that is not here: Enter fetches it, a file of amy's words there meanwhile, and
+// opens a terminal that has it; Control and x, twice, removes it.
 // In Chrome alone, or in the browser DOLLY_BROWSER names: how keys reach a window in either browser is cher's tests'.
 // Usage: node demos/enya/test/enya-browser.mjs
 import assert from "node:assert/strict";
@@ -54,6 +55,14 @@ await demoTest("enya", { image: "system", browser: process.env.DOLLY_BROWSER ?? 
     const { top, bottom } = await chosen(page);
     await click(page, 100, top + 1.5 * (bottom - top));
   }]), "walked");
-  assert.equal(await launch(["hidden", "Enter"]), "nothing");
+  // Nothing of the name: enya stays.
+  assert.equal(await launch(["hidden", "Enter", "Escape"]), "nothing");
   assert.equal(await launch(["mark", "Escape"]), "nothing");
+  // amy's list is there once enya has asked for it.
+  const here = async () => { await submit("clear; echo HERE $(amy installed | grep -c '^bc ')"); return (await text()).match(/HERE (\d)/)?.[1]; };
+  const listed = () => page.waitForTimeout(6000);
+  await launch([listed, "bc", "Enter", () => page.waitForTimeout(8000), "Escape"]);
+  assert.equal(await here(), "1", await text());
+  await launch([listed, "bc", "Control+x", "Control+x", () => page.waitForTimeout(4000), "Escape"]);
+  assert.equal(await here(), "0", await text());
 });

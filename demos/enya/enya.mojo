@@ -289,7 +289,7 @@ def does(entry: Entry, busy: List[Doing]) -> String:
         says = String("fetches ", entry.megabytes, " MB, ") if entry.megabytes > 0 else String("fetches what it lacks, ")
     if entry.page:
         return says + "opens it over the whole page until you quit it"
-    return says + ("opens it" if entry.command else "opens a terminal that has it")
+    return says + ("opens it" if entry.opens else "opens a terminal that has it")
 
 
 struct Launcher(Movable):
