@@ -13,8 +13,8 @@ REQUIRES HOST upload@0
 # pinned sources, offline, on GPUI's platform for whitney (demos/gpui): a window of /dev/win under
 # whatever manager runs, no X, Wayland or wgpu. It runs the installed `pi --mode rpc` over pipes.
 FROM /demos/pi-gpui/Dollyfile-pi-gpui-crates 70f76b5d92abf4022654f68c1f859ac30f38bd801f4627f6bfd48eebcb5981d1
-USE /demos/whitney/Dollyfile-whitney 436d3a9bef1a7fde1c3d81a295f70ecbf078c207227f3b48232b47e0ec2e1d1f
-USE /demos/mojo/Dollyfile-max 6a7a4b2b7af166d761646c1e4026c5331ca0f552fabbdb77844cae33ab87fc44
+USE /demos/whitney/Dollyfile-whitney 5db6617aa556d37b863f74c1ee398ab1c882157e0ba4e5bcc7f89d74acec32ae
+USE /demos/mojo/Dollyfile-max ccade3780930c6527673c61fdba6bbe8579f1520102a5af71121b89d02a41f1f
 USE /Dollyfile-libdolly-aretha c852697937c314d81fcaba07a0772854b971dedd49be270c88a8593da994834a
 INSTALL /demos/pi/Dollyfile-pi-dolly fe28e7447ec600b6a6f21063d8780d08dfa499445fd46c33f02b6adde5969131
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 99c4fd8fcd26e75b7a7cb2106e2564e64cff1528a33217a7f7ee59b59ca60cf8

@@ -65,7 +65,7 @@ index 9eaa6a2..03ca3bc 100644
    }
 diff --git a/Mojo/lib/Compiler/ObjectCompiler/Target/Dolly/DollyBackend.cpp b/Mojo/lib/Compiler/ObjectCompiler/Target/Dolly/DollyBackend.cpp
 new file mode 100644
-index 0000000..bb48c69
+index 0000000..84096fa
 --- /dev/null
 +++ b/Mojo/lib/Compiler/ObjectCompiler/Target/Dolly/DollyBackend.cpp
 @@ -0,0 +1,2139 @@
@@ -1759,8 +1759,8 @@ index 0000000..bb48c69
 +
 +  /// `node` and all that only it leads to.
 +  void write(unsigned node) {
-+    // WGSL nests 127 deep at most.
-+    if (Depth > 100 && Graph->Nodes[node].block) {
++    // Chrome nests 127 deep at most and counts an if in braces twice.
++    if (Depth > 50 && Graph->Nodes[node].block) {
 +      TooDeep.push_back(node);
 +      return;
 +    }
