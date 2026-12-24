@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#262626">
+    <meta name="description" content="Dolly: a small computer that runs in a browser tab, with a shell, windows and real programs. Nothing is installed and no server runs it.">
+    <title>Dolly</title>
+    <link rel="icon" href="./site/icon.svg">
+    <link rel="preload" href="./dist/IosevkaTerm-SemiBold-page.woff" as="font" type="font/woff" crossorigin>
+    <style>
+      @font-face {
+        font-family: "Dolly IosevkaTerm SemiBold";
+        src: url("./dist/IosevkaTerm-SemiBold-page.woff") format("woff");
+        font-weight: 600;
+        font-display: swap;
+      }
+      /* The device's own monospace at Iosevka's width, so that no line moves when the font comes. */
+      @font-face {
+        font-family: "Until Iosevka";
+        src: local("Menlo"), local("DejaVu Sans Mono"), local("DroidSansMono"), local("Droid Sans Mono"), local("Consolas"), local("Courier New");
+        size-adjust: 83.2%;
+      }
+      :root {
+        color: #e8e3d7;
+        background: #262626;
+        font: 600 17px/1.5 "Dolly IosevkaTerm SemiBold", "Until Iosevka", monospace;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; }
+      .page { max-width: 80rem; margin: 0 auto; padding: 2rem max(1rem, env(safe-area-inset-right)) 3rem max(1rem, env(safe-area-inset-left)); }
+      a { color: inherit; text-decoration-color: #f2d45c; text-underline-offset: 0.22em; -webkit-tap-highlight-color: transparent; }
+      h1, h2, p { margin: 0; font-weight: inherit; }
+      h1 { color: #f2d45c; font-size: 2.6rem; line-height: 1; }
+      header p { max-width: 46rem; margin-top: 1.1rem; }
+      header .quiet { margin-top: 0.4rem; }
+      .quiet, .card span, .tiles small { color: #b7b1a6; }
+      h2 { margin: 0 0 0.6rem; color: #b7b1a6; font-size: 0.9rem; text-transform: uppercase; }
+      .card, .tiles a { border: 1px solid #77736c; text-decoration: none; }
+      .card b, .tiles b { color: #f2d45c; font-weight: inherit; }
+      .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+      .new { margin: 1.6rem 0 2.2rem; }
+      .new .card:nth-child(-n + 2), main > nav:nth-child(2) .card { grid-column: 1 / -1; }
+      .card { display: block; padding-bottom: 0.6rem; }
+      .card img, .card i { position: relative; display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; background: #1c1c1c; }
+      /* A plain field where a picture does not come. */
+      .card img::before { content: ""; position: absolute; inset: 0; background: #1c1c1c; }
+      .card b, .card span { display: block; padding: 0 0.6rem; line-height: 1.35; }
+      .card b { padding-top: 0.5rem; }
+      .card span { padding-top: 0.15rem; font-size: 0.88rem; }
+      .new .card:nth-child(-n + 2) b { font-size: 1.25rem; }
+      .groups section { margin-top: 1.9rem; }
+      .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+      .tiles a { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); column-gap: 0.7rem; align-content: center; min-height: 4rem; padding: 0.5rem 0.6rem; line-height: 1.35; }
+      .tiles img, .tiles i { grid-row: span 2; align-self: center; width: 2.5rem; height: 2.5rem; }
+      .tiles i { border: 1px solid #77736c; color: #f2d45c; font-style: normal; font-size: 1.3rem; line-height: 2.4rem; text-align: center; }
+      .tiles b { align-self: end; }
+      .tiles small { font-size: 0.82rem; }
+      .tiles b:only-of-type { min-width: 0; }
+      a:active { background: #3a3830; }
+      a:focus-visible { outline: 2px solid #f2d45c; outline-offset: 2px; }
+      @media (hover: hover) {
+        .card:hover, .tiles a:hover { border-color: #f2d45c; background: #30302c; }
+        footer a:hover, header a:hover { color: #f2d45c; }
+      }
+      footer { margin-top: 2.6rem; padding-top: 1.2rem; border-top: 1px solid #55524c; }
+      footer ul { display: flex; flex-wrap: wrap; gap: 0 1.6rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+      footer li a { display: inline-block; padding: 0.45rem 0; }
+      @media (min-width: 44rem) {
+        .cards { grid-template-columns: repeat(4, 1fr); gap: 0.9rem; }
+        .new .card:nth-child(-n + 2) { grid-column: span 2; }
+        main > nav:nth-child(2) .cards { grid-template-columns: repeat(3, 1fr); }
+        main > nav:nth-child(2) .card { grid-column: auto; }
+        .tiles { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header>
+        <h1>DOLLY</h1>
+        <p>A small computer that runs in this page. Nothing is installed on your device and no server runs it: the page's files are the whole system.</p>
+        <p class="quiet">Pick something. It is fetched once and opens in a window here.</p>
+        <noscript><p>The programs need JavaScript. This page, the videos and the documentation do not.</p></noscript>
+      </header>
+      <main>
+        <nav class="cards new" aria-label="New">
+          <a class="card" href="./dominoes/" data-window="Dominoes, one evening long"><i aria-hidden="true"></i>
+            <b>Dominoes, one evening long</b> <span>6,952 stones in a hall, and one push.</span></a>
+          <a class="card" href="./forest-alone/" data-window="A forest of every line"><i aria-hidden="true"></i>
+            <b>A forest of every line</b> <span>Dolly&#x27;s history: each file a tree, what was deleted a stump.</span></a>
+          <a class="card" href="./rise/" data-window="A city that rises"><i aria-hidden="true"></i>
+            <b>A city that rises</b> <span>Git is compiled, and its houses go up.</span></a>
+          <a class="card" href="./gorge/" data-window="Six worlds"><i aria-hidden="true"></i>
+            <b>Six worlds</b> <span>A street in the rain, a reef, a canyon, snow.</span></a>
+          <a class="card" href="./shakira/" data-window="A house over the sea"><i aria-hidden="true"></i>
+            <b>A house over the sea</b> <span>Windows with running programs, in rooms.</span></a>
+          <a class="card" href="./world/" data-window="Twenty lines of C"><i aria-hidden="true"></i>
+            <b>Twenty lines of C</b> <span>Change a number and the mountains move.</span></a>
+          <a class="card" href="./gravity/" data-window="A city of its own code"><i aria-hidden="true"></i>
+            <b>A city of its own code</b> <span>Turn gravity up; the engine compiles anew.</span></a>
+          <a class="card" href="./bell/" data-window="A bell"><i aria-hidden="true"></i>
+            <b>A bell</b> <span>Shape it, strike it, hang it in an abbey.</span></a>
+          <a class="card" href="./every-byte-land/" data-window="Every byte"><i aria-hidden="true"></i>
+            <b>Every byte</b> <span>This computer&#x27;s files as a country.</span></a>
+          <a class="card" href="./machine-page/" data-window="Machine"><i aria-hidden="true"></i>
+            <b>Machine</b> <span></span></a>
+        </nav>
+        <nav aria-labelledby="start">
+          <h2 id="start">Start</h2>
+          <div class="cards">
+          <a class="card" href="./default/" data-window="Terminal"><img src="./front/default-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
+            <b>Terminal</b> <span>A shell, its text tools, and amy, which installs the rest.</span></a>
+          <a class="card" href="./landing/" data-window="Desktop"><img src="./front/landing-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
+            <b>Desktop</b> <span>Windows, tiles and tabs, and every program below one tap away.</span></a>
+          <a class="card" href="./workspace/" data-window="Workspace with an agent"><img src="./front/workspace-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
+            <b>Workspace with an agent</b> <span>Say what you need. It installs the programs and opens them in windows.</span></a>
+          </div>
+        </nav>
+        <nav class="groups" aria-label="Programs">
+        <section>
+          <h2>Agents</h2>
+          <div class="tiles">
+          <a href="./landing/#pi-gpui" data-window="Pi GPUI"><img src="./front/pi-gpui.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Pi GPUI</b> <small>coding agent</small></a>
+          <a href="./landing/#padu" data-window="Padu"><img src="./front/padu.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Padu</b> <small>coding agents</small></a>
+          <a href="./landing/#pi-dolly" data-window="Pi"><img src="./front/pi.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Pi</b> <small>coding agent</small></a>
+          <a href="./landing/#codex" data-window="Codex"><img src="./front/codex.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Codex</b> <small>coding agent</small></a>
+          <a href="./landing/#pi-desktop" data-window="Pi Desktop"><img src="./front/pi.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Pi Desktop</b> <small>sees the screen</small></a>
+          </div>
+        </section>
+        <section>
+          <h2>Office</h2>
+          <div class="tiles">
+          <a href="./gridcraft-sales/" data-window="GridCraft"><img src="./front/gridcraft.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>GridCraft</b> <small>spreadsheet</small></a>
+          <a href="./wordcraft-handbook/" data-window="WordCraft"><img src="./front/wordcraft.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>WordCraft</b> <small>documents</small></a>
+          <a href="./deckcraft-aurora/" data-window="DeckCraft"><img src="./front/deckcraft.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>DeckCraft</b> <small>slides</small></a>
+          <a href="./landing/#evince" data-window="Evince"><img src="./front/evince.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Evince</b> <small>PDF reader</small></a>
+          <a href="./landing/#galculator" data-window="Galculator"><img src="./front/galculator.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Galculator</b> <small>calculator</small></a>
+          </div>
+        </section>
+        <section>
+          <h2>Pictures and 3D</h2>
+          <div class="tiles">
+          <a href="./photocraft-photos/" data-window="PhotoCraft"><img src="./front/photocraft.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>PhotoCraft</b> <small>photo editor</small></a>
+          <a href="./landing/#godot-editor" data-window="Godot"><img src="./front/godot-editor.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Godot</b> <small>game editor</small></a>
+          <a href="./landing/#blender" data-window="Blender"><img src="./front/blender.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Blender</b> <small>3D</small></a>
+          <a href="./landing/#mtpaint" data-window="mtPaint"><img src="./front/mtpaint.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>mtPaint</b> <small>painting</small></a>
+          <a href="./landing/#gpicview" data-window="GPicView"><img src="./front/gpicview.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>GPicView</b> <small>pictures</small></a>
+          </div>
+        </section>
+        <section>
+          <h2>Data and plans</h2>
+          <div class="tiles">
+          <a href="./cyndi-sales/" data-window="Cyndi"><img src="./front/cyndi.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Cyndi</b> <small>data and plots</small></a>
+          <a href="./home-planner/" data-window="Home planner"><img src="./front/home-planner.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Home planner</b> <small>a flat, with an agent</small></a>
+          </div>
+        </section>
+        <section>
+          <h2>Games</h2>
+          <div class="tiles">
+          <a href="./landing/#classicube-game" data-window="ClassiCube"><img src="./front/classicube-game.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>ClassiCube</b> <small>block world</small></a>
+          <a href="./landing/#seven-kingdoms" data-window="Seven Kingdoms"><img src="./front/seven-kingdoms.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Seven Kingdoms</b> <small>strategy</small></a>
+          <a href="./xonotic/" data-window="Xonotic"><img src="./front/xonotic-game.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Xonotic</b> <small>shooter, 900 MB</small></a>
+          <a href="./zero-ad/" data-window="0 A.D."><img src="./front/zero-ad-game.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>0 A.D.</b> <small>strategy, 1.8 GB</small></a>
+          </div>
+        </section>
+        <section>
+          <h2>Internet</h2>
+          <div class="tiles">
+          <a href="./ladybird-browser/" data-window="Ladybird"><img src="./front/ladybird.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Ladybird</b> <small>web browser</small></a>
+          <a href="./landing/#netsurf" data-window="NetSurf"><img src="./front/netsurf.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>NetSurf</b> <small>web browser</small></a>
+          </div>
+        </section>
+        <section>
+          <h2>Programming</h2>
+          <div class="tiles">
+          <a href="./landing/#python" data-window="Python"><img src="./front/python.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Python</b> <small>its prompt</small></a>
+          <a href="./landing/#go" data-window="Go"><img src="./front/go.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Go</b> <small>compiler</small></a>
+          <a href="./landing/#mojo" data-window="Mojo"><img src="./front/mojo.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Mojo</b> <small>compiler</small></a>
+          <a href="./landing/#rust" data-window="Rust"><img src="./front/rust.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Rust</b> <small>compiler</small></a>
+          <a href="./landing/#zig-llvm" data-window="Zig"><img src="./front/zig-llvm.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Zig</b> <small>compiler</small></a>
+          <a href="./landing/#lean" data-window="Lean"><img src="./front/lean.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Lean</b> <small>proofs, 770 MB</small></a>
+          <a href="./landing/#ocaml" data-window="OCaml"><img src="./front/ocaml.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>OCaml</b> <small>its prompt</small></a>
+          </div>
+        </section>
+        <section>
+          <h2>Editors and files</h2>
+          <div class="tiles">
+          <a href="./landing/#nvim" data-window="Neovim"><img src="./front/nvim.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Neovim</b> <small>text editor</small></a>
+          <a href="./landing/#emacs-gtk" data-window="Emacs"><img src="./front/emacs-gtk.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Emacs</b> <small>text editor</small></a>
+          <a href="./landing/#geany" data-window="Geany"><img src="./front/geany.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Geany</b> <small>code editor</small></a>
+          <a href="./landing/#mousepad" data-window="Mousepad"><img src="./front/mousepad.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Mousepad</b> <small>notepad</small></a>
+          <a href="./landing/#tmux" data-window="tmux"><img src="./front/tmux.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>tmux</b> <small>split shells</small></a>
+          <a href="./landing/#adele" data-window="Files"><img src="./front/adele.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Files</b> <small>file browser</small></a>
+          <a href="./landing/#pcmanfm" data-window="PCManFM"><img src="./front/pcmanfm.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>PCManFM</b> <small>file browser</small></a>
+          </div>
+        </section>
+        <section>
+          <h2>Whole systems</h2>
+          <div class="tiles">
+          <a href="./desktop/" data-window="X11 desktop"><img src="./front/system-monitor.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>X11 desktop</b> <small>IceWM, X programs</small></a>
+          <a href="./wine/" data-window="Windows programs"><i aria-hidden="true">W</i><b>Windows programs</b> <small>Wine</small></a>
+          <a href="./landing/#donna" data-window="Donna"><img src="./front/donna.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Donna</b> <small>Dolly in Dolly</small></a>
+          <a href="./landing/#system-monitor" data-window="System Monitor"><img src="./front/system-monitor.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>System Monitor</b> <small>what runs</small></a>
+          </div>
+        </section>
+        </nav>
+      </main>
+      <footer>
+        <ul>
+          <li><a href="./agents/">Demo videos</a></li>
+          <li><a href="./docs/">Documentation</a></li>
+          <li><a href="./images/">Every image</a></li>
+          <li><a href="./custom/">Build your own</a></li>
+          <li><a href="./sessions/">Saved sessions</a></li>
+          <li><a href="./changelog/">Changelog</a></li>
+          <li><a href="./licences/">Licences and sources</a></li>
+          <li><a href="https://github.com/daugasauron/dolly">Dolly's source</a></li>
+        </ul>
+        <p class="quiet">A tribute to Gary Bernhardt's <a href="https://www.destroyallsoftware.com/talks/the-birth-and-death-of-javascript">The Birth &amp; Death of JavaScript</a>.</p>
+      </footer>
+    </div>
+    <script type="module" src="./site/windows.mjs"></script>
+  </body>
+</html>
