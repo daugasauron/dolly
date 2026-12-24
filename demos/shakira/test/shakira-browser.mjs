@@ -161,6 +161,12 @@ for (const browser of browsers) await demoTest(`shakira${phone ? " on a phone's 
     for (const key of ["b", "b", "x", "w"]) { await leader(key); await delay(2500); }
     await shot("17-from-out-there-onto-a-wall");
     await leader("h"); await delay(2500);
+    // A picture of the user's own: the browser asks for it, and it hangs framed on a wall.
+    const own = await page.screenshot({ type: "jpeg", quality: 85 });
+    await leader("i");
+    await page.setInputFiles("#file-upload[open] input[type=file]", { name: "evening.jpg", mimeType: "image/jpeg", buffer: own });
+    await delay(6000);
+    await shot("17-a-picture-of-ones-own");
     await page.keyboard.press("`"); await page.keyboard.press("5"); await delay(2500);
     await leader("h"); await delay(2500);
     await type("clear; grep after /tmp/shakira.log; tail -n 9 /tmp/shakira.log");

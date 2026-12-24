@@ -64,6 +64,7 @@ struct Window(Copyable, Movable):
     var shelved: Bool  # Small, on the floor before the others.
     var walled: Bool  # It hangs on a side wall.
     var outside: Bool  # Or on the terrace, WALLED as well.
+    var framed: Bool  # A picture in its own frame: taken anywhere, it is carried.
     var piled: Bool  # It lies on the floor where it was thrown, on those that lay there.
 
     def __init__(out self, id: UInt64):
@@ -87,6 +88,7 @@ struct Window(Copyable, Movable):
         self.walled = False
         self.outside = False
         self.piled = False
+        self.framed = False
 
     def free(mut self):
         """Back where the layout has it."""
@@ -838,10 +840,13 @@ struct Hall(Movable):
             elif turns:
                 hand.does = TURNS
                 self.hung[i].spin = vec(0, 0, 0)
-            elif under[1].y > half_h:
+            elif self.windows[i].framed and self.windows[i].walled and self.before != hand.id and self.layout != FLAT:
+                hand.does = NONE
+                self.before = hand.id
+            elif under[1].y > half_h or self.windows[i].framed:
                 hand.does = CARRY
                 var half_w = Float32(self.sheets[i].width) * self.sheets[i].scale / 2
-                if under[1].x > half_w - Float32(self.sheets[i].strip) * self.sheets[i].scale * 1.3:
+                if not self.windows[i].framed and under[1].x > half_w - Float32(self.sheets[i].strip) * self.sheets[i].scale * 1.3:
                     self.send(hand.id, Record.of(CLOSE))
                     hand.does = NONE
                 else:
@@ -953,8 +958,10 @@ struct Hall(Movable):
 
     def onto_wall(mut self):
         """The front window onto the wall that has fewer; the eye goes there with it, and it keeps the keys."""
+        if self.layout == FLAT:
+            self.lay(ARC)
         var i = self.find(self.focused())
-        if i < 0 or self.layout == FLAT or self.layout == ROW:
+        if i < 0 or self.layout == ROW:
             return
         var there = 0
         for w in range(len(self.windows)):
@@ -1229,8 +1236,10 @@ struct Hall(Movable):
                 return
 
     def kind(mut self, i: Int, kind: String):
-        """What the window is made of: `glass`, `object` (its strip and rim gone, clear where its picture is) or paper."""
-        self.sheets[i].material = OBJECT if kind == "object" else DOOR if kind == "door" else (GLASS if kind == "glass" or (self.glass and kind == "") else PAPER)
+        """What the window is made of: `glass`, `object` (its strip and rim gone, clear where its picture is), `picture` (that, and
+        carried wherever it is taken) or paper."""
+        self.windows[i].framed = kind == "picture"
+        self.sheets[i].material = OBJECT if kind == "object" or kind == "picture" else DOOR if kind == "door" else (GLASS if kind == "glass" or (self.glass and kind == "") else PAPER)
         self.sheets[i].stale = True
         self.windows[i].top = 0
         self.windows[i].bottom = self.sheets[i].height

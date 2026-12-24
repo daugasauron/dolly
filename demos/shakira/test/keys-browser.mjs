@@ -78,7 +78,7 @@ for (const image of images) await demoTest(`keys in ${image}`, { image, webgpu: 
   };
   if (image !== "shakira") return measure("the terminal alone");
   // The shell comes last and has the keys.
-  await measure("the terminal on the flat desktop, five programs", [0.342, 0.56, 0.658, 0.91]);
+  await measure("the terminal on the flat desktop, five programs", [0.342, 0.55, 0.658, 0.91]);
   const middle = [0.3, 0.29, 0.7, 0.75];
   await leader(" "); await leader("h"); await delay(2500);
   await measure("the terminal in the room, five programs", middle);

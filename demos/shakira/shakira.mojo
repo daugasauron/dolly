@@ -206,6 +206,9 @@ struct Leader(Movable):
             hall.dolly(0.75)
         elif key == "ArrowDown":
             hall.dolly(1.33)
+        elif key == "i":
+            var command = String("picture &\0")  # The browser asks for a file.
+            _ = external_call["system", Int32](command.unsafe_ptr())
         elif key == "t":
             var command = String("terminal &\0")
             _ = external_call["system", Int32](command.unsafe_ptr())
@@ -242,7 +245,7 @@ def note(mut stage: Stage, hall: Hall, asked: Bool) raises:
     elif asked:
         lines = [
             "Space  into the room, or flat      h  straight before you      1 to 9  that window      Tab  the next      arrows  turn, nearer, farther",
-            "w  onto a wall      l  onto the floor      x  out onto the terrace      d  to the shelf      B  behind you      b  turn round      g  glass      s  cards      a  about you      o  evening or night      t  a terminal      q  close",
+            "w  onto a wall      l  onto the floor      x  out onto the terrace      d  to the shelf      B  behind you      b  turn round      g  glass      s  cards      a  about you      o  evening or night      i  a picture of yours      t  a terminal      q  close",
         ]
     elif len(hall.windows) == 0:
         lines = ["The programs start: a shell, a block world, a page in a browser"]

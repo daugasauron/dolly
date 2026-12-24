@@ -13,6 +13,8 @@ REQUIRES HOST aretha@0
 REQUIRES HOST audio@0
 REQUIRES HOST packages@0
 REQUIRES HOST nena@0
+REQUIRES HOST upload@0
+REQUIRES HOST download@0
 
 # shakira's room (demos/shakira) with programs in it: the Mojo terminal and Ladybird drawn into
 # buffers of the graphics card, ClassiCube drawn by the CPU, sweep's city of files, and play for a video.
@@ -20,10 +22,11 @@ INSTALL /Dollyfile-core 6c130f8ff989e265e0c55be5a1bc82b1240e8af86b3c1d4d7b8e87da
 INSTALL /Dollyfile-posix 240a33ca1590ed2a593564a1a8e19be20d36cc4da7ef8dd4f021984d6b338e1b
 INSTALL /Dollyfile-amy 7cbe1d6db888d47b2bb34c93edf5127fe4cc7e61729f3fa6d04f9b9bd3d1b8a9
 INSTALL /Dollyfile-nena 167724598a9d9c8d082ef9243647c15adb05f6d96f4af4a2a9716a468e3bf965
+INSTALL /Dollyfile-transfer 9c4698007da3e34b434f5948e2f1483e15da8fde5127de471ca5f94f0eb38b92
 INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 57105beaeaedb2763ef187e979635853ecdb882dfef96b99422f1d71d3062829
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 99c4fd8fcd26e75b7a7cb2106e2564e64cff1528a33217a7f7ee59b59ca60cf8
 INSTALL /demos/ladybird/Dollyfile-ladybird-whitney 210e84dc14ed90a1c49ca1924dc643f3f5be3136243caa1d4b7d43328e4f3579
-INSTALL /demos/shakira/Dollyfile-shakira-build 177a785afffdac6fec92584f7382cd115222e0c044ed33b89876d39b564293f6
+INSTALL /demos/shakira/Dollyfile-shakira-build b1a1fc9ca2099fc3bedef9f0333f138755147a8797ba7954753500b8ef622196
 INSTALL /demos/sweep/Dollyfile-sweep-build a0fdad487c740bc6e7e931fb81ab7be55f409d90a7df02f64eedc7ae9a960a11
 INSTALL /demos/sweep/Dollyfile-agents-repo 14aa7814c46ee138013940cdfa225425929a7ef8880558680b231c63fd0025df
 INSTALL /demos/jumping-jack/Dollyfile-jumping-jack-build 747ba82e10082a8cf20611d005e6d8ccf1f4c0ba3b53dd31940c068f77358fac
@@ -51,7 +54,7 @@ FILE /usr/share/shakira/page.html
     the walls is the windows' own.</p>
     <h2>What to do</h2>
     <p>Drag beside a window to look around. Take one by its title and throw it. Press <b>`</b>: the keys are
-    shown at the lower edge. <b>Space</b> for a flat desktop, <b>h</b> to have the front one straight before you.</p>
+    shown at the lower edge. <b>i</b> hangs a picture of yours on a wall, <b>Space</b> is for a flat desktop, <b>h</b> to have the front one straight before you.</p>
     </main>
     <script>
       const board = document.getElementById("board"), ink = board.getContext("2d");
@@ -76,7 +79,7 @@ FILE /etc/dolly/shell
     printf '  \033[33m`\033[0m is the leader key (under Esc). After it:\n'
     printf '  \033[33mSpace\033[0m  into the room and back    \033[33mh\033[0m  this straight before you\n'
     printf '  \033[33mw\033[0m      onto a wall, and there   \033[33ml\033[0m  onto the floor\n'
-    printf '  \033[33mg\033[0m      all of it glass          \033[33mb\033[0m  turn round, to the fire\n  \033[33mo\033[0m      evening or night         \033[33mx\033[0m  out onto the terrace\n\n'
+    printf '  \033[33mg\033[0m      all of it glass          \033[33mb\033[0m  turn round, to the fire\n  \033[33mo\033[0m      evening or night         \033[33mx\033[0m  out onto the terrace\n  \033[33mi\033[0m      a picture of yours, framed on a wall\n\n'
     printf 'A title taken by the mouse can be thrown: to a side, up or down. Alt and a drag turn a window.\n\n'
     exec /bin/slop
 FILE /usr/share/classicube/options.txt
