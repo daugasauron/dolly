@@ -252,6 +252,9 @@ struct Leader(Movable):
                 hall.send(hall.focused(), typed^)
 
 
+comptime FIRST_WINDOWS = 3  # Those of the room before the house's eye: with them the room's kernel is asked for.
+
+
 def compile_room() raises:
     """`shakira --compile`: the room's kernels drawn once in a process of its own, for a compiling program waits. The
     browser keeps what it compiled while this one lives; it ends once the window manager has drawn with it."""
@@ -290,7 +293,7 @@ def bar(mut stage: Stage, hall: Hall) raises:
             line = String()
     elif hall.past.open != 0:
         lead = "this window, " + ago(hall)
-        line = "drag left or right     a press: close"
+        line = "drag left or right     a press: close" if hall.past.count() > 0 else "nothing else yet     a press: close"
     elif hall.layout != FLAT:
         line = "one finger beside a window: look round" if hall.tall() else "beside a window: one finger looks round, two go nearer        a title: carry it, or throw it at a wall"
     var row = hall.css(44)
@@ -371,6 +374,8 @@ def note(mut stage: Stage, hall: Hall, asked: Bool) raises:
     elif hall.past.open != 0:
         lead = "this window, " + ago(hall)
         lines = ["drag left or right, or the wheel   through its past        a press   closes it"]
+        if hall.past.count() == 0:
+            lines = ["it has shown nothing else yet        a press   closes it"]
     else:
         lead = "press here: out to the house"
         lines = ["`  e   open a program        `  h   straight before you        drag beside a window   look round        drag a title   carry it        `   all keys"]
@@ -516,10 +521,12 @@ def main() raises:
                     hall.programs.append((String(said[0]), String(said[1])))
     except:
         pass  # None here: the leader's `t` still opens a terminal.
-    for name in ["/built", "/built-coarse", "/drawn", "/fingers"]:
+    for name in ["/shown", "/built", "/built-coarse", "/drawn", "/fingers"]:
         if exists(HOME + name):
             remove(HOME + name)
+    var shown = 0  # When the first picture was seen.
     var compiling = False
+    var starting = 0  # When a room last waited for its first programs, ms.
     var asked_for = began  # When the room was last looked for.
     if len(argv()) > 1:
         var command = String(" ").join(argv()[1:]) + "\0"
@@ -646,10 +653,14 @@ def main() raises:
                 hall.open(change)
             else:
                 hall.state(i, change)
-        if not compiling and frames > 0 and not pace.flying:
-            # Only now: what the room's kernels keep busy would hold up the first picture.
+        if shown == 0 and frames > 0 and not pace.flying:
+            shown = Int(perf_counter_ns())
+            print("shakira: the first picture after", (shown - began) // 1_000_000, "ms")
+            with open(HOME + "/shown", "w") as f:
+                f.write("yes\n")
+        if not compiling and shown > 0 and (len(hall.windows) >= FIRST_WINDOWS or Int(perf_counter_ns()) - shown > 2_500_000_000):
+            # The page shows nothing new while the card's compiler works, so there is something to look at before.
             compiling = True
-            print("shakira: the first picture after", (Int(perf_counter_ns()) - began) // 1_000_000, "ms")
             var compiler = String("shakira --compile &\0")
             _ = external_call["system", Int32](compiler.unsafe_ptr())
         if not stage.built and Int(perf_counter_ns()) - asked_for > 100_000_000:
@@ -658,7 +669,9 @@ def main() raises:
                 stage.built = True
                 hall.changed = True
                 print("shakira: the room is built after", (asked_for - began) // 1_000_000, "ms")
-        hall.still = not stage.built
+        for due in hall.due:
+            starting = hall.now if due > 0 else starting
+        hall.still = not stage.built or hall.now - starting < 3000
         if hall.awaited and hall.now - hall.awaited_since > 20_000:
             hall.awaited = String()
         if hall.now - kept > 500:  # What came too soon after a window's last moment is its next, though nothing follows.
@@ -706,6 +719,7 @@ def main() raises:
                 if pictures.bring(manager, stage, hall, i):
                     stage.halves(hall.sheets[i])
                     hall.windows[i].news = not hall.past.keep(stage, hall.windows[i].id, hall.sheets[i], hall.now)
+                    hall.past.drew(hall.windows[i].id)
                 if hall.windows[i].owed:
                     hall.windows[i].owed = False
                     framed.append(hall.windows[i].id)
@@ -729,8 +743,8 @@ def main() raises:
             stage.set(hall.shown(), hall.eye, seconds, hall.yaw * 0.6 + 0.1)
             if not stage.built and stage.sketch():
                 if frames == 0:
-                    # The page may show nothing new while the card's compiler works: the first picture is a good one.
-                    while stage.sketch_step > 0 and Int(perf_counter_ns()) - now < 700_000_000:
+                    # Soon, but not only squares.
+                    while stage.sketch_step > 0 and Int(perf_counter_ns()) - now < 200_000_000:
                         _ = stage.sketch()
                     print("shakira: a sketch with a point for", stage.sketched, "after", (Int(perf_counter_ns()) - now) // 1_000_000, "ms")
                 stage.set(hall.shown(), hall.eye, seconds, hall.yaw * 0.6 + 0.1)  # With the sketch's step.

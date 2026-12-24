@@ -214,6 +214,18 @@ def main() raises:
     hall.down(stage, 0, 6, Float32(stage.height) * 0.04, Record.of(POINTER, PRESS), False)
     hall.up(stage, 0, 6, Float32(stage.height) * 0.04, Record.of(POINTER, RELEASE))
     expect(hall.past.open == 0, "a press beside it closes it")
+    hall.remember()
+    var all = hall.past.count()
+    for _ in range(200):
+        _ = hall.step(1.0 / 60)
+    for n in range(len(hall.past.moments)):
+        if hall.past.moments[n].id == 4 and hall.past.back(n) == 0:
+            expect(hall.past.moments[n].sheet.seen == 0, "a still window does not stand behind itself")
+    expect(all == len(own) - 1, "its last moment is what it shows")
+    hall.past.pull(1)
+    hall.past.drew(4)
+    expect(hall.past.count() == len(own) and hall.past.pulled == 2, "once it draws, that was its last moment")
+    hall.remember()
     hall.due[1] = 9
     hall.renamed = True
     signs(stage, hall)

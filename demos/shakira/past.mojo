@@ -28,6 +28,7 @@ struct Moment(Movable):
 struct Past(Movable):
     var moments: List[Moment]  # The oldest first.
     var open: UInt64  # The window whose past stands behind it, 0 none.
+    var still: Bool  # Its last moment is what it shows now, so that one stands for the window itself and is not seen.
     var pulled: Int  # Which moment is before it, 1 the last; 0 the window itself.
     var words: Int  # What the moments take on the device.
     var whole: Bool  # The house's past is seen,
@@ -37,6 +38,7 @@ struct Past(Movable):
     def __init__(out self):
         self.moments = List[Moment]()
         self.open = 0
+        self.still = False
         self.pulled = 0
         self.words = 0
         self.whole = False
@@ -142,8 +144,9 @@ struct Past(Movable):
         if self.open == id:
             self.open = 0
 
-    def show(mut self, id: UInt64, sheet: Sheet):
-        """Its past behind the window, or away again."""
+    def show(mut self, id: UInt64, sheet: Sheet, still: Bool):
+        """Its past behind the window, or away again; STILL if it drew nothing since its last moment."""
+        self.still = still
         self.open = 0 if self.open == id else id
         self.pulled = 0
         for n in range(len(self.moments)):
@@ -151,9 +154,15 @@ struct Past(Movable):
                 self.moments[n].sheet.at = sheet.at
                 self.moments[n].sheet.turn = sheet.turn
 
+    def drew(mut self, id: UInt64):
+        """The window has a new picture: what was its present is its last moment."""
+        if self.open == id and self.still:
+            self.still = False
+            self.pulled += 1 if self.pulled > 0 else 0
+
     def back(self, n: Int) -> Int:
-        """How many moments ago: 1 the last."""
-        var k = 1
+        """How many moments ago: 1 the last, 0 the one that is still so."""
+        var k = 0 if self.still and self.moments[n].id == self.open else 1
         for m in range(n + 1, len(self.moments)):
             k += 1 if self.moments[m].id == self.moments[n].id else 0
         return k
@@ -165,11 +174,13 @@ struct Past(Movable):
                 return now - self.moments[n].at
         return 0
 
+    def count(self) -> Int:
+        """How many moments of the open window differ from what it shows."""
+        var first = self.first(self.open)
+        return self.back(first) if first >= 0 else 0
+
     def pull(mut self, by: Int):
-        var count = 0
-        for n in range(len(self.moments)):
-            count += 1 if self.moments[n].id == self.open else 0
-        self.pulled = (self.pulled + by).clamp(0, count)
+        self.pulled = (self.pulled + by).clamp(0, self.count())
 
     def step(mut self, sheet: Sheet, dt: Float32) -> Bool:
         """The moments of the window on SHEET a step on; whether any moves."""
@@ -189,7 +200,7 @@ struct Past(Movable):
                 to = vec(0, -before * h * 0.55, 6 + before * h * 0.42)
             var seen: Float32 = 0
             if here:
-                seen = 1 if k >= self.pulled and k <= self.pulled + CARDS else 0
+                seen = 1 if k > 0 and k >= self.pulled and k <= self.pulled + CARDS else 0
             var place = sheet.world(to[0], to[1], to[2])
             var part = 1 - exp(-dt * 13)
             var way = place - s.at
@@ -197,7 +208,7 @@ struct Past(Movable):
             s.turn = sheet.turn
             s.room = sheet.room
             s.scale = sheet.scale
-            s.lit = here and k == self.pulled
+            s.lit = here and k > 0 and k == self.pulled
             if abs(seen - s.seen) > 0.003:
                 s.seen += (seen - s.seen) * part
                 moves = True

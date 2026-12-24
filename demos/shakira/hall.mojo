@@ -1196,7 +1196,7 @@ struct Hall(Movable):
             return
         var i = self.find(self.focused())
         if i >= 0:
-            self.past.show(self.focused(), self.sheets[i])
+            self.past.show(self.focused(), self.sheets[i], not self.windows[i].news)
             self.arrange()
             self.moving = True
 
