@@ -38,12 +38,16 @@ function raise(view) {
 // A drag from HANDLE: change(box, dx, dy) gives the window's box, from the one it had at the press.
 // The handle holds the pointer, so the frames under it see none of it.
 function drag(view, handle, change) {
+  // Not the browser's own drag, of a selection, which takes the pointer away.
+  handle.addEventListener("mousedown", event => event.preventDefault());
   handle.addEventListener("pointerdown", event => {
     if (event.button !== 0 || event.target.closest("a, button") || view.section.classList.contains("large")) return;
+    view.frame.focus();
     const { box } = view, { clientX, clientY } = event;
     const move = ({ clientX: x, clientY: y }) => place(view, change(box, x - clientX, y - clientY));
     handle.setPointerCapture(event.pointerId);
     handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", move, { once: true });
     handle.addEventListener("lostpointercapture", () => handle.removeEventListener("pointermove", move), { once: true });
   });
 }
@@ -105,6 +109,7 @@ addEventListener("popstate", ({ state }) => {
     ask(view, () => close(view));
     return;
   }
+  if (!state?.dollyWindows) history.scrollRestoration = "auto";
 });
 
 // Above a phone's keyboard, where the browser does not resize the page for it.
@@ -128,17 +133,45 @@ function attach(view) {
   const status = () => {
     if (dataset.dollyStatus !== "failed") return;
     say(view, open.length > 1 ? "It did not start; the browser may be short of memory. Close another window, then try again." : "It did not start.",
-      button("Try again", "Try again", () => { say(view); frame.contentWindow.location.reload(); }));
+      button("Try again", "Try again", () => { say(view); show(view); view.frame.focus(); }));
   };
   new MutationObserver(status).observe(page.documentElement, { attributeFilter: ["data-dolly-status"] });
   status();
 }
 
-// Opens HREF, a page of this site, in a window titled TITLE.
-export function openWindow({ href, title }, opener) {
+// A demo's own picture over its frame, until its program has shown a frame on the graphics card; what
+// the image says instead, an error or its shell's text, is not kept from view for long.
+const STILL_AFTER_READY = 15_000;
+function cover(view) {
+  const still = element("div", { className: "still" }, ...view.still ? [element("img", { src: view.still, alt: "" })] : [],
+    element("span", { textContent: `Starting ${view.title}` }));
+  view.frame.after(still);
+  let ready;
+  const watch = setInterval(() => {
+    const status = view.frame.contentDocument?.documentElement.dataset.dollyStatus;
+    if (status === "ready") ready ??= performance.now();
+    const drawn = view.frame.contentWindow?.__dolly?.gpu?.stats?.frames > 0;
+    if (view.section.isConnected && !drawn && !["failed", "exited"].includes(status) && !(performance.now() - ready > STILL_AFTER_READY)) return;
+    clearInterval(watch);
+    still.remove();
+  }, 100);
+}
+
+// VIEW's page in a frame of its own, in place of the one before it.
+function show(view) {
+  const frame = element("iframe", { src: view.href, title: view.title });
+  frame.addEventListener("load", () => attach(view));
+  if (view.frame) view.frame.replaceWith(frame);
+  view.frame = frame;
+}
+
+// Opens HREF, a page of this site, in a window titled TITLE; STILL, given, is the URL of the picture
+// shown until its program draws, or "" for a plain field.
+export function openWindow({ href, title, still }, opener) {
   const url = new URL(href, document.baseURI);
   if (url.origin !== location.origin) throw new Error("a window holds a page of this site");
-  const view = { opener };
+  const view = { opener, title, still, href: url.href };
+  show(view);
   const heading = element("span", { className: "title", textContent: title });
   const large = button("□", "Large", () => {
     const now = view.section.classList.toggle("large");
@@ -149,8 +182,6 @@ export function openWindow({ href, title }, opener) {
   const header = element("header", { ondblclick: event => { if (event.target === heading) large.click(); } }, heading,
     element("a", { href: url.href, target: "_blank", rel: "noopener", textContent: "↗", title: "In a tab of its own", ariaLabel: "In a tab of its own" }),
     large, button("✕", "Close", () => ask(view, () => close(view))));
-  view.frame = element("iframe", { src: url.href, title });
-  view.frame.addEventListener("load", () => attach(view));
   const edges = EDGES.map(edge => {
     const handle = element("i", {});
     handle.dataset.edge = edge;
@@ -165,8 +196,11 @@ export function openWindow({ href, title }, opener) {
   if (!open.length) visualViewport?.addEventListener("resize", viewport, { passive: true });
   viewport();
   open.push(view);
+  // A step back closes a window; it does not scroll the page to where it was at the step's making.
+  history.scrollRestoration = "manual";
   history.pushState({ dollyWindows: open.length }, "");
   document.body.append(view.section);
+  if (still !== undefined) cover(view);
   raise(view);
   view.frame.focus();
   return view.section;
@@ -178,6 +212,8 @@ document.addEventListener("click", event => {
   // A page that cannot have shared memory leads to the image's own page, which says why.
   if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !crossOriginIsolated) return;
   event.preventDefault();
-  openWindow({ href: link.href, title: link.dataset.window || link.textContent.trim() }, link);
+  // The picture the link shows, where it has loaded.
+  const picture = link.querySelector("img"), still = link.dataset.still === undefined ? undefined : picture?.naturalWidth ? picture.currentSrc : "";
+  openWindow({ href: link.href, title: link.dataset.window || link.textContent.trim(), still }, link);
 });
 await isolated().catch(error => console.warn(error.message));

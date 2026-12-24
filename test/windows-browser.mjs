@@ -10,7 +10,7 @@ import { browserTest } from "./browser.mjs";
 
 const front = `<!doctype html><html lang="en"><meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
-  <title>front</title><body style="margin:0;background:#262626">
+  <title>front</title><body style="margin:0;padding-top:80px;background:#262626">
   <p><a href="./default/" data-window id="one">One</a> <a href="./default/#named-one" data-window="Second">Two</a> <a href="./default/" data-window id="three">Three</a></p>
   <div style="height:4000px"></div><script type="module" src="./site/windows.mjs"></script></body></html>`;
 async function handle(request, response, path, headers) {
@@ -138,6 +138,16 @@ await browserTest("windows", { image: "default", timeout: 400_000,
   assert.equal(await page.evaluate(() => scrollY), place);
   await noWorkers(page);
   assert.deepEqual(refused, []);
+
+  // A demo's picture lies over its frame and goes: here with its shell alone, once the image has been ready a while.
+  await page.evaluate(() => { scrollTo(0, 0); document.querySelector("#one").dataset.still = ""; document.querySelector("#one").click(); });
+  await page.locator(".dolly-window .still").waitFor();
+  const quiet = await ready(page, 0);
+  assert.equal(await typed(page, quiet, "true"), 0, "the picture takes no key");
+  await page.waitForFunction(() => !document.querySelector(".dolly-window .still"));
+  await windowOf(page, 0).press("Close");
+  await page.evaluate(() => { delete document.querySelector("#one").dataset.still; });
+  await noWorkers(page);
 
   // On a small screen a window covers the page, with its bar's way out.
   await page.setViewportSize({ width: 390, height: 844 });
