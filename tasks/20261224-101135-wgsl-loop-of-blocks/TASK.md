@@ -14,7 +14,7 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 **What was to be done:** a room of windows, drawn at 2560x1440 by one Mojo kernel a pixel (shakira, `demos/shakira/room.mojo`, `draw`).
 **What stopped it:** 28 ms a frame on the card in Dolly, so a letter came 216 to 362 ms after its key.
 
-### Measured, 24 December, 10:10, Chrome 138's WebGPU on this PC's card (nvidia blackwell), load 35
+### Measured, 24 December, 10:10, Chrome 156's WebGPU on this PC's card (nvidia blackwell), load 35
 
 `SWARM_NICE=5 SWARM_GPU=1 heavy bash scratch-01/room/twotexts.sh`: a bare page without Dolly, one scene, the same kernel in two
 texts, three rounds of four frames in turns, the card's own timestamps around the pass.
@@ -45,7 +45,7 @@ own kernels. Only the room's `draw` is measured; the gain of a kernel of a few b
 ### Ways
 
 1. **In the printer** (the right one): write the structured form from LLVM's dominator tree and loops, which it has there anyway. The algorithm is
-   short (Ramsey, "Beyond Relooper", ICFP 2022) and stands written and running in `demos/shakira/plain.c` on `swarm/wm-3d`, 280 lines, which
+   short (Ramsey, "Beyond Relooper", ICFP 2022) and stands written and running in `demos/shakira/plain.c` on `swarm/wm-3d`, 260 lines, which
    works on the printed text. An irreducible graph and barriers keep today's form. Cost: Mojo's compiler package and what is built with it
    anew; no kernel, seed, contract or page change.
 2. **After the compiler**, as the room does: `plain PROGRAM` rewrites the texts inside the finished program, in place. Costs a recipe line for each program.
