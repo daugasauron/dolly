@@ -49,3 +49,7 @@ Done when the owner has looked through the branches: each is then a task of its 
 What the demos lacked in the system is filed as tasks of 24 December, tagged `unlock` or by part (cher, input, gpu, seed).
 
 **The owner's to decide:** which demos to keep. Then each kept branch is a task of its own and the rest are deleted.
+
+## 24 December, 21:35: through the night
+- Owner: "Continue working like this same amount of agents through the night. I'll check in tomorrow morning at 7am."
+- The same ten agents go on, demos on the same page, nothing merged. The night goes into depth rather than number: known faults first, then one large step in each field. Last build 05:30, all committed 06:15, summary ready for 07:00.
