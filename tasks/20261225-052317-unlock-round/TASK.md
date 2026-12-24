@@ -94,3 +94,4 @@ The round has passed on its branch, the measurements of `/hardware` before and a
 - 25 December, 07:11: wave 1 started on `round/unlock` 5a0e4ffa7: 142 images (12 of them on Mojo's compiler, after `round/mojo` is green). The new kernel
   and libc passed process, pty, sockets and threads in Chrome and Firefox and the storm in Chrome (41,599 programs, 0 bad) before it. Held back: the
   sound ring (a test failed once in two), threads and SIMD in more packages, display@0 by pixel count. Wave 2: Ladybird and cher, directly after.
+- 07:27: started again on 5481c0ed4 with motion@0 in it (12 minutes lost). Open: in Firefox a page hung after a green storm with 512 Workers alive.
