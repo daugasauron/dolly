@@ -12,12 +12,12 @@ sessionStorage.removeItem("dolly-isolation-retry");
 const { boot } = await import("./dolly/page/browser.mjs");
 const { images, image, modules } = await import("./image/index.mjs");
 
-// The project and Pi's skills: workspace/ is written into /workspace and each
-// skills/NAME/ (a SKILL.md and the files it names, Pi's docs/skills.md) into Pi's
-// skills at each boot. dolly-build lists their files in workspace.json and skills.json
-// beside this page. Pi's tools can read these files; they are not for secrets.
+// The project, and what Pi reads: workspace/ is written into /workspace, agent/ (AGENTS.md, its
+// instructions; models.json, Pi's docs/models.md; extensions/) into Pi's directory and each skills/NAME/ (a SKILL.md and the files it names, Pi's docs/skills.md)
+// into its skills at each boot. dolly-build lists their files in workspace.json, agent.json and
+// skills.json beside this page. Pi's tools can read these files; they are not for secrets.
 const files = {};
-for (const [tree, directory] of [["workspace", "/workspace"], ["skills", "/home/dolly/.pi/agent/skills"]]) {
+for (const [tree, directory] of [["workspace", "/workspace"], ["agent", "/home/dolly/.pi/agent"], ["skills", "/home/dolly/.pi/agent/skills"]]) {
   const listing = await fetch(`./${tree}.json`, { cache: "no-cache" });
   if (!listing.ok) throw new Error(`${tree}.json must list the files under ${tree}/, as dolly-build writes it`);
   await Promise.all((await listing.json()).map(async path => {
