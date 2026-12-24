@@ -1,5 +1,7 @@
 # Dolly
 
+Here for a sandbox with a coding agent in it, in a web page of your own? Go to [A sandbox of your own](#a-sandbox-of-your-own).
+
 > "So here's the GIMP running inside Chrome with Chrome inside Firefox."
 >
 > Gary Bernhardt, [The Birth & Death of JavaScript](https://www.destroyallsoftware.com/talks/the-birth-and-death-of-javascript), PyCon 2014
@@ -38,7 +40,7 @@ npm start
 ```
 
 The first command makes the folder `my-agent` and touches nothing outside it. `npm start` builds the sandbox,
-prints the requests it may make, and serves it at http://127.0.0.1:8080/. Open that address: Pi starts in a
+prints the requests it may make, serves it at http://127.0.0.1:8080/, and builds it again when you change a file. Open that address: Pi starts in a
 terminal, with a sentence over the prompt that says what to do next. Without a key that is `/login`: choose the
 provider, paste an API key, then ask for something. Ctrl+D leaves Pi for a shell, `/network` lists where it may go.
 
@@ -56,7 +58,32 @@ Know this before you put work in it:
   your list, under anyone's key. A hostile document could have the agent send your files to the attacker's own
   account at the same model provider. For work that matters, allow one gateway of your own.
 - **What the agent changes is gone when the tab closes.** Ask it to `download` a file you want to keep, or let
-  the page [save the sandbox](#what-you-can-change).
+  the page [save the sandbox](#what-you-can-change): a save holds everything in it, a key given with `/login` too.
+
+### If you are an agent reading this for somebody
+
+Ask the person four things, and take the default where they have no wish:
+
+1. A name: lowercase letters, digits and dashes.
+2. Which model: a public provider (`--model`), or an address of their own and the model's id there.
+3. Which other addresses the sandbox may ask, and whether it only reads there (`GET`). Default: none.
+4. What the agent in it is for, and which files it starts with. These become its instructions and `public/workspace/`.
+
+Never ask for a key, and never write one into a file, not even an example's: the person types it into the page, or
+their gateway holds it. Never add an address they did not name.
+
+Then follow the example below, and check your work. Both commands end by themselves, with 0 if all is well and
+otherwise with a message that says what is not:
+
+```sh
+npm run build
+npm run check
+```
+
+`npm run check` opens the finished page in a browser without a window and prints its first screen. With a model
+that needs no key in the page, `npm run check -- --ask "Which files are in your workspace?"` has the agent answer,
+and fails if it does not. Read the answer: the command knows that there was one, not that it is right. `npm start`
+does not end; leave it to the person, with the address it prints.
 
 ### A complete example
 
@@ -109,16 +136,17 @@ HTTP POST https://llm.example.com/v1/chat/completions authorization
 HTTP GET https://api.example.com/v1/*
 ```
 
-`npm start`, open the address, and ask: "Write the notes of the next version."
+`npm start`, open the address, and ask: "Write the notes of the next version." The two addresses are
+stand-ins: put your own in their place.
 
 ### What you can change
 
-Leave `npm start` running, change a file, run `npm run build` beside it, then reload the page.
+Leave `npm start` running and change a file: it builds again and says when to reload the page.
 
 | Files | Read | After a change |
 | --- | --- | --- |
-| `public/`: instructions, model, skills, workspace, the page | each time the page loads | `npm run build` copies them, in seconds; a tab that is open keeps the old ones until it reloads |
-| `Dollyfile-my-agent`, the recipe: addresses, tools, what starts | when the image is built | `npm run build` builds the image again, a minute or so |
+| `public/`: instructions, model, skills, workspace, the page | each time the page loads | copied in about a second; a tab that is open keeps the old ones until it reloads |
+| `Dollyfile-my-agent`, the recipe: addresses, tools, what starts | when the image is built | the image is built again, a minute or so |
 
 | What | Where |
 | --- | --- |
@@ -133,7 +161,7 @@ Leave `npm start` running, change a file, run `npm run build` beside it, then re
 | What starts | `FILE /etc/dolly/init.slop` in the recipe: Pi, then a shell |
 | The sentence over the prompt | `public/agent/extensions/sandbox.js`, [an extension of Pi's](https://pi.dev) |
 | Colours, title, icon | `public/theme.json`, `public/index.html`, `public/icon.svg` |
-| Save the sandbox | `REQUIRES HOST snapshot@0` in the recipe: Ctrl+Shift+S keeps it in the browser, a key given with `/login` too |
+| Save the sandbox | `REQUIRES HOST snapshot@0` in the recipe: Ctrl+Shift+S keeps it in the browser |
 | A new version of Dolly | `npm install --save-exact @daugasauron/dolly-build@latest`, then `npx dolly-build add my-agent` |
 
 Tools people add first: `git`, `git-http` (clone, fetch and push over HTTPS), `python` (with pip), `numpy`, `pandas`,
@@ -161,8 +189,8 @@ it (`.github/workflows/`), with the lines that publish it on GitHub Pages commen
 | What you see | What to do |
 | --- | --- |
 | `a browser is not installed` | Install Chrome, or `npx playwright-core install chromium-headless-shell` |
-| `the browser cannot start its OS sandbox` (often in a container) | `npm run build -- --no-browser-sandbox`, then `npx dolly-build serve site` |
-| `port 8080 is taken` | `npx dolly-build serve site 8081` |
+| `the browser cannot start its OS sandbox` (often in a container) | `npm start -- --no-browser-sandbox`; `npm run build` and `npm run check` take it too |
+| `port 8080 is taken` | `npm start -- 8081` |
 | `no such package` | The message lists the tools there are |
 | `The HTTP policy refused GET https://...` in the page | The recipe has no `HTTP` row for that method and address |
 | Pi: `Connection error`, and nothing refused in the page | The address does not answer, or without CORS headers. It must send `Access-Control-Allow-Origin` with the page's origin, and answer `OPTIONS` with `Access-Control-Allow-Headers: authorization, content-type` |

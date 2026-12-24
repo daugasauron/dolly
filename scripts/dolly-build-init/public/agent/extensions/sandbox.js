@@ -10,7 +10,7 @@ export default function (pi) {
     if (ctx.mode !== "tui") return;
     ctx.ui.setWidget("start", [ctx.modelRegistry.getAvailable().length ? start
       : rows().length ? "No API key yet. Type /login, choose the provider, paste a key; then ask for something."
-        : "No model yet. In the project: npx dolly-build add __NAME__ --model anthropic, then npm start and reload."]);
+        : "No model yet. In the project: npx dolly-build add __NAME__ --model anthropic, then reload when npm start says so."]);
   });
   // A key given with /login takes effect with the next message, which the sentence has then led to.
   pi.on("agent_start", (_, ctx) => ctx.ui.setWidget("start", undefined));

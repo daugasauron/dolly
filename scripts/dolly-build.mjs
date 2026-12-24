@@ -8,7 +8,11 @@
 //   npx dolly-build add NAME [PACKAGE…]    adds INSTALL rows to Dollyfile-NAME, and writes every row's installed pin
 // With --model PROVIDER, repeated for more, either writes the HTTP rows of a public model provider; without it
 // neither does: they let the sandbox send anything there, with anyone's key.
-//   npx dolly-build serve OUT [PORT]       OUT on 127.0.0.1, port 8080 (npm start: the build, then this)
+//   npx dolly-build start Dollyfile-NAME OUT [PORT]   (npm start) builds OUT, serves it on 127.0.0.1, port 8080, and
+//                                          builds it again when the recipe or a file of public/ changes
+//   npx dolly-build serve OUT [PORT]       OUT on 127.0.0.1, port 8080
+//   npx dolly-build check OUT [--ask QUESTION]   (npm run check) opens OUT in a browser; ends with 0 if the sandbox started,
+//                                          and with QUESTION if its agent answered it
 //   npx dolly-build Dollyfile-NAME OUT [--browser chrome|chromium|firefox] [--no-browser-sandbox]
 // init and add install with the project's package manager what they name and lack.
 // OUT is the files of public/, workspace.json, agent.json and skills.json listing public/workspace/,
@@ -21,8 +25,8 @@
 // (pnpm links there what it keeps elsewhere); the runtime runs only in the browser.
 import { copyFile, cp, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
-import { spawnSync } from "node:child_process";
-import { createReadStream, existsSync, readFileSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { createReadStream, existsSync, readFileSync, watch } from "node:fs";
 import { createServer } from "node:http";
 import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
 import { Readable } from "node:stream";
@@ -64,10 +68,12 @@ const usage = `usage: dolly-build init NAME [PACKAGE...] [--model PROVIDER]   th
        dolly-build init                     lists the packages
        dolly-build add NAME [PACKAGE...] [--model PROVIDER]    Dollyfile-NAME with these too, every row at its installed pin
        dolly-build Dollyfile-NAME OUT [--browser chrome|chromium|firefox] [--no-browser-sandbox]   the site, built in a browser
-       dolly-build serve OUT [PORT]         that site on 127.0.0.1, port 8080`;
-const { positionals, values: { browser: browserName, "no-browser-sandbox": unsandboxed, help, model: providers = [] } } = (() => {
+       dolly-build start Dollyfile-NAME OUT [PORT]   builds it, serves it on 127.0.0.1, port 8080, and builds it again when a file changes
+       dolly-build serve OUT [PORT]         that site on 127.0.0.1, port 8080
+       dolly-build check OUT [--ask QUESTION]   opens it in a browser: 0 if the sandbox started (and its agent answered)`;
+const { positionals, values: { browser: browserName, "no-browser-sandbox": unsandboxed, help, ask, model: providers = [] } } = (() => {
   try {
-    return parseArgs({ allowPositionals: true, options: { browser: { type: "string" }, "no-browser-sandbox": { type: "boolean" }, help: { type: "boolean" }, model: { type: "string", multiple: true } } });
+    return parseArgs({ allowPositionals: true, options: { browser: { type: "string" }, "no-browser-sandbox": { type: "boolean" }, help: { type: "boolean" }, ask: { type: "string" }, model: { type: "string", multiple: true } } });
   } catch { fail(usage); }
 })();
 // A build runs the recipe's programs in the browser: Chrome keeps its OS sandbox
@@ -100,7 +106,9 @@ if (help) {
 const project = ["init", "add"].includes(positionals[0]);
 const listing = positionals[0] === "init" && positionals.length === 1;
 const serving = positionals[0] === "serve" && [2, 3].includes(positionals.length);
-if ((browserName && !browsers[browserName]) || (providers.length && !project) || (project ? positionals.length < 2 && !listing : positionals.length !== 2 && !serving)) fail(usage);
+const starting = positionals[0] === "start" && [3, 4].includes(positionals.length);
+const checking = positionals[0] === "check" && positionals.length === 2;
+if ((browserName && !browsers[browserName]) || (providers.length && !project) || (project ? positionals.length < 2 && !listing : positionals.length !== 2 && !serving && !starting) || (ask !== undefined && !checking)) fail(usage);
 const scope = resolve("node_modules/@daugasauron"), beside = resolve(import.meta.dirname, "../..");
 const hostPackage = name => `@daugasauron/${npmPackageName("host", name)}`;
 const own = JSON.parse(await readFile(join(import.meta.dirname, "../package.json"), "utf8"));
@@ -120,8 +128,16 @@ if (listing) {
 }
 
 if (serving) {
-  await serve(resolve(positionals[1]), Number(positionals[2] ?? 8080));
+  await serve(positionals[1], Number(positionals[2] ?? 8080));
   await new Promise(() => {});
+}
+if (starting) {
+  await start(...positionals.slice(1, 3), Number(positionals[3] ?? 8080));
+  await new Promise(() => {});
+}
+if (checking) {
+  await check(positionals[1]);
+  process.exit();
 }
 
 // The command that installs these packages with the package manager that runs this, each at dolly-build's version.
@@ -153,11 +169,11 @@ if (project) {
     if (existsSync(name)) fail(`${name}/ is already here: init makes that folder; give another name`);
     await mkdir(name);
     await writeFile(join(name, "package.json"), `${JSON.stringify({ name, version: "0.0.0", private: true, scripts: {
-      build: `dolly-build Dollyfile-${name} site`, start: "npm run build && dolly-build serve site" } }, null, 2)}\n`);
+      build: `dolly-build Dollyfile-${name} site`, start: `dolly-build start Dollyfile-${name} site`, check: "dolly-build check site" } }, null, 2)}\n`);
     install(["@daugasauron/dolly-build"], name);
     const { status } = spawnSync(process.execPath, [resolve(name, "node_modules/@daugasauron/dolly-build/scripts/dolly-build.mjs"),
       ...process.argv.slice(2)], { stdio: "inherit", cwd: name });
-    if (status === 0) console.log(`\n  cd ${name}\n  npm start     builds the sandbox and serves it at http://127.0.0.1:8080/; again after a change`);
+    if (status === 0) console.log(`\n  cd ${name}\n  npm start     builds the sandbox and serves it at http://127.0.0.1:8080/\n  npm run check     opens it in a browser and says whether it works`);
     process.exit(status ?? 1);
   }
   const recipeLines = positionals[0] === "init" ? [] : (await readFile(`Dollyfile-${positionals[1]}`, "utf8").catch(() => "")).split("\n");
@@ -586,15 +602,82 @@ async function offer(directory, image) {
   return offered.map(({ image }) => image);
 }
 
-// The site, on this machine alone; any static host serves the same files.
-async function serve(directory, port) {
-  if (!existsSync(join(directory, "index.html"))) fail(`${positionals[1]}: no site here (dolly-build Dollyfile-NAME ${positionals[1]} builds one)`);
+// The site, on this machine alone; any static host serves the same files. Port 0 is a free one. Resolves to its address.
+async function serve(out, port) {
+  const directory = resolve(out);
+  if (!existsSync(join(directory, "index.html"))) fail(`${out}: no site here (dolly-build Dollyfile-NAME ${out} builds one)`);
   const server = createServer((request, response) => {
     let path;
     try { path = decodeURIComponent(new URL(request.url, "http://127.0.0.1").pathname); } catch { return response.writeHead(400).end(); }
     sendFile(response, resolve(directory, `.${path.endsWith("/") ? `${path}index.html` : path}`), directory);
-  }).on("error", error => fail(error.code === "EADDRINUSE" ? `port ${port} is taken: npx dolly-build serve ${positionals[1]} ${port + 1}` : error.message));
-  server.listen(port, "127.0.0.1", () => console.log(`dolly-build: http://127.0.0.1:${port}/   (Ctrl+C ends it)`));
+  }).on("error", error => fail(error.code === "EADDRINUSE" ? `port ${port} is taken: ${starting ? "npm start --" : `npx dolly-build serve ${out}`} ${port + 1}` : error.message));
+  await new Promise(listening => server.listen(port, "127.0.0.1", listening));
+  const address = `http://127.0.0.1:${server.address().port}/`;
+  if (!checking) console.log(`dolly-build: ${address}   (Ctrl+C ends it)`);
+  return address;
+}
+
+// Builds in a process of its own, so that a build that fails leaves the last site served.
+async function start(recipe, out, port) {
+  const options = [...browserName ? ["--browser", browserName] : [], ...unsandboxed ? ["--no-browser-sandbox"] : []];
+  const build = () => new Promise(done => spawn(process.execPath, [process.argv[1], recipe, out, ...options], { stdio: "inherit" }).once("exit", done));
+  if (await build() !== 0) process.exit(1);
+  await serve(out, port);
+  let timer, building = false, changed = false;
+  // An editor writes a file in several steps: a build waits until they are over.
+  const again = () => {
+    changed = true;
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      if (building) return;
+      building = true;
+      while (changed) {
+        changed = false;
+        console.log(await build() === 0 ? "dolly-build: built again: reload the page" : "dolly-build: the page is still the last one that was built");
+      }
+      building = false;
+    }, 300);
+  };
+  watch("public", { recursive: true }, again);
+  watch(".", (_, file) => { if (file === recipe) again(); });
+}
+
+// Opens the site as its user does. With --ask, leaves Pi for the shell, as Ctrl+D does in the start
+// init writes, and asks Pi there, whose exit says whether the model answered.
+async function check(out) {
+  const address = await serve(out, 0), browser = await launch(), errors = [];
+  const refuse = async message => {
+    await browser.close();
+    fail([message, ...errors].join("\n  "));
+  };
+  const page = await browser.newPage();
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+  await page.goto(address);
+  const state = await page.waitForFunction(() => document.documentElement.dataset.dollyStatus === "failed" ? "failed" : window.dolly && "ready", null, { timeout: 180_000 })
+    .then(handle => handle.jsonValue(), () => "late");
+  if (state !== "ready") await refuse(state === "failed" ? `the sandbox did not start: ${await page.locator("#bootstrap-log").textContent()}`
+    : "the sandbox did not start in three minutes (public/main.mjs must set window.dolly to what boot() resolves to)");
+  const shows = (pattern, seconds) => page.evaluate(([source, seconds]) => Promise.race([
+    window.dolly.waitForInteractiveTerminal(new RegExp(source), "the check", 0).then(() => true, () => false),
+    new Promise(late => setTimeout(late, seconds * 1000, false))]), [pattern.source, seconds]);
+  const screen = async () => (await page.evaluate(() => window.dolly.visibleTerminalText())).split("\n").map(line => line.trimEnd()).filter(Boolean).join("\n");
+  if (!await shows(/\S/, 60)) await refuse("the sandbox started and its screen stayed empty");
+  if (ask === undefined) {
+    // What starts draws its first screen in steps.
+    await page.waitForTimeout(3000);
+    console.log(`${await screen()}\ndolly-build: the sandbox started; its first screen is above`);
+  } else {
+    if (!await shows(/Bash is not installed/, 60)) await refuse(`--ask needs the start init writes, Pi and then a shell. The screen:\n${await screen()}`);
+    await page.keyboard.press("Control+d");
+    if (!await shows(/Pi exited; this is a Slop shell\.[\s\S]*\$\s*$/, 30)) await refuse(`Pi did not leave for the shell. The screen:\n${await screen()}`);
+    const command = `clear; pi --offline -p '${ask.replaceAll("'", "'\\''").replaceAll("\n", " ")}'`;
+    const status = await page.evaluate(command => Promise.race([window.dolly.submit(command), new Promise(late => setTimeout(late, 300_000, "late"))]), command);
+    console.log(await screen());
+    if (status !== 0) await refuse(status === "late" ? "no answer in five minutes" : `the agent did not answer (Pi ended with ${status})`);
+    console.log("dolly-build: the agent answered; its words are above");
+  }
+  await browser.close();
 }
 
 // FILE under ROOT, with the headers an isolated page needs, or 404.
