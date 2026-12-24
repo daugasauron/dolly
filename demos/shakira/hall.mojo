@@ -172,6 +172,7 @@ struct Hall(Movable):
     var signs: List[Sheet]
     var renamed: Bool
     var programs: List[Tuple[String, String]]  # What a room may open: its name, and the command.
+    var icons: List[Tuple[String, List[Float32]]]  # Their small pictures, by name.
     var menu: Bool  # They are offered at the lower edge.
     var keeps: Bool  # The picture looked at in a window's past is to be kept as a file, and hung.
     var awaited: String  # The one chosen there that has no window yet, and
@@ -242,6 +243,7 @@ struct Hall(Movable):
         self.renamed = True
         self.still = False
         self.keeps = False
+        self.icons = List[Tuple[String, List[Float32]]]()
         self.programs = List[Tuple[String, String]]()
         self.menu = False
         self.awaited = String()
@@ -314,7 +316,15 @@ struct Hall(Movable):
         return self.buttons_high() if self.fingers else 0
 
     def buttons_high(self) -> Int:
-        return self.rows() * self.css(44) + self.under_bar()
+        return self.rows() * self.row_high() + self.under_bar()
+
+    def row_high(self) -> Int:
+        """A row of buttons: a finger's, or under a mouse as high as its larger letters ask."""
+        return self.css(44) if self.fingers else self.height // 13
+
+    def head(self) -> Int:
+        """What is written over the buttons: a line, two on an upright phone."""
+        return self.css(Float32(42) if self.tall() else Float32(24)) if self.fingers else self.height // 24
 
     def pressed(mut self, contact: Int, x: Float32, y: Float32) -> String:
         """The key of the button there; the hand has nothing else until it is lifted. Empty where there is none."""
@@ -322,7 +332,7 @@ struct Hall(Movable):
         if self.rows() == 0 or down < 0:
             return String()
         var each = self.across_bar()
-        var n = min(down // self.css(44), self.rows() - 1) * each + min(max(Int(x) * each // self.width, 0), each - 1)
+        var n = min(down // self.row_high(), self.rows() - 1) * each + min(max(Int(x) * each // self.width, 0), each - 1)
         self.hands.append(Hand(contact, NONE, 0, x, y, x, y, 0, x, y, self.now))
         return self.buttons()[n][1] if n < len(self.buttons()) else String("e")
 
@@ -702,10 +712,10 @@ struct Hall(Movable):
             return
         var h = Float32(self.height)
         var walls = walls_of(self.width, self.height)
-        var wide = walls.sides * 1.90
-        var high = walls.roof - self.floor_there() - h * 0.22
+        var wide = walls.sides * (Float32(1.98) if self.tall() else Float32(1.90))
+        var high = walls.roof - self.floor_there() - h * (Float32(0.12) if self.tall() else Float32(0.22))
         var low = self.floor_there() + h * 0.05
-        var gap = h * 0.035
+        var gap = h * (Float32(0.018) if self.tall() else Float32(0.035))
         # In rows, each as high as its windows' widths let it be, or the one used last large and the others in a column
         # beside it: whichever shows the most of them.
         var rows = 0
@@ -959,7 +969,7 @@ struct Hall(Movable):
             return
         # As many columns as show the windows largest.
         var gap = Float32(self.height) * 0.018
-        var full = Float32(self.height) * (Float32(1) if self.tall() else Float32(0.975)) - (Float32(self.bar() + self.css(20)) if self.fingers else Float32(0))  # What is written stands under them.
+        var full = Float32(self.height) * (Float32(1) if self.tall() else Float32(0.975)) - (Float32(self.bar() + self.head()) if self.fingers else Float32(0))  # What is written stands under them.
         var columns = 1
         var best: Float32 = 0
         for tried in range(1, count + 1):

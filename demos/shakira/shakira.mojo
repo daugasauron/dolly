@@ -7,6 +7,7 @@ graphics card is copied to the room's pixels there; one drawn into its frame fil
 damaged rows. shakira COMMAND starts COMMAND as its child. It runs until SIGTERM ends it."""
 
 from std.ffi import external_call
+from std.math import sqrt
 from std.os import makedirs, remove
 from std.os.path import exists
 from std.sys import argv
@@ -257,6 +258,7 @@ struct Leader(Movable):
 
 
 comptime PICTURES = "/workspace/pictures"
+comptime LETTERS: Float32 = 0.0267  # Of the screen's height: what is written at its foot, 24 pixels of 900.
 comptime FIRST_WINDOWS = 3  # Those of the room before the house's eye: with them the room's kernel is asked for.
 
 
@@ -288,6 +290,37 @@ def compile_room() raises:
             return
 
 
+def icon(mut pixels: List[UInt32], width: Int, strokes: List[Float32], left: Int, top: Int, side: Int):
+    """A program's small picture: lines from point to point on a square of 24, a negative number between two strokes."""
+    var unit = Float32(side) / 24
+    for y in range(side):
+        for x in range(side):
+            var near: Float32 = 1e9
+            var n = 0
+            while n + 3 < len(strokes):
+                if strokes[n] < 0:
+                    n += 1
+                    continue
+                if strokes[n + 2] < 0:
+                    n += 3
+                    continue
+                var ax = (Float32(x) + 0.5) / unit - strokes[n]
+                var ay = (Float32(y) + 0.5) / unit - strokes[n + 1]
+                var bx = strokes[n + 2] - strokes[n]
+                var by = strokes[n + 3] - strokes[n + 1]
+                var part = ((ax * bx + ay * by) / max(bx * bx + by * by, Float32(0.001))).clamp(0, 1)
+                near = min(near, (ax - bx * part) * (ax - bx * part) + (ay - by * part) * (ay - by * part))
+                n += 2
+            var ink = ((Float32(1.1) - sqrt(near)) * unit + 0.5).clamp(0, 1)
+            if ink > 0:
+                var at = (top + y) * width + left + x
+                var mixed = UInt32(0xFF000000)
+                for shift in range(0, 24, 8):
+                    var under = Float32((pixels[at] >> UInt32(shift)) & 0xFF)
+                    mixed |= UInt32(under + (Float32((YELLOW >> UInt32(shift)) & 0xFF) - under) * ink) << UInt32(shift)
+                pixels[at] = mixed
+
+
 def bar(mut stage: Stage, hall: Hall) raises:
     """The buttons for fingers, and over them what fingers do."""
     var line = String("the programs start") if len(hall.windows) == 0 else String("drag the empty desktop: into the room")
@@ -312,18 +345,23 @@ def bar(mut stage: Stage, hall: Hall) raises:
         line = "drag left or right     a press: close" if hall.past.count() > 0 else "nothing else yet     a press: close"
     elif hall.layout != FLAT:
         line = "one finger beside a window: look round" if hall.tall() else "beside a window: one finger looks round, two go nearer        a title: carry it, or throw it at a wall"
-    var row = hall.css(44)
-    var head = hall.css(20)
+    var row = hall.row_high()
+    var head = hall.head()
     var width = stage.width
     var high = head + hall.rows() * row
     var pixels = List[UInt32](length=width * high, fill=0xFF000000)
-    var small = Float32(hall.css(Float32(12) if hall.fingers else Float32(16)))
-    var after = text_width(small, lead) + (hall.css(18) if lead and line else 0)
-    var from_ = (width - after - text_width(small, line)) // 2
-    write_text(pixels, width, high, from_, hall.css(3), small, lead, YELLOW)
-    write_text(pixels, width, high, from_ + after, hall.css(3), small, line, PAPER_INK if lead else GREY)
+    var small = Float32(hall.css(15)) if hall.fingers else Float32(stage.height) * LETTERS
+    if hall.fingers and hall.tall() and lead and line:
+        write_text(pixels, width, high, (width - text_width(small, lead)) // 2, hall.css(1), small, lead, YELLOW)
+        write_text(pixels, width, high, (width - text_width(small, line)) // 2, hall.css(21), small, line, PAPER_INK)
+    else:
+        var after = text_width(small, lead) + (Int(small * 1.5) if lead and line else 0)
+        var from_ = (width - after - text_width(small, line)) // 2
+        var top = (head - Int(small * 1.25)) // 2
+        write_text(pixels, width, high, from_, top, small, lead, YELLOW)
+        write_text(pixels, width, high, from_ + after, top, small, line, PAPER_INK)
     var each = hall.across_bar()
-    var size = Float32(hall.css(Float32(13) if hall.fingers else Float32(17)))
+    var size = Float32(hall.css(16)) if hall.fingers else Float32(stage.height) * LETTERS
     var gap = hall.css(2)
     var buttons = hall.buttons()
     for n in range(len(buttons)):
@@ -337,7 +375,15 @@ def bar(mut stage: Stage, hall: Hall) raises:
             for x in range(left, right):
                 pixels[y * width + x] = YELLOW if rim or x - left < gap // 2 or right - x <= gap // 2 else (shine(hall.glow()) if lit else 0xFF2E2E2E)
         var word = String(buttons[n][1], "  ", buttons[n][0]) if hall.menu and not hall.fingers else buttons[n][0]
-        write_text(pixels, width, high, (left + right - text_width(size, word)) // 2, top + (row - 2 * gap - Int(size * 1.25)) // 2, size, word, 0xFF1A1A1A if lit else PAPER_INK)
+        var side = Int(size * 1.5)
+        var drawn = -1
+        for k in range(len(hall.icons)):
+            drawn = k if hall.menu and hall.icons[k][0] == buttons[n][0] else drawn
+        var x = (left + right - text_width(size, word) - (side + Int(size * 0.5) if drawn >= 0 else 0)) // 2
+        if drawn >= 0:
+            icon(pixels, width, hall.icons[drawn][1], x, top + (row - 2 * gap - side) // 2, side)
+            x += side + Int(size * 0.5)
+        write_text(pixels, width, high, x, top + (row - 2 * gap - Int(size * 1.25)) // 2, size, word, 0xFF1A1A1A if lit else PAPER_INK)
     stage.write(pixels^, width, high)
 
 
@@ -399,17 +445,19 @@ def note(mut stage: Stage, hall: Hall, asked: Bool) raises:
         lines = []
     elif asked:
         lines = [
-            "v  the house      , .  the next room      < >  and the window with you      Space  into the room, or flat      h  straight before you      1 to 9  that window      Tab  the next      arrows  turn, nearer, farther",
-            "w  onto a wall      l  onto the floor      x  out onto the terrace      d  to the shelf      B  behind you      b  turn round      g  glass      s  cards      a  about you      o  evening or night      i  a picture of yours      e  open a program      q  close",
+            "v  the house", ", .  the next room", "< >  and the window with you", "Space  into the room, or flat", "h  straight before you",
+            "1 to 9  that window", "Tab  the next", "arrows  turn, nearer, farther", "w  onto a wall", "l  onto the floor", "x  onto the terrace",
+            "d  to the shelf", "B  behind you", "b  turn round", "g  glass", "s  cards", "a  about you", "o  evening or night",
+            "i  a picture of yours", "p  its past", "e  open a program", "q  close",
         ]
     elif len(hall.windows) == 0:
         lines = ["The programs start: a shell, a block world, a page in a browser"]
     elif hall.out and hall.past.whole:
         lead = "the house, " + ago(hall)
-        lines = ["drag left or right, or the wheel   through its past        a press   now again"]
+        lines = ["drag left or right: through its past", "a press: now again"]
     elif hall.out:
         lead = "press a room to go in"
-        lines = ["drag a window into another room        ` v   in or out        `   all keys"]
+        lines = ["drag a window into another room", "` v  in or out", "`  all keys"]
         if hall.offered > 0:
             lead = "press here: the whole house goes back in time"
             lines = ["` p"]
@@ -417,36 +465,49 @@ def note(mut stage: Stage, hall: Hall, asked: Bool) raises:
         lead = hall.awaited + " is starting"
         lines = ["it opens before you"]
     elif hall.layout == FLAT:
-        lines = ["`  Space   into the room            `   all keys"]
+        lines = ["` Space  into the room", "`  all keys"]
     elif hall.past.open != 0:
         lead = "this window, " + ago(hall)
-        lines = ["drag left or right, or the wheel   through its past        `  i   hang this picture on the wall        a press   closes it"]
+        lines = ["drag left or right: through its past", "` i  hang this picture on the wall", "a press closes it"]
         if hall.past.count() == 0:
-            lines = ["it has shown nothing else yet        a press   closes it"]
+            lines = ["it has shown nothing else yet", "a press closes it"]
     else:
         lead = "press here: out to the house"
-        lines = ["`  e   open a program        `  h   straight before you        drag beside a window   look round        drag a title   carry it        `   all keys"]
-    var size = max(Float32(stage.height) * 0.0125, Float32(13) * Float32(hall.scale) / 1000)
-    var after = 0
+        lines = ["` e  open a program", "` h  straight before you", "drag beside a window: look round", "drag a title: carry it", "`  all keys"]
+    var size = Float32(stage.height) * (LETTERS * 0.84 if asked else LETTERS)
+    var pieces = lines.copy()
     if lead:
-        size *= 1.3
-        after = text_width(size, lead) + Int(size * 3)
+        pieces.insert(0, lead)
+    var gap = Int(size * 1.6)
+    var pad = Int(size * 0.8)
+    var most = stage.width - 2 * pad
+    # Where each piece stands: its row, and how far in; a row's length.
+    var places = List[Tuple[Int, Int]]()
+    var rows = List[Int]()
+    for piece in pieces:
+        var own = text_width(size, piece)
+        if len(rows) == 0 or rows[len(rows) - 1] + gap + own > most:
+            rows.append(-gap)
+        var row = len(rows) - 1
+        places.append((row, rows[row] + gap))
+        rows[row] += gap + own
     var wide = 0
-    for line in lines:
-        wide = max(wide, after + text_width(size, line))
-    if after > 0 and wide + Int(size * 1.7) > stage.width:  # What to do first alone.
-        wide = after - Int(size * 3)
-        lines[0] = String()
-    var high = Int(size * 1.7)
-    var pad = high // 2
-    if wide + 2 * pad > stage.width:
-        lines.clear()
-    var pixels = List[UInt32](length=(wide + 2 * pad) * high * len(lines), fill=0xFF000000)
-    for n in range(len(lines)):
-        write_text(pixels, wide + 2 * pad, high * len(lines), pad + after, n * high + high // 6, size, lines[n], YELLOW if asked else (PAPER_INK if lead else GREY))
-    if lead:
-        write_text(pixels, wide + 2 * pad, high * len(lines), pad, high // 6, size, lead, shine(hall.glow()) if hall.glow() >= 0 else YELLOW)
-    stage.write(pixels^, wide + 2 * pad, high * len(lines))
+    for row in rows:
+        wide = max(wide, row)
+    if wide > most:
+        rows.clear()
+        pieces.clear()
+        wide = 0
+    var high = Int(size * 1.5)
+    var full = high * len(rows)
+    var pixels = List[UInt32](length=(wide + 2 * pad) * full, fill=0xFF000000)
+    for n in range(len(pieces)):
+        var row = places[n][0]
+        var ink = PAPER_INK
+        if lead and n == 0:
+            ink = shine(hall.glow()) if hall.glow() >= 0 else YELLOW
+        write_text(pixels, wide + 2 * pad, full, pad + (wide - rows[row]) // 2 + places[n][1], row * high + high // 8, size, pieces[n], ink)
+    stage.write(pixels^, wide + 2 * pad, full)
 
 
 def measure(mut stage: Stage) raises -> Float64:
@@ -569,6 +630,17 @@ def main() raises:
                     hall.programs.append((String(said[0]), String(said[1])))
     except:
         pass  # None here: the leader's `t` still opens a terminal.
+    try:
+        with open("/etc/shakira/icons", "r") as f:
+            for line in f.read().splitlines():
+                var said = line.split()
+                var strokes = List[Float32]()
+                for n in range(1, len(said)):
+                    strokes.append(-1 if said[n] == "/" else Float32(atof(said[n])))
+                if len(said) > 1:
+                    hall.icons.append((String(said[0]), strokes^))
+    except:
+        pass
     for name in ["/shown", "/built", "/built-coarse", "/slow", "/judged", "/drawn", "/fingers"]:
         if exists(HOME + name):
             remove(HOME + name)
