@@ -364,6 +364,12 @@ def bar(mut stage: Stage, hall: Hall) raises:
     var size = Float32(hall.css(16)) if hall.fingers else Float32(stage.height) * LETTERS
     var gap = hall.css(2)
     var buttons = hall.buttons()
+    var words = List[String]()
+    var widest = 0
+    for button in buttons:
+        words.append(String(button[1], " ", button[0]) if hall.menu and not hall.fingers else button[0])
+        widest = max(widest, text_width(size, words[len(words) - 1]) + (Int(size * 2) if hall.menu else 0))
+    size *= min(Float32(1), Float32(width // each - 6 * gap) / Float32(widest))
     for n in range(len(buttons)):
         var left = n % each * width // each + gap
         var right = (n % each + 1) * width // each - gap
@@ -374,16 +380,15 @@ def bar(mut stage: Stage, hall: Hall) raises:
             var rim = y - top < gap // 2 or low - y <= gap // 2
             for x in range(left, right):
                 pixels[y * width + x] = YELLOW if rim or x - left < gap // 2 or right - x <= gap // 2 else (shine(hall.glow()) if lit else 0xFF2E2E2E)
-        var word = String(buttons[n][1], "  ", buttons[n][0]) if hall.menu and not hall.fingers else buttons[n][0]
         var side = Int(size * 1.5)
         var drawn = -1
         for k in range(len(hall.icons)):
             drawn = k if hall.menu and hall.icons[k][0] == buttons[n][0] else drawn
-        var x = (left + right - text_width(size, word) - (side + Int(size * 0.5) if drawn >= 0 else 0)) // 2
+        var x = (left + right - text_width(size, words[n]) - (side + Int(size * 0.5) if drawn >= 0 else 0)) // 2
         if drawn >= 0:
             icon(pixels, width, hall.icons[drawn][1], x, top + (row - 2 * gap - side) // 2, side)
             x += side + Int(size * 0.5)
-        write_text(pixels, width, high, x, top + (row - 2 * gap - Int(size * 1.25)) // 2, size, word, 0xFF1A1A1A if lit else PAPER_INK)
+        write_text(pixels, width, high, x, top + (row - 2 * gap - Int(size * 1.25)) // 2, size, words[n], 0xFF1A1A1A if lit else PAPER_INK)
     stage.write(pixels^, width, high)
 
 

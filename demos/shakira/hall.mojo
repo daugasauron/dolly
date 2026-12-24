@@ -300,8 +300,10 @@ struct Hall(Movable):
         return name if self.due[room] == 0 else String(name, "   starting, ", self.started(room), " of ", self.due[room])
 
     def rows(self) -> Int:
-        """The buttons' rows: one across a phone on its side, two upright; 0 where none are shown."""
-        return 0 if not (self.fingers or self.menu) else (2 if self.tall() else 1)
+        """The buttons' rows: one across a phone on its side, two upright, three there for many programs; 0 where none are shown."""
+        if not (self.fingers or self.menu):
+            return 0
+        return 1 if not self.tall() else (3 if self.menu and len(self.programs) > 7 else 2)
 
     def across_bar(self) -> Int:
         """The buttons in a row."""

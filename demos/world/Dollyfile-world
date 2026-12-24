@@ -1,0 +1,22 @@
+DOLLY 8
+APPLICATION world
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST gpu@0
+REQUIRES HOST threads@0
+REQUIRES HOST aretha@0
+
+# A world whose height is twenty lines of C (demos/world): fly over it, change a line and see it become another.
+INSTALL /Dollyfile-core 6c130f8ff989e265e0c55be5a1bc82b1240e8af86b3c1d4d7b8e87dae1c2cb7f
+INSTALL /Dollyfile-posix 240a33ca1590ed2a593564a1a8e19be20d36cc4da7ef8dd4f021984d6b338e1b
+INSTALL /Dollyfile-cc 40e0a8dfb7fafc6492dd7ac563af8cbe54df62d5d1c80ed3d89c3d80dea40a1b
+INSTALL /demos/world/Dollyfile-world-build e81ca8afb8a5c218252b28fe6c275960084eda3ec2d5eb3f4fabbc479bcc507b
+FILE /etc/dolly/init.slop
+    world /usr/src/world
+    printf 'world /usr/src/world plays it again; land.c there is the land.\n'
+    /bin/foreground -i /bin/slop
+
+ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop

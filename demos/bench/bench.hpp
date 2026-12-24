@@ -73,7 +73,7 @@ struct Canvas {
   int width = 0, height = 0;
   float scale = 1; // pixels to a CSS pixel
   std::vector<uint32_t> pixels;
-  bool window = false; uint64_t surface = 0; double shown = 0; // in a window; the graphics card's buffer that has this frame, if one has; how long the last one took
+  bool window = false; uint64_t surface = 0; double shown = 0; int seen = 0; // seen: how many frames the screen has had; in a window; the graphics card's buffer that has this frame, if one has; how long the last one took
 
   void size(int w, int h) { width = w, height = h; pixels.assign((size_t)w * h, GROUND); }
   void dot(int x, int y, uint32_t colour, float k) {
@@ -297,6 +297,7 @@ inline int run(App &app, const char *title, int width, int height) {
         if (r.type == DOLLY_ARETHA_POINTER) app.touch((int)r.a, r.action == DOLLY_ARETHA_PRESS ? 'd' : r.action == DOLLY_ARETHA_RELEASE ? 'u' : 'm', at);
         if (r.type == DOLLY_ARETHA_SCROLL) app.wheel(at, (float)r.y / (r.action == 0 ? 100000.0f : 1000.0f));
         if (r.type == DOLLY_ARETHA_KEY && r.action != DOLLY_ARETHA_RELEASE) app.key(std::string((const char *)r.data, r.key_length));
+        if (r.type == DOLLY_ARETHA_FRAME) app.canvas.seen++;
         if (r.type == DOLLY_ARETHA_FRAME && given > 0) app.canvas.shown = now() - given, given = 0;
         if (r.type == DOLLY_ARETHA_SHOWN) shown = r.action != 0, app.stale = true;
         if (r.type == DOLLY_ARETHA_RESIZE && r.x > 0 && r.y > 0) {
