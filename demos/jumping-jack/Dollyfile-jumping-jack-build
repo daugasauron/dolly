@@ -17,7 +17,7 @@ REQUIRES LIB tina
 REQUIRES LIB dolly-gpu
 REQUIRES TOOL c++
 REQUIRES TOOL rm
-SOURCE /dist/static/bench/bench.hpp 87862a523110a0fdaf551e4e83cf30bbba724e0cee1ebf6c525f4b50c5e9a0f4 /tmp/jumping-jack/bench.hpp
+SOURCE /dist/static/bench/bench.hpp 053a49da04b659d449ca4e53f0c746c4192745e5190cd334b36a93a852874dbd /tmp/jumping-jack/bench.hpp
 SOURCE /dist/static/bench/compute.hpp b04bc7bc634b15cca6b1ebbb7145e2988b6b5904faa92c751fb6dc7006cec14d /tmp/jumping-jack/compute.hpp
 SOURCE /dist/static/bench/picture.hpp 931f465939b35367299f54f58b30a90b2bb1a427e7ab79953bd92b73f406a029 /tmp/jumping-jack/picture.hpp
 SOURCE /dist/static/jumping-jack/cut.hpp e3144779c4628a522e6153136769216015a4cdf57ef316dc4837574dc698ccef /tmp/jumping-jack/cut.hpp
