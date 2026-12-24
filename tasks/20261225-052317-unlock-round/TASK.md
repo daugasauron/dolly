@@ -40,6 +40,14 @@ This answered the proposal of the same morning, so it also decides:
 - Wave 2: Ladybird and what stands on it, on the same commit; the house of windows moves after it. The rest of the catalog when it is needed.
 - The kernel's seed is pinned before the images (about 2 minutes), so nothing is built twice. The C compiler stays, unless the core's changes need a new one.
 
+## Our own old demos leave the codebase (the owner, 25 December, 05:30)
+
+"I want to remove all previous "demos" from the codebase to save space and iteration time. They should be persisted in git/the videos anyway? This does not apply to external programs and things that are a part of the toolchain of course, only things like airtime, voxel, slopyard etc."
+
+- On branch `round/fewer`, merged into the round. Out: Slopyard, Airtime, Voxel Flyover (with its Blender image), Lantern Drift, ClassiCube's agent world, RTS Arena, their shared agent code.
+- Stay: external programs and libraries (Godot and its own sample games, Blender, Seven Kingdoms, ClassiCube, Xonotic, 0 A.D., Box3D, raylib, Lua) and the toolchain.
+- All of it is in the public repository's history (checked: the last commit of each is in origin/main).
+
 ## Done when
 
 The round has passed on its branch, the measurements of `/hardware` before and after stand here, and the demos above run on the new images.
