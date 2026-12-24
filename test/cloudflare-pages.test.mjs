@@ -114,7 +114,9 @@ test("one deployment serves every published version under its path and nothing e
   const get = path => fetch(host.origin + path, { redirect: "manual", headers: { "accept-encoding": "identity" } });
   const root302 = await get("/");
   assert.deepEqual([root302.status, root302.headers.get("location")], [302, "/v0.10.0/"]);
-  for (const path of ["/index.html", "/default/", "/Dollyfile-system", "/dist/static/system/main.c", "/deployment.sha256", "/_headers", "/dist/packs/"]) {
+  // A page the newest version has is found without a version too.
+  assert.equal((await get("/default/")).headers.get("location"), "/v0.10.0/default/");
+  for (const path of ["/index.html", "/desktop/", "/Dollyfile-system", "/dist/static/system/main.c", "/deployment.sha256", "/_headers", "/dist/packs/"]) {
     assert.equal((await get(path)).status, 404, path);
   }
   assert.equal(await (await get("/nowhere/")).text(), "v0.10.0 has no such page");

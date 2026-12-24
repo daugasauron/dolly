@@ -30,6 +30,19 @@ flowchart TB
 The page holds no view of kernel memory: only Workers do, and the page gets
 copies ([`test/boundary-browser.mjs`](../test/boundary-browser.mjs)).
 
+## Pages in windows
+
+The site's front page opens images in windows ([`site/windows.mjs`](../site/windows.mjs),
+[test](../test/windows-browser.mjs)), each a frame of that image's own page.
+
+- The front page and the frames are of one origin, so a frame has what the image's page has in a
+  tab of its own, and no `allow` or `sandbox` attribute changes that.
+- `frame-ancestors 'self'` in the site's policy
+  ([`scripts/serve.mjs`](../scripts/serve.mjs)) keeps every other origin from framing a page of the site.
+- An address's fragment that matches `#[a-z0-9-]{1,48}` reaches the userspace as the file
+  `/tmp/opened-with` ([`site/route.mjs`](../site/route.mjs)): whoever makes a link chooses it, so a
+  program matches it against a list of its own.
+
 ## What each module may do
 
 [`abi/dolly-browser-0.wat`](../abi/dolly-browser-0.wat) is the exact import

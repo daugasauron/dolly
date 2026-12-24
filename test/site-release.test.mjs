@@ -8,7 +8,7 @@ import test from "node:test";
 import { fileManifest, publishRelease, siteManifest, sourceManifest, verifyRelease } from "../scripts/site-release.mjs";
 import { createReleaseServer } from "../scripts/serve.mjs";
 import { sha256 } from "../scripts/sha256.mjs";
-import { domainLinks, domainPages, packageDomain } from "../scripts/package-domain.mjs";
+import { documentsPage, imagesPage, packageDomain } from "../scripts/package-domain.mjs";
 import { DOLLY_VERSION } from "../page/version.mjs";
 
 test("domain packaging adds the showcase, with public navigation and pinned media", async t => {
@@ -17,7 +17,10 @@ test("domain packaging adds the showcase, with public navigation and pinned medi
   await mkdir(resolve(root, "domain"));
   await writeFile(resolve(root, "domain/index.html"), await readFile(new URL("../menu.html", import.meta.url), "utf8"));
   await packageDomain(resolve(root, "domain"));
-  assert.match(await readFile(resolve(root, "domain/index.html"), "utf8"), /href="\.\/agents\/"/);
+  // The front page leads to the site's other pages; every relative link of it is without a version of its own.
+  const front = await readFile(resolve(root, "domain/index.html"), "utf8");
+  for (const path of ["agents", "images", "licences", "changelog", "docs"]) assert.match(front, new RegExp(`href="\\./${path}/"`), path);
+  assert.ok(!/href="\/|https?:\/\/slopshare/.test(front));
   const page = await readFile(resolve(root, "domain/agents/index.html"), "utf8");
   // Its links are relative, so they lead to this site's pages wherever it is mounted.
   const links = [...page.matchAll(/<a href="([^"]+)"/g)].map(([, link]) => new URL(link, "https://site.example/v0.1.0/agents/").pathname);
@@ -35,20 +38,14 @@ test("domain packaging adds the showcase, with public navigation and pinned medi
   }
 });
 
-test("where a release has the landing, it is the domain's front page, with the site's own links, and the menu is at images/", async () => {
-  const links = { licences: { href: "licences/", text: "Licences and sources" }, images: { href: "./", text: "Every image of this release" } };
-  const route = (await readFile(new URL("../terminal.html", import.meta.url), "utf8")).replaceAll("{{DOLLY_BASE}}", "../")
-    .replaceAll("{{DOLLY_IMAGE}}", "landing").replaceAll("{{DOLLY_LINKS}}", ` data-links="${JSON.stringify(links).replaceAll('"', "&quot;")}"`)
-    .replaceAll(/\{\{DOLLY_[A-Z_]+\}\}/g, "");
-  const pages = domainPages(await readFile(new URL("../menu.html", import.meta.url), "utf8"), route, ["home-planner", "landing"]);
-  const front = pages["index.html"];
-  assert.match(front, /data-image="landing"/);
-  // Its code and styles are the site's, from the root; its line of links is ordinary HTML.
-  assert.match(front, /<script type="module" src="\.\/site\/route\.mjs">/);
-  for (const path of ["home-planner", "agents", "images", "licences", "changelog"]) assert.match(front, new RegExp(`<a href="\\./${path}/">`), path);
-  assert.ok(!front.includes("./workspace/"), "a workspace the release lacks is not named");
-  assert.deepEqual(JSON.parse(/ data-links="([^"]*)"/.exec(front)[1].replaceAll("&quot;", '"')), { ...links, ...domainLinks(true, ["home-planner"]) });
-  for (const link of ['href="../agents/"', 'href="../licences/"', 'href="../site/icon.svg"']) assert.ok(pages["images/index.html"].includes(link), link);
+test("the domain's menu of images and its documents lead back to the front page, and to the files they name", async () => {
+  const read = path => readFile(new URL(`../${path}`, import.meta.url), "utf8");
+  const menu = await read("menu.html"), images = imagesPage(menu), documents = documentsPage(menu, await read("README.md"), "0.1.0");
+  for (const link of ['href="../"', 'href="../agents/"', 'href="../licences/"', 'href="../site/icon.svg"']) assert.ok(images.includes(link), link);
+  assert.ok(documents.includes('href="../"') && !documents.includes('"./'));
+  const listed = [...documents.matchAll(/blob\/v0\.1\.0\/([^"#]+)"/g)].map(([, path]) => path);
+  assert.ok(listed.includes("docs/architecture.md"));
+  for (const path of listed) assert.ok(await read(path), path);
 });
 
 test("release seal covers complete file contents, rejects changes and symlinks", async t => {

@@ -214,7 +214,10 @@ export async function exportCloudflarePages(archive, output, site) {
     const published = path => readFile(resolve(destination, path), "utf8");
     const root = {
       // An agent asking for /llms.txt is led to the newest version's, whose links are relative to it.
-      "_redirects": `/ /${newest}/ 302\n/llms.txt /${newest}/llms.txt 302\n`,
+      // So are the pages whose address people type without a version.
+      "_redirects": ["", "llms.txt", ...["default", "landing", "desktop", "wine", "images", "agents", "docs"]
+        .filter(name => versions.get(newest).includes(`${name}/index.html`)).map(name => `${name}/`)]
+        .map(path => `/${path} /${newest}/${path} 302\n`).join(""),
       "_headers": pagesHeaders(await Promise.all(names.map(async name =>
         ({ name, paths: versions.get(name), headers: await published(`${name}/deployment.headers`) })))),
       "404.html": await published(`${newest}/404.html`),

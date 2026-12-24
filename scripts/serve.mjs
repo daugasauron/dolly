@@ -41,7 +41,7 @@ const releaseDigest = /^[0-9a-f]{64}$/;
 // lists, and every destination its default HTTP policy admits.
 export const siteContentSecurityPolicy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; " +
   "worker-src 'self' blob:; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src *; " +
-  "object-src 'none'; base-uri 'none'";
+  "object-src 'none'; base-uri 'none'; frame-ancestors 'self'";
 
 // Serves RELEASES/current as it would be deployed: / leads to its version, the
 // release's files are under /vX.Y.Z/, robots.txt speaks for that version, and
