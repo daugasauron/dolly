@@ -12,7 +12,7 @@ from std.os.path import exists
 from std.sys import argv
 from std.time import perf_counter_ns
 
-from hall import ARC, CARDS, FLAT, ROW, Hall
+from hall import ARC, BUTTONS, CARDS, FLAT, ROW, Hall
 from held import Leases
 from pace import Pace
 from sheet import DOOR, SHEETS
@@ -238,11 +238,45 @@ def compile_room() raises:
         _ = external_call["usleep", Int32](UInt32(100_000))
 
 
+def bar(mut stage: Stage, hall: Hall) raises:
+    """The buttons for fingers, and over them what fingers do."""
+    var line = String("the programs start") if len(hall.windows) == 0 else String("drag the empty desktop: into the room")
+    if not stage.built:
+        line = "the room is being built"
+    elif hall.layout != FLAT:
+        line = "one finger beside a window: look round" if hall.tall() else "beside a window: one finger looks round, two go nearer        a title: carry it, or throw it at a wall"
+    var row = hall.css(44)
+    var head = hall.css(20)
+    var width = stage.width
+    var high = head + hall.rows() * row
+    var pixels = List[UInt32](length=width * high, fill=0xFF000000)
+    var small = Float32(hall.css(12))
+    write_text(pixels, width, high, (width - text_width(small, line)) // 2, hall.css(3), small, line, GREY)
+    var each = BUTTONS // hall.rows()
+    var size = Float32(hall.css(13))
+    var gap = hall.css(2)
+    var buttons = hall.buttons()
+    for n in range(BUTTONS):
+        var left = n % each * width // each + gap
+        var right = (n % each + 1) * width // each - gap
+        var top = head + n // each * row + gap
+        var low = top + row - 2 * gap
+        for y in range(top, low):
+            var rim = y - top < gap // 2 or low - y <= gap // 2
+            for x in range(left, right):
+                pixels[y * width + x] = YELLOW if rim or x - left < gap // 2 or right - x <= gap // 2 else 0xFF2E2E2E
+        write_text(pixels, width, high, (left + right - text_width(size, buttons[n][0])) // 2, top + (row - 2 * gap - Int(size * 1.25)) // 2, size, buttons[n][0], PAPER_INK)
+    stage.write(pixels^, width, high)
+
+
 def note(mut stage: Stage, hall: Hall, asked: Bool) raises:
     """The keys, written under the room: a few of them, or all once the leader is pressed."""
     var lines: List[String]
+    if hall.fingers:
+        bar(stage, hall)
+        return
     if hall.tall():
-        lines = []  # Buttons are there for a finger.
+        lines = []
     elif asked:
         lines = [
             "Space  into the room, or flat      h  straight before you      1 to 9  that window      Tab  the next      arrows  turn, nearer, farther",
@@ -332,7 +366,7 @@ def main() raises:
     with open(HOME + "/pid", "w") as f:
         f.write(String(external_call["getpid", Int32]()), "\n")
     stage.built = False
-    for name in ["/built", "/built-coarse", "/drawn"]:
+    for name in ["/built", "/built-coarse", "/drawn", "/fingers"]:
         if exists(HOME + name):
             remove(HOME + name)
     var compiling = False
@@ -366,16 +400,21 @@ def main() raises:
             hall.tilt.read()
             if length(hall.tilt.to_eye - before) > 0.0006:
                 hall.moving = True
+        if hall.fingers and not buttoned:
+            buttoned = True
+            hall.arrange()
+            with open(HOME + "/fingers", "w") as f:
+                f.write("yes\n")
+            if fingers:
+                # The page's own bar, for its Paste and Keyboard; the room's buttons are the room's (`bar`).
+                fingers.value().buttons(["terminal"])
         if fingers and ready[4].revents & POLL_IN:
             touches.clear()
             _ = fingers.value().read(touches)
-            if touches and not buttoned:
-                fingers.value().buttons(["space", "cards", "past", "next", "round", "shelf"])
-                buttoned = True
+            hall.fingers = hall.fingers or len(touches) > 0
             for touch in touches:
                 if touch.phase == BUTTON:
-                    var keys: List[String] = ["f", "s", "p", "n", "b", "d"]
-                    leader.act(keys[min(Int(touch.id), 5)], hall)
+                    leader.act("t", hall)
                     continue
                 var x = Float32(Int(touch.x))
                 var y = Float32(Int(touch.y))
@@ -386,6 +425,10 @@ def main() raises:
                 record.b = touch.pressure
                 var contact = Int(touch.id) + 1
                 if touch.phase == DOWN:
+                    var key = hall.pressed(contact, x, y)
+                    if key:
+                        leader.act(key, hall)
+                        continue
                     hall.down(stage, contact, x, y, record^, False)
                 elif over:
                     hall.up(stage, contact, x, y, record^)
@@ -416,6 +459,10 @@ def main() raises:
                     var x = Float32(Int(record.x))
                     var y = Float32(Int(record.y))
                     if record.action == PRESS:
+                        var key = hall.pressed(0, x, y)
+                        if key:
+                            leader.act(key, hall)
+                            continue
                         hall.down(stage, 0, x, y, record.copy(), record.modifiers & ALT != 0)
                     elif record.action == RELEASE:
                         hall.up(stage, 0, x, y, record.copy())
@@ -471,7 +518,7 @@ def main() raises:
             except e:
                 print("shakira: the pointer not held:", e)
         manager.deliver(hall.outbox)
-        var noting = (4 if leader.begun else 0) + (2 if hall.layout == FLAT else 0) + (1 if len(hall.windows) == 0 else 0) + (8 if stage.built else 0) + stage.height * 16 + stage.width * 1048576
+        var noting = (4 if leader.begun else 0) + (2 if hall.layout == FLAT else 0) + (1 if len(hall.windows) == 0 else 0) + (8 if stage.built else 0) + (16 if hall.fingers else 0) + (32 if hall.to_day > 0.5 else 0) + stage.height * 64 + stage.width * 4194304
         if noting != noted:
             noted = noting
             note(stage, hall, leader.begun)

@@ -98,6 +98,9 @@ struct Window(Copyable, Movable):
         self.piled = False
 
 
+# What a finger presses: the word on it, and the leader's key it stands for.
+comptime BUTTONS = 12
+comptime SMALL = 600  # A screen whose shorter side has fewer CSS pixels is a phone's: it has the buttons from the start.
 comptime BACK: Float32 = 1.2  # How far back the eye stands to see them all; at 1 the front one is sharp to the pixel.
 
 
@@ -105,6 +108,7 @@ struct Hall(Movable):
     var width: Int
     var height: Int
     var scale: UInt32
+    var fingers: Bool  # The buttons are shown.
     var windows: List[Window]
     var sheets: List[Sheet]  # Beside them, each its window's.
     var hung: List[Hung]
@@ -151,6 +155,7 @@ struct Hall(Movable):
         self.width = width
         self.height = height
         self.scale = 0
+        self.fingers = False
         self.windows = List[Window]()
         self.sheets = List[Sheet]()
         self.hung = List[Hung]()
@@ -192,6 +197,38 @@ struct Hall(Movable):
         self.walls = List[Float32]()
         self.leans = List[Float32]()
         self.falls = List[Float32]()
+
+    def css(self, pixels: Float32) -> Int:
+        """So many CSS pixels in the screen's own."""
+        return Int(pixels * Float32(max(Int(self.scale), 1000)) / 1000)
+
+    def buttons(self) -> List[Tuple[String, String]]:
+        return [
+            ("desktop" if self.layout != FLAT else "room", " "), ("front", "h"), ("wall", "w"), ("picture", "i"), ("terrace", "x"),
+            ("evening" if self.to_day < 0.5 else "night", "o"), ("fire", "b"), ("glass", "g"), ("cards", "s"), ("next", "n"), ("past", "p"), ("shelf", "d"),
+        ]
+
+    def rows(self) -> Int:
+        """The buttons' rows: one across a phone on its side, two upright; 0 where none are shown."""
+        return 0 if not self.fingers else (2 if self.tall() else 1)
+
+    def under_bar(self) -> Int:
+        """What the screen keeps free under the buttons."""
+        return self.height // 90
+
+    def bar(self) -> Int:
+        """The buttons' height, with what is under them."""
+        return self.rows() * self.css(44) + self.under_bar() if self.fingers else 0
+
+    def pressed(mut self, contact: Int, x: Float32, y: Float32) -> String:
+        """The key of the button there; the hand has nothing else until it is lifted. Empty where there is none."""
+        var down = Int(y) - (self.height - self.bar())
+        if not self.fingers or down < 0:
+            return String()
+        var each = BUTTONS // self.rows()
+        var n = min(down // self.css(44), self.rows() - 1) * each + min(max(Int(x) * each // self.width, 0), each - 1)
+        self.hands.append(Hand(contact, NONE, 0, x, y, x, y, 0, x, y, self.now))
+        return self.buttons()[n][1]
 
     def tall(self) -> Bool:
         """A phone held upright."""
@@ -488,7 +525,7 @@ struct Hall(Movable):
             return
         # As many columns as show the windows largest.
         var gap = Float32(self.height) * 0.018
-        var full = Float32(self.height) * (Float32(1) if self.tall() else Float32(0.975))  # What is written stands under them.
+        var full = Float32(self.height) * (Float32(1) if self.tall() else Float32(0.975)) - (Float32(self.bar() + self.css(20)) if self.fingers else Float32(0))  # What is written stands under them.
         var columns = 1
         var best: Float32 = 0
         for tried in range(1, count + 1):
@@ -1279,6 +1316,7 @@ struct Hall(Movable):
         self.width = width
         self.height = height
         self.scale = scale
+        self.fingers = self.fingers or min(width, height) * 1000 < SMALL * Int(scale)
         var size = self.asked()
         for i in range(len(self.windows)):
             if self.windows[i].fill and self.windows[i].id != 0:

@@ -75,6 +75,11 @@ FILE /etc/dolly/shell
     # What the shell in the room shows first: where one is, and what can be done there.
     cd /usr/src/dolly
     ls
+    if [ -e /tmp/shakira/fingers ]; then
+        clear
+        printf '\033[33mThis is a shell.\033[0m\nKeyboard, below, lets you type.\n\n'
+        exec /bin/slop
+    fi
     printf '\n\033[33mThis is a shell.\033[0m Those files are the city: each house is\none, each column of light an agent at work on it.\n\n'
     printf '  \033[33m`\033[0m is the leader key (under Esc). After it:\n'
     printf '  \033[33mSpace\033[0m  into the room and back    \033[33mh\033[0m  this straight before you\n'
