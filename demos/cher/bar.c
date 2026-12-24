@@ -19,7 +19,7 @@
 #include "text.h"
 #include "tina.h"
 
-enum { HEIGHT = 24, FINGER_HEIGHT = 32, SIZE = 15, PAD = 10, NARROW = 700, MAX_PLACES = 40, REACH = 24 };
+enum { HEIGHT = 24, FINGER_HEIGHT = 32, SIZE = 15, PAD = 10, NARROW = 700, MAX_PLACES = 40, REACH = 24, CLOSE_REACH = 8 };
 /* RGBA words, red in the low byte: the terminal's palette. */
 enum { BACKGROUND = 0xff262626, FOREGROUND = 0xffd7e3e8, ACCENT = 0xff5cd4f2, QUIET = 0xff8e8982 };
 
@@ -191,12 +191,14 @@ static void tell(const char *command) {
   if (pid > 0) kill(pid, SIGUSR1);
 }
 
-/* A press at x: the place under it, or a finger's (contact above 0) nearest within its reach. */
+/* A press at x: the place under it, or a finger's (contact above 0) nearest within its reach, which is
+ * short for the cross: a tap on the clock beside it closes nothing. */
 static void click(int x, int finger) {
   const int reach = finger ? css(REACH) : 0;
   int chosen = -1, nearest = reach + 1;
   for (int i = 0; i < place_count; ++i) {
     const int away = x < places[i].left ? places[i].left - x : x >= places[i].right ? x - places[i].right + 1 : 0;
+    if (away > css(CLOSE_REACH) && strcmp(places[i].command, "close") == 0) continue;
     if (away < nearest) chosen = i, nearest = away;
   }
   if (chosen >= 0) tell(places[chosen].command);

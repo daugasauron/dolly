@@ -70,23 +70,25 @@ for (const browser of browsers) await demoTest("cher by touch", { image: "system
     await keysButton.waitFor();
     const whole = height;
     await until("the frame above the page's buttons", async () => ({ width, height } = await size()).height < whole);
-    // The bar's workspaces, 1 and 2 at its left (24 rows): a finger beside 2 (outside the number, inside
-    // its reach, 24 CSS pixels; 2 ends near x 39) shows window two; one left of 1, window one again.
+    // The bar's workspaces, 1 and 2 after its "menu" (32 CSS pixels high; 2 is from x 77 to 85): a finger
+    // beside 2 (outside the number, inside its reach, 24 CSS pixels) shows window two; one left of 1,
+    // window one again.
+    const css = width / await page.evaluate(() => document.querySelector("#display").clientWidth), row = 16 * css;
     // The number is the bar's quiet grey on its dark: before the bar has drawn, window one's red or black is there.
     await until("workspace 2 on the bar", async () => {
-      const [number, bar] = await pixels(page, [quiet, dark], { x: 27, y: 4, width: 12, height: 16 });
-      return number > 3 && bar > 12 * 16 / 2;
+      const [number, bar] = await pixels(page, [quiet, dark], { x: Math.round(74 * css), y: Math.round(8 * css), width: Math.round(14 * css), height: Math.round(16 * css) });
+      return number > 3 && bar > 14 * 16 * css * css / 2;
     });
-    await tapAt(48, 12);
+    await tapAt(94 * css, row);
     await shows(page, 4, height / 2, blue, "workspace 2 by a finger beside the bar's 2");
-    await tapAt(2, 12);
+    await tapAt(52 * css, row);
     await shows(page, 4, height / 2, red, "workspace 1 by a finger beside the bar's 1");
     // Two fingers in window one, apart sideways, which one finger's drag would slide the workspaces by:
     // each a contact of its own, and the first lifted leaves the other going.
     await twoFingers(page, device, width, height);
     await shows(page, 4, height / 2, red, "window one still, after two fingers");
-    // A finger held on the bar's empty right: the leader's tiles; a tap beside them ends them.
-    const held = await framePoint(page, width - 40, 12);
+    // A finger held on the middle of the bar, where nothing is to press: the leader's tiles; a tap beside them ends them.
+    const held = await framePoint(page, width / 2, row);
     await fingers("touchStart", [held]);
     await count(4, "the leader's tiles by a finger held on the bar");
     await fingers("touchEnd", [held]);
