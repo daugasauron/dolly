@@ -5,6 +5,8 @@
 #   start open NAME COMMAND [PACKAGE...]
 #                                    installs the packages, then opens the program: COMMAND, or with none
 #                                    the application NAME brought, else a terminal that says what it did
+#   start file NAME PATH             opens the file with the program NAME of /usr/share/cher/apps, its
+#                                    packages installed first where they are not here
 #   start remove PACKAGE             amy removes it
 # What amy says is in /tmp/enya/NAME meanwhile, and in NAME.failed once it has failed.
 mkdir -p /tmp/enya
@@ -31,6 +33,18 @@ case "$1" in
     rm -f "$said.failed"
     echo removing > "$said"
     if amy remove "$2" >> "$said" 2>&1; then list; rm -f "$said"; else mv "$said" "$said.failed"; fi ;;
+  file)
+    # PACKAGE|INSTALL|MEGABYTES|KIND|COMMAND
+    row=$(sed -n "s/^$2|//p" /usr/share/cher/apps | head -n 1)
+    test -n "$row" || { echo "enya: no program $2 in /usr/share/cher/apps" >&2; exit 1; }
+    wanted=${row%%|*} command=${row##*|}
+    case "$row" in *"|page x|"*) wanted="$wanted xorg-server xdotool" command="/usr/share/cher/run x $command" ;; esac
+    here=" $(sed -n 's|^/etc/dolly/files/||p' /etc/dolly/image.manifest | tr '\n' ' ') $(amy installed | sed 's/ .*//' | tr '\n' ' ') "
+    packages=
+    for package in $wanted; do
+      case "$here" in *" $package "*) ;; *) test "$package" = - || packages="$packages $package" ;; esac
+    done
+    exec /usr/share/enya/start open "$2" "$command '$(printf '%s' "$3" | sed "s/'/'\\\\''/g")'" $packages ;;
   open)
     name=$2 command=$3
     shift 3

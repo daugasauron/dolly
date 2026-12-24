@@ -321,7 +321,7 @@ struct Browser(Movable):
             return
         var command = program + " '" + path.replace("'", "'\\''") + "' &\0"
         _ = external_call["system", Int32](command.unsafe_ptr())
-        self.note = String("opened with ", program)
+        self.note = "opening it"
 
     def copy(mut self, path: String):
         try:
@@ -626,6 +626,9 @@ struct Browser(Movable):
             _ = list.text(self.atlas, self.window.compositor, name, self.css(PAD) + 4 * self.cell, baseline, TEXT)
             if size:
                 _ = list.text(self.atlas, self.window.compositor, size, width - self.css(PAD) - size.byte_length() * self.cell, baseline, QUIET)
+        if not self.directory.shown:
+            var why = String("nothing of that name") if self.directory.query else String("this folder is empty")
+            _ = list.text(self.atlas, self.window.compositor, why, self.css(PAD) + 4 * self.cell, self.first_row() + self.baseline, QUIET)
         if width < self.window.width():
             self.draw_preview(list, width)
             width = self.window.width()

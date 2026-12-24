@@ -30,6 +30,32 @@ SLOP mkdir -p /usr/share/enya
 SLOP cp /tmp/enya/start /usr/share/enya/start
 SLOP rm -rf /tmp/enya /tmp/enya.tar
 EXPORTS TOOL enya
+# What adele, the file browser, opens a file with (man adele): the program is fetched first where it is not here.
+FILE /usr/share/adele/open/enya
+    .txt /usr/share/enya/start file nvim
+    .md /usr/share/enya/start file nvim
+    .c /usr/share/enya/start file nvim
+    .h /usr/share/enya/start file nvim
+    .py /usr/share/enya/start file nvim
+    .js /usr/share/enya/start file nvim
+    .mjs /usr/share/enya/start file nvim
+    .json /usr/share/enya/start file nvim
+    .css /usr/share/enya/start file nvim
+    .mojo /usr/share/enya/start file nvim
+    .slop /usr/share/enya/start file nvim
+    .sh /usr/share/enya/start file nvim
+    .log /usr/share/enya/start file nvim
+    .html /usr/share/enya/start file ladybird
+    .svg /usr/share/enya/start file ladybird
+    .png /usr/share/enya/start file gpicview
+    .jpg /usr/share/enya/start file gpicview
+    .jpeg /usr/share/enya/start file gpicview
+    .gif /usr/share/enya/start file gpicview
+    .pdf /usr/share/enya/start file evince
+    .xlsx /usr/share/enya/start file gridcraft
+    .csv /usr/share/enya/start file gridcraft
+    .docx /usr/share/enya/start file wordcraft
+    .pptx /usr/share/enya/start file deckcraft
 FILE /usr/share/man/cat1/enya.1
     enya: cher's launcher, a window. Typing finds the open windows, the applications that are here and
     what amy can fetch, by name or by what they are; what is here comes first, with nothing typed the
