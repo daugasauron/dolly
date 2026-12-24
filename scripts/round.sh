@@ -64,8 +64,8 @@ commit_pins() {
 seeds() { grep -h -E '^DOLLY_(SEED_COMPILER|SEED_KERNEL|RUST_SEED|GO_SEED)_SHA256=' config/source-pins.sh demos/*/source-pins.sh; }
 # The stages' steps: each runs to its end and fails on any step that failed.
 stage_seed() {
-  npm run build:runtime && bash scripts/prepare-image-sources.sh && node scripts/update-recipe-pins.mjs --sources &&
-    node scripts/update-recipe-pins.mjs && commit_pins "Recipes: pinned for the round"
+  npm run build:runtime && node scripts/update-recipe-pins.mjs && bash scripts/prepare-image-sources.sh &&
+    commit_pins "Recipes: pinned for the round"
 }
 # Builds IMAGES and makes what they hold the seeds with the PINNERS, on the runtime of those seeds
 # again until they come out the same: before the catalog, which a new seed makes stale whole.
