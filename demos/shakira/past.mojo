@@ -69,8 +69,11 @@ struct Past(Movable):
         stage.device.move(stage.pixels, sheet.place, kept.place, sheet.taken)
         kept.seen = 0
         self.words += kept.taken
-        while self.words > MOST and len(self.moments) > 0:
-            self.drop(stage, self.spare(0, now))
+        while self.words > MOST:
+            var least = self.spare(0, now)
+            if least < 0:
+                break
+            self.drop(stage, least)
         self.moments.append(Moment(id, now, kept^))
         return True
 
@@ -81,12 +84,12 @@ struct Past(Movable):
         return -1
 
     def spare(self, id: UInt64, now: Int) -> Int:
-        """The moment of the window (0: of any) that is missed least: its neighbours are close for how long ago it is."""
+        """The moment of the window (0: of any) that is missed least: its neighbours are close for how long ago it is; -1 none."""
         var least: Float32 = 1e30
-        var found = 0
+        var found = -1
         for n in range(len(self.moments)):
             var own = self.moments[n].id
-            if id != 0 and own != id:
+            if (id != 0 and own != id) or own == self.open:  # Those looked at stay.
                 continue
             var before = -1
             for m in range(n):

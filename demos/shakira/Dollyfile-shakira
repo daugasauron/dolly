@@ -89,6 +89,7 @@ FILE /etc/dolly/shell
     printf '  \033[33m`\033[0m is the leader key (under Esc). After it:\n'
     printf '  \033[33mv\033[0m      out to the whole house   \033[33mh\033[0m  this straight before you\n'
     printf '  \033[33m, .\033[0m    to the next room         \033[33m< >\033[0m  and this window with you\n'
+    printf '  \033[33me\033[0m      open a program here\n'
     printf '  \033[33mw\033[0m      onto a wall, and there   \033[33ml\033[0m  onto the floor\n'
     printf '  \033[33mg\033[0m      all of it glass          \033[33mb\033[0m  turn round, to the fire\n  \033[33mo\033[0m      evening or night         \033[33mx\033[0m  out onto the terrace\n  \033[33mi\033[0m      a picture of yours, framed on a wall\n\n'
     printf 'A title taken by the mouse can be thrown: to a side, up or down.\nAlt and a drag turn a window.\n\n'
@@ -98,6 +99,20 @@ FILE /etc/dolly/editor
     cd /usr/src/dolly
     NVIM_NOTTYFAST=1 nvim kernel/pty.c
     exec /bin/slop
+FILE /etc/dolly/notes
+    #!/bin/slop
+    # An editor on a file of one's own.
+    cd /workspace
+    NVIM_NOTTYFAST=1 nvim notes.txt
+    exec /bin/slop
+FILE /etc/shakira/programs
+    shell terminal
+    files adele /workspace
+    web ladybird file:///usr/share/shakira/page.html
+    notes SHELL=/etc/dolly/notes terminal
+    blocks classicube --singleplayer
+    king BENCH_CARD=1 jumping-jack /workspace/king.txt
+    film play /usr/share/shakira/film.mp4
 FILE /usr/share/classicube/options.txt
     window-width=960
     window-height=600

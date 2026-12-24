@@ -4,7 +4,7 @@ RGBA, to the file named.  Usage: house WIDTH HEIGHT FILE"""
 from std.ffi import external_call
 from std.sys import argv
 
-from hall import BUTTONS, CARDS, Hall
+from hall import CARDS, Hall
 from look import add
 from shakira import note
 from space import dot, length, vec
@@ -64,15 +64,24 @@ def main() raises:
     hall.arrange()
     note(stage, hall, False)
     still(hall, stage, out)
-    var each = BUTTONS // hall.rows()
+    var each = hall.across_bar()
     var keys = List[String]()
-    for n in range(BUTTONS):  # The middle of each, from the lower edge up.
+    for n in range(len(hall.buttons())):  # The middle of each, from the lower edge up.
         var x = (Float32(n % each) + 0.5) * Float32(width) / Float32(each)
         var y = Float32(hall.height - hall.bar()) + (Float32(n // each) + 0.5) * Float32(hall.css(44))
         keys.append(hall.pressed(1, x, y))
         expect(keys[n] == hall.buttons()[n][1], "the button under the finger")
         _ = hall.hands.pop(0)
     expect(hall.pressed(1, Float32(width) / 2, Float32(hall.height - hall.bar() - 2)) == "", "over the buttons is the room's")
+    hall.programs = [(String("shell"), String("terminal")), (String("files"), String("adele")), (String("web"), String("ladybird"))]
+    hall.menu = True
+    note(stage, hall, False)
+    still(hall, stage, out)
+    expect(hall.pressed(1, 5, Float32(height - hall.bar() + 5)) == "1", "the first program is under the finger")
+    _ = hall.hands.pop(0)
+    expect(hall.pressed(1, Float32(width) - 5, Float32(height - 5)) == "e", "the last button leads back")
+    _ = hall.hands.pop(0)
+    hall.menu = False
     hall.tip()
     note(stage, hall, False)
     still(hall, stage, out)

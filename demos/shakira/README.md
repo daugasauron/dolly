@@ -66,6 +66,9 @@ each window `window ID X Y Z`, its middle, the direction its face looks in, its 
 
 `/tmp/shakira/windows` lists the windows, `ID TITLE` a line, the front one first.
 
+The leader's `e` (on a phone the page's button "programs") offers what `/etc/shakira/programs` lists, a line each: a name, a space, the
+command. What is chosen opens in the room the eye is in.
+
 `/tmp/shakira/command`, then SIGUSR1 to the process in `/tmp/shakira/pid`: a line each of `flat`, `arc`, `cards`, `row`, `knock ID`, `past`, `round`, `shelf ID`, `behind ID`, `home`, `house`, `room N`,
 `name N TEXT`, `opens N` (windows from now on in that room, 0: where the eye is), `starts N N N N` (so many programs
 start in each room, their signs say so; alone: all have),

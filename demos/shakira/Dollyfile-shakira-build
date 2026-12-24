@@ -54,7 +54,8 @@ FILE /usr/share/man/cat1/shakira.1
     and after, < and > with the front window, Space a flat desktop and back, a the arc, s a deck of
     cards, g glass or paper, n or Tab the next window, w onto a wall, i a picture of yours on a wall
     (the browser asks for the file; `picture FILE` hangs one that is there), h straight before you,
-    p the window's past, arrows round the room and in and out, t a terminal, q closes, ` types one.
+    p the window's past, arrows round the room and in and out, e the programs of
+    /etc/shakira/programs, t a terminal, q closes, ` types one.
     
     /tmp/shakira/command takes lines: `room N`, `house`, `name N TEXT`, `opens N` (windows from now
     on in that room, 0: where the eye is). `starts N N N N`: so many programs start in each

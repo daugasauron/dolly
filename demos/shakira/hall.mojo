@@ -113,7 +113,6 @@ struct Window(Copyable, Movable):
 
 
 # What a finger presses: the word on it, and the leader's key it stands for.
-comptime BUTTONS = 12
 comptime SMALL = 600  # A screen whose shorter side has fewer CSS pixels is a phone's: it has the buttons from the start.
 comptime BACK: Float32 = 1.2  # How far back the eye stands to see them all; at 1 the front one is sharp to the pixel.
 
@@ -172,6 +171,10 @@ struct Hall(Movable):
     var names: List[String]  # The rooms', on SIGNS over their windows, seen from outside.
     var signs: List[Sheet]
     var renamed: Bool
+    var programs: List[Tuple[String, String]]  # What a room may open: its name, and the command.
+    var menu: Bool  # They are offered at the lower edge.
+    var awaited: String  # The one chosen there that has no window yet, and
+    var awaited_since: Int  # since when, ms.
     var still: Bool  # The page may stand at any picture for seconds: what opens is in its place at once.
     var due: List[Int]  # So many windows are to open in each room before its sign no longer says that its programs start.
     var climb: Float32  # Before a house higher than the screen: 0 its foot, 1 its roof, and where it is going to be.
@@ -237,6 +240,10 @@ struct Hall(Movable):
         self.signs = List[Sheet]()
         self.renamed = True
         self.still = False
+        self.programs = List[Tuple[String, String]]()
+        self.menu = False
+        self.awaited = String()
+        self.awaited_since = 0
         self.due = List[Int](length=ROOMS, fill=0)
         self.climb = 0
         self.to_climb = 0
@@ -266,6 +273,12 @@ struct Hall(Movable):
 
     def buttons(self) -> List[Tuple[String, String]]:
         """The rarer ones last: the page's note of the GPU lies over them at first."""
+        if self.menu:
+            var all = List[Tuple[String, String]]()
+            for n in range(len(self.programs)):
+                all.append((self.programs[n][0], String(n + 1)))
+            all.append((String("back"), String("e")))
+            return all^
         return [
             ("into" if self.out else "house", "v"), ("next", "n"), ("front", "h"), ("fetch" if self.hanging() != 0 else "wall", "W" if self.hanging() != 0 else "w"), ("terrace", "x"),
             ("evening" if self.to_day < 0.5 else "night", "o"), ("desktop" if self.layout != FLAT else "room", " "), ("fire", "b"), ("picture", "i"), ("now" if self.past.whole else "past", "p"), ("cards", "s"), ("glass", "g"),
@@ -284,25 +297,32 @@ struct Hall(Movable):
 
     def rows(self) -> Int:
         """The buttons' rows: one across a phone on its side, two upright; 0 where none are shown."""
-        return 0 if not self.fingers else (2 if self.tall() else 1)
+        return 0 if not (self.fingers or self.menu) else (2 if self.tall() else 1)
+
+    def across_bar(self) -> Int:
+        """The buttons in a row."""
+        return (len(self.buttons()) + self.rows() - 1) // self.rows()
 
     def under_bar(self) -> Int:
         """What the screen keeps free under the buttons."""
         return self.height // 90
 
     def bar(self) -> Int:
-        """The buttons' height, with what is under them."""
-        return self.rows() * self.css(44) + self.under_bar() if self.fingers else 0
+        """What the buttons take from the room, with what is under them; a mouse's come and go over it."""
+        return self.buttons_high() if self.fingers else 0
+
+    def buttons_high(self) -> Int:
+        return self.rows() * self.css(44) + self.under_bar()
 
     def pressed(mut self, contact: Int, x: Float32, y: Float32) -> String:
         """The key of the button there; the hand has nothing else until it is lifted. Empty where there is none."""
-        var down = Int(y) - (self.height - self.bar())
-        if not self.fingers or down < 0:
+        var down = Int(y) - (self.height - self.buttons_high())
+        if self.rows() == 0 or down < 0:
             return String()
-        var each = BUTTONS // self.rows()
+        var each = self.across_bar()
         var n = min(down // self.css(44), self.rows() - 1) * each + min(max(Int(x) * each // self.width, 0), each - 1)
         self.hands.append(Hand(contact, NONE, 0, x, y, x, y, 0, x, y, self.now))
-        return self.buttons()[n][1]
+        return self.buttons()[n][1] if n < len(self.buttons()) else String("e")
 
     def tall(self) -> Bool:
         """A phone held upright."""
@@ -361,6 +381,7 @@ struct Hall(Movable):
 
     def leave(mut self):
         """Out before the house: every room is seen, and goes on."""
+        self.menu = False
         if self.layout == FLAT or self.layout == ROW:
             self.lay(ARC)
         self.home()
@@ -555,6 +576,7 @@ struct Hall(Movable):
         if not self.windows[i].opened and (change.width > 1 or change.height > 1 or change.title or change.fill):
             self.windows[i].opened = True
             var there = self.windows[i].room
+            self.awaited = String()
             if self.due[there] > 0:
                 self.due[there] = 0 if self.started(there) >= self.due[there] else self.due[there]
                 self.renamed = True
@@ -1216,6 +1238,7 @@ struct Hall(Movable):
         window, elsewhere the room."""
         self.pointer_x = x
         self.pointer_y = y
+        self.menu = False
         if not self.fingers and self.layout != FLAT and stage.note_h > 0 and y > Float32(self.height - stage.note_h - self.height // 90) and abs(x - Float32(self.width) / 2) < Float32(stage.note_w) / 2:
             # The line at the lower edge says so.
             if self.out and self.offered > 0:
