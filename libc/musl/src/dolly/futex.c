@@ -142,9 +142,8 @@ long __dolly_sys_get_robust_list(long pid, long head, long length)
 
 /* Each thread is a Worker the browser schedules: what gives its processor to
  * another is a wait, here on a word nobody writes. Threads that spin and yield
- * until another has done its part kept the processors from it (a physics
- * engine's step with 16 threads: 207 ms, 37 so). A wait costs 55 microseconds
- * and more where a thread alone would go on at once, so not every call has one. */
+ * until another has done its part would keep the processors from it. A wait
+ * costs far more than a turn of their loop, so not every call has one. */
 long __dolly_sys_sched_yield(void)
 {
 	static _Thread_local unsigned calls;
