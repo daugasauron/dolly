@@ -44,7 +44,7 @@ This answered the proposal of the same morning, so it also decides:
 
 "I want to remove all previous "demos" from the codebase to save space and iteration time. They should be persisted in git/the videos anyway? This does not apply to external programs and things that are a part of the toolchain of course, only things like airtime, voxel, slopyard etc."
 
-- On branch `round/fewer`, merged into the round. Out: Slopyard, Airtime, Voxel Flyover (with its Blender image), Lantern Drift, ClassiCube's agent world, RTS Arena, their shared agent code.
+- Done on branch `round/fewer` (00a5f4937): 322 files, about 36,000 lines; lint and source tests pass, Seven Kingdoms, Truck Town and the Godot editor's image are to be built in the round. Out: Slopyard, Airtime, Voxel Flyover (with its Blender image), Lantern Drift, ClassiCube's agent world, RTS Arena, their shared agent code.
 - Stay: external programs and libraries (Godot and its own sample games, Blender, Seven Kingdoms, ClassiCube, Xonotic, 0 A.D., Box3D, raylib, Lua) and the toolchain.
   The owner, 05:32: "The X11 desktop and cher etc stays of course, I also want to keep wine."
 - All of it is in the public repository's history (checked: the last commit of each is in origin/main).
