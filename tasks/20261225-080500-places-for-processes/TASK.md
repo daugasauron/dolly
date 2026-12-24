@@ -33,6 +33,11 @@ After it, same machine, load 28 to 59, no "retrying" in any, Chrome and Firefox:
 
 Still refused: ninja -j64, in both, after 11 to 13 s with 52 built. ninja starts its jobs one after another without
 collecting the ended ones, each of which keeps its place in the kernel's table until then.
+
+`test/process-places-browser.mjs` fails at its first line on the page code before, in both browsers, and passes after. It
+also holds a process killed while its spawn waits (nothing starts for it, the next is served), Ctrl-C on such a program,
+and a pipeline of 50 stages, which goes on at once (1.1 and 1.5 s).
+
 - `nproc` and `sysconf` say at most 18, the places divided by three (`host/runtime/runtime.mjs`). Programs with threads read
   the same number, though a thread takes no place: on a PC with more than 18 processors they get fewer than they could.
 
