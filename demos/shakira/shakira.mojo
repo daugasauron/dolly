@@ -831,8 +831,8 @@ def main() raises:
         elif not hall.moving:
             last = now
         _ = pace.ready(display)
-        if pace.flying and now - max(drawn, asked_of) > 5_000_000_000:
-            # Nothing was shown for long. Where the device is lost this ends the program; else it is a hidden page or a long compile.
+        if now - max(drawn, asked_of) > 5_000_000_000:
+            # Nothing was drawn for long: where the device is lost, nothing else would tell, and this ends the program.
             stage.device.synchronize()
             asked_of = Int(perf_counter_ns())
         if framed and not pace.flying:

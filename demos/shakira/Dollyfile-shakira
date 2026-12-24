@@ -129,16 +129,15 @@ FILE /etc/dolly/init.slop
     mkdir -p /tmp/shakira
     # So many programs start in each room: their signs say so until they are there.
     echo starts 3 2 2 1 > /tmp/shakira/command
-    shakira > /tmp/shakira.log 2>&1 &
+    (shakira > /tmp/shakira.log 2>&1; echo yes > /tmp/shakira/ended) &
     manager=$!
     # The house is seen before its programs take the processors.
     tries=0
-    until test -f /tmp/shakira/shown || test $tries -ge 60; do sleep 0.05; tries=$((tries + 1)); done
+    until test -f /tmp/shakira/shown || test $tries -ge 60 || test -f /tmp/shakira/ended; do sleep 0.05; tries=$((tries + 1)); done
     # Until there are COUNT windows, or some seconds have gone by: what opens next is for another room.
-    gone() { if kill -0 $manager 2>/dev/null; then return 1; fi; }
     windows() {
         tries=0
-        until test $(cat /tmp/shakira/windows 2>/dev/null | wc -l) -ge $1 || test $tries -ge 60 || gone; do sleep 0.2; tries=$((tries + 1)); done
+        until test $(cat /tmp/shakira/windows 2>/dev/null | wc -l) -ge $1 || test $tries -ge 60 || test -f /tmp/shakira/ended; do sleep 0.2; tries=$((tries + 1)); done
     }
     opens() {
         echo opens $1 > /tmp/shakira/command
@@ -157,7 +156,7 @@ FILE /etc/dolly/init.slop
     windows 5
     # The city hangs as a window here, not as a thing on its own: with a frame, and a view into it that follows the eye.
     tries=0
-    until test -f /tmp/shakira/window/*/kind || test $tries -ge 50 || gone; do sleep 0.2; tries=$((tries + 1)); done
+    until test -f /tmp/shakira/window/*/kind || test $tries -ge 50 || test -f /tmp/shakira/ended; do sleep 0.2; tries=$((tries + 1)); done
     for kind in /tmp/shakira/window/*/kind; do echo paper > $kind; done
     opens 3
     classicube --singleplayer > /dev/null 2>&1 &
