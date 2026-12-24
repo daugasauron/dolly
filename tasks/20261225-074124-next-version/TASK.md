@@ -30,3 +30,14 @@ No release, tag, npm publish, deploy or push without the owner's word. The base 
 | 4 | One site: everything reached from the landing page, each thing starts in a window | 08 | no page of its own for terminal, X11 or windows that a visitor has to know; old addresses still lead somewhere |
 | 5 | npm sandboxes from ONE readme on GitHub | 03 | somebody (and an agent) with only that file makes a sandbox of their own that runs |
 | 6 | The build and release workflow, redesigned for short cycles | R4 | measured before and after: a change of the kernel, of libc, of one demo and of the page, each from commit to a tested candidate |
+
+## Decided on the way
+
+- 25 Dec 07:44, the landing page: today Dolly draws it on a canvas and computes the scrolling itself (`demos/landing/scroll.c`, `touch-action: none`), so the
+  browser's own scrolling has no part in it and nothing can be read before a program runs. It becomes an ordinary HTML page that the browser scrolls, in the same look.
+- 25 Dec 07:45, one site: an entry of the landing page opens in a window on that page, a frame of the image's existing page; large only by the visitor's choice; on
+  a phone one sheet at a time. Every `/IMAGE/` address stays, `/images/` becomes a plain list without its three cards, `/docs/` gets an index. No change to the
+  core. Open: shared memory inside a frame in every browser, ending a Dolly on close, several at once.
+- The demos on it, until the owner picks: dominoes, rise, gravity, every-byte-land, shakira, world, six worlds, bell, hedger, machine-page.
+- 25 Dec 07:42, sandboxes: `npm install` in an empty folder inside another project works on that project (it emptied this checkout's packages). The readme's first line
+  has to be safe anywhere.
