@@ -41,7 +41,7 @@ Lying (844x390) all four ran. At 412x850 and scale 2.625 (2,231 high) chimes ran
 
 **Who is hit**
 - Ended, seen: the four above. Mended on their branches: the size fitted by one factor, the pointer needs nothing, since the page maps it through the frame's own size (`host/modules.mjs`, `framePoint`).
-- The same lines in the source, not tried upright at scale 3: harp, bowl (kintsugi), chimes, bells, sand figures, storm, hall, `swarm/currents` (`room.h`) and `swarm/babel` (`hands.h`).
+- To be held sideways on a phone until this is mended. The same lines in the source, not tried upright at scale 3: harp, bowl (kintsugi), chimes, bells, sand figures, storm, hall, `swarm/currents` (`room.h`) and `swarm/babel` (`hands.h`). For chimes the mend is committed on its branch (0bc11c53d), not built and not tried.
 - Take the event's size with no limit in sight, not tried: the ports of SDL 2 (resizable windows), Qt, GTK 3 and GTK 4. What they do above it I don't know.
 - Safe by their source: Blender (cuts the height off) and everything on tina, whose `leases.mojo` fits by one factor since 0.1.11, after cher had crashed on the same thing (`tasks/20261219-222123-release-0.1.11`, 01:08). So this is the second time it's been found.
 - PC windows higher than 2,304 pixels, for example a 4K screen turned upright, should hit it too (not tried).
