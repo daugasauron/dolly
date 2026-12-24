@@ -65,10 +65,10 @@ index 9eaa6a2..03ca3bc 100644
    }
 diff --git a/Mojo/lib/Compiler/ObjectCompiler/Target/Dolly/DollyBackend.cpp b/Mojo/lib/Compiler/ObjectCompiler/Target/Dolly/DollyBackend.cpp
 new file mode 100644
-index 0000000..7d51740
+index 0000000..437f31b
 --- /dev/null
 +++ b/Mojo/lib/Compiler/ObjectCompiler/Target/Dolly/DollyBackend.cpp
-@@ -0,0 +1,1696 @@
+@@ -0,0 +1,2148 @@
 +//===----------------------------------------------------------------------===//
 +// Added for Dolly, a POSIX-like userspace for wasm64 in the browser.
 +//
@@ -93,7 +93,8 @@ index 0000000..7d51740
 +//     next word, in order, a pointer as its offset (libmojo-gpu lays them
 +//     out so);
 +//   - `block_dim` is the workgroup size, an override constant of the pipeline;
-+//   - control flow is a block number in a loop, which expresses any CFG;
++//   - control flow is ifs and loops (Flow), since a graphics card runs a
++//     block number in a loop ten times slower;
 +//   - a struct that is a value is printed as its scalars;
 +//   - a 64-bit integer is a `vec2<u32>`, low word first, with functions for
 +//     what WGSL's operators do not do across the two words;
@@ -101,9 +102,9 @@ index 0000000..7d51740
 +//     record in one more buffer, `log`, bound last: the words it has used,
 +//     then for each record its thread, its length in bytes and its text;
 +//   - shared memory is a workgroup array. WGSL wants a barrier in uniform
-+//     control flow, which a kernel's is not: a thread at a barrier leaves the
-+//     loop of blocks, and all threads meet at one WGSL barrier until none
-+//     has a block left to run.
++//     control flow, which a kernel's is not: a thread at a barrier notes the
++//     block after it and stops, and all threads meet at one WGSL barrier, from
++//     which each goes on at its block, until none has one left.
 +// What WGSL cannot say is an error naming the instruction: f64, f16,
 +// vectors, calls. A trap ends the invocation.
 +//
@@ -115,12 +116,18 @@ index 0000000..7d51740
 +#include "Target/Host/HostBackend.h"
 +
 +#include "llvm/ADT/DenseMap.h"
++#include "llvm/ADT/MapVector.h"
++#include "llvm/ADT/PostOrderIterator.h"
++#include "llvm/ADT/STLFunctionalExtras.h"
 +#include "llvm/ADT/SmallPtrSet.h"
 +#include "llvm/ADT/StringExtras.h"
 +#include "llvm/ADT/StringSwitch.h"
 +#include "llvm/Analysis/ConstantFolding.h"
++#include "llvm/Analysis/LoopInfo.h"
 +#include "llvm/IR/Constants.h"
++#include "llvm/IR/CycleInfo.h"
 +#include "llvm/IR/DataLayout.h"
++#include "llvm/IR/Dominators.h"
 +#include "llvm/IR/Function.h"
 +#include "llvm/IR/GetElementPtrTypeIterator.h"
 +#include "llvm/IR/Instructions.h"
@@ -131,6 +138,7 @@ index 0000000..7d51740
 +#include "llvm/Support/MathExtras.h"
 +#include "llvm/Support/raw_ostream.h"
 +#include "llvm/Transforms/Utils/Cloning.h"
++#include "llvm/Transforms/Utils/Local.h"
 +
 +#include <cmath>
 +#include <map>
@@ -236,6 +244,207 @@ index 0000000..7d51740
 +}
 +)";
 +
++/// What a thread that has returned notes in place of the block it goes on at.
++constexpr unsigned kDone = ~0u;
++
++/// The end of a block at which its thread waits for the others.
++const Instruction *barrierOf(const BasicBlock &block) {
++  const Instruction *last = block.getTerminator()->getPrevNode();
++  return last && isCallTo(*last, "__webgpu_barrier") ? last : nullptr;
++}
++
++/// A kernel's control flow graph made fit for ifs and loops. Its nodes are the
++/// blocks and hubs. A way to a node that has a hub leads to the hub, which goes
++/// on by the number noted on the way there. Node 0 is a hub, where a thread
++/// begins and where it goes on after a barrier. A loop entered at several
++/// blocks, for which WGSL has no words, gets a hub that is its one entry.
++class Flow {
++public:
++  static constexpr unsigned None = ~0u;
++
++  struct Node {
++    const BasicBlock *block;
++    /// The nodes it leads to, whatever their hubs.
++    SmallVector<unsigned, 2> targets;
++    /// The hub that ways here pass.
++    unsigned hub = None;
++    /// Where its text stands: within the one node that leads here, or after
++    /// the text of its dominator or of a loop.
++    bool within = false;
++    /// What stands after its own text, and after its loop if it heads one.
++    SmallVector<unsigned, 4> after, exits;
++  };
++  std::vector<Node> Nodes;
++  /// Where a thread stops for a barrier or for good, if the kernel has one.
++  unsigned Stop = None;
++
++  /// The nodes `apart` hang from node 0, for they lie too deep elsewhere.
++  Flow(const Function &kernel, bool waits, ArrayRef<unsigned> apart);
++  ~Flow() { deleteShadow(); }
++
++  unsigned number(const BasicBlock *block) const {
++    return Numbers.lookup(block);
++  }
++
++  /// The node a way from `from` to `to` comes to first.
++  unsigned first(unsigned from, unsigned to) const {
++    while (Nodes[to].hub != None && Nodes[to].hub != from)
++      to = Nodes[to].hub;
++    return to;
++  }
++
++  bool dominates(unsigned a, unsigned b) const {
++    return Tree.dominates(Shadows[a], Shadows[b]);
++  }
++  const Loop *loop(unsigned node) const {
++    return Loops->getLoopFor(Shadows[node]);
++  }
++  bool contains(const Loop *loop, unsigned node) const {
++    return loop->contains(Shadows[node]);
++  }
++  bool heads(unsigned node) const {
++    return loop(node) && loop(node)->getHeader() == Shadows[node];
++  }
++
++private:
++  DenseMap<const BasicBlock *, unsigned> Numbers;
++  /// The graph as a function of empty blocks, for LLVM's analyses.
++  Function *Shadow = nullptr;
++  std::vector<BasicBlock *> Shadows;
++  DenseMap<const BasicBlock *, unsigned> Shadowed;
++  DominatorTree Tree;
++  std::optional<LoopInfo> Loops;
++
++  void deleteShadow() {
++    Loops.reset();
++    Tree.reset();
++    if (Shadow)
++      delete Shadow;
++    Shadow = nullptr;
++  }
++
++  void makeShadow(LLVMContext &context) {
++    deleteShadow();
++    Shadow = Function::Create(FunctionType::get(Type::getVoidTy(context), false),
++                              GlobalValue::PrivateLinkage, 0, "", nullptr);
++    BasicBlock *begin = BasicBlock::Create(context, "", Shadow);
++    Shadows.clear();
++    Shadowed.clear();
++    for (unsigned n = 0; n < Nodes.size(); n++) {
++      Shadows.push_back(BasicBlock::Create(context, "", Shadow));
++      Shadowed[Shadows[n]] = n;
++    }
++    UncondBrInst::Create(Shadows[0], begin);
++    Type *number = Type::getInt32Ty(context);
++    for (unsigned n = 0; n < Nodes.size(); n++) {
++      const auto &targets = Nodes[n].targets;
++      if (targets.empty()) {
++        new UnreachableInst(context, Shadows[n]);
++        continue;
++      }
++      auto *leave = SwitchInst::Create(PoisonValue::get(number),
++                                       Shadows[first(n, targets[0])],
++                                       targets.size() - 1, Shadows[n]);
++      for (unsigned k = 1; k < targets.size(); k++)
++        leave->addCase(cast<ConstantInt>(ConstantInt::get(number, k)),
++                       Shadows[first(n, targets[k])]);
++    }
++  }
++
++  /// The entries of an outermost loop that has several, or nothing.
++  static SmallVector<unsigned, 4>
++  entries(const CycleInfo &cycles, CycleRef cycle,
++          const DenseMap<const BasicBlock *, unsigned> &numbers) {
++    SmallVector<unsigned, 4> found;
++    if (!cycles.isReducible(cycle)) {
++      for (const BasicBlock *entry : cycles.getEntries(cycle))
++        found.push_back(numbers.lookup(entry));
++      return found;
++    }
++    for (CycleRef inner : cycles.children(cycle))
++      if (found.empty())
++        found = entries(cycles, inner, numbers);
++    return found;
++  }
++
++  bool addHub(LLVMContext &context) {
++    makeShadow(context);
++    CycleInfo cycles;
++    cycles.compute(*Shadow);
++    for (CycleRef cycle : cycles.toplevel_cycles()) {
++      SmallVector<unsigned, 4> several = entries(cycles, cycle, Shadowed);
++      if (several.empty())
++        continue;
++      llvm::sort(several);
++      for (unsigned entry : several)
++        Nodes[entry].hub = Nodes.size();
++      Nodes.push_back({nullptr, {several.begin(), several.end()}});
++      return true;
++    }
++    return false;
++  }
++};
++
++Flow::Flow(const Function &kernel, bool waits, ArrayRef<unsigned> apart) {
++  Nodes.push_back({nullptr, {1}});
++  for (const BasicBlock &block : kernel) {
++    Numbers[&block] = Nodes.size();
++    Nodes.push_back({&block, {}});
++  }
++  if (waits) {
++    Stop = Nodes.size();
++    Nodes.push_back({nullptr, {}});
++  }
++  for (const BasicBlock &block : kernel) {
++    auto &targets = Nodes[number(&block)].targets;
++    if (barrierOf(block)) {
++      targets.push_back(Stop);
++      Nodes[0].targets.push_back(number(block.getSingleSuccessor()));
++    } else if (!succ_empty(&block)) {
++      for (const BasicBlock *next : successors(&block))
++        if (!isa<SwitchInst>(block.getTerminator()) ||
++            !is_contained(targets, number(next)))
++          targets.push_back(number(next));
++    } else if (waits) {
++      targets.push_back(Stop);
++    }
++  }
++  for (unsigned node : apart) {
++    Nodes[node].hub = 0;
++    Nodes[0].targets.push_back(node);
++  }
++  llvm::sort(Nodes[0].targets);
++  while (addHub(kernel.getContext()))
++    ;
++  Tree.recalculate(*Shadow);
++  Loops.emplace(Tree);
++
++  SmallVector<unsigned, 32> order;
++  std::vector<unsigned> ways(Nodes.size());
++  for (BasicBlock *block : ReversePostOrderTraversal<Function *>(Shadow)) {
++    if (!Shadowed.count(block))
++      continue;
++    unsigned from = Shadowed.lookup(block);
++    order.push_back(from);
++    for (unsigned target : Nodes[from].targets)
++      if (unsigned to = first(from, target); !dominates(to, from))
++        ways[to]++;
++  }
++  for (unsigned node : ArrayRef<unsigned>(order).drop_front()) {
++    BasicBlock *above = Tree.getNode(Shadows[node])->getIDom()->getBlock();
++    const Loop *left = nullptr;
++    for (const Loop *l = Loops->getLoopFor(above); l; l = l->getParentLoop())
++      if (!contains(l, node))
++        left = l;
++    if (left)
++      Nodes[Shadowed.lookup(left->getHeader())].exits.push_back(node);
++    else if (ways[node] > 1)
++      Nodes[Shadowed.lookup(above)].after.push_back(node);
++    else
++      Nodes[node].within = true;
++  }
++}
++
 +class WGSLKernel {
 +public:
 +  explicit WGSLKernel(Function &kernel)
@@ -253,7 +462,6 @@ index 0000000..7d51740
 +  DenseMap<const Value *, const Value *> Roots;
 +  /// The buffer parameters whose words are atomic.
 +  SmallPtrSet<const Value *, 4> Atomic;
-+  DenseMap<const BasicBlock *, unsigned> Blocks;
 +  /// A pointer among the parameters: a pointer parameter (leaf 0) or one of
 +  /// a struct parameter's scalars.
 +  using ParameterLeaf = std::pair<const Argument *, unsigned>;
@@ -269,8 +477,26 @@ index 0000000..7d51740
 +  /// The constant globals the kernel reads, in the order it names them, and
 +  /// the shared ones.
 +  SmallVector<const GlobalVariable *, 4> Globals, Shared;
-+  /// What ends a thread: a return, or with barriers its last wait.
-+  const char *End = "return;";
++
++  /// The kernel's statements, written as `graph` has them. What stands after
++  /// the text being written is `Levels`, the innermost last: the text that
++  /// follows or, of a loop, its beginning again. WGSL has no way past several
++  /// of them, so `skip` names the node a thread is on its way to and what lies
++  /// between is passed over (Ramsey, "Beyond Relooper", has such breaks).
++  struct Level {
++    unsigned node;
++    bool loop;
++    /// Whether a way passes over this text, and whether one names it.
++    bool crossed = false, named = false;
++    /// The nodes beyond a loop that ways out of it name.
++    SmallVector<unsigned, 4> beyond = {};
++  };
++  const Flow *Graph = nullptr;
++  std::string Text;
++  SmallVector<Level, 16> Levels;
++  unsigned Depth = 0;
++  /// The nodes at which the text became deeper than WGSL allows.
++  SmallVector<unsigned, 4> TooDeep;
 +
 +  void fail(const Twine &what, const Value *value = nullptr) {
 +    if (!Failure.empty())
@@ -1319,26 +1545,272 @@ index 0000000..7d51740
 +    return "0u";
 +  }
 +
-+  /// The assignments to `to`'s phis that the edge from `from` makes.
-+  std::string edge(const BasicBlock *from, const BasicBlock *to) {
++  /// Whether `i` has two results, which are printed where they are taken.
++  static bool isSinCos(const Instruction &i) {
++    auto *intrinsic = dyn_cast<IntrinsicInst>(&i);
++    return intrinsic && intrinsic->getIntrinsicID() == Intrinsic::sincos;
++  }
++
++  /// Whether every use of `i` lies within the braces its own text stands in, so
++  /// that it needs no variable of the whole function.
++  bool isLocal(const Instruction &i) const {
++    if (isa<PHINode>(i) || isa<AllocaInst>(i) || i.isAtomic())
++      return false;
++    unsigned here = Graph->number(i.getParent());
++    const Loop *loop = Graph->loop(here);
++    return all_of(i.uses(), [&](const Use &use) {
++      auto *user = cast<Instruction>(use.getUser());
++      auto *phi = dyn_cast<PHINode>(user);
++      unsigned there = Graph->number(phi ? phi->getIncomingBlock(use)
++                                         : user->getParent());
++      return !isSinCos(*user) && Graph->dominates(here, there) &&
++             (!loop || Graph->contains(loop, there));
++    });
++  }
++
++  /// The assignments to `to`'s phis on the way there from `from`.
++  void assignPhis(const BasicBlock *from, const BasicBlock *to) {
 +    std::string values, assignments;
 +    unsigned count = 0;
 +    for (const PHINode &phi : to->phis()) {
++      const Value *incoming = phi.getIncomingValueForBlock(from);
++      if (isa<UndefValue>(incoming) || incoming == &phi)
++        continue;
 +      for (unsigned k = 0, n = leafCount(phi.getType()); k < n; k++) {
 +        std::string temporary = "t" + utostr(count++);
-+        values += "let " + temporary + " = " +
-+                  leaf(phi.getIncomingValueForBlock(from), k) + "; ";
++        values += "let " + temporary + " = " + leaf(incoming, k) + "; ";
 +        assignments += leaf(&phi, k) + " = " + temporary + "; ";
 +      }
 +    }
-+    std::string next = "bb = " + utostr(Blocks.lookup(to)) + "u;";
-+    return count ? "{ " + values + assignments + next + " }"
-+                 : "{ " + next + " }";
++    if (count)
++      Text += "{ " + values + assignments + "}\n";
++  }
++
++  void open(const std::string &head) {
++    Text += head + " {\n";
++    Depth++;
++  }
++  void close(const char *tail = "\n") {
++    Text += std::string("}") + tail;
++    Depth--;
++  }
++
++  /// An if with an else, or only as much of it as has a statement.
++  void choose(const std::string &condition, function_ref<void()> yes,
++              function_ref<void()> no) {
++    size_t before = Text.size();
++    open("if (" + condition + ")");
++    size_t inside = Text.size();
++    yes();
++    bool empty = Text.size() == inside;
++    if (empty) {
++      Text.resize(before);
++      Depth--;
++      open("if (!" + condition + ")");
++    } else if (StringRef(Text).ends_with("break;\n") ||
++               StringRef(Text).ends_with("continue;\n") ||
++               StringRef(Text).ends_with("return;\n")) {
++      close();
++      no();
++      return;
++    } else {
++      close(" ");
++      before = Text.size();
++      open("else");
++    }
++    inside = Text.size();
++    no();
++    if (Text.size() != inside) {
++      close();
++    } else {
++      Text.resize(before);
++      Text += "\n";
++      Depth--;
++    }
++  }
++
++  static std::string selector(unsigned hub) { return "to" + utostr(hub); }
++
++  /// The way from the end of `from` to `to`: its text, if this is its place.
++  void way(unsigned from, unsigned to) {
++    const BasicBlock *left = Graph->Nodes[from].block,
++                     *entered = Graph->Nodes[to].block;
++    if (left && entered)
++      assignPhis(left, entered);
++    unsigned first = Graph->first(from, to);
++    for (; to != first; to = Graph->Nodes[to].hub)
++      Text += selector(Graph->Nodes[to].hub) + " = " + utostr(to) + "u;\n";
++    if (Graph->Nodes[to].within && !Graph->dominates(to, from))
++      write(to);
++    else
++      go(to, false);
++  }
++
++  /// Goes to `to`, which `skip` names already if `named`.
++  void go(unsigned to, bool named) {
++    auto name = [&](bool wanted) {
++      if (wanted != named)
++        Text += "skip = " + utostr(wanted ? to + 1 : 0) + "u;\n";
++    };
++    if (Levels.back().node == to)
++      return name(false);
++    unsigned at = Levels.size() - 1, loop = Flow::None;
++    for (; Levels[at].node != to; at--) {
++      if (!at) {
++        fail("a branch leads nowhere");
++        return;
++      }
++      if (Levels[at].loop && loop == Flow::None)
++        loop = at;
++    }
++    if (loop != Flow::None) {
++      bool next = Levels[loop - 1].node == to;
++      name(!next);
++      Text += "break;\n";
++      auto &beyond = Levels[loop].beyond;
++      if (!next && !is_contained(beyond, to))
++        beyond.push_back(to);
++    } else if (Levels[at].loop) {
++      name(false);
++      Text += "continue;\n";
++    } else {
++      name(true);
++      Levels[at].named = true;
++      for (Level &between : drop_begin(Levels, at + 1))
++        between.crossed = true;
++    }
++  }
++
++  /// `node`'s own statements and the ways out of it.
++  void leave(unsigned node) {
++    const Flow::Node &here = Graph->Nodes[node];
++    if (!here.block)
++      return dispatch(node, here.targets);
++    raw_string_ostream os(Text);
++    for (const Instruction &i : drop_end(*here.block))
++      instruction(i, os);
++    const Instruction *last = here.block->getTerminator();
++    if (here.targets.empty()) {
++      Text += "return;\n";
++    } else if (here.targets[0] == Graph->Stop) {
++      const BasicBlock *next = here.block->getSingleSuccessor();
++      Text += selector(0) + " = " +
++              utostr(next ? Graph->number(next) : kDone) + "u;\n";
++      way(node, Graph->Stop);
++    } else if (auto *branch = dyn_cast<CondBrInst>(last)) {
++      choose(
++          use(branch->getCondition()), [&] { way(node, here.targets[0]); },
++          [&] { way(node, here.targets[1]); });
++    } else if (auto *choice = dyn_cast<SwitchInst>(last)) {
++      if (!bits(choice->getCondition()->getType()))
++        fail("WGSL has no such integer", choice);
++      MapVector<const BasicBlock *, std::string> conditions;
++      for (const auto &target : choice->cases()) {
++        if (target.getCaseSuccessor() == choice->getDefaultDest())
++          continue;
++        std::string &condition = conditions[target.getCaseSuccessor()];
++        condition += (condition.empty() ? "" : " || ") +
++                     use(choice->getCondition()) +
++                     " == " + use(target.getCaseValue());
++      }
++      for (const auto &[target, condition] : conditions) {
++        open("if (" + condition + ")");
++        way(node, Graph->number(target));
++        close(" else ");
++      }
++      open("");
++      way(node, Graph->number(choice->getDefaultDest()));
++      close();
++    } else {
++      way(node, here.targets[0]);
++    }
++  }
++
++  /// A hub's ways out, by halves: `targets` are in order.
++  void dispatch(unsigned hub, ArrayRef<unsigned> targets) {
++    if (targets.empty())
++      return;
++    if (targets.size() == 1)
++      return way(hub, targets[0]);
++    size_t half = targets.size() / 2;
++    choose(
++        "(" + selector(hub) + " < " + utostr(targets[half]) + "u)",
++        [&] { dispatch(hub, targets.take_front(half)); },
++        [&] { dispatch(hub, targets.drop_front(half)); });
++  }
++
++  /// What `first` writes and then the nodes `after`, in order.
++  void followed(ArrayRef<unsigned> after, function_ref<void()> first) {
++    for (unsigned node : reverse(after))
++      Levels.push_back({node, false});
++    first();
++    for (unsigned node : after) {
++      Level level = Levels.pop_back_val();
++      if (level.crossed)
++        open(level.named ? "if (skip == 0u || skip == " + utostr(node + 1) + "u)"
++                         : "if (skip == 0u)");
++      if (level.named)
++        Text += "skip = 0u;\n";
++      write(node);
++      if (level.crossed)
++        close();
++    }
++  }
++
++  /// `node` and all that only it leads to.
++  void write(unsigned node) {
++    // WGSL lets an implementation stop at 127 statements within each other, and
++    // Chrome does: an if and its braces are two, so 62 ifs pass (Chrome 156).
++    // What a node adds of its own, a hub's halves or a phi's braces, is the rest.
++    if (Depth > 50 && Graph->Nodes[node].block) {
++      TooDeep.push_back(node);
++      return;
++    }
++    const Flow::Node &here = Graph->Nodes[node];
++    auto once = [&] { followed(here.after, [&] { leave(node); }); };
++    if (!Graph->heads(node))
++      return once();
++    followed(here.exits, [&] {
++      open("loop");
++      // WGSL refuses a loop it sees no way out of.
++      if (SmallVector<BasicBlock *, 4> leaving;
++          Graph->loop(node)->getExitingBlocks(leaving), leaving.empty())
++        Text += "if (skip == 4294967295u) { break; }\n";
++      Levels.push_back({node, true});
++      once();
++      Level level = Levels.pop_back_val();
++      close();
++      for (unsigned to : level.beyond) {
++        open("if (skip == " + utostr(to + 1) + "u)");
++        go(to, true);
++        close();
++      }
++    });
++  }
++
++  /// Writes the statements of the kernel, a graph of its blocks at a time until
++  /// WGSL can nest it.
++  std::unique_ptr<Flow> writeAll(bool waits) {
++    SmallVector<unsigned, 8> apart;
++    while (true) {
++      auto graph = std::make_unique<Flow>(F, waits, apart);
++      Graph = graph.get();
++      Text.clear();
++      TooDeep.clear();
++      Levels.assign(1, {Flow::None, false});
++      write(0);
++      if (TooDeep.empty() || !Failure.empty())
++        return graph;
++      if (any_of(TooDeep, [&](unsigned n) { return is_contained(apart, n); }))
++        fail("its branches nest too deep");
++      append_range(apart, TooDeep);
++    }
 +  }
 +
 +  void instruction(const Instruction &i, raw_ostream &os) {
++    const char *let = isLocal(i) ? "let " : "";
 +    auto assign = [&](const std::string &expression) {
-+      os << "      " << use(&i) << " = " << expression << ";\n";
++      os << let << use(&i) << " = " << expression << ";\n";
 +    };
 +    if (auto *operation = dyn_cast<BinaryOperator>(&i)) {
 +      assign(binary(*operation));
@@ -1363,7 +1835,7 @@ index 0000000..7d51740
 +      Type *selected = whole->getType();
 +      unsigned first = leafAt(selected, part->getIndices());
 +      for (unsigned k = 0, n = leafCount(selected); k < n; k++)
-+        os << "      " << leaf(&i, k) << " = " << leaf(whole, first + k)
++        os << let << leaf(&i, k) << " = " << leaf(whole, first + k)
 +           << ";\n";
 +    } else if (auto *insert = dyn_cast<InsertValueInst>(&i)) {
 +      const Value *whole = insert->getAggregateOperand();
@@ -1371,7 +1843,7 @@ index 0000000..7d51740
 +      unsigned first = leafAt(selected, insert->getIndices());
 +      unsigned inserted = leafCount(selected);
 +      for (unsigned k = 0, n = leafCount(i.getType()); k < n; k++)
-+        os << "      " << leaf(&i, k) << " = "
++        os << let << leaf(&i, k) << " = "
 +           << (k >= first && k < first + inserted
 +                   ? leaf(insert->getInsertedValueOperand(), k - first)
 +                   : leaf(whole, k))
@@ -1380,7 +1852,7 @@ index 0000000..7d51740
 +      if (i.getType()->isPointerTy())
 +        root(&i);
 +      for (unsigned k = 0, n = leafCount(i.getType()); k < n; k++)
-+        os << "      " << leaf(&i, k) << " = select("
++        os << let << leaf(&i, k) << " = select("
 +           << leaf(choice->getFalseValue(), k) << ", "
 +           << leaf(choice->getTrueValue(), k) << ", "
 +           << use(choice->getCondition()) << ");\n";
@@ -1389,41 +1861,21 @@ index 0000000..7d51740
 +    } else if (auto *loaded = dyn_cast<LoadInst>(&i)) {
 +      assign(load(*loaded));
 +    } else if (auto *stored = dyn_cast<StoreInst>(&i)) {
-+      os << "      " << store(*stored) << "\n";
++      os << store(*stored) << "\n";
 +    } else if (auto *modified = dyn_cast<AtomicRMWInst>(&i)) {
-+      os << "      " << modify(*modified) << "\n";
++      os << modify(*modified) << "\n";
 +    } else if (auto *exchanged = dyn_cast<AtomicCmpXchgInst>(&i)) {
-+      os << "      " << exchange(*exchanged) << "\n";
++      os << exchange(*exchanged) << "\n";
 +    } else if (auto *moved = dyn_cast<MemIntrinsic>(&i)) {
-+      os << "      " << bytes(*moved) << "\n";
++      os << bytes(*moved) << "\n";
 +    } else if (isLog(i)) {
-+      os << "      " << record(cast<CallInst>(i)) << "\n";
++      os << record(cast<CallInst>(i)) << "\n";
 +    } else if (isCallTo(i, "__webgpu_barrier")) {
-+      // The block ends here (printKernel): the thread goes to the barrier.
-+      os << "      stopped = true;\n";
++      // The block ends here (printKernel): `leave` stops the thread.
 +    } else if (auto *invocation = dyn_cast<CallInst>(&i)) {
 +      std::string value = call(*invocation);
 +      if (!value.empty() && !i.getType()->isVoidTy())
 +        assign(value);
-+    } else if (auto *jump = dyn_cast<UncondBrInst>(&i)) {
-+      os << "      " << edge(i.getParent(), jump->getSuccessor(0)) << "\n";
-+    } else if (auto *branch = dyn_cast<CondBrInst>(&i)) {
-+      const BasicBlock *from = i.getParent();
-+      os << "      if (" << use(branch->getCondition()) << ") "
-+         << edge(from, branch->getSuccessor(0)) << " else "
-+         << edge(from, branch->getSuccessor(1)) << "\n";
-+    } else if (auto *choice = dyn_cast<SwitchInst>(&i)) {
-+      const BasicBlock *from = i.getParent();
-+      if (!bits(choice->getCondition()->getType()))
-+        fail("WGSL has no such integer", &i);
-+      os << "      ";
-+      for (const auto &target : choice->cases())
-+        os << "if (" << use(choice->getCondition()) << " == "
-+           << use(target.getCaseValue()) << ") "
-+           << edge(from, target.getCaseSuccessor()) << " else ";
-+      os << edge(from, choice->getDefaultDest()) << "\n";
-+    } else if (isa<ReturnInst>(i) || isa<UnreachableInst>(i)) {
-+      os << "      " << End << "\n";
 +    } else if (!isa<PHINode>(i) && !isa<AllocaInst>(i)) {
 +      fail("WGSL has no such instruction", &i);
 +    }
@@ -1445,8 +1897,6 @@ index 0000000..7d51740
 +      logs |= isLog(i);
 +      waits |= isCallTo(i, "__webgpu_barrier");
 +    }
-+  if (waits)
-+    End = "bb = 4294967295u; stopped = true;";
 +  for (const BasicBlock &block : F)
 +    for (const Instruction &i : block) {
 +      auto *stored = dyn_cast<StoreInst>(&i);
@@ -1527,15 +1977,16 @@ index 0000000..7d51740
 +       << parameter(read.type, read.at, *read.argument) << ";\n";
 +
 +  unsigned number = 0;
++  for (const BasicBlock &block : F)
++    for (const Instruction &i : block)
++      if (!i.getType()->isVoidTy() && !isSinCos(i))
++        Numbers[&i] = number++;
++  std::unique_ptr<Flow> graph = writeAll(waits);
 +  for (const BasicBlock &block : F) {
-+    unsigned blockNumber = Blocks.size();
-+    Blocks[&block] = blockNumber;
 +    for (const Instruction &i : block) {
-+      auto *intrinsic = dyn_cast<IntrinsicInst>(&i);
-+      if (i.getType()->isVoidTy() ||
-+          (intrinsic && intrinsic->getIntrinsicID() == Intrinsic::sincos))
++      if (!Numbers.count(&i))
 +        continue;
-+      Numbers[&i] = number++;
++      std::string name = "v" + utostr(Numbers[&i]);
 +      if (auto *memory = dyn_cast<AllocaInst>(&i)) {
 +        auto *count = dyn_cast<ConstantInt>(memory->getArraySize());
 +        uint64_t bytes = count ? DL.getTypeAllocSize(memory->getAllocatedType())
@@ -1545,44 +1996,44 @@ index 0000000..7d51740
 +        if (!bytes || bytes > 65536)
 +          fail("a local must have a small fixed size", &i);
 +        os << "  var m" << Numbers[&i] << ": array<u32, "
-+           << std::max<uint64_t>(1, (bytes + 3) / 4) << ">;\n";
-+      }
-+      if (!i.getType()->isAggregateType()) {
-+        os << "  var v" << Numbers[&i] << ": " << typeName(i.getType(), &i)
-+           << ";\n";
++           << std::max<uint64_t>(1, (bytes + 3) / 4) << ">;\n  let " << name
++           << " = 0u;\n";
 +        continue;
 +      }
++      bool local = isLocal(i);
 +      SmallVector<Type *, 8> scalars;
 +      leaves(i.getType(), scalars);
-+      for (unsigned k = 0; k < scalars.size(); k++)
-+        os << "  var v" << Numbers[&i] << "_" << k << ": "
-+           << typeName(scalars[k], &i) << ";\n";
++      for (unsigned k = 0; k < scalars.size(); k++) {
++        std::string type = typeName(scalars[k], &i);
++        if (!local)
++          os << "  var " << name
++             << (i.getType()->isAggregateType() ? "_" + utostr(k) : "") << ": "
++             << type << ";\n";
++      }
 +    }
-+  }
-+  std::string body;
-+  raw_string_ostream bodyStream(body);
-+  for (const BasicBlock &block : F) {
-+    bodyStream << "    case " << Blocks[&block] << "u {\n";
-+    for (const Instruction &i : block)
-+      instruction(i, bodyStream);
-+    bodyStream << "    }\n";
 +  }
 +  for (const auto &[pattern, slot] : NonFinite)
 +    os << "  var k" << slot << ": u32 = " << pattern << "u;\n";
-+  os << "  var bb: u32 = 0u;\n";
++  if (graph->Nodes[0].targets.size() > 1)
++    os << "  var " << selector(0) << " = 1u;\n";
++  for (unsigned node = 1; node < graph->Nodes.size(); node++)
++    if (!graph->Nodes[node].block && node != graph->Stop)
++      os << "  var " << selector(node) << ": u32;\n";
++  if (StringRef(Text).contains("skip"))
++    os << "  var skip = 0u;\n";
++  // A thread that has returned waits with the others until all have.
++  std::string runs = "  if (" + selector(0) + " != " + utostr(kDone) + "u) {\n";
 +  if (waits)
-+    os << "  loop {\n  var stopped = false;\n";
-+  os << "  loop {\n    switch bb {\n"
-+     << body << "    default { " << (waits ? "stopped = true;" : "return;")
-+     << " }\n    }\n";
++    os << "  loop {\n" << runs;
++  os << Text;
 +  if (waits)
 +    // A thread with a block left to run says so; all read whether one did.
-+    os << "    if (stopped) { break; }\n  }\n"
-+       << "  if (bb != 4294967295u) { atomicStore(&running, 1u); }\n"
++    os << "  }\n"
++       << runs << "    atomicStore(&running, 1u);\n  }\n"
 +       << "  if (workgroupUniformLoad(&running) == 0u) { break; }\n"
 +       << "  atomicStore(&running, 0u);\n  workgroupBarrier();\n"
-+       << "  storageBarrier();\n";
-+  os << "  }\n}\n";
++       << "  storageBarrier();\n  }\n";
++  os << "}\n";
 +  if (waits)
 +    os << "var<workgroup> running: atomic<u32>;\n";
 +  if (Wide)
@@ -1662,6 +2113,7 @@ index 0000000..7d51740
 +        barriers.push_back(&i);
 +  for (Instruction *barrier : barriers)
 +    barrier->getParent()->splitBasicBlock(std::next(barrier->getIterator()));
++  removeUnreachableBlocks(*kernel);
 +  WGSLKernel printer(*kernel);
 +  std::string text = printer.print();
 +  failure = printer.failure().str();
