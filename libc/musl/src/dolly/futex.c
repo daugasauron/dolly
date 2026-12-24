@@ -60,7 +60,9 @@ static long wait(volatile int *address, int value, const struct timespec *timeou
 	return result == 0 ? 0 : result == 1 ? -EAGAIN : -ETIMEDOUT;
 }
 
-#define YIELD_NANOSECONDS 1
+/* sched_yield waits this long at one of so many calls of a thread. */
+#define YIELD_CALLS_A_WAIT 16
+#define YIELD_NANOSECONDS 1000
 
 #define FUTEX_WAITERS 0x80000000
 #define FUTEX_OWNER_DIED 0x40000000
@@ -141,11 +143,14 @@ long __dolly_sys_get_robust_list(long pid, long head, long length)
 /* Each thread is a Worker the browser schedules: what gives its processor to
  * another is a wait, here on a word nobody writes. Threads that spin and yield
  * until another has done its part kept the processors from it (a physics
- * engine's step with 16 threads: 221 ms, against 29 with 4). */
+ * engine's step with 16 threads: 207 ms, 37 so). A wait costs 55 microseconds
+ * and more where a thread alone would go on at once, so not every call has one. */
 long __dolly_sys_sched_yield(void)
 {
+	static _Thread_local unsigned calls;
 	static int never;
-	if (__dolly_waiting_slot) __builtin_wasm_memory_atomic_wait32(&never, 0, YIELD_NANOSECONDS);
+	if (libc.threads_minus_1 && ++calls % YIELD_CALLS_A_WAIT == 0)
+		__builtin_wasm_memory_atomic_wait32(&never, 0, YIELD_NANOSECONDS);
 	return 0;
 }
 
