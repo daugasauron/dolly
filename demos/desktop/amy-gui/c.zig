@@ -639,10 +639,6 @@ pub extern fn igCalcTextSize(text: [*c]const u8, text_end: [*c]const u8, hide_te
 pub extern fn igIsKeyPressed_Bool(key: ImGuiKey, repeat: bool) bool;
 pub extern fn ImDrawList_AddImage(self: [*c]ImDrawList, tex_ref: ImTextureRef_c, p_min: ImVec2_c, p_max: ImVec2_c, uv_min: ImVec2_c, uv_max: ImVec2_c, col: ImU32) void;
 pub const pid_t = c_int;
-pub const struct___sigset_t = extern struct {
-    __bits: [16]c_ulong = @import("std").mem.zeroes([16]c_ulong),
-};
-pub const sigset_t = struct___sigset_t;
 pub extern fn setenv([*c]const u8, [*c]const u8, c_int) c_int;
 pub extern fn unsetenv([*c]const u8) c_int;
 pub extern fn index([*c]const u8, c_int) [*c]u8;
@@ -1045,29 +1041,7 @@ pub extern fn SDL_SetRenderDrawColor(renderer: ?*SDL_Renderer, r: Uint8, g: Uint
 pub extern fn SDL_RenderClear(renderer: ?*SDL_Renderer) c_int;
 pub extern fn SDL_RenderPresent(renderer: ?*SDL_Renderer) void;
 pub extern fn SDL_Init(flags: Uint32) c_int;
-pub extern fn fcntl(c_int, c_int, ...) c_int;
-pub const posix_spawnattr_t = extern struct {
-    __flags: c_int = 0,
-    __pgrp: pid_t = 0,
-    __def: sigset_t = @import("std").mem.zeroes(sigset_t),
-    __mask: sigset_t = @import("std").mem.zeroes(sigset_t),
-    __prio: c_int = 0,
-    __pol: c_int = 0,
-    __fn: ?*anyopaque = null,
-    __pad: [56]u8 = @import("std").mem.zeroes([56]u8),
-};
-pub const posix_spawn_file_actions_t = extern struct {
-    __pad0: [2]c_int = @import("std").mem.zeroes([2]c_int),
-    __actions: ?*anyopaque = null,
-    __pad: [16]c_int = @import("std").mem.zeroes([16]c_int),
-};
-pub extern fn posix_spawnp(noalias [*c]pid_t, noalias [*c]const u8, [*c]const posix_spawn_file_actions_t, noalias [*c]const posix_spawnattr_t, noalias [*c]const [*c]u8, noalias [*c]const [*c]u8) c_int;
-pub extern fn posix_spawn_file_actions_init([*c]posix_spawn_file_actions_t) c_int;
-pub extern fn posix_spawn_file_actions_destroy([*c]posix_spawn_file_actions_t) c_int;
-pub extern fn posix_spawn_file_actions_addclose([*c]posix_spawn_file_actions_t, c_int) c_int;
-pub extern fn posix_spawn_file_actions_adddup2([*c]posix_spawn_file_actions_t, c_int, c_int) c_int;
 pub extern fn waitpid(pid_t, [*c]c_int, c_int) pid_t;
-pub extern fn pipe([*c]c_int) c_int;
 pub extern fn close(c_int) c_int;
 pub extern fn read(c_int, ?*anyopaque, usize) isize;
 pub extern fn access([*c]const u8, c_int) c_int;
@@ -1080,7 +1054,7 @@ pub extern fn ImGui_ImplSDLRenderer2_RenderDrawData(data: [*c]ImDrawData, render
 pub extern fn amy_gui_io(font: [*c]const u8, pixels: f32) void;
 pub extern fn amy_gui_typing() bool;
 pub extern fn amy_gui_icon(renderer: ?*SDL_Renderer, base: [*c]const u8) ?*SDL_Texture;
-pub extern var environ: [*c][*c]u8;
+pub extern fn amy_gui_start(arguments: [*c]const [*c]const u8, output: [*c]c_int) pid_t;
 
 pub const NULL = __helpers.cast(?*anyopaque, @as(c_int, 0));
 pub const SDL_WINDOWPOS_UNDEFINED_MASK = __helpers.promoteIntLiteral(c_uint, 0x1FFF0000, .hex);
@@ -1090,5 +1064,3 @@ pub inline fn SDL_WINDOWPOS_UNDEFINED_DISPLAY(X: anytype) @TypeOf(SDL_WINDOWPOS_
 }
 pub const SDL_WINDOWPOS_UNDEFINED = SDL_WINDOWPOS_UNDEFINED_DISPLAY(@as(c_int, 0));
 pub const SDL_INIT_VIDEO = @as(c_uint, 0x00000020);
-pub const O_NONBLOCK = @as(c_int, 0o4000);
-pub const F_SETFL = @as(c_int, 4);
