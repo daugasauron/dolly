@@ -39,6 +39,10 @@ No release, tag, npm publish, deploy or push without the owner's word. The base 
   a phone one sheet at a time. Every `/IMAGE/` address stays, `/images/` becomes a plain list without its three cards, `/docs/` gets an index. No change to the
   core. Open: shared memory inside a frame in every browser, ending a Dolly on close, several at once.
 - The demos on it, until the owner picks: dominoes, rise, gravity, every-byte-land, shakira, world, six worlds, bell, hedger, machine-page.
+- 25 Dec 08:53, sandboxes: five more command-line tools become npm packages if the owner agrees at the release: poppler, duckdb, typst, imagemagick, zip
+  (with what they need). Agent 03 first packs them and runs one real command with each in a sandbox made from the README. Nothing is published before.
+- 25 Dec 08:53, cher: enya is the one line that finds windows, programs, files and packages. Ladybird stays on workspace 2, the owner's words of 17 December;
+  it starts at the first visit, so that cher's own start stays light. The ImGui example likewise.
 - 25 Dec 07:42, sandboxes: `npm install` in an empty folder inside another project works on that project (it emptied this checkout's packages). The readme's first line
   has to be safe anywhere.
 
