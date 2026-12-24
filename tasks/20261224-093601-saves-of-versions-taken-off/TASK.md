@@ -8,7 +8,7 @@
 
 Found by reading and then run, 24 December 2026, at main 069e5a4c0 and round/0.1.12 (edf841846). It is so now: at 03:31 the coordinator asked the live site, and `/v0.1.4/` to `/v0.1.9/sessions/` answer 404, `/v0.1.10/` and `/v0.1.11/` answer 200. Nothing is changed in the repo.
 
-Run in Chrome and Firefox with the published files of 0.1.1, 0.1.5 and 0.1.11 and the 0.1.12 candidate on one address, a save made in each. Files: `work/swarm/audit/scratch-A2/work/` (`old.mjs`, `rescue.html`, `old-*.log`).
+Run in Chrome, Firefox and WebKit with the published files of 0.1.1, 0.1.5 and 0.1.11 and the 0.1.12 candidate on one address, a save made in each. Files: `work/swarm/audit/scratch-A2/work/` (`old.mjs`, `rescue.html`, `old-*.log`).
 
 ## The finding
 
@@ -34,14 +34,14 @@ The bytes can always be got out: they are gzip around one plain list (kind, leng
 
 A `.dolly-session` file, which today's Export makes, is no help for these: import refuses another version's file and sends the person to "that version's sessions page" (`site/session-file.mjs`).
 
-**A way that works today, without a release, for 0.1.6 to 0.1.9:** those versions kept their runtime in the browser when they saved. With the network off, `/v0.1.11/session/?name=NAME` opened from it although the server had answered 404 before; `download FILE` then brings files out. Run with 0.1.11 in Chrome; the list of files kept is the same since 0.1.6 and also holds `/sessions/` (not opened in the run), so the name need not be known. It fails where "Clear downloads" was pressed. In Firefox the test's way of going offline refuses the address before the page is asked, so nothing is known there.
+**A way that works today, without a release, for 0.1.6 to 0.1.9:** those versions kept their runtime in the browser when they saved. With the network off, `/v0.1.11/session/?name=NAME` opened from it although the server had answered 404 before; `download FILE` then brings files out. Run with 0.1.11 in Chrome; the list of files kept is the same since 0.1.6 and also holds `/sessions/` (not opened in the run), so the name need not be known. It fails where "Clear downloads" was pressed. In Firefox and WebKit the test's way of going offline refuses the address before the page is asked, so nothing is known there.
 
 ### 2. The smallest page
 
 One file at `/sessions/`, outside the versions: list every `dolly-sessions-v*` database, with name, version, image, date and size; "Files" gives the tar, and for a version that is still online a link opens it there. It needs nothing of the version pages, no isolation headers and no Wasm, so no later version can break it or take it away.
 
 - **Where it goes:** `scripts/export-cloudflare-pages.mjs` writes the root's few files itself (`_redirects`, `_headers`, `404.html`, `robots.txt`); this is one more. It needs a line in `_headers` for the Content-Security-Policy, which today's rules give to `/` and the versions only. `404.html`, which `/v0.1.9/session/?name=...` now shows, should link to it.
-- **Finding the databases:** `indexedDB.databases()` is in Chrome, Firefox (since 126) and Safari (since 14); and it listed all four databases in a run of Chrome and of Firefox. Without it the page tries the known names. In both browsers that found all four and made no empty database: a database that would be new is given up inside `upgradeneeded` (4 before, 4 after).
+- **Finding the databases:** `indexedDB.databases()` is in Chrome, Firefox (since 126) and Safari (since 14); and it listed all four databases in a run of Chrome, of Firefox and of WebKit (Playwright's, not Safari itself). Without it the page tries the known names. In all three that found all four and made no empty database: a database that would be new is given up inside `upgradeneeded` (4 before, 4 after).
 - It works per address: work saved on another domain is listed only by that domain's page.
 
 ### 3. Do the browsers keep them?
