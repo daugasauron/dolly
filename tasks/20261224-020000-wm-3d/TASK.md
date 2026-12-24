@@ -177,3 +177,22 @@ The owner of house5: great, but the controls are weird; a complete environment t
 Now each window hangs in a direction from the seat, on a round wall that goes all the way (`Hall.dome`): a click raises it along the eye's own ray,
 so nothing on the screen moves. It is carried, sized at its edges, made as large as the screen, put away and closed as anywhere else. The arc,
 the cards, the row, the pile, throwing and the turn to the back are gone. A bar, menus, hints and the finder lie on the screen (`front.mojo`).
+
+## The house in one's hands (25 December)
+
+What can an environment in space do that a flat one can't? It can stand in itself. In each room the house stands as a
+model, and it is no picture of it: a ray that enters the model is scaled and goes on through the house's rooms, so every
+window in it is live, and in the model's rooms the model stands again. "House" takes it before the eye:
+
+- A press on a room moves the eye into the model. When the room there fills the screen, the eye is put into the house at the
+  same place, and nothing is seen of it (`Hall.step_doll`, `Doll.on_its_way`).
+- A window is dragged in it from room to room, and moves in the large house as it does; past the model's side it is in the
+  hand at full size, and a window of the room dragged onto the model goes in.
+- The wheel once more goes out of the house altogether, as before.
+
+What else changed with it: what opens hangs before the eye, and the others move aside along the ring (`Hall.make_way`); before,
+the eye turned to the first free place, for galculator that was the wall behind. A program that fills nothing of what it is given is known
+at once to have one size.
+
+The checks of hands, titles, edges and the model run natively in 20 s: `mojo build -D LOGIC test/hands.mojo` leaves the kernels out; with
+them it takes 5 minutes.
