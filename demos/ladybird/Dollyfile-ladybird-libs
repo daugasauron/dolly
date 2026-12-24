@@ -12,9 +12,9 @@ REQUIRES HOST http@0
 # (threads of the browser on Dolly), the archives its link takes in, the tree kept at
 # /opt/ladybird-build (ladybird-stage.py libs; an image keeps nothing of /tmp). ladybird-whitney
 # compiles the frontend over it and links.
-FROM /demos/ladybird/Dollyfile-ladybird-deps cf031430eac778188d44046c7b997c7aaa71486be0fd5adedc58b3d4dfb16577
-INSTALL /demos/rust/Dollyfile-rust 0421c6dc4c2c29b261636da3fbfd94bd40c168bc35b9dba3fb146233bf16db88
-INSTALL /demos/rust/Dollyfile-cargo 42917470911ad685f9805cb1313b0d0beb27a73dd2cf8e7050d1a14291837f86
+FROM /demos/ladybird/Dollyfile-ladybird-deps 255587318cfee643448b4f31a68c0e28bc1d7ac7838e6818d8f3d5d670a3a193
+INSTALL /demos/rust/Dollyfile-rust c9369f3c54f15481b33de150aa6f1d256e101adad22067fe4b02d09de7a630ae
+INSTALL /demos/rust/Dollyfile-cargo e602e9be5a75f60667677c6028398cacbc5eb91135a2e23877c23094c99c574c
 
 REQUIRES TOOL c++
 REQUIRES TOOL cargo
