@@ -61,13 +61,13 @@ struct Doll(Movable):
         self.rest = Pose(seat + Turn.of(aside, 0).of_vec(vec(0, 0, -far * 1.25)), h * 0.42 / wide, aside + 0.35)
         self.rest.at[1] = floor
         var near: Float32 = 0.6
-        var small = min(min(h * 1.5, Float32(width) * 0.92) / wide, h * 0.74 / high) * near
+        var small = min(min(h * 1.3, Float32(width) * 0.90) / wide, h * 0.70 / high) * near
         var e = _eased(self.part)
-        var before = seat + Turn.of(yaw, 0).of_vec(vec(0, 0, -far * near))
-        before[1] = -high * small / 2 + h * 0.015
+        var before = seat + Turn.of(yaw, 0).of_vec(vec(0, 0, -far * near - (CUT * h - walls.front) / 2 * small))  # Its front there.
+        before[1] = -high * small / 2 - h * 0.035
         self.pose = Pose(
             self.rest.at * (1 - e) + before * e, exp(log(self.rest.small) * (1 - e) + log(small) * e),
-            self.rest.turned * (1 - e) + (yaw + self.turn) * e,
+            self.rest.turned * (1 - e) + (yaw + 0.2 + self.turn) * e,
         )
 
     def step(mut self, dt: Float32) -> Bool:
