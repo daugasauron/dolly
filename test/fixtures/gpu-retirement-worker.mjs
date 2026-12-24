@@ -30,6 +30,8 @@ GPUAdapter.prototype.requestDevice=async function(...args) {
   return device;
 };
 self.addEventListener("message",({data})=>{
+  if(!data.type?.startsWith("test-"))return;
+  postMessage({type:"test-heard"});
   if(data.type==="test-phase")phase=data.phase;
   if(data.type==="test-compiles"){
     holdCompiles=data.hold;

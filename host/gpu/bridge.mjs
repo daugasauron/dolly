@@ -47,7 +47,7 @@ export async function createGpuBridge(memory, mailbox, port, shown, complete, st
     request[1] = BigInt(address); request[2] = BigInt(bytes);
     Atomics.store(control,0,1);
     Atomics.notify(control,0);
-    // Only wait for a bounded packet copy/admission, never for GPU execution.
+    // Waits for the packet's copy, its checks and what of it runs without waiting, never for the GPU.
     if (Atomics.wait(control,0,1,5000) === "timed-out") {
       stop("GPU provider stopped acknowledging requests");
       return -E.EIO;

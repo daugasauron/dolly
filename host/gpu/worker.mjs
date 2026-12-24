@@ -168,13 +168,14 @@ async function show(scope) {
   }
 }
 // Firefox settles onSubmittedWorkDone and mapAsync when its queue next submits, or on a 100 ms timer
-// (bug 1870699): while any is pending, an empty submission settles it, half a millisecond after the
-// newest began and then less and less often. A Worker's nested timers wait 4 ms; Atomics.waitAsync's do not.
+// (bug 1870699): while any is pending, an empty submission settles it, first 2 ms after the newest
+// began, half a millisecond where a program waits for just that (WAIT, MAP_READ), then less and less
+// often. A Worker's nested timers wait 4 ms; Atomics.waitAsync's do not.
 const quiet = new Int32Array(new SharedArrayBuffer(4));
 let pending = 0, nudging = false, pause;
-function settled(device, promise) {
+function settled(device, promise, first = 2) {
   pending++;
-  pause = 0.5;
+  pause = nudging ? Math.min(pause, first) : first;
   promise.then(() => { pending--; }, () => { pending--; });
   if (!nudging) void nudge();
   return promise;
@@ -788,7 +789,7 @@ operation(A.DOLLY_GPU_MAP_READ, { bytes: 32,
     const r = object(batch.scope, buffer, "buffer");
     range(r, offset, size);
     ensure(!r.mapped, "Mapping a mapped buffer");
-    const mapping = settled(batch.device, r.value.mapAsync(GPUMapMode.READ, offset, size)).then(() => {
+    const mapping = settled(batch.device, r.value.mapAsync(GPUMapMode.READ, offset, size), 0.5).then(() => {
       if (r.mapping === mapping) { r.mapped = r.value.getMappedRange(offset, size); r.mapping = null; }
     });
     mapping.catch(() => {});
@@ -1651,22 +1652,32 @@ operation(A.DOLLY_GPU_DISPATCH, { bytes: 24,
 // requests are served, so no program's wait holds another's. The device has one stack of error
 // scopes for all of them: each stretch, which nothing interrupts, has its own pair, and no error is
 // told to another program.
-async function runBatch(scope, records, flags) {
+// A batch that waits for nothing has run when this returns; else the promise is of its rest.
+function runBatch(scope, records, flags) {
   const started = performance.now(), steps = batchSteps(scope, records, flags), { device } = scope;
-  try {
-    for (let resume = () => steps.next(); ;) {
-      let step;
-      device.pushErrorScope("validation");
-      device.pushErrorScope("out-of-memory");
-      try { step = resume(); }
-      finally { validated(scope, Promise.all([device.popErrorScope(), device.popErrorScope()])); }
-      if (step.done) return;
-      try {
-        const value = await step.value;
-        resume = () => steps.next(value);
-      } catch (error) { resume = () => steps.throw(error); }
-    }
-  } finally { stats.batchWallMilliseconds += performance.now() - started; }
+  const stretch = resume => {
+    device.pushErrorScope("validation");
+    device.pushErrorScope("out-of-memory");
+    try { return resume(); }
+    finally { validated(scope, Promise.all([device.popErrorScope(), device.popErrorScope()])); }
+  };
+  const ended = () => { stats.batchWallMilliseconds += performance.now() - started; };
+  let step;
+  try { step = stretch(() => steps.next()); }
+  catch (error) { ended(); throw error; }
+  if (step.done) return ended();
+  return (async () => {
+    try {
+      while (!step.done) {
+        let resume;
+        try {
+          const value = await step.value;
+          resume = () => steps.next(value);
+        } catch (error) { resume = () => steps.throw(error); }
+        step = stretch(resume);
+      }
+    } finally { ended(); }
+  })();
 }
 function* batchSteps(scope, records, flags) {
   if (records.some(record => record.surface)) yield* frameRoom(scope);
@@ -1752,35 +1763,18 @@ async function open(request, scope) {
 }
 async function wait(scope) {
   const progress = queueProgress, submitted = progress.queued;
-  await Promise.all([settled(device, device.queue.onSubmittedWorkDone()), ...scope.validations]);
+  await Promise.all([settled(device, device.queue.onSubmittedWorkDone(), 0.5), ...scope.validations]);
   progress.completed = Math.max(progress.completed, submitted);
   collectReleased(scope, progress.completed);
   const invalid = scope.invalid;
   scope.invalid = null;
   if (invalid) throw Object.assign(new Error(invalid[1]), { errno: invalid[0], reported: true });
 }
-async function readback(request, scope) {
-  const r = object(scope, integer(request.v, 32), "buffer");
-  if (r.mapping) await r.mapping;
-  const bytes = mappedBytes(request, r);
-  ensure(bytes, "Invalid readback");
-  return bytes;
-}
-// The span of a mapped buffer a READ names, or null.
-function mappedBytes(request, r) {
+function readback(request, r) {
   const offset = integer(request.v, 40), size = integer(request.v, 48);
-  if (!r.mapped || size > A.DOLLY_GPU_REPLY_BYTES || offset > r.mapped.byteLength - size) return null;
+  ensure(r.mapped && size <= A.DOLLY_GPU_REPLY_BYTES && offset <= r.mapped.byteLength - size, "Invalid readback");
   stats.readbackBytes += size;
   return new Uint8Array(r.mapped, offset, size);
-}
-// A request that waits for nothing and changes nothing (a mapped buffer's READ, INFO) is answered
-// before the bridge's dispatch returns: the kernel finds the reply there and never parks the call.
-function atOnce(request, scope) {
-  if (scope.lost || !device || scope.device !== device) return null;
-  if (request.op === A.DOLLY_GPU_INFO) return info(scope);
-  if (request.op !== A.DOLLY_GPU_READ) return null;
-  const r = scope.objects.get(integer(request.v, 32));
-  return r?.kind === "buffer" && !r.mapping ? mappedBytes(request, r) : null;
 }
 function info(scope) {
   const output = new Uint8Array(80), v = new DataView(output.buffer);
@@ -1797,6 +1791,9 @@ function info(scope) {
   v.setBigUint64(72, BigInt(usedBytes), true);
   return output;
 }
+// Begun as the request is admitted: one that waits for nothing (a batch whose pipelines are compiled,
+// a mapped buffer's READ, INFO) is answered before the bridge's dispatch returns, and the kernel finds
+// the reply there without parking the call. Any other rings the bridge.
 async function execute(request, scope, parsed) {
   try {
     let output = new Uint8Array();
@@ -1805,9 +1802,16 @@ async function execute(request, scope, parsed) {
     else if (scope.device !== device && request.op === A.DOLLY_GPU_CLOSE) await retire(scope);
     else {
       ensure(!scope.lost && device && scope.device === device, "GPU scope lost", E.EIO);
-      if (request.op === A.DOLLY_GPU_BATCH) await runBatch(scope, parsed, u32(request.v, 36));
+      if (request.op === A.DOLLY_GPU_BATCH) {
+        const rest = runBatch(scope, parsed, u32(request.v, 36));
+        if (rest) await rest;
+      }
       else if (request.op === A.DOLLY_GPU_WAIT) await wait(scope);
-      else if (request.op === A.DOLLY_GPU_READ) output = integer(request.v, 32) ? await readback(request, scope) : await readFrame(request, scope);
+      else if (request.op === A.DOLLY_GPU_READ) {
+        const r = integer(request.v, 32) ? object(scope, integer(request.v, 32), "buffer") : null;
+        if (r?.mapping) await r.mapping;
+        output = r ? readback(request, r) : await readFrame(request, scope);
+      }
       else if (request.op === A.DOLLY_GPU_CLOSE) await retire(scope);
       else if (request.op === A.DOLLY_GPU_CAPABILITIES) output = capabilities;
       else if (request.op === A.DOLLY_GPU_LIMITS) output = limits;
@@ -1823,7 +1827,7 @@ async function execute(request, scope, parsed) {
     publish(request, lost ? E.ENODEV : error.errno ?? E.EIO);
   } finally {
     scope.busy = false;
-    answered();
+    if (!request.admitting) answered();
   }
 }
 
@@ -1897,14 +1901,14 @@ function answer(address, size) {
       scope.sequence = request.sequence;
       stats.packets++;
       stats.packetBytes += size;
-      const output = atOnce(request, scope);
-      if (output) { publish(request, 0, output); return; }
-      scope.busy = true;
-      scope.serial = scope.serial.then(() => execute(request, scope, parsed)).catch(error => {
+      scope.busy = request.admitting = true;
+      const run = () => execute(request, scope, parsed);
+      scope.serial = (scope.lost ? scope.serial.then(run) : run()).catch(error => {
         publish(request, E.EIO);
         answered();
         parent.postMessage({ type: "status", error: String(error).slice(0, 2048) });
       });
+      request.admitting = false;
     }
   } catch (error) { status = -(error.errno ?? E.EINVAL); }
   finally { Atomics.store(control, 1, status); Atomics.store(control, 0, 0); Atomics.notify(control, 0); }
