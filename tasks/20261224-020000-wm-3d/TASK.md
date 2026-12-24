@@ -24,6 +24,19 @@ Doesn't work, or isn't known:
   started without it needs a newer glibc than this Ubuntu has.
 - A real phone has not been used.
 
+Under a finger, looked at once in Chrome's phone emulation (844x390 at 3, touch, this PC's card, so nothing about a phone's speed). One finger
+on the empty desktop tips it into the room, two turn it, and the bar's space, cards, past, next, round and shelf each do what they say. Missing:
+
+- The hints speak of keys and the mouse only (the leader key, Alt, "a title taken by the mouse"); nothing says what fingers do.
+- Straight before you, onto a wall, the terrace, evening, glass, a picture and a new terminal have no button: they need the leader key.
+- The bar comes with the first touch, not before it, so the first look offers nothing to press.
+- The bar's buttons are 26 pixels high, small for a finger; the paper king's own buttons and the windows' x are smaller still.
+- The terminal has some 38 columns: its opening lines break inside words again, and its first ones have scrolled away.
+- The web page's window shows its heading and little more.
+- On the flat desktop the hint lies over the terminal's lower edge.
+- Two fingers moved apart over the terminal changed nothing to be seen; whether they near the room from beside a window was not tried.
+- Not tried: typing by the page's Keyboard button, carrying and throwing a window, a picture, upright.
+
 ## What it is
 
 A window manager whose windows hang in a room at night: a floor of oiled oak that mirrors, concrete walls the windows light up, and a wall
