@@ -7,8 +7,10 @@
 // pass over a block that stands in between says so in `skip`. (Ramsey's "Beyond Relooper", ICFP 2022, with `skip` for the
 // breaks out of several levels that WGSL does not have.)
 //
-// Usage: plain FILE    each kernel in FILE (a program, or WGSL alone), in place, no longer than before
-// A kernel with a barrier, a switch of its own or a loop entered in two places is left as it is.
+// Usage, in a recipe after the program is linked:   SLOP cc -O2 plain.c -o plain && ./plain /usr/bin/PROGRAM
+// It rewrites every kernel's text inside the program in place, a file of WGSL alone too, and prints a line for each. One
+// it can't handle (a barrier, a switch of its own, a loop entered in two places, a text that would be longer) it leaves
+// as it was and says "stays as it is"; it ends with 0 then, and with another number only where the file can't be used.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -164,7 +166,7 @@ static void collect(int header, int from) {
 static int rewrite(const char *text) {
   static const char opening[] = "  var bb: u32 = 0u;\n  loop {\n    switch bb {\n", closing[] = "    default { return; }\n    }\n  }\n}\n";
   const char *begin = strstr(text, opening), *end = begin ? strstr(begin, closing) : NULL;
-  if (!end) return 0;
+  if (!end || strstr(text, "Barrier(")) return 0;
   count = 0;
   for (const char *p = begin; (p = strstr(p, "\n    case ")) && p < end; p++) count++;
   blocks = calloc(count, sizeof(Block));
