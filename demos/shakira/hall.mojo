@@ -415,7 +415,7 @@ struct Hall(Movable):
                     i, vec(side * h * 0.05, base + h * (0.02 + 0.17 * k), -h * 0.34 * k), Turn.of(-side * 0.28, 0.05)
                 )
             else:
-                # About the eye and turned to it: two at its sides that the front one overlaps, two behind and over
+                # About the eye and turned to it: two at its sides, clear of it, two behind and over
                 # those, one over the front one, the rest farther round.
                 var half = Float32(self.sheets[front].width) * self.windows[front].scale / 2
                 var own = Float32(self.sheets[i].width) * self.windows[i].scale / 2
@@ -423,10 +423,10 @@ struct Hall(Movable):
                 if n < 3:
                     # Its outer edge stays in the picture: a wide one is drawn smaller, then hangs farther in.
                     var most = atan2(Float32(self.width) / 2, far) * 1.08
-                    var fits = ((most - half / far + 0.05) * radius / 2 / own).clamp(0.6, 1)
+                    var fits = ((most - half / far - 0.015) * radius / 2 / own).clamp(0.6, 1)
                     self.windows[i].to_scale = self.windows[i].scale * fits
                     own *= fits
-                var angle = side * (half / far - 0.05 + own / radius)
+                var angle = side * (half / far + 0.015 + own / radius)
                 if n < 3:
                     var most = atan2(Float32(self.width) / 2, far) * 1.08
                     angle = side * min(abs(angle), most - own / radius)
