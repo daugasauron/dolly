@@ -2,12 +2,12 @@
 windows again in the floor. And the halves of a window's picture, which what is far, tilted or out
 of focus is read from."""
 
-from std.math import exp, floor, log2, sqrt
+from std.math import exp, floor, log2, sin, sqrt
 from std.memory import bitcast
 
 from sheet import (
     APERTURE, BEYOND, CENTRE, COUNT, DEPTH, DOOR, FARS, INSIDE, METRE, COARSE, EYE, FLOOR, FOCAL, FOCUS, GLOW, HALF_H, HALF_W, HEAD, HEIGHT, HEIGHTS, HIGH, LABEL, LABEL_H,
-    LABEL_W, LAMP, LEVELS, LIT, MATERIAL, GLASS, NOWHERE, OBJECT, PIXELS, SCALE, SEEN, SHEET, STRIP, TIME, WIDE, WIDTH, REACH, ACROSS, RISE, SHARDED, border, height, hit, number, vector, whole,
+    LABEL_W, LAMP, LEVELS, LIT, MATERIAL, GLASS, NOWHERE, OBJECT, PIXELS, SCALE, SEEN, SHEET, STRIP, TIME, WIDE, WIDTH, REACH, ACROSS, RISE, SHARDED, SIDES, FRONT, REAR, ROOF, border, height, hit, number, vector, whole,
 )
 from space import Vec, cross, dot, length, unit, vec
 from tina.device import ReadWords, Words
@@ -15,6 +15,8 @@ from tina.device import ReadWords, Words
 comptime ACCENT = Vec(0.89, 0.66, 0.107)  # f2d45c, as light.
 comptime DESK = Vec(0.0135, 0.0135, 0.0145)  # A flat desktop's ground.
 comptime ROOM = Vec(0.0045, 0.0045, 0.0055)
+comptime MOON = Vec(-0.3230, 0.1850, -0.9281)  # Where it stands, seen from the room.
+comptime MOONLIGHT = Vec(0.62, 0.72, 0.95)
 
 
 @always_inline
@@ -493,20 +495,171 @@ def _grain(x: Int, y: Int, time: Float32) -> Float32:
 
 
 @always_inline
-def ground(scene: ReadWords, pixels: ReadWords, eye: Vec, ray: Vec, far: Float32) -> Vec:
-    """The floor met FAR along the ray: dark, wet, with a faint net of lines, the windows' light on it
-    and the windows in it."""
+def _slow(x: Float32, y: Float32) -> Float32:
+    """A slow uneven swell, -1 to 1, without a table."""
+    return 0.5 * sin(x * 2.1 + 1.7 * sin(y * 1.3)) + 0.5 * sin(y * 2.7 + 1.9 * sin(x * 0.9 + 1))
+
+
+@always_inline
+def _chance(x: Int, y: Int) -> Float32:
+    """0 to 1, another for every X and Y."""
+    var n = UInt32(x & 0xFFFF) * 1973 + UInt32(y & 0xFFFF) * 9277 + 89173
+    n = (n << 13) ^ n
+    n = n * (n * n * 15731 + 789221) + 1376312589
+    return Float32(Int((n >> 8) & 0xFFFF)) / 65535
+
+
+def shore(across: Float32, up: Float32) -> Vec:
+    """The town on the other side of the water: lamps, out of focus as soft discs."""
+    var sum = vec(0, 0, 0)
+    comptime CELL: Float32 = 0.0105
+    var first = Int(floor(across / CELL))
+    comptime for n in range(3):
+        var cell = first + n - 1
+        var there = _chance(cell, 3)
+        # Thick in two places, thin between them.
+        if there > 0.30 + 0.55 * _slow(Float32(cell) * 0.021, 0.4):
+            continue
+        var x = (Float32(cell) + 0.2 + 0.6 * _chance(cell, 5)) * CELL - across
+        var tall = _chance(cell, 7)
+        var y = 0.0016 + tall * tall * tall * 0.030 - up
+        var far = sqrt(x * x + y * y)
+        var kind = _chance(cell, 11)
+        var tone = Vec(1.0, 0.62, 0.25) if kind < 0.7 else (Vec(0.9, 0.95, 1.0) if kind < 0.94 else Vec(1.0, 0.16, 0.1))
+        sum += tone * (_smooth(0.0036, 0.0024, far) * (0.10 + 0.35 * _chance(cell, 13)))
+    return sum
+
+
+def night(scene: ReadWords, ray: Vec) -> Vec:
+    """What is out there: a moon over the sea, stars, and a town on the far shore."""
+    var ahead = max(-ray[2], Float32(0.05))
+    var across = ray[0] / ahead
+    var up = ray[1] / ahead
+    var rises = max(up, -up)
+    var sky = Vec(0.0052, 0.0085, 0.019) + Vec(0.020, 0.022, 0.030) * exp(-rises * 5) + Vec(0.050, 0.026, 0.010) * exp(-rises * 34)
+    var time = number(scene, TIME)
+    if up >= 0:
+        var near = dot(ray, MOON)
+        var c = sky + MOONLIGHT * (0.030 * exp((near - 1) * 90) + 0.055 * exp((near - 1) * 1500))
+        var disc = _smooth(0.999800, 0.999850, near)
+        if disc > 0:
+            var face = 0.88 + 0.12 * _slow(across * 170, up * 150)
+            c += Vec(1.0, 0.95, 0.84) * (disc * face * 0.95)
+        comptime CELL: Float32 = 0.022
+        var x = Int(floor(across / CELL))
+        var y = Int(floor(up / CELL))
+        var there = _chance(x, y + 101)
+        if there > 0.72 and disc == 0:
+            var dx = across / CELL - Float32(x) - 0.25 - 0.5 * _chance(x, y + 211)
+            var dy = up / CELL - Float32(y) - 0.25 - 0.5 * _chance(x, y + 307)
+            var bright = _chance(x, y + 401)
+            c += Vec(0.75, 0.85, 1.0) * (
+                _smooth(0.085, 0.03, sqrt(dx * dx + dy * dy)) * bright * bright * bright * 0.5 * _smooth(0.01, 0.12, up)
+            )
+        return c + shore(across, up)
+    # The sea mirrors the sky in waves the smaller the farther: the moon a broken road on it, the lamps streaks.
+    var down = -up
+    var far = 0.05 / (down + 0.004)
+    var wave = _slow(across * far * 46 + time * 0.23, far * 21 - time * 0.55)
+    var fine = _slow(across * far * 170 - time * 0.4, far * 63 - time * 1.1)
+    var moon_x = MOON[0] / -MOON[2]
+    var road = (across - moon_x) / (0.030 + down * 0.42)
+    var glints = _smooth(0.10, 0.75, wave * 0.55 + fine * 0.62)
+    var c = sky * 0.42 + MOONLIGHT * (exp(-road * road) * (0.018 + 0.40 * glints * exp(-down * 3.2)))
+    var streak = shore(across + wave * 0.0022, 0.003 + down * 0.10)
+    return c + streak * (exp(-down * 15) * (0.35 + 0.3 * fine))
+
+
+def around(scene: ReadWords, pixels: ReadWords, eye: Vec, ray: Vec) -> Vec:
+    """What a ray meets that meets no window and no floor: the walls, lit by the windows, the ceiling, the night."""
+    if number(scene, DEPTH) < 0.01:
+        return ROOM
+    var sides = number(scene, SIDES)
+    var roof = number(scene, ROOF)
+    var ground = number(scene, FLOOR)
+    var tall = roof - ground
+    var by_x = ((sides if ray[0] > 0 else -sides) - eye[0]) / ray[0] if abs(ray[0]) > 1e-4 else NOWHERE
+    var by_z = ((number(scene, FRONT) if ray[2] < 0 else number(scene, REAR)) - eye[2]) / ray[2] if abs(ray[2]) > 1e-4 else NOWHERE
+    var by_y = (roof - eye[1]) / ray[1] if ray[1] > 1e-4 else NOWHERE
+    var far = max(min(by_x, min(by_y, by_z)), Float32(1))
     var at = eye + ray * far
-    var focus = number(scene, FOCUS)
+    var foot = max(far / number(scene, FOCAL), Float32(1)) * 1.6
+    var normal: Vec
+    var u: Float32
+    var v: Float32
+    var washed: Float32 = 0
+    var slab = tall * 0.5
+    if far == by_y:
+        normal = vec(0, -1, 0)
+        u = at[0]
+        v = at[2]
+        slab = tall * 0.72
+    elif far == by_x:
+        normal = vec(Float32(-1) if ray[0] > 0 else Float32(1), 0, 0)
+        u = at[2]
+        v = at[1] - ground
+        # A line of light let into the ceiling along the wall.
+        var from_line = (roof - at[1]) / tall
+        washed = 0.095 / (1 + from_line * from_line * 22) + 0.8 * _smooth(0.012, 0.004, from_line)
+    else:
+        normal = vec(0, 0, Float32(1) if ray[2] < 0 else Float32(-1))
+        u = at[0]
+        v = at[1] - ground
+        if ray[2] < 0:
+            # The far wall is glass from the floor nearly to the ceiling, between posts.
+            var frame = min(sides * 0.86 - abs(at[0]), min(roof - tall * 0.09 - at[1], v - tall * 0.012))
+            var pane = sides * 0.43
+            var post = (0.5 - abs(at[0] / pane - floor(at[0] / pane) - 0.5)) * pane
+            var glass = _smooth(-foot, foot, min(frame, post - tall * 0.007))
+            if glass > 0.99:
+                # The glass itself mirrors the room a little: its walls' line, and the light in the air.
+                return night(scene, ray) + Vec(0.0012, 0.0011, 0.0009)
+            var steel = Vec(0.010, 0.010, 0.011) if frame > 0 else Vec(0.05, 0.05, 0.052)
+            var lit = light(scene, pixels, -1, at, normal)
+            return night(scene, ray) * glass + steel * (lit * 0.5 + vec(0.1, 0.1, 0.1)) * (1 - glass)
+        var from_line = (roof - at[1]) / tall
+        washed = 0.080 / (1 + from_line * from_line * 22)
+    # Cast concrete: slabs with a joint, each its own tone, clouds in it, and four holes where it was held.
+    var su = u / slab
+    var sv = v / slab
+    var iu = Int(floor(su))
+    var iv = Int(floor(sv))
+    var in_u = min(su - Float32(iu), Float32(iu) + 1 - su) * slab
+    var in_v = min(sv - Float32(iv), Float32(iv) + 1 - sv) * slab
+    var joint = _smooth(1.0 + foot, 0.4, min(in_u, in_v))
+    var hole_u = in_u - slab * 0.2
+    var hole_v = in_v - slab * 0.2
+    var hole = _smooth(slab * 0.016 + foot, slab * 0.012 - foot * 0.5, sqrt(hole_u * hole_u + hole_v * hole_v))
+    var cloud = _slow(u / slab * 1.9, v / slab * 2.3) * 0.5 + _slow(u / slab * 7.1 + 3, v / slab * 5.3) * 0.3
+    var tone = (0.88 + 0.24 * _chance(iu, iv + 17)) * (1 + 0.14 * cloud) * (1 - 0.62 * joint) * (1 - 0.7 * hole)
+    var c = light(scene, pixels, -1, at, normal) * Vec(1.9, 1.85, 1.78)
+    c += ACCENT * washed + MOONLIGHT * 0.0035 + ROOM * 0.4
+    return c * tone
+
+
+@always_inline
+def ground(scene: ReadWords, pixels: ReadWords, eye: Vec, ray: Vec, far: Float32) -> Vec:
+    """The floor met FAR along the ray: dark oak, oiled, the windows' light on it and the room in it."""
+    var at = eye + ray * far
     var foot = far / number(scene, FOCAL)
-    comptime CELL: Float32 = 240
     var long_foot = foot / max(-ray[1], Float32(0.02))
-    var gx = abs(at[0] / CELL - floor(at[0] / CELL + 0.5)) * CELL
-    var gz = abs(at[2] / CELL - floor(at[2] / CELL + 0.5)) * CELL
-    var lines = max(_smooth(1.2 + foot, 0.2, gx), _smooth(1.2 + long_foot, 0.2, gz) * min(3 / long_foot, Float32(1)))
-    var fade = exp(-far / (focus * 2.2))
-    var c = Vec(0.008, 0.008, 0.009) + Vec(0.022, 0.020, 0.015) * (lines * fade)
-    c += light(scene, pixels, -1, at, vec(0, 1, 0)) * 0.42
+    var tall = number(scene, ROOF) - number(scene, FLOOR)
+    var board = tall * 0.075
+    var row = floor(at[0] / board)
+    var in_x = (at[0] / board - row) * board
+    var side = min(in_x, board - in_x)
+    var length_ = board * 11
+    var shift = at[2] + _chance(Int(row), 23) * length_
+    var piece = floor(shift / length_)
+    var in_z = (shift / length_ - piece) * length_
+    var end = min(in_z, length_ - in_z)
+    var own = _chance(Int(row), Int(piece) + 31)
+    var gap = max(_smooth(1.3 + foot, 0.3, side) * min(2.6 / foot, Float32(1)), _smooth(1.3 + long_foot, 0.3, end) * min(3 / long_foot, Float32(1)))
+    # The grain runs along the board; far off it is too fine to be seen.
+    var fine = _smooth(9, 2, foot * 3)
+    var grain = _slow(in_x / board * 9 + own * 40 + 0.8 * _slow(at[2] / board * 0.23, own * 9), at[2] / board * 0.35 + own * 17)
+    var wood = Vec(0.150, 0.098, 0.056) * ((0.62 + 0.62 * own) * (1 + 0.28 * grain * fine))
+    var c = light(scene, pixels, -1, at, vec(0, 1, 0)) * wood * 4.2 + wood * 0.040 + wood * MOONLIGHT * 0.05
     # What stands on the floor as a thing keeps the light from it there.
     for i in range(whole(scene, COUNT)):
         var sheet = HEAD + i * SHEET
@@ -516,23 +669,14 @@ def ground(scene: ReadWords, pixels: ReadWords, eye: Vec, ray: Vec, far: Float32
             var over = max((-from_foot[1] - number(scene, sheet + HALF_H)) / wide, Float32(0))
             var near = (from_foot[0] * from_foot[0] + from_foot[2] * from_foot[2]) / (wide * wide * (1 + over))
             c = c * (1 - 0.75 * exp(-near * 1.6) / (1 + 3 * over) * number(scene, sheet + SEEN))
-    var down = vec(ray[0], -ray[1], ray[2])
-    # Wet in patches: the mirror a little rougher here than there.
-    var wave = 0.5 + 0.5 * _smooth(-0.6, 0.6, _slow(at[0] * 0.0021, at[2] * 0.0017))
-    var seen = windows(scene, pixels, vec(at[0], at[1] + 0.5, at[2]), down, NOWHERE, 0.07 * wave + 0.02, foot, False)
+    # Each board lies a little differently, so what is mirrored breaks from one to the next.
+    var tipped = (own - 0.5) * 0.012 + (in_x / board - 0.5) * 0.006
+    var down = unit(vec(ray[0] + tipped, -ray[1], ray[2]))
+    var seen = windows(scene, pixels, vec(at[0], at[1] + 0.5, at[2]), down, NOWHERE, 0.045 + 0.02 * own + 0.012 * grain * fine, foot, False)
     var aslant = 1 + ray[1]
-    var mirror = 0.30 + 0.65 * aslant * aslant * aslant * aslant
-    var above = seen.colour + air(scene, down) * (1 - seen.over)
-    c += above * mirror
-    var fog = 1 - exp(-far / (focus * 5))
-    return c * (1 - fog) + air(scene, vec(ray[0], 0, ray[2])) * fog
-
-
-@always_inline
-def _slow(x: Float32, y: Float32) -> Float32:
-    """A slow uneven swell, -1 to 1, without a table."""
-    from std.math import sin
-    return 0.5 * sin(x * 2.1 + 1.7 * sin(y * 1.3)) + 0.5 * sin(y * 2.7 + 1.9 * sin(x * 0.9 + 1))
+    var mirror = 0.16 + 0.70 * aslant * aslant * aslant * aslant
+    var above = seen.colour + around(scene, pixels, at, down) * (1 - seen.over)
+    return (c + above * mirror) * (1 - 0.80 * gap)
 
 
 @always_inline
@@ -569,14 +713,21 @@ def _ray(scene: ReadWords, x: Float32, y: Float32) -> Vec:
 
 @always_inline
 def _bottom(scene: ReadWords, eye: Vec, ray: Vec) -> Float32:
-    return (number(scene, FLOOR) - eye[1]) / ray[1] if ray[1] < -1e-4 else NOWHERE
+    if ray[1] > -1e-4:
+        return NOWHERE
+    var far = (number(scene, FLOOR) - eye[1]) / ray[1]
+    var z = eye[2] + ray[2] * far
+    # It ends at the walls; past the glass there is the sea.
+    if number(scene, DEPTH) > 0.01 and (abs(eye[0] + ray[0] * far) > number(scene, SIDES) or z < number(scene, FRONT) or z > number(scene, REAR)):
+        return NOWHERE
+    return far
 
 
 @always_inline
 def _beyond(scene: ReadWords, pixels: ReadWords, eye: Vec, ray: Vec, bottom: Float32) -> Vec:
     """What is behind all the windows: the floor or the air, a flat desktop's ground where there is no depth."""
     var depth = number(scene, DEPTH)
-    var c = ground(scene, pixels, eye, ray, bottom) if bottom < NOWHERE else air(scene, ray)
+    var c = ground(scene, pixels, eye, ray, bottom) if bottom < NOWHERE else around(scene, pixels, eye, ray)
     return c * depth + DESK * (1 - depth)
 
 

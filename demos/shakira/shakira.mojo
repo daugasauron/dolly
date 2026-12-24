@@ -182,6 +182,10 @@ struct Leader(Movable):
             hall.put_behind(hall.focused())
         elif key == "d":
             hall.shelve(hall.focused())
+        elif key == "w":
+            hall.onto_wall()
+        elif key == "l":
+            hall.onto_pile()
         elif key == "Tab" or key == "n":
             hall.next()
         elif key == "q" and hall.focused() != 0:
@@ -213,7 +217,7 @@ def note(mut stage: Stage, hall: Hall, asked: Bool) raises:
     elif asked:
         lines = [
             "Space  into the room, or flat      h  straight before you      1 to 9  that window      Tab  the next      arrows  turn, nearer, farther",
-            "d  to the shelf      B  behind you      b  turn round      g  glass      s  cards      a  about you      t  a terminal      q  close",
+            "w  onto a wall      l  onto the floor      d  to the shelf      B  behind you      b  turn round      g  glass      s  cards      a  about you      t  a terminal      q  close",
         ]
     elif len(hall.windows) == 0:
         lines = ["The programs start: a shell, a block world, a page in a browser"]

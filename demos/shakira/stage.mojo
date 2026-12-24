@@ -8,13 +8,12 @@ from room import behind, draw, halve, noted
 from sheet import (
     APERTURE, CENTRE, BEYOND, COUNT, DEPTH, DOOR, FARS, INSIDE, METRE, COARSE, EYE, FLOOR, FOCAL, FOCUS, GLOW, REACH, ACROSS, RISE, SHARDED, GRID_X, GRID_Y, HALF_H, HALF_W, HEAD, HEIGHT, HEIGHTS, HIGH,
     HIGHEST, Hit, LABEL, LABEL_H, LABEL_W, LAMP, LEVELS, LIT, LOWEST, MATERIAL, NOWHERE, PAPER, PIXELS, SCALE, SEEN, SHEET, SHEETS, STRIP, TIME,
-    WIDE, WIDTH, hit,
+    WIDE, WIDTH, LENS, SIDES, FRONT, REAR, ROOF, hit, walls_of,
 )
 from space import Turn, Vec, unit, vec
 from tina.device import Buffer, Device, ReadWords, read_words, words
 
 comptime SLACK = 1 << 20  # Words of pixels to begin with.
-comptime LENS: Float32 = 0.72  # The view's height as an angle.
 
 
 struct Sheet(Copyable, Movable):
@@ -227,6 +226,11 @@ struct Stage(Movable):
         self.written[INSIDE] = UInt32(HEAD + self.inside * SHEET) if self.inside >= 0 else 0
         self._put(TIME, time)
         self._put(LAMP, lamp)
+        var walls = walls_of(self.width, self.height)
+        self._put(SIDES, walls.sides)
+        self._put(FRONT, walls.front)
+        self._put(REAR, walls.rear)
+        self._put(ROOF, walls.roof)
         for i in range(count):
             ref s = sheets[i]
             var at = HEAD + i * SHEET

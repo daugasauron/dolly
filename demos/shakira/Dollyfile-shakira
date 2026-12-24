@@ -46,7 +46,8 @@ FILE /usr/share/shakira/page.html
     own files as a city, where ten agents worked for two hours: each column of light is one of them at a file. They run in one tab: a small
     kernel in WebAssembly holds their files, their processes and their windows.</p>
     <p>The room is a program as well, shakira, in Mojo. For each pixel it asks the graphics card what a ray from your eye
-    meets: a window, a window in the floor, or the dark. The light on the floor is the windows' own.</p>
+    meets: a window, a window in the floor, a wall or the night. The light on
+    the walls is the windows' own.</p>
     <h2>What to do</h2>
     <p>Drag beside a window to look around. Take one by its title and throw it. Press <b>`</b>: the keys are
     shown at the lower edge. <b>Space</b> for a flat desktop, <b>h</b> to have the front one straight before you.</p>
@@ -65,6 +66,18 @@ FILE /usr/share/shakira/page.html
       });
       addEventListener("mouseup", () => { from = null; });
     </script>
+FILE /etc/dolly/shell
+    #!/bin/slop
+    # What the shell in the room shows first: where one is, and what can be done there.
+    cd /usr/src/dolly
+    ls
+    printf '\n\033[33mThis is a shell.\033[0m Those files are the city: each house is one, each column of light an agent at work on it.\n\n'
+    printf '  \033[33m`\033[0m is the leader key (under Esc). After it:\n'
+    printf '  \033[33mSpace\033[0m  into the room and back    \033[33mh\033[0m  this straight before you\n'
+    printf '  \033[33mw\033[0m      onto a wall              \033[33ml\033[0m  onto the floor\n'
+    printf '  \033[33mg\033[0m      all of it glass          \033[33mb\033[0m  turn round\n\n'
+    printf 'A title taken by the mouse can be thrown: to a side, up or down. Alt and a drag turn a window.\n\n'
+    exec /bin/slop
 FILE /usr/share/classicube/options.txt
     window-width=960
     window-height=600
@@ -88,7 +101,7 @@ FILE /etc/dolly/init.slop
     # The shell comes last, so that it has the keys.
     tries=0
     until test $(cat /tmp/shakira/windows 2>/dev/null | wc -l) -ge 3 || test $tries -ge 100; do sleep 0.2; tries=$((tries + 1)); done
-    terminal &
+    SHELL=/etc/dolly/shell terminal &
     wait $manager
     printf '\nDolly: shakira has ended.\n'
     /bin/foreground -i /bin/slop

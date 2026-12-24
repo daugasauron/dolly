@@ -262,6 +262,12 @@ def command(mut hall: Hall, line: String) raises:
             raise Error("no such window")
         if word == "front":
             hall.focus(hall.windows[i].id)
+        elif word == "wall" or word == "pile":
+            hall.focus(hall.windows[i].id)
+            if word == "wall":
+                hall.onto_wall()
+            else:
+                hall.onto_pile()
         elif word == "shelf":
             hall.shelve(hall.windows[i].id)
         elif word == "behind":

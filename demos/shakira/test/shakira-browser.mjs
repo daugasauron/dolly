@@ -129,11 +129,20 @@ for (const browser of browsers) await demoTest(`shakira${phone ? " on a phone's 
     await leader("b"); await delay(2500);
     await leader("q");
     for (const [n, after] of [350, 700, 1500].entries()) { await delay(n ? after - [350, 700][n - 1] : after); await shot(`13-broken-${n + 1}`); }
-    await leader("4"); await leader("h");
-    await delay(5000);
+    // One onto a wall and one onto the floor by their keys; one more thrown to the right by its title.
+    await leader("a"); await delay(1500);
+    await leader("w"); await delay(2500);
+    await shot("14-on-a-wall");
+    await leader("l"); await delay(2500);
+    await shot("15-on-the-floor");
+    await page.mouse.move(size.width / 2, size.height * 0.31, { steps: 4 });
+    await shot("16-left");
+    await leader("t"); await delay(6000);
+    await leader("h"); await delay(2500);
+    await shot("17-the-room");
     await type("clear; cat /tmp/shakira.log");
     await delay(2500);
-    await shot("14-times");
+    await shot("18-times");
     console.log("gpu", JSON.stringify(await page.evaluate(() => ({ width: __dolly.gpu.width, height: __dolly.gpu.height, ...__dolly.gpu.stats }))));
   } catch (error) { await shot("failed"); throw error; }
   assert.ok(await page.evaluate(() => __dolly.gpu.stats.presents > 100), "the room is drawn as it moves");

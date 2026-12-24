@@ -6,12 +6,13 @@ on the sheet with `hit`, so what is under the finger is what answers it, through
 The scene's words, floats but where said: HEAD for the eye and the room, then SHEET a window, then
 the heights of the bent ones."""
 
-from std.math import floor
+from std.math import floor, tan
 from std.memory import bitcast
 
 from space import Vec, cross, dot, length, vec
 from tina.device import ReadWords
 
+comptime LENS: Float32 = 0.72  # The view's height as an angle.
 comptime HEAD = 32
 comptime SHEET = 40
 comptime GRID_X = 25
@@ -35,6 +36,11 @@ comptime LAMP = 24  # The lamp's place across.
 comptime INSIDE = 27  # A door's sheet's place in the scene, where the eye has gone through it; 0 none.
 comptime DEPTH = 26  # 0 a flat desktop, 1 the room.
 comptime COARSE = 25  # Pixels a side of the screen for one of what is behind the windows; 1: they are seen in each other too.
+
+comptime SIDES = 28  # The room's walls, from its middle: how far to the left and right,
+comptime FRONT = 29  # its far wall's z, open to the night,
+comptime REAR = 30  # the z of the one behind the seat,
+comptime ROOF = 31  # and the ceiling's height.
 
 # A sheet's words.
 comptime CENTRE = 0  # Of its pixels, the title's strip left out; then its x (right), y (up) and normal.
@@ -69,6 +75,21 @@ comptime SHARDS = 24
 comptime SHARD = 12
 comptime REACH = 39  # A broken one's: how far its pieces are from CENTRE.
 comptime DOOR = 3  # Its picture is the whole screen's, seen from the room's eye, and has depth.
+
+
+@fieldwise_init
+struct Walls(Copyable, Movable):
+    var sides: Float32
+    var front: Float32
+    var rear: Float32
+    var roof: Float32
+
+
+def walls_of(width: Int, height: Int) -> Walls:
+    """The room about a screen's windows, in the screen's pixels: the front one hangs at 0, 0, 0."""
+    var h = Float32(height)
+    var seat = h / 2 / tan(LENS / 2)
+    return Walls(max(h * 0.95, Float32(width) * 1.02), -h * 2.4, seat * 2 + h * 2.4, h * 1.32)
 
 
 @always_inline

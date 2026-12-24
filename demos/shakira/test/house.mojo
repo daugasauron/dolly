@@ -1,0 +1,106 @@
+"""The room's walls and its floor, natively: windows hung on both walls and one thrown down, seen from three sides. Checks where the eye and the windows come to rest and writes a frame of each,
+RGBA, to the file named.  Usage: house WIDTH HEIGHT FILE"""
+
+from std.ffi import external_call
+from std.sys import argv
+
+from hall import ARC, CARRY, Hall, Hand
+from look import add
+from shakira import note
+from space import dot, length, vec
+from stage import Sheet, Stage
+from tina import NEW, SCROLL, Change, Record
+
+
+def expect(met: Bool, what: String) raises:
+    if not met:
+        raise Error(what)
+
+
+def still(mut hall: Hall, mut stage: Stage, mut out: FileHandle) raises:
+    """The room come to rest, and its picture."""
+    for _ in range(400):
+        _ = hall.step(1.0 / 60)
+    stage.floor = hall.floor()
+    stage.metre = hall.metre()
+    stage.set(hall.shown(), hall.eye, 0, 0.1)
+    stage.draw()
+    var row = List[UInt32](length=hall.width * hall.height, fill=0)
+    stage.device.read(stage.screen, 0, row.unsafe_ptr(), len(row))
+    out.write_bytes(Span(unsafe_ptr=row.unsafe_ptr().unsafe_bitcast[UInt8](), length=len(row) * 4))
+
+
+def ahead(hall: Hall, i: Int) -> Float32:
+    """How far before the eye the window hangs, below 0 behind it."""
+    return dot(hall.sheets[i].at - hall.eye.at, hall.eye.turn.of_vec(vec(0, 0, -1)))
+
+
+def main() raises:
+    var width = Int(argv()[1])
+    var height = Int(argv()[2])
+    _ = external_call["text_open", Int32]()
+    var hall = Hall(width, height)
+    var stage = Stage(width, height)
+    var sheets = List[Sheet]()
+    add(stage, sheets, "ocean", 960, 540, "sailing.mp4")
+    add(stage, sheets, "web", 640, 720, "Ladybird")
+    add(stage, sheets, "blocks", 900, 660, "ClassiCube")
+    add(stage, sheets, "term", 960, 600, "terminal")
+    for i in range(4):
+        hall.open(Change(NEW, UInt64(i + 1), sheets[i].width, sheets[i].height, 0, 0, False, "default", 0, "window"))
+        var kept = hall.sheets[i].copy()
+        hall.sheets[i] = sheets[i].copy()
+        hall.sheets[i].at = kept.at
+        hall.sheets[i].lit = kept.lit
+        hall.fit(i)
+        hall.windows[i].opened = True
+    hall.focus(4)
+    var out = open(String(argv()[3]), "w")
+    note(stage, hall, False)
+    still(hall, stage, out)
+    hall.tip()
+    note(stage, hall, False)
+    still(hall, stage, out)
+    hall.to_yaw = 0.35
+    still(hall, stage, out)
+    hall.home()
+    hall.to_near = 1.2
+    hall.focus(1)
+    hall.onto_wall()
+    hall.focus(2)
+    hall.onto_wall()
+    hall.focus(3)
+    hall.onto_pile()
+    hall.focus(4)
+    still(hall, stage, out)
+    expect(hall.windows[0].walled and hall.windows[1].walled and hall.windows[2].piled and hall.focused() == 4, "two hang on walls, one lies")
+    expect(hall.sheets[0].at[0] * hall.sheets[1].at[0] < 0, "on different walls")
+    hall.to_yaw = -0.75
+    hall.to_near = 1.6
+    hall.to_pitch = -0.12
+    still(hall, stage, out)
+    hall.turn_round()
+    still(hall, stage, out)
+    hall.turn_round()
+    # Thrown by the hand: to the right onto that wall, down onto the pile.
+    hall.focus(2)
+    still(hall, stage, out)
+    hall.hands.append(Hand(0, CARRY, 2, 0, 0, 0, 0, 0, 0, 0, 0))
+    hall.hung[1].held = True
+    hall.hung[1].speed = vec(Float32(height) * 4, 0, 0)
+    hall.let_go(0)
+    expect(hall.windows[1].walled and hall.hung[1].home[0] > 0, "thrown to the right it hangs on the right wall")
+    expect(hall.hung[1].home[2] > hall.hung[0].home[2], "beside the one there")
+    hall.focus(2)
+    hall.hung[1].held = True
+    hall.hung[1].speed = vec(0, -Float32(height) * 4, 0)
+    hall.let_go(0)
+    expect(hall.windows[1].piled and hall.hung[1].home[1] > hall.hung[2].home[1], "thrown down it lies on the one there")
+    _ = hall.hands.pop(0)
+    # The front one closed: the next one there comes to the front.
+    hall.focus(1)
+    hall.focus(4)
+    hall.gone(4, stage)
+    expect(hall.focused() == 1 and hall.sheets[0].lit, "the next one has the keys")
+    out.close()
+    print("house passed")
