@@ -11,12 +11,13 @@
 // guest names (packages@0's, read with the fetch its Worker gives images.mjs)
 // is not kept.
 import { DOLLY_IMAGE_BUILD_ID } from "./generated.mjs";
-import { directoryFetch, imageBase } from "./images.mjs";
+import { directoryFetch, packBase } from "./images.mjs";
 import { sha256 } from "./static-asset.mjs";
 
 const STORE = "dolly-packs", LOCK = "dolly-packs";
 const encoder = new TextEncoder();
-const recordName = image => sha256(encoder.encode(`${imageBase.href}\0${image}`));
+// A site built again keeps its packs' address, and so has one record for an image.
+const recordName = image => sha256(encoder.encode(`${packBase.href}\0${image}`));
 
 async function storeDirectories() {
   const root = await (await navigator.storage.getDirectory()).getDirectoryHandle(STORE, { create: true });

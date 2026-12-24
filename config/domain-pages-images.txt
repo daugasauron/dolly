@@ -120,6 +120,7 @@ zig-llvm
 go-tools
 rclone
 vendor-crates
+npm
 ocaml
 lean-std
 lean-meta

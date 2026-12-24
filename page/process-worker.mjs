@@ -20,8 +20,8 @@ const UNSTARTED = Symbol("Dolly thread ended before it started");
 // traps (abi/dolly-process-gate-0.wat).
 const deferredResult = -(1n << 63n);
 // Chromium releases the address space of a terminated Worker's memory some
-// time after terminate(): a memory it cannot reserve is asked for again for
-// a while before the process is refused.
+// time after terminate(): a memory it cannot reserve, shared or not, is asked
+// for again for a while before the process is refused.
 const reservationRetryMilliseconds = 50;
 const reservationPatienceMilliseconds = 5000;
 
@@ -134,7 +134,7 @@ async function processMemory() {
   // used, which WebKit does by copying it (libc's sbrk grows ahead to keep that rare). The
   // supervisor gave its module that import (unshareMemoryImport).
   if (!configuration.threaded) {
-    return new WebAssembly.Memory({ initial, maximum: configuration.memory.maximum, address: "i64" });
+    return reservedMemory(initial, configuration.memory.maximum, false);
   }
   // A threaded program's memory takes its maximum here and never grows: Chrome
   // checks a copy, fill or atomic access of a shared memory against each
@@ -145,8 +145,7 @@ async function processMemory() {
   // down to the initial size, and the program's malloc meets ENOMEM at what
   // was given.
   for (let maximum = configuration.memory.maximum; ; maximum = maximum / 2n > initial ? maximum / 2n : initial) {
-    const memory = await reservedMemory(initial, maximum);
-    if (!configuration.threaded) return memory;
+    const memory = await reservedMemory(initial, maximum, true);
     try {
       memory.grow(maximum - initial);
     } catch (error) {
@@ -205,10 +204,10 @@ async function adoptThread() {
   await threadMemory(next.port);
   if (Atomics.compareExchange(control, controlWord.start, 0, 1) !== 0) throw UNSTARTED;
 }
-async function reservedMemory(initial, maximum) {
+async function reservedMemory(initial, maximum, shared) {
   for (let waited = 0; ; waited += reservationRetryMilliseconds) {
     try {
-      return new WebAssembly.Memory({ initial, maximum, shared: true, address: "i64" });
+      return new WebAssembly.Memory({ initial, maximum, shared, address: "i64" });
     } catch (error) {
       if (!(error instanceof RangeError) || waited >= reservationPatienceMilliseconds) throw error;
     }

@@ -95,13 +95,26 @@ const windowLine = line => {
 };
 const windows = async signal => (await checked("cherctl", ["list"], { signal })).split("\n").filter(Boolean).map(windowLine);
 
+export function oneColour(frame) {
+  for (let at = 4; at < frame.length; at++) if (frame[at] !== frame[at - 4]) return false;
+  return true;
+}
+
 async function picture(id, signal) {
+  // A window is there before its program has drawn in it.
+  let empty = true;
+  for (let tries = 0; empty && tries < 50; tries++) {
+    if (tries) await pause(200);
+    signal?.throwIfAborted();
+    // A window that is gone, or whose pixels are on the GPU: cherctl says so.
+    empty = await readFile(`/dev/win/${id}/frame`).then(oneColour, () => false);
+  }
   const file = `/tmp/look-${process.pid}-${id}.png`;
   const [width, height] = (await checked("cherctl", ["look", id, file], { signal })).trim().split(" ");
   const data = (await readFile(file)).toString("base64");
   await rm(file, { force: true });
-  return { content: [{ type: "text", text: `Window ${id} now, ${width}x${height}.` }, { type: "image", mimeType: "image/png", data }],
-    details: { id } };
+  const text = `Window ${id} now, ${width}x${height}.${empty ? " It is one colour all over: its program has drawn nothing yet." : ""}`;
+  return { content: [{ type: "text", text }, { type: "image", mimeType: "image/png", data }], details: { id } };
 }
 
 const object = (properties, required) => ({ type: "object", properties, required, additionalProperties: false });

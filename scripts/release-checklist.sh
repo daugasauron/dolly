@@ -49,7 +49,7 @@ else
   source config/source-pins.sh && source demos/rust/source-pins.sh && source demos/go/source-pins.sh
   # The seeds this release was built with, which its GitHub release carries (docs/sources.md):
   # each pinned to this release's asset, its pinned bytes in .cache.
-  seeds=() seed_checks=""
+  seeds=() digests=""
   for seed in DOLLY_SEED_COMPILER DOLLY_SEED_KERNEL DOLLY_RUST_SEED DOLLY_GO_SEED; do
     url="${seed}_URL" sha256="${seed}_SHA256"
     asset=".cache/${!url##*/}"
@@ -57,7 +57,7 @@ else
        "$(sha256sum 2> /dev/null < "${asset}")" == "${!sha256}  -" ]] ||
       stop "${seed} is not pinned to this release's asset, or .cache lacks its bytes (docs/sources.md)"
     seeds+=("${asset}")
-    seed_checks+="   bash scripts/fetch-verified-file.sh ${!url} ${!sha256} build/release-seeds/${asset#.cache/}"$'\n'
+    digests+="   sha256:${!sha256} ${asset#.cache/}"$'\n'
   done
   # A deployment assembled without a version removes it: each the site serves is in the archive,
   # or retired beside it.
@@ -149,9 +149,10 @@ cat <<COMMANDS
 6  with CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN set, where nothing interrupts it (an
    interrupted upload keeps nothing: never restart it):
    npx wrangler@4.129.1 pages deploy ${deployment} --project-name dolly --branch main > build/deploy-${version}-showcase.log 2>&1
-7  node scripts/published-version.mjs boot ${site} ${versions}
-   node scripts/published-version.mjs boot https://daugasauron.com ${versions}
-   node scripts/published-version.mjs verify ${site} ${deployment} ${version} ${archive}
+7  a few megabytes each, never the whole site:
+   node scripts/published-version.mjs check ${site} ${deployment} ${version}
+   node scripts/published-version.mjs check https://daugasauron.com ${deployment} ${version}
+   node scripts/published-version.mjs boot ${site} ${version} chromium
 8  mv ${archive}/${version} build/pages-${version}-core && mv ${deployment}/${version} ${archive}/ && rm -rf ${deployment} build/pages-${version}-core
    git push origin main
    gh release edit ${version} --notes-file NOTES.md, the release's notes naming ${version}'s list as
@@ -171,14 +172,16 @@ cat <<COMMANDS
 5  gh release create ${version} ${seeds[*]} --verify-tag --title "Dolly ${version}" --notes-file NOTES.md
    NOTES.md: the release's notes, written for it, naming ${version}'s list as deployed:
    $(sha256sum "${deployment}/${version}/deployment.sha256" | cut -d' ' -f1)
-   the release holds each seed's pinned bytes:
-${seed_checks}   bash scripts/publish-npm.sh ${npm_dir}    (in a terminal: npm signs in and approves in a browser)
+   GitHub's own digests of the seeds, asked without fetching them, are the pins:
+   gh release view ${version} --json assets --jq '.assets[] | .digest + " " + .name' | sort
+${digests}   bash scripts/publish-npm.sh ${npm_dir}    (in a terminal: npm signs in and approves in a browser)
 6  with CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN set, where nothing interrupts it (an
    interrupted upload keeps nothing: never restart it):
    npx wrangler@4.129.1 pages deploy ${deployment} --project-name dolly --branch main > build/deploy-${version}.log 2>&1
-7  node scripts/published-version.mjs boot ${site} ${versions}
-   node scripts/published-version.mjs boot https://daugasauron.com ${versions}
-   node scripts/published-version.mjs verify ${site} ${deployment} ${version}
+7  a few megabytes each, never the whole site:
+   node scripts/published-version.mjs check ${site} ${deployment} ${version}
+   node scripts/published-version.mjs check https://daugasauron.com ${deployment} ${version}
+   node scripts/published-version.mjs boot ${site} ${version} chromium
 8  mv ${deployment}/${version} ${archive}/ && rm -rf ${deployment}
    Videos recorded on ${site}/${version}/ may be added later: the page, posters and videos.sha256 committed to
    sites/slopshare.dev/agents/, the videos uploaded (scripts/fetch-showcase-videos.sh):

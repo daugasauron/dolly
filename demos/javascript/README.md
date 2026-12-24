@@ -15,6 +15,7 @@ cancellation tests.
 - `janis`: `janis`, QuickJS with a Node-compatible surface: `janis FILE.js`.
 - `typescript`: TypeScript's `tsc`, run by Janis.
 - `janis-install`: installs npm packages and a command for each program, run by Janis.
+- `npm`: `node`, `npm` and `npx` over Janis: `npm install` and `npm test`.
 
 Each package holds its own build on `system-tools`, and each is built on the
 one before: `quickjs` compiles upstream's engine and `qjs` from the pinned
@@ -26,7 +27,7 @@ ones below it.
 A C program that is one script links the runner, `-ldolly-js -lquickjs` with
 [`quickjs-runner.h`](quickjs-runner.h): `tsc`, `janis-install`, `pi` and the
 games' agents are such programs. The archive is in `janis` because every
-program linked with it reads Janis's two scripts when it starts.
+program linked with it reads Janis's scripts when it starts.
 
 ## Supported
 
@@ -34,7 +35,13 @@ program linked with it reads Janis's two scripts when it starts.
   `import.meta.resolve`, resolved only inside WasmFS; missing modules fail.
   As in Node, a file, `-e` or stdin runs as CommonJS unless `.mjs`, package
   `type` or import syntax makes it ESM. Built-in modules and ESM views of
-  CommonJS are generated in memory.
+  CommonJS are generated in memory. `require()` finds a package by its `main`
+  and gives an ES module's namespace, as Node 22's; `Module._extensions`,
+  `_load` and `_resolveFilename` may be wrapped, as ts-node and test runners do.
+  An import that names something Node's module has and Janis's lacks links, and is `undefined`.
+- `console` and `util.inspect` show values as Node does, in colour on a
+  terminal. `node:vm` contexts are realms of their own: a script's globals and
+  its object's properties are brought together before and after it runs.
 - `Intl`: CLDR en-US date, number (standard, compact, percent) and relative
   time formatting in the clock's zone, plus `Segmenter` and `Locale`;
   QuickJS has no ICU, so other locales resolve to en-US and unsupported
@@ -84,11 +91,41 @@ the npm registry what `npm install --global --ignore-scripts` does
 - An optional package for another `os` or `cpu` (Janis's are `wasm` and
   `wasm64`) is skipped and a required one refused. Lifecycle scripts are
   named and not run. A package with `binding.gyp`, a native addon to compile,
-  is refused, or skipped when optional. Git, file, URL, alias and workspace
-  specs are refused.
-- It requests `https://registry.npmjs.org` without credentials, so private
-  packages and other registries are out of reach; an embedding with an HTTP
-  policy needs a rule for that origin.
+  is refused, or skipped when optional. Git, file, URL and workspace
+  specs are refused, and an alias as a named package.
+- Beside a `package.json` and without a name it installs what the project asks
+  for into `./node_modules`, as `npm ci --ignore-scripts` does from
+  `package-lock.json` when there is one, and writes `node_modules/.bin`:
+  `node_modules/.bin/tsc`. It writes no lock file and links no workspaces.
+- A company's registry is npm's own setting: `registry`, `@SCOPE:registry` and
+  `//HOST/PATH/:_authToken` (or `:_auth`, or `:username` with `:_password`) in
+  `./.npmrc`, `~/.npmrc` or `/etc/npmrc`, `${NAME}` read from the environment;
+  `npm_config_registry` or `--registry URL` for the registry alone. Tarballs the
+  metadata places at `registry.npmjs.org` are read from that registry
+  (`replace-registry-host=always`: all of them). A token goes to no other host
+  or path. An embedding with an HTTP policy needs a row for the registry:
+  `HTTP GET https://npm.example.com/api/npm/all/* authorization`.
+
+## npm
+
+`amy install npm` gives a cloned repository the commands its scripts call.
+[`npm.mjs`](npm.mjs) is Dolly's own, not npm Inc.'s: `npm install`, `ci`, `run`,
+`test`, `start`, `exec`, `ls` and `init`, and `npx`; the rest is refused by name.
+Scripts run in Slop with `node_modules/.bin` on the `PATH`, npm's variables, and
+their `pre` and `post` scripts. `node` is `janis`, whose version says so
+(`v22.19.0-janis`). `package-lock.json` is read and never written.
+
+What runs under it, tried on Janis's own code with the packages of December 2026:
+`node --test`, Mocha 11, Jest 29 with Babel, Jasmine, tape, Sinon, Chai, `nyc`,
+`tsc` 5 and 6, ESLint, Prettier, Rollup as `@rollup/wasm-node`.
+
+What cannot: Jest 30, Vitest, Vite, esbuild, `tsx`, SWC and Rolldown are native
+programs for other systems; AVA needs worker threads; tests that start a server
+and connect to it (supertest, Playwright) need a socket.
+
+`node:test` ([`janis-test.js`](janis-test.js)) has tests, suites, subtests, hooks,
+mocks and mocked timers, one test at a time, with the `spec` report. Without:
+snapshots, coverage, `mock.module`, `run()` and `--watch`.
 
 ## Key files
 
@@ -96,7 +133,7 @@ the npm registry what `npm install --global --ignore-scripts` does
   [`janis.js`](janis.js), [`dolly-node.js`](dolly-node.js): the runtime.
 - [`Dollyfile-quickjs`](Dollyfile-quickjs), [`Dollyfile-janis`](Dollyfile-janis),
   [`Dollyfile-typescript`](Dollyfile-typescript), [`tsc-dolly.mjs`](tsc-dolly.mjs),
-  [`Dollyfile-janis-install`](Dollyfile-janis-install): builds. Upstream's `quickjs-libc.c` (`std`, `os`) is in `qjs` and not in Janis.
+  [`Dollyfile-janis-install`](Dollyfile-janis-install), [`Dollyfile-npm`](Dollyfile-npm): builds. Upstream's `quickjs-libc.c` (`std`, `os`) is in `qjs` and not in Janis.
 - Tests: [`test/`](test/).
 
 ## Limits
@@ -104,9 +141,10 @@ the npm registry what `npm install --global --ignore-scripts` does
 - `qjs` is upstream's command and has none of what follows `janis` here: its
   modules are upstream's `std`, `os` and `bjson` (`--std`), `os.Worker`
   among them, and `os.exec` fails (nothing forks).
-- No npm client (`janis-install` installs from the registry), native addons, worker threads (constructing a `Worker` fails
-  with `ENOSYS`). Requiring an ES module fails with
-  `ERR_REQUIRE_ESM`.
+- No native addons and no worker threads
+  (constructing a `Worker` fails
+  with `ENOSYS`). Requiring an ES module that awaits at its top level fails with
+  `ERR_REQUIRE_ASYNC_MODULE`.
 - WebAssembly is interpreted (Rollup's parser takes four times its time in
   Node), and a module or instance is never freed. `Memory`, `Table` and
   `Global` are those an instance exports: constructing or importing one
@@ -115,7 +153,7 @@ the npm registry what `npm install --global --ignore-scripts` does
   compile. Ctrl-C does not interrupt a loop inside a module.
 - Only three stdio descriptors; IPC fails. A `detached` child outlives Janis;
   any other is killed when Janis has nothing more to do, and not by `process.exit`.
-- `os.cpus`, `os.totalmem`/`freemem` and `process.memoryUsage` fail with
+- `os.cpus()` is empty; `os.totalmem`/`freemem` and `process.memoryUsage` fail with
   `ENOSYS`. `chmod` reaches the kernel, which checks the path and changes nothing.
 - `redirect: "manual"` is rejected; response chunks are buffered eagerly.
 - Readable streams other than stdin are push-only. `fs.rmdir`'s deprecated `recursive`,

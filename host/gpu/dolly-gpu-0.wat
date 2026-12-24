@@ -7,7 +7,7 @@
 
   (global (export "DOLLY_GPU_VERSION") i32 (i32.const 0))
   (global (export "DOLLY_GPU_PROCESS_OP") i32 (i32.const 128))
-  (global (export "DOLLY_GPU_SLOTS") i32 (i32.const 8))
+  (global (export "DOLLY_GPU_SLOTS") i32 (i32.const 56))
   (global (export "DOLLY_GPU_REPLY_BYTES") i32 (i32.const 262144))
   (global (export "DOLLY_GPU_PACKET_BYTES") i32 (i32.const 1048576))
   (global (export "DOLLY_GPU_HEADER_BYTES") i32 (i32.const 32))
@@ -101,7 +101,7 @@
   ;; A device leased per process: each call is a packet, a
   ;; dolly_device_header (runtime.h) and the body below, answered in a
   ;; reply slot of dolly-supervisor-0.wat. Sizes in brackets are of bodies.
-  ;; A lease is in slot (scope-1)%8. All fields are little-endian.
+  ;; A lease is in slot (scope-1)%56. All fields are little-endian.
   ;; OPEN body: u32 width,height,flags,reserved. Flag OPEN_OFFSCREEN, with width and
   ;; height 0: a surface the page never shows, drawn into a texture of its own;
   ;; each SUBMIT that presents keeps its frame, rows of width*4 bytes rounded up

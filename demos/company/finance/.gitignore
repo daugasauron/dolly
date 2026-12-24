@@ -1,0 +1,7 @@
+node_modules/
+/finance/
+keys.env
+gateway.py
+public/*.*
+public/skills/*/
+!public/skills/reconcile/

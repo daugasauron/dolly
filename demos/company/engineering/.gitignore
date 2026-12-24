@@ -1,0 +1,6 @@
+node_modules/
+/engineering/
+keys.env
+gateway.py
+public/*.*
+public/skills/*/

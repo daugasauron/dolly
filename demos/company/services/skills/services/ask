@@ -1,0 +1,61 @@
+#!/bin/sh
+# ask SERVICE [POST] PATH [NAME=TEXT | NAME:=JSON | NAME@=FILE]...
+# One request to a company service. The values go into the query of a GET and into the JSON body of a
+# POST. Prints the answer without terminal control characters, a refusal on standard error. Status 0:
+# the service did it; 9: the workspace may not ask that; 22: the service refused.
+# ~/.config/services/SERVICE is the service's address and, on a second line where no gateway adds it,
+# the header that signs in.
+set -eu
+services=$HOME/.config/services
+if [ $# -lt 2 ]; then sed -n '2,7s/^# //p' "$0" >&2; exit 2; fi
+service=$1
+if [ ! -f "$services/$service" ]; then echo "ask: no service $service; there are:" $(ls "$services") >&2; exit 2; fi
+address=$(sed -n 1p "$services/$service") header=$(sed -n 2p "$services/$service")
+shift
+method=GET
+if [ "$1" = POST ]; then method=POST; shift; fi
+url=$address${1:+/$1}
+shift
+
+query='' body='{}'
+for pair in "$@"; do
+  name=${pair%%=*} text=${pair#*=}
+  case $pair in
+    *=*) ;;
+    *) echo "ask: $pair is not NAME=TEXT, NAME:=JSON or NAME@=FILE" >&2; exit 2 ;;
+  esac
+  case $name in
+    *:) name=${name%:} value=$text ;;
+    *@) name=${name%@} value=$(jq -Rs . "$text") ;;
+    *) value=$(jq -n --arg text "$text" '$text') ;;
+  esac
+  if [ $method = GET ]; then query="$query&$name=$(printf %s "$value" | jq -r @uri)"
+  else body=$(printf %s "$body" | jq -c --arg name "$name" --argjson value "$value" '.[$name] = $value'); fi
+done
+case $url in
+  *\?*) url=$url$query ;;
+  *) url=$url${query:+?${query#&}} ;;
+esac
+
+set -- -sS -X $method
+if [ -n "$header" ]; then set -- "$@" -H "$header"; fi
+if [ $method = POST ]; then set -- "$@" -H 'Content-Type: application/json' --data-binary "$body"; fi
+answer=$(mktemp)
+trap 'rm -f "$answer"' EXIT
+status=0
+code=$(curl "$@" -o "$answer" -w '%{http_code}' "$url") || status=$?
+if [ $status = 9 ]; then echo "ask: this workspace's recipe has no HTTP row that allows $method $url" >&2; fi
+if [ $status != 0 ]; then exit $status; fi
+
+# A refusal goes to standard error, so that a jq behind this command cannot swallow it. Slack refuses with 200.
+refusal=
+case $code in
+  2*) if [ "$(jq 'objects | .ok == false' "$answer" 2>/dev/null)" = true ]; then refusal="$service refused"; fi ;;
+  *) refusal="$service answered $code" ;;
+esac
+if [ -n "$refusal" ]; then echo "ask: $refusal" >&2; exec >&2; fi
+
+printable='walk(if type == "string" then explode | map(select(. == 9 or . == 10 or (. >= 32 and . < 127) or . > 159)) | implode else . end)'
+if clean=$(jq "$printable" "$answer" 2>/dev/null); then printf '%s\n' "$clean"
+else jq -Rjs "$printable" "$answer"; fi
+if [ -n "$refusal" ]; then exit 22; fi

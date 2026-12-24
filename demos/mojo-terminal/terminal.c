@@ -1,11 +1,13 @@
 /* What the Mojo terminal cannot say in Mojo on every target: C's `environ` for the shell, the
  * variadic ioctl and fcntl, and libghostty-vt's structs that go by value (a string, a point, a
  * position, a scroll, a paste's reader). */
+#include <errno.h>
 #include <fcntl.h>
 #include <ghostty/vt.h>
 #include <pty.h>
 #include <spawn.h>
 #include <stdlib.h>
+#include <string.h>
 #include <sys/ioctl.h>
 #include <unistd.h>
 
@@ -18,6 +20,7 @@ int terminal_shell(int rows, int columns, pid_t *shell) {
   int master, slave;
   if (openpty(&master, &slave, NULL, NULL, &size) != 0) return -1;
   fcntl(master, F_SETFD, FD_CLOEXEC);
+  fcntl(master, F_SETFL, O_NONBLOCK);
   fcntl(slave, F_SETFD, FD_CLOEXEC);
   setenv("TERM", "xterm-256color", 1);
   posix_spawn_file_actions_t actions;
@@ -32,6 +35,37 @@ int terminal_shell(int rows, int columns, pid_t *shell) {
     return -1;
   }
   return master;
+}
+
+/* What the program has yet to be sent, in order: its pty holds 4096 bytes of input, and a paste is longer. */
+static uint8_t *unsent;
+static size_t unsent_length;
+
+size_t terminal_unsent(void) { return unsent_length; }
+
+/* As much of it as the pty takes now; dropped where the program has gone. */
+void terminal_flush(int master) {
+  size_t sent = 0;
+  while (sent < unsent_length) {
+    const ssize_t taken = write(master, unsent + sent, unsent_length - sent);
+    if (taken > 0) sent += (size_t)taken;
+    else if (taken < 0 && errno == EINTR) continue;
+    else if (taken < 0 && errno != EAGAIN) sent = unsent_length;
+    else break;
+  }
+  unsent_length -= sent;
+  memmove(unsent, unsent + sent, unsent_length);
+}
+
+/* Keys, a paste or a reply, after what waits already. */
+void terminal_send(int master, const uint8_t *bytes, size_t length) {
+  if (length == 0) return;
+  uint8_t *grown = realloc(unsent, unsent_length + length);
+  if (grown == NULL) return;
+  unsent = grown;
+  memcpy(unsent + unsent_length, bytes, length);
+  unsent_length += length;
+  terminal_flush(master);
 }
 
 /* The pty's size, in cells and pixels: the shell is told by SIGWINCH. */

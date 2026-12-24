@@ -33,6 +33,16 @@ class Handler(BaseHTTPRequestHandler):
 
     methods = "GET"
 
+    def parse_request(self):
+        """Refuses what the page of any other site asks: a browser sends such a POST without asking
+        first, and only keeps the answer from that page. A program outside a browser names no origin."""
+        if not super().parse_request():
+            return False
+        if self.headers.get("Origin", ORIGINS[0]) in ORIGINS:
+            return True
+        self.send_error(403, "not this service's page")
+        return False
+
     def end_headers(self):
         origin = self.headers.get("Origin")
         if origin in ORIGINS:

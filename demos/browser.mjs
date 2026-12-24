@@ -14,6 +14,7 @@
 // helpers below and the prompting program's pid. On failure the latest page's
 // terminal is printed; the browser is closed after timeout milliseconds.
 import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
 import { chromium, firefox } from "playwright-core";
 import { startBrowserServer } from "../test/browser-server.mjs";
 import { launchInstalledFirefox, routeAttributes, shellQuote } from "../test/browser.mjs";
@@ -41,6 +42,20 @@ export async function framePoint(page, x, y) {
   return [box.x + x * box.scale, box.y + y * box.scale];
 }
 
+// What each page wrote to its console, for a test that failed.
+const pageSaid = new WeakMap();
+// The page as it is now, for a test that failed: a screenshot in build/evidence, named here, the page's
+// console, its status line and, where no program has the display, what Dolly's own terminal holds.
+export async function pageState(page, name) {
+  const path = `${projectDir}build/evidence/${name.replace(/[^a-z0-9]+/gi, "-")}-${Date.now()}.png`;
+  await mkdir(`${projectDir}build/evidence`, { recursive: true });
+  const shot = await page.screenshot({ path }).then(() => path, error => error.message);
+  const dolly = await page.evaluate(async () => ({ status: document.documentElement.dataset.dollyStatus,
+    line: document.querySelector("#session-status")?.textContent, terminal: globalThis.__dolly?.transport?.graphicsActive() ? "a program has the display" : await globalThis.__dolly?.visibleTerminalText(),
+    boot: document.querySelector("#bootstrap-log")?.textContent })).catch(error => error.message);
+  return `${name}: ${shot}\npage console:\n${(pageSaid.get(page) ?? []).join("\n")}\nDolly: ${JSON.stringify(dolly, null, 1)}`;
+}
+
 async function openImage(browser, origin, image, { policy, prompt = shellPrompt, path = `/${image}/`, setup,
   viewport = { width: 1280, height: 800 }, device } = {}) {
   // device is one of Playwright's devices: its screen, touch and name in place of the viewport.
@@ -50,6 +65,10 @@ async function openImage(browser, origin, image, { policy, prompt = shellPrompt,
     await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin });
   }
   const page = await context.newPage();
+  const said = [];
+  page.on("console", message => said.push(`${message.type()}: ${message.text()}`));
+  page.on("pageerror", error => said.push(`error: ${error.stack ?? error}`));
+  pageSaid.set(page, said);
   page.setDefaultTimeout(60_000);
   await routeAttributes(page, { policy });
   await setup?.(page);
