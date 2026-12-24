@@ -17,6 +17,22 @@ out. `p` before the house takes every window back together, to the time when non
 
 Seen in the shell of the image: a `SOURCE` file is gone after the build unless a `FILE` row keeps it.
 
+Since the first house (00:00 to the last build of the night):
+
+- An upright phone: the house is a tower wider than before that scrolls under a finger; a finger that rests on a window lifts it. In a room
+  the front window and the one before it stand over each other.
+- One window's past says how long ago its picture is and what to do; a drag goes through it, on the window itself too. A window's last kept
+  picture is what it still shows, so it stood behind itself like a double; it is left out until the window draws again. The first moment waits
+  for the program's first picture as long as the house starts.
+- `i` there keeps the picture seen as a PNG in `/workspace/pictures`, named by the window and how long ago it was, and hangs it framed.
+- `e` (a finger: `programs`) offers the programs of `/etc/shakira/programs`; one opens in the room one is in.
+- A room whose programs are not there yet says so (`starts N N N N`).
+- The start: the house is drawn before its programs begin, the card's compiler is asked once three windows are there, and the kernel for slow
+  devices only on one that is slow. Five pairs a size, old (house2) and new in turn, 25 December 02:00, load about 20, the first picture in
+  ms after the page was opened: 390x844 at scale 3: none within 16 s, 8072, 8103, 5703, 3152 before, 2801, 2744, 2536, 2391, 2405 now;
+  2560x1440: 16970, 5411, 6704, 6820, 7435 before, 5410, 6164, 5481, 12096, 4321 now. There most of it goes by before the window manager starts.
+  Then the screen stands still for 2 to 6 s while the kernel is compiled (`work/swarm/needs/01-a-compile-holds-every-program.md`).
+
 What follows was written before the house; buttons and keys have changed since (README, `man shakira`).
 
 ## State

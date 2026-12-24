@@ -257,6 +257,9 @@ struct Leader(Movable):
 
 
 comptime PICTURES = "/workspace/pictures"
+# ms for a frame of windows on the sketch: the room's kernel does some six times as much a pixel, and compiling it ended a
+# software adapter's device. A house without mirrors, glass and shadows is better than none.
+comptime TOO_SLOW: Float64 = 25
 comptime FIRST_WINDOWS = 3  # Those of the room before the house's eye: with them the room's kernel is asked for.
 
 
@@ -309,7 +312,7 @@ def bar(mut stage: Stage, hall: Hall) raises:
             line = String()
     elif hall.past.open != 0:
         lead = "this window, " + ago(hall)
-        line = "drag left or right     hang it: as a picture     a press: close" if hall.past.count() > 0 else "nothing else yet     a press: close"
+        line = "drag left or right     a press: close" if hall.past.count() > 0 else "nothing else yet     a press: close"
     elif hall.layout != FLAT:
         line = "one finger beside a window: look round" if hall.tall() else "beside a window: one finger looks round, two go nearer        a title: carry it, or throw it at a wall"
     var row = hall.css(44)
@@ -573,6 +576,7 @@ def main() raises:
             remove(HOME + name)
     var shown = 0  # When the first picture was seen.
     var compiling = False
+    var plain = False  # The device is so slow that the house stays as the sketch has it.
     var starting = 0  # When a room last waited for its first programs, ms.
     var asked_for = began  # When the room was last looked for.
     if len(argv()) > 1:
@@ -709,9 +713,13 @@ def main() raises:
         if not compiling and shown > 0 and (len(hall.windows) >= FIRST_WINDOWS or Int(perf_counter_ns()) - shown > 2_500_000_000):
             # The page shows nothing new while the card's compiler works, so there is something to look at before.
             compiling = True
-            var compiler = String("shakira --compile &\0")
-            _ = external_call["system", Int32](compiler.unsafe_ptr())
-        if not stage.built and Int(perf_counter_ns()) - asked_for > 100_000_000:
+            var ms = min(measure(stage), measure(stage), measure(stage))
+            plain = ms > TOO_SLOW
+            print("shakira: a plain frame takes", ms, "ms on the device")
+            if not plain:
+                var compiler = String("shakira --compile &\0")
+                _ = external_call["system", Int32](compiler.unsafe_ptr())
+        if not stage.built and not plain and Int(perf_counter_ns()) - asked_for > 100_000_000:
             asked_for = Int(perf_counter_ns())
             if exists(HOME + "/built") or asked_for - began > 120_000_000_000:
                 stage.built = True
@@ -719,7 +727,7 @@ def main() raises:
                 print("shakira: the room is built after", (asked_for - began) // 1_000_000, "ms")
         for due in hall.due:
             starting = hall.now if due > 0 else starting
-        hall.still = not stage.built or hall.now - starting < 3000
+        hall.still = (not stage.built and not plain) or hall.now - starting < 3000
         if hall.awaited and hall.now - hall.awaited_since > 20_000:
             hall.awaited = String()
         if hall.now - kept > 500:  # What came too soon after a window's last moment is its next, though nothing follows.
