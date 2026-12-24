@@ -49,4 +49,4 @@ No release, tag, npm publish, deploy or push without the owner's word. The base 
   is the kernel, 39 stand on libdolly-touch, which changed in that run, 24 aren't explained. Only `system-build` and `kernel` would be built, 6 minutes. Lost: an
   image is then proven by its tests on the new kernel, not by having been built on it. Prepared on a branch, not used before a yes.
 - 25 Dec 07:51: push the README's corrected npm lines (`fix/readme-npx`) to GitHub now? Register the npm name `dolly-build`?
-- The first real case: `make -j16` seems to meet the kernel's limit of 56 processes now that `nproc` tells the truth (agent 02; being measured).
+  Not urgent for this round: the process limit, thought to be its first case, is mended on the page's side (`tasks/20261225-075634-sixteen-compilers`).
