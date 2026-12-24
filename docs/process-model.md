@@ -89,16 +89,19 @@ guest can exhaust its own tab as any page can, which the browser bounds.
   it starts as `stty sane` leaves it. Ctrl+C is `SIGINT` to the foreground.
 - `mmap` makes copies; `MAP_SHARED` writes back on `msync` and `munmap`
   ([`libc/musl/src/dolly/mmap.c`](../libc/musl/src/dolly/mmap.c)).
-- `/proc/processes` lists the processes (PID, parent, state, command).
+- `/proc/processes` lists the processes: PID, parent, state (`starting`,
+  `running`, or `waiting` in a call that waits; a program with threads is
+  `running`) and command.
   `/proc/memory`: `budget BYTES`, the memory all programs share; `kernel BYTES
   MAXIMUM`; `shared ROOM RESERVED`, the browser's room for shared memories,
   which reserve their ceilings at once (zero: unspecified), and what the
   kernel's and the shared programs' ceilings take of it; `limit BYTES`,
   the address limit a process the host spawns starts with; `files BYTES`, the
   files' share of the kernel's; `processors COUNT`, the browser's, which
-  `sysconf` and `nproc` answer; then `PID BYTES CEILING KIND` for each live
+  `sysconf` and `nproc` answer; then `PID BYTES CEILING KIND STARTED` for each live
   process: its memory as its Worker last reported it (once a second), the most
-  it may have, and `shared` or `unshared`.
+  it may have, `shared` or `unshared`, and when it started, in seconds since
+  1970.
 
   A program's memory: a program without threads gets an unshared memory, which
   grows as it is used and reserves nothing. A threaded program's is shared, and

@@ -22,7 +22,6 @@
 #include <unistd.h>
 
 enum {
-  DOLLY_KERNEL_PROCESS_LIMIT = 56,
   DOLLY_KERNEL_DESCRIPTOR_LIMIT = 1024,
   DOLLY_KERNEL_PROCESS_FREE = 0,
   DOLLY_KERNEL_PROCESS_PENDING = 1,
@@ -124,6 +123,8 @@ typedef struct {
    * whether it is shared, which reserves that ceiling of the browser's room at once. */
   uint64_t memory_ceiling;
   int memory_shared;
+  time_t started; /* When it was spawned, which exec keeps. */
+  int waiting;    /* Its call is deferred; a process of several threads never says so. */
 } dolly_kernel_process;
 
 /* How long a program has to take a delivered signal (a handler acknowledges
@@ -450,13 +451,16 @@ static uint16_t pipe_poll(const dolly_kernel_socket *end, uint16_t requested) {
   }
   /* With no reader a write fails at once: an error, and no wait. */
   if (pipe->ends[0].descriptors == 0) return DOLLY_PROCESS_POLL_ERROR | (requested & DOLLY_PROCESS_POLL_WRITE);
-  return pipe->size < DOLLY_KERNEL_PIPE_CAPACITY ? requested & DOLLY_PROCESS_POLL_WRITE : 0;
+  /* As pipe_send: with less room than PIPE_BUF a write may have to wait. */
+  return DOLLY_KERNEL_PIPE_CAPACITY - pipe->size >= PIPE_BUF ? requested & DOLLY_PROCESS_POLL_WRITE : 0;
 }
 
+static size_t pipe_waiting(const dolly_kernel_socket *end) { return pipe_of(end)->size; }
+
 static const dolly_kernel_socket_kind pipe_reader = {
-    DOLLY_PROCESS_FILE_FIFO, DOLLY_PROCESS_FD_STATUS_READ, pipe_close, pipe_receive, pipe_send, pipe_poll, NULL};
+    DOLLY_PROCESS_FILE_FIFO, DOLLY_PROCESS_FD_STATUS_READ, pipe_close, pipe_receive, pipe_send, pipe_poll, NULL, pipe_waiting};
 static const dolly_kernel_socket_kind pipe_writer = {
-    DOLLY_PROCESS_FILE_FIFO, DOLLY_PROCESS_FD_STATUS_WRITE, pipe_close, pipe_receive, pipe_send, pipe_poll, NULL};
+    DOLLY_PROCESS_FILE_FIFO, DOLLY_PROCESS_FD_STATUS_WRITE, pipe_close, pipe_receive, pipe_send, pipe_poll, NULL, pipe_waiting};
 
 int dolly_kernel_pipe_open(dolly_kernel_socket *ends[2]) {
   dolly_kernel_pipe *pipe = calloc(1, sizeof(*pipe));
@@ -630,7 +634,7 @@ uint64_t dolly_kernel_memory_maximum = DOLLY_KERNEL_MEMORY_MAXIMUM;
 static uint64_t default_memory_limit = UINT64_MAX;
 static uint64_t shared_memory_room;
 /* The browser's logical processors, which sysconf and nproc count (/proc/memory). */
-static uint32_t processors = 4;
+static uint32_t processors = 1;
 
 int dolly_memory_configure(uint64_t kernel_maximum, uint64_t process_limit, uint64_t shared_room, uint32_t processor_count) {
   if (kernel_maximum == 0 || kernel_maximum % 65536 != 0 || kernel_maximum > DOLLY_KERNEL_MEMORY_MAXIMUM ||
@@ -671,6 +675,7 @@ static dolly_kernel_process *allocate_process(void) {
     process->pid = next_process_pid++;
     if (next_process_pid <= 0) next_process_pid = 100;
     process->state = DOLLY_KERNEL_PROCESS_PENDING;
+    process->started = (time_t)(clock_nanoseconds(CLOCK_REALTIME) / 1000000000);
     return process;
   }
   return NULL;
@@ -1237,8 +1242,8 @@ static const dolly_kernel_process *next_live_process(int after) {
 
 /* /proc/processes is an empty file, so that ls and stat find it; each open of
  * it, by any path, gets the table as it is then, in a pipe without a writer.
- * A line is "PID PARENT STATE ARGUMENTS" for a process that has not exited,
- * cut so that the lines of every process fit the pipe. */
+ * A line is "PID PARENT STATE ARGUMENTS" for a process that has not exited
+ * ("starting", "running", or "waiting" in a call that waits), cut so that the lines of every process fit the pipe. */
 static int process_list_file(int kernel_fd) {
   struct stat opened, list;
   return fstat(kernel_fd, &opened) == 0 && stat("/proc/processes", &list) == 0 &&
@@ -1262,7 +1267,7 @@ static int64_t open_process_list(dolly_kernel_process *reader, uint32_t flags) {
        process = next_live_process(process->pid)) {
     char *line = (char *)list->bytes + list->size;
     size_t length = (size_t)snprintf(line, line_limit, "%d %d %s", process->pid, process->parent_pid,
-        process->state == DOLLY_KERNEL_PROCESS_RUNNING ? "running" : "starting");
+        process->state != DOLLY_KERNEL_PROCESS_RUNNING ? "starting" : process->waiting ? "waiting" : "running");
     for (uint32_t argument = 0; argument < process->program.argument_count; ++argument) {
       if (length < line_limit - 1) line[length++] = ' ';
       for (const char *byte = process->program.arguments[argument];
@@ -1304,9 +1309,10 @@ int dolly_process_memory(int pid, uint64_t bytes) {
  * memories (zero where it is not limited) and what the kernel's and the shared
  * programs' ceilings reserve of it; "limit BYTES", the address limit a process
  * the host spawns starts with (UINT64_MAX: none); "files BYTES", what the files'
- * contents take of the kernel's; "processors COUNT", the browser's; then a line "PID BYTES CEILING KIND" for each
- * process that has not exited: its memory in use, the most it may have, and
- * "shared" (reserved at once) or "unshared" (grown as used). */
+ * contents take of the kernel's; "processors COUNT", the browser's; then a line "PID BYTES CEILING KIND STARTED"
+ * for each process that has not exited: its memory in use, the most it may have,
+ * "shared" (reserved at once) or "unshared" (grown as used), and when it was
+ * spawned, in seconds since the epoch. */
 static int memory_file(int kernel_fd) {
   struct stat opened, list;
   return fstat(kernel_fd, &opened) == 0 && stat("/proc/memory", &list) == 0 &&
@@ -1317,7 +1323,7 @@ static int memory_file(int kernel_fd) {
 static uint64_t kernel_memory_used(void) { return *dolly_kernel_heap_break() - dolly_kernel_malloc_free(); }
 
 static int64_t open_memory_list(dolly_kernel_process *reader, uint32_t flags) {
-  enum { line_limit = 64 };
+  enum { line_limit = 96 };
   _Static_assert(line_limit * (DOLLY_KERNEL_PROCESS_LIMIT + 6) <= DOLLY_KERNEL_PIPE_CAPACITY,
                  "every line fits the pipe");
   if ((flags & ~(DOLLY_PROCESS_OPEN_READ | DOLLY_PROCESS_OPEN_NOFOLLOW |
@@ -1349,10 +1355,10 @@ static int64_t open_memory_list(dolly_kernel_process *reader, uint32_t flags) {
     length += (size_t)snprintf(lines + length, line_limit, "processors %u\n", processors);
     for (const dolly_kernel_process *process = next_live_process(0); process != NULL;
          process = next_live_process(process->pid)) {
-      length += (size_t)snprintf(lines + length, line_limit, "%d %llu %llu %s\n", process->pid,
+      length += (size_t)snprintf(lines + length, line_limit, "%d %llu %llu %s %lld\n", process->pid,
                                  (unsigned long long)process->memory_bytes,
                                  (unsigned long long)process->memory_ceiling,
-                                 process->memory_shared ? "shared" : "unshared");
+                                 process->memory_shared ? "shared" : "unshared", (long long)process->started);
     }
     list->size = length;
   }
@@ -2010,6 +2016,15 @@ static uint16_t fd_poll_events(dolly_kernel_process *process,
   return requested & (DOLLY_PROCESS_POLL_READ | DOLLY_PROCESS_POLL_WRITE);
 }
 
+/* What a query with DOLLY_PROCESS_POLL_COUNT asks for besides. */
+static uint32_t fd_waiting(const dolly_kernel_process *process, const dolly_process_poll_query *query) {
+  if ((query->events & DOLLY_PROCESS_POLL_COUNT) == 0) return 0;
+  const dolly_kernel_socket *socket = descriptor_is_open(process, query->descriptor)
+      ? process->fds[query->descriptor].stream : NULL;
+  return socket != NULL && socket->kind->waiting != NULL ? (uint32_t)socket->kind->waiting(socket)
+                                                         : DOLLY_PROCESS_POLL_UNCOUNTED;
+}
+
 static int64_t fd_poll_packet(dolly_kernel_process *process,
                               uintptr_t request_size,
                               uintptr_t response_capacity) {
@@ -2032,7 +2047,7 @@ static int64_t fd_poll_packet(dolly_kernel_process *process,
 
   /* Validate every query before changing the shared packet. */
   const uint16_t known = DOLLY_PROCESS_POLL_READ |
-      DOLLY_PROCESS_POLL_WRITE | DOLLY_PROCESS_POLL_PRIORITY;
+      DOLLY_PROCESS_POLL_WRITE | DOLLY_PROCESS_POLL_PRIORITY | DOLLY_PROCESS_POLL_COUNT;
   for (uint32_t index = 0; index < request.count; ++index) {
     dolly_process_poll_query query;
     memcpy(&query, process_mailbox + sizeof(request) +
@@ -2043,21 +2058,23 @@ static int64_t fd_poll_packet(dolly_kernel_process *process,
    * intact for a possible retry. After that the call must answer. Each
    * result overwrites just its own query. Zero the skipped prefix last. */
   uint32_t skipped = 0;
+  int answered = 0;
   uint32_t ready = 0;
   for (uint32_t index = 0; index < request.count; ++index) {
     dolly_process_poll_query query;
     memcpy(&query, process_mailbox + sizeof(request) +
                        (size_t)index * sizeof(query), sizeof(query));
-    const dolly_process_poll_result result = {fd_poll_events(process, &query), 0, 0};
+    const dolly_process_poll_result result = {fd_poll_events(process, &query), 0, fd_waiting(process, &query)};
     if (result.events != 0) ++ready;
-    if (ready == 0) {
+    answered |= result.events != 0 || (query.events & DOLLY_PROCESS_POLL_COUNT) != 0;
+    if (!answered) {
       ++skipped;
       continue;
     }
     memcpy(process_mailbox + sizeof(dolly_process_poll_response) +
                (size_t)index * sizeof(result), &result, sizeof(result));
   }
-  if (ready == 0 && dolly_kernel_deadline_pending(request.deadline_nanoseconds)) {
+  if (!answered && dolly_kernel_deadline_pending(request.deadline_nanoseconds)) {
     return DOLLY_PROCESS_DISPATCH_DEFERRED;
   }
   memset(process_mailbox + sizeof(dolly_process_poll_response), 0,
@@ -2958,9 +2975,11 @@ static int64_t process_dispatch(int pid, int tid, int takes_signals, uint32_t op
 
 int64_t dolly_process_dispatch(int pid, uint32_t operation,
                                uintptr_t request_size, uintptr_t response_capacity) {
-  const dolly_kernel_process *process = find_process(pid);
-  return process_dispatch(pid, 0, 1, operation, process ? process->mailbox : 0,
-                          request_size, response_capacity);
+  dolly_kernel_process *process = find_process(pid);
+  const int64_t result = process_dispatch(pid, 0, 1, operation, process ? process->mailbox : 0,
+                                          request_size, response_capacity);
+  if (process != NULL) process->waiting = result == DOLLY_PROCESS_DISPATCH_DEFERRED;
+  return result;
 }
 
 int dolly_process_worker_mailbox(int pid, int tid, uintptr_t address) {

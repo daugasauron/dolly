@@ -121,8 +121,8 @@ await browserTest("process", { image: "system", server: { fixtures, handle }, ti
       await interrupt();
     }
     assert.equal(await ended, status, ending);
-    await run(`grep -q "^[0-9]* 0 running ${scratch}/tree child" /proc/processes && ` +
-      `grep -q "^[0-9]* [1-9][0-9]* running ${scratch}/tree grandchild" /proc/processes`);
+    await run(`grep -q "^[0-9]* 0 [a-z]* ${scratch}/tree child" /proc/processes && ` +
+      `grep -q "^[0-9]* [1-9][0-9]* [a-z]* ${scratch}/tree grandchild" /proc/processes`);
     await run("touch /tmp/process-tree-release");
     await eventually(`! grep -q "^[0-9]* [0-9]* [a-z]* ${scratch}/tree " /proc/processes`);
   }
@@ -277,22 +277,22 @@ await browserTest("process list", { browsers: ["chromium"] }, async ({ open }) =
   const { submit, text } = await open();
   const run = async command => assert.equal(await submit(command), 0, `${command}\n${await text()}`);
   // A program started with & is listed under $!, as a child of its shell.
-  await run("sleep 100 & until grep -qx \"$! $$ running sleep 100\" /proc/processes; do :; done");
-  await run("ps | grep -qx \"$! $$ running sleep 100\" && ps | grep -q \"^$$ [0-9]* running \"");
+  await run("sleep 100 & until grep -qx \"$! $$ waiting sleep 100\" /proc/processes; do :; done");
+  await run("ps | grep -qx \"$! $$ waiting sleep 100\" && ps | grep -q \"^$$ [0-9]* waiting \"");
   // Gone once it has ended, before its parent has waited for it.
   await run("kill $!; while grep -q \"^$! \" /proc/processes; do :; done; wait $!; test $? = 143");
   // Each open is the table of that moment, whole, while another is being read.
   await run("exec 3< /proc/processes; sleep 100 & exec 4< /proc/processes; cat <&3 > /tmp/before; cat <&4 > /tmp/after; exec 3>&- 4>&-");
   await run("! grep -q \"^$! \" /tmp/before && grep -qx \"$! $$ [a-z]* sleep 100\" /tmp/after && kill $! && wait");
-  await run("grep -q \"^$$ \" /tmp/before && grep -q \"^$$ \" /tmp/after && ! grep -qvE '^[0-9]+ [0-9]+ (starting|running) ' /tmp/before /tmp/after");
+  await run("grep -q \"^$$ \" /tmp/before && grep -q \"^$$ \" /tmp/after && ! grep -qvE '^[0-9]+ [0-9]+ (starting|running|waiting) ' /tmp/before /tmp/after");
   // Nothing is written through the path or a descriptor of it. /proc lists it, an empty file, and any path to it opens the list.
   await run("! echo x > /proc/processes 2> /dev/null && ! echo x >> /proc/processes 2> /dev/null");
   await run("exec 3< /proc/processes; echo x >&3 2> /dev/null; grep -q \"^$$ \" <&3; listed=$?; exec 3>&-; test $listed = 0 && ! grep -qx x /proc/processes");
   await run("test \"$(ls /proc | tr '\\n' ' ')\" = 'memory processes ' && test -f /proc/processes && ! test -s /proc/processes && " +
     "! test -s /proc/memory && grep -q '^budget ' /proc/memory && (cd /proc && grep -q \"^$$ \" processes && grep -q \"^$$ \" ../proc/./processes)");
   // One process a line whatever its arguments hold: a control character is ?, and a line ends after 1023 bytes.
-  await run("slop -c 'sleep 100' \"$(printf 'two\\nlines\\033c')\" & until grep -qx \"$! $$ running slop -c sleep 100 two?lines?c\" /proc/processes; do :; done; kill $!; wait");
-  await run("slop -c 'sleep 100' $(printf %03000d 0) & until grep -q \"^$! $$ running \" /proc/processes; do :; done; " +
+  await run("slop -c 'sleep 100' \"$(printf 'two\\nlines\\033c')\" & until grep -qx \"$! $$ waiting slop -c sleep 100 two?lines?c\" /proc/processes; do :; done; kill $!; wait");
+  await run("slop -c 'sleep 100' $(printf %03000d 0) & until grep -q \"^$! $$ waiting \" /proc/processes; do :; done; " +
     "test \"$(grep \"^$! \" /proc/processes | wc -c)\" -eq 1024; cut=$?; kill $!; wait; test $cut = 0");
   // readlink of /proc/PID/cwd is where a process that has not exited stands.
   await run("cd /tmp; sleep 100 & cd /usr; test \"$(readlink /proc/$!/cwd)\" = /tmp && test \"$(readlink /proc/$$/cwd)\" = /usr; " +

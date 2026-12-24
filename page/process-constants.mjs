@@ -56,6 +56,7 @@ export const DOLLY_PROCESS_MEMORY_LIMIT = 73;
 export const DOLLY_PROCESS_SPAWN_INHERIT_ENVIRONMENT = 1;
 export const DOLLY_PROCESS_SPAWN_FOREGROUND = 2;
 export const DOLLY_PROCESS_SPAWN_INTERACTIVE = 4;
+export const DOLLY_PROCESS_SPAWN_SESSION = 8;
 export const DOLLY_PROCESS_INHERIT_FDS_NONE = 0;
 export const DOLLY_PROCESS_INHERIT_FDS_STDIO = 1;
 export const DOLLY_PROCESS_INHERIT_FDS_ALL = 2;
@@ -113,7 +114,9 @@ export const DOLLY_PROCESS_POLL_PRIORITY = 4;
 export const DOLLY_PROCESS_POLL_ERROR = 8;
 export const DOLLY_PROCESS_POLL_HANGUP = 16;
 export const DOLLY_PROCESS_POLL_INVALID = 32;
+export const DOLLY_PROCESS_POLL_COUNT = 64;
 export const DOLLY_PROCESS_POLL_IGNORED_DESCRIPTOR = 4294967295;
+export const DOLLY_PROCESS_POLL_UNCOUNTED = 4294967295;
 export const DOLLY_PROCESS_TERMINAL_READ = 1;
 export const DOLLY_PROCESS_TERMINAL_ISATTY = 2;
 export const DOLLY_PROCESS_TERMINAL_MODE_GET = 3;
@@ -275,7 +278,7 @@ export const DOLLY_PROCESS_OFFSETOF = Object.freeze({
   dolly_process_poll_request: Object.freeze({"deadline_nanoseconds":0, "count":8, "reserved":12}),
   dolly_process_poll_query: Object.freeze({"descriptor":0, "events":4, "reserved":6}),
   dolly_process_poll_response: Object.freeze({"ready":0, "count":4, "reserved":8}),
-  dolly_process_poll_result: Object.freeze({"events":0, "reserved":2, "reserved2":4}),
+  dolly_process_poll_result: Object.freeze({"events":0, "reserved":2, "waiting":4}),
   dolly_process_directory_request: Object.freeze({"descriptor":0, "maximum_entries":4, "cookie":8, "reserved":16}),
   dolly_process_directory_entry: Object.freeze({"inode":0, "next_cookie":8, "file_type":16, "name_size":20}),
   dolly_process_fd_seek_request: Object.freeze({"descriptor":0, "whence":4, "offset":8}),

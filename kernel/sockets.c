@@ -151,8 +151,10 @@ static uint16_t socket_poll(const dolly_kernel_socket *shared, uint16_t requeste
   return (events & requested) | (peer == NULL ? DOLLY_PROCESS_POLL_HANGUP : 0);
 }
 
+static size_t socket_waiting(const dolly_kernel_socket *shared) { return ((const dolly_socket *)shared)->size; }
+
 static const dolly_kernel_socket_kind socket_kind = {
-    DOLLY_PROCESS_FILE_SOCKET, DOLLY_PROCESS_FD_STATUS_READ | DOLLY_PROCESS_FD_STATUS_WRITE, socket_close, socket_receive, socket_send, socket_poll, NULL};
+    DOLLY_PROCESS_FILE_SOCKET, DOLLY_PROCESS_FD_STATUS_READ | DOLLY_PROCESS_FD_STATUS_WRITE, socket_close, socket_receive, socket_send, socket_poll, NULL, socket_waiting};
 
 static int64_t socket_create(int pid, int pair, const dolly_socket_request *request,
                              unsigned char *mailbox, uintptr_t response_capacity) {
