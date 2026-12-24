@@ -3,7 +3,7 @@ the finder of programs (finder.mojo). Each is a board of pixels drawn by the pro
 spots: a press on one says a word (`act` in shakira.mojo), the same that a key says."""
 
 from std.ffi import external_call
-from std.os import listdir
+from std.os import listdir, remove
 
 from board import CLEAR, DARK, GREY, GROUND, INK, LETTERS, LINE, RAISED, YELLOW, Board, Spot, short, strokes_of, text_width
 from hall import MODEL, CARRY, ROOMS, Hall
@@ -123,7 +123,7 @@ struct Front(Movable):
         self.menu_y = y
         self.chosen = -1
 
-    def look(mut self, now: Int):
+    def look(mut self, now: Int, hall: Hall):
         """What /etc/shakira/bring does: a file each, whose last line is what it says now."""
         if now - self.looked < 300:
             return
@@ -131,6 +131,12 @@ struct Front(Movable):
         self.doing.clear()
         try:
             for name in listdir(DOING):
+                var here = False
+                for w in hall.windows:
+                    here = here or (w.opened and w.wish.command.endswith(" bring " + name))
+                if here:
+                    remove(String(DOING, "/", name))
+                    continue
                 with open(String(DOING, "/", name), "r") as f:
                     var said = String()
                     for line in f.read().replace("\r", "\n").splitlines():

@@ -6,7 +6,7 @@ from std.ffi import external_call
 from std.math import cos, sin
 from std.sys import argv
 
-from hall import ARC, Hall
+from hall import Hall
 from look import add
 from space import Turn, vec
 from stage import Sheet, Stage
@@ -34,7 +34,7 @@ def main() raises:
         hall.sheets[i].lit = kept.lit
         hall.fit(i)
         hall.windows[i].opened = True
-    hall.lay(ARC)
+    hall.arrange()
     # Held leaning back, facing anywhere: that is straight ahead.
     var start = Turn.of(2.1, -0.6)
     var farthest: Float32 = 0

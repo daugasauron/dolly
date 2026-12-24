@@ -2097,7 +2097,7 @@ struct Hall(Movable):
         return [middle + h * 0.008 + own, middle - h * 0.008 - own - Float32(s.strip) * self.windows[i].size]
 
     def give_place(mut self, i: Int):
-        """The first free place, from where the eye looks to both sides: a room is round, and there is more of it behind."""
+        """In the eye's room before the eye, and those that hang there move aside; else the first free place from where it looked last."""
         self.windows[i].size = self.windows[i].scale
         if self.tall():
             var part = (Float32(self.height - self.bar()) * 0.484) / Float32(self.size_of(i)[1] + self.strip())
@@ -2105,6 +2105,13 @@ struct Hall(Movable):
         var room = self.windows[i].room
         var middle = -(self.to_yaw if room == self.room and not self.out else self.looks[room])
         var levels = self.levels(i)
+        if room == self.room and not self.out and not self.tall() and self.due[room] == 0:
+            self.windows[i].angle = middle
+            self.windows[i].rise = levels[0]
+            self.windows[i].has_place = True
+            self.make_way(i, 1)
+            self.make_way(i, -1)
+            return
         for step in range(158):
             for side in range(2 if step > 0 else 1):
                 for level in levels:
@@ -2117,6 +2124,32 @@ struct Hall(Movable):
         self.windows[i].angle = middle
         self.windows[i].rise = levels[0]
         self.windows[i].has_place = True
+
+    def half_of(self, i: Int) -> Float32:
+        return Float32(self.size_of(i)[0]) * self.windows[i].size / 2 / self.far() + 0.0125
+
+    def make_way(mut self, i: Int, side: Float32):
+        """What hangs before the window at one side of its middle moves aside, and what is in the way of that."""
+        var middle = self.windows[i].angle
+        var taken = self.half_of(i)  # So far from the middle.
+        var ids = List[Int]()  # The nearest first.
+        for n in range(len(self.windows)):
+            ref w = self.windows[n]
+            if n == i or w.room != self.windows[i].room or not w.has_place or w.walled or w.shelved or w.placed or w.large or not w.opened:
+                continue
+            var off = wrapped(w.angle - middle) * side
+            if off < 0 or (off == 0 and side < 0):
+                continue
+            var at = 0
+            while at < len(ids) and wrapped(self.windows[ids[at]].angle - middle) * side < off:
+                at += 1
+            ids.insert(at, n)
+        for n in ids:
+            var half = self.half_of(n)
+            if wrapped(self.windows[n].angle - middle) * side >= taken + half:
+                continue
+            self.windows[n].angle = wrapped(middle + side * min(taken + half, Float32(pi) - 0.01))
+            taken += 2 * half
 
     def is_free(self, i: Int, angle: Float32, rise: Float32) -> Bool:
         var own = self.size_of(i)

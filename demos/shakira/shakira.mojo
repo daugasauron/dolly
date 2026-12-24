@@ -802,7 +802,7 @@ def main() raises:
         if front.finder.open and hall.now - listed > 300:
             listed = hall.now
             front.finder.refresh(hall)
-        front.look(hall.now)
+        front.look(hall.now, hall)
         if front.update(stage, hall, leader.begun):
             hall.changed = True
         var before_over = hall.over

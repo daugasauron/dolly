@@ -236,11 +236,10 @@ FILE /etc/shakira/bring
       page*) printf '%s\n' "$package takes the whole screen; quit it, and the room is back" >> $doing ;;
       *) printf '%s\n' "$package starts" >> $doing ;;
     esac
-    (sleep 6; rm -f $doing) &
     log=/tmp/shakira/$package.log
     echo "expect /etc/shakira/bring bring $package" >> /tmp/shakira/command
     kill -USR1 $(cat /tmp/shakira/pid)
-    $command > $log 2>&1 && exit
+    $command > $log 2>&1 && { rm -f $doing; exit; }
     if grep -qi 'gpu\|device\|adapter' $log; then
         sorry "$package got no place on the graphics card, which has eight: close a window that draws there"
     fi
