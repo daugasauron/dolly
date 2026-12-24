@@ -12,12 +12,11 @@ REQUIRES HOST audio@0
 # entries. For a session that has amy: a window of the X server DISPLAY
 # names, or the page itself without one (sdl2-x11's two drivers). Zig calls ImGui
 # through cimgui, upstream's C binding (the cimgui package, with the SDL2 and
-# SDL_Renderer backends over sdl2-x11), and zig build links the program on it.
+# SDL_Renderer backends over sdl2-x11), declared in amy-gui/c.zig; cc compiles the C Zig emits.
 FROM /demos/x11/Dollyfile-x11-build 8040f50c2d3e0b8bbe57f14eece938f798c6149762512c270658aa9daa9b97e8
 USE /demos/sdl2/Dollyfile-sdl2-x11 ab67fb5b47f10d4fe028426e364beacf05bfb92687545561dcbb93ca7c5c4609
 USE /demos/desktop/Dollyfile-cimgui 1e0da24bb9b65bf24575a4b87d50d6867a460ff02a0eaf335017354076254b79
-USE /demos/zig/Dollyfile-zig-llvm a594fc754c813c6a6a44bbd8c1109f397f14d2825bdbeff19599b0240970309e
-REQUIRES TOOL ar
+USE /Dollyfile-zig 60ce62d42d11af5aa6df8cdea7c3afec4c5b9818ff25fb4ab8bf1965a404293d
 REQUIRES TOOL c++
 REQUIRES TOOL cc
 REQUIRES TOOL cp
@@ -26,24 +25,19 @@ REQUIRES TOOL sed
 REQUIRES TOOL zig
 
 SOURCE /dist/static/desktop/amy-gui/amy-gui.zig 658aef51225a02e34a89199fed6f1e25ad0542af7f1bf913c82ace6814b9a279 /tmp/amy-gui/amy-gui.zig
-SOURCE /dist/static/desktop/amy-gui/amy-gui.h bf5636cfa1000503c8e91f8b4894a60334102670d0dbd30e1a9a4fc6935bbd8b /tmp/amy-gui/amy-gui.h
 SOURCE /dist/static/desktop/amy-gui/amy-gui-io.c 7383be91ef46cd9f5dcbdebfd83dc3aa6d1ec3edcad1fb3c8417bf643b219a1e /tmp/amy-gui/amy-gui-io.c
 SOURCE /dist/static/default/stb_image.h dfc2aadda6295f67f677587773f25e5bf8c8ad427ed0db7c518525c91e72e020 /tmp/amy-gui/stb_image.h
 SOURCE /dist/static/desktop/amy-gui/nanosvg.h e34fd5d084be106cea972d19ce5d27fd96d17ba89f8d06bdceee058420c8b2b0 /tmp/amy-gui/nanosvg.h
 SOURCE /dist/static/desktop/amy-gui/nanosvgrast.h 79a9c5f4db19debf9f3a648a1589e96d92854f245a5cb4f3d823f263785234d8 /tmp/amy-gui/nanosvgrast.h
-SOURCE /dist/static/desktop/amy-gui/build.zig 5febd8cb0f007b917f42f7d9d9b0fb697ca9a9acfce2ca6b350e3645cae7a356 /tmp/amy-gui/build.zig
+SOURCE /dist/static/desktop/amy-gui/c.zig 0000000000000000000000000000000000000000000000000000000000000000 /tmp/amy-gui/c.zig
 SLOP cc -O2 -I/usr/include/cimgui -I/usr/include/sdl2-x11/SDL2 -c /tmp/amy-gui/amy-gui-io.c -o /tmp/amy-gui/amy-gui-io.o
-# The program's own C beside cimgui, in the one archive zig build links.
-SLOP CWD /tmp/amy-gui cp /usr/lib/libcimgui.a libcimgui.a && ar rs libcimgui.a amy-gui-io.o
-# Zig hands its link to cc: this one links the program as C++ (ImGui's
-# runtime) with SDL2's X11 build and the X libraries under it.
-FILE /tmp/amy-gui/bin/cc
-    #!/bin/slop
-    for argument in "$@"; do case "$argument" in -c|-E|-S) exec /bin/cc "$@" ;; esac; done
-    exec /bin/c++ "$@" -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -lm
-SLOP CWD /tmp/amy-gui PATH=/tmp/amy-gui/bin:$PATH ZIG_LIBC=/usr/lib/zig/libc.txt zig build -Doptimize=ReleaseSafe \
-  -Dcimgui=/tmp/amy-gui/libcimgui.a -Dinclude=/usr/include/cimgui:/usr/include/sdl2-x11/SDL2 --summary none
-SLOP cp /tmp/amy-gui/zig-out/bin/amy-gui.wasm /usr/bin/amy-gui
+SLOP CWD /tmp/amy-gui zig build-exe -OReleaseSafe -target wasm64-emscripten -mcpu=generic+atomics -fsingle-threaded \
+  -ofmt=c -lc --name amy-gui --dep c -Mroot=amy-gui.zig -Mc=c.zig -femit-bin=amy-gui.c
+SLOP CWD /tmp/amy-gui cc -O2 -std=c99 -fno-strict-aliasing -Wno-incompatible-pointer-types \
+  '-Dzig_unimplemented()=(__builtin_trap(),0)' -I /usr/lib/zig -c amy-gui.c -o amy-gui.o
+# Linked as C++ (ImGui's runtime) with SDL2's X11 build and the X libraries under it.
+SLOP CWD /tmp/amy-gui c++ amy-gui.o amy-gui-io.o /usr/lib/libcimgui.a -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi \
+  -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -lm -o /usr/bin/amy-gui
 
 SLOP mkdir -p /usr/share/licenses/amy-gui
 SLOP cp /usr/share/licenses/cimgui/imgui-LICENSE.txt /usr/share/licenses/cimgui/cimgui-LICENSE /usr/share/licenses/amy-gui/

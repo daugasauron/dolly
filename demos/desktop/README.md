@@ -104,8 +104,9 @@ same greys, with a small yellow moon.
   NAME` and `amy remove NAME`, shows what they print and keeps no state of its
   own. It calls Dear ImGui through cimgui, upstream's C binding, at the tag of
   the `imgui` package's version: [`Dollyfile-cimgui`](Dollyfile-cimgui)
-  compiles ImGui, cimgui and the SDL2 backends with `c++` over `sdl2-x11`, and
-  `zig build` (the `zig-llvm` package) links the program on them.
+  compiles ImGui, cimgui and the SDL2 backends with `c++` over `sdl2-x11`. The core's
+  `zig` compiles the program to C against [`amy-gui/c.zig`](amy-gui/c.zig), what it uses of
+  [`amy-gui/amy-gui.h`](amy-gui/amy-gui.h) as translate-c wrote it, and `cc` the rest.
   [`amy-gui/amy-gui-io.c`](amy-gui/amy-gui-io.c) sets two fields of a structure
   Zig's translation of the header cannot hold.
 - [`Dollyfile-dmenu`](Dollyfile-dmenu): dmenu 5.4, unchanged, with upstream's
