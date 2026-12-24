@@ -125,8 +125,8 @@ as written, but for one name 1.2.0 spells `AddressSpace.SHARED`.
   `layout`'s, a `TileTensor`) is memory of the block's threads, and
   `barrier()` of `max.gpu.sync` waits until each of
   them has reached a barrier or returned. WGSL wants its barrier in uniform
-  control flow, which a kernel's is not: a thread at a barrier leaves the
-  loop of blocks, and all meet at one WGSL barrier. So a barrier may stand
+  control flow, which a kernel's is not: a thread at a barrier notes where it
+  goes on and stops, and all meet at one WGSL barrier. So a barrier may stand
   in any branch or loop, and a thread that has returned holds nobody up;
   each thread's n-th wait is the same meeting, whatever line it waits at.
   A block had 16 KiB of shared memory where measured, and not 64.
@@ -135,8 +135,9 @@ as written, but for one name 1.2.0 spells `AddressSpace.SHARED`.
   count. A block the device does not admit raises when enqueued, as does a
   kernel with more buffers than it binds (10 where measured, the scalar
   arguments being one of them and what it prints another).
-- Control flow is printed as a block number in a loop, so any branch or loop
-  compiles; calls are inlined; a local array of a fixed size is a WGSL
+- Any branch or loop compiles, to WGSL's ifs and loops: a graphics card ran
+  the same kernels 12 to 40 times slower where the text was a switch over
+  block numbers in a loop. Calls are inlined; a local array of a fixed size is a WGSL
   array, and a struct, an `Optional` or a tuple is its scalars. The text
   must fit `gpu@0`'s 128 KiB for a shader, or `enqueue_function` raises: a
   dozen math functions are 13 KB, and the largest of the fixtures is the

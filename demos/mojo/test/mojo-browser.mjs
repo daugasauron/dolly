@@ -1,12 +1,13 @@
 // Upstream's DeviceContext on WebGPU, in Chrome and the installed Firefox on a hardware adapter: the
 // kernels of demos/mojo/target/test/fixtures, built in a default session with max installed and gpu@0
 // enabled (over pointers, over layout's TileTensors with shared memory and barriers, and what they
-// print), and frames shown with enqueue_present. The compiler itself: mojo-build-browser.mjs.
+// print, random control flow beside the host's), and frames shown with enqueue_present. The compiler itself: mojo-build-browser.mjs.
 // Usage: DISPLAY=:N [DOLLY_BROWSER=firefox] node demos/mojo/test/mojo-browser.mjs
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
 import { demoTest, writeCommand } from "../../browser.mjs";
+import { flowProgram } from "../target/test/flow.mjs";
 
 // Each program, and the check of what it prints.
 const programs = {
@@ -15,6 +16,8 @@ const programs = {
   // Each thread's line, the message of the assertion that ends thread 2, and what the others then stored.
   output: "./output > output.txt && grep -qx 'thread 1 of 3 holds 1.25' output.txt" +
     " && grep -q 'Assert Error: thread 2 stops here$' output.txt && grep -qx 'MOJO-OUTPUT \\[-1.0, -1.0, 2.25\\]' output.txt",
+  // Random control flow by the host and the kernel, and threads that wait at barriers unlike often (flow.mjs).
+  flow: "./flow | grep -qx 'MOJO-FLOW wrong: 0 0 True'",
   present: "./present | grep -qx 'MOJO-PRESENT 60 0xff0014f6'",
 };
 
@@ -22,7 +25,9 @@ for (const browser of browsers) await demoTest("mojo on WebGPU", { image: "defau
   const { page, run } = await open();
   await run("nena enable gpu && amy install max > /tmp/amy.log 2>&1 && mkdir /tmp/mojo-test && cd /tmp/mojo-test");
   for (const [name, check] of Object.entries(programs)) {
-    await run(`${writeCommand(`${name}.mojo`, await readFile(new URL(`../target/test/fixtures/${name}.mojo`, import.meta.url), "utf8"))} && mojo build ${name}.mojo`);
+    const text = name === "flow" ? flowProgram()
+      : await readFile(new URL(`../target/test/fixtures/${name}.mojo`, import.meta.url), "utf8");
+    await run(`${writeCommand(`${name}.mojo`, text)} && mojo build ${name}.mojo`);
     const shown = await page.evaluate(() => __dolly.gpu.stats?.frames ?? 0);
     await run(check);
     if (name === "present") assert.ok(await page.evaluate(() => __dolly.gpu.stats?.frames ?? 0) >= shown + 60, "60 frames shown");
