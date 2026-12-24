@@ -282,6 +282,8 @@ await browserTest("process list", { browsers: ["chromium"] }, async ({ open }) =
   // A program started with & is listed under $!, as a child of its shell.
   await run("sleep 100 & until grep -qx \"$! $$ waiting sleep 100\" /proc/processes; do :; done");
   await run("ps | grep -qx \"$! $$ waiting sleep 100\" && ps | grep -q \"^$$ [0-9]* waiting \"");
+  // A program whose pipe is full waits as well.
+  await run("cat /dev/zero | sleep 5 & until grep -q ' waiting cat /dev/zero$' /proc/processes; do :; done; wait");
   // Gone once it has ended, before its parent has waited for it.
   await run("kill $!; while grep -q \"^$! \" /proc/processes; do :; done; wait $!; test $? = 143");
   // Each open is the table of that moment, whole, while another is being read.
