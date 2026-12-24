@@ -14,10 +14,10 @@ REQUIRES HOST runtime@0
 # (sbase-tar-whole-blocks.patch): upstream takes one read for a block, and a
 # pipe gives what its writer has written so far (bzip2 -d writes 5000 bytes
 # at a time), so a block split between two writes put it out of step.
-FROM /demos/tools/Dollyfile-tools-build 4176c9bfd62bbe4df02bf84244abf81fe03a3432fb4d0266f3f7d14650851ea4
-INSTALL /Dollyfile-gzip 0a9e8511c73e97e48b84a1a52232bab4e7e5861f3435d3ae87b83f8c4bff3c18
-INSTALL /demos/tools/Dollyfile-bzip2 aa97e21507832432330a6a6d6ffc02b0749e7c620143d797d6a40a0f44c7a924
-INSTALL /demos/tools/Dollyfile-xz 7dfa5e3ab874a6054245f3792c0afef3bd36a0fbcfe930d764b2790ac1af36f5
+FROM /demos/tools/Dollyfile-tools-build d65da3ce9c220f2aa70fda53c16c4c9b482fcead0ba822c106e793d1a5ebfbff
+INSTALL /Dollyfile-gzip 6430a174b8f72b3c9ecfd9f808bf6b795a2e124944410f40fdfa15193179c661
+INSTALL /demos/tools/Dollyfile-bzip2 80dc8f5b73647bd8d4fa48088918dc7dc85a0c60f3c38566b266c8e298dd8e93
+INSTALL /demos/tools/Dollyfile-xz 6a3f61f9f19f2e85eb9bd132125e21212a5bde540f5fc6d9cfd9be5fb62a9d89
 
 REQUIRES HEADER libc
 REQUIRES TOOL   ar

@@ -6,8 +6,8 @@ REQUIRES HOST runtime@0
 # that builds them: sbase, awk, Dolly's find, xargs and the like, and sh.
 # Upstream's pages, of mdoc and man macros, are kept as the text mandoc
 # formats, which man prints as it is.
-FROM /Dollyfile-system-tools ff8612cce5f3580b5ae855f1718c6db817663c9db6edf45ab600562c1b70e66c
-USE /Dollyfile-mandoc 1613b4c29110c2fdac77c8163e3213a911d5fd4afbd26d1e4b588f411b5f833e
+FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
+USE /Dollyfile-mandoc 35a1897ccefcb051f8a7d87a26a5e5e923c3345abcc8ef6e73ad2446efbf1a27
 
 REQUIRES TOOL text-page
 SLOP text-page /usr/share/man/man1/*.1

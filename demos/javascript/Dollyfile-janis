@@ -11,10 +11,10 @@ REQUIRES HOST threads@0
 # links -ldolly-js -lquickjs and reads the two scripts kept here when it starts,
 # and a third, node:test, when it is asked for.
 # WebAssembly modules run in WAMR's fast interpreter, compiled into the runner.
-FROM /Dollyfile-system-tools ff8612cce5f3580b5ae855f1718c6db817663c9db6edf45ab600562c1b70e66c
-INSTALL /demos/javascript/Dollyfile-quickjs 11ea2224c973e5be89ed4313b376bf63dd7689d3754a4315f9ded61685bf131f
-INSTALL /Dollyfile-libdolly-download 334cd6f052a78fa204bffd51d36fbd40af90314f0dbd6f2549a6c5e6ed3726e4
-INSTALL /Dollyfile-libdolly-http b6df322ebcc40cd3930fc2678681ca7888635a892b092818f5311b074d933346
+FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
+INSTALL /demos/javascript/Dollyfile-quickjs 09d572cbe46708980dccfd5441db89077b107820d1b86cbe831586efcf272745
+INSTALL /Dollyfile-libdolly-download 008ea9f50e413dd3d8babaae4ce93f396881cbfb67e01d8b6196327d039df3db
+INSTALL /Dollyfile-libdolly-http 300082668a12e9dbee8f8213c0294d92059c702f8f9c068542fd54e7b1ccb3c5
 
 REQUIRES HEADER libc
 REQUIRES HEADER runtime

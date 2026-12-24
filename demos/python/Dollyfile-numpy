@@ -8,12 +8,12 @@ REQUIRES HOST threads@0
 # NumPy from its PyPI source release, built by meson-python as upstream builds its wheels,
 # on the openblas package's BLAS and LAPACK (linked into its extensions).
 # numpy-dolly.patch: declarations wasm-ld links to traps (its head says why, proposed upstream).
-FROM /Dollyfile-system 8437cc0cb534ecd91022c6c2b81f1a0df42bf2130aed513029130237cffc6769
-INSTALL /demos/python/Dollyfile-python 80fef4c12107d8e5e8ac57165b6963a30d119f7c97c6ede78653d771402febe6
-USE /demos/python/Dollyfile-meson-python c62cdb2966fdd5ccc5e124c945d5e773986003dc43783c7f6f04af7792e5a94a
-USE /demos/python/Dollyfile-cython 6d402b3c6447cc77b253816259c1b5bb39f18a779457acf914fa185ed3f599d7
-USE /demos/python/Dollyfile-openblas ece564182e768afb8f0e3511b2e07dac4b4d4915ea196bca1d8b3519301b2672
-USE /demos/tools/Dollyfile-pkgconf 0f9bce2de1bf22623d0ea91fa24abd57e6b956979ef4cb8c5b6d878908ea6653
+FROM /Dollyfile-system 5575a386365497c193278646cb3090df9d1fd9a3fab1c2d17e9bf3b5e9b2f5e7
+INSTALL /demos/python/Dollyfile-python 3cddffd9583c60b55c6f72ba81de0f27169085e47d0e11dafd555b3521dc19d1
+USE /demos/python/Dollyfile-meson-python 48f04009cce5be1e06c61d716a4ed9290d603543936ea9fbc602e0efbd36b4ab
+USE /demos/python/Dollyfile-cython eab6be3daaf6dd1bd0395411fec16677415443358bda3215d471f3867ac1a3f0
+USE /demos/python/Dollyfile-openblas 377a2b68e4457760e764523b77590f36dd90521fb229fbc746fc1e333df44e91
+USE /demos/tools/Dollyfile-pkgconf 9761b506653733d83ec231536ba120c287d1a372e6efa85d8c21d67b8d69df7f
 REQUIRES LIB openblas
 REQUIRES TOOL cc
 REQUIRES TOOL cp

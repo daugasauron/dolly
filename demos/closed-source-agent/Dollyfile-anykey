@@ -4,7 +4,7 @@ REQUIRES HOST runtime@0
 
 # anykey PROMPT discards earlier input, shows PROMPT and prints the one key it
 # then reads from the terminal; Ctrl+C is status 130.
-FROM /Dollyfile-system-build 2468d23f72d5f80ddb2bedc2f21e728b9faf59c1d41d57dc3adbd66ed5d01f69
+FROM /Dollyfile-system-build d4c1931ad75222edbccb91ddebb27885f415283ad3768da4441b46d18572cc93
 REQUIRES HEADER libc
 REQUIRES TOOL cc
 

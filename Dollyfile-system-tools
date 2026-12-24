@@ -5,7 +5,7 @@ REQUIRES HOST display@0
 REQUIRES HOST input@0
 REQUIRES HOST threads@0
 
-FROM /Dollyfile-system-build 2468d23f72d5f80ddb2bedc2f21e728b9faf59c1d41d57dc3adbd66ed5d01f69
+FROM /Dollyfile-system-build d4c1931ad75222edbccb91ddebb27885f415283ad3768da4441b46d18572cc93
 REQUIRES HEADER libc
 REQUIRES TOOL   cc
 REQUIRES TOOL   make
@@ -35,25 +35,25 @@ SLOP rm \
   -rf \
   /tmp/ninja
 # zlib and gzip for builds, and Git, which Dolly's patch and diff run.
-INSTALL /Dollyfile-zlib 4092ba0d136eaa710097484a9e60ceb282de8bc17b511df136c9fa8fcc1667a0
-INSTALL /Dollyfile-gzip 0a9e8511c73e97e48b84a1a52232bab4e7e5861f3435d3ae87b83f8c4bff3c18
-INSTALL /Dollyfile-git 622ff62820600753da4d2c37c4445c002d2b3147da4304d097ed9c911b6190c3
+INSTALL /Dollyfile-zlib 7d9d20071a5f57276cac944616e7901267d9bc415fe4425beedf42ff7edf3085
+INSTALL /Dollyfile-gzip 6430a174b8f72b3c9ecfd9f808bf6b795a2e124944410f40fdfa15193179c661
+INSTALL /Dollyfile-git 933d03731661f550d64a5e094814dc9ce0e66b98f1ee9a63daae2f0311a2fff7
 # Dolly's own commands beside sbase's, from programs/commands.
-SOURCE /dist/static/default/commands/run-program.h e73415ba149e8dcb9944313c36d8d2319202d699c810e02a26d5a94caa8f3a9f /tmp/agent-tools/run-program.h
+SOURCE /dist/static/default/commands/run-program.h 098f55eea8d42215ab78154482a9421c412bdcd2a1d1d6fdeb95ab9b52381e4c /tmp/agent-tools/run-program.h
 SOURCE /dist/static/default/commands/path.h        48c3a1e853aa273106234c8cdbbcae7d54c2f68f477373e0712d5e4748a9b788 /tmp/agent-tools/path.h
 SOURCE /dist/static/default/commands/install.c     3948856ced1cb979eba94360d8b726b0a4ab785f21fc6508181e6fddce6d861e /tmp/agent-tools/install.c
 SOURCE /dist/static/default/commands/du.c          e2c54482b13af2a7af18c5a7ff9695816443e8fd9197c8b2e4891a645cd2723a /tmp/agent-tools/du.c
 SOURCE /dist/static/default/commands/rev.c         3539529d49f26629a6518437dc76631f113bcc5822ff5dbc8aa26481933f3d05 /tmp/agent-tools/rev.c
 SOURCE /dist/static/default/commands/command.c     a84673243407a37f42b1a82a47fab4123c165b383761642874ba2ec081938bd3 /tmp/agent-tools/command.c
-SOURCE /dist/static/default/commands/xargs.c       13a9340a4f6539e2434ef257bb2d4c5d871f4b33deeb2627002fca6752d29034 /tmp/agent-tools/xargs.c
-SOURCE /dist/static/default/commands/find.c        737d431d57cd50f769cbc1a4e36076af1033590a8cc51053bcc5672f48545f59 /tmp/agent-tools/find.c
+SOURCE /dist/static/default/commands/xargs.c       cc6513976447d90336412f63f0e8eddf0b2795acee6944378ef02c526ffe8472 /tmp/agent-tools/xargs.c
+SOURCE /dist/static/default/commands/find.c        a91c458c1ad3982c6777371b6d71e28d2b95cca303756ac8c2c4ae29aa71b2d9 /tmp/agent-tools/find.c
 SOURCE /dist/static/default/commands/env.c         62c71b67f4623f7b2f253c5474ff8745ed335325ed0392b992e4adc8653a6902 /tmp/agent-tools/env.c
 SOURCE /dist/static/default/commands/time.c        bb49a29e708e9e32716e2d5bf4b4b4e662b07093d0e3731588ef7d41a53ad733 /tmp/agent-tools/time.c
 SOURCE /dist/static/default/commands/timeout.c     29469d957ff5fb2e2f0deb5a62c8cbe84aa46a9e7afbb964690f5a9819cb9b83 /tmp/agent-tools/timeout.c
 SOURCE /dist/static/default/commands/realpath.c    6ec82439ecf3ab1d21a40293ab7e585972c523d8c8e4573a60a7cef86af08250 /tmp/agent-tools/realpath.c
 SOURCE /dist/static/default/commands/hostname.c    14a20a493c8559d8b28f221a6edd9b6f89f893f3e3067093b44d7235b4ae060f /tmp/agent-tools/hostname.c
 SOURCE /dist/static/default/commands/tty.c         c51c9598e8245d5f651ade70995f2b03fb936c42a0e99c4c81c83749c5714c7e /tmp/agent-tools/tty.c
-SOURCE /dist/static/default/commands/nproc.c       462121be10de74053f49d96a96ea9fdf37c9b11d0ca5cbcf3bc786468b675c8e /tmp/agent-tools/nproc.c
+SOURCE /dist/static/default/commands/nproc.c       124f2ec0d9ed65e940ae968750287bcd6380bb2e3020870cb991b14395a888ef /tmp/agent-tools/nproc.c
 
 FILE /tmp/agent-tools/Makefile
     .RECIPEPREFIX := >

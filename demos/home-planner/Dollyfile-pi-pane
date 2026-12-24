@@ -7,12 +7,12 @@ REQUIRES HOST runtime@0
 # builds, drawn by the page's display driver (programs/ghostty/display.c), compiled into the
 # program from the source the toolchain builds its driver from. The library and its headers
 # are copied where the image keeps files (a COPY never lands in /tmp).
-FROM /Dollyfile-system-build 2468d23f72d5f80ddb2bedc2f21e728b9faf59c1d41d57dc3adbd66ed5d01f69
-USE /Dollyfile-libdolly-display 5960761dd4317c1f75e8ba89f513b4855adcc47f166ea081103366d0aec518d7
-USE /Dollyfile-libdolly-input 82e4607670e2e1b4678b2557deb39c3d4b48b707da7aae2f25912537cf22e9cd
-COPY /Dollyfile-ghostty-build 0a5317c777a3cd17c018f68c08af1b826fbf51c0f456f8ce1b6e63d88020205a /usr/lib/libghostty-vt.a /usr/lib/pi-pane/libghostty-vt.a
-COPY /Dollyfile-ghostty-build 0a5317c777a3cd17c018f68c08af1b826fbf51c0f456f8ce1b6e63d88020205a /usr/include/ghostty /usr/lib/pi-pane/ghostty
-COPY /Dollyfile-ghostty-build 0a5317c777a3cd17c018f68c08af1b826fbf51c0f456f8ce1b6e63d88020205a /usr/share/licenses/ghostty /usr/share/licenses/pi-pane/ghostty
+FROM /Dollyfile-system-build d4c1931ad75222edbccb91ddebb27885f415283ad3768da4441b46d18572cc93
+USE /Dollyfile-libdolly-display 4c437df85e1b05422c62130ad06dbb3c751692783874c4d49d1ea1d6587fe449
+USE /Dollyfile-libdolly-input f23f89e80b1d63075ca9f12628a945ee7e1dda2140446d38a0a3588a43519ac8
+COPY /Dollyfile-ghostty-build fa9b48562bcece9a7c3fc26583327975a9d33152e0a8527140315dab3449966e /usr/lib/libghostty-vt.a /usr/lib/pi-pane/libghostty-vt.a
+COPY /Dollyfile-ghostty-build fa9b48562bcece9a7c3fc26583327975a9d33152e0a8527140315dab3449966e /usr/include/ghostty /usr/lib/pi-pane/ghostty
+COPY /Dollyfile-ghostty-build fa9b48562bcece9a7c3fc26583327975a9d33152e0a8527140315dab3449966e /usr/share/licenses/ghostty /usr/share/licenses/pi-pane/ghostty
 REQUIRES HEADER libc
 REQUIRES HEADER display
 REQUIRES HEADER input
