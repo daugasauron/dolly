@@ -53,14 +53,3 @@ own kernels. Only the room's `draw` is measured; the gain of a kernel of a few b
 ### Done when
 
 `twotexts.mjs` with the printer's own text gives under 3 ms at 2560x1440 with equal pictures, and Mojo's WebGPU tests pass.
-
-## A second kernel, 24 December, 10:43
-
-The city's picture kernel (`demos/sweep`, 218 blocks) on a bare page in Chrome, the same data, three rounds of four frames, the card's own timestamps; a play may have run beside it.
-
-| | as Mojo prints it | with ifs and loops | bytes that differ |
-|---|---|---|---|
-| 1600x900 | 24.03, 24.01, 24.11 ms | 0.57, 0.57, 0.57 ms | 0 of 5,760,000 |
-| 2560x1440 | 49.95, 50.29, 50.26 ms | 1.37, 1.75, 1.37 ms | 0 of 14,745,600 |
-
-36 to 42 times faster. So it is not the room's kernel alone. Not measured: the frame rate inside Dolly with it, and small kernels.
