@@ -660,7 +660,7 @@ def edge(scene: ReadWords) -> Float32:
 
 
 def beyond(scene: ReadWords, eye: Vec, ray: Vec) -> Vec:
-    """Out there from the terrace: its rail of glass with a line of light along the top, and the sea."""
+    """Out there from the terrace: its rail of glass dark, its upper edge faintly lit, and the sea."""
     var c = outdoors(scene, ray)
     if ray[2] < -1e-4:
         var far = (edge(scene) - eye[2]) / ray[2]
@@ -668,10 +668,13 @@ def beyond(scene: ReadWords, eye: Vec, ray: Vec) -> Vec:
             var tall = number(scene, ROOF) - number(scene, FLOOR)
             var foot = max(far / number(scene, FOCAL), Float32(1))
             var over = eye[1] + ray[1] * far - number(scene, FLOOR) - tall * 0.17
-            var line = _smooth(tall * 0.0018 + foot, tall * 0.0018 - foot * 0.3, abs(over))
+            var bar = tall * 0.0014
+            var rail = _smooth(bar + foot * 0.5, bar - foot * 0.5, abs(over + bar))
+            var lit = _smooth(foot * 1.1, foot * 0.2, abs(over))
             if over < 0:
                 c = c * 0.90 + Vec(0.0015, 0.0018, 0.0020)
-            c = c * (1 - line) + ACCENT * (0.6 * line)
+            c = c * (1 - rail) + Vec(0.010, 0.009, 0.009) * rail
+            c = c * (1 - lit * 0.4) + ACCENT * (0.10 * lit)
     return c
 
 

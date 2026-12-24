@@ -986,10 +986,11 @@ struct Hall(Movable):
         self.behind = False
         self.windows[i].behind = False
         self.windows[i].to_scale = self.windows[i].scale
-        # Beside the middle, so that the sea is seen; the next one on the other side, more behind those.
+        # Beside the middle, so that the sea is seen; the next one on the other side, more behind those. The sun stands over its upper edge.
+        var tall = Float32(self.sheets[i].height) * self.windows[i].scale
         var side: Float32 = -1 if there % 2 == 0 else 1
         var half = Float32(self.sheets[i].width) * self.windows[i].scale / 2
-        var at = vec(side * min(half + h * 0.05, Float32(self.width) / 2 - half - h * 0.03), h * (0.03 + 0.3 * Float32(there // 2)), walls_of(self.width, self.height).front - h * 0.42 - self.far() - h * 0.1 * Float32(there // 2))
+        var at = vec(side * min(half + h * 0.05, Float32(self.width) / 2 - half - h * 0.03), min(h * 0.03, h * 0.21 - tall / 2) + h * 0.3 * Float32(there // 2), walls_of(self.width, self.height).front - h * 0.42 - self.far() - h * 0.1 * Float32(there // 2))
         self.hang(i, at, Turn.none())
         self.home()
         self.before = self.windows[i].id
