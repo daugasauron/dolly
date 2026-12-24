@@ -1,73 +1,87 @@
-// From a key to its letter on the page: the Mojo terminal alone (image terminal), in shakira's
-// room with its other programs, and in the room by itself. The page's own clock, from keydown to the first
-// animation frame that shows the letter.
-// Usage: [DOLLY_BROWSER=firefox] node demos/shakira/test/keys-browser.mjs [terminal|shakira ...]
-import { browsers } from "../../browsers.mjs";
+// From a key to its letter on the page, in Chrome: the Mojo terminal alone (image terminal), on shakira's flat desktop and in its
+// room with the other programs, and in the room by itself. The pictures and their times are the browser's own (its
+// screencast): a canvas drawn by a Worker cannot be read back in the page. 30 single keys, then 20 at once, 25 ms apart.
+// Usage: node demos/shakira/test/keys-browser.mjs [terminal|shakira ...]
 import { delay, demoTest } from "../../browser.mjs";
 
 const images = process.argv.length > 2 ? process.argv.slice(2) : ["terminal", "shakira"];
-const launch = { chromium: [], firefox: { "dom.webgpu.allow-present-without-readback": false } };
 const at = (sorted, part) => Math.round(sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * part))]);
 
-for (const browser of browsers) for (const image of images) await demoTest(`keys in ${image}`, { image, webgpu: "window", browser,
-  launch: launch[browser], timeout: 300_000 }, async ({ open }) => {
-  const { page } = await open({ prompt: null, viewport: { width: 2560, height: 1440 } });
-  await page.waitForFunction(() => globalThis.__dolly?.gpu?.stats?.presents > 5, null, { timeout: 120_000, polling: 100 });
-  await delay(image === "shakira" ? 45_000 : 8000);
-  const leader = async key => { await page.keyboard.press("`"); await page.keyboard.press(key); await delay(300); };
-  // The cursor is the only solid block in the accent colour: a letter is there once its place no longer looks as before.
-  await page.evaluate(() => {
-    const source = document.querySelector("#gpu-display"), canvas = new OffscreenCanvas(source.width, source.height);
-    const context = canvas.getContext("2d", { willReadFrequently: true });
-    const look = (x, y, w, h) => { context.drawImage(source, x, y, w, h, 0, 0, w, h); return context.getImageData(0, 0, w, h).data; };
-    let before, box, pressed = 0;
-    globalThis.keyTimes = [];
-    addEventListener("keydown", () => { pressed ||= performance.now(); }, true);
-    globalThis.watchKeys = () => {
-      const w = source.width, h = source.height, all = look(0, 0, w, h);
-      const accent = (x, y) => { const i = (y * w + x) * 4; return all[i] > 200 && all[i + 1] > 170 && all[i + 2] < 140; };
-      const solid = (x, y) => { for (let v = 0; v < 9; v++) for (let u = 0; u < 5; u++) if (!accent(x + u, y + v)) return false; return true; };
-      for (let y = 0; y < h - 9; y++) for (let x = 0; x < w - 5; x++) if (accent(x, y) && solid(x, y)) {
-        box = [x, y, 6, 10]; before = look(...box); pressed = 0; return box;
-      }
-      return null;
-    };
-    const step = () => {
-      if (pressed && before) {
-        const after = look(...box);
-        let count = 0;
-        for (let i = 0; i < after.length; i += 4) if (Math.abs(after[i] - before[i]) + Math.abs(after[i + 1] - before[i + 1]) > 80) count++;
-        if (count > 12) { keyTimes.push(performance.now() - pressed); before = null; }
-      }
-      requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
+// In a page of its own: where the cursor, the only solid block in the accent colour, stands in each picture; -1 where none is seen.
+const cursors = async frames => {
+  const found = [];
+  let canvas, context, last = 0;
+  for (const data of frames) {
+    const bits = await createImageBitmap(new Blob([Uint8Array.from(atob(data), c => c.charCodeAt(0))]));
+    const w = bits.width, h = bits.height;
+    canvas ??= new OffscreenCanvas(w, h);
+    context ??= canvas.getContext("2d", { willReadFrequently: true });
+    context.drawImage(bits, 0, 0);
+    const all = context.getImageData(0, 0, w, h).data;
+    const accent = (x, y) => { const i = (y * w + x) * 4; return all[i] > 190 && all[i + 1] > 160 && all[i + 2] < 150 && all[i] - all[i + 2] > 80; };
+    const solid = (x, y) => { for (let v = 0; v < 9; v++) for (let u = 0; u < 5; u++) if (!accent(x + u, y + v)) return false; return true; };
+    const seek = from => { for (let y = from; y < h - 9; y++) for (let x = 0; x < w - 5; x++) if (accent(x, y) && solid(x, y)) return [x, y]; return null; };
+    const place = seek(Math.max(last - 2, 0)) ?? seek(0);
+    if (place) last = place[1];
+    found.push(place ? place[0] : -1);
+  }
+  return found;
+};
+
+for (const image of images) await demoTest(`keys in ${image}`, { image, webgpu: process.env.SOFT ? true : "window", browser: "chromium", timeout: 400_000 }, async ({ open }) => {
+  const { page } = await open({ prompt: null,
+    setup: page => page.addInitScript(() => { globalThis.keyTimes = []; addEventListener("keydown", () => keyTimes.push(performance.timeOrigin + performance.now()), true); }),
+    viewport: process.env.SOFT ? { width: 1280, height: 720 } : { width: 2560, height: 1440 } });
+  await page.waitForFunction(() => __dolly?.gpu?.stats?.presents > 0 || __dolly?.transport?.graphicsActive?.(), null, { timeout: 120_000, polling: 100 });
+  await delay(image === "shakira" ? 40_000 : 8000);
+  const reader = await page.context().browser().newPage(), session = await page.context().newCDPSession(page);
+  await page.bringToFront();
+  let frames = [];
+  session.on("Page.screencastFrame", ({ data, metadata, sessionId }) => {
+    frames.push({ data, time: metadata.timestamp * 1000 });
+    session.send("Page.screencastFrameAck", { sessionId }).catch(() => {});
   });
-  const measure = async name => {
+  const leader = async key => { await page.keyboard.press("`"); await page.keyboard.press(key); await delay(300); };
+  const shown = async () => {
+    const places = [];
+    for (let n = 0; n < frames.length; n += 20) places.push(...await reader.evaluate(cursors, frames.slice(n, n + 20).map(({ data }) => data)));
+    return places;
+  };
+  const record = async type => {
     await page.keyboard.type("clear"); await page.keyboard.press("Enter");
-    await delay(3000);
+    await delay(2000);
+    frames = [];
+    await session.send("Page.startScreencast", { format: "jpeg", quality: 90, everyNthFrame: 1 });
+    await delay(700);
     await page.evaluate(() => { keyTimes.length = 0; });
-    for (let n = 0; n < 40; n++) {
-      if (!await page.evaluate(() => watchKeys())) { await page.screenshot({ path: "build/keys-failed.png" }); throw new Error(`${name}: no cursor is seen`); }
-      await page.keyboard.press("abcdefghij"[n % 10]);
-      await page.waitForFunction(n => keyTimes.length > n, n, { timeout: 10_000, polling: 20 });
-      await delay(120);
-    }
-    const { times, stats, seconds } = await page.evaluate(async () => {
-      const before = { ...__dolly.gpu.stats }, start = performance.now();
-      await new Promise(resolve => setTimeout(resolve, 3000));
-      return { times: [...keyTimes].sort((a, b) => a - b), seconds: (performance.now() - start) / 1000,
-        stats: Object.fromEntries(["frames", "presents", "dispatches", "packetBytes"].map(key => [key, __dolly.gpu.stats[key] - before[key]])) };
+    await type();
+    const keys = await page.evaluate(() => [...keyTimes]);
+    await session.send("Page.stopScreencast");
+    return { keys, places: await shown() };
+  };
+  const measure = async name => {
+    const single = await record(async () => { for (let n = 0; n < 30; n++) { await page.keyboard.press("abcdefghij"[n % 10]); await delay(500 + n * 7 % 17); } });
+    const took = [];
+    single.keys.forEach((key, n) => {
+      const before = frames.findLastIndex(({ time }) => time < key), was = single.places[Math.max(before, 0)];
+      const after = frames.findIndex(({ time }, i) => time >= key && single.places[i] > was && single.places[i] >= 0);
+      if (after >= 0 && (n + 1 >= single.keys.length || frames[after].time < single.keys[n + 1])) took.push(frames[after].time - key);
     });
-    console.log(`${browser}, ${name}: ${times.length} keys, median ${at(times, 0.5)} ms, nine of ten within ${at(times, 0.9)} ms, worst ${at(times, 1)} ms;`,
-      `at rest ${(stats.presents / seconds).toFixed(0)} pictures and ${(stats.packetBytes / seconds / 1e6).toFixed(1)} MB a second`);
+    took.sort((a, b) => a - b);
+    const rate = frames.length / (frames.at(-1).time - frames[0].time) * 1000;
+    const burst = await record(async () => { await page.keyboard.type("abcdefghijabcdefghij", { delay: 25 }); await delay(5000); });
+    const end = Math.max(...burst.places), last = frames[burst.places.indexOf(end)].time;
+    console.log(`${name}: ${took.length} of 30 keys seen, median ${at(took, 0.5)} ms, nine of ten within ${at(took, 0.9)} ms, worst ${at(took, 1)} ms;`,
+      `20 keys pressed in ${Math.round(burst.keys.at(-1) - burst.keys[0])} ms, the last seen ${Math.round(last - burst.keys.at(-1))} ms after it; ${rate.toFixed(0)} pictures a second`);
   };
   if (image !== "shakira") return measure("the terminal alone");
   await leader("4");
   await measure("the terminal on the flat desktop, four programs");
   await leader(" "); await leader("h"); await delay(1500);
   await measure("the terminal in the room, four programs");
-  for (const other of ["1", "1", "1"]) { await leader(other); await leader("q"); await delay(8000); }
+  for (let n = 0; n < 3; n++) { await leader("1"); await leader("q"); await delay(6000); }
   await leader("h"); await delay(1500);
   await measure("the terminal in the room by itself");
+  await page.keyboard.type("clear; tail -n 12 /tmp/shakira.log"); await page.keyboard.press("Enter"); await delay(2000);
+  await page.screenshot({ path: "build/keys-room.png" });
 });

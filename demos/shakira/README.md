@@ -64,7 +64,7 @@ each window (14 at most) `window ID X Y Z`, its middle, the direction its face l
 
 `/tmp/shakira/windows` lists the windows, `ID TITLE` a line, the front one first.
 
-`/tmp/shakira/command`, then SIGUSR1 to the process in `/tmp/shakira/pid`: a line each of `flat`, `arc`, `cards`, `row`, `knock ID`, `past`, `enter`, `home`,
+`/tmp/shakira/command`, then SIGUSR1 to the process in `/tmp/shakira/pid`: a line each of `flat`, `arc`, `cards`, `row`, `knock ID`, `past`, `round`, `shelf ID`, `behind ID`, `enter`, `home`,
 `look YAW PITCH NEAR`, `front ID`, `close ID`, `glass ID`, `paper ID`, `hang ID X Y Z YAW PITCH` (in screens' heights, radians).
 
 ## Run it

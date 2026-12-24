@@ -45,8 +45,8 @@ FILE /usr/share/shakira/page.html
     <p>The room is a program as well, shakira, in Mojo. For each pixel it asks the graphics card what a ray from your eye
     meets: a window, a window in the floor, or the dark. The light on the floor is the windows' own.</p>
     <h2>What to do</h2>
-    <p>Drag beside a window to look around. Take one by its title and throw it. Press <b>`</b> and then <b>h</b> to have
-    the front one straight before you, <b>g</b> for glass, <b>Space</b> for a flat desktop.</p>
+    <p>Drag beside a window to look around. Take one by its title and throw it. Press <b>`</b>: the keys are
+    shown at the lower edge. <b>Space</b> for a flat desktop, <b>h</b> to have the front one straight before you.</p>
     </main>
     <script>
       const board = document.getElementById("board"), ink = board.getContext("2d");
@@ -78,6 +78,12 @@ FILE /usr/share/classicube/options.txt
     auto-pause=False
 FILE /etc/dolly/init.slop
     export DOLLY_WINDOWS=/dev/win
+    # Seen until the room draws its first picture.
+    printf '\n  Windows in a room\n\n  A shell, a block world, a page in a browser and a list of what runs are starting.\n\n'
+    printf '  `  then Space   from the flat desktop into the room, and back\n'
+    printf '  `  then h       the front window straight before you\n'
+    printf '  drag            beside a window to look round, a title to carry it\n'
+    printf '  `               all keys\n'
     shakira > /tmp/shakira.log 2>&1 &
     manager=$!
     ladybird file:///usr/share/shakira/page.html > /dev/null 2>&1 &

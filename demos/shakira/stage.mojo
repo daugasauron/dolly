@@ -4,7 +4,7 @@ The program keeps the same words, so that a finger is looked for in the room tha
 from std.math import tan
 from std.memory import bitcast
 
-from room import behind, draw, halve
+from room import behind, draw, halve, noted
 from sheet import (
     APERTURE, CENTRE, BEYOND, COUNT, DEPTH, DOOR, FARS, INSIDE, METRE, COARSE, EYE, FLOOR, FOCAL, FOCUS, GLOW, REACH, ACROSS, RISE, SHARDED, GRID_X, GRID_Y, HALF_H, HALF_W, HEAD, HEIGHT, HEIGHTS, HIGH,
     HIGHEST, Hit, LABEL, LABEL_H, LABEL_W, LAMP, LEVELS, LIT, LOWEST, MATERIAL, NOWHERE, PAPER, PIXELS, SCALE, SEEN, SHEET, SHEETS, STRIP, TIME,
@@ -94,6 +94,9 @@ struct Stage(Movable):
     var floor: Float32
     var inside: Int  # The door the eye has gone through, its number; -1 none.
     var metre: Float32
+    var note: Buffer  # What is written at the screen's lower edge, NOTE_W by NOTE_H.
+    var note_w: Int
+    var note_h: Int
 
     def __init__(out self, width: Int, height: Int, cpu: Bool = False) raises:
         self.device = Device(cpu)
@@ -102,6 +105,9 @@ struct Stage(Movable):
         self.thrift = 0
         self.screen = self.device.buffer(width * height)
         self.back = self.device.buffer(1)
+        self.note = self.device.buffer(1)
+        self.note_w = 0
+        self.note_h = 0
         self.capacity = SLACK
         self.pixels = self.device.buffer(SLACK)
         self.scene = self.device.buffer(HEAD + SHEETS * (SHEET + GRID_X * GRID_Y))
@@ -272,6 +278,20 @@ struct Stage(Movable):
         self.device.submit[draw](
             self.width, self.height, words(self.screen), read_words(self.scene), read_words(self.pixels), read_words(self.back)
         )
+        if self.note_h > 0 and self.note_w <= self.width and self.note_h * 2 <= self.height:
+            var under = self.height // 90
+            self.device.submit[noted](
+                self.note_w, self.note_h, words(self.screen), read_words(self.note), Int32(self.width),
+                Int32((self.width - self.note_w) // 2), Int32(self.height - self.note_h - under), Int32(self.note_w)
+            )
+
+    def write(mut self, var note: List[UInt32], width: Int, height: Int) raises:
+        """What is written over the room at its lower edge from now on; nothing where HEIGHT is 0."""
+        self.note_w = width
+        self.note_h = height
+        if height > 0:
+            self.note = self.device.buffer(width * height)
+            self.device.write(self.note, 0, note.unsafe_ptr(), width * height)
 
     def ray(self, eye: Eye, x: Float32, y: Float32) -> Vec:
         """The direction the eye sees the screen's X, Y in."""

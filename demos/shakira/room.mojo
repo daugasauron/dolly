@@ -88,7 +88,7 @@ def picture(scene: ReadWords, pixels: ReadWords, sheet: Int, u: Float32, v: Floa
         at += w * h
         w = (w + 1) // 2
         h = (h + 1) // 2
-    var c = _between(pixels, at, w, h, u * Float32(w), v * Float32(h)) if first == 0 else _soft(
+    var c = _between(pixels, at, w, h, u * Float32(w), v * Float32(h)) if first == 0 and spread < 1.1 else _soft(
         pixels, at, w, h, u * Float32(w), v * Float32(h)
     )
     var part = level - Float32(first)
@@ -348,7 +348,7 @@ def face(
     edge *= line / (line + soft * 0.9)  # A line out of focus is wider and as much fainter.
     if glass:
         cover = max(cover, edge * 0.8)
-    c = c * (1 - edge * 0.9) + (ACCENT if whole(scene, sheet + LIT) == 1 else Vec(0.05, 0.05, 0.052)) * (edge * 0.9)
+    c = c * (1 - edge * 0.9) + (ACCENT if whole(scene, sheet + LIT) == 1 else Vec(0.13, 0.13, 0.128)) * (edge * 0.9)
     return Layer(c, cover * number(scene, sheet + SEEN), normal)
 
 
@@ -519,7 +519,7 @@ def ground(scene: ReadWords, pixels: ReadWords, eye: Vec, ray: Vec, far: Float32
     var down = vec(ray[0], -ray[1], ray[2])
     # Wet in patches: the mirror a little rougher here than there.
     var wave = 0.5 + 0.5 * _smooth(-0.6, 0.6, _slow(at[0] * 0.0021, at[2] * 0.0017))
-    var seen = windows(scene, pixels, vec(at[0], at[1] + 0.5, at[2]), down, NOWHERE, 0.035 * wave + 0.004, foot, False)
+    var seen = windows(scene, pixels, vec(at[0], at[1] + 0.5, at[2]), down, NOWHERE, 0.07 * wave + 0.02, foot, False)
     var aslant = 1 + ray[1]
     var mirror = 0.30 + 0.65 * aslant * aslant * aslant * aslant
     var above = seen.colour + air(scene, down) * (1 - seen.over)
@@ -638,3 +638,16 @@ def draw[width: Int](x: Int, y: Int, screen: Words, scene: ReadWords, pixels: Re
         g *= sqrt(max(c[1], Float32(0))) * 2 + 0.05
         c += vec(g, g, g)
         screen.unsafe_offset(y * Int(w) + x + lane)[] = _word(c)
+
+
+def noted[width: Int](x: Int, y: Int, screen: Words, note: ReadWords, across: Int32, left: Int32, top: Int32, wide: Int32):
+    """A line written over the room, the picture darker under it."""
+    comptime for lane in range(width):
+        var at = (Int(top) + y) * Int(across) + Int(left) + x + lane
+        var under = screen.unsafe_offset(at)[]
+        var over = note.unsafe_offset(y * Int(wide) + x + lane)[]
+        var sum = UInt32(0xFF000000)
+        comptime for part in range(3):
+            comptime shift = UInt32(part * 8)
+            sum |= max(((under >> shift) & 0xFF) * 3 / 8, (over >> shift) & 0xFF) << shift
+        screen.unsafe_offset(at)[] = sum

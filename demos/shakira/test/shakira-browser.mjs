@@ -106,15 +106,33 @@ for (const browser of browsers) await demoTest(`shakira${phone ? " on a phone's 
     await leader("g"); await leader("s");
     await delay(1500);
     await shot("8-cards");
-    await leader("f"); await leader("f");
+    // The page to the shelf, by its key, and back by a press on what is small of it; then behind the seat, and round to it.
+    await leader("a"); await leader("1"); await delay(1500);
+    const large = await found(light);
+    await page.keyboard.press("`"); await delay(700);
+    await shot("8-keys");
+    await page.keyboard.press("d"); await delay(2500);
+    await shot("9-shelf");
+    const small = await found(light);
+    assert.ok(small && small.count < large.count / 6, "on the shelf the page is small");
+    await page.mouse.click(small.x, small.y); await delay(2500);
+    assert.ok((await found(light)).count > large.count * 0.8, "a press on it brings it back");
+    await leader("Shift+B"); await delay(2500);
+    assert.ok(!await found(light) || (await found(light)).count < large.count / 20, "behind the seat it is out of sight");
+    await shot("10-put-behind");
+    await leader("b"); await delay(250);
+    await shot("11-turning");
     await delay(2500);
+    await shot("12-turned-round");
+    assert.ok((await found(light)).count > large.count * 0.8, "turned round, it hangs there");
+    await leader("b"); await delay(2500);
     await leader("q");
-    for (const [n, after] of [350, 700, 1500].entries()) { await delay(n ? after - [350, 700][n - 1] : after); await shot(`9-broken-${n + 1}`); }
+    for (const [n, after] of [350, 700, 1500].entries()) { await delay(n ? after - [350, 700][n - 1] : after); await shot(`13-broken-${n + 1}`); }
     await leader("4"); await leader("h");
     await delay(5000);
     await type("clear; cat /tmp/shakira.log");
     await delay(2500);
-    await shot("10-times");
+    await shot("14-times");
     console.log("gpu", JSON.stringify(await page.evaluate(() => ({ width: __dolly.gpu.width, height: __dolly.gpu.height, ...__dolly.gpu.stats }))));
   } catch (error) { await shot("failed"); throw error; }
   assert.ok(await page.evaluate(() => __dolly.gpu.stats.presents > 100), "the room is drawn as it moves");

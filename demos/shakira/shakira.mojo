@@ -175,7 +175,13 @@ struct Leader(Movable):
         elif key.byte_length() == 1 and "1" <= key <= "9":
             hall.front(ord(key) - ord("0"))
         elif key == "h":
-            hall.home()
+            hall.straight()
+        elif key == "b":
+            hall.turn_round()
+        elif key == "B":
+            hall.put_behind(hall.focused())
+        elif key == "d":
+            hall.shelve(hall.focused())
         elif key == "Tab" or key == "n":
             hall.next()
         elif key == "q" and hall.focused() != 0:
@@ -197,6 +203,36 @@ struct Leader(Movable):
             typed.key_length = 1
             if hall.focused() != 0:
                 hall.send(hall.focused(), typed^)
+
+
+def note(mut stage: Stage, hall: Hall, asked: Bool) raises:
+    """The keys, written under the room: a few of them, or all once the leader is pressed."""
+    var lines: List[String]
+    if hall.tall():
+        lines = []  # Buttons are there for a finger.
+    elif asked:
+        lines = [
+            "Space  into the room, or flat      h  straight before you      1 to 9  that window      Tab  the next      arrows  turn, nearer, farther",
+            "d  to the shelf      B  behind you      b  turn round      g  glass      s  cards      a  about you      t  a terminal      q  close",
+        ]
+    elif len(hall.windows) == 0:
+        lines = ["The programs start: a shell, a block world, a page in a browser"]
+    elif hall.layout == FLAT:
+        lines = ["`  Space   into the room            `   all keys"]
+    else:
+        lines = ["`  Space   flat again        `  h   straight before you        drag beside a window   look round        drag a title   carry it        `   all keys"]
+    var size = max(Float32(stage.height) * 0.0125, Float32(13) * Float32(hall.scale) / 1000)
+    var wide = 0
+    for line in lines:
+        wide = max(wide, text_width(size, line))
+    var high = Int(size * 1.7)
+    var pad = high // 2
+    if wide + 2 * pad > stage.width:
+        lines.clear()
+    var pixels = List[UInt32](length=(wide + 2 * pad) * high * len(lines), fill=0xFF000000)
+    for n in range(len(lines)):
+        write_text(pixels, wide + 2 * pad, high * len(lines), pad, n * high + high // 6, size, lines[n], YELLOW if asked else GREY)
+    stage.write(pixels^, wide + 2 * pad, high * len(lines))
 
 
 def measure(mut stage: Stage) raises -> Float64:
@@ -244,6 +280,7 @@ def main() raises:
     var judged = 0  # When the device was last timed.
     var timed = List[Float64]()  # What a frame took, since the room was last drawn otherwise.
     var buttoned = False
+    var noted = -1  # What the line at the lower edge was written for.
     var cursor = String("default")
     makedirs(WINDOWS, exist_ok=True)
     with open(HOME + "/pid", "w") as f:
@@ -281,12 +318,12 @@ def main() raises:
             touches.clear()
             _ = fingers.value().read(touches)
             if touches and not buttoned:
-                fingers.value().buttons(["space", "cards", "past", "next"])
+                fingers.value().buttons(["space", "cards", "past", "next", "round", "shelf"])
                 buttoned = True
             for touch in touches:
                 if touch.phase == BUTTON:
-                    var keys: List[String] = ["f", "s", "p", "n"]
-                    leader.act(keys[min(Int(touch.id), 3)], hall)
+                    var keys: List[String] = ["f", "s", "p", "n", "b", "d"]
+                    leader.act(keys[min(Int(touch.id), 5)], hall)
                     continue
                 var x = Float32(Int(touch.x))
                 var y = Float32(Int(touch.y))
@@ -366,6 +403,11 @@ def main() raises:
             except e:
                 print("shakira: the pointer not held:", e)
         manager.deliver(hall.outbox)
+        var noting = (4 if leader.begun else 0) + (2 if hall.layout == FLAT else 0) + (1 if len(hall.windows) == 0 else 0) + stage.height * 8 + stage.width * 65536
+        if noting != noted:
+            noted = noting
+            note(stage, hall, leader.begun)
+            hall.changed = True
         var now = Int(perf_counter_ns())
         if (hall.moving or hall.changed) and not pace.owes():
             var dt = Float32(min(now - last, 50_000_000)) / 1e9

@@ -249,6 +249,8 @@ def command(mut hall: Hall, line: String) raises:
         hall.lay(2)
     elif word == "home":
         hall.home()
+    elif word == "round":
+        hall.turn_round()
     elif word == "look":  # look YAW PITCH NEAR
         hall.to_yaw = Float32(Float64(words[1]))
         hall.to_pitch = Float32(Float64(words[2]))
@@ -260,6 +262,10 @@ def command(mut hall: Hall, line: String) raises:
             raise Error("no such window")
         if word == "front":
             hall.focus(hall.windows[i].id)
+        elif word == "shelf":
+            hall.shelve(hall.windows[i].id)
+        elif word == "behind":
+            hall.put_behind(hall.windows[i].id)
         elif word == "glass" or word == "paper":
             hall.kind(i, word)
         elif word == "close":
