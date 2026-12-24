@@ -33,6 +33,10 @@ Since the first house (00:00 to the last build of the night):
   2560x1440: 16970, 5411, 6704, 6820, 7435 before, 5410, 6164, 5481, 12096, 4321 now. There most of it goes by before the window manager starts.
   Then the screen stands still for 2 to 6 s while the kernel is compiled (`work/swarm/needs/01-a-compile-holds-every-program.md`).
 
+- A lost device ends the house at once and the terminal says to load the page again; before, the old text stood there until a key was pressed.
+  Lost it was once on this PC's card (upright phone, b9bdce2e2, load 36; no reason in the logs), not in ten more starts of that build. On Chrome's
+  software adapter it is lost some two seconds after every start, before a large kernel is asked for; why is not known.
+
 What follows was written before the house; buttons and keys have changed since (README, `man shakira`).
 
 ## State
