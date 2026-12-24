@@ -46,6 +46,8 @@ await browserTest("windows", { image: "default", timeout: 400_000,
   server: { handle, responseHeaders: { "content-security-policy": siteContentSecurityPolicy } } }, async ({ name, browser, server }) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const refused = [];
+  // Before the image's own listeners, which end a key's way.
+  await page.addInitScript(() => addEventListener("keydown", ({ key }) => { globalThis.lastKey = key; }, { capture: true }));
   page.on("console", message => { if (/Content.Security.Policy/i.test(message.text())) refused.push(message.text()); });
   await page.goto(`${server.origin}/front`);
   assert.equal(await page.evaluate(() => crossOriginIsolated), true);
@@ -95,7 +97,6 @@ await browserTest("windows", { image: "default", timeout: 400_000,
   // Large and a window again, by its button alone. Escape is the program's.
   await held.press("Large");
   assert.deepEqual(await box(held.section), { x: 0, y: 0, width: 1280, height: 800 });
-  await first.evaluate(() => addEventListener("keydown", ({ key }) => { globalThis.lastKey = key; }, { capture: true }));
   await page.keyboard.press("Escape");
   await first.waitForFunction(() => globalThis.lastKey === "Escape");
   assert.equal(await page.locator(".dolly-window.large").count(), 1);
