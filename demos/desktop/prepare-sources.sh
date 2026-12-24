@@ -22,7 +22,9 @@ if has_image amy-gui; then
   for source in amy-gui.zig c.zig amy-gui-io.c; do
     copy_static "demos/desktop/amy-gui/${source}" "desktop/amy-gui/${source}"
   done
-  # The category view's icons: PNGs stb_image reads (the core stages it for Ghostty too), SVGs nanosvg draws.
+fi
+# Icons in the windows of three: PNGs stb_image reads (the core stages it for Ghostty too), SVGs nanosvg draws.
+if has_image amy-gui || has_image cher-apps || has_image landing-home; then
   copy_static "$(bash scripts/fetch-stb.sh stb_image.h)" default/stb_image.h
   (source config/source-pins.sh
   for header in nanosvg nanosvgrast; do
