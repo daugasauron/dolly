@@ -57,6 +57,7 @@ struct Painter(Movable):
     var atlas: Atlas
     var cell_width: Int
     var cell_height: Int
+    var margin: Int  # Left of the first cell, half of one: letters against a window's edge read badly.
     var baseline: Int  # From a row's top.
     var background: UInt32
 
@@ -64,6 +65,7 @@ struct Painter(Movable):
         self.atlas = atlas^
         self.cell_width = 0
         self.cell_height = 0
+        self.margin = 0
         self.baseline = 0
         self.background = background
         self.measure(compositor)
@@ -72,11 +74,12 @@ struct Painter(Movable):
         """The cells at the atlas's size, after it changed."""
         var m = self.atlas.glyph(compositor, ord("M"))
         self.cell_width = (m.advance + 32) // 64
+        self.margin = self.cell_width // 2
         self.cell_height = self.atlas.font.line_height()
         self.baseline = self.atlas.font.ascent
 
     def row_rect(self, row: Int, columns: Int) -> Rect:
-        return Rect(0, row * self.cell_height, columns * self.cell_width, self.cell_height)
+        return Rect(0, row * self.cell_height, self.margin + columns * self.cell_width, self.cell_height)
 
     def row(mut self, mut compositor: Compositor, row: Int, cells: List[Cell], mut list: DrawList) raises:
         """The row painted whole, its background first."""
@@ -88,13 +91,13 @@ struct Painter(Movable):
             while run + 1 < len(cells) and cells[run + 1].bg == cells[column].bg:
                 run += 1
             if cells[column].bg != self.background:
-                list.rect(Rect(column * self.cell_width, top, (run - column + 1) * self.cell_width, self.cell_height), cells[column].bg)
+                list.rect(Rect(self.margin + column * self.cell_width, top, (run - column + 1) * self.cell_width, self.cell_height), cells[column].bg)
             column = run + 1
         for at in range(len(cells)):
             ref cell = cells[at]
             if cell.flags & TAIL:
                 continue
-            var left = at * self.cell_width
+            var left = self.margin + at * self.cell_width
             var span = self.cell_width * (2 if cell.flags & WIDE else 1)
             self.text(compositor, cell, left, top, span, cell.fg, list)
             if cell.flags & UNDERLINE:
@@ -120,7 +123,7 @@ struct Painter(Movable):
         """The cursor over its cell, after the cell's row; a block shows the cell's text in the background colour."""
         if cursor.row < 0:
             return
-        var cell_rect = Rect(cursor.column * self.cell_width, cursor.row * self.cell_height, self.cell_width, self.cell_height)
+        var cell_rect = Rect(self.margin + cursor.column * self.cell_width, cursor.row * self.cell_height, self.cell_width, self.cell_height)
         if cursor.style == BLOCK:
             list.rect(cell_rect, cursor.colour)
             self.text(compositor, cell, cell_rect.x, cell_rect.y, self.cell_width, self.background, list)
