@@ -298,13 +298,13 @@ def bar(mut stage: Stage, hall: Hall) raises:
     var width = stage.width
     var high = head + hall.rows() * row
     var pixels = List[UInt32](length=width * high, fill=0xFF000000)
-    var small = Float32(hall.css(12 if hall.fingers else 16))
+    var small = Float32(hall.css(Float32(12) if hall.fingers else Float32(16)))
     var after = text_width(small, lead) + (hall.css(18) if lead and line else 0)
     var from_ = (width - after - text_width(small, line)) // 2
     write_text(pixels, width, high, from_, hall.css(3), small, lead, YELLOW)
     write_text(pixels, width, high, from_ + after, hall.css(3), small, line, PAPER_INK if lead else GREY)
     var each = hall.across_bar()
-    var size = Float32(hall.css(13 if hall.fingers else 17))
+    var size = Float32(hall.css(Float32(13) if hall.fingers else Float32(17)))
     var gap = hall.css(2)
     var buttons = hall.buttons()
     for n in range(len(buttons)):
