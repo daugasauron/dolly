@@ -32,6 +32,25 @@ Found by reading, 24 December 2026, at main 8b5d1dc35 (the same on round/0.1.12)
 
   No wrong content was seen. The program ends, and with it whatever it had not saved.
   With `THREADSAFE=1` the C test itself reported 14 databases of 50,249 as not empty; natively it does too (3 of 10,801), so that is the test's or SQLite's and not Dolly's.
+- **libxml2 crashes natively** (24 December; its source as staged for our recipe, built twice with gcc for Linux, once with our switch and once without). Each thread parses texts of its own, 20,000 each; 3 runs of each line. The run in Dolly waits in the queue (`scratch-A4/shared/shared.mjs`).
+
+  | threads, texts | crashed with `THREADS=OFF`, as we build it | crashed with `THREADS=ON` |
+  | --- | --- | --- |
+  | 1, not well-formed | 0 of 3 | 0 of 3 |
+  | 2, not well-formed | **2 of 3** | 0 of 3 |
+  | 8, not well-formed | **3 of 3** | 0 of 3 |
+  | 2 and 8, well-formed | 0 of 6, no wrong answer | 0 of 6, no wrong answer |
+
+  The smallest program is `scratch-A4/shared/xml.c`; what each thread does, over and over:
+
+  ```c
+  const char *text = "<a><b></c></a>";           /* not well-formed: every parse reports an error */
+  xmlParserCtxtPtr c = xmlCreatePushParserCtxt(NULL, NULL, NULL, 0, NULL);
+  xmlParseChunk(c, text, strlen(text), 1);
+  xmlFreeDoc(c->myDoc);
+  xmlFreeParserCtxt(c);
+  ```
+  libxml2 needs no init call for threads since 2.14 (`threads.c:400`), only the build switch.
 
 ## The finding
 Four packages switch off the locks that let several threads call them. Programs with real threads link them:
@@ -40,12 +59,12 @@ Four packages switch off the locks that let several threads call them. Programs 
 | --- | --- | --- | --- |
 | `openblas` | `-DUSE_THREAD=0` without `USE_LOCKING` (`demos/python/Dollyfile-openblas:29`) | the table of work buffers: `driver/others/memory.c` 2874-2924 finds a free one and marks it used with no lock, so two threads can take the same buffer and overwrite each other | `scipy` |
 | `sqlite` | `-DSQLITE_THREADSAFE=0` (`demos/tools/Dollyfile-sqlite:51`) | every mutex is left out (`sqlite3.c`: `SQLITE_MUTEX_OMIT`), so also the process-wide list of open files (`inodeList`) and the random generator, even with a connection for each thread | `python`, Blender's Python, Ladybird |
-| `libxml2` | `-DLIBXML2_WITH_THREADS=OFF` (`demos/zero-ad/Dollyfile-libxml2:24`) | its global state is one for all threads | Ladybird, the GTK programs |
+| `libxml2` | `-DLIBXML2_WITH_THREADS=OFF` (`demos/zero-ad/Dollyfile-libxml2:24`) | its last error is one for all threads: every parse error is copied into it and frees the former text (`error.c:731`, `globals.c:183`) | GTK 4's icon threads, Evince; whatever is built with `cc -pthread -lxml2`. Not Ladybird: its XML parsers all run on its one WebContent thread |
 | `sdl2` | `-DSDL_THREADS=OFF` (`demos/sdl2/Dollyfile-sdl2:39`, the same in `Dollyfile-sdl2-x11:53`) | SDL's mutexes do nothing (`SDL_sysmutex.c:75, 104, 136`), so also the lock of its event queue | `Xsdl` alone |
 
 **The whole catalog, as far as it is certain.** Every recipe was searched for a switch that turns threads or locks off, and the built programs that link such a library were read (`scratch-A4/threaded.py`): a threaded one exports `dolly_thread_start`, and SQLite's text in it says `THREADSAFE=0` or `1`.
 - Threaded, with a SQLite without locks: `python`, `blender`, `ladybird`. With locks, from a SQLite of their own: `duckdb`, `padu-daemon`, `codex`, `cargo`.
-- Threaded, with this libxml2: `ladybird`, `mousepad`, `netsurf-gtk`, `evince`, `geany`, `pcmanfm`, `gtk4-check`, `update-mime-database`. Whether two of their threads are in it at once was not looked at.
+- Threaded, with this libxml2: `ladybird`, `mousepad`, `netsurf-gtk`, `evince`, `geany`, `pcmanfm`, `gtk4-check`, `update-mime-database`. Read since: in Ladybird only one thread parses XML; GTK 4 loads icons on threads (`gtkicontheme.c:2389`) and Evince reads a document's XMP on its job thread, so two can meet there, but only two texts that are both not well-formed do harm. The other programs were not read for it.
 - Threaded, with this SDL2: `Xsdl`. Its input thread waits in `SDL_WaitEventTimeout` while the server's thread calls `SDL_PushEvent` (`demos/x11/xsdl/sdl.c:747, 874, 1196`), so both change one queue without a lock. Lost or mixed events are possible, not seen. X11 is being taken out, so this needs no work of its own.
 - Not affected, though a library in them is built for one thread: the 12 other SDL2 programs read (0 A.D., Xonotic, ClassiCube, Seven Kingdoms, cyndi, amy-gui and others) have one thread, so OpenAL's serial build in 0 A.D. is right too; libevent is linked by tmux alone, which asks for no threads.
 - A library whose own configure script finds no threads would say nothing in its recipe, so the built archives were read too (`scratch-A4/archives.py`, `archives2.py`): every library archive in the built packages but Chromium's, for references to a mutex, `call_once` or a thread. No further case is certain. Those one would suspect have their locks: cairo, fontconfig, HarfBuzz, GLib, ICU, Little CMS, dav1d, libwebp, X11, poppler, FFmpeg, OpenSSL, Mesa, Qt.
