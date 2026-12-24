@@ -39,7 +39,8 @@ if (options.display) {
   for (const name of hardware) console.log(`skipped: test/${name} needs the installed browsers in a window: run with --display`);
   for (const name of catalog) console.log(`skipped: test/${name} needs the whole catalog`);
   const statuses = await runSideBySide(names.map(path), { limit, alone: alone.map(path), arguments: browsers });
-  failed.push(...names.filter((name, index) => statuses[index] !== 0));
+  // 77: it found its own need unmet and said so (catalogImage, test/browser-server.mjs).
+  failed.push(...names.filter((name, index) => ![0, 77].includes(statuses[index])));
 }
 console.log(`browser tests${options.display ? ` on ${options.display}` : ""}: ` +
   `${failed.length ? `FAILED ${failed.join(", ")}` : "all passed"} in ${((performance.now() - started) / 1000).toFixed(0)}s`);

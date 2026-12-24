@@ -14,7 +14,7 @@ import { bundleProcessWorker } from "./bundle-process-worker.mjs";
 import { opens, pageRoutes } from "./image-menu.mjs";
 import { offlineFiles } from "./offline-files.mjs";
 import { isolationHeaders, mimeTypes } from "./serve.mjs";
-import { buildIdentities } from "./write-build-id.mjs";
+import { buildIdentities, builtHere } from "./write-build-id.mjs";
 import { imageInputsMatch, recipesDigest } from "../page/image-inputs.mjs";
 import { siteReference, sitePath } from "../page/static-asset.mjs";
 
@@ -49,8 +49,7 @@ export async function startCheckoutServer(projectDir, image = "default",
     async function check(definition) {
       if (checked.has(definition.image)) return checked.get(definition.image);
       const metadata = await json(`dolly-${definition.image}-system-snapshot.json`);
-      if (metadata.image !== definition.image || metadata.buildId !== DOLLY_IMAGE_BUILD_ID ||
-          metadata.runtimeBuildId !== DOLLY_BUILD_ID ||
+      if (!builtHere(metadata, definition.image, actual) ||
           recipesDigest(metadata.recipes) !== definition.recipesSha256) {
         throw new Error(`${definition.image} inputs are stale`);
       }

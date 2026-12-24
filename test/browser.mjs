@@ -22,7 +22,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { mkdir, readFile } from "node:fs/promises";
 import { chromium, devices, firefox, webkit } from "playwright-core";
-import { startBrowserServer } from "./browser-server.mjs";
+import { startBrowserServer, catalogImage } from "./browser-server.mjs";
 import { siteReference } from "../page/static-asset.mjs";
 
 const projectDir = new URL("..", import.meta.url).pathname;
@@ -252,8 +252,9 @@ export async function waitForDisplay(page, predicate, arg, { timeout = 30000 } =
 // the recipe and entry is its ENTRY; setup(page) runs with the page's own. A test
 // of a host module opens `system` with the module added.
 export async function composed(hosts, packages, { base, http = [], files = {}, rows = [], entry = "/bin/foreground -i /bin/slop", setup } = {}) {
-  const { default: catalog } = await import("../dist/dolly-images.json", { with: { type: "json" } });
-  const definition = name => catalog.images.find(definition => definition.image === name);
+  const definitions = new Map();
+  for (const name of [...base ? [base] : [], ...packages]) definitions.set(name, await catalogImage(projectDir, name));
+  const definition = name => definitions.get(name);
   const pin = name => `${siteReference(definition(name).dollyfile)} ${definition(name).sha256}`;
   const modules = new Set([...base ? definition(base).hostRequirements : [], ...hosts.map(host => `${host}@0`)]);
   const recipe = ["DOLLY 8", "APPLICATION composed", ...[...modules].map(module => `REQUIRES HOST ${module}`), ...http,

@@ -87,10 +87,10 @@ flowchart LR
   DOLLY_BUILD_IMAGES="$(paste -sd, config/round-images.txt)" scripts/round.sh seed kernel images lint suites gpu
   ```
 
-  It proves the core, those images and the demos of which every image was built. It says
-  nothing of the rest: their images are stale, their recipes' source pins may be old, and the
-  catalog's menu and npm tests are skipped. `npm run image -- IMAGE` pins and builds one of
-  them. `round.sh verdict`, which a release needs, accepts a whole catalog only.
+  It proves the core and what its tests reach with those images; each test that needs another
+  image is printed as skipped, with that image's name, and so are the catalog's menu and npm
+  tests. It says nothing of the images left out: they are stale, and their recipes' source
+  pins may be old. `npm run image -- IMAGE` pins and builds one of them. `round.sh verdict`, which a release needs, accepts a whole catalog only.
 - [`scripts/release-checklist.sh`](../scripts/release-checklist.sh) checks
   everything it can, then prints the steps that publish: it never publishes
   itself.

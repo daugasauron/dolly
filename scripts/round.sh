@@ -18,7 +18,7 @@
 # build/round/STAGE.passed. The round has passed on HEAD when every stage passed, each starting
 # on the commit the one before it ended on, the last ending on HEAD, with the tree clean.
 # DOLLY_BUILD_IMAGES=IMAGE,... makes it a round over those images and what they need
-# (config/round-images.txt), with the tests of the core and of the demos built whole; the
+# (config/round-images.txt): a browser test of another image is skipped, naming it, and the
 # verdict is a whole catalog's only.
 # The machine's own settings (the unit, its memory cap, DOLLY_IMAGE_JOBS, the display) are the caller's.
 set -uo pipefail
@@ -101,27 +101,14 @@ stage_images() {
   echo "dolly: the pins changed on each of three passes"
   return 1
 }
-# The demos whose recipes the round's images hold, all of each.
-built_demos() {
-  comm -23 <(node scripts/list-images.mjs | cut -f2 | grep '^demos/' | cut -d/ -f2 | sort -u) \
-    <(comm -13 <(node scripts/list-images.mjs | cut -f2 | sort) <(git ls-files 'demos/**/Dollyfile*' | sort) | cut -d/ -f2 | sort -u)
-}
-demo_tests() {
-  local demos=()
-  if [[ "${selection}" != all ]]; then
-    mapfile -t demos < <(for demo in $(built_demos); do ! compgen -G "demos/${demo}/test/*-browser.mjs" > /dev/null || echo "${demo}"; done)
-    echo "dolly: of the demos only these were built whole and have tests: ${demos[*]:-none}"
-  fi
-  [[ "${selection}" != all && ${#demos[@]} == 0 ]] || node demos/run-browser-tests.mjs "$@" "${demos[@]}"
-}
 stage_lint() { npm run -s lint:dollyfiles; }
 stage_suites() {
   local failed=0
   npm run -s test:source || failed=1
-  if [[ "${selection}" == all ]]; then npm run -s test:artifacts || failed=1
-  else node --test $(ls test/*.artifacts.mjs $(built_demos | sed 's|.*|demos/&/test/*.artifacts.mjs|') 2>/dev/null) || failed=1; fi
+  # The demos' artifact tests read images a selection may leave out.
+  if [[ "${selection}" == all ]]; then npm run -s test:artifacts || failed=1; else node --test 'test/*.artifacts.mjs' || failed=1; fi
   node test/browser-tests.mjs chromium firefox || failed=1
-  demo_tests || failed=1
+  node demos/run-browser-tests.mjs || failed=1
   return "${failed}"
 }
 stage_gpu() {
@@ -129,7 +116,7 @@ stage_gpu() {
   local options=(--display="${DOLLY_GPU_DISPLAY}") failed=0
   [[ -z "${DOLLY_GPU_LOCK:-}" ]] || options+=(--lock="${DOLLY_GPU_LOCK}")
   node test/browser-tests.mjs "${options[@]}" || failed=1
-  demo_tests "${options[@]}" || failed=1
+  node demos/run-browser-tests.mjs "${options[@]}" || failed=1
   return "${failed}"
 }
 

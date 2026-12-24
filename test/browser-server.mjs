@@ -1,4 +1,5 @@
 import { readdir, readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import toolchain from "./cases/toolchain.json" with { type: "json" };
 import { tarArchive } from "./fixtures/tar.mjs";
 import { startCheckoutServer } from "../scripts/serve-checkout.mjs";
@@ -9,6 +10,17 @@ import { startCheckoutServer } from "../scripts/serve-checkout.mjs";
 export async function gpuAdapterMocks(...fixtures) {
   const worker = await readFile(new URL("../host/gpu/worker.mjs", import.meta.url), "utf8");
   return ["/host/gpu/worker.mjs", fixtures.map(name => `import "/test/fixtures/${name}";\n`).join("") + worker];
+}
+
+// The catalog's record of an image. Where DOLLY_BUILD_IMAGES chose the images (a round over some,
+// docs/development.md), a test of one that is not among them ends as skipped (status 77).
+export async function catalogImage(projectDir, name) {
+  const { images } = JSON.parse(await readFile(resolve(projectDir, "dist/dolly-images.json"), "utf8"));
+  const definition = images.find(({ image }) => image === name);
+  if (definition) return definition;
+  if (!process.env.DOLLY_BUILD_IMAGES) throw new Error(`the catalog has no image ${name}`);
+  console.log(`skipped: needs the image ${name}, which this round leaves out`);
+  process.exit(77);
 }
 
 // The checkout server (scripts/serve-checkout.mjs, same arguments) plus test
@@ -61,6 +73,7 @@ export async function startBrowserServer(projectDir, image = "default", { fixtur
     } else return false;
     return true;
   }
+  if (image) await catalogImage(projectDir, image);
   const server = await startCheckoutServer(projectDir, image, { ...options, files, handle: handleFixture });
   return { ...server, get cancelledRequests() { return cancelledRequests; } };
 }

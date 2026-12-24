@@ -19,7 +19,7 @@ import { verifySnapshotIdentity } from "./snapshot-identity.mjs";
 import { decodeSystemSnapshot } from "./system-snapshot-format.mjs";
 import { readWasmInterface } from "./wasm-interface.mjs";
 import { verifyDocumentationLinks } from "./package-documentation.mjs";
-import { buildIdentities, buildIdModules } from "./write-build-id.mjs";
+import { buildIdentities, buildIdModules, builtHere } from "./write-build-id.mjs";
 import { offlineFiles } from "./offline-files.mjs";
 import { seedRuntimeFiles } from "../site/seed-runtime.mjs";
 
@@ -109,7 +109,7 @@ async function verifySite(site) {
       sha256: (await json(`dolly-${reference.image}-system-snapshot.json`)).sha256,
     })));
     if (!imageInputsMatch(metadata.inputs, inputs)) throw new Error(`${image}: release image inputs mismatch`);
-    if (metadata.image !== image || metadata.buildId !== imageBuildId || metadata.runtimeBuildId !== identity.buildId ||
+    if (!builtHere(metadata, image, identity) ||
         metadata.formatVersion !== 2 || metadata.identityVersion !== 2 ||
         !Number.isSafeInteger(metadata.byteLength) || metadata.byteLength < 16 ||
         metadata.byteLength > MAX_SNAPSHOT_BYTES || metadata.encoding !== "packs") {
