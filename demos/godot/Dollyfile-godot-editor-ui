@@ -10,19 +10,19 @@ REQUIRES HOST gpu@0
 REQUIRES HOST threads@0
 REQUIRES HOST clipboard@0
 
-# Godot's editor on the page at once, on a copy of Lantern Drift's project in the home
+# Godot's editor on the page at once, on a copy of Truck Town's project in the home
 # directory; quitting it leaves a shell.
 INSTALL /Dollyfile-core 6c130f8ff989e265e0c55be5a1bc82b1240e8af86b3c1d4d7b8e87dae1c2cb7f
 INSTALL /Dollyfile-posix 240a33ca1590ed2a593564a1a8e19be20d36cc4da7ef8dd4f021984d6b338e1b
-INSTALL /demos/godot/Dollyfile-lantern-drift 9804bb2764ad67629e98868cd85649d55d38d1570da329f6298d86f739bc799b
+INSTALL /demos/godot/Dollyfile-truck-town b201750281c416a0a7c121a217a1e5b2ba9a667661317b6ccc6437cf270a6393
 INSTALL /demos/godot/Dollyfile-godot-editor 24b7941497359e50726cf0b01f68bc313abefc744264e232457b1f79144334db
-COPY /demos/godot/Dollyfile-lantern-drift 9804bb2764ad67629e98868cd85649d55d38d1570da329f6298d86f739bc799b /usr/share/lantern-drift/project /home/dolly/lantern-drift
+COPY /demos/godot/Dollyfile-truck-town b201750281c416a0a7c121a217a1e5b2ba9a667661317b6ccc6437cf270a6393 /usr/share/truck-town/project /home/dolly/truck-town
 REQUIRES TOOL godot-editor
-REQUIRES TOOL lantern-drift
+REQUIRES TOOL truck-town
 
 FILE /etc/dolly/init.slop
-    /bin/foreground /usr/bin/godot-editor -e --path /home/dolly/lantern-drift
-    printf '\nThe Godot editor has quit; godot-editor -e --path ~/lantern-drift opens it again, lantern-drift plays the game.\n'
+    /bin/foreground /usr/bin/godot-editor -e --path /home/dolly/truck-town
+    printf '\nThe Godot editor has quit; godot-editor -e --path ~/truck-town opens it again, truck-town plays the game.\n'
     /bin/foreground -i /bin/slop
 
 ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop

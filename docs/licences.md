@@ -24,10 +24,10 @@ fails when a recipe `SOURCE` or a pin of [`source-pins.sh`](../config/source-pin
   outside Dolly: model weights, fonts and game data.
 - **Sources**: every site-path `SOURCE` of the catalog under `dist/static/`,
   the recipes and headers, at the same release path as the images.
-- **Dolly's code**: MIT ([`LICENSE`](../LICENSE), `package.json`), except 32
+- **Dolly's code**: MIT ([`LICENSE`](../LICENSE), `package.json`), except 28
   files marked `SPDX-License-Identifier: GPL-2.0-or-later` because they are
   compiled into GPL programs: the Seven Kingdoms port in `demos/rts`
-  (`Makefile`, `OAUDIO.h`, `arena.*`, `config.h`, `input.*`, built with the game),
+  (`Makefile`, `OAUDIO.h`, `config.h`, built with the game),
   the 0 A.D. `engine.patch`, the Xonotic port's `Makefile`, `dpgpurast.c`,
   `dpshaders.c` and `simd-unit.c`, and the Blender port's GHOST system and GPU
   backend (`demos/blender/ghost`, `demos/blender/webgpu`); the Blender port's `blender-dolly.patch`,
@@ -152,7 +152,7 @@ fails when a recipe `SOURCE` or a pin of [`source-pins.sh`](../config/source-pin
   libsodium: all GPL-compatible. FreeType is dual-licensed and is used here
   under its GPL-2.0-or-later option: its own `LICENSE.TXT` calls the FTL
   incompatible with GPLv2. Seven Kingdoms (GPL-2.0-or-later) links
-  SDL2 and Dolly's GPL-marked arena code.
+  SDL2 and Dolly's GPL-marked port files.
 - Codex (Apache-2.0) vendors 1,218 crates for every target and compiles 790
   into the binary: mostly MIT OR Apache-2.0; no crate is GPL-only (`self_cell`
   offers Apache-2.0, `r-efi` MIT). The compiled MPL-2.0 crates (`symphonia*`,
@@ -279,7 +279,7 @@ summary.
 The owner delegated three decisions (task `20261005-135857-licence-owner`):
 
 1. 0 A.D.'s missing corresponding source is now served (above).
-2. Dolly's agents, spectators and viewers are MIT; only the 12 files compiled
+2. Dolly's agents, spectators and viewers are MIT; only the 8 files compiled
    into Seven Kingdoms, 0 A.D. or Xonotic stay GPL-2.0-or-later.
 3. ClassiCube's default texture pack names no licence: upstream's
    `license.txt` covers its code, `credits.txt` names Goodlyay as the artist,

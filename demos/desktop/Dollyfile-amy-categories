@@ -14,7 +14,6 @@ SOURCE /dist/static/desktop/icons/pi.png 500d7b8cf600af87162aa010fd6a9bf4ff366a6
 SOURCE /dist/static/desktop/icons/codex.png cf28f544f436f22db504050641a740b4b00f981599da40231d3f1d0208412ae3 /usr/share/amy-categories/icons/codex.png
 SOURCE /dist/static/desktop/icons/classicube-game.png 7e3de521998d0b2478ac2cb4bc645e681d3c5742f52a9164ed7a2d1172a69b25 /usr/share/amy-categories/icons/classicube-game.png
 SOURCE /dist/static/desktop/icons/seven-kingdoms.png 12e1d4fec5c228b0f709a3fbd276014f31526bdb4ae3db110c12925150915ef3 /usr/share/amy-categories/icons/seven-kingdoms.png
-SOURCE /dist/static/desktop/icons/lantern-drift.svg ee58740bcf5272ca31e3ab240ca3bf09b4797ef7a6e9e91e78dea10ddc0ae988 /usr/share/amy-categories/icons/lantern-drift.svg
 SOURCE /dist/static/desktop/icons/xonotic-game.png 87a5e035849256fcaf3d7093bdc93bf891a135356b45be8e6257dcb0698187d7 /usr/share/amy-categories/icons/xonotic-game.png
 SOURCE /dist/static/desktop/icons/zero-ad-game.png 087d5e2fab85a7c84a57c3cc397b3ea26716fb399c9bd8e37d86d3bf1d59dca4 /usr/share/amy-categories/icons/zero-ad-game.png
 SOURCE /dist/static/desktop/icons/godot-editor.png 4c7157447b020ecb1a0cb755fe0569620247bf5def9f7c4409f063ac479509a9 /usr/share/amy-categories/icons/godot-editor.png
@@ -39,10 +38,8 @@ SOURCE /dist/static/desktop/icons/galculator.png c2175b18cff206cf0d1e576b61ed31a
 SOURCE /dist/static/desktop/icons/donna.svg c22b043d6f4f5089d9020a95f1f92005a7eecba02e4d327a34848d6b7408fe1f /usr/share/amy-categories/icons/donna.svg
 SOURCE /dist/static/desktop/icons/system-monitor.svg caf995111702d3ea57f8734c025f3d55fd16f9191460532b15348f9fbb6576cf /usr/share/amy-categories/icons/system-monitor.svg
 SOURCE /dist/static/desktop/icons/pcmanfm.png e066c803336c6abbd5053769cfcc0e50ffc30b18638d3a3dbec4981eb7ee4edb /usr/share/amy-categories/icons/pcmanfm.png
-SOURCE /dist/static/desktop/icons/voxel-flyover.svg 021985036db37e677c75e2b31b1dadeab0920b4aa71286f68acdd2e0aa0770ad /usr/share/amy-categories/icons/voxel-flyover.svg
 SOURCE /dist/static/desktop/icons/truck-town.png 5e31797667e0ba188ccd26300ddc8d02c0ef8c9a3dbcb6357403fd6c0191e20f /usr/share/amy-categories/icons/truck-town.png
 SOURCE /dist/static/desktop/icons/dodge-the-creeps.png c900115c670bbcbd360459bdcb92002c67871f9dc037c2e7e4bb27fe5d376f41 /usr/share/amy-categories/icons/dodge-the-creeps.png
-SOURCE /dist/static/desktop/icons/airtime-godot.svg 0502c2b14708803145d3240ff8e0c04f8e5ce44556ce752bb78cf02921d0e1e1 /usr/share/amy-categories/icons/airtime-godot.svg
 SOURCE /dist/static/desktop/icons/photocraft.png bc03601d01b058a723f6c07b1af45281133148218ccd66de2c6c296ea706f56a /usr/share/amy-categories/icons/photocraft.png
 SOURCE /dist/static/desktop/icons/gridcraft.png 01ef35442b8d466b52068fda67ab740309321c8bc813b62b9207dfc4116208e7 /usr/share/amy-categories/icons/gridcraft.png
 SOURCE /dist/static/desktop/icons/wordcraft.png 96505c7153c1b8a7e0cf0f90353fae669f4ed9de5524ba50ba99af79003cff43 /usr/share/amy-categories/icons/wordcraft.png
@@ -57,7 +54,6 @@ FILE /usr/share/licenses/amy-categories/NOTICE
     codex.png            Codex, its prompt mark drawn by Dolly; MIT
     classicube-game.png  ClassiCube, misc/CCicon.png; BSD-3-Clause
     seven-kingdoms.png   Seven Kingdoms: Ancient Adversaries, doc/assets/7kicongray.png; GPL-2.0-or-later
-    lantern-drift.svg    Lantern Drift, Dolly's Godot game, its icon.svg; MIT
     xonotic-game.png     Xonotic, misc/logos/icons_png/xonotic_128.png; GPL-3.0-or-later
     zero-ad-game.png     0 A.D., build/resources/0ad.png; GPL-2.0-or-later
     godot-editor.png     Godot, misc/logo/icon.png; MIT
@@ -82,10 +78,8 @@ FILE /usr/share/licenses/amy-categories/NOTICE
     galculator.png       galculator, pixmaps/galculator.png; GPL-2.0-or-later
     donna.svg            Donna, dolly/donna.svg of its checkout; MIT
     system-monitor.svg   System Monitor, Dolly's, drawn for it; MIT
-    voxel-flyover.svg    Voxel Flyover, Dolly's Godot game, its icon.svg; MIT
     truck-town.png       Truck Town, 3d/truck_town/icon.png of godot-demo-projects; MIT
     dodge-the-creeps.png Dodge the Creeps, 2d/dodge_the_creeps/icon.png of godot-demo-projects; MIT
-    airtime-godot.svg    Airtime: Foundry, Dolly's Godot game, its icon.svg; MIT
     photocraft.png       PhotoCraft, assets/app-icon/hicolor/128x128/apps/ai.storyteller.photocraft.png; MIT OR Apache-2.0
     gridcraft.png        GridCraft, assets/app-icon/hicolor/128x128/apps/ai.storyteller.gridcraft.png; MIT OR Apache-2.0
     wordcraft.png        WordCraft, assets/app-icon/hicolor/128x128/apps/ai.storyteller.wordcraft.png; MIT OR Apache-2.0
@@ -101,13 +95,10 @@ FILE /usr/share/amy-categories/categories
     Games
     classicube-game | ClassiCube
     seven-kingdoms | Seven Kingdoms
-    lantern-drift | Lantern Drift | !lantern-drift
     xonotic-game | Xonotic
     zero-ad-game | 0 A.D.
-    voxel-flyover | Voxel Flyover | !voxel-flyover
     truck-town | Truck Town | !truck-town
     dodge-the-creeps | Dodge the Creeps | !dodge-the-creeps
-    airtime-godot | Airtime: Foundry | !airtime-godot
     Internet
     ladybird | Ladybird
     netsurf | NetSurf

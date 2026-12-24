@@ -134,15 +134,6 @@ function terminalHelpers(page) {
   };
 }
 
-// Leaves a game-agent game (classicube) through its exit control for the shell.
-export async function leaveGame({ page, prompt }) {
-  await page.waitForFunction(() => __dolly.graphicsActive &&
-    document.querySelector("#display").width === 1280 && document.querySelector("#display").height === 960);
-  const box = await page.locator("#display").boundingBox();
-  await page.mouse.click(box.x + box.width * 975 / 1280, box.y + box.height * 934 / 960);
-  await prompt(shellPrompt);
-}
-
 // Saves the file that offer() (a download command or an in-app export) asks
 // Dolly to offer, with the user's click on its Save button.
 export async function acceptDownload(page, offer) {

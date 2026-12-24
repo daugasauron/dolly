@@ -18,13 +18,9 @@ scipy
 python-lsp-server
 ffmpeg
 blender
-rts-arena
 rust-tools
 zero-ad
-slopyard
 fingers
-godot-voxel-flyover
-blender-flyover
 godot-editor-ui
 truck-town
 dodge-the-creeps
@@ -63,6 +59,7 @@ libuv
 lua
 raylib
 box3d
+lua5.5
 pkgconf
 libpng
 freetype
@@ -127,14 +124,13 @@ lean-meta
 lean
 pi-desktop
 classicube-game
-airtime-godot
 netsurf
 geany
 mtpaint
 gpicview
 galculator
 donna
-classicube-agent
+seven-kingdoms
 emacs
 twm
 voice

@@ -1,0 +1,12 @@
+{
+  "image": "default",
+  "directory": "/tmp/amy-seven-kingdoms",
+  "steps": [
+    {
+      "fresh": true,
+      "why": "seven-kingdoms in a default session of its own: nena enables the modules it declares beyond default's; its main menu is then drawn on the page (amy-browser.mjs).",
+      "script": "amy install seven-kingdoms && grep -qx threads@0 /etc/dolly/enabled && command -v seven-kingdoms && test -s /usr/share/7kaa/RESOURCE/CURSOR.RES",
+      "status": 0
+    }
+  ]
+}

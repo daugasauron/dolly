@@ -1,8 +1,7 @@
 // ClassiCube on the desktop, SDL's X11 driver under the pointer's capture: opened from amy-gui with its
 // textures; a click in its world takes the pointer, its view turns by the mouse's motion and stops with it;
 // Ctrl+Alt+Shift+F makes it fullscreen and back while it holds the pointer, Escape ends the capture, and its
-// title bar's close button closes it. In Chrome: the browsers' part of a capture is
-// desktop-airtime-browser.mjs's.
+// title bar's close button closes it. In Chrome.
 // Usage: node demos/desktop/test/desktop-games-browser.mjs
 import assert from "node:assert/strict";
 import { demoTest } from "../../browser.mjs";

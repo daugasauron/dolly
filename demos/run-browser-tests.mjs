@@ -24,7 +24,7 @@ import { runSideBySide } from "../test/side-by-side.mjs";
 const limit = 6;
 // The longest first (their expected times of 22 December 2026, until a round measures them).
 const longest = ["lean/test/lean-browser.mjs", "desktop/test/desktop-browser.mjs", "rust/test/rust-browser.mjs", "cyndi/test/cyndi-browser.mjs",
-  "rts/test/rts-browser.mjs", "wine/test/wine-browser.mjs", "tools/test/amy-browser.mjs", "gtk-apps/test/gtk-apps-browser.mjs",
+  "wine/test/wine-browser.mjs", "tools/test/amy-browser.mjs", "gtk-apps/test/gtk-apps-browser.mjs",
   "xonotic/test/xonotic-browser.mjs"];
 const both = "a GPU window on a hardware adapter, in Chrome and the installed Firefox";
 const chrome = "a GPU window on a hardware adapter, in Chrome";
@@ -32,11 +32,9 @@ const display = new Map([
   ["blender/test/blender-gpu-browser.mjs", both],
   ["deckcraft/test/deckcraft-gpu-browser.mjs", chrome],
   ["deep-hedger/test/deep-hedger-browser.mjs", chrome],
-  ["desktop/test/desktop-airtime-browser.mjs", both],
   ["desktop/test/desktop-category-apps-browser.mjs", chrome],
   ["desktop/test/desktop-clipboard-browser.mjs", both],
   ["desktop/test/desktop-gpu-window-browser.mjs", both],
-  ["godot/test/godot-flyover-browser.mjs", both],
   ["godot/test/godot-gpu-browser.mjs", both],
   ["gridcraft/test/gridcraft-gpu-browser.mjs", chrome],
   ["home-planner/test/home-planner-browser.mjs", chrome],
@@ -45,7 +43,6 @@ const display = new Map([
   ["padu/test/padu-browser.mjs", both],
   ["photocraft/test/photocraft-gpu-browser.mjs", chrome],
   ["pi-gpui/test/pi-gpui-browser.mjs", both],
-  ["slopyard/test/slopyard-browser.mjs", "a GPU window"],
   ["cher/test/cher-gpu-browser.mjs", both],
   ["landing/test/landing-gpu-browser.mjs", both],
   ["wordcraft/test/wordcraft-gpu-browser.mjs", both],
@@ -54,7 +51,7 @@ const display = new Map([
 ]);
 // The longest first, as above.
 const longestDisplay = ["local-llm/test/local-llm-browser.mjs", "desktop/test/desktop-clipboard-browser.mjs", "xonotic/test/xonotic-browser.mjs",
-  "godot/test/godot-gpu-browser.mjs", "godot/test/godot-flyover-browser.mjs", "home-planner/test/home-planner-browser.mjs"];
+  "godot/test/godot-gpu-browser.mjs", "home-planner/test/home-planner-browser.mjs"];
 // Display tests that also run here, on their software path alone.
 const withoutDisplayToo = ["xonotic/test/xonotic-browser.mjs"];
 

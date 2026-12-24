@@ -4,8 +4,7 @@
 // SSIL, glow, volumetric fog, depth of field, FSR 1 scaling); then the Project Manager opens it in the
 // editor, which takes its place and runs it on the Mobile renderer: the game's window takes the page
 // until it quits, and the editor then takes a key. Each reads its own frame back, as Firefox under
-// Xvfb shows no WebGPU canvas. Truck Town's menu, its cars turning in 3D viewports, draws; Lantern
-// Drift and Airtime play by themselves.
+// Xvfb shows no WebGPU canvas. Truck Town's menu, its cars turning in 3D viewports, draws.
 // Usage: [DOLLY_BROWSER=firefox] node demos/godot/test/godot-gpu-browser.mjs
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
@@ -159,7 +158,7 @@ for (const name of browsers) {
     page.on("pageerror", error => errors.push(error.message));
     // WebGPU's validation errors reach the page's console after their batch is answered.
     page.on("console", message => { if (message.text().startsWith("Dolly GPU:")) errors.push(message.text()); });
-    const image = await composed(["gpu", "audio", "display", "input", "threads", "clipboard", "touch"], ["godot", "godot-editor", "truck-town", "lantern-drift", "airtime-godot"], { base: "system" });
+    const image = await composed(["gpu", "audio", "display", "input", "threads", "clipboard", "touch"], ["godot", "godot-editor", "truck-town"], { base: "system" });
     await image.setup(page);
     await page.goto(server.origin + image.path);
     await page.waitForFunction(() => ["ready", "failed"].includes(document.documentElement.dataset.dollyStatus), null, { timeout: 300_000 });
@@ -208,9 +207,7 @@ for (const name of browsers) {
     await run("godot --rendering-method forward_plus --path /tmp/scene3d > /tmp/forward.out 2>&1");
     await run("godot --path /tmp/effects > /tmp/effects.out 2>&1");
     await run("truck-town --quit-after 120 > /tmp/truck.out 2>&1");
-    await run("lantern-drift -- --autopilot 10 > /tmp/drift.out 2>&1");
-    await run("airtime-godot -- --autopilot 12 > /tmp/airtime.out 2>&1");
-    await run("! grep -q 'refused a batch' /tmp/manager.out /tmp/forward.out /tmp/effects.out /tmp/truck.out /tmp/drift.out /tmp/airtime.out");
+    await run("! grep -q 'refused a batch' /tmp/manager.out /tmp/forward.out /tmp/effects.out /tmp/truck.out");
 
     for (const [file, method, box, floor, shadow] of [["manager", "mobile", [0xcb, 0x2c, 0x30], [0xbc, 0xc1, 0xc8], [0x52, 0x5e, 0x6e]],
       ["forward", "forward_plus", [0xcb, 0x2f, 0x31], [0xbe, 0xc2, 0xc9], [0x53, 0x5e, 0x6f]]]) {
@@ -230,23 +227,8 @@ for (const name of browsers) {
     near(color(effects, "BOX"), [0xc5, 0x3b, 0x3d], "the box under the effects");
     near(color(effects, "FLOOR"), [0x62, 0x73, 0x8a], "the mirror floor");
 
-    // Its autopilot takes rings, and its frame has the lit sky and the glowing rings.
-    const drift = await output("/tmp/drift.out | grep '^DRIFT '");
-    assert.match(drift, /^DRIFT adapter WebGPU forward_plus$/m);
-    const [, rings] = drift.match(/^DRIFT seconds [\d.]+ frames \d+ fps [\d.]+ rings (\d+) /m) ?? [];
-    const [, bright, warm] = drift.match(/^DRIFT frame \d+x\d+ bright (\d+) warm (\d+)$/m) ?? [];
-    assert.ok(Number(rings) >= 2 && Number(bright) > 50 && Number(warm) > 5000, `Lantern Drift flies and draws: ${drift}`);
-    // Airtime's autopilot strafes on Airtime's movement: the run reaches past the first sections
-    // with few falls, and the frame draws the foundry.
-    const airtime = await output("/tmp/airtime.out | grep '^AIRTIME '");
-    assert.match(airtime, /^AIRTIME adapter WebGPU forward_plus$/m);
-    const [, falls, pad] = airtime.match(/^AIRTIME seconds [\d.]+ frames \d+ fps [\d.]+ ticks \d+ jumps \d+ falls (\d+) pad (\d+) /m) ?? [];
-    const [, lit, metal] = airtime.match(/^AIRTIME frame \d+x\d+ bright (\d+) warm (\d+)$/m) ?? [];
-    assert.ok(Number(falls) <= 2 && Number(pad) >= 8 && Number(lit) > 50 && Number(metal) > 2000, `Airtime runs and draws: ${airtime}`);
-
     assert.equal(await page.evaluate(() => __dolly.gpu.isFallbackAdapter), false);
     assert.deepEqual(errors, []);
-    console.log(name, ...[drift, airtime].flatMap(report => report.match(/^(?:DRIFT|AIRTIME) (?:seconds|frame) .*$/gm)));
     console.log(`godot-gpu: ${name} passed`);
   } finally {
     clearTimeout(deadline);
