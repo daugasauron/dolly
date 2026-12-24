@@ -1,4 +1,4 @@
-import { DollyProcessSupervisor } from "../../page/process-supervisor.mjs";
+import { DollyProcessSupervisor, processPlaces } from "../../page/process-supervisor.mjs";
 import { createLeaseBridge } from "./lease-bridge.mjs";
 import { instantiateKernelPlugin } from "../../page/kernel-plugin.mjs";
 import { DOLLY_ERRNO as E, DOLLY_TIMEZONE_NAME_BYTES } from "./abi.mjs";
@@ -222,9 +222,10 @@ function pageWorkers(send) {
 
 export function worker({ send, runtimeBase, abi, service, configuration }) {
   const kernelSetup = kernelMemory(configuration.memory), { memory } = kernelSetup;
-  // The processors programs count (sysconf, nproc): the browser's, which it may round or cap. 1024
-  // is what a cpu_set_t holds.
-  const processors = Math.min(navigator.hardwareConcurrency, 1024);
+  // The processors programs count (sysconf, nproc): the browser's, which it may round or cap. For now
+  // at most as many as jobs of make or ninja have places, three each: a shell, cc and its compiler
+  // (task 20261225-080500-places-for-processes).
+  const processors = Math.min(navigator.hardwareConcurrency, Math.floor(processPlaces / 3));
   // The browser's room for shared memories, for /proc/memory: unspecified (zero) on every browser. A
   // refused 16 GiB says neither the total nor which browser, and filling the room to measure it, even
   // for a moment, left WebKit's ArrayBuffers in the page's process tens of MiB in all (GiBs
