@@ -39,6 +39,8 @@ SwiftShader in the same Chrome: all sixteen lines of `array8.mjs` right. That te
 
 **Firefox: no answer.** The installed one is a snap and doesn't start in the box. Playwright's Firefox 155, already on this PC, gave no WebGPU adapter in two tries, the second with the Vulkan backend set and the fallback adapter asked for as well.
 
+**Hit elsewhere.** In the engine demo (`swarm/engine-2`, 13:58 on the card, the program's own functions, `work/swarm/scratch-05/bare/vec3.mjs`) two of four constant tables came out wrong: `home_colour` in `worlds/city.wgsl` (the house fronts) and the fishes' dye in `wgsl/life.wgsl`. `bright` and a bird's shape, written much alike, came out right, so the look of a line does not tell. The wrong colours were plausible: nobody had noticed.
+
 **Not known.** Other cards and drivers; Firefox; a loop inside the function instead of an index handed in. If it is the driver, any browser on this card may be hit.
 
 **Where.** `demos/candle-pyramid/scene.hpp` before and after `aebc4a788` on `swarm/candle-pyramid`. The test: `work/swarm/scratch-03/wgsl/array8.mjs`; on the card `work/swarm/playcard bash work/swarm/scratch-03/wgsl/array8.sh`, in SwiftShader `work/swarm/box node work/swarm/scratch-03/wgsl/array8.mjs soft`.
