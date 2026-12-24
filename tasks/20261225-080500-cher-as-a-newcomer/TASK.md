@@ -22,7 +22,7 @@ to 08:06, pictures looked at one by one.
 | Finding the keys | only by the README. The panel, once open, covers the top left of the terminal, where the prompt is | in the bar; the panel is a band at the bottom |
 | Starting a program | the launcher knows five: "calc" and Enter close it without a word, though amy has a calculator | everything amy has is found, by name or by what it is, with its size; Enter fetches and opens it |
 | Packages | a second window of another kind: typing a name there presses its one-letter keys (a, c, u) and changes the list; 316 rows, libraries among them; no size | one place for both, typing only searches, programs before libraries |
-| After an install | from the terminal it ends in 12 lines about files and no word on how to start it. `galculator` then has no display to open on | it opens, an X program in an X server's window |
+| After an install | from the terminal it ends in 12 lines about files and no word on how to start it. The launcher lists Galculator then; Enter on it does nothing and says nothing (it has no display to open on) | it opens, an X program in an X server's window |
 | An install that fails | "publishes no such package", in a terminal alone | in the row, in words, and Enter tries again; a program that ends at once shows what it said in a terminal |
 | A second window | opens over the whole of the first: nothing shows that there are two | they share the screen; the one before keeps the left half |
 | Between windows | `` ` c Tab``: three keys, the group stays open over the window until the leader again | `` ` h j k l`` or the arrows, or a click |
