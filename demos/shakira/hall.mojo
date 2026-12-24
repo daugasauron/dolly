@@ -8,7 +8,7 @@ from hang import Hung, fall
 from past import Past
 from shards import Broken
 from tilt import Tilt
-from sheet import SHARDED, DOOR, GLASS, OBJECT, PAPER, walls_of
+from sheet import CUT, GLASS, OBJECT, OUTSIDE, PAPER, PLINTH, SHARDED, WALL, walls_of
 from space import Turn, Vec, dot, length, unit, vec
 from stage import Eye, Sheet, Stage
 from tina import (
@@ -24,6 +24,9 @@ comptime CONTENT = 0  # What a hand does: the window's own,
 comptime CARRY = 1  # carries it by its strip,
 comptime TURNS = 2  # turns it about its middle,
 comptime ROOM = 3  # or turns the room.
+comptime VISIT = 4  # Before the house: a press goes into the room there,
+comptime LIFT = 5  # a drag takes the window out of its room, to be let go before another.
+comptime ROOMS = 4
 comptime NONE = -1
 
 
@@ -66,9 +69,13 @@ struct Window(Copyable, Movable):
     var outside: Bool  # Or on the terrace, WALLED as well.
     var framed: Bool  # A picture in its own frame: taken anywhere, it is carried.
     var piled: Bool  # It lies on the floor where it was thrown, on those that lay there.
+    var room: Int
+    var fed: Int  # ms, when it was last asked for a picture.
 
-    def __init__(out self, id: UInt64):
+    def __init__(out self, id: UInt64, room: Int):
+        self.fed = 0
         self.id = id
+        self.room = room
         self.title = String()
         self.cursor = "default"
         self.surface = 0
@@ -143,11 +150,21 @@ struct Hall(Movable):
     var tilt: Tilt
     var broken: List[Broken]
     var ended: List[Sheet]  # Those that have faded: their pixels are to be given back.
-    var door: UInt64  # The one the eye goes through or has gone through; 0 none.
-    var through: Float32  # How far it has gone: 0 the room's own place, 1 where it stands behind the door.
-    var stands: Vec  # There, in the door's own measure.
-    var inside: Bool
-    var walls: List[Float32]  # Where windows hang behind it, eleven numbers each, the door's measure.
+    var room: Int  # The one the eye is in, or was in last.
+    var columns: Int  # The house's rooms side by side, and over each other.
+    var floors: Int
+    var layouts: List[Int]  # Each other room's.
+    var opens: Int  # Where windows open, -1 in the eye's room.
+    var out: Bool  # The eye is to be before the house,
+    var gone_out: Float32  # and how far it is on its way there.
+    var part_out: Float32  # That, eased at both ends.
+    var way: Vec  # From one room to the next: where it began, told from the new one,
+    var trip: Float32  # and how much of it is left.
+    var housed: Bool  # It is outside now.
+    var pointed: Int  # The room marked from there.
+    var names: List[String]  # The rooms', on SIGNS over their windows, seen from outside.
+    var signs: List[Sheet]
+    var renamed: Bool
     var leans: List[Float32]  # In the row: each one's angle and its speed, the front one first.
     var falls: List[Float32]
 
@@ -190,11 +207,21 @@ struct Hall(Movable):
         self.tilt = Tilt()
         self.broken = List[Broken]()
         self.ended = List[Sheet]()
-        self.door = 0
-        self.through = 0
-        self.stands = vec(0, 0, 0)
-        self.inside = False
-        self.walls = List[Float32]()
+        self.room = 0
+        self.columns = 2
+        self.floors = 2
+        self.layouts = List[Int](length=ROOMS, fill=ARC)
+        self.opens = -1
+        self.out = False
+        self.gone_out = 0
+        self.part_out = 0
+        self.way = vec(0, 0, 0)
+        self.trip = 0
+        self.housed = False
+        self.pointed = 0
+        self.names = [String("desk"), String("agents"), String("play"), String("film")]
+        self.signs = List[Sheet]()
+        self.renamed = True
         self.leans = List[Float32]()
         self.falls = List[Float32]()
 
@@ -205,8 +232,8 @@ struct Hall(Movable):
     def buttons(self) -> List[Tuple[String, String]]:
         """The rarer ones last: the page's note of the GPU lies over them at first."""
         return [
-            ("desktop" if self.layout != FLAT else "room", " "), ("front", "h"), ("fetch" if self.hanging() != 0 else "wall", "W" if self.hanging() != 0 else "w"), ("picture", "i"), ("terrace", "x"),
-            ("evening" if self.to_day < 0.5 else "night", "o"), ("fire", "b"), ("next", "n"), ("cards", "s"), ("glass", "g"), ("past", "p"), ("shelf", "d"),
+            ("into" if self.out else "house", "v"), ("next", "n"), ("front", "h"), ("fetch" if self.hanging() != 0 else "wall", "W" if self.hanging() != 0 else "w"), ("terrace", "x"),
+            ("evening" if self.to_day < 0.5 else "night", "o"), ("desktop" if self.layout != FLAT else "room", " "), ("fire", "b"), ("picture", "i"), ("past", "p"), ("cards", "s"), ("glass", "g"),
         ]
 
     def rows(self) -> Int:
@@ -247,7 +274,156 @@ struct Hall(Movable):
         return -1
 
     def focused(self) -> UInt64:
-        return self.order[0] if self.order else UInt64(0)
+        """The one that has the keys; 0 where the room is empty."""
+        return self.order[0] if self.order and self.windows[self.find(self.order[0])].room == self.room else UInt64(0)
+
+    def cell(self, room: Int) -> Vec:
+        """The room's place in the house."""
+        var h = Float32(self.height)
+        var walls = walls_of(self.width, self.height)
+        return vec(
+            Float32(room % self.columns) * (2 * walls.sides + WALL * h), Float32(room // self.columns) * (walls.roof - self.floor_there() + WALL * h), 0
+        )
+
+    def shows(self, i: Int) -> Bool:
+        """Whether the window's room is one the eye sees."""
+        return self.windows[i].room == self.room or self.out or self.gone_out > 0 or self.trip > 0
+
+    def go(mut self, room: Int):
+        """The eye to another room, out before the house and in again; from the flat desktop to that room's own."""
+        if room == self.room or room < 0 or room >= ROOMS:
+            return
+        self.way = (self.cell(self.room) - self.cell(room)) * (1 - self.part_out)
+        self.trip = 1 if self.layout != FLAT else 0
+        for i in range(len(self.sheets)):
+            if self.sheets[i].room == OUTSIDE:
+                self.sheets[i].at += self.cell(self.room) - self.cell(room)
+        if self.focused() != 0:
+            var i = self.find(self.focused())
+            self.send(self.focused(), Record.of(FOCUS, 0))
+            self.sheets[i].lit = False
+            self.windows[i].relabel = True
+        self.layouts[self.room] = CARDS if self.layout == CARDS else ARC
+        if self.layout != FLAT:
+            self.layout = self.layouts[room]
+        self.room = room
+        self.pointed = room
+        self.behind = False
+        self.past.open = 0
+        self.home()
+        self.front_here(turned=True)
+
+    def leave(mut self):
+        """Out before the house: every room is seen, and goes on."""
+        if self.layout == FLAT or self.layout == ROW:
+            self.lay(ARC)
+        self.home()
+        self.behind = False
+        self.past.open = 0
+        self.pointed = self.room
+        self.out = True
+        self.arrange()
+
+    def enter(mut self, room: Int):
+        """From there into a room."""
+        self.go(room)
+        self.home()
+        self.out = False
+        self.arrange()
+
+    def beside(mut self, by: Int, along: Bool):
+        """To the room BY rooms on, with the front window (ALONG)."""
+        var room = (self.room + by + ROOMS) % ROOMS
+        var id = self.focused()
+        if along and id != 0:
+            self.settle(self.find(id), room)
+        self.go(room)
+        if along and id != 0:
+            self.focus(id)
+
+    def settle(mut self, i: Int, room: Int):
+        """The window into the ROOM, the front one there."""
+        var id = self.windows[i].id
+        if room != self.windows[i].room:
+            var from_: Vec = self.cell(self.room) if self.sheets[i].room == OUTSIDE else self.cell(self.windows[i].room)
+            self.sheets[i].at += from_ - self.cell(room)
+            if id == self.focused():
+                self.send(id, Record.of(FOCUS, 0))
+                self.sheets[i].lit = False
+                self.windows[i].relabel = True
+        elif self.sheets[i].room == OUTSIDE:
+            self.sheets[i].at += self.cell(self.room) - self.cell(room)
+        self.windows[i].room = room
+        self.sheets[i].room = room
+        self.sheets[i].at[2] = min(self.sheets[i].at[2], CUT * Float32(self.height) - 1)
+        self.windows[i].free()
+        self.windows[i].behind = False
+        self.windows[i].shelved = False
+        for n in range(len(self.order)):
+            if self.order[n] == id:
+                _ = self.order.pop(n)
+                break
+        self.order.insert(0, id)
+        if room != self.room:  # The keys stay in the eye's room.
+            for n in range(len(self.order)):
+                if self.windows[self.find(self.order[n])].room == self.room:
+                    var front = self.order.pop(n)
+                    self.order.insert(0, front)
+                    if not self.sheets[self.find(front)].lit:
+                        self.focus(front)
+                    break
+        self.arrange()
+
+    def mine(self) -> List[UInt64]:
+        """The windows in the eye's room, the one last used first."""
+        var ids = List[UInt64]()
+        for id in self.order:
+            if self.windows[self.find(id)].room == self.room:
+                ids.append(id)
+        return ids^
+
+    def step_out(mut self, dt: Float32) -> Bool:
+        """The eye on its way out before the house, or into a room, or past the wall between two."""
+        var h = Float32(self.height)
+        var moves = self.trip > 0 or self.gone_out != (Float32(1) if self.out else Float32(0))
+        self.gone_out = (self.gone_out + (dt / 1.5 if self.out else -dt / 1.15)).clamp(0, 1)
+        self.trip = max(self.trip - dt / 1.25, Float32(0))
+        var e = self.gone_out
+        e = e * e * e * (e * (e * 6 - 15) + 10)
+        self.part_out = e
+        if self.trip > 0:
+            var rest = self.trip * self.trip * self.trip * (self.trip * (self.trip * 6 - 15) + 10)
+            var far = length(self.way)
+            var by = min(far * rest, far * (1 - rest))
+            var t = (by / (h * 0.24)).clamp(0, 1)
+            t = t * t * (3 - 2 * t)
+            self.eye.at += self.way * rest
+            self.eye.at[2] += (CUT * h + h * 0.8 + far * 0.3 - self.eye.at[2]) * t * (1 - e)
+        if e > 0:
+            var walls = walls_of(self.width, self.height)
+            var wide = Float32(self.columns) * (2 * walls.sides + WALL * h)
+            var one = walls.roof - self.floor_there() + WALL * h
+            var high = Float32(self.floors) * one + PLINTH * h
+            var view = (h - Float32(self.bar())) / h  # The buttons are under it.
+            var lens = h / 2 / self.far()
+            var away = max(wide / 2 / (lens * Float32(self.width) / h) * 1.07, high / 2 / (lens * view) * 1.13)
+            # So far aside that the house's own sides stay out of sight.
+            var most = (wide * 0.42 / away).clamp(0, 0.5)
+            self.to_yaw = self.to_yaw.clamp(-most, most) if self.out else self.to_yaw
+            self.to_pitch = self.to_pitch.clamp(-0.16, 0.05) if self.out else self.to_pitch
+            var turn = Turn.of(self.yaw, self.pitch)
+            var middle = vec(wide / 2 - (2 * walls.sides + WALL * h) / 2, self.floor_there() + (high - PLINTH * h) / 2 - PLINTH * h * 1.6, CUT * h) - self.cell(self.room)
+            middle[1] -= Float32(self.bar()) / 2 / h * 2 * lens * away
+            var there = middle + turn.of_vec(vec(0, 0, away))
+            self.eye.at = self.eye.at * (1 - e) + there * e
+            self.eye.across *= 1 - e
+            self.eye.rise *= 1 - e
+            var by = self.eye.turn.toward(turn)
+            var angle = length(by)
+            if angle > 1e-4:
+                self.eye.turn = (Turn.about(by * (1 / angle), angle * e) * self.eye.turn).whole()
+        self.housed = self.eye.at[2] > CUT * h + 1 and (e > 0 or self.trip > 0)
+        return moves
 
     def send(mut self, id: UInt64, var record: Record):
         self.outbox.append(Sent(id, record^))
@@ -267,10 +443,11 @@ struct Hall(Movable):
         )
 
     def open(mut self, change: Change):
-        var w = Window(change.id)
+        var w = Window(change.id, self.room if self.opens < 0 else self.opens)
         self.windows.append(w^)
         var sheet = Sheet(max(change.width, 1), max(change.height, 1), self.strip())
         sheet.seen = 0
+        sheet.room = self.room if self.opens < 0 else self.opens
         sheet.material = GLASS if self.glass else PAPER
         self.sheets.append(sheet^)
         self.hung.append(Hung())
@@ -303,7 +480,10 @@ struct Hall(Movable):
             self.windows[i].opened = True
             var id = change.id
             self.send(id, Record.of(SHOWN, 1))
-            self.focus(id)
+            if self.windows[i].room == self.room:
+                self.focus(id)
+            else:
+                self.settle(i, self.windows[i].room)
             self.arrange()
             # It comes up where it will hang, never through the others.
             self.sheets[i].at = self.hung[i].home - self.hung[i].home_turn.of_vec(vec(0, 0, Float32(self.height) * 0.12))
@@ -350,8 +530,9 @@ struct Hall(Movable):
         var i = self.find(id)
         if i < 0 or id == 0:
             return
-        if self.order and self.order[0] == id and self.sheets[i].lit and not self.windows[i].shelved and (self.behind == self.windows[i].behind or self.layout == FLAT):
+        if self.order and self.order[0] == id and self.sheets[i].lit and not self.windows[i].shelved and (self.behind == self.windows[i].behind or self.layout == FLAT) and self.windows[i].room == self.room:
             return
+        self.go(self.windows[i].room)
         if self.order and self.order[0] != id:
             self.send(self.order[0], Record.of(FOCUS, 0))
         for n in range(len(self.order)):
@@ -391,17 +572,74 @@ struct Hall(Movable):
     def arrange(mut self):
         """Each window's place in the layout."""
         self.moving = True
+        if self.out:
+            for room in range(ROOMS):
+                self.show_front(room)
+            return
         if self.layout == FLAT:
             self.tile()
-            return
-        if self.layout == ROW:
+        elif self.layout == ROW:
             self.stand()
-            return
-        self.shelve_all()
-        for behind in [False, True]:
-            self.arc(behind)
+        for room in range(ROOMS):
+            if room == self.room and (self.layout == FLAT or self.layout == ROW):
+                continue
+            self.shelve_all(room)
+            for behind in [False, True]:
+                self.arc(behind, room)
 
-    def shelve_all(mut self):
+    def show_front(mut self, room: Int):
+        """Seen from outside: the room's windows side by side in its opening, as large as it lets them be."""
+        var ids = List[Int]()
+        for i in range(len(self.windows)):
+            ref w = self.windows[i]
+            if w.room == room and w.opened and w.tall == 0 and not (w.walled or w.framed):
+                ids.append(i)
+        if len(ids) == 0:
+            return
+        var h = Float32(self.height)
+        var walls = walls_of(self.width, self.height)
+        var wide = walls.sides * 1.80
+        var high = (walls.roof - self.floor_there()) * 0.77
+        var gap = h * 0.055
+        # Rows across the opening, each as high as its windows' widths let it be; as many as show the most.
+        var rows = 1
+        var best: Float32 = 0
+        for pass_ in range(5):
+            var tried = pass_ + 1 if pass_ < 4 else rows
+            if tried > len(ids):
+                continue
+            var most = (high - gap * Float32(tried - 1)) / Float32(tried)
+            var sum: Float32 = 0
+            var top = self.floor_there() + h * 0.09 + high
+            for row in range(tried):
+                var first = len(ids) * row // tried
+                var after = len(ids) * (row + 1) // tried
+                var shapes: Float32 = 0
+                for n in range(first, after):
+                    ref s = self.sheets[ids[n]]
+                    shapes += Float32(s.width) / Float32(s.height + s.strip)
+                var between = gap * Float32(after - first - 1)
+                var tall = min(most, (wide - between) / shapes)
+                sum += shapes * tall * tall
+                if pass_ < 4:
+                    continue
+                var x = -(shapes * tall + between) / 2
+                for n in range(first, after):
+                    var i = ids[n]
+                    ref s = self.sheets[i]
+                    var scale = tall / Float32(s.height + s.strip)
+                    var own = Float32(s.width) * scale
+                    self.windows[i].to_scale = scale
+                    var at = x + own / 2
+                    x += own + gap
+                    var y = top - (most - tall) / 2 - Float32(s.strip) * scale - Float32(s.height) * scale / 2
+                    self.place(i, vec(at, y, h * (1.15 + 0.10 * Float32(row) - 0.12 * abs(at) / walls.sides)), Turn.of(-at / walls.sides * 0.16, 0))
+                top -= most + gap
+            if sum > best:
+                best = sum
+                rows = tried
+
+    def shelve_all(mut self, room: Int):
         """Those on the shelf stand small on the floor, side by side, so near that they are seen under the front one."""
         var near = Float32(self.height) * (Float32(0.62) if self.tall() else Float32(0.47))
         var gap = Float32(self.height) * 0.03
@@ -410,7 +648,7 @@ struct Hall(Movable):
             for w in range(2):  # First how wide they are together, then each its place.
                 var x = -wide / 2
                 for i in range(len(self.windows)):
-                    if not self.windows[i].shelved or self.windows[i].behind != behind:
+                    if not self.windows[i].shelved or self.windows[i].behind != behind or self.windows[i].room != room:
                         continue
                     ref s = self.sheets[i]
                     var scale = min(Float32(self.height) * 0.115 / Float32(s.height + s.strip), Float32(self.width) * 0.11 / Float32(s.width))
@@ -422,8 +660,9 @@ struct Hall(Movable):
                     self.hang(i, vec(x + own / 2, self.floor_there() + Float32(s.height) * scale / 2 + 2, near), Turn.of(0, -0.16))
                     x += own + gap
 
-    def arc(mut self, behind: Bool):
+    def arc(mut self, behind: Bool, room: Int):
         """The windows of one side about the eye, or one behind the other."""
+        var layout = self.layout if room == self.room else self.layouts[room]
         var h = Float32(self.height)
         var base = -h * 0.02
         var far = self.far()
@@ -431,10 +670,10 @@ struct Hall(Movable):
         var front = -1
         var count = 0
         for w in self.windows:
-            count += 1 if w.behind == behind and not (w.shelved or w.walled or w.piled) else 0
+            count += 1 if w.room == room and w.behind == behind and not (w.shelved or w.walled or w.piled) else 0
         for id in self.order.copy():
             var i = self.find(id)
-            if i < 0 or self.windows[i].behind != behind or self.windows[i].shelved or self.windows[i].walled or self.windows[i].piled:
+            if i < 0 or self.windows[i].room != room or self.windows[i].behind != behind or self.windows[i].shelved or self.windows[i].walled or self.windows[i].piled:
                 continue
             n += 1
             if n == 0:
@@ -446,7 +685,7 @@ struct Hall(Movable):
             var side: Float32 = 1 if n % 2 == 1 else -1
             if n == 0:
                 self.hang(i, self.sharp(i, vec(0, base, 0)), Turn.none())
-            elif self.layout == CARDS:
+            elif layout == CARDS:
                 self.hang(i, vec(sin(k * 2.4) * h * 0.03, base + k * h * 0.085, -k * h * 0.26), Turn.of(sin(k * 1.7) * 0.05, -0.06))
             elif self.tall():
                 # Upright there is no room beside: they rise behind it, each turned a little.
@@ -487,10 +726,11 @@ struct Hall(Movable):
                 self.hang(i, vec(sin(angle) * radius, up, far - cos(angle) * radius), Turn.of(-angle, 0))
 
     def stand(mut self):
-        self.leans = List[Float32](length=len(self.order), fill=0)
-        self.falls = List[Float32](length=len(self.order), fill=0)
-        for n in range(len(self.order)):
-            self.windows[self.find(self.order[n])].to_scale = self.windows[self.find(self.order[n])].scale * 0.8
+        var ids = self.mine()
+        self.leans = List[Float32](length=len(ids), fill=0)
+        self.falls = List[Float32](length=len(ids), fill=0)
+        for id in ids:
+            self.windows[self.find(id)].to_scale = self.windows[self.find(id)].scale * 0.8
         self.to_yaw = 0.95
         self.to_pitch = -0.12
         self.to_near = 1.15
@@ -499,12 +739,15 @@ struct Hall(Movable):
         """The row a step on: each window a board on its lower edge, held there by the floor."""
         var gap = Float32(self.height) * 0.30
         var tall = List[Float32]()
-        for id in self.order:
+        var ids = self.mine()
+        if len(ids) != len(self.leans):
+            self.stand()
+        for id in ids:
             ref s = self.sheets[self.find(id)]
             tall.append(Float32(s.height + s.strip) * self.windows[self.find(id)].to_scale)
         var moves = fall(self.leans, self.falls, tall, gap, dt)
-        for n in range(len(self.order)):
-            var i = self.find(self.order[n])
+        for n in range(len(ids)):
+            var i = self.find(ids[n])
             var turn = Turn.of(0, -self.leans[n])
             var foot = vec(0, self.floor() + 2, gap * (1.6 - Float32(n)))
             var middle = Float32(self.sheets[i].height) * self.windows[i].to_scale / 2
@@ -521,7 +764,7 @@ struct Hall(Movable):
         """The windows side by side, in the order they opened: an ordinary desktop."""
         var count = 0
         for w in self.windows:
-            count += 1 if w.opened and w.tall == 0 else 0
+            count += 1 if w.opened and w.tall == 0 and w.room == self.room else 0
         if count == 0:
             return
         # As many columns as show the windows largest.
@@ -534,7 +777,7 @@ struct Hall(Movable):
             var high = (full - gap) / Float32((count + tried - 1) // tried) - gap
             var sum: Float32 = 0
             for i in range(len(self.windows)):
-                if self.windows[i].opened and self.windows[i].tall == 0:
+                if self.windows[i].opened and self.windows[i].tall == 0 and self.windows[i].room == self.room:
                     ref s = self.sheets[i]
                     sum += min(min(wide / Float32(s.width), high / Float32(s.height + s.strip)), Float32(1))
             if sum > best:
@@ -545,7 +788,7 @@ struct Hall(Movable):
         var h = (full - gap) / Float32(rows)
         var n = 0
         for i in range(len(self.windows)):
-            if not self.windows[i].opened or self.windows[i].tall > 0:
+            if not self.windows[i].opened or self.windows[i].tall > 0 or self.windows[i].room != self.room:
                 continue
             ref s = self.sheets[i]
             var across = (w - gap) / Float32(s.width)
@@ -579,7 +822,8 @@ struct Hall(Movable):
             if self.hung[i].move(self.sheets[i], dt):
                 moves = True
             # One about to pass the eye is let through; one just opened comes out of the dark.
-            var ahead = -self.eye.turn.back().of_vec(self.sheets[i].at - self.eye.at)[2]
+            var from_ = self.eye.at if self.sheets[i].room == OUTSIDE else self.eye.at + self.cell(self.room) - self.cell(self.sheets[i].room)
+            var ahead = -self.eye.turn.back().of_vec(self.sheets[i].at - from_)[2]
             var seen = ((ahead - self.far() * 0.16) / (self.far() * 0.2)).clamp(0, 1)
             if not self.windows[i].opened or self.sheets[i].place < 0:
                 seen = 0
@@ -613,14 +857,6 @@ struct Hall(Movable):
         moves = self.tilt.step(dt) or moves
         var yaw = self.yaw
         var pitch = self.pitch
-        var hole = not self.has_door()
-        if not hole:
-            # A door's program draws for an eye before the screen's middle: the phone turns the eye round the
-            # room's middle, and behind the door about itself.
-            ref round = self.tilt.eye
-            ref about = self.tilt.back
-            yaw += atan2(round[0], round[2]) * (1 - self.through) + atan2(about[0], about[2]) * self.through
-            pitch -= asin(round[1].clamp(-1, 1)) * (1 - self.through) + asin(about[1].clamp(-1, 1)) * self.through
         var side: Float32 = pi if self.behind else 0
         self.about += (side - self.about) * (1 - exp(-dt * 7))
         if abs(side - self.about) < 0.001:
@@ -642,23 +878,24 @@ struct Hall(Movable):
         self.eye.at = seat + turned.of_vec(Turn.of(yaw, pitch).of_vec(vec(0, 0, self.far() * self.near)) - seat)
         self.eye.across = 0
         self.eye.rise = 0
-        if hole:
-            var most = Float32(self.height) * 0.6
-            var least = min(self.floor_there() + Float32(self.height) * 0.05 - self.eye.at[1], Float32(0))
-            self.eye.across = (self.tilt.eye[0] * self.far()).clamp(-most, most) * self.eye.depth
-            self.eye.rise = max((self.tilt.eye[1] * self.far()).clamp(-most, most) * self.eye.depth, least)
-            self.eye.at += turn.of_vec(vec(self.eye.across, self.eye.rise, 0))
+        var most = Float32(self.height) * 0.6
+        var least = min(self.floor_there() + Float32(self.height) * 0.05 - self.eye.at[1], Float32(0))
+        self.eye.across = (self.tilt.eye[0] * self.far()).clamp(-most, most) * self.eye.depth
+        self.eye.rise = max((self.tilt.eye[1] * self.far()).clamp(-most, most) * self.eye.depth, least)
+        self.eye.at += turn.of_vec(vec(self.eye.across, self.eye.rise, 0))
         # The eye stays over the floor.
         self.eye.at[1] = max(self.eye.at[1], self.floor_there() + Float32(self.height) * 0.05)
         var most_x = walls_of(self.width, self.height).sides - Float32(self.height) * 0.12
         self.eye.at[0] = self.eye.at[0].clamp(-most_x, most_x)  # And between the walls.
         moves = self.walk(dt) or moves
         turn = self.eye.turn
-        moves = self.pass_through(dt) or moves
         var focus = self.far() * self.near
         var i = self.find(self.focused())
-        if i >= 0 and self.windows[i].id != self.door:
+        if i >= 0:
             focus = max(dot(self.sheets[i].at - self.eye.at, turn.of_vec(vec(0, 0, -1))), self.far() * 0.3)
+        moves = self.step_out(dt) or moves
+        if self.part_out > 0:
+            focus = focus * (1 - self.part_out) + (self.eye.at[2] + Float32(self.height) * 0.4) * self.part_out
         self.eye.focus += (focus - self.eye.focus) * (1 - exp(-dt * 9))
         if abs(focus - self.eye.focus) > 0.5:
             moves = True
@@ -683,52 +920,6 @@ struct Hall(Movable):
                 self.sheets[n].heights.clear()
         self.moving = moves
         return moves
-
-    def has_door(self) -> Bool:
-        for n in range(len(self.windows)):
-            if self.sheets[n].material == DOOR:
-                return True
-        return False
-
-    def enter(mut self):
-        """Through the front window, if it is a door, with the others, which hang behind it; or back."""
-        if self.door != 0:
-            self.door = 0
-            for i in range(len(self.windows)):
-                self.windows[i].free()
-            self.home()
-            self.arrange()
-            return
-        var i = -1
-        for n in range(len(self.windows)):
-            if self.sheets[n].material == DOOR:
-                i = n
-        if i < 0:
-            return
-        if self.layout != ARC:
-            self.lay(ARC)
-        self.focus(self.windows[i].id)
-        self.door = self.windows[i].id
-        var metre = self.metre()
-        var scale = self.windows[i].to_scale
-        # A person's eyes over the floor, three metres in.
-        self.stands = vec(0, self.floor_there() + 1.6 * metre - self.hung[i].home[1], -3 * metre) * (1 / scale)
-        self.home()
-        var n = 0
-        for id in self.order:
-            var j = self.find(id)
-            if j == i or (n + 1) * 11 > len(self.walls):
-                continue
-            var w = n * 11
-            var at = vec(self.walls[w], self.walls[w + 1], self.walls[w + 2])
-            var turn = Turn.with_axes(
-                vec(self.walls[w + 3], self.walls[w + 4], self.walls[w + 5]), vec(self.walls[w + 6], self.walls[w + 7], self.walls[w + 8])
-            )
-            ref door = self.hung[i]
-            self.place(j, door.home + door.home_turn.of_vec(at * scale), door.home_turn * turn)
-            self.windows[j].placed = True
-            self.windows[j].to_scale = scale * 2 * min(self.walls[w + 9] / Float32(self.sheets[j].width), self.walls[w + 10] / Float32(self.sheets[j].height))
-            n += 1
 
     def metre(self) -> Float32:
         """The room's size: the screen is 1.6 m high where the front window hangs."""
@@ -762,39 +953,6 @@ struct Hall(Movable):
                 self.eye.turn = (Turn.about(by * (1 / angle), angle * self.stood) * self.eye.turn).whole()
         return self.stood != to
 
-    def pass_through(mut self, dt: Float32) -> Bool:
-        """The eye on its way through the door, or behind it, or back; and which side of it each window is."""
-        var to: Float32 = 1 if self.door != 0 else 0
-        var was = self.through
-        self.through += (to - was) * (1 - exp(-dt * 2.2))
-        if abs(to - self.through) < 0.001:
-            self.through = to
-        var i = -1
-        for n in range(len(self.windows)):
-            if self.sheets[n].material == DOOR:
-                i = n
-        if i < 0:
-            self.inside = False
-            self.through = 0
-            return self.through != was
-        ref s = self.sheets[i]
-        if self.through > 0:
-            var there = s.world(self.stands[0] * s.scale, self.stands[1] * s.scale, self.stands[2] * s.scale)
-            self.eye.at = self.eye.at * (1 - self.through) + there * self.through
-        self.inside = s.turn.back().of_vec(self.eye.at - s.at)[2] < 0 and self.through > 0
-        for n in range(len(self.windows)):
-            self.sheets[n].beyond = n != i and self.through > 0 and s.turn.back().of_vec(self.sheets[n].at - s.at)[2] < 0
-        return self.through != was
-
-    def inside_of(self) -> Int:
-        """The number of the door the eye is behind, -1 none."""
-        if not self.inside:
-            return -1
-        for n in range(len(self.windows)):
-            if self.sheets[n].material == DOOR:
-                return n
-        return -1
-
     def shown(self) -> List[Sheet]:
         """All that hangs: the windows, then the moments of the one whose past is open."""
         var all = self.sheets.copy()
@@ -803,6 +961,15 @@ struct Hall(Movable):
                 all.append(self.past.moments[n].sheet.copy())
         for n in range(len(self.broken)):
             all.append(self.broken[n].sheet.copy())
+        for room in range(len(self.signs) if self.part_out > 0.02 else 0):
+            var sign = self.signs[room].copy()
+            var h = Float32(self.height)
+            var walls = walls_of(self.width, self.height)
+            sign.scale = h * 0.13 / Float32(sign.height)
+            sign.at = vec(-walls.sides + h * 0.07 + Float32(sign.width) * sign.scale / 2, walls.roof - h * 0.12, CUT * h - h * 0.02)
+            sign.room = room
+            sign.seen = self.part_out
+            all.append(sign^)
         return all^
 
     def remember(mut self):
@@ -833,7 +1000,7 @@ struct Hall(Movable):
     def into(self, stage: Stage, i: Int, x: Float32, y: Float32) -> Tuple[Int, Int]:
         """The screen's point in the window's own pixels, on its sheet as it hangs and bends; past its
         edges where the hand has left it, for a drag that goes on."""
-        var hit = stage.meet(i, self.eye.at, stage.ray(self.eye, x, y), 4000)
+        var hit = stage.meet(i, self.sheets[i], self.eye.at, stage.ray(self.eye, x, y), 4000)
         ref s = self.sheets[i]
         return (
             Int(hit.x / s.scale + Float32(s.width) / 2), Int(Float32(s.height) / 2 - hit.y / s.scale)
@@ -850,6 +1017,13 @@ struct Hall(Movable):
         window, elsewhere the room."""
         self.pointer_x = x
         self.pointer_y = y
+        if self.gone_out > 0 or self.trip > 0:
+            if self.out:
+                var under = stage.under(self.eye, x, y, self.sheets)
+                self.pointed = stage.room_at(self.eye, x, y)
+                self.hands.append(Hand(contact, VISIT, self.windows[under[0]].id if under[0] >= 0 else UInt64(0), x, y, x, y, under[1].far, x, y, self.now))
+                self.moving = True
+            return
         var ago = self.moment(stage, x, y) if self.past.open != 0 else 0
         if ago > 0:
             self.past.pulled = 0 if ago == self.past.pulled else ago
@@ -901,8 +1075,9 @@ struct Hall(Movable):
         self.moving = True
 
     def knock(mut self, id: UInt64):
-        for n in range(len(self.order)):
-            if self.order[n] == id:
+        var ids = self.mine()
+        for n in range(min(len(ids), len(self.falls))):
+            if ids[n] == id:
                 self.falls[n] += 1.5
         self.moving = True
 
@@ -923,15 +1098,13 @@ struct Hall(Movable):
         if self.layout == CARDS and flung > Float32(self.height) * 1.1:
             # A card flicked away goes to the back of the pile.
             for m in range(len(self.order)):
-                if self.order[m] == self.hands[n].id and len(self.order) > 1:
+                if self.order[m] == self.hands[n].id and len(self.mine()) > 1:
                     var id = self.order.pop(m)
                     self.order.append(id)
                     self.send(id, Record.of(FOCUS, 0))
-                    var next = self.order[0]
-                    for k in range(len(self.windows)):
-                        self.sheets[k].lit = self.windows[k].id == next
-                        self.windows[k].relabel = True
-                    self.send(next, Record.of(FOCUS, 1))
+                    self.sheets[i].lit = False
+                    self.windows[i].relabel = True
+                    self.front_here()
                     break
             self.arrange()
             return
@@ -971,7 +1144,7 @@ struct Hall(Movable):
         # The first one as far in as is seen from the seat, the next nearer, beside it.
         var at = vec(x, y.clamp(h * 0.04, h * 0.55), -h * 1.15 - half)
         for n in range(len(self.windows)):
-            if n != i and self.windows[n].walled and self.windows[n].behind == self.windows[i].behind:
+            if n != i and self.windows[n].walled and self.windows[n].behind == self.windows[i].behind and self.windows[n].room == self.windows[i].room:
                 var there = self.across(self.hung[n].home) if self.windows[i].behind else self.hung[n].home
                 if there[0] * side > 0:
                     at[2] = max(at[2], there[2] + Float32(self.sheets[n].width) * self.windows[n].to_scale / 2 + half + h * 0.09)
@@ -982,7 +1155,7 @@ struct Hall(Movable):
         var h = Float32(self.height)
         var under = 0
         for n in range(len(self.windows)):
-            under += 1 if n != i and self.windows[n].piled else 0
+            under += 1 if n != i and self.windows[n].piled and self.windows[n].room == self.windows[i].room else 0
         self.windows[i].free()
         self.windows[i].placed = True
         self.windows[i].piled = True
@@ -991,7 +1164,7 @@ struct Hall(Movable):
         var at = vec(x.clamp(-h * 0.7, h * 0.7) if under == 0 else sin(k * 2.2) * h * 0.05, self.floor_there() + h * (0.006 + 0.010 * k), z.clamp(-h * 0.35, h * 0.05))
         if under > 0:
             for n in range(len(self.windows)):
-                if n != i and self.windows[n].piled:
+                if n != i and self.windows[n].piled and self.windows[n].room == self.windows[i].room:
                     at[0] += self.hung[n].home[0] / k
         self.hang(i, at, Turn.of(sin(k * 1.9 + 0.6) * 0.34, -pi / 2))
 
@@ -999,7 +1172,7 @@ struct Hall(Movable):
         """The wall for a window: a picture's is the one with the pictures, any other's the one that has fewer."""
         var there = 0
         for n in range(len(self.windows)):
-            if self.windows[n].walled and not self.windows[n].outside and n != i:
+            if self.windows[n].walled and not self.windows[n].outside and n != i and self.windows[n].room == self.windows[i].room:
                 var side = 1 if self.hung[n].home[0] > 0 else -1
                 if self.windows[i].framed and self.windows[n].framed:
                     return Float32(side)
@@ -1010,7 +1183,7 @@ struct Hall(Movable):
         """A program on a wall, the front window before others; 0 none. Pictures stay where they hang."""
         for id in self.order:
             ref w = self.windows[self.find(id)]
-            if w.walled and not w.outside and not w.framed and not w.behind:
+            if w.room == self.room and w.walled and not w.outside and not w.framed and not w.behind:
                 return id
         return 0
 
@@ -1048,7 +1221,7 @@ struct Hall(Movable):
         var h = Float32(self.height)
         var there = 0
         for n in range(len(self.windows)):
-            there += 1 if self.windows[n].outside else 0
+            there += 1 if self.windows[n].outside and self.windows[n].room == self.room else 0
         self.windows[i].free()
         self.windows[i].placed = True
         self.windows[i].walled = True
@@ -1077,6 +1250,12 @@ struct Hall(Movable):
         self.pointer_x = x
         self.pointer_y = y
         var n = self.hand(contact)
+        if n < 0 and self.gone_out > 0:
+            var room = stage.room_at(self.eye, x, y)
+            if self.out and room >= 0 and room != self.pointed:
+                self.pointed = room
+                self.changed = True
+            return
         if n < 0:
             # The mouse over the front window is that one's to know; a game among the others would look round after it.
             var under = stage.under(self.eye, x, y, self.sheets)
@@ -1092,8 +1271,27 @@ struct Hall(Movable):
         self.hands[n].y = y
         var i = self.find(self.hands[n].id)
         var does = self.hands[n].does
+        if does == VISIT:
+            var fx = x - self.hands[n].began_x
+            var fy = y - self.hands[n].began_y
+            if fx * fx + fy * fy > Float32(self.css(7) * self.css(7)):
+                self.hands[n].does = LIFT if i >= 0 else ROOM
+                if i >= 0:
+                    # Out of its room, by the point it is held at.
+                    var at = self.eye.at + stage.ray(self.eye, self.hands[n].began_x, self.hands[n].began_y) * self.hands[n].far
+                    self.sheets[i].at += self.cell(self.windows[i].room) - self.cell(self.room)
+                    self.sheets[i].room = OUTSIDE
+                    self.hung[i].by = self.sheets[i].turn.back().of_vec(at - self.sheets[i].at)
+                    self.hung[i].held = True
+                    self.hung[i].home_turn = Turn.none()
+                    does = LIFT
         if does == CONTENT and i >= 0:
             self.forward(stage, i, record^, x, y)
+        elif does == LIFT and i >= 0:
+            var ray = stage.ray(self.eye, x, y)
+            self.hung[i].pull = self.eye.at + ray * (((CUT + 0.5) * Float32(self.height) - self.eye.at[2]) / ray[2])
+            var room = stage.room_at(self.eye, x, y)
+            self.pointed = room if room >= 0 else self.pointed
         elif does == CARRY and i >= 0:
             self.hung[i].pull = self.eye.at + stage.ray(self.eye, x, y) * self.hands[n].far
         elif does == TURNS and i >= 0:
@@ -1139,8 +1337,15 @@ struct Hall(Movable):
         self.spread = apart
 
     def dolly(mut self, by: Float32):
+        if self.out:
+            if by < 0.97 and self.gone_out == 1:
+                self.enter(self.pointed if self.pointed >= 0 else self.room)
+            return
         self.before = 0
         self.to_near = (self.to_near * by).clamp(0.12, 2.6)
+        if self.to_near > 1.45 and self.layout != ROW:
+            self.leave()
+            return
         if self.layout == FLAT and by != 1:
             self.tip()
         self.moving = True
@@ -1152,13 +1357,28 @@ struct Hall(Movable):
         var i = self.find(self.hands[n].id)
         if self.hands[n].does == CONTENT and i >= 0:
             self.forward(stage, i, record^, x, y)
-        self.let_go(n)
+        if self.hands[n].does == VISIT:
+            var room = stage.room_at(self.eye, x, y)
+            if i >= 0 or room >= 0:
+                self.enter(self.windows[i].room if i >= 0 else room)
+                if i >= 0:
+                    self.focus(self.windows[i].id)
+        elif self.hands[n].does == LIFT and i >= 0:
+            self.hung[i].held = False
+            self.settle(i, self.pointed if self.pointed >= 0 else self.windows[i].room)
+        else:
+            self.let_go(n)
         _ = self.hands.pop(n)
         self.spread = 0
         self.moving = True
 
     def scroll(mut self, stage: Stage, var record: Record, room: Bool):
         """The wheel is the window's under the pointer; over the strips and the room it moves the eye."""
+        if self.out or self.gone_out > 0:
+            if self.out and self.gone_out == 1 and record.y < 0:
+                var room = stage.room_at(self.eye, self.pointer_x, self.pointer_y)
+                self.enter(room if room >= 0 else self.room)
+            return
         if self.past.open != 0 and not room:
             self.past.pull(1 if record.y < 0 else -1)
             self.moving = True
@@ -1219,13 +1439,13 @@ struct Hall(Movable):
     def front_here(mut self, turned: Bool = False):
         for id in self.order.copy():
             ref w = self.windows[self.find(id)]
-            if self.layout == FLAT or (w.behind == self.behind and not (w.shelved or w.walled or w.piled)):
+            if w.room == self.room and (self.layout == FLAT or (w.behind == self.behind and not (w.shelved or w.walled or w.piled))):
                 self.focus(id)
                 self.arrange()
                 return
         # None hangs before the seat: to one on a wall, unless what is behind was asked for.
         for id in self.order.copy():
-            if not self.behind and not turned and self.windows[self.find(id)].walled:
+            if not self.behind and not turned and self.windows[self.find(id)].walled and self.windows[self.find(id)].room == self.room:
                 self.focus(id)
                 self.before = id
                 break
@@ -1247,7 +1467,7 @@ struct Hall(Movable):
         """To what hangs behind, and back."""
         if self.layout == FLAT:
             self.lay(ARC)
-        if self.layout == ROW or self.door != 0:
+        if self.layout == ROW:
             return
         self.behind = not self.behind
         self.home()
@@ -1277,18 +1497,19 @@ struct Hall(Movable):
         self.layout = layout
         var some = False  # Whether windows hang behind the seat; before the fire alone there is nothing to lay out.
         for w in self.windows:
-            some = some or w.behind
+            some = some or (w.behind and w.room == self.room)
         if layout == FLAT or layout == ROW or not some:
             self.behind = False
         for i in range(len(self.windows)):
-            self.windows[i].free()
+            if self.windows[i].room == self.room:
+                self.windows[i].free()
         self.past.open = 0
         self.home()
         self.arrange()
         if layout == FLAT or layout == ROW:
             return
         for i in range(len(self.windows)):  # Pictures go back to their wall.
-            if self.windows[i].framed and not self.windows[i].behind:
+            if self.windows[i].framed and not self.windows[i].behind and self.windows[i].room == self.room:
                 self.pin(i, self.side_for(i), 0)
         var i = self.find(self.focused())
         if i >= 0 and self.windows[i].framed:
@@ -1308,7 +1529,7 @@ struct Hall(Movable):
         # The one on the shelf, on a wall or on the floor stays there.
         for n in reversed(range(1, len(self.order))):
             ref w = self.windows[self.find(self.order[n])]
-            if not (w.shelved or w.walled or w.piled) or self.layout == FLAT:
+            if w.room == self.room and (not (w.shelved or w.walled or w.piled) or self.layout == FLAT):
                 self.focus(self.order[n])
                 return
 
@@ -1316,7 +1537,7 @@ struct Hall(Movable):
         """What the window is made of: `glass`, `object` (its strip and rim gone, clear where its picture is), `picture` (that, and
         carried wherever it is taken) or paper."""
         self.windows[i].framed = kind == "picture"
-        self.sheets[i].material = OBJECT if kind == "object" or kind == "picture" else DOOR if kind == "door" else (GLASS if kind == "glass" or (self.glass and kind == "") else PAPER)
+        self.sheets[i].material = OBJECT if kind == "object" or kind == "picture" else (GLASS if kind == "glass" or (self.glass and kind == "") else PAPER)
         self.sheets[i].stale = True
         self.windows[i].top = 0
         self.windows[i].bottom = self.sheets[i].height
@@ -1335,6 +1556,8 @@ struct Hall(Movable):
         self.width = width
         self.height = height
         self.scale = scale
+        self.columns = 1 if self.tall() else 2
+        self.floors = ROOMS // self.columns
         self.fingers = self.fingers or min(width, height) * 1000 < SMALL * Int(scale)
         var size = self.asked()
         for i in range(len(self.windows)):

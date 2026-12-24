@@ -116,8 +116,6 @@ struct Folders(Movable):
                     kind = String(f.read().strip())
             except:
                 pass
-            if kind == "door" and exists("/tmp/shakira/walls") and not hall.walls:
-                self.hang(hall)
             if kind != folder.kind:
                 folder.kind = kind
                 hall.kind(i, kind)
@@ -128,12 +126,6 @@ struct Folders(Movable):
                 folder.shape = None
                 hall.sheets[i].shape.clear()
                 hall.changed = True
-
-    def hang(self, mut hall: Hall) raises:
-        """Where windows may hang behind the door: /tmp/shakira/walls, a line of eleven numbers each."""
-        with open("/tmp/shakira/walls", "r") as f:
-            for word in f.read().split():
-                hall.walls.append(Float32(atof(word)))
 
     def stand(self, mut hall: Hall, i: Int, fd: Int32):
         """Where a thing says it is: x, y, z and its height, metres."""
@@ -183,7 +175,7 @@ struct Folders(Movable):
                 eye[0], eye[1], eye[2], Float32(s.width), up[0], up[1], up[2], Float32(s.height), lamp[0], lamp[1], lamp[2], hall.eye.depth,
                 (hall.floor() - s.at[1]) / s.scale, s.scale, hall.metre() / s.scale, atan2(face[0], face[2]),
                 across[0], across[1], across[2], Float32(hall.width), upward[0], upward[1], upward[2], Float32(hall.height),
-                behind[0], behind[1], behind[2], hall.far(), Float32(1) if hall.inside else Float32(0),
+                behind[0], behind[1], behind[2], hall.far(), Float32(0),
                 s.at[0] / metre, (s.at[1] - hall.floor()) / metre, s.at[2] / metre,
             ]
             _ = folder.eye.value().write_at(Span(unsafe_ptr=said.unsafe_ptr().unsafe_bitcast[UInt8](), length=128), 0)
@@ -239,8 +231,15 @@ def command(mut hall: Hall, line: String) raises:
         hall.lay(1)
     elif word == "row":
         hall.lay(3)
-    elif word == "enter":
-        hall.enter()
+    elif word == "house":
+        hall.leave()
+    elif word == "room" and len(words) == 2:  # room N, 1 the first
+        hall.enter(Int(words[1]) - 1)
+    elif word == "name" and len(words) > 2:  # name N TEXT
+        hall.names[(Int(words[1]) - 1).clamp(0, 3)] = String(" ").join(words[2:])
+        hall.renamed = True
+    elif word == "opens" and len(words) == 2:  # opens N: windows from now on in that room, 0 where the eye is
+        hall.opens = min(Int(words[1]), 4) - 1
     elif word == "past":
         hall.remember()
     elif word == "knock" and len(words) == 2:

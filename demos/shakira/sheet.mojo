@@ -13,11 +13,11 @@ from space import Vec, cross, dot, length, vec
 from tina.device import ReadWords
 
 comptime LENS: Float32 = 0.72  # The view's height as an angle.
-comptime HEAD = 32
+comptime HEAD = 40
 comptime SHEET = 40
 comptime GRID_X = 25
 comptime GRID_Y = 17
-comptime SHEETS = 14  # Drawn at once at most.
+comptime SHEETS = 40  # Drawn at once at most.
 comptime NOWHERE: Float32 = 1e9
 
 # The head's words.
@@ -34,7 +34,7 @@ comptime APERTURE = 21  # How fast it blurs beside that.
 comptime FLOOR = 22  # The floor's height.
 comptime TIME = 23  # Seconds.
 comptime LAMP = 24  # The lamp's place across.
-comptime INSIDE = 27  # A door's sheet's place in the scene, where the eye has gone through it; 0 none.
+comptime HERE = 27  # The room the eye's place is told from, its number in the house (integers to HOUSED).
 comptime DEPTH = 26  # 0 a flat desktop, 1 the room.
 comptime COARSE = 25  # Pixels a side of the screen for one of what is behind the windows; 1: they are seen in each other too.
 
@@ -42,6 +42,11 @@ comptime SIDES = 28  # The room's walls, from its middle: how far to the left an
 comptime FRONT = 29  # its far wall's z, open to the night,
 comptime REAR = 30  # the z of the one behind the seat,
 comptime ROOF = 31  # and the ceiling's height.
+
+comptime COLUMNS = 32  # The house: so many rooms side by side,
+comptime FLOORS = 33  # and so many over each other, the first at the water.
+comptime HOUSED = 34  # 1: the eye is outside, before the house, which is cut open there.
+comptime POINTED = 35  # The room under the pointer, or the one last left.
 
 # A sheet's words.
 comptime CENTRE = 0  # Of its pixels, the title's strip left out; then its x (right), y (up) and normal.
@@ -62,9 +67,7 @@ comptime HIGHEST = 29
 comptime GLOW = 30  # A word's place in the pixels: its picture's last half, one pixel, its mean colour.
 comptime SEEN = 33  # 0 not there, 1 wholly.
 comptime MATERIAL = 34
-comptime FARS = 36  # A door's: a word's place in the pixels, how far along the ray, in metres, each pixel of its picture is.
-comptime BEYOND = 37  # 1: it hangs behind the door, seen only through it.
-comptime METRE = 38  # The room's pixels to a metre.
+comptime ROOM = 37  # The room it hangs in; OUTSIDE where a hand carries it before the house.
 comptime SCALE = 35  # A pixel of its picture's in the room.
 
 comptime PAPER = 0
@@ -75,7 +78,7 @@ comptime SHARDED = 4  # In pieces: SHARDS of them, SHARD words each, where HEIGH
 comptime SHARDS = 24
 comptime SHARD = 12
 comptime REACH = 39  # A broken one's: how far its pieces are from CENTRE.
-comptime DOOR = 3  # Its picture is the whole screen's, seen from the room's eye, and has depth.
+comptime OUTSIDE = 99
 
 
 @fieldwise_init
@@ -91,6 +94,11 @@ def walls_of(width: Int, height: Int) -> Walls:
     var h = Float32(height)
     var seat = h / 2 / tan(LENS / 2)
     return Walls(max(h * 0.95, Float32(width) * 1.02), -h * 2.4, seat * 2 + h * 2.4, h * 1.32)
+
+
+comptime CUT: Float32 = 1.75  # Where the house is cut open, before the front window, in screens' heights.
+comptime WALL: Float32 = 0.075  # A wall between two rooms, and a floor between two others, the same measure.
+comptime PLINTH: Float32 = 0.09  # The lowest floor over the water.
 
 
 @always_inline
@@ -279,3 +287,70 @@ def hit(scene: ReadWords, sheet: Int, eye: Vec, ray: Vec, margin: Float32) -> Hi
     if abs(x) > right or y < low or y > high:
         return none
     return Hit(far, x, y, 0)
+
+
+comptime TO_ROOM = 0  # What a ray from before the house comes to: a room, through where the house is cut open,
+comptime TO_WALL = 1  # a wall or a floor, cut through,
+comptime TO_SKY = 2  # nothing, beside the house,
+comptime TO_WATER = 3  # or the water before it.
+
+
+@fieldwise_init
+struct Arrival(Copyable, Movable, TrivialRegisterPassable):
+    """Where a ray enters the house, AT a point told from ROOM's own middle; or what else it comes to."""
+
+    var kind: Int
+    var far: Float32
+    var room: Int
+    var at: Vec
+    var lip: Float32  # From the nearest room's edge, on the cut.
+
+
+@always_inline
+def arrive(scene: ReadWords, eye: Vec, ray: Vec) -> Arrival:
+    """The way into the house of a ray from before it: rooms side by side and over each other, all the same but for what hangs there."""
+    var here = whole(scene, HERE)
+    var columns = whole(scene, COLUMNS)
+    var h = number(scene, HEIGHT)
+    var sides = number(scene, SIDES)
+    var ground = number(scene, FLOOR)
+    var tall = number(scene, ROOF) - ground
+    var wide = 2 * sides + WALL * h
+    var high = tall + WALL * h
+    var across = Float32(here % columns) * wide
+    var up = Float32(here // columns) * high - ground
+    var water = -PLINTH * h
+    if ray[2] > -1e-5:
+        return Arrival(TO_SKY, NOWHERE, here, eye, NOWHERE)
+    var far = (CUT * h - eye[2]) / ray[2]
+    var x = eye[0] + ray[0] * far + across
+    var y = eye[1] + ray[1] * far + up
+    if y < water:
+        far = (water - eye[1] - up) / ray[1]
+        return Arrival(TO_WATER, far, here, eye + ray * far, NOWHERE)
+    var column = Int(floor(x / wide + 0.5 + 64)) - 64
+    var row = Int(floor(y / high + 64)) - 64
+    var in_x = x - Float32(column) * wide
+    var in_y = y - Float32(row) * high
+    var beside = max(max(-x - wide / 2, x - (Float32(columns) - 0.5) * wide), y - Float32(whole(scene, FLOORS)) * high)
+    if beside > 0:
+        return Arrival(TO_SKY, far, here, eye, beside)
+    var lip = max(abs(in_x) - sides, max(-in_y, in_y - tall)) if row >= 0 else -y
+    var room = max(row, 0) * columns + column
+    if lip > 0 or row < 0:
+        return Arrival(TO_WALL, far, room, vec(in_x, in_y + ground, CUT * h), lip)
+    return Arrival(TO_ROOM, far, room, vec(in_x, in_y + ground, CUT * h), lip)
+
+
+@always_inline
+def moved(scene: ReadWords, room: Int, at: Vec) -> Vec:
+    """AT, told from the eye's room, told from ROOM."""
+    if room == OUTSIDE:
+        return at
+    var here = whole(scene, HERE)
+    var columns = whole(scene, COLUMNS)
+    var h = number(scene, HEIGHT)
+    return vec(
+        at[0] + Float32(here % columns - room % columns) * (2 * number(scene, SIDES) + WALL * h),
+        at[1] + Float32(here // columns - room // columns) * (number(scene, ROOF) - number(scene, FLOOR) + WALL * h), at[2],
+    )

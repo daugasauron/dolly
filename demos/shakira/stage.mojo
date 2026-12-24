@@ -6,9 +6,9 @@ from std.memory import bitcast
 
 from room import behind, draw, halve, noted, plainly
 from sheet import (
-    APERTURE, CENTRE, BEYOND, COUNT, DEPTH, DOOR, FARS, INSIDE, METRE, COARSE, EYE, FLOOR, FOCAL, FOCUS, GLOW, REACH, ACROSS, RISE, SHARDED, GRID_X, GRID_Y, HALF_H, HALF_W, HEAD, HEIGHT, HEIGHTS, HIGH,
+    APERTURE, CENTRE, COUNT, DEPTH, COARSE, HERE, COLUMNS, FLOORS, HOUSED, POINTED, ROOM, OUTSIDE, TO_ROOM, CUT, EYE, FLOOR, FOCAL, FOCUS, GLOW, REACH, ACROSS, RISE, SHARDED, GRID_X, GRID_Y, HALF_H, HALF_W, HEAD, HEIGHT, HEIGHTS, HIGH,
     HIGHEST, Hit, LABEL, LABEL_H, LABEL_W, LAMP, LEVELS, LIT, LOWEST, MATERIAL, NOWHERE, PAPER, PIXELS, SCALE, SEEN, SHEET, SHEETS, STRIP, TIME,
-    WIDE, WIDTH, LENS, SIDES, FRONT, REAR, ROOF, DAY, hit, walls_of,
+    WIDE, WIDTH, LENS, SIDES, FRONT, REAR, ROOF, DAY, arrive, hit, moved, walls_of,
 )
 from space import Turn, Vec, unit, vec
 from tina.device import Buffer, Device, ReadWords, read_words, words
@@ -31,9 +31,8 @@ struct Sheet(Copyable, Movable):
     var reach: Float32
     var seen: Float32
     var lit: Bool
-    var material: Int  # PAPER, GLASS, OBJECT or DOOR.
-    var beyond: Bool  # It hangs behind the door.
-    var fars: Int  # A door's depth's place, after its picture's.
+    var material: Int  # PAPER, GLASS or OBJECT.
+    var room: Int  # Where it hangs: AT is told from that room's middle, or, OUTSIDE, from the eye's.
     var place: Int  # Its picture's in the stage's pixels, -1 none.
     var stale: Bool  # Its size or kind changed: it needs another place.
     var taken: Int
@@ -54,8 +53,7 @@ struct Sheet(Copyable, Movable):
         self.seen = 1
         self.lit = False
         self.material = PAPER
-        self.beyond = False
-        self.fars = 0
+        self.room = 0
         self.place = -1
         self.stale = False
         self.taken = 0
@@ -91,8 +89,11 @@ struct Stage(Movable):
     var written: List[UInt32]  # The scene's words, as the device has them.
     var spans: List[Tuple[Int, Int]]  # The pixels taken: where, how many.
     var floor: Float32
-    var inside: Int  # The door the eye has gone through, its number; -1 none.
-    var metre: Float32
+    var here: Int  # The room the eye's place is told from.
+    var columns: Int  # The house's rooms side by side, and over each other.
+    var floors: Int
+    var housed: Bool  # The eye is before the house.
+    var pointed: Int  # The room marked there.
     var day: Float32  # 0 the night, 1 the evening.
     var built: Bool  # The room's kernel is compiled; until then the windows alone are drawn.
     var note: Buffer  # What is written at the screen's lower edge, NOTE_W by NOTE_H.
@@ -115,8 +116,11 @@ struct Stage(Movable):
         self.written = List[UInt32](length=HEAD, fill=0)
         self.spans = List[Tuple[Int, Int]]()
         self.floor = 0
-        self.inside = -1
-        self.metre = 1
+        self.here = 0
+        self.columns = 1
+        self.floors = 1
+        self.housed = False
+        self.pointed = 0
         self.day = 0
         self.built = True
 
@@ -157,9 +161,6 @@ struct Stage(Movable):
             h = (h + 1) // 2
         sheet.mark = need
         need += sheet.width * sheet.strip
-        sheet.fars = need
-        if sheet.material == DOOR:
-            need += sheet.width * sheet.height
         sheet.taken = need
         var at = 0
         var found = False
@@ -227,7 +228,11 @@ struct Stage(Movable):
         self._put(APERTURE, eye.aperture)
         self._put(FLOOR, self.floor)
         self._put(DEPTH, eye.depth)
-        self.written[INSIDE] = UInt32(HEAD + self.inside * SHEET) if self.inside >= 0 else 0
+        self.written[HERE] = UInt32(self.here)
+        self.written[COLUMNS] = UInt32(self.columns)
+        self.written[FLOORS] = UInt32(self.floors)
+        self.written[HOUSED] = 1 if self.housed else 0
+        self.written[POINTED] = UInt32(self.pointed)
         self._put(TIME, time)
         self._put(LAMP, lamp)
         self._put(DAY, self.day)
@@ -247,9 +252,7 @@ struct Stage(Movable):
             self._put(at + HALF_H, Float32(s.height) * s.scale / 2)
             self._put(at + STRIP, Float32(s.strip) * s.scale)
             self._put(at + SCALE, s.scale)
-            self.written[at + FARS] = UInt32(max(s.place, 0) + s.fars)
-            self.written[at + BEYOND] = 1 if s.beyond else 0
-            self._put(at + METRE, self.metre)
+            self.written[at + ROOM] = UInt32(s.room)
             self.written[at + LIT] = 1 if s.lit else 0
             self.written[at + PIXELS] = UInt32(max(s.place, 0))
             self.written[at + WIDE] = UInt32(s.width)
@@ -309,20 +312,31 @@ struct Stage(Movable):
         """The direction the eye sees the screen's X, Y in."""
         return unit(eye.turn.of_vec(vec(x - Float32(self.width) / 2 - eye.across, Float32(self.height) / 2 - y - eye.rise, -self.focal())))
 
-    def meet(self, number: Int, eye: Vec, ray: Vec, margin: Float32 = 0) -> Hit:
-        """Where a ray meets the sheet of the NUMBER, as it was last set."""
+    def _scene(self) -> ReadWords:
         # SAFETY: read while `self` is held; the words are the scene's own.
-        return hit(ReadWords(unsafe_from_address=Int(self.written.unsafe_ptr())), HEAD + number * SHEET, eye, ray, margin)
+        return ReadWords(unsafe_from_address=Int(self.written.unsafe_ptr()))
+
+    def meet(self, number: Int, sheet: Sheet, eye: Vec, ray: Vec, margin: Float32 = 0) -> Hit:
+        """Where a ray, told from the eye's room, meets the SHEET of the NUMBER, as it was last set."""
+        return hit(self._scene(), HEAD + number * SHEET, moved(self._scene(), sheet.room, eye), ray, margin)
+
+    def room_at(self, eye: Eye, x: Float32, y: Float32) -> Int:
+        """The room the screen's X, Y shows from before the house; -1 none."""
+        var to = arrive(self._scene(), eye.at, self.ray(eye, x, y))
+        return to.room if to.kind == TO_ROOM else -1
 
     def under(self, eye: Eye, x: Float32, y: Float32, sheets: List[Sheet]) -> Tuple[Int, Hit]:
         """The nearest sheet the screen's X, Y shows, and where on it; -1 none."""
         var which = -1
         var nearest = Hit(NOWHERE, 0, 0, 0)
         var ray = self.ray(eye, x, y)
+        var room = self.room_at(eye, x, y) if self.housed else self.here
         for i in range(min(len(sheets), SHEETS)):
-            var h = self.meet(i, eye.at, ray)
-            if sheets[i].material == DOOR or sheets[i].material == SHARDED or sheets[i].beyond != (self.inside >= 0):
-                continue  # A door is gone through; what is on its other side is out of reach.
+            if sheets[i].material == SHARDED or (sheets[i].room != room and (sheets[i].room != OUTSIDE or not self.housed)):
+                continue  # In another room it is out of reach.
+            var h = self.meet(i, sheets[i], eye.at, ray)
+            if sheets[i].room != OUTSIDE and self.housed and eye.at[2] + ray[2] * h.far > CUT * Float32(self.height):
+                continue  # It hangs where the house is cut away.
             if sheets[i].seen > 0.5 and h.far < nearest.far:
                 which = i
                 nearest = h

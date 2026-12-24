@@ -16,8 +16,8 @@ REQUIRES HOST nena@0
 REQUIRES HOST upload@0
 REQUIRES HOST download@0
 
-# shakira's room (demos/shakira) with programs in it: the Mojo terminal and Ladybird drawn into
-# buffers of the graphics card, ClassiCube drawn by the CPU, sweep's city of files, and play for a video.
+# shakira's house (demos/shakira) with programs in its four rooms: a desk (the Mojo terminal, Ladybird, adele), agents at
+# work (sweep's city of files, Neovim), play (ClassiCube, a paper king) and a film.
 INSTALL /Dollyfile-core 6c130f8ff989e265e0c55be5a1bc82b1240e8af86b3c1d4d7b8e87dae1c2cb7f
 INSTALL /Dollyfile-posix 240a33ca1590ed2a593564a1a8e19be20d36cc4da7ef8dd4f021984d6b338e1b
 INSTALL /Dollyfile-amy 7cbe1d6db888d47b2bb34c93edf5127fe4cc7e61729f3fa6d04f9b9bd3d1b8a9
@@ -31,9 +31,12 @@ INSTALL /demos/sweep/Dollyfile-sweep-build a0fdad487c740bc6e7e931fb81ab7be55f409
 INSTALL /demos/sweep/Dollyfile-agents-repo 14aa7814c46ee138013940cdfa225425929a7ef8880558680b231c63fd0025df
 INSTALL /demos/jumping-jack/Dollyfile-jumping-jack-build 747ba82e10082a8cf20611d005e6d8ccf1f4c0ba3b53dd31940c068f77358fac
 INSTALL /demos/play/Dollyfile-play a833e10f4ff2dc1913bc57a4f3840fb22e7085ff475b5e173bbfb694c3caf842
+INSTALL /demos/adele/Dollyfile-adele f60e1e3d68ad5eeb56ae12497594de73dd1db77720acb0199040322b215a9515
+INSTALL /demos/neovim/Dollyfile-nvim ef8bcd8f6c264730d39dc4dd5592d0fcf1750b82cfd3f4a043d00d3273690f81
 INSTALL /demos/classicube/Dollyfile-classicube-game a2c5e972b549c53dc1a9d3ef9705d7e68d7d36d4f44d5ac9724eb8d657f55d1c
+SOURCE /dist/static/shakira/film.mp4 0000000000000000000000000000000000000000000000000000000000000000 /usr/share/shakira/film.mp4
 FILE /usr/share/shakira/page.html
-    <!DOCTYPE html><meta charset="utf-8"><title>Windows in a room</title>
+    <!DOCTYPE html><meta charset="utf-8"><title>A house of windows</title>
     <style>
       body { margin: 0; font: 19px/1.5 serif; color: #2b2722; background: #efe6d2 }
       header { background: linear-gradient(#e9a35c, #d9694a 60%, #7c3f58); color: #fff; padding: 34px 44px 26px }
@@ -41,20 +44,21 @@ FILE /usr/share/shakira/page.html
       main { padding: 18px 44px } h2 { font-size: 24px; margin: 18px 0 4px } p { margin: 0 0 12px }
       canvas { display: block; background: #fffdf6; border: 1px solid #a8977a; touch-action: none }
     </style>
-    <header><h1>Windows in a room</h1><p>Each of them is a program, and each still answers where it hangs.</p></header>
+    <header><h1>A house of windows</h1><p>Each of them is a program, and each still answers where it hangs.</p></header>
     <main>
     <h2>Draw here, however it is turned</h2>
     <canvas id="board" width="820" height="230"></canvas>
     <h2>What is around you</h2>
-    <p>A shell, a block world, a paper king whose strings you can pull, this page, which Ladybird draws, and Dolly's
-    own files as a city, where ten agents worked for two hours: each column of light is one of them at a file. They run in one tab: a small
-    kernel in WebAssembly holds their files, their processes and their windows.</p>
-    <p>The room is a program as well, shakira, in Mojo. For each pixel it asks the graphics card what a ray from your eye
-    meets: a window, a window in the floor, a wall or the night. The light on
-    the walls is the windows' own.</p>
+    <p>Four rooms over the sea, and in each of them programs at work: here a shell, your files and this page, which
+    Ladybird draws; next door Dolly's own files as a city, where ten agents worked for two hours, and the editor; over
+    you a block world and a paper king whose strings you can pull; and a film. They run in one tab: a small kernel in
+    WebAssembly holds their files, their processes and their windows. A room nobody looks into rests.</p>
+    <p>The house is a program as well, shakira, in Mojo. For each pixel it asks the graphics card what a ray from your eye
+    meets: a window, a window in the floor or in the water, a wall or the night. The light on the walls is the windows' own.</p>
     <h2>What to do</h2>
-    <p>Drag beside a window to look around. Take one by its title and throw it. Press <b>`</b>: the keys are
-    shown at the lower edge. <b>i</b> hangs a picture of yours on a wall, <b>Space</b> is for a flat desktop, <b>h</b> to have the front one straight before you.</p>
+    <p>Turn the wheel, or move two fingers together, and you stand before the house: press a room to go in, drag a window
+    into another room. Inside, drag beside a window to look around; take one by its title and throw it. Press <b>`</b>: the
+    keys are shown at the lower edge.</p>
     </main>
     <script>
       const board = document.getElementById("board"), ink = board.getContext("2d");
@@ -80,12 +84,18 @@ FILE /etc/dolly/shell
         printf '\033[33mThis is a shell.\033[0m\nKeyboard, below, lets you type.\n\n'
         exec /bin/slop
     fi
-    printf '\n\033[33mThis is a shell.\033[0m Those files are the city: each house is\none, each column of light an agent at work on it.\n\n'
+    printf '\n\033[33mThis is a shell.\033[0m Those files are the city next door: each house\nis one, each column of light an agent at work on it.\n\n'
     printf '  \033[33m`\033[0m is the leader key (under Esc). After it:\n'
-    printf '  \033[33mSpace\033[0m  into the room and back    \033[33mh\033[0m  this straight before you\n'
+    printf '  \033[33mv\033[0m      out to the whole house   \033[33mh\033[0m  this straight before you\n'
+    printf '  \033[33m, .\033[0m    to the next room         \033[33m< >\033[0m  and this window with you\n'
     printf '  \033[33mw\033[0m      onto a wall, and there   \033[33ml\033[0m  onto the floor\n'
     printf '  \033[33mg\033[0m      all of it glass          \033[33mb\033[0m  turn round, to the fire\n  \033[33mo\033[0m      evening or night         \033[33mx\033[0m  out onto the terrace\n  \033[33mi\033[0m      a picture of yours, framed on a wall\n\n'
     printf 'A title taken by the mouse can be thrown: to a side, up or down.\nAlt and a drag turn a window.\n\n'
+    exec /bin/slop
+FILE /etc/dolly/editor
+    #!/bin/slop
+    cd /usr/src/dolly
+    nvim kernel/pty.c
     exec /bin/slop
 FILE /usr/share/classicube/options.txt
     window-width=960
@@ -96,27 +106,44 @@ FILE /usr/share/classicube/options.txt
 FILE /etc/dolly/init.slop
     export DOLLY_WINDOWS=/dev/win
     # Seen until the desktop draws its first picture.
-    printf '\n  Windows in a room\n\n  A shell, a block world, a page in a browser, a paper king and a city of files are starting.\n\n'
-    printf '  `  then Space   from the flat desktop into the room, and back\n'
-    printf '  `  then h       the front window straight before you\n'
-    printf '  drag            beside a window to look round, a title to carry it\n'
-    printf '  `               all keys\n'
+    printf '\n  A house of windows\n\n  Four rooms, and programs in each of them, are starting.\n\n'
+    printf '  press a room to go in, the wheel (or two fingers) to go out again\n'
+    printf '  drag beside a window to look round, a title to carry it\n'
+    printf '  `  all keys\n'
     shakira > /tmp/shakira.log 2>&1 &
     manager=$!
+    # Until there are COUNT windows, or some seconds have gone by: what opens next is for another room.
+    windows() {
+        tries=0
+        until test $(cat /tmp/shakira/windows 2>/dev/null | wc -l) -ge $1 || test $tries -ge 60; do sleep 0.2; tries=$((tries + 1)); done
+    }
     ladybird file:///usr/share/shakira/page.html > /dev/null 2>&1 &
-    classicube --singleplayer > /dev/null 2>&1 &
-    # A paper king on strings, who dances: its beads can be pulled.
-    BENCH_CARD=1 jumping-jack /workspace/king.txt > /dev/null 2>&1 &
+    adele /usr/src/dolly > /dev/null 2>&1 &
+    windows 2
+    # The shell comes last, so that it has the keys.
+    SHELL=/etc/dolly/shell terminal &
+    windows 3
+    echo opens 2 > /tmp/shakira/command
     # Ten agents at work in Dolly's repository, two hours of it in two minutes.
     sweep -f /usr/share/sweep/agents.acts -x 60 /usr/src/dolly > /dev/null 2>&1 &
-    # The shell comes last, so that it has the keys.
-    tries=0
-    until test $(cat /tmp/shakira/windows 2>/dev/null | wc -l) -ge 4 || test $tries -ge 100; do sleep 0.2; tries=$((tries + 1)); done
-    SHELL=/etc/dolly/shell terminal &
+    SHELL=/etc/dolly/editor terminal &
+    windows 5
     # The city hangs as a window here, not as a thing on its own: with a frame, and a view into it that follows the eye.
     tries=0
     until test -f /tmp/shakira/window/*/kind || test $tries -ge 50; do sleep 0.2; tries=$((tries + 1)); done
     for kind in /tmp/shakira/window/*/kind; do echo paper > $kind; done
+    echo opens 3 > /tmp/shakira/command
+    classicube --singleplayer > /dev/null 2>&1 &
+    # A paper king on strings, who dances: its beads can be pulled.
+    BENCH_CARD=1 jumping-jack /workspace/king.txt > /dev/null 2>&1 &
+    windows 7
+    echo opens 4 > /tmp/shakira/command
+    # Over and over: it plays the files it is given one after the other.
+    film=/usr/share/shakira/film.mp4
+    for doubled in 1 2 3 4 5 6 7 8; do film="$film $film"; done
+    play $film > /dev/null 2>&1 &
+    windows 8
+    echo opens 0 > /tmp/shakira/command
     wait $manager
     printf '\nDolly: shakira has ended.\n'
     /bin/foreground -i /bin/slop

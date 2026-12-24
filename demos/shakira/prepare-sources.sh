@@ -7,3 +7,7 @@ if has_image shakira-build; then
   for name in __init__ clip device errors files leases pixels processes shown triangles windows; do files+=("demos/tina/tina/${name}.mojo" "/tmp/shakira/tina/tina/${name}.mojo"); done
   node scripts/build-source-tar.mjs "${static_dir}/shakira/source.tar" "${files[@]}"
 fi
+if has_image shakira; then
+  mkdir -p "${static_dir}/shakira"
+  cp demos/shakira/film.mp4 "${static_dir}/shakira/film.mp4"
+fi

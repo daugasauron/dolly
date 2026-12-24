@@ -6,15 +6,16 @@ from std.math import exp, floor, log2, sin, sqrt
 from std.memory import bitcast
 
 from sheet import (
-    APERTURE, BEYOND, CENTRE, COUNT, DEPTH, DOOR, FARS, INSIDE, METRE, COARSE, EYE, FLOOR, FOCAL, FOCUS, GLOW, HALF_H, HALF_W, HEAD, HEIGHT, HEIGHTS, HIGH, LABEL, LABEL_H,
-    LABEL_W, LAMP, LEVELS, LIT, MATERIAL, GLASS, NOWHERE, OBJECT, PIXELS, SCALE, SEEN, SHEET, STRIP, TIME, WIDE, WIDTH, REACH, ACROSS, RISE, SHARDED, SIDES, FRONT, REAR, ROOF, DAY, border, height, hit, number, vector, whole,
+    APERTURE, CENTRE, COUNT, DEPTH, COARSE, EYE, FLOOR, FOCAL, FOCUS, GLOW, HALF_H, HALF_W, HEAD, HEIGHT, HEIGHTS, HIGH, LABEL, LABEL_H,
+    LABEL_W, LAMP, LEVELS, LIT, MATERIAL, GLASS, NOWHERE, OBJECT, PIXELS, SCALE, SEEN, SHEET, STRIP, TIME, WIDE, WIDTH, REACH, ACROSS, RISE, SHARDED, SIDES, FRONT, REAR, ROOF, DAY, HERE, HOUSED, POINTED, ROOM, OUTSIDE,
+    TO_ROOM, TO_WALL, TO_WATER, arrive, border, height, hit, number, vector, whole,
 )
 from space import Vec, cross, dot, length, unit, vec
 from tina.device import ReadWords, Words
 
 comptime ACCENT = Vec(0.89, 0.66, 0.107)  # f2d45c, as light.
 comptime DESK = Vec(0.0135, 0.0135, 0.0145)  # A flat desktop's ground.
-comptime ROOM = Vec(0.0045, 0.0045, 0.0055)
+comptime GLOOM = Vec(0.0045, 0.0045, 0.0055)
 comptime MOON = Vec(-0.3230, 0.1850, -0.9281)  # Where it stands, seen from the room, and the evening's sun.
 comptime SUNLIGHT = Vec(1.0, 0.56, 0.24)
 comptime HEARTH: Float32 = 0.46  # Half the hearth's length, in the walls' distance.
@@ -155,7 +156,7 @@ def air(scene: ReadWords, ray: Vec) -> Vec:
     var wide = exp(-abs(up) * 3.2) * 0.005
     var side = ray[0] - number(scene, LAMP) * 0.35
     var warm = exp(-side * side * 3.2)
-    return ROOM + ACCENT * (low * (0.25 + 0.75 * warm)) + Vec(0.55, 0.6, 0.85) * wide
+    return GLOOM + ACCENT * (low * (0.25 + 0.75 * warm)) + Vec(0.55, 0.6, 0.85) * wide
 
 
 @always_inline
@@ -184,6 +185,7 @@ struct Seen(Copyable, Movable, TrivialRegisterPassable):
     var over: Float32
     var eye: Vec
     var ray: Vec
+    var came: Float32  # Above 0: EYE is where the ray came into the house, so far from where it began.
 
 
 @fieldwise_init
@@ -197,18 +199,18 @@ struct Met(Copyable, Movable, TrivialRegisterPassable):
 
 @always_inline
 def nearest(
-    scene: ReadWords, side: Int, eye: Vec, ray: Vec, after: Float32, until: Float32, but: Int, gone: Float32, rough: Float32, root: Float32,
+    scene: ReadWords, room: Int, eye: Vec, ray: Vec, after: Float32, until: Float32, but: Int, gone: Float32, rough: Float32, root: Float32,
 ) -> Met:
     """The first window the ray meets past AFTER, until UNTIL, the sheet BUT left out; GONE: the way
-    the ray came before EYE; SIDE: 1 behind a door, where other windows hang."""
+    the ray came before EYE; ROOM: the room whose windows they are."""
     var met = Met(-1, until, 0, 0, 0)
     for i in range(whole(scene, COUNT)):
         var sheet = HEAD + i * SHEET
+        if sheet == but or whole(scene, sheet + ROOM) != room:
+            continue
         var out = vector(scene, sheet + CENTRE) - eye
         var along = dot(out, ray)
         var reach = number(scene, sheet + HALF_W) + number(scene, sheet + HALF_H) + number(scene, sheet + STRIP)
-        if sheet == but or (whole(scene, sheet + BEYOND) != side and whole(scene, sheet + MATERIAL) != DOOR):
-            continue
         if whole(scene, sheet + MATERIAL) == SHARDED:
             reach = number(scene, sheet + REACH)
         if along < -reach or dot(out, out) - along * along > reach * reach:
@@ -223,12 +225,12 @@ def nearest(
 
 
 @always_inline
-def light(scene: ReadWords, pixels: ReadWords, but: Int, at: Vec, normal: Vec) -> Vec:
+def light(scene: ReadWords, pixels: ReadWords, room: Int, but: Int, at: Vec, normal: Vec) -> Vec:
     """The windows' light that falls on a point: each a lamp of its picture's mean colour."""
     var sum = vec(0, 0, 0)
     for i in range(whole(scene, COUNT)):
         var sheet = HEAD + i * SHEET
-        if sheet == but:
+        if sheet == but or whole(scene, sheet + ROOM) != room:
             continue
         var out = vector(scene, sheet + CENTRE) - at
         var size = 4 * number(scene, sheet + HALF_W) * number(scene, sheet + HALF_H)
@@ -329,14 +331,14 @@ def face(
         c = c * (1 / max(0.12 + 0.80 * solid, Float32(0.12))) if solid > 0.5 else c * 2
     var at = eye + ray * met.far
     var depth = number(scene, DEPTH)
-    c += light(scene, pixels, sheet, at, normal) * ((Vec(0.16, 0.16, 0.16) + c * 0.35) * depth)
+    c += light(scene, pixels, whole(scene, sheet + ROOM), sheet, at, normal) * ((Vec(0.16, 0.16, 0.16) + c * 0.35) * depth)
     # Its polished face: the lamp in it, the other windows, the air, more the more aslant it is seen.
     var mirrored = ray + normal * (2 * facing)
     var aslant = 1 - facing
     var fresnel = 0.04 + 0.7 * aslant * aslant * aslant * aslant * aslant
     var shine = Vec(1.0, 0.93, 0.8) * (lamp(scene, mirrored) * (0.35 + fresnel)) + air(scene, mirrored) * 2
     if mirrors:
-        var other = nearest(scene, whole(scene, sheet + BEYOND), at, mirrored, 2, NOWHERE, sheet, far, 0.02, foot)
+        var other = nearest(scene, whole(scene, sheet + ROOM), at, mirrored, 2, NOWHERE, sheet, far, 0.02, foot)
         if other.sheet >= 0:
             var o_w = number(scene, other.sheet + HALF_W)
             var o_h = number(scene, other.sheet + HALF_H)
@@ -357,31 +359,6 @@ def face(
     return Layer(c, cover * number(scene, sheet + SEEN), normal)
 
 
-@fieldwise_init
-struct Out(Copyable, Movable, TrivialRegisterPassable):
-    """What is seen through a door."""
-
-    var colour: Vec
-    var far: Float32  # The room's pixels.
-
-
-@always_inline
-def outside(scene: ReadWords, pixels: ReadWords, sheet: Int, at: Vec) -> Out:
-    """The door's own world where the eye sees the point AT."""
-    var out = at - vector(scene, EYE)
-    var along = max(dot(out, vector(scene, EYE + 12)), Float32(1))
-    var part = number(scene, FOCAL) / along
-    var x = 0.5 + dot(out, vector(scene, EYE + 4)) * part / number(scene, WIDTH)
-    var y = 0.5 - dot(out, vector(scene, EYE + 8)) * part / number(scene, HEIGHT)
-    var w = whole(scene, sheet + WIDE)
-    var h = whole(scene, sheet + HIGH)
-    x = (x * Float32(w)).clamp(0, Float32(w))
-    y = (y * Float32(h)).clamp(0, Float32(h))
-    var there = whole(scene, sheet + FARS) + min(Int(y), h - 1) * w + min(Int(x), w - 1)
-    var far = bitcast[DType.float32](pixels.unsafe_offset(there)[])
-    return Out(_between(pixels, whole(scene, sheet + PIXELS), w, h, x, y), far * number(scene, sheet + METRE))
-
-
 @always_inline
 def through(ray: Vec, normal: Vec) -> Vec:
     """A ray through a pane whose far face is flat and whose near face is ground to NORMAL."""
@@ -392,57 +369,24 @@ def through(ray: Vec, normal: Vec) -> Vec:
 
 
 @always_inline
-def windows(scene: ReadWords, pixels: ReadWords, from_eye: Vec, from_ray: Vec, until: Float32, rough: Float32, root: Float32, mirrors: Bool) -> Seen:
-    """The windows a ray meets, the nearest first, until UNTIL: at most five, and none past one that
-    covers. ROUGH and ROOT: the blur of a mirror that is not clean, more the farther from it."""
+def windows(
+    scene: ReadWords, pixels: ReadWords, room: Int, from_eye: Vec, from_ray: Vec, until: Float32, came: Float32, rough: Float32, root: Float32, mirrors: Bool,
+) -> Seen:
+    """ROOM's windows a ray meets, the nearest first, until UNTIL: at most five, and none past one that covers. CAME: the
+    way the ray came before. ROUGH and ROOT: the blur of a mirror that is not clean, more the farther from it."""
     var sum = vec(0, 0, 0)
     var left: Float32 = 1
     var eye = from_eye
     var ray = from_ray
     var last: Float32 = 0
-    var gone: Float32 = 0
+    var gone = came
     var but = -1
     var end = until
     var frost: Float32 = root
-    var side = 0
-    var out = Out(vec(0, 0, 0), NOWHERE)
-    var opened = False  # OUT is what is behind all the rest.
-    if whole(scene, INSIDE) != 0:
-        out = outside(scene, pixels, whole(scene, INSIDE), eye + ray)
-        side = 1
-        opened = True
-        end = out.far
     for _ in range(5):
-        var met = nearest(scene, side, eye, ray, last, end, but, gone, rough, frost)
+        var met = nearest(scene, room, eye, ray, last, end, but, gone, rough, frost)
         if met.sheet < 0:
             break
-        if whole(scene, met.sheet + MATERIAL) == DOOR:
-            var facing = dot(ray, vector(scene, met.sheet + CENTRE + 12)) < 0
-            if facing == (side == 1):
-                last = met.far + 1e-3  # Its other face: from the room its back, from beyond its front.
-                if side == 0:
-                    break
-                continue
-            var half = number(scene, met.sheet + HALF_W) - abs(met.x)
-            var high = number(scene, met.sheet + HALF_H) - abs(met.y)
-            var inside = min(half, high)
-            var line = max((met.far + gone) / number(scene, FOCAL) * 1.4, Float32(1.4)) * 1.5
-            if inside < 0:
-                last = met.far + 1e-3
-                continue
-            var edge = _smooth(line + 1, line * 0.6, inside)
-            sum += ACCENT * (edge * left)
-            left *= 1 - edge
-            opened = True
-            side = 1 - side
-            last = met.far + 1e-3
-            if side == 1:
-                out = outside(scene, pixels, met.sheet, eye + ray * met.far)
-                end = max(out.far, last)
-            else:
-                out = Out(air(scene, ray), NOWHERE)
-                end = NOWHERE
-            continue
         var layer = face(scene, pixels, met, eye, ray, gone, rough * met.far + frost, mirrors)
         sum += layer.colour * (left * layer.over)
         left *= 1 - layer.over
@@ -467,20 +411,19 @@ def windows(scene: ReadWords, pixels: ReadWords, from_eye: Vec, from_ray: Vec, u
                 end = (number(scene, FLOOR) - eye[1]) / ray[1] if ray[1] < -1e-4 else NOWHERE
         else:
             last = met.far + 1e-3
-    if opened:
-        sum += out.colour * left
-        left = 0
-    return Seen(sum, 1 - left, eye, ray)
+    return Seen(sum, 1 - left, eye, ray, 0)
 
 
 @always_inline
-def haze(scene: ReadWords, pixels: ReadWords, eye: Vec, ray: Vec, until: Float32) -> Vec:
+def haze(scene: ReadWords, pixels: ReadWords, room: Int, eye: Vec, ray: Vec, until: Float32) -> Vec:
     """The windows' light on the air between the eye and UNTIL along the ray: each a lamp at its
     middle, summed along the ray in closed form."""
     from std.math import atan
     var sum = vec(0, 0, 0)
     for i in range(whole(scene, COUNT)):
         var sheet = HEAD + i * SHEET
+        if whole(scene, sheet + ROOM) != room:
+            continue
         var out = vector(scene, sheet + CENTRE) - eye
         var along = dot(out, ray)
         var size = 4 * number(scene, sheet + HALF_W) * number(scene, sheet + HALF_H)
@@ -589,7 +532,7 @@ def outdoors(scene: ReadWords, ray: Vec) -> Vec:
     return c + lights * (exp(-down * 15) * (0.35 + 0.3 * fine))
 
 
-def beam(scene: ReadWords, at: Vec, normal: Vec) -> Vec:
+def beam(scene: ReadWords, room: Int, at: Vec, normal: Vec) -> Vec:
     """The moon's or the sun's light that comes through the glass to a point, the posts' and the windows' shadows in it."""
     var facing = dot(MOON, normal)
     if facing <= 0:
@@ -612,7 +555,7 @@ def beam(scene: ReadWords, at: Vec, normal: Vec) -> Vec:
         var sheet = HEAD + i * SHEET
         var axis = vector(scene, sheet + CENTRE + 12)
         var turned = dot(MOON, axis)
-        if abs(turned) < 0.02 or whole(scene, sheet + MATERIAL) == SHARDED or whole(scene, sheet + BEYOND) != 0:
+        if abs(turned) < 0.02 or whole(scene, sheet + MATERIAL) == SHARDED or whole(scene, sheet + ROOM) != room:
             continue
         var away = vector(scene, sheet + CENTRE) - at
         var way = dot(away, axis) / turned
@@ -712,11 +655,11 @@ def glazed(scene: ReadWords, eye: Vec, ray: Vec, open_: Bool) -> Pane:
     return Pane(Vec(1, 1, 1.04) * (steel * (1 - glass)), glass, at)
 
 
-def around(scene: ReadWords, pixels: ReadWords, eye: Vec, ray: Vec, open_: Bool) -> Vec:
+def around(scene: ReadWords, pixels: ReadWords, room: Int, eye: Vec, ray: Vec, came: Float32, open_: Bool) -> Vec:
     """What a ray meets that meets no window and no floor: the walls, lit by the windows, the ceiling, and the hearth;
     from the terrace the front of the house, and over it the sky."""
     if number(scene, DEPTH) < 0.01:
-        return ROOM
+        return GLOOM
     var sides = number(scene, SIDES)
     var roof = number(scene, ROOF)
     var ground = number(scene, FLOOR)
@@ -732,7 +675,7 @@ def around(scene: ReadWords, pixels: ReadWords, eye: Vec, ray: Vec, open_: Bool)
             return beyond(scene, eye, ray)
     var far = max(min(by_x, min(by_y, by_z)), Float32(1))
     var at = eye + ray * far
-    var foot = max(far / number(scene, FOCAL), Float32(1)) * 1.6
+    var foot = max((far + came) / number(scene, FOCAL), Float32(1)) * 1.6
     var normal: Vec
     var u: Float32
     var v: Float32
@@ -767,7 +710,7 @@ def around(scene: ReadWords, pixels: ReadWords, eye: Vec, ray: Vec, open_: Bool)
             # The flames stand back in it: they shift against the frame as the eye moves.
             var deep = tall * 0.09 / max(ray[2], Float32(0.2))
             return fire((at[0] + ray[0] * deep) / (tall * 0.17), ((low + ray[1] * deep / tall) / 0.17).clamp(0, 1), number(scene, TIME)) + Vec(0.010, 0.004, 0.002)
-    var lit = light(scene, pixels, -1, at, normal)
+    var lit = light(scene, pixels, room, -1, at, normal)
     # Cast concrete: slabs with a joint, each its own tone, clouds in it, and four holes where it was held.
     var su = u / slab
     var sv = v / slab
@@ -782,9 +725,31 @@ def around(scene: ReadWords, pixels: ReadWords, eye: Vec, ray: Vec, open_: Bool)
     var cloud = _slow(u / slab * 1.9, v / slab * 2.3) * 0.5 + _slow(u / slab * 7.1 + 3, v / slab * 5.3) * 0.3
     var tone = (0.88 + 0.24 * _chance(iu, iv + 17)) * (1 + 0.14 * cloud) * (1 - 0.62 * joint) * (1 - 0.7 * hole)
     var c = warmth(scene, at, normal) * 0.42 + lit * Vec(1.9, 1.85, 1.78)
-    c += (BULB if washed < 0.5 else ACCENT) * washed + MOONLIGHT * 0.0035 + ROOM * 0.4 + beam(scene, at, normal) * 0.42
+    c += (BULB if washed < 0.5 else ACCENT) * washed + MOONLIGHT * 0.0035 + GLOOM * 0.4 + beam(scene, room, at, normal) * 0.42
     c += Vec(0.050, 0.030, 0.026) * day
-    return c * tone
+    return c * paint(room) * tone
+
+
+@always_inline
+def paint(room: Int) -> Vec:
+    """Each room's walls their own: bare concrete, a deep green, terracotta, a night blue."""
+    var n = room % 4
+    if n == 0:
+        return vec(1, 1, 1)
+    if n == 1:
+        return vec(0.62, 1.12, 0.86)
+    return vec(1.32, 0.78, 0.60) if n == 2 else vec(0.66, 0.84, 1.42)
+
+
+@always_inline
+def cut_through(scene: ReadWords, room: Int, at: Vec, lip: Float32, came: Float32) -> Vec:
+    """A wall or a floor where the house is cut open: rough stone, its edge lit by the room beside it, and marked at the one pointed at."""
+    var foot = came / number(scene, FOCAL)
+    var line = max(foot * 1.6, Float32(1.6))
+    var rim = _smooth(line + foot, line, lip) * (Float32(1) if lip > 0 else Float32(0))
+    var own = Vec(0.0085, 0.0085, 0.0095) * (1 + 0.25 * _slow(at[0] * 0.013, at[1] * 0.017))
+    own += Vec(0.030, 0.026, 0.022) * exp(-lip / (number(scene, HEIGHT) * 0.012))
+    return own * (1 - rim) + (ACCENT if room == whole(scene, POINTED) else Vec(0.075, 0.070, 0.062)) * rim
 
 
 @fieldwise_init
@@ -800,10 +765,10 @@ struct Floor(Copyable, Movable, TrivialRegisterPassable):
 
 
 @always_inline
-def ground(scene: ReadWords, pixels: ReadWords, eye: Vec, ray: Vec, far: Float32, open_: Bool) -> Floor:
+def ground(scene: ReadWords, pixels: ReadWords, room: Int, eye: Vec, ray: Vec, far: Float32, came: Float32, open_: Bool) -> Floor:
     """The floor met FAR along the ray: dark oak, oiled, the windows' light on it and the room in it; outside (OUT) wet stone."""
     var at = eye + ray * far
-    var foot = far / number(scene, FOCAL)
+    var foot = (far + came) / number(scene, FOCAL)
     var long_foot = foot / max(-ray[1], Float32(0.02))
     var tall = number(scene, ROOF) - number(scene, FLOOR)
     var board = tall * (Float32(0.36) if open_ else Float32(0.075))
@@ -821,11 +786,11 @@ def ground(scene: ReadWords, pixels: ReadWords, eye: Vec, ray: Vec, far: Float32
     var fine = _smooth(9, 2, foot * 3)
     var grain = _slow(in_x / board * 9 + own * 40 + 0.8 * _slow(at[2] / board * 0.23, own * 9), at[2] / board * 0.35 + own * 17)
     var wood = (Vec(0.078, 0.082, 0.090) if open_ else Vec(0.150, 0.098, 0.056)) * ((0.62 + 0.62 * own) * (1 + (Float32(0.08) if open_ else Float32(0.28)) * grain * fine))
-    var c = light(scene, pixels, -1, at, vec(0, 1, 0)) * wood * 4.2 + wood * (beam(scene, at, vec(0, 1, 0)) + warmth(scene, at, vec(0, 1, 0)) * 4 + vec(0.040, 0.040, 0.040) + Vec(0.26, 0.16, 0.14) * number(scene, DAY)) + wood * MOONLIGHT * 0.05
+    var c = light(scene, pixels, room, -1, at, vec(0, 1, 0)) * wood * 4.2 + wood * (beam(scene, room, at, vec(0, 1, 0)) + warmth(scene, at, vec(0, 1, 0)) * 4 + vec(0.040, 0.040, 0.040) + Vec(0.26, 0.16, 0.14) * number(scene, DAY)) + wood * MOONLIGHT * 0.05
     # What stands on the floor as a thing keeps the light from it there.
     for i in range(whole(scene, COUNT)):
         var sheet = HEAD + i * SHEET
-        if whole(scene, sheet + MATERIAL) == OBJECT:
+        if whole(scene, sheet + MATERIAL) == OBJECT and whole(scene, sheet + ROOM) == room:
             var from_foot = at - vector(scene, sheet + CENTRE)
             var wide = number(scene, sheet + HALF_W) * 0.55
             var over = max((-from_foot[1] - number(scene, sheet + HALF_H)) / wide, Float32(0))
@@ -901,30 +866,72 @@ def _landing(scene: ReadWords, eye: Vec, ray: Vec, open_: Bool) -> Float32:
 
 @always_inline
 def _view(scene: ReadWords, pixels: ReadWords, from_eye: Vec, from_ray: Vec, direct: Bool, on: Bool) -> Seen:
-    """What a ray sees: the windows (DIRECT), then (ON) the floor, the windows in it and the room about them. In one
-    loop, for the card's compiler takes the windows once then, not twice."""
+    """What a ray sees: from before the house what is carried there, then the room it comes into, and over the water that
+    once more; in a room its windows (DIRECT), then (ON) the floor, the windows in it and the room about them. In one
+    loop, for the card's compiler takes the windows once then, not at each place."""
     var depth = number(scene, DEPTH)
     var eye = from_eye
     var ray = from_ray
-    var first = vec(0, 0, 0)
+    var room = OUTSIDE if whole(scene, HOUSED) != 0 else whole(scene, HERE)
+    var first = vec(0, 0, 0)  # The windows seen straight, and how much they cover.
     var over: Float32 = 0
     var sum = vec(0, 0, 0)
     var left: Float32 = 1
     var rough: Float32 = 0
     var foot: Float32 = 0
-    for turn in range(2):
-        if turn == 1 or direct:
-            var seen = windows(scene, pixels, eye, ray, NOWHERE if turn == 1 else _bottom(scene, eye, ray), rough, foot, on and turn == 0)
+    var came: Float32 = 0
+    var straight = True
+    for _ in range(4):
+        var until = NOWHERE
+        if room != OUTSIDE and straight:
+            until = _bottom(scene, eye, ray)
+        if direct or not straight:
+            var seen = windows(scene, pixels, room, eye, ray, until, came, rough, foot, on and straight and came == 0)
             eye = seen.eye
             ray = seen.ray
-            if turn == 0:
-                first = seen.colour
-                over = seen.over
-                if over >= 0.98 or not on:
-                    return Seen(first, over, eye, ray)
+            if straight:
+                first += seen.colour * (1 - over)
+                over += seen.over * (1 - over)
+                if over >= 0.98:
+                    break
             else:
                 sum += seen.colour * left
                 left *= 1 - seen.over
+        if room == OUTSIDE:
+            var to = arrive(scene, eye, ray)
+            if to.kind == TO_ROOM:
+                room = to.room
+                eye = to.at
+                came += to.far
+                continue
+            if not on:
+                break
+            if to.kind == TO_WALL:
+                sum += cut_through(scene, to.room, to.at, to.lip, came + to.far) * left
+                break
+            var sea = outdoors(scene, ray)
+            if to.kind != TO_WATER or not straight:
+                sum += sea * left
+                break
+            # The water before the house, black, and the lit rooms in it, broken by its waves the more the farther down.
+            var time = number(scene, TIME)
+            var h = number(scene, HEIGHT)
+            var x = to.at[0] / h
+            var z = to.at[2] / h
+            var swell = _slow(x * 2.3 + 0.2 * time, z * 5.1 - time * 0.5) + 0.6 * _slow(x * 7.9 - time * 0.3, z * 17.0 - time * 1.1)
+            var ripple = _slow(x * 23 + time * 0.6, z * 47 - time * 1.9)
+            var aslant = 1 + ray[1]
+            sum += sea * 0.4
+            left = 0.42 + 0.5 * aslant * aslant * aslant
+            eye = to.at
+            ray = unit(vec(ray[0] + 0.010 * swell + 0.006 * ripple, -ray[1] * (1 + 0.22 * swell + 0.10 * ripple), ray[2]))
+            came += to.far
+            rough = 0.012
+            foot = came / number(scene, FOCAL)
+            straight = False
+            continue
+        if not on:
+            break
         # Through the wall of glass, from whichever side.
         var open_ = eye[2] < number(scene, FRONT)
         var pane = glazed(scene, eye, ray, open_)
@@ -935,20 +942,34 @@ def _view(scene: ReadWords, pixels: ReadWords, from_eye: Vec, from_ray: Vec, dir
             open_ = not open_
             if left < 0.004:
                 break
-        var bottom = _landing(scene, eye, ray, open_) if turn == 0 else NOWHERE
+        var bottom = _landing(scene, eye, ray, open_) if straight else NOWHERE
         if bottom == NOWHERE:
             if left > 0.004:
-                sum += around(scene, pixels, eye, ray, open_) * left
+                sum += around(scene, pixels, room, eye, ray, came, open_) * left
             break
-        var floor_ = ground(scene, pixels, eye, ray, bottom, open_)
+        var floor_ = ground(scene, pixels, room, eye, ray, bottom, came, open_)
         sum += floor_.colour * left
         left *= floor_.mirror
         eye = floor_.at
         ray = floor_.ray
         rough = floor_.rough
         foot = floor_.foot
+        straight = False
+    if not on:
+        return Seen(first, over, eye, ray, came)
     # A flat desktop's ground where there is no depth.
-    return Seen(first + (sum * depth + DESK * (1 - depth)) * (1 - over), over, eye, ray)
+    return Seen(first + (sum * depth + DESK * (1 - depth)) * (1 - over), over, eye, ray, came)
+
+
+@always_inline
+def _air(scene: ReadWords, pixels: ReadWords, eye: Vec, ray: Vec) -> Vec:
+    """The haze along a ray, of the room it goes through."""
+    if whole(scene, HOUSED) == 0:
+        return haze(scene, pixels, whole(scene, HERE), eye, ray, min(_bottom(scene, eye, ray), number(scene, FOCUS) * 3))
+    var to = arrive(scene, eye, ray)
+    if to.kind != TO_ROOM:
+        return vec(0, 0, 0)
+    return haze(scene, pixels, to.room, to.at, ray, min(_bottom(scene, to.at, ray), number(scene, FOCUS) * 3))
 
 
 def behind[width: Int](x: Int, y: Int, back: Words, scene: ReadWords, pixels: ReadWords):
@@ -959,10 +980,7 @@ def behind[width: Int](x: Int, y: Int, back: Words, scene: ReadWords, pixels: Re
     comptime for lane in range(width):
         var ray = _ray(scene, Float32((x + lane) * step), Float32(y * step))
         var eye = vector(scene, EYE)
-        var bottom = _bottom(scene, eye, ray)
-        var air = vec(0, 0, 0)
-        if whole(scene, INSIDE) == 0:
-            air = haze(scene, pixels, eye, ray, min(bottom, number(scene, FOCUS) * 3))
+        var air = _air(scene, pixels, eye, ray)
         back.unsafe_offset(y * w + x + lane)[] = _packed(_view(scene, pixels, eye, ray, False, True).colour)
         back.unsafe_offset(size + y * w + x + lane)[] = _packed(air)
 
@@ -976,27 +994,27 @@ def draw[width: Int](x: Int, y: Int, screen: Words, scene: ReadWords, pixels: Re
     comptime for lane in range(width):
         var eye = vector(scene, EYE)
         var ray = _ray(scene, Float32(x + lane) + 0.5, Float32(y) + 0.5)
-        var bottom = _bottom(scene, eye, ray)
         var seen = _view(scene, pixels, eye, ray, True, step == 1)
         var c = seen.colour
         if step > 1 and seen.over < 0.98:
             # Where the ray, bent by a pane or not, comes out on the screen.
             var far = min(_bottom(scene, seen.eye, seen.ray), number(scene, FOCUS) * 20)
             var out = seen.eye + seen.ray * far - eye
+            if seen.came > 0:
+                out = ray * seen.came + seen.ray * far
             var part = number(scene, FOCAL) / max(dot(out, vector(scene, EYE + 12)), Float32(1))
             var sx = w / 2 + number(scene, ACROSS) + dot(out, vector(scene, EYE + 4)) * part
             var sy = h / 2 - number(scene, RISE) - dot(out, vector(scene, EYE + 8)) * part
             var there = _coarse(back, 0, coarse_w, sx.clamp(0, w) / Float32(step), sy.clamp(0, h) / Float32(step))
             c += there * (1 - seen.over)
-        if whole(scene, INSIDE) == 0:
-            var hazy: Vec
-            if step == 1:
-                hazy = haze(scene, pixels, eye, ray, min(bottom, number(scene, FOCUS) * 3))
-            else:
-                hazy = _coarse(
-                    back, coarse_w * (Int(h) // step + 2), coarse_w, (Float32(x + lane) + 0.5) / Float32(step), (Float32(y) + 0.5) / Float32(step)
-                )
-            c += hazy * (1 - seen.over * 0.75)
+        var hazy: Vec
+        if step == 1:
+            hazy = _air(scene, pixels, eye, ray)
+        else:
+            hazy = _coarse(
+                back, coarse_w * (Int(h) // step + 2), coarse_w, (Float32(x + lane) + 0.5) / Float32(step), (Float32(y) + 0.5) / Float32(step)
+            )
+        c += hazy * (1 - seen.over * 0.75)
         # Darker to the corners where no window is, and a grain under a step of colour: no bands in the dark.
         var nx = (Float32(x + lane) + 0.5) / w - 0.5
         var ny = (Float32(y) + 0.5) / h - 0.5
@@ -1025,7 +1043,7 @@ def plainly[width: Int](x: Int, y: Int, screen: Words, scene: ReadWords, pixels:
                 var one = HEAD + i * SHEET
                 var axis = vector(scene, one + CENTRE + 12)
                 var turned = dot(ray, axis)
-                if whole(scene, one + MATERIAL) >= DOOR or number(scene, one + SEEN) < 0.01 or abs(turned) < 0.01:
+                if whole(scene, one + ROOM) != whole(scene, HERE) or whole(scene, one + MATERIAL) == SHARDED or number(scene, one + SEEN) < 0.01 or abs(turned) < 0.01:
                     continue
                 var way = dot(vector(scene, one + CENTRE) - eye, axis) / turned
                 if way <= after or way >= far:

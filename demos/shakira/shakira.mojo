@@ -12,10 +12,10 @@ from std.os.path import exists
 from std.sys import argv
 from std.time import perf_counter_ns
 
-from hall import ARC, BUTTONS, CARDS, FLAT, ROW, Hall
+from hall import ARC, BUTTONS, CARDS, FLAT, ROOMS, ROW, Hall
 from held import Leases
 from pace import Pace
-from sheet import DOOR, SHEETS
+from sheet import OBJECT
 from space import Turn, length, vec
 from stage import Eye, Sheet, Stage
 from told import HOME, WINDOWS, Folders, told
@@ -97,20 +97,17 @@ struct Pictures(Movable):
             self.surfaces.append(None)
             at = len(self.ids) - 1
         var count = (bottom - top) * s.width
-        var deep = s.material == DOOR  # Its depth after its picture, in one surface.
         if w.surface != 0:
             if self.handles[at] != w.surface:
                 self.surfaces[at] = None
                 self.handles[at] = 0
                 try:
-                    self.surfaces[at] = stage.device.import_surface(w.surface, s.width * s.height * (2 if deep else 1))
+                    self.surfaces[at] = stage.device.import_surface(w.surface, s.width * s.height)
                     self.handles[at] = w.surface
                 except:
                     pass  # A handle of another size, a resize on its way: at its next damage.
             if self.surfaces[at]:
                 stage.device.copy(stage.pixels, s.place + top * s.width, self.surfaces[at].value(), top * s.width, count)
-                if deep:
-                    stage.device.copy(stage.pixels, s.place + s.fars, self.surfaces[at].value(), s.width * s.height, s.width * s.height)
                 self.copied += count * 4
                 return True
         stage.device.write_file(stage.pixels, s.place + top * s.width, self.files[at].fd, top * s.width * 4, count)
@@ -160,7 +157,25 @@ struct Leader(Movable):
         return True
 
     def act(mut self, key: String, mut hall: Hall):
-        if key == "a":
+        if key == "v":
+            if hall.out:
+                hall.enter(hall.pointed if hall.pointed >= 0 else hall.room)
+            else:
+                hall.leave()
+            return
+        if hall.out and key.byte_length() == 1 and "1" <= key <= "4":
+            hall.enter(ord(key) - ord("1"))
+            return
+        if key == "," or key == "." or key == "<" or key == ">":
+            hall.beside(-1 if key == "," or key == "<" else 1, key == "<" or key == ">")
+            return
+        if hall.out and key != "o" and key != "t" and key != "g":
+            hall.enter(hall.room)  # The rest is done in a room.
+            if key == "h":
+                return
+        if key == "h" and hall.layout == FLAT:
+            hall.tip()
+        elif key == "a":
             hall.lay(ARC)
         elif key == "s":
             hall.lay(CARDS)
@@ -168,8 +183,6 @@ struct Leader(Movable):
             hall.tip()
         elif key == "g":
             hall.glaze()
-        elif key == "e" or key == "Enter":
-            hall.enter()
         elif key == "p":
             hall.remember()
         elif key == "r":
@@ -245,6 +258,8 @@ def bar(mut stage: Stage, hall: Hall) raises:
     var line = String("the programs start") if len(hall.windows) == 0 else String("drag the empty desktop: into the room")
     if not stage.built:
         line = "the room is being built"
+    elif hall.out:
+        line = "press a room to go in      drag a window to another room"
     elif hall.layout != FLAT:
         line = "one finger beside a window: look round" if hall.tall() else "beside a window: one finger looks round, two go nearer        a title: carry it, or throw it at a wall"
     var row = hall.css(44)
@@ -281,15 +296,17 @@ def note(mut stage: Stage, hall: Hall, asked: Bool) raises:
         lines = []
     elif asked:
         lines = [
-            "Space  into the room, or flat      h  straight before you      1 to 9  that window      Tab  the next      arrows  turn, nearer, farther",
+            "v  the house      , .  the next room      < >  and the window with you      Space  into the room, or flat      h  straight before you      1 to 9  that window      Tab  the next      arrows  turn, nearer, farther",
             "w  onto a wall      l  onto the floor      x  out onto the terrace      d  to the shelf      B  behind you      b  turn round      g  glass      s  cards      a  about you      o  evening or night      i  a picture of yours      t  a terminal      q  close",
         ]
     elif len(hall.windows) == 0:
         lines = ["The programs start: a shell, a block world, a page in a browser"]
+    elif hall.out:
+        lines = ["press a room to go in        drag a window into another room        ` v   in or out        `   all keys"]
     elif hall.layout == FLAT:
         lines = ["`  Space   into the room            `   all keys" + ("" if stage.built else "            its floor, walls and light are being built")]
     else:
-        lines = ["its floor, walls and light are being built        `  Space   flat again"] if not stage.built else ["`  Space   flat again        `  h   straight before you        drag beside a window   look round        drag a title   carry it        `   all keys"]
+        lines = ["its floor, walls and light are being built        `  Space   flat again"] if not stage.built else ["`  v  or the wheel   out to the house        `  h   straight before you        drag beside a window   look round        drag a title   carry it        `   all keys"]
     var size = max(Float32(stage.height) * 0.0125, Float32(13) * Float32(hall.scale) / 1000)
     var wide = 0
     for line in lines:
@@ -318,11 +335,49 @@ def measure(mut stage: Stage) raises -> Float64:
     return Float64(max(took[1] - took[0], 0)) / 2e6
 
 
-def asked(mut manager: Manager, mut framed: List[UInt64]) raises:
-    """The windows whose pictures are on their way asked for the next."""
+def sign(mut stage: Stage, mut hall: Hall, room: Int) raises:
+    """The room's number and name as a thing without a ground, to hang over its windows."""
+    var size: Float32 = 72
+    var text = String(room + 1, "  ", hall.names[room])
+    var sheet = Sheet(text_width(size, text) + 8, 96, 0)
+    sheet.material = OBJECT
+    stage.room_for(sheet)
+    var pixels = List[UInt32](length=sheet.width * sheet.height, fill=0xFF000000)
+    write_text(pixels, sheet.width, sheet.height, 4, 8, size, text, 0xFFFFFFFF)
+    for i in range(len(pixels)):  # Light where ink is, clear elsewhere.
+        var p = pixels[i] & 0xFF
+        pixels[i] = p << 24 | (p * 0xC6 / 255) << 16 | (p * 0xD9 / 255) << 8 | (p * 0xDE / 255)
+    stage.device.write(stage.pixels, sheet.place, pixels.unsafe_ptr(), len(pixels))
+    stage.halves(sheet)
+    if room < len(hall.signs):
+        stage.release(hall.signs[room])
+        hall.signs[room] = sheet^
+    else:
+        hall.signs.append(sheet^)
+
+
+def signs(mut stage: Stage, mut hall: Hall) raises:
+    for room in range(ROOMS):
+        sign(stage, hall, room)
+    hall.renamed = False
+    hall.changed = True
+
+
+comptime REST = 1000  # ms between the pictures of a window in a room nobody looks into.
+
+
+def asked(mut manager: Manager, mut hall: Hall, mut framed: List[UInt64]) raises:
+    """The windows whose pictures are on their way asked for the next; one that nobody sees rests first."""
+    var later = List[UInt64]()
     for id in framed:
+        var i = hall.find(id)
+        if i >= 0 and not hall.shows(i) and hall.now - hall.windows[i].fed < REST:
+            later.append(id)
+            continue
+        if i >= 0:
+            hall.windows[i].fed = hall.now
         _ = manager.send(id, Record.of(FRAME))
-    framed.clear()
+    framed = later^
 
 
 def main() raises:
@@ -372,6 +427,7 @@ def main() raises:
         if exists(HOME + name):
             remove(HOME + name)
     var compiling = False
+    var touched = False
     var asked_for = began  # When the room was last looked for.
     if len(argv()) > 1:
         var command = String(" ").join(argv()[1:]) + "\0"
@@ -414,6 +470,7 @@ def main() raises:
             touches.clear()
             _ = fingers.value().read(touches)
             hall.fingers = hall.fingers or len(touches) > 0
+            touched = touched or len(touches) > 0
             for touch in touches:
                 if touch.phase == BUTTON:
                     leader.act("t", hall)
@@ -451,6 +508,7 @@ def main() raises:
                 if hall.capture != 0 and (record.type == MOTION or record.type == CAPTURE or record.type == POINTER):
                     hall.send(hall.capture, record.copy())
                     continue
+                touched = touched or record.type == KEY or (record.type == POINTER and record.action == PRESS)
                 if leader.take(record, hall):
                     continue
                 if record.type == KEY or record.type == TEXT_RECORD:
@@ -492,7 +550,7 @@ def main() raises:
                     w.owed = True
                     if change.id != hall.focused() and Int(perf_counter_ns()) - typed < TYPING:
                         waiting = True
-                    else:
+                    elif hall.shows(i):
                         hall.changed = True
             elif i < 0:
                 hall.open(change)
@@ -509,6 +567,8 @@ def main() raises:
             if exists(HOME + "/built") or asked_for - began > 120_000_000_000:
                 stage.built = True
                 hall.changed = True
+                if not touched:
+                    hall.leave()  # The house shows itself first, to one who has not begun yet.
                 print("shakira: the room is built after", (asked_for - began) // 1_000_000, "ms")
         # The pointer held for the front window while it asks.
         var front = hall.find(hall.focused())
@@ -548,6 +608,8 @@ def main() raises:
                 if hall.windows[i].owed:
                     hall.windows[i].owed = False
                     framed.append(hall.windows[i].id)
+            if hall.renamed:
+                signs(stage, hall)
             _ = hall.step(max(dt, Float32(0.001)))
             for n in range(len(hall.ended)):
                 stage.release(hall.ended[n])
@@ -555,8 +617,11 @@ def main() raises:
             hall.changed = False
             var seconds = Float32(Float64(now - began) / 1e9)
             stage.floor = hall.floor()
-            stage.inside = hall.inside_of()
-            stage.metre = hall.metre()
+            stage.here = hall.room
+            stage.columns = hall.columns
+            stage.floors = hall.floors
+            stage.housed = hall.housed
+            stage.pointed = hall.pointed if hall.out else hall.room
             stage.day = hall.day * hall.day * (3 - 2 * hall.day)
             stage.set(hall.shown(), hall.eye, seconds, hall.yaw * 0.6 + 0.1)
             stage.draw()
@@ -566,7 +631,7 @@ def main() raises:
             if on_display.show(display, stage.device, stage.screen, stage.width, stage.height, all):
                 frames += 1
                 if pace.presented(display):
-                    asked(manager, framed)
+                    asked(manager, hall, framed)
             # What a slow device spares, by what a frame takes here, not by a guess at the device: often until
             # it is known, then seldom.
             if stage.built and now - judged > (700_000_000 if len(timed) < 5 else 20_000_000_000) and hall.moving and hall.layout != FLAT:
@@ -589,7 +654,7 @@ def main() raises:
             last = now
         _ = pace.ready(display)
         if framed and not pace.flying:
-            asked(manager, framed)
+            asked(manager, hall, framed)
         var shape = String("default")
         if hall.capture != 0:
             shape = "hidden"

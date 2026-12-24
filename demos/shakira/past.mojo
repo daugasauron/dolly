@@ -9,6 +9,7 @@ from stage import Sheet, Stage
 
 comptime MOMENTS = 6
 comptime EVERY = 3000  # ms
+comptime MOST = 40_000_000  # Pixels that all windows' moments may take together.
 
 
 struct Moment(Movable):
@@ -55,6 +56,8 @@ struct Past(Movable):
         stage.device.move(stage.pixels, sheet.place, kept.place, sheet.taken)
         kept.seen = 0
         self.words += kept.taken
+        while self.words > MOST and len(self.moments) > 0:
+            self.drop(stage, 0)
         self.moments.append(Moment(id, now, kept^))
 
     def drop(mut self, mut stage: Stage, n: Int):
@@ -115,6 +118,7 @@ struct Past(Movable):
             var way = place - s.at
             s.at += way * part
             s.turn = sheet.turn
+            s.room = sheet.room
             s.scale = sheet.scale
             s.lit = here and k == self.pulled
             if abs(seen - s.seen) > 0.003:
