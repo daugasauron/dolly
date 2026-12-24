@@ -1,4 +1,4 @@
-// shakira's room with its programs in it, on gpu@0 with a real adapter: a drag tips the desktop into it, typing reaches
+// shakira's house with its programs in it, on gpu@0 with a real adapter: its past, the way into a room, typing reaches
 // the shell and a line is drawn on a page where the pointer is while both hang turned; glass, cards and a window that
 // breaks. Pictures and shakira's own times go to SHOTS.
 // Usage: [DOLLY_BROWSER=firefox] [SHOTS=DIRECTORY] [PHONE=1] node demos/shakira/test/shakira-browser.mjs
@@ -60,14 +60,24 @@ for (const browser of browsers) await demoTest(`shakira${phone ? " on a phone's 
     // The page of Ladybird's is the only large light thing; the shell comes last and has the keys.
     await until("Ladybird's page is shown", async () => (await found(light))?.count > 20_000, 90_000);
     await delay(20_000);
-    await shot("1-flat");
-    await page.mouse.move(...await at(0.5, 0.996));
+    await shot("1-house");
+    // Two minutes ago and now again: before the first window opened the house is empty of the light page.
+    await leader("p"); await delay(1000);
+    await shot("1-the-house-a-moment-ago");
+    await page.mouse.move(...await at(0.95, 0.5));
     await page.mouse.down();
-    await page.mouse.move(...await at(0.47, 0.996), { steps: 12 });
-    await delay(250);
-    await shot("2-tipping");
+    await page.mouse.move(...await at(0.02, 0.5), { steps: 20 });
     await page.mouse.up();
-    await delay(6000);
+    await delay(800);
+    await shot("1-the-house-at-its-beginning");
+    assert.ok(((await found(light))?.count ?? 0) < 20_000, "at its beginning the page was not there yet");
+    await page.mouse.click(...await at(0.5, 0.5)); await delay(800);
+    assert.ok((await found(light))?.count > 20_000, "a press is now again");
+    // Into the first room.
+    await leader("1");
+    await delay(700);
+    await shot("2-on-the-way-in");
+    await delay(5000);
     await shot("3-room");
 
     // Typed into the shell where it hangs turned: it turns light (the terminal's green is its text's colour).

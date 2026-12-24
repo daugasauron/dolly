@@ -169,7 +169,7 @@ struct Leader(Movable):
         if key == "," or key == "." or key == "<" or key == ">":
             hall.beside(-1 if key == "," or key == "<" else 1, key == "<" or key == ">")
             return
-        if hall.out and key != "o" and key != "t" and key != "g":
+        if hall.out and key != "o" and key != "t" and key != "g" and key != "p":
             hall.enter(hall.room)  # The rest is done in a room.
             if key == "h":
                 return
