@@ -4,6 +4,21 @@
 - PRIORITY: 50
 - TAGS: cher,gpu,desktop
 
+## The house (night to 25 December 2026)
+
+The room is one of four now, in a house over the sea: two by two, or one over the other on an upright screen. From outside all rooms are seen
+with their programs at work; a press goes into one, a window is dragged from room to room, the leader's `,` `.` `<` `>` go on without going
+out. `p` before the house takes every window back together, to the time when none was open. Programs open where `opens N` says.
+
+- The first picture is the house already: while the card's compiler has the kernel, the processor draws the rooms with the same functions
+  (natively 1.5 ms coarse, 120 ms fine at 1920x1080) and a small kernel hangs the live windows in them.
+- The doors into another place are gone (`door`, the leader's `e`): no program used them, and the kernel is shorter without.
+- A window in a room nobody looks into is asked for a picture once a second, a small one 33 times a second.
+
+Seen in the shell of the image: a `SOURCE` file is gone after the build unless a `FILE` row keeps it.
+
+What follows was written before the house; buttons and keys have changed since (README, `man shakira`).
+
 ## State
 
 24 December 2026, branch `swarm/wm-3d`. Played through in Chrome 156 on this PC's card at 2560x1440 (`test/shakira-browser.mjs`): the desktop
