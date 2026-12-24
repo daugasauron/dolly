@@ -40,6 +40,14 @@ This answered the proposal of the same morning, so it also decides:
 - Wave 2: Ladybird and what stands on it, on the same commit; the house of windows moves after it. The rest of the catalog when it is needed.
 - The kernel's seed is pinned before the images (about 2 minutes), so nothing is built twice. The C compiler stays, unless the core's changes need a new one.
 
+## A demo of how Dolly works (the owner, 25 December, 05:41)
+
+"It would also be really cool with a 3d demo that shows off how dolly works. Visualized processes, memory, kernel, bytes flowing,
+filesystem etc. Ideally with a terminal or something so you can vizualise the complete result of writing a command."
+
+Agent 07 does it, on what its demos of every byte, every call, every moment and the glass pipes know. Everything shown is
+recorded from the running kernel and programs; any command one types works.
+
 ## Our own old demos leave the codebase (the owner, 25 December, 05:30)
 
 "I want to remove all previous "demos" from the codebase to save space and iteration time. They should be persisted in git/the videos anyway? This does not apply to external programs and things that are a part of the toolchain of course, only things like airtime, voxel, slopyard etc."
