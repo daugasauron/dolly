@@ -100,10 +100,7 @@ static long bytes_waiting(long descriptor, int *count)
 	const struct { dolly_process_poll_request header; dolly_process_poll_query query; } request = {
 		{0, 1, 0}, {(uint32_t)descriptor, DOLLY_PROCESS_POLL_COUNT, 0}};
 	struct { dolly_process_poll_response header; dolly_process_poll_result result; } response;
-	int64_t called;
-	/* It never waits, so a signal that arrives meanwhile does not end it. */
-	do called = dolly_process_call(DOLLY_PROCESS_FD_POLL, &request, sizeof(request), &response, sizeof(response));
-	while (called == -EINTR);
+	const int64_t called = dolly_process_call(DOLLY_PROCESS_FD_POLL, &request, sizeof(request), &response, sizeof(response));
 	if (called < 0) return called;
 	if (called != sizeof(response)) return -EIO;
 	if (response.result.waiting != DOLLY_PROCESS_POLL_UNCOUNTED) {

@@ -127,7 +127,6 @@ long __dolly_sys_pipe2(long descriptors, long flags)
 	return 0;
 }
 
-/* Only a request that waits is interrupted by a signal handler. */
 static long lock_call(long descriptor, uint32_t flags, uint32_t type, const struct flock *range,
                       dolly_process_fd_lock_response *holder)
 {
@@ -136,11 +135,8 @@ static long lock_call(long descriptor, uint32_t flags, uint32_t type, const stru
 		(uint32_t)descriptor, flags, type, range ? (uint32_t)range->l_whence : 0,
 		range ? range->l_start : 0, range ? range->l_len : 0,
 	};
-	int64_t result;
-	do {
-		result = dolly_process_call(DOLLY_PROCESS_FD_LOCK, &request, sizeof(request),
-		                            holder, holder ? sizeof(*holder) : 0);
-	} while (result == -EINTR && !(flags & DOLLY_PROCESS_LOCK_WAIT));
+	const int64_t result = dolly_process_call(DOLLY_PROCESS_FD_LOCK, &request, sizeof(request),
+	                                          holder, holder ? sizeof(*holder) : 0);
 	if (result < 0) return result;
 	return result == (holder ? (int64_t)sizeof(*holder) : 0) ? 0 : -EIO;
 }
