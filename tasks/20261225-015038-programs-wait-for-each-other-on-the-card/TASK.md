@@ -1,7 +1,7 @@
 # Two programs on the graphics card wait for each other's pictures
 
 - STATUS: OPEN
-- PRIORITY: 310
+- PRIORITY: 120
 - TAGS: gpu,host-modules,performance,unlock
 
 ## State
@@ -10,6 +10,8 @@ Found by the demo swarm of 24 December 2026; explored, not mended (the owner: "T
 hold evidence or a first try and are not merged. Lines of code are those of commit edf841846, on the branch `round/0.1.12` and not on main.
 
 ## The finding
+
+**Correction, 25 December, 02:00. The wait is real; that it limits the frame rate is not shown.** Timed in a copy of the host's worker (gorge's street under glass, size fixed, 20 s samples, two sessions a variant, load 13 to 24): with one chain gorge's requests stand about 2.7 s of every 5 s behind other programs' waits, mostly cher's. With way 1 below as a prototype that falls to 1 to 4 ms. But gorge sends no more requests for it: 166 to 185 in 5 s with the chain, 172 to 187 without. When glass draws at every tick, gorge waits less in the chain, not more. The frame rates in the table are one run each beside different plays and are not relied on any more. Nothing should be built on "this makes pairs of programs faster" until the frame rates are measured.
 
 **What was to be done, and what stopped it.** `glass` runs a program inside a window of its own: the program draws a frame, glass draws a window around it, cher draws the screen. gorge's street ran at 16 to 17 frames a second there while the card worked 12 to 14 ms of a frame of about 60. Its thread stood 34 to 42 ms of each frame in the calls that send its work.
 
