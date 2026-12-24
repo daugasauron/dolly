@@ -3,12 +3,13 @@
 `dolly-build` builds an image of your own, from packages you install with npm,
 into a static site: by default Pi, a coding agent, in a sandbox with the tools
 you choose. To put an existing image in your own page, see
-[Embedding](embedding.md).
+[Embedding](embedding.md); for a workspace against a company's own model and
+services, point your agent at [A workspace for your company](company.md).
 
 ```sh
 npm init --yes
 npm install @daugasauron/dolly-build
-npx dolly-build init my-pi git python nvim
+npx dolly-build init my-pi git python nvim --model anthropic
 npx dolly-build Dollyfile-my-pi my-pi
 python3 -m http.server -d my-pi -b 127.0.0.1 8080
 ```
@@ -33,6 +34,33 @@ site read `node_modules` and each other alone. A build that changes only
 | `.github/workflows/my-pi.yml` | The same build in CI |
 | `my-pi/` | The site |
 
+## The site
+
+Dolly, the image's index and the modules your pages start are in a folder named by the digest of all it holds,
+and the build writes that name into the pages: a browser that still has files of the last version never mixes them
+with this one's.
+
+| In `my-pi/` | |
+| --- | --- |
+| `index.html`, `page.css`, `theme.json`, `workspace/`, all else of `public/` | Where you put it. `fetch("./theme.json")`, `<img src>` and a service worker work as before |
+| `0f3a.../main.mjs` | Only here: what a page starts with `<script type="module">` |
+| `0f3a.../dolly/`, `dolly-host-*/`, `image/` | Only here: Dolly, the host modules, the image's index |
+| `0f3a.../helper.mjs`, `art/plan.png` | Copies: every script of `public/`, and what a script names with `import` or `import.meta.url` |
+| `image/dist/packs/` | The image's data, each file named by its digest: a new version fetches only what changed |
+
+- In a module, `import "./dolly/page/browser.mjs"` and `import "./helper.mjs"` stay as they are. Anything else that
+  names Dolly, the image or the page's module needs `new URL("./dolly/...", import.meta.url)`; a worker that imports
+  them starts with `new Worker(new URL("./worker.js", import.meta.url), { type: "module" })`. The build stops at a name
+  it sees would not be found, and says what to write. It cannot see one your code puts together from parts.
+- `Cache-Control`, where your server lets you say it: `max-age=31536000, immutable` for the folder of 16 letters and digits
+  and for `image/dist/packs/`, `no-cache` for all else. A page of your own fetches its files with
+  `{ cache: "no-cache" }`, as `init`'s does, for servers that say nothing.
+- Upload the new folder and `image/dist/packs/` first, then the rest, `index.html` last, and delete the old folder and
+  packs later. With two servers, both have the new folder before either has the new `index.html`; build once and
+  copy, since two builds of an image differ in its files' times and so in the folder's name.
+- A tab left open while the site is replaced goes on, but what it has not loaded yet is gone with the old folder:
+  `amy install` ends there in an error until the page is loaded again.
+
 ## Tools
 
 A tool is a package, built inside Dolly from upstream source. `add` installs
@@ -49,8 +77,16 @@ them. A package's host modules come with it: `add` writes their `REQUIRES HOST` 
 ## The network
 
 The recipe's `HTTP` rows are the only requests the sandbox may make; the page
-enforces them in the browser ([HTTP](http.md)). `init` admits the model
-providers' APIs and nothing else.
+enforces them in the browser ([HTTP](http.md)). `init` admits the
+model provider you name, and without `--model` nothing at all; `npx dolly-build
+add my-pi --model openrouter` adds another.
+
+A row names an address, not whose account it is. Through a public model's
+address, or any host that many customers share, a hostile page or document can
+have the agent send your files out with the attacker's own key. A company
+therefore takes one row, to a gateway of its own that holds the key and drops
+the one the sandbox sends; `Dollyfile-my-pi` shows that row and its
+`models.json`.
 
 Git clones, fetches and pushes with `git-http`, through a row for its remote,
 such as `HTTP GET POST https://git.example.com/* git-protocol`; the remote

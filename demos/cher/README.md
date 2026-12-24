@@ -4,8 +4,8 @@ Windows as files: aretha@0's `/dev/win` (`host/aretha`) holds each window's pixe
 events, and a window manager, an ordinary program, shows them. The managers are in Mojo, on
 [aretha](../aretha) (the pixels, on the GPU or the CPU) and [tina](../tina) (Dolly's files), and only
 manage windows:
-- [`cher.mojo`](cher.mojo), a desktop's, with title bars (minimize, maximize, fullscreen, close) and
-  drag, and on a phone's narrow screen a sideways swipe between workspaces ([`desk.mojo`](desk.mojo));
+- [`cher.mojo`](cher.mojo), a desktop's, with title bars (minimize, maximize, fullscreen, close),
+  drag, and edges the pointer takes to change a window's size, and on a phone's narrow screen a sideways swipe between workspaces ([`desk.mojo`](desk.mojo));
 - [`phone-shell.mojo`](phone-shell.mojo), a phone's, one app at a time with a switcher and edge
   gestures ([`shell.mojo`](shell.mojo));
 - [`solo.mojo`](solo.mojo), a screen's with one window, which the kernel scans out with no copy.
@@ -13,6 +13,10 @@ manage windows:
 A window drawn on the GPU names its buffer, its surface (`surface HANDLE`, gpu@0's IMPORT): `cher` and
 `phone-shell` import it and compose from it, `solo` presents it, and its pixels never leave the GPU
 ([`test/cher-gpu-browser.mjs`](test/cher-gpu-browser.mjs)).
+
+A window opens 1 by 1 with no title. `cher` gives it the keyboard once it has said more, a title, a
+size or `fill 1`, so a program that wants keys writes one of them; until then the keyboard stays where
+it was, as the window may be the bar.
 
 A window whose cursor is `captured` (SDL's relative mode: a game's aim) asks for the pointer: while
 it is focused, `cher` and `solo` hold the page's pointer and give the window its moves as MOTION

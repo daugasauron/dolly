@@ -8,10 +8,11 @@ REQUIRES HOST threads@0
 # Janis: Dolly's runner on the QuickJS library, with Node's module rules and
 # a finite node:* surface over Dolly's files, processes and HTTP. The runner
 # is a library too: a program that is one script (tsc, pi, a game's agent)
-# links -ldolly-js -lquickjs and reads the two scripts kept here when it starts.
+# links -ldolly-js -lquickjs and reads the two scripts kept here when it starts,
+# and a third, node:test, when it is asked for.
 # WebAssembly modules run in WAMR's fast interpreter, compiled into the runner.
 FROM /Dollyfile-system-tools 2175dc9e240c228c0ccbd65790b58c2aba542a7d1cef7d8a6425030af49fac0e
-INSTALL /demos/javascript/Dollyfile-quickjs 46a62eef9da2c916e4b338bb151977078844a7b924e690b2072e01fa06404d3a
+INSTALL /demos/javascript/Dollyfile-quickjs 53aa85649c7db688f357337a132c50be511448ada6f559b1d19f819cdb219955
 INSTALL /Dollyfile-libdolly-download db86b24855c5d51a49649c82be5e2041fe93c7cb9f8a776dba5afe7c3485470e
 INSTALL /Dollyfile-libdolly-http 35b7ab54776259f2e3a0e08b647b97494b3ed7dc4777d2af598047b72f0e2c88
 
@@ -27,10 +28,11 @@ REQUIRES TOOL   make
 REQUIRES TOOL   mkdir
 REQUIRES TOOL   tar
 
-SOURCE /dist/static/default/runtimes/quickjs-main.c   4486e77f36c6a33db1f4aea349512a957b56517a40279ae3f9fb44804ed75772 /tmp/janis/quickjs-main.c
+SOURCE /dist/static/default/runtimes/quickjs-main.c   a20231193a282cc4d9f6341a3510ef504420f816b7f017ec6793177916cac333 /tmp/janis/quickjs-main.c
 SOURCE /dist/static/default/runtimes/quickjs-runner.h cb2ae27cc02ed3d90b43eeb924f474b01fa8d7598f1e5989b0de3fcd12c2a97f /usr/include/dolly/quickjs-runner.h
-SOURCE /dist/static/default/runtimes/dolly-node.js    5c14dffd4b28f43ee1223b591131b8db40e98ee43129f62946331ad972bc86eb /usr/lib/dolly/node.js
-SOURCE /dist/static/default/runtimes/janis.js         c0c6a37384d557ecacee3ce127cce4ca6c55e2582d96f7e93165db9ca96741ac /usr/lib/janis/runtime.js
+SOURCE /dist/static/default/runtimes/dolly-node.js    cad49afee8823e917da93c504ff23d973ddd671607c0f3be76a6dd7c7184f6f3 /usr/lib/dolly/node.js
+SOURCE /dist/static/default/runtimes/janis.js         fac6c22ea1c401e8140ad9e72dd9ecdbb3c6c80f3e3bb967204a37aa64fd6a3f /usr/lib/janis/runtime.js
+SOURCE /dist/static/default/runtimes/janis-test.js    672d2318c84e8ab74145470790505fa3187634e858c43b1a1439ac76d65d4d54 /usr/lib/janis/test.js
 SOURCE /dist/static/default/commands/janis.c          08c40227d11f06e851a6406fe5ed8f8d7e5f7cdd28a3dad2609c04650a7afe1b /tmp/janis/janis.c
 SOURCE /dist/static/default/runtimes/quickjs-wasm.c   de65445f01f5d6194d633deabd113a2a3baa3a195875cd35ef8e79e9867fcc3b /tmp/janis/quickjs-wasm.c
 SOURCE /dist/static/default/janis-wamr.tar            9335bc19e160be8400b95f4dcb073e101feb7789bd79265c8841b88d46419a00 /tmp/janis-wamr.tar
@@ -75,5 +77,6 @@ EXPORTS LIB    dolly-js       /usr/lib/libdolly-js.a
 EXPORTS HEADER quickjs-runner /usr/include/dolly/quickjs-runner.h
 FILE /usr/lib/dolly/node.js
 FILE /usr/lib/janis/runtime.js
+FILE /usr/lib/janis/test.js
 FILE /usr/share/man/cat1/janis.1
 FILE /usr/share/licenses/wamr/LICENSE

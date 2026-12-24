@@ -44,8 +44,9 @@ async function shownInside(page, selector) {
 // Dolly's own UI inside boot()'s element: the status line a save shows and the
 // downloads panel an offer opens, each pixel just inside its border.
 async function uiColors(page) {
-  await page.evaluate(() => __dolly.saveSession("theme-proof"));
-  await page.locator("#session-status").getByText("Saved theme-proof").waitFor();
+  // The status line's word on the save stands once it has ended; a private window's, as Chrome's is here, warns.
+  assert.equal(await page.evaluate(() => __dolly.saveSession("theme-proof")), "theme-proof");
+  assert.match(await page.locator("#session-status").textContent(), /^(Saved theme-proof|This private window forgets)/);
   const status = await shownInside(page, "#session-status");
   const offered = page.evaluate(text => __dolly.submit(text), "printf theme > /tmp/theme.txt && download /tmp/theme.txt");
   const save = page.locator("#downloads button").first();

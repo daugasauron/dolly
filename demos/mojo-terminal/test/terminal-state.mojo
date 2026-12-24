@@ -72,6 +72,11 @@ def main() raises:
     var length = external_call["read", Int](pipe[0], reply.unsafe_ptr(), 16)
     assert_equal(String(unsafe_from_utf8=Span(reply)[:length]), "\x1b[1;15R")
 
+    # The title a program gives.
+    assert_equal(screen.terminal.title(), "")
+    screen.terminal.write("\x1b]2;notes.md - vi\x1b\\".as_bytes())
+    assert_equal(screen.terminal.title(), "notes.md - vi")
+
     screen.terminal.write("\r\n\x1b[?25l".as_bytes())
     assert_true(screen.frame())
     assert_equal(screen.cursor.row, -1)

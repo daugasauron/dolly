@@ -232,6 +232,19 @@ try {
       const allowed = [origin, ...Object.keys(names)];
       assert.deepEqual([...origins.keys()].filter(name => !allowed.includes(name)), [], "the browser asked an origin outside the recipe's rows");
       if (process.env.WORKSPACE_SHOTS) await page.screenshot({ path: join(process.env.WORKSPACE_SHOTS, `${browserName}-corp.png`) });
+      // Forget saved work removes the save, and one another version of Dolly left.
+      const saves = () => page.evaluate(async () => (await indexedDB.databases()).filter(({ name }) => name.startsWith("dolly-sessions-v")).length);
+      await page.evaluate(() => new Promise(done => {
+        indexedDB.open("dolly-sessions-v0.0.1").onsuccess = event => { event.target.result.close(); done(); };
+      }));
+      await page.locator("#save").click();
+      await page.waitForFunction(() => /^Saved at/.test(document.querySelector("#status").textContent), null, { timeout: 120_000 });
+      assert.equal(await saves(), 2);
+      page.on("dialog", dialog => dialog.accept());
+      await page.locator("#forget").click();
+      await page.waitForFunction(() => /^Nothing is saved/.test(document.querySelector("#status").textContent));
+      assert.equal(await saves(), 0);
+      assert.equal(new URL(page.url()).search, "");
       console.log(`corp workspace: ${browserName} passed in ${((performance.now() - began) / 1000).toFixed(1)}s`);
     } catch (error) {
       const last = browser.contexts()[0]?.pages()[0];
