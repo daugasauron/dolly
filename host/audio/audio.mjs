@@ -1,5 +1,5 @@
 import { createAudioProvider } from "./provider.mjs";
-import { audioRing, GAP_FRAMES, GAPS, READ, RUNNING, STATE, WRITTEN } from "./ring.mjs";
+import { audioRing, GAP_FRAMES, GAPS, heard, READ, RUNNING, STATE, WRITTEN } from "./ring.mjs";
 import * as A from "./abi.mjs";
 import { DOLLY_ERRNO as E } from "./abi.mjs";
 export { DOLLY_AUDIO_ABI_DIGEST as digest } from "./abi.mjs";
@@ -9,9 +9,11 @@ export const lease = { type: "audio", version: A.DOLLY_AUDIO_VERSION, slots: A.D
   replyBytes: A.DOLLY_AUDIO_REPLY_BYTES, open: A.DOLLY_AUDIO_OPEN, close: A.DOLLY_AUDIO_CLOSE };
 
 // The page's side: it alone may start sound, after the user's first touch or key, and connects each
-// stream's ring to the speakers.
+// slot's ring to the speakers while a stream has it. The rings and their nodes are made once: Chrome keeps
+// a node that was disconnected, with its ring, so new ones for each stream would pile up.
 export function browser({ send }) {
   const playable = typeof AudioContext === "function" && typeof AudioWorkletNode === "function";
+  const slots = playable ? Array.from({ length: A.DOLLY_AUDIO_SLOTS }, () => audioRing()) : [];
   const streams = new Map();
   let context, loaded, resumePending = false;
   // The worklet loads into a context that is suspended: into one whose output is starting, it takes Firefox
@@ -25,7 +27,7 @@ export function browser({ send }) {
     }
     return loaded ??= context.audioWorklet.addModule(new URL("./worklet.mjs", import.meta.url));
   }
-  const tell = () => streams.forEach(({ head }) => Atomics.store(head, STATE, context.state === "running" ? RUNNING : 0));
+  const tell = () => slots.forEach(({ head }) => Atomics.store(head, STATE, context.state === "running" ? RUNNING : 0));
   function resume() {
     // Suspended until the user acts, or interrupted: a phone's call took the sound.
     if (!resumePending && streams.size && !["running", "closed"].includes(context.state) && navigator.userActivation?.hasBeenActive) {
@@ -34,21 +36,21 @@ export function browser({ send }) {
       void context.resume().then(settled, settled);
     }
   }
-  // Answers a stream's OPEN once the audio thread can read its ring; where the browser refuses, the
+  // Answers a stream's OPEN once the audio thread can read its slot's ring; where the browser refuses, the
   // program has no device, and the next OPEN tries again.
-  async function open({ scope, sequence, ring, bytes }) {
-    const stream = audioRing(ring);
-    streams.set(scope, stream);
+  async function open({ scope, sequence, bytes }) {
+    const slot = slots[(scope - 1) % A.DOLLY_AUDIO_SLOTS];
+    streams.set(scope, slot);
     let error = 0;
     try {
       await load();
-      if (streams.get(scope) !== stream) return;
-      stream.node = new AudioWorkletNode(context, "dolly-audio", { numberOfInputs: 0, outputChannelCount: [A.DOLLY_AUDIO_CHANNELS],
-        processorOptions: { ring: stream.buffer } });
-      stream.node.connect(context.destination);
-      tell(); resume();
+      if (!streams.has(scope)) return;
+      slot.node ??= new AudioWorkletNode(context, "dolly-audio", { numberOfInputs: 0, outputChannelCount: [A.DOLLY_AUDIO_CHANNELS],
+        processorOptions: { ring: slot.buffer } });
+      slot.node.connect(context.destination);
+      resume();
     } catch (refused) {
-      if (streams.get(scope) !== stream) return;
+      if (!streams.has(scope)) return;
       console.warn("Dolly audio:", refused);
       loaded = undefined;
       streams.delete(scope);
@@ -60,11 +62,11 @@ export function browser({ send }) {
   window.addEventListener("keydown", touched, { capture: true });
   window.addEventListener("pointerdown", touched, { capture: true });
   return {
-    configuration: { playable },
+    configuration: { rings: slots.map(({ buffer }) => buffer) },
     page: { get audio() {
-      const sum = of => [...streams.values()].reduce((total, { head }) => total + of(head), 0);
-      return { activeScopes: streams.size, queuedFrames: sum(head => (Atomics.load(head, WRITTEN) - Atomics.load(head, READ)) >>> 0),
-        gaps: sum(head => Atomics.load(head, GAPS)), gapFrames: sum(head => Atomics.load(head, GAP_FRAMES)), state: context?.state ?? "closed" };
+      const sum = of => [...streams].reduce((total, [scope, { head }]) => total + of(head, scope), 0);
+      return { activeScopes: streams.size, queuedFrames: sum((head, scope) => (Atomics.load(head, WRITTEN) - heard(head, scope, READ)) >>> 0),
+        gaps: sum((head, scope) => heard(head, scope, GAPS)), gapFrames: sum((head, scope) => heard(head, scope, GAP_FRAMES)), state: context?.state ?? "closed" };
     } },
     messages: {
       "audio-open": open,

@@ -1,6 +1,6 @@
-import { audioRing, CLOSED, FRAMES, GAP_FRAMES, GAPS, READ, WRITTEN } from "./ring.mjs";
+import { audioRing, FRAMES, GAP_FRAMES, GAPS, PLAYING, READ, STREAM, WRITTEN } from "./ring.mjs";
 
-// The audio thread's side of audio@0: plays one stream's ring. Silence between two samples of an open
+// The audio thread's side of audio@0: plays one slot's ring. Silence between two samples of a
 // stream is a gap, counted once sound goes on.
 class DollyAudio extends AudioWorkletProcessor {
   silent = 0;
@@ -10,8 +10,17 @@ class DollyAudio extends AudioWorkletProcessor {
   }
   process(inputs, [[left, right]]) {
     const { head, samples } = this;
-    if (Atomics.load(head, CLOSED)) return false;
-    const read = Atomics.load(head, READ), frames = Math.min(left.length, (Atomics.load(head, WRITTEN) - read) >>> 0);
+    // In this order: a count read before the stream it is found with is that stream's, since the Worker
+    // takes the old name away before it starts the count again, and names the next stream after.
+    const written = Atomics.load(head, WRITTEN), stream = Atomics.load(head, STREAM);
+    if (stream !== Atomics.load(head, PLAYING)) {
+      for (const word of [READ, GAPS, GAP_FRAMES]) Atomics.store(head, word, 0);
+      this.silent = 0;
+      Atomics.store(head, PLAYING, stream);
+      return true;
+    }
+    if (!stream) return true;
+    const read = Atomics.load(head, READ), frames = Math.min(left.length, (written - read) >>> 0);
     for (let i = 0; i < frames; ++i) {
       const from = ((read + i) & (FRAMES - 1)) * 2;
       left[i] = samples[from]; right[i] = samples[from + 1];

@@ -15,13 +15,18 @@ function countCaptures() {
 async function queueBeforeActivation(origin) {
   if (location.origin !== origin) return;
   const { browser: audioHost } = await import("/host/audio/audio.mjs");
-  const { audioRing } = await import("/host/audio/ring.mjs");
   globalThis.provider = audioHost({ send() {} });
   let resumeCalls = 0;
   const resume = AudioContext.prototype.resume;
   AudioContext.prototype.resume = function() { ++resumeCalls; return resume.call(this); };
-  await provider.messages["audio-open"]({ scope: 1, ring: audioRing().buffer });
+  await provider.messages["audio-open"]({ scope: 1 });
   reportAutoplay({ activated: navigator.userActivation.hasBeenActive, resumeCalls });
+}
+
+// Counts the audio thread's nodes, which Chrome keeps, each with its ring, once they were connected.
+function countNodes() {
+  globalThis.audioNodes = 0;
+  globalThis.AudioWorkletNode = class extends AudioWorkletNode { constructor(...options) { super(...options); ++audioNodes; } };
 }
 
 // system's host modules: the image under test adds the one it tests.
@@ -46,7 +51,7 @@ await browserTest("audio", { image: "system", server: { fixtures } }, async ({ b
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] },
     ...await workbench(["audio"], ["libdolly-audio"], { setup: page => {
       page.on("pageerror", error => errors.push(error.message));
-      return Promise.all([page.addInitScript(meterAudio), page.addInitScript(countCaptures)]);
+      return Promise.all([page.addInitScript(meterAudio), page.addInitScript(countCaptures), page.addInitScript(countNodes)]);
     } }) });
   await page.mouse.click(10, 10);
   // A host without audio@0 refuses audio images and requests.
@@ -96,6 +101,9 @@ await browserTest("audio", { image: "system", server: { fixtures } }, async ({ b
   assert.equal(await page.evaluate(() => __dolly.audio.gaps), 0);
   await run("kill -9 $(cat /tmp/two)");
   await page.waitForFunction(() => __dolly.audio.activeScopes === 0);
+  // Any number of streams, one after another, plays through the four slots' nodes.
+  await run("for i in 1 2 3 4 5 6 7 8; do /tmp/audio || exit 1; done");
+  assert.ok(await page.evaluate(() => audioNodes) <= 4, `${await page.evaluate(() => audioNodes)} audio nodes for four slots`);
   // Quotas, leases, sequence replay and revocation at the provider boundary.
   await page.evaluate(async () => (await import("/test/fixtures/audio-boundary.mjs")).audioBoundaryProof());
   await run("true");
