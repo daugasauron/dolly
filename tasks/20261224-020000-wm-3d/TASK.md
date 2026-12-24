@@ -12,7 +12,7 @@ a window behind the seat and the turn round to it, a window that breaks as it is
 fire, a shell taken out onto the terrace and typed into there, and two pictures hung from files.
 The shell came up at its full width in six starts of six (it had stayed narrow now and then).
 
-Last build: cd2734b3c, copied to `work/swarm/scratch-01/shown-13`.
+Last build: 9db73f372, copied to `work/swarm/scratch-01/shown-14`.
 
 Doesn't work, or isn't known:
 
@@ -30,8 +30,7 @@ alone: into the room, looking round, straight before you, wall, terrace, evening
 page's Keyboard button, a title thrown at the wall. Upright the screen would be 2,532 pixels high, more than the 2,304 a frame may have: tina
 makes it and its scale smaller by one factor (1109x2304), and the page gives a finger's place in the frame's own pixels. Missing:
 
-- `cards` pressed before the fire leaves the eye at the fire; `next`, or `fire` again, turns it back.
-- Upright, a window thrown at a wall is out of sight and no button fetches it: one looks round and taps it.
+- Upright, a window carried (not thrown) past the edge is out of sight: `wall` hangs it before the eye, a second press, `fetch`, brings it home; `front` brings it home at once. One thrown comes home by `fetch` at the first press.
 - `front` on the flat desktop does nothing to be seen.
 - The page's bar (terminal, Paste, Keyboard) is 26 pixels high; the paper king's own buttons are smaller still.
 - On its side the web page's window shows its heading and little more.
