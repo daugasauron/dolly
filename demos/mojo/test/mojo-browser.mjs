@@ -1,7 +1,8 @@
 // Upstream's DeviceContext on WebGPU, in Chrome and the installed Firefox on a hardware adapter: the
 // kernels of demos/mojo/target/test/fixtures, built in a default session with max installed and gpu@0
-// enabled (over pointers, over layout's TileTensors with shared memory and barriers, and what they
-// print, random control flow beside the host's), and frames shown with enqueue_present. The compiler itself: mojo-build-browser.mjs.
+// enabled (over pointers, over layout's TileTensors with shared memory and barriers, what they print,
+// and random control flow beside the host's), and frames shown with enqueue_present. The compiler
+// itself: mojo-build-browser.mjs.
 // Usage: DISPLAY=:N [DOLLY_BROWSER=firefox] node demos/mojo/test/mojo-browser.mjs
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";

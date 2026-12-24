@@ -6,8 +6,35 @@
 
 ## State
 
-Found by the demo swarm of 24 December 2026; explored, not mended (the owner: "This work should not implement/fix those tasks"). Branches named below
-hold evidence or a first try and are not merged. Lines of code are those of commit edf841846, on the branch `round/0.1.12` and not on main.
+Found by the demo swarm of 24 December 2026. The printer writes ifs and loops since round/mojo, 25 December (`WGSLKernel` and `Flow` in
+`demos/mojo/target/patches/compiler.patch`); the old form is gone, for irreducible graphs and barriers too. OPEN until Dolly's own compiler,
+built with it, passes Mojo's WebGPU tests in both browsers.
+
+### What is shown, 25 December, before Dolly's compiler was built with it
+
+The printer was compiled natively against LLVM and fed the kernels' own IR (`mojo build -D DUMP_GPU_LLVM=1`). The old printer built in the
+same way gives Dolly's text in 21 of 21 kernels compared.
+
+| kernel, on this PC's card (blackwell) | blocks | before, ms | after, ms | text ready, s |
+|---|---|---|---|---|
+| the room, 2560x1440 | 311 | 20.7 | 0.77 | 16.3 to 2.6 |
+| thought-stairs' picture, 1600x900 | 114 | 34.1 | 2.07 | 0.28 to 0.52 |
+| the compositor, 1600x900 | 24 | 0.146 | 0.027 | 0.10 to 0.20 |
+
+One session a row, in turns, the card shared with other plays (load about 38): read the ratios. The compositor's bytes are equal.
+
+- **Random graphs:** 600 integer kernels, each with three bounds on its loops, 217 with barriers, 189 with loops entered in several places,
+  against an interpreter of the IR: 1,800 of 1,800 runs equal in Chrome, 360 of 360 (the first 120 kernels) in Firefox. They found two faults
+  first: a thread that had returned ran on while others waited at a barrier, and nesting beyond Chrome's limit (62 ifs pass, measured).
+  They hold no atomics.
+- **What stays in the round:** `demos/mojo/target/test/flow.mjs`, a fixed seed: random control flow that the host and the kernel both run, and
+  barriers with atomics. Mojo's source can't make a loop with several entries, so those are tested by the random graphs alone.
+- **Floats:** of the room's 14,745,600 bytes 227 differ, by 1 at most; of thought's numbers 1,418,127 differ, 55 by more than 0.00001, at most by
+  0.00026. plain.c's text, another structured form, gives the same difference in thought. The cause is unknown.
+- **Firefox** makes a pipeline of eight real kernels, the room's of 427 blocks in 4.8 s (42.6 before).
+- None of 36 real kernels is irreducible; one has a barrier.
+
+`plain.c` and the recipe lines that call it are on demo branches only; each goes when its branch moves to this compiler.
 
 ## The finding
 
