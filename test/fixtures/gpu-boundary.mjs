@@ -5,7 +5,7 @@ async function gpuFixture(workerUrl=new URL("../../host/gpu/worker.mjs",import.m
   const heap=new WebAssembly.Memory({initial:64n,maximum:96n,shared:true,address:"i64"});
   let memory=heap.buffer, address=3*1024*1024;
   const control=new Int32Array(new SharedArrayBuffer(32)),request=new BigInt64Array(control.buffer);
-  const mailbox=64, reply=new Int32Array(memory,mailbox,16);
+  const mailbox=64;
   const worker=new Worker(workerUrl,{type:"module"});
   // The runtime Worker's end of the port, which configures the provider and hears its status (bridge.mjs).
   const {port1:port,port2}=new MessageChannel();
@@ -35,6 +35,8 @@ async function gpuFixture(workerUrl=new URL("../../host/gpu/worker.mjs",import.m
     for(const r of records){body.set(r.bytes,at);at+=r.bytes.length;}return packet(2,body);
   }
   async function send(bytes, mutate) {
+    // Each program's reply is in its scope's slot, as the kernel numbers them (slot = (scope - 1) % 8).
+    const slot=(new DataView(bytes.buffer).getUint32(8,true)-1)%8, reply=new Int32Array(memory,mailbox+slot*(64+256*1024),16);
     new Uint8Array(memory,address,bytes.length).set(bytes);Atomics.store(reply,0,0);
     request[1]=BigInt(address);request[2]=BigInt(bytes.length);Atomics.store(control,0,1);Atomics.notify(control,0);
     const admission=Atomics.waitAsync(control,0,1,5000);await admission.value;
@@ -45,7 +47,13 @@ async function gpuFixture(workerUrl=new URL("../../host/gpu/worker.mjs",import.m
     while(!Atomics.load(reply,0) && performance.now()<end)await new Promise(r=>setTimeout(r,1));
     check(Atomics.load(reply,0)===1,"GPU completion timed out");return Atomics.load(reply,3);
   }
+  // A program's end, as the kernel tells it: address 0 and the scope.
+  async function cancel(scope) {
+    request[1]=0n;request[2]=BigInt(scope);Atomics.store(control,0,1);Atomics.notify(control,0);
+    await Atomics.waitAsync(control,0,1,5000).value;return -Atomics.load(control,1);
+  }
   return {worker,port,get memory(){return memory;},mailbox,get address(){return address;},packet,record,batch,send,
+    cancel,
     setScope:id=>{scope=id;}, grow(){heap.grow(32n);memory=heap.buffer;address=5*1024*1024;}};
 }
 
@@ -336,5 +344,99 @@ export async function gpuSurfaceFrameProof() {
     check(await send(packet(3))===0,`A frame that waited at SUBMIT submitted an expired texture: ${errors.join("; ")}`);
     check(await send(packet(5))===0,"Surface frame scope close failed");
     return {continuedFrame:true,waitingFrame:true};
+  } finally {worker.terminate();}
+}
+
+// Programs beside each other: what one waits for (a compile, its frames, the queue) holds none of the
+// others, each hears its own errors alone, and what bounds or orders them together still does.
+export async function gpuProgramsBesideProof() {
+  const {DOLLY_ERRNO:E}=await import("../../page/process-constants.mjs");
+  const {worker,packet,record,batch,send,setScope,cancel}=await gpuFixture(new URL("./gpu-retirement-worker.mjs",import.meta.url));
+  const as=(scope,make)=>{setScope(scope);return send(make());};
+  const surface=size=>packet(1,new Uint8Array(new Uint32Array([size,size,0,0]).buffer));
+  const buffer=(id,usage,size=16)=>{const r=record(1,32,id);r.v.setBigUint64(16,BigInt(size),true);r.v.setUint32(24,usage,true);return r;};
+  const shader=id=>{
+    const code=new TextEncoder().encode("@compute @workgroup_size(1) fn main() {}"),r=record(3,(24+code.length+7)&~7,id);
+    r.v.setUint32(16,code.length,true);r.bytes.set(code,24);return r;
+  };
+  const pipeline=(id,of)=>{const r=record(5,40,id);r.v.setBigUint64(16,BigInt(of),true);r.v.setUint32(24,4,true);r.bytes.set(new TextEncoder().encode("main"),32);return r;};
+  const forbidden=id=>buffer(id,129);
+  // A request, and whether it was answered.
+  const asked=(scope,make)=>{const r={answered:false};r.status=as(scope,make).then(status=>{r.answered=true;return status;});return r;};
+  const heard=type=>new Promise(resolve=>worker.addEventListener("message",function listener({data}){
+    if(data.type!==type)return;worker.removeEventListener("message",listener);resolve();}));
+  const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  try {
+    worker.postMessage({type:"test-completion",hold:false});
+    for(const scope of [1,2]) check(await as(scope,()=>packet(1,new Uint8Array(16)))===0,"Scope open failed");
+    // A compile held in the first program: the second works, and neither hears the other's error.
+    worker.postMessage({type:"test-compiles",hold:true});
+    let held=heard("test-compile-held");
+    const compiling=asked(1,()=>batch([shader(1),pipeline(2,1)]));
+    await held;
+    check(await as(2,()=>batch([forbidden(1)]))===0&&await as(2,()=>packet(3))===E.EINVAL,"A program did not hear its own error beside a compile");
+    check(await as(2,()=>batch([buffer(2,8)]))===0&&await as(2,()=>packet(3))===0,"A program's work waited for another's compile");
+    check(!compiling.answered,"The held compile was answered");
+    worker.postMessage({type:"test-compiles",hold:false});
+    check(await compiling.status===0&&await as(1,()=>packet(3))===0,"A program heard another's error");
+    // Two compile at once, and the one that began first ends first: its error stays its own.
+    worker.postMessage({type:"test-compiles",hold:true});
+    held=heard("test-compile-held");
+    const failing=asked(1,()=>batch([forbidden(3),shader(4),pipeline(5,4)]));
+    await held;
+    held=heard("test-compile-held");
+    const beside=asked(2,()=>batch([shader(3),pipeline(4,3)]));
+    await held;
+    worker.postMessage({type:"test-compiles",hold:true,count:1});
+    check(await failing.status===0&&await as(1,()=>packet(3))===E.EINVAL,"An error before a compile was lost");
+    check(!beside.answered,"The second held compile was answered");
+    worker.postMessage({type:"test-compiles",hold:false});
+    check(await beside.status===0&&await as(2,()=>packet(3))===0,"A program heard the error of one that compiled beside it");
+    // A program that ends while it compiles: its slot and its memory are free before the next opens.
+    worker.postMessage({type:"test-compiles",hold:true});
+    held=heard("test-compile-held");
+    void as(1,()=>batch([shader(6),pipeline(7,6)])).catch(()=>{});
+    await held;
+    check(await cancel(1)===0,"The compiling program's end was refused");
+    const next=asked(3,()=>packet(1,new Uint8Array(16)));
+    check(await as(2,()=>batch([buffer(5,8)]))===0,"A program waited for one that ends");
+    await sleep(50);
+    check(!next.answered,"A program opened beside one whose memory was not yet given back");
+    worker.postMessage({type:"test-compiles",hold:false});
+    check(await next.status===0,"The next program did not open");
+    check(await as(9,()=>packet(1,new Uint8Array(16)))===0,"The ended program's slot stayed busy");
+    // Three frames queued: what computes goes on, in the same program and in another; a fourth frame waits.
+    check(await as(4,()=>surface(64))===0,"Surface open failed");
+    const pass=record(40,104,0);
+    pass.v.setUint32(16,1,true);pass.v.setUint32(20,64,true);pass.v.setUint32(24,64,true);pass.v.setUint32(80,1,true);
+    const frame=[pass,record(24,8),record(13,8)];
+    worker.postMessage({type:"test-completion",hold:true});
+    for(let i=0;i<3;i++) check(await as(4,()=>batch(frame))===0,"A frame failed");
+    const fourth=asked(4,()=>batch(frame));
+    check(await as(2,()=>batch([buffer(6,8)]))===0,"A program waited for another's frames");
+    await sleep(50);
+    check(!fourth.answered,"More than three frames were queued");
+    worker.postMessage({type:"test-completion",hold:false});
+    check(await fourth.status===0,"The fourth frame failed");
+    worker.postMessage({type:"test-completion",hold:true});
+    for(let i=0;i<3;i++) check(await as(4,()=>batch(frame))===0,"A frame failed");
+    check(await as(4,()=>batch([buffer(1,8)]))===0,"A batch without a picture waited for the pictures");
+    // The bound on writes the browser has yet to run is one for all programs.
+    const megabyte=960*1024,write=id=>{const r=record(2,32+megabyte,id);r.v.setUint32(24,32,true);r.v.setUint32(28,megabyte,true);return r;};
+    const writers=[2,3];
+    check(await as(2,()=>batch([buffer(7,8,megabyte)]))===0&&await as(3,()=>batch([buffer(7,8,megabyte)]))===0,"Write buffers failed");
+    let written=0;
+    const waiting=[];
+    while(waiting.length<writers.length) for(const scope of writers.filter(scope=>!waiting.some(w=>w.scope===scope))) {
+      const writing=asked(scope,()=>batch([write(7)]));
+      await Promise.race([writing.status,sleep(500)]);
+      if(writing.answered)written+=megabyte;else waiting.push({scope,...writing});
+      check(written<=130*1024*1024,"Programs together wrote past the bound of one");
+    }
+    check(written>=126*1024*1024,`Writes waited after ${written>>20} MiB`);
+    worker.postMessage({type:"test-completion",hold:false});
+    for(const {status} of waiting) check(await status===0,"A write that waited failed");
+    for(const scope of [2,3,4,9]) check(await as(scope,()=>packet(5))===0,"Scope close failed");
+    return {compileBeside:true,ownErrors:true,endWhileCompiling:true,framesBeside:true,writesBoundTogether:written>>20};
   } finally {worker.terminate();}
 }
