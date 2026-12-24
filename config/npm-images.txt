@@ -108,3 +108,12 @@ urw-base35-fonts
 whitney-fonts
 workspace-session
 padu
+zlib
+expat
+duckdb
+imagemagick
+noto-sans-jp
+poppler
+typst
+unzip
+zip

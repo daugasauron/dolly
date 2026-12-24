@@ -44,6 +44,7 @@
 //   host modules its packages declare since, declared and installed.
 // - dolly-build says its usage, and lists the packages there are with what each is; a wrong name
 //   gets the names alone. The documents its README links are in node_modules.
+// - Every example of the packages' READMEs (config/npm-examples.md), run in one sandbox that has them.
 // - python-data as its package's README has it: installed as the README says, its
 //   page runs NumPy, pandas and Matplotlib, and a recipe of the project's own on the
 //   README's FROM row, whose build runs Python with them and pip installs a wheel
@@ -730,6 +731,27 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
         await writing.close();
       }
       process.kill(-notesStart.pid);
+
+      // Each example of the packages' READMEs (config/npm-examples.md), in a sandbox that has them all.
+      if (whole) {
+        const papers = join(other, "deep/papers");
+        await npm(join(other, "deep"), "npx -y @daugasauron/dolly-build init papers typst poppler duckdb imagemagick zip cc");
+        await dollyBuild(papers, "npm run build --", name);
+        const papersSite = await serve(true, join(papers, "site"));
+        servers.push(papersSite);
+        const paper = await newPage();
+        await booted(paper, `${origin(papersSite)}/`, /Bash is not installed/);
+        await paper.keyboard.press("Control+d");
+        await shows(paper, /Pi exited; this is a Slop shell\.[\s\S]*\$\s*$/, "the shell");
+        const examples = await readFile(resolve(projectDir, "config/npm-examples.md"), "utf8");
+        for (const [, of, block] of examples.matchAll(/^## (\S+)\n\n```sh\n([\s\S]*?)^```$/gm)) for (const line of block.trim().split("\n")) {
+          assert.equal(await within(paper.evaluate(line => window.dolly.submit(line), line), 120, line), 0, `${of}: ${line}`);
+        }
+        const right = "pdftotext report.pdf - | grep -q 'Rain in Tokyo: 17 mm' && pdftotext hello.pdf - | grep -q こんにちは && " +
+          "identify large.png | grep -q 140x92 && cmp opened/rain.csv rain.csv";
+        assert.equal(await within(paper.evaluate(line => window.dolly.submit(line), right), 60, right), 0, "what the examples made");
+        await paper.close();
+      }
 
       const data = await newPage(), python = await booted(data, `${origin(dataServer)}/`);
       assert.equal(await python("python -c 'import numpy, pandas, matplotlib.pyplot; " +
