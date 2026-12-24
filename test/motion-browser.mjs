@@ -29,6 +29,8 @@ await browserTest("motion", { image: "system", timeout: 300_000, launch: { firef
     const session = await open({ ...image, context, async setup(page) {
       await image.setup(page);
       await page.addInitScript(countListeners);
+      // The preference that gives Firefox's phone its touch points gives them to its desktop too.
+      if (!context.hasTouch) await page.addInitScript(() => Object.defineProperty(Navigator.prototype, "maxTouchPoints", { get: () => 0 }));
     } });
     const { page, submit, text } = session;
     const cdp = name === "chromium" && await page.context().newCDPSession(page);
