@@ -40,14 +40,27 @@ sample with it failed, the sleepers were already gone. So no difference seen, fr
 browser's is. The 8 MiB are the linker's: `Python/ceval.c` (`hardware_stack_limits`) asks `pthread_getattr_np`, and Dolly's answers for the main thread `__stack_high - __stack_low`, the stack the program was linked with (`libc/musl/src/thread/dolly/pthread_getattr_np.c`); CPython has `PyUnstable_ThreadState_SetStackProtection` to be told another.
 `ulimit -s` cannot tell it less: "limits are fixed". stack@0 (`stack-wrap`) continues on a fresh stack and would go deeper; not tried with Python, neither its size nor its speed.
 
+**A smaller number.** A thread is told the stack it was made with, so `threading.stack_size(N)` tries it in the page (14:19, one run for each cell, 11 sizes from 128 KiB to 8 MiB, Chrome). Endless or 200,000 deep recursion, `RecursionError` in time:
+
+| recursion through | Python as it is | with the section |
+| --- | --- | --- |
+| `repr` of nested lists | at no size, not at 128 KiB either | at no size |
+| comparing two dicts that hold themselves | at no size | at 128 KiB only |
+| `json` with a `default` that never ends | at no size | at 128 KiB only |
+| `__getattr__` and `__repr__` written in Python | up to 768 KiB | up to 1,536 KiB |
+
+Every other cell is status 126. Natively all four with 512 KiB would raise (two tried, both do). So the stack in memory says little about the browser's: the calls inside `repr` or a comparison leave nearly nothing in memory (their locals live in
+the browser's stack), and no number told is right for both kinds.
+
 **The same gap elsewhere.** Neither the section nor stack@0 in the recipes of: `lua`, `lua5.5`, `ocaml`, `qjs`, `janis`, `ladybird-js`, `nvim`, `zsh`, `sqlite3`, `duckdb`, `cmake`, `typst`, `rustc`, `cargo`, `go`. They have one of them: the compiler, `emacs`,
 `emacs-gtk`, `donna`, `lean`. Read from the recipes only; whether each of them needs it was not tried, and some guard themselves with a count of their own.
 
 **Ways to do it**
 1. The section in Python's link, one line of `demos/python`, as Emacs has it: `__asm__(".section .custom_section.dolly.process.stack,\"\",@\n.byte 1\n");`. Twice the depth, no cost seen, rebuilds Python and what stands on it.
-2. Python told a C stack as small as the browser's really is, so that it raises `RecursionError` in time: `Py_C_STACK_SIZE` or what `pthread_getattr_np` answers. How much of the memory's stack a browser frame stands for has to be measured first.
+2. **Telling Python a smaller stack does not do it** (tried after I had proposed it here; see "A smaller number" below).
+   What is left is counting the C calls instead of measuring the stack in memory, in `_Py_ReachedRecursionLimitWithMargin` (`Python/ceval.c`): a change to CPython. Not tried.
 3. stack@0 for depths as natively. Biggest work.
 
-**How to know it's done.** `python -m unittest test.test_ordered_dict` says OK in the page, and `repr` of 8,000 nested lists either prints or raises `RecursionError`; status 126 does not come.
+**How to know it's done.** `python -m unittest test.test_ordered_dict` says OK in the page, and `repr` of 200,000 nested lists raises `RecursionError`; status 126 does not come.
 
 The `tests` image has the section since 24 December in a copy of Python of its own (`demos/sweep`, branch `swarm/sheet`); `demos/python` is as it was.
