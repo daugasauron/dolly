@@ -83,8 +83,8 @@ static void draw(const image *p, uint32_t *to, int w, int h, int wood, int mount
     uint32_t c;
     if (in < wood - line) { const double round = sin(3.14159 * (in + 0.5) / (wood - line)); const double grain = 1 + 0.10 * sin((from == 0 || from == 3 ? y * 1.9 + sin(x * 0.013) * 3 : x * 1.9 + sin(y * 0.013) * 3)); c = grey(46, 38, 33, wooden[from] * (0.55 + 0.6 * round) * grain); }
     else if (in < wood) c = grey(214, 178, 82, wooden[from] * 0.72);
-    else if (in < inner - bevel) c = grey(238, 232, 219, in < wood + bevel * 2 && from == 0 ? 0.86 : 1);
-    else if (in < inner) c = grey(248, 244, 236, cut[from]);
+    else if (in < inner - bevel) c = grey(166, 160, 148, in < wood + bevel * 2 && from == 0 ? 0.86 : 1);
+    else if (in < inner) c = grey(180, 174, 162, cut[from]);
     else c = point(p, x - inner, y - inner, w - 2 * inner, h - 2 * inner);
     to[(size_t)y * (size_t)w + (size_t)x] = c;
   }
