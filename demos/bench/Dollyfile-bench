@@ -1,0 +1,17 @@
+DOLLY 8
+PACKAGE bench
+REQUIRES HOST runtime@0
+
+# A desk on cher for one program and the agent (demos/bench): the program opens over the whole page,
+# at once,
+# the agent behind its own tab. An application installs this, workspace-session and its program, and
+# names the program in /usr/share/desk/NAME.app, a line as /usr/share/cher/apps has it.
+INSTALL /Dollyfile-core 6c130f8ff989e265e0c55be5a1bc82b1240e8af86b3c1d4d7b8e87dae1c2cb7f
+FILE /usr/bin/desk
+    #!/bin/slop
+    cat /usr/share/desk/*.app >> /usr/share/cher/apps
+    slop -c "until cherctl open $1; do sleep 0.1; done" > /dev/null 2>&1 &
+    exec workspace
+EXPORTS TOOL desk
+FILE /usr/share/man/cat1/desk.1
+    desk PROGRAM: under cher, the workspace's session with PROGRAM open before the agent.

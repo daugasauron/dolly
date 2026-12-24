@@ -1,0 +1,52 @@
+DOLLY 8
+PACKAGE jumping-jack-build
+REQUIRES HOST runtime@0
+REQUIRES HOST aretha@0
+REQUIRES HOST threads@0
+REQUIRES HOST gpu@0
+
+# jumping-jack: a photographed drawing cut out, put on pins and strings, danced and printed.
+FROM /Dollyfile-system-tools 2175dc9e240c228c0ccbd65790b58c2aba542a7d1cef7d8a6425030af49fac0e
+USE /demos/tina/Dollyfile-tina c2d14228941aa39e76a4cd8842c0f903b802c25558712c0cc436c98ece434c13
+USE /Dollyfile-libdolly-gpu 417529d50599dd9c963f6bbf5005d6c38cccf2ff858666dffa24da604b10681e
+REQUIRES HEADER libc
+REQUIRES HEADER cpp
+REQUIRES HEADER tina
+REQUIRES HEADER gpu
+REQUIRES LIB tina
+REQUIRES LIB dolly-gpu
+REQUIRES TOOL c++
+REQUIRES TOOL rm
+SOURCE /dist/static/bench/bench.hpp 87862a523110a0fdaf551e4e83cf30bbba724e0cee1ebf6c525f4b50c5e9a0f4 /tmp/jumping-jack/bench.hpp
+SOURCE /dist/static/bench/compute.hpp b04bc7bc634b15cca6b1ebbb7145e2988b6b5904faa92c751fb6dc7006cec14d /tmp/jumping-jack/compute.hpp
+SOURCE /dist/static/bench/picture.hpp 4fdace2b00d42a72476836782a7ef24213ac54ee2cd4e51f69a0f74427cd85cb /tmp/jumping-jack/picture.hpp
+SOURCE /dist/static/jumping-jack/cut.hpp e3144779c4628a522e6153136769216015a4cdf57ef316dc4837574dc698ccef /tmp/jumping-jack/cut.hpp
+SOURCE /dist/static/jumping-jack/puppet.hpp 61ed9760b400049e1a3a8471031c5dc539c4f1027c4d8d42b36a4b90cf72be92 /tmp/jumping-jack/puppet.hpp
+SOURCE /dist/static/jumping-jack/stage.hpp 82f339bc1636c6468306f45c9859a9280f74641f9aaa9e46a48d35649d044f9c /tmp/jumping-jack/stage.hpp
+SOURCE /dist/static/jumping-jack/king.hpp e5a5c6c506c3181c62fb5577db06275f4a045d46a4c92b9c3d6a0a3f25f61cbc /tmp/jumping-jack/king.hpp
+SOURCE /dist/static/jumping-jack/sheet.hpp d6b2e4270533674be52a40e45966764950861d8c5e9b43d12c8c9e979bc9bde3 /tmp/jumping-jack/sheet.hpp
+SOURCE /dist/static/jumping-jack/main.cpp 8515ba264ba8c02e6d7994c0a0c43b1bc43ac9616e20324971149888f0801bdd /tmp/jumping-jack/main.cpp
+SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/jumping-jack/stb_truetype.h
+SOURCE /dist/static/default/stb_image.h dfc2aadda6295f67f677587773f25e5bf8c8ad427ed0db7c518525c91e72e020 /tmp/jumping-jack/stb_image.h
+SLOP CWD /tmp/jumping-jack c++ -std=c++20 -O3 -msimd128 -pthread main.cpp -ltina -ldolly-gpu -o /usr/bin/jumping-jack
+SLOP rm -rf /tmp/jumping-jack
+EXPORTS TOOL jumping-jack
+FILE /usr/share/man/cat1/jumping-jack.1
+    jumping-jack [FILE]                    the puppet in a window; made, with a king, where there is no FILE
+    jumping-jack joints FILE               puts pins where it seems to bend, in place of those it has
+    jumping-jack check FILE                its limbs and strings, and what is wrong with the file
+    jumping-jack picture FILE OUT.png [S]  a look at it hanging, or S seconds into its dance
+    jumping-jack sheet FILE OUT.pdf        one sheet of A4: cut out, pin, string
+    jumping-jack time FILE WIDTH HEIGHT    how long it takes here
+    
+    The file, a line each. Places are thousandths of the picture's longer side, from its left and top.
+      picture NAME         a photograph (JPEG or PNG) beside the file; king: the one it
+                           comes with; paper: an empty sheet, drawn on by the lines below
+      pin X Y              where a limb begins: a shoulder, a hip, a neck
+      line X Y X Y ...     a line the drawing lacks;  cut X Y X Y ...  parts what hangs together
+      fill X Y             fills the open shape round that place, or colours a closed one
+      ink #rrggbb          the colour of the line and fill lines after it
+      beat N               steps a minute, 30 to 240
+      step ARMS LEGS SWAY HOP   the dance, one step after the other, then again from the first:
+                           how far the arms' and the legs' strings are pulled (0 to 1), where it leans
+                           (-1 left, 1 right), how high it hops (0 to 1)

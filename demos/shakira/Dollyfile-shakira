@@ -26,6 +26,7 @@ INSTALL /demos/ladybird/Dollyfile-ladybird-whitney 210e84dc14ed90a1c49ca1924dc64
 INSTALL /demos/shakira/Dollyfile-shakira-build 1b58565cf844db7250cde97e64c83a0141ab7d297a1926bfdc620c2772c0a8ae
 INSTALL /demos/sweep/Dollyfile-sweep-build a0fdad487c740bc6e7e931fb81ab7be55f409d90a7df02f64eedc7ae9a960a11
 INSTALL /demos/sweep/Dollyfile-agents-repo 14aa7814c46ee138013940cdfa225425929a7ef8880558680b231c63fd0025df
+INSTALL /demos/jumping-jack/Dollyfile-jumping-jack-build e856f44a46ff42f5887c2053520664cc24be3c2c560306e5a2dfa694a9516112
 INSTALL /demos/play/Dollyfile-play a833e10f4ff2dc1913bc57a4f3840fb22e7085ff475b5e173bbfb694c3caf842
 INSTALL /demos/classicube/Dollyfile-classicube-game a2c5e972b549c53dc1a9d3ef9705d7e68d7d36d4f44d5ac9724eb8d657f55d1c
 FILE /usr/share/shakira/page.html
@@ -42,7 +43,7 @@ FILE /usr/share/shakira/page.html
     <h2>Draw here, however it is turned</h2>
     <canvas id="board" width="820" height="230"></canvas>
     <h2>What is around you</h2>
-    <p>A shell, a block world, this page, which Ladybird draws, and Dolly's
+    <p>A shell, a block world, a paper king whose strings you can pull, this page, which Ladybird draws, and Dolly's
     own files as a city, where ten agents worked for two hours: each column of light is one of them at a file. They run in one tab: a small
     kernel in WebAssembly holds their files, their processes and their windows.</p>
     <p>The room is a program as well, shakira, in Mojo. For each pixel it asks the graphics card what a ray from your eye
@@ -87,7 +88,7 @@ FILE /usr/share/classicube/options.txt
 FILE /etc/dolly/init.slop
     export DOLLY_WINDOWS=/dev/win
     # Seen until the room draws its first picture.
-    printf '\n  Windows in a room\n\n  A shell, a block world, a page in a browser and a city of files are starting.\n\n'
+    printf '\n  Windows in a room\n\n  A shell, a block world, a page in a browser, a paper king and a city of files are starting.\n\n'
     printf '  `  then Space   from the flat desktop into the room, and back\n'
     printf '  `  then h       the front window straight before you\n'
     printf '  drag            beside a window to look round, a title to carry it\n'
@@ -96,11 +97,13 @@ FILE /etc/dolly/init.slop
     manager=$!
     ladybird file:///usr/share/shakira/page.html > /dev/null 2>&1 &
     classicube --singleplayer > /dev/null 2>&1 &
+    # A paper king on strings, who dances: its beads can be pulled.
+    jumping-jack /workspace/king.txt > /dev/null 2>&1 &
     # Ten agents at work in Dolly's repository, two hours of it in two minutes.
     sweep -f /usr/share/sweep/agents.acts -x 60 /usr/src/dolly > /dev/null 2>&1 &
     # The shell comes last, so that it has the keys.
     tries=0
-    until test $(cat /tmp/shakira/windows 2>/dev/null | wc -l) -ge 3 || test $tries -ge 100; do sleep 0.2; tries=$((tries + 1)); done
+    until test $(cat /tmp/shakira/windows 2>/dev/null | wc -l) -ge 4 || test $tries -ge 100; do sleep 0.2; tries=$((tries + 1)); done
     SHELL=/etc/dolly/shell terminal &
     wait $manager
     printf '\nDolly: shakira has ended.\n'

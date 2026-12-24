@@ -74,4 +74,4 @@ each window (14 at most) `window ID X Y Z`, its middle, the direction its face l
 ## Images
 
 - `shakira-build`: shakira, the window manager, as a package.
-- `shakira`: its room, a shell, a city of files, Ladybird and ClassiCube in it.
+- `shakira`: its room: a shell, a city of files, a paper king, Ladybird, ClassiCube.
