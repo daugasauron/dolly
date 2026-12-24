@@ -25,3 +25,5 @@ what the terminal's own font does (`scripts/fetch-iosevka.sh`, the same tool): e
 reach. 58.8 to 13.6 MB, the archive 20.0 to 7.0. whitney's own code (`glyphs.c`), run natively over both, gives the same boxes and coverage for all
 18,160 characters of each face at 16 and 48 pixels: 0 different. Every whitney program also reads the regular face whole into its memory: 3.4 MB
 instead of 14.4.
+
+Open: pi-gpui and padu, which use the same package, have not been started with the new fonts, and the recipe has not been built in Dolly yet.
