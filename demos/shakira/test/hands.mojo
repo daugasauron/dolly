@@ -134,6 +134,108 @@ struct Room(Movable):
         expect(abs(a[0] - b[0]) <= most and abs(a[1] - b[1]) <= most, String(what, ": ", a[0], ",", a[1], " not ", b[0], ",", b[1]))
 
 
+@inline(.never)
+def clicked(mut room: Room) raises:
+    # A click on a window at the side: it has the keys, and nothing has moved.
+    var other = room.hall.order[1]
+    var was = room.point(other, 0, 0)
+    room.click(room.point(other, 0.2, 0.2))
+    room.settle()
+    expect(room.hall.focused() == other, "clicked, it has the keys")
+    room.near(room.point(other, 0, 0), was, 3, "clicked, it stays")
+    room.shoot()
+
+
+@inline(.never)
+def carried(mut room: Room) raises:
+    var other = room.hall.focused()
+    # Dragged by its title it goes with the hand and stays where it is let go.
+    var hold = room.point(other, -0.3, 1.5)
+    var to = there(hold[0] + 160, hold[1] + 90)
+    room.pull(hold, to)
+    room.settle(30)
+    room.near(room.point(other, -0.3, 1.5), to, 6, "carried, it is under the hand")
+    room.shoot()
+    room.release(to)
+    room.settle()
+    room.near(room.point(other, -0.3, 1.5), to, 6, "let go, it stays")
+
+
+@inline(.never)
+def pulled_at(mut room: Room) raises:
+    var other = room.hall.focused()
+    # Its lower right edge pulled: the corner goes with the hand, the opposite one stays.
+    var i = room.hall.find(other)
+    var corner = room.point(other, 1, -1)
+    var kept = room.point(other, -1, 1)
+    print("shape at the corner:", room.hall.pointer_shape(room.stage, corner[0], corner[1]))
+    expect(room.hall.pointer_shape(room.stage, corner[0], corner[1]) == "nwse-resize", "the corner's cursor")
+    var pulled = there(corner[0] - 130, corner[1] - 70)
+    room.pull(corner, pulled)
+    room.settle(80)
+    room.near(room.point(other, 1, -1), pulled, 14, "the corner goes with the hand")
+    room.near(room.point(other, -1, 1), kept, 14, "the opposite one stays")
+    room.release(pulled)
+    room.shoot()
+
+
+@inline(.never)
+def doubled(mut room: Room) raises:
+    var other = room.hall.focused()
+    var i: Int
+    var width = room.hall.width
+    # A second press on its title soon after the first: as large as the screen, sharp; again: as it was.
+    var before = room.point(other, 0, 0)
+    room.click(room.point(other, -0.2, 1.5))
+    room.click(room.point(other, -0.2, 1.5))
+    room.settle()
+    i = room.hall.find(other)
+    expect(room.hall.windows[i].large, "a double click makes it large")
+    var left = room.point(other, -1, 1)
+    var right = room.point(other, 1, -1)
+    print("large from", left[0], left[1], "to", right[0], right[1], "size", room.hall.sheets[i].width, room.hall.sheets[i].height)
+    expect(left[0] < 12 and right[0] > Float32(width) - 12, "it fills the screen's width")
+    room.shoot()
+    room.click(room.point(other, -0.2, 1.5))
+    room.click(room.point(other, -0.2, 1.5))
+    room.settle()
+    print("as it was", room.point(other, 0, 0)[0], before[0], "large", room.hall.windows[room.hall.find(other)].large)
+    room.shoot()
+
+
+@inline(.never)
+def looked(mut room: Room) raises:
+    var width = room.hall.width
+    # Beside the windows the room turns with the hand.
+    var x = Float32(width) * 0.5
+    var free = there(x, Float32(12))
+    var yaw = room.hall.to_yaw
+    room.pull(free, there(x + 300, 12))
+    room.shoot()
+    room.release(there(x + 300, 12))
+    expect(room.hall.to_yaw > yaw + 0.1, "the room turns")
+    room.settle()
+
+
+@inline(.never)
+def boards(mut room: Room) raises:
+    # What lies on the screen: the leader's keys, a window's menu, the room's, the finder.
+    room.shoot(True)
+    room.front.open_menu(window_menu(room.hall, 0), 500, 200)
+    room.shoot()
+    room.front.shut()
+    act("programs", room.hall, room.front)
+    room.shoot()
+    _ = room.front.finder.key("b", False)
+    _ = room.front.finder.key("l", False)
+    room.shoot()
+    room.front.shut()
+    # Put away by its mark, and closed by another.
+    room.hall.home()
+    room.settle()
+    print("frames", room.frames)
+
+
 def main() raises:
     var width = Int(argv()[1])
     var height = Int(argv()[2])
@@ -166,75 +268,9 @@ def main() raises:
         room.shoot()
         print("frames", room.frames)
         return
-    # A click on a window at the side: it has the keys, and nothing has moved.
-    var other = room.hall.order[1]
-    var was = room.point(other, 0, 0)
-    room.click(room.point(other, 0.2, 0.2))
-    room.settle()
-    expect(room.hall.focused() == other, "clicked, it has the keys")
-    room.near(room.point(other, 0, 0), was, 3, "clicked, it stays")
-    room.shoot()
-    # Dragged by its title it goes with the hand and stays where it is let go.
-    var hold = room.point(other, -0.3, 1.5)
-    var to = there(hold[0] + 160, hold[1] + 90)
-    room.pull(hold, to)
-    room.settle(30)
-    room.near(room.point(other, -0.3, 1.5), to, 6, "carried, it is under the hand")
-    room.shoot()
-    room.release(to)
-    room.settle()
-    room.near(room.point(other, -0.3, 1.5), to, 6, "let go, it stays")
-    # Its lower right edge pulled: the corner goes with the hand, the opposite one stays.
-    var i = room.hall.find(other)
-    var corner = room.point(other, 1, -1)
-    var kept = room.point(other, -1, 1)
-    print("shape at the corner:", room.hall.pointer_shape(room.stage, corner[0], corner[1]))
-    expect(room.hall.pointer_shape(room.stage, corner[0], corner[1]) == "nwse-resize", "the corner's cursor")
-    var pulled = there(corner[0] - 130, corner[1] - 70)
-    room.pull(corner, pulled)
-    room.settle(80)
-    room.near(room.point(other, 1, -1), pulled, 14, "the corner goes with the hand")
-    room.near(room.point(other, -1, 1), kept, 14, "the opposite one stays")
-    room.release(pulled)
-    room.shoot()
-    # A second press on its title soon after the first: as large as the screen, sharp; again: as it was.
-    var before = room.point(other, 0, 0)
-    room.click(room.point(other, -0.2, 1.5))
-    room.click(room.point(other, -0.2, 1.5))
-    room.settle()
-    i = room.hall.find(other)
-    expect(room.hall.windows[i].large, "a double click makes it large")
-    var left = room.point(other, -1, 1)
-    var right = room.point(other, 1, -1)
-    print("large from", left[0], left[1], "to", right[0], right[1], "size", room.hall.sheets[i].width, room.hall.sheets[i].height)
-    expect(left[0] < 12 and right[0] > Float32(width) - 12, "it fills the screen's width")
-    room.shoot()
-    room.click(room.point(other, -0.2, 1.5))
-    room.click(room.point(other, -0.2, 1.5))
-    room.settle()
-    print("as it was", room.point(other, 0, 0)[0], before[0], "large", room.hall.windows[room.hall.find(other)].large)
-    room.shoot()
-    # Beside the windows the room turns with the hand.
-    var x = Float32(width) * 0.5
-    var free = there(x, Float32(12))
-    var yaw = room.hall.to_yaw
-    room.pull(free, there(x + 300, 12))
-    room.shoot()
-    room.release(there(x + 300, 12))
-    expect(room.hall.to_yaw > yaw + 0.1, "the room turns")
-    room.settle()
-    # What lies on the screen: the leader's keys, a window's menu, the room's, the finder.
-    room.shoot(True)
-    room.front.open_menu(window_menu(room.hall, 0), 500, 200)
-    room.shoot()
-    room.front.shut()
-    act("programs", room.hall, room.front)
-    room.shoot()
-    _ = room.front.finder.key("b", False)
-    _ = room.front.finder.key("l", False)
-    room.shoot()
-    room.front.shut()
-    # Put away by its mark, and closed by another.
-    room.hall.home()
-    room.settle()
-    print("frames", room.frames)
+    clicked(room)
+    carried(room)
+    pulled_at(room)
+    doubled(room)
+    looked(room)
+    boards(room)
