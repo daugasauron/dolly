@@ -39,7 +39,8 @@ Since the first house (00:00 to the last build of the night):
 
 Checked on 2ee395887 (`work/swarm/serve-01-house3`), 25 December 03:15 to 03:28: `test/shakira-browser.mjs` in Chrome at 2560x1440, one run, 241.9 s; walks on a
 PC, an emulated phone upright and on its side; the frozen copy again on the first two. Not run: Firefox, a real phone, sound, and the coarse kernel, which since
-5af61b4ba is compiled only after a slow device is found: no slow device was at hand, so that way has never been gone.
+5af61b4ba is compiled only after a slow device is found: no slow device was at hand. Marked slow by hand (`/tmp/shakira/slow`, one run), the kernel
+is compiled; that the room then draws with it has not been seen since that change.
 
 What follows was written before the house; buttons and keys have changed since (README, `man shakira`).
 
