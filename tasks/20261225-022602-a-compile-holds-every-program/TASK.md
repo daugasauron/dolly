@@ -50,3 +50,21 @@ Compile as late and as little as possible: something worth looking at first, and
 
 A chain for each program, or the compile awaited outside the chain: only the batch that uses the pipeline waits. A decision about the host
 module's order of work, so not touched here.
+
+## On round/gpu (25 December, 05:40)
+
+A chain of requests for each program (`scope.serial`). Chrome 156, RTX card, load 36 to 48, main and changed in turn, same worker file otherwise:
+
+| A second program's longest wait | main | changed |
+| --- | --- | --- |
+| beside a compile of 2.5 to 4.3 s, raw packets, no image, 3 pairs | 2646, 2922, 2683 ms | 8, 5, 8 ms |
+| beside a WAIT of 0.1 s, the same runs | 133, 86, 81 ms | 8, 3, 5 ms |
+| in Dolly: a drawing program's longest gap between frames, beside a compile of 2.6 to 5.0 s | 3108 ms (one run) | 88, 122 ms |
+
+So Chrome compiles beside other programs' work; the standstill was ours. What the one chain gave besides order, and what gives it now:
+- the device's one stack of error scopes: each stretch of a batch without a wait has its own pair;
+- the 128 MiB of writes the browser has yet to run: counted for all programs together, every write waits for room;
+- an ended program's memory back before the next one's: OPEN waits for the programs that end.
+
+`gpuProgramsBesideProof` (test/fixtures/gpu-boundary.mjs) holds compiles and completions back by hand, so it needs no time limit. It fails on main, with
+a chain for each program and nothing else, and without the wait of OPEN; it passes on the branch. Where the 88 to 122 ms in Dolly come from is not known.

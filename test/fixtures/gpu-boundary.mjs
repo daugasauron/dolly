@@ -34,24 +34,33 @@ async function gpuFixture(workerUrl=new URL("../../host/gpu/worker.mjs",import.m
     new DataView(body.buffer).setUint32(0,records.length,true);let at=8;
     for(const r of records){body.set(r.bytes,at);at+=r.bytes.length;}return packet(2,body);
   }
+  // One request is admitted at a time, as the runtime Worker's dispatch waits for each (bridge.mjs).
+  let admitted=Promise.resolve();
+  function admit(ask) {
+    const status=admitted.then(async()=>{
+      ask();Atomics.store(control,0,1);Atomics.notify(control,0);
+      await Atomics.waitAsync(control,0,1,5000).value;
+      check(Atomics.load(control,0)===0,"GPU admission timed out");
+      return -Atomics.load(control,1);
+    });
+    admitted=status.catch(()=>{});
+    return status;
+  }
   async function send(bytes, mutate) {
     // Each program's reply is in its scope's slot, as the kernel numbers them (slot = (scope - 1) % 8).
     const slot=(new DataView(bytes.buffer).getUint32(8,true)-1)%8, reply=new Int32Array(memory,mailbox+slot*(64+256*1024),16);
-    new Uint8Array(memory,address,bytes.length).set(bytes);Atomics.store(reply,0,0);
-    request[1]=BigInt(address);request[2]=BigInt(bytes.length);Atomics.store(control,0,1);Atomics.notify(control,0);
-    const admission=Atomics.waitAsync(control,0,1,5000);await admission.value;
-    check(Atomics.load(control,0)===0,"GPU admission timed out");
-    if(Atomics.load(control,1)<0)return -Atomics.load(control,1);
+    const refused=await admit(()=>{
+      new Uint8Array(memory,address,bytes.length).set(bytes);Atomics.store(reply,0,0);
+      request[1]=BigInt(address);request[2]=BigInt(bytes.length);
+    });
+    if(refused)return refused;
     mutate?.();
     const end=performance.now()+10000;
     while(!Atomics.load(reply,0) && performance.now()<end)await new Promise(r=>setTimeout(r,1));
     check(Atomics.load(reply,0)===1,"GPU completion timed out");return Atomics.load(reply,3);
   }
   // A program's end, as the kernel tells it: address 0 and the scope.
-  async function cancel(scope) {
-    request[1]=0n;request[2]=BigInt(scope);Atomics.store(control,0,1);Atomics.notify(control,0);
-    await Atomics.waitAsync(control,0,1,5000).value;return -Atomics.load(control,1);
-  }
+  const cancel=scope=>admit(()=>{request[1]=0n;request[2]=BigInt(scope);});
   return {worker,port,get memory(){return memory;},mailbox,get address(){return address;},packet,record,batch,send,
     cancel,
     setScope:id=>{scope=id;}, grow(){heap.grow(32n);memory=heap.buffer;address=5*1024*1024;}};

@@ -70,3 +70,8 @@ The wait is there for a reason: Firefox's canvas doesn't pace a program by itsel
 4. A second mailbox for a process, so one thread draws while another computes. A change of the contract.
 
 **How to know it's done.** In `paced.c` a turn without a picture takes as long beside pictures as without any, within a fifth; and the hall makes at least 9000 of its 9600 steps a second with a picture in every batch.
+
+## On round/gpu (25 December)
+
+Way 1 is done: only a batch that draws to the surface waits for the frames before it (`gpuProgramsBesideProof` holds three frames back and sends one that draws
+nothing). The hall's steps a second were not measured with it yet.
