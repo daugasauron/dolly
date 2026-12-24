@@ -13,6 +13,8 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 
 **What was to be done, and what stopped it.** `cat file | sort | uniq -c | head` with its pipes shown live: how many bytes wait in each, which program waits for which. No program can learn this of another's pipes.
 
+`09-seeing-pipes.md` asks for the same from another side (`/proc/pipes`); this is what it takes for a program that starts the line itself.
+
 **Read in the source** (25 December, main at d6af4da7a)
 - `/proc/processes` (`kernel/process-kernel.c`, `open_process_list`): PID, parent, `running` or `starting`, arguments. A process whose write waits for room, or whose read waits for bytes, is `running` as one that computes; the kernel knows the difference (`DOLLY_PROCESS_DISPATCH_DEFERRED`), and tells nobody.
 - A pipe's `size` (the same file, `dolly_kernel_pipe`) has no way out: no `FIONREAD` in the kernel or in `libc/musl/src`, no list of a process's descriptors. `poll` says empty, not empty or full, and only to who holds an end.

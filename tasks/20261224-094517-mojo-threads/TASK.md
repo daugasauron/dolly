@@ -28,3 +28,5 @@ on one thread today.
 2. The threaded part as a program of its own, its results through a pipe: works today, costs a second program and a copy.
 
 **How to know it's done.** A Mojo program that calls C's `pthread_create` gets 0 back and the thread runs, in Chrome and Firefox; `sweep -t FOLDER TEXT` shows more than one thread at work.
+
+**What works meanwhile** (25 December): the part that must not wait is a program of its own, built by `cc`, with a pipe into it: `demos/gravity/sound.c` (-DPLAYER) and `demos/gong/player.c`. On a thread in the Mojo program 0 buffers reached the browser; in the main loop there were 4 to 26 holes in a few seconds, the longest 181 ms.
