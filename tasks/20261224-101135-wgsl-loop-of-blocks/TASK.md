@@ -54,7 +54,7 @@ own kernels. Only the room's `draw` is measured; the gain of a kernel of a few b
 
 `twotexts.mjs` with the printer's own text gives under 3 ms at 2560x1440 with equal pictures, and Mojo's WebGPU tests pass.
 
-## A second kernel, 24 December, 10:43
+### A second kernel, 24 December, 10:43
 
 The city's picture kernel (`demos/sweep`, 218 blocks) on a bare page in Chrome, the same data, three rounds of four frames, the card's own timestamps; a play may have run beside it.
 
