@@ -10,6 +10,7 @@ from stage import Sheet, Stage
 comptime MOMENTS = 12
 comptime CARDS = 6  # So many stand behind the window at once.
 comptime EVERY = 3000  # ms
+comptime EMPTY = 2500  # ms in which a new window may have drawn nothing yet: its first moment is its picture after them.
 comptime MOST = 40_000_000  # Pixels that all windows' moments may take together.
 
 
@@ -51,6 +52,14 @@ struct Past(Movable):
             if self.moments[n].id != id:
                 continue
             count += 1
+            if now - self.moments[n].at < EMPTY and n == self.first(id):
+                ref first = self.moments[n].sheet
+                if first.width == sheet.width and first.height == sheet.height and first.strip == sheet.strip:
+                    stage.device.move(stage.pixels, sheet.place, first.place, sheet.taken)
+                    return
+                self.drop(stage, n)
+                count = 0
+                break
             if now - self.moments[n].at < EVERY:
                 return
         if count >= MOMENTS:
@@ -63,6 +72,12 @@ struct Past(Movable):
         while self.words > MOST and len(self.moments) > 0:
             self.drop(stage, self.spare(0, now))
         self.moments.append(Moment(id, now, kept^))
+
+    def first(self, id: UInt64) -> Int:
+        for n in range(len(self.moments)):
+            if self.moments[n].id == id:
+                return n
+        return -1
 
     def spare(self, id: UInt64, now: Int) -> Int:
         """The moment of the window (0: of any) that is missed least: its neighbours are close for how long ago it is."""

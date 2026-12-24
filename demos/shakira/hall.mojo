@@ -1044,6 +1044,13 @@ struct Hall(Movable):
         window, elsewhere the room."""
         self.pointer_x = x
         self.pointer_y = y
+        if not self.fingers and self.layout != FLAT and stage.note_h > 0 and y > Float32(self.height - stage.note_h - self.height // 90) and abs(x - Float32(self.width) / 2) < Float32(stage.note_w) / 2:
+            # The line at the lower edge says so.
+            if not self.out:
+                self.leave()
+            self.hands.append(Hand(contact, NONE, 0, x, y, x, y, 0, x, y, self.now))
+            self.moving = True
+            return
         if self.gone_out > 0 or self.trip > 0:
             if self.out and self.past.whole:
                 self.hands.append(Hand(contact, SCRUB, 0, x, y, x, y, Float32(self.past.ago), x, y, self.now))

@@ -315,7 +315,7 @@ def note(mut stage: Stage, hall: Hall, asked: Bool) raises:
     elif hall.layout == FLAT:
         lines = ["`  Space   into the room            `   all keys"]
     else:
-        lines = ["`  v  or the wheel   out to the house        `  h   straight before you        drag beside a window   look round        drag a title   carry it        `   all keys"]
+        lines = ["press here, or `  v   out to the house        `  h   straight before you        drag beside a window   look round        drag a title   carry it        `   all keys"]
     var size = max(Float32(stage.height) * 0.0125, Float32(13) * Float32(hall.scale) / 1000)
     var wide = 0
     for line in lines:
@@ -634,6 +634,11 @@ def main() raises:
             stage.day = hall.day * hall.day * (3 - 2 * hall.day)
             stage.set(hall.shown(), hall.eye, seconds, hall.yaw * 0.6 + 0.1)
             if not stage.built and stage.sketch():
+                if frames == 0:
+                    # The page may show nothing new while the card's compiler works: the first picture is a good one.
+                    while stage.sketch_step > 0 and Int(perf_counter_ns()) - now < 700_000_000:
+                        _ = stage.sketch()
+                    print("shakira: a sketch with a point for", stage.sketched, "after", (Int(perf_counter_ns()) - now) // 1_000_000, "ms")
                 stage.set(hall.shown(), hall.eye, seconds, hall.yaw * 0.6 + 0.1)  # With the sketch's step.
             stage.draw()
             folders.show(hall)
