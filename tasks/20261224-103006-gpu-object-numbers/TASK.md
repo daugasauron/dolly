@@ -27,3 +27,5 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 - Nothing in gpu@0: the layer between renumbers every object in every record. It must then know each record's layout.
 
 **Done when** an object numbered below the highest is refused with a text that says so; or, for the second way, when it is taken.
+
+**Since (24 December, 23:00).** glass took the third way: it renumbers every object in every record, and knows each record's layout for that. It works for Xonotic and for Godot. Its own records count towards the 1024 of a batch: Godot fills its batches, so glass sends a full one in two (`DOLLY_GPU_BATCH_CONTINUE`).
