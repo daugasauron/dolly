@@ -47,6 +47,14 @@ This round sets it per package, where a loop is hot and a test shows the same re
 `programs/compiler.cpp`) it is the first candidate for the next round: it changes about 100 packages at once, and why Dolly's
 integer row stays at 1.30 Gop/s against 3.9 in a bare kernel is still open.
 
+## Graphics in Mojo (the owner, 25 December, 05:58)
+
+"Yes explore whats needed for good graphics in mojo without chaning the current engine demo. Triangles in tina does sounds nice.
+I'm thinking the mojo compiler should be able to optimize a lot of GPU pipeline code with the WGSL stuff?"
+
+An agent of its own explores it on `swarm/mojo-triangles`, for the next round: vertex and fragment stages in the printer, one
+call in tina, and what the compiler gains, measured. gpu@0 already has the records (Godot and wgpu use them).
+
 ## A demo of how Dolly works (the owner, 25 December, 05:41)
 
 "It would also be really cool with a 3d demo that shows off how dolly works. Visualized processes, memory, kernel, bytes flowing,
