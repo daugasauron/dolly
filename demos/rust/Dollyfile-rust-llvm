@@ -9,9 +9,9 @@ REQUIRES HOST threads@0
 
 # Build-only: the LLVM 22 libraries rustc links, at the revision Rust pins,
 # compiled inside Dolly by its own c++.
-FROM /demos/cmake/Dollyfile-cmake-build 3b1cf3dd657ac595abb53de3c5e76a131cdb4ea9958ce23ecf1e1c876987c765
+FROM /demos/cmake/Dollyfile-cmake-build a038186ce0c8809f882de140174f898410106cb160ac8d48a46585dd59c8e47a
 # LLVM's CMake requires a Python 3 interpreter.
-INSTALL /demos/python/Dollyfile-python 413f17f1fa5c3b38c54733935cf971e243ea3415d540ac3f4eb21b5b64dcd328
+INSTALL /demos/python/Dollyfile-python a1caaeeedc5843b44d8990be5a4df8226e1611570a16c5397033f9b8d9505547
 REQUIRES TOOL cmake
 REQUIRES TOOL make
 REQUIRES TOOL python

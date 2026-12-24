@@ -10,10 +10,10 @@ REQUIRES HOST threads@0
 # their registry files the site serves (prepare-pi-npm.mjs). The pi command runs
 # dist/cli.js in its own process; npm's bin, dist/bundle/cli.js, would need
 # Node's require of ES modules and runs the undici it bundles.
-FROM /Dollyfile-system 8756f275ff4bfefce6f2e0e3a63bfa6e03e2694df5ba6768f1e0b770aba58ab3
-INSTALL /demos/javascript/Dollyfile-janis-install 2019416004c9d3f919b43fe7149852e797d47dead62abea06174bf568dbc8140
-INSTALL /demos/rust/Dollyfile-ripgrep cda62ad010416fbdddc803ffc1f5292a407928ab1d278671be7e2ead36843028
-INSTALL /demos/rust/Dollyfile-fd fce5d8ff0344a119a08b4ea733f744de705f524261893f35bef7613b23a53686
+FROM /Dollyfile-system 445bf7bc68936c4789592de6d5b78d544b415cebc1f72a6b9299fcddbecfec07
+INSTALL /demos/javascript/Dollyfile-janis-install 44c9a867254e3a04cc0179fd9180120a18b4eb8c28dcc21546458238277e42fb
+INSTALL /demos/rust/Dollyfile-ripgrep cddae4fa95e38787cf71e0d53d6972afa7afaf0f85370504318ec5080703dfac
+INSTALL /demos/rust/Dollyfile-fd ab924b96326e49f8cbc684d9626ac01de86b6d8d0e2b9fbdf6755457761d516a
 REQUIRES HEADER quickjs-runner
 REQUIRES LIB    dolly-js
 REQUIRES LIB    quickjs

@@ -12,13 +12,13 @@ REQUIRES HOST upload@0
 # Padu, a workspace for coding agents, and its daemon, compiled by Cargo from the pinned sources,
 # offline, over its dependencies (padu-deps), on GPUI's platform for whitney (demos/gpui, platform/):
 # a window of /dev/win under whatever manager runs. The daemon starts the installed `pi --mode rpc` over pipes and keeps its tasks in SQLite.
-FROM /demos/padu/Dollyfile-padu-deps 3a7192d27ad6ccf70448e3ca7f69538be7a1d657c9de49760b47e43475b562cb
-USE /demos/whitney/Dollyfile-whitney 436d3a9bef1a7fde1c3d81a295f70ecbf078c207227f3b48232b47e0ec2e1d1f
-USE /demos/mojo/Dollyfile-max 6a7a4b2b7af166d761646c1e4026c5331ca0f552fabbdb77844cae33ab87fc44
+FROM /demos/padu/Dollyfile-padu-deps 66c8b55c51e1325d2ff8cad33669cd992ee55d15d3af7b25087a45e44d324c2d
+USE /demos/whitney/Dollyfile-whitney bb1c487668162bf53a192a2b7d4981537875d317753709d64fee7726b08d7529
+USE /demos/mojo/Dollyfile-max 27839eba513bd3c99369bc3cf1817a4fb9dc16efb743c2da6a18ccbdbd536512
 USE /Dollyfile-libdolly-aretha c852697937c314d81fcaba07a0772854b971dedd49be270c88a8593da994834a
-INSTALL /demos/pi/Dollyfile-pi-dolly fe28e7447ec600b6a6f21063d8780d08dfa499445fd46c33f02b6adde5969131
-INSTALL /demos/whitney/Dollyfile-whitney-fonts 99c4fd8fcd26e75b7a7cb2106e2564e64cff1528a33217a7f7ee59b59ca60cf8
-INSTALL /Dollyfile-git 8ec72ba5487c2f3a54fba67eb3cf5bd3942aa41f01f8298811d0829c027dc683
+INSTALL /demos/pi/Dollyfile-pi-dolly 526edf1e11c50b5be3a96a722e46d4e0d04f188eac70df3e0bd56bad7e526ca0
+INSTALL /demos/whitney/Dollyfile-whitney-fonts 9359dcbdfbee6cf4ab34adc9129cd66c7f2948d5542ef766c6e42016297f370d
+INSTALL /Dollyfile-git e750af3158f9f35762b4e9535444ccf5d237cff66ef7609701eb4d722eca5b44
 REQUIRES LIB whitney
 REQUIRES LIB mojo-rt
 REQUIRES LIB mojo-gpu

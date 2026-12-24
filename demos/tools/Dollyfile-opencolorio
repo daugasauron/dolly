@@ -8,12 +8,12 @@ REQUIRES HOST threads@0
 # pystring, minizip-ng and Imath packages, for programs the cc package builds:
 # its library, without its programs, Python, GPU tests or SIMD. Compiled with
 # -pthread: a program links it so, on threads@0.
-FROM /demos/cmake/Dollyfile-cmake-build 3b1cf3dd657ac595abb53de3c5e76a131cdb4ea9958ce23ecf1e1c876987c765
-INSTALL /demos/tools/Dollyfile-expat 204005b898e1d4f56101e1f50b1dc512d6290c9e3499ac71d723f1074650cac1
-INSTALL /demos/tools/Dollyfile-yaml-cpp e7544db5d9278303193ca2b16481879038d58788f67a52d467d14e6140ae9e4d
-INSTALL /demos/tools/Dollyfile-pystring 89108f11c41e73d2a296d59cb33062a3d04a521473e5980c32ff14450bf2d5f6
-INSTALL /demos/tools/Dollyfile-minizip-ng 9b387e8a64c0b293fc599a12eebd91b18d3c4e1bb0dfd254523a19151e2e27e6
-INSTALL /demos/tools/Dollyfile-imath fd9e7376f9d8e3d5a3e0d1764ddeceae285fc12e6b726351d4faced0390e311f
+FROM /demos/cmake/Dollyfile-cmake-build a038186ce0c8809f882de140174f898410106cb160ac8d48a46585dd59c8e47a
+INSTALL /demos/tools/Dollyfile-expat f2a76cf29adcd441ef74dab9c77bd8b0f50373f701ef03d5471fd2aa7077ebc4
+INSTALL /demos/tools/Dollyfile-yaml-cpp 5b41fb0cc6bdbcab1f3c81062d6471efd7cd6dee118583274b0917084f70fab3
+INSTALL /demos/tools/Dollyfile-pystring f8199b3b2dc095840340fd066db3b355399148e86fdf6f8cf922ce5c9c40bc69
+INSTALL /demos/tools/Dollyfile-minizip-ng 54c8c02590354b14b70676baec988b2b282ba213bd55405f4c910c3f265b343a
+INSTALL /demos/tools/Dollyfile-imath c8827a8548af859c2959058cdc6111a327e9606ba4a1a5828b43676b9438ea17
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES LIB expat

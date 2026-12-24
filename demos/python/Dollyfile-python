@@ -5,12 +5,12 @@ REQUIRES HOST dso@0
 REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
-FROM /Dollyfile-system 8756f275ff4bfefce6f2e0e3a63bfa6e03e2694df5ba6768f1e0b770aba58ab3
-USE /Dollyfile-gnu-config c860695f55b723da84ce3615a900ce8521f959a5d0b5c0a7800924a23f3fb876
+FROM /Dollyfile-system 445bf7bc68936c4789592de6d5b78d544b415cebc1f72a6b9299fcddbecfec07
+USE /Dollyfile-gnu-config 2e3e102f7f70b9991835ceed341c31018e16af9913a9802620fc9407edae0b7b
 USE /Dollyfile-curl 1c90679bfec7f716ed73737cadd589291f51990718d2736c1203500fccbffc07
-USE /demos/tools/Dollyfile-sqlite 718104953f98f23985127b9b8ff1ce451b39114889dd7aa5c2f280f04faf91a1
-USE /demos/tools/Dollyfile-bzip2 63c3f937264503152332b7a274c4e481fd6cd26916e6ee5d25bd318e3537ea54
-USE /demos/tools/Dollyfile-xz 1388455bd2b68c8d32c2d7bd6bd8512d61d7b3371649896ca18a25e4bb57d2fb
+USE /demos/tools/Dollyfile-sqlite 288640d28d65dab1aa38ce6f4b84ff0c76629e22020fc0b503d6c0dacca4ef39
+USE /demos/tools/Dollyfile-bzip2 61be66563dab1cc60cca5a8a99bb5afdea75e68c321aac893c5214eb1ebe9852
+USE /demos/tools/Dollyfile-xz 24d9ff11f64f9c3555807a784f0b0bad442cdda2e94aef0266acdc83e203e282
 # Build the Python runtime and native extension SDK; pip.dm adds pip.
 REQUIRES HEADER curl
 REQUIRES HEADER http
@@ -37,7 +37,7 @@ REQUIRES TOOL   tar
 REQUIRES TOOL   test
 REQUIRES TOOL   touch
 
-INSTALL /demos/python/Dollyfile-libffi 7e7cf89980552060b81c39ecaf4428355b94e6be61b10c5c9ecde2d5abfc6750
+INSTALL /demos/python/Dollyfile-libffi 89bfcbc97e63760e93fc35be5b6e6e5291a5dc41ab5672060ff2d4c70d789ecb
 # python links the three USEd libraries statically and carries their licences.
 FILE /usr/share/licenses/sqlite/blessing
 FILE /usr/share/licenses/bzip2/LICENSE

@@ -8,8 +8,8 @@ REQUIRES HOST runtime@0
 # cimgui's own build makes it: the backends' functions with C linkage, no
 # exceptions or RTTI, ImGui's obsolete functions and its demo windows left out.
 # A C++ program takes the imgui package instead.
-FROM /demos/x11/Dollyfile-x11-build 8040f50c2d3e0b8bbe57f14eece938f798c6149762512c270658aa9daa9b97e8
-USE /demos/sdl2/Dollyfile-sdl2-x11 ab67fb5b47f10d4fe028426e364beacf05bfb92687545561dcbb93ca7c5c4609
+FROM /demos/x11/Dollyfile-x11-build c9d6353ad6e323ae4723434c4fab0e2003afd4dd4bca83f2fe769ed5d56d95bc
+USE /demos/sdl2/Dollyfile-sdl2-x11 1eddc722939dac7c7e4de07e0a8c0de3b2c60275847c6a72e50b83d34531c873
 REQUIRES TOOL ar
 REQUIRES TOOL c++
 REQUIRES TOOL cp

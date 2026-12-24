@@ -10,7 +10,7 @@ REQUIRES HOST threads@0
 FROM /Dollyfile-system-build 381bca41651a5dcbbac941ec6d305b12fdf04bd7fb8cde08c83724faa72bc419
 USE /Dollyfile-zlib 5cdd0b8427b667c8912c1ee0a5e43c8d3c5d1027ace427ff8e4ffe2e0d8d280c
 # The editor of git commit, rebase -i and tag -a: Git's default, vi.
-INSTALL /Dollyfile-vi b96dc5b436576d17b7541497c6197a17f24b624d269b9dbfbaf9affd59535c8e
+INSTALL /Dollyfile-vi fe854380d937588235968e6f2a0d62b32ed2d148b3e26254addcb241c407f633
 REQUIRES HEADER libc
 REQUIRES HEADER runtime
 REQUIRES HEADER zlib

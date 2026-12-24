@@ -7,8 +7,8 @@ REQUIRES HOST threads@0
 
 # TypeScript's compiler as Microsoft's npm archive holds it, unchanged, run
 # by Janis: tsc is the runner started on the archive's own compiler script.
-FROM /Dollyfile-system-tools 2175dc9e240c228c0ccbd65790b58c2aba542a7d1cef7d8a6425030af49fac0e
-INSTALL /demos/javascript/Dollyfile-janis fdc8653da3ef500303c00ac8221efe00f84b7ff955f12f083e9d592b35ab8481
+FROM /Dollyfile-system-tools f58062ef9f8cccc3369d04ad9eb0671982007c92190803c42113ee2dd6bcd9df
+INSTALL /demos/javascript/Dollyfile-janis 9acbeb2d6060280281af2a4aa39fac0bac0f6384e74d7e55ab0667052423bdce
 
 REQUIRES HEADER libc
 REQUIRES HEADER quickjs-runner

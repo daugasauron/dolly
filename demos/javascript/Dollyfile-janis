@@ -11,8 +11,8 @@ REQUIRES HOST threads@0
 # links -ldolly-js -lquickjs and reads the two scripts kept here when it starts,
 # and a third, node:test, when it is asked for.
 # WebAssembly modules run in WAMR's fast interpreter, compiled into the runner.
-FROM /Dollyfile-system-tools 2175dc9e240c228c0ccbd65790b58c2aba542a7d1cef7d8a6425030af49fac0e
-INSTALL /demos/javascript/Dollyfile-quickjs 53aa85649c7db688f357337a132c50be511448ada6f559b1d19f819cdb219955
+FROM /Dollyfile-system-tools f58062ef9f8cccc3369d04ad9eb0671982007c92190803c42113ee2dd6bcd9df
+INSTALL /demos/javascript/Dollyfile-quickjs 7989f7e19dd3e3a9758fabd9b72d08479e5d5ee058d3e63b4fbe980662788a07
 INSTALL /Dollyfile-libdolly-download db86b24855c5d51a49649c82be5e2041fe93c7cb9f8a776dba5afe7c3485470e
 INSTALL /Dollyfile-libdolly-http 35b7ab54776259f2e3a0e08b647b97494b3ed7dc4777d2af598047b72f0e2c88
 

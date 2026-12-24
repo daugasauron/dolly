@@ -8,10 +8,10 @@ REQUIRES HOST threads@0
 # package builds: its libraries, with its compressors over the libdeflate and
 # OpenJPH packages and Imath's half floats. Compiled with -pthread: its
 # call_once links only so, and a program links it so, on threads@0.
-FROM /demos/cmake/Dollyfile-cmake-build 3b1cf3dd657ac595abb53de3c5e76a131cdb4ea9958ce23ecf1e1c876987c765
-INSTALL /demos/tools/Dollyfile-imath fd9e7376f9d8e3d5a3e0d1764ddeceae285fc12e6b726351d4faced0390e311f
-INSTALL /demos/tools/Dollyfile-libdeflate fdfaf2fecf4a3d6e80919555bba28506e901b95ea22aa49daafe0c0d79970384
-INSTALL /demos/tools/Dollyfile-openjph 44c5cc6a806a4f3df383f66ecdccde05a4bfa92c39ef52b74ea2e2a6739152cd
+FROM /demos/cmake/Dollyfile-cmake-build a038186ce0c8809f882de140174f898410106cb160ac8d48a46585dd59c8e47a
+INSTALL /demos/tools/Dollyfile-imath c8827a8548af859c2959058cdc6111a327e9606ba4a1a5828b43676b9438ea17
+INSTALL /demos/tools/Dollyfile-libdeflate 30ff64c7e181bf1c70bcd20dbf4b63e85ccafbe45a73a7bb2696dcc7f40923a4
+INSTALL /demos/tools/Dollyfile-openjph 99430747492cfeaf1eb215033d6af881ee68f704becb3f6fe28686302cd4feb5
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES HEADER Imath

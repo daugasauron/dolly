@@ -25,12 +25,12 @@ REQUIRES HOST dso@0
 # command reads and changes and the app reloads as it changes. No HTTP rows: the page's policy is
 # the open one (the owner, 10 December 2026).
 
-INSTALL /Dollyfile-core 6c130f8ff989e265e0c55be5a1bc82b1240e8af86b3c1d4d7b8e87dae1c2cb7f
-INSTALL /Dollyfile-posix 240a33ca1590ed2a593564a1a8e19be20d36cc4da7ef8dd4f021984d6b338e1b
-INSTALL /demos/godot/Dollyfile-godot c322dc4e8e08e013208878fd1214aca3afbf8b17f9c6661060b90f3d84392411
-INSTALL /demos/pi/Dollyfile-pi-dolly fe28e7447ec600b6a6f21063d8780d08dfa499445fd46c33f02b6adde5969131
+INSTALL /Dollyfile-core dcaaf447e7b1ac97e6539e45564d534a04e70a573905d9e442e4757ce76e2a39
+INSTALL /Dollyfile-posix 5f5c3851465cb689a74f72944f9acfeebc85c083f3786591699fa8e24380c7bf
+INSTALL /demos/godot/Dollyfile-godot faf9ccfd61ee44d660aff1c98dfce005d955935ffc09fa6605b2b601435429eb
+INSTALL /demos/pi/Dollyfile-pi-dolly 526edf1e11c50b5be3a96a722e46d4e0d04f188eac70df3e0bd56bad7e526ca0
 INSTALL /demos/home-planner/Dollyfile-pi-pane c15337940f351757722e034f8745b86d2586fbeda140c0bc4c91a2e1a191a45d
-INSTALL /demos/ffmpeg/Dollyfile-ffmpeg 25cfe7c67e47bef8e95b114af727a0ac5ec7efe360f96c357bae0791a50d11b7
+INSTALL /demos/ffmpeg/Dollyfile-ffmpeg 4c701275bb305ea2861ca35d1625cd79900b605afe1b688657466c6968671ab2
 # The recipe engine, which a recipe built FROM this image resumes: a home of its own is this
 # planner with its plan in ~/plans.
 INSTALL /Dollyfile-dollyfile 2ba3d03062abbcf21d57c56e7d8544eb40c39c664df79f34f63fab269cca10c9

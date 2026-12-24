@@ -6,8 +6,8 @@ REQUIRES HOST runtime@0
 # run unix/configure, so the flags say what it would find here. The sources
 # are C of 1990, which -std=gnu89 compiles. zip -T starts unzip, so unzip
 # comes with it.
-FROM /demos/tools/Dollyfile-tools-build b368fa205ceda56e90f5b76803a43829baff0da23bc4c20bbe28dd95d389d5fd
-INSTALL /demos/tools/Dollyfile-unzip 85fc53b0ee03a367f26855d3eecdf2f579157c7769369ad06d5616e9c53c2833
+FROM /demos/tools/Dollyfile-tools-build 6b8a9c8590c511f8a65f10913b83de34e8ce4654660d867c6599fca9f16bd430
+INSTALL /demos/tools/Dollyfile-unzip 1e85fc272c90c79bf41ccef02ec33da5e65ffb4318debe4a1d91e8aa7058809c
 
 REQUIRES HEADER libc
 REQUIRES TOOL   cc

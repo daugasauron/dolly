@@ -12,9 +12,9 @@ REQUIRES HOST threads@0
 # - threads: CMake's FindThreads takes -pthread on Dolly (demos/cmake/Dolly.cmake), so DuckDB's
 #   Threads::Threads makes it threaded, with worker threads and its memory limit sized by the
 #   memory it may have. So the package needs threads@0.
-FROM /demos/cmake/Dollyfile-cmake-build 3b1cf3dd657ac595abb53de3c5e76a131cdb4ea9958ce23ecf1e1c876987c765
+FROM /demos/cmake/Dollyfile-cmake-build a038186ce0c8809f882de140174f898410106cb160ac8d48a46585dd59c8e47a
 INSTALL /Dollyfile-zlib 5cdd0b8427b667c8912c1ee0a5e43c8d3c5d1027ace427ff8e4ffe2e0d8d280c
-INSTALL /demos/tools/Dollyfile-expat 204005b898e1d4f56101e1f50b1dc512d6290c9e3499ac71d723f1074650cac1
+INSTALL /demos/tools/Dollyfile-expat f2a76cf29adcd441ef74dab9c77bd8b0f50373f701ef03d5471fd2aa7077ebc4
 REQUIRES HEADER expat
 REQUIRES HEADER zlib
 REQUIRES LIB expat

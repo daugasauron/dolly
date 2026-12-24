@@ -10,10 +10,10 @@ REQUIRES HOST audio@0
 # where Dolly's memory goes, as the kernel's /proc/memory and /proc/processes
 # tell it, read once a second. Built as amy-gui is (Dollyfile-amy-gui): zig
 # build links the program on the cimgui package.
-FROM /demos/x11/Dollyfile-x11-build 8040f50c2d3e0b8bbe57f14eece938f798c6149762512c270658aa9daa9b97e8
-USE /demos/sdl2/Dollyfile-sdl2-x11 ab67fb5b47f10d4fe028426e364beacf05bfb92687545561dcbb93ca7c5c4609
-USE /demos/desktop/Dollyfile-cimgui 1e0da24bb9b65bf24575a4b87d50d6867a460ff02a0eaf335017354076254b79
-USE /demos/zig/Dollyfile-zig-llvm a594fc754c813c6a6a44bbd8c1109f397f14d2825bdbeff19599b0240970309e
+FROM /demos/x11/Dollyfile-x11-build c9d6353ad6e323ae4723434c4fab0e2003afd4dd4bca83f2fe769ed5d56d95bc
+USE /demos/sdl2/Dollyfile-sdl2-x11 1eddc722939dac7c7e4de07e0a8c0de3b2c60275847c6a72e50b83d34531c873
+USE /demos/desktop/Dollyfile-cimgui 60505b1d8cca33f91403067860f5d70c28121bd22008808d8a317eb46c17586c
+USE /demos/zig/Dollyfile-zig-llvm cf41804b1ba58772ecd75facebc3eb58147329f9f3e25770d1313983e127fe78
 REQUIRES TOOL ar
 REQUIRES TOOL c++
 REQUIRES TOOL cc

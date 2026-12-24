@@ -8,8 +8,8 @@ REQUIRES HOST threads@0
 # node, npm and npx, the names a repository's scripts call: Janis under the
 # name node, and npm's commands for a project's scripts and packages, which
 # janis-install installs. It is Dolly's own npm, not npm Inc.'s.
-FROM /Dollyfile-system-tools 2175dc9e240c228c0ccbd65790b58c2aba542a7d1cef7d8a6425030af49fac0e
-INSTALL /demos/javascript/Dollyfile-janis-install 2019416004c9d3f919b43fe7149852e797d47dead62abea06174bf568dbc8140
+FROM /Dollyfile-system-tools f58062ef9f8cccc3369d04ad9eb0671982007c92190803c42113ee2dd6bcd9df
+INSTALL /demos/javascript/Dollyfile-janis-install 44c9a867254e3a04cc0179fd9180120a18b4eb8c28dcc21546458238277e42fb
 
 REQUIRES TOOL janis
 REQUIRES TOOL janis-install
