@@ -96,7 +96,7 @@ FILE /etc/dolly/shell
 FILE /etc/dolly/editor
     #!/bin/slop
     cd /usr/src/dolly
-    nvim kernel/pty.c
+    NVIM_NOTTYFAST=1 nvim kernel/pty.c
     exec /bin/slop
 FILE /usr/share/classicube/options.txt
     window-width=960
@@ -108,7 +108,7 @@ FILE /etc/dolly/init.slop
     export DOLLY_WINDOWS=/dev/win
     # Seen until the desktop draws its first picture.
     printf '\n  A house of windows\n\n  Four rooms, and programs in each of them, are starting.\n\n'
-    printf '  press a room to go in, the wheel (or two fingers) to go out again\n'
+    printf '  \033[33mpress a room to go in\033[0m, the wheel (or two fingers) to go out again\n'
     printf '  drag beside a window to look round, a title to carry it\n'
     printf '  `  all keys\n'
     shakira > /tmp/shakira.log 2>&1 &

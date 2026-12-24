@@ -79,4 +79,5 @@ each window `window ID X Y Z`, its middle, the direction its face looks in, its 
 - `shakira-build`: shakira, the window manager, as a package.
 - `shakira`: a house of four rooms with programs at work in each of them.
 
-In its rooms: a shell, Ladybird and adele; a city of files and Neovim; ClassiCube and a paper king; a film (`film.mp4`).
+In its rooms: a shell, Ladybird and adele; a city of files and Neovim; ClassiCube and a paper king; a film
+(`film.mp4`: from the street into the reef, filmed in the demo of six worlds).

@@ -256,10 +256,15 @@ def compile_room() raises:
 def bar(mut stage: Stage, hall: Hall) raises:
     """The buttons for fingers, and over them what fingers do."""
     var line = String("the programs start") if len(hall.windows) == 0 else String("drag the empty desktop: into the room")
+    var lead = String()
     if hall.out and hall.past.whole:
         line = ago(hall) + "      drag left or right      a press: now"
     elif hall.out:
-        line = "press a room to go in      drag a window to another room"
+        lead = "press a room to go in"
+        line = "drag a window to another room"
+        if hall.offered > 0:
+            lead = "past: the whole house goes back in time"
+            line = String()
     elif hall.layout != FLAT:
         line = "one finger beside a window: look round" if hall.tall() else "beside a window: one finger looks round, two go nearer        a title: carry it, or throw it at a wall"
     var row = hall.css(44)
@@ -268,7 +273,10 @@ def bar(mut stage: Stage, hall: Hall) raises:
     var high = head + hall.rows() * row
     var pixels = List[UInt32](length=width * high, fill=0xFF000000)
     var small = Float32(hall.css(12))
-    write_text(pixels, width, high, (width - text_width(small, line)) // 2, hall.css(3), small, line, GREY)
+    var after = text_width(small, lead) + (hall.css(18) if lead and line else 0)
+    var from_ = (width - after - text_width(small, line)) // 2
+    write_text(pixels, width, high, from_, hall.css(3), small, lead, YELLOW)
+    write_text(pixels, width, high, from_ + after, hall.css(3), small, line, PAPER_INK if lead else GREY)
     var each = BUTTONS // hall.rows()
     var size = Float32(hall.css(13))
     var gap = hall.css(2)
@@ -278,12 +286,22 @@ def bar(mut stage: Stage, hall: Hall) raises:
         var right = (n % each + 1) * width // each - gap
         var top = head + n // each * row + gap
         var low = top + row - 2 * gap
+        var lit = hall.glow() >= 0 and buttons[n][1] == "p"
         for y in range(top, low):
             var rim = y - top < gap // 2 or low - y <= gap // 2
             for x in range(left, right):
-                pixels[y * width + x] = YELLOW if rim or x - left < gap // 2 or right - x <= gap // 2 else 0xFF2E2E2E
-        write_text(pixels, width, high, (left + right - text_width(size, buttons[n][0])) // 2, top + (row - 2 * gap - Int(size * 1.25)) // 2, size, buttons[n][0], PAPER_INK)
+                pixels[y * width + x] = YELLOW if rim or x - left < gap // 2 or right - x <= gap // 2 else (shine(hall.glow()) if lit else 0xFF2E2E2E)
+        write_text(pixels, width, high, (left + right - text_width(size, buttons[n][0])) // 2, top + (row - 2 * gap - Int(size * 1.25)) // 2, size, buttons[n][0], 0xFF1A1A1A if lit else PAPER_INK)
     stage.write(pixels^, width, high)
+
+
+def shine(glow: Int) -> UInt32:
+    """The accent, from half to all of its light."""
+    var part = UInt32(60 + max(glow, 0) * 40 // 6)  # Of a hundred.
+    var sum = UInt32(0xFF000000)
+    for shift in range(0, 24, 8):
+        sum |= (((YELLOW >> UInt32(shift)) & 0xFF) * part // 100) << UInt32(shift)
+    return sum
 
 
 def ago(hall: Hall) -> String:
@@ -296,6 +314,7 @@ def ago(hall: Hall) -> String:
 def note(mut stage: Stage, hall: Hall, asked: Bool) raises:
     """The keys, written under the room: a few of them, or all once the leader is pressed."""
     var lines: List[String]
+    var lead = String()  # What to do first, brighter.
     if hall.fingers:
         bar(stage, hall)
         return
@@ -311,22 +330,36 @@ def note(mut stage: Stage, hall: Hall, asked: Bool) raises:
     elif hall.out and hall.past.whole:
         lines = [ago(hall) + "        drag left or right, or the wheel   through the past of the house        a press   now again"]
     elif hall.out:
-        lines = ["press a room to go in        drag a window into another room        ` p   its past        ` v   in or out        `   all keys"]
+        lead = "press a room to go in"
+        lines = ["drag a window into another room        ` v   in or out        `   all keys"]
+        if hall.offered > 0:
+            lead = "press here: the whole house goes back in time"
+            lines = ["` p"]
     elif hall.layout == FLAT:
         lines = ["`  Space   into the room            `   all keys"]
     else:
-        lines = ["press here, or `  v   out to the house        `  h   straight before you        drag beside a window   look round        drag a title   carry it        `   all keys"]
+        lead = "press here: out to the house"
+        lines = ["`  h   straight before you        drag beside a window   look round        drag a title   carry it        `   all keys"]
     var size = max(Float32(stage.height) * 0.0125, Float32(13) * Float32(hall.scale) / 1000)
+    var after = 0
+    if lead:
+        size *= 1.3
+        after = text_width(size, lead) + Int(size * 3)
     var wide = 0
     for line in lines:
-        wide = max(wide, text_width(size, line))
+        wide = max(wide, after + text_width(size, line))
+    if after > 0 and wide + Int(size * 1.7) > stage.width:  # What to do first alone.
+        wide = after - Int(size * 3)
+        lines[0] = String()
     var high = Int(size * 1.7)
     var pad = high // 2
     if wide + 2 * pad > stage.width:
         lines.clear()
     var pixels = List[UInt32](length=(wide + 2 * pad) * high * len(lines), fill=0xFF000000)
     for n in range(len(lines)):
-        write_text(pixels, wide + 2 * pad, high * len(lines), pad, n * high + high // 6, size, lines[n], YELLOW if asked else GREY)
+        write_text(pixels, wide + 2 * pad, high * len(lines), pad + after, n * high + high // 6, size, lines[n], YELLOW if asked else (PAPER_INK if lead else GREY))
+    if lead:
+        write_text(pixels, wide + 2 * pad, high * len(lines), pad, high // 6, size, lead, shine(hall.glow()) if hall.glow() >= 0 else YELLOW)
     stage.write(pixels^, wide + 2 * pad, high * len(lines))
 
 
@@ -372,7 +405,8 @@ def signs(mut stage: Stage, mut hall: Hall) raises:
     hall.changed = True
 
 
-comptime REST = 1000  # ms between the pictures of a window in a room nobody looks into.
+comptime REST = 1000  # ms between the pictures of a window in a room nobody looks into,
+comptime SMALL = 30  # and of one that is seen, but not the one before the eye.
 
 
 def asked(mut manager: Manager, mut hall: Hall, mut framed: List[UInt64]) raises:
@@ -380,7 +414,10 @@ def asked(mut manager: Manager, mut hall: Hall, mut framed: List[UInt64]) raises
     var later = List[UInt64]()
     for id in framed:
         var i = hall.find(id)
-        if i >= 0 and not hall.shows(i) and hall.now - hall.windows[i].fed < REST:
+        var rest = 0
+        if i >= 0 and (hall.out or hall.windows[i].id != hall.focused()):
+            rest = SMALL if hall.shows(i) else REST
+        if i >= 0 and hall.now - hall.windows[i].fed < rest:
             later.append(id)
             continue
         if i >= 0:
@@ -426,6 +463,7 @@ def main() raises:
     var judged = 0  # When the device was last timed.
     var timed = List[Float64]()  # What a frame took, since the room was last drawn otherwise.
     var buttoned = False
+    var glowed = -1  # How bright that was.
     var noted = -1  # What the line at the lower edge was written for.
     var cursor = String("default")
     makedirs(WINDOWS, exist_ok=True)
@@ -454,7 +492,7 @@ def main() raises:
         if hall.tilt.file:
             ready.append(PollFd(hall.tilt.file.value().fd, POLL_IN, 0))
         var busy = hall.moving or hall.changed or (not stage.built and stage.sketch_step > 0)
-        _ = poll(Span(ready), 1 if pace.flying else (0 if busy else max(pace.timeout(), -1) if pace.timeout() > 0 else (8 if folders.folders or waiting else 100)))
+        _ = poll(Span(ready), 1 if pace.flying else (0 if busy else max(pace.timeout(), -1) if pace.timeout() > 0 else (4 if framed else 8 if folders.folders or waiting else 100)))
         if ready[2].revents & POLL_IN:
             break
         hall.now = Int(perf_counter_ns()) // 1_000_000
@@ -588,8 +626,11 @@ def main() raises:
             hall.changed = True
         manager.deliver(hall.outbox)
         var noting = (4 if leader.begun else 0) + (2 if hall.layout == FLAT else 0) + (1 if len(hall.windows) == 0 else 0) + (8 if stage.built else 0) + (16 if hall.fingers else 0) + (32 if hall.to_day > 0.5 else 0) + (64 if hall.hanging() != 0 else 0) + stage.height * 128 + stage.width * 8388608 + (((hall.past.ago // 1000 + 1) if hall.past.whole else 0) * 2 + (1 if hall.out else 0)) * (1 << 40)
-        if noting != noted:
+        if stage.built:
+            hall.offer(began // 1_000_000)
+        if noting != noted or hall.glow() != glowed:
             noted = noting
+            glowed = hall.glow()
             note(stage, hall, leader.begun)
             hall.changed = True
         var now = Int(perf_counter_ns())

@@ -166,6 +166,7 @@ struct Hall(Movable):
     var names: List[String]  # The rooms', on SIGNS over their windows, seen from outside.
     var signs: List[Sheet]
     var renamed: Bool
+    var offered: Int  # ms, since when the house's past is offered: 0 not yet, -1 no more.
     var leans: List[Float32]  # In the row: each one's angle and its speed, the front one first.
     var falls: List[Float32]
 
@@ -223,12 +224,27 @@ struct Hall(Movable):
         self.names = [String("desk"), String("agents"), String("play"), String("film")]
         self.signs = List[Sheet]()
         self.renamed = True
+        self.offered = 0
         self.leans = List[Float32]()
         self.falls = List[Float32]()
 
     def css(self, pixels: Float32) -> Int:
         """So many CSS pixels in the screen's own."""
         return Int(pixels * Float32(max(Int(self.scale), 1000)) / 1000)
+
+    def offer(mut self, since: Int):
+        """Before the house, a minute after its beginning, its past is offered once, for some seconds."""
+        if self.offered == 0 and self.out and self.gone_out == 1 and not self.past.whole and self.now - since > 60_000:
+            self.offered = self.now
+        elif self.offered > 0 and (not self.out or self.now - self.offered > 24_000):
+            self.offered = -1
+
+    def glow(self) -> Int:
+        """How bright what is offered is, 0 to 6; -1 where nothing is."""
+        if self.offered <= 0:
+            return -1
+        var step = (self.now - self.offered) // 90 % 12
+        return step if step <= 6 else 12 - step
 
     def buttons(self) -> List[Tuple[String, String]]:
         """The rarer ones last: the page's note of the GPU lies over them at first."""
@@ -607,46 +623,89 @@ struct Hall(Movable):
             return
         var h = Float32(self.height)
         var walls = walls_of(self.width, self.height)
-        var wide = walls.sides * 1.80
-        var high = (walls.roof - self.floor_there()) * 0.77
-        var gap = h * 0.055
-        # Rows across the opening, each as high as its windows' widths let it be; as many as show the most.
-        var rows = 1
-        var best: Float32 = 0
-        for pass_ in range(5):
-            var tried = pass_ + 1 if pass_ < 4 else rows
-            if tried > len(ids):
-                continue
-            var most = (high - gap * Float32(tried - 1)) / Float32(tried)
-            var sum: Float32 = 0
-            var top = self.floor_there() + h * 0.09 + high
-            for row in range(tried):
-                var first = len(ids) * row // tried
-                var after = len(ids) * (row + 1) // tried
-                var shapes: Float32 = 0
-                for n in range(first, after):
-                    ref s = self.sheets[ids[n]]
-                    shapes += Float32(s.width) / Float32(s.height + s.strip)
-                var between = gap * Float32(after - first - 1)
-                var tall = min(most, (wide - between) / shapes)
-                sum += shapes * tall * tall
-                if pass_ < 4:
-                    continue
-                var x = -(shapes * tall + between) / 2
-                for n in range(first, after):
-                    var i = ids[n]
-                    ref s = self.sheets[i]
-                    var scale = tall / Float32(s.height + s.strip)
-                    var own = Float32(s.width) * scale
-                    self.windows[i].to_scale = scale
-                    var at = x + own / 2
-                    x += own + gap
-                    var y = top - (most - tall) / 2 - Float32(s.strip) * scale - Float32(s.height) * scale / 2
-                    self.place(i, vec(at, y, h * (1.15 + 0.10 * Float32(row) - 0.12 * abs(at) / walls.sides)), Turn.of(-at / walls.sides * 0.16, 0))
-                top -= most + gap
-            if sum > best:
-                best = sum
+        var wide = walls.sides * 1.90
+        var high = walls.roof - self.floor_there() - h * 0.22
+        var low = self.floor_there() + h * 0.05
+        var gap = h * 0.035
+        # In rows, each as high as its windows' widths let it be, or the one used last large and the others in a column
+        # beside it: whichever shows the most of them.
+        var rows = 0
+        var best: Float32 = -1
+        for tried in range(min(len(ids), 4) + 1):
+            var score = self.fill(ids, tried, wide, high, low, gap, False)
+            if score > best:
+                best = score
                 rows = tried
+        _ = self.fill(ids, rows, wide, high, low, gap, True)
+
+    def fill(mut self, ids: List[Int], rows: Int, wide: Float32, high: Float32, low: Float32, gap: Float32, hang: Bool) -> Float32:
+        """The windows in ROWS (0: one large, a column beside it) within WIDE by HIGH: how much of them is seen, the sum of
+        their sizes' roots. HANG: and there they go."""
+        var seen: Float32 = 0
+        if rows == 0:
+            if len(ids) < 3:
+                return -1
+            var main = 0
+            for id in reversed(self.order):
+                for n in range(len(ids)):
+                    main = n if self.windows[ids[n]].id == id else main
+            var shape = self.shape(ids[main])
+            var others: Float32 = 0  # The column's height for a width of 1.
+            for n in range(len(ids)):
+                others += 1 / self.shape(ids[n]) if n != main else 0
+            var between = gap * Float32(len(ids) - 2)
+            var tall = min(high, (wide - gap + between / others) / (shape + 1 / others))
+            var aside = (tall - between) / others
+            var left = -(tall * shape + gap + aside) / 2
+            var top = low + (high + tall) / 2
+            seen += tall * sqrt(shape)
+            if hang:
+                self.put(ids[main], left, top, tall)
+            for n in range(len(ids)):
+                if n == main:
+                    continue
+                var own = aside / self.shape(ids[n])
+                seen += sqrt(own * aside)
+                if hang:
+                    self.put(ids[n], left + tall * shape + gap, top, own)
+                top -= own + gap
+            return seen
+        var most = (high - gap * Float32(rows - 1)) / Float32(rows)
+        var top = low + high
+        for row in range(rows):
+            var first = len(ids) * row // rows
+            var after = len(ids) * (row + 1) // rows
+            var shapes: Float32 = 0
+            for n in range(first, after):
+                shapes += self.shape(ids[n])
+            var between = gap * Float32(after - first - 1)
+            var tall = min(most, (wide - between) / shapes)
+            var x = -(shapes * tall + between) / 2
+            for n in range(first, after):
+                var own = tall * self.shape(ids[n])
+                seen += sqrt(tall * own)
+                if hang:
+                    self.put(ids[n], x, top - (most - tall) / 2, tall)
+                x += own + gap
+            top -= most + gap
+        return seen
+
+    def shape(self, i: Int) -> Float32:
+        """How much wider than high the window is, with its strip."""
+        ref s = self.sheets[i]
+        return Float32(s.width) / Float32(s.height + s.strip)
+
+    def put(mut self, i: Int, left: Float32, top: Float32, tall: Float32):
+        """The window near the room's opening, its corner at LEFT and TOP, TALL with its strip."""
+        ref s = self.sheets[i]
+        var scale = tall / Float32(s.height + s.strip)
+        var at = left + Float32(s.width) * scale / 2
+        var aside = at / walls_of(self.width, self.height).sides
+        self.windows[i].to_scale = scale
+        self.place(
+            i, vec(at, top - Float32(s.strip) * scale - Float32(s.height) * scale / 2, Float32(self.height) * (1.5 - 0.10 * abs(aside))),
+            Turn.of(-aside * 0.10, 0),
+        )
 
     def shelve_all(mut self, room: Int):
         """Those on the shelf stand small on the floor, side by side, so near that they are seen under the front one."""
@@ -988,8 +1047,8 @@ struct Hall(Movable):
             var sign = self.signs[room].copy()
             var h = Float32(self.height)
             var walls = walls_of(self.width, self.height)
-            sign.scale = h * 0.13 / Float32(sign.height)
-            sign.at = vec(-walls.sides + h * 0.07 + Float32(sign.width) * sign.scale / 2, walls.roof - h * 0.12, CUT * h - h * 0.02)
+            sign.scale = h * 0.12 / Float32(sign.height)
+            sign.at = vec(-walls.sides + h * 0.07 + Float32(sign.width) * sign.scale / 2, walls.roof - h * 0.09, CUT * h - h * 0.02)
             sign.room = room
             sign.seen = self.part_out
             all.append(sign^)
@@ -998,6 +1057,7 @@ struct Hall(Movable):
     def remember(mut self):
         """The past of the window that has the keys, or away again."""
         if self.out:
+            self.offered = -1
             self.past.look(self.now)
             self.moving = True
             return
@@ -1046,7 +1106,9 @@ struct Hall(Movable):
         self.pointer_y = y
         if not self.fingers and self.layout != FLAT and stage.note_h > 0 and y > Float32(self.height - stage.note_h - self.height // 90) and abs(x - Float32(self.width) / 2) < Float32(stage.note_w) / 2:
             # The line at the lower edge says so.
-            if not self.out:
+            if self.out and self.offered > 0:
+                self.remember()
+            elif not self.out:
                 self.leave()
             self.hands.append(Hand(contact, NONE, 0, x, y, x, y, 0, x, y, self.now))
             self.moving = True
