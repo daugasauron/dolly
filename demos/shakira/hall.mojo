@@ -343,7 +343,7 @@ struct Hall(Movable):
     def strip(self) -> Int:
         """A title strip's height: a finger's on a phone."""
         var css = Float32(max(Int(self.scale), 1000)) / 1000
-        return Int((Float32(40) if self.tall() else Float32(30)) * css)
+        return Int(max((Float32(40) if self.tall() else Float32(30)) * css, Float32(0) if self.fingers else Float32(self.height) * 0.036))
 
     def find(self, id: UInt64) -> Int:
         for i in range(len(self.windows)):
@@ -713,7 +713,7 @@ struct Hall(Movable):
         var h = Float32(self.height)
         var walls = walls_of(self.width, self.height)
         var wide = walls.sides * (Float32(1.98) if self.tall() else Float32(1.90))
-        var high = walls.roof - self.floor_there() - h * (Float32(0.12) if self.tall() else Float32(0.22))
+        var high = walls.roof - self.floor_there() - h * (Float32(0.145) if self.tall() else Float32(0.22))
         var low = self.floor_there() + h * 0.05
         var gap = h * (Float32(0.018) if self.tall() else Float32(0.035))
         # In rows, each as high as its windows' widths let it be, or the one used last large and the others in a column
@@ -1185,8 +1185,8 @@ struct Hall(Movable):
             var sign = self.signs[room].copy()
             var h = Float32(self.height)
             var walls = walls_of(self.width, self.height)
-            sign.scale = h * 0.12 / Float32(sign.height)
-            sign.at = vec(-walls.sides + h * 0.07 + Float32(sign.width) * sign.scale / 2, walls.roof - h * 0.09, CUT * h - h * 0.02)
+            sign.scale = h * (Float32(0.12) if self.tall() else Float32(0.16)) / Float32(sign.height)
+            sign.at = vec(-walls.sides + h * 0.07 + Float32(sign.width) * sign.scale / 2, walls.roof - h * (Float32(0.09) if self.tall() else Float32(0.10)), CUT * h - h * 0.02)
             sign.room = room
             sign.seen = self.part_out
             all.append(sign^)
