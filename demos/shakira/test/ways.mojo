@@ -23,7 +23,6 @@ def still(mut hall: Hall, mut stage: Stage, mut out: FileHandle) raises:
     for _ in range(400):
         _ = hall.step(1.0 / 60)
     stage.floor = hall.floor()
-    stage.metre = hall.metre()
     stage.set(hall.shown(), hall.eye, 0, 0.1)
     stage.draw()
     var row = List[UInt32](length=hall.width * hall.height, fill=0)

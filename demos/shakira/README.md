@@ -74,5 +74,6 @@ each window `window ID X Y Z`, its middle, the direction its face looks in, its 
 ## Images
 
 - `shakira-build`: shakira, the window manager, as a package.
-- `shakira`: the house: a shell, Ladybird and adele; a city of files and Neovim; ClassiCube and a paper king; a film (`film.mp4`,
-  the room itself, drawn by `test/play.mojo`).
+- `shakira`: a house of four rooms with programs at work in each of them.
+
+In its rooms: a shell, Ladybird and adele; a city of files and Neovim; ClassiCube and a paper king; a film (`film.mp4`).
