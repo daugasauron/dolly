@@ -53,8 +53,8 @@ struct Shell(Movable):
     var outbox: List[Sent]
     var framed: List[UInt64]  # Windows drawn into the screen's last frame: told FRAME once it is shown.
     var compositor: Compositor
-    var surfaced: List[Tuple[Int, UInt64]]  # Images whose window's surface changed, and its handle: the
-    # program imports them (compositor.surface, Dolly's alone).
+    var surfaced: Dict[Int, UInt64]  # The handles of the windows' surfaces that changed, the last of each, by its
+    # image: the program imports them (compositor.surface, Dolly's alone).
     var damage: List[Rect]  # What changed since the last frame.
     var files: Bool  # A window's pixels are its frame file's (else written to the compositor).
     var space: String  # The window space it manages, whose directories hold the windows' files.
@@ -78,7 +78,7 @@ struct Shell(Movable):
         self.outbox = List[Sent]()
         self.framed = List[UInt64]()
         self.compositor = Compositor(width, height)
-        self.surfaced = List[Tuple[Int, UInt64]]()
+        self.surfaced = Dict[Int, UInt64]()
         self.damage = [Rect(0, 0, width, height)]
         self.files = files
         self.space = space if space else program_space()  # The program's own, by default.
@@ -172,6 +172,10 @@ struct Shell(Movable):
             self.apps[at].used = self.uses
         self.show()
 
+    def let_go(mut self, image: Int):
+        self.compositor.release_image(image)
+        _ = self.surfaced.pop(image, 0)
+
     def manage(mut self, change: Change) raises:
         """A change of /dev/win/wm; DAMAGE's rows are the files' side's (`damaged`)."""
         var id = change.id
@@ -180,7 +184,7 @@ struct Shell(Movable):
             var image = self.compositor.file_image(String(self.space, "/", id, "/frame"), change.width, change.height) if self.files else self.compositor.image(change.width, change.height)
             var app = App(id, change.width, change.height, False, 0, image, False, change.surface)
             if change.surface != 0:
-                self.surfaced.append((image, change.surface))
+                self.surfaced[image] = change.surface
             self.fit(id)
             if is_home:
                 self.home.append(app^)
@@ -190,10 +194,10 @@ struct Shell(Movable):
             self.bring(id)
         elif change.kind == GONE:
             if len(self.home) != 0 and self.home[0].id == id:
-                self.compositor.release_image(self.home.pop().image)
+                self.let_go(self.home.pop().image)
             var at = self.find(id)
             if at >= 0:
-                self.compositor.release_image(self.apps.pop(at).image)
+                self.let_go(self.apps.pop(at).image)
                 if self.front == id:
                     self.front = 0
                 self.sort_recent()
@@ -211,7 +215,7 @@ struct Shell(Movable):
                     self.everything()
                 if resized or change.surface != self.apps[at].surface:
                     self.apps[at].surface = change.surface
-                    self.surfaced.append((self.apps[at].image, change.surface))
+                    self.surfaced[self.apps[at].image] = change.surface
             elif len(self.home) != 0 and self.home[0].id == id:
                 var resized = self.home[0].width != change.width or self.home[0].height != change.height
                 if resized:
@@ -221,7 +225,7 @@ struct Shell(Movable):
                     self.everything()
                 if resized or change.surface != self.home[0].surface:
                     self.home[0].surface = change.surface
-                    self.surfaced.append((self.home[0].image, change.surface))
+                    self.surfaced[self.home[0].image] = change.surface
             # A program names its window after opening it, which may be after its new line: the
             # app titled as the home screen becomes it.
             if at >= 0 and is_home:

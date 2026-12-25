@@ -15,6 +15,8 @@ showed the empty frame file, black, until the window had drawn. Agent 02 saw a s
 - tina's `InWindow` (shown.mojo, in place of `show_in_window`): the size and the surface go in one write, with the first frame at that size, so the manager shows the picture before until the next is
   there. The buffer before is kept for one frame more, as the manager may still be importing it. whitney's windows and nest use it. A window on the CPU says its size at once, as before.
 - solo asks for a surface once, when it is named, not for the same one at another size, and keeps showing the last picture meanwhile.
+- cher, nest and phone-shell import a window's surface once a picture, from a list of the changes since. Two sizes in between left both buffers in the list, and the first, of the size before, was asked for
+  at the new size ("GPU surface size"). `surfaced` now holds the last handle of each image, and none of a window that has closed.
 
 ## Seen
 
@@ -35,4 +37,5 @@ The same steps with solo, whitney's library and the window compiled in the page 
 - `show_in_window` is gone, `InWindow` stands in its place, and what still calls the old one on other branches doesn't compile after a merge: `demos/sweep/sweep.mojo` (the house's branch `swarm/wm-3d`;
   agent 01 changes it there) and, in agent 10's tree, `demos/sweep/sweep.mojo`, `demos/sweep/sheets.mojo`, `demos/avalanche/avalanche.mojo`, `demos/explode/explode.mojo`,
   `demos/squeeze/squeeze.mojo` and `demos/twice/twice.mojo`.
-- rise under a drag, where the black was seen.
+- The black itself. Agent 02 built rise on the mend (25 December, Chrome on the card, one run each): 121 sizes, 73 surfaces refused before and none after; a drag of 121 sizes, one left, "GPU surface size".
+  By the code that one is the managers' list above, mended after the run; not seen again in a browser yet. Every picture was right, in the run without the mend too: the black came once in 02's three runs before it.

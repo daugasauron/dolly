@@ -462,9 +462,9 @@ def main() raises:
             else:
                 desk.manage(change)
         # Windows drawn into their own buffers on the device (surfaces): imported, composed from with no upload.
-        for surfaced in desk.surfaced:
+        for surfaced in desk.surfaced.items():
             try:
-                desk.compositor.surface(surfaced[0], surfaced[1])
+                desk.compositor.surface(surfaced.key, surfaced.value)
             except:
                 pass  # A handle that names no buffer of its size (a resize on its way): its file meanwhile.
         desk.surfaced.clear()
