@@ -65,6 +65,18 @@ the dialog in the middle of the page, opens the browser's dialog.
 None of the marked ones gives a program anything of the user's. They let a stray press do what the user did not ask for:
 a file in the downloads folder, a tab, a reload.
 
+## A button that kept the focus
+
+"Save picture" (`host/html/html.mjs`) kept the focus after its click. The popup of a picture gives letters to the terminal and
+leaves Space and Enter to its buttons, so each of these typed on saved the picture again, without limit: three spaces, three
+files, in Chrome and in Firefox (one run each). It takes the user's own first click. The focus goes back to the terminal now
+(`fix/save-picture-keys`, its test in `test/html-browser.mjs`). It was never published: the button is of 25 December.
+
+The page's other buttons, by reading: a file to save, a dropped file's, a refusal's, the build panel's, the link offer's, the
+question's and Paste give the focus back; the row under the canvas never takes it; the dialogs close, and the save dialog holds every key while open; Try again, a window's
+size and Keep open give it to the frame. The page has no button for full screen (F11) or for copying a link. What keeps
+the focus is the window bar's link "In a tab of its own", after which no letter reaches the program either, so it is seen at once.
+
 **Next (0.1.13):** give the files to save, Save picture, the build panel, the link offer and the end's link the same rule, one line
 each, and the tests that press at once the wait (`answerable`, `test/browser.mjs`): some fifteen of them. Not in 0.1.12,
 since it touches the tests of many demos and closes no wall. The first of them for `download@0`: a program that offers a new
