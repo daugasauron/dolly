@@ -32,6 +32,8 @@
   to do when something fails.
 - `dolly-build init NAME TOOLS` in an empty folder makes the project's folder. `npm start` builds, serves and builds again
   after a change; `npm run check` starts the page in a browser and says whether it works.
+- The page of such a project saves by itself after each answer and says so when it can't. After an update of Dolly it offers the last
+  save's files. What you type while the agent still starts waits for it and is then given to it line by line.
 - `--model NAME@URL` sets up a model at an address of your own: the row that admits it and the file that names it.
 - Tools with an npm package of their own now also: `duckdb`, `typst`, `imagemagick`, `poppler` and `zip`.
 - `docs/product.md`: a sandbox inside your own product, with its frame, keys, saves and updates.
