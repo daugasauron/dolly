@@ -159,3 +159,8 @@ but two, the page never moved, no page errors, no pointer record but my own.
 - The machine opens with its own page and still: 3 of 3 plays good, 64.0 MB.
 - Firefox 162: the page scrolls evenly down and up (longest between two frames 34 ms, none against the wheel), no picture missing, × closes
   Desktop, Terminal and Workspace with the page where it was. Workspace ready to type after 7.3 s; the agent's own buttons answer.
+- Other demos in Firefox 162 with WebGPU switched on (02, one play each, PC at load 62 to 76): Six worlds 17.7 s to the first picture, then about
+  20 s "the graphics card is making the street", W walks after it; the wind 6.3 s, drawing over the field moves the grass. Console empty.
+- The house's six repeats on the slowed phone (house10): 6 of 6 without losing the graphics device, × closes, no errors.
+- 02's other three in Firefox (load 61 to 72): the office 15.2 s, the hammer breaks the glass; the city that rises (rise-12) 12.5 s, not watched to its
+  end; Twenty lines of C (world7's copy) 9.2 and 10.2 s, an empty sky first, the land within 14 s more. No demo black or stuck, console empty.
