@@ -75,10 +75,11 @@ async function typed(page, frame, command) {
   return frame.evaluate(sequence => __dolly.terminal.waitForResult(sequence), sequence);
 }
 // A demo's window on a page of its own whose requests the server treats as cases[name].
-async function demoOf(browser, server, name, id = "one") {
+async function demoOf(browser, server, name, id = "one", gpu = {}) {
   delete cases[name]?.until;
   const context = await browser.newContext({ extraHTTPHeaders: { "x-case": name } }), page = await context.newPage();
-  await page.addInitScript(() => Object.defineProperty(navigator, "gpu", { value: {} }));
+  await page.addInitScript(tellWorkers);
+  await page.addInitScript(gpu => Object.defineProperty(navigator, "gpu", { value: gpu }), gpu);
   await page.goto(`${server.origin}/front`);
   await page.waitForFunction(() => document.querySelector('link[href$="windows.css"]')?.sheet);
   // Every sentence the window says, with its time.
@@ -98,7 +99,27 @@ async function demoOf(browser, server, name, id = "one") {
 const LOST = "Its page did not load.";
 const box = locator => locator.boundingBox();
 const workers = page => page.workers().length;
+// In every page of a context: the Workers a window's page has made and not ended, told to the page around it, which stays.
+function tellWorkers() {
+  if (top === globalThis.window) { Object.assign(globalThis, { made: 0, unended: new Set() }); return; }
+  const around = top;
+  globalThis.Worker = class extends Worker {
+    #told;
+    constructor(url, options) { super(url, options); this.#told = { url: String(url) }; around.made++; around.unended.add(this.#told); }
+    terminate() { super.terminate(); around.unended.delete(this.#told); }
+  };
+}
+// The closed windows' pages have ended every Worker they made, and make none afterwards.
+async function endedWorkers(page) {
+  await page.waitForFunction(() => !document.querySelector(".dolly-window"));
+  await page.waitForTimeout(500);
+  assert.deepEqual(await page.evaluate(() => [...unended]), [], "a closed window's page has ended its Workers");
+}
+// And the browser has none left, where each window closed after its image was ready: a Worker ended
+// within milliseconds of its making Firefox may keep for as long as the page around the window lives.
 async function noWorkers(page) {
+  await endedWorkers(page);
+  assert.ok(await page.evaluate(() => made > 0));
   for (let tries = 0; workers(page) && tries < 100; ++tries) await page.waitForTimeout(100);
   assert.equal(workers(page), 0, "a closed window leaves no Worker");
 }
@@ -109,6 +130,7 @@ await browserTest("windows", { image: "default", timeout: 400_000,
   const refused = [];
   // Before the image's own listeners, which end a key's way.
   await page.addInitScript(() => addEventListener("keydown", ({ key }) => { globalThis.lastKey = key; }, { capture: true }));
+  await page.addInitScript(tellWorkers);
   page.on("console", message => { if (/Content.Security.Policy/i.test(message.text())) refused.push(message.text()); });
   await page.goto(`${server.origin}/front`);
   assert.equal(await page.evaluate(() => crossOriginIsolated), true);
@@ -302,14 +324,18 @@ await browserTest("windows", { image: "default", timeout: 400_000,
   await ready(page, 0);
   await page.locator(".dolly-window p[role=alert]").getByRole("button", { name: "Close the window" }).waitFor({ timeout: 60_000 });
   await windowOf(page, 0).press("Close");
-  await noWorkers(page);
-  // Without WebGPU the window says so at once.
-  await page.evaluate(() => { Object.defineProperty(navigator, "gpu", { value: undefined }); document.querySelector("#one").click(); });
-  assert.match(await page.locator(".dolly-window p[role=alert]").textContent(), /WebGPU/);
-  assert.equal(await page.locator(".dolly-window .still").count(), 0);
-  await windowOf(page, 0).press("Close");
   await page.evaluate(() => { delete document.querySelector("#one").dataset.still; });
   await noWorkers(page);
+  // Without WebGPU the window says so at once; closed as soon as its page has made a Worker.
+  {
+    const demo = await demoOf(browser, server, "none", "one", null);
+    assert.match(await demo.page.locator(".dolly-window p[role=alert]").textContent(), /WebGPU/);
+    assert.equal(await demo.page.locator(".dolly-window .still").count(), 0);
+    await demo.page.waitForFunction(() => made > 0);
+    await windowOf(demo.page, 0).press("Close");
+    await endedWorkers(demo.page);
+    await demo.close();
+  }
 
   // A demo that needs WebGPU, in a window and at its own address: without an adapter its picture, a sentence and
   // the way back, for longer than a page may be silent, and nothing of it asked for; with one it runs as any other.
@@ -522,7 +548,7 @@ await browserTest("windows", { image: "default", timeout: 400_000,
   await page.evaluate(() => history.back());
   await page.locator(".dolly-window").waitFor({ state: "detached" });
   assert.equal(page.url(), address);
-  await noWorkers(page);
+  await endedWorkers(page);
   await page.close();
   console.log(`${name}: windows ok`);
 });

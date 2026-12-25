@@ -90,6 +90,10 @@ For comparison: default 2.8, landing 4.4, wine 16.3, workspace 56.8, home-planne
   The desktop again, with the browser's collection forced after each closing, fifteen times: 553 to 589, then 518 to 538: nothing of ours is kept.
   Ten more without: 560 rising to 696, uncollected. The Worker that stayed did not come again in these 25 closings; its name is not known, and a
   plain page without Dolly (100 frames of 8 Workers) left none.
+- That Worker, Firefox, 26 December: a window closed while its page is making its first Workers. The page ended every one of them in 40 of 40
+  closings, and in 13 the browser still listed one 2 s later. Closed after its Workers had answered once: 40 closings, 320 Workers made and ended,
+  none listed, 22 Worker threads before the first and 22 a minute after the last. So `test/windows-browser.mjs` asserts after every closing that the
+  page ended its Workers, and that the browser lists none only where the window was closed late. Not measured: the threads after the early ones.
 - Sound ends with the window: Chrome lists no audio context 0.5 s after closing gorge, the office or the dominoes.
 - Hosted demos in a window, its corner dragged through seven sizes and quickly, Chrome on the card: gorge, forest-alone, gravity, world,
   every-byte-land, rise, shakira, the office and the new dominoes come to each last size; bell's plain page keeps an old one, its
