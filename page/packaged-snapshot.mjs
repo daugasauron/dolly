@@ -10,7 +10,7 @@ import { siteReference, decodeStaticAsset, hex } from "./static-asset.mjs";
 import { scanSnapshotRecords, validateSnapshotPacks, snapshotHeader, recordHeader, MAX_SNAPSHOT_BYTES as snapshotSizeLimit } from "./snapshot-records.mjs";
 import { DOLLY_SNAPSHOT_MAX_PATHS } from "../host/runtime/abi.mjs";
 import { unretainedPath } from "./image-names.mjs";
-import { openPackStore } from "./pack-store.mjs";
+import { noStore, openPackStore } from "./pack-store.mjs";
 import { Sha256 } from "./sha256.mjs";
 const definitionOf = image => DOLLY_IMAGES.find(definition => definition.image === image);
 const encoder = new TextEncoder();
@@ -125,13 +125,22 @@ function checkedMetadata(image, metadata, checked) {
 // Packs are asked for ahead of the one being read, at most PREFETCH_PACKS of
 // them and PREFETCH_BYTES of compressed bytes (one at least), and handed over
 // in order: on a network their round trips overlap instead of adding up.
-const PREFETCH_PACKS = 8, PREFETCH_BYTES = 64 * 1024 * 1024;
+// A store not open in STORE_WAIT ms is not waited for: until it opens, packs are downloaded, also
+// those it holds, and not kept. One whose downloads failed, as without a network, waits
+// STORE_LAST_WAIT ms for it.
+const PREFETCH_PACKS = 8, PREFETCH_BYTES = 64 * 1024 * 1024, STORE_WAIT = 5000, STORE_LAST_WAIT = 60_000;
 async function* packagedSnapshotParts(metadata, signal) {
-  const packs = validateSnapshotPacks(metadata), store = await openPackStore(metadata.image, packs);
+  const packs = validateSnapshotPacks(metadata), opening = openPackStore(metadata.image, packs);
+  const storeWithin = milliseconds => new Promise(resolve => {
+    const waiting = setTimeout(resolve, milliseconds, noStore);
+    void opening.then(opened => { clearTimeout(waiting); resolve(opened); });
+  });
+  let store = await storeWithin(STORE_WAIT);
+  void opening.then(opened => { store = opened; });
   const opened = async pack => {
-    const kept = await store.kept(pack);
-    return kept ? { part: kept, downloaded: false }
-      : { part: await store.keeping(pack, await downloadedPack(pack, signal)), downloaded: true };
+    const { kept, keeping } = store, part = await kept(pack);
+    return part ? { part, downloaded: false }
+      : { part: await keeping(pack, downloadedPack(pack, signal, async () => (await storeWithin(STORE_LAST_WAIT)).kept(pack))), downloaded: true };
   };
   const ahead = [];
   let next = 0, aheadBytes = 0, complete = false;
@@ -165,16 +174,17 @@ async function* packagedSnapshotParts(metadata, signal) {
         if (downloaded) void part.discard();
       }, () => {});
     }
-    store.close(complete);
+    void opening.then(opened => opened.close(complete));
   }
 }
 
 // A pack's download that fails, before its body or midway through it, is asked for again, whole, at
 // most PACK_DOWNLOADS times in all; the bytes already handed on are skipped. A network that breaks a
 // long download now and then no longer ends the start (2026-11-21: 60 of 496 MiB, then "FATAL
-// network error"). The first download starts at once, as the prefetch asks.
+// network error"). After the last, keptCopy() gives the store's copy, if it has one. The first
+// download starts at once, as the prefetch asks.
 const PACK_DOWNLOADS = 3;
-function downloadedPack(pack, signal) {
+function downloadedPack(pack, signal, keptCopy) {
   const url = new URL(`${pack.sha256}.snapshot.gz`, packBase), fetchRequest = directoryFetch ?? fetch;
   const init = { cache: "force-cache", credentials: "same-origin", redirect: "error", signal };
   let downloads = 0, delivered = 0, position = 0;
@@ -208,8 +218,14 @@ function downloadedPack(pack, signal) {
         } catch (error) {
           void reader.then(broken => broken.cancel().catch(() => {}), () => {});
           if (signal?.aborted) throw error;
-          if (downloads >= PACK_DOWNLOADS) throw new Error(`pack ${pack.sha256} failed in ${downloads} downloads: ${error.message}`);
-          reader = download();
+          if (downloads < PACK_DOWNLOADS) reader = download();
+          else {
+            const kept = await keptCopy?.();
+            keptCopy = undefined;
+            if (!kept) throw new Error(`pack ${pack.sha256} failed in ${downloads} downloads: ${error.message}`);
+            position = 0;
+            reader = Promise.resolve(kept.body.getReader());
+          }
           reader.catch(() => {});
         }
       }

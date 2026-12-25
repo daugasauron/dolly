@@ -7,7 +7,9 @@
 // - a kept pack that no longer matches its digest fails the start and is
 //   removed: the next start downloads it again;
 // - the sessions page clears the store, after which a start downloads every pack;
-// - Save asks for persistent storage (Firefox answers through a preference here).
+// - Save asks for persistent storage (Firefox answers through a preference here);
+// - a store that opens late, or never, holds no start up, and a session opens from a late one while
+//   the server refuses every pack (WebKit runs the store that never opens alone).
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { browserTest } from "./browser.mjs";
@@ -17,7 +19,16 @@ import terminal from "../dist/dolly-display-system-snapshot.json" with { type: "
 // The image's packs and the terminal's, which display@0 lays over its session.
 const projectDir = new URL("..", import.meta.url).pathname, packs = [...metadata.packs, ...terminal.packs];
 let refusing = false, downloads = 0;
+// Source put before the runtime Worker's bundle: its storage opens after MILLISECONDS, or never.
+let storage = "";
+const opening = milliseconds => `{ const open = StorageManager.prototype.getDirectory, waited = new Promise(resolve => ${
+  milliseconds ? `setTimeout(resolve, ${milliseconds})` : "{}"});
+  StorageManager.prototype.getDirectory = async function () { await waited; return open.call(this); }; }\n`;
 const handle = async (request, response, path, headers) => {
+  if (storage && path === "/dist/dolly-runtime-worker.mjs") {
+    response.writeHead(200, { ...headers, "content-type": "text/javascript" }).end(storage + await readFile(projectDir + path, "utf8"));
+    return true;
+  }
   if (!/^\/dist\/packs\/[0-9a-f]{64}\.snapshot\.gz$/.test(path)) return false;
   if (refusing) response.writeHead(404, headers).end();
   else {
@@ -36,6 +47,13 @@ const kept = (page, directory = "packs") => page.evaluate(async directory => {
 await browserTest("pack store", { server: { handle }, timeout: 240_000,
   launch: { firefox: { "permissions.default.persistent-storage": 1 } } }, async ({ name, open }) => {
   downloads = 0;
+  if (name === "webkit") {
+    storage = opening();
+    await open();
+    assert.equal(downloads, packs.length);
+    storage = "";
+    return;
+  }
   const { page, submit } = await open();
   assert.equal(downloads, packs.length);
   const start = async (path = "/default/") => {
@@ -78,7 +96,24 @@ await browserTest("pack store", { server: { handle }, timeout: 240_000,
   assert.equal(await start(`/session/?name=${session}`), "ready", await page.locator("#bootstrap-log").textContent());
   await page.evaluate(() => __dolly.waitForInteractiveTerminal(/dolly:[^\n]*\$\s*$/, "session shell"));
   assert.equal(await page.evaluate(() => __dolly.submit('test "$(cat $HOME/kept)" = kept')), 0);
+  storage = opening(6000);
+  assert.equal(await start(`/session/?name=${session}`), "ready", await page.locator("#bootstrap-log").textContent());
   refusing = false;
+  storage = opening(1300);
+  downloads = 0;
+  assert.equal(await start(), "ready");
+  assert.equal(downloads, 0, "a slow store's packs were downloaded");
+  storage = opening(6000);
+  // All packs are asked for before the store opens.
+  downloads = 0;
+  assert.equal(await start(), "ready");
+  assert.equal(downloads, packs.length);
+  storage = opening();
+  assert.equal(await start(), "ready");
+  storage = "";
+  downloads = 0;
+  assert.equal(await start(), "ready");
+  assert.equal(downloads, 0, "a late store lost its packs");
 
   const [damaged] = packs;
   await page.evaluate(async ({ sha256, encodedByteLength }) => {

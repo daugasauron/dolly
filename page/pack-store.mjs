@@ -43,7 +43,7 @@ async function writeFile(directory, name, data) {
 
 // Where the browser refuses origin-private storage or Web Locks (and in
 // Node), every pack is downloaded.
-const noStore = {
+export const noStore = {
   kept: async () => null,
   keeping: async (pack, body) => ({ body, keep() {}, discard() {} }),
   close() {},
@@ -53,7 +53,8 @@ const noStore = {
 // part read from here, or null; keeping(pack, body) the part of a download,
 // written here as it is read. A part's keep() is called once its bytes match
 // the pack's digest, discard() otherwise. close(complete) ends the reading;
-// while it lasts, nothing is removed.
+// while it lasts, nothing is removed. The browser may take a minute to open the
+// store, or never do: the reader goes on without it (packaged-snapshot.mjs).
 export async function openPackStore(image, packs) {
   if (directoryFetch) return noStore;
   let store, release;
