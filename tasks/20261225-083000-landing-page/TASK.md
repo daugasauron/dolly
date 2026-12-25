@@ -42,6 +42,8 @@ fixed), Safari on a device; in Playwright's WebKit wheel and keys scroll and the
 
 - The footer's "A sandbox in your own page" leads to `docs/npm.md` until the README with "A sandbox of your own"
   (branch next/npm) is published with the release; then to https://github.com/daugasauron/dolly#a-sandbox-of-your-own.
+- The sizes under the demos are what Chrome fetched in the first 25 s from the hosted copies of 25 December (dominoes 7,
+  the office 6, six worlds 10 MB: not named). Measure them again on the release's images.
 - machine-page is left out until it has a copy.
 - The demos (class `new`) are provisional: the owner picks; their images are not on this branch, so
   `demos/landing/front.test.mjs` leaves them out until they are.
