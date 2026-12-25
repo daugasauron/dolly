@@ -154,11 +154,17 @@ def windows() raises:
     var image = desk.windows[desk.find(3)].image
     line(desk, String("ctl 3 ", desk.windows[desk.find(3)].width, " ", desk.windows[desk.find(3)].height, " 0 default 77 three"))
     assert_equal(len(desk.surfaced), 1)
-    assert_equal(desk.surfaced[0][0], image)
-    assert_equal(desk.surfaced[0][1], 77)
-    desk.surfaced.clear()
+    assert_equal(desk.surfaced[image], 77)
     line(desk, String("ctl 3 ", desk.windows[desk.find(3)].width, " ", desk.windows[desk.find(3)].height, " 0 default 0 three"))
-    assert_equal(desk.surfaced[0][1], 0)
+    assert_equal(desk.surfaced[image], 0)
+    # Two sizes before the next picture: the last one's buffer alone, as the first is not of the image's size any more.
+    line(desk, "ctl 3 320 200 0 default 78 three")
+    line(desk, "ctl 3 330 210 0 default 79 three")
+    assert_equal(len(desk.surfaced), 1)
+    assert_equal(desk.surfaced[image], 79)
+    # A window that closed first: none.
+    line(desk, "gone 3")
+    assert_equal(len(desk.surfaced), 0)
     _ = screen^
     # Workspaces: the next and the one before among those with windows, round from the last; the
     # first without any.

@@ -61,9 +61,9 @@ def main() raises:
                 desk.damaged(change.id, change.y, change.height)
             else:
                 desk.manage(change)
-        for item in desk.surfaced:
+        for item in desk.surfaced.items():
             try:
-                desk.compositor.surface(item[0], item[1])
+                desk.compositor.surface(item.key, item.value)
             except:
                 pass  # A handle that names no buffer of its size (a resize on its way): its file meanwhile.
         desk.surfaced.clear()

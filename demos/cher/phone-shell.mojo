@@ -69,9 +69,9 @@ def main() raises:
             else:
                 shell.manage(change)
         # Windows drawn into their own buffers on the device (surfaces): imported, composed from with no upload.
-        for surfaced in shell.surfaced:
+        for surfaced in shell.surfaced.items():
             try:
-                shell.compositor.surface(surfaced[0], surfaced[1])
+                shell.compositor.surface(surfaced.key, surfaced.value)
             except:
                 pass  # A handle that names no buffer of its size (a resize on its way): its file meanwhile.
         shell.surfaced.clear()

@@ -275,8 +275,8 @@ struct Desk(Movable):
     var outbox: List[Sent]
     var framed: List[UInt64]  # Windows drawn into the screen's last frame: told FRAME once it is shown.
     var compositor: Compositor
-    var surfaced: List[Tuple[Int, UInt64]]  # Images whose window's surface changed, and its handle: the
-    # program imports them (compositor.surface, Dolly's alone).
+    var surfaced: Dict[Int, UInt64]  # The handles of the windows' surfaces that changed, the last of each, by its
+    # image: the program imports them (compositor.surface, Dolly's alone).
     var damage: List[Rect]  # What changed since the last frame.
     var files: Bool  # A window's pixels are its frame file's (else written to the compositor).
     var space: String  # The window space it manages, whose directories hold the windows' files.
@@ -338,7 +338,7 @@ struct Desk(Movable):
         self.outbox = List[Sent]()
         self.framed = List[UInt64]()
         self.compositor = Compositor(width, height)
-        self.surfaced = List[Tuple[Int, UInt64]]()
+        self.surfaced = Dict[Int, UInt64]()
         self.damage = [Rect(0, 0, width, height)]
         self.files = files
         self.space = space if space else program_space()  # The program's own, by default.
@@ -1260,7 +1260,7 @@ struct Desk(Movable):
         var image = self.compositor.file_image(String(self.space, "/", id, "/frame"), change.width, change.height) if self.files else self.compositor.image(change.width, change.height)
         var mask = self.compositor.mask(change.width + 2 * self.border, self.title)
         if change.surface != 0:
-            self.surfaced.append((image, change.surface))
+            self.surfaced[image] = change.surface
         var framed = change.fill and self.frames()  # It asks to fill, and opens as a window.
         var frame = self.cascaded(id)
         self.windows.append(
@@ -1298,6 +1298,7 @@ struct Desk(Movable):
         self.untile(self.windows[index].id, self.windows[index].workspace)
         var w = self.windows.pop(index)
         self.compositor.release_image(w.image)
+        _ = self.surfaced.pop(w.image, 0)
         self.compositor.release_mask(w.title_mask)
         if w.workspace == 0:
             self.bar = 0
@@ -1346,7 +1347,7 @@ struct Desk(Movable):
             w.title_mask = self.compositor.mask(change.width + 2 * self.border, self.title)
         if resized or change.surface != w.surface:
             w.surface = change.surface
-            self.surfaced.append((w.image, w.surface))
+            self.surfaced[w.image] = w.surface
         var asked = change.fill and not w.fill
         w.fill = change.fill
         # Asked to fill: full, or as a window where windows open framed (a desktop is full).
