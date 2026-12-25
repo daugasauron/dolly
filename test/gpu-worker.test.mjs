@@ -26,7 +26,8 @@ Object.assign(globalThis, { self: { addEventListener: (type, listener) => listen
   GPUTextureUsage: { RENDER_ATTACHMENT: 16, COPY_SRC: 1, COPY_DST: 2, STORAGE_BINDING: 8 }, GPUBufferUsage: { MAP_READ: 1, COPY_DST: 8 }, GPUMapMode: { READ: 1 } });
 await import("../host/gpu/worker.mjs");
 
-const memory = new WebAssembly.Memory({ initial: 64, maximum: 64, shared: true }), mailbox = 64, slotBytes = 64 + A.DOLLY_GPU_REPLY_BYTES, address = 2560 * 1024;
+const S = A.DOLLY_GPU_SLOTS, mailbox = 64, slotBytes = 64 + A.DOLLY_GPU_REPLY_BYTES, address = mailbox + S * slotBytes; // A packet's, behind the slots.
+const pages = Math.ceil((address + 2 * A.DOLLY_GPU_PACKET_BYTES) / 65536), memory = new WebAssembly.Memory({ initial: pages, maximum: pages, shared: true });
 const control = new Int32Array(new SharedArrayBuffer(32)), asked = new BigInt64Array(control.buffer);
 const canvas = { width: 0, height: 0, getContext: () => ({ configure() {}, getCurrentTexture: () => ({}) }) };
 const port = { postMessage() {} };
@@ -51,7 +52,7 @@ function packet(op, scope, body = new Uint8Array(), at = {}) {
 }
 const words = (...values) => new Uint8Array(new Uint32Array(values).buffer);
 const batch = (scope, ...records) => packet(A.DOLLY_GPU_BATCH, scope, Buffer.concat([words(records.length, 0), ...records]));
-const reply = scope => new Int32Array(memory.buffer, mailbox + (scope - 1) % A.DOLLY_GPU_SLOTS * slotBytes, 16);
+const reply = scope => new Int32Array(memory.buffer, mailbox + (scope - 1) % S * slotBytes, 16);
 // Rings the doorbell for SIZE bytes at AT: the admission's status, 0 or -errno.
 async function ring(at, size) {
   asked[1] = BigInt(at); asked[2] = BigInt(size);
@@ -96,11 +97,11 @@ const read = (scope, id, offset, size) => {
 const imported = (id, owner, theirs, size) => bytesOf(A.DOLLY_GPU_IMPORT, 32, { 16: theirs, 20: owner }, { 8: id, 24: size });
 async function counted(scope) {
   assert.equal(await send(packet(A.DOLLY_GPU_INFO, scope)), 0);
-  return Number(new DataView(memory.buffer).getBigUint64(mailbox + (scope - 1) % A.DOLLY_GPU_SLOTS * slotBytes + 64 + 72, true));
+  return Number(new DataView(memory.buffer).getBigUint64(mailbox + (scope - 1) % S * slotBytes + 64 + 72, true));
 }
 
 test("the mailbox the kernel names lies in its memory, with room for every slot", () => {
-  const last = memory.buffer.byteLength - A.DOLLY_GPU_SLOTS * slotBytes;
+  const last = memory.buffer.byteLength - S * slotBytes;
   for (const at of [0, -64, 63, 65, NaN, last + 64, 2 ** 53]) assert.throws(() => configure(at), /Invalid GPU mailbox/, String(at));
   configure(mailbox);
 });
@@ -123,8 +124,8 @@ test("a request goes to its own live scope, once", async () => {
   assert.equal(await send(packet(A.DOLLY_GPU_INFO, 1)), E.ESTALE, "before OPEN");
   assert.equal(await open(1), 0);
   assert.equal(await open(1), E.EBUSY);
-  assert.equal(await open(9), E.EBUSY, "another scope of the same slot");
-  assert.equal(await send(packet(A.DOLLY_GPU_INFO, 9)), E.ESTALE);
+  assert.equal(await open(1 + S), E.EBUSY, "another scope of the same slot");
+  assert.equal(await send(packet(A.DOLLY_GPU_INFO, 1 + S)), E.ESTALE);
   assert.equal(await send(packet(A.DOLLY_GPU_INFO, 1)), 0);
   assert.equal(await send(packet(A.DOLLY_GPU_INFO, 1, undefined, { sequence })), E.EBUSY, "a repeated sequence");
   assert.equal(await ring(0, 9), 0, "the cancellation of a scope that is not there");
@@ -170,24 +171,25 @@ test("an object's number names one object: what a scope allocated stays counted 
 });
 
 test("a buffer of another scope is reached through its live owner alone, and at most as large as it is", async () => {
-  assert.equal(await open(25), 0);
+  const owner = 17 + S;
+  assert.equal(await open(owner), 0);
   assert.equal(await open(2), 0);
-  assert.equal(await send(batch(25, buffer(1, 4096))), 0);
+  assert.equal(await send(batch(owner, buffer(1, 4096))), 0);
   const shared = made.at(-1);
   assert.equal(await send(batch(2, map(1, 16))), E.EBADF, "the owner's number is no number of this scope");
   for (const [why, errno, record] of [["no owner", E.EBADF, imported(1, 0, 1, 16)], ["the slot's scope before", E.EBADF, imported(1, 17, 1, 16)],
-    ["an empty slot", E.EBADF, imported(1, 3, 1, 16)], ["no such buffer", E.EBADF, imported(1, 25, 2, 16)],
-    ["more than it holds", E.EINVAL, imported(1, 25, 1, 4097)], ["nothing of it", E.EINVAL, imported(1, 25, 1, 0)]]) {
+    ["an empty slot", E.EBADF, imported(1, 3, 1, 16)], ["no such buffer", E.EBADF, imported(1, owner, 2, 16)],
+    ["more than it holds", E.EINVAL, imported(1, owner, 1, 4097)], ["nothing of it", E.EINVAL, imported(1, owner, 1, 0)]]) {
     assert.equal(await send(batch(2, record)), errno, why);
   }
-  const most = Array.from({ length: A.DOLLY_GPU_MAX_IMPORTS }, (_, i) => imported(i + 1, 25, 1, 4096));
+  const most = Array.from({ length: A.DOLLY_GPU_MAX_IMPORTS }, (_, i) => imported(i + 1, owner, 1, 4096));
   assert.equal(await send(batch(2, ...most)), 0);
-  assert.equal(await send(batch(2, imported(A.DOLLY_GPU_MAX_IMPORTS + 1, 25, 1, 16))), E.ENOSPC);
+  assert.equal(await send(batch(2, imported(A.DOLLY_GPU_MAX_IMPORTS + 1, owner, 1, 16))), E.ENOSPC);
   assert.equal(await send(batch(2, release(1))), 0);
   assert.equal(shared.destroyed, false, "one holder let go of what others hold");
-  assert.equal(await counted(25), 4096);
+  assert.equal(await counted(owner), 4096);
   // Held by the other scope, it outlives its owner; the last holder's end lets it go.
-  assert.equal(await send(packet(A.DOLLY_GPU_CLOSE, 25)), 0);
+  assert.equal(await send(packet(A.DOLLY_GPU_CLOSE, owner)), 0);
   assert.equal(shared.destroyed, false);
   assert.equal(await counted(2), 4096);
   assert.equal(await send(packet(A.DOLLY_GPU_CLOSE, 2)), 0);
@@ -201,7 +203,7 @@ test("a readback is of mapped bytes and fits its reply", async () => {
   assert.equal(await read(33, 1, 0, 16), E.EINVAL, "not mapped");
   assert.equal(await send(batch(33, map(1, 16 * 1024 * 1024 + 1))), E.E2BIG);
   assert.equal(await send(batch(33, map(1, size))), 0);
-  const guard = new Int32Array(memory.buffer, mailbox + slotBytes, 16);
+  const guard = new Int32Array(memory.buffer, mailbox + 33 * slotBytes, 16);
   guard.fill(0x5a5a5a5a);
   assert.equal(await read(33, 1, 0, A.DOLLY_GPU_REPLY_BYTES + 4), E.EINVAL, "past the reply");
   assert.equal(await read(33, 1, size - 8, 16), E.EINVAL, "past the buffer");
@@ -210,11 +212,11 @@ test("a readback is of mapped bytes and fits its reply", async () => {
   assert.equal(await send(packet(A.DOLLY_GPU_CLOSE, 33)), 0);
 });
 
-test("a surface is asked for as one, at most 4096 by 2304", async () => {
+test("a surface is asked for as one, of at most 4096 * 2304 pixels in any shape", async () => {
   let scope = 41;
-  for (const [width, height, flags] of [[4097, 1, 0], [1, 2305, 0], [1, 0, 0], [0, 1, 0], [64, 64, 1], [0, 0, 2]]) {
+  for (const [width, height, flags] of [[4096 * 2304 + 1, 1, 0], [4096, 2305, 0], [1, 0, 0], [0, 1, 0], [64, 64, 1], [0, 0, 2]]) {
     assert.equal(await open(scope, width, height, flags), E.EINVAL, `${width}x${height}, flags ${flags}`);
-    scope += A.DOLLY_GPU_SLOTS;
+    scope += S;
   }
   // SHOW is an offscreen surface's; a frame is as large as a surface may be, and a scope without one draws none.
   assert.equal(await open(scope), 0);
@@ -223,9 +225,9 @@ test("a surface is asked for as one, at most 4096 by 2304", async () => {
   const view = (width, height) => bytesOf(A.DOLLY_GPU_BEGIN_VIEW_PASS, 104, { 16: 1, 20: width, 24: height });
   assert.equal(await send(batch(scope, view(64, 64))), E.EINVAL);
   assert.equal(await send(packet(A.DOLLY_GPU_CLOSE, scope)), 0);
-  assert.equal(await open(scope += A.DOLLY_GPU_SLOTS, 64, 64), 0);
+  assert.equal(await open(scope += S, 2304, 4096), 0);
   const before = made.length;
-  for (const [width, height] of [[4097, 64], [64, 2305], [0, 64]]) assert.equal(await send(batch(scope, view(width, height))), E.EINVAL, `${width}x${height}`);
+  for (const [width, height] of [[4096, 2305], [2305, 4096], [0, 64]]) assert.equal(await send(batch(scope, view(width, height))), E.EINVAL, `${width}x${height}`);
   assert.equal(made.length, before);
   assert.equal(await send(packet(A.DOLLY_GPU_CLOSE, scope)), 0);
 });
@@ -245,10 +247,11 @@ test("a frame's readback fits its reply too", async () => {
 });
 
 test("a device that falls behind holds its programs: 64 submissions, three frames, 128 MiB of writes", async () => {
+  // 65 of them are the first 64 MiB, and 65 the second.
   const write = new Uint8Array(A.DOLLY_GPU_PACKET_BYTES - 40 - 8 - 32), size = write.length - 32;
   write.set(bytesOf(A.DOLLY_GPU_WRITE_BUFFER, 32, { 4: write.length, 24: 32, 28: size }, { 8: 1 }));
   for (const [what, scope, surface, most, records] of [["submissions", 5, 0, 64, [clear(1, 16), submit]], ["frames", 6, 64, 3, drawn(64, 64)],
-    ["writes", 7, 0, 129, [write]]]) {
+    ["writes", 7, 0, 130, [write]]]) {
     assert.equal(await open(scope, surface, surface), 0);
     assert.equal(await send(batch(scope, buffer(1, size))), 0);
     const goOn = standStill();
