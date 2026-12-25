@@ -61,7 +61,7 @@ comptime SETTLE_MS = 250
 comptime SETTLE_MIN_MS = 120
 
 # The terminal's colours as RGBA words, red in the low byte.
-comptime DESKTOP: UInt32 = 0xFF1C1C1C
+comptime DESKTOP: UInt32 = 0xFF1C1C1C  # Behind framed windows; tiles leave none of it, and an empty workspace is DARK as they are.
 comptime DARK: UInt32 = 0xFF262626
 comptime ACCENT: UInt32 = 0xFF5CD4F2
 comptime QUIET: UInt32 = 0xFF6C7377
@@ -1842,7 +1842,7 @@ struct Desk(Movable):
     def draws(self) -> List[Draw]:
         """The screen bottom to top: the desktop, each window framed; during a swipe the shown
         workspace's windows moved by the slide, and its neighbour's beside them."""
-        var draws: List[Draw] = [Draw.fill(Rect(0, 0, self.width, self.height), DESKTOP)]
+        var draws: List[Draw] = [Draw.fill(Rect(0, 0, self.width, self.height), DARK if self.open_tiled else DESKTOP)]
         if self.ground >= 0:
             ref at = self.ground_place
             draws.append(Draw.mask(Rect(at.x + self.slide, at.y, at.width, at.height), self.ground, TEXT))

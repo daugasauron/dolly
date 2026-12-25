@@ -96,7 +96,10 @@ case "$1" in
       list
       rm -f "$said"
     fi
+    # The packages' variables; the person's own places for programs stay first.
+    path=$PATH
     eval "$(amy env)"
+    export PATH="$path:$PATH"
     # An application that it brought, where nobody said how the package is opened.
     entry=$(sed -n "s|^$name \([^ ]*\).*|/usr/share/applications/\1|p" /tmp/enya/.applications)
     if test -z "$command" && test -e "$entry"; then
