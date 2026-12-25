@@ -5,7 +5,8 @@
 - TAGS: bug, security, 0.1.12
 
 **State (26 December 2026):** mended on `fix/upload-dialog-keys` (from `round/unlock` f737a248e), page side only, no
-image. Left: the runs below, R3's reading as the attacker, R4's merge, and the second round of the list for 0.1.13.
+image, and tested (Runs). With it on `fix/save-picture-keys`: "Save picture" gives the focus back. Left: R4's merge with
+`ask-user` and `cyndi` after it, and the second round of the list for 0.1.13.
 
 ## The fault
 
@@ -88,3 +89,14 @@ not say the rule; it is in the image `dolly-docs`, so Pi's images are built agai
 `test/upload-keys-browser.mjs`: typing on (a letter, Tab, Enter, Space, one each 40 ms) through twenty dialogs of a second each, clicking on where the
 file field stands, keys held since before, then a choice by keyboard and one by mouse. 26 December, one run each:
 
+| | Chrome | Firefox | WebKit |
+| --- | --- | --- | --- |
+| Without the mend, typing on | file dialog after 5 keys, first dialog | after 3 keys, first dialog | not run |
+| Typing on, 20 dialogs | 0 of 20 | 0 of 20 | 0 of 20 |
+| Clicking on, 20 dialogs | 0 of 20 | 0 of 20 | 0 of 20 |
+| Space and Enter held since before | nothing | nothing | nothing |
+| Chosen by keyboard, by mouse | both arrive | both arrive | both arrive |
+
+Green once each in Chrome and Firefox besides: `upload`, `upload-drop`, `motion`, `nena`, `csp`, `page-look`, `html-browser`. The hostile kernel test with R3's
+change and the upload mend, whole and slowed: green in both (R4), without the Save picture line. R3 read all of it as the attacker and
+found no way through that a person would type.
