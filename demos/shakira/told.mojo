@@ -284,6 +284,8 @@ def command(mut hall: Hall, line: String) raises:
         hall.remember()
     elif word == "evening" or word == "night":
         hall.to_day = 1 if word == "evening" else 0
+        if hall.now == 0:  # The house begins in this light.
+            hall.day = hall.to_day
         hall.moving = True
     elif word == "home":
         hall.home()

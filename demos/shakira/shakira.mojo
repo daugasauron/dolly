@@ -779,7 +779,8 @@ def main() raises:
                 if record.type == KEY or record.type == TEXT_RECORD:
                     typed = Int(perf_counter_ns())
                     if hall.focused() != 0:
-                        hall.typing()
+                        if record.type != KEY or record.action != RELEASE:  # The Enter that opened a program is still let go here.
+                            hall.typing()
                         hall.send(hall.focused(), record.copy())
                 elif record.type == POINTER:
                     var x = Float32(Int(record.x))
