@@ -138,7 +138,11 @@ async function installedBy(image) {
   return closureOfImage.find(definition => definition.image === image).parsed.artifacts
     .filter(({ operation }) => operation === "install").map(({ location }) => catalog.find(entry => siteReference(entry.dollyfile) === location).image);
 }
-const licensed = "The image holds programs built inside Dolly from their upstream sources, each under its own\n" +
+const sandboxGuide = "https://github.com/daugasauron/dolly#a-sandbox-of-your-own";
+// A package's example: the block under its name in config/npm-examples.md.
+const examples = new Map([...(await readFile(resolve(projectDir, "config/npm-examples.md"), "utf8"))
+  .matchAll(/^## (\S+)\n\n(```sh\n[\s\S]*?^```\n)/gm)].map(([, name, block]) => [name, block]));
+const licensed = "It holds programs built inside Dolly from their upstream sources, each under its own\n" +
   "licence: their licence texts are in the image under `/usr/share/licenses` (a Python library's in\n" +
   "its `.dist-info`), and Dolly's `docs/licences.md` lists every upstream\n" +
   "(https://github.com/daugasauron/dolly).\n";
@@ -182,10 +186,10 @@ async function writeImageDirectory(image) {
     ? `# ${scope}/${name}\n\nDolly's \`${image}\` image, for ${scope}/dolly's \`boot()\`. ${description}\nIt depends on the runtime alone: install it with the runtime and the host modules it\ndeclares, all at version ${version}:\n\n\`\`\`sh\nnpm install ${install}\n\`\`\`\n\n\`\`\`js\nimport { boot } from "./node_modules/${scope}/dolly/page/browser.mjs";\nimport { images, image, modules } from "./node_modules/${scope}/${name}/index.mjs";\nawait boot(document.querySelector("#dolly"), { images, image, modules });\n\`\`\`\n\n` +
       `\`dolly-build\` (${scope}/dolly-build's README) builds a recipe of your own on it, with this row:\n\n` +
       `\`\`\`text\nFROM ${siteReference(record.dollyfile)} ${record.sha256}\n\`\`\`\n\n${licensed}`
-    : `# ${scope}/${name}\n\nDolly's \`${image}\` package, for an image of your own. ${description}\n` +
-      `\`npx dolly-build init NAME ${image}\` writes a project whose recipe \`INSTALL\`s it with Pi's packages, and\n` +
-      `\`npx dolly-build add NAME ${image}\` adds it to a project's recipe (${scope}/dolly-build's README). Either\n` +
-      `installs this package, the packages it installs and the host modules it declares, at\n\`dolly-build\`'s version.\n\n${licensed}`);
+    : `# ${scope}/${name}\n\n${description} A package for a [Dolly sandbox](${sandboxGuide}): a web page with a coding\n` +
+      `agent and its tools in it. Add it in the project's folder, with what it needs, then build:\n\n` +
+      `\`\`\`sh\nnpx dolly-build add NAME ${image}\nnpm run build\n\`\`\`\n\n` +
+      (examples.has(image) ? `In the sandbox:\n\n${examples.get(image)}\n` : "") + licensed);
 }
 for (const image of listed) await writeImageDirectory(image);
 // The build command, the scripts it runs and the files init writes, at their checkout

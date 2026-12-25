@@ -1,5 +1,5 @@
-// The recipe dolly-build init writes: it admits no request; a provider's rows are rows of a recipe; its commented rows for a model of the project's own, uncommented
-// as they say, are rows of the recipe and a models.json whose address the HTTP row admits.
+// The recipe dolly-build init writes: it admits no request; a provider's rows are rows of a recipe. The README's
+// example is one: its HTTP rows admit what its skill asks.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
@@ -19,9 +19,10 @@ test("init's recipe admits no request until a provider is named, and then its ow
   }
 });
 
-test("init's recipe names a model of the project's own once its comment is taken off", async () => {
-  const recipe = written("").replace(/^# (?=HTTP POST https:\/\/llm\.example\.com|FILE \S+models\.json|    )/gm, "");
-  const { httpPolicy, files } = inspectDollyfile(recipe);
-  const { company } = JSON.parse(files.find(({ path }) => path === "/home/dolly/.pi/agent/models.json").body).providers;
-  assert(httpPolicy.rules.some(({ origin, path }) => `${origin}${path}` === `${company.baseUrl}/chat/completions`));
+test("the README's example admits its API", async () => {
+  const readme = await readFile(new URL("../README.md", import.meta.url), "utf8");
+  const block = name => new RegExp(`^\`\`\`\\w+ ?${name}\\n([^]*?)^\`\`\`$`, "m").exec(readme)[1];
+  const { httpPolicy } = inspectDollyfile(written(/^```Dollyfile\n([^]*?)^```$/m.exec(readme)[1]));
+  const [asked] = /https:[^\s`|]+/.exec(block("public/skills/kestrel-api/SKILL.md"));
+  assert(httpPolicy.rules.some(({ origin, pathPrefix }) => pathPrefix && asked.startsWith(origin + pathPrefix)));
 });

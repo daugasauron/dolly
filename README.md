@@ -1,5 +1,7 @@
 # Dolly
 
+Here for a sandbox with a coding agent in it, in a web page of your own? Go to [A sandbox of your own](#a-sandbox-of-your-own).
+
 > "So here's the GIMP running inside Chrome with Chrome inside Firefox."
 >
 > Gary Bernhardt, [The Birth & Death of JavaScript](https://www.destroyallsoftware.com/talks/the-birth-and-death-of-javascript), PyCon 2014
@@ -24,16 +26,194 @@ Godot, Ladybird.
 [slopshare.dev](https://slopshare.dev/): pick a program and it opens in a window
 of the page. In a shell, `amy install NAME` adds a package.
 
-## In your own page
+## A sandbox of your own
+
+A web page with a coding agent ([Pi](https://pi.dev)) in it, the tools you choose, and no network but the
+addresses you list. Everything runs in the browser tab; the page is static files, for any web server.
+
+To build it you need [Node](https://nodejs.org) 22 or later and Chrome (without it: [Troubles](#troubles)). To
+open the finished page, Chrome or Firefox does. It also ran in WebKit, the engine of Safari, on a computer; Safari
+itself has not been tried, and an iPhone gives a page less memory, so larger tools may fail there.
 
 ```sh
-npm install @daugasauron/dolly @daugasauron/dolly-image-default   # and its host modules
-npx dolly-build init my-pi git python nvim --model anthropic      # or: an agent as a static site
+npx -y @daugasauron/dolly-build init my-agent git python --model anthropic
+cd my-agent
+npm start
 ```
 
-→ [Dolly from npm](docs/npm.md)
+The first command makes the folder `my-agent` and touches nothing outside it. `npm start` builds the sandbox,
+prints the requests it may make, serves it at http://127.0.0.1:8080/, and builds it again when you change a file. Open that address: Pi starts in a
+terminal, with a sentence over the prompt that says what to do next. Without a key that is `/login`: choose the
+provider, paste an API key, then ask for something. Ctrl+D leaves Pi for a shell, `/network` lists where it may go.
 
-## Build it
+The three changes most people want first, made in `my-agent` while `npm start` runs:
+
+- Another program: `npx dolly-build add my-agent sqlite`
+- Your own files: put them in `public/workspace/`; the agent finds them in `/workspace`
+- Another model: `npx dolly-build add my-agent --model openai`, or [one at an address of your own](#a-complete-example)
+
+`git` and `python` are tools: `npx -y @daugasauron/dolly-build init` with no name lists all there are, each with a
+line on what it is. `--model` also takes `openai`, `google`, `openrouter`, `mistral` and others; a wrong name
+prints them all.
+
+Know this before you put work in it:
+
+- **Nothing in the page is secret.** Whoever opens it can read every file of it: your instructions, the recipe,
+  the workspace. So no key belongs there, and the build stops at one it recognizes. A key typed into `/login`
+  stays in that browser tab and is gone when it closes; the agent, and whatever it runs, can read it there and
+  send it to any address on your list.
+- **An address you allow is not an account you allow.** The sandbox can send what it knows to any address on
+  your list, under anyone's key. A hostile document could have the agent send your files to the attacker's own
+  account at the same model provider. For work that matters, allow one gateway of your own.
+- **What the agent changes is gone when the tab closes.** Ask it to `download` a file you want to keep, or let
+  the page [save the sandbox](#what-you-can-change): a save holds everything in it, a key given with `/login` too.
+
+### If you are an agent reading this for somebody
+
+Ask the person four things, and take the default where they have no wish:
+
+1. A name: lowercase letters, digits and dashes.
+2. Which model: a public provider (`--model anthropic`), or the model's id at an address of their own
+   (`--model our-model@https://llm.example.com/v1`).
+3. Which other addresses the sandbox may ask, and whether it only reads there (`GET`). Default: none.
+4. What the agent in it is for, and which files it starts with. These become its instructions and `public/workspace/`.
+
+Never ask for a key, and never write one into a file, not even an example's: the person types it into the page, or
+their gateway holds it. Never add an address they did not name.
+
+Then run these, with their name, tools and model:
+
+```sh
+npx -y @daugasauron/dolly-build init my-agent git sqlite --model anthropic
+cd my-agent
+```
+
+`init` comes first: it makes the folder and every file in it, the recipe and `package.json` among them. Do not write
+those yourself. Change the files it wrote, as the example below does, and check your work:
+
+```sh
+npm run build
+npm run check
+```
+
+Both end by themselves, with 0 if all is well and otherwise with a message that says what is not.
+`npm run check` opens the finished page in a browser without a window and prints its first screen. With a model
+that needs no key in the page, `npm run check -- --ask "Which files are in your workspace?"` has the agent answer,
+and fails if it does not. Read the answer: the command knows that there was one, not that it is right. `npm start`
+does not end; leave it to the person, with the address it prints.
+
+### A complete example
+
+A sandbox that writes release notes, on a company's own model, which may read one API besides:
+
+```sh
+npx -y @daugasauron/dolly-build init release-notes git jq --model our-model@https://llm.example.com/v1
+cd release-notes
+```
+
+`--model ID@ADDRESS` is a model of your own: its id, and an address that speaks OpenAI's chat completions (vLLM,
+LiteLLM, Ollama, a gateway of your own). `init` writes both things it needs: the `HTTP` row that allows the address,
+and `public/agent/models.json`, which names the model. Keep that file: without it no model is asked. Its `apiKey`
+is only a filler, but the agent needs the line; everyone who opens the page can read it, so let your gateway hold
+the real key.
+
+Three files. The agent's instructions, in `public/agent/AGENTS.md`:
+
+```md public/agent/AGENTS.md
+You write the release notes of Kestrel, a mail program. One line a change, in plain words,
+what the user notices first. The changes are in /workspace/CHANGES.txt.
+```
+
+A skill, which the agent reads when its description fits the task, in `public/skills/kestrel-api/SKILL.md`:
+
+```md public/skills/kestrel-api/SKILL.md
+---
+name: kestrel-api
+description: Kestrel's versions and their dates. Read it before you name a version.
+---
+`curl -s https://api.example.com/v1/releases | jq -r '.[0].version'` prints the newest version.
+```
+
+A file to work on, in `public/workspace/`, which is `/workspace` in the sandbox:
+
+```txt public/workspace/CHANGES.txt
+drafts: keep them when the network goes (#412)
+search: finds words with accents (#418)
+```
+
+Then what else it may ask, in `Dollyfile-release-notes`, on a line of its own above the first `INSTALL`:
+
+```Dollyfile
+HTTP GET https://api.example.com/v1/*
+```
+
+`npm start`, open the address, and ask: "Write the notes of the next version." The two addresses are
+stand-ins: put your own in their place. Measured once on a busy PC, with a
+stand-in model and without the download (about 40 MB): 40 seconds from the empty folder to the first answer, then
+2 seconds for a changed file and 26 for one more program.
+
+### What you can change
+
+Leave `npm start` running and change a file: it builds again and says when to reload the page.
+
+| Files | Read | After a change |
+| --- | --- | --- |
+| `public/`: instructions, model, skills, workspace, the page | each time the page loads | copied in about a second; a tab that is open keeps the old ones until it reloads |
+| `Dollyfile-my-agent`, the recipe: addresses, tools, what starts | when the image is built | the image is built again, a minute or so |
+
+| What | Where |
+| --- | --- |
+| Instructions | `public/agent/AGENTS.md` |
+| Skills | `public/skills/NAME/SKILL.md`, and files beside it |
+| A model of your own | `npx dolly-build add my-agent --model ID@ADDRESS` writes `public/agent/models.json` and the `HTTP` row. For another protocol change both: `"api"` may also be `openai-responses`, `anthropic-messages` or `google-generative-ai` |
+| Where it may go | `HTTP GET POST https://api.example.com/v1/* authorization` in the recipe: the methods, the address (a last `/*` means every path below it), and the key headers that may go along |
+| A command of your own | in the recipe, a script indented by four spaces: see `todo` there |
+| What starts | `FILE /etc/dolly/init.slop` in the recipe: Pi, then a shell |
+| The sentence over the prompt | `public/agent/extensions/sandbox.js`, [an extension of Pi's](https://pi.dev) |
+| Colours, title, icon | `public/theme.json`, `public/index.html`, `public/icon.svg` |
+| Save the sandbox | `REQUIRES HOST snapshot@0` in the recipe: Ctrl+Shift+S keeps it in the browser, for [this version of Dolly](docs/product.md#what-stays-after-a-reload) |
+| A new version of Dolly | `npm install --save-exact @daugasauron/dolly-build@latest`, then `npx dolly-build add my-agent` |
+
+Tools people add first: `git`, `git-http` (clone, fetch and push over HTTPS), `python` (with pip), `numpy`, `pandas`,
+`matplotlib`, `openpyxl`, `sqlite`, `jq`, `janis` (Node-compatible JavaScript) with `janis-install`, `cc` (C and
+C++), `nvim`, `tmux`, `less`.
+
+To publish it, put `site/` on any web server with `https://`. `init` also writes a GitHub workflow that builds
+it (`.github/workflows/`), with the lines that publish it on GitHub Pages commented out.
+
+### What it can and cannot do
+
+- **It cannot reach your computer.** The agent's files, programs and commands live in the tab's memory. It gets
+  a file of yours only when you pick one, and saves one only when you click.
+- **It asks only the addresses of the `HTTP` rows.** The page checks each request outside the sandbox, and shows
+  what it refused. That holds even if everything in the sandbox is hostile.
+- **Instructions and skills are advice**, not a limit. The `HTTP` rows are the limit.
+- **A build is trusted.** The recipe's steps run in the sandbox too, but may ask any address your computer reaches.
+- **It is not Linux.** The programs are built for Dolly: no `apt`, no Docker, no Linux binaries, no servers that
+  listen, no sockets but HTTP(S). Pure Python packages install with `pip` where a row admits the index.
+- **The sites it asks must allow it.** A browser reads only answers with CORS headers, so an API of yours must
+  send them (below). Many public sites, Git hosts among them, do not.
+
+### Troubles
+
+| What you see | What to do |
+| --- | --- |
+| `a browser is not installed` | Install Chrome, or `npx playwright-core install chromium-headless-shell` |
+| `the browser cannot start its OS sandbox` (often in a container) | `npm start -- --no-browser-sandbox`; `npm run build` and `npm run check` take it too |
+| `port 8080 is taken` | `npm start -- 8081` |
+| `no such package` | The message lists the tools there are |
+| `The HTTP policy refused GET https://...` in the page | The recipe has no `HTTP` row for that method and address |
+| Pi: `Connection error`, and nothing refused in the page | The address does not answer, or without CORS headers. It must send `Access-Control-Allow-Origin` with the page's origin, and answer `OPTIONS` with `Access-Control-Allow-Headers: authorization, content-type` |
+| `No API key yet`, `No model yet` over the prompt | `/login`; or what the sentence says; or `public/agent/models.json` is missing |
+| `... looks like a key` | A file everyone could read holds one: take it out, and give it with `/login` or to your gateway |
+| `cross-origin isolation is required` | Open the page over `https://`, or at `127.0.0.1` or `localhost` |
+
+More: [Dolly from npm](docs/npm.md) (the site's files, CI, packages a session installs itself),
+[a workspace for your company](docs/company.md) (a gateway that holds the keys, sign-in, Jira, Git, chat),
+[a sandbox in your product](docs/product.md) (the frame, who decides what goes out, keys, saves, updates),
+[an existing image in your own page](docs/embedding.md).
+
+## Build Dolly itself
 
 ```sh
 npm ci && npm run build:runtime && npm run image -- default && npm run dev -- default
@@ -58,6 +238,7 @@ npm ci && npm run build:runtime && npm run image -- default && npm run dev -- de
 | [Packages](docs/packages.md) | `amy`, and `nena` |
 | [Sessions](docs/sessions.md) | Save, restore, upload, download |
 | [npm](docs/npm.md) | `boot()` and `dolly-build` |
+| [In your product](docs/product.md) | A sandbox in a page of yours: what goes out, keys, saves, updates |
 | [Company workspace](docs/company.md) | One file for your agent: from an empty folder to a workspace on your model and services |
 | [Sources](docs/sources.md) | Pins, the seed, bootstrap exceptions |
 | [Development](docs/development.md) | Build, test, release |

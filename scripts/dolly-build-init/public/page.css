@@ -1,3 +1,5 @@
 /* The page: Dolly fills it. The font of the popups of Pi's ask_user and show_html, and the
    scheme of their form controls; their colours and the terminal's are theme.json's. */
 #dolly { position: fixed; inset: 0; --dolly-html-font: ui-monospace, monospace; --dolly-html-color-scheme: dark; }
+/* Offered where a save does not open, as after an update of Dolly. */
+#recover { position: fixed; inset: auto 0 0; padding: 1em; background: #111; color: #fd0; font-family: ui-monospace, monospace; }
