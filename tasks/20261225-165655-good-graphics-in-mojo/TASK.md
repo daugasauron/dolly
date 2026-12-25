@@ -272,7 +272,7 @@ Five commits on eb1cf3c58 (the last, be3bacca3, gives the triangle the same came
   four by turns, load 67: buffer 5.8, 8.4, 5.3, 6.0 ms, picture 5.2, 6.3, 7.3, 5.7: no difference to be seen, against what was expected above. Its compile was 43 s after the buffer's 60 s, but
   always second in line, so that says nothing yet.
 
-### The copy to open: work/swarm/serve-17-lantern (25 December, 20:17)
+### The copy to open: work/swarm/serve-17-lantern (25 December, 20:28)
 
 `DOLLY_PORT=PORT node demos/tina/serve.mjs` in that folder, path `/play/`. Branch next/tina-page. The image is 7.9 MB; the lantern runs from the start, over a still picture until it has drawn.
 Played with the built image in Chrome (PC, and a phone's page by finger) and in Firefox (PC): colour, turning, growing, a changed number compiled, a mistake shown, the knot. Not on a real phone, and not
@@ -280,4 +280,6 @@ compiled in Firefox at a phone's size. `demos/tina/test/draw-browser.mjs` passes
 
 **A running picture doubles the time of a compile.** The lantern with one number changed, by turns in one page in Chrome, load 62 to 67: alone 37.1, 34.9, 37.0 s; beside the running lantern 70.2, 74.6, 85.4 s,
 and the picture then has 12 to 14 frames a second. Why is not looked into. So the page ends the program during a compile and leaves its last picture standing.
-A page's first compile takes longer than a later one: 94 s in Firefox, 132 s and more in Chrome at the same load.
+On the page, one start in Chrome, load 64 to 70: the first compile 63 s, the next two 46 and 41 s. In the full plays, three at a time, load 66 to 68, the first compile
+took 110 s (Chrome, PC), 98 s (Chrome, phone's page) and 79 s (Firefox). With the lantern running on it had been 158 s and 181 s (Chrome, PC and phone's page, load 68 and 70).
+On a PC with nothing else to do it is not measured.
