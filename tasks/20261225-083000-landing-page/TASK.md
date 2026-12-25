@@ -205,8 +205,8 @@ A first visit through a line of 10 Mbit/s and 80 ms made on this PC, files kept 
 | Six worlds (8.4 MB), Chrome PC, 3 plays | 0.02-0.03 | 1.7-2.1 | 2.2, 2.9, 6.3 | 9.1-13.2 | 9.7-14.2 | 13.1-19.1 |
 | Six worlds, Firefox | 0.05 | 1.8 | 2.5 | 9.5 | 10.0 | 18.9 |
 
-- The line decides: 5 to 7 s of the time are the packs' bytes. The browser's file store cost another 4 to 8 s in four of the plays, as far as the
-  late packs show; `next/late-store` waits 0.3 s for it at most.
+- The line decides: 5 to 7 s of the time are the packs' bytes. In 5 of all 22 plays the packs were asked for only after 4.5 to 9.9 s;
+  that is most likely the browser's file store opening, not timed here; `next/late-store` waits 0.3 s for it at most.
 - Tried and left out: fetching the 90 small files every start shares (1 MB) before the tap. The packs were then asked for 0.6 to 1.3 s earlier; the
   first picture came 1 s earlier on the phone's shape, 0.8 s in Firefox, and on the PC not at all. Every visitor would pay 1 MB for it. From the second
   demo on they are there anyway.
