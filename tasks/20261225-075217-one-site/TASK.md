@@ -123,3 +123,16 @@ State 2026-12-25 12:00:
   cher6, on the card: galculator, classicube-game, pi-gpui, gpicview, donna, padu, blender and godot-editor open. At a load of 90 Blender took
   nearly two minutes, 50 s of them dark. Godot's project window has no key back to cher: Ctrl+Q writes a q into its search field.
 - bell3 fetches its abbey as the package `bell-abbey` from the page's own origin: a release that has bell must publish that package.
+
+State 2026-12-25 18:30:
+- A press or drag of the page's own went into demos while they started: `demoEnds` read the terminal's text, and that reading selects it with the
+  mouse. It asks the page's state now (68fd5fb13). The cover stays until the first frame; after 120 s there is "Try again" (3f3f48011).
+- Pictures further down are fetched ahead unless the visitor saves data: at 1.6 Mbit/s flicks met 14, 57, 6 and 5 empty frames before and none in
+  four runs after; the first screen's weight is unchanged.
+- WebKit refuses shared memory after a dozen or more starts in one tab: the window says that the browser has no memory left for this tab.
+- An emulated phone, ten runs of the front page and a window on site-8: 10 of 10.
+- The recordings (`/agents/`, called "Recordings" since 25 December): 24 of 71 films stay, in the front page's own style, which packaging
+  puts in; the others are on 0.1.11's page, to which the page's end leads.
+- A demo's own page (`demos/IMAGE/public/`: forest, machine, bell) carries its image's records, which packaging moves in from the
+  ordinary page, so that the release's check is one for all. The three pages do not read them: they start from the release's catalog,
+  the registry that the check compares with. Open: the machine opened from a packaged site, once its image stands under that name.

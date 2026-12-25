@@ -21,7 +21,9 @@ await boot(document.getElementById("dolly"), { images: new URL("../", location.h
     await openOwnPage(browser, project, "default", demos);
   } finally { await rm(demos, { recursive: true, force: true }); }
   for (const image of await readdir(resolve(project, "demos"))) {
-    if (existsSync(resolve(project, "demos", image, "public/index.html")) &&
-        existsSync(resolve(project, `dist/dolly-${image}-system-snapshot.json`))) await openOwnPage(browser, project, image);
+    if (!existsSync(resolve(project, "demos", image, "public/index.html"))) continue;
+    const built = existsSync(resolve(project, `dist/dolly-${image}-system-snapshot.json`));
+    if (built) await openOwnPage(browser, project, image);
+    console.log(`${built ? "opened" : "skipped, its image is not built"}: demos/${image}/public`);
   }
 });
