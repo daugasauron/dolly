@@ -1,6 +1,6 @@
 // The front page under a phone's fingers, in Chrome: a flick that starts on a card or a program scrolls and opens
 // nothing, on phones, one on its side and a tablet; nothing moves when the font comes late; text at twice its size
-// leaves no room to the side. The page alone, without an image.
+// leaves no room to the side; no word is broken in two. The page alone, without an image.
 // Usage: node demos/landing/test/front-phone-browser.mjs
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -20,7 +20,7 @@ async function handle(request, response, path, headers) {
 }
 
 await browserTest("the front page on a phone", { image: null, browsers: ["chromium"], timeout: 180_000, server: { handle } }, async ({ browser, server }) => {
-  for (const [width, height] of [[360, 640], [390, 844], [430, 932], [844, 390], [820, 1180]]) {
+  for (const [width, height] of [[320, 568], [360, 640], [390, 844], [430, 932], [844, 390], [820, 1180]]) {
     const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true }), size = `${width}x${height}`;
     const page = await context.newPage(), devtools = await context.newCDPSession(page);
     await page.addInitScript(() => {
@@ -48,6 +48,14 @@ await browserTest("the front page on a phone", { image: null, browsers: ["chromi
       assert.ok(await page.evaluate(() => scrollY) > from + 40, `${size}: a flick from ${selector} scrolls`);
       assert.deepEqual([await page.locator(".dolly-window").count(), new URL(page.url()).pathname], [0, "/"], `${size}: a flick from ${selector} opens nothing`);
     }
+    assert.deepEqual(await page.evaluate(() => {
+      const broken = [], texts = document.createTreeWalker(document.querySelector("main"), NodeFilter.SHOW_TEXT), range = new Range();
+      while (texts.nextNode()) for (const { 0: word, index } of texts.currentNode.data.matchAll(/\S+/g)) {
+        range.setStart(texts.currentNode, index), range.setEnd(texts.currentNode, index + word.length);
+        if (new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size > 1) broken.push(word);
+      }
+      return broken;
+    }), [], `${size}: words broken in two`);
     // The person's own text size, twice the usual.
     await devtools.send("Page.setFontSizes", { fontSizes: { standard: 32, fixed: 26 } });
     await page.reload();
