@@ -112,3 +112,10 @@ shows them only for programs in cher's list (`needs/03-packages-dont-say-their-w
 A person who has never seen cher starts a program that is not there, with the keyboard alone and with one
 finger, without reading anything outside the screen; the browser tests pass in both browsers; the owner has
 seen it.
+
+## The next cher, seen in a browser (25 December, `next/cher-later`)
+
+On a phone (390x844, Chrome on the card, one play): the first picture has the bar and the terminal together, "cher starts..." stays until
+then; the terminal's first line is "Tap menu, above: there are the programs."; Mousepad's window says "mousepad starts" on the ground's
+colour until it has drawn. cher-touch, cher, early-keys and sdl-cher are green in both browsers, one or two runs each; sdl-cher with the
+change of 1afdb98b0 to the test, which this branch does not have.
