@@ -217,7 +217,6 @@ export function openWindow({ href, title, still, keyboard }, opener) {
   const heading = element("span", { className: "title", textContent: title });
   const large = button("□", "Large", () => {
     const now = view.section.classList.toggle("large");
-    large.textContent = now ? "❐" : "□";
     large.title = large.ariaLabel = now ? "As a window" : "Large";
     view.frame.focus();
   }, "size");
@@ -225,7 +224,7 @@ export function openWindow({ href, title, still, keyboard }, opener) {
   const header = element("header", { ondblclick: event => { if (event.target === heading) large.click(); } }, heading,
     ...keyboard ? [element("span", { className: "way", textContent: way })] : [],
     element("a", { href: url.href, target: "_blank", rel: "noopener", textContent: "↗", title: "In a tab of its own", ariaLabel: "In a tab of its own" }),
-    large, button("✕", "Close", () => ask(view, () => close(view)), "close"));
+    large, button("×", "Close", () => ask(view, () => close(view)), "close"));
   const edges = EDGES.map(edge => {
     const handle = element("i", {});
     handle.dataset.edge = edge;
