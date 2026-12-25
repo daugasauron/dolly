@@ -35,6 +35,12 @@ for (const browser of browsers) await demoTest("SDL programs under cher", { imag
     await shows(page, left + inside[0], top + inside[1], dark, `${name}'s window`);
     await click(page, left + arrow[0], top + arrow[1]);
     await shows(page, left + inside[0], top + inside[1], clear, `${name}'s window folded`);
+    // With a mouse the picture is the whole page, and none of the page's buttons stands under it.
+    assert.deepEqual(await page.evaluate(() => {
+      const canvas = document.querySelector("#display");
+      return { buttons: [...document.querySelectorAll("#buttons button")].filter(button => button.checkVisibility()).length,
+        picture: [canvas.clientWidth, canvas.clientHeight], within: [canvas.parentElement.clientWidth, canvas.parentElement.clientHeight] };
+    }), { buttons: 0, picture: [viewport.width, viewport.height], within: [viewport.width, viewport.height] }, name);
     if (name === "imgui-demo") {
       await page.keyboard.press("F9");
       await shows(page, viewport.width - 40, viewport.height - 40, clear, "imgui-demo at the screen's size");
