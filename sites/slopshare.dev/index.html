@@ -43,7 +43,7 @@
       .card b, .tiles b { color: #f2d45c; font-weight: inherit; }
       .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
       .new { margin: 1.6rem 0 2.2rem; }
-      .new .card:nth-child(-n + 2), main > nav:nth-child(2) .card { grid-column: 1 / -1; }
+      .new .card:nth-child(-n + 2) { grid-column: 1 / -1; }
       .card { display: block; padding-bottom: 0.6rem; }
       .card img, .card i { position: relative; display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; background: #1c1c1c; }
       /* A plain field where a picture does not come. */
@@ -51,6 +51,9 @@
       .card b, .card span { display: block; padding: 0 0.6rem; line-height: 1.35; }
       .card b { padding-top: 0.5rem; }
       .card span { padding-top: 0.15rem; font-size: 0.88rem; }
+      .start { grid-template-columns: 1fr; }
+      .start .card { display: grid; grid-template-columns: 38% 1fr; grid-template-rows: auto 1fr; padding: 0; }
+      .start img { grid-row: 1 / 3; align-self: start; }
       .new .card:nth-child(-n + 2) b { font-size: 1.25rem; }
       .groups section { margin-top: 1.9rem; }
       .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
@@ -72,8 +75,8 @@
       @media (min-width: 44rem) {
         .cards { grid-template-columns: repeat(4, 1fr); gap: 0.9rem; }
         .new .card:nth-child(-n + 2) { grid-column: span 2; }
-        main > nav:nth-child(2) .cards { grid-template-columns: repeat(3, 1fr); }
-        main > nav:nth-child(2) .card { grid-column: auto; }
+        .start { grid-template-columns: repeat(3, 1fr); }
+        .start .card { display: block; padding-bottom: 0.6rem; }
         .tiles { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
       }
     </style>
@@ -88,30 +91,30 @@
       </header>
       <main>
         <nav class="cards new" aria-label="New">
-          <a class="card" href="./dominoes/" data-window="Dominoes, one evening long"><i aria-hidden="true"></i>
+          <a class="card" href="./dominoes/" data-window="Dominoes, one evening long" data-still><img src="./front/dominoes-page.webp" alt="" width="1280" height="800" fetchpriority="high" decoding="async">
             <b>Dominoes, one evening long</b> <span>6,952 stones in a hall, and one push.</span></a>
-          <a class="card" href="./forest-alone/" data-window="A forest of every line"><i aria-hidden="true"></i>
-            <b>A forest of every line</b> <span>Dolly&#x27;s history: each file a tree, what was deleted a stump.</span></a>
-          <a class="card" href="./rise/" data-window="A city that rises"><i aria-hidden="true"></i>
-            <b>A city that rises</b> <span>Git is compiled, and its houses go up.</span></a>
-          <a class="card" href="./gorge/" data-window="Six worlds"><i aria-hidden="true"></i>
+          <a class="card" href="./gorge/" data-window="Six worlds" data-still><img src="./front/gorge-page.webp" alt="" width="1280" height="800" decoding="async">
             <b>Six worlds</b> <span>A street in the rain, a reef, a canyon, snow.</span></a>
-          <a class="card" href="./shakira/" data-window="A house over the sea"><i aria-hidden="true"></i>
+          <a class="card" href="./forest-alone/" data-window="A forest of every line" data-still><img src="./front/forest-alone-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
+            <b>A forest of every line</b> <span>Dolly&#x27;s history: each file a tree, what was deleted a stump.</span></a>
+          <a class="card" href="./rise/" data-window="A city that rises" data-still><img src="./front/rise-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
+            <b>A city that rises</b> <span>Git is compiled, and its houses go up.</span></a>
+          <a class="card" href="./shakira/" data-window="A house over the sea" data-still><img src="./front/shakira-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>A house over the sea</b> <span>Windows with running programs, in rooms.</span></a>
-          <a class="card" href="./world/" data-window="Twenty lines of C"><i aria-hidden="true"></i>
+          <a class="card" href="./world/" data-window="Twenty lines of C" data-still><img src="./front/world-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>Twenty lines of C</b> <span>Change a number and the mountains move.</span></a>
-          <a class="card" href="./gravity/" data-window="A city of its own code"><i aria-hidden="true"></i>
+          <a class="card" href="./gravity/" data-window="A city of its own code" data-still><img src="./front/gravity-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>A city of its own code</b> <span>Turn gravity up; the engine compiles anew.</span></a>
-          <a class="card" href="./bell/" data-window="A bell"><i aria-hidden="true"></i>
+          <a class="card" href="./bell/" data-window="A bell" data-still><img src="./front/bell-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>A bell</b> <span>Shape it, strike it, hang it in an abbey.</span></a>
-          <a class="card" href="./every-byte-land/" data-window="Every byte"><i aria-hidden="true"></i>
+          <a class="card" href="./every-byte-land/" data-window="Every byte" data-still><img src="./front/every-byte-land-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>Every byte</b> <span>This computer&#x27;s files as a country.</span></a>
-          <a class="card" href="./machine-page/" data-window="Machine"><i aria-hidden="true"></i>
+          <a class="card" href="./machine-page/" data-window="Machine" data-still><i aria-hidden="true"></i>
             <b>Machine</b> <span></span></a>
         </nav>
         <nav aria-labelledby="start">
           <h2 id="start">Start</h2>
-          <div class="cards">
+          <div class="cards start">
           <a class="card" href="./default/" data-window="Terminal"><img src="./front/default-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>Terminal</b> <span>A shell, its text tools, and amy, which installs the rest.</span></a>
           <a class="card" href="./landing/" data-window="Desktop"><img src="./front/landing-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
@@ -152,13 +155,6 @@
           </div>
         </section>
         <section>
-          <h2>Data and plans</h2>
-          <div class="tiles">
-          <a href="./cyndi-sales/" data-window="Cyndi"><img src="./front/cyndi.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Cyndi</b> <small>data and plots</small></a>
-          <a href="./home-planner/" data-window="Home planner"><img src="./front/home-planner.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Home planner</b> <small>a flat, with an agent</small></a>
-          </div>
-        </section>
-        <section>
           <h2>Games</h2>
           <div class="tiles">
           <a href="./landing/#classicube-game" data-window="ClassiCube"><img src="./front/classicube-game.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>ClassiCube</b> <small>block world</small></a>
@@ -168,10 +164,12 @@
           </div>
         </section>
         <section>
-          <h2>Internet</h2>
+          <h2>Internet and data</h2>
           <div class="tiles">
           <a href="./ladybird-browser/" data-window="Ladybird"><img src="./front/ladybird.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Ladybird</b> <small>web browser</small></a>
           <a href="./landing/#netsurf" data-window="NetSurf"><img src="./front/netsurf.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>NetSurf</b> <small>web browser</small></a>
+          <a href="./cyndi-sales/" data-window="Cyndi"><img src="./front/cyndi.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Cyndi</b> <small>data and plots</small></a>
+          <a href="./home-planner/" data-window="Home planner"><img src="./front/home-planner.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Home planner</b> <small>a flat, with an agent</small></a>
           </div>
         </section>
         <section>
@@ -214,7 +212,8 @@
           <li><a href="./agents/">Demo videos</a></li>
           <li><a href="./docs/">Documentation</a></li>
           <li><a href="./images/">Every image</a></li>
-          <li><a href="./custom/">Build your own</a></li>
+          <li><a href="./custom/">Build an image</a></li>
+          <li><a href="https://github.com/daugasauron/dolly/blob/main/docs/npm.md">A sandbox in your own page</a></li>
           <li><a href="./sessions/">Saved sessions</a></li>
           <li><a href="./changelog/">Changelog</a></li>
           <li><a href="./licences/">Licences and sources</a></li>

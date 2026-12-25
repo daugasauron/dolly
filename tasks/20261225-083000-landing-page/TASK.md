@@ -19,6 +19,21 @@ the browser's scrolling, its address bar, pinching, finding and keys have no par
 (`tasks/20261225-075217-one-site`) opens in a window; without JavaScript it is a link. A tile of the desktop is
 `./landing/#NAME`: the route writes the name to `/tmp/opened-with`, home (`home.c`) opens that tile.
 
+## Measured, 25 December (load 20 to 60, emulated phone 390 wide, processor slowed 4 times)
+
+| | The page of 0.1.11 | This page |
+| --- | --- | --- |
+| Finger, Chrome phone | a new picture in 64 to 76 % of the frames, longest wait 66 to 109 ms | 0 of about 175 frames dropped (Chrome's own count, two runs of five throws); while pictures still arrive 13 dropped, none that Chrome counts against the scrolling |
+| Wheel, small steps, keys, Chrome and Firefox PC | Page Down, End and Home do nothing in a low window | every way moves, longest frame 17 to 26 ms |
+| First text | 3.0 to 3.2 s | 0.2 to 1.2 s; at 400 kbit/s and 400 ms 0.8 to 1.2 s |
+| Without JavaScript | nothing | whole, links lead to the images' pages |
+| After a reload in the middle | the top | the same place |
+| Shifts while it loads, slow line | | 0.0004 to 0.0009 |
+| Turning the phone | | the entry in the middle moves by one |
+
+Not measured: a real phone, its address bar and pinching (no rule of the page uses the window's height, nothing is
+fixed, no listener could hold a scroll), Safari. All pictures and icons together: 0.68 MB, loaded as they come near.
+
 ## Open
 
 - The demos (class `new`) are provisional: the owner picks; their images are not on this branch, so
