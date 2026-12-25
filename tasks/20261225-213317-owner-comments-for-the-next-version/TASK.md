@@ -50,3 +50,11 @@ So "polish" is not the measure. For each demo: what can be done here that could 
 - Films are made ready; nothing is uploaded before the owner's word for the release.
 
 Done when each row plays in Chrome and Firefox, the demos also in a phone's size, and the owner has seen them on http://127.0.0.1:9100.
+
+## Row 12, The Sleepers: where it stands (26 December, 04:14)
+
+- One walks an island; a hill is a sleeping giant. One wakes it, presses B, pulls its head in Blender, presses "Wake it", and the giant stands there with the new shape. Played whole on copy 4 on this PC; branch `swarm/sleepers`, fec98ba81.
+- From B until Blender can be used: 99 s and 123 s at a load of 70 to 80; for about 75 s of the 99 there is only a still picture. "Wake it": 38 s and 30 s. Copy 5 (not built) lets one walk while Blender is fetched and translated, and bakes only the changed part.
+- A pull made before the brush is Grab does nothing; copy 5 asks for the pull only then. The flowers on the head are buried by the pull; asked for.
+- Showing Blender with its first picture needs a new Blender build: 20261226-025743, next version.
+- Not played yet: the phone's shape.
