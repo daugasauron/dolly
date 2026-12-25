@@ -89,3 +89,12 @@ No wrong bytes and no looser check found; left out of this round, since the gain
 - **One small waste.** A pack counts as shared too when the other image already comes from the image cache; it is then written and never read.
 - **What decides it**, once the round's builds are over (the load would slow them): Firefox's first session, three times each way in turns, with a steady write load on the disk; with it the greatest size of the build's
   browser profile, before and after. Several seconds saved: next version. If not, the task is closed with its numbers.
+
+### Seen in the round, 25 December, 19:17 to 19:21 (R4's runs; fits, not proven)
+
+cher-gpu in the installed Firefox on the card, three at a time, each a first visit with a fresh profile on the disk: all
+three passed their 180 s limit. Two stood after "reusing published imgui-whitney artifact", where the next image is
+ladybird-whitney, 197 MB, the session's largest. The third was slow all the way: it had restored its system when it was
+cut off. The disk's io pressure was 45 % ("some") and 5 % ("full") over five minutes; no write rate is known. The same
+test took 103 to 150 s three at a time at 19:10 to 19:18, and 44 to 74 s alone.
+Logs: `work/swarm/scratch-R4/ffgpu/{a,b,c}-tree-cher-cher-gpu-browser-5.log`. R4 repeats it once with the profile in memory.
