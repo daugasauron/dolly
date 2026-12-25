@@ -71,6 +71,8 @@
   again, with the way to enable WebGPU.
 - WebKit: one cause of a start that stands still for ever is gone. Another is known and rare: where a demo keeps
   loading, load the page again. Both were measured in Playwright's WebKit on one PC, not in Safari.
+- If the browser never opens its file storage, a start stands still. We have only seen this when we forced it. Loading the
+  page again helps if the storage opens then.
 - cyndi: known: two Stops pressed while Python still starts, just after the page opens, end Python. The next run starts it
   again, without what it held.
 - The house over the sea: known: what is typed right after `Edit`, before the editor has opened, works the viewer
