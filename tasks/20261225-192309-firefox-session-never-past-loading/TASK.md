@@ -1,8 +1,8 @@
 # Three Firefox sessions at once never got past loading in 180 s
 
 - STATUS: OPEN
-- PRIORITY: 150
-- TAGS: page,test,firefox
+- PRIORITY: 200
+- TAGS: firefox,page
 
 ## State
 
@@ -21,7 +21,7 @@ at nice 10, on round/unlock's images: twelve green (103 to 150 s each), then all
 
 - Started 19:17:50, given up 19:20:27, 19:21:07 and 19:21:31. Load 65 to 71. At 19:21:40 /proc/pressure/io: "some" 38 %,
   50 % and 45 % over 10 s, 60 s and 5 min, "full" 4 to 6 %; memory pressure 1 %. About 8 GB of disk went from 19:09 to
-  19:19, whose is not known.
+  19:19: about 6 GB of it was a command of mine that wrote its own output file into itself from 19:17 to 19:19.
 - A first visit each, on a fresh profile on the disk (the installed Firefox's is made under the checkout's build/).
 - Two pages stood after "reusing published imgui-whitney artifact"; the next image is ladybird-whitney, 197 MB, the
   session's largest. The third was slow and not stuck: "saved completed image artifact", a second kernel, "dolly:

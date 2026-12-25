@@ -29,6 +29,10 @@ data 88, so the path goes the way a paste does (a buffer beside the ring), or th
 the lease gets none. The notice on the page can then offer to open the file too, which today it cannot: the page has no way to start a
 program in cher.
 
+A record by file also closes a rare gap of today's way: between the start of `/bin/upload` and its request another program's request may take
+the dropped file. The page then says that it could not be written, though that program has it; and should that transfer end first, the started
+`upload` finds nothing offered and opens the picker.
+
 ### Done when
 A file dropped on a window of cher is opened by that window's program if it takes files, and stays in `/workspace` otherwise; tested in
 Chrome and Firefox.
