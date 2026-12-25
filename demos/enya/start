@@ -9,7 +9,8 @@
 #                                    packages installed first where they are not here
 #   start waited WINDOW NAME        opens the program NAME for the workspace that waits for WINDOW, and
 #                                    tells cher where it could not be fetched
-#   start asked                      opens the program that the page's address names, if the list has it
+#   start asked COMMAND...           opens the program that the page's address names, if the list has it;
+#                                    once that is over, or for another name, runs COMMAND
 #   start path PATH                  opens a folder in adele, a file as adele opens it
 #   start remove PACKAGE             amy removes it
 # What amy says is in /tmp/enya/NAME meanwhile, and in NAME.failed once it has failed.
@@ -23,6 +24,11 @@ list() {
   sed -n 's|^/etc/dolly/files/||p' /etc/dolly/image.manifest > /tmp/enya/.own
   rm -f /tmp/enya/.listing
 }
+tell_cher() {
+  echo "$1" > /tmp/cher/command.enya
+  mv /tmp/cher/command.enya /tmp/cher/command
+  kill -USR1 "$(cat /tmp/cher/pid)"
+}
 # A terminal that runs the script it is given.
 terminal_of() {
   export SHELL=$1
@@ -30,10 +36,7 @@ terminal_of() {
 }
 case "$1" in
   list) list ;;
-  window)
-    echo "window $2" > /tmp/cher/command.enya
-    mv /tmp/cher/command.enya /tmp/cher/command
-    kill -USR1 "$(cat /tmp/cher/pid)" ;;
+  window) tell_cher "window $2" ;;
   remove)
     said=/tmp/enya/$2
     rm -f "$said.failed"
@@ -41,15 +44,26 @@ case "$1" in
     if amy remove "$2" >> "$said" 2>&1; then list; rm -f "$said"; else mv "$said" "$said.failed"; fi ;;
   waited)
     /usr/share/enya/start file "$3" && exit
-    echo "not-started $2" > /tmp/cher/command.enya
-    mv /tmp/cher/command.enya /tmp/cher/command
-    kill -USR1 "$(cat /tmp/cher/pid)" ;;
+    tell_cher "not-started $2" ;;
   asked)
     # Anyone can write an address: the name only picks a program of the list.
-    test -e /tmp/opened-with || exit 0
     name=$(cat /tmp/opened-with)
     rm -f /tmp/opened-with
-    cut -d '|' -f 1 /usr/share/cher/apps | grep -qxF -e "$name" && exec /usr/share/enya/start file "$name" ;;
+    shift
+    if cut -d '|' -f 1 /usr/share/cher/apps | grep -qxF -e "$name"; then
+      until test -s /tmp/cher/pid; do sleep 0.05; done
+      tell_cher "await $name"
+      /usr/share/enya/start file "$name"
+      tell_cher "ended $name"
+      if test -e "/tmp/enya/$name.failed"; then
+        {
+          printf '#!/bin/slop\nexport SHELL=/bin/slop\necho "%s could not be fetched:"\n' "$name"
+          printf "tail -n 5 '/tmp/enya/%s.failed'\nexec /bin/slop\n" "$name"
+        } > "/tmp/enya/.shell-$name"
+        terminal_of "/tmp/enya/.shell-$name"
+      fi
+    fi
+    exec "$@" ;;
   path)
     if test -d "$2"; then exec adele "$2"; fi
     # SUFFIX COMMAND, the person's lines first

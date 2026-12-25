@@ -1012,6 +1012,16 @@ struct Desk(Movable):
                 self.waits[i].begun = False
                 self.waits[i].failed = True
 
+    def await_program(mut self, name: String):
+        """Another program opens NAME for the shown workspace, which says so until it has a window."""
+        self.waits.append(Waiting(self.workspace, name, String(), True, False))
+
+    def ended(mut self, name: String):
+        """What `await_program` named is over: nothing waits for it."""
+        for i in reversed(range(len(self.waits))):
+            if self.waits[i].name == name:
+                _ = self.waits.pop(i)
+
     def awaits(self) -> Bool:
         """Whether the shown workspace has no window yet but one that has been started."""
         for wait in self.waits:

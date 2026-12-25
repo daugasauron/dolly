@@ -197,6 +197,13 @@ def main() raises:
     opened(desk, 7, "demo")
     assert_equal(desk.windows[desk.find(7)].workspace, 1)
     assert_equal(desk.workspaces(), [1, 2, 3])
+    # A program that another opens for the shown workspace is said there until it is over.
+    desk.switch(9)
+    desk.await_program("tool")
+    assert_equal(desk.ground_says("tool 3 of 12 MB"), "tool is fetched and opens here: 3 of 12 MB")
+    desk.ended("tool")
+    assert_false(desk.awaits())
+    desk.switch(1)
     # One that keeps its size gets the room its neighbour can spare, else floats in the middle; its
     # controls are on the screen in any case.
     var other = Desk(1000, 640, files=False, space="/none")

@@ -37,9 +37,12 @@ FILE /etc/dolly/init.slop
     cher &
     manager=$!
     bar &
-    SHELL=/usr/share/cher/first-shell terminal &
+    # The page's address can name a program: that opens alone, and the terminal after it.
+    if test -e /tmp/opened-with
+    then /usr/share/enya/start asked slop -c 'SHELL=/usr/share/cher/first-shell exec terminal' &
+    else SHELL=/usr/share/cher/first-shell terminal &
+    fi
     slop -c 'sleep 1; exec /usr/share/enya/start list' &
-    slop -c 'sleep 1; exec /usr/share/enya/start asked' &
     wait $manager
     printf '\nDolly: cher has ended.\n'
     drain-input 'Press Enter for the recovery Slop shell. ' && /bin/foreground -i /bin/slop
