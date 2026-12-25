@@ -23,7 +23,7 @@ const chosen = page => page.evaluate(async () => {
 });
 
 await demoTest("enya", { image: "system", browser: process.env.DOLLY_BROWSER ?? "chromium" }, async ({ server, open }) => {
-  const { page, submit, text } = await open(await windowSession(server, ["enya", "whitney-fonts"]));
+  const { page, submit, text } = await open(await windowSession(server, ["enya", "whitney-fonts", "amy"], ["packages"]));
   assert.equal(await submit("mkdir -p /tmp/bin /usr/share/applications && " +
     "printf '#!/bin/sh\\necho ran $* > /tmp/ran\\n' > /tmp/bin/zz-mark-run && " +
     "printf '#!/bin/sh\\necho walked > /tmp/ran\\n' > /tmp/bin/zz-mark-walk && " +
