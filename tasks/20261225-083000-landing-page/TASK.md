@@ -122,3 +122,9 @@ fixed), Safari on a device; in Playwright's WebKit wheel and keys scroll and the
 - The house of windows ended by itself in 4 of 7 phone plays: a shader of 676,470 letters holds Chrome's graphics process until its
   watchdog ends it. It goes into the release only with that shader made small, or with a restart.
 - Six worlds takes no gesture for 59 s after its first picture on the slowed phone (two shaders compile); mended in its source, not built.
+- `demos/landing/tour.html` line 52 still says "Demo videos"; the front page says "Recordings". cher's Ladybird shows the tour, and the landing's
+  image pins it: change the word when that image is rebuilt anyway.
+- For the release: the forest, the machine and the bell open with their own page (film or still), not their bare image; the machine's image is
+  called `machine` from c24a10f19 on, so its card's address and picture take that name. The deep hedger takes the bell's place among the
+  demos when `/deep-hedger/` opens; the bell goes to the programs.
+- Seen in Chrome only: the walk opens nothing in Firefox, where cher's own test drew black on 25 December (cause not known then).
