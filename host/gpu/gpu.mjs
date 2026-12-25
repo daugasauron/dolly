@@ -99,9 +99,17 @@ export function browser(page) {
     canvas.style.position = "absolute";
     surface = canvas.transferControlToOffscreen();
     new ResizeObserver(() => { fitted = null; fit(); }).observe(box);
-    new IntersectionObserver(([{ intersectionRect }]) => { inView = intersectionRect.width > 0 && intersectionRect.height > 0; update(); },
-      { threshold: [0, Number.MIN_VALUE] }).observe(canvas);
-    new ResizeObserver(([{ contentRect }]) => { sized = contentRect.width > 0 && contentRect.height > 0; update(); }).observe(canvas);
+    // A busy page hears of several changes at once, the newest last.
+    new IntersectionObserver(changes => {
+      const { width, height } = changes.at(-1).intersectionRect;
+      inView = width > 0 && height > 0;
+      update();
+    }, { threshold: [0, Number.MIN_VALUE] }).observe(canvas);
+    new ResizeObserver(changes => {
+      const { width, height } = changes.at(-1).contentRect;
+      sized = width > 0 && height > 0;
+      update();
+    }).observe(canvas);
   }
   let status = {};
   // The frame fills the box at its own shape, centred. The canvas may be wider than the frame
