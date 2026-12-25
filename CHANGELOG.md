@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Taken out: the personas, Dollyfile Studio, the agents that played Seven Kingdoms and ClassiCube (both games
-  stay), Truck Town, Slopyard, Airtime, Voxel Flyover and Lantern Drift. `/deep-hedger/` opens a new program.
+  stay), Truck Town, Slopyard, Airtime, Voxel Flyover and Lantern Drift.
   Those that had a page on the site still open at `/v0.1.11/`; the recordings are at `/v0.1.11/agents/`.
 
 ## 0.1.12 (2026-12-23)
