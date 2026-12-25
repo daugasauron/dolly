@@ -255,6 +255,7 @@ out the `INSTALL` row of `cc`. After a new version of Dolly, compile it again.
 | `the browser cannot start its OS sandbox` (often in a container) | `npm start -- --no-browser-sandbox`; `npm run build` and `npm run check` take it too |
 | `port 8080 is taken` | `npm start -- 8081` |
 | `The HTTP policy refused GET https://...` in the page | The recipe has no `HTTP` row for that method and address |
+| Enter does nothing, after a long `!` command typed while the page started | The next lines wait for its end. Escape ends it, and they go on; Ctrl+C drops them |
 | Pi: `Connection error`, and nothing refused in the page | The address does not answer, or without CORS headers. It must send `Access-Control-Allow-Origin` with the page's origin, and answer `OPTIONS` with `Access-Control-Allow-Headers: authorization, content-type` |
 | `No API key yet`, `No model yet` | `/login`; or what the sentence says; or `public/agent/models.json` is missing |
 | `... looks like a key` | A file everyone could read holds one: take it out, and give it with `/login` or to your gateway |
