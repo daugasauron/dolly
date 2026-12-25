@@ -88,8 +88,6 @@ async function collectStream(stream, maximum) {
   } catch (error) {
     await reader.cancel(error).catch(() => {});
     throw error;
-  } finally {
-    reader.releaseLock();
   }
 }
 
@@ -109,8 +107,6 @@ async function collectBlob(stream, maximum) {
   } catch (error) {
     await reader.cancel(error).catch(() => {});
     throw error;
-  } finally {
-    reader.releaseLock();
   }
 }
 

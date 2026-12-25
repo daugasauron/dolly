@@ -222,7 +222,9 @@ function downloadedPack(pack, signal) {
 
 const gunzip = body => body.pipeThrough(new DecompressionStream("gzip"));
 
-// The chunks of `body`; a consumer that stops early cancels it.
+// The chunks of `body`; a consumer that stops early cancels it. No reader here or in the page's other
+// files calls releaseLock(): nobody reads these streams again, and a WebKit from before November 2026
+// whose garbage collection falls into that call waits for itself for ever (bugs.webkit.org/330031).
 async function* chunksOf(body, signal) {
   const reader = body.getReader();
   let finished = false;
@@ -236,7 +238,6 @@ async function* chunksOf(body, signal) {
     finished = true;
   } finally {
     if (!finished) await reader.cancel().catch(() => {});
-    reader.releaseLock();
   }
 }
 
