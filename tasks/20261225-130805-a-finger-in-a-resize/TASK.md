@@ -174,6 +174,17 @@ Writing raylib's drag found a fault of 81dd31b00: a finger's mouse position was 
 **The page's half, for the pointer too** (`round/pointer-frame`, 1b46254ef, on c1c5c084c): the Worker places a click in the frame last published, as it does a finger. No contract, reader or image changes.
 Played on `next/touch-row` with the same page files, one run a browser on the card: shown, busy (surface and gpu@0) and open read 0.400, 0.250 in Chrome and Firefox, mouse and finger; "late" still reads 0.200, 0.167.
 
+**Decided 25 December (coordinator): the page's half goes into round/next-core, and the pointer's shares stay out.** It is `next/pointer-frame` (d9d4fd8a4, 1b46254ef merged onto b9e2f8872). It is not in the unlock round, whose page
+is proven already. 1b46254ef alone would mend nothing there: touch@0's shares had taken the size of the last frame out of the Worker, so display@0 and gpu@0 tell it again, as they do in the unlock round.
+
+Why the shares stay out: they gain one case only, below, and every reader has to change for it; one of them, `Stage.drag` in tina's `stage.mojo`, would build and be wrong without an error. `next/pointer-share` stays as a branch.
+
+**Known limit:** a click while a program has taken a new size and has not drawn at it yet lands at the old frame's pixel. Its test is `test/new-size-click.mjs` on `next/pointer-share`, not in the suite. It has not run yet;
+`sdl2-turn` showed the same case red (0.200, 0.167) in both browsers. For a finger, touch@0's shares mend it.
+
+**Open:** `sdl2-turn` on round/next-core with this branch, on its own images, in both browsers and more than once; until then the merge does not count. The finger's row (`test/new-size-browser.mjs`, not committed)
+goes in once it is green on that kernel.
+
 **Still to do in the round:** the pins, then points 2 to 5 of the proof.
 
 **Decided 25 December (coordinator):** yes to shares with movement for touch@0, on a branch with unit tests, for the next core round together with the kernel's other branches. The pointer joins only if the same row is red with a mouse.
