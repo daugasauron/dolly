@@ -218,7 +218,7 @@ test("the company's key answers for the models of models.json alone", async () =
 test("a body whose length is not said is refused, and none is taken for the next request", async () => {
   const ask = await gateway();
   assert.equal((await ask("POST", "/llm/v1/chat/completions", { "transfer-encoding": "chunked" }, "{}")).status, 400);
-  assert.equal((await ask("POST", "/llm/v1/chat/completions", { "content-length": String(65 * 2 ** 20) })).status, 400);
+  assert.equal((await ask("POST", "/llm/v1/chat/completions", { "content-length": String(65 * 2 ** 20) }, Buffer.alloc(65 * 2 ** 20))).status, 400);
   // A page's file asked with a body that is itself a request: the next answer is the next request's.
   const inner = "GET /wiki/smuggled HTTP/1.1\r\nHost: x\r\n\r\n", before = asked.length;
   assert.equal((await ask("GET", "/", { "content-length": String(inner.length) }, inner)).text, "the page");

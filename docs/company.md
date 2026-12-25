@@ -921,6 +921,7 @@ import http.client
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 import time
@@ -1116,6 +1117,19 @@ class Gateway(SimpleHTTPRequestHandler):
 
     def __init__(self, *arguments):
         super().__init__(*arguments, directory=config["site"])
+
+    def finish(self):
+        """What a refused client is still sending is read and dropped, for 30 s at most: closed over bytes
+        nobody read, a connection is reset, and the client may lose the refusal with it."""
+        super().finish()
+        until = time.monotonic() + 30
+        try:
+            self.connection.shutdown(socket.SHUT_WR)
+            self.connection.settimeout(5)
+            while time.monotonic() < until and self.connection.recv(65536):
+                pass
+        except OSError:
+            pass
 
     def for_service(self):
         return any(self.path.startswith(service["at"]) for service in config["services"])
