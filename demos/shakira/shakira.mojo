@@ -963,6 +963,7 @@ def main() raises:
             waiting = False
             drawn = now
             var dt = Float32(min(now - last, 50_000_000)) / 1e9
+            hall.passed = Float32(min(now - last, 250_000_000)) / 1e9
             last = now
             for i in range(len(hall.windows)):
                 if hall.sheets[i].stale or (hall.sheets[i].place < 0 and hall.windows[i].opened):
@@ -1002,6 +1003,7 @@ def main() raises:
             stage.day = hall.day * hall.day * (3 - 2 * hall.day)
             stage.strands = hall.strands()
             stage.set(hall.shown(), hall.eye, seconds, hall.yaw * 0.6 + 0.1)
+            hall.press_late(stage)
             if not stage.built and stage.sketch():
                 if frames == 0:
                     # Soon, but not only squares.

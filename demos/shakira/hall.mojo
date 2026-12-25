@@ -31,6 +31,7 @@ comptime RESIZES = 9  # Pulls a window's edge.
 comptime MODEL = 10  # In the model of the house: goes into the room there, or carries its window,
 comptime SPIN = 11  # or turns the model.
 comptime PLUG = 12  # Has a cable's end.
+comptime RISES = 13  # On the model while it still rises: what it is on counts once that stands.
 comptime HOLD = 350  # ms a finger rests on a window before it lifts it, where a drag scrolls the house.
 comptime ROOMS = 6
 comptime NONE = -1
@@ -319,6 +320,8 @@ struct Hall(Movable):
     var past: Past
     var tilt: Tilt
     var doll: Doll
+    var late: Optional[Tuple[Float32, Float32]]  # Where a press was let go while the model still rose.
+    var passed: Float32  # Seconds since the last picture, also where a step is shorter.
     var broken: List[Broken]
     var cables: Cables
     var ended: List[Sheet]  # Those that have faded: their pixels are to be given back.
@@ -404,6 +407,8 @@ struct Hall(Movable):
         self.past = Past()
         self.tilt = Tilt()
         self.doll = Doll()
+        self.late = None
+        self.passed = 0
         self.broken = List[Broken]()
         self.cables = Cables()
         self.ended = List[Sheet]()
@@ -1424,7 +1429,7 @@ struct Hall(Movable):
         if i >= 0:
             focus = max(dot(self.sheets[i].at - self.eye.at, turn.of_vec(vec(0, 0, -1))), self.far() * 0.3)
         moves = self.step_out(dt) or moves
-        moves = self.step_doll(dt) or moves
+        moves = self.step_doll(max(dt, self.passed)) or moves
         if self.part_out > 0:
             focus = focus * (1 - self.part_out) + (self.eye.at[2] + Float32(self.height) * 0.4) * self.part_out
         self.eye.focus += (focus - self.eye.focus) * (1 - exp(-dt * 9))
@@ -1514,10 +1519,26 @@ struct Hall(Movable):
     def hold_model(mut self, held: Bool):
         """The model of the house before the eye, or back on the floor."""
         self.doll.held = held
+        self.late = None
         self.doll.turn = 0
         self.before = 0
         self.past.open = 0
         self.moving = True
+
+    def press_late(mut self, stage: Stage):
+        """What was pressed while the model rose, now that it stands and STAGE has it so."""
+        if not self.late or self.doll.part < 1:
+            return
+        var at = self.late.value()
+        self.late = None
+        var there = stage.modelled(self.eye, at[0], at[1])
+        if there.to.kind == TO_ROOM:
+            var i = stage.in_model(there, self.sheets)
+            if i >= 0 and i < len(self.windows) and self.windows[i].id != 0:
+                self.first(i)
+            self.dive(there.to.room)
+        elif there.to.kind == TO_SKY:
+            self.hold_model(False)
 
     def carry_in_model(mut self, stage: Stage, n: Int):
         """A window carried in the model goes with the hand from room to room; beside the model it comes out into this one, full size."""
@@ -1688,6 +1709,9 @@ struct Hall(Movable):
                 self.moving = True
             return
         if self.doll.into >= 0:
+            return
+        if self.doll.held and self.doll.part < 1:
+            self.hands.append(Hand(contact, RISES, 0, x, y, 0, self.now))
             return
         var there = stage.modelled(self.eye, x, y)
         var model = there.to.kind != TO_SKY and there.to.far < stage.under(self.eye, x, y, self.sheets)[1].far
@@ -2112,6 +2136,9 @@ struct Hall(Movable):
         elif self.hands[n].does == LIFT and i >= 0:
             self.hung[i].held = False
             self.settle(i, self.pointed if self.pointed >= 0 else self.windows[i].room)
+        elif self.hands[n].does == RISES:
+            self.late = (x, y)
+            self.changed = True
         elif self.hands[n].does == MODEL:
             if i >= 0 and self.hung[i].held:
                 self.let_go(n)

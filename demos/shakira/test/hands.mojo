@@ -326,7 +326,6 @@ def looked(mut room: Room) raises:
 @inline(.never)
 def scrolls(mut room: Room) raises:
     # Of a house taller than the screen a finger's drag from a window scrolls, however long a picture took meanwhile; one that has rested lifts it.
-    expect(room.hall.above > 0, "a phone's house is taller than its screen")
     var x = Float32(0)
     var y = Float32(0)
     for id in range(1, 6):  # The first window that is seen from outside, by its middle.
@@ -437,6 +436,15 @@ def in_model(room: Room, id: UInt64) -> Point:
 
 
 @inline(.never)
+def room_in_model(room: Room, n: Int) -> Point:
+    """Where the middle of the room N of the model is on the screen."""
+    var at = room.hall.doll.of_house(room.hall.cell(n))
+    var to = room.hall.eye.turn.back().of_vec(at - room.hall.eye.at)
+    var part = room.stage.focal() / -to[2]
+    return (Float32(room.hall.width) / 2 + to[0] * part, Float32(room.hall.height) / 2 - to[1] * part)
+
+
+@inline(.never)
 def modelled(mut room: Room) raises:
     # The house before the eye; a window carried in it into the room over this one, then out of it into this one; then into a room of it.
     room.hall.tidy(0)
@@ -448,7 +456,7 @@ def modelled(mut room: Room) raises:
     room.shoot()
     var id = room.hall.mine()[1]
     var from_ = in_model(room, id)
-    var up = there(from_[0], from_[1] - Float32(room.hall.height) * 0.33)
+    var up = room_in_model(room, 2)
     room.pull(from_, up)
     room.settle(60)
     room.shoot()
@@ -470,6 +478,20 @@ def modelled(mut room: Room) raises:
     room.settle()
     room.shoot()
     expect(room.hall.room == 1, "in the room pressed in the model")
+    act("house", room.hall, room.front)
+    room.settle()
+    var there_ = room_in_model(room, 2)
+    room.hall.hold_model(False)
+    room.settle()
+    act("house", room.hall, room.front)
+    room.settle(2)
+    expect(room.hall.doll.part < 1, "it still rises")
+    room.click(there_)
+    room.settle()
+    expect(room.hall.room == 1 and room.hall.doll.held, "a press while it rises neither puts it back nor goes anywhere yet")
+    room.hall.press_late(room.stage)
+    room.settle()
+    expect(room.hall.room == 2, "and goes into the room it is on once the model stands")
 
 
 def supplies(mut room: Room) raises:
@@ -579,7 +601,7 @@ def main() raises:
     signs(room.stage, room.hall)
     room.settle()
     room.shoot()
-    if width < height:
+    if room.hall.above > 0:  # Six rooms fit most phones.
         scrolls(room)
     room.hall.enter(0)
     room.settle()
