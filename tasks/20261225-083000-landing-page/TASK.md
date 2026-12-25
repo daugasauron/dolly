@@ -23,19 +23,26 @@ the browser's scrolling, its address bar, pinching, finding and keys have no par
 
 | | The page of 0.1.11 | This page |
 | --- | --- | --- |
-| Finger, Chrome phone | a new picture in 64 to 76 % of the frames, longest wait 66 to 109 ms | 0 of about 175 frames dropped (Chrome's own count, two runs of five throws); while pictures still arrive 13 dropped, none that Chrome counts against the scrolling |
+| Finger, Chrome phone | a new picture in 64 to 76 % of the frames, longest wait 66 to 109 ms | 0 of about 175 frames dropped (Chrome's own count, two runs of five throws); while pictures still arrive 13 dropped, none that Chrome counts against the scrolling; with `site/windows.mjs` loaded 1 of 377, at load 20 to 60 |
 | Wheel, small steps, keys, Chrome and Firefox PC | Page Down, End and Home do nothing in a low window | every way moves, longest frame 17 to 26 ms |
 | First text | 3.0 to 3.2 s | 0.2 to 1.2 s; at 400 kbit/s and 400 ms 0.8 to 1.2 s |
 | Without JavaScript | nothing | whole, links lead to the images' pages |
-| After a reload in the middle | the top | the same place |
+| After a reload in the middle | not measured | the same place |
 | Shifts while it loads, slow line | | 0.0004 to 0.0009 |
 | Turning the phone | | the entry in the middle moves by one |
 
-Not measured: a real phone, its address bar and pinching (no rule of the page uses the window's height, nothing is
-fixed, no listener could hold a scroll), Safari. All pictures and icons together: 0.68 MB, loaded as they come near.
+With a window open on the PC the wheel beside it scrolls the page (longest frame 24 ms) and over it does not; a jump
+link leaves it open. On the emulated phone a pinch zooms to 5 and back to 1, and after a sheet and Back the page stands
+where it stood.
+
+Not measured: a real phone and its address bar (no rule of the page uses the window's height, nothing is
+fixed), Safari on a device; in Playwright's WebKit wheel and keys scroll and the layout stands. All pictures and icons together: 0.68 MB, loaded as they come near.
 
 ## Open
 
+- The footer's "A sandbox in your own page" leads to `docs/npm.md` until the README with "A sandbox of your own"
+  (branch next/npm) is published with the release; then to https://github.com/daugasauron/dolly#a-sandbox-of-your-own.
+- machine-page is left out until it has a copy.
 - The demos (class `new`) are provisional: the owner picks; their images are not on this branch, so
   `demos/landing/front.test.mjs` leaves them out until they are.
 - `home.c` has the change but no image has been built with it.
