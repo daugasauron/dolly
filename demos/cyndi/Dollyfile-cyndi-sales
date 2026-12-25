@@ -45,10 +45,6 @@ FILE /tmp/sales.py
                   "revenue": revenue}).to_csv("/home/dolly/data/sales.csv", index=False)
 SLOP mkdir -p /home/dolly/data && python /tmp/sales.py
 FILE /home/dolly/data/sales.csv
-# Its fonts in the order of a set of their paths, which follows Python's
-# string hash: a fixed seed makes the list the same on every build.
-SLOP env PYTHONHASHSEED=0 python -c 'import matplotlib.pyplot'
-FOLDER /home/dolly/.matplotlib
 
 FILE /home/dolly/explore.py
     # /// script
