@@ -59,12 +59,19 @@ For comparison: default 2.8, landing 4.4, wine 16.3, workspace 56.8, home-planne
   The X11 desktop in Chrome, four times: 549, 578, 563, 922 MB; ten times in both browsers and Firefox thirty times are to come.
 - Six X11 desktops at once in Chrome: about 6 GB, none refused. No limit is set. On a small screen a window covers the page, so its links are out of
   reach until it is closed: one at a time.
-- Hosted demos in a window, its corner dragged through seven sizes, Chrome on the card: gorge, forest-alone, gravity, world, every-byte-land, rise
-  and shakira follow; bell keeps an old size after quick drags (mended on swarm/any-bell, not proven); dominoes ended at 1098x648 (mended, new
-  copy not played). One change while they start: all but dominoes, not tried, came to the new size.
+- X11 desktop in Chrome, ten times, MB after closing: 551 572 530 1034 1056 1047 1063 1076 597 603. A closed session waits there for the browser's
+  garbage collection: after it 1 document, 1 frame, 551 MB; no Worker 2 s after a closing.
+- The same in Firefox: 576 590 609 626 643 1139 1158 1174 1180 1203; from the sixth closing on one Worker stayed. Firefox, default image, thirty
+  times: 541 to 652, the last ten (577 to 652) above the ten before (553 to 634).
+- Hosted demos in a window, its corner dragged through seven sizes and quickly, Chrome on the card: gorge, forest-alone, gravity, world,
+  every-byte-land, rise, shakira, the office and the new dominoes come to each last size; bell keeps an old one (mended in its own page, on
+  swarm/any-bell). One change while they start: right in eight, not tried with dominoes and the office.
+- A press in a program that holds the lease added a history step (host/input/input.mjs), so the first Back did nothing visible: in a frame it adds
+  none any more.
+
+A demo's own page (`demos/IMAGE/public/`) stands at its image's address in place of the ordinary one (scripts/package-domain.mjs): bell's.
 
 ## Open
 
 - WebKit; memory after closing; sound after closing; a real phone.
 - The npm sandboxes' entry: a live example and the link to the one readme (row 5).
-- Pages of a demo's own (bell, forest) begin at `/play/` and expect the site's root; the front page opens the image's page.
