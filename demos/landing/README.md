@@ -1,10 +1,9 @@
 # landing
 
-The page a visitor lands on: a running Dolly instead of a description of one. The image holds a
-shell, its tools, [cher](../cher/README.md) and one screen of tiles, and nothing else. A tile
-fetches what it needs when someone asks for it: `amy install` brings the package, `nena` enables
-the host modules the package needs, and the tile's command runs. The base stays small and grows
-with what the visitor does.
+A start page that is a running Dolly, at `/landing/` of the site. The site's front page is a web page instead
+([`sites/slopshare.dev/index.html`](../../sites/slopshare.dev/index.html)). The image holds a shell, its tools,
+[cher](../cher/README.md) and one screen of tiles, and nothing else. A tile fetches what it needs when someone asks
+for it: `amy install` brings the package, `nena` enables the host modules the package needs, and the tile's command runs.
 
 - [`home.c`](home.c): the screen of tiles, each saying what it is and how much it fetches: rows in columns on a wide screen, everything there is on one, and boxes on a phone. Typing shows only the tiles whose name, words or group has a word that begins so. A tap, a click or a tile's
   key opens it. Its icon is the landing's own ([`icons`](icons)), else the X desktop's. A window of cher's (the terminal, Python at its prompt, the file browser, an X
@@ -25,7 +24,7 @@ may follow.
 
 ## Images
 
-- `landing`: where a visitor lands: tiles that fetch and open Python, office apps, a shell.
+- `landing`: a start page drawn by Dolly: tiles that fetch and open Python, office apps, a shell.
 - `landing-home`: the landing's screen of tiles, its bar of tabs, and `href`.
 
 Test: `npm run test:demos -- landing` ([`test/`](test/)).
