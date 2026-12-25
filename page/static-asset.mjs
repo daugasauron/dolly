@@ -54,16 +54,14 @@ export async function boundedAssetBody(response, limit, signal) {
   if (!response.ok || !response.body) throw new Error(`asset returned HTTP ${response.status}`);
   const reader = response.body.getReader(), chunks = [];
   let size = 0;
-  try {
-    for (;;) {
-      signal?.throwIfAborted();
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.length;
-      if (size > limit) { await reader.cancel(); throw new Error("asset exceeds declared size"); }
-      chunks.push(value);
-    }
-  } finally { reader.releaseLock(); }
+  for (;;) {
+    signal?.throwIfAborted();
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > limit) { await reader.cancel(); throw new Error("asset exceeds declared size"); }
+    chunks.push(value);
+  }
   const bytes = new Uint8Array(size);
   let offset = 0;
   for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
