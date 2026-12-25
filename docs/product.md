@@ -1,7 +1,29 @@
 # A sandbox in your product
 
-You have a sandbox from [the README](https://github.com/daugasauron/dolly#a-sandbox-of-your-own), and people are to use it inside a
-product of yours. This page says who decides what, where a key may stand, what is kept, and how you update.
+For people who put a sandbox into a product of their own: what is allowed out and who decides it, where a key may
+stand, what is kept, and how you update.
+
+## The first five minutes
+
+You need [Node](https://nodejs.org) 22 or later and Chrome. This makes a sandbox with a coding agent, builds it, and
+opens it once to see that it starts. The address is a stand-in for your model's, which speaks OpenAI's chat completions:
+
+```sh
+npx -y @daugasauron/dolly-build init assistant git --model our-model@https://llm.example.com/v1
+cd assistant
+npm run build
+npm run check
+```
+
+`site/` is now the whole sandbox, as plain files. Four things to know before you go on:
+
+- **Everything in `site/` is public** to whoever can open the page. Never put a key there.
+- **The sandbox can ask only the addresses in `Dollyfile-assistant`**, here your model's. The page enforces that,
+  outside the sandbox. What a request may do at such an address, your server decides.
+- **It keeps nothing after a reload**, unless you turn saving on.
+- **Your page needs two headers** to show it in a frame (below). If your page cannot send them, open the sandbox by a link.
+
+What the agent is for, its files, its skills and its tools: [the README's example](https://github.com/daugasauron/dolly#a-complete-example).
 
 ## Put it into your page
 
