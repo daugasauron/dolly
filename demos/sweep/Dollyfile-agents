@@ -13,8 +13,8 @@ REQUIRES HOST aretha@0
 INSTALL /Dollyfile-core 6c130f8ff989e265e0c55be5a1bc82b1240e8af86b3c1d4d7b8e87dae1c2cb7f
 INSTALL /Dollyfile-posix 240a33ca1590ed2a593564a1a8e19be20d36cc4da7ef8dd4f021984d6b338e1b
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 99c4fd8fcd26e75b7a7cb2106e2564e64cff1528a33217a7f7ee59b59ca60cf8
-INSTALL /demos/sweep/Dollyfile-sweep-build a0fdad487c740bc6e7e931fb81ab7be55f409d90a7df02f64eedc7ae9a960a11
-INSTALL /demos/sweep/Dollyfile-agents-repo 14aa7814c46ee138013940cdfa225425929a7ef8880558680b231c63fd0025df
+INSTALL /demos/sweep/Dollyfile-sweep-build 427e56525aad47890578df297973233bd77ea6b0917b8d05f5234e62600b3fd9
+INSTALL /demos/sweep/Dollyfile-agents-repo 70f05872142588a391d10391d16bbadfd8ea39b0fe40dec4288576892c186819
 SLOP test -n "$(ls /usr/src/dolly 2>/dev/null)" || { echo 'agents: its files are not in /usr/src/dolly'; exit 1; }
 FILE /etc/dolly/init.slop
     test -n "$(ls /usr/src/dolly 2>/dev/null)" || { echo 'agents: its files are not in /usr/src/dolly'; exec /bin/foreground -i /bin/slop; }

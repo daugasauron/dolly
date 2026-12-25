@@ -27,7 +27,7 @@ REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/sweep/source.tar 9d1c1ce3677033e862529331c3c98c5a2d797eae13e15a5c5c1297b41a6caa00 /tmp/sweep.tar
+SOURCE /dist/static/sweep/source.tar 1ba0b64d946da39b54ec83f5f22577d4bfccc9f090e71ba1379fc322a44235fb /tmp/sweep.tar
 SLOP tar -xf /tmp/sweep.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/sweep/stb_truetype.h
 SLOP CWD /tmp/sweep cc -O2 -c text.c -o text.o
