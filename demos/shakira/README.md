@@ -98,7 +98,7 @@ in `$HOME/.config/shakira/house`, are how the house was left; `/etc/shakira/hous
 ## Images
 
 - `shakira-build`: shakira, the window manager, as a package.
-- `shakira-apps`: the house's own programs (`apps/`): `view` for pictures, texts and PDF pages, `store`, which is amy with pictures, and `box`.
+- `shakira-apps`: the house's viewer (`view`), amy with pictures (`store`), and `box`.
 - `shakira`: the house, its six rooms furnished.
 - `shakira-film`: the film of the room of pictures.
 

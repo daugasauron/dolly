@@ -8,3 +8,4 @@ application's whole name (`pi gpui`). A click runs one too. It is gone once it r
 cher's session it is the leader's Space, centred over the screen without a frame (`popup enya`).
 
 - `enya`: the launcher.
+- `amy-guide`: what the packages are for and how each is used, by groups.
