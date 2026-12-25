@@ -107,3 +107,25 @@ First frame in seconds, each start. "R3's" is point 4 alone.
   its file is closed at full size, and on the lock going with the Worker.
 - Tests wanted: a store that opens late, one that never opens, a second visit that finds its packs in a late store, each by a delayed
   `getDirectory`, not by a slow disk.
+
+### Version 0.1.12 against the same delays (R3, 26 December 07:07 to 07:15)
+
+round/unlock's page at 1aaccbaba (the way of keeping of 0.1.11), Firefox, three runs, PC loaded, the store's opening delayed on purpose
+(`scratch-R3/late-shipped.mjs`, output `late-shipped.txt`). `default` and the terminal over it, 6 packs. The packs' store alone was
+delayed, in the runtime's Worker. Seconds to ready, runs 1, 2, 3.
+
+| case | ended | seconds | packs downloaded |
+| --- | --- | --- | --- |
+| all kept, store not delayed | 3 of 3 | 1.0, 2.4, 1.0 | 0 |
+| all kept, 1 s late (twice a run) | 6 of 6 | 1.9 to 3.0 | 0 |
+| all kept, 4 s late (twice a run) | 6 of 6 | 5.0 to 6.4 | 0 |
+| nothing kept, 1 s late | 3 of 3 | 2.4, 2.3, 3.1 | 6 |
+| the next start, 1 s late | 3 of 3 | 2.2, 3.2, 2.8 | 0 |
+| nothing kept, 4 s late | 3 of 3 | 4.7, 6.6, 6.2 | 6 |
+| the next start, 4 s late | 3 of 3 | 4.8, 5.7, 6.0 | 0 |
+| store never opens, all kept or nothing kept | 0 of 6, ended after 45 s by the test | | 0 |
+| after each of those: loaded again, the store opens | 6 of 6 | 1.5 to 3.2 | 0 (all kept), 6 (nothing kept) |
+
+So a late store costs only its waiting, nothing is downloaded twice, and a store that never opens holds the start for ever, as in 0.1.11.
+Loading again helps if the store opens then; whether a real browser's does, nobody has seen: a store that never opens was only ever forced.
+Not run in Chrome here (R1's "never / never" above is both browsers).
