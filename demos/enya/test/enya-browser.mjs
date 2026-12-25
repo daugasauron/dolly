@@ -12,7 +12,7 @@
 // Usage: node demos/enya/test/enya-browser.mjs
 import assert from "node:assert/strict";
 import { demoTest } from "../../browser.mjs";
-import { click, drawing, frames, pixels, until, windowSession } from "../../cher/test/windows.mjs";
+import { click, frames, pixels, until, windowSession } from "../../cher/test/windows.mjs";
 
 // The chosen row in the frame, a band drawn raised (#363636): { top, bottom }.
 const chosen = page => page.evaluate(async () => {
@@ -38,7 +38,8 @@ async function overThePage(server, page, submit, text) {
   const ended = submit("export DOLLY_WINDOWS=/dev/win PATH=/tmp/bin:$PATH; HOME=/tmp/home cher > /tmp/cher.out 2>&1 & cher=$!; " +
     "until test -s /tmp/said; do sleep 0.2; done; sleep 1; kill $cher; wait $cher; true");
   ended.catch(() => {});
-  await drawing(page, before);
+  // Its empty screen is one frame.
+  await until("cher's screen", async () => await page.evaluate(() => __dolly.transport.graphicsActive()) && await frames(page) > before);
   const green = async () => (await pixels(page, [[0x10, 0xc0, 0x10]]))[0] > 100_000;
   const find = async name => {
     await page.keyboard.press("F6");
