@@ -13,9 +13,9 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 
 (01, 25 December 2026, from the sources and two plays of cher5; put together by the coordinator)
 
-**What one sees.** In cher, Blender opens from the finder and fills the page. The backquote is then Blender's own, the page's "keys" button belongs to its lease, and no key or finger reaches cher: other workspaces are out of reach until one quits (Ctrl+Q in Blender).
+**What one sees.** In cher, Blender opens from the finder and fills the page. The backquote is then Blender's own, the page's "keys" button belongs to its lease, and no key reaches cher: other workspaces are out of reach until one quits (Ctrl+Q in Blender). On a phone, by the source: Blender never asks for `touch@0`, so the fingers and the page's "keys" button still go to cher, which cannot draw, and Blender gets no finger at all; to be played on an emulated phone. Godot's editor does ask for `touch@0`.
 
-**Why.** The leases of screen, keys and fingers are stacks, and only the topmost reads. A lease goes on top only for a descendant of the one there; cher is Blender's ancestor. The covered program would keep its lease, but its GPU present is refused with `EBUSY` while it is covered.
+**Why.** The leases of screen, keys and fingers are stacks, and only the topmost reads. A lease goes on top only for a descendant of the one there; cher is Blender's ancestor. The covered program would keep its lease and its surface and may go on presenting; only a new program that does not descend from the shown one is refused.
 
 **Decided 25 December** (coordinator): no new rule in the core. A program is to be a window of cher's, as SDL's programs are already; then the leader, the bar, the workspaces and the phone's button work without a word about the page.
 
