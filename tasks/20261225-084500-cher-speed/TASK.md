@@ -76,8 +76,17 @@ above; the parts are the traces', not scaled. "Download" is the wait for the ser
 
 Compiling runs beside most rows and is not one of its own: functions compiled when first called took 0.71 s of the phone's 6.7, all programs and the kernel together.
 
-What would take the most off the phone: its first row. The page and the runtime Worker each ask for about 100 small files, one import finding the next, and the trace has both idle most of that time.
-One script for the page and one for the Worker, the descriptions in them, would leave perhaps half of it: about 1 s, an estimate, not tried. It changes only how the site is generated: no image is rebuilt.
+**One script for the page and one for the Worker does not help.** The first row looked like the place to save, about 1 s by an estimate, since page and Worker each ask for about 100 small files. A prototype
+(esbuild over the sources, outside the tree) says otherwise. Medians to the first pack asked for, and to cher's own picture; Chrome on the card, in turns, a published version's headers, HTTP/2,
+compressed, 25 December. These starts are quicker than the ones above: the load was lower, and there the server had the browser ask again for every file.
+
+| scripts | requests before the first pack | PC, 7 runs, load about 54: pack, picture | phone, 5 runs, load 50 to 55: pack, picture |
+| --- | --- | --- | --- |
+| as they are, all named in the page | 100 | 1.10, 2.28 s | 1.52, 4.58 s |
+| shared pieces, a provider a file | 50 | 1.02, 2.16 s | 1.69, 4.62 s |
+| one a side | 20 | 0.89, 2.22 s | 1.53, 4.45 s |
+
+The phone's runs spread by 2 s (3.5 to 5.9), more than any difference here. The names in the page have the files come side by side already. Not built; not measured in Firefox, WebKit or over a slow line.
 
 ## Ladybird on workspace 2 and ImGui on 3, first shown (`serve-01-cher2`, 25 December)
 
