@@ -92,8 +92,8 @@ For comparison: default 2.8, landing 4.4, wine 16.3, workspace 56.8, home-planne
   plain page without Dolly (100 frames of 8 Workers) left none.
 - Sound ends with the window: Chrome lists no audio context 0.5 s after closing gorge, the office or the dominoes.
 - Hosted demos in a window, its corner dragged through seven sizes and quickly, Chrome on the card: gorge, forest-alone, gravity, world,
-  every-byte-land, rise, shakira, the office and the new dominoes come to each last size; bell keeps an old one (mended in its own page, on
-  swarm/any-bell). One change while they start: right in eight, not tried with dominoes and the office.
+  every-byte-land, rise, shakira, the office and the new dominoes come to each last size; bell's plain page keeps an old one, its
+  own page (/play/ of bell2) has the last size within 1.5 s after each of seven quick drags (one run, Chrome). One change while they start: right in eight, not tried with dominoes and the office.
 - A press in a program that holds the lease added a history step (host/input/input.mjs), so the first Back did nothing visible: in a frame it adds
   none any more.
 
@@ -103,3 +103,11 @@ A demo's own page (`demos/IMAGE/public/`) stands at its image's address in place
 
 - A real phone.
 - The npm sandboxes' entry: a live example and the link to the one readme (row 5).
+
+State 2026-12-25 12:00:
+- A demo's window says "This demo has ended." with "Start again" and "Close" when its picture is gone and the image's prompt waits
+  (site/windows.mjs `demoEnds`). The page learns no exit status, so an end and a fault read the same. Tested with a shell in Chrome, Firefox and
+  WebKit (test/windows-browser.mjs); with a demo that dies on the graphics card: not yet.
+- The 30 program names through the page with cher3: godot-editor, padu, pi-gpui and blender do not open; the other 26 do, some with an
+  empty window or a bare prompt. The mends are in cher4. `PROGRAM_IMAGE` and "Desktop" change when all 30 have run there.
+- bell3 fetches its abbey as the package `bell-abbey` from the page's own origin: a release that has bell must publish that package.
