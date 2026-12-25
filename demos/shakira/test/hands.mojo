@@ -462,14 +462,10 @@ def supplies(mut room: Room) raises:
         wish.waits = True
         room.hall.wishes.append(wish^)
     expect(supply.step(room.hall, True) == "", "somebody's own fetch has the way")
-    expect(supply.step(room.hall, False) == "/etc/shakira/fetch none-far", "in the house's order while the eye has just come")
+    expect(supply.step(room.hall, False) == "", "nothing while the eye has just come")
     expect(not room.hall.next_wish(True), "nothing starts before it is here")
     room.hall.now += 2000
-    expect(supply.step(room.hall, False) == "/etc/shakira/fetch stop none-far", "then the room of the eye")
-    expect(supply.step(room.hall, False) == "", "and nothing beside it before it has ended")
-    supply.coming = String()
-    supply.stopped = False
-    expect(supply.step(room.hall, False) == "/etc/shakira/fetch none-near", "the room's")
+    expect(supply.step(room.hall, False) == "/etc/shakira/fetch none-near", "then the room of the eye")
     room.hall.still_for(2, "last, not open yet", 400, 300)
     var still = room.hall.wishes[2].still
     room.hall.send(still, Record.of(POINTER, PRESS))
@@ -490,8 +486,53 @@ def supplies(mut room: Room) raises:
     room.hall.send(still, Record.of(POINTER, PRESS))
     supply.pressed(room.hall)
     expect(supply.step(room.hall, False) == "/etc/shakira/fetch stop none-near", "and a press tries again")
+    supply.coming = String()
+    supply.stopped = False
+    room.hall.out = True
+    expect(supply.step(room.hall, False) == "/etc/shakira/fetch none-last", "what was pressed also from outside")
+    room.hall.wishes[0].waits = True
+    supply.coming = String()
+    room.hall.now += 2000
+    expect(supply.step(room.hall, False) == "/etc/shakira/fetch none-far", "and there the rest in the order of the needs")
+    room.hall.out = False
     room.hall.unstill(still)
     room.hall.wishes.clear()
+
+
+@inline(.never)
+def in_turn(width: Int, height: Int, scale: Int) raises:
+    """A room whose second program is still to be fetched is laid out without it, and it comes where its picture was."""
+    var hall = Hall(width, height)
+    hall.resized(width, height, UInt32(scale))
+    hall.begin()
+    var most = hall.asked()
+    for name in ["shell", "web", "files"]:
+        var wish = Wish(0, String(name))
+        wish.waits = True
+        wish.lacks = String("web") if name == "web" else String()
+        hall.wishing(wish^)
+        hall.still_for(len(hall.wishes) - 1, String(name), most[0], most[1])
+    hall.enter(0)
+    for one in [(901, "shell"), (903, "files"), (902, "web")]:
+        if one[0] == 902:
+            hall.wishes[0].lacks = String()
+        hall.now += 1000
+        expect(hall.next_wish(True) and hall.wishes[0].command == one[1], "what is here starts, in the house's order")
+        hall.wishes[0].began = hall.now
+        hall.open(Change(NEW, UInt64(one[0]), most[0], most[1], 0, 0, True, "text", 0, "program"))
+        for _ in range(200):
+            hall.now += 16
+            _ = hall.step(1.0 / 60)
+        if one[0] == 901:
+            continue
+        ref shell = hall.windows[hall.find(901)]
+        expect(hall.focused() == 901, "the shell has the keys")
+        expect(abs(shell.angle + hall.yaw) < 0.02, String("and is before the eye, not ", shell.angle + hall.yaw, " beside it"))
+        var web = hall.find(902)
+        if web < 0:
+            for i in range(len(hall.windows)):
+                web = i if hall.windows[i].title == "web" else web
+        expect(abs(hall.windows[web].angle + hall.yaw) < (Float32(0.02) if hall.tall() else Float32(1.2)), "what is still fetched, or came, is in sight")
 
 
 def main() raises:
@@ -500,6 +541,7 @@ def main() raises:
     _ = external_call["text_open", Int32]()
     var room = Room(width, height, Int(argv()[4]), String(argv()[3]))
     room.front.read_icons("/tmp/shakira-icons")
+    in_turn(width, height, Int(argv()[4]))
     var sheets = List[Sheet]()
     add(room.stage, sheets, "term", 960, 600, "terminal")
     add(room.stage, sheets, "web", 640, 720, "Ladybird")

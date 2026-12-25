@@ -125,12 +125,14 @@ struct Wish(Copyable, Movable):
     var was: UInt64  # Its window, still open from the house before this one (`shakira.again`), 0 none.
     var waits: Bool  # Of the house as it was kept: its turn comes. What somebody asks for now does not wait.
     var lacks: String  # The package that is still to be fetched for it (Supply.look), empty: it can start.
+    var hung: Bool  # Its picture hung at ANGLE and RISE, where the window comes.
 
     def __init__(out self, room: Int, command: String):
         self.still = 0
         self.was = 0
         self.waits = False
         self.lacks = String()
+        self.hung = False
         self.room = room
         self.command = command
         self.began = 0
@@ -412,6 +414,13 @@ struct Hall(Movable):
             count += 1 if w.room == room and w.opened and w.id < STILLS else 0
         return count
 
+    def lacking(self, room: Int) -> Int:
+        """How many of the room's programs are still to be fetched."""
+        var count = 0
+        for wish in self.wishes:
+            count += 1 if wish.room == room and wish.lacks else 0
+        return count
+
     def begins(self, room: Int) -> Bool:
         """Whether the room's programs are being started now, not later."""
         return len(self.wishes) > 0 and self.wishes[0].began > 0 and self.wishes[0].room == room
@@ -419,7 +428,8 @@ struct Hall(Movable):
     def called(self, room: Int) -> String:
         """What the room's sign says."""
         var name = String(room + 1, "  ", self.names[room])
-        return name if self.due[room] == 0 or not self.begins(room) else String(name, "   starting, ", self.started(room), " of ", self.due[room])
+        var due = self.due[room] - self.lacking(room)
+        return name if due <= 0 or not self.begins(room) else String(name, "   starting, ", self.started(room), " of ", due)
 
     def under_bar(self) -> Int:
         """What the screen keeps free under the lowest line of what is written."""
@@ -668,7 +678,16 @@ struct Hall(Movable):
             w.angle = wish.angle
             w.rise = wish.rise * Float32(self.height)
             w.has_place = True
-        self.unstill(wish.still)  # Its place is free for it.
+        var before = len(self.order)  # How many are before it: the program takes its picture's place among them, too.
+        var still = self.find(wish.still) if wish.still != 0 else -1
+        if still >= 0 and wish.waits and not wish.given:
+            wish.hung = True
+            wish.angle = self.windows[still].angle
+            wish.rise = self.windows[still].rise
+            for n in range(len(self.order)):
+                before = n if self.order[n] == wish.still else before
+        self.unstill(wish.still)
+        before = min(before, len(self.order))
         self.opened_at = self.now
         w.wish = wish^
         self.windows.append(w^)
@@ -678,7 +697,7 @@ struct Hall(Movable):
         sheet.material = GLASS if self.glass else PAPER
         self.sheets.append(sheet^)
         self.hung.append(Hung())
-        self.order.append(change.id)
+        self.order.insert(before, change.id)
         self.state(len(self.windows) - 1, change)
 
     def state(mut self, i: Int, change: Change):
@@ -732,12 +751,15 @@ struct Hall(Movable):
             self.awaited = String()
             var all = False
             if self.due[there] > 0:
-                all = self.started(there) >= self.due[there]
+                all = self.started(there) >= self.due[there] - self.lacking(there)
                 self.due[there] = 0 if all else self.due[there]
                 self.renamed = True
             var id = change.id
             self.send(id, Record.of(SHOWN, 1))
-            if self.windows[i].room == self.room:
+            var had = self.focused()
+            if wish.waits and (self.windows[i].room != self.room or (had != 0 and had != id)):
+                pass  # Nobody asked for it just now: it comes where its picture was, and the keys stay where they are.
+            elif self.windows[i].room == self.room:
                 self.focus(id, see=False)
                 if not self.out and self.due[there] == 0 and not all:
                     self.look_at(i, straight=True)
@@ -2218,7 +2240,7 @@ struct Hall(Movable):
             ref w = self.windows[i]
             if w.room == room and w.opened and not (w.walled or w.shelved or w.placed) and w.tall == 0:
                 ids.append(i)
-        for n in range(len(ids)):
+        for n in reversed(range(len(ids))):  # The front one has the first choice.
             if not self.windows[ids[n]].has_place:
                 self.give_place(ids[n])
             self.fit_strip(ids[n])
@@ -2293,6 +2315,15 @@ struct Hall(Movable):
         var room = self.windows[i].room
         var middle = -(self.to_yaw if room == self.room and not self.out else self.looks[room])
         var levels = self.levels(i)
+        if self.windows[i].wish.hung:
+            self.windows[i].wish.hung = False
+            self.windows[i].angle = self.windows[i].wish.angle
+            self.windows[i].rise = levels[0]
+            for level in levels:
+                if abs(level - self.windows[i].wish.rise) < abs(self.windows[i].rise - self.windows[i].wish.rise):
+                    self.windows[i].rise = level
+            self.windows[i].has_place = True
+            return
         if room == self.room and not self.out and not self.tall() and self.due[room] == 0:
             self.windows[i].angle = middle
             self.windows[i].rise = levels[0]

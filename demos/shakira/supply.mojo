@@ -1,5 +1,7 @@
 """What the house lacks when it is first seen, and fetches while one looks: /etc/shakira/needs says what a command needs, and
-/etc/shakira/fetch brings one package at a time with amy. First what was pressed, then for the room of the eye, then the rest."""
+/etc/shakira/fetch brings one package at a time with amy. First what was pressed, then for the room of the eye, then the rest, in the
+order of the needs. Nothing is fetched unasked while the eye has just come somewhere: what is stopped gives the line free only once
+it is down."""
 
 from std.os import listdir
 from std.os.path import exists
@@ -11,7 +13,7 @@ comptime COMING = "/tmp/shakira/coming/"
 comptime HERE = "/etc/dolly/files/"  # A file for each package that is installed.
 comptime NOT_YET = ", not open yet"
 comptime AGAIN = ", press: again"
-comptime STAYS = 1000  # ms that the eye is in a room before what it lacks comes before the rest.
+comptime STAYS = 1000  # ms that the eye stays before something is fetched that nobody pressed.
 comptime PRESSED = 0
 comptime ROOM_OF_EYE = 1
 comptime REST = 2
@@ -46,8 +48,8 @@ struct Supply(Movable):
     var stopped: Bool  # It gives way to another one.
     var failed: List[String]
     var looked: Int  # ms
-    var room: Int
-    var since: Int  # ms, when the eye came into it.
+    var room: Int  # The eye's, -1 before the house.
+    var since: Int  # ms, when the eye came there.
 
     def __init__(out self):
         self.needs = List[Need]()
@@ -57,7 +59,7 @@ struct Supply(Movable):
         self.stopped = False
         self.failed = List[String]()
         self.looked = 0
-        self.room = -1
+        self.room = -2
         self.since = 0
 
     def read(mut self, path: String):
@@ -100,17 +102,17 @@ struct Supply(Movable):
         var best = NOBODY
         for wish in hall.wishes:
             if wish.lacks == package:
-                best = min(best, PRESSED if not wish.waits else (ROOM_OF_EYE if wish.room == self.room and hall.now - self.since >= STAYS else REST))
+                best = min(best, PRESSED if not wish.waits else (ROOM_OF_EYE if wish.room == self.room else REST))
         return best
 
     def next(self, hall: Hall) -> String:
         """The package to fetch now."""
         var next = String()
-        var best = NOBODY
+        var best = (PRESSED + 1 if hall.now - self.since < STAYS else NOBODY, 0)
         for wish in hall.wishes:
             if wish.lacks and wish.lacks not in self.failed:
-                var rank = self.rank(hall, wish.lacks)
-                if rank < best:
+                var rank = (self.rank(hall, wish.lacks), self.need(wish.command))
+                if rank[0] < best[0] or (rank[0] == best[0] and rank[1] < best[1]):
                     best = rank
                     next = wish.lacks
         return next^
@@ -134,7 +136,7 @@ struct Supply(Movable):
 
     def look(mut self, mut hall: Hall):
         """What each wish still lacks."""
-        var room = hall.pointed if hall.out and hall.pointed >= 0 else hall.room
+        var room = -1 if hall.out else hall.room
         if room != self.room:
             self.room = room
             self.since = hall.now
@@ -190,7 +192,8 @@ struct Supply(Movable):
             if wish.lacks in self.failed:
                 title = name + AGAIN
             elif wish.lacks and wish.lacks == self.coming:
-                title = String(name, ", ", Int(self.part() * 100), " %")
+                var part = Int(self.part() * 100)  # amy counts from when all of it is down.
+                title = String(name, ", ", part, " %") if part > 0 else name + ", being fetched"
             if not wish.waits and wish.lacks:
                 if wish.lacks in self.failed:
                     lines.append(name + " did not come: press its picture to try again")

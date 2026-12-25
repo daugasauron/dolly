@@ -111,17 +111,17 @@ FILE /etc/shakira/programs
     king BENCH_CARD=1 jumping-jack /workspace/king.txt
     film /etc/shakira/film
     globe snow-globe
-# What the image does not hold: a command's word, the name of its picture, and the packages it needs.
+# What the image does not hold: a command's word, the name of its picture, and the packages it needs; the smallest first, as they are fetched.
 FILE /etc/shakira/needs
-    /etc/shakira/city city sweep-build agents-repo
-    SHELL=/etc/dolly/editor editor nvim agents-repo
-    SHELL=/etc/dolly/notes notes nvim
-    ladybird ladybird ladybird-whitney
     /etc/shakira/blocks classicube classicube-game
     classicube classicube classicube-game
     jumping-jack jumping-jack jumping-jack-build
+    /etc/shakira/city city sweep-build agents-repo
+    SHELL=/etc/dolly/editor editor nvim agents-repo
+    SHELL=/etc/dolly/notes notes nvim
     snow-globe snow-globe snow-globe-build
     /etc/shakira/film film play shakira-film
+    ladybird ladybird ladybird-whitney
 # fetch PACKAGE: brings it with amy; .said is what amy says of it, .over is there when it has ended. fetch stop PACKAGE: another one
 # is wanted first; the parts that have come are kept by the page.
 FILE /etc/shakira/fetch
@@ -312,9 +312,9 @@ FILE /etc/shakira/blocks.txt
     auto-pause=False
 # What the house has when it is first opened (`window ROOM COMMAND`); after that it is as it was left, ~/.config/shakira/house.
 FILE /etc/shakira/house
-    window 1 adele /usr/share/shakira
-    window 1 ladybird file:///usr/share/shakira/page.html
     window 1 SHELL=/etc/dolly/shell terminal
+    window 1 ladybird file:///usr/share/shakira/page.html
+    window 1 adele /usr/share/shakira
     window 2 /etc/shakira/city
     window 2 SHELL=/etc/dolly/editor terminal
     window 3 /etc/shakira/blocks
