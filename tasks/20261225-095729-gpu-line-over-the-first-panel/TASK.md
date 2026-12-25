@@ -21,6 +21,3 @@ The panel's words stand at the left, so none was covered in the pictures at 1600
 **Wanted.** While no holder is set, the first press of a key or a pointer hides the notes at once, instead of after ten seconds.
 Ctrl+Shift+F still shows them; "No GPU" and a software adapter could stay their ten seconds.
 Page side only (no image is rebuilt). Not tried.
-
-**25 December, 14:23.** Written and tested on `next/gpu-line` (87c55aa47): the word "GPU" for 3 seconds, the warning for a software adapter for 10 seconds with a button, the
-adapter's name with Ctrl+Shift+F. Goes into `round/next-core`. Open: the owner's word on the name's place; on a phone without a keyboard the name can't be reached.
