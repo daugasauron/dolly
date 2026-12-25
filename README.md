@@ -46,6 +46,12 @@ prints the requests it may make, serves it at http://127.0.0.1:8080/, and builds
 terminal, with a sentence over the prompt that says what to do next. Without a key that is `/login`: choose the
 provider, paste an API key, then ask for something. Ctrl+D leaves Pi for a shell, `/network` lists where it may go.
 
+The three changes most people want first, made in `my-agent` while `npm start` runs:
+
+- Another program: `npx dolly-build add my-agent sqlite`
+- Your own files: put them in `public/workspace/`; the agent finds them in `/workspace`
+- Another model: `npx dolly-build add my-agent --model openai`, or [one at an address of your own](#a-complete-example)
+
 `git` and `python` are tools: `npx -y @daugasauron/dolly-build init` with no name lists all there are, each with a
 line on what it is. `--model` also takes `openai`, `google`, `openrouter`, `mistral` and others; a wrong name
 prints them all.
@@ -154,11 +160,8 @@ Leave `npm start` running and change a file: it builds again and says when to re
 | --- | --- |
 | Instructions | `public/agent/AGENTS.md` |
 | Skills | `public/skills/NAME/SKILL.md`, and files beside it |
-| Files it starts with | `public/workspace/` |
 | A model of your own | `public/agent/models.json` and an `HTTP` row, as above. `"api"` may also be `openai-responses`, `anthropic-messages` or `google-generative-ai` |
-| A public model provider | `npx dolly-build add my-agent --model openai` |
 | Where it may go | `HTTP GET POST https://api.example.com/v1/* authorization` in the recipe: the methods, the address (a last `/*` means every path below it), and the key headers that may go along |
-| One more tool | `npx dolly-build add my-agent sqlite` |
 | A command of your own | in the recipe, a script indented by four spaces: see `todo` there |
 | What starts | `FILE /etc/dolly/init.slop` in the recipe: Pi, then a shell |
 | The sentence over the prompt | `public/agent/extensions/sandbox.js`, [an extension of Pi's](https://pi.dev) |
