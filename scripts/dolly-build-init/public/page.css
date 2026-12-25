@@ -8,6 +8,6 @@ body:has(> #saves:not([hidden])) > #dolly { position: relative; flex: 1; min-hei
 #saves:not([hidden]) { padding: 0.3rem 0.6rem; display: flex; gap: 0.8rem; align-items: center; color: var(--dolly-color);
   background: var(--dolly-background); border-top: 1px solid var(--dolly-display-palette-8); font: 13px/1.4 ui-monospace, monospace; }
 #saves button { padding: 0.15rem 0.6rem; font: inherit; color: inherit; background: none; border: 1px solid var(--dolly-display-palette-8); cursor: pointer; }
-#saves [role="status"] { flex: 1; }
+#saves [role="status"] { flex: 1; line-height: 1.9; }
 #saves a { color: var(--dolly-accent); }
 @media (pointer: coarse) { #saves button, #saves a { min-height: 44px; display: inline-flex; align-items: center; } }

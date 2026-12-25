@@ -178,7 +178,7 @@ Leave `npm start` running and change a file: it builds again and says when to re
 
 Tools people add first: `git`, `git-http` (clone, fetch and push over HTTPS), `python` (with pip), `numpy`, `pandas`,
 `matplotlib`, `openpyxl`, `sqlite`, `jq`, `janis` (Node-compatible JavaScript) with `janis-install`, `cc` (C and
-C++), `nvim`, `tmux`, `less`; for documents `poppler` (reads PDFs), `typst` (writes them) and `duckdb` (asks CSV files).
+C++), `nvim`, `tmux`, `less`, `poppler` (reads PDFs).
 
 To publish it, put `site/` on any web server with `https://`; to show it inside another page, that page must send
 [two headers](docs/product.md#put-it-into-your-page). `init` also writes a GitHub workflow that builds
@@ -188,8 +188,9 @@ it (`.github/workflows/`), with the lines that publish it on GitHub Pages commen
 
 Put `REQUIRES HOST snapshot@0` into the recipe, below the other `REQUIRES` lines. The page then has a line with Save:
 
-- The first save is the person's own click. It takes some seconds, on a busy PC most of a minute, and the browser asks
-  before the page closes meanwhile. After it the page saves by itself every few minutes.
+- At the first click the page says what a save holds and where, and asks: save once, or go on by itself every few
+  minutes. "Stop saving by itself" and "Delete this save" then stand in the same line.
+- A save takes some seconds, on a busy PC most of a minute. The browser asks before the page closes meanwhile.
 - The plain address opens the last save, files and conversation; "Start afresh" is beside Save.
 - A save keeps the sandbox as it was, also from your later changes. The page then says that it has a newer version, and
   one click brings the files into it, in `/workspace/recovered-NAME`.

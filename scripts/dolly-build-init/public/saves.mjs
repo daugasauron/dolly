@@ -1,15 +1,17 @@
 // The page's saves, where the recipe has REQUIRES HOST snapshot@0. A save is the whole sandbox, a key given with /login too,
-// in this browser. The first is the person's own, with Save or Ctrl+Shift+S; from then on the page saves by itself.
+// in this browser. The page saves by itself only where the person said so after reading that, and until they stop it.
 //   the plain address   opens the newest save of this sandbox
 //   ?session=NAME       opens that one
 //   ?new                starts afresh
 //   ?recover=NAME       starts afresh, with that save's files in /workspace/recovered-NAME
 import { imageDefinition } from "./dolly/page/images.mjs";
 import { sha256 } from "./dolly/page/static-asset.mjs";
-import { listStoredSessions, loadOtherVersionsSession, loadStoredSession, validSessionName } from "./dolly/host/snapshot/session-store.mjs";
+import { deleteStoredSession, listStoredSessions, loadOtherVersionsSession, loadStoredSession, validSessionName } from "./dolly/host/snapshot/session-store.mjs";
 
 const bar = document.querySelector("#saves"), button = bar.querySelector("button"), status = bar.querySelector("[role=status]");
-const say = (text, ...links) => status.replaceChildren(text, ...links.flatMap(([words, href]) => [" ", Object.assign(document.createElement("a"), { href, textContent: words })]));
+// An offer is a link where it has an address, and a button where it has something to do.
+const say = (text, ...offers) => status.replaceChildren(text, ...offers.flatMap(([words, what]) => [" ", typeof what === "string"
+  ? Object.assign(document.createElement("a"), { href: what, textContent: words }) : Object.assign(document.createElement("button"), { onclick: what, textContent: words })]));
 const take = name => ["Take its files into a fresh start", `?recover=${encodeURIComponent(name)}`];
 
 export async function openSaves(image, files) {
@@ -28,7 +30,8 @@ export async function openSaves(image, files) {
   if (session && !stored.some(({ name }) => name === session)) [recover, session] = [session, undefined];
   if (recover && !stored.some(({ name }) => name === recover) && !await earlier(recover)) [missing, recover] = [recover, undefined];
 
-  let dolly, last, cost = 2_500, busy = Date.now(), blocked = false, requests, shown;
+  let dolly, last, cost = 2_500, busy = Date.now(), blocked = false, requests, shown, asking = false, deleted;
+  const alone = `${image} saves by itself`, byItself = () => localStorage.getItem(alone) !== null;
   const saving = () => ["capturing", "compressing", "storing"].includes(document.documentElement.dataset.sessionStatus);
   async function save(options) {
     const began = Date.now();
@@ -38,15 +41,30 @@ export async function openSaves(image, files) {
     last = Date.now();
     if (!blocked) cost = last - began;
   }
+  const once = () => { asking = false; void save(); }, stop = () => localStorage.removeItem(alone);
+  function ask() {
+    asking = true;
+    say("A save keeps the whole sandbox in this browser, not encrypted: the files, the conversation, and a key typed into /login. " +
+      "Whoever uses this browser can open it.", ["Save, and go on by itself", () => { localStorage.setItem(alone, ""); once(); }], ["Save once", () => { stop(); once(); }],
+      ["Cancel", () => { asking = false; shown = undefined; }]);
+  }
+  async function remove() {
+    const name = dolly.sessionName;
+    if (!confirm(`Delete the save ${name} from this browser? What is open here goes on until the page closes.`)) return;
+    stop();
+    await deleteStoredSession(name);
+    deleted = name;
+    history.replaceState(null, "", location.pathname);
+  }
   function started(sandbox) {
     dolly = sandbox;
-    const now = `${digest} ${imageDefinition(image).sha256}`, from = session ? madeFrom[session] : now;
+    const made = `${digest} ${imageDefinition(image).sha256}`, from = session ? madeFrom[session] : made;
     const opened = missing ? [`Nothing is saved as ${missing} in this browser: the save was not finished, or its data was cleared. A fresh start.`, ...newest ? [[`Open ${newest}`, "?"]] : []]
       : recover ? [`The files saved as ${recover} are in ${dolly.recovered}. Save to keep them here.`]
-      : session && from && from !== now ? [`Opened ${session}. This page has a newer version, which your save does not have.`, take(session)]
+      : session && from && from !== made ? [`Opened ${session}. This page has a newer version, which your save does not have.`, take(session)]
       : [session ? `Opened ${session}.` : "Not saved yet."];
     last = Date.now();
-    button.addEventListener("click", () => save());
+    button.addEventListener("click", () => dolly.sessionName && !deleted ? save() : ask());
     for (const event of ["keydown", "pointerdown", "pointermove", "wheel"]) addEventListener(event, () => { busy = Date.now(); }, { capture: true, passive: true });
     // Programs that write files wait while a save reads them: it takes a fiftieth of the time at most, more only where that
     // would leave over two and a half minutes unsaved, and a moment when nobody types and the agent asks nothing; past twice
@@ -59,11 +77,15 @@ export async function openSaves(image, files) {
         madeFrom[name] = from;
         localStorage.setItem(place, JSON.stringify(madeFrom));
       }
-      if (name && !saving() && !blocked && dolly.sessionUnsaved && (waited > 2 || waited > 1 && time - busy > cost)) void save({ quiet: true });
+      if (byItself() && name && !saving() && !blocked && dolly.sessionUnsaved && (waited > 2 || waited > 1 && time - busy > cost)) void save({ quiet: true });
       const state = document.documentElement.dataset.sessionStatus;
-      const words = saving() ? ["Saving. Leave this page open until it says Saved."] : state === "failed" ? ["Not saved."]
-        : state === "saved" ? [dolly.sessionUnsaved ? `Saved as ${name}. What changed since is saved in a few minutes, or now with Save.` : `Saved as ${name}, in this browser.`] : opened;
-      if (words[0] !== shown) say(...words), [shown] = words;
+      if (saving()) deleted = undefined;
+      const offers = byItself() ? [["Stop saving by itself", stop], ["Delete this save", remove]] : [["Save by itself", ask], ["Delete this save", remove]];
+      const words = saving() ? ["Saving. Leave this page open until it says Saved."] : deleted ? [`${deleted} is deleted. Nothing here is saved.`] : state === "failed" ? ["Not saved."]
+        : state === "saved" ? [!dolly.sessionUnsaved ? `Saved as ${name}, in this browser.` : byItself() ? `Saved as ${name}. What changed since is saved in a few minutes, or now with Save.`
+          : `Saved as ${name}. What changed since is not saved.`, ...offers] : session ? [...opened, ...offers] : opened;
+      const now = words.flat().join();
+      if (!asking && now !== shown) say(...words), shown = now;
     }, 500);
     // The browser asks before what no save has goes with the page, and while one is being made.
     addEventListener("beforeunload", event => { if (saving() || dolly.sessionUnsaved) event.preventDefault(); });
