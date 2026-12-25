@@ -392,7 +392,7 @@ struct Finder(Movable):
 def icon_of(package: String, icons: List[String]) -> String:
     """The package's picture among the files, PACKAGE.png or PACKAGE.svg."""
     # A package may be another way to the program that the picture is of.
-    var name = "pi" if package.startswith("pi-") else String(package.removesuffix("-whitney"))
+    var name = "pi" if package.startswith("pi-") else String(package.removesuffix("-whitney").removeprefix("mojo-"))
     for ref file in icons:
         if package and (file.endswith(String("/", name, ".png")) or file.endswith(String("/", name, ".svg"))):
             return file
