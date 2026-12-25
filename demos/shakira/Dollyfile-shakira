@@ -37,6 +37,7 @@ INSTALL /demos/desktop/Dollyfile-amy-categories b659df9c2cc256640a060c88259b5123
 SOURCE /dist/static/shakira/stills.tar 3dfba7d60ad4602e138b2c49ce803c3075f9944182ea4797354e13b842ab4d26 /tmp/stills.tar
 SLOP tar -xf /tmp/stills.tar -C / && rm /tmp/stills.tar
 FOLDER /usr/share/shakira/stills
+FOLDER /workspace/pictures
 SOURCE /dist/static/shakira/great-wave.jpg c2c65f3686645f7a992b697d5715c18630f11fc9889f96a6fa1634934ac1103d /workspace/pictures/great-wave.jpg
 FILE /workspace/tides.csv
     place,hour,metres
@@ -278,7 +279,7 @@ FILE /etc/shakira/python
     #!/bin/slop
     cd /workspace
     eval "$(amy env)"
-    python3
+    python3 -i -c "import this"
     exec /bin/slop
 # The windows of the house's own programs are drawn on the processor (apps/kit.mojo): the graphics card has eight places.
 FILE /etc/shakira/processor/.config/tina/device
@@ -298,7 +299,17 @@ FILE /etc/shakira/bring
     package=$2
     mkdir -p /tmp/shakira/doing /tmp/shakira/failed
     list() { amy list 2> /dev/null | grep -v '^classicube\|^jumping-jack' > /tmp/shakira/amy.$$ && mv /tmp/shakira/amy.$$ /tmp/shakira/amy; }
-    [ "$how" = list ] && { list; exit; }
+    if [ "$how" = list ]; then
+        # The guide's names at once, amy's own list as soon as it has come.
+        [ -e /tmp/shakira/amy ] || sed -n 's/^\([^#|]*\)|.*/\1/p' /usr/share/amy/guide | grep -v '^classicube$\|^jumping-jack$' | while read -r one; do
+            here=-
+            [ -e /etc/dolly/files/$one ] && here=installed
+            printf '%s %s\n' "$one" $here
+        done > /tmp/shakira/amy.first
+        [ -e /tmp/shakira/amy ] || mv /tmp/shakira/amy.first /tmp/shakira/amy
+        list
+        exit
+    fi
     doing=/tmp/shakira/doing/$package
     failed=/tmp/shakira/failed/$package
     rm -f $failed
@@ -363,6 +374,7 @@ FILE /etc/shakira/package-shell
     exec /bin/slop
 # What the house has when it is first opened (`window ROOM COMMAND`, `poster` where only its picture hangs until that is pressed); after that it is as it was left, ~/.config/shakira/house.
 FILE /etc/shakira/house
+    evening
     window 1 view /workspace/pictures/great-wave.jpg
     window 1 SHELL=/etc/dolly/shell terminal
     window 1 adele /workspace

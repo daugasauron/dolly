@@ -11,8 +11,8 @@ from whitney.scroll import Scroller
 from tina import CLOSE, FRAME, KEY, MOVE, POINTER, POLL_IN, PRESS, RELEASE, RESIZE, SCROLL, Ending, PollFd, Record, poll
 from whitney import Atlas, DrawList, Window, default_atlas
 
-comptime LETTERS = 15  # CSS pixels: a line's,
-comptime TITLES = 24  # and a heading's.
+comptime LETTERS = 17  # CSS pixels: a line's,
+comptime TITLES = 26  # and a heading's.
 comptime NARROW = 620  # A window narrower, in CSS pixels, is laid out in one column.
 comptime TOUCH = 46  # What a finger presses is as high.
 comptime SLOP = 9

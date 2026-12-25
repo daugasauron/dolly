@@ -335,7 +335,7 @@ struct Store(Program, Movable):
     # What it looks like.
 
     def row(self, kit: Kit) -> Int:
-        return kit.css(64)
+        return kit.css(70)
 
     def draw(mut self, mut kit: Kit) raises:
         var list = DrawList()
@@ -347,10 +347,12 @@ struct Store(Program, Movable):
         var side = 0
         var narrow = kit.narrow()
         if not narrow:
-            side = min(kit.css(212), width // 3)
+            for n in range(len(self.groups)):
+                side = max(side, kit.wide(String(self.groups[n], self.count(n))) + 3 * pad + kit.css(4))
+            side = min(side, width * 2 // 5)
             list.rect(Rect(0, top, side, height - top), SIDE)
             var y = top + kit.css(10)
-            var high = min((height - y - kit.css(10)) // len(self.groups), kit.css(38))
+            var high = min((height - y - kit.css(10)) // len(self.groups), kit.css(40))
             for n in range(len(self.groups)):
                 var lit = n == self.group and not self.typed
                 if lit:
@@ -358,8 +360,9 @@ struct Store(Program, Movable):
                     list.rect(Rect(0, y, kit.css(3), high), ACCENT)
                 var over = kit.pointed == String("group ", n)
                 var at = y + (high - kit.line) // 2
-                _ = kit.write(list, self.groups[n], pad + kit.css(4), at, ACCENT if lit else (TEXT if over else QUIET))
                 var many = String(self.count(n))
+                var room = side - 3 * pad - kit.css(4) - kit.wide(many)
+                _ = kit.write(list, self.groups[n], pad + kit.css(4), at, ACCENT if lit else (TEXT if over else QUIET), room)
                 _ = kit.write(list, many, side - pad - kit.wide(many), at, QUIET)
                 kit.spot(Rect(0, y, side, high), String("group ", n))
                 y += high
@@ -469,7 +472,7 @@ struct Store(Program, Movable):
             list.rect(Rect(area.x + pad, y + row - kit.css(1), area.width - 2 * pad, kit.css(1)), SIDE)
             var seen_top = max(y, area.y)
             kit.spot(Rect(area.x, seen_top, area.width, min(y + row, area.y + area.height) - seen_top), says)
-            self.icon(kit, list, i, area.x + pad, y + kit.css(12))
+            self.icon(kit, list, i, area.x + pad, y + kit.css(15))
             var left = area.x + pad + kit.css(54)
             var button = self.does(i)
             var button_wide = max(kit.button_wide("Open"), kit.button_wide(button[0]))
@@ -485,7 +488,7 @@ struct Store(Program, Movable):
             var about = self.packages[i].about if not (kit.narrow() and not self.packages[i].here) else String(size, "  ", self.packages[i].about)
             if exists(FAILED + package):
                 telling = String("did not come; press for why")
-            _ = kit.write(list, telling if telling else about, left, y + kit.css(32), ACCENT if telling else QUIET, room)
+            _ = kit.write(list, telling if telling else about, left, y + kit.css(36), ACCENT if telling else QUIET, room)
             if button[1]:
                 var high = kit.css(TOUCH_ROW if kit.narrow() else 30)
                 var button_y = y + (row - high) // 2
