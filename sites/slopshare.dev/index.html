@@ -46,7 +46,7 @@
       .card b, .tiles b { color: #f2d45c; font-weight: inherit; }
       .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 0.6rem; }
       .new { margin: 1rem 0 2.2rem; }
-      .new .card:nth-child(-n + 3) { grid-column: 1 / -1; }
+      .new .card:nth-child(-n + 4) { grid-column: 1 / -1; }
       .card { display: block; padding-bottom: 0.6rem; }
       .card img, .card i { position: relative; display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; background: #1c1c1c; }
       /* A plain field where a picture does not come. */
@@ -57,7 +57,7 @@
       .start { grid-template-columns: 1fr; }
       .start .card { display: grid; grid-template-columns: 38% 1fr; grid-template-rows: auto 1fr; padding: 0; }
       .start img { grid-row: 1 / 3; align-self: start; }
-      .new .card:nth-child(-n + 3) b { font-size: 1.25rem; }
+      .new .card:nth-child(-n + 4) b { font-size: 1.25rem; }
       .groups section { margin-top: 1.9rem; }
       .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 0.5rem; }
       .tiles a { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 0.7rem; align-content: center; min-height: 4rem; padding: 0.5rem 0.6rem; line-height: 1.35; }
@@ -77,12 +77,7 @@
       footer li a { display: inline-block; padding: 0.45rem 0; }
       @media (min-width: 44rem) {
         .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; }
-        .new .card:nth-child(-n + 2) { grid-column: span 2; }
-        .new .card:nth-child(3) { display: grid; grid-template-columns: 5fr 3fr; grid-template-rows: 1fr 1fr; padding: 0; }
-        .new .card:nth-child(3) :is(img, i) { grid-row: 1 / 3; aspect-ratio: 2; object-fit: cover; }
-        .new .card:nth-child(3) :is(b, span) { padding-inline: 1.6rem; }
-        .new .card:nth-child(3) b { align-self: end; font-size: 1.5rem; }
-        .new .card:nth-child(3) span { font-size: 1rem; }
+        .new .card:nth-child(-n + 4) { grid-column: span 2; }
         .start { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         .start .card { display: block; padding-bottom: 0.6rem; }
         .tiles { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
@@ -104,6 +99,8 @@
             <b>Dominoes, one evening long</b> <span>6,952 stones and one push.</span></a>
           <a class="card" href="./gorge/" data-window="Six worlds" data-still><img src="./front/gorge-page.webp" alt="" width="1280" height="800" decoding="async">
             <b>Six worlds to walk through</b> <span>A street in the rain, a reef, a canyon, snow, crystals, a cathedral.</span></a>
+          <a class="card" href="./windfield/" data-window="A field in the wind" data-still><img src="./front/windfield-page.webp" alt="" width="1280" height="800" loading="lazy" decoding="async">
+            <b>A field in the wind</b> <span>Grass and paper cranes. Draw where the wind blows.</span></a>
           <a class="card" href="./machine-page/" data-window="Dolly from inside" data-still><img src="./front/machine-page-page.webp" alt="" width="1280" height="800" loading="lazy" decoding="async">
             <b>Dolly from inside</b> <span>Type a command and see the programs, their memory and the files.</span></a>
           <a class="card" href="./furor/" data-window="The office" data-still><img src="./front/furor-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
