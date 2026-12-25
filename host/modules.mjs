@@ -126,8 +126,10 @@ async function createHost({ byName, owners, contracts, runtimes }, side, enabled
     }
     return false;
   }
-  // The frame's size in pixels: a module drawing over the display canvas reports its own.
-  const frameSize = () => [...instances.values()].find(instance => instance.surfaceSize)?.surfaceSize ?? resources.canvas;
+  // The frame's size in pixels: a module drawing over the display canvas reports its own. On the page it is the
+  // frame its canvas shows, in the Worker the one last published, which the page's canvas follows later.
+  const frameSize = () => [...instances.values()].find(instance => instance.surfaceSize)?.surfaceSize ??
+    resources.canvas ?? get("display").publishedSize;
   // A pointer's position in pixels of the frame shown, which the canvas fits
   // within its box at the frame's own shape, centred (object-fit: contain): the
   // display's canvas's box, which a module's canvas over it shares (page/browser.mjs),
