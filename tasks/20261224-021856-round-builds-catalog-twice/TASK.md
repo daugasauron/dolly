@@ -55,3 +55,10 @@ and its `compiler` stage finds the seeds unchanged.
 holds; `images` then builds the catalog once. `compiler` does the same for the compilers, for a release only.
 Tried with round/core's kernel (a07e31ea1): the first pass took 6.3 minutes at a load of 40 and pinned a new kernel.
 Open: that the second pass holds, and a whole round after it. The compiler stage has not been run.
+
+## State (25 December 2026, 23:47): Rust's seed is not a fixed point on round/unlock
+Pinned out of round/unlock's own images in a copy (nothing committed): `demos/rust/pin-seed.mjs` gives 33f605ed…,
+the pin is e4b638d0…. Two of its 393 files differ, `rustc-real` and `cargo`, each about 1,000 bytes longer; both
+link the libc that changed on this branch. So `scripts/round.sh compiler` changes the pins, `round.sh verdict` does
+not pass, and `scripts/release-checklist.sh` stops at its first step. The C compiler (llvm-cc) and Go are not
+built yet and not compared; both link the same libc.
