@@ -114,9 +114,6 @@ rclone
 vendor-crates
 npm
 ocaml
-lean-std
-lean-meta
-lean
 pi-desktop
 classicube-game
 netsurf
