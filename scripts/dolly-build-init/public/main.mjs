@@ -36,8 +36,9 @@ look.setProperty("--dolly-color", vars.text);
 look.setProperty("--dolly-accent", vars.accent);
 look.setProperty("--dolly-display-palette-8", vars.muted);
 
-// With REQUIRES HOST snapshot@0 in the recipe the page has a line with Save: saves.mjs.
-const saves = modules.some(url => url.endsWith("/snapshot/module.json")) && await (await import("./saves.mjs")).openSaves(image, files);
+// With REQUIRES HOST snapshot@0 in the recipe the page has a line with Save: saves.mjs. Not isolated,
+// it has none, and boot() says what is missing.
+const saves = crossOriginIsolated && modules.some(url => url.endsWith("/snapshot/module.json")) && await (await import("./saves.mjs")).openSaves(image, files);
 // The requests the sandbox may make are the HTTP rows of the recipe, which boot() applies.
 // A host without CORS headers goes through a relay of your own, boot()'s http: { relays }
 // (docs/http.md in @daugasauron/dolly). window.dolly is what dolly-build check looks through.
