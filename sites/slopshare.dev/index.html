@@ -67,7 +67,7 @@
       .card b::after, .tiles b::after { content: "" / ","; }
       .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: 0.6rem; }
       .new { margin: 1rem 0 2.2rem; }
-      .new .card:nth-child(-n + 4) { grid-column: 1 / -1; }
+      .new .large { grid-column: 1 / -1; }
       .card { display: block; padding-bottom: 0.6rem; }
       .card img, .card i { position: relative; display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; background: #1c1c1c; }
       /* The picture's colours alone where it does not come. */
@@ -78,7 +78,7 @@
       .start { grid-template-columns: 1fr; }
       .start .card { display: grid; grid-template-columns: 38% 1fr; grid-template-rows: auto 1fr; padding: 0; }
       .start img { grid-row: 1 / 3; align-self: start; }
-      .new .card:nth-child(-n + 4) b { font-size: 1.25rem; }
+      .new .large b { font-size: 1.25rem; }
       .groups section { margin-top: 1.9rem; }
       .groups p { margin: -0.3rem 0 0.6rem; font-size: 0.88rem; }
       .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.2rem), 1fr)); gap: 0.5rem; }
@@ -99,7 +99,7 @@
       footer li a { display: inline-block; padding: 0.6rem 0; }
       @media (min-width: 44rem) {
         .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; }
-        .new .card:nth-child(-n + 4) { grid-column: span 2; }
+        .new .large { grid-column: span 2; }
         .start { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         .start .card { display: block; padding-bottom: 0.6rem; }
         .tiles { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
@@ -118,13 +118,13 @@
       </header>
       <main>
         <nav class="cards new" id="demos" aria-label="Demos">
-          <a class="card" href="./dominoes/" data-window="Dominoes" data-still><img src="./front/dominoes-page.webp" srcset="./front/dominoes-page-small.webp 800w, ./front/dominoes-page.webp 1280w" sizes="(min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#c8a576,#a87d66,#7f6755,#825835,#805330)" alt="" width="1280" height="800" fetchpriority="high" decoding="async">
+          <a class="card large" href="./dominoes/" data-window="Dominoes" data-still><img src="./front/dominoes-page.webp" srcset="./front/dominoes-page-small.webp 800w, ./front/dominoes-page.webp 1280w" sizes="(min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#c8a576,#a87d66,#7f6755,#825835,#805330)" alt="" width="1280" height="800" fetchpriority="high" decoding="async">
             <b>Dominoes, one evening long</b> <span>6,952 stones and one push. A second chain types a command and shows its answer.</span></a>
-          <a class="card" href="./gorge/" data-window="Six worlds" data-still><img src="./front/gorge-page.webp" srcset="./front/gorge-page-small.webp 800w, ./front/gorge-page.webp 1280w" sizes="(min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#3e2d24,#2c2624,#44342b,#6a5242,#503d2f)" alt="" width="1280" height="800" decoding="async">
+          <a class="card large" href="./gorge/" data-window="Six worlds" data-still><img src="./front/gorge-page.webp" srcset="./front/gorge-page-small.webp 800w, ./front/gorge-page.webp 1280w" sizes="(min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#3e2d24,#2c2624,#44342b,#6a5242,#503d2f)" alt="" width="1280" height="800" decoding="async">
             <b>Six worlds to walk through</b> <span>A street in the rain, a reef, a canyon, snow, crystals, a cathedral.</span></a>
-          <a class="card" href="./windfield/" data-window="A field in the wind" data-still><img src="./front/windfield-page.webp" srcset="./front/windfield-page-small.webp 800w, ./front/windfield-page.webp 1280w" sizes="(min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#c6c0b8,#d6c3ae,#b69b6e,#af833f,#957535)" alt="" width="1280" height="800" loading="lazy" decoding="async">
+          <a class="card large" href="./windfield/" data-window="A field in the wind" data-still><img src="./front/windfield-page.webp" srcset="./front/windfield-page-small.webp 800w, ./front/windfield-page.webp 1280w" sizes="(min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#c6c0b8,#d6c3ae,#b69b6e,#af833f,#957535)" alt="" width="1280" height="800" loading="lazy" decoding="async">
             <b>A field in the wind</b> <span>Grass and paper cranes. Draw where the wind blows.</span></a>
-          <a class="card" href="./machine/" data-window="Dolly from inside"><img src="./front/machine-page-page.webp" srcset="./front/machine-page-page-small.webp 800w, ./front/machine-page-page.webp 1280w" sizes="(min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#293230,#3a352d,#312f2b,#3a3225,#201b16)" alt="" width="1280" height="800" loading="lazy" decoding="async">
+          <a class="card large" href="./machine/" data-window="Dolly from inside"><img src="./front/machine-page-page.webp" srcset="./front/machine-page-page-small.webp 800w, ./front/machine-page-page.webp 1280w" sizes="(min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#293230,#3a352d,#312f2b,#3a3225,#201b16)" alt="" width="1280" height="800" loading="lazy" decoding="async">
             <b>Dolly from inside</b> <span>Type a command and see the programs, their memory and the files. 64 MB.</span></a>
           <a class="card" href="./furor/" data-window="The office" data-still><img src="./front/furor-page.webp" srcset="./front/furor-page-small.webp 480w, ./front/furor-page.webp 800w" sizes="(min-width: 44rem) min(20rem, 23vw), 10rem" style="background:linear-gradient(#6b6f68,#635c53,#766d65,#887052,#977a58)" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>An office you can break</b> <span>Seven tools, and it goes back together.</span></a>
