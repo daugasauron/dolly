@@ -196,3 +196,20 @@ at once to have one size.
 
 The checks of hands, titles, edges and the model run natively in 20 s: `mojo build -D LOGIC test/hands.mojo` leaves the kernels out; with
 them it takes 5 minutes.
+
+## A system to use, and cables (25 December, evening)
+
+The owner: more rooms, what the landing page has, amy, a text editor and a file viewer in, ClassiCube and the jumping jack out, usable by
+somebody new; and it must be something nobody has seen. The one thing: **what one program puts out is pulled as a cable into another
+one, and from then on the second works on it; change the first, or a number in the line between them, and all behind it follows.**
+
+Built, natively checked (test/cables.mojo at 1280x800 and 390x844, test/cable-check.c), and not yet seen in Dolly when this was written:
+- Rings and cables on windows, a loose cable to be taken, a box where one is let go in the air (README, "Cables"). A box on a picture shows
+  what each thing would make of it before one chooses. The chosen file in adele, the film, and `COMMAND | pour` in a shell have a ring, too.
+- Six rooms: home, amy, office, pictures, demos, workshop. What is large is a poster: its picture, fetched and opened when pressed.
+- `store` (amy with pictures, by the rows of amy-guide), `view` (pictures, texts, PDF pages), adele with new, rename, cut, copy, paste, delete.
+- A chain of boxes is kept with the house and opens again.
+
+Decided: the house's own windows are drawn on the processor, since the graphics card has eight places (needs/01-eight-programs-on-the-card.md).
+The editor is Neovim until `mariah` stands: one line in `/etc/shakira/edit`.
+Open: Dolly has no process groups, so a box's line of several commands ends by its pipes, not by a signal.
