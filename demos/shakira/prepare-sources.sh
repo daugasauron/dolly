@@ -5,6 +5,7 @@ if has_image shakira-build; then
   for name in bend picture plain still; do files+=("demos/shakira/${name}.c" "/tmp/shakira/${name}.c"); done
   for name in held.mojo pace.mojo text.c text.h; do files+=("demos/cher/${name}" "/tmp/shakira/${name}"); done
   for name in __init__ clip device errors files leases pixels processes shown triangles windows; do files+=("demos/tina/tina/${name}.mojo" "/tmp/shakira/tina/tina/${name}.mojo"); done
+  files+=("demos/shakira/test/opened.mojo" "/tmp/shakira/opened.mojo")
   node scripts/build-source-tar.mjs "${static_dir}/shakira/source.tar" "${files[@]}"
 fi
 if has_image shakira-apps; then

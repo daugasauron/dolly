@@ -30,6 +30,9 @@ SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17
 SOURCE /dist/static/default/stb_image.h dfc2aadda6295f67f677587773f25e5bf8c8ad427ed0db7c518525c91e72e020 /tmp/shakira/stb_image.h
 SLOP CWD /tmp/shakira cc -O2 -c text.c -o text.o
 SLOP CWD /tmp/shakira cc -O2 -c still.c -o still.o
+# A window that has opened since the last picture is not looked for in it.
+SLOP CWD /tmp/shakira mojo build -I tina -I . opened.mojo -Xlinker text.o -Xlinker still.o -Xlinker -ldolly-display -Xlinker -ldolly-input \
+  -Xlinker -ldolly-clipboard -Xlinker -ldolly-touch -o opened && ./opened
 SLOP CWD /tmp/shakira mojo build -I tina -I . shakira.mojo -Xlinker text.o -Xlinker still.o -Xlinker -ldolly-display -Xlinker -ldolly-input \
   -Xlinker -ldolly-clipboard -Xlinker -ldolly-touch -Xlinker --strip-all -o /usr/bin/shakira
 # The kernels' text with ifs and loops, where Mojo's printer writes a block number.
