@@ -15,6 +15,7 @@
 import assert from "node:assert/strict";
 import { devices } from "playwright-core";
 import { browserTest, composed, runSteps } from "./browser.mjs";
+import { flingSpeed } from "../host/input/input.mjs";
 import touchCases from "./cases/touch.json" with { type: "json" };
 
 const { fixtures } = touchCases;
@@ -203,18 +204,36 @@ await browserTest("touch", { image: "system", server: { fixtures }, timeout: 300
   await waitForText(line(top - 5));
   assert.doesNotMatch(await text(), line(top - 6));
 
-  // Lifted in its movement the text runs on, and a touch stops it where it is.
-  const oldest = async () => Math.min(...[...(await text()).matchAll(/DOLLY-SCROLL-(\d+)/g)].map(match => Number(match[1])));
-  await page.evaluate(() => __dolly.inputTransport.pushScroll(100000, 1));
-  await fingers("touchStart", drag, [0]);
-  for (let n = 1; n <= 4; ++n) await fingers("touchMove", [[drag[0][0], drag[0][1] + n * cell]], [0]);
+  // Lifted in its movement the text runs on, and a touch stops it where it is: after as many rows
+  // as the finger's speed and the time between the two make (host/input/input.mjs), however long
+  // that was. The history is far longer than a run.
+  const oldest = async () => Math.min(...[...(await text()).matchAll(/DOLLY-FLICK-(\d+)/g)].map(match => Number(match[1])));
+  await run("awk 'BEGIN { for (i = 0; i < 3000; i++) printf \"DOLLY-FLICK-%04d\\n\", i }'");
+  await page.evaluate(() => {
+    globalThis.flick = [];
+    for (const type of ["pointerdown", "pointermove", "pointerup"]) addEventListener(type, event => flick.push([type, event.timeStamp, event.clientY]), true);
+  });
+  const times = async type => (await page.evaluate(() => flick)).filter(([name]) => name === type).map(([, time, y]) => [time, y]);
   const letGo = () => fingers("touchEnd", cdp ? [] : [[drag[0][0], drag[0][1] + 4 * cell]], cdp ? [] : [0]);
-  await letGo();
-  await page.waitForFunction(() => __dolly.inputTransport.inputIdle());
+  let newest, lifted, speed;
+  // A PC that stands still for 50 ms between the last move and the lift makes a finger at rest of it: then again.
+  do {
+    await page.waitForFunction(() => __dolly.inputTransport.inputIdle());
+    newest = await oldest();
+    await page.evaluate(() => { flick.length = 0; });
+    await fingers("touchStart", drag, [0]);
+    for (let n = 1; n <= 4; ++n) await fingers("touchMove", [[drag[0][0], drag[0][1] + n * cell]], [0]);
+    await letGo();
+    [[lifted]] = await times("pointerup");
+    speed = Math.abs(flingSpeed(await times("pointermove"), lifted));
+  } while (speed < 0.05);
   await page.waitForTimeout(200);
   await fingers("touchStart", drag, [0]);
-  const stopped = await oldest();
-  assert.ok(stopped < top - 4, `${stopped} is no further than the finger went from ${top}`);
+  await page.waitForFunction(() => __dolly.inputTransport.inputIdle());
+  const stopped = await oldest(), ran = (await times("pointerdown"))[1][0] - lifted;
+  const rows = newest - 4 - stopped, most = speed * 325 * (1 - Math.exp(-ran / 325)) / cell;
+  console.log(`touch: ${name}: the text ran ${rows} rows in ${ran.toFixed(0)} ms, at most ${most.toFixed(1)} from ${speed.toFixed(2)} px/ms`);
+  assert.ok(rows > 0 && rows <= most + 1, `${rows} rows, at most ${most}`);
   await page.waitForTimeout(300);
   assert.equal(await oldest(), stopped);
   await letGo();
