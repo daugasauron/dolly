@@ -99,7 +99,7 @@
 - amy-gui finds a package by name, or by category, and installs or opens it with Enter.
 - On a phone: the keyboard, the missing keys, taps, a long press and two-finger zoom on the terminal
   and the desktop.
-- Upgrades: ClassiCube 1.4.0, Blender 5.3.1, Lean 4.36.0, FFmpeg 9.1, GTK 4.24.2, Mesa 26.3.1,
+- Upgrades: ClassiCube 1.4.0, Blender 5.3.1, FFmpeg 9.1, GTK 4.24.2, Mesa 26.3.1,
   OCaml 5.5.2, Go 1.27.5, ripgrep 16 and others.
 - Images build reproducibly, and a build rebuilds only the images whose inputs changed.
 - A fifth persona: an interview, a stock service to review with Pi.

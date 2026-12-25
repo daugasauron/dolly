@@ -29,7 +29,7 @@ README. Demos may use each other; the core never uses a demo.
 - [imagemagick](imagemagick/README.md): ImageMagick, `magick` and its ImageMagick 6 commands, built inside Dolly by its own configure, as a package.
 - [javascript](javascript/README.md): QuickJS-ng, Janis and TypeScript, each a package.
 - [landing](landing/README.md): a start page drawn by Dolly, at `/landing/`: cher, a screen of tiles that fetch what they open, and the page's links through `href@0`.
-- [lean](lean/README.md): Lean 4.35, bootstrapped inside Dolly from upstream's stage0, with Lake building programs through `cc`, as a package.
+- [lean](lean/README.md): Lean 4.36, bootstrapped inside Dolly from upstream's stage0, with Lake building programs through `cc`, as a package.
 - [llvm](llvm/README.md): LLVM, Clang and LLD built inside Dolly by its own `cc`, and the resulting compiler.
 - [local-llm](local-llm/README.md): llama.cpp and model packages for Pi.
 - [mojo](mojo/README.md): the Mojo compiler built inside Dolly, as the package `mojo`; its programs run there, with kernels on WebGPU where `gpu@0` is enabled.
