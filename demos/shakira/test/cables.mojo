@@ -81,7 +81,7 @@ def main() raises:
         expect(plug(room, 1, True)[0] < plug(room, 2, False)[0], "the box hangs on its source's right")
         expect(plug(room, 1, False)[0] > 0 and plug(room, 2, True)[0] < Float32(width), "and both are seen")
     listened(room)
-    expect(len(room.hall.cables.ropes) == 0, "nothing is plugged into it yet")
+    expect(room.hall.cables.rope(1, 0) >= 0 and room.hall.cables.rope(1, 2) < 0, "nothing is plugged into it yet: the cable hangs loose")
     # From the one into the other.
     from_ = plug(room, 1, True)
     var to = room.point(2, 0.1, 0.1)
@@ -101,7 +101,7 @@ def main() raises:
     room.settle(20)
     shoot(room)
     room.settle(400)
-    expect(len(room.hall.cables.ropes) == 1 and room.hall.cables.ropes[0].to == 2, "one cable hangs between them")
+    expect(room.hall.cables.rope(1, 2) >= 0 and room.hall.cables.rope(1, 0) < 0, "one cable hangs between them")
     expect(not room.hall.moving, "and it comes to rest")
     shoot(room)
     # Not in a ring: what the box puts out cannot be what it reads.
@@ -117,5 +117,5 @@ def main() raises:
     said(EDGES, "line", "0\nmagick - -edge 1 png:-\n")
     listened(room)
     room.settle(200)
-    expect(len(room.hall.cables.ropes) == 0 and len(room.hall.wishes) == 0, "pulled out, and no new box for it")
+    expect(room.hall.cables.rope(1, 2) < 0 and len(room.hall.wishes) == 0, "pulled out, and no new box for it")
     print("cables: all as it should be")

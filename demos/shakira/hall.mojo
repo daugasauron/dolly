@@ -2621,6 +2621,15 @@ struct Hall(Movable):
                     near = away
                     found = end.id
                     out = side == 0
+        for rope in self.cables.ropes:  # And a loose one's plug.
+            var i = self.find(rope.from_)
+            if self.cables.loose(rope) and i >= 0 and self.plugged(i):
+                var there = stage.on_screen(rope.at[len(rope.at) - 1])
+                var away = sqrt((there[0] - x) * (there[0] - x) + (there[1] - y) * (there[1] - y))
+                if there[2] > 0 and away < near * 1.4:
+                    near = away
+                    found = rope.from_
+                    out = True
         return (found, out)
 
     def plugged(self, i: Int) -> Bool:
@@ -2722,8 +2731,9 @@ struct Hall(Movable):
         ref all = self.cables
         for n in reversed(range(len(all.ropes))):
             var to = all.end(all.ropes[n].to)
-            var held = all.ropes[n].to == 0 and all.pulled == all.ropes[n].from_
-            if not held and (to < 0 or all.of(all.ends[to].source) != all.end(all.ropes[n].from_)):
+            var from_ = self.find(all.ropes[n].from_)
+            var hangs = all.ropes[n].to == 0 and (all.pulled == all.ropes[n].from_ or (from_ >= 0 and self.plugged(from_) and not all.read(all.ropes[n].from_)))
+            if not hangs and (to < 0 or all.of(all.ends[to].source) != all.end(all.ropes[n].from_)):
                 if to < 0 or self.now - all.looked > 0 and all.ropes[n].flow < 0.1:
                     _ = all.ropes.pop(n)
         for n in range(len(all.ends)):
@@ -2731,12 +2741,21 @@ struct Hall(Movable):
             if source >= 0 and all.rope(all.ends[source].id, all.ends[n].id) < 0:
                 var a = self.find(all.ends[source].id)
                 var b = self.find(all.ends[n].id)
-                if a >= 0 and b >= 0 and self.sheets[b].seen > 0.4:
+                var loose = all.rope(all.ends[source].id, 0)
+                if loose >= 0 and all.pulled != all.ends[source].id and b >= 0:
+                    all.ropes[loose].to = all.ends[n].id
+                elif a >= 0 and b >= 0 and self.sheets[b].seen > 0.4:
                     all.ropes.append(Rope(all.ends[source].id, all.ends[n].id, socket(self.sheets[a], True), socket(self.sheets[b], False)))
         if all.pulled != 0 and all.rope(all.pulled, 0) < 0:
             var a = self.find(all.pulled)
             all.ropes.append(Rope(all.pulled, 0, socket(self.sheets[a], True), all.hand))
         var h = Float32(self.height)
+        # What goes nowhere yet hangs out of its window, to be taken.
+        for end in all.ends:
+            var i = self.find(end.id)
+            if end.pours and i >= 0 and self.plugged(i) and not all.read(end.id) and all.rope(end.id, 0) < 0:
+                var at = socket(self.sheets[i], True)
+                all.ropes.append(Rope(end.id, 0, at, at + leaves(self.sheets[i], True) * (h * 0.2)))
         for n in range(len(all.ropes)):
             var a = self.find(all.ropes[n].from_)
             var b = self.find(all.ropes[n].to) if all.ropes[n].to != 0 else (self.find(all.over) if all.over != 0 else -1)
@@ -2744,7 +2763,7 @@ struct Hall(Movable):
                 continue
             var to = socket(self.sheets[b], False) if b >= 0 else all.hand
             var way = leaves(self.sheets[b], False) if b >= 0 else vec(0, 0, 0)
-            moves = all.ropes[n].step(socket(self.sheets[a], True), leaves(self.sheets[a], True), to, way, h, self.floor(), dt) or moves
+            moves = all.ropes[n].step(socket(self.sheets[a], True), leaves(self.sheets[a], True), to, way, h, self.floor(), dt, all.loose(all.ropes[n])) or moves
         return moves
 
     def strands(self) -> List[Strand]:
@@ -2756,7 +2775,14 @@ struct Hall(Movable):
         for rope in self.cables.ropes:
             var a = self.find(rope.from_)
             if a >= 0 and self.windows[a].room == self.room and self.plugged(a) and (rope.to == 0 or (self.find(rope.to) >= 0 and self.plugged(self.find(rope.to)))):
-                rope.strands(into, h, self.cables.hovered[0] == rope.from_ or rope.to == 0)
+                rope.strands(into, h, self.cables.hovered[0] == rope.from_ or (rope.to == 0 and not self.cables.loose(rope)))
+                if self.cables.loose(rope):  # Its plug.
+                    var last = len(rope.at) - 1
+                    var plug = Strand(h * 0.0095, False)
+                    plug.points.append(rope.at[last - 1] + (rope.at[last] - rope.at[last - 1]) * 0.4)
+                    plug.points.append(rope.at[last])
+                    plug.lit = 1 if self.cables.hovered[0] == rope.from_ else Float32(0.6)
+                    into.append(plug^)
         for end in self.cables.ends:
             var i = self.find(end.id)
             if i < 0 or not self.plugged(i):

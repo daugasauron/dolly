@@ -62,7 +62,7 @@ struct End(Copyable, Movable):
 
 struct Rope(Copyable, Movable):
     var from_: UInt64  # The window it comes out of,
-    var to: UInt64  # and the one it goes into; 0: a hand holds it.
+    var to: UInt64  # and the one it goes into; 0: a hand holds it, or it hangs loose.
     var at: List[Vec]
     var before: List[Vec]
     var bytes: Int
@@ -80,34 +80,36 @@ struct Rope(Copyable, Movable):
         self.flow = 0
         self.phase = 0
 
-    def step(mut self, a: Vec, way_a: Vec, b: Vec, way_b: Vec, h: Float32, floor: Float32, dt: Float32) -> Bool:
-        """A step on, its ends at A and B, where it leaves the windows along WAY_A and WAY_B; whether it still moves."""
+    def step(mut self, a: Vec, way_a: Vec, b: Vec, way_b: Vec, h: Float32, floor: Float32, dt: Float32, loose: Bool) -> Bool:
+        """A step on, its ends at A and B, where it leaves the windows along WAY_A and WAY_B, or LOOSE at B; whether it still moves."""
         comptime STEPS = 4
         comptime TURNS = 14
         var last = KNOTS - 1
-        var piece = (length(b - a) * 1.10 + h * 0.10) / Float32(last)
+        var piece = (h * 0.26 if loose else length(b - a) * 1.10 + h * 0.10) / Float32(last)
+        var free = last + 1 if loose else last  # The knots before it are nobody's.
         var time = min(dt, Float32(0.033)) / Float32(STEPS)
         var most: Float32 = 0
         var were = self.at.copy()
         for _ in range(STEPS):
-            for n in range(1, last):
+            for n in range(1, free):
                 var speed = (self.at[n] - self.before[n]) * 0.982
                 self.before[n] = self.at[n]
                 self.at[n] = self.at[n] + speed + vec(0, -h * 3.4, 0) * (time * time)
             for _ in range(TURNS):
                 self.at[0] = a
                 self.at[1] = a + way_a * piece
-                self.at[last] = b
-                self.at[last - 1] = b + way_b * piece
-                for n in range(1, last - 1):
+                if not loose:
+                    self.at[last] = b
+                    self.at[last - 1] = b + way_b * piece
+                for n in range(1, free - 1):
                     var way = self.at[n + 1] - self.at[n]
                     var size = max(length(way), Float32(0.001))
                     var pull = way * (0.5 * (size - piece) / size)
                     if n > 1:
                         self.at[n] = self.at[n] + pull
-                    if n + 1 < last - 1:
+                    if n + 1 < free - 1 or loose:
                         self.at[n + 1] = self.at[n + 1] - pull
-            for n in range(2, last - 1):
+            for n in range(2, free if loose else last - 1):
                 if self.at[n][1] < floor + h * 0.012:
                     self.at[n][1] = floor + h * 0.012
                     self.before[n] = self.at[n]
@@ -244,6 +246,17 @@ struct Cables(Movable):
             return
         with open(String(HOME, self.ends[b].number, "/want"), "w") as f:
             f.write("from ", self.ends[a].number if a >= 0 else 0, "\n")
+
+    def read(self, id: UInt64) -> Bool:
+        """Whether what the window puts out goes anywhere."""
+        var at = self.end(id)
+        for end in self.ends:
+            if at >= 0 and end.source == self.ends[at].number:
+                return True
+        return False
+
+    def loose(self, rope: Rope) -> Bool:
+        return rope.to == 0 and self.pulled != rope.from_
 
     def rope(self, from_: UInt64, to: UInt64) -> Int:
         for n in range(len(self.ropes)):
