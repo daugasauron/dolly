@@ -211,7 +211,7 @@ export async function demoTest(label, { image, server: serverOptions, timeout = 
   } catch (error) {
     if (expired) throw new Error(`${label} exceeded ${timeout / 1000} seconds`, { cause: error });
     const page = browser.contexts().flatMap(context => context.pages()).at(-1);
-    if (page) console.error(await page.evaluate(() => globalThis.__dolly?.visibleTerminalText()).catch(() => ""));
+    if (page) console.error(await pageState(page, `${label} ${browserName}`));
     throw error;
   } finally {
     clearTimeout(deadline);
