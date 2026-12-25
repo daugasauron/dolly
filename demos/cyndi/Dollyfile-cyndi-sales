@@ -22,7 +22,7 @@ INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa
 INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
 INSTALL /Dollyfile-amy b93f7e8e877ad0339bffabceb28178c677fc9ace2f6c56157f81c192c034c18f
 INSTALL /Dollyfile-nena 5ef8637929e8b7552705403c8abfab037ab4f172f1d3f0ee6cdc9e8d03163ad9
-INSTALL /demos/cyndi/Dollyfile-cyndi 1d3842c3d1d8e3560a34799d6feca13dcf43d8bd926730194e7984371f09ba65
+INSTALL /demos/cyndi/Dollyfile-cyndi e4bcd45399ff10e26f8b6cfa82cf50c3dcc6de8f84997385be6ff6f57e8e07e1
 REQUIRES TOOL python
 
 # The sales, the same rows on every build, and the font list Matplotlib
@@ -54,7 +54,7 @@ FILE /home/dolly/explore.py
     # ]
     # ///
     
-    # %% The sales: a row an order
+    # %% The sales, one row per order
     import pandas as pd
     sales = pd.read_csv("data/sales.csv", parse_dates=["date"])
     sales
@@ -65,11 +65,18 @@ FILE /home/dolly/explore.py
     # %% Each region's revenue, month by month
     import matplotlib.pyplot as plt
     monthly = sales.pivot_table(index=pd.Grouper(key="date", freq="MS"), columns="region", values="revenue", aggfunc="sum")
-    monthly.plot(figsize=(8, 4), title="Revenue a month")
+    monthly.plot(figsize=(8, 4), title="Revenue per month")
     plt.ylabel("revenue")
     
     # %% What each product sells where
     sales.pivot_table(index="product", columns="region", values="units", aggfunc="sum")
+
+# What its cells give, so that the first picture has it: for a wide window, and for a phone's.
+# The figures' font, which display brings to the page, a build has not.
+SOURCE /dist/static/default/IosevkaTerm-SemiBold.ttf 540b202dbbf8aeffdd765733e33e6021e936a432d72030aa8dad8587e19309a3 /usr/share/fonts/IosevkaTerm-SemiBold.ttf
+SLOP env PYTHONHASHSEED=0 python /usr/lib/cyndi/record.py /home/dolly/explore.py wide 754 1000
+SLOP env PYTHONHASHSEED=0 python /usr/lib/cyndi/record.py /home/dolly/explore.py narrow 350 3000
+FOLDER /home/dolly/.explore.py.run
 
 FILE /etc/dolly/init.slop
     /bin/foreground /usr/bin/cyndi /home/dolly/explore.py

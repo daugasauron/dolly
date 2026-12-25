@@ -10,7 +10,7 @@ reads messages from its standard output, both frames: a header line
                                COUNT rows of a table from OFFSET, ordered by column
                                |SORT| (1 is the first of the index), descending when
                                SORT is negative, as they are when it is 0
-  interrupt 0 0                KeyboardInterrupt in the running cell
+  interrupt 0 0                KeyboardInterrupt in the running cell and in those sent that wait
   pip 0 SIZE                   pip install ARGUMENTS, amy install first for a name
                                amy's index has as a Python package
   forget 0 0                   let go of the tables shown so far
@@ -19,6 +19,7 @@ reads messages from its standard output, both frames: a header line
                                "SOURCE\nDESTINATION"
   list 0 0                     the installed distributions
   files 0 0                    the files a download offers
+  warm 0 0                     load what FILE imports, until a cell is to run
 
 and the kernel's messages:
 
@@ -43,13 +44,14 @@ and the kernel's messages:
   saved NUMBER SIZE STATUS     a csv's or png's end: the path written, else the error
   list 0 SIZE                  the installed distributions, "NAME VERSION" a line, by name
   files 0 SIZE                 the files under HOME and FILE's folder, a path a line
+  loading 0 SIZE               the package that warm loads; none: it has ended, or Python is up
 
 A cell's last expression is shown, unless the cell ends with ";", and so is
 what show(value) is given. At a cell's end each open pyplot figure is shown
 and closed; plt.show() shows them at once.
 """
-import ast, builtins, importlib, importlib.metadata, importlib.util, json, linecache, os, queue, re, shlex
-import subprocess, sys, threading, time, tomllib, traceback, types
+import ast, builtins, dataclasses, importlib, importlib.metadata, importlib.util, json, linecache, os, queue, re, shlex
+import signal, subprocess, sys, threading, time, tomllib, traceback, types, warnings
 
 path = os.path.abspath(sys.argv[1])
 
@@ -69,7 +71,9 @@ os.close(writer)
 outgoing = queue.Queue()
 cell = 0  # The running cell's number, which its output carries.
 width = 0  # The transcript's width in pixels, which no figure exceeds; 0 for none.
-running = False
+density = 1  # How many of the page's pixels are one of the window's: a figure has as many more.
+interruptible = False  # Whether a cell runs: elsewhere an interrupt would cut a message, or leave a package half imported.
+asked = stopped = 0  # The last cell sent, and the last one sent before an interrupt.
 
 
 def send(kind, number, payload=b"", *arguments):
@@ -169,12 +173,20 @@ def show_figure(figure):
     from matplotlib.backends.backend_agg import FigureCanvasAgg
     canvas = figure.canvas if isinstance(figure.canvas, FigureCanvasAgg) else FigureCanvasAgg(figure)
     # Wider than the transcript, it is drawn as wide as the transcript, at a
-    # lower DPI, so that the app shows Agg's pixels unscaled.
-    dpi = figure.dpi
-    if width and figure.get_figwidth() * dpi > width:
-        figure.set_dpi(width / figure.get_figwidth())
+    # lower DPI, so that the app shows Agg's pixels unscaled. Below 70 % of
+    # its DPI its text is too small to read: there it gets fewer inches.
+    dpi, size = figure.dpi, figure.get_size_inches()
+    fits = min(dpi, width / size[0]) if width else dpi
+    readable = max(fits, 0.7 * dpi)
+    figure.set_size_inches(size * fits / readable, forward=False)
+    figure.set_dpi(readable * density)
+    for axes in figure.axes:
+        legend_beside(axes)
     try:
-        canvas.draw()
+        with warnings.catch_warnings():
+            # What the style's layout cannot place stays where it is: the cell asked for no layout.
+            warnings.filterwarnings("ignore", "(?i).*tight.layout")
+            canvas.draw()
         pixels = canvas.buffer_rgba()
         # A file in the shared filesystem is faster than the pipe for a figure's
         # megabytes: 5 ms against 150 ms for 1.6 MB (measured in Chrome).
@@ -183,10 +195,20 @@ def show_figure(figure):
             file.write(pixels)
     finally:
         figure.set_dpi(dpi)
+        figure.set_size_inches(size, forward=False)
     send("figure", cell, name, pixels.shape[1], pixels.shape[0])
     pyplot = sys.modules.get("matplotlib.pyplot")
     if pyplot:
         pyplot.close(figure)
+
+
+def legend_beside(axes):
+    """A legend Matplotlib may place where it likes stands beside its plot, never on its lines."""
+    legend = axes.get_legend()
+    if legend and getattr(legend, "_loc", None) == 0:  # "best"
+        legend.set_loc("upper left")
+        legend.set_bbox_to_anchor((1.01, 1), axes.transAxes)
+        legend.set_alignment("left")
 
 
 def show_figures():
@@ -286,6 +308,23 @@ def save(kind, number, arguments, payload):
 
 backend = "kernel_figures"
 
+# A figure's look: the window's, so that it stands in the results as the text does. The colours of
+# its series are told apart on this ground with a colour vision deficiency too, in this order.
+# plt.style.use("default") gives Matplotlib's own.
+font = "/usr/share/fonts/IosevkaTerm-SemiBold.ttf"
+ground, line, words, bright = "#262626", "#45453f", "#a8a397", "#faf6ec"
+series = ["#be991a", "#4f8fdf", "#d95f4a", "#25a07f", "#9a78e0", "#cf6a2a", "#c65a96", "#6d9a35"]
+# Not constrained_layout: kiwisolver ends Python in Dolly (its methods without arguments take one of the two that CPython passes).
+style = {
+    "figure.autolayout": True, "figure.facecolor": ground, "axes.facecolor": ground, "savefig.facecolor": ground,
+    "axes.edgecolor": line, "axes.spines.top": False, "axes.spines.right": False, "axes.spines.left": False,
+    "axes.grid": True, "axes.grid.axis": "y", "axes.axisbelow": True, "grid.color": "#3a3a36", "grid.linewidth": 1,
+    "xtick.color": line, "ytick.color": line, "xtick.labelcolor": words, "ytick.labelcolor": words, "ytick.major.size": 0,
+    "axes.labelcolor": words, "text.color": bright, "axes.titlecolor": bright, "axes.titlelocation": "left",
+    "axes.titlesize": 12, "axes.titlepad": 14, "font.size": 10.5, "lines.linewidth": 2, "lines.solid_capstyle": "round",
+    "legend.frameon": True, "legend.facecolor": ground, "legend.edgecolor": ground, "legend.framealpha": 0.9, "patch.edgecolor": ground, "axes.prop_cycle": "cycler('color', %r)" % series,
+}
+
 
 class Figures:
     def find_spec(self, name, search, target=None):
@@ -301,6 +340,15 @@ class Figures:
         def exec_module(module):
             load(module)
             module.use("module://" + backend)
+            module.rcParams.update(style)
+            if os.path.exists(font):
+                from matplotlib import font_manager
+                fonts = font_manager.fontManager
+                fonts.addfont(font)
+                # Its one weight for a normal and a bold text, or each figure says it lacks them.
+                entry = fonts.ttflist.pop()
+                fonts.ttflist += [dataclasses.replace(entry, weight=weight) for weight in (400, 700)]
+                module.rcParams["font.family"] = entry.name
         spec.loader.exec_module = exec_module
         return spec
 
@@ -315,14 +363,17 @@ class Figures:
 
 # Cells.
 
-def run(number, source, line, shown):
-    global cell, running, width
-    cell, running, width = number, True, shown
+def run(number, source, line, shown, thousandths):
+    global cell, interruptible, width, density
+    cell, width, density = number, shown, thousandths / 1000
     started, status = time.monotonic(), 0
     try:
+        interruptible = True
         # A cell waits for the pip line's install: its imports would read the files amy and pip
         # are still writing and keep the modules they half loaded (SciPy's, failing on each retry).
         not_installing.wait()
+        if number <= stopped:
+            raise KeyboardInterrupt
         # Lines are FILE's, in tracebacks too, as it was saved for the run.
         source = "\n" * (line - 1) + source
         linecache.checkcache(path)
@@ -336,25 +387,78 @@ def run(number, source, line, shown):
         if last:
             display(eval(compile(ast.Expression(last.value), path, "eval"), namespace))
         show_figures()
+        interruptible = False
     except BaseException as error:
+        interruptible = False
         status = 2 if isinstance(error, KeyboardInterrupt) else 1
         flush()
         trace = error.__traceback__
         while trace and trace.tb_frame.f_code.co_filename == __file__:
             trace = trace.tb_next
+        last = trace
+        while last and last.tb_next:
+            if last.tb_next.tb_frame.f_code is interrupt.__code__:
+                last.tb_next = None
+            last = last.tb_next
         send("error", number, "".join(traceback.format_exception(type(error), error, trace)))
     finally:
-        running = False
         flush()
         send("done", number, b"", status, round((time.monotonic() - started) * 1000))
 
 
+# Loading what FILE imports before a cell asks for it: pandas and Matplotlib take many seconds.
+
+def imported():
+    """The installed packages' modules FILE imports, as it names them."""
+    try:
+        with open(path, encoding="utf-8") as file:
+            tree = ast.parse(file.read())
+    except (OSError, SyntaxError, ValueError):
+        return []
+    found = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            found.update((alias.name, None) for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            found[node.module] = None
+    # Not FILE's neighbours: they run when a cell says so.
+    packages = importlib.metadata.packages_distributions()
+    return [name for name in found if name.partition(".")[0] in packages]
+
+
+def warm():
+    names = imported()
+    if "pandas" in names and "matplotlib.pyplot" in names:
+        names.append("pandas.plotting._matplotlib")  # What a frame's plot() imports.
+    for name in names:
+        # What an install is still writing is not imported: run() says why.
+        if not work.empty() or not not_installing.is_set():
+            break
+        send("loading", 0, name.partition(".")[0])
+        try:
+            importlib.import_module(name)
+        except Exception:
+            pass  # The cell that imports it says why.
+    send("loading", 0)
+
+
+def interrupt(*signalled):
+    if interruptible:
+        raise KeyboardInterrupt
+
+
 def serve():
+    signal.signal(signal.SIGINT, interrupt)
+    send("loading", 0)
     while True:
         try:
-            run(*work.get())
+            wanted = work.get()
+            if wanted:
+                run(*wanted)
+            else:
+                warm()
         except KeyboardInterrupt:
-            pass  # An interrupt that came as a cell ended.
+            pass  # Its cell's end is sent.
 
 
 # pip.
@@ -545,22 +649,29 @@ def missing():
 # Requests.
 
 def read_requests():
+    global asked, stopped
     while header := requests.readline():
         kind, number, size, *arguments = header.split()
         number, payload = int(number), requests.read(int(size))
         if kind == b"run":
-            work.put((number, payload.decode("utf-8", "replace"), int(arguments[0]), int(arguments[1]) if arguments[1:] else 0))
+            asked = number
+            work.put((number, payload.decode("utf-8", "replace"), int(arguments[0]), int(arguments[1]) if arguments[1:] else 0,
+                      int(arguments[2]) if arguments[2:] else 1000))
         elif kind == b"rows":
             try:
                 rows(number, *map(int, arguments))
             except Exception as error:
                 send("rows", number, f"{type(error).__name__}: {error}\n", int(arguments[0]), 0)
-        elif kind == b"interrupt" and running:
-            import _thread
-            _thread.interrupt_main()
+        elif kind == b"interrupt":
+            stopped = asked
+            if interruptible:
+                import _thread
+                _thread.interrupt_main()
         elif kind == b"pip" and not_installing.is_set():
             not_installing.clear()
             threading.Thread(target=pip, args=(payload.decode(),), daemon=True).start()
+        elif kind == b"warm":
+            work.put(None)
         elif kind == b"forget":
             tables.clear()
         elif kind == b"files":

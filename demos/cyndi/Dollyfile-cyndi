@@ -43,13 +43,14 @@ REQUIRES TOOL mkdir
 REQUIRES TOOL zig
 REQUIRES HEADER clipboard
 
-SOURCE /dist/static/cyndi/cyndi.zig e3fbac6f493c3f22e036b7325a5d065fee3d148bda9375644728586488f6b763 /tmp/cyndi/cyndi.zig
-SOURCE /dist/static/cyndi/cyndi.h 936d1375347bf86e49e4d2da244a17cd1743f850130f659c128c4d4d339ec675 /tmp/cyndi/cyndi.h
+SOURCE /dist/static/cyndi/cyndi.zig 1dc92937d65b348b56712eccb336cb81a1fab24aecda2b98233ccc3b07576e46 /tmp/cyndi/cyndi.zig
+SOURCE /dist/static/cyndi/cyndi.h a7173fcb98c4f1ab64e2550c2767e261190c74a145ba259849ff5fda2f4c944f /tmp/cyndi/cyndi.h
 SOURCE /dist/static/cyndi/cyndi-console.c 06a799264190bf1e5afe13990e6c6637b8d5174307b9f2b1228dac2d54a3aedf /tmp/cyndi/cyndi-console.c
-SOURCE /dist/static/cyndi/cyndi-io.c 596191f5ac65900622bdd722bf1714e664ee2bcc165d8ea9720c6e677f1d435b /tmp/cyndi/cyndi-io.c
+SOURCE /dist/static/cyndi/cyndi-io.c d49a24e31d2afe7583e0cc65fbee147bd5300407bf5472c1a2d1ab5534c4e97f /tmp/cyndi/cyndi-io.c
 SOURCE /dist/static/cyndi/build.zig cf1cdfdca66884c5c4e581645a3b1205f0e7371d630e14652cfde458e5983048 /tmp/cyndi/build.zig
-SOURCE /dist/static/cyndi/kernel.py 7ccecea846e1f187e0c63437917c2a890d0e0c864fb21eb369b9487a71990064 /usr/lib/cyndi/kernel.py
-SOURCE /dist/static/cyndi/pi-skill.md 951b54a677ec13d29e149630dee9b539351fc010d278db521e6dde1cd2b407f2 /home/dolly/.pi/agent/skills/cyndi/SKILL.md
+SOURCE /dist/static/cyndi/kernel.py e08430fd70750110cffb46cfcc80b7a2e6d050bb9632b5a9eb1f4dd2fe758460 /usr/lib/cyndi/kernel.py
+SOURCE /dist/static/cyndi/record.py 84b540d2eb4a273112234d8de09506e92c0239df8440043256d6fa2f52d25079 /usr/lib/cyndi/record.py
+SOURCE /dist/static/cyndi/pi-skill.md 3329de3bfe5b32f43aae9b8c37e6c0ebd4df07db29c545dfba08755f81f6ddf1 /home/dolly/.pi/agent/skills/cyndi/SKILL.md
 SOURCE /dist/static/cyndi/cyndi.svg de6c58ee5fb79300b30d1792ab7c59b88fc57557e44bd1a276f4d9657a14f6ed /usr/share/icons/hicolor/scalable/apps/cyndi.svg
 SLOP cc -O2 -I/usr/include/cimgui -I/usr/include/sdl2-x11/SDL2 -c /tmp/cyndi/cyndi-io.c -o /tmp/cyndi/cyndi-io.o
 SLOP cc -O2 -I/usr/include/cimgui -I/usr/include/sdl2-x11/SDL2 -I/usr/lib/cyndi/ghostty -c /tmp/cyndi/cyndi-console.c -o /tmp/cyndi/cyndi-console.o
@@ -97,11 +98,11 @@ FILE /usr/share/man/cat1/cyndi.1
     A cell's last expression is shown, unless the cell ends with ";", and so is
     show(VALUE): a DataFrame or Series as a table whose headers sort it, a
     figure as its pixels; each pyplot figure shows when its cell ends, or at
-    plt.show(). The pip line installs into the one site-packages, a package of
+    plt.show(). The Packages panel installs into the one site-packages, a package of
     amy's first, and adds the requirement to the file's PEP 723 block.
     `python3 FILE` runs the same file as a script.
     
-    The console button opens a shell under the transcript. In it, the cyndi
+    Console opens a shell under the transcript. In it, the cyndi
     command works on this window's notebook (Pi's skill, cyndi, teaches it):
       cyndi cells          the file, the kernel, each cell's number and title
       cyndi read N         cell N's text
