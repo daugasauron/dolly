@@ -15,7 +15,7 @@ from std.sys import argv
 from desk import Desk
 from tina import CLOSE, DAMAGE, FRAME, POLL_IN, RESIZE, Change, Ending, Manager, PollFd, Record, Space, Window, poll
 from titles import relabel
-from whitney import show
+from tina.shown import InWindow
 
 
 def main() raises:
@@ -29,8 +29,7 @@ def main() raises:
     var ending = Ending()
     var font = external_call["text_open", Int32]() == 0
     var desk = Desk(window.width, window.height, space=space.path)
-    var surfaced = False
-    var rows = List[UInt32]()
+    var given = InWindow()
     var waiting = False  # Its last frame awaits its manager's FRAME.
     var told = List[UInt64]()  # The windows drawn into it, told FRAME with it.
     var records = List[Record]()
@@ -73,10 +72,9 @@ def main() raises:
                 relabel(desk, i, font)
         if desk.dirty() and not waiting:
             if desk.width != window.width or desk.height != window.height:
-                window.resize(desk.width, desk.height)
-                surfaced = False
+                given.resize(window, desk.compositor.device, desk.width, desk.height)
             var damage = desk.draw()
-            show(window, desk.compositor, damage, surfaced, rows)
+            given.show(window, desk.compositor.device, desk.compositor.screen, damage)
             told += desk.framed^
             desk.framed = List[UInt64]()
             waiting = True
