@@ -206,7 +206,7 @@ typedef struct {
 } SdlFrameWalk;
 
 static DevPrivateKeyRec frameKey;
-static Atom syncCounterAtom, frameDrawnAtom, netWmNameAtom;
+static Atom syncCounterAtom, frameDrawnAtom, netWmNameAtom, protocolsAtom, deleteWindowAtom;
 static RESTYPE counterType;
 
 /* The value of a window's extended frame counter, if it has one. */
@@ -352,6 +352,76 @@ sdlFollowTitle(ScreenPtr pScreen)
         SDL_SetWindowTitle(window, title);
 }
 
+/* A window manager's close (demos/windows): the window with the keyboard, or else the topmost, is asked, where its program says
+ * that it takes WM_DELETE_WINDOW, and ends by itself or puts its question about unsaved work. The
+ * server ends, as on SIGTERM, for one that does not take it, and at a second close while the window
+ * asked is still there and nothing was pressed since: the program hangs, or its question is passed over. */
+#define CLOSE_AGAIN 1000        /* ms: two closes nearer than this are one */
+static volatile Bool sdlCloseWanted, sdlUsedSince;
+
+static int
+sdlTopVisit(WindowPtr pWin, void *data)
+{
+    if (!pWin->parent)
+        return WT_WALKCHILDREN;
+    if (!pWin->mapped || pWin->overrideRedirect || pWin->drawable.class == InputOnly)
+        return WT_DONTWALKCHILDREN;
+    *(WindowPtr *) data = pWin;
+    return WT_STOPWALKING;
+}
+
+static Bool
+sdlTakesDelete(WindowPtr pWin)
+{
+    PropertyPtr protocols;
+
+    if (dixLookupProperty(&protocols, pWin, protocolsAtom, serverClient, DixReadAccess) != Success ||
+        protocols->format != 32)
+        return FALSE;
+    for (CARD32 i = 0; i < protocols->size; i++)
+        if (((CARD32 *) protocols->data)[i] == deleteWindowAtom)
+            return TRUE;
+    return FALSE;
+}
+
+static void
+sdlClose(ScreenPtr pScreen)
+{
+    static XID asked;
+    static CARD32 askedAt;
+    CARD32 now = GetTimeInMillis();
+    WindowPtr top = inputInfo.keyboard->focus->win, before;
+    xEvent event = { .u.clientMessage.window = 0 };
+
+    if (!sdlUsedSince && asked && dixLookupWindow(&before, asked, serverClient, DixReadAccess) == Success &&
+        before->mapped) {
+        if (now - askedAt >= CLOSE_AGAIN)
+            GiveUp(SIGTERM);
+        return;
+    }
+    /* PointerRoot and None are small numbers, not windows. */
+    if ((uintptr_t) top <= (uintptr_t) FollowKeyboardWin || top == pScreen->root) {
+        top = NULL;
+        TraverseTree(pScreen->root, sdlTopVisit, &top);
+    }
+    while (top && top->parent != pScreen->root)
+        top = top->parent;
+    if (!top || !sdlTakesDelete(top)) {
+        GiveUp(SIGTERM);
+        return;
+    }
+    asked = top->drawable.id;
+    askedAt = now;
+    sdlUsedSince = FALSE;
+    event.u.u.type = ClientMessage;
+    event.u.u.detail = 32;
+    event.u.clientMessage.window = asked;
+    event.u.clientMessage.u.l.type = protocolsAtom;
+    event.u.clientMessage.u.l.longs0 = deleteWindowAtom;
+    event.u.clientMessage.u.l.longs1 = now;
+    DeliverEventsToWindow(PickPointer(serverClient), top, &event, 1, NoEventMask, NullGrab);
+}
+
 static void sdlFollowGrab(void);
 static void sdlShowCursor(SDL_SystemCursor shape);
 
@@ -366,6 +436,10 @@ sdlBlockHandler(ScreenPtr pScreen, void *timeout)
     sdlAdoptKeyboard();
     sdlFollowGrab();
     sdlFollowTitle(pScreen);
+    if (sdlCloseWanted) {
+        sdlCloseWanted = FALSE;
+        sdlClose(pScreen);
+    }
     pScreen->BlockHandler = screenBlockHandler;
     (*pScreen->BlockHandler) (pScreen, timeout);
     screenBlockHandler = pScreen->BlockHandler;
@@ -687,16 +761,15 @@ sdlQueueEvents(SDL_Event event)
                 KdEnqueuePointerEvent(sdlPointer, buttonState, pageX, pageY, 0);
             continue;
         }
+        if (event.type == SDL_MOUSEBUTTONDOWN || event.type == SDL_KEYDOWN || event.type == SDL_TEXTINPUT)
+            sdlUsedSince = TRUE;
         switch (event.type) {
         case SDL_WINDOWEVENT:
             /* The browser ended the capture (its Escape), or the page lost the focus. */
             if (event.window.event == SDL_WINDOWEVENT_FOCUS_LOST && SDL_GetRelativeMouseMode())
                 sdlCaptureLost = TRUE;
-            /* A window manager's close (demos/windows): the server ends, as on SIGTERM. */
-            if (event.window.event == SDL_WINDOWEVENT_CLOSE) {
-                GiveUp(SIGTERM);
-                return FALSE;
-            }
+            if (event.window.event == SDL_WINDOWEVENT_CLOSE)
+                sdlCloseWanted = TRUE;
             break;
         case SDL_QUIT:
             return FALSE;
@@ -794,6 +867,8 @@ sdlFinishInitScreen(ScreenPtr pScreen)
         return FALSE;
     syncCounterAtom = MakeAtom("_NET_WM_SYNC_REQUEST_COUNTER", strlen("_NET_WM_SYNC_REQUEST_COUNTER"), TRUE);
     netWmNameAtom = MakeAtom("_NET_WM_NAME", strlen("_NET_WM_NAME"), TRUE);
+    protocolsAtom = MakeAtom("WM_PROTOCOLS", strlen("WM_PROTOCOLS"), TRUE);
+    deleteWindowAtom = MakeAtom("WM_DELETE_WINDOW", strlen("WM_DELETE_WINDOW"), TRUE);
     frameDrawnAtom = MakeAtom("_NET_WM_FRAME_DRAWN", strlen("_NET_WM_FRAME_DRAWN"), TRUE);
     counterType = 0;
     screenBlockHandler = pScreen->BlockHandler;
@@ -1324,6 +1399,8 @@ OsVendorInit(void)
 {
     /* X has no touch input here: Dolly's SDL leaves the page's fingers its pointer. */
     SDL_SetHint("SDL_DOLLY_TOUCH", "0");
+    /* The window's close is a program's to answer (sdlClose), not the end of SDL's events. */
+    SDL_SetHint(SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE, "0");
     if (serverGeneration == 1 && SDL_Init(SDL_INIT_VIDEO) < 0)
         FatalError("Xsdl: %s\n", SDL_GetError());
 }
