@@ -1,4 +1,4 @@
-/* A window of 320 by 240 whose first finger makes it 640 by 360: prints where in the window each of the first two went down.
+/* A window of 320 by 240 whose first finger or click makes it 640 by 360: prints where in the window each of the first two went down.
    "surface" draws through SDL's window surface, "gpu" through gpu@0; "late" is "surface" whose next frame comes 3 s after
    the change; "open" has drawn nothing before it, and then draws through gpu@0. A batch that fails ends it with 5. */
 #include <SDL.h>
@@ -45,10 +45,12 @@ int main(int argc, char **argv) {
     }
     if (turned ? !late || SDL_GetTicks() - turned > 3000 : !opens) draw(window, on_gpu);
     for (SDL_Event event; SDL_PollEvent(&event);) {
-      if (event.type != SDL_FINGERDOWN) continue;
+      const int click = event.type == SDL_MOUSEBUTTONDOWN && event.button.which != SDL_TOUCH_MOUSEID;
+      if (event.type != SDL_FINGERDOWN && !click) continue;
       int width, height;
       SDL_GetWindowSize(window, &width, &height);
-      printf("%s%.3f,%.3f of %d", down ? ", then " : "down at ", event.tfinger.x, event.tfinger.y, width);
+      printf("%s%.3f,%.3f of %d", down ? ", then " : "down at ", click ? (double)event.button.x / width : event.tfinger.x,
+        click ? (double)event.button.y / height : event.tfinger.y, width);
       turn = !down++;
     }
     SDL_Delay(8);
