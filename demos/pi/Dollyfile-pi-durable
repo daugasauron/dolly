@@ -25,7 +25,7 @@ SLOP CWD /tmp/durable for name in pi-durable chord; do \
   gzip -dc $name.tgz | tar -xf - && mv package /usr/lib/node_modules/@earendil-works/$name || exit 1; done
 # As in Pi's own tree, source maps and type declarations go.
 SLOP find /usr/lib/node_modules/@earendil-works/pi-durable /usr/lib/node_modules/@earendil-works/chord -type f \( -name '*.map' -o -name '*.d.ts' \) -exec rm {} +
-SOURCE /dist/static/pi-durable/pi-durable.mjs f878bbffefe5fdec1df75806e14468db714b391664e9a858d242b81c1542c99b /usr/lib/node_modules/pi-durable/pi-durable.mjs
+SOURCE /dist/static/pi-durable/pi-durable.mjs 8b90f0c43b3b486d598bad1b7de6af25a7375efca4a297e0c1a025c440ad29ef /usr/lib/node_modules/pi-durable/pi-durable.mjs
 FILE /usr/bin/pi-durable
     #!/bin/slop
     exec janis /usr/lib/node_modules/pi-durable/pi-durable.mjs "$@"

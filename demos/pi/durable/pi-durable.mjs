@@ -13,7 +13,9 @@ import { ModelRuntime, SettingsManager } from "@earendil-works/pi-coding-agent";
 const fail = message => { console.error(`pi-durable: ${message}`); process.exit(1); };
 const cwd = process.cwd(), request = process.argv.slice(2).join(" ").trim();
 const agentFolder = process.env.PI_CODING_AGENT_DIR ?? join(homedir(), ".pi/agent");
-const folder = join(agentFolder, "durable", encodeURIComponent(cwd)), owner = join(folder, "pid");
+const folder = join(agentFolder, "durable", encodeURIComponent(cwd));
+// In /run, which a saved session leaves out as it does the process.
+const owner = `/run/pi-durable-${encodeURIComponent(cwd)}`;
 
 // The storage takes one writer and has no lock of its own.
 function writer() {
@@ -21,7 +23,7 @@ function writer() {
 }
 const other = writer();
 if (other) fail(`process ${other} runs this folder's agent`);
-mkdirSync(folder, { recursive: true });
+for (const path of [folder, "/run"]) mkdirSync(path, { recursive: true });
 writeFileSync(owner, `${process.pid}`);
 
 const models = await ModelRuntime.create();

@@ -45,7 +45,7 @@ for (const browser of browsers) {
     await work({ ...dolly, say: async words => { await dolly.page.keyboard.type(words, { delay: 40 }); await delay(1000); await dolly.page.keyboard.press("Enter"); } });
   });
   await session("pi-durable", async ({ run, text }) => {
-    await run("pi-durable Count the notes & while ! test -e log; do sleep 1; done; kill -9 $(cat ~/.pi/agent/durable/*/pid); wait; true");
+    await run("pi-durable Count the notes & while ! test -e log; do sleep 1; done; kill -9 $(cat /run/pi-durable-*); wait; true");
     assert.equal(asked.length, 1);
     await run("pi-durable");
     assert.match(await text(), /The count was cut short\./);
