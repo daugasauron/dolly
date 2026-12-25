@@ -33,6 +33,9 @@ No release, tag, npm publish, deploy or push without the owner's word. The base 
 
 ## Decided on the way
 
+- 25 Dec 20:55, the owner on what was wrong with the scrolling: "The thing that was wrong with the scrolling was that it didn't feel nice, wasnt smooth. Things should be smooth and feel native, the smallest lags are problematib"
+  So a dropped frame is a fault, on the page and in everything drawn by Dolly: scrolling, dragging a window, typing. Measured as frames later than
+  the screen's own rate and as input-to-picture time, on a quiet PC and an emulated phone; an average hides what the owner feels, so the worst frames count.
 - 25 Dec 07:44, the landing page: today Dolly draws it on a canvas and computes the scrolling itself (`demos/landing/scroll.c`, `touch-action: none`), so the
   browser's own scrolling has no part in it and nothing can be read before a program runs. It becomes an ordinary HTML page that the browser scrolls, in the same look.
 - 25 Dec 07:45, one site: an entry of the landing page opens in a window on that page, a frame of the image's existing page; large only by the visitor's choice; on
