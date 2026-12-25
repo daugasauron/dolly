@@ -19,7 +19,7 @@ REQUIRES HOST aretha@0
 # installed with it. cher runs it on the GPU, cher-cpu on the CPU.
 FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
 INSTALL /demos/cher/Dollyfile-cher-build e4db1fe4f29a37b1572a3bef0ea37c941dc5c159c33f979307648cbc5091eecd
-INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 6421e0d2cabe6a86817b013d61a8faa938b09ae44b27120f5bbf66a37e325fbb
+INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 3483dae5b826ea8aa258416688c38b9aecea6d41c25034b99d34da2f6be09198
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 637a0d27a9434602ed335ecbc2eb48a374d648f3066b7bf9160d8bcb07fcf0d1
 INSTALL /demos/adele/Dollyfile-adele 618375a0ff144a421f08f3b97fc0255e424d9a3000f5389f6b4140eb266cefce
 INSTALL /demos/cher/Dollyfile-cher-apps 2a33e83f1a0eeb12c6584c80d096aa3848173f0e898aeff327381225bcb4e35c
