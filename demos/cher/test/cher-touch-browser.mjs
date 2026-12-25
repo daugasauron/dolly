@@ -110,6 +110,9 @@ for (const browser of browsers) await demoTest("cher by touch", { image: "system
       // Up from the bottom edge: the leader's tiles, w and c and back.
       await swipe(page, fingers, [width / 2, height - 6], [width / 2, height / 2]);
       const leader = await count(4, "the leader's tiles");
+      await tapAt((leader[0][0] + leader[1][0]) / 2, leader[0][1]);
+      await delay(300);
+      await count(4, "the tiles after a tap between two of them");
       // c, then f twice: window one framed, then the whole screen again, the cher group's tiles (m, f, back) still up.
       // Placing a window by keys (align) is no finger's: it has no tile.
       await tapAt(...leader[1]);

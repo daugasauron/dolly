@@ -1917,8 +1917,8 @@ struct Desk(Movable):
                 self.tell_scale(i)
 
     def flags(self, w: Window) -> String:
-        """The window's state as cher's state file says it: focused, minimized, maximized, full and
-        desktop, those it is, joined by commas; - for none."""
+        """The window's state as cher's state file says it: focused, minimized, maximized, full, desktop and
+        blank (it has not drawn yet), those it is, joined by commas; - for none."""
         var flags = List[String]()
         if w.id == self.focused:
             flags.append("focused")
@@ -1930,6 +1930,8 @@ struct Desk(Movable):
             flags.append("full")
         if w.desktop:
             flags.append("desktop")
+        if w.id in self.blank:
+            flags.append("blank")
         return String(",").join(flags) if flags else String("-")
 
     def decorations(self, w: Window, dx: Int, mut draws: List[Draw]):

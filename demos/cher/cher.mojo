@@ -162,7 +162,8 @@ def touched(mut desk: Desk, mut bindings: Bindings, mut finger: Finger, touch: T
     else:
         var at = tile_at(desk, finger.x, finger.y)
         if at < 0:
-            bindings.end()
+            if finger.y < desk.panel_area().y:  # Between two tiles it missed, and may try again.
+                bindings.end()
         else:
             var taken = bindings.typed_chord(bindings.tiles()[at][0])
             if taken[1]:

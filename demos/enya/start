@@ -12,7 +12,7 @@
 #   start asked COMMAND...           opens the program that the page's address names, if the list has it;
 #                                    once that is over, or for another name, runs COMMAND
 #   start path PATH                  opens a folder in adele, a file as adele opens it
-#   start starting FILE WINDOW [READY]  takes FILE away once there is a window newer than WINDOW, or the file READY:
+#   start starting FILE WINDOW [READY]  takes FILE away once a window newer than WINDOW has drawn, or with the file READY:
 #                                    an X server's window comes seconds before its program's
 #   start remove PACKAGE             amy removes it
 # What amy says is in /tmp/enya/NAME meanwhile, then "starting" until the program has a window or ends
@@ -32,9 +32,10 @@ tell_cher() {
   mv /tmp/cher/command.enya /tmp/cher/command
   kill -USR1 "$(cat /tmp/cher/pid)"
 }
-# The newest window's number: cher counts them up.
+# The newest window's number (cher counts them up), with "drawn" of those that have drawn.
 newest_window() {
-  { echo 0; sed -n 's/^window \([0-9]*\) .*/\1/p' /tmp/cher/state 2> /dev/null; } | sort -n | tail -n 1
+  test "$1" = drawn && blank='/^window [0-9]* [0-9]* [a-z,]*blank/d;' || blank=
+  { echo 0; sed -n "${blank}s/^window \([0-9]*\) .*/\1/p" /tmp/cher/state 2> /dev/null; } | sort -n | tail -n 1
 }
 # A terminal that runs the script it is given.
 terminal_of() {
@@ -53,7 +54,7 @@ case "$1" in
     tries=0
     while test -e "$2"; do
       if test -n "$4"; then test -e "$4" && rm -f "$2"
-      elif test "$(newest_window)" -gt "$3"; then rm -f "$2"; fi
+      elif test "$(newest_window drawn)" -gt "$3"; then rm -f "$2"; fi
       tries=$((tries + 1))
       if test $tries -lt 100; then sleep 0.3; else sleep 3; fi
     done ;;
