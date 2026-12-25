@@ -68,13 +68,14 @@ X program copies is the browser's. twm, xclock, xeyes and xterm are packages.
   server wakes, at least every 8 ms, and SDL's scancodes become the evdev
   keycodes of the default keymap (`us`, `pc105`). Text that keymap cannot type
   (é, an emoji, CJK, an input method's composition) goes as xdotool types it:
-  each character's keysym is bound to a spare keycode, one of about twenty
-  without symbols above SDL's keys, which is pressed and let go. A key whose
+  each character's keysym is bound to a spare keycode, one of the 116
+  above SDL's keys, which is pressed and let go. A key whose
   text in the page is such text goes as that text, and a character's key that
   typed nothing there (a dead key, a key an input method took) goes not at all.
   A client reads a binding when it next looks a key up, so a key keeps its
-  keysym for 250 ms at least: more new characters at once wait that long for
-  each twenty. The server's keyboard takes
+  keysym until the client has answered a `_NET_WM_PING` sent after its last
+  press, or for 250 ms if its window answers none (xterm); more new characters
+  at once wait for that. The server's keyboard takes
   SDL's, with its keymap, before any client connects. Otherwise the first key
   made XKB announce a new keyboard, and IceWM grabbed its keys again while a
   chord came, which went unseen. The pointer is SDL's
@@ -147,10 +148,13 @@ its own serves, so the Craft apps copy and paste as X programs do, and
   GLX, DRI, MIT-SHM, XDMCP or TCP: clients connect at `/tmp/.X11-unix/X0`.
 - A key that types a US keyboard's character is a key: X maps it with its own
   US layout, whatever the page's layout types (a German page's Z is X's Y).
+- A program that hangs with more different characters typed at once than there
+  are spare keycodes holds the keyboard until another window is clicked.
 - Fonts are the server's built-in `fixed` and `cursor`; twm's Helvetica falls
   back to `fixed`.
 - Xlib's locale data is the `x11-locale` package, which the desktop installs: without it,
   clients say the locale is not supported and run in C, and xterm opens no input method.
 
-Tests: the packages' installs ([`test/amy-cases.json`](test/amy-cases.json)); the session, the
+Tests: the packages' installs ([`test/amy-cases.json`](test/amy-cases.json)); text read late
+([`test/x11-text-browser.mjs`](test/x11-text-browser.mjs)); the session, the
 desktop's ([`test/`](../desktop/test/)).
