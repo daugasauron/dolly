@@ -12,7 +12,8 @@
 #   start asked COMMAND...           opens the program that the page's address names, if the list has it;
 #                                    once that is over, or for another name, runs COMMAND
 #   start path PATH                  opens a folder in adele, a file as adele opens it
-#   start starting FILE WINDOW       takes FILE away once there is a window newer than WINDOW
+#   start starting FILE WINDOW [READY]  takes FILE away once there is a window newer than WINDOW, or the file READY:
+#                                    an X server's window comes seconds before its program's
 #   start remove PACKAGE             amy removes it
 # What amy says is in /tmp/enya/NAME meanwhile, then "starting" until the program has a window or ends
 # (one that takes the page has none), and in NAME.failed once amy has failed.
@@ -51,7 +52,8 @@ case "$1" in
   starting)
     tries=0
     while test -e "$2"; do
-      if test "$(newest_window)" -gt "$3"; then rm -f "$2"; fi
+      if test -n "$4"; then test -e "$4" && rm -f "$2"
+      elif test "$(newest_window)" -gt "$3"; then rm -f "$2"; fi
       tries=$((tries + 1))
       if test $tries -lt 100; then sleep 0.3; else sleep 3; fi
     done ;;
@@ -134,7 +136,11 @@ case "$1" in
     unset ENYA_ASKED
     began=$(date +%s)
     echo starting >> "$said"
-    /usr/share/enya/start starting "$said" "$(newest_window)" &
+    case "$command" in
+      "/usr/share/cher/run x "*) ready=/tmp/enya/.ready-$name; rm -f "$ready"; export CHER_READY=$ready ;;
+      *) ready= ;;
+    esac
+    /usr/share/enya/start starting "$said" "$(newest_window)" "$ready" &
     /bin/slop -c "$command" > "/tmp/enya/.out-$name" 2>&1
     status=$?
     took=$(($(date +%s) - began))
