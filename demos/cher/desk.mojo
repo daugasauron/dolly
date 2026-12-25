@@ -278,6 +278,8 @@ struct Desk(Movable):
     var glyphs: Int  # and the controls' glyphs (control_glyphs) as a mask; -1 until a frame draws them.
     var cursor: String  # The pointer's shape: its window's, over a window's pixels.
     var outbox: List[Sent]
+    var early: List[Record]  # Keys typed before any window had them: the first one's.
+    var begun: Bool  # A window has had the keys.
     var framed: List[UInt64]  # Windows drawn into the screen's last frame: told FRAME once it is shown.
     var blank: List[UInt64]  # Windows whose frame file has had no frame yet: DARK, not the file's black.
     var compositor: Compositor
@@ -342,6 +344,8 @@ struct Desk(Movable):
         self.glyphs = -1
         self.cursor = "default"
         self.outbox = List[Sent]()
+        self.early = List[Record]()
+        self.begun = False
         self.framed = List[UInt64]()
         self.blank = List[UInt64]()
         self.compositor = Compositor(width, height)
@@ -1379,6 +1383,15 @@ struct Desk(Movable):
 
     def manage(mut self, change: Change) raises:
         """A change of /dev/win/wm; DAMAGE's rows are the files' side's (`damaged`)."""
+        self.changed(change)
+        # Not in focus(): the bar has the keys for a moment, until its title is seen.
+        if not self.begun and self.focused != 0:
+            self.begun = True
+            for record in self.early:
+                self.send(self.focused, record.copy())
+            self.early.clear()
+
+    def changed(mut self, change: Change) raises:
         if change.kind == NEW:
             self.open(change)
             return
@@ -1840,6 +1853,8 @@ struct Desk(Movable):
         if record.type == KEY or record.type == TEXT_RECORD:
             if self.focused != 0:
                 self.send(self.focused, record^)
+            elif not self.begun and len(self.early) < 256:
+                self.early.append(record^)
         elif record.type == POINTER:
             self.point(Int(record.x), Int(record.y))
             if self.swiped(record):

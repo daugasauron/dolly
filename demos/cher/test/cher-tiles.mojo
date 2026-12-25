@@ -8,7 +8,7 @@ from std.testing import assert_equal, assert_false, assert_true
 
 from aretha import Rect
 from desk import Desk, Waiting
-from tina import MOVE, POINTER, PRESS, RELEASE, RESIZE, SCROLL, Record, change
+from tina import FOCUS, KEY, MOVE, POINTER, PRESS, RELEASE, RESIZE, SCROLL, Record, change
 
 comptime COLOURS: List[UInt32] = [0xFF262626, 0xFF4A3A2A, 0xFF2A4A3A, 0xFF3A2A4A, 0xFF2A3A5A]
 
@@ -294,6 +294,24 @@ def main() raises:
     assert_equal(frame(fourth, 2), whole)
     assert_equal(frame(fourth, 1)[2], whole[2])
     assert_equal(frame(fourth, 3)[0], 0)
+    # Keys typed before there is a window are the first one's, after its focus and in their order; later ones without one are nobody's.
+    var fifth = Desk(1600, 900, files=False, space="/none")
+    fifth.route(Record.of(KEY, PRESS, 1, 0))
+    fifth.route(Record.of(KEY, RELEASE, 2, 0))
+    opened(fifth, 1, "bar")
+    opened(fifth, 2, "one")
+    var told = List[Int]()
+    for sent in fifth.outbox:
+        if sent.id == 2 and (sent.record.type == KEY or (sent.record.type == FOCUS and sent.record.action == 1)):
+            told.append(Int(sent.record.x))
+        assert_false(sent.id == 1 and sent.record.type == KEY)
+    assert_equal(told, [0, 1, 2])
+    fifth.manage(change("gone 2").value())
+    fifth.outbox.clear()
+    fifth.route(Record.of(KEY, PRESS, 3, 0))
+    opened(fifth, 3, "two")
+    for sent in fifth.outbox:
+        assert_false(sent.record.type == KEY)
     print("tiles: passed")
     if len(argv()) > 1:
         var bytes = List[UInt8](capacity=len(pictures) * 4)
