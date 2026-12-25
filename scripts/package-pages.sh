@@ -8,6 +8,14 @@ if [[ -n "${site}" && "${site}" != "slopshare.dev" ]]; then
   echo "dolly: unknown site: ${site}" >&2
   exit 1
 fi
+# The videos are 800 MB: packaging never downloads them, and only reads those that are there.
+videos="${project_dir}/sites/slopshare.dev/agents/videos"
+if [[ -n "${site}" ]] && ! { [[ -d "${videos}" ]] && (cd "${videos}" && sha256sum --check --quiet ../videos.sha256); }; then
+  echo "dolly: ${videos} lacks a video that ../videos.sha256 names, or holds another. Link them from the newest published
+version: mkdir -p ${videos} && ln ARCHIVE/vX.Y.Z/agents/videos/*.mp4 ${videos}/
+Only a machine without the archive downloads them: bash scripts/fetch-showcase-videos.sh" >&2
+  exit 1
+fi
 staging=""
 cleanup() { [[ -z "${staging}" ]] || rm -rf -- "${staging}"; }
 trap cleanup EXIT
@@ -51,7 +59,6 @@ done
 # image build replaces dist/static whole and never writes a file of it in place.
 (cd "${project_dir}" && cp --parents --link "${static_sources[@]}" "${staging}/site/")
 if [[ "${site}" == "slopshare.dev" ]]; then
-  bash "${project_dir}/scripts/fetch-showcase-videos.sh"
   node "${project_dir}/scripts/package-domain.mjs" "${staging}/site"
 fi
 documents=("${project_dir}"/docs/*.md)
