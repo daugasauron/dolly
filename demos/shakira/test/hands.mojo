@@ -272,7 +272,10 @@ def waited(mut room: Room) raises:
     var held = room.hall.held
     room.hall.held = False
     room.hall.wishes[0].stops = True
-    expect(not room.hall.next_wish(True), "one that stops the picture waits until one enters")
+    room.hall.stirred = room.hall.now - 3000
+    expect(not room.hall.next_wish(True), "one that stops the picture waits until nobody has done anything for long")
+    room.hall.stirred = room.hall.now - 6000
+    expect(room.hall.next_wish(True), "and starts then")
     room.hall.wishes[0].stops = False
     expect(room.hall.next_wish(True), "and comes then")
     room.hall.held = True
