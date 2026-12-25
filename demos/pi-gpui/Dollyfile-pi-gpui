@@ -19,6 +19,7 @@ USE /Dollyfile-libdolly-aretha beacfdbda63d0a6d0a0ac1c0b60ad6df984da0ec507283e26
 INSTALL /demos/pi/Dollyfile-pi-dolly 1fbc96ea3cec9af0bddcaee461630e2909bc97b97773bbd0df4a603130b62875
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 637a0d27a9434602ed335ecbc2eb48a374d648f3066b7bf9160d8bcb07fcf0d1
 INSTALL /Dollyfile-git 933d03731661f550d64a5e094814dc9ce0e66b98f1ee9a63daae2f0311a2fff7
+INSTALL /demos/tools/Dollyfile-trash 317bd586c5dde2b8ce8f26ef3c3f83cbe35596abb17672eea2ad2406fab08860
 REQUIRES LIB whitney
 REQUIRES LIB mojo-rt
 REQUIRES LIB mojo-gpu
@@ -32,7 +33,7 @@ REQUIRES TOOL rm
 REQUIRES TOOL tar
 REQUIRES TOOL touch
 
-SOURCE /dist/static/pi-gpui/app.tar.gz 9e3a66ba522c41a2e598cd4938a3f083625462442eeff87fee6fd3a7f997ac96 /tmp/app.tar.gz
+SOURCE /dist/static/pi-gpui/app.tar.gz 5545498920c2927454d4702891fee0248849810938a1c43adcaa83f54bc3b873 /tmp/app.tar.gz
 SLOP gzip -dc /tmp/app.tar.gz | tar -xf - -C / && rm /tmp/app.tar.gz
 # Cargo tells what changed by files' times. A stage's files come with those of their writing, some
 # later than what was built from them: all get one time, and ours, built empty there, are built again.
@@ -58,8 +59,8 @@ FILE /usr/share/man/cat1/pi-gpui.1
       pi-gpui [FOLDER]     opens the folder as a project, with a new session in it
     
     It runs the installed pi, whose accounts, models and sessions it shares. Settings are in
-    ~/.config/pi-gpui/settings.json (Ctrl+,). Dolly has no trash, file dialog, link handler or
-    updates for it: a deleted session is refused, and a project is opened by naming its folder.
+    ~/.config/pi-gpui/settings.json (Ctrl+,). The + beside Projects opens a folder by its name and
+    makes it if it is new. A deleted session goes to ~/.local/share/Trash/files.
 FILE /usr/share/applications/pi-gpui.desktop
     [Desktop Entry]
     Type=Application
