@@ -24,3 +24,5 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 3. Until then cher says beforehand: "blender takes the whole page; quit it to come back".
 
 **How to know it's done.** Blender on workspace 2, the terminal on 1, and back and forth by the leader key and by a finger; the frame rate of Blender's viewport in the window beside that on the whole page.
+
+**Godot has no way back at all** (08, 25 December, cher6, one run, looked at in pictures): in its project window Ctrl+Q and the leader's q both type a "q" into the search field. Only loading the page anew ends it. Decided: the next copy opens godot-editor as an X window on a workspace of its own, or not at all, until it is a window of cher.
