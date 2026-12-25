@@ -193,6 +193,8 @@ struct Screen:
                     paint.append(row)
                     damage.append(Rect(0, top, self.painter.row_rect(row, self.columns).width, bottom - top))
         self.cells = now^
+        if not damage and up == 0 and offset == before:
+            return False  # Said to have changed, and as it was: the manager answers no frame without damage.
         for row in paint:
             self.painter.row(self.window.compositor, row, self.cells[row], list)
         if self.cursor.row >= 0 and self.cursor.row < shown and self.cursor.column < self.columns:

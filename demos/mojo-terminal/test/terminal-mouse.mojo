@@ -71,6 +71,20 @@ def between(mut terminal: Terminal) raises -> Tuple[String, Int]:
     return (text^, cursor.row)
 
 
+def selected(mut terminal: Terminal) raises -> Int:
+    """The first row whose second cell is selected, -1 for none."""
+    var dirty = List[Int]()
+    var lines = List[List[Cell]]()
+    var cursor = Cursor(0, 0, 0, 0)
+    _ = terminal.frame(0, 0, SELECTED, dirty, lines, cursor)
+    terminal.moved = 0
+    var found = -1
+    for at in range(len(dirty)):
+        if lines[at][1].bg == SELECTED and (found < 0 or dirty[at] < found):
+            found = dirty[at]
+    return found
+
+
 def main() raises:
     var pipe = List[Int32](length=2, fill=0)
     assert_equal(external_call["pipe", Int32](pipe.unsafe_ptr()), 0)
@@ -176,6 +190,18 @@ def main() raises:
     under = between(terminal)
     assert_equal(under[0], "line 29")
     assert_equal(under[1], -1)
+    var there = Geometry(200, 100, 10, 20, 20, 5, False, 1000, terminal.offset)
+    # A selection there: in the row under the finger, on the row below the viewport too, and gone with a tap.
+    for y in [30, 95]:
+        _ = mouse.pointer(terminal, touch(PRESS, 5, y), there)
+        sleep(0.6)
+        for x in [14, 38]:
+            _ = mouse.pointer(terminal, touch(MOVE, x, y), there)
+        _ = mouse.pointer(terminal, touch(RELEASE, 38, y), there)
+        assert_equal(selected(terminal), (y + 13) // 20)
+    _ = mouse.pointer(terminal, touch(PRESS, 105, 5), there)
+    _ = mouse.pointer(terminal, touch(RELEASE, 105, 5), there)
+    assert_equal(selected(terminal), -1)
     terminal.write("more\r\n".as_bytes())
     assert_equal(terminal.offset, 13)
     assert_equal(first_row(terminal), "line 24")
