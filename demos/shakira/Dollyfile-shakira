@@ -55,12 +55,12 @@ FILE /workspace/tides.csv
 FILE /workspace/try-this.txt
     Pull a cable out of the ring at the right edge of a window, and let go in the air.
     The room asks what it should go to. Take "Find its edges" for the picture.
-
+    
     A number in a command's line can be pulled to the left and right. What hangs behind
     it follows. From the new window's ring the next cable can be pulled, and so on.
-
+    
     This text has a ring as well: pull at it, and count its words.
-
+    
     Files dropped onto the page land in this folder. The numbers in tides.csv are made up.
 FILE /usr/share/shakira/page.html
     <!DOCTYPE html><meta charset="utf-8"><title>A house of windows</title>
