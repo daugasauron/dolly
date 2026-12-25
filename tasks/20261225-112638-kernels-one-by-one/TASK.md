@@ -1,6 +1,6 @@
 # Mojo's kernels are made one after the other, each at its first launch
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 210
 - TAGS: mojo,gpu,performance,unlock
 
@@ -23,3 +23,9 @@ What was done outside the runtime: `demos/sweep/plain.c` now writes values that 
 
 What the runtime could do: make a kernel's pipeline when it is loaded (`AsyncRT_DeviceContext_loadFunction`), or a call that makes several
 ahead of use, so that they compile side by side. How much that saves is not measured; at best the sum becomes the longest one.
+
+## Closed, 25 December: side by side gains next to nothing
+
+`/world/`'s eleven texts in a bare page on the card, no shader cache, three runs each, medians: Chrome 6.6 s one by one, 6.4 side by side; Firefox 5.2 and 3.9, the runs
+overlapping. One kernel of 543 KB takes 4.3 to 5.1 s of it alone. Mojo's `enqueue_function` loads a kernel at the launch itself, so a pipeline could not be made earlier
+either. What helps is a shorter reading of that text: values that never vary printed as `let`, looked at in Mojo's printer (`next/mojo-printer`).

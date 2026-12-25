@@ -60,6 +60,8 @@ No release, tag, npm publish, deploy or push without the owner's word. The base 
 - 25 Dec 11:32, start: a page names the 23 module descriptions ahead (`next/start-named` 235e256a7, reviewed by R3, read). The kernel and the process files are not named: a
   server that forbids caching, such as a sandbox's own, would send them twice (353 KB). cher's own first picture, released image against the second copy: 7.0 to 4.4 s here,
   14.1 to 7.1 on the emulated phone (medians of 6 and 4, load 59 to 72).
+- 25 Dec 11:51, start: of cher's 6.7 s on the emulated phone 1.9 pass before the first pack is asked for, in some 200 small requests that find one another (3.0 and 1.2 s on
+  the PC, one trace each). One script for the page and one for the runtime Worker, made from the sources when the site is generated, is built to be measured.
 - 25 Dec 11:45, deep hedger: a price holds the risk left over, as the owner decided on 17 August: expected shortfall with one confidence level implied by the market, no loss
   inside bid and ask (the earlier "no additions" is of 5 August). The options the hedger trades cost what the model itself quotes, not the day's quoted spreads. Before it, none
   of three ways within the plain average closed the gap in the spreads (AAPL, 110 contracts, three seeds; one spread for all misses by a factor of 1.78).
