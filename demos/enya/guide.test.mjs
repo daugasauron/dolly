@@ -39,7 +39,7 @@ const inner = new Set(`
   kernel kiwisolver ladybird-js ladybird-whitney landing-home lean lean-meta lean-std libadwaita libdolly-aretha libdolly-audio libdolly-clipboard
   libdolly-display libdolly-download libdolly-gpu libdolly-http libdolly-input libdolly-microphone libdolly-nena libdolly-packages libdolly-threads
   libdolly-touch libdolly-upload libepoxy libevent libffi libhandy libmd libogg librsvg2.40 libsodium libterminfo libvorbis libxfont2 libxft
-  libxkbcommon libxkbfile llama-cpp llvm22 markupsafe max mesa meson-python minizip-ng mojo-terminal nena noto-sans-jp openal opencolorio openexr
+  libxkbcommon libxkbfile llama-cpp llvm22 machine-build machine-tape markupsafe max mesa meson-python minizip-ng mojo-terminal nena noto-sans-jp openal opencolorio openexr
   openjph opentelemetry-cpp packaging parakeet pi pi-pane pixman posix premake protox pybind11 pyparsing pyproject-metadata pystring
   python-dateutil python-tzdata qt-check robin-map sdl2-x11 session-recover setuptools setuptools-scm shared-mime-info spidermonkey
   spirv-wgsl stack-wrap tina transcribe twm tzdata urw-base35-fonts vendor-crates versioneer voice wasm-sse whitney-fonts workspace-session world-build

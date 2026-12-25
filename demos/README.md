@@ -36,6 +36,7 @@ README. Demos may use each other; the core never uses a demo.
 - [lean](lean/README.md): Lean 4.36, bootstrapped inside Dolly from upstream's stage0, with Lake building programs through `cc`, as a package.
 - [llvm](llvm/README.md): LLVM, Clang and LLD built inside Dolly by its own `cc`, and the resulting compiler.
 - [local-llm](local-llm/README.md): llama.cpp and model packages for Pi.
+- [machine](machine/README.md): Dolly seen from inside: a command, and the calls, memory and files of its programs, in Mojo.
 - [mojo](mojo/README.md): the Mojo compiler built inside Dolly, as the package `mojo`; its programs run there, with kernels on WebGPU where `gpu@0` is enabled.
 - [neovim](neovim/README.md): Neovim with Lua and Tree-sitter parsers.
 - [ocaml](ocaml/README.md): OCaml 5.5, bytecode, built inside Dolly from upstream's bootstrap compiler, as a package.
