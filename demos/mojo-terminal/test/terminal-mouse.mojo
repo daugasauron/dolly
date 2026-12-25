@@ -102,9 +102,28 @@ def main() raises:
     assert_equal(first_row(terminal), "line 23")
     _ = mouse.pointer(terminal, touch(PRESS, 5, 5), at)
     sleep(0.6)
+    _ = mouse.pointer(terminal, touch(MOVE, 14, 5), at)
     _ = mouse.pointer(terminal, touch(MOVE, 38, 5), at)
     _ = mouse.pointer(terminal, touch(RELEASE, 38, 5), at)
     assert_equal(top(terminal)[3].bg, SELECTED)
+    _ = mouse.pointer(terminal, touch(PRESS, 105, 5), at)  # A tap takes the selection away.
+    _ = mouse.pointer(terminal, touch(RELEASE, 105, 5), at)
+    assert_equal(top(terminal)[3].bg, 0)
+
+    # A slow drag along a row selects nothing and scrolls nothing, on either screen, also where its first move comes late.
+    for screen in [at, phone]:
+        for first in [18, 60]:
+            _ = top(terminal)
+            _ = mouse.pointer(terminal, touch(PRESS, 5, 5), screen)
+            if first == 60:
+                sleep(0.6)
+            _ = mouse.pointer(terminal, touch(MOVE, first, 5), screen)
+            if first == 18:
+                sleep(0.6)
+            _ = mouse.pointer(terminal, touch(MOVE, 80, 5), screen)
+            _ = mouse.pointer(terminal, touch(RELEASE, 80, 5), screen)
+            assert_equal(len(top(terminal)), 0)  # Nothing to draw again.
+            assert_equal(mouse.selecting, False)
     terminal.bottom()
 
     terminal.write("\x1b[?2004h".as_bytes())  # Bracketed paste.

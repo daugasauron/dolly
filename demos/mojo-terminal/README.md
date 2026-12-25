@@ -33,6 +33,8 @@ Tests:
 - [`test/terminal-browser.mjs`](test/terminal-browser.mjs): the terminal in a session, under
   solo on the CPU path; the prompt drawn, the page's keys reaching the shell, a row selected and
   copied, then pasted into a command, `exit` ending it.
+- [`test/terminal-touch-browser.mjs`](test/terminal-touch-browser.mjs): a finger's drag, hold and tap under cher, a phone upright
+  and on its side.
 - Natively, with libghostty-vt built from the pinned ghostty (`zig build -Demit-lib-vt`):
   [`test/terminal-state.mojo`](test/terminal-state.mojo) (the screen's cells, colours, cursor,
   dirty rows, a reply through the pty), [`test/terminal-keys.mojo`](test/terminal-keys.mojo) (keys
