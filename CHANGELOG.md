@@ -14,6 +14,8 @@
 - The page's own dialogs (save, upload, a program's question for a device, the list of saves) share one look in Dolly's
   colours or your page's, and ask in place of the browser's prompts. The save dialog was black on dark in a page that
   set no text colour.
+- A file dropped on Dolly goes into the sandbox: into `/workspace`, or to the program that waits for one in the upload
+  dialog. Several at once too; a name that is taken gets a number. The image needs `upload@0` and the `upload` command.
 - Lean is not in this version. It still opens at `/v0.1.11/lean/`.
 - On a phone, `Save` in the row of buttons below an image keeps the session, as `Ctrl+Shift+S` does.
 - `README.md` alone leads to a sandbox of your own: "A sandbox of your own" has every step, a complete example, and what

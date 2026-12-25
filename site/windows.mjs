@@ -5,6 +5,10 @@
 // Several stay open side by side; on a small screen one covers the page (windows.css).
 // Each window is one step of the browser's history, whose address stays: Back closes the newest.
 import { isolated } from "./isolation.mjs";
+import { refuseDrops } from "../page/file-drops.mjs";
+
+// Beside a window a dropped file would replace this page, and end what runs in its windows.
+refuseDrops(window);
 
 document.head.appendChild(Object.assign(document.createElement("link"),
   { rel: "stylesheet", href: new URL("windows.css", import.meta.url).href }));
