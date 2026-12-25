@@ -23,3 +23,5 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 **Why it matters.** Every browser on an iPhone has this engine, and every demo on the landing page opens this way.
 
 **Owner of the cause**: R2, from 25 December 13:24. 08 keeps the share, and the sentence with "Try again" for such a window.
+
+**All 40** (each window closed before the next): 37 ready, 3 not. One at "creating wasm64 userspace kernel..."; one froze the whole front page for over a minute, with one window alive and two Workers; one was refused its 4 GB of shared memory and said so ("It did not start.", "Try again"). All three between the 11th and the 15th window of one browser, none earlier. A guess, to be measured: shared memories or their Workers outlive the closed frames.
