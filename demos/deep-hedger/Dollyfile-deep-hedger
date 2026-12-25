@@ -3,23 +3,47 @@ APPLICATION deep-hedger
 REQUIRES HOST runtime@0
 REQUIRES HOST display@0
 REQUIRES HOST input@0
-REQUIRES HOST audio@0
+REQUIRES HOST clipboard@0
 REQUIRES HOST touch@0
 REQUIRES HOST gpu@0
-REQUIRES HOST http@0
+REQUIRES HOST aretha@0
+REQUIRES HOST dso@0
 
-# The shell, its tools and the terminal, curl for the option chain, and the
-# deep hedger in front of them: its fit runs on WebGPU.
+# hedger as the page: solo, a screen's window manager (demos/cher), shows its window. Its chain is
+# made up (README.md).
 INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa0004c907
 INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
-INSTALL /Dollyfile-curl 50ea4de78f2973c0b695f3cd8b6c28226b701776cee1f2b9dfe84193c330b7d8
-INSTALL /demos/deep-hedger/Dollyfile-deep-hedger-build 7de996533929a4b579b459510c8dd092d1c582f754c96726ca64dbf2918ab434
-# What the model's picks did on AAPL's history, for dh-gui's Picks tab.
-SOURCE /dist/static/deep-hedger/backtest.tsv 65da962ac41dd6c8a021a1f063392ca0dbd014d9279b2624d3f82e4f856ae6c6 /usr/share/deep-hedger/backtest.tsv
-FOLDER /usr/share/deep-hedger
+INSTALL /demos/cher/Dollyfile-cher-build 4f80d48122726c8d8a036b72675c8e31c311a0a66ed77251c3e0e17d701c7faf
+COPY /Dollyfile-ghostty-build 8e33428d9e8d2b9fec2e7027daacafc1345e9880522b178272fed7f18adad775 /usr/share/fonts/IosevkaTerm-SemiBold.ttf /usr/share/fonts/IosevkaTerm-SemiBold.ttf
+COPY /Dollyfile-ghostty-build 8e33428d9e8d2b9fec2e7027daacafc1345e9880522b178272fed7f18adad775 /usr/share/licenses/ghostty /usr/share/licenses/ghostty
+INSTALL /demos/deep-hedger/Dollyfile-hedger 7e0777e893c2ffbd89c96a3eb41b63e920d9802580f020cc737a77c514fb59ef
+SOURCE /dist/static/hedger/chains.tar 177c6721ff07809b59aad1dba5472d891fecc4da030b64ca88691c222352f492 /tmp/chains.tar
+SLOP tar -xf /tmp/chains.tar -C /
+SLOP rm /tmp/chains.tar
+FOLDER /usr/share/hedger
 FILE /etc/dolly/init.slop
-    /usr/bin/dh-gui
-    printf '\nDolly: dh-gui has ended; this is the recovery Slop shell. dh-gui starts it again.\n'
+    export DOLLY_WINDOWS=/dev/win
+    tries=0
+    while true; do
+      solo &
+      manager=$!
+      hedger 2> /tmp/hedger.log
+      ended=$?
+      kill $manager
+      wait $manager
+      test $ended -eq 0 && break
+      tries=$((tries + 1))
+      export HEDGER_HALF=1
+      printf '\nThe hedger stopped, most likely because the graphics card was lost or full.\n'
+      if test $tries -lt 3; then
+        printf 'It goes on in a few seconds from where it was, with half as many futures.\n'
+        sleep 4
+      else
+        printf 'It goes on from where it was in half a minute, or at once with a click or any key.\n'
+        hedger --wait
+      fi
+    done
+    printf '\nDolly: hedger has ended; this is the recovery Slop shell. hedger starts it again under solo.\n'
     /bin/foreground -i /bin/slop
 
 ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop

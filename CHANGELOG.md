@@ -11,6 +11,12 @@
   and `/workspace` are then in `/workspace/recovered-NAME`.
 - The front page is a web page of pictures, one per demo. A demo or a program opens in a window of the page, which can be
   moved, resized and closed; `Desktop` opens cher. The start page drawn by Dolly itself is still at `/landing/`.
+- New demos, their programs built inside Dolly; each needs WebGPU:
+  - `world`: a land that is twenty lines of C, to change and to fly over.
+  - `gravity`: a city made of the source of the physics engine that holds it up: a change is compiled, and the city answers.
+  - `dominoes`: a hall of 6,952 dominoes and one push; or your own chain, or your name.
+- `deep-hedger` is made anew: a day's option quotes turned back into the futures of the stock under which hedging costs what
+  they say.
 - The page's own dialogs (save, upload, a program's question for a device, the list of saves) share one look in Dolly's
   colours or your page's, and ask in place of the browser's prompts. The save dialog was black on dark in a page that
   set no text colour.
