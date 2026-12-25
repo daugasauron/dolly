@@ -23,7 +23,11 @@ async function dropper(name, page) {
     const client = await page.context().newCDPSession(page);
     const send = (type, [x, y], files) => client.send("Input.dispatchDragEvent", { type, x, y, data: { items: [], files, dragOperationsMask: 1 } });
     const over = async (at, files) => { await send("dragEnter", at, files); await send("dragOver", at, files); };
-    return { over, async drop(at, files) { await over(at, files); await send("drop", at, files); } };
+    return { over, async drop(at, files) {
+      await over(at, files);
+      // Where the page refuses, Chrome drops nothing and never answers this.
+      await Promise.race([send("drop", at, files), page.waitForTimeout(3000)]);
+    } };
   }
   const hand = async (at, files, types) => {
     await page.evaluate(() => document.body.append(Object.assign(document.createElement("input"), { type: "file", multiple: true, id: "hand" })));
