@@ -266,7 +266,7 @@ struct Face(Movable):
                 var line = max(self.css(2), 1)
                 list.rect(Rect(0, top + self.row - line, Int(Float64(self.width) * min(fetched / total, 1)), line), ACCENT)
         elif offer == "sure?" and finder.has_window(entry):
-            about = String("it is open: close it first, or remove it all the same")
+            about = String("open: close it first, or remove it") if self.narrow() else String("it is open: close it first, or remove it all the same")
             tint = TEXT
         if offer:
             state = offer
@@ -356,6 +356,8 @@ def does(entry: Entry, busy: List[Doing]) -> String:
     """What Enter does with it."""
     var at = work_on(entry, busy)
     if at >= 0:
+        if busy[at].says == "stopping":
+            return "does nothing yet: it is being stopped"
         return "tries again" if busy[at].failed else "is at it already; it goes on if you close this"
     if entry.kind == ABSENT:
         return "does nothing: this site does not offer it"
