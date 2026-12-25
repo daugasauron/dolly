@@ -343,3 +343,35 @@ The first compile of a session was 47 s where later ones took 28 to 30. The comp
 - A program without any picture slows it about as much. Linux shares a full PC between sessions, not threads (`autogroup` is on), so a second busy thread in the same
   browser takes from the compiler's share. On a PC with free processors the compile should hardly slow down; that is a conclusion, not measured, as this PC was never free.
 - The page's rest during a compile helps on a full machine or one of few processors, and costs nothing else. It can stay.
+
+### The stage compiled with the package (25 December, next/tina-page b86894d58 to 8cb464842; built copy `serve-17-kept2`)
+
+`tina.stage` is now a thin caller. What it calls (`kept.mojo`: window, glow, show, keys, drag, `tune`) is compiled once, when the package `tina-mojo` is built.
+
+| processor seconds in Dolly, first / later compile | whole, as today | kept |
+|---|---|---|
+| lantern | 35.8 / 24.0 | 25.7 / 17.2 |
+| triangle, one compile | 22.8 | 14.7 |
+
+- **How a program finds it.** The object lies as `/usr/lib/dolly/process/libdolly-tina-stage.a`, where `cc` links each host module's client from by itself. tina is no host module, so this
+  uses that folder beyond its name. Without it each `mojo build` would need an option.
+- **It can't go stale unseen.** The recipe's pins rebuild it at any change of tina, `max` or the compiler. A mark over all of them stands in the names of its functions, so an
+  object of another build does not link: `undefined symbol: tina_stage_<mark>`. Whoever changes tina's sources in a session runs `slop /usr/share/tina/make.slop` (53 s);
+  sources precompiled by hand without it stop with `unable to locate module 'made'`.
+- **The same behaviour**, in Chrome, played against `serve-17-lantern`: each error's text and path, Ctrl+C (130), another size, a second start, a lost graphics device, the page, a
+  cher window. Firefox: the page at a PC's size (compile 72 s at load 83, the mistake's text the same); at a phone's size and in a window not yet.
+- **whitney, cher, windfield, adele, enya** use no `Stage` and gain nothing. The same way would serve whitney's own drawing; nothing was changed there.
+- **Bitcode in the package** instead of an object works too, but costs 4 s more a compile: the host's compiler gives it out only unoptimised.
+
+### Why the first compile takes longer
+
+- The browser translates the compiler. The trace of a first compile has 35.8 s of processor against 24.0 for the next; 10.2 s of it are V8's `TopTierCompilation`, 1.1 the quick first
+  translation, 0.5 the check of the module (`scratch-17/t20/first-1.json`).
+- **It isn't only the first.** The page forgets a program's translated code 5 s after its last run if the program is larger than 64 MiB (`page/process-supervisor.mjs`); the compiler has 89.
+  Whoever thinks for 15 s between two compiles pays again: 27 s of processor against 15 in Chrome, 21 against 14 in Firefox. Kept, the code holds some 340 MiB in Chrome and 750 in Firefox. The page side is R1's.
+
+### A compile without graphics
+
+A function alone, which writes a table of numbers, compiles in **3 to 5 s** (first 10 to 24), an object of it in 2. So a program whose rule is a function of few numbers should not compile its kernels
+for a new rule: the running program takes the rule's table. `demos/universe` (branch next/tina-page) is built on that.
+A compiler may also wait for its source: started on a link to `/dev/stdin`, it reads the program once it is written. It holds the translated code meanwhile.
