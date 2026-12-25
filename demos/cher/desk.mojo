@@ -77,6 +77,7 @@ struct Asked(Copyable, Movable):
     var width: Int
     var height: Int
     var at: Int  # ms.
+    var drew: Bool  # It has shown a frame since.
 
 
 @fieldwise_init
@@ -444,6 +445,10 @@ struct Desk(Movable):
         w.drawn = True
         if self.shown(w):
             self.damage.append(Rect(w.x, w.y + top, w.width, rows))
+        for i in range(len(self.asked)):
+            if self.asked[i].id == id and not self.asked[i].drew:
+                self.asked[i].drew = True
+                self.asked[i].at = self.now
 
     def sized(mut self) raises:
         """The decorations at the screen's scale: the title masks made again where it changed."""
@@ -654,6 +659,10 @@ struct Desk(Movable):
         var next = -1
         for n in reversed(range(len(self.asked))):
             var ask = self.asked[n].copy()
+            # A window with a surface says its size with its next frame: hidden or busy, it is not refusing.
+            var here = self.find(ask.id)
+            if here >= 0 and self.windows[here].surface != 0 and not ask.drew:
+                continue
             var left = ask.at + KEEPS_MS - self.now
             if left > 0:
                 next = left if next < 0 else min(next, left)
@@ -713,7 +722,7 @@ struct Desk(Movable):
                 for n in reversed(range(len(self.asked))):
                     if self.asked[n].id == tile.id:
                         _ = self.asked.pop(n)
-                self.asked.append(Asked(tile.id, tile.frame.width - 2 * self.border, tile.frame.height - self.title - 2 * self.border, self.now))
+                self.asked.append(Asked(tile.id, tile.frame.width - 2 * self.border, tile.frame.height - self.title - 2 * self.border, self.now, False))
         if workspace == self.workspace:
             self.everything()
 

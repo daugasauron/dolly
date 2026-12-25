@@ -221,6 +221,25 @@ def main() raises:
     assert_true(other.windows[other.find(1)].full)
     keeps(other, 2, 1400, 400)
     assert_equal(other.controls_left(other.windows[other.find(2)]), 1000 - 4 * other.control)
+    # One with a surface says its size with its next frame: until it has shown one it is not refusing.
+    var third = Desk(1000, 640, files=False, space="/none")
+    third.open_tiled = True
+    opened(third, 1, "one")
+    answered(third)
+    opened(third, 2, "two")
+    answered(third)
+    third.manage(change("ctl 2 700 400 0 default 7 two").value())
+    third.lay(1)
+    third.outbox.clear()
+    third.now += 5000
+    assert_equal(third.keeps(), -1)
+    assert_true(third.tiles.holds(2))
+    assert_equal(frame(third, 2)[0], 500)
+    third.damaged(2, 0, 400)
+    assert_true(third.keeps() > 0)
+    third.now += 5000
+    _ = third.keeps()
+    assert_equal(frame(third, 2)[0], 298)
     print("tiles: passed")
     if len(argv()) > 1:
         var bytes = List[UInt8](capacity=len(pictures) * 4)
