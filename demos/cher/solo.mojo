@@ -40,8 +40,9 @@ def main() raises:
     var scanned: UInt64 = 0  # The window shown, by the kernel's scanout or from its surface; 0: none.
     var device = Optional[Device](None)  # Made when a window first has a surface.
     var surface = Optional[Buffer](None)  # The shown window's, imported.
-    var presented: UInt64 = 0  # That surface's handle, 0: none.
-    var presented_size = (0, 0)  # The size it was imported at: a window's new size needs its new surface.
+    var asked: UInt64 = 0  # The surface last asked for, 0: none.
+    var presented: UInt64 = 0  # The imported one's handle, 0: none.
+    var presented_size = (0, 0)  # The window's size when it named it, the surface's own.
     var cursor = String("default")  # The pointer's shape, as last set.
     var damaged = False  # The shown window has damage to show.
     var pace = Pace()  # When it is told FRAME after its damage is shown.
@@ -109,26 +110,31 @@ def main() raises:
                 print("solo: the pointer not held:", e)
         if front != 0 and windows[len(windows) - 1].surface != 0:
             ref shown = windows[len(windows) - 1]
-            if presented != shown.surface or scanned != front or presented_size[0] != shown.width or presented_size[1] != shown.height:
+            # Asked for once, as it is named: a size with the surface before is on its way to a new one,
+            # and the picture shown stays until then.
+            if asked != shown.surface or scanned != front:
                 if scanned != 0 and presented == 0:
                     manager.scanout(0)
                 if not device:
                     device = Device()
-                surface = None
-                presented = 0
+                if scanned != front:
+                    surface = None
+                    presented = 0
+                asked = shown.surface
                 try:
                     surface = device.value().import_surface(shown.surface, shown.width * shown.height)
                     presented = shown.surface
                     presented_size = (shown.width, shown.height)
+                    fresh = True
                 except:
-                    pass  # A handle that names no buffer of its size (a resize on its way): at the next change.
+                    pass  # Let go meanwhile: the window has named its next.
                 scanned = front
-                fresh = True
         elif front != 0:
             ref shown = windows[len(windows) - 1]
             if presented != 0:
                 surface = None
                 presented = 0
+                asked = 0
                 scanned = 0
             if Int(display.surface.width) != shown.width or Int(display.surface.height) != shown.height:
                 _ = display.set_size(shown.width, shown.height)

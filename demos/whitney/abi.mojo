@@ -67,10 +67,19 @@ def whitney_height(window: Int) abi("C") -> Int32:
 
 @export("whitney_read")
 def whitney_read(window: Int, records: MutPointer[Record, MutUntrackedOrigin], capacity: Int32) abi("C") -> Int32:
+    return _read(window, records, capacity, contacts=False)
+
+
+@export("whitney_read_contacts")
+def whitney_read_contacts(window: Int, records: MutPointer[Record, MutUntrackedOrigin], capacity: Int32) abi("C") -> Int32:
+    return _read(window, records, capacity, contacts=True)
+
+
+def _read(window: Int, records: MutPointer[Record, MutUntrackedOrigin], capacity: Int32, contacts: Bool) -> Int32:
     ref h = _handle(window)[]
     try:
         if len(h.pending) == 0:
-            _ = h.window.read(h.pending)
+            _ = h.window.read_contacts(h.pending) if contacts else h.window.read(h.pending)
     except:
         return -1
     var count = min(Int(capacity), len(h.pending))

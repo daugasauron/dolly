@@ -23,8 +23,8 @@ if has_image amy-gui; then
     copy_static "demos/desktop/amy-gui/${source}" "desktop/amy-gui/${source}"
   done
 fi
-# Icons in the windows of three: PNGs stb_image reads (the core stages it for Ghostty too), SVGs nanosvg draws.
-if has_image amy-gui || has_image cher-apps || has_image landing-home; then
+# Icons in the windows of four: PNGs stb_image reads (the core stages it for Ghostty too), SVGs nanosvg draws.
+if has_image amy-gui || has_image enya || has_image cher-apps || has_image landing-home; then
   copy_static "$(bash scripts/fetch-stb.sh stb_image.h)" default/stb_image.h
   (source config/source-pins.sh
   for header in nanosvg nanosvgrast; do

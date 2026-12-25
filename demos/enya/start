@@ -1,0 +1,167 @@
+#!/bin/slop
+# What enya runs, without waiting for it:
+#   start list                       what amy lists and what is the image's own, for enya to read
+#   start window ID                  cher shows the window
+#   start open NAME COMMAND [PACKAGE...]
+#                                    installs the packages, then opens the program: COMMAND, or with none
+#                                    the application NAME brought, else a terminal that says what it did
+#   start file NAME [PATH]           opens the file (or nothing) with the program NAME of /usr/share/cher/apps, its
+#                                    packages installed first where they are not here
+#   start waited WINDOW NAME        opens the program NAME for the workspace that waits for WINDOW, and
+#                                    tells cher where it could not be fetched
+#   start asked COMMAND...           opens the program that the page's address names, if the list has it;
+#                                    once that is over, or for another name, runs COMMAND
+#   start path PATH                  opens a folder in adele, a file as adele opens it
+#   start starting FILE WINDOW [READY]  takes FILE away once there is a window newer than WINDOW, or the file READY:
+#                                    an X server's window comes seconds before its program's
+#   start remove PACKAGE             amy removes it
+# What amy says is in /tmp/enya/NAME meanwhile, then "starting" until the program has a window or ends
+# (one that takes the page has none, and "note WORDS" follows for the person), and in NAME.failed once amy has failed.
+mkdir -p /tmp/enya
+list() {
+  : > /tmp/enya/.listing
+  if amy list > /tmp/enya/.list.new 2> /tmp/enya/.trouble
+  then mv /tmp/enya/.list.new /tmp/enya/.list
+  else mv /tmp/enya/.trouble /tmp/enya/.refused; fi
+  amy applications > /tmp/enya/.applications.new 2> /dev/null && mv /tmp/enya/.applications.new /tmp/enya/.applications
+  sed -n 's|^/etc/dolly/files/||p' /etc/dolly/image.manifest > /tmp/enya/.own
+  rm -f /tmp/enya/.listing
+}
+tell_cher() {
+  echo "$1" > /tmp/cher/command.enya
+  mv /tmp/cher/command.enya /tmp/cher/command
+  kill -USR1 "$(cat /tmp/cher/pid)"
+}
+# The newest window's number: cher counts them up.
+newest_window() {
+  { echo 0; sed -n 's/^window \([0-9]*\) .*/\1/p' /tmp/cher/state 2> /dev/null; } | sort -n | tail -n 1
+}
+# A terminal that runs the script it is given.
+terminal_of() {
+  export SHELL=$1
+  exec terminal
+}
+case "$1" in
+  list) list ;;
+  window) tell_cher "window $2" ;;
+  remove)
+    said=/tmp/enya/$2
+    rm -f "$said.failed"
+    echo removing > "$said"
+    if amy remove "$2" >> "$said" 2>&1; then list; rm -f "$said"; else mv "$said" "$said.failed"; fi ;;
+  starting)
+    tries=0
+    while test -e "$2"; do
+      if test -n "$4"; then test -e "$4" && rm -f "$2"
+      elif test "$(newest_window)" -gt "$3"; then rm -f "$2"; fi
+      tries=$((tries + 1))
+      if test $tries -lt 100; then sleep 0.3; else sleep 3; fi
+    done ;;
+  waited)
+    /usr/share/enya/start file "$3" && exit
+    tell_cher "not-started $2" ;;
+  asked)
+    # Anyone can write an address: the name only picks a program of the list.
+    name=$(cat /tmp/opened-with)
+    rm -f /tmp/opened-with
+    shift
+    if cut -d '|' -f 1 /usr/share/cher/apps | grep -qxF -e "$name"; then
+      until test -s /tmp/cher/pid; do sleep 0.05; done
+      tell_cher "await $name"
+      ENYA_ASKED=1 /usr/share/enya/start file "$name"
+      tell_cher "ended $name"
+      if test -e "/tmp/enya/$name.failed"; then
+        {
+          printf '#!/bin/slop\nexport SHELL=/bin/slop\necho "%s could not be fetched:"\n' "$name"
+          printf "tail -n 5 '/tmp/enya/%s.failed'\nexec /bin/slop\n" "$name"
+        } > "/tmp/enya/.shell-$name"
+        terminal_of "/tmp/enya/.shell-$name"
+      fi
+    fi
+    exec "$@" ;;
+  path)
+    if test -d "$2"; then exec adele "$2"; fi
+    # SUFFIX COMMAND, the person's lines first
+    command=$(cat "$HOME/.config/adele/open" /usr/share/adele/open/* 2> /dev/null | while read -r suffix command; do
+      case "$2" in *"$suffix") test -n "$command" && echo "$command" && break ;; esac
+    done)
+    test -z "$command" || exec /bin/slop -c "$command '$(printf '%s' "$2" | sed "s/'/'\\\\''/g")'"
+    exec /usr/share/enya/start file nvim "$2" ;;
+  file)
+    # PACKAGE|INSTALL|MEGABYTES|KIND|COMMAND
+    export CHER_NAME=$2
+    row=$(sed -n "s/^$2|//p" /usr/share/cher/apps | head -n 1)
+    test -n "$row" || { echo "enya: no program $2 in /usr/share/cher/apps" >&2; exit 1; }
+    wanted=${row%%|*} command=${row##*|}
+    case "$row" in *"|page x|"*) wanted="$wanted xorg-server xdotool" command="/usr/share/cher/run x $command" ;; esac
+    here=" $(sed -n 's|^/etc/dolly/files/||p' /etc/dolly/image.manifest | tr '\n' ' ') $(amy installed | sed 's/ .*//' | tr '\n' ' ') "
+    packages=
+    for package in $wanted; do
+      case "$here" in *" $package "*) ;; *) test "$package" = - || packages="$packages $package" ;; esac
+    done
+    test -z "$3" && exec /usr/share/enya/start open "$2" "$command" $packages
+    exec /usr/share/enya/start open "$2" "$command '$(printf '%s' "$3" | sed "s/'/'\\\\''/g")'" $packages ;;
+  open)
+    name=$2 command=$3
+    shift 3
+    said=/tmp/enya/$name
+    rm -f "$said.failed"
+    if test $# != 0; then
+      : > "$said"
+      if ! amy install --progress "$@" >> "$said" 2>&1; then mv "$said" "$said.failed"; exit 1; fi
+      # The list again, which only the opening of an application it brought needs first.
+      if test -n "$command"; then /usr/share/enya/start list & else list; fi
+    fi
+    # The packages' variables; the person's own places for programs stay first.
+    path=$PATH
+    eval "$(amy env)"
+    export PATH="$path:$PATH"
+    # An application that it brought, where nobody said how the package is opened.
+    entry=$(sed -n "s|^$name \([^ ]*\).*|/usr/share/applications/\1|p" /tmp/enya/.applications)
+    if test -z "$command" && test -e "$entry"; then
+      command=$(sed -n 's/^Exec=//p' "$entry" | head -n 1 | sed 's/ %[a-zA-Z]//g')
+    fi
+    script=/tmp/enya/.shell-$name
+    if test -z "$command"; then
+      rm -f "$said"
+      {
+        printf '#!/bin/slop\nexport SHELL=/bin/slop\n'
+        printf 'echo "%s is here. Its programs:"\n' "$name"
+        printf "amy files '%s' | sed -n 's|.* /usr/bin/|  |p;s|.* /bin/|  |p'\n" "$name"
+        printf 'exec /bin/slop\n'
+      } > "$script"
+      terminal_of "$script"
+    fi
+    asked=$ENYA_ASKED
+    unset ENYA_ASKED
+    began=$(date +%s)
+    echo starting >> "$said"
+    if grep "^$name|" /usr/share/cher/apps | grep -qF '|page|'; then
+      case "$name" in
+        blender) echo "note takes the whole page, dark for up to a minute; Escape, then Ctrl+Q ends it" ;;
+        *) echo "note takes the whole page until you quit it" ;;
+      esac >> "$said"
+    fi
+    # Its window comes at once and is empty for long.
+    test "$name" != godot-editor || echo "note black for up to a minute" >> "$said"
+    case "$command" in
+      "/usr/share/cher/run x "*) ready=/tmp/enya/.ready-$name; rm -f "$ready"; export CHER_READY=$ready CHER_NAME=$name ;;
+      *) ready= ;;
+    esac
+    /usr/share/enya/start starting "$said" "$(newest_window)" "$ready" &
+    /bin/slop -c "$command" > "/tmp/enya/.out-$name" 2>&1
+    status=$?
+    took=$(($(date +%s) - began))
+    # One that ends badly at once or before it had a window says why, and one that the address named however
+    # long it took: somebody waits for it. Another program's status later is its own affair.
+    if test $status != 0 && { test $took -lt 5 || test -e "$said" || test -n "$asked"; }; then
+      {
+        printf '#!/bin/slop\nexport SHELL=/bin/slop\n'
+        printf 'echo "%s ended after %s s (status %s). It said:"\n' "$name" "$took" "$status"
+        printf "tail -n 20 '/tmp/enya/.out-%s'\nexec /bin/slop\n" "$name"
+      } > "$script"
+      rm -f "$said"
+      terminal_of "$script"
+    fi
+    rm -f "$said" ;;
+esac

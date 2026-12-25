@@ -32,6 +32,7 @@ typedef struct {
     SDL_Window *window;
     SDL_Surface *pixels;
     SDL_bool relative;
+    Uint32 scale; /* The manager's screen's, in thousandths; 0 until it is told. */
 } DollyVideo;
 
 static int DollyError(const char *operation, int error)
@@ -560,6 +561,10 @@ static void DollyWinSendFinger(SDL_Window *window, const dolly_aretha_record *re
 static void DollyWinDispatch(DollyVideo *video, SDL_Window *window, const dolly_aretha_record *record)
 {
     switch (record->type) {
+    case DOLLY_ARETHA_RESIZE:
+        if (record->a) video->scale = record->a;
+        DollyDispatch(video, window, (const dolly_input_event *)record);
+        break;
     case DOLLY_ARETHA_CLOSE:
         SDL_SendWindowEvent(window, SDL_WINDOWEVENT_CLOSE, 0, 0);
         break;
@@ -627,6 +632,18 @@ static int DollyWinVideoInit(_THIS)
     return DollyTakesFingers() && SDL_AddTouch(DOLLY_TOUCH_ID, SDL_TOUCH_DEVICE_DIRECT, "Dolly touchscreen") < 0 ? -1 : 0;
 }
 
+/* The scale the manager's records tell, as the DPI programs size their letters by: 96 at 1. */
+static int DollyWinGetDisplayDPI(_THIS, SDL_VideoDisplay *display, float *ddpi, float *hdpi, float *vdpi)
+{
+    const DollyVideo *video = _this->driverdata;
+    const float dpi = 96.0f * video->scale / 1000.0f;
+    if (!video->scale) return SDL_SetError("The screen's scale is not known yet");
+    if (ddpi) *ddpi = dpi;
+    if (hdpi) *hdpi = dpi;
+    if (vdpi) *vdpi = dpi;
+    return 0;
+}
+
 static void DollyWinVideoQuit(_THIS)
 {
 }
@@ -673,6 +690,7 @@ static SDL_VideoDevice *DollyCreateDevice(void)
     dolly_windows = SDL_getenv(DOLLY_ARETHA_SPACE_VARIABLE) != NULL;
     device->VideoInit = dolly_windows ? DollyWinVideoInit : DollyVideoInit;
     device->VideoQuit = dolly_windows ? DollyWinVideoQuit : DollyVideoQuit;
+    if (dolly_windows) device->GetDisplayDPI = DollyWinGetDisplayDPI;
     device->CreateSDLWindow = dolly_windows ? DollyWinCreateWindow : DollyCreateWindow;
     device->SetWindowTitle = dolly_windows ? DollyWinSetWindowTitle : NULL;
     device->DestroyWindow = dolly_windows ? DollyWinDestroyWindow : DollyDestroyWindow;

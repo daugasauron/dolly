@@ -70,6 +70,7 @@ async function twoWindows({ page, submit, text }) {
 }
 
 const keys = ["leader C-;", "place three second", "place two 2", "F3 workspace third # a mistake", "F1 workspace 1 # one", "F2 workspace 2 # two",
+  "start 4 three /tmp/ws/window three 40c040 300 200 /tmp/ws/three.log", "F4 workspace 4 # four",
   "leader+1 workspace 1 # one", "leader+2 workspace 2 # two", "leader+w group window", "window+1-9 move # to 1-9",
   "leader+c group cher stay", "cher+f fullscreen # full", "cher+ArrowLeft/h align left # left half",
   "cher+ArrowUp/k align top # top half", "cher+m align max # whole screen", "leader+q close # close"];
@@ -134,6 +135,13 @@ async function workspaces({ page, submit, text }) {
   await at(8, 60, red, "the panel gone after a click");
   await press(leader, "c", "f", leader);
   await at(width - 4, height - 4, red, "full again");
+  // A program that waits on a workspace is started as that is shown, and opens there.
+  await press("F4");
+  await at(230, 250, [0x40, 0xc0, 0x40], "window three on workspace 4");
+  await press(leader, "q");
+  await at(230, 250, desktop, "workspace 4 empty again");
+  await press("F1");
+  await at(width - 4, height - 4, red, "workspace 1 as it was");
   // Keys bound to nothing go to the focused window, bound ones do not; the leader's q closes each.
   await press("x", "Alt+1", leader, "q");
   await at(width / 2, height / 2, desktop, "workspace 1 empty");
