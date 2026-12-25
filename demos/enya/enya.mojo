@@ -296,6 +296,8 @@ struct Face(Movable):
                 for other in busy:
                     if other.package != doing.package and other.stoppable() and other.says != "asking":
                         about = String("waits until ", finder.name_of(other.package), " is here")
+            elif doing.says == "being fetched" and entry.kind <= TOOL:  # Installed in between: no size is listed any more.
+                about = String("unpacking")
             elif doing.says == "being fetched" and total > 0 and fetched >= 0.05:  # amy has no count before the download is whole.
                 state = String(amount(fetched), " of ", amount(total), " MB")
                 state_tint = ACCENT
