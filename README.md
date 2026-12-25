@@ -145,7 +145,9 @@ HTTP GET https://api.example.com/v1/*
 ```
 
 `npm start`, open the address, and ask: "Write the notes of the next version." The two addresses are
-stand-ins: put your own in their place.
+stand-ins: put your own in their place. Measured once on a busy PC, with a
+stand-in model and without the download (about 40 MB): 40 seconds from the empty folder to the first answer, then
+2 seconds for a changed file and 26 for one more program.
 
 ### What you can change
 

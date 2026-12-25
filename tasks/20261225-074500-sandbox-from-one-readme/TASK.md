@@ -36,6 +36,12 @@ Only README.md of origin/main and the packages of 0.1.11, in a box without netwo
 | One more tool, `add` and `npm run build` | 24 s |
 | Node modules, and the site, of the example | 82 MB, 39 MB |
 
+By the clock, 10:00 on 25 December, one run, the README's example with its stand-in model, five other jobs beside it: `init` done after 5.0 s,
+served after 28.7 s, first answer and browser closed after 40.3 s. Then, with `npm start` running: sqlite added 26.7 s, a file of one's own 1.8 s,
+OpenAI added as a model 25.9 s. npm would fetch 33 packages, 41.5 MB.
+
+`npm run check` came with it (0 or 1, with `--ask` also the agent's answer), and `npm start` builds again when a file changes.
+
 ## Open
 
 - Done when an agent that has README.md alone makes a sandbox, and the packages' browser test passes in Chrome and Firefox.
