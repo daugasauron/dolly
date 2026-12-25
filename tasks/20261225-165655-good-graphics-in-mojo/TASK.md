@@ -11,6 +11,35 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 
 ## The finding
 
+### Can Mojo's compiler optimise much of the pipeline by itself? (25 December)
+
+**Yes, inside one function. Not between the steps of a picture, and not where "looks the same" is enough.**
+
+**What it does for us already.** It folds every call into the shader, computes what is known beforehand and drops what isn't used, so structs and small functions in the
+source cost next to nothing. The lantern's room, 75,000 characters as Mojo prints it, takes 0.76 ms; written by hand in 3,700 characters it takes 0.49 ms.
+
+**What it can't.**
+- It keeps the exact result. That a shorter `atan2` is good enough for a picture, only a person can say.
+- It compiles each step alone: kernel, corners, pixels. It doesn't merge steps, keep a result for the next frame, or choose fewer pixels or samples.
+- It doesn't see the last part: the browser and the card's driver compile the printed text once more.
+
+**What each step gained, measured on this PC:**
+
+| step | who | gain |
+|---|---|---|
+| a short `atan2` | by hand | the room's pixels 0.76 to 0.56 ms, 26% less; most of the gap to the text by hand |
+| each value written once printed as `let` | the compiler's printer | on a very long shader (676,470 characters): read by Chrome in 0.45 s, not 6.4; made ready in 4.2 s, not 6.0. Tried on the texts; the compiler that prints it so is not built yet |
+| the card's own `exp` and `log2` | by hand | nothing to be seen in the frame rate; 1.3% less text |
+| the lantern's glass as a picture | by hand | nothing to be seen in the time; simpler to write |
+| `tune`: a colour read while the program runs | by hand | a new colour in about 0.15 s; by a compile it was 31 to 38 s |
+| the compiler's checks of itself off | how the compiler is built | not measured in Dolly for these programs; about a third of a compile is the estimate |
+
+**What I would do next, and why.** First the waiting compiler build: it brings `let`, real ifs and loops, and the compiler without its checks of itself. A picture's time is
+fine on this PC (about 6 ms a frame), waiting for the compiler is not. Then the 24% of a compile that goes into working through `max` and `tina` again for each change: whether that can be kept. And a
+measurement on a real phone, whose card is much slower: there the pixels may matter more than all of this.
+
+### The task
+
 - **What was to be done.** The owner's question, answered with a program: `scratch-17/t16/lantern.mojo`, 200 lines without the blanks, on tina as it
   stands on `swarm/mojo-production`. A lantern of coloured glass in a dark round room. Kernels grow its openings (a reaction of two substances); what comes through
   them is all the light: it falls on floor, wall and six balls, which cast shadows and mirror it, and shows in the dust. Drag turns it, 1 to 4 and the
