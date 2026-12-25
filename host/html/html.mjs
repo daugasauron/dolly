@@ -1,6 +1,5 @@
 import { DOLLY_ERRNO as E, DOLLY_HTML_OPEN, DOLLY_HTML_ANSWER, DOLLY_HTML_CLOSE, DOLLY_HTML_DOCUMENT_MAX,
   DOLLY_HTML_FIELDS_MAX } from "./abi.mjs";
-import { refuseDrops } from "../../page/file-drops.mjs";
 export { DOLLY_HTML_ABI_DIGEST as digest } from "./abi.mjs";
 
 // After the user closes a popup, the next is refused for this long, so the
@@ -161,7 +160,12 @@ function build(frame, { body, theme, font }, answer) {
     else answer.tooLarge();
   });
   page.addEventListener("keydown", event => { if (event.key === "Escape") answer(null); });
-  refuseDrops(page);
+  // A file let go here would open in place of the form; a field still takes text.
+  for (const type of ["dragover", "drop"]) page.addEventListener(type, event => {
+    if (!event.dataTransfer?.types.includes("Files") && event.target.matches?.("input, textarea")) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = "none";
+  });
   page.querySelector("input:not([type=hidden]), select, textarea, button")?.focus();
 }
 

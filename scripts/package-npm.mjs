@@ -32,7 +32,7 @@ import { imageDescriptions } from "./image-menu.mjs";
 import { siteReference, sitePath } from "../page/static-asset.mjs";
 import { DOLLY_VERSION } from "../page/version.mjs";
 import { hostManifests } from "../host/manifests.mjs";
-import { npmPackageName } from "./npm-names.mjs";
+import { npmPackageName, runtimeModules } from "./npm-names.mjs";
 import { terminalPackage } from "../host/display/terminal.mjs";
 
 const projectDir = resolve(import.meta.dirname, "..");
@@ -41,10 +41,8 @@ if (!process.argv[2]) throw new Error("usage: package-npm.mjs OUT [VERSION]");
 const version = process.argv[3] ?? DOLLY_VERSION;
 if (version !== DOLLY_VERSION && !version.startsWith(`${DOLLY_VERSION}-`)) throw new Error(`VERSION is ${DOLLY_VERSION} or a prerelease of it`);
 const scope = "@daugasauron";
-// The modules that are the runtime's own machinery, and the device modules each
-// published on its own: the rest of host/manifests.mjs but build@0, which builds
-// with the site's image builder (host/README.md, `imageBuilder`) and is not published.
-const runtimeModules = ["runtime", "http", "threads", "dso", "stack", "nena", "snapshot", "packages", "aretha"];
+// The device modules, each published on its own: host/manifests.mjs without the runtime's
+// and build@0, which builds with the site's image builder (host/README.md, `imageBuilder`).
 // A module that switches others (nena) is the embedding's to give: index.mjs leaves it out.
 const switching = hostManifests.filter(manifest => manifest.switches).map(({ name }) => name);
 const deviceModules = hostManifests.map(({ name }) => name).filter(name => ![...runtimeModules, "build"].includes(name));
