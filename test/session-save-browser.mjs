@@ -3,7 +3,7 @@
 // renames a save, and a save the browser refuses says why and leaves the
 // previous one to open.
 import assert from "node:assert/strict";
-import { browserTest } from "./browser.mjs";
+import { answerAsk, browserTest } from "./browser.mjs";
 
 async function shell(page, address) {
   await (address ? page.goto(address) : page.reload());
@@ -16,12 +16,8 @@ const submit = (page, command) => page.evaluate(command => __dolly.submit(comman
 
 await browserTest("session save", { image: "system", timeout: 240_000 }, async ({ browser, server }) => {
   const name = `save-${Date.now()}`, context = await browser.newContext();
-  // Each tab's dialogs are counted and dismissed, or given the answer set for them.
-  const asked = [], answers = [], tabs = [await context.newPage(), await context.newPage()];
-  for (const [index, tab] of tabs.entries()) {
-    tab.setDefaultTimeout(30000);
-    tab.on("dialog", dialog => { asked.push(index); void (answers[index] === undefined ? dialog.dismiss() : dialog.accept(answers[index])); });
-  }
+  const tabs = [await context.newPage(), await context.newPage()];
+  for (const tab of tabs) tab.setDefaultTimeout(30000);
   const [first, second] = tabs;
   await shell(first, `${server.origin}/system/`);
   assert.equal(await submit(first, "echo first > /workspace/first"), 0);
@@ -35,8 +31,10 @@ await browserTest("session save", { image: "system", timeout: 240_000 }, async (
   await shell(second, `${server.origin}/session/?name=${name}`);
   assert.equal(await submit(second, "echo second > /workspace/second"), 0);
   assert.equal(await second.evaluate(() => __dolly.saveSession()), name);
-  assert.equal(await first.evaluate(() => __dolly.saveSession()), null);
-  assert.deepEqual(asked, [0]);
+  assert.equal(await second.locator(".dolly-ask").count(), 0);
+  const refused = first.evaluate(() => __dolly.saveSession());
+  assert.match(await answerAsk(first, null), /saved from another tab/);
+  assert.equal(await refused, null);
   await shell(first);
   assert.equal(await submit(first, "test -e /workspace/second"), 0);
 
@@ -46,8 +44,8 @@ await browserTest("session save", { image: "system", timeout: 240_000 }, async (
   await second.goto(`${server.origin}/sessions/`);
   const row = text => second.locator("#sessions li").filter({ has: second.getByText(text, { exact: true }) });
   for (const [answer, names] of [[other, [name, other]], [renamed, [other, renamed]]]) {
-    answers[1] = answer;
     await row(name).getByRole("button", { name: "Rename" }).click();
+    await answerAsk(second, answer);
     await second.waitForFunction(() => !document.querySelector("#import-session").disabled);
     assert.deepEqual(await second.locator("#sessions li > :first-child").allTextContents(), names);
   }
@@ -74,7 +72,7 @@ await browserTest("session save", { image: "system", timeout: 240_000 }, async (
     dispatchEvent(leaving);
     return leaving.defaultPrevented;
   }), true);
-  answers[0] = "";
+  first.once("dialog", dialog => void dialog.accept());
   await shell(first);
   assert.equal(await submit(first, "test -e /workspace/second && test ! -e /workspace/third"), 0);
 

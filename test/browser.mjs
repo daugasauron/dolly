@@ -352,6 +352,18 @@ export async function compose(page, text, steps = []) {
   await cdp.detach();
 }
 
+// Answers the page's own question (page/look.mjs) once it stands: with a text for its field, true for its
+// yes, or null for Cancel. Resolves to what it said.
+export async function answerAsk(page, answer) {
+  const dialog = page.locator(".dolly-ask[open]");
+  await dialog.waitFor();
+  const said = await dialog.innerText();
+  if (typeof answer === "string") await dialog.locator("input").fill(answer);
+  await dialog.locator(answer === null ? "button:not(.primary)" : "button.primary").click();
+  await dialog.waitFor({ state: "detached" });
+  return said;
+}
+
 export async function browserTest(label, { image = "default", server: serverOptions, timeout = 120_000, launch = {}, browsers } = {}, test) {
   const asked = process.argv.slice(2);
   // A test whose claim is not the browser's names the one that shows it (`browsers`); another runs it

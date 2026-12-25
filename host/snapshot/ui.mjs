@@ -11,37 +11,25 @@ import {
   validSessionName,
 } from "./session-store.mjs";
 import { keepRuntime } from "./offline.mjs";
+import { ask as askUser } from "../../page/look.mjs";
 
-// An adopted style sheet, which a page's style-src without 'unsafe-inline' allows.
-const style = `
-  #session-dialog { width: min(420px, calc(100vw - 2rem)); padding: 1.2rem;
-    background: var(--dolly-ui-background); color: inherit; border: 1px solid var(--dolly-ui-quiet); font: inherit; }
-  #session-dialog::backdrop { background: #0008; }
-  #session-dialog h2 { margin: 0 0 1rem; font-size: 20px; }
-  #session-dialog p { font-size: 14px; line-height: 1.5; }
-  #session-dialog label { display: block; margin: 1rem 0 0.4rem; }
-  #session-dialog input { width: 100%; padding: 0.4rem; font: inherit;
-    color: inherit; background: var(--dolly-ui-sunken); border: 1px solid var(--dolly-ui-quiet); }
-  #session-dialog button { padding: 0.35rem 0.65rem; font: inherit;
-    color: inherit; background: var(--dolly-ui-raised); border: 1px solid var(--dolly-ui-quiet); cursor: pointer; }
-  #session-dialog a { color: var(--dolly-ui-accent); }
-  #session-dialog nav { display: flex; gap: 0.6rem; align-items: center; margin-top: 1rem; }
-  #session-dialog nav a { margin-right: auto; font-size: 14px; }
-`;
-const markup = `<dialog id="session-dialog" aria-labelledby="session-title">
+const markup = `<dialog id="session-dialog" class="dolly-ui" aria-labelledby="session-title">
   <form id="session-form">
     <h2 id="session-title">Save session</h2>
-    <p id="session-detail" role="status"></p>
-    <p>Keep the program’s latest checkpoint, files and agent history in this browser.
-      Save again to keep later changes.</p>
-    <label for="session-name">Session name</label>
-    <input id="session-name" name="name" required minlength="1" maxlength="64"
-      pattern="[A-Za-z0-9._\\-]+" autocomplete="off" spellcheck="false">
-    <nav>
-      <a id="session-list" target="_blank" rel="noopener">Saved sessions ↗</a>
-      <button id="session-close" type="button">Close</button>
-      <button id="session-save" type="submit">Save</button>
-    </nav>
+    <div>
+      <p id="session-detail" role="status"></p>
+      <progress id="session-progress" aria-label="Saving" hidden></progress>
+      <p>Keep the program’s latest checkpoint, files and agent history in this browser.
+        Save again to keep later changes. A key typed into /login is in it, not encrypted.</p>
+      <label>Session name
+        <input id="session-name" name="name" required minlength="1" maxlength="64"
+          pattern="[A-Za-z0-9._\\-]+" autocomplete="off" spellcheck="false"></label>
+      <nav>
+        <a id="session-list" target="_blank" rel="noopener">Saved sessions ↗</a>
+        <button id="session-close" type="button">Close</button>
+        <button id="session-save" class="primary" type="submit">Save</button>
+      </nav>
+    </div>
   </form>
 </dialog>`;
 
@@ -54,22 +42,19 @@ async function forgets(bytes) {
   return usageDetails?.indexedDB < bytes / 2;
 }
 
-// Ctrl+Shift+S and its dialog, and the status line says how a save went: the
-// page shows no button of its own for it. A save captures the session
+// Ctrl+Shift+S and its dialog, and the status line says how a save went. On a
+// phone, whose keyboard has no such chord, input@0's bar has Save. A save captures the session
 // delta through the snapshot mailbox and keeps it in this browser. The page
 // describes the running image once its ENTRY starts; restored names the
 // session this page booted from, if any. A save names itself in the tab's URL
 // (the site's session route, or ?session= on a page of one's own), and on a
 // page with a site the dialog links the site's list of saves.
 export function mountSessionSave({ mount, keyboard, showStatus, site }, transport, restored) {
-  const look = new CSSStyleSheet();
-  look.replaceSync(style);
-  document.adoptedStyleSheets = [...document.adoptedStyleSheets, look];
   mount.insertAdjacentHTML("beforeend", markup);
   const dialog = document.querySelector("#session-dialog");
   const nameField = document.querySelector("#session-name");
   const detail = document.querySelector("#session-detail");
-  const saveButton = document.querySelector("#session-save");
+  const saveButton = document.querySelector("#session-save"), progress = document.querySelector("#session-progress");
   const dataset = document.documentElement.dataset;
   let base, sessionName = null, lastSave = null, saveError = "";
   let saving = null, controller = null;
@@ -84,24 +69,30 @@ export function mountSessionSave({ mount, keyboard, showStatus, site }, transpor
   // browser's own prompt, before it is left with changes no save holds.
   if (site) addEventListener("beforeunload", event => { if (sessionName !== null && (changed || unsaved)) event.preventDefault(); });
 
-  function update(message) {
+  // `state` colours the line: "failed", or "saved".
+  function update(message, state = message ? "" : lastSave ? "saved" : "") {
+    detail.dataset.state = state;
     detail.textContent = message ?? (lastSave
       ? `${sessionName} · Last saved ${lastSave.toLocaleTimeString()}.`
       : sessionName ? `Restored ${sessionName}. Later changes need another save.`
       : "Not saved yet. Refreshing or closing this tab loses its changes.");
   }
 
+  // byFinger leaves the name alone, which is there already: its field would open the phone's keyboard over the dialog.
+  let byFinger = false;
   function open(name = sessionName ?? base?.image ?? "session") {
     if (document.pointerLockElement) document.exitPointerLock();
     nameField.value = name;
-    update(dataset.sessionStatus === "failed" ? `Save failed: ${saveError}` : undefined);
+    if (dataset.sessionStatus === "failed") update(`Save failed: ${saveError}`, "failed"); else update();
     if (!dialog.open) dialog.showModal();
+    if (byFinger) return saveButton.focus();
     nameField.focus();
     nameField.select();
   }
 
   document.querySelector("#session-close").addEventListener("click", () => dialog.close());
-  dialog.addEventListener("close", () => keyboard.focus({ preventScroll: true }));
+  // Closed, the browser gives the focus back to where it was: the phone's keyboard, if it was open.
+  dialog.addEventListener("close", () => { if (!byFinger) keyboard.focus({ preventScroll: true }); });
   const list = document.querySelector("#session-list");
   if (site) list.href = new URL("sessions/", site).href; else list.remove();
   document.querySelector("#session-form").addEventListener("submit", event => {
@@ -121,7 +112,7 @@ export function mountSessionSave({ mount, keyboard, showStatus, site }, transpor
       if (!base) throw new Error("Dolly is not ready to save a session");
       let name = requestedName ?? sessionName;
       if (name === null) {
-        name = window.prompt("Save Dolly session as:", "");
+        name = await askUser({ mount, title: "Save session", text: "Kept in this browser, on this site.", label: "Session name", value: "", yes: "Save" });
         if (name === null) return null;
         name = name.trim();
       }
@@ -134,14 +125,16 @@ export function mountSessionSave({ mount, keyboard, showStatus, site }, transpor
       if (quiet && stored !== null && (name !== sessionName || stored.updatedAt !== knownSave)) {
         throw new Error(`'${name}' was saved from another tab. Save here to choose between them`);
       }
-      if (stored !== null && (name !== sessionName ? !window.confirm(`Replace the saved session '${name}'?`)
-        : stored.updatedAt !== knownSave && !window.confirm(`'${name}' was saved from another tab at ` +
-          `${new Date(stored.updatedAt).toLocaleTimeString()}. Replace that save with this tab's files?`))) {
+      const inTheWay = stored === null ? null : name !== sessionName ? `There is a saved session '${name}' already.`
+        : stored.updatedAt !== knownSave ? `'${name}' was saved from another tab at ${new Date(stored.updatedAt).toLocaleTimeString()}.` : null;
+      if (inTheWay && !await askUser({ mount, title: "Replace that save?", yes: "Replace",
+        text: `${inTheWay} Replacing it keeps this tab's files instead of the save's.` })) {
         if (before === undefined) delete dataset.sessionStatus; else dataset.sessionStatus = before;
         return null;
       }
       if (!quiet) showStatus(`Saving ${name}…`, true);
       update(`Saving ${name}…`);
+      progress.hidden = false;
       nameField.disabled = saveButton.disabled = true;
       controller = new AbortController();
       const capture = async onChunk => {
@@ -204,23 +197,33 @@ export function mountSessionSave({ mount, keyboard, showStatus, site }, transpor
         ? "this browser has no room left for the site. Delete saves or clear downloads on the sessions page; the previous save is unchanged"
         : error instanceof Error ? error.message : String(error);
       showStatus(`Save failed: ${saveError}`, true);
-      update(`Save failed: ${saveError}`);
+      update(`Save failed: ${saveError}`, "failed");
       throw Object.assign(new Error(saveError, { cause: error }), { name: error?.name });
     }).finally(() => {
       saving = null;
       controller = null;
+      progress.hidden = true;
       nameField.disabled = saveButton.disabled = false;
     });
     return saving;
   }
 
+  // The first save goes through the dialog.
+  function ask(finger) {
+    byFinger = finger;
+    if (sessionName === null) open();
+    else void save().catch(() => {});
+  }
+  const button = { label: "Save", press: () => ask(true) };
+
   return {
     get name() { return sessionName; },
+    pageButton: () => base && button,
     get unsaved() { return changed || unsaved; },
     save,
     changed(value) { changed = value; unsaved ||= value; },
     recovered(directory) { recoveredIn = directory; },
-    // The dialog keeps its keys; Ctrl+Shift+S saves, the first time through the dialog.
+    // The dialog keeps its keys.
     claimsKey(event) {
       if (dialog.open) return true;
       if (event.target !== document.body && !mount.contains(event.target)) return false;
@@ -228,8 +231,7 @@ export function mountSessionSave({ mount, keyboard, showStatus, site }, transpor
       event.preventDefault();
       event.stopImmediatePropagation();
       if (event.type === "keydown" && !event.repeat) {
-        if (sessionName === null) open();
-        else void save().catch(() => {});
+        ask(false);
       }
       return true;
     },

@@ -169,6 +169,7 @@ await browserTest("nena", { image: "default", timeout: 300_000, server: { fixtur
   const asking = page.getByRole("alertdialog");
   await asking.waitFor();
   assert.match(await page.locator("#session-status").textContent(), /This session enabled microphone@0\./);
+  await page.waitForTimeout(600); // A tap already on its way when the question came answers nothing.
   await asking.getByRole("button", { name: "Allow" }).click();
   await capturing;
   assert.deepEqual(await page.evaluate(() => [givenStreams.length, givenStreams.flatMap(stream => stream.getTracks()).filter(track => track.readyState === "live").length,

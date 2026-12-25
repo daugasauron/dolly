@@ -167,15 +167,13 @@ const pageStyle = `
   #html-popup { position: absolute; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center;
     padding: 1rem; background: rgb(0 0 0 / 0.55); }
   #html-popup > div { display: flex; flex-direction: column; width: min(56rem, 100%); height: 100%; max-height: 48rem;
-    color: var(--dolly-color, ${themeProperties["--dolly-color"]}); background: var(--dolly-background, ${themeProperties["--dolly-background"]});
-    border: 1px solid var(--dolly-accent, ${themeProperties["--dolly-accent"]}); }
+    border: 1px solid var(--dolly-ui-accent); }
   #html-popup .html-popup-buttons { display: flex; justify-content: flex-end; }
-  #html-popup button { margin: 0.3rem; padding: 0.2rem 0.9rem; color: inherit; background: transparent;
-    border: 1px solid currentColor; font: 14px/1.5 var(--dolly-html-font, ${themeProperties["--dolly-html-font"]}); cursor: pointer; }
+  #html-popup button { margin: 0.4rem; }
   #html-popup iframe { flex: 1; width: 100%; border: 0; }
   #html-popup canvas { flex: 1; min-height: 0; margin: 0.6rem; object-fit: contain; }
-  #html-popup .html-popup-caption { margin: 0.3rem 0.6rem 0; font-size: 0.8rem; opacity: 0.75; }
-  #html-popup .html-popup-notice { margin: 0 0.6rem 0.3rem; color: #ff9b84; }
+  #html-popup .html-popup-caption { margin: 0.3rem 0.6rem 0; font-size: 0.8rem; }
+  #html-popup .html-popup-notice { margin: 0 0.6rem 0.3rem; color: var(--dolly-ui-alert); }
 `;
 
 // The embedding's font file, fetched once by the page: the popup fetches nothing.
@@ -280,6 +278,7 @@ export function browser({ mount, keyboard, send }) {
         const words = `A ${picture ? "picture" : "page"} a program in Dolly shows`;
         const caption = Object.assign(document.createElement("p"), { className: "html-popup-caption", textContent: words });
         element.id = "html-popup";
+        box.className = "dolly-ui";
         element.setAttribute("role", "dialog");
         element.setAttribute("aria-label", words);
         element.append(box);
