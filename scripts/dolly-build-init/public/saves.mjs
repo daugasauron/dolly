@@ -102,7 +102,7 @@ export async function openSaves(image, files) {
   function started(sandbox) {
     dolly = sandbox;
     const made = `${digest} ${imageDefinition(image).sha256}`, from = session ? madeFrom[session] : made;
-    const behind = session && from !== made, opens = stored.find(({ name }) => name === session), later = opens && older.find(save => save.updatedAt > opens.updatedAt)?.name;
+    const behind = session && from && from !== made, opens = stored.find(({ name }) => name === session), later = opens && older.find(save => save.updatedAt > opens.updatedAt)?.name;
     const opened = missing ? [`Nothing is saved as ${missing} in this browser: the save was not finished, or its data was cleared. A fresh start.`, ...newest ? [[`Open ${newest.name}`, "?"]] : []]
       : recover ? [`The files ${earlier.includes(recover) ? "an earlier version of Dolly saved" : "saved"} as ${recover} are in ${dolly.recovered}. A key typed into /login may be among them. Save to keep them here.`,
         ...earlier.includes(recover) ? [["Delete that save", () => remove(recover)]] : [], ...earlier.filter(name => name !== recover).map(name => take(name, `Take the files of ${name}`))]

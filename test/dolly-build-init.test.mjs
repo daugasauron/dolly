@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { readFile } from "node:fs/promises";
+import { registerHooks } from "node:module";
 import { test } from "node:test";
 import { inspectDollyfile } from "../site/dollyfile-view.mjs";
 
@@ -55,5 +56,32 @@ test("lines sent while Pi starts are run in their order, each once, and every an
     for (const end = Date.now() + 3000; entries.length < lines.length && Date.now() < end;) await new Promise(later => setTimeout(later, 20));
     assert.deepEqual(entries.map(({ line }) => line), lines);
     assert.deepEqual(shown, lines.filter(line => line.startsWith("!")));
+  }
+});
+
+// The starter's saves.mjs with one save, "kept", in a page without a browser: what its line says once the sandbox is open.
+test("the page calls itself newer than a save only where it knows what the save was made from", async context => {
+  const saves = new URL("../scripts/dolly-build-init/public/saves.mjs", import.meta.url).href, store = {}, said = [];
+  const module = text => `data:text/javascript,${encodeURIComponent(text)}`;
+  const parts = { "images.mjs": "export const imageDefinition = () => ({ sha256: 'recipe' });", "static-asset.mjs": "export const sha256 = async () => 'files';",
+    "version.mjs": "export const DOLLY_VERSION = '0';", "session-store.mjs": "export const listStoredSessions = async () => [{ name: 'kept', image: 'my-agent', updatedAt: 1 }], loadStoredSession = async () => undefined;" };
+  const hooks = registerHooks({ resolve: (name, from, next) => from.parentURL === saves ? { url: module(parts[name.split("/").at(-1)]), shortCircuit: true } : next(name, from) });
+  context.after(() => hooks.deregister());
+  const element = { querySelector: () => element, querySelectorAll: () => [], addEventListener() {}, dataset: {}, replaceChildren: (...words) => said.push(words[0]) };
+  const page = { document: { ...element, documentElement: { dataset: {} }, querySelector: name => name === "dialog[open]" ? null : element, createElement: () => ({}) }, location: { search: "" }, addEventListener() {},
+    indexedDB: { databases: async () => [] }, localStorage: { getItem: key => store[key] ?? null, setItem: (key, value) => { store[key] = value; } } };
+  context.mock.timers.enable({ apis: ["setInterval"] });
+  for (const [name, value] of Object.entries(page)) {
+    const own = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, { value, configurable: true });
+    context.after(() => own ? Object.defineProperty(globalThis, name, own) : delete globalThis[name]);
+  }
+  const { openSaves } = await import(saves);
+  for (const [madeFrom, newer] of [[undefined, false], ["files recipe", false], ["others recipe", true]]) {
+    store["my-agent saves"] = JSON.stringify(madeFrom ? { kept: madeFrom } : {});
+    (await openSaves("my-agent", {})).started({ sessionName: "kept", httpCompletedRequestCount: 0 });
+    context.mock.timers.tick(500);
+    assert.match(said.at(-1), /^Opened kept\./);
+    assert.equal(/newer version/.test(said.at(-1)), newer, `made from ${madeFrom}: ${said.at(-1)}`);
   }
 });
