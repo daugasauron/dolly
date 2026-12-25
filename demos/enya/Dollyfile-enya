@@ -7,6 +7,7 @@ REQUIRES HOST aretha@0
 # enya: cher's launcher, a whitney window in Mojo that goes to an open window, opens an application
 # and fetches with amy what is not here (demos/enya). It draws with whitney's font (whitney-fonts), which an image installs with it.
 FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
+INSTALL /demos/enya/Dollyfile-amy-guide 0000000000000000000000000000000000000000000000000000000000000000
 USE /demos/mojo/Dollyfile-max 84197af42989512031c0dddecb4c8523e99e5dbc77268b66e0f5b8204c58ea35
 USE /demos/tina/Dollyfile-tina b33260565398b0776ea888aecb7f8b974ae73f501f7d40bf96672d5e5eb94f2f
 REQUIRES HEADER libc
@@ -36,51 +37,6 @@ FOLDER /usr/share/enya/icons
 FILE /usr/share/licenses/enya/NOTICE
     padu.svg                 Padu, its logo.svg in Dolly's colours; GPL-3.0-only
     terminal.svg, adele.svg  Drawn by Dolly; MIT
-# What a program is for, in the words of one who looks for it: PACKAGE|WORDS, then |OTHER WORDS that find it, unseen.
-FILE /usr/share/enya/about
-    terminal|A shell in a window|shell command line console prompt bash sh
-    adele|The files here: look, find, open|files folders directory explorer finder
-    pi-dolly|A coding agent in the terminal, with the model you choose|ai assistant chat code
-    pi-gpui|The Pi agent in a window of its own|ai assistant chat code
-    pi-desktop|The Pi agent, with tools to see and use the windows here|ai assistant chat code
-    padu|A workspace for coding agents: projects, tasks, changes, terminals
-    codex|OpenAI's coding agent in the terminal|ai assistant chat code
-    classicube-game|Build with blocks, in a world of your own|game minecraft voxel
-    seven-kingdoms|Strategy: seven peoples, trade, spies and war|game
-    xonotic-game|A fast shooter, against bots|game quake fps
-    zero-ad-game|Strategy: build an ancient civilisation and lead its army|game
-    ladybird|A web browser|internet www chrome firefox safari
-    netsurf|A small, quick web browser|internet www chrome firefox safari
-    nvim|The text editor for the keyboard: Neovim, a vi|vim write notes
-    emacs-gtk|A text editor that is a world of its own|write notes
-    mousepad|A simple text editor|notepad write notes
-    geany|A text editor for programs, with their outline|ide code
-    tmux|Several shells in one terminal
-    python|The Python language, with pip|code programming
-    cyndi|Python in cells, for data and charts|jupyter notebook
-    go|The Go language and its tools|code programming
-    mojo|The Mojo language, for the processor and the graphics card
-    rust|The Rust language, with cargo|code programming
-    zig-llvm|The Zig language, with its LLVM back end
-    lean|A language to write proofs and programs in
-    ocaml|The OCaml language
-    godot-editor|Make games: the Godot editor|game engine unity
-    blender|3D: model, animate, render|modeling animation maya
-    photocraft|Edit photos, with layers|image picture editor photoshop gimp
-    mtpaint|Paint, and pixel art|image picture editor drawing draw
-    gpicview|Look at pictures|image photo viewer
-    gridcraft|Spreadsheets: xlsx and csv|excel calc table sheet
-    wordcraft|Documents, letters: a word processor for docx|word write text office
-    deckcraft|Slides for a presentation: pptx|powerpoint presentation office
-    evince|Read a PDF|viewer document reader
-    galculator|A calculator|math calc
-    system-monitor|What runs, and what it takes of processor and memory|task manager htop top cpu
-    imgui-whitney|Dear ImGui's example, drawn on the graphics card
-    bc|A calculator in the terminal, to any number of digits|math
-    ffmpeg|Convert and cut video and sound|audio music movie editor convert
-    sqlite|A database in a file, with SQL|db
-    donna|Dolly inside Dolly: its programs on wasmtime
-    pcmanfm|A file manager with folders as icons
 # What adele, the file browser, opens a file with (man adele): the program is fetched first where it is not here.
 FILE /usr/share/adele/open/enya
     .txt /usr/share/enya/start file nvim

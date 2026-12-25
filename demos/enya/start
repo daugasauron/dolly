@@ -192,7 +192,7 @@ case "$1" in
       rm -f "$said"
       {
         printf '#!/bin/slop\nexport SHELL=/bin/slop\n'
-        printf 'echo "%s is here. Its programs:"\n' "$name"
+        printf 'amy-guide "%s" 2> /dev/null\necho "It is here. Its programs:"\n' "$name"
         printf "amy files '%s' | sed -n 's|.* /usr/bin/|  |p;s|.* /bin/|  |p'\n" "$name"
         printf 'exec /bin/slop\n'
       } > "$script"
