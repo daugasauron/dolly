@@ -56,6 +56,20 @@ def opened(mut desk: Desk, id: UInt64, title: String) raises:
     desk.manage(change(String("ctl ", id, " 300 200 0 default 0 ", title)).value())
 
 
+def keeps(mut desk: Desk, id: UInt64, width: Int, height: Int) raises:
+    """Every window but this one takes the size it was asked; it has its own, for longer than cher waits."""
+    for _ in range(2):
+        answered(desk)
+        desk.manage(change(String("ctl ", id, " ", width, " ", height, " 0 default 0 two")).value())
+        desk.lay(1)
+        answered(desk)
+        desk.manage(change(String("ctl ", id, " ", width, " ", height, " 0 default 0 two")).value())
+        desk.now += 5000
+        _ = desk.keeps()
+    answered(desk)
+    desk.manage(change(String("ctl ", id, " ", width, " ", height, " 0 default 0 two")).value())
+
+
 def main() raises:
     var desk = Desk(1000, 640, files=False, space="/none")
     desk.open_tiled = True
@@ -183,6 +197,23 @@ def main() raises:
     opened(desk, 7, "demo")
     assert_equal(desk.windows[desk.find(7)].workspace, 1)
     assert_equal(desk.workspaces(), [1, 2, 3])
+    # One that keeps its size gets the room its neighbour can spare, else floats in the middle; its
+    # controls are on the screen in any case.
+    var other = Desk(1000, 640, files=False, space="/none")
+    other.open_tiled = True
+    opened(other, 1, "one")
+    answered(other)
+    assert_equal(other.opens_at(), (1000 // 2 - 2, 640 - other.title - 2))
+    opened(other, 2, "two")
+    keeps(other, 2, 700, 400)
+    assert_equal(frame(other, 2), [298, 0, 702, 400 + other.title + 2])
+    assert_equal(other.controls_left(other.windows[other.find(2)]), 1000 - 4 * other.control)
+    keeps(other, 2, 900, 400)
+    assert_false(other.tiles.holds(2))
+    assert_equal(frame(other, 2)[0], (1000 - 902) // 2)
+    assert_true(other.windows[other.find(1)].full)
+    keeps(other, 2, 1400, 400)
+    assert_equal(other.controls_left(other.windows[other.find(2)]), 1000 - 4 * other.control)
     print("tiles: passed")
     if len(argv()) > 1:
         var bytes = List[UInt8](capacity=len(pictures) * 4)

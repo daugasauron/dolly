@@ -68,8 +68,8 @@ FILE /usr/share/man/cat1/cher.1
     shows the panel as tiles, a tap types a tile's key, a swipe to the right goes back; elsewhere a
     sideways swipe moves between the workspaces. Every command is a key's: a program sends one by
     writing it (`fullscreen`, `workspace 3`, `window ID`, `go left`, `keys` for the leader's panel) to /tmp/cher/command and SIGUSR1
-    to the process in /tmp/cher/pid. Its state is /tmp/cher/state (workspaces, shown, windows framed
-    or full, a line for each window, fps). It runs until SIGTERM ends it.
+    to the process in /tmp/cher/pid. Its state is /tmp/cher/state (workspaces, shown, the size the
+    next window is asked, windows framed or full, a line for each window, fps). It runs until SIGTERM ends it.
 FILE /usr/share/man/cat1/phone-shell.1
     phone-shell [-home TITLE]: a phone's window manager over its window space (DOLLY_WINDOWS,
     else /dev/win). One window is shown at a time, the window titled TITLE when none other is;

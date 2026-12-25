@@ -108,6 +108,8 @@ FILE /usr/share/cher/run
         export GDK_SCALE=${CHER_SCALE:-1}
         display=1
         while test -e /tmp/.X11-unix/X$display; do display=$((display + 1)); done
+        # Its screen keeps the size it begins with: that of the tile it gets.
+        test -n "$CHER_SIZE" || CHER_SIZE=$(sed -n 's/^next \([0-9]*\) \([0-9]*\)$/\1x\2/p' /tmp/cher/state 2> /dev/null)
         Xsdl :$display -title "${CHER_NAME:-X}" -screen ${CHER_SIZE:-1024x700} -nolock -noreset -dumbSched -s 0 2> /tmp/cher/x$display.log &
         server=$!
         tries=0
@@ -156,10 +158,11 @@ FILE /usr/share/cher/run
         # A dialog that opens later gets the keys, and the program again after it.
         exec x-focus ;;
       web)
-        # What it opens at: the page asked for, else the tour of the image that has one.
-        if test -z "$2" && test -e /usr/share/landing/tour/index.html; then exec ladybird file:///usr/share/landing/tour/index.html; fi
-        shift
-        exec ladybird "$@" ;;
+        # What it opens at: the page asked for, else the tour of the image that has one, else a page
+        # that is here, whatever the network does.
+        page=/usr/share/landing/tour/index.html
+        test -e $page || page=/usr/share/cher/start.html
+        exec ladybird "${2:-file://$page}" ;;
       sheets)
         test -n "$2" && exec gridcraft "$2"
         test -e Documents/sales.xlsx || gridcraft-cli run --sample sales --out Documents/sales.xlsx --quiet
@@ -177,6 +180,32 @@ FILE /usr/share/cher/run
         test -e Pictures/great-wave.jpg || cp /usr/share/photocraft/pictures/great-wave.jpg Pictures/
         exec photocraft Pictures/great-wave.jpg ;;
     esac
+# Ladybird's first page.
+FILE /usr/share/cher/start.html
+    <!doctype html>
+    <html lang="en"><meta charset="utf-8"><title>Ladybird in cher</title>
+    <style>
+    body { margin: 0; padding: 2.5rem clamp(1rem, 6vw, 5rem); background: #262626; color: #e8e8e8; font: 16px/1.6 monospace; }
+    h1 { margin: 0; color: #f2d45c; font-size: 1.4rem; }
+    p { max-width: 44rem; color: #b0b0b0; }
+    ul { margin: 1.5rem 0; padding: 0; list-style: none; }
+    a { display: inline-block; min-width: 12rem; padding: 0.5rem 0; color: #f2d45c; }
+    </style>
+    <h1>Ladybird, in a window of cher</h1>
+    <p>A web browser that runs inside this page. This first page is a file here; the links leave for the web. A site opens
+    where it lets other sites read it, as these do.</p>
+    <ul>
+    <li><a href="https://ladybird.org/">Ladybird</a> the browser you are looking at</li>
+    <li><a href="https://html.spec.whatwg.org/multipage/">HTML Standard</a> what it is written after</li>
+    <li><a href="https://webassembly.org/">WebAssembly</a> what it was compiled to</li>
+    <li><a href="https://git-scm.com/">Git</a> the manual and the book</li>
+    <li><a href="https://missing.csail.mit.edu/">Missing Semester</a> the shell, editors and version control</li>
+    <li><a href="https://htmx.org/">htmx</a> a library and its essays</li>
+    <li><a href="https://wttr.in/">Weather</a> where you are, in letters</li>
+    <li><a href="https://ncase.me/trust/">Evolution of Trust</a> a game, half an hour</li>
+    <li><a href="https://slopshare.dev/">slopshare.dev</a> where Dolly comes from</li>
+    </ul>
+    </html>
 FILE /usr/share/cher/shell
     #!/bin/slop
     printf 'A shell, in this page. Things to try:\n\n'

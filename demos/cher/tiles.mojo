@@ -137,14 +137,47 @@ struct Tiles(Movable):
         if node.id != 0:
             found.append(Tile(node.id, area))
             return
+        var halves = self._halves(at, area)
+        self._frames(node.first, halves[0], found)
+        self._frames(node.second, halves[1], found)
+
+    def _halves(self, split: Int, area: Rect) -> Tuple[Rect, Rect]:
+        """The area of a split's first and of its second."""
+        ref node = self.nodes[split]
         if node.across:
             var width = (area.width * node.share + WHOLE // 2) // WHOLE
-            self._frames(node.first, Rect(area.x, area.y, width, area.height), found)
-            self._frames(node.second, Rect(area.x + width, area.y, area.width - width, area.height), found)
-        else:
-            var height = (area.height * node.share + WHOLE // 2) // WHOLE
-            self._frames(node.first, Rect(area.x, area.y, area.width, height), found)
-            self._frames(node.second, Rect(area.x, area.y + height, area.width, area.height - height), found)
+            return (Rect(area.x, area.y, width, area.height), Rect(area.x + width, area.y, area.width - width, area.height))
+        var height = (area.height * node.share + WHOLE // 2) // WHOLE
+        return (Rect(area.x, area.y, area.width, height), Rect(area.x, area.y + height, area.width, area.height - height))
+
+    def _area(self, at: Int, area: Rect) -> Rect:
+        """The node's part of its workspace's area."""
+        var split = self.nodes[at].parent
+        if split < 0:
+            return area
+        var halves = self._halves(split, self._area(split, area))
+        return halves[0] if self.nodes[split].first == at else halves[1]
+
+    def make_room(mut self, id: UInt64, across: Bool, pixels: Int, least: Int, area: Rect) -> Bool:
+        """The window's tile at least so many pixels wide, or high, where that leaves its neighbour the
+        least; whether it is."""
+        var at = self.find(id)
+        if at < 0:
+            return False
+        var now = self._area(at, area)
+        if (now.width if across else now.height) >= pixels:
+            return True
+        while self.nodes[at].parent >= 0:
+            var split = self.nodes[at].parent
+            if self.nodes[split].across == across:
+                var both = self._area(split, area)
+                var whole = both.width if across else both.height
+                if whole - pixels >= least:
+                    var share = (pixels * WHOLE + whole - 1) // whole
+                    self.nodes[split].share = share if self.nodes[split].first == at else WHOLE - share
+                    return True
+            at = split
+        return False
 
     def grow(mut self, id: UInt64, across: Bool, by: Int):
         """The window's part of the nearest split that way larger by `by` of WHOLE, or smaller."""
