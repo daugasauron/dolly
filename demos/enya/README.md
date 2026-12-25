@@ -11,8 +11,11 @@ as a name is typed ([`finder.mojo`](finder.mojo)):
   not there. One install is fetched at a time; another says what it waits for.
 - what `cher-apps` knows and the site does not offer, said so.
 
+With nothing typed, Left and Right, or a tap, show the programs, the tools, the languages or the libraries instead, by the
+guide's groups; the line under the list says how the one chosen is used.
+
 Several words find what all of them describe (`image editor`), also by words that are not shown
-(`/usr/share/enya/about`'s third column), unless the line begins with a command that is here, which then runs.
+(`/usr/share/amy/guide`, the package `amy-guide`), unless the line begins with a command that is here, which then runs.
 A name typed nearly right finds what it is near.
 
 How a package's program is opened comes from `cher-apps`'s list, its name and picture from
@@ -21,6 +24,9 @@ How a package's program is opened comes from `cher-apps`'s list, its name and pi
 error has a terminal that shows what it said.
 
 - `enya`: the launcher.
+- `amy-guide`: what the packages are for, how each is used and what it fetches; `amy-guide convert a picture` in a terminal.
 
 Tests: [`test/face.mojo`](test/face.mojo), natively, what is found and how it looks, as pictures;
-[`test/enya-browser.mjs`](test/enya-browser.mjs), in a browser.
+[`test/enya-browser.mjs`](test/enya-browser.mjs), in a browser. [`guide.test.mjs`](guide.test.mjs) holds the guide against the
+recipes: a package without a row fails it; [`test/guide-browser.mjs`](test/guide-browser.mjs) runs every example.
+[`guide.mjs`](guide.mjs) writes its megabytes.
