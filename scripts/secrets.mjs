@@ -29,8 +29,12 @@ export function privateKey(text) {
   return /^[A-Za-z0-9+/=]{64,}$/.test(body) && !publicKeys.has(sha256(Buffer.from(`${block}\n`, "latin1")));
 }
 
-// What is found in BYTES before END, as [offset, what]. A test's own token says that it is one: not-a-real-key.
-export function secretsIn(bytes, end = bytes.length) {
+// Whether TEXT, from a PEM header on, is one that ends its line: in a commit that is enough, since a diff's marks, a comment's
+// or a quote's stand before each line of the key, and a cut-off or removed one was a key too.
+export const privateKeyHeader = text => /^-----BEGIN [A-Z ]*PRIVATE KEY-----[\x00-\x1f\x7f]?(?:\n|$)/.test(text);
+
+// What is found in BYTES before END, as [offset, what], with ISKEY's rule for a private key. A test's own token says that it is one: not-a-real-key.
+export function secretsIn(bytes, isKey = privateKey, end = bytes.length) {
   const found = [];
   const at = (text, visit) => { for (let index = bytes.indexOf(text); index >= 0 && index < end; index = bytes.indexOf(text, index + 1)) visit(index); };
   for (const [start, shape] of tokens) at(start, index => {
@@ -38,33 +42,33 @@ export function secretsIn(bytes, end = bytes.length) {
     if (token && !token.includes("not-a-real-key")) found.push([index, `a token that begins ${start}`]);
   });
   at(keyHeader, index => {
-    const line = bytes.latin1Slice(Math.max(0, index - 64), index), begin = line.lastIndexOf("-----BEGIN ");
-    if (begin < 0) return;
-    const offset = index - line.length + begin;
-    if (privateKey(bytes.latin1Slice(offset, Math.min(bytes.length, offset + keyBytes)))) found.push([offset, "a private key"]);
+    const [begin] = /-----BEGIN [A-Z ]*$/.exec(bytes.latin1Slice(Math.max(0, index - 256), index)) ?? [];
+    if (!begin) return;
+    const offset = index - begin.length;
+    if (isKey(bytes.latin1Slice(offset, Math.min(bytes.length, offset + keyBytes)))) found.push([offset, "a private key"]);
   });
   return found.sort(([left], [right]) => left - right);
 }
 
 // Reads PIECES in turn, each with the end of the one before it, so that nothing is cut in two; visits [offset, what].
 const overlap = 2 * keyBytes;
-async function search(pieces, visit) {
+async function search(pieces, isKey, visit) {
   let held = Buffer.alloc(0), position = 0;
   for await (const piece of pieces) {
     held = Buffer.concat([held, piece]);
     const end = held.length - overlap;
     if (end <= 0) continue;
-    for (const [offset, what] of secretsIn(held, end)) visit(position + offset, what);
+    for (const [offset, what] of secretsIn(held, isKey, end)) visit(position + offset, what);
     held = held.subarray(end);
     position += end;
   }
-  for (const [offset, what] of secretsIn(held)) visit(position + offset, what);
+  for (const [offset, what] of secretsIn(held, isKey)) visit(position + offset, what);
 }
 
 // The files of IMAGE that hold one, as [file, what]: IMAGE as DIRECTORY holds it (image-snapshot.mjs), which throws if it can't be read whole.
 export const secretsInImage = (directory, image) => withSnapshot(directory, image, async snapshot => {
   const found = [];
-  await search(snapshot.chunks(), (offset, what) => found.push([offset, what]));
+  await search(snapshot.chunks(), privateKey, (offset, what) => found.push([offset, what]));
   if (!found.length) return [];
   const files = [...(await scanSnapshotRecords(snapshot.chunks(), () => false)).records];
   return found.map(([at, what]) => [files.findLast(([, { offset }]) => offset <= at)?.[0] ?? "a path", what]);
@@ -83,7 +87,7 @@ async function secretsInCommits(range) {
   const git = spawn("git", ["log", "-p", "--cc", "--text", "--format=commit %H%n%B", range], { stdio: ["ignore", "pipe", "inherit"] });
   const ended = new Promise((resolve, reject) => git.once("close", status => status === 0 ? resolve() : reject(new Error(`git log ${range} failed`))));
   const found = [];
-  await search(git.stdout, (offset, what) => found.push([`byte ${offset} of git log -p --cc --text ${range}`, what]));
+  await search(git.stdout, privateKeyHeader, (offset, what) => found.push([`byte ${offset} of git log -p --cc --text ${range}`, what]));
   await ended;
   return found;
 }
