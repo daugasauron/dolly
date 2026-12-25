@@ -42,6 +42,12 @@ FILE /etc/dolly/init.slop
     printf 'cher starts...\n'
     export DOLLY_WINDOWS=/dev/win
     export PATH=/usr/share/cher/bin:$PATH
+    # A saved session, opened again.
+    if test -e /tmp/cher
+    then
+      /usr/share/enya/start restored &
+      while test -e /tmp/cher; do sleep 0.02; done
+    fi
     # The page's address can name a program: that opens alone, and the terminal after it. cher starts it
     # itself, for one that takes the whole page can have it only from cher.
     if test -e /tmp/opened-with
