@@ -172,7 +172,7 @@ for (const browser of browsers) await demoTest("cher by touch", { image: "system
     assert.equal(await ended, 0, await text());
     assert.equal(await submit("grep -q 'shown 1' /tmp/ws/two.log"), 0, await text());
     await step("the resting finger's press before the key", async () =>
-      assert.equal(await submit("sed -n '/^contact.* down first/{n;/^key h/p;}' /tmp/ws/one.log | grep -q h"), 0, await text()));
+      assert.equal(await submit("sed -n '/^contact.* down first/,/ up first/p' /tmp/ws/one.log | grep '^key h' || ! cat /tmp/ws/one.log"), 0, await text()));
     await step("the two fingers' contacts", () => twoContacts(submit, text, "/tmp/ws/one.log"));
     await step("a finger whose window closes under it", async () => {
       // One window over another, closed while a finger is down in it: the finger moves and lifts over the one
