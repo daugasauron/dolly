@@ -75,6 +75,15 @@ await check('a piped stdin data listener starts flowing without explicit resume'
   const result = await done;
   assert(result.status === 0 && result.stdout.toString() === 'rpc input\nEOF\n', 'stdin listener exited without consuming its pipe');
 });
+await check('a destroyed stdin is left to a child that inherits it', async () => {
+  const child = spawn('/usr/bin/janis', ['-e',
+    'const { stdin } = process; stdin.on("data", () => {}); stdin.once("data", () => { stdin.destroy(); require("node:child_process").spawn("/bin/cat", { stdio: "inherit" }); }); stdin.on("close", () => console.log("closed"));']);
+  const done = completion(child);
+  child.stdin.write('for the parent\n');
+  child.stdout.once('data', () => child.stdin.end('for the child\n'));
+  const result = await done;
+  assert(result.status === 0 && result.stdout.toString() === 'closed\nfor the child\n', 'the child did not read what followed: ' + result.stdout);
+});
 await check('paused output stays in the kernel pipe until resumed', async () => {
   const child = spawn('/bin/slop', ['-c', '/bin/echo prefix; /bin/sleep .2; /bin/echo suffix']);
   const done = completion(child);

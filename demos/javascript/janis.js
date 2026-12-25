@@ -815,6 +815,15 @@ class JanisStdin extends JanisEventEmitter {
   }
   resume() { this.#resumed = true; return this; }
   pause() { this.#resumed = false; return this; }
+  // Leaves descriptor 0 open, for a child that inherits it.
+  destroyed = false;
+  destroy() {
+    if (this.destroyed) return this;
+    this.destroyed = true;
+    this.readable = false;
+    setImmediate(() => this.emit("close"));
+    return this;
+  }
   // An unreferenced stdin still reads while other work keeps the loop alive.
   refed = true;
   ref() { this.refed = true; return this; }
