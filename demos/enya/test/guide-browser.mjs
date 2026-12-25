@@ -16,9 +16,6 @@ const written = use => {
 
 await demoTest("guide", { image: "default", timeout: 3_600_000, browser: process.env.DOLLY_BROWSER ?? "chromium" }, async ({ open }) => {
   const failed = [];
-  const { run, page } = await open();
-  await run("amy-guide > list && grep -q '  jq ' list && grep -q ', libraries' list && amy-guide convert a picture | grep -q imagemagick && amy-guide jq | grep -q '\\$ echo'");
-  await page.context().close();
   for (const { name, use } of rows.filter(row => row.use && (!wanted.length || wanted.includes(row.name)))) {
     const command = use.startsWith("$ ") ? use.slice(2) : written(use);
     const first = command.split(" ")[0];

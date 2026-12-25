@@ -301,10 +301,6 @@ static void refresh(void) {
   }
   if (phone != handheld) handheld = phone, resize(width, own_height());
   read_fetching();
-  /* An X server's window has its program's name before the program has drawn: not open yet. */
-  const size_t name_length = strcspn(fetching, " ");
-  if (strncmp(fetching + name_length, " opening", 8) == 0 && strncmp(fetching, beside_said, name_length) == 0 && strcmp(beside_said + name_length, " is open") == 0)
-    beside[0] = beside_said[0] = 0;
   pass_on();
   read_copied();
   char clock[128];

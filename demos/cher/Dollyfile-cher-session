@@ -23,7 +23,7 @@ INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 3483dae5b826ea8aa258416688c
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 637a0d27a9434602ed335ecbc2eb48a374d648f3066b7bf9160d8bcb07fcf0d1
 INSTALL /demos/adele/Dollyfile-adele 618375a0ff144a421f08f3b97fc0255e424d9a3000f5389f6b4140eb266cefce
 INSTALL /demos/cher/Dollyfile-cher-apps 4411619e5d7fa93057069f6699f7ed555417ae2d873b452b974c521ceb9df453
-INSTALL /demos/enya/Dollyfile-enya 0c6d39085029c3c986165aeda5ba8d35a2b57f18776a995285db80708076af9a
+INSTALL /demos/enya/Dollyfile-enya 5cc9349a0541ff82da01c9043dc6abc0702bd724b2b9e52119e3321080c9835e
 INSTALL /demos/desktop/Dollyfile-amy-categories 4bb779c342ac490f201d8ce2026fc82c8179ccf97664b91e1b49269ed8ac7e69
 # The first terminal says how to go on, in its first picture: nothing opens that was not asked for.
 FILE /usr/share/cher/first-shell
