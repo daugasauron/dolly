@@ -350,7 +350,7 @@ struct Launcher(Movable):
                 _ = self.asked.pop(n)
         var changed = len(now) != len(self.busy)
         for n in range(min(len(now), len(self.busy))):
-            changed = changed or now[n].says != self.busy[n].says or now[n].fetched != self.busy[n].fetched or now[n].failed != self.busy[n].failed
+            changed = changed or now[n].says != self.busy[n].says or now[n].fetched != self.busy[n].fetched or now[n].note != self.busy[n].note or now[n].failed != self.busy[n].failed
         var fewer = len(now) < len(self.busy)
         var opens = False
         for doing in now:
