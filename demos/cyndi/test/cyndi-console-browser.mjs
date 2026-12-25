@@ -1,16 +1,16 @@
 // cyndi's console in cyndi-sales, as a user has it: the cursor where the
 // next character goes; Pi installed in it with `amy install pi-dolly`, whose shell tool, asked by
 // a scripted model, adds a cell that draws a square and runs it with the cyndi command; a drag and a
-// double click copying the console's text; a paste larger than the terminal's input (4 KiB) arriving whole.
+// double click copying the console's text; the leader's key typed to a program; a paste larger than the terminal's input (4 KiB) arriving whole.
 // Usage: [DOLLY_BROWSER=firefox] node demos/cyndi/test/cyndi-console-browser.mjs
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { delay, demoTest, framePoint, shellQuote, waitForDisplay } from "../../browser.mjs";
-import { chord, click, clickAndType, consoleButton, firstLine, green, inConsole, shows, square, toolbar, type, until } from "./window.mjs";
+import { chord, click, clickAndType, code, consoleButton, firstLine, green, inConsole, shows, square, toolbar, type, until } from "./window.mjs";
 
 // The console in the window's pixels: its first cell's top left, its extent, and a cell's size.
-const screen = { left: 653, top: 451, right: 1262, bottom: 750, cell: 6.78, row: 16 };
+const screen = { left: 634, top: 458, right: 1253, bottom: 760, cell: 7.2, row: 17 };
 
 // A model for Pi that asks for one command, then answers: Pi's shell tool adds a cell that draws
 // a square and runs it with the cyndi command. What each request held is kept.
@@ -47,11 +47,11 @@ const large = Array.from({ length: 400 }, (_, line) => `line ${line}: ${"abcdefg
 // its block (cyndi's yellow at 0x90 over the background, the console having the keys) and the
 // right edge of the text before it across the middle of its row; or Pi, once it has the keys: no
 // cursor block (Pi hides it, drawing its own) and its editor's rule, a row lit across more of the
-// console than a line of text lights (88% against 74%).
+// console than a line of text lights (94% against 74%).
 function consoleShows({ left, top, right, bottom, row, pi = false }) {
   const { width } = displaySnapshot, data = displaySnapshot.getContext("2d").getImageData(0, 0, width, bottom).data;
   const near = (x, y, rgb) => [0, 1, 2].reduce((sum, at) => sum + Math.abs(data[(y * width + x) * 4 + at] - rgb[at]), 0) < 30;
-  const block = (x, y) => [0, 1, 2, 3].every(step => near(x + step, y, [0x98, 0x87, 0x43]));
+  const block = (x, y) => [0, 1, 2, 3].every(step => near(x + step, y, [0x95, 0x84, 0x40]));
   let ruled = false;
   for (let y = top; y < bottom; y++) {
     let lit = 0;
@@ -60,7 +60,7 @@ function consoleShows({ left, top, right, bottom, row, pi = false }) {
       if (!block(x, y)) continue;
       if (pi) return null;
       let text = x - 1;
-      while (text > left && near(text, y + row / 2, [0x26, 0x26, 0x26])) text--;
+      while (text > left && near(text, y + (row >> 1), [0x1f, 0x1f, 0x1f])) text--;
       return { cursor: x, text };
     }
     ruled ||= lit > (right - left) * 0.8;
@@ -129,12 +129,15 @@ await demoTest("cyndi's console and pi", { image: "cyndi-sales", browser: proces
   await page.keyboard.press("Control+Shift+V");
   await chord(page, "d");
 
-  // The file the paste wrote, as a cell reads it.
+  // The leader's key is the shell's here: it clears no results.
+  await type(page, "printf %s '`l`' > /tmp/typed\n");
+
+  // The files the paste and the shell wrote, as a cell reads them.
   await chord(page, "l");
-  await click(page, 40, firstLine);
+  await click(page, code, firstLine);
   await chord(page, "End");
   await type(page, `\n# %%\nimport hashlib\n${square(
-    `hashlib.sha256(open("/tmp/pasted", "rb").read()).hexdigest() == "${createHash("sha256").update(large).digest("hex")}"`)}\n`);
-  await until(page, "the whole paste");
+    `hashlib.sha256(open("/tmp/pasted", "rb").read()).hexdigest() == "${createHash("sha256").update(large).digest("hex")}" and open("/tmp/typed").read() == "\`l\`"`)}\n`);
+  await until(page, "the whole paste and the leader's key");
 });
 provider.close();

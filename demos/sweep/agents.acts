@@ -1,0 +1,3828 @@
+# Ten agents in one repository
+# since 1798038000
+@0 - n config/sbase-grep.patch 1239
+@0 - n config/sbase-head.patch 1076
+@0 - n config/sbase-sed.patch 2161
+@0 - n config/sbase-sort.patch 1995
+@0 - n config/sbase-tail.patch 307
+@0 - n demos/aretha/aretha/house.mojo 4704
+@0 - n demos/babel/Dollyfile-babel 627
+@0 - n demos/babel/Dollyfile-babel-build 1864
+@0 - n demos/babel/Makefile 534
+@0 - n demos/babel/air.wgsl 5801
+@0 - n demos/babel/babel.c 27372
+@0 - n demos/babel/draw.wgsl 13737
+@0 - n demos/babel/emmintrin.h 2444
+@0 - n demos/babel/hands.h 2830
+@0 - n demos/babel/last.wgsl 1352
+@0 - n demos/babel/prepare-sources.sh 420
+@0 - n demos/babel/show.wgsl 2705
+@0 - n demos/babel/stones.c 21050
+@0 - n demos/babel/stones.h 1827
+@0 - n demos/babel/upstreams.json 187
+@0 - n demos/babel/world.wgsl 1279
+@0 - n demos/bench/Dollyfile-bench 784
+@0 - n demos/bench/bench.hpp 17127
+@0 - n demos/bench/compute.hpp 3969
+@0 - n demos/bench/prepare-sources.sh 229
+@0 - n demos/blender/Dollyfile-clay 2671
+@0 - n demos/blender/Dollyfile-lighthouse 2189
+@0 - n demos/blender/clay/beast.py 9099
+@0 - n demos/blender/clay/clay.py 24324
+@0 - n demos/blender/clay/fingers.c 2049
+@0 - n demos/blender/lighthouse/lighthouse.py 14546
+@0 - n demos/blobby/Dollyfile-blobby 4366
+@0 - n demos/blobby/Makefile 1409
+@0 - n demos/blobby/README.md 1889
+@0 - n demos/blobby/blobby-dolly.patch 8331
+@0 - n demos/blobby/prepare-blobby.sh 1184
+@0 - n demos/blobby/prepare-sources.sh 980
+@0 - n demos/blobby/test/amy-browser.mjs 218
+@0 - n demos/blobby/test/amy-cases.json 416
+@0 - n demos/blobby/test/blobby-browser.mjs 4871
+@0 - n demos/browser.test.mjs 1135
+@0 - n demos/cher/clips.c 2314
+@0 - n demos/cher/test/house.mojo 2236
+@0 - n demos/cher/test/sdl-scale-browser.mjs 4019
+@0 - n demos/cher/test/sdl-scale.c 1248
+@0 - n demos/cher/test/x-clipboard-browser.mjs 2698
+@0 - n demos/company/llm/llm.py 11145
+@0 - n demos/company/llm/test/clouds.mjs 10563
+@0 - n demos/company/llm/test/llm-browser.mjs 1714
+@0 - n demos/company/llm/test/llm.test.mjs 4777
+@0 - n demos/craft/kept.rs 8086
+@0 - n demos/craft/platform/cpal/mod.rs 9308
+@0 - n demos/craft/platform/winit/managed.rs 2630
+@0 - n demos/craft/test/kept-gpu-browser.mjs 6488
+@0 - n demos/craft/test/losing_docx.py 3429
+@0 - n demos/creature/README.md 1014
+@0 - n demos/currents/Dollyfile-currents 953
+@0 - n demos/currents/Dollyfile-currents-build 1735
+@0 - n demos/currents/currents.c 35585
+@0 - n demos/currents/prepare-sources.sh 339
+@0 - n demos/currents/upstreams.json 196
+@0 - n demos/cyndi/Dollyfile-cyndi-report 1733
+@0 - n demos/cyndi/cyndi-report 12693
+@0 - n demos/cyndi/dashboard.typ 2521
+@0 - n demos/cyndi/pi-skill-report.md 1471
+@0 - n demos/cyndi/report.typ 1699
+@0 - n demos/cyndi/test/cyndi-dashboard-browser.mjs 2274
+@0 - n demos/cyndi/test/cyndi-report-browser.mjs 2383
+@0 - n demos/desktop/test/system-monitor-browser.mjs 2045
+@0 - n demos/doom/Dollyfile-freedoom 3184
+@0 - n demos/doom/Makefile 1745
+@0 - n demos/doom/README.md 1153
+@0 - n demos/doom/chocolate-doom-dolly.patch 494
+@0 - n demos/doom/chocolate-doom.cfg 196
+@0 - n demos/doom/config.h 437
+@0 - n demos/doom/default.cfg 165
+@0 - n demos/doom/prepare-doom.sh 1392
+@0 - n demos/doom/prepare-sources.sh 1340
+@0 - n demos/doom/source-pins.sh 712
+@0 - n demos/doom/test/amy-browser.mjs 218
+@0 - n demos/doom/test/amy-cases.json 461
+@0 - n demos/doom/test/freedoom-browser.mjs 3028
+@0 - n demos/doom/upstreams.json 476
+@0 - n demos/drumhead/Dollyfile-drumhead 1610
+@0 - n demos/drumhead/Dollyfile-drumhead-build 3060
+@0 - n demos/drumhead/README.md 1156
+@0 - n demos/drumhead/drumhead-sound.c 3424
+@0 - n demos/drumhead/drumhead.mojo 16876
+@0 - n demos/drumhead/membrane.c 7225
+@0 - n demos/drumhead/membrane.h 1211
+@0 - n demos/drumhead/prepare-sources.sh 871
+@0 - n demos/drumhead/sound.h 360
+@0 - n demos/drumhead/test/drumhead-browser.mjs 5433
+@0 - n demos/drumhead/test/membrane-test.c 1986
+@0 - n demos/drumhead/upstreams.json 206
+@0 - n demos/every-byte/Dollyfile-every-byte 2362
+@0 - n demos/every-byte/README.md 84
+@0 - n demos/every-byte/every-byte.mojo 25043
+@0 - n demos/every-byte/land.mojo 18307
+@0 - n demos/every-byte/light.mojo 20122
+@0 - n demos/every-byte/prepare-sources.sh 904
+@0 - n demos/every-byte/scene.mojo 12759
+@0 - n demos/every-byte/test/every-byte-browser.mjs 1875
+@0 - n demos/every-byte/told.mojo 11936
+@0 - n demos/every-byte/upstreams.json 253
+@0 - n demos/every-byte/view.mojo 8486
+@0 - n demos/every-moment/Dollyfile-every-moment 3489
+@0 - n demos/every-moment/every-moment.mojo 41817
+@0 - n demos/every-moment/examples/overflow.c 489
+@0 - n demos/every-moment/examples/primes.c 311
+@0 - n demos/every-moment/examples/sorts.c 1564
+@0 - n demos/every-moment/examples/waves.c 640
+@0 - n demos/every-moment/field.mojo 14446
+@0 - n demos/every-moment/marks.mojo 14687
+@0 - n demos/every-moment/moment.c 4996
+@0 - n demos/every-moment/pace.mojo 2165
+@0 - n demos/every-moment/run.mojo 16092
+@0 - n demos/every-moment/test/every-moment-browser.mjs 2609
+@0 - n demos/every-moment/upstreams.json 259
+@0 - n demos/ffmpeg/Dollyfile-record 1291
+@0 - n demos/ffmpeg/ffmpeg-9.1-dolly.patch 1166
+@0 - n demos/ffmpeg/libcurl.c 10616
+@0 - n demos/ffmpeg/record.c 8616
+@0 - n demos/ffmpeg/test/record-browser.mjs 2209
+@0 - n demos/ghostty-gtk/build-flex.sh 1246
+@0 - n demos/glass/eye.h 7023
+@0 - n demos/glass/glass.c 10234
+@0 - n demos/glass/melt.wgsl 13865
+@0 - n demos/glass/test/eye.mjs 2870
+@0 - n demos/go/Dollyfile-csvtk 2510
+@0 - n demos/go/Dollyfile-shfmt 1875
+@0 - n demos/go/Dollyfile-yq 2072
+@0 - n demos/godot/Dollyfile-abbey 2602
+@0 - n demos/godot/Dollyfile-godot-remote 2874
+@0 - n demos/godot/Dollyfile-marble-works 3909
+@0 - n demos/godot/abbey/export_presets.cfg 185
+@0 - n demos/godot/abbey/main.gd 18893
+@0 - n demos/godot/abbey/make/beast.py 9575
+@0 - n demos/godot/abbey/polyhaven.txt 7055
+@0 - n demos/godot/airtime/foundry.course 1530
+@0 - n demos/godot/airtime/ghost.gd 1888
+@0 - n demos/godot/lantern-drift/touch.gd 3393
+@0 - n demos/godot/marble-works/SKILL.md 3025
+@0 - n demos/godot/marble-works/export_presets.cfg 174
+@0 - n demos/godot/marble-works/levels/first.works 1170
+@0 - n demos/godot/marble-works/main.gd 15972
+@0 - n demos/godot/marble-works/main.tscn 150
+@0 - n demos/godot/marble-works/parts.gd 5923
+@0 - n demos/godot/marble-works/project.godot 841
+@0 - n demos/godot/remote/SKILL.md 2122
+@0 - n demos/godot/remote/remote.gd 6463
+@0 - n demos/gorge/Cargo.lock 26302
+@0 - n demos/gorge/Cargo.toml 518
+@0 - n demos/gorge/Dollyfile-gorge 1027
+@0 - n demos/gorge/Dollyfile-gorge-build 2446
+@0 - n demos/gorge/README.md 2124
+@0 - n demos/gorge/prepare-gorge-sources.py 2817
+@0 - n demos/gorge/prepare-sources.sh 209
+@0 - n demos/gorge/src/main.rs 576
+@0 - n demos/gorge/src/maths.rs 2348
+@0 - n demos/gorge/src/page.rs 18197
+@0 - n demos/gorge/src/render.rs 48553
+@0 - n demos/gorge/src/still.rs 10519
+@0 - n demos/gorge/src/wgsl/cull.wgsl 5537
+@0 - n demos/gorge/src/wgsl/resolve.wgsl 3660
+@0 - n demos/gorge/src/world.rs 9714
+@0 - n demos/gorge/src/worlds/canyon.wgsl 21000
+@0 - n demos/gorge/test/gorge-gpu-browser.mjs 3039
+@0 - n demos/gorge/upstreams.json 195
+@0 - n demos/graphviz/Dollyfile-graphviz 4708
+@0 - n demos/graphviz/README.md 914
+@0 - n demos/graphviz/prepare-sources.sh 405
+@0 - n demos/graphviz/source-pins.sh 397
+@0 - n demos/graphviz/test/graphviz-browser.mjs 1231
+@0 - n demos/graphviz/upstreams.json 257
+@0 - n demos/gridcraft/config/ask-before-loss.patch 3907
+@0 - n demos/gridcraft/config/no-discord.patch 447
+@0 - n demos/gtk-apps/Dollyfile-homebank 3890
+@0 - n demos/gtk-apps/gpicview-dolly.patch 273
+@0 - n demos/gtk-apps/homebank-soup.h 2136
+@0 - n demos/gtk-apps/test/emacs-cher-browser.mjs 4054
+@0 - n demos/gtk-apps/test/evince-cher-browser.mjs 2375
+@0 - n demos/gtk-apps/test/gtk-cher-browser.mjs 4641
+@0 - n demos/gtk-apps/test/homebank-cher-browser.mjs 2346
+@0 - n demos/gtk/gdk-dolly/gdkpage-dolly.c 8930
+@0 - n demos/hall/test/hall-browser.mjs 4500
+@0 - n demos/hand/Dollyfile-hand 1601
+@0 - n demos/hand/README.md 730
+@0 - n demos/hand/hand.c 15532
+@0 - n demos/hand/prepare-sources.sh 251
+@0 - n demos/hand/source-pins.sh 259
+@0 - n demos/hand/test/hand-browser.mjs 4866
+@0 - n demos/hand/upstreams.json 477
+@0 - n demos/hardware/bare.js 8001
+@0 - n demos/hardware/bare.mjs 1643
+@0 - n demos/hardware/gpu.c 9944
+@0 - n demos/hardware/hardware.c 20642
+@0 - n demos/hardware/native/Cargo.toml 311
+@0 - n demos/hardware/native/build.sh 1077
+@0 - n demos/hardware/native/src/lib.rs 1371
+@0 - n demos/imagemagick/Dollyfile-libheif 1609
+@0 - n demos/imagemagick/test/fixtures/earthrise.heic 15560
+@0 - n demos/javascript/janis-repl.js 3018
+@0 - n demos/javascript/test/api-clients-browser.mjs 3527
+@0 - n demos/javascript/test/fixtures/api-clients/archives.mjs 1793
+@0 - n demos/javascript/test/fixtures/api-clients/package-lock.json 30879
+@0 - n demos/javascript/test/fixtures/api-clients/package.json 282
+@0 - n demos/javascript/test/fixtures/api-clients/services.mjs 12567
+@0 - n demos/javascript/test/fixtures/company.mjs 5896
+@0 - n demos/javascript/test/fixtures/network-cases.mjs 8250
+@0 - n demos/javascript/test/fixtures/npm-archives.mjs 2339
+@0 - n demos/javascript/test/fixtures/stream-cases.mjs 12663
+@0 - n demos/labels/labels 1059
+@0 - n demos/labels/test/labels-browser.mjs 4030
+@0 - n demos/ladybird/pages/error.html 938
+@0 - n demos/ladybird/pages/hands.js 3111
+@0 - n demos/ladybird/pages/keys.js 7431
+@0 - n demos/ladybird/pages/newtab.html 1990
+@0 - n demos/ladybird/pages/pages.py 834
+@0 - n demos/ladybird/pages/reader.js 5994
+@0 - n demos/ladybird/test/fixtures/pictures/page.html 416
+@0 - n demos/ladybird/test/fixtures/whitney-article.html 1160
+@0 - n demos/ladybird/test/fixtures/whitney-form.html 288
+@0 - n demos/ladybird/test/fixtures/whitney-prompt.html 336
+@0 - n demos/ladybird/test/ladybird-tab-browser.mjs 3049
+@0 - n demos/ladybird/ui/Completion.cpp 4574
+@0 - n demos/ladybird/ui/Errands.cpp 6800
+@0 - n demos/ladybird/ui/Errands.h 1059
+@0 - n demos/landing/test/live-browser.mjs 2091
+@0 - n demos/landing/test/notices-browser.mjs 2280
+@0 - n demos/landing/test/session-browser.mjs 1811
+@0 - n demos/landing/test/theme-browser.mjs 1458
+@0 - n demos/languages/Dollyfile-languages 2563
+@0 - n demos/languages/README.md 1237
+@0 - n demos/languages/languages 4480
+@0 - n demos/languages/prepare-sources.sh 216
+@0 - n demos/languages/test/languages-browser.mjs 1501
+@0 - n demos/languages/upstreams.json 210
+@0 - n demos/light/README.md 937
+@0 - n demos/light/light.c 27714
+@0 - n demos/light/shelf.wgsl 7813
+@0 - n demos/light/test/light-browser.mjs 3956
+@0 - n demos/live/Dollyfile-live 1436
+@0 - n demos/live/Dollyfile-live-build 2163
+@0 - n demos/live/Dollyfile-live-room 1693
+@0 - n demos/live/README.md 1803
+@0 - n demos/live/lens.c 9568
+@0 - n demos/live/live-run.c 22976
+@0 - n demos/live/live.c 20080
+@0 - n demos/live/live.h 2260
+@0 - n demos/live/prepare-sources.sh 386
+@0 - n demos/live/sketch.h 8209
+@0 - n demos/live/source.c 12357
+@0 - n demos/live/stage.c 12151
+@0 - n demos/live/test/live-browser.mjs 7205
+@0 - n demos/live/upstreams.json 234
+@0 - n demos/notebook/Dollyfile-notebook 1340
+@0 - n demos/notebook/README.md 1412
+@0 - n demos/notebook/day-length.py 986
+@0 - n demos/notebook/notebook.py 11954
+@0 - n demos/notebook/prepare-sources.sh 224
+@0 - n demos/notebook/test/notebook-browser.mjs 2534
+@0 - n demos/notebook/upstreams.json 211
+@0 - n demos/paper-desk/Dollyfile-paper-desk 6445
+@0 - n demos/paper-desk/README.md 1134
+@0 - n demos/paper-desk/app/example.typ 1519
+@0 - n demos/paper-desk/app/main.gd 11645
+@0 - n demos/paper-desk/app/pages.gd 8752
+@0 - n demos/paper-desk/bin/paper 4308
+@0 - n demos/paper-desk/test/desk.mjs 11017
+@0 - n demos/paper-desk/test/paper-desk-browser.mjs 4880
+@0 - n demos/paperwork/Dollyfile-paperwork 1766
+@0 - n demos/paperwork/README.md 3184
+@0 - n demos/paperwork/expenses/Makefile 794
+@0 - n demos/paperwork/expenses/expenses.sql 2004
+@0 - n demos/paperwork/expenses/letter.typ 2029
+@0 - n demos/paperwork/pi-skill.md 1988
+@0 - n demos/paperwork/prepare-sources.sh 310
+@0 - n demos/paperwork/test/paperwork-browser.mjs 1976
+@0 - n demos/paperwork/upstreams.json 239
+@0 - n demos/personas/workspace/public/brand 327
+@0 - n demos/pi/Dollyfile-toolbelt 2484
+@0 - n demos/pi/sign-in.js 7721
+@0 - n demos/pi/test/fixtures/mcp/company.mjs 5762
+@0 - n demos/pi/test/fixtures/mcp/local.mjs 1010
+@0 - n demos/pi/test/fixtures/mcp/package-lock.json 45215
+@0 - n demos/pi/test/fixtures/mcp/release.mjs 469
+@0 - n demos/pi/test/fixtures/mcp/sandbox.mjs 4162
+@0 - n demos/pi/test/fixtures/mcp/tracker.mjs 4143
+@0 - n demos/pi/test/mcp-browser.mjs 4289
+@0 - n demos/pi/test/sign-in.test.mjs 4233
+@0 - n demos/play/Dollyfile-play 2537
+@0 - n demos/play/README.md 1415
+@0 - n demos/play/play.c 29370
+@0 - n demos/play/prepare-sources.sh 117
+@0 - n demos/play/test/play-browser.mjs 1922
+@0 - n demos/play/upstreams.json 246
+@0 - n demos/popup-card/Dollyfile-popup-card 3615
+@0 - n demos/popup-card/Dollyfile-popup-card-build 2728
+@0 - n demos/popup-card/card.hpp 33760
+@0 - n demos/popup-card/light.hpp 7856
+@0 - n demos/popup-card/main.cpp 19925
+@0 - n demos/popup-card/prepare-sources.sh 295
+@0 - n demos/popup-card/test/popup-card-browser.mjs 6692
+@0 - n demos/popup-card/upstreams.json 346
+@0 - n demos/project/Dollyfile-project 749
+@0 - n demos/project/README.md 858
+@0 - n demos/project/prepare-sources.sh 137
+@0 - n demos/project/project 3598
+@0 - n demos/project/test/project-browser.mjs 1178
+@0 - n demos/project/upstreams.json 218
+@0 - n demos/python/matplotlib_terminal.py 1857
+@0 - n demos/python/openblas-tile.patch 7744
+@0 - n demos/rclone/rclone-1.76.1-dolly.patch 4036
+@0 - n demos/rclone/serve-folder.sh 1857
+@0 - n demos/redline/Dollyfile-redline 2100
+@0 - n demos/redline/README.md 1931
+@0 - n demos/redline/pi-skill.md 1532
+@0 - n demos/redline/redline.c 23395
+@0 - n demos/redline/test/redline-browser.mjs 3221
+@0 - n demos/room-sound/test/room-sound-browser.mjs 4491
+@0 - n demos/rts/audio.cpp 1659
+@0 - n demos/rts/test/amy-browser.mjs 868
+@0 - n demos/rts/test/amy-cases.json 477
+@0 - n demos/rust/Dollyfile-ast-grep 3453
+@0 - n demos/rust/Dollyfile-brush 2101
+@0 - n demos/rust/Dollyfile-riff 2187
+@0 - n demos/rust/config/brush.lock 69594
+@0 - n demos/rust/config/patches/ast-grep-no-lsp.patch 1763
+@0 - n demos/rust/config/patches/brush-core.patch 13655
+@0 - n demos/rust/config/patches/fs2.patch 228
+@0 - n demos/sand/Dollyfile-sand 823
+@0 - n demos/sand/Dollyfile-sand-build 1988
+@0 - n demos/sand/materials.c 1394
+@0 - n demos/sand/prepare-sources.sh 178
+@0 - n demos/sand/sand.c 29493
+@0 - n demos/sand/sand.h 5285
+@0 - n demos/sand/test/sand-browser.mjs 4470
+@0 - n demos/sand/upstreams.json 274
+@0 - n demos/scad/Dollyfile-scad 4237
+@0 - n demos/scad/README.md 2555
+@0 - n demos/scad/bracket.scad 1332
+@0 - n demos/scad/lang.cpp 51471
+@0 - n demos/scad/lang.h 3180
+@0 - n demos/scad/prepare-sources.sh 388
+@0 - n demos/scad/source-pins.sh 375
+@0 - n demos/scad/stand.scad 1321
+@0 - n demos/scad/test/scad-browser.mjs 7688
+@0 - n demos/scad/upstreams.json 893
+@0 - n demos/scad/vase.scad 1127
+@0 - n demos/scad/view.cpp 24590
+@0 - n demos/scad/view.h 3054
+@0 - n demos/scad/window.cpp 28899
+@0 - n demos/sendmail/inbox 6661
+@0 - n demos/sendmail/mail 4818
+@0 - n demos/sendmail/test/inbox-browser.mjs 6559
+@0 - n demos/shakira/Dollyfile-shakira 2824
+@0 - n demos/shakira/Dollyfile-shakira-build 2768
+@0 - n demos/shakira/README.md 5703
+@0 - n demos/shakira/bend.c 2702
+@0 - n demos/shakira/hall.mojo 39149
+@0 - n demos/shakira/past.mojo 4651
+@0 - n demos/shakira/prepare-sources.sh 757
+@0 - n demos/shakira/room.mojo 27113
+@0 - n demos/shakira/shakira.mojo 18756
+@0 - n demos/shakira/shards.mojo 4481
+@0 - n demos/shakira/space.mojo 5121
+@0 - n demos/shakira/stage.mojo 12210
+@0 - n demos/shakira/test/held-browser.mjs 2833
+@0 - n demos/shakira/test/look.mojo 3900
+@0 - n demos/shakira/test/shakira-browser.mjs 3615
+@0 - n demos/shakira/told.mojo 11431
+@0 - n demos/shakira/upstreams.json 226
+@0 - n demos/slopyard/codex-relay.mjs 4560
+@0 - n demos/slopyard/test/codex-relay.test.mjs 7838
+@0 - n demos/splice/Dollyfile-splice 2249
+@0 - n demos/splice/README.md 815
+@0 - n demos/splice/prepare-sources.sh 127
+@0 - n demos/splice/splice.c 21543
+@0 - n demos/splice/test/splice-browser.mjs 2128
+@0 - n demos/splice/upstreams.json 222
+@0 - n demos/strata/Dollyfile-strata 2818
+@0 - n demos/strata/README.md 73
+@0 - n demos/strata/core.mojo 15539
+@0 - n demos/strata/history.mojo 11020
+@0 - n demos/strata/media/ninja.bundle 83532
+@0 - n demos/strata/prepare-sources.sh 916
+@0 - n demos/strata/room.mojo 2756
+@0 - n demos/strata/strata.mojo 34116
+@0 - n demos/strata/test/strata-browser.mjs 2963
+@0 - n demos/strata/upstreams.json 240
+@0 - n demos/sweep/Dollyfile-agents 1015
+@0 - n demos/sweep/README.md 1326
+@0 - n demos/sweep/seen-cc 728
+@0 - n demos/sweep/test/sweep-browser.mjs 3693
+@0 - n demos/talk/Dollyfile-talk 1415
+@0 - n demos/talk/Dollyfile-talk-local 1683
+@0 - n demos/talk/Dollyfile-talk-pi 1771
+@0 - n demos/talk/README.md 1046
+@0 - n demos/talk/asks 95
+@0 - n demos/talk/sketch.md 2993
+@0 - n demos/talk/skill/SKILL.md 1880
+@0 - n demos/talk/sofa.c 9993
+@0 - n demos/talk/start.c 1778
+@0 - n demos/talk/talk-example 1891
+@0 - n demos/talk/talk.c 26173
+@0 - n demos/talk/test/talk-browser.mjs 4749
+@0 - n demos/talk/wind.c 13735
+@0 - n demos/tesseract/Dollyfile-tesseract-languages 908
+@0 - n demos/tesseract/ocr-table 3860
+@0 - n demos/tesseract/tesseract-wasm-simd.patch 3919
+@0 - n demos/tesseract/test/fixtures/european-page.jpg 32671
+@0 - n demos/tesseract/test/fixtures/receipt.jpg 40229
+@0 - n demos/thought/thought.cpp 8083
+@0 - n demos/thought/wall.mojo 15312
+@0 - n demos/time-block/Dollyfile-time-block 2763
+@0 - n demos/time-block/README.md 113
+@0 - n demos/time-block/film.mojo 8251
+@0 - n demos/time-block/glass.mojo 22872
+@0 - n demos/time-block/room.mojo 2756
+@0 - n demos/time-block/test/time-block-browser.mjs 2547
+@0 - n demos/time-block/time-block.mojo 36018
+@0 - n demos/time-block/upstreams.json 242
+@0 - n demos/timetable/Dollyfile-timetable 2238
+@0 - n demos/timetable/README.md 964
+@0 - n demos/timetable/prepare-sources.sh 332
+@0 - n demos/timetable/school.txt 3027
+@0 - n demos/timetable/test/timetable-browser.mjs 3962
+@0 - n demos/timetable/upstreams.json 374
+@0 - n demos/tools/Dollyfile-bsdtar 4568
+@0 - n demos/tools/Dollyfile-ctags 2487
+@0 - n demos/tools/Dollyfile-file 2398
+@0 - n demos/tools/Dollyfile-lowdown 2342
+@0 - n demos/tools/Dollyfile-qpdf 2597
+@0 - n demos/whitney/whitney/apart.mojo 9881
+@0 - n demos/workspace/rules.js 2447
+@0 - n demos/workspace/test/brand-browser.mjs 5593
+@0 - n demos/workspace/test/changes-browser.mjs 1858
+@0 - n demos/workspace/test/company-day-browser.mjs 5457
+@0 - n demos/workspace/test/company-full-browser.mjs 2937
+@0 - n demos/workspace/test/company-network-browser.mjs 3614
+@0 - n demos/workspace/test/conversation-browser.mjs 4616
+@0 - n demos/workspace/test/files-browser.mjs 1996
+@0 - n demos/workspace/test/files/contents.py 7775
+@0 - n demos/workspace/test/jobs-browser.mjs 1743
+@0 - n demos/workspace/test/open-browser.mjs 1230
+@0 - n demos/workspace/test/rules-browser.mjs 1259
+@0 - n demos/workspace/test/sign-in-browser.mjs 4435
+@0 - n demos/workspace/test/tools-browser.mjs 1348
+@0 - n demos/workspace/words.ftl 5063
+@0 - n demos/xonotic/Dollyfile-xonotic-maps 1615
+@0 - n demos/xonotic/content.py 12852
+@0 - n demos/xonotic/test/assets.py 8878
+@0 - n demos/z3/Dollyfile-z3 1670
+@0 - n demos/z3/README.md 288
+@0 - n demos/z3/prepare-sources.sh 147
+@0 - n demos/z3/source-pins.sh 236
+@0 - n demos/z3/upstreams.json 214
+@0 - n host/motion/abi.mjs 1307
+@0 - n host/motion/dolly-motion-0.wat 1390
+@0 - n host/motion/kernel.c 3696
+@0 - n host/motion/module.json 300
+@0 - n host/motion/motion.mjs 4763
+@0 - n page/question.mjs 1644
+@0 - n scripts/licences.mjs 3497
+@0 - n scripts/npm-files.mjs 2393
+@0 - n test/fixtures/kernel-malloc.c 1933
+@0 - n test/fixtures/process-session.c 7695
+@0 - n test/fixtures/rename-faults.c 4202
+@0 - n test/kernel-malloc.artifacts.mjs 1458
+@0 - n test/licences.artifacts.mjs 6326
+@0 - n test/motion-browser.mjs 5664
+@0 - n test/npm-files.test.mjs 1113
+@0 - n test/rename-faults.test.mjs 1006
+@0 - s CHANGELOG.md 13866
+@0 - s README.md 7114
+@0 - s config/domain-pages-images.txt 1525
+@0 - s config/public-test-keys.txt 1635
+@0 - s config/sbase-grep.patch 0
+@0 - s config/sbase-head.patch 0
+@0 - s config/sbase-sed.patch 400
+@0 - s config/sbase-sort.patch 0
+@0 - s config/sbase-tail.patch 0
+@0 - s demos/README.md 7974
+@0 - s demos/adele/README.md 1061
+@0 - s demos/adele/adele.mojo 33139
+@0 - s demos/adele/test/adele-browser.mjs 6561
+@0 - s demos/aretha/aretha/house.mojo 400
+@0 - s demos/babel/Dollyfile-babel 0
+@0 - s demos/babel/Dollyfile-babel-build 0
+@0 - s demos/babel/Makefile 0
+@0 - s demos/babel/air.wgsl 0
+@0 - s demos/babel/babel.c 0
+@0 - s demos/babel/draw.wgsl 0
+@0 - s demos/babel/emmintrin.h 0
+@0 - s demos/babel/hands.h 0
+@0 - s demos/babel/last.wgsl 0
+@0 - s demos/babel/prepare-sources.sh 0
+@0 - s demos/babel/show.wgsl 0
+@0 - s demos/babel/stones.c 0
+@0 - s demos/babel/stones.h 0
+@0 - s demos/babel/upstreams.json 0
+@0 - s demos/babel/world.wgsl 0
+@0 - s demos/bench/Dollyfile-bench 0
+@0 - s demos/bench/bench.hpp 0
+@0 - s demos/bench/compute.hpp 0
+@0 - s demos/bench/prepare-sources.sh 0
+@0 - s demos/blender/Dollyfile-clay 0
+@0 - s demos/blender/Dollyfile-lighthouse 400
+@0 - s demos/blender/clay/beast.py 0
+@0 - s demos/blender/clay/clay.py 0
+@0 - s demos/blender/clay/fingers.c 0
+@0 - s demos/blender/lighthouse/lighthouse.py 400
+@0 - s demos/blobby/Dollyfile-blobby 400
+@0 - s demos/blobby/Makefile 0
+@0 - s demos/blobby/README.md 400
+@0 - s demos/blobby/blobby-dolly.patch 400
+@0 - s demos/blobby/prepare-blobby.sh 0
+@0 - s demos/blobby/prepare-sources.sh 0
+@0 - s demos/blobby/test/amy-browser.mjs 0
+@0 - s demos/blobby/test/amy-cases.json 400
+@0 - s demos/blobby/test/blobby-browser.mjs 400
+@0 - s demos/browser.mjs 15148
+@0 - s demos/browser.test.mjs 0
+@0 - s demos/cher/Dollyfile-cher-apps 11208
+@0 - s demos/cher/README.md 2951
+@0 - s demos/cher/bindings.mojo 16411
+@0 - s demos/cher/cher.mojo 18777
+@0 - s demos/cher/cherctl.c 10792
+@0 - s demos/cher/clips.c 400
+@0 - s demos/cher/desk.mojo 69625
+@0 - s demos/cher/test/cher-browser.mjs 13702
+@0 - s demos/cher/test/cher-desk.mojo 29716
+@0 - s demos/cher/test/cher-touch-browser.mjs 7799
+@0 - s demos/cher/test/house.mojo 400
+@0 - s demos/cher/test/sdl-scale-browser.mjs 4023
+@0 - s demos/cher/test/x-clipboard-browser.mjs 400
+@0 - s demos/company/llm/llm.py 0
+@0 - s demos/company/llm/test/clouds.mjs 0
+@0 - s demos/company/llm/test/llm-browser.mjs 0
+@0 - s demos/company/llm/test/llm.test.mjs 0
+@0 - s demos/craft/kept.rs 400
+@0 - s demos/craft/platform/cpal/mod.rs 400
+@0 - s demos/craft/platform/winit/managed.rs 0
+@0 - s demos/craft/test/kept-gpu-browser.mjs 400
+@0 - s demos/craft/test/losing_docx.py 400
+@0 - s demos/craft/zenity/main.rs 14532
+@0 - s demos/creature/README.md 0
+@0 - s demos/currents/Dollyfile-currents 0
+@0 - s demos/currents/Dollyfile-currents-build 0
+@0 - s demos/currents/currents.c 0
+@0 - s demos/currents/prepare-sources.sh 0
+@0 - s demos/currents/upstreams.json 0
+@0 - s demos/cyndi/Dollyfile-cyndi-report 0
+@0 - s demos/cyndi/cyndi-report 400
+@0 - s demos/cyndi/dashboard.typ 0
+@0 - s demos/cyndi/pi-skill-report.md 0
+@0 - s demos/cyndi/report.typ 400
+@0 - s demos/cyndi/test/cyndi-dashboard-browser.mjs 400
+@0 - s demos/cyndi/test/cyndi-report-browser.mjs 0
+@0 - s demos/desktop/drawn-icons.mjs 2295
+@0 - s demos/desktop/test/desktop-airtime-browser.mjs 4311
+@0 - s demos/desktop/test/system-monitor-browser.mjs 400
+@0 - s demos/doom/Dollyfile-freedoom 400
+@0 - s demos/doom/Makefile 400
+@0 - s demos/doom/README.md 400
+@0 - s demos/doom/chocolate-doom-dolly.patch 400
+@0 - s demos/doom/config.h 400
+@0 - s demos/doom/prepare-doom.sh 400
+@0 - s demos/doom/prepare-sources.sh 400
+@0 - s demos/doom/source-pins.sh 400
+@0 - s demos/doom/test/amy-browser.mjs 0
+@0 - s demos/doom/test/amy-cases.json 400
+@0 - s demos/doom/test/freedoom-browser.mjs 400
+@0 - s demos/doom/upstreams.json 400
+@0 - s demos/drumhead/Dollyfile-drumhead 0
+@0 - s demos/drumhead/Dollyfile-drumhead-build 0
+@0 - s demos/drumhead/README.md 0
+@0 - s demos/drumhead/drumhead-sound.c 0
+@0 - s demos/drumhead/drumhead.mojo 0
+@0 - s demos/drumhead/membrane.c 0
+@0 - s demos/drumhead/membrane.h 0
+@0 - s demos/drumhead/prepare-sources.sh 0
+@0 - s demos/drumhead/sound.h 0
+@0 - s demos/drumhead/test/drumhead-browser.mjs 0
+@0 - s demos/drumhead/test/membrane-test.c 0
+@0 - s demos/drumhead/upstreams.json 0
+@0 - s demos/enya/README.md 639
+@0 - s demos/enya/enya.mojo 15189
+@0 - s demos/enya/test/enya-browser.mjs 3705
+@0 - s demos/every-byte/Dollyfile-every-byte 0
+@0 - s demos/every-byte/README.md 0
+@0 - s demos/every-byte/every-byte.mojo 0
+@0 - s demos/every-byte/land.mojo 0
+@0 - s demos/every-byte/light.mojo 0
+@0 - s demos/every-byte/prepare-sources.sh 0
+@0 - s demos/every-byte/scene.mojo 0
+@0 - s demos/every-byte/test/every-byte-browser.mjs 0
+@0 - s demos/every-byte/told.mojo 0
+@0 - s demos/every-byte/upstreams.json 0
+@0 - s demos/every-byte/view.mojo 0
+@0 - s demos/every-moment/Dollyfile-every-moment 0
+@0 - s demos/every-moment/every-moment.mojo 0
+@0 - s demos/every-moment/examples/overflow.c 0
+@0 - s demos/every-moment/examples/primes.c 0
+@0 - s demos/every-moment/examples/sorts.c 0
+@0 - s demos/every-moment/examples/waves.c 0
+@0 - s demos/every-moment/field.mojo 0
+@0 - s demos/every-moment/marks.mojo 0
+@0 - s demos/every-moment/moment.c 0
+@0 - s demos/every-moment/pace.mojo 0
+@0 - s demos/every-moment/run.mojo 0
+@0 - s demos/every-moment/test/every-moment-browser.mjs 0
+@0 - s demos/every-moment/upstreams.json 0
+@0 - s demos/ffmpeg/Dollyfile-record 400
+@0 - s demos/ffmpeg/ffmpeg-9.1-dolly.patch 400
+@0 - s demos/ffmpeg/libcurl.c 400
+@0 - s demos/ffmpeg/record.c 400
+@0 - s demos/ffmpeg/test/record-browser.mjs 400
+@0 - s demos/ghostty-gtk/build-flex.sh 0
+@0 - s demos/glass/eye.h 0
+@0 - s demos/glass/glass.c 0
+@0 - s demos/glass/melt.wgsl 0
+@0 - s demos/glass/test/eye.mjs 0
+@0 - s demos/go/Dollyfile-csvtk 400
+@0 - s demos/go/Dollyfile-shfmt 400
+@0 - s demos/go/Dollyfile-yq 400
+@0 - s demos/godot/Dollyfile-abbey 0
+@0 - s demos/godot/Dollyfile-godot-remote 400
+@0 - s demos/godot/Dollyfile-marble-works 400
+@0 - s demos/godot/abbey/export_presets.cfg 0
+@0 - s demos/godot/abbey/main.gd 0
+@0 - s demos/godot/abbey/make/beast.py 0
+@0 - s demos/godot/abbey/polyhaven.txt 0
+@0 - s demos/godot/airtime/foundry.course 0
+@0 - s demos/godot/airtime/ghost.gd 0
+@0 - s demos/godot/lantern-drift/touch.gd 0
+@0 - s demos/godot/marble-works/SKILL.md 400
+@0 - s demos/godot/marble-works/export_presets.cfg 0
+@0 - s demos/godot/marble-works/levels/first.works 0
+@0 - s demos/godot/marble-works/main.gd 0
+@0 - s demos/godot/marble-works/main.tscn 0
+@0 - s demos/godot/marble-works/parts.gd 0
+@0 - s demos/godot/marble-works/project.godot 0
+@0 - s demos/godot/remote/SKILL.md 400
+@0 - s demos/godot/remote/remote.gd 400
+@0 - s demos/gorge/Cargo.lock 0
+@0 - s demos/gorge/Cargo.toml 0
+@0 - s demos/gorge/Dollyfile-gorge 0
+@0 - s demos/gorge/Dollyfile-gorge-build 0
+@0 - s demos/gorge/README.md 0
+@0 - s demos/gorge/prepare-gorge-sources.py 0
+@0 - s demos/gorge/prepare-sources.sh 0
+@0 - s demos/gorge/src/main.rs 0
+@0 - s demos/gorge/src/maths.rs 0
+@0 - s demos/gorge/src/page.rs 0
+@0 - s demos/gorge/src/render.rs 0
+@0 - s demos/gorge/src/still.rs 0
+@0 - s demos/gorge/src/wgsl/cull.wgsl 0
+@0 - s demos/gorge/src/wgsl/resolve.wgsl 0
+@0 - s demos/gorge/src/world.rs 0
+@0 - s demos/gorge/src/worlds/canyon.wgsl 0
+@0 - s demos/gorge/test/gorge-gpu-browser.mjs 0
+@0 - s demos/gorge/upstreams.json 0
+@0 - s demos/graphviz/Dollyfile-graphviz 400
+@0 - s demos/graphviz/README.md 400
+@0 - s demos/graphviz/prepare-sources.sh 400
+@0 - s demos/graphviz/test/graphviz-browser.mjs 400
+@0 - s demos/gridcraft/config/ask-before-loss.patch 0
+@0 - s demos/gridcraft/config/no-discord.patch 0
+@0 - s demos/gtk-apps/Dollyfile-homebank 0
+@0 - s demos/gtk-apps/README.md 9095
+@0 - s demos/gtk-apps/evince-dolly.patch 3851
+@0 - s demos/gtk-apps/gpicview-dolly.patch 0
+@0 - s demos/gtk-apps/homebank-soup.h 400
+@0 - s demos/gtk-apps/test/emacs-cher-browser.mjs 3894
+@0 - s demos/gtk-apps/test/evince-cher-browser.mjs 400
+@0 - s demos/gtk-apps/test/gtk-cher-browser.mjs 400
+@0 - s demos/gtk-apps/test/homebank-cher-browser.mjs 0
+@0 - s demos/gtk/gdk-dolly/gdkpage-dolly.c 0
+@0 - s demos/hall/test/hall-browser.mjs 0
+@0 - s demos/hand/Dollyfile-hand 0
+@0 - s demos/hand/README.md 0
+@0 - s demos/hand/hand.c 0
+@0 - s demos/hand/prepare-sources.sh 0
+@0 - s demos/hand/source-pins.sh 0
+@0 - s demos/hand/test/hand-browser.mjs 0
+@0 - s demos/hand/upstreams.json 0
+@0 - s demos/hardware/bare.js 0
+@0 - s demos/hardware/bare.mjs 0
+@0 - s demos/hardware/gpu.c 0
+@0 - s demos/hardware/hardware.c 0
+@0 - s demos/hardware/native/Cargo.toml 0
+@0 - s demos/hardware/native/build.sh 0
+@0 - s demos/hardware/native/src/lib.rs 0
+@0 - s demos/imagemagick/Dollyfile-libheif 400
+@0 - s demos/imagemagick/test/fixtures/earthrise.heic 0
+@0 - s demos/javascript/Dollyfile-janis 5364
+@0 - s demos/javascript/Dollyfile-quickjs 3559
+@0 - s demos/javascript/README.md 9766
+@0 - s demos/javascript/dolly-node.js 46377
+@0 - s demos/javascript/janis-install.mjs 30045
+@0 - s demos/javascript/janis-repl.js 400
+@0 - s demos/javascript/janis.js 208010
+@0 - s demos/javascript/prepare-sources.sh 2459
+@0 - s demos/javascript/quickjs-main.c 86728
+@0 - s demos/javascript/test/api-clients-browser.mjs 400
+@0 - s demos/javascript/test/fixtures/api-clients/archives.mjs 0
+@0 - s demos/javascript/test/fixtures/api-clients/package-lock.json 400
+@0 - s demos/javascript/test/fixtures/api-clients/package.json 0
+@0 - s demos/javascript/test/fixtures/api-clients/services.mjs 400
+@0 - s demos/javascript/test/fixtures/company.mjs 0
+@0 - s demos/javascript/test/fixtures/network-cases.mjs 400
+@0 - s demos/javascript/test/fixtures/node-oracle.mjs 32934
+@0 - s demos/javascript/test/fixtures/npm-archives.mjs 400
+@0 - s demos/javascript/test/fixtures/npm-registry.mjs 6881
+@0 - s demos/javascript/test/fixtures/stream-cases.mjs 400
+@0 - s demos/javascript/test/janis-compatibility.test.mjs 7042
+@0 - s demos/javascript/test/janis-install-browser.mjs 6682
+@0 - s demos/labels/labels 0
+@0 - s demos/labels/test/labels-browser.mjs 0
+@0 - s demos/ladybird/pages/error.html 400
+@0 - s demos/ladybird/pages/hands.js 400
+@0 - s demos/ladybird/pages/keys.js 400
+@0 - s demos/ladybird/pages/newtab.html 400
+@0 - s demos/ladybird/pages/pages.py 400
+@0 - s demos/ladybird/pages/reader.js 400
+@0 - s demos/ladybird/test/fixtures/pictures/page.html 0
+@0 - s demos/ladybird/test/fixtures/whitney-article.html 0
+@0 - s demos/ladybird/test/ladybird-tab-browser.mjs 400
+@0 - s demos/ladybird/ui/Completion.cpp 0
+@0 - s demos/ladybird/ui/Errands.cpp 400
+@0 - s demos/ladybird/ui/Errands.h 400
+@0 - s demos/landing/Dollyfile-landing-home 5716
+@0 - s demos/landing/README.md 2350
+@0 - s demos/landing/home.c 44406
+@0 - s demos/landing/prepare-sources.sh 929
+@0 - s demos/landing/test/first-key-browser.mjs 4381
+@0 - s demos/landing/test/front-browser.mjs 3042
+@0 - s demos/landing/test/landing.mjs 10649
+@0 - s demos/landing/test/live-browser.mjs 400
+@0 - s demos/landing/test/notices-browser.mjs 400
+@0 - s demos/landing/test/session-browser.mjs 400
+@0 - s demos/landing/test/theme-browser.mjs 400
+@0 - s demos/landing/test/windows-browser.mjs 16211
+@0 - s demos/landing/upstreams.json 630
+@0 - s demos/languages/Dollyfile-languages 400
+@0 - s demos/languages/README.md 0
+@0 - s demos/languages/languages 400
+@0 - s demos/languages/prepare-sources.sh 0
+@0 - s demos/languages/test/languages-browser.mjs 400
+@0 - s demos/light/README.md 0
+@0 - s demos/light/light.c 0
+@0 - s demos/light/shelf.wgsl 0
+@0 - s demos/light/test/light-browser.mjs 0
+@0 - s demos/live/Dollyfile-live 0
+@0 - s demos/live/Dollyfile-live-build 0
+@0 - s demos/live/Dollyfile-live-room 0
+@0 - s demos/live/README.md 0
+@0 - s demos/live/lens.c 0
+@0 - s demos/live/live-run.c 0
+@0 - s demos/live/live.c 0
+@0 - s demos/live/live.h 0
+@0 - s demos/live/prepare-sources.sh 0
+@0 - s demos/live/sketch.h 0
+@0 - s demos/live/source.c 0
+@0 - s demos/live/stage.c 0
+@0 - s demos/live/test/live-browser.mjs 0
+@0 - s demos/live/upstreams.json 0
+@0 - s demos/mojo-terminal/README.md 3075
+@0 - s demos/mojo-terminal/ghostty.mojo 15155
+@0 - s demos/mojo-terminal/mouse.mojo 16119
+@0 - s demos/mojo-terminal/terminal.c 5192
+@0 - s demos/mojo-terminal/terminal.mojo 15277
+@0 - s demos/mojo-terminal/test/terminal-browser.mjs 7117
+@0 - s demos/mojo-terminal/test/terminal-mouse.mojo 4605
+@0 - s demos/mojo-terminal/test/terminal-state.mojo 3886
+@0 - s demos/notebook/Dollyfile-notebook 400
+@0 - s demos/notebook/README.md 400
+@0 - s demos/notebook/day-length.py 400
+@0 - s demos/notebook/notebook.py 400
+@0 - s demos/notebook/test/notebook-browser.mjs 400
+@0 - s demos/paper-desk/Dollyfile-paper-desk 0
+@0 - s demos/paper-desk/README.md 0
+@0 - s demos/paper-desk/app/example.typ 0
+@0 - s demos/paper-desk/app/main.gd 0
+@0 - s demos/paper-desk/app/pages.gd 0
+@0 - s demos/paper-desk/bin/paper 0
+@0 - s demos/paper-desk/test/desk.mjs 0
+@0 - s demos/paper-desk/test/paper-desk-browser.mjs 0
+@0 - s demos/paperwork/Dollyfile-paperwork 400
+@0 - s demos/paperwork/README.md 400
+@0 - s demos/paperwork/expenses/Makefile 0
+@0 - s demos/paperwork/expenses/expenses.sql 0
+@0 - s demos/paperwork/expenses/letter.typ 0
+@0 - s demos/paperwork/pi-skill.md 400
+@0 - s demos/paperwork/test/paperwork-browser.mjs 400
+@0 - s demos/personas/README.md 6842
+@0 - s demos/personas/analyst/serve-share.sh 755
+@0 - s demos/personas/company/corp.py 4537
+@0 - s demos/personas/company/tracker.py 5630
+@0 - s demos/personas/workspace/Dollyfile-corp-workspace 3619
+@0 - s demos/personas/workspace/public/index.html 684
+@0 - s demos/personas/workspace/public/main.mjs 8118
+@0 - s demos/personas/workspace/test/corp-workspace-browser.mjs 18056
+@0 - s demos/pi/Dollyfile-toolbelt 0
+@0 - s demos/pi/sign-in.js 400
+@0 - s demos/pi/test/fixtures/mcp/company.mjs 0
+@0 - s demos/pi/test/fixtures/mcp/local.mjs 0
+@0 - s demos/pi/test/fixtures/mcp/package-lock.json 0
+@0 - s demos/pi/test/fixtures/mcp/release.mjs 0
+@0 - s demos/pi/test/fixtures/mcp/sandbox.mjs 0
+@0 - s demos/pi/test/fixtures/mcp/tracker.mjs 0
+@0 - s demos/pi/test/mcp-browser.mjs 400
+@0 - s demos/pi/test/sign-in.test.mjs 400
+@0 - s demos/play/Dollyfile-play 400
+@0 - s demos/play/README.md 400
+@0 - s demos/play/play.c 400
+@0 - s demos/play/test/play-browser.mjs 400
+@0 - s demos/popup-card/Dollyfile-popup-card 0
+@0 - s demos/popup-card/Dollyfile-popup-card-build 0
+@0 - s demos/popup-card/card.hpp 0
+@0 - s demos/popup-card/light.hpp 0
+@0 - s demos/popup-card/main.cpp 0
+@0 - s demos/popup-card/prepare-sources.sh 0
+@0 - s demos/popup-card/test/popup-card-browser.mjs 0
+@0 - s demos/popup-card/upstreams.json 0
+@0 - s demos/project/Dollyfile-project 400
+@0 - s demos/project/README.md 400
+@0 - s demos/project/project 400
+@0 - s demos/project/test/project-browser.mjs 400
+@0 - s demos/python/matplotlib_terminal.py 400
+@0 - s demos/python/openblas-tile.patch 0
+@0 - s demos/rclone/README.md 5427
+@0 - s demos/rclone/rclone-1.76.1-dolly.patch 0
+@0 - s demos/rclone/serve-folder.sh 400
+@0 - s demos/redline/Dollyfile-redline 400
+@0 - s demos/redline/README.md 0
+@0 - s demos/redline/pi-skill.md 0
+@0 - s demos/redline/redline.c 400
+@0 - s demos/redline/test/redline-browser.mjs 0
+@0 - s demos/room-sound/test/room-sound-browser.mjs 0
+@0 - s demos/rts/audio.cpp 400
+@0 - s demos/rts/test/amy-browser.mjs 400
+@0 - s demos/rts/test/amy-cases.json 400
+@0 - s demos/rust/Dollyfile-ast-grep 0
+@0 - s demos/rust/Dollyfile-brush 0
+@0 - s demos/rust/Dollyfile-riff 400
+@0 - s demos/rust/config/brush.lock 0
+@0 - s demos/rust/config/patches/ast-grep-no-lsp.patch 0
+@0 - s demos/rust/config/patches/brush-core.patch 0
+@0 - s demos/rust/config/patches/fs2.patch 0
+@0 - s demos/sand/Dollyfile-sand 0
+@0 - s demos/sand/Dollyfile-sand-build 0
+@0 - s demos/sand/materials.c 0
+@0 - s demos/sand/prepare-sources.sh 0
+@0 - s demos/sand/sand.c 0
+@0 - s demos/sand/sand.h 0
+@0 - s demos/sand/test/sand-browser.mjs 0
+@0 - s demos/sand/upstreams.json 0
+@0 - s demos/scad/Dollyfile-scad 0
+@0 - s demos/scad/README.md 0
+@0 - s demos/scad/bracket.scad 0
+@0 - s demos/scad/lang.cpp 0
+@0 - s demos/scad/lang.h 0
+@0 - s demos/scad/prepare-sources.sh 0
+@0 - s demos/scad/source-pins.sh 0
+@0 - s demos/scad/stand.scad 0
+@0 - s demos/scad/test/scad-browser.mjs 0
+@0 - s demos/scad/upstreams.json 0
+@0 - s demos/scad/vase.scad 0
+@0 - s demos/scad/view.cpp 0
+@0 - s demos/scad/view.h 0
+@0 - s demos/scad/window.cpp 0
+@0 - s demos/sendmail/inbox 400
+@0 - s demos/sendmail/mail 400
+@0 - s demos/sendmail/test/inbox-browser.mjs 400
+@0 - s demos/shakira/Dollyfile-shakira 0
+@0 - s demos/shakira/Dollyfile-shakira-build 0
+@0 - s demos/shakira/README.md 0
+@0 - s demos/shakira/bend.c 0
+@0 - s demos/shakira/hall.mojo 0
+@0 - s demos/shakira/past.mojo 0
+@0 - s demos/shakira/prepare-sources.sh 0
+@0 - s demos/shakira/room.mojo 0
+@0 - s demos/shakira/shakira.mojo 0
+@0 - s demos/shakira/shards.mojo 0
+@0 - s demos/shakira/space.mojo 0
+@0 - s demos/shakira/stage.mojo 0
+@0 - s demos/shakira/test/held-browser.mjs 0
+@0 - s demos/shakira/test/look.mojo 0
+@0 - s demos/shakira/test/shakira-browser.mjs 0
+@0 - s demos/shakira/told.mojo 0
+@0 - s demos/shakira/upstreams.json 0
+@0 - s demos/slopyard/codex-relay.mjs 0
+@0 - s demos/slopyard/test/codex-relay.test.mjs 0
+@0 - s demos/splice/Dollyfile-splice 0
+@0 - s demos/splice/README.md 0
+@0 - s demos/splice/prepare-sources.sh 0
+@0 - s demos/splice/splice.c 400
+@0 - s demos/splice/test/splice-browser.mjs 0
+@0 - s demos/splice/upstreams.json 0
+@0 - s demos/strata/Dollyfile-strata 0
+@0 - s demos/strata/README.md 0
+@0 - s demos/strata/core.mojo 0
+@0 - s demos/strata/history.mojo 0
+@0 - s demos/strata/media/ninja.bundle 0
+@0 - s demos/strata/prepare-sources.sh 0
+@0 - s demos/strata/room.mojo 0
+@0 - s demos/strata/strata.mojo 0
+@0 - s demos/strata/test/strata-browser.mjs 0
+@0 - s demos/strata/upstreams.json 0
+@0 - s demos/sweep/Dollyfile-agents 0
+@0 - s demos/sweep/README.md 0
+@0 - s demos/sweep/seen-cc 0
+@0 - s demos/sweep/test/sweep-browser.mjs 0
+@0 - s demos/talk/Dollyfile-talk 0
+@0 - s demos/talk/Dollyfile-talk-local 0
+@0 - s demos/talk/Dollyfile-talk-pi 0
+@0 - s demos/talk/README.md 0
+@0 - s demos/talk/asks 0
+@0 - s demos/talk/sketch.md 0
+@0 - s demos/talk/skill/SKILL.md 0
+@0 - s demos/talk/sofa.c 0
+@0 - s demos/talk/start.c 0
+@0 - s demos/talk/talk-example 0
+@0 - s demos/talk/talk.c 0
+@0 - s demos/talk/test/talk-browser.mjs 0
+@0 - s demos/talk/wind.c 0
+@0 - s demos/tesseract/Dollyfile-tesseract-languages 400
+@0 - s demos/tesseract/ocr-table 400
+@0 - s demos/tesseract/tesseract-wasm-simd.patch 400
+@0 - s demos/tesseract/test/fixtures/european-page.jpg 0
+@0 - s demos/tesseract/test/fixtures/receipt.jpg 0
+@0 - s demos/thought/thought.cpp 0
+@0 - s demos/thought/wall.mojo 0
+@0 - s demos/time-block/Dollyfile-time-block 0
+@0 - s demos/time-block/README.md 0
+@0 - s demos/time-block/film.mojo 0
+@0 - s demos/time-block/glass.mojo 0
+@0 - s demos/time-block/room.mojo 0
+@0 - s demos/time-block/test/time-block-browser.mjs 0
+@0 - s demos/time-block/time-block.mojo 0
+@0 - s demos/time-block/upstreams.json 0
+@0 - s demos/timetable/Dollyfile-timetable 0
+@0 - s demos/timetable/README.md 0
+@0 - s demos/timetable/prepare-sources.sh 0
+@0 - s demos/timetable/school.txt 0
+@0 - s demos/timetable/test/timetable-browser.mjs 0
+@0 - s demos/timetable/upstreams.json 0
+@0 - s demos/tools/Dollyfile-bsdtar 400
+@0 - s demos/tools/Dollyfile-ctags 400
+@0 - s demos/tools/Dollyfile-file 400
+@0 - s demos/tools/Dollyfile-lowdown 400
+@0 - s demos/tools/Dollyfile-qpdf 400
+@0 - s demos/whitney/whitney/apart.mojo 0
+@0 - s demos/workspace/programs.js 14330
+@0 - s demos/workspace/rules.js 0
+@0 - s demos/workspace/test/brand-browser.mjs 400
+@0 - s demos/workspace/test/changes-browser.mjs 400
+@0 - s demos/workspace/test/company-day-browser.mjs 400
+@0 - s demos/workspace/test/company-full-browser.mjs 400
+@0 - s demos/workspace/test/company-network-browser.mjs 400
+@0 - s demos/workspace/test/conversation-browser.mjs 400
+@0 - s demos/workspace/test/files-browser.mjs 400
+@0 - s demos/workspace/test/files/contents.py 400
+@0 - s demos/workspace/test/jobs-browser.mjs 0
+@0 - s demos/workspace/test/open-browser.mjs 0
+@0 - s demos/workspace/test/programs.test.mjs 1557
+@0 - s demos/workspace/test/rules-browser.mjs 400
+@0 - s demos/workspace/test/sign-in-browser.mjs 400
+@0 - s demos/workspace/test/tools-browser.mjs 400
+@0 - s demos/workspace/test/workspace.mjs 8947
+@0 - s demos/workspace/words.ftl 400
+@0 - s demos/x11/Dollyfile-xdotool 3200
+@0 - s demos/x11/prepare-sources.sh 3582
+@0 - s demos/x11/upstreams.json 5301
+@0 - s demos/xonotic/Dollyfile-xonotic-maps 0
+@0 - s demos/xonotic/content.py 0
+@0 - s demos/xonotic/test/assets.py 400
+@0 - s demos/z3/Dollyfile-z3 0
+@0 - s demos/z3/README.md 0
+@0 - s demos/z3/prepare-sources.sh 0
+@0 - s demos/z3/source-pins.sh 0
+@0 - s demos/z3/upstreams.json 0
+@0 - s demos/zsh/source-pins.sh 301
+@0 - s docs/company.md 76244
+@0 - s docs/embedding.md 5023
+@0 - s docs/npm.md 6642
+@0 - s host/gpu/gpu.mjs 10248
+@0 - s host/motion/abi.mjs 0
+@0 - s host/motion/dolly-motion-0.wat 0
+@0 - s host/motion/kernel.c 0
+@0 - s host/motion/module.json 0
+@0 - s host/motion/motion.mjs 0
+@0 - s host/snapshot/session-store.mjs 10590
+@0 - s host/snapshot/snapshot.mjs 9815
+@0 - s host/snapshot/ui.mjs 12972
+@0 - s page/browser.mjs 18019
+@0 - s page/http-policy.mjs 10775
+@0 - s page/images.mjs 1999
+@0 - s page/pack-store.mjs 6983
+@0 - s page/packaged-snapshot.mjs 17889
+@0 - s page/process-worker.mjs 26334
+@0 - s page/question.mjs 0
+@0 - s scripts/dolly-build-init/Dollyfile 4120
+@0 - s scripts/dolly-build-init/public/main.mjs 2940
+@0 - s scripts/dolly-build.mjs 39206
+@0 - s scripts/licences.mjs 3400
+@0 - s scripts/npm-files.mjs 0
+@0 - s scripts/package-domain.mjs 4600
+@0 - s scripts/package-npm.mjs 17500
+@0 - s scripts/published-version.mjs 19143
+@0 - s scripts/release-checklist.sh 12965
+@0 - s test/browser.mjs 21859
+@0 - s test/cloudflare-pages.test.mjs 18767
+@0 - s test/company-guide.test.mjs 22380
+@0 - s test/fixtures/kernel-malloc.c 400
+@0 - s test/fixtures/process-session.c 400
+@0 - s test/fixtures/rename-faults.c 400
+@0 - s test/gpu-indicator-browser.mjs 5359
+@0 - s test/http-policy.test.mjs 11629
+@0 - s test/kernel-malloc.artifacts.mjs 400
+@0 - s test/licences.artifacts.mjs 4741
+@0 - s test/motion-browser.mjs 0
+@0 - s test/npm-browser.mjs 49601
+@0 - s test/npm-files.test.mjs 0
+@0 - s test/packaged-snapshot.test.mjs 4679
+@0 - s test/process-browser.mjs 21687
+@0 - s test/rename-faults.test.mjs 400
+@0 - s test/site-release.test.mjs 11958
+@0 - s test/theme-browser.mjs 7394
+@57.8 10 r README.md 7114 0
+@57.8 10 r demos/README.md 7974 0
+@88.2 10 r demos/zsh/test/zsh-browser.mjs 1577 0
+@97.4 10 r Dollyfile-gnu-config 1098 0
+@97.4 10 r demos/tools/README.md 7436 0
+@167.7 10 r scripts/dolly-build-init/Dollyfile 4120 0
+@167.7 10 r scripts/export-cloudflare-pages.mjs 14103 40
+@180.1 10 r demos/tmux/Dollyfile-tmux 4628 0
+@210.5 10 r config/source-pins.sh 8810 0
+@210.5 10 r demos/tmux/test/tmux-browser.mjs 1128 0
+@210.5 10 r scripts/fetch-pinned-archive.sh 513 0
+@219.9 10 r demos/zsh/source-pins.sh 301 0
+@257.7 05 r CHANGELOG.md 13866 0
+@261.1 10 r demos/neovim/source-pins.sh 2798 0
+@261.1 10 r demos/neovim/test/neovim-browser.mjs 4133 0
+@262.1 05 r config/npm-images.txt 1143 0
+@262.1 05 r demos/sendmail/README.md 706 0
+@262.1 05 r demos/tesseract/README.md 1761 0
+@262.1 05 r docs/company.md 76244 0
+@262.1 05 r docs/licences.md 26700 0
+@262.1 05 r scripts/package-npm.mjs 17500 0
+@265.1 05 r Dollyfile 2018 0
+@268.2 10 r demos/neovim/test/neovim-browser.mjs 4133 0
+@268.2 10 r scripts/update-recipe-pins.mjs 4194 0
+@276.8 05 r demos/python/Dollyfile-pillow 2175 0
+@276.8 05 r demos/python/Dollyfile-python-data 2539 0
+@279.0 05 r demos/cyndi/README.md 6831 0
+@289.1 05 r docs/company.md 76244 0
+@294.6 05 r docs/company.md 76244 0
+@294.6 05 r docs/embedding.md 5023 0
+@434.0 09 r demos/javascript/dolly-node.js 46377 0
+@434.0 09 r demos/javascript/janis.js 208010 0
+@434.0 09 r demos/javascript/quickjs-main.c 86728 1815
+@445.7 09 r demos/javascript/README.md 9766 0
+@445.7 09 r demos/javascript/test/fixtures/janis-process.mjs 17510 0
+@445.7 09 r demos/javascript/test/javascript-browser.mjs 11654 0
+@445.7 09 r site/build-worker.mjs 14402 0
+@445.7 09 r test/image-browser.mjs 20742 0
+@445.7 09 r test/process-browser.mjs 21687 0
+@531.7 03 r docs/company.md 76244 0
+@663.5 01 r docs/browser-boundary.md 9783 0
+@664.1 01 r docs/browser-boundary.md 9783 0
+@667.5 02 r demos/pi/README.md 3495 0
+@667.5 02 r demos/pi/test/fixtures/mcp/company.mjs 0 0
+@667.5 02 r demos/pi/test/fixtures/mcp/local.mjs 0 0
+@667.5 02 r demos/pi/test/fixtures/mcp/sandbox.mjs 0 0
+@667.5 02 r demos/pi/test/fixtures/mcp/tracker.mjs 0 0
+@667.5 02 r demos/pi/test/mcp-browser.mjs 400 0
+@667.5 02 r docs/company.md 76244 0
+@667.5 02 r test/company-guide.test.mjs 22380 0
+@668.5 01 r page/http-policy.mjs 10775 0
+@670.9 05 r Dollyfile-vi 2998 0
+@670.9 05 r demos/javascript/janis.js 208010 0
+@670.9 05 r demos/javascript/quickjs-main.c 86728 0
+@670.9 05 r site/build-worker.mjs 14402 0
+@674.1 05 r kernel/fs.c 48868 1
+@674.5 05 r kernel/fs.c 48868 470
+@678.4 06 r demos/ladybird/README.md 3999 0
+@685.3 01 r demos/personas/company/gateway.py 2295 0
+@686.7 01 r host/packages/packages.mjs 1859 0
+@686.7 01 r page/images.mjs 1999 1
+@686.7 01 r page/packaged-snapshot.mjs 17889 1
+@694.0 05 r Dollyfile-kernel 1186 0
+@694.0 05 r kernel/malloc.c 1273 0
+@694.0 05 r libc/omit.txt 3660 0
+@694.0 05 r scripts/build.sh 8713 0
+@694.0 05 r test/fixtures/kernel-malloc.c 400 0
+@694.0 05 r test/kernel-malloc.artifacts.mjs 400 0
+@694.9 04 r demos/deckcraft/config/deckcraft.patch 2754 0
+@694.9 04 r demos/workspace/test/files/contents.py 400 0
+@695.5 05 r kernel/process-kernel.c 154160 200
+@741.8 01 r demos/personas/company/corp.py 4537 0
+@741.8 01 r docs/company.md 76244 0
+@742.8 01 r host/packages/transport.mjs 7308 0
+@742.8 01 r host/packages/worker.mjs 4454 0
+@742.8 01 r page/network.mjs 4196 0
+@744.0 01 r page/browser.mjs 18019 0
+@744.0 01 r page/http-policy.mjs 10775 0
+@744.0 01 r page/pack-store.mjs 6983 0
+@744.0 01 r page/process-worker.mjs 26334 0
+@744.0 01 r page/version.mjs 350 0
+@745.1 01 r host/snapshot/session-store.mjs 10590 0
+@745.1 01 r host/snapshot/snapshot.mjs 9815 0
+@745.1 01 r host/snapshot/ui.mjs 12972 0
+@750.0 05 r kernel/malloc.c 1273 28
+@750.0 05 r kernel/process-kernel.c 154160 983
+@751.3 05 r kernel/process-kernel.c 154160 2600
+@752.2 06 r demos/ladybird/ui/BrowserWindow.cpp 43391 0
+@752.7 05 r Dollyfile-vi 2998 0
+@752.7 05 r kernel/process-kernel.h 13228 0
+@753.5 01 r docs/company.md 76244 1
+@754.0 05 r Dollyfile 2018 0
+@759.4 05 r Dollyfile-system-build 22290 296
+@759.4 05 r libc/musl/src/dolly/identity.c 8886 120
+@759.4 05 r libc/runtime.c 10745 1
+@764.6 02 r demos/pi/Dollyfile-pi-desktop 2858 0
+@764.6 02 r demos/workspace/Dollyfile-workspace 1077 0
+@764.6 02 r demos/workspace/Dollyfile-workspace-session 4117 0
+@764.6 02 r docs/company.md 76244 0
+@773.6 05 r Dollyfile-vi 2998 0
+@773.6 05 r kernel/process-kernel.c 154160 0
+@773.6 05 r page/process-supervisor.mjs 61443 0
+@774.5 05 r demos/javascript/quickjs-main.c 86728 1130
+@774.5 05 r programs/commands/find.c 25637 0
+@774.5 05 r programs/commands/xargs.c 10952 0
+@776.9 02 r demos/pi/Dollyfile-pi-desktop 2858 0
+@776.9 02 r demos/workspace/Dollyfile-workspace 1077 0
+@776.9 02 r demos/workspace/Dollyfile-workspace-session 4117 0
+@776.9 02 r docs/company.md 76244 0
+@780.8 05 r host/console/kernel.c 6588 120
+@780.8 05 r host/snapshot/kernel.c 25998 0
+@780.8 05 r kernel/pty.c 18363 0
+@780.8 05 r page/process-supervisor.mjs 61443 0
+@780.8 05 r site/build-worker.mjs 14402 150
+@781.9 05 r demos/javascript/janis.js 208010 1655
+@781.9 05 r libc/runtime.c 10745 0
+@781.9 05 r programs/commands/xargs.c 10952 40
+@787.2 01 r coi-serviceworker.js 2407 0
+@787.2 01 r host/html/html.mjs 16453 0
+@788.6 01 r coi-serviceworker.js 2407 0
+@788.6 01 r page/image-inputs.mjs 1424 0
+@788.6 01 r page/image-names.mjs 508 0
+@788.6 01 r page/packaged-snapshot.mjs 17889 60
+@788.6 01 r page/static-asset.mjs 7586 0
+@789.8 01 r host/build/build.mjs 984 0
+@789.8 01 r host/nena/nena.mjs 7309 0
+@791.8 05 r kernel/process-kernel.h 13228 0
+@791.8 05 r libc/musl/src/process/dolly/posix_spawn.c 7575 45
+@797.7 06 r demos/ladybird/ladybird-dolly.patch 121481 0
+@800.7 01 r host/modules.mjs 22711 0
+@800.7 01 r host/runtime/lease-bridge.mjs 4597 0
+@800.7 01 r host/runtime/runtime.mjs 20196 0
+@800.7 01 r page/browser.mjs 18019 0
+@800.7 01 r page/runtime-worker.mjs 3374 0
+@800.7 01 r page/worker-image.mjs 8370 0
+@814.3 06 r page/http-policy.mjs 10775 80
+@823.6 01 r Dollyfile 2018 0
+@823.6 01 r docs/company.md 76244 220
+@824.5 01 r demos/personas/workspace/public/main.mjs 8118 0
+@824.5 01 r test/company-guide.test.mjs 22380 0
+@824.7 06 r programs/slop.c 225814 0
+@848.4 01 r page/process-supervisor.mjs 61443 0
+@849.3 01 r page/process-supervisor.mjs 61443 0
+@850.7 01 r host/gpu/bridge.mjs 2353 0
+@850.7 01 r host/gpu/gpu.mjs 10248 0
+@850.7 01 r host/snapshot/transport.mjs 6796 0
+@852.6 01 r host/touch/touch.mjs 9635 0
+@852.6 01 r page/build-log.mjs 1824 0
+@852.6 01 r page/http-refusals.mjs 3295 0
+@852.6 01 r page/image-entry.mjs 1778 0
+@852.6 01 r page/kernel-plugin.mjs 3997 0
+@852.6 01 r page/page-indicators.mjs 1659 0
+@852.6 01 r page/terminal-text.mjs 4035 0
+@865.5 01 r host/gpu/worker.mjs 103844 0
+@866.1 01 r host/gpu/worker.mjs 103844 0
+@867.3 01 r host/gpu/worker.mjs 103844 0
+@867.8 01 r docs/browser-boundary.md 9783 0
+@867.8 01 r host/gpu/worker.mjs 103844 0
+@873.7 01 r host/dso/process.mjs 31024 0
+@874.6 01 r host/input/input.mjs 51632 0
+@876.0 01 r host/dso/dso.mjs 1293 0
+@876.0 01 r host/dso/ffi.mjs 30269 0
+@876.0 01 r host/dso/interface.mjs 3392 0
+@876.0 01 r host/stack/process.mjs 3555 0
+@876.0 01 r host/threads/threads.mjs 3742 0
+@876.0 01 r page/process-worker.mjs 26334 0
+@889.7 05 r config/sbase-sed.patch 400 0
+@905.5 01 r host/build/service.mjs 5084 0
+@905.5 01 r host/build/ui.mjs 3948 0
+@905.5 01 r host/snapshot/offline.mjs 2652 0
+@905.5 01 r site/sessions.mjs 7314 0
+@907.0 05 r Dollyfile 2018 0
+@908.2 01 r demos/company/standins.py 16790 0
+@908.2 01 r docs/browser-boundary.md 9783 0
+@908.2 01 r docs/http.md 2326 0
+@909.9 01 r host/input/input.mjs 51632 0
+@916.6 02 r package.json 981 0
+@916.6 02 r scripts/build-image.mjs 3228 0
+@916.6 02 r scripts/image-definitions.mjs 5983 0
+@916.6 02 r test/company-guide.test.mjs 22380 0
+@917.0 05 r kernel/sys.c 5736 85
+@917.0 05 r test/fixtures/process-session.c 400 0
+@917.0 05 r test/fixtures/rename-faults.c 400 0
+@917.0 05 r test/rename-faults.test.mjs 400 0
+@928.0 02 r test/company-guide.test.mjs 22380 0
+@930.5 05 r kernel/pty.c 18363 225
+@931.5 05 r docs/process-model.md 5546 40
+@931.5 05 r programs/commands/find.c 25637 340
+@943.2 02 r demos/javascript/janis.js 208010 0
+@943.2 02 r demos/javascript/test/fixtures/node-oracle.mjs 32934 0
+@943.2 02 r docs/company.md 76244 0
+@943.2 02 r test/company-guide.test.mjs 22380 0
+@955.9 04 r demos/cyndi/dashboard.typ 0 0
+@955.9 04 r demos/cyndi/test/cyndi-report-browser.mjs 0 0
+@955.9 04 r demos/paperwork/test/paperwork-browser.mjs 400 0
+@955.9 04 r demos/redline/pi-skill.md 0 0
+@955.9 04 r demos/redline/test/redline-browser.mjs 0 0
+@955.9 04 r demos/tesseract/test/tesseract-browser.mjs 2436 0
+@967.8 05 r kernel/fs.c 48868 0
+@967.8 05 r kernel/malloc.c 1273 0
+@968.1 01 r page/http-policy.mjs 10775 0
+@969.2 01 r demos/personas/company/corp.py 4537 0
+@969.2 01 r demos/personas/company/gateway.py 2295 0
+@969.2 01 r host/microphone/microphone.mjs 3874 0
+@970.3 01 r page/images.mjs 1999 0
+@970.3 01 r page/packaged-snapshot.mjs 17889 0
+@976.8 01 r page/images.mjs 1999 1
+@978.4 01 r page/network.mjs 4196 0
+@978.4 01 r test/http-broker.test.mjs 26616 0
+@978.4 01 r test/http-policy.test.mjs 11629 0
+@978.5 04 r demos/cyndi/dashboard.typ 0 0
+@978.5 04 r demos/cyndi/report.typ 400 0
+@978.5 04 r demos/paperwork/expenses/expenses.sql 0 0
+@978.5 04 r demos/redline/pi-skill.md 0 0
+@978.5 04 r demos/redline/redline.c 400 0
+@978.5 04 r demos/tesseract/ocr-table 400 0
+@980.0 01 r host/dso/ffi.mjs 30269 0
+@980.0 01 r host/microphone/provider.mjs 7559 0
+@980.0 01 r host/runtime/boot-files.mjs 2520 0
+@980.0 01 r host/runtime/grower.mjs 1021 0
+@980.0 01 r page/http-refusals.mjs 3295 0
+@980.0 01 r page/image-entry.mjs 1778 0
+@980.0 01 r page/kernel-plugin.mjs 3997 0
+@988.0 01 r host/packages/transport.mjs 7308 60
+@988.0 01 r host/packages/worker.mjs 4454 0
+@988.0 01 r page/packaged-snapshot.mjs 17889 30
+@988.0 01 r page/static-asset.mjs 7586 0
+@988.0 01 r test/http-policy.test.mjs 11629 0
+@988.0 01 r test/microphone-host.test.mjs 2383 0
+@992.8 02 r demos/javascript/Dollyfile-janis 5364 0
+@992.8 02 r demos/javascript/dolly-node.js 46377 0
+@992.8 02 r demos/javascript/janis.js 208010 0
+@992.8 02 r scripts/update-recipe-pins.mjs 4194 1
+@999.3 04 r demos/cyndi/dashboard.typ 0 0
+@999.3 04 r demos/cyndi/report.typ 400 8
+@999.3 04 r demos/cyndi/test/cyndi-report-browser.mjs 0 0
+@999.3 04 r demos/paperwork/expenses/expenses.sql 0 0
+@999.3 04 r demos/paperwork/test/paperwork-browser.mjs 400 0
+@999.3 04 r demos/redline/test/redline-browser.mjs 0 0
+@999.3 04 r demos/tesseract/test/tesseract-browser.mjs 2436 30
+@999.6 02 r demos/javascript/janis.js 208010 0
+@999.6 02 r scripts/update-recipe-pins.mjs 4194 0
+@999.6 02 w Dollyfile 2018 0
+@999.6 02 w demos/javascript/Dollyfile-janis 5364 0
+@1002.2 01 r host/requirements.mjs 3339 0
+@1002.2 01 r page/image-inputs.mjs 1424 0
+@1002.2 01 r page/pack-store.mjs 6983 1
+@1002.2 01 r page/snapshot-records.mjs 11017 0
+@1002.2 01 r test/packaged-snapshot.test.mjs 4679 0
+@1005.6 05 r Dollyfile-ghostty-build 8758 25
+@1005.6 05 r Dollyfile-kernel 1186 0
+@1005.6 05 r kernel/fs.c 48868 0
+@1005.6 05 r libc/musl/src/malloc/dlmalloc/aligned_alloc.c 135 0
+@1005.6 05 r libc/musl/src/malloc/dlmalloc/malloc.c 1413 0
+@1007.4 04 w demos/tesseract/test/tesseract-browser.mjs 2436 0
+@1012.7 05 r abi/dolly-kernel-plugin-0.wat 2607 0
+@1025.8 02 r README.md 7114 1
+@1031.4 01 r Dollyfile 2018 0
+@1031.4 01 r docs/company.md 76244 0
+@1041.4 05 r demos/game-agent/README.md 1753 0
+@1041.4 05 r demos/slopyard/README.md 3123 0
+@1041.7 06 r demos/godot/test/godot-gpu-browser.mjs 15672 0
+@1043.4 04 r demos/workspace/Dollyfile-workspace 1077 0
+@1043.4 04 r demos/workspace/Dollyfile-workspace-session 4117 0
+@1043.4 04 r demos/workspace/README.md 2810 0
+@1043.4 04 r demos/workspace/programs.js 14330 0
+@1046.1 04 r demos/workspace/test/workspace.mjs 8947 0
+@1047.1 01 r demos/cher/Dollyfile-cher-phone 2374 0
+@1047.1 01 r demos/cher/Dollyfile-cher-session 2043 0
+@1047.1 01 r demos/cher/README.md 2951 0
+@1047.1 01 r demos/landing/Dollyfile-landing 2192 0
+@1047.1 01 r demos/workspace/Dollyfile-workspace 1077 0
+@1048.0 01 r demos/cher/test/cher-touch-browser.mjs 7799 0
+@1048.6 04 r demos/deckcraft/README.md 2889 1
+@1048.6 04 r demos/gridcraft/README.md 2237 1
+@1048.6 04 r demos/wordcraft/README.md 2913 1
+@1052.1 10 r demos/browser.mjs 15148 0
+@1052.1 10 r scripts/build-image.mjs 3228 1
+@1054.6 06 r demos/desktop/README.md 8633 0
+@1054.6 06 r demos/desktop/test/gpu-desktop.mjs 19980 0
+@1054.6 06 r demos/godot/README.md 55277 0
+@1066.5 01 r demos/cher/test/windows.mjs 4305 0
+@1066.5 01 r demos/landing/test/landing.mjs 10649 0
+@1066.5 01 r demos/workspace/test/workspace.mjs 8947 0
+@1066.5 01 r test/browser.mjs 21859 0
+@1068.2 01 r demos/cher/tabs.c 7289 0
+@1068.2 01 r demos/landing/README.md 2350 0
+@1068.2 01 r demos/landing/home.c 44406 0
+@1069.5 01 r demos/cher/Dollyfile-cher-apps 11208 0
+@1074.6 08 r demos/splice/splice.c 400 0
+@1076.9 06 r demos/desktop/test/desktop-airtime-browser.mjs 4311 0
+@1076.9 06 r demos/desktop/test/gpu-desktop.mjs 19980 150
+@1086.7 01 r demos/cher/test/window.c 6474 0
+@1086.7 01 r docs/display.md 6292 0
+@1087.6 01 r demos/cher/Dollyfile-cher-apps 11208 0
+@1087.6 01 r demos/cher/cherctl-main.c 25153 0
+@1087.6 01 r demos/landing/keys 955 0
+@1087.6 01 r demos/workspace/keys 596 0
+@1087.6 01 r demos/workspace/test/brand-browser.mjs 400 0
+@1089.2 05 r demos/fingers/fingers.c 6588 0
+@1089.2 05 r demos/fingers/prepare-sources.sh 139 0
+@1089.2 05 r demos/fingers/upstreams.json 197 0
+@1089.2 05 r host/dso/dso.h 2802 0
+@1089.2 05 r libc/musl/src/ldso/dolly/dlopen.c 6855 0
+@1089.2 05 r programs/compiler.cpp 99305 0
+@1089.2 05 r test/fixtures/dso-check.c 3151 0
+@1090.6 04 r demos/workspace/Dollyfile-workspace 1077 0
+@1092.6 09 r config/sbase-sed.patch 400 0
+@1095.3 01 r demos/cher/Dollyfile-cher-apps 11208 0
+@1095.3 01 r demos/cher/cherctl-main.c 25153 0
+@1095.3 01 r demos/landing/home.c 44406 0
+@1095.3 01 r demos/tina/tina.h 2652 0
+@1095.3 01 r docs/display.md 6292 66
+@1095.3 01 r test/browser.mjs 21859 0
+@1097.1 01 r demos/browser.mjs 15148 1
+@1102.8 03 r demos/paper-desk/app/main.gd 0 0
+@1102.8 03 r demos/pi/Dollyfile-pi-dolly 3736 0
+@1103.3 10 r scripts/build-image.mjs 3228 0
+@1105.4 10 r Dollyfile-core 1744 0
+@1105.4 10 r Dollyfile-posix 3705 0
+@1108.1 05 r demos/zero-ad/README.md 4377 1
+@1118.3 04 r demos/deckcraft/test/deckcraft-gpu-browser.mjs 3129 1
+@1118.3 04 r demos/workspace/skills/programs/SKILL.md 3762 0
+@1124.1 07 r demos/browser.mjs 15148 0
+@1131.8 04 r demos/deckcraft/Dollyfile-deckcraft 4824 0
+@1131.8 04 r demos/wordcraft/Dollyfile-wordcraft 4356 0
+@1133.5 08 r test/browser.mjs 21859 0
+@1136.8 03 r demos/paper-desk/Dollyfile-paper-desk 0 0
+@1136.8 03 r demos/paper-desk/app/main.gd 0 0
+@1136.8 03 r demos/paper-desk/app/pages.gd 0 0
+@1136.8 03 r demos/paper-desk/bin/paper 0 28
+@1136.8 03 r scripts/prepare-image-sources.sh 14552 0
+@1137.3 07 r demos/donna/README.md 2536 1
+@1137.3 07 r demos/wine/README.md 31371 1
+@1137.3 07 r sites/slopshare.dev/agents/index.html 31900 0
+@1138.8 02 r docs/company.md 76244 0
+@1144.1 05 r scripts/build-system-snapshot.mjs 17331 1
+@1144.7 07 r demos/wine/Dollyfile-wine 3414 0
+@1144.7 07 r demos/wine/Dollyfile-wine-build 2392 0
+@1144.7 07 r demos/wine/README.md 31371 0
+@1145.2 05 r demos/doom/Dollyfile-freedoom 400 0
+@1145.2 05 r scripts/build-system-snapshot.mjs 17331 0
+@1145.2 05 r test/browser.mjs 21859 0
+@1150.5 03 r demos/paper-desk/bin/paper 0 0
+@1159.1 03 r demos/paper-desk/app/main.gd 0 1
+@1167.8 01 r Dollyfile-system 1058 0
+@1167.8 01 r Dollyfile-system-tools 4486 0
+@1167.8 01 r demos/cher/Dollyfile-cher-build 6440 0
+@1167.8 01 r demos/cher/nest.c 531 0
+@1167.8 01 r demos/cher/nest.mojo 3846 0
+@1167.8 01 r demos/python/Dollyfile-python 18721 0
+@1167.8 01 r demos/tina/Dollyfile-tina 1130 0
+@1167.8 01 r host/aretha/kernel.c 20583 0
+@1175.6 01 r Dollyfile 2018 1
+@1175.6 01 r demos/cher/cherctl-main.c 25153 300
+@1175.6 01 r demos/classicube/README.md 2474 15
+@1175.6 01 r demos/tina/Dollyfile-tina 1130 1
+@1177.6 09 r config/sbase-od.patch 182 0
+@1177.6 09 r config/sbase-sed.patch 400 0
+@1177.6 09 r scripts/prepare-image-sources.sh 14552 0
+@1185.1 04 r demos/redline/Dollyfile-redline 400 0
+@1185.1 04 r demos/redline/pi-skill.md 0 0
+@1185.1 04 r demos/redline/redline.c 400 0
+@1185.1 04 r demos/redline/test/redline-browser.mjs 0 0
+@1185.1 04 r demos/typst/Dollyfile-typst 2026 0
+@1196.1 04 r demos/cher/cherctl-main.c 25153 0
+@1196.1 04 r demos/desktop/Dollyfile-amy-categories 11801 0
+@1198.3 05 r docs/licences.md 26700 0
+@1198.3 05 r scripts/build-system-snapshot.mjs 17331 0
+@1198.3 05 r scripts/update-recipe-pins.mjs 4194 0
+@1199.3 04 r package.json 981 0
+@1199.4 10 r README.md 7114 0
+@1199.4 10 r demos/pi/SYSTEM.md 4704 0
+@1199.4 10 r scripts/build-image.mjs 3228 0
+@1199.4 10 r scripts/update-recipe-pins.mjs 4194 0
+@1209.8 04 r scripts/serve-checkout.mjs 10301 25
+@1211.0 05 r demos/company/test/open.mjs 7238 1
+@1211.0 05 r demos/zero-ad/engine.patch 111724 1525
+@1213.0 05 r demos/mojo-terminal/Dollyfile-mojo-terminal 2555 0
+@1213.0 05 r demos/pi/test/pi-browser.mjs 20964 0
+@1213.0 05 r demos/zero-ad/prepare-sources.sh 7181 0
+@1213.0 05 r demos/zero-ad/source-pins.sh 650 0
+@1218.3 04 r Dollyfile-core 1744 0
+@1218.3 04 r Dollyfile-posix 3705 0
+@1218.3 04 r demos/browser.mjs 15148 0
+@1218.3 04 r test/browser.mjs 21859 0
+@1221.4 05 r Dollyfile 2018 0
+@1221.4 05 r demos/fingers/Dollyfile-fingers 718 0
+@1221.4 05 r demos/fingers/Dollyfile-fingers-build 1328 0
+@1221.4 05 r demos/fingers/prepare-sources.sh 139 0
+@1221.4 05 r demos/fingers/upstreams.json 197 0
+@1221.4 05 r test/fixtures/dso-check.c 3151 0
+@1233.4 03 r demos/paper-desk/app/main.gd 0 140
+@1238.2 04 r demos/redline/Dollyfile-redline 400 0
+@1240.5 03 r demos/paper-desk/app/main.gd 0 225
+@1240.5 03 r demos/paper-desk/test/desk.mjs 0 0
+@1245.1 04 r page/image-inputs.mjs 1424 0
+@1245.1 04 r scripts/image-directory.mjs 5495 0
+@1255.2 10 r README.md 7114 0
+@1255.2 10 r demos/cyndi/README.md 6831 0
+@1255.2 10 r demos/python/README.md 7552 0
+@1261.7 03 r demos/paper-desk/app/main.gd 0 0
+@1266.5 10 r demos/typst/Dollyfile-typst 2026 0
+@1266.5 10 r demos/typst/README.md 2430 1
+@1266.7 05 r demos/fingers/README.md 689 0
+@1266.7 05 r demos/fingers/fingers.c 6588 0
+@1266.7 05 r demos/mojo-terminal/upstreams.json 240 0
+@1267.9 06 r README.md 7114 0
+@1267.9 06 r demos/godot/test/godot-gpu-browser.mjs 15672 0
+@1267.9 06 r demos/godot/upstreams.json 3248 0
+@1268.0 03 r docs/company.md 76244 1
+@1268.7 05 r Dollyfile 2018 0
+@1270.8 03 r docs/company.md 76244 330
+@1273.2 06 r demos/godot/test/godot-gpu-browser.mjs 15672 0
+@1274.0 05 r CHANGELOG.md 13866 0
+@1274.0 05 r Dollyfile-system 1058 0
+@1274.0 05 r Dollyfile-system-tools 4486 0
+@1274.0 05 r config/domain-pages-images.txt 1525 0
+@1274.0 05 r demos/README.md 7974 0
+@1274.0 05 r demos/doom/prepare-sources.sh 400 0
+@1274.0 05 r host/dso/dso.h 2802 0
+@1277.9 06 r demos/godot/Dollyfile-lantern-drift 2382 0
+@1277.9 06 r demos/godot/lantern-drift/main.gd 9965 0
+@1286.7 06 r demos/godot/Dollyfile-airtime-godot 2555 0
+@1287.4 06 r demos/desktop/test/desktop-airtime-browser.mjs 4311 1
+@1287.4 06 r demos/desktop/test/gpu-desktop.mjs 19980 150
+@1287.4 06 r demos/godot/remote/remote.gd 400 0
+@1287.4 06 r demos/pi/test/pi-desktop-browser.mjs 6293 0
+@1291.2 03 r docs/company.md 76244 0
+@1291.2 03 r docs/embedding.md 5023 0
+@1291.2 03 r docs/npm.md 6642 0
+@1291.2 03 r page/browser.mjs 18019 0
+@1292.1 09 r demos/browser.mjs 15148 0
+@1292.1 09 r test/browser.mjs 21859 0
+@1303.4 10 r demos/tools/Dollyfile-base64 2567 0
+@1303.4 10 r demos/tools/README.md 7436 1
+@1303.4 10 r demos/tools/test/amy-cases.json 42142 0
+@1308.7 03 r docs/embedding.md 5023 0
+@1312.2 05 r Dollyfile-cc 1218 0
+@1312.2 05 r Dollyfile-posix 3705 0
+@1312.2 05 r demos/fingers/fingers.c 6588 70
+@1312.2 05 r demos/sdl2/README.md 2232 0
+@1312.2 05 r scripts/prepare-image-sources.sh 14552 125
+@1315.2 09 r demos/browser.mjs 15148 234
+@1315.2 09 r demos/workspace/test/programs-browser.mjs 3776 1
+@1315.2 09 r test/browser.mjs 21859 254
+@1323.9 08 r demos/ladybird/Dollyfile-ladybird-whitney 8623 100
+@1329.3 08 r demos/ladybird/ui/Application.cpp 2765 0
+@1329.3 08 r demos/ladybird/ui/main.cpp 4225 0
+@1329.3 08 r demos/pi/test/pi-desktop-browser.mjs 6293 1
+@1330.3 05 w demos/sand/sand.h 5285 1
+@1332.0 03 r docs/company.md 76244 0
+@1332.0 03 r test/company-guide.test.mjs 22380 0
+@1335.9 05 w demos/sand/materials.c 1401 1
+@1339.0 08 r demos/ladybird/Dollyfile-ladybird-whitney 8623 0
+@1339.0 08 r demos/ladybird/pages/newtab.html 400 0
+@1339.0 08 r demos/ladybird/test/fixtures/whitney-form.html 288 0
+@1339.0 08 r demos/ladybird/test/ladybird-whitney-browser.mjs 5627 36
+@1339.0 08 r test/browser-server.mjs 3846 0
+@1342.5 10 r Dollyfile 2018 0
+@1342.5 10 r Dollyfile-core 1744 0
+@1342.5 10 r Dollyfile-system 1058 0
+@1342.5 10 r docs/sources.md 4251 0
+@1351.1 10 r demos/README.md 7974 0
+@1351.1 10 r demos/python/test/python-data-browser.mjs 7022 0
+@1355.0 10 r demos/python/test/python-data-browser.mjs 7022 1
+@1359.7 03 r docs/company.md 76244 0
+@1369.0 03 r test/company-guide.test.mjs 22380 0
+@1370.1 04 r demos/paperwork/Dollyfile-paperwork 400 0
+@1370.1 04 r demos/paperwork/README.md 400 0
+@1370.1 04 r demos/paperwork/prepare-sources.sh 310 0
+@1383.5 08 r demos/pi/Dollyfile-pi 2926 1
+@1383.5 08 r demos/pi/Dollyfile-pi-agent 2717 0
+@1383.5 08 r demos/pi/settings.json 153 0
+@1383.5 08 r test/browser.mjs 21859 0
+@1400.7 09 r programs/dollyfile.c 95514 0
+@1400.7 09 r programs/slop.c 225814 0
+@1427.2 05 w demos/sand/sand.c 28733 1
+@1443.3 04 r demos/paperwork/expenses/letter.typ 0 0
+@1443.3 04 r demos/paperwork/upstreams.json 239 0
+@1443.3 04 r demos/typst/Dollyfile-typst 2026 0
+@1443.3 04 r demos/typst/README.md 2430 0
+@1443.3 04 r demos/typst/typst-features.patch 4645 0
+@1446.0 07 r demos/gtk-apps/test/emacs-cher-browser.mjs 3894 0
+@1447.5 05 r demos/sand/sand.h 5285 0
+@1476.8 04 r Dollyfile 2018 0
+@1476.8 04 r demos/labels/labels 0 0
+@1501.1 05 r demos/sand/materials.c 1401 0
+@1501.1 05 r demos/sand/sand.c 28733 0
+@1511.0 07 r demos/gtk-apps/test/emacs-cher-browser.mjs 3894 0
+@1527.7 05 r Dollyfile-display 2434 0
+@1527.7 05 r Dollyfile-ghostty-build 8758 0
+@1527.7 05 r demos/README.md 7974 0
+@1527.7 05 r demos/sand/sand.c 28733 0
+@1527.7 05 r host/dso/fixtures.mjs 3823 0
+@1527.7 05 r scripts/prepare-image-sources.sh 14552 0
+@1530.7 07 r demos/desktop/test/desktop-donna-browser.mjs 4864 0
+@1530.7 07 r demos/donna/README.md 2536 55
+@1531.5 06 r demos/desktop/Dollyfile-desktop 42070 1
+@1532.0 04 r demos/gridcraft/Dollyfile-gridcraft 4554 0
+@1534.3 08 r README.md 7114 60
+@1535.7 09 r Dollyfile 2018 0
+@1535.7 09 r Dollyfile-cc 1218 0
+@1535.7 09 r scripts/prepare-image-sources.sh 14552 0
+@1539.6 06 r demos/desktop/Dollyfile-desktop 42070 0
+@1539.6 06 r test/browser.mjs 21859 1
+@1542.6 05 r Dollyfile-core 1744 0
+@1542.6 05 r Dollyfile-system 1058 0
+@1542.6 05 r demos/fingers/Dollyfile-fingers 718 0
+@1542.6 05 r demos/sand/sand.c 28733 0
+@1542.6 05 r scripts/update-recipe-pins.mjs 4194 1
+@1542.6 05 w demos/sand/Dollyfile-sand 400 0
+@1542.6 05 w demos/sand/Dollyfile-sand-build 400 0
+@1542.6 05 w demos/sand/prepare-sources.sh 178 0
+@1553.1 08 r README.md 7114 0
+@1553.8 05 r Dollyfile 2018 0
+@1553.8 05 r README.md 7114 0
+@1560.4 04 r demos/labels/test/labels-browser.mjs 0 0
+@1560.4 04 w README.md 7114 0
+@1567.4 04 r demos/labels/test/labels-browser.mjs 0 0
+@1573.5 04 r demos/browser.mjs 15148 205
+@1573.5 04 r test/browser.mjs 21859 0
+@1574.1 05 r demos/README.md 7974 0
+@1574.1 05 r demos/browser.mjs 15148 50
+@1574.1 05 r demos/landing/test/landing.mjs 10649 0
+@1580.3 06 r demos/godot/marble-works/levels/first.works 0 0
+@1598.8 05 w demos/sand/test/sand-browser.mjs 4583 1
+@1600.0 05 r demos/browser.mjs 15148 30
+@1600.0 05 r demos/sand/test/sand-browser.mjs 4583 0
+@1600.0 05 r test/browser.mjs 21859 0
+@1615.7 05 r demos/blobby/README.md 400 0
+@1615.7 05 w demos/sand/test/sand-browser.mjs 4583 0
+@1698.0 06 r demos/godot/lantern-drift/touch.gd 0 0
+@1698.0 06 r demos/godot/remote/SKILL.md 400 0
+@1698.0 06 r demos/pi/test/pi-desktop-browser.mjs 6293 1
+@1721.6 06 r demos/desktop/test/gpu-desktop.mjs 19980 0
+@1721.6 06 r demos/godot/marble-works/main.gd 0 0
+@1721.6 06 r demos/godot/marble-works/parts.gd 0 0
+@1722.6 06 r demos/godot/Dollyfile-godot-remote 400 0
+@1722.6 06 r demos/godot/remote/remote.gd 400 0
+@1722.6 06 r test/browser.mjs 21859 95
+@1728.4 01 r demos/landing/test/first-key-browser.mjs 4381 1
+@1728.4 01 r test/browser.mjs 21859 0
+@1731.4 06 r page/terminal-text.mjs 4035 0
+@1735.1 06 r Dollyfile 2018 0
+@1735.1 06 r demos/godot/test/godot-gpu-browser.mjs 15672 170
+@1736.7 06 r demos/godot/Dollyfile-dodge-the-creeps 2584 0
+@1736.7 06 r demos/godot/airtime/main.gd 7190 1
+@1741.2 06 r demos/godot/airtime/autopilot.gd 3832 0
+@1741.2 06 r demos/godot/airtime/main.gd 7190 0
+@1741.2 06 r docs/embedding.md 5023 0
+@1741.2 06 r page/browser.mjs 18019 0
+@1741.2 06 r test/console-browser.mjs 6039 30
+@1770.6 03 r demos/rust/rust_sources.py 5455 0
+@1770.6 03 r demos/typst/prepare-sources.sh 976 0
+@1824.6 05 r demos/sand/Dollyfile-sand-build 400 0
+@1824.6 05 r demos/zero-ad/Dollyfile-zero-ad 1190 0
+@1824.6 05 r scripts/update-recipe-pins.mjs 4194 0
+@1841.0 05 r demos/cyndi/test/cyndi-console-browser.mjs 8670 0
+@1841.0 05 r demos/pi/skills/dolly/SKILL.md 14263 0
+@1841.0 05 r demos/pi/test/pi-desktop-browser.mjs 6293 0
+@1843.8 05 r demos/blobby/blobby-dolly.patch 400 0
+@1843.8 05 r demos/pi/test/pi-desktop-browser.mjs 6293 1
+@1859.1 06 r demos/godot/airtime/movement.gd 4479 0
+@1867.5 04 r demos/cher/README.md 2951 0
+@1867.5 04 r demos/cher/cherctl-main.c 25153 0
+@1867.5 04 r demos/workspace/keys 596 0
+@1869.8 05 r demos/pi/Dollyfile-pi 2926 0
+@1869.8 05 r demos/pi/Dollyfile-pi-dolly 3736 0
+@1869.8 05 r test/browser.mjs 21859 0
+@1880.4 05 r demos/sand/sand.c 28733 0
+@1889.4 08 r demos/splice/splice.c 400 455
+@1889.4 08 r host/audio/provider.mjs 5772 1
+@1899.5 08 r demos/cher/README.md 2951 0
+@1899.5 08 r demos/splice/splice.c 400 415
+@1899.5 08 r demos/whitney/whitney.h 4860 1
+@1899.5 08 r host/aretha/aretha.h 5688 0
+@1903.6 04 r README.md 7114 0
+@1943.1 09 r scripts/generate-routes.mjs 10321 0
+@1943.1 09 r site/build-worker.mjs 14402 0
+@1943.1 09 r test/browser-server.mjs 3846 0
+@1943.1 09 r test/image-browser.mjs 20742 0
+@1943.9 06 r demos/godot/airtime/main.gd 7190 0
+@1961.6 03 r scripts/image-menu.mjs 5164 1
+@2028.0 06 r demos/godot/lantern-drift/hud.gd 2266 0
+@2028.0 06 r demos/godot/lantern-drift/ring.gd 756 0
+@2028.0 06 r demos/pi/Dollyfile-pi-desktop 2858 1
+@2141.5 09 r test/cases/shell.json 9871 0
+@2146.2 09 r test/cases/shell.json 9871 0
+@2161.4 08 r demos/duckdb/README.md 1812 1
+@2165.2 07 r package.json 981 0
+@2184.7 08 r scripts/fetch-pinned-archive.sh 513 0
+@2184.7 08 r test/browser.mjs 21859 0
+@2214.3 01 r demos/cher/test/house.mojo 400 0
+@2215.8 09 r site/build-worker.mjs 14402 215
+@2225.5 01 r host/aretha/aretha.h 5688 0
+@2225.5 01 r host/gpu/gpu-abi.h 3336 0
+@2225.5 01 r host/gpu/gpu.h 3339 0
+@2226.7 01 r demos/sdl2/Dollyfile-gpu-window 1423 0
+@2226.7 01 r demos/sdl2/gpu-window.c 3431 0
+@2226.7 01 r host/gpu/client.c 8818 0
+@2227.3 01 r demos/cher/bindings.mojo 16411 0
+@2227.3 01 r demos/cher/cher.mojo 18777 0
+@2227.3 01 r host/touch/touch.h 4749 0
+@2230.4 02 r docs/company.md 76244 1022
+@2230.4 02 r test/company-guide.test.mjs 22380 0
+@2230.5 09 r site/build-worker.mjs 14402 0
+@2230.5 09 r test/browser.mjs 21859 332
+@2237.0 01 r demos/cher/text.h 810 0
+@2237.0 01 r host/input/input.h 5848 0
+@2237.9 01 r host/gpu/dolly-gpu-0.wat 25774 0
+@2239.9 05 r demos/sdl2/Dollyfile-gpu-window 1423 0
+@2240.3 02 r docs/company.md 76244 0
+@2240.3 02 r test/company-guide.test.mjs 22380 0
+@2243.4 05 r demos/sdl2/gpu-window.c 3431 0
+@2243.4 05 r host/gpu/gpu-abi.h 3336 0
+@2243.4 05 r host/gpu/gpu.h 3339 0
+@2243.4 05 r host/gpu/module.json 428 0
+@2244.3 03 r docs/http.md 2326 0
+@2244.3 03 r page/http-policy.mjs 10775 60
+@2244.3 03 r test/http-policy.test.mjs 11629 0
+@2244.3 05 r Dollyfile-libdolly-display 1250 0
+@2244.3 05 r Dollyfile-libdolly-gpu 1153 0
+@2244.3 05 r Dollyfile-libdolly-input 1197 0
+@2244.3 05 r Dollyfile-libdolly-touch 1185 0
+@2244.3 05 r docs/gpu.md 2941 0
+@2244.3 05 r host/input/input.h 5848 0
+@2244.3 05 r host/touch/touch.h 4749 0
+@2254.3 03 r test/http-policy.test.mjs 11629 1
+@2262.8 01 r demos/cher/screen.mojo 2640 0
+@2262.8 01 r demos/tina/tina/device.mojo 21269 59
+@2262.8 01 r demos/tina/tina/leases.mojo 9808 1
+@2262.8 01 r demos/tina/tina/shown.mojo 4070 0
+@2262.8 01 r host/display/display.h 8991 0
+@2263.1 09 r Dollyfile 2018 0
+@2265.6 01 r demos/browser.mjs 15148 0
+@2265.6 01 r demos/cher/test/cher-gpu-browser.mjs 4755 0
+@2265.6 01 r demos/cher/text.c 4468 0
+@2265.6 01 r demos/tina/tina/windows.mojo 15728 253
+@2265.6 01 r host/touch/touch.h 4749 0
+@2268.2 06 r demos/blender/Dollyfile-blender 8189 0
+@2269.5 08 r demos/fingers/README.md 689 1
+@2270.7 02 r demos/personas/company/gateway.py 2295 0
+@2270.7 08 r Dollyfile 2018 0
+@2270.7 08 r README.md 7114 0
+@2270.7 08 r docs/audio.md 1065 0
+@2270.7 08 r host/audio/abi.mjs 1868 0
+@2271.8 06 r demos/blender/Dollyfile-blender 8189 0
+@2271.8 06 r demos/blender/ghost/GHOST_SystemDolly.cc 24892 0
+@2273.2 05 r host/gpu/client.c 8818 0
+@2273.2 05 r host/gpu/worker.mjs 103844 0
+@2273.6 06 r demos/blender/README.md 9784 0
+@2273.6 06 r demos/blender/test/blender-gpu-browser.mjs 8098 0
+@2275.3 05 r host/gpu/dolly-gpu-0.wat 25774 0
+@2276.0 09 r Dollyfile 2018 0
+@2276.0 09 r config/sbase-od.patch 182 0
+@2276.0 09 r config/sbase-sed.patch 400 0
+@2276.0 09 r site/build-worker.mjs 14402 0
+@2276.0 09 r test/image-browser.mjs 20742 0
+@2277.0 10 r demos/codex/prepare-sources.sh 424 0
+@2280.3 08 r docs/gpu.md 2941 0
+@2280.3 08 r host/gpu/gpu.h 3339 0
+@2280.3 08 r host/touch/touch.h 4749 0
+@2281.3 08 r README.md 7114 0
+@2281.3 08 r demos/README.md 7974 0
+@2281.3 08 r demos/fingers/Dollyfile-fingers 718 0
+@2281.3 08 r demos/fingers/Dollyfile-fingers-build 1328 0
+@2281.3 08 r demos/fingers/prepare-sources.sh 139 0
+@2281.3 08 r demos/fingers/upstreams.json 197 0
+@2281.3 08 r host/display/display.h 8991 0
+@2282.1 07 r demos/gtk-apps/Dollyfile-poppler 5492 1
+@2282.1 07 r demos/sdl2/README.md 2232 1
+@2283.4 02 r demos/cher/README.md 2951 0
+@2286.2 03 r page/http-policy.mjs 10775 0
+@2286.2 03 r test/http-policy.test.mjs 11629 0
+@2291.6 02 r demos/cher/text.c 4468 0
+@2291.6 02 r demos/cher/text.h 810 0
+@2291.6 02 r demos/cher/ui.c 12086 0
+@2291.6 02 r demos/cher/ui.h 2874 0
+@2291.6 02 r docs/display.md 6292 0
+@2292.1 09 r Dollyfile 2018 0
+@2292.5 02 r demos/cher/Dollyfile-cher-apps 11208 0
+@2292.5 02 r demos/cher/cherctl-main.c 25153 0
+@2292.5 02 r demos/cher/cherctl.h 2514 0
+@2292.5 02 r demos/workspace/Dollyfile-workspace-session 4117 0
+@2292.5 02 r demos/workspace/programs.js 14330 95
+@2292.6 09 r demos/tina/README.md 2673 0
+@2295.3 06 r host/input/input.mjs 51632 600
+@2295.3 06 r host/touch/touch.mjs 9635 135
+@2296.4 08 r LICENSE 1075 0
+@2296.4 08 r README.md 7114 0
+@2296.7 09 r demos/tina/tina.h 2652 0
+@2296.7 09 r host/gpu/gpu.h 3339 0
+@2298.1 09 r demos/mojo/target/README.md 9793 0
+@2298.1 09 r host/gpu/gpu-abi.h 3336 0
+@2298.1 09 r test/fixtures/host-compute.c 1167 0
+@2298.9 06 r host/aretha/aretha.h 5688 0
+@2298.9 06 r host/touch/touch.h 4749 0
+@2298.9 10 r demos/codex/upstreams.json 160 0
+@2299.8 06 r demos/cher/Dollyfile-cher-phone 2374 0
+@2299.8 06 r demos/cher/README.md 2951 1
+@2299.8 06 r demos/cher/nest.c 531 1
+@2299.8 06 r demos/cher/nest.mojo 3846 1
+@2303.3 08 r demos/aretha/README.md 1852 0
+@2303.3 08 r demos/whitney/README.md 2831 0
+@2304.1 08 r demos/aretha/README.md 1852 0
+@2304.1 08 r demos/cher/README.md 2951 1
+@2304.1 08 r demos/tina/README.md 2673 0
+@2304.1 08 r demos/whitney/whitney.h 4860 70
+@2306.6 05 r demos/mojo-terminal/README.md 3075 0
+@2306.6 05 r demos/mojo-terminal/terminal.mojo 15277 0
+@2306.6 05 r demos/tina/README.md 2673 0
+@2306.8 02 r demos/cher/cherctl-main.c 25153 1
+@2306.8 02 r demos/tina/tina.h 2652 0
+@2307.8 02 r demos/cher/Dollyfile-cher-apps 11208 0
+@2307.8 02 r demos/cher/tabs.c 7289 0
+@2307.8 02 r demos/tina/tina.c 3941 0
+@2307.8 02 r host/aretha/aretha.h 5688 0
+@2309.0 02 r demos/workspace/programs.js 14330 95
+@2309.0 02 r demos/workspace/test/phone-browser.mjs 3773 0
+@2311.0 03 r test/company-guide.test.mjs 22380 0
+@2313.0 10 r demos/rust/README.md 9323 1
+@2314.2 02 r demos/aretha/README.md 1852 0
+@2314.2 02 r demos/whitney/README.md 2831 0
+@2316.7 09 r demos/sdl2/gpu-window.c 3431 0
+@2316.7 09 r test/fixtures/gpu-present.c 1303 0
+@2316.7 09 r test/fixtures/phone.c 2504 0
+@2317.6 09 r demos/cher/README.md 2951 0
+@2317.6 09 r demos/slopyard/Dollyfile-slopyard-build 1060 0
+@2317.6 09 r host/gpu/client.c 8818 0
+@2319.4 06 r demos/cher/Dollyfile-cher-apps 11208 0
+@2319.4 06 r demos/cher/Dollyfile-cher-cpu 1071 0
+@2319.4 06 r demos/cher/Dollyfile-cher-session 2043 0
+@2319.4 06 r host/aretha/kernel.c 20583 0
+@2320.3 09 r demos/aretha/README.md 1852 0
+@2320.3 09 r demos/whitney/README.md 2831 0
+@2320.3 09 r docs/process-model.md 5546 0
+@2320.4 06 r demos/godot/godot-dolly.patch 5071 0
+@2320.4 06 r docs/display.md 6292 0
+@2320.9 04 r demos/whitney/README.md 2831 0
+@2321.3 10 r demos/rust/config/sources.json 1608 0
+@2321.3 10 r demos/rust/prepare-rust-sources.py 3448 1
+@2321.3 10 r demos/rust/prepare-sources.sh 1275 0
+@2321.3 10 r demos/rust/rust_sources.py 5455 30
+@2325.3 01 r demos/cher/cher.mojo 18777 0
+@2325.3 01 r demos/cher/desk.mojo 69625 0
+@2325.3 01 r host/gpu/worker.mjs 103844 0
+@2329.3 07 r README.md 7114 0
+@2329.5 07 r demos/aretha/README.md 1852 0
+@2329.5 07 r demos/tina/README.md 2673 0
+@2329.5 07 r demos/whitney/README.md 2831 0
+@2333.6 01 r demos/aretha/README.md 1852 0
+@2333.6 01 r demos/cher/Dollyfile-cher-build 6440 0
+@2333.6 01 r demos/tina/tina/device.mojo 21269 200
+@2339.5 01 r demos/aretha/aretha/compose.mojo 9683 0
+@2339.5 01 r demos/aretha/aretha/compositor.mojo 20418 1
+@2339.5 01 r demos/cher/pace.mojo 1954 0
+@2339.5 01 r demos/tina/tina/__init__.mojo 1325 0
+@2339.5 01 r demos/tina/tina/device.mojo 21269 1
+@2340.4 01 r demos/cher/cher.mojo 18777 60
+@2340.4 01 r demos/tina/tina/windows.mojo 15728 35
+@2342.4 03 r demos/cher/README.md 2951 0
+@2342.9 03 r demos/cher/Dollyfile-cher-phone 2374 0
+@2342.9 03 r demos/cher/Dollyfile-cher-session 2043 0
+@2342.9 03 r demos/whitney/README.md 2831 0
+@2343.6 08 r demos/aretha/aretha/compose.mojo 9683 1
+@2343.6 08 r demos/mojo/README.md 5809 0
+@2343.6 08 r demos/tina/tina/pixels.mojo 6889 0
+@2343.6 08 r host/audio/audio.h 845 0
+@2345.7 05 r demos/cher/held.mojo 1012 0
+@2345.7 05 r demos/cher/pace.mojo 1954 0
+@2345.7 05 r demos/cher/solo.mojo 7892 0
+@2345.7 05 r demos/mojo-terminal/Dollyfile-terminal 1091 0
+@2345.7 05 r demos/tina/Dollyfile-tina 1130 0
+@2345.7 05 r demos/tina/tina/leases.mojo 9808 0
+@2345.7 05 r demos/tina/tina/windows.mojo 15728 0
+@2346.8 05 r demos/cher/Dollyfile-cher-build 6440 0
+@2346.8 05 r demos/cher/screen.mojo 2640 0
+@2346.8 05 r demos/tina/tina/shown.mojo 4070 0
+@2346.8 05 r host/aretha/aretha.h 5688 0
+@2347.6 04 r demos/whitney/Dollyfile-whitney 1650 0
+@2347.6 04 r demos/whitney/test/c-window.c 2708 0
+@2347.6 04 r demos/whitney/whitney.h 4860 0
+@2352.9 08 r demos/ladybird/ui/BrowserWindow.cpp 43391 295
+@2355.9 03 r demos/whitney/test/c-window.c 2708 0
+@2355.9 03 r demos/whitney/test/whitney-browser.mjs 2790 0
+@2355.9 03 r demos/whitney/whitney.h 4860 0
+@2355.9 03 r demos/workspace/Dollyfile-workspace-session 4117 0
+@2356.3 02 r demos/whitney/Dollyfile-whitney 1650 0
+@2356.3 02 r demos/whitney/abi.mojo 8283 0
+@2356.3 02 r demos/whitney/test/c-window.c 2708 0
+@2356.3 02 r demos/whitney/test/whitney-browser.mjs 2790 1
+@2356.3 02 r demos/whitney/whitney.h 4860 0
+@2356.9 03 r demos/cher/Dollyfile-cher-apps 11208 0
+@2356.9 03 r demos/workspace/README.md 2810 0
+@2358.3 02 r demos/cher/Dollyfile-cher 1203 0
+@2358.3 02 r demos/cher/Dollyfile-cher-cpu 1071 0
+@2358.3 02 r demos/cher/Dollyfile-cher-session 2043 0
+@2358.3 02 r demos/cher/cher.mojo 18777 1
+@2361.0 07 r demos/craft/README.md 4654 0
+@2361.9 07 r demos/tina/tina.h 2652 0
+@2362.9 08 r demos/ladybird/ui/BrowserWindow.cpp 43391 0
+@2362.9 08 r demos/ladybird/ui/BrowserWindow.h 6249 0
+@2368.9 09 r Dollyfile-cc 1218 0
+@2368.9 09 r demos/whitney/whitney.h 4860 0
+@2371.1 03 r demos/cher/ui.c 12086 1
+@2371.1 03 r demos/cher/ui.h 2874 0
+@2371.1 03 r demos/tina/Dollyfile-tina 1130 0
+@2371.1 03 r demos/tina/tina.h 2652 0
+@2371.1 07 r demos/x11/Dollyfile-x11-window 1492 0
+@2371.5 03 r demos/workspace/programs.js 14330 0
+@2371.5 03 r demos/workspace/skills/programs/SKILL.md 3762 0
+@2371.5 03 r docs/audio.md 1065 20
+@2371.5 03 r host/audio/audio.h 845 0
+@2379.4 09 r Dollyfile-libdolly-aretha 811 0
+@2379.4 09 r Dollyfile-libdolly-gpu 1153 0
+@2379.4 09 r demos/tina/Dollyfile-tina 1130 0
+@2379.4 09 r demos/tina/tina/shown.mojo 4070 0
+@2379.4 09 r demos/tina/tina/windows.mojo 15728 0
+@2379.4 09 r demos/whitney/Dollyfile-whitney-fonts 800 0
+@2379.4 09 r demos/whitney/whitney/window.mojo 3614 0
+@2379.4 09 r host/aretha/kernel.c 20583 0
+@2379.7 09 r demos/cher/Dollyfile-cher 1203 0
+@2379.7 09 r demos/cher/Dollyfile-cher-session 2043 0
+@2379.7 09 r demos/cher/test/cher-gpu-browser.mjs 4755 0
+@2379.7 09 r demos/landing/test/landing.mjs 10649 1
+@2383.3 07 r demos/tina/tina.c 3941 0
+@2384.5 02 r demos/aretha/aretha/compositor.mojo 20418 1
+@2384.5 02 r demos/whitney/whitney/draw.mojo 2021 0
+@2384.5 02 r demos/whitney/whitney/window.mojo 3614 0
+@2386.1 07 r demos/blender/Dollyfile-blender 8189 0
+@2386.1 07 r demos/craft/Dollyfile-zenity 3292 0
+@2386.1 07 r demos/craft/platform/wgpu/mod.rs 71847 0
+@2386.1 07 r demos/craft/platform/winit/mod.rs 7779 0
+@2386.1 07 r demos/godot/Dollyfile-godot 4455 0
+@2386.1 07 r demos/godot/platform/detect.py 2644 0
+@2386.1 07 r demos/godot/platform/display_server_dolly.cpp 27929 0
+@2386.1 07 r demos/photocraft/Dollyfile-photocraft 4598 0
+@2386.1 02 r demos/adele/Dollyfile-adele 2319 0
+@2386.1 02 r demos/adele/adele.mojo 33139 0
+@2386.1 02 r demos/adele/prepare-sources.sh 846 0
+@2386.1 02 r demos/aretha/aretha/compositor.mojo 20418 0
+@2386.1 02 r demos/cher/cher.mojo 18777 0
+@2386.1 02 r demos/cher/desk.mojo 69625 0
+@2394.1 03 r demos/cher/tabs.c 7289 0
+@2395.4 03 r docs/display.md 6292 1
+@2398.9 10 r demos/pi/SYSTEM.md 4704 25
+@2400.1 08 r demos/cher/nest.mojo 3846 0
+@2400.1 08 r demos/cher/screen.mojo 2640 1
+@2400.1 08 r demos/cher/solo.mojo 7892 0
+@2401.3 08 r demos/cher/shell.mojo 16440 0
+@2401.3 08 r demos/tina/tina/leases.mojo 9808 0
+@2401.3 08 r demos/tina/tina/windows.mojo 15728 0
+@2401.9 08 r demos/cher/Dollyfile-cher-phone 2374 0
+@2401.9 08 r demos/cher/bindings.mojo 16411 0
+@2401.9 08 r demos/cher/launcher.c 4085 0
+@2401.9 08 r demos/cher/phone-shell.mojo 4033 0
+@2401.9 08 r demos/cher/prepare-sources.sh 1255 0
+@2402.9 07 r demos/sdl2/SDL_dollyvideo.c 31239 0
+@2403.4 07 r demos/godot/platform/display_server_dolly.cpp 27929 120
+@2406.1 07 r demos/cher/Dollyfile-cher-apps 11208 0
+@2406.1 07 r demos/godot/Dollyfile-godot 4455 1
+@2406.1 07 r demos/godot/README.md 55277 0
+@2406.1 08 r demos/cher/phone-shell.mojo 4033 40
+@2406.1 08 r demos/cher/shell.mojo 16440 55
+@2406.1 08 r demos/tina/tina/windows.mojo 15728 1
+@2406.2 08 r demos/cher/held.mojo 1012 0
+@2406.2 08 r demos/cher/pace.mojo 1954 0
+@2406.2 08 r demos/tina/tina/leases.mojo 9808 0
+@2408.6 08 r demos/aretha/aretha/compositor.mojo 20418 1
+@2408.6 08 r demos/cher/Dollyfile-cher-phone 2374 0
+@2408.6 08 r demos/cher/Dollyfile-cher-session 2043 0
+@2408.6 08 r demos/cher/prepare-sources.sh 1255 0
+@2414.1 04 r demos/cher/Dollyfile-cher-apps 11208 0
+@2414.1 04 r demos/fingers/Dollyfile-fingers 718 0
+@2414.1 04 r demos/fingers/fingers.c 6588 1
+@2414.1 04 r demos/tina/tina.h 2652 0
+@2414.6 09 r demos/browser.mjs 15148 80
+@2414.6 09 r demos/cher/test/windows.mjs 4305 0
+@2414.6 09 r test/browser-server.mjs 3846 0
+@2414.6 09 r test/browser.mjs 21859 49
+@2418.8 07 r demos/godot/platform/display_server_dolly.cpp 27929 60
+@2418.8 07 r demos/tina/Dollyfile-tina 1130 0
+@2419.4 04 r demos/cher/Dollyfile-cher-apps 11208 36
+@2419.4 04 r demos/cher/Dollyfile-cher-phone 2374 1
+@2419.4 04 r demos/cher/solo.mojo 7892 0
+@2419.4 04 r demos/cher/text.c 4468 1
+@2419.4 04 r demos/cher/text.h 810 0
+@2419.4 04 r demos/cher/ui.c 12086 1
+@2419.4 04 r demos/cher/ui.h 2874 0
+@2420.4 07 r demos/godot/platform/detect.py 2644 0
+@2420.4 07 r demos/godot/platform/display_server_dolly.h 11756 0
+@2420.4 07 r demos/godot/platform/rendering_device_driver_webgpu.cpp 146448 0
+@2420.4 07 r demos/sdl2/SDL_dollyvideo.c 31239 420
+@2422.9 02 r demos/mojo/README.md 5809 0
+@2422.9 02 r demos/tina/tina/__init__.mojo 1325 0
+@2422.9 02 r demos/tina/tina/shown.mojo 4070 0
+@2422.9 04 r demos/cher/README.md 2951 0
+@2422.9 04 r demos/cher/cherctl-main.c 25153 180
+@2422.9 04 r demos/cher/tabs.c 7289 0
+@2422.9 04 r host/aretha/aretha.h 5688 1
+@2424.2 02 r demos/aretha/aretha/compose.mojo 9683 0
+@2424.2 02 r demos/cher/test/windows.mjs 4305 0
+@2424.2 02 r demos/tina/tina/windows.mojo 15728 0
+@2424.2 02 r demos/whitney/whitney/text.mojo 9089 0
+@2424.2 02 r test/browser.mjs 21859 0
+@2426.1 07 r demos/godot/platform/rendering_device_driver_webgpu.cpp 146448 2040
+@2427.6 07 r demos/cher/Dollyfile-cher-apps 11208 25
+@2427.6 07 r demos/tina/tina/shown.mojo 4070 20
+@2427.6 07 r docs/gpu.md 2941 0
+@2431.8 02 r demos/tina/tina.test.mjs 2679 0
+@2431.8 02 r demos/tina/tina/device.mojo 21269 0
+@2431.8 02 r demos/whitney/whitney/text.mojo 9089 180
+@2431.8 02 r test/browser.mjs 21859 0
+@2433.7 07 r demos/tina/tina/device.mojo 21269 0
+@2433.7 07 r docs/gpu.md 2941 0
+@2438.3 07 r demos/mojo/Dollyfile-max 47037 925
+@2438.3 07 r host/gpu/dolly-gpu-0.wat 25774 120
+@2438.3 07 r host/gpu/worker.mjs 103844 538
+@2440.4 07 r demos/godot/platform/rendering_context_driver_webgpu.h 2960 0
+@2440.4 07 r demos/godot/platform/rendering_device_driver_webgpu.cpp 146448 0
+@2440.4 07 r demos/godot/platform/rendering_device_driver_webgpu.h 32043 0
+@2442.1 10 r demos/tools/Dollyfile-sbase 1537 1
+@2442.1 10 r demos/tools/Dollyfile-toybox 2616 1
+@2442.1 10 r scripts/update-recipe-pins.mjs 4194 0
+@2454.1 10 r demos/tools/Dollyfile-toybox 2616 30
+@2454.1 10 r demos/tools/prepare-toybox.sh 1483 0
+@2454.1 10 r demos/zsh/README.md 2643 0
+@2455.6 08 r Dollyfile 2018 0
+@2455.6 08 r Dollyfile-libdolly-audio 1180 0
+@2455.6 08 r demos/cher/nest.c 531 0
+@2455.6 08 r demos/mojo-terminal/README.md 3075 1
+@2455.6 08 r docs/audio.md 1065 1
+@2455.6 08 r host/audio/client.c 2594 0
+@2455.6 08 r host/microphone/microphone.h 1241 0
+@2463.2 04 r README.md 7114 0
+@2463.7 07 r demos/sdl2/Dollyfile-sdl2 3004 0
+@2463.7 07 r demos/sdl2/SDL_dollyvideo.c 31239 0
+@2463.7 07 r demos/sdl2/prepare-sources.sh 2643 0
+@2463.7 07 r demos/tina/tina/leases.mojo 9808 0
+@2463.7 07 r host/display/display.h 8991 0
+@2464.2 05 w demos/glass/melt.wgsl 13861 1
+@2466.0 07 r demos/godot/platform/SCsub 428 0
+@2466.0 07 r demos/godot/platform/rendering_context_driver_webgpu.cpp 2292 0
+@2466.0 07 r demos/godot/platform/rendering_device_driver_webgpu.cpp 146448 780
+@2466.0 07 r demos/godot/platform/rendering_device_driver_webgpu.h 32043 190
+@2466.0 07 r demos/godot/prepare-sources.sh 2757 0
+@2487.0 07 r demos/tina/tina/windows.mojo 15728 215
+@2487.0 07 r demos/whitney/whitney/window.mojo 3614 1
+@2487.0 07 r host/aretha/kernel.c 20583 0
+@2488.5 07 r demos/cher/cherctl-main.c 25153 55
+@2488.5 07 r demos/cher/launcher.c 4085 0
+@2488.5 07 r demos/cher/test/cher-gpu-browser.mjs 4755 0
+@2488.5 07 r demos/cher/test/windows.mjs 4305 0
+@2488.5 07 r demos/landing/home.c 44406 0
+@2499.1 01 r demos/cher/text.c 4468 0
+@2504.4 08 w demos/drumhead/membrane.c 400 0
+@2504.4 08 w demos/drumhead/membrane.h 400 0
+@2504.4 08 w demos/drumhead/test/membrane-test.c 400 0
+@2510.5 09 r programs/compiler.cpp 99305 519
+@2514.5 01 r demos/cher/text.c 4468 0
+@2514.5 01 r demos/cher/text.h 810 0
+@2530.6 09 r programs/compiler.cpp 99305 186
+@2536.4 09 r demos/llvm/Dollyfile-llvm 2428 0
+@2536.4 09 r programs/compiler.cpp 99305 880
+@2543.4 05 r demos/photocraft/README.md 2931 1
+@2551.5 06 r Dollyfile-libdolly-touch 1185 1
+@2551.5 06 r demos/fingers/Dollyfile-fingers-build 1328 0
+@2551.5 06 r host/touch/touch.h 4749 1
+@2551.7 10 r demos/pi/SYSTEM.md 4704 0
+@2551.7 10 r demos/tools/Dollyfile-toybox 2616 40
+@2551.7 10 r demos/tools/README.md 7436 0
+@2551.7 10 r demos/tools/prepare-sources.sh 11053 0
+@2551.7 10 r demos/tools/test/amy-cases.json 42142 0
+@2558.5 06 r demos/blender/clay/clay.py 0 0
+@2558.5 06 r demos/blender/prepare-sources.sh 956 0
+@2558.5 06 r demos/blender/upstreams.json 373 0
+@2559.8 05 r demos/craft/README.md 4654 0
+@2560.2 10 r demos/tools/Dollyfile-toybox 2616 40
+@2560.7 02 r demos/live/live-run.c 0 0
+@2566.4 07 r demos/godot/platform/display_server_dolly.cpp 27929 1
+@2566.4 07 r demos/godot/platform/rendering_device_driver_webgpu.cpp 146448 1370
+@2566.4 07 r demos/godot/platform/rendering_device_driver_webgpu.h 32043 0
+@2566.4 07 r host/gpu/gpu.h 3339 0
+@2572.5 09 r demos/slopyard/src/render.c 22554 1
+@2572.5 09 r test/fixtures/gpu-import.c 2747 0
+@2572.9 09 r demos/mojo/Dollyfile-max 47037 0
+@2572.9 09 r demos/mojo/target/patches/max.patch 16228 0
+@2572.9 09 r demos/tina/tina/device.mojo 21269 0
+@2572.9 09 r host/gpu/dolly-gpu-0.wat 25774 0
+@2574.9 07 r demos/godot/platform/SCsub 428 0
+@2574.9 07 r demos/godot/platform/display_server_dolly.cpp 27929 0
+@2574.9 07 r demos/godot/platform/rendering_device_driver_webgpu.cpp 146448 0
+@2574.9 07 r demos/tina/tina.c 3941 0
+@2576.5 07 r demos/tina/tina/device.mojo 21269 1
+@2576.5 07 r demos/whitney/Dollyfile-imgui-whitney 1934 0
+@2576.6 06 r Dollyfile-system 1058 0
+@2576.6 06 r README.md 7114 0
+@2576.6 06 r demos/README.md 7974 0
+@2576.6 06 r demos/blender/Dollyfile-blender 8189 0
+@2576.6 06 r demos/blender/README.md 9784 0
+@2576.6 06 r demos/blender/clay/clay.py 0 0
+@2576.6 06 r demos/blender/prepare-sources.sh 956 0
+@2576.6 06 r demos/blender/upstreams.json 373 0
+@2576.6 06 r demos/fingers/Dollyfile-fingers-build 1328 0
+@2576.6 06 r demos/godot/Dollyfile-godot 4455 0
+@2576.6 06 r demos/godot/Dollyfile-godot-editor 4958 0
+@2576.6 06 w demos/blender/Dollyfile-clay 400 0
+@2576.6 06 w demos/blender/clay/fingers.c 400 0
+@2581.3 09 r Dollyfile 2018 0
+@2589.2 07 r demos/godot/Dollyfile-godot-editor 4958 8
+@2589.2 07 r demos/godot/README.md 55277 580
+@2589.2 07 r demos/godot/platform/detect.py 2644 0
+@2589.2 07 r demos/godot/prepare-sources.sh 2757 1
+@2589.2 07 r demos/tina/Dollyfile-tina 1130 0
+@2589.2 07 r demos/tina/tina.c 3941 0
+@2589.2 07 r scripts/lint-dollyfiles.mjs 5205 0
+@2589.2 07 r scripts/update-recipe-pins.mjs 4194 0
+@2591.1 07 r demos/mojo/README.md 5809 1
+@2591.1 07 r docs/gpu.md 2941 0
+@2591.6 09 r demos/python/Dollyfile-openblas 2097 0
+@2591.6 09 r demos/run-browser-tests.mjs 5697 0
+@2591.6 09 r scripts/round.sh 6288 0
+@2593.8 05 r demos/craft/config/patches/wgpu.patch 2101 0
+@2593.8 05 r demos/craft/platform/wgpu/mod.rs 71847 1
+@2594.9 05 r demos/craft/platform/wgpu/mod.rs 71847 0
+@2601.6 06 r demos/blender/README.md 9784 0
+@2601.6 06 r demos/blender/clay/clay.py 0 0
+@2601.6 06 r demos/blender/clay/fingers.c 400 0
+@2601.6 06 r demos/blender/prepare-sources.sh 956 0
+@2601.6 06 r demos/blender/upstreams.json 373 0
+@2604.3 06 r demos/godot/README.md 55277 1
+@2606.5 06 r demos/godot/platform/rendering_device_driver_webgpu.cpp 146448 0
+@2622.5 10 r demos/tools/prepare-sources.sh 11053 180
+@2622.5 09 r host/gpu/gpu.h 3339 0
+@2624.4 09 r demos/browser.mjs 15148 0
+@2624.4 09 r demos/browsers.mjs 804 0
+@2624.4 09 r demos/cher/test/windows.mjs 4305 0
+@2624.4 09 r test/browser.mjs 21859 0
+@2628.2 09 r host/gpu/client.c 8818 0
+@2630.3 09 r demos/mojo/Dollyfile-mojo 11817 0
+@2630.3 09 r demos/python/Dollyfile-openblas 2097 0
+@2630.3 09 r docs/process-model.md 5546 0
+@2633.8 07 r README.md 7114 0
+@2633.8 07 r demos/mojo/target/README.md 9793 0
+@2634.1 07 r demos/mojo/target/README.md 9793 0
+@2634.1 07 r demos/tina/tina/device.mojo 21269 235
+@2634.1 07 r demos/tina/tina/pixels.mojo 6889 0
+@2634.1 07 r demos/tina/tina/windows.mojo 15728 1
+@2636.9 03 r demos/cher/Dollyfile-cher-apps 11208 0
+@2636.9 03 r demos/workspace/Dollyfile-workspace-session 4117 0
+@2640.6 08 r demos/ladybird/ui/Errands.cpp 400 128
+@2646.9 09 r demos/python/Dollyfile-openblas 2097 1
+@2646.9 09 r host/gpu/gpu-abi.h 3336 0
+@2646.9 09 r include/dolly/host.h 788 0
+@2646.9 09 r include/dolly/runtime.h 9249 0
+@2646.9 09 r programs/compiler.cpp 99305 0
+@2652.4 08 r demos/ladybird/ui/Errands.cpp 400 0
+@2676.3 05 r Dollyfile 2018 0
+@2676.3 05 r demos/craft/craft_sources.py 7884 1
+@2676.3 05 r demos/craft/zenity/Cargo.toml 288 0
+@2676.3 05 r demos/gridcraft/Dollyfile-gridcraft 4554 0
+@2678.8 10 r demos/tools/Dollyfile-toybox 2616 0
+@2678.8 10 r demos/tools/test/amy-cases.json 42142 0
+@2684.2 07 r demos/cher/Dollyfile-cher-apps 11208 150
+@2684.2 07 r demos/cher/Dollyfile-cher-phone 2374 1
+@2684.2 07 r demos/cher/README.md 2951 0
+@2684.2 07 r demos/desktop/README.md 8633 0
+@2684.9 05 r demos/craft/platform/wgpu/mod.rs 71847 0
+@2724.2 07 r demos/tina/tina/__init__.mojo 1325 0
+@2724.2 07 r demos/tina/tina/directory.mojo 4281 0
+@2724.2 07 r demos/tina/tina/files.mojo 3544 0
+@2724.2 07 r demos/whitney/whitney/draw.mojo 2021 0
+@2724.2 07 r demos/whitney/whitney/text.mojo 9089 1
+@2725.2 07 r demos/aretha/aretha/compositor.mojo 20418 0
+@2725.2 07 r demos/aretha/aretha/draws.mojo 10070 0
+@2725.2 07 r demos/mojo-terminal/Dollyfile-mojo-terminal 2555 0
+@2725.2 07 r demos/mojo-terminal/prepare-sources.sh 956 0
+@2734.0 09 w demos/hardware/hardware.c 400 0
+@2734.8 09 r test/fixtures/gpu-explicit.c 18022 0
+@2742.3 09 r demos/hardware/hardware.c 400 0
+@2742.3 09 r test/browser.mjs 21859 0
+@2744.0 10 r demos/tools/prepare-toybox.sh 1483 1
+@2759.3 09 r README.md 7114 0
+@2759.3 09 r demos/fingers/Dollyfile-fingers 718 0
+@2759.3 09 r demos/fingers/Dollyfile-fingers-build 1328 0
+@2759.3 09 r demos/fingers/prepare-sources.sh 139 0
+@2759.3 09 r demos/fingers/upstreams.json 197 0
+@2759.3 09 r docs/embedding.md 5023 0
+@2759.3 09 r docs/host-modules.md 5412 0
+@2759.3 09 r docs/sessions.md 1613 0
+@2759.3 09 r host/gpu/dolly-gpu-0.wat 25774 323
+@2783.1 04 r demos/scad/stand.scad 0 0
+@2785.6 07 r demos/mojo-terminal/terminal.mojo 15277 0
+@2785.6 07 r demos/tina/tina/triangles.mojo 6838 1
+@2785.6 07 r demos/whitney/glyphs.c 2009 0
+@2786.2 08 r scripts/build-source-tar.mjs 7587 0
+@2803.2 09 r host/gpu/client.c 8818 0
+@2803.2 09 r host/gpu/dolly-gpu-0.wat 25774 0
+@2806.7 10 r demos/tools/prepare-toybox.sh 1483 0
+@2806.7 10 r scripts/update-recipe-pins.mjs 4194 0
+@2821.1 08 w README.md 7114 0
+@2828.7 03 r demos/whitney/test/c-window.c 2708 0
+@2828.7 03 r host/gpu/client.c 8818 1
+@2828.7 03 r host/gpu/gpu-abi.h 3336 0
+@2828.7 03 r host/gpu/gpu.h 3339 0
+@2835.5 01 r host/aretha/aretha.h 5688 0
+@2835.5 01 r host/gpu/worker.mjs 103844 0
+@2848.1 03 r Dollyfile-transfer 2655 1
+@2848.1 03 r demos/cher/upstreams.json 439 0
+@2848.1 03 r demos/workspace/Dollyfile-workspace 1077 0
+@2848.1 03 r demos/workspace/prepare-sources.sh 329 0
+@2850.1 02 r demos/cher/prepare-sources.sh 1255 0
+@2850.1 02 r demos/live/source.c 0 0
+@2850.1 02 r demos/tina/Dollyfile-tina 1130 0
+@2855.7 02 r Dollyfile 2018 0
+@2855.7 02 r Dollyfile-system 1058 0
+@2855.7 02 r demos/imgui/README.md 335 0
+@2855.7 02 r demos/landing/test/landing.mjs 10649 0
+@2855.7 02 r test/browser.mjs 21859 225
+@2861.6 07 w demos/every-byte/land.mojo 15933 1
+@2871.9 08 r demos/browser.mjs 15148 0
+@2871.9 08 r demos/cher/test/cher-gpu-browser.mjs 4755 0
+@2871.9 08 r demos/cher/test/windows.mjs 4305 0
+@2871.9 08 r host/audio/provider.mjs 5772 1
+@2871.9 08 r test/browser.mjs 21859 279
+@2872.6 02 r .gitignore 497 0
+@2872.6 02 r demos/adele/upstreams.json 240 0
+@2872.6 02 r scripts/build-source-tar.mjs 7587 0
+@2872.6 02 r scripts/update-recipe-pins.mjs 4194 1
+@2872.6 02 w demos/live/Dollyfile-live 400 0
+@2872.6 02 w demos/live/Dollyfile-live-build 400 0
+@2872.6 02 w demos/live/prepare-sources.sh 386 0
+@2872.9 03 r demos/workspace/programs.js 14330 60
+@2872.9 03 r demos/workspace/test/phone-browser.mjs 3773 0
+@2872.9 03 r demos/workspace/test/workspace.mjs 8947 0
+@2873.6 04 r Dollyfile 2018 0
+@2873.6 04 r demos/imgui/Dollyfile-imgui 1515 0
+@2873.6 04 r demos/imgui/prepare-sources.sh 1162 0
+@2873.6 04 r demos/imgui/source-pins.sh 279 0
+@2873.6 04 r demos/imgui/upstreams.json 298 0
+@2873.6 04 r demos/tina/Dollyfile-tina 1130 0
+@2873.6 04 r demos/workspace/Dollyfile-workspace 1077 0
+@2873.6 04 r scripts/fetch-verified-file.sh 1037 0
+@2877.7 08 r demos/browser.mjs 15148 60
+@2877.9 02 r demos/live/Dollyfile-live 400 0
+@2877.9 02 r demos/live/upstreams.json 0 0
+@2882.3 10 r Dollyfile 2018 0
+@2888.2 02 r demos/browser.mjs 15148 1
+@2888.2 02 r demos/landing/test/landing.mjs 10649 0
+@2888.2 02 r test/browser.mjs 21859 0
+@2889.8 03 r Dollyfile 2018 0
+@2889.8 03 r demos/cher/cherctl-main.c 25153 0
+@2889.8 03 r package.json 981 0
+@2894.3 10 r demos/codex/prepare-codex-sources.py 9217 0
+@2894.3 10 r demos/typst/prepare-typst-sources.py 3362 0
+@2896.5 03 r demos/cher/cherctl-main.c 25153 45
+@2896.5 03 r demos/deep-hedger/Dollyfile-deep-hedger-build 2667 0
+@2896.5 03 r demos/workspace/README.md 2810 1
+@2896.5 03 r demos/workspace/keys 596 0
+@2899.1 10 r demos/codex/prepare-codex-sources.py 9217 1
+@2899.1 10 r demos/rust/Dollyfile-ripgrep 1279 0
+@2899.1 10 r demos/rust/config/cargo.toml 332 0
+@2899.1 10 r demos/rust/config/patches/jiff-timezone.patch 228 0
+@2899.1 10 r demos/rust/config/patches/nix-hostname.patch 411 0
+@2900.9 08 r demos/drumhead/test/drumhead-browser.mjs 0 0
+@2920.1 04 r config/domain-pages-images.txt 1525 0
+@2920.1 04 r demos/cher/Dollyfile-cher-apps 11208 0
+@2920.1 04 r demos/scad/view.cpp 0 0
+@2920.1 04 r demos/scad/view.h 0 0
+@2920.1 04 r demos/scad/window.cpp 0 0
+@2920.1 04 r demos/workspace/Dollyfile-workspace-session 4117 1
+@2924.9 08 r host/gpu/client.c 8818 0
+@2924.9 08 r host/gpu/dolly-gpu-0.wat 25774 0
+@2925.4 08 r host/gpu/dolly-gpu-0.wat 25774 1
+@2925.5 07 w demos/every-byte/light.mojo 20018 1
+@2932.6 04 r demos/scad/window.cpp 0 0
+@2934.3 03 r demos/bench/bench.hpp 0 0
+@2934.3 03 r demos/popup-card/card.hpp 0 0
+@2934.3 03 r demos/popup-card/main.cpp 0 0
+@2934.3 03 r demos/typst/upstreams.json 576 0
+@2942.8 09 r host/gpu/dolly-gpu-0.wat 25774 0
+@2942.8 09 r host/gpu/worker.mjs 103844 0
+@2944.7 08 r test/browser.mjs 21859 254
+@2944.7 08 r test/gpu-render-browser.mjs 12901 1
+@2945.7 02 w demos/live/test/live-browser.mjs 400 0
+@2954.4 10 r config/domain-pages-images.txt 1525 0
+@2954.4 10 r demos/README.md 7974 0
+@2954.4 10 r demos/rust/prepare-rust-sources.py 3448 0
+@2954.4 10 r demos/rust/upstreams.json 2869 0
+@2954.4 10 r scripts/update-recipe-pins.mjs 4194 0
+@2960.7 08 r demos/drumhead/membrane.c 400 0
+@2960.7 08 r test/browser.mjs 21859 53
+@2965.2 02 r demos/live/Dollyfile-live 400 0
+@2965.2 02 w demos/live/README.md 400 0
+@2975.8 07 w demos/every-byte/view.mojo 6870 1
+@2982.1 10 r demos/rust/Dollyfile-ast-grep 0 34
+@2984.1 01 r demos/cher/upstreams.json 439 0
+@2984.1 01 r demos/play/upstreams.json 246 0
+@2986.1 10 r scripts/build-image.mjs 3228 0
+@2986.1 10 r scripts/update-recipe-pins.mjs 4194 0
+@2986.1 10 w demos/rust/Dollyfile-ast-grep 400 0
+@2996.2 10 r scripts/build-image.mjs 3228 0
+@2997.7 01 r config/domain-pages-images.txt 1525 0
+@2997.7 01 r config/npm-images.txt 1143 0
+@2997.7 01 r demos/cher/Dollyfile-cher-apps 11208 1
+@2997.7 01 r demos/classicube/Dollyfile-classicube-game 2533 1
+@2997.7 01 r demos/whitney/Dollyfile-imgui-whitney 1934 1
+@3002.9 02 r test/browser-tests.mjs 3158 0
+@3002.9 02 r test/browser.mjs 21859 0
+@3006.4 07 w demos/every-byte/scene.mojo 11368 1
+@3010.4 02 r demos/browser.mjs 15148 95
+@3010.4 02 r test/browser.mjs 21859 325
+@3010.9 06 r Dollyfile-core 1744 0
+@3010.9 06 r Dollyfile-posix 3705 0
+@3010.9 06 r demos/blender/ghost/GHOST_SystemDolly.cc 24892 0
+@3014.9 02 r demos/browser.mjs 15148 56
+@3022.3 06 r demos/blender/clay/fingers.c 400 0
+@3022.3 06 r demos/blender/ghost/GHOST_SystemDolly.cc 24892 0
+@3022.3 06 r host/input/input-abi.h 2017 0
+@3022.3 06 r host/input/input.h 5848 0
+@3023.8 01 r demos/README.md 7974 0
+@3023.8 01 r demos/cher/Dollyfile-cher 1203 0
+@3023.8 01 r demos/cher/Dollyfile-cher-build 6440 0
+@3023.8 01 r demos/cher/Dollyfile-cher-session 2043 0
+@3023.8 01 r demos/play/Dollyfile-play 400 0
+@3023.8 01 r demos/shakira/Dollyfile-shakira 0 0
+@3023.8 01 r demos/shakira/Dollyfile-shakira-build 0 0
+@3023.8 01 r demos/shakira/upstreams.json 0 0
+@3023.8 01 r package.json 981 0
+@3023.8 01 r scripts/build-source-tar.mjs 7587 0
+@3023.8 01 w config/domain-pages-images.txt 1525 0
+@3023.8 01 w demos/shakira/prepare-sources.sh 400 0
+@3033.0 02 r demos/browsers.mjs 804 0
+@3033.0 02 r demos/landing/test/landing.mjs 10649 80
+@3033.0 02 w demos/live/test/live-browser.mjs 400 0
+@3042.4 04 r Dollyfile 2018 0
+@3042.4 04 r config/source-pins.sh 8810 0
+@3042.4 04 r demos/cher/Dollyfile-cher-apps 11208 0
+@3042.4 04 r demos/imgui/Dollyfile-imgui 1515 0
+@3042.4 04 r package.json 981 0
+@3042.4 04 r scripts/fetch-pinned-archive.sh 513 0
+@3043.8 02 r demos/live/test/live-browser.mjs 400 0
+@3043.8 02 r demos/whitney/abi.mojo 8283 0
+@3043.8 02 r demos/whitney/whitney.h 4860 0
+@3045.1 01 r demos/play/test/play-browser.mjs 400 0
+@3045.1 01 r scripts/build-image.mjs 3228 1
+@3047.1 06 r demos/blender/clay/clay.py 0 0
+@3047.1 06 r demos/blender/clay/fingers.c 400 0
+@3050.0 04 r demos/cher/prepare-sources.sh 1255 0
+@3050.0 04 r demos/tina/prepare-sources.sh 162 0
+@3050.0 04 r demos/tina/upstreams.json 274 0
+@3050.0 04 r demos/typst/prepare-sources.sh 976 0
+@3050.0 04 w demos/scad/source-pins.sh 375 0
+@3051.5 01 r demos/browser.mjs 15148 0
+@3051.5 01 r demos/cher/test/cher-gpu-browser.mjs 4755 1
+@3051.5 01 r demos/cher/test/windows.mjs 4305 0
+@3051.5 01 r test/browser.mjs 21859 0
+@3051.7 09 r Dollyfile 2018 0
+@3051.7 09 r host/gpu/worker.mjs 103844 0
+@3054.8 08 r host/input/input.h 5848 0
+@3056.0 09 r Dollyfile 2018 0
+@3056.0 09 r host/gpu/worker.mjs 103844 205
+@3056.0 09 r host/threads/module.json 495 0
+@3056.0 09 r host/threads/threads.mjs 3742 1
+@3056.0 09 r libc/musl/src/dolly/futex.c 5719 135
+@3056.0 09 r libc/musl/src/sched/dolly/affinity.c 1046 0
+@3057.7 09 r docs/gpu.md 2941 1
+@3057.7 09 r host/gpu/worker.mjs 103844 0
+@3057.7 09 r page/process-supervisor.mjs 61443 0
+@3057.7 09 r page/process-worker.mjs 26334 0
+@3061.3 07 w demos/every-byte/every-byte.mojo 22342 1
+@3065.1 04 r demos/cher/Dollyfile-cher-apps 11208 0
+@3065.1 04 r demos/imgui/Dollyfile-imgui 1515 0
+@3065.1 04 r demos/scad/Dollyfile-scad 0 0
+@3065.1 04 r scripts/fetch-pinned-archive.sh 513 0
+@3065.1 04 w demos/scad/prepare-sources.sh 388 0
+@3065.1 04 w demos/scad/upstreams.json 400 0
+@3068.1 01 r demos/shakira/test/shakira-browser.mjs 0 0
+@3088.0 09 r demos/browser.mjs 15148 225
+@3088.0 09 r demos/hardware/hardware.c 400 0
+@3088.0 09 r demos/hardware/native/build.sh 0 0
+@3088.0 09 r test/browser.mjs 21859 0
+@3096.4 03 r demos/popup-card/test/popup-card-browser.mjs 0 0
+@3101.5 02 r demos/live/live.c 0 0
+@3117.9 04 r site/dollyfile-view.mjs 16079 255
+@3121.8 04 r demos/scad/Dollyfile-scad 0 0
+@3123.8 04 r demos/cher/Dollyfile-cher 1203 0
+@3126.9 04 r demos/cher/Dollyfile-cher-cpu 1071 0
+@3126.9 04 r demos/cher/test/cher-touch-browser.mjs 7799 1
+@3126.9 04 r demos/cher/test/windows.mjs 4305 0
+@3126.9 04 r demos/pi/Dollyfile-pi-dolly 3736 0
+@3126.9 04 r demos/workspace/Dollyfile-workspace 1077 0
+@3131.8 04 r Dollyfile 2018 0
+@3131.8 04 r demos/browser.mjs 15148 0
+@3131.8 04 r demos/browsers.mjs 804 0
+@3131.8 04 r test/browser.mjs 21859 0
+@3133.2 03 r demos/paper-desk/Dollyfile-paper-desk 0 0
+@3139.0 03 r demos/paper-desk/test/desk.mjs 0 0
+@3143.3 10 r demos/rust/upstreams.json 2869 0
+@3144.1 10 r scripts/build-image.mjs 3228 0
+@3146.8 03 r demos/paper-desk/README.md 0 1
+@3146.8 03 w demos/paper-desk/test/desk.mjs 400 0
+@3146.8 03 w demos/paper-desk/test/paper-desk-browser.mjs 400 1
+@3150.4 04 r demos/browser.mjs 15148 234
+@3150.4 04 w demos/scad/test/scad-browser.mjs 400 0
+@3156.1 03 r demos/cher/README.md 2951 0
+@3156.1 03 r demos/godot/platform/display_server_dolly.cpp 27929 0
+@3156.1 03 r demos/sdl2/gpu-window.c 3431 0
+@3156.1 03 r demos/tina/README.md 2673 0
+@3156.1 03 r host/gpu/client.c 8818 80
+@3156.6 08 r demos/drumhead/test/drumhead-browser.mjs 0 0
+@3157.1 03 r docs/gpu.md 2941 0
+@3159.0 04 r Dollyfile 2018 0
+@3159.0 04 r README.md 7114 0
+@3166.9 04 r demos/scad/lang.cpp 0 0
+@3166.9 04 w demos/scad/README.md 400 0
+@3168.0 04 r demos/python/Dollyfile-fonttools 979 0
+@3168.0 04 r demos/scad/lang.cpp 0 0
+@3168.0 04 r demos/scad/lang.h 0 0
+@3171.8 03 r demos/local-llm/webgpu.cpp 20458 0
+@3171.8 03 r host/gpu/dolly-gpu-0.wat 25774 0
+@3174.7 04 r Dollyfile 2018 0
+@3174.7 04 w demos/scad/README.md 400 0
+@3179.7 10 r scripts/update-recipe-pins.mjs 4194 0
+@3180.1 02 r demos/live/test/live-browser.mjs 400 0
+@3221.1 08 r demos/drumhead/test/drumhead-browser.mjs 0 0
+@3223.4 09 r demos/hardware/hardware.c 400 0
+@3223.4 09 r demos/hardware/native/build.sh 0 0
+@3225.0 10 r demos/rust/Dollyfile-ast-grep 400 0
+@3225.0 10 r demos/rust/prepare-rust-sources.py 3448 0
+@3233.5 04 w demos/scad/README.md 400 0
+@3234.8 03 r Dollyfile 2018 0
+@3234.8 03 r demos/popup-card/main.cpp 0 0
+@3234.8 03 w demos/bench/compute.hpp 400 0
+@3234.8 03 w demos/popup-card/light.hpp 400 0
+@3266.3 10 r demos/tools/Dollyfile-toybox 2616 0
+@3266.3 10 r demos/tools/prepare-toybox.sh 1483 0
+@3267.9 03 r Dollyfile-libdolly-gpu 1153 0
+@3267.9 03 r demos/bench/compute.hpp 400 0
+@3267.9 03 r demos/bench/prepare-sources.sh 0 0
+@3267.9 03 r demos/browser.mjs 15148 0
+@3267.9 03 r demos/deckcraft/Dollyfile-deckcraft 4824 0
+@3267.9 03 r demos/popup-card/Dollyfile-popup-card-build 0 0
+@3267.9 03 r demos/popup-card/light.hpp 400 0
+@3267.9 03 r demos/popup-card/prepare-sources.sh 0 0
+@3267.9 03 r demos/popup-card/upstreams.json 0 0
+@3272.7 10 r scripts/update-recipe-pins.mjs 4194 0
+@3279.2 03 r demos/bench/compute.hpp 400 0
+@3279.2 03 r demos/browser.mjs 15148 225
+@3279.2 03 r demos/popup-card/main.cpp 0 0
+@3279.2 03 r test/browser.mjs 21859 0
+@3299.1 02 r demos/cher/cher.mojo 18777 0
+@3299.1 02 r demos/cher/desk.mojo 69625 0
+@3299.1 02 r docs/display.md 6292 0
+@3300.5 09 r demos/hardware/hardware.c 400 0
+@3300.5 09 r demos/hardware/native/build.sh 0 0
+@3300.5 04 r scripts/generate-routes.mjs 10321 0
+@3301.5 03 r demos/popup-card/test/popup-card-browser.mjs 0 0
+@3301.5 03 r test/browser.mjs 21859 0
+@3308.6 03 r demos/paper-desk/test/desk.mjs 400 160
+@3308.6 03 r demos/paper-desk/test/paper-desk-browser.mjs 400 12
+@3318.5 10 r demos/rust/config/patches/nix-hostname.patch 411 0
+@3323.7 03 r demos/paper-desk/app/example.typ 0 0
+@3323.7 03 r demos/paper-desk/test/desk.mjs 400 0
+@3339.2 04 r scripts/generate-routes.mjs 10321 0
+@3339.2 04 w config/domain-pages-images.txt 1525 160
+@3339.2 04 w demos/scad/upstreams.json 400 0
+@3342.3 07 r demos/adele/Dollyfile-adele 2319 0
+@3342.3 07 r demos/adele/prepare-sources.sh 846 0
+@3342.3 07 r demos/adele/test/adele-browser.mjs 6561 0
+@3359.5 07 w demos/every-byte/Dollyfile-every-byte 2354 1
+@3363.1 07 w demos/every-byte/prepare-sources.sh 894 1
+@3366.2 07 r demos/adele/README.md 1061 1
+@3366.2 07 r demos/adele/upstreams.json 240 0
+@3366.2 07 r demos/every-byte/every-byte.mojo 22342 0
+@3366.2 07 r demos/every-byte/light.mojo 20018 0
+@3366.2 07 r demos/every-byte/upstreams.json 0 0
+@3366.2 07 r demos/every-byte/view.mojo 6870 0
+@3366.2 07 r scripts/update-recipe-pins.mjs 4194 0
+@3366.2 07 w demos/every-byte/README.md 84 0
+@3372.2 07 r demos/adele/upstreams.json 240 0
+@3372.2 07 w demos/every-byte/README.md 84 0
+@3372.2 07 w demos/every-byte/upstreams.json 253 0
+@3374.6 10 r demos/codex/config/crossterm.patch 1356 0
+@3374.6 10 r demos/codex/prepare-codex-sources.py 9217 0
+@3379.0 07 r demos/browser.mjs 15148 1
+@3379.0 07 r demos/every-byte/Dollyfile-every-byte 2354 0
+@3379.0 07 r test/browser.mjs 21859 0
+@3385.5 10 r demos/rust/prepare-rust-sources.py 3448 0
+@3387.9 07 r demos/cher/test/cher-gpu-browser.mjs 4755 1
+@3387.9 07 r demos/cher/test/windows.mjs 4305 0
+@3390.2 06 r Dollyfile 2018 0
+@3402.8 07 r demos/every-byte/land.mojo 15933 1
+@3403.2 08 r demos/ladybird/test/ladybird-tab-browser.mjs 400 1
+@3403.3 10 r demos/rust/config/patches/ast-grep-no-lsp.patch 0 0
+@3413.8 10 r demos/rust/prepare-rust-sources.py 3448 0
+@3424.6 06 r Dollyfile 2018 0
+@3424.6 06 r demos/godot/platform/rendering_device_driver_webgpu.cpp 146448 0
+@3426.1 08 r demos/ladybird/test/ladybird-tab-browser.mjs 400 0
+@3429.1 06 r Dollyfile 2018 0
+@3429.1 06 r demos/blender/Dollyfile-clay 400 0
+@3429.1 06 r demos/blender/README.md 9784 0
+@3429.1 06 r demos/godot/README.md 55277 0
+@3429.1 06 r demos/godot/platform/rendering_device_driver_webgpu.cpp 146448 330
+@3440.7 02 r demos/browser.mjs 15148 0
+@3440.7 02 r demos/landing/test/landing.mjs 10649 0
+@3440.7 02 r demos/live/test/live-browser.mjs 400 0
+@3440.7 02 r test/browser.mjs 21859 0
+@3442.9 10 r demos/rust/toolchain/libc-0.2.186.patch 8328 0
+@3453.0 09 r host/gpu/bridge.mjs 2353 0
+@3453.0 09 r host/gpu/kernel.c 1988 0
+@3453.0 09 r host/gpu/worker.mjs 103844 1595
+@3453.6 09 r host/gpu/gpu.mjs 10248 0
+@3453.6 09 r host/gpu/worker.mjs 103844 85
+@3454.7 09 r page/process-control.mjs 1262 0
+@3454.7 09 r page/process-supervisor.mjs 61443 0
+@3454.7 09 r page/process-worker.mjs 26334 225
+@3482.7 10 r Dollyfile-posix 3705 0
+@3483.8 02 r demos/live/live.c 0 0
+@3483.8 02 r demos/talk/talk.c 0 0
+@3486.1 03 r host/audio/audio.h 845 0
+@3490.2 09 r host/gpu/worker.mjs 103844 0
+@3507.9 06 r Dollyfile-libdolly-input 1197 0
+@3507.9 06 r demos/blender/Dollyfile-clay 400 0
+@3507.9 06 r demos/blender/clay/clay.py 0 0
+@3558.1 02 r demos/talk/asks 0 0
+@3558.1 02 r scripts/build-source-tar.mjs 7587 0
+@3569.5 10 r demos/rust/rust_sources.py 5455 0
+@3569.5 10 r demos/rust/toolchain/libc-0.2.186.patch 8328 0
+@3569.5 10 r libc/interface.txt 16538 0
+@3569.5 10 r libc/omit.txt 3660 0
+@3572.0 09 r demos/hardware/bare.js 0 0
+@3574.5 04 r demos/scad/Dollyfile-scad 0 0
+@3574.5 04 r demos/scad/test/scad-browser.mjs 400 0
+@3589.0 10 r demos/rust/prepare-rust-sources.py 3448 0
+@3600.7 02 r Dollyfile 2018 0
+@3612.6 01 r demos/shakira/Dollyfile-shakira-build 0 0
+@3612.6 01 r scripts/update-recipe-pins.mjs 4194 0
+@3614.7 10 r demos/rust/prepare-rust-sources.py 3448 0
+@3616.3 08 r host/gpu/dolly-gpu-0.wat 25774 0
+@3620.8 01 r host/microphone/module.json 493 0
+@3620.8 01 r host/touch/module.json 421 0
+@3622.7 08 r demos/drumhead/test/drumhead-browser.mjs 0 0
+@3622.7 08 r host/gpu/worker.mjs 103844 1605
+@3626.7 04 r demos/cher/Dollyfile-cher-apps 11208 0
+@3626.7 04 r demos/hand/Dollyfile-hand 0 0
+@3626.7 04 r scripts/fetch-pinned-archive.sh 513 0
+@3626.7 04 r scripts/generate-routes.mjs 10321 0
+@3626.7 04 w config/domain-pages-images.txt 1525 0
+@3626.7 04 w demos/hand/README.md 400 0
+@3626.7 04 w demos/hand/prepare-sources.sh 251 0
+@3626.7 04 w demos/hand/source-pins.sh 259 0
+@3626.7 04 w demos/hand/upstreams.json 400 0
+@3633.1 01 r demos/README.md 7974 0
+@3633.1 01 w demos/shakira/README.md 400 0
+@3642.3 10 r libc/interface.txt 16538 0
+@3646.3 10 w demos/rust/config/patches/fs2.patch 228 1
+@3649.1 10 r demos/rust/prepare-rust-sources.py 3448 0
+@3665.0 10 r scripts/build-image.mjs 3228 0
+@3665.0 10 r scripts/update-recipe-pins.mjs 4194 0
+@3666.3 10 r demos/pi/SYSTEM.md 4704 0
+@3666.3 10 r demos/tools/README.md 7436 0
+@3678.4 07 r demos/cher/Dollyfile-cher-apps 11208 0
+@3678.4 07 r demos/godot/Dollyfile-lantern-drift 2382 0
+@3678.4 07 r package.json 981 0
+@3680.0 10 r Dollyfile 2018 0
+@3680.0 10 r demos/rust/config/sources.json 1608 1
+@3680.0 10 r demos/rust/prepare-sources.sh 1275 0
+@3680.0 10 r demos/rust/upstreams.json 2869 0
+@3689.9 07 r demos/cher/test/windows.mjs 4305 1
+@3689.9 07 r demos/godot/lantern-drift/icon.svg.import 1012 0
+@3689.9 07 r test/browser.mjs 21859 0
+@3704.3 07 r demos/godot/README.md 55277 0
+@3704.3 07 r demos/godot/test/godot-gpu-browser.mjs 15672 1
+@3704.3 07 r test/browser-server.mjs 3846 0
+@3712.1 10 r demos/pi/SYSTEM.md 4704 0
+@3722.4 07 r demos/godot/platform/display_server_dolly.cpp 27929 0
+@3734.8 09 r package.json 981 0
+@3740.4 09 r Dollyfile 2018 0
+@3740.4 09 r demos/python/prepare-sources.sh 4504 0
+@3740.4 09 r demos/python/source-pins.sh 12200 0
+@3740.4 09 r demos/python/upstreams.json 11337 0
+@3750.6 06 r demos/blender/clay/clay.py 0 0
+@3753.3 02 r Dollyfile 2018 0
+@3758.9 09 r demos/python/Dollyfile-openblas 2097 0
+@3758.9 09 r demos/python/openblas-dolly.patch 141992 0
+@3758.9 09 r demos/python/prepare-sources.sh 4504 0
+@3758.9 09 r demos/python/upstreams.json 11337 0
+@3758.9 09 w demos/python/openblas-tile.patch 400 0
+@3764.5 08 r demos/ladybird/test/ladybird-whitney-browser.mjs 5627 0
+@3766.0 06 r README.md 7114 0
+@3770.1 09 r host/gpu/worker.mjs 103844 525
+@3770.4 08 r demos/ladybird/ui/BrowserWindow.cpp 43391 1275
+@3770.4 08 r demos/ladybird/ui/BrowserWindow.h 6249 0
+@3771.6 02 r demos/tina/tina/device.mojo 21269 80
+@3777.8 04 r config/domain-pages-images.txt 1525 0
+@3782.9 06 r demos/blender/clay/clay.py 0 0
+@3782.9 06 r demos/blender/webgpu/wgpu_context.cc 29362 262
+@3782.9 06 r demos/blender/webgpu/wgpu_device.hh 6183 0
+@3782.9 06 r demos/blender/webgpu/wgpu_texture.cc 26182 655
+@3783.5 08 r demos/ladybird/test/ladybird-whitney-browser.mjs 5627 1
+@3783.5 08 r demos/ladybird/ui/BrowserWindow.cpp 43391 285
+@3783.5 08 r demos/ladybird/ui/BrowserWindow.h 6249 40
+@3786.7 01 r demos/cher/README.md 2951 0
+@3786.7 01 r scripts/generate-routes.mjs 10321 0
+@3786.7 01 r scripts/prepare-image-sources.sh 14552 0
+@3786.7 01 r scripts/update-recipe-pins.mjs 4194 0
+@3786.7 01 w demos/shakira/README.md 400 0
+@3792.0 08 r demos/cher/test/windows.mjs 4305 0
+@3792.0 08 r demos/ladybird/test/ladybird-whitney-browser.mjs 5627 80
+@3792.0 08 r demos/ladybird/ui/BrowserWindow.cpp 43391 450
+@3793.3 08 r demos/ladybird/test/ladybird-whitney-browser.mjs 5627 0
+@3795.0 06 r demos/blender/clay/clay.py 0 0
+@3795.0 06 r demos/blender/webgpu/wgpu_backend.cc 13200 0
+@3795.0 06 r demos/blender/webgpu/wgpu_context.cc 29362 120
+@3795.0 06 r demos/blender/webgpu/wgpu_device.hh 6183 28
+@3806.0 06 r demos/blender/webgpu/wgpu_device.hh 6183 0
+@3808.3 02 r demos/landing/test/landing.mjs 10649 68
+@3808.3 02 r demos/live/test/live-browser.mjs 400 0
+@3815.2 08 r demos/ladybird/ui/BrowserWindow.cpp 43391 0
+@3815.2 08 r demos/ladybird/ui/BrowserWindow.h 6249 0
+@3818.5 04 r demos/scad/test/scad-browser.mjs 400 30
+@3818.5 04 r demos/scad/window.cpp 0 0
+@3819.3 02 r demos/cher/README.md 2951 0
+@3819.3 02 r demos/live/test/live-browser.mjs 400 0
+@3832.8 07 r demos/craft/platform/winit/mod.rs 7779 0
+@3832.8 07 r demos/craft/platform/winit/window.rs 17760 0
+@3832.8 07 r demos/x11/x11-window/x11-window.h 3623 0
+@3834.0 07 r demos/craft/Dollyfile-zenity 3292 0
+@3834.0 07 r demos/craft/config/patches/arboard.patch 5199 0
+@3834.0 07 r demos/craft/config/patches/raw-window-handle.patch 2914 0
+@3834.0 07 r demos/craft/platform/wgpu/mod.rs 71847 0
+@3834.0 07 r demos/craft/platform/winit/event_loop.rs 23359 0
+@3834.9 07 r demos/godot/platform/display_server_dolly.cpp 27929 0
+@3834.9 07 r demos/tina/tina.h 2652 0
+@3835.5 04 w demos/hand/test/hand-browser.mjs 400 0
+@3836.8 08 r demos/ladybird/README.md 3999 0
+@3836.8 08 r demos/ladybird/ui/BrowserWindow.cpp 43391 76
+@3836.8 08 r package.json 981 0
+@3837.0 05 r demos/craft/platform/winit/event_loop.rs 23359 1
+@3837.0 05 r demos/craft/platform/winit/window.rs 17760 0
+@3837.3 02 r host/aretha/aretha.h 5688 0
+@3841.5 07 r demos/craft/Dollyfile-zenity 3292 0
+@3841.5 07 r demos/craft/platform/wgpu/mod.rs 71847 0
+@3841.5 07 r demos/craft/platform/winit/event_loop.rs 23359 0
+@3843.2 07 r demos/craft/platform/wgpu/mod.rs 71847 0
+@3843.2 07 r demos/craft/platform/winit/event_loop.rs 23359 0
+@3847.2 07 r demos/craft/platform/wgpu/mod.rs 71847 20
+@3847.8 07 r demos/craft/platform/winit/event_loop.rs 23359 175
+@3849.7 07 r demos/craft/Dollyfile-zenity 3292 0
+@3849.7 07 r demos/craft/config/patches/arboard.patch 5199 1
+@3849.7 07 r demos/craft/platform/wgpu/mod.rs 71847 0
+@3849.7 07 r demos/godot/platform/rendering_device_driver_webgpu.cpp 146448 0
+@3849.7 07 r host/gpu/gpu.h 3339 0
+@3851.1 08 r demos/drumhead/test/drumhead-browser.mjs 0 40
+@3854.9 05 r demos/craft/config/patches/raw-window-handle.patch 2914 0
+@3854.9 05 r demos/craft/craft_sources.py 7884 80
+@3854.9 05 r demos/craft/platform/winit/mod.rs 7779 0
+@3854.9 05 r demos/gridcraft/Dollyfile-gridcraft 4554 0
+@3854.9 05 r demos/gridcraft/Dollyfile-gridcraft-sales 1497 0
+@3854.9 05 r demos/gridcraft/prepare-gridcraft-sources.py 524 0
+@3854.9 05 r demos/gridcraft/prepare-sources.sh 329 0
+@3854.9 05 r host/display/display.h 8991 0
+@3854.9 05 r host/input/input.h 5848 80
+@3854.9 05 r host/touch/touch.h 4749 0
+@3856.1 05 r demos/craft/platform/wgpu/mod.rs 71847 0
+@3856.1 05 r demos/rust/rust_sources.py 5455 1
+@3856.1 05 r package.json 981 0
+@3856.5 08 r demos/drumhead/test/drumhead-browser.mjs 0 0
+@3860.5 07 r demos/tina/tina.c 3941 1
+@3860.5 07 r host/aretha/aretha.h 5688 1
+@3861.0 07 r demos/godot/platform/display_server_dolly.cpp 27929 150
+@3861.0 07 r demos/gridcraft/prepare-sources.sh 329 0
+@3861.0 07 r demos/photocraft/prepare-sources.sh 305 0
+@3867.0 05 r demos/craft/platform/wgpu/mod.rs 71847 150
+@3867.0 05 r demos/craft/platform/winit/mod.rs 7779 150
+@3867.0 05 r demos/craft/platform/winit/window.rs 17760 0
+@3867.0 05 r demos/sdl2/gpu-window.c 3431 0
+@3867.0 05 r host/display/display.h 8991 90
+@3867.0 05 r host/input/input.h 5848 40
+@3867.0 05 r host/touch/touch-abi.h 1085 0
+@3870.9 02 r demos/talk/asks 0 0
+@3879.3 08 r demos/ladybird/test/ladybird-tab-browser.mjs 400 0
+@3879.6 07 r demos/craft/platform/wgpu/mod.rs 71847 80
+@3880.8 07 r demos/craft/platform/wgpu/encoder.rs 29282 0
+@3880.8 07 r demos/craft/platform/wgpu/mod.rs 71847 602
+@3884.2 05 r demos/craft/platform/wgpu/mod.rs 71847 0
+@3884.2 05 r demos/craft/platform/winit/window.rs 17760 0
+@3884.2 05 r demos/gorge/Cargo.lock 0 0
+@3884.2 05 r demos/rust/Dollyfile-ripgrep 1279 0
+@3884.2 05 r docs/gpu.md 2941 0
+@3884.2 05 r host/input/input.h 5848 28
+@3885.8 08 r demos/browser.mjs 15148 215
+@3885.8 08 r demos/drumhead/test/drumhead-browser.mjs 0 1
+@3887.5 07 r demos/craft/platform/wgpu/mod.rs 71847 0
+@3887.5 07 r demos/craft/platform/winit/winit.patch 1427 0
+@3887.5 07 r demos/gridcraft/prepare-gridcraft-sources.py 524 0
+@3891.2 08 r demos/browser.mjs 15148 0
+@3891.2 08 r demos/cher/test/cher-gpu-browser.mjs 4755 25
+@3891.2 08 r test/browser.mjs 21859 0
+@3900.5 08 r demos/drumhead/test/drumhead-browser.mjs 0 0
+@3906.5 08 r demos/drumhead/README.md 0 0
+@3916.0 02 w demos/talk/talk-example 400 0
+@3917.2 07 r demos/craft/config/patches/arboard.patch 5199 95
+@3917.2 07 r demos/craft/config/patches/raw-window-handle.patch 2914 0
+@3917.2 07 r demos/craft/platform/winit/event_loop.rs 23359 14
+@3917.2 07 r host/aretha/aretha.h 5688 44
+@3917.9 06 r host/gpu/bridge.mjs 2353 0
+@3917.9 06 r host/gpu/dolly-gpu-0.wat 25774 240
+@3917.9 06 r host/gpu/gpu.mjs 10248 0
+@3917.9 06 r host/gpu/worker.mjs 103844 1
+@3918.1 03 r demos/popup-card/test/popup-card-browser.mjs 0 0
+@3920.0 06 r demos/godot/platform/os_dolly.cpp 8119 78
+@3920.0 06 r demos/godot/platform/rendering_device_driver_webgpu.cpp 146448 100
+@3920.0 06 r package.json 981 0
+@3926.4 06 r host/gpu/worker.mjs 103844 262
+@3926.4 06 r test/fixtures/gpu-render.c 13745 0
+@3928.2 02 r demos/whitney/abi.mojo 8283 0
+@3928.2 02 r host/gpu/gpu-abi.h 3336 0
+@3928.2 02 r host/gpu/gpu.h 3339 0
+@3929.4 02 r host/gpu/dolly-gpu-0.wat 25774 0
+@3931.1 09 r demos/hardware/bare.js 0 0
+@3931.1 09 w demos/hardware/bare.mjs 400 0
+@3944.2 10 r demos/rust/prepare-rust-sources.py 3448 0
+@3948.4 10 r demos/rust/prepare-rust-sources.py 3448 0
+@3953.0 05 r demos/gorge/Cargo.lock 0 0
+@3953.8 06 r demos/godot/platform/rendering_device_driver_webgpu.cpp 146448 0
+@3953.8 06 r host/gpu/dolly-gpu-0.wat 25774 0
+@3953.8 06 r host/gpu/worker.mjs 103844 0
+@3953.8 06 r scripts/generate-abi-constants.mjs 10049 1
+@3953.8 06 r test/fixtures/gpu-render.c 13745 100
+@3959.7 06 r test/fixtures/gpu-render.c 13745 1
+@3959.7 06 r test/gpu-render-browser.mjs 12901 1
+@3959.7 06 w host/gpu/worker.mjs 103844 0
+@3964.1 10 r demos/rust/prepare-rust-sources.py 3448 0
+@3970.7 02 r host/gpu/dolly-gpu-0.wat 25774 60
+@3977.2 06 r host/gpu/client.c 8818 0
+@3977.2 06 r test/fixtures/gpu-no-bc.mjs 457 1
+@3977.2 06 r test/fixtures/gpu-render.c 13745 0
+@3977.2 06 r test/gpu-render-browser.mjs 12901 0
+@3977.4 03 r demos/bench/compute.hpp 400 0
+@3979.2 10 r demos/rust/prepare-rust-sources.py 3448 0
+@3979.2 10 r scripts/build-source-tar.mjs 7587 0
+@3979.2 10 r scripts/update-recipe-pins.mjs 4194 0
+@3981.5 10 r scripts/build-image.mjs 3228 0
+@3982.3 05 r demos/gorge/Cargo.lock 0 0
+@3982.3 05 r demos/gridcraft/Dollyfile-gridcraft 4554 0
+@3982.3 05 r demos/gridcraft/Dollyfile-gridcraft-sales 1497 0
+@3982.3 05 r demos/rust/Dollyfile-ripgrep 1279 0
+@3982.3 05 r demos/sand/upstreams.json 0 0
+@3982.3 05 r scripts/build-source-tar.mjs 7587 0
+@3982.3 05 w demos/gorge/Dollyfile-gorge 400 0
+@3982.3 05 w demos/gorge/Dollyfile-gorge-build 400 0
+@3982.3 05 w demos/gorge/prepare-gorge-sources.py 400 0
+@3982.3 05 w demos/gorge/prepare-sources.sh 209 0
+@3988.3 05 r demos/cher/Dollyfile-cher-build 6440 0
+@3988.3 05 r demos/gorge/prepare-gorge-sources.py 400 0
+@3988.3 05 r scripts/build-system-snapshot.mjs 17331 0
+@3988.3 05 r scripts/update-recipe-pins.mjs 4194 0
+@3988.3 05 w demos/gorge/Dollyfile-gorge-build 400 0
+@3988.3 05 w demos/gorge/upstreams.json 195 0
+@3997.8 05 r package.json 981 0
+@3997.8 05 r scripts/build-system-snapshot.mjs 17331 0
+@3997.8 05 r scripts/update-recipe-pins.mjs 4194 0
+@3998.9 10 r demos/local-llm/README.md 11114 1
+@4004.1 05 r scripts/build-system-snapshot.mjs 17331 0
+@4004.1 05 r scripts/update-recipe-pins.mjs 4194 0
+@4004.1 05 w demos/gorge/Dollyfile-gorge 400 0
+@4010.8 05 r demos/photocraft/test/photocraft-gpu-browser.mjs 4602 0
+@4012.8 03 r demos/browser.mjs 15148 200
+@4012.8 03 r package.json 981 0
+@4014.6 06 r test/gpu-render-browser.mjs 12901 0
+@4015.1 05 r demos/browser.mjs 15148 0
+@4015.1 05 r test/browser.mjs 21859 0
+@4016.0 10 r demos/local-llm/test/measure-models.mjs 6556 1
+@4016.4 07 r demos/craft/platform/winit/mod.rs 7779 0
+@4022.3 06 r demos/godot/Dollyfile-lantern-drift 2382 0
+@4022.3 06 r demos/godot/README.md 55277 0
+@4024.7 07 r demos/craft/Dollyfile-zenity 3292 8
+@4024.7 07 r demos/craft/README.md 4654 14
+@4024.7 07 r demos/deckcraft/Dollyfile-deckcraft 4824 8
+@4024.7 07 r demos/deckcraft/README.md 2889 25
+@4024.7 07 r demos/desktop/README.md 8633 0
+@4024.7 07 r demos/gridcraft/Dollyfile-gridcraft 4554 8
+@4024.7 07 r demos/photocraft/Dollyfile-photocraft 4598 12
+@4024.7 07 r demos/wordcraft/Dollyfile-wordcraft 4356 8
+@4024.7 07 r demos/wordcraft/README.md 2913 24
+@4025.7 05 w demos/gorge/test/gorge-gpu-browser.mjs 400 0
+@4038.5 07 r demos/craft/craft_sources.py 7884 1
+@4040.5 02 r demos/light/shelf.wgsl 0 0
+@4040.6 06 r demos/godot/Dollyfile-godot 4455 0
+@4040.6 06 r demos/godot/Dollyfile-godot-editor 4958 0
+@4040.6 06 r demos/godot/lantern-drift/export_presets.cfg 167 0
+@4040.6 06 r demos/godot/prepare-sources.sh 2757 1
+@4040.6 06 r demos/godot/upstreams.json 3248 0
+@4042.8 05 r demos/gorge/test/gorge-gpu-browser.mjs 400 0
+@4096.4 10 r demos/browser.mjs 15148 1
+@4097.3 01 r host/touch/client.c 2674 0
+@4097.3 01 r host/touch/dolly-touch-0.wat 4652 60
+@4097.3 01 r host/touch/kernel.c 15790 0
+@4097.3 01 r host/touch/touch.h 4749 0
+@4097.3 01 r host/touch/touch.mjs 9635 1
+@4100.2 02 r Dollyfile 2018 0
+@4100.2 02 r demos/whitney/whitney.h 4860 0
+@4100.2 02 r host/gpu/gpu.mjs 10248 0
+@4100.7 06 r demos/godot/abbey/polyhaven.txt 0 0
+@4100.7 06 r scripts/build-source-tar.mjs 7587 0
+@4100.7 06 r scripts/fetch-verified-file.sh 1037 0
+@4103.7 07 r demos/cher/Dollyfile-cher-apps 11208 30
+@4109.1 07 r demos/cher/Dollyfile-cher-apps 11208 86
+@4109.1 07 r demos/cher/README.md 2951 0
+@4109.1 07 r demos/landing/README.md 2350 0
+@4122.4 10 r demos/rust/test/amy-cases.json 3379 0
+@4122.7 07 r demos/cher/Dollyfile-cher-apps 11208 0
+@4122.7 07 r demos/cher/cherctl-main.c 25153 50
+@4122.7 07 r demos/landing/home.c 44406 0
+@4135.3 10 r config/domain-pages-images.txt 1525 1
+@4135.3 10 r demos/rust/test/amy-cases.json 3379 0
+@4137.0 07 r demos/cher/Dollyfile-cher-apps 11208 28
+@4137.0 07 r scripts/lint-dollyfiles.mjs 5205 0
+@4137.0 07 r scripts/update-recipe-pins.mjs 4194 0
+@4141.7 10 r scripts/update-recipe-pins.mjs 4194 0
+@4141.7 10 w config/domain-pages-images.txt 1525 0
+@4158.9 10 r demos/local-llm/Dollyfile-pi-local 3276 0
+@4158.9 10 r demos/local-llm/SYSTEM.md 1000 0
+@4158.9 10 r demos/local-llm/test/fixtures/agent-proof.mjs 1461 0
+@4158.9 10 r demos/pi/Dollyfile-pi 2926 0
+@4160.3 03 r Dollyfile-amy 897 1
+@4160.9 03 r demos/desktop/Dollyfile-amy-categories 11801 0
+@4160.9 03 r docs/npm.md 6642 0
+@4166.9 10 r demos/pi/Dollyfile-pi 2926 0
+@4169.4 03 r host/packages/packages.h 1867 1
+@4169.4 03 r programs/commands/amy.c 35452 0
+@4171.2 07 r demos/every-byte/light.mojo 20018 1
+@4171.2 07 r demos/ffmpeg/README.md 2178 1
+@4171.2 07 r demos/tina/tina/processes.mojo 3706 0
+@4172.5 07 r demos/tina/tina/device.mojo 21269 0
+@4176.9 08 r host/gpu/gpu.h 3339 0
+@4176.9 08 r host/gpu/worker.mjs 103844 1575
+@4176.9 08 r host/gpu/worker.mjs 103844 40
+@4180.6 09 r docs/browser-boundary.md 9783 0
+@4180.6 09 r host/gpu/worker.mjs 103844 0
+@4187.9 09 r host/gpu/worker.mjs 103844 1466
+@4211.9 09 r host/gpu/worker.mjs 103844 0
+@4225.6 09 r host/gpu/worker.mjs 103844 0
+@4237.3 09 r Dollyfile 2018 0
+@4237.3 09 r abi/dolly-process-0.wat 1902 0
+@4237.3 09 r include/dolly/process.h 24937 0
+@4237.3 09 r kernel/process-kernel.c 154160 0
+@4237.3 09 r page/process-supervisor.mjs 61443 0
+@4237.6 09 r page/process-supervisor.mjs 61443 740
+@4237.6 09 r page/process-worker.mjs 26334 345
+@4249.1 02 r demos/light/light.c 0 0
+@4249.1 02 r demos/light/shelf.wgsl 0 0
+@4249.1 02 r scripts/build-source-tar.mjs 7587 0
+@4249.1 02 w README.md 7114 0
+@4250.0 08 r host/audio/audio.h 845 0
+@4250.0 08 r host/gpu/dolly-gpu-0.wat 25774 0
+@4252.2 09 r page/process-supervisor.mjs 61443 0
+@4252.2 09 r page/process-worker.mjs 26334 0
+@4260.7 09 r page/process-worker.mjs 26334 330
+@4288.6 09 r page/process-control.mjs 1262 0
+@4288.6 09 r page/process-worker.mjs 26334 0
+@4288.6 09 r test/browser.mjs 21859 0
+@4288.6 09 w page/process-supervisor.mjs 61443 0
+@4296.6 10 r Dollyfile 2018 1
+@4296.6 10 r Dollyfile-ps 835 1
+@4296.6 10 r README.md 7114 0
+@4301.2 09 r scripts/bundle-process-worker.mjs 2677 1
+@4305.7 10 r Dollyfile 2018 20
+@4305.7 10 r Dollyfile-posix 3705 20
+@4305.7 10 r Dollyfile-ps 835 0
+@4305.7 10 r demos/desktop/Dollyfile-desktop 42070 0
+@4305.7 10 r demos/python/Dollyfile-python-data 2539 0
+@4309.2 07 w demos/time-block/glass.mojo 18175 1
+@4309.8 09 r scripts/bundle-process-worker.mjs 2677 0
+@4325.0 10 r Dollyfile-ps 835 0
+@4325.0 10 r README.md 7114 0
+@4328.8 09 r demos/browser.mjs 15148 0
+@4328.8 09 r test/browser-tests.mjs 3158 0
+@4328.8 09 r test/browser.mjs 21859 0
+@4331.1 07 w demos/time-block/film.mojo 7925 1
+@4334.9 03 r demos/popup-card/test/popup-card-browser.mjs 0 0
+@4337.3 10 r demos/pi/Dollyfile-pi-agent 2717 0
+@4337.3 10 r demos/pi/SYSTEM.md 4704 1
+@4337.3 10 r demos/pi/dolly-tools.js 10823 0
+@4337.3 10 r demos/pi/settings.json 153 0
+@4338.2 09 r demos/hand/test/hand-browser.mjs 400 0
+@4338.2 09 r libc/musl/src/dolly/futex.c 5719 1
+@4338.2 09 r test/gpu-render-browser.mjs 12901 0
+@4338.2 09 r test/gpu-starved-browser.mjs 5442 0
+@4338.2 09 r test/process-browser.mjs 21687 0
+@4338.2 09 r test/threads-browser.mjs 10251 0
+@4340.4 09 r host/threads/module.json 495 0
+@4343.0 10 r demos/local-llm/local-model-provider.js 11435 0
+@4343.0 10 r demos/pi/dolly-tools.js 10823 1
+@4343.0 10 r demos/pi/pi.c 187 0
+@4348.5 09 r abi/dolly-supervisor-0.wat 13031 105
+@4348.5 09 r host/runtime/runtime.mjs 20196 36
+@4348.5 09 r kernel/process-kernel.c 154160 1275
+@4356.5 09 r host/runtime/runtime.mjs 20196 325
+@4363.6 09 r host/runtime/runtime.mjs 20196 1
+@4363.6 09 r kernel/dolly.c 16098 225
+@4366.6 10 r Dollyfile 2018 0
+@4366.6 10 r demos/local-llm/local-model-provider.js 11435 0
+@4372.9 02 r demos/talk/README.md 0 0
+@4375.2 09 r docs/process-model.md 5546 80
+@4375.2 09 r host/runtime/runtime.mjs 20196 218
+@4375.2 09 r programs/commands/nproc.c 597 0
+@4389.8 02 w demos/light/test/light-browser.mjs 400 0
+@4390.7 07 w demos/time-block/time-block.mojo 22792 1
+@4398.6 10 r demos/pi/SYSTEM.md 4704 0
+@4398.6 10 r demos/tools/README.md 7436 0
+@4398.6 10 r demos/tools/test/amy-cases.json 42142 0
+@4402.4 02 r demos/light/test/light-browser.mjs 400 0
+@4402.4 02 r demos/talk/talk-example 400 0
+@4402.4 02 r demos/talk/test/talk-browser.mjs 0 0
+@4406.9 05 r package.json 981 0
+@4406.9 05 r scripts/build-image.mjs 3228 1
+@4408.9 03 r host/aretha/kernel.c 20583 0
+@4410.8 02 r Dollyfile 2018 0
+@4410.8 02 r demos/pi/Dollyfile-pi 2926 0
+@4411.3 10 r demos/tools/README.md 7436 0
+@4411.3 10 r demos/tools/test/amy-cases.json 42142 0
+@4412.9 05 r scripts/build-seed-runtime.mjs 4364 0
+@4412.9 05 r scripts/prepare-image-sources.sh 14552 0
+@4412.9 05 r scripts/seed-archive.mjs 8852 0
+@4417.1 02 r demos/pi/Dollyfile-pi-agent 2717 0
+@4417.1 02 r demos/workspace/Dollyfile-workspace-session 4117 1
+@4420.9 07 r demos/time-block/glass.mojo 18175 0
+@4435.3 08 r demos/drumhead/Dollyfile-drumhead 0 0
+@4435.3 08 r demos/drumhead/Dollyfile-drumhead-build 0 0
+@4435.3 08 r demos/drumhead/prepare-sources.sh 0 0
+@4435.3 08 r demos/drumhead/upstreams.json 0 0
+@4437.4 02 r README.md 7114 8
+@4437.4 02 r demos/talk/skill/SKILL.md 0 0
+@4440.8 08 r demos/drumhead/drumhead.mojo 0 0
+@4440.8 08 r test/browser.mjs 21859 0
+@4446.7 08 r demos/cher/README.md 2951 0
+@4446.7 08 r demos/cher/test/feel-measure.mjs 12539 138
+@4446.7 08 r demos/drumhead/drumhead.mojo 0 90
+@4456.1 08 r demos/drumhead/drumhead.mojo 0 60
+@4456.1 08 r demos/drumhead/test/drumhead-browser.mjs 0 0
+@4458.0 09 r Dollyfile 2018 0
+@4458.0 09 r abi/dolly-supervisor-0.wat 13031 0
+@4458.0 09 r docs/process-model.md 5546 0
+@4458.0 09 r host/runtime/runtime.mjs 20196 0
+@4458.0 09 r kernel/process-kernel.c 154160 0
+@4458.0 09 r libc/musl/src/dolly/futex.c 5719 0
+@4458.0 09 r programs/commands/nproc.c 597 0
+@4464.0 08 r demos/drumhead/drumhead.mojo 0 0
+@4467.6 09 w libc/musl/src/dolly/futex.c 5719 11
+@4475.6 09 r libc/musl/arch/dolly/syscall_arch.h 2778 0
+@4475.6 09 r libc/prepare.sh 7076 1
+@4525.2 08 r demos/deckcraft/Dollyfile-deckcraft 4824 0
+@4525.2 08 r demos/gridcraft/Dollyfile-gridcraft 4554 0
+@4525.2 08 r package.json 981 0
+@4527.5 03 r scripts/build-image.mjs 3228 0
+@4536.5 05 r scripts/prepare-image-sources.sh 14552 0
+@4547.6 08 r Dollyfile-core 1744 0
+@4547.6 08 r Dollyfile-libdolly-audio 1180 0
+@4547.6 08 r Dollyfile-libdolly-display 1250 0
+@4547.6 08 r Dollyfile-libdolly-gpu 1153 0
+@4547.6 08 r Dollyfile-libdolly-input 1197 0
+@4547.6 08 r Dollyfile-libdolly-touch 1185 0
+@4547.6 08 r Dollyfile-posix 3705 0
+@4547.6 08 r Dollyfile-system-tools 4486 0
+@4547.6 08 r scripts/build-source-tar.mjs 7587 0
+@4572.5 07 r demos/cher/Dollyfile-cher-build 6440 0
+@4572.5 07 r package.json 981 0
+@4575.1 08 r demos/hall/test/hall-browser.mjs 0 0
+@4575.1 08 w README.md 7114 0
+@4581.7 01 r demos/mojo/README.md 5809 0
+@4581.7 01 r demos/mojo/target/patches/compiler.patch 83904 0
+@4587.1 01 r demos/mojo/target/patches/compiler.patch 83904 0
+@4587.1 01 r demos/mojo/target/patches/stdlib.patch 57507 0
+@4591.6 07 r scripts/build-image.mjs 3228 0
+@4591.6 07 r scripts/image-definitions.mjs 5983 0
+@4597.6 07 r scripts/generate-routes.mjs 10321 0
+@4635.6 07 r scripts/generate-routes.mjs 10321 0
+@4653.7 05 r scripts/prepare-image-sources.sh 14552 0
+@4658.0 06 r config/source-pins.sh 8810 0
+@4675.1 10 r Dollyfile-git 5509 0
+@4680.4 04 r demos/hand/test/hand-browser.mjs 400 0
+@4683.0 10 r demos/rust/Dollyfile-rust-build 9493 0
+@4683.0 10 r demos/rust/config/brush.lock 0 0
+@4683.0 10 r demos/rust/prepare-rust-sources.py 3448 0
+@4683.0 10 r scripts/update-recipe-pins.mjs 4194 0
+@4687.0 07 r scripts/generate-routes.mjs 10321 0
+@4707.4 02 r README.md 7114 0
+@4742.8 10 r demos/rust/Dollyfile-rust-build 9493 0
+@4742.8 10 r scripts/build-image.mjs 3228 0
+@4742.8 10 r scripts/update-recipe-pins.mjs 4194 0
+@4778.9 05 r scripts/prepare-image-sources.sh 14552 75
+@4779.9 08 r host/gpu/bridge.mjs 2353 1
+@4779.9 08 r host/gpu/worker.mjs 103844 774
+@4785.4 08 r host/gpu/worker.mjs 103844 690
+@4787.3 05 r scripts/build-system-snapshot.mjs 17331 0
+@4787.3 05 r scripts/prepare-image-sources.sh 14552 0
+@4796.3 07 r demos/time-block/glass.mojo 18175 0
+@4825.3 05 r demos/gorge/src/page.rs 0 100
+@4825.3 05 r demos/gorge/src/render.rs 0 100
+@4825.8 05 r demos/gorge/src/still.rs 0 0
+@4825.8 05 r demos/gorge/src/wgsl/cull.wgsl 0 0
+@4826.7 02 r demos/light/README.md 0 0
+@4826.7 02 r demos/talk/README.md 0 0
+@4832.6 05 r demos/craft/platform/wgpu/mod.rs 71847 1295
+@4832.6 05 r demos/gorge/src/page.rs 0 205
+@4832.6 05 r demos/gorge/src/render.rs 0 145
+@4843.1 04 r demos/scad/lang.cpp 0 0
+@4843.1 04 r demos/scad/stand.scad 0 0
+@4849.6 04 r demos/scad/lang.cpp 0 720
+@4849.6 04 w Dollyfile 2018 0
+@4869.8 09 r docs/gpu.md 2941 0
+@4869.8 09 r host/gpu/worker.mjs 103844 0
+@4885.6 09 r host/gpu/dolly-gpu-0.wat 25774 140
+@4885.6 09 r host/gpu/worker.mjs 103844 0
+@4887.5 05 r demos/browser.mjs 15148 0
+@4887.5 05 r demos/craft/platform/wgpu/encoder.rs 29282 0
+@4887.5 05 r demos/gorge/Cargo.toml 0 0
+@4887.5 05 r demos/gorge/prepare-sources.sh 209 0
+@4892.2 09 r host/gpu/bridge.mjs 2353 0
+@4892.2 09 r host/runtime/lease-bridge.mjs 4597 0
+@4892.2 09 r kernel/device-lease.c 4541 0
+@4901.8 09 r host/gpu/bridge.mjs 2353 0
+@4901.8 09 r host/gpu/worker.mjs 103844 0
+@4916.6 01 r demos/shakira/bend.c 0 0
+@4929.7 03 r demos/bench/Dollyfile-bench 0 0
+@4929.7 03 r demos/popup-card/Dollyfile-popup-card 0 0
+@4929.7 03 r demos/workspace/Dollyfile-workspace 1077 0
+@4929.7 03 r scripts/dolly-build-init/public/main.mjs 2940 0
+@4929.7 03 r scripts/dolly-build.mjs 39206 0
+@4931.2 03 r docs/company.md 76244 0
+@4931.2 03 r scripts/dolly-build-init/workflow.yml 1293 0
+@4931.2 03 r scripts/npm-names.mjs 589 0
+@4934.5 07 w demos/every-byte/told.mojo 400 0
+@4936.2 03 r demos/bench/compute.hpp 400 0
+@4936.2 03 r demos/cher/Dollyfile-cher-apps 11208 1
+@4936.2 03 r demos/popup-card/prepare-sources.sh 0 0
+@4936.2 03 r demos/popup-card/test/popup-card-browser.mjs 0 0
+@4936.2 03 r demos/popup-card/upstreams.json 0 0
+@4952.7 05 r demos/gorge/Dollyfile-gorge 400 0
+@4952.7 05 r demos/gorge/Dollyfile-gorge-build 400 0
+@4985.2 06 r demos/blender/clay/clay.py 0 0
+@4985.2 06 r demos/blender/prepare-sources.sh 956 0
+@4985.2 06 r demos/blender/upstreams.json 373 0
+@4987.3 03 r demos/pi-gpui/Dollyfile-pi-gpui 3948 0
+@4987.3 03 r demos/workspace/Dollyfile-workspace-session 4117 0
+@4987.7 09 r host/gpu/worker.mjs 103844 495
+@4993.5 10 r Dollyfile-ps 835 0
+@4993.8 03 r demos/cher/Dollyfile-cher-build 6440 1
+@4993.8 03 r demos/python/Dollyfile-python 18721 0
+@4993.8 03 r programs/commands/amy.c 35452 405
+@4993.8 03 r scripts/image-directory.mjs 5495 0
+@4996.4 06 r demos/blender/Dollyfile-blender 8189 0
+@4996.4 06 r demos/blender/Dollyfile-clay 400 14
+@4996.4 06 r demos/blender/README.md 9784 0
+@4996.4 06 r demos/blender/blender-dolly.patch 13305 0
+@4996.4 06 r demos/blender/clay/beast.py 0 0
+@4996.4 06 r demos/blender/clay/fingers.c 400 0
+@4996.4 06 r demos/blender/prepare-sources.sh 956 0
+@4996.4 06 r demos/blender/upstreams.json 373 0
+@5031.9 10 r Dollyfile 2018 0
+@5031.9 10 r libc/omit.txt 3660 0
+@5038.8 10 r docs/process-model.md 5546 80
+@5038.8 10 r kernel/fs.c 48868 1130
+@5060.5 03 r .gitignore 497 0
+@5060.5 03 r README.md 7114 0
+@5060.5 03 r package.json 981 0
+@5090.3 10 r Dollyfile 2018 0
+@5090.3 10 r Dollyfile-gzip 592 0
+@5090.3 10 r Dollyfile-posix 3705 0
+@5118.6 06 r demos/blender/Dollyfile-blender 8189 0
+@5119.2 02 w demos/live/lens.c 400 0
+@5161.3 05 r demos/README.md 7974 0
+@5161.3 05 r scripts/build-seed-runtime.mjs 4364 20
+@5161.3 05 r scripts/generate-routes.mjs 10321 0
+@5161.3 05 w demos/gorge/README.md 400 0
+@5170.4 05 r demos/README.md 7974 1
+@5170.4 05 r scripts/build-seed-runtime.mjs 4364 1
+@5170.4 05 r scripts/generate-routes.mjs 10321 0
+@5179.5 05 r demos/README.md 7974 0
+@5179.5 05 r demos/gorge/README.md 400 0
+@5179.5 05 r scripts/build-system-snapshot.mjs 17331 0
+@5179.5 05 r scripts/generate-routes.mjs 10321 0
+@5179.5 05 r site/seed-runtime.mjs 1751 0
+@5187.2 05 r scripts/build-system-snapshot.mjs 17331 0
+@5187.2 05 r scripts/generate-routes.mjs 10321 0
+@5187.2 05 w demos/gorge/README.md 400 0
+@5194.1 05 r scripts/generate-routes.mjs 10321 0
+@5196.4 09 r host/gpu/worker.mjs 103844 0
+@5196.4 09 r test/fixtures/gpu-boundary.mjs 24219 225
+@5200.0 05 r demos/pi/prepare-sources.sh 983 0
+@5200.0 05 r scripts/generate-routes.mjs 10321 80
+@5200.0 05 r scripts/upstreams.mjs 9585 110
+@5206.2 03 r Dollyfile 2018 0
+@5207.5 05 r scripts/generate-routes.mjs 10321 0
+@5208.0 09 r test/fixtures/gpu-retirement-worker.mjs 1287 0
+@5216.6 09 r host/gpu/worker.mjs 103844 172
+@5219.9 04 r demos/scad/Dollyfile-scad 0 0
+@5219.9 04 r demos/scad/README.md 400 0
+@5219.9 04 r demos/scad/prepare-sources.sh 388 0
+@5219.9 04 r demos/scad/stand.scad 0 0
+@5219.9 04 r demos/scad/test/scad-browser.mjs 400 0
+@5219.9 04 r demos/scad/upstreams.json 400 0
+@5219.9 04 r demos/tools/Dollyfile-onetbb 1947 0
+@5219.9 04 w demos/scad/vase.scad 400 0
+@5222.9 05 r scripts/prepare-image-sources.sh 14552 0
+@5226.9 09 r host/gpu/worker.mjs 103844 0
+@5226.9 09 r test/gpu-render-browser.mjs 12901 0
+@5226.9 09 r test/process-browser.mjs 21687 0
+@5226.9 09 r test/threads-browser.mjs 10251 0
+@5232.3 04 w demos/scad/vase.scad 400 0
+@5242.7 10 r demos/tools/Dollyfile-toybox 2616 0
+@5242.7 10 r scripts/update-recipe-pins.mjs 4194 0
+@5243.4 04 r demos/scad/vase.scad 400 0
+@5249.8 01 r demos/browser.mjs 15148 0
+@5249.8 01 r demos/shakira/test/shakira-browser.mjs 0 0
+@5250.8 10 r Dollyfile-ps 835 0
+@5261.0 10 r demos/rust/prepare-rust-sources.py 3448 0
+@5268.3 10 r demos/local-llm/local-model-provider.js 11435 0
+@5268.3 10 r demos/pi/Dollyfile-toolbelt 0 0
+@5268.3 10 r demos/pi/README.md 3495 0
+@5268.3 10 r demos/pi/dolly-tools.js 10823 0
+@5268.3 10 r demos/rust/prepare-rust-sources.py 3448 0
+@5286.1 10 r Dollyfile 2018 0
+@5286.1 10 r scripts/build-image.mjs 3228 0
+@5286.1 10 r scripts/update-recipe-pins.mjs 4194 0
+@5286.1 10 w README.md 7114 0
+@5286.1 10 w demos/pi/README.md 3495 0
+@5292.5 10 r Dollyfile-ps 835 14
+@5292.5 10 r scripts/update-recipe-pins.mjs 4194 0
+@5296.7 10 r scripts/update-recipe-pins.mjs 4194 0
+@5296.7 10 w demos/pi/Dollyfile-toolbelt 400 0
+@5303.1 08 r demos/cher/Dollyfile-cher-build 6440 0
+@5303.8 10 r Dollyfile-ps 835 0
+@5303.8 10 r scripts/build-image.mjs 3228 0
+@5314.2 03 r Dollyfile 2018 0
+@5314.2 03 r README.md 7114 0
+@5323.0 10 r demos/browser.mjs 15148 0
+@5324.4 04 r demos/hand/hand.c 0 0
+@5324.4 04 r demos/hand/test/hand-browser.mjs 400 0
+@5325.2 09 r test/gpu-render-browser.mjs 12901 30
+@5325.2 09 r test/process-browser.mjs 21687 0
+@5325.2 09 r test/threads-browser.mjs 10251 0
+@5336.0 04 r demos/scad/test/scad-browser.mjs 400 0
+@5336.0 04 r demos/scad/window.cpp 0 0
+@5340.6 07 r README.md 7114 0
+@5346.6 02 r demos/talk/wind.c 0 60
+@5359.1 03 r package.json 981 0
+@5361.3 09 r host/threads/threads.mjs 3742 0
+@5361.3 09 r page/process-control.mjs 1262 0
+@5361.3 09 r page/process-supervisor.mjs 61443 0
+@5361.3 09 r page/process-worker.mjs 26334 225
+@5361.8 09 r host/threads/kernel.c 7147 0
+@5361.8 09 r page/process-supervisor.mjs 61443 0
+@5361.8 09 r page/process-worker.mjs 26334 130
+@5365.9 06 r .gitignore 497 1
+@5380.5 09 r page/process-supervisor.mjs 61443 721
+@5380.5 09 r page/process-worker.mjs 26334 395
+@5384.9 08 r docs/host-modules.md 5412 0
+@5384.9 08 r docs/process-model.md 5546 0
+@5384.9 08 r test/dso-browser.mjs 10572 0
+@5384.9 08 r test/fixtures/dso-threads.c 4914 0
+@5387.6 06 r demos/godot/Dollyfile-abbey 0 10
+@5387.9 02 r demos/talk/talk-example 400 0
+@5388.6 09 r demos/python/prepare-sources.sh 4504 0
+@5389.2 08 r test/dso-browser.mjs 10572 0
+@5389.2 08 r test/fixtures/dso-library.c 1663 1
+@5397.7 09 r page/process-control.mjs 1262 0
+@5397.7 09 r page/process-worker.mjs 26334 60
+@5399.8 06 r kernel/system-snapshot.h 1369 0
+@5400.0 05 r README.md 7114 0
+@5407.5 10 r demos/shakira/README.md 400 0
+@5411.3 05 r demos/shakira/hall.mojo 0 0
+@5411.3 05 r demos/shakira/room.mojo 0 0
+@5411.3 05 r demos/shakira/shakira.mojo 0 0
+@5411.3 05 r demos/shakira/space.mojo 0 0
+@5411.3 05 r host/gpu/dolly-gpu-0.wat 25774 0
+@5411.3 05 r host/gpu/gpu-abi.h 3336 0
+@5411.3 05 r host/gpu/gpu.h 3339 0
+@5414.0 01 r README.md 7114 0
+@5428.3 10 r demos/shakira/test/look.mojo 0 1
+@5431.5 01 r demos/shakira/shakira.mojo 0 0
+@5431.7 07 r README.md 7114 0
+@5431.7 07 r scripts/update-recipe-pins.mjs 4194 0
+@5443.8 01 r demos/shakira/space.mojo 0 0
+@5443.8 01 r demos/shakira/stage.mojo 0 0
+@5443.8 01 r demos/shakira/told.mojo 0 0
+@5443.9 10 r demos/shakira/Dollyfile-shakira-build 0 0
+@5443.9 10 r demos/shakira/stage.mojo 0 1
+@5445.7 09 r page/process-control.mjs 1262 0
+@5445.7 09 r page/process-supervisor.mjs 61443 0
+@5445.7 09 r page/process-worker.mjs 26334 0
+@5453.4 09 r page/process-supervisor.mjs 61443 0
+@5453.4 09 r scripts/bundle-process-worker.mjs 2677 0
+@5455.5 01 r README.md 7114 0
+@5457.1 05 r demos/gorge/Dollyfile-gorge 400 0
+@5457.1 05 r demos/gorge/prepare-gorge-sources.py 400 0
+@5458.2 09 r test/process-thread-start.test.mjs 3032 1
+@5461.6 10 r demos/shakira/prepare-sources.sh 400 0
+@5461.6 10 r demos/shakira/room.mojo 0 1
+@5461.6 10 r demos/shakira/shakira.mojo 0 1
+@5461.6 10 r demos/tina/README.md 2673 0
+@5462.6 08 r demos/drumhead/drumhead-sound.c 0 0
+@5462.6 08 r demos/drumhead/membrane.c 400 90
+@5462.6 08 r demos/drumhead/membrane.h 400 0
+@5462.6 08 r demos/drumhead/sound.h 0 0
+@5463.7 10 r demos/tina/tina/device.mojo 21269 0
+@5466.3 05 r host/gpu/gpu-abi.h 3336 60
+@5466.8 05 r demos/whitney/whitney/window.mojo 3614 1
+@5466.8 05 r host/gpu/worker.mjs 103844 0
+@5468.6 01 r README.md 7114 0
+@5468.8 07 r demos/tina/tina/windows.mojo 15728 0
+@5468.8 07 r demos/whitney/whitney/window.mojo 3614 0
+@5472.7 05 r demos/craft/platform/wgpu/mod.rs 71847 0
+@5472.7 05 r demos/gpui/gpui-0.2.2/whitney.rs 34000 0
+@5472.7 05 r demos/tina/tina/shown.mojo 4070 0
+@5472.7 05 r demos/whitney/abi.mojo 8283 0
+@5472.7 05 r docs/display.md 6292 60
+@5472.7 05 r host/gpu/worker.mjs 103844 535
+@5474.7 09 r page/process-control.mjs 1262 0
+@5474.7 09 r page/process-worker.mjs 26334 14
+@5474.7 09 w test/process-thread-start.test.mjs 3032 0
+@5482.5 09 r test/process-thread-start.test.mjs 3032 0
+@5491.2 05 r demos/craft/platform/wgpu/mod.rs 71847 425
+@5491.2 05 r demos/gorge/prepare-gorge-sources.py 400 0
+@5491.2 05 r demos/gorge/src/maths.rs 0 0
+@5495.2 05 r demos/shakira/README.md 400 0
+@5495.2 05 r demos/shakira/told.mojo 0 0
+@5496.5 10 r demos/cher/text.c 4468 0
+@5496.5 10 r demos/cher/text.h 810 0
+@5498.2 08 r demos/drumhead/Dollyfile-drumhead 0 0
+@5498.2 08 r demos/shakira/README.md 400 0
+@5498.7 01 r .gitignore 497 0
+@5507.8 04 r demos/shakira/README.md 400 0
+@5517.2 05 r demos/craft/platform/wgpu/mod.rs 71847 28
+@5517.2 05 r demos/tina/tina/windows.mojo 15728 0
+@5517.2 05 r host/aretha/aretha.h 5688 15
+@5517.4 07 r demos/shakira/README.md 400 0
+@5518.0 05 r demos/gorge/src/wgsl/resolve.wgsl 0 0
+@5544.9 03 r demos/bench/compute.hpp 400 1
+@5544.9 03 r host/gpu/gpu.h 3339 0
+@5545.8 09 r page/process-control.mjs 1262 0
+@5545.8 09 r page/process-supervisor.mjs 61443 0
+@5545.8 09 r page/process-worker.mjs 26334 0
+@5545.8 09 r scripts/bundle-process-worker.mjs 2677 0
+@5545.8 09 r test/process-thread-start.test.mjs 3032 0
+@5548.5 03 r host/gpu/client.c 8818 60
+@5548.5 03 r host/gpu/gpu.h 3339 1
+@5548.5 03 r test/fixtures/host-compute.c 1167 0
+@5550.9 09 r demos/python/Dollyfile-openblas 2097 0
+@5553.8 03 r host/gpu/client.c 8818 30
+@5553.8 03 r host/gpu/worker.mjs 103844 0
+@5567.6 01 r README.md 7114 0
+@5567.6 01 r demos/shakira/prepare-sources.sh 400 0
+@5567.6 01 r test/touch-browser.mjs 22057 0
+@5567.6 09 r demos/python/Dollyfile-openblas 2097 0
+@5567.6 09 r demos/python/test/fixtures/openblas-check.c 2534 1
+@5567.7 08 r demos/play/play.c 400 400
+@5567.7 08 r libc/interface.txt 16538 0
+@5567.7 08 r libc/omit.txt 3660 0
+@5567.7 07 w demos/time-block/time-block.mojo 22792 0
+@5570.1 08 r demos/play/play.c 400 165
+@5570.1 08 r host/audio/audio.h 845 0
+@5570.1 08 r host/audio/client.c 2594 0
+@5578.6 01 r Dollyfile-libdolly-touch 1185 0
+@5578.6 01 r host/touch/module.json 421 0
+@5578.6 01 w demos/shakira/prepare-sources.sh 400 1
+@5580.5 06 r test/gpu-render-browser.mjs 12901 0
+@5591.9 05 r demos/shakira/README.md 400 0
+@5592.4 02 r demos/live/Dollyfile-live 400 0
+@5599.1 09 r kernel/process-kernel.c 154160 1205
+@5603.0 09 r kernel/process-kernel.c 154160 335
+@5618.0 04 r demos/cher/prepare-sources.sh 1255 0
+@5618.0 04 r demos/cher/ui.c 12086 1
+@5618.0 04 r demos/cher/ui.h 2874 0
+@5641.4 05 r demos/craft/platform/wgpu/mod.rs 71847 0
+@5642.4 09 r kernel/process-kernel.c 154160 2325
+@5661.0 10 r demos/aretha/README.md 1852 0
+@5661.0 10 r demos/tina/tina/device.mojo 21269 0
+@5662.0 09 r docs/process-model.md 5546 0
+@5662.0 09 r kernel/dolly.c 16098 0
+@5662.0 09 r kernel/process-kernel.c 154160 0
+@5666.0 09 r Dollyfile 2018 0
+@5666.0 09 r docs/sources.md 4251 0
+@5666.0 09 r scripts/pin-seed-kernel.mjs 1828 1
+@5672.6 09 r Dollyfile-kernel 1186 0
+@5694.3 10 r demos/cher/text.c 4468 0
+@5694.3 10 r demos/shakira/test/look.mojo 0 0
+@5709.4 09 r test/fixtures/gpu-boundary.mjs 24219 0
+@5756.9 09 r host/gpu/worker.mjs 103844 0
+@5756.9 09 r test/fixtures/gpu-retirement-worker.mjs 1287 10
+@5756.9 09 r test/gpu-render-browser.mjs 12901 0
+@5756.9 09 r test/gpu-starved-browser.mjs 5442 0
+@5759.9 01 r README.md 7114 0
+@5764.2 09 r demos/hardware/bare.js 0 0
+@5764.2 09 r demos/hardware/gpu.c 0 0
+@5764.2 09 r host/gpu/gpu.h 3339 0
+@5767.4 09 r demos/hardware/bare.js 0 60
+@5767.4 09 r demos/hardware/gpu.c 0 88
+@5788.0 09 r demos/hardware/bare.js 0 0
+@5788.0 09 r demos/hardware/gpu.c 0 0
+@5788.0 09 r host/gpu/worker.mjs 103844 0
+@5798.0 09 r demos/hardware/gpu.c 0 0
+@5798.0 09 r demos/hardware/native/build.sh 0 0
+@5798.0 09 r host/gpu/worker.mjs 103844 0
+@5818.3 09 r package.json 981 0
+@5818.3 09 r test/browser-tests.mjs 3158 0
+@5818.3 09 r test/fixtures/browser-process-abi.mjs 8847 112
+@5818.3 09 r test/process-browser.mjs 21687 1
+@5824.1 09 r scripts/build.sh 8713 57
+@5824.1 09 r scripts/wat.mjs 16047 0
+@5824.1 09 r test/process-browser.mjs 21687 0
+@5824.1 09 r test/threads-browser.mjs 10251 0
+@5831.2 09 r scripts/dolly-abi.mjs 16855 0
+@5836.6 02 r demos/cher/Dollyfile-cher-cpu 1071 0
+@5837.7 06 r demos/godot/prepare-sources.sh 2757 0
+@5837.7 06 w demos/godot/Dollyfile-abbey 400 0
+@5845.4 06 r demos/blender/Dollyfile-clay 400 0
+@5847.1 08 r Dollyfile-libdolly-audio 1180 0
+@5854.2 01 r config/domain-pages-images.txt 1525 0
+@5854.2 01 r demos/README.md 7974 0
+@5854.2 01 r demos/tina/tina/windows.mojo 15728 0
+@5863.9 01 r README.md 7114 0
+@5876.9 02 r demos/talk/skill/SKILL.md 0 0
+@5908.9 04 r abi/dolly-browser-0.wat 3231 0
+@5908.9 04 r abi/dolly-host-0.wat 1006 0
+@5908.9 04 r abi/dolly-kernel-plugin-0.wat 2607 0
+@5908.9 04 r demos/cmake/Dollyfile-cmake-build 590 1
+@5908.9 04 r demos/timetable/school.txt 0 0
+@5908.9 04 r demos/tools/prepare-sources.sh 11053 0
+@5908.9 04 r demos/tools/upstreams.json 13015 0
+@5908.9 04 r include/dolly/process.h 24937 0
+@5908.9 04 r scripts/dolly-abi.mjs 16855 0
+@5908.9 04 r scripts/host-modules.mjs 3372 0
+@5908.9 04 r scripts/wat.mjs 16047 0
+@5931.8 09 r demos/shakira/room.mojo 0 1
+@5931.8 09 r demos/shakira/stage.mojo 0 1
+@5936.1 04 r demos/cmake/Dollyfile-cmake-build 590 0
+@5936.1 04 r demos/python/Dollyfile-python 18721 0
+@5936.1 04 r demos/z3/Dollyfile-z3 0 0
+@5936.1 04 r scripts/fetch-pinned-archive.sh 513 0
+@5936.1 04 w demos/z3/README.md 288 0
+@5936.1 04 w demos/z3/prepare-sources.sh 147 0
+@5936.1 04 w demos/z3/source-pins.sh 236 0
+@5936.1 04 w demos/z3/upstreams.json 214 0
+@5943.5 07 r AGENTS.md 11481 0
+@5943.5 07 r README.md 7114 0
+@5943.5 07 r demos/cher/cher.mojo 18777 0
+@5943.5 07 r demos/desktop/README.md 8633 0
+@5943.5 07 r include/dolly/process.h 24937 0
+@5943.5 07 r scripts/round.sh 6288 0
+@5946.3 10 r demos/rust/config/brush.lock 0 0
+@5946.3 10 r demos/rust/prepare-rust-sources.py 3448 0
+@5951.2 04 r demos/cher/Dollyfile-cher-apps 11208 0
+@5951.2 04 r demos/landing/Dollyfile-landing-home 5716 0
+@5951.2 04 r demos/timetable/Dollyfile-timetable 0 0
+@5951.2 04 r demos/timetable/school.txt 0 0
+@5951.2 04 r demos/z3/Dollyfile-z3 0 0
+@5951.2 04 w demos/timetable/README.md 400 0
+@5951.2 04 w demos/timetable/upstreams.json 374 0
+@5952.4 10 r demos/rust/config/brush.lock 0 0
+@5953.0 02 r demos/tina/tina/pixels.mojo 6889 0
+@5953.0 02 r demos/tina/tina/shown.mojo 4070 0
+@5953.0 02 r demos/tina/tina/triangles.mojo 6838 0
+@5953.0 02 r demos/tina/tina/windows.mojo 15728 0
+@5961.1 10 r demos/rust/config/patches/brush-core.patch 0 0
+@5961.1 10 r demos/rust/prepare-rust-sources.py 3448 0
+@5969.0 04 r demos/timetable/Dollyfile-timetable 0 0
+@5969.0 04 r demos/timetable/upstreams.json 374 0
+@5969.0 04 w config/domain-pages-images.txt 1525 0
+@5969.0 04 w demos/timetable/prepare-sources.sh 332 0
+@5969.0 04 w demos/timetable/test/timetable-browser.mjs 400 0
+@5977.7 02 r demos/aretha/aretha/compositor.mojo 20418 1
+@5979.7 07 r README.md 7114 0
+@5979.7 07 r demos/strata/core.mojo 0 0
+@5979.7 07 w demos/strata/history.mojo 400 0
+@5985.0 04 r demos/timetable/test/timetable-browser.mjs 400 0
+@6002.8 01 r docs/browser-boundary.md 9783 0
+@6002.8 01 r docs/host-modules.md 5412 0
+@6002.8 01 r host/manifests.mjs 1529 0
+@6002.8 01 r host/modules.mjs 22711 0
+@6002.8 01 r host/runtime/runtime.mjs 20196 0
+@6002.8 01 r host/touch/client.c 2674 0
+@6002.8 01 r host/touch/dolly-touch-0.wat 4652 0
+@6002.8 01 r host/touch/kernel.c 15790 0
+@6002.8 01 r host/touch/touch-abi.h 1085 0
+@6002.8 01 r kernel/process-kernel.c 154160 0
+@6002.8 01 r libc/musl/src/dolly/mmap.c 9566 0
+@6002.8 01 r libc/musl/src/thread/dolly/pthread_create.c 9715 0
+@6015.5 07 r demos/run-browser-tests.mjs 5697 0
+@6015.5 07 r demos/strata/history.mojo 400 0
+@6015.5 07 r host/gpu/worker.mjs 103844 0
+@6015.5 07 r test/dolly.artifacts.mjs 31720 0
+@6044.4 08 r demos/browser.mjs 15148 60
+@6044.4 08 r demos/cher/Dollyfile-cher-session 2043 0
+@6044.4 08 r demos/ladybird/Dollyfile-ladybird-whitney 8623 0
+@6056.4 09 r host/gpu/dolly-gpu-0.wat 25774 60
+@6057.2 09 r demos/hardware/gpu.c 0 1
+@6057.2 09 r demos/hardware/native/build.sh 0 0
+@6057.2 09 r demos/hardware/native/src/lib.rs 0 0
+@6057.2 09 r host/gpu/gpu.h 3339 0
+@6062.4 07 r demos/strata/Dollyfile-strata 0 0
+@6062.4 07 r demos/strata/README.md 0 0
+@6062.4 07 r demos/strata/core.mojo 0 0
+@6062.4 07 r demos/strata/prepare-sources.sh 0 0
+@6062.4 07 r demos/strata/upstreams.json 0 0
+@6073.6 07 r README.md 7114 0
+@6109.9 07 r README.md 7114 0
+@6109.9 07 r scripts/update-recipe-pins.mjs 4194 0
+@6113.2 03 r demos/workspace/test/workspace.mjs 8947 0
+@6116.3 02 r README.md 7114 0
+@6127.8 05 r host/audio/audio.h 845 1
+@6135.8 10 r demos/cher/pace.mojo 1954 0
+@6135.8 10 r demos/shakira/shakira.mojo 0 0
+@6135.8 10 r demos/tina/tina/leases.mojo 9808 160
+@6135.8 10 r demos/tina/tina/shown.mojo 4070 0
+@6192.7 10 r demos/cher/held.mojo 1012 0
+@6192.7 10 r demos/tina/tina/__init__.mojo 1325 0
+@6192.7 10 r demos/tina/tina/windows.mojo 15728 1
+@6205.1 08 r Dollyfile-cc 1218 0
+@6205.1 08 r Dollyfile-libdolly-audio 1180 0
+@6205.1 08 r scripts/build-source-tar.mjs 7587 0
+@6209.2 03 r demos/popup-card/test/popup-card-browser.mjs 0 0
+@6221.7 08 r demos/room-sound/test/room-sound-browser.mjs 0 0
+@6221.7 08 r test/browser.mjs 21859 0
+@6234.2 01 r host/manifests.mjs 1529 0
+@6234.2 01 r host/touch/kernel.c 15790 0
+@6234.2 01 r host/touch/touch.h 4749 0
+@6244.4 01 r docs/host-modules.md 5412 0
+@6244.4 01 r host/snapshot/module.json 476 0
+@6244.4 01 r kernel/process-kernel.h 13228 0
+@6244.7 01 r Dollyfile-dolly-docs 6797 0
+@6244.7 01 r README.md 7114 1
+@6244.7 01 r abi/README.md 11416 0
+@6244.7 01 r docs/sources.md 4251 0
+@6244.7 01 r host/README.md 18264 1
+@6244.7 01 r scripts/build.sh 8713 0
+@6244.7 01 r test/dolly.artifacts.mjs 31720 0
+@6244.7 01 r test/touch-browser.mjs 22057 1
+@6255.6 02 r config/domain-pages-images.txt 1525 0
+@6255.7 01 r docs/browser-boundary.md 9783 0
+@6255.7 01 r host/upload/module.json 394 0
+@6255.7 01 r kernel/process-kernel.c 154160 236
+@6255.7 01 r kernel/process-kernel.h 13228 1
+@6255.7 01 r package.json 981 0
+@6255.7 01 r test/cases/touch.json 597 0
+@6255.7 01 r test/perimeter-browser.mjs 14629 0
+@6261.7 02 r demos/shakira/README.md 400 0
+@6291.6 01 r docs/browser-boundary.md 9783 0
+@6291.6 01 r docs/host-modules.md 5412 0
+@6291.6 01 r host/runtime/runtime.mjs 20196 0
+@6291.6 01 w host/manifests.mjs 1529 0
+@6291.6 01 w host/motion/dolly-motion-0.wat 400 0
+@6291.6 01 w host/motion/kernel.c 400 0
+@6291.6 01 w host/motion/module.json 300 0
+@6291.6 01 w host/motion/motion.mjs 400 0
+@6302.4 08 r Dollyfile-cc 1218 0
+@6303.0 01 r scripts/build.sh 8713 0
+@6308.6 10 r Dollyfile 2018 0
+@6308.6 10 r demos/tools/Dollyfile-tree 1440 0
+@6314.2 01 r scripts/build.sh 8713 1
+@6314.2 01 r scripts/generate-abi-constants.mjs 10049 0
+@6316.6 10 r Dollyfile-ps 835 0
+@6316.6 10 r scripts/update-recipe-pins.mjs 4194 0
+@6325.4 06 r test/browser.mjs 21859 0
+@6334.9 06 r demos/godot/test/godot-gpu-browser.mjs 15672 1
+@6348.0 06 r Dollyfile-core 1744 0
+@6348.0 06 r Dollyfile-posix 3705 0
+@6348.0 06 r demos/browser.mjs 15148 0
+@6348.0 06 r demos/tools/Dollyfile-sbase 1537 0
+@6348.0 06 r demos/tools/Dollyfile-toybox 2616 0
+@6356.0 05 r Dollyfile 2018 0
+@6356.0 05 r demos/gorge/Dollyfile-gorge 400 0
+@6356.0 05 r demos/gorge/Dollyfile-gorge-build 400 0
+@6356.0 05 r host/audio/audio-abi.h 807 0
+@6358.6 01 r scripts/build.sh 8713 28
+@6361.5 05 r Dollyfile 2018 0
+@6361.5 05 r Dollyfile-libdolly-audio 1180 0
+@6361.5 05 r Dollyfile-libdolly-touch 1185 0
+@6368.4 01 r host/manifests.mjs 1529 0
+@6368.4 01 w demos/shakira/past.mojo 400 0
+@6373.5 10 r demos/shakira/Dollyfile-shakira 0 0
+@6373.5 10 r demos/shakira/Dollyfile-shakira-build 0 0
+@6373.5 10 r demos/shakira/prepare-sources.sh 400 0
+@6389.5 01 r demos/rust/Dollyfile-rust 1646 0
+@6421.0 05 r demos/gorge/test/gorge-gpu-browser.mjs 400 0
+@6423.3 03 r demos/bench/prepare-sources.sh 0 0
+@6423.3 03 r demos/browser.mjs 15148 200
+@6454.6 02 r Dollyfile 2018 0
+@6454.6 02 r demos/live/Dollyfile-live 400 0
+@6454.6 02 r demos/live/prepare-sources.sh 386 0
+@6454.6 02 r demos/shakira/prepare-sources.sh 400 0
+@6454.6 02 r demos/shakira/upstreams.json 0 0
+@6454.6 02 r demos/whitney/Dollyfile-whitney 1650 0
+@6454.6 02 r demos/whitney/prepare-sources.sh 2472 0
+@6457.3 07 r demos/sdl2/README.md 2232 0
+@6472.6 07 r demos/strata/media/ninja.bundle 0 0
+@6472.6 07 r scripts/update-recipe-pins.mjs 4194 40
+@6477.0 02 r demos/adele/README.md 1061 1
+@6477.0 02 r package.json 981 0
+@6484.5 05 w demos/gorge/test/gorge-gpu-browser.mjs 400 0
+@6486.9 02 r Dollyfile-cc 1218 0
+@6486.9 02 r Dollyfile-core 1744 0
+@6486.9 02 r Dollyfile-posix 3705 0
+@6486.9 02 r demos/adele/Dollyfile-adele 2319 0
+@6486.9 02 r demos/live/README.md 400 0
+@6486.9 02 r demos/mojo-terminal/Dollyfile-mojo-terminal 2555 0
+@6486.9 02 r demos/shakira/Dollyfile-shakira-build 0 0
+@6486.9 02 r demos/whitney/Dollyfile-whitney-fonts 800 0
+@6486.9 02 w demos/live/Dollyfile-live-room 400 0
+@6491.2 05 r demos/gorge/src/page.rs 0 105
+@6491.2 05 r demos/gorge/src/world.rs 0 0
+@6491.2 05 r demos/gorge/test/gorge-gpu-browser.mjs 400 0
+@6492.1 10 r README.md 7114 0
+@6492.1 10 r demos/README.md 7974 0
+@6492.1 10 r demos/llvm/prepare-sources.sh 3800 0
+@6492.1 10 r demos/shakira/upstreams.json 0 0
+@6492.1 10 r scripts/build-source-tar.mjs 7587 1
+@6497.0 02 r demos/live/README.md 400 0
+@6497.0 02 r demos/shakira/README.md 400 0
+@6499.9 07 r demos/strata/history.mojo 400 0
+@6499.9 07 r demos/strata/strata.mojo 0 0
+@6499.9 07 r scripts/prepare-image-sources.sh 14552 0
+@6514.4 07 r demos/strata/strata.mojo 0 0
+@6525.5 09 r Dollyfile 2018 0
+@6525.5 09 r docs/dollyfile.md 2757 1
+@6530.9 09 r Dollyfile 2018 0
+@6530.9 09 r demos/gridcraft/Dollyfile-gridcraft 4554 0
+@6530.9 09 r demos/sdl2/Dollyfile-gpu-window 1423 0
+@6530.9 09 r host/gpu/client.c 8818 0
+@6531.3 09 r demos/shakira/README.md 400 0
+@6534.4 05 r demos/gorge/src/world.rs 0 36
+@6535.6 05 r demos/craft/platform/wgpu/mod.rs 71847 0
+@6539.6 07 r demos/cher/Dollyfile-cher-phone 2374 0
+@6539.6 07 r demos/desktop/Dollyfile-cimgui 2269 0
+@6539.6 07 r demos/desktop/Dollyfile-system-monitor 6458 0
+@6539.6 07 r demos/sdl2/Dollyfile-imgui-sdl2 2848 0
+@6539.8 10 r config/domain-pages-images.txt 1525 160
+@6539.8 10 r demos/README.md 7974 0
+@6539.8 10 r demos/shakira/README.md 400 0
+@6540.0 09 r Dollyfile-libdolly-gpu 1153 0
+@6545.5 10 r demos/shakira/README.md 400 0
+@6547.8 07 r Dollyfile 2018 0
+@6547.8 07 r demos/cyndi/Dollyfile-cyndi 7044 0
+@6547.8 07 r demos/desktop/Dollyfile-amy-gui 6263 0
+@6547.8 07 r demos/sdl2/Dollyfile-gpu-window 1423 0
+@6547.8 07 r demos/sdl2/Dollyfile-imgui-x11 2794 0
+@6547.8 07 r demos/sdl2/gpu-window.c 3431 0
+@6547.9 02 r demos/local-llm/README.md 11114 1
+@6556.6 07 r Dollyfile 2018 1
+@6556.6 07 r Dollyfile-system-tools 4486 1
+@6556.6 07 r demos/cher/test/sdl-cher-browser.mjs 2941 0
+@6556.6 07 r demos/cyndi/cyndi-io.c 37931 0
+@6556.6 07 r demos/cyndi/cyndi.zig 67185 1505
+@6556.6 07 r demos/imgui/prepare-sources.sh 1162 0
+@6556.6 07 r demos/imgui/upstreams.json 298 0
+@6556.6 07 r demos/sdl2/Dollyfile-sdl2 3004 0
+@6556.6 07 r demos/sdl2/README.md 2232 0
+@6556.6 07 r demos/sdl2/prepare-sources.sh 2643 0
+@6556.6 07 r demos/sdl2/test/amy-cases.json 5309 0
+@6556.6 07 r demos/x11/Dollyfile-x11-build 608 1
+@6556.6 07 r demos/zero-ad/engine.patch 111724 785
+@6558.7 10 r demos/shakira/room.mojo 0 0
+@6558.7 10 r demos/tina/tina/shown.mojo 4070 0
+@6559.6 02 r demos/talk/Dollyfile-talk-pi 0 0
+@6559.6 02 r demos/talk/README.md 0 0
+@6559.6 02 r demos/talk/talk-example 400 1
+@6559.6 02 r demos/talk/talk.c 0 0
+@6559.9 09 r host/gpu/gpu.h 3339 0
+@6559.9 09 r host/input/input.h 5848 80
+@6559.9 09 r host/touch/touch.h 4749 40
+@6563.1 07 r Dollyfile 2018 25
+@6563.1 07 r demos/zero-ad/Dollyfile-zero-ad-engine 3104 25
+@6569.0 05 r demos/browser.mjs 15148 0
+@6569.0 05 r demos/gorge/test/gorge-gpu-browser.mjs 400 0
+@6569.3 09 r demos/currents/currents.c 0 90
+@6569.3 09 r host/gpu/dolly-gpu-0.wat 25774 0
+@6569.3 09 r host/gpu/gpu-abi.h 3336 0
+@6572.6 01 r host/aretha/kernel.c 20583 0
+@6572.6 01 r kernel/process-kernel.c 154160 0
+@6575.7 05 r demos/browser.mjs 15148 80
+@6575.7 05 w demos/gorge/test/gorge-gpu-browser.mjs 400 0
+@6576.4 07 r demos/classicube/Dollyfile-classicube-game 2533 0
+@6576.4 07 r demos/classicube/Makefile 1113 0
+@6576.4 07 r demos/cyndi/Dollyfile-cyndi 7044 0
+@6576.4 07 r demos/cyndi/README.md 6831 0
+@6576.4 07 r demos/desktop/Dollyfile-amy-gui 6263 0
+@6576.4 07 r demos/rts/Dollyfile-rts-build 1144 0
+@6576.4 07 r demos/rts/Makefile 1050 0
+@6576.4 07 r demos/rts/test/rts-browser.mjs 12247 0
+@6576.4 07 r demos/sdl2/Dollyfile-gpu-window 1423 0
+@6576.4 07 r demos/sdl2/Dollyfile-imgui-sdl2 2848 0
+@6576.4 07 r demos/x11/Dollyfile-x11-build 608 0
+@6576.4 07 r demos/xonotic/Dollyfile-xonotic-build 2034 0
+@6576.4 07 r demos/xonotic/Dollyfile-xonotic-engine 4111 0
+@6576.4 07 r demos/xonotic/Dollyfile-xonotic-game 1831 0
+@6576.4 07 r demos/xonotic/Makefile 9648 0
+@6576.4 07 r demos/zero-ad/Dollyfile-zero-ad-deps 3415 0
+@6576.4 07 r demos/zero-ad/Dollyfile-zero-ad-engine 3104 0
+@6576.4 07 r demos/zero-ad/Dollyfile-zero-ad-game 1412 0
+@6576.4 07 r demos/zero-ad/README.md 4377 0
+@6595.3 08 r demos/drumhead/README.md 0 0
+@6597.1 07 r demos/cher/Dollyfile-cher-phone 2374 0
+@6597.1 07 r demos/cher/test/sdl-cher-browser.mjs 2941 0
+@6597.1 07 r demos/classicube/Dollyfile-classicube-game 2533 0
+@6597.1 07 r demos/classicube/Makefile 1113 0
+@6597.1 07 r demos/cyndi/Dollyfile-cyndi 7044 0
+@6597.1 07 r demos/cyndi/README.md 6831 0
+@6597.1 07 r demos/cyndi/cyndi.zig 67185 0
+@6597.1 07 r demos/desktop/Dollyfile-amy-gui 6263 0
+@6597.1 07 r demos/desktop/Dollyfile-cimgui 2269 0
+@6597.1 07 r demos/desktop/Dollyfile-system-monitor 6458 0
+@6597.1 07 r demos/rts/Makefile 1050 0
+@6597.1 07 r demos/rts/test/rts-browser.mjs 12247 15
+@6597.1 07 r demos/sdl2/Dollyfile-gpu-window 1423 0
+@6597.1 07 r demos/sdl2/Dollyfile-sdl2 3004 0
+@6597.1 07 r demos/sdl2/test/amy-cases.json 5309 36
+@6597.1 07 r demos/xonotic/Dollyfile-xonotic-engine 4111 0
+@6597.1 07 r demos/xonotic/Dollyfile-xonotic-game 1831 0
+@6597.1 07 r demos/xonotic/Makefile 9648 0
+@6597.1 07 r demos/zero-ad/Dollyfile-zero-ad-deps 3415 0
+@6597.1 07 r demos/zero-ad/Dollyfile-zero-ad-engine 3104 0
+@6597.1 07 r demos/zero-ad/Dollyfile-zero-ad-game 1412 0
+@6597.1 07 r demos/zero-ad/README.md 4377 0
+@6598.1 03 r demos/popup-card/test/popup-card-browser.mjs 0 0
+@6605.1 10 r README.md 7114 0
+@6605.1 10 r demos/cher/Dollyfile-cher 1203 1
+@6605.1 10 r demos/llvm/Dollyfile-llvm-tablegen 3638 1
+@6605.1 10 r demos/tina/README.md 2673 0
+@6611.9 07 r config/domain-pages-images.txt 1525 0
+@6611.9 07 r demos/cher/test/sdl-cher-browser.mjs 2941 0
+@6611.9 07 r demos/desktop/README.md 8633 0
+@6611.9 07 r demos/imgui/prepare-sources.sh 1162 0
+@6611.9 07 r demos/imgui/upstreams.json 298 0
+@6611.9 07 r demos/pi/skills/dolly/SKILL.md 14263 170
+@6611.9 07 r demos/rts/test/rts-browser.mjs 12247 0
+@6611.9 07 r demos/sdl2/Dollyfile-imgui-x11 2794 0
+@6611.9 07 r demos/sdl2/Dollyfile-sdl2-x11 4687 0
+@6611.9 07 r demos/sdl2/README.md 2232 10
+@6611.9 07 r demos/sdl2/prepare-sources.sh 2643 0
+@6611.9 07 r demos/sdl2/test/amy-cases.json 5309 0
+@6611.9 07 r demos/sdl2/test/fixtures/sdl2-both.c 1221 0
+@6611.9 07 r demos/sdl2/test/sdl2-both-browser.mjs 2270 0
+@6611.9 07 r scripts/lint-dollyfiles.mjs 5205 0
+@6611.9 07 r scripts/update-recipe-pins.mjs 4194 0
+@6615.0 02 w demos/talk/sketch.md 400 0
+@6620.5 07 r demos/pi/skills/dolly/SKILL.md 14263 0
+@6620.5 07 r demos/sdl2/README.md 2232 0
+@6629.0 07 r Dollyfile 2018 72
+@6629.0 07 r demos/cher/Dollyfile-cher-apps 11208 72
+@6629.0 07 r scripts/lint-dollyfiles.mjs 5205 0
+@6629.0 07 r scripts/update-recipe-pins.mjs 4194 0
+@6637.5 07 r demos/cher/Dollyfile-cher-apps 11208 0
+@6637.5 07 r scripts/lint-dollyfiles.mjs 5205 0
+@6637.5 07 r scripts/update-recipe-pins.mjs 4194 0
+@6648.7 05 r demos/gorge/test/gorge-gpu-browser.mjs 400 0
+@6653.8 10 r package.json 981 0
+@6653.8 10 r scripts/build-image.mjs 3228 0
+@6653.8 10 r scripts/prepare-image-sources.sh 14552 0
+@6653.8 10 r scripts/update-recipe-pins.mjs 4194 0
+@6656.8 07 r demos/wine/README.md 31371 0
+@6658.9 10 r scripts/prepare-image-sources.sh 14552 0
+@6658.9 10 r scripts/update-recipe-pins.mjs 4194 1
+@6659.0 08 r demos/blender/clay/beast.py 0 1
+@6659.0 08 r demos/blender/clay/clay.py 0 0
+@6659.0 08 r demos/godot/abbey/make/beast.py 0 1
+@6661.8 07 r demos/blender/README.md 9784 0
+@6663.5 05 r AGENTS.md 11481 0
+@6666.5 10 r scripts/prepare-image-sources.sh 14552 0
+@6669.3 07 r demos/cher/Dollyfile-cher-apps 11208 0
+@6669.3 07 r scripts/lint-dollyfiles.mjs 5205 0
+@6669.3 07 r scripts/update-recipe-pins.mjs 4194 0
+@6673.4 10 r scripts/build-image.mjs 3228 0
+@6673.4 10 r scripts/prepare-image-sources.sh 14552 0
+@6673.4 10 r scripts/update-recipe-pins.mjs 4194 0
+@6673.7 08 r demos/blender/clay/clay.py 0 205
+@6673.7 08 r demos/godot/abbey/main.gd 0 0
+@6673.7 08 r demos/godot/abbey/make/beast.py 0 0
+@6675.8 07 r demos/donna/Dollyfile-donna 3227 0
+@6675.8 07 r demos/gtk-apps/Dollyfile-galculator 4063 0
+@6675.8 07 r demos/gtk-apps/Dollyfile-mousepad 5149 0
+@6675.8 07 r demos/gtk-apps/Dollyfile-mtpaint 4554 0
+@6683.3 08 r demos/godot/abbey/main.gd 0 374
+@6692.6 01 r README.md 7114 0
+@6698.5 07 r demos/cher/Dollyfile-cher-apps 11208 0
+@6698.5 07 r scripts/update-recipe-pins.mjs 4194 0
+@6710.5 07 r demos/every-byte/told.mojo 400 0
+@6712.2 01 r README.md 7114 0
+@6719.2 10 r scripts/prepare-image-sources.sh 14552 0
+@6719.2 10 r scripts/update-recipe-pins.mjs 4194 0
+@6725.8 06 w demos/creature/README.md 400 0
+@6734.1 04 r demos/creature/README.md 400 0
+@6743.9 07 r demos/every-byte/every-byte.mojo 22342 0
+@6755.3 04 r demos/slopyard/Dollyfile-box3d 5635 1
+@6755.3 04 r demos/slopyard/source-pins.sh 510 0
+@6756.1 07 r demos/cher/test/windows.mjs 4305 1
+@6760.3 08 r demos/creature/README.md 400 0
+@6760.6 07 r demos/every-byte/every-byte.mojo 22342 0
+@6760.6 07 r demos/strata/strata.mojo 0 0
+@6760.6 07 r demos/time-block/time-block.mojo 22792 0
+@6760.6 07 r package.json 981 0
+@6768.4 09 r Dollyfile 2018 1
+@6768.4 09 r demos/enya/Dollyfile-enya 1584 1
+@6772.7 09 r README.md 7114 0
+@6772.7 09 r demos/README.md 7974 0
+@6772.7 09 r demos/fingers/Dollyfile-fingers 718 0
+@6772.7 09 r demos/fingers/upstreams.json 197 0
+@6772.7 09 r demos/packages.test.mjs 1985 0
+@6772.7 09 r demos/run-browser-tests.mjs 5697 0
+@6784.1 07 r demos/every-byte/every-byte.mojo 22342 0
+@6784.1 07 r demos/strata/strata.mojo 0 0
+@6784.1 07 r demos/time-block/time-block.mojo 22792 0
+@6784.1 07 w demos/every-byte/test/every-byte-browser.mjs 400 0
+@6784.1 07 w demos/strata/test/strata-browser.mjs 400 0
+@6784.1 07 w demos/time-block/test/time-block-browser.mjs 400 0
+@6788.6 07 r demos/strata/strata.mojo 0 309
+@6796.1 01 r demos/browser.mjs 15148 0
+@6796.1 01 r demos/browsers.mjs 804 0
+@6796.1 01 r test/browser.mjs 21859 0
+@6800.9 09 r Dollyfile-core 1744 0
+@6800.9 09 r Dollyfile-gzip 592 0
+@6800.9 09 r Dollyfile-posix 3705 0
+@6800.9 09 r demos/fingers/Dollyfile-fingers-build 1328 0
+@6800.9 09 r scripts/prepare-image-sources.sh 14552 0
+@6804.0 01 r demos/shakira/test/shakira-browser.mjs 0 0
+@6805.5 10 r scripts/prepare-image-sources.sh 14552 0
+@6805.5 10 r scripts/update-recipe-pins.mjs 4194 0
+@6816.6 06 r demos/blender/clay/clay.py 0 0
+@6816.6 06 r demos/creature/README.md 400 0
+@6819.8 03 r demos/popup-card/test/popup-card-browser.mjs 0 0
+@6822.6 07 r demos/every-byte/test/every-byte-browser.mjs 400 0
+@6822.6 07 r demos/strata/test/strata-browser.mjs 400 0
+@6822.6 07 r demos/time-block/test/time-block-browser.mjs 400 0
+@6826.0 09 r Dollyfile-core 1744 0
+@6826.0 09 r Dollyfile-gzip 592 0
+@6826.0 09 r Dollyfile-libdolly-gpu 1153 0
+@6826.0 09 r Dollyfile-libdolly-input 1197 0
+@6826.0 09 r Dollyfile-libdolly-touch 1185 0
+@6826.0 09 r Dollyfile-posix 3705 0
+@6826.0 09 r Dollyfile-system-tools 4486 0
+@6826.0 09 r demos/README.md 7974 0
+@6826.0 09 r package.json 981 0
+@6826.0 09 r scripts/build-source-tar.mjs 7587 0
+@6826.0 09 w Dollyfile 2018 0
+@6826.0 09 w demos/currents/Dollyfile-currents 400 0
+@6826.0 09 w demos/currents/Dollyfile-currents-build 400 0
+@6826.0 09 w demos/currents/prepare-sources.sh 339 0
+@6826.0 09 w demos/currents/upstreams.json 196 0
+@6829.0 07 r demos/every-byte/every-byte.mojo 22342 0
+@6829.0 07 r demos/every-byte/land.mojo 15933 0
+@6829.0 07 r demos/strata/history.mojo 400 0
+@6829.0 07 r demos/strata/strata.mojo 0 0
+@6829.0 07 r demos/time-block/film.mojo 7925 0
+@6829.0 07 r demos/tina/tina/device.mojo 21269 0
+@6836.5 07 r demos/every-byte/every-byte.mojo 22342 0
+@6836.5 07 r demos/every-byte/land.mojo 15933 105
+@6836.5 07 r demos/every-byte/scene.mojo 11368 0
+@6836.5 07 r demos/time-block/film.mojo 7925 60
+@6836.5 07 r demos/time-block/time-block.mojo 22792 0
+@6836.5 07 r demos/tina/tina/device.mojo 21269 60
+@6839.6 09 r package.json 981 0
+@6839.6 09 r scripts/build-image.mjs 3228 1
+@6839.6 09 r scripts/pin-seed-kernel.mjs 1828 0
+@6839.6 09 w demos/currents/Dollyfile-currents-build 400 0
+@6843.2 07 r demos/every-byte/land.mojo 15933 155
+@6843.2 07 r demos/every-byte/scene.mojo 11368 0
+@6843.2 07 r demos/time-block/time-block.mojo 22792 485
+@6843.2 07 r host/gpu/dolly-gpu-0.wat 25774 0
+@6843.2 07 r host/gpu/worker.mjs 103844 0
+@6847.0 09 r package.json 981 0
+@6847.0 09 r scripts/build.sh 8713 1
+@6847.0 09 r scripts/pin-seed-kernel.mjs 1828 0
+@6851.0 10 r demos/rust/Dollyfile-brush 0 0
+@6851.0 10 r demos/rust/prepare-sources.sh 1275 0
+@6853.0 07 r demos/time-block/time-block.mojo 22792 761
+@6857.5 10 r demos/rust/Dollyfile-brush 0 0
+@6857.5 10 r scripts/prepare-image-sources.sh 14552 0
+@6857.9 06 r demos/godot/Dollyfile-godot 4455 0
+@6857.9 06 w demos/godot/Dollyfile-abbey 400 0
+@6863.0 07 r demos/time-block/time-block.mojo 22792 0
+@6864.2 09 r abi/dolly-browser-0.wat 3231 0
+@6864.2 09 r abi/dolly-host-0.wat 1006 0
+@6864.2 09 r abi/dolly-kernel-plugin-0.wat 2607 0
+@6864.2 09 r config/source-pins.sh 8810 0
+@6864.2 09 r include/dolly/process.h 24937 0
+@6864.2 09 r scripts/build-system-snapshot.mjs 17331 0
+@6864.2 09 r scripts/bundle-process-worker.mjs 2677 0
+@6864.2 09 r scripts/dolly-abi.mjs 16855 0
+@6864.2 09 r scripts/generate-abi-constants.mjs 10049 0
+@6864.2 09 r scripts/host-modules.mjs 3372 0
+@6864.2 09 r scripts/pin-seed-kernel.mjs 1828 0
+@6864.2 09 r scripts/wat.mjs 16047 0
+@6864.2 09 r scripts/write-build-id.mjs 2495 1
+@6865.1 10 r demos/rust/Dollyfile-brush 0 0
+@6865.1 10 r demos/rust/Dollyfile-rust-build 9493 0
+@6865.1 10 r demos/rust/prepare-rust-sources.py 3448 0
+@6865.1 10 r scripts/prepare-image-sources.sh 14552 0
+@6872.3 09 r demos/shakira/README.md 400 0
+@6886.7 01 r host/aretha/kernel.c 20583 0
+@6893.5 07 r demos/shakira/Dollyfile-shakira 0 0
+@6893.5 07 r demos/shakira/README.md 400 0
+@6894.0 05 r demos/gorge/test/gorge-gpu-browser.mjs 400 0
+@6899.0 09 r demos/python/Dollyfile-scipy 2745 0
+@6901.5 07 r demos/shakira/test/shakira-browser.mjs 0 1
+@6901.5 07 r demos/strata/room.mojo 0 0
+@6901.5 07 r demos/time-block/room.mojo 0 1
+@6901.7 06 r host/gpu/worker.mjs 103844 0
+@6903.1 06 r demos/godot/Dollyfile-abbey 400 0
+@6903.1 06 w demos/creature/README.md 400 0
+@6916.0 07 r demos/cher/README.md 2951 0
+@6916.0 07 r demos/craft/platform/winit/managed.rs 0 0
+@6916.0 07 r host/aretha/aretha.h 5688 1
+@6925.9 01 r demos/browser.mjs 15148 0
+@6926.4 07 r demos/craft/platform/winit/managed.rs 0 0
+@6926.4 07 r demos/sdl2/SDL_dollyvideo.c 31239 0
+@6931.5 07 r demos/blender/Dollyfile-blender 8189 0
+@6931.5 07 r demos/craft/platform/winit/managed.rs 0 0
+@6931.5 07 r demos/sdl2/SDL_dollyvideo.c 31239 0
+@6964.7 10 r kernel/process-kernel.c 154160 1210
+@6964.7 10 r libc/musl/src/dolly/futex.c 5719 140
+@6964.7 10 r libc/musl/src/dolly/identity.c 8886 105
+@6966.2 10 r kernel/fs.c 48868 0
+@6966.2 10 r kernel/process-kernel.c 154160 146
+@6970.2 09 r host/gpu/bridge.mjs 2353 0
+@6970.2 09 r host/gpu/gpu-abi.h 3336 0
+@6970.2 09 r host/gpu/gpu.h 3339 0
+@6970.2 09 r host/gpu/worker.mjs 103844 0
+@6970.2 09 r libc/musl/src/dolly/futex.c 5719 140
+@6970.2 09 r programs/bootstrap.c 9035 145
+@6970.2 09 r programs/commands/nproc.c 597 1
+@6978.3 03 r demos/browser.mjs 15148 60
+@6978.3 03 r host/packages/packages-abi.h 1281 0
+@6981.5 09 r host/gpu/bridge.mjs 2353 28
+@6981.5 09 r host/gpu/worker.mjs 103844 160
+@6981.5 09 r page/process-supervisor.mjs 61443 745
+@6981.5 09 r page/process-worker.mjs 26334 100
+@6993.9 04 r demos/scad/stand.scad 0 0
+@6993.9 04 r demos/scad/view.h 0 0
+@6995.4 07 r demos/strata/core.mojo 0 0
+@6999.3 10 r demos/rust/Dollyfile-brush 0 0
+@7032.8 01 r demos/shakira/test/shakira-browser.mjs 0 0
+@7032.8 01 w demos/shakira/Dollyfile-shakira 400 0
+@7036.8 06 r site/custom-image.mjs 2188 0
+@7036.8 06 r test/boundary-browser.mjs 5834 60
+@7036.8 06 r test/browser-server.mjs 3846 0
+@7039.2 08 r host/audio/provider.mjs 5772 150
+@7040.1 06 r site/build-worker.mjs 14402 60
+@7040.1 06 r test/boundary-browser.mjs 5834 15
+@7044.3 10 r docs/process-model.md 5546 0
+@7044.3 10 r kernel/process-kernel.c 154160 0
+@7044.3 10 r libc/musl/src/process/dolly/posix_spawn.c 7575 80
+@7046.1 07 r demos/strata/strata.mojo 0 1
+@7046.2 06 r page/static-asset.mjs 7586 0
+@7046.2 06 r site/dollyfile-graph.mjs 6929 0
+@7046.3 07 r demos/strata/Dollyfile-strata 0 0
+@7046.3 07 r demos/strata/strata.mojo 0 328
+@7049.7 06 r page/images.mjs 1999 0
+@7058.4 05 r demos/craft/platform/wgpu/mod.rs 71847 0
+@7059.5 05 r host/gpu/kernel.c 1988 0
+@7062.9 10 r kernel/process-kernel.c 154160 2310
+@7065.7 05 r demos/craft/platform/wgpu/mod.rs 71847 0
+@7065.7 05 r host/gpu/bridge.mjs 2353 0
+@7065.7 05 r host/gpu/client.c 8818 0
+@7065.7 05 r host/gpu/kernel.c 1988 0
+@7072.6 09 r demos/hardware/hardware.c 400 0
+@7072.6 09 r demos/slopyard/Dollyfile-box3d 5635 0
+@7093.5 07 r demos/strata/history.mojo 400 1
+@7093.5 07 r demos/strata/upstreams.json 0 0
+@7096.4 10 r demos/javascript/janis.js 208010 1660
+@7108.4 07 w demos/every-moment/moment.c 4145 1
+@7115.1 05 r demos/craft/platform/wgpu/mod.rs 71847 525
+@7136.4 07 w demos/every-moment/marks.mojo 9518 1
+@7142.4 07 w demos/every-moment/examples/sorts.c 1564 1
+@7142.5 08 r demos/slopyard/Dollyfile-slopyard-box3d 1160 0
+@7144.6 07 w demos/every-moment/examples/overflow.c 550 1
+@7150.5 09 w demos/babel/stones.h 1673 1
+@7155.8 02 r demos/adele/adele.mojo 33139 0
+@7155.8 02 r demos/mojo-terminal/terminal.mojo 15277 0
+@7155.8 02 r demos/tina/tina.h 2652 0
+@7155.8 02 r demos/tina/tina/windows.mojo 15728 0
+@7162.1 02 r demos/tina/tina/windows.mojo 15728 88
+@7171.0 02 r demos/cher/desk.mojo 69625 0
+@7171.0 02 r demos/mojo-terminal/terminal.mojo 15277 262
+@7177.2 02 r demos/mojo-terminal/keys.mojo 6247 0
+@7177.2 02 r demos/tina/tina/windows.mojo 15728 40
+@7177.2 02 r host/aretha/aretha.h 5688 60
+@7184.2 02 r demos/talk/talk.c 0 0
+@7187.6 10 r demos/sweep/test/sweep-browser.mjs 0 0
+@7191.1 04 r demos/z3/Dollyfile-z3 0 0
+@7198.1 03 r Dollyfile 2018 0
+@7198.1 03 r page/snapshot-records.mjs 11017 0

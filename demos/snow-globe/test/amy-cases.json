@@ -1,0 +1,16 @@
+{
+  "image": "shakira",
+  "directory": "/tmp/amy-snow-globe",
+  "steps": [
+    {
+      "fresh": true,
+      "why": "Its keeper, which needs no graphics card, tells what is kept of a globe.",
+      "script": "amy install snow-globe-build",
+      "status": 0
+    },
+    {
+      "script": "printf 'scene 2\\n' > /usr/share/snow-globe/kept && test -s /usr/share/snow-globe/wide.jpg && { timeout 5 snow-globe keep > told; cat told; grep -qx 'scene 2' told && grep -qx end told; }",
+      "status": 0
+    }
+  ]
+}

@@ -26,7 +26,7 @@ REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/world/source.tar 07f5ee4fee54be4aadedcc813fc0a0006b7dff41f3d0fa5cc82b6d8015fb33f6 /tmp/world.tar
+SOURCE /dist/static/world/source.tar a5184221c9d9988732ea94b009c8974dd3df741922ecea0f618d53a955159536 /tmp/world.tar
 SLOP tar -xf /tmp/world.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/world/stb_truetype.h
 SLOP CWD /tmp/world mkdir -p /usr/src/world && cc -O2 -Wall live.c -o /usr/src/world/live && cp land.c fields.c land.h build.sh /usr/src/world && slop ready.sh /usr/src/world

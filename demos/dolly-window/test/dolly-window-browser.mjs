@@ -7,7 +7,7 @@ import { browsers } from "../../browsers.mjs";
 import { delay, demoTest } from "../../browser.mjs";
 import { click, drawing, frames, pixels, shows, until, windowSession } from "../../cher/test/windows.mjs";
 
-const red = [200, 40, 40], blue = [40, 60, 200], white = [255, 255, 255], yellow = [255, 255, 0];
+const red = [200, 40, 40], green = [40, 160, 40], blue = [40, 60, 200], white = [255, 255, 255], yellow = [255, 255, 0];
 
 for (const browser of browsers) await demoTest("dolly-window", { image: "system", server: { fixtures: { "two.c": "demos/dolly-window/test/two.c" } },
   browser, timeout: 240_000 }, async ({ server, open }) => {
@@ -42,6 +42,7 @@ for (const browser of browsers) await demoTest("dolly-window", { image: "system"
   // a's name copied, read by b.
   await click(page, 200, 300);
   await page.keyboard.press("c");
+  await shows(page, 200, 400, green, "a, which copied its name");
   await click(page, 700, 300);
   await page.keyboard.press("v");
   await shows(page, 700, 300, white, "b, which read what a copied");
@@ -50,11 +51,14 @@ for (const browser of browsers) await demoTest("dolly-window", { image: "system"
     await delay(1000);
   }
   await page.keyboard.press("F10");
-  await settled("a alone", [[red, 0]], true);
+  await settled("a alone", [[green, 0]], true);
   await page.keyboard.press("F10");
   assert.equal(await ended, 0, await text());
   const said = await text();
   for (const name of ["a", "b"]) assert.match(said, new RegExp(`${name}: closed, [1-9][0-9]* frames a second`));
-  assert.equal(await submit("grep -q ' captured ' /tmp/shapes && tail -n 1 /tmp/shapes | grep -q ' crosshair '"), 0, "the held pointer, then its shape again");
+  assert.equal(await submit("clear; uniq /tmp/shapes | tail -n 12"), 0);
+  const shapes = await text();
+  assert.match(shapes, / captured /, "the held pointer");
+  assert.match(shapes.trimEnd().split("\n").filter(line => / (captured|crosshair) /.test(line)).at(-1) ?? "", / crosshair /, `its shape again:\n${shapes}`);
   console.log(said.match(/[ab]: closed.*/g).join("; "));
 });

@@ -30,11 +30,11 @@ async function nameAdapter(page, abandoned) {
 
 // The page's indicator says who draws, in the top right corner, away from a finger's buttons: for a card one word,
 // three seconds from the page's start and from each program's opening it; for a software adapter, or none, a sentence
-// that stays as long as any indicator and that the person can put away. Ctrl+Shift+F shows it again with the adapter's
-// name. Trusted page DOM over the display: a guest frame cannot draw, cover, delay or remove it, and only its link and
-// button take a press.
+// that stays as long as any indicator, or until the person presses anywhere. Ctrl+Shift+F shows it again with its link
+// and the adapter's name. Trusted page DOM over the display: a guest frame cannot draw, cover, delay or remove it, and
+// a press on it is the program's below, but for the link once it is asked for.
 function indicate(page, info, unavailable, atBoot = false) {
-  const { mount, keyboard, indicators, site } = page;
+  const { mount, indicators, site } = page;
   let element = document.querySelector("#gpu-status");
   if (!element) {
     // In Dolly's element; a display-less embedding has none, and the indicator shows nowhere.
@@ -42,6 +42,10 @@ function indicate(page, info, unavailable, atBoot = false) {
     element.id = "gpu-status";
     element.className = "page-indicator";
     element.setAttribute("role", "status");
+    mount?.addEventListener("pointerdown", function putAway() {
+      if (!element.isConnected) mount.removeEventListener("pointerdown", putAway, { capture: true });
+      else if (element.dataset.gpu !== "hardware" && element.checkVisibility()) element.dataset.putAway = "";
+    }, { capture: true, passive: true });
   }
   const adapter = unavailable ? undefined
     : [info.vendor, info.architecture, info.description].filter(Boolean).join(" ") || "unnamed WebGPU adapter";
@@ -56,15 +60,11 @@ function indicate(page, info, unavailable, atBoot = false) {
   if (adapter) element.append(Object.assign(document.createElement("span"), { className: "indicator-details",
     textContent: ` · ${adapter} · ${info.f16 ? "" : "no "}shader-f16` }));
   // The site's docs say how to enable WebGPU; another embedding has none.
-  if (unavailable && site) element.append(" · ", Object.assign(document.createElement("a"), { textContent: "How to enable WebGPU ↗",
-    href: new URL("docs/gpu.md#enabling-webgpu", site).href, target: "_blank", rel: "noopener" }));
-  if (state !== "hardware") {
-    const putAway = Object.assign(document.createElement("button"), { type: "button", textContent: "×", ariaLabel: "Put away" });
-    element.prepend(putAway);
-    putAway.addEventListener("click", () => {
-      element.dataset.putAway = "";
-      keyboard?.focus({ preventScroll: true });
-    });
+  if (unavailable && site) {
+    if (matchMedia("(any-pointer: fine)").matches) element.append(" · Ctrl+Shift+F: how to enable WebGPU");
+    const steps = element.appendChild(Object.assign(document.createElement("span"), { className: "indicator-details", textContent: " · " }));
+    steps.append(Object.assign(document.createElement("a"), { textContent: "How to enable WebGPU ↗",
+      href: new URL("docs/gpu.md#enabling-webgpu", site).href, target: "_blank", rel: "noopener" }));
   }
   // The page shows its indicators once it is ready: at boot the word waits for that.
   if (state === "hardware" ? !atBoot : changed || state === "unavailable") indicators.show(state === "hardware");

@@ -78,3 +78,18 @@ size only, so before the site or an npm package is made, and after the last buil
 ## Done when
 
 The round has passed on its branch, the measurements of `/hardware` before and after stand here, and the demos above run on the new images.
+
+## State (26 December 2026, 04:20): the last page state, `round/last-page`
+- **WebKit, a start that stands still.** Two different faults, in Playwright's WebKit on this PC, not measured in Safari:
+  1. The page itself is silent. `releaseLock()` on a stream reader holds a lock while a collection waits for itself (mended in
+     WebKit on 4 November 2026). 716d0358f no longer calls it. The front page's loop (25 rounds of 4 cards) had 5 stops without the
+     mend: 4 of this kind by their stacks, one not shown. With the mend it had none of this kind. World's start alone:
+     29 ready and 2 stood without it, 32 of 32 ready with it.
+  2. **Open:** a start waits for an answer that never comes. Seen 4 times in 375 openings before the mend, and in 2 of 25 rounds
+     with it (both world, at 123 of 126 MiB). Which answer is missing is not known. Loading the page again helps.
+  The front page's test was red once in WebKit (03:19, machine after dominoes stood still, 180 s). It stays a red, with fault 1
+  as its likely reason: that run's stack was not taken.
+- **The GPU note took a program's click.** Its x, new since 4bb7cdff9 (25 December), lay over adele's cancel button for ten seconds
+  after each program that opens a GPU where there is none. Found by adele's red in the pass. The note now takes no press (b47952040).
+- **dolly-window's test** pressed paste without waiting for the copy. With the copy two seconds late it fails with the pass's message
+  (mend fffa18dd6, not in yet). Its last step is red in Firefox under load: the cause is open.

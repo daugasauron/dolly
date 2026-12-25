@@ -18,6 +18,7 @@
   - `forest`: every line Dolly's own source ever had. A file is a trunk, a line a ray in its wood; tap one to read it.
   - `machine`: a command typed there is shown from inside: its calls of the kernel, its files and its memory.
   - `rise`: a city of its own code, and Lua or Git as a city whose houses rise while their files are compiled.
+  - `shakira`: a house whose rooms hold your windows, with programs in them.
 - `deep-hedger` is made anew: a day's option quotes turned back into the futures of the stock under which hedging costs what
   they say.
 - The page's own dialogs (save, upload, a program's question for a device, the list of saves) share one look in Dolly's
@@ -66,6 +67,12 @@
 - Chrome: a program could fail to start, "could not allocate memory", when many were started at once. It now waits
   up to 5 seconds for the memory of programs that have just ended.
 - A browser without a GPU is reported to the program that asks for one, no longer at every start.
+  The note goes at the first press anywhere, and the press reaches the program below it. `Ctrl+Shift+F` shows it
+  again, with the way to enable WebGPU.
+- WebKit: one cause of a start that stands still for ever is gone. Another is known and rare: where a demo keeps
+  loading, load the page again. Both were measured in Playwright's WebKit on one PC, not in Safari.
+- cyndi: known: two Stops pressed while Python still starts, just after the page opens, end Python. The next run starts it
+  again, without what it held.
 - Programs behave more as on Linux, which can surprise one that relied on the difference: a name in `/dev`
   cannot be created (`EACCES`); a signal interrupts `accept`, `connect`, `send` and `receive` that wait (`EINTR`);
   a pipe is ready for writing only with 4096 bytes of room. `/proc/processes` says `waiting` of a process that waits.

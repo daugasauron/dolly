@@ -1,0 +1,26 @@
+{
+  "image": "shakira",
+  "directory": "/tmp/amy-sweep",
+  "steps": [
+    {
+      "fresh": true,
+      "why": "The search alone, without a window, finds each place of a text in a folder, whatever the count of threads.",
+      "script": "amy install sweep-build",
+      "status": 0
+    },
+    {
+      "script": "mkdir -p town/lane && printf 'needle\\nhay\\nneedle\\n' > town/a && printf 'a needle\\n' > town/lane/b && printf 'hay\\n' > town/c && sweep -t town needle > times && cat times && grep -q '^3 files found' times && test \"$(grep -c ' 3 files, 0 MB, 3 in 2$' times)\" = 10",
+      "status": 0
+    },
+    {
+      "fresh": true,
+      "why": "The repository that the city shows, and the record of the agents at work in it, who read its README.",
+      "script": "amy install agents-repo",
+      "status": 0
+    },
+    {
+      "script": "grep -q ' r README.md ' /usr/share/sweep/agents.acts && test -s /usr/src/dolly/README.md",
+      "status": 0
+    }
+  ]
+}

@@ -2,18 +2,19 @@
 // the land becomes the new one, a mistake is shown at its line and the old land stays.
 // Usage: [SHOTS=DIRECTORY] [DOLLY_BROWSER=firefox] [WIDTH=1600 HEIGHT=900 | PHONE=1] node demos/world/test/world-browser.mjs
 import { delay, demoTest } from "../../browser.mjs";
+import { phone as hand } from "../../../test/browser.mjs";
 
-const shots = process.env.SHOTS, phone = process.env.PHONE === "1";
+const browser = process.env.DOLLY_BROWSER ?? "chromium", shots = process.env.SHOTS, phone = process.env.PHONE === "1";
 const size = phone ? { width: 390, height: 844 } : { width: Number(process.env.WIDTH ?? 1600), height: Number(process.env.HEIGHT ?? 900) };
-await demoTest("world", { image: "world", webgpu: "window", timeout: 280_000, browser: process.env.DOLLY_BROWSER }, async ({ open }) => {
+await demoTest("world", { image: "world", webgpu: "window", timeout: 280_000, browser }, async ({ open }) => {
   const began = Date.now(), since = () => `${((Date.now() - began) / 1000).toFixed(2)} s`;
-  const { page, waitText } = await open({ prompt: null, ...phone ? { device: { viewport: size, deviceScaleFactor: 3, hasTouch: true, isMobile: true } } : { viewport: size } });
+  const { page, waitText } = await open({ prompt: null, ...phone ? { device: { viewport: size, deviceScaleFactor: 3, hasTouch: true, ...browser === "chromium" && { isMobile: true } } } : { viewport: size } });
   page.on("console", message => console.log(`page: ${message.text().slice(0, 300)}`));
   // What it says on leaving: a land that was given up looks like any other in a picture nobody reads.
   const leave = async () => { await page.keyboard.press("Control+c"); const said = (await waitText(/a side it drew/)).match(/world: (\d+) lands fell[^\n]*/); console.log(said[0]); if (said[1] !== "0") throw new Error("a land was given up"); };
   let n = 10;
   const shot = async what => { if (shots) await page.screenshot({ path: `${shots}/world-${phone ? "phone" : "pc"}-${++n}-${what}.png` }); console.log(`${what}: ${since()}`); };
-  const press = async ([x, y]) => phone ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
+  const touch = phone && await hand(browser, page), press = point => phone ? touch.tap(point) : page.mouse.click(...point);
   await page.waitForFunction(() => globalThis.__dolly?.gpu?.stats?.presents > 0, null, { timeout: 120_000, polling: 20 });
   console.log(`the first picture: ${since()}`);
   // The code over a sky and a sea; then the card draws, and the land rises out of the sea.
@@ -22,7 +23,8 @@ await demoTest("world", { image: "world", webgpu: "window", timeout: 280_000, br
   console.log(`the card draws: ${since()}`);
   await delay(1500); await shot("rises"); await delay(4500); await shot("first");
   if (phone) {
-    const cdp = await page.context().newCDPSession(page), finger = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y, id: 1 }] });
+    let last;
+    const finger = (type, ...point) => touch.fingers(type, [last = point.length ? point : last]);
     await finger("touchStart", 108, 393); for (let x = 108; x > 20; x -= 4) { await finger("touchMove", x, 393); await delay(30); } await delay(700); await shot("sun-low"); await finger("touchEnd"); await delay(300);
     await finger("touchStart", 250, 600); await delay(3000); await shot("finger-flies"); await finger("touchEnd"); await delay(300);
     for (const [name, at] of Object.entries(JSON.parse(process.env.BUTTONS ?? "{}"))) { await press(at); await delay(1200); await shot(`${name}-1`); await delay(3500); await shot(`${name}-2`); }

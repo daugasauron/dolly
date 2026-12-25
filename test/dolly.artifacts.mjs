@@ -425,7 +425,10 @@ test("system snapshots are sealed to their visible recipe chain", async () => {
     assert.equal(metadata.manifest.some((path) => /\/usr\/src\/dolly\/(?:dollyfile\.c|dso-)/.test(path) ||
       /\/process-bin\/(?!compiler$|bootstrap$)/.test(path)), false, `${image} must not retain bootstrap probes`);
     for (const recipe of recipes) assert.ok(metadata.manifest.includes(recipe.retainedPath));
-    assert.equal(metadata.manifest.some((path) => path.startsWith("/workspace")), false);
+    const named = [...graph.root.files, ...graph.root.folders].map(({ path }) => path);
+    const left = metadata.manifest.filter(path => path.startsWith("/workspace") &&
+      !named.some(root => path === root || path.startsWith(`${root}/`)));
+    assert.deepEqual(left, [], `${image}: only what the recipe's own FILE and FOLDER name stays in /workspace`);
     await checkSnapshot(directory, image);
     for (const path of (graph.root.entry ?? []).filter(argument => argument.startsWith("/"))) {
       assert.ok(metadata.manifest.includes(path), `${image}: ENTRY names ${path}`);
