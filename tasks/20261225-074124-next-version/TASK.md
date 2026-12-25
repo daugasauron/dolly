@@ -94,6 +94,8 @@ No release, tag, npm publish, deploy or push without the owner's word. The base 
   images should rebuild, there's no way around that.") against the measurement of the same day: 26 hours for 370 images, 306 byte for byte as before; of the other 64 one
   is the kernel, 39 stand on libdolly-touch, which changed in that run, 24 aren't explained. Only `system-build` and `kernel` would be built, 6 minutes. Lost: an
   image is then proven by its tests on the new kernel, not by having been built on it. Prepared on a branch, not used before a yes.
+  15:52, read from the last whole build's logs (22 December, 370 images, 6 h 37): 306 images came out unchanged, 1,412 of 1,564 build minutes. For 365 of the 370 the reason to
+  build was the kernel's digest, though no image contains the kernel. A better order would save one minute, since the processor is full. The 64 that changed are about an hour.
 - 25 Dec 07:51: push the README's corrected npm lines (`fix/readme-npx`) to GitHub now? Register the npm name `dolly-build`?
   Not urgent for this round: the process limit, thought to be its first case, is mended on the page's side (`tasks/20261225-075634-sixteen-compilers`).
 
