@@ -8,16 +8,21 @@ The owner, 25 December 2026 (20261225-074124-next-version): "Improve cher, amy i
 is Neovim: tiles, one leader, hints, flat, quick first.
 
 ## State (25 December 2026, branch next/cher)
-Built twice on the images that were there (`swarm/cher-try`). The second (cher2, of 2d70e7424, 09:43) was played in Chrome on the
-card at 1600x900 and 1098x650 and as an emulated phone of 390x844. Seen working: the first screen, the panel of keys, tiles, whole
-screen, workspaces, Files, amy's list, Galculator fetched and opened, Ladybird and imgui fetched on their workspaces (the
-phone's imgui was not reached: the play pressed beside it).
-Wrong in that build, changed since and not built: a window with a smallest size stuck out at the right, its cross out of reach; amy's
-list was not asked for early (`{ ...; } &` is not Slop's, and the first screen said so); a removal's row said "remove" again while
-amy worked; the bar counted unpacked megabytes past the size the list promised; Ladybird's first page needed the network.
-Open: "Invalid GPU resource handle" at each new window (mended by next/cher-speed in tina and whitney, not merged here); Ladybird
-cannot reach slopshare.dev on this PC, cause unknown; the page's line that names the GPU lies over the panel's corner for ten seconds.
-Browser tests: none has a result yet.
+Built three times on the images that were there (`swarm/cher-try`). The third (cher3, of 074c932f0) was played once at each size in
+Chrome on the card, 1600x900, 1098x650 and an emulated phone of 390x844: all checks passed; the page's address opened Python and
+Galculator, and an unknown name said so. Its browser tests ran once in Chrome and Firefox: cher, adele and terminal passed; enya
+failed in both, and cher-touch was not run (the try tree's older tina could not compile its window).
+Changed since cher3, not played yet:
+- enya's failure was `amy env` overwriting the person's PATH; the person's comes first now.
+- The first screen: the bar and a line of text come before the terminal. In cher3 the screen was empty from 3.1 to 4.1 s (one run).
+- Every workspace has the one dark ground, and a window that has not drawn is that ground too, not black.
+- A window that cannot be halved keeps its tile and the newcomer halves another.
+- `fetching NAME` has no number until one moves: an install says nothing while it downloads
+  (20261225-105234-install-says-nothing-while-it-downloads, for the next core round).
+- Names that opened a bare prompt from an address (go, mojo, rust, lean, netsurf, gpicview, evince) open with something to do.
+- next/cher-speed is merged, for "Invalid GPU resource handle" at each new window.
+Open: Ladybird cannot reach slopshare.dev on this PC, cause unknown; the page's line that names the GPU lies over the panel's
+corner for ten seconds; what cher spends its first second on.
 Decided: the first start is the terminal alone, its first two lines naming the keys. enya had opened by itself a second later,
 over whatever was being typed. Where the page's address names a program (`/tmp/opened-with`), that opens alone, the terminal after it.
 
