@@ -30,6 +30,8 @@ await demoTest("enya", { image: "system", browser: process.env.DOLLY_BROWSER ?? 
     "printf '#!/bin/sh\\necho hidden > /tmp/ran\\n' > /tmp/bin/zz-mark-hidden && " +
     "printf '[Desktop Entry]\\nName=Mark Run\\nExec=zz-mark-run %%U\\n' > /usr/share/applications/zz-mark-run.desktop && " +
     "printf '[Desktop Entry]\\nName=Mark Walk\\nExec=zz-mark-walk\\n' > /usr/share/applications/zz-mark-walk.desktop"), 0, await text());
+  // What enya runs is here, and amy's answer comes to where enya reads it.
+  assert.equal(await submit("/usr/share/enya/start list && test -s /tmp/enya/.list"), 0, await text());
   // enya under solo, the keys typed once its window shows its first row selected (raised, #363636);
   // what ran, if anything.
   const launch = async keys => {

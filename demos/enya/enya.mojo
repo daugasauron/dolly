@@ -19,7 +19,7 @@ from std.os.path import exists
 from std.time import perf_counter_ns
 
 from aretha import Compositor, Rect
-from finder import APART, FILE, HERE, PACKAGE, TOOL, WINDOW, Doing, Entry, Finder, doings
+from finder import APART, FILE, HERE, PACKAGE, TOOL, WINDOW, Doing, Entry, Finder, doings, lines_of
 from tina import CLOSE, FOCUS, FRAME, KEY, POINTER, POLL_IN, PRESS, RELEASE, RESIZE, SCROLL, Ending, PollFd, Record, poll
 from whitney import Atlas, DrawList, Window, default_atlas
 
@@ -165,7 +165,8 @@ struct Face(Movable):
                 break
             self.draw_row(list, compositor, finder, busy, n, self.head() + shown * self.row)
         if not finder.found:
-            var says = String("asking amy what there is …") if listing else String("Nothing is called that. Enter runs it as a command.") if " " in finder.query else String("Nothing is called that.")
+            var refused = lines_of("/tmp/enya/.refused")
+            var says = String("What there is to fetch is not known: ", refused[len(refused) - 1]) if refused and not listing else String("asking amy what there is …") if listing else String("Nothing is called that. Enter runs it as a command.") if " " in finder.query else String("Nothing is called that.")
             _ = self.words(list, compositor, says, pad, self.head() + self.css(5), QUIET, self.width - 2 * pad)
         self.draw_foot(list, compositor, finder, busy)
         return list^
@@ -314,7 +315,7 @@ struct Launcher(Movable):
         self.held_top = 0
         self.moved = False
         self.running = True
-        shell(String(START, " list"))
+        shell(String("rm -f /tmp/enya/.refused; ", START, " list"))
         self.listing = True
 
     def look(mut self) -> Bool:
@@ -328,7 +329,7 @@ struct Launcher(Movable):
         self.busy = now^
         # `start list` says when it begins and ends; before it has begun, the list there is stands.
         var listing = exists("/tmp/enya/.listing")
-        if fewer or (self.listing and not listing and exists("/tmp/enya/.list")):
+        if fewer or (self.listing and not listing and (exists("/tmp/enya/.list") or exists("/tmp/enya/.refused"))):
             self.finder.again()
             self.face.follow(self.finder)
             changed = True

@@ -30,6 +30,7 @@ SLOP mkdir -p /usr/share/enya
 SLOP cp /tmp/enya/start /usr/share/enya/start
 SLOP rm -rf /tmp/enya /tmp/enya.tar
 EXPORTS TOOL enya
+EXPORTS FILE enya-start /usr/share/enya/start
 # What a program is for, in the words of one who looks for it: PACKAGE|WORDS.
 FILE /usr/share/enya/about
     terminal|A shell in a window
