@@ -57,7 +57,7 @@ Playwright's WebKit, which can tap but not flick. `demos/landing/test/front-phon
 | The font arrives late * | Chrome shifts 0.0007 to 0.0012; WebKit by up to 2 px | 0 in both (the fallback fonts carry the font's widths and heights) |
 | Text at 200 % * | 59 px of room to the side at 390, 90 at 360 | none (the jump links wrap) |
 | Names on a narrow phone * | 15 words broken in two at 320, 3 at 360 | none (one column at 320) |
-| Fetched before the first scroll, 1.6 Mbit/s, 150 ms, processor at a quarter | 633 kB on both phones, 932 on the tablet | 320 kB at 360, 556 at 390, 1,031 on the tablet; its pictures weigh more |
+| Fetched before the first scroll, 1.6 Mbit/s, 150 ms, processor at a quarter | 633 kB on both phones, 932 on the tablet | 320 kB at 360, 556 at 390, 516 on the tablet |
 | First text, first picture there | 0.6 to 1.0 s, 1.7 to 1.9 s | 0.8 to 1.1 s, 1.1 to 2.0 s (one run each: no difference shown) |
 | Height of the jump and footer links | 41 to 43 px | 44 at least |
 | What a screen reader reads | "long 6,952 stones" | "long, 6,952 stones" |
