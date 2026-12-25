@@ -23,11 +23,11 @@ INSTALL /Dollyfile-nena 5ef8637929e8b7552705403c8abfab037ab4f172f1d3f0ee6cdc9e8d
 INSTALL /demos/cher/Dollyfile-cher-build 4f80d48122726c8d8a036b72675c8e31c311a0a66ed77251c3e0e17d701c7faf
 INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 770540d741038414dd299dd7f701159fed00db8c7d5261c05781b9fdc799946f
 INSTALL /demos/desktop/Dollyfile-amy-categories 4bb779c342ac490f201d8ce2026fc82c8179ccf97664b91e1b49269ed8ac7e69
-INSTALL /demos/landing/Dollyfile-landing-home cfcf43d22e3a971ca0a6c1138b96670a6b117dbeb2588f3e48a4f33628215d6d
+INSTALL /demos/landing/Dollyfile-landing-home a3d5ef3b2a4a7d4b2c28902ad851e6ee4be13d587689d43aa1094286b78d7bfb
 REQUIRES TOOL foreground
 
 # cher's keys for the landing: demos/landing/keys, which landing-home holds.
-COPY /demos/landing/Dollyfile-landing-home cfcf43d22e3a971ca0a6c1138b96670a6b117dbeb2588f3e48a4f33628215d6d /usr/share/landing/keys /home/dolly/.config/cher/keys
+COPY /demos/landing/Dollyfile-landing-home a3d5ef3b2a4a7d4b2c28902ad851e6ee4be13d587689d43aa1094286b78d7bfb /usr/share/landing/keys /home/dolly/.config/cher/keys
 FILE /home/dolly/.config/cher/keys
 # cher and its windows draw on the CPU's SIMD and show through the display: the GPU's canvas is then
 # only ever an application's that draws the page itself, and the start waits for no adapter.
