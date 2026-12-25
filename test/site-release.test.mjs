@@ -62,7 +62,7 @@ test("domain packaging adds the showcase, with public navigation and pinned medi
 // each leads to the newest (rootPaths).
 const before = {
   "": "", "images/": "images/", "agents/": "agents/", "docs/": "docs/", "custom/": "custom/", "sessions/": "sessions/",
-  "changelog/": "changelog/", "licences/": "licences/", "default/": "default/", "landing/": "landing/", "desktop/": "desktop/",
+  "changelog/": "changelog/", "licences/": "licences/", "default/": "default/", "landing/": "images/", "desktop/": "desktop/",
   "wine/": "wine/", "workspace/": "workspace/", "home-planner/": "home-planner/",
   "pi-local/": "images/", "deep-hedger/": "images/", "view/default/": "images/", "amy-index.txt": "images/",
 };
