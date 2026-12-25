@@ -18,7 +18,7 @@ for (const browser of browsers) await demoTest("dolly-window", { image: "system"
   const before = await frames(page);
   const ended = submit("export DOLLY_WINDOWS=/dev/win; HOME=/tmp/home cher & cher=$!; /tmp/two a 200 40 40 & a=$!; " +
     "until test -d /dev/win/1; do sleep 0.1; done; sleep 1; /tmp/two b 40 60 200 & b=$!; " +
-    "(while :; do cat /dev/win/2/ctl 2> /dev/null; sleep 0.2; done > /tmp/shapes) & look=$!; " +
+    "slop -c 'while :; do cat /dev/win/2/ctl 2> /dev/null; sleep 0.2; done > /tmp/shapes' & look=$!; " +
     "wait $a && wait $b; ended=$?; kill $look $cher; wait $cher; test $ended = 0");
   ended.catch(() => {});
   await drawing(page, before);
