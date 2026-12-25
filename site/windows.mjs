@@ -110,7 +110,8 @@ addEventListener("popstate", ({ state }) => {
     ask(view, () => close(view));
     return;
   }
-  if (!state?.dollyWindows) history.scrollRestoration = "auto";
+  // WebKit scrolls after this event, by what is set then.
+  setTimeout(() => { if (!open.length) history.scrollRestoration = "auto"; }, 300);
 });
 
 // Above a phone's keyboard, where the browser does not resize the page for it.
@@ -131,6 +132,7 @@ function attach(view) {
     if (!event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey || event.code !== "KeyX") return;
     event.preventDefault();
     event.stopImmediatePropagation();
+    frame.blur(); // In Firefox Close is still the focused element after Tab led from it into the frame.
     view.section.querySelector("header .close").focus();
   }, { capture: true });
   // An image that becomes ready takes the keys of its page: they stay with the window in front.
@@ -147,6 +149,7 @@ function attach(view) {
     say(view, open.length > 1 ? "It did not start; the browser may be short of memory. Close another window, then try again." : "It did not start.",
       button("Try again", "Try again", () => { say(view); show(view); view.frame.focus(); }));
   };
+  if (view.still !== undefined) demoEnds(view);
   new MutationObserver(status).observe(page.documentElement, { attributeFilter: ["data-dolly-status"] });
   status();
 }
@@ -174,6 +177,33 @@ function cover(view) {
   }, 100);
 }
 
+// A demo's program that ends, by itself or by a fault, leaves the image's shell: its picture is gone
+// from the page and a prompt waits for keys. The window says so until a program draws again. The
+// prompt is read by selecting the screen, so no more once it is found: the selection is then the visitor's.
+function demoEnds(view) {
+  const { frame } = view, page = frame.contentDocument;
+  let without = 0, said = false;
+  // The frame's own timer, which ends with it.
+  frame.contentWindow.setInterval(async () => {
+    const canvas = page.querySelector("#gpu-display"), status = page.documentElement.dataset.dollyStatus, dolly = frame.contentWindow.__dolly;
+    if (!navigator.gpu || !dolly || page.querySelector("#gpu-status")?.dataset.gpu === "unavailable") return;
+    if (canvas && !canvas.parentElement.hidden) {
+      if (said) say(view);
+      said = false;
+      without = 0;
+      return;
+    }
+    if (said || status !== "exited" && (status !== "ready" || dolly.terminal.foregroundInterruptible())) return;
+    if (++without % 4 !== 0) return;
+    const prompt = status === "exited" || /^dolly:.*\$\s*$/m.test(await dolly.visibleTerminalText().catch(() => ""));
+    if (!prompt || view.frame !== frame || without === 0) return;
+    said = true;
+    view.section.querySelector(".still")?.remove();
+    say(view, "This demo has ended.", button("Start again", "Start again", () => { say(view); show(view); cover(view); view.frame.focus(); }),
+      button("Close", "Close the window", () => close(view)));
+  }, 1000);
+}
+
 // VIEW's page in a frame of its own, in place of the one before it.
 function show(view) {
   const frame = element("iframe", { src: view.href, title: view.title });
@@ -192,7 +222,6 @@ export function openWindow({ href, title, still, keyboard }, opener) {
   const heading = element("span", { className: "title", textContent: title });
   const large = button("□", "Large", () => {
     const now = view.section.classList.toggle("large");
-    large.textContent = now ? "❐" : "□";
     large.title = large.ariaLabel = now ? "As a window" : "Large";
     view.frame.focus();
   }, "size");
@@ -200,7 +229,7 @@ export function openWindow({ href, title, still, keyboard }, opener) {
   const header = element("header", { ondblclick: event => { if (event.target === heading) large.click(); } }, heading,
     ...keyboard ? [element("span", { className: "way", textContent: way })] : [],
     element("a", { href: url.href, target: "_blank", rel: "noopener", textContent: "↗", title: "In a tab of its own", ariaLabel: "In a tab of its own" }),
-    large, button("✕", "Close", () => ask(view, () => close(view)), "close"));
+    large, button("×", "Close", () => ask(view, () => close(view)), "close"));
   const edges = EDGES.map(edge => {
     const handle = element("i", {});
     handle.dataset.edge = edge;
@@ -240,6 +269,6 @@ document.addEventListener("click", event => {
   event.preventDefault();
   // The picture the link shows, where it has loaded.
   const picture = link.querySelector("img"), still = link.dataset.still === undefined ? undefined : picture?.naturalWidth ? picture.currentSrc : "";
-  openWindow({ href: link.href, title: link.dataset.window || link.textContent.trim(), still, keyboard: event.detail === 0 }, link);
+  openWindow({ href: link.href, title: link.dataset.window || link.textContent.trim(), still, keyboard: event.detail === 0 || event.pointerType === "" }, link);
 });
 await isolated().catch(error => console.warn(error.message));
