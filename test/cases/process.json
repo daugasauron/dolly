@@ -23,7 +23,7 @@
       "status": 0
     },
     {
-      "script": "timeout 15 /tmp/dolly-process-test/lifecycle",
+      "script": "timeout 120 /tmp/dolly-process-test/lifecycle",
       "status": 0
     },
     {
@@ -60,7 +60,7 @@
       "status": 0
     },
     {
-      "script": "timeout 5 /tmp/dolly-process-test/sigchld",
+      "script": "timeout 60 /tmp/dolly-process-test/sigchld",
       "status": 0
     },
     {

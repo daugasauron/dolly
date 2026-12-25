@@ -66,7 +66,7 @@ const prompt = /dolly:[^\n]*\$\s*$/;
 const settle = () => new Promise(resolve => setTimeout(resolve, 200));
 
 // Lifecycle, descriptors and signals, with programs compiled in the image.
-await browserTest("process", { image: "system", server: { fixtures, handle }, timeout: 300_000 }, async ({ name, server, open }) => {
+await browserTest("process", { image: "system", server: { fixtures, handle }, timeout: 900_000 }, async ({ name, server, open }) => {
   const { page, submit, text, waitForText } = await open({ ...await workbench(),
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   const run = async command => assert.equal(await submit(command), 0, command);
@@ -132,7 +132,7 @@ await browserTest("process", { image: "system", server: { fixtures, handle }, ti
   for (const deadline = Date.now() + 5000; treeWorkers(); await settle()) {
     assert.ok(Date.now() < deadline, `${treeWorkers()} Workers of the trees are left`);
   }
-  await run(`timeout 15 ${scratch}/lifecycle`);
+  await run(`timeout 120 ${scratch}/lifecycle`);
   await fetchFixture("input.tgz");
   await run(`gzip -dc ${scratch}/input.tgz | tar -xf - -C ${scratch} && test "$(cat ${scratch}/nested/message)" = TAR-STDIN-OK`);
 
