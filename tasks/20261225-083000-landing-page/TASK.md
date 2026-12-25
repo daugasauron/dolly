@@ -88,4 +88,11 @@ fixed), Safari on a device; in Playwright's WebKit wheel and keys scroll and the
   `demos/landing/front.test.mjs` leaves them out until they are.
 - "Desktop" and the program tiles open cher (its 40 names hold all 30 tiles; Home planner, the X11 desktop and Wine are
   not among them). `open_asked` in `home.c` has no caller left: take it out after site-6, it changes the old desktop's image.
-- A tap on a demo that still loads can open the phone's keyboard over half the page (seen once, emulated Android).
+- A tap on a demo that still loads opened the phone's keyboard over half the page once (emulated Android). In two later runs a tap
+  brought none while the card's picture lay over the demo; after it, only where the demo had ended and a prompt stood. That phone
+  has no WebGPU, so a tap just before a demo draws is not seen.
+- Android's own Chrome 145 (emulated, site-6): 28 of 28 gestures of the whole row and 20 of 21 single ones scrolled as they should, the
+  21st a fault of the test; no window opened. An earlier run had six swipes that moved nothing, three of which opened a window, at
+  the minute the PC ran out of the swarm's memory; not seen again.
+- If the owner reports a window's bar pushed off the screen after the keyboard closed: iOS 26.0 leaves fixed layers shifted then
+  (webkit.org/b/297779, b/300523; an engineer of WebKit expected the mend in 26.1). No lines for it here.
