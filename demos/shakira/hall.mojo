@@ -34,6 +34,7 @@ comptime PLUG = 12  # Has a cable's end.
 comptime RISES = 13  # On the model while it still rises: what it is on counts once that stands.
 comptime HOLD = 350  # ms a finger rests on a window before it lifts it, where a drag scrolls the house.
 comptime ROOMS = 6
+comptime KEYS = 256  # So many records of keys are remembered for a window (Hall.behind).
 comptime RESTS = 2000  # ms without a hand or a key, after which the house does what nobody asked for: it holds the picture up.
 comptime NONE = -1
 
@@ -229,8 +230,12 @@ struct Window(Copyable, Movable):
     var fed: Int  # ms, when it was last asked for a picture.
     var news: Bool  # Its past has not its last picture yet.
     var wish: Wish  # What it was opened by; without a command: by another program.
+    var keys: List[Record]  # What was last typed into it,
+    var keyed: Int  # and how many such records it has been sent in all.
 
     def __init__(out self, id: UInt64, room: Int):
+        self.keys = List[Record]()
+        self.keyed = 0
         self.fed = 0
         self.news = False
         self.wish = Wish(room, String())
@@ -563,6 +568,19 @@ struct Hall(Movable):
         self.catches = name.byte_length() > 0
         self.changed = True
 
+    def behind(mut self, had: Int):
+        """The window with the keys had read HAD of them when it asked for the program that is awaited: what was typed behind
+        them is that one's. The window leaves them, up to the FOCUS it is sent here (apps/kit.mojo)."""
+        var i = self.find(self.focused())
+        if i < 0:
+            return
+        ref w = self.windows[i]
+        for n in range(max(len(w.keys) - max(w.keyed - had, 0), 0), len(w.keys)):
+            if len(self.early) > 0 or w.keys[n].type != KEY or w.keys[n].action != RELEASE:  # The key that asked is let go there.
+                self.early.append(w.keys[n].copy())
+        w.keys.clear()
+        self.send(self.focused(), Record.of(FOCUS, 1))
+
     def misses(mut self):
         """It does not come: what was typed for it is dropped, and that is said."""
         var missed = String(self.awaited, " did not open", ", what you typed is gone" if len(self.early) > 0 else "")
@@ -776,6 +794,12 @@ struct Hall(Movable):
 
     def send(mut self, id: UInt64, var record: Record):
         if id < STILLS:
+            var i = self.find(id) if record.type == KEY or record.type == TEXT_RECORD else -1
+            if i >= 0:
+                self.windows[i].keyed += 1
+                self.windows[i].keys.append(record.copy())
+                if len(self.windows[i].keys) > KEYS:
+                    _ = self.windows[i].keys.pop(0)
             self.outbox.append(Sent(id, record^))
         elif record.type == CLOSE:
             self.unwanted = id

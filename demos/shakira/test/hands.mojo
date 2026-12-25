@@ -13,7 +13,8 @@ from shakira import act, label, room_menu, signs, window_menu
 from space import length, vec
 from stage import Sheet, Stage
 from supply import AGAIN, Need, Supply
-from tina import CLOSE, NEW, POINTER, PRESS, RELEASE, RESIZE, Change, Record
+from told import command
+from tina import CLOSE, FOCUS, KEY, NEW, POINTER, PRESS, RELEASE, RESIZE, Change, Record
 
 
 def expect(met: Bool, what: String) raises:
@@ -586,6 +587,32 @@ def in_turn(width: Int, height: Int, scale: Int) raises:
         expect(abs(hall.windows[web].angle + hall.yaw) < (Float32(0.02) if hall.tall() else Float32(1.2)), "what is still fetched, or came, is in sight")
 
 
+@inline(.never)
+def typed_behind(mut room: Room) raises:
+    # A program that was busy reads "e" (edit this) and what was typed behind it at once: that is the editor's, not its own.
+    var typed = List[Record]()
+    for name in ["x", "e", "f", "i"]:
+        for action in [PRESS, RELEASE]:
+            typed.append(Record.of(KEY, action))
+            typed[len(typed) - 1].data[0] = name.as_bytes()[0]
+            typed[len(typed) - 1].key_length = 1
+    var asker = room.hall.focused()
+    for record in typed:
+        room.hall.send(asker, record.copy())
+    room.hall.outbox.clear()
+    command(room.hall, "run 3 The editor | edit it")  # It had read x, its release, and e.
+    expect(room.hall.awaited == "The editor" and room.hall.wishes[0].command == "edit it", "the name without the number")
+    expect(len(room.hall.early) == 4 and String(room.hall.early[0].key()) == "f" and String(room.hall.early[2].key()) == "i", "what was typed behind e is kept, without e's release")
+    ref last = room.hall.outbox[len(room.hall.outbox) - 1]
+    expect(last.id == asker and last.record.type == FOCUS and last.record.action == 1, "and the program told up to where the keys are not its own")
+    command(room.hall, "run The editor | edit it")
+    expect(len(room.hall.early) == 0, "without a number nothing is taken back")
+    room.hall.awaits(String())
+    for _ in range(2):
+        _ = room.hall.wishes.pop(0)
+    room.hall.outbox.clear()
+
+
 def main() raises:
     var width = Int(argv()[1])
     var height = Int(argv()[2])
@@ -614,6 +641,7 @@ def main() raises:
     room.hall.tidy(0)
     room.settle()
     two_fingers(room)
+    typed_behind(room)
     room.shoot()
     if width < height:
         act("programs", room.hall, room.front)

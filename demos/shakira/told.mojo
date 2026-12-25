@@ -278,9 +278,12 @@ def command(mut hall: Hall, line: String) raises:
         var wish = Wish(hall.room, String(" ").join(words[1:]))
         wish.began = max(hall.now, 1)
         hall.wishes.insert(0, wish^)
-    elif word == "run" and line.find(" | ") > 0:  # run NAME | COMMAND: asked for in the window that has the keys; started here, so that its window is known
+    elif word == "run" and line.find(" | ") > 0:  # run [KEYS] NAME | COMMAND: asked for in the window that has the keys, which had read so many; started here, so that its window is known
         var said = line.split(" | ", 1)
-        hall.awaits(String(said[0].removeprefix("run ")))
+        var had = String(words[1])
+        hall.awaits(String(said[0].removeprefix("run ").removeprefix(had + " " if is_number(had) else "")))
+        if is_number(had):
+            hall.behind(Int(had))
         hall.ask(Wish(hall.room, String(said[1])))
     elif word == "glass" and len(words) == 1:
         if not hall.glass:

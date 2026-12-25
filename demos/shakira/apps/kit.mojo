@@ -8,7 +8,8 @@ from std.time import perf_counter_ns
 
 from aretha import Rect
 from whitney.scroll import Scroller
-from tina import CLOSE, FRAME, KEY, MOVE, POINTER, POLL_IN, PRESS, RELEASE, RESIZE, SCROLL, Ending, PollFd, Record, poll
+from tina import CLOSE, FOCUS, FRAME, KEY, MOVE, POINTER, POLL_IN, PRESS, RELEASE, RESIZE, SCROLL, Ending, PollFd, Record, poll
+from tina import TEXT as TEXT_RECORD
 from whitney import Atlas, DrawList, Window, default_atlas
 
 comptime LETTERS = 17  # CSS pixels: a line's,
@@ -65,6 +66,8 @@ struct Kit(Movable):
     var often: Int  # ms between two looks.
     var running: Bool
     var dirty: Bool
+    var keyed: Int  # How many records of keys it has read.
+    var asked: Bool  # It has asked for a window: the keys behind that are the window's, up to the house's FOCUS (Hall.behind).
 
     def __init__(out self, title: String, width: Int, height: Int) raises:
         # Drawn on the processor, which tina's file of that home asks for.
@@ -94,6 +97,8 @@ struct Kit(Movable):
         self.often = LOOK
         self.running = True
         self.dirty = True
+        self.keyed = 0
+        self.asked = False
         self.measure()
 
     def css(self, pixels: Int) -> Int:
@@ -231,7 +236,11 @@ def run[P: Program](mut program: P, mut kit: Kit) raises:
             for record in records:
                 var x = Int(record.x)
                 var y = Int(record.y)
-                if record.type == KEY and record.action != RELEASE:
+                if record.type == FOCUS:
+                    kit.asked = False
+                elif record.type == KEY or record.type == TEXT_RECORD:
+                    kit.keyed += 1
+                if record.type == KEY and record.action != RELEASE and not kit.asked:
                     program.key(kit, String(record.key()), record.modifiers & CONTROL != 0)
                     kit.dirty = True
                 elif record.type == POINTER and record.action == PRESS:
@@ -345,10 +354,11 @@ def shell(command: String):
     _ = external_call["system", Int32](line.unsafe_ptr())
 
 
-def opens(name: String, command: String):
+def opens(mut kit: Kit, name: String, command: String):
     """A program with a window of its own: the house starts it, one after the other, and so knows whose window comes."""
-    var line = String("run ", name, " | ", command, "\0")
-    if external_call["house_told", Int32](line.unsafe_ptr()) == 0:
+    var line = String("run ", kit.keyed, " ", name, " | ", command, "\0")
+    kit.asked = external_call["house_told", Int32](line.unsafe_ptr()) != 0
+    if not kit.asked:
         shell(command)
 
 

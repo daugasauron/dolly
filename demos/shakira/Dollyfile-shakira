@@ -314,7 +314,7 @@ FILE /etc/shakira/editor
             sleep 0.2
         done
         if [ "$(cat $came)" != 0 ]; then
-            printf '\r\033[K  Neovim did not come. Close this window and press Edit again.'
+            printf '\r\033[K  Neovim did not come, and what you typed is not kept. Close this window and press Edit again.'
             exec sleep 3600
         fi
         rm -f $came

@@ -283,11 +283,11 @@ struct View(Program, Movable):
             self.off_x = 0
             self.off_y = 0
         elif word == "edit":
-            opens("The editor", "/etc/shakira/edit " + quoted(self.path))
+            opens(kit, "The editor", "/etc/shakira/edit " + quoted(self.path))
         elif word == "open":
-            opens("It", "/etc/shakira/open " + quoted(self.path))
+            opens(kit, "It", "/etc/shakira/open " + quoted(self.path))
         elif word == "folder":
-            opens("adele", "adele " + quoted(folder_of(self.path)))
+            opens(kit, "adele", "adele " + quoted(folder_of(self.path)))
         elif word == "save":
             shell("download " + quoted(self.path))
 
