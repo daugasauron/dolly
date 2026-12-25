@@ -457,8 +457,9 @@ static CARD32 sdlSparePress[MAP_LENGTH];
 /* The presses of spare keys: those queued, delivered, asked about and read by their clients. */
 static CARD32 sdlPresses, sdlDelivered, sdlAsked;
 static volatile CARD32 sdlRead;
-/* The text that waits for a key. */
+/* The text that waits for a key, and when the window it was typed into lost the keys, or 0. */
 static char sdlWaiting[SDL_TEXTINPUTEVENT_TEXT_SIZE];
+static volatile Uint32 sdlLeftAt;
 static WindowPtr sdlTypedInto;
 static OsTimerPtr sdlHoldTimer;
 
@@ -537,6 +538,8 @@ sdlTypeText(const char *text)
         KdEnqueueKeyboardEvent(sdlKeyboard, key, FALSE);
         KdEnqueueKeyboardEvent(sdlKeyboard, key, TRUE);
     }
+    if (!*sdlWaiting)
+        sdlLeftAt = 0;
     memmove(sdlWaiting, at, strlen((const char *) at) + 1);
 }
 
@@ -571,15 +574,18 @@ sdlHeld(OsTimerPtr timer, CARD32 now, void *data)
 }
 
 /* Each time the server waits: asks the window with the keys for word that it has read the spare keys'
- * presses. One that lost the keys, or is gone, holds back no text. */
+ * presses. One that lost the keys, or is gone, holds back nothing typed since:
+ * should it read its last presses only then, those whose keys the next window needed come out wrong. */
 static void
 sdlFollowSpareKeys(void)
 {
     WindowPtr keys = sdlKeysWindow(), window;
     xEvent event = { .u.clientMessage.window = None };
 
-    if (sdlRead != sdlAsked && keys != sdlTypedInto)
+    if (sdlRead != sdlAsked && keys != sdlTypedInto) {
+        sdlLeftAt = SDL_GetTicks();
         sdlRead = sdlAsked;
+    }
     if (sdlAsked == sdlDelivered || inputInfo.keyboard->deviceGrab.sync.frozen)
         return;
     sdlAsked = sdlDelivered;
@@ -745,10 +751,23 @@ sdlButtonBit(Uint8 button)
     }
 }
 
+/* A key pressed before the window it was meant for lost the keys is no other window's. */
+static int
+sdlTypedSince(void *left, SDL_Event *event)
+{
+    return (event->type != SDL_KEYDOWN && event->type != SDL_TEXTINPUT) || event->common.timestamp > *(Uint32 *) left;
+}
+
 /* The next event, if there is one. While a text waits for its keys the keyboard's stay in SDL's queue. */
 static Bool
 sdlNextEvent(SDL_Event *event)
 {
+    Uint32 left = sdlLeftAt;
+
+    if (*sdlWaiting && left) {
+        *sdlWaiting = '\0';
+        SDL_FilterEvents(sdlTypedSince, &left);
+    }
     if (*sdlWaiting)
         sdlTypeText(sdlWaiting);
     if (!*sdlWaiting)
