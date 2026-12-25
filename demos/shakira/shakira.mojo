@@ -662,6 +662,7 @@ def main() raises:
     var buttoned = False
     var cursor = String("default")
     var front = Front()
+    var rested = False
     var covered = False  # Another program has the screen: nothing is drawn until the page's records come again.
     var pulled = -1  # The finger's contact that moves the finder's list,
     var pulled_y: Float32 = 0  # from where, and the line that was first then.
@@ -681,7 +682,7 @@ def main() raises:
     supply.read("/etc/shakira/needs")
     stills(hall, supply)
     front.read_icons("/etc/shakira/icons")
-    for name in ["/shown", "/built", "/drawn", "/fingers"]:
+    for name in ["/shown", "/built", "/drawn", "/fingers", "/rests"]:
         if exists(HOME + name):
             remove(HOME + name)
     var shown = 0  # When the first picture was seen.
@@ -735,6 +736,8 @@ def main() raises:
             _ = fingers.value().read(touches)
             hall.held = hall.held or len(touches) > 0
             hall.fingers = hall.fingers or hall.held
+            if len(touches) > 0:
+                hall.stirred = hall.now
             for touch in touches:
                 if touch.phase == BUTTON:
                     for action in [PRESS, RELEASE]:
@@ -778,6 +781,8 @@ def main() raises:
             records.clear()
             _ = leases.input.read(records)
             for record in records:
+                if record.type == KEY or record.type == TEXT_RECORD or record.type == SCROLL or (record.type == POINTER and record.action != 2):
+                    hall.stirred = hall.now
                 if record.type == RESIZE:
                     if record.x > 0 and record.y > 0 and (Int(record.x) != hall.width or Int(record.y) != hall.height or record.a != hall.scale):
                         hall.resized(Int(record.x), Int(record.y), record.scale())
@@ -875,6 +880,12 @@ def main() raises:
             hall.awaits(String())
         if hall.unwanted != 0:
             hall.refuse()
+        if shown > 0 and hall.rests() != rested:  # For what works beside the house (/etc/shakira/early).
+            rested = not rested
+            if rested:
+                mark("/rests")
+            else:
+                remove(HOME + "/rests")
         # The house is seen before its programs take the processors; then one after the other, the room before the eye first.
         if len(hall.wishes) > 0 and frames > 0:
             for n in reversed(range(hall.under_way())):
@@ -884,7 +895,7 @@ def main() raises:
             var next = hall.beside()
             if next >= 0:  # What somebody asks for does not wait for the house's own.
                 hall.wishes.insert(0, hall.wishes.pop(next))
-            if next >= 0 or (hall.under_way() == 0 and hall.next_wish(stage.built and hall.now - hall.opened_at > 2000)):
+            if next >= 0 or (hall.under_way() == 0 and hall.next_wish(stage.built and hall.rests() and hall.now - hall.opened_at > 2000)):
                 hall.wishes[0].began = hall.now
                 hall.renamed = True
                 if hall.wishes[0].cable == 0:

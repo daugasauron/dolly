@@ -190,10 +190,12 @@ FILE /etc/shakira/early
     #!/bin/slop
     until [ -e /tmp/shakira/shown ]; do sleep 0.2; done
     said=/tmp/shakira/early/$1
+    until [ -e /tmp/shakira/rests ] || [ ! -e $said ]; do sleep 0.2; done  # Or somebody wants it now (have).
     [ -e $said ] || said=/tmp/shakira/doing/$1
     amy install --progress $1 2> $said > /dev/null
     rm -f /tmp/shakira/early/$1 /tmp/shakira/doing/$1
     shift
+    until [ -e /tmp/shakira/rests ]; do sleep 0.2; done
     "$@" < /dev/null > /dev/null 2>&1
 # Their small pictures: strokes from point to point on a square of 24.
 FILE /etc/shakira/icons
@@ -407,6 +409,10 @@ FILE /etc/shakira/bring
         sorry "$package got no place on the graphics card, which has eight: close a window that draws there"
     fi
     sorry "$package ended: $(tail -n 1 $log)"
+# Programs whose first picture takes the browser seconds of shaders, new to a visitor's machine; nothing else is drawn meanwhile.
+FILE /etc/shakira/stops
+    /etc/shakira/city
+    snow-globe
 FILE /etc/shakira/package-shell
     #!/bin/slop
     # What a package without a window brought: its commands, and a shell.

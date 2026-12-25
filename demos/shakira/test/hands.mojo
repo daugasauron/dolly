@@ -270,6 +270,9 @@ def waited(mut room: Room) raises:
     expect(not room.hall.next_wish(False), "another room's waits while something is at work")
     var held = room.hall.held
     room.hall.held = False
+    room.hall.wishes[0].stops = True
+    expect(not room.hall.next_wish(True), "one that stops the picture waits until one enters")
+    room.hall.wishes[0].stops = False
     expect(room.hall.next_wish(True), "and comes then")
     room.hall.held = True
     expect(not room.hall.next_wish(True), "on a phone it waits until one enters")
@@ -510,6 +513,9 @@ def supplies(mut room: Room) raises:
     supply.sizes["none-near"] = 49.3
     expect(supply.megabytes("none-near") == ", 49 MB" and supply.megabytes("none-far") == "", "its size, where that is known")
     room.hall.now += 2000
+    room.hall.stirred = room.hall.now - 1500
+    expect(supply.step(room.hall, False) == "" and not room.hall.rests(), "nothing unasked while somebody moves, nor right after")
+    room.hall.now += 500
     expect(supply.step(room.hall, False) == "/etc/shakira/fetch none-near", "then the room of the eye")
     room.hall.still_for(2, "last, not open yet", 400, 300)
     var still = room.hall.wishes[2].still

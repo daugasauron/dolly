@@ -34,6 +34,7 @@ comptime PLUG = 12  # Has a cable's end.
 comptime RISES = 13  # On the model while it still rises: what it is on counts once that stands.
 comptime HOLD = 350  # ms a finger rests on a window before it lifts it, where a drag scrolls the house.
 comptime ROOMS = 6
+comptime RESTS = 2000  # ms without a hand or a key, after which the house does what nobody asked for: it holds the picture up.
 comptime NONE = -1
 
 comptime IN_CONTENT = 0  # Of a window: its program's picture, its title, and the title's three marks from the right.
@@ -150,6 +151,7 @@ struct Wish(Copyable, Movable):
     var was: UInt64  # Its window, still open from the house before this one (`shakira.again`), 0 none.
     var waits: Bool  # Of the house as it was kept: its turn comes. What somebody asks for now does not wait.
     var lacks: String  # The package that is still to be fetched for it (Supply.look), empty: it can start.
+    var stops: Bool  # Its shaders stop every picture for seconds while the browser makes them (/etc/shakira/stops): it starts only in the room of the eye.
     var typed: Bool  # Somebody has typed into another window since it was asked for.
     var hung: Bool  # Its picture hung at ANGLE and RISE, where the window comes.
     var poster: Bool  # Only its picture hangs, until that is pressed; and it was one (POSTED): it is again when its window is closed.
@@ -165,6 +167,7 @@ struct Wish(Copyable, Movable):
         self.posted = False
         self.was = 0
         self.waits = False
+        self.stops = False
         self.typed = False
         self.lacks = String()
         self.hung = False
@@ -321,6 +324,7 @@ struct Hall(Movable):
     var tilt: Tilt
     var doll: Doll
     var late: Optional[Tuple[Float32, Float32]]  # Where a press was let go while the model still rose.
+    var stirred: Int  # ms, when a hand or a key last did something.
     var passed: Float32  # Seconds since the last picture, also where a step is shorter.
     var broken: List[Broken]
     var cables: Cables
@@ -408,6 +412,7 @@ struct Hall(Movable):
         self.tilt = Tilt()
         self.doll = Doll()
         self.late = None
+        self.stirred = 0
         self.passed = 0
         self.broken = List[Broken]()
         self.cables = Cables()
@@ -942,6 +947,10 @@ struct Hall(Movable):
             self.one_due(wish.room)
         self.wishes.append(wish^)
 
+    def rests(self) -> Bool:
+        """Whether nobody has done anything for a while."""
+        return len(self.hands) == 0 and self.now - self.stirred >= RESTS
+
     def next_wish(mut self, quiet: Bool) -> Bool:
         """The next window to open comes first in the list: one just asked for, one of the eye's room, then, where nothing else is
         at work (QUIET), of the others. On a phone only the programs of a room one enters start; none before it is here. False: none now."""
@@ -949,7 +958,7 @@ struct Hall(Movable):
             for n in range(len(self.wishes)):
                 if self.wishes[n].lacks or self.wishes[n].poster:
                     continue
-                if turn == 2 or not self.wishes[n].waits or (turn == 1 and self.wishes[n].room == self.room and not (self.held and self.out)):
+                if (turn == 2 and not self.wishes[n].stops) or not self.wishes[n].waits or (turn == 1 and self.wishes[n].room == self.room and not (self.held and self.out)):
                     var wish = self.wishes.pop(n)
                     self.wishes.insert(0, wish^)
                     return True
