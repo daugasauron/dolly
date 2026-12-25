@@ -138,6 +138,18 @@ movement follows from its places. `docs/browser-boundary.md` keeps its line for 
 4. The same two under cher, and Godot's own touch test.
 5. Every touch test there is, once a browser, since a program left out would put every finger in the top left corner. That fails loudly, not now and then.
 
-**Open for the decision:** whether input@0 joins (after the row with a mouse), and the round it goes with.
+# Written (branch `next/touch-share`, 81dd31b00, on round/unlock; the coordinator agreed on 25 December)
+
+It waits for the next core round. No image has been built from it and no browser has run it.
+
+- The contract's words are in `host/touch/dolly-touch-0.wat`. A share is a whole number, 1 << 24 the picture's whole side: a pixel of 7680 is 2,184 shares. The picture is the frame without the
+  page's borders; a finger outside it has a place below 0 or above the whole.
+- No rounding has to be carried on: the page rounds both ends of a movement as places, so while the picture keeps its size the movements add up to exactly the change of the place.
+- A dropped move's movement is in the finger's next move or up. A down and a cancel move by zero, and a cancel's place says nothing.
+- Unit tests, nine of nine (`test/touch-ring.test.mjs`): a resting finger while the picture grows, a drag across a growth, a hundred tiny moves, a full queue, borders and outside, a cancel and a
+  return. The kernel's part, SDL2's and the test programs pass a native compiler's syntax check, and tina's conversion ran natively. Godot's, raylib's and cher's lines are not compiled.
+- `sdl2-turn` now checks the row "late" and has a new one, a finger held through the change with the mouse held.
+
+**Still to do in the round:** the pins, then points 2 to 5 of the proof. input@0's pointer joins if the row with a mouse and a tap is red on today's images; that row is queued.
 
 **Decided 25 December (coordinator):** yes to shares with movement for touch@0, on a branch with unit tests, for the next core round together with the kernel's other branches. The pointer joins only if the same row is red with a mouse.
