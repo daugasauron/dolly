@@ -8,4 +8,4 @@ export function refuseDrops(target, options) {
   }, options);
 }
 
-export const carriesFiles = event => event.dataTransfer?.types.includes("Files") === true;
+const carriesFiles = event => event.dataTransfer?.types.includes("Files") === true;

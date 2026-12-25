@@ -1,8 +1,9 @@
 // A file dropped on the page: the user's own choice of it, as the picker's is. A program that waits in the picker gets
 // the first. For each other the Worker starts the image's own `upload` on the directory an image's first process
 // starts in, and that program's request takes it (docs/browser-boundary.md, upload@0).
-import { carriesFiles } from "../../page/file-drops.mjs";
 import { waitingPicker } from "./transport.mjs";
+
+const carriesFiles = event => event.dataTransfer?.types.includes("Files") === true;
 
 export const DROP_DIRECTORY = "/workspace", MAX_DROPPED = 100;
 const COMMAND = ["/bin/upload", `${DROP_DIRECTORY}/`];
