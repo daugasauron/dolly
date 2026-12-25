@@ -179,7 +179,7 @@ is proven already. 1b46254ef alone would mend nothing there: touch@0's shares ha
 
 Why the shares stay out: they gain one case only, below, and every reader has to change for it; one of them, `Stage.drag` in tina's `stage.mojo`, would build and be wrong without an error. `next/pointer-share` stays as a branch.
 
-**Known limit:** a click while a program has taken a new size and has not drawn at it yet lands at the old frame's pixel. Its test is `test/new-size-click.mjs` on `next/pointer-share`, not in the suite. It has not run yet;
+**Known limit:** a click while a program has taken a new size and has not drawn at it yet lands at the old frame's pixel. Its test is `test/new-size-click.mjs` on `next/pointer-share`, not in the suite. Red as meant on 25 December in Chrome and Firefox: 512, 180 read in place of 256, 90 (7a4378aaf);
 `sdl2-turn` showed the same case red (0.200, 0.167) in both browsers. For a finger, touch@0's shares mend it.
 
 **Open:** `sdl2-turn` on round/next-core with this branch, on its own images, in both browsers and more than once; until then the merge does not count. The finger's row (`test/new-size-browser.mjs`, not committed)
