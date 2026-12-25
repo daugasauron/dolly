@@ -218,3 +218,10 @@ Open: **the page stands still once, soon after the first picture.** R1 measured 
 letters, and Chrome reads it in one piece, 0.2 s of computing, 0.5 to 1.1 s by the clock at load 55 to 75; about 0.4 ms for each 1,000 letters.
 The others have 27,000, 102,000 and 38,000. The large one should be `behind` (room.mojo): model, windows mirrored, floor, walls, sky and haze in one
 kernel. The GPU module cannot divide a single shader. To do: several kernels of at most 50,000 letters, the haze and the sky first, since both only need a ray.
+
+## For the next version
+
+- `REQUIRES HOST motion@0` in `Dollyfile-shakira` once this branch stands on a base that has `host/motion` (it has none as of
+  26 December). Until then `tilt.mojo` never finds `/dev/motion` and `test/held-browser.mjs` cannot pass; this version leaves the test out.
+  The test must press through `phone()` of `test/browser.mjs`: `#gpu-display` lies under the page's `#display`, and Playwright's tap sends
+  nothing in the installed Firefox (R2, 26 December). Look at the page's question on a phone's size.
