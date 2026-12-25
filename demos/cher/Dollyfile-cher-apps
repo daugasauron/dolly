@@ -119,6 +119,8 @@ FILE /usr/share/cher/run
               sleep 0.05
             done
           fi
+          # Kept another one for it, cher would open it there: somebody has opened a window meanwhile, or gone on.
+          grep "^waits " /tmp/cher/state | grep -v "^waits $own " | grep -q " $CHER_NAME$" && /usr/share/cher/run tell "ended $CHER_NAME"
           unset CHER_SIZE
         fi
         thousandths=$(sed -n 's/^scale //p' /tmp/cher/state 2> /dev/null)
@@ -142,7 +144,7 @@ FILE /usr/share/cher/run
           if test $tries = 400 || ! runs $server; then
             echo "the X server did not start: $(tail -n 1 /tmp/cher/x$display.log)"
             kill $server 2> /dev/null
-            test -z "$from" || /usr/share/cher/run tell "workspace $from"
+            test -n "$from" && grep -q "^shown $own$" /tmp/cher/state && /usr/share/cher/run tell "workspace $from"
             exit 1
           fi
           sleep 0.05

@@ -1,5 +1,5 @@
 // Every program that a site's front page names by address (./cher/#NAME) opens there, from the site's own packages:
-// its window is on the workspace that is shown and has the keys, or it has the page. Prints a line for each, NAME, seconds
+// its window is on the workspace that is shown, has the keys and more in it than a terminal's cursor, or it has the page. Prints a line for each, NAME, seconds
 // and whether it came; leaves a picture of each in build/evidence. Says for one that did not come what enya and the X server wrote.
 // It needs a site served somewhere, packed or a checkout with its pages, and a GPU window on DISPLAY.
 // Usage: node demos/cher/test/addresses-browser.mjs SITE [NAME...], SITE such as http://127.0.0.1:8080/v0.1.12/
@@ -40,18 +40,34 @@ const look = name => `test ! -e /tmp/enya/${name}.failed && test ! -e /tmp/enya/
 grep '^${name}|' /usr/share/cher/apps | cut -d '|' -f 4
 test -e /tmp/enya/${name} && echo waits
 cat /tmp/cher/state /proc/processes`;
+// What the page shows below cher's bar: how many colours, and how many pixels that are neither black nor cher's ground (#262626).
+async function picture(page) {
+  const png = (await page.screenshot()).toString("base64");
+  return page.evaluate(async png => {
+    const image = await createImageBitmap(new Blob([Uint8Array.from(atob(png), letter => letter.charCodeAt(0))]));
+    const context = new OffscreenCanvas(image.width, image.height).getContext("2d"), colours = new Set();
+    context.drawImage(image, 0, 0);
+    const { data } = context.getImageData(0, 40, image.width, image.height - 40);
+    let drawn = 0;
+    for (let at = 0; at < data.length; at += 4) {
+      const colour = data[at] << 16 | data[at + 1] << 8 | data[at + 2];
+      colours.add(colour);
+      if (colour !== 0 && colour !== 0x262626) drawn++;
+    }
+    return { colours: colours.size, drawn };
+  }, png);
+}
 async function came(page, name) {
   const { output } = await shell(page, look(name));
   if (/^failed$/m.test(output)) return "failed";
   if (/^page$/m.test(output)) {
-    return / (?:running|waiting) (?:\S*\/)?blender/m.test(output) && await page.evaluate(async () => {
-      const frame = await __dolly.frame(), colours = new Set();
-      for (let at = 0; frame && at < frame.data.length; at += 4 * 997) colours.add(frame.data[at] << 16 | frame.data[at + 1] << 8 | frame.data[at + 2]);
-      return colours.size > 100;
-    });
+    // Its own picture, not the dark before it.
+    return new RegExp(` (?:running|waiting) (?:\\S*/)?${name}(?: |$)`, "m").test(output) && (await picture(page)).colours > 1000;
   }
   const shown = output.match(/^shown (\d+)$/m)?.[1];
-  return !/^waits$/m.test(output) && new RegExp(`^window \\d+ ${shown} \\S*focused`, "m").test(output) && !/^window \d+ \d+ \S*(?:focused\S*blank|blank\S*focused)/m.test(output);
+  // A terminal's cursor is some 200 pixels.
+  return !/^waits$/m.test(output) && new RegExp(`^window \\d+ ${shown} \\S*focused`, "m").test(output) &&
+    !/^window \d+ \d+ \S*(?:focused\S*blank|blank\S*focused)/m.test(output) && (await picture(page)).drawn > 600;
 }
 
 const lost = [];

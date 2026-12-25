@@ -78,17 +78,21 @@ for (const browser of browsers) await demoTest("an X program's dialog under cher
   await until("the first one's workspace", async () => await shown() === "1");
   assert.doesNotMatch(await output("cat /proc/processes"), /Xsdl :2/, "its server ended");
   const tell = command => output(`/usr/share/cher/run tell '${command}'`);
-  await tell("new");
-  await until("an empty workspace", async () => await shown() === "2");
-  await tell("await mousepad");
-  await output("export DOLLY_WINDOWS=/dev/win; HOME=/tmp/home CHER_NAME=mousepad CHER_READY=/tmp/named /usr/share/cher/run x alone mousepad > /tmp/alone.log 2>&1 &");
-  await until("Mousepad on the empty workspace", async () => await output("test -e /tmp/named && echo ready") === "ready\n", 120_000);
-  assert.equal(await shown(), "2");
-  assert.match(await output("cat /tmp/cher/state"), /^window \d+ 2 \S*focused/m);
-  await page.keyboard.press("F10");
-  await until("its server ended", async () => !/Xsdl/.test((await output("cat /proc/processes")).replace(/Xsdl :1/, "")));
-  await tell("workspace 1");
-  await until("the first one's workspace", async () => await shown() === "1");
+  // The shown workspace kept for it by its name: empty, and with a window that somebody has opened there meanwhile.
+  for (const empty of [true, false]) {
+    if (empty) await tell("new");
+    await until("the workspace to keep", async () => await shown() === (empty ? "2" : "1"));
+    await tell("await mousepad");
+    await until("the workspace kept", async () => /^waits \d+ mousepad$/m.test(await output("cat /tmp/cher/state")));
+    await output("rm -f /tmp/named; export DOLLY_WINDOWS=/dev/win; HOME=/tmp/home CHER_NAME=mousepad CHER_READY=/tmp/named /usr/share/cher/run x alone mousepad > /tmp/alone.log 2>&1 &");
+    await until("Mousepad on a workspace of its own", async () => await output("test -e /tmp/named && echo ready") === "ready\n", 120_000);
+    assert.equal(await shown(), "2");
+    assert.match(await output("cat /tmp/cher/state"), /^window \d+ 2 \S*focused/m);
+    await page.keyboard.press("F10");
+    await until("its server ended", async () => !/Xsdl/.test((await output("cat /proc/processes")).replace(/Xsdl :1/, "")));
+    if (empty) await tell("workspace 1");
+    await until("the first one's workspace", async () => await shown() === "1");
+  }
   assert.match(await output("mkdir -p /tmp/broken; printf '#!/bin/slop\necho no screen >&2\nexit 1\n' > /tmp/broken/Xsdl; chmod +x /tmp/broken/Xsdl; " +
     "PATH=/tmp/broken:$PATH /usr/share/cher/run x alone mousepad"), /did not start: no screen/);
   await until("the first one's workspace after a failure", async () => await shown() === "1");
