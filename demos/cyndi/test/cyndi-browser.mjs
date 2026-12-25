@@ -1,12 +1,13 @@
 // cyndi on the page (checks drawn as squares, window.mjs):
 // - In a session of system and cyndi, as amy installs it, on a page that admits no PyPI: the
 //   kernel over its pipes, with no window (kernel-check.py), pip refused among its checks; then
-//   `cyndi FILE`, whose variable lives through an interrupt of a computing cell, whose pip line
+//   `cyndi FILE`, whose Stop ends the cells sent, also while Python starts, whose variable lives through an interrupt of a computing cell, whose pip line
 //   installs a wheel of a fixture index that imports with no restart and joins the file's PEP 723
 //   block, whose upload a cell reads, whose figure saves as a PNG the browser downloads, whose
 //   editor takes keys typed as fast as they come, whose vim keys type and change a cell, and
 //   whose download offers the file.
-// - cyndi-sales, its own page: run all draws the monthly revenue in Matplotlib's first colour; the
+// - cyndi-sales, its own page: it opens with the figure of the run its image was built with; cleared,
+//   run all draws the monthly revenue again; the
 //   wheel scrolls the transcript, over its tables too, which stay still once it stops, and a table
 //   turns a page; the pip line installs SciPy, amy's package, which imports in the same session; after
 //   a save and a reload, run all imports it again.
@@ -15,15 +16,15 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { acceptDownload, delay, demoTest, framePoint, installProbe, shellQuote } from "../../browser.mjs";
-import { block, blue, chord, click, firstLine, green, pipLine, seen, shows, square, toolbar, type, until } from "./window.mjs";
+import { block, blue, chord, click, code, filesButton, firstLine, green, install, lineHeight, red, seen, shows, square, toolbar, type, until } from "./window.mjs";
 
-const firstColour = [0x1f, 0x77, 0xb4];
+// The first of the colours the kernel gives Matplotlib.
+const firstColour = [0xbe, 0x99, 0x1a];
 // Where the window's other controls are, in its pixels.
-const uploadButton = 549, downloadButton = 611, vimButton = 674;
-// The first file download lists, under its filter.
-const firstFile = [671, 86];
+// The files panel's upload button, and the first file it lists under its filter.
+const uploadButton = [890, 120], firstFile = [900, 232];
 // The first table's next-page arrow, the transcript scrolled to its top, in cyndi-sales.
-const nextPage = [857, 103];
+const nextPage = [698, 462];
 
 // A file written forty lines a command: the terminal submits each line apart.
 async function put(run, path, text) {
@@ -48,6 +49,11 @@ const toolbarRows = page => digest(page, 0, 40, 0);
 
 const cells = `x = 41
 # %%
+while True: pass
+# %%
+import matplotlib.pyplot as plt
+plt.figure(figsize=(1, 1)).add_axes((0, 0, 1, 1), facecolor="#ff0000")
+plt.show()
 while True: pass
 # %%
 ${square("x == 41")}
@@ -80,19 +86,25 @@ await demoTest("cyndi in a session", { image: "cyndi", browser: process.env.DOLL
   await page.waitForFunction(() => __dolly.transport.graphicsActive(), null, { timeout: 120_000 });
   await delay(3000);
   assert.equal((await seen(page, green)).count, 0);
-  // From the first line, each Shift+Enter runs a cell and goes to the next: x, then the loop,
-  // interrupted, then x's square.
-  await click(page, 40, firstLine);
+  // From the first line, each Shift+Enter runs a cell and goes to the next. Stopped at once,
+  // most often while Python still starts: x and the loop that waits behind it.
+  await click(page, code, firstLine);
   await page.keyboard.press("Shift+Enter");
   await page.keyboard.press("Shift+Enter");
-  await delay(3000);
+  await chord(page, ".");
+  // x, then the second loop, stopped once its red square says that it runs, then x's square.
+  await click(page, code, firstLine);
+  await page.keyboard.press("Shift+Enter");
+  await click(page, code, firstLine + 4 * lineHeight);
+  await page.keyboard.press("Shift+Enter");
+  await shows(page, red, "the second loop: the first was stopped");
   await chord(page, ".");
   await page.keyboard.press("Shift+Enter");
   const kept = await shows(page, green, "x kept through the interrupt");
   assert.equal((await seen(page, blue)).count, 0);
 
   // The square saved as a PNG, which the browser downloads: its button is under it.
-  const download = await acceptDownload(page, () => click(page, kept.left + 30, kept.bottom + 14));
+  const download = await acceptDownload(page, () => click(page, kept.left + 14, kept.bottom + 18));
   const png = (await readFile(await download.path())).toString("base64");
   assert.deepEqual(await page.evaluate(async png => {
     const image = new Image();
@@ -100,25 +112,26 @@ await demoTest("cyndi in a session", { image: "cyndi", browser: process.env.DOLL
     await image.decode();
     const context = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height }).getContext("2d");
     context.drawImage(image, 0, 0);
-    return [image.width, image.height, ...context.getImageData(50, 50, 1, 1).data.slice(0, 3)];
+    // Beside the grid's lines, which cross in the middle.
+    return [image.width, image.height, ...context.getImageData(30, 30, 1, 1).data.slice(0, 3)];
   }, png), [100, 100, 0, 255, 0]);
 
   // The pip line: a wheel of a fixture index, then its cell, which awaits the install.
   await chord(page, "l");
-  // The cursor stays in the fourth cell, which Ctrl+Enter runs wherever the keys go.
-  await click(page, pipLine, toolbar);
-  await page.keyboard.type("--no-index --find-links /tmp/wheels cyndiwheel");
-  await page.keyboard.press("Enter");
+  // The cursor stays in the fifth cell, which Ctrl+Enter runs wherever the keys go.
+  await install(page, "--no-index --find-links /tmp/wheels cyndiwheel");
   await until(page, "cyndiwheel, imported and in the file's block");
 
   // An upload, which keeps its name beside the file, which the next cell reads.
   await chord(page, "l");
-  await click(page, uploadButton, toolbar);
+  await click(page, filesButton, toolbar);
+  await delay(500);
+  await click(page, ...uploadButton);
   const picker = page.locator("#file-upload[open]");
   await picker.waitFor({ timeout: 60_000 });
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), picker.locator("input").click()]);
   await chooser.setFiles({ name: "counts.csv", mimeType: "text/csv", buffer: Buffer.from("n\n1\n2\n3\n") });
-  await click(page, 40, firstLine);
+  await click(page, code, firstLine);
   await chord(page, "End");
   await until(page, "the upload, read");
 
@@ -133,8 +146,9 @@ await demoTest("cyndi in a session", { image: "cyndi", browser: process.env.DOLL
   // repeat; two copies of its line after yy, p, p, u, u and Ctrl-R) and visual mode, saved
   // with :w.
   await chord(page, "l");
-  await click(page, vimButton, toolbar);
-  await click(page, 40, firstLine);
+  await click(page, code, firstLine);
+  // By the leader: v.
+  await page.keyboard.type("`v");
   await page.keyboard.type("Go# %%");
   await page.keyboard.press("Escape");
   await page.keyboard.type('ov = "one two three"  #xx');
@@ -162,7 +176,7 @@ w == "delta gamma" and u == [1, 1] and ${lines}.count("    1,") == 2`)}`);
   await until(page, "a cell vim's keys typed and changed");
 
   // download: the file itself, picked from the files of HOME and its folder, as saved.
-  await click(page, downloadButton, toolbar);
+  await click(page, filesButton, toolbar);
   await delay(1000);
   await page.keyboard.type("check.py");
   await delay(1000);
@@ -174,8 +188,10 @@ await demoTest("cyndi-sales", { image: "cyndi-sales", browser: process.env.DOLLY
   const { page } = await open({ prompt: null });
   await page.waitForFunction(() => __dolly.transport.graphicsActive(), null, { timeout: 120_000 });
   await delay(3000);
+  await shows(page, firstColour, "the last run's figure", { least: 300 });
+  await click(page, code, firstLine);
+  await chord(page, "l");
   assert.equal((await seen(page, firstColour)).count, 0);
-  await click(page, 40, firstLine);
   await chord(page, "Shift+Enter");
   await shows(page, firstColour, "the monthly revenue", { least: 300 });
 
@@ -216,10 +232,8 @@ await demoTest("cyndi-sales", { image: "cyndi-sales", browser: process.env.DOLLY
 
   // SciPy by the pip line: amy's package, which pip then finds installed; then a cell of its own at
   // the file's end.
-  await click(page, pipLine, toolbar);
-  await page.keyboard.type("scipy");
-  await page.keyboard.press("Enter");
-  await click(page, 40, firstLine);
+  await install(page, "scipy");
+  await click(page, code, firstLine);
   await chord(page, "End");
   await type(page, `\n# %%\nimport scipy.linalg, scipy.optimize, scipy.stats\n${square(
     `__import__("numpy").allclose(scipy.linalg.solve([[3, 1], [1, 2]], [9, 8]), [2, 3]) and \
@@ -235,7 +249,7 @@ abs(scipy.optimize.brentq(lambda x: x * x - 2, 0, 2) - 2 ** 0.5) < 1e-9 and scip
   await page.waitForFunction(() => __dolly.transport.graphicsActive(), null, { timeout: 120_000 });
   await delay(3000);
   assert.equal((await seen(page, green)).count, 0);
-  await click(page, 40, firstLine);
+  await click(page, code, firstLine);
   await chord(page, "Shift+Enter");
   await shows(page, green, "SciPy imported after the reload", { timeout: 300_000 });
 });

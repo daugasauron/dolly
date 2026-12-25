@@ -16,8 +16,16 @@ const background = colour(0x262626);
 const panel = colour(0x30302e);
 const raised = colour(0x45453f);
 const text_colour = colour(0xe8e3d7);
-const muted = colour(0x77736c);
+const text_bright = colour(0xfaf6ec);
+const quiet = colour(0xa8a397);
+const muted = colour(0x807c73);
+const faint = colour(0x55534d);
+const well = colour(0x1f1f1f);
+const selection = colour(0x55512f);
 const accent = colour(0xf2d45c);
+const accent_over = colour(0xffe58a);
+const alert = colour(0xe98773);
+const clear_colour: c.ImVec4_c = .{ .x = 0, .y = 0, .z = 0, .w = 0 };
 const font_path = "/usr/share/fonts/IosevkaTerm-SemiBold.ttf";
 const kernel_path = "/usr/lib/cyndi/kernel.py";
 
@@ -62,21 +70,28 @@ fn editorText() []const u8 {
 }
 
 fn load() void {
-    const file = c.fopen(file_path.ptr, "rb") orelse {
+    const contents = readFile(file_path) orelse {
         _ = c.cyndi_editor_load("# %%\n", 5);
         unsaved = true;
         return;
     };
+    defer allocator.free(contents);
+    _ = c.cyndi_editor_load(contents.ptr, contents.len);
+    // The cursor at the first cell's title, past what only says what the file needs.
+    if (std.mem.startsWith(u8, contents, block_start)) if (std.mem.indexOf(u8, contents, "\n# %%")) |at| c.cyndi_editor_move(at + 1);
+}
+
+fn readFile(name: [:0]const u8) ?[]u8 {
+    const file = c.fopen(name.ptr, "rb") orelse return null;
     defer _ = c.fclose(file);
     var contents: std.ArrayList(u8) = .empty;
-    defer contents.deinit(allocator);
     var bytes: [65536]u8 = undefined;
     while (true) {
         const count = c.fread(&bytes, 1, bytes.len, file);
         if (count == 0) break;
-        contents.appendSlice(allocator, bytes[0..count]) catch return;
+        contents.appendSlice(allocator, bytes[0..count]) catch break;
     }
-    _ = c.cyndi_editor_load(contents.items.ptr, contents.items.len);
+    return contents.toOwnedSlice(allocator) catch null;
 }
 
 fn save() void {
@@ -148,6 +163,13 @@ var kernel: c.pid_t = 0;
 var to_kernel: c_int = -1;
 var from_kernel: c_int = -1;
 var incoming: std.ArrayList(u8) = .empty;
+// Whether it was told to load what the file imports, and the package it loads.
+var warmed = false;
+var loading: [64:0]u8 = @splat(0);
+
+fn loadingName() []const u8 {
+    return std.mem.sliceTo(&loading, 0);
+}
 
 fn startKernel() void {
     var input: [2]c_int = undefined;
@@ -179,6 +201,7 @@ fn startKernel() void {
     _ = c.fcntl(output[0], c.F_SETFD, c.FD_CLOEXEC);
     _ = c.fcntl(output[0], c.F_SETFL, c.O_NONBLOCK);
     kernel = pid;
+    warmed = false;
     to_kernel = input[1];
     from_kernel = output[0];
     incoming.clearRetainingCapacity();
@@ -222,6 +245,7 @@ fn kernelEnded() void {
     }
     dropQueue();
     installing = false;
+    loading[0] = 0;
     missing.clearRetainingCapacity();
 }
 
@@ -239,18 +263,7 @@ fn readKernel() void {
         ended = count == 0;
         break;
     }
-    var at: usize = 0;
-    while (std.mem.indexOfScalarPos(u8, incoming.items, at, '\n')) |newline| {
-        var words = std.mem.tokenizeScalar(u8, incoming.items[at..newline], ' ');
-        const kind = words.next() orelse break;
-        const number = std.fmt.parseInt(u64, words.next() orelse "", 10) catch break;
-        const size = std.fmt.parseInt(usize, words.next() orelse "", 10) catch break;
-        var arguments: [3]i64 = @splat(0);
-        for (&arguments) |*argument| argument.* = std.fmt.parseInt(i64, words.next() orelse "0", 10) catch 0;
-        if (incoming.items.len < newline + 1 + size) break;
-        message(kind, number, arguments, incoming.items[newline + 1 ..][0..size]);
-        at = newline + 1 + size;
-    }
+    const at = takeFrames(incoming.items);
     const rest = incoming.items.len - at;
     std.mem.copyForwards(u8, incoming.items[0..rest], incoming.items[at..]);
     incoming.shrinkRetainingCapacity(rest);
@@ -260,15 +273,91 @@ fn readKernel() void {
     }
 }
 
+// Takes each whole frame, and says how many bytes they were.
+fn takeFrames(bytes: []const u8) usize {
+    var at: usize = 0;
+    while (std.mem.indexOfScalarPos(u8, bytes, at, '\n')) |newline| {
+        var words = std.mem.tokenizeScalar(u8, bytes[at..newline], ' ');
+        const kind = words.next() orelse break;
+        const number = std.fmt.parseInt(u64, words.next() orelse "", 10) catch break;
+        const size = std.fmt.parseInt(usize, words.next() orelse "", 10) catch break;
+        var arguments: [3]i64 = @splat(0);
+        for (&arguments) |*argument| argument.* = std.fmt.parseInt(i64, words.next() orelse "0", 10) catch 0;
+        if (bytes.len < newline + 1 + size) break;
+        message(kind, number, arguments, bytes[newline + 1 ..][0..size]);
+        at = newline + 1 + size;
+    }
+    return at;
+}
+
+// The last run (record.py): shown until something runs here, so that a file opens with what it
+// gives. Drawn once for a narrow window and once for a wide one.
+
+const Kept = enum { none, wide, narrow };
+var kept: Kept = .none;
+var kept_tried = false;
+
+fn showKept() void {
+    const fits: Kept = if (narrow) .narrow else .wide;
+    if (kept_tried and (kept == .none or kept == fits)) return;
+    kept_tried = true;
+    dropKept();
+    if (blocks.items.len > 0) return;
+    const name = keptName(fits) orelse return;
+    defer allocator.free(name);
+    const frames = readFile(name) orelse return;
+    defer allocator.free(frames);
+    kept = fits;
+    settled_in = .{ .x = 0, .y = 0 };
+    if (narrow) view = .results;
+    _ = takeFrames(frames);
+}
+
+fn keptName(of: Kept) ?[:0]u8 {
+    return std.fmt.allocPrintSentinel(allocator, "{s}/.{s}.run/{s}", .{ folder, std.fs.path.basename(file_path), @tagName(of) }, 0) catch null;
+}
+
+// A run here makes it no longer the last, in a saved session too.
+fn forgetKept() void {
+    dropKept();
+    for ([_]Kept{ .narrow, .wide }) |each| {
+        const name = keptName(each) orelse continue;
+        defer allocator.free(name);
+        _ = c.unlink(name.ptr);
+        var figure: [4096:0]u8 = undefined;
+        var number: usize = 1;
+        while (c.unlink(printZ(&figure, "{s}-{d}.rgba", .{ name, number }).ptr) == 0) number += 1;
+    }
+}
+
+// What the recipe that kept the run gave record.py for each.
+fn figureDensity() f32 {
+    return switch (kept) {
+        .none => c.cyndi_density(),
+        .wide => 1,
+        .narrow => 3,
+    };
+}
+
+fn dropKept() void {
+    if (kept == .none) return;
+    for (blocks.items) |*block| freeBlock(block);
+    blocks.clearRetainingCapacity();
+    kept = .none;
+}
+
 // The transcript.
 
 const Kind = enum { run, pip, note, out, err, value, failure, figure, table };
-const Figure = struct { texture: *c.SDL_Texture, width: c_int, height: c_int, path: [:0]u8 };
+// Its density is how many of its pixels are one of the window's.
+const Figure = struct { texture: *c.SDL_Texture, width: c_int, height: c_int, density: f32, path: [:0]u8, kept: bool };
 const Block = struct {
     kind: Kind,
     // The run's number: what the kernel calls the cell.
     cell: u64 = 0,
     title: []u8 = &.{},
+    // The text it ran, as a number (fingerprint), for its cell's place in the editor.
+    source: u64 = 0,
     text: std.ArrayList(u8) = .empty,
     started: u64 = 0,
     status: ?i64 = null,
@@ -280,10 +369,22 @@ var blocks: std.ArrayList(Block) = .empty;
 // Whether the transcript changed since the last frame.
 var grew = false;
 
+// A run at the end; what it gives after what it gave, before the runs that wait behind it.
 fn addBlock(block: Block) ?*Block {
-    blocks.append(allocator, block) catch return null;
+    const before = if (block.kind == .run or block.cell == 0) null else lastOf(block.cell);
+    const at = if (before) |index| index + 1 else blocks.items.len;
+    blocks.insert(allocator, at, block) catch return null;
     grew = true;
-    return &blocks.items[blocks.items.len - 1];
+    return &blocks.items[at];
+}
+
+fn lastOf(cell: u64) ?usize {
+    var index = blocks.items.len;
+    while (index > 0) {
+        index -= 1;
+        if (blocks.items[index].cell == cell) return index;
+    }
+    return null;
 }
 
 fn note(line: []const u8) void {
@@ -311,8 +412,8 @@ fn appendOutput(list: *std.ArrayList(u8), bytes: []const u8) void {
 }
 
 fn appendTo(kind: Kind, cell: u64, bytes: []const u8) void {
-    const last = if (blocks.items.len > 0) &blocks.items[blocks.items.len - 1] else null;
-    const block = if (last != null and last.?.kind == kind and last.?.cell == cell) last.? else addBlock(.{ .kind = kind, .cell = cell }) orelse return;
+    const last = if (lastOf(cell)) |index| &blocks.items[index] else null;
+    const block = if (last != null and last.?.kind == kind) last.? else addBlock(.{ .kind = kind, .cell = cell }) orelse return;
     appendOutput(&block.text, bytes);
 }
 
@@ -327,6 +428,7 @@ fn findRun(kind: Kind, cell: u64) ?*Block {
 }
 
 fn clear() void {
+    kept = .none;
     for (blocks.items) |*block| freeBlock(block);
     blocks.clearRetainingCapacity();
     request("forget", 0, "", &.{});
@@ -337,7 +439,7 @@ fn freeBlock(block: *Block) void {
     allocator.free(block.title);
     if (block.figure) |figure| {
         c.SDL_DestroyTexture(figure.texture);
-        _ = c.unlink(figure.path.ptr);
+        if (!figure.kept) _ = c.unlink(figure.path.ptr);
         allocator.free(figure.path);
     }
     if (block.table) |table| {
@@ -374,7 +476,7 @@ const Table = struct {
 
 fn addTable(cell: u64, id: i64, rows: i64, columns: []const u8) void {
     const table = allocator.create(Table) catch return;
-    table.* = .{ .id = @intCast(id), .rows = @intCast(rows) };
+    table.* = .{ .id = @intCast(id), .rows = @intCast(rows), .gone = kept != .none };
     var lines = std.mem.splitScalar(u8, columns, '\n');
     while (lines.next()) |line| {
         const space = std.mem.lastIndexOfScalar(u8, line, ' ') orelse continue;
@@ -428,7 +530,7 @@ fn addFigure(cell: u64, path: []const u8, width: i64, height: i64) void {
     if (read != size or texture == null) return allocator.free(name);
     _ = c.SDL_UpdateTexture(texture, null, pixels.ptr, @intCast(width * 4));
     _ = c.SDL_SetTextureScaleMode(texture, c.SDL_ScaleModeLinear);
-    _ = addBlock(.{ .kind = .figure, .cell = cell, .figure = .{ .texture = texture.?, .width = @intCast(width), .height = @intCast(height), .path = name } });
+    _ = addBlock(.{ .kind = .figure, .cell = cell, .figure = .{ .texture = texture.?, .width = @intCast(width), .height = @intCast(height), .density = figureDensity(), .path = name, .kept = kept != .none } });
 }
 
 // What the kernel says.
@@ -458,7 +560,7 @@ fn runNext() void {
 }
 
 // The kernel's messages (kernel.py's head).
-const Message = enum { out, err, value, @"error", figure, table, rows, done, missing, pip, require, pipdone, saved, list, files };
+const Message = enum { out, err, value, @"error", figure, table, rows, done, missing, pip, require, pipdone, saved, list, files, loading, ran };
 
 fn message(kind: []const u8, number: u64, arguments: [3]i64, payload: []const u8) void {
     grew = true;
@@ -471,6 +573,12 @@ fn message(kind: []const u8, number: u64, arguments: [3]i64, payload: []const u8
         .table => addTable(number, arguments[0], arguments[1], payload),
         .rows => takeRows(number, arguments[0], arguments[1], payload),
         .done => finished(number, arguments[0], arguments[1]),
+        .ran => {
+            const block = addBlock(.{ .kind = .run, .cell = number }) orelse return;
+            block.title = allocator.dupe(u8, title(payload)) catch &.{};
+            block.source = fingerprint(payload);
+        },
+        .loading => _ = printZ(&loading, "{s}", .{payload[0..@min(payload.len, 60)]}),
         .missing => {
             missing.clearRetainingCapacity();
             missing.appendSlice(allocator, payload) catch {};
@@ -534,10 +642,13 @@ var interrupted_at: u64 = 0;
 
 fn run(source: []const u8, line: i64) void {
     save();
+    if (runs == 0) forgetKept();
+    if (narrow) view = .results;
     runs += 1;
     const block = addBlock(.{ .kind = .run, .cell = runs, .started = now() }) orelse return;
     block.title = allocator.dupe(u8, title(source)) catch &.{};
-    request("run", runs, source, &.{ line, @intFromFloat(figure_width) });
+    block.source = fingerprint(source);
+    request("run", runs, source, &.{ line, @intFromFloat(figure_width), @intFromFloat(c.cyndi_density() * 1000) });
 }
 
 // A cell that only has comments and blank lines.
@@ -590,6 +701,7 @@ fn interrupt() void {
     dropQueue();
     if (!cellRunning() or kernel == 0) return;
     if (interrupted_at != 0 and now() - interrupted_at >= 1000) {
+        if (loading[0] != 0) return request("interrupt", 0, "", &.{}); // The cells stop once the package is in, and Python lives.
         _ = c.kill(kernel, c.SIGINT);
         note("SIGINT sent: a cell waiting in a system call stops, a kernel computing in native code ends");
     } else if (interrupted_at == 0) {
@@ -615,6 +727,7 @@ var pip_line: [512:0]u8 = @splat(0);
 
 fn pip(arguments: []const u8) void {
     if (installing or std.mem.trim(u8, arguments, " ").len == 0) return;
+    dropKept();
     const block = addBlock(.{ .kind = .pip, .started = now() }) orelse return;
     // Under the block's label, "pip": the header reads "pip install ARGUMENTS".
     block.title = std.fmt.allocPrint(allocator, "install {s}", .{arguments}) catch &.{};
@@ -944,7 +1057,7 @@ fn handle(client: *Client) bool {
 // A run as the transcript shows it, in text: its header, what it printed, its value or error,
 // a table's first rows, that it drew a figure.
 fn runOutput(reply: *std.ArrayList(u8), number: u64) void {
-    const header = findRun(.run, number) orelse {
+    const header = (if (kept == .none) findRun(.run, number) else null) orelse {
         if (number == 0) reply.appendSlice(allocator, "cyndi: nothing has run yet\n") catch {} else reply.print(allocator, "cyndi: no run {d}\n", .{number}) catch {};
         return;
     };
@@ -953,7 +1066,13 @@ fn runOutput(reply: *std.ArrayList(u8), number: u64) void {
         if (block.cell != number) continue;
         switch (block.kind) {
             .out, .err, .value, .failure => reply.appendSlice(allocator, block.text.items) catch {},
-            .figure => reply.print(allocator, "a figure, {d} by {d}\n", .{ block.figure.?.width, block.figure.?.height }) catch {},
+            .figure => {
+                // In the window's pixels, whatever the page's density.
+                const figure = block.figure.?;
+                const width = @as(f32, @floatFromInt(figure.width)) / figure.density;
+                const height = @as(f32, @floatFromInt(figure.height)) / figure.density;
+                reply.print(allocator, "a figure, {d:.0} by {d:.0}\n", .{ width, height }) catch {};
+            },
             .table => {
                 const table = block.table.?;
                 reply.print(allocator, "a table of {d} rows, {d} columns; the first {d}:\n", .{ table.rows, table.names.items.len, table.count }) catch {};
@@ -1022,7 +1141,10 @@ fn ask(socket: [*:0]const u8, verb: []const u8, argument: []const u8) u8 {
 
 // Drawing.
 
-// A terminal's look: square corners, one-pixel borders, the palette.
+// A row of text, with the air round its glyphs (cyndi-io.c's font), at the text size chosen.
+var row: f32 = 22;
+
+// Flat and square: fills and single lines, no boxes round boxes.
 fn style() void {
     const s: *c.ImGuiStyle = c.igGetStyle();
     s.WindowRounding = 0;
@@ -1033,66 +1155,476 @@ fn style() void {
     s.GrabRounding = 0;
     s.TabRounding = 0;
     s.WindowBorderSize = 0;
-    s.FrameBorderSize = 1;
-    s.WindowPadding = .{ .x = 10, .y = 8 };
-    s.FramePadding = .{ .x = 8, .y = 3 };
-    s.CellPadding = .{ .x = 8, .y = 2 };
+    s.ChildBorderSize = 0;
+    s.FrameBorderSize = 0;
+    s.PopupBorderSize = 1;
+    s.WindowPadding = .{ .x = 0, .y = 0 };
+    s.FramePadding = .{ .x = 10, .y = 5 };
+    s.CellPadding = .{ .x = 10, .y = 2 };
     s.ItemSpacing = .{ .x = 8, .y = 6 };
     s.ScrollbarSize = 10;
+    s.ScrollbarPadding = 2;
     const colours = [_]struct { c_int, c.ImVec4_c }{
-        .{ c.ImGuiCol_Text, text_colour },          .{ c.ImGuiCol_TextDisabled, muted },
+        .{ c.ImGuiCol_Text, text_colour },          .{ c.ImGuiCol_TextDisabled, quiet },
         .{ c.ImGuiCol_WindowBg, background },       .{ c.ImGuiCol_ChildBg, background },
-        .{ c.ImGuiCol_PopupBg, panel },             .{ c.ImGuiCol_Border, muted },
-        .{ c.ImGuiCol_FrameBg, panel },             .{ c.ImGuiCol_FrameBgHovered, raised },
-        .{ c.ImGuiCol_FrameBgActive, raised },      .{ c.ImGuiCol_Button, panel },
-        .{ c.ImGuiCol_ButtonHovered, muted },       .{ c.ImGuiCol_ButtonActive, accent },
-        .{ c.ImGuiCol_Header, panel },              .{ c.ImGuiCol_HeaderHovered, raised },
-        .{ c.ImGuiCol_HeaderActive, raised },       .{ c.ImGuiCol_TableHeaderBg, panel },
-        .{ c.ImGuiCol_TableRowBgAlt, panel },       .{ c.ImGuiCol_Separator, muted },
-        .{ c.ImGuiCol_ScrollbarBg, background },    .{ c.ImGuiCol_ScrollbarGrab, muted },
-        .{ c.ImGuiCol_ScrollbarGrabHovered, text_colour }, .{ c.ImGuiCol_ScrollbarGrabActive, accent },
-        .{ c.ImGuiCol_TextSelectedBg, muted },      .{ c.ImGuiCol_NavCursor, accent },
-        .{ c.ImGuiCol_TableBorderLight, panel },    .{ c.ImGuiCol_TableBorderStrong, muted },
+        .{ c.ImGuiCol_PopupBg, panel },             .{ c.ImGuiCol_Border, raised },
+        .{ c.ImGuiCol_FrameBg, well },              .{ c.ImGuiCol_FrameBgHovered, well },
+        .{ c.ImGuiCol_FrameBgActive, well },        .{ c.ImGuiCol_Button, panel },
+        .{ c.ImGuiCol_ButtonHovered, raised },      .{ c.ImGuiCol_ButtonActive, accent },
+        .{ c.ImGuiCol_Header, raised },             .{ c.ImGuiCol_HeaderHovered, raised },
+        .{ c.ImGuiCol_HeaderActive, raised },       .{ c.ImGuiCol_TableHeaderBg, background },
+        .{ c.ImGuiCol_TableRowBg, clear_colour },  .{ c.ImGuiCol_TableRowBgAlt, clear_colour },  .{ c.ImGuiCol_Separator, raised },
+        .{ c.ImGuiCol_SeparatorHovered, accent },   .{ c.ImGuiCol_SeparatorActive, accent },
+        .{ c.ImGuiCol_ScrollbarBg, clear_colour },  .{ c.ImGuiCol_ScrollbarGrab, raised },
+        .{ c.ImGuiCol_ScrollbarGrabHovered, muted }, .{ c.ImGuiCol_ScrollbarGrabActive, accent },
+        .{ c.ImGuiCol_TextSelectedBg, selection },  .{ c.ImGuiCol_NavCursor, clear_colour },
+        .{ c.ImGuiCol_TableBorderLight, clear_colour }, .{ c.ImGuiCol_TableBorderStrong, clear_colour },
         .{ c.ImGuiCol_InputTextCursor, accent },
     };
     for (colours) |entry| s.Colors[@intCast(entry[0])] = entry[1];
 }
 
-fn textBlock(bytes: []const u8, ink: c.ImVec4_c) void {
-    const start = c.igGetCursorPos();
-    const width = c.igGetContentRegionAvail().x;
-    c.igPushStyleColor_Vec4(c.ImGuiCol_Text, ink);
-    c.igTextUnformatted(bytes.ptr, bytes.ptr + bytes.len);
-    c.igPopStyleColor(1);
-    const after = c.igGetCursorPos();
-    // Its copy button, at the right of its first line.
-    c.igSetCursorPos(.{ .x = start.x + width - 44, .y = start.y });
-    if (c.igSmallButton("copy")) {
-        const copied = allocator.dupeSentinel(u8, bytes, 0) catch return;
-        defer allocator.free(copied);
-        c.igSetClipboardText(copied.ptr);
-    }
-    // Back under the text, which an item has to take for ImGui to count it in.
-    c.igSetCursorPos(after);
-    c.igDummy(.{ .x = 0, .y = 0 });
+fn ink(value: c.ImVec4_c) u32 {
+    return c.igGetColorU32_Vec4(value);
 }
 
-fn runHeader(block: *const Block) void {
+fn xy(x: f32, y: f32) c.ImVec2_c {
+    return .{ .x = x, .y = y };
+}
+
+fn fill(x: f32, y: f32, width: f32, height: f32, value: c.ImVec4_c) void {
+    c.ImDrawList_AddRectFilled(c.igGetWindowDrawList(), xy(x, y), xy(x + width, y + height), ink(value), 0, 0);
+}
+
+fn write(x: f32, y: f32, value: c.ImVec4_c, words: []const u8) void {
+    c.ImDrawList_AddText_Vec2(c.igGetWindowDrawList(), xy(x, y), ink(value), words.ptr, words.ptr + words.len);
+}
+
+fn widthOf(words: []const u8) f32 {
+    return c.igCalcTextSize(words.ptr, words.ptr + words.len, false, -1).x;
+}
+
+// The signs on the buttons, drawn on a grid of sixteen, so that they need no font.
+const Sign = enum { run, all, stop, box, file, shell, more, copy, save, code, results, left, right, up, down, check, cross, close };
+
+fn sign(which: Sign, x: f32, y: f32, value: c.ImVec4_c) void {
+    const list = c.igGetWindowDrawList();
+    const tone = ink(value);
+    const Line = struct {
+        fn draw(to: *c.ImDrawList, colour_: u32, ox: f32, oy: f32, points: []const [2]f32) void {
+            c.ImDrawList_PathClear(to);
+            for (points) |point| c.ImDrawList_PathLineTo(to, xy(ox + point[0], oy + point[1]));
+            c.ImDrawList_PathStroke(to, colour_, 1.6, 0);
+        }
+    };
+    const line = Line.draw;
+    switch (which) {
+        .run => c.ImDrawList_AddTriangleFilled(list, xy(x + 4, y + 2), xy(x + 4, y + 14), xy(x + 14, y + 8), tone),
+        .all => {
+            c.ImDrawList_AddTriangleFilled(list, xy(x + 1, y + 3), xy(x + 1, y + 13), xy(x + 8, y + 8), tone);
+            c.ImDrawList_AddTriangleFilled(list, xy(x + 8, y + 3), xy(x + 8, y + 13), xy(x + 15, y + 8), tone);
+        },
+        .stop => c.ImDrawList_AddRectFilled(list, xy(x + 3, y + 3), xy(x + 13, y + 13), tone, 0, 0),
+        .box => {
+            line(list, tone, x, y, &.{ .{ 2, 5 }, .{ 8, 2 }, .{ 14, 5 }, .{ 14, 11.5 }, .{ 8, 14.5 }, .{ 2, 11.5 }, .{ 2, 5 }, .{ 8, 8 }, .{ 14, 5 } });
+            line(list, tone, x, y, &.{ .{ 8, 8 }, .{ 8, 14.5 } });
+        },
+        .file => {
+            line(list, tone, x, y, &.{ .{ 3, 14 }, .{ 3, 2 }, .{ 9, 2 }, .{ 13, 6 }, .{ 13, 14 }, .{ 3, 14 } });
+            line(list, tone, x, y, &.{ .{ 9, 2 }, .{ 9, 6 }, .{ 13, 6 } });
+        },
+        .shell => {
+            line(list, tone, x, y, &.{ .{ 2, 4 }, .{ 6, 8 }, .{ 2, 12 } });
+            line(list, tone, x, y, &.{ .{ 8, 12.5 }, .{ 14, 12.5 } });
+        },
+        .more => for ([_]f32{ 3, 8, 13 }) |height| {
+            c.ImDrawList_AddRectFilled(list, xy(x + 2, y + height - 0.8), xy(x + 14, y + height + 0.8), tone, 0, 0);
+        },
+        .copy => {
+            c.ImDrawList_AddRect(list, xy(x + 5, y + 5), xy(x + 14, y + 14), tone, 0, 1.4, 0);
+            line(list, tone, x, y, &.{ .{ 3, 11 }, .{ 2, 11 }, .{ 2, 2 }, .{ 11, 2 }, .{ 11, 3 } });
+        },
+        .save => {
+            line(list, tone, x, y, &.{ .{ 8, 1.5 }, .{ 8, 10 } });
+            line(list, tone, x, y, &.{ .{ 4, 6.5 }, .{ 8, 10.5 }, .{ 12, 6.5 } });
+            line(list, tone, x, y, &.{ .{ 2, 11 }, .{ 2, 14 }, .{ 14, 14 }, .{ 14, 11 } });
+        },
+        .code => {
+            line(list, tone, x, y, &.{ .{ 6, 3 }, .{ 1.5, 8 }, .{ 6, 13 } });
+            line(list, tone, x, y, &.{ .{ 10, 3 }, .{ 14.5, 8 }, .{ 10, 13 } });
+        },
+        .results => {
+            line(list, tone, x, y, &.{ .{ 2, 2 }, .{ 2, 14 }, .{ 14, 14 } });
+            line(list, tone, x, y, &.{ .{ 5, 11 }, .{ 8, 6.5 }, .{ 10.5, 9 }, .{ 14, 3 } });
+        },
+        .left => line(list, tone, x, y, &.{ .{ 10, 3 }, .{ 5, 8 }, .{ 10, 13 } }),
+        .right => line(list, tone, x, y, &.{ .{ 6, 3 }, .{ 11, 8 }, .{ 6, 13 } }),
+        .up => c.ImDrawList_AddTriangleFilled(list, xy(x + 4, y + 10.5), xy(x + 8, y + 5.5), xy(x + 12, y + 10.5), tone),
+        .down => c.ImDrawList_AddTriangleFilled(list, xy(x + 4, y + 5.5), xy(x + 8, y + 10.5), xy(x + 12, y + 5.5), tone),
+        .check => line(list, tone, x, y, &.{ .{ 3, 8.5 }, .{ 6.5, 12 }, .{ 13, 4.5 } }),
+        .cross, .close => {
+            line(list, tone, x, y, &.{ .{ 4, 4 }, .{ 12, 12 } });
+            line(list, tone, x, y, &.{ .{ 12, 4 }, .{ 4, 12 } });
+        },
+    }
+}
+
+const Look = enum { plain, main, small };
+
+// A button: its sign, its word (none on a narrow window) and, while the pointer rests on it, what
+// it does and its keys. The main one is the accent's; the others are quiet until the pointer comes.
+fn button(id: [*:0]const u8, which: Sign, word: []const u8, look: Look, on: bool, tip: [*:0]const u8) bool {
+    const height: f32 = if (look == .small) row + 2 else button_height;
+    const side = buttonSide(look);
+    const width = buttonWidth(word, look);
+    const corner = c.igGetCursorScreenPos();
+    const pressed = c.igInvisibleButton(id, xy(width, height), 0);
+    const enabled = (c.igGetItemFlags() & c.ImGuiItemFlags_Disabled) == 0;
+    const over = c.igIsItemHovered(0);
+    const held = c.igIsItemActive();
+    var front = if (!enabled) faint else if (on) accent else if (look == .small) quiet else text_colour;
+    if (look == .main) {
+        fill(corner.x, corner.y, width, height, if (over) accent_over else accent);
+        front = background;
+    } else if (over) {
+        fill(corner.x, corner.y, width, height, if (held) muted else raised);
+        if (!on) front = text_colour;
+    }
+    sign(which, corner.x + side, corner.y + (height - 16) / 2, front);
+    if (word.len > 0) write(corner.x + side + 24, corner.y + (height - row) / 2, front, word);
+    if (tip[0] != 0) tooltip(tip);
+    return pressed;
+}
+
+fn buttonSide(look: Look) f32 {
+    return if (look == .small) 6 else if (narrow) 13 else 11;
+}
+
+fn buttonWidth(word: []const u8, look: Look) f32 {
+    return 2 * buttonSide(look) + 16 + (if (word.len > 0) 8 + widthOf(word) else 0);
+}
+
+fn tooltip(tip: [*:0]const u8) void {
+    c.igPushStyleVar_Vec2(c.ImGuiStyleVar_WindowPadding, xy(10, 6));
+    c.igSetItemTooltip("%s", tip);
+    c.igPopStyleVar(1);
+}
+
+// What every button_height stands in: the window's width decides, a frame at a time.
+var narrow = false;
+var button_height: f32 = 32;
+
+// One leader key, as cher's: `, then a letter. Its panel says what may follow, each line a button too.
+const Act = enum { cell, onward, all, stop, next, previous, view, packages, upload, download, console, keep, clear, restart, vim, larger, smaller, quit };
+const Command = struct { key: u8, act: Act, words: [:0]const u8, chord: [:0]const u8 = "" };
+const commands = [_]Command{
+    .{ .key = 'r', .act = .cell, .words = "run this cell", .chord = "Ctrl+Enter" },
+    .{ .key = 'n', .act = .onward, .words = "run it, go to the next", .chord = "Shift+Enter" },
+    .{ .key = 'a', .act = .all, .words = "run all cells", .chord = "Ctrl+Shift+Enter" },
+    .{ .key = 's', .act = .stop, .words = "stop what runs", .chord = "Ctrl+." },
+    .{ .key = 'j', .act = .next, .words = "next cell" },
+    .{ .key = 'k', .act = .previous, .words = "previous cell" },
+    .{ .key = 'z', .act = .view, .words = "code, results or both" },
+    .{ .key = 'p', .act = .packages, .words = "packages" },
+    .{ .key = 'u', .act = .upload, .words = "upload a file" },
+    .{ .key = 'd', .act = .download, .words = "download a file" },
+    .{ .key = 'c', .act = .console, .words = "console" },
+    .{ .key = 'w', .act = .keep, .words = "write the file", .chord = "Ctrl+S" },
+    .{ .key = 'l', .act = .clear, .words = "clear the results", .chord = "Ctrl+L" },
+    .{ .key = 'x', .act = .restart, .words = "restart Python" },
+    .{ .key = 'v', .act = .vim, .words = "vim keys" },
+    .{ .key = '+', .act = .larger, .words = "larger text" },
+    .{ .key = '-', .act = .smaller, .words = "smaller text" },
+    .{ .key = 'q', .act = .quit, .words = "quit" },
+};
+var leading = false;
+// The panel a command opens, in the frame after it.
+var opening: ?[*:0]const u8 = null;
+const View = enum { both, code, results };
+var view: View = .both;
+
+fn act(what: Act) void {
+    switch (what) {
+        .cell => runCurrent(false),
+        .onward => runCurrent(true),
+        .all => runAll(),
+        .stop => interrupt(),
+        .next, .previous => step(what == .next),
+        .view => view = if (narrow) (if (view == .results) .code else .results) else switch (view) {
+            .both => .code,
+            .code => .results,
+            .results => .both,
+        },
+        .packages => {
+            request("list", 0, "", &.{});
+            opening = "packages";
+        },
+        // The picker at once; the file keeps its name, beside the file, and upload says where.
+        .upload => helper("upload", folder.ptr),
+        .download => {
+            request("files", 0, "", &.{});
+            opening = "files";
+        },
+        .console => {
+            toggleConsole();
+            if (narrow and console_open) view = .results;
+        },
+        .keep => wrote(),
+        .clear => clear(),
+        .restart => restart(),
+        .vim => c.cyndi_vim_toggle(),
+        .larger => c.cyndi_text_size(1),
+        .smaller => c.cyndi_text_size(-1),
+        .quit => quitting = true,
+    }
+}
+
+// The cursor to the line under the next cell's title, or the one's before this.
+fn step(onward: bool) void {
+    const index = cellAt(c.cyndi_editor_cursor());
+    if (if (onward) index + 1 == cell_list.items.len else index == 0) return;
+    const text = editorText();
+    const start = cell_list.items[if (onward) index + 1 else index - 1].start;
+    c.cyndi_editor_move(if (std.mem.startsWith(u8, text[start..], "# %%"))
+        (if (std.mem.indexOfScalarPos(u8, text, start, '\n')) |newline| newline + 1 else text.len)
+    else
+        start);
+}
+
+fn leaderPanel() void {
+    if (!leading) return;
+    const screen = c.igGetMainViewport().*.Size;
+    const column: f32 = 312;
+    const columns = std.math.clamp(@floor((screen.x - 24) / column), 1, 4);
+    const lines = @ceil(@as(f32, commands.len) / columns);
+    const height = lines * (row + 4) + 28;
+    c.igSetNextWindowPos(xy(0, screen.y - footer - height), c.ImGuiCond_Always, xy(0, 0));
+    c.igSetNextWindowSize(xy(screen.x, height), c.ImGuiCond_Always);
+    c.igPushStyleColor_Vec4(c.ImGuiCol_WindowBg, panel);
+    defer c.igPopStyleColor(1);
+    _ = c.igBegin("leader", null, c.ImGuiWindowFlags_NoDecoration | c.ImGuiWindowFlags_NoMove | c.ImGuiWindowFlags_NoSavedSettings | c.ImGuiWindowFlags_NoFocusOnAppearing);
+    defer c.igEnd();
+    fill(0, screen.y - footer - height, screen.x, 2, accent);
+    for (commands, 0..) |command, index| {
+        const place: f32 = @floatFromInt(index);
+        const x = 16 + column * @floor(place / lines);
+        const y = screen.y - footer - height + 16 + (row + 4) * @mod(place, lines);
+        c.igSetCursorScreenPos(xy(x - 6, y - 2));
+        c.igPushID_Int(@intCast(index));
+        defer c.igPopID();
+        const pressed = c.igInvisibleButton("command", xy(column - 14, row + 4), 0);
+        if (c.igIsItemHovered(0)) fill(x - 6, y - 2, column - 14, row + 4, raised);
+        write(x, y, accent, &.{command.key});
+        write(x + 24, y, text_colour, command.words);
+        if (command.chord.len > 0) write(x + column - 30 - widthOf(command.chord), y, muted, command.chord);
+        if (pressed) {
+            leading = false;
+            act(command.act);
+        }
+    }
+}
+
+// The bar: the file, what runs it, and at the right what stands beside it.
+fn toolbar() void {
+    const screen = c.igGetMainViewport().*.Size;
+    const top = (bar - button_height) / 2;
+    fill(0, 0, screen.x, bar, panel);
+    // Its mark is the window's, the file's name with a square while it is not saved.
+    const name = std.fs.path.basename(file_path);
+    write(16, (bar - row) / 2, accent, "cyndi");
+    const after = 16 + widthOf("cyndi") + 14;
+    var x = after;
+    if (!narrow) {
+        write(x, (bar - row) / 2, text_colour, name);
+        x += widthOf(name) + 8;
+        if (unsaved) fill(x, bar / 2 - 3, 6, 6, accent);
+        x += 22;
+    }
+    c.igSetCursorPos(xy(x, top));
+    if (button("run", .run, if (narrow) "" else "Run", .main, false, "Run the cell under the cursor   Ctrl+Enter")) {
+        runCurrent(false);
+    }
+    c.igSameLine(0, 4);
+    if (button("all", .all, if (narrow) "" else "Run all", .plain, false, "Run every cell from the top   Ctrl+Shift+Enter")) {
+        runAll();
+    }
+    c.igSameLine(0, 4);
+    c.igBeginDisabled(!running());
+    if (button("stop", .stop, if (narrow) "" else "Stop", .plain, running(), "Stop what runs   Ctrl+.")) interrupt();
+    c.igEndDisabled();
+
+    const wide = screen.x >= 900;
+    const words = [_][]const u8{ if (wide) "Packages" else "", if (wide) "Files" else "", if (wide) "Console" else "", "" };
+    var right = screen.x - (if (narrow) @as(f32, 8) else 12);
+    for (words) |word| right -= buttonWidth(word, .plain) + 4;
+    c.igSetCursorPos(xy(right, top));
+    if (button("packages-button", .box, words[0], .plain, installing, "Install Python packages; see what is there")) act(.packages);
+    c.igSameLine(0, 4);
+    if (button("files-button", .file, words[1], .plain, false, "Bring a file in, or save one on your computer")) act(.download);
+    c.igSameLine(0, 4);
+    if (button("console-button", .shell, words[2], .plain, console_open, "A shell under the results")) act(.console);
+    c.igSameLine(0, 4);
+    if (button("more-button", .more, "", .plain, leading, "Everything else, and its keys   `")) leading = !leading;
+
+    if (opening) |which| {
+        _ = c.igOpenPopup_Str(which, 0);
+        opening = null;
+    }
+    // The panels hang from the bar's right end.
+    for ([_]*const fn () void{ packagesPanel, filesPanel }) |draw| {
+        c.igSetNextWindowPos(xy(@max(0, screen.x - 12), bar + 4), c.ImGuiCond_Always, xy(1, 0));
+        draw();
+    }
+    if (narrow) tabs(screen.x);
+    if (missing.items.len > 0) missingLine(screen.x);
+}
+
+// On a narrow window one pane shows at a time: which.
+fn tabs(width: f32) void {
+    const y = c.igGetWindowPos().y + bar;
+    for ([_]View{ .code, .results }, [_][]const u8{ "Code", "Results" }, [_]Sign{ .code, .results }, 0..) |which, word, mark, index| {
+        const x = width / 2 * @as(f32, @floatFromInt(index));
+        c.igSetCursorPos(xy(x, bar));
+        c.igPushID_Int(@intCast(index));
+        if (c.igInvisibleButton("tab", xy(width / 2, tab), 0)) view = which;
+        c.igPopID();
+        const chosen = (view == .results) == (which == .results);
+        fill(x, y, width / 2, tab, if (chosen) background else panel);
+        if (chosen) fill(x, y, width / 2, 2, accent);
+        const front = if (chosen) text_colour else quiet;
+        const start = x + (width / 2 - widthOf(word) - 24) / 2;
+        sign(mark, start, y + (tab - 16) / 2, if (chosen) accent else quiet);
+        write(start + 24, y + (tab - row) / 2, front, word);
+    }
+}
+
+// What the file needs and Python has not, with the one button that brings it.
+fn missingLine(width: f32) void {
+    const y = bar + (if (narrow) tab else 0);
+    fill(0, y, width, notice, well);
+    fill(0, y, 3, notice, accent);
+    var line: [300]u8 = undefined;
+    var names: std.ArrayList(u8) = .empty;
+    defer names.deinit(allocator);
+    var each = std.mem.tokenizeScalar(u8, missing.items, '\n');
+    while (each.next()) |requirement| names.print(allocator, "{s}{s}", .{ if (names.items.len > 0) ", " else "", requirement }) catch return;
+    const words = printZ(&line, "This file needs {s}", .{names.items[0..@min(names.items.len, 200)]});
+    const start = width - 16 - buttonWidth("Install", .main);
+    c.igSetCursorPos(xy(start, y + (notice - button_height) / 2));
+    c.igBeginDisabled(installing);
+    if (button("missing", .save, "Install", .main, false, "")) installMissing();
+    c.igEndDisabled();
+    c.igPushClipRect(xy(0, y), xy(start - 16, y + notice), true);
+    write(16, y + (notice - row) / 2, text_colour, words);
+    c.igPopClipRect();
+}
+
+fn beginPanel(id: [*:0]const u8, title_: []const u8, width: f32) bool {
+    c.igPushStyleVar_Vec2(c.ImGuiStyleVar_WindowPadding, xy(16, 14));
+    const open = c.igBeginPopup(id, 0);
+    c.igPopStyleVar(1);
+    if (!open) return false;
+    // At once, though its field has the keys: a panel left open takes the next click to close.
+    if (c.igIsKeyPressed_Bool(c.ImGuiKey_Escape, false)) c.igCloseCurrentPopup();
+    c.igTextColored(accent, "%.*s", @as(c_int, @intCast(title_.len)), title_.ptr);
+    c.igDummy(xy(@min(width, c.igGetMainViewport().*.Size.x - 56), 2));
+    return true;
+}
+
+// Whether a list's line holds what its filter has.
+fn wants(line: []const u8, filter: *const [64:0]u8) bool {
+    return std.ascii.findIgnoreCase(line, std.mem.sliceTo(filter, 0)) != null;
+}
+
+// Files in and out: the picker, and those under HOME and beside the file, a press on one
+// saving it on the computer.
+fn filesPanel() void {
+    if (!beginPanel("files", "Files", 460)) return;
+    defer c.igEndPopup();
+    const width = c.igGetContentRegionAvail().x;
+    if (button("upload", .file, "Upload a file ...", .main, false, "")) {
+        act(.upload);
+        c.igCloseCurrentPopup();
+    }
+    c.igDummy(xy(0, 4));
+    c.igTextColored(quiet, "Save one on your computer:");
+    if (c.igIsWindowAppearing()) c.igSetKeyboardFocusHere(0);
+    c.igSetNextItemWidth(width);
+    _ = c.igInputTextWithHint("##filter", "filter", &file_filter, file_filter.len + 1, 0, null, null);
+    defer c.igEndChild();
+    c.igPushStyleVar_Vec2(c.ImGuiStyleVar_WindowPadding, xy(10, 4));
+    c.igPushStyleColor_Vec4(c.ImGuiCol_ChildBg, panel);
+    const shown = c.igBeginChild_Str("list", xy(width, 320), c.ImGuiChildFlags_AlwaysUseWindowPadding, 0);
+    c.igPopStyleColor(1);
+    c.igPopStyleVar(1);
+    if (!shown) return;
+    if (files.items.len == 0) return waitsForPython();
+    var lines = std.mem.tokenizeScalar(u8, files.items, '\n');
+    while (lines.next()) |path| {
+        if (!wants(path, &file_filter)) continue;
+        var name: [4096]u8 = undefined;
+        if (c.igSelectable_Bool(printZ(&name, "{s}", .{path}).ptr, false, 0, xy(0, 0))) {
+            helper("download", printZ(&name, "{s}", .{path}).ptr);
+            c.igCloseCurrentPopup();
+        }
+    }
+}
+
+// In a list that Python has not answered for yet: what it does first.
+fn waitsForPython() void {
     var line: [128]u8 = undefined;
-    c.igTextColored(accent, "%s", if (block.kind == .run) (printZ(&line, "[{d}]", .{block.cell})).ptr else "pip");
-    c.igSameLine(0, -1);
-    c.igTextUnformatted(block.title.ptr, block.title.ptr + block.title.len);
-    c.igSameLine(0, -1);
-    const elapsed: i64 = if (block.status == null) @intCast(now() - block.started) else block.milliseconds;
-    const seconds = @as(f64, @floatFromInt(elapsed)) / 1000;
-    const state = if (block.status) |status| switch (status) {
-        0 => printZ(&line, "{d:.1} s", .{seconds}),
-        1 => printZ(&line, "failed, {d:.1} s", .{seconds}),
-        2 => printZ(&line, "interrupted, {d:.1} s", .{seconds}),
-        -1 => printZ(&line, "ended with the kernel", .{}),
-        else => printZ(&line, "status {d}, {d:.1} s", .{ status, seconds }),
-    } else printZ(&line, "running {d:.0} s", .{seconds});
-    c.igTextColored(if (block.status == null) accent else muted, "%s", state.ptr);
+    say(quiet, if (kernel == 0) "Python has ended; a run starts it again." else if (loading[0] != 0)
+        printZ(&line, "Waits for Python, which loads {s}.", .{loadingName()})
+    else if (cellRunning())
+        "Waits for Python, which runs a cell."
+    else
+        "Asks Python ...");
+}
+
+// Packages: the pip line, and the installed distributions with their versions.
+fn packagesPanel() void {
+    if (!beginPanel("packages", "Packages", 420)) return;
+    defer c.igEndPopup();
+    const width = c.igGetContentRegionAvail().x;
+    c.igBeginDisabled(installing);
+    if (c.igIsWindowAppearing()) c.igSetKeyboardFocusHere(0);
+    c.igSetNextItemWidth(width - 8 - buttonWidth("Install", .main));
+    const entered = c.igInputTextWithHint("##pip", "what pip install takes: scipy ...", &pip_line, pip_line.len + 1, c.ImGuiInputTextFlags_EnterReturnsTrue, null, null);
+    c.igSameLine(0, 8);
+    if (button("install", .save, "Install", .main, false, "") or entered) {
+        pip(std.mem.sliceTo(&pip_line, 0));
+        pip_line[0] = 0;
+        if (narrow) view = .results;
+        c.igCloseCurrentPopup();
+    }
+    c.igEndDisabled();
+    c.igDummy(xy(0, 4));
+    c.igTextColored(quiet, "Installed:");
+    c.igSetNextItemWidth(width);
+    _ = c.igInputTextWithHint("##filter", "filter", &distribution_filter, distribution_filter.len + 1, 0, null, null);
+    if (!c.igBeginTable("distributions", 2, c.ImGuiTableFlags_ScrollY | c.ImGuiTableFlags_PadOuterX, xy(width, 320), 0)) return;
+    defer c.igEndTable();
+    if (distributions.items.len == 0) {
+        c.igTableNextRow(0, 0);
+        _ = c.igTableNextColumn();
+        return waitsForPython();
+    }
+    var lines = std.mem.tokenizeScalar(u8, distributions.items, '\n');
+    while (lines.next()) |line| {
+        const space = std.mem.lastIndexOfScalar(u8, line, ' ') orelse continue;
+        if (!wants(line[0..space], &distribution_filter)) continue;
+        c.igTableNextRow(0, 0);
+        _ = c.igTableNextColumn();
+        c.igTextUnformatted(line.ptr, line.ptr + space);
+        _ = c.igTableNextColumn();
+        say(quiet, line[space + 1 ..]);
+    }
+}
+
+fn say(value: c.ImVec4_c, bytes: []const u8) void {
+    c.igPushStyleColor_Vec4(c.ImGuiCol_Text, value);
+    c.igTextUnformatted(bytes.ptr, bytes.ptr + bytes.len);
+    c.igPopStyleColor(1);
 }
 
 fn printZ(buffer: []u8, comptime format: []const u8, arguments: anytype) [:0]const u8 {
@@ -1101,13 +1633,94 @@ fn printZ(buffer: []u8, comptime format: []const u8, arguments: anytype) [:0]con
     return buffer[0..written.len :0];
 }
 
+// The results: a page of runs, each under its title, what it gave indented beneath.
+
+const margin = 20;
+// What a run gave stands under its title, past its number.
+const indent = 28;
+
+// Text a cell printed, a value or an error, and its copy sign while the pointer is over it.
+fn textBlock(bytes: []const u8, value: c.ImVec4_c) void {
+    const trimmed = std.mem.trimEnd(u8, bytes, "\n");
+    const corner = c.igGetCursorScreenPos();
+    const width = c.igGetContentRegionAvail().x;
+    say(value, trimmed);
+    const height = c.igGetItemRectSize().y;
+    copySign(corner, width, height, trimmed);
+}
+
+fn copySign(corner: c.ImVec2_c, width: f32, height: f32, bytes: []const u8) void {
+    const visible = c.igIsWindowHovered(0) and c.igIsMouseHoveringRect(xy(corner.x - margin, corner.y - 4), xy(corner.x + width, corner.y + height + 4), true);
+    if (!visible) return;
+    const after = c.igGetCursorPos();
+    c.igSetCursorScreenPos(xy(c.igGetWindowPos().x + c.igGetWindowSize().x - 54, corner.y - 1));
+    c.igPushID_Int(@intCast(bytes.len));
+    if (button("copy", .copy, "", .small, true, "Copy this text")) {
+        const copied = allocator.dupeSentinel(u8, bytes, 0) catch return;
+        defer allocator.free(copied);
+        c.igSetClipboardText(copied.ptr);
+        setStatus("copied");
+    }
+    c.igPopID();
+    // Back under the text, which an item has to take for ImGui to count it in.
+    c.igSetCursorPos(after);
+    c.igDummy(xy(0, 0));
+}
+
+// An error: what went wrong first, in the alert's colour, then where, quiet.
+fn failureBlock(bytes: []const u8) void {
+    const trimmed = std.mem.trimEnd(u8, bytes, "\n");
+    const what = lastLine(trimmed);
+    const corner = c.igGetCursorScreenPos();
+    c.igPushTextWrapPos(0);
+    say(alert, what);
+    c.igPopTextWrapPos();
+    const where = std.mem.trimEnd(u8, trimmed[0 .. trimmed.len - what.len], "\n");
+    if (where.len > 0) say(quiet, where);
+    copySign(corner, c.igGetContentRegionAvail().x, c.igGetCursorScreenPos().y - corner.y, trimmed);
+}
+
+fn runHeader(block: *const Block, first: bool) void {
+    var line: [128]u8 = undefined;
+    const window = c.igGetWindowPos();
+    const width = c.igGetWindowSize().x;
+    c.igDummy(xy(0, if (first) 6 else 18));
+    const corner = c.igGetCursorScreenPos();
+    if (!first) fill(window.x + margin, corner.y - 12, width - 2 * margin, 1, raised);
+    const failed = block.status != null and block.status.? != 0;
+    const tone = if (block.status == null) accent else if (failed) alert else quiet;
+    const elapsed: i64 = if (block.status == null) @intCast(now() - block.started) else block.milliseconds;
+    const seconds = @as(f64, @floatFromInt(elapsed)) / 1000;
+    const state = if (kept != .none) (if (narrow) "last run" else "from the last run") else if (block.status) |status| switch (status) {
+        0 => printZ(&line, "{d:.1} s", .{seconds}),
+        1 => printZ(&line, "failed   {d:.1} s", .{seconds}),
+        2 => printZ(&line, "stopped   {d:.1} s", .{seconds}),
+        -1 => printZ(&line, "ended with Python", .{}),
+        else => printZ(&line, "status {d}   {d:.1} s", .{ status, seconds }),
+    } else if (loading[0] != 0 and block.kind == .run)
+        printZ(&line, "{s} {s} {s}   {d:.0} s", if (interrupted_at != 0) .{ "stops after", loadingName(), "loads", seconds } else .{ "waits for", loadingName(), "to load", seconds })
+    else
+        printZ(&line, "running {d:.0} s", .{seconds});
+    const end = window.x + width - margin - widthOf(state) - 4;
+    write(end, corner.y, tone, state);
+    var label: [32]u8 = undefined;
+    const number = if (block.kind == .run) printZ(&label, "{d}", .{block.cell}) else printZ(&label, "pip", .{});
+    const start = corner.x + @max(indent, widthOf(number) + 14);
+    write(corner.x, corner.y, if (block.status == null) accent else muted, number);
+    c.igPushClipRect(xy(start, corner.y), xy(end - 12, corner.y + row + 2), true);
+    write(start, corner.y, text_bright, block.title);
+    c.igPopClipRect();
+    c.igDummy(xy(1, row));
+}
+
 fn figureBlock(block: *const Block, index: usize) void {
     const figure = block.figure.?;
     const width: f32 = @floatFromInt(figure.width);
     const height: f32 = @floatFromInt(figure.height);
-    const scale = @min(1, c.igGetContentRegionAvail().x / width);
-    c.igImage(.{ ._TexData = null, ._TexID = @intFromPtr(figure.texture) }, .{ .x = width * scale, .y = height * scale }, .{ .x = 0, .y = 0 }, .{ .x = 1, .y = 1 });
-    if (c.igSmallButton("save png")) {
+    const scale = @min(1 / figure.density, c.igGetContentRegionAvail().x / width);
+    c.igImage(.{ ._TexData = null, ._TexID = @intFromPtr(figure.texture) }, xy(width * scale, height * scale), xy(0, 0), xy(1, 1));
+    outdent();
+    if (button("save", .save, "PNG", .small, false, "Save this figure on your computer")) {
         var name: [256]u8 = undefined;
         const destination = printZ(&name, "figure-{d}-{d}.png", .{ block.cell, index });
         var payload: [4096]u8 = undefined;
@@ -1121,79 +1734,101 @@ fn figureBlock(block: *const Block, index: usize) void {
 const page_rows = 12;
 
 fn tableBlock(table: *Table) void {
-    var line: [128]u8 = undefined;
     const columns = @min(table.names.items.len, 512);
-    c.igTextColored(muted, "%s", printZ(&line, "{d} rows, {d} columns{s}", .{ table.rows, columns, if (table.gone) " (gone: the kernel let go of it)" else "" }).ptr);
-    if (!table.gone) {
-        c.igSameLine(0, -1);
-        if (c.igSmallButton("save csv")) request("csv", table.id, printZ(&line, "table-{d}.csv", .{table.id}), &.{});
-    }
-    if (columns == 0) return;
+    if (columns == 0) return tableFoot(table, columns);
     if (!table.loaded) return askRows(table, 0);
-    if (table.rows > page_rows) pager(table);
     // Each column as wide as its first page's widest cell, or its name and the sort's arrow.
     const padding = 2 * c.igGetStyle().*.CellPadding.x;
     if (table.widths.items.len == 0) {
         for (table.names.items[0..columns], 0..) |name, column| {
-            var width = c.igCalcTextSize(name.ptr, null, false, -1).x + c.igGetFontSize();
-            for (0..table.count) |row| {
-                const cell = table.cells.items[row * table.names.items.len + column];
-                width = @max(width, c.igCalcTextSize(cell.ptr, cell.ptr + cell.len, false, -1).x);
+            var width = widthOf(name) + 18;
+            for (0..table.count) |line| {
+                width = @max(width, widthOf(table.cells.items[line * table.names.items.len + column]));
             }
-            table.widths.append(allocator, width + padding) catch return;
+            table.widths.append(allocator, @min(width + padding, 420)) catch return;
         }
     }
     const shown: f32 = @floatFromInt(@min(table.rows, page_rows) + 1);
-    const height = shown * (c.igGetTextLineHeight() + 2 * c.igGetStyle().*.CellPadding.y) + c.igGetStyle().*.ScrollbarSize + 4;
-    const flags = c.ImGuiTableFlags_ScrollX | c.ImGuiTableFlags_BordersInnerV | c.ImGuiTableFlags_RowBg |
-        c.ImGuiTableFlags_Resizable | c.ImGuiTableFlags_Sortable | c.ImGuiTableFlags_SortTristate | c.ImGuiTableFlags_SizingFixedFit;
-    if (!c.igBeginTable("frame", @intCast(columns), flags, .{ .x = 0, .y = height }, 0)) return;
-    defer c.igEndTable();
-    for (table.names.items[0..columns], table.widths.items) |name, width| c.igTableSetupColumn(name.ptr, c.ImGuiTableColumnFlags_WidthFixed, width, 0);
-    c.igTableHeadersRow();
-    const specs = c.igTableGetSortSpecs();
-    if (specs != null and specs.*.SpecsDirty) {
-        table.sort = 0;
-        if (specs.*.SpecsCount > 0) {
-            const spec = specs.*.Specs[0];
-            const column: i64 = spec.ColumnIndex + 1;
-            table.sort = if (spec.SortDirection == c.ImGuiSortDirection_Descending) -column else column;
+    var total: f32 = 0;
+    for (table.widths.items) |width| total += width;
+    const space = c.igGetContentRegionAvail().x;
+    const scrolls = total > space;
+    const height = shown * (row + 2 * c.igGetStyle().*.CellPadding.y) + 6 + (if (scrolls) c.igGetStyle().*.ScrollbarSize else 0);
+    const flags = c.ImGuiTableFlags_ScrollX | c.ImGuiTableFlags_BordersInnerV | c.ImGuiTableFlags_Resizable | c.ImGuiTableFlags_SizingFixedFit;
+    if (!c.igBeginTable("frame", @intCast(columns), flags, xy(if (scrolls) 0 else total + 2, height), 0)) return tableFoot(table, columns);
+    for (table.names.items[0..columns], table.widths.items) |name, width| c.igTableSetupColumn(name.ptr, c.ImGuiTableColumnFlags_WidthFixed, width - padding, 0);
+    // The names over their columns, numbers' at the right as they are: a press sorts, down, up, as it was.
+    c.igTableNextRow(0, 0);
+    for (0..columns) |column| {
+        _ = c.igTableNextColumn();
+        c.igPushID_Int(@intCast(column));
+        defer c.igPopID();
+        const name = table.names.items[column];
+        const corner = c.igGetCursorScreenPos();
+        const room = @max(1, c.igGetContentRegionAvail().x);
+        const number: i64 = @intCast(column + 1);
+        if (c.igInvisibleButton("sort", xy(room, row), 0) and !table.gone) {
+            table.sort = if (table.sort == -number) number else if (table.sort == number) 0 else -number;
+            askRows(table, 0);
         }
-        specs.*.SpecsDirty = false;
-        askRows(table, 0);
+        const sorted = table.sort == number or table.sort == -number;
+        const front = if (sorted) accent else if (c.igIsItemHovered(0)) text_colour else quiet;
+        const x = if (table.numeric.items[column]) corner.x + @max(0, room - widthOf(name)) else corner.x;
+        write(x, corner.y, front, name);
+        if (sorted) sign(if (table.sort > 0) .up else .down, if (table.numeric.items[column]) x - 18 else x + widthOf(name) + 2, corner.y + 3, accent);
+        fill(corner.x - 10, corner.y + row + 1, room + 21, 1, raised);
     }
     // The page held until the next comes: no row is ever blank while it does.
-    for (0..table.count) |row| {
+    const over = c.igTableGetHoveredRow();
+    for (0..table.count) |line| {
         c.igTableNextRow(0, 0);
+        if (over == @as(c_int, @intCast(line + 1))) c.igTableSetBgColor(c.ImGuiTableBgTarget_RowBg0, ink(panel), -1);
         for (0..columns) |column| {
             _ = c.igTableNextColumn();
-            const cell = table.cells.items[row * table.names.items.len + column];
+            const cell = table.cells.items[line * table.names.items.len + column];
             if (table.numeric.items[column]) {
-                const width = c.igCalcTextSize(cell.ptr, cell.ptr + cell.len, false, -1).x;
                 const room = c.igGetContentRegionAvail().x;
-                if (room > width) c.igSetCursorPosX(c.igGetCursorPosX() + room - width);
+                if (room > widthOf(cell)) c.igSetCursorPosX(c.igGetCursorPosX() + room - widthOf(cell));
             }
-            c.igTextUnformatted(cell.ptr, cell.ptr + cell.len);
+            // The index, which names the rows, is quieter than what they hold.
+            say(if (column == 0) quiet else text_colour, cell);
         }
     }
+    c.igEndTable();
+    tableFoot(table, columns);
 }
 
-// Rows FIRST-LAST of ROWS, and the arrows to the first, previous, next and last pages.
-fn pager(table: *Table) void {
+// A small button's sign under the edge of what stands above it.
+fn outdent() void {
+    c.igSetCursorPosX(c.igGetCursorPosX() - 6);
+}
+
+// A table's foot: its pages, its size, and the button that saves it.
+fn tableFoot(table: *Table, columns: usize) void {
     var line: [128]u8 = undefined;
-    const last_page = (table.rows - 1) / page_rows * page_rows;
-    c.igBeginDisabled(table.waiting or table.gone);
-    defer c.igEndDisabled();
-    for ([_]struct { [*:0]const u8, u64 }{
-        .{ "<<", 0 }, .{ "<", table.offset -| page_rows }, .{ ">", @min(table.offset + page_rows, last_page) }, .{ ">>", last_page },
-    }, 0..) |arrow, index| {
-        if (index == 2) {
-            c.igSameLine(0, -1);
-            c.igTextColored(muted, "%s", printZ(&line, "rows {d}-{d} of {d}", .{ table.offset + 1, table.offset + table.count, table.rows }).ptr);
-        }
-        if (index > 0) c.igSameLine(0, -1);
-        if (c.igSmallButton(arrow[0]) and arrow[1] != table.offset) askRows(table, arrow[1]);
+    if (!table.gone) outdent();
+    if (table.rows > page_rows and columns > 0) {
+        const last_page = (table.rows - 1) / page_rows * page_rows;
+        c.igBeginDisabled(table.waiting or table.gone);
+        const back = button("back", .left, "", .small, false, "The rows before");
+        c.igSameLine(0, 0);
+        const onward = button("onward", .right, "", .small, false, "The next rows");
+        c.igEndDisabled();
+        if (back and table.offset > 0) askRows(table, table.offset - page_rows);
+        if (onward and table.offset < last_page) askRows(table, table.offset + page_rows);
+        c.igSameLine(0, 10);
     }
+    if (!table.gone) {
+        if (button("save", .save, "CSV", .small, false, "Save the whole table on your computer")) request("csv", table.id, printZ(&line, "table-{d}.csv", .{table.id}), &.{});
+        c.igSameLine(0, 10);
+    }
+    const from = if (table.count == 0) 0 else table.offset + 1;
+    const size = if (table.gone and kept == .none) printZ(&line, "{d} rows (Python let go of them)", .{table.rows}) else if (table.rows > page_rows)
+        printZ(&line, "{d} to {d} of {d} rows", .{ from, table.offset + table.count, table.rows })
+    else
+        printZ(&line, "{d} rows", .{table.rows});
+    c.igSetCursorPosY(c.igGetCursorPosY() + 1);
+    say(muted, size);
 }
 
 // A page of rows from offset, in the order the table shows, unless one is on its way.
@@ -1204,213 +1839,254 @@ fn askRows(table: *Table, offset: u64) void {
     request("rows", table.id, "", &.{ @intCast(offset), page_rows, table.sort });
 }
 
-// The quit button's, which on the page leads back to the shell.
+// The quit command's, which on the page leads back to the shell.
 var quitting = false;
 
-fn toolbar() void {
-    c.igAlignTextToFramePadding();
-    c.igTextColored(accent, "cyndi");
-    c.igSameLine(0, -1);
-    c.igTextColored(if (unsaved) accent else muted, "%s%s", std.fs.path.basename(file_path).ptr, if (unsaved) "*".ptr else "".ptr);
-    c.igSameLine(0, 16);
-    if (c.igButton("run", .{ .x = 0, .y = 0 })) runCurrent(false);
-    c.igSameLine(0, -1);
-    if (c.igButton("run all", .{ .x = 0, .y = 0 })) runAll();
-    c.igSameLine(0, -1);
-    if (c.igButton("interrupt", .{ .x = 0, .y = 0 })) interrupt();
-    c.igSameLine(0, -1);
-    if (c.igButton("restart", .{ .x = 0, .y = 0 })) restart();
-    c.igSameLine(0, -1);
-    if (c.igButton("clear", .{ .x = 0, .y = 0 })) clear();
-    c.igSameLine(0, -1);
-    if (c.igButton("quit", .{ .x = 0, .y = 0 })) quitting = true;
-    c.igSameLine(0, -1);
-    // The picker at once; the file keeps its name, beside the file, and upload says where.
-    if (c.igButton("upload", .{ .x = 0, .y = 0 })) helper("upload", folder.ptr);
-    c.igSameLine(0, -1);
-    if (c.igButton("download", .{ .x = 0, .y = 0 })) {
-        request("files", 0, "", &.{});
-        _ = c.igOpenPopup_Str("download", 0);
-    }
-    downloadList();
-    c.igSameLine(0, -1);
-    // On, in the accent; the mode is in the status line.
-    const vim = c.cyndi_vim_mode()[0] != 0;
-    if (vim) c.igPushStyleColor_Vec4(c.ImGuiCol_Text, accent);
-    if (c.igButton("vim", .{ .x = 0, .y = 0 })) c.cyndi_vim_toggle();
-    if (vim) c.igPopStyleColor(1);
-    c.igSameLine(0, -1);
-    const open = console_open;
-    if (open) c.igPushStyleColor_Vec4(c.ImGuiCol_Text, accent);
-    if (c.igButton("console", .{ .x = 0, .y = 0 })) toggleConsole();
-    if (open) c.igPopStyleColor(1);
-    c.igSameLine(0, 16);
-    c.igTextUnformatted("pip install", null);
-    c.igSameLine(0, -1);
-    c.igBeginDisabled(installing);
-    c.igSetNextItemWidth(@max(80, c.igGetContentRegionAvail().x - 170));
-    const entered = c.igInputTextWithHint("##pip", "package ...", &pip_line, pip_line.len + 1, c.ImGuiInputTextFlags_EnterReturnsTrue, null, null);
-    c.igSameLine(0, -1);
-    if (c.igButton("install", .{ .x = 0, .y = 0 }) or entered) {
-        pip(std.mem.sliceTo(&pip_line, 0));
-        pip_line[0] = 0;
-    }
-    c.igEndDisabled();
-    c.igSameLine(0, -1);
-    if (c.igButton("installed", .{ .x = 0, .y = 0 })) {
-        request("list", 0, "", &.{});
-        _ = c.igOpenPopup_Str("installed", 0);
-    }
-    installedList();
-    if (missing.items.len > 0) {
-        c.igAlignTextToFramePadding();
-        c.igTextColored(accent, "missing:");
-        var lines = std.mem.tokenizeScalar(u8, missing.items, '\n');
-        while (lines.next()) |requirement| {
-            c.igSameLine(0, -1);
-            c.igTextUnformatted(requirement.ptr, requirement.ptr + requirement.len);
-        }
-        c.igSameLine(0, -1);
-        c.igBeginDisabled(installing);
-        if (c.igButton("install them", .{ .x = 0, .y = 0 })) installMissing();
-        c.igEndDisabled();
-    }
+// What the results say before anything ran: the one thing to press, and three ways on.
+fn welcome() void {
+    const width = c.igGetWindowSize().x;
+    const inner = @min(440, width - 2 * margin);
+    const left = (width - inner) / 2;
+    c.igSetCursorPos(xy(left, @max(24, c.igGetWindowSize().y * 0.24)));
+    c.igBeginGroup();
+    c.igPushFont(null, 32);
+    c.igTextColored(text_bright, "Nothing has run yet.");
+    c.igPopFont();
+    c.igDummy(xy(0, 4));
+    c.igPushTextWrapPos(left + inner);
+    say(quiet, "Tables, figures and what your code prints come here, the newest at the bottom.");
+    c.igPopTextWrapPos();
+    c.igDummy(xy(0, 12));
+    if (button("welcome", .all, "Run all cells", .main, false, "")) runAll();
+    // A phone has none of these keys.
+    if (!narrow) c.igDummy(xy(0, 16));
+    if (!narrow) for ([_][2][]const u8{
+        .{ "Ctrl+Enter", "runs the cell under the cursor" },
+        .{ "Shift+Enter", "runs it and goes to the next" },
+        .{ "`", "shows every command and its key" },
+    }) |line| {
+        say(accent, line[0]);
+        c.igSameLine(128, 0);
+        say(quiet, line[1]);
+    };
+    c.igEndGroup();
 }
 
-// The transcript's furthest scroll a frame ago.
-var transcript_end: f32 = 0;
+// The kept run opens at a heading: the first after which all of it is in view, or its figure's.
+// For how many frames more its place is set, as its tables take their sizes, in a view of which size.
+var settling: u32 = 0;
+var settled_in: c.ImVec2_c = .{ .x = 0, .y = 0 };
+var headings: std.ArrayList(f32) = .empty;
 
-// The files under HOME (and the file's own folder), those the filter names: a click offers one
-// to the browser, which saves it on the computer.
-fn downloadList() void {
-    if (!c.igBeginPopup("download", 0)) return;
-    defer c.igEndPopup();
-    c.igTextColored(muted, "a file to save on your computer");
-    if (c.igIsWindowAppearing()) c.igSetKeyboardFocusHere(0);
-    c.igSetNextItemWidth(480);
-    _ = c.igInputTextWithHint("##filter", "filter", &file_filter, file_filter.len + 1, 0, null, null);
-    const wanted = std.mem.sliceTo(&file_filter, 0);
-    if (!c.igBeginChild_Str("files", .{ .x = 480, .y = 400 }, 0, 0)) return c.igEndChild();
-    defer c.igEndChild();
-    var lines = std.mem.tokenizeScalar(u8, files.items, '\n');
-    while (lines.next()) |path| {
-        if (std.ascii.findIgnoreCase(path, wanted) == null) continue;
-        var name: [4096]u8 = undefined;
-        if (c.igSelectable_Bool(printZ(&name, "{s}", .{path}).ptr, false, 0, .{ .x = 0, .y = 0 })) {
-            helper("download", printZ(&name, "{s}", .{path}).ptr);
-            c.igCloseCurrentPopup();
-        }
-    }
+// The first heading from which all that follows fits the view.
+fn wholeFrom(end: f32) ?f32 {
+    for (headings.items) |heading| if (end - heading + 24 <= c.igGetWindowHeight()) return heading;
+    return null;
 }
 
-// The installed distributions and their versions, those the filter names.
-fn installedList() void {
-    if (!c.igBeginPopup("installed", 0)) return;
-    defer c.igEndPopup();
-    if (c.igIsWindowAppearing()) c.igSetKeyboardFocusHere(0);
-    c.igSetNextItemWidth(360);
-    _ = c.igInputTextWithHint("##filter", "filter", &distribution_filter, distribution_filter.len + 1, 0, null, null);
-    const wanted = std.mem.sliceTo(&distribution_filter, 0);
-    if (!c.igBeginTable("distributions", 2, c.ImGuiTableFlags_ScrollY | c.ImGuiTableFlags_RowBg, .{ .x = 360, .y = 400 }, 0)) return;
-    defer c.igEndTable();
-    var lines = std.mem.tokenizeScalar(u8, distributions.items, '\n');
-    while (lines.next()) |line| {
-        const space = std.mem.lastIndexOfScalar(u8, line, ' ') orelse continue;
-        if (std.ascii.findIgnoreCase(line[0..space], wanted) == null) continue;
-        c.igTableNextRow(0, 0);
-        _ = c.igTableNextColumn();
-        c.igTextUnformatted(line.ptr, line.ptr + space);
-        _ = c.igTableNextColumn();
-        c.igPushStyleColor_Vec4(c.ImGuiCol_Text, muted);
-        c.igTextUnformatted(line.ptr + space + 1, line.ptr + line.len);
-        c.igPopStyleColor(1);
-    }
+// Lets a view too tall for what is left of the transcript begin at its heading all the same.
+fn roomUnder(height: f32) void {
+    c.igDummy(xy(0, @max(0, c.igGetWindowHeight() - 24 - height)));
 }
 
-// What an empty transcript says: the keys, how files come in and go out, the console.
-const hint =
-    \\Ctrl+Enter runs the cell under the cursor, Shift+Enter runs it and goes on,
-    \\Ctrl+Shift+Enter runs them all, Ctrl+. interrupts.
-    \\
-    \\Files: upload brings one from your computer beside this file; download saves
-    \\one from here on your computer, as each table's save csv and figure's save png do.
-    \\
-    \\The console opens a shell under this transcript, where the cyndi command (and Pi,
-    \\amy install pi-dolly) lists, changes, adds and runs this file's cells.
-;
+// Where the transcript was put as it grew: at a heading, or at its end when the last run is taller than the view.
+var rests: f32 = 0;
+fn follow(end: f32, following: bool) void {
+    const max = c.igGetScrollMaxY();
+    if (wholeFrom(end)) |heading| if (heading > headings.items[0]) {
+        roomUnder(end - heading);
+        if (following) c.igSetScrollY_Float(heading);
+        rests = @min(heading, max);
+        return;
+    };
+    if (following and max > c.igGetScrollY()) c.igSetScrollHereY(1);
+    rests = max;
+}
+
+fn opensAt(end: f32, figure: f32) void {
+    const size = c.igGetWindowSize();
+    if (size.x != settled_in.x or size.y != settled_in.y) settling = 6;
+    settled_in = size;
+    const at = @min(figure, wholeFrom(end) orelse figure);
+    roomUnder(end - at);
+    if (settling == 0) return;
+    settling -= 1;
+    c.igSetScrollY_Float(at);
+}
 
 fn transcript() void {
-    if (blocks.items.len == 0) c.igTextColored(muted, "%s", @as([*:0]const u8, hint));
-    // At its end, it stays there as it grows (a table's rows come frames
+    if (blocks.items.len == 0) return welcome();
+    // Where it was put, it follows as it grows (a table's rows come frames
     // after it); scrolled up, it stays put.
-    const following = c.igGetScrollY() >= transcript_end - 4;
+    const following = c.igGetScrollY() >= rests - 4;
+    headings.clearRetainingCapacity();
+    var figure: f32 = std.math.floatMax(f32);
     for (blocks.items, 0..) |*block, index| {
         c.igPushID_Int(@intCast(index));
         defer c.igPopID();
+        const inset: f32 = if (narrow or block.kind == .run or block.kind == .pip) 0 else indent;
+        if (inset > 0) c.igIndent(inset);
+        defer if (inset > 0) c.igUnindent(inset);
         switch (block.kind) {
             .run, .pip => {
-                if (index > 0) c.igSpacing();
-                runHeader(block);
-                if (block.kind == .pip and block.text.items.len > 0) textBlock(block.text.items, muted);
+                headings.append(allocator, c.igGetCursorPosY()) catch {};
+                runHeader(block, index == 0);
+                if (block.kind == .pip and block.text.items.len > 0) textBlock(block.text.items, quiet);
             },
-            .note => c.igTextColored(muted, "%.*s", @as(c_int, @intCast(block.text.items.len)), block.text.items.ptr),
+            .note => say(quiet, block.text.items),
             .out, .value => textBlock(block.text.items, text_colour),
-            .err => textBlock(block.text.items, muted),
-            .failure => textBlock(block.text.items, accent),
-            .figure => figureBlock(block, index),
+            .err => textBlock(block.text.items, quiet),
+            .failure => failureBlock(block.text.items),
+            .figure => {
+                if (headings.getLastOrNull()) |heading| figure = @min(figure, heading);
+                figureBlock(block, index);
+            },
             .table => tableBlock(block.table.?),
         }
     }
-    if (following and c.igGetScrollMaxY() > c.igGetScrollY()) c.igSetScrollHereY(1);
-    transcript_end = c.igGetScrollMaxY();
+    c.igDummy(xy(0, 10));
+    const end = c.igGetCursorPosY();
+    if (kept != .none) opensAt(end, figure) else follow(end, following);
     grew = false;
 }
 
+// Each cell's state for its place in the editor: whether what the results hold came from the text
+// it has now, from an older one, failed, or runs.
+var marks: std.ArrayList(u8) = .empty;
+fn markCells() void {
+    const text = editorText();
+    cells(text, &cell_list);
+    marks.clearRetainingCapacity();
+    for (cell_list.items) |cell| {
+        const source = text[cell.start..cell.end];
+        const known = fingerprint(source);
+        var mark: u8 = if (blank(source)) '-' else ' ';
+        for (blocks.items) |*block| {
+            if (block.kind != .run) continue;
+            const same = block.source == known;
+            if (!same and (block.title.len == 0 or !std.mem.eql(u8, block.title, title(source)))) continue;
+            mark = if (block.status) |status| (if (status != 0) 'f' else if (same and kept == .none) 'd' else 'o') else 'r';
+        }
+        for (queued.items) |pending| if (fingerprint(pending.source) == known) {
+            mark = 'q';
+        };
+        marks.append(allocator, mark) catch return;
+    }
+}
+
+fn fingerprint(source: []const u8) u64 {
+    return std.hash.Wyhash.hash(0, std.mem.trimEnd(u8, source, " \n"));
+}
+
+// The bar's height, the tabs' under it on a narrow window, the notice's and the foot's.
+var bar: f32 = 48;
+var tab: f32 = 42;
+var notice: f32 = 44;
+var footer: f32 = 28;
+// The editor's share of the width, which the line between the panes sets.
+var share: f32 = 0.48;
+
 fn frame() void {
-    c.igSetNextWindowPos(.{ .x = 0, .y = 0 }, c.ImGuiCond_Always, .{ .x = 0, .y = 0 });
-    c.igSetNextWindowSize(c.igGetMainViewport().*.Size, c.ImGuiCond_Always);
+    const screen = c.igGetMainViewport().*.Size;
+    narrow = screen.x < 720;
+    showKept();
+    row = c.igGetFontSize();
+    button_height = row + (if (narrow) @as(f32, 18) else 10);
+    bar = button_height + 16;
+    tab = row + 20;
+    notice = button_height + 12;
+    footer = row + 6;
+    c.igSetNextWindowPos(xy(0, 0), c.ImGuiCond_Always, xy(0, 0));
+    c.igSetNextWindowSize(screen, c.ImGuiCond_Always);
     _ = c.igBegin("cyndi", null, c.ImGuiWindowFlags_NoDecoration | c.ImGuiWindowFlags_NoMove | c.ImGuiWindowFlags_NoSavedSettings |
         c.ImGuiWindowFlags_NoBringToFrontOnFocus | c.ImGuiWindowFlags_NoScrollWithMouse);
     toolbar();
-    c.igSeparator();
-    // Below the panes: a spacing, the separator's pixel, a spacing and the status line, which the
-    // window holds exactly (a few pixels more let the wheel move the whole window).
-    const footer = c.igGetFrameHeightWithSpacing() + c.igGetStyle().*.ItemSpacing.y + 1;
-    const area = c.igGetContentRegionAvail();
-    const half = (area.x - c.igGetStyle().*.ItemSpacing.x) / 2;
-    if (c.cyndi_editor(half, area.y - footer)) edited();
-    c.igSameLine(0, -1);
-    // The right pane: the transcript, and under it the console while it is open.
-    const pane = area.y - footer;
-    const above = if (console_open) @round(pane * 0.55) else pane;
-    c.igBeginGroup();
-    if (c.igBeginChild_Str("transcript", .{ .x = half, .y = above }, c.ImGuiChildFlags_Borders, c.ImGuiWindowFlags_HorizontalScrollbar)) {
-        figure_width = c.igGetContentRegionAvail().x - c.igGetStyle().*.ScrollbarSize;
+    const top = bar + (if (narrow) tab else 0) + (if (missing.items.len > 0) notice else 0);
+    const height = screen.y - top - footer;
+    const code = view != .results;
+    const results = if (narrow) view == .results else view != .code;
+    const split = if (code and results) @round(screen.x * share) else if (code) screen.x else 0;
+    if (code) {
+        c.igSetCursorPos(xy(0, top));
+        markCells();
+        if (c.cyndi_editor(split, height, marks.items.ptr, @intCast(marks.items.len))) edited();
+        const pressed = c.cyndi_editor_pressed();
+        if (pressed >= 0 and pressed < cell_list.items.len) {
+            const cell = cell_list.items[@intCast(pressed)];
+            run(editorText()[cell.start..cell.end], cell.line);
+        }
+    }
+    if (results) resultsPane(split, top, screen.x - split, height);
+    if (code and results) {
+        // The line between them, which the pointer takes hold of.
+        c.igSetCursorPos(xy(split - 4, top));
+        _ = c.igInvisibleButton("between", xy(8, height), 0);
+        if (c.igIsItemActive()) share = std.math.clamp(c.igGetMousePos().x / screen.x, 0.2, 0.8);
+        const held = c.igIsItemActive() or c.igIsItemHovered(0);
+        if (held) c.igSetMouseCursor(c.ImGuiMouseCursor_ResizeEW);
+        fill(split - (if (held) @as(f32, 1) else 0), top, if (held) 2 else 1, height, if (held) accent else raised);
+    }
+    foot(screen);
+    c.igEnd();
+    leaderPanel();
+}
+
+fn resultsPane(x: f32, top: f32, width: f32, height: f32) void {
+    const above = if (console_open) @round(height * 0.55) else height;
+    c.igSetCursorPos(xy(x, top));
+    c.igPushStyleVar_Vec2(c.ImGuiStyleVar_WindowPadding, xy(margin, 12));
+    c.igPushStyleColor_Vec4(c.ImGuiCol_ChildBg, background);
+    if (c.igBeginChild_Str("transcript", xy(width, above), c.ImGuiChildFlags_AlwaysUseWindowPadding, c.ImGuiWindowFlags_HorizontalScrollbar)) {
+        figure_width = width - 2 * margin - c.igGetStyle().*.ScrollbarSize - (if (narrow) @as(f32, 0) else indent);
         transcript();
     }
     c.igEndChild();
     if (console_open) {
+        c.igSetCursorPos(xy(x, top + above));
+        c.igPushStyleColor_Vec4(c.ImGuiCol_ChildBg, well);
         const flags = c.ImGuiWindowFlags_NoScrollbar | c.ImGuiWindowFlags_NoScrollWithMouse;
-        if (c.igBeginChild_Str("console", .{ .x = half, .y = pane - above - c.igGetStyle().*.ItemSpacing.y }, c.ImGuiChildFlags_Borders, flags)) {
+        if (c.igBeginChild_Str("console", xy(width, height - above), c.ImGuiChildFlags_AlwaysUseWindowPadding, flags)) {
+            fill(x, c.igGetWindowPos().y, width, 1, if (c.cyndi_console_focused()) accent else raised);
             const space = c.igGetContentRegionAvail();
+            c.cyndi_console_text(true);
             c.cyndi_console_draw(space.x, space.y);
+            c.cyndi_console_text(false);
         }
         c.igEndChild();
+        c.igPopStyleColor(1);
     }
-    c.igEndGroup();
-    c.igSeparator();
-    c.igAlignTextToFramePadding();
-    const mode = c.cyndi_vim_mode();
-    if (mode[0] != 0) {
-        c.igTextColored(accent, "%s", mode);
-        c.igSameLine(0, 24);
+    c.igPopStyleColor(1);
+    c.igPopStyleVar(1);
+}
+
+// The foot: what Python does, what was said last, and where the cursor is.
+fn foot(screen: c.ImVec2_c) void {
+    var line: [160]u8 = undefined;
+    var loading_line: [80]u8 = undefined;
+    const y = screen.y - footer;
+    const middle = y + (footer - row) / 2;
+    fill(0, y, screen.x, footer, panel);
+    const busy = kernel != 0 and (running() or installing);
+    const state = if (kernel == 0) "Python has ended" else if (running()) (if (interrupted_at != 0) "stopping" else "running") else if (installing) "installing" else if (loading[0] != 0) printZ(&loading_line, "loading {s}", .{loadingName()}) else "ready";
+    fill(16, y + footer / 2 - 4, 8, 8, if (kernel == 0) alert else if (busy) accent else muted);
+    write(34, middle, if (busy) text_colour else quiet, state);
+    var x = 34 + widthOf(state) + 24;
+    const mode = std.mem.span(c.cyndi_vim_mode());
+    if (mode.len > 0) {
+        write(x, middle, accent, mode);
+        x += widthOf(mode) + 24;
     }
-    var line: [64]u8 = undefined;
-    const state = if (kernel == 0) "no kernel" else if (running()) "running" else if (installing) "installing" else "ready";
-    c.igTextColored(if (kernel != 0 and (running() or installing)) accent else muted, "%s", printZ(&line, "kernel {s}", .{state}).ptr);
-    c.igSameLine(0, 24);
-    c.igTextColored(muted, "%s", @as([*:0]const u8, &status_line));
-    c.igEnd();
+    const cursor = c.cyndi_editor_cursor();
+    const text = editorText();
+    const before = text[0..@min(cursor, text.len)];
+    const column = before.len - (if (std.mem.lastIndexOfScalar(u8, before, '\n')) |newline| newline + 1 else 0);
+    const place = if (narrow) "" else printZ(&line, "cell {d} of {d}     {d}:{d}     {s}", .{ cellAt(cursor) + 1, cell_list.items.len,
+        std.mem.count(u8, before, "\n") + 1, column + 1, if (unsaved) "not saved" else "saved" });
+    const end = screen.x - 16 - widthOf(place);
+    write(end, middle, muted, place);
+    c.igPushClipRect(xy(x, y), xy(end - 16, screen.y), true);
+    write(x, middle, text_colour, std.mem.sliceTo(&status_line, 0));
+    c.igPopClipRect();
 }
 
 // The keys cyndi takes before ImGui sees them.
@@ -1442,6 +2118,28 @@ fn shortcut(event: *const c.SDL_Event) bool {
     return true;
 }
 
+// The leader and the key after it: whether the event was one of them. The leader twice types itself.
+fn led(event: *const c.SDL_Event) bool {
+    if (event.type == c.SDL_TEXTINPUT) {
+        const typed = std.mem.sliceTo(&event.text.text, 0);
+        const lead = std.mem.eql(u8, typed, "`");
+        if (!leading) {
+            // The console's keys are its programs'.
+            if (c.cyndi_console_focused()) return false;
+            leading = lead;
+            return lead;
+        }
+        leading = false;
+        if (lead) return false;
+        for (commands) |command| if (typed.len == 1 and typed[0] == command.key) act(command.act);
+        return true;
+    }
+    if (!leading) return false;
+    if (event.type == c.SDL_KEYDOWN and event.key.keysym.sym == c.SDLK_ESCAPE) leading = false;
+    // A key's press comes before its letter; its release goes on, for a key ImGui holds down.
+    return event.type == c.SDL_KEYDOWN and (event.key.keysym.sym < c.SDLK_LCTRL or event.key.keysym.sym > c.SDLK_RGUI);
+}
+
 // Whether an event waits for ImGui to take the events it holds: after a click, every event (it
 // moves the keys to the editor, the console or a field, and turns vim on), and a click or a
 // shortcut behind typed keys (a run takes the editor's text with them).
@@ -1452,7 +2150,7 @@ fn waits(event: *const c.SDL_Event) bool {
         click_held = false;
         return false;
     }
-    return click_held or event.type == c.SDL_MOUSEBUTTONDOWN or event.type == c.SDL_MOUSEBUTTONUP or chordOf(event) != null;
+    return click_held or event.type == c.SDL_MOUSEBUTTONDOWN or event.type == c.SDL_MOUSEBUTTONUP or chordOf(event) != null or (leading and event.type == c.SDL_TEXTINPUT);
 }
 
 /// What a frame draws, as a number.
@@ -1496,11 +2194,13 @@ pub fn main(init: std.process.Init.Minimal) u8 {
         return 1;
     };
     _ = c.igCreateContext(null);
-    c.cyndi_io(font_path, 16);
+    c.cyndi_io(font_path);
     style();
     _ = c.ImGui_ImplSDL2_InitForSDLRenderer(window, renderer);
     _ = c.ImGui_ImplSDLRenderer2_Init(renderer);
     if (c.getenv("DISPLAY") == null) c.cyndi_page();
+    // Not in a window of cher, whose size the terminal under cyndi does not know.
+    const on_page = c.getenv("DISPLAY") == null and c.getenv("DOLLY_WINDOWS") == null;
     startKernel();
 
     // A frame is drawn for an event, and twenty a second while the kernel or
@@ -1510,7 +2210,7 @@ pub fn main(init: std.process.Init.Minimal) u8 {
     var settle: u32 = frames;
     var showing: u64 = 0;
     while (true) {
-        const busy = kernel != 0 and (running() or installing or incoming.items.len > 0) or helper_pid != 0 or waitingTables() or
+        const busy = kernel != 0 and (running() or installing or loading[0] != 0 or incoming.items.len > 0) or helper_pid != 0 or waitingTables() or
             c.cyndi_console_running() or clients.items.len > 0;
         var event: c.SDL_Event = undefined;
         if (settle == 0 and c.SDL_WaitEventTimeout(null, if (busy) 50 else 500) != 0) {
@@ -1524,7 +2224,9 @@ pub fn main(init: std.process.Init.Minimal) u8 {
             _ = c.SDL_PeepEvents(&event, 1, c.SDL_GETEVENT, c.SDL_FIRSTEVENT, c.SDL_LASTEVENT);
             if (event.type == c.SDL_QUIT) return quit();
             if (event.type == c.SDL_WINDOWEVENT) showing = 0;
-            if (!c.cyndi_console_key(&event) and !shortcut(&event) and !c.cyndi_vim_key(&event)) _ = c.ImGui_ImplSDL2_ProcessEvent(&event);
+            if (on_page and event.type == c.SDL_WINDOWEVENT and event.window.event == c.SDL_WINDOWEVENT_RESIZED) c.cyndi_resized(window);
+            if (!c.cyndi_finger(&event) and !led(&event) and !c.cyndi_console_key(&event) and !shortcut(&event) and !c.cyndi_vim_key(&event))
+                c.cyndi_event(event);
             if (event.type == c.SDL_MOUSEBUTTONDOWN or event.type == c.SDL_MOUSEBUTTONUP) click_held = true;
             settle = frames;
         }
@@ -1544,7 +2246,7 @@ pub fn main(init: std.process.Init.Minimal) u8 {
         if (settle == 0) continue;
         settle -= 1;
         c.ImGui_ImplSDLRenderer2_NewFrame();
-        c.ImGui_ImplSDL2_NewFrame();
+        c.cyndi_new_frame(renderer);
         c.igNewFrame();
         frame();
         c.igRender();
@@ -1556,6 +2258,11 @@ pub fn main(init: std.process.Init.Minimal) u8 {
         _ = c.SDL_RenderClear(renderer);
         c.ImGui_ImplSDLRenderer2_RenderDrawData(c.igGetDrawData(), renderer);
         c.SDL_RenderPresent(renderer);
+        // The window stands: what the file imports is loaded while it is read.
+        if (!warmed and kernel != 0) {
+            warmed = true;
+            request("warm", 0, "", &.{});
+        }
     }
 }
 
