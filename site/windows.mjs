@@ -121,6 +121,10 @@ const viewport = () => document.documentElement.style.setProperty("--dolly-windo
 function attach(view) {
   const { frame } = view, page = frame.contentDocument;
   if (!page) return say(view, "This page cannot be shown here.");
+  // Which graphics card it is lies over the program's picture in a window; that there is none stays.
+  const quiet = new frame.contentWindow.CSSStyleSheet();
+  quiet.replaceSync('#gpu-status:not([data-gpu="unavailable"]) { display: none !important; }');
+  page.adoptedStyleSheets.push(quiet);
   frame.contentWindow.addEventListener("pointerdown", () => raise(view), { capture: true, passive: true });
   // Every other key is the program's, Tab and Escape too: this one leads out to the bar, Tab back in.
   frame.contentWindow.addEventListener("keydown", event => {
