@@ -47,8 +47,32 @@ gone after it is read. Not run: the image built with it, and `./program/#NAME` t
 a tree with older images rebuilt the whole closure from system-build; it was stopped. The round builds it, unless cher3
 takes the programs' names first: then `open_asked` in `home.c` goes again.
 
+## A stranger's phone, 25 December
+
+Chrome emulating 360x640, 390x844, 430x932, 844x390 and 820x1180 with the processor halved (load 40 to 86), and
+Playwright's WebKit, which can tap but not flick. `demos/landing/test/front-phone-browser.mjs` holds the rows with a star.
+
+| | Before | Now |
+| --- | --- | --- |
+| The font arrives late * | Chrome shifts 0.0007 to 0.0012; WebKit by up to 2 px | 0 in both (the fallback fonts carry the font's widths and heights) |
+| Text at 200 % * | 59 px of room to the side at 390, 90 at 360 | none (the jump links wrap) |
+| Names on a narrow phone * | 15 words broken in two at 320, 3 at 360 | none (one column at 320) |
+| Fetched before the first scroll, 1.6 Mbit/s, 150 ms, processor at a quarter | 633 kB on both phones, 932 on the tablet | 320 kB at 360, 556 at 390, 1,031 on the tablet; its pictures weigh more |
+| First text, first picture there | 0.6 to 1.0 s, 1.7 to 1.9 s | 0.8 to 1.1 s, 1.1 to 2.0 s (one run each: no difference shown) |
+| Height of the jump and footer links | 41 to 43 px | 44 at least |
+| What a screen reader reads | "long 6,952 stones" | "long, 6,952 stones" |
+
+Right before and after: no flick moved the page the wrong way, moved an entry or shifted the layout; a flick that starts
+on a card or a program opens nothing *; a finger in an open window leaves the page behind exactly still; Back after
+turning the phone twice comes back to the same entry (8 px off in Chrome, 0 in WebKit). Contrast: grey 7.1, yellow 10.3, text 11.8 to 1.
+Nothing on the page is animated.
+
+Left as the browser has it: a finger that stops a moving page opened nothing in 75 tries, one that comes when the page
+has stood still (18 ms and more) is a tap and opened all 15 times; a guard would swallow tapped links too. A swipe
+clearly more sideways than up moves nothing, on an empty page as well.
+
 Not measured: a real phone and its address bar (no rule of the page uses the window's height, nothing is
-fixed), Safari on a device; in Playwright's WebKit wheel and keys scroll and the layout stands. All pictures and icons together: 0.95 MB, loaded as they come near.
+fixed), Safari on a device; in Playwright's WebKit wheel and keys scroll and the layout stands. All pictures and icons together: 1.44 MB in two sizes, 0.41 of them the small ones; a device takes one size, as it comes near.
 
 ## Open
 

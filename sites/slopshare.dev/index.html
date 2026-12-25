@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
     <meta name="color-scheme" content="dark">
     <meta name="theme-color" content="#262626">
-    <meta name="description" content="Dolly: a small computer that runs in a browser tab, with a shell, windows and real programs. Nothing is installed and no server runs it.">
+    <meta name="description" content="Dolly: a small computer that runs in a browser tab, with a command line, windows and real programs. Free, without an account, and nothing is installed.">
     <title>Dolly</title>
     <link rel="icon" href="./site/icon.svg">
     <link rel="preload" href="./dist/IosevkaTerm-SemiBold-page.woff" as="font" type="font/woff" crossorigin>
@@ -16,16 +16,35 @@
         font-weight: 600;
         font-display: swap;
       }
-      /* The device's own monospace at Iosevka's width, so that no line moves when the font comes. */
+      /* The device's own monospace with Iosevka's width and height, so that nothing moves when the font comes. */
       @font-face {
-        font-family: "Until Iosevka";
-        src: local("Menlo"), local("DejaVu Sans Mono"), local("DroidSansMono"), local("Droid Sans Mono"), local("Consolas"), local("Courier New");
-        size-adjust: 83.2%;
+        font-family: "Until Iosevka A";
+        src: local("Menlo"), local("DejaVu Sans Mono");
+        size-adjust: 83.05%;
+        ascent-override: 116.2%;
+        descent-override: 34.3%;
+        line-gap-override: 0%;
+      }
+      @font-face {
+        font-family: "Until Iosevka B";
+        src: local("Consolas");
+        size-adjust: 90.94%;
+        ascent-override: 106.1%;
+        descent-override: 31.3%;
+        line-gap-override: 0%;
+      }
+      @font-face {
+        font-family: "Until Iosevka C";
+        src: local("Droid Sans Mono"), local("DroidSansMono"), local("Courier New"), local("Liberation Mono");
+        size-adjust: 83.32%;
+        ascent-override: 115.8%;
+        descent-override: 34.2%;
+        line-gap-override: 0%;
       }
       :root {
         color: #e8e3d7;
         background: #262626;
-        font: 600 106.25%/1.5 "Dolly IosevkaTerm SemiBold", "Until Iosevka", monospace;
+        font: 600 106.25%/1.5 "Dolly IosevkaTerm SemiBold", "Until Iosevka A", "Until Iosevka B", "Until Iosevka C", monospace;
       }
       /* An iPhone enlarges text by itself when it lies on its side. */
       @supports (-webkit-touch-callout: none) { :root { -webkit-text-size-adjust: 100%; } }
@@ -37,13 +56,15 @@
       h1 { color: #f2d45c; font-size: 2.6rem; line-height: 1; }
       header p { max-width: 46rem; margin-top: 1.1rem; }
       header .quiet { margin-top: 0.4rem; }
-      header .jump { display: flex; gap: 1.6rem; margin-top: 0.6rem; }
-      .jump a { padding: 0.5rem 0; }
+      header .jump { display: flex; flex-wrap: wrap; gap: 0 1.6rem; margin-top: 0.6rem; }
+      .jump a { min-width: 44px; padding: 0.6rem 0; }
       [id] { scroll-margin-top: 1rem; }
       .quiet, .card span, .tiles small { color: #b7b1a6; }
       h2 { margin: 0 0 0.6rem; color: #b7b1a6; font-size: 0.9rem; text-transform: uppercase; }
       .card, .tiles a { border: 1px solid #77736c; text-decoration: none; }
       .card b, .tiles b { color: #f2d45c; font-weight: inherit; }
+      /* A screen reader pauses between a name and what it is. */
+      .card b::after, .tiles b::after { content: "" / ","; }
       .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: 0.6rem; }
       .new { margin: 1rem 0 2.2rem; }
       .new .card:nth-child(-n + 4) { grid-column: 1 / -1; }
@@ -59,8 +80,9 @@
       .start img { grid-row: 1 / 3; align-self: start; }
       .new .card:nth-child(-n + 4) b { font-size: 1.25rem; }
       .groups section { margin-top: 1.9rem; }
-      .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: 0.5rem; }
-      .tiles a { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 0.7rem; align-content: center; min-height: 4rem; padding: 0.5rem 0.6rem; line-height: 1.35; }
+      .groups p { margin: -0.3rem 0 0.6rem; font-size: 0.88rem; }
+      .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.2rem), 1fr)); gap: 0.5rem; }
+      .tiles a { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 0.5rem; align-content: center; min-height: 4rem; padding: 0.5rem 0.6rem; line-height: 1.35; }
       .tiles img, .tiles i { grid-row: span 2; align-self: center; width: 40px; height: 40px; }
       .tiles i { border: 1px solid #77736c; color: #f2d45c; font-style: normal; font-size: 22px; line-height: 38px; text-align: center; }
       .tiles b { align-self: end; }
@@ -74,7 +96,7 @@
       }
       footer { margin-top: 2.6rem; padding-top: 1.2rem; border-top: 1px solid #55524c; }
       footer ul { display: flex; flex-wrap: wrap; gap: 0 1.6rem; margin: 0 0 1rem; padding: 0; list-style: none; }
-      footer li a { display: inline-block; padding: 0.45rem 0; }
+      footer li a { display: inline-block; padding: 0.6rem 0; }
       @media (min-width: 44rem) {
         .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; }
         .new .card:nth-child(-n + 4) { grid-column: span 2; }
@@ -88,52 +110,54 @@
     <div class="page">
       <header>
         <h1>DOLLY</h1>
-        <p>A small computer that runs in this page. Nothing is installed on your device and no server runs it: the page's files are the whole system.</p>
-        <p class="quiet">Pick something. It is fetched once and opens in a window here.</p>
+        <p>A small computer that runs in this browser tab, with a command line, windows and real programs: Python, Git, Blender, games.</p>
+        <p>It is free, needs no account and installs nothing. The programs run on your device, not on a server.</p>
+        <p class="quiet">What you pick is downloaded and opens in a window here. The large ones say their size.</p>
         <p class="jump"><a href="#demos">Demos</a> <a href="#start">Start</a> <a href="#programs">Programs</a></p>
         <noscript><p>The programs need JavaScript. This page, the videos and the documentation do not.</p></noscript>
       </header>
       <main>
         <nav class="cards new" id="demos" aria-label="Demos">
-          <a class="card" href="./dominoes/" data-window="Dominoes" data-still><img src="./front/dominoes-page.webp" alt="" width="1280" height="800" fetchpriority="high" decoding="async">
+          <a class="card" href="./dominoes/" data-window="Dominoes" data-still><img src="./front/dominoes-page.webp" srcset="./front/dominoes-page-small.webp 800w, ./front/dominoes-page.webp 1280w" sizes="(min-width: 44rem) 40rem, 16rem" alt="" width="1280" height="800" fetchpriority="high" decoding="async">
             <b>Dominoes, one evening long</b> <span>6,952 stones and one push.</span></a>
-          <a class="card" href="./gorge/" data-window="Six worlds" data-still><img src="./front/gorge-page.webp" alt="" width="1280" height="800" decoding="async">
+          <a class="card" href="./gorge/" data-window="Six worlds" data-still><img src="./front/gorge-page.webp" srcset="./front/gorge-page-small.webp 800w, ./front/gorge-page.webp 1280w" sizes="(min-width: 44rem) 40rem, 16rem" alt="" width="1280" height="800" decoding="async">
             <b>Six worlds to walk through</b> <span>A street in the rain, a reef, a canyon, snow, crystals, a cathedral.</span></a>
-          <a class="card" href="./windfield/" data-window="A field in the wind" data-still><img src="./front/windfield-page.webp" alt="" width="1280" height="800" loading="lazy" decoding="async">
+          <a class="card" href="./windfield/" data-window="A field in the wind" data-still><img src="./front/windfield-page.webp" srcset="./front/windfield-page-small.webp 800w, ./front/windfield-page.webp 1280w" sizes="(min-width: 44rem) 40rem, 16rem" alt="" width="1280" height="800" loading="lazy" decoding="async">
             <b>A field in the wind</b> <span>Grass and paper cranes. Draw where the wind blows.</span></a>
-          <a class="card" href="./machine-page/" data-window="Dolly from inside" data-still><img src="./front/machine-page-page.webp" alt="" width="1280" height="800" loading="lazy" decoding="async">
+          <a class="card" href="./machine-page/" data-window="Dolly from inside" data-still><img src="./front/machine-page-page.webp" srcset="./front/machine-page-page-small.webp 800w, ./front/machine-page-page.webp 1280w" sizes="(min-width: 44rem) 40rem, 16rem" alt="" width="1280" height="800" loading="lazy" decoding="async">
             <b>Dolly from inside</b> <span>Type a command and see the programs, their memory and the files. 61 MB.</span></a>
-          <a class="card" href="./furor/" data-window="The office" data-still><img src="./front/furor-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
+          <a class="card" href="./furor/" data-window="The office" data-still><img src="./front/furor-page.webp" srcset="./front/furor-page-small.webp 480w, ./front/furor-page.webp 800w" sizes="(min-width: 44rem) 20rem, 10rem" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>An office you can break</b> <span>Seven tools, and it goes back together.</span></a>
-          <a class="card" href="./forest-alone/" data-window="The forest" data-still><img src="./front/forest-alone-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
-            <b>Every line Dolly ever had, as a forest</b> <span>Each file a tree, what was deleted a stump. 30 MB.</span></a>
-          <a class="card" href="./shakira/" data-window="A house of windows" data-still><img src="./front/shakira-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
+          <a class="card" href="./forest-alone/" data-window="The forest" data-still><img src="./front/forest-alone-page.webp" srcset="./front/forest-alone-page-small.webp 480w, ./front/forest-alone-page.webp 800w" sizes="(min-width: 44rem) 20rem, 10rem" alt="" width="800" height="500" loading="lazy" decoding="async">
+            <b>Every line Dolly ever had, as a forest</b> <span>Its source code: each file a tree, each deleted one a stump. 30 MB.</span></a>
+          <a class="card" href="./shakira/" data-window="A house of windows" data-still><img src="./front/shakira-page.webp" srcset="./front/shakira-page-small.webp 480w, ./front/shakira-page.webp 800w" sizes="(min-width: 44rem) 20rem, 10rem" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>A house of windows over the sea</b> <span>Four rooms with running programs in them. 115 MB.</span></a>
-          <a class="card" href="./rise/" data-window="A city that rises" data-still><img src="./front/rise-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
-            <b>A city that rises while Git is compiled</b> <span>A house for each file; the slower, the higher. 71 MB.</span></a>
-          <a class="card" href="./world/" data-window="Twenty lines of C" data-still><img src="./front/world-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
+          <a class="card" href="./rise/" data-window="A city that rises" data-still><img src="./front/rise-page.webp" srcset="./front/rise-page-small.webp 480w, ./front/rise-page.webp 800w" sizes="(min-width: 44rem) 20rem, 10rem" alt="" width="800" height="500" loading="lazy" decoding="async">
+            <b>A city that rises while Git is compiled</b> <span>A house for each file. The longer it took, the taller. 71 MB.</span></a>
+          <a class="card" href="./world/" data-window="Twenty lines of C" data-still><img src="./front/world-page.webp" srcset="./front/world-page-small.webp 480w, ./front/world-page.webp 800w" sizes="(min-width: 44rem) 20rem, 10rem" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>A world made of twenty lines of C</b> <span>Change a number and the mountains move. 38 MB.</span></a>
-          <a class="card" href="./gravity/" data-window="A city of its own code" data-still><img src="./front/gravity-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
-            <b>A city built from the code that holds it up</b> <span>Turn gravity up; the engine compiles anew. 42 MB.</span></a>
-          <a class="card" href="./bell/" data-window="The bell"><img src="./front/bell-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
+          <a class="card" href="./gravity/" data-window="A city of its own code" data-still><img src="./front/gravity-page.webp" srcset="./front/gravity-page-small.webp 480w, ./front/gravity-page.webp 800w" sizes="(min-width: 44rem) 20rem, 10rem" alt="" width="800" height="500" loading="lazy" decoding="async">
+            <b>A city built from the code that holds it up</b> <span>Turn gravity up and the engine is compiled again. 42 MB.</span></a>
+          <a class="card" href="./bell/" data-window="The bell"><img src="./front/bell-page.webp" srcset="./front/bell-page-small.webp 480w, ./front/bell-page.webp 800w" sizes="(min-width: 44rem) 20rem, 10rem" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>Shape a bell and hear what it became</b> <span>641 kg of bronze, with sound. 210 MB.</span></a>
-          <a class="card" href="./every-byte-land/" data-window="Every byte" data-still><img src="./front/every-byte-land-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
+          <a class="card" href="./every-byte-land/" data-window="Every byte" data-still><img src="./front/every-byte-land-page.webp" srcset="./front/every-byte-land-page-small.webp 480w, ./front/every-byte-land-page.webp 800w" sizes="(min-width: 44rem) 20rem, 10rem" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>Every byte of this computer</b> <span>Its files as one country, a column for each byte. 59 MB.</span></a>
         </nav>
         <nav aria-labelledby="start">
           <h2 id="start">Start</h2>
           <div class="cards start">
-          <a class="card" href="./default/" data-window="Terminal"><img src="./front/default-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
-            <b>Terminal</b> <span>A shell, its text tools, and amy, which installs the rest.</span></a>
-          <a class="card" href="./landing/" data-window="Desktop"><img src="./front/landing-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
+          <a class="card" href="./default/" data-window="Terminal"><img src="./front/default-page.webp" srcset="./front/default-page-small.webp 480w, ./front/default-page.webp 800w" sizes="(min-width: 44rem) 20rem, 10rem" alt="" width="800" height="500" loading="lazy" decoding="async">
+            <b>Terminal</b> <span>A command line. Its program amy installs the others.</span></a>
+          <a class="card" href="./landing/" data-window="Desktop"><img src="./front/landing-page.webp" srcset="./front/landing-page-small.webp 480w, ./front/landing-page.webp 800w" sizes="(min-width: 44rem) 20rem, 10rem" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>Desktop</b> <span>Windows, tiles and tabs, and every program below one tap away.</span></a>
-          <a class="card" href="./workspace/" data-window="Workspace"><img src="./front/workspace-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
-            <b>Workspace with an agent</b> <span>Say what you need. It installs the programs and opens them in windows.</span></a>
+          <a class="card" href="./workspace/" data-window="Workspace"><img src="./front/workspace-page.webp" srcset="./front/workspace-page-small.webp 480w, ./front/workspace-page.webp 800w" sizes="(min-width: 44rem) 20rem, 10rem" alt="" width="800" height="500" loading="lazy" decoding="async">
+            <b>Workspace with an agent</b> <span>Say what you need. It installs the programs and opens them, with a model you have an account or a key for.</span></a>
           </div>
         </nav>
         <nav class="groups" id="programs" aria-label="Programs">
         <section>
           <h2>Agents</h2>
+          <p class="quiet">They work with a model you have an account or a key for.</p>
           <div class="tiles">
           <a href="./program/#pi-gpui" data-window="Pi GPUI"><img src="./front/pi-gpui.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Pi GPUI</b> <small>coding agent</small></a>
           <a href="./program/#padu" data-window="Padu"><img src="./front/padu.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Padu</b> <small>coding agents</small></a>
@@ -157,7 +181,7 @@
           <div class="tiles">
           <a href="./photocraft-photos/" data-window="PhotoCraft"><img src="./front/photocraft.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>PhotoCraft</b> <small>photo editor</small></a>
           <a href="./program/#godot-editor" data-window="Godot"><img src="./front/godot-editor.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Godot</b> <small>game editor</small></a>
-          <a href="./program/#blender" data-window="Blender"><img src="./front/blender.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Blender</b> <small>3D</small></a>
+          <a href="./program/#blender" data-window="Blender"><img src="./front/blender.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Blender</b> <small>3D, 123 MB</small></a>
           <a href="./program/#mtpaint" data-window="mtPaint"><img src="./front/mtpaint.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>mtPaint</b> <small>painting</small></a>
           <a href="./program/#gpicview" data-window="GPicView"><img src="./front/gpicview.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>GPicView</b> <small>pictures</small></a>
           </div>
@@ -177,19 +201,19 @@
           <a href="./ladybird-browser/" data-window="Ladybird"><img src="./front/ladybird.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Ladybird</b> <small>web browser</small></a>
           <a href="./program/#netsurf" data-window="NetSurf"><img src="./front/netsurf.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>NetSurf</b> <small>web browser</small></a>
           <a href="./cyndi-sales/" data-window="Cyndi"><img src="./front/cyndi.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Cyndi</b> <small>data and plots</small></a>
-          <a href="./home-planner/" data-window="Home planner"><img src="./front/home-planner.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Home planner</b> <small>a flat, with an agent</small></a>
+          <a href="./home-planner/" data-window="Home planner"><img src="./front/home-planner.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Home planner</b> <small>plan a flat with an agent</small></a>
           </div>
         </section>
         <section>
           <h2>Programming</h2>
           <div class="tiles">
-          <a href="./program/#python" data-window="Python"><img src="./front/python.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Python</b> <small>its prompt</small></a>
+          <a href="./program/#python" data-window="Python"><img src="./front/python.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Python</b> <small>interactive prompt</small></a>
           <a href="./program/#go" data-window="Go"><img src="./front/go.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Go</b> <small>compiler</small></a>
           <a href="./program/#mojo" data-window="Mojo"><img src="./front/mojo.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Mojo</b> <small>compiler</small></a>
           <a href="./program/#rust" data-window="Rust"><img src="./front/rust.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Rust</b> <small>compiler</small></a>
-          <a href="./program/#zig-llvm" data-window="Zig"><img src="./front/zig-llvm.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Zig</b> <small>compiler</small></a>
+          <a href="./program/#zig-llvm" data-window="Zig"><img src="./front/zig-llvm.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Zig</b> <small>compiler, 112 MB</small></a>
           <a href="./program/#lean" data-window="Lean"><img src="./front/lean.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Lean</b> <small>proofs, 770 MB</small></a>
-          <a href="./program/#ocaml" data-window="OCaml"><img src="./front/ocaml.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>OCaml</b> <small>its prompt</small></a>
+          <a href="./program/#ocaml" data-window="OCaml"><img src="./front/ocaml.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>OCaml</b> <small>interactive prompt</small></a>
           </div>
         </section>
         <section>
@@ -207,10 +231,10 @@
         <section>
           <h2>Whole systems</h2>
           <div class="tiles">
-          <a href="./desktop/" data-window="X11 desktop"><img src="./front/system-monitor.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>X11 desktop</b> <small>IceWM, X programs</small></a>
-          <a href="./wine/" data-window="Windows programs"><i aria-hidden="true">W</i><b>Windows programs</b> <small>Wine</small></a>
-          <a href="./program/#donna" data-window="Donna"><img src="./front/donna.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Donna</b> <small>Dolly in Dolly</small></a>
-          <a href="./program/#system-monitor" data-window="System Monitor"><img src="./front/system-monitor.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>System Monitor</b> <small>what runs</small></a>
+          <a href="./desktop/" data-window="X11 desktop"><img src="./front/system-monitor.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>X11 desktop</b> <small>the classic Unix one</small></a>
+          <a href="./wine/" data-window="Windows programs"><i aria-hidden="true">W</i><b>Windows programs</b> <small>run by Wine</small></a>
+          <a href="./program/#donna" data-window="Donna"><img src="./front/donna.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Donna</b> <small>Dolly inside Dolly</small></a>
+          <a href="./program/#system-monitor" data-window="System Monitor"><img src="./front/system-monitor.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>System Monitor</b> <small>what is running</small></a>
           </div>
         </section>
         </nav>

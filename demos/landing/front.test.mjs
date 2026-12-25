@@ -25,7 +25,7 @@ test("every window opens an image the site has, or a tile of the landing", () =>
 test("every picture is there, with a size that keeps its place", () => {
   for (const [image] of page.matchAll(/<img [^>]*>/g)) {
     assert.match(image, / width="\d+" height="\d+"/, image);
-    const [, path] = image.match(/src="\.\/([^"]*)"/);
-    assert.ok(existsSync(new URL(`../../sites/slopshare.dev/${path}`, import.meta.url)), path);
+    for (const [, path] of image.matchAll(/[" ]\.\/(front\/[^" ]*)/g))
+      assert.ok(existsSync(new URL(`../../sites/slopshare.dev/${path}`, import.meta.url)), path);
   }
 });
