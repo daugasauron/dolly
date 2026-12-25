@@ -179,6 +179,34 @@ struct Tiles(Movable):
             at = split
         return False
 
+    def alone(mut self, id: UInt64, width: Int, height: Int, area: Rect) -> Bool:
+        """The window that halved this one's tile sent to halve the largest other, where this one's is
+        then at least so large; whether it is."""
+        var at = self.find(id)
+        if at < 0 or self.nodes[at].parent < 0:
+            return False
+        var before = self.nodes.copy()
+        var workspace = self.nodes[at].workspace
+        var split = self.nodes[at].parent
+        var other = self.nodes[self.nodes[split].second if self.nodes[split].first == at else self.nodes[split].first].id
+        if other != 0:
+            self.remove(other)
+            var largest = Tile(0, Rect(0, 0, 0, 0))
+            for tile in self.frames(workspace, area):
+                if tile.id == id:
+                    if tile.frame.width < width or tile.frame.height < height:
+                        largest = Tile(0, Rect(0, 0, 0, 0))
+                        break
+                elif tile.frame.width * tile.frame.height > largest.frame.width * largest.frame.height:
+                    largest = tile.copy()
+            if largest.id != 0:
+                self.add(other, workspace, largest.id, largest.frame.width >= largest.frame.height)
+                for tile in self.frames(workspace, area):
+                    if tile.id == id and tile.frame.width >= width and tile.frame.height >= height:
+                        return True
+        self.nodes = before^
+        return False
+
     def grow(mut self, id: UInt64, across: Bool, by: Int):
         """The window's part of the nearest split that way larger by `by` of WHOLE, or smaller."""
         var at = self.find(id)

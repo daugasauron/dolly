@@ -190,6 +190,7 @@ FILE /usr/share/cher/start.html
     p { max-width: 44rem; color: #b0b0b0; }
     ul { margin: 1.5rem 0; padding: 0; list-style: none; }
     a { display: inline-block; min-width: 12rem; padding: 0.5rem 0; color: #f2d45c; }
+    @media (max-width: 36rem) { a { display: block; padding: 0.8rem 0 0; } }
     </style>
     <h1>Ladybird, in a window of cher</h1>
     <p>A web browser that runs inside this page. This first page is a file here; the links leave for the web. A site opens

@@ -240,6 +240,21 @@ def main() raises:
     third.now += 5000
     _ = third.keeps()
     assert_equal(frame(third, 2)[0], 298)
+    # One that opened at its tile's size and is halved by the next has its tile back: that halves another.
+    var fourth = Desk(1600, 900, files=False, space="/none")
+    fourth.open_tiled = True
+    opened(fourth, 1, "one")
+    answered(fourth)
+    opened(fourth, 2, "two")
+    answered(fourth)
+    var whole = frame(fourth, 2)
+    var own = (fourth.windows[fourth.find(2)].width, fourth.windows[fourth.find(2)].height)
+    opened(fourth, 3, "three")
+    keeps(fourth, 2, own[0], own[1])
+    assert_true(fourth.tiles.holds(2))
+    assert_equal(frame(fourth, 2), whole)
+    assert_equal(frame(fourth, 1)[2], whole[2])
+    assert_equal(frame(fourth, 3)[0], 0)
     print("tiles: passed")
     if len(argv()) > 1:
         var bytes = List[UInt8](capacity=len(pictures) * 4)

@@ -655,7 +655,7 @@ struct Desk(Movable):
 
     def keeps(mut self) -> Int:
         """A window that stays larger than its tile gets the room it needs from its neighbour, or
-        leaves the tiles for the middle of the screen, as it does where that room was taken again; how many ms until the next is looked at, -1: none."""
+        its tile back from the window that halved it, which halves another; else it leaves the tiles for the middle of the screen, as it does where that room was taken again; how many ms until the next is looked at, -1: none."""
         var next = -1
         for n in reversed(range(len(self.asked))):
             var ask = self.asked[n].copy()
@@ -683,6 +683,9 @@ struct Desk(Movable):
                 and self.tiles.make_room(ask.id, False, frame.height, self.css(LEAST_TILE[1]), area)
             ):
                 self.given.append(ask.id)
+                self.lay(workspace)
+                continue
+            if self.tiles.alone(ask.id, frame.width, frame.height, area):
                 self.lay(workspace)
                 continue
             self.untile(ask.id, workspace)
