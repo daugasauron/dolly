@@ -1,0 +1,78 @@
+# A first session built in the page waits for thousands of fsyncs in Firefox
+
+- STATUS: OPEN
+- PRIORITY: 60
+- TAGS: firefox,test,page
+
+## State
+
+Found by the demo swarm of 24 December 2026; explored, not mended (the owner: "This work should not implement/fix those tasks"). Branches named below
+hold evidence or a first try and are not merged. Lines of code are those of commit edf841846, on the branch `round/0.1.12` and not on main.
+
+## The finding
+
+- STATUS: OPEN
+- PRIORITY: 200
+- TAGS: page,test,firefox
+
+25 December 2026, R5. One of four runs of sdl-cher in Firefox on the merged page never opened its first
+session in 180 s (13:56 to 14:00, `work/swarm/tree-record/build/demo-noted-sdlcher-1.log`; nothing of its
+page was saved).
+
+### What was found
+
+The session is `/custom/rebuild/`: the page reads 20 packages (37 packs), puts each together and builds an
+image of them. Firefox makes every file of origin-private storage in transactions of its own, three fsyncs
+each, one after another, and the page waits for them. Counted with a library that notes each fsync
+(`work/swarm/scratch-r5/fsync-log.c`, `open-hang.mjs`), on `tree-r5before`, whose page files for this are
+those of the merged page:
+
+| profile | fsyncs | in fsync, s | open after, s |
+| --- | --- | --- | --- |
+| on the disk, 5 starts | 2,242 to 2,253 | 4 to 36 | 28 to 43 |
+| in /dev/shm, 2 starts | 2,253 | 0 | 22, 24 |
+| on the disk, 50 ms added to each fsync, 1 start | | | not open after 180, still reading packages |
+| on the disk, 1 s added to each fsync, 1 start | | | not open after 180 |
+
+Load 45 to 52. A slowed start shows "loading", no error, and a build log that creeps, a line in
+several seconds; it would end the test as the red run ended, by its 180 s.
+
+**That the red run was this is an inference.** What speaks for it: from 13:58:00 to 14:01:00 the disk's writes
+waited 71 to 278 ms, and for a minute and a half of that it did 5 to 8 flushes a second (50 to 90 in much of the
+green runs' time). At 8 a second 2,242 fsyncs take 280 s. The flushes could also be few because Firefox had
+stopped for another reason; that is not excluded.
+
+Two other starts of that kind stood for 180 s this week and named no cause: `scratch-r1/r56.log` (Firefox) and
+`scratch-03/pop-two.log`. Not looked into further.
+
+### What is done, on `next/builds-keep-no-packs` (from round/next-core)
+
+1. bddf8ee7b, tests only: the demos' headless Firefox has its profile in memory, as test/browser.mjs has had
+   since 22 December; the demos' own launch had been left out. sdl-cher in Firefox: 54 and 52 s at load 61 to 63,
+   98 to 121 s before (other runs, other load). Costs up to 700 MB of the boxes' memory for each running Firefox.
+   The installed Firefox, in a window, still has its profile on the disk.
+2. e09b5fa30, the page: a build no longer writes the packs it downloads to the pack store, only to remove them
+   once the image cache holds the images. In turns, the profile on the disk:
+
+| | fsyncs | open after, s |
+| --- | --- | --- |
+| before | 2,242, 2,253, 2,242 | 43, 28, 40 |
+| after | 874, 873, 879 | 29, 23, 26 |
+
+   With 50 ms added to each fsync it opens between 90 and 180 s, where the page before does not in 180.
+
+   Chrome: 21, 22, 22 s before, 20, 22, 31 s after: no gain. No image is rebuilt.
+
+   Green on round/unlock's images (aa9e1315c with both commits, tree-r5ff), once in each browser: pack-store,
+   pack-retry, custom-session, image-network, image-input, sdl-cher; the unit tests packaged-snapshot and
+   snapshot-packs. Not run on round/next-core's own images, which do not exist yet.
+
+### Left
+
+- Queued: Firefox with its profile in memory, five times two tabs at once and fifteen times alone, on the page as
+  it is (`work/swarm/scratch-r5/open-more.log`). One that stands there is another cause.
+- A person's Firefox on a slow or busy disk still waits for 875 fsyncs, and the page says nothing meanwhile. An
+  image the image cache cannot hold (no room) is now downloaded again by the next build, where its packs were
+  kept before.
+- Read in the code, not tried: nothing on the way to "ready" has a deadline. A download the server accepts and
+  never answers leaves the page at "loading" for good.

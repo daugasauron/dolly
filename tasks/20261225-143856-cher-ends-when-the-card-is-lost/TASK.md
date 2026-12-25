@@ -45,3 +45,7 @@ Not small: images made once are gone from the program's side too, so each needs 
 
 **Other programs of ours:** the coordinator says that gorge and the hedger start anew by themselves. I did not try it, and a search of their
 sources (tree-02b, tree-05) for a lost device found nothing, nor does gorge's session start it again.
+
+**Which hold a device of their own** (from their sources, none tried with a lost one): the managers (cher, phone-shell, solo); every whitney program (the terminal, adele, enya,
+Ladybird's frontend, ImGui programs); dh-fit; and those that use gpu@0 without whitney: Blender, Godot, Xonotic, 0 A.D., PhotoCraft, the gpui programs, llama.cpp. Gorge and the
+hedger's window were not tried either.
