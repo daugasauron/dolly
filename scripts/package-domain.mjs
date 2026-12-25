@@ -49,6 +49,20 @@ ${rows.map(row => row.split("|").slice(1, 3)).map(([name, about]) => `        <d
 `;
 }
 
+// A demo's own page (demos/IMAGE/public/) stands at its image's address, in place of the ordinary
+// page. It names the runtime and the images from there ("../host/..."): a version has a folder of its own.
+export async function ownPages(site, images, demos = new URL("../demos/", import.meta.url)) {
+  for (const image of images) {
+    const folder = new URL(`${image}/public/`, demos), files = await readdir(folder).catch(() => []);
+    if (!files.includes("index.html")) continue;
+    for (const file of files.filter(file => /\.(?:html|m?js|css)$/.test(file))) {
+      const rooted = /(?:(?:src|href)=|from |import |import\(|url\()["']?\/(?!\/)[^\s"')]*/.exec(await readFile(new URL(file, folder), "utf8"));
+      if (rooted) throw Error(`demos/${image}/public/${file}: ${rooted[0]} is found from the server's root, not the site's: write it from "../"`);
+    }
+    await cp(folder, resolve(site, image), { recursive: true });
+  }
+}
+
 export async function packageDomain(site) {
   const domain = new URL("../sites/slopshare.dev/", import.meta.url), read = path => readFile(new URL(path, domain), "utf8");
   const images = (await readdir(site, { withFileTypes: true })).filter(entry => entry.isDirectory()).map(({ name }) => name);
@@ -67,6 +81,7 @@ export async function packageDomain(site) {
     const page = entry.isDirectory() ? await readFile(route, "utf8").catch(() => null) : null;
     if (page?.includes(' data-links="')) await writeFile(route, withLinks(page, domainLinks(images)));
   }
+  await ownPages(site, images);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

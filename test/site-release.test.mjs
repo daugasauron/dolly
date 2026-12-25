@@ -8,8 +8,25 @@ import test from "node:test";
 import { fileManifest, publishRelease, siteManifest, sourceManifest, verifyRelease } from "../scripts/site-release.mjs";
 import { createReleaseServer } from "../scripts/serve.mjs";
 import { sha256 } from "../scripts/sha256.mjs";
-import { documentsPage, imagesPage, packageDomain } from "../scripts/package-domain.mjs";
+import { pathToFileURL } from "node:url";
+import { documentsPage, imagesPage, ownPages, packageDomain } from "../scripts/package-domain.mjs";
 import { DOLLY_VERSION } from "../page/version.mjs";
+
+test("a demo's own page stands at its image's address, and names nothing from the server's root", async t => {
+  const root = await mkdtemp(resolve(tmpdir(), "dolly-own-page-test-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  for (const folder of ["site/bell", "site/plain", "demos/bell/public"]) await mkdir(resolve(root, folder), { recursive: true });
+  for (const image of ["bell", "plain"]) await writeFile(resolve(root, `site/${image}/index.html`), "ordinary");
+  const page = resolve(root, "demos/bell/public/index.html"), demos = pathToFileURL(`${root}/demos/`);
+  await writeFile(page, '<script type="module" src="./main.mjs"></script>');
+  await writeFile(resolve(root, "demos/bell/public/main.mjs"), 'import { boot } from "../page/browser.mjs";');
+  await ownPages(resolve(root, "site"), ["bell", "plain"], demos);
+  assert.match(await readFile(resolve(root, "site/bell/index.html"), "utf8"), /main\.mjs/);
+  assert.match(await readFile(resolve(root, "site/bell/main.mjs"), "utf8"), /boot/);
+  assert.equal(await readFile(resolve(root, "site/plain/index.html"), "utf8"), "ordinary");
+  await writeFile(page, '<link rel="icon" href="/site/icon.svg">');
+  await assert.rejects(ownPages(resolve(root, "site"), ["bell"], demos), /server's root/);
+});
 
 test("domain packaging adds the showcase, with public navigation and pinned media", async t => {
   const root = await mkdtemp(resolve(tmpdir(), "dolly-domain-test-"));
