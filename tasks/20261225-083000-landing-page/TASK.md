@@ -113,7 +113,12 @@ fixed), Safari on a device; in Playwright's WebKit wheel and keys scroll and the
   × left the page in the same place in every play; no page errors.
 - The window looked for a demo's end by selecting the screen's text: a press, a drag and a release inside the image. On a slow start they
   moved the machine's camera (28 records in one phone play, 14 in one slowed PC play). Mended in the window (68fd5fb13).
-- Site-8: four plays of the machine slowed 6x without a pointer record. No play touched it, so a tap that must show in the log is still due.
+- Site-8: four plays of the machine slowed 6x without a pointer record. Control on 9433: a mouse click and the terminal's reader write
+  lines, a finger none (it goes through touch@0). The old window pressed in only 6 of 20 openings (07's count), so four silent plays are
+  weak alone; the walk logs every card.
+- Site-8's page on an emulated phone: 10 of 10 runs passed.
+- Twenty lines of C and the city of its own code moved to 9436: 38.9 and 42.4 MB, new pictures, "39 MB". The city stands seen from
+  the side by itself, from straight above in the old window.
 - The house of windows ended by itself in 4 of 7 phone plays: a shader of 676,470 letters holds Chrome's graphics process until its
   watchdog ends it. It goes into the release only with that shader made small, or with a restart.
 - Six worlds takes no gesture for 59 s after its first picture on the slowed phone (two shaders compile); mended in its source, not built.
