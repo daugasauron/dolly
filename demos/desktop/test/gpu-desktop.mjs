@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { basename } from "node:path";
 import { chromium } from "playwright-core";
-import { launchInstalledFirefox, routeAttributes, snapshotDisplay } from "../../../test/browser.mjs";
+import { launchInstalledFirefox, snapshotDisplay } from "../../../test/browser.mjs";
 import { startBrowserServer } from "../../../test/browser-server.mjs";
 import { DOLLY_VERSION } from "../../../page/version.mjs";
 
@@ -227,8 +227,8 @@ export async function ghostty(page, name) {
 export const gpuFrames = page => page.evaluate(() => __dolly.gpu.stats?.frames ?? 0);
 
 // Ladybird's home page, which the desktop opens it at as it starts: the demos page of the release
-// the image is built for. A test that looks at it serves it as one colour (serveDemosPage, from
-// when `served` resolves), whether or not the release is published.
+// the image is built for. A test serves it as one colour (serveDemosPage, from when
+// `served` resolves), whether or not the release is published.
 export const demosPage = `https://slopshare.dev/v${DOLLY_VERSION}/agents/`, demosColour = [0x20, 0xb0, 0xa0];
 export const serveDemosPage = (page, served = Promise.resolve()) => page.route(demosPage, async route => {
   await served;
@@ -285,7 +285,7 @@ export async function desktop(name, test) {
     page.setDefaultTimeout(0);
     page.on("pageerror", error => errors.push(error.message));
     page.on("console", message => { if (message.text().startsWith("Dolly GPU:")) errors.push(message.text()); });
-    await routeAttributes(page, { policy: { rules: [] } });
+    await serveDemosPage(page);
     await page.goto(`${server.origin}/desktop/`);
     const status = () => page.evaluate(() => document.documentElement.dataset.dollyStatus);
     const ready = await booted(page, name, "the page's boot", async () => ["ready", "failed"].includes(await status()), 240);
