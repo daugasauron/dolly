@@ -1,0 +1,43 @@
+DOLLY 8
+PACKAGE snow-globe-build
+REQUIRES HOST runtime@0
+REQUIRES HOST aretha@0
+REQUIRES HOST threads@0
+REQUIRES HOST gpu@0
+REQUIRES HOST audio@0
+REQUIRES HOST touch@0
+
+# snow-globe: a village in water behind glass; a finger shakes it, taps it, turns it, and puts a word into the snow.
+FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
+USE /demos/tina/Dollyfile-tina de393839168d73e2cdae0726e5afa9ac41ce252b8db6ed790397b0466d1d1aa0
+USE /Dollyfile-libdolly-gpu 251ccf6777a13084f02e69f40b85d2a75a1b96d94e4751486615abf61305221b
+USE /Dollyfile-libdolly-audio f09f9f30a42453a940a0649f36e87310657f5e6766f98b23d9514afb56cab8b9
+USE /Dollyfile-libdolly-touch 6f9f8422f5184057793279f406aecaa5b8f7e663ffcea0e5cd96317415e39653
+REQUIRES HEADER libc
+REQUIRES HEADER cpp
+REQUIRES HEADER tina
+REQUIRES HEADER gpu
+REQUIRES HEADER audio
+REQUIRES HEADER touch
+REQUIRES LIB tina
+REQUIRES LIB dolly-gpu
+REQUIRES LIB dolly-audio
+REQUIRES LIB dolly-touch
+REQUIRES TOOL c++
+REQUIRES TOOL rm
+SOURCE /dist/static/bench/bench.hpp 65bff5663de27ff51a2591b19286e09639ff7d70805039ab48c54635b4c2abf2 /tmp/snow-globe/bench.hpp
+SOURCE /dist/static/snow-globe/card.hpp 8d1477d716a88c4f73040ebb0ab18b19860837e3d44248dc581d064c83b5bde9 /tmp/snow-globe/card.hpp
+SOURCE /dist/static/snow-globe/globe.hpp dde9fb6dc211d5891b141e50b645227bd94419056d264e050365e37d69f35fa7 /tmp/snow-globe/globe.hpp
+SOURCE /dist/static/snow-globe/own.hpp 9a73261373f641a9337fb3ef732fe5353ca917f8abbd7a6367981cd2dbdd5290 /tmp/snow-globe/own.hpp
+SOURCE /dist/static/snow-globe/sound.hpp c80549f92b1ab1b9977aba1ff0b36f7312641e4307d266ad659d241db0f26a7b /tmp/snow-globe/sound.hpp
+SOURCE /dist/static/snow-globe/main.cpp b6f3d30d2e9e41a4f8d9a7e0f90e5d95abc718b669a67dd6da2e474c0480d187 /tmp/snow-globe/main.cpp
+SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/snow-globe/stb_truetype.h
+SOURCE /dist/static/default/stb_image.h dfc2aadda6295f67f677587773f25e5bf8c8ad427ed0db7c518525c91e72e020 /tmp/snow-globe/stb_image.h
+SOURCE /dist/static/snow-globe/still/wide.jpg 607f31e5be6da4936bbc27572facbd3c89a03369438a488baa74b3e9d6750fb7 /usr/share/snow-globe/wide.jpg
+SOURCE /dist/static/snow-globe/still/upright.jpg e2059e260dddb3543144228859b76c66c970f3974850bc3fe42ba4b5957c651d /usr/share/snow-globe/upright.jpg
+SLOP CWD /tmp/snow-globe c++ -std=c++20 -O3 -msimd128 -pthread main.cpp -ltina -ldolly-gpu -ldolly-audio -ldolly-touch -o /usr/bin/snow-globe
+SLOP rm -rf /tmp/snow-globe
+EXPORTS TOOL snow-globe
+EXPORTS FOLDER snow-globe-stills /usr/share/snow-globe
+FILE /usr/share/man/cat1/snow-globe.1
+    snow-globe                      the globe in a window
