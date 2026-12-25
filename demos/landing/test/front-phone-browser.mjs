@@ -1,6 +1,6 @@
 // The front page under a phone's fingers, in Chrome: a flick that starts on a card or a program scrolls and opens
 // nothing, on phones, one on its side and a tablet; nothing moves when the font comes late; text at twice its size
-// leaves no room to the side; no word is broken in two. The page alone, without an image.
+// leaves no room to the side; no word is broken in two; no script hears of the scrolling. The page alone, without an image.
 // Usage: node demos/landing/test/front-phone-browser.mjs
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -30,6 +30,13 @@ await browserTest("the front page on a phone", { image: null, browsers: ["chromi
     // The font arrives when the page has been read with the device's own.
     await context.route(FONT, async route => { await delay(600); await route.continue(); });
     await page.goto(`${server.origin}/`);
+    // Asked before Playwright's own scripts come, which listen for touches themselves.
+    for (const [expression, depth] of [["window", 1], ["document", -1]]) {
+      const { result: { objectId } } = await devtools.send("Runtime.evaluate", { expression });
+      const { listeners } = await devtools.send("DOMDebugger.getEventListeners", { objectId, depth });
+      assert.deepEqual(listeners.map(({ type }) => type).filter(type => /^(touch|wheel|mousewheel|scroll|pointermove|pointerdown)/.test(type)), [],
+        `${size}: a finger or a wheel waits for the page's scripts`);
+    }
     await page.waitForFunction(() => document.fonts.check('600 17px "Dolly IosevkaTerm SemiBold"'));
     await delay(300);
     assert.deepEqual(await page.evaluate(() => shifts), [], `${size}: what moved when the font came`);
