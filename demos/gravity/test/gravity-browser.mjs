@@ -34,7 +34,7 @@ for (const browser of browsers) await demoTest("gravity", { image: "gravity", we
       await press(at.was); await delay(7000); await press(at.planet); await delay(1500); await shot("planet-1-s"); await delay(1500); await shot("planet-3-s"); await delay(3000); await shot("planet-6-s"); await delay(8000); await shot("planet-14-s");
     }
     const presents = () => page.evaluate(() => __dolly.gpu.stats.presents), before = await presents();
-    if (phone) { await press(at.planet); await delay(1500); await shot("planet-1-s"); await delay(1500); await shot("planet-3-s"); await delay(3000); await shot("planet-6-s"); await delay(8000); await shot("planet-14-s"); await press([154, 775]); await delay(8000); await page.touchscreen.tap(195, 430); await delay(3000); await shot("a-brick"); }
+    if (phone) { await press(at.planet); await delay(1500); await shot("planet-1-s"); await delay(1500); await shot("planet-3-s"); await delay(3000); await shot("planet-6-s"); await delay(8000); await shot("planet-14-s"); await press([154, 775]); await delay(8000); await press([195, 430]); await delay(3000); await shot("a-brick"); }
     await press(phone ? [62, 378] : at.ball); await delay(1500);
     assert(await presents() > before + 5, "no picture came after all that");
   } catch (error) { await shot("failed"); console.log((await text().catch(() => "")).slice(0, 1500)); throw error; }
