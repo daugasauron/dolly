@@ -1,5 +1,5 @@
 /* A window of one colour with a yellow square in each corner, drawn again and again by a thread of its own, while main
- * reads its records. NAME RED GREEN BLUE. Keys: c copies NAME, v turns it white where the clipboard is "a", h holds
+ * reads its records. NAME RED GREEN BLUE. Keys: c copies NAME and turns it green, v turns it white where the clipboard is "a", h holds
  * the pointer or lets it go. At the end it says why, and how many frames it showed a second. */
 #include <dolly/display-abi.h>
 #include <dolly-window.h>
@@ -49,7 +49,7 @@ int main(int argc, char **argv) {
   while ((status = dolly_window_next_event(window, &event, -1)) > 0 && event.type != DOLLY_WINDOW_EVENT_CLOSE) {
     if (event.type != DOLLY_INPUT_EVENT_KEY || event.action != DOLLY_KEY_ACTION_PRESS || event.key_length != 1) continue;
     char text[16] = "";
-    if (event.data[0] == 'c') dolly_window_clipboard_write(argv[1], strlen(argv[1]));
+    if (event.data[0] == 'c' && dolly_window_clipboard_write(argv[1], strlen(argv[1])) >= 0) colour = 0x28a028;
     if (event.data[0] == 'v' && dolly_window_clipboard_read(text, sizeof(text) - 1) >= 0 && strcmp(text, "a") == 0) colour = 0xffffff;
     if (event.data[0] == 'h') dolly_window_set_pointer_relative(window, held = !held);
   }
