@@ -491,7 +491,7 @@ struct Desk(Movable):
         self.compositor.rows_changed(w.image, top, rows)
         w.drawn = True
         for n in reversed(range(len(self.blank))):
-            if self.blank[n] == id:
+            if self.blank[n] == id and (w.surface != 0 or not self.empty(id)):
                 _ = self.blank.pop(n)
                 self.damage.append(Rect(w.x, w.y, w.width, w.height))
         if self.shown(w):
@@ -503,6 +503,22 @@ struct Desk(Movable):
             if self.asked[i].id == id and not self.asked[i].drew:
                 self.asked[i].drew = True
                 self.asked[i].at = self.now
+
+    def empty(self, id: UInt64) -> Bool:
+        """Whether the window's frame file holds nothing but zeros: a new size damages all of it before its program has drawn."""
+        if not self.files:
+            return False
+        try:
+            with open(String(self.space, "/", id, "/frame"), "r") as file:
+                while True:
+                    var bytes = file.read_bytes(1 << 16)
+                    if len(bytes) == 0:
+                        return True
+                    for byte in bytes:
+                        if byte != 0:
+                            return False
+        except:
+            return False
 
     def sized(mut self) raises:
         """The decorations at the screen's scale: the title masks made again where it changed."""

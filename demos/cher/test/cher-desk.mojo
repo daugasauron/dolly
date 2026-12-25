@@ -5,6 +5,8 @@ fullscreen, close) and a window shown again; windows framed and a desktop; a pho
 workspaces by the clock the test sets: held until it has a way, followed one to one, settled by
 distance and by speed, a press during the settle, a vertical drag the window's."""
 
+from std.os import makedirs, remove, rmdir
+from std.tempfile import mkdtemp
 from std.testing import assert_equal, assert_false, assert_true
 
 from aretha import Rect
@@ -710,6 +712,22 @@ def first() raises:
     desk = Desk(800, 600, files=False)
     desk.await_program("page")
     assert_false(desk.unseen(""))
+    # A new size damages all of a window whose program has not drawn: its file is zeros yet.
+    var space = mkdtemp()
+    makedirs(space + "/2")
+    with open(space + "/2/frame", "w") as file:
+        file.write_bytes(List[UInt8](length=320 * 200 * 4, fill=0))
+    desk = Desk(800, 600, space=space)
+    line(desk, "new 2 320 200 0 default 0 page")
+    desk.damaged(2, 0, 200)
+    assert_true(desk.unseen(""))
+    with open(space + "/2/frame", "w") as file:
+        file.write_bytes(List[UInt8](length=320 * 200 * 4, fill=90))
+    desk.damaged(2, 0, 200)
+    assert_false(desk.unseen(""))
+    remove(space + "/2/frame")
+    rmdir(space + "/2")
+    rmdir(space)
 
 
 def main() raises:
