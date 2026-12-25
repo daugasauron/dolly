@@ -238,6 +238,7 @@ struct Hall(Movable):
     var height: Int
     var scale: UInt32
     var fingers: Bool  # The buttons are shown.
+    var held: Bool  # A phone or a tablet: a finger has touched it, or its first screen was a phone's. A small window is neither.
     var windows: List[Window]
     var sheets: List[Sheet]  # Beside them, each its window's.
     var hung: List[Hung]
@@ -310,6 +311,7 @@ struct Hall(Movable):
         self.height = height
         self.scale = 0
         self.fingers = False
+        self.held = False
         self.windows = List[Window]()
         self.sheets = List[Sheet]()
         self.hung = List[Hung]()
@@ -1897,12 +1899,14 @@ struct Hall(Movable):
     def resized(mut self, width: Int, height: Int, scale: UInt32):
         var by = Float32(height) / Float32(self.height)
         var other = (height > width) != self.tall() or self.scale == 0
+        var small = min(width, height) * 1000 < SMALL * Int(scale)
+        self.held = self.held or (self.scale == 0 and small and scale >= 2000)
         self.width = width
         self.height = height
         self.scale = scale
         self.columns = 1 if self.tall() else 2
         self.floors = ROOMS // self.columns
-        self.fingers = self.fingers or min(width, height) * 1000 < SMALL * Int(scale)
+        self.fingers = self.held or small
         var size = self.asked()
         for i in range(len(self.windows)):
             if self.sheets[i].strip != self.strip():

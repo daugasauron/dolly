@@ -628,7 +628,7 @@ def main() raises:
             hall.tilt.read()
             if length(hall.tilt.to_eye - before) > 0.0006:
                 hall.moving = True
-        if hall.fingers and not buttoned:
+        if hall.held and not buttoned:
             buttoned = True
             hall.arrange()
             mark("/fingers")
@@ -638,7 +638,8 @@ def main() raises:
         if fingers and ready[4].revents & POLL_IN:
             touches.clear()
             _ = fingers.value().read(touches)
-            hall.fingers = hall.fingers or len(touches) > 0
+            hall.held = hall.held or len(touches) > 0
+            hall.fingers = hall.fingers or hall.held
             for touch in touches:
                 if touch.phase == BUTTON:
                     act("programs", hall, front)
