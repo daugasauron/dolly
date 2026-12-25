@@ -191,3 +191,26 @@ The first three to six cards are large, so that the rows are full with any numbe
 
 Shown and not yet the final copy: all demos are being polished, so pictures, sizes and plays wait for each. Coming: the deep hedger, the local models,
 a Godot game, the text editor.
+
+## The first ten seconds of a demo, from the page's side (25 December, 22:00)
+
+A first visit through a line of 10 Mbit/s and 80 ms made on this PC, files kept as a release sends them, load 55 to 70, one play a number
+(`scratch-r1/first/first.mjs`). Seconds from the tap:
+
+| | window | runtime starts | packs asked for | packs there | program opens the card | first picture |
+| --- | --- | --- | --- | --- | --- | --- |
+| Dominoes (6.4 MB), Chrome PC, 3 plays | 0.02-0.04 | 1.5-1.9 | 1.9-2.8 | 7.2-8.1 | 9.5-12.2 | 10.0-13.2 |
+| Dominoes, Chrome as a phone slowed 4x, 3 plays | 0.05-0.17 | 1.6-2.9 | 1.9, 8.8, 9.9 | 7.3-15.1 | 8.8-22.7 | 9.1-23.4 |
+| Dominoes, Firefox | 0.04 | 1.7 | 2.4 | 7.7 | 8.3 | 8.4 |
+| Six worlds (8.4 MB), Chrome PC, 3 plays | 0.02-0.03 | 1.7-2.1 | 2.2, 2.9, 6.3 | 9.1-13.2 | 9.7-14.2 | 13.1-19.1 |
+| Six worlds, Firefox | 0.05 | 1.8 | 2.5 | 9.5 | 10.0 | 18.9 |
+
+- The line decides: 5 to 7 s of the time are the packs' bytes. The browser's file store cost another 4 to 8 s in four of the plays, as far as the
+  late packs show; `next/late-store` waits 0.3 s for it at most.
+- Tried and left out: fetching the 90 small files every start shares (1 MB) before the tap. The packs were then asked for 0.6 to 1.3 s earlier; the
+  first picture came 1 s earlier on the phone's shape, 0.8 s in Firefox, and on the PC not at all. Every visitor would pay 1 MB for it. From the second
+  demo on they are there anyway.
+- Not separated: how much of the second between "packs there" and "opens the card" is this PC's load.
+
+The creature (`demos/creature`, 9244): 334 MB on the PC, 250 on a phone's shape, clay in hand after 51 and 49 s. Its page named its files from the root
+of the address and did not start inside the site; the card waits for that.
