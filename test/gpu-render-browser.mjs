@@ -36,6 +36,14 @@ try {
         if(gpu)globalThis.gpuProvider=this;
       }
     };
+    // The canvas's coming into view and going out of it, which the test can hold back and give to the page at once.
+    globalThis.IntersectionObserver=class extends IntersectionObserver {
+      constructor(hear,options) {
+        const held=[];
+        super(changes=>{held.push(...changes);if(!globalThis.gpuView.holds)hear(held.splice(0));},options);
+        globalThis.gpuView={holds:false,held,release(){this.holds=false;hear(held.splice(0));}};
+      }
+    };
   });
   await page.goto(server.origin+image.path);
   // The page builds the image first: 30 seconds were too few beside a catalog build (2026-11-17).
@@ -114,6 +122,13 @@ try {
     await restyle(false);
     await presenting(presentedFrom);
   }
+  // Hidden and displayed again before the page hears of either, as on a busy one: presents go on.
+  for(const [heard,display] of ['none',''].entries()) {
+    await page.evaluate(display=>{gpuView.holds=true;document.querySelector('#gpu-display').style.display=display;},display);
+    await page.waitForFunction(heard=>gpuView.held.length>heard,heard,{timeout:20_000});
+  }
+  await page.evaluate(()=>gpuView.release());
+  await presenting(await presents());
   await page.keyboard.press('Control+c');
   await page.waitForFunction(()=>globalThis.gpuPresentStatus!==null);
   assert.equal(await page.evaluate(()=>globalThis.gpuPresentStatus),130);
