@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { browsers } from "../../browsers.mjs";
-import { delay, demoTest } from "../../browser.mjs";
+import { demoTest } from "../../browser.mjs";
 import { workbench } from "../../../test/browser.mjs";
 
 let pageOrigin, asked = [];
@@ -34,7 +34,8 @@ const files = {
 };
 const start = "mkdir -p ~/.pi/agent /tmp/notes; cp /etc/pi-test/* ~/.pi/agent; cd /tmp/notes; clear";
 
-// Enter comes a second after the words: earlier, Pi's list of commands takes it.
+// Enter comes when the words stand in Pi's field with the folder's line under it: earlier, Pi's list of commands, which
+// is drawn between the two, takes it.
 for (const browser of browsers) {
   const session = (name, work) => demoTest(name, { image: "system", browser, timeout: 300_000 }, async ({ server, open }) => {
     pageOrigin = server.origin;
@@ -42,7 +43,11 @@ for (const browser of browsers) {
     const dolly = await open({ ...await workbench(["threads"], [name], { files }),
       policy: { rules: [{ origin: llm, path: "/v1/chat/completions", methods: ["POST"] }] } });
     await dolly.run(start);
-    await work({ ...dolly, say: async words => { await dolly.page.keyboard.type(words, { delay: 40 }); await delay(1000); await dolly.page.keyboard.press("Enter"); } });
+    await work({ ...dolly, say: async words => {
+      await dolly.page.keyboard.type(words, { delay: 40 });
+      await dolly.waitText(new RegExp(`^${words}\\s*\\n─+\\s*\\n/tmp/notes`, "m"));
+      await dolly.page.keyboard.press("Enter");
+    } });
   });
   await session("pi-durable", async ({ run, text }) => {
     await run("pi-durable Count the notes & while ! test -e log; do sleep 1; done; kill -9 $(cat /run/pi-durable-*); wait; true");

@@ -17,9 +17,12 @@ const folder = join(agentFolder, "durable", encodeURIComponent(cwd));
 // In /run, which a saved session leaves out as it does the process.
 const owner = `/run/pi-durable-${encodeURIComponent(cwd)}`;
 
-// The storage takes one writer and has no lock of its own.
+// The storage takes one writer and has no lock of its own. After a crash the number may be another program's.
 function writer() {
-  try { const pid = Number(readFileSync(owner, "utf8")); process.kill(pid, 0); return pid; } catch { return undefined; }
+  try {
+    const pid = readFileSync(owner, "utf8");
+    return readFileSync("/proc/processes", "utf8").split("\n").some(line => line.startsWith(`${pid} `) && line.includes("/pi-durable.mjs")) && pid;
+  } catch { return undefined; }
 }
 const other = writer();
 if (other) fail(`process ${other} runs this folder's agent`);
