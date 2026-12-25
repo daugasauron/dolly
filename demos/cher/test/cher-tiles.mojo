@@ -8,7 +8,7 @@ from std.testing import assert_equal, assert_false, assert_true
 
 from aretha import Rect
 from desk import Desk, Waiting
-from tina import MOVE, POINTER, PRESS, RELEASE, RESIZE, Record, change
+from tina import MOVE, POINTER, PRESS, RELEASE, RESIZE, SCROLL, Record, change
 
 comptime COLOURS: List[UInt32] = [0xFF262626, 0xFF4A3A2A, 0xFF2A4A3A, 0xFF3A2A4A, 0xFF2A3A5A]
 
@@ -18,8 +18,8 @@ def frame(desk: Desk, id: UInt64) -> List[Int]:
     return [f.x, f.y, f.width, f.height]
 
 
-def answered(mut desk: Desk) raises:
-    """Every window takes the last size it was asked."""
+def answered(mut desk: Desk, but: UInt64 = 0) raises:
+    """Every window but that one takes the last size it was asked."""
     var asked = List[Tuple[UInt64, Int, Int]]()
     for s in desk.outbox:
         if s.record.type == RESIZE:
@@ -27,7 +27,7 @@ def answered(mut desk: Desk) raises:
     desk.outbox.clear()
     for one in asked:
         var at = desk.find(one[0])
-        if at < 0:
+        if at < 0 or one[0] == but:
             continue
         desk.manage(change(String("ctl ", one[0], " ", one[1], " ", one[2], " 0 default 0 ", desk.windows[at].title)).value())
 
@@ -58,16 +58,18 @@ def opened(mut desk: Desk, id: UInt64, title: String) raises:
 
 def keeps(mut desk: Desk, id: UInt64, width: Int, height: Int) raises:
     """Every window but this one takes the size it was asked; it has its own, for longer than cher waits."""
-    for _ in range(2):
-        answered(desk)
-        desk.manage(change(String("ctl ", id, " ", width, " ", height, " 0 default 0 two")).value())
-        desk.lay(1)
-        answered(desk)
-        desk.manage(change(String("ctl ", id, " ", width, " ", height, " 0 default 0 two")).value())
+    desk.manage(change(String("ctl ", id, " ", width, " ", height, " 0 default 0 two")).value())
+    for _ in range(3):
+        answered(desk, id)
         desk.now += 5000
         _ = desk.keeps()
-    answered(desk)
-    desk.manage(change(String("ctl ", id, " ", width, " ", height, " 0 default 0 two")).value())
+    answered(desk, id)
+
+
+def told(desk: Desk) -> List[Int]:
+    """Where the last record that a window got says it was pressed."""
+    ref record = desk.outbox[len(desk.outbox) - 1].record
+    return [Int(record.x), Int(record.y)] if record.type == POINTER else [-1, -1]
 
 
 def main() raises:
@@ -207,8 +209,8 @@ def main() raises:
     desk.ended("tool")
     assert_false(desk.awaits())
     desk.switch(1)
-    # One that keeps its size gets the room its neighbour can spare, else floats in the middle; its
-    # controls are on the screen in any case.
+    # One that keeps its size gets the room its neighbour can spare, else its picture is scaled into
+    # its tile; its controls are on the screen in any case.
     var other = Desk(1000, 640, files=False, space="/none")
     other.open_tiled = True
     opened(other, 1, "one")
@@ -216,14 +218,47 @@ def main() raises:
     assert_equal(other.opens_at(), (1000 // 2 - 2, 640 - other.title - 2))
     opened(other, 2, "two")
     keeps(other, 2, 700, 400)
-    assert_equal(frame(other, 2), [298, 0, 702, 400 + other.title + 2])
+    assert_equal(frame(other, 2), [298, 0, 702, 640])
+    var middle = Desk.picture(other.windows[other.find(2)])
+    assert_equal([middle.width, middle.height], [700, 400])
     assert_equal(other.controls_left(other.windows[other.find(2)]), 1000 - 4 * other.control)
     keeps(other, 2, 900, 400)
-    assert_false(other.tiles.holds(2))
-    assert_equal(frame(other, 2)[0], (1000 - 902) // 2)
-    assert_true(other.windows[other.find(1)].full)
-    keeps(other, 2, 1400, 400)
-    assert_equal(other.controls_left(other.windows[other.find(2)]), 1000 - 4 * other.control)
+    assert_true(other.tiles.holds(2))
+    ref w = other.windows[other.find(2)]
+    assert_equal(Desk.picture(w).width, w.width)
+    assert_equal(Desk.picture(w).height, 400 * w.width // 900)
+    assert_equal(other.controls_left(w), 1000 - 4 * other.control)
+    # Out of the tiles it has its own size; and one of that size at last is not scaled.
+    other.focus(2)
+    other.float()
+    assert_equal(other.windows[other.find(2)].width, 900)
+    # A press at a corner of a scaled picture is one at the window's own; beside the picture it is none.
+    var game = Desk(948, 626, files=False, space="/none")
+    game.open_tiled = True
+    opened(game, 1, "game")
+    keeps(game, 1, 1024, 768)
+    var at = Desk.picture(game.windows[0])
+    assert_equal([at.x, at.y, at.width, at.height], [57, 0, 834, 626])
+    pointer(game, PRESS, 890, 625, 1)
+    assert_equal(told(game), [1022, 766])
+    pointer(game, MOVE, 947, 625, 2)  # Held, it goes on outside.
+    assert_true(told(game)[0] > 1024)
+    pointer(game, RELEASE, 57, 0, 3)
+    assert_equal(told(game), [0, 0])
+    game.outbox.clear()
+    pointer(game, PRESS, 20, 300, 4)
+    pointer(game, RELEASE, 20, 300, 5)
+    for sent in game.outbox:
+        assert_true(sent.record.type != POINTER)
+    # The wheel says how far, whatever the size.
+    var wheel = Record.of(SCROLL, 0, 0, 3000)
+    game.route(wheel^)
+    assert_equal(Int(game.outbox[len(game.outbox) - 1].record.y), 3000)
+    # A size it takes at last ends that; one a few pixels less, whole letters, never began it.
+    game.manage(change("ctl 1 948 626 0 default 0 game").value())
+    assert_false(game.windows[0].scaled)
+    keeps(game, 1, 940, 610)
+    assert_false(game.windows[0].scaled)
     # One with a surface says its size with its next frame: until it has shown one it is not refusing.
     var third = Desk(1000, 640, files=False, space="/none")
     third.open_tiled = True
