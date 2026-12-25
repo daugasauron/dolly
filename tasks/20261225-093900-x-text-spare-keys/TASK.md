@@ -20,5 +20,13 @@ it", which a loaded machine breaks.
 Not measured: whether the text sent at once by 0e47e8924 makes it more frequent, and how often it
 happens on a quiet machine (10 of 10 passed in both browsers on 11 December, at a load of 25 to 40).
 
-Done when the reuse of a spare key waits for the client instead of for a time, and the test passes ten
-times in both browsers beside a build that loads every core.
+Decided (the coordinator, 25 December), on `fix/x-spare-keys`:
+- Every keycode above those a page can press is a spare key, and one gets another character only when the
+  window's program has answered a `_NET_WM_PING` sent after its last press. A window that answers none
+  (xterm) keeps the 250 ms.
+- Text held back for a program that hangs is dropped when its window loses the keyboard. Should such a
+  program wake later, the characters whose keys the next window needed come out wrong in it.
+- A window manager's shortcut (Alt+Tab) waits behind text held back; a click does not. Left so: rare.
+
+Done when `demos/x11/test/x11-text-browser.mjs`, whose program reads its keys a second late, is red on the
+old server and green on the new one in both browsers, and desktop-text passes on the new desktop.
