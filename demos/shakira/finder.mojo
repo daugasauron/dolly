@@ -483,7 +483,7 @@ struct Finder(Movable):
             var text_y = y + (row - Int(size * 1.25)) // 2
             var side = Int(size * 1.35)
             for icon in icons:
-                if icon[0] == (e.icon if e.icon else (String("web") if e.kind == WINDOW else String())):
+                if icon[0] == e.icon:
                     board.icon(icon[1], pad, y + (row - side) // 2, side, DARK if lit else YELLOW)
                     break
             _ = board.text(first, text_y, size, short(size, e.name, name_wide - pad), ink)
