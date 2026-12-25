@@ -23,11 +23,7 @@ async function dropper(name, page) {
     const client = await page.context().newCDPSession(page);
     const send = (type, [x, y], files) => client.send("Input.dispatchDragEvent", { type, x, y, data: { items: [], files, dragOperationsMask: 1 } });
     const over = async (at, files) => { await send("dragEnter", at, files); await send("dragOver", at, files); };
-    return { over, async drop(at, files) {
-      await over(at, files);
-      // Where the page refuses, Chrome drops nothing and never answers this.
-      await Promise.race([send("drop", at, files), page.waitForTimeout(3000)]);
-    } };
+    return { over, async drop(at, files) { await over(at, files); await send("drop", at, files); } };
   }
   const hand = async (at, files, types) => {
     await page.evaluate(() => document.body.append(Object.assign(document.createElement("input"), { type: "file", multiple: true, id: "hand" })));
@@ -149,8 +145,10 @@ try {
     await (await dropper(name, both)).drop([800, 200], [two]);
     const holds = [];
     await both.waitForFunction(() => [...document.querySelectorAll("iframe")].some(({ contentDocument }) => /is in/.test(contentDocument.querySelector("#dropped-files")?.textContent)));
-    for (const element of await both.locator("iframe").elementHandles()) {
-      holds.push(await (await element.contentFrame()).evaluate(() => __dolly.submit("test -e /workspace/two.txt")));
+    for (const frame of frames) {
+      // A shell that still starts forgets what is typed before its prompt.
+      await frame.evaluate(() => __dolly.waitForInteractiveTerminal(/dolly:[^\n]*\$\s*$/, "shell"));
+      holds.push(await frame.evaluate(() => __dolly.submit("test -e /workspace/two.txt")));
     }
     assert.deepEqual(holds.map(status => status === 0), [false, true]);
   });
