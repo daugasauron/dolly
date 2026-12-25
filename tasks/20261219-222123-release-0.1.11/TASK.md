@@ -476,7 +476,7 @@ yubikey registered on this PC that should work for npm so the extra hassle shoul
 ~/.cloudflare." So the main agent does the release's steps for 0.1.11 once a round has passed: tag, push, GitHub release, site;
 npm with the owner's touch of the key.
 
-20:37: the owner on the push, whose unpushed commits hold the dropped 3D New Era AI port in 29 of them: "Option B, thats fine" (push as is).
+20:37: the owner on the push, whose unpushed commits hold a dropped demo in 29 of them: "Option B, thats fine" (push as is).
 
 ## The release check's key list (22 December, 21:55)
 
