@@ -16,6 +16,12 @@ On 06's first idea for the game (a lighthouse whose beam one steers from one pla
 
 > I saw your game idea, I don't like it, I don't want it to be static you should be able to walk around and explore.
 
+On the demos, later the same evening:
+
+> And when I say you have to improve the current demos I mean you need to create somthing REVOLUTIONARY. All of these are just scratching the surface.
+
+So "polish" is not the measure. For each demo: what can be done here that could not be done in any browser, game or operating system before, and does the visitor meet it within the first minute?
+
 ## Who does what
 
 | | What | Who |
