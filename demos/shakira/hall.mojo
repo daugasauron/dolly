@@ -300,6 +300,7 @@ struct Hall(Movable):
     var renamed: Bool
     var keeps: Bool  # The picture looked at in a window's past is to be kept as a file, and hung.
     var awaited: String  # The one chosen there that has no window yet, and
+    var touched_at: Int  # ms of the page's clock, when the touch being handled was made: a picture that took long is not a finger's rest.
     var awaited_since: Int  # since when, ms.
     var still: Bool  # The page may stand at any picture for seconds: what opens is in its place at once.
     var due: List[Int]  # So many windows are to open in each room before its sign no longer says that its programs start.
@@ -379,6 +380,7 @@ struct Hall(Movable):
         self.keeps = False
         self.awaited = String()
         self.awaited_since = 0
+        self.touched_at = 0
         self.due = List[Int](length=ROOMS, fill=0)
         self.climb = 0
         self.to_climb = 0
@@ -1473,7 +1475,7 @@ struct Hall(Movable):
             elif self.out:
                 var under = stage.under(self.eye, x, y, self.sheets)
                 self.pointed = stage.room_at(self.eye, x, y)
-                self.hands.append(Hand(contact, VISIT, self.windows[under[0]].id if under[0] >= 0 else UInt64(0), x, y, under[1].far, self.now))
+                self.hands.append(Hand(contact, VISIT, self.windows[under[0]].id if under[0] >= 0 else UInt64(0), x, y, under[1].far, self.moment(contact)))
                 self.moving = True
             return
         if self.doll.into >= 0:
@@ -1698,6 +1700,10 @@ struct Hall(Movable):
         self.before = self.windows[i].id
         self.arrange()
 
+    def moment(self, contact: Int) -> Int:
+        """When what CONTACT does now was done, ms; compared only with another of the same contact."""
+        return self.touched_at if contact > 0 and self.touched_at > 0 else self.now
+
     def drag(mut self, stage: Stage, contact: Int, x: Float32, y: Float32, var record: Record):
         self.pointer_x = x
         self.pointer_y = y
@@ -1742,7 +1748,7 @@ struct Hall(Movable):
         var does = self.hands[n].does
         if does == VISIT:
             if off > Float32(self.css(9)):
-                var lifts = i >= 0 and (self.above == 0 or self.now - self.hands[n].began >= HOLD)
+                var lifts = i >= 0 and (self.above == 0 or self.moment(contact) - self.hands[n].began >= HOLD)
                 self.hands[n].does = LIFT if lifts else ROOM
                 if lifts:
                     # Out of its room, by the point it is held at.

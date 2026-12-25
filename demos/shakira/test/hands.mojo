@@ -7,7 +7,7 @@ from std.sys import argv, is_defined
 
 from finder import PACKAGE, Entry
 from front import Front, told_by_amy
-from hall import Hall, Wish
+from hall import HOLD, LIFT, ROOM, Hall, Wish
 from look import add
 from shakira import act, label, room_menu, signs, window_menu
 from space import length, vec
@@ -301,6 +301,31 @@ def looked(mut room: Room) raises:
 
 
 @inline(.never)
+def scrolls(mut room: Room) raises:
+    # Of a house taller than the screen a finger's drag from a window scrolls, however long a picture took meanwhile; one that has rested lifts it.
+    expect(room.hall.above > 0, "a phone's house is taller than its screen")
+    var x = Float32(0)
+    var y = Float32(0)
+    for id in range(1, 6):  # The first window that is seen from outside, by its middle.
+        var there = room.point(UInt64(id), 0, 0)
+        room.hall.sheets[room.hall.find(UInt64(id))].seen = 1
+        if room.stage.under(room.hall.eye, there[0], there[1], room.hall.sheets)[0] >= 0 and there[1] > 0 and there[1] < Float32(room.hall.height) * 0.8:
+            x = there[0]
+            y = there[1]
+            break
+    expect(y > 0, "a window is seen from outside")
+    for rest in [40, HOLD + 50]:
+        room.hall.touched_at = 5000
+        room.hall.down(room.stage, 1, x, y, Record.of(POINTER, PRESS), False)
+        room.hall.now += 2000
+        room.hall.touched_at += rest
+        room.hall.drag(room.stage, 1, x, y + 60 * Float32(room.hall.scale) / 1000, Record.of(POINTER, UInt32(2)))
+        expect(room.hall.hands[0].does == (ROOM if rest < HOLD else LIFT), "a drag scrolls, a hold lifts")
+        room.hall.up(room.stage, 1, x, y, Record.of(POINTER, RELEASE))
+        room.settle()
+
+
+@inline(.never)
 def two_fingers(mut room: Room) raises:
     # One finger on a window is its program's; with a second one both are the room's, and the first was no click.
     var id = room.hall.focused()
@@ -444,6 +469,8 @@ def main() raises:
     signs(room.stage, room.hall)
     room.settle()
     room.shoot()
+    if width < height:
+        scrolls(room)
     room.hall.enter(0)
     room.settle()
     room.hall.tidy(0)

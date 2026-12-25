@@ -718,6 +718,7 @@ def main() raises:
                 record.a = touch.id + 1
                 record.b = touch.pressure
                 var contact = Int(touch.id) + 1
+                hall.touched_at = Int(touch.time)
                 if contact == pulled:
                     if over:
                         pulled = -1
