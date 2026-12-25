@@ -11,7 +11,7 @@ const red = [200, 40, 40], blue = [40, 60, 200], white = [255, 255, 255], yellow
 
 for (const browser of browsers) await demoTest("dolly-window", { image: "system", server: { fixtures: { "two.c": "demos/dolly-window/test/two.c" } },
   browser, timeout: 240_000 }, async ({ server, open }) => {
-  const { page, submit, text } = await open({ ...await windowSession(server, ["dolly-window"], ["threads"]), viewport: { width: 1200, height: 800 } });
+  const { page, submit, text } = await open({ ...await windowSession(server, ["dolly-window", "libdolly-display"], ["threads"]), viewport: { width: 1200, height: 800 } });
   assert.equal(await submit(`curl -fsS ${server.origin}/fixture/two.c -o /tmp/two.c && ` +
     "cc -pthread /tmp/two.c -ldolly-window -lx11-window -ltina -lX11 -lxcb -lXau -o /tmp/two && " +
     "mkdir -p /tmp/home/.config/cher && printf '%s\\n' 'F10 close' > /tmp/home/.config/cher/keys"), 0, await text());
