@@ -126,10 +126,10 @@ picture (dark glass) was my own seeds, which died.
 
 ### Done when
 
-A stranger changes the lantern's colour and sees it in under 15 s on a quiet PC, and the same lantern takes under 130 lines. (Not reached: 170, from 200. The 73 lines counted above were whole functions,
-and what replaces them takes lines too; with `fill` for the glass it would be about 165.)
+A stranger changes the lantern's colour and sees it in under 15 s on a quiet PC, and the same lantern takes under 130 lines. (Not reached: 171, from 200, `fill`
+and `tune` in it. The 73 lines counted above were whole functions, and what replaces them takes lines too.)
 
-### The interfaces wanted for 3 and 8 (25 December, 17:22; no code)
+### The interfaces wanted for 3 and 8 (25 December, 17:22; 3 is in tina since 6dd2e2271)
 
 **Correction: neither needs `max`.** Written above from the copy that is missing; a pass can do it. Read from the sources, not tried.
 
@@ -222,10 +222,23 @@ Not tried: the house built with it, and a slowed phone.
 
 Still wanted from the printer, in this order: `unpack4x8unorm`, a struct's unchanged parts, whole vectors. They shorten the pipeline's making, if anything; not measured.
 
-### A colour read while the program runs: `tune("name", value)` (25 December; a trial, not in tina)
+### A colour read while the program runs: `tune("name", value)` (25 December; in tina since 59d4ef588)
 
 `tune("gold", Vec3(0.85, 0.32, 0.05))` reads a file `tune` each frame, a line `gold 0.85 0.32 0.05`, and gives the value in the program where there is none.
 13 lines for a `Vec3`, about 20 with one for a single number. Knot in Dolly, Chromium, at load 60 and 16 frames a second: from another program's writing the file until the
 picture on the page has the colour, 91 to 249 ms, the middle one 154 (12 of 12 seen); a reading takes 0.2 ms of a frame. A changed colour in the source takes a compile, 31 to 38 s at that
 load. It can only change what the program gives its scene, not the shader's own numbers. A reader can meet the file half
-written: then one frame has the program's value, unless the last one is remembered (a few lines more).
+written: then the last good value holds. The lantern uses it for its amber light. One terminal alone can't write the file while a program has the page: it is for a window beside a terminal.
+
+### Built on next/tina-graphics, 25 December, evening
+
+Five commits on eb1cf3c58 (the last, be3bacca3, gives the triangle the same camera), each type-checked, all played from their sources in Dolly; the images are not built.
+
+- **Stage's shape** (c2090f033): a frame has the page's or the window's shape, at most `pixels` of them (1,000,000 unless said; the lantern 600,000), enlarged smoothly above that.
+  Played: a PC's page 1280x800, a phone's 390x760 and turned 844x390, in Chromium and Firefox; in cher as a window of its own and beside a terminal. An upright frame sees as wide as a square one.
+- **exp, exp2, log2 by the card** (d46b9cbfb), used by windfield. Against the library's, 65,536 numbers each: exp and exp2 at most 0.0014% off, log2 at most 0.000002.
+  windfield's 28 shaders have 838,085 letters for 848,810 (1.3% less), the program 1,223,696 bytes for 1,234,416. Frames a second by turns, load 55: old 33, 23, 29, new 28, 26, 32: no
+  difference to be seen. The pictures are the same to the eye. So this is tidiness, not speed.
+- **`Picture.fill`** (6dd2e2271), used by the lantern's glass and by the glow. Glass from a picture against glass from the buffer: 16,596 of 2,396,592 values differ, each by 1 of 255. A frame,
+  four by turns, load 67: buffer 5.8, 8.4, 5.3, 6.0 ms, picture 5.2, 6.3, 7.3, 5.7: no difference to be seen, against what was expected above. Its compile was 43 s after the buffer's 60 s, but
+  always second in line, so that says nothing yet.
