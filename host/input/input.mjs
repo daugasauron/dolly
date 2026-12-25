@@ -919,10 +919,11 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
   hoverless.addEventListener("change", showBar, { signal: watching.signal });
   // The browser's Back (its button, a phone's back gesture) as the key BrowserBack of the program
   // holding the lease: a press on the page while it holds it adds one history entry, which Back
-  // takes again. One Back for each press, so a Back after it leaves the page as ever.
+  // takes again. One Back for each press, so a Back after it leaves the page as ever. In a frame the
+  // history is the embedding page's, and gets no entry.
   let backEntry = false;
   window.addEventListener("pointerdown", () => {
-    if (!leased() || backEntry) return;
+    if (!leased() || backEntry || window.parent !== window) return;
     history.pushState(history.state, "");
     backEntry = true;
   }, { capture: true, passive: true, signal: watching.signal });
