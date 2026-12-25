@@ -168,5 +168,6 @@ padu
 godot-editor
 nvim
 dominoes
+forest
 gravity
 world

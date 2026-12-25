@@ -1,0 +1,35 @@
+DOLLY 8
+PACKAGE forest-build
+REQUIRES HOST runtime@0
+REQUIRES HOST aretha@0
+REQUIRES HOST threads@0
+REQUIRES HOST gpu@0
+REQUIRES HOST touch@0
+
+# forest: each line a repository ever had, as a felled forest: a file is a trunk, a line a ray, a change a ring.
+FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
+USE /demos/tina/Dollyfile-tina de393839168d73e2cdae0726e5afa9ac41ce252b8db6ed790397b0466d1d1aa0
+USE /Dollyfile-libdolly-gpu 251ccf6777a13084f02e69f40b85d2a75a1b96d94e4751486615abf61305221b
+USE /Dollyfile-libdolly-touch 6f9f8422f5184057793279f406aecaa5b8f7e663ffcea0e5cd96317415e39653
+REQUIRES HEADER libc
+REQUIRES HEADER cpp
+REQUIRES HEADER tina
+REQUIRES HEADER gpu
+REQUIRES HEADER touch
+REQUIRES LIB tina
+REQUIRES LIB dolly-gpu
+REQUIRES LIB dolly-touch
+REQUIRES TOOL c++
+REQUIRES TOOL rm
+SOURCE /dist/static/bench/bench.hpp 65bff5663de27ff51a2591b19286e09639ff7d70805039ab48c54635b4c2abf2 /tmp/forest/bench.hpp
+SOURCE /dist/static/forest/card.hpp c987b88c7d04b270f1278326dc4864b447e929b60990ecd9f1848ad0b0603cf7 /tmp/forest/card.hpp
+SOURCE /dist/static/forest/grove.hpp a8e1455d43e51ad2b7802d6cb29cdaec26f8e3ca60a386b34a5a830bcac7cb8b /tmp/forest/grove.hpp
+SOURCE /dist/static/forest/look.hpp 017dd8a01ffded3361b5eef3f0d9f8e0197931e9507bc969f7d3b01f0dfd80d6 /tmp/forest/look.hpp
+SOURCE /dist/static/forest/main.cpp 921af817befa60b1d13f5b179e4103110b7addaaa7991cce06568d7b84cf6fbd /tmp/forest/main.cpp
+SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/forest/stb_truetype.h
+SLOP CWD /tmp/forest c++ -std=c++20 -O3 -msimd128 -pthread main.cpp -ltina -ldolly-gpu -ldolly-touch -o /usr/bin/forest
+SLOP rm -rf /tmp/forest
+EXPORTS TOOL forest
+FILE /usr/share/man/cat1/forest.1
+    forest FOLDER                   a history as a forest: FOLDER has the files of demos/forest/weave.py
+    forest shown                    says when the forest is on the screen, then when each part of its start was done

@@ -1,0 +1,17 @@
+/* The first days grow at once, in a film of what the program will draw, and leave when it does. */
+html { touch-action: none; background: #0e0e0e; }
+#dolly { position: fixed; inset: 0; --dolly-background: #0e0e0e; }
+#still { position: fixed; inset: 0; pointer-events: none; background: #0e0e0e url(./wide.jpg) no-repeat 50% 50% / auto 100%; }
+@media (orientation: portrait) { #still { background-image: url(./upright.jpg); background-position: 50% 46%; background-size: 100% auto; } }
+#still video { position: fixed; z-index: -1; top: 0; left: 50%; height: 100%; transform: translateX(-50%); }
+@media (orientation: portrait) { #still video { top: 46%; left: 0; width: 100%; height: auto; transform: translateY(-46%); } }
+/* The forest has its own keys. */
+#buttons { display: none !important; }
+#find { position: fixed; top: 11px; right: 12px; width: 60px; height: 44px; padding: 0; border: 0; background: #2a1c12e0; color: #ffd873; font: 600 15px ui-monospace, monospace; }
+#still { z-index: 1; }
+/* Its words, where the program will have its own. */
+#still { color: #f0e4cf; font: 13px/16px ui-monospace, monospace; }
+#still h1 { margin: 0; padding: 9px 12px 0; font-size: 20px; line-height: 24px; font-weight: 400; color: #ffd873; }
+#still p { margin: 0; padding: 0 12px 16px; }
+#still h1, #still p { background: #120c0885; }
+[hidden] { display: none; }
