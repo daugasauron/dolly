@@ -50,7 +50,21 @@ The eight together are 428 MB, 378 of them beside what default, landing, desktop
 
 For comparison: default 2.8, landing 4.4, wine 16.3, workspace 56.8, home-planner 69.6, desktop 126.8.
 
+## Measured, 25 December, on the images from before the unlock round, the PC under a load of about 60
+
+- Windows (`test/windows-browser.mjs`): Chrome and Firefox pass. WebKit does not: a run stops at the second or third window, cause open.
+- Every link of the front page's first version (`demos/landing/test/front-browser.mjs`), Chrome, one run: the 14 images that are built opened in a
+  window and closed by Back. The demos were not built there.
+- The default image opened and closed ten times, memory of all the browser's processes after closing: Chrome 341 to 371 MB, Firefox 468 to 532.
+  The X11 desktop in Chrome, four times: 549, 578, 563, 922 MB; ten times in both browsers and Firefox thirty times are to come.
+- Six X11 desktops at once in Chrome: about 6 GB, none refused. No limit is set. On a small screen a window covers the page, so its links are out of
+  reach until it is closed: one at a time.
+- Hosted demos in a window, its corner dragged through seven sizes, Chrome on the card: gorge, forest-alone, gravity, world, every-byte-land, rise
+  and shakira follow; bell keeps an old size after quick drags (mended on swarm/any-bell, not proven); dominoes ended at 1098x648 (mended, new
+  copy not played). One change while they start: all but dominoes, not tried, came to the new size.
+
 ## Open
 
-- Measured: ten times open and close; three at once; Chrome, Firefox, WebKit.
+- WebKit; memory after closing; sound after closing; a real phone.
 - The npm sandboxes' entry: a live example and the link to the one readme (row 5).
+- Pages of a demo's own (bell, forest) begin at `/play/` and expect the site's root; the front page opens the image's page.
