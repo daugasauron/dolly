@@ -11,7 +11,7 @@ from std.testing import assert_equal, assert_false, assert_true
 
 from aretha import Rect
 from desk import ACCENT, DARK, DESKTOP, SHADE, Desk
-from tina import CLOSE, FOCUS, MOVE, POINTER, PRESS, RELEASE, RESIZE, SHOWN, Record, change
+from tina import CLOSE, FOCUS, KEY, MOVE, POINTER, PRESS, RELEASE, RESIZE, SHOWN, Record, change
 
 
 def sent(desk: Desk, id: UInt64, type: UInt32) -> Int:
@@ -730,8 +730,34 @@ def first() raises:
     rmdir(space)
 
 
+def installed() raises:
+    """A window that opens because an install ended: the keys are its where nobody typed meanwhile, else it opens beside."""
+    for typed in [False, True]:
+        for phone in [False, True]:
+            var desk = Desk(390, 844, files=False) if phone else Desk(800, 600, files=False)
+            line(desk, "new 1 200 100 0 default 0 shell")
+            desk.now = 1000
+            desk.installs_now("editor")
+            desk.route(Record.of(KEY, RELEASE))  # The Enter that asked for it.
+            if typed:
+                desk.route(Record.of(KEY, PRESS))
+            desk.now = 60_000
+            desk.opens_now("editor")
+            line(desk, "new 2 1 1 0 default 0 ")
+            line(desk, "ctl 2 200 100 0 default 0 an editor")
+            assert_equal(desk.focused, UInt64(1 if typed else 2))
+            assert_equal(desk.windows[len(desk.windows) - 1].id, UInt64(1 if typed else 2))
+            assert_equal("beside" in desk.flags(desk.windows[desk.find(2)]), typed)
+            line(desk, "new 3 200 100 0 default 0 another")
+            assert_equal(desk.focused, 3)
+            desk.show_window(2)
+            assert_equal(desk.focused, 2)
+            assert_false("beside" in desk.flags(desk.windows[desk.find(2)]))
+
+
 def main() raises:
     first()
+    installed()
     windows()
     scales()
     controls()

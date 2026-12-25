@@ -33,6 +33,8 @@ static char clock_format[128] = "%a %d %b %H:%M", leader[32] = "`", shown[2048];
 /* cher's state: the workspaces with windows, the shown one, the window in use and whether it is bare. */
 static int spaces[32], space_count, current, bare;
 static char title[256];
+/* A window that opened beside the one in use, for its command and to be said. */
+static char beside[32], beside_said[80];
 /* What waits on a workspace until it is shown, by name; and whether the leader has never been typed. */
 static struct { int space; char name[40]; } waits[8];
 static int wait_count, unused, fingers, handheld;
@@ -117,6 +119,10 @@ static void draw(void) {
     if (note != NULL && right - text_width((float)size, fetching_said) - 2 * gap <= x) *note = 0;
     right -= text_width((float)size, fetching_said) + 2 * gap;
     if (right > x) put(right, fetching_said, ACCENT, "run enya");
+  }
+  if (beside[0]) {
+    right -= text_width((float)size, beside_said) + 2 * gap;
+    if (right > x) put(right, beside_said, ACCENT, beside);
   }
   if (copied[0]) {
     right -= text_width((float)size, copied) + 2 * gap;
@@ -264,11 +270,11 @@ static void refresh(void) {
   char text[sizeof(shown)] = "", line[512];
   FILE *state = fopen("/tmp/cher/state", "r");
   int phone = 0;
-  space_count = 0, wait_count = 0, unused = 0, fingers = 0, current = 0, bare = 0, title[0] = 0;
+  space_count = 0, wait_count = 0, unused = 0, fingers = 0, current = 0, bare = 0, title[0] = 0, beside[0] = beside_said[0] = 0;
   if (state != NULL) {
     while (fgets(line, sizeof(line), state) != NULL) {
       line[strcspn(line, "\n")] = 0;
-      char flags[64];
+      char flags[64], id[24];
       int named = 0;
       if (strncmp(line, "workspaces", 10) == 0) {
         char *at = line + 10, *end;
@@ -281,7 +287,11 @@ static void refresh(void) {
         phone = 1;
       } else if (wait_count < (int)(sizeof(waits) / sizeof(*waits)) && sscanf(line, "waits %d %39s", &waits[wait_count].space, waits[wait_count].name) == 2) {
         ++wait_count;
-      } else if (sscanf(line, "window %*s %*s %63s %*s %*s %*s %*s %n", flags, &named) == 1 && named > 0) {
+      } else if (sscanf(line, "window %23s %*s %63s %*s %*s %*s %*s %n", id, flags, &named) == 2 && named > 0) {
+        if (strstr(flags, "beside") != NULL) {
+          snprintf(beside, sizeof(beside), "window %s", id);
+          snprintf(beside_said, sizeof(beside_said), "%.60s is open", line + named);
+        }
         if (strstr(flags, "focused") == NULL) continue;
         snprintf(title, sizeof(title), "%s", line + named);
         bare = strstr(flags, "full") != NULL && strstr(flags, "desktop") == NULL;
@@ -296,7 +306,7 @@ static void refresh(void) {
   char clock[128];
   const time_t now = time(NULL);
   strftime(clock, sizeof(clock), clock_format, localtime(&now));
-  int length = snprintf(text, sizeof(text), "%d %d %d %d %s\n%s\n%s\n%s\n", current, bare, unused, fingers, title, fetching_said, copied, clock);
+  int length = snprintf(text, sizeof(text), "%d %d %d %d %s\n%s\n%s\n%s\n%s\n%s\n", current, bare, unused, fingers, title, fetching_said, copied, clock, beside, beside_said);
   for (int i = 0; i < space_count && length < (int)sizeof(text); ++i) length += snprintf(text + length, sizeof(text) - (size_t)length, "%d ", spaces[i]);
   for (int i = 0; i < wait_count && length < (int)sizeof(text); ++i) length += snprintf(text + length, sizeof(text) - (size_t)length, "%s ", waits[i].name);
   if (strcmp(text, shown) == 0) return;

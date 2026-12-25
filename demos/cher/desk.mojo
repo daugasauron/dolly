@@ -57,6 +57,7 @@ comptime NARROW = 700  # A screen narrower, in CSS pixels, is a phone's: each wi
 # pixels a second toward a neighbour, goes there, else the nearer one is shown; the settle takes
 # SETTLE_MS at most, SETTLE_MIN_MS at least.
 comptime SLOP = 8
+comptime OPENS_MS = 60_000  # How long a program that was installed may take to open its window.
 comptime LONG_MS = 500  # A finger that has rested so long: on the bar it is the leader, elsewhere its window's and no swipe.
 comptime SAMPLE_MS = 100
 comptime STILL_MS = 40
@@ -294,6 +295,10 @@ struct Desk(Movable):
     var places: List[Tuple[String, Int]]  # A title's start, the workspace its first window opens on.
     var waits: List[Waiting]  # What is started when its workspace is first shown.
     var starts: List[String]  # Commands to run now, taken by cher.
+    var typed: Int  # The keys that went down for a window,
+    var installs: List[Tuple[String, Int]]  # and how many had when each program that is being installed was asked for.
+    var beside_until: Int  # The next window that opens before then leaves the keys where they are,
+    var aside: List[UInt64]  # as these did, until they are focused.
     var known: List[String]  # The names of all that ever waited.
     var key: String  # The leader, as it is said to a person.
     var ground: Int  # The line on an empty workspace, a mask, or -1,
@@ -348,6 +353,10 @@ struct Desk(Movable):
         self.cursor = "default"
         self.outbox = List[Sent]()
         self.early = List[Record]()
+        self.typed = 0
+        self.installs = List[Tuple[String, Int]]()
+        self.beside_until = 0
+        self.aside = List[UInt64]()
         self.begun = False
         self.pointed = -1
         self.framed = List[UInt64]()
@@ -562,6 +571,9 @@ struct Desk(Movable):
             self.send(self.focused, Record.of(FOCUS, 0))
             self.touch(self.find(self.focused))
         self.focused = id
+        for i in reversed(range(len(self.aside))):
+            if self.aside[i] == id:
+                _ = self.aside.pop(i)
         if id != 0:
             self.send(id, Record.of(FOCUS, 1))
             self.touch(self.find(id))
@@ -1124,6 +1136,28 @@ struct Desk(Movable):
             if self.waits[i].name == name:
                 _ = self.waits.pop(i)
 
+    def installs_now(mut self, name: String):
+        """NAME is asked for, and has to be installed first."""
+        self.opens_now(name)
+        self.beside_until = 0
+        self.installs.append((name, self.typed))
+
+    def opens_now(mut self, name: String):
+        """NAME is installed and opens now: beside, where somebody has typed since it was asked for."""
+        for i in reversed(range(len(self.installs))):
+            if self.installs[i][0] == name:
+                if self.installs.pop(i)[1] != self.typed:
+                    self.beside_until = self.now + OPENS_MS
+
+    def lowered(mut self, id: UInt64):
+        """A window that opened beside is under the one in use."""
+        var at = self.find(id)
+        var front = self.find(self.focused)
+        if id in self.aside and 0 <= front < at:
+            var w = self.windows.pop(at)
+            self.windows.insert(front, w^)
+            self.touch(front)
+
     def awaits(self) -> Bool:
         """Whether the shown workspace has no window yet but one that has been started."""
         for wait in self.waits:
@@ -1327,10 +1361,9 @@ struct Desk(Movable):
             if title.startswith(desktop):
                 self.becomes_desktop(index)
                 return
-        for popup in self.popups:
-            if title.startswith(popup):
-                self.becomes_popup(index)
-                return
+        if self.is_popup(title):
+            self.becomes_popup(index)
+            return
         self.on_place(index, title)
 
     def on_place(mut self, index: Int, title: String) raises:
@@ -1362,8 +1395,19 @@ struct Desk(Movable):
     def speaks(mut self, index: Int):
         """A window's first line: the keyboard is its, where it opened."""
         self.windows[index].silent = False
-        if self.shown(self.windows[index]):
-            self.focus(self.windows[index].id)
+        if not self.shown(self.windows[index]):
+            return
+        if self.now < self.beside_until and self.focused != 0 and not self.is_popup(self.windows[index].title):
+            self.beside_until = 0
+            self.aside.append(self.windows[index].id)
+            return
+        self.focus(self.windows[index].id)
+
+    def is_popup(self, title: String) -> Bool:
+        for popup in self.popups:
+            if title.startswith(popup):
+                return True
+        return False
 
     def open(mut self, change: Change) raises:
         # Cascaded from the top left, a title bar's height apart; moved up and left where it would not fit.
@@ -1415,6 +1459,7 @@ struct Desk(Movable):
                 self.frame_to(at, area)
         if at >= 0:
             self.tell_scale(at)
+        self.lowered(id)
 
     def close(mut self, index: Int) raises:
         self.touch(index)
@@ -1511,6 +1556,7 @@ struct Desk(Movable):
             self.speaks(at)
         if not placed and change.title:
             self.placed(at)
+        self.lowered(change.id)
 
     def edge_at(self, x: Int, y: Int) -> Tuple[Int, Int, Int]:
         """The window whose edge a press at the point takes, or -1, and the edge as Stretch has it: in the
@@ -1923,6 +1969,7 @@ struct Desk(Movable):
                 self.forward(at, record^)
             return
         if record.type == KEY or record.type == TEXT_RECORD:
+            self.typed += Int(record.type == TEXT_RECORD or record.action != RELEASE)
             if self.focused != 0:
                 self.send(self.focused, record^)
             elif not self.begun and len(self.early) < 256:
@@ -1977,8 +2024,8 @@ struct Desk(Movable):
                 self.tell_scale(i)
 
     def flags(self, w: Window) -> String:
-        """The window's state as cher's state file says it: focused, minimized, maximized, full, desktop and
-        blank (it has not drawn yet), those it is, joined by commas; - for none."""
+        """The window's state as cher's state file says it: focused, minimized, maximized, full, desktop,
+        blank (it has not drawn yet) and beside (it opened, and the keys stayed where they were), those it is, joined by commas; - for none."""
         var flags = List[String]()
         if w.id == self.focused:
             flags.append("focused")
@@ -1992,6 +2039,8 @@ struct Desk(Movable):
             flags.append("desktop")
         if w.id in self.blank:
             flags.append("blank")
+        if w.id in self.aside:
+            flags.append("beside")
         return String(",").join(flags) if flags else String("-")
 
     def decorations(self, w: Window, dx: Int, mut draws: List[Draw]):
