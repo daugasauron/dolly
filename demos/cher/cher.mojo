@@ -13,7 +13,7 @@ other finger is a pointer to the window under it. On a phone's narrow screen a s
 finger's or the mouse's, moves between the workspaces (desk.mojo).
 
 Its state goes to /tmp/cher/state for the bar and anyone (`workspaces`, the ones with windows;
-`shown`; `waits WORKSPACE NAME`, what is started when that is first shown (the keys file's `start`);
+`shown`; `next WIDTH HEIGHT`, the size a window opened now is asked; `scale`, the screen's in thousandths; `waits WORKSPACE NAME`, what is started when that is first shown (the keys file's `start`);
 `keys unused` until the leader has been typed; `windows framed` or `full`, how a window that asks for the screen opens now; a line `window
 ID WORKSPACE FLAGS X Y WIDTH HEIGHT TITLE` for each window bottom to top, FLAGS those of focused,
 minimized, maximized, full and desktop it is, joined by commas, or -, then its frame on the screen
@@ -24,7 +24,8 @@ raised and focused; minimized where it was so already, on a wide screen), `deskt
 alone), a line each) by writing it to /tmp/cher/command and sending it SIGUSR1: every command is a
 key's, and every click's is one too, but `place TITLE WORKSPACE`, the keys file's setting as a
 command: the next window whose title begins so opens on that workspace, whichever is shown then, and
-`not-started NAME`: what `start` began has failed, and is begun again when its workspace is shown again. Usage: cher [COMMAND], until SIGTERM ends it (its keys and leases given
+`not-started NAME`: what `start` began has failed, and is begun again when its workspace is shown again;
+`await NAME` and `ended NAME`: the sender opens NAME for the shown workspace, which says so, until it is over. Usage: cher [COMMAND], until SIGTERM ends it (its keys and leases given
 back). `cher COMMAND` starts the command by the shell as it begins, as its child: what that runs may
 take the page over cher (an application that draws the page itself), and gives it back as it ends.
 """
@@ -230,6 +231,10 @@ def carry_out(mut desk: Desk, mut bindings: Bindings, binding: Binding) raises:
         desk.float()
     elif binding.action == "not-started":
         desk.not_started(binding.argument)
+    elif binding.action == "await":
+        desk.await_program(binding.argument)
+    elif binding.action == "ended":
+        desk.ended(binding.argument)
     elif binding.action == "place":
         # A command's (the keys file's line is a setting): the next window of that title opens there.
         var words = binding.argument.split()
@@ -302,6 +307,9 @@ def state(desk: Desk, fps: Int, used: Bool) -> String:
     text += String("\nshown ", desk.workspace)
     for wait in desk.waits:
         text += String("\nwaits ", wait.workspace, " ", wait.name)
+    var next = desk.opens_at()
+    text += String("\nnext ", next[0], " ", next[1])
+    text += String("\nscale ", desk.css(1000))
     text += "" if used else "\nkeys unused"
     text += String("\nwindows ", "framed" if desk.frames() else "full")
     for w in desk.windows:
@@ -396,6 +404,10 @@ def main() raises:
         if finger.held:  # Woken when a finger held on the bar becomes the leader.
             var hold_ms = max(0, (finger.since + LONG_NS - Int(perf_counter_ns())) // 1_000_000 + 1)
             timeout = min(timeout, hold_ms)
+        desk.now = Int(perf_counter_ns()) // 1_000_000
+        var keeps_ms = desk.keeps()
+        if keeps_ms >= 0:  # A window that may keep its size, looked at again.
+            timeout = min(timeout, keeps_ms + 1)
         if desk.swipe.settling:  # A swipe's settle moves on with the clock.
             timeout = min(timeout, 1)
         if not covered and not pace.owes() and (desk.dirty() or screen.behind()):

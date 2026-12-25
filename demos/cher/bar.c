@@ -143,14 +143,15 @@ static void read_settings(void) {
   fclose(file);
 }
 
-/* The megabytes that cher's list of programs (cher-apps) says PACKAGE fetches with all it needs, or 0. */
-static double listed_megabytes(const char *package) {
+/* The megabytes that cher's list of programs (cher-apps) says PACKAGE fetches with all it needs, or 0, and
+ * those they are unpacked, which amy counts. */
+static double listed_megabytes(const char *package, double *unpacked) {
   char line[512], name[128];
   double megabytes = 0, found = 0;
   FILE *file = fopen("/usr/share/cher/apps", "r");
   if (file == NULL) return 0;
   while (!found && fgets(line, sizeof(line), file) != NULL)
-    if (sscanf(line, "%127[^|]|%*[^|]|%lf", name, &megabytes) == 2 && strcmp(name, package) == 0) found = megabytes;
+    if (sscanf(line, "%127[^|]|%*[^|]|%lf/%lf", name, &megabytes, unpacked) == 3 && strcmp(name, package) == 0) found = megabytes;
   fclose(file);
   return found;
 }
@@ -183,8 +184,10 @@ static void read_fetching(void) {
       got = now, of = all;
     }
     fclose(file);
-    const double listed = listed_megabytes(entry->d_name), total = before + of > listed ? before + of : listed;
-    if (total > 0) snprintf(fetching, sizeof(fetching), "%.60s %.0f of %.0f MB", entry->d_name, before + got, total);
+    double unpacked = 0;
+    const double listed = listed_megabytes(entry->d_name, &unpacked);
+    const double total = listed > 0 ? listed : before + of, here = listed > 0 ? listed * (before + got) / unpacked : before + got;
+    if (total > 0) snprintf(fetching, sizeof(fetching), "%.60s %.0f of %.0f MB", entry->d_name, here < total ? here : total, total);
     else snprintf(fetching, sizeof(fetching), "%.60s \u2026", entry->d_name);
   }
   closedir(folder);

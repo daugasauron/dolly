@@ -33,7 +33,8 @@ struct Entry(Copyable, Movable):
     var command: String  # What opens it; "" a terminal that has it. Of a window, its number; of a file, its path.
     var package: String  # The package that brings it, "" where none is known.
     var install: String  # What amy installs first, a blank between.
-    var megabytes: Int  # What that fetches; -1 unknown.
+    var megabytes: Int  # What that fetches; -1 unknown,
+    var unpacked: Int  # and once unpacked, which amy counts.
     var page: Bool  # It takes the whole page until it is quit.
     var removable: Bool
     var icon: String  # Its picture's file, "" for none.
@@ -131,6 +132,7 @@ struct Program(Copyable, Movable):
     var package: String
     var install: String
     var megabytes: Int
+    var unpacked: Int
     var page: Bool
     var command: String
 
@@ -176,7 +178,8 @@ struct Finder(Movable):
             var said = line.split("|")
             # A program that no package brings is in the list as its own desktop entry.
             if len(said) == 5 and String(said[1]) != "-":
-                var program = Program(String(said[0]), String(said[1]), self.number(String(said[2])), said[3] == "page", String(said[4]))
+                var size = said[2].split("/")
+                var program = Program(String(said[0]), String(said[1]), self.number(String(size[0])), self.number(String(size[len(size) - 1])), said[3] == "page", String(said[4]))
                 if said[3] == "page x":  # It can be an X server's window instead of the page.
                     program.command = String("/usr/share/cher/run x ", program.command)
                     program.install += " xorg-server xdotool"
@@ -215,7 +218,7 @@ struct Finder(Movable):
             for ref pair in names:
                 if pair[0] == one.name:
                     name = pair[1]
-            var entry = Entry(TOOL if one.installed else PACKAGE, name, one.about, String(), one.name, String() if one.installed else one.name, -1, False, one.installed and one.name not in own, icon_of(one.name, icons), False)
+            var entry = Entry(TOOL if one.installed else PACKAGE, name, one.about, String(), one.name, String() if one.installed else one.name, -1, -1, False, one.installed and one.name not in own, icon_of(one.name, icons), False)
             for ref pair in brings:
                 entry.opens = entry.opens or pair[1] == one.name
             for ref program in programs:
@@ -225,6 +228,7 @@ struct Finder(Movable):
                     entry.page = program.page
                     entry.kind = HERE if one.installed else APART
                     entry.megabytes = program.megabytes
+                    entry.unpacked = program.unpacked
                     entry.install = lacking(program.install, listed)
             self.entries.append(entry^)
         for ref file in self.files:
@@ -238,7 +242,7 @@ struct Finder(Movable):
                     continue
                 var path = String(folder, "/", name)
                 var inside = isdir(path)
-                self.files.append(Entry(FILE, String(name), String("a folder in " if inside else "a file in ", folder), path, String(), String(), 0, False, False, String(), True))
+                self.files.append(Entry(FILE, String(name), String("a folder in " if inside else "a file in ", folder), path, String(), String(), 0, 0, False, False, String(), True))
                 if inside and depth < DEEP:
                     self.look_in(path, depth + 1)
         except:
@@ -261,7 +265,7 @@ struct Finder(Movable):
             if title == "enya" or title == "bar" or "focused" in flags or "desktop" in flags:
                 continue
             var where = String("open, on workspace ", said[2], ", put away" if "minimized" in flags else "")
-            self.entries.append(Entry(WINDOW, title, where, String(said[1]), String(), String(), 0, False, False, String(), True))
+            self.entries.append(Entry(WINDOW, title, where, String(said[1]), String(), String(), 0, 0, False, False, String(), True))
 
     def applications(mut self, brings: List[Tuple[String, String]], programs: List[Program], listed: List[Listed], own: List[String], icons: List[String], words: Dict[String, String], mut known: List[String]):
         """The applications the packages declare: each desktop entry's Name, Comment and Exec (its field
@@ -320,7 +324,7 @@ struct Finder(Movable):
             var at = len(self.entries)
             while at > first and name.lower() < self.entries[at - 1].name.lower():
                 at -= 1
-            self.entries.insert(at, Entry(HERE, name, about, command, package, install, 0, page, removable, icon_of(package, icons), True))
+            self.entries.insert(at, Entry(HERE, name, about, command, package, install, 0, 0, page, removable, icon_of(package, icons), True))
             if package:
                 known.append(package)
 
@@ -373,7 +377,7 @@ struct Finder(Movable):
 
     def again(mut self):
         """Everything read again, the same entry chosen."""
-        var chosen = self.entries[self.found[self.selected].entry].copy() if self.found else Entry(-1, "", "", "", "", "", 0, False, False, "", False)
+        var chosen = self.entries[self.found[self.selected].entry].copy() if self.found else Entry(-1, "", "", "", "", "", 0, 0, False, False, "", False)
         self.gather()
         self.find()
         for n in range(len(self.found)):

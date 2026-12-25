@@ -9,7 +9,7 @@ S- (Shift, for named keys alone). `leader CHORD` names the leader, written `lead
 actions, its panel up, until the leader, a key bound to nothing or a click ends it (`leader+c group
 cher stay`: c, m, ArrowLeft, ArrowUp puts a window in the top left quarter). A key `A-B` of two
 letters or digits is each of them, `A/B` either; the one typed is the action's argument when the line
-gives none (`leader+1-9 workspace`, `leader+h-l/ArrowLeft/ArrowRight go`). The action `pass` gives the last
+gives none (`leader+1-9 workspace`, `leader+h/l/ArrowLeft/ArrowRight go`). The action `pass` gives the last
 key to the window after all (`leader+leader pass`: the leader typed). While a sequence is begun the
 keys that may follow are shown (`panel`), as Neovim's which-key, the back key last: it goes back a
 step. Any key not bound there ends it. Every key bound to nothing goes to the focused window
@@ -103,7 +103,17 @@ def matches(key: String, typed: String) -> Bool:
 
 
 def label(key: String) -> String:
-    """A key as the panel shows it: its named keys as symbols, its alternatives joined by a slash, but arrows."""
+    """A key as the panel shows it: its named keys as symbols, its alternatives joined by a slash, but arrows;
+    `h j k l or arrows` for those four keys and the four arrows."""
+    var letters = String()
+    var arrows_of = 0
+    for alternative in alternatives(key):
+        if alternative.startswith("Arrow"):
+            arrows_of += 1
+        else:
+            letters += (" " if letters else "") + alternative
+    if arrows_of == 4:
+        return letters + (" or arrows" if letters else "arrows")
     var shown = List[String]()
     for alternative in alternatives(key):
         if alternative == "ArrowLeft":

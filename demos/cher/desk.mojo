@@ -28,7 +28,7 @@ from aretha import Compositor, Draw, Rect
 from tina import CAPTURE, CAPTURED, CLOSE, DAMAGE, FOCUS, GONE, KEY, MOTION, NEW, POINTER, PRESS, RELEASE, RESIZE, SCROLL, SHOWN, Change, Record, Sent
 from tina import TEXT as TEXT_RECORD
 from tina import space as program_space
-from tiles import WHOLE, Tiles, neighbour, sides
+from tiles import WHOLE, Tile, Tiles, neighbour, sides
 
 # Decorations, in CSS pixels: a title bar, a border, and the controls at the bar's right end, each a
 # cell CONTROL wide with a glyph GLYPH square in its middle.
@@ -43,6 +43,8 @@ comptime EDGE = 6  # The band around a window whose press takes its edge,
 comptime CORNER = 18  # and how far from a corner that takes both its edges.
 comptime LEAST_WIDTH = 160  # The least pixels a window's edges leave it.
 comptime LEAST_HEIGHT = 80
+comptime KEEPS_MS = 1200  # A window larger than its tile this long after it was asked keeps its size.
+comptime LEAST_TILE = (240, 120)  # What a neighbour is left, in CSS pixels, where one such needs room.
 comptime ANSWER_MS = 200  # What a window has to answer a size before it is asked the next.
 comptime DOUBLE_MS = 400  # Two presses on a title bar within it are one double press.
 comptime REACH = 60  # Of a dragged window's title bar, what stays on the screen.
@@ -59,12 +61,23 @@ comptime SETTLE_MS = 250
 comptime SETTLE_MIN_MS = 120
 
 # The terminal's colours as RGBA words, red in the low byte.
-comptime DESKTOP: UInt32 = 0xFF1C1C1C
+comptime DESKTOP: UInt32 = 0xFF1C1C1C  # Behind framed windows; tiles leave none of it, and an empty workspace is DARK as they are.
 comptime DARK: UInt32 = 0xFF262626
 comptime ACCENT: UInt32 = 0xFF5CD4F2
 comptime QUIET: UInt32 = 0xFF6C7377
 comptime SHADE: UInt32 = 0xFF3A3A3A
 comptime TEXT: UInt32 = 0xFFD7E3E8
+
+
+@fieldwise_init
+struct Asked(Copyable, Movable):
+    """The size a tile asked its window to take."""
+
+    var id: UInt64
+    var width: Int
+    var height: Int
+    var at: Int  # ms.
+    var drew: Bool  # It has shown a frame since.
 
 
 @fieldwise_init
@@ -296,6 +309,8 @@ struct Desk(Movable):
     var panel_shown: Rect  # Where it was shown: what goes when it does.
     var panel_tiles: List[Rect]  # Its tiles, raised.
     var now: Int  # The caller's clock in milliseconds, for a swipe: set before `route` and `animate`.
+    var given: List[UInt64]  # Windows that keep their size and were given room for it once.
+    var asked: List[Asked]  # Of the tiles' windows, those that may not have answered yet.
     var stretches: List[Stretch]  # The edge the pointer took, then those that move with it.
     var title_press: Tuple[UInt64, Int, Int, Int]  # The window whose title bar was pressed last, when and where.
     var swipe: Swipe
@@ -356,6 +371,8 @@ struct Desk(Movable):
         self.panel_shown = Rect(0, 0, 0, 0)
         self.panel_tiles = List[Rect]()
         self.now = 0
+        self.given = List[UInt64]()
+        self.asked = List[Asked]()
         self.stretches = List[Stretch]()
         self.title_press = (UInt64(0), 0, 0, 0)
         self.swipe = Swipe()
@@ -428,6 +445,10 @@ struct Desk(Movable):
         w.drawn = True
         if self.shown(w):
             self.damage.append(Rect(w.x, w.y + top, w.width, rows))
+        for i in range(len(self.asked)):
+            if self.asked[i].id == id and not self.asked[i].drew:
+                self.asked[i].drew = True
+                self.asked[i].at = self.now
 
     def sized(mut self) raises:
         """The decorations at the screen's scale: the title masks made again where it changed."""
@@ -597,18 +618,83 @@ struct Desk(Movable):
         """A window given its part of its workspace: half of the one there that was used last."""
         var id = self.windows[index].id
         var workspace = self.windows[index].workspace
-        var beside: UInt64 = 0
-        var across = True
+        var beside = self.beside(id, workspace)
+        self.tiles.add(id, workspace, beside.id, beside.frame.width >= beside.frame.height)
+        self.unzoom(workspace, id)
+        self.lay(workspace)
+
+    def beside(self, id: UInt64, workspace: Int) -> Tile:
+        """The tile that a window opening there shares: the one used last; 0 where there is none."""
+        var found = Tile(0, self.area())
         for i in range(len(self.windows)):
             ref w = self.windows[i]
             if w.id != id and w.workspace == workspace and self.tiles.holds(w.id):
-                beside = w.id
+                found.id = w.id
         for tile in self.tiles.frames(workspace, self.area()):
-            if tile.id == beside:
-                across = tile.frame.width >= tile.frame.height
-        self.tiles.add(id, workspace, beside, across)
-        self.unzoom(workspace, id)
-        self.lay(workspace)
+            if tile.id == found.id:
+                found = tile.copy()
+        return found^
+
+    def opens_at(self) -> Tuple[Int, Int]:
+        """The size a window opened now would be asked, for a program that has to know it before."""
+        var frame = self.area()
+        if self.narrow() or self.open_full:
+            return (frame.width, frame.height)
+        if self.open_tiled:
+            var beside = self.beside(0, self.workspace)
+            if beside.id == 0:
+                return (frame.width, frame.height)
+            frame = beside.frame
+            if frame.width >= frame.height:
+                frame.width //= 2
+            else:
+                frame.height //= 2
+        else:
+            frame = self.centre()
+        return (max(frame.width - 2 * self.border, 1), max(frame.height - self.title - 2 * self.border, 1))
+
+    def keeps(mut self) -> Int:
+        """A window that stays larger than its tile gets the room it needs from its neighbour, or
+        its tile back from the window that halved it, which halves another; else it leaves the tiles for the middle of the screen, as it does where that room was taken again; how many ms until the next is looked at, -1: none."""
+        var next = -1
+        for n in reversed(range(len(self.asked))):
+            var ask = self.asked[n].copy()
+            # A window with a surface says its size with its next frame: hidden or busy, it is not refusing.
+            var here = self.find(ask.id)
+            if here >= 0 and self.windows[here].surface != 0 and not ask.drew:
+                continue
+            var left = ask.at + KEEPS_MS - self.now
+            if left > 0:
+                next = left if next < 0 else min(next, left)
+                continue
+            _ = self.asked.pop(n)
+            var at = self.find(ask.id)
+            if at < 0 or not self.tiled(ask.id) or self.windows[at].full or self.windows[at].maximized:
+                continue
+            ref w = self.windows[at]
+            if w.width <= ask.width and w.height <= ask.height:
+                continue
+            var workspace = w.workspace
+            var frame = self.frame(w)
+            var area = self.area()
+            if (
+                ask.id not in self.given
+                and self.tiles.make_room(ask.id, True, frame.width, self.css(LEAST_TILE[0]), area)
+                and self.tiles.make_room(ask.id, False, frame.height, self.css(LEAST_TILE[1]), area)
+            ):
+                self.given.append(ask.id)
+                self.lay(workspace)
+                continue
+            if self.tiles.alone(ask.id, frame.width, frame.height, area):
+                self.lay(workspace)
+                continue
+            self.untile(ask.id, workspace)
+            at = self.raise_window(self.find(ask.id))
+            self.touch(at)
+            self.windows[at].x = area.x + max(0, (area.width - frame.width) // 2) + self.border
+            self.windows[at].y = area.y + max(0, (area.height - frame.height) // 2) + self.title + self.border
+            self.touch(at)
+        return next
 
     def untile(mut self, id: UInt64, workspace: Int):
         """A window's part given back."""
@@ -636,6 +722,10 @@ struct Desk(Movable):
                 self.fit(at)
             else:
                 self.frame_to(at, self.area() if self.windows[at].maximized else tile.frame)
+                for n in reversed(range(len(self.asked))):
+                    if self.asked[n].id == tile.id:
+                        _ = self.asked.pop(n)
+                self.asked.append(Asked(tile.id, tile.frame.width - 2 * self.border, tile.frame.height - self.title - 2 * self.border, self.now, False))
         if workspace == self.workspace:
             self.everything()
 
@@ -934,6 +1024,16 @@ struct Desk(Movable):
                 self.waits[i].begun = False
                 self.waits[i].failed = True
 
+    def await_program(mut self, name: String):
+        """Another program opens NAME for the shown workspace, which says so until it has a window."""
+        self.waits.append(Waiting(self.workspace, name, String(), True, False))
+
+    def ended(mut self, name: String):
+        """What `await_program` named is over: nothing waits for it."""
+        for i in reversed(range(len(self.waits))):
+            if self.waits[i].name == name:
+                _ = self.waits.pop(i)
+
     def awaits(self) -> Bool:
         """Whether the shown workspace has no window yet but one that has been started."""
         for wait in self.waits:
@@ -954,6 +1054,11 @@ struct Desk(Movable):
                     return String(wait.name, " did not open. Come back here to try again.")
                 var words = fetching.split()
                 if len(words) == 5 and words[2] == "of" and words[0].lower().startswith(wait.name.lower()):
+                    # amy counts what it was given, and is given nothing before the download is whole.
+                    if words[1] == "0":
+                        return String(wait.name, " is fetched and opens here: ", words[3], " MB")
+                    if words[1] == words[3]:
+                        return String(wait.name, " has come, and opens here once it is unpacked.")
                     try:
                         self.ground_share = min(Int(String(words[1])) * 1000 // max(Int(String(words[3])), 1), 1000)
                         return String(wait.name, " is fetched and opens here: ", words[1], " of ", words[3], " MB")
@@ -1419,7 +1524,8 @@ struct Desk(Movable):
         return w.y - self.title - self.border
 
     def controls_left(self, w: Window) -> Int:
-        return w.x + w.width + self.border - CONTROLS * self.control
+        # On the screen, too, where the window reaches past it.
+        return min(w.x + w.width + self.border, max(self.width, w.x + CONTROLS * self.control)) - CONTROLS * self.control
 
     def control_at(self, w: Window, x: Int, y: Int) -> Int:
         """The control of the window's title bar at the point (0 minimize, 1 window, 2 fullscreen, 3
@@ -1741,7 +1847,7 @@ struct Desk(Movable):
     def draws(self) -> List[Draw]:
         """The screen bottom to top: the desktop, each window framed; during a swipe the shown
         workspace's windows moved by the slide, and its neighbour's beside them."""
-        var draws: List[Draw] = [Draw.fill(Rect(0, 0, self.width, self.height), DESKTOP)]
+        var draws: List[Draw] = [Draw.fill(Rect(0, 0, self.width, self.height), DARK if self.open_tiled else DESKTOP)]
         if self.ground >= 0:
             ref at = self.ground_place
             draws.append(Draw.mask(Rect(at.x + self.slide, at.y, at.width, at.height), self.ground, TEXT))

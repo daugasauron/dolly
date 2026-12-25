@@ -56,6 +56,20 @@ def opened(mut desk: Desk, id: UInt64, title: String) raises:
     desk.manage(change(String("ctl ", id, " 300 200 0 default 0 ", title)).value())
 
 
+def keeps(mut desk: Desk, id: UInt64, width: Int, height: Int) raises:
+    """Every window but this one takes the size it was asked; it has its own, for longer than cher waits."""
+    for _ in range(2):
+        answered(desk)
+        desk.manage(change(String("ctl ", id, " ", width, " ", height, " 0 default 0 two")).value())
+        desk.lay(1)
+        answered(desk)
+        desk.manage(change(String("ctl ", id, " ", width, " ", height, " 0 default 0 two")).value())
+        desk.now += 5000
+        _ = desk.keeps()
+    answered(desk)
+    desk.manage(change(String("ctl ", id, " ", width, " ", height, " 0 default 0 two")).value())
+
+
 def main() raises:
     var desk = Desk(1000, 640, files=False, space="/none")
     desk.open_tiled = True
@@ -171,6 +185,9 @@ def main() raises:
     assert_equal(desk.ground_says(), "web opens here in a moment.")
     assert_equal(desk.ground_says("webby 3 of 12 MB"), "web is fetched and opens here: 3 of 12 MB")
     assert_equal(desk.ground_share, 250)
+    assert_equal(desk.ground_says("webby 0 of 12 MB"), "web is fetched and opens here: 12 MB")
+    assert_equal(desk.ground_says("webby 12 of 12 MB"), "web has come, and opens here once it is unpacked.")
+    assert_equal(desk.ground_share, -1)
     desk.not_started("web")
     desk.switch(1)
     desk.switch(3)
@@ -183,6 +200,64 @@ def main() raises:
     opened(desk, 7, "demo")
     assert_equal(desk.windows[desk.find(7)].workspace, 1)
     assert_equal(desk.workspaces(), [1, 2, 3])
+    # A program that another opens for the shown workspace is said there until it is over.
+    desk.switch(9)
+    desk.await_program("tool")
+    assert_equal(desk.ground_says("tool 3 of 12 MB"), "tool is fetched and opens here: 3 of 12 MB")
+    desk.ended("tool")
+    assert_false(desk.awaits())
+    desk.switch(1)
+    # One that keeps its size gets the room its neighbour can spare, else floats in the middle; its
+    # controls are on the screen in any case.
+    var other = Desk(1000, 640, files=False, space="/none")
+    other.open_tiled = True
+    opened(other, 1, "one")
+    answered(other)
+    assert_equal(other.opens_at(), (1000 // 2 - 2, 640 - other.title - 2))
+    opened(other, 2, "two")
+    keeps(other, 2, 700, 400)
+    assert_equal(frame(other, 2), [298, 0, 702, 400 + other.title + 2])
+    assert_equal(other.controls_left(other.windows[other.find(2)]), 1000 - 4 * other.control)
+    keeps(other, 2, 900, 400)
+    assert_false(other.tiles.holds(2))
+    assert_equal(frame(other, 2)[0], (1000 - 902) // 2)
+    assert_true(other.windows[other.find(1)].full)
+    keeps(other, 2, 1400, 400)
+    assert_equal(other.controls_left(other.windows[other.find(2)]), 1000 - 4 * other.control)
+    # One with a surface says its size with its next frame: until it has shown one it is not refusing.
+    var third = Desk(1000, 640, files=False, space="/none")
+    third.open_tiled = True
+    opened(third, 1, "one")
+    answered(third)
+    opened(third, 2, "two")
+    answered(third)
+    third.manage(change("ctl 2 700 400 0 default 7 two").value())
+    third.lay(1)
+    third.outbox.clear()
+    third.now += 5000
+    assert_equal(third.keeps(), -1)
+    assert_true(third.tiles.holds(2))
+    assert_equal(frame(third, 2)[0], 500)
+    third.damaged(2, 0, 400)
+    assert_true(third.keeps() > 0)
+    third.now += 5000
+    _ = third.keeps()
+    assert_equal(frame(third, 2)[0], 298)
+    # One that opened at its tile's size and is halved by the next has its tile back: that halves another.
+    var fourth = Desk(1600, 900, files=False, space="/none")
+    fourth.open_tiled = True
+    opened(fourth, 1, "one")
+    answered(fourth)
+    opened(fourth, 2, "two")
+    answered(fourth)
+    var whole = frame(fourth, 2)
+    var own = (fourth.windows[fourth.find(2)].width, fourth.windows[fourth.find(2)].height)
+    opened(fourth, 3, "three")
+    keeps(fourth, 2, own[0], own[1])
+    assert_true(fourth.tiles.holds(2))
+    assert_equal(frame(fourth, 2), whole)
+    assert_equal(frame(fourth, 1)[2], whole[2])
+    assert_equal(frame(fourth, 3)[0], 0)
     print("tiles: passed")
     if len(argv()) > 1:
         var bytes = List[UInt8](capacity=len(pictures) * 4)

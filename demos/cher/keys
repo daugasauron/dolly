@@ -17,10 +17,10 @@ leader+o run adele /workspace # files
 leader+q close # close window
 leader+f fullscreen # whole screen
 leader+Tab cycle # next window
-leader+h-l/ArrowLeft/ArrowDown/ArrowUp/ArrowRight go # to the window there
+leader+h/j/k/l/ArrowLeft/ArrowDown/ArrowUp/ArrowRight go # to the window there
 leader+s group size stay # size and place
-size+h-l/ArrowLeft/ArrowDown/ArrowUp/ArrowRight grow # narrower, taller, shorter, wider
-size+H-L align # to that whole side
+size+h/j/k/l/ArrowLeft/ArrowDown/ArrowUp/ArrowRight grow # narrower, taller, shorter, wider
+size+H/J/K/L align # to that whole side
 size+v float # over the others, and back
 leader+w group workspace # workspaces
 workspace+1-9 workspace # workspace

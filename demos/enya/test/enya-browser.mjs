@@ -23,7 +23,7 @@ const chosen = page => page.evaluate(async () => {
 });
 
 await demoTest("enya", { image: "system", browser: process.env.DOLLY_BROWSER ?? "chromium" }, async ({ server, open }) => {
-  const { page, submit, text } = await open(await windowSession(server, ["enya", "whitney-fonts"]));
+  const { page, submit, text } = await open(await windowSession(server, ["enya", "whitney-fonts", "amy"], ["packages"]));
   assert.equal(await submit("mkdir -p /tmp/bin /usr/share/applications && " +
     "printf '#!/bin/sh\\necho ran $* > /tmp/ran\\n' > /tmp/bin/zz-mark-run && " +
     "printf '#!/bin/sh\\necho walked > /tmp/ran\\n' > /tmp/bin/zz-mark-walk && " +
@@ -37,7 +37,7 @@ await demoTest("enya", { image: "system", browser: process.env.DOLLY_BROWSER ?? 
   const launch = async keys => {
     const before = await frames(page);
     const ended = submit("rm -f /tmp/ran; export DOLLY_WINDOWS=/dev/win PATH=/tmp/bin:$PATH; solo > /tmp/solo.out 2>&1 & s=$!; " +
-      "enya; sleep 1; kill $s; wait $s; true");
+      "enya; n=0; until test -s /tmp/ran || test $n = 50; do sleep 0.1; n=$((n + 1)); done; echo $n > /tmp/waited; kill $s; wait $s; true");
     ended.catch(() => {});
     await until("enya's window", async () => await page.evaluate(() => __dolly.transport.graphicsActive()) &&
       await frames(page) > before && (await pixels(page, [[0x36, 0x36, 0x36]]))[0] > 5000, 60_000);
@@ -47,8 +47,10 @@ await demoTest("enya", { image: "system", browser: process.env.DOLLY_BROWSER ?? 
       else await page.keyboard.press(key);
     }
     assert.equal(await ended, 0, await text());
-    await submit("clear; echo RAN $(cat /tmp/ran 2>/dev/null || echo nothing)");
-    return (await text()).match(/RAN (.*)/)?.[1].trim();
+    await submit("clear; echo RAN $(cat /tmp/ran 2>/dev/null || echo nothing); echo WAITED $(cat /tmp/waited)");
+    const said = await text(), ran = said.match(/RAN (.*)/)?.[1].trim();
+    console.log(`enya: ${ran}, ${said.match(/WAITED (\d+)/)?.[1]} tenths of a second after it closed`);
+    return ran;
   };
   assert.equal(await launch(["mrun", "Tab", "hello", "Enter"]), "ran hello");
   assert.equal(await launch(["mark walk", "Enter"]), "walked");
