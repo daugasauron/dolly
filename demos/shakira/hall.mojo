@@ -333,6 +333,9 @@ struct Hall(Movable):
     var awaited: String  # The one chosen there that has no window yet, and
     var touched_at: Int  # ms of the page's clock, when the touch being handled was made: a picture that took long is not a finger's rest.
     var awaited_since: Int  # since when, ms.
+    var early: List[Record]  # What has been typed for it since,
+    var early_at: UInt64  # while this window still had the keys (0: none had),
+    var catches: Bool  # and whether that is kept for it.
     var still: Bool  # The page may stand at any picture for seconds: what opens is in its place at once.
     var due: List[Int]  # So many windows are to open in each room before its sign no longer says that its programs start.
     var climb: Float32  # Before a house higher than the screen: 0 its foot, 1 its roof, and where it is going to be.
@@ -414,6 +417,9 @@ struct Hall(Movable):
         self.keeps = False
         self.awaited = String()
         self.awaited_since = 0
+        self.early = List[Record]()
+        self.early_at = 0
+        self.catches = False
         self.touched_at = 0
         self.due = List[Int](length=ROOMS, fill=0)
         self.climb = 0
@@ -481,6 +487,25 @@ struct Hall(Movable):
             if self.windows[i].id == id:
                 return i
         return -1
+
+    def awaits(mut self, name: String):
+        """Somebody has asked for that program: what is typed until it opens is meant for it. No name: it does not come."""
+        self.awaited = name
+        self.awaited_since = self.now
+        self.early.clear()
+        self.early_at = self.focused()
+        self.catches = name.byte_length() > 0
+        self.changed = True
+
+    def caught(mut self, record: Record) -> Bool:
+        """Whether the key is kept for the program that opens. Another window taken meanwhile has its own keys again."""
+        self.catches = self.catches and self.focused() == self.early_at
+        if self.catches and len(self.early) == 0 and record.type == KEY and record.action == RELEASE:
+            return False  # The key that asked for the program is let go where it was pressed.
+        if self.catches and len(self.early) < 1024:
+            self.early.append(record.copy())
+            self.changed = True
+        return self.catches
 
     def typing(mut self):
         """Keys go to the window that has them: what opens after this leaves them there."""
@@ -805,7 +830,8 @@ struct Hall(Movable):
             var wish = self.windows[i].wish.copy()
             if wish.given and not change.fill:
                 self.windows[i].size = wish.wide * Float32(self.height) / Float32(self.sheets[i].width)
-            self.awaited = String()
+            if not self.catches:
+                self.awaited = String()
             var all = False
             if self.due[there] > 0:
                 all = self.started(there) >= self.due[there] - self.lacking(there)
@@ -818,6 +844,10 @@ struct Hall(Movable):
                 pass  # Nobody asked for it just now, or has typed into another since: it comes where its picture was, and the keys stay where they are.
             elif self.windows[i].room == self.room:
                 self.focus(id, see=False)
+                if self.catches and not wish.waits:
+                    for record in self.early:
+                        self.send(id, record.copy())
+                    self.awaits(String())
                 if not self.out and self.due[there] == 0 and not all:
                     if wish.source == 0 or not self.look_at_both(self.find(wish.source), i):
                         self.look_at(i, straight=True)
@@ -992,7 +1022,7 @@ struct Hall(Movable):
             if w.wish.command and w.opened:
                 text += String(id, "\n")
         for w in self.windows:
-            if 0 < w.id < STILLS and not w.wish.command and w.opened:
+            if w.id != 0 and w.id < STILLS and not w.wish.command and w.opened:
                 text += String(w.id, " ", w.room, " ", w.angle, " ", w.rise / Float32(self.height), "\n")
         return text
 

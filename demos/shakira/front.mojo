@@ -276,12 +276,16 @@ struct Front(Movable):
 
     def hints(mut self, hall: Hall) -> List[String]:
         """What is said over the bar: first what is, then what one may do."""
+        var waits = String("what you type waits for it")
         if len(self.doing) > 0:
-            return self.doing.copy()
+            var said = self.doing.copy()
+            if hall.catches:
+                said.append(waits)
+            return said^
         if self.finder.open:
             return []
         if hall.awaited:
-            return [hall.awaited + " is starting"]
+            return [hall.awaited + " is starting", waits] if hall.catches else [hall.awaited + " is starting"]
         if hall.capture != 0:
             return ["it has the pointer", "Escape gives it back", "`  all keys"]
         if len(hall.windows) == 0:

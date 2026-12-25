@@ -277,6 +277,8 @@ def command(mut hall: Hall, line: String) raises:
         var wish = Wish(hall.room, String(" ").join(words[1:]))
         wish.began = max(hall.now, 1)
         hall.wishes.insert(0, wish^)
+    elif word == "await":  # await NAME: a program was asked for in the window that has the keys; await: it does not come
+        hall.awaits(String(" ").join(words[1:]))
     elif word == "glass" and len(words) == 1:
         if not hall.glass:
             hall.glaze()

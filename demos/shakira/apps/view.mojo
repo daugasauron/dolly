@@ -283,6 +283,8 @@ struct View(Program, Movable):
             self.off_x = 0
             self.off_y = 0
         elif word == "edit":
+            var line = String("await The editor\0")  # What is typed from here on is meant for it.
+            external_call["house_told", NoneType](line.unsafe_ptr())
             shell("/etc/shakira/edit " + quoted(self.path))
         elif word == "open":
             shell("/etc/shakira/open " + quoted(self.path))

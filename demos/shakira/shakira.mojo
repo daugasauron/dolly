@@ -383,8 +383,7 @@ def act(word: String, mut hall: Hall, mut front: Front):
             var command = rest if what == "run" else front.finder.own(what)
             if not command:
                 command = what
-            hall.awaited = String() if what == "picture" else (called if what == "run" else what)
-            hall.awaited_since = hall.now
+            hall.awaits(String() if what == "picture" else (called if what == "run" else what))
             if what == "picture":  # The browser asks for a file first.
                 start(command)
             else:
@@ -794,6 +793,8 @@ def main() raises:
                     print("shakira: a press at", (Int(perf_counter_ns()) - began) // 1_000_000, "ms, on", front.at(Float32(Int(record.x)), Float32(Int(record.y)))[0])
                 if record.type == KEY or record.type == TEXT_RECORD:
                     typed = Int(perf_counter_ns())
+                    if hall.caught(record):
+                        continue
                     if hall.focused() != 0:
                         if record.type != KEY or record.action != RELEASE:  # The Enter that opened a program is still let go here.
                             hall.typing()
@@ -865,8 +866,8 @@ def main() raises:
         if len(hall.wishes) > 0 and hall.wishes[0].began > 0:
             starting = hall.now
         hall.still = not stage.built or hall.now - starting < 3000
-        if hall.awaited and hall.now - hall.awaited_since > 20_000:
-            hall.awaited = String()
+        if hall.awaited and hall.now - hall.awaited_since > (60_000 if len(hall.early) > 0 else 20_000):
+            hall.awaits(String())
         if hall.unwanted != 0:
             hall.refuse()
         # The house is seen before its programs take the processors; then one after the other, the room before the eye first.

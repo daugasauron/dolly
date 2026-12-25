@@ -88,6 +88,7 @@ each window `window ID X Y Z`, its middle, the direction its face looks in, its 
 
 `/tmp/shakira/command`, then SIGUSR1 to the process in `/tmp/shakira/pid`: a line each of `tidy`, `letters N` (the text's size,
 percent), `house`, `room N`, `name N TEXT`, `window ROOM [ANGLE RISE WIDTH HEIGHT HOW] COMMAND`, `poster` with the same words (only the program's picture, until it is pressed), `past`, `glass`, `evening`, `night`, `home`,
+`await NAME` (that program opens soon: what is typed until then goes to its window; `await` alone: it does not come),
 `look YAW PITCH NEAR`, `front ID`, `shelf ID`, `close ID`, `hang ID X Y Z YAW PITCH` (in screens' heights, radians). The same lines,
 in `$HOME/.config/shakira/house`, are how the house was left; `/etc/shakira/house` is the one it begins with.
 

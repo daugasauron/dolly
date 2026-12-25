@@ -280,7 +280,11 @@ FILE /etc/shakira/open
 # Changes a text. The editor is the command after the last "exec".
 FILE /etc/shakira/edit
     #!/bin/slop
-    /etc/shakira/have nvim || exit
+    if ! /etc/shakira/have nvim; then
+        echo await >> /tmp/shakira/command
+        kill -USR1 $(cat /tmp/shakira/pid)
+        exit
+    fi
     export SHAKIRA_FILE="$1" SHELL=/etc/shakira/editor
     exec terminal
 # x sheets|writer|slides|images [FILE]: a Craft program in a window of its own, on an X server with nobody else.
