@@ -196,7 +196,9 @@ struct Supply(Movable):
         """What the command still needs, together."""
         var n = self.need(command)
         var size = 0.0
-        for package in self.needs[n].packages if n >= 0 else List[String]():
+        if n < 0:
+            return String()
+        for package in self.needs[n].packages:
             if package not in self.here:
                 size += self.sizes.get(package, 0.0)
         return String(", ", Int(size + 0.5), " MB") if size >= 1 else String()

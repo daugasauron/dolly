@@ -21,7 +21,7 @@ from pace import Pace
 from sheet import OBJECT
 from space import Turn, length, vec
 from supply import NOT_YET, Supply
-from stage import Eye, Sheet, Stage
+from stage import Strand, Eye, Sheet, Stage
 from told import HOME, WINDOWS, Folders, built, told
 from tina import (
     CAPTURE, CAPTURED, CLOSE, CONTROL, DAMAGE, FRAME, GONE, KEY, MOTION, POINTER, POLL_IN, PRESS, PRIMARY, READ, RELEASE, REPEAT, RESIZE, SCROLL,
