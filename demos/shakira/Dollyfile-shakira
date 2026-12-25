@@ -287,7 +287,14 @@ FILE /etc/shakira/processor/.config/tina/device
 FILE /etc/shakira/editor
     #!/bin/slop
     export NVIM_NOTTYFAST=1
-    exec nvim "$SHAKIRA_FILE"
+    exec nvim -S /etc/shakira/editor.vim "$SHAKIRA_FILE"
+# For somebody who has never used Neovim: one types at once, and the last line says how to save.
+FILE /etc/shakira/editor.vim
+    set title titlestring=%t mouse=a linebreak laststatus=2 noshowmode
+    set statusline=\ %t%m%=Ctrl-S\ saves\ \ \ close\ the\ window\ when\ done
+    nnoremap <C-s> <Cmd>update<CR>
+    inoremap <C-s> <Cmd>update<CR>
+    startinsert
 FILE /usr/share/adele/open/shakira
      /bin/slop /etc/shakira/open
 # bring PACKAGE: fetches the program with amy where it isn't here, then opens it. install PACKAGE: fetches it alone. shell PACKAGE: a shell that has it. remove PACKAGE.
