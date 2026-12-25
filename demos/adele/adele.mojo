@@ -660,12 +660,13 @@ struct Browser(Movable):
         self.pressed.clear()
         if self.bar:
             var buttons = self.buttons()
-            var x = self.css(PAD)
-            for button in buttons[0]:
-                x += self.button(list, button, x) + self.css(6)
             var right = width - self.css(PAD)
             for button in buttons[1]:
                 right -= self.button_width(button) + self.css(6)
+            var x = self.css(PAD)
+            for button in buttons[0]:  # One that has no room before those at the right is left out: the last ones, which have a key.
+                if x + self.button_width(button) <= right:
+                    x += self.button(list, button, x) + self.css(6)
             for button in buttons[1]:
                 right += self.button(list, button, right) + self.css(6)
         # The folder's path, and what adele is doing; without the tooltip, the search or a note.
