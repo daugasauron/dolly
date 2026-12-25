@@ -118,6 +118,9 @@ await demoTest("enya", { image: "system", server: { fixtures: { "page.c": "demos
   await launch(["bc", "Control+x", "Control+x", "Escape"]);
   await until("bc removed", async () => await here() === "0", 60_000);
   assert.equal(await launch(["echo typed > /tmp/ran", "Enter"]), "typed");
+  // Its first word is the guide's example for ripgrep, and here.
+  assert.equal(await submit("printf '#!/bin/sh\\necho lined $* > /tmp/ran\\n' > /tmp/bin/rg && chmod +x /tmp/bin/rg"), 0);
+  assert.equal(await launch(["rg cat", "Enter"]), "lined cat");
   // A letter wrong and it is found; stopped while it is fetched, it is not opened, and enya stays.
   await launch(["mousepda", "Enter", "Control+x", async () => {
     await until("the install stopped", async () => (await chosen(page)).bottom > 0);
