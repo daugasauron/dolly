@@ -320,7 +320,7 @@ struct Front(Movable):
         var lines = self.hints(hall)
         if len(lines) == 0:
             return self.hide(stage, HINT)
-        var key = String(stage.width, " ", stage.height, " ", hall.fingers)
+        var key = String(stage.width, " ", stage.height, " ", hall.fingers, " ", hall.bar_high)
         for line in lines:
             key += "|" + line
         if key == self.drawn[HINT]:
