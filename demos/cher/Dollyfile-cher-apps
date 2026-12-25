@@ -101,7 +101,7 @@ FILE /usr/share/cher/run
         exec terminal ;;
       x)
         # An X server in a window of cher's, the command its one client: with no window manager
-        # there, its first window is made the screen's size and each new one is given the keys (fit;
+        # there, a window that opens alone is made the screen's size and each new one is given the keys (x-focus;
         # the file CHER_READY says that the first is there); the server ends with the command. The screen in the window's
         # pixels, GTK drawn at the screen's scale (a phone's 2 or 3).
         shift
@@ -138,7 +138,7 @@ FILE /usr/share/cher/run
         export DISPLAY=:$display
         "$@" &
         client=$!
-        /usr/share/cher/run fit > /dev/null 2>&1 &
+        x-focus $CHER_READY > /dev/null 2>&1 &
         sizer=$!
         # One that has ended is not in the list, though it can still be waited for.
         runs() { grep -q "^$1 " /proc/processes; }
@@ -167,31 +167,6 @@ FILE /usr/share/cher/run
         mv /tmp/cher/command.run /tmp/cher/command
         kill -USR1 "$(cat /tmp/cher/pid)" ;;
       files) exec adele "${2:-/home/dolly}" ;;
-      fit)
-        # An X client's window made its screen's size, until it has kept that for a moment: a toolkit
-        # asks for its own size as it opens. 20 seconds after its first window it is left as it is.
-        # The search leaves out a window without a class (the Craft programs'): the one under the
-        # pointer then, unless that is the root.
-        root=$(xdotool search --maxdepth 0 --name '')
-        find() {
-          window=$(xdotool search --onlyvisible --class . | head -n 1)
-          test -n "$window" || window=$(xdotool getmouselocation | sed 's/.*window://')
-          test "$window" != "$root"
-        }
-        kept=0 tries=0
-        while test $kept -lt 3 && test $tries -lt 200; do
-          sleep 0.1
-          screen=$(xdotool getdisplaygeometry) || exit
-          if ! find; then kept=0; continue; fi
-          tries=$((tries + 1))
-          kept=$((kept + 1))
-          size=$(xdotool getwindowgeometry --shell $window | sed -n 's/^WIDTH=//p;s/^HEIGHT=//p' | tr '\n' ' ')
-          test "$size" = "$screen " || xdotool windowmove $window 0 0 windowsize $window 100% 100%
-        done
-        xdotool windowfocus $window
-        test -n "$CHER_READY" && : > "$CHER_READY"
-        # A dialog that opens later gets the keys, and the program again after it.
-        exec x-focus ;;
       web)
         # What it opens at: the page asked for, else the tour of the image that has one, else a page
         # that is here, whatever the network does.
