@@ -459,7 +459,8 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
   }
   assert.equal(await readFile(join(other, "package.json"), "utf8"), otherManifest);
   assert.deepEqual((await readdir(other)).sort(), ["deep", "package.json"]);
-  const allowed = local(/^```Dollyfile\n([\s\S]*?)^```$/m.exec(own)[1]);
+  const [allowed, ownProgram] = [...own.matchAll(/^```Dollyfile\n([\s\S]*?)^```$/gm)].map(([, text]) => local(text));
+  const askFirst = local(/^```js\n([\s\S]*?)^```$/m.exec(own)[1]);
   await writeFile(notesRecipe, (await readFile(notesRecipe, "utf8")).replace(/^INSTALL /m, () => `${allowed}\nINSTALL `));
   // A file that holds what looks like a key stops the build, before anything is built.
   await writeFile(join(notesApp, "public/workspace/key.txt"), `${"sk-ant-"}${"0".repeat(24)}\n`);
@@ -669,6 +670,8 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
       // workspace edit kept rather than the page's files written over it.
       assert.equal(await shell("echo 'kept by the save' >> /workspace/README.md"), 0);
       assert.equal(await within(pi.evaluate(() => window.dolly.saveSession("kept")), 60, "the save"), "kept");
+      assert.equal(await pi.evaluate(() => getComputedStyle(document.querySelector("#session-dialog")).color), "rgb(232, 227, 215)",
+        "the dialog that saves is written in theme.json's text colour");
       const savedAt = new URL(pi.url());
       assert.equal(savedAt.searchParams.get("session"), "kept");
       await booted(pi, savedAt.href, /Bash is not installed/);
@@ -708,8 +711,9 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
       // the instructions and the skill at each load: other ones take effect with the image kept.
       // npm start serves the site and builds it again when a file changes.
       await npm(notesApp, buildLine);
-      const notesSite = join(notesApp, "site"), image = join(notesSite, await versionOf(notesSite), "image/dist/dolly-release-notes-system-snapshot.json");
-      const imageBuilt = (await stat(image)).ino, notesStart = spawn("sh", ["-c", `exec ${startLine} -- 8099 --browser ${name === "chromium" ? "chrome" : name}`],
+      const notesSite = join(notesApp, "site");
+      const imageOf = async () => (await stat(join(notesSite, await versionOf(notesSite), "image/dist/dolly-release-notes-system-snapshot.json"))).ino;
+      const imageBuilt = await imageOf(), notesStart = spawn("sh", ["-c", `exec ${startLine} -- 8099 --browser ${name === "chromium" ? "chrome" : name}`],
         { cwd: notesApp, env: environment, detached: true });
       servers.push({ close: () => { try { process.kill(-notesStart.pid); } catch {} } });
       let said = "";
@@ -725,10 +729,14 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
         if (instructions !== await readFile(join(notesApp, "public/agent/AGENTS.md"), "utf8")) {
           said = "";
           await writeFile(join(notesApp, "public/agent/AGENTS.md"), instructions);
+          // From here on the page asks the person first, by the README's lines.
+          const main = join(notesApp, "public/main.mjs");
+          await writeFile(main, (await readFile(main, "utf8")).replace("const { boot }", () => `${askFirst}const { boot }`));
           await says(/built again: reload the page/);
         }
-        assert.equal((await stat(image)).ino, imageBuilt, "other instructions keep the image");
-        const writing = await newPage();
+        assert.equal(await imageOf(), imageBuilt, "other instructions, and another page, keep the image");
+        const writing = await newPage(), questions = [];
+        writing.on("dialog", dialog => { questions.push(dialog.message()); return questions.length > 1 ? dialog.dismiss() : dialog.accept(); });
         await booted(writing, "http://127.0.0.1:8099/", /Bash is not installed/);
         await shows(writing, /Ask for something/, "what to do with a model");
         modelAsked.length = 0;
@@ -740,6 +748,13 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
         assert.ok(system.includes(instructions.split("\n")[0]) && system.includes("kestrel-api") && first.model === "our-model");
         assert.match(JSON.stringify(second.messages.at(-1)), /drafts: keep them[\s\S]*4\.2/, "the workspace's file, and the version the API names");
         assert.doesNotMatch(await writing.evaluate(() => window.dolly.visibleTerminalText()), /Ask for something/);
+        const releases = `${origin(api)}/v1/releases`, asks = instructions === notes.get("public/agent/AGENTS.md") ? [] : [`May the sandbox ask GET ${releases}?`];
+        assert.deepEqual(questions, asks);
+        if (asks.length) {
+          await writing.keyboard.press("Control+d");
+          await shows(writing, /Pi exited; this is a Slop shell\.[\s\S]*\$\s*$/, "the shell");
+          assert.equal(await within(writing.evaluate(command => window.dolly.submit(command), `curl -s ${releases} | grep -qx 'The person refused this request.'`), 60, "a refused question"), 0);
+        }
         await writing.close();
       }
       process.kill(-notesStart.pid);
@@ -748,6 +763,8 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
       if (whole) {
         const papers = join(other, "deep/papers");
         await npm(join(other, "deep"), "npx -y @daugasauron/dolly-build init papers typst poppler duckdb imagemagick zip cc");
+        const recipe = join(papers, "Dollyfile-papers"), below = "EXPORTS TOOL todo\n";
+        await writeFile(recipe, (await readFile(recipe, "utf8")).replace(below, () => `${below}\n${ownProgram}`));
         await dollyBuild(papers, "npm run build --", name);
         const papersSite = await serve(true, join(papers, "site"));
         servers.push(papersSite);
@@ -762,6 +779,7 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
         const right = "pdftotext report.pdf - | grep -q 'Rain in Tokyo: 17 mm' && pdftotext hello.pdf - | grep -q こんにちは && " +
           "identify large.png | grep -q 140x92 && cmp opened/rain.csv rain.csv";
         assert.equal(await within(paper.evaluate(line => window.dolly.submit(line), right), 60, right), 0, "what the examples made");
+        assert.equal(await within(paper.evaluate(line => window.dolly.submit(line), "tide | grep -qx 'high tide at 6'"), 60, "tide"), 0, "the README's program in C");
         await paper.close();
       }
 
