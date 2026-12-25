@@ -67,7 +67,7 @@ FILE /usr/share/cher/apps
     zig-llvm|zig-llvm|118/580|window terminal|/usr/share/cher/run tool "zig run FILE.zig runs a program; zig help lists the rest."
     lean|lean|806/3361|window terminal|/usr/share/cher/run tool "lean FILE.lean checks a file; lake new NAME begins a project."
     ocaml|ocaml|64/212|window terminal|/usr/share/cher/run term ocaml
-    godot-editor|godot-editor|61/176|page|godot-editor
+    godot-editor|godot-editor xorg-server xdotool|74/213|window X|/usr/share/cher/run x alone godot-editor
     blender|blender|129/413|page|blender
     photocraft|photocraft|57/221|page x|/usr/share/cher/run images
     mtpaint|mtpaint xorg-server xdotool|15/41|window X|/usr/share/cher/run x mtpaint
@@ -105,6 +105,19 @@ FILE /usr/share/cher/run
         # the file CHER_READY says that the first is there); the server ends with the command. The screen in the window's
         # pixels, GTK drawn at the screen's scale (a phone's 2 or 3).
         shift
+        # Alone: on an empty workspace, at its whole size, and back to where one was once it ends. For a program too large for a tile.
+        from=
+        if test "$1" = alone; then
+          shift
+          from=$(sed -n 's/^shown //p' /tmp/cher/state)
+          /usr/share/cher/run tell new
+          tries=0
+          until own=$(sed -n 's/^shown //p' /tmp/cher/state) && ! grep -q "^window [0-9]* $own " /tmp/cher/state || test $tries = 40; do
+            tries=$((tries + 1))
+            sleep 0.05
+          done
+          unset CHER_SIZE
+        fi
         thousandths=$(sed -n 's/^scale //p' /tmp/cher/state 2> /dev/null)
         test -n "$CHER_SCALE" || CHER_SCALE=$(((${thousandths:-1000} + 500) / 1000))
         export GDK_SCALE=$CHER_SCALE
@@ -132,7 +145,15 @@ FILE /usr/share/cher/run
         # Its window closed ends the server, and the client with it: no error of the client's.
         if kill -0 $server 2> /dev/null; then kill $server; else status=0; fi
         kill $sizer 2> /dev/null
+        if test -n "$from"; then
+          sleep 0.5
+          grep -q "^shown $own$" /tmp/cher/state && ! grep -q "^window [0-9]* $own " /tmp/cher/state && /usr/share/cher/run tell "workspace $from"
+        fi
         exit $status ;;
+      tell)
+        echo "$2" > /tmp/cher/command.run
+        mv /tmp/cher/command.run /tmp/cher/command
+        kill -USR1 "$(cat /tmp/cher/pid)" ;;
       files) exec adele "${2:-/home/dolly}" ;;
       fit)
         # An X client's window made its screen's size, until it has kept that for a moment: a toolkit

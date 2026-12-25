@@ -1,6 +1,6 @@
 // An X program's later windows have the keyboard under cher, where its X server has no window manager
 // (/usr/share/cher/run x, demos/x11/x-focus.c): Mousepad's Save As takes the file's name and Enter, its
-// text takes keys again after it, and with a second window over the first a click in the first types there.
+// text takes keys again after it, and with a second window over the first a click in the first types there. `run x alone` opens on a workspace of its own.
 // Usage: [DOLLY_BROWSER=firefox] node demos/cher/test/x-dialog-browser.mjs
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
@@ -54,6 +54,14 @@ for (const browser of browsers) await demoTest("an X program's dialog under cher
   await page.keyboard.press("Control+KeyS");
   await holds("one two three");
 
+  // One opened alone has a workspace and its whole size; closed, the one before is shown again.
+  const shown = async () => (await output("cat /tmp/cher/state")).match(/^shown (\d+)$/m)[1];
+  await output("export DOLLY_WINDOWS=/dev/win; HOME=/tmp/home CHER_READY=/tmp/alone /usr/share/cher/run x alone mousepad > /tmp/alone.log 2>&1 &");
+  await until("the second Mousepad's window", async () => await output("test -e /tmp/alone && echo ready") === "ready\n", 120_000);
+  assert.equal(await shown(), "2");
+  assert.equal((await output("DISPLAY=:2 xdotool getdisplaygeometry")).trim(), "1280 860");
+  await page.keyboard.press("F10");
+  await until("the first one's workspace", async () => await shown() === "1");
   await page.keyboard.press("F10");
   assert.equal(await ended, 0, await text());
 });
