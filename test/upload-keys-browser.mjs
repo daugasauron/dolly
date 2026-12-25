@@ -17,20 +17,26 @@ await browserTest("upload keys", { image: "system", timeout: 240_000 }, async ({
   await page.evaluate(() => {
     globalThis.showings = 0;
     new MutationObserver(records => { showings += records.flatMap(({ addedNodes }) => [...addedNodes]).filter(({ id }) => id === "file-upload").length; })
-      .observe(document.querySelector("#file-upload")?.parentElement ?? document.querySelector("#keyboard").parentElement, { childList: true });
+      .observe(document.querySelector("#keyboard").parentElement, { childList: true });
   });
+  // What is typed beside a dialog waits for the terminal's next reader: cat takes it, not the shell.
+  async function typedAway(status) {
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Control+d");
+    assert.equal(await status, 0, await text());
+  }
+  const shows = () => page.evaluate(() => showings);
   // One dialog after the other, each for a second: the program that asked ends, and another asks soon.
-  const asked = () => submit(`for n in $(seq ${SHOWINGS}); do upload /tmp/chosen & asking=$!; sleep 1; kill $asking; wait $asking; sleep 0.3; done; true`);
   async function through(what, press) {
     await page.evaluate(() => { showings = 0; });
-    let over = false, presses = 0;
-    const status = asked().finally(() => { over = true; });
-    while (!over) { await press(presses++); await page.waitForTimeout(40); }
-    assert.equal(await status, 0, await text());
-    const shown = await page.evaluate(() => showings);
-    console.log(`upload keys: ${name}, ${what}: ${presses} presses, ${shown} dialogs, the browser's file dialog ${opened} times`);
-    assert.equal(shown, SHOWINGS);
+    let presses = 0;
+    const status = submit(`for n in $(seq ${SHOWINGS}); do upload /tmp/chosen & asking=$!; sleep 1; kill $asking; wait $asking; sleep 0.3; done; cat > /dev/null`);
+    status.catch(() => {});
+    while (!opened && (await shows() < SHOWINGS || await picker.count())) { await press(presses++); await page.waitForTimeout(40); }
+    console.log(`upload keys: ${name}, ${what}: ${presses} presses, ${await shows()} dialogs, the browser's file dialog ${opened} times`);
     assert.equal(opened, 0, `${what} opened the browser's file dialog`);
+    await typedAway(status);
+    assert.equal(await shows(), SHOWINGS);
   }
   const typed = ["l", "Tab", "Enter", "Space", "s", "Enter", "Tab", "Space"];
   await through("typing on", count => page.keyboard.press(typed[count % typed.length]));
@@ -47,8 +53,9 @@ await browserTest("upload keys", { image: "system", timeout: 240_000 }, async ({
 
   // A key held since before the dialog came, let go long after, with the focus on the field.
   for (const [key, repeats] of [["Space", false], ["Space", true], ["Enter", true]]) {
+    const status = submit("upload /tmp/chosen; cat > /dev/null");
+    status.catch(() => {});
     await page.keyboard.down(key);
-    const status = submit("upload /tmp/chosen");
     await field.focus();
     for (let count = 0; count < 20; count++) {
       if (repeats) await page.keyboard.down(key);
@@ -58,7 +65,8 @@ await browserTest("upload keys", { image: "system", timeout: 240_000 }, async ({
     await page.waitForTimeout(200);
     assert.equal(opened, 0, `${key} held opened the browser's file dialog`);
     await page.keyboard.press("Escape");
-    assert.equal(await status, 1);
+    await picker.waitFor({ state: "detached" });
+    await typedAway(status);
     await page.waitForTimeout(UPLOAD_CANCEL_QUIET_MILLISECONDS);
   }
 

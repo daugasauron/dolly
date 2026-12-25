@@ -16,6 +16,9 @@ in Firefox, 8 to 49 ms after the dialog came. The same lines are in v0.1.11, whi
 
 **That the browser's dialog does not open is the whole wall.** The field's `change` gives the chosen file to the program
 at once; there is no second question. Once the browser's dialog is open, whatever is typed goes to it.
+R4 tried it in a window here (GTK's dialog, one run each, a folder with alpha.txt and lima.txt): in Firefox "lima", Enter, Enter gave lima.txt to
+the program, and so did Down three times and Enter. In Chrome the same keys closed the dialog and gave nothing, for no known
+reason: that does not make Chrome safe. One Enter alone gave nothing. Mac, Windows and phones were not tried.
 
 ## The mend
 
@@ -64,8 +67,12 @@ a file in the downloads folder, a tab, a reload.
 
 **Next (0.1.13):** give the files to save, Save picture, the build panel, the link offer and the end's link the same rule, one line
 each, and the tests that press at once the wait (`answerable`, `test/browser.mjs`): some fifteen of them. Not in 0.1.12,
-since it touches the tests of many demos and closes no wall. And a line in `docs/browser-boundary.md`, which is right as it stands but does
+since it touches the tests of many demos and closes no wall. The first of them for `download@0`: a program that offers a new
+file after each one gets one file into the folder per click of someone who keeps clicking there (by reading). And a line in `docs/browser-boundary.md`, which is right as it stands but does
 not say the rule; it is in the image `dolly-docs`, so Pi's images are built again when it changes.
 
 ## Runs
+
+`test/upload-keys-browser.mjs`: typing on (a letter, Tab, Enter, Space, one each 40 ms) through twenty dialogs of a second each, clicking on where the
+file field stands, keys held since before, then a choice by keyboard and one by mouse. 26 December, one run each:
 
