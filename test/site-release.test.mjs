@@ -41,6 +41,8 @@ test("domain packaging adds the showcase, with public navigation and pinned medi
   assert.ok(!/href="\/|https?:\/\/slopshare|"\.\/program\//.test(front));
   assert.equal(frontPage('<a href="./program/#python">'), '<a href="./cher/#python">');
   const page = await readFile(resolve(root, "domain/agents/index.html"), "utf8");
+  // Its look is the front page's own.
+  assert.ok(page.includes(/<style>[\s\S]*?<\/style>/.exec(front)[0].replaceAll('"./', '"../')));
   // Its links are relative, so they lead to this site's pages wherever it is mounted.
   const links = [...page.matchAll(/<a href="([^"]+)"/g)].map(([, link]) => new URL(link, "https://site.example/v0.1.0/agents/").pathname);
   for (const path of ["/v0.1.0/", "/v0.1.0/wine/", "/v0.1.11/agents/"]) assert.ok(links.includes(path), path);

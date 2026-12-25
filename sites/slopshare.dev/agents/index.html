@@ -3,220 +3,181 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Demos — Dolly</title>
+  <meta name="color-scheme" content="dark">
+  <title>Recordings · Dolly</title>
+  <link rel="icon" href="../site/icon.svg">
+  <!-- front-style -->
   <style>
-    :root { color-scheme: dark; font: 16px/1.5 system-ui, sans-serif; color: #eee; background: #202020; }
-    body { margin: 0; }
-    main { max-width: 1240px; margin: auto; padding: 32px 24px; }
-    a { color: inherit; text-underline-offset: 4px; }
-    a:focus-visible, video:focus-visible { outline: 2px solid white; outline-offset: 5px; }
-    h1 { font-size: 28px; margin: 16px 0 8px; }
-    h2 { font-size: 20px; margin: 40px 0 8px; }
-    h3 { font-size: 17px; margin: 0 0 6px; }
-    p { color: #bbb; margin: 0 0 10px; }
-    p.lead { max-width: 75ch; margin-bottom: 16px; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-    article { border: 1px solid #484848; border-radius: 8px; overflow: hidden; }
-    article div { padding: 16px 18px; }
-    video { width: 100%; aspect-ratio: 16/9; background: black; display: block; }
-    footer { color: #aaa; font-size: 13px; margin-top: 32px; }
-    @media (max-width: 780px) { .grid { grid-template-columns: 1fr; } main { padding: 20px 16px; } }
+    .cards { grid-template-columns: 1fr; }
+    video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #1c1c1c; }
+    video:focus-visible { outline: 2px solid #f2d45c; outline-offset: 2px; }
+    .card h3 { margin: 0; padding: 0.5rem 0.6rem 0; color: #f2d45c; font-size: inherit; font-weight: inherit; line-height: 1.35; }
+    .card p { margin: 0; padding: 0.15rem 0.6rem 0; color: #b7b1a6; font-size: 0.88rem; line-height: 1.35; }
+    @media (min-width: 44rem) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   </style>
 </head>
 <body>
-<main>
-  <a href="../">← Dolly</a>
-  <h1>Demos</h1>
-  <p class="lead">Screen recordings of Dolly in a browser tab. Each caption bar names its speed-ups.</p>
-  <h2><a href="../gridcraft-sales/">GridCraft</a>, <a href="../wordcraft-handbook/">WordCraft</a>, <a href="../deckcraft-aurora/">DeckCraft</a> and <a href="../cyndi-sales/">cyndi</a></h2>
-  <p class="lead">Dolly's office apps, worked by Pi with GPT-6.2 Sol through OpenRouter, and cyndi, a Python workbench, driven by a script. Recorded on 6 December 2026.</p>
-  <div class="grid">
-    <article>
-      <video controls playsinline preload="none" poster="posters/pi-office-outbreak.jpg" aria-label="Tokyo falls on day 33 recording"><source src="videos/pi-office-outbreak.mp4" type="video/mp4"></video>
-      <div>
+<main class="page">
+  <header>
+    <p><a href="../">← Dolly</a></p>
+    <h1>Recordings</h1>
+    <p>Dolly in a browser tab, filmed from the screen. Each caption bar names its speed-ups.</p>
+  </header>
+  <div class="groups">
+    <section>
+      <h2>Office apps and cyndi</h2>
+      <p>Dolly's office apps, worked by Pi with GPT-6.2 Sol through OpenRouter, and cyndi, a Python workbench, driven by a script. Recorded on 6 December 2026. Open <a href="../gridcraft-sales/">GridCraft</a>, <a href="../wordcraft-handbook/">WordCraft</a>, <a href="../deckcraft-aurora/">DeckCraft</a> and <a href="../cyndi-sales/">cyndi</a>.</p>
+      <div class="cards">
+      <article class="card">
+        <video controls playsinline preload="none" poster="posters/pi-office-outbreak.jpg" aria-label="Tokyo falls on day 33 recording"><source src="videos/pi-office-outbreak.mp4" type="video/mp4"></video>
         <h3>Tokyo falls on day 33</h3>
         <p>A zombie outbreak model in GridCraft, a two-page briefing in WordCraft and a five-slide deck in DeckCraft, from one prompt · 3:06</p>
-      </div>
-    </article>
-    <article>
-      <video controls playsinline preload="none" poster="posters/pi-office-fractal.jpg" aria-label="A spreadsheet dreams of fractals recording"><source src="videos/pi-office-fractal.mp4" type="video/mp4"></video>
-      <div>
+      </article>
+      <article class="card">
+        <video controls playsinline preload="none" poster="posters/pi-office-fractal.jpg" aria-label="A spreadsheet dreams of fractals recording"><source src="videos/pi-office-fractal.mp4" type="video/mp4"></video>
         <h3>A spreadsheet dreams of fractals</h3>
         <p>The Mandelbrot set in GridCraft from formulas alone, three dives into it, then a slide show in DeckCraft · 3:12</p>
-      </div>
-    </article>
-    <article>
-      <video controls playsinline preload="none" poster="posters/cyndi.jpg" aria-label="cyndi recording"><source src="videos/cyndi.mp4" type="video/mp4"></video>
-      <div>
+      </article>
+      <article class="card">
+        <video controls playsinline preload="none" poster="posters/cyndi.jpg" aria-label="cyndi recording"><source src="videos/cyndi.mp4" type="video/mp4"></video>
         <h3>cyndi</h3>
         <p>6,000 orders explored in cells, pip install calplot from PyPI, a calendar of revenue saved as a PNG, and vim keys · 2:42</p>
+      </article>
       </div>
-    </article>
-  </div>
-  <h2><a href="../cher/#mojo">Mojo on the GPU</a>: a kernel, from the editor to WebGPU</h2>
-  <p class="lead">Pi with Claude Opus 5.5 on the desktop writes Mojo in Neovim and builds it in the tab; its kernel runs on the page's WebGPU device through gpu@0. Recorded on 10 December 2026 on 0.1.11's development images, on an RTX 5070.</p>
-  <div class="grid">
-    <article>
-      <video controls playsinline preload="none" poster="posters/mojo-gpu.jpg" aria-label="Mojo kernels on WebGPU recording"><source src="videos/mojo-gpu.mp4" type="video/mp4"></video>
-      <div>
+    </section>
+    <section>
+      <h2>Mojo on the GPU: a kernel, from the editor to WebGPU</h2>
+      <p>Pi with Claude Opus 5.5 on the desktop writes Mojo in Neovim and builds it in the tab; its kernel runs on the page's WebGPU device through gpu@0. Recorded on 10 December 2026 on 0.1.11's development images, on an RTX 5070. <a href="../cher/#mojo">Open Mojo</a>.</p>
+      <div class="cards">
+      <article class="card">
+        <video controls playsinline preload="none" poster="posters/mojo-gpu.jpg" aria-label="Mojo kernels on WebGPU recording"><source src="videos/mojo-gpu.mp4" type="video/mp4"></video>
         <h3>Mojo kernels on WebGPU</h3>
         <p>Pi types a matrix multiply into Neovim through tmux and runs it 109x faster on the GPU than on one CPU thread, shows how the kernel becomes WGSL for gpu@0, and solves two of Modular&#x27;s GPU puzzles · 5:03</p>
+      </article>
       </div>
-    </article>
-  </div>
-  <h2>More recordings</h2>
-  <div class="grid">
-    <article>
-      <video controls playsinline preload="none" poster="posters/local-model.jpg" aria-label="Pi on a local model recording"><source src="videos/local-model.mp4" type="video/mp4"></video>
-      <div>
-        <h3><a href="../pi-local/">Pi on a local model</a></h3>
-        <p>Qwen3.5-2B on the GPU writes, compiles and runs a C program; the page asks nothing of any other site · 1:06</p>
-      </div>
-    </article>
-    <article>
-      <video controls playsinline preload="none" poster="posters/session-travel.jpg" aria-label="Sessions recording"><source src="videos/session-travel.mp4" type="video/mp4"></video>
-      <div>
-        <h3><a href="../sessions/">Sessions</a></h3>
-        <p>A session saved in Chrome with Ctrl+Shift+S, exported as one file and opened in Firefox · 1:05</p>
-      </div>
-    </article>
-    <article>
-      <video controls playsinline preload="none" poster="posters/wine-tcc.jpg" aria-label="Wine recording"><source src="videos/wine-tcc.mp4" type="video/mp4"></video>
-      <div>
-        <h3><a href="../wine/">Wine</a></h3>
-        <p>Notepad writes a Win32 program; TinyCC compiles it, run by an x86-64 interpreter · 1:18</p>
-      </div>
-    </article>
-    <article>
-      <video controls playsinline preload="none" poster="posters/rclone-sync.jpg" aria-label="rclone recording"><source src="videos/rclone-sync.mp4" type="video/mp4"></video>
-      <div>
-        <h3><a href="../default/">rclone</a></h3>
-        <p>A folder kept in step with a machine's WebDAV server (127.0.0.1:8090) through the page's HTTP broker · 2:19</p>
-      </div>
-    </article>
-    <article>
-      <video controls playsinline preload="none" poster="posters/npm-pi-agent.jpg" aria-label="Pi from npm recording"><source src="videos/npm-pi-agent.mp4" type="video/mp4"></video>
-      <div>
+    </section>
+    <section>
+      <h2>More recordings</h2>
+      <div class="cards">
+      <article class="card">
+        <video controls playsinline preload="none" poster="posters/local-model.jpg" aria-label="Pi on a local model recording"><source src="videos/local-model.mp4" type="video/mp4"></video>
+        <h3>Pi on a local model</h3>
+        <p>Qwen3.5-2B on the GPU writes, compiles and runs a C program; the page asks nothing of any other site · 1:06 · <a href="../pi-local/">Open Pi on a local model</a></p>
+      </article>
+      <article class="card">
+        <video controls playsinline preload="none" poster="posters/session-travel.jpg" aria-label="Sessions recording"><source src="videos/session-travel.mp4" type="video/mp4"></video>
+        <h3>Sessions</h3>
+        <p>A session saved in Chrome with Ctrl+Shift+S, exported as one file and opened in Firefox · 1:05 · <a href="../sessions/">Open your saves</a></p>
+      </article>
+      <article class="card">
+        <video controls playsinline preload="none" poster="posters/wine-tcc.jpg" aria-label="Wine recording"><source src="videos/wine-tcc.mp4" type="video/mp4"></video>
+        <h3>Wine</h3>
+        <p>Notepad writes a Win32 program; TinyCC compiles it, run by an x86-64 interpreter · 1:18 · <a href="../wine/">Open Wine</a></p>
+      </article>
+      <article class="card">
+        <video controls playsinline preload="none" poster="posters/rclone-sync.jpg" aria-label="rclone recording"><source src="videos/rclone-sync.mp4" type="video/mp4"></video>
+        <h3>rclone</h3>
+        <p>A folder kept in step with a machine's WebDAV server (127.0.0.1:8090) through the page's HTTP broker · 2:19 · <a href="../default/">Open rclone</a></p>
+      </article>
+      <article class="card">
+        <video controls playsinline preload="none" poster="posters/npm-pi-agent.jpg" aria-label="Pi from npm recording"><source src="videos/npm-pi-agent.mp4" type="video/mp4"></video>
         <h3>Pi from npm</h3>
         <p>npm install and dolly-build: a Pi agent as a static site that reaches only what its recipe declares · 2:47</p>
+      </article>
       </div>
-    </article>
-  </div>
-  <h2>How Dolly works</h2>
-  <p class="lead">The code in Neovim inside Dolly, beside what it does. Recorded on 0.1.9's release candidates on 29 and 30 November 2026.</p>
-  <div class="grid">
-    <article>
-      <video controls playsinline preload="none" poster="posters/how-processes.jpg" aria-label="Processes and files recording"><source src="videos/how-processes.mp4" type="video/mp4"></video>
-      <div>
+    </section>
+    <section>
+      <h2>How Dolly works</h2>
+      <p>The code in Neovim inside Dolly, beside what it does. Recorded on 0.1.9's release candidates on 29 and 30 November 2026.</p>
+      <div class="cards">
+      <article class="card">
+        <video controls playsinline preload="none" poster="posters/how-processes.jpg" aria-label="Processes and files recording"><source src="videos/how-processes.mp4" type="video/mp4"></video>
         <h3>Processes and files</h3>
         <p>A read() from libc through the Worker&#x27;s doorbell to the kernel&#x27;s in-memory filesystem; a program&#x27;s one import and its sections · 3:31</p>
-      </div>
-    </article>
-    <article>
-      <video controls playsinline preload="none" poster="posters/how-http.jpg" aria-label="HTTP recording"><source src="videos/how-http.mp4" type="video/mp4"></video>
-      <div>
+      </article>
+      <article class="card">
+        <video controls playsinline preload="none" poster="posters/how-http.jpg" aria-label="HTTP recording"><source src="videos/how-http.mp4" type="video/mp4"></video>
         <h3>HTTP</h3>
         <p>http@0 end to end: a C program against &lt;dolly/http.h&gt;, a refused request, the client, the kernel, the Worker, the broker and its policy · 3:19</p>
-      </div>
-    </article>
-    <article>
-      <video controls playsinline preload="none" poster="posters/how-display.jpg" aria-label="The display recording"><source src="videos/how-display.mp4" type="video/mp4"></video>
-      <div>
+      </article>
+      <article class="card">
+        <video controls playsinline preload="none" poster="posters/how-display.jpg" aria-label="The display recording"><source src="videos/how-display.mp4" type="video/mp4"></video>
         <h3>The display</h3>
         <p>display@0: Ghostty drawing in WebAssembly, a C program taking the framebuffer, the kernel&#x27;s leases and the page&#x27;s presenter · 2:47</p>
-      </div>
-    </article>
-    <article>
-      <video controls playsinline preload="none" poster="posters/how-javascript.jpg" aria-label="JavaScript recording"><source src="videos/how-javascript.mp4" type="video/mp4"></video>
-      <div>
+      </article>
+      <article class="card">
+        <video controls playsinline preload="none" poster="posters/how-javascript.jpg" aria-label="JavaScript recording"><source src="videos/how-javascript.mp4" type="video/mp4"></video>
         <h3>JavaScript</h3>
         <p>Janis, QuickJS-ng with Node&#x27;s APIs, and why not V8: fib(27) in 52 ms in Janis, 3480 ms in d8 on a simulated arm64 · 4:12</p>
-      </div>
-    </article>
-    <article>
-      <video controls playsinline preload="none" poster="posters/how-architecture.jpg" aria-label="The big picture recording"><source src="videos/how-architecture.mp4" type="video/mp4"></video>
-      <div>
+      </article>
+      <article class="card">
+        <video controls playsinline preload="none" poster="posters/how-architecture.jpg" aria-label="The big picture recording"><source src="videos/how-architecture.mp4" type="video/mp4"></video>
         <h3>The big picture</h3>
         <p>In tmux, the code on the left and a diagram on the right: a read(), an HTTP request and a frame · 2:44</p>
+      </article>
       </div>
-    </article>
-  </div>
-  <h2>Pi on the X11 desktop, 0.1.9: one prompt each</h2>
-  <p class="lead">Pi works the X11 desktop through its screen, pointer and keys, with GPT-6.1 Sol and GPT-6.2 Sol through OpenRouter. Recorded on 0.1.9's release candidates on 29 and 30 November 2026.</p>
-  <div class="grid">
-    <article>
-      <video controls playsinline preload="none" poster="posters/pi-2035.jpg" aria-label="A transmission from 2035 recording"><source src="videos/pi-2035.mp4" type="video/mp4"></video>
-      <div>
+    </section>
+    <section>
+      <h2>Pi on the X11 desktop, 0.1.9: one prompt each</h2>
+      <p>Pi works the X11 desktop through its screen, pointer and keys, with GPT-6.1 Sol and GPT-6.2 Sol through OpenRouter. Recorded on 0.1.9's release candidates on 29 and 30 November 2026.</p>
+      <div class="cards">
+      <article class="card">
+        <video controls playsinline preload="none" poster="posters/pi-2035.jpg" aria-label="A transmission from 2035 recording"><source src="videos/pi-2035.mp4" type="video/mp4"></video>
         <h3>A transmission from 2035</h3>
         <p>A demoscene intro in C and SDL2 compiled in the tab, and a haiku from a second Pi on Qwen3.5-2B on the GPU · 2:45</p>
-      </div>
-    </article>
-    <article>
-      <video controls playsinline preload="none" poster="posters/pi-deeper.jpg" aria-label="Deeper than the talk recording"><source src="videos/pi-deeper.mp4" type="video/mp4"></video>
-      <div>
+      </article>
+      <article class="card">
+        <video controls playsinline preload="none" poster="posters/pi-deeper.jpg" aria-label="Deeper than the talk recording"><source src="videos/pi-deeper.mp4" type="video/mp4"></video>
         <h3>Deeper than the talk</h3>
         <p>Wine inside Donna inside Dolly: GIMP, Notepad, TinyCC under an x86-64 interpreter, and c4 compiling itself · 3:45</p>
-      </div>
-    </article>
-    <article>
-      <video controls playsinline preload="none" poster="posters/pi-game.jpg" aria-label="Rift Relay recording"><source src="videos/pi-game.mp4" type="video/mp4"></video>
-      <div>
+      </article>
+      <article class="card">
+        <video controls playsinline preload="none" poster="posters/pi-game.jpg" aria-label="Rift Relay recording"><source src="videos/pi-game.mp4" type="video/mp4"></video>
         <h3>Rift Relay</h3>
         <p>A Blender script models a ship, gates and asteroids; a Godot 4 game flies them on the GPU, all 12 gates · 3:17</p>
-      </div>
-    </article>
-    <article>
-      <video controls playsinline preload="none" poster="posters/pi-film.jpg" aria-label="The Last Computer recording"><source src="videos/pi-film.mp4" type="video/mp4"></video>
-      <div>
+      </article>
+      <article class="card">
+        <video controls playsinline preload="none" poster="posters/pi-film.jpg" aria-label="The Last Computer recording"><source src="videos/pi-film.mp4" type="video/mp4"></video>
         <h3>The Last Computer</h3>
         <p>A five-second film rendered with Cycles in Blender, turned into a GIF by ffmpeg and played in Ladybird · 3:01</p>
-      </div>
-    </article>
-    <article>
-      <video controls playsinline preload="none" poster="posters/pi-city.jpg" aria-label="Moonline recording"><source src="videos/pi-city.mp4" type="video/mp4"></video>
-      <div>
+      </article>
+      <article class="card">
+        <video controls playsinline preload="none" poster="posters/pi-city.jpg" aria-label="Moonline recording"><source src="videos/pi-city.mp4" type="video/mp4"></video>
         <h3>Moonline</h3>
         <p>A night city built in Blender&#x27;s window, one Python console call per tower, then rendered with Cycles · 3:45</p>
-      </div>
-    </article>
-    <article>
-      <video controls playsinline preload="none" poster="posters/pi-arcade.jpg" aria-label="Phase Shift recording"><source src="videos/pi-arcade.mp4" type="video/mp4"></video>
-      <div>
+      </article>
+      <article class="card">
+        <video controls playsinline preload="none" poster="posters/pi-arcade.jpg" aria-label="Phase Shift recording"><source src="videos/pi-arcade.mp4" type="video/mp4"></video>
         <h3>Phase Shift</h3>
         <p>A neon tunnel game in one HTML file, played in Ladybird, whose LibJS runs as WebAssembly in the tab · 2:52</p>
-      </div>
-    </article>
-    <article>
-      <video controls playsinline preload="none" poster="posters/pi-polyglot.jpg" aria-label="One Mandelbrot in 21 languages recording"><source src="videos/pi-polyglot.mp4" type="video/mp4"></video>
-      <div>
+      </article>
+      <article class="card">
+        <video controls playsinline preload="none" poster="posters/pi-polyglot.jpg" aria-label="One Mandelbrot in 21 languages recording"><source src="videos/pi-polyglot.mp4" type="video/mp4"></video>
         <h3>One Mandelbrot in 21 languages</h3>
         <p>From bc and Emacs Lisp to Lean 4 and GDScript, each band checked against C pixel for pixel · 2:21</p>
-      </div>
-    </article>
-    <article>
-      <video controls playsinline preload="none" poster="posters/pi-neural.jpg" aria-label="Last Light recording"><source src="videos/pi-neural.mp4" type="video/mp4"></video>
-      <div>
+      </article>
+      <article class="card">
+        <video controls playsinline preload="none" poster="posters/pi-neural.jpg" aria-label="Last Light recording"><source src="videos/pi-neural.mp4" type="video/mp4"></video>
         <h3>Last Light</h3>
         <p>A network with backpropagation and Adam written in C learns to paint a seascape, live in an SDL2 window · 2:14</p>
-      </div>
-    </article>
-    <article>
-      <video controls playsinline preload="none" poster="posters/pi-arena.jpg" aria-label="Tab Arena recording"><source src="videos/pi-arena.mp4" type="video/mp4"></video>
-      <div>
+      </article>
+      <article class="card">
+        <video controls playsinline preload="none" poster="posters/pi-arena.jpg" aria-label="Tab Arena recording"><source src="videos/pi-arena.mp4" type="video/mp4"></video>
         <h3>Tab Arena</h3>
         <p>Three 2B models in turn on the GPU through llama.cpp on WebGPU, timed and judged by Pi · 2:15</p>
-      </div>
-    </article>
-    <article>
-      <video controls playsinline preload="none" poster="posters/pi-port.jpg" aria-label="sdl2-tetris recording"><source src="videos/pi-port.mp4" type="video/mp4"></video>
-      <div>
+      </article>
+      <article class="card">
+        <video controls playsinline preload="none" poster="posters/pi-port.jpg" aria-label="sdl2-tetris recording"><source src="videos/pi-port.mp4" type="video/mp4"></video>
         <h3>sdl2-tetris</h3>
         <p>A GitHub project fetched through GitHub&#x27;s API, built with make and cc against SDL2, fixed and played · 1:56</p>
+      </article>
       </div>
-    </article>
+    </section>
+    <section>
+      <h2>Recordings of earlier versions</h2>
+      <p><a href="../../v0.1.11/agents/">0.1.11's page</a> has these and those of what has left Dolly since.</p>
+    </section>
   </div>
-  <p>Recordings of earlier versions: <a href="../../v0.1.11/agents/">0.1.11's demos page</a>.</p>
-  <footer>Screen recordings of the demos running in a browser; some sections are sped up.</footer>
 </main>
 </body>
 </html>

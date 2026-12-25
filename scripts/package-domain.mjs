@@ -20,13 +20,16 @@ const workspaceLinks = images => Object.fromEntries(Object.entries(workspaces).f
 
 // The links the domain's pages offer beside the site's: the workspaces among IMAGES, the videos, and
 // the menu, which has moved.
-export const domainLinks = (images = []) => ({ ...workspaceLinks(images), videos: { href: "agents/", text: "Demo videos" },
+export const domainLinks = (images = []) => ({ ...workspaceLinks(images), videos: { href: "agents/", text: "Recordings" },
   images: { href: "images/", text: "Every image of this release" } });
 
 // PAGE, one folder below the site's root, with its links to IMAGES opened in windows (site/windows.mjs).
 export const inWindows = (page, images) => page.replace(/<a href="\.\.\/([a-z0-9-]+)\/(#[a-z0-9-]+)?">/g, (link, name, program = "") =>
   images.includes(name) ? `<a href="../${name}/${program}" data-window="${name}">` : link)
   .replace("</body>", '  <script type="module" src="../site/windows.mjs"></script>\n  </body>');
+
+// The recordings' page in the front page's own look: FRONT's style, found from one folder below.
+export const recordingsPage = (page, front) => page.replace("<!-- front-style -->", () => /<style>.*?<\/style>/s.exec(front)[0].replaceAll('"./', '"../'));
 
 // The image that runs one program by its name in the address: the front page writes "./program/#python".
 export const PROGRAM_IMAGE = "cher";
@@ -37,7 +40,7 @@ export function imagesPage(menu) {
   if (!menu.includes("<!-- site-links -->")) throw Error("index is missing the site-links marker");
   const images = [...menu.matchAll(/ data-image="([a-z0-9-]+)"/g)].map(([, image]) => image);
   return inWindows(menu.replaceAll('"./', '"../').replace("<!-- site-links -->",
-    '<p><a href="../">Front page →</a> · <a href="../agents/">Demo videos →</a></p>'), images);
+    '<p><a href="../">Front page →</a> · <a href="../agents/">Recordings →</a></p>'), images);
 }
 
 // The documents of README.md's table in the menu's look, each as GitHub shows it at VERSION's tag; the
@@ -84,10 +87,9 @@ export async function packageDomain(site) {
   const pages = { "index.html": frontPage(await read("index.html")), "images/index.html": imagesPage(menu),
     "docs/index.html": documentsPage(menu, await read("../../README.md"), DOLLY_VERSION) };
   const listed = [...menu.matchAll(/ data-image="([a-z0-9-]+)"/g)].map(([, image]) => image);
-  for (const path of ["agents/index.html", "sessions/index.html"]) {
-    const page = await readFile(resolve(site, path), "utf8").catch(() => null);
-    if (page) pages[path] = inWindows(page, listed);
-  }
+  pages["agents/index.html"] = inWindows(recordingsPage(await read("agents/index.html"), pages["index.html"]), listed);
+  const sessions = await readFile(resolve(site, "sessions/index.html"), "utf8").catch(() => null);
+  if (sessions) pages["sessions/index.html"] = inWindows(sessions, listed);
   const about = await readFile(resolve(site, "llms.txt"), "utf8").catch(() => null);
   if (about) pages["llms.txt"] = about.replace("- [Menu](./): every image",
     "- [Front page](./): demos and programs, each opens in a window over the page\n- [Menu](images/): every image");
