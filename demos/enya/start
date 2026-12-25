@@ -53,7 +53,7 @@ case "$1" in
     if cut -d '|' -f 1 /usr/share/cher/apps | grep -qxF -e "$name"; then
       until test -s /tmp/cher/pid; do sleep 0.05; done
       tell_cher "await $name"
-      /usr/share/enya/start file "$name"
+      ENYA_ASKED=1 /usr/share/enya/start file "$name"
       tell_cher "ended $name"
       if test -e "/tmp/enya/$name.failed"; then
         {
@@ -116,14 +116,18 @@ case "$1" in
       } > "$script"
       terminal_of "$script"
     fi
+    asked=$ENYA_ASKED
+    unset ENYA_ASKED
     began=$(date +%s)
     /bin/slop -c "$command" > "/tmp/enya/.out-$name" 2>&1
     status=$?
-    # One that ends at once and badly says why; a program's own status later is its own affair.
-    if test $status != 0 && test $(($(date +%s) - began)) -lt 5; then
+    took=$(($(date +%s) - began))
+    # One that ends at once and badly says why, and one that the address named however long it took: somebody
+    # waits for it. Another program's status later is its own affair.
+    if test $status != 0 && { test $took -lt 5 || test -n "$asked"; }; then
       {
         printf '#!/bin/slop\nexport SHELL=/bin/slop\n'
-        printf 'echo "%s ended at once (status %s). It said:"\n' "$name" "$status"
+        printf 'echo "%s ended after %s s (status %s). It said:"\n' "$name" "$took" "$status"
         printf "tail -n 20 '/tmp/enya/.out-%s'\nexec /bin/slop\n" "$name"
       } > "$script"
       terminal_of "$script"
