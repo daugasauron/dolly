@@ -300,6 +300,7 @@ struct Launcher(Movable):
     var busy: List[Doing]
     var looked: Int  # When the files of amy's work were last read.
     var listing: Bool  # amy is being asked what there is.
+    var entered: Bool  # Enter was pressed before amy's answer: what is typed opens with it.
     var pressed: Int  # The height a finger or button went down at, or -1.
     var held_top: Int  # The first row shown then.
     var moved: Bool  # It has moved the list since.
@@ -317,6 +318,7 @@ struct Launcher(Movable):
         self.running = True
         shell(String("rm -f /tmp/enya/.refused; ", START, " list"))
         self.listing = True
+        self.entered = False
 
     def look(mut self) -> Bool:
         """What amy has done since; whether anything shown changed."""
@@ -334,6 +336,9 @@ struct Launcher(Movable):
             self.face.follow(self.finder)
             changed = True
             self.listing = listing
+            if self.entered and not listing:
+                self.entered = False
+                self.open()
         return changed
 
     def wait(self) -> Int:
@@ -381,6 +386,7 @@ struct Launcher(Movable):
         self.face.follow(self.finder)
 
     def type(mut self, var query: String):
+        self.entered = False
         self.finder.query = query^
         self.finder.find()
         self.face.sure = String()
@@ -407,6 +413,7 @@ struct Launcher(Movable):
             if " " in self.finder.query:
                 shell(self.finder.query)
                 self.running = False
+            self.entered = self.listing and self.running
             return
         ref entry = self.finder.entries[self.finder.found[self.finder.selected].entry]
         if " " in self.finder.query and entry.name.lower() != self.finder.query.lower() and not self.finder.found[self.finder.selected].places:
