@@ -167,6 +167,32 @@ await browserTest("windows", { image: "default", timeout: 400_000,
   await held.press("As a window");
   assert.deepEqual(await box(held.section), sized);
 
+  // Its bar let go at an edge of the page gives it that half, or all of it; dragged off it has its own size again.
+  const width = await page.evaluate(() => document.documentElement.clientWidth);
+  const drag = async (toX, toY) => {
+    const { x, y } = await box(held.title);
+    await page.mouse.move(x + 60, y + 10);
+    await page.mouse.down();
+    await page.mouse.move(toX, toY, { steps: 5 });
+    const shown = await page.locator(".dolly-window-target").count();
+    await page.mouse.up();
+    assert.equal(await page.locator(".dolly-window-target").count(), 0);
+    return shown;
+  };
+  assert.equal(await drag(2, 300), 1);
+  assert.deepEqual(await box(held.section), { x: 0, y: 0, width: width / 2, height: 800 });
+  assert.equal(await drag(width - 2, 300), 1);
+  assert.deepEqual(await box(held.section), { x: width / 2, y: 0, width: width / 2, height: 800 });
+  assert.equal(await drag(600, 2), 1);
+  assert.equal(await page.locator(".dolly-window.large").count(), 1);
+  assert.equal(await drag(500, 200), 0);
+  const loose = await box(held.section);
+  assert.deepEqual([loose.width, loose.height].map(Math.round), [sized.width, sized.height].map(Math.round));
+  assert.ok(loose.x < 500 && loose.x + loose.width > 500, "the bar is under the pointer");
+  await page.mouse.click(loose.x + 60, loose.y + 10);
+  assert.deepEqual(await box(held.section), loose, "a press alone moves nothing");
+  Object.assign(sized, loose);
+
   // While a program holds the mouse the bar names the key that gives it back, and then Close is reached.
   const hint = held.section.getByText("Esc: mouse back");
   assert.equal(await hint.isVisible(), false);

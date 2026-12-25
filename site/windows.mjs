@@ -21,12 +21,23 @@ const element = (tag, properties, ...children) => {
   return made;
 };
 const button = (textContent, title, onclick, className = "") => element("button", { type: "button", textContent, title, ariaLabel: title, onclick, className });
+// The bar's signs, drawn, so that they are of one size and weight.
+const SIGNS = { tab: "M6.5 3.5h-3v9h9v-3M9 3.5h3.5V7M12.5 3.5 7 9", large: "M3.5 3.5h9v9h-9z", window: "M3.5 6.5h6v6h-6zM6.5 6.5v-3h6v6h-3", close: "m3.5 3.5 9 9m0-9-9 9" };
+function sign(name) {
+  const [svg, path] = ["svg", "path"].map(kind => document.createElementNS("http://www.w3.org/2000/svg", kind));
+  svg.setAttribute("viewBox", "0 0 16 16");
+  path.setAttribute("d", SIGNS[name]);
+  svg.append(path);
+  return svg;
+}
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
 function place(view, { x, y, width, height }) {
   width = Math.max(SMALLEST.width, width), height = Math.max(SMALLEST.height, height);
   // The bar stays where a pointer reaches it.
   x = clamp(x, 80 - width, innerWidth - 80), y = clamp(y, 0, innerHeight - BAR);
+  // On whole pixels: a border between two is drawn pale.
+  [x, y, width, height] = [x, y, width, height].map(Math.round);
   view.box = { x, y, width, height };
   Object.assign(view.section.style, { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px` });
 }
@@ -37,20 +48,64 @@ function raise(view) {
   view.section.style.zIndex = 100 + ++raised;
 }
 
-// A drag from HANDLE: change(box, dx, dy) gives the window's box, from the one it had at the press.
-// The handle holds the pointer, so the frames under it see none of it.
-function drag(view, handle, change) {
+// At a SIDE, "left" or "right" half or "large", all of the page: windows.css gives it that place, and view.box keeps its own.
+function put(view, side) {
+  if (view.side) view.section.classList.remove(view.side);
+  if (side) view.section.classList.add(side);
+  view.side = side;
+  const large = side === "large";
+  view.size.title = view.size.ariaLabel = large ? "As a window" : "Large";
+  view.size.replaceChildren(sign(large ? "window" : "large"));
+}
+// A bar let go at the page's left, right or upper edge puts its window there; dragged off, the window has its own size again.
+const NEAR = 10, small = matchMedia("(max-width: 700px), (max-height: 500px)"); // As in windows.css.
+const target = element("div", {});
+function sideUnder({ clientX, clientY }) {
+  if (small.matches) return undefined;
+  return clientX < NEAR ? "left" : clientX >= document.documentElement.clientWidth - NEAR ? "right" : clientY < NEAR ? "large" : undefined;
+}
+function moveByBar(view, bar) {
+  let side, before;
+  const show = to => {
+    side = to;
+    target.className = `dolly-window-target ${to}`;
+    target.style.zIndex = 101 + raised;
+    if (side) document.body.append(target); else target.remove();
+  };
+  drag(view, bar, (box, dx, dy, event) => {
+    if (Math.hypot(dx, dy) < NEAR && view.side) return;
+    if (view.side) put(view);
+    before = box;
+    place(view, { ...box, x: box.x + dx, y: box.y + dy });
+    show(Math.hypot(dx, dy) < NEAR ? undefined : sideUnder(event));
+  }, () => {
+    if (!side) return;
+    place(view, before);
+    put(view, side);
+  }, () => show());
+}
+
+// A drag from HANDLE: change(box, dx, dy, event) places the window, from the box it had at the press. The handle holds
+// the pointer, so the frames under it see none of it. `dropped` is for its end by the pointer's own, `ended` for any.
+function drag(view, handle, change, dropped = () => {}, ended = () => {}) {
   // Not the browser's own drag, of a selection, which takes the pointer away.
   handle.addEventListener("mousedown", event => event.preventDefault());
   handle.addEventListener("pointerdown", event => {
-    if (event.button !== 0 || event.target.closest("a, button") || view.section.classList.contains("large")) return;
+    if (event.button !== 0 || event.target.closest("a, button")) return;
     view.frame.focus();
-    const { box } = view, { clientX, clientY } = event;
-    const move = ({ clientX: x, clientY: y }) => place(view, change(box, x - clientX, y - clientY));
+    const { clientX, clientY } = event, now = view.section.getBoundingClientRect(), { box, side } = view;
+    // From a side the window's own box starts there, its bar under the pointer.
+    const from = side ? { ...box, x: clientX - (clientX - now.x) / now.width * box.width, y: now.y } : box;
+    const move = at => change(from, at.clientX - clientX, at.clientY - clientY, at);
     handle.setPointerCapture(event.pointerId);
     handle.addEventListener("pointermove", move);
-    handle.addEventListener("pointerup", move, { once: true });
-    handle.addEventListener("lostpointercapture", () => handle.removeEventListener("pointermove", move), { once: true });
+    const up = event => { move(event); dropped(); };
+    handle.addEventListener("pointerup", up, { once: true });
+    handle.addEventListener("lostpointercapture", () => {
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", up);
+      ended();
+    }, { once: true });
   });
 }
 
@@ -382,26 +437,26 @@ export function openWindow({ href, title, still, card, ground = "", prompt, keyb
   const view = { opener, title, still, card, ground, prompt, href: url.href, wide: innerWidth };
   show(view);
   const heading = element("span", { className: "title", textContent: title });
-  const large = button("□", "Large", () => {
-    const now = view.section.classList.toggle("large");
-    large.title = large.ariaLabel = now ? "As a window" : "Large";
+  view.size = button("", "", () => {
+    put(view, view.side === "large" ? undefined : "large");
     view.frame.focus();
   }, "size");
   const way = "Ctrl+Shift+X leads to this bar";
   view.held = element("span", { className: "way", textContent: "Esc: mouse back", hidden: true });
-  const header = element("header", { ondblclick: event => { if (event.target === heading) large.click(); } }, heading,
+  const header = element("header", { ondblclick: event => { if (event.target === heading) view.size.click(); } }, heading,
     ...keyboard ? [element("span", { className: "way", textContent: way })] : [], view.held,
-    element("a", { href: url.href, target: "_blank", rel: "noopener", textContent: "↗", title: "In a tab of its own", ariaLabel: "In a tab of its own" }),
-    large, button("×", "Close", () => ask(view, () => close(view)), "close"));
+    element("a", { href: url.href, target: "_blank", rel: "noopener", title: "In a tab of its own", ariaLabel: "In a tab of its own" }, sign("tab")),
+    view.size, element("button", { type: "button", title: "Close", ariaLabel: "Close", className: "close", onclick: () => ask(view, () => close(view)) }, sign("close")));
   const edges = EDGES.map(edge => {
     const handle = element("i", {});
     handle.dataset.edge = edge;
-    drag(view, handle, (box, dx, dy) => resized(edge, box, dx, dy));
+    drag(view, handle, (box, dx, dy) => place(view, resized(edge, box, dx, dy)));
     return handle;
   });
   view.section = element("section", { className: "dolly-window", role: "dialog", ariaLabel: title, ariaDescription: way }, header, view.frame, ...edges);
   view.section.addEventListener("pointerdown", () => raise(view), { capture: true, passive: true });
-  drag(view, header, (box, dx, dy) => ({ ...box, x: box.x + dx, y: box.y + dy }));
+  put(view);
+  moveByBar(view, header);
   const width = Math.min(1100, innerWidth * 0.72), height = Math.min(760, innerHeight * 0.76), step = open.length % 6 * 34;
   place(view, { x: (innerWidth - width) / 2 - 60 + step, y: (innerHeight - height) / 3 + step, width, height });
   if (!open.length) visualViewport?.addEventListener("resize", viewport, { passive: true });
