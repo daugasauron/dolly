@@ -24,12 +24,12 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 |---|---|---|---|---|
 | 1 | the compiler's checks of itself off | 41% of a compile by the trace, about a third by earlier measuring | done, `swarm/mojo-production`, not built | yes, `mojo-compiler` |
 | 2 | keys from Stage | 18 lines, and no second reader of the pointer | tina | no |
-| 3 | a kernel's result as a picture | about 14 lines, smooth reading and mip levels by the card | tina and `max` | `max` |
+| 3 | a kernel's result as a picture | about 14 lines, smooth reading and mip levels by the card | tina (corrected below) | none |
 | 4 | ready shapes: ball, tube, floor, a grid's corners | about 23 lines | tina | no |
 | 5 | light brighter than white, glow and the screen's curve in Stage | 5 lines, and a real glow, which this program lacks | tina | no |
 | 6 | a short `atan2` for shaders in tina | the room's pixels 27% faster | tina, 7 lines | no |
 | 7 | camera, `reflect`, `Vec3 / Float32`, `hash` | about 13 lines | tina | no |
-| 8 | shadows from a light in the middle of a scene | not in this program: it reckons them for balls alone | tina, `max` | `max` |
+| 8 | shadows from a light in the middle of a scene | not in this program: it reckons them for balls alone | tina (corrected below) | none |
 | 9 | the compiler's other passes; SLP off for WGSL | SLP: 3% of a compile; the rest unknown | upstream's sources | yes, `mojo-compiler` |
 
 "Core" here means a rebuild of Mojo's packages and what stands on them. Nothing needs the kernel, the seed, libc or `gpu@0`.
@@ -126,7 +126,8 @@ picture (dark glass) was my own seeds, which died.
 
 ### Done when
 
-A stranger changes the lantern's colour and sees it in under 15 s on a quiet PC, and the same lantern takes under 130 lines.
+A stranger changes the lantern's colour and sees it in under 15 s on a quiet PC, and the same lantern takes under 130 lines. (Not reached: 170, from 200. The 73 lines counted above were whole functions,
+and what replaces them takes lines too; with `fill` for the glass it would be about 165.)
 
 ### The interfaces wanted for 3 and 8 (25 December, 17:22; no code)
 
@@ -185,3 +186,46 @@ for side in range(6):
 Some 50 lines in tina. It takes six textures of the 16 a shader may read. Edges have one width: a lamp's soft shadow, wider further away, is another
 piece of work. **What does need the core:** a real cube texture (one binding, no seams between the sides): `max` for its layers and the printer for its type. I'd not ask for it before the six
 pictures have shown a fault. User: neither program; the lantern's balls are reckoned exactly and look better. So not before a scene needs it.
+
+### A shader of 676,470 letters (25 December, 17:37; the shares by reading, the times measured)
+
+R1 found that the house by the sea ends on a slowed phone while Chrome's graphics process makes one shader: its `draw` (676,470 letters), and a second of 314,961,
+which looks like `sweep`'s `draw`. What they are made of, in shares of all letters, a value's own `var` line counted with it:
+
+| | the house | the second | where it goes away | takes off |
+| --- | --- | --- | --- | --- |
+| `var vN: T;` at the top, one for each value (12,176 and 5,469) | 31 % | 30 % | 95 % are written once and read only inside that block, so `let` there: the waiting printer (`next/mojo-printer`) does it; the house's `plain.c` until then | 24 % net |
+| the same operation three times over, for the three parts of a colour or a place | 17 % could go | not counted | printer or a pass: keep `vec3f` whole | up to 17 % |
+| sampling a picture kept in a buffer: 5 copies of `halved`, 112 of a packed colour's reading | 22 % | 0 | the house: one call after choosing | 9 % |
+| of that, unpacking a colour in 18 lines | 15 % | 0 | printer: `unpack4x8unorm`, named by an intrinsic | 11 % |
+| `outdoors` twice, `haze` twice | 24 % | 0 | the house: call each once | 12 % |
+| the library's exp, log2 and atan written out | 6 % | 12 % | tina: `exp` and `log2` over LLVM's intrinsics, which the printer already prints as WGSL's; atan wants an entry in the printer | 4 % and 11 % |
+| a struct copied whole to change one part (`v6567_3 = v6566_3`) | 3 % | 3 % | printer: hand on the parts that didn't change | 3 % |
+
+The shares overlap, so they don't add up. The cause under all of it is that a kernel is one function: whatever is called five times stands there five times.
+The printer has no functions of its own (every text has the entry point alone); printing a `@no_inline` Mojo function of plain values as a WGSL `fn` would be the general answer, and
+is a bigger piece of work, not looked at yet.
+
+The short atan2 is no part of the house's trouble: it has no atan2, only four atan (1.5 %).
+
+**The variables are what makes Chrome stand still.** The same texts with `let` for what is written once (`scratch-17/t18/let.py`), on the real card in Chromium, means
+of four rounds by turns, load 50 to 59, a number changed each time so that no cache answers, in seconds:
+
+| letters | read, as it is | with `let` | pipeline, as it is | with `let` |
+| --- | --- | --- | --- | --- |
+| 676,470 | 6.4 | 0.45 | 6.0 | 4.2 |
+| 314,961 | 1.19 | 0.18 | 1.88 | 1.52 |
+| 130,443 | 0.31 | 0.07 | 0.73 | 0.52 |
+
+Blank lines cost nothing. The house's texts come from the printer in use now; the one waiting for the core round prints `let` and real ifs already, which is a reason for that round.
+Not tried: the house built with it, and a slowed phone.
+
+Still wanted from the printer, in this order: `unpack4x8unorm`, a struct's unchanged parts, whole vectors. They shorten the pipeline's making, if anything; not measured.
+
+### A colour read while the program runs: `tune("name", value)` (25 December; a trial, not in tina)
+
+`tune("gold", Vec3(0.85, 0.32, 0.05))` reads a file `tune` each frame, a line `gold 0.85 0.32 0.05`, and gives the value in the program where there is none.
+13 lines for a `Vec3`, about 20 with one for a single number. Knot in Dolly, Chromium, at load 60 and 16 frames a second: from another program's writing the file until the
+picture on the page has the colour, 91 to 249 ms, the middle one 154 (12 of 12 seen); a reading takes 0.2 ms of a frame. A changed colour in the source takes a compile, 31 to 38 s at that
+load. It can only change what the program gives its scene, not the shader's own numbers. A reader can meet the file half
+written: then one frame has the program's value, unless the last one is remembered (a few lines more).

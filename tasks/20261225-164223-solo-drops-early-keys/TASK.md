@@ -32,5 +32,5 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 - **The mend,** for the version after this one, on `next/solo-early-keys` (on top of `next/cher-after`): solo keeps up to 256 key
   records and gives them to its first window in order. `demos/cher/test/early-keys-browser.mjs` types a word before the window is
   there and one after, under solo and cher. On today's solo it is red in Chrome and Firefox: of "before" and "yz" only "yz" arrives.
-  The new solo is not built yet; cher's half has not run, since solo's stops the test first.
-- **Done when:** that test is red on today's solo, green on the new one, in both browsers.
+  The new solo, built in tree-01e, is green in both, and cher's half too (once each). It is in `next/cher-after` since 229168303.
+- **Done when:** that test is red on today's solo, green on the new one, in both browsers. That is so since 25 December.

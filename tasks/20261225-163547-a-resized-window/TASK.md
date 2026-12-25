@@ -25,3 +25,9 @@ What is known from the code (swarm/machine, a233af330):
   The page has written the error by then.
 
 Wish, in whitney: keep the old screen until `show` has given the manager the new one.
+
+Tried in the machine (768b824c1): it holds the old screen's buffer itself until the next resize. "Invalid GPU resource handle" did
+not come in the seven plays of the new build whose console was logged. In one of them, an upright phone's start, the same opcode 55
+now says "GPU surface size": the old buffer is there, but the manager asks for it at the new size. So the guess holds, and keeping
+the buffer is only half: `show` must give handle and size together, and the manager must not ask before that. No edge was dragged
+in these plays.
