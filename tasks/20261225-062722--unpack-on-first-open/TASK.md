@@ -36,7 +36,7 @@ decides, and it is cheap to take: count the bytes of files opened in ten minutes
 **The smaller step, if the measurement speaks for it:** keep the packed bytes in the Worker (75 MB in place of 272), fetched and checked as now, and unpack
 small packs in the call. That avoids 5 and the wait on the network in 1; 2, 3 and 4 remain. It changes the snapshot's format and the kernel: a round of its own.
 
-## Measured on 26 December 2026: the creature
+### Measured on 26 December 2026: the creature
 
 One run in Chrome on the PC (/proc/memory and the renderer's smaps), read by the demo's agent.
 

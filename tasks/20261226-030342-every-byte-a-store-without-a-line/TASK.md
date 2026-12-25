@@ -73,3 +73,7 @@ Done when:
 - `taped -l` notes 255 for such a store, and every-byte says "No line of its own" for its bytes, names no line and lights none.
 - A test compiles a source whose two stores the compiler makes one and touches a byte of it.
 - `demos/every-byte/test/writers-browser.mjs` and the machine's own test are green in Chrome and Firefox on images built with it.
+
+**A second way to it, 26 December 2026.** Dolly's compiler joined two stores into one (the water's and the sand's) and gave
+that one no line, so the page named the line that called last (98 for 102, 106 for 107). The demo's next version forbids the
+joining with `volatile` on that array (7841fa103, not yet proven in Dolly). A line a visitor rewrites elsewhere can still make one.
