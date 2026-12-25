@@ -29,7 +29,7 @@ const allowed = {
   upload: ["file picker"],
   page: ["fetch", "Worker", "navigator.storage", "navigator.locks", "requestFullscreen", "URL.createObjectURL"],
   site: ["fetch", "Worker", "sessionStorage", "window.open", "URL.createObjectURL", "indexedDB", "click()",
-    "navigator.serviceWorker", "navigator.storage", "navigator.gpu"],
+    "navigator.serviceWorker", "navigator.storage", "navigator.gpu", "navigator.connection"],
 };
 
 // What a browser global grants, as the code names it: a call or a constructor.
