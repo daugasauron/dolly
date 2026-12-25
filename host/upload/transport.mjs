@@ -128,19 +128,16 @@ export function chooseUploadFile(mount, controller) {
     if (signal.aborted) { resolve(null); return; }
     const dialog = document.createElement("dialog");
     dialog.id = "file-upload";
-    // An adopted style sheet, which a page's style-src without 'unsafe-inline' allows.
-    const look = new CSSStyleSheet();
-    look.replaceSync(`#file-upload { color: var(--dolly-ui-color); background: var(--dolly-ui-background); border: 1px solid var(--dolly-ui-quiet);
-        max-width: calc(100vw - 2rem); font: inherit; } #file-upload::backdrop { background: #0008; }
-      #file-upload input, #file-upload button { font: inherit; }`);
-    dialog.innerHTML = `<form method="dialog"><p>Upload one file into Dolly</p>
-      <p>Only the file you choose enters the sandbox.</p>
+    dialog.className = "dolly-ui";
+    dialog.ariaLabel = "Upload a file";
+    dialog.innerHTML = `<form method="dialog"><h2>Upload one file into Dolly</h2>
+      <div><p>Only the file you choose enters the sandbox.</p>
       <input type="file" aria-label="Choose file to upload"><progress hidden></progress>
-      <output></output><button>Cancel</button></form>`;
+      <output></output><nav><button>Cancel</button></nav></div></form>`;
     const cancel = event => { event?.preventDefault(); controller.abort(); };
     dialog.addEventListener("cancel", cancel);
     dialog.querySelector("form").addEventListener("submit", cancel);
-    const [title, note] = dialog.querySelectorAll("p");
+    const title = dialog.querySelector("h2"), note = dialog.querySelector("p");
     const input = dialog.querySelector("input");
     input.addEventListener("cancel", cancel);
     input.addEventListener("change", () => {
@@ -155,10 +152,8 @@ export function chooseUploadFile(mount, controller) {
     signal.addEventListener("abort", () => {
       dialog.close();
       dialog.remove();
-      document.adoptedStyleSheets = document.adoptedStyleSheets.filter(sheet => sheet !== look);
       resolve(null);
     }, { once: true });
-    document.adoptedStyleSheets = [...document.adoptedStyleSheets, look];
     mount.append(dialog);
     if (document.pointerLockElement) document.exitPointerLock();
     dialog.showModal();

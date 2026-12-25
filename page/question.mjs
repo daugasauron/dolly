@@ -7,8 +7,9 @@ export function question({ mount, keyboard }, module, text, answered) {
   let focused = keyboard;  // What had the focus before one of its buttons.
   row.id = `${module}-question`;
   row.setAttribute("role", "alertdialog");
-  row.style.cssText = "grid-area:3/1;display:flex;flex-wrap:wrap;align-items:center;gap:0.4rem;padding:0.4rem;font-size:15px;" +
-    "color:var(--dolly-ui-color);background:var(--dolly-ui-background);border-top:1px solid var(--dolly-ui-accent)";
+  row.className = "dolly-ui";
+  row.style.cssText = "grid-area:3/1;display:flex;flex-wrap:wrap;align-items:center;gap:0.6rem;padding:0.4rem 0.6rem;" +
+    "border-top:1px solid var(--dolly-ui-accent)";
   row.addEventListener("focusin", event => {
     if (event.relatedTarget && !row.contains(event.relatedTarget)) focused = event.relatedTarget;
   });
@@ -18,8 +19,7 @@ export function question({ mount, keyboard }, module, text, answered) {
   }
   row.append(text);
   for (const [label, allowed] of [["Allow", true], ["No", false]]) {
-    const button = Object.assign(document.createElement("button"), { type: "button", textContent: label });
-    button.style.cssText = "padding:0.2rem 0.9rem;color:inherit;font:inherit;background:var(--dolly-ui-raised);border:1px solid var(--dolly-ui-accent)";
+    const button = Object.assign(document.createElement("button"), { type: "button", textContent: label, className: allowed ? "primary" : "" });
     button.addEventListener("pointerdown", event => event.preventDefault());  // A finger leaves the focus where it is.
     button.addEventListener("click", () => {
       if (performance.now() - came < 500) return;
