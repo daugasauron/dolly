@@ -1,8 +1,8 @@
 // slopshare.dev's front page as the domain's packaging makes it (scripts/package-domain.mjs), served
 // at the checkout's root: every link of it is answered, each program it names by a fragment is one
 // cher-apps can start, and each image it opens in a window starts there, one after the other, and
-// is closed again by Back, the page's address and place unchanged. Images this checkout has not
-// built are named and passed over.
+// is closed again by Back, the page's address and place unchanged. Images this checkout does not
+// know or has not built are named and passed over.
 // Usage: node demos/landing/test/front-browser.mjs [chromium|firefox ...]
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
@@ -14,8 +14,9 @@ import { browserTest } from "../../../test/browser.mjs";
 
 const project = new URL("../../..", import.meta.url), domain = new URL("sites/slopshare.dev/", project);
 const read = path => readFile(new URL(path, project), "utf8");
+const known = JSON.parse(await read("dist/dolly-images.json")).images.map(({ image }) => image);
 async function handle(request, response, path, headers) {
-  const page = path === "" ? frontPage(await readFile(new URL("index.html", domain), "utf8"))
+  const page = path === "" ? frontPage(await readFile(new URL("index.html", domain), "utf8"), known)
     : path === "/agents" ? await readFile(new URL("agents/index.html", domain))
     : path === "/images" ? imagesPage(await read("index.html"))
     : path === "/docs" ? documentsPage(await read("menu.html"), await read("README.md"), "0.0.0")
@@ -33,7 +34,6 @@ await browserTest("the front page's links", { image: null, timeout: 1_800_000,
   await page.goto(`${server.origin}/`);
   await page.waitForFunction(() => document.querySelector('link[href$="windows.css"]')?.sheet);
   const links = await page.locator("a").evaluateAll(anchors => anchors.map(({ href, dataset }) => ({ href, inWindow: dataset.window !== undefined })));
-  const { images } = JSON.parse(await read("dist/dolly-images.json")), known = new Set(images.map(({ image }) => image));
   const built = image => existsSync(new URL(`dist/dolly-${image}-system-snapshot.json`, project));
   const opening = new Map(), absent = new Set();
   for (const { href, inWindow } of links) {
@@ -42,7 +42,7 @@ await browserTest("the front page's links", { image: null, timeout: 1_800_000,
     if (url.pathname === "/") { assert.ok(await page.evaluate(id => document.getElementById(id), url.hash.slice(1)), `${href} is nowhere on the page`); continue; }
     const image = url.pathname.slice(1, -1);
     if (url.hash) assert.ok(image === PROGRAM_IMAGE && apps.has(url.hash.slice(1)), `${href} names no program of cher-apps`);
-    if (inWindow && !(known.has(image) && built(image))) { absent.add(image); continue; }
+    if (inWindow && !built(image)) { absent.add(image); continue; }
     assert.equal((await page.request.get(href)).status(), 200, href);
     if (inWindow && !opening.has(image)) opening.set(image, href);
   }

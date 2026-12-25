@@ -63,6 +63,9 @@
 - `nproc` and `sysconf` give the browser's number of processors. The page and the kernel must be of one build.
 - `gpu@0`: up to 56 programs use the card, and one that compiles or waits no longer holds up the others. A
   program built for an earlier version's `gpu@0` is refused when it starts, with a message that says so.
+- Taken out: the personas, Dollyfile Studio, the agents that played Seven Kingdoms and ClassiCube (both games
+  stay), Truck Town, Slopyard, Airtime, Voxel Flyover and Lantern Drift.
+  Those that had a page on the site still open at `/v0.1.11/`; the recordings are at `/v0.1.11/agents/`.
 
 ## 0.1.11 (2026-12-23)
 

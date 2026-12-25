@@ -5,7 +5,8 @@ import { once } from "node:events";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import test from "node:test";
-import { fileManifest, publishRelease, siteManifest, sourceManifest, verifyRelease } from "../scripts/site-release.mjs";
+import { fileManifest, publishRelease, siteManifest, sourceManifest, verifyPageRecords, verifyRelease } from "../scripts/site-release.mjs";
+import { recordsAttribute, routeRecords } from "../scripts/image-menu.mjs";
 import { rootPaths } from "../scripts/release-layout.mjs";
 import { createReleaseServer } from "../scripts/serve.mjs";
 import { sha256 } from "../scripts/sha256.mjs";
@@ -17,16 +18,47 @@ test("a demo's own page stands at its image's address, and names nothing from th
   const root = await mkdtemp(resolve(tmpdir(), "dolly-own-page-test-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   for (const folder of ["site/bell", "site/plain", "demos/bell/public"]) await mkdir(resolve(root, folder), { recursive: true });
-  for (const image of ["bell", "plain"]) await writeFile(resolve(root, `site/${image}/index.html`), "ordinary");
+  const catalog = new Map(["bell", "plain"].map(image => [image, { image, hostRequirements: [], sha256: image }]));
+  const registry = JSON.stringify({ images: [...catalog.values()] });
+  const ordinary = image => `<main id="terminal"${recordsAttribute(routeRecords(catalog.get(image), catalog))}></main>`;
+  for (const image of ["bell", "plain"]) await writeFile(resolve(root, `site/${image}/index.html`), ordinary(image));
   const page = resolve(root, "demos/bell/public/index.html"), demos = pathToFileURL(`${root}/demos/`);
-  await writeFile(page, '<script type="module" src="./main.mjs"></script>');
+  await writeFile(page, '<main id="dolly"></main><script type="module" src="./main.mjs"></script>');
   await writeFile(resolve(root, "demos/bell/public/main.mjs"), 'import { boot } from "../page/browser.mjs";');
   await ownPages(resolve(root, "site"), ["bell", "plain"], demos);
   assert.match(await readFile(resolve(root, "site/bell/index.html"), "utf8"), /main\.mjs/);
   assert.match(await readFile(resolve(root, "site/bell/main.mjs"), "utf8"), /boot/);
-  assert.equal(await readFile(resolve(root, "site/plain/index.html"), "utf8"), "ordinary");
+  assert.equal(await readFile(resolve(root, "site/plain/index.html"), "utf8"), ordinary("plain"));
+  await verifyPageRecords(resolve(root, "site"), registry);
+  await assert.rejects(verifyPageRecords(resolve(root, "site"), registry.replace('"sha256":"bell"', '"sha256":"newer"')), /bell: release page record mismatch/);
+  await writeFile(page, "<main></main>");
+  await assert.rejects(ownPages(resolve(root, "site"), ["bell"], demos), /image's records/);
   await writeFile(page, '<link rel="icon" href="/site/icon.svg">');
   await assert.rejects(ownPages(resolve(root, "site"), ["bell"], demos), /server's root/);
+});
+
+test("the front page has a card for each image of the release, and names those it leaves out", async () => {
+  const source = await readFile(new URL("../sites/slopshare.dev/index.html", import.meta.url), "utf8");
+  const made = images => { const lines = [], page = frontPage(source, images, line => lines.push(line)); return { page, lines }; };
+  const cards = page => [...page.matchAll(/<a [^>]*href="\.\/([^"]+)"[^>]* data-window/g)].map(([, address]) => address);
+  const named = address => address.replace("program/#", "").replace("cher/#", "").replace("/", "");
+  const every = cards(source), all = [...new Set([...every.map(named), "cher"])];
+  const whole = made(all);
+  assert.deepEqual([cards(whole.page), whole.lines], [every.map(address => address.replace("program/", "cher/")), []]);
+
+  const { page, lines } = made(["bell", "default", "cher", "python", "wine"]);
+  assert.deepEqual(cards(page), ["bell/", "default/", "cher/", "cher/#python", "wine/"]);
+  assert.deepEqual(lines, every.map(named).filter(image => !["bell", "default", "cher", "python", "wine"].includes(image))
+    .map(image => `front page: no card for ${image}, its image is not in this release`));
+  assert.deepEqual([...page.matchAll(/<h2[^>]*>([^<]*)/g)].map(([, heading]) => heading), ["Start", "Programming", "Whole systems"]);
+  assert.match(page, /href="#demos"/);
+
+  const bare = made(["default", "python"]);
+  assert.deepEqual(cards(bare.page), ["default/"]);
+  assert.ok(bare.lines.includes("front page: no card for python, the image cher is not in this release"));
+  assert.deepEqual([...bare.page.matchAll(/href="#([a-z]+)"/g)].map(([, id]) => id), ["start"]);
+  assert.ok(!/id="(?:demos|programs)"/.test(bare.page));
+  assert.ok(bare.page.includes("<footer>"));
 });
 
 test("domain packaging adds the showcase, with public navigation and pinned media", async t => {
@@ -39,11 +71,12 @@ test("domain packaging adds the showcase, with public navigation and pinned medi
   const front = await readFile(resolve(root, "domain/index.html"), "utf8");
   for (const path of ["agents", "images", "licences", "changelog", "docs"]) assert.match(front, new RegExp(`href="\\./${path}/"`), path);
   assert.ok(!/href="\/|https?:\/\/slopshare|"\.\/program\//.test(front));
-  assert.equal(frontPage('<a href="./program/#python">'), '<a href="./cher/#python">');
   const page = await readFile(resolve(root, "domain/agents/index.html"), "utf8");
+  // Its look is the front page's own.
+  assert.ok(page.includes(/<style>[\s\S]*?<\/style>/.exec(front)[0].replaceAll('"./', '"../')));
   // Its links are relative, so they lead to this site's pages wherever it is mounted.
   const links = [...page.matchAll(/<a href="([^"]+)"/g)].map(([, link]) => new URL(link, "https://site.example/v0.1.0/agents/").pathname);
-  for (const path of ["/v0.1.0/", "/v0.1.0/wine/"]) assert.ok(links.includes(path), path);
+  for (const path of ["/v0.1.0/", "/v0.1.0/wine/", "/v0.1.11/agents/"]) assert.ok(links.includes(path), path);
   // The videos are not in the checkout: packaging fetches the ones listed (fetch-showcase-videos.sh).
   const videos = (await readFile(resolve(root, "domain/agents/videos.sha256"), "utf8")).trim().split("\n").map(line => {
     assert.match(line, /^[0-9a-f]{64}  [\w.-]+\.mp4$/);
