@@ -60,11 +60,12 @@ for (const browser of browsers) await demoTest("SDL programs under cher", { imag
     const before = await frames(touched.page), ended = touched.submit(`unset DOLLY_WINDOWS; ${command}`);
     ended.catch(() => {});
     await drawing(touched.page, before);
-    // Its 320 columns become the page's, and the page's row of buttons goes as it takes the fingers. A finger that
+    // Its 320 columns become the page's, and of the page's row of buttons only Save stays as it takes the fingers. A finger that
     // rests while the picture grows moves the held pointer (task a-finger-in-a-resize), so wait for the program's blue at full size.
     await touched.page.waitForFunction(() => {
-      const canvas = document.querySelector("#display"), { width, height, clientWidth, clientHeight } = canvas;
-      if (clientHeight !== canvas.parentElement.clientHeight || width !== Math.round(clientWidth * devicePixelRatio) ||
+      const canvas = document.querySelector("#display"), { width, height, clientWidth, clientHeight } = canvas, row = document.querySelector("#buttons");
+      const left = [...row.querySelectorAll("button")].filter(button => button.checkVisibility()).map(button => button.textContent);
+      if (left.join() !== "Save" || clientHeight !== canvas.parentElement.clientHeight - row.offsetHeight || width !== Math.round(clientWidth * devicePixelRatio) ||
         height !== Math.round(clientHeight * devicePixelRatio)) return false;
       const context = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d");
       context.drawImage(canvas, width / 2, height / 2, 1, 1, 0, 0, 1, 1);
