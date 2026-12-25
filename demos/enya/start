@@ -138,7 +138,7 @@ case "$1" in
     echo starting >> "$said"
     if grep "^$name|" /usr/share/cher/apps | grep -qF '|page|'; then
       case "$name" in
-        blender) echo "note takes the whole page, dark for half a minute; Ctrl+Q ends it" ;;
+        blender) echo "note takes the whole page, dark for up to a minute; Ctrl+Q ends it" ;;
         *) echo "note takes the whole page until you quit it" ;;
       esac >> "$said"
     fi
