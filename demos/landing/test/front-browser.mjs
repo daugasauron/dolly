@@ -15,7 +15,9 @@ import { browserTest } from "../../../test/browser.mjs";
 const project = new URL("../../..", import.meta.url), domain = new URL("sites/slopshare.dev/", project);
 const read = path => readFile(new URL(path, project), "utf8");
 const known = JSON.parse(await read("dist/dolly-images.json")).images.map(({ image }) => image);
+let packsHeld; // while a start is held: a promise its packs wait for
 async function handle(request, response, path, headers) {
+  if (packsHeld && path.endsWith(".snapshot.gz")) await packsHeld;
   const page = path === "" ? frontPage(await readFile(new URL("index.html", domain), "utf8"), known)
     : path === "/agents" ? await readFile(new URL("agents/index.html", domain))
     : path === "/images" ? imagesPage(await read("index.html"))
@@ -74,4 +76,28 @@ await browserTest("the front page's links", { image: null, timeout: 1_800_000,
     assert.deepEqual([page.url(), await page.evaluate(() => scrollY)], [address, place], image);
   }
   await page.close();
+  // A start whose packs never come, in a browser that keeps none: the card says so, and after two minutes (the page's clock
+  // is put on) it offers another try, which starts the image anew.
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } }), held = await context.newPage();
+  const later = by => held.evaluate(by => { const now = performance.now.bind(performance); performance.now = () => now() + by; }, by);
+  const inside = tell => held.waitForFunction(tell, null, { timeout: 180_000 });
+  const release = Promise.withResolvers();
+  packsHeld = release.promise;
+  await held.goto(`${server.origin}/`);
+  await held.waitForFunction(() => document.querySelector('link[href$="windows.css"]')?.sheet);
+  await held.locator('a.card[href="./default/"]').click();
+  await inside(() => document.querySelector(".dolly-window iframe")?.contentDocument?.querySelector("#bootstrap-log")?.textContent.includes("loading precompiled userspace snapshot"));
+  const card = held.locator(".dolly-window .still");
+  await later(16_000);
+  await card.getByText("Still loading").waitFor();
+  assert.equal(await card.getByRole("button").count(), 0);
+  await later(105_000);
+  await card.getByRole("button", { name: "Try again" }).waitFor();
+  assert.equal(await held.evaluate(() => { const { contentWindow } = document.querySelector(".dolly-window iframe"); contentWindow.first = true; return contentWindow.document.documentElement.dataset.dollyStatus; }), "loading");
+  packsHeld = undefined;
+  await card.getByRole("button", { name: "Try again" }).click();
+  await inside(() => { const { first, document: page } = document.querySelector(".dolly-window iframe").contentWindow; return !first && page.documentElement.dataset.dollyStatus === "ready"; });
+  await card.waitFor({ state: "detached" });
+  release.resolve();
+  await context.close();
 });

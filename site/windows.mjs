@@ -360,6 +360,7 @@ function bridge(view) {
     const standing = performance.now() - resting > (view.prompt ? 100 : NEVER_DREW * 1000);
     if (still.isConnected && seen < 2 && !standing) {
       if (performance.now() - began > LONG && !still.querySelector(".line")) still.append(element("div", { className: "line", textContent: `Still loading ${view.title}` }));
+      if (performance.now() - began > TOO_LONG && !still.querySelector("button")) still.querySelector(".line").append(button("Try again", "Try again", () => { still.remove(); again(view); }));
       return;
     }
     clearInterval(watch);
