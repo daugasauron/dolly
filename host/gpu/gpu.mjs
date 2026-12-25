@@ -136,7 +136,7 @@ export function browser(page) {
           if (port) port.postMessage({ type: "failed", message }); else send({ type: "gpu-failed", message });
         };
       },
-      // The provider reports the adapter of each device it creates, or why it has none.
+      // The provider reports at each program's opening the adapter it gets, or why it has none.
       "gpu-status"({ info, unavailable, ...message }) {
         if (info || unavailable) Object.assign(message, indicate(page, info, unavailable));
         status = { ...status, ...message };

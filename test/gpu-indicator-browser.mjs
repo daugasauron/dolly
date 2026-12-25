@@ -72,19 +72,27 @@ try {
       assert.deepEqual(await indicator(), opens ? { gpu: state, link: null } : { gpu: "unavailable", link: enableSteps });
       if (opens) assert.equal(await page.evaluate(() => __dolly.gpu.isFallbackAdapter), state === "software");
       const note = page.locator("#gpu-status"), said = () => note.evaluate(element => element.innerText.trim());
-      // Whether it lies in the upper third, how wide it is, and whether a press on its first letter would end in it.
-      const under = () => note.evaluate(element => {
+      // What it says, whether it lies in the upper third, how wide it is, and whether a press on its first letter would end in it.
+      await note.evaluate(element => { globalThis.lies = () => {
         const { bottom, width } = element.getBoundingClientRect(), letter = document.createRange();
         letter.setStart([...element.childNodes].find(node => node.nodeType === Node.TEXT_NODE), 0);
         const { x, y, height } = letter.getClientRects()[0];
-        return { top: bottom < innerHeight / 3, width, takes: document.elementFromPoint(x + 3, y + height / 2)?.closest("#gpu-status") !== null };
-      });
+        return { text: element.innerText, top: bottom < innerHeight / 3, width, takes: document.elementFromPoint(x + 3, y + height / 2)?.closest("#gpu-status") !== null };
+      }; });
       if (opens && state === "hardware") {
+        // Watched in the page: on a slow machine the command may return after the word has gone.
+        await note.evaluate(async element => {
+          const shown = () => element.checkVisibility({ visibilityProperty: true });
+          const until = async wanted => { while (shown() !== wanted) await new Promise(requestAnimationFrame); };
+          await until(false);
+          globalThis.nextOpening = until(true).then(lies);
+        });
         assert.equal(await submit("/tmp/open"), 0);
-        assert.equal(await note.isVisible(), true, "a program opened the card and the page did not say so");
+        const opening = await Promise.race([page.evaluate(() => nextOpening), page.waitForTimeout(5000)]);
+        assert.ok(opening, "a program opened the card and the page did not say so");
         const adapter = await page.evaluate(() => __dolly.gpu.adapter);
-        assert.ok(!(await said()).includes(adapter), "the adapter's name lies over the picture");
-        const { top, width, takes } = await under();
+        const { text, top, width, takes } = opening;
+        assert.ok(!text.includes(adapter), "the adapter's name lies over the picture");
         assert.ok(top && width < 60 && !takes, `the word is in the way: ${JSON.stringify({ top, width, takes })}`);
         await note.waitFor({ state: "hidden", timeout: 5000 });
         await page.keyboard.press("Control+Shift+F");
@@ -92,7 +100,7 @@ try {
       } else {
         assert.equal(await note.isVisible(), true);
         const sentence = await said();
-        const { top, takes } = await under();
+        const { top, takes } = await page.evaluate(() => lies());
         assert.ok(top && !takes, `the sentence is in the way: ${JSON.stringify({ top, takes })}`);
         await page.waitForTimeout(4000);
         assert.equal(await note.isVisible(), true, "the sentence went within four seconds");
