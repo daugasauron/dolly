@@ -61,12 +61,13 @@ for (const browser of browsers) {
     await say("first question");
     await waitText(/Answer 1\./);
     await say("/roam notes");
-    await waitText(/^\[pi\] 1:notes/m);
+    await waitText(/scripted\s*\n\[pi\] 1:notes/);
     await say("second question");
     await waitText(/Answer 2\./);
     await page.keyboard.press("Control+b");
     await page.keyboard.press("d");
-    await prompt(/dolly:[^\n]*\$\s*$/);
+    // Pi puts the cursor back as it exits, so the prompt stands on tmux's "[detached ...]" line.
+    await prompt(/^dolly:[^\n]*\$/m);
     await run("clear; tmux -L pi ls && ls ~/.local/share/Trash/files");
     assert.match(await text(), /^pi: 1 windows[^]*\.jsonl/m);
     start("clear; tmux -L pi attach");
