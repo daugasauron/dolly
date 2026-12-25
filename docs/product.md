@@ -84,12 +84,14 @@ Requests carry no cookies, so a sign-in of your product does not reach your API 
 
 Nothing, unless you say so: each load is a fresh start with the files of `public/`.
 
-- `REQUIRES HOST snapshot@0` in the recipe lets the person save with Ctrl+Shift+S, or your page with
-  `await window.dolly.saveSession("work")`. The address then has `?session=work`, which opens that save.
+- `REQUIRES HOST snapshot@0` in the recipe gives the page a line with Save. It says what a save holds, and
+  saves by itself if the person wants that; the plain address opens the last save (the README's "Keep the work"). Your
+  own page can save with `await window.dolly.saveSession("work")`; `?session=work` opens that save.
 - A save is in that browser, on that computer, not encrypted, until the site's data is cleared. You get no copy.
   Pages at the same address share their saves.
 - A save has all files, also what the person typed into `/login`. It has no running programs.
-- A saved sandbox opens as it was: later changes to `public/` do not reach it.
+- A saved sandbox opens as it was: later changes to `public/` or the recipe do not reach it. The page says so, and brings
+  its files into the new version with one click (`?recover=work`).
 
 What must not be lost belongs on your server, sent there through an `HTTP` row, or downloaded.
 

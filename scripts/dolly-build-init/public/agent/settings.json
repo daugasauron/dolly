@@ -1,0 +1,10 @@
+{
+  "enableInstallTelemetry": false,
+  "images": {
+    "autoResize": false
+  },
+  "quietStartup": true,
+  "shellPath": "/bin/slop",
+  "theme": "dolly",
+  "tuiMode": "regular"
+}

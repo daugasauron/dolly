@@ -37,6 +37,7 @@ file changes. `npx dolly-build check site` opens it in a browser and ends with 0
 | `Dollyfile-my-pi` | The image: `HTTP` rows (what it may request), `INSTALL` rows, your own commands, ENTRY |
 | `public/agent/`, `public/skills/`, `public/workspace/` | Written into the sandbox at each boot: Pi's instructions, model and extensions, its skills, the project |
 | `public/main.mjs`, `index.html`, `theme.json` | The page and its look |
+| `public/saves.mjs` | The line with Save, where the recipe has `REQUIRES HOST snapshot@0` |
 | `.github/workflows/my-pi.yml` | The same build in CI |
 | `site/` | The site |
 
