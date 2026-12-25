@@ -56,6 +56,9 @@ for (const browser of browsers) await demoTest("dolly-window", { image: "system"
   assert.equal(await ended, 0, await text());
   const said = await text();
   for (const name of ["a", "b"]) assert.match(said, new RegExp(`${name}: closed, [1-9][0-9]* frames a second`));
-  assert.equal(await submit("grep -q ' captured ' /tmp/shapes && tail -n 1 /tmp/shapes | grep -q ' crosshair '"), 0, "the held pointer, then its shape again");
+  assert.equal(await submit("clear; uniq /tmp/shapes | tail -n 12"), 0);
+  const shapes = await text();
+  assert.match(shapes, / captured /, "the held pointer");
+  assert.match(shapes.trimEnd().split("\n").filter(line => / (captured|crosshair) /.test(line)).at(-1) ?? "", / crosshair /, `its shape again:\n${shapes}`);
   console.log(said.match(/[ab]: closed.*/g).join("; "));
 });
