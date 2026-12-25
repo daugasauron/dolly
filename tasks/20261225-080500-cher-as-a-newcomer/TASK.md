@@ -30,8 +30,9 @@ On the branch for cher8, not run in a browser yet:
 - A phone on its side: the bar says "tap menu" where a finger points, and is a finger high; a finger's drag scrolls the terminal at any
   width, and held still first it selects.
 Open: Blender and Godot take the whole page, with no way back but to quit them. Blender in an X window of cher keeps the leader and the
-workspaces (one run); `demos/dolly-window` is to give both a window without the X server. System Monitor and ImGui's example don't take the
-screen's scale, too small to read on a phone.
+workspaces (one run); `demos/dolly-window` is to give both a window without the X server. System Monitor and ImGui's example were too
+small to read on a phone: written, they take the scale cher tells with a window's size (whitney's ImGui backend, checked natively; SDL's
+`SDL_GetDisplayDPI` in a window of cher's and System Monitor's lengths, never compiled). SDL's part rebuilds what is built on `sdl2-x11`.
 Open: an X program's window is black until it draws (donna some 20 s). Open: Ladybird cannot reach slopshare.dev on this PC, cause unknown; the page's line that names the GPU lies over the panel's
 corner for ten seconds; what cher spends its first second on.
 Decided: the first start is the terminal alone, its first two lines naming the keys. enya had opened by itself a second later,

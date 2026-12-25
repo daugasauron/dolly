@@ -241,6 +241,23 @@ fn squarify(areas: []const f64, whole: Rect, out: []Rect) void {
     }
 }
 
+// The screen's scale, which every length here is at.
+var scale: f32 = 1;
+
+fn px(length: f32) f32 {
+    return length * scale;
+}
+
+// The scale as SDL tells it, once the window has it: the style, set once, and its letters follow.
+fn rescale() void {
+    var dpi: f32 = 96;
+    if (c.SDL_GetDisplayDPI(0, &dpi, null, null) != 0 or dpi / 96 == scale) return;
+    const s: *c.ImGuiStyle = c.igGetStyle();
+    c.ImGuiStyle_ScaleAllSizes(s, dpi / 96 / scale);
+    scale = dpi / 96;
+    s.FontScaleDpi = scale;
+}
+
 fn vec(x: f32, y: f32) c.ImVec2_c {
     return .{ .x = x, .y = y };
 }
@@ -257,11 +274,11 @@ fn block(list: *c.ImDrawList, area: Rect, fill: u32, labels: []const [:0]const u
     if (hovered) c.ImDrawList_AddRect(list, min, max, colourU32(0xf2d45c), 0, 1, 0);
     for (labels) |label| {
         const label_size = c.igCalcTextSize(label, null, false, -1);
-        if (label_size.x + 8 > max.x - min.x or label_size.y + 6 > max.y - min.y) continue;
+        if (label_size.x + px(8) > max.x - min.x or label_size.y + px(6) > max.y - min.y) continue;
         c.ImDrawList_PushClipRect(list, min, max, true);
-        c.ImDrawList_AddText_Vec2(list, vec(min.x + 4, min.y + 3), colourU32(if (chosen) 0x262626 else 0xe8e3d7), label, null);
-        if (label_size.y * 2 + 8 <= max.y - min.y)
-            c.ImDrawList_AddText_Vec2(list, vec(min.x + 4, min.y + 4 + label_size.y), colourU32(if (chosen) 0x262626 else 0xb5ae9c), detail, null);
+        c.ImDrawList_AddText_Vec2(list, vec(min.x + px(4), min.y + px(3)), colourU32(if (chosen) 0x262626 else 0xe8e3d7), label, null);
+        if (label_size.y * 2 + px(8) <= max.y - min.y)
+            c.ImDrawList_AddText_Vec2(list, vec(min.x + px(4), min.y + px(4) + label_size.y), colourU32(if (chosen) 0x262626 else 0xb5ae9c), detail, null);
         c.ImDrawList_PopClipRect(list);
         break;
     }
@@ -275,8 +292,8 @@ fn block(list: *c.ImDrawList, area: Rect, fill: u32, labels: []const [:0]const u
 fn map(width: f32, height: f32) void {
     const list = c.igGetWindowDrawList().?;
     const origin = c.igGetCursorScreenPos();
-    const kernel_width: f32 = @max(120, width * 0.16);
-    const programs_area = Rect{ .x = origin.x, .y = origin.y, .w = width - kernel_width - 8, .h = height };
+    const kernel_width: f32 = @max(px(90), width * 0.16);
+    const programs_area = Rect{ .x = origin.x, .y = origin.y, .w = width - kernel_width - px(8), .h = height };
     c.ImDrawList_AddRectFilled(list, vec(programs_area.x, programs_area.y),
         vec(programs_area.x + programs_area.w, programs_area.y + programs_area.h), colourU32(0x30302e), 0, 0);
 
@@ -285,13 +302,13 @@ fn map(width: f32, height: f32) void {
     const whole: f64 = @floatFromInt(@max(budget, programs_bytes, 1));
     const used: f32 = @floatCast(@as(f64, @floatFromInt(programs_bytes)) / whole);
     const used_area = Rect{ .x = programs_area.x, .y = programs_area.y, .w = programs_area.w * used, .h = programs_area.h };
-    const scale = @as(f64, used_area.w) * used_area.h / @as(f64, @floatFromInt(@max(programs_bytes, 1)));
+    const per_byte = @as(f64, used_area.w) * used_area.h / @as(f64, @floatFromInt(@max(programs_bytes, 1)));
     var areas: std.ArrayList(f64) = .empty;
     var shown: std.ArrayList(usize) = .empty;
     const shared = arena.allocator();
     for (processes, 0..) |process, index| {
         if (process.bytes == 0) continue;
-        areas.append(shared, @as(f64, @floatFromInt(process.bytes)) * scale) catch return;
+        areas.append(shared, @as(f64, @floatFromInt(process.bytes)) * per_byte) catch return;
         shown.append(shared, index) catch return;
     }
     const rects = shared.alloc(Rect, areas.items.len) catch return;
@@ -310,11 +327,11 @@ fn map(width: f32, height: f32) void {
         const free = Rect{ .x = used_area.x + used_area.w, .y = programs_area.y, .w = programs_area.w - used_area.w, .h = programs_area.h };
         c.ImDrawList_PushClipRect(list, vec(free.x, free.y), vec(free.x + free.w, free.y + free.h), true);
         var line: f32 = -free.h;
-        while (line < free.w) : (line += 14)
+        while (line < free.w) : (line += px(14))
             c.ImDrawList_AddLine(list, vec(free.x + line, free.y + free.h), vec(free.x + line + free.h, free.y), colourU32(0x383836), 1);
         c.ImDrawList_PopClipRect(list);
         const left = print(&label, "free of the budget: {s}", .{size(&amount, budget - programs_bytes)});
-        c.ImDrawList_AddText_Vec2(list, vec(free.x + 8, free.y + free.h - 24), colourU32(0x9a958a), left, null);
+        c.ImDrawList_AddText_Vec2(list, vec(free.x + px(8), free.y + free.h - px(24)), colourU32(0x9a958a), left, null);
     }
 
     // The kernel's memory, at the column's height: its files' part, and the rest, its own.
@@ -358,24 +375,26 @@ fn frame() void {
     const available = c.igGetContentRegionAvail();
     var note: [96]u8 = undefined;
     var amount: [32]u8 = undefined;
-    if (c.igBeginTable("meters", 2, c.ImGuiTableFlags_SizingStretchSame, vec(0, 0), 0)) {
+    // On a phone the meters and the lines are one under the other.
+    const narrow = available.x < px(600);
+    if (c.igBeginTable("meters", if (narrow) 1 else 2, c.ImGuiTableFlags_SizingStretchSame, vec(0, 0), 0)) {
         _ = c.igTableNextColumn();
         meter("Programs", programs_bytes, budget, print(&note, "{d} running, in the budget", .{processes.len}).ptr);
         _ = c.igTableNextColumn();
         meter("Kernel", kernel_bytes, kernel_most, print(&note, "files {s}", .{size(&amount, file_bytes)}).ptr);
         c.igEndTable();
     }
-    const map_height = @max(160, available.y * 0.48);
+    const map_height = @max(px(160), available.y * @as(f32, if (narrow) 0.3 else 0.48));
     map(available.x, map_height);
     var history: [64]u8 = undefined;
-    const half = (available.x - 8) / 2;
+    const line_width = if (narrow) available.x else (available.x - px(8)) / 2;
     const programs_label = print(&history, "programs, 2 min: {s}", .{size(&amount, programs_bytes)});
-    c.igPlotLines_FloatPtr("##programs", &programs_history, history_length, 0, programs_label.ptr, 0, std.math.floatMax(f32), vec(half, 56), @sizeOf(f32));
-    c.igSameLine(0, 8);
+    c.igPlotLines_FloatPtr("##programs", &programs_history, history_length, 0, programs_label.ptr, 0, std.math.floatMax(f32), vec(line_width, px(56)), @sizeOf(f32));
+    if (!narrow) c.igSameLine(0, px(8));
     var kernel_amount: [32]u8 = undefined;
     var kernel_line: [64]u8 = undefined;
     const kernel_label = print(&kernel_line, "kernel, 2 min: {s}", .{size(&kernel_amount, kernel_bytes)});
-    c.igPlotLines_FloatPtr("##kernel", &kernel_history, history_length, 0, kernel_label.ptr, 0, std.math.floatMax(f32), vec(half, 56), @sizeOf(f32));
+    c.igPlotLines_FloatPtr("##kernel", &kernel_history, history_length, 0, kernel_label.ptr, 0, std.math.floatMax(f32), vec(line_width, px(56)), @sizeOf(f32));
 
     const flags = c.ImGuiTableFlags_RowBg | c.ImGuiTableFlags_ScrollY | c.ImGuiTableFlags_BordersInnerH |
         c.ImGuiTableFlags_SizingFixedFit;
@@ -495,6 +514,7 @@ pub fn main() u8 {
         settle -= 1;
         c.ImGui_ImplSDLRenderer2_NewFrame();
         c.ImGui_ImplSDL2_NewFrame();
+        rescale();
         c.igNewFrame();
         frame();
         c.igRender();
