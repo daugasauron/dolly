@@ -98,6 +98,18 @@ for (const browser of browsers) await demoTest("cher by touch", { image: "system
       await twoFingers(page, device, width, height);
       await shows(page, 4, height / 2, red, "window one still, after two fingers");
     });
+    await step("the bar's menu, again and again where it was", async () => {
+      // "tap menu", from x 10 to 66, is "menu" once it has been used: its place is as wide as before, up to the workspaces.
+      for (const x of [50, 50, 14, 70]) {
+        await tapAt(x * css, row);
+        await count(4, `the leader's tiles by a finger at ${x} on the bar`);
+        await delay(400);
+        await tapAt(width / 2, height / 3);
+        await count(0, "the panel after a tap beside it");
+        await delay(400);
+      }
+      await shows(page, 4, height / 2, red, "window one still, after the menu");
+    });
     await step("a finger that rests, and a quick swipe", async () => {
       // The window's while it still rests: h, typed meanwhile, comes after its press in the window's log (read at the end), and a
       // drag sideways from there changes no workspace. A quick one does, there and back.

@@ -486,7 +486,9 @@ def main() raises:
             if desk.windows[i].relabel:
                 relabel(desk, i, font)
         _ = desk.animate()
-        ground(desk, desk.ground_says(fetching() if desk.awaits() else String()), font)
+        var fetched = fetching()
+        desk.look_for(fetched)
+        ground(desk, desk.ground_says(fetched), font)
         var tell = False
         if not covered and not pace.owes() and (desk.dirty() or screen.behind()):
             var start = perf_counter_ns()

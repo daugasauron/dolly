@@ -146,7 +146,10 @@ case "$1" in
     # Its window comes at once and is empty for long.
     test "$name" != godot-editor || echo "note black for up to a minute" >> "$said"
     case "$command" in
-      "/usr/share/cher/run x "*) ready=/tmp/enya/.ready-$name; rm -f "$ready"; export CHER_READY=$ready CHER_NAME=$name ;;
+      "/usr/share/cher/run x "*)
+        ready=/tmp/enya/.ready-$name; rm -f "$ready"; export CHER_READY=$ready CHER_NAME=$name
+        # The X server's window, of that name until the program has one, comes black: cher says there what it is.
+        echo opening >> "$said" ;;
       *) ready= ;;
     esac
     /usr/share/enya/start starting "$said" "$(newest_window)" "$ready" &

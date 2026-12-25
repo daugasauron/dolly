@@ -28,8 +28,13 @@ INSTALL /demos/desktop/Dollyfile-amy-categories 4bb779c342ac490f201d8ce2026fc82c
 # The first terminal says how to go on, in its first picture: nothing opens that was not asked for.
 FILE /usr/share/cher/first-shell
     #!/bin/slop
-    printf '\033[33m`\033[0m shows the keys, \033[33m` Space\033[0m finds a program.\n'
-    printf 'With a finger: \033[33mmenu\033[0m, above.\n\n'
+    until test -s /tmp/cher/state; do sleep 0.05; done
+    if grep -q '^handheld' /tmp/cher/state
+    then printf 'Tap \033[33mmenu\033[0m, above: there are the programs.\n\n'
+    else
+      printf '\033[33m`\033[0m shows the keys, \033[33m` Space\033[0m finds a program.\n'
+      printf 'With a finger: \033[33mmenu\033[0m, above.\n\n'
+    fi
     export SHELL=/bin/slop
     exec /bin/slop
 FILE /etc/dolly/init.slop

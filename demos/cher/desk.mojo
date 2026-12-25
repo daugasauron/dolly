@@ -300,6 +300,7 @@ struct Desk(Movable):
     var ground_place: Rect  # where it is,
     var ground_share: Int  # How much of what comes is there, in thousandths, a line under it; -1 none.
     var ground_said: String  # and what it says, on which screen.
+    var opening: String  # The program whose X server has its window already (the bar's `NAME opening 3 s`), "" none.
     var popups: List[String]  # Titles' starts whose windows are popups.
     var desktops: List[String]  # Titles' starts whose windows are desktops.
     var bar: Int  # The bar's height, 0 without one.
@@ -366,6 +367,7 @@ struct Desk(Movable):
         self.ground_place = Rect(0, 0, 0, 0)
         self.ground_share = -1
         self.ground_said = String()
+        self.opening = String()
         self.popups = List[String]()
         self.desktops = List[String]()
         self.bar = 0
@@ -1113,10 +1115,30 @@ struct Desk(Movable):
                 return True
         return False
 
+    def bare_server(self, w: Window) -> Bool:
+        """Whether it is an X server's window that has its program's name and nothing of it yet: black."""
+        return Bool(self.opening) and w.title == self.opening
+
+    def shows_server(self) -> Bool:
+        for w in self.windows:
+            if w.workspace != 0 and self.shown(w) and self.bare_server(w):
+                return True
+        return False
+
+    def look_for(mut self, fetching: String):
+        """FETCHING is the bar's: which program is `opening`."""
+        var words = fetching.split()
+        var opening = String(words[0]) if len(words) > 1 and words[1] == "opening" else String()
+        if opening != self.opening:
+            self.opening = opening^
+            self.everything()
+
     def ground_says(mut self, fetching: String = "") -> String:
-        """What the shown workspace says where it has no window; "" where it has one. FETCHING is the
+        """What the shown workspace says where it has no window, or one that is a `bare_server`; "" where it has one. FETCHING is the
         bar's: `ladybird 12 of 66 MB`, then `ladybird unpacking 3 s` and `ladybird starting 3 s`, and what else is to be known of it."""
         self.ground_share = -1
+        if self.shows_server():
+            return String(self.opening, " starts")
         for w in self.windows:
             if w.workspace != 0 and self.shown(w):
                 return String()
@@ -1966,7 +1988,7 @@ struct Desk(Movable):
         """The screen bottom to top: the desktop, each window framed; during a swipe the shown
         workspace's windows moved by the slide, and its neighbour's beside them."""
         var draws: List[Draw] = [Draw.fill(Rect(0, 0, self.width, self.height), DARK if self.open_tiled else DESKTOP)]
-        if self.ground >= 0:
+        if self.ground >= 0 and not self.shows_server():
             ref at = self.ground_place
             draws.append(Draw.mask(Rect(at.x + self.slide, at.y, at.width, at.height), self.ground, TEXT))
             if self.ground_share >= 0:
@@ -1987,9 +2009,13 @@ struct Desk(Movable):
                 self.decorations(w, dx, draws)
             var inside = Rect(w.x + dx, w.y, w.width, w.height)
             var at = Self.picture(w)
-            if w.id in self.blank or w.scaled:
+            var server = self.bare_server(w)
+            if w.id in self.blank or w.scaled or server:
                 draws.append(Draw.fill(inside, DARK))
-            if w.id not in self.blank:
+            if server and self.ground >= 0 and self.ground_place.width <= w.width:
+                draws.append(Draw.mask(Rect(inside.x + (w.width - self.ground_place.width) // 2, w.y + (w.height - self.ground_place.height) * 2 // 5,
+                    self.ground_place.width, self.ground_place.height), self.ground, TEXT))
+            if w.id not in self.blank and not server:
                 draws.append(Draw.image(Rect(at.x + dx, at.y, at.width, at.height), w.image))
         for w in self.windows:
             if w.workspace == 0:

@@ -199,6 +199,18 @@ def main() raises:
     opened(desk, 6, "web page")
     assert_equal(desk.windows[desk.find(6)].workspace, 3)
     assert_equal(desk.ground_says(), "")
+    # An X server's window has the program's name until that has one of its own: it says so for as long.
+    desk.switch(3)
+    desk.look_for("web page opening 2 s")
+    assert_equal(desk.ground_says(), "")
+    desk.look_for("page opening 2 s")
+    assert_equal(desk.ground_says(), "")
+    desk.windows[desk.find(6)].title = "page"
+    assert_equal(desk.ground_says(), "page starts")
+    desk.look_for("page starting 2 s")
+    assert_equal(desk.ground_says(), "")
+    desk.windows[desk.find(6)].title = "web page"
+    desk.switch(1)
     # One opened before its workspace was shown stays where the user is.
     opened(desk, 7, "demo")
     assert_equal(desk.windows[desk.find(7)].workspace, 1)

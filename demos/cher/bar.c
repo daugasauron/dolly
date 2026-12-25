@@ -1,6 +1,6 @@
 /* bar: a line across the screen, the window titled bar that cher keeps on every workspace (at the top,
- * or the bottom with the keys file's `bar bottom`). At its left the leader key and "menu", which opens the
- * keys panel (a whole sentence until the leader has been typed once), and the workspaces that have windows,
+ * or the bottom with the keys file's `bar bottom`). At its left the leader key and "menu" (for a finger the word alone), which
+ * opens the keys panel (a whole sentence until the leader has been typed once), and the workspaces that have windows,
  * the shown one lit, and those a program waits on, with its name; then the title of the window in
  * use; at its right what was just copied, what amy is fetching (enya's /tmp/enya, a file a package), the clock, and a cross
  * that closes the window in use where that has no title bar of its own. cher's state is /tmp/cher/state,
@@ -37,7 +37,7 @@ static char title[256];
 static struct { int space; char name[40]; } waits[8];
 static int wait_count, unused, fingers, handheld;
 /* What amy fetches: the package, and how much of it. */
-static char fetching[320]; /* NAME N of M MB, NAME unpacking 3 s or NAME starting 3 s NOTE, for cher; and as the bar says it. */
+static char fetching[320]; /* NAME N of M MB, NAME unpacking 3 s, NAME starting 3 s NOTE or NAME opening 3 s, for cher; and as the bar says it. */
 static char fetching_said[320];
 /* The clipboard as it was, that a copy is said for a while: a drag over text copies without a word. */
 enum { COPIED_SECONDS = 3, CLIP_BYTES = 262144 };
@@ -74,10 +74,19 @@ static void draw(void) {
   place_count = 0;
   const int gap = css(PAD), between = css((int)width < css(NARROW) ? 2 * PAD : PAD), narrow = (int)width < css(NARROW), size = css(SIZE);
   int x = gap;
-  if (unused) x = put(x, fingers ? "tap" : "press", FOREGROUND, "keys") + size / 2;
-  if (!fingers) x = put(x, leader, ACCENT, "keys") + size / 2;
-  if (unused && !fingers) x = put(x, "for the", FOREGROUND, "keys") + size / 2;
-  x = put(x, "menu", unused && fingers ? ACCENT : FOREGROUND, "keys") + 2 * gap;
+  if (fingers) {
+    /* Its place ends in the middle before the workspaces, and stays as wide once "tap" is gone: a finger comes back to where it was. */
+    const int wide = text_width((float)size, "tap") + size / 2 + text_width((float)size, "menu");
+    put(gap + (unused ? 0 : (wide - text_width((float)size, "menu")) / 2), unused ? "tap" : "menu", FOREGROUND, "keys");
+    places[0].left = 0, places[0].right = gap + wide + gap;
+    if (unused) put(gap + wide - text_width((float)size, "menu"), "menu", ACCENT, NULL);
+    x = gap + wide + 2 * gap;
+  } else {
+    if (unused) x = put(x, "press", FOREGROUND, "keys") + size / 2;
+    x = put(x, leader, ACCENT, "keys") + size / 2;
+    if (unused) x = put(x, "for the", FOREGROUND, "keys") + size / 2;
+    x = put(x, "menu", FOREGROUND, "keys") + 2 * gap;
+  }
   int right = (int)width - gap;
   if (bare && title[0]) {
     right -= text_width((float)size, "\u00d7") + css(6);
@@ -189,6 +198,7 @@ static void read_fetching(void) {
       }
       line[length] = 0, length = 0;
       if (strcmp(line, "starting") == 0) step = "starting";
+      if (strcmp(line, "opening") == 0) step = "opening";
       if (strcmp(line, "removing") == 0) step = "removing";
       if (strncmp(line, "note ", 5) == 0) snprintf(note, sizeof(note), " %.120s", line + 5);
       double now, all;
