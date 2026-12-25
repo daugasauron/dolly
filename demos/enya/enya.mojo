@@ -262,7 +262,7 @@ struct Face(Movable):
                 var line = max(self.css(2), 1)
                 list.rect(Rect(0, top + self.row - line, Int(Float64(self.width) * min(fetched / total, 1)), line), ACCENT)
         elif offer == "sure?" and finder.has_window(entry):
-            about = String("it is open: close it first, or remove it all the same")
+            about = String("open: close it first, or remove it") if self.narrow() else String("it is open: close it first, or remove it all the same")
             tint = TEXT
         if offer:
             state = offer
