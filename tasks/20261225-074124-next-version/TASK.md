@@ -51,6 +51,8 @@ No release, tag, npm publish, deploy or push without the owner's word. The base 
   at once, started as ninja does: 8.3 to 4.3 s in Chrome, 11.6 to 4.4 s in Firefox; a large C++ file gains next to nothing (`tasks/20261225-080500…`, f2bf3bd58 on
   `round/places`). First a whole configure is measured. The kernel's code in the calling program is not taken: a build gains 2.4 % at most, and the program's own stack is a hole.
 - 25 Dec 11:28, build workflow, corrected: that helps `make` on many small files, not a configure. libffi's configure in Chrome: 43.6 s with today's cc, 40.3 with
+- 25 Dec 19:02, second trial of the README: an agent given only the README and a made-up sailing club's wishes had its own page after 4 minutes and all of it (own C program,
+  own look, only its model reachable, saved files, below `/race/`) after 27, in Chrome on the PC and in phone shape; no thinking model tried. Its README gaps are 03's on `next/words`.
 - 25 Dec 12:08, one README is enough, as far as shown: an agent on a small local model (Qwen 3.5 4B, no internet), given only the README, made a working sandbox in two of
   its last four runs, in one of them by itself to the end. The whole npm test passed at 12:28 on the exact state to
   publish, `next/npm-tools` e946b7493: Firefox with the five tools' examples, Chromium without them. README and docs/product.md read and left as they are. Publishing waits
@@ -96,6 +98,7 @@ No release, tag, npm publish, deploy or push without the owner's word. The base 
   image is then proven by its tests on the new kernel, not by having been built on it. Prepared on a branch, not used before a yes.
   15:52, read from the last whole build's logs (22 December, 370 images, 6 h 37): 306 images came out unchanged, 1,412 of 1,564 build minutes. For 365 of the 370 the reason to
   build was the kernel's digest, though no image contains the kernel. A better order would save one minute, since the processor is full. The 64 that changed are about an hour.
+- 25 Dec 19:01: which 5 to 10 demos? Twelve candidates with pictures, sizes, times and worst flaws: http://127.0.0.1:9100/choose/. Eight are proposed; numbers are enough.
 - 25 Dec 07:51: push the README's corrected npm lines (`fix/readme-npx`) to GitHub now? Register the npm name `dolly-build`?
   Not urgent for this round: the process limit, thought to be its first case, is mended on the page's side (`tasks/20261225-075634-sixteen-compilers`).
 
