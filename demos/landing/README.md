@@ -24,7 +24,7 @@ may follow.
 
 ## Images
 
-- `landing`: a start page drawn by Dolly: tiles that fetch and open Python, office apps, a shell.
+- `landing`: tiles that fetch and open Python, office apps, a shell; drawn by Dolly.
 - `landing-home`: the landing's screen of tiles, its bar of tabs, and `href`.
 
 Test: `npm run test:demos -- landing` ([`test/`](test/)).
