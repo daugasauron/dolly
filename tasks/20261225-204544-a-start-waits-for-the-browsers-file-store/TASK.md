@@ -135,3 +135,29 @@ Not run in Chrome here (R1's "never / never" above is both browsers).
 in 5 s; at 30 s it answered. Longer than the 4.9 s known before. The page asked, not the runtime's Worker. The start text moved only between
 45 and 61 s, so the store alone does not explain that wait. Ready between 120 and 135 s.
 The run before it (07:21, load 76) was not ready in 300 s and kept neither text nor picture: whether its store never opened is not known.
+
+**Ten starts of Godot's page in Firefox with the recorder** (R4, 26 December before 07:45, profile on the disk, disk 85 to 95 % busy, load 40 to
+67; `scratch-R4/ff-start.mjs`, `tree-record/build/ff-start-1..10.log`): 10 of 10 ready, after 54 to 110 s. At 10 looks, in 5 of the runs, the
+page's opening and listing of the store together gave no answer in 4 s; every run was ready afterwards. No lock was pending at any look. The
+start text stood still for 30 s at most. So no store that stays shut was seen; the red of 07:21 (not ready in 300 s) stays unexplained.
+
+**Ten first openings of a small page in Firefox** (R2, 26 December before 07:47, record `scratch-R2/demos/played/slow-first.txt`; packed site 9453,
+dominoes, a new profile in memory (`/dev/shm`) each time, load 48 to 66; unforced). "Store" is the time of a `getDirectory()` which the front page
+made in the same opening, not the start's own.
+
+| Opening | First picture | Store |
+|---|---|---|
+| 1 | 5.3 s | 3.1 s |
+| 2 | 60.5 s | 24.8 s |
+| 3 | 2.8 s | 0.03 s |
+| 4 | 12.8 s | 0.07 s |
+| 5 | 2.7 s | 0.03 s |
+| 6 | 2.7 s | 0.03 s |
+| 7 | 7.9 s | 0.05 s |
+| 8 | 2.9 s | 0.06 s |
+| 9 | 2.2 s | 0.04 s |
+| 10 | 6.3 s | 0.02 s |
+
+Opening 2 stood at "loading precompiled userspace snapshot..." from 2.2 to 52.4 s, before the first byte of a pack; opening 4 from 2.1 to 11.3 s,
+although `getDirectory()` had answered quickly. The steps inside the start's own opening of the store (directories, lock, records) were not timed,
+so which of them waited isn't known. All ten started. A busy disk isn't needed for it: these profiles were in memory.
