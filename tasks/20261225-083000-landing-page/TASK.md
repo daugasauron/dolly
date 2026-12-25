@@ -35,6 +35,12 @@ With a window open on the PC the wheel beside it scrolls the page (longest frame
 link leaves it open. On the emulated phone a pinch zooms to 5 and back to 1, and after a sheet and Back the page stands
 where it stood.
 
+Zoom, text and keyboard, 25 December, Chrome and Firefox: at 1440 wide with 200 % zoom, and with text at 150 % on the PC
+and the phone, nothing is cut and nothing scrolls sideways. Tab reaches 69 links, each with a ring; Chrome brings each
+wholly into sight, Firefox leaves one that is partly in sight where it is (as little as a fifth of a picture card).
+Enter opens a window and its program has the keys; Ctrl+Shift+X and Enter close it (08's). Without WebGPU a demo's
+window says so in one sentence.
+
 Not measured: a real phone and its address bar (no rule of the page uses the window's height, nothing is
 fixed), Safari on a device; in Playwright's WebKit wheel and keys scroll and the layout stands. All pictures and icons together: 0.68 MB, loaded as they come near.
 
@@ -44,7 +50,7 @@ fixed), Safari on a device; in Playwright's WebKit wheel and keys scroll and the
   (branch next/npm) is published with the release; then to https://github.com/daugasauron/dolly#a-sandbox-of-your-own.
 - The sizes under the demos are what Chrome fetched in the first 25 s from the hosted copies of 25 December (dominoes 7,
   the office 6, six worlds 10 MB: not named). Measure them again on the release's images.
-- machine-page is left out until it has a copy.
+- The demos' addresses (machine-page, windfield and the rest) are images of their own branches; the release needs them built.
 - The demos (class `new`) are provisional: the owner picks; their images are not on this branch, so
   `demos/landing/front.test.mjs` leaves them out until they are.
 - `home.c` has the change but no image has been built with it.
