@@ -8,6 +8,10 @@
 
 > This looks good, some comments. 1: I want drag and drop of a file to trigger the upload host module. 2: pi GPUI the + project button doesn't work, directory doesn't exist error or something. 3: The landing page is great. I want the deep hedger as well. 4: The demos on the landing page are good, but they all need heavy polish. I want the "a house of windows over the sea" to have kind of the same stuff as the landing page, more rooms, add amy, and remove classicube and the stupid jumping jack thing. I want this to be a more resource intensive "os" that is actually useable in a user friendly way (text editor, package management, file viewer etc). All landing page demos are ok but ALL need heavy polish. Feel free to rework core concepts. Every byte of the computer is a cool concept but needs a rework to be cooler. The donna logo looks like shit fix it, same concept but make it look nice. Rework cyndi completely visually, make it look nice. Add one modern text editor with nice look and feel that suits the environment with like syntax highlighting, buttons etc. Zed? I don't really know but it should fit, and it should exist in the workspace. Add pi-durable and pi-roam as packages. Also, the local models that much work has been put into should get a showcase demo from the landing page/demos. Also, I want you to add one demo that is a visually striking very simple mobile/PC playable game that uses godot engine and really cool models from blender and add it as a demo. Also, for the next release, I feel there are demo videos that havent gotten uploaded and like stuff that you missed, so for next release I want to update that. Also, in cher and other stuff it should be something that highlights all the libraries/cli tools etc that can be installed (not only the apps). Continue with the same amount of agents and work through the night given this feedback.
 
+About 21:35:
+
+> Also, the save session screen styling is garbage, it's like blakc text on dark background. Fix it. Make it dolly like with the yellow theme.
+
 ## Who does what
 
 | | What | Who |
@@ -26,6 +30,7 @@
 | 12 | A simple, striking game for phone and PC: Godot, models made in Blender | 06 |
 | 13 | Demo films that were made and never uploaded, and what else was missed: ready for the release | 09 |
 | 14 | cher and the others show the libraries and command-line tools that can be installed, not only the apps | dh |
+| 15 | The save dialog (`host/snapshot/ui.mjs`) in Dolly's yellow look; its text takes the page's colour (`color: inherit`), which is black where the page sets none | 08 |
 
 ## Decided
 
