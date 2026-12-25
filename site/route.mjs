@@ -9,6 +9,7 @@
 // NAME: { href, text }, each href a path of the site or a whole URL). With data-ask-before-leaving the
 // browser asks before the page is left without a save; after the first, snapshot@0 asks for later changes.
 import { isolated } from "./isolation.mjs";
+import { refuseDrops } from "../page/file-drops.mjs";
 
 const assets = new URL("../", import.meta.url);
 const terminal = document.querySelector("#terminal");
@@ -18,6 +19,7 @@ const failed = text => {
   terminal.firstElementChild.textContent = `FATAL\n${text}\n`;
   document.documentElement.dataset.dollyStatus = "failed";
 };
+refuseDrops(window);
 let ready = false;
 try {
   await isolated();

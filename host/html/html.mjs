@@ -1,5 +1,6 @@
 import { DOLLY_ERRNO as E, DOLLY_HTML_OPEN, DOLLY_HTML_ANSWER, DOLLY_HTML_CLOSE, DOLLY_HTML_DOCUMENT_MAX,
   DOLLY_HTML_FIELDS_MAX } from "./abi.mjs";
+import { refuseDrops } from "../../page/file-drops.mjs";
 export { DOLLY_HTML_ABI_DIGEST as digest } from "./abi.mjs";
 
 // After the user closes a popup, the next is refused for this long, so the
@@ -129,6 +130,7 @@ function build(frame, { source, theme, font }, answer) {
     else answer.tooLarge();
   });
   page.addEventListener("keydown", event => { if (event.key === "Escape") answer(null); });
+  refuseDrops(page);
   page.querySelector("input:not([type=hidden]), select, textarea, button")?.focus();
 }
 
