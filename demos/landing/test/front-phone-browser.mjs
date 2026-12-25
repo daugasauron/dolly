@@ -1,6 +1,7 @@
 // The front page under a phone's fingers, in Chrome: a flick that starts on a card or a program scrolls and opens
 // nothing, on phones, one on its side and a tablet; nothing moves when the font comes late; text at twice its size
-// leaves no room to the side; no word is broken in two. The page alone, without an image.
+// leaves no room to the side; no word is broken in two; no script hears of the scrolling. However many demos there are, no row of them has a hole.
+// The page alone, without an image.
 // Usage: node demos/landing/test/front-phone-browser.mjs
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -30,6 +31,13 @@ await browserTest("the front page on a phone", { image: null, browsers: ["chromi
     // The font arrives when the page has been read with the device's own.
     await context.route(FONT, async route => { await delay(600); await route.continue(); });
     await page.goto(`${server.origin}/`);
+    // Asked before Playwright's own scripts come, which listen for touches themselves.
+    for (const [expression, depth] of [["window", 1], ["document", -1]]) {
+      const { result: { objectId } } = await devtools.send("Runtime.evaluate", { expression });
+      const { listeners } = await devtools.send("DOMDebugger.getEventListeners", { objectId, depth });
+      assert.deepEqual(listeners.map(({ type }) => type).filter(type => /^(touch|wheel|mousewheel|scroll|pointermove|pointerdown)/.test(type)), [],
+        `${size}: a finger or a wheel waits for the page's scripts`);
+    }
     await page.waitForFunction(() => document.fonts.check('600 17px "Dolly IosevkaTerm SemiBold"'));
     await delay(300);
     assert.deepEqual(await page.evaluate(() => shifts), [], `${size}: what moved when the font came`);
@@ -62,5 +70,24 @@ await browserTest("the front page on a phone", { image: null, browsers: ["chromi
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize), "34px");
     assert.ok(await page.evaluate(() => document.scrollingElement.scrollWidth - document.documentElement.clientWidth) <= 0, `${size}: room to the side at twice the text size`);
     await context.close();
+  }
+  // Packaging leaves out the demos whose image is missing: any of them, here the first ones.
+  for (const width of [320, 390, 600, 740, 820, 1280, 1920]) {
+    const page = await browser.newPage({ viewport: { width, height: 900 } });
+    await page.goto(`${server.origin}/`);
+    const holes = await page.evaluate(() => {
+      const demos = document.querySelector(".new"), found = [];
+      for (; demos.children.length > 3; demos.firstElementChild.remove()) {
+        const right = demos.getBoundingClientRect().right, rows = new Map();
+        for (const card of demos.children) {
+          const box = card.getBoundingClientRect();
+          rows.set(box.top, Math.max(rows.get(box.top) ?? 0, box.right));
+        }
+        if ([...rows.values()].some(end => right - end > 1)) found.push(demos.children.length);
+      }
+      return found;
+    });
+    assert.deepEqual(holes, [], `${width}: a row with a hole, at these numbers of demos`);
+    await page.close();
   }
 });
