@@ -153,6 +153,15 @@ await browserTest("windows", { image: "default", timeout: 400_000,
   await held.press("As a window");
   assert.deepEqual(await box(held.section), sized);
 
+  // While a program holds the mouse the bar names the key that gives it back, and then Close is reached.
+  const hint = held.section.getByText("Esc: mouse back");
+  assert.equal(await hint.isVisible(), false);
+  await first.evaluate(() => addEventListener("click", () => document.body.requestPointerLock(), { once: true }));
+  await page.mouse.click(sized.x + sized.width / 2, sized.y + sized.height / 2);
+  await hint.waitFor();
+  await first.evaluate(() => document.exitPointerLock());
+  await hint.waitFor({ state: "hidden" });
+
   // A wheel over a window stays in it; beside it, it moves the page.
   await page.mouse.move(sized.x + sized.width / 2, sized.y + sized.height / 2);
   await page.mouse.wheel(0, 200);

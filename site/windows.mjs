@@ -184,6 +184,10 @@ function attach(view) {
   frame.contentWindow.addEventListener("focus", () => {
     if (front && front !== view && open.includes(front)) front.frame.focus();
   });
+  // A program that turns its view by the mouse holds it: it reaches the bar only after the browser's own key.
+  const held = () => { view.held.hidden = !page.pointerLockElement; };
+  page.addEventListener("pointerlockchange", held);
+  held();
   page.addEventListener("click", ({ target }) => {
     const link = target.closest?.("a[href]");
     if (link && !link.target && link.href !== frame.contentWindow.location.href) link.target = "_blank";
@@ -312,8 +316,9 @@ export function openWindow({ href, title, still, keyboard }, opener) {
     view.frame.focus();
   }, "size");
   const way = "Ctrl+Shift+X leads to this bar";
+  view.held = element("span", { className: "way", textContent: "Esc: mouse back", hidden: true });
   const header = element("header", { ondblclick: event => { if (event.target === heading) large.click(); } }, heading,
-    ...keyboard ? [element("span", { className: "way", textContent: way })] : [],
+    ...keyboard ? [element("span", { className: "way", textContent: way })] : [], view.held,
     element("a", { href: url.href, target: "_blank", rel: "noopener", textContent: "↗", title: "In a tab of its own", ariaLabel: "In a tab of its own" }),
     large, button("×", "Close", () => ask(view, () => close(view)), "close"));
   const edges = EDGES.map(edge => {
