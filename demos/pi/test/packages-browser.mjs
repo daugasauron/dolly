@@ -1,7 +1,8 @@
 // The packages pi-durable and pi-roam, with a scripted model on an origin of its own. A durable agent
 // whose process is killed while its command runs goes on when it is started again: the model hears that
-// the command was interrupted, and it runs once. A Pi session handed to tmux by /roam goes on there,
-// left and attached again. Usage: node demos/pi/test/packages-browser.mjs
+// the command was interrupted, and it runs once; a second agent in the folder is refused meanwhile.
+// A Pi session handed to tmux by /roam goes on there, left and attached again.
+// Usage: node demos/pi/test/packages-browser.mjs
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { browsers } from "../../browsers.mjs";
@@ -50,7 +51,10 @@ for (const browser of browsers) {
     } });
   });
   await session("pi-durable", async ({ run, text }) => {
-    await run("pi-durable Count the notes & while ! test -e log; do sleep 1; done; kill -9 $(cat /run/pi-durable-*); wait; true");
+    // A second one in the folder is refused while the first runs; after the kill its number is another living program's.
+    await run("pi-durable Count the notes & while ! test -e log; do sleep 1; done; pi-durable 2> /tmp/second; test $? = 1 && " +
+      "grep \"runs this folder's agent\" /tmp/second && kill -9 $(cat /run/pi-durable-*); refused=$?; wait; " +
+      "sleep 600 & printf %s $! > $(echo /run/pi-durable-*); test $refused = 0");
     assert.equal(asked.length, 1);
     await run("pi-durable");
     assert.match(await text(), /The count was cut short\./);
