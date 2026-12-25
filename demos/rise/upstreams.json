@@ -1,0 +1,5 @@
+[
+{"name": "Dolly's rise", "use": "rise: a program being built, seen as a city", "licence": "MIT", "repository": "https://github.com/daugasauron/dolly", "sources": ["dist/static/rise/source.tar", "dist/static/rise/projects.tar", "dist/static/rise/seen.c"]},
+{"name": "Git, for rise", "use": "Git's sources, built in rise, with a makefile of Dolly's", "licence": "GPL-2.0-only", "repository": "https://github.com/git/git", "pins": ["GIT"], "sources": ["dist/static/rise/git.tar"]},
+{"name": "Lua, for rise", "use": "Lua's sources, built in rise", "licence": "MIT", "repository": "https://www.lua.org/", "pins": ["LUA55"], "sources": ["dist/static/rise/lua.tar.gz"]}
+]

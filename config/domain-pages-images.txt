@@ -170,5 +170,6 @@ nvim
 dominoes
 machine
 forest
+rise
 gravity
 world

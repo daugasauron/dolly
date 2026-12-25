@@ -47,6 +47,7 @@ README. Demos may use each other; the core never uses a demo.
 - [company](company/README.md): workspaces a company builds from the npm packages for its people (engineering, support, finance, people), with stand-in services to try them on.
 - [python](python/README.md): CPython and stock pip over the HTTP broker.
 - [rclone](rclone/README.md): rclone, which keeps a folder of the session in step with a folder a WebDAV server holds, as a package.
+- [rise](rise/README.md): Git, Lua and the city itself compiled in the tab, each a city whose houses rise as long as a compiler is busy with them.
 - [rts](rts/README.md): Seven Kingdoms, a real-time strategy game.
 - [rust](rust/README.md): rustc and Cargo built inside Dolly, ripgrep and fd.
 - [sdl2](sdl2/README.md): SDL2 over the Dolly framebuffer.

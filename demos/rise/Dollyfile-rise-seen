@@ -1,0 +1,13 @@
+DOLLY 8
+PACKAGE rise-seen
+REQUIRES HOST runtime@0
+
+# seen: runs a build and tells what its compilers do (demos/rise).
+FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
+REQUIRES HEADER libc
+REQUIRES TOOL cc
+SOURCE /dist/static/rise/seen.c 6a8c80ed8929528ea0613ee5e7758ece0fa940cf4eec34de5a738b3634dc90ab /tmp/seen.c
+SLOP cc -O2 -D_GNU_SOURCE /tmp/seen.c -o /usr/bin/seen && rm /tmp/seen.c
+EXPORTS TOOL seen
+FILE /usr/share/man/cat1/seen.1
+    seen COMMAND...: runs a build and writes what its compilers read and make to $SEEN (/tmp/seen), a line for each act.

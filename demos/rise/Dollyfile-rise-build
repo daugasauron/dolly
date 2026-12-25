@@ -1,0 +1,37 @@
+DOLLY 8
+PACKAGE rise-build
+REQUIRES HOST runtime@0
+REQUIRES HOST gpu@0
+REQUIRES HOST dso@0
+REQUIRES HOST aretha@0
+REQUIRES HOST audio@0
+
+# rise: a program being built, as a city; and a city that is built of its own code (demos/rise).
+FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
+USE /Dollyfile-libdolly-gpu 251ccf6777a13084f02e69f40b85d2a75a1b96d94e4751486615abf61305221b
+USE /Dollyfile-libdolly-audio f09f9f30a42453a940a0649f36e87310657f5e6766f98b23d9514afb56cab8b9
+USE /demos/tina/Dollyfile-tina de393839168d73e2cdae0726e5afa9ac41ce252b8db6ed790397b0466d1d1aa0
+USE /demos/mojo/Dollyfile-max 84197af42989512031c0dddecb4c8523e99e5dbc77268b66e0f5b8204c58ea35
+USE /demos/whitney/Dollyfile-whitney a0e6112b99ec5d6d1097d1e75876ec328be4bdb5e8c23936988f90126d8fa463
+REQUIRES HEADER libc
+REQUIRES TOOL cc
+REQUIRES TOOL cp
+REQUIRES TOOL mkdir
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+
+SOURCE /dist/static/rise/source.tar 36b4c905ef4e3825e7652e44083cd3412519dfda6f966c573a61ec4814fc6a07 /tmp/rise-build.tar
+SLOP tar -xf /tmp/rise-build.tar -C /
+SLOP CWD /tmp/rise-build cc -O2 -D_GNU_SOURCE -rdynamic rise.c -lwhitney -ltina -lmojo-rt -lmojo-gpu -ldolly-gpu -ldolly-audio -lm -o /usr/bin/rise
+SLOP mkdir -p /usr/share/rise && cp -r /tmp/rise-build/city /usr/share/rise/city
+SLOP mkdir -p /home/dolly && cp -r /tmp/rise-build/city /home/dolly/city
+SLOP rise -compile /usr/share/rise/city
+SLOP rm -rf /tmp/rise-build /tmp/rise-build.tar
+EXPORTS TOOL rise
+FOLDER /usr/share/rise/city
+FOLDER /home/dolly/city
+FILE /usr/share/man/cat1/rise.1
+    rise LIST: builds the projects of the list and shows each as a city: a house is a file, as high as its compiling takes long.
+    A project whose make is `self` is rise's own city: a house is a function that draws it, compiled into it as it runs.
+    rise -compile FOLDER: makes the libraries of such a city's C files.
+    A line of the list: name, folder, what make is told, what to run once it stands, with tabs between.
