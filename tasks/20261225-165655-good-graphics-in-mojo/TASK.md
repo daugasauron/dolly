@@ -359,7 +359,7 @@ The first compile of a session was 47 s where later ones took 28 to 30. The comp
   object of another build does not link: `undefined symbol: tina_stage_<mark>`. Whoever changes tina's sources in a session runs `slop /usr/share/tina/make.slop` (53 s);
   sources precompiled by hand without it stop with `unable to locate module 'made'`.
 - **The same behaviour**, in Chrome, played against `serve-17-lantern`: each error's text and path, Ctrl+C (130), another size, a second start, a lost graphics device, the page, a
-  cher window. Firefox: the page at a PC's size (compile 72 s at load 83, the mistake's text the same); at a phone's size and in a window not yet.
+  cher window. Firefox: the page at a PC's size (compile 72 s at load 83, the mistake's text the same); at a phone's size too (64 s at load 64); in a window not yet.
 - **whitney, cher, windfield, adele, enya** use no `Stage` and gain nothing. The same way would serve whitney's own drawing; nothing was changed there.
 - **Bitcode in the package** instead of an object works too, but costs 4 s more a compile: the host's compiler gives it out only unoptimised.
 
@@ -375,3 +375,14 @@ The first compile of a session was 47 s where later ones took 28 to 30. The comp
 A function alone, which writes a table of numbers, compiles in **3 to 5 s** (first 10 to 24), an object of it in 2. So a program whose rule is a function of few numbers should not compile its kernels
 for a new rule: the running program takes the rule's table. `demos/universe` (branch next/tina-page) is built on that.
 A compiler may also wait for its source: started on a link to `/dev/stdin`, it reads the program once it is written. It holds the translated code meanwhile.
+
+### Pictures a second on our virtual screens say little
+
+`demos/universe`, 1.4 million bodies, page 1440x900, Chrome 156 on Xvfb, load 68 to 78, one run each (`scratch-17/t25/pace.mjs`):
+
+| | one universe | two | animation frames the page itself gets |
+|---|---|---|---|
+| as played | 5.5 to 17 | 9 | 8 to 17, 10 |
+| the same, only the copy into the canvas left out (`NOCOPY=1`) | 61 to 134 | 81 | 42 to 55 |
+
+The card works 0.8 to 1.8 ms a picture in both. So a low pace in a play here is the way from the browser to the virtual screen, which R1 saw with Godot too; how fast it is on a real screen is not measured.
