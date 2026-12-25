@@ -119,3 +119,20 @@ On a phone (390x844, Chrome on the card, one play): the first picture has the ba
 then; the terminal's first line is "Tap menu, above: there are the programs."; Mousepad's window says "mousepad starts" on the ground's
 colour until it has drawn. cher-touch, cher, early-keys and sdl-cher are green in both browsers, one or two runs each; sdl-cher with the
 change of 1afdb98b0 to the test, which this branch does not have.
+
+## The guide and the finder (26 December, `next/cher-amy`)
+
+The version of 26 December has cher and enya without five later fixes (7d50ea355), because one of them made the finder
+name a package when a line began with its example's first word ("echo typed" no longer ran). This branch has the five,
+the mend of that one, and the guide's mended examples (`fix/amy-guide-list` a4d50fd96, read for the version).
+
+- **Merging:** 7d50ea355 takes the five back and is an ancestor of the version. The merge here restored `bar.c`,
+  `enya.mojo`, `finder.mojo` and `start` by hand. Merge this branch, not a commit of it, or the five are lost again.
+  The pins of cher's and enya's `source.tar` are to be renewed by staging before a build.
+- **Seen on the version's cher** (Chrome, PC and phone's shape): the finder, its four lists, a fetch, a stop. `amy-guide`
+  without a word ended in awk's syntax error, which no test ran; mended for the version, and `guide-browser` runs it.
+- **Examples:** each of the 104 rows that had one was tried once in Chrome, partly on images of 22 December; lz4, mojo and zig have a new line,
+  git-http none (github.com sends no CORS headers), whitney's runs only where aretha@0 is. Not run in Firefox.
+  Only looked up, never run: less, curl, secretenv, nvim, dte, vi, tmux, npm, pi-llm.
+- **Open:** the mend of the finder in a browser, on a build of this branch; a window that was narrowed and is not
+  in front shows its title's buttons twice; "jq . a.json" in the finder finds jq and does not run the line.

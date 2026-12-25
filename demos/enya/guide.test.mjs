@@ -7,7 +7,7 @@ import { discoverImageDefinitions, selectImageDefinitions } from "../../scripts/
 import { packages, rows, withInstalled } from "./guide.mjs";
 
 // Words a use may begin a command with that no package needs to bring.
-const always = new Set([..."echo printf cat cd ls head".split(" "), ...packages.get("core").tools, ...packages.get("posix").tools, "git" /* git-http's remotes, for a git that is here */]);
+const always = new Set([..."echo printf cat cd ls head".split(" "), ...packages.get("core").tools, ...packages.get("posix").tools]);
 
 test("a row for each package, once", () => {
   assert.equal(new Set(rows.map(({ name }) => name)).size, rows.length);
@@ -34,15 +34,15 @@ test("every command of a use comes with the package", () => {
 // A package with a command or a library of its own that people may want and no row: write one, or name it here with those only others need.
 const inner = new Set(`
   adwaita-icon-theme-legacy amy amy-categories amy-gui amy-guide anykey boost-headers cbindgen cher-apps cher-build cher-session cimgui contourpy core
-  cppy cycler deep-hedger-build desktop-file-utils desktop-wallpaper display dmenu dolly-docs dolly-window dollyfile enet enya et-xmlfile fullscreen-bar
-  ghostty-gtk glib glslang gmqcc gn gnu-config godot gpu-window gtk-runtime gtk4-check gtksourceview4 icewm icu imgui-sdl2 imgui-x11 janis-install
+  cppy cycler deep-hedger-build desktop-file-utils desktop-wallpaper display dmenu dolly-docs dolly-window dollyfile dominoes-build enet enya et-xmlfile fullscreen-bar
+  ghostty-gtk glib glslang gmqcc gn gnu-config godot gpu-window gravity-build gtk-runtime gtk4-check gtksourceview4 icewm icu imgui-sdl2 imgui-x11 janis-install
   kernel kiwisolver ladybird-js ladybird-whitney landing-home lean lean-meta lean-std libadwaita libdolly-aretha libdolly-audio libdolly-clipboard
   libdolly-display libdolly-download libdolly-gpu libdolly-http libdolly-input libdolly-microphone libdolly-nena libdolly-packages libdolly-threads
   libdolly-touch libdolly-upload libepoxy libevent libffi libhandy libmd libogg librsvg2.40 libsodium libterminfo libvorbis libxfont2 libxft
   libxkbcommon libxkbfile llama-cpp llvm22 markupsafe max mesa meson-python minizip-ng mojo-terminal nena noto-sans-jp openal opencolorio openexr
   openjph opentelemetry-cpp packaging parakeet pi pi-pane pixman posix premake protox pybind11 pyparsing pyproject-metadata pystring
   python-dateutil python-tzdata qt-check robin-map sdl2-x11 session-recover setuptools setuptools-scm shared-mime-info spidermonkey
-  spirv-wgsl stack-wrap tina transcribe twm tzdata urw-base35-fonts vendor-crates versioneer voice wasm-sse whitney-fonts workspace-session
+  spirv-wgsl stack-wrap tina transcribe twm tzdata urw-base35-fonts vendor-crates versioneer voice wasm-sse whitney-fonts workspace-session world-build
   x11-clipboard x11-libs x11-locale x11-window xcb-util xclock xdotool xeyes xkbcomp xkeyboard-config xonotic-data xonotic-engine xonotic-shaders
   xorg-server xterm zenity zero-ad-data zero-ad-engine zsh`.trim().split(/\s+/));
 test("a package without a row is one that others need", () => {

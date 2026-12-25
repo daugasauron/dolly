@@ -14,6 +14,7 @@
 - The page's own dialogs (save, upload, a program's question for a device, the list of saves) share one look in Dolly's
   colours or your page's, and ask in place of the browser's prompts. The save dialog was black on dark in a page that
   set no text colour.
+- Lean is not in this version. It still opens at `/v0.1.11/lean/`.
 - On a phone, `Save` in the row of buttons below an image keeps the session, as `Ctrl+Shift+S` does.
 - `README.md` alone leads to a sandbox of your own: "A sandbox of your own" has every step, a complete example, and what
   to do when something fails.
@@ -62,6 +63,9 @@
 - `nproc` and `sysconf` give the browser's number of processors. The page and the kernel must be of one build.
 - `gpu@0`: up to 56 programs use the card, and one that compiles or waits no longer holds up the others. A
   program built for an earlier version's `gpu@0` is refused when it starts, with a message that says so.
+- Taken out: the personas, Dollyfile Studio, the agents that played Seven Kingdoms and ClassiCube (both games
+  stay), Truck Town, Slopyard, Airtime, Voxel Flyover and Lantern Drift.
+  Those that had a page on the site still open at `/v0.1.11/`; the recordings are at `/v0.1.11/agents/`.
 
 ## 0.1.11 (2026-12-23)
 
@@ -99,7 +103,7 @@
 - amy-gui finds a package by name, or by category, and installs or opens it with Enter.
 - On a phone: the keyboard, the missing keys, taps, a long press and two-finger zoom on the terminal
   and the desktop.
-- Upgrades: ClassiCube 1.4.0, Blender 5.3.1, FFmpeg 9.1, GTK 4.24.2, Mesa 26.3.1,
+- Upgrades: ClassiCube 1.4.0, Blender 5.3.1, Lean 4.36.0, FFmpeg 9.1, GTK 4.24.2, Mesa 26.3.1,
   OCaml 5.5.2, Go 1.27.5, ripgrep 16 and others.
 - Images build reproducibly, and a build rebuilds only the images whose inputs changed.
 - A fifth persona: an interview, a stock service to review with Pi.

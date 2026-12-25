@@ -69,14 +69,14 @@ FILE /usr/share/amy/guide
     zstd|tool: Pack and check files|Pack fast and small: .zst; also a C library|compress decompress|1|$ echo hello | zstd | zstd -d
     xz|tool: Pack and check files|Pack as small as it gets: .xz; also a C library|compress lzma decompress|1|$ echo hello | xz | xz -d
     bzip2|tool: Pack and check files|Pack and unpack .bz2; also a C library|compress decompress|1|$ echo hello | bzip2 | bzip2 -d
-    lz4|tool: Pack and check files|Pack as fast as it gets: .lz4; also a C library|compress decompress|1|$ echo hello | lz4 | lz4 -d
+    lz4|tool: Pack and check files|Pack as fast as it gets: .lz4; also a C library|compress decompress|1|$ echo hello | lz4 | lz4 -dc
     pigz|tool: Pack and check files|gzip that packs smaller, if you wait|compress zopfli|1|$ echo hello | pigz -9 | pigz -d
     xxhash|tool: Pack and check files|A file's fingerprint, quickly; also a C library|checksum hash|1|$ echo hello | xxhsum
     base64|tool: Pack and check files|Bytes as letters, and back|encode decode|1|$ echo hello | base64
     sbase|tool: Pack and check files|Small commands: cal, sha1sum, sha512sum, sponge, uuencode|calendar checksum hash yes|1|$ cal
     curl|tool: Web|Fetch from an address, or send to it|http download request api wget|1|$ curl -s https://api.github.com/zen
     git|tool: Web|Keep every version of a project's files|version control github commit diff|2|$ git init project
-    git-http|tool: Web|git clone and push over https|github clone push remote|1|$ git ls-remote https://github.com/octocat/Hello-World
+    git-http|tool: Web|git clone and push over https; github.com does not let web pages in|github clone push remote|1|
     rclone|tool: Web|Copy folders to and from a WebDAV server|sync cloud backup nextcloud|10|$ rclone ls /etc/dolly/recipes
     sendmail|tool: Web|Send a mail from a script|email|1|
     html|tool: Web|Show a page or a form, and get what was filled in|form dialog popup|1|
@@ -100,9 +100,9 @@ FILE /usr/share/amy/guide
     go|language: Languages|The Go language and its tools|golang code programming|76|$ echo 'package main; func main() { println("hello") }' > a.go; go run a.go
     rust|language: Languages|The Rust language|rustc code programming|94|$ echo 'fn main() { println!("hello"); }' > a.rs; rustc a.rs; ./a
     cargo|language: Languages|Rust's projects and their crates|rust crates build|103|$ cargo new hello
-    mojo|language: Languages|The Mojo language, for the processor and the graphics card|gpu code programming|53|$ echo 'def main(): print("hello")' > a.mojo; mojo run a.mojo
+    mojo|language: Languages|The Mojo language, for the processor and the graphics card|gpu code programming|53|$ echo 'def main(): print("hello")' > a.mojo; mojo build a.mojo; ./a
     cc|language: Languages|C and C++: clang as cc and c++, with make|c c++ compiler clang gcc code programming|31|$ echo 'int main(void) { return 0; }' > a.c; cc a.c
-    zig|language: Languages|The Zig language, through C|code programming|40|$ zig version
+    zig|language: Languages|The Zig language, through C|code programming|40|$ echo 'export fn twice(n: c_int) c_int { return 2 * n; }' > a.zig; zig build-obj -ofmt=c -femit-bin=a.c a.zig
     zig-llvm|language: Languages|The Zig language, with its LLVM back end|code programming|118|$ echo 'pub fn main() void { @import("std").debug.print("hello\n", .{}); }' > a.zig; zig run a.zig
     lua|language: Languages|Lua 5.1, small and quick|script code programming|2|$ lua -e "print(6*7)"
     lua5.5|language: Languages|Lua 5.5, the newest; also a C library|script code programming|1|$ lua5.5 -e "print(6*7)"
@@ -140,7 +140,7 @@ FILE /usr/share/amy/guide
     raylib|library: C and C++, windows and games|Make a game in a page of C|game graphics 3d 2d|1|#include <raylib.h>; cc a.c -lraylib
     box3d|library: C and C++, windows and games|Bodies that fall, roll and collide|physics game 3d|1|#include <box3d/box3d.h>; cc a.c -lbox3d
     imgui|library: C and C++, windows and games|Buttons, sliders and plots in a few lines: Dear ImGui|gui interface window|2|#include <imgui/imgui.h>; c++ a.cc -limgui
-    whitney|library: C and C++, windows and games|Windows of cher, drawn on the graphics card|gui window text|1|#include <whitney.h>; cc a.c -lwhitney
+    whitney|library: C and C++, windows and games|Windows drawn on the graphics card; only where cher is|gui window text|1|#include <whitney.h>; cc a.c -lwhitney
     gtk3|library: C and C++, windows and games|GTK 3, the widgets of GNOME programs|gui interface window gnome|7|
     qtbase|library: C and C++, windows and games|Qt 6: Core, Gui and Widgets|gui interface window kde|33|
     zlib|library: C and C++, data and files|Pack and unpack, as gzip and png do|compress deflate|1|#include <zlib.h>; cc a.c -lz

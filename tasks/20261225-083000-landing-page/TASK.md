@@ -103,3 +103,64 @@ fixed), Safari on a device; in Playwright's WebKit wheel and keys scroll and the
   (webkit.org/blog/7929). By the book; no emulator here has a notch.
 - If the owner reports a window's bar pushed off the screen after the keyboard closed: iOS 26.0 leaves fixed layers shifted then
   (webkit.org/b/297779, b/300523; an engineer of WebKit expected the mend in 26.1). No lines for it here.
+
+## 25 December, afternoon: every demo opened in its window (Chrome, 50 Mbit/s, phone slowed 4x, PC at load 50-70, one play each)
+
+- First picture of its own, seconds after the tap, on site-6. Phone: Terminal ready 3.6, bell ~2, dominoes 7.8, Desktop 9.1, wind 15.2,
+  forest 16.5, six worlds 17.9, every byte 22.4, Workspace ~28, rising city 30.4, machine 30.9, office 34.7, city of its own code 35.5,
+  house 36-43, twenty lines of C 42.8. PC: bell at once, six worlds 4.0, Terminal 4.0, wind 5.2, Desktop 5.8, dominoes 7.7, office 8.4,
+  forest 9.3, city of its own code 15.5, every byte 16.1, rising city 16-30, machine 18-19, house 27.4, twenty lines of C 37.5.
+  × left the page in the same place in every play; no page errors.
+- The window looked for a demo's end by selecting the screen's text: a press, a drag and a release inside the image. On a slow start they
+  moved the machine's camera (28 records in one phone play, 14 in one slowed PC play). Mended in the window (68fd5fb13).
+- Site-8: four plays of the machine slowed 6x without a pointer record. Control on 9433: a mouse click and the terminal's reader write
+  lines, a finger none (it goes through touch@0). The old window pressed in only 6 of 20 openings (07's count), so four silent plays are
+  weak alone; the walk logs every card.
+- Site-8's page on an emulated phone: 10 of 10 runs passed.
+- Twenty lines of C and the city of its own code moved to 9436: 38.9 and 42.4 MB, new pictures, "39 MB". The city stands seen from
+  the side by itself, from straight above in the old window.
+- The house of windows ended by itself in 4 of 7 phone plays: a shader of 676,470 letters holds Chrome's graphics process until its
+  watchdog ends it. It goes into the release only with that shader made small, or with a restart.
+- Six worlds takes no gesture for 59 s after its first picture on the slowed phone (two shaders compile); mended in its source, not built.
+- `demos/landing/tour.html` line 52 still says "Demo videos"; the front page says "Recordings". cher's Ladybird shows the tour, and the landing's
+  image pins it: change the word when that image is rebuilt anyway.
+- For the release: the forest, the machine and the bell open with their own page (film or still), not their bare image; the machine's image is
+  called `machine` from c24a10f19 on, so its card's address and picture take that name. The deep hedger takes the bell's place among the
+  demos when `/deep-hedger/` opens; the bell goes to the programs.
+- Seen in Chrome only: the walk opens nothing in Firefox, where cher's own test drew black on 25 December (cause not known then).
+
+## 25 December, evening: the walk on site-8 (Chrome, 50 Mbit/s, phone slowed 4x, PC at load 40-96, one play each)
+
+Seconds after the tap to the demo's own first picture; until then the card's picture stands. Every gesture did what the card's words say, × closed all
+but two, the page never moved, no page errors, no pointer record but my own.
+
+| Card | Phone | PC | MB | Copy, and what to know |
+| --- | --- | --- | --- | --- |
+| Dominoes | 5.1 | 5.1 | 7.8 | 9435 |
+| Six worlds | 9.0 | 5.2 | 9.9 | 9423, successor comes; takes the mouse on a PC: × only after Escape |
+| Wind | 10.4 | 4.9 | 7.7 | 9412 |
+| Dolly from inside | 17.3 | 14.9 | 61.8 | 9440, before its own page |
+| Office | 7.3 | 6.4 | 6.6 | 9438 on the phone, PC too; takes the mouse: × only after Escape |
+| Forest | film at once, 11.7 | film at once, 9.0 | 32 | 9441; the seconds are those without its page |
+| House of windows | 36.8 | 25.1 | 115.6 | 9430, replaced since by 9431; the film's window still empty 4 s after going in |
+| City that rises | 22.9 | 17.7 | 71.3 | 9434, replaced since by 9442 |
+| Twenty lines of C | 11.2 | 9.2 | 38.9 | 9436, successor comes; some ten frames a second while a number is dragged on the PC |
+| City of its own code | 20.0 | 11.9 | 42.4 | 9436, successor comes; seen from the side again; gravity's change compiled in under 12 s on the PC, not in 12 s on the phone |
+| Bell | at once | at once | 66.3 | 9426; to be shaped only once Blender's 61 MB are there |
+| Every byte | 15.4 | 13.0 | 59.1 | 9319 |
+| Terminal | 3.5 | 2.7 | 7.6 | seconds to its prompt |
+| Desktop | 7.2 | 5.6 | 17.0 | 9432 |
+| Workspace | 15.5 | 16.9 | 62.7 | its picture; the agent ready between 42 and 72 on the phone, before 39 on the PC |
+
+## 25 December, 19:00: the new copies, the machine's own page, Firefox
+
+- On 9425, measured as in the walk. The city that rises (9442): first picture after 11.0 s on the phone, 11.8 s on the PC, 46.5 MB. The house
+  of windows (9431): 22.9 s and 23.9 s, 105.0 MB; its card says "half a minute to open" (6daa25f94).
+- The machine opens with its own page and still: 3 of 3 plays good, 64.0 MB.
+- Firefox 162: the page scrolls evenly down and up (longest between two frames 34 ms, none against the wheel), no picture missing, × closes
+  Desktop, Terminal and Workspace with the page where it was. Workspace ready to type after 7.3 s; the agent's own buttons answer.
+- Other demos in Firefox 162 with WebGPU switched on (02, one play each, PC at load 62 to 76): Six worlds 17.7 s to the first picture, then about
+  20 s "the graphics card is making the street", W walks after it; the wind 6.3 s, drawing over the field moves the grass. Console empty.
+- The house's six repeats on the slowed phone (house10): 6 of 6 without losing the graphics device, × closes, no errors.
+- 02's other three in Firefox (load 61 to 72): the office 15.2 s, the hammer breaks the glass; the city that rises (rise-12) 12.5 s, not watched to its
+  end; Twenty lines of C (world7's copy) 9.2 and 10.2 s, an empty sky first, the land within 14 s more. No demo black or stuck, console empty.

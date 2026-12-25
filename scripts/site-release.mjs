@@ -65,6 +65,15 @@ export async function sourceManifest(root) {
   return fileManifest(root, paths.filter(path => !deleted.has(path)));
 }
 
+// Every image's page carries REGISTRY's records of it, whether scripts/generate-routes.mjs wrote the page or a demo did.
+export async function verifyPageRecords(site, registry) {
+  const catalog = new Map(JSON.parse(registry).images.map(record => [record.image, record]));
+  for (const record of catalog.values()) {
+    const page = await readFile(resolve(site, record.image, "index.html"), "utf8").catch(() => null);
+    if (page !== null && !page.includes(recordsAttribute(routeRecords(record, catalog)))) throw new Error(`${record.image}: release page record mismatch`);
+  }
+}
+
 async function verifySite(site) {
   const loadGraph = createDollyfileGraphLoader(site);
   await verifyDocumentationLinks(site);
@@ -94,12 +103,7 @@ async function verifySite(site) {
     JSON.parse(registry).images.map(({ image }) => image).join(","));
   const sources = await inspectStaticSources(site, definitions);
   if (registry !== await imageRegistryJson(site, definitions, sources)) throw new Error("release image registry mismatch");
-  // An image's own page starts it from the records it carries (scripts/generate-routes.mjs): the registry's.
-  const catalog = new Map(JSON.parse(registry).images.map(record => [record.image, record]));
-  for (const record of catalog.values()) {
-    const page = await readFile(resolve(site, record.image, "index.html"), "utf8").catch(() => null);
-    if (page !== null && !page.includes(recordsAttribute(routeRecords(record, catalog)))) throw new Error(`${record.image}: release page record mismatch`);
-  }
+  await verifyPageRecords(site, registry);
   for (const definition of definitions) {
     const image = definition.image;
     const graph = await loadGraph(definition.filename);

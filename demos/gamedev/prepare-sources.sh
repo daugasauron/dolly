@@ -9,7 +9,7 @@ if has_image raylib; then
     "${raylib_dir}/LICENSE" /usr/share/licenses/raylib/LICENSE \
     "${raylib_dir}/README.md" /usr/src/raylib/README.md
 fi
-if has_image box3d; then
+if has_image box3d || has_image dominoes-build; then
   box3d_dir="$(scripts/fetch-pinned-checkout.sh box3d)"
   node scripts/build-source-tar.mjs "${static_dir}/gamedev/box3d.tar" \
     "${box3d_dir}/src" /usr/src/box3d/src \

@@ -53,6 +53,12 @@ const display = new Map([
   ["wordcraft/test/wordcraft-gpu-browser.mjs", both],
   ["xonotic/test/xonotic-browser.mjs", both],
   ["zero-ad/test/0ad-graphics-browser.mjs", both],
+  ["dominoes/test/dominoes-browser.mjs", chrome],
+  ["dominoes/test/emptied-browser.mjs", chrome],
+  ["dominoes/test/typed-browser.mjs", chrome],
+  ["gravity/test/gravity-browser.mjs", both],
+  ["world/test/sizes-browser.mjs", chrome],
+  ["world/test/world-browser.mjs", chrome],
 ]);
 // The longest first, as above.
 const longestDisplay = ["local-llm/test/local-llm-browser.mjs", "desktop/test/desktop-clipboard-browser.mjs", "xonotic/test/xonotic-browser.mjs",
