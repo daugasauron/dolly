@@ -17,6 +17,9 @@ water, which mirrors it. A window in a room nobody looks into is asked for a pic
 The card's compiler needs some seconds for the kernel. Meanwhile the processor draws the room with the same functions (`Stage.sketch`),
 coarse and then finer, and a small kernel hangs the windows in it, so the house stands and answers from the first picture.
 
+The house's programs start one after the other: those of the room before the eye first, the others' when nothing else is at work, on a
+phone when one enters their room. Until then a picture of each hangs in its place (`stills/NAME.png`, by the command's name).
+
 - `room.mojo`: the kernels. A pixel is a ray; no triangles, no textures, one storage buffer of pictures with their halves.
 - `sheet.mojo`: the scene's words, and `hit`, where a ray meets a sheet. The kernel draws with it and the program finds
   the finger with it, so the two cannot disagree.
