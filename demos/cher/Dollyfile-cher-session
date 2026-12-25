@@ -36,14 +36,18 @@ FILE /etc/dolly/init.slop
     # On the console for the second until cher's first picture.
     printf 'cher starts...\n'
     export DOLLY_WINDOWS=/dev/win
-    cher &
-    manager=$!
-    bar &
-    # The page's address can name a program: that opens alone, and the terminal after it.
+    # The page's address can name a program: that opens alone, and the terminal after it. cher starts it
+    # itself, for one that takes the whole page can have it only from cher.
     if test -e /tmp/opened-with
-    then /usr/share/enya/start asked slop -c 'SHELL=/usr/share/cher/first-shell exec terminal' &
-    else SHELL=/usr/share/cher/first-shell terminal &
+    then
+      cher "/usr/share/enya/start asked slop -c 'SHELL=/usr/share/cher/first-shell exec terminal'" &
+      manager=$!
+    else
+      cher &
+      manager=$!
+      SHELL=/usr/share/cher/first-shell terminal &
     fi
+    bar &
     slop -c 'sleep 1; exec /usr/share/enya/start list' &
     wait $manager
     printf '\nDolly: cher has ended.\n'

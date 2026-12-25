@@ -74,6 +74,7 @@ case "$1" in
     exec /usr/share/enya/start file nvim "$2" ;;
   file)
     # PACKAGE|INSTALL|MEGABYTES|KIND|COMMAND
+    export CHER_NAME=$2
     row=$(sed -n "s/^$2|//p" /usr/share/cher/apps | head -n 1)
     test -n "$row" || { echo "enya: no program $2 in /usr/share/cher/apps" >&2; exit 1; }
     wanted=${row%%|*} command=${row##*|}
