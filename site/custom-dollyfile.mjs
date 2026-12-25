@@ -1,6 +1,7 @@
 import { inspectDollyfile, MAX_DOLLYFILE_BYTES } from "./dollyfile-view.mjs";
 import { DOLLY_IMAGES, loadImages } from "../page/images.mjs";
 import { siteReference } from "../page/static-asset.mjs";
+import { inWords } from "../page/refused-storage.mjs";
 
 await loadImages(new URL("../", import.meta.url));
 
@@ -10,8 +11,10 @@ const status = document.querySelector("#status");
 const fileInput = document.querySelector("#dollyfile-upload");
 const storageKey = "dolly-custom-source";
 const base = DOLLY_IMAGES.find(image => image.image === "system") ?? DOLLY_IMAGES[0];
-try {
-  source.value = sessionStorage.getItem(storageKey) ?? `DOLLY 8
+const refuse = error => { status.textContent = `The build page reads the Dollyfile from this tab's storage, and ${inWords(error).message}.`; };
+let stored = null;
+try { stored = sessionStorage.getItem(storageKey); } catch (error) { refuse(error); }
+source.value = stored ?? `DOLLY 8
 APPLICATION custom
 ${base.hostRequirements.map(requirement => `REQUIRES HOST ${requirement}\n`).join("")}
 FROM ${siteReference(base.dollyfile)} ${base.sha256}
@@ -21,7 +24,6 @@ FILE /usr/share/hello.txt
 
 ENTRY /bin/foreground -i /bin/slop
 `;
-} catch (error) { status.textContent = error.message; }
 
 fileInput.addEventListener("change", async () => {
   const file = fileInput.files[0];
@@ -42,7 +44,10 @@ form.addEventListener("submit", event => {
   event.preventDefault();
   try {
     inspectDollyfile(source.value);
-    sessionStorage.setItem(storageKey, source.value);
-    location.assign(new URL("../custom/rebuild/", import.meta.url));
-  } catch (error) { status.textContent = error.message; }
+  } catch (error) {
+    status.textContent = error.message;
+    return;
+  }
+  try { sessionStorage.setItem(storageKey, source.value); } catch (error) { return refuse(error); }
+  location.assign(new URL("../custom/rebuild/", import.meta.url));
 });
