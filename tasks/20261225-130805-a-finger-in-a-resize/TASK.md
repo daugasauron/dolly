@@ -73,3 +73,71 @@ where SDL knows no frame.
 A round of its own size: only together with other core changes.
 
 **Done when** the two last rows read 0.400 and a resting finger moves no held pointer while the picture grows, in Chrome and Firefox. `demos/sdl2/test/sdl2-turn-browser.mjs` prints the fourth ("late") without checking it; it is checked then.
+
+# The design (R5, 25 December, 13:50; on paper, nothing written or built)
+
+**In one line:** touch@0 says where a finger is, and how far it moved, as shares of the picture, and no longer in pixels of a frame. A program multiplies by its own size.
+
+This corrects "The answer to weigh" above. A size in the record mends the place, not the movement: a resting finger is at 1100 of 2113 pixels and then at 1100 of 2202, and
+nothing in two such records says whether the finger moved or the picture grew. Only the page knows, because it has the finger's place on the screen.
+
+### 1. The record
+
+| Field | Now | Then |
+|---|---|---|
+| x, y | pixels of the frame last published | the place as a share of the picture; `DOLLY_TOUCH_WHOLE` (1 << 24) is its whole width or height |
+| dx, dy | not there | how far the finger moved since its record before, in the same shares; zero in a down |
+| the rest | | unchanged |
+
+- The page works dx and dy out from two places on the screen, both measured in the picture as it is now. So a resting finger has 0 whatever the picture does. The movement of
+  records dropped for lack of room is added to the finger's next one.
+- 32 bits hold 128 pictures to each side, so a finger that leaves the canvas still fits. One share is under a hundredth of a pixel up to 160,000 pixels.
+- The record grows from 32 to 40 bytes, the mailbox by 4 KiB. A press keeps its labels word in x.
+- **The version stays touch@0**, as with its earlier changes. A program carries the contract's digest, and the page admits only its own: an old program is refused by name at its start,
+  it doesn't read wrong numbers. No compatibility layer.
+
+**input@0's pointer:** the same shape fits. Its movement is already a record of its own (POINTER_MOTION, from the device), so only POINTER's x and y would become shares, with no
+new field. But about ten programs read them, besides the terminal (Blender, Craft's winit, raylib, Godot, GTK 3 and 4, Qt, SDL2, tina, Wine), x11-window and pi-pane write such records, and nobody has measured a fault there. I would
+first run the same row with a mouse and with a tap on today's images: red, and it goes into the same round; green, and it stays as it is.
+
+**Weighed and left out**
+- *Width and height in the record:* also 40 bytes, and doesn't solve the movement.
+- *Pixels of the canvas, with its size told in the same stream:* needs no new field, but every program that draws smaller than the canvas would have to work out the black edges itself.
+
+### 2. Who changes (lines estimated from the source of ac664f58d)
+
+| Place | What | Lines |
+|---|---|---|
+| `host/touch/dolly-touch-0.wat`, `touch.h` | the two meanings, two fields, the constant, moved offsets | 25 |
+| `host/touch/touch.mjs` | shares and movement on the page, movement of dropped records in the Worker | +20, -10 |
+| `host/modules.mjs`, `host/display/display.mjs`, `host/gpu/gpu.mjs` | this round's mend goes: the Worker needs no frame size any more | -15 |
+| `host/touch/kernel.c`, `client.c` | nothing by reading: they copy whole records | 0 |
+| SDL2 (`DollyPumpTouch`, `DollySendTouchMotion`) | share to SDL's fraction; the held pointer moves by dx, dy | 15 |
+| Godot (`read_touches`) | times its window's size; the drag's relative from dx, dy | 6 |
+| raylib (`Dollyfile-raylib`) | times its screen's size | 4 |
+| tina (`leases.mojo`) and its readers, cher first | two fields; times the screen's size where a finger is read | 15 |
+| Tests: `touch-ring.test.mjs`, `fixtures/touch.c`, `sdl2-turn`, `docs` | | 40 |
+
+Programs under cher change nothing: cher writes a finger into the window's own events in the window's pixels, and the window's new size is an event in the same queue, before it. By
+reading; one row checks it.
+
+**What it rebuilds:** the kernel, so every image. Only in a round that is due anyway.
+
+### 3. The perimeter
+
+Nothing gets looser. The page and its Worker write shares and movements, computed from the browser's own events and layout. Nothing new comes from the userspace, and one thing less is
+read from it: the size of the frame last published, which this round's mend takes from the display's words and gpu@0's status. The program learns no more than now: a finger's
+movement follows from its places. `docs/browser-boundary.md` keeps its line for touch@0.
+
+### 4. The proof
+
+1. Without an image: the ring's unit tests (record layout, movement summed over dropped records, zero at a down), and the page's arithmetic with a picture that grows, shrinks, has black edges and is
+   shown by a busy page.
+2. In Chrome and Firefox, on images of the round: `sdl2-turn`'s row "the program has not drawn yet" at 0.400 and checked, all its other rows as now, on SDL's surface and on gpu@0.
+3. A resting finger while the picture grows, the pointer held: the mouse's movement across and down is 0 in 12 of 12 rounds (now 8 of 12 with the mend, 2 of 12 before it).
+4. The same two under cher, and Godot's own touch test.
+5. Every touch test there is, once a browser, since a program left out would put every finger in the top left corner. That fails loudly, not now and then.
+
+**Open for the decision:** whether input@0 joins (after the row with a mouse), and the round it goes with.
+
+**Decided 25 December (coordinator):** yes to shares with movement for touch@0, on a branch with unit tests, for the next core round together with the kernel's other branches. The pointer joins only if the same row is red with a mouse.
