@@ -353,6 +353,7 @@ sdlFollowTitle(ScreenPtr pScreen)
 }
 
 static void sdlFollowGrab(void);
+static void sdlFollowSpareKeys(void);
 static void sdlShowCursor(SDL_SystemCursor shape);
 
 static void
@@ -365,6 +366,7 @@ sdlBlockHandler(ScreenPtr pScreen, void *timeout)
      * before any client's request is read; the capture follows the game's grab. */
     sdlAdoptKeyboard();
     sdlFollowGrab();
+    sdlFollowSpareKeys();
     sdlFollowTitle(pScreen);
     pScreen->BlockHandler = screenBlockHandler;
     (*pScreen->BlockHandler) (pScreen, timeout);
@@ -433,37 +435,50 @@ static const unsigned char evdevKeycodes[SDL_NUM_SCANCODES] = {
 
 /* Text the US keymap cannot type (é, an emoji, CJK, an input method's) goes as
  * xdotool types it: each character's keysym is bound to a spare keycode, which
- * is pressed and let go. The spare keys have no symbols and lie above SDL's
- * keys, so that a client looking up a US key's keysym still finds that key.
+ * is pressed and let go. The spare keys are those above SDL's, which no page
+ * can press: the keymap's symbols for them (a multimedia keyboard's) are taken
+ * away before any client asks, so that no window manager grabs one.
  * The input thread gives a character the spare key that has its keysym, or the
  * one least recently used, and the server binds it as it reads the press
- * (sdlKeyPress). A client reads a binding when it next looks a key up, from
- * the server's keymap as it is then: a key gets no other keysym until
- * SPARE_HOLD after its last use, and a text that needs more keys at once waits
- * for the clients to read the keys before it. */
+ * (sdlKeyPress). A client looks a key up when it reads the press, in the
+ * server's keymap as it is then, so a key gets no other keysym before the
+ * client has read its last press. Its answer to _NET_WM_PING, sent after the
+ * press, says so; for a window that takes no pings nothing does, and
+ * SPARE_HOLD after its last press stands for it. A text that needs more keys
+ * waits, and the keys typed after it behind it (sdlNextEvent). */
 #define SPARE_HOLD 250
+/* In a ping's fourth word, which its answer repeats: the server's, no window manager's. */
+#define SPARE_PING 0x646f6c79
 static KeyCode sdlSpareKeys[MAP_LENGTH];
 static volatile int sdlSpareCount;
-/* By keycode, the input thread's: each spare key's keysym, and when it was last typed. */
+/* By keycode, the input thread's: each spare key's keysym, and the number of its last press. */
 static KeySym sdlSpareSyms[MAP_LENGTH];
-static Uint32 sdlSpareUsed[MAP_LENGTH];
+static CARD32 sdlSparePress[MAP_LENGTH];
+/* The presses of spare keys: those queued, delivered, asked about and read by their clients. */
+static CARD32 sdlPresses, sdlDelivered, sdlAsked;
+static volatile CARD32 sdlRead;
+/* The text that waits for a key. */
+static char sdlWaiting[SDL_TEXTINPUTEVENT_TEXT_SIZE];
+static WindowPtr sdlTypedInto;
+static OsTimerPtr sdlHoldTimer;
 
 static void
 sdlFindSpareKeys(XkbDescPtr xkb)
 {
     int above = 0, count = 0;
 
-    if (sdlSpareCount)
-        return;
     for (int scancode = 0; scancode < SDL_NUM_SCANCODES; scancode++)
         above = max(above, evdevKeycodes[scancode] + 8);
-    for (int key = max(above + 1, xkb->min_key_code); key <= xkb->max_key_code; key++)
-        if (!XkbKeyNumGroups(xkb, key) && !xkb->map->modmap[key])
-            sdlSpareKeys[count++] = key;
+    for (int key = max(above + 1, xkb->min_key_code); key <= xkb->max_key_code; key++) {
+        if (xkb->map->modmap[key])
+            continue;
+        xkb->map->key_sym_map[key].group_info = 0;
+        sdlSpareKeys[count++] = key;
+    }
     sdlSpareCount = count;
 }
 
-/* The spare key with the keysym already, or the one least recently used. */
+/* The spare key with the keysym already, or the one least recently used if its client has read it, or 0. */
 static KeyCode
 sdlSpareKey(KeySym sym)
 {
@@ -474,10 +489,10 @@ sdlSpareKey(KeySym sym)
 
         if (sdlSpareSyms[key] == sym)
             return key;
-        if (sdlSpareUsed[key] < sdlSpareUsed[oldest])
+        if (sdlSparePress[key] < sdlSparePress[oldest])
             oldest = key;
     }
-    return oldest;
+    return sdlSparePress[oldest] <= sdlRead ? oldest : 0;
 }
 
 /* The character UTF-8 text starts with, which it is moved past. */
@@ -502,26 +517,106 @@ sdlCharacter(const unsigned char **text)
 static void
 sdlTypeText(const char *text)
 {
-    for (const unsigned char *at = (const unsigned char *) text; *at;) {
-        Uint32 character = sdlCharacter(&at), since;
+    const unsigned char *at = (const unsigned char *) text;
+
+    while (*at) {
+        const unsigned char *from = at;
+        Uint32 character = sdlCharacter(&at);
         KeySym sym = character < 0x100 ? character : 0x1000000 | character;
         KeyCode key;
 
         if (!sdlKeyboard || !sdlSpareCount || character < 0x20 || (character >= 0x7f && character < 0xa0))
             continue;
         key = sdlSpareKey(sym);
-        since = SDL_GetTicks() - sdlSpareUsed[key];
-        if (sdlSpareSyms[key] != sym && sdlSpareSyms[key] && since < SPARE_HOLD) {
-            input_unlock();
-            (void) !write(sdlWakePipe[1], "", 1);
-            SDL_Delay(SPARE_HOLD - since);
-            input_lock();
+        if (!key) {
+            at = from;
+            break;
         }
         sdlSpareSyms[key] = sym;
-        sdlSpareUsed[key] = SDL_GetTicks();
+        sdlSparePress[key] = ++sdlPresses;
         KdEnqueueKeyboardEvent(sdlKeyboard, key, FALSE);
         KdEnqueueKeyboardEvent(sdlKeyboard, key, TRUE);
     }
+    memmove(sdlWaiting, at, strlen((const char *) at) + 1);
+}
+
+/* The window with the keys, or the one around it, that says it answers pings. */
+static WindowPtr
+sdlPingedWindow(WindowPtr pWin)
+{
+    Atom protocols = MakeAtom("WM_PROTOCOLS", 12, TRUE), ping = MakeAtom("_NET_WM_PING", 12, TRUE);
+    PropertyPtr prop;
+
+    for (; pWin; pWin = pWin->parent)
+        if (dixLookupProperty(&prop, pWin, protocols, serverClient, DixReadAccess) == Success && prop->format == 32)
+            for (int i = 0; i < prop->size; i++)
+                if (((CARD32 *) prop->data)[i] == ping)
+                    return pWin;
+    return NULL;
+}
+
+static WindowPtr
+sdlKeysWindow(void)
+{
+    WindowPtr focus = inputInfo.keyboard->focus->win;
+
+    return focus == PointerRootWin ? GetSpriteWindow(inputInfo.pointer) : focus == NoneWin ? NULL : focus;
+}
+
+static CARD32
+sdlHeld(OsTimerPtr timer, CARD32 now, void *data)
+{
+    sdlRead = sdlAsked;
+    return 0;
+}
+
+/* Each time the server waits: asks the window with the keys for word that it has read the spare keys'
+ * presses. One that lost the keys, or is gone, holds back no text. */
+static void
+sdlFollowSpareKeys(void)
+{
+    WindowPtr keys = sdlKeysWindow(), window;
+    xEvent event = { .u.clientMessage.window = None };
+
+    if (sdlRead != sdlAsked && keys != sdlTypedInto)
+        sdlRead = sdlAsked;
+    if (sdlAsked == sdlDelivered || inputInfo.keyboard->deviceGrab.sync.frozen)
+        return;
+    sdlAsked = sdlDelivered;
+    sdlTypedInto = keys;
+    TimerCancel(sdlHoldTimer);
+    window = sdlPingedWindow(keys);
+    if (!window) {
+        sdlHoldTimer = TimerSet(sdlHoldTimer, 0, SPARE_HOLD, sdlHeld, NULL);
+        return;
+    }
+    event.u.clientMessage.window = window->drawable.id;
+    event.u.u.type = ClientMessage;
+    event.u.u.detail = 32;
+    event.u.clientMessage.u.l.type = MakeAtom("WM_PROTOCOLS", 12, TRUE);
+    event.u.clientMessage.u.l.longs0 = MakeAtom("_NET_WM_PING", 12, TRUE);
+    event.u.clientMessage.u.l.longs1 = sdlAsked;
+    event.u.clientMessage.u.l.longs2 = window->drawable.id;
+    event.u.clientMessage.u.l.longs3 = SPARE_PING;
+    DeliverEventsToWindow(PickPointer(serverClient), window, &event, 1, NoEventMask, NullGrab);
+}
+
+/* A client answers a ping with the same message to the root window. The server's own ends here. */
+static int (*sendEvent) (ClientPtr client);
+
+static int
+sdlSendEvent(ClientPtr client)
+{
+    REQUEST(xSendEventReq);
+    xEvent *event = &stuff->event;
+
+    if (client->req_len == bytes_to_int32(sizeof(xSendEventReq)) &&
+        (event->u.u.type & 0x7f) == ClientMessage && event->u.u.detail == 32 &&
+        event->u.clientMessage.u.l.longs3 == SPARE_PING) {
+        sdlRead = max(sdlRead, min((CARD32) event->u.clientMessage.u.l.longs1, sdlAsked));
+        return Success;
+    }
+    return (*sendEvent) (client);
 }
 
 /* On the server's thread, as it reads a key's press: a spare key's keysym is
@@ -543,6 +638,9 @@ sdlKeyPress(int screen, InternalEvent *event, DeviceIntPtr dev)
         }
     }
     dev->public.processInputProc(event, dev);
+    /* To the clients it goes as the core keyboard's, for which this is called next. */
+    if (sym && sdlKeyboard && IsMaster(dev) && event->device_event.sourceid == sdlKeyboard->dixdev->id)
+        sdlDelivered++;
 }
 
 /* A key's text, which Dolly's SDL sends right after its press: the next of the
@@ -647,6 +745,19 @@ sdlButtonBit(Uint8 button)
     }
 }
 
+/* The next event, if there is one. While a text waits for its keys the keyboard's stay in SDL's queue. */
+static Bool
+sdlNextEvent(SDL_Event *event)
+{
+    if (*sdlWaiting)
+        sdlTypeText(sdlWaiting);
+    if (!*sdlWaiting)
+        return SDL_PollEvent(event);
+    SDL_PumpEvents();
+    return SDL_PeepEvents(event, 1, SDL_GETEVENT, SDL_FIRSTEVENT, SDL_KEYDOWN - 1) == 1 ||
+        SDL_PeepEvents(event, 1, SDL_GETEVENT, SDL_MOUSEMOTION, SDL_LASTEVENT) == 1;
+}
+
 /* SDL's events become the server's, from the one given to the last SDL has.
  * The motions read together go as one, unless a button or a key came between.
  * False once SDL has no more to give. */
@@ -726,7 +837,7 @@ sdlQueueEvents(SDL_Event event)
             sdlTypeText(event.text.text);
             break;
         }
-    } while (SDL_PollEvent(&event));
+    } while (sdlNextEvent(&event));
     if (sdlPointer)
         sdlMove(&dx, &dy);
     return TRUE;
@@ -739,15 +850,20 @@ sdlInputThread(void *arg)
     Bool more = TRUE;
 
     while (more) {
+        Bool waiting = *sdlWaiting;
+
         /* The server's SDL_PushEvent (the capture) cannot wake a wait in input@0's
          * read, so the wait ends every 50 ms for it: a click that starts a game's
          * grab, with the mouse then still, was captured only at its next motion,
          * after the page's second for the press had passed. A quit from the
          * driver comes as SDL_QUIT. */
-        if (!SDL_WaitEventTimeout(&event, 50))
+        if (waiting)
+            SDL_Delay(10);
+        else if (!SDL_WaitEventTimeout(&event, 50))
             continue;
         input_lock();
-        more = sdlQueueEvents(event);
+        if (!waiting || sdlNextEvent(&event))
+            more = sdlQueueEvents(event);
         input_unlock();
         (void) !write(sdlWakePipe[1], "", 1);
     }
@@ -1272,6 +1388,8 @@ InitInput(int argc, char **argv)
         ProcVector[X_GrabPointer] = sdlGrabPointer;
         ungrabPointer = ProcVector[X_UngrabPointer];
         ProcVector[X_UngrabPointer] = sdlUngrabPointer;
+        sendEvent = ProcVector[X_SendEvent];
+        ProcVector[X_SendEvent] = sdlSendEvent;
     }
     if (!sdlWakePipe[1]) {
         pthread_t thread;
