@@ -712,6 +712,10 @@ def first() raises:
     desk.damaged(2, 0, 200)
     assert_true(desk.unseen(""))
     with open(space + "/2/frame", "w") as file:
+        file.write_bytes([UInt8(i % 4 // 3 * 255) for i in range(320 * 200 * 4)])  # An X server's screen, which nobody has drawn on.
+    desk.damaged(2, 0, 200)
+    assert_true(desk.unseen(""))
+    with open(space + "/2/frame", "w") as file:
         file.write_bytes(List[UInt8](length=320 * 200 * 4, fill=90))
     desk.damaged(2, 0, 200)
     assert_false(desk.unseen(""))

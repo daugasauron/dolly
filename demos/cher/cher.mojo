@@ -14,7 +14,7 @@ bar, a finger's or the mouse's, moves between the workspaces (desk.mojo).
 
 Its state goes to /tmp/cher/state for the bar and anyone (`workspaces`, the ones with windows;
 `shown`; `next WIDTH HEIGHT`, the size a window opened now is asked; `scale`, the screen's in thousandths; `waits WORKSPACE NAME`, what is started when that is first shown (the keys file's `start`);
-`keys unused` until the leader has been typed; `fingers` while a finger is what points; `handheld` on a phone's screen; `windows framed` or `full`, how a window that asks for the screen opens now; a line `window
+`keys unused` until the leader has been typed; `fingers` while a finger is what points; `held` while one is down on the bar; `handheld` on a phone's screen; `windows framed` or `full`, how a window that asks for the screen opens now; a line `window
 ID WORKSPACE FLAGS X Y WIDTH HEIGHT TITLE` for each window bottom to top, FLAGS those of focused,
 minimized, maximized, full and desktop it is, joined by commas, or -, then its frame on the screen
 (its decorations included); `fps`, the frames it showed in the last
@@ -156,8 +156,11 @@ def touched(mut desk: Desk, mut bindings: Bindings, mut finger: Finger, touch: T
         if not finger.edge or finger.y - y <= SWIPE:  # Not up from a bar at the bottom.
             finger.id = -1
             if touch.phase == UP:  # A tap on the bar: its press and release.
-                desk.route(as_pointer(touch, PRESS))
-                desk.route(as_pointer(touch, RELEASE))
+                for action in [PRESS, RELEASE]:  # Where it began: that is what it was aimed at.
+                    var tap = as_pointer(touch, action)
+                    tap.x = Int32(finger.x)
+                    tap.y = Int32(finger.y)
+                    desk.route(tap^)
             return
     if finger.pointer:
         desk.route(as_pointer(touch, RELEASE if ended else MOVE))
@@ -322,7 +325,7 @@ def told(mut desk: Desk, mut bindings: Bindings) raises:
         act(desk, bindings, Binding(List[String](), String(words[0]), argument, String()))
 
 
-def state(desk: Desk, fps: Int, used: Bool) -> String:
+def state(desk: Desk, fps: Int, used: Bool, held: Bool) -> String:
     var text = String("workspaces")
     for workspace in desk.workspaces():
         text += String(" ", workspace)
@@ -334,6 +337,7 @@ def state(desk: Desk, fps: Int, used: Bool) -> String:
     text += String("\nscale ", desk.css(1000))
     text += "" if used else "\nkeys unused"
     text += "\nfingers" if desk.fingers() else ""
+    text += "\nheld" if held else ""
     text += "\nhandheld" if desk.handheld() else ""
     text += String("\nwindows ", "framed" if desk.frames() else "full")
     for w in desk.windows:
@@ -551,7 +555,7 @@ def main() raises:
             run(command)
         desk.starts.clear()
         used = used or len(bindings.typed) > 0
-        var current = state(desk, fps, used)
+        var current = state(desk, fps, used, finger.held)
         if current != published:
             publish(current)
             published = current^

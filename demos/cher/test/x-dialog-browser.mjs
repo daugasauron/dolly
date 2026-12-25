@@ -1,13 +1,13 @@
 // An X program's later windows have the keyboard under cher, where its X server has no window manager
 // (/usr/share/cher/run x, demos/x11/x-focus.c): Mousepad's Save As takes the file's name and Enter, its
 // text takes keys again after it, and with a second window over the first a click in the first types there. Closed
-// with text unsaved it asks. `run x alone` opens on a workspace of its own.
+// with text unsaved it asks. Until it has drawn its window is not black. `run x alone` opens on a workspace of its own.
 // Usage: [DOLLY_BROWSER=firefox] node demos/cher/test/x-dialog-browser.mjs
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest } from "../../browser.mjs";
 import { shell } from "../../landing/test/landing.mjs";
-import { click, until, windowSession } from "./windows.mjs";
+import { click, pixels, until, windowSession } from "./windows.mjs";
 
 for (const browser of browsers) await demoTest("an X program's dialog under cher", { image: "system", browser, timeout: 300_000 }, async ({ server, open }) => {
   const { page, submit, text } = await open({ ...await windowSession(server, ["cher-apps", "xorg-server", "xdotool", "mousepad"], ["audio", "console", "dso"]),
@@ -25,7 +25,14 @@ for (const browser of browsers) await demoTest("an X program's dialog under cher
   const ended = submit("export DOLLY_WINDOWS=/dev/win; HOME=/tmp/home cher & cher=$!; HOME=/tmp/home CHER_READY=/tmp/ready /usr/share/cher/run x mousepad; " +
     "kill $cher; wait $cher; true");
   ended.catch(() => {});
-  await until("Mousepad's window, the screen's size", async () => await output("test -e /tmp/ready && echo ready") === "ready\n", 120_000);
+  // The X server's screen is black until Mousepad has drawn, seconds later: cher shows its ground there.
+  let black = 0;
+  await until("Mousepad's window, the screen's size", async () => {
+    const there = (await window()) !== undefined, ready = await output("test -e /tmp/ready && echo ready") === "ready\n";
+    if (there) black = Math.max(black, (await pixels(page, [[0, 0, 0]]))[0]);
+    return ready;
+  }, 120_000);
+  assert.ok(black < 1280 * 100, `${black} black pixels while Mousepad started`);
 
   await page.keyboard.type("one");
   await page.keyboard.press("Control+KeyS");

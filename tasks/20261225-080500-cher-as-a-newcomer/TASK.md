@@ -168,3 +168,19 @@ State: written, its types checked with the PC's mojo (Dolly's two device calls s
 (`cher-desk.mojo`) passed once, run by 01 on a6e5c8b9c with its changes to that test; it does not cover `cher.mojo`,
 where the fingers on the bar are. Not built as an image, no browser run; the landing's window test swipes on the bar now. `demos/cher/test/cher-touch-browser.mjs` has the new cases: the pull in a window, the swipe along the bar
 at the top and at the bottom, the tap and the swipe up low on it.
+
+## The menu's word and a black X window, the second mend (26 December, 06:10, `next/cher-amy`)
+
+The first mend (4c3d3fe5d) kept the place of the menu as wide as before, but the word itself still moved once the leader had been
+used: by finger to the middle of its place, by mouse far to the left with every workspace number after it. And cher took an X
+server's opaque black for a picture, so the words "mousepad starts" ended when the program had opened its window, not when it had drawn.
+
+- The bar: "menu" and the numbers stand still. By finger only "tap" goes; by mouse the sentence stands after the numbers and goes there.
+  While a finger is down on the bar it draws nothing new, and a tap counts for what lay where it began.
+- A window whose picture is black all over has not drawn: cher shows its ground there, for an X program that enya opens with "NAME starts",
+  until the first pixel that is not black. The bar's "opening NAME, 3 s" ends then too, and says "NAME is open" not before.
+- Price: a program whose first picture is meant to be black shows cher's dark ground until something else is on it.
+- Tests: `cher-touch-browser.mjs` measures where the word ends before and after, `x-dialog-browser.mjs` counts black pixels while Mousepad
+  starts, `cher-desk.mojo` and `cher-tiles.mojo` have the native cases.
+
+State: written; the two native tests pass. No image built yet with it, no browser run.

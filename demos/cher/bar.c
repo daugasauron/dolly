@@ -1,8 +1,8 @@
 /* bar: a line across the screen, the window titled bar that cher keeps on every workspace (at the top,
  * or the bottom with the keys file's `bar bottom`). At its left the leader key and "menu" (for a finger the word alone), which
- * opens the keys panel (a whole sentence until the leader has been typed once), and the workspaces that have windows,
- * the shown one lit, and those a program waits on, with its name; then the title of the window in
- * use; at its right what was just copied, what amy is fetching (enya's /tmp/enya, a file a package), the clock, and a cross
+ * opens the keys panel, and the workspaces that have windows, the shown one lit, and those a program waits on, with its
+ * name; then a sentence on the leader until that has been typed once, and the title of the window in
+ * use; nothing to press moves as the sentence goes, nor under a finger that is down on the bar; at its right what was just copied, what amy is fetching (enya's /tmp/enya, a file a package), the clock, and a cross
  * that closes the window in use where that has no title bar of its own. cher's state is /tmp/cher/state,
  * read four times a second; a click (a finger's, the nearest within REACH CSS pixels: a fingertip is
  * wider than a number) sends cher the command its key sends (written to /tmp/cher/command, then SIGUSR1
@@ -77,16 +77,13 @@ static void draw(void) {
   const int gap = css(PAD), between = css((int)width < css(NARROW) ? 2 * PAD : PAD), narrow = (int)width < css(NARROW), size = css(SIZE);
   int x = gap;
   if (fingers) {
-    /* Its place ends in the middle before the workspaces, and stays as wide once "tap" is gone: a finger comes back to where it was. */
-    const int wide = text_width((float)size, "tap") + size / 2 + text_width((float)size, "menu");
-    put(gap + (unused ? 0 : (wide - text_width((float)size, "menu")) / 2), unused ? "tap" : "menu", FOREGROUND, "keys");
-    places[0].left = 0, places[0].right = gap + wide + gap;
-    if (unused) put(gap + wide - text_width((float)size, "menu"), "menu", ACCENT, NULL);
-    x = gap + wide + 2 * gap;
+    /* Its place ends in the middle before the workspaces, and "menu" stays where it is once "tap" is gone: a finger comes back to it. */
+    const int word = gap + text_width((float)size, "tap") + size / 2;
+    if (unused) put(gap, "tap", FOREGROUND, NULL);
+    x = put(word, "menu", unused ? ACCENT : FOREGROUND, "keys") + 2 * gap;
+    places[0].left = 0, places[0].right = x - gap;
   } else {
-    if (unused) x = put(x, "press", FOREGROUND, "keys") + size / 2;
     x = put(x, leader, ACCENT, "keys") + size / 2;
-    if (unused) x = put(x, "for the", FOREGROUND, "keys") + size / 2;
     x = put(x, "menu", FOREGROUND, "keys") + 2 * gap;
   }
   int right = (int)width - gap;
@@ -127,6 +124,11 @@ static void draw(void) {
   if (copied[0]) {
     right -= text_width((float)size, copied) + 2 * gap;
     if (right > x) put(right, copied, ACCENT, NULL);
+  }
+  if (unused && !fingers && x + text_width((float)size, "press") + text_width((float)size, leader) + text_width((float)size, "for the menu") + size < right - gap) {
+    x = put(x, "press", FOREGROUND, "keys") + size / 2;
+    x = put(x, leader, ACCENT, "keys") + size / 2;
+    x = put(x, "for the menu", FOREGROUND, "keys") + 2 * gap;
   }
   /* The title as far as there is room, whole characters. */
   char cut[sizeof(title)];
@@ -269,7 +271,7 @@ static void read_copied(void) {
 static void refresh(void) {
   char text[sizeof(shown)] = "", line[512];
   FILE *state = fopen("/tmp/cher/state", "r");
-  int phone = 0;
+  int phone = 0, held = 0;
   space_count = 0, wait_count = 0, unused = 0, fingers = 0, current = 0, bare = 0, title[0] = 0, beside[0] = beside_said[0] = 0;
   if (state != NULL) {
     while (fgets(line, sizeof(line), state) != NULL) {
@@ -285,10 +287,12 @@ static void refresh(void) {
         fingers = 1;
       } else if (strcmp(line, "handheld") == 0) {
         phone = 1;
+      } else if (strcmp(line, "held") == 0) {
+        held = 1;
       } else if (wait_count < (int)(sizeof(waits) / sizeof(*waits)) && sscanf(line, "waits %d %39s", &waits[wait_count].space, waits[wait_count].name) == 2) {
         ++wait_count;
       } else if (sscanf(line, "window %23s %*s %63s %*s %*s %*s %*s %n", id, flags, &named) == 2 && named > 0) {
-        if (strstr(flags, "beside") != NULL) {
+        if (strstr(flags, "beside") != NULL && strstr(flags, "blank") == NULL) {
           snprintf(beside, sizeof(beside), "window %s", id);
           snprintf(beside_said, sizeof(beside_said), "%.60s is open", line + named);
         }
@@ -299,12 +303,9 @@ static void refresh(void) {
     }
     fclose(state);
   }
+  if (held) return;
   if (phone != handheld) handheld = phone, resize(width, own_height());
   read_fetching();
-  /* An X server's window has its program's name before the program has drawn: not open yet. */
-  const size_t name_length = strcspn(fetching, " ");
-  if (strncmp(fetching + name_length, " opening", 8) == 0 && strncmp(fetching, beside_said, name_length) == 0 && strcmp(beside_said + name_length, " is open") == 0)
-    beside[0] = beside_said[0] = 0;
   pass_on();
   read_copied();
   char clock[128];

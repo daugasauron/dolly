@@ -99,7 +99,12 @@ for (const browser of browsers) await demoTest("cher by touch", { image: "system
       await shows(page, 4, height / 2, red, "window one still, after two fingers");
     });
     await step("the bar's menu, again and again where it was", async () => {
-      // "tap menu", from x 10 to 66, is "menu" once it has been used: its place is as wide as before, up to the workspaces.
+      // "tap menu", from x 10 to 66, is "menu" once it has been used: the word stays where it was, its place as wide as before.
+      const end = () => page.evaluate(async ([across, down]) => {
+        const { data, width } = await __dolly.frame();
+        for (let x = across; x > 0; x--) for (let y = 0; y < down; y++) if (data[(y * width + x) * 4] > 0x80) return x;
+      }, [Math.round(72 * css), Math.round(44 * css)]);
+      const before = await end();
       for (const x of [50, 50, 14, 70]) {
         await tapAt(x * css, row);
         await count(4, `the leader's tiles by a finger at ${x} on the bar`);
@@ -108,6 +113,8 @@ for (const browser of browsers) await demoTest("cher by touch", { image: "system
         await count(0, "the panel after a tap beside it");
         await delay(400);
       }
+      const after = await end();
+      assert.ok(before > 60 * css && Math.abs(after - before) <= css, `"menu" ended at ${before}, and at ${after} once it was used`);
       await shows(page, 4, height / 2, red, "window one still, after the menu");
     });
     await step("a sideways pull in a window, and along the bar", async () => {

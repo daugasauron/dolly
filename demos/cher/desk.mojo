@@ -285,7 +285,7 @@ struct Desk(Movable):
     var begun: Bool  # A window has had the keys.
     var pointed: Int  # The last pointer: 1 a finger, 0 the mouse, -1 none yet.
     var framed: List[UInt64]  # Windows drawn into the screen's last frame: told FRAME once it is shown.
-    var blank: List[UInt64]  # Windows whose frame file has had no frame yet: DARK, not the file's black.
+    var blank: List[UInt64]  # Windows whose frame file is `empty` yet: DARK, not the file's black.
     var compositor: Compositor
     var surfaced: Dict[Int, UInt64]  # The handles of the windows' surfaces that changed, the last of each, by its
     # image: the program imports them (compositor.surface, Dolly's alone).
@@ -306,7 +306,8 @@ struct Desk(Movable):
     var ground_place: Rect  # where it is,
     var ground_share: Int  # How much of what comes is there, in thousandths, a line under it; -1 none.
     var ground_said: String  # and what it says, on which screen.
-    var opening: String  # The program whose X server has its window already (the bar's `NAME opening 3 s`), "" none.
+    var server: UInt64  # The window of an X server whose program has not drawn yet; 0 none.
+    var opening: String  # That program (the bar's `NAME opening 3 s`, which ends as the program has a window of its own there).
     var popups: List[String]  # Titles' starts whose windows are popups.
     var desktops: List[String]  # Titles' starts whose windows are desktops.
     var bar: Int  # The bar's height, 0 without one.
@@ -377,6 +378,7 @@ struct Desk(Movable):
         self.ground_place = Rect(0, 0, 0, 0)
         self.ground_share = -1
         self.ground_said = String()
+        self.server = 0
         self.opening = String()
         self.popups = List[String]()
         self.desktops = List[String]()
@@ -515,7 +517,8 @@ struct Desk(Movable):
                 self.asked[i].at = self.now
 
     def empty(self, id: UInt64) -> Bool:
-        """Whether the window's frame file holds nothing but zeros: a new size damages all of it before its program has drawn."""
+        """Whether the window's frame file is black all over: a new size damages all of it before its program has drawn, and an X
+        server shows a black screen until its program has."""
         if not self.files:
             return False
         try:
@@ -524,8 +527,8 @@ struct Desk(Movable):
                     var bytes = file.read_bytes(1 << 16)
                     if len(bytes) == 0:
                         return True
-                    for byte in bytes:
-                        if byte != 0:
+                    for at in range(0, len(bytes) - 3, 4):  # Its colours alone: an X server's black is opaque.
+                        if bytes[at] | bytes[at + 1] | bytes[at + 2] != 0:
                             return False
         except:
             return False
@@ -1177,8 +1180,8 @@ struct Desk(Movable):
         return not fetching
 
     def bare_server(self, w: Window) -> Bool:
-        """Whether it is an X server's window that has its program's name and nothing of it yet: black."""
-        return Bool(self.opening) and w.title == self.opening
+        """Whether it is an X server's window that shows nothing of its program yet."""
+        return w.id == self.server and w.id in self.blank
 
     def shows_server(self) -> Bool:
         for w in self.windows:
@@ -1187,12 +1190,16 @@ struct Desk(Movable):
         return False
 
     def look_for(mut self, fetching: String):
-        """FETCHING is the bar's: which program is `opening`."""
+        """FETCHING is the bar's: which program is `opening`. Its X server's window has its name until it has one of its own."""
         var words = fetching.split()
-        var opening = String(words[0]) if len(words) > 1 and words[1] == "opening" else String()
-        if opening != self.opening:
-            self.opening = opening^
-            self.everything()
+        if len(words) < 2 or not words[1] == "opening":
+            return
+        for w in self.windows:
+            if w.title == String(words[0]) and w.id in self.blank and w.id != self.server:
+                self.server = w.id
+                self.opening = String(words[0])
+                self.everything()
+                return
 
     def ground_says(mut self, fetching: String = "") -> String:
         """What the shown workspace says where it has no window, or one that is a `bare_server`; "" where it has one. FETCHING is the
