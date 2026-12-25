@@ -386,3 +386,13 @@ A compiler may also wait for its source: started on a link to `/dev/stdin`, it r
 | the same, only the copy into the canvas left out (`NOCOPY=1`) | 61 to 134 | 81 | 42 to 55 |
 
 The card works 0.8 to 1.8 ms a picture in both. So a low pace in a play here is the way from the browser to the virtual screen, which R1 saw with Godot too; how fast it is on a real screen is not measured.
+
+**A small program without graphics: compile only what the visitor wrote (26 December).** The universe's laws are one function of two lines. In a headless tab, load 67 to 77, one after another, seconds:
+
+| compiled | first | later, a new text each | link |
+|---|---|---|---|
+| a whole program that prints 256 numbers | 26.1 | 16.1, 14.4, 12.5 | in it |
+| an object with the function alone, linked to a C program made beforehand | 11.1 | 10.4, 10.1, 9.4 | 0.9 to 1.5 |
+| that object with `-O0` | 6.7 (after another compile) | 6.0, 5.7, 6.5 | not measured apart |
+
+The runs of the first two rows were by turns, those of the third by turns with the object in a second tab (there 9.1 to 9.8 s). A text that differs in a comment only takes 1.4 to 2.1 s: the compiler finds it in its cache. So about 4 to 5 s of the last row are spent on any new text, however small; on the PC itself it is 1.3 processor seconds. What they are is not looked into; it is the first thing to measure with the compiler built with `MODULAR_PRODUCTION`.
