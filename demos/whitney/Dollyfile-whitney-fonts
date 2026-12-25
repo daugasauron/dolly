@@ -11,7 +11,7 @@ REQUIRES TOOL gzip
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/whitney/whitney-fonts.tar.gz efe9f0cea7fc22c0217cffe91253ee90d9010acdfab3e1e502aa5317d7b47cb8 /tmp/whitney-fonts.tar.gz
+SOURCE /dist/static/whitney/whitney-fonts.tar.gz c99007ab7cf2ae4fa159693e3358cf47695c252a19fe455d84a1af3aef33b0ec /tmp/whitney-fonts.tar.gz
 SLOP gzip -dc /tmp/whitney-fonts.tar.gz | tar -xf - -C /
 SLOP rm /tmp/whitney-fonts.tar.gz
 FOLDER /usr/share/fonts/iosevka-term-nerd
