@@ -47,7 +47,11 @@ pageStyle.replaceSync(`
   .dolly-terminal .page-corner > * { box-sizing: border-box; max-width: 100%; margin: 0; padding: 0.2rem 0.45rem;
     color: var(--dolly-ui-color); background: var(--dolly-ui-background); border: 1px solid var(--dolly-ui-quiet);
     font: 13px/1.5 var(--dolly-html-font, ui-monospace, monospace); list-style: none; overflow-wrap: anywhere; }
-  .dolly-terminal .page-corner > [hidden], html[data-indicators="hidden"] .page-indicator { display: none; }
+  .dolly-terminal .page-corner > [hidden], html[data-indicators="hidden"] .page-indicator,
+  html:not([data-indicators="asked"]) :is(.page-indicator[data-put-away], .indicator-details) { display: none; }
+  /* The word for a graphics card goes after three seconds, also while other notes stay. */
+  html[data-indicators="shown"] #gpu-status[data-gpu="hardware"] { animation: indicator-brief 3s step-end forwards; }
+  @keyframes indicator-brief { to { visibility: hidden; } }
   .dolly-terminal .page-corner li { display: flex; gap: 0.45rem; align-items: baseline; }
   .dolly-terminal .page-corner li + li { margin-top: 0.25rem; }
   .dolly-terminal .page-corner li > span { flex: 1; }
@@ -55,6 +59,7 @@ pageStyle.replaceSync(`
   .dolly-terminal .page-corner button { cursor: pointer; pointer-events: auto; }
   .dolly-terminal .page-corner > * button { padding: 0 0.4rem; color: inherit; background: var(--dolly-ui-raised);
     border: 1px solid var(--dolly-ui-quiet); font: inherit; }
+  .dolly-terminal #gpu-status button { min-width: 44px; min-height: 44px; margin-left: 0.6rem; font-size: 20px; vertical-align: middle; }
   @media (max-width: 640px) { .dolly-terminal #bootstrap-log { padding: 0.65rem 0.75rem; } }
 `);
 

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { chromium, firefox } from "playwright-core";
 import { composed } from "./browser.mjs";
 import { gpuAdapterMocks, startBrowserServer } from "./browser-server.mjs";
@@ -7,12 +8,13 @@ import { gpuAdapterMocks, startBrowserServer } from "./browser-server.mjs";
 //   chromium  headless Chrome as the core tests run it (SwiftShader): software;
 //             the GPU Worker's adapter mocked away (no browser setup gives the
 //             page an adapter and a Worker none): unavailable once a program opens;
-//             Chrome without WebGPU flags: unavailable, said once a program opens
+//             Chrome without WebGPU flags: unavailable, said once a program opens;
+//             its software adapter named as a card's (gpu-card.mjs): hardware
 //   firefox   Firefox as it ships, without navigator.gpu: the same
 //   hardware  Chrome with Vulkan WebGPU, needs a display and a GPU: hardware
-// Unavailable, the image boots without a word of it, a program's OPEN fails, and
-// the note says why. The note then goes like any other, off what lies under it, and comes back
-// when a program finds no adapter.
+// Unavailable, the image boots without a word of it, a program's OPEN fails, and the note says why. For a card the
+// page has one word, for three seconds at each program's opening it, and no touch ends in it. The sentence for a
+// software adapter, or none, stays longer, and a tap puts it away for good. Ctrl+Shift+F shows each with its details.
 const names = process.argv.slice(2);
 if (!names.length) names.push("chromium", "firefox");
 assert.ok(names.every(name => ["chromium", "firefox", "hardware"].includes(name)),
@@ -23,6 +25,7 @@ const cases = {
     ["software", chrome(true, ["--disable-gpu", "--enable-unsafe-webgpu"])],
     ["software", chrome(true, ["--disable-gpu", "--enable-unsafe-webgpu"]), { workerAdapter: false }],
     ["unavailable", chrome(true, [])],
+    ["hardware", chrome(true, ["--disable-gpu", "--enable-unsafe-webgpu"]), { card: true }],
   ],
   firefox: [["unavailable", () => firefox.launch({ headless: true, firefoxUserPrefs: { "dom.webgpu.enabled": false } })]],
   hardware: [["hardware", chrome(false, ["--ozone-platform=x11", "--enable-unsafe-webgpu",
@@ -30,17 +33,19 @@ const cases = {
 };
 const program = "printf '%s\\n' '#include <dolly/gpu.h>' " +
   "'int main(void) { static dolly_gpu g; return dolly_gpu_open(&g, 0, 0) < 0; }' > /tmp/open.c";
-const sourceOverrides = new Map(), noAdapter = await gpuAdapterMocks("gpu-no-adapter.mjs");
+const sourceOverrides = new Map(), noAdapter = await gpuAdapterMocks("gpu-no-adapter.mjs"), namedCard = await gpuAdapterMocks("gpu-card.mjs");
 const server = await startBrowserServer(new URL("..", import.meta.url).pathname, "system", { sourceOverrides });
 // system with gpu@0 and its client: an image that declares the module.
 const image = await composed(["gpu"], ["libdolly-gpu"], { base: "system" });
 try {
-  for (const [state, launch, { workerAdapter = true } = {}] of names.flatMap(name => cases[name])) {
-    if (workerAdapter) sourceOverrides.clear();
-    else sourceOverrides.set(...noAdapter);
+  for (const [state, launch, { workerAdapter = true, card = false } = {}] of names.flatMap(name => cases[name])) {
+    sourceOverrides.clear();
+    if (!workerAdapter) sourceOverrides.set(...noAdapter);
+    if (card) sourceOverrides.set(...namedCard);
     const browser = await launch(), deadline = setTimeout(() => void browser.close(), 180_000);
     try {
-      const page = await browser.newPage();
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
+      if (card) await page.addInitScript({ content: await readFile(new URL("./fixtures/gpu-card.mjs", import.meta.url), "utf8") });
       await image.setup(page);
       await page.goto(server.origin + image.path);
       await page.waitForFunction(() => ["ready", "failed"].includes(document.documentElement.dataset.dollyStatus), null, { timeout: 120_000 });
@@ -66,17 +71,39 @@ try {
       assert.equal(await submit("/tmp/open"), opens ? 0 : 1);
       assert.deepEqual(await indicator(), opens ? { gpu: state, link: null } : { gpu: "unavailable", link: enableSteps });
       if (opens) assert.equal(await page.evaluate(() => __dolly.gpu.isFallbackAdapter), state === "software");
-      if (unavailable) {
-        const corner = await page.evaluate(() => {
-          const { right, bottom } = document.querySelector("#gpu-status").getBoundingClientRect();
-          return document.elementFromPoint(right - 12, bottom - 12)?.closest("#gpu-status") === null;
-        });
-        assert.ok(corner, "the note takes a click in the corner");
-        const shown = state => page.waitForFunction(state => (document.documentElement.dataset.indicators === "hidden") !== state, state);
-        await shown(false);
-        assert.equal(await submit("/tmp/open"), 1);
-        await shown(true);
+      const note = page.locator("#gpu-status"), said = () => note.evaluate(element => element.innerText.trim());
+      const under = () => note.evaluate(element => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return { top: y + height < innerHeight / 3, width, takes: document.elementFromPoint(x + 12, y + height / 2)?.closest("#gpu-status") !== null };
+      });
+      if (opens && state === "hardware") {
+        assert.equal(await submit("/tmp/open"), 0);
+        assert.equal(await note.isVisible(), true, "a program opened the card and the page did not say so");
+        assert.equal(await said(), "GPU");
+        const { top, width, takes } = await under();
+        assert.ok(top && width < 60 && !takes, `the word is in the way: ${JSON.stringify({ top, width, takes })}`);
+        await note.waitFor({ state: "hidden", timeout: 5000 });
+        await page.keyboard.press("Control+Shift+F");
+        assert.match(await said(), /^GPU · .+ · (no )?shader-f16$/);
+      } else {
+        assert.equal(await note.isVisible(), true);
+        const sentence = await said();
+        assert.match(sentence, opens ? /without your graphics card/ : /^No GPU: /);
+        const { top, takes } = await under();
+        assert.ok(top && !takes, `the sentence is in the way: ${JSON.stringify({ top, takes })}`);
+        await page.waitForTimeout(4000);
+        assert.equal(await note.isVisible(), true, "the sentence went within four seconds");
+        const button = note.getByRole("button"), { width, height } = await button.boundingBox();
+        assert.ok(width >= 44 && height >= 44, `a finger's button: ${width}x${height}`);
+        await button.tap();
+        assert.equal(await note.isVisible(), false, "a tap did not put the sentence away");
+        assert.equal(await submit("/tmp/open"), opens ? 0 : 1);
+        assert.equal(await note.isVisible(), false, "the next program brought it back");
+        await page.keyboard.press("Control+Shift+F");
+        assert.ok((await said()).startsWith(sentence.slice(0, 8)));
       }
+      await page.keyboard.press("Control+Shift+F");
+      assert.equal(await note.isVisible(), false, "the chord did not hide it");
       console.log(`gpu indicator: ${label} passed`);
     } finally { clearTimeout(deadline); await browser.close(); }
   }
