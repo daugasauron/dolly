@@ -3,14 +3,14 @@
   face ROOT WIDTH HEIGHT SCALE OUT QUERY...
 
 checks what amy's lines mean, prints what each QUERY finds, and appends enya's picture for each (RGBA)
-to OUT. A QUERY "NAME!" has NAME chosen as being fetched, "NAME?" failed."""
+to OUT. A QUERY "NAME!" has NAME chosen as being fetched, "NAME?" failed, "NAME+" waiting while another is fetched."""
 
 from std.sys import argv
-from std.testing import assert_equal
+from std.testing import assert_equal, assert_true
 
 from aretha import Compositor, Rect
 from enya import Face
-from finder import Doing, Finder, matched, read_doing
+from finder import Doing, Finder, matched, read_doing, typing_errors
 from tina.device import Device
 from whitney import Atlas, Font
 
@@ -25,6 +25,16 @@ def check() raises:
     assert_equal(read_doing("x", False, whole).says, "unpacking")
     assert_equal(read_doing("x", False, whole + "dollyfile: INSTALL gtk\namy: fetching pango from http://x/").says, "being fetched")
     assert_equal(read_doing("x", False, whole + "starting\n").says, "starting")
+    var part = String("amy: fetching gtk from http://x/: 0.3/0.8 MB")
+    assert_true(read_doing("x", False, part).stoppable())
+    assert_equal(read_doing("x", False, part + "\nstopping\n\ramy: fetching gtk from http://x/: 0.4/0.8 MB").says, "stopping")
+    var cut = read_doing("x", True, "amy: http://x/amy-index.txt: I/O error\n")
+    assert_equal(cut.says, "No answer from the network.")
+    assert_equal(cut.raw, "http://x/amy-index.txt: I/O error")
+    assert_equal(typing_errors("evnice", "evince"), 1)
+    assert_equal(typing_errors("calculater", "calculator"), 1)
+    assert_equal(typing_errors("mosepa", "mousepad"), 1)
+    assert_equal(typing_errors("tetris", "terminal"), 3)
     assert_equal(len(matched("Files", "fls")), 3)
     assert_equal(len(matched("Files", "fx")), 0)
 
@@ -44,13 +54,17 @@ def main() raises:
         for n in range(6, len(words)):
             var query = String(words[n])
             var busy = List[Doing]()
-            finder.query = String(query.removesuffix("!").removesuffix("?"))
+            finder.query = String(query.removesuffix("!").removesuffix("?").removesuffix("+"))
             finder.find()
             if query.endswith("!"):
                 busy.append(Doing(finder.entries[finder.found[0].entry].package, False, String("being fetched"), 8.4, 9))
             if query.endswith("?"):
-                busy.append(Doing(finder.entries[finder.found[0].entry].package, True, String("http://127.0.0.1/: Connection refused"), 0, 0))
-            print("==", query, len(finder.found))
+                busy.append(Doing(finder.entries[finder.found[0].entry].package, True, String("No answer from the network."), 0, 0))
+                busy[0].raw = String("http://127.0.0.1/amy-index.txt: I/O error")
+            if query.endswith("+"):
+                busy.append(Doing(finder.entries[finder.found[0].entry].package, False, String("asking"), 0, 0))
+                busy.append(Doing(String("evince"), False, String("being fetched"), 3, 9))
+            print("==", query, len(finder.found), "near" if finder.near else "", "line" if finder.line else "")
             for at in range(min(len(finder.found), 8)):
                 ref entry = finder.entries[finder.found[at].entry]
                 print("  ", entry.name, "|", entry.kind, "|", finder.found[at].score, "|", entry.command, "|", entry.install)

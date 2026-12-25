@@ -15,8 +15,10 @@
 #   start starting FILE WINDOW [READY]  takes FILE away once a window newer than WINDOW has drawn, or with the file READY:
 #                                    an X server's window comes seconds before its program's
 #   start remove PACKAGE             amy removes it
+#   start stop NAME                  ends the install that `start open NAME` does; NAME is not opened then
 # What amy says is in /tmp/enya/NAME meanwhile, then "starting" until the program has a window or ends
 # (one that takes the page has none, and "note WORDS" follows for the person), and in NAME.failed once amy has failed.
+# .amy-NAME holds amy's number while it installs, and .stop-NAME is there once that is to end.
 mkdir -p /tmp/enya
 list() {
   : > /tmp/enya/.listing
@@ -42,6 +44,19 @@ terminal_of() {
   export SHELL=$1
   exec terminal
 }
+# Whether amy's package is on its way, by what amy said last: ended then, amy has begun to install nothing of it,
+# and what it installed before is whole. dollyfile, which installs, is not ended halfway.
+fetching() {
+  last=$(tr '\r' '\n' < "$1" | grep -v -e '^stopping$' -e '^$' | tail -n 1)
+  case "$last" in
+    "") return 0 ;;
+    "amy: fetching "*" MB")
+      amounts=${last##*: } amounts=${amounts% MB}
+      test "${amounts%/*}" != "${amounts#*/}" ;;
+    "amy: fetching "*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
 case "$1" in
   list) list ;;
   window) tell_cher "window $2" ;;
@@ -50,6 +65,19 @@ case "$1" in
     rm -f "$said.failed"
     echo removing > "$said"
     if amy remove "$2" >> "$said" 2>&1; then list; rm -f "$said"; else mv "$said" "$said.failed"; fi ;;
+  stop)
+    said=/tmp/enya/$2 amy=/tmp/enya/.amy-$2
+    # Asked for a moment ago, it may not have begun.
+    tries=0
+    until test -e "$said" || test $tries = 40; do sleep 0.05; tries=$((tries + 1)); done
+    test -e "$said" || exit
+    : > "/tmp/enya/.stop-$2"
+    printf '\nstopping\n' >> "$said"
+    # Between two packages where one is being installed.
+    while test -e "$said" && test -e "/tmp/enya/.stop-$2"; do
+      if test -s "$amy" && fetching "$said"; then kill "$(cat "$amy")" 2> /dev/null; fi
+      sleep 0.05
+    done ;;
   starting)
     tries=0
     while test -e "$2"; do
@@ -105,11 +133,29 @@ case "$1" in
   open)
     name=$2 command=$3
     shift 3
+    fetched=
     said=/tmp/enya/$name
     rm -f "$said.failed"
     if test $# != 0; then
+      rm -f "/tmp/enya/.stop-$name"
       : > "$said"
-      if ! amy install --progress "$@" >> "$said" 2>&1; then mv "$said" "$said.failed"; exit 1; fi
+      # Who types elsewhere from now until it opens keeps the keys.
+      fetched=1
+      tell_cher "asked $name"
+      amy install --progress "$@" >> "$said" 2>&1 &
+      echo $! > "/tmp/enya/.amy-$name"
+      wait $!
+      status=$?
+      rm -f "/tmp/enya/.amy-$name"
+      if test -e "/tmp/enya/.stop-$name"; then
+        list
+        rm -f "$said" "/tmp/enya/.stop-$name"
+        # What it had fetched and not installed, once nothing else is installed from there.
+        set -- /tmp/enya/.amy-*
+        test -e "$1" || rm -rf /etc/dolly/artifacts
+        exit 1
+      fi
+      if test $status != 0; then mv "$said" "$said.failed"; exit 1; fi
       # The list again, which only the opening of an application it brought needs first.
       if test -n "$command"; then /usr/share/enya/start list & else list; fi
     fi
@@ -131,6 +177,7 @@ case "$1" in
         printf "amy files '%s' | sed -n 's|.* /usr/bin/|  |p;s|.* /bin/|  |p'\n" "$name"
         printf 'exec /bin/slop\n'
       } > "$script"
+      test -z "$fetched" || tell_cher "opens $name"
       terminal_of "$script"
     fi
     asked=$ENYA_ASKED
@@ -153,6 +200,7 @@ case "$1" in
       *) ready= ;;
     esac
     /usr/share/enya/start starting "$said" "$(newest_window)" "$ready" &
+    test -z "$fetched" || tell_cher "opens $name"
     /bin/slop -c "$command" > "/tmp/enya/.out-$name" 2>&1
     status=$?
     took=$(($(date +%s) - began))

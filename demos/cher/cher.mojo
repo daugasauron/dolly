@@ -429,7 +429,7 @@ def main() raises:
             tell_me.taken()
             told(desk, bindings)
             if bindings.typed:  # The bar's word for the keys.
-                if desk.narrow():
+                if desk.fingers():  # A line of the other panel takes no tap.
                     touch_panel(desk, bindings.tiles(), font, bindings.panel_text)
                 else:
                     panel(desk, bindings.panel(), font, bindings.panel_text)
