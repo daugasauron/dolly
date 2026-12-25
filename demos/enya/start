@@ -30,6 +30,7 @@ list() {
   rm -f /tmp/enya/.listing
 }
 tell_cher() {
+  test -s /tmp/cher/pid || return 0
   echo "$1" > /tmp/cher/command.enya
   mv /tmp/cher/command.enya /tmp/cher/command
   kill -USR1 "$(cat /tmp/cher/pid)"
