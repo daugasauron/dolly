@@ -39,3 +39,7 @@ The same steps with solo, whitney's library and the window compiled in the page 
   `demos/squeeze/squeeze.mojo` and `demos/twice/twice.mojo`.
 - The black itself. Agent 02 built rise on the mend (25 December, Chrome on the card, one run each): 121 sizes, 73 surfaces refused before and none after; a drag of 121 sizes, one left, "GPU surface size".
   By the code that one is the managers' list above, mended after the run; not seen again in a browser yet. Every picture was right, in the run without the mend too: the black came once in 02's three runs before it.
+- A fault of the test's own page, seen once: of nine runs alone, one ended "Clipped area is either empty or outside the resulting image" a second after its first fast drag, so the display had no
+  size or was hidden then; why is not known. Looked for since in four runs of nothing but fast drags, 25 December: at least 202 drags (53, 52, 45 and 52; the third was cut off at five minutes),
+  none with it. A copy of the test recorded the display's state in
+  the last two; the test in the tree does not. The search ended there; the task stays open for it.
