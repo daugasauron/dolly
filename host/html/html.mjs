@@ -277,7 +277,8 @@ export function browser({ mount, keyboard, send }) {
         const close = button("Close", () => answer(null));
         close.addEventListener("pointerdown", () => { pressing = true; });
         const buttons = Object.assign(document.createElement("div"), { className: "html-popup-buttons" });
-        if (picture) buttons.append(button("Save picture", save));
+        // The next space or Enter is the terminal's, and saves nothing again.
+        if (picture) buttons.append(button("Save picture", () => { save(); keyboard?.focus({ preventScroll: true }); }));
         buttons.append(close);
         // What the page says itself, outside the program's frame: whose page it is, and
         // why an answer did not go.
