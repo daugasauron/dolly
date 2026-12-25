@@ -6,6 +6,7 @@ the window is presented by the kernel with no copy through solo. A window drawn 
 the device (its surface) is presented from that buffer instead, imported, with no copy at all. The
 window is told FRAME at once, or once the page shows what was on its way (pace.mojo). Keys, text,
 the pointer and scrolls go to it meanwhile, the pointer's shape is its own, and a window gone shows the one before.
+Keys typed before the first window are that one's.
 Usage: solo, until SIGTERM ends it.
 """
 
@@ -18,6 +19,8 @@ from tina import (
 from tina import TEXT as TEXT_RECORD
 from tina.device import Buffer, Device
 from tina.leases import Display
+
+comptime EARLY = 256  # Records of keys kept for the first window.
 
 
 @fieldwise_init
@@ -50,6 +53,8 @@ def main() raises:
     var changes = List[Change]()
     var records = List[Record]()
     var held = False  # The page holds the pointer for the window.
+    var begun = False  # There has been a window.
+    var early = List[Record]()  # Keys typed before it: the first window's.
     print("solo:", width, "x", height)
     while True:
         var ready: List[PollFd] = [
@@ -73,6 +78,8 @@ def main() raises:
                         _ = manager.send(front, Record.of_resize(width, height, scale))
                 elif front != 0 and (record.type == KEY or record.type == TEXT_RECORD or record.type == POINTER or record.type == SCROLL or record.type == MOTION or record.type == CAPTURE):
                     _ = manager.send(front, record.copy())
+                elif not begun and len(early) < EARLY and (record.type == KEY or record.type == TEXT_RECORD):
+                    early.append(record.copy())
         changes.clear()
         manager.changes(changes)
         for change in changes:
@@ -84,6 +91,11 @@ def main() raises:
                 _ = manager.send(change.id, Record.of_resize(width, height, scale))
                 _ = manager.send(change.id, Record.of(SHOWN, 1))
                 _ = manager.send(change.id, Record.of(FOCUS, 1))
+                if not begun:
+                    begun = True
+                    for record in early:
+                        _ = manager.send(change.id, record.copy())
+                    early.clear()
             elif change.kind == GONE:
                 for i in range(len(windows)):
                     if windows[i].id == change.id:
