@@ -121,8 +121,12 @@ export function answersOnlyWhenStill(element) {
   }
   element.addEventListener("keydown", pressed, true);
   element.addEventListener("pointerdown", pressed, true);
-  // The release of a key that went down before ELEMENT came.
-  element.addEventListener("keyup", () => { if (answers === undefined) again(); }, true);
+  element.addEventListener("keyup", () => {
+    // The release of a key that went down before ELEMENT came.
+    if (answers === undefined) again();
+    // A click by this key comes before the next task; one after it is no press of a key's.
+    setTimeout(() => { answers = undefined; });
+  }, true);
   element.addEventListener("click", event => {
     // A screen reader's press is a click alone, without a key or a pointer: detail 0.
     const taken = answers ?? (event.detail === 0 && deliberate(event));

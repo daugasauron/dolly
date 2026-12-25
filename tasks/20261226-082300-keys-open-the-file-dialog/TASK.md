@@ -31,7 +31,7 @@ The upload dialog takes the focus itself. Tab moves it to the field only as a pr
 - By keyboard: wait, Tab, wait half a second, Enter. By mouse or finger: wait, press.
 - A screen reader hears the dialog's name, "Upload a file", as it opens, then its text by its own reading keys, and "Choose file to
   upload" at the field. Its own press comes as a click without a key or pointer and counts after the
-  half second. One pressed right after an early key of the user's is refused once. This is by the code: no screen reader was run.
+  half second. This is by the code: no screen reader was run.
 - Each showing starts anew. After the user's No the next two seconds' requests are refused
   (`UPLOAD_CANCEL_QUIET_MILLISECONDS`). There is no limit for a program that withdraws its own request and asks again:
   it can make the page tiresome, as it can by other means, and never gets an answer sooner.
