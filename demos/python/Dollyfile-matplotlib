@@ -66,6 +66,12 @@ SLOP cp /tmp/libraqm-0.10.5/COPYING /usr/share/licenses/matplotlib/libraqm/COPYI
 SLOP cp /tmp/harfbuzz-14.1.0/COPYING /usr/share/licenses/matplotlib/harfbuzz/COPYING
 SLOP cp /tmp/SheenBidi-3.0.0/LICENSE /usr/share/licenses/matplotlib/sheenbidi/LICENSE
 
+# The list of fonts it writes on its first import, kept so that no session makes it again. It
+# lists them in the order of a set of their paths, which follows Python's string hash: a fixed
+# seed makes the package the same on every build.
+SLOP env PYTHONHASHSEED=0 python -c 'import matplotlib.pyplot'
+
+FOLDER /home/dolly/.matplotlib
 FOLDER /usr/lib/python3.14/site-packages/matplotlib
 FOLDER /usr/lib/python3.14/site-packages/matplotlib-3.11.2.dist-info
 FOLDER /usr/lib/python3.14/site-packages/mpl_toolkits
