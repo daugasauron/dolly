@@ -107,7 +107,12 @@ A demo's own page (`demos/IMAGE/public/`) stands at its image's address in place
 State 2026-12-25 12:00:
 - A demo's window says "This demo has ended." with "Start again" and "Close" when its picture is gone and the image's prompt waits
   (site/windows.mjs `demoEnds`). The page learns no exit status, so an end and a fault read the same. Tested with a shell in Chrome, Firefox and
-  WebKit (test/windows-browser.mjs); with a demo that dies on the graphics card: not yet.
+  WebKit (test/windows-browser.mjs); with windfield, whose Worker was made to report an error, on the card in Chrome: said about 6 s later, and
+  it starts again.
+- A demo's page that is refused or answers with an error is said at once ("Its page did not load."), by the front page's own HEAD request for its
+  address; WebKit and, for a cut connection, Firefox tell nothing of such a frame. No answer yet is never said. A page whose scripts have not
+  come 15 s after it loaded gets the sentence too, and it goes when they come. Tested: 502 and a cut connection in three browsers, a page after
+  20 s, scripts after 20 s and an image after 60 s in Chrome.
 - The 30 program names through the page with cher3: godot-editor, padu, pi-gpui and blender do not open; the other 26 do, some with an
   empty window or a bare prompt. The mends are in cher4. `PROGRAM_IMAGE` and "Desktop" change when all 30 have run there.
 - bell3 fetches its abbey as the package `bell-abbey` from the page's own origin: a release that has bell must publish that package.
