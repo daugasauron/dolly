@@ -10,7 +10,7 @@ SOURCE /docs/kernel.md 136cb8d068de962fb91b0bbb950c5403b41d76c271d9dd8dec8953c1c
 SOURCE /docs/process-model.md 61ecb2001426b7b5c779c1e9acec193436370aa1b7736654895da994433ccfb1 /usr/share/doc/dolly/docs/process-model.md
 SOURCE /docs/browser-stack.md 287c0df42c421a00797d32807f54bd191575d5451c5e780629ecb9e05b18053d /usr/share/doc/dolly/docs/browser-stack.md
 SOURCE /docs/host-modules.md 2b00f65b20f140994d3657d00e63c0a872a3cc53355b08019c0979ad8368ea65 /usr/share/doc/dolly/docs/host-modules.md
-SOURCE /docs/browser-boundary.md 1858aae9ebc677f9ac0e88ad745dab72ce13a2d1dba24971710bf8ed7a066c06 /usr/share/doc/dolly/docs/browser-boundary.md
+SOURCE /docs/browser-boundary.md 762a787b0893fde4ef0c9eec87f0d6c12eec9bd2d85cc5058824042442781031 /usr/share/doc/dolly/docs/browser-boundary.md
 SOURCE /docs/http.md 13981f6abca1f233b8640081d71c0386874d9b27e98036b6bec5fdf2116a065e /usr/share/doc/dolly/docs/http.md
 SOURCE /docs/display.md 828b8002f2d71d28ff2c581d0aa5971d458d0f41fe40f0071e1aa6f0ad783017 /usr/share/doc/dolly/docs/display.md
 SOURCE /docs/gpu.md f360f10e612d82fa966f8be96f64b690448d6aeb83a7ae0f07bd706294deeae2 /usr/share/doc/dolly/docs/gpu.md
@@ -46,7 +46,7 @@ SOURCE /host/input/dolly-input-0.wat 4da88d18c5ca9b7ff95dd6582d21ccdf36d5eb35a1f
 SOURCE /host/touch/dolly-touch-0.wat 3be83d18a81583d58cdf44adbe58b0c4f534a863b7f2468f1abf6f3685efde75 /usr/share/doc/dolly/host/touch/dolly-touch-0.wat
 SOURCE /host/download/dolly-download-0.wat 2985f0da851adf19d9834dc75e481bd8b7daf235548b3bcbaecfa9b80954ca93 /usr/share/doc/dolly/host/download/dolly-download-0.wat
 SOURCE /host/upload/dolly-upload-0.wat 6771f5080daa60930a5d0e936687697d36a3e04dab46242e03703587e1b6f2bc /usr/share/doc/dolly/host/upload/dolly-upload-0.wat
-SOURCE /host/html/dolly-html-0.wat 5a9b709568f3321a7bf09add3d5109eb054e168c4d32996416a1cf8a0c6c3adf /usr/share/doc/dolly/host/html/dolly-html-0.wat
+SOURCE /host/html/dolly-html-0.wat 634a5aceae436b52b1458d0b164f7db02e809d94034813302ec34f284750b9a7 /usr/share/doc/dolly/host/html/dolly-html-0.wat
 SOURCE /host/clipboard/dolly-clipboard-0.wat fbb9676e6074e65a57974128eb8f31401bd00ddb3e57a44eeaa598cabfd1ffcf /usr/share/doc/dolly/host/clipboard/dolly-clipboard-0.wat
 SOURCE /host/packages/dolly-packages-0.wat 65889e3556f1a97c62a2bd72fcb3c949e6d299d015c4f6a54552ae66dd308ba6 /usr/share/doc/dolly/host/packages/dolly-packages-0.wat
 SOURCE /host/snapshot/dolly-snapshot-0.wat 1aa1420c231c00c3269f96239cb3a862b6ca7929af01f55e5559e5fe70a25d09 /usr/share/doc/dolly/host/snapshot/dolly-snapshot-0.wat

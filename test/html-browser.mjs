@@ -1,11 +1,14 @@
 // html@0: `html FILE` shows a document in a popup of the page and prints the
 // fields of the form the user submits. A document that tries every way HTML
 // has to load, navigate, run script or style itself reaches no server, runs
-// nothing and is drawn in the page's style; closing it, Escape and Ctrl+C
-// each end it, and the program learns which.
+// nothing and is drawn in the page's style. One PNG alone is drawn, leaves the keys to the
+// terminal and goes to the embedding's page first; the program learns why another is not shown.
+// Closing a popup, Escape and Ctrl+C each end it, and the program learns which.
 // Usage: node test/html-browser.mjs [chromium|firefox ...]
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
+import { crc32, deflateSync } from "node:zlib";
 import { browserTest, composed } from "./browser.mjs";
 
 // Every request and every connection reaching this server comes from the popup.
@@ -51,6 +54,30 @@ h1 { color: rgb(0, 255, 0) !important; font-family: away; } body { background: u
   <button id="yes" name="choice" value="yes" formaction="${R}/formaction" formtarget="_top">Yes</button>
   <button name="choice" value="no">No</button>
 </form></body></html>`;
+
+// A PNG of one colour, whose header may name another size than its pixels have.
+function png(width, height, rgb, named = [width, height]) {
+  const words = (...values) => Buffer.concat(values.map(value => { const word = Buffer.alloc(4); word.writeUInt32BE(value); return word; }));
+  const chunk = (type, data) => { const body = Buffer.concat([Buffer.from(type), data]); return Buffer.concat([words(data.length), body, words(crc32(body))]); };
+  const row = Buffer.concat([Buffer.of(0), ...Array(width).fill(Buffer.from(rgb))]);
+  return Buffer.concat([words(0x89504e47, 0x0d0a1a0a), chunk("IHDR", Buffer.concat([words(...named), Buffer.of(8, 2, 0, 0, 0)])),
+    chunk("IDAT", deflateSync(Buffer.concat(Array(height).fill(row)))), chunk("IEND", Buffer.alloc(0))]);
+}
+const picture = (bytes, alt, type = "image/png") => `<img alt="${alt}" src="data:${type};base64,${bytes.toString("base64")}">`;
+const red = png(6, 4, [200, 30, 20]), svg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg"><image href="${R}/data-svg"/></svg>`);
+// Of a page every picture is its words.
+const drawn = `<h1>Rain</h1><p>${[picture(red, "rain by month"), picture(red, "a remote one").replace(/src="[^"]*"/, `src="${R}/picture-src"`),
+  picture(svg, "an svg", "image/svg+xml")].join(" ")}</p>`;
+// Each picture that is not shown, and what of the reason the program must be told.
+const refused = {
+  "called-png": [picture(svg, "an svg called png"), "not a PNG"],
+  "too-wide": [picture(png(2, 2, [0, 0, 0], [4097, 1]), "too wide"), "4097 x 1 .*4096.*smaller"],
+  "no-size": [picture(png(2, 2, [0, 0, 0], [0, 1]), "no width"), "0 x 1 "],
+  "cut-off": [picture(red.subarray(0, 40), "cut off"), "does not decode"],
+};
+// One picture and nothing else, twice as wide as a phone.
+const chartFile = png(1200, 300, [30, 92, 74]), words = "Rain in <b>November</b> & December";
+const chart = picture(chartFile, words.replaceAll("&", "&amp;").replaceAll("<", "&lt;"));
 const question = "<h1>One question</h1><form><input name=answer required><button>Send</button></form>";
 
 await browserTest("html", { image: "system", timeout: 300_000 }, async ({ name, open }) => {
@@ -58,7 +85,8 @@ await browserTest("html", { image: "system", timeout: 300_000 }, async ({ name, 
   connections.length = 0;
   // system with html and the two documents; boot()'s element is a part of the window, as an embedding's would be.
   const { page, submit, text } = await open(await composed(["html"], ["html"], { base: "system",
-    files: { "/home/dolly/hostile.html": hostile, "/home/dolly/question.html": question },
+    files: { "/home/dolly/hostile.html": hostile, "/home/dolly/question.html": question, "/home/dolly/drawn.html": drawn, "/home/dolly/chart.html": chart,
+      ...Object.fromEntries(Object.entries(refused).map(([file, [document]]) => [`/home/dolly/${file}.html`, document])) },
     setup: page => page.addInitScript(() => document.addEventListener("DOMContentLoaded", () =>
       document.head.append(Object.assign(document.createElement("style"), {
         textContent: "#terminal { position: absolute; left: 40px; top: 60px; width: 800px; height: 520px; }" })))) }));
@@ -102,6 +130,85 @@ await browserTest("html", { image: "system", timeout: 300_000 }, async ({ name, 
   assert.equal(await popup.count(), 0);
   await run(`test "$(cat /tmp/fields)" = 'name=Ada+%3CLovelace%3E+%26+co&lang=c&lang=rust&note=first+%3Cline%3E+%26+more&agree=on&choice=yes'`);
   assert.equal(await page.evaluate(() => document.activeElement.id), "keyboard", "the terminal has the keyboard again");
+
+  [status] = await show("html /home/dolly/drawn.html");
+  assert.equal(await frame.locator("p").textContent(), "rain by month a remote one an svg");
+  await popup.getByRole("button", { name: "Close" }).click();
+  assert.equal(await status, 1);
+  await page.waitForTimeout(2000);
+
+  // A picture over the bounds, or one that is no PNG, shows nothing, and the program is told what to change.
+  for (const [file, [, reason]] of Object.entries(refused)) {
+    await run(`html /home/dolly/${file}.html > /tmp/fields && tr + ' ' < /tmp/fields | grep '^refused=.*${reason}'`);
+    assert.equal(await popup.count(), 0);
+  }
+
+  // One picture alone: its pixels, its words as text and its file under the page's name. The keys
+  // stay the terminal's, Escape too, after Save as well.
+  const showChart = async () => {
+    const status = submit("html /home/dolly/chart.html > /tmp/fields");
+    status.catch(() => {});
+    await popup.locator("canvas").waitFor();
+    return [status];
+  };
+  [status] = await showChart();
+  assert.deepEqual(await popup.locator("canvas").evaluate(canvas =>
+    [canvas.getAttribute("aria-label"), canvas.width, canvas.height, ...canvas.getContext("2d").getImageData(1199, 299, 1, 1).data]),
+    [words, 1200, 300, 30, 92, 74, 255]);
+  const { width, height } = await popup.locator("canvas").boundingBox();
+  assert.ok(width > 300 && height > 75, `the picture stands ${width} x ${height}`);
+  assert.equal(await page.evaluate(() => document.activeElement.id), "keyboard");
+  const [download] = await Promise.all([page.waitForEvent("download"), popup.getByRole("button", { name: "Save picture" }).click()]);
+  assert.equal(download.suggestedFilename(), "picture-1.png");
+  assert.deepEqual(await readFile(await download.path()), chartFile);
+  await page.keyboard.press("Escape");
+  assert.equal(await popup.count(), 1);
+  await page.keyboard.press("Control+C");
+  assert.equal(await status, 130);
+  await popup.waitFor({ state: "detached" });
+
+  // On a phone's width the picture and its buttons are within boot()'s element, and a tap closes it.
+  await page.evaluate(() => Object.assign(document.querySelector("#terminal").style, { left: "0", top: "0", width: "390px", height: "700px" }));
+  [status] = await showChart();
+  assert.ok(await popup.evaluate(element => [...element.querySelectorAll("button, canvas")].every(part => {
+    const { left, top, right, bottom } = part.getBoundingClientRect();
+    return left >= 0 && top >= 0 && right <= 390 && bottom <= 700;
+  })), "the picture and its buttons on a phone");
+  await popup.getByRole("button", { name: "Close" }).click();
+  assert.equal(await status, 1);
+  await page.evaluate(() => document.querySelector("#terminal").removeAttribute("style"));
+  await page.waitForTimeout(2000);
+
+  // A program that takes its popup away under the user's press on Close shows no next one for two seconds.
+  [status] = await showChart();
+  await popup.getByRole("button", { name: "Close" }).hover();
+  await page.mouse.down();
+  await page.keyboard.press("Control+C");
+  assert.equal(await status, 130);
+  await popup.waitFor({ state: "detached" });
+  assert.equal(await submit("html /home/dolly/chart.html"), 1);
+  await page.mouse.up();
+  await page.waitForTimeout(2000);
+
+  // The embedding's page takes the picture: no popup, the program goes on, and what the user types in
+  // the page's own control stays there. Its close() keeps the next one away, as Close does.
+  await page.evaluate(() => {
+    const own = Object.assign(document.createElement("input"), { id: "own" });
+    document.body.append(own);
+    document.querySelector("#terminal").addEventListener("dolly-picture", event => {
+      event.preventDefault();
+      own.focus();
+      (globalThis.taken ??= []).push(event.detail);
+    });
+  });
+  await run("html /home/dolly/chart.html > /tmp/fields && ! grep -q . /tmp/fields");
+  assert.deepEqual(await page.evaluate(() => [taken.length, taken[0].alt, taken[0].canvas.width, document.activeElement.id]), [1, words, 1200, "own"]);
+  assert.equal(await popup.count(), 0);
+  await page.evaluate(() => taken[0].close());
+  assert.equal(await submit("html /home/dolly/chart.html"), 1);
+  assert.equal(await page.evaluate(() => taken.length), 1);
+  await page.evaluate(() => { taken = null; document.querySelector("#own").remove(); });
+  await page.waitForTimeout(2000);
 
   // A form's own constraints hold: an empty required field is not sent.
   [status] = await show("html < /home/dolly/question.html > /tmp/fields");
