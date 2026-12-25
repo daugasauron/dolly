@@ -57,6 +57,12 @@ for (const browser of browsers) await demoTest("cher by touch", { image: "system
         .catch(error => { throw new Error(`${error.message}, but ${found.length}`); });
       return found;
     };
+    const failures = [];
+    // One step after another: a failed one is noted and the next still runs, so that one run shows them all.
+    const step = async (name, run) => {
+      try { await run(); } catch (error) { failures.push(`${name}: ${error.message}`); console.log(`FAILED ${name}: ${error.message}`); }
+    };
+    const { height: whole } = await size();
     let { width, height } = await size();
     // Window one the whole screen as it opens: its red at the left edge, which its own 120 pixels at
     // cher's cascade (x 40) would not reach.
@@ -69,62 +75,72 @@ for (const browser of browsers) await demoTest("cher by touch", { image: "system
     assert.equal(await keysButton.count(), 0, "the page's keys button under the first finger");
     await fingers("touchEnd", [middle]);
     await keysButton.waitFor();
-    const whole = height;
     await until("the frame above the page's buttons", async () => ({ width, height } = await size()).height < whole);
-    // The bar's workspaces, 1 and 2 after its "tap menu" (44 CSS pixels high; 2 is from x 108 to 114): a finger
-    // beside 2 (outside the number, inside its reach, 24 CSS pixels) shows window two; one left of 1,
-    // window one again.
     const css = width / await page.evaluate(() => document.querySelector("#display").clientWidth), row = 22 * css;
-    // The number is the bar's quiet grey on its dark: before the bar has drawn, window one's red or black is there.
-    await until("workspace 2 on the bar", async () => {
-      const [number, bar] = await pixels(page, [quiet, dark], { x: Math.round(104 * css), y: Math.round(14 * css), width: Math.round(14 * css), height: Math.round(16 * css) });
-      return number > 3 && bar > 14 * 16 * css * css / 2;
+    await step("the bar's workspaces", async () => {
+      // The bar's workspaces, 1 and 2 after its "tap menu" (44 CSS pixels high; 2 is from x 108 to 114): a finger
+      // beside 2 (outside the number, inside its reach, 24 CSS pixels) shows window two; one left of 1,
+      // window one again.
+      // The number is the bar's quiet grey on its dark: before the bar has drawn, window one's red or black is there.
+      await until("workspace 2 on the bar", async () => {
+        const [number, bar] = await pixels(page, [quiet, dark], { x: Math.round(104 * css), y: Math.round(14 * css), width: Math.round(14 * css), height: Math.round(16 * css) });
+        return number > 3 && bar > 14 * 16 * css * css / 2;
+      });
+      await tapAt(126 * css, row);
+      await shows(page, 4, height / 2, blue, "workspace 2 by a finger beside the bar's 2");
+      await tapAt(74 * css, row);
+      await shows(page, 4, height / 2, red, "workspace 1 by a finger beside the bar's 1");
     });
-    await tapAt(126 * css, row);
-    await shows(page, 4, height / 2, blue, "workspace 2 by a finger beside the bar's 2");
-    await tapAt(74 * css, row);
-    await shows(page, 4, height / 2, red, "workspace 1 by a finger beside the bar's 1");
-    // Two fingers in window one, apart sideways, which one finger's drag would slide the workspaces by:
-    // each a contact of its own, and the first lifted leaves the other going.
-    await twoFingers(page, device, width, height);
-    await shows(page, 4, height / 2, red, "window one still, after two fingers");
-    // A finger held on the middle of the bar, where nothing is to press: the leader's tiles; a tap beside them ends them.
-    const held = await framePoint(page, width / 2, row);
-    await fingers("touchStart", [held]);
-    await count(4, "the leader's tiles by a finger held on the bar");
-    await fingers("touchEnd", [held]);
-    await tapAt(width / 2, height / 3);
-    await count(0, "the panel after a tap beside the held finger's tiles");
-    // Up from the bottom edge: the leader's tiles, w and c and back.
-    await swipe(page, fingers, [width / 2, height - 6], [width / 2, height / 2]);
-    const leader = await count(4, "the leader's tiles");
-    // c, then f twice: window one framed, then the whole screen again, the cher group's tiles (m, f, back) still up.
-    // Placing a window by keys (align) is no finger's: it has no tile.
-    await tapAt(...leader[1]);
-    const group = await count(3, "the cher group's tiles");
-    const redAtTheEdge = async () => (await pixels(page, [red], { x: 0, y: Math.round(height / 4), width: 8, height: 8 }))[0];
-    await tapAt(...group[1]);
-    await until("window one framed", async () => await redAtTheEdge() === 0);
-    await count(3, "the cher group's tiles, staying");
-    await tapAt(...group[1]);
-    await until("window one the whole screen again", async () => await redAtTheEdge() === 64);
-    await count(3, "the cher group's tiles, still there");
-    // To the right: back to the leader's; w, then 2: workspace 2, the panel ended.
-    await swipe(page, fingers, [width / 4, height - 40], [width * 3 / 4, height - 40]);
-    const back = await count(4, "the leader's tiles after a swipe back");
-    await tapAt(...back[0]);
-    const spaces = await count(10, "the workspaces' tiles, 1 to 9 and back");
-    await tapAt(...spaces[1]);
-    await count(0, "the panel after a workspace");
-    await shows(page, 4, height / 2, blue, "workspace 2 by its tile");
-    // The page's keys button: the leader's tiles; a tap beside them ends them.
-    await press("keys");
-    await count(4, "the leader's tiles by the page's button");
-    await tapAt(width / 2, height / 3);
-    await count(0, "the panel after a tap beside it");
+    await step("two fingers", async () => {
+      // Two fingers in window one, apart sideways, which one finger's drag would slide the workspaces by:
+      // each a contact of its own, and the first lifted leaves the other going.
+      await twoFingers(page, device, width, height);
+      await shows(page, 4, height / 2, red, "window one still, after two fingers");
+    });
+    await step("a finger held on the bar", async () => {
+      // A finger held on the middle of the bar, where nothing is to press: the leader's tiles; a tap beside them ends them.
+      const held = await framePoint(page, width / 2, row);
+      await fingers("touchStart", [held]);
+      await count(4, "the leader's tiles by a finger held on the bar");
+      await fingers("touchEnd", [held]);
+      await tapAt(width / 2, height / 3);
+      await count(0, "the panel after a tap beside the held finger's tiles");
+    });
+    await step("the tiles", async () => {
+      // Up from the bottom edge: the leader's tiles, w and c and back.
+      await swipe(page, fingers, [width / 2, height - 6], [width / 2, height / 2]);
+      const leader = await count(4, "the leader's tiles");
+      // c, then f twice: window one framed, then the whole screen again, the cher group's tiles (m, f, back) still up.
+      // Placing a window by keys (align) is no finger's: it has no tile.
+      await tapAt(...leader[1]);
+      const group = await count(3, "the cher group's tiles");
+      const redAtTheEdge = async () => (await pixels(page, [red], { x: 0, y: Math.round(height / 4), width: 8, height: 8 }))[0];
+      await tapAt(...group[1]);
+      await until("window one framed", async () => await redAtTheEdge() === 0);
+      await count(3, "the cher group's tiles, staying");
+      await tapAt(...group[1]);
+      await until("window one the whole screen again", async () => await redAtTheEdge() === 64);
+      await count(3, "the cher group's tiles, still there");
+      // To the right: back to the leader's; w, then 2: workspace 2, the panel ended.
+      await swipe(page, fingers, [width / 4, height - 40], [width * 3 / 4, height - 40]);
+      const back = await count(4, "the leader's tiles after a swipe back");
+      await tapAt(...back[0]);
+      const spaces = await count(10, "the workspaces' tiles, 1 to 9 and back");
+      await tapAt(...spaces[1]);
+      await count(0, "the panel after a workspace");
+      await shows(page, 4, height / 2, blue, "workspace 2 by its tile");
+    });
+    await step("the page's keys button", async () => {
+      // The page's keys button: the leader's tiles; a tap beside them ends them.
+      await press("keys");
+      await count(4, "the leader's tiles by the page's button");
+      await tapAt(width / 2, height / 3);
+      await count(0, "the panel after a tap beside it");
+    });
     // Each window closed by the leader's q: on workspace 2, then on 1.
     for (const key of ["Control+;", "q", "F1", "Control+;", "q"]) await page.keyboard.press(key);
     assert.equal(await ended, 0, await text());
     assert.equal(await submit("grep -q 'shown 1' /tmp/ws/two.log"), 0, await text());
-    await twoContacts(submit, text, "/tmp/ws/one.log");
+    await step("the two fingers' contacts", () => twoContacts(submit, text, "/tmp/ws/one.log"));
+    assert.deepEqual(failures, []);
   });
