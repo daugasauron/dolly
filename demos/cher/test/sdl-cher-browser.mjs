@@ -3,7 +3,7 @@
 // SDL program) with the same example as its X client (imgui-x11). In each a click folds the example's
 // "Hello, world!" window, and cher's close ends the program as SDL's quit; imgui-demo made fullscreen
 // draws at the screen's size. On a phone's page two fingers in an SDL window are two of SDL's
-// (sdl-fingers.c). Drawn on the CPU, as the landing's cher is; SDL's renderer always is.
+// (sdl-fingers.c), whose first turns the view of a game that holds the pointer, on the page alone too, and a window that closes under a finger keeps none for the next (sdl-closes.c). Drawn on the CPU, as the landing's cher is; SDL's renderer always is.
 // Usage: [DOLLY_BROWSER=firefox] node demos/cher/test/sdl-cher-browser.mjs
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
@@ -20,7 +20,7 @@ const viewport = { width: 1600, height: 1000 };
 const programs = { "imgui-demo": "imgui-demo & a=$!",
   "X's imgui-x11": "Xsdl :0 -screen 1280x800 -nolock -dumbSched -s 0 & a=$!; until test -e /tmp/.X11-unix/X0; do sleep 0.1; done; DISPLAY=:0 imgui-x11 &" };
 
-const fixtures = { "sdl-fingers.c": "demos/cher/test/sdl-fingers.c" };
+const fixtures = { "sdl-fingers.c": "demos/cher/test/sdl-fingers.c", "sdl-closes.c": "demos/cher/test/sdl-closes.c" };
 for (const browser of browsers) await demoTest("SDL programs under cher", { image: "system", server: { fixtures }, browser, timeout: 300_000 }, async ({ server, open }) => {
   const { page, submit, text } = await open({ ...await windowSession(server, ["imgui-sdl2", "xorg-server", "imgui-x11"], ["audio"]), viewport });
   assert.equal(await submit("mkdir -p /tmp/home/.config/cher && printf '%s\\n' 'F9 fullscreen' 'F10 close' > /tmp/home/.config/cher/keys"), 0);
@@ -44,17 +44,47 @@ for (const browser of browsers) await demoTest("SDL programs under cher", { imag
   await page.close();
 
   const touched = await open({ ...await windowSession(server, ["sdl2"], ["audio"]), device: phoneContext(browser) });
-  assert.equal(await touched.submit(`curl -fsS ${server.origin}/fixture/sdl-fingers.c -o /tmp/fingers.c && ` +
-    "cc -O0 -I/usr/include/SDL2 /tmp/fingers.c -o /tmp/fingers -lSDL2"), 0, await touched.text());
-  const probe = touched.submit("export DOLLY_WINDOWS=/dev/win; cher & cher=$!; /tmp/fingers; s=$?; kill $cher; wait $cher; test $s = 0");
-  probe.catch(() => {});
-  await drawing(touched.page, 0);
-  const { width, height } = await touched.page.evaluate(() => { const { width, height } = document.querySelector("#display"); return { width, height }; });
-  await shows(touched.page, width / 2, height / 2, [0x40, 0x60, 0xff], "the SDL window");
-  const { fingers } = await phone(browser, touched.page);
-  const apart = async spread => [await framePoint(touched.page, width / 2 - spread, height / 2), await framePoint(touched.page, width / 2 + spread, height / 2)];
-  await fingers("touchStart", await apart(width / 10));
-  for (const part of [8, 6, 4, 3]) await fingers("touchMove", await apart(width / part));
-  await fingers("touchEnd", await apart(width / 3));
-  assert.equal(await probe, 0, await touched.text());
+  const compiled = async name => {
+    assert.equal(await touched.submit(`curl -fsS ${server.origin}/fixture/sdl-${name}.c -o /tmp/${name}.c && ` +
+      `cc -O0 -I/usr/include/SDL2 /tmp/${name}.c -o /tmp/${name} -lSDL2`), 0, await touched.text());
+  };
+  const under = async command => {
+    const before = await frames(touched.page);
+    const ended = touched.submit(`export DOLLY_WINDOWS=/dev/win; cher & cher=$!; ${command}; s=$?; kill $cher; wait $cher; test $s = 0`);
+    ended.catch(() => {});
+    await drawing(touched.page, before);
+    return { ended };
+  };
+  const alone = async command => {
+    const before = await frames(touched.page), ended = touched.submit(`unset DOLLY_WINDOWS; ${command}`);
+    ended.catch(() => {});
+    await drawing(touched.page, before);
+    // Its 320 columns become the page's.
+    await touched.page.waitForFunction(() => document.querySelector("#display").width > 320);
+    return { ended };
+  };
+  const size = () => touched.page.evaluate(() => { const { width, height } = document.querySelector("#display"); return [width, height]; });
+  const { fingers, dispatched } = await phone(browser, touched.page);
+  await compiled("fingers");
+  await compiled("closes");
+  for (const begin of [() => under("/tmp/fingers"), () => under("/tmp/fingers captured"), () => alone("/tmp/fingers captured")]) {
+    const { ended } = await begin(), [width, height] = await size();
+    await shows(touched.page, width / 2, height / 2, [0x40, 0x60, 0xff], "the SDL window");
+    const apart = async spread => [await framePoint(touched.page, width / 2 - spread, height / 2), await framePoint(touched.page, width / 2 + spread, height / 2)];
+    await fingers("touchStart", await apart(width / 10));
+    for (const part of [8, 6, 4, 3]) await fingers("touchMove", await apart(width / part));
+    await fingers("touchEnd", await apart(width / 3));
+    assert.equal(await ended, 0, await touched.text());
+  }
+  const { ended } = await under("/tmp/closes"), [width, height] = await size();
+  await shows(touched.page, width / 2, height / 2, [0x40, 0x60, 0xff], "the first SDL window");
+  const [x, y] = await framePoint(touched.page, width / 2, height / 2);
+  await dispatched("touchStart", [[x, y, 0]]);
+  await shows(touched.page, width / 2, height / 2, [0xff, 0xa0, 0x20], "the second SDL window, the finger still down");
+  await dispatched("touchMove", [[x, y + 20, 0]]);
+  await dispatched("touchEnd", [[x, y + 20, 0]]);
+  await dispatched("touchStart", [[x, y, 1]]);
+  await dispatched("touchEnd", [[x, y, 1]]);
+  assert.equal(await ended, 0, await touched.text());
+  console.log((await touched.text()).match(/^(closed:|fingers \d).*/gm)?.join("\n"));
 });

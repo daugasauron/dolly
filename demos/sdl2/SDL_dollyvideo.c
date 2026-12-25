@@ -214,6 +214,20 @@ static float DollyTouchFraction(int32_t value, int size)
     return size <= 0 ? 0.0f : SDL_clamp(value / (float)size, 0.0f, 1.0f);
 }
 
+/* A finger's move. A game that holds the pointer puts SDL's mouse back in the middle after each move, and SDL would
+   take the next for a jump from there: it is one from where the finger was. */
+static void DollySendTouchMotion(SDL_FingerID id, SDL_Window *window, float x, float y, float pressure)
+{
+    SDL_Mouse *mouse = SDL_GetMouse();
+    const SDL_Touch *touch = SDL_GetTouch(DOLLY_TOUCH_ID);
+    for (int i = 0; mouse->relative_mode && i < touch->num_fingers; ++i) {
+        if (touch->fingers[i]->id != id) continue;
+        mouse->last_x = (int)(touch->fingers[i]->x * window->w);
+        mouse->last_y = (int)(touch->fingers[i]->y * window->h);
+    }
+    SDL_SendTouchMotion(DOLLY_TOUCH_ID, id, window, x, y, pressure);
+}
+
 /* Each touch record is one of SDL's finger events; SDL makes its mouse and
    gestures of them itself. */
 static void DollyPumpTouch(DollyVideo *video)
@@ -234,7 +248,7 @@ static void DollyPumpTouch(DollyVideo *video)
             const float x = DollyTouchFraction(record->x, window->w), y = DollyTouchFraction(record->y, window->h);
             const float pressure = SDL_min(record->pressure / 1000.0f, 1.0f);
             if (record->phase == DOLLY_TOUCH_MOVE)
-                SDL_SendTouchMotion(DOLLY_TOUCH_ID, record->id, window, x, y, pressure);
+                DollySendTouchMotion(record->id, window, x, y, pressure);
             else
                 SDL_SendTouch(DOLLY_TOUCH_ID, record->id, window, record->phase == DOLLY_TOUCH_DOWN, x, y, pressure);
         }
@@ -440,6 +454,7 @@ static SDL_bool dolly_windows;
 typedef struct {
     tina_window window;
     SDL_Surface *pixels;
+    Sint32 fingers[DOLLY_TOUCH_FINGERS]; /* The contacts down in it; 0 is none. */
 } DollyWin;
 
 /* The title as one line: a control byte would end the command or start another. */
@@ -481,10 +496,14 @@ static void DollyWinDestroyFramebuffer(_THIS, SDL_Window *window)
     data->pixels = NULL;
 }
 
+/* The fingers still down in it lift: their own ends find no window, and SDL would hold its mouse's button for every other. */
 static void DollyWinDestroyWindow(_THIS, SDL_Window *window)
 {
     DollyWin *data = window->driverdata;
     if (!data) return;
+    for (size_t i = 0; i < SDL_arraysize(data->fingers); ++i)
+        if (data->fingers[i]) SDL_SendTouch(DOLLY_TOUCH_ID, data->fingers[i], window, SDL_FALSE, 0, 0, 0);
+    if (SDL_GetMouseFocus() == window) SDL_SetMouseFocus(NULL); /* The button's end gave it back. */
     SDL_FreeSurface(data->pixels);
     tina_window_close(&data->window);
     SDL_free(data);
@@ -526,7 +545,14 @@ static void DollyWinSendFinger(SDL_Window *window, const dolly_aretha_record *re
 {
     const float x = DollyTouchFraction(record->x, window->w), y = DollyTouchFraction(record->y, window->h);
     const float pressure = record->b ? SDL_min(record->b / 1000.0f, 1.0f) : 1.0f;
-    if (record->action == DOLLY_ARETHA_MOVE) SDL_SendTouchMotion(DOLLY_TOUCH_ID, record->a, window, x, y, pressure);
+    DollyWin *data = window->driverdata;
+    if (record->action != DOLLY_ARETHA_MOVE)
+        for (size_t i = 0; i < SDL_arraysize(data->fingers); ++i)
+            if (data->fingers[i] == (record->action == DOLLY_ARETHA_PRESS ? 0 : record->a)) {
+                data->fingers[i] = record->action == DOLLY_ARETHA_PRESS ? record->a : 0;
+                break;
+            }
+    if (record->action == DOLLY_ARETHA_MOVE) DollySendTouchMotion(record->a, window, x, y, pressure);
     else SDL_SendTouch(DOLLY_TOUCH_ID, record->a, window, record->action == DOLLY_ARETHA_PRESS, x, y, pressure);
 }
 
