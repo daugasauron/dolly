@@ -275,6 +275,31 @@ export const workbench = (hosts = [], packages = [], options = {}) =>
   composed(["download", "upload", "http", ...hosts], ["transfer", "curl", "libdolly-download", "libdolly-upload", ...packages],
     { base: "system", ...options });
 
+// Meters what the page plays, per channel, through a muted gain: page.addInitScript(meterAudio) before
+// boot, then heardAudio(page) is the loudest RMS [left, right] any of its sounds reached since
+// audioMeters was last emptied.
+export function meterAudio() {
+  globalThis.audioMeters = [];
+  const connect = AudioNode.prototype.connect;
+  AudioNode.prototype.connect = function(target, ...rest) {
+    if (!(target instanceof AudioDestinationNode)) return connect.call(this, target, ...rest);
+    const { context } = this, splitter = context.createChannelSplitter(2), mute = context.createGain();
+    const meters = [context.createAnalyser(), context.createAnalyser()], peak = [0, 0], samples = new Float32Array(2048);
+    mute.gain.value = 0;
+    connect.call(this, splitter);
+    meters.forEach((meter, channel) => { splitter.connect(meter, channel); meter.connect(mute); });
+    setInterval(() => {
+      if (!audioMeters.includes(peak)) audioMeters.push(peak.fill(0));
+      meters.forEach((meter, channel) => {
+        meter.getFloatTimeDomainData(samples);
+        peak[channel] = Math.max(peak[channel], Math.sqrt(samples.reduce((sum, x) => sum + x * x, 0) / samples.length));
+      });
+    }, 10);
+    return connect.call(mute, target);
+  };
+}
+export const heardAudio = page => page.evaluate(() => audioMeters.reduce((loudest, peak) => peak.map((x, i) => Math.max(x, loudest[i])), [0, 0]));
+
 // A phone's browser context: Chrome's Pixel 7; Firefox, which Playwright gives no phone, a touch
 // context of its size (no pointer hovers in either).
 export const phoneContext = name => name === "chromium" ? devices["Pixel 7"] : { hasTouch: true, viewport: devices["Pixel 7"].viewport };

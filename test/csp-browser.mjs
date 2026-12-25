@@ -1,7 +1,7 @@
 // A page under the strict Content-Security-Policy docs/embedding.md gives an embedding, with no
 // 'unsafe-inline' or 'unsafe-eval', on every response: system with html boots, an html@0
-// popup takes a form's fields, download@0 offers a file and upload@0's dialog opens, and the
-// browser reports no violation of the policy.
+// popup takes a form's fields, download@0 offers a file, upload@0's dialog opens and audio@0's
+// worklet loads, and the browser reports no violation of the policy.
 // Usage: node test/csp-browser.mjs [chromium|firefox ...]
 import assert from "node:assert/strict";
 import { browserTest, workbench } from "./browser.mjs";
@@ -34,5 +34,7 @@ await browserTest("csp", { image: "system", timeout: 300_000, server: { response
     await page.locator("#file-upload[open]").waitFor();
     await page.locator("#file-upload button", { hasText: "Cancel" }).click();
     assert.equal(await uploading, 1);
+    // The code a page loads through addModule: the audio thread's.
+    await page.evaluate(() => new AudioContext().audioWorklet.addModule("/host/audio/worklet.mjs"));
     assert.deepEqual(violations, []);
   });

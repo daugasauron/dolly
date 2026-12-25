@@ -86,7 +86,7 @@ for (const browser of browsers) await demoTest("0ad graphics", { image: "zero-ad
   assert.equal(demo.status, null);
   await page.keyboard.press("Control+c");
   assert.ok([0, 130].includes(await demo.done));
-  await page.waitForFunction(() => !__dolly.graphicsActive && __dolly.audio.activeScopes === 0 && __dolly.audio.buffers === 0);
+  await page.waitForFunction(() => !__dolly.graphicsActive && __dolly.audio.activeScopes === 0 && __dolly.audio.queuedFrames === 0);
   await cleanLog();
   assert.ok(await hasGameHud(page, await download("/opt/0ad/data/screenshots/screenshot0001.png", null)), "the engine's screenshot has the game's HUD");
   assert.match(await download("/opt/0ad/logs/mainlog.html"), /Dolly GPU: frame readback [1-9]\d*x\d+, 0 non-opaque pixels/,

@@ -18,7 +18,7 @@ import { mkdir } from "node:fs/promises";
 import { chromium, firefox } from "playwright-core";
 import { startBrowserServer } from "../test/browser-server.mjs";
 import { launchInstalledFirefox, routeAttributes, shellQuote } from "../test/browser.mjs";
-export { shellQuote, snapshotDisplay, waitForDisplay } from "../test/browser.mjs";
+export { heardAudio, meterAudio, shellQuote, snapshotDisplay, waitForDisplay } from "../test/browser.mjs";
 import { siteReference } from "../page/static-asset.mjs";
 
 const projectDir = new URL("..", import.meta.url).pathname;
@@ -192,34 +192,6 @@ export async function installProbe(...packages) {
   return { path: "/custom/rebuild/",
     setup: page => page.addInitScript(recipe => sessionStorage.setItem("dolly-custom-source", recipe), recipe) };
 }
-
-// Meters each sound source the page plays, per channel, through a muted gain,
-// as test/audio-browser.mjs does: page.addInitScript(meterAudio) before boot,
-// then heardAudio(page) is the loudest RMS [left, right] any source reached.
-export function meterAudio() {
-  globalThis.audioMeters = [];
-  const nativeSource = AudioContext.prototype.createBufferSource;
-  AudioContext.prototype.createBufferSource = function() {
-    const source = nativeSource.call(this), splitter = this.createChannelSplitter(2);
-    const mute = this.createGain(); mute.gain.value = 0; mute.connect(this.destination);
-    const meters = [this.createAnalyser(), this.createAnalyser()];
-    source.connect(splitter);
-    meters.forEach((meter, channel) => { splitter.connect(meter, channel); meter.connect(mute); });
-    const peak = [0, 0], samples = new Float32Array(2048);
-    const timer = setInterval(() => meters.forEach((meter, channel) => {
-      meter.getFloatTimeDomainData(samples);
-      peak[channel] = Math.max(peak[channel], Math.sqrt(samples.reduce((sum, x) => sum + x * x, 0) / samples.length));
-    }), 10);
-    source.addEventListener("ended", () => clearInterval(timer));
-    audioMeters.push(peak);
-    const connect = source.connect;
-    source.connect = function(target, ...args) {
-      return connect.call(this, target === this.context.destination ? mute : target, ...args);
-    };
-    return source;
-  };
-}
-export const heardAudio = page => page.evaluate(() => audioMeters.reduce((loudest, peak) => peak.map((x, i) => Math.max(x, loudest[i])), [0, 0]));
 
 export const gpuWindow = ["--ozone-platform=x11", "--enable-unsafe-webgpu", "--use-angle=vulkan", "--enable-features=Vulkan,VulkanFromANGLE"];
 export async function demoTest(label, { image, server: serverOptions, timeout = 300_000, webgpu = false,

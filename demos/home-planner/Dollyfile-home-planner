@@ -28,7 +28,7 @@ REQUIRES HOST dso@0
 INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa0004c907
 INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
 INSTALL /demos/godot/Dollyfile-godot 846d4c67f40b07818e6f50f90b0a870ed7405453936835976703ad4e2f1e0165
-INSTALL /demos/pi/Dollyfile-pi-dolly 8b42ef1fdb218a87c686ebfb13543e1704f9e6fe3cc622f07d95cebc06b97381
+INSTALL /demos/pi/Dollyfile-pi-dolly 5ac64e7697f427e2317c32e9197565652c5e0d935f2a35417bed0f1162a19772
 INSTALL /demos/home-planner/Dollyfile-pi-pane 6554db7f73398d4be7a181291b9ae6d6edf6d7640be373a8ecaaa09568bc1aa4
 INSTALL /demos/ffmpeg/Dollyfile-ffmpeg db9840b46ef4082e249bde0b38c513a767ada9a9e427eb01204869030e031c7e
 # The recipe engine, which a recipe built FROM this image resumes: a home of its own is this
