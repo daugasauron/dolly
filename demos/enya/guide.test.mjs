@@ -7,7 +7,7 @@ import { discoverImageDefinitions, selectImageDefinitions } from "../../scripts/
 import { packages, rows, withInstalled } from "./guide.mjs";
 
 // Words a use may begin a command with that no package needs to bring.
-const always = new Set([..."echo printf cat cd ls head".split(" "), ...packages.get("core").tools, ...packages.get("posix").tools, "git" /* git-http's remotes, for a git that is here */]);
+const always = new Set([..."echo printf cat cd ls head".split(" "), ...packages.get("core").tools, ...packages.get("posix").tools]);
 
 test("a row for each package, once", () => {
   assert.equal(new Set(rows.map(({ name }) => name)).size, rows.length);
