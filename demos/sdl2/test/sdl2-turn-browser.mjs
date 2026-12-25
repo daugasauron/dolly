@@ -40,7 +40,7 @@ for (const browser of browsers) await demoTest("sdl2 turn", { browser, image: "s
     "cc -I/usr/include/SDL2 /tmp/turn.c -o /tmp/turn -lSDL2 -ldolly-gpu"), 0, await text());
   for (const [mode, when, milliseconds] of [["surface", "shown"], ["surface", "busy", 3000], ["gpu", "shown"], ["gpu", "busy", 3000], ["open", "busy", 3000], ["late", "free", 1000]]) {
     // The terminal's own frame again, not the one the program before left.
-    await page.waitForFunction(() => !__dolly.gpu?.active && document.querySelector("#display").width > 640);
+    await page.waitForFunction(() => !__dolly.gpu?.active && document.querySelector("#display").width !== 640);
     const ended = submit(`/tmp/turn ${mode}`);
     const early = ended.then(async status => { throw new Error(`${mode} ended with ${status} before its second finger:\n${await text()}`); });
     early.catch(() => {});
