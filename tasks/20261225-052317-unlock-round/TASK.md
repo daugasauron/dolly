@@ -55,6 +55,11 @@ This answered the proposal of the same morning, so it also decides:
 - sdl-cher had been red in both: with a second workspace cher held a resting finger back until it moved. Mended in
   462746f33. cher-touch was red once at a wrong line of its new step (d3c728a34, the test only).
 - The coordinator's play on an emulated phone, 390x844: nothing red; Ladybird's part waits for its image.
+- With Ladybird (its test green in both browsers, 18:44): cher-gpu on the card in Chrome twice and in Firefox 25 of 29. One
+  Firefox run was black, very likely the page reading the older of two reports of the canvas (mended in 408facf9a: forced, it
+  gives that picture in both browsers). Three at one moment never got past loading, at load 65 to 71 with the profile on the
+  disk: `work/swarm/needs/r4-firefox-session-never-past-loading.md`. After the mend cher-gpu and gpu-render are green once
+  in each browser (19:39 to 19:42), Firefox's profile in memory.
 
 ## The last steps before anything is packaged (R4, 25 December)
 
