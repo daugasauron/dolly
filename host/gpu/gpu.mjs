@@ -154,7 +154,7 @@ export function browser(page) {
 }
 
 export function worker({ send, configuration, get }) {
-  let bridge, animation = 0;
+  let bridge, animation = 0, status = {};
   // This Worker's animation frames, counted while a program draws: the GPU Worker retires a
   // presented frame at one of them, so a surface goes at the display's rate. The page's would
   // make Chrome hold its pointer and wheel events for a frame; Chrome gave the GPU Worker none
@@ -166,6 +166,7 @@ export function worker({ send, configuration, get }) {
     if (shown && active === false) { cancelAnimationFrame(animation); animation = 0; }
   };
   return {
+    get surfaceSize() { return status.active ? { width: status.width, height: status.height } : undefined; },
     bindings: { "env.dolly_gpu_dispatch": (address, bytes) => {
       if (!bridge) return -E.ENOSYS;
       return bridge.dispatch({ address, bytes });
@@ -176,7 +177,11 @@ export function worker({ send, configuration, get }) {
       const { port1, port2 } = new MessageChannel();
       send({ type: "gpu-start", port: port2 }, [port2]);
       bridge = await createGpuBridge(memory, Number(kernel.dolly_gpu_mailbox_address()), port1, shown?.buffer,
-        () => get("runtime").serviceDeferred(), status => { counting(status.active); send({ ...status, type: "gpu-status" }); });
+        () => get("runtime").serviceDeferred(), message => {
+          status = { ...status, ...message };
+          counting(message.active);
+          send({ ...message, type: "gpu-status" });
+        });
     },
     dispose() { counting(false); bridge?.dispose(); bridge = null; },
   };

@@ -413,6 +413,11 @@ export function worker({ get, send, configuration, packageFiles }) {
     send({ type: "display-state", ...state });
   }
   return {
+    // The last frame's, in the bounds paint() holds it to: the guest writes these words.
+    get publishedSize() {
+      return { width: Math.min(Atomics.load(words, word + A.DOLLY_DISPLAY_WORD_FRAME_WIDTH) >>> 0, A.DOLLY_DISPLAY_MAX_WIDTH),
+        height: Math.min(Atomics.load(words, word + A.DOLLY_DISPLAY_WORD_FRAME_HEIGHT) >>> 0, A.DOLLY_DISPLAY_MAX_HEIGHT) };
+    },
     service() {
       if (!kernel) return;
       const status = kernel.dolly_terminal_present_pending();
