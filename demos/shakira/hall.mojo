@@ -2400,7 +2400,9 @@ struct Hall(Movable):
             ref s = self.sheets[i]
             ref w = self.windows[i]
             var tall = Float32(s.height) * w.size / 2
-            w.rise = w.rise.clamp(-h * 0.5 - tall + Float32(self.bar()), h * 0.62 - tall)
+            # A finger reaches all of the title: no part of it is over an upright screen's edge.
+            var top = h * 0.495 - Float32(s.strip) * w.size if self.tall() else h * 0.62
+            w.rise = w.rise.clamp(-h * 0.5 - tall + Float32(self.bar()), top - tall)
             var near: Float32 = 0.97
             if w.rise - tall < 0:
                 near = min(near, (self.floor_there() + h * 0.004) / (w.rise - tall))

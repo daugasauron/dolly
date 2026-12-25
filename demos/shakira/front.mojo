@@ -224,7 +224,7 @@ struct Front(Movable):
 
         def button(mut board: Board, mut spots: List[Spot], x: Int, icon: List[Float32], text: String, says: String, lit: Bool, wide: Int, ink: UInt32) {imm} -> Int:
             var own = (side if icon else 0) + (text_width(size, text) if text else 0) + (pad // 2 if icon and text else 0)
-            var w = max(own + 2 * pad, wide)
+            var w = wide if wide > 0 else own + 2 * pad
             var hovered = len(spots) == over
             if hovered or lit:
                 board.fill(x, line, w, high - line, RAISED)
