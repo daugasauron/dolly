@@ -37,7 +37,7 @@ func _ready() -> void:
 
 await demoTest("godot editor", { image: "default", timeout: 1_200_000 }, async ({ open }) => {
   const { page, run, start } = await open();
-  await run("amy install godot-editor && mkdir -p /tmp/editor-check");
+  await run("amy install godot godot-editor && mkdir -p /tmp/editor-check");
   for (const [name, text] of Object.entries(project)) await run(writeCommand(`/tmp/editor-check/${name}`, text));
   await run("cd /tmp/editor-check && godot-editor --headless --import > /dev/null 2>&1 && " +
     "godot-editor --headless --export-pack Dolly /tmp/editor-check.pck > /dev/null 2>&1");
