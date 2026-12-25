@@ -214,3 +214,8 @@ A first visit through a line of 10 Mbit/s and 80 ms made on this PC, files kept 
 
 The creature (`demos/creature`, 9244): 334 MB on the PC, 250 on a phone's shape, clay in hand after 51 and 49 s. Its page named its files from the root
 of the address and did not start inside the site; the card waits for that.
+
+**Cards and the catalog (R1, 26 December).** Packaging leaves out a card whose image is not in the release and names it (7c41c966a). The page's CSS now
+makes 2 to 5 of the demos large, by their number, so that no row has a hole with 4 to 14 of them; measured in Chrome at 320 to 1920 px
+(`demos/landing/test/front-phone-browser.mjs`; it fails when the rule is broken). Six more demos have a 1280 px picture, for when they move up.
+The deep hedger has a card, words and picture its owner's; it stands only where the image `deep-hedger` is in the release. Not yet played from the card in a window.

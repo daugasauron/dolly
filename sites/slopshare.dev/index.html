@@ -66,8 +66,13 @@
       /* A screen reader pauses between a name and what it is. */
       .card b::after, .tiles b::after { content: "" / ","; }
       .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: 0.6rem; }
-      .new { margin: 1rem 0 2.2rem; }
-      .new .large { grid-column: 1 / -1; }
+      .new { --wide: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8rem, 34%)), 1fr)); margin: 1rem 0 2.2rem; }
+      /* 2 to 5 large ones, as the number of demos asks, so that no row has a hole: each takes two of a PC's four
+         columns and a phone's whole width. Packaging leaves out those whose image is missing. */
+      .new .card:is(:nth-child(-n + 2), :nth-child(3):not(:nth-last-child(4n)), :nth-child(4):is(:nth-last-child(4n), :nth-last-child(4n + 1)), :nth-child(5):nth-last-child(4n + 3)) {
+        grid-column: var(--wide);
+        b { font-size: 1.25rem; }
+      }
       .card { display: block; padding-bottom: 0.6rem; }
       .card img, .card i { position: relative; display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; background: #1c1c1c; }
       /* The picture's colours alone where it does not come. */
@@ -78,7 +83,6 @@
       .start { grid-template-columns: 1fr; }
       .start .card { display: grid; grid-template-columns: 38% 1fr; grid-template-rows: auto 1fr; padding: 0; }
       .start img { grid-row: 1 / 3; align-self: start; }
-      .new .large b { font-size: 1.25rem; }
       .groups section { margin-top: 1.9rem; }
       .groups p { margin: -0.3rem 0 0.6rem; font-size: 0.88rem; }
       .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.2rem), 1fr)); gap: 0.5rem; }
@@ -98,8 +102,8 @@
       footer ul { display: flex; flex-wrap: wrap; gap: 0 1.6rem; margin: 0 0 1rem; padding: 0; list-style: none; }
       footer li a { display: inline-block; padding: 0.6rem 0; }
       @media (min-width: 44rem) {
-        .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; }
-        .new .large { grid-column: span 2; }
+        .cards, .new { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; }
+        .new { --wide: span 2; }
         .start { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         .start .card { display: block; padding-bottom: 0.6rem; }
         .tiles { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
@@ -118,32 +122,34 @@
       </header>
       <main>
         <nav class="cards new" id="demos" aria-label="Demos">
-          <a class="card large" href="./dominoes/" data-window="Dominoes" data-still><img src="./front/dominoes-page.webp" srcset="./front/dominoes-page-small.webp 800w, ./front/dominoes-page.webp 1280w" sizes="(min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#c8a576,#a87d66,#7f6755,#825835,#805330)" alt="" width="1280" height="800" fetchpriority="high" decoding="async">
+          <a class="card" href="./dominoes/" data-window="Dominoes" data-still><img src="./front/dominoes-page.webp" srcset="./front/dominoes-page-small.webp 800w, ./front/dominoes-page.webp 1280w" sizes="(min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#c8a576,#a87d66,#7f6755,#825835,#805330)" alt="" width="1280" height="800" fetchpriority="high" decoding="async">
             <b>Dominoes, one evening long</b> <span>6,952 stones and one push. A second chain types a command and shows its answer.</span></a>
-          <a class="card large" href="./gorge/" data-window="Six worlds" data-still><img src="./front/gorge-page.webp" srcset="./front/gorge-page-small.webp 800w, ./front/gorge-page.webp 1280w" sizes="(min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#3e2d24,#2c2624,#44342b,#6a5242,#503d2f)" alt="" width="1280" height="800" decoding="async">
+          <a class="card" href="./gorge/" data-window="Six worlds" data-still><img src="./front/gorge-page.webp" srcset="./front/gorge-page-small.webp 800w, ./front/gorge-page.webp 1280w" sizes="(min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#3e2d24,#2c2624,#44342b,#6a5242,#503d2f)" alt="" width="1280" height="800" decoding="async">
             <b>Six worlds to walk through</b> <span>A street in the rain, a reef, a canyon, snow, crystals, a cathedral.</span></a>
-          <a class="card large" href="./windfield/" data-window="A field in the wind" data-still><img src="./front/windfield-page.webp" srcset="./front/windfield-page-small.webp 800w, ./front/windfield-page.webp 1280w" sizes="(min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#c6c0b8,#d6c3ae,#b69b6e,#af833f,#957535)" alt="" width="1280" height="800" loading="lazy" decoding="async">
+          <a class="card" href="./windfield/" data-window="A field in the wind" data-still><img src="./front/windfield-page.webp" srcset="./front/windfield-page-small.webp 800w, ./front/windfield-page.webp 1280w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#c6c0b8,#d6c3ae,#b69b6e,#af833f,#957535)" alt="" width="1280" height="800" loading="lazy" decoding="async">
             <b>A field in the wind</b> <span>Grass and paper cranes. Draw where the wind blows.</span></a>
-          <a class="card" href="./machine/" data-window="Dolly from inside"><img src="./front/machine-page-page.webp" srcset="./front/machine-page-page-small.webp 480w, ./front/machine-page-page.webp 800w" sizes="(min-width: 44rem) min(20rem, 23vw), 10rem" style="background:linear-gradient(#293230,#3a352d,#312f2b,#3a3225,#201b16)" alt="" width="800" height="500" loading="lazy" decoding="async">
+          <a class="card" href="./machine/" data-window="Dolly from inside"><img src="./front/machine-page-page.webp" srcset="./front/machine-page-page-small.webp 480w, ./front/machine-page-page.webp 800w, ./front/machine-page-page-large.webp 1280w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#293230,#3a352d,#312f2b,#3a3225,#201b16)" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>Dolly from inside</b> <span>Type a command and see the programs, their memory and the files. 64 MB.</span></a>
-          <a class="card" href="./creature/" data-window="The creature"><img src="./front/creature-page.webp" srcset="./front/creature-page-small.webp 480w, ./front/creature-page.webp 800w" sizes="(min-width: 44rem) min(20rem, 23vw), 10rem" style="background:linear-gradient(#6a6052,#6d5e4d,#655b42,#655d3d,#504d37)" alt="" width="800" height="500" loading="lazy" decoding="async">
+          <a class="card" href="./creature/" data-window="The creature"><img src="./front/creature-page.webp" srcset="./front/creature-page-small.webp 480w, ./front/creature-page.webp 800w, ./front/creature-page-large.webp 1280w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#6a6052,#6d5e4d,#655b42,#655d3d,#504d37)" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>Shape a creature and let it run</b> <span>Pull horns and a tail out of the clay, paint it, and it walks through a ruin with others. 250 to 330 MB, a minute to open.</span></a>
-          <a class="card" href="./furor/" data-window="The office" data-still><img src="./front/furor-page.webp" srcset="./front/furor-page-small.webp 480w, ./front/furor-page.webp 800w" sizes="(min-width: 44rem) min(20rem, 23vw), 10rem" style="background:linear-gradient(#6b6f68,#635c53,#766d65,#887052,#977a58)" alt="" width="800" height="500" loading="lazy" decoding="async">
+          <a class="card" href="./furor/" data-window="The office" data-still><img src="./front/furor-page.webp" srcset="./front/furor-page-small.webp 480w, ./front/furor-page.webp 800w, ./front/furor-page-large.webp 1280w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#6b6f68,#635c53,#766d65,#887052,#977a58)" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>An office you can break</b> <span>Seven tools, and it goes back together.</span></a>
-          <a class="card" href="./forest/" data-window="The forest"><img src="./front/forest-alone-page.webp" srcset="./front/forest-alone-page-small.webp 480w, ./front/forest-alone-page.webp 800w" sizes="(min-width: 44rem) min(20rem, 23vw), 10rem" style="background:linear-gradient(#6d6056,#73624e,#8f6f46,#87663a,#77572f)" alt="" width="800" height="500" loading="lazy" decoding="async">
+          <a class="card" href="./forest/" data-window="The forest"><img src="./front/forest-alone-page.webp" srcset="./front/forest-alone-page-small.webp 480w, ./front/forest-alone-page.webp 800w, ./front/forest-alone-page-large.webp 1280w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#6d6056,#73624e,#8f6f46,#87663a,#77572f)" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>Every line Dolly ever had, as a forest</b> <span>Its source code: each trunk a file, each ray in it a line you can read. 32 MB.</span></a>
-          <a class="card" href="./shakira/" data-window="A house of windows" data-still><img src="./front/shakira-page.webp" srcset="./front/shakira-page-small.webp 480w, ./front/shakira-page.webp 800w" sizes="(min-width: 44rem) min(20rem, 23vw), 10rem" style="background:linear-gradient(#403939,#56555a,#3f3834,#383330,#453d3d)" alt="" width="800" height="500" loading="lazy" decoding="async">
+          <a class="card" href="./shakira/" data-window="A house of windows" data-still><img src="./front/shakira-page.webp" srcset="./front/shakira-page-small.webp 480w, ./front/shakira-page.webp 800w, ./front/shakira-page-large.webp 1280w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#403939,#56555a,#3f3834,#383330,#453d3d)" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>A house of windows over the sea</b> <span>Four rooms with running programs in them. 105 MB, half a minute to open.</span></a>
-          <a class="card" href="./rise/" data-window="A city that rises" data-still><img src="./front/rise-page.webp" srcset="./front/rise-page-small.webp 480w, ./front/rise-page.webp 800w" sizes="(min-width: 44rem) min(20rem, 23vw), 10rem" style="background:linear-gradient(#282c40,#37323d,#68615e,#666b69,#50504c)" alt="" width="800" height="500" loading="lazy" decoding="async">
+          <a class="card" href="./rise/" data-window="A city that rises" data-still><img src="./front/rise-page.webp" srcset="./front/rise-page-small.webp 480w, ./front/rise-page.webp 800w, ./front/rise-page-large.webp 1280w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#282c40,#37323d,#68615e,#666b69,#50504c)" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>A city that rises while a compiler works</b> <span>A house for each file. The longer it took, the taller. 47 MB.</span></a>
-          <a class="card" href="./world/" data-window="Twenty lines of C" data-still><img src="./front/world-page.webp" srcset="./front/world-page-small.webp 480w, ./front/world-page.webp 800w" sizes="(min-width: 44rem) min(20rem, 23vw), 10rem" style="background:linear-gradient(#4f5f7e,#908e8e,#7b6d57,#72654e,#524f3e)" alt="" width="800" height="500" loading="lazy" decoding="async">
+          <a class="card" href="./world/" data-window="Twenty lines of C" data-still><img src="./front/world-page.webp" srcset="./front/world-page-small.webp 480w, ./front/world-page.webp 800w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#4f5f7e,#908e8e,#7b6d57,#72654e,#524f3e)" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>A world made of twenty lines of C</b> <span>Change a number and the mountains move. 39 MB.</span></a>
-          <a class="card" href="./gravity/" data-window="A city of its own code" data-still><img src="./front/gravity-page.webp" srcset="./front/gravity-page-small.webp 480w, ./front/gravity-page.webp 800w" sizes="(min-width: 44rem) min(20rem, 23vw), 10rem" style="background:linear-gradient(#575266,#524540,#473e32,#504132,#302723)" alt="" width="800" height="500" loading="lazy" decoding="async">
+          <a class="card" href="./gravity/" data-window="A city of its own code" data-still><img src="./front/gravity-page.webp" srcset="./front/gravity-page-small.webp 480w, ./front/gravity-page.webp 800w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#575266,#524540,#473e32,#504132,#302723)" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>A city built from the code that holds it up</b> <span>Turn gravity up and the engine is compiled again. 42 MB.</span></a>
-          <a class="card" href="./bell/" data-window="The bell"><img src="./front/bell-page.webp" srcset="./front/bell-page-small.webp 480w, ./front/bell-page.webp 800w" sizes="(min-width: 44rem) min(20rem, 23vw), 10rem" style="background:linear-gradient(#5c5441,#615846,#625a47,#574e36,#4f492f)" alt="" width="800" height="500" loading="lazy" decoding="async">
+          <a class="card" href="./bell/" data-window="The bell"><img src="./front/bell-page.webp" srcset="./front/bell-page-small.webp 480w, ./front/bell-page.webp 800w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#5c5441,#615846,#625a47,#574e36,#4f492f)" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>Shape a bell and hear what it became</b> <span>641 kg of bronze, with sound. 65 MB, and as much again for the abbey.</span></a>
-          <a class="card" href="./every-byte-land/" data-window="Every byte" data-still><img src="./front/every-byte-land-page.webp" srcset="./front/every-byte-land-page-small.webp 480w, ./front/every-byte-land-page.webp 800w" sizes="(min-width: 44rem) min(20rem, 23vw), 10rem" style="background:linear-gradient(#4e4842,#604a35,#63392e,#61372b,#765c3f)" alt="" width="800" height="500" loading="lazy" decoding="async">
+          <a class="card" href="./every-byte-land/" data-window="Every byte" data-still><img src="./front/every-byte-land-page.webp" srcset="./front/every-byte-land-page-small.webp 480w, ./front/every-byte-land-page.webp 800w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#4e4842,#604a35,#63392e,#61372b,#765c3f)" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>Every byte of this computer</b> <span>Its files as one country, a column for each byte. 59 MB.</span></a>
+          <a class="card" href="./deep-hedger/" data-window="Deep hedger"><img src="./front/deep-hedger-page.webp" srcset="./front/deep-hedger-page-small.webp 480w, ./front/deep-hedger-page.webp 800w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:#26262b" alt="" width="800" height="500" loading="lazy" decoding="async">
+            <b>Drag a price, bend the future</b> <span>Pull one option's price; the futures bend until hedging costs what you said.</span></a>
         </nav>
         <nav aria-labelledby="start">
           <h2 id="start">Start</h2>
