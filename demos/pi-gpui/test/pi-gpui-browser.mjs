@@ -2,7 +2,8 @@
 // typed prompt reaches the model, its tool call runs in the project and the answer streams in; the
 // answer, selected with the pointer, copied and pasted, is the next prompt; the wheel scrolls; the
 // title bar's control makes the window the screen's size; closed and started again, it
-// shows the conversation it had; quit, it leaves no process.
+// shows the conversation it had; the projects' + makes folders that were not there, each with a
+// session that runs in it; quit, it leaves no process.
 // On gpu@0 with a real adapter, and on the CPU.
 // Usage: [DOLLY_BROWSER=firefox] node demos/pi-gpui/test/pi-gpui-browser.mjs
 import assert from "node:assert/strict";
@@ -40,12 +41,13 @@ const provider = createServer(async (request, response) => {
   response.writeHead(200, { ...cors, "content-type": "text/event-stream; charset=utf-8" });
   const send = (delta, finish_reason = null) => response.write(`data: ${JSON.stringify({ id: "scripted", object: "chat.completion.chunk",
     created: 0, model: "scripted", choices: [{ index: 0, delta, finish_reason }] })}\n\n`);
-  if (last.role === "user" && user.includes("What is here?")) {
+  const command = { "What is here?": "ls && echo TOOL-RAN", "Where is this?": "pwd" }[user.trim()];
+  if (last.role === "user" && command) {
     send({ role: "assistant", tool_calls: [{ index: 0, id: "call_1", type: "function",
-      function: { name: "bash", arguments: JSON.stringify({ command: "ls && echo TOOL-RAN" }) } }] });
+      function: { name: "bash", arguments: JSON.stringify({ command }) } }] });
     send({}, "tool_calls");
   } else {
-    for (const word of (user.includes("What is here?") ? answer.split(/(?<= )/) : paragraphs.split(/(?<=\n\n)/))) {
+    for (const word of (command ? answer.split(/(?<= )/) : paragraphs.split(/(?<=\n\n)/))) {
       send({ content: word });
       await sleep(10);
     }
@@ -111,24 +113,28 @@ for (const browser of browsers) for (const adapter of process.env.ONLY === "cpu"
     const { width, height } = adapter ? __dolly.gpu : canvas, scale = Math.min(bounds.width / width, bounds.height / height);
     return [bounds.left + (bounds.width - width * scale) / 2 + x * scale, bounds.top + (bounds.height - height * scale) / 2 + y * scale];
   }, [x, y, adapter]);
-  const colours = async (x, y, width, height) => {
+  // Of a part of the frame: how many pixels of each row are near a colour, and whether all are one. Counted in
+  // the page: Firefox took 22 s to hand over the transcript's pixels.
+  const look = async ([x, y, width, height], colour = [0, 0, 0]) => {
     const [left, top] = await at(x, y);
     const png = (await page.screenshot({ clip: { x: left, y: top, width, height } })).toString("base64");
-    return page.evaluate(async png => {
+    return page.evaluate(async ([png, [r, g, b]]) => {
       const image = new Image();
       image.src = `data:image/png;base64,${png}`;
       await image.decode();
       const context = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height }).getContext("2d");
       context.drawImage(image, 0, 0);
-      return [...context.getImageData(0, 0, image.width, image.height).data];
-    }, png);
+      const { data, width, height } = context.getImageData(0, 0, image.width, image.height);
+      const rows = Array.from({ length: height }, (_, row) => {
+        let count = 0;
+        for (let at = row * width * 4; at < (row + 1) * width * 4; at += 4)
+          if (Math.abs(data[at] - r) + Math.abs(data[at + 1] - g) + Math.abs(data[at + 2] - b) < 24) count++;
+        return count;
+      });
+      return { rows, uniform: data.every((value, at) => value === data[at % 4]) };
+    }, [png, colour]);
   };
-  const near = (pixels, [r, g, b]) => {
-    let count = 0;
-    for (let at = 0; at < pixels.length; at += 4)
-      if (Math.abs(pixels[at] - r) + Math.abs(pixels[at + 1] - g) + Math.abs(pixels[at + 2] - b) < 24) count++;
-    return count;
-  };
+  const near = async (part, colour) => (await look(part, colour)).rows.reduce((sum, count) => sum + count, 0);
   const ink = [0xe8, 0xe3, 0xd7], accentBorder = [0x7e, 0x71, 0x3b];
   const shot = step => page.screenshot({ path: `${evidence}${name}-${step}.png` });
   // The window's frame under cher (desk.mojo): 24 pixels of title bar over its pixels, whose controls
@@ -136,13 +142,15 @@ for (const browser of browsers) for (const adapter of process.env.ONLY === "cpu"
   const [width, height] = await page.evaluate(adapter => adapter ? [__dolly.gpu.width, __dolly.gpu.height]
     : [document.querySelector("#display").width, document.querySelector("#display").height], adapter);
   // Pi is ready once the message field takes text: the app draws first, then starts pi.
-  if (process.env.PROBE) return void await (await import(process.env.PROBE)).default({ sleep, page, at, colours, near, until, name, evidence,
+  if (process.env.PROBE) return void await (await import(process.env.PROBE)).default({ sleep, page, at, look, near, until, name, evidence,
     requests: () => requests, submit, text, ended, adapter, width, height, shot, ink, answer });
   // The window as cher places it, and in it the transcript and the message field.
   const own = { x: 40, y: 64, width: 1180, height: 800 };
   const field = [own.x + 720, own.y + 732], transcript = [own.x + 316, own.y + 80, 820, 610];
+  const plus = [own.x + 252, own.y + 60];
   // The message field's border, which is Dolly's yellow while it has the keys.
-  await until("the message field", 120, async () => near(await colours(0, height * 0.7, width, height * 0.22), accentBorder) > 400);
+  const composer = [0, height * 0.7, width, height * 0.22];
+  await until("the message field", 120, async () => await near(composer, accentBorder) > 400);
   console.log(`${name}: ready after ${((Date.now() - start) / 1000).toFixed(1)} s`);
   await page.keyboard.type("What is here?");
   await page.keyboard.press("Enter");
@@ -151,10 +159,9 @@ for (const browser of browsers) for (const adapter of process.env.ONLY === "cpu"
   // The answer, the lowest line of the transcript once it stands still.
   let line = 0;
   await until("the answer", 30, async () => {
-    const [x, y, wide, tall] = transcript, pixels = await colours(x, y, wide, tall), row = pixels.length / tall;
-    const lowest = Array.from({ length: tall }, (_, at) => at).findLast(at => near(pixels.slice(at * row, (at + 1) * row), ink) > 20);
-    const still = lowest !== undefined && line === y + lowest;
-    line = y + (lowest ?? 0);
+    const written = transcript[1] + (await look(transcript, ink)).rows.findLastIndex(count => count > 20);
+    const still = written >= transcript[1] && line === written;
+    line = written;
     return still;
   });
   await shot("answer");
@@ -175,7 +182,7 @@ for (const browser of browsers) for (const adapter of process.env.ONLY === "cpu"
   // A long answer, scrolled: up shows other rows, and the frames keep coming.
   await sleep(8000);
   const frames = () => page.evaluate(adapter => adapter ? __dolly.gpu.stats.frames : Number(document.documentElement.dataset.frameSequence), adapter);
-  const before = await colours(...transcript);
+  const { rows: before } = await look(transcript, ink);
   await page.mouse.move(...await at(760, 400));
   const [from, since] = [await frames(), Date.now()];
   for (let notch = 0; notch < 100; notch++) {
@@ -184,13 +191,13 @@ for (const browser of browsers) for (const adapter of process.env.ONLY === "cpu"
   }
   console.log(`${name}: ${((await frames() - from) / ((Date.now() - since) / 1000)).toFixed(0)} frames a second while scrolling`);
   await sleep(500);
-  assert.notDeepEqual(await colours(...transcript), before, "the wheel scrolls the transcript");
+  assert.notDeepEqual((await look(transcript, ink)).rows, before, "the wheel scrolls the transcript");
   await shot("scrolled");
   // Maximized, it reaches the screen's right edge; closed, it is gone with its pi.
-  const corner = [width - 50, 28, 48, 30], uniform = pixels => pixels.every((value, at) => value === pixels[at % 4]);
-  assert.ok(uniform(await colours(...corner)), "the desktop beside the window");
+  const corner = [width - 50, 28, 48, 30];
+  assert.ok((await look(corner)).uniform, "the desktop beside the window");
   await page.mouse.click(...await at(own.x + own.width + 1 - 70, own.y - 12));
-  await until("the window maximized", 20, async () => !uniform(await colours(...corner)));
+  await until("the window maximized", 20, async () => !(await look(corner)).uniform);
   await sleep(500);
   await shot("maximized");
   await page.mouse.click(...await at(width - 1 - 14, 12));
@@ -201,11 +208,26 @@ for (const browser of browsers) for (const adapter of process.env.ONLY === "cpu"
   await until("the first app's end, with status 0", 30, () => reports.includes(`app ${first} ended 0`));
   const second = await until("the second app's start", 30, () => started("again"));
   assert.notEqual(second, first);
-  await until("the maximized window gone", 30, async () => uniform(await colours(...corner)));
-  await until("the message field again", 60, async () => near(await colours(0, height * 0.7, width, height * 0.22), accentBorder) > 400);
-  await until("the conversation again", 30, async () => near(await colours(...transcript), ink) > 1500);
+  await until("the maximized window gone", 30, async () => (await look(corner)).uniform);
+  await until("the message field again", 60, async () => await near(composer, accentBorder) > 400);
+  await until("the conversation again", 30, async () => await near(transcript, ink) > 1500);
   assert.equal(requests.length, asked, "no request to the model");
   await shot("again");
+  // The + makes a folder of the name typed, one with spaces too, and the session in it is ready to type in.
+  for (const name of ["my first project", "second"]) {
+    await page.mouse.click(...await at(...plus));
+    await sleep(500);
+    await page.keyboard.type(name);
+    await shot(`project-${name.split(" ")[0]}`);
+    await page.keyboard.press("Enter");
+    await until("the new session", 60, async () => await near(composer, accentBorder) > 400);
+    requests = [];
+    await page.keyboard.type("Where is this?");
+    await page.keyboard.press("Enter");
+    const result = await until("the folder", 60, () => requests.find(({ role }) => role === "tool"));
+    assert.equal(result.last.trim(), `/tmp/proj/${name}`);
+  }
+  await shot("projects");
   await page.keyboard.press("Control+q");
   await ended;
   const last = await text();

@@ -49,6 +49,25 @@ diff -ruN a/src/chat/log_viewer.rs b/src/chat/log_viewer.rs
                                  .child(
                                      div().flex_1().min_w(px(0.)).child(
                                          Label::new(attachments::display_text(detail))
+@@ -381,15 +381,15 @@
+                                             )
+                                         }),
+                                 )
+-                                .child(
++                                .children(crate::platform::OPENS_FILES.then(|| {
+                                     IconButton::new("log-open", IconName::File)
+                                         .size(ButtonSize::Compact)
+                                         .icon_size(IconSize::XSmall)
+                                         .tooltip(Tooltip::text(t!("log-open-in-editor")))
+                                         .on_click(move |_, _, _| {
+                                             open_log_in_editor(file.as_deref(), &editor_text)
+-                                        }),
+-                                )
++                                        })
++                                }))
+                                 .child(
+                                     IconButton::new("log-close", IconName::Close)
+                                         .size(ButtonSize::Compact)
 diff -ruN a/src/chat.rs b/src/chat.rs
 --- a/src/chat.rs
 +++ b/src/chat.rs
@@ -102,6 +121,15 @@ diff -ruN a/src/chat.rs b/src/chat.rs
                      status: ToolStatus::Running,
                      output: String::new(),
                      images: Vec::new(),
+@@ -1765,7 +1773,7 @@
+             "export_html" => {
+                 if let Some(path) = data["path"].as_str() {
+                     self.push_notice(Tone::Info, t!("chat-exported-to", path = path));
+-                    cx.open_with_system(Path::new(path));
++                    crate::platform::open_file(cx, Path::new(path));
+                 }
+             }
+             _ => {}
 @@ -2692,8 +2700,16 @@
  
      fn toggle_tool(&mut self, row: usize, cx: &mut Context<Self>) {
@@ -293,7 +321,25 @@ diff -ruN a/src/chat.rs b/src/chat.rs
                  Connection::Ready(_) => v_flex()
                      .items_center()
                      .gap(px(8.))
-@@ -4283,6 +4368,7 @@
+@@ -4246,12 +4331,15 @@
+                     ),
+                 Connection::Failed(_) | Connection::Exited(_) => v_flex(),
+             };
++            // Taller than its place, on a phone's side, it scrolls: the composer stays in the window.
+             div()
++                .id("chat-empty")
+                 .flex_1()
++                .min_h(px(0.))
++                .overflow_y_scroll()
+                 .flex()
+-                .items_center()
+                 .justify_center()
+-                .child(content)
++                .child(content.my_auto())
+                 .into_any_element()
+         } else {
+             div()
+@@ -4283,6 +4371,7 @@
  
          // Spinners and loading labels only move while pi is busy.
          let animating = self.running
@@ -301,7 +347,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
              || self.pending_prompt
              || self.loading_history
              || self.switching_model
-@@ -4484,6 +4570,7 @@
+@@ -4484,6 +4573,7 @@
                          ),
                          name,
                          detail: tool_detail(&block["arguments"]),
@@ -309,7 +355,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
                          status: ToolStatus::Running,
                          output: String::new(),
                          images: Vec::new(),
-@@ -4541,6 +4628,7 @@
+@@ -4541,6 +4631,7 @@
                  rows.push(Row::Tool {
                      name: "bash (manual)".to_string(),
                      detail: tool_detail(&json!({ "command": message["command"] })),
@@ -317,7 +363,12 @@ diff -ruN a/src/chat.rs b/src/chat.rs
                      status: if message["exitCode"].as_i64() == Some(0) {
                          ToolStatus::Done
                      } else {
-@@ -4707,8 +4795,8 @@
+@@ -4703,12 +4794,12 @@
+                 .overflow_hidden()
+                 .when_some(path, |this, path| {
+                     this.cursor_pointer()
+-                        .on_click(move |_, _, cx| cx.open_with_system(&path))
++                        .on_click(move |_, _, cx| crate::platform::open_file(cx, &path))
                  })
                  .child(
                      gpui::img(picture.source())
@@ -328,7 +379,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
                          .object_fit(gpui::ObjectFit::Contain),
                  )
          }))
-@@ -4918,8 +5006,27 @@
+@@ -4918,8 +5009,27 @@
      Vec::new()
  }
  
@@ -357,7 +408,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
          "command",
          "path",
          "file_path",
-@@ -4927,19 +5034,39 @@
+@@ -4927,19 +5037,39 @@
          "query",
          "url",
          "task",
@@ -406,7 +457,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
  }
  
  fn preview_lines(text: &str) -> String {
-@@ -5232,6 +5359,16 @@
+@@ -5232,6 +5362,16 @@
      }
  
      #[test]
@@ -423,18 +474,76 @@ diff -ruN a/src/chat.rs b/src/chat.rs
      fn tool_outputs_detect_languages_and_edit_diffs() {
          assert_eq!(tool_output_language("src/chat.rs"), Some("rs"));
          assert_eq!(tool_output_language("src/chat.rs:10-40"), Some("rs"));
+diff -ruN a/src/file_tree.rs b/src/file_tree.rs
+--- a/src/file_tree.rs
++++ b/src/file_tree.rs
+@@ -502,7 +502,7 @@
+         };
+         let path = menu.path.clone();
+         let relative = self.relative_path(&menu.path);
+-        let open = (!is_dir).then(|| {
++        let open = (!is_dir && crate::platform::OPENS_FILES).then(|| {
+             let path = path.clone();
+             item("file-menu-open", IconName::File, t!("files-open-in-editor")).on_click(
+                 cx.listener(move |this, _, _, cx| {
+@@ -525,7 +525,7 @@
+                 cx.notify();
+             }))
+         };
+-        let reveal = {
++        let reveal = crate::platform::OPENS_FILES.then(|| {
+             let path = path.clone();
+             item(
+                 "file-menu-reveal",
+@@ -541,7 +541,7 @@
+                 crate::platform::reveal_in_file_manager(&path);
+                 cx.notify();
+             }))
+-        };
++        });
+         let copy = item(
+             "file-menu-copy",
+             IconName::Copy,
+@@ -570,7 +570,7 @@
+                     }))
+                     .children(open)
+                     .child(insert)
+-                    .child(reveal)
++                    .children(reveal)
+                     .child(copy),
+             ),
+         )
+diff -ruN a/src/file_view.rs b/src/file_view.rs
+--- a/src/file_view.rs
++++ b/src/file_view.rs
+@@ -687,11 +687,11 @@
+             )
+             .children(preview_toggle)
+             .children(wrap_toggle)
+-            .child(
++            .children(crate::platform::OPENS_FILES.then(|| {
+                 Button::new("file-open-in-editor", t!("files-open-in-editor"))
+                     .icon(IconName::File)
+-                    .on_click(move |_, _, _| crate::platform::open_in_editor(&path)),
+-            )
++                    .on_click(move |_, _, _| crate::platform::open_in_editor(&path))
++            }))
+             .into_any_element()
+     }
+ 
 diff -ruN a/src/hub/add_project.rs b/src/hub/add_project.rs
 --- a/src/hub/add_project.rs
 +++ b/src/hub/add_project.rs
-@@ -0,0 +1,192 @@
-+//! Adding a project by typing its folder: Dolly has no file dialog. The folders that start with
-+//! what is typed are listed under the field; Tab takes the marked one, Enter adds the project.
+@@ -0,0 +1,224 @@
++//! Adding a project by typing its folder: Dolly has no file dialog. Under the field stands what
++//! Enter does, open that folder or make it, and then the folders that start with what is typed: Tab
++//! takes the first, or the one marked with Up and Down.
 +
 +use std::path::{Path, PathBuf};
 +
 +use gpui::{
-+    AnyElement, ClickEvent, Context, Entity, Focusable, KeyBinding, SharedString, Subscription,
-+    Window, actions, div, px,
++    AnyElement, ClickEvent, Context, Entity, Focusable, KeyBinding, Subscription, Window, actions,
++    div, px,
 +};
 +
 +use super::{CancelRename, HubView};
@@ -449,6 +558,7 @@ diff -ruN a/src/hub/add_project.rs b/src/hub/add_project.rs
 +pub(super) struct AddProject {
 +    input: Entity<TextInput>,
 +    folders: Vec<PathBuf>,
++    /// The row Enter takes: 0 opens what is typed, the folders follow.
 +    marked: usize,
 +    _typed: Subscription,
 +}
@@ -460,13 +570,13 @@ diff -ruN a/src/hub/add_project.rs b/src/hub/add_project.rs
 +    ]);
 +}
 +
-+/// What is typed as a path; `~` is the home folder.
++/// What is typed as a path; `~` is the home folder, and a bare name is one where the app runs.
 +fn typed_path(text: &str) -> PathBuf {
 +    let text = text.trim();
 +    let home = crate::sessions::home_directory();
 +    match (text.strip_prefix('~'), home) {
 +        (Some(rest), Some(home)) => home.join(rest.trim_start_matches('/')),
-+        _ => PathBuf::from(text),
++        _ => std::env::current_dir().unwrap_or_default().join(text),
 +    }
 +}
 +
@@ -527,20 +637,19 @@ diff -ruN a/src/hub/add_project.rs b/src/hub/add_project.rs
 +    }
 +
 +    fn mark_folder(&mut self, by: isize, cx: &mut Context<Self>) {
-+        if let Some(adding) = &mut self.adding_project
-+            && !adding.folders.is_empty()
-+        {
-+            let count = adding.folders.len() as isize;
++        if let Some(adding) = &mut self.adding_project {
++            let count = adding.folders.len() as isize + 1;
 +            adding.marked = (adding.marked as isize + by).rem_euclid(count) as usize;
 +            cx.notify();
 +        }
 +    }
 +
-+    fn complete_folder(&mut self, index: Option<usize>, cx: &mut Context<Self>) {
++    fn complete_folder(&mut self, row: Option<usize>, cx: &mut Context<Self>) {
 +        let Some(adding) = &self.adding_project else {
 +            return;
 +        };
-+        if let Some(folder) = adding.folders.get(index.unwrap_or(adding.marked)) {
++        let row = row.unwrap_or(adding.marked).max(1);
++        if let Some(folder) = adding.folders.get(row - 1) {
 +            let text = format!("{}/", folder.display());
 +            adding
 +                .input
@@ -549,47 +658,78 @@ diff -ruN a/src/hub/add_project.rs b/src/hub/add_project.rs
 +        }
 +    }
 +
++    fn enter(&mut self, cx: &mut Context<Self>) {
++        match &self.adding_project {
++            Some(adding) if adding.marked > 0 => self.complete_folder(None, cx),
++            _ => self.commit_project(cx),
++        }
++    }
++
++    /// Opens the folder that is typed, made if it is new, with a session in it.
 +    fn commit_project(&mut self, cx: &mut Context<Self>) {
 +        let Some(adding) = &self.adding_project else {
 +            return;
 +        };
-+        let text = adding.input.read(cx).text();
-+        match crate::platform::canonical(&typed_path(&text)) {
-+            Ok(folder) if folder.is_dir() => {
-+                self.adding_project = None;
-+                self.focus_active_chat = true;
-+                self.notice = None;
-+                self.add_workspace(folder, cx);
-+                self.save(cx);
-+            }
-+            _ => {
-+                let error = format!("{} is not a folder", text.trim());
-+                self.notice = Some((t!("hub-picker-failed", error = error), Color::Warning));
-+            }
++        let path = typed_path(&adding.input.read(cx).text());
++        // Says "File exists" where a file has the name.
++        if let Err(error) = std::fs::create_dir_all(&path) {
++            let folder = path.display();
++            self.notice = Some((format!("{folder}: {error}"), Color::Warning));
++            return cx.notify();
 +        }
++        let path = crate::platform::canonical(&path).unwrap_or(path);
++        self.notice = None;
++        self.add_workspace(path.clone(), cx);
++        self.save(cx);
++        self.close_add_project(cx);
++        self.start_chat(&path, None, cx);
++    }
++
++    fn close_add_project(&mut self, cx: &mut Context<Self>) {
++        self.adding_project = None;
++        self.focus_active_chat = true;
 +        cx.notify();
 +    }
 +
 +    pub(super) fn render_add_project(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
 +        let adding = self.adding_project.as_ref()?;
 +        let colors = cx.theme().colors.clone();
-+        let folders = adding.folders.iter().enumerate().map(|(index, folder)| {
-+            let name = folder.file_name().unwrap_or_default().to_string_lossy();
++        let row = |index: usize, icon: IconName, text: String| {
 +            h_flex()
-+                .id(("add-project-folder", index))
-+                .h(ui_px(24., cx))
++                .id(("add-project-row", index))
++                .min_h(ui_px(28., cx))
 +                .px(px(6.))
++                .gap(px(6.))
 +                .rounded(px(4.))
 +                .cursor_pointer()
 +                .when(index == adding.marked, |this| {
 +                    this.bg(colors.ghost_element_selected)
 +                })
 +                .hover(|style| style.bg(colors.ghost_element_hover))
-+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-+                    this.complete_folder(Some(index), cx)
-+                }))
-+                .child(Label::new(SharedString::from(format!("{name}/"))).size(LabelSize::Small))
++                .child(Icon::new(icon).size(IconSize::XSmall).color(Color::Muted))
++                .child(Label::new(text).size(LabelSize::Small).truncate())
++        };
++        let typed = typed_path(&adding.input.read(cx).text());
++        let name = typed.file_name().unwrap_or(typed.as_os_str());
++        let name = name.to_string_lossy();
++        let open = if typed.exists() {
++            row(0, IconName::FolderOpen, format!("Open {name}"))
++        } else {
++            row(0, IconName::Plus, format!("Make {name} and open it"))
++        };
++        let open =
++            open.on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.commit_project(cx)));
++        let folders = adding.folders.iter().enumerate().map(|(index, folder)| {
++            let name = folder.file_name().unwrap_or_default().to_string_lossy();
++            row(index + 1, IconName::Folder, format!("{name}/")).on_click(cx.listener(
++                move |this, _: &ClickEvent, _, cx| this.complete_folder(Some(index + 1), cx),
++            ))
 +        });
++        let close = IconButton::new("add-project-close", IconName::Close)
++            .size(ButtonSize::Compact)
++            .icon_size(IconSize::XSmall)
++            .tooltip(Tooltip::with_keys(t!("hub-cancel"), "Esc"))
++            .on_click(cx.listener(|this, _, _, cx| this.close_add_project(cx)));
 +        Some(
 +            v_flex()
 +                .id("add-project")
@@ -602,27 +742,39 @@ diff -ruN a/src/hub/add_project.rs b/src/hub/add_project.rs
 +                .rounded(px(6.))
 +                .border_1()
 +                .border_color(colors.border_focused)
-+                .on_action(
-+                    cx.listener(|this, _: &crate::chat::Submit, _, cx| this.commit_project(cx)),
-+                )
++                .on_action(cx.listener(|this, _: &crate::chat::Submit, _, cx| this.enter(cx)))
 +                .on_action(cx.listener(|this, _: &Complete, _, cx| this.complete_folder(None, cx)))
 +                .on_action(cx.listener(|this, _: &Up, _, cx| this.mark_folder(-1, cx)))
 +                .on_action(cx.listener(|this, _: &Down, _, cx| this.mark_folder(1, cx)))
-+                .on_action(cx.listener(|this, _: &CancelRename, _, cx| {
-+                    this.adding_project = None;
-+                    this.focus_active_chat = true;
-+                    cx.notify();
-+                }))
-+                .child(div().px(px(2.)).child(adding.input.clone()))
++                .on_action(cx.listener(|this, _: &CancelRename, _, cx| this.close_add_project(cx)))
++                .child(
++                    h_flex()
++                        .px(px(2.))
++                        .child(div().flex_1().min_w(px(0.)).child(adding.input.clone()))
++                        .child(close),
++                )
++                .child(open)
 +                .children(folders)
 +                .into_any_element(),
 +        )
 +    }
 +}
+diff -ruN a/src/hub/login.rs b/src/hub/login.rs
+--- a/src/hub/login.rs
++++ b/src/hub/login.rs
+@@ -589,7 +589,7 @@
+                         .cursor_pointer()
+                         .text_color(colors.text_accent)
+                         .tooltip(Tooltip::text(t!("login-open-in-the-browser")))
+-                        .on_click(move |_, _, cx| cx.open_url(&url))
++                        .on_click(move |_, _, cx| crate::platform::open_url(cx, &url))
+                         .child(
+                             Label::new(text.to_string())
+                                 .size(LabelSize::Small)
 diff -ruN a/src/hub.rs b/src/hub.rs
 --- a/src/hub.rs
 +++ b/src/hub.rs
-@@ -66,6 +66,7 @@
+@@ -66,12 +66,20 @@
      ]
  );
  
@@ -630,7 +782,20 @@ diff -ruN a/src/hub.rs b/src/hub.rs
  mod login;
  mod search;
  mod setups_page;
-@@ -91,6 +92,8 @@
+ 
+ pub(crate) use search::thousands;
+ 
++/// A file to show in a file tab of this window.
++#[derive(Clone, PartialEq, Debug, gpui::Action)]
++#[action(namespace = hub, no_json)]
++pub struct ShowFile {
++    pub path: PathBuf,
++}
++
+ /// ⌘1…⌘9: the n-th open session tab (1-based).
+ #[derive(Clone, PartialEq, Debug, gpui::Action)]
+ #[action(namespace = hub, no_json)]
+@@ -91,6 +99,8 @@
  const FILE_PANE_MIN_WIDTH: f32 = 260.;
  const FILE_PANE_MAX_WIDTH: f32 = 1200.;
  const MAIN_MIN_WIDTH: f32 = 260.;
@@ -639,7 +804,7 @@ diff -ruN a/src/hub.rs b/src/hub.rs
  const SESSIONS_PER_WORKSPACE: usize = 20;
  /// How long the first sessions wait for plugin manifests to be read.
  const PLUGIN_LOAD_PATIENCE: std::time::Duration = std::time::Duration::from_secs(3);
-@@ -125,6 +128,7 @@
+@@ -125,6 +135,7 @@
  const TRAFFIC_LIGHT_PADDING: f32 = 84.;
  
  pub fn bind_keys(cx: &mut App) {
@@ -647,7 +812,7 @@ diff -ruN a/src/hub.rs b/src/hub.rs
      cx.bind_keys([
          KeyBinding::new(
              &crate::keys::binding("cmd-o"),
-@@ -455,6 +459,11 @@
+@@ -455,6 +466,11 @@
      /// opened from the title bar. Holds where it opens.
      app_menu: Option<Point<Pixels>>,
      renaming: Option<Renaming>,
@@ -659,7 +824,7 @@ diff -ruN a/src/hub.rs b/src/hub.rs
      /// Sessions being renamed through a short-lived pi process.
      renaming_sessions: HashSet<PathBuf>,
      /// ⌘ is held: the tabs show ⌘1…⌘9.
-@@ -685,6 +694,9 @@
+@@ -685,6 +701,9 @@
              session_menu: None,
              app_menu: None,
              renaming: None,
@@ -669,7 +834,7 @@ diff -ruN a/src/hub.rs b/src/hub.rs
              renaming_sessions: HashSet::new(),
              command_held: false,
              sidebar_scroll: ScrollHandle::new(),
-@@ -740,9 +752,29 @@
+@@ -740,9 +759,29 @@
              .as_deref()
              .map(load_hidden_sessions)
              .unwrap_or_default();
@@ -700,7 +865,7 @@ diff -ruN a/src/hub.rs b/src/hub.rs
              this.save(cx);
          }
          this.publish_projects(cx);
-@@ -1321,47 +1353,13 @@
+@@ -1321,47 +1360,13 @@
          self.load_sessions(&path, cx);
      }
  
@@ -755,7 +920,23 @@ diff -ruN a/src/hub.rs b/src/hub.rs
      }
  
      fn remove_workspace(&mut self, workspace: &Path, cx: &mut Context<Self>) {
-@@ -2271,6 +2269,10 @@
+@@ -2124,6 +2129,7 @@
+     }
+ 
+     fn activate(&mut self, view: Entity<ChatView>, cx: &mut Context<Self>) {
++        self.leave_docks_when_narrow();
+         self.settings_active = false;
+         self.search_open = false;
+         if self.file_tabs_placement == FileTabsPlacement::Tabs {
+@@ -2148,6 +2154,7 @@
+     }
+ 
+     fn activate_file(&mut self, path: PathBuf, cx: &mut Context<Self>) {
++        self.leave_docks_when_narrow();
+         if self.file_tabs_placement == FileTabsPlacement::Tabs {
+             self.settings_active = false;
+             self.search_open = false;
+@@ -2271,6 +2278,10 @@
              "docks": self.docks.to_json(),
              "filePaneWidth": self.file_pane_width,
              "hiddenSessions": self.hidden_sessions.iter().collect::<Vec<_>>(),
@@ -766,7 +947,7 @@ diff -ruN a/src/hub.rs b/src/hub.rs
              "workspaces": self.workspaces.iter().map(|entry| json!({
                  "path": entry.path,
                  "expanded": entry.expanded,
-@@ -2290,6 +2292,24 @@
+@@ -2290,6 +2301,24 @@
          });
      }
  
@@ -791,7 +972,7 @@ diff -ruN a/src/hub.rs b/src/hub.rs
      /// Spinners in the sidebar. A running active chat already re-renders the
      /// hub (notifying a view also dirties its ancestors), so it does not count.
      fn sidebar_is_animating(&self, cx: &App) -> bool {
-@@ -2344,6 +2364,7 @@
+@@ -2344,6 +2373,7 @@
              ));
          v_flex()
              .size_full()
@@ -799,7 +980,25 @@ diff -ruN a/src/hub.rs b/src/hub.rs
              .child(projects)
              .child(self.render_installation_status(cx))
              .into_any_element()
-@@ -3166,6 +3187,21 @@
+@@ -3124,7 +3154,7 @@
+         let about = item("app-menu-about", t!("hub-about"), None).on_click(cx.listener(
+             |this, _, _, cx| {
+                 this.app_menu = None;
+-                cx.open_url("https://github.com/bytesbay/pi-gpui");
++                platform::open_url(cx, "https://github.com/bytesbay/pi-gpui");
+                 cx.notify();
+             },
+         ));
+@@ -3149,7 +3179,7 @@
+                             cx.notify();
+                         }))
+                         .child(settings)
+-                        .child(updates)
++                        .children(platform::OPENS_FILES.then_some(updates))
+                         .child(about)
+                         .child(div().my(px(4.)).h(px(1.)).bg(colors.border_variant))
+                         .child(quit),
+@@ -3166,6 +3196,28 @@
          cx.notify();
      }
  
@@ -818,10 +1017,42 @@ diff -ruN a/src/hub.rs b/src/hub.rs
 +        self.docks_when_wide = before;
 +    }
 +
++    /// What was chosen in a side panel takes a narrow window's room.
++    fn leave_docks_when_narrow(&mut self) {
++        if self.docks_when_wide.is_some() {
++            [self.docks.left.open, self.docks.right.open] = [false; 2];
++        }
++    }
++
      fn set_dock_open(&mut self, side: DockSide, open: bool, cx: &mut Context<Self>) {
          let dock = self.docks.dock_mut(side);
          if dock.panels.is_empty() || dock.open == open {
-@@ -4144,6 +4180,8 @@
+@@ -3360,7 +3412,11 @@
+             // While ⌘ is held the row keeps only its new-session button, in
+             // the same place: hovering must not swap it for "remove" under
+             // the pointer.
+-            .when(!self.command_held, |this| this.end_hover_slot(row_actions))
++            // A phone has no pointer to hover with.
++            .when(!self.command_held, |this| match self.docks_when_wide {
++                Some(_) => this.end_slot(row_actions),
++                None => this.end_hover_slot(row_actions),
++            })
+             // The path would cover the project's menu.
+             .when(!menu_open, |this| {
+                 this.tooltip(Tooltip::text(path.display().to_string()))
+@@ -3715,7 +3771,10 @@
+                     .color(Color::Placeholder),
+             )
+         })
+-        .end_hover_slot(hover_buttons)
++        .map(|item| match self.docks_when_wide {
++            Some(_) => item.end_slot(hover_buttons),
++            None => item.end_hover_slot(hover_buttons),
++        })
+         .into_any_element()
+     }
+ 
+@@ -4144,6 +4203,8 @@
                      .child(Spinner::new().size(IconSize::XSmall))
                      .child(LoadingLabel::new(t!("setup-checking-pi")).size(LabelSize::Small)),
              ),
@@ -830,16 +1061,146 @@ diff -ruN a/src/hub.rs b/src/hub.rs
              InstallationState::Ready(installation) => {
                  let untested = installation.is_untested();
                  let buttons = self.render_update_buttons(cx);
-@@ -6086,6 +6124,8 @@
+@@ -4308,7 +4369,7 @@
+                 ));
+                 actions = actions.child(check_again).child(
+                     Button::new("setup-docs", t!("setup-pi-documentation"))
+-                        .on_click(|_, _, cx| cx.open_url("https://pi.dev")),
++                        .on_click(|_, _, cx| platform::open_url(cx, "https://pi.dev")),
+                 );
+                 details = Some(t!("setup-unusual-place").to_string());
+             }
+@@ -4799,7 +4860,7 @@
+                         cx.listener(|this, _, _, cx| match settings::create_theme_file() {
+                             Ok((path, name)) => {
+                                 settings::set(cx, "theme", json!(name));
+-                                open_in_editor(&path);
++                                platform::open_text(cx, &path);
+                             }
+                             Err(error) => {
+                                 this.notice = Some((
+@@ -4811,14 +4872,14 @@
+                         }),
+                     ),
+             )
+-            .child(
++            .children(platform::OPENS_FILES.then(|| {
+                 IconButton::new("open-themes-folder", IconName::FolderOpen)
+                     .tooltip(Tooltip::text(t!("settings-open-the-themes-folder")))
+                     .on_click(move |_, _, _| {
+                         std::fs::create_dir_all(&themes_directory).ok();
+                         platform::reveal_in_file_manager(&themes_directory);
+-                    }),
+-            )
++                    })
++            }))
+             .into_any_element();
+         // The language of the interface: what the system has, or one of the
+         // catalogs.
+@@ -4852,7 +4913,7 @@
+                         move |this, _, _, cx| match crate::i18n::create_language_file(&directory) {
+                             Ok((path, code)) => {
+                                 settings::set(cx, "language", json!(code));
+-                                open_in_editor(&path);
++                                platform::open_text(cx, &path);
+                             }
+                             Err(error) => {
+                                 this.notice = Some((
+@@ -4864,14 +4925,14 @@
+                         }
+                     })),
+             )
+-            .child(
++            .children(platform::OPENS_FILES.then(|| {
+                 IconButton::new("open-languages-folder", IconName::FolderOpen)
+                     .tooltip(Tooltip::text(t!("settings-open-the-languages-folder")))
+                     .on_click(move |_, _, _| {
+                         std::fs::create_dir_all(&languages_directory).ok();
+                         platform::reveal_in_file_manager(&languages_directory);
+-                    }),
+-            )
++                    })
++            }))
+             .into_any_element();
+         let language_banner = (!language_problems.is_empty()).then(|| {
+             v_flex()
+@@ -5028,7 +5089,7 @@
+                     .style(ButtonStyle::Filled)
+                     .on_click({
+                         let path = path.clone();
+-                        move |_, _, _| open_in_editor(&path)
++                        move |_, _, cx| platform::open_text(cx, &path)
+                     }),
+             );
+ 
+@@ -5721,26 +5782,30 @@
+                             .color(Color::Muted),
+                     )
+                     .child(
+-                        div().flex_none().child(
+-                            Label::new(workspace_name)
+-                                .size(LabelSize::Small)
+-                                .color(Color::Muted),
+-                        ),
+-                    )
+-                    .child(
+-                        Icon::new(IconName::ChevronRight)
+-                            .size(IconSize::XSmall)
+-                            .color(Color::Placeholder),
+-                    )
+-                    .child(
+                         div().min_w(px(0.)).child(
+-                            Label::new(chat.title())
++                            Label::new(workspace_name)
+                                 .size(LabelSize::Small)
+-                                .weight(FontWeight::MEDIUM)
+-                                .color(text_color)
++                                .color(Color::Muted)
+                                 .truncate(),
+                         ),
+                     )
++                    // A phone has no room for both, and the tab below names the session.
++                    .when(!crate::settings::phone(), |this| {
++                        this.child(
++                            Icon::new(IconName::ChevronRight)
++                                .size(IconSize::XSmall)
++                                .color(Color::Placeholder),
++                        )
++                        .child(
++                            div().min_w(px(0.)).child(
++                                Label::new(chat.title())
++                                    .size(LabelSize::Small)
++                                    .weight(FontWeight::MEDIUM)
++                                    .color(text_color)
++                                    .truncate(),
++                            ),
++                        )
++                    })
+                     .into_any_element();
+                 let status = match chat.status() {
+                     ChatStatus::Busy => h_flex()
+@@ -6086,6 +6151,10 @@
      fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
          let corners = crate::window_frame::content_corners(window);
          let viewport_width = f32::from(window.viewport_size().width);
 +        self.fit_docks(viewport_width);
++        let shorter = viewport_width.min(f32::from(window.viewport_size().height));
++        crate::settings::PHONE.store(shorter < 480., std::sync::atomic::Ordering::Relaxed);
 +        self.save_conversation(cx);
          if let Some(provider) = self.pending_login.take() {
              self.show_providers(provider, window, cx);
          }
-@@ -6513,6 +6553,18 @@
+@@ -6196,6 +6265,9 @@
+                 .on_action(cx.listener(Self::run_plugin_command))
+                 .on_action(cx.listener(Self::toggle_details))
+                 .on_action(cx.listener(Self::select_session))
++                .on_action(cx.listener(|this, show: &ShowFile, _, cx| {
++                    this.open_file(show.path.clone(), cx)
++                }))
+                 .on_action(cx.listener(Self::open_settings))
+                 .on_action(cx.listener(Self::open_session_search))
+                 .on_action(cx.listener(Self::toggle_left_dock))
+@@ -6513,6 +6585,18 @@
          .collect()
  }
  
@@ -969,6 +1330,66 @@ diff -ruN a/src/pi_updates.rs b/src/pi_updates.rs
      let pi = latest_version(PI_PACKAGE)
          .and_then(|latest| Version::find_in(&latest))
          .filter(|latest| *latest > installation.version);
+diff -ruN a/src/platform.rs b/src/platform.rs
+--- a/src/platform.rs
++++ b/src/platform.rs
+@@ -192,6 +192,56 @@
+     Err(t!("trash-no-tool"))
+ }
+ 
++/// Whether the system has a file manager and an editor to hand a file to: Dolly has neither.
++pub const OPENS_FILES: bool = !cfg!(target_os = "emscripten");
++
++/// Opens a file in the system's program for it, on Dolly in a file tab of this window.
++pub fn open_file(cx: &gpui::App, path: &std::path::Path) {
++    if OPENS_FILES {
++        return cx.open_with_system(path);
++    }
++    let action = crate::hub::ShowFile {
++        path: path.to_path_buf(),
++    };
++    // The window may be busy with the click that asked.
++    cx.spawn(async move |cx| cx.update(|cx| cx.dispatch_action(&action)).ok())
++        .detach();
++}
++
++/// Opens a text file to be edited, on Dolly shown in a file tab: pi edits it.
++pub fn open_text(cx: &gpui::App, path: &std::path::Path) {
++    if OPENS_FILES {
++        open_in_editor(path);
++    } else {
++        open_file(cx, path);
++    }
++}
++
++/// Opens a link in the browser. Dolly may have none installed: the link is copied then, and that said.
++pub fn open_url(cx: &gpui::App, url: &str) {
++    if OPENS_FILES || crate::pi::find_on_path("ladybird").is_some() {
++        return cx.open_url(url);
++    }
++    let url = url.to_string();
++    cx.spawn(async move |cx| {
++        cx.update(|cx| {
++            let detail = format!(
++                "{url}\n\nThe link is copied. A browser comes with: amy install ladybird-whitney"
++            );
++            write_clipboard(cx, url);
++            let window = cx.active_window()?;
++            window
++                .update(cx, |_, window, cx| {
++                    let title = "No browser is installed here";
++                    drop(window.prompt(gpui::PromptLevel::Info, title, Some(&detail), &["OK"], cx));
++                })
++                .ok()
++        })
++        .ok()
++    })
++    .detach();
++}
++
+ /// Shows the file in Finder, Explorer or the Linux file manager.
+ pub fn reveal_in_file_manager(path: &std::path::Path) {
+     use std::process::Command;
 diff -ruN a/src/pty.rs b/src/pty.rs
 --- a/src/pty.rs
 +++ b/src/pty.rs
@@ -990,6 +1411,85 @@ diff -ruN a/src/pty.rs b/src/pty.rs
          unsafe {
              command.pre_exec(|| {
                  if libc::setsid() < 0 {
+diff -ruN a/src/selectable.rs b/src/selectable.rs
+--- a/src/selectable.rs
++++ b/src/selectable.rs
+@@ -1002,7 +1002,7 @@
+         .split_once(':')
+         .map(|(scheme, _)| scheme.to_ascii_lowercase());
+     match scheme.as_deref() {
+-        Some("http" | "https" | "mailto") => return cx.open_url(link),
++        Some("http" | "https" | "mailto") => return crate::platform::open_url(cx, link),
+         Some("file") => {}
+         // Other schemes (`vscode:`, `zed:`...) but not Windows-like `C:` or `src/a.rs:12`.
+         Some(scheme)
+@@ -1013,12 +1013,12 @@
+                 && !link.contains(' ')
+                 && link[scheme.len() + 1..].starts_with("//") =>
+         {
+-            return cx.open_url(link);
++            return crate::platform::open_url(cx, link);
+         }
+         _ => {}
+     }
+     match resolve_file_link(link, base) {
+-        Some(path) => cx.open_with_system(&path),
++        Some(path) => crate::platform::open_file(cx, &path),
+         None => eprintln!("pi-gpui: link target not found: {link}"),
+     }
+ }
+diff -ruN a/src/settings.rs b/src/settings.rs
+--- a/src/settings.rs
++++ b/src/settings.rs
+@@ -5,6 +5,7 @@
+ //! keeps everything else, comments included.
+ 
+ use std::path::{Path, PathBuf};
++use std::sync::atomic::{AtomicBool, Ordering};
+ use std::time::{Duration, SystemTime};
+ 
+ use gpui::{App, Global, Pixels, SharedString, Task, px};
+@@ -149,6 +150,15 @@
+ 
+ impl Global for Settings {}
+ 
++/// Whether the window has a phone's size, and what the interface grows by there: a row of 28 is 39
++/// for a finger.
++pub static PHONE: AtomicBool = AtomicBool::new(false);
++const PHONE_SCALE: f32 = 1.4;
++
++pub fn phone() -> bool {
++    PHONE.load(Ordering::Relaxed)
++}
++
+ impl Settings {
+     pub fn get(cx: &App) -> &Settings {
+         cx.global::<Settings>()
+@@ -247,7 +257,7 @@
+     /// place the scale is multiplied in; `ui::scale` says what goes through
+     /// it. Render code calls it as `ui_px(value, cx)`.
+     pub fn ui_px(&self, value: f32) -> Pixels {
+-        px(value * self.ui_font_scale)
++        px(value * self.ui_font_scale * if phone() { PHONE_SCALE } else { 1. })
+     }
+ }
+ 
+diff -ruN a/src/ui/list_item.rs b/src/ui/list_item.rs
+--- a/src/ui/list_item.rs
++++ b/src/ui/list_item.rs
+@@ -285,8 +285,10 @@
+ impl Render for Tooltip {
+     fn render(&mut self, _window: &mut Window, cx: &mut gpui::Context<Self>) -> impl IntoElement {
+         let colors = &cx.theme().colors;
+-        // Tooltips render in their own layer: offset from the cursor.
+-        div().pl(px(8.)).pt(px(10.)).child(
++        // Tooltips render in their own layer: offset from the cursor. A finger does not hover: on a
++        // phone one would lie over what was touched.
++        let shown = if crate::settings::phone() { 0. } else { 1. };
++        div().pl(px(8.)).pt(px(10.)).opacity(shown).child(
+             div()
+                 .flex()
+                 .items_center()
 diff -ruN a/src/ui/scale.rs b/src/ui/scale.rs
 --- a/src/ui/scale.rs
 +++ b/src/ui/scale.rs
