@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 40
-- TAGS: demos,sdl,display
+- TAGS: demos,sdl,display,0.1.12
 
 If this is a hang of the kernel beside a program that draws, it concerns every such program, not this game alone; that isn't known yet.
 
