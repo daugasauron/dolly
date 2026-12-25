@@ -164,3 +164,30 @@ but two, the page never moved, no page errors, no pointer record but my own.
 - The house's six repeats on the slowed phone (house10): 6 of 6 without losing the graphics device, × closes, no errors.
 - 02's other three in Firefox (load 61 to 72): the office 15.2 s, the hammer breaks the glass; the city that rises (rise-12) 12.5 s, not watched to its
   end; Twenty lines of C (world7's copy) 9.2 and 10.2 s, an empty sky first, the land within 14 s more. No demo black or stuck, console empty.
+
+## 25 December, night: scrolling looked at frame by frame
+
+The owner: "it didn't feel nice, wasnt smooth. Things should be smooth and feel native, the smallest lags are problematib".
+
+- The page has no listener for scrolling, wheel or finger, no shadow, filter, fixed layer or scripted scrolling; every picture has its size, is
+  decoded aside and is sent in the device's own pixels. `demos/landing/test/front-phone-browser.mjs` now fails if a script hears a finger move
+  (red with such a listener added).
+- A trial of `scratch-r1/smooth/tonight.sh` at load 48 to 60, late frames in all / of those the page's own / longest ms. Phone: alone 17/0/37, first
+  way down 33/0/49, second 46/0/65, after dominoes closed 37/3/51. Firefox on the PC 0 to 3, longest 35 ms. Chrome's PC numbers at that load say
+  nothing (the page alone 80 late). The quiet run decides.
+- What Chrome shows goes through its graphics process, where a starting demo works too: `tasks/20261225-215500-shaders-in-turns` (`next/gpu-turns`).
+- A trap in measuring: Playwright's own waiting listens for fingers, and Chrome then scrolls the page on its main thread. Only `evaluate` is clean.
+- On a first visit a start waited for the browser's file store to open, 0.5 to 4.9 s in some: `needs/r1-a-start-waits-for-the-browsers-file-store.md`,
+  mended by R3 on `next/late-store`. Two copies told apart by one word, the house's returning visit: no pack downloaded again in 6 of 6.
+
+## A new demo on the page
+
+1. One entry in `every` of `scratch-r1/land/make.py` (name, bar title, title, line, size, words on its tile) and its name in `SHOWN`.
+2. Its picture without a frame, 1280x800, given to `webp.mjs`: 800x500 and 480x300 (one of the large ones: 1280x800 and 800x500) in `front/`, and a
+   line in `colours.txt`.
+3. Its address in the site's map; `data-still` if the program draws its first picture with WebGPU, nothing if its page paints one itself.
+
+The first three to six cards are large, so that the rows are full with any number: tried with 13 to 16 at 390, 844x390, 820 and 1600.
+
+Shown and not yet the final copy: all demos are being polished, so pictures, sizes and plays wait for each. Coming: the deep hedger, the local models,
+a Godot game, the text editor.
