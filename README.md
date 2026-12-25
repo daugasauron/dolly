@@ -23,8 +23,8 @@ Godot, Ladybird.
 
 ## Try it
 
-[slopshare.dev](https://slopshare.dev/): a shell (`default`), the X11 desktop,
-Windows programs. `amy install NAME` adds a package.
+[slopshare.dev](https://slopshare.dev/): pick a program and it opens in a window
+of the page. In a shell, `amy install NAME` adds a package.
 
 ## A sandbox of your own
 

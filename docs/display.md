@@ -88,7 +88,8 @@ manager's policy.
   CLOSE (64), FRAME (65: the last damage is shown, draw the next) and SHOWN
   (67). A POINTER's contact (0 the mouse) and pressure are its two reserved
   words, a RESIZE's first the screen's scale in thousandths (0 unknown), as
-  input@0's SURFACE has the device's; Back is the key `BrowserBack`.
+  input@0's SURFACE has the device's; Back is the key `BrowserBack`, except in a frame, where Back is the
+  embedding page's.
 - `/dev/win/wm`: the manager's, one at a time. Read: `new` and `ctl` with the
   state line's fields, `damage ID X Y W H`, `gone ID`. Written:
   `scanout ID`: while the manager's display lease is shown at that window's

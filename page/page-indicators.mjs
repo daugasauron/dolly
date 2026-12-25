@@ -1,15 +1,18 @@
 // The page's own elements over the display's corners (class page-indicator:
 // the GPU adapter, download offers, the microphone, the HTTP policy's
 // refusals). They show when the page is ready and when one changes state, hide
-// ten seconds later unless a state the user must not miss holds them, and
-// Ctrl+Shift+F shows or hides them (page-chords.mjs). Only page code calls
+// ten seconds later unless a state the user must not miss holds them, or at
+// the first press (page-chords.mjs) where all that shows is passing, such as a
+// graphics card's name; Ctrl+Shift+F shows or hides them. Only page code calls
 // this; a guest reaches none of it.
 const holders = new Set();
-let timer;
+let timer, passes = true;
+const isShown = () => document.documentElement.dataset.indicators === "shown";
 const set = shown => { document.documentElement.dataset.indicators = shown ? "shown" : "hidden"; };
 
-export function showIndicators() {
+export function showIndicators(passing = false) {
   clearTimeout(timer);
+  passes = passing && (passes || !isShown());
   set(true);
   timer = setTimeout(() => { if (!holders.size) set(false); }, 10_000);
 }
@@ -21,8 +24,13 @@ export function holdIndicators(holder, held) {
   showIndicators();
 }
 
+export function pressed() {
+  if (passes && !holders.size && isShown()) toggleIndicators();
+}
+
 export function toggleIndicators() {
   clearTimeout(timer);
+  passes = false; // What the user asks for stays.
   set(document.documentElement.dataset.indicators === "hidden");
 }
 

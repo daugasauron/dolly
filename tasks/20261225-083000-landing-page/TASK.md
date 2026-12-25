@@ -1,0 +1,91 @@
+# The landing page: ordinary HTML that the browser scrolls
+
+- STATUS: OPEN
+- PRIORITY: 200
+- TAGS: landing,release
+
+The owner, 25 December 2026: "Improve the landing page, its not smooth. Scrolling was off and had trouble with it on the
+phone, it should be PRISTINE." and "on the landing page I want things to start in a window, never fullscreen."
+
+## Cause
+
+The page of 0.1.11 is a canvas. `demos/landing/home.c` draws the tiles and `scroll.c` computes the scrolling, momentum
+included; the canvas has `touch-action: none` and the document has nothing to scroll (0 px) and no text (0 letters). So
+the browser's scrolling, its address bar, pinching, finding and keys have no part in it.
+
+## What is there now
+
+`sites/slopshare.dev/index.html` with `front/`: one HTML page. Each entry is a link that `site/windows.mjs`
+(`tasks/20261225-075217-one-site`) opens in a window; without JavaScript it is a link. A tile of the desktop is
+`./landing/#NAME`: the route writes the name to `/tmp/opened-with`, home (`home.c`) opens that tile.
+
+## Measured, 25 December (load 20 to 60, emulated phone 390 wide, processor slowed 4 times)
+
+| | The page of 0.1.11 | This page |
+| --- | --- | --- |
+| Finger, Chrome phone | a new picture in 64 to 76 % of the frames, longest wait 66 to 109 ms | 0 of about 175 frames dropped (Chrome's own count, two runs of five throws); while pictures still arrive 13 dropped, none that Chrome counts against the scrolling; with `site/windows.mjs` loaded 1 of 377, at load 20 to 60 |
+| Wheel, small steps, keys, Chrome and Firefox PC | Page Down, End and Home do nothing in a low window | every way moves, longest frame 17 to 26 ms |
+| First text | 3.0 to 3.2 s | 0.2 to 1.2 s; at 400 kbit/s and 400 ms 0.8 to 1.2 s |
+| Without JavaScript | nothing | whole, links lead to the images' pages |
+| After a reload in the middle | not measured | the same place |
+| Shifts while it loads, slow line | | 0.0004 to 0.0009 |
+| Turning the phone | | the entry in the middle moves by one |
+
+With a window open on the PC the wheel beside it scrolls the page (longest frame 24 ms) and over it does not; a jump
+link leaves it open. On the emulated phone a pinch zooms to 5 and back to 1, and after a sheet and Back the page stands
+where it stood.
+
+Zoom, text and keyboard, 25 December, Chrome and Firefox: at 1440 wide with 200 % zoom, and with text at 150 % on the PC
+and the phone, nothing is cut and nothing scrolls sideways. Tab reaches 69 links, each with a ring; Chrome brings each
+wholly into sight, Firefox leaves one that is partly in sight where it is (as little as a fifth of a picture card).
+Enter opens a window and its program has the keys; Ctrl+Shift+X and Enter close it (08's). Without WebGPU a demo's
+window says so in one sentence.
+
+A tile by its name, 25 December, Chrome: `home.c` of this branch was compiled in a landing session of older images and
+started with the name in `/tmp/opened-with`: `netsurf` opened NetSurf, an unknown name opened nothing, and the file is
+gone after it is read. Not run: the image built with it, and `./program/#NAME` through the page to that image. A build in
+a tree with older images rebuilt the whole closure from system-build; it was stopped. The round builds it, unless cher3
+takes the programs' names first: then `open_asked` in `home.c` goes again.
+
+## A stranger's phone, 25 December
+
+Chrome emulating 360x640, 390x844, 430x932, 844x390 and 820x1180 with the processor halved (load 40 to 86), and
+Playwright's WebKit, which can tap but not flick. `demos/landing/test/front-phone-browser.mjs` holds the rows with a star.
+
+| | Before | Now |
+| --- | --- | --- |
+| The font arrives late * | Chrome shifts 0.0007 to 0.0012; WebKit by up to 2 px | 0 in both (the fallback fonts carry the font's widths and heights) |
+| Text at 200 % * | 59 px of room to the side at 390, 90 at 360 | none (the jump links wrap) |
+| Names on a narrow phone * | 15 words broken in two at 320, 3 at 360 | none (one column at 320) |
+| Fetched before the first scroll, 1.6 Mbit/s, 150 ms, processor at a quarter | 633 kB on both phones, 932 on the tablet | 320 kB at 360, 556 at 390, 516 on the tablet |
+| First text, first picture there | 0.6 to 1.0 s, 1.7 to 1.9 s | 0.8 to 1.1 s, 1.1 to 2.0 s (one run each: no difference shown) |
+| Height of the jump and footer links | 41 to 43 px | 44 at least |
+| What a screen reader reads | "long 6,952 stones" | "long, 6,952 stones" |
+
+Right before and after: no flick moved the page the wrong way, moved an entry or shifted the layout; a flick that starts
+on a card or a program opens nothing *; a finger in an open window leaves the page behind exactly still; Back after
+turning the phone twice comes back to the same entry (8 px off in Chrome, 0 in WebKit). Contrast: grey 7.1, yellow 10.3, text 11.8 to 1.
+Nothing on the page is animated.
+
+Left as the browser has it: a finger that stops a moving page opened nothing in 75 tries, one that comes when the page
+has stood still (18 ms and more) is a tap and opened all 15 times; a guard would swallow tapped links too. A swipe
+clearly more sideways than up moves nothing, on an empty page as well.
+
+Not measured: a real phone and its address bar (no rule of the page uses the window's height, nothing is
+fixed), Safari on a device; in Playwright's WebKit wheel and keys scroll and the layout stands. All pictures and icons together: 1.44 MB in two sizes, 0.41 of them the small ones; a device takes one size, as it comes near.
+
+## Open
+
+- The footer's "A sandbox in your own page" leads to `docs/npm.md` until the README with "A sandbox of your own"
+  (branch next/npm) is published with the release; then to https://github.com/daugasauron/dolly#a-sandbox-of-your-own.
+- The sizes under the demos are what Chrome fetched from the hosted copies of 25 December until nothing new came for 12 s,
+  each address once: house of windows 115.0 MB, rising city 70.9, the bell 64.7 (packs 60.9, the rest 3.8; agent 06 counted the
+  same at a server) and 64.5 more at the first HANG (06's count), Dolly from inside 61.3, every byte 58.7, city of its own code
+  42.0, twenty lines of C 38.2, the forest 28.2; not named: six worlds 9.5, wind 7.3, the office 6.2, the second dominoes 7.4.
+  The programs' sizes are the first number of cher's own list. Measure them again on the release's images.
+- The demos' addresses (machine-page, windfield and the rest) are images of their own branches; the release needs them built.
+- The demos (class `new`) are provisional: the owner picks; their images are not on this branch, so
+  `demos/landing/front.test.mjs` leaves them out until they are.
+- "Desktop" and the program tiles open cher (its 40 names hold all 30 tiles; Home planner, the X11 desktop and Wine are
+  not among them). `open_asked` in `home.c` has no caller left: take it out after site-6, it changes the old desktop's image.
+- A tap on a demo that still loads can open the phone's keyboard over half the page (seen once, emulated Android).

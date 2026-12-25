@@ -108,10 +108,10 @@ step "3 the site is sealed from ${commit:0:8}, accepted, and is ${version}, with
 node scripts/site-release.mjs verify "${domain}" . ||
   stop "${domain} is not packaged from this tree: bash scripts/package-pages.sh RELEASES slopshare.dev"
 # The domain's pages (scripts/package-domain.mjs) are the version's from its first deployment: a
-# published one takes only more videos, so its front page could not become the landing later.
+# published one takes only more videos, so its front page could not change later.
 [[ -f "${domain}/agents/index.html" ]] || stop "${domain} has not the domain's pages: bash scripts/package-pages.sh RELEASES slopshare.dev"
-grep -q '<main[^>]* data-image="landing"' "${domain}/index.html" && [[ -f "${domain}/images/index.html" ]] ||
-  stop "${domain}'s front page is not the landing, with the menu of images at images/"
+grep -q 'src="./site/windows.mjs"' "${domain}/index.html" && [[ -f "${domain}/images/index.html" ]] ||
+  stop "${domain}'s front page is not sites/slopshare.dev/index.html, with the menu of images at images/"
 
 npm_dir="build/npm-${version}"
 if [[ -z "${showcase}" ]]; then

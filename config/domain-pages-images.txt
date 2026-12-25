@@ -161,6 +161,7 @@ enya
 cher-session
 cher-phone
 libdolly-http
+cher
 landing
 workspace
 pi-gpui

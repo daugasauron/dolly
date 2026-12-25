@@ -29,7 +29,7 @@ const allowed = {
   upload: ["file picker"],
   page: ["fetch", "Worker", "navigator.storage", "navigator.locks", "requestFullscreen", "URL.createObjectURL"],
   site: ["fetch", "Worker", "sessionStorage", "window.open", "URL.createObjectURL", "indexedDB", "click()",
-    "navigator.serviceWorker", "navigator.storage"],
+    "navigator.serviceWorker", "navigator.storage", "navigator.gpu"],
 };
 
 // What a browser global grants, as the code names it: a call or a constructor.
@@ -135,7 +135,7 @@ const sinkCounts = {
   snapshot: { "insertAdjacentHTML": 1, ".href =": 1, "location.": 2, "replaceSync": 1 },
   upload: { "innerHTML": 1, "replaceSync": 1 },
   page: { "setAttribute(": 5, "location.": 1, "import(": 4, "createObjectURL": 3, "replaceSync": 1, "cssText": 3 },
-  site: { ".href =": 3, "setAttribute(": 1, "window.open": 1, "location.": 8, "import(": 12, "createObjectURL": 2 },
+  site: { ".href =": 3, "setAttribute(": 1, "window.open": 1, "location.": 10, "import(": 12, "createObjectURL": 2, "replaceSync": 1 },
 };
 
 const sinks = {

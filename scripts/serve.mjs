@@ -5,7 +5,7 @@ import { createServer } from "node:http";
 import { basename, extname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { sha256 } from "./sha256.mjs";
-import { releaseVersion, robotsText } from "./release-layout.mjs";
+import { releaseVersion, robotsText, rootPaths } from "./release-layout.mjs";
 
 export const mimeTypes = new Map([
   [".html", "text/html; charset=utf-8"],
@@ -41,9 +41,9 @@ const releaseDigest = /^[0-9a-f]{64}$/;
 // lists, and every destination its default HTTP policy admits.
 export const siteContentSecurityPolicy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; " +
   "worker-src 'self' blob:; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src *; " +
-  "object-src 'none'; base-uri 'none'";
+  "object-src 'none'; base-uri 'none'; frame-ancestors 'self'";
 
-// Serves RELEASES/current as it would be deployed: / leads to its version, the
+// Serves RELEASES/current as it would be deployed: / leads to its version (rootPaths), the
 // release's files are under /vX.Y.Z/, robots.txt speaks for that version, and
 // every other path is 404. A candidate keeps its version while it changes, so
 // a file is cached only as its digest: the browser asks again each time and
@@ -74,7 +74,7 @@ export function createReleaseServer(releases) {
       if (!["GET", "HEAD"].includes(request.method)) throw new Error("unsupported method");
       const { digest, files, base } = await release();
       const path = decodeURIComponent(new URL(request.url, "http://127.0.0.1").pathname);
-      if (path === "/" || path === "/llms.txt") {
+      if (rootPaths(files.keys()).includes(path.slice(1))) {
         response.writeHead(302, { ...isolationHeaders, location: base + path.slice(1) }).end();
         return;
       }

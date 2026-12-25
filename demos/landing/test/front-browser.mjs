@@ -1,45 +1,77 @@
 // slopshare.dev's front page as the domain's packaging makes it (scripts/package-domain.mjs), served
-// at the checkout's root: the landing runs there, from the root's own paths; under it the page's own
-// line of ordinary links, each of which the site answers (the demo videos, the images' menu, the
-// licences, the changelog, the home planner and the workspace); and the page's links by href hold them, the videos and the menu where it moved
-// to, each offered at its place on the site.
+// at the checkout's root: every link of it is answered, each program it names by a fragment is one
+// cher-apps can start, and each image it opens in a window starts there, one after the other, and
+// is closed again by Back, the page's address and place unchanged. Images this checkout has not
+// built are named and passed over.
 // Usage: node demos/landing/test/front-browser.mjs [chromium|firefox ...]
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
-import { domainPages } from "../../../scripts/package-domain.mjs";
+import { extname } from "node:path";
+import { documentsPage, frontPage, imagesPage, PROGRAM_IMAGE } from "../../../scripts/package-domain.mjs";
+import { mimeTypes, siteContentSecurityPolicy } from "../../../scripts/serve.mjs";
 import { browserTest } from "../../../test/browser.mjs";
-import { arrive, shell } from "./landing.mjs";
 
-const project = new URL("../../..", import.meta.url);
+const project = new URL("../../..", import.meta.url), domain = new URL("sites/slopshare.dev/", project);
 const read = path => readFile(new URL(path, project), "utf8");
-// The pages the domain serves where the checkout serves others: its front page, the menu at
-// images/, and the demo videos page.
-async function domain(request, response, path, headers) {
-  const page = path === "/agents" ? await read("sites/slopshare.dev/agents/index.html")
-    : domainPages(await read("index.html"), await read("landing/index.html"), ["home-planner", "workspace"])[{ "": "index.html", "/images": "images/index.html" }[path]];
+async function handle(request, response, path, headers) {
+  const page = path === "" ? frontPage(await readFile(new URL("index.html", domain), "utf8"))
+    : path === "/agents" ? await readFile(new URL("agents/index.html", domain))
+    : path === "/images" ? imagesPage(await read("index.html"))
+    : path === "/docs" ? documentsPage(await read("menu.html"), await read("README.md"), "0.0.0")
+    : /^\/front\/[\w-]+\.\w+$/.test(path) ? await readFile(new URL(path.slice(1), domain)) : undefined;
   if (page === undefined) return false;
-  response.writeHead(200, { ...headers, "content-type": "text/html; charset=utf-8" });
+  response.writeHead(200, { ...headers, "content-type": mimeTypes.get(extname(path)) ?? (path.startsWith("/front/") ? "image/webp" : "text/html; charset=utf-8") });
   response.end(request.method === "HEAD" ? undefined : page);
   return true;
 }
+const apps = new Set((await read("demos/cher/Dollyfile-cher-apps")).split("\n").map(line => /^ {4}([a-z0-9-]+)\|/.exec(line)?.[1]).filter(Boolean));
 
-await browserTest("the domain's front page", { image: "landing", server: { handle: domain }, timeout: 300_000 }, async ({ server, open }) => {
-  const started = Date.now();
-  const { page } = await open({ prompt: null, path: "/", context: { viewport: { width: 1280, height: 800 } } });
-  assert.equal(await page.evaluate(() => document.documentElement.dataset.image), "landing");
-  const links = await page.locator("nav.credits a").evaluateAll(anchors => anchors.map(anchor => anchor.href));
-  for (const path of ["agents/", "images/", "licences/", "changelog/", "home-planner/", "workspace/"]) {
-    assert.ok(links.includes(`${server.origin}/${path}`), `the page's line links ${path}`);
-    assert.equal(await page.evaluate(async url => (await fetch(url)).status, `${server.origin}/${path}`), 200, path);
+await browserTest("the front page's links", { image: null, timeout: 1_800_000,
+  server: { handle, responseHeaders: { "content-security-policy": siteContentSecurityPolicy } } }, async ({ name, browser, server }) => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await page.goto(`${server.origin}/`);
+  await page.waitForFunction(() => document.querySelector('link[href$="windows.css"]')?.sheet);
+  const links = await page.locator("a").evaluateAll(anchors => anchors.map(({ href, dataset }) => ({ href, inWindow: dataset.window !== undefined })));
+  const { images } = JSON.parse(await read("dist/dolly-images.json")), known = new Set(images.map(({ image }) => image));
+  const built = image => existsSync(new URL(`dist/dolly-${image}-system-snapshot.json`, project));
+  const opening = new Map(), absent = new Set();
+  for (const { href, inWindow } of links) {
+    const url = new URL(href);
+    if (url.origin !== server.origin) { assert.equal(url.protocol, "https:", href); continue; }
+    if (url.pathname === "/") { assert.ok(await page.evaluate(id => document.getElementById(id), url.hash.slice(1)), `${href} is nowhere on the page`); continue; }
+    const image = url.pathname.slice(1, -1);
+    if (url.hash) assert.ok(image === PROGRAM_IMAGE && apps.has(url.hash.slice(1)), `${href} names no program of cher-apps`);
+    if (inWindow && !(known.has(image) && built(image))) { absent.add(image); continue; }
+    assert.equal((await page.request.get(href)).status(), 200, href);
+    if (inWindow && !opening.has(image)) opening.set(image, href);
   }
-  await arrive(page, started, server);
-  const listed = (await shell(page, "href")).output;
-  assert.match(listed, /^videos\tDemo videos$/m);
-  for (const [name, path] of [["home-planner", "home-planner/"], ["workspace", "workspace/"], ["videos", "agents/"], ["images", "images/"]]) {
-    assert.equal((await shell(page, `href ${name}`)).status, 0, name);
-    await page.waitForFunction(expected => __dolly.hrefOffer === expected, `${server.origin}/${path}`);
+  if (absent.size) console.log(`${name}: not built here: ${[...absent].join(", ")}`);
+  assert.ok(opening.size, "no image of the front page is built here");
+  const address = page.url();
+  for (const [image, href] of opening) {
+    const link = page.locator(`a[data-window][href="${await page.locator("a[data-window]").evaluateAll((all, href) => all.find(link => link.href === href).getAttribute("href"), href)}"]`).first();
+    await link.scrollIntoViewIfNeeded();
+    const place = await page.evaluate(() => scrollY), began = Date.now();
+    await link.click();
+    const frame = await (await page.locator(".dolly-window iframe").elementHandle()).contentFrame();
+    await frame.waitForFunction(() => ["ready", "failed"].includes(document.documentElement.dataset.dollyStatus), null, { timeout: 180_000 });
+    assert.equal(await frame.evaluate(() => document.documentElement.dataset.dollyStatus), "ready", image);
+    console.log(`${name}: ${image} in ${((Date.now() - began) / 1000).toFixed(1)} s`);
+    // A press in a program that holds the lease takes no step of the history: one Back still closes the window.
+    if (image === PROGRAM_IMAGE) {
+      await frame.waitForFunction(() => globalThis.__dolly?.inputTransport?.leased(), null, { timeout: 60_000 });
+      const steps = await page.evaluate(() => history.length);
+      await page.locator(".dolly-window iframe").click({ position: { x: 300, y: 200 } });
+      assert.equal(await page.evaluate(() => history.length), steps, "a press in the frame is no step");
+    }
+    // An image that asks before it is left is closed by the window's own question.
+    await page.evaluate(() => history.back());
+    const asked = page.getByRole("button", { name: "Close without saving", exact: true });
+    await page.waitForFunction(() => !document.querySelector(".dolly-window") || document.querySelector(".dolly-window p[role=alert]"));
+    if (await asked.count()) await asked.click();
+    await page.waitForFunction(() => !document.querySelector(".dolly-window"));
+    assert.deepEqual([page.url(), await page.evaluate(() => scrollY)], [address, place], image);
   }
-  const opened = page.context().waitForEvent("page");
-  await page.locator("#href-offer a").click();
-  assert.equal((await opened).url(), `${server.origin}/images/`);
+  await page.close();
 });

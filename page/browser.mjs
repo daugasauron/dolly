@@ -284,7 +284,7 @@ export async function run(mount, { images, records, modules, site, http, imageBu
 
     keyboard.focus({ preventScroll: true });
     document.documentElement.dataset.dollyStatus = "ready";
-    showIndicators();
+    showIndicators(true);
 
     return Object.create(host.page, {
       ...Object.getOwnPropertyDescriptors({ ...terminalText(host.page), get hostModules() { return host.enabled; } }),
