@@ -464,6 +464,8 @@ def supplies(mut room: Room) raises:
     expect(supply.step(room.hall, True) == "", "somebody's own fetch has the way")
     expect(supply.step(room.hall, False) == "", "nothing while the eye has just come")
     expect(not room.hall.next_wish(True), "nothing starts before it is here")
+    supply.sizes["none-near"] = 49.3
+    expect(supply.megabytes("none-near") == ", 49 MB" and supply.megabytes("none-far") == "", "its size, where that is known")
     room.hall.now += 2000
     expect(supply.step(room.hall, False) == "/etc/shakira/fetch none-near", "then the room of the eye")
     room.hall.still_for(2, "last, not open yet", 400, 300)

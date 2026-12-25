@@ -6,6 +6,7 @@ it is down."""
 from std.os import listdir
 from std.os.path import exists
 
+from finder import SIZES
 from front import part_of, told_by_amy
 from hall import Hall
 
@@ -42,6 +43,7 @@ struct Need(Copyable, Movable):
 
 struct Supply(Movable):
     var needs: List[Need]
+    var sizes: Dict[String, Float64]  # Megabytes that a package fetches.
     var here: List[String]
     var coming: String  # The package being fetched,
     var said: String  # and what amy has said of it.
@@ -53,6 +55,7 @@ struct Supply(Movable):
 
     def __init__(out self):
         self.needs = List[Need]()
+        self.sizes = Dict[String, Float64]()
         self.here = List[String]()
         self.coming = String()
         self.said = String()
@@ -68,6 +71,10 @@ struct Supply(Movable):
                 for line in f.read().splitlines():
                     if len(line.split()) > 2:
                         self.needs.append(Need(String(line)))
+            with open(SIZES, "r") as f:
+                var words = f.read().split()
+                for n in range(0, len(words) - 1, 2):
+                    self.sizes[String(words[n])] = atof(words[n + 1])
             for name in listdir(COMING):  # The house before this one was fetching it.
                 if name.endswith(".pid") and not exists(String(COMING, name.removesuffix(".pid"), ".over")):
                     self.coming = String(name.removesuffix(".pid"))
@@ -170,7 +177,11 @@ struct Supply(Movable):
         return part_of(self.telling(self.coming))
 
     def telling(self, name: String) -> String:
-        return told_by_amy(name, self.coming, (0.0, 0.0), self.said)
+        return told_by_amy(name, self.coming, (self.sizes.get(self.coming, 0.0), 0.0), self.said)
+
+    def megabytes(self, package: String) -> String:
+        var size = self.sizes.get(package, 0.0)
+        return String(", ", max(Int(size + 0.5), 1), " MB") if size > 0 else String()
 
     def name(self, command: String) -> String:
         """What the command's program is called: by /etc/shakira/needs, else by its first word that sets no variable."""
@@ -193,7 +204,7 @@ struct Supply(Movable):
                 title = name + AGAIN
             elif wish.lacks and wish.lacks == self.coming:
                 var part = Int(self.part() * 100)  # amy counts from when all of it is down.
-                title = String(name, ", ", part, " %") if part > 0 else name + ", being fetched"
+                title = String(name, ", ", part, " %") if part > 0 else String(name, self.megabytes(wish.lacks), ", being fetched")
             if not wish.waits and wish.lacks:
                 if wish.lacks in self.failed:
                     lines.append(name + " did not come: press its picture to try again")
