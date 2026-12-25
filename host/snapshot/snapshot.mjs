@@ -78,6 +78,7 @@ export function browser(page) {
       // The folder that holds the files of the save boot() was to recover, all of them; undefined while there is none.
       get recovered() { return recovered; } },
     claimsKey: session.claimsKey,
+    pageButton: session.pageButton,
     entryStarted: session.entryStarted,
     // An ended image leaves the session this tab saved or restored to open again.
     ended: () => session.name && page.site ? [{ text: `Open saved session ${session.name}`,

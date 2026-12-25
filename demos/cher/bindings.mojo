@@ -8,20 +8,22 @@ S- (Shift, for named keys alone). `leader CHORD` names the leader, written `lead
 `workspace+n next` is the leader, w, n); `KEYS group NAME stay` makes one that stays begun after its
 actions, its panel up, until the leader, a key bound to nothing or a click ends it (`leader+c group
 cher stay`: c, m, ArrowLeft, ArrowUp puts a window in the top left quarter). A key `A-B` of two
-letters or digits is each of them, the one typed the action's argument when the line gives none
-(`workspace+1-9 workspace`); `A/B` is either (`cher+ArrowLeft/h`). The action `pass` gives the last
+letters or digits is each of them, `A/B` either; the one typed is the action's argument when the line
+gives none (`leader+1-9 workspace`, `leader+h/l/ArrowLeft/ArrowRight go`). The action `pass` gives the last
 key to the window after all (`leader+leader pass`: the leader typed). While a sequence is begun the
 keys that may follow are shown (`panel`), as Neovim's which-key, the back key last: it goes back a
 step. Any key not bound there ends it. Every key bound to nothing goes to the focused window
 unchanged.
 
-Settings: `place TITLE WORKSPACE` opens the first window whose title starts with TITLE there; `popup
+Settings: `place TITLE WORKSPACE` opens the first window whose title starts with TITLE there; `start
+WORKSPACE NAME COMMAND` runs the command when the workspace is first shown, whose window, its title
+beginning with NAME, opens there; `popup
 TITLE` shows such windows as popups (centred at their own size, unframed, on top: a launcher); `desktop
 TITLE` makes such a window the desktop (full, under the others of its workspace: a home screen);
-`back KEY` (b) names the back key; `panel left|right|top|bottom` (left) and `panel-text PIXELS` place
+`back KEY` (b) names the back key; `panel left|right|top|bottom` (left) and `panel-text CSS-PIXELS` place
 the keys panel and size its text; `bar top|bottom` places the bar; `windows full` opens each window as
 the screen beside the bar, `windows framed` one that asks for the screen as a window where the
-screen is wide; `fingers off` leaves the page's fingers the pointer's (a tap a click), read at
+screen is wide, `windows tiled` has a wide screen's windows share it (tiles.mojo); `fingers off` leaves the page's fingers the pointer's (a tap a click), read at
 cher's start: for a session whose programs take the page over cher, since touch@0's lease, unlike
 the display's and the input's, does not pass to them. Lines beginning `bar-` are the bar's own (demos/cher/bar.c).
 """
@@ -101,7 +103,17 @@ def matches(key: String, typed: String) -> Bool:
 
 
 def label(key: String) -> String:
-    """A key as the panel shows it: its named keys as symbols, its alternatives joined by a slash."""
+    """A key as the panel shows it: its named keys as symbols, its alternatives joined by a slash, but arrows;
+    `h j k l or arrows` for those four keys and the four arrows."""
+    var letters = String()
+    var arrows_of = 0
+    for alternative in alternatives(key):
+        if alternative.startswith("Arrow"):
+            arrows_of += 1
+        else:
+            letters += (" " if letters else "") + alternative
+    if arrows_of == 4:
+        return letters + (" or arrows" if letters else "arrows")
     var shown = List[String]()
     for alternative in alternatives(key):
         if alternative == "ArrowLeft":
@@ -117,12 +129,16 @@ def label(key: String) -> String:
         elif alternative == "Enter":
             shown.append("⏎")
         elif alternative == "Space":
-            shown.append("␣")
+            shown.append("space")
         elif alternative == "Backspace":
             shown.append("⌫")
         else:
             shown.append(alternative)
-    return String("/").join(shown)
+    var text = String()
+    for one in shown:
+        var arrows = one in ["←", "→", "↑", "↓"] and (text.endswith("←") or text.endswith("→") or text.endswith("↑") or text.endswith("↓"))
+        text += (String() if arrows or not text else String("/")) + one
+    return text^
 
 
 def config_path() -> String:
@@ -134,13 +150,15 @@ struct Bindings(Movable):
     var bindings: List[Binding]
     var groups: List[Group]
     var places: List[Tuple[String, Int]]  # A title's start, its workspace.
+    var starts: List[Tuple[Int, String, String]]  # `start`: a workspace, a title's start, a command.
     var popups: List[String]  # `popup`: titles' starts.
     var back: String  # `back`: the key that goes back a step of a sequence.
     var panel_side: String  # `panel`: left, right, top or bottom.
-    var panel_text: Int  # `panel-text`: its text's size in pixels.
+    var panel_text: Int  # `panel-text`: its text's size in CSS pixels.
     var bar_bottom: Bool  # `bar bottom`.
     var open_full: Bool  # `windows full`.
     var open_framed: Bool  # `windows framed`.
+    var open_tiled: Bool  # `windows tiled`.
     var desktops: List[String]  # `desktop`: titles' starts.
     var fingers: Bool  # Not `fingers off`: cher takes the page's fingers (touch@0).
     var typed: List[String]  # The chords of a sequence begun.
@@ -152,6 +170,7 @@ struct Bindings(Movable):
         self.bindings = List[Binding]()
         self.groups = List[Group]()
         self.places = List[Tuple[String, Int]]()
+        self.starts = List[Tuple[Int, String, String]]()
         self.popups = List[String]()
         self.desktops = List[String]()
         self.back = "b"
@@ -160,6 +179,7 @@ struct Bindings(Movable):
         self.bar_bottom = False
         self.open_full = False
         self.open_framed = False
+        self.open_tiled = False
         self.fingers = True
         self.typed = List[String]()
         self.eaten = List[String]()
@@ -173,6 +193,7 @@ struct Bindings(Movable):
         self.bindings.clear()
         self.groups.clear()
         self.places.clear()
+        self.starts.clear()
         self.popups.clear()
         self.desktops.clear()
         self.back = "b"
@@ -181,6 +202,7 @@ struct Bindings(Movable):
         self.bar_bottom = False
         self.open_full = False
         self.open_framed = False
+        self.open_tiled = False
         self.fingers = True
         for raw in text.splitlines():
             try:
@@ -211,6 +233,7 @@ struct Bindings(Movable):
         elif first == "windows" and len(words) == 2:
             self.open_full = words[1] == "full"
             self.open_framed = words[1] == "framed"
+            self.open_tiled = words[1] == "tiled"
         elif first == "fingers" and len(words) == 2:
             self.fingers = not (words[1] == "off")
         elif first == "popup" and len(words) == 2:
@@ -219,6 +242,8 @@ struct Bindings(Movable):
             self.desktops.append(String(words[1]))
         elif first == "place" and len(words) == 3:
             self.places.append((String(words[1]), Int(String(words[2]))))
+        elif first == "start" and len(words) > 3:
+            self.starts.append((Int(String(words[1])), String(words[2]), String(" ").join(words[3:])))
         elif len(words) >= 2:
             var chords = first.split("+")
             var keys = self.named(String(chords[0]))
@@ -276,7 +301,7 @@ struct Bindings(Movable):
                 continue
             seen.append(key)
             if binding.action == "group":
-                lines.append((label(key), "+" + binding.argument))
+                lines.append((label(key), "+" + (binding.description if binding.description else binding.argument)))
             elif len(binding.keys) == depth + 1:
                 lines.append((label(key), binding.description if binding.description else binding.action + " " + binding.argument))
             else:
@@ -339,7 +364,8 @@ struct Bindings(Movable):
             if not whole:
                 continue
             var done = binding.copy()
-            if not done.argument and is_range(done.keys[len(done.keys) - 1]):
+            var last = done.keys[len(done.keys) - 1]
+            if not done.argument and (is_range(last) or len(alternatives(last)) > 1):
                 done.argument = self.typed[len(self.typed) - 1]
             _ = self.typed.pop()
             if done.action == "pass" or not self.stays(self.typed):
@@ -359,7 +385,7 @@ struct Bindings(Movable):
 
     def tiles(self) -> List[Tuple[String, String, String]]:
         """The panel for fingers: a tile for each key that may follow, a range's each its own (1 to
-        9), each with the chord its tap types (an alternative's first), its label and what it does;
+        9), but for the keys that go and move by direction, each with the chord its tap types (an alternative's first), its label and what it does;
         the back key's last."""
         var found = List[Tuple[String, String, String]]()
         if not self.typed:
@@ -368,12 +394,13 @@ struct Bindings(Movable):
         var depth = len(self.typed)
         for binding in self.following():
             var key = binding.keys[depth]
-            if key in seen:
+            # What a finger does to the windows themselves, or has no use for.
+            if key in seen or binding.action in ["go", "align", "grow", "float", "pass", "reload"] or binding.argument == "size":
                 continue
             seen.append(key)
             var does: String
             if binding.action == "group":
-                does = "+" + binding.argument
+                does = "+" + (binding.description if binding.description else binding.argument)
             elif len(binding.keys) != depth + 1:
                 does = String("+more")
             else:

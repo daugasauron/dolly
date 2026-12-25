@@ -12,13 +12,13 @@ REQUIRES HOST upload@0
 # Pi GPUI, a native window for the Pi coding agent (bytesbay/pi-gpui), compiled by Cargo from its
 # pinned sources, offline, on GPUI's platform for whitney (demos/gpui): a window of /dev/win under
 # whatever manager runs, no X, Wayland or wgpu. It runs the installed `pi --mode rpc` over pipes.
-FROM /demos/pi-gpui/Dollyfile-pi-gpui-crates 515a3c3279895b2939e482dc03064961f78eeb6837345aabc764476ce87fbc84
-USE /demos/whitney/Dollyfile-whitney b446d7e7a220bdb393ea3af2cb400c7d212b39e8b163d201a973be3616ddc0b2
-USE /demos/mojo/Dollyfile-max 19307298f67a405785783abe4af53d1ad6bf0a11af2b41e330b22bec2a4ac8d6
-USE /Dollyfile-libdolly-aretha affe5d38c6c311de492f8baebb626fce8e04f1d406a46dbc5080244fc382bdc2
-INSTALL /demos/pi/Dollyfile-pi-dolly 80adb506d872b1da07654c1f8f3cf406699819081fe8b3311d7eb62ee4fb38ac
-INSTALL /demos/whitney/Dollyfile-whitney-fonts 82b7731e0e6ab770da61d476fd3c3bdc82f9be6e6ee7020a275008e336959054
-INSTALL /Dollyfile-git 622ff62820600753da4d2c37c4445c002d2b3147da4304d097ed9c911b6190c3
+FROM /demos/pi-gpui/Dollyfile-pi-gpui-crates 4355635f25b9f8ef5ca160ace2747498d94c73aeb8adc042a3e367f2c273439f
+USE /demos/whitney/Dollyfile-whitney a0e6112b99ec5d6d1097d1e75876ec328be4bdb5e8c23936988f90126d8fa463
+USE /demos/mojo/Dollyfile-max 84197af42989512031c0dddecb4c8523e99e5dbc77268b66e0f5b8204c58ea35
+USE /Dollyfile-libdolly-aretha beacfdbda63d0a6d0a0ac1c0b60ad6df984da0ec507283e262a7a689da0facab
+INSTALL /demos/pi/Dollyfile-pi-dolly 4f487d838660e69f28791649afb900ffe61bfcba02876444bd08a09061a04ad8
+INSTALL /demos/whitney/Dollyfile-whitney-fonts 637a0d27a9434602ed335ecbc2eb48a374d648f3066b7bf9160d8bcb07fcf0d1
+INSTALL /Dollyfile-git 933d03731661f550d64a5e094814dc9ce0e66b98f1ee9a63daae2f0311a2fff7
 REQUIRES LIB whitney
 REQUIRES LIB mojo-rt
 REQUIRES LIB mojo-gpu

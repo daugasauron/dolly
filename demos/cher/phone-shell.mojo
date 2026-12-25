@@ -14,7 +14,7 @@ from held import Leases
 from pace import Pace
 from screen import FrameTimes, Screen
 from shell import Shell
-from tina import DAMAGE, FRAME, POLL_IN, Change, Manager, PollFd, Record, poll
+from tina import DAMAGE, FOCUS, FRAME, POLL_IN, Change, Manager, PollFd, Record, poll
 from tina.leases import Fingers, Touch
 
 
@@ -60,6 +60,9 @@ def main() raises:
             records.clear()
             _ = leases.input.read(records)
             for record in records:
+                if record.type == FOCUS and record.action == 1:  # Back from a program that had the page: its picture is there.
+                    shell.everything()
+                    screen.lost(shell.width, shell.height)
                 shell.key(record.copy())
         changes.clear()
         manager.changes(changes)
@@ -69,9 +72,9 @@ def main() raises:
             else:
                 shell.manage(change)
         # Windows drawn into their own buffers on the device (surfaces): imported, composed from with no upload.
-        for surfaced in shell.surfaced:
+        for surfaced in shell.surfaced.items():
             try:
-                shell.compositor.surface(surfaced[0], surfaced[1])
+                shell.compositor.surface(surfaced.key, surfaced.value)
             except:
                 pass  # A handle that names no buffer of its size (a resize on its way): its file meanwhile.
         shell.surfaced.clear()

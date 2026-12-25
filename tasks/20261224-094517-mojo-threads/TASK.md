@@ -6,8 +6,17 @@
 
 ## State
 
-Found by the demo swarm of 24 December 2026; explored, not mended (the owner: "This work should not implement/fix those tasks"). Branches named below
-hold evidence or a first try and are not merged. Lines of code are those of commit edf841846, on the branch `round/0.1.12` and not on main.
+Found by the demo swarm of 24 December 2026. **C's threads need no change** (25 December, round/mojo, the compiler of 22 December): the setting
+whose list `mojo build` hands to `cc` takes the option, and the page or `nena` enables threads@0:
+
+    MODULAR_MOJO_MAX_SHARED_LIBS=-lm,-pthread mojo build -Xlinker t.o NAME.mojo
+
+Four threads started by C in a Mojo program did four times the work in 0.48 s, one alone its share in 0.30 s (Chrome); 1.3 and
+0.4 s in Firefox; one run each, load about 45. Mojo's objects carry atomics already. `man mojo` says it and `demos/mojo/test/mojo-build-browser.mjs` holds it. Not tried: `sweep -t`.
+
+**Left: Mojo's own `parallelize` runs on one thread**, because Dolly's runtime (`demos/mojo/Dollyfile-mojo`, `KGEN_CompilerRT_AsyncRT_*`) is one
+queue that whoever waits works off, and says its parallelism is 1. It would take a pool of threads there, locks on the queue, the chains and the
+globals, and a second build of the runtime for programs linked without `-pthread`. No setting does it.
 
 ## The finding
 

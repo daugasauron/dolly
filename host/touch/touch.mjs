@@ -136,13 +136,13 @@ const phases = { pointerdown: T.DOLLY_TOUCH_DOWN, pointermove: T.DOLLY_TOUCH_MOV
 // Worker last reported it: without one the terminal's scroll and pinch are
 // input@0's. A finger taken stays this module's until it ends. The holder's
 // buttons are input@0's bar's, before its Paste.
-export function browser({ canvas, framePoint, send, get }) {
+export function browser({ canvas, framePoint, frameSize, send, get }) {
   let started = false, lease = 0;
   const taken = new Set();
   // Positions are pixels of the frame the canvas shows, as input@0's pointer records are.
   function sample(event) {
     const { x, y } = framePoint(event);
-    return { x: Math.round(x), y: Math.round(y),
+    return { x, y,
       pressure: Math.round(event.pressure * 1000), time: Math.floor(event.timeStamp) };
   }
   function listen(event) {
@@ -154,7 +154,8 @@ export function browser({ canvas, framePoint, send, get }) {
     } else if (!taken.has(pointerId)) return;
     else if (phase !== T.DOLLY_TOUCH_MOVE) taken.delete(pointerId);
     const coalesced = phase === T.DOLLY_TOUCH_MOVE ? event.getCoalescedEvents?.() ?? [] : [];
-    send({ type: "touch-finger", phase, pointerId, samples: (coalesced.length ? coalesced : [event]).map(sample) });
+    const { width, height } = frameSize();
+    send({ type: "touch-finger", phase, pointerId, frame: { width, height }, samples: (coalesced.length ? coalesced : [event]).map(sample) });
     event.preventDefault();
     event.stopPropagation();
   }
@@ -188,11 +189,17 @@ export function browser({ canvas, framePoint, send, get }) {
 }
 
 // The holder's lease and labels are read at each service tick and reported when they change.
-export function worker({ get, send }) {
+export function worker({ get, send, frameSize }) {
   let transport, stop, reported = 0, shown = 0;
   return {
     messages: {
-      "touch-finger"({ phase, pointerId, samples }) { transport?.finger(phase, pointerId, samples); },
+      // The page's canvas may still have the size of a frame before: the position is the same share of the one last published.
+      "touch-finger"({ phase, pointerId, frame, samples }) {
+        const { width, height } = frameSize();
+        const placed = (at, from, to) => Math.round(from > 0 && to > 0 ? at * to / from : at);
+        transport?.finger(phase, pointerId, samples.map(sample => ({ ...sample,
+          x: placed(sample.x, frame.width, width), y: placed(sample.y, frame.height, height) })));
+      },
       "touch-press"({ index, labels, time }) { transport?.press(index, labels, time); },
     },
     service() {

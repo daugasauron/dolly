@@ -113,6 +113,33 @@ State 2026-12-25 12:00:
   address; WebKit and, for a cut connection, Firefox tell nothing of such a frame. No answer yet is never said. A page whose scripts have not
   come 15 s after it loaded gets the sentence too, and it goes when they come. Tested: 502 and a cut connection in three browsers, a page after
   20 s, scripts after 20 s and an image after 60 s in Chrome.
-- The 30 program names through the page with cher3: godot-editor, padu, pi-gpui and blender do not open; the other 26 do, some with an
-  empty window or a bare prompt. The mends are in cher4. `PROGRAM_IMAGE` and "Desktop" change when all 30 have run there.
+- A start that stands before its kernel is said ("Its start stands still.", with "Try again"), once the two files it waits for have
+  arrived for the front page as well. Tested with a grower that never answers and a kernel 40 s late, Chrome and Firefox. Where WebKit
+  leaves the whole front page without an answer, no script of ours runs and nothing can be said.
+- WebKit, 25 December, one browser for as many starts as it took: of 80 windows 75 started, of 40 plain pages 39. Four of the six were refused
+  their shared memory (at the 11th to 18th start), one stood, one took the front page with it. So windows are not the cause: task
+  webkit-start-stands-still. The windows test in WebKit: open until that task's mend is in, 5 of the first 6 runs passed.
+- The programs of the front page open in `cher` (`PROGRAM_IMAGE`). By address with cher4 29 of 30 opened, padu did not; from the finder of
+  cher6, on the card: galculator, classicube-game, pi-gpui, gpicview, donna, padu, blender and godot-editor open. At a load of 90 Blender took
+  nearly two minutes, 50 s of them dark. Godot's project window has no key back to cher: Ctrl+Q writes a q into its search field.
 - bell3 fetches its abbey as the package `bell-abbey` from the page's own origin: a release that has bell must publish that package.
+
+State 2026-12-25 18:30:
+- A press or drag of the page's own went into demos while they started: `demoEnds` read the terminal's text, and that reading selects it with the
+  mouse. It asks the page's state now (68fd5fb13). The cover stays until the first frame; after 120 s there is "Try again" (3f3f48011).
+- Pictures further down are fetched ahead unless the visitor saves data: at 1.6 Mbit/s flicks met 14, 57, 6 and 5 empty frames before and none in
+  four runs after; the first screen's weight is unchanged.
+- WebKit refuses shared memory after a dozen or more starts in one tab: the window says that the browser has no memory left for this tab.
+- An emulated phone, ten runs of the front page and a window on site-8: 10 of 10.
+- The recordings (`/agents/`, called "Recordings" since 25 December): 24 of 71 films stay, in the front page's own style, which packaging
+  puts in; the others are on 0.1.11's page, to which the page's end leads.
+- A demo's own page (`demos/IMAGE/public/`: forest, machine, bell) carries its image's records, which packaging moves in from the
+  ordinary page, so that the release's check is one for all. The three pages do not read them: they start from the release's catalog,
+  the registry that the check compares with. Opened from a packaged
+  site without WebGPU, each once: the forest and the bell in Chrome and Firefox. The bell needed a mend for a browser that has no WebGPU
+  names at all (878a0f900 on swarm/bell-package). Open: the machine, once its image stands under that name.
+- A window shows the card's picture from the tap until its page has painted a picture of its own or its program has drawn; a frame of one
+  dark field, or that and a bar, is none (Workspace's first: 0.8 % of its pixels stand out, of the agent's window 1.8 % and more). A shell
+  that starts a program looks like its prompt from outside, so the Terminal's link says `data-prompt`. A prompt or a plain frame that
+  stands for 15 s is shown on the other cards too; after 15 s the picture says "Still loading". Whether a page's
+  picture has come is asked of an image, not of the list of fetches: Firefox lists none that a closed window's page began.

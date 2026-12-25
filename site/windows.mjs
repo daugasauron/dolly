@@ -5,12 +5,18 @@
 // Several stay open side by side; on a small screen one covers the page (windows.css).
 // Each window is one step of the browser's history, whose address stays: Back closes the newest.
 import { isolated } from "./isolation.mjs";
+import { refuseDrops } from "../page/file-drops.mjs";
+
+// Beside a window a dropped file would replace this page, and end what runs in its windows.
+refuseDrops(window);
 
 document.head.appendChild(Object.assign(document.createElement("link"),
   { rel: "stylesheet", href: new URL("windows.css", import.meta.url).href }));
 const EDGES = ["n", "e", "s", "w", "ne", "nw", "se", "sw"];
 const SMALLEST = { width: 260, height: 160 }, BAR = 34;
 const open = []; // the oldest first
+// A page loaded anew stands on the step of a window it no longer has; the next window's step would look the same.
+if (history.state?.dollyWindows) history.replaceState(null, "");
 let front, raised = 0;
 
 const element = (tag, properties, ...children) => {
@@ -19,12 +25,23 @@ const element = (tag, properties, ...children) => {
   return made;
 };
 const button = (textContent, title, onclick, className = "") => element("button", { type: "button", textContent, title, ariaLabel: title, onclick, className });
+// The bar's signs, drawn, so that they are of one size and weight.
+const SIGNS = { tab: "M6.5 3.5h-3v9h9v-3M9 3.5h3.5V7M12.5 3.5 7 9", large: "M3.5 3.5h9v9h-9z", window: "M3.5 6.5h6v6h-6zM6.5 6.5v-3h6v6h-3", close: "m3.5 3.5 9 9m0-9-9 9" };
+function sign(name) {
+  const [svg, path] = ["svg", "path"].map(kind => document.createElementNS("http://www.w3.org/2000/svg", kind));
+  svg.setAttribute("viewBox", "0 0 16 16");
+  path.setAttribute("d", SIGNS[name]);
+  svg.append(path);
+  return svg;
+}
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
 function place(view, { x, y, width, height }) {
   width = Math.max(SMALLEST.width, width), height = Math.max(SMALLEST.height, height);
   // The bar stays where a pointer reaches it.
   x = clamp(x, 80 - width, innerWidth - 80), y = clamp(y, 0, innerHeight - BAR);
+  // On whole pixels: a border between two is drawn pale.
+  [x, y, width, height] = [x, y, width, height].map(Math.round);
   view.box = { x, y, width, height };
   Object.assign(view.section.style, { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px` });
 }
@@ -35,20 +52,64 @@ function raise(view) {
   view.section.style.zIndex = 100 + ++raised;
 }
 
-// A drag from HANDLE: change(box, dx, dy) gives the window's box, from the one it had at the press.
-// The handle holds the pointer, so the frames under it see none of it.
-function drag(view, handle, change) {
+// At a SIDE, "left" or "right" half or "large", all of the page: windows.css gives it that place, and view.box keeps its own.
+function put(view, side) {
+  if (view.side) view.section.classList.remove(view.side);
+  if (side) view.section.classList.add(side);
+  view.side = side;
+  const large = side === "large";
+  view.size.title = view.size.ariaLabel = large ? "As a window" : "Large";
+  view.size.replaceChildren(sign(large ? "window" : "large"));
+}
+// A bar let go at the page's left, right or upper edge puts its window there; dragged off, the window has its own size again.
+const NEAR = 10, small = matchMedia("(max-width: 700px), (max-height: 500px)"); // As in windows.css.
+const target = element("div", {});
+function sideUnder({ clientX, clientY }) {
+  if (small.matches) return undefined;
+  return clientX < NEAR ? "left" : clientX >= document.documentElement.clientWidth - NEAR ? "right" : clientY < NEAR ? "large" : undefined;
+}
+function moveByBar(view, bar) {
+  let side, before;
+  const show = to => {
+    side = to;
+    target.className = `dolly-window-target ${to}`;
+    // In its window, with which it goes: Back may close that while the bar is held.
+    if (side) view.section.append(target); else target.remove();
+  };
+  drag(view, bar, (box, dx, dy, event) => {
+    if (Math.hypot(dx, dy) < NEAR && view.side) return;
+    if (view.side) put(view);
+    before = box;
+    place(view, { ...box, x: box.x + dx, y: box.y + dy });
+    show(Math.hypot(dx, dy) < NEAR ? undefined : sideUnder(event));
+  }, () => {
+    if (!side) return;
+    place(view, before);
+    put(view, side);
+  }, () => show());
+}
+
+// A drag from HANDLE: change(box, dx, dy, event) places the window, from the box it had at the press. The handle holds
+// the pointer, so the frames under it see none of it. `dropped` is for its end by the pointer's own, `ended` for any.
+function drag(view, handle, change, dropped = () => {}, ended = () => {}) {
   // Not the browser's own drag, of a selection, which takes the pointer away.
   handle.addEventListener("mousedown", event => event.preventDefault());
   handle.addEventListener("pointerdown", event => {
-    if (event.button !== 0 || event.target.closest("a, button") || view.section.classList.contains("large")) return;
+    if (event.button !== 0 || event.target.closest("a, button")) return;
     view.frame.focus();
-    const { box } = view, { clientX, clientY } = event;
-    const move = ({ clientX: x, clientY: y }) => place(view, change(box, x - clientX, y - clientY));
+    const { clientX, clientY } = event, now = view.section.getBoundingClientRect(), { box, side } = view;
+    // From a side the window's own box starts there, its bar under the pointer.
+    const from = side ? { ...box, x: clientX - (clientX - now.x) / now.width * box.width, y: now.y } : box;
+    const move = at => change(from, at.clientX - clientX, at.clientY - clientY, at);
     handle.setPointerCapture(event.pointerId);
     handle.addEventListener("pointermove", move);
-    handle.addEventListener("pointerup", move, { once: true });
-    handle.addEventListener("lostpointercapture", () => handle.removeEventListener("pointermove", move), { once: true });
+    const up = event => { move(event); dropped(); };
+    handle.addEventListener("pointerup", up, { once: true });
+    handle.addEventListener("lostpointercapture", () => {
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", up);
+      ended();
+    }, { once: true });
   });
 }
 
@@ -67,8 +128,9 @@ function say(view, text, ...buttons) {
 }
 
 // Whether the frame's page would ask before it is left: work no save holds (site/route.mjs, host/snapshot/ui.mjs).
+// A page that was refused has no document, and in Chrome its window may not be touched.
 function unsaved({ frame }) {
-  return frame.contentWindow !== null && !frame.contentWindow.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+  return frame.contentDocument !== null && !frame.contentWindow.dispatchEvent(new Event("beforeunload", { cancelable: true }));
 }
 
 function remove(view) {
@@ -82,13 +144,29 @@ function remove(view) {
     front = undefined;
     visualViewport?.removeEventListener("resize", viewport);
     view.opener?.focus({ preventScroll: true });
+    // A phone turned under the window laid the page out anew: what was tapped is somewhere else.
+    if (view.turned) view.opener?.scrollIntoView({ block: "nearest" });
   }
 }
 
-// By its button. The history then goes back to as many steps as windows are left (popstate).
+// The history has one step for each open window. A step back comes only after a while, and a window
+// opened meanwhile gets its step then: popstate.
+let returning = false;
+const steps = () => history.state?.dollyWindows ?? 0;
+function matchSteps() {
+  returning = steps() > open.length;
+  if (returning) history.back();
+  else if (steps() < open.length) {
+    // A step back closes a window; it does not scroll the page to where it was at the step's making.
+    history.scrollRestoration = "manual";
+    history.pushState({ dollyWindows: open.length }, "");
+  }
+}
+
+// By its button.
 function close(view) {
   remove(view);
-  if (history.state?.dollyWindows > open.length) history.back();
+  if (!returning) matchSteps();
 }
 
 function ask(view, closing) {
@@ -101,12 +179,13 @@ function ask(view, closing) {
   view.note.querySelector("button:last-child").focus();
 }
 
-addEventListener("popstate", ({ state }) => {
-  while (open.length > (state?.dollyWindows ?? 0)) {
+addEventListener("popstate", () => {
+  if (returning) matchSteps();
+  else while (open.length > steps()) {
     const view = open.at(-1);
     if (!unsaved(view)) { remove(view); continue; }
     // Back is asked about too, and its step is there again.
-    history.pushState({ dollyWindows: open.length }, "");
+    matchSteps();
     ask(view, () => close(view));
     return;
   }
@@ -120,8 +199,19 @@ const viewport = () => document.documentElement.style.setProperty("--dolly-windo
 const SHORT = "It did not start; the browser may be short of memory. Close another window, then try again.";
 function notStarted(view, text = open.length > 1 ? SHORT : "It did not start.") {
   view.section.querySelector(".still")?.remove();
-  say(view, text,
-    button("Try again", "Try again", () => { say(view); show(view); view.frame.focus(); }));
+  say(view, text, button("Try again", "Try again", () => again(view)));
+}
+function again(view) {
+  say(view);
+  show(view);
+  conceal(view);
+  view.frame.focus();
+}
+
+// Another try is refused too (WebKit, after a dozen or more starts: 4 of 4); a new tab starts it.
+function refused(view) {
+  view.section.querySelector(".still")?.remove();
+  say(view, "The browser has no memory left for this tab. Close the tab and open the page in a new one.");
 }
 
 // Its page was refused, or does not say a word. Should it come after all, the sentence goes (attach).
@@ -153,6 +243,10 @@ function attach(view) {
   frame.contentWindow.addEventListener("focus", () => {
     if (front && front !== view && open.includes(front)) front.frame.focus();
   });
+  // A program that turns its view by the mouse holds it: it reaches the bar only after the browser's own key.
+  const held = () => { view.held.hidden = !page.pointerLockElement; };
+  page.addEventListener("pointerlockchange", held);
+  held();
   page.addEventListener("click", ({ target }) => {
     const link = target.closest?.("a[href]");
     if (link && !link.target && link.href !== frame.contentWindow.location.href) link.target = "_blank";
@@ -162,19 +256,23 @@ function attach(view) {
   const status = () => {
     if (!dataset.dollyStatus) return;
     clearTimeout(silent);
-    if (dataset.dollyStatus === "failed") notStarted(view);
-    else if (view.lost) say(view);
+    if (dataset.dollyStatus === "failed") {
+      if (page.body.textContent.includes("the browser refused the kernel")) refused(view); else notStarted(view);
+    }
+    else if (view.lost) {
+      say(view);
+      if (view.still !== undefined) cover(view);
+    }
     view.lost = false;
   };
   new MutationObserver(status).observe(page.documentElement, { attributeFilter: ["data-dolly-status"] });
   status();
   stands(view);
-  if (view.still === undefined) return;
-  demoEnds(view);
   // Its page is here, but not even fetching its image: its own scripts did not come yet.
   if (!dataset.dollyStatus) silent = setTimeout(() => {
-    if (view.frame === frame && view.section.isConnected) lost(view);
+    if (view.frame === frame && (view.still !== undefined || view.section.querySelector(".still")) && view.section.isConnected) lost(view);
   }, SILENT);
+  if (view.still !== undefined) demoEnds(view);
 }
 
 // WebKit now and then leaves a start standing before its kernel (tasks/20261225-075217-one-site).
@@ -193,59 +291,129 @@ function stands(view) {
   }, 1000);
 }
 
-// A demo's own picture over its frame, until its program has shown a frame on the graphics card; what
-// the image says instead, an error or its shell's text, is not kept from view for long.
-const STILL_AFTER_READY = 15_000, SILENT = 15_000;
+// A picture over the frame, or PICTURE "" the colours it has on the page while it loads.
+function layer(view, picture, ...children) {
+  const still = element("div", { className: "still" }, ...picture ? [element("img", { src: picture, alt: "" })] : [], ...children);
+  still.style.background = view.ground;
+  view.frame.after(still);
+  return still;
+}
+
+// Whether PAGE has the picture URL, asked of an image of its own: Firefox lists no fetch that an earlier window began.
+const pictures = new WeakMap();
+function arrived(page, url) {
+  if (!pictures.has(page)) pictures.set(page, new Map());
+  const known = pictures.get(page);
+  if (!known.has(url)) known.set(url, Object.assign(new page.defaultView.Image(), { src: url }));
+  return known.get(url).complete;
+}
+
+// Whether PAGE shows its first picture: one of its own, with none still on its way, or, on a page that
+// has none, its program's: an image that is ready may still start it.
+function painted(page) {
+  const inside = page.defaultView, { performance } = inside;
+  const { dollyStatus } = page.documentElement?.dataset ?? {}, { __dolly: dolly } = inside;
+  if (["failed", "exited"].includes(dollyStatus)) return true;
+  if (dollyStatus === "ready" && dolly?.gpu?.stats?.presents > 0) return true;
+  if (page.readyState === "loading" || !performance.getEntriesByName("first-contentful-paint").length) return false;
+  const own = [...page.body.querySelectorAll("*")].filter(node => node.getClientRects().length).flatMap(node => [
+    ...node.localName === "img" ? [node.hasAttribute("src") && node.complete] : [],
+    ...[null, "::before", "::after"].flatMap(part => [...inside.getComputedStyle(node, part).backgroundImage.matchAll(/url\("(http[^"]+)"\)/g)])
+      .map(([, url]) => arrived(page, url)),
+  ]);
+  return own.length > 0 && own.every(Boolean);
+}
+
+// The terminal is in the mode of a prompt, and no program has the input or a picture.
+const prompts = ({ terminal, inputTransport, transport }) => terminal.foregroundPid() > 0 && !terminal.foregroundInterruptible() &&
+  !inputTransport.leased() && !transport.graphicsActive();
+
+// Whether the display's frame, ImageData, shows something: the first is often one dark field, or that and a bar.
+function drawn({ data }) {
+  const field = (data.length >> 3) * 4, step = 97 * 4;
+  let other = 0;
+  for (let at = 0; at < data.length; at += step) if ([0, 1, 2].some(part => Math.abs(data[at + part] - data[field + part]) > 48)) other++;
+  return other * step > data.length * 0.012;
+}
+
+// The card's picture, from the tap until the page in the frame has painted its own.
+function bridge(view) {
+  const still = layer(view, view.card), began = performance.now();
+  let seen = 0, resting, asking = false, frame = false;
+  const watch = setInterval(() => {
+    // The window of a page that was refused may not be touched.
+    const page = view.frame.contentDocument, dolly = page && view.frame.contentWindow.__dolly;
+    const ready = page?.documentElement?.dataset.dollyStatus === "ready" && dolly, onDisplay = ready && dolly.transport.graphicsActive();
+    if (onDisplay && !asking) {
+      asking = true;
+      dolly.frame().then(image => { frame = image !== null && drawn(image); }).catch(() => {}).finally(() => { asking = false; });
+    }
+    // Twice, so that what has come is on the screen.
+    seen = page?.defaultView && (frame || painted(page)) ? seen + 1 : 0;
+    // A shell that starts the program looks like its prompt: one that stands is one, and VIEW says where a prompt is all that comes.
+    resting = onDisplay || (ready && prompts(dolly)) ? resting ?? performance.now() : undefined;
+    const standing = performance.now() - resting > (view.prompt ? 100 : NEVER_DREW * 1000);
+    if (still.isConnected && seen < 2 && !standing) {
+      if (performance.now() - began > LONG && !still.querySelector(".line")) still.append(element("div", { className: "line", textContent: `Still loading ${view.title}` }));
+      return;
+    }
+    clearInterval(watch);
+    still.remove();
+  }, 50);
+}
+function conceal(view) {
+  if (view.still !== undefined) cover(view); else if (view.card !== undefined) bridge(view);
+}
+
+// A demo's own picture over its frame, until its program has shown a frame on the graphics card or the
+// image fails or ends (demoEnds). Time alone never uncovers it: the picture's line says that it still starts.
+const SILENT = 15_000, LONG = 15_000, TOO_LONG = 120_000;
 const noGpu = view => say(view, "This demo needs WebGPU, which this browser does not offer here.", element("a", {
   textContent: "How to enable WebGPU ↗", href: new URL("../docs/gpu.md#enabling-webgpu", import.meta.url).href, target: "_blank", rel: "noopener" }));
 function cover(view) {
   if (!navigator.gpu) return noGpu(view);
-  const still = element("div", { className: "still" }, ...view.still ? [element("img", { src: view.still, alt: "" })] : [],
-    element("span", { textContent: `Starting ${view.title}` }));
-  view.frame.after(still);
-  let ready;
+  const text = element("span", { textContent: `Starting ${view.title}` }), line = element("div", { className: "line" }, text);
+  const still = layer(view, view.still, line);
+  const began = performance.now();
   const watch = setInterval(() => {
-    const page = view.frame.contentDocument, status = page?.documentElement?.dataset.dollyStatus;
+    const page = view.frame.contentDocument, status = page?.documentElement?.dataset.dollyStatus, waited = performance.now() - began;
     const unavailable = page?.querySelector("#gpu-status")?.dataset.gpu === "unavailable";
-    if (status === "ready") ready ??= performance.now();
-    const drawn = view.frame.contentWindow?.__dolly?.gpu?.stats?.frames > 0;
-    if (still.isConnected && !drawn && !unavailable && !["failed", "exited"].includes(status) && !(performance.now() - ready > STILL_AFTER_READY)) return;
+    const drawn = page && view.frame.contentWindow.__dolly?.gpu?.stats?.presents > 0;
+    if (still.isConnected && !drawn && !unavailable && !["failed", "exited"].includes(status)) {
+      if (waited > LONG) text.textContent = status === "ready" ? `${view.title} is loaded; its program still starts` : `Still loading ${view.title}`;
+      if (waited > TOO_LONG && !line.querySelector("button")) line.append(button("Try again", "Try again", () => { still.remove(); again(view); }));
+      return;
+    }
     clearInterval(watch);
     still.remove();
     if (unavailable) noGpu(view);
   }, 100);
 }
 
-// A press alone drops what visibleTerminalText selected.
-async function unselect({ inputTransport }) {
-  const { press, release } = inputTransport.pointerActions;
-  for (const action of [press, release]) await inputTransport.pushPointer(1, 1, action, { shiftKey: true });
-}
-
-// A demo's program that ends, by itself or by a fault, leaves the image's shell: its picture is gone
-// from the page and a prompt waits for keys. The window says so until a program draws again. The
-// prompt is read by selecting the screen, so no more once it is found: the selection is then the visitor's.
+// A demo's program that ends, by itself or by a fault, leaves the image's shell: the window says so
+// until a program draws again. It is known by the page's own state, for a few seconds on end: no picture,
+// nobody has the input, and the terminal is in the mode of a prompt. Nothing is read by a press or a
+// key: a program that starts slowly would take it.
+const ENDED = 4, NEVER_DREW = 15;
 function demoEnds(view) {
   const { frame } = view, page = frame.contentDocument;
-  let without = 0, said = false;
+  let ended = 0, said = false, drew = false;
   // The frame's own timer, which ends with it.
-  frame.contentWindow.setInterval(async () => {
+  frame.contentWindow.setInterval(() => {
     const canvas = page.querySelector("#gpu-display"), status = page.documentElement.dataset.dollyStatus, dolly = frame.contentWindow.__dolly;
     if (!navigator.gpu || !dolly || page.querySelector("#gpu-status")?.dataset.gpu === "unavailable") return;
     if (canvas && !canvas.parentElement.hidden) {
       if (said) say(view);
       said = false;
-      without = 0;
+      drew = true;
+      ended = 0;
       return;
     }
-    if (said || status !== "exited" && (status !== "ready" || dolly.terminal.foregroundInterruptible())) return;
-    if (++without % 4 !== 0) return;
-    const prompt = status === "exited" || /^dolly:.*\$\s*$/m.test(await dolly.visibleTerminalText().catch(() => ""));
-    if (status !== "exited") await unselect(dolly);
-    if (!prompt || view.frame !== frame || without === 0) return;
+    ended = status === "exited" || (status === "ready" && prompts(dolly)) ? ended + 1 : 0;
+    if (said || ended < (drew || status === "exited" ? ENDED : NEVER_DREW)) return;
     said = true;
     view.section.querySelector(".still")?.remove();
-    say(view, "This demo has ended.", button("Start again", "Start again", () => { say(view); show(view); cover(view); view.frame.focus(); }),
+    say(view, "This demo has ended.", button("Start again", "Start again", () => again(view)),
       button("Close", "Close the window", () => close(view)));
   }, 1000);
 }
@@ -264,42 +432,43 @@ function show(view) {
 }
 
 // Opens HREF, a page of this site, in a window titled TITLE; STILL, given, is the URL of the picture
-// shown until its program draws, or "" for a plain field; KEYBOARD, that no pointer opened it.
-export function openWindow({ href, title, still, keyboard }, opener) {
+// shown until its program draws, or "" for a plain field; CARD the same until its page has painted;
+// GROUND, the CSS background under either; PROMPT, that a shell's prompt is what the page opens with;
+// KEYBOARD, that no pointer opened it.
+export function openWindow({ href, title, still, card, ground = "", prompt, keyboard }, opener) {
   const url = new URL(href, document.baseURI);
   if (url.origin !== location.origin) throw new Error("a window holds a page of this site");
-  const view = { opener, title, still, href: url.href };
+  const view = { opener, title, still, card, ground, prompt, href: url.href, wide: innerWidth };
   show(view);
   const heading = element("span", { className: "title", textContent: title });
-  const large = button("□", "Large", () => {
-    const now = view.section.classList.toggle("large");
-    large.title = large.ariaLabel = now ? "As a window" : "Large";
+  view.size = button("", "", () => {
+    put(view, view.side === "large" ? undefined : "large");
     view.frame.focus();
   }, "size");
   const way = "Ctrl+Shift+X leads to this bar";
-  const header = element("header", { ondblclick: event => { if (event.target === heading) large.click(); } }, heading,
-    ...keyboard ? [element("span", { className: "way", textContent: way })] : [],
-    element("a", { href: url.href, target: "_blank", rel: "noopener", textContent: "↗", title: "In a tab of its own", ariaLabel: "In a tab of its own" }),
-    large, button("×", "Close", () => ask(view, () => close(view)), "close"));
+  view.held = element("span", { className: "way", textContent: "Esc: mouse back", hidden: true });
+  const header = element("header", { ondblclick: event => { if (event.target === heading) view.size.click(); } }, heading,
+    ...keyboard ? [element("span", { className: "way", textContent: way })] : [], view.held,
+    element("a", { href: url.href, target: "_blank", rel: "noopener", title: "In a tab of its own", ariaLabel: "In a tab of its own" }, sign("tab")),
+    view.size, element("button", { type: "button", title: "Close", ariaLabel: "Close", className: "close", onclick: () => ask(view, () => close(view)) }, sign("close")));
   const edges = EDGES.map(edge => {
     const handle = element("i", {});
     handle.dataset.edge = edge;
-    drag(view, handle, (box, dx, dy) => resized(edge, box, dx, dy));
+    drag(view, handle, (box, dx, dy) => place(view, resized(edge, box, dx, dy)));
     return handle;
   });
   view.section = element("section", { className: "dolly-window", role: "dialog", ariaLabel: title, ariaDescription: way }, header, view.frame, ...edges);
   view.section.addEventListener("pointerdown", () => raise(view), { capture: true, passive: true });
-  drag(view, header, (box, dx, dy) => ({ ...box, x: box.x + dx, y: box.y + dy }));
+  put(view);
+  moveByBar(view, header);
   const width = Math.min(1100, innerWidth * 0.72), height = Math.min(760, innerHeight * 0.76), step = open.length % 6 * 34;
   place(view, { x: (innerWidth - width) / 2 - 60 + step, y: (innerHeight - height) / 3 + step, width, height });
   if (!open.length) visualViewport?.addEventListener("resize", viewport, { passive: true });
   viewport();
   open.push(view);
-  // A step back closes a window; it does not scroll the page to where it was at the step's making.
-  history.scrollRestoration = "manual";
-  history.pushState({ dollyWindows: open.length }, "");
+  if (!returning) matchSteps();
   document.body.append(view.section);
-  if (still !== undefined) cover(view);
+  conceal(view);
   raise(view);
   view.frame.focus();
   return view.section;
@@ -312,14 +481,28 @@ document.addEventListener("click", event => {
   event.preventDefault();
   target.scrollIntoView();
 });
-addEventListener("resize", () => { for (const view of open) place(view, view.box); }, { passive: true });
+addEventListener("resize", () => {
+  for (const view of open) {
+    place(view, view.box);
+    view.turned ||= innerWidth !== view.wide;
+  }
+}, { passive: true });
 document.addEventListener("click", event => {
   const link = event.target.closest?.("a[data-window]");
   // A page that cannot have shared memory leads to the image's own page, which says why.
   if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !crossOriginIsolated) return;
   event.preventDefault();
-  // The picture the link shows, where it has loaded.
-  const picture = link.querySelector("img"), still = link.dataset.still === undefined ? undefined : picture?.naturalWidth ? picture.currentSrc : "";
-  openWindow({ href: link.href, title: link.dataset.window || link.textContent.trim(), still, keyboard: event.detail === 0 || event.pointerType === "" }, link);
+  // The picture the link shows, where it has loaded; an icon is none.
+  const picture = link.querySelector("img"), shown = picture?.naturalWidth ? picture.currentSrc : "";
+  const cover = link.dataset.still !== undefined ? { still: shown } : picture?.width > 100 ? { card: shown } : {};
+  openWindow({ href: link.href, title: link.dataset.window || link.textContent.trim(), ...cover, ground: picture?.style.background,
+    prompt: link.dataset.prompt !== undefined, keyboard: event.detail === 0 || event.pointerType === "" }, link);
 });
+// The pictures further down come once the first screen is whole, so that a flick finds them there.
+function fetchPictures() {
+  for (const picture of document.querySelectorAll('img[loading="lazy"]')) Object.assign(picture, { fetchPriority: "low", loading: "eager" });
+}
+if (!navigator.connection?.saveData) {
+  if (document.readyState === "complete") fetchPictures(); else addEventListener("load", fetchPictures, { once: true });
+}
 await isolated().catch(error => console.warn(error.message));

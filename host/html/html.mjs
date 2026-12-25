@@ -1,5 +1,6 @@
 import { DOLLY_ERRNO as E, DOLLY_HTML_OPEN, DOLLY_HTML_ANSWER, DOLLY_HTML_CLOSE, DOLLY_HTML_DOCUMENT_MAX,
   DOLLY_HTML_FIELDS_MAX } from "./abi.mjs";
+import { refuseDrops } from "../../page/file-drops.mjs";
 export { DOLLY_HTML_ABI_DIGEST as digest } from "./abi.mjs";
 
 // After the user closes a popup, the next is refused for this long, so the
@@ -56,6 +57,36 @@ const popupStyle = `
   :user-invalid { border-color: #e07a5f; }
 `;
 
+// A document that is one <img> whose address holds a PNG, src="data:image/png;base64,…", is a
+// picture: its bytes, and no address, reach the browser's decoder once its header says what size
+// they are, and the page draws it on a canvas of its own (one in the popup's frame, where no script
+// runs, shows nothing). Resolves to null for any other document; throws what the program is told
+// of a picture that cannot be shown, so it can make another.
+const pictureSide = 4096;
+async function decodePicture(body) {
+  const image = body.firstElementChild;
+  if (body.childElementCount !== 1 || image.localName !== "img" || body.textContent.trim()) return null;
+  const encoded = /^data:image\/png;base64,([A-Za-z0-9+/=\s]*)$/.exec(image.getAttribute("src") ?? "")?.[1];
+  if (encoded === undefined) return null;
+  let bytes;
+  try { bytes = Uint8Array.from(atob(encoded), character => character.charCodeAt(0)); } catch { throw new Error("the picture is not base64"); }
+  // The signature and the first chunk, IHDR, whose first two words are the width and the height.
+  const header = [0x89504e47, 0x0d0a1a0a, 13, 0x49484452], view = new DataView(bytes.buffer);
+  if (bytes.length < 33 || header.some((word, index) => view.getUint32(4 * index) !== word)) throw new Error("the picture is not a PNG");
+  const [width, height] = [view.getUint32(16), view.getUint32(20)];
+  if (![width, height].every(side => side >= 1 && side <= pictureSide)) {
+    throw new Error(`the picture is ${width} x ${height} pixels, a side has 1 to ${pictureSide}: make it smaller`);
+  }
+  const file = new Blob([bytes], { type: "image/png" }), alt = image.getAttribute("alt") ?? "";
+  const bitmap = await createImageBitmap(file).catch(() => { throw new Error("the picture does not decode: write the PNG again"); });
+  const canvas = Object.assign(document.createElement("canvas"), { width, height });
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("aria-label", alt);
+  canvas.getContext("2d").drawImage(bitmap, 0, 0);
+  bitmap.close();
+  return { canvas, alt, file };
+}
+
 // The popup's frame: srcdoc, sandboxed without allow-scripts, so nothing runs in it,
 // and of the page's origin (allow-same-origin), so the page builds it: the document's
 // text and the elements and attributes below, copied into new elements of the frame's
@@ -66,7 +97,7 @@ const popupStyle = `
 // The frame has no script or style element, which the page's policy, which a srcdoc
 // frame takes, could refuse.
 const frameSandbox = "allow-same-origin allow-forms";
-function build(frame, { source, theme, font }, answer) {
+function build(frame, { body, theme, font }, answer) {
   const view = frame.contentWindow, page = frame.contentDocument;
   const shown = new Set(("h1 h2 h3 h4 h5 h6 p br hr div span section article header footer main aside nav " +
     "blockquote pre code kbd samp var em strong b i u s small mark sub sup abbr cite q dfn time data del ins " +
@@ -89,8 +120,8 @@ function build(frame, { source, theme, font }, answer) {
     progress: ["value", "max"], meter: ["value", "min", "max", "low", "high", "optimum"],
   };
   // Controls of other types are left out: a password field would invite the
-  // browser to fill one in, a file field to choose a file, an image to load
-  // one, and a plain button does nothing without a script.
+  // browser to fill one in, a file field to choose a file, an image button to load
+  // an image, and a plain button does nothing without a script.
   const types = { input: new Set(("text search email url tel number range date month week time datetime-local " +
     "color checkbox radio hidden submit reset").split(" ")), button: new Set(["submit", "reset"]) };
   const autofilled = new Set(["input", "select", "textarea"]);
@@ -99,6 +130,7 @@ function build(frame, { source, theme, font }, answer) {
       if (node.nodeType === Node.TEXT_NODE) to.append(node.data);
       if (node.nodeType !== Node.ELEMENT_NODE || node.namespaceURI !== "http://www.w3.org/1999/xhtml" ||
           dropped.has(node.localName)) continue;
+      if (node.localName === "img") { to.append(node.getAttribute("alt") ?? ""); continue; }
       if (!shown.has(node.localName)) { copy(node, to); continue; }
       const type = node.getAttribute("type")?.toLowerCase();
       if (types[node.localName] && type !== undefined && !types[node.localName].has(type)) continue;
@@ -121,7 +153,7 @@ function build(frame, { source, theme, font }, answer) {
   page.adoptedStyleSheets = [look];
   for (const [name, value] of Object.entries(theme)) page.documentElement.style.setProperty(name, value);
   if (font) page.fonts.add(new view.FontFace(theme["--dolly-html-font"].split(",")[0].trim().replace(/^(["'])(.*)\1$/, "$2"), font));
-  copy(new DOMParser().parseFromString(source, "text/html").body, page.body);
+  copy(body, page.body);
   page.addEventListener("submit", event => {
     event.preventDefault();
     const fields = String(new URLSearchParams(new view.FormData(event.target, event.submitter)));
@@ -129,6 +161,7 @@ function build(frame, { source, theme, font }, answer) {
     else answer.tooLarge();
   });
   page.addEventListener("keydown", event => { if (event.key === "Escape") answer(null); });
+  refuseDrops(page);
   page.querySelector("input:not([type=hidden]), select, textarea, button")?.focus();
 }
 
@@ -136,14 +169,13 @@ const pageStyle = `
   #html-popup { position: absolute; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center;
     padding: 1rem; background: rgb(0 0 0 / 0.55); }
   #html-popup > div { display: flex; flex-direction: column; width: min(56rem, 100%); height: 100%; max-height: 48rem;
-    background: var(--dolly-background, ${themeProperties["--dolly-background"]});
-    border: 1px solid var(--dolly-accent, ${themeProperties["--dolly-accent"]}); }
-  #html-popup button { align-self: flex-end; margin: 0.3rem; padding: 0.2rem 0.9rem;
-    color: var(--dolly-color, ${themeProperties["--dolly-color"]}); background: transparent;
-    border: 1px solid currentColor; font: 14px/1.5 var(--dolly-html-font, ${themeProperties["--dolly-html-font"]}); cursor: pointer; }
+    border: 1px solid var(--dolly-ui-accent); }
+  #html-popup .html-popup-buttons { display: flex; justify-content: flex-end; }
+  #html-popup button { margin: 0.4rem; }
   #html-popup iframe { flex: 1; width: 100%; border: 0; }
-  #html-popup .html-popup-caption { margin: 0.3rem 0.6rem 0; font-size: 0.8rem; opacity: 0.75; }
-  #html-popup .html-popup-notice { margin: 0 0.6rem 0.3rem; color: #ff9b84; }
+  #html-popup canvas { flex: 1; min-height: 0; margin: 0.6rem; object-fit: contain; }
+  #html-popup .html-popup-caption { margin: 0.3rem 0.6rem 0; font-size: 0.8rem; }
+  #html-popup .html-popup-notice { margin: 0 0.6rem 0.3rem; color: var(--dolly-ui-alert); }
 `;
 
 // The embedding's font file, fetched once by the page: the popup fetches nothing.
@@ -158,68 +190,130 @@ function fontFile(style) {
 
 // The page shows one popup in boot()'s element, over the terminal, until the
 // user submits a form of it or closes it (its Close button, or Escape), or
-// the program withdraws it.
+// the program withdraws it. A document that is one picture leaves the keys,
+// Escape with them, to the program in the terminal, and the page of an
+// embedding may take it instead: the event "dolly-picture" on boot()'s
+// element, whose detail is { canvas, alt, save(), close() }. A listener that
+// calls preventDefault() shows the canvas where it likes, and no popup opens;
+// close() is for its own Close button, and keeps the next popup away as Close does.
 export function browser({ mount, keyboard, send }) {
   // An adopted style sheet, which a page's style-src without 'unsafe-inline' allows.
   const look = new CSSStyleSheet();
   look.replaceSync(pageStyle);
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, look];
-  let shown = null;
+  let shown = null, quietUntil = 0, pressing = false, saved = 0;
+  // A program that withdraws its popup as fast as it shows the next takes the Close button
+  // from under the finger: a press on it is the user's Close, whatever became of the popup since.
+  const quiet = () => {
+    quietUntil = performance.now() + quietMilliseconds;
+    send({ type: "html-quiet" });
+  };
+  // The keyboard goes back to the terminal from the popup, never from a control of the embedding's page.
   function remove() {
+    const focused = document.activeElement;
+    const held = shown?.element && (focused === document.body || shown.element.contains(focused));
     shown?.element?.remove();
     shown = null;
-    keyboard?.focus({ preventScroll: true });
+    if (held) keyboard?.focus({ preventScroll: true });
+  }
+  function withdraw() {
+    if (pressing) quiet();
+    remove();
   }
   function answer(fields) {
+    if (fields === null) quietUntil = performance.now() + quietMilliseconds;
     send({ type: "html-answer", popup: shown.popup, fields });
     remove();
   }
+  // The file's name is the page's, and the file the browser's to keep: a click saves it, as download@0's does.
+  const saver = file => () => {
+    const link = document.createElement("a"), url = URL.createObjectURL(file);
+    link.href = url; link.download = `picture-${++saved}.png`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  };
+  const button = (textContent, action) => {
+    const element = Object.assign(document.createElement("button"), { type: "button", textContent });
+    element.addEventListener("click", action);
+    return element;
+  };
+  // One picture is decoded at a time, however fast a program replaces its popup.
+  let decoding = Promise.resolve();
+  async function prepare(popup, source) {
+    if (shown?.popup !== popup) return null;
+    const { body } = new DOMParser().parseFromString(source, "text/html");
+    try { return { body, picture: await decodePicture(body) }; }
+    catch ({ message }) { return { refused: message }; }
+  }
+  const released = () => { pressing = false; };
+  for (const type of ["pointerup", "pointercancel"]) addEventListener(type, released, true);
   return {
     messages: {
       async "html-show"({ popup, document: source }) {
         if (!Number.isSafeInteger(popup) || typeof source !== "string") throw new Error("Dolly supplied an invalid popup");
-        if (shown) remove();
+        if (shown) withdraw();
+        // The program may withdraw the popup while its picture is decoded and the font is fetched.
+        shown = { popup };
+        // Sent before the Worker knew that the user closed the last one.
+        if (performance.now() < quietUntil) return answer(null);
         const style = getComputedStyle(mount);
         const theme = Object.fromEntries(Object.entries(themeProperties)
           .map(([name, fallback]) => [name, style.getPropertyValue(name).trim() || fallback]));
-        // The program may withdraw the popup while the font is fetched.
-        shown = { popup };
-        const font = await fontFile(style);
+        const prepared = await (decoding = decoding.then(() => prepare(popup, source)));
+        if (!prepared) return;
+        const { body, picture, refused } = prepared, font = await fontFile(style);
         if (shown?.popup !== popup) return;
+        if (refused) return answer(String(new URLSearchParams({ refused })));
+        const save = picture && saver(picture.file);
+        if (picture) {
+          const detail = { canvas: picture.canvas, alt: picture.alt, save, close: quiet };
+          if (!mount.dispatchEvent(new CustomEvent("dolly-picture", { cancelable: true, detail }))) return answer("");
+        }
         const element = document.createElement("div"), box = document.createElement("div");
-        const close = Object.assign(document.createElement("button"), { type: "button", textContent: "Close" });
+        const close = button("Close", () => answer(null));
+        close.addEventListener("pointerdown", () => { pressing = true; });
+        const buttons = Object.assign(document.createElement("div"), { className: "html-popup-buttons" });
+        if (picture) buttons.append(button("Save picture", save));
+        buttons.append(close);
         // What the page says itself, outside the program's frame: whose page it is, and
         // why an answer did not go.
-        const caption = Object.assign(document.createElement("p"), { className: "html-popup-caption",
-          textContent: "A page a program in Dolly shows" });
+        const words = `A ${picture ? "picture" : "page"} a program in Dolly shows`;
+        const caption = Object.assign(document.createElement("p"), { className: "html-popup-caption", textContent: words });
+        element.id = "html-popup";
+        box.className = "dolly-ui";
+        element.setAttribute("role", "dialog");
+        element.setAttribute("aria-label", words);
+        element.append(box);
+        shown = { popup, element, picture };
+        if (picture) {
+          box.append(caption, buttons, picture.canvas);
+          return mount.append(element);
+        }
         const notice = Object.assign(document.createElement("p"), { className: "html-popup-notice", hidden: true });
         notice.setAttribute("role", "alert");
-        const frame = Object.assign(document.createElement("iframe"), { title: "A page a program in Dolly shows" });
-        element.id = "html-popup";
-        element.setAttribute("role", "dialog");
-        element.setAttribute("aria-label", "A page a program in Dolly shows");
+        const frame = Object.assign(document.createElement("iframe"), { title: words });
         frame.setAttribute("sandbox", frameSandbox);
         frame.srcdoc = "<!doctype html>";
         const reply = Object.assign(fields => answer(fields), { tooLarge() {
           notice.textContent = `This answer is over ${DOLLY_HTML_FIELDS_MAX / 1024} KiB, more than a program takes: shorten it.`;
           notice.hidden = false;
         } });
-        frame.addEventListener("load", () => { if (shown?.frame === frame) build(frame, { source, theme, font }, reply); }, { once: true });
-        close.addEventListener("click", () => answer(null));
+        frame.addEventListener("load", () => { if (shown?.element === element) build(frame, { body, theme, font }, reply); }, { once: true });
         element.addEventListener("keydown", event => { if (event.key === "Escape") answer(null); });
-        box.append(caption, close, notice, frame);
-        element.append(box);
-        shown = { popup, element, frame };
+        box.append(caption, buttons, notice, frame);
         mount.append(element);
         frame.focus();
       },
-      "html-close"({ popup }) { if (shown?.popup === popup) remove(); },
+      "html-close"({ popup }) { if (shown?.popup === popup) withdraw(); },
     },
-    // The popup's keys are its own; Ctrl+C there still interrupts the program.
-    claimsKey: event => shown?.element?.contains(event.target) ? "interrupt" : false,
+    // The popup's keys are its own; Ctrl+C there still interrupts the program. A picture's buttons
+    // take the keys that press and pass them, and every other key is the terminal's.
+    claimsKey: event => !shown?.element?.contains(event.target) ? false
+      : !shown.picture ? "interrupt" : ["Enter", " ", "Tab"].includes(event.key) && "key",
     dispose() {
       shown?.element?.remove();
       shown = null;
+      for (const type of ["pointerup", "pointercancel"]) removeEventListener(type, released, true);
       document.adoptedStyleSheets = document.adoptedStyleSheets.filter(sheet => sheet !== look);
     },
   };
@@ -233,6 +327,7 @@ export function worker({ send, get }) {
   let shown = null, popups = 0, quietUntil = 0;
   return {
     messages: {
+      "html-quiet"() { quietUntil = performance.now() + quietMilliseconds; },
       "html-answer"({ popup, fields }) {
         if (shown?.popup !== popup || "fields" in shown || fields !== null && typeof fields !== "string") return;
         shown.fields = fields;

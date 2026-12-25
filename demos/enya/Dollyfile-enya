@@ -4,26 +4,73 @@ REQUIRES HOST runtime@0
 REQUIRES HOST gpu@0
 REQUIRES HOST aretha@0
 
-# enya: cher's launcher, a whitney window in Mojo that finds a program on the PATH as it is typed
-# (demos/enya). It draws with whitney's font (whitney-fonts), which an image installs with it.
-FROM /Dollyfile-system-tools ff8612cce5f3580b5ae855f1718c6db817663c9db6edf45ab600562c1b70e66c
-USE /demos/mojo/Dollyfile-max 19307298f67a405785783abe4af53d1ad6bf0a11af2b41e330b22bec2a4ac8d6
-USE /demos/tina/Dollyfile-tina 6b101fe91cebe53d56e93b3ce1a89efceaf54a0d0550a1cd0d30dab2b895e345
+# enya: cher's launcher, a whitney window in Mojo that goes to an open window, opens an application
+# and fetches with amy what is not here (demos/enya). It draws with whitney's font (whitney-fonts), which an image installs with it.
+FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
+INSTALL /demos/enya/Dollyfile-amy-guide 019831e59018576e05d1a120f51d187a243d8c0300894f8ff8d6bcdee24bb568
+USE /demos/mojo/Dollyfile-max 84197af42989512031c0dddecb4c8523e99e5dbc77268b66e0f5b8204c58ea35
+USE /demos/tina/Dollyfile-tina de393839168d73e2cdae0726e5afa9ac41ce252b8db6ed790397b0466d1d1aa0
 REQUIRES HEADER libc
 REQUIRES TOOL cc
+REQUIRES TOOL cp
+REQUIRES TOOL mkdir
 REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/enya/source.tar b6712b6fa275f26d07f8f113affa7d6274dc07f34908d24cb29b24e83d71b238 /tmp/enya.tar
+SOURCE /dist/static/enya/source.tar 8b858ce923aac7e5ba00878fa4cb1e54b261eeba4a8b736aae8a0f6a9466d58c /tmp/enya.tar
 SLOP tar -xf /tmp/enya.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/enya/stb_truetype.h
+SOURCE /dist/static/default/stb_image.h dfc2aadda6295f67f677587773f25e5bf8c8ad427ed0db7c518525c91e72e020 /tmp/enya/stb_image.h
+SOURCE /dist/static/desktop/amy-gui/nanosvg.h e34fd5d084be106cea972d19ce5d27fd96d17ba89f8d06bdceee058420c8b2b0 /tmp/enya/nanosvg.h
+SOURCE /dist/static/desktop/amy-gui/nanosvgrast.h 79a9c5f4db19debf9f3a648a1589e96d92854f245a5cb4f3d823f263785234d8 /tmp/enya/nanosvgrast.h
 SLOP CWD /tmp/enya cc -O2 -c -I . glyphs.c -o glyphs.o
-SLOP CWD /tmp/enya mojo build -I aretha -I tina -I whitney -I . enya.mojo -Xlinker glyphs.o -Xlinker -ltina -Xlinker --strip-all -o /usr/bin/enya
+SLOP CWD /tmp/enya cc -O2 -c -I . icon.c -o icon.o
+SLOP CWD /tmp/enya mojo build -I aretha -I tina -I whitney -I . enya.mojo -Xlinker glyphs.o -Xlinker icon.o -Xlinker -ltina -Xlinker --strip-all -o /usr/bin/enya
+SLOP mkdir -p /usr/share/enya
+SLOP cp /tmp/enya/start /usr/share/enya/start
 SLOP rm -rf /tmp/enya /tmp/enya.tar
 EXPORTS TOOL enya
+EXPORTS FILE enya-start /usr/share/enya/start
+# Pictures of programs that amy's categories have none for.
+FOLDER /usr/share/enya/icons
+FILE /usr/share/licenses/enya/NOTICE
+    padu.svg                 Padu, its logo.svg in Dolly's colours; GPL-3.0-only
+    terminal.svg, adele.svg  Drawn by Dolly; MIT
+# What adele, the file browser, opens a file with (man adele): the program is fetched first where it is not here.
+FILE /usr/share/adele/open/enya
+    .txt /usr/share/enya/start file nvim
+    .md /usr/share/enya/start file nvim
+    .c /usr/share/enya/start file nvim
+    .h /usr/share/enya/start file nvim
+    .py /usr/share/enya/start file nvim
+    .js /usr/share/enya/start file nvim
+    .mjs /usr/share/enya/start file nvim
+    .json /usr/share/enya/start file nvim
+    .css /usr/share/enya/start file nvim
+    .mojo /usr/share/enya/start file nvim
+    .slop /usr/share/enya/start file nvim
+    .sh /usr/share/enya/start file nvim
+    .log /usr/share/enya/start file nvim
+    .html /usr/share/enya/start file ladybird
+    .svg /usr/share/enya/start file ladybird
+    .png /usr/share/enya/start file gpicview
+    .jpg /usr/share/enya/start file gpicview
+    .jpeg /usr/share/enya/start file gpicview
+    .gif /usr/share/enya/start file gpicview
+    .pdf /usr/share/enya/start file evince
+    .xlsx /usr/share/enya/start file gridcraft
+    .csv /usr/share/enya/start file gridcraft
+    .docx /usr/share/enya/start file wordcraft
+    .pptx /usr/share/enya/start file deckcraft
 FILE /usr/share/man/cat1/enya.1
-    enya: cher's launcher, a window: typing finds the PATH's programs whose names hold its
-    characters in order (any case), best first; the arrows or Control with n and p choose; Tab puts
-    the name in the line for its arguments; Enter runs the program, or the line as typed where it
-    holds a space and is not a program's whole name; Escape leaves.
+    enya: cher's launcher, a window. Typing finds the open windows, the applications that are here,
+    what amy can fetch, by name or by what they are, and the files in /workspace and the home folder; what is here comes first, with nothing typed the
+    windows. The arrows or Control with n and p choose, and Enter does what the last line says: goes to
+    the window, opens the application, or fetches the package first, whose line shows how far it is.
+    An install goes on when enya is closed; Control with x, or the word stop, ends it, and leaves
+    nothing half installed. One at a time is fetched: another waits. A tool without a window opens a
+    terminal that has it. Tab puts the command in the line for its arguments, and a line of several words
+    that begins with a command runs as typed. A name typed nearly right finds what it is near.
+    Control with x, twice, removes a package that the session installed; Escape leaves.
+    What amy says of a package is in /tmp/enya/NAME meanwhile, in NAME.failed once it failed.

@@ -5,7 +5,7 @@ REQUIRES HOST runtime@0
 # The aretha@0 module's headers: its protocol, windows as files (the records, the ctl lines, a
 # space's files), for a program that opens windows or manages them. tina (demos/tina/tina.c and
 # tina/windows.mojo) is its client. Header only: the kernel side is the module's.
-FROM /Dollyfile-system-build 2468d23f72d5f80ddb2bedc2f21e728b9faf59c1d41d57dc3adbd66ed5d01f69
+FROM /Dollyfile-system-build d4c1931ad75222edbccb91ddebb27885f415283ad3768da4441b46d18572cc93
 REQUIRES HEADER libc
 
 SOURCE /host/aretha/aretha.h f6b3189b6af39016d9c608561393b60e1bb5de1a7a7c401cf6914af62180b9da /usr/include/dolly/aretha.h

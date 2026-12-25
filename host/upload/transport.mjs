@@ -24,6 +24,8 @@ export class UploadTransport {
     this.chooseFile = chooseFile;
     this.showProgress = showProgress;
     this.active = null;
+    // A file the user dropped (drop.mjs): the next request takes it, once, in place of the picker.
+    this.offered = null;
     this.quietUntil = 0;
     Atomics.store(this.words, ENABLED, 1);
   }
@@ -37,16 +39,21 @@ export class UploadTransport {
     // the Worker reports it through retire(), which ends any chunk wait.
     let retire;
     const retirement = new Promise(resolve => { retire = resolve; });
-    this.active = { sequence, controller, retire };
-    const retired = () => this.retired(sequence);
+    const retired = () => this.retired(sequence), offer = retired() ? null : this.offered;
+    let finish;
+    this.active = { sequence, controller, retire, offer, finished: new Promise(resolve => { finish = resolve; }) };
+    if (offer) {
+      this.offered = null;
+      offer.taken = true;
+    }
     let size = 0;
     const publish = async (bytes, eof, error = 0, name = false) => {
       // The kernel notifies the consumed word after writing each chunk.
       for (let consumed; (consumed = Atomics.load(words, CONSUMED)) !== Atomics.load(words, CHUNK);) {
-        if (retired()) return;
+        if (retired()) return false;
         await Promise.race([Atomics.waitAsync(words, CONSUMED, consumed).value, retirement]);
       }
-      if (retired()) return;
+      if (retired()) return false;
       this.bytes.set(bytes);
       Atomics.store(words, LENGTH, bytes.length);
       Atomics.store(words, ERROR, error);
@@ -55,19 +62,20 @@ export class UploadTransport {
       Atomics.store(words, SIZE_HIGH, Math.floor(size / 2 ** 32));
       Atomics.store(words, NAME, name ? 1 : 0);
       Atomics.add(words, CHUNK, 1);
+      return true;
     };
     // The user's Cancel, in the picker or during the transfer.
     const cancel = () => {
-      if (!retired()) this.quietUntil = performance.now() + UPLOAD_CANCEL_QUIET_MILLISECONDS;
+      if (!retired() && !offer) this.quietUntil = performance.now() + UPLOAD_CANCEL_QUIET_MILLISECONDS;
       return publish(new Uint8Array(), true, errno.ECANCELED);
     };
     try {
       if (retired()) return;
-      if (performance.now() < this.quietUntil) {
+      if (!offer && performance.now() < this.quietUntil) {
         await publish(new Uint8Array(), true, errno.ECANCELED);
         return;
       }
-      const file = await this.chooseFile(controller);
+      const file = offer ? offer.file : await this.chooseFile(controller);
       if (!file) await cancel();
       else if (!(file instanceof Blob) || !Number.isSafeInteger(file.size)) {
         await publish(new Uint8Array(), true, errno.EFBIG);
@@ -81,7 +89,7 @@ export class UploadTransport {
         // Its name first: in a directory, the file keeps it (the kernel checks it).
         const name = new TextEncoder().encode(file.name);
         if (name.length > chunkCapacity) throw new Error("the file's name is too long");
-        await publish(name, false, 0, true);
+        if (await publish(name, false, 0, true) && offer) offer.name = Atomics.load(words, CHUNK);
         do {
           const length = Math.min(chunkCapacity, size - sent);
           for (let filled = 0; filled < length;) {
@@ -95,19 +103,28 @@ export class UploadTransport {
             break;
           }
           sent += length;
-          await publish(new Uint8Array(staging, 0, length), sent === size);
-          this.showProgress(sent, size);
+          const published = await publish(new Uint8Array(staging, 0, length), sent === size);
+          if (!offer) this.showProgress(sent, size);
+          else if (published) offer.progress(offer.sent = sent);
         } while (sent < size);
         if (sent < size) await cancel();
       }
     } catch {
+      if (offer) offer.unreadable = true;
       await publish(new Uint8Array(), true, errno.EIO);
     } finally {
       controller.abort();
       Atomics.store(words, COMPLETED, sequence);
       this.active = null;
+      finish();
     }
   }
+  // Resolves once no request is being answered.
+  async idle() { while (this.active) await this.active.finished; }
+
+  // Whether the kernel took OFFER's name and none of its bytes: a file there has that name. A small file's bytes may
+  // stand in the mailbox before the kernel has said so.
+  refusedName({ name }) { return name !== undefined && Atomics.load(this.words, CONSUMED) === name; }
 
   retired(sequence) {
     return Atomics.load(this.words, REQUEST) !== sequence || Atomics.load(this.words, CANCELLED) === sequence;
@@ -121,6 +138,18 @@ export class UploadTransport {
   close() { Atomics.store(this.words, ENABLED, 0); this.active?.controller.abort(); }
 }
 
+// The open picker that still waits for its file, as a function that gives it one; null while there is none.
+export function waitingPicker(mount) {
+  const input = mount.querySelector("#file-upload[open] input:not([hidden])");
+  return input && (file => {
+    const list = new DataTransfer();
+    list.items.add(file);
+    input.files = list.files;
+    input.dispatchEvent(new Event("change"));
+    return true;
+  });
+}
+
 // One modal dialog per request: the picker, then progress until the transfer ends.
 export function chooseUploadFile(mount, controller) {
   return new Promise(resolve => {
@@ -128,19 +157,16 @@ export function chooseUploadFile(mount, controller) {
     if (signal.aborted) { resolve(null); return; }
     const dialog = document.createElement("dialog");
     dialog.id = "file-upload";
-    // An adopted style sheet, which a page's style-src without 'unsafe-inline' allows.
-    const look = new CSSStyleSheet();
-    look.replaceSync(`#file-upload { color: var(--dolly-ui-color); background: var(--dolly-ui-background); border: 1px solid var(--dolly-ui-quiet);
-        max-width: calc(100vw - 2rem); font: inherit; } #file-upload::backdrop { background: #0008; }
-      #file-upload input, #file-upload button { font: inherit; }`);
-    dialog.innerHTML = `<form method="dialog"><p>Upload one file into Dolly</p>
-      <p>Only the file you choose enters the sandbox.</p>
+    dialog.className = "dolly-ui";
+    dialog.ariaLabel = "Upload a file";
+    dialog.innerHTML = `<form method="dialog"><h2>Upload one file into Dolly</h2>
+      <div><p>Only the file you choose, or drop here, enters the sandbox.</p>
       <input type="file" aria-label="Choose file to upload"><progress hidden></progress>
-      <output></output><button>Cancel</button></form>`;
+      <output></output><nav><button>Cancel</button></nav></div></form>`;
     const cancel = event => { event?.preventDefault(); controller.abort(); };
     dialog.addEventListener("cancel", cancel);
     dialog.querySelector("form").addEventListener("submit", cancel);
-    const [title, note] = dialog.querySelectorAll("p");
+    const title = dialog.querySelector("h2"), note = dialog.querySelector("p");
     const input = dialog.querySelector("input");
     input.addEventListener("cancel", cancel);
     input.addEventListener("change", () => {
@@ -155,10 +181,8 @@ export function chooseUploadFile(mount, controller) {
     signal.addEventListener("abort", () => {
       dialog.close();
       dialog.remove();
-      document.adoptedStyleSheets = document.adoptedStyleSheets.filter(sheet => sheet !== look);
       resolve(null);
     }, { once: true });
-    document.adoptedStyleSheets = [...document.adoptedStyleSheets, look];
     mount.append(dialog);
     if (document.pointerLockElement) document.exitPointerLock();
     dialog.showModal();

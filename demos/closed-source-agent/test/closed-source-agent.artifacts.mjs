@@ -7,6 +7,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:f
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
+import { readSnapshot } from "../../../scripts/image-snapshot.mjs";
 import { decodeSystemSnapshot } from "../../../scripts/system-snapshot-format.mjs";
 import { claudeCodeTarball } from "./fixtures/tarball.mjs";
 
@@ -17,7 +18,7 @@ const walk = directory => readdirSync(directory).flatMap(name => {
 });
 
 test("the sealed closed-source-agent image contains no file of the Claude Code package", async () => {
-  const snapshot = decodeSystemSnapshot(readFileSync(resolve(import.meta.dirname, "../../../dist/dolly-closed-source-agent-system.snapshot")));
+  const snapshot = decodeSystemSnapshot(await readSnapshot(resolve(import.meta.dirname, "../../../dist"), "closed-source-agent"));
   assert.deepEqual(snapshot.manifest.filter(path => /claude|anthropic/i.test(path)), []);
   const unpacked = mkdtempSync(`${tmpdir()}/claude-code-package-`);
   try {

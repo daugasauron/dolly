@@ -1,0 +1,56 @@
+DOLLY 8
+PACKAGE dominoes-build
+REQUIRES HOST runtime@0
+REQUIRES HOST threads@0
+REQUIRES HOST gpu@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST display@0
+REQUIRES HOST audio@0
+REQUIRES HOST download@0
+REQUIRES HOST upload@0
+
+# dominoes: Box3D 0.1.0 from upstream's unchanged source, here with its threads and, through emmintrin.h, its SSE2 on
+# WebAssembly's vectors (the box3d package is one thread without them); drawn on gpu@0.
+FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
+USE /Dollyfile-libdolly-gpu 251ccf6777a13084f02e69f40b85d2a75a1b96d94e4751486615abf61305221b
+USE /Dollyfile-libdolly-display 4c437df85e1b05422c62130ad06dbb3c751692783874c4d49d1ea1d6587fe449
+USE /Dollyfile-libdolly-audio f09f9f30a42453a940a0649f36e87310657f5e6766f98b23d9514afb56cab8b9
+USE /Dollyfile-libdolly-download 008ea9f50e413dd3d8babaae4ce93f396881cbfb67e01d8b6196327d039df3db
+USE /Dollyfile-libdolly-upload 386dbfd5630d9e8a7a1e10445cea64ab911b53c1c3473bff2c2920c774ed775f
+USE /Dollyfile-libdolly-input f23f89e80b1d63075ca9f12628a945ee7e1dda2140446d38a0a3588a43519ac8
+USE /Dollyfile-libdolly-touch 6f9f8422f5184057793279f406aecaa5b8f7e663ffcea0e5cd96317415e39653
+REQUIRES HEADER libc
+REQUIRES HEADER cpp
+REQUIRES HEADER audio
+REQUIRES HEADER upload
+REQUIRES LIB dolly-audio
+REQUIRES LIB dolly-upload
+REQUIRES TOOL c++
+REQUIRES TOOL cc
+REQUIRES TOOL cp
+REQUIRES TOOL make
+REQUIRES TOOL mkdir
+REQUIRES TOOL rm
+REQUIRES TOOL sed
+REQUIRES TOOL tar
+
+SOURCE /dist/static/gamedev/box3d.tar 5a502138e8f7b47c5994bdd279e9dcddeae0b8e147e3b92ab79b723bd07e4377 /tmp/box3d.tar
+SOURCE /dist/static/dominoes/source.tar 920f0e54b0dfa63f43bc0fbad431a77d068f2084776311b2d4de35179d660588 /tmp/dominoes.tar
+SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/dominoes/stb_truetype.h
+SLOP tar -xf /tmp/box3d.tar -C / && tar -xf /tmp/dominoes.tar -C /
+SLOP CWD /tmp/dominoes make -j8
+SLOP mkdir -p /usr/share/dominoes && cp /tmp/dominoes/room.wgsl /usr/share/dominoes/room.wgsl
+SLOP rm -rf /tmp/dominoes /tmp/dominoes.tar /tmp/box3d.tar /usr/src/box3d
+
+EXPORTS TOOL dominoes
+EXPORTS FILE dominoes-shader /usr/share/dominoes/room.wgsl
+FILE /usr/share/licenses/box3d/LICENSE
+FILE /usr/share/man/cat1/dominoes.1
+    dominoes [FILE]: a hall of dominoes and one push, or the chain that FILE describes. It needs a graphics card (gpu@0).
+    
+    dominoes -c COMMAND: stones that type COMMAND, run it and show what it said
+    dominoes -n NAME: NAME in stones
+    dominoes -r FILE: pushes FILE's chain and leaves once it lies: 0 if all falls
+    dominoes -t FILE: the same without a picture, saying where each thing ends
+    dominoes -l FILE: lists what was touched, when, and where it lies

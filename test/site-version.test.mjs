@@ -39,12 +39,12 @@ const rootOf = async (directory, name) => (await files(directory)).filter(path =
 const inFolder = async (directory, name) => (await files(join(directory, name))).filter(path => !/^(?:dolly|image)/.test(path));
 
 test("init's page: code goes into the folder, what the page fetches and the packs stay", async () => {
-  const directory = await site({ "index.html": await init("index.html"), "main.mjs": await init("main.mjs"), "theme.json": "{}", "page.css": "", "icon.svg": "",
+  const directory = await site({ "index.html": await init("index.html"), "main.mjs": await init("main.mjs"), "saves.mjs": await init("saves.mjs"), "theme.json": "{}", "page.css": "", "icon.svg": "",
     "workspace.json": "[]", "workspace/tool.mjs": "a file of the workspace" });
   const name = await version(directory);
   assert.match(name, versionFolder);
-  assert.deepEqual(await rootOf(directory, name), ["icon.svg", "index.html", "page.css", "theme.json", "workspace.json", "workspace/tool.mjs"]);
-  assert.deepEqual(await inFolder(directory, name), ["main.mjs"]);
+  assert.deepEqual(await rootOf(directory, name), ["icon.svg", "index.html", "page.css", "saves.mjs", "theme.json", "workspace.json", "workspace/tool.mjs"]);
+  assert.deepEqual(await inFolder(directory, name), ["main.mjs", "saves.mjs"]);
   const all = await files(directory);
   for (const path of Object.keys(dolly)) assert.ok(all.includes(path === pack ? path : `${name}/${path}`), path);
   const html = await readFile(join(directory, "index.html"), "utf8");

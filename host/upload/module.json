@@ -11,6 +11,6 @@
   "headers": ["upload.h", "upload-abi.h"],
   "kernel": ["kernel.c"],
   "client": ["client.c"],
-  "files": ["transport.mjs"],
+  "files": ["drop.mjs", "transport.mjs"],
   "package": "libdolly-upload"
 }

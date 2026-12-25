@@ -46,6 +46,35 @@ This answered the proposal of the same morning, so it also decides:
 - Waiting: round/mojo (the printer), round/speed (OpenBLAS with locks, NumPy on it, SciPy; SIMD per package), round/amy-gui (built by the core's zig; its build and window test are queued).
 - The order: the 97 images of `config/round-images.txt` that do not stand on the Mojo compiler, then round/mojo, then the twelve that do. Calculated 1.85 hours if round/mojo is in from the start, 2.2 if it comes between.
 
+## cher and what stands on it (R4, 25 December, 18:16, from round/unlock b52b453c7)
+
+- One run each in Chrome and Firefox on the round's images, load 40 to 84: sdl-cher, cher-touch, terminal-touch, cher,
+  early-keys, whitney, x-dialog, terminal, phone-shell, landing, landing's windows, dolly-window green; enya in Chrome.
+  The first seven ran on cher as built at 17:36 (the resting finger, solo's early keys), whitney's again on whitney as
+  built at 18:12, the others on the build before it.
+- sdl-cher had been red in both: with a second workspace cher held a resting finger back until it moved. Mended in
+  462746f33. cher-touch was red once at a wrong line of its new step (d3c728a34, the test only).
+- The coordinator's play on an emulated phone, 390x844: nothing red; Ladybird's part waits for its image.
+- With Ladybird (its test green in both browsers, 18:44): cher-gpu on the card in Chrome twice and in Firefox 25 of 29. One
+  Firefox run was black, very likely the page reading the older of two reports of the canvas (mended in 408facf9a: forced, it
+  gives that picture in both browsers). Three at one moment never got past loading, at load 65 to 71 with the profile on the
+  disk: `work/swarm/needs/r4-firefox-session-never-past-loading.md`. After the mend cher-gpu and gpu-render are green once
+  in each browser (19:39 to 19:42), Firefox's profile in memory.
+
+## The last steps before anything is packaged (R4, 25 December)
+
+An image of this round keeps only its packs: its snapshot goes once the packs, unpacked, give its digest (7b1da7a54; the
+tree's `build/standing-packs.json` records each, never committed or packaged). A plan then checks such packs by name and
+size only, so before the site or an npm package is made, and after the last build:
+
+1. Every pack is hashed in full against its name, recorded or not, and its sizes against every image that names it:
+   `work/swarm/scratch-R4/hash-packs.mjs round/dist`, "0 wrong". Measured on 206 images: 1280 packs, 1.23 GB, 15 s with
+   the PC busy; about 2 minutes for a catalog of 8 to 9 GB.
+2. Every image, merged from its packs, gives the size and digest its metadata names: `snapshot.mjs check round/dist` with
+   all of the catalog's images, exit 0. The 31 images dropped on 25 December, 4.8 GB, took under 2 minutes in one process.
+3. The key search has read every image's bytes. release-checklist.sh as it stands passes over an image without a snapshot
+   and says nothing, so its green counts only with R3's `next/read-packs` in, which reads the packs instead.
+
 ## Done when
 
 The round has passed on its branch, the measurements of `/hardware` before and after stand here, and the demos above run on the new images.

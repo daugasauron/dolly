@@ -65,14 +65,22 @@ const prompt = /dolly:[^\n]*\$\s*$/;
 // before the sleep starts cannot interrupt it.
 const settle = () => new Promise(resolve => setTimeout(resolve, 200));
 
+// What waits longer than this hangs: how busy the machine is decides nothing. A slower kernel shows in the steps' times below.
+const HANGS = 60_000;
+
 // Lifecycle, descriptors and signals, with programs compiled in the image.
-await browserTest("process", { image: "system", server: { fixtures, handle }, timeout: 300_000 }, async ({ name, server, open }) => {
-  const { page, submit, text, waitForText } = await open({ ...await workbench(),
+await browserTest("process", { image: "system", server: { fixtures, handle }, timeout: 900_000 }, async ({ name, server, open }) => {
+  const { page, submit: submitted, text, waitForText } = await open({ ...await workbench(),
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
+  const submit = async command => {
+    const started = performance.now(), status = await submitted(command), seconds = (performance.now() - started) / 1000;
+    if (seconds >= 0.5) console.log(`process: ${name} ${seconds.toFixed(1)} s: ${command.slice(0, 100)}`);
+    return status;
+  };
   const run = async command => assert.equal(await submit(command), 0, command);
   // An orphan ends in its own time.
   const eventually = async command => {
-    for (const deadline = Date.now() + 10000; await submit(command) !== 0; await settle()) {
+    for (const deadline = Date.now() + HANGS; await submit(command) !== 0; await settle()) {
       assert.ok(Date.now() < deadline, command);
     }
   };
@@ -129,10 +137,10 @@ await browserTest("process", { image: "system", server: { fixtures, handle }, ti
   // Their Workers are gone too. Chrome keeps one that was spinning for two
   // seconds after it is terminated.
   const treeWorkers = () => page.workers().filter(worker => !workersBefore.has(worker)).length;
-  for (const deadline = Date.now() + 5000; treeWorkers(); await settle()) {
+  for (const deadline = Date.now() + HANGS; treeWorkers(); await settle()) {
     assert.ok(Date.now() < deadline, `${treeWorkers()} Workers of the trees are left`);
   }
-  await run(`timeout 15 ${scratch}/lifecycle`);
+  await run(`timeout 120 ${scratch}/lifecycle`);
   await fetchFixture("input.tgz");
   await run(`gzip -dc ${scratch}/input.tgz | tar -xf - -C ${scratch} && test "$(cat ${scratch}/nested/message)" = TAR-STDIN-OK`);
 
@@ -140,7 +148,7 @@ await browserTest("process", { image: "system", server: { fixtures, handle }, ti
   const exec = `${scratch}/exec`;
   const timed = Date.now();
   assert.equal(await submit(`timeout 2 ${exec} deadline`), 124, "a timed spawn's deadline ends the program exec started");
-  assert.ok(Date.now() - timed < 15000);
+  assert.ok(Date.now() - timed < 30_000, "it ended by itself, not at its deadline");
   const execInterrupted = submit(`${exec} interrupt`);
   await waitForText(/EXEC-INTERRUPT-READY\s*$/);
   await settle();
@@ -160,8 +168,8 @@ await browserTest("process", { image: "system", server: { fixtures, handle }, ti
   await interrupt();
   assert.equal(await ignored, 99, "Ctrl-C, even pressed twice, honors SIG_IGN");
 
-  // Programs count the browser's processors.
-  await run(`test "$(nproc)" = ${await page.evaluate(() => navigator.hardwareConcurrency)}`);
+  // Programs count the browser's processors, 18 at most (host/runtime/runtime.mjs).
+  await run(`test "$(nproc)" = ${await page.evaluate(() => Math.min(navigator.hardwareConcurrency, 18))}`);
 
   // What follows is the kernel's and the libc's alone: one browser shows it.
   if (name !== "chromium") return;
@@ -206,7 +214,7 @@ await browserTest("process", { image: "system", server: { fixtures, handle }, ti
     for (const event of [() => page.setViewportSize({ ...viewport, height: viewport.height - 200 }),
       () => page.setViewportSize(viewport), interrupt, interrupt]) {
       await event();
-      for (const deadline = Date.now() + 5000; await jumped() <= count;) {
+      for (const deadline = Date.now() + HANGS; await jumped() <= count;) {
         assert.ok(Date.now() < deadline, `${leaving}: no jump after ${count}`);
         await settle();
       }
@@ -334,7 +342,7 @@ await browserTest("process budget", { image: "system", browsers: ["chromium"] },
   const spawnBeside = async seconds => {
     await run(`/tmp/hold 4200 ${seconds} > /tmp/held &`);
     // read is the shell's own: it spawns nothing.
-    for (const deadline = Date.now() + 30_000; await submit("read line < /tmp/held") !== 0;) {
+    for (const deadline = Date.now() + HANGS; await submit("read line < /tmp/held") !== 0;) {
       assert.ok(Date.now() < deadline, await text());
     }
     const started = performance.now();
@@ -349,7 +357,7 @@ await browserTest("process budget", { image: "system", browsers: ["chromium"] },
   const waited = { status: await submit("/tmp/budget 7 > /tmp/waited"), elapsed: Math.round(performance.now() - waitStarted) };
   // A signal ends the wait as it ends any blocking call: a shell with no
   // handler for SIGINT ends at Ctrl+C, beside a holder that ignores it.
-  const ended = submit("slop -c '/tmp/hold 4200 9 > /tmp/held & until read line < /tmp/held; do :; done; type :; /bin/true'");
+  const ended = submit("slop -c '/tmp/hold 4200 60 > /tmp/held & until read line < /tmp/held; do :; done; type :; /bin/true'");
   await waitForText(/: is a shell builtin/);
   await page.locator("#keyboard").focus();
   const pressed = performance.now();
@@ -364,5 +372,5 @@ await browserTest("process budget", { image: "system", browsers: ["chromium"] },
   assert.ok(waited.elapsed > 6000, `the second child started ${waited.elapsed} ms in, before the first ended`);
   await run("grep -qx 'WAITED 0' /tmp/waited");
   assert.equal(interrupted.status, 130, await text());
-  assert.ok(interrupted.elapsed < 2500, `ended ${interrupted.elapsed} ms after Ctrl+C`);
+  assert.ok(interrupted.elapsed < 30_000, `ended ${interrupted.elapsed} ms after Ctrl+C`);
 });

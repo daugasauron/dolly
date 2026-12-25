@@ -1,0 +1,26 @@
+DOLLY 8
+APPLICATION dominoes
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST gpu@0
+REQUIRES HOST threads@0
+REQUIRES HOST audio@0
+REQUIRES HOST download@0
+REQUIRES HOST upload@0
+
+# dominoes at once; posix for the commands its stones type, and for the shell after it.
+INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa0004c907
+INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
+INSTALL /Dollyfile-transfer 1a1154bcb7e6d00671fbf7b67e24b0b343769539baf1fbc33af970a0d720cc46
+INSTALL /demos/dominoes/Dollyfile-dominoes-build 6eea17e707b9cb41e3bdd6682f7889970c028cce11a998fd4e7b486e60e276f7
+FILE /etc/dolly/init.slop
+    printf '\n  A moment: seven thousand stones are set up.\n'
+    mkdir -p /root
+    dominoes > /tmp/dominoes.log 2>&1
+    printf '\nDolly: dominoes has ended.\n'
+    cat /tmp/dominoes.log
+    /bin/foreground -i /bin/slop
+
+ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop

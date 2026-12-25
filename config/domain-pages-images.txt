@@ -114,9 +114,6 @@ rclone
 vendor-crates
 npm
 ocaml
-lean-std
-lean-meta
-lean
 pi-desktop
 classicube-game
 netsurf
@@ -154,9 +151,11 @@ whitney-fonts
 draco
 kernel
 whitney
+dolly-window
 imgui-whitney
 ladybird-whitney
 adele
+amy-guide
 enya
 cher-session
 cher-phone
@@ -168,3 +167,6 @@ pi-gpui
 padu
 godot-editor
 nvim
+dominoes
+gravity
+world

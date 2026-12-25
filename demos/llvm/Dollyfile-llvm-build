@@ -10,7 +10,7 @@ REQUIRES HOST threads@0
 # Build-only: the libraries of Clang, LLD and the WebAssembly backend that the
 # seed compiler links, compiled inside Dolly by its own c++, then the rest of
 # LLVM in the same tree for the llvm package.
-FROM /demos/llvm/Dollyfile-llvm-tablegen 44eb5794ff294f6c8c3ecee6256b7eb1e61abbd4f1a84ca787cf0d4121a86610
+FROM /demos/llvm/Dollyfile-llvm-tablegen fed9e0d19e298c37827dbe4397c352c63c1ed190c45dd134151a904d229c3ecb
 REQUIRES TOOL llvm-tblgen
 REQUIRES TOOL clang-tblgen
 REQUIRES TOOL cmake

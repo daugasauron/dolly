@@ -1,0 +1,51 @@
+DOLLY 8
+PACKAGE gravity-build
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST gpu@0
+REQUIRES HOST threads@0
+REQUIRES HOST aretha@0
+REQUIRES HOST audio@0
+
+# gravity (demos/gravity): a city of the source of Box3D, which moves it. The engine is built here once; make rebuilds what is changed.
+FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
+USE /demos/mojo/Dollyfile-max 84197af42989512031c0dddecb4c8523e99e5dbc77268b66e0f5b8204c58ea35
+USE /demos/tina/Dollyfile-tina de393839168d73e2cdae0726e5afa9ac41ce252b8db6ed790397b0466d1d1aa0
+USE /Dollyfile-libdolly-display 4c437df85e1b05422c62130ad06dbb3c751692783874c4d49d1ea1d6587fe449
+USE /Dollyfile-libdolly-input f23f89e80b1d63075ca9f12628a945ee7e1dda2140446d38a0a3588a43519ac8
+USE /Dollyfile-libdolly-touch 6f9f8422f5184057793279f406aecaa5b8f7e663ffcea0e5cd96317415e39653
+USE /Dollyfile-libdolly-aretha beacfdbda63d0a6d0a0ac1c0b60ad6df984da0ec507283e262a7a689da0facab
+USE /Dollyfile-libdolly-audio f09f9f30a42453a940a0649f36e87310657f5e6766f98b23d9514afb56cab8b9
+USE /Dollyfile-libdolly-clipboard b30a82b76fb27c3ef15fd4ed7be8f1dffbcf92a1fc4f82a2101326adb2e60379
+USE /demos/tools/Dollyfile-wasm-sse b2f4caa4900e0d7319474a95bb6af238e1693d4f0d6b110eb4ae18554d0b66f5
+REQUIRES HEADER libc
+REQUIRES TOOL cc
+REQUIRES TOOL make
+REQUIRES TOOL mkdir
+REQUIRES TOOL mojo
+REQUIRES TOOL mv
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+
+SOURCE /dist/static/gravity/source.tar df750a7a8c3bb968ce0ec562f7aaf9a773feb25c3823c19439c913c8707de767 /tmp/gravity.tar
+SLOP tar -xf /tmp/gravity.tar -C /
+SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/gravity/stb_truetype.h
+SLOP mkdir -p /usr/src/gravity/build/objects && slop /usr/src/gravity/build/engine.sh && make -s -j4 -C /usr/src/gravity/build -f engine.mk witness
+SLOP CWD /tmp/gravity cc -O2 -c text.c -o text.o && cc -O2 -Wall -c gravity.c -o gravity.o && cc -O2 -Wall -c ui.c -o ui.o && cc -O2 -Wall -c sound.c -o sound.o && cc -O2 -Wall -DPLAYER sound.c -ldolly-audio -o /usr/src/gravity/build/sound
+SLOP CWD /tmp/gravity mojo build -I tina -I . gravity.mojo -Xlinker text.o -Xlinker gravity.o -Xlinker ui.o -Xlinker sound.o -Xlinker -ltina -Xlinker -ldolly-display \
+  -Xlinker -ldolly-input -Xlinker -ldolly-clipboard -Xlinker -ldolly-touch -Xlinker --strip-all -o /usr/bin/gravity
+SLOP rm -rf /tmp/gravity /tmp/gravity.tar
+EXPORTS TOOL gravity
+FOLDER /usr/src/gravity
+FILE /usr/share/licenses/gravity/BOX3D
+FILE /usr/share/man/cat1/gravity.1
+    gravity SOURCE BUILD: a city whose bricks are the lines of the engine that moves it, Box3D. SOURCE holds src, include and city.c,
+    BUILD engine.sh, which compiles what changed, and the engine.
+    
+      a click or tap on a brick   opens its lines, to be changed     Ctrl+S      compiles them; the city goes on with it
+      Space, the other button     throws a ball where one points     Escape      closes the file, else the whole city
+      drag, one finger            turns                              wheel, two fingers   nearer, farther
+      W A S D, arrows             go along                           Ctrl+C      ends it

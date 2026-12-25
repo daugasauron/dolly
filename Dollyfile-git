@@ -7,10 +7,10 @@ REQUIRES HOST threads@0
 # git-http package. Git links zlib, which serves the build and is not
 # installed with it. Git runs its asyncs, a side band's reader among them, as
 # threads; without threads it would fork them.
-FROM /Dollyfile-system-build 2468d23f72d5f80ddb2bedc2f21e728b9faf59c1d41d57dc3adbd66ed5d01f69
-USE /Dollyfile-zlib 4092ba0d136eaa710097484a9e60ceb282de8bc17b511df136c9fa8fcc1667a0
+FROM /Dollyfile-system-build d4c1931ad75222edbccb91ddebb27885f415283ad3768da4441b46d18572cc93
+USE /Dollyfile-zlib 7d9d20071a5f57276cac944616e7901267d9bc415fe4425beedf42ff7edf3085
 # The editor of git commit, rebase -i and tag -a: Git's default, vi.
-INSTALL /Dollyfile-vi 5d7cfdef7b3bed8b4482fa820d9fcfbc893a626370ddb6224d70bba76e1595e4
+INSTALL /Dollyfile-vi a84ea327a5cce2e3ec79a62972b5606e0fc749b6f32181d549cd4bb406efeda9
 REQUIRES HEADER libc
 REQUIRES HEADER runtime
 REQUIRES HEADER zlib
@@ -135,7 +135,7 @@ FILE /usr/share/man/cat1/git.1
 
 # Dolly's diff and patch: git diff --no-index and git apply, for programs and
 # build systems that run them.
-SOURCE /dist/static/default/commands/run-program.h e73415ba149e8dcb9944313c36d8d2319202d699c810e02a26d5a94caa8f3a9f /tmp/git-tools/run-program.h
+SOURCE /dist/static/default/commands/run-program.h 098f55eea8d42215ab78154482a9421c412bdcd2a1d1d6fdeb95ab9b52381e4c /tmp/git-tools/run-program.h
 SOURCE /dist/static/default/commands/diff.c cda06a2a94c9d7c5f1ccab54f847011e35379f7cc452b7d4a0d7046ae61b7de9 /tmp/git-tools/diff.c
 SOURCE /dist/static/default/commands/patch.c 7ba7566bff1486b706ff2d9d8863ddfeff4e17cdc0501c648dc41b96ff72dfb0 /tmp/git-tools/patch.c
 SLOP cc -O2 /tmp/git-tools/diff.c -o /bin/diff

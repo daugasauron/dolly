@@ -21,18 +21,20 @@ the keys. Browsing, a wide window shows at the right what the selected one holds
 lines, a folder's names. ~/.config/adele/config turns each off: `bar off`, `tooltip off`, `preview off`
 (lines; all on without the file). Sizes are CSS pixels times the screen's scale, which a RESIZE says (CHER_SCALE at first);
 on a phone's narrow screen the rows are a finger's height, a tap opens a folder at once, and no keys
-are said.
+are said. A folder is read again within a second of a name's coming or going.
 """
 
 from std.ffi import external_call
 from std.os import getenv, listdir
 from std.os.path import isfile
 from std.sys import argv, exit
+from std.time import perf_counter_ns
 
 from aretha import Rect
 from tina import CLOSE, FRAME, KEY, MOVE, POINTER, POLL_IN, PRESS, RELEASE, RESIZE, SCROLL, Ending, PollFd, Record, poll
 from tina.directory import Directory, Entry, joined
 from whitney import Atlas, DrawList, Window, default_atlas
+from whitney.scroll import Scroller
 
 comptime PIXELS = 18
 comptime PAD = 10
@@ -42,12 +44,14 @@ comptime NARROW = 700  # A window narrower, in CSS pixels, is a phone's screen,
 comptime TOUCH = 44  # its rows at least this tall.
 comptime OPENERS = "/usr/share/adele/open"  # Packages' files of what opens which name.
 comptime SLOP = 8  # A press moved farther drags the list.
+comptime STEP = 4  # ms between a scroll's steps that move nothing.
+comptime LOOK = 1000  # ms between looks at whether the folder has changed.
 # The terminal's palette, RGBA words, red in the low byte.
 comptime GROUND: UInt32 = 0xFF262626
 comptime RAISED: UInt32 = 0xFF363636
 comptime TEXT: UInt32 = 0xFFD7E3E8
 comptime ACCENT: UInt32 = 0xFF5CD4F2
-comptime QUIET: UInt32 = 0xFF77736C
+comptime QUIET: UInt32 = 0xFF8E8982
 comptime FOLDER = ""
 comptime FILE = ""
 comptime MARK = ""
@@ -185,11 +189,12 @@ struct Browser(Movable):
     var baseline: Int  # A row's text's, from its top.
     var icons: Bool  # The font has the Nerd Font's icons (whitney-fonts); else drawn ones stand in.
     var directory: Directory
+    var names: List[String]  # The folder's, as they were at the last look.
     var selected: Int  # In `directory.shown`.
     var scrolled: Int  # The pixels of rows above the first shown.
     var held: Bool  # The pointer is down on the list,
     var held_y: Int  # there,
-    var held_scrolled: Int  # with the list scrolled so far;
+    var scroller: Scroller  # How far the list is to scroll;
     var dragging: Bool  # it has moved: it scrolls;
     var opens: Bool  # else the row under it opens as it goes up.
     var marked: List[String]  # Paths marked (--multiple).
@@ -217,11 +222,12 @@ struct Browser(Movable):
         self.cell = 0
         self.baseline = 0
         self.directory = Directory(start)
+        self.names = List[String]()
         self.selected = 0
         self.scrolled = 0
         self.held = False
         self.held_y = 0
-        self.held_scrolled = 0
+        self.scroller = Scroller()
         self.dragging = False
         self.opens = False
         self.marked = List[String]()
@@ -295,6 +301,25 @@ struct Browser(Movable):
         except e:
             self.note = String("cannot open ", path)
 
+    def look(mut self) -> Bool:
+        """The folder as it is by now, the same entry selected; whether anything changed."""
+        var was = self.directory.entry(self.selected).name if self.directory.shown else String()
+        try:
+            var names = listdir(self.directory.path)
+            if names == self.names:
+                return False
+            self.names = names^
+            self.directory.load()
+        except:
+            self.go(self.directory.parent())
+            return True
+        var at = 0
+        for i in range(len(self.directory.shown)):
+            if self.directory.entry(i).name == was:
+                at = i
+        self.move(at)
+        return True
+
     def move(mut self, to: Int):
         var count = len(self.directory.shown)
         self.selected = max(0, min(to, count - 1))
@@ -321,7 +346,7 @@ struct Browser(Movable):
             return
         var command = program + " '" + path.replace("'", "'\\''") + "' &\0"
         _ = external_call["system", Int32](command.unsafe_ptr())
-        self.note = String("opened with ", program)
+        self.note = "opening it"
 
     def copy(mut self, path: String):
         try:
@@ -452,13 +477,13 @@ struct Browser(Movable):
         var row = (self.scrolled + y - first) // self.line
         self.held = True
         self.held_y = y
-        self.dragging = False
         self.opens = False
-        if row < len(self.directory.shown):
+        self.dragging = self.scroller.moving()  # It stops the list, and picks nothing.
+        self.scroller.press(y, Int(perf_counter_ns()))
+        if not self.dragging and row < len(self.directory.shown):
             var folder = self.narrow() and self.directory.entry(row).folder and not self.folders
             self.opens = row == self.selected or folder
             self.move(row)
-        self.held_scrolled = self.scrolled
         return True
 
     def drag(mut self, y: Int) -> Bool:
@@ -466,22 +491,31 @@ struct Browser(Movable):
         if not self.held or (not self.dragging and abs(y - self.held_y) < self.css(SLOP)):
             return False
         self.dragging = True
-        self.scroll_to(self.held_scrolled - (y - self.held_y))
-        return True
+        self.scroller.drag(y, Int(perf_counter_ns()))
+        return self.scroller.moving()
 
     def lift(mut self) -> Bool:
-        """The pointer up."""
+        """The pointer up: the list runs out where it was moving."""
         var opens = self.held and self.opens and not self.dragging
+        if self.held and self.dragging:
+            self.scroller.lift(self.scale, Int(perf_counter_ns()))
         self.held = False
         if opens:
             self.enter()
         return opens
 
     def wheel(mut self, unit: UInt32, thousandths: Int) -> Bool:
-        """A scroll's way, in thousandths of a pixel, a line or a page."""
-        var pixels = 1 if unit == 0 else (self.line if unit == 1 else self.view())
+        """A scroll's way, in thousandths of a CSS pixel, a line or a page."""
+        self.scroller.wheel(thousandths, unit, self.line, self.view(), self.scale, Int(perf_counter_ns()))
+        return self.scroller.moving()
+
+    def advance(mut self) -> Bool:
+        """The list where it is for the next frame; whether that is elsewhere."""
         var was = self.scrolled
-        self.scroll_to(self.scrolled + thousandths * pixels // 1000)
+        var wanted = was + self.scroller.step(Int(perf_counter_ns()))
+        self.scroll_to(wanted)
+        if self.scrolled != wanted:
+            self.scroller.stop()  # Its end.
         return self.scrolled != was
 
     def buttons(self) -> Tuple[List[Button], List[Button]]:
@@ -626,6 +660,9 @@ struct Browser(Movable):
             _ = list.text(self.atlas, self.window.compositor, name, self.css(PAD) + 4 * self.cell, baseline, TEXT)
             if size:
                 _ = list.text(self.atlas, self.window.compositor, size, width - self.css(PAD) - size.byte_length() * self.cell, baseline, QUIET)
+        if not self.directory.shown:
+            var why = String("nothing of that name") if self.directory.query else String("this folder is empty")
+            _ = list.text(self.atlas, self.window.compositor, why, self.css(PAD) + 4 * self.cell, self.first_row() + self.baseline, QUIET)
         if width < self.window.width():
             self.draw_preview(list, width)
             width = self.window.width()
@@ -634,12 +671,13 @@ struct Browser(Movable):
         self.pressed.clear()
         if self.bar:
             var buttons = self.buttons()
-            var x = self.css(PAD)
-            for button in buttons[0]:
-                x += self.button(list, button, x) + self.css(6)
             var right = width - self.css(PAD)
             for button in buttons[1]:
                 right -= self.button_width(button) + self.css(6)
+            var x = self.css(PAD)
+            for button in buttons[0]:  # One that has no room before those at the right is left out: the last ones, which have a key.
+                if x + self.button_width(button) <= right:
+                    x += self.button(list, button, x) + self.css(6)
             for button in buttons[1]:
                 right += self.button(list, button, right) + self.css(6)
         # The folder's path, and what adele is doing; without the tooltip, the search or a note.
@@ -689,11 +727,15 @@ def main() raises:
     var records = List[Record]()
     var waiting = False  # For the manager's FRAME: the last frame is not on the screen yet.
     var dirty = True
+    var looked = perf_counter_ns()  # When the folder was last looked at.
     while browser.running:
         var fds: List[PollFd] = [PollFd(browser.window.descriptor(), POLL_IN, 0), PollFd(ending.descriptor(), POLL_IN, 0)]
-        _ = poll(Span(fds), 0 if dirty and not waiting else -1)
+        _ = poll(Span(fds), LOOK if waiting else (0 if dirty else (STEP if browser.scroller.moving() else LOOK)))
         if fds[1].revents != 0:
             break
+        if perf_counter_ns() - looked > LOOK * 1_000_000:
+            looked = perf_counter_ns()
+            dirty = browser.look() or dirty
         if fds[0].revents & POLL_IN:
             records.clear()
             _ = browser.window.read(records)
@@ -716,6 +758,8 @@ def main() raises:
                     waiting = False
                 elif record.type == CLOSE:
                     browser.running = False
+        if not waiting and browser.scroller.moving():
+            dirty = browser.advance() or dirty
         if browser.running and dirty and not waiting:
             browser.draw()
             waiting = True

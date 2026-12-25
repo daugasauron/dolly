@@ -14,8 +14,8 @@ there is none, `solo` makes it the page. Its plan is `tasks/20261215-132930-mojo
   into cells, and its replies to the program (a cursor report) back through the pty.
 - [`mouse.mojo`](mouse.mojo): the pointer and wheel. To a program that asked for the mouse, its
   reports; otherwise the primary button selects (Shift even then, Alt for a rectangle), copied to
-  /dev/clip when let go, and the wheel scrolls 16 MiB of history. On a phone a finger's drag is the
-  wheel, and a drag begun by holding still selects.
+  /dev/clip when let go, and the wheel scrolls 16 MiB of history by pixels (whitney's `Scroller`), at rest between two
+  rows too. A finger's drag is the wheel and runs out after it lifts, and a drag begun by holding still selects.
 - [`keys.mojo`](keys.mojo): a window's KEY records through libghostty-vt's key encoder, which
   writes what the program's modes ask for (legacy, the cursor keys' application mode, kitty's
   protocol).
@@ -33,6 +33,8 @@ Tests:
 - [`test/terminal-browser.mjs`](test/terminal-browser.mjs): the terminal in a session, under
   solo on the CPU path; the prompt drawn, the page's keys reaching the shell, a row selected and
   copied, then pasted into a command, `exit` ending it.
+- [`test/terminal-touch-browser.mjs`](test/terminal-touch-browser.mjs): a finger's drag, hold and tap under cher, a phone upright
+  and on its side.
 - Natively, with libghostty-vt built from the pinned ghostty (`zig build -Demit-lib-vt`):
   [`test/terminal-state.mojo`](test/terminal-state.mojo) (the screen's cells, colours, cursor,
   dirty rows, a reply through the pty), [`test/terminal-keys.mojo`](test/terminal-keys.mojo) (keys

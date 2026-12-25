@@ -2,23 +2,30 @@
 // An npm user's image: builds a Dollyfile that INSTALLs installed packages, or starts
 // FROM an installed image, in a browser with that browser's Dolly runtime, into a
 // site a static host serves as it lies (docs/npm.md).
-//   npx dolly-build init NAME [PACKAGE…]   writes Dollyfile-NAME, Pi's project, public/ (the page) and a CI workflow
+//   npx @daugasauron/dolly-build init NAME [PACKAGE…]   makes the folder NAME, a project of its own: package.json,
+//                                          Dollyfile-NAME, public/ (the page) and a CI workflow. In a folder whose
+//                                          package.json names dolly-build already, it writes them there
 //   npx dolly-build add NAME [PACKAGE…]    adds INSTALL rows to Dollyfile-NAME, and writes every row's installed pin
 // With --model PROVIDER, repeated for more, either writes the HTTP rows of a public model provider; without it
 // neither does: they let the sandbox send anything there, with anyone's key.
+//   npx dolly-build start Dollyfile-NAME OUT [PORT]   (npm start) builds OUT, serves it on 127.0.0.1, port 8080, and
+//                                          builds it again when the recipe or a file of public/ changes
+//   npx dolly-build serve OUT [PORT]       OUT on 127.0.0.1, port 8080
+//   npx dolly-build check OUT [--ask QUESTION]   (npm run check) opens OUT in a browser; ends with 0 if the sandbox started,
+//                                          and with QUESTION if its agent answered it
 //   npx dolly-build Dollyfile-NAME OUT [--browser chrome|chromium|firefox] [--no-browser-sandbox]
 // init and add install with the project's package manager what they name and lack.
-// OUT is the files of public/, workspace.json and skills.json listing public/workspace/
-// and public/skills/, coi-serviceworker.js for hosts without isolation headers, and a folder
+// OUT is the files of public/, workspace.json, agent.json and skills.json listing public/workspace/,
+// public/agent/ and public/skills/, coi-serviceworker.js for hosts without isolation headers, and a folder
 // named by the digest of what it holds (site-version.mjs): the page's scripts, the runtime
 // (dolly/), the host modules the image declares (dolly-host-NAME/), and image/, the image's
 // directory as an image package lays it out (catalog, metadata, recipes,
 // amy-index.txt, index.mjs), whose packs are in image/dist/packs/ beside the page. It runs in the directory whose node_modules/@daugasauron/
 // holds the runtime, the image and package directories and the host module packages
 // (pnpm links there what it keeps elsewhere); the runtime runs only in the browser.
-import { copyFile, cp, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
+import { copyFile, cp, link, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createReadStream, existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
@@ -57,15 +64,21 @@ function fail(message) {
   process.exit(1);
 }
 const load = path => import(pathToFileURL(path).href);
-const usage = `usage: dolly-build init NAME [PACKAGE...] [--model PROVIDER]   a project: Pi with the packages named
+const usage = `usage: dolly-build init NAME [PACKAGE...] [--model PROVIDER|ID@ADDRESS]   the folder NAME, a project: Pi with the packages named
        dolly-build init                     lists the packages
-       dolly-build add NAME [PACKAGE...] [--model PROVIDER]    Dollyfile-NAME with these too, every row at its installed pin
-       dolly-build Dollyfile-NAME OUT [--browser chrome|chromium|firefox] [--no-browser-sandbox]   the site, built in a browser`;
-const { positionals, values: { browser: browserName, "no-browser-sandbox": unsandboxed, help, model: providers = [] } } = (() => {
+       dolly-build add NAME [PACKAGE...] [--model PROVIDER|ID@ADDRESS]    Dollyfile-NAME with these too, every row at its installed pin
+       dolly-build Dollyfile-NAME OUT [--browser chrome|chromium|firefox] [--no-browser-sandbox]   the site, built in a browser
+       dolly-build start Dollyfile-NAME OUT [PORT]   builds it, serves it on 127.0.0.1, port 8080, and builds it again when a file changes
+       dolly-build serve OUT [PORT]         that site on 127.0.0.1, port 8080
+       dolly-build check OUT [--ask QUESTION]   opens it in a browser: 0 if the sandbox started (and its agent answered)`;
+const { positionals, values: { browser: browserName, "no-browser-sandbox": unsandboxed, help, ask, model: providers = [] } } = (() => {
   try {
-    return parseArgs({ allowPositionals: true, options: { browser: { type: "string" }, "no-browser-sandbox": { type: "boolean" }, help: { type: "boolean" }, model: { type: "string", multiple: true } } });
+    return parseArgs({ allowPositionals: true, options: { browser: { type: "string" }, "no-browser-sandbox": { type: "boolean" }, help: { type: "boolean" }, ask: { type: "string" }, model: { type: "string", multiple: true } } });
   } catch { fail(usage); }
 })();
+// SOURCE ./FILE /PATH takes a file of the project into the build.
+const ownFile = /^SOURCE[ \t]+(\.\S*)[ \t]+(\/\S+)[ \t]*$/;
+const ownFiles = text => text.split("\n").map(line => ownFile.exec(line)?.[1]).filter(Boolean);
 // A build runs the recipe's programs in the browser: Chrome keeps its OS sandbox
 // unless the user turns it off, where the machine has none to give (a container
 // without user namespaces). Firefox's system add-on updater resolves its host even behind a proxy.
@@ -89,13 +102,26 @@ async function launch(options) {
   fail(`${browserName ?? "a browser"} is not installed: install Chrome, or Playwright's Chromium with ` +
     "npx playwright-core install chromium-headless-shell");
 }
+// A browser whose own requests (its vendor's updates, clock, autofill) go to a proxy that refuses
+// them: its pages reach this machine and HOSTS. The environment's proxy is the relay's alone: Firefox
+// takes HTTP_PROXY from its environment over the proxy it is given and sent its page's own address there.
+async function launchQuiet(hosts = []) {
+  const refusal = createServer((request, response) => response.writeHead(403).end()).on("connect", (request, socket) => socket.destroy());
+  await new Promise(listening => refusal.listen(0, "127.0.0.1", listening));
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(?:https?|all|no)_proxy$/i.test(name)));
+  const browser = await launch({ env, proxy: { server: `http://127.0.0.1:${refusal.address().port}`, bypass: ["127.0.0.1", ...hosts].join(",") } });
+  return browser.on("disconnected", () => refusal.close());
+}
 if (help) {
   console.log(usage);
   process.exit();
 }
 const project = ["init", "add"].includes(positionals[0]);
 const listing = positionals[0] === "init" && positionals.length === 1;
-if ((browserName && !browsers[browserName]) || (providers.length && !project) || (project ? positionals.length < 2 && !listing : positionals.length !== 2)) fail(usage);
+const serving = positionals[0] === "serve" && [2, 3].includes(positionals.length);
+const starting = positionals[0] === "start" && [3, 4].includes(positionals.length);
+const checking = positionals[0] === "check" && positionals.length === 2;
+if ((browserName && !browsers[browserName]) || (providers.length && !project) || (project ? positionals.length < 2 && !listing : (positionals.length !== 2 || ["start", "serve"].includes(positionals[0])) && !serving && !starting) || (ask !== undefined && !checking)) fail(usage);
 const scope = resolve("node_modules/@daugasauron"), beside = resolve(import.meta.dirname, "../..");
 const hostPackage = name => `@daugasauron/${npmPackageName("host", name)}`;
 const own = JSON.parse(await readFile(join(import.meta.dirname, "../package.json"), "utf8"));
@@ -108,10 +134,44 @@ const { packages: published, images, pi: piPackages, descriptions } = project
 const providerLines = (await readFile(join(import.meta.dirname, "dolly-build-init/providers.txt"), "utf8")).trim().split("\n");
 const providerNames = [...new Set(providerLines.map(line => line.split(" ")[0]))];
 const providerRows = name => providerLines.filter(line => line.startsWith(`${name} `)).map(line => line.slice(name.length + 1));
-const modelRows = [...new Set(providers)].flatMap(providerRows);
+// A model at an address of one's own, ID@ADDRESS, speaks OpenAI's chat completions: its row, and its entry of Pi's models.json.
+const ownModels = providers.map(name => /^(.+)@(https?:\/\/[^\s*?#]+?)\/*$/.exec(name)).filter(Boolean).map(([, id, address]) => ({ id, address }));
+const chatRow = address => `HTTP POST ${address}/chat/completions authorization`;
+const modelRows = [...new Set([...providers.flatMap(providerRows), ...ownModels.map(({ address }) => chatRow(address))])];
+const modelsFile = "public/agent/models.json";
+const readModels = () => readFile(modelsFile, "utf8").then(JSON.parse, () => ({}));
+function withOwnModels(file) {
+  file.providers ??= {};
+  for (const { id, address } of ownModels) {
+    const provider = file.providers[new URL(address).host] ??= { baseUrl: address, api: "openai-completions", apiKey: "the-gateway-holds-it", models: [] };
+    provider.models = [...provider.models.filter(model => model.id !== id), { id, name: id, input: ["text"], contextWindow: 128000, maxTokens: 8000 }];
+  }
+  return `${JSON.stringify(file, null, 2)}\n`;
+}
 if (listing) {
   for (const [name, description] of Object.entries(descriptions)) console.log(`${name.padEnd(27)} ${description}`);
   process.exit();
+}
+
+if (serving) {
+  await serve(positionals[1], Number(positionals[2] ?? 8080));
+  await new Promise(() => {});
+}
+if (starting) {
+  await start(...positionals.slice(1, 3), Number(positionals[3] ?? 8080));
+}
+if (checking) {
+  await check(positionals[1]);
+  process.exit();
+}
+
+// The command that installs these packages with the package manager that runs this, each at dolly-build's version.
+function install(names, cwd) {
+  const manager = /^(pnpm|yarn)\//.exec(process.env.npm_config_user_agent ?? "")?.[1] ?? "npm";
+  const command = [manager, manager === "npm" ? "install" : "add", manager === "yarn" ? "--exact" : "--save-exact",
+    ...names.map(name => `${name}@${own.version}`)];
+  console.log(`dolly-build: ${command.join(" ")}`);
+  if (spawnSync(command[0], command.slice(1), { stdio: "inherit", cwd }).status !== 0) fail("that install failed: run it, then this command again");
 }
 
 // init and add install what they name and the project lacks, at dolly-build's version, with
@@ -124,9 +184,24 @@ if (listing) {
 if (project) {
   const named = positionals.slice(2), unknown = named.filter(name => !published[name]);
   if (!validName(positionals[1])) fail(`${positionals[1]}: a name is lowercase letters, digits and dashes, at most 32 bytes`);
-  const strange = providers.filter(name => !providerRows(name).length);
-  if (strange.length) fail(`${strange.join(", ")}: no such model provider. The providers: ${providerNames.join(", ")}`);
+  const strange = providers.filter(name => !providerRows(name).length && !ownModels.some(({ id }) => name.startsWith(`${id}@`)));
+  if (strange.length) fail(`${strange.join(", ")}: no such model provider. The providers: ${providerNames.join(", ")}; ` +
+    "or a model of your own, --model ID@ADDRESS, such as our-model@https://llm.example.com/v1");
   if (unknown.length) fail(`${unknown.join(", ")}: no such package. The packages: ${Object.keys(published).sort().join(", ")}`);
+  // A project has a folder of its own: in any other, npm would install into the nearest folder above with a package.json.
+  const { dependencies = {}, devDependencies = {} } = JSON.parse(await readFile("package.json", "utf8").catch(() => "{}"));
+  if (positionals[0] === "init" && !({ ...dependencies, ...devDependencies })["@daugasauron/dolly-build"]) {
+    const [, name] = positionals;
+    if (existsSync(name)) fail(`${name}/ is already here: init makes that folder; give another name`);
+    await mkdir(name);
+    await writeFile(join(name, "package.json"), `${JSON.stringify({ name, version: "0.0.0", private: true, scripts: {
+      build: `dolly-build Dollyfile-${name} site`, start: `dolly-build start Dollyfile-${name} site`, check: "dolly-build check site" } }, null, 2)}\n`);
+    install(["@daugasauron/dolly-build"], name);
+    const { status } = spawnSync(process.execPath, [resolve(name, "node_modules/@daugasauron/dolly-build/scripts/dolly-build.mjs"),
+      ...process.argv.slice(2)], { stdio: "inherit", cwd: name });
+    if (status === 0) console.log(`\n  cd ${name}\n  npm start     builds the sandbox and serves it at http://127.0.0.1:8080/\n  npm run check     opens it in a browser and says whether it works`);
+    process.exit(status ?? 1);
+  }
   const recipeLines = positionals[0] === "init" ? [] : (await readFile(`Dollyfile-${positionals[1]}`, "utf8").catch(() => "")).split("\n");
   const recipePackages = recipeLines.map(line => /^(?:FROM|INSTALL)\s+(\S+)/.exec(line)?.[1]).filter(Boolean)
     .map(location => imageFileName(recipeFileName(location)));
@@ -147,11 +222,7 @@ if (project) {
       .map(name => `@daugasauron/${npmPackageName(published[name] ? "package" : "image", name)}`)
       .filter(name => ![scope, beside].some(parent => existsSync(join(parent, basename(name)))))])];
   if (missing.length) {
-    const manager = /^(pnpm|yarn)\//.exec(process.env.npm_config_user_agent ?? "")?.[1] ?? "npm";
-    const command = [manager, manager === "npm" ? "install" : "add", manager === "yarn" ? "--exact" : "--save-exact",
-      ...missing.map(name => `${name}@${own.version}`)];
-    console.log(`dolly-build: ${command.join(" ")}`);
-    if (spawnSync(command[0], command.slice(1), { stdio: "inherit" }).status !== 0) fail("that install failed: run it, then this command again");
+    install(missing);
   }
 }
 if (!existsSync(join(scope, "dolly"))) fail("run it where node_modules/@daugasauron/dolly is installed");
@@ -213,21 +284,25 @@ async function scaffold(name, packages) {
     [`Dollyfile-${name}`]: `DOLLY 8\nAPPLICATION ${name}\n${hosts.map(host => `REQUIRES HOST ${host}\n`).join("")}\n` +
       (await template("Dollyfile")).replace("__MODELS__", modelRows.map(row => `${row}\n`).join("")).replace("__INSTALL__\n", installs.map(definition => `${installRow(definition)}\n`).join("")),
     ...Object.fromEntries(await Promise.all(pages.map(async file => [file, await template(file)]))),
+    ...ownModels.length ? { [modelsFile]: withOwnModels({}) } : {},
     [`.github/workflows/${name}.yml`]: await template("workflow.yml"),
   };
   const present = Object.keys(files).filter(file => existsSync(file));
-  if (present.length) fail(`${present.join(", ")}: already here`);
+  if (present.length) fail(`${present.join(", ")}: already here, and init replaces no file, so it wrote none. ` +
+    "In a folder that has no project yet, it makes the whole of it, in a new folder: run it there, then change the files it wrote");
   for (const [file, text] of Object.entries(files)) {
     await mkdir(dirname(file), { recursive: true });
     await writeFile(file, text);
   }
   // The site and node_modules are built, not kept: a .gitignore, unless the project has one.
-  if (!existsSync(".gitignore")) await writeFile(".gitignore", `node_modules/\n${name}/\n`);
-  console.log(`dolly-build: wrote ${Object.keys(files).join(", ")}\n` +
-    `  npx dolly-build Dollyfile-${name} ${name}   builds the image and the site, ${name}/ (again after a change)\n` +
-    `  python3 -m http.server -d ${name} -b 127.0.0.1 8080   serves it, as any static host does` +
-    (providers.length ? "" : `\nIt may ask no model yet: npx dolly-build add ${name} --model anthropic (openai, openrouter, ...) adds one; ` +
-      `a company takes its own gateway, as Dollyfile-${name} shows`));
+  if (!existsSync(".gitignore")) await writeFile(".gitignore", `node_modules/\nsite/\n`);
+  console.log(`dolly-build: wrote ${Object.keys(files).join(", ")}` + (providers.length ? "" :
+    `\nIt may ask no model yet: npx dolly-build add ${name} --model anthropic (openai, openrouter, ...) adds one, ` +
+    "and --model ID@ADDRESS one of your own, such as our-model@https://llm.example.com/v1"));
+  // In a folder init made, npm start is said there.
+  const { scripts } = JSON.parse(await readFile("package.json", "utf8"));
+  if (!scripts?.start) console.log(`  npx dolly-build Dollyfile-${name} site   builds the image and the site, site/ (again after a change)\n` +
+    "  npx dolly-build serve site   serves it, as any static host does");
 }
 
 // Dollyfile-NAME with every FROM and INSTALL row at the pin of the installed package that
@@ -251,7 +326,8 @@ async function add(name, packages) {
     if (definition.sha256 !== pin) repinned++;
     lines[index] = `${operation} ${siteReference(definition.dollyfile)} ${definition.sha256}`;
   }
-  if (!rows.length) fail(`${file}: no FROM or INSTALL row to add after`);
+  if (!rows.length) fail(`${file}: not a recipe init wrote: it has no row "INSTALL ADDRESS PIN". Nobody writes those by hand: ` +
+    `in a folder that has no project yet, dolly-build init ${name}${packages.map(image => ` ${image}`).join("")} writes the whole recipe, in a new folder`);
   const added = [...new Set(packages)].filter(image => !held.has(image)).map(image => definitionOf(installed(image, "package")));
   lines.splice(rows.at(-1) + 1, 0, ...added.map(installRow));
   const declared = new Set(lines.map(line => /^REQUIRES HOST (\S+)/.exec(line)?.[1]));
@@ -263,14 +339,37 @@ async function add(name, packages) {
     const at = ["HTTP ", "# HTTP ", "REQUIRES HOST ", "APPLICATION "].map(start => lines.findLastIndex(line => line.startsWith(start))).find(index => index >= 0);
     lines.splice(at + 1, 0, ...models);
   }
+  if (ownModels.length) {
+    const text = withOwnModels(await readModels());
+    await mkdir(dirname(modelsFile), { recursive: true });
+    await writeFile(modelsFile, text);
+  }
   await writeFile(file, lines.join("\n"));
   console.log(`dolly-build: ${file}: ${added.length ? `added ${added.map(definition => definition.image).join(", ")}` : "no package added"}` +
     `${hosts.length ? ` (${hosts.join(", ")})` : ""}; rows at a new pin: ${repinned}${models.length ? `; HTTP rows for ${providers.join(", ")}: ${models.length}` : ""}\n` +
-    `  npx dolly-build ${file} ${name}   builds it`);
+    `  npx dolly-build ${file} site   builds it`);
+}
+
+// The recipe's own files as the rows the recipe engine knows: each with its address in the image directory and its
+// SHA-256. The site holds what the recipe keeps, not the file.
+async function withOwnFiles(text, filename) {
+  const files = new Map(), lines = text.split("\n");
+  for (const [index, line] of lines.entries()) {
+    const [, path, destination] = ownFile.exec(line) ?? [];
+    if (!path) continue;
+    const name = relative(process.cwd(), resolve(path)).split(sep).join("/");
+    if (name.startsWith("../")) fail(`${filename}:${index + 1}: ${path} is outside the project: copy it into the folder`);
+    const bytes = await readFile(name).catch(() => fail(`${filename}:${index + 1}: ${path}: no such file in the project`));
+    const address = `/dist/static/${imageFileName(filename)}/${name}`;
+    files.set(address, bytes);
+    lines[index] = `SOURCE ${address} ${createHash("sha256").update(bytes).digest("hex")} ${destination}`;
+  }
+  return { source: lines.join("\n"), files };
 }
 
 async function build(recipePath, outArgument) {
-  const filename = basename(recipePath), source = await readFile(recipePath, "utf8");
+  const filename = basename(recipePath), written = await readFile(recipePath, "utf8").catch(() => fail(`${recipePath}: no such recipe here\n${usage}`));
+  const { source, files } = await withOwnFiles(written, filename);
   const parsed = inspectDollyfile(source, filename), image = parsed.image;
   if (imageFileName(filename) !== image) fail(`${filename}: name it Dollyfile-${image}`);
   // The build runs the recipe engine of its base, or of the dollyfile package it installs.
@@ -284,8 +383,11 @@ async function build(recipePath, outArgument) {
   const previous = ["image", ...earlier.filter(name => versionFolder.test(name)).map(name => `${name}/image`)].map(path => join(outArgument, path))
     .find(path => existsSync(join(path, "dist/dolly-images.json")));
   if (existsSync(outArgument) && !previous) {
-    fail(`${outArgument} exists and is not a site dolly-build wrote: remove it, or name another`);
+    fail(`${relative(process.cwd(), outArgument)}/ exists, and the build did not make it: remove it, or name another. The build makes the whole folder`);
   }
+  const { providers: configured = {} } = await readModels().catch(error => fail(`${modelsFile}: ${error.message}`));
+  await refuseKeys([recipePath, ...ownFiles(written).map(path => resolve(path)), ...(await readdir("public", { recursive: true, withFileTypes: true })).filter(entry => entry.isFile())
+    .map(entry => resolve(entry.parentPath, entry.name))]);
   // Every row that names an image names one of the installed directories at its pin.
   const holders = parsed.artifacts.map(reference => holder(reference) ?? fail(`${filename}:${reference.line}: no installed ` +
     `package holds ${reference.location} at that pin (dolly-build add ${image} writes the installed pins)`));
@@ -315,9 +417,10 @@ async function build(recipePath, outArgument) {
     // modules the image declares, as their packages hold them, and the worker
     // that isolates the page where the host sends no headers.
     await cp("public", staging, { recursive: true });
-    for (const tree of ["workspace", "skills"].filter(tree => existsSync(join(staging, tree)))) {
-      const files = (await readdir(join(staging, tree), { recursive: true, withFileTypes: true })).filter(entry => entry.isFile())
-        .map(entry => relative(join(staging, tree), join(entry.parentPath, entry.name)).split(sep).join("/")).sort();
+    // A folder the project has not is an empty listing: the page asks for all three.
+    for (const tree of ["workspace", "agent", "skills"]) {
+      const entries = existsSync(join(staging, tree)) ? await readdir(join(staging, tree), { recursive: true, withFileTypes: true }) : [];
+      const files = entries.filter(entry => entry.isFile()).map(entry => relative(join(staging, tree), join(entry.parentPath, entry.name)).split(sep).join("/")).sort();
       await writeFile(join(staging, `${tree}.json`), `${JSON.stringify(files)}\n`);
     }
     const runtimes = [...new Set(["dolly", ...declared.map(module => modules.get(module).split("/")[0])])];
@@ -325,12 +428,17 @@ async function build(recipePath, outArgument) {
     for (const name of runtimes) {
       await cp(join(scope, name), join(staging, name), { recursive: true, dereference: true });
     }
-    // The image a build of this recipe on this runtime wrote before is kept.
+    // The image a build of this recipe on this runtime wrote before is kept. The last site stays whole meanwhile: it may be
+    // served, and this build may fail.
     if (previous && await built(previous, image, source, identities)) {
-      await rename(previous, join(staging, "image"));
+      await cp(previous, join(staging, "image"), { recursive: true, preserveTimestamps: true });
       const packs = join(outArgument, packsPath);
-      if (existsSync(packs)) await rename(packs, join(staging, packsPath));
-    } else await buildImage(join(staging, "image"), { filename, source, image, parsed, holders, records, staticSources, declared, identities });
+      await mkdir(join(staging, packsPath), { recursive: true });
+      for (const pack of existsSync(packs) ? await readdir(packs) : []) {
+        const [from, to] = [join(packs, pack), join(staging, packsPath, pack)];
+        await link(from, to).catch(() => copyFile(from, to));
+      }
+    } else await buildImage(join(staging, "image"), { filename, source, files, image, parsed, holders, records, staticSources, declared, identities });
     const offered = await offer(join(staging, "image"), image);
     if (offered.length) console.log(`dolly-build: amy installs these packages from the site too: ${offered.join(", ")}`);
     // Its catalog says where the packs are, which every version of the site has at one address.
@@ -338,8 +446,10 @@ async function build(recipePath, outArgument) {
     await writeFile(catalog, `${JSON.stringify({ ...JSON.parse(await readFile(catalog, "utf8")), packs: `../../${packsPath}/` }, null, 2)}\n`);
     await giveVersion();
     await cp(join(scope, "dolly/coi-serviceworker.js"), join(staging, "coi-serviceworker.js"));
-    await rm(outArgument, { recursive: true, force: true });
+    const last = `${staging}-last`;
+    if (existsSync(outArgument)) await rename(outArgument, last);
     await rename(staging, outArgument);
+    await rm(last, { recursive: true, force: true });
   } catch (error) {
     await rm(staging, { recursive: true, force: true });
     throw error;
@@ -348,6 +458,31 @@ async function build(recipePath, outArgument) {
     (rule.credentialHeaders.length ? ` with ${rule.credentialHeaders.join(" ")}` : ""));
   console.log(`dolly-build: ${relative(process.cwd(), outArgument) || "."} is the site of ${image}: a static host serves it as it lies\n` +
     `dolly-build: its page lets the image make ${reaches.length ? `these requests and no other:${reaches.join("")}` : "no request: the recipe declares no HTTP row"}`);
+  // A model of one's own takes a row and an entry of models.json with a key, also where the real one is a gateway's.
+  const rows = siteHttpPolicy(parsed).rules.filter(({ methods, path }) => methods.includes("POST") && path?.endsWith("/chat/completions"))
+    .map(({ origin, path }) => `${origin}${path}`).filter(address => !providerLines.some(line => line.includes(` ${address} `)));
+  const named = new Set(Object.values(configured).map(({ baseUrl }) => `${baseUrl?.replace(/\/+$/, "")}/chat/completions`));
+  for (const address of rows.filter(address => !named.has(address))) {
+    console.log(`dolly-build: no model is named for ${address}, so Pi will not ask it. This writes ${modelsFile}, with your model's id for ID:\n` +
+      `  npx dolly-build add ${image} --model ID@${address.replace(/\/chat\/completions$/, "")}`);
+  }
+  for (const [provider, { models, apiKey, baseUrl, api }] of Object.entries(configured)) {
+    if (models && !apiKey) console.log(`dolly-build: ${modelsFile}: ${provider} has no apiKey, and Pi asks its models only with one. ` +
+      `Where a gateway holds the real key, add this beside its baseUrl:\n  "apiKey": "the-gateway-holds-it",`);
+    if (models && api === "openai-completions" && !rows.includes(`${baseUrl.replace(/\/+$/, "")}/chat/completions`)) {
+      console.log(`dolly-build: the page will refuse ${provider}'s model: Dollyfile-${image} has no row for it. Add this above its first INSTALL:\n  ${chatRow(baseUrl.replace(/\/+$/, ""))}`);
+    }
+  }
+}
+
+// Whoever opens the site reads its files: a key of the shapes providers give out stops the build.
+const keyShapes = /\b(?:sk-[\w-]{20,}|AIza[\w-]{30,}|gh[pousr]_\w{30,}|github_pat_\w{30,}|glpat-[\w-]{20,}|xox[abprs]-[\w-]{20,}|A[KS]IA[0-9A-Z]{16})/;
+async function refuseKeys(files) {
+  for (const file of files) {
+    const text = await readFile(file, "latin1"), found = keyShapes.exec(text);
+    if (found) fail(`${relative(process.cwd(), file)}:${text.slice(0, found.index).split("\n").length}: ${found[0].slice(0, 7)}... looks like a key, and everyone who opens the page can read ` +
+      "this file: give it in the page (/login), or let a gateway of yours hold it");
+  }
 }
 
 // The policy the site's page applies to the image: its recipe's HTTP rows, which the
@@ -397,7 +532,7 @@ async function relay(request, response, url) {
 // index and its index.mjs. Every installed directory's packs are served for the
 // build alone: a package's directory holds its own, and npm installs the packages
 // it installs beside it.
-async function buildImage(directory, { filename, source, image, parsed, holders, records, staticSources, declared, identities }) {
+async function buildImage(directory, { filename, source, files, image, parsed, holders, records, staticSources, declared, identities }) {
   await mkdir(directory);
   for (const holding of new Set(holders)) {
     await cp(holding.directory, directory, { recursive: true, filter: path => ![
@@ -405,6 +540,12 @@ async function buildImage(directory, { filename, source, image, parsed, holders,
       join(holding.directory, "amy-index.txt"), join(holding.directory, "package.json"), join(holding.directory, "README.md")].includes(path) });
   }
   await writeFile(join(directory, filename), source);
+  const ownSources = [];
+  for (const [path, bytes] of files) {
+    await mkdir(dirname(join(directory, path)), { recursive: true });
+    await writeFile(join(directory, path), bytes);
+    ownSources.push({ path, sha256: createHash("sha256").update(bytes).digest("hex"), byteLength: bytes.length });
+  }
   // An image a person opens gets the terminal display@0 lays over it (host/display/terminal.mjs):
   // its record and metadata here, its packs once the image's are written, from the installed
   // directory that holds them (an image package's).
@@ -422,7 +563,8 @@ async function buildImage(directory, { filename, source, image, parsed, holders,
   const graph = await loadRecipeGraph(reference => readFile(join(directory, sitePath(reference).slice(1))), siteReference(filename));
   // The site's page admits the requests the recipe declares, and none without a declaration.
   const catalog = [...records.values(), { ...catalogRecord({ image, filename, source, parsed }, graph), httpPolicy: siteHttpPolicy(parsed) }];
-  await writeFile(join(directory, "dist/dolly-images.json"), catalogJson(catalog, [...staticSources.values()]));
+  const writeCatalog = sources => writeFile(join(directory, "dist/dolly-images.json"), catalogJson(catalog, sources));
+  await writeCatalog([...staticSources.values(), ...ownSources]);
 
   const page = "<!doctype html><title>dolly-build</title>";
   // The packages at their names (the runtime at /dolly/, the host modules beside it).
@@ -440,22 +582,17 @@ async function buildImage(directory, { filename, source, image, parsed, holders,
       if (found?.isFile()) {
         response.writeHead(200, { ...isolationHeaders, "content-length": found.size,
           "content-type": mimeTypes.get(extname(file)) ?? "application/octet-stream" });
-        return void createReadStream(file).pipe(response);
+        return void createReadStream(file).on("error", () => response.destroy()).pipe(response);
       }
     }
     response.writeHead(404).end();
   });
-  // The browser's own requests (its vendor's updates, clock, autofill) go to a proxy that
-  // refuses them: the page reaches this server alone, the build's network through relay().
-  const refusal = createServer((request, response) => response.writeHead(403).end()).on("connect", (request, socket) => socket.destroy());
-  await Promise.all([server, refusal].map(listener => new Promise(listening => listener.listen(0, "127.0.0.1", listening))));
+  await new Promise(listening => server.listen(0, "127.0.0.1", listening));
   const origin = `http://127.0.0.1:${server.address().port}`;
   // What the build asks of this server through the relay is not a host it reaches.
   reached.add(origin);
-  // The environment's proxy is the relay's alone: Firefox takes HTTP_PROXY from its
-  // environment over the proxy it is given and sent its page's own address there.
-  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(?:https?|all|no)_proxy$/i.test(name)));
-  const browser = await launch({ env, proxy: { server: `http://127.0.0.1:${refusal.address().port}`, bypass: "127.0.0.1" } });
+  // The page reaches this server alone, the build's network through relay().
+  const browser = await launchQuiet();
   let inputs;
   try {
     const tab = await browser.newPage();
@@ -469,8 +606,10 @@ async function buildImage(directory, { filename, source, image, parsed, holders,
   } finally {
     await browser.close();
     server.close();
-    refusal.close();
   }
+
+  await writeCatalog([...staticSources.values()]);
+  for (const path of files.keys()) await rm(join(directory, path));
 
   // Checked and described as the catalog's images are, by the runtime it runs on.
   const runtime = join(scope, "dolly/dist");
@@ -542,10 +681,106 @@ async function offer(directory, image) {
   return offered.map(({ image }) => image);
 }
 
+// The site, on this machine alone; any static host serves the same files. Port 0 is a free one. Resolves to its address.
+async function serve(out, port) {
+  const directory = resolve(out);
+  if (!existsSync(join(directory, "index.html"))) fail(`${out}/ is not built yet: run npm run build first, then this again. The build makes ${out}/, nothing in it is written by hand`);
+  const server = createServer((request, response) => {
+    let path;
+    try { path = decodeURIComponent(new URL(request.url, "http://127.0.0.1").pathname); } catch { return response.writeHead(400).end(); }
+    sendFile(response, resolve(directory, `.${path.endsWith("/") ? `${path}index.html` : path}`), directory);
+  }).on("error", error => fail(error.code === "EADDRINUSE" ? `port ${port} is taken: ${starting ? "npm start --" : `npx dolly-build serve ${out}`} ${port + 1}` : error.message));
+  await new Promise(listening => server.listen(port, "127.0.0.1", listening));
+  const address = `http://127.0.0.1:${server.address().port}/`;
+  if (!checking) console.log(`dolly-build: ${address}   (Ctrl+C ends it)`);
+  return address;
+}
+
+// Builds in a process of its own, so that a build that fails leaves the last site served.
+async function start(recipe, out, port) {
+  const options = [...browserName ? ["--browser", browserName] : [], ...unsandboxed ? ["--no-browser-sandbox"] : []];
+  const build = () => new Promise(done => spawn(process.execPath, [process.argv[1], recipe, out, ...options], { stdio: "inherit" }).once("exit", done));
+  // The files are looked at, not watched: Node's recursive watch loses a file that an editor saves by replacing it.
+  const written = async () => (await Promise.all([recipe, ...ownFiles(await readFile(recipe, "utf8").catch(() => "")), ...(await readdir("public", { recursive: true })).map(file => join("public", file))]
+    .map(file => stat(file).then(({ mtimeMs, size }) => `${file} ${mtimeMs} ${size}`, () => "")))).join("\n");
+  const pause = () => new Promise(over => setTimeout(over, 400));
+  let last = await written();
+  if (await build() !== 0) process.exit(1);
+  await serve(out, port);
+  for (;; await pause()) {
+    let now = await written();
+    if (now === last) continue;
+    // An editor writes in several steps: a build waits until they are over.
+    while (last !== now) [last, now] = [now, await pause().then(written)];
+    console.log(await build() === 0 ? "dolly-build: built again: reload the page" : "dolly-build: the page is still the last one that was built");
+  }
+}
+
+// Opens the site as its user does. With --ask, leaves Pi for the shell, as Ctrl+D does in the start
+// init writes, and asks Pi there, whose exit says whether the model answered.
+async function check(out) {
+  const address = await serve(out, 0), errors = [];
+  // The hosts of the recipe's HTTP rows, which the site's catalog has.
+  const version = (await readdir(out)).find(name => versionFolder.test(name));
+  const { images } = JSON.parse(await readFile(join(out, version, "image/dist/dolly-images.json"), "utf8"));
+  const browser = await launchQuiet(images.flatMap(({ httpPolicy }) => httpPolicy?.rules ?? []).map(({ origin }) => new URL(origin).hostname));
+  const refuse = async message => {
+    await browser.close();
+    fail([message, ...errors].join("\n  "));
+  };
+  const page = await browser.newPage();
+  const failure = new Promise(failed => page.on("pageerror", error => { errors.push(error.message); failed("failed"); }));
+  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+  await page.goto(address);
+  // Until boot() resolves, window.dolly is the page's element of that id.
+  const started = page.waitForFunction(() => document.documentElement.dataset.dollyStatus === "failed" ? "failed" : window.dolly?.submit && "ready", null, { timeout: 180_000 })
+    .then(handle => handle.jsonValue(), () => "late");
+  const state = await Promise.race([started, failure]);
+  if (state !== "ready") await refuse(state === "failed" ? `the sandbox did not start. ${await page.locator("#bootstrap-log").textContent({ timeout: 1000 }).catch(() => "")}`
+    : "the sandbox did not start in three minutes (public/main.mjs must set window.dolly to what boot() resolves to)");
+  const shows = (pattern, seconds) => page.evaluate(([source, seconds]) => Promise.race([
+    window.dolly.waitForInteractiveTerminal(new RegExp(source), "the check", 0).then(() => true, () => false),
+    new Promise(late => setTimeout(late, seconds * 1000, false))]), [pattern.source, seconds]);
+  const screen = async () => (await page.evaluate(() => window.dolly.visibleTerminalText())).split("\n").map(line => line.trimEnd()).filter(Boolean).join("\n");
+  // What starts draws its first screen in steps: it is done when three seconds change nothing.
+  let before, now = "";
+  for (let waited = 0; (!now || now !== before) && waited < 60; waited += 3) {
+    await page.waitForTimeout(3000);
+    [before, now] = [now, await screen()];
+  }
+  if (!now) await refuse("the sandbox started and its screen stayed empty for a minute");
+  if (ask === undefined) {
+    console.log(`${now}\ndolly-build: the sandbox started; its first screen is above`);
+  } else {
+    await page.keyboard.press("Control+d");
+    if (!await shows(/Pi exited; this is a Slop shell\.[\s\S]*\$\s*$/, 30)) await refuse(`--ask needs the start init writes, Pi and then a shell, and Ctrl+D did not end Pi. The screen:\n${await screen()}`);
+    const command = `clear; pi --offline -p '${ask.replaceAll("'", "'\\''").replaceAll("\n", " ")}'`;
+    const status = await page.evaluate(command => Promise.race([window.dolly.submit(command), new Promise(late => setTimeout(late, 300_000, "late"))]), command);
+    console.log(await screen());
+    if (status !== 0) await refuse(status === "late" ? "no answer in five minutes" : `the agent did not answer (Pi ended with ${status})`);
+    console.log("dolly-build: the agent answered; its words are above");
+  }
+  await browser.close();
+}
+
+// FILE under ROOT, with the headers an isolated page needs, or 404.
+async function sendFile(response, file, root) {
+  const found = file.startsWith(root + sep) && await stat(file).catch(() => null);
+  if (!found?.isFile()) return response.writeHead(404).end();
+  response.writeHead(200, { ...isolationHeaders, "content-length": found.size, "content-type": mimeTypes.get(extname(file)) ?? "application/octet-stream" });
+  // A build may take the file away meanwhile: the page is then loaded again.
+  createReadStream(file).on("error", () => response.destroy()).pipe(response);
+}
+
 // Last, once every constant above is initialized: the relay reads them during a build.
 try {
   if (project) await (positionals[0] === "init" ? scaffold : add)(positionals[1], positionals.slice(2));
   else await build(...positionals.map(path => resolve(path)));
 } catch (error) {
-  fail(error.message);
+  // Words of a Dockerfile, and a step that failed, whose own output stands above.
+  if (/: (?:invalid (?:COPY|RUN|SOURCE)|unknown directive \S+)$/.test(error.message)) {
+    fail(`${error.message}. A recipe is not a Dockerfile: a file of yours comes in with SOURCE ./FILE /PATH; ` +
+      "a command is SLOP and the command, as in the example of a tool in the recipe");
+  }
+  fail(/Dolly bootstrap failed/.test(error.message) ? "a step of the recipe failed; the lines above say which, and why" : error.message);
 }

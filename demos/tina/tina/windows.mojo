@@ -189,8 +189,16 @@ struct Window(Movable):
         self.command(String("damage ", x, " ", y, " ", width, " ", height))
 
     def read(self, mut records: List[Record]) raises SystemError -> Int:
-        """The records that came, appended (none, without waiting, where none did); their count."""
-        return read_records(self.events, records)
+        """The records that came, appended (none, without waiting, where none did); their count. One
+        pointer: the mouse and the first finger down, further ones left out."""
+        var came = List[Record]()
+        var had = len(records)
+        while len(records) == had and read_records(self.events, came) != 0:
+            for record in came:
+                if record.type != POINTER or record.a == 0 or (record.flags & PRIMARY) != 0:
+                    records.append(record.copy())
+            came.clear()
+        return len(records) - had
 
 
 def read_records(file: File, mut records: List[Record]) raises SystemError -> Int:

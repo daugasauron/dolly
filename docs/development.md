@@ -70,7 +70,7 @@ flowchart LR
 
 - The version is one line, [`page/version.mjs`](../page/version.mjs); no recipe
   holds it, so a version bump rebuilds nothing.
-- A published version never changes but by its demos page, `agents/`, whose videos may be added
+- A published version never changes but by its recordings page, `agents/`, whose videos may be added
   later; a fix is a new version. The videos are assets of the GitHub release
   `showcase-videos`, listed by SHA-256 in `sites/slopshare.dev/agents/videos.sha256`. Each lives at
   `/vX.Y.Z/` beside the others until Pages' 20,000-file limit retires the oldest.
