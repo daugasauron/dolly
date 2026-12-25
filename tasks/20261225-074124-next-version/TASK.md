@@ -50,6 +50,9 @@ No release, tag, npm publish, deploy or push without the owner's word. The base 
 - 25 Dec 10:48, build workflow: one program start a compile job instead of three (cc is the compiler itself) goes into the next core round. 120 small C files, eight
   at once, started as ninja does: 8.3 to 4.3 s in Chrome, 11.6 to 4.4 s in Firefox; a large C++ file gains next to nothing (`tasks/20261225-080500…`, f2bf3bd58 on
   `round/places`). First a whole configure is measured. The kernel's code in the calling program is not taken: a build gains 2.4 % at most, and the program's own stack is a hole.
+- 25 Dec 11:28, build workflow, corrected: that helps `make` on many small files, not a configure. libffi's configure in Chrome: 43.6 s with today's cc, 40.3 with
+  the compiler alone, within the spread; it starts 1,220 programs, of which only 82 fall away. The lever is a cheaper start for every program (about 30 ms at load 49
+  to 70); a Worker that runs the next program instead of ending is measured next, and dropped if a configure gains less than a quarter.
 - 25 Dec 10:34, start: each pack is hashed once, by the browser (`next/start-once` febbdd53e, read): default image 953 to 833 ms, emulated phone 1805 to 1457.
 
 ## Waiting for the owner
