@@ -1,6 +1,6 @@
-// A finger in the terminal under cher, on a phone upright and on its side (CPU path): a slow drag along a row
+// A finger in the terminal under cher, which has another workspace to swipe to, on a phone upright and on its side (CPU path): a slow drag along a row
 // selects nothing and moves nothing, one down the rows scrolls the history back, one that is held still first
-// selects (on its side), and a tap takes the selection away.
+// selects, and a tap takes the selection away.
 // Usage: [DOLLY_BROWSER=firefox] node demos/mojo-terminal/test/terminal-touch-browser.mjs
 import assert from "node:assert/strict";
 import { delay, demoTest, framePoint } from "../../browser.mjs";
@@ -16,7 +16,7 @@ for (const browser of browsers) for (const side of [false, true]) {
     const device = phoneContext(browser), { width: across, height: down } = device.viewport;
     const { page, submit, text } = await open({ ...await windowSession(server, ["mojo-terminal", "whitney-fonts"]),
       device: { ...device, viewport: side ? { width: down, height: across } : device.viewport } });
-    assert.equal(await submit("mkdir -p /tmp/home/.config/cher && echo 'windows full' > /tmp/home/.config/cher/keys"), 0, await text());
+    assert.equal(await submit("mkdir -p /tmp/home/.config/cher && printf 'windows full\\nstart 2 other true\\n' > /tmp/home/.config/cher/keys"), 0, await text());
     const ended = submit("export DOLLY_WINDOWS=/dev/win; HOME=/tmp/home cher & cher=$!; terminal; status=$?; kill $cher; wait $cher; test $status = 0");
     ended.catch(() => {});
     await page.waitForFunction(() => __dolly.transport.graphicsActive(), undefined, { timeout: 60_000, polling: 50 });
@@ -63,13 +63,11 @@ for (const browser of browsers) for (const side of [false, true]) {
     assert.notEqual(scrolled, before, "the frame after a drag down the rows");
     await tap(await at(0.5, 0.8));
     assert.equal(await still(), scrolled, "the frame after a tap: nothing had been selected");
-    if (side) { // Upright a drag along a row is cher's swipe between workspaces, held first or not.
-      const plain = await still();
-      await drag([0.02, 0.5], [0.6, 0.5], 900);
-      assert.notEqual(await still(), plain, "the frame after a drag of a finger held still first");
-      await tap(await at(0.5, 0.8));
-      assert.equal(await still(), plain, "the frame after a tap");
-    }
+    // Upright cher holds the press for half a second, since the finger may swipe to the other workspace; then the terminal does.
+    await drag([0.1, 0.5], [0.6, 0.5], side ? 900 : 1400);
+    assert.notEqual(await still(), scrolled, "the frame after a drag of a finger held still first");
+    await tap(await at(0.5, 0.8));
+    assert.equal(await still(), scrolled, "the frame after a tap");
     await page.keyboard.type("exit");
     await page.keyboard.press("Enter");
     assert.equal(await ended, 0, await text());

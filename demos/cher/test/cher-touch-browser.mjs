@@ -1,6 +1,7 @@
 // cher on a phone-sized page with touch (Chrome's Pixel 7): a window (120 by 80) is the whole screen
 // from its opening, a phone's screen being narrow; the bar's workspaces take a finger beside their
-// numbers (2, then 1), and a finger held on the bar opens the leader's tiles; and the keys for
+// numbers (2, then 1), and a finger held on the bar opens the leader's tiles; one that rests in a window is that
+// window's before it lifts, a quick swipe goes to the workspace beside; and the keys for
 // fingers. A swipe up from the
 // bottom edge opens the leader's panel as tiles (its keys file's w, c and q, and back); a tap on c opens
 // the cher group's (align, for keys alone, has none) and f, twice, frames window one and makes it the
@@ -97,6 +98,23 @@ for (const browser of browsers) await demoTest("cher by touch", { image: "system
       await twoFingers(page, device, width, height);
       await shows(page, 4, height / 2, red, "window one still, after two fingers");
     });
+    await step("a finger that rests, and a quick swipe", async () => {
+      // The window's while it still rests: h, typed meanwhile, comes after its press in the window's log (read at the end), and a
+      // drag sideways from there changes no workspace. A quick one does, there and back.
+      const at = x => framePoint(page, x * width, height / 2), [down, along] = [await at(0.8), await at(0.2)];
+      await fingers("touchStart", [down]);
+      await delay(1200);
+      await page.keyboard.press("h");
+      await fingers("touchMove", [await at(0.5)]);
+      await fingers("touchMove", [along]);
+      await fingers("touchEnd", [along]);
+      await delay(400);
+      await shows(page, 4, height / 2, red, "window one still, after a drag of a finger that had rested");
+      await swipe(page, fingers, [width * 0.8, height / 2], [width * 0.2, height / 2]);
+      await shows(page, 4, height / 2, blue, "workspace 2 by a quick swipe");
+      await swipe(page, fingers, [width * 0.2, height / 2], [width * 0.8, height / 2]);
+      await shows(page, 4, height / 2, red, "workspace 1 by a quick swipe back");
+    });
     await step("a finger held on the bar", async () => {
       // A finger held on the middle of the bar, where nothing is to press: the leader's tiles; a tap beside them ends them.
       const held = await framePoint(page, width / 2, row);
@@ -153,6 +171,8 @@ for (const browser of browsers) await demoTest("cher by touch", { image: "system
     for (const key of ["Control+;", "q", "F1", "Control+;", "q"]) await page.keyboard.press(key);
     assert.equal(await ended, 0, await text());
     assert.equal(await submit("grep -q 'shown 1' /tmp/ws/two.log"), 0, await text());
+    await step("the resting finger's press before the key", async () =>
+      assert.equal(await submit("sed -n '/^contact.* down first/{n;/^key h/p;}' /tmp/ws/one.log | grep -q h"), 0, await text()));
     await step("the two fingers' contacts", () => twoContacts(submit, text, "/tmp/ws/one.log"));
     assert.deepEqual(failures, []);
   });

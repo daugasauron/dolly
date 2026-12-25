@@ -57,6 +57,7 @@ comptime NARROW = 700  # A screen narrower, in CSS pixels, is a phone's: each wi
 # pixels a second toward a neighbour, goes there, else the nearer one is shown; the settle takes
 # SETTLE_MS at most, SETTLE_MIN_MS at least.
 comptime SLOP = 8
+comptime LONG_MS = 500  # A finger that has rested so long: on the bar it is the leader, elsewhere its window's and no swipe.
 comptime SAMPLE_MS = 100
 comptime STILL_MS = 40
 comptime FLING = 400
@@ -1814,7 +1815,8 @@ struct Desk(Movable):
     def swiped(mut self, record: Record) raises -> Bool:
         """Whether a swipe takes the pointer's record. A press where one may begin is held until the
         pointer has gone SLOP one way: sideways it slides the workspaces, else the press goes to the
-        window after all, and the record that decided with it (as does a release that comes first)."""
+        window after all, and the record that decided with it (as does a release that comes first).
+        One that has rested goes there too (`rested`)."""
         var x = Int(record.x)
         if record.action == PRESS:
             self.settled()
@@ -1848,6 +1850,16 @@ struct Desk(Movable):
                 self.swipe.sample(self.now, x)
             return True
         return False
+
+    def rests(self) -> Int:
+        """How long until a press held back has rested LONG_MS, in ms; -1 where none is."""
+        return max(0, self.swipe.samples[0][0] + LONG_MS - self.now) if self.swipe.holding else -1
+
+    def rested(mut self) raises:
+        """A press that has rested is no swipe: it goes to its window where it went down, and all of its finger after it."""
+        if self.rests() == 0:
+            self.swipe.holding = False
+            self.press(self.swipe.held.copy())
 
     def route(mut self, var record: Record) raises:
         """An input@0 record: keys to the focused window, the pointer to the window under it, or all of

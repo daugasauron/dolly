@@ -35,7 +35,7 @@ from std.sys import argv
 from std.time import perf_counter_ns
 
 from bindings import Binding, Bindings
-from desk import Desk, Waiting
+from desk import LONG_MS, Desk, Waiting
 from held import Leases
 from pace import Pace
 from screen import FrameTimes, Screen
@@ -48,7 +48,6 @@ comptime COMMAND = "/tmp/cher/command"
 comptime SECOND_NS = 1_000_000_000
 comptime EDGE = 40  # The bottom's band a swipe up opens the keys panel from.
 comptime SWIPE = 60  # A finger moved so far is a swipe, not a tap.
-comptime LONG_NS = 500_000_000  # A finger held on the bar so long is the leader.
 
 
 struct Finger(Movable):
@@ -60,7 +59,7 @@ struct Finger(Movable):
     var y: Int
     var edge: Bool  # Down on the bottom's band: a swipe up opens the panel.
     var pointer: Bool  # A pointer to the windows.
-    var held: Bool  # Down on the bar: its press waits, a tap at its lift or the leader at LONG_NS.
+    var held: Bool  # Down on the bar: its press waits, a tap at its lift or the leader at LONG_MS.
     var since: Int  # When it went down (perf_counter_ns).
     var window: UInt64  # The further fingers' window.
     var further: List[Int]  # Their ids.
@@ -173,9 +172,9 @@ def touched(mut desk: Desk, mut bindings: Bindings, mut finger: Finger, touch: T
 
 
 def held_long(mut desk: Desk, mut bindings: Bindings, mut finger: Finger, font: Bool) raises:
-    """A finger held on the bar LONG_NS: the leader's panel, as a swipe up opens it; its lift is no
+    """A finger held on the bar LONG_MS: the leader's panel, as a swipe up opens it; its lift is no
     tap then."""
-    if not finger.held or Int(perf_counter_ns()) - finger.since < LONG_NS:
+    if not finger.held or Int(perf_counter_ns()) - finger.since < LONG_MS * 1_000_000:
         return
     finger.held = False
     finger.id = -1
@@ -406,12 +405,14 @@ def main() raises:
         var left_ms = max(0, (second + SECOND_NS - Int(perf_counter_ns())) // 1_000_000 + 1)
         timeout = left_ms if timeout < 0 else min(timeout, left_ms)
         if finger.held:  # Woken when a finger held on the bar becomes the leader.
-            var hold_ms = max(0, (finger.since + LONG_NS - Int(perf_counter_ns())) // 1_000_000 + 1)
+            var hold_ms = max(0, (finger.since + LONG_MS * 1_000_000 - Int(perf_counter_ns())) // 1_000_000 + 1)
             timeout = min(timeout, hold_ms)
         desk.now = Int(perf_counter_ns()) // 1_000_000
         var keeps_ms = desk.keeps()
         if keeps_ms >= 0:  # A window that may keep its size, looked at again.
             timeout = min(timeout, keeps_ms + 1)
+        if desk.rests() >= 0:  # A finger that rests is its window's then.
+            timeout = min(timeout, desk.rests() + 1)
         if desk.swipe.settling:  # A swipe's settle moves on with the clock.
             timeout = min(timeout, 1)
         if not covered and not pace.owes() and (desk.dirty() or screen.behind()):
@@ -461,6 +462,7 @@ def main() raises:
             # The panel of the keys that may follow, at once, as the sequence goes; gone at its end.
             if keyed and (typed != 0 or len(bindings.typed) != 0):
                 panel(desk, bindings.panel(), font, bindings.panel_text)
+        desk.rested()  # After what was moved meanwhile.
         changes.clear()
         manager.changes(changes)
         for change in changes:

@@ -624,6 +624,26 @@ def swipes() raises:
     assert_equal(sent(desk, 20, POINTER), 2)
     assert_equal(desk.outbox[0].record.action, PRESS)
     pointer(desk, RELEASE, 202, 440, 3032)
+    # One that rests is the window's while it still rests, from where it went down; then a drag sideways is the window's too.
+    desk.outbox.clear()
+    pointer(desk, PRESS, 200, 400, 3100)
+    pointer(desk, MOVE, 203, 401, 3400)
+    desk.now = 3599
+    desk.rested()
+    assert_equal(sent(desk, 20, POINTER), 0)
+    assert_equal(desk.rests(), 1)
+    desk.now = 3600
+    desk.rested()
+    assert_equal(sent(desk, 20, POINTER), 1)
+    assert_equal(last(desk, 20, POINTER).action, PRESS)
+    assert_equal(Int(last(desk, 20, POINTER).x), 200)
+    assert_equal(desk.rests(), -1)
+    pointer(desk, MOVE, 100, 400, 3700)
+    assert_equal(sent(desk, 20, POINTER), 2)
+    assert_equal(desk.slide, 0)
+    pointer(desk, RELEASE, 100, 400, 3800)
+    assert_equal(sent(desk, 20, POINTER), 3)
+    assert_equal(desk.workspace, 1)
     # Toward no workspace: a third as far, and back.
     pointer(desk, PRESS, 100, 400, 4000)
     pointer(desk, MOVE, 190, 400, 4016)
