@@ -5,9 +5,9 @@ import { mkdir } from "node:fs/promises";
 import { delay, framePoint, waitForDisplay } from "../../browser.mjs";
 
 const evidence = new URL("../../../build/evidence/", import.meta.url).pathname;
-export const green = [0, 255, 0], blue = [0, 0, 255];
+export const green = [0, 255, 0], blue = [0, 0, 255], red = [255, 0, 0];
 // Where the window's controls are, in its pixels (the toolbar's row, the editor's first line, past its numbers).
-export const toolbar = 24, packagesButton = 983, filesButton = 1080, consoleButton = 1172, firstLine = 71, code = 100;
+export const toolbar = 24, packagesButton = 983, filesButton = 1080, consoleButton = 1172, firstLine = 71, lineHeight = 22, code = 100;
 // A point in the console, under the transcript.
 export const inConsole = [950, 600];
 

@@ -369,10 +369,22 @@ var blocks: std.ArrayList(Block) = .empty;
 // Whether the transcript changed since the last frame.
 var grew = false;
 
+// A run at the end; what it gives after what it gave, before the runs that wait behind it.
 fn addBlock(block: Block) ?*Block {
-    blocks.append(allocator, block) catch return null;
+    const before = if (block.kind == .run or block.cell == 0) null else lastOf(block.cell);
+    const at = if (before) |index| index + 1 else blocks.items.len;
+    blocks.insert(allocator, at, block) catch return null;
     grew = true;
-    return &blocks.items[blocks.items.len - 1];
+    return &blocks.items[at];
+}
+
+fn lastOf(cell: u64) ?usize {
+    var index = blocks.items.len;
+    while (index > 0) {
+        index -= 1;
+        if (blocks.items[index].cell == cell) return index;
+    }
+    return null;
 }
 
 fn note(line: []const u8) void {
@@ -400,8 +412,8 @@ fn appendOutput(list: *std.ArrayList(u8), bytes: []const u8) void {
 }
 
 fn appendTo(kind: Kind, cell: u64, bytes: []const u8) void {
-    const last = if (blocks.items.len > 0) &blocks.items[blocks.items.len - 1] else null;
-    const block = if (last != null and last.?.kind == kind and last.?.cell == cell) last.? else addBlock(.{ .kind = kind, .cell = cell }) orelse return;
+    const last = if (lastOf(cell)) |index| &blocks.items[index] else null;
+    const block = if (last != null and last.?.kind == kind) last.? else addBlock(.{ .kind = kind, .cell = cell }) orelse return;
     appendOutput(&block.text, bytes);
 }
 
@@ -689,6 +701,7 @@ fn interrupt() void {
     dropQueue();
     if (!cellRunning() or kernel == 0) return;
     if (interrupted_at != 0 and now() - interrupted_at >= 1000) {
+        if (loading[0] != 0) return request("interrupt", 0, "", &.{}); // The cells stop once the package is in, and Python lives.
         _ = c.kill(kernel, c.SIGINT);
         note("SIGINT sent: a cell waiting in a system call stops, a kernel computing in native code ends");
     } else if (interrupted_at == 0) {
@@ -1053,7 +1066,13 @@ fn runOutput(reply: *std.ArrayList(u8), number: u64) void {
         if (block.cell != number) continue;
         switch (block.kind) {
             .out, .err, .value, .failure => reply.appendSlice(allocator, block.text.items) catch {},
-            .figure => reply.print(allocator, "a figure, {d} by {d}\n", .{ block.figure.?.width, block.figure.?.height }) catch {},
+            .figure => {
+                // In the window's pixels, whatever the page's density.
+                const figure = block.figure.?;
+                const width = @as(f32, @floatFromInt(figure.width)) / figure.density;
+                const height = @as(f32, @floatFromInt(figure.height)) / figure.density;
+                reply.print(allocator, "a figure, {d:.0} by {d:.0}\n", .{ width, height }) catch {};
+            },
             .table => {
                 const table = block.table.?;
                 reply.print(allocator, "a table of {d} rows, {d} columns; the first {d}:\n", .{ table.rows, table.names.items.len, table.count }) catch {};
@@ -1679,7 +1698,7 @@ fn runHeader(block: *const Block, first: bool) void {
         -1 => printZ(&line, "ended with Python", .{}),
         else => printZ(&line, "status {d}   {d:.1} s", .{ status, seconds }),
     } else if (loading[0] != 0 and block.kind == .run)
-        printZ(&line, "waits for {s} to load   {d:.0} s", .{ loadingName(), seconds })
+        printZ(&line, "{s} {s} {s}   {d:.0} s", if (interrupted_at != 0) .{ "stops after", loadingName(), "loads", seconds } else .{ "waits for", loadingName(), "to load", seconds })
     else
         printZ(&line, "running {d:.0} s", .{seconds});
     const end = window.x + width - margin - widthOf(state) - 4;
@@ -2048,7 +2067,7 @@ fn foot(screen: c.ImVec2_c) void {
     const middle = y + (footer - row) / 2;
     fill(0, y, screen.x, footer, panel);
     const busy = kernel != 0 and (running() or installing);
-    const state = if (kernel == 0) "Python has ended" else if (running()) "running" else if (installing) "installing" else if (loading[0] != 0) printZ(&loading_line, "loading {s}", .{loadingName()}) else "ready";
+    const state = if (kernel == 0) "Python has ended" else if (running()) (if (interrupted_at != 0) "stopping" else "running") else if (installing) "installing" else if (loading[0] != 0) printZ(&loading_line, "loading {s}", .{loadingName()}) else "ready";
     fill(16, y + footer / 2 - 4, 8, 8, if (kernel == 0) alert else if (busy) accent else muted);
     write(34, middle, if (busy) text_colour else quiet, state);
     var x = 34 + widthOf(state) + 24;

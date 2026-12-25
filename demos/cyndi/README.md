@@ -39,10 +39,13 @@ flowchart LR
   downloads.
 - Once the window stands, Python loads the installed packages the file imports, so the first run
   need not; the status line names them. A cell run meanwhile waits for the one that loads.
-- Ctrl+. interrupts: Python code at once, a native call (a NumPy sort) when it returns. A cell
+- Ctrl+. interrupts the running cell and those that wait behind it, also while Python starts
+  (while a package loads, once it is in):
+  Python code at once, a native call (a NumPy sort) when it returns. A cell
   waiting in a system call (`time.sleep`, a child process) needs a second Ctrl+., a second or more
   later, which sends SIGINT; that also ends a kernel computing in native code, as a restart would
-  (Dolly ends a process that does not take a signal within 500 ms).
+  (Dolly ends a process that does not take a signal within 500 ms). A package whose import a cell
+  began and Ctrl+. broke off may need a restart.
 - The packages panel takes `pip install`'s arguments. A name in amy's index that is one of its Python
   packages installs with `amy install` first (SciPy, built in Dolly), then pip; the new module
   imports with no restart, and the requirement joins the file's PEP 723 block. A cell run during

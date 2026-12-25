@@ -10,7 +10,7 @@ reads messages from its standard output, both frames: a header line
                                COUNT rows of a table from OFFSET, ordered by column
                                |SORT| (1 is the first of the index), descending when
                                SORT is negative, as they are when it is 0
-  interrupt 0 0                KeyboardInterrupt in the running cell
+  interrupt 0 0                KeyboardInterrupt in the running cell and in those sent that wait
   pip 0 SIZE                   pip install ARGUMENTS, amy install first for a name
                                amy's index has as a Python package
   forget 0 0                   let go of the tables shown so far
@@ -51,7 +51,7 @@ what show(value) is given. At a cell's end each open pyplot figure is shown
 and closed; plt.show() shows them at once.
 """
 import ast, builtins, dataclasses, importlib, importlib.metadata, importlib.util, json, linecache, os, queue, re, shlex
-import subprocess, sys, threading, time, tomllib, traceback, types
+import signal, subprocess, sys, threading, time, tomllib, traceback, types, warnings
 
 path = os.path.abspath(sys.argv[1])
 
@@ -72,8 +72,8 @@ outgoing = queue.Queue()
 cell = 0  # The running cell's number, which its output carries.
 width = 0  # The transcript's width in pixels, which no figure exceeds; 0 for none.
 density = 1  # How many of the page's pixels are one of the window's: a figure has as many more.
-running = False
-stopped = False  # An interrupt that came before the cell it is for, while warm() loads.
+interruptible = False  # Whether a cell runs: elsewhere an interrupt would cut a message, or leave a package half imported.
+asked = stopped = 0  # The last cell sent, and the last one sent before an interrupt.
 
 
 def send(kind, number, payload=b"", *arguments):
@@ -183,7 +183,10 @@ def show_figure(figure):
     for axes in figure.axes:
         legend_beside(axes)
     try:
-        canvas.draw()
+        with warnings.catch_warnings():
+            # What the style's layout cannot place stays where it is: the cell asked for no layout.
+            warnings.filterwarnings("ignore", "(?i).*tight.layout")
+            canvas.draw()
         pixels = canvas.buffer_rgba()
         # A file in the shared filesystem is faster than the pipe for a figure's
         # megabytes: 5 ms against 150 ms for 1.6 MB (measured in Chrome).
@@ -361,14 +364,15 @@ class Figures:
 # Cells.
 
 def run(number, source, line, shown, thousandths):
-    global cell, running, stopped, width, density
-    cell, running, width, density = number, True, shown, thousandths / 1000
+    global cell, interruptible, width, density
+    cell, width, density = number, shown, thousandths / 1000
     started, status = time.monotonic(), 0
     try:
+        interruptible = True
         # A cell waits for the pip line's install: its imports would read the files amy and pip
         # are still writing and keep the modules they half loaded (SciPy's, failing on each retry).
         not_installing.wait()
-        if stopped:
+        if number <= stopped:
             raise KeyboardInterrupt
         # Lines are FILE's, in tracebacks too, as it was saved for the run.
         source = "\n" * (line - 1) + source
@@ -383,15 +387,21 @@ def run(number, source, line, shown, thousandths):
         if last:
             display(eval(compile(ast.Expression(last.value), path, "eval"), namespace))
         show_figures()
+        interruptible = False
     except BaseException as error:
+        interruptible = False
         status = 2 if isinstance(error, KeyboardInterrupt) else 1
         flush()
         trace = error.__traceback__
         while trace and trace.tb_frame.f_code.co_filename == __file__:
             trace = trace.tb_next
+        last = trace
+        while last and last.tb_next:
+            if last.tb_next.tb_frame.f_code is interrupt.__code__:
+                last.tb_next = None
+            last = last.tb_next
         send("error", number, "".join(traceback.format_exception(type(error), error, trace)))
     finally:
-        running = stopped = False
         flush()
         send("done", number, b"", status, round((time.monotonic() - started) * 1000))
 
@@ -420,21 +430,25 @@ def warm():
     names = imported()
     if "pandas" in names and "matplotlib.pyplot" in names:
         names.append("pandas.plotting._matplotlib")  # What a frame's plot() imports.
-    try:
-        for name in names:
-            # What an install is still writing is not imported: run() says why.
-            if not work.empty() or not not_installing.is_set():
-                break
-            send("loading", 0, name.partition(".")[0])
-            try:
-                importlib.import_module(name)
-            except Exception:
-                pass  # The cell that imports it says why.
-    finally:
-        send("loading", 0)
+    for name in names:
+        # What an install is still writing is not imported: run() says why.
+        if not work.empty() or not not_installing.is_set():
+            break
+        send("loading", 0, name.partition(".")[0])
+        try:
+            importlib.import_module(name)
+        except Exception:
+            pass  # The cell that imports it says why.
+    send("loading", 0)
+
+
+def interrupt(*signalled):
+    if interruptible:
+        raise KeyboardInterrupt
 
 
 def serve():
+    signal.signal(signal.SIGINT, interrupt)
     while True:
         try:
             wanted = work.get()
@@ -443,7 +457,7 @@ def serve():
             else:
                 warm()
         except KeyboardInterrupt:
-            pass  # An interrupt that came as a cell ended.
+            pass  # Its cell's end is sent.
 
 
 # pip.
@@ -634,11 +648,12 @@ def missing():
 # Requests.
 
 def read_requests():
-    global stopped
+    global asked, stopped
     while header := requests.readline():
         kind, number, size, *arguments = header.split()
         number, payload = int(number), requests.read(int(size))
         if kind == b"run":
+            asked = number
             work.put((number, payload.decode("utf-8", "replace"), int(arguments[0]), int(arguments[1]) if arguments[1:] else 0,
                       int(arguments[2]) if arguments[2:] else 1000))
         elif kind == b"rows":
@@ -646,11 +661,11 @@ def read_requests():
                 rows(number, *map(int, arguments))
             except Exception as error:
                 send("rows", number, f"{type(error).__name__}: {error}\n", int(arguments[0]), 0)
-        elif kind == b"interrupt" and running:
-            import _thread
-            _thread.interrupt_main()
         elif kind == b"interrupt":
-            stopped = not work.empty()
+            stopped = asked
+            if interruptible:
+                import _thread
+                _thread.interrupt_main()
         elif kind == b"pip" and not_installing.is_set():
             not_installing.clear()
             threading.Thread(target=pip, args=(payload.decode(),), daemon=True).start()

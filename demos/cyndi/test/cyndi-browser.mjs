@@ -1,7 +1,7 @@
 // cyndi on the page (checks drawn as squares, window.mjs):
 // - In a session of system and cyndi, as amy installs it, on a page that admits no PyPI: the
 //   kernel over its pipes, with no window (kernel-check.py), pip refused among its checks; then
-//   `cyndi FILE`, whose variable lives through an interrupt of a computing cell, whose pip line
+//   `cyndi FILE`, whose Stop ends the cells sent, also while Python starts, whose variable lives through an interrupt of a computing cell, whose pip line
 //   installs a wheel of a fixture index that imports with no restart and joins the file's PEP 723
 //   block, whose upload a cell reads, whose figure saves as a PNG the browser downloads, whose
 //   editor takes keys typed as fast as they come, whose vim keys type and change a cell, and
@@ -16,7 +16,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { acceptDownload, delay, demoTest, framePoint, installProbe, shellQuote } from "../../browser.mjs";
-import { block, blue, chord, click, code, filesButton, firstLine, green, install, seen, shows, square, toolbar, type, until } from "./window.mjs";
+import { block, blue, chord, click, code, filesButton, firstLine, green, install, lineHeight, red, seen, shows, square, toolbar, type, until } from "./window.mjs";
 
 // The first of the colours the kernel gives Matplotlib.
 const firstColour = [0xbe, 0x99, 0x1a];
@@ -51,6 +51,11 @@ const cells = `x = 41
 # %%
 while True: pass
 # %%
+import matplotlib.pyplot as plt
+plt.figure(figsize=(1, 1)).add_axes((0, 0, 1, 1), facecolor="#ff0000")
+plt.show()
+while True: pass
+# %%
 ${square("x == 41")}
 # %%
 import cyndiwheel
@@ -81,12 +86,18 @@ await demoTest("cyndi in a session", { image: "cyndi", browser: process.env.DOLL
   await page.waitForFunction(() => __dolly.transport.graphicsActive(), null, { timeout: 120_000 });
   await delay(3000);
   assert.equal((await seen(page, green)).count, 0);
-  // From the first line, each Shift+Enter runs a cell and goes to the next: x, then the loop,
-  // interrupted, then x's square.
+  // From the first line, each Shift+Enter runs a cell and goes to the next. Stopped at once,
+  // most often while Python still starts: x and the loop that waits behind it.
   await click(page, code, firstLine);
   await page.keyboard.press("Shift+Enter");
   await page.keyboard.press("Shift+Enter");
-  await delay(3000);
+  await chord(page, ".");
+  // x, then the second loop, stopped once its red square says that it runs, then x's square.
+  await click(page, code, firstLine);
+  await page.keyboard.press("Shift+Enter");
+  await click(page, code, firstLine + 4 * lineHeight);
+  await page.keyboard.press("Shift+Enter");
+  await shows(page, red, "the second loop: the first was stopped");
   await chord(page, ".");
   await page.keyboard.press("Shift+Enter");
   const kept = await shows(page, green, "x kept through the interrupt");
@@ -107,7 +118,7 @@ await demoTest("cyndi in a session", { image: "cyndi", browser: process.env.DOLL
 
   // The pip line: a wheel of a fixture index, then its cell, which awaits the install.
   await chord(page, "l");
-  // The cursor stays in the fourth cell, which Ctrl+Enter runs wherever the keys go.
+  // The cursor stays in the fifth cell, which Ctrl+Enter runs wherever the keys go.
   await install(page, "--no-index --find-links /tmp/wheels cyndiwheel");
   await until(page, "cyndiwheel, imported and in the file's block");
 
