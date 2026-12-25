@@ -124,6 +124,15 @@ await browserTest("html", { image: "system", timeout: 300_000 }, async ({ name, 
   for (const words of ["a link", "to the top", "a window", "a fragment", "javascript"]) await frame.getByText(words).click();
   assert.equal(page.context().pages().length, 1, "no window opened");
   assert.match(page.url(), /\/custom\/rebuild\/$/, "the page was not navigated");
+  // A file let go over the document or a field would open in the form's place, so both refuse it; text goes into a field alone.
+  const refuses = (selector, kind) => frame.locator(selector).evaluate((element, kind) => ["dragover", "drop"].map(type => {
+    const dataTransfer = new DataTransfer();
+    if (kind === "file") dataTransfer.items.add(new File(["words"], "report.txt"));
+    else dataTransfer.setData("text/plain", "words");
+    return !element.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer }));
+  }), kind);
+  assert.deepEqual([await refuses("h1", "file"), await refuses("#name", "file"), await refuses("h1", "text"), await refuses("#name", "text")],
+    [[true, true], [true, true], [true, true], [false, false]], "what the popup refuses of a drop");
   await frame.locator("#name").fill("Ada <Lovelace> & co");
   await frame.getByRole("button", { name: "Yes" }).click();
   assert.equal(await status, 0);
