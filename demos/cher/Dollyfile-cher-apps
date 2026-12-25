@@ -140,10 +140,18 @@ FILE /usr/share/cher/run
         client=$!
         /usr/share/cher/run fit > /dev/null 2>&1 &
         sizer=$!
-        wait $client
-        status=$?
-        # Its window closed ends the server, and the client with it: no error of the client's.
-        if kill -0 $server 2> /dev/null; then kill $server; else status=0; fi
+        # One that has ended is not in the list, though it can still be waited for.
+        runs() { grep -q "^$1 " /proc/processes; }
+        while runs $client && runs $server; do sleep 0.2; done
+        # Its window closed ends the server, and the client with it, at work or not: no error of the client's.
+        if runs $server; then
+          wait $client
+          status=$?
+          kill $server
+        else
+          kill $client 2> /dev/null
+          status=0
+        fi
         kill $sizer 2> /dev/null
         if test -n "$from"; then
           sleep 0.5

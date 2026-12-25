@@ -20,7 +20,7 @@ for (const browser of browsers) await demoTest("an X program's dialog under cher
   });
   const holds = lines => until(`the file holds ${JSON.stringify(lines)}`, async () => await output("cat /home/dolly/kept.txt 2> /dev/null") === lines);
 
-  assert.equal(await submit("mkdir -p /tmp/home/.config/cher && echo 'F10 close' > /tmp/home/.config/cher/keys"), 0);
+  assert.equal(await submit("mkdir -p /tmp/home/.config/cher && printf 'windows tiled\\nF10 close\\n' > /tmp/home/.config/cher/keys"), 0);
   const ended = submit("export DOLLY_WINDOWS=/dev/win; HOME=/tmp/home cher & cher=$!; HOME=/tmp/home CHER_READY=/tmp/ready /usr/share/cher/run x mousepad; " +
     "kill $cher; wait $cher; true");
   ended.catch(() => {});
@@ -62,6 +62,13 @@ for (const browser of browsers) await demoTest("an X program's dialog under cher
   assert.equal((await output("DISPLAY=:2 xdotool getdisplaygeometry")).trim(), "1280 860");
   await page.keyboard.press("F10");
   await until("the first one's workspace", async () => await shown() === "1");
+  assert.doesNotMatch(await output("cat /proc/processes"), /Xsdl :2/, "its server ended");
+  // At work, deaf to its server's end, it ends with its window all the same.
+  await output("export DOLLY_WINDOWS=/dev/win; HOME=/tmp/home /usr/share/cher/run x alone sleep 3000 > /tmp/alone.log 2>&1 &");
+  await until("a window without a program's own", async () => await shown() === "2" && /^window \d+ 2 /m.test(await output("cat /tmp/cher/state")));
+  await page.keyboard.press("F10");
+  await until("the first one's workspace again", async () => await shown() === "1");
+  await until("its program ended", async () => !(await output("cat /proc/processes")).includes("sleep 3000"));
   await page.keyboard.press("F10");
   assert.equal(await ended, 0, await text());
 });
