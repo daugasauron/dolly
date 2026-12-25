@@ -60,6 +60,25 @@ The console's text stands about a second (PC) and 1.4 to 2.2 s (phone) before ch
 - 0.3 s in cher until its first picture. 72 ms of it is the browser compiling one function, func 99, 115 KB of code: cher's loop with everything inlined into it, compiled whole when it is first
   called. The terminal has one of 40 KB, 13 ms. If parts of the loop were functions of their own the browser would compile only those that run; not tried, so no number for the gain.
 
+### The whole of it, largest first
+
+One trace each of the new image, 25 December, load about 70, served from this PC, so the line costs next to nothing. The traced starts took 3.0 s (PC) and 6.7 s (phone), less than the medians
+above; the parts are the traces', not scaled. "Download" is the wait for the server and the browser, not a visitor's line.
+
+| phone, s | | PC, s | |
+| --- | --- | --- | --- |
+| 1.9 | the page and its scripts until the first pack is asked for: 1.0 the page's 75 files and 23 descriptions, 0.9 the runtime Worker, which asks for them again | 1.2 | the same |
+| 1.2 | the packs, 12 files, 15 MB, unpacked as they come | 0.6 | the same |
+| 1.2 | cher's kernels made and its first picture drawn: 38 KB of WGSL, the fill and the present | 0.35 | the same |
+| 1.1 | the first program (0.6: the terminal's module, the console painted, a Worker), then foreground and slop (0.5) | 0.35 | the same |
+| 0.7 | the image written into memory after the last pack | 0.25 | the same |
+| 0.6 | cher itself until it first draws, 0.26 of it the browser compiling its code | 0.2 | the same |
+
+Compiling runs beside most rows and is not one of its own: functions compiled when first called took 0.71 s of the phone's 6.7, all programs and the kernel together.
+
+What would take the most off the phone: its first row. The page and the runtime Worker each ask for about 100 small files, one import finding the next, and the trace has both idle most of that time.
+One script for the page and one for the Worker, the descriptions in them, would leave perhaps half of it: about 1 s, an estimate, not tried. It changes only how the site is generated: no image is rebuilt.
+
 ## Ladybird on workspace 2 and ImGui on 3, first shown (`serve-01-cher2`, 25 December)
 
 | | workspace 3, all fetched | workspace 2, its window |
