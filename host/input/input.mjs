@@ -897,7 +897,7 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, pageBu
   // What other modules' page sides offer a finger (snapshot@0's Save), at the row's end: the page's, not the
   // program's, which neither asks for it nor learns of it. Not in a window smaller than the screen, whose row is the demo's.
   const own = document.createElement("span");
-  own.style.cssText = "display:contents";
+  own.style.display = "contents";
   const small = () => window.parent !== window && innerWidth < 0.8 * screen.width;
   const hoverless = matchMedia("not (any-hover: hover)"), watching = new AbortController();
   let programButtons = 0, touched = false, moused = false, fingersTaken = false, shown = [];

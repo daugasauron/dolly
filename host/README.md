@@ -113,8 +113,7 @@ A provider returns an instance whose optional members the registry
 calls: `start` (Worker/page handshake), `messages`, `bindings` (kernel
 imports), `service` (periodic work), `imageRestored(context)` (after the system
 image is restored, before image-phase starts), `claimsKey(event)` (take a key
-from the guest's input), `pageButton()` (`{ label, press }`, the page's own action that a phone has no key
-chord for, or nothing: a button in input@0's bar), `surfaceSize`, `entryStarted(context)` (the image ENTRY may
+from the guest's input), `surfaceSize`, `entryStarted(context)` (the image ENTRY may
 now run), `ended()` (the links, `{ text, href }`, it offers on the page's
 notice once the image has ended), `dispose` and `disabled` (below); and whose optional records
 the registry assembles:
