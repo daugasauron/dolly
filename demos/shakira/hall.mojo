@@ -749,10 +749,11 @@ struct Hall(Movable):
         e = e * e * e * (e * (e * 6 - 15) + 10)
         self.part_out = e
         if self.trip > 0:
-            var rest = self.trip * self.trip * self.trip * (self.trip * (self.trip * 6 - 15) + 10)
+            # Out of the room before it goes aside, and aside before it goes in: no wall passes close before the eye.
+            var aside = ((self.trip - 0.2) / 0.6).clamp(0, 1)
+            var rest = aside * aside * aside * (aside * (aside * 6 - 15) + 10)
             var far = length(self.way)
-            var by = min(far * rest, far * (1 - rest))
-            var t = (by / (h * 0.24)).clamp(0, 1)
+            var t = (min(self.trip, 1 - self.trip) / 0.32).clamp(0, 1)
             t = t * t * (3 - 2 * t)
             self.eye.at += self.way * rest
             self.eye.at[2] += (CUT * h + h * 0.8 + far * 0.3 - self.eye.at[2]) * t * (1 - e)
@@ -984,6 +985,11 @@ struct Hall(Movable):
     def rests(self) -> Bool:
         """Whether nobody has done anything for a while."""
         return len(self.hands) == 0 and self.now - self.stirred >= RESTS
+
+    def filled(self) -> Bool:
+        """Whether a window hides the sea."""
+        var i = self.find(self.focused())
+        return not self.out and i >= 0 and self.windows[i].large
 
     def feeds(mut self, i: Int, seen: Bool) -> Bool:
         """Whether the window is asked for its next picture now. The one somebody uses always is; one that is only SEEN at most with

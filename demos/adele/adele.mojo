@@ -34,7 +34,8 @@ from std.sys import argv, exit
 from std.time import perf_counter_ns
 
 from aretha import Rect
-from tina import CLOSE, FRAME, KEY, MOVE, POINTER, POLL_IN, PRESS, RELEASE, RESIZE, SCROLL, Ending, PollFd, Record, poll
+from tina import CLOSE, FOCUS, FRAME, KEY, MOVE, POINTER, POLL_IN, PRESS, RELEASE, RESIZE, SCROLL, Ending, PollFd, Record, poll
+from tina import TEXT as TEXT_RECORD
 from tina.directory import Directory, Entry, joined
 from whitney import Atlas, DrawList, Window, default_atlas
 from whitney.scroll import Scroller
@@ -224,6 +225,8 @@ struct Browser(Movable):
     var picked: List[String]
     var running: Bool
     var note: String  # Said for a while: "copied", an error.
+    var keyed: Int  # How many records of keys it has read.
+    var asked: Bool  # The opener was told that number (`%k`): the keys behind it are the opened window's, up to the next FOCUS.
     var bar: Bool  # The buttons at the top.
     var tooltip: Bool  # The keys at the bottom.
     var preview: Bool  # What the selected one holds, at the right.
@@ -265,6 +268,8 @@ struct Browser(Movable):
         self.picked = List[String]()
         self.running = True
         self.note = String()
+        self.keyed = 0
+        self.asked = False
         var shown = settings()
         self.bar = shown[0]
         self.tooltip = shown[1]
@@ -375,7 +380,8 @@ struct Browser(Movable):
         if not program:
             self.copy(path)
             return
-        var command = program + " " + quoted(path) + " &\0"
+        self.asked = "%k" in program
+        var command = program.replace("%k", String(self.keyed)) + " " + quoted(path) + " &\0"
         _ = external_call["system", Int32](command.unsafe_ptr())
         self.note = "opening it"
 
@@ -982,7 +988,11 @@ def main() raises:
             records.clear()
             _ = browser.window.read(records)
             for ref record in records:
-                if record.type == KEY and record.action != RELEASE:
+                if record.type == FOCUS:
+                    browser.asked = False
+                elif record.type == KEY or record.type == TEXT_RECORD:
+                    browser.keyed += 1
+                if record.type == KEY and record.action != RELEASE and not browser.asked:
                     dirty = browser.key(record) or dirty
                 elif record.type == POINTER and record.action == PRESS:
                     dirty = browser.press(Int(record.x), Int(record.y)) or dirty

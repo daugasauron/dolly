@@ -11,5 +11,7 @@ reading its output, as zenity's file selection is read).
 
 Enter on a file runs what `~/.config/adele/open` says for the end of its name, a line each: `.mp4 play`. A package
 says what it opens in a file of its own, `/usr/share/adele/open/NAME`, of the same lines; the person's win.
+`%k` in a line stands for how many records of keys adele has read: whoever is told that gives the keys typed behind them to
+the window it opens, and adele leaves them alone until it is told FOCUS again.
 
 - `adele`: the file browser and picker.

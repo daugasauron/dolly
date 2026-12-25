@@ -35,6 +35,8 @@ from tina.shown import OnDisplay
 
 comptime ALT: UInt32 = 4
 comptime OPEN = "/tmp/shakira/open"  # The windows of the kept house (Hall.opened).
+comptime SEA = 40_000_000  # Nanoseconds from picture to picture where only the sea and the light move; more on a slow device,
+comptime STAYS = 60_000  # and only so many ms after a hand or a key last did something, for the battery.
 comptime TYPING = 1_200_000_000  # Nanoseconds after a key in which somebody still types.
 comptime STRIP_GROUND: UInt32 = 0xFF1F1F1F
 comptime STRIP_LIT: UInt32 = 0xFF303030  # The front window's,
@@ -666,6 +668,8 @@ def main() raises:
     var asked_of = 0  # When the device was asked whether it is still there.
     var drawn = 0  # When the room was last drawn, and whether a window behind the front one has something new since.
     var before_drawn = 0
+    var lives = True  # The sea and the light go on by themselves.
+    var seconds: Float32 = 0  # For how long they have: where nothing was drawn they stood.
     var waiting = False
     var listed = 0  # ms, when what the finder shows was last looked after.
     var housekept = 0  # ms, when the house was last looked at to be kept.
@@ -720,7 +724,7 @@ def main() raises:
         if hall.tilt.file:
             ready.append(PollFd(hall.tilt.file.value().fd, POLL_IN, 0))
         var busy = (hall.moving or hall.changed or (not stage.built and stage.sketch_step > 0)) and not covered
-        _ = poll(Span(ready), 1 if pace.flying else (0 if busy else max(pace.timeout(), -1) if pace.timeout() > 0 else (4 if in_turn else 8 if folders.folders or waiting else 50 if hall.cables.ends else 100)))
+        _ = poll(Span(ready), 1 if pace.flying else (0 if busy else max(pace.timeout(), -1) if pace.timeout() > 0 else (4 if in_turn else 8 if folders.folders or waiting else 20 if lives else 50 if hall.cables.ends else 100)))
         if ready[2].revents & POLL_IN:
             break
         hall.now = Int(perf_counter_ns()) // 1_000_000
@@ -991,8 +995,12 @@ def main() raises:
         # more often than four times a second, and one picture is on its way, not the two that keep a slow page busy.
         if waiting and (now - drawn > 250_000_000 or now - typed > TYPING):
             hall.changed = True
+        lives = not covered and stage.built and hall.now - max(hall.stirred, began // 1_000_000) < STAYS and now - typed > TYPING and not hall.filled()
+        if lives and now - drawn >= SEA * (1 + stage.thrift):
+            hall.changed = True
         if not covered and (hall.moving or hall.changed) and (not pace.flying or not (pace.owes() or now - typed < TYPING)):
             waiting = False
+            seconds += Float32(min(now - drawn, 150_000_000)) / 1e9
             drawn = now
             var dt = Float32(min(now - last, 50_000_000)) / 1e9
             hall.passed = Float32(min(now - last, 250_000_000)) / 1e9
@@ -1020,9 +1028,9 @@ def main() raises:
                 stage.release(hall.ended[n])
             hall.ended.clear()
             hall.changed = False
-            var seconds = Float32(Float64(now - began) / 1e9)
+            var then = seconds
             if hall.past.whole:  # The sea and the sky go back, too.
-                seconds = max(seconds - Float32(hall.now - hall.past.since + hall.past.ago) / 1000, 0)
+                then = max(seconds - Float32(hall.now - hall.past.since + hall.past.ago) / 1000, 0)
             stage.floor = hall.floor()
             stage.here = hall.room
             stage.columns = hall.columns
@@ -1034,7 +1042,7 @@ def main() raises:
             stage.lights = hall.lights()
             stage.day = hall.day * hall.day * (3 - 2 * hall.day)
             stage.strands = hall.strands()
-            stage.set(hall.shown(), hall.eye, seconds, hall.yaw * 0.6 + 0.1)
+            stage.set(hall.shown(), hall.eye, then, hall.yaw * 0.6 + 0.1)
             hall.press_late(stage)
             if not stage.built and stage.sketch():
                 if frames == 0:
@@ -1042,7 +1050,7 @@ def main() raises:
                     while stage.sketch_step > 0 and Int(perf_counter_ns()) - now < 200_000_000:
                         _ = stage.sketch()
                     print("shakira: a sketch with a point for", stage.sketched, "after", (Int(perf_counter_ns()) - now) // 1_000_000, "ms")
-                stage.set(hall.shown(), hall.eye, seconds, hall.yaw * 0.6 + 0.1)  # With the sketch's step.
+                stage.set(hall.shown(), hall.eye, then, hall.yaw * 0.6 + 0.1)  # With the sketch's step.
             late("a picture's windows", now)
             stage.draw()
             late("a picture's words to the device", now)
