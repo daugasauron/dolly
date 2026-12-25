@@ -68,3 +68,9 @@ Then every-byte says "no line of its own" where the number is 255: `line_of[255]
   The inlined functions stand in .debug_info, which taped does not read.
 - Tried: built with g++, it finds the one store in cab73ca38 and none in f9e16d8be, and at 13 other values of the dial's
   numbers. A program written with it has not run.
+
+Done when:
+
+- `taped -l` notes 255 for such a store, and every-byte says "No line of its own" for its bytes, names no line and lights none.
+- A test compiles a source whose two stores the compiler makes one and touches a byte of it.
+- `demos/every-byte/test/writers-browser.mjs` and the machine's own test are green in Chrome and Firefox on images built with it.
