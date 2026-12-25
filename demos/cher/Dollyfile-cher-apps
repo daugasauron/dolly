@@ -105,7 +105,9 @@ FILE /usr/share/cher/run
         # the file CHER_READY says that the first is there); the server ends with the command. The screen in the window's
         # pixels, GTK drawn at the screen's scale (a phone's 2 or 3).
         shift
-        export GDK_SCALE=${CHER_SCALE:-1}
+        thousandths=$(sed -n 's/^scale //p' /tmp/cher/state 2> /dev/null)
+        test -n "$CHER_SCALE" || CHER_SCALE=$(((${thousandths:-1000} + 500) / 1000))
+        export GDK_SCALE=$CHER_SCALE
         display=1
         while test -e /tmp/.X11-unix/X$display; do display=$((display + 1)); done
         # Its screen keeps the size it begins with: that of the tile it gets.
