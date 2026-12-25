@@ -72,7 +72,7 @@ Two other starts of that kind stood for 180 s this week and named no cause: `scr
 
    Green on round/unlock's images (aa9e1315c with bddf8ee7b and e09b5fa30, tree-r5ff), once in each browser: pack-store,
    pack-retry, custom-session, image-network, image-input, sdl-cher; the unit tests packaged-snapshot and
-   snapshot-packs. The mended form 56044d449 is queued, image-browser with it. Not run on round/next-core's own images.
+   snapshot-packs. The mended form 56044d449 (25 December, 15:41 to 15:52): image-browser, pack-store and custom-session green once each in Chrome and Firefox; 874, 876, 877 fsyncs a start against 2,243, 2,254, 2,238; ready after 27.7, 29.2, 29.7 s against 32.9, 27.1, 32.7 s, in turns at load 55 to 63: with the disk quiet the gain in time is small, one of three pairs went the other way. Not run on round/next-core's own images.
 
 ### Left
 
