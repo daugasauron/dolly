@@ -169,7 +169,7 @@ async function createHost({ byName, owners, contracts, runtimes }, side, enabled
     // `switched`: the page enabled the module after boot (nena@0), not the image.
     const instance = provider[side]?.({ ...resources, switched: checked, send, ask, get: dependency,
       service: () => { for (const instance of instances.values()) instance.service?.(); },
-      claimsKey, pageButtons, framePoint, frameSize,
+      claimsKey, pageButtons, framePoint, frameSize, expectFrame: () => get("display")?.expectFrame(),
       abi: admittedAbi, modules: module.contract.switches && side === "browser" ? { list, enable, disable } : undefined,
       configuration: configuration[name] ?? {} }) ?? {};
     instances.set(name, instance);
