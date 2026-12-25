@@ -218,6 +218,7 @@ case "$1" in
     case "$command" in
       "/usr/share/cher/run x "*)
         # The X server's window, of the program's name until that has one, comes black: cher says there what it is.
+        export CHER_NAME=$name
         echo opening >> "$said" ;;
     esac
     /usr/share/enya/start starting "$said" "$(newest_window)" &

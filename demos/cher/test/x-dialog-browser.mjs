@@ -1,7 +1,7 @@
 // An X program's later windows have the keyboard under cher, where its X server has no window manager
 // (/usr/share/cher/run x, demos/x11/x-focus.c): Mousepad's Save As takes the file's name and Enter, its
 // text takes keys again after it, and with a second window over the first a click in the first types there. Closed
-// with text unsaved it asks. Until it has drawn its window is not black. `run x alone` opens on a workspace of its own.
+// with text unsaved it asks. Opened as enya opens it, its window has its name and is not black until it has drawn. `run x alone` opens on a workspace of its own.
 // Usage: [DOLLY_BROWSER=firefox] node demos/cher/test/x-dialog-browser.mjs
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
@@ -10,7 +10,7 @@ import { shell } from "../../landing/test/landing.mjs";
 import { click, pixels, until, windowSession } from "./windows.mjs";
 
 for (const browser of browsers) await demoTest("an X program's dialog under cher", { image: "system", browser, timeout: 300_000 }, async ({ server, open }) => {
-  const { page, submit, text } = await open({ ...await windowSession(server, ["cher-apps", "xorg-server", "xdotool", "mousepad"], ["audio", "console", "dso"]),
+  const { page, submit, text } = await open({ ...await windowSession(server, ["cher-apps", "enya", "xorg-server", "xdotool", "mousepad"], ["audio", "console", "dso"]),
     viewport: { width: 1280, height: 860 } });
   const output = async command => (await shell(page, `export DISPLAY=:1; ${command}`)).output;
   const window = async () => (await output("cat /tmp/cher/state 2> /dev/null")).match(/^window \d+ \d+ \S+ (-?\d+) (-?\d+) (\d+) (\d+) /m)?.slice(1).map(Number);
@@ -22,17 +22,19 @@ for (const browser of browsers) await demoTest("an X program's dialog under cher
   const holds = lines => until(`the file holds ${JSON.stringify(lines)}`, async () => await output("cat /home/dolly/kept.txt 2> /dev/null") === lines);
 
   assert.equal(await submit("mkdir -p /tmp/home/.config/cher && printf 'windows tiled\\nF10 close\\n' > /tmp/home/.config/cher/keys"), 0);
-  const ended = submit("export DOLLY_WINDOWS=/dev/win; HOME=/tmp/home cher & cher=$!; HOME=/tmp/home CHER_READY=/tmp/ready /usr/share/cher/run x mousepad; " +
+  const ended = submit("export DOLLY_WINDOWS=/dev/win; HOME=/tmp/home cher & cher=$!; HOME=/tmp/home CHER_READY=/tmp/ready /usr/share/enya/start open mousepad '/usr/share/cher/run x mousepad'; " +
     "kill $cher; wait $cher; true");
   ended.catch(() => {});
-  // The X server's screen is black until Mousepad has drawn, seconds later: cher shows its ground there.
-  let black = 0;
+  // The X server's screen is black until Mousepad has drawn, seconds later: cher shows its ground there, and the name it knows it by.
+  let black = 0, title;
   await until("Mousepad's window, the screen's size", async () => {
     const there = (await window()) !== undefined, ready = await output("test -e /tmp/ready && echo ready") === "ready\n";
+    title ??= (await output("cat /tmp/cher/state 2> /dev/null")).match(/^window (?:\S+ ){7}(.*)$/m)?.[1];
     if (there) black = Math.max(black, (await pixels(page, [[0, 0, 0]]))[0]);
     return ready;
   }, 120_000);
   assert.ok(black < 1280 * 100, `${black} black pixels while Mousepad started`);
+  assert.equal(title, "mousepad");
 
   await page.keyboard.type("one");
   await page.keyboard.press("Control+KeyS");
