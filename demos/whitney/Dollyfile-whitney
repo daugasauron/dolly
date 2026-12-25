@@ -10,7 +10,7 @@ REQUIRES HOST aretha@0
 # (whitney.h includes tina.h, and libwhitney.a calls libtina.a, which cc links as a client's).
 FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
 USE /demos/mojo/Dollyfile-max 84197af42989512031c0dddecb4c8523e99e5dbc77268b66e0f5b8204c58ea35
-INSTALL /demos/tina/Dollyfile-tina b33260565398b0776ea888aecb7f8b974ae73f501f7d40bf96672d5e5eb94f2f
+INSTALL /demos/tina/Dollyfile-tina de393839168d73e2cdae0726e5afa9ac41ce252b8db6ed790397b0466d1d1aa0
 REQUIRES HEADER libc
 REQUIRES TOOL cc
 REQUIRES TOOL ar
@@ -20,7 +20,7 @@ REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/whitney/source.tar a64edb3739900306f3108e0186ac8de903887cf7a045096471f5d60c5e8200c3 /tmp/whitney.tar
+SOURCE /dist/static/whitney/source.tar 813e303395f8dc913d05032b178502ebab49e30a445e67a6a65e2d4b2d7313b0 /tmp/whitney.tar
 SLOP tar -xf /tmp/whitney.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/whitney/stb_truetype.h
 SLOP CWD /tmp/whitney cc -O2 -c -I . glyphs.c -o glyphs.o

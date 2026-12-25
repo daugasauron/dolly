@@ -9,9 +9,9 @@ REQUIRES HOST http@0
 # one of the page's links (href@0). How each tile runs on cher is cher-apps's
 # (/usr/share/cher/apps), whose bar the landing has too.
 FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
-USE /demos/tina/Dollyfile-tina b33260565398b0776ea888aecb7f8b974ae73f501f7d40bf96672d5e5eb94f2f
+USE /demos/tina/Dollyfile-tina de393839168d73e2cdae0726e5afa9ac41ce252b8db6ed790397b0466d1d1aa0
 USE /Dollyfile-libdolly-http 300082668a12e9dbee8f8213c0294d92059c702f8f9c068542fd54e7b1ccb3c5
-INSTALL /demos/cher/Dollyfile-cher-apps 2144647e045a97e4526733ea91cc17ce55b73a9fef2e48f6e935eba1e3b239bb
+INSTALL /demos/cher/Dollyfile-cher-apps 053207fc11b99263655bf8626140e3a2de465a150d31812a90f5ce06259014a7
 REQUIRES HEADER libc
 REQUIRES HEADER tina
 REQUIRES HEADER http

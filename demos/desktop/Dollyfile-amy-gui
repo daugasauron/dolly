@@ -14,8 +14,8 @@ REQUIRES HOST audio@0
 # through cimgui, upstream's C binding (the cimgui package, with the SDL2 and
 # SDL_Renderer backends over sdl2-x11), declared in amy-gui/c.zig; cc compiles the C Zig emits.
 FROM /demos/x11/Dollyfile-x11-build 5d2b651214e85b990d8578e161b80b84d3d484e24da03ca7e7444a228caba86c
-USE /demos/sdl2/Dollyfile-sdl2-x11 91317e4f6fbfcd3eb33c0783447b91b8052bc27432506278060ca90b2be5b9d1
-USE /demos/desktop/Dollyfile-cimgui eb836983ea6d70c130dea15ad48320ca8eee12c5b8872cb7ec1f04852dd05b40
+USE /demos/sdl2/Dollyfile-sdl2-x11 410d2e7e6a8e96625187e8d58e62b3bc43a493e298b054d11d022853ceb35cd3
+USE /demos/desktop/Dollyfile-cimgui abb582f4f563136db9b91d573979b2a71ccface62c7d7991781cb6164900d1f1
 USE /Dollyfile-zig 63496262a069a922b950302595758641d6746924f6a1b829156a0220e08ed399
 REQUIRES TOOL c++
 REQUIRES TOOL cc

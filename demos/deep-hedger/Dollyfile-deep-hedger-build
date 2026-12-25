@@ -13,7 +13,7 @@ REQUIRES HOST gpu@0
 # installs it.
 FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
 USE /demos/imgui/Dollyfile-imgui bbf6fd4ea60694ae8175e4c0d3341f0a1e4390d5277973ed5198269117009642
-USE /demos/sdl2/Dollyfile-imgui-sdl2 a007cded8ab9fe7fc4077174b11ad29774eaa50710c38d42ca13a481df96f89e
+USE /demos/sdl2/Dollyfile-imgui-sdl2 2c5da5917c94e0b411ce13bb96436e639e1597cf6997832280429073ce315027
 USE /demos/mojo/Dollyfile-max 84197af42989512031c0dddecb4c8523e99e5dbc77268b66e0f5b8204c58ea35
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
@@ -45,7 +45,7 @@ FILE /usr/share/man/cat1/dh-gui.1
       dh-fit check CHAIN PATHS  its gradients against finite differences
     
     dh-fit needs gpu@0; curl fetches the chain through http@0.
-COPY /demos/sdl2/Dollyfile-sdl2 54f9bb3dfa443194fef3ea396cb20e0752cac54c0ea1c998ff05f3cd29788bde /usr/share/licenses/SDL2 /usr/share/licenses/SDL2
+COPY /demos/sdl2/Dollyfile-sdl2 b43a6439736fbb46790906d7dc782e1d9cd9ce2c62c00cc33799eec9aed30e0b /usr/share/licenses/SDL2 /usr/share/licenses/SDL2
 COPY /demos/imgui/Dollyfile-imgui bbf6fd4ea60694ae8175e4c0d3341f0a1e4390d5277973ed5198269117009642 /usr/share/licenses/imgui /usr/share/licenses/imgui
 COPY /demos/mojo/Dollyfile-mojo cf0693f1f1dc440f0927d271517f3ca23958242c0a74ec09f04761731e1bdff6 /usr/share/licenses/mojo /usr/share/licenses/mojo
 SLOP rm -rf /tmp/deep-hedger
