@@ -31,7 +31,7 @@ The library's base differs in each process, so compare the last five hex digits 
 
 **What sets it off: found, 26 December 03:30.** `releaseLock()` of a stream's reader. It held the reader's lock (`m_streamLock`) while
 it ran JavaScript; a collection falling into it visits the same reader on the same thread and waits for that lock: for itself.
-WebKit's bug 330031, mended there on 4 November 2026 (9754a2a9efae); by the source it came with ad57b514bb0d, 28 May. All 11
+WebKit's bug 330031, mended there on 4 November 2026 (9754a2a9efae); by the source it came with ad57b514bb0d, 28 May. All 12
 stops wait for this lock (place 2ae2414 in the library). The other heaps wait for the JIT threads the first one has halted.
 A plain page without Dolly (`r1-webkit-stacks/reader.mjs`) stands the same way; its stack (`held-1.2100191.gdb`) has the
 frames of late5 and late6, and only the standing Worker waits for the lock.
@@ -40,10 +40,10 @@ By the source Safari's branches 7624.2.5 to 7625.2.8 and webkitglib/2.54 have th
 **Mend on our side:** 716d0358f (`next/reader-release`): the page's four calls are gone, nobody read those streams again.
 
 **Counts.** Plain page, turns of 20 s: with the call it stood in 10 of 15, without it in 0 of 14 (`r1-webkit-stacks/reader-count.log`; stopped early for room).
-R4's loop in WebKit, state of 03:47: without the mend 16 rounds, 4 stops, 3 with this stack (rounds 11, 15, 16), round 5 not shown; with it 13 rounds,
-none of this kind and one of the other (`r1-a-start-waits-for-an-answer-that-never-comes.md`).
+R4's loop in WebKit, 25 rounds each, ended 03:58: without the mend 5 stops, 4 with this stack (rounds 11, 15, 16, 24), round 5 not shown; with it 2 stops
+(rounds 13 and 17), both of the other kind (`r1-a-start-waits-for-an-answer-that-never-comes.md`). 5 against 2 is too few to call it better over all kinds.
 
 **The browser's own pipes** (`pipeThrough`) release their reader through the same function, under the same lock. By the source they cannot stand
 there: a collection visits a reader only from its JavaScript object, and a pipe's reader has none. Measured is little: 0 of 3 turns of 15 s.
 
-**Done when** R4's two loops have ended and their last numbers are written here.
+**Done when** the coordinator has decided on the mend: held since 03:54, until `world.mjs` tells whether the other kind stops in both arms.

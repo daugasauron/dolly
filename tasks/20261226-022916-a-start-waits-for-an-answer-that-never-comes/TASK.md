@@ -42,7 +42,16 @@ in a Worker, so `openPackStore` gives `noStore` and no pack is written or read t
 is the network's next bytes, gunzip, the digest or the kernel's write; for opening 45 also a refusal that did not come. An iPhone has a store, so there
 the store can add its own.
 
-**One more, with the `releaseLock()` mend in:** R4's loop, round 13, world, 123 / 126 MiB, 03:45:28; no collection, no lock (r1-webkit-stacks/r4b-mend-1.2263301.gdb).
+**Two more, with the `releaseLock()` mend in:** R4's loop, rounds 13 and 17 of 25, both world; no collection, no lock (r1-webkit-stacks/r4b-mend-1.2263301.gdb,
+r4c-mend-1.2309928.gdb). The page's last line was 123 / 126 MiB both times. It is written at most once a second, so the open step lies there or shortly after it.
+Whether the mend has a part in it is not known: in 25 rounds without it none was shown to be of this kind (one of its five stops was not shown).
+**The network is open as the missing answer.** In round 17 the browser's connections had been quiet for 40 s. Their 36.7 MB also hold the page's other files and
+the earlier demos of the same browser, so they don't show that world's packs (34.0 MB) had all come.
+
+**Not the cause, by the source:** WebKit's bug 322545 (mended 27 August) holds fetched bytes back while the reader is busy, but `didSucceed` hands them over when the download ends.
+
+**Running, 26 December 04:03:** `scratch-r1/stall/world.mjs`, world's start from the front page, with and without the mend in turn, marks at network, unpacker, checksum
+and next pack; aim 40 starts each. `packs.mjs`, the packs alone without the kernel: 48 readings each way, none stopped, which doesn't show the fault is absent.
 
 **Earlier suspicion, now weaker:** the browser's file store. r1-a-start-waits-for-the-browsers-file-store.md has it late in Chrome and Firefox, and its mend, `next/late-store`
 (not merged), no longer waits for it. If that is the cause, these stops go with it.
@@ -71,7 +80,7 @@ closing of a pack's file) or its network (a pack's head or next bytes). The Work
    window that calls a silent start dead would call a slow phone's start dead too.
 
 **Next.**
-1. Marks before and after each of these awaits, store and download apart, 300 openings in WebKit: which one stays open.
+1. Marks at each of these awaits: `world.mjs`, running (above).
 2. The same count with round/next-core and `next/late-store` together (late-store alone tells only about the store).
 
 **Done when** the await is named, and mended or shown to be WebKit's, with a count of at least 300 openings each way.
