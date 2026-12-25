@@ -7,7 +7,7 @@ next frame once the manager says FRAME; its events are tina's records.
 """
 
 from aretha import Compositor, Draw, Rect, Triangle, merged
-from tina import Record, SystemError
+from tina import Record, SystemError, read_records
 from tina import Window as TinaWindow
 from tina.shown import InWindow
 
@@ -46,6 +46,10 @@ struct Window(Movable):
     def read(self, mut records: List[Record]) raises SystemError -> Int:
         """The window's records that came, appended; their count."""
         return self.window.read(records)
+
+    def read_contacts(self, mut records: List[Record]) raises SystemError -> Int:
+        """The same with every finger: a further one's records have its own contact and are not PRIMARY."""
+        return read_records(self.window.events, records)
 
     def descriptor(self) -> Int32:
         """The events file's, to poll."""

@@ -31,8 +31,11 @@ void whitney_close(whitney_window *window);
 int32_t whitney_fd(const whitney_window *window);
 int32_t whitney_width(const whitney_window *window);
 int32_t whitney_height(const whitney_window *window);
-/* Up to capacity records into `records`: their count, 0 where none came, -1 on an error. */
+/* Up to capacity records into `records`: their count, 0 where none came, -1 on an error. One
+ * pointer: the mouse and the first finger down, further ones left out. */
 int32_t whitney_read(whitney_window *window, whitney_record *records, int32_t capacity);
+/* The same with every finger, as tina_window_read_contacts gives them. */
+int32_t whitney_read_contacts(whitney_window *window, whitney_record *records, int32_t capacity);
 /* The window at another size (as a RESIZE asks), black until drawn; 0, or -1. */
 int32_t whitney_resize(whitney_window *window, int32_t width, int32_t height);
 /* A line for the manager: "title TEXT", "fill 0|1", "cursor WORD"; 0, or -1. */
