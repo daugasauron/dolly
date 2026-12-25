@@ -19,6 +19,7 @@ reads messages from its standard output, both frames: a header line
                                "SOURCE\nDESTINATION"
   list 0 0                     the installed distributions
   files 0 0                    the files a download offers
+  warm 0 0                     load what FILE imports, until a cell is to run
 
 and the kernel's messages:
 
@@ -43,12 +44,13 @@ and the kernel's messages:
   saved NUMBER SIZE STATUS     a csv's or png's end: the path written, else the error
   list 0 SIZE                  the installed distributions, "NAME VERSION" a line, by name
   files 0 SIZE                 the files under HOME and FILE's folder, a path a line
+  loading 0 SIZE               the package that warm loads; none: it has ended
 
 A cell's last expression is shown, unless the cell ends with ";", and so is
 what show(value) is given. At a cell's end each open pyplot figure is shown
 and closed; plt.show() shows them at once.
 """
-import ast, builtins, importlib, importlib.metadata, importlib.util, json, linecache, os, queue, re, shlex
+import ast, builtins, dataclasses, importlib, importlib.metadata, importlib.util, json, linecache, os, queue, re, shlex
 import subprocess, sys, threading, time, tomllib, traceback, types
 
 path = os.path.abspath(sys.argv[1])
@@ -69,7 +71,9 @@ os.close(writer)
 outgoing = queue.Queue()
 cell = 0  # The running cell's number, which its output carries.
 width = 0  # The transcript's width in pixels, which no figure exceeds; 0 for none.
+density = 1  # How many of the page's pixels are one of the window's: a figure has as many more.
 running = False
+stopped = False  # An interrupt that came before the cell it is for, while warm() loads.
 
 
 def send(kind, number, payload=b"", *arguments):
@@ -171,8 +175,10 @@ def show_figure(figure):
     # Wider than the transcript, it is drawn as wide as the transcript, at a
     # lower DPI, so that the app shows Agg's pixels unscaled.
     dpi = figure.dpi
-    if width and figure.get_figwidth() * dpi > width:
-        figure.set_dpi(width / figure.get_figwidth())
+    fits = width / figure.get_figwidth() if width else dpi
+    figure.set_dpi(min(dpi, fits) * density)
+    for axes in figure.axes:
+        legend_beside(axes)
     try:
         canvas.draw()
         pixels = canvas.buffer_rgba()
@@ -187,6 +193,15 @@ def show_figure(figure):
     pyplot = sys.modules.get("matplotlib.pyplot")
     if pyplot:
         pyplot.close(figure)
+
+
+def legend_beside(axes):
+    """A legend Matplotlib may place where it likes stands beside its plot, never on its lines."""
+    legend = axes.get_legend()
+    if legend and getattr(legend, "_loc", None) == 0:  # "best"
+        legend.set_loc("upper left")
+        legend.set_bbox_to_anchor((1.01, 1), axes.transAxes)
+        legend.set_alignment("left")
 
 
 def show_figures():
@@ -286,6 +301,23 @@ def save(kind, number, arguments, payload):
 
 backend = "kernel_figures"
 
+# A figure's look: the window's, so that it stands in the results as the text does. The colours of
+# its series are told apart on this ground with a colour vision deficiency too, in this order.
+# plt.style.use("default") gives Matplotlib's own.
+font = "/usr/share/fonts/IosevkaTerm-SemiBold.ttf"
+ground, line, words, bright = "#262626", "#45453f", "#a8a397", "#faf6ec"
+series = ["#be991a", "#4f8fdf", "#d95f4a", "#25a07f", "#9a78e0", "#cf6a2a", "#c65a96", "#6d9a35"]
+# Not constrained_layout: kiwisolver ends Python in Dolly (its methods without arguments take one of the two that CPython passes).
+style = {
+    "figure.autolayout": True, "figure.facecolor": ground, "axes.facecolor": ground, "savefig.facecolor": ground,
+    "axes.edgecolor": line, "axes.spines.top": False, "axes.spines.right": False, "axes.spines.left": False,
+    "axes.grid": True, "axes.grid.axis": "y", "axes.axisbelow": True, "grid.color": "#3a3a36", "grid.linewidth": 1,
+    "xtick.color": line, "ytick.color": line, "xtick.labelcolor": words, "ytick.labelcolor": words, "ytick.major.size": 0,
+    "axes.labelcolor": words, "text.color": bright, "axes.titlecolor": bright, "axes.titlelocation": "left",
+    "axes.titlesize": 12, "axes.titlepad": 14, "font.size": 10.5, "lines.linewidth": 2, "lines.solid_capstyle": "round",
+    "legend.frameon": True, "legend.facecolor": ground, "legend.edgecolor": ground, "legend.framealpha": 0.9, "patch.edgecolor": ground, "axes.prop_cycle": "cycler('color', %r)" % series,
+}
+
 
 class Figures:
     def find_spec(self, name, search, target=None):
@@ -301,6 +333,15 @@ class Figures:
         def exec_module(module):
             load(module)
             module.use("module://" + backend)
+            module.rcParams.update(style)
+            if os.path.exists(font):
+                from matplotlib import font_manager
+                fonts = font_manager.fontManager
+                fonts.addfont(font)
+                # Its one weight for a normal and a bold text, or each figure says it lacks them.
+                entry = fonts.ttflist.pop()
+                fonts.ttflist += [dataclasses.replace(entry, weight=weight) for weight in (400, 700)]
+                module.rcParams["font.family"] = entry.name
         spec.loader.exec_module = exec_module
         return spec
 
@@ -315,14 +356,16 @@ class Figures:
 
 # Cells.
 
-def run(number, source, line, shown):
-    global cell, running, width
-    cell, running, width = number, True, shown
+def run(number, source, line, shown, thousandths):
+    global cell, running, stopped, width, density
+    cell, running, width, density = number, True, shown, thousandths / 1000
     started, status = time.monotonic(), 0
     try:
         # A cell waits for the pip line's install: its imports would read the files amy and pip
         # are still writing and keep the modules they half loaded (SciPy's, failing on each retry).
         not_installing.wait()
+        if stopped:
+            raise KeyboardInterrupt
         # Lines are FILE's, in tracebacks too, as it was saved for the run.
         source = "\n" * (line - 1) + source
         linecache.checkcache(path)
@@ -344,15 +387,54 @@ def run(number, source, line, shown):
             trace = trace.tb_next
         send("error", number, "".join(traceback.format_exception(type(error), error, trace)))
     finally:
-        running = False
+        running = stopped = False
         flush()
         send("done", number, b"", status, round((time.monotonic() - started) * 1000))
+
+
+# Loading what FILE imports before a cell asks for it: pandas and Matplotlib take many seconds.
+
+def imported():
+    """The installed packages' modules FILE imports, as it names them."""
+    try:
+        with open(path, encoding="utf-8") as file:
+            tree = ast.parse(file.read())
+    except (OSError, SyntaxError, ValueError):
+        return []
+    found = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            found.update((alias.name, None) for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            found[node.module] = None
+    # Not FILE's neighbours: they run when a cell says so.
+    packages = importlib.metadata.packages_distributions()
+    return [name for name in found if name.partition(".")[0] in packages]
+
+
+def warm():
+    names = imported()
+    if "pandas" in names and "matplotlib.pyplot" in names:
+        names.append("pandas.plotting._matplotlib")  # What a frame's plot() imports.
+    for name in names:
+        if not work.empty():
+            break
+        send("loading", 0, name.partition(".")[0])
+        try:
+            importlib.import_module(name)
+        except Exception:
+            pass  # The cell that imports it says why.
+    send("loading", 0)
 
 
 def serve():
     while True:
         try:
-            run(*work.get())
+            wanted = work.get()
+            if wanted:
+                run(*wanted)
+            else:
+                warm()
         except KeyboardInterrupt:
             pass  # An interrupt that came as a cell ended.
 
@@ -545,11 +627,13 @@ def missing():
 # Requests.
 
 def read_requests():
+    global stopped
     while header := requests.readline():
         kind, number, size, *arguments = header.split()
         number, payload = int(number), requests.read(int(size))
         if kind == b"run":
-            work.put((number, payload.decode("utf-8", "replace"), int(arguments[0]), int(arguments[1]) if arguments[1:] else 0))
+            work.put((number, payload.decode("utf-8", "replace"), int(arguments[0]), int(arguments[1]) if arguments[1:] else 0,
+                      int(arguments[2]) if arguments[2:] else 1000))
         elif kind == b"rows":
             try:
                 rows(number, *map(int, arguments))
@@ -558,9 +642,13 @@ def read_requests():
         elif kind == b"interrupt" and running:
             import _thread
             _thread.interrupt_main()
+        elif kind == b"interrupt":
+            stopped = not work.empty()
         elif kind == b"pip" and not_installing.is_set():
             not_installing.clear()
             threading.Thread(target=pip, args=(payload.decode(),), daemon=True).start()
+        elif kind == b"warm":
+            work.put(None)
         elif kind == b"forget":
             tables.clear()
         elif kind == b"files":

@@ -2,7 +2,7 @@
 
 Runs cells and checks each message the kernel sends: output, values, errors with
 the file's lines, tables and their rows, figures, an interrupt that keeps the
-variables, the PEP 723 block, the files download offers, pip installing a wheel the check makes, which
+variables, the PEP 723 block, the packages the file imports loaded ahead, the files download offers, pip installing a wheel the check makes, which
 a cell sent during the install waits for and imports with no restart, and pip refused PyPI:
 run it on a page whose HTTP policy does not admit pypi.org (cyndi-browser.mjs's). Prints
 KERNEL-CHECK-OK.
@@ -14,7 +14,7 @@ directory = "/tmp/kernel-check"
 os.makedirs(f"{directory}/wheels", exist_ok=True)
 notebook = f"{directory}/explore.py"
 with open(notebook, "w") as file:
-    file.write("# /// script\n# dependencies = [\n#   \"numpy\",\n#   \"numpy>=99\",\n#   \"no-such-package-anywhere\",\n# ]\n# ///\n")
+    file.write("# /// script\n# dependencies = [\n#   \"numpy\",\n#   \"numpy>=99\",\n#   \"no-such-package-anywhere\",\n# ]\n# ///\nimport os, numpy.linalg\n")
 
 
 def wheel(version, value):
@@ -78,6 +78,8 @@ kind, _, _, payload = expect("missing")
 assert payload.decode().splitlines() == ["numpy>=99", "no-such-package-anywhere"], payload
 timings.append(f"start {time.monotonic() - started:.2f}")
 
+request("warm")
+assert [expect("loading")[3], expect("loading")[3]] == [b"numpy", b""]
 seen, status = run('x = 41\nprint("hello")\nx + 1')
 assert status == 0 and texts(seen, "out") == "hello\n" and texts(seen, "value") == "42", seen
 seen, status = run("x + 1;")
@@ -133,6 +135,10 @@ with open(f"{directory}/frame.csv") as file:
     assert file.read() == ",a,b\n0,3,x\n1,1,y\tz\n2,2,\n", got
 seen, status = run("import matplotlib.pyplot as plt\nplt.get_backend()")
 assert status == 0 and "kernel_figures" in texts(seen, "value"), seen
+# A legend with no place of its own stands beside the plot; one with a place stays there.
+run("beside, (one, two) = plt.subplots(1, 2)\nfor axes in one, two: axes.plot([1, 2], label='a')\none.legend(); two.legend(loc='lower left');")
+seen, status = run("[bool(axes.get_legend().get_window_extent().x0 > axes.get_window_extent().x1) for axes in (one, two)]")
+assert texts(seen, "value") == "[True, False]", seen
 # A figure wider than the transcript is drawn as wide as it, its shape kept.
 seen, status = run("plt.plot([1, 2])", width=320)
 assert [arguments for kind, arguments, _ in seen if kind == "figure"] == [["320", "240"]], seen

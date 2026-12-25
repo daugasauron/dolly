@@ -6,8 +6,8 @@ import { delay, framePoint, waitForDisplay } from "../../browser.mjs";
 
 const evidence = new URL("../../../build/evidence/", import.meta.url).pathname;
 export const green = [0, 255, 0], blue = [0, 0, 255];
-// Where the window's controls are, in its pixels (the toolbar's row, the editor's first line).
-export const toolbar = 19, firstLine = 55, consoleButton = 733, pipLine = 1000;
+// Where the window's controls are, in its pixels (the toolbar's row, the editor's first line, past its numbers).
+export const toolbar = 24, packagesButton = 983, filesButton = 1080, consoleButton = 1172, firstLine = 71, code = 100;
 // A point in the console, under the transcript.
 export const inConsole = [950, 600];
 
@@ -54,6 +54,13 @@ export async function click(page, x, y) {
   await page.mouse.down();
   await delay(100);
   await page.mouse.up();
+}
+// pip install's arguments, typed into the packages panel, whose field has the keys as it opens.
+export async function install(page, what) {
+  await click(page, packagesButton, toolbar);
+  await delay(500);
+  await page.keyboard.type(what);
+  await page.keyboard.press("Enter");
 }
 // A click and the keys after it in one burst: the keys go where the click sends them (cyndi
 // routed them before ImGui took the click, to where they went before it).

@@ -10,18 +10,115 @@
 #include <SDL.h>
 #include <dolly/clipboard.h>
 #include <float.h>
+#include <math.h>
 #include <signal.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/ioctl.h>
 #include <termios.h>
 #include <unistd.h>
 
-void cyndi_io(const char *font, float pixels) {
+// The window's text stands in rows a third taller than its letters; the console's fills them, as a
+// terminal's does, so that its lines and blocks meet.
+static ImFont *cyndi_console_font;
+
+void cyndi_io(const char *font) {
   // A kernel that ended is a failed write, not the end of cyndi.
   signal(SIGPIPE, SIG_IGN);
   ImGuiIO *io = igGetIO_Nil();
   io->IniFilename = NULL;
-  if (access(font, R_OK) == 0) ImFontAtlas_AddFontFromFileTTF(io->Fonts, font, pixels, NULL, NULL);
+  if (access(font, R_OK) != 0) return;
+  ImFontConfig *airy = ImFontConfig_ImFontConfig();
+  airy->ExtraSizeScale = 0.76f;
+  airy->GlyphOffset.y = -2;
+  ImFontAtlas_AddFontFromFileTTF(io->Fonts, font, 22, airy, NULL);
+  ImFontConfig_destroy(airy);
+  cyndi_console_font = ImFontAtlas_AddFontFromFileTTF(io->Fonts, font, 17, NULL, NULL);
+}
+
+void cyndi_console_text(bool begin) {
+  if (begin) igPushFont(cyndi_console_font, 17);
+  else igPopFont();
+}
+
+// The text a step larger or smaller, everything with it.
+void cyndi_text_size(int step) {
+  float *scale = &igGetStyle()->FontScaleMain;
+  *scale += 0.1f * step;
+  *scale = *scale < 0.7f ? 0.7f : *scale > 2 ? 2 : *scale;
+}
+
+void ImGui_ImplSDL2_NewFrame(void);
+bool ImGui_ImplSDL2_ProcessEvent(const SDL_Event *event);
+
+// How many of the page's pixels are one of the window's units: 3 on a phone's dense screen. SDL doesn't
+// tell; the terminal cyndi runs on does, whose columns are 8 CSS pixels wide between margins of 12.
+static float density = 1;
+float cyndi_density(void) { return density; }
+
+// The page has its size, or a new one. SDL's driver for the page asks display@0 for a frame as large,
+// which has at most 2304 rows: a taller window is made smaller, and the page shows it as large as the rest.
+void cyndi_resized(SDL_Window *window) {
+  static float dense;
+  int width, height;
+  SDL_GetWindowSize(window, &width, &height);
+  struct winsize terminal;
+  if (!dense) dense = ioctl(0, TIOCGWINSZ, &terminal) == 0 && terminal.ws_col ? roundf(4.f * width / (terminal.ws_col * 8 + 24)) / 4 : 1;
+  const float fits = height > 2304 ? 2304.f / height : 1;
+  density = (dense < 1 ? 1 : dense > 4 ? 4 : dense) * fits;
+  if (fits < 1) SDL_SetWindowSize(window, (int)(width * fits), 2304);
+}
+
+// SDL's sizes and places, in units.
+void cyndi_new_frame(SDL_Renderer *renderer) {
+  ImGui_ImplSDL2_NewFrame();
+  ImGuiIO *io = igGetIO_Nil();
+  io->DisplaySize.x /= density, io->DisplaySize.y /= density;
+  io->DisplayFramebufferScale.x *= density, io->DisplayFramebufferScale.y *= density;
+  SDL_RenderSetScale(renderer, io->DisplayFramebufferScale.x, io->DisplayFramebufferScale.y);
+}
+
+void cyndi_event(SDL_Event event) {
+  if (event.type == SDL_MOUSEMOTION) event.motion.x /= density, event.motion.y /= density;
+  ImGui_ImplSDL2_ProcessEvent(&event);
+}
+
+// A finger: one that moves scrolls what lies under it, as the wheel does; one that does not is a
+// click, where and when it lifts. SDL's own mouse for it would select text and press buttons on
+// the way. Whether the event was a finger's.
+bool cyndi_finger(const SDL_Event *event) {
+  static SDL_FingerID first;
+  static int down, moved;
+  static float x, y;
+  const Uint32 type = event->type;
+  if (type == SDL_MOUSEMOTION) return event->motion.which == SDL_TOUCH_MOUSEID;
+  if (type == SDL_MOUSEBUTTONDOWN || type == SDL_MOUSEBUTTONUP) return event->button.which == SDL_TOUCH_MOUSEID;
+  if (type != SDL_FINGERDOWN && type != SDL_FINGERMOTION && type != SDL_FINGERUP) return false;
+  ImGuiIO *io = igGetIO_Nil();
+  const float to_x = event->tfinger.x * io->DisplaySize.x, to_y = event->tfinger.y * io->DisplaySize.y;
+  if (type == SDL_FINGERDOWN) {
+    if (down) return true;
+    first = event->tfinger.fingerId, down = 1, moved = 0, x = to_x, y = to_y;
+    ImGuiIO_AddMousePosEvent(io, x, y);
+  } else if (down && event->tfinger.fingerId == first) {
+    const float dx = to_x - x, dy = to_y - y;
+    if (type == SDL_FINGERMOTION && (moved || dx * dx + dy * dy > 100)) {
+      // The wheel's step is five rows (ImGui's).
+      const float step = 5 * igGetFontSize();
+      moved = 1, x = to_x, y = to_y;
+      if (dx * dx > dy * dy) ImGuiIO_AddMouseWheelEvent(io, dx / step, 0);
+      else ImGuiIO_AddMouseWheelEvent(io, 0, dy / step);
+    } else if (type == SDL_FINGERUP) {
+      down = 0;
+      if (!moved) {
+        ImGuiIO_AddMouseButtonEvent(io, 0, true);
+        ImGuiIO_AddMouseButtonEvent(io, 0, false);
+      }
+      // Lifted, it rests on nothing: no button stays lit, no hint open.
+      ImGuiIO_AddMousePosEvent(io, -FLT_MAX, -FLT_MAX);
+    }
+  }
+  return true;
 }
 
 // On the page, without an X server. The terminal's interrupt key is a key
@@ -784,8 +881,25 @@ bool cyndi_vim_saving(void) {
   return save;
 }
 
-// The current cell's band: the text's colour, faint.
-static const ImU32 band = RGB(0xe8, 0xe3, 0xd7) & 0x0affffffu;
+// The editor's look: a gutter with the lines' numbers and, at each cell's title, a button that runs
+// the cell or what came of its last run; a title's line a band across, and a bar beside the
+// cursor's cell.
+#define PANEL RGB(0x30, 0x30, 0x2e)
+#define RAISED RGB(0x45, 0x45, 0x3f)
+#define QUIET RGB(0xa8, 0xa3, 0x97)
+#define TITLE RGB(0xfa, 0xf6, 0xec)
+#define NUMBER RGB(0x5c, 0x5a, 0x53)
+#define EDGE 12
+
+// The cell whose button was pressed since the last call, or -1.
+static int pressed = -1;
+int cyndi_editor_pressed(void) {
+  const int cell = pressed;
+  pressed = -1;
+  return cell;
+}
+
+static float gutter(void) { return roundf(igGetFontSize() * 2.5f); }
 
 // Which cell the cursor is in: the "# %%" lines before its line, the file's first line aside.
 static int cell_at(const char *p, const char *end, const char *cursor) {
@@ -799,24 +913,92 @@ static int cell_at(const char *p, const char *end, const char *cursor) {
   return cell;
 }
 
+static void stroke(ImDrawList *list, float x, float y, const ImVec2_c *points, int count, ImU32 ink) {
+  for (int n = 0; n < count; n++) ImDrawList_PathLineTo(list, (ImVec2_c){x + points[n].x, y + points[n].y});
+  ImDrawList_PathStroke(list, ink, 1.8f, 0);
+}
+
+// The sign at a cell's title, its middle at x, y: a triangle to run it; ran (d), ran but changed
+// since (o), failed (f), queued (q). While it runs (r) its square blinks. Under the pointer, the
+// triangle again.
+static void cell_sign(ImDrawList *list, float x, float y, char mark, bool over) {
+  const ImU32 accent = colours[KEYWORD], alert = colours[LITERAL];
+  if (over && mark != 'r') {
+    ImDrawList_AddRectFilled(list, (ImVec2_c){x - 11, y - 11}, (ImVec2_c){x + 11, y + 11}, accent, 0, 0);
+    ImDrawList_AddTriangleFilled(list, (ImVec2_c){x - 4, y - 6}, (ImVec2_c){x - 4, y + 6}, (ImVec2_c){x + 6, y}, RGB(0x26, 0x26, 0x26));
+  } else if (mark == 'd') {
+    stroke(list, x, y, (ImVec2_c[]){{-5, 0.5f}, {-1.5f, 4}, {5, -3.5f}}, 3, accent);
+  } else if (mark == 'o') {
+    ImDrawList_AddCircle(list, (ImVec2_c){x, y}, 4, QUIET, 0, 1.6f);
+  } else if (mark == 'f') {
+    stroke(list, x, y, (ImVec2_c[]){{-4, -4}, {4, 4}}, 2, alert);
+    stroke(list, x, y, (ImVec2_c[]){{4, -4}, {-4, 4}}, 2, alert);
+  } else if (mark == 'r' || mark == 'q') {
+    const bool lit = mark == 'r' && SDL_GetTicks64() / 400 % 2;
+    ImDrawList_AddRectFilled(list, (ImVec2_c){x - 4, y - 4}, (ImVec2_c){x + 4, y + 4}, lit ? accent : RAISED, 0, 0);
+  } else {
+    ImDrawList_AddTriangleFilled(list, (ImVec2_c){x - 3, y - 5}, (ImVec2_c){x - 3, y + 5}, (ImVec2_c){x + 5, y}, QUIET);
+  }
+}
+
+// The script block at the file's head (PEP 723), folded into one line that names what it needs
+// until the cursor comes into it: how many lines that line stands for, none if it is open.
+static bool unfolded;
+static int folded(void) {
+  static const char opens[] = "# /// script\n", closes[] = "\n# ///\n";
+  if (unfolded || strncmp(editor.text, opens, sizeof opens - 1)) return 0;
+  const char *end = strstr(editor.text, closes);
+  if (!end) return 0;
+  if (editor.active && (editor.move >= 0 ? editor.move : editor.cursor) < end + sizeof closes - 1 - editor.text) {
+    unfolded = true;
+    return 0;
+  }
+  int lines = 1;
+  for (const char *p = editor.text; p <= end; p++) lines += *p == '\n';
+  return lines;
+}
+
+// The line for it, at x, y; a press on it puts the cursor there, which opens it.
+static void fold_line(ImDrawList *list, float left, float x, float y, float size) {
+  char names[200] = "needs ";
+  size_t length = strlen(names);
+  const char *end = strstr(editor.text, "\n# ///\n");
+  for (const char *p = editor.text; (p = memchr(p, '"', end - p)); p++) {
+    const char *close = memchr(p + 1, '"', end - p - 1);
+    if (!close) break;
+    if (length > strlen("needs ")) length += snprintf(names + length, sizeof names - length, ", ");
+    if (length + (close - p) + 3 > sizeof names) break;
+    length += snprintf(names + length, sizeof names - length, "%.*s", (int)(close - p - 1), p + 1);
+    p = close;
+  }
+  const float middle = y + size / 2, sign = left + roundf(gutter() * 0.6f);
+  ImDrawList_AddTriangleFilled(list, (ImVec2_c){sign - 3, middle - 5}, (ImVec2_c){sign - 3, middle + 5}, (ImVec2_c){sign + 5, middle}, NUMBER);
+  ImDrawList_AddText_Vec2(list, (ImVec2_c){x, y}, colours[COMMENT], names, NULL);
+  if (igIsWindowHovered(ImGuiHoveredFlags_ChildWindows) && igIsMouseClicked_Bool(0, false) &&
+      igIsMouseHoveringRect((ImVec2_c){left, y}, (ImVec2_c){left + gutter(), y + size}, true)) unfolded = true;
+}
+
 // The field's visible lines, where ImGui would draw them: in the window it
 // makes for the field (named for its ID), past the frame's padding, scrolled
 // as it is, and sideways only while it is edited.
-static void highlight(ImGuiID id) {
+static void highlight(ImGuiID id, float left, const char *marks, int count, int hidden) {
   char name[256];
   snprintf(name, sizeof name, "%s/##file_%08X", igGetCurrentWindow()->Name, id);
   ImGuiWindow *field = igFindWindowByName(name);
   if (!field) return;
   const ImGuiContext *g = igGetCurrentContext();
-  const ImVec2_c padding = igGetStyle()->FramePadding;
+  const ImVec2_c padding = {EDGE, EDGE};
   const float size = igGetFontSize();
   const float sideways = editor.active && g->InputTextState.ID == id ? g->InputTextState.Scroll.x : 0;
   const int first = (int)(field->Scroll.y / size) - 1, last = (int)((field->Scroll.y + field->Size.y) / size) + 1;
   Pen pen = {NULL, igGetFont(), size, 0, 0};
+  // The lines' bands and numbers go under the field's own window, which is clear.
+  ImDrawList *under = igGetWindowDrawList();
+  const float top = field->Pos.y, bottom = top + field->Size.y, right = field->Pos.x + field->Size.x;
+  ImDrawList_PushClipRect(under, (ImVec2_c){left, top}, (ImVec2_c){right, bottom}, true);
   const ImRect_c clip = field->InnerClipRect;
   ImDrawList_PushClipRect(field->DrawList, clip.Min, clip.Max, true);
   const char *p = editor.text, *end = editor.text + editor.length;
-  // The cursor's cell, behind whose lines a band lies, and a rule above each cell's "# %%".
   const char *cursor = editor.text + (editor.move >= 0 ? editor.move : editor.cursor);
   const int here = cell_at(editor.text, end, cursor);
   // Vim's normal mode draws the cursor as a block on its character.
@@ -827,44 +1009,78 @@ static void highlight(ImGuiID id) {
     if (!eol) eol = end;
     const int marker = eol - p >= 4 && memcmp(p, "# %%", 4) == 0;
     cell += marker && number > 0;
-    pen.list = number >= first ? field->DrawList : NULL;
+    pen.list = number >= first && number >= hidden ? field->DrawList : NULL;
     pen.x = field->Pos.x + padding.x - sideways;
     pen.y = field->Pos.y + padding.y - field->Scroll.y + number * size;
-    if (pen.list && cell == here)
-      ImDrawList_AddRectFilled(pen.list, (ImVec2_c){clip.Min.x, pen.y}, (ImVec2_c){clip.Max.x, pen.y + size}, band, 0, 0);
-    if (pen.list && marker)
-      ImDrawList_AddLine(pen.list, (ImVec2_c){clip.Min.x, pen.y}, (ImVec2_c){clip.Max.x, pen.y}, colours[COMMENT], 1);
+    if (number == hidden - 1) fold_line(under, left, pen.x, pen.y, size);
+    if (pen.list) {
+      if (marker) ImDrawList_AddRectFilled(under, (ImVec2_c){left, pen.y - 1}, (ImVec2_c){right, pen.y + size + 1}, PANEL, 0, 0);
+      if (cell == here) ImDrawList_AddRectFilled(under, (ImVec2_c){left, pen.y - 1}, (ImVec2_c){left + 3, pen.y + size + 1}, colours[KEYWORD], 0, 0);
+      if (marker && cell < count) {
+        const ImVec2_c middle = {left + roundf(gutter() * 0.6f), pen.y + size / 2};
+        const bool over = igIsWindowHovered(ImGuiHoveredFlags_ChildWindows) &&
+            igIsMouseHoveringRect((ImVec2_c){left, pen.y}, (ImVec2_c){left + gutter(), pen.y + size}, true);
+        cell_sign(under, middle.x, middle.y, marks[cell], over);
+        if (over && igIsMouseClicked_Bool(0, false)) pressed = cell;
+        if (over) igSetTooltip("Run this cell");
+      } else {
+        char digits[16];
+        const int length = snprintf(digits, sizeof digits, "%d", number + 1);
+        const float wide = ImFont_CalcTextSizeA(pen.font, size, FLT_MAX, 0, digits, digits + length, NULL).x;
+        ImDrawList_AddText_Vec2(under, (ImVec2_c){left + gutter() - 8 - wide, pen.y}, NUMBER, digits, digits + length);
+      }
+    }
     if (pen.list && block && cursor >= p && cursor <= eol) {
       const char *next = cursor < eol ? editor.text + forth(editor.text, editor.length, (int)(cursor - editor.text)) : NULL;
       const float x = pen.x + ImFont_CalcTextSizeA(pen.font, size, FLT_MAX, 0, p, cursor, NULL).x;
       const float width = ImFont_CalcTextSizeA(pen.font, size, FLT_MAX, 0, next ? cursor : " ", next ? next : NULL, NULL).x;
       ImDrawList_AddRectFilled(pen.list, (ImVec2_c){x, pen.y}, (ImVec2_c){x + width, pen.y + size}, colours[KEYWORD] & 0x80ffffffu, 0, 0);
     }
-    quote = line(&pen, p, eol, quote);
+    if (marker && !quote) {
+      put(&pen, p, p + 4, COMMENT);
+      if (pen.list) ImDrawList_AddText_Vec2(pen.list, (ImVec2_c){pen.x, pen.y}, TITLE, p + 4, eol);
+    } else {
+      quote = line(&pen, p, eol, quote);
+    }
     if (eol == end) break;
     p = eol + 1;
   }
   ImDrawList_PopClipRect(field->DrawList);
+  ImDrawList_PopClipRect(under);
 }
 
-// The field, filling width by height; whether its text changed.
-bool cyndi_editor(float width, float height) {
+// The field, filling width by height, each cell's mark at its title; whether its text changed.
+bool cyndi_editor(float width, float height, const char *marks, int count) {
   if (!editor.text && !grow(0)) return false;
   // The field takes the buffer back while it is not being edited.
   if (editor.insert && !editor.active) insert_now();
+  const int hidden = folded();
   editor.active = 0;
+  // Folded, the field reaches above its pane, which cuts off all but the last of the lines hidden.
+  const float above = hidden ? (hidden - 1) * igGetFontSize() : 0;
+  igPushStyleVar_Vec2(ImGuiStyleVar_WindowPadding, (ImVec2_c){0, 0});
+  igBeginChild_Str("code", (ImVec2_c){width, height}, 0, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+  igPopStyleVar(1);
+  igSetCursorPosY(-above);
+  const float left = igGetCursorScreenPos().x;
+  igSetCursorPosX(igGetCursorPosX() + gutter());
   // The field draws no text: highlight() draws it, coloured (and vim's block cursor).
   const int block = vim.mode != VIM_OFF && vim.mode != VIM_INSERT;
+  igPushStyleVar_Vec2(ImGuiStyleVar_FramePadding, (ImVec2_c){EDGE, EDGE});
+  igPushStyleColor_U32(ImGuiCol_FrameBg, 0);
+  igPushStyleColor_U32(ImGuiCol_ChildBg, 0);
   igPushStyleColor_U32(ImGuiCol_Text, 0);
   if (block) igPushStyleColor_U32(ImGuiCol_InputTextCursor, 0);
-  const bool changed = igInputTextMultiline("##file", editor.text, editor.capacity, (ImVec2_c){width, height},
+  const bool changed = igInputTextMultiline("##file", editor.text, editor.capacity, (ImVec2_c){width - gutter(), height + above},
       ImGuiInputTextFlags_AllowTabInput | ImGuiInputTextFlags_CallbackResize | ImGuiInputTextFlags_CallbackCharFilter |
       ImGuiInputTextFlags_CallbackAlways, callback, NULL);
-  igPopStyleColor(block ? 2 : 1);
+  igPopStyleColor(block ? 4 : 3);
+  igPopStyleVar(1);
   // Vim's keys for a field no longer edited go.
   if (!editor.active) vim.queued[0] = 0;
   editor.length = (int)strlen(editor.text);
-  highlight(igGetItemID());
+  highlight(igGetItemID(), left, marks, count, hidden);
+  igEndChild();
   return changed;
 }
 

@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { delay, demoTest, framePoint, shellQuote, waitForDisplay } from "../../browser.mjs";
-import { chord, click, clickAndType, consoleButton, firstLine, green, inConsole, shows, square, toolbar, type, until } from "./window.mjs";
+import { chord, click, clickAndType, code, consoleButton, firstLine, green, inConsole, shows, square, toolbar, type, until } from "./window.mjs";
 
 // The console in the window's pixels: its first cell's top left, its extent, and a cell's size.
 const screen = { left: 653, top: 451, right: 1262, bottom: 750, cell: 6.78, row: 16 };
@@ -131,7 +131,7 @@ await demoTest("cyndi's console and pi", { image: "cyndi-sales", browser: proces
 
   // The file the paste wrote, as a cell reads it.
   await chord(page, "l");
-  await click(page, 40, firstLine);
+  await click(page, code, firstLine);
   await chord(page, "End");
   await type(page, `\n# %%\nimport hashlib\n${square(
     `hashlib.sha256(open("/tmp/pasted", "rb").read()).hexdigest() == "${createHash("sha256").update(large).digest("hex")}"`)}\n`);
