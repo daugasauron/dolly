@@ -280,6 +280,7 @@ struct Desk(Movable):
     var outbox: List[Sent]
     var early: List[Record]  # Keys typed before any window had them: the first one's.
     var begun: Bool  # A window has had the keys.
+    var pointed: Int  # The last pointer: 1 a finger, 0 the mouse, -1 none yet.
     var framed: List[UInt64]  # Windows drawn into the screen's last frame: told FRAME once it is shown.
     var blank: List[UInt64]  # Windows whose frame file has had no frame yet: DARK, not the file's black.
     var compositor: Compositor
@@ -346,6 +347,7 @@ struct Desk(Movable):
         self.outbox = List[Sent]()
         self.early = List[Record]()
         self.begun = False
+        self.pointed = -1
         self.framed = List[UInt64]()
         self.blank = List[UInt64]()
         self.compositor = Compositor(width, height)
@@ -423,6 +425,14 @@ struct Desk(Movable):
     def narrow(self) -> Bool:
         """A phone's screen, NARROW CSS pixels at most (once the page has said its scale)."""
         return self.scale > 0 and self.width * 1000 < NARROW * Int(self.scale)
+
+    def handheld(self) -> Bool:
+        """A phone's screen, upright or on its side."""
+        return self.scale > 0 and min(self.width, self.height) * 1000 < NARROW * Int(self.scale)
+
+    def fingers(self) -> Bool:
+        """Whether it is used by finger: the last pointer was one, or none has come yet and the screen is a phone's."""
+        return self.pointed == 1 or (self.pointed < 0 and self.handheld())
 
     def frames(self) -> Bool:
         """Whether a window that asks to fill opens framed: `windows framed`, on a wide screen."""
@@ -1126,7 +1136,7 @@ struct Desk(Movable):
                 if len(words) >= 4 and words[3] == "s" and words[0].lower().startswith(wait.name.lower()):
                     return String(wait.name, " has come and is ", "being unpacked: " if words[1] == "unpacking" else "starting: ", words[2], " s", "; it" if len(words) > 4 else "", String(fetching.strip()).removeprefix(String(" ").join(words[:4])))
                 return String(wait.name, " opens here in a moment.")
-        return String("Nothing is open here: ", "tap menu" if self.narrow() else String("press ", self.key, " for the menu"), ".")
+        return String("Nothing is open here: ", "tap menu" if self.fingers() else String("press ", self.key, " for the menu"), ".")
 
     def everything(mut self):
         self.damage.append(Rect(0, 0, self.width, self.height))
@@ -1842,6 +1852,8 @@ struct Desk(Movable):
     def route(mut self, var record: Record) raises:
         """An input@0 record: keys to the focused window, the pointer to the window under it, or all of
         the pointer to the window it is held for (its moves, its buttons, the hold's end)."""
+        if record.type == POINTER:
+            self.pointed = 1 if record.a > 0 else 0
         if self.captured != 0 and (record.type == MOTION or record.type == CAPTURE):
             self.send(self.captured, record^)
             return

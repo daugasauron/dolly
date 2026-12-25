@@ -35,7 +35,7 @@ static int spaces[32], space_count, current, bare;
 static char title[256];
 /* What waits on a workspace until it is shown, by name; and whether the leader has never been typed. */
 static struct { int space; char name[40]; } waits[8];
-static int wait_count, unused;
+static int wait_count, unused, fingers, handheld;
 /* What amy fetches: the package, and how much of it. */
 static char fetching[320]; /* NAME N of M MB, NAME unpacking 3 s or NAME starting 3 s NOTE, for cher; and as the bar says it. */
 static char fetching_said[160];
@@ -74,10 +74,10 @@ static void draw(void) {
   place_count = 0;
   const int gap = css(PAD), between = css((int)width < css(NARROW) ? 2 * PAD : PAD), narrow = (int)width < css(NARROW), size = css(SIZE);
   int x = gap;
-  if (unused) x = put(x, narrow ? "tap" : "press", FOREGROUND, "keys") + size / 2;
-  if (!narrow) x = put(x, leader, ACCENT, "keys") + size / 2;
-  if (unused && !narrow) x = put(x, "for the", FOREGROUND, "keys") + size / 2;
-  x = put(x, "menu", unused && narrow ? ACCENT : FOREGROUND, "keys") + 2 * gap;
+  if (unused) x = put(x, fingers ? "tap" : "press", FOREGROUND, "keys") + size / 2;
+  if (!fingers) x = put(x, leader, ACCENT, "keys") + size / 2;
+  if (unused && !fingers) x = put(x, "for the", FOREGROUND, "keys") + size / 2;
+  x = put(x, "menu", unused && fingers ? ACCENT : FOREGROUND, "keys") + 2 * gap;
   int right = (int)width - gap;
   if (bare && title[0]) {
     right -= text_width((float)size, "\u00d7") + css(6);
@@ -122,6 +122,9 @@ static void draw(void) {
   if (tina_window_rows(&window, 0, height, pixels) != 0) perror("bar: frame");
   tina_window_damage(&window, 0, 0, width, height);
 }
+
+/* Its height is its own: a phone's a finger's. */
+static uint32_t own_height(void) { return (uint32_t)css(handheld ? FINGER_HEIGHT : HEIGHT); }
 
 static void resize(uint32_t new_width, uint32_t new_height) {
   width = new_width, height = new_height;
@@ -245,7 +248,8 @@ static void read_copied(void) {
 static void refresh(void) {
   char text[sizeof(shown)] = "", line[512];
   FILE *state = fopen("/tmp/cher/state", "r");
-  space_count = 0, wait_count = 0, unused = 0, current = 0, bare = 0, title[0] = 0;
+  int phone = 0;
+  space_count = 0, wait_count = 0, unused = 0, fingers = 0, current = 0, bare = 0, title[0] = 0;
   if (state != NULL) {
     while (fgets(line, sizeof(line), state) != NULL) {
       line[strcspn(line, "\n")] = 0;
@@ -256,6 +260,10 @@ static void refresh(void) {
         for (long n; space_count < (int)(sizeof(spaces) / sizeof(*spaces)) && (n = strtol(at, &end, 10), end != at); at = end) spaces[space_count++] = (int)n;
       } else if (strcmp(line, "keys unused") == 0) {
         unused = 1;
+      } else if (strcmp(line, "fingers") == 0) {
+        fingers = 1;
+      } else if (strcmp(line, "handheld") == 0) {
+        phone = 1;
       } else if (wait_count < (int)(sizeof(waits) / sizeof(*waits)) && sscanf(line, "waits %d %39s", &waits[wait_count].space, waits[wait_count].name) == 2) {
         ++wait_count;
       } else if (sscanf(line, "window %*s %*s %63s %*s %*s %*s %*s %n", flags, &named) == 1 && named > 0) {
@@ -266,13 +274,14 @@ static void refresh(void) {
     }
     fclose(state);
   }
+  if (phone != handheld) handheld = phone, resize(width, own_height());
   read_fetching();
   pass_on();
   read_copied();
   char clock[128];
   const time_t now = time(NULL);
   strftime(clock, sizeof(clock), clock_format, localtime(&now));
-  int length = snprintf(text, sizeof(text), "%d %d %d %s\n%s\n%s\n%s\n", current, bare, unused, title, fetching_said, copied, clock);
+  int length = snprintf(text, sizeof(text), "%d %d %d %d %s\n%s\n%s\n%s\n", current, bare, unused, fingers, title, fetching_said, copied, clock);
   for (int i = 0; i < space_count && length < (int)sizeof(text); ++i) length += snprintf(text + length, sizeof(text) - (size_t)length, "%d ", spaces[i]);
   for (int i = 0; i < wait_count && length < (int)sizeof(text); ++i) length += snprintf(text + length, sizeof(text) - (size_t)length, "%s ", waits[i].name);
   if (strcmp(text, shown) == 0) return;
@@ -322,10 +331,11 @@ int main(void) {
     if (got < 0) break;
     for (int i = 0; i < got; ++i) {
       if (records[i].type == DOLLY_ARETHA_CLOSE) return 0;
-      /* The width asked; its height its own: a phone's a finger's. */
+      /* The width asked. */
       if (records[i].type == DOLLY_ARETHA_RESIZE && records[i].x > 0) {
         if (records[i].a > 0) scale = records[i].a;
-        resize((uint32_t)records[i].x, (uint32_t)css(records[i].x < css(NARROW) ? FINGER_HEIGHT : HEIGHT));
+        width = (uint32_t)records[i].x;
+        resize(width, own_height());
       }
       if (records[i].type == DOLLY_ARETHA_POINTER && records[i].action == DOLLY_ARETHA_PRESS) click(records[i].x, records[i].a > 0);
     }
