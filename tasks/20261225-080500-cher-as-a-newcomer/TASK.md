@@ -25,12 +25,12 @@ cher4 (of d2163f987, on trial) was played once at each size, all checks passed; 
 A program that takes the page (Blender, the Godot editor) did not open in it from enya or a terminal, without a word; changed for
 cher5, not run in a browser yet:
 - cher starts each program as its own child, and enya has cher start them: `COMMAND &` left the program without a parent, and the
-  display lets only a descendant of the page's holder take it (EBUSY). `test/enya-browser.mjs` opens one from enya and from a shell.
+  display lets only a descendant of the page's holder take it (EBUSY). `test/enya-browser.mjs` opens one from enya, a shell and `cherctl open`.
 - After the last byte the bar and the empty workspace say "unpacking", then "starting NAME, 12 s", until the program's window is
   there (an X program's own, not the X server's); the bar had kept the last "129 of 129 MB". A program that ends badly before its
   window shows what it said, however long it took.
 - A window of one size is scaled into its tile (20261225-114800-cher-scales-a-window-of-one-size).
-Open: an X program's window is black until it draws (donna some 20 s); `cherctl open` still leaves the program without a parent. Open: Ladybird cannot reach slopshare.dev on this PC, cause unknown; the page's line that names the GPU lies over the panel's
+Open: an X program's window is black until it draws (donna some 20 s). Open: Ladybird cannot reach slopshare.dev on this PC, cause unknown; the page's line that names the GPU lies over the panel's
 corner for ten seconds; what cher spends its first second on.
 Decided: the first start is the terminal alone, its first two lines naming the keys. enya had opened by itself a second later,
 over whatever was being typed. Where the page's address names a program (`/tmp/opened-with`), that opens alone, the terminal after it.

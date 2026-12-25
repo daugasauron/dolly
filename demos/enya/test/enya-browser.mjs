@@ -5,7 +5,8 @@
 // the down arrow then Enter runs the second, as a click on its row does; the program without an entry is not offered; Escape runs
 // nothing. "bc", a package that is not here: Enter fetches it, a file of amy's words there meanwhile, and
 // opens a terminal that has it; Control and x, twice, removes it.
-// Under cher, a program that takes the page (page.c) opens from enya, from a shell and from a shell with `&`;
+// Under cher, a program that takes the page (page.c) opens from enya, from a shell, from a shell with `&` and by
+// `cherctl open`, which has ended by then;
 // one that ends at once with an error has its words shown in a terminal (a stand-in here).
 // In Chrome alone, or in the browser DOLLY_BROWSER names: how keys reach a window in either browser is cher's tests'.
 // Usage: node demos/enya/test/enya-browser.mjs
@@ -25,12 +26,14 @@ const chosen = page => page.evaluate(async () => {
 });
 
 async function overThePage(server, page, submit, text) {
-  const scripts = { "zz-page-typed": "zz-mark-page", "zz-page-behind": "zz-mark-page &\\nwait", "zz-mark-bad": "echo no card here\\nexit 3",
+  const scripts = { "zz-page-typed": "zz-mark-page", "zz-page-behind": "zz-mark-page &\\nwait", "zz-page-late": "sleep 2\\nzz-mark-page", "zz-page-asked": "cherctl open zz-late > /tmp/asked 2>&1",
+    "zz-mark-bad": "echo no card here\\nexit 3",
     terminal: "grep -v ^exec \"$SHELL\" | sh > /tmp/said 2>&1" };
   assert.equal(await submit(`curl -fsS ${server.origin}/fixture/page.c -o /tmp/page.c && cc /tmp/page.c -ldolly-display -o /tmp/bin/zz-mark-page && mkdir -p /tmp/home/.config/cher && ` +
     Object.entries(scripts).map(([name, script]) => `printf '#!/bin/slop\\n${script}\\n' > /tmp/bin/${name} && `).join("") + "chmod +x /tmp/bin/* && " +
+    "echo 'zz-late|-|0|page|zz-page-late' >> /usr/share/cher/apps && " +
     ["Page", "Bad"].map(name => `printf '[Desktop Entry]\\nName=Mark ${name}\\nExec=zz-mark-${name.toLowerCase()}\\n' > /usr/share/applications/zz-mark-${name.toLowerCase()}.desktop && `).join("") +
-    "printf 'F6 run enya\\nF7 run zz-page-typed\\nF8 run zz-page-behind\\n' > /tmp/home/.config/cher/keys"), 0, await text());
+    "printf 'F6 run enya\\nF7 run zz-page-typed\\nF8 run zz-page-behind\\nF9 run zz-page-asked\\n' > /tmp/home/.config/cher/keys"), 0, await text());
   const before = await frames(page);
   const ended = submit("export DOLLY_WINDOWS=/dev/win PATH=/tmp/bin:$PATH; HOME=/tmp/home cher > /tmp/cher.out 2>&1 & cher=$!; " +
     "until test -s /tmp/said; do sleep 0.2; done; sleep 1; kill $cher; wait $cher; true");
@@ -43,19 +46,20 @@ async function overThePage(server, page, submit, text) {
     await page.keyboard.type(name);
     await page.keyboard.press("Enter");
   };
-  for (const [from, open] of [["enya", () => find("mark page")], ["a shell", () => page.keyboard.press("F7")], ["a shell with &", () => page.keyboard.press("F8")]]) {
+  for (const [from, open] of [["enya", () => find("mark page")], ["a shell", () => page.keyboard.press("F7")], ["a shell with &", () => page.keyboard.press("F8")],
+    ["cherctl open", () => page.keyboard.press("F9")]]) {
     await open();
     await until(`the page taken from ${from}`, green);
     await until(`cher again after ${from}'s`, async () => !await green());
   }
   await find("mark bad");
   assert.equal(await ended, 0, await text());
-  await submit("clear; cat /tmp/said /tmp/pages");
-  assert.match(await text(), /Mark Bad ended after \d+ s \(status 3\)[^]*no card here[^]*shown\s+shown\s+shown/);
+  await submit("clear; cat /tmp/said /tmp/asked /tmp/pages");
+  assert.match(await text(), /Mark Bad ended after \d+ s \(status 3\)[^]*no card here[^]*page\s+(shown\s+){3}shown/);
 }
 
 await demoTest("enya", { image: "system", server: { fixtures: { "page.c": "demos/enya/test/page.c" } }, browser: process.env.DOLLY_BROWSER ?? "chromium" }, async ({ server, open }) => {
-  const { page, submit, text } = await open(await windowSession(server, ["enya", "whitney-fonts", "amy", "libdolly-display"], ["packages"]));
+  const { page, submit, text } = await open(await windowSession(server, ["enya", "whitney-fonts", "amy", "libdolly-display", "cher-apps"], ["packages"]));
   assert.equal(await submit("mkdir -p /tmp/bin /usr/share/applications && " +
     "printf '#!/bin/sh\\necho ran $* > /tmp/ran\\n' > /tmp/bin/zz-mark-run && " +
     "printf '#!/bin/sh\\necho walked > /tmp/ran\\n' > /tmp/bin/zz-mark-walk && " +
