@@ -6,7 +6,7 @@ from std.os import listdir
 from std.os.path import exists, isdir
 
 from board import DARK, GREY, GROUND, INK, LETTERS, LINE, RAISED, YELLOW, Board, Spot, short, text_width
-from hall import Hall
+from hall import STILLS, Hall
 from stage import Stage
 
 comptime APPS = "/usr/share/cher/apps"  # Every program there is a window for: PACKAGE|INSTALL|MEGABYTES|window TITLE, page or page x|COMMAND.
@@ -127,7 +127,7 @@ struct Finder(Movable):
         for id in hall.order:
             var i = hall.find(id)
             var here = id == hall.focused() and not hall.out  # It has the keys already.
-            if i >= 0 and not here and hall.windows[i].opened and hall.windows[i].title and not hall.windows[i].framed:
+            if i >= 0 and id < STILLS and not here and hall.windows[i].opened and hall.windows[i].title and not hall.windows[i].framed:
                 self.entries.append(Entry(WINDOW, hall.windows[i].title, String("window ", id), String("open, in ", hall.names[hall.windows[i].room]), String(), String(), False))
         var known = List[String]()
         for line in lines_of(OWN):

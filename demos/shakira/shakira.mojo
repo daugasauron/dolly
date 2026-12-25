@@ -162,11 +162,11 @@ def stills(mut hall: Hall):
             continue
         var most = hall.asked()
         var by = min(Float32(most[0]) / Float32(size[0]), Float32(most[1]) / Float32(size[1]))
-        hall.still_for(n, name, max(Int(Float32(size[0]) * by), 1), max(Int(Float32(size[1]) * by), 1))
+        hall.still_for(n, name + NOT_YET, max(Int(Float32(size[0]) * by), 1), max(Int(Float32(size[1]) * by), 1))
 
 
 def hang(mut stage: Stage, s: Sheet, title: String) raises:
-    var path = String(STILL, title, ".png\0")
+    var path = String(STILL, title.replace(NOT_YET, ""), ".png\0")
     var pixels = List[UInt32](length=s.width * s.height, fill=0xFF1F1F1F)
     _ = external_call["still_read", Int32](path.unsafe_ptr(), pixels.unsafe_ptr(), Int32(s.width), Int32(s.height))
     stage.device.write(stage.pixels, s.place, pixels.unsafe_ptr(), len(pixels))
@@ -420,6 +420,7 @@ def window_menu(hall: Hall, i: Int) -> List[Item]:
 comptime PICTURES = "/workspace/pictures"
 comptime FIRST_WINDOWS = 1  # The first one can be used: then the room's kernel is asked for.
 comptime STILL = "/usr/share/shakira/stills/"
+comptime NOT_YET = ", not open yet"
 
 
 def mark(name: String) raises:

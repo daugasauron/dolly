@@ -6,7 +6,7 @@ from std.ffi import external_call
 from std.os import listdir, remove
 
 from board import CLEAR, DARK, GREY, GROUND, INK, LETTERS, LINE, RAISED, YELLOW, Board, Spot, short, strokes_of, text_width
-from hall import MODEL, CARRY, ROOMS, Hall
+from hall import MODEL, CARRY, ROOMS, STILLS, Hall
 from finder import Finder
 from stage import Stage
 
@@ -256,13 +256,13 @@ struct Front(Movable):
         x += 2 * pad
         var many = 0
         for w in hall.windows:
-            many += 1 if w.room == hall.room and w.opened and not hall.out and not w.framed and w.tall == 0 else 0
+            many += 1 if w.id < STILLS and w.room == hall.room and w.opened and not hall.out and not w.framed and w.tall == 0 else 0
         var wide = min((stage.width - right - x) // max(many, 1), stage.width // 8)
         var named = wide - 2 * pad >= text_width(size, "mmmm")
         if not named and many > 1:  # No room for their names: a phone on its side.
             _ = button(board, spots, x, self.icon("next"), String(), "next", False, 0, INK)
         for w in hall.windows:
-            if not named or w.room != hall.room or not w.opened or hall.out or w.framed or w.tall > 0:
+            if not named or w.id >= STILLS or w.room != hall.room or not w.opened or hall.out or w.framed or w.tall > 0:
                 continue
             var name = short(size, w.title, wide - 2 * pad)
             x = button(board, spots, x, List[Float32](), name, String("window ", w.id), w.id == hall.focused(), wide, INK if not w.shelved else GREY)

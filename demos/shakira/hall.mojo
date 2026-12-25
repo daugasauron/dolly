@@ -122,9 +122,11 @@ struct Wish(Copyable, Movable):
     var high: Float32
     var how: String  # `large`, `shelf`, `left`, `right`, `terrace`, or `free`.
     var still: UInt64  # The still that hangs for it until it opens (Hall.still_for), 0 none.
+    var waits: Bool  # Of the house as it was kept: its turn comes. What somebody asks for now does not wait.
 
     def __init__(out self, room: Int, command: String):
         self.still = 0
+        self.waits = False
         self.room = room
         self.command = command
         self.began = 0
@@ -650,14 +652,7 @@ struct Hall(Movable):
             w.angle = wish.angle
             w.rise = wish.rise * Float32(self.height)
             w.has_place = True
-        # It hangs where its still did.
-        var before = self.find(wish.still) if wish.still != 0 else -1
-        if before >= 0 and not wish.given and self.windows[before].has_place:
-            w.has_place = True
-            w.angle = self.windows[before].angle
-            w.rise = self.windows[before].rise
-        if before >= 0:
-            self.unstill(wish.still)
+        self.unstill(wish.still)  # Its place is free for it.
         self.opened_at = self.now
         w.wish = wish^
         self.windows.append(w^)
@@ -754,13 +749,14 @@ struct Hall(Movable):
         self.wishes.append(wish^)
 
     def next_wish(mut self, quiet: Bool) -> Bool:
-        """The next window to open comes first in the list: one of the eye's room, then, where nothing else is at work (QUIET), of
-        the others. A phone has the programs of the rooms one has been in, no others. False: none now."""
-        for n in range(len(self.wishes)):
-            if self.wishes[n].room == self.room:
-                var wish = self.wishes.pop(n)
-                self.wishes.insert(0, wish^)
-                return True
+        """The next window to open comes first in the list: one just asked for, one of the eye's room, then, where nothing else is
+        at work (QUIET), of the others. On a phone only the programs of a room one enters start. False: none now."""
+        for turn in range(2):
+            for n in range(len(self.wishes)):
+                if not self.wishes[n].waits or (turn == 1 and self.wishes[n].room == self.room and not (self.held and self.out)):
+                    var wish = self.wishes.pop(n)
+                    self.wishes.insert(0, wish^)
+                    return True
         return quiet and not self.held and len(self.wishes) > 0
 
     def still_for(mut self, n: Int, title: String, width: Int, height: Int):
@@ -792,9 +788,9 @@ struct Hall(Movable):
         self.sheets[i].scale = self.windows[i].to_scale
 
     def unstill(mut self, id: UInt64):
-        """A still goes, without a word."""
+        """A still goes, without a word; 0 is none."""
         var i = self.find(id)
-        if i < 0:
+        if i < 0 or id == 0:
             return
         _ = self.windows.pop(i)
         self.ended.append(self.sheets.pop(i))

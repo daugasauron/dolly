@@ -5,7 +5,7 @@ from std.math import atan2, isfinite
 from std.os import listdir
 from std.os.path import exists
 
-from hall import Hall, Wish
+from hall import STILLS, Hall, Wish
 from sheet import GRID_X, GRID_Y
 from space import Turn, vec
 from tina import CLOSE, CREATE, READ, WRITE, File, Record
@@ -64,7 +64,8 @@ struct Folders(Movable):
     def list(mut self, mut hall: Hall) raises:
         var windows = String()
         for id in hall.order:
-            windows += String(id, " ", hall.windows[hall.find(id)].title, "\n")
+            if id < STILLS:
+                windows += String(id, " ", hall.windows[hall.find(id)].title, "\n")
         if windows != self.listed:
             with open(HOME + "/windows", "w") as f:
                 f.write(windows)
@@ -268,6 +269,7 @@ def command(mut hall: Hall, line: String) raises:
             wish.high = Float32(Float64(words[5]))
             wish.how = String(words[6])
             wish.command = String(" ").join(words[7:])
+        wish.waits = True
         hall.wishing(wish^)
     elif word == "expect" and len(words) > 1:  # expect COMMAND: the next window is that command's, started by whoever says so
         var wish = Wish(hall.room, String(" ").join(words[1:]))

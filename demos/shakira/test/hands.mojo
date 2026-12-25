@@ -12,7 +12,7 @@ from look import add
 from shakira import act, label, room_menu, signs, window_menu
 from space import length, vec
 from stage import Sheet, Stage
-from tina import NEW, POINTER, PRESS, RELEASE, RESIZE, Change, Record
+from tina import CLOSE, NEW, POINTER, PRESS, RELEASE, RESIZE, Change, Record
 
 
 def expect(met: Bool, what: String) raises:
@@ -248,6 +248,45 @@ def doubled(mut room: Room) raises:
 
 
 @inline(.never)
+def waited(mut room: Room) raises:
+    # The house as it was kept: the eye's room first, the others when nothing else is at work, and what is asked for now before all.
+    var here = room.hall.room
+    var before = len(room.hall.windows)
+    var focused = room.hall.focused()
+    for n in [(here + 1) % 4, here]:
+        var wish = Wish(n, String("later ", n))
+        wish.waits = True
+        room.hall.wishing(wish^)
+    room.hall.still_for(1, "later, not open yet", 400, 300)
+    var still = room.hall.wishes[1].still
+    expect(room.hall.find(still) >= 0 and room.hall.focused() == focused, "a still hangs and has no keys")
+    expect("later" in room.hall.kept(), "what has not opened is kept")
+    expect(room.hall.next_wish(False) and room.hall.wishes[0].room == here, "the eye's room first")
+    room.hall.windows[room.hall.find(still)].room = here
+    room.hall.wishes[0].began = 1
+    room.hall.open(Change(NEW, 99, 400, 300, 0, 0, True, "text", 0, "later"))
+    expect(room.hall.find(still) < 0 and room.hall.find(99) >= 0, "the program hangs, its still doesn't")
+    expect(not room.hall.next_wish(False), "another room's waits while something is at work")
+    var held = room.hall.held
+    room.hall.held = False
+    expect(room.hall.next_wish(True), "and comes then")
+    room.hall.held = True
+    expect(not room.hall.next_wish(True), "on a phone it waits until one enters")
+    room.hall.held = held
+    room.hall.wishes.append(Wish((here + 1) % 4, "now"))
+    expect(room.hall.next_wish(False) and room.hall.wishes[0].command == "now", "what is asked for does not wait")
+    _ = room.hall.wishes.pop(0)
+    room.hall.still_for(0, "other, not open yet", 400, 300)
+    room.hall.send(room.hall.wishes[0].still, Record.of(CLOSE))
+    room.hall.refuse()
+    expect(len(room.hall.wishes) == 0, "a still that is closed takes its program with it")
+    room.hall.gone(99, room.stage)
+    room.hall.focus(focused)
+    expect(len(room.hall.windows) == before and room.hall.focused() == focused, "all as before")
+    room.settle()
+
+
+@inline(.never)
 def looked(mut room: Room) raises:
     var width = room.hall.width
     # Beside the windows the room turns with the hand.
@@ -429,5 +468,6 @@ def main() raises:
         pulled_at(room)
     doubled(room)
     looked(room)
+    waited(room)
     boards(room)
     modelled(room)
