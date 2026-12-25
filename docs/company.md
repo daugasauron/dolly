@@ -842,10 +842,10 @@ try {
     return answer;
   };
 
-  // The newest save opens again; ?new starts afresh. Only the version of Dolly that made a save opens it: after an
+  // The newest save opens again; ?new starts afresh, and a save made there adds its ?session to that address. Only the version of Dolly that made a save opens it: after an
   // update ?recover starts afresh with its files in a folder, and the page offers that until it has been saved.
   // It remembers its saves' names, each with when its files were taken. The name 0.1.11's page opens stays as it is.
-  const query = new URLSearchParams(location.search), recover = query.get("recover") ?? undefined, started = Date.now();
+  const query = new URLSearchParams(location.search), recover = query.has("session") ? undefined : query.get("recover") ?? undefined, started = Date.now();
   const { listStoredSessions, loadOtherVersionsSession } = await import("./dolly/host/snapshot/session-store.mjs");
   const newestFirst = saves => saves.sort((left, right) => right.updatedAt - left.updatedAt);
   const names = newestFirst(await listStoredSessions()).map(({ name }) => name);
@@ -853,7 +853,7 @@ try {
   if (first) taken[first] ??= 0;
   const others = await Promise.all(Object.keys(taken).filter(name => !names.includes(name)).map(loadOtherVersionsSession));
   const earlier = newestFirst(others.filter(save => save?.updatedAt > taken[save.name]))[0]?.name;
-  const session = recover || query.has("new") ? undefined : query.get("session") ?? names[0] ?? earlier;
+  const session = query.get("session") ?? (recover || query.has("new") ? undefined : names[0] ?? earlier);
   opening = session ?? recover;
   failed = session ? `The work saved as ${session} did not open` : `The files you saved as ${recover} did not come`;
   const dolly = await boot(document.querySelector("#dolly"), { images, image, modules, files, session, recover });
