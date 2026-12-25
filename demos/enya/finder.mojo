@@ -186,6 +186,7 @@ struct Finder(Movable):
     var found: List[Found]
     var selected: Int
     var shelf: Int  # Which of `SHELVES` is shown with nothing typed.
+    var counts: List[Int]  # How much is on each.
     var guide: List[Row]  # In its order,
     var guided: Dict[String, Int]  # and where a package is in it.
     var packages: Int  # How many amy lists.
@@ -201,6 +202,7 @@ struct Finder(Movable):
         self.found = List[Found]()
         self.selected = 0
         self.shelf = 0
+        self.counts = List[Int](length=len(materialize[SHELVES]()), fill=0)
         self.guide = List[Row]()
         self.guided = Dict[String, Int]()
         self.packages = 0
@@ -304,6 +306,15 @@ struct Finder(Movable):
                 entry.also = self.row(entry.package).also
                 if entry.kind == PACKAGE and entry.megabytes < 0:
                     entry.megabytes = self.row(entry.package).megabytes
+        for n in range(len(self.counts)):
+            self.counts[n] = 0
+        for ref entry in self.entries:
+            if entry.kind == HERE or entry.kind == APART:
+                self.counts[0] += 1
+            var kind = self.row(entry.package).kind
+            for n in range(1, len(self.counts)):
+                if entry.kind != WINDOW and entry.kind != ABSENT and kind == materialize[KINDS]()[n]:
+                    self.counts[n] += 1
         for ref file in self.files:
             self.entries.append(file.copy())
         for ref row in self.guide:

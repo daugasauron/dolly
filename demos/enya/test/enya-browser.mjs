@@ -4,7 +4,7 @@
 // that; "mark walk", an application's whole name, runs it, not a command "mark"; "mark" finds both,
 // the down arrow then Enter runs the second, as a click on its row does; the program without an entry is not offered; Escape runs
 // nothing. "bc", a package that is not here: Enter fetches it, a file of amy's words there meanwhile, and
-// opens a terminal that has it; Control and x, twice, removes it. Control and x while mousepad is fetched stops it, and
+// opens a terminal that says how it is used, the example in its history; Control and x, twice, removes it. Control and x while mousepad is fetched stops it, and
 // `start stop` at any moment of an install leaves whole packages alone: every record's files are there, and nothing else.
 // "mousepda" finds Mousepad; "echo said > FILE" runs as a line.
 // Under cher, a program that takes the page (page.c) opens from enya, from a shell, from a shell with `&` and by
@@ -115,6 +115,9 @@ await demoTest("enya", { image: "system", server: { fixtures: { "page.c": "demos
   const here = async () => { await submit("clear; echo HERE $(amy installed | grep -c '^bc ')"); return (await text()).match(/HERE (\d)/)?.[1]; };
   await launch(["bc", "Enter", "Escape"]);
   await until("bc installed", async () => await here() === "1", 60_000);
+  // What its terminal ran before the shell: the example it put into the history runs.
+  assert.equal(await submit("until test -e /tmp/enya/.shell-bc; do sleep 0.1; done; sleep 1; grep -v ^exec /tmp/enya/.shell-bc > /tmp/says && " +
+    "HISTFILE=/tmp/tried sh /tmp/says && sh /tmp/tried | grep -q '^3[.]14159'"), 0, await text());
   await launch(["bc", "Control+x", "Control+x", "Escape"]);
   await until("bc removed", async () => await here() === "0", 60_000);
   assert.equal(await launch(["echo typed > /tmp/ran", "Enter"]), "typed");

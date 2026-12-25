@@ -193,8 +193,12 @@ case "$1" in
       {
         printf '#!/bin/slop\nexport SHELL=/bin/slop\n'
         printf 'use=$(amy-guide "%s" 2> /dev/null) && echo "$use"\n' "$name"
+        # The example waits in the history, away from the person's files: it may write some of its own.
+        printf 'try=$(printf "%%s\\n" "$use" | sed -n "s/^  [$] //p")\n'
+        printf 'test -z "$try" || printf "cd /tmp; %%s\\n" "$try" >> "${HISTFILE:-/home/dolly/.slop_history}"\n'
         printf "programs=\$(amy files '%s' | sed -n 's|.* /usr/bin/|  |p;s|.* /bin/|  |p')\n" "$name"
         printf 'echo "It is here.${programs:+ Its programs:}"\ntest -z "$programs" || echo "$programs"\n'
+        printf 'test -z "$try" || printf "To try it: the up arrow, then Enter.\\n"\n'
         printf 'exec /bin/slop\n'
       } > "$script"
       test -z "$fetched" || tell_cher "opens $name"

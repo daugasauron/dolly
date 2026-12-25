@@ -125,13 +125,18 @@ struct Face(Movable):
         """The height of the line about the one chosen, over the last."""
         return self.line + self.css(12)
 
-    def shelf_at(self, x: Int, y: Int) -> Int:
+    def title(self, finder: Finder, shelf: Int) -> String:
+        """The shelf's name, with how much is on it where there is room."""
+        var name = materialize[SHELVES]()[shelf]
+        return name if self.narrow() or finder.counts[shelf] == 0 else String(name, " ", finder.counts[shelf])
+
+    def shelf_at(self, finder: Finder, x: Int, y: Int) -> Int:
         """The shelf whose name is there, or -1."""
         if y < self.typed() or y >= self.head():
             return -1
         var left = 0
         for n in range(len(materialize[SHELVES]())):
-            left += materialize[SHELVES]()[n].byte_length() * self.cell + 2 * self.css(PAD) - (self.css(PAD) if self.narrow() else 0)
+            left += self.title(finder, n).byte_length() * self.cell + 2 * self.css(PAD) - (self.css(PAD) if self.narrow() else 0)
             if x < left:
                 return n
         return -1
@@ -208,7 +213,7 @@ struct Face(Movable):
             _ = self.words(list, compositor, beside, pen + 2 * self.cell, y, QUIET, self.width - pen - 2 * self.cell - pad)
         var left = 0
         for n in range(len(materialize[SHELVES]())):
-            var name = materialize[SHELVES]()[n]
+            var name = self.title(finder, n)
             var wide = name.byte_length() * self.cell + 2 * pad - (pad if self.narrow() else 0)
             var shown = n == finder.shelf and not finder.query
             var margin = (wide - name.byte_length() * self.cell) // 2
@@ -373,7 +378,7 @@ struct Face(Movable):
             if at >= 0 and busy[at].raw:
                 quiet = busy[at].raw
             elif use:
-                quiet = use
+                quiet = String("try  ", use) if use.startswith("$ ") else use
             elif entry.removable:
                 quiet = String("A reload forgets what is not saved")
                 var saves = lines_of("/usr/share/cher/saves")  # The page's key, where the image can be saved.
@@ -416,7 +421,7 @@ def does(entry: Entry, busy: List[Doing]) -> String:
         says = String("fetches ", entry.megabytes, " MB, ") if entry.megabytes > 0 else String("fetches what it lacks, ")
     if entry.page:
         return says + "opens it over the whole page until you quit it"
-    return says + ("opens it" if entry.opens else "opens a terminal that has it")
+    return says + ("opens it" if entry.opens else "opens a terminal that says how")
 
 
 struct Launcher(Movable):
@@ -515,7 +520,7 @@ struct Launcher(Movable):
             self.pressed = -1
             if self.moved:
                 self.scroller.lift(self.face.scale, Int(perf_counter_ns()))
-            var shelf = self.face.shelf_at(Int(record.x), y)
+            var shelf = self.face.shelf_at(self.finder, Int(record.x), y)
             if not self.moved and began >= 0 and shelf >= 0:
                 self.turn(shelf)
                 return True

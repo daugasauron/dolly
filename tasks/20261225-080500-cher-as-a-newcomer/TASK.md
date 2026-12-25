@@ -137,6 +137,19 @@ the mend of that one, and the guide's mended examples (`fix/amy-guide-list` a4d5
 - **Open:** the mend of the finder in a browser, on a build of this branch; a window that was narrowed and is not
   in front shows its title's buttons twice; "jq . a.json" in the finder finds jq and does not run the line.
 
+## The list as somebody new reads it (26 December, 04:24)
+
+The finder's four lists were drawn natively at 780x560 and 390x700 and read as if for the first time. Clear at once: names, what each is
+for, its size, what Enter does. Not clear, and changed:
+
+- That there is more than programs: the first terminal's words name tools, languages and libraries now, and in a wide window each list
+  has its number (of the packages this site offers, counted from the same guide). A narrow one has no room for the numbers.
+- What the line under the list is: it begins with `try`.
+- How to try it: once fetched, the example had to be remembered or copied. It is in the terminal's history now (the up arrow, then
+  Enter) and runs in `/tmp`, because some examples write files called `a.c`.
+
+Left: a library's example is only a header and a compiler's line; seven tools have no example (speech-to-text, for one).
+
 ## A sideways pull belongs to the program (26 December, `next/cher-amy`)
 
 Task on main: `tasks/20261226-030435-a-sideways-pull-is-taken-for-a-swipe`. The change is commit a6e5c8b9c.
