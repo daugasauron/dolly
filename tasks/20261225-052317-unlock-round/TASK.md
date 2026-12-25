@@ -103,3 +103,7 @@ The round has passed on its branch, the measurements of `/hardware` before and a
 - Artifact test 15 was red for a reason of its own, not for the incomplete catalog: machine and shakira start with files in
   /workspace. It now allows what the image's own recipe names there. For machine, which names all of /workspace, it says nothing more.
 - Known, for the next version: two Stops during cyndi's start end Python (20261226-053408).
+- whitney by touch, red in the pass (Firefox, 06:08, load 47): it waited for a third new frame while the finished picture stood. Six starts
+  gave 3 to 7 frames; no run with two was caught. It now waits for the picture (34e41eb70). The same wait, `drawing` in
+  demos/cher/test/windows.mjs, stands in cher-browser, cher-touch, sdl-cher, dolly-window and ladybird-whitney. A red there with a whole
+  picture is this fault and gets the same mend, not another run. For the next version: mend `drawing` itself.
