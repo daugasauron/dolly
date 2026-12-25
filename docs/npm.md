@@ -92,7 +92,8 @@ address, or any host that many customers share, a hostile page or document can
 have the agent send your files out with the attacker's own key. A company
 therefore takes one row, to a gateway of its own that holds the key and drops
 the one the sandbox sends. A comment in `Dollyfile-my-pi` shows that row; the
-model behind it goes into `public/agent/models.json`, as in the README's example.
+model behind it goes into `public/agent/models.json`. `npx dolly-build add my-pi
+--model ID@ADDRESS` writes both, for an address that speaks OpenAI's chat completions.
 
 Git clones, fetches and pushes with `git-http`, through a row for its remote,
 such as `HTTP GET POST https://git.example.com/* git-protocol`; the remote

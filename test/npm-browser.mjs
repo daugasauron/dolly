@@ -427,14 +427,11 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
   assert.equal(startLine, "npm start");
   assert.ok(JSON.parse(await readFile(join(other, "deep/my-agent/package.json"), "utf8")).scripts.start);
   assert.deepEqual(await readdir(join(other, "deep")), ["my-agent"]);
-  await npm(join(other, "deep"), exampleInit);
   // What the README tells an agent to begin with.
   const asked = join(work, "asked");
   await mkdir(asked);
   await npm(asked, agentsInit);
   assert.match(await readFile(join(asked, "my-agent/Dollyfile-my-agent"), "utf8"), /^INSTALL \S*Dollyfile-sqlite /m);
-  assert.equal(await readFile(join(other, "package.json"), "utf8"), otherManifest);
-  assert.deepEqual((await readdir(other)).sort(), ["deep", "package.json"]);
   // The example's model, which asks for a command and then answers, and its API.
   const modelAsked = [], crossOrigin = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
   const [model, api] = await Promise.all([listen(createServer(async (request, response) => {
@@ -455,10 +452,13 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
   const local = text => text.replaceAll("https://llm.example.com", origin(model)).replaceAll("https://api.example.com", origin(api));
   const notes = new Map([...own.matchAll(/^```\w+ (\S+)\n([\s\S]*?)^```$/gm)].map(([, file, text]) => [file, local(text)]));
   const notesApp = join(other, "deep/release-notes"), notesRecipe = join(notesApp, "Dollyfile-release-notes");
+  await npm(join(other, "deep"), local(exampleInit));
   for (const [file, text] of notes) {
     await mkdir(join(notesApp, file, ".."), { recursive: true });
     await writeFile(join(notesApp, file), text);
   }
+  assert.equal(await readFile(join(other, "package.json"), "utf8"), otherManifest);
+  assert.deepEqual((await readdir(other)).sort(), ["deep", "package.json"]);
   const allowed = local(/^```Dollyfile\n([\s\S]*?)^```$/m.exec(own)[1]);
   await writeFile(notesRecipe, (await readFile(notesRecipe, "utf8")).replace(/^INSTALL /m, () => `${allowed}\nINSTALL `));
   // A file that holds what looks like a key stops the build, before anything is built.

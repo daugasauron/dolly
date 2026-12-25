@@ -64,9 +64,9 @@ function fail(message) {
   process.exit(1);
 }
 const load = path => import(pathToFileURL(path).href);
-const usage = `usage: dolly-build init NAME [PACKAGE...] [--model PROVIDER]   the folder NAME, a project: Pi with the packages named
+const usage = `usage: dolly-build init NAME [PACKAGE...] [--model PROVIDER|ID@ADDRESS]   the folder NAME, a project: Pi with the packages named
        dolly-build init                     lists the packages
-       dolly-build add NAME [PACKAGE...] [--model PROVIDER]    Dollyfile-NAME with these too, every row at its installed pin
+       dolly-build add NAME [PACKAGE...] [--model PROVIDER|ID@ADDRESS]    Dollyfile-NAME with these too, every row at its installed pin
        dolly-build Dollyfile-NAME OUT [--browser chrome|chromium|firefox] [--no-browser-sandbox]   the site, built in a browser
        dolly-build start Dollyfile-NAME OUT [PORT]   builds it, serves it on 127.0.0.1, port 8080, and builds it again when a file changes
        dolly-build serve OUT [PORT]         that site on 127.0.0.1, port 8080
@@ -131,7 +131,20 @@ const { packages: published, images, pi: piPackages, descriptions } = project
 const providerLines = (await readFile(join(import.meta.dirname, "dolly-build-init/providers.txt"), "utf8")).trim().split("\n");
 const providerNames = [...new Set(providerLines.map(line => line.split(" ")[0]))];
 const providerRows = name => providerLines.filter(line => line.startsWith(`${name} `)).map(line => line.slice(name.length + 1));
-const modelRows = [...new Set(providers)].flatMap(providerRows);
+// A model at an address of one's own, ID@ADDRESS, speaks OpenAI's chat completions: its row, and its entry of Pi's models.json.
+const ownModels = providers.map(name => /^(.+)@(https?:\/\/[^\s*?#]+?)\/*$/.exec(name)).filter(Boolean).map(([, id, address]) => ({ id, address }));
+const chatRow = address => `HTTP POST ${address}/chat/completions authorization`;
+const modelRows = [...new Set([...providers.flatMap(providerRows), ...ownModels.map(({ address }) => chatRow(address))])];
+const modelsFile = "public/agent/models.json";
+const readModels = () => readFile(modelsFile, "utf8").then(JSON.parse, () => ({}));
+function withOwnModels(file) {
+  file.providers ??= {};
+  for (const { id, address } of ownModels) {
+    const provider = file.providers[new URL(address).host] ??= { baseUrl: address, api: "openai-completions", apiKey: "the-gateway-holds-it", models: [] };
+    provider.models = [...provider.models.filter(model => model.id !== id), { id, name: id, input: ["text"], contextWindow: 128000, maxTokens: 8000 }];
+  }
+  return `${JSON.stringify(file, null, 2)}\n`;
+}
 if (listing) {
   for (const [name, description] of Object.entries(descriptions)) console.log(`${name.padEnd(27)} ${description}`);
   process.exit();
@@ -168,8 +181,9 @@ function install(names, cwd) {
 if (project) {
   const named = positionals.slice(2), unknown = named.filter(name => !published[name]);
   if (!validName(positionals[1])) fail(`${positionals[1]}: a name is lowercase letters, digits and dashes, at most 32 bytes`);
-  const strange = providers.filter(name => !providerRows(name).length);
-  if (strange.length) fail(`${strange.join(", ")}: no such model provider. The providers: ${providerNames.join(", ")}`);
+  const strange = providers.filter(name => !providerRows(name).length && !ownModels.some(({ id }) => name.startsWith(`${id}@`)));
+  if (strange.length) fail(`${strange.join(", ")}: no such model provider. The providers: ${providerNames.join(", ")}; ` +
+    "or a model of your own, --model ID@ADDRESS, such as our-model@https://llm.example.com/v1");
   if (unknown.length) fail(`${unknown.join(", ")}: no such package. The packages: ${Object.keys(published).sort().join(", ")}`);
   // A project has a folder of its own: in any other, npm would install into the nearest folder above with a package.json.
   const { dependencies = {}, devDependencies = {} } = JSON.parse(await readFile("package.json", "utf8").catch(() => "{}"));
@@ -267,6 +281,7 @@ async function scaffold(name, packages) {
     [`Dollyfile-${name}`]: `DOLLY 8\nAPPLICATION ${name}\n${hosts.map(host => `REQUIRES HOST ${host}\n`).join("")}\n` +
       (await template("Dollyfile")).replace("__MODELS__", modelRows.map(row => `${row}\n`).join("")).replace("__INSTALL__\n", installs.map(definition => `${installRow(definition)}\n`).join("")),
     ...Object.fromEntries(await Promise.all(pages.map(async file => [file, await template(file)]))),
+    ...ownModels.length ? { [modelsFile]: withOwnModels({}) } : {},
     [`.github/workflows/${name}.yml`]: await template("workflow.yml"),
   };
   const present = Object.keys(files).filter(file => existsSync(file));
@@ -279,8 +294,8 @@ async function scaffold(name, packages) {
   // The site and node_modules are built, not kept: a .gitignore, unless the project has one.
   if (!existsSync(".gitignore")) await writeFile(".gitignore", `node_modules/\nsite/\n`);
   console.log(`dolly-build: wrote ${Object.keys(files).join(", ")}` + (providers.length ? "" :
-    `\nIt may ask no model yet: npx dolly-build add ${name} --model anthropic (openai, openrouter, ...) adds one; ` +
-    `a company takes its own gateway, as Dollyfile-${name} shows`));
+    `\nIt may ask no model yet: npx dolly-build add ${name} --model anthropic (openai, openrouter, ...) adds one, ` +
+    "and --model ID@ADDRESS one of your own, such as our-model@https://llm.example.com/v1"));
   // In a folder init made, npm start is said there.
   const { scripts } = JSON.parse(await readFile("package.json", "utf8"));
   if (!scripts?.start) console.log(`  npx dolly-build Dollyfile-${name} site   builds the image and the site, site/ (again after a change)\n` +
@@ -321,6 +336,11 @@ async function add(name, packages) {
     const at = ["HTTP ", "# HTTP ", "REQUIRES HOST ", "APPLICATION "].map(start => lines.findLastIndex(line => line.startsWith(start))).find(index => index >= 0);
     lines.splice(at + 1, 0, ...models);
   }
+  if (ownModels.length) {
+    const text = withOwnModels(await readModels());
+    await mkdir(dirname(modelsFile), { recursive: true });
+    await writeFile(modelsFile, text);
+  }
   await writeFile(file, lines.join("\n"));
   console.log(`dolly-build: ${file}: ${added.length ? `added ${added.map(definition => definition.image).join(", ")}` : "no package added"}` +
     `${hosts.length ? ` (${hosts.join(", ")})` : ""}; rows at a new pin: ${repinned}${models.length ? `; HTTP rows for ${providers.join(", ")}: ${models.length}` : ""}\n` +
@@ -344,6 +364,7 @@ async function build(recipePath, outArgument) {
   if (existsSync(outArgument) && !previous) {
     fail(`${outArgument} exists and is not a site dolly-build wrote: remove it, or name another`);
   }
+  const { providers: configured = {} } = await readModels().catch(error => fail(`${modelsFile}: ${error.message}`));
   await refuseKeys([recipePath, ...(await readdir("public", { recursive: true, withFileTypes: true })).filter(entry => entry.isFile())
     .map(entry => resolve(entry.parentPath, entry.name))]);
   // Every row that names an image names one of the installed directories at its pin.
@@ -409,6 +430,21 @@ async function build(recipePath, outArgument) {
     (rule.credentialHeaders.length ? ` with ${rule.credentialHeaders.join(" ")}` : ""));
   console.log(`dolly-build: ${relative(process.cwd(), outArgument) || "."} is the site of ${image}: a static host serves it as it lies\n` +
     `dolly-build: its page lets the image make ${reaches.length ? `these requests and no other:${reaches.join("")}` : "no request: the recipe declares no HTTP row"}`);
+  // A model of one's own takes a row and an entry of models.json with a key, also where the real one is a gateway's.
+  const rows = siteHttpPolicy(parsed).rules.filter(({ methods, path }) => methods.includes("POST") && path?.endsWith("/chat/completions"))
+    .map(({ origin, path }) => `${origin}${path}`).filter(address => !providerLines.some(line => line.includes(` ${address} `)));
+  const named = new Set(Object.values(configured).map(({ baseUrl }) => `${baseUrl?.replace(/\/+$/, "")}/chat/completions`));
+  for (const address of rows.filter(address => !named.has(address))) {
+    console.log(`dolly-build: no model is named for ${address}, so Pi will not ask it. This writes ${modelsFile}, with your model's id for ID:\n` +
+      `  npx dolly-build add ${image} --model ID@${address.replace(/\/chat\/completions$/, "")}`);
+  }
+  for (const [provider, { models, apiKey, baseUrl, api }] of Object.entries(configured)) {
+    if (models && !apiKey) console.log(`dolly-build: ${modelsFile}: ${provider} has no apiKey, and Pi asks its models only with one. ` +
+      `Where a gateway holds the real key, add this beside its baseUrl:\n  "apiKey": "the-gateway-holds-it",`);
+    if (models && api === "openai-completions" && !rows.includes(`${baseUrl.replace(/\/+$/, "")}/chat/completions`)) {
+      console.log(`dolly-build: the page will refuse ${provider}'s model: Dollyfile-${image} has no row for it. Add this above its first INSTALL:\n  ${chatRow(baseUrl.replace(/\/+$/, ""))}`);
+    }
+  }
 }
 
 // Whoever opens the site reads its files: a key of the shapes providers give out stops the build.

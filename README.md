@@ -73,17 +73,18 @@ Know this before you put work in it:
 Ask the person four things, and take the default where they have no wish:
 
 1. A name: lowercase letters, digits and dashes.
-2. Which model: a public provider (`--model`), or an address of their own and the model's id there.
+2. Which model: a public provider (`--model anthropic`), or the model's id at an address of their own
+   (`--model our-model@https://llm.example.com/v1`).
 3. Which other addresses the sandbox may ask, and whether it only reads there (`GET`). Default: none.
 4. What the agent in it is for, and which files it starts with. These become its instructions and `public/workspace/`.
 
 Never ask for a key, and never write one into a file, not even an example's: the person types it into the page, or
 their gateway holds it. Never add an address they did not name.
 
-Then run these, with their name and tools:
+Then run these, with their name, tools and model:
 
 ```sh
-npx -y @daugasauron/dolly-build init my-agent git sqlite
+npx -y @daugasauron/dolly-build init my-agent git sqlite --model anthropic
 cd my-agent
 ```
 
@@ -106,26 +107,21 @@ does not end; leave it to the person, with the address it prints.
 A sandbox that writes release notes, on a company's own model, which may read one API besides:
 
 ```sh
-npx -y @daugasauron/dolly-build init release-notes git jq
+npx -y @daugasauron/dolly-build init release-notes git jq --model our-model@https://llm.example.com/v1
 cd release-notes
 ```
 
-Four files. The agent's instructions, in `public/agent/AGENTS.md`:
+`--model ID@ADDRESS` is a model of your own: its id, and an address that speaks OpenAI's chat completions (vLLM,
+LiteLLM, Ollama, a gateway of your own). `init` writes both things it needs: the `HTTP` row that allows the address,
+and `public/agent/models.json`, which names the model. Keep that file: without it no model is asked. Its `apiKey`
+is only a filler, but the agent needs the line; everyone who opens the page can read it, so let your gateway hold
+the real key.
+
+Three files. The agent's instructions, in `public/agent/AGENTS.md`:
 
 ```md public/agent/AGENTS.md
 You write the release notes of Kestrel, a mail program. One line a change, in plain words,
 what the user notices first. The changes are in /workspace/CHANGES.txt.
-```
-
-The model, in `public/agent/models.json`: any address that speaks OpenAI's chat completions (vLLM, LiteLLM,
-Ollama, a gateway of your own). `apiKey` is no secret here, since everyone who opens the page can read this
-file: let your gateway hold the real one.
-
-```json public/agent/models.json
-{ "providers": { "company": {
-  "baseUrl": "https://llm.example.com/v1", "api": "openai-completions", "apiKey": "the-gateway-holds-it",
-  "models": [{ "id": "our-model", "name": "Our model", "input": ["text"], "contextWindow": 128000, "maxTokens": 8000 }]
-} } }
 ```
 
 A skill, which the agent reads when its description fits the task, in `public/skills/kestrel-api/SKILL.md`:
@@ -145,10 +141,9 @@ drafts: keep them when the network goes (#412)
 search: finds words with accents (#418)
 ```
 
-Then the addresses, in `Dollyfile-release-notes`, on lines of their own above the first `INSTALL`:
+Then what else it may ask, in `Dollyfile-release-notes`, on a line of its own above the first `INSTALL`:
 
 ```Dollyfile
-HTTP POST https://llm.example.com/v1/chat/completions authorization
 HTTP GET https://api.example.com/v1/*
 ```
 
@@ -170,7 +165,7 @@ Leave `npm start` running and change a file: it builds again and says when to re
 | --- | --- |
 | Instructions | `public/agent/AGENTS.md` |
 | Skills | `public/skills/NAME/SKILL.md`, and files beside it |
-| A model of your own | `public/agent/models.json` and an `HTTP` row, as above. `"api"` may also be `openai-responses`, `anthropic-messages` or `google-generative-ai` |
+| A model of your own | `npx dolly-build add my-agent --model ID@ADDRESS` writes `public/agent/models.json` and the `HTTP` row. For another protocol change both: `"api"` may also be `openai-responses`, `anthropic-messages` or `google-generative-ai` |
 | Where it may go | `HTTP GET POST https://api.example.com/v1/* authorization` in the recipe: the methods, the address (a last `/*` means every path below it), and the key headers that may go along |
 | A command of your own | in the recipe, a script indented by four spaces: see `todo` there |
 | What starts | `FILE /etc/dolly/init.slop` in the recipe: Pi, then a shell |
