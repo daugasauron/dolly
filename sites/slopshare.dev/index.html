@@ -25,10 +25,10 @@
       :root {
         color: #e8e3d7;
         background: #262626;
-        font: 600 17px/1.5 "Dolly IosevkaTerm SemiBold", "Until Iosevka", monospace;
-        -webkit-text-size-adjust: 100%;
-        text-size-adjust: 100%;
+        font: 600 106.25%/1.5 "Dolly IosevkaTerm SemiBold", "Until Iosevka", monospace;
       }
+      /* An iPhone enlarges text by itself when it lies on its side. */
+      @supports (-webkit-touch-callout: none) { :root { -webkit-text-size-adjust: 100%; } }
       * { box-sizing: border-box; }
       body { margin: 0; }
       .page { max-width: 80rem; margin: 0 auto; padding: 2rem max(1rem, env(safe-area-inset-right)) 3rem max(1rem, env(safe-area-inset-left)); }
@@ -44,9 +44,9 @@
       h2 { margin: 0 0 0.6rem; color: #b7b1a6; font-size: 0.9rem; text-transform: uppercase; }
       .card, .tiles a { border: 1px solid #77736c; text-decoration: none; }
       .card b, .tiles b { color: #f2d45c; font-weight: inherit; }
-      .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+      .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 0.6rem; }
       .new { margin: 1rem 0 2.2rem; }
-      .new .card:nth-child(-n + 2) { grid-column: 1 / -1; }
+      .new .card:nth-child(-n + 3) { grid-column: 1 / -1; }
       .card { display: block; padding-bottom: 0.6rem; }
       .card img, .card i { position: relative; display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; background: #1c1c1c; }
       /* A plain field where a picture does not come. */
@@ -57,15 +57,15 @@
       .start { grid-template-columns: 1fr; }
       .start .card { display: grid; grid-template-columns: 38% 1fr; grid-template-rows: auto 1fr; padding: 0; }
       .start img { grid-row: 1 / 3; align-self: start; }
-      .new .card:nth-child(-n + 2) b { font-size: 1.25rem; }
+      .new .card:nth-child(-n + 3) b { font-size: 1.25rem; }
       .groups section { margin-top: 1.9rem; }
-      .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
-      .tiles a { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); column-gap: 0.7rem; align-content: center; min-height: 4rem; padding: 0.5rem 0.6rem; line-height: 1.35; }
-      .tiles img, .tiles i { grid-row: span 2; align-self: center; width: 2.5rem; height: 2.5rem; }
-      .tiles i { border: 1px solid #77736c; color: #f2d45c; font-style: normal; font-size: 1.3rem; line-height: 2.4rem; text-align: center; }
+      .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 0.5rem; }
+      .tiles a { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 0.7rem; align-content: center; min-height: 4rem; padding: 0.5rem 0.6rem; line-height: 1.35; }
+      .tiles img, .tiles i { grid-row: span 2; align-self: center; width: 40px; height: 40px; }
+      .tiles i { border: 1px solid #77736c; color: #f2d45c; font-style: normal; font-size: 22px; line-height: 38px; text-align: center; }
       .tiles b { align-self: end; }
       .tiles small { font-size: 0.82rem; }
-      .tiles b:only-of-type { min-width: 0; }
+      .card, .tiles a { overflow-wrap: anywhere; scroll-margin: 1rem; }
       a:active { background: #3a3830; }
       a:focus-visible { outline: 2px solid #f2d45c; outline-offset: 2px; }
       @media (hover: hover) {
@@ -76,9 +76,14 @@
       footer ul { display: flex; flex-wrap: wrap; gap: 0 1.6rem; margin: 0 0 1rem; padding: 0; list-style: none; }
       footer li a { display: inline-block; padding: 0.45rem 0; }
       @media (min-width: 44rem) {
-        .cards { grid-template-columns: repeat(4, 1fr); gap: 0.9rem; }
+        .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; }
         .new .card:nth-child(-n + 2) { grid-column: span 2; }
-        .start { grid-template-columns: repeat(3, 1fr); }
+        .new .card:nth-child(3) { display: grid; grid-template-columns: 5fr 3fr; grid-template-rows: 1fr 1fr; padding: 0; }
+        .new .card:nth-child(3) :is(img, i) { grid-row: 1 / 3; aspect-ratio: 2; object-fit: cover; }
+        .new .card:nth-child(3) :is(b, span) { padding-inline: 1.6rem; }
+        .new .card:nth-child(3) b { align-self: end; font-size: 1.5rem; }
+        .new .card:nth-child(3) span { font-size: 1rem; }
+        .start { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         .start .card { display: block; padding-bottom: 0.6rem; }
         .tiles { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
       }
@@ -99,6 +104,8 @@
             <b>Dominoes, one evening long</b> <span>6,952 stones and one push.</span></a>
           <a class="card" href="./gorge/" data-window="Six worlds" data-still><img src="./front/gorge-page.webp" alt="" width="1280" height="800" decoding="async">
             <b>Six worlds to walk through</b> <span>A street in the rain, a reef, a canyon, snow, crystals, a cathedral.</span></a>
+          <a class="card" href="./machine-page/" data-window="Dolly from inside" data-still><img src="./front/machine-page-page.webp" alt="" width="1280" height="800" loading="lazy" decoding="async">
+            <b>Dolly from inside</b> <span>Type a command and see the programs, their memory and the files.</span></a>
           <a class="card" href="./furor/" data-window="The office" data-still><img src="./front/furor-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>An office you can break</b> <span>Seven tools, and it goes back together.</span></a>
           <a class="card" href="./forest-alone/" data-window="The forest" data-still><img src="./front/forest-alone-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
