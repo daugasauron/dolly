@@ -22,3 +22,4 @@ round/unlock 1d91c1dea). With a plain letter in place of Escape the letter would
 
 To mend: the console's interrupt discards the waiting input unless the mode has NOFLSH. The kernel's change rebuilds every
 image, so it goes with next-core. test/html-browser.mjs presses Backspace after Escape until then; take it out with the mend.
+Task: tasks/20261225-212540-interrupt-discards-typed-input on round/unlock.
