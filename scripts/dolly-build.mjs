@@ -99,6 +99,16 @@ async function launch(options) {
   fail(`${browserName ?? "a browser"} is not installed: install Chrome, or Playwright's Chromium with ` +
     "npx playwright-core install chromium-headless-shell");
 }
+// A browser whose own requests (its vendor's updates, clock, autofill) go to a proxy that refuses
+// them: its pages reach this machine and HOSTS. The environment's proxy is the relay's alone: Firefox
+// takes HTTP_PROXY from its environment over the proxy it is given and sent its page's own address there.
+async function launchQuiet(hosts = []) {
+  const refusal = createServer((request, response) => response.writeHead(403).end()).on("connect", (request, socket) => socket.destroy());
+  await new Promise(listening => refusal.listen(0, "127.0.0.1", listening));
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(?:https?|all|no)_proxy$/i.test(name)));
+  const browser = await launch({ env, proxy: { server: `http://127.0.0.1:${refusal.address().port}`, bypass: ["127.0.0.1", ...hosts].join(",") } });
+  return browser.on("disconnected", () => refusal.close());
+}
 if (help) {
   console.log(usage);
   process.exit();
@@ -504,17 +514,12 @@ async function buildImage(directory, { filename, source, image, parsed, holders,
     }
     response.writeHead(404).end();
   });
-  // The browser's own requests (its vendor's updates, clock, autofill) go to a proxy that
-  // refuses them: the page reaches this server alone, the build's network through relay().
-  const refusal = createServer((request, response) => response.writeHead(403).end()).on("connect", (request, socket) => socket.destroy());
-  await Promise.all([server, refusal].map(listener => new Promise(listening => listener.listen(0, "127.0.0.1", listening))));
+  await new Promise(listening => server.listen(0, "127.0.0.1", listening));
   const origin = `http://127.0.0.1:${server.address().port}`;
   // What the build asks of this server through the relay is not a host it reaches.
   reached.add(origin);
-  // The environment's proxy is the relay's alone: Firefox takes HTTP_PROXY from its
-  // environment over the proxy it is given and sent its page's own address there.
-  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(?:https?|all|no)_proxy$/i.test(name)));
-  const browser = await launch({ env, proxy: { server: `http://127.0.0.1:${refusal.address().port}`, bypass: "127.0.0.1" } });
+  // The page reaches this server alone, the build's network through relay().
+  const browser = await launchQuiet();
   let inputs;
   try {
     const tab = await browser.newPage();
@@ -528,7 +533,6 @@ async function buildImage(directory, { filename, source, image, parsed, holders,
   } finally {
     await browser.close();
     server.close();
-    refusal.close();
   }
 
   // Checked and described as the catalog's images are, by the runtime it runs on.
@@ -639,7 +643,11 @@ async function start(recipe, out, port) {
 // Opens the site as its user does. With --ask, leaves Pi for the shell, as Ctrl+D does in the start
 // init writes, and asks Pi there, whose exit says whether the model answered.
 async function check(out) {
-  const address = await serve(out, 0), browser = await launch(), errors = [];
+  const address = await serve(out, 0), errors = [];
+  // The hosts of the recipe's HTTP rows, which the site's catalog has.
+  const version = (await readdir(out)).find(name => versionFolder.test(name));
+  const { images } = JSON.parse(await readFile(join(out, version, "image/dist/dolly-images.json"), "utf8"));
+  const browser = await launchQuiet(images.flatMap(({ httpPolicy }) => httpPolicy?.rules ?? []).map(({ origin }) => new URL(origin).hostname));
   const refuse = async message => {
     await browser.close();
     fail([message, ...errors].join("\n  "));
