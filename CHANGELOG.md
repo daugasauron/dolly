@@ -81,6 +81,9 @@
   seconds it goes on and downloads its files, also those the storage holds, until the storage opens. In Firefox on a
   busy computer we saw starts wait up to a minute. What remains: storage that opens and then stops answering still
   holds a start up, and without a network a start waits up to a minute for it.
+- Ladybird: known, and in 0.1.11 too: when pages in two tabs each ask a question, the second takes the first's place in the
+  window, so an OK or a word meant for one page goes to the other, and the first waits for ever. Until this is fixed, answer no question whose
+  page you don't see, and close tabs you don't trust before you answer one.
 - cyndi: known: two Stops pressed while Python still starts, just after the page opens, end Python. The next run starts it
   again, without what it held.
 - The house over the sea: known: what is typed right after `Edit`, before the editor has opened, works the viewer
