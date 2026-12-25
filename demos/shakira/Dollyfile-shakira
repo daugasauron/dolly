@@ -184,22 +184,17 @@ FILE /etc/shakira/have
     [ $status = 0 ] || { echo "$1 did not come" >> /tmp/shakira/doing/$1; sleep 5; }
     rm -f /tmp/shakira/doing/$1
     exit $status
-# early PACKAGE: fetches quietly what will soon be wanted, once nothing else has been fetched for some seconds. Whoever wants it
-# meanwhile (have) shows how far it is and waits for it.
+# early PACKAGE COMMAND...: fetches quietly what will soon be wanted, once the house is seen; what nobody pressed waits for it
+# (supply.mojo, EDITOR). COMMAND is its first start, the slow one. Whoever wants it meanwhile (have) shows how far it is.
 FILE /etc/shakira/early
     #!/bin/slop
-    quiet=0
-    while [ $quiet -lt 3 ]; do
-        sleep 1
-        quiet=$((quiet + 1))
-        for one in /tmp/shakira/doing/* /tmp/shakira/coming/*.pid; do
-            [ -e "$one" ] && [ ! -e "${one%.pid}.over" ] && quiet=0
-        done
-    done
-    [ -e /etc/dolly/files/$1 ] && exit
-    mkdir -p /tmp/shakira/early
-    amy install --progress $1 2> /tmp/shakira/early/$1 > /dev/null
+    until [ -e /tmp/shakira/shown ]; do sleep 0.2; done
+    said=/tmp/shakira/early/$1
+    [ -e $said ] || said=/tmp/shakira/doing/$1
+    amy install --progress $1 2> $said > /dev/null
     rm -f /tmp/shakira/early/$1 /tmp/shakira/doing/$1
+    shift
+    "$@" < /dev/null > /dev/null 2>&1
 # Their small pictures: strokes from point to point on a square of 24.
 FILE /etc/shakira/icons
     terminal 2 4 22 4 22 20 2 20 2 4 / 6 9 10 12 6 15 / 12 16 17 16
@@ -280,11 +275,6 @@ FILE /etc/shakira/open
 # Changes a text. The editor is the command after the last "exec".
 FILE /etc/shakira/edit
     #!/bin/slop
-    if ! /etc/shakira/have nvim; then
-        echo await >> /tmp/shakira/command
-        kill -USR1 $(cat /tmp/shakira/pid)
-        exit
-    fi
     export SHAKIRA_FILE="$1" SHELL=/etc/shakira/editor
     exec terminal
 # x sheets|writer|slides|images [FILE]: a Craft program in a window of its own, on an X server with nobody else.
@@ -312,6 +302,22 @@ FILE /etc/shakira/processor/.config/tina/device
 FILE /etc/shakira/editor
     #!/bin/slop
     export NVIM_NOTTYFAST=1
+    if [ ! -e /etc/dolly/files/nvim ]; then
+        # What is typed meanwhile stays in the terminal, which nobody reads, until Neovim does.
+        came=/tmp/shakira/came.$$
+        /bin/slop -c "/etc/shakira/have nvim; echo \$? > $came" &
+        until [ -s $came ]; do
+            said=$(cat /tmp/shakira/said.nvim 2> /dev/null)
+            printf '\r\033[K  %s' "${said:-Neovim comes}"
+            sleep 0.2
+        done
+        if [ "$(cat $came)" != 0 ]; then
+            printf '\r\033[K  Neovim did not come. Close this window and press Edit again.'
+            exec sleep 3600
+        fi
+        rm -f $came
+        printf '\r\033[K'
+    fi
     exec nvim -S /etc/shakira/editor.vim "$SHAKIRA_FILE"
 # For somebody who has never used Neovim: one types at once, and the last line says how to save.
 FILE /etc/shakira/editor.vim
@@ -446,8 +452,10 @@ FILE /etc/dolly/init.slop
     printf '\n  A house of windows\n\n  Six rooms, and programs in them, are starting.\n\n'
     printf '  \033[33mpress a room to go in\033[0m; Programs, House and the rooms are at the lower edge\n'
     mkdir -p /tmp/shakira
-    # The editor, once the house stands: the first Edit took 20 to 28 s without it.
-    /bin/slop -c 'sleep 10; exec /etc/shakira/early nvim' &
+    # The editor: the first Edit took 20 to 28 s without it.
+    mkdir -p /tmp/shakira/early
+    : > /tmp/shakira/early/nvim
+    /etc/shakira/early nvim nvim --headless -c q &
     # As cher's session does (demos/cher/Dollyfile-cher-session): ended by itself it starts again, at most three times in a
     # minute, since a browser may take the graphics device from the page. Why it ended is in /tmp/shakira.ends, a line each.
     since=0

@@ -11,6 +11,7 @@ from front import part_of, told_by_amy
 from hall import Hall
 
 comptime COMING = "/tmp/shakira/coming/"
+comptime EDITOR = "/tmp/shakira/early/nvim"  # There until the editor is here: it comes before what nobody pressed.
 comptime HERE = "/etc/dolly/files/"  # A file for each package that is installed.
 comptime NOT_YET = ", not open yet"
 comptime AGAIN = ", press: again"
@@ -115,7 +116,7 @@ struct Supply(Movable):
     def next(self, hall: Hall) -> String:
         """The package to fetch now."""
         var next = String()
-        var best = (PRESSED + 1 if hall.now - self.since < STAYS else NOBODY, 0)
+        var best = (PRESSED + 1 if hall.now - self.since < STAYS or exists(EDITOR) else NOBODY, 0)
         for wish in hall.wishes:
             if wish.lacks and not wish.poster and wish.lacks not in self.failed:
                 var rank = (self.rank(hall, wish.lacks), self.need(wish.command))

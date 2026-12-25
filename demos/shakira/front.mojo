@@ -11,6 +11,7 @@ from finder import Finder
 from stage import Stage
 
 comptime DOING = "/tmp/shakira/doing"
+comptime SAID = "/tmp/shakira/said."  # What the line says of a package, for a window that waits for it.
 comptime BAR = 0
 comptime HINT = 1
 comptime MENU = 2
@@ -139,6 +140,8 @@ struct Front(Movable):
                     continue
                 with open(String(DOING, "/", name), "r") as f:
                     self.doing.append(told_by_amy(self.finder.called(String("bring ", name)), String(name), self.finder.megabytes(String(name)), f.read()))
+                with open(String(SAID, name), "w") as f:
+                    f.write(self.doing[len(self.doing) - 1])
         except:
             pass
         return True
@@ -488,11 +491,15 @@ def told_by_amy(called: String, package: String, listed: Tuple[Float64, Float64]
     var total = listed[0] if listed[0] > 0 else unpacked
     if before + got == 0 and total > 0:  # amy says nothing while it downloads: no number that stands still.
         return String(name, " is fetched: ", Int(total + 0.5), " MB")
+    if unpacked > 0 and before + got >= unpacked * 0.99:  # All of it is here; now its files are written.
+        return String(name, ", installing")
     return String(name, ", ", Int((before + got) / unpacked * total + 0.5), " of ", Int(total + 0.5), " MB") if total > 0 else String(name, " is asked for")
 
 
 def part_of(said: String) -> Float32:
     """How much of a fetch has come, from what is said of it: `Galculator, 9 of 13 MB`."""
+    if said.endswith(", installing"):
+        return 1
     var words = said.split(" ")
     for n in range(1, len(words) - 2):
         if words[n] == "of" and words[n + 2] == "MB":
