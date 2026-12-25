@@ -28,15 +28,11 @@ comptime MOST = 400_000  # Bytes of a text that are shown.
 
 
 def head_of(path: String, many: Int) -> List[UInt8]:
-    var bytes = List[UInt8](length=many, fill=0)
-    var name = path + "\0"
-    var file = external_call["open", Int32](name.unsafe_ptr(), Int32(0))
-    if file < 0:
+    try:
+        with open(path, "r") as f:
+            return f.read_bytes(many)
+    except:
         return List[UInt8]()
-    var got = external_call["read", Int](file, bytes.unsafe_ptr(), many)
-    _ = external_call["close", Int32](file)
-    bytes.resize(max(got, 0), 0)
-    return bytes^
 
 
 def kind_of(path: String) -> String:
@@ -417,7 +413,7 @@ struct Box(Program, Movable):
             self.caret = len(self.letters)
         elif word.startswith("offer "):
             var n = Int(word[byte=6:])
-            self.write(self.offers[n].line)
+            self.write(String(self.offers[n].line))
             self.writes = False
             self.go(kit)
         elif word == "again":
@@ -458,7 +454,7 @@ struct Box(Program, Movable):
         elif key == "Escape":
             self.writes = False
             self.naming = False
-            self.write(self.ran)
+            self.write(String(self.ran))
         elif key == "ArrowLeft":
             self.caret = max(self.caret - 1, 0)
         elif key == "ArrowRight":
@@ -482,7 +478,7 @@ struct Box(Program, Movable):
         """All the boxes up to this one as a command, which the shell knows from now on."""
         var name = self.line()
         self.naming = False
-        self.write(self.ran)
+        self.write(String(self.ran))
         for c in name.codepoint_slices():
             if not (is_letter(String(c)) or is_digit(String(c)) or c == "-"):
                 return
@@ -616,10 +612,10 @@ struct Box(Program, Movable):
         var each = kit.touched()
         var ends: List[Tuple[String, String]] = []
         if self.ran and not self.lacks:
-            ends = [(String("Something else"), String("else"))]
+            ends = [(String("Else" if kit.narrow() else "Something else"), String("else"))]
             if not kit.narrow():
                 ends.append((String("Save"), String("save")))
-            ends.append((String("Keep as a command"), String("keep")))
+            ends.append((String("Keep" if kit.narrow() else "Keep as a command"), String("keep")))
         for end in ends:
             right -= kit.button_wide(end[0])
             _ = kit.button(list, end[0], right, y + kit.css(6), each, end[1])
@@ -647,7 +643,8 @@ def main() raises:
         words.append(String(word))
     if len(words) > 1 and words[0] == "--from":
         source = Int(words[1])
-        words = List[String](words[2:])
+        var rest = List[String](words[2:])
+        words = rest^
     var line = String(" ").join(words)
     var kit = Kit(line if line else String("what now?"), 560, 460)
     var box = Box(number, source, line)
