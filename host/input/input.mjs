@@ -361,11 +361,10 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
     pushText: text => tell({ type: "input-text", text }),
     pushPaste: text => tell({ type: "input-paste", text }),
     pushPointer(x, y, action, event) {
-      if (action !== A.DOLLY_POINTER_ACTION_DRAG) {
-        return tell({ type: "input-pointer", x, y, action, event: pointerEvent(event) });
-      }
+      const { width, height } = frameSize(), place = { x, y, frame: { width, height }, event: pointerEvent(event) };
+      if (action !== A.DOLLY_POINTER_ACTION_DRAG) return tell({ type: "input-pointer", ...place, action });
       if (started) {
-        position = { x, y, event: pointerEvent(event) };
+        position = place;
         scheduleMotion();
       }
       return Promise.resolve(started);
@@ -992,7 +991,7 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
   };
 }
 
-export function worker({ get, send }) {
+export function worker({ get, send, frameSize }) {
   let transport, stop, handled = 0, reported = 0;
   // Each record the page sends, in its order; `sequence` counts them.
   const record = write => message => {
@@ -1001,6 +1000,11 @@ export function worker({ get, send }) {
     handled = message.sequence;
     return written;
   };
+  // The page's canvas may still have the size of a frame before: the pointer is at the same share of the one last published.
+  function pushPointer({ x, y, frame, action, event }) {
+    const { width, height } = frameSize() ?? frame, placed = (at, from, to) => from > 0 && to > 0 ? at * to / from : at;
+    return transport.pushPointer(placed(x, frame.width, width), placed(y, frame.height, height), action, event);
+  }
   return {
     messages: {
       "input-key": record(({ key, code, modifiers, action, flags }) => transport.pushSyntheticKey(key, code, modifiers, action, flags)),
@@ -1011,11 +1015,11 @@ export function worker({ get, send }) {
       "input-text": record(({ text }) => transport.pushText(text)),
       "input-typed": record(({ records }) => transport.pushTyped(records)),
       "input-paste": record(({ text }) => transport.pushPaste(text)),
-      "input-pointer": record(({ x, y, action, event }) => transport.pushPointer(x, y, action, event)),
+      "input-pointer": record(pushPointer),
       "input-scroll": record(({ delta, unit }) => transport.pushScroll(delta, unit)),
       "input-motion": record(({ movementX, movementY, position }) => {
         transport.pushPointerMotion({ movementX, movementY });
-        if (position) transport.pushPointer(position.x, position.y, A.DOLLY_POINTER_ACTION_DRAG, position.event);
+        if (position) pushPointer({ ...position, action: A.DOLLY_POINTER_ACTION_DRAG });
         transport.flushMotion(transport.eventCapacity / 2);
         return true;
       }),
