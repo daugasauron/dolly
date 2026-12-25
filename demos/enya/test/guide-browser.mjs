@@ -1,5 +1,5 @@
 // Every example of the guide, each in a session of its own: amy installs the package into the default image, then the line runs
-// in an empty folder, as somebody would type it. One that takes the terminal, or asks a site that is not ours, is only looked for.
+// in an empty folder, as somebody would type it, and says something. One that takes the terminal, or asks a site that is not ours, is only looked for.
 // Usage: [DOLLY_BROWSER=firefox] node demos/enya/test/guide-browser.mjs [PACKAGE...]
 import assert from "node:assert/strict";
 import { demoTest, installProbe, writeCommand } from "../../browser.mjs";
@@ -28,7 +28,8 @@ await demoTest("guide", { image: "default", timeout: 3_600_000, browser: process
     try {
       await run(`amy installed | grep -q '^${name} ' || amy install ${name}`);
       if (use.startsWith("#include")) await run("amy install cc");
-      await run(`mkdir /tmp/example && cd /tmp/example && ${writeCommand("line", line)} && /bin/slop -e line`);
+      await run(`mkdir /tmp/example && cd /tmp/example && ${writeCommand("line", line)} && { /bin/slop -e line > /tmp/said 2>&1 || { cat /tmp/said; false; }; }`);
+      if (use.startsWith("$ ")) await run("test -s /tmp/said");
       console.log(`${name}: ran`);
     } catch (error) {
       failed.push(name);
