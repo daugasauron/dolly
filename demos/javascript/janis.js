@@ -669,6 +669,33 @@ globalThis.clearInterval = globalThis.clearTimeout;
 globalThis.setImmediate = (callback, ...args) => janisCreateTimer(callback, 0, false, args);
 globalThis.clearImmediate = globalThis.clearTimeout;
 
+// QuickJS frees an object with its last strong reference, so its WeakRef is empty at once. Programs
+// written for a collector find the object still there in the next job: Pi keeps the parsed blocks of a
+// streaming answer so. A target stays for a second or two after its last use.
+const janisWeakRef = globalThis.WeakRef;
+let janisWeakUsed = new Set(), janisWeakBefore = null;
+function janisKeepWeakTarget(target) {
+  janisWeakUsed.add(target);
+  janisWeakBefore ?? janisTurnWeakTargets();
+}
+function janisTurnWeakTargets() {
+  const before = janisWeakBefore;
+  janisWeakBefore = janisWeakUsed.size || before?.size ? janisWeakUsed : null;
+  janisWeakUsed = new Set();
+  if (janisWeakBefore) setTimeout(janisTurnWeakTargets, 1000).unref();
+}
+globalThis.WeakRef = class WeakRef extends janisWeakRef {
+  constructor(target) {
+    super(target);
+    janisKeepWeakTarget(target);
+  }
+  deref() {
+    const target = super.deref();
+    if (target !== undefined) janisKeepWeakTarget(target);
+    return target;
+  }
+};
+
 function runDueTimers() {
   const now = Date.now();
   for (const [id, timer] of [...janisTimers]) {

@@ -24,6 +24,16 @@ await check('provider errors survive standard Response reconstruction', async ()
   assert((await response.json()).error.message === 'provider failure', 'response body was lost');
 });
 
+await check('a WeakRef holds through a burst of jobs and lets go after it', async () => {
+  const weak = new WeakRef({ held: true });
+  await delay(500);
+  assert(weak.deref()?.held, 'its target went between two jobs');
+  await delay(800);
+  assert(weak.deref()?.held, 'its target went although it was used');
+  await delay(3000);
+  assert(weak.deref() === undefined, 'its target never went');
+});
+
 await check('real PID, immediate launch and nonblocking event loop', async () => {
   const child = spawn('/bin/slop', ['-c', `/bin/echo started > ${root}/started; /bin/sleep 1`]);
   const done = completion(child);
