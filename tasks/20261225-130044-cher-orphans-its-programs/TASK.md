@@ -24,7 +24,6 @@ sources, not run: godot-editor, Xonotic and 0 A.D. are the same case, and so is 
 **Rule:** start with `posix_spawn` (cher's `manager_start`) and reap with `waitpid(-1, NULL, WNOHANG)`; a helper that ends asks the
 holder to start it (`run COMMAND` in `/tmp/cher/command`). `COMMAND &` in a shell that lives on is fine.
 
-**Left:** `cherctl open` leaves a process of its own behind and ends, so a program that takes the page more than a second after its
-start gets EBUSY there too (from the source, not run).
+`cherctl open` left its program behind the same way (one that asks for the page more than a second after its start); it asks cher too now.
 
-**Test:** `demos/enya/test/enya-browser.mjs`, `overThePage`: from enya, from a shell, from a shell with `&`, and one that ends with an error.
+**Test:** `demos/enya/test/enya-browser.mjs`, `overThePage`: from enya, from a shell, from a shell with `&`, by `cherctl open`, and one that ends with an error.
