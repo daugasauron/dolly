@@ -48,4 +48,5 @@ In `cher` and `cher-cpu` Ladybird waits on workspace 2 and Dear ImGui's example 
 started when its workspace is first shown (the keys file's `start`).
 
 Test: `npm run test:demos -- cher` ([`test/`](test/)); natively, with `mojo run` and aretha and tina in the
-path, [`test/cher-desk.mojo`](test/cher-desk.mojo) and [`test/cher-tiles.mojo`](test/cher-tiles.mojo).
+path, [`test/cher-desk.mojo`](test/cher-desk.mojo), [`test/cher-tiles.mojo`](test/cher-tiles.mojo) and, with `text.c` linked,
+[`test/cher-panel.mojo`](test/cher-panel.mojo).

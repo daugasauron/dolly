@@ -133,7 +133,16 @@ for (const browser of browsers) await demoTest("cher by touch", { image: "system
     await step("the page's keys button", async () => {
       // The page's keys button: the leader's tiles; a tap beside them ends them.
       await press("keys");
-      await count(4, "the leader's tiles by the page's button");
+      const before = await count(4, "the leader's tiles by the page's button");
+      // The screen made shorter under them, as the page's buttons do after the first finger: the tiles and their words follow whole.
+      const { width: across, height: down } = page.viewportSize(), { height: tall } = await size();
+      await page.setViewportSize({ width: across, height: down - 60 });
+      await until("the shorter frame", async () => (await size()).height < tall);
+      const moved = tall - (await size()).height;
+      await until("the tiles as far up as the frame's edge", async () =>
+        JSON.stringify(await raised(page)) === JSON.stringify(before.map(([x, y]) => [x, y - moved])));
+      await page.setViewportSize({ width: across, height: down });
+      await until("the frame as it was", async () => (await size()).height === tall);
       await tapAt(width / 2, height / 3);
       await count(0, "the panel after a tap beside it");
     });

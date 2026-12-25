@@ -474,6 +474,11 @@ def main() raises:
             except:
                 pass  # A handle that names no buffer of its size (a resize on its way): its file meanwhile.
         desk.surfaced.clear()
+        if desk.panel_moved():  # The screen changed under the keys panel, as the page's buttons do to it after the first finger.
+            if desk.panel_touch:
+                touch_panel(desk, bindings.tiles(), font, bindings.panel_text)
+            else:
+                panel(desk, bindings.panel(), font, bindings.panel_text)
         for i in range(len(desk.windows)):
             if desk.windows[i].relabel:
                 relabel(desk, i, font)

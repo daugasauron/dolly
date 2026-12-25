@@ -2029,6 +2029,12 @@ struct Desk(Movable):
         self.panel_shown = area
         self.damage.append(area)
 
+    def panel_moved(self) -> Bool:
+        """Whether the panel's place is another than it was laid out for: its tiles and its words are at the old one."""
+        var area = self.panel_area()
+        ref shown = self.panel_shown
+        return self.panel >= 0 and (area.x != shown.x or area.y != shown.y or area.width != shown.width or area.height != shown.height)
+
     def hide_panel(mut self):
         if self.panel >= 0:
             self.damage.append(self.panel_shown)
