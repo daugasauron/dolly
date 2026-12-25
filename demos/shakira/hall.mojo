@@ -928,7 +928,7 @@ struct Hall(Movable):
             text += String("poster " if wish.poster or wish.posted else "window ", wish.room + 1, " ")
             if wish.given:
                 text += String(wish.angle, " ", wish.rise, " ", wish.wide, " ", wish.high, " ", wish.how, " ")
-            text += wish.command + "\n"
+            text += self.cables.kept(wish.cable, wish.command) + "\n"
         for id in reversed(self.order):
             var i = self.find(id)
             ref w = self.windows[i]
@@ -946,7 +946,7 @@ struct Hall(Movable):
             var rise = w.kept_rise if w.large else (self.hung[i].home[1] if how == "left" or how == "right" else w.rise)
             var wide = Float32(w.kept_w) * w.kept_size if w.large else Float32(s.width) * w.size
             var high = Float32(w.kept_h) * w.kept_size if w.large else Float32(s.height) * w.size
-            text += String("poster " if w.wish.posted else "window ", w.room + 1, " ", angle, " ", rise / h, " ", wide / h, " ", high / h, " ", how, " ", w.wish.command, "\n")
+            text += String("poster " if w.wish.posted else "window ", w.room + 1, " ", angle, " ", rise / h, " ", wide / h, " ", high / h, " ", how, " ", self.cables.kept(w.wish.cable, w.wish.command), "\n")
         return text + ("house\n" if self.out else String("room ", self.room + 1, "\n"))
 
     def opened(self) -> String:

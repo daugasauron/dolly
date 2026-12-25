@@ -187,6 +187,39 @@ struct Cables(Movable):
         self.next += 1
         return self.next - 1
 
+    def kept(self, number: Int, command: String) -> String:
+        """The command that opens the window again as it is now: with its number, which others may read from, and a box with its line."""
+        if number == 0:
+            return command
+        var text = String("CABLE=", number, " ", command)
+        if not command.startswith("box"):
+            return text
+        try:
+            with open(String(HOME, number, "/line"), "r") as f:
+                var lines = f.read().split("\n", 1)
+                text = String("CABLE=", number, " box --from ", Int(lines[0]))
+                var line = String(lines[1].strip()) if len(lines) > 1 else String()
+                if line:
+                    text += " '" + line.replace("'", "'\\''") + "'"
+        except:
+            pass
+        return text
+
+    def given(mut self, mut command: String) -> Int:
+        """The number that `kept` wrote before a command, taken off it; 0 none."""
+        if not command.startswith("CABLE="):
+            return 0
+        var parts = command.split(" ", 1)
+        var number = 0
+        try:
+            number = Int(parts[0][byte=6:])
+        except:
+            return 0
+        var rest = String(parts[1]) if len(parts) > 1 else String()
+        command = rest^
+        self.next = max(self.next, number + 1)
+        return number
+
     def end(self, id: UInt64) -> Int:
         for n in range(len(self.ends)):
             if self.ends[n].id == id:

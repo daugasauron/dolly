@@ -269,6 +269,7 @@ def command(mut hall: Hall, line: String) raises:
             wish.high = Float32(Float64(words[5]))
             wish.how = String(words[6])
             wish.command = String(" ").join(words[7:])
+        wish.cable = hall.cables.given(wish.command)
         wish.waits = True
         wish.poster = word == "poster"
         hall.wishing(wish^)

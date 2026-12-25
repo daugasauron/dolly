@@ -104,6 +104,10 @@ def main() raises:
     expect(room.hall.cables.rope(1, 2) >= 0 and room.hall.cables.rope(1, 0) < 0, "one cable hangs between them")
     expect(not room.hall.moving, "and it comes to rest")
     shoot(room)
+    # As the house is left, so it is opened again.
+    var kept = room.hall.cables.kept(EDGES, "box --from 5")
+    expect(kept == String("CABLE=", EDGES, " box --from ", PHOTO, " 'magick - -edge 1 png:-'"), "a box is kept with its line and its cable: " + kept)
+    expect(room.hall.cables.given(kept) == EDGES and kept.startswith("box --from") and room.hall.cables.next == EDGES + 1, "and is opened with its number")
     # Not in a ring: what the box puts out cannot be what it reads.
     expect(room.hall.cables.feeds(1, 2) and not room.hall.cables.feeds(2, 1), "who feeds whom")
     # Out again.

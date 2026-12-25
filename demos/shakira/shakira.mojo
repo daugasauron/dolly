@@ -859,7 +859,8 @@ def main() raises:
                 if hall.next_wish(stage.built and hall.now - hall.opened_at > 2000):
                     hall.wishes[0].began = hall.now
                     hall.renamed = True
-                    hall.wishes[0].cable = hall.cables.number()
+                    if hall.wishes[0].cable == 0:
+                        hall.wishes[0].cable = hall.cables.number()
                     start(String("CABLE=", hall.wishes[0].cable, " ", hall.wishes[0].command))
             elif hall.now - hall.wishes[0].began > (60_000 if hall.wishes[0].posted else 15_000):
                 hall.waive()
