@@ -43,7 +43,7 @@ const inner = new Set(`
   markupsafe max mesa meson-python minizip-ng mojo-terminal nena noto-sans-jp openal opencolorio openexr openjph opentelemetry-cpp packaging parakeet
   pi pi-pane pixman play posix premake protox pybind11 pyparsing pyproject-metadata pystring python-dateutil python-tzdata qt-check rise-build
   rise-git rise-projects rise-seen robin-map sdl2-x11 session-recover setuptools setuptools-scm shakira-apps shakira-build shakira-film shared-mime-info snow-globe-build
-  spidermonkey spirv-wgsl stack-wrap sweep-build tina transcribe twm tzdata urw-base35-fonts vendor-crates versioneer voice wasm-sse whitney-fonts
+  spidermonkey spirv-wgsl stack-wrap sweep-build tina transcribe trash twm tzdata urw-base35-fonts vendor-crates versioneer voice wasm-sse whitney-fonts
   workspace-session world-build x11-clipboard x11-libs x11-locale x11-window xcb-util xclock xdotool xeyes xkbcomp xkeyboard-config xonotic-data
   xonotic-engine xonotic-shaders xorg-server xterm zenity zero-ad-data zero-ad-engine zsh`.trim().split(/\s+/));
 test("a package without a row is one that others need", () => {
