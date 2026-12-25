@@ -6,7 +6,7 @@ import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import test from "node:test";
 import * as A from "../host/input/abi.mjs";
-import { InputTransport as Input } from "../host/input/input.mjs";
+import { flingSpeed, InputTransport as Input } from "../host/input/input.mjs";
 import { stagedIncludeDirectory } from "../scripts/host-modules.mjs";
 
 const transportOf = (eventCapacity = 8) => new Input(new SharedArrayBuffer(4096), 64, 2048, { eventCapacity, pasteCapacity: 1024 });
@@ -337,4 +337,12 @@ int main(void) {
   return 0;
 }
 `, "kernel.c", "ring.c");
+});
+
+test("a lifted finger's speed is its last tenth of a second's, and none where it rested", () => {
+  const path = [[0, 500], [200, 100], [216, 92], [232, 84], [248, 76]];
+  assert.equal(flingSpeed(path, 256), 0.5);
+  assert.equal(flingSpeed(path, 320), 0);
+  assert.equal(flingSpeed([[248, 76]], 256), 0);
+  assert.equal(flingSpeed([], 256), 0);
 });
