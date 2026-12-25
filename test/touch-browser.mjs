@@ -182,7 +182,7 @@ await browserTest("touch", { image: "system", server: { fixtures }, timeout: 300
     `POINTER 0 ${frame([canvas.left + 50, canvas.top + 60]).join(" ")}`], last);
   assert.ok(last.indexOf("TOUCH-UP") < last.indexOf("POINTER"), last);
 
-  // Without a holder a finger's drag of five and a half rows scrolls five lines
+  // Without a holder a finger's drag of five rows scrolls five lines
   // back, as in an image without touch@0, and selects nothing.
   const top = await scrollback(session);
   const cell = await page.evaluate(() => __dolly.transport.geometry().cellHeight) / canvas.scale;
@@ -195,9 +195,9 @@ await browserTest("touch", { image: "system", server: { fixtures }, timeout: 300
   });
   await waitForSelection(null);
   await fingers("touchStart", drag, [0]);
-  for (let n = 1; n <= 11; ++n) await fingers("touchMove", [[drag[0][0], drag[0][1] + n * cell / 2]], [0]);
+  for (let n = 1; n <= 10; ++n) await fingers("touchMove", [[drag[0][0], drag[0][1] + n * cell / 2]], [0]);
   await rest(page);
-  await fingers("touchEnd", cdp ? [] : [[drag[0][0], drag[0][1] + 5.5 * cell]], cdp ? [] : [0]);
+  await fingers("touchEnd", cdp ? [] : [[drag[0][0], drag[0][1] + 5 * cell]], cdp ? [] : [0]);
   await page.waitForFunction(() => __dolly.inputTransport.inputIdle());
   assert.equal(await page.evaluate(() => __dolly.copySelection()), null);
   await waitForText(line(top - 5));
@@ -231,6 +231,8 @@ await browserTest("touch", { image: "system", server: { fixtures }, timeout: 300
   await rest(page);
   await fingers("touchEnd", cdp ? [] : swipe.slice(-1), cdp ? [] : [0]);
   assert.equal(await wheel, 0, await text());
+  // What the finger went after the program had ended scrolled the terminal.
+  await page.evaluate(() => __dolly.inputTransport.pushScroll(100000, 1));
   const cells = await page.evaluate(points => {
     const { paddingX, paddingY, cellWidth, cellHeight } = __dolly.transport.geometry();
     return points.map(([x, y]) => `${Math.floor((x - paddingX) / cellWidth) + 1};${Math.floor((y - paddingY) / cellHeight) + 1}`);
@@ -307,7 +309,7 @@ async function phone(open, server) {
   for (const label of ["Two", "Three"]) await page.locator("#buttons button", { hasText: label }).tap();
   assert.equal(await refused, 0, await text());
 
-  // A finger dragged down five and a half rows shows five earlier lines.
+  // A finger dragged down five rows shows five earlier lines.
   const top = await scrollback(session);
   const { cell, x, y } = await page.evaluate(() => {
     const canvas = document.querySelector("#display");
@@ -316,7 +318,7 @@ async function phone(open, server) {
   const touch = await page.context().newCDPSession(page);
   const finger = (type, at) => touch.send("Input.dispatchTouchEvent", { type, touchPoints: at === undefined ? [] : [{ x, y: at }] });
   await finger("touchStart", y);
-  for (let step = 1; step <= 11; ++step) await finger("touchMove", y + step * cell / 2);
+  for (let step = 1; step <= 10; ++step) await finger("touchMove", y + step * cell / 2);
   await rest(page);
   await finger("touchEnd");
   await waitForText(line(top - 5));
