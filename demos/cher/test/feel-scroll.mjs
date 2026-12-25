@@ -8,6 +8,7 @@
 // - first: from each play's first input to the first new place; after: how long it still moved after the last input.
 // A measuring tool, in no suite: it asserts nothing.
 //   DISPLAY=:N node demos/cher/test/feel-scroll.mjs firefox|chromium URL OUT
+// FEEL_FIREFOX is the program to start as Firefox, where the installed one cannot.
 import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium, firefox } from "playwright-core";
@@ -63,7 +64,7 @@ function analyse(frames, inputs) {
 process.env.TMPDIR = new URL("../../../build/firefox-tmp", import.meta.url).pathname;
 mkdirSync(process.env.TMPDIR, { recursive: true });
 const browser = browserName === "firefox"
-  ? await firefox.launch({ channel: "moz-firefox", headless: false,
+  ? await firefox.launch({ channel: "moz-firefox", executablePath: process.env.FEEL_FIREFOX, headless: false,
     firefoxUserPrefs: { "dom.webgpu.enabled": true, "dom.webgpu.allow-present-without-readback": false } })
   : await chromium.launch({ channel: "chrome", headless: false, args: ["--no-sandbox", "--ozone-platform=x11",
     "--enable-unsafe-webgpu", "--use-angle=vulkan", "--enable-features=Vulkan,VulkanFromANGLE"] });
@@ -97,32 +98,35 @@ try {
   await page.screenshot({ path: `${out}.png` });
   await page.mouse.move(column, height / 2);
   const { fingers } = await phone(browserName, page);
+  // Each input at its time, as a device sends it, whether the page has answered the one before or not.
   const paced = async (count, every, act) => {
-    const inputs = [], start = now();
+    const inputs = [], sent = [], start = now();
     for (let n = 0; n < count; n++) {
       await sleep(Math.max(0, start + n * every - now()));
       inputs.push(now());
-      await act(n);
+      sent.push(act(n));
     }
-    return inputs;
+    const answered = Promise.all(sent).then(() => round(now() - inputs.at(-1)));
+    return { inputs, answered };
   };
   const plays = {
     touchpad: () => paced(240, 1000 / 120, n => page.mouse.wheel(0, n < 120 ? -5 : -2)),
     wheel: () => paced(8, 250, () => page.mouse.wheel(0, -120)),
     finger: async () => {
       await fingers("touchStart", [[column, 300]]);
-      const inputs = await paced(24, 1000 / 60, n => fingers("touchMove", [[column, 300 + (n + 1) * 14]]));
+      const sent = await paced(24, 1000 / 60, n => fingers("touchMove", [[column, 300 + (n + 1) * 14]]));
       await fingers("touchEnd", [[column, 300 + 24 * 14]]);
-      return inputs;
+      return sent;
     },
   };
   const results = {}, all = {};
   for (const [name, play] of Object.entries(plays)) {
     taken = [];
     await sleep(300);
-    const inputs = await play();
+    const { inputs, answered } = await play();
+    const behind = await answered;  // ms after the last input until the page had answered all.
     await sleep(2500);
-    results[name] = analyse(taken, inputs);
+    results[name] = { ...analyse(taken, inputs), behind };
     all[name] = { inputs, frames: taken };
     taken = null;
     console.log(`feel-scroll ${browserName} ${name} ${JSON.stringify(results[name])}`);
