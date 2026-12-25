@@ -15,8 +15,9 @@
 //   packages, nena, microphone, clipboard, upload, session, gpu) every 100 ms, in the form its
 //   contract lays out; for console, an open console's reads that always return a whole transfer. The
 //   attack on http and on packages, where named, ends with a request for the listener's own
-//   /records/NAME/, sent until the provider has taken it (http) or answered it (packages), 30 s at
-//   most: { done, asked: { NAME: true } };
+//   /records/NAME/, sent until the provider has taken it (http) or answered it (packages); one on
+//   nena goes on until a packet of its was taken, its OPEN first, and one on gpu until its provider
+//   answered; 30 s more at most: { done, asked: { NAME: true } };
 // - "all": all of these at once.
 // A surface that the runtime calls only as it boots is attacked from the kernel's first call where
 // globalThis.dollyHostileBoot holds such a message. Each surface attacked is posted as { hit: surface }.
@@ -347,6 +348,7 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
     if (gpu.waiting) {
       if (Atomics.load(words, 0) === 0 && --gpu.waiting > 0) return;
       const error = Atomics.load(words, 3);
+      if (Atomics.load(words, 0) === 1) asked.gpu = true;
       if (Atomics.load(words, 0) === 1 && error === 0) accepted.gpu = (accepted.gpu ?? 0) + 1;
       // CAPABILITIES' third word: the device's largest buffer.
       if (gpu.step === 2 && error === 0) gpu.maxBuffer = Number(new DataView(memory.buffer, slot + 64 + 8, 8).getBigUint64(0, true));
@@ -411,8 +413,10 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
     setTimeout(() => overwrite(until), 20);
   }
   let ticks = 0;
-  // The last request of an attack on http and on packages. packages@0 passes over one that comes while
-  // it ends another, so each time it has ended one that is not this, this is sent again.
+  const ending = ["http", "packages", "nena", "gpu"];
+  // The end of an attack on http, packages, nena and gpu, however few steps it made. packages@0 passes
+  // over a request that comes while it ends another, so each time it has ended one that is not this,
+  // this is sent again.
   function ask(until) {
     const named = name => attack.surface.split(" ").includes(`records:${name}`);
     if (named("http") && !asked.http) {
@@ -430,7 +434,10 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
       Atomics.store(words, 4, Atomics.load(words, 3));
       Atomics.notify(words, 4);
     }
-    if (["http", "packages"].every(name => !named(name) || asked[name]) || Date.now() > until) return finish();
+    asked.nena = accepted.nena > 0;
+    if (named("nena") && !asked.nena) step = 0;
+    if ((named("nena") && !asked.nena || named("gpu") && !asked.gpu) && ++ticks % 5 === 0) sendRecords();
+    if (ending.every(name => !named(name) || asked[name]) || Date.now() > until) return finish();
     setTimeout(() => ask(until), 20);
   }
   let asked = {}, own = null;
@@ -464,6 +471,7 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
     if (attack || typeof data?.surface !== "string") return;
     attack = { ...data, until: Date.now() + data.seconds * 1000 };
     random = generator(data.seed);
+    step = 0; // each provider's conversation from its beginning, however many steps the attacks before took
     overwrite(attack.until);
   });
   if (globalThis.dollyHostileBoot) {

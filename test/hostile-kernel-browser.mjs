@@ -133,8 +133,8 @@ async function attackSurface(page, surface, seed, seconds) {
     const channel = new BroadcastChannel("dolly-hostile-kernel");
     channel.addEventListener("message", ({ data }) => { if (data?.done === surface) resolve(data); });
     channel.postMessage({ surface, listeners, marker, seed, seconds });
-    // The last requests to http and packages may take the fixture 30 s more.
-    if (!untilAttacked) setTimeout(() => resolve(false), (seconds + (/records:(?:http|packages)/.test(surface) ? 45 : 10)) * 1000);
+    // The end of an attack on http, packages, nena or gpu may take the fixture 30 s more.
+    if (!untilAttacked) setTimeout(() => resolve(false), (seconds + (/records:(?:http|packages|nena|gpu)/.test(surface) ? 45 : 10)) * 1000);
     const watching = setInterval(() => {
       if (!["failed", "exited"].includes(document.documentElement.dataset.dollyStatus)) return;
       clearInterval(watching);
@@ -260,10 +260,11 @@ await browserTest("hostile kernel", { image: "default", timeout: 1_200_000, serv
         // A record the provider took went to the page: nena's switches are answered there. The
         // processes whose answers were attacked are counted as taken.
         const taken = accepted[surface.replace(/^(?:records|process):/, "")] ?? 0;
-        if (surface === "records:nena" && !over) assert.ok(taken > 0, `${name}: the page took nena's packets`);
+        if (surface === "records:nena" && !over) assert.ok(taken > 0, `${name}: the page took none of nena's packets, though its OPEN was sent for 30 s more`);
         if (surface === "process:answers") assert.ok(taken > 0, `${name}: no process was attacked: ${status} ${reason}`);
         // Headless Chromium has a software adapter (SwiftShader): the provider answers some requests.
-        if (surface === "records:gpu" && name === "chromium" && !over) assert.ok(taken > 0, `${name}: the GPU provider answered`);
+        if (surface === "records:gpu" && name === "chromium" && !over) assert.ok(taken > 0,
+          `${name}: the GPU provider ${asked.gpu ? "refused every request it answered" : "answered no request, 30 s more than the attack among them"}`);
         if (/^(?:mailbox|exports|imports)/.test(surface)) assert.ok(hits.includes(surface), `${name}: ${surface} was not attacked`);
         outcomes.push(`${surface}: ${status}${status === "failed" ? ` (${reason})` : ""}${through ? "" : ", the attack held the Worker"}` +
           (/^(?:records|process):/.test(surface) ? `, ${taken} taken` : "") + (kind ? `, ${judged(kind)} refused` : "") +
