@@ -1,7 +1,8 @@
 // Existing SDL programs under cher, unchanged: their SDL opens a window of /dev/win where a manager
 // runs (DOLLY_WINDOWS). Dear ImGui's SDL2 example (imgui-demo, demos/sdl2), and the X server (Xsdl, an
 // SDL program) with the same example as its X client (imgui-x11). In each a click folds the example's
-// "Hello, world!" window, and cher's close ends the program as SDL's quit; imgui-demo made fullscreen
+// "Hello, world!" window, and cher's close ends the program, as SDL's quit or as the X server asks its
+// client (the server is ended after it, as cher's own start of an X program does); imgui-demo made fullscreen
 // draws at the screen's size. On a phone's page two fingers in an SDL window are two of SDL's
 // (sdl-fingers.c), whose first turns the view of a game that holds the pointer, on the page alone too, and a window that closes under a finger keeps none for the next (sdl-closes.c). Drawn on the CPU, as the landing's cher is; SDL's renderer always is.
 // Usage: [DOLLY_BROWSER=firefox] node demos/cher/test/sdl-cher-browser.mjs
@@ -18,7 +19,7 @@ const clear = [115, 140, 153], dark = [20, 22, 23];
 const [left, top] = [40, 64], arrow = [71, 69], inside = [350, 135];
 const viewport = { width: 1600, height: 1000 };
 const programs = { "imgui-demo": "imgui-demo & a=$!",
-  "X's imgui-x11": "Xsdl :0 -screen 1280x800 -nolock -dumbSched -s 0 & a=$!; until test -e /tmp/.X11-unix/X0; do sleep 0.1; done; DISPLAY=:0 imgui-x11 &" };
+  "X's imgui-x11": "Xsdl :0 -screen 1280x800 -nolock -dumbSched -s 0 & a=$!; until test -e /tmp/.X11-unix/X0; do sleep 0.1; done; DISPLAY=:0 imgui-x11; kill $a" };
 
 const fixtures = { "sdl-fingers.c": "demos/cher/test/sdl-fingers.c", "sdl-closes.c": "demos/cher/test/sdl-closes.c" };
 for (const browser of browsers) await demoTest("SDL programs under cher", { image: "system", server: { fixtures }, browser, timeout: 300_000 }, async ({ server, open }) => {
