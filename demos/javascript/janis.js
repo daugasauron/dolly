@@ -669,6 +669,33 @@ globalThis.clearInterval = globalThis.clearTimeout;
 globalThis.setImmediate = (callback, ...args) => janisCreateTimer(callback, 0, false, args);
 globalThis.clearImmediate = globalThis.clearTimeout;
 
+// QuickJS frees an object with its last strong reference, so its WeakRef is empty at once. Programs
+// written for a collector find the object still there in the next job: Pi keeps the parsed blocks of a
+// streaming answer so. A target stays for a second or two after its last use.
+const janisWeakRef = globalThis.WeakRef;
+let janisWeakUsed = new Set(), janisWeakBefore = null;
+function janisKeepWeakTarget(target) {
+  janisWeakUsed.add(target);
+  janisWeakBefore ?? janisTurnWeakTargets();
+}
+function janisTurnWeakTargets() {
+  const before = janisWeakBefore;
+  janisWeakBefore = janisWeakUsed.size || before?.size ? janisWeakUsed : null;
+  janisWeakUsed = new Set();
+  if (janisWeakBefore) janisCreateTimer(janisTurnWeakTargets, 1000, false, []).unref();
+}
+globalThis.WeakRef = class WeakRef extends janisWeakRef {
+  constructor(target) {
+    super(target);
+    janisKeepWeakTarget(target);
+  }
+  deref() {
+    const target = super.deref();
+    if (target !== undefined) janisKeepWeakTarget(target);
+    return target;
+  }
+};
+
 function runDueTimers() {
   const now = Date.now();
   for (const [id, timer] of [...janisTimers]) {
@@ -815,6 +842,15 @@ class JanisStdin extends JanisEventEmitter {
   }
   resume() { this.#resumed = true; return this; }
   pause() { this.#resumed = false; return this; }
+  // Leaves descriptor 0 open, for a child that inherits it.
+  destroyed = false;
+  destroy() {
+    if (this.destroyed) return this;
+    this.destroyed = true;
+    this.readable = false;
+    setImmediate(() => this.emit("close"));
+    return this;
+  }
   // An unreferenced stdin still reads while other work keeps the loop alive.
   refed = true;
   ref() { this.refed = true; return this; }
