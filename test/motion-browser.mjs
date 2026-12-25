@@ -7,7 +7,7 @@
 // Chromium's orientation is DevTools' override; in Firefox the events are dispatched by the test.
 // Usage: node test/motion-browser.mjs [chromium|firefox ...]
 import assert from "node:assert/strict";
-import { browserTest, composed, phoneContext } from "./browser.mjs";
+import { answerable, browserTest, composed, phoneContext } from "./browser.mjs";
 
 // Counts the page's listeners from its document's start.
 function countListeners() {
@@ -42,10 +42,9 @@ await browserTest("motion", { image: "system", timeout: 300_000, launch: { firef
       hold: (alpha, beta, gamma) => cdp ? cdp.send("DeviceOrientation.setDeviceOrientationOverride", { alpha, beta, gamma })
         : page.evaluate(angles => window.dispatchEvent(new DeviceOrientationEvent("deviceorientation", angles)), { alpha, beta, gamma }) };
   }
-  // The page takes no answer in its question's first half second.
   async function answer({ page, question }, label) {
     await question.waitFor();
-    await page.waitForTimeout(600);
+    await answerable(page);
     await question.locator("button", { hasText: label }).click();
   }
 
@@ -103,10 +102,11 @@ await browserTest("motion", { image: "system", timeout: 300_000, launch: { firef
   const waiting = refused.submit("cat /dev/motion");
   waiting.catch(() => {});
   await refused.question.waitFor();
-  await page.waitForTimeout(600);
+  await answerable(refused.page);
   // By keyboard, once it has the focus: a key the program took would press no button.
   await refused.question.locator("button", { hasText: "Allow" }).focus();
   await refused.page.keyboard.press("Tab");
+  await answerable(refused.page);
   await refused.page.keyboard.press("Enter");
   assert.equal(await waiting, 0);
   assert.equal(await refused.page.evaluate(() => document.activeElement.id), "keyboard");

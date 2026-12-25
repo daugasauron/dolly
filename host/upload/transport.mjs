@@ -1,3 +1,4 @@
+import { answersOnlyWhenStill } from "../../page/look.mjs";
 import { DOLLY_ERRNO as errno } from "./abi.mjs";
 import { DOLLY_UPLOAD_CHUNK_CAPACITY as chunkCapacity, DOLLY_UPLOAD_HEADER_SIZE as headerSize,
   DOLLY_UPLOAD_WORD_REQUEST as REQUEST, DOLLY_UPLOAD_WORD_CANCELLED as CANCELLED, DOLLY_UPLOAD_WORD_COMPLETED as COMPLETED,
@@ -150,7 +151,9 @@ export function waitingPicker(mount) {
   });
 }
 
-// One modal dialog per request: the picker, then progress until the transfer ends.
+// One modal dialog per request: the picker, then progress until the transfer ends. A file chosen in the browser's own
+// dialog goes to the program at once, so no key or tap meant for the program may open that one: this dialog takes the
+// focus itself, none of its controls does.
 export function chooseUploadFile(mount, controller) {
   return new Promise(resolve => {
     const { signal } = controller;
@@ -159,6 +162,7 @@ export function chooseUploadFile(mount, controller) {
     dialog.id = "file-upload";
     dialog.className = "dolly-ui";
     dialog.ariaLabel = "Upload a file";
+    dialog.tabIndex = -1;
     dialog.innerHTML = `<form method="dialog"><h2>Upload one file into Dolly</h2>
       <div><p>Only the file you choose, or drop here, enters the sandbox.</p>
       <input type="file" aria-label="Choose file to upload"><progress hidden></progress>
@@ -186,6 +190,8 @@ export function chooseUploadFile(mount, controller) {
     mount.append(dialog);
     if (document.pointerLockElement) document.exitPointerLock();
     dialog.showModal();
+    dialog.focus();
+    answersOnlyWhenStill(dialog);
   });
 }
 

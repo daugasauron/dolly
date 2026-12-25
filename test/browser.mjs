@@ -364,6 +364,11 @@ export async function answerAsk(page, answer) {
   return said;
 }
 
+// Resolves once what a program made the page show takes an answer (page/look.mjs, answersOnlyWhenStill): it was on the
+// screen, and no key or button was pressed, for half a second.
+export const answerable = page => page.evaluate(() => new Promise(resolve =>
+  requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 550)))));
+
 export async function browserTest(label, { image = "default", server: serverOptions, timeout = 120_000, launch = {}, browsers } = {}, test) {
   const asked = process.argv.slice(2);
   // A test whose claim is not the browser's names the one that shows it (`browsers`); another runs it
