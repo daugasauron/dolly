@@ -89,14 +89,16 @@ for (const browser of browsers) await demoTest(`shakira${phone ? " on a phone's 
     assert.ok(after.x - before.x > size.width * 0.05 && after.y - before.y > size.height * 0.06, "it went with the hand");
 
     // The house in one's hands: a press on another room is the way into it, and the green shell is not there.
+    // It comes up in half a second, or in nine pictures where those take longer; a press before that is not on the room it will be on.
+    const pictures = () => page.evaluate(() => __dolly.gpu.stats.presents), floor = await pictures();
     await leader("v"); await delay(1500);
+    await until("the house comes up", async () => await pictures() >= floor + 14, 30_000);
     await shot("8-the-house");
     assert.ok((await found(green)).count > 100, "in the model its window shows the same");
     await page.mouse.click(...await at(0.78, 0.42)); await delay(500); // The bare wall of the sixth room.
     await shot("9-into-it");
-    await delay(3000);
+    await until("in the other room it is not", async () => ((await found(green))?.count ?? 0) < 20_000, 30_000);
     await shot("10-another-room");
-    assert.ok(((await found(green))?.count ?? 0) < 20_000, "in the other room it is not");
 
     // Windows open while the pointer goes about: one asked for where it is before it was ever drawn ended the house (26 December).
     for (let window = 0; window < 6; window++) {
