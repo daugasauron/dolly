@@ -1,0 +1,26 @@
+# While Blender or Godot has the page there is no way back to cher but quitting it
+
+- STATUS: OPEN
+- PRIORITY: 240
+- TAGS: cher,blender,godot,display
+
+## State
+
+Found by the demo swarm of 24 December 2026; explored, not mended (the owner: "This work should not implement/fix those tasks"). Branches named below
+hold evidence or a first try and are not merged. Lines of code are those of commit edf841846, on the branch `round/0.1.12` and not on main.
+
+## The finding
+
+(01, 25 December 2026, from the sources and two plays of cher5; put together by the coordinator)
+
+**What one sees.** In cher, Blender opens from the finder and fills the page. The backquote is then Blender's own, the page's "keys" button belongs to its lease, and no key or finger reaches cher: other workspaces are out of reach until one quits (Ctrl+Q in Blender).
+
+**Why.** The leases of screen, keys and fingers are stacks, and only the topmost reads. A lease goes on top only for a descendant of the one there; cher is Blender's ancestor. The covered program would keep its lease, but its GPU present is refused with `EBUSY` while it is covered.
+
+**Decided 25 December** (coordinator): no new rule in the core. A program is to be a window of cher's, as SDL's programs are already; then the leader, the bar, the workspaces and the phone's button work without a word about the page.
+
+1. Now, without a build: Blender and Godot open as X windows where there is an X server, so they can run in one inside cher like the office programs. Each frame is read back from the card and goes through X; how slow that is gets measured (one play queued). If it is good enough to work in, it is the default in cher.
+2. For their next builds: a window surface in Blender's and Godot's own Dolly drivers, as in SDL's, so that a frame stays on the card.
+3. Until then cher says beforehand: "blender takes the whole page; quit it to come back".
+
+**How to know it's done.** Blender on workspace 2, the terminal on 1, and back and forth by the leader key and by a finger; the frame rate of Blender's viewport in the window beside that on the whole page.
