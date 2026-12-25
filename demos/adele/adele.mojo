@@ -187,6 +187,7 @@ struct Browser(Movable):
     var baseline: Int  # A row's text's, from its top.
     var icons: Bool  # The font has the Nerd Font's icons (whitney-fonts); else drawn ones stand in.
     var directory: Directory
+    var names: List[String]  # The folder's, as they were at the last look.
     var selected: Int  # In `directory.shown`.
     var scrolled: Int  # The pixels of rows above the first shown.
     var held: Bool  # The pointer is down on the list,
@@ -219,6 +220,7 @@ struct Browser(Movable):
         self.cell = 0
         self.baseline = 0
         self.directory = Directory(start)
+        self.names = List[String]()
         self.selected = 0
         self.scrolled = 0
         self.held = False
@@ -299,10 +301,12 @@ struct Browser(Movable):
 
     def look(mut self) -> Bool:
         """The folder as it is by now, the same entry selected; whether anything changed."""
-        if not self.directory.stale():
-            return False
         var was = self.directory.entry(self.selected).name if self.directory.shown else String()
         try:
+            var names = listdir(self.directory.path)
+            if names == self.names:
+                return False
+            self.names = names^
             self.directory.load()
         except:
             self.go(self.directory.parent())

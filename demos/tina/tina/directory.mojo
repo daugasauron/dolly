@@ -32,7 +32,6 @@ def joined(folder: String, name: String) -> String:
 
 struct Directory(Movable):
     var path: String
-    var names: List[String]  # As the folder listed them.
     var entries: List[Entry]  # All of them, in order.
     var shown: List[Int]  # Those shown: their places in `entries`.
     var hidden: Bool  # Names beginning with `.` shown.
@@ -40,7 +39,6 @@ struct Directory(Movable):
 
     def __init__(out self, path: String, hidden: Bool = False) raises:
         self.path = path
-        self.names = List[String]()
         self.entries = List[Entry]()
         self.shown = List[Int]()
         self.hidden = hidden
@@ -50,8 +48,7 @@ struct Directory(Movable):
     def load(mut self) raises:
         """The folder's entries read again, sorted, narrowed."""
         self.entries.clear()
-        self.names = listdir(self.path)
-        for name in self.names:
+        for name in listdir(self.path):
             var path = joined(self.path, name)
             var folder = isdir(path)
             var size = 0
@@ -66,13 +63,6 @@ struct Directory(Movable):
                 at -= 1
             self.entries.insert(at, entry^)
         self.narrow()
-
-    def stale(self) -> Bool:
-        """Whether a name has come or gone since it was read, or the folder itself has gone."""
-        try:
-            return listdir(self.path) != self.names
-        except:
-            return True
 
     def narrow(mut self):
         """`shown` again from `hidden` and `query`."""
