@@ -37,12 +37,15 @@
       h1 { color: #f2d45c; font-size: 2.6rem; line-height: 1; }
       header p { max-width: 46rem; margin-top: 1.1rem; }
       header .quiet { margin-top: 0.4rem; }
+      header .jump { display: flex; gap: 1.6rem; margin-top: 0.6rem; }
+      .jump a { padding: 0.5rem 0; }
+      [id] { scroll-margin-top: 1rem; }
       .quiet, .card span, .tiles small { color: #b7b1a6; }
       h2 { margin: 0 0 0.6rem; color: #b7b1a6; font-size: 0.9rem; text-transform: uppercase; }
       .card, .tiles a { border: 1px solid #77736c; text-decoration: none; }
       .card b, .tiles b { color: #f2d45c; font-weight: inherit; }
       .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
-      .new { margin: 1.6rem 0 2.2rem; }
+      .new { margin: 1rem 0 2.2rem; }
       .new .card:nth-child(-n + 2) { grid-column: 1 / -1; }
       .card { display: block; padding-bottom: 0.6rem; }
       .card img, .card i { position: relative; display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; background: #1c1c1c; }
@@ -87,30 +90,31 @@
         <h1>DOLLY</h1>
         <p>A small computer that runs in this page. Nothing is installed on your device and no server runs it: the page's files are the whole system.</p>
         <p class="quiet">Pick something. It is fetched once and opens in a window here.</p>
+        <p class="jump"><a href="#demos">Demos</a> <a href="#start">Start</a> <a href="#programs">Programs</a></p>
         <noscript><p>The programs need JavaScript. This page, the videos and the documentation do not.</p></noscript>
       </header>
       <main>
-        <nav class="cards new" aria-label="New">
-          <a class="card" href="./dominoes/" data-window="Dominoes, one evening long" data-still><img src="./front/dominoes-page.webp" alt="" width="1280" height="800" fetchpriority="high" decoding="async">
-            <b>Dominoes, one evening long</b> <span>6,952 stones in a hall, and one push.</span></a>
+        <nav class="cards new" id="demos" aria-label="Demos">
+          <a class="card" href="./dominoes/" data-window="Dominoes" data-still><img src="./front/dominoes-page.webp" alt="" width="1280" height="800" fetchpriority="high" decoding="async">
+            <b>Dominoes, one evening long</b> <span>6,952 stones and one push.</span></a>
           <a class="card" href="./gorge/" data-window="Six worlds" data-still><img src="./front/gorge-page.webp" alt="" width="1280" height="800" decoding="async">
-            <b>Six worlds</b> <span>A street in the rain, a reef, a canyon, snow.</span></a>
-          <a class="card" href="./forest-alone/" data-window="A forest of every line" data-still><img src="./front/forest-alone-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
-            <b>A forest of every line</b> <span>Dolly&#x27;s history: each file a tree, what was deleted a stump.</span></a>
+            <b>Six worlds to walk through</b> <span>A street in the rain, a reef, a canyon, snow, crystals, a cathedral.</span></a>
+          <a class="card" href="./furor/" data-window="The office" data-still><img src="./front/furor-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
+            <b>An office you can break</b> <span>Seven tools, and it goes back together.</span></a>
+          <a class="card" href="./forest-alone/" data-window="The forest" data-still><img src="./front/forest-alone-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
+            <b>Every line Dolly ever had, as a forest</b> <span>Each file a tree, what was deleted a stump.</span></a>
+          <a class="card" href="./shakira/" data-window="A house of windows" data-still><img src="./front/shakira-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
+            <b>A house of windows over the sea</b> <span>Four rooms with running programs in them.</span></a>
           <a class="card" href="./rise/" data-window="A city that rises" data-still><img src="./front/rise-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
-            <b>A city that rises</b> <span>Git is compiled, and its houses go up.</span></a>
-          <a class="card" href="./shakira/" data-window="A house over the sea" data-still><img src="./front/shakira-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
-            <b>A house over the sea</b> <span>Windows with running programs, in rooms.</span></a>
+            <b>A city that rises while Git is compiled</b> <span>A house for each file; the slower, the higher.</span></a>
           <a class="card" href="./world/" data-window="Twenty lines of C" data-still><img src="./front/world-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
-            <b>Twenty lines of C</b> <span>Change a number and the mountains move.</span></a>
+            <b>A world made of twenty lines of C</b> <span>Change a number and the mountains move.</span></a>
           <a class="card" href="./gravity/" data-window="A city of its own code" data-still><img src="./front/gravity-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
-            <b>A city of its own code</b> <span>Turn gravity up; the engine compiles anew.</span></a>
-          <a class="card" href="./bell/" data-window="A bell" data-still><img src="./front/bell-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
-            <b>A bell</b> <span>Shape it, strike it, hang it in an abbey.</span></a>
+            <b>A city built from the code that holds it up</b> <span>Turn gravity up; the engine compiles anew.</span></a>
+          <a class="card" href="./bell/" data-window="The bell" data-still><img src="./front/bell-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
+            <b>Shape a bell and hear what it became</b> <span>641 kg of bronze, with sound.</span></a>
           <a class="card" href="./every-byte-land/" data-window="Every byte" data-still><img src="./front/every-byte-land-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
-            <b>Every byte</b> <span>This computer&#x27;s files as a country.</span></a>
-          <a class="card" href="./machine-page/" data-window="Machine" data-still><i aria-hidden="true"></i>
-            <b>Machine</b> <span></span></a>
+            <b>Every byte of this computer</b> <span>Its files as one country, a column for each byte.</span></a>
         </nav>
         <nav aria-labelledby="start">
           <h2 id="start">Start</h2>
@@ -119,11 +123,11 @@
             <b>Terminal</b> <span>A shell, its text tools, and amy, which installs the rest.</span></a>
           <a class="card" href="./landing/" data-window="Desktop"><img src="./front/landing-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>Desktop</b> <span>Windows, tiles and tabs, and every program below one tap away.</span></a>
-          <a class="card" href="./workspace/" data-window="Workspace with an agent"><img src="./front/workspace-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
+          <a class="card" href="./workspace/" data-window="Workspace"><img src="./front/workspace-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>Workspace with an agent</b> <span>Say what you need. It installs the programs and opens them in windows.</span></a>
           </div>
         </nav>
-        <nav class="groups" aria-label="Programs">
+        <nav class="groups" id="programs" aria-label="Programs">
         <section>
           <h2>Agents</h2>
           <div class="tiles">
