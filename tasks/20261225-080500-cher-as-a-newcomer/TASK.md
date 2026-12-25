@@ -136,3 +136,18 @@ the mend of that one, and the guide's mended examples (`fix/amy-guide-list` a4d5
   Only looked up, never run: less, curl, secretenv, nvim, dte, vi, tmux, npm, pi-llm.
 - **Open:** the mend of the finder in a browser, on a build of this branch; a window that was narrowed and is not
   in front shows its title's buttons twice; "jq . a.json" in the finder finds jq and does not run the line.
+
+## A sideways pull belongs to the program (26 December, `next/cher-amy`)
+
+On a phone's narrow screen with two workspaces cher took a program's quick sideways pull (a slider, a marked text)
+for the swipe between workspaces, and held every press in a window back until it had moved 8 CSS pixels, lifted or
+rested half a second. Found by agents R2 (in rise) and 01 (in the source).
+
+A swipe now begins only on the bar, or where there is no window. A press in a window reaches its program at once.
+A finger on the bar: sideways it is the swipe, half a second at rest the keys, a tap a tap; low on a bar at the
+bottom, up is the keys. That also mends taps in the lowest 40 pixels of a bar at the bottom, which did nothing.
+Price: nobody changes workspace any more by swiping across a program.
+
+State: written, its types checked with the PC's mojo (Dolly's two device calls stubbed); not built as an image, no
+browser run. `demos/cher/test/cher-touch-browser.mjs` has the new cases: the pull in a window, the swipe along the bar
+at the top and at the bottom, the tap and the swipe up low on it.

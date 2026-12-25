@@ -9,8 +9,8 @@ Fingers (touch@0, a phone's) reach the same keys: a swipe up from the bottom edg
 the bar for half a second (a shorter one is a tap there), or the page's keys
 button (shown once a finger has touched), opens the keys panel as a band of tiles at the bottom; a tap on a tile types its
 key (a group's opens its own), a swipe to the right goes back a step, a tap elsewhere ends it; any
-other finger is a pointer to the window under it. On a phone's narrow screen a sideways drag, a
-finger's or the mouse's, moves between the workspaces (desk.mojo).
+other finger is a pointer to the window under it. On a phone's narrow screen a sideways drag on the
+bar, a finger's or the mouse's, moves between the workspaces (desk.mojo).
 
 Its state goes to /tmp/cher/state for the bar and anyone (`workspaces`, the ones with windows;
 `shown`; `next WIDTH HEIGHT`, the size a window opened now is asked; `scale`, the screen's in thousandths; `waits WORKSPACE NAME`, what is started when that is first shown (the keys file's `start`);
@@ -36,7 +36,7 @@ from std.sys import argv
 from std.time import perf_counter_ns
 
 from bindings import Binding, Bindings
-from desk import LONG_MS, Desk, Waiting
+from desk import LONG_MS, SLOP, Desk, Waiting
 from held import Leases
 from pace import Pace
 from screen import FrameTimes, Screen
@@ -61,7 +61,7 @@ struct Finger(Movable):
     var y: Int
     var edge: Bool  # Down on the bottom's band: a swipe up opens the panel.
     var pointer: Bool  # A pointer to the windows.
-    var held: Bool  # Down on the bar: its press waits, a tap at its lift or the leader at LONG_MS.
+    var held: Bool  # Down on the bar: its press waits, a swipe once it goes sideways, a tap at its lift or the leader at LONG_MS.
     var since: Int  # When it went down (perf_counter_ns).
     var further: List[Tuple[Int, UInt64]]  # Each further finger, and its window until it lifts.
 
@@ -122,7 +122,7 @@ def touched(mut desk: Desk, mut bindings: Bindings, mut finger: Finger, touch: T
         finger.y = y
         finger.edge = not tiles and y >= desk.height - EDGE
         var at = desk.window_at(x, y)
-        finger.held = not tiles and not finger.edge and at >= 0 and desk.windows[at].workspace == 0
+        finger.held = not tiles and at >= 0 and desk.windows[at].workspace == 0
         finger.since = Int(perf_counter_ns())
         finger.pointer = not tiles and not finger.edge and not finger.held
         if finger.pointer:
@@ -135,14 +135,26 @@ def touched(mut desk: Desk, mut bindings: Bindings, mut finger: Finger, touch: T
         further(desk, finger, touch)
         return
     var ended = touch.phase == UP or touch.phase == CANCEL
-    if finger.held:
-        if ended:
+    if finger.held and not ended:
+        var across = abs(x - finger.x)
+        if across >= desk.css(SLOP) and across > abs(y - finger.y) and desk.swipes(finger.x, finger.y):
             finger.held = False
+            finger.edge = False
+            finger.pointer = True
+            var down = as_pointer(touch, PRESS)
+            down.x = Int32(finger.x)
+            down.y = Int32(finger.y)
+            desk.route(down^)
+            desk.route(as_pointer(touch, MOVE))
+        return
+    if finger.held:
+        finger.held = False
+        if not finger.edge or finger.y - y <= SWIPE:  # Not up from a bar at the bottom.
             finger.id = -1
             if touch.phase == UP:  # A tap on the bar: its press and release.
                 desk.route(as_pointer(touch, PRESS))
                 desk.route(as_pointer(touch, RELEASE))
-        return
+            return
     if finger.pointer:
         desk.route(as_pointer(touch, RELEASE if ended else MOVE))
     if not ended or finger.pointer:
@@ -417,8 +429,6 @@ def main() raises:
         var keeps_ms = desk.keeps()
         if keeps_ms >= 0:  # A window that may keep its size, looked at again.
             timeout = min(timeout, keeps_ms + 1)
-        if desk.rests() >= 0:  # A finger that rests is its window's then.
-            timeout = min(timeout, desk.rests() + 1)
         if desk.swipe.settling:  # A swipe's settle moves on with the clock.
             timeout = min(timeout, 1)
         if unseen_until != 0:
@@ -473,7 +483,6 @@ def main() raises:
             # The panel of the keys that may follow, at once, as the sequence goes; gone at its end.
             if keyed and (typed != 0 or len(bindings.typed) != 0):
                 panel(desk, bindings.panel(), font, bindings.panel_text)
-        desk.rested()  # After what was moved meanwhile.
         changes.clear()
         manager.changes(changes)
         for change in changes:

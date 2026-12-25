@@ -19,8 +19,9 @@ side moves them all. A desktop window (`desktop TITLE`)
 is full and under every other window of its workspace. Each window is on a workspace, and only the
 shown workspace's windows are drawn (a switch draws the others' last frames at once, nothing
 redrawn); the window titled `bar` is on every one, across the top or the bottom. On a narrow screen
-a sideways drag is a swipe between workspaces: the shown one and its neighbour follow the pointer,
-and the lift settles on one of them. Sizes are CSS pixels times the screen's scale. It only manages
+a sideways drag on the bar, or where no window is, is a swipe between workspaces: the shown one and
+its neighbour follow the pointer, and the lift settles on one of them. A window's own pixels are its
+program's: a value pulled sideways there moves no workspace. Sizes are CSS pixels times the screen's scale. It only manages
 windows.
 """
 
@@ -58,7 +59,7 @@ comptime NARROW = 700  # A screen narrower, in CSS pixels, is a phone's: each wi
 # SETTLE_MS at most, SETTLE_MIN_MS at least.
 comptime SLOP = 8
 comptime OPENS_MS = 60_000  # How long a program that was installed may take to open its window.
-comptime LONG_MS = 500  # A finger that has rested so long: on the bar it is the leader, elsewhere its window's and no swipe.
+comptime LONG_MS = 500  # A finger that has rested so long on the bar is the leader.
 comptime SAMPLE_MS = 100
 comptime STILL_MS = 40
 comptime FLING = 400
@@ -205,7 +206,7 @@ struct Swipe(Movable):
     """A narrow screen's swipe between workspaces: the press held until its first move says which way
     it goes, the slide that follows the pointer sideways, and the settle after the lift."""
 
-    var holding: Bool  # A press held back: sideways it is the swipe's, else the window's after all.
+    var holding: Bool  # A press held back: sideways it is the swipe's, else the bar's after all.
     var held: Record
     var sliding: Bool
     var x: Int  # The press's point.
@@ -1761,12 +1762,9 @@ struct Desk(Movable):
             record.y = Int32(Int(record.y) * w.own[1] // at.height)
         self.send(w.id, record^)
 
-    def shared(mut self, x: Int, y: Int) raises -> UInt64:
+    def shared(self, x: Int, y: Int) -> UInt64:
         """The window that has the pointer, where the point is in it too, for a further finger there;
-        0: none. Two fingers are no swipe between the workspaces: the first's press goes to its window."""
-        if self.swipe.holding:
-            self.swipe.holding = False
-            self.press(self.swipe.held.copy())
+        0: none."""
         var id = self.captured if self.captured != 0 else self.grabbed
         var at = self.window_at(x, y)
         return id if at >= 0 and self.windows[at].id == id and Self.on_picture(self.windows[at], x, y) else 0
@@ -1848,11 +1846,11 @@ struct Desk(Movable):
 
     def swipes(self, x: Int, y: Int) -> Bool:
         """Whether a press there may begin a swipe: on a narrow screen with another workspace to go
-        to, no keys panel up, not on the bar or a popup."""
+        to, no keys panel up, on the bar or where no window is."""
         if not self.narrow() or self.panel >= 0 or len(self.workspaces()) < 2:
             return False
         var at = self.window_at(x, y)
-        return at < 0 or (self.windows[at].workspace != 0 and not self.windows[at].popup)
+        return at < 0 or self.windows[at].workspace == 0
 
     def slide_to(mut self, x: Int):
         """The shown workspace moved as far as the pointer from its press, its neighbour beside it; a
@@ -1909,8 +1907,7 @@ struct Desk(Movable):
     def swiped(mut self, record: Record) raises -> Bool:
         """Whether a swipe takes the pointer's record. A press where one may begin is held until the
         pointer has gone SLOP one way: sideways it slides the workspaces, else the press goes to the
-        window after all, and the record that decided with it (as does a release that comes first).
-        One that has rested goes there too (`rested`)."""
+        bar after all, and the record that decided with it (as does a release that comes first)."""
         var x = Int(record.x)
         if record.action == PRESS:
             self.settled()
@@ -1944,16 +1941,6 @@ struct Desk(Movable):
                 self.swipe.sample(self.now, x)
             return True
         return False
-
-    def rests(self) -> Int:
-        """How long until a press held back has rested LONG_MS, in ms; -1 where none is."""
-        return max(0, self.swipe.samples[0][0] + LONG_MS - self.now) if self.swipe.holding else -1
-
-    def rested(mut self) raises:
-        """A press that has rested is no swipe: it goes to its window where it went down, and all of its finger after it."""
-        if self.rests() == 0:
-            self.swipe.holding = False
-            self.press(self.swipe.held.copy())
 
     def route(mut self, var record: Record) raises:
         """An input@0 record: keys to the focused window, the pointer to the window under it, or all of
