@@ -1,14 +1,16 @@
 // Dolly needs cross-origin isolation. Where the host sends no COOP and COEP
 // headers, coi-serviceworker.js adds them: the page registers it and loads again
 // under it, once; boot() says so if that did not isolate it.
-if (!crossOriginIsolated && navigator.serviceWorker && !sessionStorage.getItem("dolly-isolation-retry")) {
-  sessionStorage.setItem("dolly-isolation-retry", "1");
-  await navigator.serviceWorker.register("./coi-serviceworker.js");
-  await navigator.serviceWorker.ready;
-  location.reload();
-  await new Promise(() => {});
-}
-sessionStorage.removeItem("dolly-isolation-retry");
+try {
+  if (!crossOriginIsolated && navigator.serviceWorker && !sessionStorage.getItem("dolly-isolation-retry")) {
+    sessionStorage.setItem("dolly-isolation-retry", "1");
+    await navigator.serviceWorker.register("./coi-serviceworker.js");
+    await navigator.serviceWorker.ready;
+    location.reload();
+    await new Promise(() => {});
+  }
+  sessionStorage.removeItem("dolly-isolation-retry");
+} catch {} // The browser keeps no data for this page.
 const { boot } = await import("./dolly/page/browser.mjs");
 const { images, image, modules } = await import("./image/index.mjs");
 

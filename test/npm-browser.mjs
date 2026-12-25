@@ -782,6 +782,89 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
       }
       process.kill(-notesStart.pid);
 
+      // The same project with saves, whose page asks about them at its start.
+      await writeFile(notesRecipe, (await readFile(notesRecipe, "utf8")).replace("REQUIRES HOST input@0\n", "REQUIRES HOST input@0\nREQUIRES HOST snapshot@0\n"));
+      const notesPage = join(notesApp, "public/index.html");
+      await writeFile(notesPage, (await readFile(notesPage, "utf8")).replace('<footer id="saves"', '<footer id="saves" data-ask'));
+      await npm(notesApp, buildLine);
+      const keptSite = await serve(true, notesSite), keeping = await newPage();
+      servers.push(keptSite);
+      keeping.on("dialog", dialog => dialog.accept());
+      const saveSays = (page, pattern) => page.locator("#saves").filter({ hasText: pattern }).waitFor({ timeout: 120_000 });
+      const press = words => keeping.getByRole("button", { name: words, exact: true }).click();
+      const until = async (done, what) => within((async () => { while (!await done()) await new Promise(later => setTimeout(later, 200)); })(), 120, what);
+      const question = async () => {
+        const before = modelAsked.length;
+        await keeping.keyboard.type("Write the notes of the next version.");
+        await keeping.keyboard.press("Enter");
+        await until(() => modelAsked.length >= before + 2, "the model's answer");
+      };
+      // The saves of each version of Dolly: { [version]: { [name]: updatedAt } }. First, the newest one is written once more,
+      // as another tab or, under that name, an earlier version of Dolly would have left it.
+      const savesOf = (change = {}) => keeping.evaluate(async ({ as, by, name, after = 1 }) => {
+        const opened = database => new Promise((done, failed) => Object.assign(indexedDB.open(database, 1), { onsuccess: event => done(event.target.result),
+          onerror: failed, onupgradeneeded: event => event.target.result.createObjectStore("sessions", { keyPath: "name" }) }));
+        const run = async (database, mode, work) => {
+          const store = await opened(database), active = store.transaction("sessions", mode), request = work(active.objectStore("sessions"));
+          await new Promise((done, failed) => Object.assign(active, { oncomplete: done, onabort: failed }));
+          store.close();
+          return request.result;
+        };
+        const databases = async () => (await indexedDB.databases()).map(({ name }) => name).filter(name => name.startsWith("dolly-sessions-v")), older = "dolly-sessions-v0.0.1";
+        if (as) {
+          const ours = (await databases()).find(database => database !== older), [save] = await run(ours, "readonly", saves => saves.getAll());
+          await run(by === "earlier" ? older : ours, "readwrite", saves => saves.put({ ...save, name: name ?? save.name, updatedAt: save.updatedAt + after }));
+        }
+        const all = {};
+        for (const database of await databases()) all[database === older ? "earlier" : "ours"] = Object.fromEntries((await run(database, "readonly", saves => saves.getAll())).map(save => [save.name, save.updatedAt]));
+        return all;
+      }, change);
+      const saved = /Saved as release-notes, in this browser\./;
+      await booted(keeping, `${origin(keptSite)}/`, firstWords);
+      await saveSays(keeping, /a key typed into \/login/);
+      await press("Save after each answer");
+      await saveSays(keeping, saved);
+      const firstSave = (await savesOf()).ours["release-notes"];
+      await question();
+      await until(async () => (await savesOf()).ours["release-notes"] > firstSave, "a save after the answer, which nobody pressed for");
+      await saveSays(keeping, saved);
+      // Another tab saved meanwhile, and the person keeps that save: this page's own next one is not made, and it says so.
+      await savesOf({ as: "another tab" });
+      await press("Save");
+      const whose = keeping.locator(".dolly-ask[open]").filter({ hasText: /saved from another tab/ });
+      await whose.getByRole("button", { name: "Cancel" }).click({ timeout: 120_000 });
+      await question();
+      await saveSays(keeping, /Not saved: .*saved from another tab.*not tried again before you press Save\. Stop saving by itself Delete this save/);
+      await press("Save");
+      await whose.getByRole("button", { name: "Replace" }).click({ timeout: 120_000 });
+      await saveSays(keeping, saved);
+      // A save an earlier version of Dolly made after this one's newest is named; Delete takes a save out of every version's.
+      await savesOf({ as: "spring", by: "earlier", name: "spring", after: 3_600_000 });
+      await booted(keeping, `${origin(keptSite)}/`, /Notes written\.|Ask for something/);
+      await saveSays(keeping, /Opened release-notes\. An earlier version of Dolly saved spring after it\./);
+      await savesOf({ as: "release-notes", by: "earlier" });
+      await savesOf({ as: "winter", name: "winter" });
+      await press("Delete this save");
+      await saveSays(keeping, /release-notes is deleted\. Still saved here: spring, winter\. Delete spring Delete winter/);
+      await press("Delete winter");
+      await saveSays(keeping, /winter is deleted\. Still saved here: spring\./);
+      assert.deepEqual(Object.fromEntries(Object.entries(await savesOf()).map(([version, saves]) => [version, Object.keys(saves)])), { ours: [], earlier: ["spring"] });
+      // With no save of this version's the plain address takes the files of the earlier version's newest.
+      await booted(keeping, `${origin(keptSite)}/`, firstWords);
+      await saveSays(keeping, /The files an earlier version of Dolly saved as spring are in \/workspace\/recovered-spring\. A key typed into \/login may be among them\./);
+      await press("Delete that save");
+      await saveSays(keeping, /spring is deleted\. Nothing here is saved\./);
+      assert.deepEqual(await savesOf(), { ours: {}, earlier: {} });
+      await keeping.close();
+      // Where the browser refuses the page its storage, the sandbox starts, and the line says that nothing can be saved.
+      const refusedStorage = await newPage();
+      await refusedStorage.addInitScript(() => { for (const store of ["localStorage", "sessionStorage", "indexedDB"]) {
+        Object.defineProperty(window, store, { get() { throw new DOMException("refused", "SecurityError"); } });
+      } });
+      await booted(refusedStorage, `${origin(keptSite)}/`, firstWords);
+      await saveSays(refusedStorage, /nothing here can be saved/);
+      await refusedStorage.close();
+
       // Each example of the packages' READMEs (config/npm-examples.md), in a sandbox that has them all.
       if (whole) {
         const papers = join(other, "deep/papers");
