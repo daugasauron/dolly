@@ -6,7 +6,7 @@ Titles, edges, double presses and the right button do what they do on any deskto
 other and are seen in both; glass refracts what hangs behind it. A bar, menus, hints and the finder of programs (installed
 ones, amy's and files; `C-x` twice removes one installed there) lie on the screen itself.
 
-The house has four rooms, two by two. In each room stands the house itself, small (`doll.mojo`): the same rooms with the same
+The house has six rooms, three by two, on a phone two by three. In each room stands the house itself, small (`doll.mojo`): the same rooms with the same
 windows, live, for a ray that enters the model is scaled and goes on in the house (`entered` in `sheet.mojo`). Taken before the
 eye, a press on a room in it moves the eye into it, and by then it is the house; a window is carried in it from room to
 room, or out of it into the room round it, where it is as large as life. In the model's rooms the model stands again.
@@ -27,6 +27,18 @@ phone when one enters their room. Until then a picture of each hangs in its plac
 - `supply.mojo`: what is fetched after the first picture, and in which order.
 - `shakira.mojo`: the loop. A window's surface is copied on the device; a frame file's damaged rows go up from the CPU.
 - `test/look.mojo` draws the room to a file on this machine's own device, without Dolly.
+
+## Cables
+
+What one program puts out can be what another one works on. A window whose program puts something out has a ring at its right edge
+with a cable in it; let go in the air, a box opens there and asks what the cable should go to (`apps/box.mojo`): one line of the
+shell, run by a process of its own, its output a picture or a text in the window and in that window's ring. A number in the
+line can be pulled; the box runs again, and so does each one behind it. Pulled off its left ring, a box reads nothing.
+
+The programs hold the truth, the room only draws it. A box's folder is `/tmp/cable/N`: `run` (`RUN STATE CODE IN OUT PATH`, PATH the
+file its output is in), `line` (the number of the box it reads, then its line), and `want`, which the room writes when a hand has
+plugged a cable in. The room starts each program with `CABLE=N` in its environment; one that shows a file calls
+`box_pours(N, path)` (`apps/cable.h`), and has a ring. `cable.mojo` is the room's half: ends, ropes and the hand.
 
 ## What the room offers a program
 
@@ -75,7 +87,7 @@ each window `window ID X Y Z`, its middle, the direction its face looks in, its 
 `/tmp/shakira/windows` lists the windows, `ID TITLE` a line, the front one first.
 
 `/tmp/shakira/command`, then SIGUSR1 to the process in `/tmp/shakira/pid`: a line each of `tidy`, `letters N` (the text's size,
-percent), `house`, `room N`, `name N TEXT`, `window ROOM [ANGLE RISE WIDTH HEIGHT HOW] COMMAND`, `past`, `glass`, `evening`, `night`, `home`,
+percent), `house`, `room N`, `name N TEXT`, `window ROOM [ANGLE RISE WIDTH HEIGHT HOW] COMMAND`, `poster` with the same words (only the program's picture, until it is pressed), `past`, `glass`, `evening`, `night`, `home`,
 `look YAW PITCH NEAR`, `front ID`, `shelf ID`, `close ID`, `hang ID X Y Z YAW PITCH` (in screens' heights, radians). The same lines,
 in `$HOME/.config/shakira/house`, are how the house was left; `/etc/shakira/house` is the one it begins with.
 
@@ -86,12 +98,14 @@ in `$HOME/.config/shakira/house`, are how the house was left; `/etc/shakira/hous
 ## Images
 
 - `shakira-build`: shakira, the window manager, as a package.
-- `shakira`: a house of four rooms with programs at work in each of them.
-- `shakira-film`: the film of the fourth room.
+- `shakira-apps`: the house's own programs (`apps/`): `view` for pictures, texts and PDF pages, `store`, which is amy with pictures, and `box`.
+- `shakira`: the house, its six rooms furnished.
+- `shakira-film`: the film of the room of pictures.
 
 The image holds what the first picture and the first programs need. The others are packages: while their pictures hang, the
 house fetches one after the other with amy, first what was pressed, then for the room one is in, then the rest
 (`supply.mojo`; `/etc/shakira/needs` says which command needs what). A picture's title says how far its program is.
 
-In its rooms: a shell, Ladybird and adele; a city of files and Neovim; ClassiCube and a paper king; a film
-(`film.mp4`: from the street into the reef, filmed in the demo of six worlds).
+In its rooms: home (a photograph, a shell, the files), amy, the office (GridCraft, WordCraft, DeckCraft), pictures (a film and
+PhotoCraft; `film.mp4`: from the street into the reef, filmed in the demo of six worlds), demos (a city of files, snow globes, a
+page in Ladybird) and the workshop (Neovim, System Monitor, Python). What takes long to fetch is a poster.

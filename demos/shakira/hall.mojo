@@ -2738,11 +2738,11 @@ struct Hall(Movable):
                     _ = all.ropes.pop(n)
         for n in range(len(all.ends)):
             var source = all.of(all.ends[n].source)
-            if source >= 0 and all.rope(all.ends[source].id, all.ends[n].id) < 0:
+            if source >= 0 and all.pulled != all.ends[source].id and all.rope(all.ends[source].id, all.ends[n].id) < 0:
                 var a = self.find(all.ends[source].id)
                 var b = self.find(all.ends[n].id)
                 var loose = all.rope(all.ends[source].id, 0)
-                if loose >= 0 and all.pulled != all.ends[source].id and b >= 0:
+                if loose >= 0 and b >= 0:
                     all.ropes[loose].to = all.ends[n].id
                 elif a >= 0 and b >= 0 and self.sheets[b].seen > 0.4:
                     all.ropes.append(Rope(all.ends[source].id, all.ends[n].id, socket(self.sheets[a], True), socket(self.sheets[b], False)))
