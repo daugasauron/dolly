@@ -29,8 +29,8 @@ In the copy after it (built and tested on `swarm/cher-try`, see its line below):
 - Keys typed before the first window are that window's; cher had thrown them away.
 - A phone on its side: the bar says "tap menu" where a finger points, and is a finger high; a finger's drag scrolls the terminal at any
   width, and held still first it selects.
-- Closing an X program's window asks the program first (WM_DELETE_WINDOW): Mousepad's question about unsaved text appears, Escape goes back,
-  a second close within a second of the first ends it. Whole desktops and terminals with an editor inside do not ask yet
+- Closing an X program's window asks the program first (WM_DELETE_WINDOW): Mousepad's question about unsaved text appears, Escape goes back.
+  A second close, a second or more after the first and with nothing pressed between, ends the program all the same. Whole desktops and terminals with an editor inside do not ask yet
   (`demos/x11/xsdl/sdl.c`; `demos/cher/test/x-dialog-browser.mjs`).
 - `demos/x11/x-focus.c` decides who has the keys among an X server's windows, by a table of rules with a native case each
   (`demos/x11/test/x-focus.c`): a window that opens alone gets the whole screen, a closed one's keys go back to who had them.
