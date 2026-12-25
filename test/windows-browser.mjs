@@ -19,6 +19,8 @@ const cases = {
   cut: { url: /^\/default\/$/, refuse: response => response.destroy() },
   "late page": { url: /^\/default\/$/, after: 20_000 },
   "late scripts": { url: /^\/site\/site\.mjs$/, after: 20_000 },
+  "late kernel": { url: /^\/dist\/dolly\.wasm$/, after: 40_000 },
+  "still kernel": { url: /^\/host\/runtime\/grower\.mjs$/, refuse: response => response.writeHead(200, { "content-type": "text/javascript", "cross-origin-embedder-policy": "require-corp" }).end() },
   "late image": { url: /^\/dist\//, after: 60_000 },
 };
 async function handle(request, response, path, headers) {
@@ -38,8 +40,12 @@ const windowOf = (page, index) => {
   return { section, bar: section.locator("header"), title: section.locator(".title"), press: name => section.getByRole("button", { name, exact: true }).click() };
 };
 async function ready(page, index) {
+  // From outside: a wait begun in a frame that is still empty does not see the page that comes.
+  await page.waitForFunction(index => {
+    const inside = document.querySelectorAll(".dolly-window iframe")[index]?.contentWindow;
+    return ["ready", "failed"].includes(inside?.document?.documentElement?.dataset.dollyStatus) && inside.__dolly !== undefined;
+  }, index, { timeout: 60_000 });
   const frame = await (await page.locator(".dolly-window iframe").nth(index).elementHandle()).contentFrame();
-  await frame.waitForFunction(() => ["ready", "failed"].includes(document.documentElement.dataset.dollyStatus) && globalThis.__dolly, null, { timeout: 60_000 });
   await frame.evaluate(() => __dolly.waitForInteractiveTerminal(/dolly:[^\n]*\$\s*$/, "shell"));
   return frame;
 }
@@ -210,11 +216,17 @@ await browserTest("windows", { image: "default", timeout: 400_000,
     assert.deepEqual((await demo.said()).map(([word, text]) => [word, text]), [["said", LOST]], refusal);
     await demo.close();
   }
-  // Waiting for any of it is no refusal: 20 s for the page, 60 s for the image. The page's own scripts, 20 s late, are missed after 15 s, and the sentence goes when they come.
+  // A start that stands before its kernel, whose files are here, is said.
+  {
+    const demo = await demoOf(browser, server, "still kernel");
+    await demo.page.locator(".dolly-window p[role=alert]").getByRole("button", { name: "Try again" }).waitFor({ timeout: 40_000 });
+    assert.deepEqual((await demo.said()).map(([word, text]) => [word, text]), [["said", "Its start stands still."]]);
+    await demo.close();
+  }
+  // Waiting for any of it is no refusal: 20 s for the page, 40 s for the kernel, 60 s for the image. The page's own scripts, 20 s late, are missed after 15 s, and the sentence goes when they come.
   if (name === "chromium") {
-    await Promise.all([["late page", []], ["late image", []], ["late scripts", [["said", LOST], ["gone", LOST]]]].map(async ([late, expected]) => {
+    await Promise.all([["late page", []], ["late image", []], ["late kernel", []], ["late scripts", [["said", LOST], ["gone", LOST]]]].map(async ([late, expected]) => {
       const demo = await demoOf(browser, server, late);
-      // From outside: a wait begun in the frame while it is still empty does not see the page that comes.
       await demo.page.waitForFunction(() => document.querySelector(".dolly-window iframe").contentDocument?.documentElement?.dataset.dollyStatus === "ready", null, { timeout: 150_000 });
       const said = await demo.said();
       console.log(late, JSON.stringify(said));

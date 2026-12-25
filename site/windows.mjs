@@ -168,12 +168,29 @@ function attach(view) {
   };
   new MutationObserver(status).observe(page.documentElement, { attributeFilter: ["data-dolly-status"] });
   status();
+  stands(view);
   if (view.still === undefined) return;
   demoEnds(view);
   // Its page is here, but not even fetching its image: its own scripts did not come yet.
   if (!dataset.dollyStatus) silent = setTimeout(() => {
     if (view.frame === frame && view.section.isConnected) lost(view);
   }, SILENT);
+}
+
+// WebKit now and then leaves a start standing before its kernel (tasks/20261225-075217-one-site).
+// It waits for two small files there: once they are here too, it is not the connection.
+function stands(view) {
+  const { contentWindow: inside, contentDocument: page } = view.frame;
+  let stood = 0, enough = Infinity;
+  const watch = inside.setInterval(() => {
+    if (!["loading", undefined].includes(page.documentElement.dataset.dollyStatus)) return inside.clearInterval(watch);
+    stood = page.body.innerText.trimEnd().endsWith("creating wasm64 userspace kernel...") ? stood + 1 : 0;
+    if (stood === 10) Promise.all(["../dist/dolly.wasm", "../host/runtime/grower.mjs"].map(async file => (await fetch(new URL(file, import.meta.url))).arrayBuffer()))
+      .then(() => { enough = stood + 5; }, () => {});
+    if (stood < enough || view.lost) return;
+    notStarted(view, "Its start stands still.");
+    view.lost = true;
+  }, 1000);
 }
 
 // A demo's own picture over its frame, until its program has shown a frame on the graphics card; what
