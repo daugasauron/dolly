@@ -780,9 +780,9 @@ def main() raises:
             # The page shows nothing new while the card's compiler works, so there is something to look at before.
             compiling = True
             var compiler = String("shakira --compile &\0")
-            var from = Int(perf_counter_ns())
+            var began = Int(perf_counter_ns())
             _ = external_call["system", Int32](compiler.unsafe_ptr())
-            late("starting the compiler", from)
+            late("starting the compiler", began)
         if not stage.built and Int(perf_counter_ns()) - asked_for > 100_000_000:
             asked_for = Int(perf_counter_ns())
             if exists(HOME + "/built") or asked_for - began > 120_000_000_000:
