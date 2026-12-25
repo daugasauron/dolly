@@ -14,7 +14,7 @@ from std.time import perf_counter_ns
 
 from board import GREY, LETTERS, YELLOW, text_width, write_text
 from front import BAR, FINDER, HINT, MENU, Front, Item, ago, leader_keys
-from hall import Wish, CARRY, IN_CLOSE, IN_CONTENT, IN_LARGE, IN_SMALL, MARK, NOTHING, ROOMS, STILLS, Hall
+from hall import Stood, Wish, CARRY, IN_CLOSE, IN_CONTENT, IN_LARGE, IN_SMALL, MARK, NOTHING, ROOMS, STILLS, Hall
 from held import Leases
 from keepsake import png
 from pace import Pace
@@ -34,7 +34,7 @@ from tina.pixels import Rect
 from tina.shown import OnDisplay
 
 comptime ALT: UInt32 = 4
-comptime OPEN = "/tmp/shakira/open"  # The window of each `window` line of the kept house, 0 where none is open yet.
+comptime OPEN = "/tmp/shakira/open"  # The windows of the kept house (Hall.opened).
 comptime TYPING = 1_200_000_000  # Nanoseconds after a key in which somebody still types.
 comptime STRIP_GROUND: UInt32 = 0xFF1F1F1F
 comptime STRIP_LIT: UInt32 = 0xFF303030  # The front window's,
@@ -156,8 +156,12 @@ def again(mut hall: Hall):
     try:
         with open(OPEN, "r") as f:
             var ids = f.read().splitlines()
-            for n in range(min(len(ids), len(hall.wishes))):
-                hall.wishes[n].was = UInt64(Int(ids[n]))
+            for n in range(len(ids)):
+                var words = ids[n].split(" ")
+                if len(words) == 4:
+                    hall.others.append(Stood(UInt64(Int(words[0])), Int(words[1]), Float32(atof(words[2])), Float32(atof(words[3]))))
+                elif n < len(hall.wishes):
+                    hall.wishes[n].was = UInt64(Int(ids[n]))
     except:
         pass  # The first of this session.
 
@@ -880,12 +884,13 @@ def main() raises:
         if shown > 0 and hall.now - housekept > 400 and len(hall.hands) == 0:
             housekept = hall.now
             var text = hall.kept()
-            if text != kept_house:
-                kept_house = text
+            var ids = hall.opened()
+            if text + ids != kept_house:
+                kept_house = text + ids
                 with open(own + "/house", "w") as f:
                     f.write(text)
                 with open(OPEN, "w") as f:
-                    f.write(hall.opened())
+                    f.write(ids)
         if hall.now - kept > 500:  # What came too soon after a window's last moment is its next, though nothing follows.
             kept = hall.now
             for i in range(len(hall.windows)):

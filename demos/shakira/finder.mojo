@@ -268,7 +268,8 @@ struct Finder(Movable):
         return String()
 
     def megabytes(self, package: String) -> Tuple[Float64, Float64]:
-        """What the program's list says the package fetches with all that it needs, and how much that is unpacked; 0 unknown."""
+        """What the program's list says the package fetches with all that it needs, and how much that is unpacked; one that is
+        not in it (a tool) what amy's page says it fetches (apps/store.mojo); 0 unknown."""
         for line in lines_of(APPS):
             var said = line.split("|")
             if len(said) == 5 and said[0] == package:
@@ -277,6 +278,14 @@ struct Finder(Movable):
                     return (atof(sides[0]), atof(sides[len(sides) - 1]))
                 except:
                     break
+        for line in lines_of(SIZES):
+            var words = line.split()
+            for n in range(0, len(words) - 1, 2):
+                if words[n] == package:
+                    try:
+                        return (atof(words[n + 1]), 0)
+                    except:
+                        return (0, 0)
         return (0, 0)
 
     def own(self, name: String) -> String:

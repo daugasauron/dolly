@@ -110,6 +110,16 @@ struct Hand(Copyable, Movable):
 comptime STILLS: UInt64 = 1 << 62  # From here on a window's number is a still's: a picture, with no program behind it.
 
 
+@fieldwise_init
+struct Stood(ImplicitlyCopyable, Movable):
+    """Where a window that another program opened hung in the house before this one (`Hall.opened`)."""
+
+    var id: UInt64
+    var room: Int
+    var angle: Float32
+    var rise: Float32  # A part of the screen's height.
+
+
 struct Wish(Copyable, Movable):
     """A window that is to open: its command, the room for it, and where and how large it hung when the house was last left. Lengths are
     parts of the screen's height."""
@@ -306,6 +316,7 @@ struct Hall(Movable):
     var unwanted: UInt64  # and one that was closed: its program is not to open,
     var pressed: UInt64  # and one that was pressed: its program is wanted now.
     var opened_at: Int  # ms, when a window last opened.
+    var others: List[Stood]  # Of the house before this one, until they are here again.
     var wishes: List[Wish]  # What is still to open, one after the other: only the first has been started.
     var out: Bool  # The eye is to be before the house,
     var gone_out: Float32  # and how far it is on its way there.
@@ -387,6 +398,7 @@ struct Hall(Movable):
         self.pressed = 0
         self.opened_at = 0
         self.wishes = List[Wish]()
+        self.others = List[Stood]()
         self.out = False
         self.gone_out = 0
         self.part_out = 0
@@ -703,10 +715,20 @@ struct Hall(Movable):
         for n in range(len(self.wishes)):
             if self.wishes[n].was == change.id:  # It outlived the house before this one.
                 of = n
-        if of >= 0:
+        var stood = -1
+        for n in range(len(self.others)):
+            if self.others[n].id == change.id:
+                stood = n
+        if stood >= 0:
+            there = self.others[stood].room
+        elif of >= 0:
             wish = self.wishes.pop(of)
             there = wish.room
         var w = Window(change.id, there)
+        if stood >= 0:
+            w.angle = self.others[stood].angle
+            w.rise = self.others[stood].rise * Float32(self.height)
+            w.has_place = True
         if wish.given:
             w.angle = wish.angle
             w.rise = wish.rise * Float32(self.height)
@@ -962,12 +984,16 @@ struct Hall(Movable):
         return text + ("house\n" if self.out else String("room ", self.room + 1, "\n"))
 
     def opened(self) -> String:
-        """The windows of kept()'s `window` lines, a number a line."""
+        """The windows of kept()'s `window` lines, a number a line; then those that other programs opened, which the house does
+        not start again but knows if it is started again itself: number, room, angle and rise."""
         var text = String("0\n") * len(self.wishes)
         for id in reversed(self.order):
             ref w = self.windows[self.find(id)]
             if w.wish.command and w.opened:
                 text += String(id, "\n")
+        for w in self.windows:
+            if 0 < w.id < STILLS and not w.wish.command and w.opened:
+                text += String(w.id, " ", w.room, " ", w.angle, " ", w.rise / Float32(self.height), "\n")
         return text
 
     def leads(mut self, finger: Int, down: Bool, over: Bool) -> Bool:
