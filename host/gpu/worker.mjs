@@ -163,13 +163,27 @@ async function show(scope) {
     else scope.shows.shift()?.();
   }
 }
-// Firefox settles onSubmittedWorkDone and mapAsync when its queue next submits, or on a 100 ms
-// timer (bug 1870699): while a frame, a WAIT or a map is pending, empty submissions settle it.
-function settled(device, promise) {
-  let done = false;
-  promise.then(() => { done = true; }, () => { done = true; });
-  for (let ms = 2; ms < 100; ms += 3) setTimeout(() => { if (!done) device.queue.submit([]); }, ms);
+// Firefox settles onSubmittedWorkDone and mapAsync when its queue next submits, or on a 100 ms timer
+// (bug 1870699): while any is pending, an empty submission settles it, first 2 ms after the newest
+// began, half a millisecond where a program waits for just that (WAIT, MAP_READ), then less and less
+// often. A Worker's nested timers wait 4 ms; Atomics.waitAsync's do not.
+const quiet = new Int32Array(new SharedArrayBuffer(4));
+let pending = 0, nudging = false, pause;
+function settled(device, promise, first = 2) {
+  pending++;
+  pause = nudging ? Math.min(pause, first) : first;
+  promise.then(() => { pending--; }, () => { pending--; });
+  if (!nudging) void nudge();
   return promise;
+}
+async function nudge() {
+  nudging = true;
+  while (pending) {
+    await Atomics.waitAsync(quiet, 0, 0, pause).value;
+    pause = Math.min(pause * 1.2, 10);
+    if (pending) device?.queue.submit([]);
+  }
+  nudging = false;
 }
 // Firefox copies each queue write into staging that its parent process holds until the GPU work
 // before it has run: a page writing faster than a starved parent runs it grew that parent past
@@ -748,7 +762,7 @@ operation(A.DOLLY_GPU_MAP_READ, { bytes: 32,
     const r = object(batch.scope, buffer, "buffer");
     range(r, offset, size);
     ensure(!r.mapped, "Mapping a mapped buffer");
-    yield settled(batch.device, r.value.mapAsync(GPUMapMode.READ, offset, size));
+    yield settled(batch.device, r.value.mapAsync(GPUMapMode.READ, offset, size), 0.5);
     r.mapped = r.value.getMappedRange(offset, size);
   } });
 
@@ -1705,7 +1719,7 @@ async function open(request, scope) {
 }
 async function wait(scope) {
   const progress = queueProgress, submitted = progress.queued;
-  await Promise.all([settled(device, device.queue.onSubmittedWorkDone()), ...scope.validations]);
+  await Promise.all([settled(device, device.queue.onSubmittedWorkDone(), 0.5), ...scope.validations]);
   progress.completed = Math.max(progress.completed, submitted);
   collectReleased(scope, progress.completed);
   const invalid = scope.invalid;
