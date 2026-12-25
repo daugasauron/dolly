@@ -35,3 +35,20 @@ decides, and it is cheap to take: count the bytes of files opened in ten minutes
 
 **The smaller step, if the measurement speaks for it:** keep the packed bytes in the Worker (75 MB in place of 272), fetched and checked as now, and unpack
 small packs in the call. That avoids 5 and the wait on the network in 1; 2, 3 and 4 remain. It changes the snapshot's format and the kernel: a round of its own.
+
+## Measured on 26 December 2026: the creature
+
+One run in Chrome on the PC (/proc/memory and the renderer's smaps), read by the demo's agent.
+
+- The page's process holds 2.0 GB when the clay stands. Dolly's files are 428 MB of it, and 635 MB once
+  the abbey's two packs (130 and 84 MB) are there.
+- A deleted file gives the tab nothing back: `kernel/malloc.c` is built with MORECORE_CANNOT_TRIM and a Wasm
+  memory cannot shrink. The room only serves the next file.
+- The packs would gain nothing from this task as they stand: the demo's page fetches them and writes them in
+  through a console (`bring()` in the demo's `public/main.mjs`). They would have to be a package's or an image's files.
+- Godot opens its pack anew for each resource and reads that part (`core/io/file_access_pack.cpp`), so it suits
+  reading in pieces. An executable is read whole at its start.
+- `20261005-214159-large-packages` rejected files fetched at the first read, since a read can then fail with a
+  transport error. Packed bytes fetched and checked as now, and kept in the browser's cache or the Worker, avoid that.
+
+Done when, for this demo: its page at the clay holds the packs' 214 MB less than on 26 December, measured the same way.
