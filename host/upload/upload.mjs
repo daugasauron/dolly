@@ -65,7 +65,7 @@ export function worker({ send, ask, get }) {
         (sent, size) => send({ type: "upload-progress", sent, size }));
       const supervisor = await get("runtime").supervisor(kernel);
       // No standard streams: the command would write over the program on the terminal.
-      drops = workerDrops({ transport, send, spawn: command => supervisor.spawn(command, { start: size => kernel.dolly_process_spawn_serialized(size) }) });
+      drops = workerDrops({ transport, send, spawn: command => supervisor.spawn(command, { streams: false }) });
       reported = Atomics.load(transport.words, DOLLY_UPLOAD_WORD_REQUEST);
       retired = Atomics.load(transport.words, DOLLY_UPLOAD_WORD_CANCELLED);
     },

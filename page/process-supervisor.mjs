@@ -366,12 +366,12 @@ export class DollyProcessSupervisor {
     return committed >= processMemoryBudgetBytes && this.#liveChildren(parent) > 0;
   }
 
-  // A root process on the standard streams of the boot, or, with `start`, on
-  // those a module gives it: start(size) spawns the packet of that size in the
+  // A root process on the standard streams of the boot, on none (`streams` false), or, with `start`,
+  // on those a module gives it: start(size) spawns the packet of that size in the
   // supervisor's mailbox, which maps no stream, and returns the PID or -errno.
-  spawn(arguments_, { foreground = false, start } = {}) {
+  spawn(arguments_, { foreground = false, start, streams = start === undefined } = {}) {
     if (this.#freePlaces() <= 0) throw new Error("Dolly process limit reached");
-    const packet = encodeSpawn(arguments_, foreground ? DOLLY_PROCESS_SPAWN_FOREGROUND : 0, start === undefined);
+    const packet = encodeSpawn(arguments_, foreground ? DOLLY_PROCESS_SPAWN_FOREGROUND : 0, streams);
     new Uint8Array(
       this.kernelMemory.buffer,
       this.mailboxAddress,
