@@ -15,7 +15,7 @@ REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/shakira/apps.tar ef201f9372161d8b0f77dc6b0d5b39f782c675280d5d79f62c95be3a8b1f4960 /tmp/apps.tar
+SOURCE /dist/static/shakira/apps.tar 616ab1f6203be7583459dd9cc266268285030ebbe3e702ac2233db58cdcd82bf /tmp/apps.tar
 SLOP tar -xf /tmp/apps.tar -C /
 SLOP CWD /tmp/apps cc -O2 -c -I . glyphs.c -o glyphs.o
 SLOP CWD /tmp/apps cc -O2 -c -I . icon.c -o icon.o
