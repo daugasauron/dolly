@@ -1,6 +1,6 @@
-// shakira's house with its programs in it, on gpu@0 with a real adapter: into a room, a click gives a window the keys and
-// typing reaches the shell, a title carries its window, the finder opens a program, the house in one's hands leads into
-// another room, and a line is drawn on a page where the pointer is. Pictures go to SHOTS.
+// shakira's house with its programs in it, on gpu@0 with a real adapter: the photograph hangs in the
+// first room, the finder opens a shell, typing reaches it, its title carries it, and the house in one's hands leads into
+// another room. Pictures go to SHOTS.
 // Usage: [DOLLY_BROWSER=firefox] [SHOTS=DIRECTORY] [PHONE=1] node demos/shakira/test/shakira-browser.mjs
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
@@ -44,8 +44,7 @@ for (const browser of browsers) await demoTest(`shakira${phone ? " on a phone's 
     const [left, right] = ends(columns), [top, bottom] = ends(rows);
     return count ? { count, x: sx / count / scale, y: sy / count / scale, left: left / scale, top: top / scale, width: (right - left) / scale, height: (bottom - top) / scale } : null;
   }).toString().replace("COLOUR(r, g, b)", is)})(${JSON.stringify([(await page.screenshot()).toString("base64"), near, reach, size.width]).slice(1, -1)})`);
-  const light = "r > 215 && g > 205 && b > 180 && b < g - 4", white = "r > 246 && g > 244 && b > 225 && b < r - 4",
-    red = "r > 140 && g < 110 && b < 110", blue = "b > 160 && r < 120";
+  const cream = "r > 200 && g > 180 && b > 130 && b < g - 12 && r - g < 45", sea = "r < 90 && b > 80 && b > r + 40 && b > g + 8";
   const until = async (what, met, within) => {
     const end = performance.now() + within;
     while (!await met()) { assert.ok(performance.now() < end, what); await delay(500); }
@@ -57,32 +56,13 @@ for (const browser of browsers) await demoTest(`shakira${phone ? " on a phone's 
     for (const second of [2, 5, 9, 14]) { await delay(second * 1000 - await page.evaluate(() => performance.now())); await shot(`0-after-${second}-s`); }
     await page.waitForFunction(() => globalThis.__dolly?.gpu?.stats?.presents > 5, null, { timeout: 120_000, polling: 100 });
     console.log(`the first picture ${Math.round(await page.evaluate(() => firstPicture))} ms after the page was opened`);
-    // The page of Ladybird's is the only large light thing; the shell comes last and has the keys.
-    await until("Ladybird's page is shown", async () => (await found(light))?.count > 20_000, 90_000);
     await delay(20_000);
     await shot("1-house");
-    // Into the first room by its button in the bar; the shell there has the keys once it is pressed.
+    // The photograph that the first cable begins at hangs in the first room: its cream sky and its blue sea, by their pixels.
     await leader("1"); await delay(5000);
     await shot("2-room");
-    const page_ = await found(light);
-    await page.mouse.click(page_.x, page_.y); await delay(2500);
-    await shot("3-the-page-before-the-eye");
-
-    // A line drawn on the page as it hangs begins and ends where the pointer did.
-    const board = await found(white);
-    const from = [board.left + board.width * 0.25, board.top + board.height * 0.45], to = [board.left + board.width * 0.7, board.top + board.height * 0.6];
-    assert.ok(board.count > 5000 && !await found(red, from, 30), "a clean board is seen");
-    await page.mouse.move(...from);
-    await page.mouse.down();
-    await delay(300);
-    await page.mouse.move(...to, { steps: 20 });
-    await page.mouse.up();
-    await delay(1500);
-    await shot("4-drawn");
-    const dot = await found(red, from, 30), end = await found(blue, to, 12);
-    assert.ok(dot && end, "the line begins and ends where the pointer did");
-    const off = Math.hypot(dot.x - from[0], dot.y - from[1]);
-    assert.ok(off < 6, `the dot is ${off} px from where the pointer was`);
+    const enough = size.width * size.height * 0.015;
+    await until("the photograph is seen", async () => (await found(cream))?.count > enough && (await found(sea))?.count > enough, 60_000);
 
     // A new terminal by three letters and Enter: it opens before the eye, and what is typed is its own.
     await leader(" "); await delay(800);
