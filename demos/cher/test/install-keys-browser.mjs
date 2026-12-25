@@ -28,6 +28,6 @@ for (const browser of browsers) await demoTest("keys while a program is installe
   await page.keyboard.type("d");
   assert.equal(await ended, 0, await text());
   const keys = name => `sed -n 's/^key //p' /tmp/ws/${name} | tr -d '\\n'`;
-  assert.deepEqual(await facts(session, { one: keys("one"), two: keys("two"), three: keys("three"), beside: "grep -c beside /tmp/ws/state" }),
-    { one: "abc", two: "", three: "d", beside: "1" });
+  assert.deepEqual(await facts(session, { one: keys("one"), two: "grep -c '^key ' /tmp/ws/two", three: keys("three"), beside: "grep -c beside /tmp/ws/state" }),
+    { one: "abc", two: "0", three: "d", beside: "1" });
 });
