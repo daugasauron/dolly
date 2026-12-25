@@ -32,14 +32,8 @@ registry="${staging}/site/dist/dolly-images.json"
 mapfile -t image_names < <(node -e 'for (const { image } of JSON.parse(require("fs").readFileSync(process.argv[1])).images)
   console.log(image)' "${registry}")
 for image_name in "${image_names[@]}"; do
-  for required in \
-    "dist/dolly-${image_name}-system.snapshot" \
-    "dist/dolly-${image_name}-system-snapshot.json"; do
-    [[ -f "${project_dir}/${required}" ]] || {
-      echo "dolly: Pages artifact is missing ${required}" >&2
-      exit 1
-    }
-  done
+  required="dist/dolly-${image_name}-system-snapshot.json"
+  [[ -f "${project_dir}/${required}" ]] || { echo "dolly: Pages artifact is missing ${required}" >&2; exit 1; }
 done
 
 # The site keeps checkout paths: published pages, code, recipes and sources.
