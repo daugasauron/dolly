@@ -739,5 +739,10 @@ try {
   if (project) await (positionals[0] === "init" ? scaffold : add)(positionals[1], positionals.slice(2));
   else await build(...positionals.map(path => resolve(path)));
 } catch (error) {
-  fail(error.message);
+  // Words of a Dockerfile, and a step that failed, whose own output stands above.
+  if (/: (?:invalid (?:COPY|RUN)|unknown directive \S+)$/.test(error.message)) {
+    fail(`${error.message}. A recipe is not a Dockerfile: a file of yours is a FILE row, its lines below it indented by four spaces; ` +
+      "a command is SLOP and the command, as in the example of a tool in the recipe");
+  }
+  fail(/Dolly bootstrap failed/.test(error.message) ? "a step of the recipe failed; the lines above say which, and why" : error.message);
 }

@@ -33,7 +33,8 @@ addresses you list. Everything runs in the browser tab; the page is static files
 
 To build it you need [Node](https://nodejs.org) 22 or later and Chrome (without it: [Troubles](#troubles)). To
 open the finished page, Chrome or Firefox does. It also ran in WebKit, the engine of Safari, on a computer; Safari
-itself has not been tried, and an iPhone gives a page less memory, so larger tools may fail there.
+itself has not been tried. An open sandbox with Python takes about 0.8 GB of memory; an iPhone gives a page less, so
+larger tools may fail there.
 
 ```sh
 npx -y @daugasauron/dolly-build init my-agent git python --model anthropic
@@ -167,24 +168,50 @@ Leave `npm start` running and change a file: it builds again and says when to re
 | Skills | `public/skills/NAME/SKILL.md`, and files beside it |
 | A model of your own | `npx dolly-build add my-agent --model ID@ADDRESS` writes `public/agent/models.json` and the `HTTP` row. For another protocol change both: `"api"` may also be `openai-responses`, `anthropic-messages` or `google-generative-ai` |
 | Where it may go | `HTTP GET POST https://api.example.com/v1/* authorization` in the recipe: the methods, the address (a last `/*` means every path below it), and the key headers that may go along |
-| A command of your own | in the recipe, a script indented by four spaces: see `todo` there |
+| A command of your own | in the recipe, below `todo`, which shows how: a script, or a program in C (below) |
 | What starts | `FILE /etc/dolly/init.slop` in the recipe: Pi, then a shell |
 | The sentence over the prompt | `public/agent/extensions/sandbox.js`, [an extension of Pi's](https://pi.dev) |
 | Colours, title, icon | `public/theme.json`, `public/index.html`, `public/icon.svg` |
-| Save the sandbox | `REQUIRES HOST snapshot@0` in the recipe: Ctrl+Shift+S keeps it in the browser, for [this version of Dolly](docs/product.md#what-stays-after-a-reload) |
+| Save the sandbox | `REQUIRES HOST snapshot@0` in the recipe, below the other `REQUIRES` lines. Ctrl+Shift+S, then Save, keeps it in this browser; the address then ends in `?session=NAME` and opens it again, with [this version of Dolly](docs/product.md#what-stays-after-a-reload) only |
 | A new version of Dolly | `npm install --save-exact @daugasauron/dolly-build@latest`, then `npx dolly-build add my-agent` |
 
 Tools people add first: `git`, `git-http` (clone, fetch and push over HTTPS), `python` (with pip), `numpy`, `pandas`,
 `matplotlib`, `openpyxl`, `sqlite`, `jq`, `janis` (Node-compatible JavaScript) with `janis-install`, `cc` (C and
 C++), `nvim`, `tmux`, `less`.
 
-To publish it, put `site/` on any web server with `https://`. `init` also writes a GitHub workflow that builds
+To publish it, put `site/` on any web server with `https://`; to show it inside another page, that page must send
+[two headers](docs/product.md#put-it-into-your-page). `init` also writes a GitHub workflow that builds
 it (`.github/workflows/`), with the lines that publish it on GitHub Pages commented out.
+
+**Be asked before a request goes out.** Put this into `public/main.mjs`, above `const { boot }`, with your model's
+address. The page asks, so nothing in the sandbox can answer for you:
+
+```js
+const send = globalThis.fetch;
+globalThis.fetch = async (address, options) => {
+  const { href, origin } = new URL(address, location.href);
+  const free = origin === location.origin || href.startsWith("https://llm.example.com/");
+  if (free || confirm(`May the sandbox ask ${options.method} ${href}?`)) return send(address, options);
+  return new Response("The person refused this request.\n", { status: 403 });
+};
+```
+
+**A program of your own in C or C++.** `npx dolly-build add my-agent cc`, then its source in the recipe, below `todo`
+(`sed 's/^/    /' tide.c` indents a file you have). What it makes stays only with an `EXPORTS` row. For Rust there is
+no compiler here:
+
+```Dollyfile
+FILE /tmp/tide.c
+    #include <stdio.h>
+    int main(void) { puts("high tide at 6"); }
+SLOP cc /tmp/tide.c -o /usr/bin/tide
+EXPORTS TOOL tide
+```
 
 ### What it can and cannot do
 
-- **It cannot reach your computer.** The agent's files, programs and commands live in the tab's memory. It gets
-  a file of yours only when you pick one, and saves one only when you click.
+- **It cannot reach your computer.** The agent's files, programs and commands live in the tab's memory. Ask it to
+  `upload` or `download` a file (both are commands in the shell too): you pick the one it gets, and click to save.
 - **It asks only the addresses of the `HTTP` rows.** The page checks each request outside the sandbox, and shows
   what it refused. That holds even if everything in the sandbox is hostile.
 - **Instructions and skills are advice**, not a limit. The `HTTP` rows are the limit.
