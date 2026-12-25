@@ -280,7 +280,7 @@ FILE /usr/share/classicube/options.txt
     auto-pause=False
 # What the house has when it is first opened (`window ROOM COMMAND`); after that it is as it was left, ~/.config/shakira/house.
 FILE /etc/shakira/house
-    window 1 adele /workspace
+    window 1 adele /usr/share/shakira
     window 1 ladybird file:///usr/share/shakira/page.html
     window 1 SHELL=/etc/dolly/shell terminal
     window 2 /etc/shakira/city
