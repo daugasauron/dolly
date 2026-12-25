@@ -8,12 +8,18 @@ The owner, 25 December 2026 (20261225-074124-next-version): "Improve cher, amy i
 is Neovim: tiles, one leader, hints, flat, quick first.
 
 ## State (25 December 2026, branch next/cher)
-Built once, on the images that were there (`swarm/cher-try`, 09:19), and played on the card at 1600x900 and as an emulated
-phone of 390x844. Seen working: the first screen, the bar and its hint, the panel of keys, tiles, whole screen, workspaces, Files.
-Not working in that build: everything that amy fetches, Ladybird and imgui among it, because enya's `start` was copied by the
-recipe and not exported. Mended (391c6a2d5), with enya's test running it; not built since. No browser test has a result yet.
-Decided after that play: the first start is the terminal alone, its first two lines naming the keys, and enya comes when it is
-asked for. It had opened by itself a second after the terminal, over whatever was being typed.
+Built twice on the images that were there (`swarm/cher-try`). The second (cher2, of 2d70e7424, 09:43) was played in Chrome on the
+card at 1600x900 and 1098x650 and as an emulated phone of 390x844. Seen working: the first screen, the panel of keys, tiles, whole
+screen, workspaces, Files, amy's list, Galculator fetched and opened, Ladybird and imgui fetched on their workspaces (the
+phone's imgui was not reached: the play pressed beside it).
+Wrong in that build, changed since and not built: a window with a smallest size stuck out at the right, its cross out of reach; amy's
+list was not asked for early (`{ ...; } &` is not Slop's, and the first screen said so); a removal's row said "remove" again while
+amy worked; the bar counted unpacked megabytes past the size the list promised; Ladybird's first page needed the network.
+Open: "Invalid GPU resource handle" at each new window (mended by next/cher-speed in tina and whitney, not merged here); Ladybird
+cannot reach slopshare.dev on this PC, cause unknown; the page's line that names the GPU lies over the panel's corner for ten seconds.
+Browser tests: none has a result yet.
+Decided: the first start is the terminal alone, its first two lines naming the keys. enya had opened by itself a second later,
+over whatever was being typed. Where the page's address names a program (`/tmp/opened-with`), that opens alone, the terminal after it.
 
 ## What somebody new meets
 The image `cher` as released, Chrome on the card, 1600x900 and an emulated phone of 390x844, 25 December, 07:48
