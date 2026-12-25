@@ -877,7 +877,7 @@ def main() raises:
                     start(String("CABLE=", hall.wishes[0].cable, " ", hall.wishes[0].command))
             elif hall.now - hall.wishes[0].began > (60_000 if hall.wishes[0].posted else 15_000):
                 hall.waive()
-        if shown > 0 and hall.now - housekept > 2000 and len(hall.hands) == 0:
+        if shown > 0 and hall.now - housekept > 400 and len(hall.hands) == 0:
             housekept = hall.now
             var text = hall.kept()
             if text != kept_house:
