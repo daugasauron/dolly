@@ -62,7 +62,7 @@ For comparison: default 2.8, landing 4.4, wine 16.3, workspace 56.8, home-planne
 - X11 desktop in Chrome, ten times, MB after closing: 551 572 530 1034 1056 1047 1063 1076 597 603. A closed session waits there for the browser's
   garbage collection: after it 1 document, 1 frame, 551 MB; no Worker 2 s after a closing.
 - The same in Firefox: 576 590 609 626 643 1139 1158 1174 1180 1203; from the sixth closing on one Worker stayed. Firefox, default image, thirty
-  times: 541 to 652, the last ten (577 to 652) above the ten before (553 to 634).
+  times: 541 to 652, the last ten (595 to 652, average 620) above the ten before (563 to 634, average 588).
 - Hosted demos in a window, its corner dragged through seven sizes and quickly, Chrome on the card: gorge, forest-alone, gravity, world,
   every-byte-land, rise, shakira, the office and the new dominoes come to each last size; bell keeps an old one (mended in its own page, on
   swarm/any-bell). One change while they start: right in eight, not tried with dominoes and the office.
