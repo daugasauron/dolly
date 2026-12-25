@@ -711,8 +711,9 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
       // the instructions and the skill at each load: other ones take effect with the image kept.
       // npm start serves the site and builds it again when a file changes.
       await npm(notesApp, buildLine);
-      const notesSite = join(notesApp, "site"), image = join(notesSite, await versionOf(notesSite), "image/dist/dolly-release-notes-system-snapshot.json");
-      const imageBuilt = (await stat(image)).ino, notesStart = spawn("sh", ["-c", `exec ${startLine} -- 8099 --browser ${name === "chromium" ? "chrome" : name}`],
+      const notesSite = join(notesApp, "site");
+      const imageOf = async () => (await stat(join(notesSite, await versionOf(notesSite), "image/dist/dolly-release-notes-system-snapshot.json"))).ino;
+      const imageBuilt = await imageOf(), notesStart = spawn("sh", ["-c", `exec ${startLine} -- 8099 --browser ${name === "chromium" ? "chrome" : name}`],
         { cwd: notesApp, env: environment, detached: true });
       servers.push({ close: () => { try { process.kill(-notesStart.pid); } catch {} } });
       let said = "";
@@ -733,7 +734,7 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
           await writeFile(main, (await readFile(main, "utf8")).replace("const { boot }", () => `${askFirst}const { boot }`));
           await says(/built again: reload the page/);
         }
-        assert.equal((await stat(image)).ino, imageBuilt, "other instructions keep the image");
+        assert.equal(await imageOf(), imageBuilt, "other instructions, and another page, keep the image");
         const writing = await newPage(), questions = [];
         writing.on("dialog", dialog => { questions.push(dialog.message()); return questions.length > 1 ? dialog.dismiss() : dialog.accept(); });
         await booted(writing, "http://127.0.0.1:8099/", /Bash is not installed/);
