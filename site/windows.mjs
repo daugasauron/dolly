@@ -11,6 +11,8 @@ document.head.appendChild(Object.assign(document.createElement("link"),
 const EDGES = ["n", "e", "s", "w", "ne", "nw", "se", "sw"];
 const SMALLEST = { width: 260, height: 160 }, BAR = 34;
 const open = []; // the oldest first
+// A page loaded anew stands on the step of a window it no longer has; the next window's step would look the same.
+if (history.state?.dollyWindows) history.replaceState(null, "");
 let front, raised = 0;
 
 const element = (tag, properties, ...children) => {
@@ -67,8 +69,9 @@ function say(view, text, ...buttons) {
 }
 
 // Whether the frame's page would ask before it is left: work no save holds (site/route.mjs, host/snapshot/ui.mjs).
+// A page that was refused has no document, and in Chrome its window may not be touched.
 function unsaved({ frame }) {
-  return frame.contentWindow !== null && !frame.contentWindow.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+  return frame.contentDocument !== null && !frame.contentWindow.dispatchEvent(new Event("beforeunload", { cancelable: true }));
 }
 
 function remove(view) {
@@ -82,6 +85,8 @@ function remove(view) {
     front = undefined;
     visualViewport?.removeEventListener("resize", viewport);
     view.opener?.focus({ preventScroll: true });
+    // A phone turned under the window laid the page out anew: what was tapped is somewhere else.
+    if (view.turned) view.opener?.scrollIntoView({ block: "nearest" });
   }
 }
 
@@ -216,7 +221,7 @@ function cover(view) {
     const page = view.frame.contentDocument, status = page?.documentElement?.dataset.dollyStatus;
     const unavailable = page?.querySelector("#gpu-status")?.dataset.gpu === "unavailable";
     if (status === "ready") ready ??= performance.now();
-    const drawn = view.frame.contentWindow?.__dolly?.gpu?.stats?.frames > 0;
+    const drawn = page && view.frame.contentWindow.__dolly?.gpu?.stats?.frames > 0;
     if (still.isConnected && !drawn && !unavailable && !["failed", "exited"].includes(status) && !(performance.now() - ready > STILL_AFTER_READY)) return;
     clearInterval(watch);
     still.remove();
@@ -276,7 +281,7 @@ function show(view) {
 export function openWindow({ href, title, still, keyboard }, opener) {
   const url = new URL(href, document.baseURI);
   if (url.origin !== location.origin) throw new Error("a window holds a page of this site");
-  const view = { opener, title, still, href: url.href };
+  const view = { opener, title, still, href: url.href, wide: innerWidth };
   show(view);
   const heading = element("span", { className: "title", textContent: title });
   const large = button("□", "Large", () => {
@@ -320,7 +325,12 @@ document.addEventListener("click", event => {
   event.preventDefault();
   target.scrollIntoView();
 });
-addEventListener("resize", () => { for (const view of open) place(view, view.box); }, { passive: true });
+addEventListener("resize", () => {
+  for (const view of open) {
+    place(view, view.box);
+    view.turned ||= innerWidth !== view.wide;
+  }
+}, { passive: true });
 document.addEventListener("click", event => {
   const link = event.target.closest?.("a[data-window]");
   // A page that cannot have shared memory leads to the image's own page, which says why.
@@ -330,4 +340,11 @@ document.addEventListener("click", event => {
   const picture = link.querySelector("img"), still = link.dataset.still === undefined ? undefined : picture?.naturalWidth ? picture.currentSrc : "";
   openWindow({ href: link.href, title: link.dataset.window || link.textContent.trim(), still, keyboard: event.detail === 0 || event.pointerType === "" }, link);
 });
+// The pictures further down come once the first screen is whole, so that a flick finds them there.
+function fetchPictures() {
+  for (const picture of document.querySelectorAll('img[loading="lazy"]')) Object.assign(picture, { fetchPriority: "low", loading: "eager" });
+}
+if (!navigator.connection?.saveData) {
+  if (document.readyState === "complete") fetchPictures(); else addEventListener("load", fetchPictures, { once: true });
+}
 await isolated().catch(error => console.warn(error.message));

@@ -218,10 +218,19 @@ await browserTest("windows", { image: "default", timeout: 400_000,
   await noWorkers(page);
 
   // A demo's page that is refused is said, and only then.
-  for (const refusal of ["error", "cut"]) {
+  for (const [refusal, leave] of [["error", "Close"], ["cut", "Close"], ["cut", "Back"]]) {
     const demo = await demoOf(browser, server, refusal);
+    // What is thrown: WebKit also prints a line for every look at such a frame, which Playwright calls a page error.
+    await demo.page.evaluate(() => {
+      globalThis.thrown = [];
+      addEventListener("error", ({ message }) => thrown.push(message));
+    });
     await demo.page.locator(".dolly-window p[role=alert]").getByRole("button", { name: "Try again" }).waitFor({ timeout: 10_000 });
     assert.deepEqual((await demo.said()).map(([word, text]) => [word, text]), [["said", LOST]], refusal);
+    if (leave === "Back") await demo.page.evaluate(() => history.back());
+    else await demo.page.locator(".dolly-window header .close").click();
+    await demo.page.locator(".dolly-window").waitFor({ state: "detached", timeout: 5_000 });
+    assert.deepEqual(await demo.page.evaluate(() => thrown), [], `${refusal}, ${leave}`);
     await demo.close();
   }
   // A start that stands before its kernel, whose files are here, is said.
@@ -265,8 +274,30 @@ await browserTest("windows", { image: "default", timeout: 400_000,
   await page.locator("#one").click();
   await ready(page, 0);
   assert.deepEqual(await box(windowOf(page, 0).section), { x: 0, y: 0, width: 390, height: 844 });
+  // The page behind stands still, and what was tapped is in view again after the phone was turned.
+  await page.mouse.move(100, 20);
+  await page.mouse.wheel(0, 600);
+  await page.waitForTimeout(300);
+  assert.equal(await page.evaluate(() => scrollY), 0);
+  await page.evaluate(() => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync("@media (orientation: landscape) { body { padding-top: 1500px !important; } }");
+    document.adoptedStyleSheets.push(sheet);
+  });
+  await page.setViewportSize({ width: 844, height: 390 });
   await windowOf(page, 0).press("Close");
   await page.waitForFunction(() => !document.querySelector(".dolly-window") && !history.state?.dollyWindows);
+  const opener = await box(page.locator("#one"));
+  assert.ok(opener.y >= 0 && opener.y + opener.height <= 390, JSON.stringify(opener));
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  // Loaded anew with a window open, as a phone does by itself: Back closes the next window.
+  await page.locator("#one").click();
+  await page.reload();
+  await page.locator("#one").click();
+  await page.locator(".dolly-window").waitFor();
+  await page.evaluate(() => history.back());
+  await page.locator(".dolly-window").waitFor({ state: "detached" });
   await noWorkers(page);
   await page.close();
   console.log(`${name}: windows ok`);
