@@ -18,18 +18,23 @@ REQUIRES HOST aretha@0
 # programs it offers (adele, the file browser; how the others are fetched and opened, cher-apps),
 # installed with it. cher runs it on the GPU, cher-cpu on the CPU.
 FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
-INSTALL /demos/cher/Dollyfile-cher-build e4db1fe4f29a37b1572a3bef0ea37c941dc5c159c33f979307648cbc5091eecd
-INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 3483dae5b826ea8aa258416688c38b9aecea6d41c25034b99d34da2f6be09198
+INSTALL /demos/cher/Dollyfile-cher-build 4f80d48122726c8d8a036b72675c8e31c311a0a66ed77251c3e0e17d701c7faf
+INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 770540d741038414dd299dd7f701159fed00db8c7d5261c05781b9fdc799946f
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 637a0d27a9434602ed335ecbc2eb48a374d648f3066b7bf9160d8bcb07fcf0d1
-INSTALL /demos/adele/Dollyfile-adele 618375a0ff144a421f08f3b97fc0255e424d9a3000f5389f6b4140eb266cefce
-INSTALL /demos/cher/Dollyfile-cher-apps 2a33e83f1a0eeb12c6584c80d096aa3848173f0e898aeff327381225bcb4e35c
-INSTALL /demos/enya/Dollyfile-enya dcf6c81cf4c11761226a6d41bb6975bac7558eed330ca89210bd852b57711bd5
+INSTALL /demos/adele/Dollyfile-adele f7efca99fb1daad44cc1b1c3f805e952bf42ab46b93d45a1948c6c2eadcf7dc8
+INSTALL /demos/cher/Dollyfile-cher-apps 4411619e5d7fa93057069f6699f7ed555417ae2d873b452b974c521ceb9df453
+INSTALL /demos/enya/Dollyfile-enya 9e2eb197d949cb5f63866a86ef465125cb32a0f959a9b1cfbc3b4bd7852b2f3a
 INSTALL /demos/desktop/Dollyfile-amy-categories 4bb779c342ac490f201d8ce2026fc82c8179ccf97664b91e1b49269ed8ac7e69
 # The first terminal says how to go on, in its first picture: nothing opens that was not asked for.
 FILE /usr/share/cher/first-shell
     #!/bin/slop
-    printf '\033[33m`\033[0m shows the keys, \033[33m` Space\033[0m finds a program.\n'
-    printf 'With a finger: \033[33mmenu\033[0m, above.\n\n'
+    until test -s /tmp/cher/state; do sleep 0.05; done
+    if grep -q '^handheld' /tmp/cher/state
+    then printf 'Tap \033[33mmenu\033[0m, above: there are the programs.\n\n'
+    else
+      printf '\033[33m`\033[0m shows the keys, \033[33m` Space\033[0m finds a program.\n'
+      printf 'With a finger: \033[33mmenu\033[0m, above.\n\n'
+    fi
     export SHELL=/bin/slop
     exec /bin/slop
 FILE /etc/dolly/init.slop
@@ -37,6 +42,12 @@ FILE /etc/dolly/init.slop
     printf 'cher starts...\n'
     export DOLLY_WINDOWS=/dev/win
     export PATH=/usr/share/cher/bin:$PATH
+    # A saved session, opened again.
+    if test -e /tmp/cher
+    then
+      /usr/share/enya/start restored &
+      while test -e /tmp/cher; do sleep 0.02; done
+    fi
     # The page's address can name a program: that opens alone, and the terminal after it. cher starts it
     # itself, for one that takes the whole page can have it only from cher.
     if test -e /tmp/opened-with

@@ -42,7 +42,8 @@ nothing, one held still first selects, a tap clears (`demos/mojo-terminal/test/t
 between two of the menu's tiles leaves it open; "starting NAME" stays until the program has drawn. The last two are not run in a browser yet.
 Open, for the version after:
 - A program that hangs in a window of cher's own has no end by closing: cher only asks again.
-- Upright, a finger held still and then drawn sideways is cher's swipe, so the terminal selects nothing along a row there.
+- Upright, with a second workspace, a finger's press reaches its window after half a second at rest (462746f33), so selecting in
+  the terminal takes a hold of about a second there: cher's half and then the terminal's own.
 - cher and solo show no frame until their first program has drawn, or 3 s have passed (the coordinator's decision): the front page
   takes a demo's picture away at the first frame, and in Rise that was the bar over black for some 3 s. Where cher has words of
   its own to show at once (its session's first screen), they must not come later for it.
@@ -111,3 +112,10 @@ shows them only for programs in cher's list (`needs/03-packages-dont-say-their-w
 A person who has never seen cher starts a program that is not there, with the keyboard alone and with one
 finger, without reading anything outside the screen; the browser tests pass in both browsers; the owner has
 seen it.
+
+## The next cher, seen in a browser (25 December, `next/cher-later`)
+
+On a phone (390x844, Chrome on the card, one play): the first picture has the bar and the terminal together, "cher starts..." stays until
+then; the terminal's first line is "Tap menu, above: there are the programs."; Mousepad's window says "mousepad starts" on the ground's
+colour until it has drawn. cher-touch, cher, early-keys and sdl-cher are green in both browsers, one or two runs each; sdl-cher with the
+change of 1afdb98b0 to the test, which this branch does not have.

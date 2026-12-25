@@ -98,6 +98,18 @@ for (const browser of browsers) await demoTest("cher by touch", { image: "system
       await twoFingers(page, device, width, height);
       await shows(page, 4, height / 2, red, "window one still, after two fingers");
     });
+    await step("the bar's menu, again and again where it was", async () => {
+      // "tap menu", from x 10 to 66, is "menu" once it has been used: its place is as wide as before, up to the workspaces.
+      for (const x of [50, 50, 14, 70]) {
+        await tapAt(x * css, row);
+        await count(4, `the leader's tiles by a finger at ${x} on the bar`);
+        await delay(400);
+        await tapAt(width / 2, height / 3);
+        await count(0, "the panel after a tap beside it");
+        await delay(400);
+      }
+      await shows(page, 4, height / 2, red, "window one still, after the menu");
+    });
     await step("a finger that rests, and a quick swipe", async () => {
       // The window's while it still rests: h, typed meanwhile, comes after its press in the window's log (read at the end), and a
       // drag sideways from there changes no workspace. A quick one does, there and back.
@@ -165,6 +177,19 @@ for (const browser of browsers) await demoTest("cher by touch", { image: "system
       await page.setViewportSize({ width: across, height: down });
       await until("the frame as it was", async () => (await size()).height === tall);
       await tapAt(width / 2, height / 3);
+      await count(0, "the panel after a tap beside it");
+    });
+    await step("the bar's menu on a phone's side", async () => {
+      const { width: across, height: down } = page.viewportSize(), upright = (await size()).height;
+      await page.setViewportSize({ width: down, height: across });
+      await until("the frame on its side", async () => (await size()).width > (await size()).height);
+      await tapAt(40 * css, row);
+      const tiles = await count(4, "the leader's tiles from the bar");
+      await tapAt(...tiles[1]);
+      await count(3, "the cher group's tiles by a tap");
+      await page.setViewportSize({ width: across, height: down });
+      await until("the frame upright", async () => (await size()).height === upright);
+      await tapAt(width / 2, height / 4);
       await count(0, "the panel after a tap beside it");
     });
     // Each window closed by the leader's q: on workspace 2, then on 1.

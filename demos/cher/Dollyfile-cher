@@ -13,14 +13,22 @@ REQUIRES HOST aretha@0
 REQUIRES HOST audio@0
 REQUIRES HOST packages@0
 REQUIRES HOST nena@0
+REQUIRES HOST snapshot@0
+REQUIRES HOST upload@0
+REQUIRES HOST download@0
 
 # cher, a desktop's window manager over /dev/win (demos/cher), with its bar, the Mojo terminal
 # and enya, which opens a program or has amy fetch it first; the whole of it on the Mojo stack on the
-# GPU (cher-cpu: the same on the CPU). nena enables the host modules a package needs.
+# GPU (cher-cpu: the same on the CPU). nena enables the host modules a package needs, and
+# Ctrl+Shift+S saves the session with what was installed (snapshot@0; enya says so). A file dropped on
+# the page lands in /workspace (upload@0), and transfer brings upload and download.
 INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa0004c907
 INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
 INSTALL /Dollyfile-amy b93f7e8e877ad0339bffabceb28178c677fc9ace2f6c56157f81c192c034c18f
 INSTALL /Dollyfile-nena 5ef8637929e8b7552705403c8abfab037ab4f172f1d3f0ee6cdc9e8d03163ad9
-INSTALL /demos/cher/Dollyfile-cher-session f505792234488a6d876795604aeaef14fe8c77a6a20ef1f578927fe79d87e0da
+INSTALL /Dollyfile-transfer 1a1154bcb7e6d00671fbf7b67e24b0b343769539baf1fbc33af970a0d720cc46
+INSTALL /demos/cher/Dollyfile-cher-session c3eee2cf577ca9e95242641d5a7f3b310dd90b471f06c90988f783a1685ad8e3
+FILE /usr/share/cher/saves
+    Ctrl+Shift+S
 
 ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop

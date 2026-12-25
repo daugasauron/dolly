@@ -57,6 +57,7 @@ comptime NARROW = 700  # A screen narrower, in CSS pixels, is a phone's: each wi
 # pixels a second toward a neighbour, goes there, else the nearer one is shown; the settle takes
 # SETTLE_MS at most, SETTLE_MIN_MS at least.
 comptime SLOP = 8
+comptime OPENS_MS = 60_000  # How long a program that was installed may take to open its window.
 comptime LONG_MS = 500  # A finger that has rested so long: on the bar it is the leader, elsewhere its window's and no swipe.
 comptime SAMPLE_MS = 100
 comptime STILL_MS = 40
@@ -294,12 +295,17 @@ struct Desk(Movable):
     var places: List[Tuple[String, Int]]  # A title's start, the workspace its first window opens on.
     var waits: List[Waiting]  # What is started when its workspace is first shown.
     var starts: List[String]  # Commands to run now, taken by cher.
+    var typed: Int  # The keys that went down for a window,
+    var installs: List[Tuple[String, Int]]  # and how many had when each program that is being installed was asked for.
+    var beside_until: Int  # The next window that opens before then leaves the keys where they are,
+    var aside: List[UInt64]  # as these did, until they are focused.
     var known: List[String]  # The names of all that ever waited.
     var key: String  # The leader, as it is said to a person.
     var ground: Int  # The line on an empty workspace, a mask, or -1,
     var ground_place: Rect  # where it is,
     var ground_share: Int  # How much of what comes is there, in thousandths, a line under it; -1 none.
     var ground_said: String  # and what it says, on which screen.
+    var opening: String  # The program whose X server has its window already (the bar's `NAME opening 3 s`), "" none.
     var popups: List[String]  # Titles' starts whose windows are popups.
     var desktops: List[String]  # Titles' starts whose windows are desktops.
     var bar: Int  # The bar's height, 0 without one.
@@ -347,6 +353,10 @@ struct Desk(Movable):
         self.cursor = "default"
         self.outbox = List[Sent]()
         self.early = List[Record]()
+        self.typed = 0
+        self.installs = List[Tuple[String, Int]]()
+        self.beside_until = 0
+        self.aside = List[UInt64]()
         self.begun = False
         self.pointed = -1
         self.framed = List[UInt64]()
@@ -366,6 +376,7 @@ struct Desk(Movable):
         self.ground_place = Rect(0, 0, 0, 0)
         self.ground_share = -1
         self.ground_said = String()
+        self.opening = String()
         self.popups = List[String]()
         self.desktops = List[String]()
         self.bar = 0
@@ -489,7 +500,7 @@ struct Desk(Movable):
         self.compositor.rows_changed(w.image, top, rows)
         w.drawn = True
         for n in reversed(range(len(self.blank))):
-            if self.blank[n] == id:
+            if self.blank[n] == id and (w.surface != 0 or not self.empty(id)):
                 _ = self.blank.pop(n)
                 self.damage.append(Rect(w.x, w.y, w.width, w.height))
         if self.shown(w):
@@ -501,6 +512,22 @@ struct Desk(Movable):
             if self.asked[i].id == id and not self.asked[i].drew:
                 self.asked[i].drew = True
                 self.asked[i].at = self.now
+
+    def empty(self, id: UInt64) -> Bool:
+        """Whether the window's frame file holds nothing but zeros: a new size damages all of it before its program has drawn."""
+        if not self.files:
+            return False
+        try:
+            with open(String(self.space, "/", id, "/frame"), "r") as file:
+                while True:
+                    var bytes = file.read_bytes(1 << 16)
+                    if len(bytes) == 0:
+                        return True
+                    for byte in bytes:
+                        if byte != 0:
+                            return False
+        except:
+            return False
 
     def sized(mut self) raises:
         """The decorations at the screen's scale: the title masks made again where it changed."""
@@ -544,6 +571,9 @@ struct Desk(Movable):
             self.send(self.focused, Record.of(FOCUS, 0))
             self.touch(self.find(self.focused))
         self.focused = id
+        for i in reversed(range(len(self.aside))):
+            if self.aside[i] == id:
+                _ = self.aside.pop(i)
         if id != 0:
             self.send(id, Record.of(FOCUS, 1))
             self.touch(self.find(id))
@@ -1106,6 +1136,28 @@ struct Desk(Movable):
             if self.waits[i].name == name:
                 _ = self.waits.pop(i)
 
+    def installs_now(mut self, name: String):
+        """NAME is asked for, and has to be installed first."""
+        self.opens_now(name)
+        self.beside_until = 0
+        self.installs.append((name, self.typed))
+
+    def opens_now(mut self, name: String):
+        """NAME is installed and opens now: beside, where somebody has typed since it was asked for."""
+        for i in reversed(range(len(self.installs))):
+            if self.installs[i][0] == name:
+                if self.installs.pop(i)[1] != self.typed:
+                    self.beside_until = self.now + OPENS_MS
+
+    def lowered(mut self, id: UInt64):
+        """A window that opened beside is under the one in use."""
+        var at = self.find(id)
+        var front = self.find(self.focused)
+        if id in self.aside and 0 <= front < at:
+            var w = self.windows.pop(at)
+            self.windows.insert(front, w^)
+            self.touch(front)
+
     def awaits(self) -> Bool:
         """Whether the shown workspace has no window yet but one that has been started."""
         for wait in self.waits:
@@ -1113,10 +1165,40 @@ struct Desk(Movable):
                 return True
         return False
 
+    def unseen(self, fetching: String) -> Bool:
+        """Whether there is nothing to look at yet: no program has drawn, and none is on its way that the ground could speak of."""
+        for wait in self.waits:
+            if wait.workspace == self.workspace:
+                return False
+        for w in self.windows:
+            if w.workspace != 0 and w.id not in self.blank:
+                return False
+        return not fetching
+
+    def bare_server(self, w: Window) -> Bool:
+        """Whether it is an X server's window that has its program's name and nothing of it yet: black."""
+        return Bool(self.opening) and w.title == self.opening
+
+    def shows_server(self) -> Bool:
+        for w in self.windows:
+            if w.workspace != 0 and self.shown(w) and self.bare_server(w):
+                return True
+        return False
+
+    def look_for(mut self, fetching: String):
+        """FETCHING is the bar's: which program is `opening`."""
+        var words = fetching.split()
+        var opening = String(words[0]) if len(words) > 1 and words[1] == "opening" else String()
+        if opening != self.opening:
+            self.opening = opening^
+            self.everything()
+
     def ground_says(mut self, fetching: String = "") -> String:
-        """What the shown workspace says where it has no window; "" where it has one. FETCHING is the
+        """What the shown workspace says where it has no window, or one that is a `bare_server`; "" where it has one. FETCHING is the
         bar's: `ladybird 12 of 66 MB`, then `ladybird unpacking 3 s` and `ladybird starting 3 s`, and what else is to be known of it."""
         self.ground_share = -1
+        if self.shows_server():
+            return String(self.opening, " starts")
         for w in self.windows:
             if w.workspace != 0 and self.shown(w):
                 return String()
@@ -1279,10 +1361,9 @@ struct Desk(Movable):
             if title.startswith(desktop):
                 self.becomes_desktop(index)
                 return
-        for popup in self.popups:
-            if title.startswith(popup):
-                self.becomes_popup(index)
-                return
+        if self.is_popup(title):
+            self.becomes_popup(index)
+            return
         self.on_place(index, title)
 
     def on_place(mut self, index: Int, title: String) raises:
@@ -1314,8 +1395,19 @@ struct Desk(Movable):
     def speaks(mut self, index: Int):
         """A window's first line: the keyboard is its, where it opened."""
         self.windows[index].silent = False
-        if self.shown(self.windows[index]):
-            self.focus(self.windows[index].id)
+        if not self.shown(self.windows[index]):
+            return
+        if self.now < self.beside_until and self.focused != 0 and not self.is_popup(self.windows[index].title):
+            self.beside_until = 0
+            self.aside.append(self.windows[index].id)
+            return
+        self.focus(self.windows[index].id)
+
+    def is_popup(self, title: String) -> Bool:
+        for popup in self.popups:
+            if title.startswith(popup):
+                return True
+        return False
 
     def open(mut self, change: Change) raises:
         # Cascaded from the top left, a title bar's height apart; moved up and left where it would not fit.
@@ -1367,6 +1459,7 @@ struct Desk(Movable):
                 self.frame_to(at, area)
         if at >= 0:
             self.tell_scale(at)
+        self.lowered(id)
 
     def close(mut self, index: Int) raises:
         self.touch(index)
@@ -1463,6 +1556,7 @@ struct Desk(Movable):
             self.speaks(at)
         if not placed and change.title:
             self.placed(at)
+        self.lowered(change.id)
 
     def edge_at(self, x: Int, y: Int) -> Tuple[Int, Int, Int]:
         """The window whose edge a press at the point takes, or -1, and the edge as Stretch has it: in the
@@ -1875,6 +1969,7 @@ struct Desk(Movable):
                 self.forward(at, record^)
             return
         if record.type == KEY or record.type == TEXT_RECORD:
+            self.typed += Int(record.type == TEXT_RECORD or record.action != RELEASE)
             if self.focused != 0:
                 self.send(self.focused, record^)
             elif not self.begun and len(self.early) < 256:
@@ -1929,8 +2024,8 @@ struct Desk(Movable):
                 self.tell_scale(i)
 
     def flags(self, w: Window) -> String:
-        """The window's state as cher's state file says it: focused, minimized, maximized, full, desktop and
-        blank (it has not drawn yet), those it is, joined by commas; - for none."""
+        """The window's state as cher's state file says it: focused, minimized, maximized, full, desktop,
+        blank (it has not drawn yet) and beside (it opened, and the keys stayed where they were), those it is, joined by commas; - for none."""
         var flags = List[String]()
         if w.id == self.focused:
             flags.append("focused")
@@ -1944,6 +2039,8 @@ struct Desk(Movable):
             flags.append("desktop")
         if w.id in self.blank:
             flags.append("blank")
+        if w.id in self.aside:
+            flags.append("beside")
         return String(",").join(flags) if flags else String("-")
 
     def decorations(self, w: Window, dx: Int, mut draws: List[Draw]):
@@ -1966,7 +2063,7 @@ struct Desk(Movable):
         """The screen bottom to top: the desktop, each window framed; during a swipe the shown
         workspace's windows moved by the slide, and its neighbour's beside them."""
         var draws: List[Draw] = [Draw.fill(Rect(0, 0, self.width, self.height), DARK if self.open_tiled else DESKTOP)]
-        if self.ground >= 0:
+        if self.ground >= 0 and not self.shows_server():
             ref at = self.ground_place
             draws.append(Draw.mask(Rect(at.x + self.slide, at.y, at.width, at.height), self.ground, TEXT))
             if self.ground_share >= 0:
@@ -1987,9 +2084,13 @@ struct Desk(Movable):
                 self.decorations(w, dx, draws)
             var inside = Rect(w.x + dx, w.y, w.width, w.height)
             var at = Self.picture(w)
-            if w.id in self.blank or w.scaled:
+            var server = self.bare_server(w)
+            if w.id in self.blank or w.scaled or server:
                 draws.append(Draw.fill(inside, DARK))
-            if w.id not in self.blank:
+            if server and self.ground >= 0 and self.ground_place.width <= w.width:
+                draws.append(Draw.mask(Rect(inside.x + (w.width - self.ground_place.width) // 2, w.y + (w.height - self.ground_place.height) * 2 // 5,
+                    self.ground_place.width, self.ground_place.height), self.ground, TEXT))
+            if w.id not in self.blank and not server:
                 draws.append(Draw.image(Rect(at.x + dx, at.y, at.width, at.height), w.image))
         for w in self.windows:
             if w.workspace == 0:
