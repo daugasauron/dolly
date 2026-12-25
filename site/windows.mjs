@@ -117,6 +117,10 @@ addEventListener("popstate", ({ state }) => {
 // Above a phone's keyboard, where the browser does not resize the page for it.
 const viewport = () => document.documentElement.style.setProperty("--dolly-windows-height", `${visualViewport.height * visualViewport.scale}px`);
 
+const notStarted = view =>
+  say(view, open.length > 1 ? "It did not start; the browser may be short of memory. Close another window, then try again." : "It did not start.",
+    button("Try again", "Try again", () => { say(view); show(view); view.frame.focus(); }));
+
 // What the frame's page tells: a press in it brings its window to the front, a link in it leaves by
 // a tab of its own, and an image that did not start is said in the window's own words.
 function attach(view) {
@@ -144,11 +148,7 @@ function attach(view) {
     if (link && !link.target && link.href !== frame.contentWindow.location.href) link.target = "_blank";
   }, { capture: true });
   const { dataset } = page.documentElement;
-  const status = () => {
-    if (dataset.dollyStatus !== "failed") return;
-    say(view, open.length > 1 ? "It did not start; the browser may be short of memory. Close another window, then try again." : "It did not start.",
-      button("Try again", "Try again", () => { say(view); show(view); view.frame.focus(); }));
-  };
+  const status = () => { if (dataset.dollyStatus === "failed") notStarted(view); };
   if (view.still !== undefined) demoEnds(view);
   new MutationObserver(status).observe(page.documentElement, { attributeFilter: ["data-dolly-status"] });
   status();
@@ -168,12 +168,15 @@ function cover(view) {
   const watch = setInterval(() => {
     const page = view.frame.contentDocument, status = page?.documentElement.dataset.dollyStatus;
     const unavailable = page?.querySelector("#gpu-status")?.dataset.gpu === "unavailable";
-    if (status === "ready") ready ??= performance.now();
+    // A page without a status is not the image's: an error of the server or the network.
+    if (status === "ready" || !status && page?.URL !== "about:blank" && page?.readyState === "complete") ready ??= performance.now();
+    else ready = undefined;
     const drawn = view.frame.contentWindow?.__dolly?.gpu?.stats?.frames > 0;
     if (view.section.isConnected && !drawn && !unavailable && !["failed", "exited"].includes(status) && !(performance.now() - ready > STILL_AFTER_READY)) return;
     clearInterval(watch);
     still.remove();
     if (unavailable) noGpu(view);
+    else if (!status && view.section.isConnected) notStarted(view);
   }, 100);
 }
 
