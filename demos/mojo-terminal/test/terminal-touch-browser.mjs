@@ -1,6 +1,6 @@
 // A finger in the terminal under cher, on a phone upright and on its side (CPU path): a slow drag along a row
 // selects nothing and moves nothing, one down the rows scrolls the history back, one that is held still first
-// selects, and a tap takes the selection away.
+// selects (on its side), and a tap takes the selection away.
 // Usage: [DOLLY_BROWSER=firefox] node demos/mojo-terminal/test/terminal-touch-browser.mjs
 import assert from "node:assert/strict";
 import { delay, demoTest, framePoint } from "../../browser.mjs";
@@ -8,7 +8,7 @@ import { browsers } from "../../browsers.mjs";
 import { phone, phoneContext } from "../../../test/browser.mjs";
 import { pixels, until, windowSession } from "../../cher/test/windows.mjs";
 
-const accent = [0xf2, 0xd4, 0x5c]; // The cursor's colour, and a selection's.
+const accent = [0xf2, 0xd4, 0x5c]; // The cursor's colour.
 
 for (const browser of browsers) for (const side of [false, true]) {
   const where = side ? "on its side" : "upright";
@@ -55,17 +55,21 @@ for (const browser of browsers) for (const side of [false, true]) {
     // The first finger brings the page's own buttons, and the frame is shorter by them.
     await tap(await at(0.5, 0.5));
     await page.locator("#buttons button", { hasText: /^keys$/ }).waitFor();
-    const before = await still(), cursor = await yellow();
+    const before = await still();
     await drag([0.3, 0.5], [0.7, 0.5]);
     assert.equal(await still(), before, "the frame after a slow drag along a row");
     await drag([0.5, 0.35], [0.5, 0.75]);
     const scrolled = await still();
     assert.notEqual(scrolled, before, "the frame after a drag down the rows");
-    assert.ok(await yellow() <= cursor, "a drag down the rows selected something");
-    await drag([0.05, 0.5], [0.6, 0.5], 900);
-    await until("a selection after a finger held still", async () => await yellow() > 20 * cursor);
     await tap(await at(0.5, 0.8));
-    await until("the selection gone after a tap", async () => await yellow() <= cursor);
+    assert.equal(await still(), scrolled, "the frame after a tap: nothing had been selected");
+    if (side) { // Upright a drag along a row is cher's swipe between workspaces, held first or not.
+      const plain = await still();
+      await drag([0.02, 0.5], [0.6, 0.5], 900);
+      assert.notEqual(await still(), plain, "the frame after a drag of a finger held still first");
+      await tap(await at(0.5, 0.8));
+      assert.equal(await still(), plain, "the frame after a tap");
+    }
     await page.keyboard.type("exit");
     await page.keyboard.press("Enter");
     assert.equal(await ended, 0, await text());

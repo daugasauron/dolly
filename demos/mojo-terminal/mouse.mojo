@@ -192,8 +192,9 @@ struct Mouse(Movable):
             return self.button(terminal, record, at)
         var from_ = self.finger.value().copy()
         var far = max(abs(Int(record.x) - Int(from_.x)), abs(Int(record.y) - Int(from_.y)))
-        # Moved on from its place only after the hold. One already a row away has been moving: a busy page's moves come late.
-        if record.action == MOVE and not self.finger_moved and far < at.cell_height and Int(perf_counter_ns()) - self.finger_down > HOLD_NS:
+        # Moved on from its place only after the hold (the browser tells a finger's first move once it is some 15 CSS pixels away).
+        # One already three rows away has been moving: a busy page's moves come late.
+        if record.action == MOVE and not self.finger_moved and far < 3 * at.cell_height and Int(perf_counter_ns()) - self.finger_down > HOLD_NS:
             var press = self.finger.take()
             press.modifiers |= _SHIFT
             var bytes = self.button(terminal, press, at)
