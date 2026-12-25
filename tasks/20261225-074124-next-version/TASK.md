@@ -42,7 +42,7 @@ No release, tag, npm publish, deploy or push without the owner's word. The base 
 - 25 Dec 08:53, sandboxes: five more command-line tools become npm packages if the owner agrees at the release: poppler, duckdb, typst, imagemagick, zip
   (with what they need). Agent 03 first packs them and runs one real command with each in a sandbox made from the README. Nothing is published before.
 - 25 Dec 08:53, cher: enya is the one line that finds windows, programs, files and packages. Ladybird stays on workspace 2, the owner's words of 17 December;
-  it starts at the first visit, so that cher's own start stays light. The ImGui example likewise.
+  it is fetched as a package and opened at the first visit, since unpacking it (194 of 272 MB) is most of cher's start. The ImGui example likewise.
 - 25 Dec 07:42, sandboxes: `npm install` in an empty folder inside another project works on that project (it emptied this checkout's packages). The readme's first line
   has to be safe anywhere.
 
