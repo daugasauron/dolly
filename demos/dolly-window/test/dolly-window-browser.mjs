@@ -14,7 +14,7 @@ for (const browser of browsers) await demoTest("dolly-window", { image: "system"
   const { page, submit, text } = await open({ ...await windowSession(server, ["dolly-window", "libdolly-display"], ["threads"]), viewport: { width: 1200, height: 800 } });
   assert.equal(await submit(`curl -fsS ${server.origin}/fixture/two.c -o /tmp/two.c && ` +
     "cc -pthread /tmp/two.c -ldolly-window -lx11-window -ltina -lX11 -lxcb -lXau -o /tmp/two && " +
-    "mkdir -p /tmp/home/.config/cher && printf '%s\\n' 'F10 close' > /tmp/home/.config/cher/keys"), 0, await text());
+    "mkdir -p /tmp/home/.config/cher && printf '%s\\n' 'windows tiled' 'F10 close' > /tmp/home/.config/cher/keys"), 0, await text());
   const before = await frames(page);
   const ended = submit("export DOLLY_WINDOWS=/dev/win; HOME=/tmp/home cher & cher=$!; /tmp/two a 200 40 40 & a=$!; " +
     "until test -d /dev/win/1; do sleep 0.1; done; sleep 1; /tmp/two b 40 60 200 & b=$!; " +
