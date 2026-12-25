@@ -71,6 +71,8 @@
   again, with the way to enable WebGPU.
 - WebKit: one cause of a start that stands still for ever is gone. Another is known and rare: where a demo keeps
   loading, load the page again. Both were measured in Playwright's WebKit on one PC, not in Safari.
+- cyndi: known: two Stops pressed while Python still starts, just after the page opens, end Python. The next run starts it
+  again, without what it held.
 - Programs behave more as on Linux, which can surprise one that relied on the difference: a name in `/dev`
   cannot be created (`EACCES`); a signal interrupts `accept`, `connect`, `send` and `receive` that wait (`EINTR`);
   a pipe is ready for writing only with 4096 bytes of room. `/proc/processes` says `waiting` of a process that waits.
