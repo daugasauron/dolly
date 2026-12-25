@@ -104,17 +104,21 @@ FILE /usr/share/cher/run
         # the file CHER_READY says that the first is there); the server ends with the command. The screen in the window's
         # pixels, GTK drawn at the screen's scale (a phone's 2 or 3).
         shift
-        # Alone: on an empty workspace, at its whole size, and back to where one was once it ends. For a program too large for a tile.
+        # Alone: on an empty workspace (the shown one, if it is: cher keeps that for a program that the page's address names), at its
+        # whole size, and back to where one was once it ends. For a program too large for a tile.
         from=
         if test "$1" = alone; then
           shift
           from=$(sed -n 's/^shown //p' /tmp/cher/state)
-          /usr/share/cher/run tell new
-          tries=0
-          until own=$(sed -n 's/^shown //p' /tmp/cher/state) && ! grep -q "^window [0-9]* $own " /tmp/cher/state || test $tries = 40; do
-            tries=$((tries + 1))
-            sleep 0.05
-          done
+          own=$from
+          if grep -q "^window [0-9]* $from " /tmp/cher/state; then
+            /usr/share/cher/run tell new
+            tries=0
+            until own=$(sed -n 's/^shown //p' /tmp/cher/state) && test "$own" != "$from" || test $tries = 40; do
+              tries=$((tries + 1))
+              sleep 0.05
+            done
+          fi
           unset CHER_SIZE
         fi
         thousandths=$(sed -n 's/^scale //p' /tmp/cher/state 2> /dev/null)
@@ -135,7 +139,12 @@ FILE /usr/share/cher/run
           tries=$((tries + 1))
           # Closed before its program is there.
           if ! runs $server && wait $server; then break; fi
-          if test $tries = 400 || ! runs $server; then echo "the X server did not start: $(tail -n 1 /tmp/cher/x$display.log)"; kill $server 2> /dev/null; exit 1; fi
+          if test $tries = 400 || ! runs $server; then
+            echo "the X server did not start: $(tail -n 1 /tmp/cher/x$display.log)"
+            kill $server 2> /dev/null
+            test -z "$from" || /usr/share/cher/run tell "workspace $from"
+            exit 1
+          fi
           sleep 0.05
         done
         export DISPLAY=:$display
