@@ -67,6 +67,10 @@
 - Chrome: a program could fail to start, "could not allocate memory", when many were started at once. It now waits
   up to 5 seconds for the memory of programs that have just ended.
 - A browser without a GPU is reported to the program that asks for one, no longer at every start.
+  The note goes at the first press anywhere, and the press reaches the program below it. `Ctrl+Shift+F` shows it
+  again, with the way to enable WebGPU.
+- WebKit: one cause of a start that stands still for ever is gone. Another is known and rare: where a demo keeps
+  loading, load the page again. Both were measured in Playwright's WebKit on one PC, not in Safari.
 - Programs behave more as on Linux, which can surprise one that relied on the difference: a name in `/dev`
   cannot be created (`EACCES`); a signal interrupts `accept`, `connect`, `send` and `receive` that wait (`EINTR`);
   a pipe is ready for writing only with 4096 bytes of room. `/proc/processes` says `waiting` of a process that waits.
