@@ -45,6 +45,8 @@ The site's front page opens images in windows ([`site/windows.mjs`](../site/wind
 - The front page asks only whether `navigator.gpu` is there, to say that a demo needs it; it requests
   no adapter. It reads whether the visitor asked the browser to save data (`navigator.connection.saveData`)
   and then fetches no picture ahead; the answer is neither sent nor kept. Ctrl+Shift+X in a frame is the window's: it leads the keys to its bar.
+- The page of a demo that needs WebGPU requests one adapter before it fetches anything of the demo
+  ([`site/needs-webgpu.mjs`](../site/needs-webgpu.mjs)), reads only whether it came and gives it to nobody.
 
 ## What each module may do
 

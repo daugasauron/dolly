@@ -97,6 +97,33 @@ export async function ownPages(site, images, demos = new URL("../demos/", import
   }
 }
 
+// The demos that cannot run without WebGPU, by the front page's cards marked data-needs-webgpu: image and picture.
+export const webgpuDemos = front => [...front.matchAll(/<a [^>]*href="\.\/([a-z0-9-]+)\/"[^>]* data-needs-webgpu[^>]*><img src="\.\/([^"]+)"/g)]
+  .map(([, image, picture]) => ({ image, picture }));
+
+// PAGE, a demo's own, as one that asks for a graphics adapter before anything of the demo is fetched (site/needs-webgpu.mjs);
+// PICTURE is its still one.
+export function needsWebgpu(page, picture) {
+  const kept = /<meta [^>]*>|<title>.*?<\/title>|<link rel="icon"[^>]*>/gs;
+  // Firefox reads ahead in a template too and fetches the scripts it finds by their src.
+  const demo = page.replace(kept, "").replace(/<!doctype html>|<\/?(?:html|head|body)\b[^>]*>/g, "").replace(/(<script [^>]*?)\bsrc=/g, "$1data-src=").trim();
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    ${page.match(kept).join("\n    ")}
+    <link rel="stylesheet" href="../site/needs-webgpu.css">
+  </head>
+  <body>
+    <template id="demo">${demo}</template>
+    <main class="no-webgpu"><img src="../${picture}" alt="">
+      <p hidden><span>This demo needs WebGPU, and this browser gives none here.</span>
+        <a href="../docs/gpu.md#enabling-webgpu" target="_blank" rel="noopener">How to enable WebGPU ↗</a> <a href="../" data-back>Back to all demos</a></p></main>
+    <script type="module" src="../site/needs-webgpu.mjs"></script>
+  </body>
+</html>
+`;
+}
+
 export async function packageDomain(site) {
   const domain = new URL("../sites/slopshare.dev/", import.meta.url), read = path => readFile(new URL(path, domain), "utf8");
   const images = (await readdir(site, { withFileTypes: true })).filter(entry => entry.isDirectory()).map(({ name }) => name);
@@ -123,6 +150,10 @@ export async function packageDomain(site) {
     if (page?.includes(' data-links="')) await writeFile(route, withLinks(page, domainLinks(images)));
   }
   await ownPages(site, images);
+  for (const { image, picture } of webgpuDemos(await read("index.html")).filter(({ image }) => images.includes(image))) {
+    const address = resolve(site, image, "index.html");
+    await writeFile(address, needsWebgpu(await readFile(address, "utf8"), picture));
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

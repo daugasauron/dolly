@@ -247,8 +247,13 @@ function attach(view) {
   const held = () => { view.held.hidden = !page.pointerLockElement; };
   page.addEventListener("pointerlockchange", held);
   held();
-  page.addEventListener("click", ({ target }) => {
-    const link = target.closest?.("a[href]");
+  page.addEventListener("click", event => {
+    const link = event.target.closest?.("a[href]");
+    // The way back of a page that cannot run here (needs-webgpu.mjs) is to this one.
+    if (link?.dataset.back !== undefined) {
+      event.preventDefault();
+      return close(view);
+    }
     if (link && !link.target && link.href !== frame.contentWindow.location.href) link.target = "_blank";
   }, { capture: true });
   const { dataset } = page.documentElement;
@@ -371,7 +376,8 @@ const SILENT = 15_000, LONG = 15_000, TOO_LONG = 120_000;
 const noGpu = view => say(view, "This demo needs WebGPU, which this browser does not offer here.", element("a", {
   textContent: "How to enable WebGPU ↗", href: new URL("../docs/gpu.md#enabling-webgpu", import.meta.url).href, target: "_blank", rel: "noopener" }));
 function cover(view) {
-  if (!navigator.gpu) return noGpu(view);
+  // A page that says it itself: needs-webgpu.mjs.
+  if (!navigator.gpu && !view.asks) return noGpu(view);
   const text = element("span", { textContent: `Starting ${view.title}` }), line = element("div", { className: "line" }, text);
   const still = layer(view, view.still, line);
   const began = performance.now();
@@ -379,7 +385,7 @@ function cover(view) {
     const page = view.frame.contentDocument, status = page?.documentElement?.dataset.dollyStatus, waited = performance.now() - began;
     const unavailable = page?.querySelector("#gpu-status")?.dataset.gpu === "unavailable";
     const drawn = page && view.frame.contentWindow.__dolly?.gpu?.stats?.presents > 0;
-    if (still.isConnected && !drawn && !unavailable && !["failed", "exited"].includes(status)) {
+    if (still.isConnected && !drawn && !unavailable && !["failed", "exited", "no-webgpu"].includes(status)) {
       if (waited > LONG) text.textContent = status === "ready" ? `${view.title} is loaded; its program still starts` : `Still loading ${view.title}`;
       if (waited > TOO_LONG && !line.querySelector("button")) line.append(button("Try again", "Try again", () => { still.remove(); again(view); }));
       return;
@@ -433,12 +439,12 @@ function show(view) {
 
 // Opens HREF, a page of this site, in a window titled TITLE; STILL, given, is the URL of the picture
 // shown until its program draws, or "" for a plain field; CARD the same until its page has painted;
-// GROUND, the CSS background under either; PROMPT, that a shell's prompt is what the page opens with;
-// KEYBOARD, that no pointer opened it.
-export function openWindow({ href, title, still, card, ground = "", prompt, keyboard }, opener) {
+// GROUND, the CSS background under either; ASKS, that its page asks for a graphics adapter
+// itself; PROMPT, that a shell's prompt is what the page opens with; KEYBOARD, that no pointer opened it.
+export function openWindow({ href, title, still, card, ground = "", asks, prompt, keyboard }, opener) {
   const url = new URL(href, document.baseURI);
   if (url.origin !== location.origin) throw new Error("a window holds a page of this site");
-  const view = { opener, title, still, card, ground, prompt, href: url.href, wide: innerWidth };
+  const view = { opener, title, still, card, ground, asks, prompt, href: url.href, wide: innerWidth };
   show(view);
   const heading = element("span", { className: "title", textContent: title });
   view.size = button("", "", () => {
@@ -496,7 +502,7 @@ document.addEventListener("click", event => {
   const picture = link.querySelector("img"), shown = picture?.naturalWidth ? picture.currentSrc : "";
   const cover = link.dataset.still !== undefined ? { still: shown } : picture?.width > 100 ? { card: shown } : {};
   openWindow({ href: link.href, title: link.dataset.window || link.textContent.trim(), ...cover, ground: picture?.style.background,
-    prompt: link.dataset.prompt !== undefined, keyboard: event.detail === 0 || event.pointerType === "" }, link);
+    asks: link.dataset.needsWebgpu !== undefined, prompt: link.dataset.prompt !== undefined, keyboard: event.detail === 0 || event.pointerType === "" }, link);
 });
 // The pictures further down come once the first screen is whole, so that a flick finds them there.
 function fetchPictures() {
