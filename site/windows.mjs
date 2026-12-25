@@ -145,7 +145,7 @@ function notStarted(view, text = open.length > 1 ? SHORT : "It did not start.") 
 function again(view) {
   say(view);
   show(view);
-  if (view.still !== undefined) cover(view);
+  conceal(view);
   view.frame.focus();
 }
 
@@ -209,12 +209,11 @@ function attach(view) {
   new MutationObserver(status).observe(page.documentElement, { attributeFilter: ["data-dolly-status"] });
   status();
   stands(view);
-  if (view.still === undefined) return;
-  demoEnds(view);
   // Its page is here, but not even fetching its image: its own scripts did not come yet.
   if (!dataset.dollyStatus) silent = setTimeout(() => {
-    if (view.frame === frame && view.section.isConnected) lost(view);
+    if (view.frame === frame && (view.still !== undefined || view.section.querySelector(".still")) && view.section.isConnected) lost(view);
   }, SILENT);
+  if (view.still !== undefined) demoEnds(view);
 }
 
 // WebKit now and then leaves a start standing before its kernel (tasks/20261225-075217-one-site).
@@ -233,6 +232,79 @@ function stands(view) {
   }, 1000);
 }
 
+// A picture over the frame, or PICTURE "" the colours it has on the page while it loads.
+function layer(view, picture, ...children) {
+  const still = element("div", { className: "still" }, ...picture ? [element("img", { src: picture, alt: "" })] : [], ...children);
+  still.style.background = view.ground;
+  view.frame.after(still);
+  return still;
+}
+
+// Whether PAGE has the picture URL, asked of an image of its own: Firefox lists no fetch that an earlier window began.
+const pictures = new WeakMap();
+function arrived(page, url) {
+  if (!pictures.has(page)) pictures.set(page, new Map());
+  const known = pictures.get(page);
+  if (!known.has(url)) known.set(url, Object.assign(new page.defaultView.Image(), { src: url }));
+  return known.get(url).complete;
+}
+
+// Whether PAGE shows its first picture: one of its own, with none still on its way, or, on a page that
+// has none, its program's: an image that is ready may still start it.
+function painted(page) {
+  const inside = page.defaultView, { performance } = inside;
+  const { dollyStatus } = page.documentElement?.dataset ?? {}, { __dolly: dolly } = inside;
+  if (["failed", "exited"].includes(dollyStatus)) return true;
+  if (dollyStatus === "ready" && dolly?.gpu?.stats?.presents > 0) return true;
+  if (page.readyState === "loading" || !performance.getEntriesByName("first-contentful-paint").length) return false;
+  const own = [...page.body.querySelectorAll("*")].filter(node => node.getClientRects().length).flatMap(node => [
+    ...node.localName === "img" ? [node.hasAttribute("src") && node.complete] : [],
+    ...[null, "::before", "::after"].flatMap(part => [...inside.getComputedStyle(node, part).backgroundImage.matchAll(/url\("(http[^"]+)"\)/g)])
+      .map(([, url]) => arrived(page, url)),
+  ]);
+  return own.length > 0 && own.every(Boolean);
+}
+
+// The terminal is in the mode of a prompt, and no program has the input or a picture.
+const prompts = ({ terminal, inputTransport, transport }) => terminal.foregroundPid() > 0 && !terminal.foregroundInterruptible() &&
+  !inputTransport.leased() && !transport.graphicsActive();
+
+// Whether the display's frame, ImageData, shows something: the first is often one dark field, or that and a bar.
+function drawn({ data }) {
+  const field = (data.length >> 3) * 4, step = 97 * 4;
+  let other = 0;
+  for (let at = 0; at < data.length; at += step) if ([0, 1, 2].some(part => Math.abs(data[at + part] - data[field + part]) > 48)) other++;
+  return other * step > data.length * 0.012;
+}
+
+// The card's picture, from the tap until the page in the frame has painted its own.
+function bridge(view) {
+  const still = layer(view, view.card), began = performance.now();
+  let seen = 0, resting, asking = false, frame = false;
+  const watch = setInterval(() => {
+    const page = view.frame.contentDocument, dolly = view.frame.contentWindow?.__dolly;
+    const ready = page?.documentElement?.dataset.dollyStatus === "ready" && dolly, onDisplay = ready && dolly.transport.graphicsActive();
+    if (onDisplay && !asking) {
+      asking = true;
+      dolly.frame().then(image => { frame = image !== null && drawn(image); }).catch(() => {}).finally(() => { asking = false; });
+    }
+    // Twice, so that what has come is on the screen.
+    seen = page?.defaultView && (frame || painted(page)) ? seen + 1 : 0;
+    // A shell that starts the program looks like its prompt: one that stands is one, and VIEW says where a prompt is all that comes.
+    resting = onDisplay || (ready && prompts(dolly)) ? resting ?? performance.now() : undefined;
+    const standing = performance.now() - resting > (view.prompt ? 100 : NEVER_DREW * 1000);
+    if (still.isConnected && seen < 2 && !standing) {
+      if (performance.now() - began > LONG && !still.querySelector(".line")) still.append(element("div", { className: "line", textContent: `Still loading ${view.title}` }));
+      return;
+    }
+    clearInterval(watch);
+    still.remove();
+  }, 50);
+}
+function conceal(view) {
+  if (view.still !== undefined) cover(view); else if (view.card !== undefined) bridge(view);
+}
+
 // A demo's own picture over its frame, until its program has shown a frame on the graphics card or the
 // image fails or ends (demoEnds). Time alone never uncovers it: the picture's line says that it still starts.
 const SILENT = 15_000, LONG = 15_000, TOO_LONG = 120_000;
@@ -241,13 +313,12 @@ const noGpu = view => say(view, "This demo needs WebGPU, which this browser does
 function cover(view) {
   if (!navigator.gpu) return noGpu(view);
   const text = element("span", { textContent: `Starting ${view.title}` }), line = element("div", { className: "line" }, text);
-  const still = element("div", { className: "still" }, ...view.still ? [element("img", { src: view.still, alt: "" })] : [], line);
-  view.frame.after(still);
+  const still = layer(view, view.still, line);
   const began = performance.now();
   const watch = setInterval(() => {
     const page = view.frame.contentDocument, status = page?.documentElement?.dataset.dollyStatus, waited = performance.now() - began;
     const unavailable = page?.querySelector("#gpu-status")?.dataset.gpu === "unavailable";
-    const drawn = page && view.frame.contentWindow.__dolly?.gpu?.stats?.frames > 0;
+    const drawn = page && view.frame.contentWindow.__dolly?.gpu?.stats?.presents > 0;
     if (still.isConnected && !drawn && !unavailable && !["failed", "exited"].includes(status)) {
       if (waited > LONG) text.textContent = status === "ready" ? `${view.title} is loaded; its program still starts` : `Still loading ${view.title}`;
       if (waited > TOO_LONG && !line.querySelector("button")) line.append(button("Try again", "Try again", () => { still.remove(); again(view); }));
@@ -266,7 +337,7 @@ function cover(view) {
 const ENDED = 4, NEVER_DREW = 15;
 function demoEnds(view) {
   const { frame } = view, page = frame.contentDocument;
-  let prompts = 0, said = false, drew = false;
+  let ended = 0, said = false, drew = false;
   // The frame's own timer, which ends with it.
   frame.contentWindow.setInterval(() => {
     const canvas = page.querySelector("#gpu-display"), status = page.documentElement.dataset.dollyStatus, dolly = frame.contentWindow.__dolly;
@@ -275,13 +346,11 @@ function demoEnds(view) {
       if (said) say(view);
       said = false;
       drew = true;
-      prompts = 0;
+      ended = 0;
       return;
     }
-    const prompt = status === "ready" && dolly.terminal.foregroundPid() > 0 && !dolly.terminal.foregroundInterruptible() &&
-      !dolly.inputTransport.leased() && !dolly.transport.graphicsActive();
-    prompts = prompt || status === "exited" ? prompts + 1 : 0;
-    if (said || prompts < (drew || status === "exited" ? ENDED : NEVER_DREW)) return;
+    ended = status === "exited" || (status === "ready" && prompts(dolly)) ? ended + 1 : 0;
+    if (said || ended < (drew || status === "exited" ? ENDED : NEVER_DREW)) return;
     said = true;
     view.section.querySelector(".still")?.remove();
     say(view, "This demo has ended.", button("Start again", "Start again", () => again(view)),
@@ -303,11 +372,13 @@ function show(view) {
 }
 
 // Opens HREF, a page of this site, in a window titled TITLE; STILL, given, is the URL of the picture
-// shown until its program draws, or "" for a plain field; KEYBOARD, that no pointer opened it.
-export function openWindow({ href, title, still, keyboard }, opener) {
+// shown until its program draws, or "" for a plain field; CARD the same until its page has painted;
+// GROUND, the CSS background under either; PROMPT, that a shell's prompt is what the page opens with;
+// KEYBOARD, that no pointer opened it.
+export function openWindow({ href, title, still, card, ground = "", prompt, keyboard }, opener) {
   const url = new URL(href, document.baseURI);
   if (url.origin !== location.origin) throw new Error("a window holds a page of this site");
-  const view = { opener, title, still, href: url.href, wide: innerWidth };
+  const view = { opener, title, still, card, ground, prompt, href: url.href, wide: innerWidth };
   show(view);
   const heading = element("span", { className: "title", textContent: title });
   const large = button("□", "Large", () => {
@@ -337,7 +408,7 @@ export function openWindow({ href, title, still, keyboard }, opener) {
   open.push(view);
   if (!returning) matchSteps();
   document.body.append(view.section);
-  if (still !== undefined) cover(view);
+  conceal(view);
   raise(view);
   view.frame.focus();
   return view.section;
@@ -361,9 +432,11 @@ document.addEventListener("click", event => {
   // A page that cannot have shared memory leads to the image's own page, which says why.
   if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !crossOriginIsolated) return;
   event.preventDefault();
-  // The picture the link shows, where it has loaded.
-  const picture = link.querySelector("img"), still = link.dataset.still === undefined ? undefined : picture?.naturalWidth ? picture.currentSrc : "";
-  openWindow({ href: link.href, title: link.dataset.window || link.textContent.trim(), still, keyboard: event.detail === 0 || event.pointerType === "" }, link);
+  // The picture the link shows, where it has loaded; an icon is none.
+  const picture = link.querySelector("img"), shown = picture?.naturalWidth ? picture.currentSrc : "";
+  const cover = link.dataset.still !== undefined ? { still: shown } : picture?.width > 100 ? { card: shown } : {};
+  openWindow({ href: link.href, title: link.dataset.window || link.textContent.trim(), ...cover, ground: picture?.style.background,
+    prompt: link.dataset.prompt !== undefined, keyboard: event.detail === 0 || event.pointerType === "" }, link);
 });
 // The pictures further down come once the first screen is whole, so that a flick finds them there.
 function fetchPictures() {

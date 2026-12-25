@@ -12,7 +12,7 @@ const front = `<!doctype html><html lang="en"><meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <title>front</title><body style="margin:0;padding-top:80px;background:#262626">
   <p><a href="./default/" data-window id="one">One</a> <a href="./default/#named-one" data-window="Second">Two</a> <a href="./default/" data-window id="three">Three</a> <a href="#low" id="within">Low</a></p>
-  <div style="height:2000px"></div><p id="low">low</p><div style="height:2000px"></div><script type="module" src="./site/windows.mjs"></script></body></html>`;
+  <div style="height:2000px"></div><p id="low">low</p><a href="./own/" data-window id="own"><img src="./site/icon.svg" width="400" height="250" alt=""></a><a href="./default/" data-window data-prompt id="card"><img src="./site/icon.svg" width="400" height="250" alt=""></a><div style="height:2000px"></div><script type="module" src="./site/windows.mjs"></script></body></html>`;
 // How the server treats a page whose context names a case (x-case): what is refused, or answered so many ms after the first request.
 const cases = {
   error: { url: /^\/default\/$/, refuse: response => response.writeHead(502, { "content-type": "text/plain" }).end("no") },
@@ -21,6 +21,10 @@ const cases = {
   "late scripts": { url: /^\/site\/site\.mjs$/, after: 40_000 },
   "late kernel": { url: /^\/dist\/dolly\.wasm$/, after: 40_000 },
   "still kernel": { url: /^\/host\/runtime\/grower\.mjs$/, refuse: response => response.writeHead(200, { "content-type": "text/javascript", "cross-origin-embedder-policy": "require-corp" }).end() },
+  "own page late": { url: /^\/own\/$/, after: 3000 },
+  "own page cut": { url: /^\/own\/$/, refuse: response => response.destroy() },
+  "own picture late": { url: /^\/own\/picture\.svg$/, after: 3000 },
+  "late card image": { url: /^\/dist\//, after: 18_000 },
   "late image": { url: /^\/dist\//, after: 60_000 },
 };
 async function handle(request, response, path, headers) {
@@ -29,6 +33,15 @@ async function handle(request, response, path, headers) {
     if (one.refuse) return one.refuse(response), true;
     one.until ??= Date.now() + one.after;
     await new Promise(resolve => setTimeout(resolve, one.until - Date.now()));
+  }
+  if (request.url === "/own/picture.svg") {
+    response.writeHead(200, { ...headers, "content-type": "image/svg+xml" }).end('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="50"><rect width="80" height="50" fill="#a87d66"/></svg>');
+    return true;
+  }
+  if (request.url === "/own/") {
+    response.writeHead(200, { ...headers, "content-type": "text/html; charset=utf-8" })
+      .end(request.method === "HEAD" ? undefined : '<!doctype html><style>div::before { content: ""; position: fixed; inset: 0; background: url(./picture.svg) }</style><p>words</p><div></div>');
+    return true;
   }
   if (path !== "/front") return false;
   response.writeHead(200, { ...headers, "content-type": "text/html; charset=utf-8" });
@@ -56,13 +69,14 @@ async function typed(page, frame, command) {
   return frame.evaluate(sequence => __dolly.terminal.waitForResult(sequence), sequence);
 }
 // A demo's window on a page of its own whose requests the server treats as cases[name].
-async function demoOf(browser, server, name) {
+async function demoOf(browser, server, name, id = "one") {
+  delete cases[name]?.until;
   const context = await browser.newContext({ extraHTTPHeaders: { "x-case": name } }), page = await context.newPage();
   await page.addInitScript(() => Object.defineProperty(navigator, "gpu", { value: {} }));
   await page.goto(`${server.origin}/front`);
   await page.waitForFunction(() => document.querySelector('link[href$="windows.css"]')?.sheet);
   // Every sentence the window says, with its time.
-  await page.evaluate(() => {
+  await page.evaluate(id => {
     const opened = performance.now();
     globalThis.said = [];
     new MutationObserver(records => {
@@ -70,9 +84,9 @@ async function demoOf(browser, server, name) {
         for (const node of nodes) if (node.matches?.("p[role=alert]")) said.push([word, node.firstChild.textContent, performance.now() - opened]);
       }
     }).observe(document.body, { childList: true, subtree: true });
-    document.querySelector("#one").dataset.still = "";
-    document.querySelector("#one").click();
-  });
+    if (id === "one") document.querySelector("#one").dataset.still = "";
+    document.querySelector(`#${id}`).click();
+  }, id);
   return { page, said: () => page.evaluate(() => said), close: () => context.close() };
 }
 const LOST = "Its page did not load.";
@@ -158,7 +172,11 @@ await browserTest("windows", { image: "default", timeout: 400_000,
   assert.equal(await hint.isVisible(), false);
   await first.evaluate(() => addEventListener("click", () => document.body.requestPointerLock(), { once: true }));
   await page.mouse.click(sized.x + sized.width / 2, sized.y + sized.height / 2);
-  await hint.waitFor();
+  await page.waitForTimeout(500);
+  const locked = await first.evaluate(() => document.pointerLockElement !== null);
+  // Playwright's WebKit gives no program the mouse.
+  if (!locked) assert.equal(name, "webkit");
+  assert.equal(await hint.isVisible(), locked);
   await first.evaluate(() => document.exitPointerLock());
   await hint.waitFor({ state: "hidden" });
 
@@ -225,7 +243,7 @@ await browserTest("windows", { image: "default", timeout: 400_000,
   await quiet.evaluate(() => {
     const canvas = Object.assign(document.createElement("canvas"), { id: "gpu-display" });
     document.body.appendChild(document.createElement("div")).appendChild(canvas);
-    Object.defineProperty(__dolly, "gpu", { value: { stats: { frames: 1 } } });
+    Object.defineProperty(__dolly, "gpu", { value: { stats: { presents: 1 } } });
   });
   await page.waitForFunction(() => !document.querySelector(".dolly-window .still"));
   await page.waitForTimeout(5000);
@@ -265,7 +283,7 @@ await browserTest("windows", { image: "default", timeout: 400_000,
     await next.evaluate(() => { __dolly.submit("sleep 600"); });
     await later(25_000);
     await still.getByText("its program still starts").waitFor();
-    await next.evaluate(() => { Object.defineProperty(__dolly, "gpu", { value: { stats: { frames: 1 } } }); });
+    await next.evaluate(() => { Object.defineProperty(__dolly, "gpu", { value: { stats: { presents: 1 } } }); });
     await still.waitFor({ state: "detached" });
     assert.deepEqual(await demo.said(), []);
     await demo.close();
@@ -285,6 +303,62 @@ await browserTest("windows", { image: "default", timeout: 400_000,
     else await demo.page.locator(".dolly-window header .close").click();
     await demo.page.locator(".dolly-window").waitFor({ state: "detached", timeout: 5_000 });
     assert.deepEqual(await demo.page.evaluate(() => thrown), [], `${refusal}, ${leave}`);
+    await demo.close();
+  }
+  // A card's picture is there from the tap until the demo's own page shows its own, and goes when that page is refused.
+  for (const late of ["own page late", "own picture late", "own page cut"]) {
+    const began = Date.now(), demo = await demoOf(browser, server, late, "own"), still = demo.page.locator(".dolly-window .still");
+    await demo.page.waitForFunction(() => document.querySelector("#own img").naturalWidth > 0);
+    // Closed while its picture is on its way, and opened again.
+    if (late === "own picture late") { while (!cases[late].until) await demo.page.waitForTimeout(20); await demo.page.waitForTimeout(300); }
+    // Seen in the turn of the tap: before the page behind it can have come.
+    assert.equal(await demo.page.evaluate(() => {
+      document.querySelector(".dolly-window header .close").click();
+      document.querySelector("#own").click();
+      const window = document.querySelector(".dolly-window"), still = window.querySelector(".still");
+      globalThis.gone = new Promise(resolve => new MutationObserver(() => { if (!still.isConnected) resolve(Date.now()); }).observe(window, { childList: true }));
+      return still?.querySelector("img")?.src.endsWith("/site/icon.svg");
+    }), true, late);
+    if (late === "own page cut") {
+      await demo.page.locator(".dolly-window p[role=alert]").getByRole("button", { name: "Try again" }).waitFor({ timeout: 10_000 });
+      assert.equal(await still.count(), 0);
+    } else {
+      await still.waitFor({ state: "detached", timeout: 20_000 });
+      assert.deepEqual(await demo.said(), [], late);
+      assert(await demo.page.evaluate(() => gone) - began >= cases[late].after, late);
+    }
+    await demo.close();
+  }
+  // A page that loads under its heading alone stays behind the card's picture until its program is ready; a long wait is said there.
+  {
+    const demo = await demoOf(browser, server, "late card image", "card");
+    await demo.page.locator(".dolly-window .still .line").getByText("Still loading").waitFor({ timeout: 25_000 });
+    assert.equal(await demo.page.evaluate(() => new Promise(resolve => {
+      const window = document.querySelector(".dolly-window"), still = window.querySelector(".still");
+      new MutationObserver(() => { if (!still.isConnected) resolve(window.querySelector("iframe").contentDocument.documentElement.dataset.dollyStatus); }).observe(window, { childList: true });
+    })), "ready");
+    assert.deepEqual(await demo.said(), []);
+    // The same image where no prompt is promised: a shell that may still start a program is no picture.
+    await demo.page.evaluate(() => { document.querySelector(".dolly-window header .close").click(); delete document.querySelector("#card").dataset.prompt; document.querySelector("#card").click(); });
+    await ready(demo.page, 0);
+    await demo.page.waitForTimeout(2000);
+    assert.equal(await demo.page.locator(".dolly-window .still").count(), 1);
+    // Nor is a program's first frame, a bar over a dark field; the one with its text on it is.
+    const frameWith = lines => demo.page.evaluate(lines => {
+      const { __dolly: dolly } = document.querySelector(".dolly-window iframe").contentWindow, image = new ImageData(400, 800);
+      image.data.fill(255);
+      for (let at = 0; at < image.data.length; at += 4) {
+        const x = at / 4 % 400, y = Math.floor(at / 1600), lit = y < 40 ? x < 55 : y % 40 < 2 && y < 40 + lines * 40;
+        image.data.set(lit ? [242, 211, 92] : y < 440 ? [0, 0, 0] : [28, 28, 28], at);
+      }
+      dolly.transport.graphicsActive = () => true;
+      Object.defineProperty(dolly, "frame", { value: async () => image, configurable: true });
+    }, lines);
+    await frameWith(0);
+    await demo.page.waitForTimeout(1000);
+    assert.equal(await demo.page.locator(".dolly-window .still").count(), 1);
+    await frameWith(10);
+    await demo.page.locator(".dolly-window .still").waitFor({ state: "detached", timeout: 5_000 });
     await demo.close();
   }
   // A start that stands before its kernel, whose files are here, is said.
