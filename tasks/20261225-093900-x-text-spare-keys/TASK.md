@@ -28,5 +28,9 @@ Decided (the coordinator, 25 December), on `fix/x-spare-keys`:
   program wake later, the characters whose keys the next window needed come out wrong in it.
 - A window manager's shortcut (Alt+Tab) waits behind text held back; a click does not. Left so: rare.
 
+The test, 25 December, 10:36, load about 45: green on the new server in Chrome (40.7 s) and Firefox
+(55.9 s), red on the old one in both (300 characters, wrong from the first). There are 116 spare keys;
+the old server's text was wrong 7 to 9 characters on. Not yet run: desktop-text on a new desktop image.
+
 Done when `demos/x11/test/x11-text-browser.mjs`, whose program reads its keys a second late, is red on the
 old server and green on the new one in both browsers, and desktop-text passes on the new desktop.
