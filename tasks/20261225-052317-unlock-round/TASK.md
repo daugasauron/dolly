@@ -46,6 +46,16 @@ This answered the proposal of the same morning, so it also decides:
 - Waiting: round/mojo (the printer), round/speed (OpenBLAS with locks, NumPy on it, SciPy; SIMD per package), round/amy-gui (built by the core's zig; its build and window test are queued).
 - The order: the 97 images of `config/round-images.txt` that do not stand on the Mojo compiler, then round/mojo, then the twelve that do. Calculated 1.85 hours if round/mojo is in from the start, 2.2 if it comes between.
 
+## cher and what stands on it (R4, 25 December, 18:16, from round/unlock b52b453c7)
+
+- One run each in Chrome and Firefox on the round's images, load 40 to 84: sdl-cher, cher-touch, terminal-touch, cher,
+  early-keys, whitney, x-dialog, terminal, phone-shell, landing, landing's windows, dolly-window green; enya in Chrome.
+  The first seven ran on cher as built at 17:36 (the resting finger, solo's early keys), whitney's again on whitney as
+  built at 18:12, the others on the build before it.
+- sdl-cher had been red in both: with a second workspace cher held a resting finger back until it moved. Mended in
+  462746f33. cher-touch was red once at a wrong line of its new step (d3c728a34, the test only).
+- The coordinator's play on an emulated phone, 390x844: nothing red; Ladybird's part waits for its image.
+
 ## The last steps before anything is packaged (R4, 25 December)
 
 An image of this round keeps only its packs: its snapshot goes once the packs, unpacked, give its digest (7b1da7a54; the
