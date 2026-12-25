@@ -21,3 +21,26 @@ It isn't the refused surface mended on `next/cher-speed` (that is in cher, tina 
 waits for a frame the page never asks for.
 
 **How to know it's done.** Twenty fast drags on the plain page of Blender, a Mojo demo and an SDL game end at the last size with new frames, without a nudge; red before for one.
+
+### Found by R5, 25 December: the size reaches Blender, its drawing backend does not take it
+
+Belongs to `06-a-picture-stops-after-fast-drags.md`. Twenty sizes in 0.3 s, eight times over, Chrome on the card (`scratch-r5/drags.mjs`, logs beside it).
+
+| program | ended at the last size | what else was seen |
+|---|---|---|
+| Blender (bell image, 9396/bell/) | 5 of 8 (two runs before: 3 of 5 and 4 of 8) | wrong ones stayed wrong until the next resize |
+| Mojo (gravity, 9391) | 8 of 8 | one took more than 0.5 s |
+| SDL (ClassiCube in `default`, tree-fewer's images) | 8 of 8 | |
+
+- **The page did its part.** In the wrong cases the ring was empty (every record read), none was dropped, and Blender went on presenting about 25 frames a second,
+  at an old size: in one case the third of the twenty. A moved mouse and a click did not change that. So the report's "no new frame" was not seen here, only the old size.
+- **The cause, read and not yet proven by a mend:** `WGPUContext::activate()` (`demos/blender/webgpu/wgpu_context.cc:153`) is the only place that takes the window's new
+  size. Blender calls it when the drawing context changes: `wm_window_make_drawable` returns at once for the window that is drawable already. Whether a resize is followed
+  so depends on something else switching the context in between.
+
+**Wanted.** The backend takes the window's size at the start of each frame, as well as in `activate()`. That is Blender's recipe, not the page: it rebuilds the Blender images and
+nothing of the core. Until then the bell's nudge is the right way round it for its own page.
+
+**Done when** `drags.mjs` ends at the last size 20 times of 20 on Blender's plain page, in Chrome and in Firefox.
+
+R5 writes the mend on `next/blender-size`, without a build; it goes with the next build of Blender.
