@@ -21,6 +21,7 @@ def top(mut terminal: Terminal) raises -> List[Cell]:
     var lines = List[List[Cell]]()
     var cursor = Cursor(0, 0, 0, 0)
     _ = terminal.frame(0, 0, SELECTED, dirty, lines, cursor)
+    terminal.moved = 0  # As the program does once a frame is painted.
     for at in range(len(dirty)):
         if dirty[at] == 0:
             return lines[at].copy()
@@ -60,6 +61,7 @@ def between(mut terminal: Terminal) raises -> Tuple[String, Int]:
     var lines = List[List[Cell]]()
     var cursor = Cursor(0, 0, 0, 0)
     _ = terminal.frame(0, 0, SELECTED, dirty, lines, cursor)
+    terminal.moved = 0  # As the program does once a frame is painted.
     var text = String()
     for at in range(len(dirty)):
         if dirty[at] == 5:
@@ -144,10 +146,10 @@ def main() raises:
 
     # A slow drag along a row selects nothing and scrolls nothing, on either screen, also where its first move comes late.
     for screen in [at, phone]:
-        for first in [18, 60]:
+        for first in [18, 70]:  # The second is more than three rows away.
             _ = top(terminal)
             _ = mouse.pointer(terminal, touch(PRESS, 5, 5), screen)
-            if first == 60:
+            if first == 70:
                 sleep(0.6)
             _ = mouse.pointer(terminal, touch(MOVE, first, 5), screen)
             if first == 18:
