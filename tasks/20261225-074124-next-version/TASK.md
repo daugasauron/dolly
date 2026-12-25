@@ -50,6 +50,9 @@ No release, tag, npm publish, deploy or push without the owner's word. The base 
 
 ## Waiting for the owner
 
+- 25 Dec 10:03: publish the five new npm tools with the next version (poppler, duckdb, typst, imagemagick, zip; nine new names with what they need, 61 MB of
+  tarballs)? The whole browser test passed once on `next/npm-tools` 13766f437 in Chromium and Firefox, "requests beyond the machine: none"; the tools' examples ran in
+  Chromium only. By the clock, on this PC with a stand-in model: empty folder to the first answer in 40 s at most.
 - 25 Dec 08:04: steps 1 and 3 of `tasks/20261225-080100-short-cycles` (a new kernel, and a new library below it, no longer make an image stale). Step 2 (a passed test
   isn't run again while everything it read is the same) changes no rule of the owner's and is begun.
 
