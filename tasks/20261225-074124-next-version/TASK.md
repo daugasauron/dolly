@@ -63,6 +63,8 @@ No release, tag, npm publish, deploy or push without the owner's word. The base 
   instead of 22 in Chrome, 2.8 instead of 37 in Firefox, at load 69 to 86. On a quiet PC a start took 3.5 and 5.0 ms on 1 December (`tasks/20261201-101705-mod-runtime`), so
   there is little to gain at a prompt; a build on a busy PC may gain. The owner turned a spare Worker down then: "No, I prefer simplicity." The draft
   (`round/kept-workers`) is measured on a configure and on a quiet PC, then the owner is asked; it is in no round before.
+  12:24, Chrome at load 47 to 71, three runs each: libffi's configure 10.7 s instead of 44.4, a small CMake configure 5.4 instead of 12.9, `make` no clear gain. Four Workers
+  made ahead instead: 36.3 and 12.5, so no substitute. Still open: that both ways write the same, the hostile kernel, a whole recipe's digest, a quiet PC.
 - 25 Dec 10:34, start: each pack is hashed once, by the browser (`next/start-once` febbdd53e, read): default image 953 to 833 ms, emulated phone 1805 to 1457.
 - 25 Dec 11:32, start: a page names the 23 module descriptions ahead (`next/start-named` 235e256a7, reviewed by R3, read). The kernel and the process files are not named: a
   server that forbids caching, such as a sandbox's own, would send them twice (353 KB). cher's own first picture, released image against the second copy: 7.0 to 4.4 s here,
