@@ -118,6 +118,8 @@ lean-std
 lean-meta
 lean
 pi-desktop
+pi-durable
+pi-roam
 classicube-game
 netsurf
 geany
