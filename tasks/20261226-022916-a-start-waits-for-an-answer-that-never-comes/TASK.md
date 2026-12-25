@@ -50,8 +50,10 @@ the earlier demos of the same browser, so they don't show that world's packs (34
 
 **Not the cause, by the source:** WebKit's bug 322545 (mended 27 August) holds fetched bytes back while the reader is busy, but `didSucceed` hands them over when the download ends.
 
-**Running, 26 December 04:03:** `scratch-r1/stall/world.mjs`, world's start from the front page, with and without the mend in turn, marks at network, unpacker, checksum
-and next pack; aim 40 starts each. `packs.mjs`, the packs alone without the kernel: 48 readings each way, none stopped, which doesn't show the fault is absent.
+**World's real start with marks** (`r1-webkit-stacks/world.mjs`, `world.log`, 26 December 04:05 to 04:21; from the front page, with and without the mend in turn): this
+kind did not show in 82 starts. With the mend 42 of 42 were ready; without it 36 of 40, and the 4 that stood belong to the other file. So which answer is missing is
+still not known, and 42 starts don't exclude it: R4's loop had it in 2 of 25 starts of world, there after three other demos in the same browser page.
+`packs.mjs` (scratch-r1/stall), the packs alone without the kernel: 48 readings each way, none stopped; that doesn't show the fault is absent either.
 
 **Earlier suspicion, now weaker:** the browser's file store. r1-a-start-waits-for-the-browsers-file-store.md has it late in Chrome and Firefox, and its mend, `next/late-store`
 (not merged), no longer waits for it. If that is the cause, these stops go with it.
@@ -80,7 +82,7 @@ closing of a pack's file) or its network (a pack's head or next bytes). The Work
    window that calls a silent start dead would call a slow phone's start dead too.
 
 **Next.**
-1. Marks at each of these awaits: `world.mjs`, running (above).
+1. Marks at each of these awaits: `world.mjs` has them. Next time with dominoes, machine and forest opened before world, as in R4's loop.
 2. The same count with round/next-core and `next/late-store` together (late-store alone tells only about the store).
 
 **Done when** the await is named, and mended or shown to be WebKit's, with a count of at least 300 openings each way.
