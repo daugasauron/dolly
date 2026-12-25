@@ -352,6 +352,8 @@ def does(entry: Entry, busy: List[Doing]) -> String:
     """What Enter does with it."""
     var at = work_on(entry, busy)
     if at >= 0:
+        if busy[at].says == "stopping":
+            return "does nothing yet: it is being stopped"
         return "tries again" if busy[at].failed else "is at it already; it goes on if you close this"
     if entry.kind == ABSENT:
         return "does nothing: this site does not offer it"
