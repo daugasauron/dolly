@@ -217,6 +217,29 @@ await browserTest("windows", { image: "default", timeout: 400_000,
   await page.evaluate(() => { delete document.querySelector("#one").dataset.still; });
   await noWorkers(page);
 
+  // A demo's picture stays however long its program draws nothing, says so and offers another try. The
+  // page's clock is put on; the program is a sleeping one, its first frame the count it is known by.
+  {
+    const demo = await demoOf(browser, server, "none"), still = demo.page.locator(".dolly-window .still");
+    const later = by => demo.page.evaluate(by => { const now = performance.now.bind(performance); performance.now = () => now() + by; }, by);
+    const inside = await ready(demo.page, 0);
+    await inside.evaluate(() => { __dolly.submit("sleep 600"); });
+    await later(25_000);
+    await still.getByText("its program still starts").waitFor();
+    assert.equal(await still.getByRole("button").count(), 0);
+    await later(100_000);
+    await still.getByRole("button", { name: "Try again" }).click();
+    const next = await ready(demo.page, 0);
+    assert.equal(await still.count(), 1);
+    await next.evaluate(() => { __dolly.submit("sleep 600"); });
+    await later(25_000);
+    await still.getByText("its program still starts").waitFor();
+    await next.evaluate(() => { Object.defineProperty(__dolly, "gpu", { value: { stats: { frames: 1 } } }); });
+    await still.waitFor({ state: "detached" });
+    assert.deepEqual(await demo.said(), []);
+    await demo.close();
+  }
+
   // A demo's page that is refused is said, and only then.
   for (const [refusal, leave] of [["error", "Close"], ["cut", "Close"], ["cut", "Back"]]) {
     const demo = await demoOf(browser, server, refusal);

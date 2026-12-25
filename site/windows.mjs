@@ -140,8 +140,13 @@ const viewport = () => document.documentElement.style.setProperty("--dolly-windo
 const SHORT = "It did not start; the browser may be short of memory. Close another window, then try again.";
 function notStarted(view, text = open.length > 1 ? SHORT : "It did not start.") {
   view.section.querySelector(".still")?.remove();
-  say(view, text,
-    button("Try again", "Try again", () => { say(view); show(view); view.frame.focus(); }));
+  say(view, text, button("Try again", "Try again", () => again(view)));
+}
+function again(view) {
+  say(view);
+  show(view);
+  if (view.still !== undefined) cover(view);
+  view.frame.focus();
 }
 
 // Another try is refused too (WebKit, after a dozen or more starts: 4 of 4); a new tab starts it.
@@ -191,7 +196,10 @@ function attach(view) {
     if (dataset.dollyStatus === "failed") {
       if (page.body.textContent.includes("the browser refused the kernel")) refused(view); else notStarted(view);
     }
-    else if (view.lost) say(view);
+    else if (view.lost) {
+      say(view);
+      if (view.still !== undefined) cover(view);
+    }
     view.lost = false;
   };
   new MutationObserver(status).observe(page.documentElement, { attributeFilter: ["data-dolly-status"] });
@@ -221,23 +229,26 @@ function stands(view) {
   }, 1000);
 }
 
-// A demo's own picture over its frame, until its program has shown a frame on the graphics card; what
-// the image says instead, an error or its shell's text, is not kept from view for long.
-const STILL_AFTER_READY = 15_000, SILENT = 15_000;
+// A demo's own picture over its frame, until its program has shown a frame on the graphics card or the
+// image fails or ends (demoEnds). Time alone never uncovers it: the picture's line says that it still starts.
+const SILENT = 15_000, LONG = 15_000, TOO_LONG = 120_000;
 const noGpu = view => say(view, "This demo needs WebGPU, which this browser does not offer here.", element("a", {
   textContent: "How to enable WebGPU ↗", href: new URL("../docs/gpu.md#enabling-webgpu", import.meta.url).href, target: "_blank", rel: "noopener" }));
 function cover(view) {
   if (!navigator.gpu) return noGpu(view);
-  const still = element("div", { className: "still" }, ...view.still ? [element("img", { src: view.still, alt: "" })] : [],
-    element("span", { textContent: `Starting ${view.title}` }));
+  const text = element("span", { textContent: `Starting ${view.title}` }), line = element("div", { className: "line" }, text);
+  const still = element("div", { className: "still" }, ...view.still ? [element("img", { src: view.still, alt: "" })] : [], line);
   view.frame.after(still);
-  let ready;
+  const began = performance.now();
   const watch = setInterval(() => {
-    const page = view.frame.contentDocument, status = page?.documentElement?.dataset.dollyStatus;
+    const page = view.frame.contentDocument, status = page?.documentElement?.dataset.dollyStatus, waited = performance.now() - began;
     const unavailable = page?.querySelector("#gpu-status")?.dataset.gpu === "unavailable";
-    if (status === "ready") ready ??= performance.now();
     const drawn = page && view.frame.contentWindow.__dolly?.gpu?.stats?.frames > 0;
-    if (still.isConnected && !drawn && !unavailable && !["failed", "exited"].includes(status) && !(performance.now() - ready > STILL_AFTER_READY)) return;
+    if (still.isConnected && !drawn && !unavailable && !["failed", "exited"].includes(status)) {
+      if (waited > LONG) text.textContent = status === "ready" ? `${view.title} is loaded; its program still starts` : `Still loading ${view.title}`;
+      if (waited > TOO_LONG && !line.querySelector("button")) line.append(button("Try again", "Try again", () => { still.remove(); again(view); }));
+      return;
+    }
     clearInterval(watch);
     still.remove();
     if (unavailable) noGpu(view);
@@ -273,7 +284,7 @@ function demoEnds(view) {
     if (!prompt || view.frame !== frame || without === 0) return;
     said = true;
     view.section.querySelector(".still")?.remove();
-    say(view, "This demo has ended.", button("Start again", "Start again", () => { say(view); show(view); cover(view); view.frame.focus(); }),
+    say(view, "This demo has ended.", button("Start again", "Start again", () => again(view)),
       button("Close", "Close the window", () => close(view)));
   }, 1000);
 }
