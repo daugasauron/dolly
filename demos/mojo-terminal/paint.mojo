@@ -60,6 +60,7 @@ struct Painter(Movable):
     var margin: Int  # Left of the first cell, half of one: letters against a window's edge read badly.
     var baseline: Int  # From a row's top.
     var background: UInt32
+    var offset: Int  # Pixels of the first row above the window.
 
     def __init__(out self, var atlas: Atlas, mut compositor: Compositor, background: UInt32) raises:
         self.atlas = atlas^
@@ -68,6 +69,7 @@ struct Painter(Movable):
         self.margin = 0
         self.baseline = 0
         self.background = background
+        self.offset = 0
         self.measure(compositor)
 
     def measure(mut self, mut compositor: Compositor) raises:
@@ -78,12 +80,15 @@ struct Painter(Movable):
         self.cell_height = self.atlas.font.line_height()
         self.baseline = self.atlas.font.ascent
 
+    def top(self, row: Int) -> Int:
+        return row * self.cell_height - self.offset
+
     def row_rect(self, row: Int, columns: Int) -> Rect:
-        return Rect(0, row * self.cell_height, self.margin + columns * self.cell_width, self.cell_height)
+        return Rect(0, self.top(row), self.margin + columns * self.cell_width, self.cell_height)
 
     def row(mut self, mut compositor: Compositor, row: Int, cells: List[Cell], mut list: DrawList) raises:
         """The row painted whole, its background first."""
-        var top = row * self.cell_height
+        var top = self.top(row)
         list.rect(self.row_rect(row, len(cells)), self.background)
         var column = 0
         while column < len(cells):
@@ -123,7 +128,7 @@ struct Painter(Movable):
         """The cursor over its cell, after the cell's row; a block shows the cell's text in the background colour."""
         if cursor.row < 0:
             return
-        var cell_rect = Rect(self.margin + cursor.column * self.cell_width, cursor.row * self.cell_height, self.cell_width, self.cell_height)
+        var cell_rect = Rect(self.margin + cursor.column * self.cell_width, self.top(cursor.row), self.cell_width, self.cell_height)
         if cursor.style == BLOCK:
             list.rect(cell_rect, cursor.colour)
             self.text(compositor, cell, cell_rect.x, cell_rect.y, self.cell_width, self.background, list)
@@ -148,10 +153,9 @@ def same(a: List[Cell], b: List[Cell]) -> Bool:
     return True
 
 
-def scrolled(painted: List[List[Cell]], now: List[List[Cell]]) -> Int:
-    """How many rows up the screen moved since it was painted (a scroll): the move under which more
+def scrolled(painted: List[List[Cell]], now: List[List[Cell]], rows: Int) -> Int:
+    """How many rows up a screen of so many moved since it was painted (a scroll): the move under which more
     rows are as painted than in place; 0 for none."""
-    var rows = len(now)
     var best = 0
     var matched = 0
     for row in range(rows):
