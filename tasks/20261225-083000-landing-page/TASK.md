@@ -48,7 +48,7 @@ a tree with older images rebuilt the whole closure from system-build; it was sto
 takes the programs' names first: then `open_asked` in `home.c` goes again.
 
 Not measured: a real phone and its address bar (no rule of the page uses the window's height, nothing is
-fixed), Safari on a device; in Playwright's WebKit wheel and keys scroll and the layout stands. All pictures and icons together: 0.68 MB, loaded as they come near.
+fixed), Safari on a device; in Playwright's WebKit wheel and keys scroll and the layout stands. All pictures and icons together: 0.95 MB, loaded as they come near.
 
 ## Open
 
