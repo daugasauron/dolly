@@ -39,7 +39,7 @@ SLOP patch -p1 -d /tmp/llvm-project -i /tmp/llvm-dolly-os.patch
 SOURCE /dist/static/llvm/compiler.cpp 544cf5b31cd8bfc4595b0016cddc5514b6486fe9051d19cab6477273ab839ca5 /tmp/dolly-compiler/compiler.cpp
 SOURCE /dist/static/llvm/compiler-main.c 45b15780c4df81b895c7dc7cf6135ba8c6f40659682e841d2ea95dc69268dd34 /tmp/dolly-compiler/compiler-main.c
 SOURCE /dist/static/llvm/toolchain.h e3e12fa1eabbf433c25bc3db0ef71256667f21669a93ee2dcb0ac20ce18f6fa5 /tmp/dolly-compiler/commands/toolchain.h
-SOURCE /dist/static/llvm/dolly-process-abi-digest.h f25d34168d56c8adc8fa47b483b3787b4131f956bb0d98d6392dea065622ccdd /tmp/dolly-compiler/dolly-process-abi-digest.h
+SOURCE /dist/static/llvm/dolly-process-abi-digest.h d4d738f464b138209f9d17a9b393cc214ee9296681a5323e1ca50f8c29e9f4c6 /tmp/dolly-compiler/dolly-process-abi-digest.h
 SOURCE /dist/static/llvm/dolly-kernel-plugin-abi-digest.h ec6c517a228414eecf9cc393e5ddc190a88e164984658f778a6a4bfbe79030fb /tmp/dolly-compiler/dolly-kernel-plugin-abi-digest.h
 # The seed's bootstrap (programs/bootstrap.c), which the seed carries beside its compiler.
 SOURCE /dist/static/llvm/bootstrap.c 9888a9b5bf9b1a2f036122bbfe54ad971e7e78dad8438ba91a45a7aaf22875f5 /tmp/dolly-compiler/bootstrap.c
