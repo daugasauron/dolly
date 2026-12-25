@@ -4,17 +4,18 @@
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest } from "../../browser.mjs";
+import { phone as hand } from "../../../test/browser.mjs";
 
 const shots = process.env.SHOTS, phone = process.env.PHONE === "1";
 const size = phone ? { width: 390, height: 844 } : { width: Number(process.env.WIDTH ?? 1600), height: Number(process.env.HEIGHT ?? 900) };
 for (const browser of browsers) await demoTest("gravity", { image: "gravity", webgpu: "window", browser,
   launch: { chromium: [], firefox: { "dom.webgpu.allow-present-without-readback": false } }[browser], timeout: 280_000 }, async ({ open }) => {
   const began = Date.now(), since = () => `${((Date.now() - began) / 1000).toFixed(2)} s`;
-  const { page, text } = await open({ prompt: null, ...phone ? { device: { viewport: size, deviceScaleFactor: 3, hasTouch: true, isMobile: true } } : { viewport: size } });
+  const { page, text } = await open({ prompt: null, ...phone ? { device: { viewport: size, deviceScaleFactor: 3, hasTouch: true, ...browser === "chromium" && { isMobile: true } } } : { viewport: size } });
   page.on("console", message => console.log(`page: ${message.text().slice(0, 300)}`));
   let n = 10;
   const shot = async what => { if (shots) await page.screenshot({ path: `${shots}/gravity-${phone ? "phone" : "pc"}-${++n}-${what}.png` }); console.log(`${what}: ${since()}`); };
-  const press = async ([x, y]) => phone ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
+  const finger = phone && await hand(browser, page), press = point => phone ? finger.tap(point) : page.mouse.click(...point);
   const at = phone ? { up: [80, 719], planet: [140, 729], ball: [62, 775] } : { up: [65, 858], ice: [160, 858], planet: [473, 858], pointer: [569, 858], ball: [677, 858], was: [770, 858] };
   try {
     await page.waitForFunction(() => globalThis.__dolly?.gpu?.stats?.presents > 0, null, { timeout: 120_000, polling: 20 });
