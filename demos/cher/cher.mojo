@@ -46,6 +46,7 @@ from tina.leases import BUTTON, CANCEL, DOWN, UP, Fingers, Touch
 comptime STATE = "/tmp/cher/state"
 comptime COMMAND = "/tmp/cher/command"
 comptime SECOND_NS = 1_000_000_000
+comptime UNSEEN_NS = 3 * SECOND_NS  # What was on the page before cher stays so long at most, for a first program that has not drawn.
 comptime EDGE = 40  # The bottom's band a swipe up opens the keys panel from.
 comptime SWIPE = 60  # A finger moved so far is a swipe, not a tap.
 
@@ -385,6 +386,7 @@ def main() raises:
             print("cher: its command did not start")
     var shown_frames = 0  # Since the second began.
     var second = Int(perf_counter_ns())
+    var unseen_until = second + UNSEEN_NS  # Until then no frame of cher's while there is nothing to look at but the bar; 0: it is over.
     var fps = 0
     var published = String()
     var used = False  # The keys have been: until then the bar says how.
@@ -415,7 +417,9 @@ def main() raises:
             timeout = min(timeout, desk.rests() + 1)
         if desk.swipe.settling:  # A swipe's settle moves on with the clock.
             timeout = min(timeout, 1)
-        if not covered and not pace.owes() and (desk.dirty() or screen.behind()):
+        if unseen_until != 0:
+            timeout = min(timeout, max(0, (unseen_until - Int(perf_counter_ns())) // 1_000_000 + 1))
+        elif not covered and not pace.owes() and (desk.dirty() or screen.behind()):
             timeout = 0
         _ = poll(Span(ready), timeout)
         desk.now = Int(perf_counter_ns()) // 1_000_000
@@ -433,6 +437,7 @@ def main() raises:
             touches.clear()
             _ = fingers.value().read(touches)
             for touch in touches:
+                unseen_until = 0
                 touched(desk, bindings, finger, touch, font)
                 # Beside the page's keyboard: the keys panel for fingers. Once the first has lifted, since
                 # the buttons' row makes the frame shorter under it.
@@ -454,6 +459,8 @@ def main() raises:
                     bindings.end()  # A click anywhere ends a sequence begun: its panel goes.
                     keyed = True
                 keyed = keyed or record.type == KEY
+                if record.type == KEY or record.type == POINTER and record.action == PRESS:
+                    unseen_until = 0
                 var taken = bindings.take(record)
                 if taken[1]:
                     act(desk, bindings, taken[1].value())
@@ -489,8 +496,10 @@ def main() raises:
         var fetched = fetching()
         desk.look_for(fetched)
         ground(desk, desk.ground_says(fetched), font)
+        if unseen_until != 0 and (not desk.unseen(fetched) or Int(perf_counter_ns()) >= unseen_until):
+            unseen_until = 0
         var tell = False
-        if not covered and not pace.owes() and (desk.dirty() or screen.behind()):
+        if unseen_until == 0 and not covered and not pace.owes() and (desk.dirty() or screen.behind()):
             var start = perf_counter_ns()
             var damage = desk.draw()
             var draw = Int(perf_counter_ns() - start)

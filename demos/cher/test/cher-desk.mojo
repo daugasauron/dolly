@@ -696,7 +696,24 @@ def scales() raises:
     assert_equal(Int(last(desk, 2, RESIZE).scale()), 1000)
 
 
+def first() raises:
+    # Nothing to look at until a program has drawn; the bar alone is nothing. What the ground says of one on its way is something.
+    var desk = Desk(800, 600, files=False)
+    assert_true(desk.unseen(""))
+    assert_false(desk.unseen("page starting 2 s"))
+    line(desk, "new 2 320 200 0 default 0 page")
+    desk.blank.append(2)
+    assert_true(desk.unseen(""))
+    painted(desk, 2, 0xFF445566)
+    desk.damaged(2, 0, 200)
+    assert_false(desk.unseen(""))
+    desk = Desk(800, 600, files=False)
+    desk.await_program("page")
+    assert_false(desk.unseen(""))
+
+
 def main() raises:
+    first()
     windows()
     scales()
     controls()

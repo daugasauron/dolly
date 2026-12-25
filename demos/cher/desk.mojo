@@ -1115,6 +1115,16 @@ struct Desk(Movable):
                 return True
         return False
 
+    def unseen(self, fetching: String) -> Bool:
+        """Whether there is nothing to look at yet: no program has drawn, and none is on its way that the ground could speak of."""
+        for wait in self.waits:
+            if wait.workspace == self.workspace:
+                return False
+        for w in self.windows:
+            if w.workspace != 0 and w.id not in self.blank:
+                return False
+        return not fetching
+
     def bare_server(self, w: Window) -> Bool:
         """Whether it is an X server's window that has its program's name and nothing of it yet: black."""
         return Bool(self.opening) and w.title == self.opening
