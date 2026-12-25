@@ -146,10 +146,19 @@ def label(mut stage: Stage, hall: Hall, i: Int) raises:
     stage.strip_halves(s)
 
 
+def late(what: String, since: Int):
+    """What kept the house from answering, if it took more than a quarter of a second."""
+    var ms = (Int(perf_counter_ns()) - since) // 1_000_000
+    if ms > 250:
+        print("shakira:", what, "took", ms, "ms")
+
+
 def start(command: String):
     """The command as a child of this program: only one of those may take the whole screen from it (docs/display.md)."""
     var line = command + " > /dev/null 2>&1\0"
+    var asked = Int(perf_counter_ns())
     _ = external_call["manager_start", Int32](line.unsafe_ptr())
+    late("starting " + command, asked)
 
 
 def words(hall: Hall) -> List[Tuple[String, String]]:
@@ -562,6 +571,7 @@ def main() raises:
     var typed = -TYPING  # When a key last came.
     var asked_of = 0  # When the device was asked whether it is still there.
     var drawn = 0  # When the room was last drawn, and whether a window behind the front one has something new since.
+    var before_drawn = 0
     var waiting = False
     var listed = 0  # ms, when what the finder shows was last looked after.
     var housekept = 0  # ms, when the house was last looked at to be kept.
@@ -694,6 +704,8 @@ def main() raises:
                     continue
                 if leader.take(record, hall, front):
                     continue
+                if record.type == POINTER and record.action == PRESS:
+                    print("shakira: a press at", (Int(perf_counter_ns()) - began) // 1_000_000, "ms, on", front.at(Float32(Int(record.x)), Float32(Int(record.y)))[0])
                 if record.type == KEY or record.type == TEXT_RECORD:
                     typed = Int(perf_counter_ns())
                     if hall.focused() != 0:
@@ -753,7 +765,9 @@ def main() raises:
             # The page shows nothing new while the card's compiler works, so there is something to look at before.
             compiling = True
             var compiler = String("shakira --compile &\0")
+            var from = Int(perf_counter_ns())
             _ = external_call["system", Int32](compiler.unsafe_ptr())
+            late("starting the compiler", from)
         if not stage.built and Int(perf_counter_ns()) - asked_for > 100_000_000:
             asked_for = Int(perf_counter_ns())
             if exists(HOME + "/built") or asked_for - began > 120_000_000_000:
@@ -875,12 +889,18 @@ def main() raises:
                         _ = stage.sketch()
                     print("shakira: a sketch with a point for", stage.sketched, "after", (Int(perf_counter_ns()) - now) // 1_000_000, "ms")
                 stage.set(hall.shown(), hall.eye, seconds, hall.yaw * 0.6 + 0.1)  # With the sketch's step.
+            late("a picture's windows", now)
             stage.draw()
+            late("a picture's words to the device", now)
             folders.show(hall)
             took.append(Int(perf_counter_ns()) - now)
             var all: List[Rect] = [Rect(0, 0, stage.width, stage.height)]
             if on_display.show(display, stage.device, stage.screen, stage.width, stage.height, all):
                 frames += 1
+                late("a picture", now)
+                if drawn - before_drawn > 700_000_000 and hall.moving:
+                    print("shakira:", (drawn - before_drawn) // 1_000_000, "ms between two pictures of something that moves, at", (now - began) // 1_000_000)
+                before_drawn = drawn
                 if pace.presented(display):
                     asked(manager, hall, framed)
             elif shown > 0:
