@@ -360,7 +360,7 @@ struct Finder(Movable):
     def tells(self, fingers: Bool) -> String:
         """What Enter does with the one chosen."""
         if self.chosen >= len(self.found):
-            return "nothing is called that"
+            return "nothing is called that" if exists(LISTED) else "nothing so far: the list of programs is being read"
         var package = self.package(self.chosen)
         if package in self.going:
             return "it is being removed"
