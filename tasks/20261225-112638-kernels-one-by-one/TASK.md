@@ -28,4 +28,7 @@ ahead of use, so that they compile side by side. How much that saves is not meas
 
 `/world/`'s eleven texts in a bare page on the card, no shader cache, three runs each, medians: Chrome 6.6 s one by one, 6.4 side by side; Firefox 5.2 and 3.9, the runs
 overlapping. One kernel of 543 KB takes 4.3 to 5.1 s of it alone. Mojo's `enqueue_function` loads a kernel at the launch itself, so a pipeline could not be made earlier
-either. What helps is a shorter reading of that text: values that never vary printed as `let`, looked at in Mojo's printer (`next/mojo-printer`).
+either.
+
+What helps is `let` for a value assigned once: all eleven 3.0 to 3.8 s instead of 6.3 to 6.7, the large one 1.7 to 2.1 instead of 4.3 to 4.4 (Chrome, 4 and 3 runs in
+turns, load 86). Mojo's printer prints it since 566855d5b, in `round/unlock`; the demos gain it when they are built with that Mojo.
