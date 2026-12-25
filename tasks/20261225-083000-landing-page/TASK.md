@@ -103,3 +103,28 @@ fixed), Safari on a device; in Playwright's WebKit wheel and keys scroll and the
   (webkit.org/blog/7929). By the book; no emulator here has a notch.
 - If the owner reports a window's bar pushed off the screen after the keyboard closed: iOS 26.0 leaves fixed layers shifted then
   (webkit.org/b/297779, b/300523; an engineer of WebKit expected the mend in 26.1). No lines for it here.
+
+## 25 December, afternoon: every demo opened in its window (Chrome, 50 Mbit/s, phone slowed 4x, PC at load 50-70, one play each)
+
+- First picture of its own, seconds after the tap, on site-6. Phone: Terminal ready 3.6, bell ~2, dominoes 7.8, Desktop 9.1, wind 15.2,
+  forest 16.5, six worlds 17.9, every byte 22.4, Workspace ~28, rising city 30.4, machine 30.9, office 34.7, city of its own code 35.5,
+  house 36-43, twenty lines of C 42.8. PC: bell at once, six worlds 4.0, Terminal 4.0, wind 5.2, Desktop 5.8, dominoes 7.7, office 8.4,
+  forest 9.3, city of its own code 15.5, every byte 16.1, rising city 16-30, machine 18-19, house 27.4, twenty lines of C 37.5.
+  × left the page in the same place in every play; no page errors.
+- The window looked for a demo's end by selecting the screen's text: a press, a drag and a release inside the image. On a slow start they
+  moved the machine's camera (28 records in one phone play, 14 in one slowed PC play). Mended in the window (68fd5fb13).
+- Site-8: four plays of the machine slowed 6x without a pointer record. Control on 9433: a mouse click and the terminal's reader write
+  lines, a finger none (it goes through touch@0). The old window pressed in only 6 of 20 openings (07's count), so four silent plays are
+  weak alone; the walk logs every card.
+- Site-8's page on an emulated phone: 10 of 10 runs passed.
+- Twenty lines of C and the city of its own code moved to 9436: 38.9 and 42.4 MB, new pictures, "39 MB". The city stands seen from
+  the side by itself, from straight above in the old window.
+- The house of windows ended by itself in 4 of 7 phone plays: a shader of 676,470 letters holds Chrome's graphics process until its
+  watchdog ends it. It goes into the release only with that shader made small, or with a restart.
+- Six worlds takes no gesture for 59 s after its first picture on the slowed phone (two shaders compile); mended in its source, not built.
+- `demos/landing/tour.html` line 52 still says "Demo videos"; the front page says "Recordings". cher's Ladybird shows the tour, and the landing's
+  image pins it: change the word when that image is rebuilt anyway.
+- For the release: the forest, the machine and the bell open with their own page (film or still), not their bare image; the machine's image is
+  called `machine` from c24a10f19 on, so its card's address and picture take that name. The deep hedger takes the bell's place among the
+  demos when `/deep-hedger/` opens; the bell goes to the programs.
+- Seen in Chrome only: the walk opens nothing in Firefox, where cher's own test drew black on 25 December (cause not known then).
