@@ -36,6 +36,7 @@ FILE /etc/dolly/init.slop
     # On the console for the second until cher's first picture.
     printf 'cher starts...\n'
     export DOLLY_WINDOWS=/dev/win
+    export PATH=/usr/share/cher/bin:$PATH
     # The page's address can name a program: that opens alone, and the terminal after it. cher starts it
     # itself, for one that takes the whole page can have it only from cher.
     if test -e /tmp/opened-with

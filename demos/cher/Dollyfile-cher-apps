@@ -277,6 +277,13 @@ FILE /usr/share/cher/start.html
     <li><a href="https://slopshare.dev/">slopshare.dev</a> where Dolly comes from</li>
     </ul>
     </html>
+# First in the PATH of cher's session: typed in a shell the editor is a window too. Without one (--headless, a
+# question), or on an X server already, it is the program itself.
+FILE /usr/share/cher/bin/godot-editor
+    #!/bin/slop
+    case " $DISPLAY $* " in *" :"*|*" --headless "*|*" --help "*|*" -h "*|*" --version "*) exec /usr/bin/godot-editor "$@" ;; esac
+    test -e /usr/bin/godot-editor && test -e /usr/bin/Xsdl && test -e /usr/bin/xdotool || amy install godot-editor xorg-server xdotool || exit
+    CHER_NAME=godot-editor exec /usr/share/cher/run x alone /usr/bin/godot-editor "$@"
 FILE /usr/share/cher/shell
     #!/bin/slop
     printf 'A shell, in this page. Things to try:\n\n'
