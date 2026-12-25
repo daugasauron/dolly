@@ -162,6 +162,8 @@ await browserTest("html", { image: "system", timeout: 300_000 }, async ({ name, 
   assert.equal(download.suggestedFilename(), "picture-1.png");
   assert.deepEqual(await readFile(await download.path()), chartFile);
   await page.keyboard.press("Escape");
+  // With Escape the shell's next key is another one: this one is its to take.
+  await page.keyboard.press("Backspace");
   assert.equal(await popup.count(), 1);
   await page.keyboard.press("Control+C");
   assert.equal(await status, 130);
