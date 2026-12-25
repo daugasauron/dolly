@@ -18,8 +18,8 @@ for (const browser of browsers) await demoTest("dolly-window", { image: "system"
   const before = await frames(page);
   const ended = submit("export DOLLY_WINDOWS=/dev/win; HOME=/tmp/home cher & cher=$!; /tmp/two a 200 40 40 & a=$!; " +
     "until test -d /dev/win/1; do sleep 0.1; done; sleep 1; /tmp/two b 40 60 200 & b=$!; " +
-    "until test -e /tmp/look; do sleep 0.1; done; cat /dev/win/2/ctl > /tmp/held; until test ! -e /tmp/look; do sleep 0.1; done; cat /dev/win/2/ctl > /tmp/let-go; " +
-    "wait $a && wait $b; ended=$?; kill $cher; wait $cher; test $ended = 0");
+    "(while :; do cat /dev/win/2/ctl 2> /dev/null; sleep 0.2; done > /tmp/shapes) & look=$!; " +
+    "wait $a && wait $b; ended=$?; kill $look $cher; wait $cher; test $ended = 0");
   ended.catch(() => {});
   await drawing(page, before);
   // The first window has the left half, the second the right one: the corners' yellow is in each, 20 pixels each way.
@@ -45,14 +45,16 @@ for (const browser of browsers) await demoTest("dolly-window", { image: "system"
   await click(page, 700, 300);
   await page.keyboard.press("v");
   await shows(page, 700, 300, white, "b, which read what a copied");
-  await page.keyboard.press("h");
-  await delay(500);
-  assert.equal(await page.evaluate(() => 0), 0);
+  for (let press = 0; press < 2; press++) {
+    await page.keyboard.press("h");
+    await delay(1000);
+  }
   await page.keyboard.press("F10");
   await settled("a alone", [[red, 0]], true);
   await page.keyboard.press("F10");
   assert.equal(await ended, 0, await text());
   const said = await text();
   for (const name of ["a", "b"]) assert.match(said, new RegExp(`${name}: closed, [1-9][0-9]* frames a second`));
+  assert.equal(await submit("grep -q ' captured ' /tmp/shapes && tail -n 1 /tmp/shapes | grep -q ' crosshair '"), 0, "the held pointer, then its shape again");
   console.log(said.match(/[ab]: closed.*/g).join("; "));
 });

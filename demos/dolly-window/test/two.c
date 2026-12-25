@@ -47,7 +47,7 @@ int main(int argc, char **argv) {
   int held = 0, status;
   dolly_input_event event;
   while ((status = dolly_window_next_event(window, &event, -1)) > 0 && event.type != DOLLY_WINDOW_EVENT_CLOSE) {
-    if (event.type != DOLLY_INPUT_EVENT_KEY || event.action != DOLLY_INPUT_ACTION_PRESS || event.key_length != 1) continue;
+    if (event.type != DOLLY_INPUT_EVENT_KEY || event.action != DOLLY_KEY_ACTION_PRESS || event.key_length != 1) continue;
     char text[16] = "";
     if (event.data[0] == 'c') dolly_window_clipboard_write(argv[1], strlen(argv[1]));
     if (event.data[0] == 'v' && dolly_window_clipboard_read(text, sizeof(text) - 1) >= 0 && strcmp(text, "a") == 0) colour = 0xffffff;
