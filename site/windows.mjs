@@ -124,6 +124,12 @@ function notStarted(view, text = open.length > 1 ? SHORT : "It did not start.") 
     button("Try again", "Try again", () => { say(view); show(view); view.frame.focus(); }));
 }
 
+// Another try is refused too (WebKit, after a dozen or more starts: 4 of 4); a new tab starts it.
+function refused(view) {
+  view.section.querySelector(".still")?.remove();
+  say(view, "The browser has no memory left for this tab. Close the tab and open the page in a new one.");
+}
+
 // Its page was refused, or does not say a word. Should it come after all, the sentence goes (attach).
 function lost(view) {
   if (view.lost) return;
@@ -162,7 +168,9 @@ function attach(view) {
   const status = () => {
     if (!dataset.dollyStatus) return;
     clearTimeout(silent);
-    if (dataset.dollyStatus === "failed") notStarted(view);
+    if (dataset.dollyStatus === "failed") {
+      if (page.body.textContent.includes("the browser refused the kernel")) refused(view); else notStarted(view);
+    }
     else if (view.lost) say(view);
     view.lost = false;
   };

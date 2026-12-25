@@ -178,6 +178,14 @@ await browserTest("windows", { image: "default", timeout: 400_000,
   await page.waitForFunction(() => document.querySelectorAll(".dolly-window").length === 1);
   assert.equal(await windowOf(page, 0).title.textContent(), "Second");
 
+  // Memory the browser refused comes with a new tab only, any other failure perhaps with another try.
+  await second.evaluate(() => {
+    document.body.append(Object.assign(document.createElement("p"), { id: "refusal", textContent: "the browser refused the kernel 4096 MiB of shared memory" }));
+    document.documentElement.dataset.dollyStatus = "failed";
+  });
+  await page.locator(".dolly-window p[role=alert]").getByText("Close the tab").waitFor();
+  assert.equal(await page.locator(".dolly-window p[role=alert] button").count(), 0);
+  await second.evaluate(() => { document.querySelector("#refusal").remove(); document.documentElement.dataset.dollyStatus = "ready"; });
   // An image that failed is said, with what may help.
   await second.evaluate(() => { document.documentElement.dataset.dollyStatus = "failed"; });
   await page.locator(".dolly-window p[role=alert]").getByRole("button", { name: "Try again" }).click();
