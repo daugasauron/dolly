@@ -46,6 +46,7 @@ const display = new Map([
   ["pi-gpui/test/pi-gpui-browser.mjs", both],
   ["cher/test/cher-gpu-browser.mjs", both],
   ["landing/test/landing-gpu-browser.mjs", both],
+  ["sdl2/test/sdl2-turn-browser.mjs", both],
   ["wordcraft/test/wordcraft-gpu-browser.mjs", both],
   ["xonotic/test/xonotic-browser.mjs", both],
   ["zero-ad/test/0ad-graphics-browser.mjs", both],
