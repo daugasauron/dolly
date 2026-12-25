@@ -1100,7 +1100,7 @@ struct Desk(Movable):
 
     def ground_says(mut self, fetching: String = "") -> String:
         """What the shown workspace says where it has no window; "" where it has one. FETCHING is the
-        bar's: `ladybird 12 of 66 MB`, then `ladybird unpacking 3 s` and `ladybird starting 3 s`."""
+        bar's: `ladybird 12 of 66 MB`, then `ladybird unpacking 3 s` and `ladybird starting 3 s`, and what else is to be known of it."""
         self.ground_share = -1
         for w in self.windows:
             if w.workspace != 0 and self.shown(w):
@@ -1119,8 +1119,8 @@ struct Desk(Movable):
                         return String(wait.name, " is fetched and opens here: ", words[1], " of ", words[3], " MB")
                     except:
                         pass
-                if len(words) == 4 and words[3] == "s" and words[0].lower().startswith(wait.name.lower()):
-                    return String(wait.name, " has come and is ", "being unpacked: " if words[1] == "unpacking" else "starting: ", words[2], " s")
+                if len(words) >= 4 and words[3] == "s" and words[0].lower().startswith(wait.name.lower()):
+                    return String(wait.name, " has come and is ", "being unpacked: " if words[1] == "unpacking" else "starting: ", words[2], " s", "; it" if len(words) > 4 else "", String(fetching.strip()).removeprefix(String(" ").join(words[:4])))
                 return String(wait.name, " opens here in a moment.")
         return String("Nothing is open here: ", "tap menu" if self.narrow() else String("press ", self.key, " for the menu"), ".")
 

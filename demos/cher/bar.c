@@ -37,7 +37,7 @@ static char title[256];
 static struct { int space; char name[40]; } waits[8];
 static int wait_count, unused;
 /* What amy fetches: the package, and how much of it. */
-static char fetching[160]; /* NAME N of M MB, NAME unpacking 3 s or NAME starting 3 s, for cher; and as the bar says it. */
+static char fetching[320]; /* NAME N of M MB, NAME unpacking 3 s or NAME starting 3 s NOTE, for cher; and as the bar says it. */
 static char fetching_said[160];
 /* The clipboard as it was, that a copy is said for a while: a drag over text copies without a word. */
 enum { COPIED_SECONDS = 3, CLIP_BYTES = 262144 };
@@ -167,7 +167,7 @@ static void read_fetching(void) {
   if (folder == NULL) return;
   for (struct dirent *entry; (entry = readdir(folder)) != NULL && !fetching[0];) {
     if (entry->d_name[0] == '.' || strstr(entry->d_name, ".failed") != NULL) continue;
-    char path[512], line[512], name[128] = "", last[128] = "";
+    char path[512], line[512], name[128] = "", last[128] = "", note[128] = "";
     snprintf(path, sizeof(path), "/tmp/enya/%s", entry->d_name);
     FILE *file = fopen(path, "r");
     if (file == NULL) continue;
@@ -184,6 +184,7 @@ static void read_fetching(void) {
       line[length] = 0, length = 0;
       if (strcmp(line, "starting") == 0) step = "starting";
       if (strcmp(line, "removing") == 0) step = "removing";
+      if (strncmp(line, "note ", 5) == 0) snprintf(note, sizeof(note), " %.120s", line + 5);
       double now, all;
       const char *amount = strstr(line, "/: ");
       if (amount == NULL || sscanf(line, "amy: fetching %127s", name) != 1 || sscanf(amount + 3, "%lf/%lf", &now, &all) != 2) continue;
@@ -195,7 +196,7 @@ static void read_fetching(void) {
     /* Its last line is whole: else another package's download has begun. */
     if (step == NULL && length == 0 && of > 0 && got >= of && since > 0) step = "unpacking";
     if (step != NULL) {
-      snprintf(fetching, sizeof(fetching), "%.60s %s %ld s", entry->d_name, step, since);
+      snprintf(fetching, sizeof(fetching), "%.60s %s %ld s%s", entry->d_name, step, since, note);
       if (since < 3) snprintf(fetching_said, sizeof(fetching_said), "%s %.60s", step, entry->d_name);
       else snprintf(fetching_said, sizeof(fetching_said), "%s %.60s, %ld s", step, entry->d_name, since);
       continue;

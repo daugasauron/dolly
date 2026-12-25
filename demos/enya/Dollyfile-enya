@@ -31,6 +31,11 @@ SLOP cp /tmp/enya/start /usr/share/enya/start
 SLOP rm -rf /tmp/enya /tmp/enya.tar
 EXPORTS TOOL enya
 EXPORTS FILE enya-start /usr/share/enya/start
+# Pictures of programs that amy's categories have none for.
+FOLDER /usr/share/enya/icons
+FILE /usr/share/licenses/enya/NOTICE
+    padu.svg                 Padu, its logo.svg in Dolly's colours; GPL-3.0-only
+    terminal.svg, adele.svg  Drawn by Dolly; MIT
 # What a program is for, in the words of one who looks for it: PACKAGE|WORDS.
 FILE /usr/share/enya/about
     terminal|A shell in a window
@@ -38,7 +43,7 @@ FILE /usr/share/enya/about
     pi-dolly|A coding agent in the terminal, with the model you choose
     pi-gpui|The Pi agent in a window of its own
     pi-desktop|The Pi agent, with tools to see and use the windows here
-    padu|A database tool: tables, queries, charts
+    padu|A workspace for coding agents: projects, tasks, changes, terminals
     codex|OpenAI's coding agent in the terminal
     classicube-game|Build with blocks, in a world of your own
     seven-kingdoms|Strategy: seven peoples, trade, spies and war

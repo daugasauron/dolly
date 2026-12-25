@@ -16,7 +16,7 @@
 #                                    an X server's window comes seconds before its program's
 #   start remove PACKAGE             amy removes it
 # What amy says is in /tmp/enya/NAME meanwhile, then "starting" until the program has a window or ends
-# (one that takes the page has none), and in NAME.failed once amy has failed.
+# (one that takes the page has none, and "note WORDS" follows for the person), and in NAME.failed once amy has failed.
 mkdir -p /tmp/enya
 list() {
   : > /tmp/enya/.listing
@@ -136,8 +136,14 @@ case "$1" in
     unset ENYA_ASKED
     began=$(date +%s)
     echo starting >> "$said"
+    if grep "^$name|" /usr/share/cher/apps | grep -qF '|page|'; then
+      case "$name" in
+        blender) echo "note takes the whole page, dark for half a minute; Ctrl+Q ends it" ;;
+        *) echo "note takes the whole page until you quit it" ;;
+      esac >> "$said"
+    fi
     case "$command" in
-      "/usr/share/cher/run x "*) ready=/tmp/enya/.ready-$name; rm -f "$ready"; export CHER_READY=$ready ;;
+      "/usr/share/cher/run x "*) ready=/tmp/enya/.ready-$name; rm -f "$ready"; export CHER_READY=$ready CHER_NAME=$name ;;
       *) ready= ;;
     esac
     /usr/share/enya/start starting "$said" "$(newest_window)" "$ready" &

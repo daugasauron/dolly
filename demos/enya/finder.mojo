@@ -15,6 +15,7 @@ from std.os import getenv, listdir
 from std.os.path import isdir
 
 comptime ICONS = "/usr/share/amy-categories/icons"
+comptime OWN_ICONS = "/usr/share/enya/icons"  # Those that amy's categories lack.
 comptime WINDOW = 0  # An open window,
 comptime HERE = 1  # an application that is installed,
 comptime TOOL = 2  # an installed package without one,
@@ -204,11 +205,12 @@ struct Finder(Movable):
             for n in range(1, len(said)):
                 brings.append((String(said[n]), String(said[0])))
         var icons = List[String]()
-        try:
-            for file in listdir(self.root + ICONS):
-                icons.append(String(self.root, ICONS, "/", file))
-        except:
-            pass  # None in this image.
+        for folder in [ICONS, OWN_ICONS]:
+            try:
+                for file in listdir(self.root + folder):
+                    icons.append(String(self.root, folder, "/", file))
+            except:
+                pass  # None in this image.
         var known = List[String]()
         self.applications(brings, programs, listed, own, icons, words, known)
         for ref one in listed:
@@ -357,7 +359,7 @@ struct Finder(Movable):
                     var package = matched(entry.package, wanted) if entry.kind != WINDOW and entry.kind != FILE else List[Int]()
                     if package and package[len(package) - 1] - package[0] < len(package):
                         points = score(entry.package, package) * 3 // 4
-                    elif wanted.byte_length() > 2 and entry.kind != WINDOW and entry.kind != FILE and has_word(entry.about, wanted.lower()):
+                    elif wanted.byte_length() > (2 if entry.kind == PACKAGE else 1) and entry.kind != WINDOW and entry.kind != FILE and has_word(entry.about, wanted.lower()):
                         points = 300
                     else:
                         continue
@@ -409,7 +411,6 @@ def lacking(install: String, listed: List[Listed]) -> String:
     return lacks^
 
 
-@fieldwise_init
 struct Doing(Copyable, Movable):
     """What is being done with a package, from what amy says of it."""
 
@@ -418,6 +419,15 @@ struct Doing(Copyable, Movable):
     var says: String  # A few words: what is fetched now, or why it failed.
     var fetched: Float64  # Megabytes so far, of all it fetched.
     var total: Float64  # Of all that it has named so far.
+    var note: String  # What is to be known before it starts, as the start script says it.
+
+    def __init__(out self, var package: String, failed: Bool, var says: String, fetched: Float64, total: Float64):
+        self.package = package^
+        self.failed = failed
+        self.says = says^
+        self.fetched = fetched
+        self.total = total
+        self.note = String()
 
 
 def doings(root: String = String()) -> List[Doing]:
@@ -465,6 +475,8 @@ def read_doing(package: String, failed: Bool, text: String) -> Doing:
             doing.says = "being removed"
         elif line == "starting":
             doing.says = "starting"
+        elif line.startswith("note "):
+            doing.note = String(line.removeprefix("note "))
         elif line and failed:
             doing.says = String(line.removeprefix("amy: "))
     doing.fetched += fetched

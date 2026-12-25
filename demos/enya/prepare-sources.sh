@@ -6,5 +6,6 @@ if has_image enya; then
   for name in __init__ draw text window; do files+=("demos/whitney/whitney/${name}.mojo" "/tmp/enya/whitney/whitney/${name}.mojo"); done
   for name in __init__ compose compositor draws; do files+=("demos/aretha/aretha/${name}.mojo" "/tmp/enya/aretha/aretha/${name}.mojo"); done
   for name in __init__ clip device directory errors files leases pixels processes shown triangles windows; do files+=("demos/tina/tina/${name}.mojo" "/tmp/enya/tina/tina/${name}.mojo"); done
+  for name in adele padu terminal; do files+=("demos/landing/icons/${name}.svg" "/usr/share/enya/icons/${name}.svg"); done
   node scripts/build-source-tar.mjs "${static_dir}/enya/source.tar" "${files[@]}"
 fi

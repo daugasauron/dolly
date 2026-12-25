@@ -226,7 +226,7 @@ struct Face(Movable):
             var total = Float64(entry.megabytes) if listed else doing.total
             var fetched = min(doing.fetched * total / Float64(entry.unpacked), total) if listed else doing.fetched
             if doing.says == "starting" or doing.says == "unpacking":
-                about = entry.about
+                about = doing.note if doing.note else entry.about
                 state = doing.says
                 state_tint = ACCENT
             elif total > 0 and fetched >= 0.05:  # amy has no count before the download is whole.
