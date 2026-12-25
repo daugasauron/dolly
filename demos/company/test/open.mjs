@@ -5,8 +5,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { createServer, request as httpRequest } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { chromium, firefox } from "playwright-core";
-import { launchInstalledFirefox } from "../../../test/browser.mjs";
+import { chromium } from "playwright-core";
+import { launchHeadlessFirefox, launchInstalledFirefox } from "../../../test/browser.mjs";
 import { gpuWindow } from "../../browser.mjs";
 import { company, freePort } from "./company.mjs";
 
@@ -49,7 +49,7 @@ export async function openWorkspace(browserName, example, model, { viewport = { 
   try {
     await new Promise((done, reject) => signOn.on("error", reject).listen(9120, "127.0.0.1", done));
     const window = Boolean(process.env.DISPLAY);
-    if (browserName === "firefox") browser = await (window ? launchInstalledFirefox() : firefox.launch({ headless: true }));
+    if (browserName === "firefox") browser = await (window ? launchInstalledFirefox() : launchHeadlessFirefox());
     // Chrome with a profile on disk, as a person has: its private contexts keep a save in memory alone, and lose one
     // now and then whose page closes as soon as it is saved ("network error" as it opens).
     context = await (browser ? browser.newContext({ viewport })

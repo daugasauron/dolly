@@ -15,9 +15,9 @@
 // terminal is printed; the browser is closed after timeout milliseconds.
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
-import { chromium, firefox } from "playwright-core";
+import { chromium } from "playwright-core";
 import { startBrowserServer } from "../test/browser-server.mjs";
-import { launchInstalledFirefox, routeAttributes, shellQuote } from "../test/browser.mjs";
+import { launchHeadlessFirefox, launchInstalledFirefox, routeAttributes, shellQuote } from "../test/browser.mjs";
 export { heardAudio, meterAudio, shellQuote, snapshotDisplay, waitForDisplay } from "../test/browser.mjs";
 import { siteReference } from "../page/static-asset.mjs";
 
@@ -199,7 +199,7 @@ export async function demoTest(label, { image, server: serverOptions, timeout = 
   const server = await startBrowserServer(projectDir, image, serverOptions);
   const started = performance.now();
   const browser = await (browserName === "firefox" ? webgpu === "window" ? launchInstalledFirefox(launch)
-    : firefox.launch({ headless: true, firefoxUserPrefs: launch })
+    : launchHeadlessFirefox(launch)
     : chromium.launch({ channel: "chrome", headless: webgpu !== "window",
       args: ["--no-sandbox", ...webgpu === "window" ? gpuWindow : ["--disable-gpu", ...webgpu ? ["--enable-unsafe-webgpu"] : []],
         ...launch ?? []] }));

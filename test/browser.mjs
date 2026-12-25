@@ -40,7 +40,7 @@ export async function launchInstalledFirefox(preferences = {}) {
 
 // Firefox's storage waits for the disk at each fsync, over 10 s beside other writers (measured 22
 // December 2026): its profile, which Playwright makes in TMPDIR, is in memory.
-async function launchHeadlessFirefox(firefoxUserPrefs) {
+export async function launchHeadlessFirefox(firefoxUserPrefs) {
   const { TMPDIR } = process.env;
   if (existsSync("/dev/shm")) process.env.TMPDIR = "/dev/shm";
   try { return await firefox.launch({ headless: true, firefoxUserPrefs }); }
