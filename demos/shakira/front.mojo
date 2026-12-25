@@ -284,6 +284,8 @@ struct Front(Movable):
             return said^
         if self.finder.open:
             return []
+        if hall.missed:
+            return [hall.missed]
         if hall.awaited:
             return [hall.awaited + " is starting", waits] if hall.catches else [hall.awaited + " is starting"]
         if hall.capture != 0:

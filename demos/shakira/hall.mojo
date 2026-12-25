@@ -333,6 +333,7 @@ struct Hall(Movable):
     var awaited: String  # The one chosen there that has no window yet, and
     var touched_at: Int  # ms of the page's clock, when the touch being handled was made: a picture that took long is not a finger's rest.
     var awaited_since: Int  # since when, ms.
+    var missed: String  # The one that did not open, said for a while.
     var early: List[Record]  # What has been typed for it since,
     var early_at: UInt64  # while this window still had the keys (0: none had),
     var catches: Bool  # and whether that is kept for it.
@@ -417,6 +418,7 @@ struct Hall(Movable):
         self.keeps = False
         self.awaited = String()
         self.awaited_since = 0
+        self.missed = String()
         self.early = List[Record]()
         self.early_at = 0
         self.catches = False
@@ -489,13 +491,20 @@ struct Hall(Movable):
         return -1
 
     def awaits(mut self, name: String):
-        """Somebody has asked for that program: what is typed until it opens is meant for it. No name: it does not come."""
+        """Somebody has asked for that program: what is typed until it opens is meant for it. No name: nothing is awaited any more."""
+        self.missed = String()
         self.awaited = name
         self.awaited_since = self.now
         self.early.clear()
         self.early_at = self.focused()
         self.catches = name.byte_length() > 0
         self.changed = True
+
+    def misses(mut self):
+        """It does not come: what was typed for it is dropped, and that is said."""
+        var missed = String(self.awaited, " did not open", ", what you typed is gone" if len(self.early) > 0 else "")
+        self.awaits(String())
+        self.missed = missed
 
     def caught(mut self, record: Record) -> Bool:
         """Whether the key is kept for the program that opens. Another window taken meanwhile has its own keys again."""

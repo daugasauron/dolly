@@ -867,6 +867,8 @@ def main() raises:
             starting = hall.now
         hall.still = not stage.built or hall.now - starting < 3000
         if hall.awaited and hall.now - hall.awaited_since > (60_000 if len(hall.early) > 0 else 20_000):
+            hall.misses()
+        if hall.missed and hall.now - hall.awaited_since > 12_000:
             hall.awaits(String())
         if hall.unwanted != 0:
             hall.refuse()
