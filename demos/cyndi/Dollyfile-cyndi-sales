@@ -76,6 +76,7 @@ FILE /home/dolly/explore.py
 SOURCE /dist/static/default/IosevkaTerm-SemiBold.ttf 540b202dbbf8aeffdd765733e33e6021e936a432d72030aa8dad8587e19309a3 /usr/share/fonts/IosevkaTerm-SemiBold.ttf
 SLOP env PYTHONHASHSEED=0 python /usr/lib/cyndi/record.py /home/dolly/explore.py wide 754 1000
 SLOP env PYTHONHASHSEED=0 python /usr/lib/cyndi/record.py /home/dolly/explore.py narrow 350 3000
+SLOP rm /usr/share/fonts/IosevkaTerm-SemiBold.ttf
 FOLDER /home/dolly/.explore.py.run
 
 FILE /etc/dolly/init.slop
