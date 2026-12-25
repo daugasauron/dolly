@@ -11,8 +11,8 @@ REQUIRES HOST threads@0
 # build the default library. It carries a copy of GTK's progress tracker under
 # GTK's names, which a static link of both would hold twice: its build names
 # its copy its own, as libadwaita's does.
-FROM /demos/gtk/Dollyfile-gtk-build 8cc4c98d6bfca84b405e875dedef0b30a67b1ef44f3ab3b39a4b4643d626c2ac
-USE /demos/gtk/Dollyfile-gtk3 14042aa4404ea794045db41e8ca03ef532dabd564405fc4e2f547b69c54d95f9
+FROM /demos/gtk/Dollyfile-gtk-build cbad32faff8b7db6d34e429746c543066a727f684dc81cb5e3878b996e149a5a
+USE /demos/gtk/Dollyfile-gtk3 d8221225545d322786d51341ad1f739dee1441cffbef59015f178d56ea2b40fd
 REQUIRES TOOL cp
 REQUIRES TOOL meson
 REQUIRES TOOL mkdir

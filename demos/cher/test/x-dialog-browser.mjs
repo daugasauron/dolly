@@ -1,6 +1,7 @@
 // An X program's later windows have the keyboard under cher, where its X server has no window manager
 // (/usr/share/cher/run x, demos/x11/x-focus.c): Mousepad's Save As takes the file's name and Enter, its
-// text takes keys again after it, and with a second window over the first a click in the first types there.
+// text takes keys again after it, and with a second window over the first a click in the first types there. Closed
+// with text unsaved it asks. `run x alone` opens on a workspace of its own.
 // Usage: [DOLLY_BROWSER=firefox] node demos/cher/test/x-dialog-browser.mjs
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
@@ -20,7 +21,7 @@ for (const browser of browsers) await demoTest("an X program's dialog under cher
   });
   const holds = lines => until(`the file holds ${JSON.stringify(lines)}`, async () => await output("cat /home/dolly/kept.txt 2> /dev/null") === lines);
 
-  assert.equal(await submit("mkdir -p /tmp/home/.config/cher && echo 'F10 close' > /tmp/home/.config/cher/keys"), 0);
+  assert.equal(await submit("mkdir -p /tmp/home/.config/cher && printf 'windows tiled\\nF10 close\\n' > /tmp/home/.config/cher/keys"), 0);
   const ended = submit("export DOLLY_WINDOWS=/dev/win; HOME=/tmp/home cher & cher=$!; HOME=/tmp/home CHER_READY=/tmp/ready /usr/share/cher/run x mousepad; " +
     "kill $cher; wait $cher; true");
   ended.catch(() => {});
@@ -54,6 +55,42 @@ for (const browser of browsers) await demoTest("an X program's dialog under cher
   await page.keyboard.press("Control+KeyS");
   await holds("one two three");
 
+  // Closed with text that no file has, Mousepad asks: called off, the text is there still. Closed again
+  // over its question, with nothing pressed, it ends.
+  await page.keyboard.type(" four");
+  const asks = () => until("the question about the text", async () => !/kept\.txt|Untitled/.test(await output("xdotool getwindowname $(xdotool getwindowfocus)")));
+  await page.keyboard.press("F10");
+  await asks();
+  await page.keyboard.press("Escape");
+  await keys("the text after its question", /kept\.txt/);
+  await page.keyboard.type(" five");
+  await page.keyboard.press("Control+KeyS");
+  await holds("one two three four five");
+
+  // One opened alone has a workspace and its whole size; closed, the one before is shown again.
+  const shown = async () => (await output("cat /tmp/cher/state")).match(/^shown (\d+)$/m)[1];
+  await output("export DOLLY_WINDOWS=/dev/win; HOME=/tmp/home CHER_READY=/tmp/alone /usr/share/cher/run x alone mousepad > /tmp/alone.log 2>&1 &");
+  await until("the second Mousepad's window", async () => await output("test -e /tmp/alone && echo ready") === "ready\n", 120_000);
+  assert.equal(await shown(), "2");
+  assert.equal((await output("DISPLAY=:2 xdotool getdisplaygeometry")).trim(), "1280 860");
+  await page.keyboard.press("F10");
+  await until("the first one's workspace", async () => await shown() === "1");
+  assert.doesNotMatch(await output("cat /proc/processes"), /Xsdl :2/, "its server ended");
+  // Closed at once, before its server listens; then at work and deaf to its server's end: it ends with its window all the same.
+  const sleeps = "export DOLLY_WINDOWS=/dev/win; HOME=/tmp/home /usr/share/cher/run x alone sleep 3000 > /tmp/alone.log 2>&1 &";
+  for (const begun of [false, true]) {
+    await output(sleeps);
+    await until("a window without a program's own", async () => await shown() === "2" && /^window \d+ 2 /m.test(await output("cat /tmp/cher/state")) &&
+      (!begun || / (running|waiting) sleep 3000$/m.test(await output("cat /proc/processes"))));
+    await page.keyboard.press("F10");
+    await until("the first one's workspace again", async () => await shown() === "1");
+  }
+  await until("its program ended", async () => !(await output("cat /proc/processes")).includes("sleep 3000"));
+  await keys("the first again", /kept\.txt/);
+  await page.keyboard.type(" six");
+  await page.keyboard.press("F10");
+  await asks();
+  await delay(1500);
   await page.keyboard.press("F10");
   assert.equal(await ended, 0, await text());
 });

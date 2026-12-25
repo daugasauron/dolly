@@ -6,7 +6,7 @@ REQUIRES HOST runtime@0
 # from the release's sources: each module's .olean files and its C, which cc
 # compiles into libInit.a and libStd.a (lean-dolly.mk). Every Lean file
 # imports Init.
-FROM /demos/lean/Dollyfile-lean-stage0 8d7726718baf39af1b37bbfcb187a6bc385cc03f91f868618637376ccddfb818
+FROM /demos/lean/Dollyfile-lean-stage0 2821a8c1c9dee1f7ad8ab295fe6f693c3d8b483700bd404edce01d57d6152a62
 REQUIRES TOOL ar
 REQUIRES TOOL cc
 REQUIRES TOOL find

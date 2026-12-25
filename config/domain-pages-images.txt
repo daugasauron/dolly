@@ -154,6 +154,7 @@ whitney-fonts
 draco
 kernel
 whitney
+dolly-window
 imgui-whitney
 ladybird-whitney
 adele

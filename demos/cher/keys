@@ -1,49 +1,51 @@
-# cher's keys and settings (man cher), ~/.config/cher/keys, its only file: the leader's r reads it
-# again. A line: KEYS ACTION [ARGUMENT] # description. KEYS are chords joined by +, as the browser
+# cher's keys and settings (man cher), ~/.config/cher/keys, its only file: the leader's w, then R,
+# reads it again. A line: KEYS ACTION [ARGUMENT] # description. KEYS are chords joined by +, as the browser
 # names a key (`, a, Enter, Tab, ArrowLeft), after C- (Control), A- (Alt), S- (Shift, named keys
 # alone); "leader" is the leader's. KEYS group NAME makes a group, and NAME stands for its keys after
-# it; KEYS group NAME stay keeps it begun after its actions, until the leader or a click. A key A-B
-# (1-9) is each of them, the one typed the action's argument; A/B is either. The panel shows what may
-# follow at each step, the back key going back one. A key bound to nothing goes to the focused window
-# (Alt+1 to Alt+4 reach tmux).
-# Actions: workspace N, next, previous, new, move N, fullscreen, align WHERE (left, right, top, bottom:
-# that half of where align put it last, so each halves again; center, max), cycle, close, run COMMAND,
-# reload, pass. The bar's clicks send the same as commands (man cher).
+# it; KEYS group NAME stay keeps it begun after its actions, until the leader or a click. A/B is
+# either key and A-B each from A to B, the one typed then the action's argument where the line names
+# none. The panel shows what may follow at each step, the back key going back one. A key bound to
+# nothing goes to the focused window (Alt+1 to Alt+4 reach tmux).
+# Actions: run COMMAND, go WHERE (the window there: left, bottom, top, right, or h, j, k, l and the
+# arrows), align WHERE (its window to that whole side of the screen, center, max), grow HOW (wider, narrower, taller,
+# shorter, or the same keys), float (out of the tiles and back), fullscreen, cycle, close, workspace N,
+# next, previous, new, move N, reload, pass. The bar's clicks send the same as commands (man cher).
 leader `
-leader+` pass # backtick
-leader+r reload # reload config
+leader+Space run enya # find and open
 leader+t run terminal # terminal
-leader+Space run enya # launcher
-leader+o run adele /workspace # file browser
-leader+a run amy-gui # package browser
-leader+w group workspace
-workspace+1-9 workspace # workspace 1-9
+leader+o run adele /workspace # files
+leader+q close # close window
+leader+f fullscreen # whole screen
+leader+Tab cycle # next window
+leader+h/j/k/l/ArrowLeft/ArrowDown/ArrowUp/ArrowRight go # to the window there
+leader+s group size stay # size and place
+size+h/j/k/l/ArrowLeft/ArrowDown/ArrowUp/ArrowRight grow # narrower, taller, shorter, wider
+size+H/J/K/L align # to that whole side
+size+v float # over the others, and back
+leader+w group workspace # workspaces
+workspace+1-9 workspace # workspace
 workspace+n next # next workspace
 workspace+p previous # previous workspace
 workspace+c new # empty workspace
-workspace+m group move here
-move+1-9 move # to workspace 1-9
-leader+c group cher stay
-cher+f fullscreen # fullscreen or window
-cher+ArrowLeft/h align left # left half
-cher+ArrowRight/l align right # right half
-cher+ArrowUp/k align top # top half
-cher+ArrowDown/j align bottom # bottom half
-cher+c align center # centre
-cher+m align max # whole screen
-cher+Tab cycle # next window
-cher+q close # close window
+workspace+m group move # move window to
+move+1-9 move # workspace
+workspace+R reload # read these keys again
+leader+` pass # type a `
 # place TITLE WORKSPACE: the first window whose title begins with TITLE opens there. popup TITLE:
 # such windows are popups (centred, unframed, on top), as a launcher is.
-place Ladybird 2
-place imgui-whitney 3
 popup enya
-# windows full: each window opens as the whole screen beside the bar, as on a phone. fingers off: the
-# page's fingers stay the pointer's (a tap a click), for programs that take the page over cher.
-# back KEY: a step back in the panel. panel left|right|top|bottom, panel-text PIXELS: the keys
+# start WORKSPACE NAME COMMAND: run when that workspace is first shown; the window whose title begins
+# with NAME opens there, and the bar names it until then.
+start 2 Ladybird /usr/share/enya/start waited Ladybird ladybird
+start 3 imgui /usr/share/enya/start waited imgui imgui-whitney
+# windows tiled: a wide screen's windows share it, each new one half of the last (full: each the whole
+# screen beside the bar, as on a phone; framed: over each other). fingers off: the page's fingers stay
+# the pointer's (a tap a click), for programs that take the page over cher.
+windows tiled
+# back KEY: a step back in the panel. panel left|right|top|bottom, panel-text CSS-PIXELS: the keys
 # panel. bar top|bottom: the bar's place. bar-clock FORMAT (strftime): its clock.
 back b
-panel left
+panel bottom
 panel-text 18
 bar top
 bar-clock %a %d %b %H:%M

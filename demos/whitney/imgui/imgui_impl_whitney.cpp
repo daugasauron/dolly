@@ -12,6 +12,7 @@ namespace {
 struct Backend {
     whitney_window* window;
     double time;
+    float scale;  // The screen's, which the style is at.
     std::vector<whitney_vertex> vertices;
     std::vector<uint32_t> indices;
 };
@@ -68,6 +69,14 @@ bool Printable(const char* key, int length) {
     return false;
 }
 
+// The style and its font at the screen's scale: a phone's pixels are a third of a desktop's.
+void SetScale(float scale) {
+    ImGuiStyle& style = ImGui::GetStyle();
+    style.ScaleAllSizes(scale / Data().scale);
+    style.FontScaleDpi = scale;
+    Data().scale = scale;
+}
+
 void UpdateTexture(ImTextureData* tex) {
     if (tex->Status == ImTextureStatus_WantCreate) {
         const int32_t image = whitney_image(Data().window, tex->Width, tex->Height);
@@ -92,7 +101,7 @@ void UpdateTexture(ImTextureData* tex) {
 
 bool ImGui_ImplWhitney_Init(whitney_window* window) {
     ImGuiIO& io = ImGui::GetIO();
-    io.BackendPlatformUserData = new Backend{window, Now(), {}, {}};
+    io.BackendPlatformUserData = new Backend{window, Now(), 1.0f, {}, {}};
     io.BackendPlatformName = "imgui_impl_whitney";
     io.BackendRendererName = "imgui_impl_whitney";
     io.BackendFlags |= ImGuiBackendFlags_RendererHasVtxOffset | ImGuiBackendFlags_RendererHasTextures;
@@ -156,6 +165,7 @@ bool ImGui_ImplWhitney_ProcessRecord(const whitney_record* r) {
     }
     case 12:  // RESIZE
         if (r->x > 0 && r->y > 0) whitney_resize(Data().window, r->x, r->y);
+        if (r->a > 0 && r->a / 1000.0f != Data().scale) SetScale(r->a / 1000.0f);
         break;
     case 64:  // CLOSE
         return false;

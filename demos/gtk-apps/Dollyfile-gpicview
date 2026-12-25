@@ -12,9 +12,9 @@ REQUIRES HOST threads@0
 # a GTK 3 program has here, with zoom, rotation and the next picture of a directory.
 # Slop does not run its configure script: config.h says what it would find
 # here and one cc command builds the program.
-FROM /demos/gtk/Dollyfile-gtk-build 8cc4c98d6bfca84b405e875dedef0b30a67b1ef44f3ab3b39a4b4643d626c2ac
-USE /demos/gtk/Dollyfile-gtk3 14042aa4404ea794045db41e8ca03ef532dabd564405fc4e2f547b69c54d95f9
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 25397f921ffa305f701873f398d018fa0e19576ad6f45ac6e1fd3622035d6377
+FROM /demos/gtk/Dollyfile-gtk-build cbad32faff8b7db6d34e429746c543066a727f684dc81cb5e3878b996e149a5a
+USE /demos/gtk/Dollyfile-gtk3 d8221225545d322786d51341ad1f739dee1441cffbef59015f178d56ea2b40fd
+INSTALL /demos/gtk/Dollyfile-gtk-runtime e7d4f7d65e13b2363dd5cbf65adcce6cb19492fc8a4178463179ad1d4774f527
 REQUIRES TOOL cc
 REQUIRES TOOL cp
 REQUIRES TOOL gzip

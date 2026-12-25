@@ -12,14 +12,14 @@ REQUIRES HOST download@0
 
 # WordCraft on the page with its sample, The Open Studio Handbook, a document in ~/Documents;
 # quitting it leaves a shell where wordcraft opens documents again and wordcraft-cli reads them.
-INSTALL /Dollyfile-core e98ed98963494fde721f3c122485191c70e4ce95e1db907bbb1b0b503d862fdd
-INSTALL /Dollyfile-posix d5f474b25fe7d02e6ac29e196989a4589f600524e19c353628c3b5977362f2d7
-INSTALL /demos/wordcraft/Dollyfile-wordcraft 531014c4edb504fd0c1c39080082934040cac9b335954bb77f69a48da57a8d9b
+INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa0004c907
+INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
+INSTALL /demos/wordcraft/Dollyfile-wordcraft 419d2f067e6596a07e73a4fcaca1b37415102dd5b4b62562c6b5e70a8a5a6b7b
 # The shell it leaves takes documents from the computer and gives them back (transfer:
 # upload, download).
-INSTALL /Dollyfile-transfer 0e5b5e1f46588b511659a5fcd4150889990d694d36813fde4f3f27cd9e46a4f6
+INSTALL /Dollyfile-transfer 1a1154bcb7e6d00671fbf7b67e24b0b343769539baf1fbc33af970a0d720cc46
 # zip and unzip: a document is a ZIP archive, and the sample's properties are written back with them.
-INSTALL /demos/tools/Dollyfile-zip 0ded7d9704feb0b7fd6c55892a99c9076e72911d83929707a998e652d9d9d173
+INSTALL /demos/tools/Dollyfile-zip ec286afb27f4e07aa657af6ef66093087d696dee0555375314536557164f239a
 REQUIRES TOOL wordcraft-cli
 SLOP mkdir -p /home/dolly/Documents && wordcraft-cli run --template sample --save /home/dolly/Documents/handbook.docx
 # WordCraft writes the time it saves a document into its properties, as Word does: the sample's

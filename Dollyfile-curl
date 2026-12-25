@@ -3,8 +3,8 @@ PACKAGE curl
 REQUIRES HOST runtime@0
 REQUIRES HOST http@0
 
-FROM /Dollyfile-system-build 2468d23f72d5f80ddb2bedc2f21e728b9faf59c1d41d57dc3adbd66ed5d01f69
-INSTALL /Dollyfile-libdolly-http b6df322ebcc40cd3930fc2678681ca7888635a892b092818f5311b074d933346
+FROM /Dollyfile-system-build d4c1931ad75222edbccb91ddebb27885f415283ad3768da4441b46d18572cc93
+INSTALL /Dollyfile-libdolly-http 300082668a12e9dbee8f8213c0294d92059c702f8f9c068542fd54e7b1ccb3c5
 
 REQUIRES HEADER libc
 REQUIRES HEADER http

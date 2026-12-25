@@ -7,6 +7,9 @@
 ## State
 Found by reading, 24 December 2026, at main 069e5a4c0. Not run. Nothing is changed. Still so on round/0.1.12 (edf841846).
 
+**The sound's half is mended on `round/speed`, 25 December** (way 1, in `host/audio/audio.mjs`): a touch or key resumes the sound in every state
+but running and closed. The microphone's half and the iPhone are open.
+
 ## The finding
 The page may play sound only after a touch or a key, so `host/audio/provider.mjs:30-37` starts the sound again at each one, but only when its state is `"suspended"`. There is a third state, `"interrupted"`: Safari on the iPhone gives it when a call, an alarm or another program takes the sound, and the Web Audio standard has taken it over. In that state `resume()` is never called here.
 

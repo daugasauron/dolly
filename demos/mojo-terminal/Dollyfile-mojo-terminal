@@ -7,19 +7,19 @@ REQUIRES HOST aretha@0
 # terminal: a shell on a pty in a /dev/win window, libghostty-vt's screen drawn by whitney on
 # aretha on tina's device, in Mojo; beside the kernel's terminal, which stays. It draws with
 # whitney's font (whitney-fonts), which an image installs with it.
-FROM /Dollyfile-system-tools ff8612cce5f3580b5ae855f1718c6db817663c9db6edf45ab600562c1b70e66c
-USE /demos/mojo/Dollyfile-max 19307298f67a405785783abe4af53d1ad6bf0a11af2b41e330b22bec2a4ac8d6
-USE /demos/tina/Dollyfile-tina 6b101fe91cebe53d56e93b3ce1a89efceaf54a0d0550a1cd0d30dab2b895e345
-COPY /Dollyfile-ghostty-build 0a5317c777a3cd17c018f68c08af1b826fbf51c0f456f8ce1b6e63d88020205a /usr/lib/libghostty-vt.a /usr/lib/mojo-terminal/libghostty-vt.a
-COPY /Dollyfile-ghostty-build 0a5317c777a3cd17c018f68c08af1b826fbf51c0f456f8ce1b6e63d88020205a /usr/include/ghostty /usr/lib/mojo-terminal/ghostty
-COPY /Dollyfile-ghostty-build 0a5317c777a3cd17c018f68c08af1b826fbf51c0f456f8ce1b6e63d88020205a /usr/share/licenses/ghostty /usr/share/licenses/mojo-terminal/ghostty
+FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
+USE /demos/mojo/Dollyfile-max 84197af42989512031c0dddecb4c8523e99e5dbc77268b66e0f5b8204c58ea35
+USE /demos/tina/Dollyfile-tina de393839168d73e2cdae0726e5afa9ac41ce252b8db6ed790397b0466d1d1aa0
+COPY /Dollyfile-ghostty-build 8e33428d9e8d2b9fec2e7027daacafc1345e9880522b178272fed7f18adad775 /usr/lib/libghostty-vt.a /usr/lib/mojo-terminal/libghostty-vt.a
+COPY /Dollyfile-ghostty-build 8e33428d9e8d2b9fec2e7027daacafc1345e9880522b178272fed7f18adad775 /usr/include/ghostty /usr/lib/mojo-terminal/ghostty
+COPY /Dollyfile-ghostty-build 8e33428d9e8d2b9fec2e7027daacafc1345e9880522b178272fed7f18adad775 /usr/share/licenses/ghostty /usr/share/licenses/mojo-terminal/ghostty
 REQUIRES HEADER libc
 REQUIRES TOOL cc
 REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/mojo-terminal/source.tar dab0ee11bcb62328bb676362a9359d76be939870a877c7d56f8409dd0709e982 /tmp/terminal.tar
+SOURCE /dist/static/mojo-terminal/source.tar bb5272f858470a57e910e5aee695dfe4d1c4bdd0a93af72e625a7f03dbad0366 /tmp/terminal.tar
 SLOP tar -xf /tmp/terminal.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/terminal/stb_truetype.h
 SLOP CWD /tmp/terminal cc -O2 -c -I . glyphs.c -o glyphs.o

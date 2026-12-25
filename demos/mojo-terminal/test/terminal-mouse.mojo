@@ -5,6 +5,7 @@ and the wheel as its buttons; a paste is bracketed where the program asks."""
 
 from std.ffi import external_call
 from std.testing import assert_equal
+from std.time import sleep
 
 from ghostty import Terminal
 from mouse import Geometry, Mouse
@@ -36,6 +37,12 @@ def first_row(mut terminal: Terminal) raises -> String:
 
 def string(bytes: List[UInt8]) -> String:
     return String(unsafe_from_utf8=Span(bytes))
+
+
+def touch(action: UInt32, x: Int, y: Int) -> Record:
+    var record = Record.of(POINTER, action, x, y)
+    record.a = 1
+    return record^
 
 
 def main() raises:
@@ -84,6 +91,39 @@ def main() raises:
     _ = mouse.pointer(terminal, Record.of(POINTER, MOVE, 38, 5), phone)
     _ = mouse.pointer(terminal, Record.of(POINTER, RELEASE, 38, 5), phone)
     assert_equal(top(terminal)[3].bg, SELECTED)
+    terminal.bottom()
+
+    # A finger on a wide screen, told by its contact: a tremble is none, a drag scrolls; still for half a second first, it selects.
+    _ = mouse.pointer(terminal, touch(PRESS, 25, 5), at)
+    _ = mouse.pointer(terminal, touch(MOVE, 25, 9), at)
+    assert_equal(first_row(terminal), "line 26")
+    _ = mouse.pointer(terminal, touch(MOVE, 25, 65), at)
+    _ = mouse.pointer(terminal, touch(RELEASE, 25, 65), at)
+    assert_equal(first_row(terminal), "line 23")
+    _ = mouse.pointer(terminal, touch(PRESS, 5, 5), at)
+    sleep(0.6)
+    _ = mouse.pointer(terminal, touch(MOVE, 14, 5), at)
+    _ = mouse.pointer(terminal, touch(MOVE, 38, 5), at)
+    _ = mouse.pointer(terminal, touch(RELEASE, 38, 5), at)
+    assert_equal(top(terminal)[3].bg, SELECTED)
+    _ = mouse.pointer(terminal, touch(PRESS, 105, 5), at)  # A tap takes the selection away.
+    _ = mouse.pointer(terminal, touch(RELEASE, 105, 5), at)
+    assert_equal(top(terminal)[3].bg, 0)
+
+    # A slow drag along a row selects nothing and scrolls nothing, on either screen, also where its first move comes late.
+    for screen in [at, phone]:
+        for first in [18, 60]:
+            _ = top(terminal)
+            _ = mouse.pointer(terminal, touch(PRESS, 5, 5), screen)
+            if first == 60:
+                sleep(0.6)
+            _ = mouse.pointer(terminal, touch(MOVE, first, 5), screen)
+            if first == 18:
+                sleep(0.6)
+            _ = mouse.pointer(terminal, touch(MOVE, 80, 5), screen)
+            _ = mouse.pointer(terminal, touch(RELEASE, 80, 5), screen)
+            assert_equal(len(top(terminal)), 0)  # Nothing to draw again.
+            assert_equal(mouse.selecting, False)
     terminal.bottom()
 
     terminal.write("\x1b[?2004h".as_bytes())  # Bracketed paste.

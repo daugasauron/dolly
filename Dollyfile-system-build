@@ -285,7 +285,7 @@ REQUIRES TOOL   ar
 REQUIRES TOOL   cc
 REQUIRES TOOL   mv
 REQUIRES TOOL   rm
-SOURCE /dist/static/default/sbase.tar 4506a8b03e7303dd56b6326d1c9d1da549676a56caf83d96d0178c6425ed5095 /tmp/sbase.tar
+SOURCE /dist/static/default/sbase.tar 4cf38700081c64f214cc73df9338fb26fe801841588c8a2be6c42ae3e65b4902 /tmp/sbase.tar
 SLOP tar \
   -xf /tmp/sbase.tar \
   -C /

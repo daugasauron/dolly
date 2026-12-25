@@ -1,0 +1,69 @@
+"""What enya finds and how it looks, natively, over a folder that stands for an image's files:
+
+  face ROOT WIDTH HEIGHT SCALE OUT QUERY...
+
+checks what amy's lines mean, prints what each QUERY finds, and appends enya's picture for each (RGBA)
+to OUT. A QUERY "NAME!" has NAME chosen as being fetched, "NAME?" failed."""
+
+from std.sys import argv
+from std.testing import assert_equal
+
+from aretha import Compositor, Rect
+from enya import Face
+from finder import Doing, Finder, matched, read_doing
+from tina.device import Device
+from whitney import Atlas, Font
+
+
+def check() raises:
+    var doing = read_doing("galculator", False, "amy: fetching galculator from http://x/\ramy: fetching galculator from http://x/: 2.0/23.4 MB\ramy: fetching galculator from http://x/: 23.4/23.4 MB\namy: fetching gtk-runtime from http://x/: 0.3/0.8 MB")
+    assert_equal(doing.says, "being fetched")
+    assert_equal(Int(doing.fetched * 10 + 0.5), 237)
+    assert_equal(Int(doing.total * 10 + 0.5), 242)
+    assert_equal(read_doing("x", True, "amy: x: Connection refused\n").says, "x: Connection refused")
+    var whole = String("amy: fetching gtk from http://x/\ramy: fetching gtk from http://x/: 0.8/0.8 MB\n")
+    assert_equal(read_doing("x", False, whole).says, "unpacking")
+    assert_equal(read_doing("x", False, whole + "dollyfile: INSTALL gtk\namy: fetching pango from http://x/").says, "being fetched")
+    assert_equal(read_doing("x", False, whole + "starting\n").says, "starting")
+    assert_equal(len(matched("Files", "fls")), 3)
+    assert_equal(len(matched("Files", "fx")), 0)
+
+
+def main() raises:
+    check()
+    var words = argv()
+    var width = Int(String(words[2]))
+    var height = Int(String(words[3]))
+    var compositor = Compositor(width, height, Device(cpu=True))
+    var scale = Int(String(words[4]))
+    var face = Face(Atlas(Font(String(words[1]) + "/usr/share/fonts/IosevkaTerm-SemiBold.ttf", 16), compositor), compositor, width, height)
+    face.resize(compositor, width, height, scale)
+    var finder = Finder(String(words[1]))
+    var pixels = List[UInt32](length=width * height, fill=0)
+    with open(String(words[5]), "w") as out:
+        for n in range(6, len(words)):
+            var query = String(words[n])
+            var busy = List[Doing]()
+            finder.query = String(query.removesuffix("!").removesuffix("?"))
+            finder.find()
+            if query.endswith("!"):
+                busy.append(Doing(finder.entries[finder.found[0].entry].package, False, String("being fetched"), 8.4, 9))
+            if query.endswith("?"):
+                busy.append(Doing(finder.entries[finder.found[0].entry].package, True, String("http://127.0.0.1/: Connection refused"), 0, 0))
+            print("==", query, len(finder.found))
+            for at in range(min(len(finder.found), 8)):
+                ref entry = finder.entries[finder.found[at].entry]
+                print("  ", entry.name, "|", entry.kind, "|", finder.found[at].score, "|", entry.command, "|", entry.install)
+            face.top = 0
+            var list = face.draw(finder, busy, False, compositor)
+            compositor.draw(list.draws, [Rect(0, 0, width, height)])
+            compositor.read(Rect(0, 0, width, height), pixels.unsafe_ptr(), width)
+            out.write_bytes(bytes_of(pixels))
+
+
+def bytes_of(pixels: List[UInt32]) -> List[UInt8]:
+    var bytes = List[UInt8](capacity=len(pixels) * 4)
+    for pixel in pixels:
+        for shift in range(0, 32, 8):
+            bytes.append(UInt8((pixel >> UInt32(shift)) & 0xFF))
+    return bytes^

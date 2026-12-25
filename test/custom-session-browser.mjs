@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { browserTest, routeAttributes } from "./browser.mjs";
+import { answerAsk, browserTest, routeAttributes } from "./browser.mjs";
 import { siteReference } from "../page/static-asset.mjs";
 import { terminalPackage } from "../host/display/terminal.mjs";
 import catalog from "../dist/dolly-images.json" with { type: "json" };
@@ -131,9 +131,8 @@ ENTRY /bin/foreground -i /bin/slop
   await row.getByRole("button", { name: "Export", exact: true }).click();
   const path = join(scratch, "custom-proof.dolly-session");
   await (await downloadPromise).saveAs(path);
-  let question;
-  page.once("dialog", dialog => { question = dialog.message(); void dialog.accept("custom-imported"); });
   await page.locator("#import-session").setInputFiles(path);
+  const question = await answerAsk(page, "custom-imported");
   await page.locator("#sessions li").filter({ hasText: "custom-imported" }).locator("a").waitFor();
   // The import names the modules the save's Dollyfile gives it.
   const declared = [...source.matchAll(/^REQUIRES HOST (\S+)$/gm)].map(([, module]) => module);
@@ -282,15 +281,15 @@ async function namedSessions(context, server, name) {
   const rows = () => page.locator("#sessions li").count();
   const row = session => page.locator("#sessions li").filter({ hasText: session });
   const idle = () => page.waitForFunction(() => !document.querySelector("#import-session").disabled);
-  async function click(session, label, dialog) {
-    if (dialog) page.once("dialog", dialog);
+  async function click(session, label, answer) {
     await row(session).getByRole("button", { name: label, exact: true }).click();
+    if (answer !== undefined) await answerAsk(page, answer);
     await idle();
   }
   const file = join(scratch, `${name}.dolly-session`);
   async function upload(answer) {
-    page.once("dialog", dialog => answer === null ? dialog.dismiss() : dialog.accept(answer));
     await page.locator("#import-session").setInputFiles(file);
+    await answerAsk(page, answer);
     await idle();
   }
   assert.equal(await rows(), 3);
@@ -298,9 +297,9 @@ async function namedSessions(context, server, name) {
   const exported = page.waitForEvent("download");
   await click("browser-proof", "Export");
   await (await exported).saveAs(file);
-  await click("browser-proof", "Delete", dialog => dialog.dismiss());
+  await click("browser-proof", "Delete", null);
   assert.equal(await rows(), 3, "a cancelled deletion removed the save");
-  await click("browser-proof", "Delete", dialog => dialog.accept());
+  await click("browser-proof", "Delete", true);
   assert.equal(await rows(), 2);
   await upload(null);
   await upload("../invalid");
@@ -332,8 +331,9 @@ async function namedSessions(context, server, name) {
     "! grep -q SESSION-BASE-EDIT /etc/gitconfig",
   ]);
   assert.equal(await submit(page, `session-recover /tmp/missing ${recovered}`), 1);
-  page.once("dialog", dialog => dialog.accept("recovered-copy"));
-  assert.equal(await page.evaluate(() => __dolly.saveSession()), "recovered-copy");
+  const named = page.evaluate(() => __dolly.saveSession());
+  await answerAsk(page, "recovered-copy");
+  assert.equal(await named, "recovered-copy");
   assert.deepEqual(await stored(page, "wrong-base"), incompatible, "recovery changed the original save");
   await page.goto(`${server.origin}/session/?name=broken-data&recover=1`);
   await rejected(page);

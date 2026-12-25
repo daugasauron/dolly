@@ -2,11 +2,12 @@
 to a program that asked for the mouse, its reports, through libghostty-vt's mouse encoder;
 otherwise, and with Shift held, the primary button selects (Alt for a rectangle), and the selection
 is copied to /dev/clip when it is let go; the wheel scrolls the screen's history, or is the
-program's wheel buttons where it asked for the mouse. On a phone, whose finger is the pointer, a drag
-is the wheel, the text following the finger, and one begun by holding still for half a second (the
-page's secondary button) selects."""
+program's wheel buttons where it asked for the mouse. A finger's drag (its contact, or any on a phone's
+screen) is the wheel, the text following it, and nothing along a row; one begun by holding still for half a
+second (or by the page's secondary button) selects."""
 
 from std.ffi import external_call
+from std.time import perf_counter_ns
 
 from tina import MOVE, PRESS, RELEASE, SCROLL, Record, write_clip
 
@@ -14,6 +15,7 @@ from ghostty import Terminal
 
 comptime _SHIFT: UInt32 = 1  # A record's modifiers.
 comptime _ALT: UInt32 = 4
+comptime HOLD_NS = 500_000_000  # A finger still for so long selects.
 # libghostty-vt's mouse (mouse/event.h, mouse/encoder.h) and selection (selection.h, formatter.h).
 comptime _ACTION_PRESS: Int32 = 0
 comptime _ACTION_RELEASE: Int32 = 1
@@ -82,6 +84,7 @@ struct Mouse(Movable):
     var finger: Optional[Record]  # A phone's finger down: its press, a tap's or a scroll's.
     var finger_y: Int  # Where it was last, and whether it has moved.
     var finger_moved: Bool
+    var finger_down: Int  # When it came (perf_counter_ns).
     var selection: List[UInt8]  # GhosttySelection, the last drag's: two GhosttyGridRef and a bool.
     var selecting: Bool
     var wheel: Int  # Thousandths of a row not yet scrolled.
@@ -117,6 +120,7 @@ struct Mouse(Movable):
         self.finger = None
         self.finger_y = 0
         self.finger_moved = False
+        self.finger_down = 0
         self.selection = List[UInt8](length=40, fill=0)
         self.selecting = False
         self.wheel = 0
@@ -173,18 +177,29 @@ struct Mouse(Movable):
     def pointer(mut self, terminal: Terminal, record: Record, at: Geometry) raises -> List[UInt8]:
         """A POINTER record: the bytes for the program, if any; the selection changed in the
         terminal where it is the terminal's."""
-        if at.phone and record.action == PRESS and record.flags >> 8 == 2:  # Held still first: it selects.
+        if (at.phone or record.a > 0) and record.action == PRESS and record.flags >> 8 == 2:  # Held still first: it selects.
             var press = record.copy()
             press.flags &= 0xFF
             press.modifiers |= _SHIFT
             return self.button(terminal, press, at)
-        if at.phone and record.action == PRESS:
+        if (at.phone or record.a > 0) and record.action == PRESS:
             self.finger = record.copy()
             self.finger_y = Int(record.y)
             self.finger_moved = False
+            self.finger_down = Int(perf_counter_ns())
             return List[UInt8]()
         if not self.finger:
             return self.button(terminal, record, at)
+        var from_ = self.finger.value().copy()
+        var far = max(abs(Int(record.x) - Int(from_.x)), abs(Int(record.y) - Int(from_.y)))
+        # Moved on from its place only after the hold (the browser tells a finger's first move once it is some 15 CSS pixels away).
+        # One already three rows away has been moving: a busy page's moves come late.
+        if record.action == MOVE and not self.finger_moved and far < 3 * at.cell_height and Int(perf_counter_ns()) - self.finger_down > HOLD_NS:
+            var press = self.finger.take()
+            press.modifiers |= _SHIFT
+            var bytes = self.button(terminal, press, at)
+            bytes += self.button(terminal, record, at)
+            return bytes^
         if record.action == RELEASE:
             var press = self.finger.take()
             if self.finger_moved:
@@ -194,10 +209,11 @@ struct Mouse(Movable):
             bytes += self.button(terminal, record, at)
             return bytes^
         var moved = Int(record.y) - self.finger_y
-        if moved == 0:
+        # A finger at rest trembles: the drag begins half a cell from where it came down, along a row too, where nothing scrolls.
+        self.finger_moved = self.finger_moved or far >= at.cell_height // 2
+        if moved == 0 or not self.finger_moved:
             return List[UInt8]()
         self.finger_y = Int(record.y)
-        self.finger_moved = True
         self.x = Float32(max(Int(record.x), 0))
         self.y = Float32(max(Int(record.y), 0))
         return self.scroll(terminal, Record.of(SCROLL, _SCROLL_PIXEL, 0, -1000 * moved), at)
@@ -255,6 +271,7 @@ struct Mouse(Movable):
         var event = self.pressed if record.action == PRESS else (self.released if record.action == RELEASE else self.dragged)
         if record.action == PRESS:
             _ = external_call["ghostty_terminal_set", Int32](terminal.handle, _OPT_SELECTION, 0)
+            self.selecting = False  # Or a click would copy the last selection again.
         _ = external_call["ghostty_selection_gesture_event_set", Int32](event, _EVENT_REF, cell.unsafe_ptr())
         if record.action != RELEASE:
             _ = external_call["ghostty_selection_gesture_event_set", Int32](event, _EVENT_POSITION, position.unsafe_ptr().unsafe_bitcast[UInt8]())

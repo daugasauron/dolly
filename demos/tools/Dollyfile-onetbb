@@ -9,7 +9,7 @@ REQUIRES HOST threads@0
 # <algorithm> it uses, which libc++ 24 no longer brings in), built by its CMake
 # project, for programs the cc package builds with -pthread, on threads@0: the
 # tbb library without hwloc and without its allocator.
-FROM /demos/cmake/Dollyfile-cmake-build aed21d97629c3d232a1dd0f7cd7fe9baa60bdd100a8c7635e30b1b083773c641
+FROM /demos/cmake/Dollyfile-cmake-build 25002302ac23b24f3251b30ffed1750845b3113fb2461118692d77d92339f64a
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES TOOL cmake

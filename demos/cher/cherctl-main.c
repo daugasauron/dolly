@@ -222,7 +222,7 @@ static void last_line(const char *path, char *into, size_t room) {
 static int look_after(const char *package, const char *beside, const char *file) {
   app of;
   cher_state state;
-  char log[96], script[320], text[LINE], name[64];
+  char log[96], script[640], text[LINE], name[64];
   if (!find_app(package, &of)) return 1;
   const int windowed = strncmp(of.kind, "window ", 7) == 0;
   cher_read(&state);
@@ -235,7 +235,8 @@ static int look_after(const char *package, const char *beside, const char *file)
   mkdir("/tmp/cher", 0755);
   mkdir("/tmp/cher/log", 0755);
   snprintf(log, sizeof(log), "/tmp/cher/log/%s", package);
-  snprintf(script, sizeof(script), "%s \"$@\"", of.command);
+  /* One that takes the page is started by cher, whose environment knows nothing of a package installed since. */
+  snprintf(script, sizeof(script), "%s%s \"$@\"", windowed ? "" : "path=$PATH; eval \"$(amy env 2> /dev/null)\"; export PATH=\"$path:$PATH\"; ", of.command);
   name_of(package, name, sizeof(name));
   /* An X server's window comes before its client's: the run command says when that is there. */
   const int client = strncmp(of.command, "/usr/share/cher/run x ", 22) == 0;
@@ -294,6 +295,38 @@ static int look_after(const char *package, const char *beside, const char *file)
   return 0;
 }
 
+/* A program that takes the page is looked after by a child of cher's, not of this process, which ends: the display
+ * lets only one that descends from the page's holder take it. The answer comes in a file. */
+static void open_over_cher(const char *package, const char *file, char *answer, size_t room) {
+  char path[64], command[2 * PATH_MAX];
+  snprintf(path, sizeof(path), "/tmp/cher/answer.%d", (int)getpid());
+  unlink(path);
+  size_t length = (size_t)snprintf(command, sizeof(command), "run cherctl -look-after '%s' ''", package);
+  if (file != NULL) {
+    length += (size_t)snprintf(command + length, sizeof(command) - length, " '");
+    for (; *file && length < sizeof(command) - 128; ++file) length += (size_t)snprintf(command + length, sizeof(command) - length, *file == '\'' ? "'\\''" : "%c", *file);
+    length += (size_t)snprintf(command + length, sizeof(command) - length, "'");
+  }
+  snprintf(command + length, sizeof(command) - length, " < /dev/null > %s 2> /dev/null", path);
+  cher_tell(command);
+  for (int waited = 0; waited < 30000 && strchr(answer, '\n') == NULL; waited += 50) {
+    usleep(50000);
+    FILE *said = fopen(path, "r");
+    if (said == NULL) continue;
+    answer[fread(answer, 1, room - 1, said)] = 0;
+    fclose(said);
+  }
+  unlink(path);
+}
+
+static int answered(const char *package, char *answer) {
+  answer[strcspn(answer, "\n")] = 0;
+  if (answer[0] == 0) return fail(package, "it did not start");
+  if (strncmp(answer, "no ", 3) == 0) return fail(package, answer + 3);
+  puts(answer);
+  return 0;
+}
+
 static int open_program(const char *package, const char *beside, const char *file) {
   app of;
   char lacks[240], path[PATH_MAX], answer[LINE] = "";
@@ -304,6 +337,10 @@ static int open_program(const char *package, const char *beside, const char *fil
   if (file != NULL && strstr(file, "://") == NULL) {
     if (realpath(file, path) == NULL) return fail(file, strerror(errno));
     file = path;
+  }
+  if (strncmp(of.kind, "window ", 7) != 0 && access("/tmp/cher/pid", F_OK) == 0) {
+    open_over_cher(package, file, answer, sizeof(answer));
+    return answered(package, answer);
   }
   int ends[2];
   if (pipe(ends) != 0) return fail("pipe", strerror(errno));
@@ -322,11 +359,7 @@ static int open_program(const char *package, const char *beside, const char *fil
   size_t length = 0;
   for (ssize_t got; length < sizeof(answer) - 1 && (got = read(ends[0], answer + length, sizeof(answer) - 1 - length)) > 0;) length += (size_t)got;
   answer[length] = 0;
-  answer[strcspn(answer, "\n")] = 0;
-  if (answer[0] == 0) return fail(package, "it did not start");
-  if (strncmp(answer, "no ", 3) == 0) return fail(package, answer + 3);
-  puts(answer);
-  return 0;
+  return answered(package, answer);
 }
 
 /* ---- A window's pixels and records. ---- */

@@ -5,6 +5,7 @@ since the last present: fills, images, triangles and text, each inside the clip 
 draws them over its damage and shows them. Records are /dev/win's, 128 bytes each.
 """
 
+from std.collections import Dict
 from std.memory import OwnedPointer
 
 from aretha import BGRA_PREMULTIPLIED, RGBA, Rect, Triangle, Vertex
@@ -19,12 +20,14 @@ struct Handle(Movable):
     var list: DrawList  # The frame so far.
     var atlas: Optional[Atlas]  # whitney's font, made at the first text.
     var pending: List[Record]  # Read from the window, not yet given to C.
+    var surfaces: Dict[Int, UInt64]  # Another program's buffer, by the image it is.
 
     def __init__(out self, var window: Window):
         self.window = window^
         self.list = DrawList()
         self.atlas = None
         self.pending = List[Record]()
+        self.surfaces = Dict[Int, UInt64]()
 
 
 def _handle(address: Int) -> Pointer[Handle, MutUntrackedOrigin]:
@@ -67,10 +70,19 @@ def whitney_height(window: Int) abi("C") -> Int32:
 
 @export("whitney_read")
 def whitney_read(window: Int, records: MutPointer[Record, MutUntrackedOrigin], capacity: Int32) abi("C") -> Int32:
+    return _read(window, records, capacity, contacts=False)
+
+
+@export("whitney_read_contacts")
+def whitney_read_contacts(window: Int, records: MutPointer[Record, MutUntrackedOrigin], capacity: Int32) abi("C") -> Int32:
+    return _read(window, records, capacity, contacts=True)
+
+
+def _read(window: Int, records: MutPointer[Record, MutUntrackedOrigin], capacity: Int32, contacts: Bool) -> Int32:
     ref h = _handle(window)[]
     try:
         if len(h.pending) == 0:
-            _ = h.window.read(h.pending)
+            _ = h.window.read_contacts(h.pending) if contacts else h.window.read(h.pending)
     except:
         return -1
     var count = min(Int(capacity), len(h.pending))
@@ -157,6 +169,7 @@ def whitney_image_resize(
         return -1
     try:
         h.window.compositor.resize_image(Int(image), Int(width), Int(height))
+        h.surfaces[Int(image)] = 0
         return 0
     except:
         return -1
@@ -168,6 +181,7 @@ def whitney_image_release(window: Int, image: Int32) abi("C") -> Int32:
     if not _live_image(h, Int(image)):
         return -1
     h.window.compositor.release_image(Int(image))
+    h.surfaces[Int(image)] = 0
     return 0
 
 
@@ -178,6 +192,22 @@ def whitney_image_rows(window: Int, image: Int32, top: Int32, rows: Int32, pixel
         return -1
     try:
         h.window.compositor.write_rows(Int(image), Int(top), Int(rows), pixels)
+        return 0
+    except:
+        return -1
+
+
+@export("whitney_image_surface")
+def whitney_image_surface(window: Int, image: Int32, surface: UInt64) abi("C") -> Int32:
+    ref h = _handle(window)[]
+    if not _live_image(h, Int(image)):
+        return -1
+    try:
+        if h.surfaces.get(Int(image), 0) == surface:
+            h.window.compositor.rows_changed(Int(image), 0, h.window.compositor.image_sizes[Int(image)][1])
+        else:
+            h.window.compositor.surface(Int(image), surface)
+            h.surfaces[Int(image)] = surface
         return 0
     except:
         return -1

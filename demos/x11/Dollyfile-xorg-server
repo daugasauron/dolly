@@ -12,18 +12,18 @@ REQUIRES HOST threads@0
 # archive, built by upstream's Meson; with the xkbcomp it runs for its keymap
 # and the keyboard descriptions xkbcomp reads; over the libmd (its SHA-1) and
 # libxfont2 packages.
-FROM /demos/x11/Dollyfile-x11-build e458e0345a094824896ebb147e1ab63726368e1f57a7b730407901b3c39f3e01
-USE /demos/tools/Dollyfile-meson 45e63224be247ffad37a73fb51d6d33170fb4226e30c215604ad8ff4373180b6
-USE /demos/tools/Dollyfile-pkgconf 0f9bce2de1bf22623d0ea91fa24abd57e6b956979ef4cb8c5b6d878908ea6653
-USE /demos/sdl2/Dollyfile-sdl2 11ecb20c4bca228cb595a8c8f39f843ab4a73852c27be0161b5de510853f2d20
-USE /demos/x11/Dollyfile-pixman c3249e0075e8a63cc26ea6ccdf90fb442ba2257d4e516b2c24858be689a60cee
-USE /demos/x11/Dollyfile-libxkbfile 8949c16f13c131158ee8d05bbb516555b0e38669652d4a995692901e4f9d0c05
-USE /demos/x11/Dollyfile-libmd a677ad11b8ae8da91016f31ec7e3e01965f6f649cb0ce389ef05b570e2cc7f63
-USE /demos/x11/Dollyfile-libxfont2 a7aede44c21e163ec2aafb7417a91e1f6fbe6027d28d323b60ac6a7cb13e996c
-USE /Dollyfile-zlib 4092ba0d136eaa710097484a9e60ceb282de8bc17b511df136c9fa8fcc1667a0
-USE /demos/tools/Dollyfile-yacc 6747906455073d933809a6e4ce162d58ce4691cdfaa49f57abcb1e06f8ccb20d
-INSTALL /demos/x11/Dollyfile-xkbcomp 6b03be7df778e229dc39c4831848b10822c6b0ee2ad333554d3743a1e78dba5c
-INSTALL /demos/x11/Dollyfile-xkeyboard-config e9f0f77625fc30a032b1586ba14bec444b132e38164ebb054aa414c18f771564
+FROM /demos/x11/Dollyfile-x11-build 5d2b651214e85b990d8578e161b80b84d3d484e24da03ca7e7444a228caba86c
+USE /demos/tools/Dollyfile-meson 69763462ef2bdd9171f8cb85fda3bf7ef0e85c13b2ab5ef167372aeda462c171
+USE /demos/tools/Dollyfile-pkgconf 9761b506653733d83ec231536ba120c287d1a372e6efa85d8c21d67b8d69df7f
+USE /demos/sdl2/Dollyfile-sdl2 d42d10615dabdfcf97c2f98503edf593f6095314cb1b4a73584aa2add4d1b912
+USE /demos/x11/Dollyfile-pixman cf9184bf1c6b6788c577b1be9fa6db92c16d0a31ce4371794ce76e50e0bd734c
+USE /demos/x11/Dollyfile-libxkbfile cbed801e94bd968241010e7d48f113ef9dc2fb718b7771eac09dfd06d370e19c
+USE /demos/x11/Dollyfile-libmd f770e2f73139ba6ff9c78bdbb8029df429353cf999b8b54ea0e2a8a707cfe432
+USE /demos/x11/Dollyfile-libxfont2 bf5feb275239aa42f9aa886d3c9ad7198f99add03beae6a15bd63f98d30413fe
+USE /Dollyfile-zlib 7d9d20071a5f57276cac944616e7901267d9bc415fe4425beedf42ff7edf3085
+USE /demos/tools/Dollyfile-yacc 973c14276a86577364cca14b10817699ba0eb0f85cf8e75730895ec2461e2199
+INSTALL /demos/x11/Dollyfile-xkbcomp 4943d6add3aa3fabe6d2fe6b58441d3d49736481015a678ba49eb8abbc19af2d
+INSTALL /demos/x11/Dollyfile-xkeyboard-config 1ff54d3ecfce015996936d32b8733df8c4f5831a5a7d9285207ff01355d119c1
 REQUIRES HEADER sdl2
 REQUIRES LIB SDL2
 REQUIRES LIB z
@@ -34,7 +34,7 @@ REQUIRES TOOL patch
 REQUIRES TOOL pkg-config
 
 SOURCE /dist/static/x11/xorg-server-21.1.26.tar.gz 023f05307350a3645084353c81bfb62fe9b9afe2b5e885cabc0892ae87de1f31 /tmp/xorg/xorg-server.tar.gz
-SOURCE /dist/static/x11/xsdl.tar 95e16aa5948e2962d64ec41de0dd0fe2373ec8760f4a756e5a7198cb3a6c8c5c /tmp/xorg/xsdl.tar
+SOURCE /dist/static/x11/xsdl.tar f5e5474cabfd68e44a8ecfc714ea68201c84758f7a2ef91b519b0c2c756d2a9f /tmp/xorg/xsdl.tar
 SLOP CWD /tmp/xorg gzip -dc xorg-server.tar.gz | tar -xf -
 SLOP tar -xf /tmp/xorg/xsdl.tar -C /
 SLOP patch -p1 -d /tmp/xorg/xorg-server-21.1.26 -i /tmp/xorg/xorg-server-xsdl.patch

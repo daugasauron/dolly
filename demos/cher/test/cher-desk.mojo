@@ -154,11 +154,17 @@ def windows() raises:
     var image = desk.windows[desk.find(3)].image
     line(desk, String("ctl 3 ", desk.windows[desk.find(3)].width, " ", desk.windows[desk.find(3)].height, " 0 default 77 three"))
     assert_equal(len(desk.surfaced), 1)
-    assert_equal(desk.surfaced[0][0], image)
-    assert_equal(desk.surfaced[0][1], 77)
-    desk.surfaced.clear()
+    assert_equal(desk.surfaced[image], 77)
     line(desk, String("ctl 3 ", desk.windows[desk.find(3)].width, " ", desk.windows[desk.find(3)].height, " 0 default 0 three"))
-    assert_equal(desk.surfaced[0][1], 0)
+    assert_equal(desk.surfaced[image], 0)
+    # Two sizes before the next picture: the last one's buffer alone, as the first is not of the image's size any more.
+    line(desk, "ctl 3 320 200 0 default 78 three")
+    line(desk, "ctl 3 330 210 0 default 79 three")
+    assert_equal(len(desk.surfaced), 1)
+    assert_equal(desk.surfaced[image], 79)
+    # A window that closed first: none.
+    line(desk, "gone 3")
+    assert_equal(len(desk.surfaced), 0)
     _ = screen^
     # Workspaces: the next and the one before among those with windows, round from the last; the
     # first without any.
@@ -618,6 +624,26 @@ def swipes() raises:
     assert_equal(sent(desk, 20, POINTER), 2)
     assert_equal(desk.outbox[0].record.action, PRESS)
     pointer(desk, RELEASE, 202, 440, 3032)
+    # One that rests is the window's while it still rests, from where it went down; then a drag sideways is the window's too.
+    desk.outbox.clear()
+    pointer(desk, PRESS, 200, 400, 3100)
+    pointer(desk, MOVE, 203, 401, 3400)
+    desk.now = 3599
+    desk.rested()
+    assert_equal(sent(desk, 20, POINTER), 0)
+    assert_equal(desk.rests(), 1)
+    desk.now = 3600
+    desk.rested()
+    assert_equal(sent(desk, 20, POINTER), 1)
+    assert_equal(last(desk, 20, POINTER).action, PRESS)
+    assert_equal(Int(last(desk, 20, POINTER).x), 200)
+    assert_equal(desk.rests(), -1)
+    pointer(desk, MOVE, 100, 400, 3700)
+    assert_equal(sent(desk, 20, POINTER), 2)
+    assert_equal(desk.slide, 0)
+    pointer(desk, RELEASE, 100, 400, 3800)
+    assert_equal(sent(desk, 20, POINTER), 3)
+    assert_equal(desk.workspace, 1)
     # Toward no workspace: a third as far, and back.
     pointer(desk, PRESS, 100, 400, 4000)
     pointer(desk, MOVE, 190, 400, 4016)
@@ -647,8 +673,32 @@ def swipes() raises:
     assert_equal(desk.workspace, 2)
 
 
+def scales() raises:
+    """On a screen of scale 2 a window that does not fill is told the scale as it opens, once, at the size
+    it has; and again when the scale changes. At scale 1 it is told nothing."""
+    var desk = Desk(1600, 1200, files=False)
+    desk.route(Record.of_resize(1600, 1200, 1000))
+    line(desk, "new 1 8 8 0 default 0 one")
+    assert_equal(sent(desk, 1, RESIZE), 0)
+    desk.route(Record.of_resize(1600, 1200, 2000))
+    assert_equal(sent(desk, 1, RESIZE), 1)
+    line(desk, "new 2 200 100 0 default 0 two")
+    line(desk, "ctl 2 200 100 0 text 0 two")
+    assert_equal(sent(desk, 2, RESIZE), 1)
+    assert_equal(Int(last(desk, 2, RESIZE).x), 200)
+    assert_equal(Int(last(desk, 2, RESIZE).y), 100)
+    assert_equal(Int(last(desk, 2, RESIZE).scale()), 2000)
+    # One that fills was told with the size it was asked to take.
+    line(desk, "new 3 100 28 1 default 0 filler")
+    assert_equal(sent(desk, 3, RESIZE), 1)
+    desk.route(Record.of_resize(1600, 1200, 1000))
+    assert_equal(sent(desk, 2, RESIZE), 2)
+    assert_equal(Int(last(desk, 2, RESIZE).scale()), 1000)
+
+
 def main() raises:
     windows()
+    scales()
     controls()
     silent()
     fits()

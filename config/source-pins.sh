@@ -7,8 +7,8 @@
 DOLLY_SEED_COMPILER_URL='https://github.com/daugasauron/dolly/releases/download/v0.1.12/dolly-seed-compiler-c712635d5c4d6b061f472104ab39fcb2f5020fadf1310eacf419cc3e6156c234.tar'
 DOLLY_SEED_COMPILER_SHA256=c712635d5c4d6b061f472104ab39fcb2f5020fadf1310eacf419cc3e6156c234
 # The kernel the kernel image built with that compiler (scripts/pin-seed-kernel.mjs writes both lines).
-DOLLY_SEED_KERNEL_URL='https://github.com/daugasauron/dolly/releases/download/v0.1.12/dolly-seed-kernel-2391a49c42490a9cdd14cc552078a9033949014a6e5085fe406d17250862e6b5.wasm'
-DOLLY_SEED_KERNEL_SHA256=2391a49c42490a9cdd14cc552078a9033949014a6e5085fe406d17250862e6b5
+DOLLY_SEED_KERNEL_URL='https://github.com/daugasauron/dolly/releases/download/v0.1.12/dolly-seed-kernel-59fcda1c5b96f4ae0223e97acd17db64b93e0edad2109b7be0365f44bbe7a9e1.wasm'
+DOLLY_SEED_KERNEL_SHA256=59fcda1c5b96f4ae0223e97acd17db64b93e0edad2109b7be0365f44bbe7a9e1
 # The compiler's runtimes at its LLVM commit (demos/llvm's DOLLY_LLVM_COMMIT), which
 # the seed compiles in Dolly: compiler-rt's builtins (libc/prepare.sh), libc++,
 # libc++abi and libunwind (Dollyfile-system-build), and the parts of LLVM's libc

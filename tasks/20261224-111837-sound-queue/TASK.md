@@ -9,6 +9,12 @@
 Found by the demo swarm of 24 December 2026; explored, not mended (the owner: "This work should not implement/fix those tasks"). Branches named below
 hold evidence or a first try and are not merged. Lines of code are those of commit edf841846, on the branch `round/0.1.12` and not on main.
 
+**Mended on `round/speed`, 25 December** (way 4): each stream is a ring of a fixed size which the audio thread reads (`host/audio/worklet.mjs`) and the
+kernel's Worker writes, so a write or a question waits for nothing the page does. No change to the contract. `test/audio-browser.mjs` passes five
+times of five in Chrome and in Firefox (06:16 to 06:21, load 38 to 52): two programs at once, one killed while both play, a queue run dry, a wild
+index in the ring, a kernel that opens and closes without end. Firefox was tested with a sound server that plays into nothing. **Not tried:** a phone,
+Safari, a person's ear.
+
 ## The finding
 
 - **What stopped it:** a program that makes sound as it goes has to decide how much waits for the speakers. Three demos kept 1024 frames (21 ms), asked `dolly_audio_get_status` and wrote 128 frames at a time: two answers of the page for each 2.7 ms. Where answers come later than that, the queue never fills again.

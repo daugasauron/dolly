@@ -153,10 +153,11 @@ export class DisplayTransport {
 }
 
 // Paints the published frames on the page's canvas, from the Worker (an
-// OffscreenCanvas). painted(sequence) follows each frame painted, cursor(style)
+// OffscreenCanvas). draw() has the terminal draw what changed, before each animation
+// frame's paint; painted(sequence) follows each frame painted, cursor(style)
 // each change of the pointer's cursor.
 export class FramebufferPresenter {
-  constructor(surface, buffer, frameAddresses, capacity, displayTransport, { fatal, painted, cursor }) {
+  constructor(surface, buffer, frameAddresses, capacity, displayTransport, { fatal, draw, painted, cursor }) {
     this.context = surface.getContext("2d", { alpha: false });
     if (!this.context) throw new Error("Dolly requires a 2D canvas context");
     this.surface = surface;
@@ -165,6 +166,9 @@ export class FramebufferPresenter {
     this.capacity = capacity;
     this.transport = displayTransport;
     this.fatal = fatal;
+    this.draw = draw;
+    // When the last animation frame began (performance.now()).
+    this.framed = -Infinity;
     this.painted = painted;
     this.cursor = cursor;
     this.cursorStyle = undefined;
@@ -176,8 +180,8 @@ export class FramebufferPresenter {
 
   // Paints once per animation frame while frames arrive or a program owns the
   // display. After lingerMilliseconds without either it requests no frames
-  // and waits on the frame sequence: worker().service notifies it of a new
-  // frame, lease or cursor.
+  // and waits for wake(), which input calls, or on the frame sequence:
+  // worker().service notifies it of a new frame, lease or cursor.
   start() {
     const { words, word } = this.transport;
     let requested = false, waiting = false, activeUntil = 0;
@@ -185,7 +189,9 @@ export class FramebufferPresenter {
       requested = false;
       if (!this.running) return;
       try {
+        this.framed = now;
         this.transport.publishAnimationFrame();
+        this.draw();
         this.updateCursor();
         if (this.paint() || this.transport.graphicsActive()) activeUntil = now + lingerMilliseconds;
       } catch (error) {
@@ -412,11 +418,22 @@ export function worker({ get, send, configuration, packageFiles }) {
     reported = text;
     send({ type: "display-state", ...state });
   }
+  // The terminal takes the pointer and scroll records and draws at most one frame.
+  function draw() {
+    const status = kernel.dolly_terminal_present_pending();
+    if (status !== 0) throw new Error(`Dolly terminal presentation failed with status ${status}`);
+  }
   return {
+    // The last frame's, in the bounds paint() holds it to: the guest writes these words.
+    get publishedSize() {
+      return { width: Math.min(Atomics.load(words, word + A.DOLLY_DISPLAY_WORD_FRAME_WIDTH) >>> 0, A.DOLLY_DISPLAY_MAX_WIDTH),
+        height: Math.min(Atomics.load(words, word + A.DOLLY_DISPLAY_WORD_FRAME_HEIGHT) >>> 0, A.DOLLY_DISPLAY_MAX_HEIGHT) };
+    },
     service() {
       if (!kernel) return;
-      const status = kernel.dolly_terminal_present_pending();
-      if (status !== 0) throw new Error(`Dolly terminal presentation failed with status ${status}`);
+      // While the presenter has animation frames each draws what it paints: a
+      // tick between two would show its frame late, or draw one never shown.
+      if (performance.now() - presenter.framed > 50) draw();
       report();
       // Wakes the presenter, which waits on the frame sequence while idle.
       const frame = Atomics.load(words, word + A.DOLLY_DISPLAY_WORD_FRAME_SEQUENCE);
@@ -426,8 +443,13 @@ export function worker({ get, send, configuration, packageFiles }) {
       seen = { frame, flags, cursor };
       Atomics.notify(words, word + A.DOLLY_DISPLAY_WORD_FRAME_SEQUENCE);
     },
+    // Input came: its echo or movement is painted in the next animation frames.
+    expectFrame() { presenter?.wake(); },
     messages: {
-      "display-surface"({ width, height, devicePixelRatio }) { transport?.publishSurface(width, height, devicePixelRatio); },
+      "display-surface"({ width, height, devicePixelRatio }) {
+        transport?.publishSurface(width, height, devicePixelRatio);
+        presenter?.wake();
+      },
       "display-palette"({ palette }) { transport?.publishPalette(palette); },
       "display-copy"() { return transport.copySelection(); },
       "display-frame"() { return presenter?.image ?? null; },
@@ -462,6 +484,7 @@ export function worker({ get, send, configuration, packageFiles }) {
       }
       presenter = new FramebufferPresenter(configuration.canvas, memory.buffer, frameAddresses, capacity, transport, {
           fatal: message => send({ type: "display-failed", message }),
+          draw,
           painted: report,
           cursor: report,
         });

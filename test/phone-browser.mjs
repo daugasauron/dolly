@@ -47,7 +47,7 @@ await browserTest("phone", { image: "system", timeout: 400_000 }, async ({ name,
       process("keyup");
     }, [typed, corrected]);
   }
-  const line = async () => (await text()).split("\n").filter(Boolean).at(-1).trimEnd();
+  const line = async () => (await text()).split("\n").filter(Boolean).at(-1)?.trimEnd();
   const waitForLine = async expected => {
     for (let tries = 0; await line() !== expected; tries++) {
       if (tries === 100) assert.equal(await line(), expected);
@@ -60,7 +60,7 @@ await browserTest("phone", { image: "system", timeout: 400_000 }, async ({ name,
   await tap([canvas.x + canvas.width / 2, canvas.y + canvas.height / 3]);
   await page.waitForFunction(() => document.querySelector("#buttons")?.checkVisibility());
   assert.equal(await page.evaluate(() => document.activeElement.id), "keyboard");
-  assert.deepEqual(await bar(), ["Esc", "Tab", "Ctrl", "←", "↑", "↓", "→"]);
+  assert.deepEqual(await bar(), ["Esc", "Tab", "Ctrl", "←", "↑", "↓", "→", "Save"]);
   await insert("echo ab");
   await waitForLine("dolly:/workspace$ echo ab");
   await replace(" teh", " the ");

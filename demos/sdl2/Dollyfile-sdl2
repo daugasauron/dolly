@@ -6,12 +6,12 @@ REQUIRES HOST input@0
 REQUIRES HOST audio@0
 REQUIRES HOST touch@0
 
-FROM /demos/cmake/Dollyfile-cmake-build aed21d97629c3d232a1dd0f7cd7fe9baa60bdd100a8c7635e30b1b083773c641
-INSTALL /Dollyfile-libdolly-audio c1e4847c7a4a4d79027292703c4e40663f920d670cf10b155c142ce9d844e964
-INSTALL /Dollyfile-libdolly-touch a35dde6d8886c6abe916053d429f918e1a1fc1d2b3fe4794c0672f015cb5bc74
-INSTALL /Dollyfile-libdolly-display 5960761dd4317c1f75e8ba89f513b4855adcc47f166ea081103366d0aec518d7
-INSTALL /Dollyfile-libdolly-input 82e4607670e2e1b4678b2557deb39c3d4b48b707da7aae2f25912537cf22e9cd
-INSTALL /demos/tina/Dollyfile-tina 6b101fe91cebe53d56e93b3ce1a89efceaf54a0d0550a1cd0d30dab2b895e345
+FROM /demos/cmake/Dollyfile-cmake-build 25002302ac23b24f3251b30ffed1750845b3113fb2461118692d77d92339f64a
+INSTALL /Dollyfile-libdolly-audio f09f9f30a42453a940a0649f36e87310657f5e6766f98b23d9514afb56cab8b9
+INSTALL /Dollyfile-libdolly-touch 6f9f8422f5184057793279f406aecaa5b8f7e663ffcea0e5cd96317415e39653
+INSTALL /Dollyfile-libdolly-display 4c437df85e1b05422c62130ad06dbb3c751692783874c4d49d1ea1d6587fe449
+INSTALL /Dollyfile-libdolly-input f23f89e80b1d63075ca9f12628a945ee7e1dda2140446d38a0a3588a43519ac8
+INSTALL /demos/tina/Dollyfile-tina de393839168d73e2cdae0726e5afa9ac41ce252b8db6ed790397b0466d1d1aa0
 REQUIRES HEADER libc
 REQUIRES HEADER audio
 REQUIRES HEADER display
@@ -26,7 +26,7 @@ REQUIRES TOOL make
 REQUIRES TOOL tar
 REQUIRES TOOL rm
 
-SOURCE /dist/static/sdl2/source.tar 87f68b248cc11afdb30f6d7e156840fb95650637a10868f5b22038bc44868a8d /tmp/sdl2/source.tar
+SOURCE /dist/static/sdl2/source.tar 7704f1e9d953bcb98e1a4af227b6125ee3e20f2678c4d30a683d6b691c3b97af /tmp/sdl2/source.tar
 SLOP tar -xf /tmp/sdl2/source.tar -C /
 SLOP cmake -S /tmp/sdl2/source -B /tmp/sdl2/build \
   -DCMAKE_SYSTEM_NAME=Dolly -DCMAKE_SYSTEM_PROCESSOR=wasm64 \
@@ -44,7 +44,7 @@ SLOP cmake --install /tmp/sdl2/build
 # The Dolly driver's windows go through tina (aretha@0's client): its object goes into SDL's
 # archive, so a program that links SDL links tina however it names SDL, without tina's aretha@0
 # record (a window system an SDL program on X does not use).
-SOURCE /dist/static/tina/tina.c 58b234f0fa77d631b812dc0b25ad25f64bd6d999c1604ba4483991a7307c6b80 /tmp/sdl2/tina.c
+SOURCE /dist/static/tina/tina.c 482741ef831c72068cdd995cec2745b2094b71003eaf997d5162de8d89bcea0b /tmp/sdl2/tina.c
 SLOP cc -O2 -DTINA_NO_RECORD -c /tmp/sdl2/tina.c -o /tmp/sdl2/tina.o
 SLOP ar rs /usr/lib/libSDL2.a /tmp/sdl2/tina.o
 

@@ -72,3 +72,24 @@ export async function facts({ submit, text }, commands) {
   assert.equal(await submit(`clear; ${Object.entries(commands).map(([name, command]) => `printf 'F ${name} %s\\n' "$(${command})"`).join("; ")}`), 0);
   return Object.fromEntries([...(await text()).matchAll(/^F (\S+) (.*)$/gm)].map(([, name, value]) => [name, value.trim()]));
 }
+
+// Two fingers in the middle of a screen of WIDTH by HEIGHT, apart sideways; the first lifts, and the other goes on.
+export async function twoFingers(page, { dispatched }, width, height) {
+  const apart = async spread => [await framePoint(page, width / 2 - spread, height / 2), await framePoint(page, width / 2 + spread, height / 2)];
+  await dispatched("touchStart", await apart(40));
+  for (const spread of [60, 90, 120, 150]) await dispatched("touchMove", await apart(spread));
+  const [gone, [x, y]] = await apart(150);
+  await dispatched("touchEnd", [gone]);
+  await dispatched("touchMove", [[x, y + 20, 1]]);
+  await dispatched("touchEnd", [[x, y + 20, 1]]);
+}
+
+// What twoFingers is in window.c's LOG, run with "contacts": two contacts, each with its number to its end.
+export async function twoContacts(submit, text, log) {
+  assert.equal(await submit(`clear; grep contact ${log}`), 0, await text());
+  const contacts = [...(await text()).matchAll(/^contact (\d+) (\S+ \S+)$/gm)], further = contacts.findIndex(([, , what]) => what === "down further");
+  const both = contacts.slice(further - 1, further + 5).map(([, contact, what]) => [contact, what]), [[one], [two]] = both;
+  // They move together, and come in either order.
+  assert.deepEqual([...both.slice(0, 2), ...both.slice(2, 4).sort((a, b) => a[1] < b[1] ? -1 : 1), ...both.slice(4)],
+    [[one, "down first"], [two, "down further"], [one, "move first"], [two, "move further"], [one, "up first"], [two, "up further"]]);
+}

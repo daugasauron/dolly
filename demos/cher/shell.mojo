@@ -53,8 +53,8 @@ struct Shell(Movable):
     var outbox: List[Sent]
     var framed: List[UInt64]  # Windows drawn into the screen's last frame: told FRAME once it is shown.
     var compositor: Compositor
-    var surfaced: List[Tuple[Int, UInt64]]  # Images whose window's surface changed, and its handle: the
-    # program imports them (compositor.surface, Dolly's alone).
+    var surfaced: Dict[Int, UInt64]  # The handles of the windows' surfaces that changed, the last of each, by its
+    # image: the program imports them (compositor.surface, Dolly's alone).
     var damage: List[Rect]  # What changed since the last frame.
     var files: Bool  # A window's pixels are its frame file's (else written to the compositor).
     var space: String  # The window space it manages, whose directories hold the windows' files.
@@ -62,6 +62,7 @@ struct Shell(Movable):
     var finger: Int  # Its id, or -1.
     var finger_x: Int
     var finger_y: Int
+    var contacts: List[Tuple[Int, UInt64]]  # Each finger that went down in a window (0: none, or closed since), and that window.
     var edge: Int  # 0 content, 1 the bottom, 2 a side.
 
     def __init__(out self, width: Int, height: Int, home: String = "", files: Bool = True, space: String = ""):
@@ -77,13 +78,14 @@ struct Shell(Movable):
         self.outbox = List[Sent]()
         self.framed = List[UInt64]()
         self.compositor = Compositor(width, height)
-        self.surfaced = List[Tuple[Int, UInt64]]()
+        self.surfaced = Dict[Int, UInt64]()
         self.damage = [Rect(0, 0, width, height)]
         self.files = files
         self.space = space if space else program_space()  # The program's own, by default.
         self.finger = -1
         self.finger_x = 0
         self.finger_y = 0
+        self.contacts = []
         self.edge = 0
 
     def dirty(self) -> Bool:
@@ -170,6 +172,10 @@ struct Shell(Movable):
             self.apps[at].used = self.uses
         self.show()
 
+    def let_go(mut self, image: Int):
+        self.compositor.release_image(image)
+        _ = self.surfaced.pop(image, 0)
+
     def manage(mut self, change: Change) raises:
         """A change of /dev/win/wm; DAMAGE's rows are the files' side's (`damaged`)."""
         var id = change.id
@@ -178,7 +184,7 @@ struct Shell(Movable):
             var image = self.compositor.file_image(String(self.space, "/", id, "/frame"), change.width, change.height) if self.files else self.compositor.image(change.width, change.height)
             var app = App(id, change.width, change.height, False, 0, image, False, change.surface)
             if change.surface != 0:
-                self.surfaced.append((image, change.surface))
+                self.surfaced[image] = change.surface
             self.fit(id)
             if is_home:
                 self.home.append(app^)
@@ -187,11 +193,14 @@ struct Shell(Movable):
             self.apps.append(app^)
             self.bring(id)
         elif change.kind == GONE:
+            for i in range(len(self.contacts)):
+                if self.contacts[i][1] == id:
+                    self.contacts[i] = (self.contacts[i][0], UInt64(0))
             if len(self.home) != 0 and self.home[0].id == id:
-                self.compositor.release_image(self.home.pop().image)
+                self.let_go(self.home.pop().image)
             var at = self.find(id)
             if at >= 0:
-                self.compositor.release_image(self.apps.pop(at).image)
+                self.let_go(self.apps.pop(at).image)
                 if self.front == id:
                     self.front = 0
                 self.sort_recent()
@@ -209,7 +218,7 @@ struct Shell(Movable):
                     self.everything()
                 if resized or change.surface != self.apps[at].surface:
                     self.apps[at].surface = change.surface
-                    self.surfaced.append((self.apps[at].image, change.surface))
+                    self.surfaced[self.apps[at].image] = change.surface
             elif len(self.home) != 0 and self.home[0].id == id:
                 var resized = self.home[0].width != change.width or self.home[0].height != change.height
                 if resized:
@@ -219,7 +228,7 @@ struct Shell(Movable):
                     self.everything()
                 if resized or change.surface != self.home[0].surface:
                     self.home[0].surface = change.surface
-                    self.surfaced.append((self.home[0].image, change.surface))
+                    self.surfaced[self.home[0].image] = change.surface
             # A program names its window after opening it, which may be after its new line: the
             # app titled as the home screen becomes it.
             if at >= 0 and is_home:
@@ -235,15 +244,24 @@ struct Shell(Movable):
         var height = width * self.height // self.width
         return Rect(GAP + index % 2 * (width + GAP), GAP * 2 + index // 2 * (height + GAP), width, height)
 
-    def pointer(mut self, record: Touch, action: UInt32):
-        """The first finger, to what it reaches: its contact (from 1) and pressure, and primary."""
-        var id = self.target()
-        if id != 0:
-            var pointer = Record.of(POINTER, action, Int(record.x), Int(record.y))
-            pointer.flags = PRIMARY
-            pointer.a = record.id + 1
-            pointer.b = record.pressure
-            self.send(id, pointer^)
+    def pointer(mut self, record: Touch, primary: Bool = True):
+        """A finger, to the window it went down in until it lifts, whatever is in front by then: its
+        contact (from 1) and pressure, and whether it is the first."""
+        if record.phase == DOWN:
+            self.contacts.append((Int(record.id), self.target()))
+        var ended = record.phase == UP or record.phase == CANCEL
+        for i in range(len(self.contacts)):
+            if self.contacts[i][0] == Int(record.id):
+                var id = self.contacts[i][1]
+                if ended:
+                    _ = self.contacts.pop(i)
+                if id != 0:
+                    var pointer = Record.of(POINTER, PRESS if record.phase == DOWN else RELEASE if ended else MOVE, Int(record.x), Int(record.y))
+                    pointer.flags = PRIMARY if primary else 0
+                    pointer.a = record.id + 1
+                    pointer.b = record.pressure
+                    self.send(id, pointer^)
+                return
 
     def back(mut self):
         """Back, the shell's gesture or the page's button: the key BrowserBack to the app, or from
@@ -270,15 +288,18 @@ struct Shell(Movable):
                 self.edge = 2
             else:
                 self.edge = 0
-                self.pointer(record, PRESS)
+                self.pointer(record)
             return
-        if self.finger < 0 or Int(record.id) != self.finger:
+        if Int(record.id) != self.finger:
+            # Beside the first in an app, a contact of its own.
+            if record.phase != DOWN or (self.finger >= 0 and self.edge == 0 and self.front != 0):
+                self.pointer(record, primary=False)
             return
         var dx = x - self.finger_x
         var dy = self.finger_y - y
         var ended = record.phase == UP or record.phase == CANCEL
         if self.edge == 0:
-            self.pointer(record, RELEASE if ended else MOVE)
+            self.pointer(record)
         if not ended:
             return
         self.finger = -1
