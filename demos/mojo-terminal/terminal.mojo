@@ -76,7 +76,7 @@ struct Screen:
         self.pixels = PIXELS
         self.scale = 1000
         self.painter = Painter(default_atlas(self.window.compositor, PIXELS), self.window.compositor, BACKGROUND)
-        self.window.resize(columns * self.painter.cell_width, rows * self.painter.cell_height)
+        self.window.resize(self.painter.margin + columns * self.painter.cell_width, rows * self.painter.cell_height)
         self.columns = columns
         self.rows = rows
         var shell = Int32(0)
@@ -98,7 +98,7 @@ struct Screen:
         """As many cells as the window holds, the shell told; the next frame whole."""
         var width = self.window.width()
         var height = self.window.height()
-        self.columns = max(width // self.painter.cell_width, 1)
+        self.columns = max((width - self.painter.margin) // self.painter.cell_width, 1)
         self.rows = max(height // self.painter.cell_height, 1)
         self.terminal.resize(self.columns, self.rows, self.painter.cell_width, self.painter.cell_height)
         external_call["terminal_resize", NoneType](self.master.fd, Int32(self.rows), Int32(self.columns), Int32(width), Int32(height))
@@ -135,7 +135,7 @@ struct Screen:
 
     def geometry(self) -> Geometry:
         return Geometry(
-            self.window.width(), self.window.height(), self.painter.cell_width, self.painter.cell_height, self.columns, self.rows,
+            self.window.width() - self.painter.margin, self.window.height(), self.painter.cell_width, self.painter.cell_height, self.columns, self.rows,
             self.window.width() * 1000 < NARROW * self.scale,
         )
 
@@ -160,7 +160,7 @@ struct Screen:
         var damage = List[Rect]()
         var paint = List[Int]()
         if self.whole:
-            # The margin below and right of the cells too.
+            # The margins round the cells too.
             var all = Rect(0, 0, self.window.width(), self.window.height())
             list.rect(all, BACKGROUND)
             damage.append(all)
@@ -281,7 +281,9 @@ def main() raises:
                         screen.terminal.bottom()  # Typing shows the newest output again.
                         screen.send(bytes)
                 elif record.type == POINTER:
-                    screen.send(mouse.pointer(screen.terminal, record, screen.geometry()))
+                    var inside = record.copy()  # From the first cell, not the window's edge.
+                    inside.x = max(inside.x - Int32(screen.painter.margin), 0)
+                    screen.send(mouse.pointer(screen.terminal, inside, screen.geometry()))
                 elif record.type == SCROLL:
                     screen.send(mouse.scroll(screen.terminal, record, screen.geometry()))
                 elif record.type == TEXT:

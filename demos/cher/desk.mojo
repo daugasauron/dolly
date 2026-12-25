@@ -92,6 +92,7 @@ struct Window(Copyable, Movable):
     var desktop: Bool  # Full, under every other window of its workspace, never raised.
     var silent: Bool  # Open, and nothing said yet, its title neither: it has no keyboard, as it may be the bar.
     var zoomed: Bool  # A tile over the others for a while.
+    var scale: UInt32  # The screen's as it was last told, in thousandths.
 
 
 def _block(mut coverage: List[UInt8], stride: Int, x: Int, y: Int, width: Int, height: Int):
@@ -228,6 +229,17 @@ struct Swipe(Movable):
         return (self.samples[count - 1][1] - self.samples[0][1]) * 1000 // ms
 
 
+@fieldwise_init
+struct Waiting(Copyable, Movable):
+    """A program that a workspace waits with: started when that is shown the first time."""
+
+    var workspace: Int
+    var name: String  # Its window's title begins so.
+    var command: String
+    var begun: Bool
+    var failed: Bool
+
+
 struct Desk(Movable):
     var windows: List[Window]  # Bottom to top.
     var focused: UInt64  # 0: none.
@@ -257,6 +269,14 @@ struct Desk(Movable):
     var space: String  # The window space it manages, whose directories hold the windows' files.
     var workspace: Int  # The one shown, from 1.
     var places: List[Tuple[String, Int]]  # A title's start, the workspace its first window opens on.
+    var waits: List[Waiting]  # What is started when its workspace is first shown.
+    var starts: List[String]  # Commands to run now, taken by cher.
+    var known: List[String]  # The names of all that ever waited.
+    var key: String  # The leader, as it is said to a person.
+    var ground: Int  # The line on an empty workspace, a mask, or -1,
+    var ground_place: Rect  # where it is,
+    var ground_share: Int  # How much of what comes is there, in thousandths, a line under it; -1 none.
+    var ground_said: String  # and what it says, on which screen.
     var popups: List[String]  # Titles' starts whose windows are popups.
     var desktops: List[String]  # Titles' starts whose windows are desktops.
     var bar: Int  # The bar's height, 0 without one.
@@ -309,6 +329,14 @@ struct Desk(Movable):
         self.space = space if space else program_space()  # The program's own, by default.
         self.workspace = 1
         self.places = List[Tuple[String, Int]]()
+        self.waits = List[Waiting]()
+        self.starts = List[String]()
+        self.known = List[String]()
+        self.key = String()
+        self.ground = -1
+        self.ground_place = Rect(0, 0, 0, 0)
+        self.ground_share = -1
+        self.ground_said = String()
         self.popups = List[String]()
         self.desktops = List[String]()
         self.bar = 0
@@ -348,7 +376,17 @@ struct Desk(Movable):
         return -1
 
     def send(mut self, id: UInt64, var record: Record):
+        if record.type == RESIZE and record.scale() != 0:
+            var at = self.find(id)
+            if at >= 0:
+                self.windows[at].scale = record.scale()
         self.outbox.append(Sent(id, record^))
+
+    def tell_scale(mut self, index: Int):
+        """The screen's scale to a window that was not told it: a RESIZE to the size it has."""
+        ref w = self.windows[index]
+        if self.scale != 0 and w.scale != self.scale:
+            self.send(w.id, Record.of_resize(w.width, w.height, self.scale))
 
     def bare(self, w: Window) -> Bool:
         """Without decorations: a full window, a popup, and the bar."""
@@ -858,21 +896,71 @@ struct Desk(Movable):
             frame = self.centre()
         elif where == "max":
             frame = self.area()
+        if frame.width < self.css(160) or frame.height < self.css(90):
+            return  # Halved again nobody could read it.
         self.frame_to(at, frame)
         self.aligned_id = self.windows[at].id
         self.aligned = frame
         self.fit_all()
 
     def workspaces(self) -> List[Int]:
-        """The workspaces with windows, and the shown one, in order."""
-        var found: List[Int] = [self.workspace]
+        """The workspaces with windows, those a program waits on, and the shown one, in order."""
+        var used = List[Int]()
         for w in self.windows:
-            if w.workspace > 0 and w.workspace not in found:
+            used.append(w.workspace)
+        for wait in self.waits:
+            used.append(wait.workspace)
+        var found: List[Int] = [self.workspace]
+        for workspace in used:
+            if workspace > 0 and workspace not in found:
                 var at = len(found)
-                while at > 0 and found[at - 1] > w.workspace:
+                while at > 0 and found[at - 1] > workspace:
                     at -= 1
-                found.insert(at, w.workspace)
+                found.insert(at, workspace)
         return found^
+
+    def begin(mut self):
+        """What waits on the shown workspace started, if it has not been."""
+        for i in range(len(self.waits)):
+            if self.waits[i].workspace == self.workspace and not self.waits[i].begun:
+                self.waits[i].begun = True
+                self.waits[i].failed = False
+                self.starts.append(self.waits[i].command)
+
+    def not_started(mut self, name: String):
+        """What was started came to nothing: it waits again, for the next time its workspace is shown."""
+        for i in range(len(self.waits)):
+            if self.waits[i].name == name:
+                self.waits[i].begun = False
+                self.waits[i].failed = True
+
+    def awaits(self) -> Bool:
+        """Whether the shown workspace has no window yet but one that has been started."""
+        for wait in self.waits:
+            if wait.workspace == self.workspace and wait.begun:
+                return True
+        return False
+
+    def ground_says(mut self, fetching: String = "") -> String:
+        """What the shown workspace says where it has no window; "" where it has one. FETCHING is the
+        bar's: `ladybird 12 of 66 MB`."""
+        self.ground_share = -1
+        for w in self.windows:
+            if w.workspace != 0 and self.shown(w):
+                return String()
+        for wait in self.waits:
+            if wait.workspace == self.workspace:
+                if wait.failed:
+                    return String(wait.name, " did not open. Come back here to try again.")
+                var words = fetching.split()
+                if len(words) == 5 and words[2] == "of" and words[0].lower().startswith(wait.name.lower()):
+                    try:
+                        self.ground_share = min(Int(String(words[1])) * 1000 // max(Int(String(words[3])), 1), 1000)
+                        return String(wait.name, " is fetched and opens here: ", words[1], " of ", words[3], " MB")
+                    except:
+                        pass
+                return String(wait.name, " opens here in a moment.")
+        return String("Nothing is open here: ", "tap menu" if self.narrow() else String("press ", self.key, " for the menu"), ".")
 
     def everything(mut self):
         self.damage.append(Rect(0, 0, self.width, self.height))
@@ -891,23 +979,18 @@ struct Desk(Movable):
                 told.append(Sent(w.id, Record.of(SHOWN, 1)))
         self.outbox.extend(told^)
         self.workspace = workspace
+        self.begin()
         self.everything()
         self.focus(self.top())
 
     def step(self, by: Int) -> Int:
-        """The nearest workspace with windows after the shown one (`by` 1) or before it (-1), round
-        from the last to the first; the shown one where no other has any."""
-        var ahead = self.workspace  # The nearest on the way.
-        var wrapped = self.workspace  # The farthest back, where none is on the way.
-        for w in self.windows:
-            var at = w.workspace
-            if at < 1 or at == self.workspace:
-                continue
-            if (at - self.workspace) * by > 0 and (ahead == self.workspace or (at - ahead) * by < 0):
-                ahead = at
-            if wrapped == self.workspace or (at - wrapped) * by < 0:
-                wrapped = at
-        return ahead if ahead != self.workspace else wrapped
+        """The next of the workspaces after the shown one (`by` 1) or before it (-1), round from the
+        last to the first."""
+        var order = self.workspaces()
+        for i in range(len(order)):
+            if order[i] == self.workspace:
+                return order[(i + by + len(order)) % len(order)]
+        return self.workspace
 
     def neighbour(self, toward: Int) -> Int:
         """The workspace a slide that way shows beside the shown one: the one before for a slide to
@@ -923,12 +1006,14 @@ struct Desk(Movable):
         return 0
 
     def empty(self) -> Int:
-        """The first workspace without a window."""
+        """The first workspace without a window, that nothing waits on."""
         var workspace = 1
         while True:
             var taken = False
             for w in self.windows:
                 taken = taken or w.workspace == workspace
+            for wait in self.waits:
+                taken = taken or wait.workspace == workspace
             if not taken:
                 return workspace
             workspace += 1
@@ -1032,6 +1117,12 @@ struct Desk(Movable):
             if title.startswith(self.places[i][0]):
                 workspace = self.places.pop(i)[1]
                 break
+        # What its workspace waited for goes there; opened otherwise, before, it is where the user is.
+        for i in range(len(self.waits)):
+            if title.startswith(self.waits[i].name):
+                var wait = self.waits.pop(i)
+                workspace = wait.workspace if wait.begun else workspace
+                break
         if workspace == 0 or workspace == self.windows[index].workspace:
             if self.open_tiled:
                 self.tile(index)
@@ -1070,7 +1161,7 @@ struct Desk(Movable):
         self.windows.append(
             Window(
                 id, x, y, change.width, change.height, change.fill, change.fill and not framed, change.cursor, change.title, image,
-                change.surface, mask, True, False, self.workspace, False, False, False, False, Rect(0, 0, 0, 0), False, True, False,
+                change.surface, mask, True, False, self.workspace, False, False, False, False, Rect(0, 0, 0, 0), False, True, False, 1000,
             )
         )
         if framed:
@@ -1094,6 +1185,8 @@ struct Desk(Movable):
                 self.windows[at].maximized = True
                 self.windows[at].restore = self.centre()
                 self.frame_to(at, area)
+        if at >= 0:
+            self.tell_scale(at)
 
     def close(mut self, index: Int):
         self.touch(index)
@@ -1610,6 +1703,8 @@ struct Desk(Movable):
             self.everything()
             self.compositor.resize(self.width, self.height)
             self.fit_all()
+            for i in range(len(self.windows)):
+                self.tell_scale(i)
 
     def flags(self, w: Window) -> String:
         """The window's state as cher's state file says it: focused, minimized, maximized, full and
@@ -1647,6 +1742,13 @@ struct Desk(Movable):
         """The screen bottom to top: the desktop, each window framed; during a swipe the shown
         workspace's windows moved by the slide, and its neighbour's beside them."""
         var draws: List[Draw] = [Draw.fill(Rect(0, 0, self.width, self.height), DESKTOP)]
+        if self.ground >= 0:
+            ref at = self.ground_place
+            draws.append(Draw.mask(Rect(at.x + self.slide, at.y, at.width, at.height), self.ground, TEXT))
+            if self.ground_share >= 0:
+                var line = max(1, self.css(2))
+                draws.append(Draw.fill(Rect(at.x + self.slide, at.y + at.height, at.width, line), SHADE))
+                draws.append(Draw.fill(Rect(at.x + self.slide, at.y + at.height, at.width * self.ground_share // 1000, line), ACCENT))
         var beside = self.neighbour(self.slide)
         var beside_dx = self.slide - self.width if self.slide > 0 else self.slide + self.width
         for w in self.windows:
@@ -1719,6 +1821,20 @@ struct Desk(Movable):
             self.compositor.release_mask(self.panel_keys)
             self.panel = -1
             self.panel_keys = -1
+
+    def show_ground(mut self, said: String, width: Int, height: Int) raises:
+        """The line on an empty workspace: a mask of that size above the middle, to write (titles.mojo, ground)."""
+        if self.ground >= 0:
+            self.damage.append(Rect(self.ground_place.x, self.ground_place.y, self.ground_place.width, self.ground_place.height + self.css(4)))
+            self.compositor.release_mask(self.ground)
+            self.ground = -1
+        self.ground_said = said
+        if width == 0:
+            return
+        var area = self.area()
+        self.ground_place = Rect(area.x + (area.width - width) // 2, area.y + (area.height - height) * 2 // 5, width, height)
+        self.ground = self.compositor.mask(width, height)
+        self.damage.append(Rect(self.ground_place.x, self.ground_place.y, width, height + self.css(4)))
 
     def draw(mut self) raises -> List[Rect]:
         """What changed, drawn: the damage, given back for the display to show."""

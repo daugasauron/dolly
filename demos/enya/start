@@ -5,12 +5,19 @@
 #   start open NAME COMMAND [PACKAGE...]
 #                                    installs the packages, then opens the program: COMMAND, or with none
 #                                    the application NAME brought, else a terminal that says what it did
+#   start file NAME [PATH]           opens the file (or nothing) with the program NAME of /usr/share/cher/apps, its
+#                                    packages installed first where they are not here
+#   start waited WINDOW NAME        opens the program NAME for the workspace that waits for WINDOW, and
+#                                    tells cher where it could not be fetched
+#   start path PATH                  opens a folder in adele, a file as adele opens it
 #   start remove PACKAGE             amy removes it
 # What amy says is in /tmp/enya/NAME meanwhile, and in NAME.failed once it has failed.
 mkdir -p /tmp/enya
 list() {
   : > /tmp/enya/.listing
-  amy list > /tmp/enya/.list.new 2> /tmp/enya/.trouble && mv /tmp/enya/.list.new /tmp/enya/.list
+  if amy list > /tmp/enya/.list.new 2> /tmp/enya/.trouble
+  then mv /tmp/enya/.list.new /tmp/enya/.list
+  else mv /tmp/enya/.trouble /tmp/enya/.refused; fi
   amy applications > /tmp/enya/.applications.new 2> /dev/null && mv /tmp/enya/.applications.new /tmp/enya/.applications
   sed -n 's|^/etc/dolly/files/||p' /etc/dolly/image.manifest > /tmp/enya/.own
   rm -f /tmp/enya/.listing
@@ -31,6 +38,32 @@ case "$1" in
     rm -f "$said.failed"
     echo removing > "$said"
     if amy remove "$2" >> "$said" 2>&1; then list; rm -f "$said"; else mv "$said" "$said.failed"; fi ;;
+  waited)
+    /usr/share/enya/start file "$3" && exit
+    echo "not-started $2" > /tmp/cher/command.enya
+    mv /tmp/cher/command.enya /tmp/cher/command
+    kill -USR1 "$(cat /tmp/cher/pid)" ;;
+  path)
+    if test -d "$2"; then exec adele "$2"; fi
+    # SUFFIX COMMAND, the person's lines first
+    command=$(cat "$HOME/.config/adele/open" /usr/share/adele/open/* 2> /dev/null | while read -r suffix command; do
+      case "$2" in *"$suffix") test -n "$command" && echo "$command" && break ;; esac
+    done)
+    test -z "$command" || exec /bin/slop -c "$command '$(printf '%s' "$2" | sed "s/'/'\\\\''/g")'"
+    exec /usr/share/enya/start file nvim "$2" ;;
+  file)
+    # PACKAGE|INSTALL|MEGABYTES|KIND|COMMAND
+    row=$(sed -n "s/^$2|//p" /usr/share/cher/apps | head -n 1)
+    test -n "$row" || { echo "enya: no program $2 in /usr/share/cher/apps" >&2; exit 1; }
+    wanted=${row%%|*} command=${row##*|}
+    case "$row" in *"|page x|"*) wanted="$wanted xorg-server xdotool" command="/usr/share/cher/run x $command" ;; esac
+    here=" $(sed -n 's|^/etc/dolly/files/||p' /etc/dolly/image.manifest | tr '\n' ' ') $(amy installed | sed 's/ .*//' | tr '\n' ' ') "
+    packages=
+    for package in $wanted; do
+      case "$here" in *" $package "*) ;; *) test "$package" = - || packages="$packages $package" ;; esac
+    done
+    test -z "$3" && exec /usr/share/enya/start open "$2" "$command" $packages
+    exec /usr/share/enya/start open "$2" "$command '$(printf '%s' "$3" | sed "s/'/'\\\\''/g")'" $packages ;;
   open)
     name=$2 command=$3
     shift 3

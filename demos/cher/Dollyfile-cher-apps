@@ -52,6 +52,7 @@ FILE /usr/share/cher/apps
     xonotic-game|xonotic-game|900|page|xonotic
     zero-ad-game|zero-ad-game|1801|page|zero-ad
     ladybird|ladybird-whitney whitney-fonts|66|window Ladybird|/usr/share/cher/run web
+    imgui-whitney|imgui-whitney|1|window imgui|imgui-whitney
     netsurf|netsurf xorg-server xdotool|14|window X|/usr/share/cher/run x netsurf-gtk
     nvim|nvim|9|window terminal|/usr/share/cher/run term nvim
     emacs-gtk|emacs-gtk xorg-server xdotool|79|window X|/usr/share/cher/run x emacs-gtk

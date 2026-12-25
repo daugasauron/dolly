@@ -30,6 +30,8 @@ await demoTest("enya", { image: "system", browser: process.env.DOLLY_BROWSER ?? 
     "printf '#!/bin/sh\\necho hidden > /tmp/ran\\n' > /tmp/bin/zz-mark-hidden && " +
     "printf '[Desktop Entry]\\nName=Mark Run\\nExec=zz-mark-run %%U\\n' > /usr/share/applications/zz-mark-run.desktop && " +
     "printf '[Desktop Entry]\\nName=Mark Walk\\nExec=zz-mark-walk\\n' > /usr/share/applications/zz-mark-walk.desktop"), 0, await text());
+  // What enya runs is here, and amy's answer comes to where enya reads it.
+  assert.equal(await submit("/usr/share/enya/start list && test -s /tmp/enya/.list"), 0, await text());
   // enya under solo, the keys typed once its window shows its first row selected (raised, #363636);
   // what ran, if anything.
   const launch = async keys => {
@@ -58,11 +60,11 @@ await demoTest("enya", { image: "system", browser: process.env.DOLLY_BROWSER ?? 
   // Nothing of the name: enya stays.
   assert.equal(await launch(["hidden", "Enter", "Escape"]), "nothing");
   assert.equal(await launch(["mark", "Escape"]), "nothing");
-  // amy's list is there once enya has asked for it.
+  // amy's list, which enya would else ask for as it opens; an install and a removal outlive enya.
+  assert.equal(await submit("/usr/share/enya/start list"), 0, await text());
   const here = async () => { await submit("clear; echo HERE $(amy installed | grep -c '^bc ')"); return (await text()).match(/HERE (\d)/)?.[1]; };
-  const listed = () => page.waitForTimeout(6000);
-  await launch([listed, "bc", "Enter", () => page.waitForTimeout(8000), "Escape"]);
-  assert.equal(await here(), "1", await text());
-  await launch([listed, "bc", "Control+x", "Control+x", () => page.waitForTimeout(4000), "Escape"]);
-  assert.equal(await here(), "0", await text());
+  await launch(["bc", "Enter", "Escape"]);
+  await until("bc installed", async () => await here() === "1", 60_000);
+  await launch(["bc", "Control+x", "Control+x", "Escape"]);
+  await until("bc removed", async () => await here() === "0", 60_000);
 });

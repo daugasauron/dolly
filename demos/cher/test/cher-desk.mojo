@@ -647,8 +647,32 @@ def swipes() raises:
     assert_equal(desk.workspace, 2)
 
 
+def scales() raises:
+    """On a screen of scale 2 a window that does not fill is told the scale as it opens, once, at the size
+    it has; and again when the scale changes. At scale 1 it is told nothing."""
+    var desk = Desk(1600, 1200, files=False)
+    desk.route(Record.of_resize(1600, 1200, 1000))
+    line(desk, "new 1 8 8 0 default 0 one")
+    assert_equal(sent(desk, 1, RESIZE), 0)
+    desk.route(Record.of_resize(1600, 1200, 2000))
+    assert_equal(sent(desk, 1, RESIZE), 1)
+    line(desk, "new 2 200 100 0 default 0 two")
+    line(desk, "ctl 2 200 100 0 text 0 two")
+    assert_equal(sent(desk, 2, RESIZE), 1)
+    assert_equal(Int(last(desk, 2, RESIZE).x), 200)
+    assert_equal(Int(last(desk, 2, RESIZE).y), 100)
+    assert_equal(Int(last(desk, 2, RESIZE).scale()), 2000)
+    # One that fills was told with the size it was asked to take.
+    line(desk, "new 3 100 28 1 default 0 filler")
+    assert_equal(sent(desk, 3, RESIZE), 1)
+    desk.route(Record.of_resize(1600, 1200, 1000))
+    assert_equal(sent(desk, 2, RESIZE), 2)
+    assert_equal(Int(last(desk, 2, RESIZE).scale()), 1000)
+
+
 def main() raises:
     windows()
+    scales()
     controls()
     silent()
     fits()

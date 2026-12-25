@@ -70,18 +70,18 @@ for (const browser of browsers) await demoTest("cher by touch", { image: "system
     await keysButton.waitFor();
     const whole = height;
     await until("the frame above the page's buttons", async () => ({ width, height } = await size()).height < whole);
-    // The bar's workspaces, 1 and 2 after its "menu" (32 CSS pixels high; 2 is from x 77 to 85): a finger
+    // The bar's workspaces, 1 and 2 after its "tap menu" (44 CSS pixels high; 2 is from x 108 to 114): a finger
     // beside 2 (outside the number, inside its reach, 24 CSS pixels) shows window two; one left of 1,
     // window one again.
-    const css = width / await page.evaluate(() => document.querySelector("#display").clientWidth), row = 16 * css;
+    const css = width / await page.evaluate(() => document.querySelector("#display").clientWidth), row = 22 * css;
     // The number is the bar's quiet grey on its dark: before the bar has drawn, window one's red or black is there.
     await until("workspace 2 on the bar", async () => {
-      const [number, bar] = await pixels(page, [quiet, dark], { x: Math.round(74 * css), y: Math.round(8 * css), width: Math.round(14 * css), height: Math.round(16 * css) });
+      const [number, bar] = await pixels(page, [quiet, dark], { x: Math.round(104 * css), y: Math.round(14 * css), width: Math.round(14 * css), height: Math.round(16 * css) });
       return number > 3 && bar > 14 * 16 * css * css / 2;
     });
-    await tapAt(94 * css, row);
+    await tapAt(126 * css, row);
     await shows(page, 4, height / 2, blue, "workspace 2 by a finger beside the bar's 2");
-    await tapAt(52 * css, row);
+    await tapAt(74 * css, row);
     await shows(page, 4, height / 2, red, "workspace 1 by a finger beside the bar's 1");
     // Two fingers in window one, apart sideways, which one finger's drag would slide the workspaces by:
     // each a contact of its own, and the first lifted leaves the other going.

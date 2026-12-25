@@ -19,7 +19,7 @@ from std.os.path import exists
 from std.time import perf_counter_ns
 
 from aretha import Compositor, Rect
-from finder import APART, HERE, PACKAGE, TOOL, WINDOW, Doing, Entry, Finder, doings
+from finder import APART, FILE, HERE, PACKAGE, TOOL, WINDOW, Doing, Entry, Finder, doings, lines_of
 from tina import CLOSE, FOCUS, FRAME, KEY, POINTER, POLL_IN, PRESS, RELEASE, RESIZE, SCROLL, Ending, PollFd, Record, poll
 from whitney import Atlas, DrawList, Window, default_atlas
 
@@ -157,7 +157,7 @@ struct Face(Movable):
             pen = list.text(self.atlas, compositor, finder.query, pen, y + self.ascent, TEXT)
         list.rect(Rect(pen + 1, y, max(self.cell, 2), self.line), ACCENT)
         if not finder.query:
-            _ = self.words(list, compositor, "a program, a window, or what it should do", pen + 2 * self.cell, y, QUIET, self.width - pen - 2 * self.cell - pad)
+            _ = self.words(list, compositor, "type a program, a file, a window, or what it should do", pen + 2 * self.cell, y, QUIET, self.width - pen - 2 * self.cell - pad)
         list.rect(Rect(0, self.head() - max(self.css(1), 1), self.width, max(self.css(1), 1)), RAISED)
         for shown in range(self.rows()):
             var n = self.top + shown
@@ -165,7 +165,8 @@ struct Face(Movable):
                 break
             self.draw_row(list, compositor, finder, busy, n, self.head() + shown * self.row)
         if not finder.found:
-            var says = String("asking amy what there is …") if listing else String("Nothing is called that. Enter runs it as a command.") if " " in finder.query else String("Nothing is called that.")
+            var refused = lines_of("/tmp/enya/.refused")
+            var says = String("What there is to fetch is not known: ", refused[len(refused) - 1]) if refused and not listing else String("asking amy what there is …") if listing else String("Nothing is called that. Enter runs it as a command.") if " " in finder.query else String("Nothing is called that.")
             _ = self.words(list, compositor, says, pad, self.head() + self.css(5), QUIET, self.width - 2 * pad)
         self.draw_foot(list, compositor, finder, busy)
         return list^
@@ -232,7 +233,7 @@ struct Face(Movable):
             state_tint = ACCENT
         elif not state and (entry.kind == APART or entry.kind == PACKAGE):
             state = String(entry.megabytes, " MB") if entry.megabytes > 0 else "fetch"
-        elif not state:
+        elif not state and entry.kind != FILE:
             state = "here"
         var right = self.width - pad - state.count_codepoints() * self.cell
         var state_y = top + (self.row - self.line) // 2
@@ -299,6 +300,7 @@ struct Launcher(Movable):
     var busy: List[Doing]
     var looked: Int  # When the files of amy's work were last read.
     var listing: Bool  # amy is being asked what there is.
+    var entered: Bool  # Enter was pressed before amy's answer: what is typed opens with it.
     var pressed: Int  # The height a finger or button went down at, or -1.
     var held_top: Int  # The first row shown then.
     var moved: Bool  # It has moved the list since.
@@ -314,8 +316,9 @@ struct Launcher(Movable):
         self.held_top = 0
         self.moved = False
         self.running = True
-        shell(String(START, " list"))
+        shell(String("rm -f /tmp/enya/.refused; ", START, " list"))
         self.listing = True
+        self.entered = False
 
     def look(mut self) -> Bool:
         """What amy has done since; whether anything shown changed."""
@@ -328,11 +331,14 @@ struct Launcher(Movable):
         self.busy = now^
         # `start list` says when it begins and ends; before it has begun, the list there is stands.
         var listing = exists("/tmp/enya/.listing")
-        if fewer or (self.listing and not listing and exists("/tmp/enya/.list")):
+        if fewer or (self.listing and not listing and (exists("/tmp/enya/.list") or exists("/tmp/enya/.refused"))):
             self.finder.again()
             self.face.follow(self.finder)
             changed = True
             self.listing = listing
+            if self.entered and not listing:
+                self.entered = False
+                self.open()
         return changed
 
     def wait(self) -> Int:
@@ -380,6 +386,7 @@ struct Launcher(Movable):
         self.face.follow(self.finder)
 
     def type(mut self, var query: String):
+        self.entered = False
         self.finder.query = query^
         self.finder.find()
         self.face.sure = String()
@@ -406,6 +413,7 @@ struct Launcher(Movable):
             if " " in self.finder.query:
                 shell(self.finder.query)
                 self.running = False
+            self.entered = self.listing and self.running
             return
         ref entry = self.finder.entries[self.finder.found[self.finder.selected].entry]
         if " " in self.finder.query and entry.name.lower() != self.finder.query.lower() and not self.finder.found[self.finder.selected].places:
@@ -420,6 +428,8 @@ struct Launcher(Movable):
                 break
         if entry.kind == WINDOW:
             shell(String(START, " window ", entry.command))
+        elif entry.kind == FILE:
+            shell(String(START, " path ", quoted(entry.command)))
         else:
             var name = entry.package if entry.package else entry.name
             shell(String(START, " open ", quoted(name), " ", quoted(entry.command), " ", entry.install))

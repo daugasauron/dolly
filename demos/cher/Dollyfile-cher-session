@@ -13,27 +13,32 @@ REQUIRES HOST audio@0
 REQUIRES HOST aretha@0
 
 # cher's desktop session (demos/cher), for an application to run: its start script, /etc/dolly/init.slop
-# (cher and its bar, the Mojo terminal, and enya over it, which finds and opens everything), and the
-# programs it offers (Ladybird on whitney; adele, the file browser; how the others are opened, cher-apps),
+# (cher and its bar, and the Mojo terminal; ` Space opens enya, which finds and opens everything; Ladybird waits
+# on workspace 2 and Dear ImGui's example on 3 until they are shown, cher's keys file), and the
+# programs it offers (adele, the file browser; how the others are fetched and opened, cher-apps),
 # installed with it. cher runs it on the GPU, cher-cpu on the CPU.
 FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
 INSTALL /demos/cher/Dollyfile-cher-build f1e375759899b312d46270d463cd5a14ae36c080c97b24c8e363def1a4bf4d31
 INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 01584abfd79c8c00657270ceb4ecaca06f9de6346dc755d96652f5b59bfcc553
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 6c2149e21fa06586822f5990ee9008d5cfeaa7b1dd6bc421a935ecfb32095ace
-INSTALL /demos/ladybird/Dollyfile-ladybird-whitney a8bb6d21a6e96bfad939badd587acd641583f9ee7b23d66dd0f0eb948e41e0ae
 INSTALL /demos/adele/Dollyfile-adele a5a0f2e5dbf45d09e2a1bf080440eea9e918685fb8683397311e1b8bfd2eb5ad
 INSTALL /demos/cher/Dollyfile-cher-apps 2144647e045a97e4526733ea91cc17ce55b73a9fef2e48f6e935eba1e3b239bb
 INSTALL /demos/enya/Dollyfile-enya 797dd97596181edb026d4e7a9a3cb330a169ca95e915ec1be51b93c08f4ac656
 INSTALL /demos/desktop/Dollyfile-amy-categories 4bb779c342ac490f201d8ce2026fc82c8179ccf97664b91e1b49269ed8ac7e69
+# The first terminal says how to go on, in its first picture: nothing opens that was not asked for.
+FILE /usr/share/cher/first-shell
+    #!/bin/slop
+    printf '\033[33m`\033[0m shows the keys, \033[33m` Space\033[0m finds a program.\n'
+    printf 'With a finger: \033[33mmenu\033[0m, above.\n\n'
+    export SHELL=/bin/slop
+    exec /bin/slop
 FILE /etc/dolly/init.slop
     export DOLLY_WINDOWS=/dev/win
     cher &
     manager=$!
     bar &
-    terminal &
-    # enya over it, once it is there: a launcher goes when another window takes the keyboard.
-    for try in $(seq 100); do grep -q ' terminal' /tmp/cher/state 2> /dev/null && break; sleep 0.05; done
-    enya &
+    SHELL=/usr/share/cher/first-shell terminal &
+    { sleep 1; /usr/share/enya/start list; } &
     wait $manager
     printf '\nDolly: cher has ended.\n'
     drain-input 'Press Enter for the recovery Slop shell. ' && /bin/foreground -i /bin/slop

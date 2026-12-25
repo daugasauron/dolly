@@ -15,10 +15,12 @@ keys that may follow are shown (`panel`), as Neovim's which-key, the back key la
 step. Any key not bound there ends it. Every key bound to nothing goes to the focused window
 unchanged.
 
-Settings: `place TITLE WORKSPACE` opens the first window whose title starts with TITLE there; `popup
+Settings: `place TITLE WORKSPACE` opens the first window whose title starts with TITLE there; `start
+WORKSPACE NAME COMMAND` runs the command when the workspace is first shown, whose window, its title
+beginning with NAME, opens there; `popup
 TITLE` shows such windows as popups (centred at their own size, unframed, on top: a launcher); `desktop
 TITLE` makes such a window the desktop (full, under the others of its workspace: a home screen);
-`back KEY` (b) names the back key; `panel left|right|top|bottom` (left) and `panel-text PIXELS` place
+`back KEY` (b) names the back key; `panel left|right|top|bottom` (left) and `panel-text CSS-PIXELS` place
 the keys panel and size its text; `bar top|bottom` places the bar; `windows full` opens each window as
 the screen beside the bar, `windows framed` one that asks for the screen as a window where the
 screen is wide, `windows tiled` has a wide screen's windows share it (tiles.mojo); `fingers off` leaves the page's fingers the pointer's (a tap a click), read at
@@ -138,10 +140,11 @@ struct Bindings(Movable):
     var bindings: List[Binding]
     var groups: List[Group]
     var places: List[Tuple[String, Int]]  # A title's start, its workspace.
+    var starts: List[Tuple[Int, String, String]]  # `start`: a workspace, a title's start, a command.
     var popups: List[String]  # `popup`: titles' starts.
     var back: String  # `back`: the key that goes back a step of a sequence.
     var panel_side: String  # `panel`: left, right, top or bottom.
-    var panel_text: Int  # `panel-text`: its text's size in pixels.
+    var panel_text: Int  # `panel-text`: its text's size in CSS pixels.
     var bar_bottom: Bool  # `bar bottom`.
     var open_full: Bool  # `windows full`.
     var open_framed: Bool  # `windows framed`.
@@ -157,6 +160,7 @@ struct Bindings(Movable):
         self.bindings = List[Binding]()
         self.groups = List[Group]()
         self.places = List[Tuple[String, Int]]()
+        self.starts = List[Tuple[Int, String, String]]()
         self.popups = List[String]()
         self.desktops = List[String]()
         self.back = "b"
@@ -179,6 +183,7 @@ struct Bindings(Movable):
         self.bindings.clear()
         self.groups.clear()
         self.places.clear()
+        self.starts.clear()
         self.popups.clear()
         self.desktops.clear()
         self.back = "b"
@@ -227,6 +232,8 @@ struct Bindings(Movable):
             self.desktops.append(String(words[1]))
         elif first == "place" and len(words) == 3:
             self.places.append((String(words[1]), Int(String(words[2]))))
+        elif first == "start" and len(words) > 3:
+            self.starts.append((Int(String(words[1])), String(words[2]), String(" ").join(words[3:])))
         elif len(words) >= 2:
             var chords = first.split("+")
             var keys = self.named(String(chords[0]))
@@ -378,7 +385,7 @@ struct Bindings(Movable):
         for binding in self.following():
             var key = binding.keys[depth]
             # What a finger does to the windows themselves, or has no use for.
-            if key in seen or binding.action in ["go", "align", "grow", "float", "pass", "reload"] or binding.argument == "size" or (binding.action == "workspace" and depth == 1):
+            if key in seen or binding.action in ["go", "align", "grow", "float", "pass", "reload"] or binding.argument == "size":
                 continue
             seen.append(key)
             var does: String

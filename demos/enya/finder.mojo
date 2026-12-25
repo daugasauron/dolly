@@ -11,14 +11,18 @@ can fetch; ranked, the best first. It only reads files, which `start` and cher w
   PACKAGE.failed once that failed.
 """
 
-from std.os import listdir
+from std.os import getenv, listdir
+from std.os.path import isdir
 
 comptime ICONS = "/usr/share/amy-categories/icons"
 comptime WINDOW = 0  # An open window,
 comptime HERE = 1  # an application that is installed,
 comptime TOOL = 2  # an installed package without one,
 comptime APART = 3  # a program that amy can fetch,
-comptime PACKAGE = 4  # any other package.
+comptime PACKAGE = 4  # any other package,
+comptime FILE = 5  # a file or folder of the person's.
+comptime DEEP = 3  # Folders looked into for those, one in the other,
+comptime MANY = 500  # and how many are kept.
 
 
 @fieldwise_init
@@ -26,7 +30,7 @@ struct Entry(Copyable, Movable):
     var kind: Int
     var name: String
     var about: String  # What it is, in a line; of a window, where it is.
-    var command: String  # What opens it; "" a terminal that has it. Of a window, its number.
+    var command: String  # What opens it; "" a terminal that has it. Of a window, its number; of a file, its path.
     var package: String  # The package that brings it, "" where none is known.
     var install: String  # What amy installs first, a blank between.
     var megabytes: Int  # What that fetches; -1 unknown.
@@ -138,6 +142,7 @@ struct Finder(Movable):
     var found: List[Found]
     var selected: Int
     var packages: Int  # How many amy lists.
+    var files: List[Entry]  # The person's, read once.
 
     def __init__(out self, var root: String = String()):
         self.root = root^
@@ -146,6 +151,9 @@ struct Finder(Movable):
         self.found = List[Found]()
         self.selected = 0
         self.packages = 0
+        self.files = List[Entry]()
+        self.look_in(self.root + "/workspace", 1)
+        self.look_in(self.root + getenv("HOME", "/home/dolly"), 1)
         self.gather()
         self.find()
 
@@ -178,6 +186,14 @@ struct Finder(Movable):
             var said = line.split("|")
             if len(said) >= 2:
                 names.append((String(said[0].strip()), String(said[1].strip())))
+        var words = Dict[String, String]()
+        for line in lines_of(self.root + "/usr/share/enya/about"):
+            var said = line.split("|", 1)
+            if len(said) == 2:
+                words[String(said[0])] = String(said[1])
+        for ref one in listed:
+            if one.name in words:
+                one.about = words.get(one.name, one.about)
         # The package each desktop entry comes from: NAME ENTRY.desktop...
         var brings = List[Tuple[String, String]]()
         for line in lines_of(self.root + "/tmp/enya/.applications"):
@@ -191,7 +207,7 @@ struct Finder(Movable):
         except:
             pass  # None in this image.
         var known = List[String]()
-        self.applications(brings, programs, listed, own, icons, known)
+        self.applications(brings, programs, listed, own, icons, words, known)
         for ref one in listed:
             if one.name in known:
                 continue
@@ -211,6 +227,22 @@ struct Finder(Movable):
                     entry.megabytes = program.megabytes
                     entry.install = lacking(program.install, listed)
             self.entries.append(entry^)
+        for ref file in self.files:
+            self.entries.append(file.copy())
+
+    def look_in(mut self, folder: String, depth: Int):
+        """The files and folders in the folder, and in its folders; not the hidden ones."""
+        try:
+            for name in listdir(folder):
+                if name.startswith(".") or name == "node_modules" or len(self.files) == MANY:
+                    continue
+                var path = String(folder, "/", name)
+                var inside = isdir(path)
+                self.files.append(Entry(FILE, String(name), String("a folder in " if inside else "a file in ", folder), path, String(), String(), 0, False, False, String(), True))
+                if inside and depth < DEEP:
+                    self.look_in(path, depth + 1)
+        except:
+            pass  # None there.
 
     def number(self, text: String) -> Int:
         try:
@@ -231,7 +263,7 @@ struct Finder(Movable):
             var where = String("open, on workspace ", said[2], ", put away" if "minimized" in flags else "")
             self.entries.append(Entry(WINDOW, title, where, String(said[1]), String(), String(), 0, False, False, String(), True))
 
-    def applications(mut self, brings: List[Tuple[String, String]], programs: List[Program], listed: List[Listed], own: List[String], icons: List[String], mut known: List[String]):
+    def applications(mut self, brings: List[Tuple[String, String]], programs: List[Program], listed: List[Listed], own: List[String], icons: List[String], words: Dict[String, String], mut known: List[String]):
         """The applications the packages declare: each desktop entry's Name, Comment and Exec (its field
         codes, %u and the like, left out), by name. An X program's is opened as cher's apps say."""
         var folder = self.root + "/usr/share/applications"
@@ -284,7 +316,7 @@ struct Finder(Movable):
             for ref one in listed:
                 if one.name == package:
                     removable = package not in own
-                    about = about if about else one.about
+                    about = one.about if not about or package in words else about
             var at = len(self.entries)
             while at > first and name.lower() < self.entries[at - 1].name.lower():
                 at -= 1
@@ -305,7 +337,7 @@ struct Finder(Movable):
             var places = List[Int]()
             var points = 0
             if not self.query:
-                if entry.kind == TOOL or entry.kind == PACKAGE:
+                if entry.kind == TOOL or entry.kind == PACKAGE or entry.kind == FILE:
                     continue
                 points = -entry.kind
             else:
@@ -318,18 +350,18 @@ struct Finder(Movable):
                 if places and entry.kind >= TOOL and places[len(places) - 1] - places[0] >= len(places):
                     places.clear()
                 if not places:
-                    var package = matched(entry.package, wanted) if entry.kind != WINDOW else List[Int]()
+                    var package = matched(entry.package, wanted) if entry.kind != WINDOW and entry.kind != FILE else List[Int]()
                     if package and package[len(package) - 1] - package[0] < len(package):
                         points = score(entry.package, package) * 3 // 4
-                    elif wanted.byte_length() > 2 and entry.kind != WINDOW and has_word(entry.about, wanted.lower()):
-                        points = 150
+                    elif wanted.byte_length() > 2 and entry.kind != WINDOW and entry.kind != FILE and has_word(entry.about, wanted.lower()):
+                        points = 300
                     else:
                         continue
                 if entry.name.lower() == self.query.lower() or entry.package.lower() == self.query.lower():
                     points += 1_000_000
                 elif entry.kind == PACKAGE:
                     points //= 10  # A library or the like: after every program.
-                points += [40, 60, 20, 30, 0][entry.kind]
+                points += [40, 60, 20, 30, 0, 10][entry.kind]
             var at = len(self.found)
             while at > 0 and points > self.found[at - 1].score:
                 at -= 1
@@ -422,11 +454,9 @@ def read_doing(package: String, failed: Bool, text: String) -> Doing:
                 total = Float64(String(amounts[1])) if len(amounts) > 1 else 0
             except:
                 pass
-            doing.says = String("fetching ", now) if fetched < total else String("unpacking ", now)
+            doing.says = "being fetched"
         elif line.startswith("dollyfile: INSTALL "):
-            var words = line.split(" ")
-            var path = words[2].split("/")
-            doing.says = String("unpacking ", String(path[len(path) - 1]).removeprefix("Dollyfile-"))
+            doing.says = "being fetched"  # Unpacked, one package while the next comes: one thing to who waits.
         elif line == "removing":
             doing.says = "being removed"
         elif line and failed:

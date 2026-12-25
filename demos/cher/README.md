@@ -38,11 +38,14 @@ own, lists, shows and closes windows, and looks at one, clicks and types in it; 
 ## Images
 
 - `cher-build`: `cher`, `phone-shell` and `solo` in Mojo, and `launcher`.
-- `cher`: `cher`, its bar, the terminal and [enya](../enya), which finds and fetches programs.
+- `cher`: `cher`, its bar, the terminal and [enya](../enya), which finds programs.
 - `cher-cpu`: the same session drawn on the CPU's SIMD, to compare with `cher`.
 - `cher-session`: `cher`'s start script and the programs it starts.
 - `cher-apps`: programs on cher: how each is started, `cherctl` and a bar with tabs.
 - `cher-phone`: `phone-shell` and the launcher, with the same programs as apps.
+
+In `cher` and `cher-cpu` Ladybird waits on workspace 2 and Dear ImGui's example on 3: each is fetched and
+started when its workspace is first shown (the keys file's `start`).
 
 Test: `npm run test:demos -- cher` ([`test/`](test/)); natively, with `mojo run` and aretha and tina in the
 path, [`test/cher-desk.mojo`](test/cher-desk.mojo) and [`test/cher-tiles.mojo`](test/cher-tiles.mojo).

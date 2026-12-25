@@ -7,7 +7,7 @@ from std.sys import argv
 from std.testing import assert_equal, assert_false, assert_true
 
 from aretha import Rect
-from desk import Desk
+from desk import Desk, Waiting
 from tina import MOVE, POINTER, PRESS, RELEASE, RESIZE, Record, change
 
 comptime COLOURS: List[UInt32] = [0xFF262626, 0xFF4A3A2A, 0xFF2A4A3A, 0xFF3A2A4A, 0xFF2A3A5A]
@@ -161,6 +161,28 @@ def main() raises:
     desk.switch(2)
     shown(desk, pictures)
     assert_true(desk.windows[desk.find(5)].full)
+    # A program waits on 3 and on 4: begun when that is shown, once; its window goes there from wherever
+    # the user is by then; one that failed is begun again.
+    desk.waits = [Waiting(3, "web", "run web", False, False), Waiting(4, "demo", "run demo", False, False)]
+    assert_equal(desk.workspaces(), [1, 2, 3, 4])
+    assert_equal(desk.empty(), 5)
+    desk.switch(desk.step(1))
+    assert_equal(desk.starts, ["run web"])
+    assert_equal(desk.ground_says(), "web opens here in a moment.")
+    assert_equal(desk.ground_says("webby 3 of 12 MB"), "web is fetched and opens here: 3 of 12 MB")
+    assert_equal(desk.ground_share, 250)
+    desk.not_started("web")
+    desk.switch(1)
+    desk.switch(3)
+    assert_equal(desk.starts, ["run web", "run web"])
+    desk.switch(1)
+    opened(desk, 6, "web page")
+    assert_equal(desk.windows[desk.find(6)].workspace, 3)
+    assert_equal(desk.ground_says(), "")
+    # One opened before its workspace was shown stays where the user is.
+    opened(desk, 7, "demo")
+    assert_equal(desk.windows[desk.find(7)].workspace, 1)
+    assert_equal(desk.workspaces(), [1, 2, 3])
     print("tiles: passed")
     if len(argv()) > 1:
         var bytes = List[UInt8](capacity=len(pictures) * 4)

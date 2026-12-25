@@ -40,8 +40,27 @@ def write(mut coverage: List[UInt8], width: Int, height: Int, x: Int, y: Int, si
     )
 
 
-def panel(mut desk: Desk, lines: List[Tuple[String, String]], font: Bool, size: Int) raises:
-    """The keys panel with a line for each key that may follow, its text SIZE pixels tall: the key in
+def ground(mut desk: Desk, said: String, font: Bool) raises:
+    """The line on an empty workspace, 18 CSS pixels tall; none for "", or without a font."""
+    var shown = String(desk.width, " by ", desk.height, " ", said)
+    if shown == desk.ground_said:
+        return
+    if not said or not font:
+        desk.show_ground(shown, 0, 0)
+        return
+    var size = desk.css(18)
+    # A phone's screen may be narrower than the line: smaller then.
+    size = min(size, size * (desk.width - desk.css(24)) // max(text_width(said, size), 1))
+    var width = text_width(said, size) + 2
+    var height = size * 3 // 2
+    desk.show_ground(shown, width, height)
+    var glyphs = List[UInt8](length=width * height, fill=0)
+    write(glyphs, width, height, 0, (height - size) // 2, size, said)
+    desk.compositor.write_mask(desk.ground, glyphs.unsafe_ptr().as_imm())
+
+
+def panel(mut desk: Desk, lines: List[Tuple[String, String]], font: Bool, text: Int) raises:
+    """The keys panel with a line for each key that may follow, its text TEXT CSS pixels tall: the key in
     the accent, then what it does. A column on the right or left as wide as its widest line, else a
     band across the screen in columns of eight lines; none for no lines."""
     desk.panel_touch = False
@@ -49,13 +68,15 @@ def panel(mut desk: Desk, lines: List[Tuple[String, String]], font: Bool, size: 
     if len(lines) == 0 or not font:
         desk.show_panel(0, 0)
         return
+    var size = desk.css(text)
+    var pad = desk.css(16)
     var line_height = size * 3 // 2
     var gap = size
     var area = desk.area()
     var band = desk.panel_side == "top" or desk.panel_side == "bottom"
     var rows = min(len(lines), 8) if band else len(lines)
     # Each column's left edge, and its descriptions'; the last left edge is the panel's right one.
-    var lefts: List[Int] = [16]
+    var lefts: List[Int] = [pad]
     var middles = List[Int]()
     for first in range(0, len(lines), rows):
         var keys_width = 0
@@ -64,14 +85,14 @@ def panel(mut desk: Desk, lines: List[Tuple[String, String]], font: Bool, size: 
             keys_width = max(keys_width, text_width(lines[i][0], size))
             widest = max(widest, text_width(lines[i][1], size))
         middles.append(lefts[len(lefts) - 1] + keys_width + gap)
-        lefts.append(middles[len(middles) - 1] + widest + (3 * gap if band else 16))
-    var height = min(rows * line_height + 16, area.height)
+        lefts.append(middles[len(middles) - 1] + widest + (3 * gap if band else pad))
+    var height = min(rows * line_height + pad, area.height)
     desk.show_panel(lefts[1] if not band else area.width, height)
     var panel_area = desk.panel_area()
     var keys = List[UInt8](length=panel_area.width * panel_area.height, fill=0)
     var texts = List[UInt8](length=panel_area.width * panel_area.height, fill=0)
     for i in range(len(lines)):
-        var top = 8 + (i % rows) * line_height
+        var top = pad // 2 + (i % rows) * line_height
         write(keys, panel_area.width, panel_area.height, lefts[i // rows], top, size, lines[i][0])
         write(texts, panel_area.width, panel_area.height, middles[i // rows], top, size, lines[i][1])
     desk.compositor.write_mask(desk.panel_keys, keys.unsafe_ptr().as_imm())

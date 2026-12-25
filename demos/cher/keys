@@ -1,5 +1,5 @@
-# cher's keys and settings (man cher), ~/.config/cher/keys, its only file: the leader's R reads it
-# again. A line: KEYS ACTION [ARGUMENT] # description. KEYS are chords joined by +, as the browser
+# cher's keys and settings (man cher), ~/.config/cher/keys, its only file: the leader's w, then R,
+# reads it again. A line: KEYS ACTION [ARGUMENT] # description. KEYS are chords joined by +, as the browser
 # names a key (`, a, Enter, Tab, ArrowLeft), after C- (Control), A- (Alt), S- (Shift, named keys
 # alone); "leader" is the leader's. KEYS group NAME makes a group, and NAME stands for its keys after
 # it; KEYS group NAME stay keeps it begun after its actions, until the leader or a click. A/B is
@@ -18,28 +18,31 @@ leader+q close # close window
 leader+f fullscreen # whole screen
 leader+Tab cycle # next window
 leader+h-l/ArrowLeft/ArrowDown/ArrowUp/ArrowRight go # to the window there
-leader+H-L align # window to that side
-leader+s group size stay # size
+leader+s group size stay # size and place
 size+h-l/ArrowLeft/ArrowDown/ArrowUp/ArrowRight grow # narrower, taller, shorter, wider
-leader+v float # over the others
-leader+1-9 workspace # workspace
-leader+m group move # move window to
-move+1-9 move # workspace
+size+H-L align # to that whole side
+size+v float # over the others, and back
 leader+w group workspace # workspaces
+workspace+1-9 workspace # workspace
 workspace+n next # next workspace
 workspace+p previous # previous workspace
 workspace+c new # empty workspace
-leader+R reload # read these keys again
+workspace+m group move # move window to
+move+1-9 move # workspace
+workspace+R reload # read these keys again
 leader+` pass # type a `
 # place TITLE WORKSPACE: the first window whose title begins with TITLE opens there. popup TITLE:
 # such windows are popups (centred, unframed, on top), as a launcher is.
-place Ladybird 2
 popup enya
+# start WORKSPACE NAME COMMAND: run when that workspace is first shown; the window whose title begins
+# with NAME opens there, and the bar names it until then.
+start 2 Ladybird /usr/share/enya/start waited Ladybird ladybird
+start 3 imgui /usr/share/enya/start waited imgui imgui-whitney
 # windows tiled: a wide screen's windows share it, each new one half of the last (full: each the whole
 # screen beside the bar, as on a phone; framed: over each other). fingers off: the page's fingers stay
 # the pointer's (a tap a click), for programs that take the page over cher.
 windows tiled
-# back KEY: a step back in the panel. panel left|right|top|bottom, panel-text PIXELS: the keys
+# back KEY: a step back in the panel. panel left|right|top|bottom, panel-text CSS-PIXELS: the keys
 # panel. bar top|bottom: the bar's place. bar-clock FORMAT (strftime): its clock.
 back b
 panel bottom

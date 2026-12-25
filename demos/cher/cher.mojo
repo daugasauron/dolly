@@ -13,7 +13,8 @@ other finger is a pointer to the window under it. On a phone's narrow screen a s
 finger's or the mouse's, moves between the workspaces (desk.mojo).
 
 Its state goes to /tmp/cher/state for the bar and anyone (`workspaces`, the ones with windows;
-`shown`; `windows framed` or `full`, how a window that asks for the screen opens now; a line `window
+`shown`; `waits WORKSPACE NAME`, what is started when that is first shown (the keys file's `start`);
+`keys unused` until the leader has been typed; `windows framed` or `full`, how a window that asks for the screen opens now; a line `window
 ID WORKSPACE FLAGS X Y WIDTH HEIGHT TITLE` for each window bottom to top, FLAGS those of focused,
 minimized, maximized, full and desktop it is, joined by commas, or -, then its frame on the screen
 (its decorations included); `fps`, the frames it showed in the last
@@ -22,7 +23,8 @@ argument, as in the keys file: `fullscreen`, `maximize`, `minimize`, `workspace 
 raised and focused; minimized where it was so already, on a wide screen), `desktop` (the desktop
 alone), a line each) by writing it to /tmp/cher/command and sending it SIGUSR1: every command is a
 key's, and every click's is one too, but `place TITLE WORKSPACE`, the keys file's setting as a
-command: the next window whose title begins so opens on that workspace, whichever is shown then. Usage: cher [COMMAND], until SIGTERM ends it (its keys and leases given
+command: the next window whose title begins so opens on that workspace, whichever is shown then, and
+`not-started NAME`: what `start` began has failed, and is begun again when its workspace is shown again. Usage: cher [COMMAND], until SIGTERM ends it (its keys and leases given
 back). `cher COMMAND` starts the command by the shell as it begins, as its child: what that runs may
 take the page over cher (an application that draws the page itself), and gives it back as it ends.
 """
@@ -32,11 +34,11 @@ from std.sys import argv
 from std.time import perf_counter_ns
 
 from bindings import Binding, Bindings
-from desk import Desk
+from desk import Desk, Waiting
 from held import Leases
 from pace import Pace
 from screen import FrameTimes, Screen
-from titles import panel, relabel, tile_at, touch_panel
+from titles import ground, panel, relabel, tile_at, touch_panel
 from tina import DAMAGE, FRAME, KEY, MOVE, POINTER, POLL_IN, PRESS, PRIMARY, RELEASE, Change, Manager, PollFd, Record, Told, poll
 from tina.leases import BUTTON, CANCEL, DOWN, UP, Fingers, Touch
 
@@ -226,19 +228,25 @@ def carry_out(mut desk: Desk, mut bindings: Bindings, binding: Binding) raises:
         _ = bindings.typed_chord(String(bindings.leader))
     elif binding.action == "float":
         desk.float()
+    elif binding.action == "not-started":
+        desk.not_started(binding.argument)
     elif binding.action == "place":
         # A command's (the keys file's line is a setting): the next window of that title opens there.
         var words = binding.argument.split()
         if len(words) == 2:
             desk.places.append((String(words[0]), Int(String(words[1]))))
     elif binding.action == "run":
-        var command = binding.argument + " &\0"  # A C string; the shell returns at once.
-        _ = external_call["system", Int32](command.unsafe_ptr())
+        run(binding.argument)
     elif binding.action == "reload":
         try:
             settle(desk, bindings)
         except e:
             print("cher: keys not read again:", e)
+
+
+def run(command: String):
+    var line = command + " &\0"  # A C string; the shell returns at once.
+    _ = external_call["system", Int32](line.unsafe_ptr())
 
 
 def toward(key: String) -> String:
@@ -255,6 +263,12 @@ def settle(mut desk: Desk, mut bindings: Bindings) raises:
     """The keys file read, its settings the desk's."""
     bindings.load()
     desk.places = bindings.places.copy()
+    for start in bindings.starts:
+        if start[1] not in desk.known:  # Read again, the file starts nothing twice.
+            desk.known.append(start[1])
+            desk.waits.append(Waiting(start[0], start[1], start[2], False, False))
+    desk.begin()
+    desk.key = String("Ctrl+", bindings.leader.removeprefix("C-")) if bindings.leader.startswith("C-") else bindings.leader
     desk.popups = bindings.popups.copy()
     desk.desktops = bindings.desktops.copy()
     desk.open_full = bindings.open_full
@@ -281,11 +295,14 @@ def told(mut desk: Desk, mut bindings: Bindings) raises:
         act(desk, bindings, Binding(List[String](), String(words[0]), argument, String()))
 
 
-def state(desk: Desk, fps: Int) -> String:
+def state(desk: Desk, fps: Int, used: Bool) -> String:
     var text = String("workspaces")
     for workspace in desk.workspaces():
         text += String(" ", workspace)
     text += String("\nshown ", desk.workspace)
+    for wait in desk.waits:
+        text += String("\nwaits ", wait.workspace, " ", wait.name)
+    text += "" if used else "\nkeys unused"
     text += String("\nwindows ", "framed" if desk.frames() else "full")
     for w in desk.windows:
         if w.workspace > 0:
@@ -293,6 +310,15 @@ def state(desk: Desk, fps: Int) -> String:
             text += String("\nwindow ", w.id, " ", w.workspace, " ", desk.flags(w), " ", frame.x, " ", frame.y, " ", frame.width, " ", frame.height, " ", w.title)
     text += String("\nfps ", fps, "\n")
     return text^
+
+
+def fetching() -> String:
+    """What the bar says is being fetched, `ladybird 12 of 66 MB`, or ""."""
+    try:
+        with open("/tmp/cher/fetching", "r") as f:
+            return String(f.read().strip())
+    except:
+        return String()
 
 
 def publish(text: String):
@@ -350,6 +376,7 @@ def main() raises:
     var second = Int(perf_counter_ns())
     var fps = 0
     var published = String()
+    var used = False  # The keys have been: until then the bar says how.
     # A program cher started has the page over it (the display gave no frame): nothing is drawn, and
     # no present waited for, until the page's records come again, or the second's turn tries.
     var covered = False
@@ -433,6 +460,7 @@ def main() raises:
             if desk.windows[i].relabel:
                 relabel(desk, i, font)
         _ = desk.animate()
+        ground(desk, desk.ground_says(fetching() if desk.awaits() else String()), font)
         var tell = False
         if not covered and not pace.owes() and (desk.dirty() or screen.behind()):
             var start = perf_counter_ns()
@@ -465,7 +493,11 @@ def main() raises:
             shown_frames = 0
             second = now
             covered = False
-        var current = state(desk, fps)
+        for command in desk.starts:
+            run(command)
+        desk.starts.clear()
+        used = used or len(bindings.typed) > 0
+        var current = state(desk, fps, used)
         if current != published:
             publish(current)
             published = current^
