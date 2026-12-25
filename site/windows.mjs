@@ -79,6 +79,7 @@ function remove(view) {
     raise(next);
     next.frame.focus();
   } else {
+    front = undefined;
     visualViewport?.removeEventListener("resize", viewport);
     view.opener?.focus({ preventScroll: true });
   }
