@@ -183,7 +183,10 @@ server's opaque black for a picture, so the words "mousepad starts" ended when t
 - Tests: `cher-touch-browser.mjs` measures where the word ends before and after, `x-dialog-browser.mjs` counts black pixels while Mousepad
   starts, `cher-desk.mojo` and `cher-tiles.mojo` have the native cases.
 
-State: written; the two native tests pass. No image built yet with it, no browser run.
+State (26 December, 08:00): built once (72f8eedb0). `cher-touch`, `x-dialog`, `enya`, `cher` and `early-keys` passed once each in Chrome and
+Firefox. Played on it in Chrome: the word and the numbers stand still, by mouse and by finger. But Mousepad opened from enya had a window named "X" that said
+nothing until it drew, by mouse and on the phone's shape: the change had taken `CHER_NAME` out of `start open`, and the X test opened
+Mousepad past enya. b3a71a299 puts it back and has the test open it as enya does; its build and runs are to come.
 
 Played before the change (26 December, 06:07, Chrome, the copy with the first mend only): the word moves, by mouse from x 95 to 23 with the
 numbers 87 pixels to the left, by finger 13 pixels to the left. Mousepad's window was not black in any picture, one each 0.2 to 0.3 s: by mouse,
