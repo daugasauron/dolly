@@ -39,6 +39,7 @@ idle Worker, not what it awaits. Every image that starts from packs passes here.
 
 **Suspicion, not shown:** the browser's file store. r1-a-start-waits-for-the-browsers-file-store.md has it late in Chrome and Firefox, and its mend, `next/late-store`
 (not merged), no longer waits for it. If that is the cause, these stops go with it.
+The mend 716d0358f (`releaseLock()`) is not for this kind: here nothing is locked.
 
 **Which awaits have no end** (R3, reading round/unlock's page/packaged-snapshot.mjs). That a start stands on them for ever is ours, whoever owes the answer:
 - The file store: `openPackStore`, `store.kept`, `store.keeping`, `part.verified()`. `next/late-store` takes the start off all of them.
@@ -46,6 +47,21 @@ idle Worker, not what it awaits. Every image that starts from packs passes here.
 - Not ours to end: gunzip, the digest, the kernel's write.
 
 Opening 45 fits the store's opening or the first pack's fetch, the other three any of them. Both mends wait for the next core round.
+
+**Who owes the answer** (by the code; which one it was is not known): the browser. Either its file store (opening it, or the write or
+closing of a pack's file) or its network (a pack's head or next bytes). The Worker waits without a limit, so nothing of ours ends it.
+
+**What the visitor sees** (by the code of site/windows.mjs, not played):
+- A window with a card's picture: "Still loading X" after 15 s, and that for ever; no button. Closing and opening the window starts it anew.
+- A window with a demo's own picture: the same line, and "Try again" after 120 s.
+- An image in a tab of its own: its last line, `loading userspace: 3 / 7 MiB`, and no word more. Loading the page again starts it anew.
+- "Its start stands still." does not come: `stands()` looks only for the kernel's line.
+
+**On the page's side, rebuilding nothing:**
+1. Small: `bridge()` gets the button `cover()` already has, "Try again" after 120 s. One line; it judges nothing, so a slow connection loses
+   nothing unless the visitor presses. Covers windows only, not a tab of its own. To be proven with a start held at a pack, in three browsers.
+2. Not small: a start that ends or asks again by itself. That is `next/late-store` and `steadyFetch` (next core round). A limit in the
+   window that calls a silent start dead would call a slow phone's start dead too.
 
 **Next.**
 1. Marks before and after each of these awaits, store and download apart, 300 openings in WebKit: which one stays open.

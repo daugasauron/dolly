@@ -11,14 +11,14 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 
 ## The finding
 
-(R1, 26 December 2026. Seen only in Playwright's WebKit on Linux, webkit-2359, WPE. Not seen or tried in Safari.
+(R1, 26 December 2026. Seen only in Playwright's WebKit on Linux, webkit-2359, WPE; Safari has the same fault by its source, not tried.
 Carries on `08-webkit-start-stands-still.md`, fault 2.)
 
 **What stands.** Each Worker of a page and its main thread have a heap of their own. In every one of these stops one Worker's
 heap is marking and waits for a lock (frame ending e2414), and the seven helpers wait for it. In 9 of the 11 of this count one or two
 more heaps are at the start of a collection: they want to halt the JIT's threads and wait for a lock too (632c7), and
 the JIT's threads wait as well. In the other 2 the marking heap stands alone, so a second collection is usual but not needed.
-Who holds the marker's lock is not known. If the main thread is among them, the whole page is silent: no sentence of ours can
+If the main thread is among them, the whole page is silent: no sentence of ours can
 appear and no clock of ours runs. If only Workers are, the page answers and "Try again" works.
 
 **How it is told from a fault of ours.** `python3 r1-webkit-stacks/heaps.py STACKS.gdb` lists the heaps that collect.
@@ -29,4 +29,14 @@ The library's base differs in each process, so compare the last five hex digits 
 **How often**: 6 of 225 openings with the WebGPU notice, 5 of 150 without it; 1 more late one with it has no stacks
 (table in `r1-a-start-waits-for-an-answer-that-never-comes.md`). The page with the WebGPU notice and the page without it both stop this way.
 
-**What sets it off: open.**
+**What sets it off: found, 26 December 03:30.** `releaseLock()` of a stream's reader. It held the reader's lock (`m_streamLock`) while
+it ran JavaScript; a collection falling into it visits the same reader on the same thread and waits for that lock: for itself.
+WebKit's bug 330031, mended there on 4 November 2026 (9754a2a9efae); by the source it came with ad57b514bb0d, 28 May. All 11
+stops wait for this lock (place 2ae2414 in the library). The other heaps wait for the JIT threads the first one has halted.
+A plain page without Dolly (`r1-webkit-stacks/reader.mjs`) stands the same way; its stack (`held-1.2100191.gdb`) has the
+frames of late5 and late6, and only the standing Worker waits for the lock.
+By the source Safari's branches 7624.2.5 to 7625.2.8 and webkitglib/2.54 have the fault, 7626.1.17 has not; which iOS that is, is not checked.
+
+**Mend on our side:** 716d0358f (`next/reader-release`): the page's four calls are gone, nobody read those streams again.
+
+**Done when** the plain page's count with and without the call and R4's loop of the front page's demos in WebKit with the mend are written here.
