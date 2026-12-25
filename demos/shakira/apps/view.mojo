@@ -14,7 +14,7 @@ from std.sys import argv
 from aretha import Rect
 from whitney import DrawList
 
-from kit import ACCENT, GROUND, LINE, QUIET, RAISED, SIDE, TEXT, Kit, Program, cut, lines_of, picture, picture_size, quoted, run, shell
+from kit import ACCENT, GROUND, LINE, QUIET, RAISED, SIDE, TEXT, Kit, Program, cut, lines_of, opens, picture, picture_size, quoted, run, shell
 
 comptime PICTURE = 0
 comptime WORDS = 1
@@ -283,13 +283,11 @@ struct View(Program, Movable):
             self.off_x = 0
             self.off_y = 0
         elif word == "edit":
-            var line = String("await The editor\0")  # What is typed from here on is meant for it.
-            external_call["house_told", NoneType](line.unsafe_ptr())
-            shell("/etc/shakira/edit " + quoted(self.path))
+            opens("The editor", "/etc/shakira/edit " + quoted(self.path))
         elif word == "open":
-            shell("/etc/shakira/open " + quoted(self.path))
+            opens("It", "/etc/shakira/open " + quoted(self.path))
         elif word == "folder":
-            shell("adele " + quoted(folder_of(self.path)))
+            opens("adele", "adele " + quoted(folder_of(self.path)))
         elif word == "save":
             shell("download " + quoted(self.path))
 

@@ -137,7 +137,7 @@ struct Supply(Movable):
                     wish.posted = True
                     hall.one_due(wish.room)
                 self.again(wish.lacks)
-                hall.wishes.insert(1 if len(hall.wishes) > 0 and hall.wishes[0].began > 0 else 0, wish^)
+                hall.ask(wish^)
                 break
         hall.pressed = 0
 

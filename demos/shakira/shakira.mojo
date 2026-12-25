@@ -389,9 +389,9 @@ def act(word: String, mut hall: Hall, mut front: Front):
             if what == "picture":  # The browser asks for a file first.
                 start(command)
             else:
-                hall.wishes.insert(1 if len(hall.wishes) > 0 and hall.wishes[0].began > 0 else 0, Wish(hall.room, command))
+                hall.ask(Wish(hall.room, command))
         elif what == "open":
-            hall.wishes.insert(1 if len(hall.wishes) > 0 and hall.wishes[0].began > 0 else 0, Wish(hall.room, String("/etc/shakira/open '", rest, "'")))
+            hall.ask(Wish(hall.room, String("/etc/shakira/open '", rest, "'")))
         elif what == "bring" or what == "shell":
             start(String("/etc/shakira/bring ", what, " ", rest))
         elif what == "pipe":
@@ -515,7 +515,7 @@ def keep(mut stage: Stage, mut hall: Hall) raises:
         f.write_bytes(png(pixels, width, height))
     hall.past.open = 0
     hall.arrange()
-    hall.wishes.insert(1 if len(hall.wishes) > 0 and hall.wishes[0].began > 0 else 0, Wish(hall.room, String("/etc/shakira/open '", path, "'")))
+    hall.ask(Wish(hall.room, String("/etc/shakira/open '", path, "'")))
 
 
 def measure(mut stage: Stage) raises -> Float64:
@@ -845,7 +845,8 @@ def main() raises:
                     elif hall.shows(i):
                         hall.changed = True
             elif i < 0:
-                hall.open(change)
+                if change.width > 1 or change.height > 1 or change.title or change.fill:  # Until then it has said nothing by which to know it.
+                    hall.open(change)
             else:
                 hall.state(i, change)
         if shown == 0 and frames > 0 and not pace.flying:
@@ -876,16 +877,19 @@ def main() raises:
             hall.refuse()
         # The house is seen before its programs take the processors; then one after the other, the room before the eye first.
         if len(hall.wishes) > 0 and frames > 0:
-            if hall.wishes[0].began == 0:
-                supply.look(hall)
-                if hall.next_wish(stage.built and hall.now - hall.opened_at > 2000):
-                    hall.wishes[0].began = hall.now
-                    hall.renamed = True
-                    if hall.wishes[0].cable == 0:
-                        hall.wishes[0].cable = hall.cables.number()
-                    start(String("CABLE=", hall.wishes[0].cable, " ", hall.wishes[0].command))
-            elif hall.now - hall.wishes[0].began > (60_000 if hall.wishes[0].posted else 15_000):
-                hall.waive()
+            for n in reversed(range(hall.under_way())):
+                if hall.now - hall.wishes[n].began > (60_000 if hall.wishes[n].posted else 15_000):
+                    hall.waive(n)
+            supply.look(hall)
+            var next = hall.beside()
+            if next >= 0:  # What somebody asks for does not wait for the house's own.
+                hall.wishes.insert(0, hall.wishes.pop(next))
+            if next >= 0 or (hall.under_way() == 0 and hall.next_wish(stage.built and hall.now - hall.opened_at > 2000)):
+                hall.wishes[0].began = hall.now
+                hall.renamed = True
+                if hall.wishes[0].cable == 0:
+                    hall.wishes[0].cable = hall.cables.number()
+                start(String("CABLE=", hall.wishes[0].cable, " ", hall.wishes[0].command))
         if shown > 0 and hall.now - housekept > 400 and len(hall.hands) == 0:
             housekept = hall.now
             var text = hall.kept()

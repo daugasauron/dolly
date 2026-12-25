@@ -356,14 +356,14 @@ void box_pours(int number, const char *path) {
   say(number, &state, path);
 }
 
-/* A line of /tmp/shakira/command, for the house that shows this program's window; without a house nothing. */
-void house_told(const char *line) {
+/* A line of /tmp/shakira/command, for the house that shows this program's window. Whether there is one. */
+int house_told(const char *line) {
   FILE *file = fopen("/tmp/shakira/pid", "r");
   int pid = 0;
-  if (!file) return;
+  if (!file) return 0;
   if (fscanf(file, "%d", &pid) != 1) pid = 0;
   fclose(file);
-  if (pid <= 0 || !(file = fopen("/tmp/shakira/command", "a"))) return;
+  if (pid <= 0 || strchr(line, '\n') || !(file = fopen("/tmp/shakira/command", "a"))) return 0;
   fprintf(file, "%s\n", line);
-  if (fclose(file) == 0) kill(pid, SIGUSR1);
+  return fclose(file) == 0 && kill(pid, SIGUSR1) == 0;
 }

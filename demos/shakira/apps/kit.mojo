@@ -345,6 +345,13 @@ def shell(command: String):
     _ = external_call["system", Int32](line.unsafe_ptr())
 
 
+def opens(name: String, command: String):
+    """A program with a window of its own: the house starts it, one after the other, and so knows whose window comes."""
+    var line = String("run ", name, " | ", command, "\0")
+    if external_call["house_told", Int32](line.unsafe_ptr()) == 0:
+        shell(command)
+
+
 def quoted(path: String) -> String:
     return "'" + path.replace("'", "'\\''") + "'"
 

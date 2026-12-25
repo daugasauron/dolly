@@ -44,6 +44,17 @@ comptime MARK: Float32 = 1.35  # A mark's width in strips' heights.
 comptime NOTHING: UInt64 = 0xFFFFFFFF  # The menu asked for is the room's own.
 
 
+def title_of(command: String) -> String:
+    """What a command's window is called when it opens; empty: not known. The kernel tells no window's process."""
+    for word in command.split(" "):
+        if "=" in word:
+            continue
+        if word == "terminal" or word == "/etc/shakira/edit":
+            return "terminal"
+        return "adele" if word == "adele" else String()
+    return String()
+
+
 def wrapped(angle: Float32) -> Float32:
     """The angle within half a turn."""
     return angle - 2 * pi * floor((angle + pi) / (2 * pi))
@@ -127,6 +138,7 @@ struct Wish(Copyable, Movable):
     var room: Int
     var command: String
     var began: Int  # ms, when the command was started; 0: not yet.
+    var titled: String  # What its window is called when it opens, where that is known: by this the window is told from another's.
     var given: Bool  # It has a place:
     var angle: Float32
     var rise: Float32
@@ -157,6 +169,7 @@ struct Wish(Copyable, Movable):
         self.hung = False
         self.room = room
         self.command = command
+        self.titled = title_of(command)
         self.began = 0
         self.given = False
         self.angle = 0
@@ -317,7 +330,7 @@ struct Hall(Movable):
     var pressed: UInt64  # and one that was pressed: its program is wanted now.
     var opened_at: Int  # ms, when a window last opened.
     var others: List[Stood]  # Of the house before this one, until they are here again.
-    var wishes: List[Wish]  # What is still to open, one after the other: only the first has been started.
+    var wishes: List[Wish]  # What is still to open; first those that have been started (`under_way`).
     var out: Bool  # The eye is to be before the house,
     var gone_out: Float32  # and how far it is on its way there.
     var part_out: Float32  # That, eased at both ends.
@@ -459,7 +472,47 @@ struct Hall(Movable):
 
     def begins(self, room: Int) -> Bool:
         """Whether the room's programs are being started now, not later."""
-        return len(self.wishes) > 0 and self.wishes[0].began > 0 and self.wishes[0].room == room
+        for n in range(self.under_way()):
+            if self.wishes[n].room == room:
+                return True
+        return False
+
+    def under_way(self) -> Int:
+        """How many have been started and have no window yet."""
+        var count = 0
+        while count < len(self.wishes) and self.wishes[count].began > 0:
+            count += 1
+        return count
+
+    def ask(mut self, var wish: Wish):
+        """It comes next."""
+        self.wishes.insert(self.under_way(), wish^)
+
+    def whose(self, title: String) -> Int:
+        """The one of those under way that a new window belongs to: the one that calls its window so, else the one that has waited
+        longest of those whose windows' names are not known; -1: nobody's."""
+        var longest = -1
+        for n in range(self.under_way()):
+            if self.wishes[n].titled:
+                if self.wishes[n].titled == title:
+                    return n
+            elif longest < 0 or self.wishes[n].began < self.wishes[longest].began:
+                longest = n
+        return longest
+
+    def beside(self) -> Int:
+        """One that somebody has just asked for and that can start while others are under way, its window told from theirs; -1: none."""
+        var many = self.under_way()
+        for n in range(many, len(self.wishes)):
+            ref wish = self.wishes[n]
+            if wish.waits or wish.lacks or wish.poster or not wish.titled:
+                continue
+            var told = True
+            for other in range(many):
+                told = told and self.wishes[other].titled != wish.titled
+            if told:
+                return n
+        return -1
 
     def called(self, room: Int) -> String:
         """What the room's sign says."""
@@ -745,7 +798,7 @@ struct Hall(Movable):
     def open(mut self, change: Change):
         var there = self.room
         var wish = Wish(there, String())
-        var of = 0 if len(self.wishes) > 0 and self.wishes[0].began > 0 else -1
+        var of = self.whose(change.title)
         for n in range(len(self.wishes)):
             if self.wishes[n].was == change.id:  # It outlived the house before this one.
                 of = n
@@ -1561,7 +1614,7 @@ struct Hall(Movable):
             sign.room = room
             sign.seen = named
             all.append(sign^)
-            if self.begins(room) and self.started(room) == 0 and self.wishes[0].still == 0:
+            if self.begins(room) and self.started(room) == 0 and self.wishes[0].room == room and self.wishes[0].still == 0:
                 var starting = self.signs[ROOMS].copy()
                 starting.scale = min(walls.sides * 1.2 / Float32(starting.width), h * 0.16 / Float32(starting.height))
                 starting.at = vec(0, (walls.roof + self.floor_there()) / 2, h * 1.5)
@@ -2803,7 +2856,7 @@ struct Hall(Movable):
                 if let_go < 0 or let_go + half > beside + 0.25 or self.tall():
                     wish.angle = source.angle + let_go + (half if not self.tall() else Float32(0))
                 wish.rise = (ray[1] / max(sqrt(ray[0] * ray[0] + ray[2] * ray[2]), Float32(0.01)) * self.far() / h).clamp(-0.13, 0.3)  # All of it above the bar.
-        self.wishes.insert(1 if len(self.wishes) > 0 and self.wishes[0].began > 0 else 0, wish^)
+        self.ask(wish^)
 
     def step_cables(mut self, dt: Float32) -> Bool:
         """The ropes there are to be, and a step of each."""

@@ -327,7 +327,13 @@ FILE /etc/shakira/editor.vim
     inoremap <C-s> <Cmd>update<CR>
     startinsert
 FILE /usr/share/adele/open/shakira
-     /bin/slop /etc/shakira/open
+     /bin/slop /etc/shakira/ask
+# ask FILE: another program wants it opened; the house does that (told.mojo, `run`), so that it knows whose window comes.
+FILE /etc/shakira/ask
+    #!/bin/slop
+    quoted=$(printf '%s' "$1" | sed "s/'/'\\\\''/g")
+    echo "run ${1##*/} | /etc/shakira/open '$quoted'" >> /tmp/shakira/command
+    kill -USR1 $(cat /tmp/shakira/pid)
 # bring PACKAGE: fetches the program with amy where it isn't here, then opens it. install PACKAGE: fetches it alone. shell PACKAGE: a shell that has it. remove PACKAGE.
 # list: what amy has, for the finder. What it is doing it says in a file, whose last line the room shows; why something failed stays in
 # /tmp/shakira/failed for the finder until it is tried again.
