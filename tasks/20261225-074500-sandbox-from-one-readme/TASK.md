@@ -42,6 +42,19 @@ OpenAI added as a model 25.9 s. npm would fetch 33 packages, 41.5 MB.
 
 `npm run check` came with it (0 or 1, with `--ask` also the agent's answer), and `npm start` builds again when a file changes.
 
+## An agent with only README.md
+
+25 December, Qwen 3.5 4B on the graphics card, no key, no internet, a stand-in for the model of the sandbox, 200 seconds; one run each:
+
+- 10:16: read everything, then wrote the recipe by hand; `add` refused it nine times in the same words. Since then `add`, `init`, `start` and the
+  build say what to do instead.
+- 10:26, the README saying "init first" in a sentence: invented every file.
+- 10:33, the command in a block of its own there: `init` first, the rows, instructions and file right; no `apiKey` in models.json, so no answer. With
+  that line it answered. Since then `--model ID@ADDRESS` writes the row and the file, and the build prints what either lacks.
+
+`docs/product.md` is for a sandbox inside a product. In a frame at the page's own address it started in Chromium, Firefox and WebKit when the
+page around it is isolated, in none when it is not; from another address in Chromium and WebKit.
+
 ## Open
 
 - Done when an agent that has README.md alone makes a sandbox, and the packages' browser test passes in Chrome and Firefox.
