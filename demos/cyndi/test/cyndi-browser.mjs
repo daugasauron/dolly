@@ -15,7 +15,7 @@
 // Usage: [DOLLY_BROWSER=firefox] node demos/cyndi/test/cyndi-browser.mjs
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { acceptDownload, delay, demoTest, framePoint, installProbe, shellQuote } from "../../browser.mjs";
+import { acceptDownload, answerable, delay, demoTest, framePoint, installProbe, shellQuote } from "../../browser.mjs";
 import { block, blue, chord, click, code, filesButton, firstLine, green, install, lineHeight, red, seen, shows, square, toolbar, type, until } from "./window.mjs";
 
 // The first of the colours the kernel gives Matplotlib.
@@ -132,6 +132,7 @@ await demoTest("cyndi in a session", { image: "cyndi", browser: process.env.DOLL
   await click(page, ...uploadButton);
   const picker = page.locator("#file-upload[open]");
   await picker.waitFor({ timeout: 60_000 });
+  await answerable(page);
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), picker.locator("input").click()]);
   await chooser.setFiles({ name: "counts.csv", mimeType: "text/csv", buffer: Buffer.from("n\n1\n2\n3\n") });
   await click(page, code, firstLine);

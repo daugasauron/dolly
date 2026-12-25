@@ -39,6 +39,7 @@ const rules = `
   @media (prefers-reduced-motion: reduce) { .dolly-ui progress:indeterminate { animation-duration: 8s; } }
 
   dialog.dolly-ui { width: min(30rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); padding: 0; overflow: auto; border: 1px solid var(--dolly-ui-accent); }
+  dialog.dolly-ui:focus { outline: 0; }
   dialog.dolly-ui::backdrop { background: rgb(0 0 0 / 0.6); }
   dialog.dolly-ui h2 { margin: 0; padding: 0.5rem 1rem; color: var(--dolly-ui-accent); background: var(--dolly-ui-raised);
     border-bottom: 1px solid var(--dolly-ui-quiet); font: inherit; overflow-wrap: anywhere; }
@@ -101,3 +102,37 @@ export function ask({ mount = document.body, title, text, yes, label, value }) {
 
 // While the page asks, every key is the question's.
 export const asking = () => document.querySelector("dialog.dolly-ask[open]") !== null;
+
+// For what a program makes the page show: the program sees every key and tap, so it chooses the moment, and one
+// meant for it would answer. A control in ELEMENT answers only to a press, by key, mouse or finger, that began after
+// half a second on the screen without another press; a held key's repeat is another. Escape is not held back.
+export function answersOnlyWhenStill(element) {
+  let still = Infinity, answers;
+  // The second frame begins once the first, with ELEMENT in it, was drawn.
+  requestAnimationFrame(() => requestAnimationFrame(() => { still = performance.now(); }));
+  const deliberate = event => !event.repeat && event.timeStamp - still >= 500;
+  const again = () => { if (still < Infinity) still = performance.now(); };
+  function pressed(event) {
+    if (["Escape", "Shift"].includes(event.key)) return;
+    answers = deliberate(event);
+    again();
+    // The focus does not wander to a control while someone types on.
+    if (event.key === "Tab" && !answers) event.preventDefault();
+  }
+  element.addEventListener("keydown", pressed, true);
+  element.addEventListener("pointerdown", pressed, true);
+  element.addEventListener("keyup", () => {
+    // The release of a key that went down before ELEMENT came.
+    if (answers === undefined) again();
+    // A click by this key comes before the next task; one after it is no press of a key's.
+    setTimeout(() => { answers = undefined; });
+  }, true);
+  element.addEventListener("click", event => {
+    // A screen reader's press is a click alone, without a key or a pointer: detail 0.
+    const taken = answers ?? (event.detail === 0 && deliberate(event));
+    answers = undefined;
+    if (taken) return;
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
+}

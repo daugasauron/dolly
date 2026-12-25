@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { browsers } from "../../browsers.mjs";
-import { delay, demoTest } from "../../browser.mjs";
+import { answerable, delay, demoTest } from "../../browser.mjs";
 import { siteReference } from "../../../page/static-asset.mjs";
 import catalog from "../../../dist/dolly-images.json" with { type: "json" };
 
@@ -116,12 +116,14 @@ for (const browser of browsers) await demoTest("pi ask-user", { image: "pi-runti
   await say(scripts[3].says);
   await picker.waitFor({ timeout: 120_000 });
   await waitText(/The sales figures to chart/);
+  await answerable(page);
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), picker.locator("input").click()]);
   await chooser.setFiles({ name: "sales.csv", mimeType: "text/csv", buffer: figures });
   await waitText(/Charting the figures\./, 120_000);
   assert.deepEqual(JSON.parse(results.at(-1)), { path: "/workspace/data/sales.csv", size: figures.length });
   await say(scripts[4].says);
   await picker.waitFor({ timeout: 120_000 });
+  await answerable(page);
   await picker.locator("button").click();
   await waitText(/You cancelled the upload\./, 120_000);
 

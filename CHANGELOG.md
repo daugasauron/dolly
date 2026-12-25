@@ -6,6 +6,9 @@
   the same server when that is a Java server such as Tomcat, which Jira and Confluence run on. Fixed for
   such servers; the address, the method and the key's own rights always held. A page built with 0.1.11 or earlier
   is fixed by building it again with this version. Until then, limit what the key itself may do.
+- Security: in 0.1.11 and earlier a program could ask for a file just before you typed Enter or a space, which then opened
+  the browser's file dialog, and a file chosen there went to the program. Now the page's upload dialog takes no key or
+  press until half a second has passed without one, and no control in it has the focus; the page's question for a device does the same.
 - Work saved in the browser with 0.1.11 does not open in 0.1.12. On the site it still opens at
   `/v0.1.11/`. A page of your own can start afresh with the old save's files (`recover` of `boot()`): its `/home`
   and `/workspace` are then in `/workspace/recovered-NAME`.

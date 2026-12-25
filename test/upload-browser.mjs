@@ -3,7 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { browserTest, workbench } from "./browser.mjs";
+import { answerable, browserTest, workbench } from "./browser.mjs";
 import { UPLOAD_CANCEL_QUIET_MILLISECONDS } from "../host/upload/transport.mjs";
 
 // `upload` copies one user-chosen file into Dolly, to a new file or into a directory under the
@@ -103,6 +103,7 @@ try {
 
     // The dialog's Cancel during a transfer publishes nothing.
     [status] = await start("upload /workspace/large-cancelled");
+    await answerable(page);
     await page.locator("#file-upload input").setInputFiles(largePath);
     await page.waitForFunction(() => document.querySelector("#file-upload progress")?.value > 0);
     await page.locator("#file-upload button").click();

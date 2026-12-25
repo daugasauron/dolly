@@ -18,7 +18,7 @@ import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright-core";
 import { startBrowserServer } from "../test/browser-server.mjs";
 import { launchHeadlessFirefox, launchInstalledFirefox, routeAttributes, shellQuote } from "../test/browser.mjs";
-export { heardAudio, meterAudio, shellQuote, snapshotDisplay, waitForDisplay } from "../test/browser.mjs";
+export { answerable, heardAudio, meterAudio, shellQuote, snapshotDisplay, waitForDisplay } from "../test/browser.mjs";
 import { siteReference } from "../page/static-asset.mjs";
 
 const projectDir = new URL("..", import.meta.url).pathname;
