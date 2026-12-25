@@ -89,7 +89,7 @@ export class UploadTransport {
         // Its name first: in a directory, the file keeps it (the kernel checks it).
         const name = new TextEncoder().encode(file.name);
         if (name.length > chunkCapacity) throw new Error("the file's name is too long");
-        const named = await publish(name, false, 0, true);
+        if (await publish(name, false, 0, true) && offer) offer.name = Atomics.load(words, CHUNK);
         do {
           const length = Math.min(chunkCapacity, size - sent);
           for (let filled = 0; filled < length;) {
@@ -107,8 +107,6 @@ export class UploadTransport {
           if (!offer) this.showProgress(sent, size);
           else if (published) offer.progress(offer.sent = sent);
         } while (sent < size);
-        // Ended by the kernel at the name, before any byte: a file there has it.
-        if (offer) offer.refused = named && offer.sent === undefined && retired();
         if (sent < size) await cancel();
       }
     } catch {
@@ -123,6 +121,10 @@ export class UploadTransport {
   }
   // Resolves once no request is being answered.
   async idle() { while (this.active) await this.active.finished; }
+
+  // Whether the kernel took OFFER's name and none of its bytes: a file there has that name. A small file's bytes may
+  // stand in the mailbox before the kernel has said so.
+  refusedName({ name }) { return name !== undefined && Atomics.load(this.words, CONSUMED) === name; }
 
   retired(sequence) {
     return Atomics.load(this.words, REQUEST) !== sequence || Atomics.load(this.words, CANCELLED) === sequence;

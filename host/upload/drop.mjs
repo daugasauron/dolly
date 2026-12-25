@@ -131,7 +131,7 @@ export function workerDrops({ transport, spawn, send }) {
     for (let count = 0, unasked = 0; count < 100;) {
       const name = numbered(file.name, count);
       const progress = sent => send({ type: "upload-dropping", name, sent, size: file.size, waiting: queue.length });
-      const offer = { file: count ? new File([file], name) : file, taken: false, refused: false, unreadable: false, sent: undefined, progress };
+      const offer = { file: count ? new File([file], name) : file, taken: false, name: undefined, unreadable: false, sent: undefined, progress };
       // Another program's transfer first: the kernel has one mailbox.
       await transport.idle();
       if (cancelled) break;
@@ -149,7 +149,7 @@ export function workerDrops({ transport, spawn, send }) {
         if (++unasked === 5) return { outcome: `${name} was not taken: the upload command ended with status ${status}` };
         await new Promise(resolve => setTimeout(resolve, 200));
       } else if (offer.unreadable) return { outcome: `${name} was not taken: the browser could not read it` };
-      else if (offer.refused) count++; // A file there has that name.
+      else if (transport.refusedName(offer)) count++; // A file there has that name.
       else return { outcome: `${name} was not put into ${DROP_DIRECTORY}: ${offer.sent < file.size
         ? `writing stopped after ${mebibytes(offer.sent)} of ${mebibytes(file.size)} MiB` : "it could not be written there"}` };
     }

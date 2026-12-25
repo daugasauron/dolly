@@ -23,7 +23,11 @@ function fixture(program) {
   const said = [], commands = [];
   const guest = {
     words, transport,
-    ask(sequence = Atomics.load(words, REQUEST) + 1) { Atomics.store(words, REQUEST, sequence); return transport.poll(); },
+    ask(sequence = Atomics.load(words, REQUEST) + 1) {
+      Atomics.store(words, CONSUMED, Atomics.load(words, CHUNK));
+      Atomics.store(words, REQUEST, sequence);
+      return transport.poll();
+    },
     // One request to its end: the file's name and text, or the error. `refuse(name)` cancels it at the name.
     async take(refuse = () => false) {
       const polled = guest.ask();
@@ -34,10 +38,13 @@ function fixture(program) {
         const error = Atomics.load(words, ERROR), end = Atomics.load(words, EOF);
         if (Atomics.load(words, NAME)) name = chunk; else text += chunk;
         const refused = name && refuse(name);
-        if (refused) Atomics.store(words, CANCELLED, Atomics.load(words, REQUEST));
         Atomics.store(words, CONSUMED, Atomics.load(words, CHUNK));
         Atomics.notify(words, CONSUMED);
-        if (refused) { transport.retire(); await polled; return null; }
+        if (refused) { // As the kernel does: the name is consumed, and the request retired a moment after.
+          await until(() => Atomics.load(words, CHUNK) !== Atomics.load(words, CONSUMED));
+          Atomics.store(words, CANCELLED, Atomics.load(words, REQUEST));
+          transport.retire(); await polled; return null;
+        }
         if (end) { await polled; return { name, text, error }; }
       }
     },
