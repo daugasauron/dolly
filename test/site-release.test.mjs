@@ -11,7 +11,7 @@ import { rootPaths } from "../scripts/release-layout.mjs";
 import { createReleaseServer } from "../scripts/serve.mjs";
 import { sha256 } from "../scripts/sha256.mjs";
 import { pathToFileURL } from "node:url";
-import { documentsPage, frontPage, imagesPage, ownPages, packageDomain } from "../scripts/package-domain.mjs";
+import { documentsPage, frontPage, imagesPage, needsWebgpu, ownPages, packageDomain, webgpuDemos } from "../scripts/package-domain.mjs";
 import { DOLLY_VERSION } from "../page/version.mjs";
 
 test("a demo's own page stands at its image's address, and names nothing from the server's root", async t => {
@@ -35,6 +35,20 @@ test("a demo's own page stands at its image's address, and names nothing from th
   await assert.rejects(ownPages(resolve(root, "site"), ["bell"], demos), /image's records/);
   await writeFile(page, '<link rel="icon" href="/site/icon.svg">');
   await assert.rejects(ownPages(resolve(root, "site"), ["bell"], demos), /server's root/);
+});
+
+test("a demo that needs WebGPU has nothing of its own on the page before there is an adapter", async () => {
+  const front = await readFile(new URL("../sites/slopshare.dev/index.html", import.meta.url), "utf8"), demos = webgpuDemos(front);
+  assert.equal(demos.length, front.match(/ data-needs-webgpu/g).length);
+  for (const { picture } of demos) await readFile(new URL(`../sites/slopshare.dev/${picture}`, import.meta.url));
+  const main = `<main id="dolly" data-image-records="[{&quot;image&quot;:&quot;hill&quot;}]"></main>`;
+  const page = needsWebgpu(`<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>A hill</title><link rel="icon" href="../site/icon.svg"><link rel="stylesheet" href="./page.css">
+${main}<img src="./hill.jpg"><script type="module" src="./main.mjs"></script></html>`, "front/hill.webp");
+  const [demo] = /<template id="demo">.*?<\/template>/s.exec(page), outside = page.replace(demo, "");
+  for (const own of [main, "./page.css", "./hill.jpg", "./main.mjs"]) assert.ok(demo.includes(own) && !outside.includes(own), own);
+  assert.ok(!/<script[^>]* src=/.test(demo), "Firefox reads ahead in a template");
+  assert.match(outside, /<title>A hill<\/title>[\s\S]*src="\.\.\/front\/hill\.webp"[\s\S]*href="\.\.\/"/);
 });
 
 test("the front page has a card for each image of the release, and names those it leaves out", async () => {

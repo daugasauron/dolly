@@ -164,3 +164,64 @@ but two, the page never moved, no page errors, no pointer record but my own.
 - The house's six repeats on the slowed phone (house10): 6 of 6 without losing the graphics device, × closes, no errors.
 - 02's other three in Firefox (load 61 to 72): the office 15.2 s, the hammer breaks the glass; the city that rises (rise-12) 12.5 s, not watched to its
   end; Twenty lines of C (world7's copy) 9.2 and 10.2 s, an empty sky first, the land within 14 s more. No demo black or stuck, console empty.
+
+## 25 December, night: scrolling looked at frame by frame
+
+The owner: "it didn't feel nice, wasnt smooth. Things should be smooth and feel native, the smallest lags are problematib".
+
+- The page has no listener for scrolling, wheel or finger, no shadow, filter, fixed layer or scripted scrolling; every picture has its size, is
+  decoded aside and is sent in the device's own pixels. `demos/landing/test/front-phone-browser.mjs` now fails if a script hears a finger move
+  (red with such a listener added).
+- A trial of `scratch-r1/smooth/tonight.sh` at load 48 to 60, late frames in all / of those the page's own / longest ms. Phone: alone 17/0/37, first
+  way down 33/0/49, second 46/0/65, after dominoes closed 37/3/51. Firefox on the PC 0 to 3, longest 35 ms. Chrome's PC numbers at that load say
+  nothing (the page alone 80 late). The quiet run decides.
+- What Chrome shows goes through its graphics process, where a starting demo works too: `tasks/20261225-215500-shaders-in-turns` (`next/gpu-turns`).
+- A trap in measuring: Playwright's own waiting listens for fingers, and Chrome then scrolls the page on its main thread. Only `evaluate` is clean.
+- On a first visit a start waited for the browser's file store to open, 0.5 to 4.9 s in some: `needs/r1-a-start-waits-for-the-browsers-file-store.md`,
+  mended by R3 on `next/late-store`. Two copies told apart by one word, the house's returning visit: no pack downloaded again in 6 of 6.
+
+## A new demo on the page
+
+1. One entry in `every` of `scratch-r1/land/make.py` (name, bar title, title, line, size, words on its tile) and its name in `SHOWN`.
+2. Its picture without a frame, 1280x800, given to `webp.mjs`: 800x500 and 480x300 (one of the large ones: 1280x800 and 800x500) in `front/`, and a
+   line in `colours.txt`.
+3. Its address in the site's map; `data-still` if the program draws its first picture with WebGPU, nothing if its page paints one itself.
+
+The first three to six cards are large, so that the rows are full with any number: tried with 13 to 16 at 390, 844x390, 820 and 1600.
+
+Shown and not yet the final copy: all demos are being polished, so pictures, sizes and plays wait for each. Coming: the deep hedger, the local models,
+a Godot game, the text editor.
+
+## The first ten seconds of a demo, from the page's side (25 December, 22:00)
+
+A first visit through a line of 10 Mbit/s and 80 ms made on this PC, files kept as a release sends them, load 55 to 70, one play a number
+(`scratch-r1/first/first.mjs`). Seconds from the tap:
+
+| | window | runtime starts | packs asked for | packs there | program opens the card | first picture |
+| --- | --- | --- | --- | --- | --- | --- |
+| Dominoes (6.4 MB), Chrome PC, 3 plays | 0.02-0.04 | 1.5-1.9 | 1.9-2.8 | 7.2-8.1 | 9.5-12.2 | 10.0-13.2 |
+| Dominoes, Chrome as a phone slowed 4x, 3 plays | 0.05-0.17 | 1.6-2.9 | 1.9, 8.8, 9.9 | 7.3-15.1 | 8.8-22.7 | 9.1-23.4 |
+| Dominoes, Firefox | 0.04 | 1.7 | 2.4 | 7.7 | 8.3 | 8.4 |
+| Six worlds (8.4 MB), Chrome PC, 3 plays | 0.02-0.03 | 1.7-2.1 | 2.2, 2.9, 6.3 | 9.1-13.2 | 9.7-14.2 | 13.1-19.1 |
+| Six worlds, Firefox | 0.05 | 1.8 | 2.5 | 9.5 | 10.0 | 18.9 |
+
+- The line decides: 5 to 7 s of the time are the packs' bytes. In 5 of all 22 plays the packs were asked for only after 4.5 to 9.9 s;
+  that is most likely the browser's file store opening, not timed here; `next/late-store` waits 0.3 s for it at most.
+- Tried and left out: fetching the 90 small files every start shares (1 MB) before the tap. The packs were then asked for 0.6 to 1.3 s earlier; the
+  first picture came 1 s earlier on the phone's shape, 0.8 s in Firefox, and on the PC not at all. Every visitor would pay 1 MB for it. From the second
+  demo on they are there anyway.
+- Not separated: how much of the second between "packs there" and "opens the card" is this PC's load.
+
+The creature (`demos/creature`, 9244): 334 MB on the PC, 250 on a phone's shape, clay in hand after 51 and 49 s. Its page named its files from the root
+of the address and did not start inside the site; the card waits for that.
+
+**Cards and the catalog (R1, 26 December).** Packaging leaves out a card whose image is not in the release and names it (7c41c966a). The page's CSS now
+makes 2 to 5 of the demos large, by their number, so that no row has a hole with 4 to 14 of them; measured in Chrome at 320 to 1920 px
+(`demos/landing/test/front-phone-browser.mjs`; it fails when the rule is broken). Six more demos have a 1280 px picture, for when they move up.
+The deep hedger has a card, words and picture its owner's; it stands only where the image `deep-hedger` is in the release. Not yet played from the card in a window.
+
+**The WebGPU notice (`next/needs-webgpu`): one failure without a proven cause.** 26 December, 01:25, WebKit, load about 90: the marked demo opened in a window
+with an adapter was not ready in 60 s (run b3). No stacks, no text of the page. Counted afterwards, in turns, two starts an opening: marked 3 of 150 openings
+late, unmarked 7 of 150. All three marked ones stood past the notice, in Dolly's own start; one of them has stacks, WebKit's stop in its garbage collection
+(20261225-132436-webkit-start-stands-still), two have none. Known limit: an adapter request the browser never answers leaves the picture without a word at the
+demo's own address; in a window the window speaks after 15 s.
