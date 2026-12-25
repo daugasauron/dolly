@@ -4,7 +4,10 @@ import { demoTest, shellPrompt } from "../../browser.mjs";
 
 await demoTest("dominoes emptied", { image: "dominoes", webgpu: "window", browser: process.env.DOLLY_BROWSER ?? "chromium", timeout: 280_000 }, async ({ open }) => {
   const { page, prompt, run, start, text } = await open({ prompt: null, viewport: { width: 640, height: 400 } });
-  const drawn = () => page.waitForFunction(() => __dolly.transport.graphicsActive(), null, { timeout: 60_000 });
+  const drawn = () => page.waitForFunction(() => {  // Its picture: the display is its own before it reads keys.
+    const picture = document.querySelector("#gpu-display");
+    return __dolly.transport.graphicsActive() && picture?.checkVisibility() && picture.width === 640 && picture.height === 400;
+  }, null, { timeout: 60_000 });
   await drawn();
   await page.keyboard.press("F10");
   await prompt(shellPrompt);
@@ -21,7 +24,9 @@ await demoTest("dominoes emptied", { image: "dominoes", webgpu: "window", browse
   await page.waitForTimeout(50_000);                       // longer than the chain takes: emptied, it waits
   assert.equal(falling.status, null, "the press did not empty the floor");
   await page.mouse.click(...back, { delay: 100 });
-  assert.equal(await Promise.race([falling.done, page.waitForTimeout(100_000).then(() => "still not over")]), 0);
+  const from = Date.now();
+  assert.equal(await falling.done, 0);
+  console.log(`the rest of the chain took ${((Date.now() - from) / 1000).toFixed(1)} s`);  // Near 50, the wait above shows nothing.
   await run("clear; cat /tmp/name");
   assert.match(await text(), /dominoes: All 3741 lie\./);
 });

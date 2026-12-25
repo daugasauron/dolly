@@ -4,7 +4,10 @@ import { demoTest, shellPrompt } from "../../browser.mjs";
 
 await demoTest("dominoes typed", { image: "dominoes", webgpu: "window", browser: process.env.DOLLY_BROWSER ?? "chromium", timeout: 600_000 }, async ({ open }) => {
   const { page, prompt, run, submit, text } = await open({ prompt: null, viewport: { width: 640, height: 400 } });
-  await page.waitForFunction(() => __dolly.transport.graphicsActive(), null, { timeout: 60_000 });
+  await page.waitForFunction(() => {  // Its picture: the display is its own before it reads keys.
+    const picture = document.querySelector("#gpu-display");
+    return __dolly.transport.graphicsActive() && picture?.checkVisibility() && picture.width === 640 && picture.height === 400;
+  }, null, { timeout: 60_000 });
   await page.keyboard.press("F10");
   await prompt(shellPrompt);
 
@@ -15,8 +18,10 @@ await demoTest("dominoes typed", { image: "dominoes", webgpu: "window", browser:
     assert.equal(Number(ended), status, `${command}\n${await text()}`);
     return said;
   };
-  const [hours, minutes] = (await typed("date +%H:%M", 0)).split(":").map(Number), clock = new Date();
-  assert.ok((clock.getHours() * 60 + clock.getMinutes() - hours * 60 - minutes + 1440) % 1440 < 4, `${hours}:${minutes} at ${clock}`);
+  const from = Date.now(), told = await typed("date +%H:%M", 0), to = Date.now();
+  const clock = at => new Date(at).toTimeString().slice(0, 5), minutes = [clock(to)];
+  for (let at = from; at < to; at += 60_000) minutes.push(clock(at));
+  assert.ok(minutes.includes(told), `${told} is none of ${minutes}`);
   await typed("cat nothing", 1);
   // The longest command there is room for, and one letter more.
   await run(`clear; dominoes -t -c ': ${"x".repeat(38)}'`);
