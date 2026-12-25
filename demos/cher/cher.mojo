@@ -40,7 +40,7 @@ from held import Leases
 from pace import Pace
 from screen import FrameTimes, Screen
 from titles import ground, panel, relabel, tile_at, touch_panel
-from tina import DAMAGE, FRAME, KEY, MOVE, POINTER, POLL_IN, PRESS, PRIMARY, RELEASE, Change, Manager, PollFd, Record, Told, poll
+from tina import DAMAGE, FOCUS, FRAME, KEY, MOVE, POINTER, POLL_IN, PRESS, PRIMARY, RELEASE, Change, Manager, PollFd, Record, Told, poll
 from tina.leases import BUTTON, CANCEL, DOWN, UP, Fingers, Touch
 
 comptime STATE = "/tmp/cher/state"
@@ -443,6 +443,9 @@ def main() raises:
             var typed = len(bindings.typed)
             var keyed = False  # A key, or a click that ended the sequence: the panel follows the keys.
             for record in records:
+                if record.type == FOCUS and record.action == 1:  # Back from a program that had the page: its picture is there.
+                    desk.everything()
+                    screen.lost(desk.width, desk.height)
                 if record.type == POINTER and record.action == PRESS and bindings.typed:
                     bindings.end()  # A click anywhere ends a sequence begun: its panel goes.
                     keyed = True

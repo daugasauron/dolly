@@ -1,5 +1,6 @@
-/* A program that takes the page over whoever has it, green for two seconds; it notes in /tmp/pages how that went. */
+/* A program that takes the page and its keys over whoever has them, green for two seconds; it notes in /tmp/pages how that went. */
 #include <dolly/display.h>
+#include <dolly/input.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -7,7 +8,9 @@
 int main(void) {
   dolly_display_surface surface;
   dolly_display_frame frame;
+  uint64_t keys;
   int status = dolly_display_acquire(&surface);
+  if (status == 0) status = dolly_input_acquire(&keys);
   if (status == 0) status = dolly_display_begin_frame(surface.generation, &frame);
   if (status == 0) {
     for (uint32_t y = 0; y < frame.height; ++y)
