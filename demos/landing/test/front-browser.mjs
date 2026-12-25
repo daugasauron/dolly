@@ -39,6 +39,7 @@ await browserTest("the front page's links", { image: null, timeout: 1_800_000,
   for (const { href, inWindow } of links) {
     const url = new URL(href);
     if (url.origin !== server.origin) { assert.equal(url.protocol, "https:", href); continue; }
+    if (url.pathname === "/") { assert.ok(await page.evaluate(id => document.getElementById(id), url.hash.slice(1)), `${href} is nowhere on the page`); continue; }
     const image = url.pathname.slice(1, -1);
     if (url.hash) assert.ok(image === PROGRAM_IMAGE && apps.has(url.hash.slice(1)), `${href} names no program of cher-apps`);
     if (inWindow && !(known.has(image) && built(image))) { absent.add(image); continue; }

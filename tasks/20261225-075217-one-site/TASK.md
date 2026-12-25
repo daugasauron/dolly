@@ -73,7 +73,9 @@ For comparison: default 2.8, landing 4.4, wine 16.3, workspace 56.8, home-planne
 
 ## Measured, 25 December, on the images from before the unlock round, the PC under a load of about 60
 
-- Windows (`test/windows-browser.mjs`): Chrome and Firefox pass. WebKit does not: a run stops at the second or third window, cause open.
+- Windows (`test/windows-browser.mjs`): Chrome passes. Firefox and WebKit each stopped at a fault, mended since and not run again: the note for the
+  keyboard, and the page's place after Back. Three windows of the default image in WebKit, ten times: all 30 started and answered; of 30 tabs one
+  did not start.
 - Every link of the front page's first version (`demos/landing/test/front-browser.mjs`), Chrome, one run: the 14 images that are built opened in a
   window and closed by Back. The demos were not built there.
 - The default image opened and closed ten times, memory of all the browser's processes after closing: Chrome 341 to 371 MB, Firefox 468 to 532.
@@ -98,5 +100,5 @@ A demo's own page (`demos/IMAGE/public/`) stands at its image's address in place
 
 ## Open
 
-- WebKit; memory after closing; sound after closing; a real phone.
+- A real phone.
 - The npm sandboxes' entry: a live example and the link to the one readme (row 5).
