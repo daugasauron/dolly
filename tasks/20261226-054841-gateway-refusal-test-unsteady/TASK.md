@@ -6,7 +6,9 @@
 
 ## State
 
-Found while the demos of the next version were made, on or after 24 December 2026.
+26 December: the cause is found and the version already has its mend (7c31fcf80, in `round/unlock`); the red came from an older copy of
+the guide. What is left is the second fault below, for the next version: 116a8c5bd on `swarm/gateway-refusal`. Closed once that commit
+is merged and the test is green there.
 
 ## The finding
 
@@ -19,3 +21,26 @@ gateway in the guide, not only of the test: a program would see a broken connect
 
 **Done when:** the cause is shown by a run that makes it happen on purpose, the mend is where the cause is, and the test is green
 100 times running beside a full PC's load.
+
+## Found, 26 December (07)
+
+**The red's cause: the tree it was seen in has an old guide.** `tree-17l` is a copy without git whose `docs/company.md` is of
+25 December 06:02, byte for byte the parent of 7c31fcf80 (06:04), the commit that mends this. The old gateway closed after a refusal
+without saying `Connection: close`; a client that keeps its connection then sent its next request into the closing one: "socket hang up".
+
+| gateway | crowded processor | closing 0.1 s late, on purpose |
+|---|---|---|
+| old (tree-17l) | red in 84 of 936 rounds | 30 of 30 |
+| `round/last-page` 3ac085ad2 | 0 of 852 | 0 of 30 |
+
+`round/last-page` and `next/tina-page` have the mend; main does not.
+
+**The suspicion above is a second fault, a real one, but not the test's:** its "{}" goes out in one write with the headers (1000 of
+1000), so nothing is left unread. A client that still sends when the refusal is given does lose the answer, in this version too:
+65 MB sent, 16 of 20; 1 MB in chunks as a stream, 23 of 200; a body written after the refusal, 200 of 200. The refusals with 1 MB
+get their answer because their length is said and the gateway reads the body first. Mend: 116a8c5bd on `swarm/gateway-refusal`; after
+it all of these get their answer. It changes `docs/company.md`, so it waits for the next version.
+
+**100 runs of the whole test file, four at once, PC at a load of about 50:** 3ac085ad2 100 green, 116a8c5bd 100 green, all 13 tests run
+each time. Beside the same seven files: 2 of 2 green on 3ac085ad2 (47 tests each). Scripts: `scratch-07/gw/` (steps.mjs the rounds, slowclose.sh the
+late closing, probe.mjs the lost answers).
