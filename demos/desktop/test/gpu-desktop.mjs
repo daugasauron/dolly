@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { basename } from "node:path";
 import { chromium } from "playwright-core";
-import { launchInstalledFirefox, snapshotDisplay } from "../../../test/browser.mjs";
+import { launchInstalledFirefox, routeAttributes, snapshotDisplay } from "../../../test/browser.mjs";
 import { startBrowserServer } from "../../../test/browser-server.mjs";
 import { DOLLY_VERSION } from "../../../page/version.mjs";
 
@@ -285,7 +285,7 @@ export async function desktop(name, test) {
     page.setDefaultTimeout(0);
     page.on("pageerror", error => errors.push(error.message));
     page.on("console", message => { if (message.text().startsWith("Dolly GPU:")) errors.push(message.text()); });
-    await page.addInitScript(policy => { globalThis.DOLLY_HTTP_POLICY = policy; }, { rules: [] });
+    await routeAttributes(page, { policy: { rules: [] } });
     await page.goto(`${server.origin}/desktop/`);
     const status = () => page.evaluate(() => document.documentElement.dataset.dollyStatus);
     const ready = await booted(page, name, "the page's boot", async () => ["ready", "failed"].includes(await status()), 240);
