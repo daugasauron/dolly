@@ -62,3 +62,16 @@ the pin is e4b638d0…. Two of its 393 files differ, `rustc-real` and `cargo`, e
 link the libc that changed on this branch. So `scripts/round.sh compiler` changes the pins, `round.sh verdict` does
 not pass, and `scripts/release-checklist.sh` stops at its first step. The C compiler (llvm-cc) and Go are not
 built yet and not compared; both link the same libc.
+
+What a fixed point costs from here, reckoned from the build times in all round logs on this PC (`scratch-R4/fixed-point-cost.mjs`,
+a simulation with four images at once, not a run; padu has no time and Lean's four images are left out):
+
+| Step | Images | On a quiet PC (each image's shortest time) | At today's load (newest time) |
+| --- | --- | --- | --- |
+| Pin the new seeds out of tonight's images | none | minutes | minutes |
+| Build the seeds' own images on them: kernel, llvm-cc, rust-build, cargo, go and what they stand on | 39 | 2 h 00 | 5 h 40 |
+| If those seeds come out different once more: the same step again | 39 | 2 h 00 | 5 h 40 |
+| The whole catalog, those 39 in it | 358 | 5 h 00 | 11 h 45 |
+
+So 5 hours of building if the seeds hold at the first try, 7 if they do not, and the full pass of tests after it. If only
+Rust's seed had changed, the images over Rust would be enough; the C compiler decides that, and it is compared when llvm-cc stands.
