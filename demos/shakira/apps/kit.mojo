@@ -340,8 +340,8 @@ def folded(text: String, letters: Int, most: Int) -> List[String]:
 
 
 def shell(command: String):
-    """Started, not waited for."""
-    var line = String("(", command, ") > /dev/null 2>&1 &\0")
+    """Started, not waited for. In a shell of its own: Dolly's puts one program behind it, not a ( list )."""
+    var line = String("/bin/sh -c ", quoted(command), " > /dev/null 2>&1 &\0")
     _ = external_call["system", Int32](line.unsafe_ptr())
 
 

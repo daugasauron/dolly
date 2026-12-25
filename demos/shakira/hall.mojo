@@ -2723,7 +2723,7 @@ struct Hall(Movable):
                 var let_go = wrapped(atan2(ray[0], -ray[2]) - source.angle)
                 if let_go < 0 or let_go + half > beside + 0.25 or self.tall():
                     wish.angle = source.angle + let_go + (half if not self.tall() else Float32(0))
-                wish.rise = (ray[1] / max(sqrt(ray[0] * ray[0] + ray[2] * ray[2]), Float32(0.01)) * self.far() / h).clamp(-0.2, 0.3)
+                wish.rise = (ray[1] / max(sqrt(ray[0] * ray[0] + ray[2] * ray[2]), Float32(0.01)) * self.far() / h).clamp(-0.13, 0.3)  # All of it above the bar.
         self.wishes.insert(1 if len(self.wishes) > 0 and self.wishes[0].began > 0 else 0, wish^)
 
     def step_cables(mut self, dt: Float32) -> Bool:
