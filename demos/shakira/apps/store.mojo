@@ -36,6 +36,7 @@ struct Package(Copyable, Movable):
     var use: String  # A line that runs as it stands.
     var group: Int
     var megabytes: Float64
+    var unpacked: Float64  # The same, unpacked, with all that it needs: what amy counts.
     var opens: Bool  # It has a window; else a shell shows its commands.
     var whole: Bool  # It takes the whole screen.
     var here: Bool
@@ -51,6 +52,7 @@ struct Package(Copyable, Movable):
         self.use = String()
         self.group = -1
         self.megabytes = 0
+        self.unpacked = 0
         self.opens = False
         self.whole = False
         self.here = False
@@ -154,7 +156,9 @@ struct Store(Program, Movable):
             if i >= 0:
                 self.packages[i].opens = True
                 self.packages[i].whole = parts[3].startswith("page")
-                self.packages[i].megabytes = max(self.packages[i].megabytes, number(String(parts[2].split("/")[0])))
+                var sides = parts[2].split("/")
+                self.packages[i].megabytes = max(self.packages[i].megabytes, number(String(sides[0])))
+                self.packages[i].unpacked = number(String(sides[len(sides) - 1]))
         for line in lines_of(NAMES):
             var parts = line.split(" | ")
             var i = self.at(String(parts[0].strip()))
@@ -604,34 +608,45 @@ def number(text: String) -> Float64:
 
 
 def progress(p: Package, lines: List[String]) -> String:
-    """What amy says last, `amy: fetching NAME 3.1/9.0 MB`, as a sum a person reads."""
+    """What amy says, `amy: fetching NAME 3.1/9.0 MB` a package after the other, as the sum that the bar says too (told_by_amy of
+    front.mojo): `9 of 13 MB`, of what is fetched."""
     var last = String("is asked for")
+    var before: Float64 = 0
+    var got: Float64 = 0
+    var of: Float64 = 0
+    var one = String()
     for raw in lines:
         for piece in raw.split("\r"):
             var line = String(piece.strip())
-            if line:
-                last = line
-    if last.startswith("amy: fetching ") and last.endswith(" MB"):
-        var words = last.split(" ")
-        var sides = words[len(words) - 2].split("/")
-        if len(sides) == 2:
-            var part = number(String(sides[0])) / max(number(String(sides[1])), 0.001)
-            if part > 0:
-                return String(Int(part * 100), " % of ", words[2], ", ", sides[1], " MB")
-        return String("being fetched: ", megabytes(p))
+            if not line:
+                continue
+            last = line
+            if line.startswith("amy: fetching ") and line.endswith(" MB"):
+                var words = line.split(" ")
+                var sides = words[len(words) - 2].split("/")
+                if len(sides) == 2:
+                    before += of if String(words[2]) != one else 0
+                    one = String(words[2])
+                    got = number(String(sides[0]))
+                    of = number(String(sides[1]))
+    var unpacked = max(before + of, p.unpacked)
+    var total = p.megabytes if p.megabytes > 0 else unpacked
+    if last.startswith("amy: ") and before + got > 0:
+        return String(Int((before + got) / unpacked * total + 0.5), " of ", Int(total + 0.5), " MB")
     if last.startswith("amy: "):
         return String("being fetched: ", megabytes(p)) if p.megabytes > 0 else String("being fetched")
     return last
 
 
 def part_of(telling: String) -> Float64:
-    var at = telling.find(" %")
-    return number(String(telling[byte=:at])) / 100 if at > 0 else 0
+    var words = telling.split(" ")
+    return min(number(String(words[0])) / max(number(String(words[2])), 1), 1) if len(words) == 4 and words[1] == "of" else 0
 
 
 def main() raises:
     var group = String(argv()[1]) if len(argv()) > 1 else String()
     var kit = Kit("amy: programs, tools, libraries", 860, 600)
+    kit.window.command("fill 1")  # As large as it is shown: letters are drawn pixel for pixel.
     var store = Store(group)
     store.look(kit)
     run(store, kit)

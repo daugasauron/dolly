@@ -186,6 +186,7 @@ struct Window(Copyable, Movable):
     var asked_at: Int
     var answered: Bool
     var fixed: Bool  # It takes no size but its own.
+    var alone: Bool  # It was the only one in its room when it was first asked for a size.
     var pull_x: Int  # The side it grows at (Grip).
     var pull_y: Int
     var scale: Float32  # The size it is first given.
@@ -213,6 +214,7 @@ struct Window(Copyable, Movable):
         self.surface = 0
         self.fill = False
         self.opened = False
+        self.alone = False
         self.top = 0
         self.bottom = 0
         self.relabel = True
@@ -671,18 +673,27 @@ struct Hall(Movable):
         elif record.type == POINTER and record.action == PRESS:
             self.pressed = id
 
-    def asked(self) -> Tuple[Int, Int]:
-        """The size a window that fills what it is given is asked to take."""
+    def asked(self, alone: Bool = False) -> Tuple[Int, Int]:
+        """The size a window that fills what it is given is asked to take, a larger one where it hangs ALONE in its room."""
         if self.tall():
-            return (Int(Float32(self.width) * 0.92) // 16 * 16, Int(Float32(self.height) * 0.33))
-        return (Int(Float32(self.width) * 0.46) // 16 * 16, Int(Float32(self.height) * 0.56))
+            return (Int(Float32(self.width) * 0.92) // 16 * 16, Int(Float32(self.height) * (Float32(0.6) if alone else Float32(0.33))))
+        return (Int(Float32(self.width) * (Float32(0.6) if alone else Float32(0.5))) // 16 * 16, Int(Float32(self.height) * (Float32(0.68) if alone else Float32(0.6))))
+
+    def alone(self, room: Int) -> Bool:
+        """Whether no more than one window hangs in the room, or is to."""
+        var count = 0
+        for w in self.windows:
+            count += 1 if w.room == room and w.id != 0 else 0
+        for wish in self.wishes:
+            count += 1 if wish.room == room and wish.still == 0 else 0
+        return count <= 1
 
     def fit(mut self, i: Int):
         """A picture larger than the room for it hangs smaller."""
-        var most = self.asked()
+        var most = self.asked(self.windows[i].alone)
         ref s = self.sheets[i]
         self.windows[i].scale = min(
-            Float32(1), min(Float32(most[0]) * 1.12 / Float32(s.width), Float32(most[1]) * 1.12 / Float32(s.height))
+            Float32(1), min(Float32(most[0]) * 1.03 / Float32(s.width), Float32(most[1]) * 1.05 / Float32(s.height))
         )
 
     def open(mut self, change: Change):
@@ -749,7 +760,8 @@ struct Hall(Movable):
             if hangs:
                 self.grow(i, wide, high)
         if fills:
-            var size = self.asked()
+            self.windows[i].alone = self.alone(self.windows[i].room)
+            var size = self.asked(self.windows[i].alone)
             if self.windows[i].wish.given:
                 self.windows[i].size = 1  # It takes the size itself: nothing is left to enlarge.
                 var h = Float32(self.height)
@@ -2169,8 +2181,8 @@ struct Hall(Movable):
         self.columns = 2 if self.tall() else 3
         self.floors = ROOMS // self.columns
         self.fingers = self.held or small
-        var size = self.asked()
         for i in range(len(self.windows)):
+            var size = self.asked(self.windows[i].alone)
             if self.sheets[i].strip != self.strip():
                 self.sheets[i].strip = self.strip()
                 self.sheets[i].stale = True

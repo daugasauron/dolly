@@ -25,6 +25,11 @@ comptime WORD = 3  # something the house does,
 comptime PAPERS = 4  # a file,
 comptime PACKAGE = 5  # any other package.
 
+comptime SETS: List[Tuple[String, String]] = [  # The words that set something, and what else they are looked for by.
+    ("day", "settings theme light dark wallpaper"), ("larger", "settings letters text font size"),
+    ("smaller", "settings letters text font size"), ("glass", "settings theme windows"),
+]
+
 
 @fieldwise_init
 struct Entry(Copyable, Movable):
@@ -85,6 +90,7 @@ struct Finder(Movable):
     var listed: Int  # How much amy had said when it was last read.
     var removable: List[String]  # Installed, and not the image's own.
     var sure: String  # The package that the next word to remove it removes.
+    var agreed: String  # The word that fetches something first, and was told so: the next time it does.
     var going: List[String]  # Being removed.
     var troubles: List[Tuple[String, String]]  # What did not come or go, and why.
     var ends: List[Int]  # The lines whose end has a place to press of its own.
@@ -106,6 +112,7 @@ struct Finder(Movable):
         self.listed = 0
         self.removable = List[String]()
         self.sure = String()
+        self.agreed = String()
         self.going = List[String]()
         self.troubles = List[Tuple[String, String]]()
         self.ends = List[Int]()
@@ -116,6 +123,7 @@ struct Finder(Movable):
         self.open = True
         self.typed = String()
         self.sure = String()
+        self.agreed = String()
         self.chosen = 0
         self.top = 0
         self.drawn = String()
@@ -176,7 +184,10 @@ struct Finder(Movable):
             known.append(package)
             self.entries.append(Entry(HERE if is_here else THERE, name, String("bring ", package), text, String() if is_here else String(said[2].split("/")[0]), String(), whole))
         for one in self.words:
-            self.entries.append(Entry(WORD, one[0], one[1], String(), String(), String(), False))
+            var about = String()
+            for set in materialize[SETS]():
+                about = set[1] if set[0] == one[1] else about
+            self.entries.append(Entry(WORD, one[0], one[1], about, String(), String(), False))
         for folder in materialize[FILES]():
             self.files(folder, 0)
         var sizes = List[Tuple[String, String]]()
@@ -218,6 +229,8 @@ struct Finder(Movable):
             if not typed and (e.kind == WINDOW or e.kind == PACKAGE):
                 continue
             var own = rank(e.name.lower(), e.about.lower(), typed)
+            if e.kind == WORD and e.about and typed.byte_length() > 2 and (" " + e.about).find(" " + typed) >= 0:
+                own = 1300
             if own == 0:
                 continue
             own += kinds[e.kind] if typed else (kinds[e.kind] * 10 - len(self.found))
@@ -321,6 +334,26 @@ struct Finder(Movable):
             self.going.append(package)
         return sure
 
+    def asks(mut self, says: String) -> Bool:
+        """Whether the word fetches something, which is said first: the second time it is done."""
+        for n in range(len(self.found)):
+            ref e = self.entries[self.found[n]]
+            if e.says == says and e.kind != HERE and e.size and e.size != "0" and self.agreed != says:
+                self.agreed = says
+                self.chosen = n
+                self.drawn = String()
+                return True
+        return False
+
+    def again(mut self, hall: Hall, var words: List[Tuple[String, String]]):
+        """A setting was changed: the list stays, with what it is called now."""
+        var typed = self.typed
+        var chosen = self.chosen
+        self.begin(hall, words^)
+        self.typed = typed
+        self.find()
+        self.chosen = min(chosen, max(len(self.found) - 1, 0))
+
     def said(self) -> String:
         """The word of the one chosen; empty where there is none."""
         return self.entries[self.found[self.chosen]].says if self.chosen < len(self.found) else String()
@@ -369,6 +402,9 @@ struct Finder(Movable):
         var trouble = self.trouble(self.chosen)
         if trouble:
             return String("press it: tries again. " if fingers else "Enter: tries again. ", trouble)
+        if self.agreed and self.agreed == self.said():
+            ref e = self.entries[self.found[self.chosen]]
+            return String("Press it again" if fingers else "Enter again", " gets it: ", e.name, ", ", e.size, " MB")
         return self.enters() + ("     C-x: removes it" if self.goes(self.chosen) and not fingers else "")
 
     def enters(self) -> String:

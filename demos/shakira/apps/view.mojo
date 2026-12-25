@@ -500,6 +500,7 @@ def main() raises:
         path = String(unsafe_from_utf8_ptr=buffer.unsafe_ptr()) + "/" + path
     makedirs(SHEETS, exist_ok=True)
     var kit = Kit(name_of(path), 860, 640)
+    kit.window.command("fill 1")  # As large as it is shown: letters are drawn pixel for pixel.
     var view = View(String())
     view.open(kit, path)
     view.list_beside()

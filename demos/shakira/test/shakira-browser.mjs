@@ -16,7 +16,8 @@ for (const browser of browsers) await demoTest(`shakira${phone ? " on a phone's 
   launch: launch[browser], timeout: 400_000 }, async ({ open }) => {
   const { page } = await open({ prompt: null, ...phone ? { device: { viewport: size, deviceScaleFactor: 2.625, hasTouch: true, isMobile: browser === "chromium" } }
     : { viewport: size } });
-  page.on("console", message => console.log(`page: ${message.text()}`));
+  const faults = [];
+  page.on("console", message => { console.log(`page: ${message.text()}`); if (/out of bounds|RuntimeError/.test(message.text())) faults.push(message.text()); });
   const shot = async name => { if (shots) await page.screenshot({ path: `${shots}/shakira-${browser}${phone ? "-phone" : ""}${soft ? "-soft" : ""}-${name}.png` }); };
   const leader = async key => { await page.keyboard.press("`"); await page.keyboard.press(key); };
   const type = async text => { await page.keyboard.type(text, { delay: 25 }); await page.keyboard.press("Enter"); };
@@ -95,6 +96,14 @@ for (const browser of browsers) await demoTest(`shakira${phone ? " on a phone's 
     await delay(3000);
     await shot("10-another-room");
     assert.ok(((await found(green))?.count ?? 0) < 20_000, "in the other room it is not");
+
+    // Windows open while the pointer goes about: one asked for where it is before it was ever drawn ended the house (26 December).
+    for (let window = 0; window < 6; window++) {
+      await leader("t");
+      for (let step = 0; step < 40; step++) { await page.mouse.move(size.width * (0.2 + 0.6 * (step % 20) / 20), size.height * (0.3 + 0.01 * step)); await delay(50); }
+    }
+    assert.deepEqual(faults, [], "no program ended by a fault");
+    await shot("11-six-more");
     console.log("gpu", JSON.stringify(await page.evaluate(() => ({ width: __dolly.gpu.width, height: __dolly.gpu.height, ...__dolly.gpu.stats }))));
   } catch (error) { await shot("failed"); throw error; }
   assert.ok(await page.evaluate(() => __dolly.gpu.stats.presents > 100), "the room is drawn as it moves");

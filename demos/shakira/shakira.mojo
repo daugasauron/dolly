@@ -174,7 +174,7 @@ def stills(mut hall: Hall, supply: Supply):
             if not hall.wishes[n].poster:
                 continue
             size = [960, 600]
-        var most = hall.asked()
+        var most = hall.asked(hall.alone(hall.wishes[n].room))
         var by = min(Float32(most[0]) / Float32(size[0]), Float32(most[1]) / Float32(size[1]))
         hall.still_for(n, name + NOT_YET, max(Int(Float32(size[0]) * by), 1), max(Int(Float32(size[1]) * by), 1))
 
@@ -218,8 +218,8 @@ def words(hall: Hall) -> List[Tuple[String, String]]:
     """What the finder finds beside programs and files: what the house does."""
     return [
         (String("house: all rooms"), String("house")), (String("tidy the room"), String("tidy")),
-        (String("evening") if hall.to_day < 0.5 else String("night"), String("day")), (String("larger letters"), String("larger")),
-        (String("smaller letters"), String("smaller")), (String("glass windows") if not hall.glass else String("paper windows"), String("glass")),
+        (String("Settings: evening") if hall.to_day < 0.5 else String("Settings: night"), String("day")), (String("Settings: larger letters"), String("larger")),
+        (String("Settings: smaller letters"), String("smaller")), (String("Settings: glass windows") if not hall.glass else String("Settings: paper windows"), String("glass")),
         (String("a picture of yours on the wall"), String("picture")), (String("the past of this window"), String("past")),
         (String("window: large"), String("large")), (String("window: onto a wall"), String("wall")), (String("window: onto the terrace"), String("terrace")),
         (String("window: put away"), String("away")), (String("window: close"), String("close")),
@@ -308,6 +308,18 @@ def act(word: String, mut hall: Hall, mut front: Front):
     if what == "remove":  # The finder stays, and asks once more.
         if front.finder.remove(rest):
             start("/etc/shakira/bring remove " + rest)
+        return
+    if front.finder.open and front.finder.asks(word):
+        return
+    if front.finder.open and (what == "day" or what == "larger" or what == "smaller" or what == "glass"):  # The list stays: a setting is tried.
+        if what == "day":
+            hall.to_day = 1 - hall.to_day
+            hall.moving = True
+        elif what == "glass":
+            hall.glaze()
+        else:
+            hall.lettered(hall.text * 115 // 100 + 1 if what == "larger" else hall.text * 87 // 100)
+        front.finder.again(hall, words(hall))
         return
     var called = front.finder.called(word) if front.finder.open else rest
     var again = front.finder.open and what == "programs"

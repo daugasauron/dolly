@@ -125,6 +125,24 @@ struct Layer(Movable):
 comptime COARSEST = 8  # The sketch has a point for so many pixels a side at least: with fewer the rooms are blocks.
 
 
+def _softened(mut points: List[UInt32], w: Int, h: Int, times: Int):
+    """Each point of the sketch's two pictures between its neighbours': where there are few, soft and not in blocks."""
+    for turn in range(times * 2):
+        var before = points.copy()
+        for y in range(h * 2):
+            var rows = y % h
+            for x in range(w):
+                var at = y * w + x
+                var back = (1 if x > 0 else 0) if turn % 2 == 0 else (w if rows > 0 else 0)
+                var on = (1 if x < w - 1 else 0) if turn % 2 == 0 else (w if rows < h - 1 else 0)
+                var sum = UInt32(0)
+                comptime for part in range(3):
+                    comptime shift = UInt32(part * 11)
+                    var three = ((before[at - back] >> shift) & 2047) + 2 * ((before[at] >> shift) & 2047) + ((before[at + on] >> shift) & 2047)
+                    sum |= ((three + 2) // 4) << shift
+                points[at] = sum
+
+
 struct Stage(Movable):
     var device: Device
     var width: Int  # The screen's.
@@ -251,6 +269,7 @@ struct Stage(Movable):
         _ = head^
         if self.sketch_row < h:
             return False
+        _softened(self.sketch_words, w, h, step // 4)
         self.back_for(2)
         self.device.write(self.back, 0, self.sketch_words.unsafe_ptr(), w * h * 2)
         self.sketched = step
@@ -516,6 +535,8 @@ struct Stage(Movable):
 
     def meet(self, number: Int, sheet: Sheet, eye: Vec, ray: Vec, margin: Float32 = 0) -> Hit:
         """Where a ray, told from the eye's room, meets the SHEET of the NUMBER, as it was last set."""
+        if number >= Int(self.written[COUNT]):
+            return Hit(NOWHERE, 0, 0, 0)  # Opened since the last picture: the scene has no words of it yet.
         return hit(self._scene(), HEAD + number * SHEET, moved(self._scene(), sheet.room, eye), ray, margin)
 
     def room_at(self, eye: Eye, x: Float32, y: Float32) -> Int:
@@ -531,7 +552,7 @@ struct Stage(Movable):
         """The window of the model's room that the ray comes to; -1 none."""
         var which = -1
         var nearest = NOWHERE
-        for i in range(min(len(sheets), SHEETS)):
+        for i in range(min(len(sheets), Int(self.written[COUNT]))):
             if sheets[i].material == SHARDED or sheets[i].room != there.to.room or sheets[i].seen < 0.5:
                 continue
             var h = hit(self._scene(), HEAD + i * SHEET, there.to.at, there.ray, Float32(self.height) * 0.02)

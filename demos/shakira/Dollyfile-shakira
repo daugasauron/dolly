@@ -165,6 +165,7 @@ FILE /etc/shakira/fetch
         exit
     fi
     mkdir -p $at
+    while [ -e /tmp/shakira/early/$1 ]; do sleep 0.2; done
     amy install --progress $1 2> $at/$1.said > /dev/null &
     echo $! > $at/$1.pid
     wait $!
@@ -174,11 +175,22 @@ FILE /etc/shakira/have
     #!/bin/slop
     [ -e /etc/dolly/files/$1 ] && exit
     mkdir -p /tmp/shakira/doing
+    if mv /tmp/shakira/early/$1 /tmp/shakira/doing/$1 2> /dev/null; then
+        while [ -e /tmp/shakira/doing/$1 ]; do sleep 0.2; done
+        [ -e /etc/dolly/files/$1 ] && exit
+    fi
     amy install --progress $1 2> /tmp/shakira/doing/$1 > /dev/null
     status=$?
     [ $status = 0 ] || { echo "$1 did not come" >> /tmp/shakira/doing/$1; sleep 5; }
     rm -f /tmp/shakira/doing/$1
     exit $status
+# early PACKAGE: fetches quietly what will soon be wanted. Whoever wants it meanwhile (have) shows how far it is and waits for it.
+FILE /etc/shakira/early
+    #!/bin/slop
+    [ -e /etc/dolly/files/$1 ] && exit
+    mkdir -p /tmp/shakira/early
+    amy install --progress $1 2> /tmp/shakira/early/$1 > /dev/null
+    rm -f /tmp/shakira/early/$1 /tmp/shakira/doing/$1
 # Their small pictures: strokes from point to point on a square of 24.
 FILE /etc/shakira/icons
     terminal 2 4 22 4 22 20 2 20 2 4 / 6 9 10 12 6 15 / 12 16 17 16
@@ -421,6 +433,8 @@ FILE /etc/dolly/init.slop
     printf '\n  A house of windows\n\n  Six rooms, and programs in them, are starting.\n\n'
     printf '  \033[33mpress a room to go in\033[0m; Programs, House and the rooms are at the lower edge\n'
     mkdir -p /tmp/shakira
+    # The editor, once the house has stood for a while: the first Edit took 20 to 28 s without it.
+    /bin/slop -c 'sleep 12; exec /etc/shakira/early nvim' &
     # As cher's session does (demos/cher/Dollyfile-cher-session): ended by itself it starts again, at most three times in a
     # minute, since a browser may take the graphics device from the page. Why it ended is in /tmp/shakira.ends, a line each.
     since=0
