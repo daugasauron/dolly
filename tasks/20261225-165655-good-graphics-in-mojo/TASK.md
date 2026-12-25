@@ -261,7 +261,7 @@ written: then the last good value holds. The lantern uses it for its amber light
 
 ### Built on next/tina-graphics, 25 December, evening
 
-Five commits on eb1cf3c58 (the last, be3bacca3, gives the triangle the same camera), each type-checked, all played from their sources in Dolly; the images are not built.
+Five commits on eb1cf3c58 (the last, be3bacca3, gives the triangle the same camera), each type-checked, all played from their sources in Dolly. tina-mojo is built from them since 19:49; windfield is not.
 
 - **Stage's shape** (c2090f033): a frame has the page's or the window's shape, at most `pixels` of them (1,000,000 unless said; the lantern 600,000), enlarged smoothly above that.
   Played: a PC's page 1280x800, a phone's 390x760 and turned 844x390, in Chromium and Firefox; in cher as a window of its own and beside a terminal. An upright frame sees as wide as a square one.
@@ -271,3 +271,13 @@ Five commits on eb1cf3c58 (the last, be3bacca3, gives the triangle the same came
 - **`Picture.fill`** (6dd2e2271), used by the lantern's glass and by the glow. Glass from a picture against glass from the buffer: 16,596 of 2,396,592 values differ, each by 1 of 255. A frame,
   four by turns, load 67: buffer 5.8, 8.4, 5.3, 6.0 ms, picture 5.2, 6.3, 7.3, 5.7: no difference to be seen, against what was expected above. Its compile was 43 s after the buffer's 60 s, but
   always second in line, so that says nothing yet.
+
+### The copy to open: work/swarm/serve-17-lantern (25 December, 20:17)
+
+`DOLLY_PORT=PORT node demos/tina/serve.mjs` in that folder, path `/play/`. Branch next/tina-page. The image is 7.9 MB; the lantern runs from the start, over a still picture until it has drawn.
+Played with the built image in Chrome (PC, and a phone's page by finger) and in Firefox (PC): colour, turning, growing, a changed number compiled, a mistake shown, the knot. Not on a real phone, and not
+compiled in Firefox at a phone's size. `demos/tina/test/draw-browser.mjs` passes in Chrome (200 s) and Firefox (202 s).
+
+**A running picture doubles the time of a compile.** The lantern with one number changed, by turns in one page in Chrome, load 62 to 67: alone 37.1, 34.9, 37.0 s; beside the running lantern 70.2, 74.6, 85.4 s,
+and the picture then has 12 to 14 frames a second. Why is not looked into. So the page ends the program during a compile and leaves its last picture standing.
+A page's first compile takes longer than a later one: 94 s in Firefox, 132 s and more in Chrome at the same load.
