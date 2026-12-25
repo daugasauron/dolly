@@ -150,6 +150,24 @@ It waits for the next core round. No image has been built from it and no browser
   return. The kernel's part, SDL2's and the test programs pass a native compiler's syntax check, and tina's conversion ran natively. Godot's, raylib's and cher's lines are not compiled.
 - `sdl2-turn` now checks the row "late" and has a new one, a finger held through the change with the mouse held.
 
-**Still to do in the round:** the pins, then points 2 to 5 of the proof. input@0's pointer joins if the row with a mouse and a tap is red on today's images; that row is queued.
+**The pointer has joined** (3e4d9afa5). The same row with a mouse, and with a finger that is the pointer (`SDL_DOLLY_TOUCH=0`), on wave 2's images and the page before the mend, one play a
+browser on the card, load about 90. The mend that is in the round covers fingers of touch@0 only, not the pointer:
+
+| Second click, right at 0.400, 0.250 | Chrome | Firefox |
+|---|---|---|
+| once the page shows the new frame, surface and gpu@0 | 0.400, 0.250 | 0.400, 0.250 |
+| while the page is busy, surface and gpu@0 | 0.200, 0.167 | 0.200, 0.167 |
+| busy from before the first frame | 0.677, 0.997 | 0.258, 0.583 |
+| the program has not drawn at its new size yet | 0.200, 0.167 | 0.200, 0.167 |
+
+Mouse and finger gave the same numbers. A pointer record's x and y are now shares of the picture (`DOLLY_INPUT_WHOLE`, `dolly_input_pixel` and `dolly_input_share` in `input.h`), 0 left of it or above it as
+before. Its readers: the terminal, SDL2, raylib, Godot, Blender, GTK 3 and 4, Qt, Wine, winit (Craft), tina with cher; its writers: `x11-window`, `pi-pane`. Relative motion and the wheel are as they were.
+Checked without an image: every pixel of the sizes tried up to 9,000 comes back exactly; the input ring's six tests; SDL2, raylib, `x11-window` and the fixtures by a compiler; tina, solo and the phone shell built
+natively, cher type-checked. **Not compiled:** Blender, GTK, Qt, Wine, winit, `pi-pane`, and of the terminal only the changed lines without complaint, as the Ghostty headers here are older. `sdl2-turn` has
+the rows with a mouse too.
+
+Writing raylib's drag found a fault of 81dd31b00: a finger's mouse position was the share itself. Mended in 07c09f835.
+
+**Still to do in the round:** the pins, then points 2 to 5 of the proof.
 
 **Decided 25 December (coordinator):** yes to shares with movement for touch@0, on a branch with unit tests, for the next core round together with the kernel's other branches. The pointer joins only if the same row is red with a mouse.
