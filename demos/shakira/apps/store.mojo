@@ -119,7 +119,8 @@ struct Store(Program, Movable):
                     var rest_of = String(about[byte = before.byte_length() :])
                     about = rest_of^
                     break
-            about = String(about.removesuffix("; needs X.").removesuffix(".").removesuffix(", a static library"))
+            var shorter = String(about.removesuffix("; needs X.").removesuffix(".").removesuffix(", a static library"))
+            about = shorter^
             var first = String()
             for c in about.codepoint_slices():
                 first += String(c).upper() if not first and " " in about and "-" not in about.split(" ")[0] else String(c)

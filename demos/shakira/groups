@@ -1,0 +1,11 @@
+Write and edit: mousepad nvim geany emacs-gtk emacs dte vi wordcraft typst
+Office: gridcraft wordcraft deckcraft evince galculator poppler tesseract duckdb sqlite
+Pictures and films: photocraft mtpaint gpicview blender play ffmpeg imagemagick
+Web: ladybird-whitney netsurf
+Games: seven-kingdoms lantern-drift airtime-godot voxel-flyover truck-town dodge-the-creeps snow-globe-build xonotic-game zero-ad-game
+Agents: pi-dolly pi-gpui padu codex pi-desktop pi-llm lfm3 qwen3.5-2b voice
+Files and system: adele pcmanfm system-monitor donna mojo-terminal rclone zip unzip tar gzip xz zstd bzip2 lz4 pigz brotli tree fd ps rclone
+Command line: git git-http curl jq ripgrep less tmux zsh bc xxd dte toybox posix mandoc curl html sendmail secretenv ninja cmake make meson
+Languages: python cyndi go mojo rust zig-llvm ocaml lean cc lua5.5 quickjs janis npm typescript esbuild lua cargo
+For Python: numpy pandas matplotlib seaborn scipy pillow cython jinja2 openpyxl tabulate fonttools python-lsp-server setuptools meson-python pybind11
+Libraries: sdl2 sdl2-image sdl2-mixer sdl2-ttf raylib imgui box3d enet tina whitney max gtk3 glib qtbase freetype libpng libjpeg-turbo libwebp libtiff libxml2 expat eigen openblas onetbb boost-headers fmt pugixml yaml-cpp libuv libevent libffi libsodium icu pcre2 zlib openal libvorbis libogg openexr openimageio opencolorio imath draco llama-cpp llvm tree-sitter xxhash

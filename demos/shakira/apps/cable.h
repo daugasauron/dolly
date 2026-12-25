@@ -15,7 +15,8 @@ typedef struct box box;
 
 typedef struct {
   long run, in, out, took;  // The number of the run, its bytes, its milliseconds.
-  int runs, code;
+  int runs, code;  // The exit code, or 128 and the signal that ended it.
+  int pid;  // The process: the command itself, or the shell where the line is more than one. 0: none runs.
 } box_state;
 
 box *box_make(int number);

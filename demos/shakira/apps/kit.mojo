@@ -57,7 +57,11 @@ struct Kit(Movable):
     var most: Int  # and how far it can.
     var held: Optional[Tuple[Int, Int]]  # Where the pointer went down,
     var dragging: Bool  # and whether it has moved the view since.
+    var over: Tuple[Int, Int]  # Where the pointer is.
     var panned: Tuple[Int, Int]  # How far, since the program last took it.
+    var lifted: Bool  # It has just been let go.
+    var pressed: String  # The word the pointer went down on.
+    var often: Int  # ms between two looks.
     var running: Bool
     var dirty: Bool
 
@@ -79,6 +83,10 @@ struct Kit(Movable):
         self.held = None
         self.dragging = False
         self.panned = (0, 0)
+        self.over = (0, 0)
+        self.pressed = String()
+        self.lifted = False
+        self.often = LOOK
         self.running = True
         self.dirty = True
         self.measure()
@@ -185,21 +193,31 @@ trait Program:
         ...
 
     def wheel(mut self, mut kit: Kit, by: Int, x: Int, y: Int) -> Bool:
-        """The wheel with Control held; whether it was taken."""
+        """The wheel with Control held, or on a word that takes it (`turns`); whether it was taken."""
         ...
+
+    def turns(self, word: String) -> Bool:
+        """Whether the wheel over this word is the program's."""
+        return False
+
+    def drag(mut self, mut kit: Kit, word: String, by: Int) -> Bool:
+        """The pointer went down on WORD and is BY pixels to the right of there; whether that was taken."""
+        return False
 
 
 def run[P: Program](mut program: P, mut kit: Kit) raises:
     var ending = Ending()
     var records = List[Record]()
     var waiting = False  # For the manager's FRAME.
+    var began = 0  # Where the pointer went down, across.
+    var taken = False
     var looked = Int(perf_counter_ns())
     while kit.running:
         var fds: List[PollFd] = [PollFd(kit.window.descriptor(), POLL_IN, 0), PollFd(ending.descriptor(), POLL_IN, 0)]
-        _ = poll(Span(fds), LOOK if waiting else (0 if kit.dirty else (4 if kit.scroller.moving() else LOOK)))
+        _ = poll(Span(fds), kit.often if waiting else (0 if kit.dirty else (4 if kit.scroller.moving() else kit.often)))
         if fds[1].revents != 0:
             return
-        if Int(perf_counter_ns()) - looked > LOOK * 1_000_000:
+        if Int(perf_counter_ns()) - looked > kit.often * 1_000_000:
             looked = Int(perf_counter_ns())
             program.look(kit)
         if fds[0].revents & POLL_IN:
@@ -218,9 +236,16 @@ def run[P: Program](mut program: P, mut kit: Kit) raises:
                     kit.panned = (0, 0)
                     kit.scroller.press(y, Int(perf_counter_ns()))
                     kit.pointed = kit.at(x, y)
+                    kit.pressed = kit.pointed
+                    began = x
+                    taken = False
                     kit.dirty = True
                 elif record.type == POINTER and record.action == MOVE:
-                    if kit.held:
+                    kit.over = (x, y)
+                    if kit.held and kit.pressed and program.drag(kit, String(kit.pressed), x - began):
+                        taken = True
+                        kit.dirty = True
+                    elif kit.held:
                         var from_ = kit.held.value()
                         if not kit.dragging and max(abs(x - from_[0]), abs(y - from_[1])) >= kit.css(SLOP):
                             kit.dragging = True
@@ -237,7 +262,11 @@ def run[P: Program](mut program: P, mut kit: Kit) raises:
                             kit.pointed = word
                             kit.dirty = True
                 elif record.type == POINTER and record.action == RELEASE:
-                    if kit.held and not kit.dragging:
+                    if taken:
+                        kit.lifted = True
+                        _ = program.drag(kit, String(kit.pressed), x - began)
+                        kit.lifted = False
+                    elif kit.held and not kit.dragging:
                         var word = kit.at(x, y)
                         if word and word == kit.pointed:
                             program.say(kit, word)
@@ -248,7 +277,7 @@ def run[P: Program](mut program: P, mut kit: Kit) raises:
                         kit.pointed = String()
                     kit.dirty = True
                 elif record.type == SCROLL:
-                    if record.modifiers & CONTROL != 0 and program.wheel(kit, Int(record.y), 0, 0):
+                    if (record.modifiers & CONTROL != 0 or program.turns(kit.pointed)) and program.wheel(kit, Int(record.y), kit.over[0], kit.over[1]):
                         kit.dirty = True
                     else:
                         kit.scroller.wheel(Int(record.y), record.action, kit.line, kit.view.height, kit.scale, Int(perf_counter_ns()))

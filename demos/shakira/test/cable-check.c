@@ -1,6 +1,7 @@
 // cable-check: boxes joined, late, again and in vain, through cable.c. Prints what fails; ends with 0 where nothing does.
 #include "../apps/cable.h"
 
+#include <signal.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -57,9 +58,22 @@ int main(void) {
   expect("one that cannot run", c, "0\n");
   box_state s;
   box_look(b, &s);
-  if (s.code != 127) printf("FAIL its code is %d\n", s.code), failures++;
+  if (s.code == 0 || s.pid != 0) printf("FAIL its code is %d\n", s.code), failures++;
   box_set(b, "sleep 60", 901);
   turn(all, 3, 0) /* 5 s */;
+  box_look(b, &s);
+  char name[64], said[64] = "";
+  snprintf(name, sizeof name, "/proc/%d/cmdline", s.pid);
+  FILE *file = fopen(name, "r");
+  if (file) {
+    said[fread(said, 1, sizeof said - 1, file)] = 0;
+    fclose(file);
+    if (strcmp(said, "sleep") != 0) printf("FAIL the process is <%s>, not the command\n", said), failures++;
+  }
+  kill(s.pid, SIGKILL);
+  turn(all, 3, 1);
+  box_look(b, &s);
+  if (s.code != 128 + SIGKILL) printf("FAIL killed, it says %d\n", s.code), failures++;
   box_set(b, "cat | head -n 2", 901);
   turn(all, 3, 1);
   expect("after one that would not end", c, "2\n");

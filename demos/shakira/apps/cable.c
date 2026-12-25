@@ -1,4 +1,5 @@
 // See cable.h.
+#define _GNU_SOURCE
 #include "cable.h"
 
 #include <errno.h>
@@ -96,8 +97,14 @@ static void stop(box *b) {
     if (kill(-b->child, SIGTERM) != 0) kill(b->child, SIGTERM);
     waitpid(b->child, NULL, 0);
   }
-  b->child = 0;
+  b->child = b->state.pid = 0;
   b->state.runs = 0;
+}
+
+// Whether LINE is one command: the shell then becomes it, and what `ps` shows and `kill` ends is the command.
+static int single(const char *line) {
+  const size_t first = strcspn(line, " ");
+  return strpbrk(line, "|&;<>()$`{}\n") == NULL && memchr(line, '=', first) == NULL;
 }
 
 static void start(box *b) {
@@ -145,10 +152,13 @@ static void start(box *b) {
   sigaddset(&plain, SIGPIPE);
   posix_spawnattr_setsigdefault(&how, &plain);
   posix_spawnattr_setflags(&how, POSIX_SPAWN_SETPGROUP | POSIX_SPAWN_SETSIGDEF);
-  char *arguments[] = {"sh", "-c", b->line, NULL};
+  char *line = NULL;
+  if (asprintf(&line, "%s%s", single(b->line) ? "exec " : "", b->line) < 0) return;
+  char *arguments[] = {"sh", "-c", line, NULL};
   const int failed = posix_spawn(&b->child, "/bin/sh", &actions, &how, arguments, environ);
   posix_spawn_file_actions_destroy(&actions);
   posix_spawnattr_destroy(&how);
+  free(line);
   close(in[0]);
   close(out[1]);
   b->feeds = in[1];
@@ -163,6 +173,7 @@ static void start(box *b) {
     return;
   }
   b->state.runs = 1;
+  b->state.pid = b->child;
   if (b->source < 0) shut(&b->feeds);
 }
 
