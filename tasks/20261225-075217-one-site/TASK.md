@@ -63,6 +63,10 @@ For comparison: default 2.8, landing 4.4, wine 16.3, workspace 56.8, home-planne
   garbage collection: after it 1 document, 1 frame, 551 MB; no Worker 2 s after a closing.
 - The same in Firefox: 576 590 609 626 643 1139 1158 1174 1180 1203; from the sixth closing on one Worker stayed. Firefox, default image, thirty
   times: 541 to 652, the last ten (595 to 652, average 620) above the ten before (563 to 634, average 588).
+  The desktop again, with the browser's collection forced after each closing, fifteen times: 553 to 589, then 518 to 538: nothing of ours is kept.
+  Ten more without: 560 rising to 696, uncollected. The Worker that stayed did not come again in these 25 closings; its name is not known, and a
+  plain page without Dolly (100 frames of 8 Workers) left none.
+- Sound ends with the window: Chrome lists no audio context 0.5 s after closing gorge, the office or the dominoes.
 - Hosted demos in a window, its corner dragged through seven sizes and quickly, Chrome on the card: gorge, forest-alone, gravity, world,
   every-byte-land, rise, shakira, the office and the new dominoes come to each last size; bell keeps an old one (mended in its own page, on
   swarm/any-bell). One change while they start: right in eight, not tried with dominoes and the office.
