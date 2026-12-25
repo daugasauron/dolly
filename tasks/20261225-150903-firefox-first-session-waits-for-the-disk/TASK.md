@@ -37,7 +37,8 @@ those of the merged page:
 Load 45 to 52. A slowed start shows "loading", no error, and a build log that creeps, a line in
 several seconds; it would end the test as the red run ended, by its 180 s.
 
-**That the red run was this is an inference.** What speaks for it: from 13:58:00 to 14:01:00 the disk's writes
+**The red run was most likely the disk: an inference.** R4's ten runs in each browser from 14:52 to 15:23, load
+43 to 105 and the profile still on the disk, were all green. What speaks for it: from 13:58:00 to 14:01:00 the disk's writes
 waited 71 to 278 ms, and for a minute and a half of that it did 5 to 8 flushes a second (50 to 90 in much of the
 green runs' time). At 8 a second 2,242 fsyncs take 280 s. The flushes could also be few because Firefox had
 stopped for another reason; that is not excluded.
@@ -51,8 +52,11 @@ Two other starts of that kind stood for 180 s this week and named no cause: `scr
    since 22 December; the demos' own launch had been left out. sdl-cher in Firefox: 54 and 52 s at load 61 to 63,
    98 to 121 s before (other runs, other load). Costs up to 700 MB of the boxes' memory for each running Firefox.
    The installed Firefox, in a window, still has its profile on the disk.
-2. e09b5fa30, the page: a build no longer writes the packs it downloads to the pack store, only to remove them
-   once the image cache holds the images. In turns, the profile on the disk:
+2. The page (e09b5fa30, mended by 56044d449 after R3 read it): a build no longer writes the packs it downloads to
+   the pack store, only to remove them once the image cache holds the images. It keeps those that several of the
+   images it reads share: keeping none downloads each once for every image that names it (system's rebuild 69 MB in
+   place of 41, R3; tried and dropped before, tasks/20261105-173500-image-store-twice). Measured with e09b5fa30, which
+   keeps none; this session's images share none. In turns, the profile on the disk:
 
 | | fsyncs | open after, s |
 | --- | --- | --- |
@@ -63,9 +67,9 @@ Two other starts of that kind stood for 180 s this week and named no cause: `scr
 
    Chrome: 21, 22, 22 s before, 20, 22, 31 s after: no gain. No image is rebuilt.
 
-   Green on round/unlock's images (aa9e1315c with both commits, tree-r5ff), once in each browser: pack-store,
+   Green on round/unlock's images (aa9e1315c with bddf8ee7b and e09b5fa30, tree-r5ff), once in each browser: pack-store,
    pack-retry, custom-session, image-network, image-input, sdl-cher; the unit tests packaged-snapshot and
-   snapshot-packs. Not run on round/next-core's own images, which do not exist yet.
+   snapshot-packs. The mended form 56044d449 is queued, image-browser with it. Not run on round/next-core's own images.
 
 ### Left
 
