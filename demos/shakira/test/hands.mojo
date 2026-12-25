@@ -321,6 +321,10 @@ def two_fingers(mut room: Room) raises:
     for contact in [1, 2]:
         room.hall.up(room.stage, contact, to[0], to[1], Record.of(POINTER, RELEASE))
     expect(len(room.hall.hands) == 0 and room.hall.windows[i].opened, "and all is let go")
+    # Of two fingers that come one after the other only the first is the primary pointer, and the next one down after it.
+    expect(room.hall.leads(1, True, False) and not room.hall.leads(2, True, False), "the first finger leads, not the second")
+    expect(room.hall.leads(1, False, True) and not room.hall.leads(2, False, False), "nor once the first has lifted")
+    expect(room.hall.leads(3, True, False) and not room.hall.leads(2, False, True) and room.hall.leads(3, False, True), "but the next that comes down")
     room.hall.home()
     room.settle()
 

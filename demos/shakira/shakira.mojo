@@ -640,7 +640,6 @@ def main() raises:
     var pulled = -1  # The finger's contact that moves the finder's list,
     var pulled_y: Float32 = 0  # from where, and the line that was first then.
     var pulled_top = 0
-    var first = -1  # The finger that was the first down: the primary pointer, for programs that know only one.
     makedirs(WINDOWS, exist_ok=True)
     with open(HOME + "/pid", "w") as f:
         f.write(String(external_call["getpid", Int32]()), "\n")
@@ -715,11 +714,7 @@ def main() raises:
                 var y = Float32(Int(touch.y))
                 var over = touch.phase == UP or touch.phase == CANCEL
                 var record = Record.of(POINTER, PRESS if touch.phase == DOWN else (RELEASE if over else UInt32(2)))
-                if touch.phase == DOWN and first < 0:
-                    first = Int(touch.id)
-                record.flags = PRIMARY if first == Int(touch.id) else 0
-                if over and first == Int(touch.id):
-                    first = -1
+                record.flags = PRIMARY if hall.leads(Int(touch.id), touch.phase == DOWN, over) else 0
                 record.a = touch.id + 1
                 record.b = touch.pressure
                 var contact = Int(touch.id) + 1

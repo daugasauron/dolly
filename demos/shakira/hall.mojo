@@ -293,6 +293,7 @@ struct Hall(Movable):
     var way: Vec  # From one room to the next: where it began, told from the new one,
     var trip: Float32  # and how much of it is left.
     var housed: Bool  # It is outside now.
+    var leader: Int  # The finger that is the primary pointer (`leads`), -1 none.
     var pointed: Int  # The room marked from there.
     var names: List[String]  # The rooms', on SIGNS over their windows, seen from outside.
     var signs: List[Sheet]
@@ -369,6 +370,7 @@ struct Hall(Movable):
         self.way = vec(0, 0, 0)
         self.trip = 0
         self.housed = False
+        self.leader = -1
         self.pointed = 0
         self.names = [String("desk"), String("agents"), String("play"), String("film")]
         self.signs = List[Sheet]()
@@ -881,6 +883,15 @@ struct Hall(Movable):
             if w.wish.command and w.opened:
                 text += String(id, "\n")
         return text
+
+    def leads(mut self, finger: Int, down: Bool, over: Bool) -> Bool:
+        """Whether this finger is the primary pointer, for programs that know only one: the first that is down, until it lifts."""
+        if down and self.leader < 0:
+            self.leader = finger
+        var leads = self.leader == finger
+        if over and leads:
+            self.leader = -1
+        return leads
 
     def gone(mut self, id: UInt64, mut stage: Stage):
         var i = self.find(id)
