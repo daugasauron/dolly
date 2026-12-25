@@ -8,14 +8,14 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname } from "node:path";
-import { documentsPage, imagesPage } from "../../../scripts/package-domain.mjs";
+import { documentsPage, frontPage, imagesPage, PROGRAM_IMAGE } from "../../../scripts/package-domain.mjs";
 import { mimeTypes, siteContentSecurityPolicy } from "../../../scripts/serve.mjs";
 import { browserTest } from "../../../test/browser.mjs";
 
 const project = new URL("../../..", import.meta.url), domain = new URL("sites/slopshare.dev/", project);
 const read = path => readFile(new URL(path, project), "utf8");
 async function handle(request, response, path, headers) {
-  const page = path === "" ? await readFile(new URL("index.html", domain))
+  const page = path === "" ? frontPage(await readFile(new URL("index.html", domain), "utf8"))
     : path === "/agents" ? await readFile(new URL("agents/index.html", domain))
     : path === "/images" ? imagesPage(await read("index.html"))
     : path === "/docs" ? documentsPage(await read("menu.html"), await read("README.md"), "0.0.0")
@@ -40,7 +40,7 @@ await browserTest("the front page's links", { image: null, timeout: 1_800_000,
     const url = new URL(href);
     if (url.origin !== server.origin) { assert.equal(url.protocol, "https:", href); continue; }
     const image = url.pathname.slice(1, -1);
-    if (url.hash) assert.ok(image === "landing" && apps.has(url.hash.slice(1)), `${href} names no program of cher-apps`);
+    if (url.hash) assert.ok(image === PROGRAM_IMAGE && apps.has(url.hash.slice(1)), `${href} names no program of cher-apps`);
     if (inWindow && !(known.has(image) && built(image))) { absent.add(image); continue; }
     assert.equal((await page.request.get(href)).status(), 200, href);
     if (inWindow && !opening.has(image)) opening.set(image, href);

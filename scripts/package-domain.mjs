@@ -28,6 +28,10 @@ export const inWindows = (page, images) => page.replace(/<a href="\.\.\/([a-z0-9
   images.includes(name) ? `<a href="../${name}/" data-window="${name}">` : link)
   .replace("</body>", '  <script type="module" src="../site/windows.mjs"></script>\n  </body>');
 
+// The image that runs one program by its name in the address: the front page writes "./program/#python".
+export const PROGRAM_IMAGE = "landing";
+export const frontPage = page => page.replaceAll('"./program/#', `"./${PROGRAM_IMAGE}/#`);
+
 // The release's menu (its index.html) as the domain's images/index.html.
 export function imagesPage(menu) {
   if (!menu.includes("<!-- site-links -->")) throw Error("index is missing the site-links marker");
@@ -77,7 +81,7 @@ export async function packageDomain(site) {
   for (const folder of ["agents", "front"]) {
     await cp(new URL(folder, domain), resolve(site, folder), { recursive: true, force: false, errorOnExist: true });
   }
-  const pages = { "index.html": await read("index.html"), "images/index.html": imagesPage(menu),
+  const pages = { "index.html": frontPage(await read("index.html")), "images/index.html": imagesPage(menu),
     "docs/index.html": documentsPage(menu, await read("../../README.md"), DOLLY_VERSION) };
   const listed = [...menu.matchAll(/ data-image="([a-z0-9-]+)"/g)].map(([, image]) => image);
   for (const path of ["agents/index.html", "sessions/index.html"]) {

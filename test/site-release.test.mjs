@@ -10,7 +10,7 @@ import { rootPaths } from "../scripts/release-layout.mjs";
 import { createReleaseServer } from "../scripts/serve.mjs";
 import { sha256 } from "../scripts/sha256.mjs";
 import { pathToFileURL } from "node:url";
-import { documentsPage, imagesPage, ownPages, packageDomain } from "../scripts/package-domain.mjs";
+import { documentsPage, frontPage, imagesPage, ownPages, packageDomain } from "../scripts/package-domain.mjs";
 import { DOLLY_VERSION } from "../page/version.mjs";
 
 test("a demo's own page stands at its image's address, and names nothing from the server's root", async t => {
@@ -38,7 +38,8 @@ test("domain packaging adds the showcase, with public navigation and pinned medi
   // The front page leads to the site's other pages; every relative link of it is without a version of its own.
   const front = await readFile(resolve(root, "domain/index.html"), "utf8");
   for (const path of ["agents", "images", "licences", "changelog", "docs"]) assert.match(front, new RegExp(`href="\\./${path}/"`), path);
-  assert.ok(!/href="\/|https?:\/\/slopshare/.test(front));
+  assert.ok(!/href="\/|https?:\/\/slopshare|"\.\/program\//.test(front));
+  assert.equal(frontPage('<a href="./program/#python">'), '<a href="./landing/#python">');
   const page = await readFile(resolve(root, "domain/agents/index.html"), "utf8");
   // Its links are relative, so they lead to this site's pages wherever it is mounted.
   const links = [...page.matchAll(/<a href="([^"]+)"/g)].map(([, link]) => new URL(link, "https://site.example/v0.1.0/agents/").pathname);

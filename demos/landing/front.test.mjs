@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
+import { PROGRAM_IMAGE } from "../../scripts/package-domain.mjs";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const page = read("../../sites/slopshare.dev/index.html");
@@ -16,8 +17,8 @@ test("every window opens an image the site has, or a tile of the landing", () =>
   const images = new Set(read("../../config/domain-pages-images.txt").split(/\s+/));
   assert.ok(windows.length > 0);
   for (const [, image, tile] of windows) {
-    assert.ok(images.has(image), image);
-    if (tile !== undefined) assert.ok(image === "landing" && tiles.has(tile), tile);
+    assert.ok(images.has(image === "program" ? PROGRAM_IMAGE : image), image);
+    if (tile !== undefined) assert.ok(["program", PROGRAM_IMAGE].includes(image) && tiles.has(tile), tile);
   }
 });
 

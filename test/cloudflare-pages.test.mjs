@@ -102,7 +102,7 @@ test("one deployment serves every published version under its path and nothing e
     "dist/static/system/main.c": source("v0.10.0"), "dist/dolly.data": manifest, "dist/dolly.data.part-0": seed[0], "dist/dolly.data.part-1": seed[1],
     "dist/static/default/zig.tar": data, [pack]: "{}", [`${pack}.part-0`]: "pack", "page/browser.mjs": "export {};\n" },
     versionHeaders(["dist/static/default/zig.tar"]));
-  await publish(archive, "v0.2.0", { "index.html": page, "Dollyfile-system": recipe("v0.2.0"),
+  await publish(archive, "v0.2.0", { "index.html": page, "gone/index.html": page, "Dollyfile-system": recipe("v0.2.0"),
     "dist/static/system/main.c": source("v0.2.0"), "dist/dolly.data": "small seed" });
   const summary = await exportCloudflarePages(archive, output);
   assert.deepEqual([summary.newest, Object.keys(summary.versions)], ["v0.10.0", ["v0.1.0", "v0.2.0", "v0.10.0"]]);
@@ -116,6 +116,9 @@ test("one deployment serves every published version under its path and nothing e
   assert.deepEqual([root302.status, root302.headers.get("location")], [302, "/v0.10.0/"]);
   // A page the newest version has is found without a version too.
   assert.equal((await get("/default/")).headers.get("location"), "/v0.10.0/default/");
+  // One that only an older version has leads to the front page.
+  assert.equal((await get("/gone/")).headers.get("location"), "/v0.10.0/");
+  assert.equal((await get("/v0.2.0/gone/")).status, 200);
   for (const path of ["/index.html", "/desktop/", "/Dollyfile-system", "/dist/static/system/main.c", "/deployment.sha256", "/_headers", "/dist/packs/"]) {
     assert.equal((await get(path)).status, 404, path);
   }

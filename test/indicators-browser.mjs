@@ -3,7 +3,8 @@ import { browserTest, workbench } from "./browser.mjs";
 
 // The page's indicators show when the page is ready, hide ten seconds later
 // (on the page's clock, which the test advances) and follow Ctrl+Shift+F,
-// which the guest never reads. A download offer shows them and holds them
+// which the guest never reads. A press hides them at once where nothing but a
+// passing note shows, but not a modifier, which may begin the chord. A download offer shows them and holds them
 // shown until it is answered. Hidden, they leave the bottom corners to a
 // program's own controls; shown, the offer takes its click.
 const server = { fixtures: { "corner-control.c": "test/fixtures/corner-control.c" } };
@@ -20,6 +21,22 @@ await browserTest("indicators", { image: "system", server, browsers: ["chromium"
   assert.equal(await submit(`curl -fsS ${server.origin}/fixture/corner-control.c -o ${probe}.c && cc ${probe}.c -o ${probe}`), 0, await text());
   await page.clock.fastForward(5000);
   assert.equal(await shown(), false, "the indicators outlived their ten seconds");
+
+  // A note that passes, and one that a press must leave alone.
+  const show = passing => page.evaluate(async passing => (await import("/page/page-indicators.mjs")).showIndicators(passing), passing);
+  await show(true);
+  await page.keyboard.press("Control");
+  assert.equal(await shown(), true, "a modifier hid the indicators");
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(await shown(), false, "a key left a passing note");
+  await show(true);
+  await page.mouse.click(300, 200);
+  assert.equal(await shown(), false, "a click left a passing note");
+  await show(false);
+  await show(true);
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(await shown(), true, "a key hid a note that keeps its time");
+  await elapse();
 
   assert.equal(await submit("download /etc/dolly/Dollyfile"), 0);
   assert.equal(await downloads.isVisible(), true, "a waiting download did not show the indicators");
