@@ -176,6 +176,12 @@ await browserTest("html", { image: "system", timeout: 300_000 }, async ({ name, 
   for (const key of ["Space", "Space", "Space", "Backspace", "Backspace", "Backspace"]) await page.keyboard.press(key);
   await page.waitForTimeout(1000);
   assert.equal(more, 0, "spaces typed after Save picture saved it again");
+  // By keyboard it is saved once, and the terminal gets nothing of that Enter.
+  const before = await text();
+  await popup.getByRole("button", { name: "Save picture" }).focus();
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(1000);
+  assert.deepEqual([more, await text(), await page.evaluate(() => document.activeElement.id)], [1, before, "keyboard"]);
   await page.keyboard.press("Escape");
   // Goes with tasks/20261225-212540-interrupt-discards-typed-input: until then Escape takes the shell's next key with it, this one.
   await page.keyboard.press("Backspace");
