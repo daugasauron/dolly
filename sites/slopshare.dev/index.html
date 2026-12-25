@@ -44,9 +44,9 @@
       h2 { margin: 0 0 0.6rem; color: #b7b1a6; font-size: 0.9rem; text-transform: uppercase; }
       .card, .tiles a { border: 1px solid #77736c; text-decoration: none; }
       .card b, .tiles b { color: #f2d45c; font-weight: inherit; }
-      .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 0.6rem; }
+      .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: 0.6rem; }
       .new { margin: 1rem 0 2.2rem; }
-      .new .card:nth-child(-n + 3) { grid-column: 1 / -1; }
+      .new .card:nth-child(-n + 4) { grid-column: 1 / -1; }
       .card { display: block; padding-bottom: 0.6rem; }
       .card img, .card i { position: relative; display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; background: #1c1c1c; }
       /* A plain field where a picture does not come. */
@@ -57,9 +57,9 @@
       .start { grid-template-columns: 1fr; }
       .start .card { display: grid; grid-template-columns: 38% 1fr; grid-template-rows: auto 1fr; padding: 0; }
       .start img { grid-row: 1 / 3; align-self: start; }
-      .new .card:nth-child(-n + 3) b { font-size: 1.25rem; }
+      .new .card:nth-child(-n + 4) b { font-size: 1.25rem; }
       .groups section { margin-top: 1.9rem; }
-      .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 0.5rem; }
+      .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: 0.5rem; }
       .tiles a { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 0.7rem; align-content: center; min-height: 4rem; padding: 0.5rem 0.6rem; line-height: 1.35; }
       .tiles img, .tiles i { grid-row: span 2; align-self: center; width: 40px; height: 40px; }
       .tiles i { border: 1px solid #77736c; color: #f2d45c; font-style: normal; font-size: 22px; line-height: 38px; text-align: center; }
@@ -77,12 +77,7 @@
       footer li a { display: inline-block; padding: 0.45rem 0; }
       @media (min-width: 44rem) {
         .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; }
-        .new .card:nth-child(-n + 2) { grid-column: span 2; }
-        .new .card:nth-child(3) { display: grid; grid-template-columns: 5fr 3fr; grid-template-rows: 1fr 1fr; padding: 0; }
-        .new .card:nth-child(3) :is(img, i) { grid-row: 1 / 3; aspect-ratio: 2; object-fit: cover; }
-        .new .card:nth-child(3) :is(b, span) { padding-inline: 1.6rem; }
-        .new .card:nth-child(3) b { align-self: end; font-size: 1.5rem; }
-        .new .card:nth-child(3) span { font-size: 1rem; }
+        .new .card:nth-child(-n + 4) { grid-column: span 2; }
         .start { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         .start .card { display: block; padding-bottom: 0.6rem; }
         .tiles { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
@@ -104,8 +99,10 @@
             <b>Dominoes, one evening long</b> <span>6,952 stones and one push.</span></a>
           <a class="card" href="./gorge/" data-window="Six worlds" data-still><img src="./front/gorge-page.webp" alt="" width="1280" height="800" decoding="async">
             <b>Six worlds to walk through</b> <span>A street in the rain, a reef, a canyon, snow, crystals, a cathedral.</span></a>
+          <a class="card" href="./windfield/" data-window="A field in the wind" data-still><img src="./front/windfield-page.webp" alt="" width="1280" height="800" loading="lazy" decoding="async">
+            <b>A field in the wind</b> <span>Grass and paper cranes. Draw where the wind blows.</span></a>
           <a class="card" href="./machine-page/" data-window="Dolly from inside" data-still><img src="./front/machine-page-page.webp" alt="" width="1280" height="800" loading="lazy" decoding="async">
-            <b>Dolly from inside</b> <span>Type a command and see the programs, their memory and the files.</span></a>
+            <b>Dolly from inside</b> <span>Type a command and see the programs, their memory and the files. 61 MB.</span></a>
           <a class="card" href="./furor/" data-window="The office" data-still><img src="./front/furor-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>An office you can break</b> <span>Seven tools, and it goes back together.</span></a>
           <a class="card" href="./forest-alone/" data-window="The forest" data-still><img src="./front/forest-alone-page.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
@@ -138,11 +135,11 @@
         <section>
           <h2>Agents</h2>
           <div class="tiles">
-          <a href="./landing/#pi-gpui" data-window="Pi GPUI"><img src="./front/pi-gpui.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Pi GPUI</b> <small>coding agent</small></a>
-          <a href="./landing/#padu" data-window="Padu"><img src="./front/padu.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Padu</b> <small>coding agents</small></a>
-          <a href="./landing/#pi-dolly" data-window="Pi"><img src="./front/pi.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Pi</b> <small>coding agent</small></a>
-          <a href="./landing/#codex" data-window="Codex"><img src="./front/codex.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Codex</b> <small>coding agent</small></a>
-          <a href="./landing/#pi-desktop" data-window="Pi Desktop"><img src="./front/pi.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Pi Desktop</b> <small>sees the screen</small></a>
+          <a href="./program/#pi-gpui" data-window="Pi GPUI"><img src="./front/pi-gpui.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Pi GPUI</b> <small>coding agent</small></a>
+          <a href="./program/#padu" data-window="Padu"><img src="./front/padu.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Padu</b> <small>coding agents</small></a>
+          <a href="./program/#pi-dolly" data-window="Pi"><img src="./front/pi.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Pi</b> <small>coding agent</small></a>
+          <a href="./program/#codex" data-window="Codex"><img src="./front/codex.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Codex</b> <small>coding agent</small></a>
+          <a href="./program/#pi-desktop" data-window="Pi Desktop"><img src="./front/pi.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Pi Desktop</b> <small>sees the screen</small></a>
           </div>
         </section>
         <section>
@@ -151,25 +148,25 @@
           <a href="./gridcraft-sales/" data-window="GridCraft"><img src="./front/gridcraft.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>GridCraft</b> <small>spreadsheet</small></a>
           <a href="./wordcraft-handbook/" data-window="WordCraft"><img src="./front/wordcraft.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>WordCraft</b> <small>documents</small></a>
           <a href="./deckcraft-aurora/" data-window="DeckCraft"><img src="./front/deckcraft.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>DeckCraft</b> <small>slides</small></a>
-          <a href="./landing/#evince" data-window="Evince"><img src="./front/evince.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Evince</b> <small>PDF reader</small></a>
-          <a href="./landing/#galculator" data-window="Galculator"><img src="./front/galculator.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Galculator</b> <small>calculator</small></a>
+          <a href="./program/#evince" data-window="Evince"><img src="./front/evince.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Evince</b> <small>PDF reader</small></a>
+          <a href="./program/#galculator" data-window="Galculator"><img src="./front/galculator.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Galculator</b> <small>calculator</small></a>
           </div>
         </section>
         <section>
           <h2>Pictures and 3D</h2>
           <div class="tiles">
           <a href="./photocraft-photos/" data-window="PhotoCraft"><img src="./front/photocraft.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>PhotoCraft</b> <small>photo editor</small></a>
-          <a href="./landing/#godot-editor" data-window="Godot"><img src="./front/godot-editor.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Godot</b> <small>game editor</small></a>
-          <a href="./landing/#blender" data-window="Blender"><img src="./front/blender.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Blender</b> <small>3D</small></a>
-          <a href="./landing/#mtpaint" data-window="mtPaint"><img src="./front/mtpaint.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>mtPaint</b> <small>painting</small></a>
-          <a href="./landing/#gpicview" data-window="GPicView"><img src="./front/gpicview.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>GPicView</b> <small>pictures</small></a>
+          <a href="./program/#godot-editor" data-window="Godot"><img src="./front/godot-editor.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Godot</b> <small>game editor</small></a>
+          <a href="./program/#blender" data-window="Blender"><img src="./front/blender.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Blender</b> <small>3D</small></a>
+          <a href="./program/#mtpaint" data-window="mtPaint"><img src="./front/mtpaint.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>mtPaint</b> <small>painting</small></a>
+          <a href="./program/#gpicview" data-window="GPicView"><img src="./front/gpicview.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>GPicView</b> <small>pictures</small></a>
           </div>
         </section>
         <section>
           <h2>Games</h2>
           <div class="tiles">
-          <a href="./landing/#classicube-game" data-window="ClassiCube"><img src="./front/classicube-game.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>ClassiCube</b> <small>block world</small></a>
-          <a href="./landing/#seven-kingdoms" data-window="Seven Kingdoms"><img src="./front/seven-kingdoms.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Seven Kingdoms</b> <small>strategy</small></a>
+          <a href="./program/#classicube-game" data-window="ClassiCube"><img src="./front/classicube-game.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>ClassiCube</b> <small>block world</small></a>
+          <a href="./program/#seven-kingdoms" data-window="Seven Kingdoms"><img src="./front/seven-kingdoms.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Seven Kingdoms</b> <small>strategy</small></a>
           <a href="./xonotic/" data-window="Xonotic"><img src="./front/xonotic-game.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Xonotic</b> <small>shooter, 900 MB</small></a>
           <a href="./zero-ad/" data-window="0 A.D."><img src="./front/zero-ad-game.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>0 A.D.</b> <small>strategy, 1.8 GB</small></a>
           </div>
@@ -178,7 +175,7 @@
           <h2>Internet and data</h2>
           <div class="tiles">
           <a href="./ladybird-browser/" data-window="Ladybird"><img src="./front/ladybird.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Ladybird</b> <small>web browser</small></a>
-          <a href="./landing/#netsurf" data-window="NetSurf"><img src="./front/netsurf.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>NetSurf</b> <small>web browser</small></a>
+          <a href="./program/#netsurf" data-window="NetSurf"><img src="./front/netsurf.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>NetSurf</b> <small>web browser</small></a>
           <a href="./cyndi-sales/" data-window="Cyndi"><img src="./front/cyndi.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Cyndi</b> <small>data and plots</small></a>
           <a href="./home-planner/" data-window="Home planner"><img src="./front/home-planner.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Home planner</b> <small>a flat, with an agent</small></a>
           </div>
@@ -186,25 +183,25 @@
         <section>
           <h2>Programming</h2>
           <div class="tiles">
-          <a href="./landing/#python" data-window="Python"><img src="./front/python.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Python</b> <small>its prompt</small></a>
-          <a href="./landing/#go" data-window="Go"><img src="./front/go.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Go</b> <small>compiler</small></a>
-          <a href="./landing/#mojo" data-window="Mojo"><img src="./front/mojo.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Mojo</b> <small>compiler</small></a>
-          <a href="./landing/#rust" data-window="Rust"><img src="./front/rust.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Rust</b> <small>compiler</small></a>
-          <a href="./landing/#zig-llvm" data-window="Zig"><img src="./front/zig-llvm.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Zig</b> <small>compiler</small></a>
-          <a href="./landing/#lean" data-window="Lean"><img src="./front/lean.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Lean</b> <small>proofs, 770 MB</small></a>
-          <a href="./landing/#ocaml" data-window="OCaml"><img src="./front/ocaml.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>OCaml</b> <small>its prompt</small></a>
+          <a href="./program/#python" data-window="Python"><img src="./front/python.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Python</b> <small>its prompt</small></a>
+          <a href="./program/#go" data-window="Go"><img src="./front/go.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Go</b> <small>compiler</small></a>
+          <a href="./program/#mojo" data-window="Mojo"><img src="./front/mojo.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Mojo</b> <small>compiler</small></a>
+          <a href="./program/#rust" data-window="Rust"><img src="./front/rust.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Rust</b> <small>compiler</small></a>
+          <a href="./program/#zig-llvm" data-window="Zig"><img src="./front/zig-llvm.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Zig</b> <small>compiler</small></a>
+          <a href="./program/#lean" data-window="Lean"><img src="./front/lean.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Lean</b> <small>proofs, 770 MB</small></a>
+          <a href="./program/#ocaml" data-window="OCaml"><img src="./front/ocaml.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>OCaml</b> <small>its prompt</small></a>
           </div>
         </section>
         <section>
           <h2>Editors and files</h2>
           <div class="tiles">
-          <a href="./landing/#nvim" data-window="Neovim"><img src="./front/nvim.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Neovim</b> <small>text editor</small></a>
-          <a href="./landing/#emacs-gtk" data-window="Emacs"><img src="./front/emacs-gtk.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Emacs</b> <small>text editor</small></a>
-          <a href="./landing/#geany" data-window="Geany"><img src="./front/geany.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Geany</b> <small>code editor</small></a>
-          <a href="./landing/#mousepad" data-window="Mousepad"><img src="./front/mousepad.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Mousepad</b> <small>notepad</small></a>
-          <a href="./landing/#tmux" data-window="tmux"><img src="./front/tmux.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>tmux</b> <small>split shells</small></a>
-          <a href="./landing/#adele" data-window="Files"><img src="./front/adele.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Files</b> <small>file browser</small></a>
-          <a href="./landing/#pcmanfm" data-window="PCManFM"><img src="./front/pcmanfm.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>PCManFM</b> <small>file browser</small></a>
+          <a href="./program/#nvim" data-window="Neovim"><img src="./front/nvim.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Neovim</b> <small>text editor</small></a>
+          <a href="./program/#emacs-gtk" data-window="Emacs"><img src="./front/emacs-gtk.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Emacs</b> <small>text editor</small></a>
+          <a href="./program/#geany" data-window="Geany"><img src="./front/geany.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Geany</b> <small>code editor</small></a>
+          <a href="./program/#mousepad" data-window="Mousepad"><img src="./front/mousepad.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Mousepad</b> <small>notepad</small></a>
+          <a href="./program/#tmux" data-window="tmux"><img src="./front/tmux.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>tmux</b> <small>split shells</small></a>
+          <a href="./program/#adele" data-window="Files"><img src="./front/adele.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Files</b> <small>file browser</small></a>
+          <a href="./program/#pcmanfm" data-window="PCManFM"><img src="./front/pcmanfm.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>PCManFM</b> <small>file browser</small></a>
           </div>
         </section>
         <section>
@@ -212,8 +209,8 @@
           <div class="tiles">
           <a href="./desktop/" data-window="X11 desktop"><img src="./front/system-monitor.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>X11 desktop</b> <small>IceWM, X programs</small></a>
           <a href="./wine/" data-window="Windows programs"><i aria-hidden="true">W</i><b>Windows programs</b> <small>Wine</small></a>
-          <a href="./landing/#donna" data-window="Donna"><img src="./front/donna.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Donna</b> <small>Dolly in Dolly</small></a>
-          <a href="./landing/#system-monitor" data-window="System Monitor"><img src="./front/system-monitor.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>System Monitor</b> <small>what runs</small></a>
+          <a href="./program/#donna" data-window="Donna"><img src="./front/donna.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Donna</b> <small>Dolly in Dolly</small></a>
+          <a href="./program/#system-monitor" data-window="System Monitor"><img src="./front/system-monitor.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>System Monitor</b> <small>what runs</small></a>
           </div>
         </section>
         </nav>
