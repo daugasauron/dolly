@@ -141,7 +141,7 @@ The run before it (07:21, load 76) was not ready in 300 s and kept neither text 
 page's opening and listing of the store together gave no answer in 4 s; every run was ready afterwards. No lock was pending at any look. The
 start text stood still for 30 s at most. So no store that stays shut was seen; the red of 07:21 (not ready in 300 s) stays unexplained.
 
-**Ten first openings of a small page in Firefox** (R2, 26 December before 07:47, record `scratch-R2/demos/played/slow-first.txt`; packed site 9453,
+**Ten first openings of a small page in Firefox** (R2, 26 December before 07:47, record `scratch-R3/slow-first-r2-0747.txt`; packed site 9453,
 dominoes, a new profile on the busy disk each time, load 48 to 66; unforced). "Store" is the time of a `getDirectory()` which the front page
 made in the same opening, not the start's own.
 
@@ -162,3 +162,7 @@ Opening 2 stood at "loading precompiled userspace snapshot..." from 2.2 to 52.4 
 although `getDirectory()` had answered quickly. The steps inside the start's own opening of the store (directories, lock, records) were not timed,
 so which of them waited isn't known. All ten started. (An earlier wording said the profiles were in
 memory; R2 corrected that. Whether a profile in memory can be late too isn't known; he repeats the ten that way.)
+
+The same ten with the profile really in memory (`scratch-R2/demos/played/slow-first-memory.txt`, 08:08, load 49 to 55): 2.3, 2.2, 2.2, 2.3, 2.2, 2.2, 2.2, 8.7,
+2.2 and 1.7 s, `getDirectory()` 8 to 43 ms. By R2's reading the one of 8.7 s was slow at every step of the page and did not stand at the store. So the
+standstill was seen only with the profile on the busy disk.
