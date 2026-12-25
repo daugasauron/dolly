@@ -36,7 +36,8 @@ static char title[256];
 static struct { int space; char name[40]; } waits[8];
 static int wait_count, unused;
 /* What amy fetches: the package, and how much of it. */
-static char fetching[160];
+static char fetching[160]; /* NAME N of M MB, for cher; and as the bar says it: no number before one moves. */
+static char fetching_said[160];
 /* The clipboard as it was, that a copy is said for a while: a drag over text copies without a word. */
 enum { COPIED_SECONDS = 3, CLIP_BYTES = 262144 };
 static char clip[CLIP_BYTES], news[CLIP_BYTES];
@@ -101,8 +102,8 @@ static void draw(void) {
   }
   x += gap;
   if (fetching[0]) {
-    right -= text_width((float)size, fetching) + 2 * gap;
-    if (right > x) put(right, fetching, ACCENT, "run enya");
+    right -= text_width((float)size, fetching_said) + 2 * gap;
+    if (right > x) put(right, fetching_said, ACCENT, "run enya");
   }
   if (copied[0]) {
     right -= text_width((float)size, copied) + 2 * gap;
@@ -189,6 +190,9 @@ static void read_fetching(void) {
     const double total = listed > 0 ? listed : before + of, here = listed > 0 ? listed * (before + got) / unpacked : before + got;
     if (total > 0) snprintf(fetching, sizeof(fetching), "%.60s %.0f of %.0f MB", entry->d_name, here < total ? here : total, total);
     else snprintf(fetching, sizeof(fetching), "%.60s \u2026", entry->d_name);
+    /* amy counts what it was given, and is given nothing before the download is whole. */
+    if (here < 0.5) snprintf(fetching_said, sizeof(fetching_said), "fetching %.60s", entry->d_name);
+    else snprintf(fetching_said, sizeof(fetching_said), "%s", fetching);
   }
   closedir(folder);
 }
@@ -252,7 +256,7 @@ static void refresh(void) {
   char clock[128];
   const time_t now = time(NULL);
   strftime(clock, sizeof(clock), clock_format, localtime(&now));
-  int length = snprintf(text, sizeof(text), "%d %d %d %s\n%s\n%s\n%s\n", current, bare, unused, title, fetching, copied, clock);
+  int length = snprintf(text, sizeof(text), "%d %d %d %s\n%s\n%s\n%s\n", current, bare, unused, title, fetching_said, copied, clock);
   for (int i = 0; i < space_count && length < (int)sizeof(text); ++i) length += snprintf(text + length, sizeof(text) - (size_t)length, "%d ", spaces[i]);
   for (int i = 0; i < wait_count && length < (int)sizeof(text); ++i) length += snprintf(text + length, sizeof(text) - (size_t)length, "%s ", waits[i].name);
   if (strcmp(text, shown) == 0) return;

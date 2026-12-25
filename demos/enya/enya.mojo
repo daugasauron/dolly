@@ -224,7 +224,7 @@ struct Face(Movable):
             var listed = entry.megabytes > 0 and entry.unpacked > 0
             var total = Float64(entry.megabytes) if listed else doing.total
             var fetched = min(doing.fetched * total / Float64(entry.unpacked), total) if listed else doing.fetched
-            if total > 0:
+            if total > 0 and fetched >= 0.05:  # amy has no count before the download is whole.
                 state = String(amount(fetched), " of ", amount(total), " MB")
                 state_tint = ACCENT
                 var line = max(self.css(2), 1)
