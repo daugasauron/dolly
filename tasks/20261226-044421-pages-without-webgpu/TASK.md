@@ -18,8 +18,8 @@ closes it. Today it fades after about 10 s, and over a demo that ended it leaves
 
 ### How it was seen
 
-The addresses linked on 9100, each opened once in Chrome started without WebGPU, about 20 s, PC's shape: 88 of 99. The last 11, old demos all, are not
-seen yet. Pictures and words: `scratch-r5/nogpu/` (`rows.jsonl`, `NUMBER-PORT-NAME.jpg`). No other browser, no phone's shape. These are the demos' own
+The addresses linked on 9100, each opened once in Chrome started without WebGPU, about 20 s, PC's shape: 98 of 99. The tower (9438/babel) was
+not served any more when its turn came; it is linked on 9495 now and not seen without WebGPU. Pictures and words: `scratch-r5/nogpu/` (`rows.jsonl`, `NUMBER-PORT-NAME.jpg`). No other browser, no phone's shape. These are the demos' own
 servers, not the packaged site.
 
 ### This version's front page (round/last-page 98584e3f8, read, not opened)
@@ -54,7 +54,7 @@ machine, furor, forest, shakira, rise, world, gravity. A new card that needs Web
 | still loading after 18 s | glass (1345 MiB) |
 | plain words, no picture | snow globe, paper-world, shadow-stage, universe 3 |
 | a still picture | Every line 9441 |
-| run, drawn by the processor | the rest, some coarser (candle-pyramid) |
+| run, drawn by the processor | the rest, all of the last ten among them (school, one thread, crossword, paper desk, bell foundry, sweep, shadow theatre, paper village, pop-up card, paper star), some coarser (candle-pyramid) |
 
 ### Before anybody takes up the wish (R3)
 
