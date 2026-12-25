@@ -213,7 +213,7 @@ export async function exportCloudflarePages(archive, output, site) {
     if (!newest) throw new Error("no version to deploy");
     const published = path => readFile(resolve(destination, path), "utf8");
     const root = {
-      "_redirects": rootPaths(path => versions.get(newest).includes(path)).map(path => `/${path} /${newest}/${path} 302\n`).join(""),
+      "_redirects": rootPaths(versions.get(newest)).map(path => `/${path} /${newest}/${path} 302\n`).join(""),
       "_headers": pagesHeaders(await Promise.all(names.map(async name =>
         ({ name, paths: versions.get(name), headers: await published(`${name}/deployment.headers`) })))),
       "404.html": await published(`${newest}/404.html`),

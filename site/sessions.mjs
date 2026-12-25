@@ -45,7 +45,10 @@ async function refresh() {
       record.formatVersion === DOLLY_SESSION_FORMAT_VERSION && DOLLY_IMAGES.some(({ image }) => image === "system");
     const name = document.createElement(validSessionName(record.name) && compatible ? "a" : "span");
     name.textContent = record.name;
-    if (name.tagName === "A") name.href = sessionLoadUrl(record.name, new URL("../", import.meta.url));
+    if (name.tagName === "A") {
+      name.href = sessionLoadUrl(record.name, new URL("../", import.meta.url));
+      name.dataset.window = record.name; // Where the site opens its pages in windows (site/windows.mjs).
+    }
     const detail = document.createElement("small");
     detail.textContent = `${record.image} · ${new Date(record.updatedAt).toLocaleString()} · ` +
       `${(record.byteLength / 1024 / 1024).toFixed(1)} MiB` +

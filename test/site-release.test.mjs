@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtemp, mkdir, readFile, readlink, rename, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readdir, readFile, readlink, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { once } from "node:events";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import test from "node:test";
 import { fileManifest, publishRelease, siteManifest, sourceManifest, verifyRelease } from "../scripts/site-release.mjs";
+import { rootPaths } from "../scripts/release-layout.mjs";
 import { createReleaseServer } from "../scripts/serve.mjs";
 import { sha256 } from "../scripts/sha256.mjs";
 import { pathToFileURL } from "node:url";
@@ -49,10 +50,49 @@ test("domain packaging adds the showcase, with public navigation and pinned medi
   });
   const media = [...page.matchAll(/(?:src|poster)="([^"]+)"/g)].map(([, path]) => path);
   assert.deepEqual(media.filter(path => path.endsWith(".mp4")).sort(), videos.sort());
-  for (const path of media.filter(path => !path.endsWith(".mp4"))) {
+  for (const path of media.filter(path => !/\.(?:mp4|mjs)$/.test(path))) {
     const bytes = await readFile(resolve(root, "domain/agents", path));
     assert.ok(bytes.length > 0 && bytes.length <= 25 * 1024 * 1024, `${path} must fit a Pages asset`);
   }
+});
+
+// Where each address that 0.1.11's pages led to is found from here on: the link on the front page, or
+// on the page it leads to. The version's own folder stays beside the new one, and without a version
+// each leads to the newest (rootPaths).
+const before = {
+  "": "", "images/": "images/", "agents/": "agents/", "docs/": "docs/", "custom/": "custom/", "sessions/": "sessions/",
+  "changelog/": "changelog/", "licences/": "licences/", "default/": "default/", "landing/": "landing/", "desktop/": "desktop/",
+  "wine/": "wine/", "workspace/": "workspace/", "home-planner/": "home-planner/",
+  "pi-local/": "images/", "deep-hedger/": "images/", "view/default/": "images/", "amy-index.txt": "images/",
+};
+test("every page of the release before is reached from the front page, and without a version", async t => {
+  const root = await mkdtemp(resolve(tmpdir(), "dolly-reached-test-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const row = image => `<tr data-image="${image}"><th><a href="./${image}/">${image}</a></th><td><a href="./view/${image}/">Dollyfile</a></td></tr>`;
+  const images = ["default", "landing", "desktop", "wine", "workspace", "home-planner", "pi-local", "deep-hedger"];
+  await writeFile(resolve(root, "index.html"),
+    (await readFile(new URL("../menu.html", import.meta.url), "utf8")).replace("<tbody>", `<tbody>${images.map(row).join("")}`));
+  await writeFile(resolve(root, "llms.txt"), await readFile(new URL("../llms.txt", import.meta.url)));
+  for (const page of [...images, "custom", "sessions", "changelog", "licences"]) {
+    await mkdir(resolve(root, page));
+    await writeFile(resolve(root, page, "index.html"), "<body></body>");
+  }
+  await packageDomain(root);
+  const linked = async page => [...(await readFile(resolve(root, page, "index.html"), "utf8")).matchAll(/ href="([^"#]*)/g)]
+    .map(([, href]) => new URL(href, `https://site.example/${page}`)).filter(({ origin }) => origin === "https://site.example").map(({ pathname }) => pathname.slice(1));
+  const front = await linked(""), pages = rootPaths((await readdir(root, { recursive: true })));
+  for (const [address, on] of Object.entries(before)) {
+    if (address) assert.ok((on === address ? front : await linked(on)).includes(address), `${address} is not on ${on || "the front page"}`);
+    if (on) assert.ok(front.includes(on), `${on} is not on the front page`);
+    if (/^[\w-]*\/?$/.test(address)) assert.ok(pages.includes(address), `/${address} leads nowhere`);
+  }
+  // What starts there starts in a window.
+  for (const page of ["images", "agents"]) {
+    const text = await readFile(resolve(root, page, "index.html"), "utf8");
+    assert.match(text, /src="\.\.\/site\/windows\.mjs"/);
+    assert.ok(!new RegExp(`href="\\.\\./(?:${images.join("|")})/">`).test(text), page);
+  }
+  assert.match(await readFile(resolve(root, "llms.txt"), "utf8"), /\[Menu\]\(images\/\)/);
 });
 
 test("the domain's menu of images and its documents lead back to the front page, and to the files they name", async () => {

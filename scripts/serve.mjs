@@ -74,7 +74,7 @@ export function createReleaseServer(releases) {
       if (!["GET", "HEAD"].includes(request.method)) throw new Error("unsupported method");
       const { digest, files, base } = await release();
       const path = decodeURIComponent(new URL(request.url, "http://127.0.0.1").pathname);
-      if (rootPaths(file => files.has(file)).includes(path.slice(1))) {
+      if (rootPaths(files.keys()).includes(path.slice(1))) {
         response.writeHead(302, { ...isolationHeaders, location: base + path.slice(1) }).end();
         return;
       }

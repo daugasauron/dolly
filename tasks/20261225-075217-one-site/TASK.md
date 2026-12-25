@@ -30,6 +30,27 @@ The host's root holds redirects, 404 and robots.txt. A published version keeps i
 - Only our own origin may frame a page of the site (`frame-ancestors 'self'`). docs/browser-boundary.md has a sentence for each change. That
   file is in the image `dolly-docs`, so its recipe and `pi-dolly`'s are pinned again by the round.
 
+## Where everything is found
+
+| 0.1.11 | From the front page | |
+| --- | --- | --- |
+| `/`, cher on the whole page | the page itself; cher is `landing/`, "Desktop" under Start, in a window | |
+| `default/`, `workspace/`, `home-planner/` | a tile, in a window | |
+| `desktop/` (X11), `wine/` | a tile under "Whole systems", in a window | not a first choice any more |
+| `images/`, the menu | "Every image" in the foot | its three cards go: they are the tiles above. An image opens in a window, a rebuild in the page |
+| any other image, `rebuild/`, `view/IMAGE/`, `amy-index.txt` | in "Every image" | |
+| `agents/`, the videos | "Demo videos" in the foot | an image they name opens in a window |
+| `custom/` | "Build an image" in the foot | a page: the recipe is written beside what runs |
+| `sessions/` | "Saved sessions" in the foot | a save opens in a window |
+| `docs/*.md` | "Documentation" in the foot | had no list before |
+| `changelog/`, `licences/` | the foot | |
+
+Saved addresses: one with a version in it stays right as long as that version stays deployed. Without a version only `/` and `/llms.txt` led anywhere;
+now every page beside the front page does, by a redirect to the newest version (`rootPaths`). `test/site-release.test.mjs` holds the table.
+
+Images of 0.1.11 whose recipe this branch does not have, so that they are only in 0.1.11's folder: see `git diff --stat v0.1.11 HEAD -- '*Dollyfile-*'`
+(analyst, coder, classroom, interview, office, blender-flyover, truck-town, slopyard and others, removed on round/unlock).
+
 ## What the provisional demos weigh
 
 Bytes on the wire of a first visit, from the newest build on this disk, 25 December 07:52; packs shared with another image are fetched once.

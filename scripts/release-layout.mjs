@@ -13,10 +13,10 @@ export function compareVersions(left, right) {
   return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
 }
 
-// The paths at a host's root that lead to the newest version's own, whose files HAS tells of: the
-// site, llms.txt (its links are relative to it), and the pages whose address people type without a version.
-export const rootPaths = has => ["", "llms.txt", ...["default", "landing", "desktop", "wine", "images", "agents", "docs"]
-  .filter(name => has(`${name}/index.html`)).map(name => `${name}/`)];
+// The paths at a host's root that lead to the newest version's own, whose files are FILES: the site,
+// llms.txt (its links are relative to it), and every page beside them, whose address people type without a version.
+export const rootPaths = files => ["", "llms.txt",
+  ...[...files].map(file => /^([\w.-]+\/)index\.html$/.exec(file)?.[1]).filter(Boolean).sort()];
 
 // The robots.txt at a host's root, for the versions it serves: the newest
 // version's llms.txt as comments, without its Markdown marks and with its
