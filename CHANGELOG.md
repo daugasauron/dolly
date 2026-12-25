@@ -73,6 +73,8 @@
   loading, load the page again. Both were measured in Playwright's WebKit on one PC, not in Safari.
 - cyndi: known: two Stops pressed while Python still starts, just after the page opens, end Python. The next run starts it
   again, without what it held.
+- The house over the sea: known: what is typed right after `Edit`, before the editor has opened, works the viewer
+  instead: it can open the file manager and a second editor on the same file. Wait until the editor shows the text.
 - Programs behave more as on Linux, which can surprise one that relied on the difference: a name in `/dev`
   cannot be created (`EACCES`); a signal interrupts `accept`, `connect`, `send` and `receive` that wait (`EINTR`);
   a pipe is ready for writing only with 4096 bytes of room. `/proc/processes` says `waiting` of a process that waits.
