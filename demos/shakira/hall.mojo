@@ -125,12 +125,14 @@ struct Wish(Copyable, Movable):
     var was: UInt64  # Its window, still open from the house before this one (`shakira.again`), 0 none.
     var waits: Bool  # Of the house as it was kept: its turn comes. What somebody asks for now does not wait.
     var lacks: String  # The package that is still to be fetched for it (Supply.look), empty: it can start.
+    var typed: Bool  # Somebody has typed into another window since it was asked for.
     var hung: Bool  # Its picture hung at ANGLE and RISE, where the window comes.
 
     def __init__(out self, room: Int, command: String):
         self.still = 0
         self.was = 0
         self.waits = False
+        self.typed = False
         self.lacks = String()
         self.hung = False
         self.room = room
@@ -454,6 +456,14 @@ struct Hall(Movable):
                 return i
         return -1
 
+    def typing(mut self):
+        """Keys go to the window that has them: what opens after this leaves them there."""
+        for ref wish in self.wishes:
+            wish.typed = True
+        for ref w in self.windows:
+            if not w.opened:
+                w.wish.typed = True
+
     def focused(self) -> UInt64:
         """The one that has the keys; 0 where the room has no program."""
         if len(self.order) == 0 or self.order[0] >= STILLS or self.windows[self.find(self.order[0])].room != self.room:
@@ -757,8 +767,8 @@ struct Hall(Movable):
             var id = change.id
             self.send(id, Record.of(SHOWN, 1))
             var had = self.focused()
-            if wish.waits and (self.windows[i].room != self.room or (had != 0 and had != id)):
-                pass  # Nobody asked for it just now: it comes where its picture was, and the keys stay where they are.
+            if (wish.waits or wish.typed) and (self.windows[i].room != self.room or (had != 0 and had != id)):
+                pass  # Nobody asked for it just now, or has typed into another since: it comes where its picture was, and the keys stay where they are.
             elif self.windows[i].room == self.room:
                 self.focus(id, see=False)
                 if not self.out and self.due[there] == 0 and not all:

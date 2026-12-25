@@ -132,7 +132,6 @@ FILE /etc/shakira/fetch
         exit
     fi
     mkdir -p $at
-    rm -f $at/$1.over
     amy install --progress $1 2> $at/$1.said > /dev/null &
     echo $! > $at/$1.pid
     wait $!

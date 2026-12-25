@@ -3,7 +3,7 @@
 order of the needs. Nothing is fetched unasked while the eye has just come somewhere: what is stopped gives the line free only once
 it is down."""
 
-from std.os import listdir
+from std.os import listdir, remove
 from std.os.path import exists
 
 from finder import SIZES
@@ -130,6 +130,7 @@ struct Supply(Movable):
             if hall.wishes[n].still == hall.pressed and hall.wishes[n].began == 0:
                 var wish = hall.wishes.pop(n)
                 wish.waits = False
+                wish.typed = False
                 self.again(wish.lacks)
                 hall.wishes.insert(1 if len(hall.wishes) > 0 and hall.wishes[0].began > 0 else 0, wish^)
                 break
@@ -167,6 +168,10 @@ struct Supply(Movable):
         if not self.coming and next and not busy:
             self.coming = next^
             self.said = String()
+            try:
+                remove(String(COMING, self.coming, ".over"))  # The last try's, or this one would be over before it began.
+            except:
+                pass
             return "/etc/shakira/fetch " + self.coming
         if self.coming and not self.stopped and self.part() < 0.9 and (busy or (next and self.rank(hall, next) < self.rank(hall, self.coming))):
             self.stopped = True
