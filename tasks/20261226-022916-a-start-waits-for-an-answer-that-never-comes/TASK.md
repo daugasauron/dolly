@@ -37,7 +37,14 @@ It comes with and without the notice, at the same place, and with it only after 
 All four lie in `streamPackagedSystemSnapshot` (page/packaged-snapshot.mjs, called in page/runtime-worker.mjs). Which of these answers was missing is **not known**: the stacks show an
 idle Worker, not what it awaits. Every image that starts from packs passes here.
 
-**Suspicion, not shown:** the browser's file store. r1-a-start-waits-for-the-browsers-file-store.md has it late in Chrome and Firefox, and its mend, `next/late-store`
+**Not the file store's writes** (26 December 03:49, scratch-r1/stall/store.mjs): in Playwright's WebKit `navigator.storage.getDirectory()` is refused
+in a Worker, so `openPackStore` gives `noStore` and no pack is written or read there. What is left for the stops within `loading userspace: N`
+is the network's next bytes, gunzip, the digest or the kernel's write; for opening 45 also a refusal that did not come. An iPhone has a store, so there
+the store can add its own.
+
+**One more, with the `releaseLock()` mend in:** R4's loop, round 13, world, 123 / 126 MiB, 03:45:28; no collection, no lock (r1-webkit-stacks/r4b-mend-1.2263301.gdb).
+
+**Earlier suspicion, now weaker:** the browser's file store. r1-a-start-waits-for-the-browsers-file-store.md has it late in Chrome and Firefox, and its mend, `next/late-store`
 (not merged), no longer waits for it. If that is the cause, these stops go with it.
 The mend 716d0358f (`releaseLock()`) is not for this kind: here nothing is locked.
 

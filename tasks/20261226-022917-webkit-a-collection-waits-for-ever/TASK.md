@@ -39,4 +39,11 @@ By the source Safari's branches 7624.2.5 to 7625.2.8 and webkitglib/2.54 have th
 
 **Mend on our side:** 716d0358f (`next/reader-release`): the page's four calls are gone, nobody read those streams again.
 
-**Done when** the plain page's count with and without the call and R4's loop of the front page's demos in WebKit with the mend are written here.
+**Counts.** Plain page, turns of 20 s: with the call it stood in 10 of 15, without it in 0 of 14 (`r1-webkit-stacks/reader-count.log`; stopped early for room).
+R4's loop in WebKit, state of 03:47: without the mend 16 rounds, 4 stops, 3 with this stack (rounds 11, 15, 16), round 5 not shown; with it 13 rounds,
+none of this kind and one of the other (`r1-a-start-waits-for-an-answer-that-never-comes.md`).
+
+**The browser's own pipes** (`pipeThrough`) release their reader through the same function, under the same lock. By the source they cannot stand
+there: a collection visits a reader only from its JavaScript object, and a pipe's reader has none. Measured is little: 0 of 3 turns of 15 s.
+
+**Done when** R4's two loops have ended and their last numbers are written here.

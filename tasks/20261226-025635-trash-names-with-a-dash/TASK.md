@@ -1,4 +1,4 @@
-# `trash`: two small mends for the next version (R3's reading of bd1c8f844, 26 December)
+# `trash`: two small mends for the next version (R3's reading of bd1c8f844, 26 December) **Done 26 December: mended in f27f42b9b (next/pi-gpui-project).**
 
 - STATUS: OPEN
 - PRIORITY: 90
