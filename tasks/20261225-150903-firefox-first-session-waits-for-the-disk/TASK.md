@@ -81,3 +81,11 @@ Two other starts of that kind stood for 180 s this week and named no cause: `scr
   kept before.
 - Read in the code, not tried: nothing on the way to "ready" has a deadline. A download the server accepts and
   never answers leaves the page at "loading" for good.
+
+### R3's reading of 56044d449 (25 December, 16:50)
+No wrong bytes and no looser check found; left out of this round, since the gain in time is not shown: on a quiet disk it lies within the scatter.
+
+- **One thing gets worse.** Where the image cache cannot hold an image (a full quota), only its shared packs stay in the browser, and the next session downloads the rest again. Before, all of them could stay.
+- **One small waste.** A pack counts as shared too when the other image already comes from the image cache; it is then written and never read.
+- **What decides it**, once the round's builds are over (the load would slow them): Firefox's first session, three times each way in turns, with a steady write load on the disk; with it the greatest size of the build's
+  browser profile, before and after. Several seconds saved: next version. If not, the task is closed with its numbers.

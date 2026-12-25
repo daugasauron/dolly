@@ -14,8 +14,8 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 - **What a person sees:** a page that is one program under `solo` (the terminal as the page, for one) has its picture, one types at once,
   and the first letters are missing.
 - **Seen:** the terminal's browser test typed `echo $((6 * 7)) > FILE` and found FILE there but empty, which is what
-  `cho ...` leaves. Chrome, a load of 70 to 80: 1 red of 6 on cher11's images, 2 of 6 on the new terminal (one of them looked at);
-  Firefox red once. That the letters were lost in solo is from its code and fits the empty file; the typed line itself was not seen.
+  `cho ...` leaves. Chrome, a load of 70 to 80: 1 red of 6 on cher11's images, 2 of 8 on the new terminal (one of them looked at);
+  Firefox red in its one run. That the letters were lost in solo is from its code and fits the empty file; the typed line itself was not seen.
 - **From when to when** (`demos/cher/solo.mojo`, by reading):
   - Before solo holds the keys they go to the kernel's terminal, so to the shell that started solo. Not lost.
   - From then until the first program names its window, solo reads each key and has nobody to give it to: lost.
@@ -23,7 +23,8 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 - **How long that is:** on the busy PC being measured (scratch-01/env/tt11.log); on a quiet PC not measured.
 - **cher:** did the same until 9db5933e9, which cher11 has: it keeps up to 256 key records for its first window (native test
   `demos/cher/test/cher-tiles.mojo`). phone-shell has a home for its first window and was not looked at.
-- **The test** waits for the terminal's own window from the next commit on. That only hides it.
+- **The test** waits for the terminal's own window since 28ae8b6fd (next/cher-after): green 10 of 10 in Chrome and 3 of 3 in Firefox. That
+  only hides it.
 - **The mend,** for the version after this one, on `next/solo-early-keys` (on top of `next/cher-after`): solo keeps up to 256 key
   records and gives them to its first window in order. `demos/cher/test/early-keys-browser.mjs` types a word before the window is
   there and one after, under solo and cher.
