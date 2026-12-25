@@ -37,7 +37,16 @@ Enter, the editor 51 to 76 s after Edit. What it has that cher6 has not:
 - `demos/x11/x-focus.c` decides who has the keys among an X server's windows, by a table of rules with a native case each
   (`demos/x11/test/x-focus.c`): a window that opens alone gets the whole screen, a closed one's keys go back to who had them.
 - Godot is an X window of cher's: finder, project manager, editor, and back. A window closed before its X server listens ends with it.
-Open: a program that hangs in a window of cher's own has no end by closing: cher only asks again.
+After cher11, on `next/cher-after` (d5c9d30be and 72a1bff9a go into this version): a finger's drag along a row in the terminal selects
+nothing, one held still first selects, a tap clears (`demos/mojo-terminal/test/terminal-touch-browser.mjs`, green in both browsers); a tap
+between two of the menu's tiles leaves it open; "starting NAME" stays until the program has drawn. The last two are not run in a browser yet.
+Open, for the version after:
+- A program that hangs in a window of cher's own has no end by closing: cher only asks again.
+- Upright, a finger held still and then drawn sideways is cher's swipe, so the terminal selects nothing along a row there.
+- cher and solo show no frame until their first program has drawn, or 3 s have passed (the coordinator's decision): the front page
+  takes a demo's picture away at the first frame, and in Rise that was the bar over black for some 3 s. Where cher has words of
+  its own to show at once (its session's first screen), they must not come later for it.
+- The terminal's test now and then loses the first typed line, on older images too (1 of 6 runs).
 Open: Blender takes the whole page, with no way back but to quit it (Escape, then Ctrl+Q). Blender in an X window of cher keeps the leader and the
 workspaces (one run); `demos/dolly-window` is to give both a window without the X server. System Monitor and ImGui's example were too
 small to read on a phone: written, they take the scale cher tells with a window's size (whitney's ImGui backend, checked natively; SDL's
