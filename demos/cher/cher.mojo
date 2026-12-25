@@ -137,7 +137,8 @@ def touched(mut desk: Desk, mut bindings: Bindings, mut finger: Finger, touch: T
     var ended = touch.phase == UP or touch.phase == CANCEL
     if finger.held and not ended:
         var across = abs(x - finger.x)
-        if across >= desk.css(SLOP) and across > abs(y - finger.y) and desk.swipes(finger.x, finger.y):
+        var down_or_up = abs(y - finger.y)
+        if across >= desk.css(SLOP) and across > down_or_up and desk.swipes(finger.x, finger.y):
             finger.held = False
             finger.edge = False
             finger.pointer = True
@@ -146,6 +147,9 @@ def touched(mut desk: Desk, mut bindings: Bindings, mut finger: Finger, touch: T
             down.y = Int32(finger.y)
             desk.route(down^)
             desk.route(as_pointer(touch, MOVE))
+        elif across > SWIPE and across > down_or_up or down_or_up > SWIPE and not finger.edge:
+            finger.held = False  # Pulled to nowhere: no tap where it lifts, and no keys.
+            finger.id = -1
         return
     if finger.held:
         finger.held = False

@@ -123,6 +123,10 @@ for (const browser of browsers) await demoTest("cher by touch", { image: "system
       await swipe(page, fingers, [width * 0.2, row], [width * 0.8, row]);
       await shows(page, 4, height / 2, red, "workspace 1 by a swipe back");
       await count(0, "no panel after the swipes");
+      // Pulled off the bar's 2 into the window: no tap.
+      await swipe(page, fingers, [111 * css, row], [111 * css, height / 2]);
+      await delay(400);
+      await shows(page, 4, height / 2, red, "window one still, after a finger pulled off the bar's 2");
     });
     await step("a finger held on the bar", async () => {
       // A finger held on the middle of the bar, where nothing is to press: the leader's tiles; a tap beside them ends them.

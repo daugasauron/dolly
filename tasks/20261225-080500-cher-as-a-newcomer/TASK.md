@@ -148,8 +148,10 @@ rested half a second. Found by agents R2 (in rise) and 01 (in the source).
 A swipe now begins only on the bar, or where there is no window. A press in a window reaches its program at once.
 A finger on the bar: sideways it is the swipe, half a second at rest the keys, a tap a tap; low on a bar at the
 bottom, up is the keys. That also mends taps in the lowest 40 pixels of a bar at the bottom, which did nothing.
+A finger pulled along the bar with no workspace to go to, or off it, presses nothing and opens no keys.
 Price: nobody changes workspace any more by swiping across a program.
 
-State: written, its types checked with the PC's mojo (Dolly's two device calls stubbed); not built as an image, no
-browser run. `demos/cher/test/cher-touch-browser.mjs` has the new cases: the pull in a window, the swipe along the bar
+State: written, its types checked with the PC's mojo (Dolly's two device calls stubbed). The native desk test
+(`cher-desk.mojo`) passed once, run by 01 on a6e5c8b9c with its changes to that test; it does not cover `cher.mojo`,
+where the fingers on the bar are. Not built as an image, no browser run; the landing's window test swipes on the bar now. `demos/cher/test/cher-touch-browser.mjs` has the new cases: the pull in a window, the swipe along the bar
 at the top and at the bottom, the tap and the swipe up low on it.

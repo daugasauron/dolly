@@ -65,8 +65,8 @@ FILE /usr/share/man/cat1/cher.1
     the bar's place) are in ~/.config/cher/keys (/home/dolly's at first), whose comments say how; its
     leader's w, then R, reads them again, and after its leader a panel shows the keys that may follow. On a
     phone the fingers reach the same keys: a swipe up from the bottom edge (or the page's keys button)
-    shows the panel as tiles, a tap types a tile's key, a swipe to the right goes back; elsewhere a
-    sideways swipe moves between the workspaces. Every command is a key's: a program sends one by
+    shows the panel as tiles, a tap types a tile's key, a swipe to the right goes back; a
+    sideways swipe along the bar moves between the workspaces. Every command is a key's: a program sends one by
     writing it (`fullscreen`, `workspace 3`, `window ID`, `go left`, `keys` for the leader's panel) to /tmp/cher/command and SIGUSR1
     to the process in /tmp/cher/pid. Its state is /tmp/cher/state (workspaces, shown, the size the
     next window is asked, windows framed or full, a line for each window, fps). It runs until SIGTERM ends it.
