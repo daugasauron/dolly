@@ -6,13 +6,13 @@
 // the cher group's and m makes window one the whole screen, the group staying begun; a swipe to the
 // right goes back to the leader's tiles; w, then 2, shows workspace 2 (window two told it is shown)
 // and the panel ends; the page's keys button, there once a finger has touched, opens it again, and a
-// tap beside the tiles ends it. On
+// tap beside the tiles ends it. A finger whose window closes under it is no contact of the window beneath. On
 // the CPU into the display's frames. Usage: [DOLLY_BROWSER=firefox] node demos/cher/test/cher-touch-browser.mjs
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint } from "../../browser.mjs";
 import { phone, phoneContext } from "../../../test/browser.mjs";
-import { buildWindow, drawing, opened, pixels, shows, swipe, twoContacts, twoFingers, until, windowFixture, windowSession } from "./windows.mjs";
+import { buildWindow, drawing, frames, opened, pixels, shows, swipe, twoContacts, twoFingers, until, windowFixture, windowSession } from "./windows.mjs";
 
 const keys = ["leader C-;", "place two 2", "F1 workspace 1 # one", "leader+w group workspace", "workspace+1-9 workspace",
   "leader+c group cher stay", "cher+m align max # whole screen", "cher+f fullscreen # full", "leader+q close # close"];
@@ -120,4 +120,24 @@ for (const browser of browsers) await demoTest("cher by touch", { image: "system
     assert.equal(await ended, 0, await text());
     assert.equal(await submit("grep -q 'shown 1' /tmp/ws/two.log"), 0, await text());
     await twoContacts(submit, text, "/tmp/ws/one.log");
+    // One window over another, closed while a finger is down in it: the finger moves and lifts over the one
+    // beneath, which hears only the next finger.
+    const before = await frames(page);
+    const uncovered = submit("HOME=/tmp/home cher & cher=$!; /tmp/ws/window beneath ff4040 120 80 /tmp/ws/beneath.log contacts & beneath=$!; " +
+      `${opened(1)}; /tmp/ws/window over 4060ff 120 80 /tmp/ws/over.log & wait $beneath; kill $cher; wait $cher; true`);
+    uncovered.catch(() => {});
+    await drawing(page, before);
+    ({ width, height } = await size());
+    await shows(page, width / 2, height / 2, blue, "the window over the other");
+    const [x, y] = await framePoint(page, width / 2, height / 2);
+    await fingers("touchStart", [[x, y]]);
+    for (const key of ["Control+;", "q"]) await page.keyboard.press(key);
+    await shows(page, width / 2, height / 4, red, "the window beneath, the finger still down");
+    await fingers("touchMove", [[x, y + 20]]);
+    await fingers("touchEnd", [[x, y + 20]]);
+    await tap([x, y]);
+    for (const key of ["Control+;", "q"]) await page.keyboard.press(key);
+    assert.equal(await uncovered, 0, await text());
+    assert.equal(await submit("clear; grep contact /tmp/ws/beneath.log"), 0, await text());
+    assert.deepEqual([...(await text()).matchAll(/^contact \d+ (.*)$/gm)].map(([, what]) => what), ["down first", "up first"]);
   });
