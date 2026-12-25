@@ -305,7 +305,7 @@ const pointerEvent = event => ({ shiftKey: event.shiftKey, ctrlKey: event.ctrlKe
 // decides which keys the guest reads: the page's own chords are taken before
 // it (page/page-chords.mjs) and module UIs claim theirs through it. Records
 // flow once the Worker's side has started.
-export function browser({ mount, canvas, keyboard, showStatus, claimsKey, framePoint, frameSize, send, ask, get }) {
+export function browser({ mount, canvas, keyboard, showStatus, claimsKey, pageButtons, framePoint, frameSize, send, ask, get }) {
   // selecting: the primary button's press went to the terminal; held: the
   // middle or secondary button's.
   let started = false, selecting = false, held = -1, flags = 0, pressed = -Infinity;
@@ -850,13 +850,13 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
   // sensor), the touchpad moves a mouse's pointer. A zoomed frame passes under it.
   const bar = mount.appendChild(document.createElement("div"));
   bar.id = "buttons";
-  bar.style.cssText = "grid-area:2/1;display:none;flex-wrap:wrap;gap:0.4rem;padding:0.25rem 0.4rem;position:relative;z-index:1;" +
+  bar.style.cssText = "grid-area:2/1;display:none;flex-wrap:wrap;gap:0.3rem;padding:0.25rem 0.3rem;position:relative;z-index:1;" +
     "background:var(--dolly-ui-background)";
   const button = (label, press) => {
     const node = document.createElement("button");
     node.type = "button";
     node.textContent = label;
-    node.style.cssText = "padding:0.2rem 0.6rem;color:inherit;background:var(--dolly-ui-raised);border:1px solid var(--dolly-ui-accent);" +
+    node.style.cssText = "padding:0.2rem 0.5rem;color:inherit;background:var(--dolly-ui-raised);border:1px solid var(--dolly-ui-accent);" +
       "font:inherit;font-size:15px;touch-action:none";
     node.addEventListener("click", press);
     return node;
@@ -894,23 +894,35 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
       forget();
     }) : key);
   setCtrl(false);
+  // What other modules' page sides offer a finger (snapshot@0's Save), at the row's end: the page's, not the
+  // program's, which neither asks for it nor learns of it. Not in a window smaller than the screen, whose row is the demo's.
+  const own = document.createElement("span");
+  own.style.cssText = "display:contents";
+  const small = () => window.parent !== window && innerWidth < 0.8 * screen.width;
   const hoverless = matchMedia("not (any-hover: hover)"), watching = new AbortController();
-  let programButtons = 0, touched = false, moused = false, fingersTaken = false;
+  let programButtons = 0, touched = false, moused = false, fingersTaken = false, shown = [];
   const showBar = () => {
     const phone = hoverless.matches && touched && !moused, paste = programButtons > 0 && phone;
     pasteButton.hidden = !paste;
+    // Made anew only when they are others: a press may be under way.
+    const offered = phone && !small() ? pageButtons() : [];
+    if (offered.length !== shown.length || offered.some(({ press }, index) => press !== shown[index].press)) {
+      own.replaceChildren(...offered.map(({ label, press }) => focusKeeping(label, press)));
+      shown = offered;
+    }
     for (const key of keys) key.hidden = !phone || (key === keyboardButton ? !leased() || (fingersTaken && !programButtons) : fingersTaken);
-    bar.style.display = programButtons || paste || (phone && !fingersTaken) ? "flex" : "none";
+    bar.style.display = programButtons || paste || (phone && !fingersTaken) || own.childElementCount ? "flex" : "none";
   };
-  bar.append(pasteButton, ...keys);
+  bar.append(pasteButton, ...keys, own);
   // A finger counts once lifted, and the bar changes after the event's own
   // handlers: a press and its release land in one layout.
   const pointerSeen = ({ pointerType, type }) => {
     if (pointerType === "mouse" && !moused) moused = true;
-    else if (pointerType === "touch" && type === "pointerup" && !touched) touched = true;
+    else if (pointerType === "touch" && type === "pointerup") touched = true; // Each lift: a module may have been enabled since.
     else return;
     setTimeout(showBar);
   };
+  addEventListener("resize", showBar, { signal: watching.signal });
   for (const type of ["pointerdown", "pointermove", "pointerup"]) {
     window.addEventListener(type, pointerSeen, { capture: true, passive: true, signal: watching.signal });
   }
@@ -946,7 +958,7 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
     // touch@0's: the holder's labels, each a button that calls press(index,
     // event); a press keeps the focus where it was.
     buttons(labels, press) {
-      bar.replaceChildren(...labels.map((label, index) => focusKeeping(label, event => press(index, event))), pasteButton, ...keys);
+      bar.replaceChildren(...labels.map((label, index) => focusKeeping(label, event => press(index, event))), pasteButton, ...keys, own);
       programButtons = labels.length;
       showBar();
     },

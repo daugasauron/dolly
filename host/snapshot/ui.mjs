@@ -14,8 +14,8 @@ import { keepRuntime } from "./offline.mjs";
 
 // An adopted style sheet, which a page's style-src without 'unsafe-inline' allows.
 const style = `
-  #session-dialog { width: min(420px, calc(100vw - 2rem)); padding: 1.2rem;
-    background: var(--dolly-ui-background); color: inherit; border: 1px solid var(--dolly-ui-quiet); font: inherit; }
+  #session-dialog { box-sizing: border-box; width: min(460px, calc(100vw - 2rem)); padding: 1.2rem;
+    background: var(--dolly-ui-background); color: var(--dolly-ui-color); border: 1px solid var(--dolly-ui-quiet); font: inherit; }
   #session-dialog::backdrop { background: #0008; }
   #session-dialog h2 { margin: 0 0 1rem; font-size: 20px; }
   #session-dialog p { font-size: 14px; line-height: 1.5; }
@@ -27,13 +27,23 @@ const style = `
   #session-dialog a { color: var(--dolly-ui-accent); }
   #session-dialog nav { display: flex; gap: 0.6rem; align-items: center; margin-top: 1rem; }
   #session-dialog nav a { margin-right: auto; font-size: 14px; }
+  /* Under a finger, and in what a phone's keyboard leaves of the screen: at its top, scrolled where it is higher.
+     A field of 16 pixels is not zoomed to by an iPhone. */
+  @media not (any-hover: hover) {
+    #session-dialog { margin-top: 0.5rem; max-height: calc(100dvh - 1rem); padding: 0.8rem 1rem; overflow: auto; }
+    #session-dialog h2, #session-dialog p { margin: 0 0 0.5rem; }
+    #session-dialog label { margin: 0.5rem 0 0.3rem; }
+    #session-dialog input { box-sizing: border-box; font-size: 16px; }
+    #session-dialog :is(input, button) { min-height: 44px; }
+    #session-dialog nav a { line-height: 44px; }
+  }
 `;
 const markup = `<dialog id="session-dialog" aria-labelledby="session-title">
   <form id="session-form">
     <h2 id="session-title">Save session</h2>
     <p id="session-detail" role="status"></p>
     <p>Keep the program’s latest checkpoint, files and agent history in this browser.
-      Save again to keep later changes.</p>
+      Save again to keep later changes. A key typed into /login is in it, not encrypted.</p>
     <label for="session-name">Session name</label>
     <input id="session-name" name="name" required minlength="1" maxlength="64"
       pattern="[A-Za-z0-9._\\-]+" autocomplete="off" spellcheck="false">
@@ -54,8 +64,8 @@ async function forgets(bytes) {
   return usageDetails?.indexedDB < bytes / 2;
 }
 
-// Ctrl+Shift+S and its dialog, and the status line says how a save went: the
-// page shows no button of its own for it. A save captures the session
+// Ctrl+Shift+S and its dialog, and the status line says how a save went. On a
+// phone, whose keyboard has no such chord, input@0's bar has Save. A save captures the session
 // delta through the snapshot mailbox and keeps it in this browser. The page
 // describes the running image once its ENTRY starts; restored names the
 // session this page booted from, if any. A save names itself in the tab's URL
@@ -91,17 +101,21 @@ export function mountSessionSave({ mount, keyboard, showStatus, site }, transpor
       : "Not saved yet. Refreshing or closing this tab loses its changes.");
   }
 
+  // byFinger leaves the name alone, which is there already: its field would open the phone's keyboard over the dialog.
+  let byFinger = false;
   function open(name = sessionName ?? base?.image ?? "session") {
     if (document.pointerLockElement) document.exitPointerLock();
     nameField.value = name;
     update(dataset.sessionStatus === "failed" ? `Save failed: ${saveError}` : undefined);
     if (!dialog.open) dialog.showModal();
+    if (byFinger) return saveButton.focus();
     nameField.focus();
     nameField.select();
   }
 
   document.querySelector("#session-close").addEventListener("click", () => dialog.close());
-  dialog.addEventListener("close", () => keyboard.focus({ preventScroll: true }));
+  // Closed, the browser gives the focus back to where it was: the phone's keyboard, if it was open.
+  dialog.addEventListener("close", () => { if (!byFinger) keyboard.focus({ preventScroll: true }); });
   const list = document.querySelector("#session-list");
   if (site) list.href = new URL("sessions/", site).href; else list.remove();
   document.querySelector("#session-form").addEventListener("submit", event => {
@@ -214,13 +228,22 @@ export function mountSessionSave({ mount, keyboard, showStatus, site }, transpor
     return saving;
   }
 
+  // The first save goes through the dialog.
+  function ask(finger) {
+    byFinger = finger;
+    if (sessionName === null) open();
+    else void save().catch(() => {});
+  }
+  const button = { label: "Save", press: () => ask(true) };
+
   return {
     get name() { return sessionName; },
+    pageButton: () => base && button,
     get unsaved() { return changed || unsaved; },
     save,
     changed(value) { changed = value; unsaved ||= value; },
     recovered(directory) { recoveredIn = directory; },
-    // The dialog keeps its keys; Ctrl+Shift+S saves, the first time through the dialog.
+    // The dialog keeps its keys.
     claimsKey(event) {
       if (dialog.open) return true;
       if (event.target !== document.body && !mount.contains(event.target)) return false;
@@ -228,8 +251,7 @@ export function mountSessionSave({ mount, keyboard, showStatus, site }, transpor
       event.preventDefault();
       event.stopImmediatePropagation();
       if (event.type === "keydown" && !event.repeat) {
-        if (sessionName === null) open();
-        else void save().catch(() => {});
+        ask(false);
       }
       return true;
     },

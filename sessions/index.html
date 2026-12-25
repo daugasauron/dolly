@@ -20,6 +20,7 @@
       button { margin: 0.5rem 1rem 0 0; }
       button:disabled { opacity: 0.5; cursor: wait; }
       #import-session { max-width: 100%; font: inherit; }
+      @media not (any-hover: hover) { button, li > a, main > a { display: inline-block; min-height: 44px; line-height: 44px; } #import-session { min-height: 44px; } }
     </style>
   </head>
   <body>
@@ -27,15 +28,15 @@
       <a href="../">Dolly →</a>
       <h1>Saved sessions</h1>
       <p>Saves in this browser, on this site. Nothing is uploaded or synced.</p>
-      <p>Ctrl+Shift+S saves files, including credentials and shell history. Loading starts a fresh program; it does not resume running processes.</p>
+      <p id="status" role="status">Reading saved sessions…</p>
+      <ul id="sessions"></ul>
+      <p>Ctrl+Shift+S, or on a phone Save below the image, saves files, including credentials and shell history. Loading starts a fresh program; it does not resume running processes.</p>
       <p>Exported files include credentials and are not encrypted. Import only files you trust. The matching runtime and image are required to open a save.</p>
       <p>Recover files copies workspace and home changes into a separate folder in a fresh system image. System edits, deletions and symlinks are skipped. The original save is kept.</p>
       <p><span id="pack-store">Reading kept downloads…</span>
         <button id="clear-packs" type="button">Clear downloads</button></p>
       <label for="import-session">Import session file</label>
       <input id="import-session" type="file" accept=".dolly-session,application/octet-stream">
-      <p id="status" role="status">Reading saved sessions…</p>
-      <ul id="sessions"></ul>
     </main>
     <script type="module" src="../site/sessions.mjs"></script>
   </body>

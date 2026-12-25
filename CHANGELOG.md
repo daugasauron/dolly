@@ -11,6 +11,7 @@
   and `/workspace` are then in `/workspace/recovered-NAME`.
 - The front page is a web page of pictures, one per demo. A demo or a program opens in a window of the page, which can be
   moved, resized and closed; `Desktop` opens cher. The start page drawn by Dolly itself is still at `/landing/`.
+- On a phone, `Save` in the row of buttons below an image keeps the session, as `Ctrl+Shift+S` does.
 - `README.md` alone leads to a sandbox of your own: "A sandbox of your own" has every step, a complete example, and what
   to do when something fails.
 - `dolly-build init NAME TOOLS` in an empty folder makes the project's folder. `npm start` builds, serves and builds again

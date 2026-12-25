@@ -97,7 +97,7 @@ async function refresh() {
     list.append(item);
   }
   status.textContent = sessions.length ? `${sessions.length} saved session${sessions.length === 1 ? "" : "s"}.` :
-    "No saved sessions yet. Open an image and press Ctrl+Shift+S.";
+    "No saved sessions yet. Open an image and press Ctrl+Shift+S, or on a phone Save below it.";
   const kept = await packStoreSize().catch(() => ({ count: 0, bytes: 0 }));
   document.querySelector("#pack-store").textContent = `Images started on this site keep their downloads in this browser, ` +
     `so they start again without downloading them: ${(kept.bytes / 1024 / 1024).toFixed(1)} MiB in ${kept.count} packs. ` +
