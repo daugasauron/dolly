@@ -51,6 +51,8 @@ No release, tag, npm publish, deploy or push without the owner's word. The base 
   at once, started as ninja does: 8.3 to 4.3 s in Chrome, 11.6 to 4.4 s in Firefox; a large C++ file gains next to nothing (`tasks/20261225-080500…`, f2bf3bd58 on
   `round/places`). First a whole configure is measured. The kernel's code in the calling program is not taken: a build gains 2.4 % at most, and the program's own stack is a hole.
 - 25 Dec 11:28, build workflow, corrected: that helps `make` on many small files, not a configure. libffi's configure in Chrome: 43.6 s with today's cc, 40.3 with
+- 25 Dec 12:08, one README is enough, as far as shown: an agent on a small local model (Qwen 3.5 4B, no internet), given only the README, made a working sandbox in two of
+  its last four runs, in one of them by itself to the end. The whole npm test on the exact state to publish has not run yet.
   the compiler alone, within the spread; it starts 1,220 programs, of which only 82 fall away. The lever is a cheaper start for every program (about 30 ms at load 49
   to 70); a Worker that runs the next program instead of ending is measured next, and dropped if a configure gains less than a quarter.
 - 25 Dec 11:42, corrected 11:52, a cheaper start for every program: a trial that keeps the Worker of a program that ended by itself for the next one starts `sed` in 1.5 ms
