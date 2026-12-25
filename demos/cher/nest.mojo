@@ -13,7 +13,7 @@ from std.ffi import external_call
 from std.sys import argv
 
 from desk import Desk
-from tina import CLOSE, DAMAGE, FRAME, POLL_IN, RESIZE, Change, Ending, Manager, PollFd, Record, Space, Window, poll, read_records
+from tina import CLOSE, DAMAGE, FRAME, POLL_IN, RESIZE, Change, Ending, Manager, PollFd, Record, Space, Window, poll
 from titles import relabel
 from whitney import show
 
@@ -44,7 +44,7 @@ def main() raises:
         if ready[2].revents & POLL_IN:
             break
         records.clear()
-        _ = read_records(window.events, records)
+        _ = window.read(records)
         for record in records:
             if record.type == FRAME:
                 waiting = False

@@ -1149,6 +1149,22 @@ struct Desk(Movable):
         record.y -= Int32(self.windows[index].y)
         self.send(self.windows[index].id, record^)
 
+    def shared(mut self, x: Int, y: Int) -> UInt64:
+        """The window that has the pointer, where the point is in it too, for a further finger there;
+        0: none. Two fingers are no swipe between the workspaces: the first's press goes to its window."""
+        if self.swipe.holding:
+            self.swipe.holding = False
+            self.press(self.swipe.held.copy())
+        var id = self.captured if self.captured != 0 else self.grabbed
+        var at = self.window_at(x, y)
+        return id if at >= 0 and self.windows[at].id == id else 0
+
+    def contact(mut self, id: UInt64, var record: Record):
+        """A further finger's record, to the window it went down in, if that is still there."""
+        var at = self.find(id)
+        if at >= 0:
+            self.forward(at, record^)
+
     def press(mut self, var record: Record):
         var x = Int(record.x)
         var y = Int(record.y)
@@ -1348,7 +1364,7 @@ struct Desk(Movable):
                 if record.action == RELEASE:
                     self.grabbed = 0
                 self.forward(at, record^)
-            else:
+            elif record.a == 0:  # The mouse over a window; a finger whose window closed is no other's.
                 var at = self.window_at(Int(record.x), Int(record.y))
                 if at >= 0 and Int(record.y) >= self.windows[at].y:
                     self.forward(at, record^)
