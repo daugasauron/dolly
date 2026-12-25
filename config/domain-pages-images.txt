@@ -125,6 +125,7 @@ mtpaint
 gpicview
 galculator
 donna
+seven-kingdoms
 emacs
 twm
 voice
