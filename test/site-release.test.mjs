@@ -37,6 +37,30 @@ test("a demo's own page stands at its image's address, and names nothing from th
   await assert.rejects(ownPages(resolve(root, "site"), ["bell"], demos), /server's root/);
 });
 
+test("the front page has a card for each image of the release, and names those it leaves out", async () => {
+  const source = await readFile(new URL("../sites/slopshare.dev/index.html", import.meta.url), "utf8");
+  const made = images => { const lines = [], page = frontPage(source, images, line => lines.push(line)); return { page, lines }; };
+  const cards = page => [...page.matchAll(/<a [^>]*href="\.\/([^"]+)"[^>]* data-window/g)].map(([, address]) => address);
+  const named = address => address.replace("program/#", "").replace("cher/#", "").replace("/", "");
+  const every = cards(source), all = [...new Set([...every.map(named), "cher"])];
+  const whole = made(all);
+  assert.deepEqual([cards(whole.page), whole.lines], [every.map(address => address.replace("program/", "cher/")), []]);
+
+  const { page, lines } = made(["bell", "default", "cher", "python", "wine"]);
+  assert.deepEqual(cards(page), ["bell/", "default/", "cher/", "cher/#python", "wine/"]);
+  assert.deepEqual(lines, every.map(named).filter(image => !["bell", "default", "cher", "python", "wine"].includes(image))
+    .map(image => `front page: no card for ${image}, its image is not in this release`));
+  assert.deepEqual([...page.matchAll(/<h2[^>]*>([^<]*)/g)].map(([, heading]) => heading), ["Start", "Programming", "Whole systems"]);
+  assert.match(page, /href="#demos"/);
+
+  const bare = made(["default", "python"]);
+  assert.deepEqual(cards(bare.page), ["default/"]);
+  assert.ok(bare.lines.includes("front page: no card for python, the image cher is not in this release"));
+  assert.deepEqual([...bare.page.matchAll(/href="#([a-z]+)"/g)].map(([, id]) => id), ["start"]);
+  assert.ok(!/id="(?:demos|programs)"/.test(bare.page));
+  assert.ok(bare.page.includes("<footer>"));
+});
+
 test("domain packaging adds the showcase, with public navigation and pinned media", async t => {
   const root = await mkdtemp(resolve(tmpdir(), "dolly-domain-test-"));
   t.after(() => rm(root, { recursive: true, force: true }));
@@ -47,7 +71,6 @@ test("domain packaging adds the showcase, with public navigation and pinned medi
   const front = await readFile(resolve(root, "domain/index.html"), "utf8");
   for (const path of ["agents", "images", "licences", "changelog", "docs"]) assert.match(front, new RegExp(`href="\\./${path}/"`), path);
   assert.ok(!/href="\/|https?:\/\/slopshare|"\.\/program\//.test(front));
-  assert.equal(frontPage('<a href="./program/#python">'), '<a href="./cher/#python">');
   const page = await readFile(resolve(root, "domain/agents/index.html"), "utf8");
   // Its look is the front page's own.
   assert.ok(page.includes(/<style>[\s\S]*?<\/style>/.exec(front)[0].replaceAll('"./', '"../')));

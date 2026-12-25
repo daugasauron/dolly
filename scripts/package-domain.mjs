@@ -33,7 +33,20 @@ export const recordingsPage = (page, front) => page.replace("<!-- front-style --
 
 // The image that runs one program by its name in the address: the front page writes "./program/#python".
 export const PROGRAM_IMAGE = "cher";
-export const frontPage = page => page.replaceAll('"./program/#', `"./${PROGRAM_IMAGE}/#`);
+// Of its cards those stay whose image is among IMAGES, a program's only where the one that runs it is too; a
+// section without a card goes, with the link to it. REPORT gets a line for each card left out.
+export function frontPage(page, images, report = console.log) {
+  const cards = page.replace(/\n *<a [^>]*href="\.\/(program\/#)?([a-z0-9-]+)\/?"[^>]* data-window[^>]*>.*?<\/a>/gs, (card, program, image) => {
+    const absent = [image, ...program ? [PROGRAM_IMAGE] : []].find(needed => !images.includes(needed));
+    if (absent) report(`front page: no card for ${image}, ${absent === image ? "its image" : `the image ${absent}`} is not in this release`);
+    return absent ? "" : card;
+  });
+  const sections = cards.replace(/\n *<section>(?:(?!<a ).)*?<\/section>/gs, "");
+  const gone = [];
+  return sections.replace(/\n *<nav [^>]*(?:id|aria-labelledby)="([a-z]+)"[^>]*>(?:(?!<a ).)*?<\/nav>/gs, (_, id) => (gone.push(id), ""))
+    .replace(/<a href="#([a-z]+)">[^<]*<\/a> ?/g, (link, id) => gone.includes(id) ? "" : link)
+    .replaceAll('"./program/#', `"./${PROGRAM_IMAGE}/#`);
+}
 
 // The release's menu (its index.html) as the domain's images/index.html.
 export function imagesPage(menu) {
@@ -91,9 +104,9 @@ export async function packageDomain(site) {
   for (const folder of ["agents", "front"]) {
     await cp(new URL(folder, domain), resolve(site, folder), { recursive: true, force: false, errorOnExist: true });
   }
-  const pages = { "index.html": frontPage(await read("index.html")), "images/index.html": imagesPage(menu),
-    "docs/index.html": documentsPage(menu, await read("../../README.md"), DOLLY_VERSION) };
   const listed = [...menu.matchAll(/ data-image="([a-z0-9-]+)"/g)].map(([, image]) => image);
+  const pages = { "index.html": frontPage(await read("index.html"), listed), "images/index.html": imagesPage(menu),
+    "docs/index.html": documentsPage(menu, await read("../../README.md"), DOLLY_VERSION) };
   pages["agents/index.html"] = inWindows(recordingsPage(await read("agents/index.html"), pages["index.html"]), listed);
   const sessions = await readFile(resolve(site, "sessions/index.html"), "utf8").catch(() => null);
   if (sessions) pages["sessions/index.html"] = inWindows(sessions, listed);
