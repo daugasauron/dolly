@@ -8,7 +8,8 @@
 // surface on the page (SHOW) and hands the hook no frame; SHOW is refused on a scope without an
 // offscreen surface. Shown its newest (SHOW_NEWEST, as a window manager's screen) its presents are
 // done at the page's frames; a value past it is refused. With --hold, it stops while shown, for the
-// page's check and an interrupt.
+// page's check and an interrupt. With --once, it draws one frame, waits until the GPU has done it,
+// asks for SHOW and draws no more: that frame is what the page shows.
 #include <dolly/gpu.h>
 #include <assert.h>
 #include <errno.h>
@@ -61,8 +62,23 @@ static int shows(const float colour[4]) {
   return memcmp(first, expected, 4) == 0;
 }
 
+// Shown by now: said for the page's check, until its interrupt.
+static void hold(void) {
+  puts("GPU_OFFSCREEN_SHOWN");
+  fflush(stdout);
+  for (;;) pause();
+}
+
 int main(int argc, char **argv) {
   static dolly_gpu plain, offscreen;
+  const float red[4] = {1, 0, 0, 1}, green[4] = {0, 1, 0, 1}, blue[4] = {0, 0, 1, 1};
+  if (argc > 1 && strcmp(argv[1], "--once") == 0) {
+    assert(dolly_gpu_open(&offscreen, 64, 64) >= 16);
+    present(&offscreen, red);
+    assert(dolly_gpu_wait(&offscreen) >= 0);
+    assert(dolly_gpu_show(&offscreen, DOLLY_GPU_SHOW_NEWEST) >= 0);
+    hold();
+  }
   // No surface: the hook is not asked, and READ of handle 0 and SHOW are refused.
   assert(dolly_gpu_open(&plain, 0, 0) >= 16);
   assert(dolly_gpu_read(&plain, 0, 0, 4) == -1 && errno == EINVAL);
@@ -72,7 +88,6 @@ int main(int argc, char **argv) {
   assert(dolly_gpu_open(&offscreen, 64, 64) >= 16);
   const uint64_t before = allocated(&offscreen);
   assert(dolly_gpu_read(&offscreen, 0, 0, 4) == -1 && errno == EINVAL);
-  const float red[4] = {1, 0, 0, 1}, green[4] = {0, 1, 0, 1}, blue[4] = {0, 0, 1, 1};
   present(&offscreen, red);
   assert(frames == 1 && frame_width == 64 && frame_height == 64 && shows(red));
   // The surface's texture and the kept frame, 64 rows of 256 bytes each.
@@ -94,11 +109,7 @@ int main(int argc, char **argv) {
   present(&offscreen, green);
   assert(frames == 3);
   assert(dolly_gpu_show(&offscreen, DOLLY_GPU_SHOW_NEWEST + 1) == -1 && errno == EINVAL);
-  if (argc > 1 && strcmp(argv[1], "--hold") == 0) {
-    puts("GPU_OFFSCREEN_SHOWN");
-    fflush(stdout);
-    for (;;) pause();
-  }
+  if (argc > 1 && strcmp(argv[1], "--hold") == 0) hold();
   // Uncovered: kept for READ again. The first READ takes a frame kept before, the newest mapped (red,
   // kept as covering began, or blue); then frames of a colour no earlier one had come back, within
   // 120 frames.

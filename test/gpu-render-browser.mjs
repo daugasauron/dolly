@@ -153,6 +153,29 @@ try {
   await page.waitForFunction(()=>globalThis.gpuShowStatus!==null);
   assert.equal(await page.evaluate(()=>globalThis.gpuShowStatus),130);
   await page.waitForFunction(()=>document.querySelector('#gpu-display').parentElement.hidden,null,{timeout:10_000});
+  // The one frame a program drew, done before it asked for SHOW, is shown though no other follows.
+  assert.equal(await submit('clear'),0);
+  await page.evaluate(()=>{globalThis.gpuOnceStatus=null;void __dolly.submit('/tmp/gpu-offscreen --once').then(status=>{globalThis.gpuOnceStatus=status;});});
+  await page.waitForFunction(async()=>(await __dolly.visibleTerminalText()).includes('GPU_OFFSCREEN_SHOWN'),null,{timeout:30_000});
+  await page.waitForFunction(()=>!document.querySelector('#gpu-display').parentElement.hidden,null,{timeout:10_000})
+    .catch(()=>assert.fail('the frame drawn before SHOW was never shown'));
+  const middle=async()=>{
+    const png=(await page.locator('#gpu-display').screenshot()).toString('base64');
+    return page.evaluate(async png=>{
+      const image=new Image();
+      image.src=`data:image/png;base64,${png}`;
+      await image.decode();
+      const context=Object.assign(document.createElement('canvas'),{width:image.width,height:image.height}).getContext('2d');
+      context.drawImage(image,0,0);
+      return [...context.getImageData(image.width>>1,image.height>>1,1,1).data].join();
+    },png);
+  };
+  let colour;
+  for(const deadline=Date.now()+10_000;(colour=await middle())!=='255,0,0,255';await new Promise(resolve=>setTimeout(resolve,100)))
+    assert.ok(Date.now()<deadline,`the frame drawn before SHOW: ${colour}`);
+  await page.keyboard.press('Control+c');
+  await page.waitForFunction(()=>globalThis.gpuOnceStatus!==null);
+  assert.equal(await page.evaluate(()=>globalThis.gpuOnceStatus),130);
   // A buffer shared from the device about to be lost: a handle of the old device, refused on the new.
   assert.equal(await submit('rm -f /tmp/gpu-import.done; /tmp/gpu-import produce > /tmp/handle & echo $! > /tmp/producer'),0);
   assert.equal(await submit('until test -s /tmp/handle; do sleep 0.1; done'),0);
