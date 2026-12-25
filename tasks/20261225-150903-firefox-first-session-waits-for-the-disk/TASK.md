@@ -98,3 +98,9 @@ ladybird-whitney, 197 MB, the session's largest. The third was slow all the way:
 cut off. The disk's io pressure was 45 % ("some") and 5 % ("full") over five minutes; no write rate is known. The same
 test took 103 to 150 s three at a time at 19:10 to 19:18, and 44 to 74 s alone.
 Logs: `work/swarm/scratch-R4/ffgpu/{a,b,c}-tree-cher-cher-gpu-browser-5.log`. R4 repeats it once with the profile in memory.
+
+### R1's store proposal comes first (25 December, evening)
+
+R1 lets the reading go on while the packs' files are closed beside it. Measured by R1, Firefox with 50 ms added to each
+disk sync, first visit: today's page drew after 27.3 and 17.9 s, R1's version after 11.4 s (one start). That is the same
+wait 56044d449 is about. So measure 56044d449 on top of R1's change, not on today's page; if little is left to gain, close it.
