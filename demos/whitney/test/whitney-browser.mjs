@@ -53,8 +53,9 @@ for (const browser of browsers) await demoTest("whitney by touch", { image: "sys
     const log = `/tmp/fingers${mode}.log`, before = await frames(page);
     const ended = submit(`export DOLLY_WINDOWS=/dev/win; cher & cher=$!; /tmp/c-window ${log} ${mode}; s=$?; kill $cher; wait $cher; test $s = 0`);
     ended.catch(() => {});
-    await drawing(page, before);
-    await until("c-window under cher", async () => (await pixels(page, drawn)).every(count => count > 20), 60_000);
+    // Its picture, not a number of frames: cher draws two changes in one when it gets to them late.
+    await until("c-window under cher", async () => await frames(page) > before &&
+      (await pixels(page, drawn)).every(count => count > 20), 60_000);
     const { width, height } = await page.evaluate(() => { const { width, height } = document.querySelector("#display"); return { width, height }; });
     await twoFingers(page, device, width, height);
     await page.keyboard.press("q");
