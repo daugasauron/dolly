@@ -8,7 +8,7 @@ from std.memory import bitcast
 from sheet import (
     LIGHTS, MODEL, NESTED, SMALL, TO_SHELL, TO_SKY, Arrival, Entry, entered,
     APERTURE, CENTRE, COUNT, DEPTH, COARSE, EYE, FLOOR, FOCAL, FOCUS, GLOW, HALF_H, HALF_W, HEAD, HEIGHT, HEIGHTS, HIGH, LABEL, LABEL_H,
-    LABEL_W, LAMP, LEVELS, LIT, MATERIAL, GLASS, NOWHERE, OBJECT, PIXELS, SCALE, SEEN, SHEET, STRIP, TIME, WIDE, WIDTH, REACH, ACROSS, RISE, SHARDED, SIDES, FRONT, REAR, ROOF, DAY, HERE, HOUSED, POINTED, ROOM, OUTSIDE,
+    LABEL_LEVELS, LABEL_W, LAMP, LEVELS, LIT, MATERIAL, GLASS, NOWHERE, OBJECT, PIXELS, SCALE, SEEN, SHEET, STRIP, TIME, WIDE, WIDTH, REACH, ACROSS, RISE, SHARDED, SIDES, FRONT, REAR, ROOF, DAY, HERE, HOUSED, POINTED, ROOM, OUTSIDE,
     TO_ROOM, TO_WALL, TO_WATER, arrive, border, height, hit, number, vector, whole,
 )
 from space import Vec, cross, dot, length, unit, vec
@@ -86,10 +86,22 @@ def _soft(pixels: ReadWords, at: Int, w: Int, h: Int, x: Float32, y: Float32) ->
 @always_inline
 def picture(scene: ReadWords, pixels: ReadWords, sheet: Int, u: Float32, v: Float32, spread: Float32) -> Vec:
     """The window's picture at U, V (0 to 1), a spot SPREAD of its pixels wide."""
-    var at = whole(scene, sheet + PIXELS)
-    var w = whole(scene, sheet + WIDE)
-    var h = whole(scene, sheet + HIGH)
-    var level = log2(max(spread, Float32(1))).clamp(0, Float32(whole(scene, sheet + LEVELS) - 1))
+    return halved(pixels, whole(scene, sheet + PIXELS), whole(scene, sheet + WIDE), whole(scene, sheet + HIGH), whole(scene, sheet + LEVELS), u, v, spread)
+
+
+@always_inline
+def strip_of(scene: ReadWords, pixels: ReadWords, sheet: Int, u: Float32, v: Float32, spread: Float32) -> Vec:
+    """The window's strip, with its title, as `picture`."""
+    return halved(pixels, whole(scene, sheet + LABEL), whole(scene, sheet + LABEL_W), whole(scene, sheet + LABEL_H), LABEL_LEVELS, u, v, spread)
+
+
+@always_inline
+def halved(pixels: ReadWords, place: Int, wide: Int, high: Int, levels: Int, u: Float32, v: Float32, spread: Float32) -> Vec:
+    """What stands at PLACE with its halves after it: between the two whose pixels are nearest the spot's size."""
+    var at = place
+    var w = wide
+    var h = high
+    var level = log2(max(spread, Float32(1))).clamp(0, Float32(levels - 1))
     var first = Int(level)
     for _ in range(first):
         at += w * h
@@ -311,16 +323,7 @@ def face(
         var part = _smooth(-blur, blur, y - half_h) if blur > foot else (Float32(1) if y > half_h else Float32(0))
         c = vec(0, 0, 0)
         if part > 0:
-            var w = whole(scene, sheet + LABEL_W)
-            var h = whole(scene, sheet + LABEL_H)
-            var strip_colour = Vec(0.0148, 0.0148, 0.0148)
-            if spread < 8 and h > 0:
-                var sharp = _smooth(8, 3, spread)
-                var there = _between(
-                    pixels, whole(scene, sheet + LABEL), w, h, u * Float32(w), (half_h + strip - y) / strip * Float32(h)
-                )
-                strip_colour = strip_colour * (1 - sharp) + there * sharp
-            c += strip_colour * part
+            c += strip_of(scene, pixels, sheet, u.clamp(0, 1), ((half_h + strip - y) / strip).clamp(0, 1), spread) * part
         if part < 1:
             c += picture(scene, pixels, sheet, u.clamp(0, 1), ((half_h - y) / (2 * half_h)).clamp(0, 1), spread) * (1 - part)
     if glass:
@@ -1138,10 +1141,7 @@ def plainly[width: Int](x: Int, y: Int, screen: Words, scene: ReadWords, pixels:
             elif thing:
                 continue
             elif whole(scene, sheet + LABEL_H) > 0:
-                c = _between(
-                    pixels, whole(scene, sheet + LABEL), whole(scene, sheet + LABEL_W), whole(scene, sheet + LABEL_H),
-                    u * Float32(whole(scene, sheet + LABEL_W)), (half_h + strip - my) / strip * Float32(whole(scene, sheet + LABEL_H)),
-                )
+                c = strip_of(scene, pixels, sheet, u, (half_h + strip - my) / strip, max(spread, Float32(1)))
             var inside = min(half_w - abs(mx), min(half_h + strip - my, my + half_h))
             if inside < max(foot * 1.4, Float32(1.4)):
                 c = c * 0.1 + (ACCENT if whole(scene, sheet + LIT) == 1 else Vec(0.13, 0.13, 0.128)) * 0.9

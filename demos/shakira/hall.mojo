@@ -665,6 +665,7 @@ struct Hall(Movable):
         if fills:
             var size = self.asked()
             if self.windows[i].wish.given:
+                self.windows[i].size = 1  # It takes the size itself: nothing is left to enlarge.
                 var h = Float32(self.height)
                 size = (max(Int(self.windows[i].wish.wide * h), 160), max(Int(self.windows[i].wish.high * h), 100))
             self.windows[i].sent_w = size[0]

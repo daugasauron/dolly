@@ -143,6 +143,7 @@ def label(mut stage: Stage, hall: Hall, i: Int) raises:
                 else:
                     dot(pixels, left + a, top + side - 1 - b)
     stage.device.write(stage.pixels, s.place + s.mark, pixels.unsafe_ptr(), len(pixels))
+    stage.strip_halves(s)
 
 
 def start(command: String):
@@ -220,7 +221,9 @@ struct Leader(Movable):
             act("up", hall, front)
         elif key == "j" or key == "ArrowDown":
             act("down", hall, front)
-        elif key == "`":
+        elif key == "`":  # The leader again: only its keys go.
+            pass
+        elif key == "'":
             var typed = Record.of(KEY, PRESS)
             typed.data[0] = UInt8(ord("`"))
             typed.key_length = 1

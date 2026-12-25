@@ -67,6 +67,7 @@ comptime LEVELS = 23
 comptime LABEL = 24
 comptime LABEL_W = 25
 comptime LABEL_H = 26
+comptime LABEL_LEVELS = 5  # A strip and its halves, one after the other.
 comptime HEIGHTS = 27  # A word's place in the scene, 0 for a flat one.
 comptime LOWEST = 28
 comptime HIGHEST = 29

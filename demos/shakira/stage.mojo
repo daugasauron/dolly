@@ -11,7 +11,7 @@ from room import behind, draw, halve, noted, plainly
 from sheet import (
     LIGHTS, MODEL, NESTED, SMALL, TURNED, Entry, entered,
     APERTURE, CENTRE, COUNT, DEPTH, COARSE, HERE, COLUMNS, FLOORS, HOUSED, POINTED, ROOM, OUTSIDE, TO_ROOM, CUT, EYE, FLOOR, FOCAL, FOCUS, GLOW, REACH, ACROSS, RISE, SHARDED, GRID_X, GRID_Y, HALF_H, HALF_W, HEAD, HEIGHT, HEIGHTS, HIGH,
-    HIGHEST, Hit, LABEL, LABEL_H, LABEL_W, LAMP, LEVELS, LIT, LOWEST, MATERIAL, NOWHERE, PAPER, PIXELS, SCALE, SEEN, SHEET, SHEETS, STRIP, TIME,
+    HIGHEST, Hit, LABEL, LABEL_H, LABEL_LEVELS, LABEL_W, LAMP, LEVELS, LIT, LOWEST, MATERIAL, NOWHERE, PAPER, PIXELS, SCALE, SEEN, SHEET, SHEETS, STRIP, TIME,
     WIDE, WIDTH, LENS, SIDES, FRONT, REAR, ROOF, DAY, arrive, hit, moved, walls_of,
 )
 from doll import Pose
@@ -242,7 +242,12 @@ struct Stage(Movable):
             w = (w + 1) // 2
             h = (h + 1) // 2
         sheet.mark = need
-        need += sheet.width * sheet.strip
+        w = sheet.width
+        h = sheet.strip
+        for _ in range(LABEL_LEVELS):
+            need += w * h
+            w = (w + 1) // 2
+            h = (h + 1) // 2
         sheet.taken = need
         var at = 0
         var found = False
@@ -273,10 +278,19 @@ struct Stage(Movable):
 
     def halves(self, sheet: Sheet) raises:
         """The picture's smaller ones made again, on the device."""
-        var at = sheet.place
-        var w = sheet.width
-        var h = sheet.height
-        for _ in range(sheet.levels - 1):
+        self._halves(sheet.place, sheet.width, sheet.height, sheet.levels)
+
+    def strip_halves(self, sheet: Sheet) raises:
+        """Its strip's."""
+        self._halves(sheet.place + sheet.mark, sheet.width, sheet.strip, LABEL_LEVELS)
+
+    def _halves(self, place: Int, wide: Int, high: Int, levels: Int) raises:
+        if high == 0:
+            return
+        var at = place
+        var w = wide
+        var h = high
+        for _ in range(levels - 1):
             var next = at + w * h
             self.device.submit[halve]((w + 1) // 2, (h + 1) // 2, words(self.pixels), Int32(at), Int32(next), Int32(w), Int32(h))
             at = next

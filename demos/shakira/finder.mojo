@@ -233,6 +233,17 @@ struct Finder(Movable):
                 return e.name
         return String()
 
+    def megabytes(self, package: String) -> Float64:
+        """What the program's list says the package fetches with all that it needs; 0 unknown."""
+        for line in lines_of(APPS):
+            var said = line.split("|")
+            if len(said) == 5 and said[0] == package:
+                try:
+                    return atof(said[2])
+                except:
+                    break
+        return 0
+
     def own(self, name: String) -> String:
         """The image's own command for a terminal, files, the web."""
         for line in lines_of(OWN):
@@ -267,7 +278,7 @@ struct Finder(Movable):
         if key == "Escape" or (control and key == "c"):
             return "shut"
         if key == "Enter":
-            return self.said() if self.said() else String("shut")
+            return self.said()  # Nothing of that name: the line says so, and stays.
         if key == "ArrowDown" or (control and (key == "n" or key == "j")):
             self.move(1)
         elif key == "ArrowUp" or (control and (key == "p" or key == "k")):

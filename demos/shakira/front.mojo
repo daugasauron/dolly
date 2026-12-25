@@ -138,17 +138,7 @@ struct Front(Movable):
                     remove(String(DOING, "/", name))
                     continue
                 with open(String(DOING, "/", name), "r") as f:
-                    var said = String()
-                    for line in f.read().replace("\r", "\n").splitlines():
-                        said = String(line.strip()) if line.strip() else said
-                    var halves = said.split(" from ")
-                    if len(halves) == 2:  # Without the address it comes from.
-                        var after = halves[1].split(": ")
-                        var short_said = String(halves[0], "  ")
-                        if len(after) > 1:
-                            short_said += String(after[len(after) - 1])
-                        said = short_said^
-                    self.doing.append(String(said.removeprefix("amy: ")) if said else String(name, ": asked for"))
+                    self.doing.append(told_by_amy(self.finder.called(String("bring ", name)), String(name), self.finder.megabytes(String(name)), f.read()))
         except:
             pass
 
@@ -440,21 +430,54 @@ def leader_keys() -> List[Item]:
         Item("large, or as it was", "large", "f"), Item("put away", "away", "d"), Item("close", "close", "q"),
         Item("tidy the room", "tidy", "r"), Item("onto a wall", "wall", "u"), Item("onto the terrace", "terrace", "x"), Item("its past", "past", "p"),
         Item("glass or paper", "glass", "g"), Item("evening or night", "day", "e"), Item("larger letters", "larger", "+"),
-        Item("smaller letters", "smaller", "-"), Item("types `", "", "`"),
+        Item("smaller letters", "smaller", "-"), Item("types `", "", "'"),
     ]
 
 
-def part_of(said: String) -> Float32:
-    """How much of a fetch has come, from what amy says of it: `fetching NAME from URL: 12.1/40.0 MB`."""
-    for word in said.split():
-        var sides = word.split("/")
+def told_by_amy(called: String, package: String, listed: Float64, text: String) -> String:
+    """What amy says of a fetch as one sum, `Galculator, 9 of 13 MB`, of all that the package brings: LISTED
+    megabytes, unless more has been asked for by now. A last line of another kind (what failed, what starts) as it is."""
+    var name = called if called else package
+    var before: Float64 = 0
+    var got: Float64 = 0
+    var of: Float64 = 0
+    var one = String()
+    var last = String()
+    for raw in text.replace("\r", "\n").splitlines():
+        var line = String(raw.strip())
+        if not line:
+            continue
+        last = line
+        if not line.startswith("amy: fetching ") or not line.endswith(" MB"):
+            continue
+        var words = line.split(" ")
+        var sides = words[len(words) - 2].split("/")
         if len(sides) != 2:
             continue
         try:
-            var all = Float32(atof(sides[1]))
-            return (Float32(atof(sides[0])) / all).clamp(0, 1) if all > 0 else Float32(0)
+            var now = atof(sides[0])
+            var all = atof(sides[1])
+            before += of if String(words[2]) != one else 0
+            one = String(words[2])
+            got = now
+            of = all
         except:
             continue
+    if last and not last.startswith("amy: ") and not last.startswith("dollyfile: "):
+        return last
+    var total = max(before + of, listed)
+    return String(name, ", ", Int(before + got + 0.5), " of ", Int(total + 0.5), " MB") if total > 0 else String(name, " is asked for")
+
+
+def part_of(said: String) -> Float32:
+    """How much of a fetch has come, from what is said of it: `Galculator, 9 of 13 MB`."""
+    var words = said.split(" ")
+    for n in range(1, len(words) - 2):
+        if words[n] == "of" and words[n + 2] == "MB":
+            try:
+                return Float32(atof(words[n - 1]) / max(atof(words[n + 1]), 1)).clamp(0, 1)
+            except:
+                continue
     return 0
 
 
