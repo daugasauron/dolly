@@ -202,7 +202,7 @@ FILE /usr/bin/amy-guide
           if (!chosen && !found) { print "Nothing here is for that. amy which WORD looks through every package."; exit 1 }
         }' "$guide" ;;
     esac
-EXPORTS TOOL amy-guide /usr/bin/amy-guide
+EXPORTS TOOL amy-guide
 FILE /usr/share/man/cat1/amy-guide.1
     amy-guide lists what amy can bring by what one does with it: tools, languages, libraries.
     amy-guide WORDS finds what is for that, as in "amy-guide convert a picture"; amy-guide NAME
