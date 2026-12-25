@@ -200,7 +200,8 @@ Put `REQUIRES HOST snapshot@0` into the recipe, below the other `REQUIRES` lines
 - A save takes some seconds, on a busy PC most of a minute; what closes before "Saved" is lost.
 - The plain address opens the last save, files and conversation; "Start afresh" is beside Save.
 - After you publish a new version, a save still opens the old one. The page says so, and one click brings the files,
-  not the conversation, into the new one, in `/workspace/recovered-NAME`.
+  not the conversation, into the new one, in `/workspace/recovered-NAME`; a key typed into `/login` can be among
+  them. After a new version of Dolly the page does that by itself.
 
 ### More
 
