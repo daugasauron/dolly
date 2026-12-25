@@ -207,6 +207,13 @@ export function openWindow({ href, title, still }, opener) {
   return view.section;
 }
 
+// A link within the page scrolls it and takes no step of the history, whose steps are the windows'.
+document.addEventListener("click", event => {
+  const link = event.target.closest?.('a[href^="#"]'), target = link?.hash && document.getElementById(link.hash.slice(1));
+  if (!open.length || !target || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  target.scrollIntoView();
+});
 addEventListener("resize", () => { for (const view of open) place(view, view.box); }, { passive: true });
 document.addEventListener("click", event => {
   const link = event.target.closest?.("a[data-window]");

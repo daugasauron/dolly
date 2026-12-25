@@ -11,8 +11,8 @@ import { browserTest } from "./browser.mjs";
 const front = `<!doctype html><html lang="en"><meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <title>front</title><body style="margin:0;padding-top:80px;background:#262626">
-  <p><a href="./default/" data-window id="one">One</a> <a href="./default/#named-one" data-window="Second">Two</a> <a href="./default/" data-window id="three">Three</a></p>
-  <div style="height:4000px"></div><script type="module" src="./site/windows.mjs"></script></body></html>`;
+  <p><a href="./default/" data-window id="one">One</a> <a href="./default/#named-one" data-window="Second">Two</a> <a href="./default/" data-window id="three">Three</a> <a href="#low" id="within">Low</a></p>
+  <div style="height:2000px"></div><p id="low">low</p><div style="height:2000px"></div><script type="module" src="./site/windows.mjs"></script></body></html>`;
 async function handle(request, response, path, headers) {
   if (path !== "/front") return false;
   response.writeHead(200, { ...headers, "content-type": "text/html; charset=utf-8" });
@@ -71,6 +71,15 @@ await browserTest("windows", { image: "default", timeout: 400_000,
   const third = await ready(page, 2);
   assert.equal(await typed(page, third, "echo three > /tmp/which"), 0);
   assert.equal(await second.evaluate(() => __dolly.submit("test -e /tmp/which")), 1, "each window is a machine of its own");
+
+  // A link within the page scrolls it; the windows stay, and Back is still theirs.
+  const steps = await page.evaluate(() => history.length);
+  await page.evaluate(() => document.querySelector("#within").click());
+  await page.waitForFunction(() => scrollY > 1000);
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator(".dolly-window").count(), 3);
+  assert.equal(await page.evaluate(() => history.length), steps);
+  await page.evaluate(() => scrollTo(0, 30));
 
   // A press in the first brings it, and the keys, to the front.
   const at = await box(page.locator(".dolly-window iframe").first());
