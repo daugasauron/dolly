@@ -682,7 +682,7 @@ function janisTurnWeakTargets() {
   const before = janisWeakBefore;
   janisWeakBefore = janisWeakUsed.size || before?.size ? janisWeakUsed : null;
   janisWeakUsed = new Set();
-  if (janisWeakBefore) setTimeout(janisTurnWeakTargets, 1000).unref();
+  if (janisWeakBefore) janisCreateTimer(janisTurnWeakTargets, 1000, false, []).unref();
 }
 globalThis.WeakRef = class WeakRef extends janisWeakRef {
   constructor(target) {
