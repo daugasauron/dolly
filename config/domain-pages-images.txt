@@ -114,9 +114,6 @@ rclone
 vendor-crates
 npm
 ocaml
-lean-std
-lean-meta
-lean
 pi-desktop
 classicube-game
 netsurf
@@ -163,6 +160,7 @@ enya
 cher-session
 cher-phone
 libdolly-http
+cher
 landing
 workspace
 pi-gpui

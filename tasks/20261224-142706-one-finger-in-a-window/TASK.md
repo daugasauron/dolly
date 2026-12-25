@@ -9,11 +9,18 @@
 Found by the demo swarm of 24 December 2026; explored, not mended (the owner: "This work should not implement/fix those tasks"). Branches named below
 hold evidence or a first try and are not merged. Lines of code are those of commit edf841846, on the branch `round/0.1.12` and not on main.
 
-**Written on `round/speed`, 25 December** (way 1): cher and the phone shell pass each further finger to the window the first is in, as a contact of its
-own that is not primary, until it lifts, whichever lifts first. tina's plain read leaves further fingers out, so a program that knows one pointer sees
-what it saw; `tina_window_read_contacts` gives them all, and SDL2 makes its own fingers of them unless a program sets `SDL_DOLLY_TOUCH` to 0.
-`cher-touch-browser.mjs` and `phone-shell-browser.mjs` passed in Chrome and Firefox, with emulated touches. **Open:** a real phone; zoom and turn in the
-demos named below.
+**Written on `round/speed`, 25 December** (way 1; c2649afc2, cbd20b665): cher and the phone shell pass each further finger to the window it went down
+in, as a contact of its own that is not primary, until it lifts, whichever lifts first and whatever is in front by then. tina's plain read leaves further
+fingers out, so a program that knows one pointer sees what it saw; `tina_window_read_contacts` gives them all. `cher-touch-browser.mjs` and
+`phone-shell-browser.mjs` passed in Chrome and Firefox, with pointer events the tests send themselves. SDL2 makes its
+own fingers of them in a window as on the page, unless a program sets `SDL_DOLLY_TOUCH` to 0 (the X server does); `sdl-cher-browser.mjs` passed in both.
+In a game that holds the pointer, a finger's drag turns the view by its own way: ClassiCube, which knows only the mouse, played with a tap, a drag and two
+fingers on the phone's page, in a window and alone, in both (25 December). Not played with fingers in a window: Xonotic, 0 A.D., Seven Kingdoms.
+**Open:** a real phone; zoom and turn in the demos named below.
+
+**Seen on the way, by reading, not run:** when a program takes the page over from cher (`covered` in `cher.mojo`) while a finger is down, touch@0
+drops that finger without an end, and cher's `Finger` keeps its number; every later finger would then be a further one, and taps on the bar would do
+nothing. Older than this change. A new `Finger()` when the page comes back would end it.
 
 ## The finding
 

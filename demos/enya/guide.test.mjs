@@ -1,6 +1,9 @@
 // The guide says of packages that there are what the recipes bear out. Usage: node --test demos/enya/guide.test.mjs
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { discoverImageDefinitions, selectImageDefinitions } from "../../scripts/image-definitions.mjs";
 import { packages, rows, withInstalled } from "./guide.mjs";
 
 // Words a use may begin a command with that no package needs to bring.
@@ -33,7 +36,7 @@ const inner = new Set(`
   adwaita-icon-theme-legacy amy amy-categories amy-gui amy-guide anykey boost-headers cbindgen cher-apps cher-build cher-session cimgui contourpy core
   cppy cycler deep-hedger-build desktop-file-utils desktop-wallpaper display dmenu dolly-docs dolly-window dollyfile enet enya et-xmlfile fullscreen-bar
   ghostty-gtk glib glslang gmqcc gn gnu-config godot gpu-window gtk-runtime gtk4-check gtksourceview4 icewm icu imgui-sdl2 imgui-x11 janis-install
-  kernel kiwisolver ladybird-js ladybird-whitney landing-home lean-meta lean-std libadwaita libdolly-aretha libdolly-audio libdolly-clipboard
+  kernel kiwisolver ladybird-js ladybird-whitney landing-home lean lean-meta lean-std libadwaita libdolly-aretha libdolly-audio libdolly-clipboard
   libdolly-display libdolly-download libdolly-gpu libdolly-http libdolly-input libdolly-microphone libdolly-nena libdolly-packages libdolly-threads
   libdolly-touch libdolly-upload libepoxy libevent libffi libhandy libmd libogg librsvg2.40 libsodium libterminfo libvorbis libxfont2 libxft
   libxkbcommon libxkbfile llama-cpp llvm22 markupsafe max mesa meson-python minizip-ng mojo-terminal nena noto-sans-jp openal opencolorio openexr
@@ -46,4 +49,15 @@ test("a package without a row is one that others need", () => {
   const known = new Set(rows.map(({ name }) => name));
   assert.deepEqual([...packages.keys()].filter(name => !known.has(name) && !inner.has(name)), []);
   assert.deepEqual([...inner].filter(name => known.has(name) || !packages.has(name)), []);
+});
+
+// What cher and the guide offer, the site has: its images (config/domain-pages-images.txt) and what those bring.
+test("nothing is offered that this version lacks", async () => {
+  const root = fileURLToPath(new URL("../../", import.meta.url)), read = path => readFileSync(new URL(path, import.meta.url), "utf8");
+  const published = new Set((await selectImageDefinitions(await discoverImageDefinitions(root),
+    read("../../config/domain-pages-images.txt").trim().split("\n").join(","))).map(({ image }) => image));
+  const apps = [...read("../cher/Dollyfile-cher-apps").matchAll(/^    [a-z0-9.+-]+\|([^|]+)\|[\d/]+\|/gm)].flatMap(([, installs]) => installs.split(" "));
+  assert.ok(apps.length > 30);
+  const offered = new Set([...apps, ...rows.map(({ name }) => name)]);
+  assert.deepEqual([...offered].filter(name => name !== "-" && name !== "terminal" && !published.has(name)), []);
 });

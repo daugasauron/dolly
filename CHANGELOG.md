@@ -9,6 +9,19 @@
 - Work saved in the browser with 0.1.11 does not open in 0.1.12. On the site it still opens at
   `/v0.1.11/`. A page of your own can start afresh with the old save's files (`recover` of `boot()`): its `/home`
   and `/workspace` are then in `/workspace/recovered-NAME`.
+- The front page is a web page of pictures, one per demo. A demo or a program opens in a window of the page, which can be
+  moved, resized and closed; `Desktop` opens cher. The start page drawn by Dolly itself is still at `/landing/`.
+- The page's own dialogs (save, upload, a program's question for a device, the list of saves) share one look in Dolly's
+  colours or your page's, and ask in place of the browser's prompts. The save dialog was black on dark in a page that
+  set no text colour.
+- On a phone, `Save` in the row of buttons below an image keeps the session, as `Ctrl+Shift+S` does.
+- `README.md` alone leads to a sandbox of your own: "A sandbox of your own" has every step, a complete example, and what
+  to do when something fails.
+- `dolly-build init NAME TOOLS` in an empty folder makes the project's folder. `npm start` builds, serves and builds again
+  after a change; `npm run check` starts the page in a browser and says whether it works.
+- `--model NAME@URL` sets up a model at an address of your own: the row that admits it and the file that names it.
+- Tools with an npm package of their own now also: `duckdb`, `typst`, `imagemagick`, `poppler` and `zip`.
+- `docs/product.md`: a sandbox inside your own product, with its frame, keys, saves and updates.
 - A guide to a workspace for a company, written for its coding agent: `docs/company.md`, also in the npm
   packages. It covers the recipe, a gateway that holds the keys, sign-in, the services and a check of the
   result. Four examples, engineering, support, finance and people, and skills for GitHub, GitLab, Jira,
@@ -31,15 +44,12 @@
 - cher: a window is resized by its edges and corners, dropped at an edge of the screen to take that half, and
   maximized by a double press on its title; windows side by side are resized together. A line of its
   configuration that it cannot read no longer ends the session.
-- The start page: the first key pressed, such as Enter to open the terminal, could be lost when the bar came up
-  a moment after the tiles. It no longer is.
 - cher: a dialog of an X program, such as Save As, has the keyboard, and a dialog larger than the screen
   is brought inside it.
 - Files (adele) shows what a file or a folder holds, scrolls, has a phone's sizes, and opens a file with the program
   a package names for it. The launcher (enya) takes the pointer and follows the screen's scale.
 - The Mojo terminal sends a paste longer than 4096 bytes whole, scrolls by a drag on a phone, and shows the
   program's title.
-- The front page: every tile says what the application is, typing finds one, and a wide screen shows all of them at once.
 - The example company's services escape the author of a comment and refuse requests from another site's page.
 - Chrome: a program could fail to start, "could not allocate memory", when many were started at once. It now waits
   up to 5 seconds for the memory of programs that have just ended.
@@ -89,7 +99,7 @@
 - amy-gui finds a package by name, or by category, and installs or opens it with Enter.
 - On a phone: the keyboard, the missing keys, taps, a long press and two-finger zoom on the terminal
   and the desktop.
-- Upgrades: ClassiCube 1.4.0, Blender 5.3.1, Lean 4.36.0, FFmpeg 9.1, GTK 4.24.2, Mesa 26.3.1,
+- Upgrades: ClassiCube 1.4.0, Blender 5.3.1, FFmpeg 9.1, GTK 4.24.2, Mesa 26.3.1,
   OCaml 5.5.2, Go 1.27.5, ripgrep 16 and others.
 - Images build reproducibly, and a build rebuilds only the images whose inputs changed.
 - A fifth persona: an interview, a stock service to review with Pi.

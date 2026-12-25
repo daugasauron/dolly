@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// What the domain's site (slopshare.dev) adds to a staged release: the demo videos page; the
-// landing as its front page where the release has that image, the menu of images then at images/;
+// What the domain's site (slopshare.dev) adds to a staged release: its front page and the demo
+// videos page (sites/slopshare.dev), the menu of images then at images/, an index of the documents,
 // and the videos among the links href@0 offers (site/links.json) on each page that has them.
 import { cp, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { DOLLY_VERSION } from "../page/version.mjs";
 
 const attribute = text => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 const text = attribute_ => attribute_.replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
@@ -17,45 +18,88 @@ const workspaces = { "home-planner": "Home planner", workspace: "Workspace with 
 const workspaceLinks = images => Object.fromEntries(Object.entries(workspaces).filter(([image]) => images.includes(image))
   .map(([image, text]) => [image, { href: `${image}/`, text }]));
 
-// The front page's own line under the running system: ordinary links, there before it starts,
-// without JavaScript, and where it cannot start.
-const line = images => `<nav class="credits" aria-label="This site">Dolly, a tribute to
-      <a href="https://www.destroyallsoftware.com/talks/the-birth-and-death-of-javascript">The Birth &amp; Death of JavaScript</a> ·
-      ${Object.values(workspaceLinks(images)).map(({ href, text }) => `<a href="./${href}">${text}</a> · `).join("")}<a href="./agents/">Demo videos</a> · <a href="./images/">Every image</a> ·
-      <a href="./licences/">Licences and sources</a> · <a href="./changelog/">Changelog</a>
-      <noscript> · This page runs a small computer in your browser; it needs JavaScript.</noscript></nav>`;
-
 // The links the domain's pages offer beside the site's: the workspaces among IMAGES, the videos, and
-// the menu where it has moved.
-export const domainLinks = (moved, images = []) => ({ ...workspaceLinks(images), videos: { href: "agents/", text: "Demo videos" },
-  ...moved ? { images: { href: "images/", text: "Every image of this release" } } : {} });
+// the menu, which has moved.
+export const domainLinks = (images = []) => ({ ...workspaceLinks(images), videos: { href: "agents/", text: "Demo videos" },
+  images: { href: "images/", text: "Every image of this release" } });
 
-// The domain's pages that the release's menu (its index.html) and its landing route's page (or
-// null) become, by their paths in the site, whose images are IMAGES.
-export function domainPages(menu, landing, images = []) {
+// PAGE, one folder below the site's root, with its links to IMAGES opened in windows (site/windows.mjs).
+export const inWindows = (page, images) => page.replace(/<a href="\.\.\/([a-z0-9-]+)\/">/g, (link, name) =>
+  images.includes(name) ? `<a href="../${name}/" data-window="${name}">` : link)
+  .replace("</body>", '  <script type="module" src="../site/windows.mjs"></script>\n  </body>');
+
+// The image that runs one program by its name in the address: the front page writes "./program/#python".
+export const PROGRAM_IMAGE = "cher";
+export const frontPage = page => page.replaceAll('"./program/#', `"./${PROGRAM_IMAGE}/#`);
+
+// The release's menu (its index.html) as the domain's images/index.html.
+export function imagesPage(menu) {
   if (!menu.includes("<!-- site-links -->")) throw Error("index is missing the site-links marker");
-  if (landing === null) return { "index.html": menu.replace("<!-- site-links -->", '<p><a href="./agents/">Demo videos →</a></p>') };
-  if (!landing.includes("</main>")) throw Error("the landing's page has no main element");
-  return {
-    "index.html": withLinks(landing.replaceAll('"../', '"./').replace("</main>", () => `</main>\n    ${line(images)}`), domainLinks(true, images)),
-    "images/index.html": menu.replaceAll('"./', '"../')
-      .replace("<!-- site-links -->", '<p><a href="../agents/">Demo videos →</a> · <a href="../">The landing →</a></p>'),
-  };
+  const images = [...menu.matchAll(/ data-image="([a-z0-9-]+)"/g)].map(([, image]) => image);
+  return inWindows(menu.replaceAll('"./', '"../').replace("<!-- site-links -->",
+    '<p><a href="../">Front page →</a> · <a href="../agents/">Demo videos →</a></p>'), images);
+}
+
+// The documents of README.md's table in the menu's look, each as GitHub shows it at VERSION's tag; the
+// files themselves lie beside this page for who reads Markdown (llms.txt).
+export function documentsPage(menu, readme, version) {
+  const rows = readme.split("## Docs")[1].split("\n## ")[0].split("\n").filter(line => line.startsWith("| ["));
+  if (!rows.length) throw Error("README.md lists no documents");
+  const at = `https://github.com/daugasauron/dolly/blob/v${version}/`;
+  const linked = cell => attribute(cell.trim()).replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, name, path) => `<a href="${at}${path}">${name}</a>`);
+  return `${menu.slice(0, menu.indexOf("<body>")).replaceAll('"./', '"../').replace(/<title>.*<\/title>/, "<title>Documents · Dolly</title>")}<body>
+    <main>
+      <p><a href="../">Dolly →</a></p>
+      <h1>Documents</h1>
+      <dl>
+${rows.map(row => row.split("|").slice(1, 3)).map(([name, about]) => `        <dt>${linked(name)}</dt><dd>${linked(about)}</dd>`).join("\n")}
+      </dl>
+    </main>
+  </body>
+</html>
+`;
+}
+
+// A demo's own page (demos/IMAGE/public/) stands at its image's address, in place of the ordinary
+// page. It names the runtime and the images from there ("../host/..."): a version has a folder of its own.
+export async function ownPages(site, images, demos = new URL("../demos/", import.meta.url)) {
+  for (const image of images) {
+    const folder = new URL(`${image}/public/`, demos), files = await readdir(folder).catch(() => []);
+    if (!files.includes("index.html")) continue;
+    for (const file of files.filter(file => /\.(?:html|m?js|css)$/.test(file))) {
+      const rooted = /(?:(?:src|href)=|from |import |import\(|url\()["']?\/(?!\/)[^\s"')]*/.exec(await readFile(new URL(file, folder), "utf8"));
+      if (rooted) throw Error(`demos/${image}/public/${file}: ${rooted[0]} is found from the server's root, not the site's: write it from "../"`);
+    }
+    await cp(folder, resolve(site, image), { recursive: true });
+  }
 }
 
 export async function packageDomain(site) {
-  const landing = await readFile(resolve(site, "landing/index.html"), "utf8").catch(() => null);
+  const domain = new URL("../sites/slopshare.dev/", import.meta.url), read = path => readFile(new URL(path, domain), "utf8");
   const images = (await readdir(site, { withFileTypes: true })).filter(entry => entry.isDirectory()).map(({ name }) => name);
-  const pages = domainPages(await readFile(resolve(site, "index.html"), "utf8"), landing, images);
-  await cp(new URL("../sites/slopshare.dev/agents", import.meta.url), resolve(site, "agents"),
-    { recursive: true, force: false, errorOnExist: true });
-  if (landing !== null) await mkdir(resolve(site, "images"));
-  for (const [path, page] of Object.entries(pages)) await writeFile(resolve(site, path), page);
+  const menu = await readFile(resolve(site, "index.html"), "utf8");
+  for (const folder of ["agents", "front"]) {
+    await cp(new URL(folder, domain), resolve(site, folder), { recursive: true, force: false, errorOnExist: true });
+  }
+  const pages = { "index.html": frontPage(await read("index.html")), "images/index.html": imagesPage(menu),
+    "docs/index.html": documentsPage(menu, await read("../../README.md"), DOLLY_VERSION) };
+  const listed = [...menu.matchAll(/ data-image="([a-z0-9-]+)"/g)].map(([, image]) => image);
+  for (const path of ["agents/index.html", "sessions/index.html"]) {
+    const page = await readFile(resolve(site, path), "utf8").catch(() => null);
+    if (page) pages[path] = inWindows(page, listed);
+  }
+  const about = await readFile(resolve(site, "llms.txt"), "utf8").catch(() => null);
+  if (about) pages["llms.txt"] = about.replace("- [Menu](./): every image", "- [Menu](images/): every image");
+  for (const [path, page] of Object.entries(pages)) {
+    await mkdir(dirname(resolve(site, path)), { recursive: true });
+    await writeFile(resolve(site, path), page);
+  }
   for (const entry of await readdir(site, { withFileTypes: true })) {
     const route = resolve(site, entry.name, "index.html");
     const page = entry.isDirectory() ? await readFile(route, "utf8").catch(() => null) : null;
-    if (page?.includes(' data-links="')) await writeFile(route, withLinks(page, domainLinks(landing !== null, images)));
+    if (page?.includes(' data-links="')) await writeFile(route, withLinks(page, domainLinks(images)));
   }
+  await ownPages(site, images);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

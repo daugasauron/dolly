@@ -9,7 +9,7 @@ REQUIRES HOST aretha@0
 # into its frame file. It draws with whitney's font (whitney-fonts), which an image installs with it.
 FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
 USE /demos/mojo/Dollyfile-max 84197af42989512031c0dddecb4c8523e99e5dbc77268b66e0f5b8204c58ea35
-USE /demos/whitney/Dollyfile-whitney cbcb5f8f95f0b4c44fedeabbfb3a3365c925deedfae2a75722016b2ad4105638
+USE /demos/whitney/Dollyfile-whitney a0e6112b99ec5d6d1097d1e75876ec328be4bdb5e8c23936988f90126d8fa463
 USE /Dollyfile-libdolly-aretha beacfdbda63d0a6d0a0ac1c0b60ad6df984da0ec507283e262a7a689da0facab
 USE /demos/imgui/Dollyfile-imgui bbf6fd4ea60694ae8175e4c0d3341f0a1e4390d5277973ed5198269117009642
 REQUIRES HEADER libc
@@ -21,7 +21,7 @@ REQUIRES TOOL c++
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/imgui-whitney/source.tar 5821af1efe1ef7be3ba6be08f22b6bb5186dbb34268680cc73978becbb12d85f /tmp/imgui-whitney.tar
+SOURCE /dist/static/imgui-whitney/source.tar 9a0a81aa88eb40c0e7113b4b4eb726dc39af7c2fc0578069844a25e3c6054858 /tmp/imgui-whitney.tar
 SLOP tar -xf /tmp/imgui-whitney.tar -C /
 SLOP CWD /tmp/imgui-whitney c++ -O2 -I . -I /usr/include/imgui main.cpp imgui_impl_whitney.cpp -lwhitney -ltina -limgui \
   -lmojo-rt -lmojo-gpu -lm -Wl,--strip-all -o /usr/bin/imgui-whitney

@@ -81,7 +81,7 @@ for (const browser of browsers) await demoTest("an X program's dialog under cher
   for (const begun of [false, true]) {
     await output(sleeps);
     await until("a window without a program's own", async () => await shown() === "2" && /^window \d+ 2 /m.test(await output("cat /tmp/cher/state")) &&
-      (!begun || / running sleep 3000$/m.test(await output("cat /proc/processes"))));
+      (!begun || / (running|waiting) sleep 3000$/m.test(await output("cat /proc/processes"))));
     await page.keyboard.press("F10");
     await until("the first one's workspace again", async () => await shown() === "1");
   }

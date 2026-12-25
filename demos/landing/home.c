@@ -841,6 +841,21 @@ static void key(const tina_record *record) {
     wanted[strlen(wanted) + 1] = 0, wanted[strlen(wanted)] = name[0], find();
 }
 
+/* The tile the page's address names (LANDING/#python; the route leaves the name in this file). Anyone
+ * can write an address, so the name only picks among the tiles: another does nothing. */
+static void open_asked(void) {
+  char name[64] = "";
+  FILE *asked = fopen("/tmp/opened-with", "r");
+  if (asked == NULL) return;
+  if (fgets(name, sizeof(name), asked) == NULL) name[0] = 0;
+  fclose(asked);
+  unlink("/tmp/opened-with");
+  const tile *app = tile_of(name);
+  if (app == NULL || app->link[0]) return;
+  select_tile((int)(app - tiles));
+  activate((int)(app - tiles));
+}
+
 int main(void) {
   cher_names_clear();
   read_workspaces();
@@ -855,7 +870,7 @@ int main(void) {
   char *list[] = {"/usr/bin/href", NULL};
   if (start(list, &links_fd, NULL) < 0) links_fd = -1, links_ended();
   read_facts();
-  int pressed = -1, wait = -1;
+  int pressed = -1, wait = -1, asked = 0;
   for (;;) {
     struct pollfd ready[3] = {{.fd = frame.window.events, .events = POLLIN}, {.fd = fetch_fd, .events = POLLIN}, {.fd = links_fd, .events = POLLIN}};
     /* The first frame waits a moment for the screen's size and scale, which cher sends a full
@@ -875,6 +890,7 @@ int main(void) {
       else if (got == 0 || errno != EAGAIN) links_ended();
     }
     reap();
+    if (sized && !asked) asked = 1, open_asked();
     /* What the scroll does by itself (after a finger lifts): its turn. */
     if (sized && scroll_step(&scroll, (int)frame.rows - (int)frame.height, now_ms(), &wait)) scroll_want = scroll.top;
     /* The scroll asked for, once cher has shown the last (FRAME), or 50 ms on where it says nothing. */

@@ -1997,7 +1997,7 @@ struct Desk(Movable):
                 if record.action == RELEASE:
                     self.grabbed = 0
                 self.forward(at, record^)
-            else:
+            elif record.a == 0:  # The mouse over a window; a finger whose window closed is no other's.
                 var at = self.window_at(Int(record.x), Int(record.y))
                 if at >= 0 and Self.on_picture(self.windows[at], Int(record.x), Int(record.y)):
                     self.forward(at, record^)

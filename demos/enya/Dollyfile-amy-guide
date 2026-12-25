@@ -107,7 +107,6 @@ FILE /usr/share/amy/guide
     lua|language: Languages|Lua 5.1, small and quick|script code programming|2|$ lua -e "print(6*7)"
     lua5.5|language: Languages|Lua 5.5, the newest; also a C library|script code programming|1|$ lua5.5 -e "print(6*7)"
     ocaml|language: Languages|The OCaml language|ml functional code programming|64|$ echo 'print_endline "hello"' > a.ml; ocaml a.ml
-    lean|language: Languages|A language to write proofs and programs in|theorem prover math proof|806|$ echo '#eval 6 * 7' > a.lean; lean a.lean
     make|language: Build and inspect programs|Do the steps that a Makefile lists|build|1|$ printf 'hello:\n\techo hello\n' > Makefile; make
     cmake|language: Build and inspect programs|Build C and C++ projects that have a CMakeLists.txt|build c++|42|$ echo 'int main(void) { return 0; }' > a.c; printf 'project(a C)\nadd_executable(a a.c)\n' > CMakeLists.txt; cmake -B build; cmake --build build
     meson|language: Build and inspect programs|Build projects that have a meson.build|build c|48|$ echo 'int main(void) { return 0; }' > a.c; printf "project('a', 'c')\nexecutable('a', 'a.c')\n" > meson.build; meson setup build; ninja -C build

@@ -1,5 +1,6 @@
 import { buildLog } from "./build-log.mjs";
 import { question } from "./question.mjs";
+import { adoptLook, asking } from "./look.mjs";
 import { holdIndicators, indicatorCorner, showIndicators } from "./page-indicators.mjs";
 import { hostRegistry } from "../host/modules.mjs";
 import { hostRequirement } from "../host/requirements.mjs";
@@ -18,14 +19,7 @@ const pageStyle = new CSSStyleSheet();
 pageStyle.replaceSync(`
   .dolly-terminal { position: relative; overflow: hidden; outline: none; caret-color: transparent;
     /* One box for the frame, which the display's canvas and gpu@0's share, above input@0's bar. */
-    display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
-    /* Dolly's own UI in the embedding's colours (docs/embedding.md), unset Dolly's: the three, the
-       terminal's bright black for what is quieter, and mixes of them for raised and sunken parts. */
-    --dolly-ui-background: var(--dolly-background, #262626); --dolly-ui-color: var(--dolly-color, #e8e3d7);
-    --dolly-ui-accent: var(--dolly-accent, #f2d45c); --dolly-ui-quiet: var(--dolly-display-palette-8, #77736c);
-    --dolly-ui-raised: color-mix(in srgb, var(--dolly-ui-color) 7%, var(--dolly-ui-background));
-    --dolly-ui-sunken: color-mix(in srgb, var(--dolly-ui-background) 66%, black);
-    --dolly-ui-alert: #e98773; }
+    display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
   .dolly-terminal #display { grid-area: 1 / 1; width: 100%; height: 100%; cursor: text; touch-action: none;
     object-fit: contain; transform: var(--dolly-frame-view, none); transform-origin: 0 0; }
   .dolly-terminal #keyboard { position: fixed; left: -10000px; top: 0; width: 1px; height: 1px; opacity: 0; caret-color: transparent; }
@@ -47,7 +41,11 @@ pageStyle.replaceSync(`
   .dolly-terminal .page-corner > * { box-sizing: border-box; max-width: 100%; margin: 0; padding: 0.2rem 0.45rem;
     color: var(--dolly-ui-color); background: var(--dolly-ui-background); border: 1px solid var(--dolly-ui-quiet);
     font: 13px/1.5 var(--dolly-html-font, ui-monospace, monospace); list-style: none; overflow-wrap: anywhere; }
-  .dolly-terminal .page-corner > [hidden], html[data-indicators="hidden"] .page-indicator { display: none; }
+  .dolly-terminal .page-corner > [hidden], html[data-indicators="hidden"] .page-indicator,
+  html:not([data-indicators="asked"]) :is(.page-indicator[data-put-away], .indicator-details) { display: none; }
+  /* The word for a graphics card goes after three seconds, also while other notes stay. */
+  html[data-indicators="shown"] #gpu-status[data-gpu="hardware"] { animation: indicator-brief 3s step-end forwards; }
+  @keyframes indicator-brief { to { visibility: hidden; } }
   .dolly-terminal .page-corner li { display: flex; gap: 0.45rem; align-items: baseline; }
   .dolly-terminal .page-corner li + li { margin-top: 0.25rem; }
   .dolly-terminal .page-corner li > span { flex: 1; }
@@ -55,6 +53,7 @@ pageStyle.replaceSync(`
   .dolly-terminal .page-corner button { cursor: pointer; pointer-events: auto; }
   .dolly-terminal .page-corner > * button { padding: 0 0.4rem; color: inherit; background: var(--dolly-ui-raised);
     border: 1px solid var(--dolly-ui-quiet); font: inherit; }
+  .dolly-terminal #gpu-status button { min-width: 44px; min-height: 44px; margin-left: 0.6rem; float: right; font-size: 20px; }
   @media (max-width: 640px) { .dolly-terminal #bootstrap-log { padding: 0.65rem 0.75rem; } }
 `);
 
@@ -121,7 +120,7 @@ async function switchesOthers(value) {
 // - running(host, network): the context host modules' entryStarted is given
 //   beside `image`, and members of the page's handle.
 export async function run(mount, { images, records, modules, site, http, imageBuilder, memory, links }, route) {
-  // Adopted once, which a page's style-src without 'unsafe-inline' allows.
+  adoptLook();
   if (!document.adoptedStyleSheets.includes(pageStyle)) document.adoptedStyleSheets = [...document.adoptedStyleSheets, pageStyle];
   const canvas = element("canvas", { id: "display", hidden: true }, { "aria-label": "Dolly sandbox framebuffer" });
   const keyboard = element("textarea", { id: "keyboard" }, { "aria-label": "Dolly keyboard input",
@@ -220,7 +219,7 @@ export async function run(mount, { images, records, modules, site, http, imageBu
     host = await registry.createHost("browser", selected.enabled ?? selected.required, {
       send: (message, transfers = []) => runtimeWorker.postMessage(message, transfers),
       resources: { mount, canvas, keyboard, applicationBase: imageBase, site: site && new URL(site), imageBuilder, imageDefinition, memory, links,
-        network, claimsKey: network.claimsKey, showStatus, fatal, question: (...values) => question({ mount, keyboard }, ...values),
+        network, claimsKey: event => asking() || network.claimsKey(event), showStatus, fatal, question: (...values) => question({ mount, keyboard }, ...values),
         indicators: { hold: holdIndicators, show: showIndicators, corner: name => indicatorCorner(mount, name) } },
       configuration: selected.configuration,
     });
@@ -284,7 +283,7 @@ export async function run(mount, { images, records, modules, site, http, imageBu
 
     keyboard.focus({ preventScroll: true });
     document.documentElement.dataset.dollyStatus = "ready";
-    showIndicators();
+    showIndicators(true);
 
     return Object.create(host.page, {
       ...Object.getOwnPropertyDescriptors({ ...terminalText(host.page), get hostModules() { return host.enabled; } }),

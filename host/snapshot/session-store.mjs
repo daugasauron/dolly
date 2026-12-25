@@ -1,6 +1,7 @@
 import { validName } from "../../page/image-names.mjs";
 import { imageInputs } from "../../page/image-inputs.mjs";
 import { MAX_SNAPSHOT_BYTES } from "../../page/snapshot-records.mjs";
+import { inWords } from "../../page/refused-storage.mjs";
 import { DOLLY_VERSION } from "../../page/version.mjs";
 
 // The saves of this browser, in IndexedDB. A save is the whole filesystem but
@@ -145,7 +146,7 @@ function openDatabase(name) {
     });
     request.addEventListener("success", () => resolve(request.result), { once: true });
     request.addEventListener("error", () => reject(request.error), { once: true });
-  });
+  }).catch(error => { throw inWords(error); });
 }
 
 async function transaction(mode, operation, from = databaseName) {
@@ -181,7 +182,7 @@ export async function loadStoredSession(name) {
 // it, but can take its files (snapshot.mjs's recovering).
 export async function loadOtherVersionsSession(name) {
   let newest = null;
-  for (const { name: database } of await indexedDB.databases()) {
+  for (const { name: database } of await indexedDB.databases().catch(error => { throw inWords(error); })) {
     if (database === databaseName || !database.startsWith("dolly-sessions-v")) continue;
     const record = await transaction("readonly", store => store.get(name), database);
     if (record && record.updatedAt > (newest?.updatedAt ?? 0)) newest = record;

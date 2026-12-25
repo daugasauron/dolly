@@ -7,7 +7,7 @@ REQUIRES HOST aretha@0
 # started (/usr/share/cher/apps, run), cherctl, which opens them and works cher's windows from the
 # command line, and tabs, a bar with a tab a window.
 FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
-USE /demos/tina/Dollyfile-tina b33260565398b0776ea888aecb7f8b974ae73f501f7d40bf96672d5e5eb94f2f
+USE /demos/tina/Dollyfile-tina de393839168d73e2cdae0726e5afa9ac41ce252b8db6ed790397b0466d1d1aa0
 USE /Dollyfile-zlib 7d9d20071a5f57276cac944616e7901267d9bc415fe4425beedf42ff7edf3085
 REQUIRES HEADER libc
 REQUIRES HEADER tina
@@ -19,7 +19,7 @@ REQUIRES TOOL mkdir
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/cher-apps/source.tar 8344013ae126738aa691522a6820e5f59926f07fd6eedea946f084bc40e2bdd6 /tmp/cher-apps.tar
+SOURCE /dist/static/cher-apps/source.tar 45e4a9c0e3bbfad42baecfce92cc8492f493c71f44dafc12664c8c2d9b17a985 /tmp/cher-apps.tar
 SLOP tar -xf /tmp/cher-apps.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/cher-apps/stb_truetype.h
 SOURCE /dist/static/default/stb_image.h dfc2aadda6295f67f677587773f25e5bf8c8ad427ed0db7c518525c91e72e020 /tmp/cher-apps/stb_image.h
@@ -65,7 +65,6 @@ FILE /usr/share/cher/apps
     mojo|mojo|53/219|window terminal|/usr/share/cher/run tool "mojo run FILE.mojo runs a program, mojo build makes one; mojo alone answers line by line."
     rust|rust|94/364|window terminal|/usr/share/cher/run tool "rustc FILE.rs makes a program of a file."
     zig-llvm|zig-llvm|118/580|window terminal|/usr/share/cher/run tool "zig run FILE.zig runs a program; zig help lists the rest."
-    lean|lean|806/3361|window terminal|/usr/share/cher/run tool "lean FILE.lean checks a file; lake new NAME begins a project."
     ocaml|ocaml|64/212|window terminal|/usr/share/cher/run term ocaml
     godot-editor|godot-editor xorg-server xdotool|74/213|window X|/usr/share/cher/run x alone godot-editor
     blender|blender|129/413|page|blender

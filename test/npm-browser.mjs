@@ -31,6 +31,10 @@
 //   recipe leaves out and the project adds, keeps a session the page opens again from its
 //   address. A change to the page alone is built again
 //   without building the image.
+// - The README alone: its first command, in a folder of another project, makes a folder of its own and leaves
+//   that project as it was; its example, every file as the README has it but for the two addresses, writes with
+//   the company's model and reads the API; other instructions take effect with the image kept; a key in a file
+//   stops the build.
 // - The project as CI builds it: committed, cloned, and the workflow's own npm ci and
 //   build lines run in the clone write the same site.
 // - The second browser shows what is the browser's: the pages, dolly-build's build in it and Pi's
@@ -40,6 +44,7 @@
 //   host modules its packages declare since, declared and installed.
 // - dolly-build says its usage, and lists the packages there are with what each is; a wrong name
 //   gets the names alone. The documents its README links are in node_modules.
+// - Every example of the packages' READMEs (config/npm-examples.md), run in one sandbox that has them.
 // - python-data as its package's README has it: installed as the README says, its
 //   page runs NumPy, pandas and Matplotlib, and a recipe of the project's own on the
 //   README's FROM row, whose build runs Python with them and pip installs a wheel
@@ -235,7 +240,7 @@ try {
   await npm(piApp, piInstall);
   // The command says how it is used and what packages there are, each in a message of its own.
   const refused = command => npm(piApp, command).then(() => assert.fail(`${command} succeeded`), error => error.stderr);
-  assert.match((await npm(piApp, "npx dolly-build --help")).stdout, /^usage: (?:[^\n]+\n){4}$/);
+  assert.match((await npm(piApp, "npx dolly-build --help")).stdout, /^usage: (?:[^\n]+\n){7}$/);
   assert.match(await refused("npx dolly-build"), /^dolly-build: usage: /);
   assert.match((await npm(piApp, "npx dolly-build init")).stdout, /^nvim +\S.*$/m);
   for (const name of ["dolly", "dolly-build"]) {
@@ -270,13 +275,15 @@ try {
   const theme = await readFile(join(piApp, "public/theme.json"), "utf8");
   assert.ok(theme.includes('"#f2d45c"') && theme.includes('"#262626"'));
   await writeFile(join(piApp, "public/theme.json"), theme.replace('"#f2d45c"', '"#0fa9e6"').replace('"#262626"', '"#102030"'));
-  // init's recipe has no Save; this project adds it, as docs/npm.md says.
+  // init's recipe has no Save; this project adds it, as the README says.
   const written = await readFile(join(piApp, "Dollyfile-my-pi"), "utf8");
   assert.ok(!written.includes("REQUIRES HOST snapshot@0"), "init's recipe declares no Save");
   const recipe = written.replace("REQUIRES HOST input@0\n", "REQUIRES HOST input@0\nREQUIRES HOST snapshot@0\n").replace("\nENTRY ",
-    "\nFILE /tmp/count-lines.c\n    #include <stdio.h>\n    int main(void) { int c, n = 0; while ((c = getchar()) != EOF) n += c == '\\n'; printf(\"%d lines\\n\", n); }\n" +
-    "SLOP cc /tmp/count-lines.c -o /usr/bin/count-lines\nEXPORTS TOOL count-lines\n\nENTRY ");
+    "\nSOURCE ./tools/count-lines.c /tmp/count-lines.c\nSLOP cc /tmp/count-lines.c -o /usr/bin/count-lines\nEXPORTS TOOL count-lines\n\nENTRY ");
   await writeFile(join(piApp, "Dollyfile-my-pi"), recipe);
+  await mkdir(join(piApp, "tools"));
+  await writeFile(join(piApp, "tools/count-lines.c"),
+    `#include <stdio.h>\nint main(void) { int c, n = 0; while ((c = getchar()) != EOF) n += c == '\\n'; printf("%d lines\\n", n); }\n`);
   const declaredByRecipe = [...recipe.matchAll(/^REQUIRES HOST (\S+)/gm)].map(([, name]) => name).toSorted();
   assert.ok(declaredByRecipe.includes("upload@0"), "init's recipe declares the module of Pi's upload tool");
   // The README's server, a plain one: no isolation headers, and a log line per request.
@@ -411,6 +418,57 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
   await writeFile(join(dataApp, "public/index.html"), page.replace("./node_modules/@daugasauron/dolly/page/browser.mjs", "./dolly/page/browser.mjs")
     .replace("./node_modules/@daugasauron/dolly-image-default/index.mjs", "./image/index.mjs"));
 
+  // The README alone, by somebody in a folder of another project: its first command makes the project's own
+  // folder and leaves the other as it was; the example's files are its blocks that name one.
+  const readme = await readFile(resolve(projectDir, "README.md"), "utf8"), own = readme.slice(readme.indexOf("## A sandbox of your own"));
+  const [[firstWay, , startLine], [agentsInit], [buildLine, checkLine], [exampleInit]] = [...own.matchAll(/```sh\n([\s\S]*?)```/g)].map(([, text]) => text.trim().split("\n"));
+  const other = join(work, "other"), otherManifest = '{ "name": "other" }\n';
+  await mkdir(join(other, "deep"), { recursive: true });
+  await writeFile(join(other, "package.json"), otherManifest);
+  assert.match((await npm(join(other, "deep"), firstWay)).stdout, /cd my-agent\n +npm start /);
+  assert.equal(startLine, "npm start");
+  assert.ok(JSON.parse(await readFile(join(other, "deep/my-agent/package.json"), "utf8")).scripts.start);
+  assert.deepEqual(await readdir(join(other, "deep")), ["my-agent"]);
+  // What the README tells an agent to begin with.
+  const asked = join(work, "asked");
+  await mkdir(asked);
+  await npm(asked, agentsInit);
+  assert.match(await readFile(join(asked, "my-agent/Dollyfile-my-agent"), "utf8"), /^INSTALL \S*Dollyfile-sqlite /m);
+  // The example's model, which asks for a command and then answers, and its API.
+  const modelAsked = [], crossOrigin = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
+  const [model, api] = await Promise.all([listen(createServer(async (request, response) => {
+    if (request.method === "OPTIONS") return response.writeHead(204, crossOrigin).end();
+    const chunks = [];
+    for await (const chunk of request) chunks.push(chunk);
+    const asked = JSON.parse(Buffer.concat(chunks)), told = asked.messages.at(-1).role === "tool";
+    modelAsked.push(asked);
+    const command = `cat /workspace/CHANGES.txt; ${/`(curl [^`]+)`/.exec(notes.get("public/skills/kestrel-api/SKILL.md"))[1]}`;
+    const delta = told ? { role: "assistant", content: "Notes written." }
+      : { role: "assistant", tool_calls: [{ index: 0, id: "call", type: "function", function: { name: "bash", arguments: JSON.stringify({ command }) } }] };
+    response.writeHead(200, { ...crossOrigin, "content-type": "text/event-stream" }).end([{ delta, finish_reason: null },
+      { delta: {}, finish_reason: told ? "stop" : "tool_calls" }].map(choice => `data: ${JSON.stringify({ id: "1", object: "chat.completion.chunk",
+        model: asked.model, choices: [{ index: 0, ...choice }] })}\n\n`).join("") + "data: [DONE]\n\n");
+  })), listen(createServer((request, response) => response.writeHead(200, { ...crossOrigin, "content-type": "application/json" })
+    .end(request.url === "/v1/releases" ? '[{ "version": "4.2" }]' : "[]")))]);
+  servers.push(model, api);
+  const local = text => text.replaceAll("https://llm.example.com", origin(model)).replaceAll("https://api.example.com", origin(api));
+  const notes = new Map([...own.matchAll(/^```\w+ (\S+)\n([\s\S]*?)^```$/gm)].map(([, file, text]) => [file, local(text)]));
+  const notesApp = join(other, "deep/release-notes"), notesRecipe = join(notesApp, "Dollyfile-release-notes");
+  await npm(join(other, "deep"), local(exampleInit));
+  for (const [file, text] of notes) {
+    await mkdir(join(notesApp, file, ".."), { recursive: true });
+    await writeFile(join(notesApp, file), text);
+  }
+  assert.equal(await readFile(join(other, "package.json"), "utf8"), otherManifest);
+  assert.deepEqual((await readdir(other)).sort(), ["deep", "package.json"]);
+  const [allowed, ownProgram] = [...own.matchAll(/^```Dollyfile\n([\s\S]*?)^```$/gm)].map(([, text]) => local(text));
+  const askFirst = local(/^```js\n([\s\S]*?)^```$/m.exec(own)[1]);
+  await writeFile(notesRecipe, (await readFile(notesRecipe, "utf8")).replace(/^INSTALL /m, () => `${allowed}\nINSTALL `));
+  // A file that holds what looks like a key stops the build, before anything is built.
+  await writeFile(join(notesApp, "public/workspace/key.txt"), `${"sk-ant-"}${"0".repeat(24)}\n`);
+  await assert.rejects(npm(notesApp, "npm run build"), error => /public\/workspace\/key\.txt:1: sk-ant-\.\.\. looks like a key/.test(error.stderr));
+  await rm(join(notesApp, "public/workspace/key.txt"));
+
   const serve = (isolated, root = app) => listen(createServer(async (request, response) => {
     const path = join(root, decodeURIComponent(new URL(request.url, "http://x").pathname));
     try {
@@ -445,6 +503,10 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
   const rowEnd = rows.indexOf("\n", lastRow + 1);
   await writeFile(join(piApp, "Dollyfile-my-pi"), `${rows.slice(0, rowEnd)}\nHTTP GET ${origin(declaredHost)}/declared/*` +
     `\nHTTP GET POST ${origin(forge)}/fixture/git-transport/* git-protocol${rows.slice(rowEnd)}`);
+  // An image that is kept is copied with its time, to the millisecond; one built again is a minute younger.
+  const sameTime = (one, other) => Math.abs(one - other) < 1000;
+  // What init's Pi says first: how to ask, or what is missing.
+  const firstWords = /Ask for something, such as|No API key yet\. Type \/login|No model yet\. In the project/;
   const booted = async (tab, url, started = /dolly:[^\n]*\$\s*$/) => {
     const errors = [];
     tab.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
@@ -525,7 +587,7 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
       // The project's site, built in this browser (after the first, from nothing again). Its
       // start script asks for the key; Pi then lists the skill and the extension and runs its command.
       // The guide's command finds a browser itself: this machine's Chrome.
-      await rm(join(piApp, "my-pi"), { recursive: true, force: true });
+      await rm(join(piApp, "site"), { recursive: true, force: true });
       const { stdout: summary } = await (name === "chromium" ? npm(piApp, buildCommand) : dollyBuild(piApp, buildCommand, name));
       // The build ends by saying what the site may reach: the recipe's rows.
       assert.match(summary, new RegExp(`lets the image make these requests and no other:\\n[\\s\\S]*\\n  GET ${origin(declaredHost)}/declared/\\*\\n`));
@@ -537,18 +599,19 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
         git(piApp, "add", "-A");
         git(piApp, "commit", "-q", "-m", "the project");
         git(work, "clone", "-q", piApp, clone);
-        assert.ok(!existsSync(join(clone, "node_modules")) && !existsSync(join(clone, "my-pi")) && existsSync(join(clone, "package-lock.json")));
+        assert.ok(!existsSync(join(clone, "node_modules")) && !existsSync(join(clone, "site")) && existsSync(join(clone, "package-lock.json")));
         await npm(clone, workflowRuns[0]);
         await dollyBuild(clone, workflowRuns[2].replace(" --browser chromium", ""), name);
-        assert.deepEqual(await siteFiles(join(clone, "my-pi")), await siteFiles(join(piApp, "my-pi")));
+        assert.deepEqual(await siteFiles(join(clone, "site")), await siteFiles(join(piApp, "site")));
         await rm(clone, { recursive: true, force: true });
       }
       piPage ??= await startSite();
       const pi = await newPage();
       // Pi starts as it does anywhere, asking for no key.
-      await booted(pi, piPage, /Bash is not installed/);
+      await booted(pi, piPage, firstWords);
+      await shows(pi, /No API key yet\. Type \/login/, "what to do without a key");
       assert.equal(await pi.evaluate(() => crossOriginIsolated), true);
-      assert.match(await pi.evaluate(() => window.dolly.visibleTerminalText()), /line-count[^\n]*sandbox[\s\S]*network\.js/);
+      assert.doesNotMatch(await pi.evaluate(() => window.dolly.visibleTerminalText()), /\[Skills\]|pi-key|Bash is not installed/, "Pi's own start text");
       // Enter takes the command menu's choice, so it waits for the menu to offer this one.
       await pi.keyboard.type("/network");
       await shows(pi, /List the requests/, "the menu");
@@ -613,34 +676,136 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
       // workspace edit kept rather than the page's files written over it.
       assert.equal(await shell("echo 'kept by the save' >> /workspace/README.md"), 0);
       assert.equal(await within(pi.evaluate(() => window.dolly.saveSession("kept")), 60, "the save"), "kept");
+      assert.equal(await pi.evaluate(() => getComputedStyle(document.querySelector("#session-dialog")).color), "rgb(232, 227, 215)",
+        "the dialog that saves is written in theme.json's text colour");
       const savedAt = new URL(pi.url());
       assert.equal(savedAt.searchParams.get("session"), "kept");
-      await booted(pi, savedAt.href, /Bash is not installed/);
+      await booted(pi, savedAt.href, firstWords);
       await pi.keyboard.press("Control+d");
       await shows(pi, /Pi exited; this is a Slop shell\.[\s\S]*\ndolly:[^\n]*\$\s*$/, "the restored shell");
       assert.equal(await shell("grep -q 'kept by the save' /workspace/README.md"), 0);
+      // The plain address opens the newest save. A name nothing was saved as is said to be one, in a fresh start.
+      const saveLine = pattern => pi.locator("#saves").filter({ hasText: pattern }).waitFor({ timeout: 60_000 });
+      await booted(pi, new URL("?", savedAt).href, firstWords);
+      await saveLine(/Opened kept\./);
+      await booted(pi, new URL("?session=gone", savedAt).href, firstWords);
+      await saveLine(/Nothing is saved as gone in this browser/);
+      // Before a first save the page says what it holds, and saves nothing until answered.
+      await pi.locator("#saves > button").click();
+      await saveLine(/a key typed into \/login/);
+      await pi.getByRole("button", { name: "No", exact: true }).click();
+      await saveLine(/Nothing is saved as gone in this browser/);
+      assert.equal(await pi.evaluate(() => window.dolly.sessionName ?? null), null);
+      // Lines sent while Pi starts, which it refuses by itself, are run in their order once it is ready.
+      await pi.goto(new URL("?new", savedAt).href);
+      await pi.waitForFunction(() => document.documentElement.dataset.dollyStatus === "ready", null, { timeout: 180_000 });
+      for (const line of ["! echo early-$((6*7))", "! echo later-$((6*7))"]) {
+        await pi.keyboard.type(line);
+        await pi.keyboard.press("Enter");
+      }
+      await shows(pi, /early-42[\s\S]*later-42/, "the lines sent while Pi starts");
+      await booted(pi, new URL("?recover=kept", savedAt).href, firstWords);
+      await pi.keyboard.press("Control+d");
+      await shows(pi, /Pi exited; this is a Slop shell\.[\s\S]*\ndolly:[^\n]*\$\s*$/, "the shell of the fresh start");
+      assert.equal(await shell("grep -q 'kept by the save' /workspace/recovered-kept/workspace/README.md && ! grep -q 'kept by the save' /workspace/README.md"), 0);
+      await saveLine(/The files saved as kept are in \/workspace\/recovered-kept\./);
       // A change to the workspace alone: the build keeps the image and writes the page's files.
-      const site = join(piApp, "my-pi"), version = await versionOf(site), snapshot = join(site, version, "image/dist/dolly-my-pi-system-snapshot.json"), before = (await stat(snapshot)).ino;
+      const site = join(piApp, "site"), version = await versionOf(site), snapshot = join(site, version, "image/dist/dolly-my-pi-system-snapshot.json"), before = (await stat(snapshot)).mtimeMs;
       await writeFile(join(piApp, "public/workspace/later.txt"), "added after the build\n");
       await dollyBuild(piApp, buildCommand, name);
-      assert.equal((await stat(snapshot)).ino, before);
+      assert.ok(sameTime((await stat(snapshot)).mtimeMs, before));
       assert.equal(await versionOf(site), version, "a file of the workspace alone gives no new version");
-      assert.ok(JSON.parse(await readFile(join(piApp, "my-pi/workspace.json"), "utf8")).includes("later.txt"));
+      assert.ok(JSON.parse(await readFile(join(piApp, "site/workspace.json"), "utf8")).includes("later.txt"));
       await rm(join(piApp, "public/workspace/later.txt"));
       asked();
       await pi.close();
 
       // The project whose init named no provider: the same agent, which may ask none.
-      const quietMain = join(oldApp, "public/main.mjs");
-      await writeFile(quietMain, (await readFile(quietMain, "utf8")).replace(/^await boot\(/m, "window.dolly = await boot("));
       assert.match((await dollyBuild(oldApp, "npx dolly-build Dollyfile-my-pi my-pi", name)).stdout, /no request: the recipe declares no HTTP row/);
       const quiet = await newPage();
-      await booted(quiet, `${origin(quietSite)}/`, /Bash is not installed/);
+      await booted(quiet, `${origin(quietSite)}/`, firstWords);
+      await shows(quiet, /No model yet\./, "what to do without a model");
       await quiet.keyboard.press("Control+d");
       await shows(quiet, /Pi exited; this is a Slop shell\.[\s\S]*\ndolly:[^\n]*\$\s*$/, "the shell");
       const refusedModel = `curl -sS -X POST --data x https://${model}/v1/messages > /dev/null`;
       assert.equal(await within(quiet.evaluate(command => window.dolly.submit(command), refusedModel), 120, refusedModel), 9);
       await quiet.close();
+
+      // The README's example, all of its files as they are there but for the two addresses. Pi reads
+      // the instructions and the skill at each load: other ones take effect with the image kept.
+      // npm start serves the site and builds it again when a file changes.
+      await npm(notesApp, buildLine);
+      const notesSite = join(notesApp, "site");
+      const imageOf = async () => (await stat(join(notesSite, await versionOf(notesSite), "image/dist/dolly-release-notes-system-snapshot.json"))).mtimeMs;
+      const imageBuilt = await imageOf(), notesStart = spawn("sh", ["-c", `exec ${startLine} -- 8099 --browser ${name === "chromium" ? "chrome" : name}`],
+        { cwd: notesApp, env: environment, detached: true });
+      servers.push({ close: () => { try { process.kill(-notesStart.pid); } catch {} } });
+      let said = "";
+      for (const stream of [notesStart.stdout, notesStart.stderr]) stream.on("data", text => { said += text; });
+      const says = pattern => within((async () => { while (!pattern.test(said)) await new Promise(later => setTimeout(later, 100)); })(), 60, `npm start: ${pattern}`);
+      await says(/:8099\//);
+      // What the README gives an agent to see that its work is right: 0 where the model answers, and not without one.
+      const checkIn = `${checkLine} -- --browser ${name === "chromium" ? "chrome" : name}`;
+      assert.match((await npm(notesApp, checkIn)).stdout, /Ask for something[\s\S]*the sandbox started/);
+      assert.match((await npm(notesApp, `${checkIn} --ask "Write the notes."`)).stdout, /Notes written\.[\s\S]*the agent answered/);
+      await assert.rejects(npm(oldApp, `npx dolly-build check my-pi --browser ${name === "chromium" ? "chrome" : name} --ask "Hello"`), error => /the agent did not answer/.test(error.stderr));
+      for (const instructions of [notes.get("public/agent/AGENTS.md"), "You write poems about releases.\n"]) {
+        if (instructions !== await readFile(join(notesApp, "public/agent/AGENTS.md"), "utf8")) {
+          said = "";
+          await writeFile(join(notesApp, "public/agent/AGENTS.md"), instructions);
+          // From here on the page asks the person first, by the README's lines.
+          const main = join(notesApp, "public/main.mjs");
+          await writeFile(main, (await readFile(main, "utf8")).replace("const { boot }", () => `${askFirst}const { boot }`));
+          await says(/built again: reload the page/);
+        }
+        assert.ok(sameTime(await imageOf(), imageBuilt), "other instructions, and another page, keep the image");
+        const writing = await newPage(), questions = [];
+        writing.on("dialog", dialog => { questions.push(dialog.message()); return questions.length > 1 ? dialog.dismiss() : dialog.accept(); });
+        await booted(writing, "http://127.0.0.1:8099/", firstWords);
+        await shows(writing, /Ask for something/, "what to do with a model");
+        modelAsked.length = 0;
+        await writing.keyboard.type("Write the notes of the next version.");
+        await writing.keyboard.press("Enter");
+        await shows(writing, /Notes written\./, "the model's answer");
+        assert.equal(modelAsked.length, 2, "the question, then what the tool said");
+        const [first, second] = modelAsked, system = JSON.stringify(first.messages);
+        assert.ok(system.includes(instructions.split("\n")[0]) && system.includes("kestrel-api") && first.model === "our-model");
+        assert.match(JSON.stringify(second.messages.at(-1)), /drafts: keep them[\s\S]*4\.2/, "the workspace's file, and the version the API names");
+        const releases = `${origin(api)}/v1/releases`, asks = instructions === notes.get("public/agent/AGENTS.md") ? [] : [`May the sandbox ask GET ${releases}?`];
+        assert.deepEqual(questions, asks);
+        if (asks.length) {
+          await writing.keyboard.press("Control+d");
+          await shows(writing, /Pi exited; this is a Slop shell\.[\s\S]*\$\s*$/, "the shell");
+          assert.equal(await within(writing.evaluate(command => window.dolly.submit(command), `curl -s ${releases} | grep -qx 'The person refused this request.'`), 60, "a refused question"), 0);
+        }
+        await writing.close();
+      }
+      process.kill(-notesStart.pid);
+
+      // Each example of the packages' READMEs (config/npm-examples.md), in a sandbox that has them all.
+      if (whole) {
+        const papers = join(other, "deep/papers");
+        await npm(join(other, "deep"), "npx -y @daugasauron/dolly-build init papers typst poppler duckdb imagemagick zip cc");
+        const recipe = join(papers, "Dollyfile-papers"), below = "EXPORTS TOOL todo\n";
+        await writeFile(recipe, (await readFile(recipe, "utf8")).replace(below, () => `${below}\n${ownProgram}`));
+        await writeFile(join(papers, "tide.c"), '#include <stdio.h>\nint main(void) { puts("high tide at 6"); }\n');
+        await dollyBuild(papers, "npm run build --", name);
+        const papersSite = await serve(true, join(papers, "site"));
+        servers.push(papersSite);
+        const paper = await newPage();
+        await booted(paper, `${origin(papersSite)}/`, firstWords);
+        await paper.keyboard.press("Control+d");
+        await shows(paper, /Pi exited; this is a Slop shell\.[\s\S]*\$\s*$/, "the shell");
+        const examples = await readFile(resolve(projectDir, "config/npm-examples.md"), "utf8");
+        for (const [, of, block] of examples.matchAll(/^## (\S+)\n\n```sh\n([\s\S]*?)^```$/gm)) for (const line of block.trim().split("\n")) {
+          assert.equal(await within(paper.evaluate(line => window.dolly.submit(line), line), 120, line), 0, `${of}: ${line}`);
+        }
+        const right = "pdftotext report.pdf - | grep -q 'Rain in Tokyo: 17 mm' && pdftotext hello.pdf - | grep -q こんにちは && " +
+          "identify large.png | grep -q 140x92 && cmp opened/rain.csv rain.csv";
+        assert.equal(await within(paper.evaluate(line => window.dolly.submit(line), right), 60, right), 0, "what the examples made");
+        assert.equal(await within(paper.evaluate(line => window.dolly.submit(line), "tide | grep -qx 'high tide at 6'"), 60, "tide"), 0, "the README's program in C");
+        await paper.close();
+      }
 
       const data = await newPage(), python = await booted(data, `${origin(dataServer)}/`);
       assert.equal(await python("python -c 'import numpy, pandas, matplotlib.pyplot; " +

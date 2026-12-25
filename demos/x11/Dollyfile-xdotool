@@ -7,8 +7,8 @@ REQUIRES HOST runtime@0
 # and finds, raises, moves and closes windows. libXtst, X.Org's client of XTEST, which x11-libs
 # does not hold, is compiled into it from its own release. x-focus, Dolly's own, gives each new
 # window of a server without a window manager the keyboard and a place on the screen.
-FROM /demos/x11/Dollyfile-x11-build 24b5153c434f7ca802e62a8d6ff0e17ef5004c77e73d60429b6da3c00cd7fefd
-USE /demos/x11/Dollyfile-libxkbcommon 1cd8881f59ef36e8c5a1fe5ad00662b11e3bb4e2b9b7837de32f596b07f5bcec
+FROM /demos/x11/Dollyfile-x11-build 5d2b651214e85b990d8578e161b80b84d3d484e24da03ca7e7444a228caba86c
+USE /demos/x11/Dollyfile-libxkbcommon 90580d50b5b3c48e6bcc8f06d6e05e314f83cc275118aee2e8814a5e607390a3
 USE /demos/tools/Dollyfile-xz 6a3f61f9f19f2e85eb9bd132125e21212a5bde540f5fc6d9cfd9be5fb62a9d89
 REQUIRES TOOL cc
 REQUIRES TOOL gzip
@@ -18,7 +18,7 @@ REQUIRES TOOL xz
 
 SOURCE /dist/static/x11/xdotool-4.20260303.1.tar.gz c1f971a384da588eb99ca0755fc4300316d49c1e612537e3f1de52215e104fa3 /tmp/xdotool.tar.gz
 SOURCE /dist/static/x11/libXtst-1.2.6.tar.xz f94f0b37c07d80d877f3eda2c2405cc7e62aa9842f6310354aa349e3d66a4fe5 /tmp/libXtst.tar.xz
-SOURCE /dist/static/x11/x-focus.c 2f1cb61126aefffedf40256a80fc99b4d1753e6608bb5e05471c20cc66b262c8 /tmp/x-focus.c
+SOURCE /dist/static/x11/x-focus.c 16df0a0d9c71229e7fb82d01f82b572461e598ba5fd7b6918bb32a78bfd844c3 /tmp/x-focus.c
 SLOP CWD /tmp gzip -dc xdotool.tar.gz | tar -xf -
 SLOP CWD /tmp xz -dc libXtst.tar.xz | tar -xf -
 SLOP CWD /tmp/xdotool-4.20260303.1 cc -O2 -std=gnu99 -I/tmp/libXtst-1.2.6/include xdo.c xdo_search.c xdotool.c cmd_*.c \

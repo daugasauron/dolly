@@ -27,7 +27,7 @@ INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4
 INSTALL /Dollyfile-amy b93f7e8e877ad0339bffabceb28178c677fc9ace2f6c56157f81c192c034c18f
 INSTALL /Dollyfile-nena 5ef8637929e8b7552705403c8abfab037ab4f172f1d3f0ee6cdc9e8d03163ad9
 INSTALL /Dollyfile-transfer 1a1154bcb7e6d00671fbf7b67e24b0b343769539baf1fbc33af970a0d720cc46
-INSTALL /demos/cher/Dollyfile-cher-session 906dea0b41f3d44a692fd8d0f4c8b4194b3c163277b09d45bd147a43bf3b13c2
+INSTALL /demos/cher/Dollyfile-cher-session 442703643048b28d7f366c74a5ecf8b903a803178b4990adebcc3efce2600de3
 FILE /usr/share/cher/saves
     Ctrl+Shift+S
 

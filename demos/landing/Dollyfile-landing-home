@@ -9,9 +9,9 @@ REQUIRES HOST http@0
 # one of the page's links (href@0). How each tile runs on cher is cher-apps's
 # (/usr/share/cher/apps), whose bar the landing has too.
 FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
-USE /demos/tina/Dollyfile-tina b33260565398b0776ea888aecb7f8b974ae73f501f7d40bf96672d5e5eb94f2f
+USE /demos/tina/Dollyfile-tina de393839168d73e2cdae0726e5afa9ac41ce252b8db6ed790397b0466d1d1aa0
 USE /Dollyfile-libdolly-http 300082668a12e9dbee8f8213c0294d92059c702f8f9c068542fd54e7b1ccb3c5
-INSTALL /demos/cher/Dollyfile-cher-apps 553aaba25e07b8ca517bad5509de7a5d26a458ba4f908b23635c162a58fea287
+INSTALL /demos/cher/Dollyfile-cher-apps 4411619e5d7fa93057069f6699f7ed555417ae2d873b452b974c521ceb9df453
 REQUIRES HEADER libc
 REQUIRES HEADER tina
 REQUIRES HEADER http
@@ -23,7 +23,7 @@ REQUIRES TOOL mkdir
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/landing/source.tar 7293072a18e5ca0f32fa13827f305b953c02bcf99532817c2a713ac11bbae27d /tmp/landing.tar
+SOURCE /dist/static/landing/source.tar a4ff04e27bb3af45530d99d36cabd3622a2221d99928dc216d7a02583fc53578 /tmp/landing.tar
 SLOP tar -xf /tmp/landing.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/landing/stb_truetype.h
 SOURCE /dist/static/default/stb_image.h dfc2aadda6295f67f677587773f25e5bf8c8ad427ed0db7c518525c91e72e020 /tmp/landing/stb_image.h

@@ -32,7 +32,7 @@ REQUIRES TOOL   readlink
 REQUIRES TOOL   test
 REQUIRES TOOL   text-page
 
-SOURCE /dist/static/default/sbase.tar 4506a8b03e7303dd56b6326d1c9d1da549676a56caf83d96d0178c6425ed5095 /tmp/sbase.tar
+SOURCE /dist/static/default/sbase.tar 4cf38700081c64f214cc73df9338fb26fe801841588c8a2be6c42ae3e65b4902 /tmp/sbase.tar
 SLOP tar -xf /tmp/sbase.tar -C /
 # sbase ends an archive after its last member; readers expect the two blocks of zeros.
 SOURCE /dist/static/tools/sbase-tar-end-blocks.patch d5c1739a448a2046e7f10fa3dcd18b6fd07d174aa66ee0ba593c2869d1f56aae /tmp/sbase-tar-end-blocks.patch

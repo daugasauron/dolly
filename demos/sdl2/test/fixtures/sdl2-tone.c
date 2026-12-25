@@ -1,6 +1,7 @@
-/* Plays a 440 Hz tone on the right channel only for two seconds through SDL's
-   audio callback, at 44.1 kHz in 16-bit samples, so SDL converts to audio@0's
-   48 kHz float stereo. The window's event loop is what feeds the device. */
+/* Plays a 440 Hz tone on the right channel only through SDL's audio callback, two
+   seconds of it (the browser may take a second or two to start its output), at
+   44.1 kHz in 16-bit samples, so SDL converts to audio@0's 48 kHz float stereo.
+   The window's event loop is what feeds the device. */
 #include <SDL.h>
 #include <math.h>
 #include <stdio.h>
@@ -26,7 +27,7 @@ int main(void) {
   printf("driver %s\n", SDL_GetCurrentAudioDriver());
   SDL_PauseAudioDevice(device, 0);
   const Uint32 start = SDL_GetTicks();
-  while (SDL_GetTicks() - start < 2000) {
+  while (frames < 2 * 44100 && SDL_GetTicks() - start < 20000) {
     SDL_Event event;
     while (SDL_PollEvent(&event)) {}
     SDL_Delay(10);
@@ -34,5 +35,5 @@ int main(void) {
   SDL_CloseAudioDevice(device);
   SDL_Quit();
   printf("callbacks %d, frames %llu\n", callbacks, (unsigned long long)frames);
-  return callbacks < 100;
+  return frames < 2 * 44100;
 }

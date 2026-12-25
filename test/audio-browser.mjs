@@ -1,30 +1,5 @@
 import assert from "node:assert/strict";
-import { browserTest, workbench } from "./browser.mjs";
-
-// Meters each played source per channel through a muted gain.
-function meter() {
-  globalThis.audioMeters = [];
-  const nativeSource = AudioContext.prototype.createBufferSource;
-  AudioContext.prototype.createBufferSource = function() {
-    const source = nativeSource.call(this), splitter = this.createChannelSplitter(2);
-    const mute = this.createGain(); mute.gain.value = 0; mute.connect(this.destination);
-    const meters = [this.createAnalyser(), this.createAnalyser()];
-    source.connect(splitter);
-    meters.forEach((meter, channel) => { splitter.connect(meter, channel); meter.connect(mute); });
-    const peak = [0, 0], samples = new Float32Array(2048);
-    const timer = setInterval(() => meters.forEach((meter, channel) => {
-      meter.getFloatTimeDomainData(samples);
-      peak[channel] = Math.max(peak[channel], Math.sqrt(samples.reduce((sum, x) => sum + x * x, 0) / samples.length));
-    }), 10);
-    source.addEventListener("ended", () => { clearInterval(timer); splitter.disconnect(); meters.forEach(meter => meter.disconnect()); mute.disconnect(); });
-    audioMeters.push(peak);
-    const connect = source.connect;
-    source.connect = function(target, ...args) {
-      return connect.call(this, target === this.context.destination ? mute : target, ...args);
-    };
-    return source;
-  };
-}
+import { browserTest, heardAudio, meterAudio, workbench } from "./browser.mjs";
 
 // Counts what the page asks of the browser's inputs.
 function countCaptures() {
@@ -35,18 +10,23 @@ function countCaptures() {
   }
 }
 
-// Queues one packet on a provider created before any user activation. It runs
+// Opens a stream on a page side created before any user activation. It runs
 // on a page that never boots Dolly, because Chrome's page.evaluate activates.
 async function queueBeforeActivation(origin) {
   if (location.origin !== origin) return;
   const { browser: audioHost } = await import("/host/audio/audio.mjs");
-  let completed;
-  globalThis.provider = audioHost({ send: message => { completed = message; } });
+  globalThis.provider = audioHost({ send() {} });
   let resumeCalls = 0;
   const resume = AudioContext.prototype.resume;
   AudioContext.prototype.resume = function() { ++resumeCalls; return resume.call(this); };
-  provider.messages["audio-request"]({ operation: 1, scope: 1, sequence: 1, body: new Uint8Array() });
-  reportAutoplay({ error: completed.error, activated: navigator.userActivation.hasBeenActive, resumeCalls });
+  await provider.messages["audio-open"]({ scope: 1 });
+  reportAutoplay({ activated: navigator.userActivation.hasBeenActive, resumeCalls });
+}
+
+// Counts the audio thread's nodes, which Chrome keeps, each with its ring, once they were connected.
+function countNodes() {
+  globalThis.audioNodes = 0;
+  globalThis.AudioWorkletNode = class extends AudioWorkletNode { constructor(...options) { super(...options); ++audioNodes; } };
 }
 
 // system's host modules: the image under test adds the one it tests.
@@ -59,7 +39,7 @@ await browserTest("audio", { image: "system", server: { fixtures } }, async ({ b
   await blank.exposeFunction("reportAutoplay", result => reported(result));
   await blank.addInitScript(queueBeforeActivation, server.origin);
   await blank.goto(`${server.origin}/fixture/http.txt`);
-  assert.deepEqual(await autoplay, { error: 0, activated: false, resumeCalls: 0 });
+  assert.deepEqual(await autoplay, { activated: false, resumeCalls: 0 });
   await blank.mouse.click(10, 10);
   await blank.waitForFunction(() => provider.page.audio.state === "running");
   await blank.evaluate(() => provider.dispose());
@@ -71,7 +51,7 @@ await browserTest("audio", { image: "system", server: { fixtures } }, async ({ b
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] },
     ...await workbench(["audio"], ["libdolly-audio"], { setup: page => {
       page.on("pageerror", error => errors.push(error.message));
-      return Promise.all([page.addInitScript(meter), page.addInitScript(countCaptures)]);
+      return Promise.all([page.addInitScript(meterAudio), page.addInitScript(countCaptures), page.addInitScript(countNodes)]);
     } }) });
   await page.mouse.click(10, 10);
   // A host without audio@0 refuses audio images and requests.
@@ -95,17 +75,35 @@ await browserTest("audio", { image: "system", server: { fixtures } }, async ({ b
   await run("cc -Ddolly_process_call=audio_test_call /tmp/audio-client-contract.c /tmp/audio-client.c -o /tmp/audio-client-contract && /tmp/audio-client-contract");
   for (let index = 0; index < 2; ++index) {
     await run("/tmp/audio");
-    await page.waitForFunction(() => __dolly.audio.activeScopes === 0 && __dolly.audio.buffers === 0);
+    await page.waitForFunction(() => __dolly.audio.activeScopes === 0 && __dolly.audio.queuedFrames === 0);
   }
-  const measured = await page.evaluate(() => audioMeters.reduce((peak, value) => value.map((x, i) => Math.max(x, peak[i])), [0, 0]));
+  const measured = await heardAudio(page);
   assert.ok(measured[0] < 1e-6 && measured[1] > .2, `Wrong stereo playback: ${measured}`);
   // Ctrl-C of a playing process releases its scope and buffers.
   const holding = submit("/tmp/audio --hold");
-  await page.waitForFunction(() => __dolly.audio.activeScopes === 1 && __dolly.audio.buffers > 0);
+  await page.waitForFunction(() => __dolly.audio.activeScopes === 1 && __dolly.audio.queuedFrames > 0);
+  // Its writes join without a gap.
+  assert.equal(await page.evaluate(() => __dolly.audio.gaps), 0);
   await page.keyboard.press("Control+c");
   assert.equal(await holding, 130);
-  await page.waitForFunction(() => __dolly.audio.activeScopes === 0 && __dolly.audio.buffers === 0);
+  await page.waitForFunction(() => __dolly.audio.activeScopes === 0 && __dolly.audio.queuedFrames === 0);
   await run("/tmp/audio");
+  // A program that let its queue run dry is heard again, after one gap.
+  const dry = submit("/tmp/audio --underrun");
+  await page.waitForFunction(() => __dolly.audio.gaps === 1);
+  await page.keyboard.press("Control+c");
+  assert.equal(await dry, 130);
+  // Two at once: one killed while both play leaves the other's sound whole.
+  await run("/tmp/audio --hold & echo $! > /tmp/one; /tmp/audio --hold & echo $! > /tmp/two");
+  await page.waitForFunction(() => __dolly.audio.activeScopes === 2 && __dolly.audio.queuedFrames > 48000);
+  await run("kill -9 $(cat /tmp/one)");
+  await page.waitForFunction(() => __dolly.audio.activeScopes === 1 && __dolly.audio.queuedFrames > 0);
+  assert.equal(await page.evaluate(() => __dolly.audio.gaps), 0);
+  await run("kill -9 $(cat /tmp/two)");
+  await page.waitForFunction(() => __dolly.audio.activeScopes === 0);
+  // Any number of streams, one after another, plays through the four slots' nodes.
+  await run("for i in 1 2 3 4 5 6 7 8; do /tmp/audio || exit 1; done");
+  assert.ok(await page.evaluate(() => audioNodes) <= 4, `${await page.evaluate(() => audioNodes)} audio nodes for four slots`);
   // Quotas, leases, sequence replay and revocation at the provider boundary.
   await page.evaluate(async () => (await import("/test/fixtures/audio-boundary.mjs")).audioBoundaryProof());
   await run("true");

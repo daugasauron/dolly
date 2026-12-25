@@ -41,7 +41,7 @@ const namesIn = text => text.split("\n").flatMap((line, index) => /^\s*(?:\/\/|\
 export async function siteVersion(site, directories) {
   const own = await filesOf(site), at = (from, name) => posix.normalize(posix.join(posix.dirname(from), name.split(/[?#]|\$\{/)[0]));
   const texts = new Map(), pages = [], scripts = [];
-  for (const path of own.filter(path => /\.(?:html|m?js)$/.test(path) && !/^(?:workspace|skills)\//.test(path))) {
+  for (const path of own.filter(path => /\.(?:html|m?js)$/.test(path) && !/^(?:workspace|agent|skills)\//.test(path))) {
     texts.set(path, await readFile(join(site, path), "utf8"));
     (path.endsWith(".html") ? pages : scripts).push(path);
   }

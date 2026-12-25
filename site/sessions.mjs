@@ -9,6 +9,9 @@ import { exportSessionFile, importSessionFile } from "./session-file.mjs";
 import { clearPackStore, packStoreSize } from "../page/pack-store.mjs";
 import { clearRuntime, keepRuntime, runtimeKept } from "../host/snapshot/offline.mjs";
 import { alphabetical } from "./alphabetical.mjs";
+import { adoptLook, ask } from "../page/look.mjs";
+
+adoptLook();
 
 const site = new URL("../", import.meta.url);
 
@@ -45,7 +48,10 @@ async function refresh() {
       record.formatVersion === DOLLY_SESSION_FORMAT_VERSION && DOLLY_IMAGES.some(({ image }) => image === "system");
     const name = document.createElement(validSessionName(record.name) && compatible ? "a" : "span");
     name.textContent = record.name;
-    if (name.tagName === "A") name.href = sessionLoadUrl(record.name, new URL("../", import.meta.url));
+    if (name.tagName === "A") {
+      name.href = sessionLoadUrl(record.name, new URL("../", import.meta.url));
+      name.dataset.window = record.name; // Where the site opens its pages in windows (site/windows.mjs).
+    }
     const detail = document.createElement("small");
     detail.textContent = `${record.image} · ${new Date(record.updatedAt).toLocaleString()} · ` +
       `${(record.byteLength / 1024 / 1024).toFixed(1)} MiB` +
@@ -70,7 +76,7 @@ async function refresh() {
       }],
       // The save under its new name first, then the old one removed: an interruption leaves both.
       ["Rename", async () => {
-        const name = window.prompt(`Rename '${record.name}' to:`, record.name)?.trim();
+        const name = (await ask({ title: "Rename this save", text: record.name, label: "New name", value: record.name, yes: "Rename" }))?.trim();
         if (!name || name === record.name) return;
         if (!validSessionName(name)) throw new Error(invalidName);
         const saved = await loadStoredSession(record.name);
@@ -80,7 +86,8 @@ async function refresh() {
         await refresh();
       }],
       ["Delete", async () => {
-        if (!window.confirm(`Delete the local save '${record.name}'? This cannot be undone. Export it first if you need a backup.`)) return;
+        if (!await ask({ title: "Delete this save?", yes: "Delete",
+          text: `'${record.name}' goes from this browser. This cannot be undone. Export it first if you need a backup.` })) return;
         await deleteStoredSession(record.name);
         await refresh();
       }],
@@ -94,7 +101,7 @@ async function refresh() {
     list.append(item);
   }
   status.textContent = sessions.length ? `${sessions.length} saved session${sessions.length === 1 ? "" : "s"}.` :
-    "No saved sessions yet. Open an image and press Ctrl+Shift+S.";
+    "No saved sessions yet. Open an image and press Ctrl+Shift+S, or on a phone Save below it.";
   const kept = await packStoreSize().catch(() => ({ count: 0, bytes: 0 }));
   document.querySelector("#pack-store").textContent = `Images started on this site keep their downloads in this browser, ` +
     `so they start again without downloading them: ${(kept.bytes / 1024 / 1024).toFixed(1)} MiB in ${kept.count} packs. ` +
@@ -123,8 +130,8 @@ input.addEventListener("change", () => {
     const modules = record.image === "custom"
       ? (await import("./dollyfile-view.mjs")).inspectDollyfile(record.customImage.source).hostRequirements
       : DOLLY_IMAGES.find(({ image }) => image === record.image)?.hostRequirements;
-    const name = window.prompt(`Import session as (it starts ${record.image} with ` +
-      `${modules?.join(", ") ?? "host modules this release does not list"}):`, record.name);
+    const name = await ask({ title: "Import session", label: "Session name", value: record.name, yes: "Import",
+      text: `It starts ${record.image} with ${modules?.join(", ") ?? "host modules this release does not list"}.` });
     if (name === null) { await refresh(); return; }
     record.name = name.trim();
     if (!validSessionName(record.name)) throw new Error(invalidName);

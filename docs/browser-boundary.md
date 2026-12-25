@@ -30,6 +30,22 @@ flowchart TB
 The page holds no view of kernel memory: only Workers do, and the page gets
 copies ([`test/boundary-browser.mjs`](../test/boundary-browser.mjs)).
 
+## Pages in windows
+
+The site's front page opens images in windows ([`site/windows.mjs`](../site/windows.mjs),
+[test](../test/windows-browser.mjs)), each a frame of that image's own page.
+
+- The front page and the frames are of one origin, so a frame has what the image's page has in a
+  tab of its own, and no `allow` or `sandbox` attribute changes that.
+- `frame-ancestors 'self'` in the site's policy
+  ([`scripts/serve.mjs`](../scripts/serve.mjs)) keeps every other origin from framing a page of the site.
+- An address's fragment that matches `#[a-z0-9-]{1,48}` reaches the userspace as the file
+  `/tmp/opened-with` ([`site/route.mjs`](../site/route.mjs)): whoever makes a link chooses it, so a
+  program matches it against a list of its own.
+- The front page asks only whether `navigator.gpu` is there, to say that a demo needs it; it requests
+  no adapter. It reads whether the visitor asked the browser to save data (`navigator.connection.saveData`)
+  and then fetches no picture ahead; the answer is neither sent nor kept. Ctrl+Shift+X in a frame is the window's: it leads the keys to its bar.
+
 ## What each module may do
 
 [`abi/dolly-browser-0.wat`](../abi/dolly-browser-0.wat) is the exact import
@@ -39,20 +55,20 @@ to this table.
 
 | Module | Channel | Authority |
 | --- | --- | --- |
-| `runtime@0` | memory, clocks, entropy, boot text, build inputs | Grow kernel memory to its maximum, which the page chose (`memory`); the clocks; the browser's time-zone name (`TZ`, 64 bytes); its processor count (`navigator.hardwareConcurrency`), one whole number from 1 to 1024, read once by the trusted Worker, which any program sees (`nproc`) and one that may use the network can pass on; 64 KiB of entropy a call; process Workers, made by the page from `blob:` URLs only, each memory's ceiling the program's declared maximum capped by the kernel's limit for it (a kernel's larger answer changes nothing). Local sockets and pseudo-terminals stay in kernel memory, between processes only (512 sockets, 32 pseudo-terminals), and grant nothing of the browser: no network |
+| `runtime@0` | memory, clocks, entropy, boot text, build inputs | Grow kernel memory to its maximum, which the page chose (`memory`); the clocks; the browser's time-zone name (`TZ`, 64 bytes); its processor count (`navigator.hardwareConcurrency`), one whole number from 1 to 18, read once by the trusted Worker, which any program sees (`nproc`) and one that may use the network can pass on; 64 KiB of entropy a call; process Workers, made by the page from `blob:` URLs only, each memory's ceiling the program's declared maximum capped by the kernel's limit for it (a kernel's larger answer changes nothing). Local sockets and pseudo-terminals stay in kernel memory, between processes only (512 sockets, 32 pseudo-terminals), and grant nothing of the browser: no network |
 | `http@0` | `dolly_http_dispatch`, 16 slots | The one network edge, under the page's policy ([network](http.md)) |
 | `download@0` | `dolly_download_dispatch` | One file at a time into a Blob; saved only on the user's click; 4 waiting |
-| `html@0` | `dolly_html_dispatch` | One document of 1 MiB in a sandboxed, scriptless popup the page rebuilds from an allowlist of elements; returns the submitted form's fields, 64 KiB |
+| `html@0` | `dolly_html_dispatch` | One document of 1 MiB in a sandboxed, scriptless popup the page rebuilds from an allowlist of elements. A document that is one PNG, 4096 pixels a side by its header, gives its bytes to the browser's decoder (`createImageBitmap`) and is drawn on a canvas of the page's: the embedding's page is offered it first, as the event `dolly-picture` with the canvas and the alternative text, and the user's click on Save keeps those bytes as `picture-N.png`, the page's name, through a blob URL the page makes. No address of the document is among them; after the user closes one, none for 2 s; returns the submitted form's fields, 64 KiB |
 | `upload@0` | mailbox | A file the user picks and its name, no path |
 | `snapshot@0` | mailbox | Save and restore the filesystem (16 GiB) on the user's action |
 | `display@0` | mailbox | Publish checked RGBA frames and a cursor; read the surface size and colours; the selection reaches the clipboard on the user's Ctrl+Shift+C. The page compiles the terminal from the `display` package of its own image directory, checked as an image is; no byte of Wasm memory names or holds it |
-| `input@0` | mailbox | Receive bounded records of keys, text, paste, pointer, wheel, focus; pointer lock only after a press on the canvas; the browser's Back as the key BrowserBack, through one history entry a press adds while a program holds the lease |
+| `input@0` | mailbox | Receive bounded records of keys, text, paste, pointer, wheel, focus; pointer lock only after a press on the canvas; the browser's Back as the key BrowserBack, through one history entry a press adds while a program holds the lease, not in a frame, whose history is the embedding page's |
 | `touch@0` | mailbox | Fingers on the canvas, 10 at once, while a program holds the lease; up to 12 labelled buttons |
 | `motion@0` | mailbox | How the device is held: a turn in thousandths, at most 60 a second, while a program has `/dev/motion` open and the page is seen, and only after the user's Allow in the page's own row under the canvas ([`page/question.mjs`](../page/question.mjs), its keys never the program's), asked once a page when a program first opens the file (then Safari's prompt too; Chrome and Firefox on Android have none). No listener before; a No stands for that page, also when `nena@0` switches the module off and on, and a sensor that gives nothing within three seconds of an Allow is a No. A compromised userspace can hold the file open, so an Allow lasts as long as the page. No acceleration, rate or compass heading |
 | `clipboard@0` | mailbox | Write 256 KiB of text to the clipboard, only while the page has the focus and the user's activation; read nothing |
 | `aretha@0` | none | Nothing of the page's: windows as files in kernel memory, no import, no page code, no mailbox; a manager shows them through `display@0` and `gpu@0` |
 | `gpu@0` | `dolly_gpu_dispatch` | Bounded WebGPU packets: 56 scopes (one for each process), one canvas, a frame of at most 4096 × 2304 pixels in any shape, bytes counted and bounded by the device; at most 128 MiB of all scopes' writes together waiting to run in the browser; each scope's requests run one after another and the scopes' beside each other, so up to 56 batches wait at once, each scope with at most 64 submissions and three frames queued, all together with 512 submissions; a batch's validation errors reach its own scope alone; no frame presented while the page does not display the canvas (Intersection and Resize observers, `checkVisibility`); nothing without an adapter. IMPORT: a scope holds a buffer of another live scope of this page's device by its handle (scope << 32 \| buffer), buffers only, at most 64 a scope (else EBADF, EINVAL, ENOSPC); a shared buffer's bytes stay counted until its last holder releases it or ends |
-| `audio@0` | `dolly_audio_dispatch` | Stereo PCM out, 4 streams of 1 s; no capture |
+| `audio@0` | `dolly_audio_dispatch` | Stereo PCM out, 4 streams of 1 s, no capture. Each of the 4 has one ring of a fixed size, made with the page and outside the kernel's memory, which only the Worker's trusted side writes (samples checked finite, clamped to 1, frames counted against the 1 s) and the audio thread reads, every position masked to the ring; a slot's ring and its one node serve its streams one after another, so opening and closing make no new ones |
 | `microphone@0` | `dolly_microphone_dispatch` | Mono PCM of the default input, only through the browser's prompt; no device list |
 | `nena@0` | `dolly_nena_dispatch` | Ask the page to switch a module of its fixed registry; a switch grants what that module's row says |
 | `threads@0` | supervisor | A Worker per thread, 384 in the page |
@@ -83,7 +99,7 @@ to this table.
   build's `SOURCE` rows (a guest names those only through `build@0`).
 - Fixed loaders only: no guest-chosen URL, path or JavaScript is ever loaded.
   Guest text reaches the page as text, pixels or `html@0`'s allowlisted
-  elements; [`test/browser-apis.test.mjs`](../test/browser-apis.test.mjs)
+  elements, and guest bytes the browser's image decoder as `html@0`'s PNGs alone; [`test/browser-apis.test.mjs`](../test/browser-apis.test.mjs)
   counts the sinks that parse markup or load code.
 - A build runs in a Worker of its own with the build's modules; the image it
   built runs with the modules its recipe declares.

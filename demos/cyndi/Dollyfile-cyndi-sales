@@ -22,7 +22,7 @@ INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa
 INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
 INSTALL /Dollyfile-amy b93f7e8e877ad0339bffabceb28178c677fc9ace2f6c56157f81c192c034c18f
 INSTALL /Dollyfile-nena 5ef8637929e8b7552705403c8abfab037ab4f172f1d3f0ee6cdc9e8d03163ad9
-INSTALL /demos/cyndi/Dollyfile-cyndi 36e3b4d824d64852ee7003ba8c7e015c790a2fe11ea301bd0c5c8547b9c2eb5f
+INSTALL /demos/cyndi/Dollyfile-cyndi 1d3842c3d1d8e3560a34799d6feca13dcf43d8bd926730194e7984371f09ba65
 REQUIRES TOOL python
 
 # The sales, the same rows on every build, and the font list Matplotlib
@@ -45,10 +45,6 @@ FILE /tmp/sales.py
                   "revenue": revenue}).to_csv("/home/dolly/data/sales.csv", index=False)
 SLOP mkdir -p /home/dolly/data && python /tmp/sales.py
 FILE /home/dolly/data/sales.csv
-# Its fonts in the order of a set of their paths, which follows Python's
-# string hash: a fixed seed makes the list the same on every build.
-SLOP env PYTHONHASHSEED=0 python -c 'import matplotlib.pyplot'
-FOLDER /home/dolly/.matplotlib
 
 FILE /home/dolly/explore.py
     # /// script
