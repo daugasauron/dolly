@@ -23,6 +23,7 @@ from finder import APART, FILE, HERE, PACKAGE, TOOL, WINDOW, Doing, Entry, Finde
 from tina import CLOSE, FOCUS, FRAME, KEY, POINTER, POLL_IN, PRESS, RELEASE, RESIZE, SCROLL, Ending, PollFd, Record, poll
 from whitney import Atlas, DrawList, Window, default_atlas
 
+comptime BEGINS_NS = 2_000_000_000  # What is asked of amy has begun by then, or was too quick to be seen.
 comptime PIXELS = 16
 comptime PAD = 12
 comptime NARROW = 500  # A window narrower, in CSS pixels, is on a phone's screen,
@@ -219,12 +220,15 @@ struct Face(Movable):
                 continue
             working = True
             tint = TEXT
-            var total = max(doing.total, Float64(entry.megabytes))
+            # As the bar says it: the megabytes the list promised, though amy counts them unpacked.
+            var listed = entry.megabytes > 0 and entry.unpacked > 0
+            var total = Float64(entry.megabytes) if listed else doing.total
+            var fetched = min(doing.fetched * total / Float64(entry.unpacked), total) if listed else doing.fetched
             if total > 0:
-                state = String(amount(doing.fetched), " of ", amount(total), " MB")
+                state = String(amount(fetched), " of ", amount(total), " MB")
                 state_tint = ACCENT
                 var line = max(self.css(2), 1)
-                list.rect(Rect(0, top + self.row - line, Int(Float64(self.width) * min(doing.fetched / total, 1)), line), ACCENT)
+                list.rect(Rect(0, top + self.row - line, Int(Float64(self.width) * min(fetched / total, 1)), line), ACCENT)
         if not working and self.offers_removal(finder, n):
             state = "sure?" if self.sure == entry.package else "remove"
             state_tint = BAD if self.sure == entry.package else TEXT
@@ -298,6 +302,7 @@ struct Launcher(Movable):
     var face: Face
     var finder: Finder
     var busy: List[Doing]
+    var asked: List[Tuple[String, Int]]  # Packages whose work was asked for and has not been seen, and when.
     var looked: Int  # When the files of amy's work were last read.
     var listing: Bool  # amy is being asked what there is.
     var entered: Bool  # Enter was pressed before amy's answer: what is typed opens with it.
@@ -311,6 +316,7 @@ struct Launcher(Movable):
         self.face = Face(default_atlas(self.window.compositor, PIXELS), self.window.compositor, 780, 470)
         self.finder = Finder()
         self.busy = doings()
+        self.asked = List[Tuple[String, Int]]()
         self.looked = perf_counter_ns()
         self.pressed = -1
         self.held_top = 0
@@ -324,6 +330,17 @@ struct Launcher(Movable):
         """What amy has done since; whether anything shown changed."""
         self.looked = perf_counter_ns()
         var now = doings()
+        # Asked for a moment ago, it has not begun: it is not done.
+        for n in reversed(range(len(self.asked))):
+            var begun = False
+            for doing in now:
+                begun = begun or doing.package == self.asked[n][0]
+            if not begun and self.looked - self.asked[n][1] < BEGINS_NS:
+                for doing in self.busy:
+                    if doing.package == self.asked[n][0]:
+                        now.append(doing.copy())
+            else:
+                _ = self.asked.pop(n)
         var changed = len(now) != len(self.busy)
         for n in range(min(len(now), len(self.busy))):
             changed = changed or now[n].says != self.busy[n].says or now[n].fetched != self.busy[n].fetched or now[n].failed != self.busy[n].failed
@@ -405,6 +422,7 @@ struct Launcher(Movable):
         self.face.sure = String()
         shell(String(START, " remove ", quoted(entry.package)))
         self.busy.append(Doing(entry.package, False, String("being removed"), 0, 0))
+        self.asked.append((entry.package, Int(perf_counter_ns())))
 
     def open(mut self):
         """What the last line says of the one chosen; the line as typed where it holds a space and names
@@ -435,6 +453,7 @@ struct Launcher(Movable):
             shell(String(START, " open ", quoted(name), " ", quoted(entry.command), " ", entry.install))
         if entry.install:
             self.busy.append(Doing(entry.package, False, String("asking"), 0, 0))
+            self.asked.append((entry.package, Int(perf_counter_ns())))
         else:
             self.running = False
 

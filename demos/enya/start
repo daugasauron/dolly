@@ -9,6 +9,7 @@
 #                                    packages installed first where they are not here
 #   start waited WINDOW NAME        opens the program NAME for the workspace that waits for WINDOW, and
 #                                    tells cher where it could not be fetched
+#   start asked                      opens the program that the page's address names, if the list has it
 #   start path PATH                  opens a folder in adele, a file as adele opens it
 #   start remove PACKAGE             amy removes it
 # What amy says is in /tmp/enya/NAME meanwhile, and in NAME.failed once it has failed.
@@ -43,6 +44,12 @@ case "$1" in
     echo "not-started $2" > /tmp/cher/command.enya
     mv /tmp/cher/command.enya /tmp/cher/command
     kill -USR1 "$(cat /tmp/cher/pid)" ;;
+  asked)
+    # Anyone can write an address: the name only picks a program of the list.
+    test -e /tmp/opened-with || exit 0
+    name=$(cat /tmp/opened-with)
+    rm -f /tmp/opened-with
+    cut -d '|' -f 1 /usr/share/cher/apps | grep -qxF -e "$name" && exec /usr/share/enya/start file "$name" ;;
   path)
     if test -d "$2"; then exec adele "$2"; fi
     # SUFFIX COMMAND, the person's lines first

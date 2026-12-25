@@ -34,7 +34,7 @@ EXPORTS TOOL cherctl
 
 # How each program runs on cher, a line each: PACKAGE|INSTALL|MEGABYTES|window TITLE, page or
 # page x|COMMAND, which a file or URL to open follows. INSTALL is what amy installs first (- for none: packages, a blank between) and
-# MEGABYTES what that fetches beside cher and its terminal; a window is one of cher's, whose title
+# MEGABYTES what that fetches beside cher and its terminal, compressed/unpacked (amy's progress counts the latter); a window is one of cher's, whose title
 # begins with TITLE (the terminal running a program, a native window; X for an X server's, run x,
 # which begins as the program's name, CHER_NAME, and becomes its X program's title); a
 # page program takes the page until it quits, and a `page x` one opens in an X server's window
@@ -42,44 +42,44 @@ EXPORTS TOOL cherctl
 FILE /usr/share/cher/apps
     terminal|-|0|window terminal|/usr/share/cher/run shell
     adele|adele|1|window adele|/usr/share/cher/run files
-    pi-dolly|pi-dolly|22|window terminal|/usr/share/cher/run term pi
-    pi-gpui|pi-gpui|50|window Pi GPUI|pi-gpui /workspace
-    padu|padu|59|window Padu|padu
-    codex|codex|46|window terminal|/usr/share/cher/run term codex
-    pi-desktop|pi-desktop|24|window terminal|/usr/share/cher/run term pi
-    classicube-game|classicube-game|1|window ClassiCube|classicube --singleplayer
-    seven-kingdoms|seven-kingdoms|44|window Seven|seven-kingdoms -win
-    xonotic-game|xonotic-game|900|page|xonotic
-    zero-ad-game|zero-ad-game|1801|page|zero-ad
-    ladybird|ladybird-whitney whitney-fonts|66|window Ladybird|/usr/share/cher/run web
-    imgui-whitney|imgui-whitney|1|window imgui|imgui-whitney
-    netsurf|netsurf xorg-server xdotool|14|window X|/usr/share/cher/run x netsurf-gtk
-    nvim|nvim|9|window terminal|/usr/share/cher/run term nvim
-    emacs-gtk|emacs-gtk xorg-server xdotool|79|window X|/usr/share/cher/run x emacs-gtk
-    mousepad|mousepad xorg-server xdotool|13|window X|/usr/share/cher/run x mousepad
-    geany|geany xorg-server xdotool|14|window X|/usr/share/cher/run x geany
-    tmux|tmux|1|window terminal|/usr/share/cher/run term tmux
-    python|python|45|window terminal|/usr/share/cher/run term python3
-    cyndi|cyndi|74|window cyndi|cyndi
-    go|go|72|window terminal|/usr/share/cher/run term slop
-    mojo|mojo|50|window terminal|/usr/share/cher/run term slop
-    rust|rust|90|window terminal|/usr/share/cher/run term slop
-    zig-llvm|zig-llvm|112|window terminal|/usr/share/cher/run term slop
-    lean|lean|768|window terminal|/usr/share/cher/run term slop
-    ocaml|ocaml|61|window terminal|/usr/share/cher/run term ocaml
-    godot-editor|godot-editor|58|page|godot-editor
-    blender|blender|123|page|blender
-    photocraft|photocraft|54|page x|/usr/share/cher/run images
-    mtpaint|mtpaint xorg-server xdotool|13|window X|/usr/share/cher/run x mtpaint
-    gpicview|gpicview xorg-server xdotool|13|window X|/usr/share/cher/run x gpicview
-    gridcraft|gridcraft|26|page x|/usr/share/cher/run sheets
-    wordcraft|wordcraft|43|page x|/usr/share/cher/run writer
-    deckcraft|deckcraft|29|page x|/usr/share/cher/run slides
-    evince|evince xorg-server xdotool|17|window X|/usr/share/cher/run x evince
-    galculator|galculator xorg-server xdotool|13|window X|/usr/share/cher/run x galculator
-    system-monitor|system-monitor|1|window System|system-monitor
-    donna|donna xorg-server xdotool|17|window X|/usr/share/cher/run x donna run default
-    pcmanfm|pcmanfm xorg-server xdotool|13|window X|/usr/share/cher/run x pcmanfm /home/dolly
+    pi-dolly|pi-dolly|23/92|window terminal|/usr/share/cher/run term pi
+    pi-gpui|pi-gpui|33/124|window Pi GPUI|pi-gpui /workspace
+    padu|padu|42/174|window Padu|padu
+    codex|codex|48/223|window terminal|/usr/share/cher/run term codex
+    pi-desktop|pi-desktop|25/96|window terminal|/usr/share/cher/run term pi
+    classicube-game|classicube-game|1/3|window ClassiCube|classicube --singleplayer
+    seven-kingdoms|seven-kingdoms|46/124|window Seven|seven-kingdoms -win
+    xonotic-game|xonotic-game|943/971|page|xonotic
+    zero-ad-game|zero-ad-game|1888/1958|page|zero-ad
+    ladybird|ladybird-whitney whitney-fonts|49/197|window Ladybird|/usr/share/cher/run web
+    imgui-whitney|imgui-whitney|1/2|window imgui|imgui-whitney
+    netsurf|netsurf xorg-server xdotool|15/43|window X|/usr/share/cher/run x netsurf-gtk
+    nvim|nvim|9/34|window terminal|/usr/share/cher/run term nvim
+    emacs-gtk|emacs-gtk xorg-server xdotool|84/204|window X|/usr/share/cher/run x emacs-gtk
+    mousepad|mousepad xorg-server xdotool|15/43|window X|/usr/share/cher/run x mousepad
+    geany|geany xorg-server xdotool|16/47|window X|/usr/share/cher/run x geany
+    tmux|tmux|1/2|window terminal|/usr/share/cher/run term tmux
+    python|python|47/174|window terminal|/usr/share/cher/run term python3
+    cyndi|cyndi|77/294|window cyndi|cyndi
+    go|go|76/312|window terminal|/usr/share/cher/run term slop
+    mojo|mojo|53/219|window terminal|/usr/share/cher/run term slop
+    rust|rust|94/364|window terminal|/usr/share/cher/run term slop
+    zig-llvm|zig-llvm|118/580|window terminal|/usr/share/cher/run term slop
+    lean|lean|806/3361|window terminal|/usr/share/cher/run term slop
+    ocaml|ocaml|64/212|window terminal|/usr/share/cher/run term ocaml
+    godot-editor|godot-editor|61/176|page|godot-editor
+    blender|blender|129/413|page|blender
+    photocraft|photocraft|57/221|page x|/usr/share/cher/run images
+    mtpaint|mtpaint xorg-server xdotool|15/41|window X|/usr/share/cher/run x mtpaint
+    gpicview|gpicview xorg-server xdotool|14/40|window X|/usr/share/cher/run x gpicview
+    gridcraft|gridcraft|27/107|page x|/usr/share/cher/run sheets
+    wordcraft|wordcraft|45/179|page x|/usr/share/cher/run writer
+    deckcraft|deckcraft|30/118|page x|/usr/share/cher/run slides
+    evince|evince xorg-server xdotool|18/48|window X|/usr/share/cher/run x evince
+    galculator|galculator xorg-server xdotool|14/41|window X|/usr/share/cher/run x galculator
+    system-monitor|system-monitor|1/3|window System|system-monitor
+    donna|donna xorg-server xdotool|19/64|window X|/usr/share/cher/run x donna run default
+    pcmanfm|pcmanfm xorg-server xdotool|14/41|window X|/usr/share/cher/run x pcmanfm /home/dolly
 # What a tile runs, by name. An installed package's variables reach it (amy env); a document is
 # made the first time, by the application's own command line, where none is named.
 FILE /usr/share/cher/run

@@ -39,6 +39,7 @@ FILE /etc/dolly/init.slop
     bar &
     SHELL=/usr/share/cher/first-shell terminal &
     slop -c 'sleep 1; exec /usr/share/enya/start list' &
+    slop -c 'sleep 1; exec /usr/share/enya/start asked' &
     wait $manager
     printf '\nDolly: cher has ended.\n'
     drain-input 'Press Enter for the recovery Slop shell. ' && /bin/foreground -i /bin/slop
