@@ -120,14 +120,17 @@ async function linkSnapshotPack(store, directory, records) {
   return pack;
 }
 
+export async function snapshotPacksPresent(directory, metadata) {
+  if (metadata.encoding !== "packs") return false;
+  const present = await Promise.all(validateSnapshotPacks(metadata).map(async pack => {
+    try { return (await stat(resolve(directory, "packs", `${pack.sha256}.snapshot.gz`))).size === pack.encodedByteLength; }
+    catch (error) { if (error.code === "ENOENT") return false; throw error; }
+  }));
+  return present.every(Boolean);
+}
+
 export async function ensureSnapshotPacks(directory, metadata) {
-  if (metadata.encoding === "packs") {
-    const present = await Promise.all(validateSnapshotPacks(metadata).map(async pack => {
-      try { return (await stat(resolve(directory, "packs", `${pack.sha256}.snapshot.gz`))).size === pack.encodedByteLength; }
-      catch (error) { if (error.code === "ENOENT") return false; throw error; }
-    }));
-    if (present.every(Boolean)) return metadata;
-  }
+  if (await snapshotPacksPresent(directory, metadata)) return metadata;
   const bytes = await readLargeFile(resolve(directory, `dolly-${metadata.image}-system.snapshot`));
   if (bytes.length !== metadata.byteLength || digest(bytes) !== metadata.sha256) throw new Error("snapshot mismatch");
   await mkdir(resolve(directory, "packs"), { recursive: true });
