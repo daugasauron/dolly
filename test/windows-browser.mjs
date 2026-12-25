@@ -18,7 +18,7 @@ const cases = {
   error: { url: /^\/default\/$/, refuse: response => response.writeHead(502, { "content-type": "text/plain" }).end("no") },
   cut: { url: /^\/default\/$/, refuse: response => response.destroy() },
   "late page": { url: /^\/default\/$/, after: 20_000 },
-  "late scripts": { url: /^\/site\/site\.mjs$/, after: 20_000 },
+  "late scripts": { url: /^\/site\/site\.mjs$/, after: 40_000 },
   "late kernel": { url: /^\/dist\/dolly\.wasm$/, after: 40_000 },
   "still kernel": { url: /^\/host\/runtime\/grower\.mjs$/, refuse: response => response.writeHead(200, { "content-type": "text/javascript", "cross-origin-embedder-policy": "require-corp" }).end() },
   "late image": { url: /^\/dist\//, after: 60_000 },
@@ -240,7 +240,7 @@ await browserTest("windows", { image: "default", timeout: 400_000,
     assert.deepEqual((await demo.said()).map(([word, text]) => [word, text]), [["said", "Its start stands still."]]);
     await demo.close();
   }
-  // Waiting for any of it is no refusal: 20 s for the page, 40 s for the kernel, 60 s for the image. The page's own scripts, 20 s late, are missed after 15 s, and the sentence goes when they come.
+  // Waiting for any of it is no refusal: 20 s for the page, 40 s for the kernel, 60 s for the image. The page's own scripts, 40 s late, are missed after 15 s, and the sentence goes when they come.
   if (name === "chromium") {
     await Promise.all([["late page", []], ["late image", []], ["late kernel", []], ["late scripts", [["said", LOST], ["gone", LOST]]]].map(async ([late, expected]) => {
       const demo = await demoOf(browser, server, late);
@@ -298,6 +298,17 @@ await browserTest("windows", { image: "default", timeout: 400_000,
   await page.locator(".dolly-window").waitFor();
   await page.evaluate(() => history.back());
   await page.locator(".dolly-window").waitFor({ state: "detached" });
+  // The next window, opened while the last one's step back is under way, stays, and Back closes it.
+  await page.locator("#one").click();
+  await page.evaluate(() => {
+    document.querySelector(".dolly-window header .close").click();
+    document.querySelector("#one").click();
+  });
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator(".dolly-window").count(), 1);
+  await page.evaluate(() => history.back());
+  await page.locator(".dolly-window").waitFor({ state: "detached" });
+  assert.equal(page.url(), address);
   await noWorkers(page);
   await page.close();
   console.log(`${name}: windows ok`);

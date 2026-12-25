@@ -90,10 +90,24 @@ function remove(view) {
   }
 }
 
-// By its button. The history then goes back to as many steps as windows are left (popstate).
+// The history has one step for each open window. A step back comes only after a while, and a window
+// opened meanwhile gets its step then: popstate.
+let returning = false;
+const steps = () => history.state?.dollyWindows ?? 0;
+function matchSteps() {
+  returning = steps() > open.length;
+  if (returning) history.back();
+  else if (steps() < open.length) {
+    // A step back closes a window; it does not scroll the page to where it was at the step's making.
+    history.scrollRestoration = "manual";
+    history.pushState({ dollyWindows: open.length }, "");
+  }
+}
+
+// By its button.
 function close(view) {
   remove(view);
-  if (history.state?.dollyWindows > open.length) history.back();
+  if (!returning) matchSteps();
 }
 
 function ask(view, closing) {
@@ -106,12 +120,13 @@ function ask(view, closing) {
   view.note.querySelector("button:last-child").focus();
 }
 
-addEventListener("popstate", ({ state }) => {
-  while (open.length > (state?.dollyWindows ?? 0)) {
+addEventListener("popstate", () => {
+  if (returning) matchSteps();
+  else while (open.length > steps()) {
     const view = open.at(-1);
     if (!unsaved(view)) { remove(view); continue; }
     // Back is asked about too, and its step is there again.
-    history.pushState({ dollyWindows: open.length }, "");
+    matchSteps();
     ask(view, () => close(view));
     return;
   }
@@ -308,9 +323,7 @@ export function openWindow({ href, title, still, keyboard }, opener) {
   if (!open.length) visualViewport?.addEventListener("resize", viewport, { passive: true });
   viewport();
   open.push(view);
-  // A step back closes a window; it does not scroll the page to where it was at the step's making.
-  history.scrollRestoration = "manual";
-  history.pushState({ dollyWindows: open.length }, "");
+  if (!returning) matchSteps();
   document.body.append(view.section);
   if (still !== undefined) cover(view);
   raise(view);
