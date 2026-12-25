@@ -4,7 +4,7 @@ A window manager over `/dev/win` (aretha@0) in Mojo on tina. Every window is a s
 program running in it. They hang round the seat, each where it was put; a press goes through the bent sheet to the program.
 Titles, edges, double presses and the right button do what they do on any desktop. The windows light the floor and each
 other and are seen in both; glass refracts what hangs behind it. A bar, menus, hints and the finder of programs (installed
-ones, amy's and files) lie on the screen itself.
+ones, amy's and files; `C-x` twice removes one installed there) lie on the screen itself.
 
 The house has four rooms, two by two. In each room stands the house itself, small (`doll.mojo`): the same rooms with the same
 windows, live, for a ray that enters the model is scaled and goes on in the house (`entered` in `sheet.mojo`). Taken before the

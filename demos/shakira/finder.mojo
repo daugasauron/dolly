@@ -1,5 +1,6 @@
 """One line to type in, and what it finds: the open windows, the programs that are here, those that amy can bring, with how much
-that fetches, the person's files and what the house itself can do. Enter does the first."""
+that fetches, the person's files and what the house itself can do. Enter does the first; C-x twice, or the word at a line's
+end, removes a package that was installed here."""
 
 from std.os import listdir
 from std.os.path import exists, isdir
@@ -12,6 +13,8 @@ comptime APPS = "/usr/share/cher/apps"  # Every program there is a window for: P
 comptime NAMES = "/usr/share/amy-categories/categories"  # PACKAGE | NAME | ..., under the categories' names.
 comptime LISTED = "/tmp/shakira/amy"  # What `amy list` said: NAME, installed or -, what it is.
 comptime SIZES = "/etc/shakira/sizes"  # PACKAGE MEGABYTES PACKAGE MEGABYTES ...
+comptime IMAGE = "/etc/dolly/image.manifest"  # What the image is of, a line /etc/dolly/files/PACKAGE each: that stays.
+comptime FAILED = "/tmp/shakira/failed"  # A file each for what did not come or go: why.
 comptime OWN = "/etc/shakira/programs"  # The image's own: NAME COMMAND.
 comptime FILES: List[String] = ["/workspace", "/home/dolly"]
 
@@ -80,6 +83,11 @@ struct Finder(Movable):
     var turned: Int  # What the wheel has turned of a line.
     var words: List[Tuple[String, String]]  # What the house does, and the word for it.
     var listed: Int  # How much amy had said when it was last read.
+    var removable: List[String]  # Installed, and not the image's own.
+    var sure: String  # The package that the next word to remove it removes.
+    var going: List[String]  # Being removed.
+    var troubles: List[Tuple[String, String]]  # What did not come or go, and why.
+    var ends: List[Int]  # The lines whose end has a place to press of its own.
 
     def __init__(out self):
         self.open = False
@@ -96,12 +104,18 @@ struct Finder(Movable):
         self.turned = 0
         self.words = List[Tuple[String, String]]()
         self.listed = 0
+        self.removable = List[String]()
+        self.sure = String()
+        self.going = List[String]()
+        self.troubles = List[Tuple[String, String]]()
+        self.ends = List[Int]()
 
     def begin(mut self, hall: Hall, var words: List[Tuple[String, String]]):
         """Opened, nothing typed yet."""
         self.words = words^
         self.open = True
         self.typed = String()
+        self.sure = String()
         self.chosen = 0
         self.top = 0
         self.drawn = String()
@@ -138,6 +152,12 @@ struct Finder(Movable):
             about.append((String(said[0]), text))
             if is_here:
                 here.append(String(said[0]))
+        var image = lines_of(IMAGE)
+        self.removable.clear()
+        for package in here:
+            if String("/etc/dolly/files/", package) not in image:
+                self.removable.append(package)
+        self.troubles = troubles()
         for line in lines_of(APPS):
             var said = line.split("|")
             if len(said) != 5:
@@ -212,6 +232,7 @@ struct Finder(Movable):
     def move(mut self, by: Int):
         if len(self.found) == 0:
             return
+        self.sure = String()
         self.chosen = (self.chosen + by).clamp(0, len(self.found) - 1)
         self.top = self.top.clamp(self.chosen - self.lines + 1, self.chosen)
 
@@ -257,9 +278,12 @@ struct Finder(Movable):
         var now = 0
         for line in lines_of(LISTED):
             now += line.byte_length()
+        for trouble in troubles():
+            now += trouble[0].byte_length() + trouble[1].byte_length()
         if now == self.listed:
             return
         self.listed = now
+        self.going.clear()
         var chosen = self.chosen
         var top = self.top
         self.gather(hall)
@@ -268,6 +292,33 @@ struct Finder(Movable):
         if chosen < len(self.found):
             self.chosen = chosen
             self.top = top
+
+    def package(self, n: Int) -> String:
+        """What amy calls the line N of what was found; empty for what is none of amy's."""
+        if not 0 <= n < len(self.found):
+            return String()
+        ref says = self.entries[self.found[n]].says
+        return String(says.split(" ", 1)[1]) if says.startswith("bring ") or says.startswith("shell ") else String()
+
+    def goes(self, n: Int) -> Bool:
+        """Whether the line N can be removed."""
+        var package = self.package(n)
+        return package in self.removable and package not in self.going
+
+    def trouble(self, n: Int) -> String:
+        var package = self.package(n)
+        for one in self.troubles:
+            if package and one[0] == package:
+                return one[1]
+        return String()
+
+    def remove(mut self, package: String) -> Bool:
+        """Asked to remove it: True the second time."""
+        var sure = self.sure == package
+        self.sure = String() if sure else package
+        if sure:
+            self.going.append(package)
+        return sure
 
     def said(self) -> String:
         """The word of the one chosen; empty where there is none."""
@@ -279,6 +330,8 @@ struct Finder(Movable):
             return "shut"
         if key == "Enter":
             return self.said()  # Nothing of that name: the line says so, and stays.
+        if control and key == "x":
+            return String("remove ", self.package(self.chosen)) if self.goes(self.chosen) else String()
         if key == "ArrowDown" or (control and (key == "n" or key == "j")):
             self.move(1)
         elif key == "ArrowUp" or (control and (key == "p" or key == "k")):
@@ -295,16 +348,29 @@ struct Finder(Movable):
                     kept += String(c)
                 many -= 1
             self.typed = kept
+            self.sure = String()
             self.find()
         elif not control and key.count_codepoints() == 1:
             self.typed += key
+            self.sure = String()
             self.find()
         return String()
 
-    def tells(self) -> String:
+    def tells(self, fingers: Bool) -> String:
         """What Enter does with the one chosen."""
         if self.chosen >= len(self.found):
             return "nothing is called that"
+        var package = self.package(self.chosen)
+        if package in self.going:
+            return "it is being removed"
+        if package and self.sure == package:
+            return "press  sure?  and it is removed" if fingers else "C-x again: removes it"
+        var trouble = self.trouble(self.chosen)
+        if trouble:
+            return String("press it: tries again. " if fingers else "Enter: tries again. ", trouble)
+        return self.enters() + ("     C-x: removes it" if self.goes(self.chosen) and not fingers else "")
+
+    def enters(self) -> String:
         ref e = self.entries[self.found[self.chosen]]
         if e.kind == WINDOW:
             return "Enter: goes there"
@@ -321,7 +387,7 @@ struct Finder(Movable):
 
     def update(mut self, mut stage: Stage, hall: Hall, icons: List[Tuple[String, List[Float32]]], layer: Int, over: Int) raises -> Bool:
         """Drawn, if something in it has changed."""
-        var key = String(stage.width, " ", stage.height, " ", self.typed, " ", self.chosen, " ", self.top, " ", over, " ", len(self.found), " ", len(self.entries))
+        var key = String(stage.width, " ", stage.height, " ", self.typed, " ", self.chosen, " ", self.top, " ", over, " ", len(self.found), " ", len(self.entries), " ", self.sure, " ", len(self.going), " ", len(self.troubles), " ", len(self.removable), " ", hall.fingers)
         if key == self.drawn:
             return False
         self.drawn = key
@@ -344,6 +410,9 @@ struct Finder(Movable):
             _ = board.text(at + Int(large), (head - Int(large * 1.25)) // 2, large, short(large, "a program, a file, a window", wide - at - Int(large) - pad), GREY)
         board.fill(0, head - line, wide, line, YELLOW)
         self.spots.clear()
+        var pointed = self.top + (self.ends[over - self.lines] if self.lines <= over < self.lines + len(self.ends) else over)
+        self.ends.clear()
+        var removals = List[Spot]()
         var first = pad + Int(size * 1.9)
         var name_wide = (wide - first) * (62 if phone else 36) // 100
         for n in range(self.top, min(self.top + self.lines, len(self.found))):
@@ -352,7 +421,7 @@ struct Finder(Movable):
             var lit = n == self.chosen
             if lit:
                 board.fill(0, y, wide, row, YELLOW)
-            elif n - self.top == over:
+            elif n == pointed and over >= 0:
                 board.fill(0, y, wide, row, RAISED)
             var ink = DARK if lit else INK
             var soft = DARK if lit else GREY
@@ -364,14 +433,29 @@ struct Finder(Movable):
                     break
             _ = board.text(first, text_y, size, short(size, e.name, name_wide - pad), ink)
             var right = String(e.size, " MB") if e.size and e.size != "0" else (String("open") if e.kind == WINDOW else (String("here") if e.kind == HERE or e.icon == "here" else String()))
+            var package = self.package(n)
+            var ends = self.goes(n) and (hall.fingers or lit or (n == pointed and over >= 0))
+            if package in self.going:
+                right = "going"
+            elif ends:
+                right = "sure?" if self.sure == package else "remove"
+            elif self.trouble(n):
+                right = "failed"
             var right_wide = text_width(size, right)
-            _ = board.text(wide - pad - right_wide, text_y, size, right, soft)
+            _ = board.text(wide - pad - right_wide, text_y, size, right, ink if ends else soft)
             var left = first + name_wide
             if not phone:
                 _ = board.text(left, text_y, size, short(size, e.about, wide - pad - right_wide - pad - left), soft)
-            self.spots.append(Spot(0, y, wide, row, e.says))
+            var end = max(right_wide + 2 * pad, hall.css(44)) if ends else 0
+            self.spots.append(Spot(0, y, wide - end, row, e.says))
+            if ends:
+                self.ends.append(n - self.top)
+                removals.append(Spot(wide - end, y, end, row, String("remove ", package)))
+        while len(self.spots) < self.lines:  # So that a line's end is always counted from the lines on.
+            self.spots.append(Spot(0, 0, 0, 0, String()))
+        self.spots.extend(removals^)
         board.fill(0, high - Int(size * 2.1), wide, line, LINE)
-        var foot = String(self.tells())
+        var foot = self.tells(hall.fingers)
         _ = board.text(pad, high - Int(size * 1.7), size, short(size, foot, wide - 2 * pad), INK)
         board.frame(0, 0, wide, high, YELLOW, line)
         var x = (stage.width - wide) // 2
@@ -379,6 +463,18 @@ struct Finder(Movable):
         self.corner = (x, y, wide, high)
         stage.lay(layer, board, x, y)
         return True
+
+
+def troubles() -> List[Tuple[String, String]]:
+    var all = List[Tuple[String, String]]()
+    try:
+        for name in listdir(FAILED):
+            var lines = lines_of(String(FAILED, "/", name))
+            if len(lines) > 0:
+                all.append((String(name), lines[len(lines) - 1]))
+    except:
+        pass
+    return all^
 
 
 def lines_of(path: String) -> List[String]:

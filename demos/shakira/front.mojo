@@ -466,6 +466,8 @@ def told_by_amy(called: String, package: String, listed: Float64, text: String) 
     if last and not last.startswith("amy: ") and not last.startswith("dollyfile: "):
         return last
     var total = max(before + of, listed)
+    if before + got == 0 and total > 0:  # amy says nothing while it downloads: no number that stands still.
+        return String(name, " is fetched: ", Int(total + 0.5), " MB")
     return String(name, ", ", Int(before + got + 0.5), " of ", Int(total + 0.5), " MB") if total > 0 else String(name, " is asked for")
 
 

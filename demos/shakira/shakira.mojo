@@ -252,6 +252,10 @@ def act(word: String, mut hall: Hall, mut front: Front):
     var parts = word.split(" ", 1)
     var what = String(parts[0])
     var rest = String(parts[1]) if len(parts) > 1 else String()
+    if what == "remove":  # The finder stays, and asks once more.
+        if front.finder.remove(rest):
+            start("/etc/shakira/bring remove " + rest)
+        return
     var called = front.finder.called(word) if front.finder.open else rest
     var again = front.finder.open and what == "programs"
     var menu = len(front.menu) > 0 and what == "menu"
@@ -267,7 +271,7 @@ def act(word: String, mut hall: Hall, mut front: Front):
                 makedirs(HOME + "/doing", exist_ok=True)
             except:
                 pass
-        start("amy list > /tmp/shakira/amy.new && mv /tmp/shakira/amy.new /tmp/shakira/amy")
+        start("/etc/shakira/bring list")
         front.finder.begin(hall, words(hall))
     elif what == "menu":
         front.open_menu(room_menu(hall), hall.width, hall.height)

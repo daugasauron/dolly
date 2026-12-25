@@ -5,6 +5,7 @@ come to be and writes a frame of each step, RGBA, to the file named
 from std.ffi import external_call
 from std.sys import argv, is_defined
 
+from finder import PACKAGE, Entry
 from front import Front
 from hall import Hall, Wish
 from look import add
@@ -266,6 +267,32 @@ def boards(mut room: Room) raises:
     _ = room.front.finder.key("b", False)
     _ = room.front.finder.key("l", False)
     room.shoot()
+    # A package that was installed goes when it is asked twice, by the keys and by its line's end; the line itself still opens it.
+    for name in ["blue-tree", "blue-own"]:
+        room.front.finder.entries.append(Entry(PACKAGE, String(name), String("shell ", name), String(), String(), String("here"), False))
+    room.front.finder.removable.append("blue-tree")
+    _ = room.front.finder.key("u", True)
+    for c in "blue-":
+        _ = room.front.finder.key(String(c), False)
+    room.shoot()
+    var tree = 0 if room.front.finder.package(0) == "blue-tree" else 1
+    room.front.finder.move(1 - 2 * tree)
+    expect(room.front.finder.key("x", True) == "", "what is the image's own stays")
+    room.front.finder.move(2 * tree - 1)
+    act(room.front.finder.key("x", True), room.hall, room.front)
+    expect(room.front.finder.open and room.front.finder.sure == "blue-tree", "it asks once more")
+    room.shoot()
+    room.front.finder.move(0)
+    expect(room.front.finder.sure == "", "moving on forgets it")
+    var c = room.front.finder.corner
+    var row = room.front.finder.row
+    var y = Float32(c[1] + room.front.finder.spots[tree].y + row // 2)
+    var end = room.front.at(Float32(c[0] + c[2] - 6), y)
+    expect(room.front.spots[end[0]][end[1]].says == "remove blue-tree", "its end removes")
+    var line = room.front.at(Float32(c[0] + 60), y)
+    expect(room.front.spots[line[0]][line[1]].says == "shell blue-tree", "the line opens")
+    expect(not room.front.finder.remove("blue-tree") and room.front.finder.remove("blue-tree"), "twice removes")
+    expect(room.front.finder.going[0] == "blue-tree" and not room.front.finder.goes(tree), "and not a third time")
     room.front.shut()
     # Put away by its mark, and closed by another.
     room.hall.home()
