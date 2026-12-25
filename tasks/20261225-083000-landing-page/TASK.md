@@ -219,3 +219,9 @@ of the address and did not start inside the site; the card waits for that.
 makes 2 to 5 of the demos large, by their number, so that no row has a hole with 4 to 14 of them; measured in Chrome at 320 to 1920 px
 (`demos/landing/test/front-phone-browser.mjs`; it fails when the rule is broken). Six more demos have a 1280 px picture, for when they move up.
 The deep hedger has a card, words and picture its owner's; it stands only where the image `deep-hedger` is in the release. Not yet played from the card in a window.
+
+**The WebGPU notice (`next/needs-webgpu`): one failure without a proven cause.** 26 December, 01:25, WebKit, load about 90: the marked demo opened in a window
+with an adapter was not ready in 60 s (run b3). No stacks, no text of the page. Counted afterwards, in turns, two starts an opening: marked 3 of 150 openings
+late, unmarked 7 of 150. All three marked ones stood past the notice, in Dolly's own start; one of them has stacks, WebKit's stop in its garbage collection
+(20261225-132436-webkit-start-stands-still), two have none. Known limit: an adapter request the browser never answers leaves the picture without a word at the
+demo's own address; in a window the window speaks after 15 s.
