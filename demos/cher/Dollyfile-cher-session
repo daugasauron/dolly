@@ -50,6 +50,26 @@ FILE /etc/dolly/init.slop
     fi
     bar &
     slop -c 'sleep 1; exec /usr/share/enya/start list' &
-    wait $manager
+    # Ended by itself it starts again, at most three times in a minute: a browser takes the graphics device
+    # from a page, a phone's in the background as a rule, and cher ends with it. What draws without the
+    # device comes back in its window; what draws with it ends too, at its next picture.
+    since=0
+    until wait $manager
+    do
+      now=$(date +%s)
+      if test $((now - since)) -ge 60
+      then
+        since=$now
+        again=0
+      fi
+      again=$((again + 1))
+      if test $again -gt 3
+      then
+        break
+      fi
+      printf '\nDolly: cher ended and starts again. Windows drawn on the lost graphics device are gone.\n'
+      cher &
+      manager=$!
+    done
     printf '\nDolly: cher has ended.\n'
     drain-input 'Press Enter for the recovery Slop shell. ' && /bin/foreground -i /bin/slop
