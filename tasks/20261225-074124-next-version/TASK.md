@@ -47,6 +47,10 @@ No release, tag, npm publish, deploy or push without the owner's word. The base 
   has to be safe anywhere.
 - 25 Dec 09:10, Seven Kingdoms: out of the round; the game draws, then the shell beside it answers nothing. Green before the release, or it leaves the site by
   name (task seven-kingdoms-shell on round/unlock).
+- 25 Dec 10:48, build workflow: one program start a compile job instead of three (cc is the compiler itself) goes into the next core round. 120 small C files, eight
+  at once, started as ninja does: 8.3 to 4.3 s in Chrome, 11.6 to 4.4 s in Firefox; a large C++ file gains next to nothing (`tasks/20261225-080500…`, f2bf3bd58 on
+  `round/places`). First a whole configure is measured. The kernel's code in the calling program is not taken: a build gains 2.4 % at most, and the program's own stack is a hole.
+- 25 Dec 10:34, start: each pack is hashed once, by the browser (`next/start-once` febbdd53e, read): default image 953 to 833 ms, emulated phone 1805 to 1457.
 
 ## Waiting for the owner
 
