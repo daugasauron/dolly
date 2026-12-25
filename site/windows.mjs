@@ -110,7 +110,8 @@ addEventListener("popstate", ({ state }) => {
     ask(view, () => close(view));
     return;
   }
-  if (!state?.dollyWindows) history.scrollRestoration = "auto";
+  // WebKit scrolls after this event, by what is set then.
+  setTimeout(() => { if (!open.length) history.scrollRestoration = "auto"; }, 300);
 });
 
 // Above a phone's keyboard, where the browser does not resize the page for it.
@@ -240,6 +241,6 @@ document.addEventListener("click", event => {
   event.preventDefault();
   // The picture the link shows, where it has loaded.
   const picture = link.querySelector("img"), still = link.dataset.still === undefined ? undefined : picture?.naturalWidth ? picture.currentSrc : "";
-  openWindow({ href: link.href, title: link.dataset.window || link.textContent.trim(), still, keyboard: event.detail === 0 }, link);
+  openWindow({ href: link.href, title: link.dataset.window || link.textContent.trim(), still, keyboard: event.detail === 0 || event.pointerType === "" }, link);
 });
 await isolated().catch(error => console.warn(error.message));
