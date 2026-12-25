@@ -24,8 +24,8 @@ export const domainLinks = (images = []) => ({ ...workspaceLinks(images), videos
   images: { href: "images/", text: "Every image of this release" } });
 
 // PAGE, one folder below the site's root, with its links to IMAGES opened in windows (site/windows.mjs).
-export const inWindows = (page, images) => page.replace(/<a href="\.\.\/([a-z0-9-]+)\/">/g, (link, name) =>
-  images.includes(name) ? `<a href="../${name}/" data-window="${name}">` : link)
+export const inWindows = (page, images) => page.replace(/<a href="\.\.\/([a-z0-9-]+)\/(#[a-z0-9-]+)?">/g, (link, name, program = "") =>
+  images.includes(name) ? `<a href="../${name}/${program}" data-window="${name}">` : link)
   .replace("</body>", '  <script type="module" src="../site/windows.mjs"></script>\n  </body>');
 
 // The image that runs one program by its name in the address: the front page writes "./program/#python".
@@ -89,7 +89,8 @@ export async function packageDomain(site) {
     if (page) pages[path] = inWindows(page, listed);
   }
   const about = await readFile(resolve(site, "llms.txt"), "utf8").catch(() => null);
-  if (about) pages["llms.txt"] = about.replace("- [Menu](./): every image", "- [Menu](images/): every image");
+  if (about) pages["llms.txt"] = about.replace("- [Menu](./): every image",
+    "- [Front page](./): demos and programs, each opens in a window over the page\n- [Menu](images/): every image");
   for (const [path, page] of Object.entries(pages)) {
     await mkdir(dirname(resolve(site, path)), { recursive: true });
     await writeFile(resolve(site, path), page);
