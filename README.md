@@ -80,7 +80,11 @@ Ask the person four things, and take the default where they have no wish:
 Never ask for a key, and never write one into a file, not even an example's: the person types it into the page, or
 their gateway holds it. Never add an address they did not name.
 
-Then follow the example below, and check your work. Both commands end by themselves, with 0 if all is well and
+Then follow the example below, in its order: **`init` first, with the tools in its command**. It makes the folder and
+every file in it, the recipe with its pinned rows and `package.json` among them. Do not make the folder, the recipe
+or `package.json` yourself: change the files `init` wrote.
+
+Check your work. Both commands end by themselves, with 0 if all is well and
 otherwise with a message that says what is not:
 
 ```sh
@@ -168,7 +172,7 @@ Leave `npm start` running and change a file: it builds again and says when to re
 | What starts | `FILE /etc/dolly/init.slop` in the recipe: Pi, then a shell |
 | The sentence over the prompt | `public/agent/extensions/sandbox.js`, [an extension of Pi's](https://pi.dev) |
 | Colours, title, icon | `public/theme.json`, `public/index.html`, `public/icon.svg` |
-| Save the sandbox | `REQUIRES HOST snapshot@0` in the recipe: Ctrl+Shift+S keeps it in the browser |
+| Save the sandbox | `REQUIRES HOST snapshot@0` in the recipe: Ctrl+Shift+S keeps it in the browser, for [this version of Dolly](docs/product.md#what-stays-after-a-reload) |
 | A new version of Dolly | `npm install --save-exact @daugasauron/dolly-build@latest`, then `npx dolly-build add my-agent` |
 
 Tools people add first: `git`, `git-http` (clone, fetch and push over HTTPS), `python` (with pip), `numpy`, `pandas`,
@@ -207,6 +211,7 @@ it (`.github/workflows/`), with the lines that publish it on GitHub Pages commen
 
 More: [Dolly from npm](docs/npm.md) (the site's files, CI, packages a session installs itself),
 [a workspace for your company](docs/company.md) (a gateway that holds the keys, sign-in, Jira, Git, chat),
+[a sandbox in your product](docs/product.md) (the frame, who decides what goes out, keys, saves, updates),
 [an existing image in your own page](docs/embedding.md).
 
 ## Build Dolly itself
@@ -234,6 +239,7 @@ npm ci && npm run build:runtime && npm run image -- default && npm run dev -- de
 | [Packages](docs/packages.md) | `amy`, and `nena` |
 | [Sessions](docs/sessions.md) | Save, restore, upload, download |
 | [npm](docs/npm.md) | `boot()` and `dolly-build` |
+| [In your product](docs/product.md) | A sandbox in a page of yours: what goes out, keys, saves, updates |
 | [Company workspace](docs/company.md) | One file for your agent: from an empty folder to a workspace on your model and services |
 | [Sources](docs/sources.md) | Pins, the seed, bootstrap exceptions |
 | [Development](docs/development.md) | Build, test, release |

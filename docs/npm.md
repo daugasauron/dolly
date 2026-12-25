@@ -91,8 +91,8 @@ A row names an address, not whose account it is. Through a public model's
 address, or any host that many customers share, a hostile page or document can
 have the agent send your files out with the attacker's own key. A company
 therefore takes one row, to a gateway of its own that holds the key and drops
-the one the sandbox sends; `Dollyfile-my-pi` shows that row and its
-`models.json`.
+the one the sandbox sends. A comment in `Dollyfile-my-pi` shows that row; the
+model behind it goes into `public/agent/models.json`, as in the README's example.
 
 Git clones, fetches and pushes with `git-http`, through a row for its remote,
 such as `HTTP GET POST https://git.example.com/* git-protocol`; the remote
@@ -131,6 +131,7 @@ agent can then install a large program (`gridcraft`, `ladybird-whitney`) when a 
   with `coi-serviceworker.js`.
 - The workflow runs `npm ci`, installs Playwright's Chromium and builds; it
   ends with a commented `deploy` job for GitHub Pages.
+- Inside a product of yours: [A sandbox in your product](product.md) has the frame, the headers, keys and saves.
 
 ## Updating
 

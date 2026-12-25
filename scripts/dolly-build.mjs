@@ -118,7 +118,7 @@ const listing = positionals[0] === "init" && positionals.length === 1;
 const serving = positionals[0] === "serve" && [2, 3].includes(positionals.length);
 const starting = positionals[0] === "start" && [3, 4].includes(positionals.length);
 const checking = positionals[0] === "check" && positionals.length === 2;
-if ((browserName && !browsers[browserName]) || (providers.length && !project) || (project ? positionals.length < 2 && !listing : positionals.length !== 2 && !serving && !starting) || (ask !== undefined && !checking)) fail(usage);
+if ((browserName && !browsers[browserName]) || (providers.length && !project) || (project ? positionals.length < 2 && !listing : (positionals.length !== 2 || ["start", "serve"].includes(positionals[0])) && !serving && !starting) || (ask !== undefined && !checking)) fail(usage);
 const scope = resolve("node_modules/@daugasauron"), beside = resolve(import.meta.dirname, "../..");
 const hostPackage = name => `@daugasauron/${npmPackageName("host", name)}`;
 const own = JSON.parse(await readFile(join(import.meta.dirname, "../package.json"), "utf8"));
@@ -270,7 +270,8 @@ async function scaffold(name, packages) {
     [`.github/workflows/${name}.yml`]: await template("workflow.yml"),
   };
   const present = Object.keys(files).filter(file => existsSync(file));
-  if (present.length) fail(`${present.join(", ")}: already here`);
+  if (present.length) fail(`${present.join(", ")}: already here, and init replaces no file, so it wrote none. ` +
+    "In a folder that has no project yet, it makes the whole of it, in a new folder: run it there, then change the files it wrote");
   for (const [file, text] of Object.entries(files)) {
     await mkdir(dirname(file), { recursive: true });
     await writeFile(file, text);
@@ -307,7 +308,8 @@ async function add(name, packages) {
     if (definition.sha256 !== pin) repinned++;
     lines[index] = `${operation} ${siteReference(definition.dollyfile)} ${definition.sha256}`;
   }
-  if (!rows.length) fail(`${file}: no FROM or INSTALL row to add after`);
+  if (!rows.length) fail(`${file}: not a recipe init wrote: it has no row "INSTALL ADDRESS PIN". Nobody writes those by hand: ` +
+    `in a folder that has no project yet, dolly-build init ${name}${packages.map(image => ` ${image}`).join("")} writes the whole recipe, in a new folder`);
   const added = [...new Set(packages)].filter(image => !held.has(image)).map(image => definitionOf(installed(image, "package")));
   lines.splice(rows.at(-1) + 1, 0, ...added.map(installRow));
   const declared = new Set(lines.map(line => /^REQUIRES HOST (\S+)/.exec(line)?.[1]));
@@ -326,7 +328,7 @@ async function add(name, packages) {
 }
 
 async function build(recipePath, outArgument) {
-  const filename = basename(recipePath), source = await readFile(recipePath, "utf8");
+  const filename = basename(recipePath), source = await readFile(recipePath, "utf8").catch(() => fail(`${recipePath}: no such recipe here\n${usage}`));
   const parsed = inspectDollyfile(source, filename), image = parsed.image;
   if (imageFileName(filename) !== image) fail(`${filename}: name it Dollyfile-${image}`);
   // The build runs the recipe engine of its base, or of the dollyfile package it installs.

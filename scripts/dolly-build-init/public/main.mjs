@@ -38,9 +38,14 @@ look.setProperty("--dolly-display-palette-8", vars.muted);
 
 // With REQUIRES HOST snapshot@0 in the recipe, the page's Save (Ctrl+Shift+S) keeps the sandbox's
 // state in this browser and names it in the address, ?session=NAME: the page then opens that save,
-// as it was, in place of a fresh start.
-const session = new URLSearchParams(location.search).get("session") ?? undefined;
+// as it was, in place of a fresh start. A save opens only in the version of Dolly that made it: after an
+// update, ?recover=NAME starts afresh with its files in /workspace/recovered-NAME.
+const query = new URLSearchParams(location.search), session = query.get("session") ?? undefined, recover = query.get("recover") ?? undefined;
 // The requests the sandbox may make are the HTTP rows of the recipe, which boot() applies.
 // A host without CORS headers goes through a relay of your own, boot()'s http: { relays }
 // (docs/http.md in @daugasauron/dolly). window.dolly is what dolly-build check looks through.
-window.dolly = await boot(document.querySelector("#dolly"), { images, image, modules, files, session });
+window.dolly = await boot(document.querySelector("#dolly"), { images, image, modules, files, session, recover }).catch(error => {
+  if (session) document.body.append(Object.assign(document.createElement("a"), { id: "recover", href: `?recover=${encodeURIComponent(session)}`,
+    textContent: `Take the files of ${session} into a fresh start` }));
+  throw error;
+});

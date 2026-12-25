@@ -171,7 +171,8 @@ what you change later. `grep -rni acme . --include='*.json' --include='SKILL.md'
 | `public/index.html`, `public/page.css`, `public/theme.json`, `public/icon.svg` | title, colours, icon |
 | `gateway.py`, `check.mjs`, `public/main.mjs`, `public/skills/sandbox/SKILL.md` | nothing |
 
-Add `keys.env` and `check.png` to `.gitignore`.
+Add `keys.env` and `check.png` to `.gitignore`. Delete `public/agent/`, which `init` wrote: here the instructions are in
+the recipe and the model in `public/models.json`.
 
 ## 4. Build it and see it work, without any key
 

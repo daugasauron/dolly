@@ -670,6 +670,13 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
       await pi.keyboard.press("Control+d");
       await shows(pi, /Pi exited; this is a Slop shell\.[\s\S]*\ndolly:[^\n]*\$\s*$/, "the restored shell");
       assert.equal(await shell("grep -q 'kept by the save' /workspace/README.md"), 0);
+      // A save that does not open: the page offers its files in a fresh start.
+      await pi.goto(new URL("?session=gone", savedAt).href);
+      assert.equal(await pi.locator("#recover").getAttribute("href", { timeout: 60_000 }), "?recover=gone");
+      await booted(pi, new URL("?recover=kept", savedAt).href, /Bash is not installed/);
+      await pi.keyboard.press("Control+d");
+      await shows(pi, /Pi exited; this is a Slop shell\.[\s\S]*\ndolly:[^\n]*\$\s*$/, "the shell of the fresh start");
+      assert.equal(await shell("grep -q 'kept by the save' /workspace/recovered-kept/workspace/README.md && ! grep -q 'kept by the save' /workspace/README.md"), 0);
       // A change to the workspace alone: the build keeps the image and writes the page's files.
       const site = join(piApp, "site"), version = await versionOf(site), snapshot = join(site, version, "image/dist/dolly-my-pi-system-snapshot.json"), before = (await stat(snapshot)).ino;
       await writeFile(join(piApp, "public/workspace/later.txt"), "added after the build\n");
