@@ -274,6 +274,7 @@ struct Desk(Movable):
     var cursor: String  # The pointer's shape: its window's, over a window's pixels.
     var outbox: List[Sent]
     var framed: List[UInt64]  # Windows drawn into the screen's last frame: told FRAME once it is shown.
+    var blank: List[UInt64]  # Windows whose frame file has had no frame yet: DARK, not the file's black.
     var compositor: Compositor
     var surfaced: Dict[Int, UInt64]  # The handles of the windows' surfaces that changed, the last of each, by its
     # image: the program imports them (compositor.surface, Dolly's alone).
@@ -337,6 +338,7 @@ struct Desk(Movable):
         self.cursor = "default"
         self.outbox = List[Sent]()
         self.framed = List[UInt64]()
+        self.blank = List[UInt64]()
         self.compositor = Compositor(width, height)
         self.surfaced = Dict[Int, UInt64]()
         self.damage = [Rect(0, 0, width, height)]
@@ -443,6 +445,10 @@ struct Desk(Movable):
         ref w = self.windows[at]
         self.compositor.rows_changed(w.image, top, rows)
         w.drawn = True
+        for n in reversed(range(len(self.blank))):
+            if self.blank[n] == id:
+                _ = self.blank.pop(n)
+                self.damage.append(Rect(w.x, w.y, w.width, w.height))
         if self.shown(w):
             self.damage.append(Rect(w.x, w.y + top, w.width, rows))
         for i in range(len(self.asked)):
@@ -1259,6 +1265,8 @@ struct Desk(Movable):
         var id = change.id
         var image = self.compositor.file_image(String(self.space, "/", id, "/frame"), change.width, change.height) if self.files else self.compositor.image(change.width, change.height)
         var mask = self.compositor.mask(change.width + 2 * self.border, self.title)
+        if self.files:
+            self.blank.append(id)
         if change.surface != 0:
             self.surfaced[image] = change.surface
         var framed = change.fill and self.frames()  # It asks to fill, and opens as a window.
@@ -1299,6 +1307,9 @@ struct Desk(Movable):
         var w = self.windows.pop(index)
         self.compositor.release_image(w.image)
         _ = self.surfaced.pop(w.image, 0)
+        for n in reversed(range(len(self.blank))):
+            if self.blank[n] == w.id:
+                _ = self.blank.pop(n)
         self.compositor.release_mask(w.title_mask)
         if w.workspace == 0:
             self.bar = 0
@@ -1868,7 +1879,8 @@ struct Desk(Movable):
                 dx = beside_dx
             if not self.bare(w):
                 self.decorations(w, dx, draws)
-            draws.append(Draw.image(Rect(w.x + dx, w.y, w.width, w.height), w.image))
+            var inside = Rect(w.x + dx, w.y, w.width, w.height)
+            draws.append(Draw.fill(inside, DARK) if w.id in self.blank else Draw.image(inside, w.image))
         for w in self.windows:
             if w.workspace == 0:
                 draws.append(Draw.image(Rect(w.x, w.y, w.width, w.height), w.image))

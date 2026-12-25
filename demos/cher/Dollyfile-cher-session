@@ -33,6 +33,8 @@ FILE /usr/share/cher/first-shell
     export SHELL=/bin/slop
     exec /bin/slop
 FILE /etc/dolly/init.slop
+    # On the console for the second until cher's first picture.
+    printf 'cher starts...\n'
     export DOLLY_WINDOWS=/dev/win
     cher &
     manager=$!
