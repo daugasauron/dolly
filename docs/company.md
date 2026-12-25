@@ -842,9 +842,10 @@ try {
     return answer;
   };
 
-  // The newest save opens again; ?new starts afresh, and a save made there adds its ?session to that address. Only the version of Dolly that made a save opens it: after an
-  // update ?recover starts afresh with its files in a folder, and the page offers that until it has been saved.
-  // It remembers its saves' names, each with when its files were taken. The name 0.1.11's page opens stays as it is.
+  // The newest save opens again; ?new starts afresh, and a save made there adds its ?session to that address. Only the
+  // version of Dolly that made a save opens it: after an update ?recover starts afresh with its files in a folder, and
+  // the page offers that until it has been saved. It remembers its saves' names, each with when its files were taken.
+  // The name 0.1.11's page opens stays as it is.
   const query = new URLSearchParams(location.search), recover = query.has("session") ? undefined : query.get("recover") ?? undefined, started = Date.now();
   const { listStoredSessions, loadOtherVersionsSession } = await import("./dolly/host/snapshot/session-store.mjs");
   const newestFirst = saves => saves.sort((left, right) => right.updatedAt - left.updatedAt);
