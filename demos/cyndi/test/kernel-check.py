@@ -130,6 +130,7 @@ timings = []
 started = time.monotonic()
 kind, _, _, payload = expect("missing")
 assert payload.decode().splitlines() == ["numpy>=99", "no-such-package-anywhere"], payload
+assert expect("loading")[3] == b""  # Python is up.
 timings.append(f"start {time.monotonic() - started:.2f}")
 
 request("warm")
