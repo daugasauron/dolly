@@ -27,18 +27,18 @@ INSTALL /Dollyfile-nena 167724598a9d9c8d082ef9243647c15adb05f6d96f4af4a2a9716a46
 INSTALL /Dollyfile-transfer 9c4698007da3e34b434f5948e2f1483e15da8fde5127de471ca5f94f0eb38b92
 INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 0b8f78167f652331627e3f46a3413417e9312fedc7abd556f00bc0f4b92f0c49
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 798c5594e0fd537589153a2576a9e9dbaeb093ea47d36b8515a522ef2d7bc963
-INSTALL /demos/shakira/Dollyfile-shakira-build 604050e9948f099e4dccc61b2775e48f325a762cb4527a2ffc7046f660bc15fc
-INSTALL /demos/shakira/Dollyfile-shakira-apps 5f4bd9a8eec591b132193e5eab77c63e0373416482f352a4a1c4bac3d67f5871
+INSTALL /demos/shakira/Dollyfile-shakira-build f1c023aef7771747cc5f03ebf1137eb791b5a157aba508912ec9692c0bb67670
+INSTALL /demos/shakira/Dollyfile-shakira-apps 9f26cad9fabd98fd4ed60bede5c88c2949638f199313e6ac937b1c1e9ea8022d
 INSTALL /demos/enya/Dollyfile-amy-guide a83d6d4f52c1b6922a855f1954838af9cca6fa14003dc70528e9d16c258142b3
 INSTALL /demos/adele/Dollyfile-adele 6369a7e3f270aa3f7ef0db9cd9de667b88aadb4cb31d33d16f8db6d53f00e970
 INSTALL /demos/cher/Dollyfile-cher-apps 198bbeca1af8cc4f51eb826030e633558177f151e90a92a9b4c2bf022813cfa0
 INSTALL /demos/desktop/Dollyfile-amy-categories b659df9c2cc256640a060c88259b51238145b61e0e9e64a8d1f50d6b7e9f1e2e
 # What hangs for each program until it opens: a picture of its window, by the command's name.
-SOURCE /dist/static/shakira/stills.tar 3dfba7d60ad4602e138b2c49ce803c3075f9944182ea4797354e13b842ab4d26 /tmp/stills.tar
+SOURCE /dist/static/shakira/stills.tar 049eacb9fd93203ae35ffb221864152f215b30a0485ae427b9846f9d0859a5d1 /tmp/stills.tar
 SLOP tar -xf /tmp/stills.tar -C / && rm /tmp/stills.tar
 FOLDER /usr/share/shakira/stills
-FOLDER /workspace/pictures
 SOURCE /dist/static/shakira/great-wave.jpg c2c65f3686645f7a992b697d5715c18630f11fc9889f96a6fa1634934ac1103d /workspace/pictures/great-wave.jpg
+FOLDER /workspace/pictures
 FILE /workspace/tides.csv
     place,hour,metres
     Enoshima,03,1.42
