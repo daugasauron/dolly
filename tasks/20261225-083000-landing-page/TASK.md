@@ -128,3 +128,26 @@ fixed), Safari on a device; in Playwright's WebKit wheel and keys scroll and the
   called `machine` from c24a10f19 on, so its card's address and picture take that name. The deep hedger takes the bell's place among the
   demos when `/deep-hedger/` opens; the bell goes to the programs.
 - Seen in Chrome only: the walk opens nothing in Firefox, where cher's own test drew black on 25 December (cause not known then).
+
+## 25 December, evening: the walk on site-8 (Chrome, 50 Mbit/s, phone slowed 4x, PC at load 40-96, one play each)
+
+Seconds after the tap to the demo's own first picture; until then the card's picture stands. Every gesture did what the card's words say, × closed all
+but two, the page never moved, no page errors, no pointer record but my own.
+
+| Card | Phone | PC | MB | Copy, and what to know |
+| --- | --- | --- | --- | --- |
+| Dominoes | 5.1 | 5.1 | 7.8 | 9435 |
+| Six worlds | 9.0 | 5.2 | 9.9 | 9423, successor comes; takes the mouse on a PC: × only after Escape |
+| Wind | 10.4 | 4.9 | 7.7 | 9412 |
+| Dolly from inside | 17.3 | 14.9 | 61.8 | 9440, before its own page |
+| Office | 7.3 | 6.4 | 6.6 | 9438 on the phone, PC too; takes the mouse: × only after Escape |
+| Forest | film at once, 11.7 | film at once, 9.0 | 32 | 9441; the seconds are those without its page |
+| House of windows | 36.8 | 25.1 | 115.6 | 9430, replaced since by 9431; the film's window still empty 4 s after going in |
+| City that rises | 22.9 | 17.7 | 71.3 | 9434, replaced since by 9442 |
+| Twenty lines of C | 11.2 | 9.2 | 38.9 | 9436, successor comes; some ten frames a second while a number is dragged on the PC |
+| City of its own code | 20.0 | 11.9 | 42.4 | 9436, successor comes; seen from the side again; gravity's change compiled in under 12 s on the PC, not in 12 s on the phone |
+| Bell | at once | at once | 66.3 | 9426; to be shaped only once Blender's 61 MB are there |
+| Every byte | 15.4 | 13.0 | 59.1 | 9319 |
+| Terminal | 3.5 | 2.7 | 7.6 | seconds to its prompt |
+| Desktop | 7.2 | 5.6 | 17.0 | 9432 |
+| Workspace | 15.5 | 16.9 | 62.7 | its picture; the agent ready between 42 and 72 on the phone, before 39 on the PC |
