@@ -74,7 +74,7 @@ struct Pictures(Movable):
         var bottom = min(w.bottom, s.height)
         w.top = 0
         w.bottom = 0
-        if top >= bottom or s.place < 0:
+        if top >= bottom or s.place < 0 or w.id >= STILLS:  # A still has no window whose rows could come.
             return False
         var at = -1
         for n in range(len(self.ids)):
