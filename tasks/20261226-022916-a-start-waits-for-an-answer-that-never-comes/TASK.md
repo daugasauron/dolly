@@ -1,0 +1,54 @@
+# In WebKit a start now and then waits for an answer that never comes, with nothing locked
+
+- STATUS: OPEN
+- PRIORITY: 240
+- TAGS: page,webkit,start
+
+## State
+
+Found by the demo swarm of 24 December 2026; explored, not mended (the owner: "This work should not implement/fix those tasks"). Branches named below
+hold evidence or a first try and are not merged. Lines of code are those of commit edf841846, on the branch `round/0.1.12` and not on main.
+
+## The finding
+
+26 December 2026, R1. Seen only in Playwright's WebKit (build webkit-2359, WPE) on Linux on this PC, not in Safari and not on a phone.
+
+**Cause not found.** Openings of two frames each, one browser at a time, a new one every 8 openings, late = not ready after 30 s, load 52 to 92, 26 December 01:35 to 02:28:
+
+| image `default` | openings | late | WebKit's collections | this kind | no stacks | refused its memory |
+| --- | --- | --- | --- | --- | --- | --- |
+| behind the WebGPU notice (`needs-webgpu.mjs`) | 225 | 9 | 6 | 2 | 1 | 5 |
+| without it | 150 | 7 | 5 | 2 | 0 | 3 |
+
+It comes with and without the notice, at the same place, and with it only after the notice was gone. Each time the other frame of the same page was ready and the page answered.
+
+**Not the known stop.** In tasks/20261225-132436-webkit-start-stands-still a heap of the process collects garbage and waits for a lock for good, mostly two or three heaps at once
+(r1-webkit-a-collection-waits-for-ever.md). Here no thread waits for a lock and none collects; the runtime's Worker is idle in its event loop.
+
+| | terminal's last line | what the start awaits there |
+| --- | --- | --- |
+| opening 5, 01:46 | `loading userspace: 0 / 7 MiB` | the first bytes came less than 1 MiB before; then the next chunk, a pack's digest, its write to or closing in the file store, or the next pack |
+| with the notice, opening 27, 02:22 | `loading userspace: 3 / 7 MiB` | as in the first row |
+| with the notice, opening 51, 02:25 | `loading userspace: 0 / 7 MiB` | as in the first row |
+| opening 45, 02:13 | `loading precompiled userspace snapshot...` | the file store's opening (`openPackStore`), or the first pack's first bytes |
+
+All four lie in `streamPackagedSystemSnapshot` (page/packaged-snapshot.mjs, called in page/runtime-worker.mjs). Which of these answers was missing is **not known**: the stacks show an
+idle Worker, not what it awaits. Every image that starts from packs passes here.
+
+**Suspicion, not shown:** the browser's file store. r1-a-start-waits-for-the-browsers-file-store.md has it late in Chrome and Firefox, and its mend, `next/late-store`
+(not merged), no longer waits for it. If that is the cause, these stops go with it.
+
+**Which awaits have no end** (R3, reading round/unlock's page/packaged-snapshot.mjs). That a start stands on them for ever is ours, whoever owes the answer:
+- The file store: `openPackStore`, `store.kept`, `store.keeping`, `part.verified()`. `next/late-store` takes the start off all of them.
+- The download: `fetchRequest(url, init)` and `read()` in `downloadedPack`; one that goes silent is never asked for again. Mended in round/next-core (`steadyFetch`).
+- Not ours to end: gunzip, the digest, the kernel's write.
+
+Opening 45 fits the store's opening or the first pack's fetch, the other three any of them. Both mends wait for the next core round.
+
+**Next.**
+1. Marks before and after each of these awaits, store and download apart, 300 openings in WebKit: which one stays open.
+2. The same count with round/next-core and `next/late-store` together (late-store alone tells only about the store).
+
+**Done when** the await is named, and mended or shown to be WebKit's, with a count of at least 300 openings each way.
+
+Stacks: r1-webkit-stacks/ beside this file (`.txt`: one line per thread). Log of all openings: work/swarm/scratch-r1/stall/queue2.log.

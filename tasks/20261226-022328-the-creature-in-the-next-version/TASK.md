@@ -1,7 +1,7 @@
 # The creature in the next version: made inside Dolly
 
 - STATUS: OPEN
-- PRIORITY: I200
+- PRIORITY: 200
 - TAGS: demos,godot,blender
 
 ## State
