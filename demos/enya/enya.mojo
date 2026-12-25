@@ -4,7 +4,8 @@ window, opens an application, and fetches with amy what is not here yet, then op
   enya
 
 What there is, and in which order, is finder.mojo's. The arrows, or Control with n and p (j and k),
-choose; Enter, a click or a tap does what the last line says of the one chosen; Tab puts its command
+choose; Left and Right, or a tap on their names, show the programs, the tools, the languages or the libraries
+that amy has, by groups, each with an example of its use; Enter, a click or a tap does what the last line says of the one chosen; Tab puts its command
 in the line, to type arguments after, and a line that begins with a command runs as typed; Control with x,
 or the word at a line's end, stops an install, and removes, asked twice, a package that the session installed.
 An install goes on when enya closes: `start` does it, opens the program once it is here, and
@@ -19,7 +20,7 @@ from std.os.path import exists
 from std.time import perf_counter_ns
 
 from aretha import Compositor, Rect
-from finder import ABSENT, APART, FILE, HERE, PACKAGE, TOOL, WINDOW, Doing, Entry, Finder, doings, lines_of
+from finder import ABSENT, APART, FILE, HEADING, HERE, PACKAGE, SHELVES, TOOL, WINDOW, Doing, Entry, Finder, doings, lines_of
 from tina import CLOSE, FOCUS, FRAME, KEY, POINTER, POLL_IN, PRESS, RELEASE, RESIZE, SCROLL, Ending, PollFd, Record, poll
 from whitney import Atlas, DrawList, Window, default_atlas
 from whitney.scroll import Scroller
@@ -109,15 +110,38 @@ struct Face(Movable):
             self.icons.clear()
         self.measure(compositor)
 
-    def head(self) -> Int:
+    def typed(self) -> Int:
+        """The height of what is typed's line."""
         return self.line + self.css(20)
+
+    def strip(self) -> Int:
+        """The shelves' names' height."""
+        return self.line + self.css(24 if self.narrow() else 12)
+
+    def head(self) -> Int:
+        return self.typed() + self.strip()
+
+    def under(self) -> Int:
+        """The height of the line about the one chosen, over the last."""
+        return self.line + self.css(12)
+
+    def shelf_at(self, x: Int, y: Int) -> Int:
+        """The shelf whose name is there, or -1."""
+        if y < self.typed() or y >= self.head():
+            return -1
+        var left = 0
+        for n in range(len(materialize[SHELVES]())):
+            left += materialize[SHELVES]()[n].byte_length() * self.cell + 2 * self.css(PAD) - (self.css(PAD) if self.narrow() else 0)
+            if x < left:
+                return n
+        return -1
 
     def foot(self) -> Int:
         return self.line + self.css(18)
 
     def view(self) -> Int:
         """The rows' height, between the line typed and the last one."""
-        return max(self.height - self.head() - self.foot(), self.row)
+        return max(self.height - self.head() - self.under() - self.foot(), self.row)
 
     def rows(self) -> Int:
         return self.view() // self.row
@@ -128,14 +152,15 @@ struct Face(Movable):
     def follow(mut self, finder: Finder):
         """The one chosen shown."""
         var top = finder.selected * self.row
-        self.scroll_to(finder, max(min(self.scrolled, top), top + self.row - self.view()))
+        var above = finder.selected > 0 and finder.is_heading(finder.selected - 1)  # Its group's name with it.
+        self.scroll_to(finder, max(min(self.scrolled, top - (self.row if above else 0)), top + self.row - self.view()))
 
     def row_at(self, finder: Finder, y: Int) -> Int:
         """The row shown at the height, or -1."""
         if y < self.head() or y >= self.head() + self.view():
             return -1
         var row = (self.scrolled + y - self.head()) // self.row
-        return row if row < len(finder.found) else -1
+        return row if row < len(finder.found) and not finder.is_heading(row) else -1
 
     def offers(self, finder: Finder, busy: List[Doing], n: Int) -> String:
         """The word at the row's end that ends an install or removes what is here: at every such row under a
@@ -176,11 +201,21 @@ struct Face(Movable):
         list.rect(Rect(pen + 1, y, max(self.cell, 2), self.line), ACCENT)
         var beside = String()
         if not finder.query:
-            beside = String("press Keyboard, below, to type") if self.fingers and not self.keyed else String("type a program, a file, a window, or what it should do")
+            beside = String("press Keyboard, below, to type") if self.fingers and not self.keyed else String("type a name, or what it should do: convert a picture")
         elif finder.near and not listing:
             beside = String("nothing is called that; nearly so:")
         if beside:
             _ = self.words(list, compositor, beside, pen + 2 * self.cell, y, QUIET, self.width - pen - 2 * self.cell - pad)
+        var left = 0
+        for n in range(len(materialize[SHELVES]())):
+            var name = materialize[SHELVES]()[n]
+            var wide = name.byte_length() * self.cell + 2 * pad - (pad if self.narrow() else 0)
+            var shown = n == finder.shelf and not finder.query
+            var margin = (wide - name.byte_length() * self.cell) // 2
+            _ = list.text(self.atlas, compositor, name, left + margin, self.typed() + (self.strip() - self.line) // 2 + self.ascent, TEXT if shown else QUIET)
+            if shown:
+                list.rect(Rect(left + margin, self.head() - self.css(3), wide - 2 * margin, self.css(2)), ACCENT)
+            left += wide
         list.rect(Rect(0, self.head() - max(self.css(1), 1), self.width, max(self.css(1), 1)), RAISED)
         list.clip(Rect(0, self.head(), self.width, self.view()))
         for n in range(self.scrolled // self.row, min((self.scrolled + self.view() - 1) // self.row + 1, len(finder.found))):
@@ -217,6 +252,9 @@ struct Face(Movable):
         var pad = self.css(PAD)
         ref found = finder.found[n]
         ref entry = finder.entries[found.entry]
+        if entry.kind == HEADING:
+            _ = self.words(list, compositor, entry.name, pad, top + self.row - self.line - self.css(5), ACCENT, self.width - 2 * pad)
+            return
         if n == finder.selected:
             list.rect(Rect(0, top, self.width, self.row), RAISED)
             list.rect(Rect(0, top, self.css(3), self.row), ACCENT)
@@ -321,20 +359,26 @@ struct Face(Movable):
             hints.append((String("enter"), String("tries again")))
         if not self.narrow():
             hints.append((String("esc"), String("close")))
-        # Over it, where no row stands, amy's own words of a failure, or what a reload leaves of what was installed.
+        if not self.narrow() and not finder.query:
+            hints.append((String("← →"), String("tools, languages, libraries")))
+        # Over it amy's own words of a failure, how it is used, or what a reload leaves of what was installed.
+        list.rect(Rect(0, top - self.under(), self.width, max(self.css(1), 1)), RAISED)
         var quiet = String()
         if finder.found:
             ref entry = finder.entries[finder.found[finder.selected].entry]
             var at = work_on(entry, busy)
-            if at >= 0:
+            var use = finder.row(entry.package).use if entry.kind != WINDOW and entry.kind != FILE else String()
+            if at >= 0 and busy[at].raw:
                 quiet = busy[at].raw
+            elif use:
+                quiet = use
             elif entry.removable:
                 quiet = String("A reload forgets what is not saved")
                 var saves = lines_of("/usr/share/cher/saves")  # The page's key, where the image can be saved.
                 if saves and not self.fingers:
                     quiet += String(": ", saves[0], " keeps files and programs, not open windows")
-        if quiet and len(finder.found) < self.rows():
-            _ = self.words(list, compositor, quiet, self.css(PAD), top - self.line - self.css(4), QUIET, self.width - 2 * self.css(PAD))
+        if quiet:
+            _ = self.words(list, compositor, quiet, self.css(PAD), top - self.under() + self.css(6), TEXT, self.width - 2 * self.css(PAD))
         var x = self.css(PAD)
         for hint in hints:
             if x + (hint[0].count_codepoints() + 1) * self.cell > self.width:
@@ -387,8 +431,8 @@ struct Launcher(Movable):
     var running: Bool
 
     def __init__(out self) raises:
-        self.window = Window("enya", 780, 470)
-        self.face = Face(default_atlas(self.window.compositor, PIXELS), self.window.compositor, 780, 470)
+        self.window = Window("enya", 780, 560)
+        self.face = Face(default_atlas(self.window.compositor, PIXELS), self.window.compositor, 780, 560)
         self.finder = Finder()
         self.busy = doings()
         self.asked = List[Tuple[String, Int]]()
@@ -467,6 +511,10 @@ struct Launcher(Movable):
             self.pressed = -1
             if self.moved:
                 self.scroller.lift(self.face.scale, Int(perf_counter_ns()))
+            var shelf = self.face.shelf_at(Int(record.x), y)
+            if not self.moved and began >= 0 and shelf >= 0:
+                self.turn(shelf)
+                return True
             if self.moved or began < 0 or row < 0:
                 return False
             self.finder.move(row)
@@ -493,6 +541,11 @@ struct Launcher(Movable):
         var last = (self.face.scrolled + self.face.view()) // self.face.row - 1
         self.finder.move(max(first, min(self.finder.selected, last)))
         return True
+
+    def turn(mut self, shelf: Int):
+        self.type(String())
+        self.finder.turn(shelf)
+        self.face.follow(self.finder)
 
     def choose(mut self, row: Int):
         self.scroller.stop()
@@ -577,6 +630,8 @@ struct Launcher(Movable):
             self.choose(self.finder.selected + 1)
         elif key == "ArrowUp" or (control and (key == "p" or key == "k")):
             self.choose(self.finder.selected - 1)
+        elif key == "ArrowRight" or key == "ArrowLeft":
+            self.turn(self.finder.shelf + (1 if key == "ArrowRight" else -1))
         elif key == "PageDown" or (control and key == "d"):
             self.choose(self.finder.selected + self.face.rows())
         elif key == "PageUp" or (control and key == "u"):

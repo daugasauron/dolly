@@ -5,8 +5,8 @@ can fetch; ranked, the best first. It only reads files, which `start` and cher w
 - /usr/share/applications/*.desktop, the applications installed (freedesktop's desktop entries);
 - /tmp/enya/.list, .applications, .own: what `amy list` and `amy applications` last said, and the
   packages that are the image's own, which amy does not remove;
-- /usr/share/cher/apps, how a package's program is opened and the megabytes it fetches,
-  /usr/share/enya/about, PACKAGE|WHAT IT IS|OTHER WORDS THAT ONE MAY LOOK FOR IT BY, and
+- /usr/share/amy/guide, what the packages are for and how they are used, by groups (amy-guide's);
+- /usr/share/cher/apps, how a package's program is opened and the megabytes it fetches, and
   /usr/share/amy-categories/categories, packages' names, where an image has them;
 - /tmp/enya/PACKAGE, what amy says while it installs the package or takes it away, and
   PACKAGE.failed once that failed.
@@ -24,6 +24,9 @@ comptime APART = 3  # a program that amy can fetch,
 comptime PACKAGE = 4  # any other package,
 comptime FILE = 5  # a file or folder of the person's,
 comptime ABSENT = 6  # a program that cher knows and this site does not offer.
+comptime HEADING = 7  # The name of the group whose rows follow; it is never the one chosen.
+comptime SHELVES: List[String] = ["programs", "tools", "languages", "libraries"]  # What is shown with nothing typed.
+comptime KINDS: List[String] = ["app", "tool", "language", "library"]  # The guide's words for them.
 comptime FILLERS = " a an and any for i in me my of on the to with "  # Words that say nothing of a program.
 comptime DEEP = 3  # Folders looked into for those, one in the other,
 comptime MANY = 500  # and how many are kept.
@@ -152,6 +155,19 @@ struct Listed(Copyable, Movable):
 
 
 @fieldwise_init
+struct Row(Copyable, Movable):
+    """A line of the guide: PACKAGE|GROUP|WHAT IT IS FOR|OTHER WORDS THAT FIND IT|MEGABYTES|HOW IT IS USED."""
+
+    var package: String
+    var kind: String
+    var group: String  # Its name, "" of an app's.
+    var about: String
+    var also: String
+    var megabytes: Int
+    var use: String
+
+
+@fieldwise_init
 struct Program(Copyable, Movable):
     """A line of cher's apps: how a package's program is opened."""
 
@@ -169,6 +185,9 @@ struct Finder(Movable):
     var query: String
     var found: List[Found]
     var selected: Int
+    var shelf: Int  # Which of `SHELVES` is shown with nothing typed.
+    var guide: List[Row]  # In its order,
+    var guided: Dict[String, Int]  # and where a package is in it.
     var packages: Int  # How many amy lists.
     var files: List[Entry]  # The person's, read once.
     var near: Bool  # Nothing is called what is typed; `found` is what is nearly.
@@ -181,11 +200,20 @@ struct Finder(Movable):
         self.query = String()
         self.found = List[Found]()
         self.selected = 0
+        self.shelf = 0
+        self.guide = List[Row]()
+        self.guided = Dict[String, Int]()
         self.packages = 0
         self.files = List[Entry]()
         self.near = False
         self.line = False
         self.tabbed = False
+        for line in lines_of(self.root + "/usr/share/amy/guide"):
+            var said = line.split("|", 5)
+            if len(said) == 6:
+                var group = said[1].split(": ", 1)
+                self.guided[String(said[0])] = len(self.guide)
+                self.guide.append(Row(String(said[0]), String(group[0]), String(group[1]) if len(group) == 2 else String(), String(said[2]), String(said[3]), self.number(String(said[4])), String(said[5])))
         self.look_in(self.root + "/workspace", 1)
         self.look_in(self.root + getenv("HOME", "/home/dolly"), 1)
         self.gather()
@@ -221,17 +249,9 @@ struct Finder(Movable):
             var said = line.split("|")
             if len(said) >= 2:
                 names.append((String(said[0].strip()), String(said[1].strip())))
-        var words = Dict[String, String]()
-        var also = Dict[String, String]()
-        for line in lines_of(self.root + "/usr/share/enya/about"):
-            var said = line.split("|")
-            if len(said) >= 2:
-                words[String(said[0])] = String(said[1])
-            if len(said) == 3:
-                also[String(said[0])] = String(said[2])
         for ref one in listed:
-            if one.name in words:
-                one.about = words.get(one.name, one.about)
+            if one.name in self.guided:
+                one.about = self.row(one.name).about
         # The package each desktop entry comes from: NAME ENTRY.desktop...
         var brings = List[Tuple[String, String]]()
         for line in lines_of(self.root + "/tmp/enya/.applications"):
@@ -246,7 +266,7 @@ struct Finder(Movable):
             except:
                 pass  # None in this image.
         var known = List[String]()
-        self.applications(brings, programs, listed, own, icons, words, known)
+        self.applications(brings, programs, listed, own, icons, known)
         for ref one in listed:
             if one.name in known:
                 continue
@@ -278,11 +298,50 @@ struct Finder(Movable):
                 if pair[0] == name:
                     name = pair[1]
                     break
-            self.entries.append(Entry(ABSENT, name, words.get(program.package, String()), String(), program.package, String(), -1, -1, False, False, icon_of(program.package, icons), False, String()))
+            self.entries.append(Entry(ABSENT, name, self.row(program.package).about, String(), program.package, String(), -1, -1, False, False, icon_of(program.package, icons), False, String()))
         for ref entry in self.entries:
-            entry.also = also.get(entry.package, String()) if entry.kind != WINDOW else String()
+            if entry.kind != WINDOW:
+                entry.also = self.row(entry.package).also
+                if entry.kind == PACKAGE and entry.megabytes < 0:
+                    entry.megabytes = self.row(entry.package).megabytes
         for ref file in self.files:
             self.entries.append(file.copy())
+        for ref row in self.guide:
+            if row.group and (self.entries[len(self.entries) - 1].kind != HEADING or self.entries[len(self.entries) - 1].name != row.group):
+                self.entries.append(Entry(HEADING, row.group, String(), String(), String(), String(), 0, 0, False, False, String(), False, String()))
+
+    def row(self, package: String) -> Row:
+        """The guide's row for the package; one that says nothing where it has none."""
+        if package in self.guided:
+            return self.guide[self.guided.get(package, 0)].copy()
+        return Row(package, String(), String(), String(), String(), -1, String())
+
+    def shelved(mut self):
+        """`found`: the packages of the shelf, the guide's groups in its order, each under its name."""
+        var numbers = Dict[String, Int]()
+        for n in range(len(self.entries)):
+            ref entry = self.entries[n]
+            if entry.kind != WINDOW and entry.kind != FILE and entry.kind != ABSENT:
+                numbers[entry.name if entry.kind == HEADING else entry.package] = n
+        var group = String()
+        for ref row in self.guide:
+            if row.kind != materialize[KINDS]()[self.shelf] or row.package not in numbers:
+                continue
+            if row.group != group:
+                group = row.group
+                self.found.append(Found(numbers.get(group, 0), List[Int](), 0))
+            self.found.append(Found(numbers.get(row.package, 0), List[Int](), 0))
+        self.move(0)
+
+    def turn(mut self, shelf: Int):
+        """Another shelf, nothing typed."""
+        self.shelf = max(0, min(shelf, len(materialize[SHELVES]()) - 1))
+        self.query = String()
+        self.tabbed = False
+        self.find()
+
+    def is_heading(self, n: Int) -> Bool:
+        return self.entries[self.found[n].entry].kind == HEADING
 
     def look_in(mut self, folder: String, depth: Int):
         """The files and folders in the folder, and in its folders; not the hidden ones."""
@@ -317,7 +376,7 @@ struct Finder(Movable):
             var where = String("open, on workspace ", said[2], ", put away" if "minimized" in flags else "")
             self.entries.append(Entry(WINDOW, title, where, String(said[1]), String(), String(), 0, 0, False, False, String(), True, String()))
 
-    def applications(mut self, brings: List[Tuple[String, String]], programs: List[Program], listed: List[Listed], own: List[String], icons: List[String], words: Dict[String, String], mut known: List[String]):
+    def applications(mut self, brings: List[Tuple[String, String]], programs: List[Program], listed: List[Listed], own: List[String], icons: List[String], mut known: List[String]):
         """The applications the packages declare: each desktop entry's Name, Comment and Exec (its field
         codes, %u and the like, left out), by name. An X program's is opened as cher's apps say."""
         var folder = self.root + "/usr/share/applications"
@@ -370,7 +429,7 @@ struct Finder(Movable):
             for ref one in listed:
                 if one.name == package:
                     removable = package not in own
-                    about = one.about if not about or package in words else about
+                    about = one.about if not about or package in self.guided else about
             var at = len(self.entries)
             while at > first and name.lower() < self.entries[at - 1].name.lower():
                 at -= 1
@@ -397,8 +456,13 @@ struct Finder(Movable):
             option = option or word.startswith("-")
             if len(typed) == 1 or String(" ", word, " ") not in FILLERS:
                 words.append(String(word))
+        if not words and self.shelf > 0:
+            self.shelved()
+            return
         for number in range(len(self.entries)):
             ref entry = self.entries[number]
+            if entry.kind == HEADING:
+                continue
             if not words:
                 if entry.kind < TOOL or entry.kind == APART:
                     self.rank(Found(number, List[Int](), -entry.kind))
@@ -465,10 +529,10 @@ struct Finder(Movable):
             points += 1_000_000
         elif points <= 0:
             return Found(number, List[Int](), 0)
-        elif entry.kind == PACKAGE:
-            points //= 10  # A library or the like: after every program.
+        elif entry.kind == PACKAGE and entry.package not in self.guided:
+            points //= 10  # One that only others need: after all that people use.
         # What cannot be had comes last, whatever it is called.
-        return Found(number, places^, max(points + [40, 60, 20, 30, 0, 10, 0][entry.kind], 1) if entry.kind != ABSENT else 1 + points // 100_000)
+        return Found(number, places^, max(points + [40, 60, 20, 30, 0, 10, 0, 0][entry.kind], 1) if entry.kind != ABSENT else 1 + points // 100_000)
 
     def runs(self, line: String) -> Bool:
         """Whether the line begins with a command that is here."""
@@ -484,6 +548,8 @@ struct Finder(Movable):
         """What is called what is typed but for a letter, or two in a long word: its name, or a word of what it is."""
         for number in range(len(self.entries)):
             ref entry = self.entries[number]
+            if entry.kind == HEADING:
+                continue
             var least = 0
             for word in words:
                 var allowed = 0 if word.byte_length() < 4 else 1 if word.byte_length() < 8 else 2
@@ -515,7 +581,11 @@ struct Finder(Movable):
         return False
 
     def move(mut self, to: Int):
+        """That one chosen; past a heading in the way, the one after it."""
+        var up = to < self.selected
         self.selected = max(0, min(to, len(self.found) - 1))
+        if self.found and self.is_heading(self.selected):
+            self.selected += -1 if up and self.selected > 0 else 1
 
     def again(mut self):
         """Everything read again, the same entry chosen."""

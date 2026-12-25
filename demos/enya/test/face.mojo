@@ -65,6 +65,10 @@ def main() raises:
             var busy = List[Doing]()
             finder.query = String(query.removesuffix("!").removesuffix("?").removesuffix("+"))
             finder.find()
+            if query.startswith("@"):  # A shelf, its number.
+                finder.turn(Int(String(query.removeprefix("@"))))
+                for _ in range(3):
+                    finder.move(finder.selected + 1)
             if query.endswith("!"):
                 busy.append(Doing(finder.entries[finder.found[0].entry].package, False, String("being fetched"), 8.4, 9))
             if query.endswith("?"):

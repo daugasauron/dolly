@@ -8,7 +8,7 @@ REQUIRES HOST runtime@0
 # A row: PACKAGE|GROUP|WHAT IT IS FOR|OTHER WORDS THAT FIND IT|MEGABYTES|HOW IT IS USED.
 # GROUP is "app" (opened, not typed), or KIND: NAME, whose kind is tool, language or library. The megabytes are what amy fetches
 # beside cher (demos/enya/guide.mjs writes them; an app's are in cher's apps). The use is a line that runs as it stands in an
-# empty folder, "$ COMMAND", or how a program is compiled with a library, "C HEADER... FLAGS" and "C++ HEADER... FLAGS".
+# empty folder, "$ COMMAND", or how a program is compiled with a library, "#include <HEADER>; cc a.c FLAGS".
 # guide.test.mjs holds the rows against the recipes, guide-browser.mjs runs every use. A package that only others need has no row.
 FILE /usr/share/amy/guide
     terminal|app|A shell in a window|shell command line console prompt bash sh||
@@ -82,11 +82,16 @@ FILE /usr/share/amy/guide
     html|tool: Web|Show a page or a form, and get what was filled in|form dialog popup|1|
     transfer|tool: Web|Give a file to your computer, take one from it|download upload file save|0|
     clip|tool: Web|Copy a command's output to your clipboard|copy paste clipboard|1|$ echo hello | clip
+    secretenv|tool: Web|Ask for a key without showing it, for one command alone|password token secret api|1|$ secretenv KEY "Your key: " env
     nvim|tool: Write|The text editor for the keyboard: Neovim, a vi|vim edit text code|9|$ nvim notes.txt
     dte|tool: Write|A small editor with the usual keys: Ctrl+S saves, Ctrl+Q quits|edit text nano notepad|1|$ dte notes.txt
     vi|tool: Write|A very small vi|vim edit text|1|$ vi notes.txt
     emacs|tool: Write|GNU Emacs in the terminal|edit text org|64|$ emacs --batch --eval '(print (* 6 7))'
     tmux|tool: Write|Several shells in one terminal|terminal split session screen|1|$ tmux
+    pi-llm|tool: Models on your graphics card|Pi with models that run here: /local fetches one|ai llm chat local model gpu|26|$ pi
+    qwen3.5-2b|tool: Models on your graphics card|Qwen3.5-2B, a language model|ai llm chat local weights|1367|
+    lfm3|tool: Models on your graphics card|LFM3-1.7B, a small, quick language model|ai llm chat local weights|1072|
+    llama|tool: Models on your graphics card|llama.cpp, which answers with a GGUF model's words|ai llm chat local inference gguf|3|
     python|language: Languages|The Python language, with pip|code programming script|47|$ python3 -c "print(sum(range(101)))"
     janis|language: Languages|JavaScript in the terminal, with much of Node|javascript js node code programming script|3|$ echo 'console.log([1,2,3].map(x => x*x))' > a.js; janis a.js
     npm|language: Languages|npm, npx and node: JavaScript packages|javascript js nodejs packages|4|$ npm install is-odd
@@ -129,38 +134,38 @@ FILE /usr/share/amy/guide
     jinja2|library: Python|Fill in templates|template html text|48|$ python3 -c "import jinja2; print(jinja2.Template('Hello {{ n }}').render(n='you'))"
     tabulate|library: Python|A table as text|table text markdown|47|$ python3 -c "from tabulate import tabulate; print(tabulate([[1, 2], [3, 4]]))"
     fonttools|library: Python|Look into fonts and cut them down|font ttf woff|49|$ python3 -c "import fontTools; print(fontTools.version)"
-    sdl2|library: C and C++, windows and games|A window, its keys and its sound|game graphics window sdl|1|C SDL2/SDL.h -lSDL2
-    sdl2-image|library: C and C++, windows and games|SDL: load png, jpeg, gif, svg|game picture|2|C SDL2/SDL_image.h -lSDL2_image
-    sdl2-ttf|library: C and C++, windows and games|SDL: write text|game font|3|C SDL2/SDL_ttf.h -lSDL2_ttf
-    sdl2-mixer|library: C and C++, windows and games|SDL: music and sounds|game audio sound|2|C SDL2/SDL_mixer.h -lSDL2_mixer
-    raylib|library: C and C++, windows and games|Make a game in a page of C|game graphics 3d 2d|1|C raylib.h -lraylib
-    box3d|library: C and C++, windows and games|Bodies that fall, roll and collide|physics game 3d|1|C box3d/box3d.h -lbox3d
-    imgui|library: C and C++, windows and games|Buttons, sliders and plots in a few lines: Dear ImGui|gui interface window|2|C++ imgui/imgui.h -limgui
-    whitney|library: C and C++, windows and games|Windows of cher, drawn on the graphics card|gui window text|1|C whitney.h -lwhitney
+    sdl2|library: C and C++, windows and games|A window, its keys and its sound|game graphics window sdl|1|#include <SDL2/SDL.h>; cc a.c -lSDL2
+    sdl2-image|library: C and C++, windows and games|SDL: load png, jpeg, gif, svg|game picture|2|#include <SDL2/SDL_image.h>; cc a.c -lSDL2_image
+    sdl2-ttf|library: C and C++, windows and games|SDL: write text|game font|3|#include <SDL2/SDL_ttf.h>; cc a.c -lSDL2_ttf
+    sdl2-mixer|library: C and C++, windows and games|SDL: music and sounds|game audio sound|2|#include <SDL2/SDL_mixer.h>; cc a.c -lSDL2_mixer
+    raylib|library: C and C++, windows and games|Make a game in a page of C|game graphics 3d 2d|1|#include <raylib.h>; cc a.c -lraylib
+    box3d|library: C and C++, windows and games|Bodies that fall, roll and collide|physics game 3d|1|#include <box3d/box3d.h>; cc a.c -lbox3d
+    imgui|library: C and C++, windows and games|Buttons, sliders and plots in a few lines: Dear ImGui|gui interface window|2|#include <imgui/imgui.h>; c++ a.cc -limgui
+    whitney|library: C and C++, windows and games|Windows of cher, drawn on the graphics card|gui window text|1|#include <whitney.h>; cc a.c -lwhitney
     gtk3|library: C and C++, windows and games|GTK 3, the widgets of GNOME programs|gui interface window gnome|7|
     qtbase|library: C and C++, windows and games|Qt 6: Core, Gui and Widgets|gui interface window kde|33|
-    zlib|library: C and C++, data and files|Pack and unpack, as gzip and png do|compress deflate|1|C zlib.h -lz
-    libdeflate|library: C and C++, data and files|zlib's format, in one go and quicker|compress|1|C libdeflate.h -ldeflate
-    brotli|library: C and C++, data and files|Pack for the web: br|compress web|1|C brotli/decode.h -lbrotlidec -lbrotlicommon
-    libpng|library: C and C++, data and files|Read and write png|picture image|1|C png.h -lpng -lz
-    libjpeg-turbo|library: C and C++, data and files|Read and write jpeg|picture image photo|1|C stdio.h jpeglib.h -ljpeg
-    libtiff|library: C and C++, data and files|Read and write tiff|picture image|1|C tiffio.h -ltiff -ljpeg -lz
-    libwebp|library: C and C++, data and files|Read and write webp|picture image|1|C webp/decode.h -lwebp
+    zlib|library: C and C++, data and files|Pack and unpack, as gzip and png do|compress deflate|1|#include <zlib.h>; cc a.c -lz
+    libdeflate|library: C and C++, data and files|zlib's format, in one go and quicker|compress|1|#include <libdeflate.h>; cc a.c -ldeflate
+    brotli|library: C and C++, data and files|Pack for the web: br|compress web|1|#include <brotli/decode.h>; cc a.c -lbrotlidec -lbrotlicommon
+    libpng|library: C and C++, data and files|Read and write png|picture image|1|#include <png.h>; cc a.c -lpng -lz
+    libjpeg-turbo|library: C and C++, data and files|Read and write jpeg|picture image photo|1|#include <stdio.h> #include <jpeglib.h>; cc a.c -ljpeg
+    libtiff|library: C and C++, data and files|Read and write tiff|picture image|1|#include <tiffio.h>; cc a.c -ltiff -ljpeg -lz
+    libwebp|library: C and C++, data and files|Read and write webp|picture image|1|#include <webp/decode.h>; cc a.c -lwebp
     freetype|library: C and C++, data and files|Letters of a font as pictures|font text ttf|2|
-    expat|library: C and C++, data and files|Read XML, piece by piece|xml parser|1|C expat.h -lexpat
+    expat|library: C and C++, data and files|Read XML, piece by piece|xml parser|1|#include <expat.h>; cc a.c -lexpat
     libxml2|library: C and C++, data and files|Read and write XML and HTML|xml html parser|1|
-    pugixml|library: C and C++, data and files|XML for C++, small and quick|xml parser|1|C++ pugixml.hpp -lpugixml
-    yaml-cpp|library: C and C++, data and files|YAML for C++|yaml config parser|1|C++ yaml-cpp/yaml.h -lyaml-cpp
-    fmt|library: C and C++, data and files|Text with values in it, for C++|format print|1|C++ fmt/core.h -lfmt
+    pugixml|library: C and C++, data and files|XML for C++, small and quick|xml parser|1|#include <pugixml.hpp>; c++ a.cc -lpugixml
+    yaml-cpp|library: C and C++, data and files|YAML for C++|yaml config parser|1|#include <yaml-cpp/yaml.h>; c++ a.cc -lyaml-cpp
+    fmt|library: C and C++, data and files|Text with values in it, for C++|format print|1|#include <fmt/core.h>; c++ a.cc -lfmt
     pcre2|library: C and C++, data and files|Regular expressions, as Perl has them|regex|1|
-    utf8proc|library: C and C++, data and files|Unicode: compare, fold and measure text|utf8 text unicode|1|C utf8proc.h -lutf8proc
-    tree-sitter|library: C and C++, data and files|Read source code as a tree, while it is typed|parser syntax highlight|1|C tree_sitter/api.h -ltree-sitter
+    utf8proc|library: C and C++, data and files|Unicode: compare, fold and measure text|utf8 text unicode|1|#include <utf8proc.h>; cc a.c -lutf8proc
+    tree-sitter|library: C and C++, data and files|Read source code as a tree, while it is typed|parser syntax highlight|1|#include <tree_sitter/api.h>; cc a.c -ltree-sitter
     leptonica|library: C and C++, data and files|Work on scans and pictures|image picture ocr|3|
-    eigen|library: C and C++, mathematics|Vectors and matrices for C++, headers only|matrix linear algebra|2|C++ -I/usr/include/eigen3 Eigen/Dense
+    eigen|library: C and C++, mathematics|Vectors and matrices for C++, headers only|matrix linear algebra|2|#include <Eigen/Dense>; c++ a.cc -I/usr/include/eigen3
     openblas|library: C and C++, mathematics|BLAS and LAPACK: large matrices, quickly|matrix linear algebra|4|
     imath|library: C and C++, mathematics|Vectors, matrices and half floats of film|vector matrix|1|
     onetbb|library: C and C++, mathematics|Spread work over the processor's cores|threads parallel|1|
-    libuv|library: C and C++, mathematics|One loop for files, timers and processes, as Node has it|event loop async|1|C uv.h -luv
+    libuv|library: C and C++, mathematics|One loop for files, timers and processes, as Node has it|event loop async|1|#include <uv.h>; cc a.c -luv
 FILE /usr/bin/amy-guide
     #!/bin/slop
     guide=/usr/share/amy/guide
@@ -173,7 +178,7 @@ FILE /usr/bin/amy-guide
           printf "\n\033[33m%s\033[0m%s\n", name, kind == "library" ? ", libraries" : "" }
         { printf "  %-18s %s\n", $1, $3 }' "$guide" ;;
     *)
-      awk -F '|' -v wanted="$*" '
+      awk -F '|' -v wanted="$*" -v here="$(amy installed 2> /dev/null | sed 's/ .*//' | tr '\n' ' ')" '
         BEGIN { many = split(tolower(wanted), words, " ") }
         {
           text = " " tolower($1 " " $3 " " $4); gsub(/[^a-z0-9+.-]+/, " ", text); held = 0; meant = 0
@@ -186,9 +191,10 @@ FILE /usr/bin/amy-guide
         }
         END {
           if (chosen) {
+            found = ""
             split(chosen, row, "|"); use = chosen; for (n = 0; n < 5; n++) sub(/^[^|]*[|]/, "", use)
             printf "\033[33m%s\033[0m  %s\n", row[1], row[3]
-            if (row[5]) printf "  amy install %s   %s MB\n", row[1], row[5]
+            if (row[5] && !index(" " here, " " row[1] " ")) printf "  amy install %s   %s MB\n", row[1], row[5]
             if (use) print "  " use
           }
           printf "%s", found
