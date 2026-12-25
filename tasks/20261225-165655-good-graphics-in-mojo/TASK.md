@@ -127,3 +127,61 @@ picture (dark glass) was my own seeds, which died.
 ### Done when
 
 A stranger changes the lantern's colour and sees it in under 15 s on a quiet PC, and the same lantern takes under 130 lines.
+
+### The interfaces wanted for 3 and 8 (25 December, 17:22; no code)
+
+**Correction: neither needs `max`.** Written above from the copy that is missing; a pass can do it. Read from the sources, not tried.
+
+### 3. A kernel's numbers as a picture
+
+A pixel's function can read a buffer already (the lantern's do), and a `Picture` can be drawn on. So the whole copy is one triangle over the picture:
+
+```mojo
+struct Picture:
+    def fill[A: TrivialRegisterPassable, //, colour: def(Int, Int, A) thin -> Vec4](self, device: Device, scene: A) raises:
+        """Every pixel by the function, as `run` does a buffer's words."""
+```
+
+In the lantern:
+
+```mojo
+def opening(x: Int, y: Int, cells: ReadWords) -> Vec4:
+    return Vec4(cell(cells, x, y, 1))
+...
+glass.fill[opening](stage.device, read_words(cells[0]))
+...
+var low = scene.glass.sample(Vec2(turn, up / BAND * 0.5 + 0.5), 0)[0]   # smooth and round the lantern, by the card
+```
+
+`Format.LIGHT` holds it (16-bit floats; 32-bit ones are not read smoothly on every card). `glow.mojo`'s `_draw` is most of the code: some 15 lines. It takes four reads of a buffer
+and eight remainders out of each of the 28 steps of dust, so it should be faster as well; the bench can say that before anything is built.
+With it the growing itself could be a `fill` from one picture onto another, without bit casts and turn-taking of buffers.
+
+**What does need `max`:** smaller copies (mip levels) of a drawn picture: `mojo_gpu_texture` gives one view, of all levels, and a pass draws on level 0. Wanted:
+`mojo_gpu_texture_level(view, level, *its_view)`. The lantern has no use for it, a floor of tiles would.
+
+### 8. Shadows from a lamp in the scene
+
+Six pictures of depth, one for each side of a cube around the lamp, with what is there (`Pass.light`, `DepthTexture`):
+
+```mojo
+struct Lamp(Movable):
+    def __init__(out self, device: Device, side: Int = 1024) raises
+    def camera(self, at: Vec3, side: Int) -> Camera          # Its view through one side: a program puts it in its scene,
+    def begin(self, device: Device, side: Int) raises -> Pass  # and draws its shapes' depths, as for the eye.
+    def shadow(self, at: Vec3) -> LampShadow                  # For the scene of the picture.
+
+struct LampShadow(TrivialRegisterPassable):
+    def lit(self, place: Vec3, normal: Vec3) -> Float32       # 0 in the shadow, 1 out of it, between at its edge.
+```
+
+```mojo
+for side in range(6):
+    var seen = lamp.begin(stage.device, side)
+    seen.draw[body](Scene(lamp.camera(LAMP, side), ...), vertices=..., instances=...)
+    seen.end()
+```
+
+Some 50 lines in tina. It takes six textures of the 16 a shader may read. Edges have one width: a lamp's soft shadow, wider further away, is another
+piece of work. **What does need the core:** a real cube texture (one binding, no seams between the sides): `max` for its layers and the printer for its type. I'd not ask for it before the six
+pictures have shown a fault. User: neither program; the lantern's balls are reckoned exactly and look better. So not before a scene needs it.
