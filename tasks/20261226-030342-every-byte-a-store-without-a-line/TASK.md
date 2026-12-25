@@ -6,8 +6,7 @@
 
 ## State
 
-Found by the demo swarm of 24 December 2026; explored, not mended (the owner: "This work should not implement/fix those tasks"). Branches named below
-hold evidence or a first try and are not merged. Lines of code are those of commit edf841846, on the branch `round/0.1.12` and not on main.
+Found while the demos of the next version were made, on or after 24 December 2026.
 
 ## The finding
 
