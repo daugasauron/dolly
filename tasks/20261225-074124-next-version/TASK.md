@@ -79,6 +79,9 @@ No release, tag, npm publish, deploy or push without the owner's word. The base 
 
 ## Waiting for the owner
 
+- 25 Dec 15:31: may v0.1.10 leave the site when the next version goes up? Cloudflare Pages takes 20,000 files a deployment; v0.1.11 has 7,386, the next version about
+  7,400, v0.1.10 6,560: about 21,300 with all three (an estimate until every image stands). An earlier order says no more old versions come off without the owner. Until a yes
+  the release checklist stops at its first step, on purpose. Its sealed copy is kept on this PC either way.
 - 25 Dec 10:03: publish the five new npm tools with the next version (poppler, duckdb, typst, imagemagick, zip; nine new names with what they need, 61 MB of
   tarballs)? The whole browser test passed once on `next/npm-tools` 13766f437 in Chromium and Firefox, "requests beyond the machine: none"; the tools' examples ran in
   Chromium only. By the clock, on this PC with a stand-in model: empty folder to the first answer in 40 s at most.
