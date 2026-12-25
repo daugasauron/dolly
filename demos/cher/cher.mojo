@@ -86,7 +86,7 @@ def as_pointer(touch: Touch, action: UInt32, primary: Bool = True) -> Record:
     return record^
 
 
-def further(mut desk: Desk, mut finger: Finger, touch: Touch):
+def further(mut desk: Desk, mut finger: Finger, touch: Touch) raises:
     """A finger that is not the one followed: its down where the first has a window, in that window,
     makes it a contact there until it lifts, whichever lifts first."""
     var at = -1

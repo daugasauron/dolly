@@ -1651,7 +1651,7 @@ struct Desk(Movable):
             self.press(self.swipe.held.copy())
         var id = self.captured if self.captured != 0 else self.grabbed
         var at = self.window_at(x, y)
-        return id if at >= 0 and self.windows[at].id == id else 0
+        return id if at >= 0 and self.windows[at].id == id and Self.on_picture(self.windows[at], x, y) else 0
 
     def contact(mut self, id: UInt64, var record: Record):
         """A further finger's record, to the window it went down in, if that is still there."""
