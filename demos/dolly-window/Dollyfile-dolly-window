@@ -6,7 +6,7 @@ REQUIRES HOST runtime@0
 # the X server. A program links -ldolly-window -lx11-window -ltina -lX11 -lxcb -lXau, which come with it, as do
 # the input header its own includes; it records aretha@0 (tina's object).
 FROM /demos/x11/Dollyfile-x11-build 24b5153c434f7ca802e62a8d6ff0e17ef5004c77e73d60429b6da3c00cd7fefd
-INSTALL /demos/x11/Dollyfile-x11-window 0000000000000000000000000000000000000000000000000000000000000000
+INSTALL /demos/x11/Dollyfile-x11-window 053830aaa99e0af37acf5e1402737401c3452596b523c30338882b79591b715f
 INSTALL /demos/tina/Dollyfile-tina b33260565398b0776ea888aecb7f8b974ae73f501f7d40bf96672d5e5eb94f2f
 USE /Dollyfile-libdolly-display 4c437df85e1b05422c62130ad06dbb3c751692783874c4d49d1ea1d6587fe449
 REQUIRES HEADER libc

@@ -11,7 +11,7 @@ REQUIRES HOST http@0
 FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
 USE /demos/tina/Dollyfile-tina b33260565398b0776ea888aecb7f8b974ae73f501f7d40bf96672d5e5eb94f2f
 USE /Dollyfile-libdolly-http 300082668a12e9dbee8f8213c0294d92059c702f8f9c068542fd54e7b1ccb3c5
-INSTALL /demos/cher/Dollyfile-cher-apps 2144647e045a97e4526733ea91cc17ce55b73a9fef2e48f6e935eba1e3b239bb
+INSTALL /demos/cher/Dollyfile-cher-apps 553aaba25e07b8ca517bad5509de7a5d26a458ba4f908b23635c162a58fea287
 REQUIRES HEADER libc
 REQUIRES HEADER tina
 REQUIRES HEADER http

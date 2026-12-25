@@ -522,7 +522,7 @@ struct Finder(Movable):
                 if package and package[len(package) - 1] - package[0] < len(package):
                     points = score(entry.package, package) * 3 // 4
                 elif word.byte_length() > (2 if entry.kind == PACKAGE else 1) and (entry.kind != PACKAGE or entry.package in self.guided) and (has_word(entry.about, word) or has_word(entry.also, word)):
-                    points = 300
+                    points = 300 if entry.kind < TOOL or entry.package in self.guided else 100
         elif not places:
             points = 0
         if named:

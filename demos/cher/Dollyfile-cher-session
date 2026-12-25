@@ -18,12 +18,12 @@ REQUIRES HOST aretha@0
 # programs it offers (adele, the file browser; how the others are fetched and opened, cher-apps),
 # installed with it. cher runs it on the GPU, cher-cpu on the CPU.
 FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
-INSTALL /demos/cher/Dollyfile-cher-build f1e375759899b312d46270d463cd5a14ae36c080c97b24c8e363def1a4bf4d31
+INSTALL /demos/cher/Dollyfile-cher-build 3555ff0fbf22b6c9433d1066a7658057d1f0aa90bb528183ae5408c74c313bc8
 INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 01584abfd79c8c00657270ceb4ecaca06f9de6346dc755d96652f5b59bfcc553
-INSTALL /demos/whitney/Dollyfile-whitney-fonts 6c2149e21fa06586822f5990ee9008d5cfeaa7b1dd6bc421a935ecfb32095ace
+INSTALL /demos/whitney/Dollyfile-whitney-fonts 3e9149dec1ef21d7a6d18d3466e9eb198cc80ba9c9bfa8d27286a91251e3f567
 INSTALL /demos/adele/Dollyfile-adele a5a0f2e5dbf45d09e2a1bf080440eea9e918685fb8683397311e1b8bfd2eb5ad
-INSTALL /demos/cher/Dollyfile-cher-apps 2144647e045a97e4526733ea91cc17ce55b73a9fef2e48f6e935eba1e3b239bb
-INSTALL /demos/enya/Dollyfile-enya 797dd97596181edb026d4e7a9a3cb330a169ca95e915ec1be51b93c08f4ac656
+INSTALL /demos/cher/Dollyfile-cher-apps 553aaba25e07b8ca517bad5509de7a5d26a458ba4f908b23635c162a58fea287
+INSTALL /demos/enya/Dollyfile-enya dc722c710ba1f5adc8a7c3cb9f13246b2c34340e0cbc842b9f30ff1d1bb312c7
 INSTALL /demos/desktop/Dollyfile-amy-categories 4bb779c342ac490f201d8ce2026fc82c8179ccf97664b91e1b49269ed8ac7e69
 # The first terminal says how to go on, in its first picture: nothing opens that was not asked for.
 FILE /usr/share/cher/first-shell

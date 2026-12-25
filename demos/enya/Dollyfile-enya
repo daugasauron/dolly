@@ -7,7 +7,7 @@ REQUIRES HOST aretha@0
 # enya: cher's launcher, a whitney window in Mojo that goes to an open window, opens an application
 # and fetches with amy what is not here (demos/enya). It draws with whitney's font (whitney-fonts), which an image installs with it.
 FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
-INSTALL /demos/enya/Dollyfile-amy-guide 0000000000000000000000000000000000000000000000000000000000000000
+INSTALL /demos/enya/Dollyfile-amy-guide a1cd204c34ab55d2b4212f2851b18e0d4458c46eee29c0877f74b141f5b99911
 USE /demos/mojo/Dollyfile-max 84197af42989512031c0dddecb4c8523e99e5dbc77268b66e0f5b8204c58ea35
 USE /demos/tina/Dollyfile-tina b33260565398b0776ea888aecb7f8b974ae73f501f7d40bf96672d5e5eb94f2f
 REQUIRES HEADER libc
