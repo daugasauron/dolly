@@ -10,8 +10,8 @@ REQUIRES HOST threads@0
 # program that links it carries. Upstream always builds the library shared:
 # the build is told to build the default library, static here. Only the
 # library is compiled; its tests would each link GTK.
-FROM /demos/gtk/Dollyfile-gtk-build cac08f2317a8cb16d390803acd54b85f54f968c666c30eb6560a30f783aecbe5
-USE /demos/gtk/Dollyfile-gtk3 0e72c0246da343235f108c5fbd71bce5149afa5ef8ebdb529e556730ce4d337d
+FROM /demos/gtk/Dollyfile-gtk-build cbad32faff8b7db6d34e429746c543066a727f684dc81cb5e3878b996e149a5a
+USE /demos/gtk/Dollyfile-gtk3 d8221225545d322786d51341ad1f739dee1441cffbef59015f178d56ea2b40fd
 USE /demos/zero-ad/Dollyfile-libxml2 5a413a5fec8b51bd7d87dca536ec618e2c41d71bc6f5fe714ead82e47842c528
 REQUIRES TOOL cp
 REQUIRES TOOL meson

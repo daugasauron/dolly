@@ -160,8 +160,8 @@ await browserTest("process", { image: "system", server: { fixtures, handle }, ti
   await interrupt();
   assert.equal(await ignored, 99, "Ctrl-C, even pressed twice, honors SIG_IGN");
 
-  // Programs count the browser's processors.
-  await run(`test "$(nproc)" = ${await page.evaluate(() => navigator.hardwareConcurrency)}`);
+  // Programs count the browser's processors, 18 at most (host/runtime/runtime.mjs).
+  await run(`test "$(nproc)" = ${await page.evaluate(() => Math.min(navigator.hardwareConcurrency, 18))}`);
 
   // What follows is the kernel's and the libc's alone: one browser shows it.
   if (name !== "chromium") return;

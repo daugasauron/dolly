@@ -19,10 +19,10 @@ INSTALL /demos/cher/Dollyfile-cher-build f1e375759899b312d46270d463cd5a14ae36c08
 INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 01584abfd79c8c00657270ceb4ecaca06f9de6346dc755d96652f5b59bfcc553
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 6c2149e21fa06586822f5990ee9008d5cfeaa7b1dd6bc421a935ecfb32095ace
 INSTALL /demos/sdl2/Dollyfile-imgui-sdl2 a007cded8ab9fe7fc4077174b11ad29774eaa50710c38d42ca13a481df96f89e
-INSTALL /demos/sdl2/Dollyfile-gpu-window a6c6aed3efa53c56e6e5506816d8ccfaac6d45363d4c01e99e7227d53314fbd5
-INSTALL /demos/x11/Dollyfile-xorg-server 792e379ad2bb1f6099bd78d4a1e01002ce882c68d0b8fc54df3db1734aa9fc1a
-INSTALL /demos/x11/Dollyfile-xterm 7f56f4d02a828abbf5b9c311c91159e1d2f2aeefcb248281b118806f37d5ca6a
-INSTALL /demos/x11/Dollyfile-xeyes baecbbcc0850c408999833085ee7d389dfea248da650a25559586ae69384f299
+INSTALL /demos/sdl2/Dollyfile-gpu-window 0cd3de36ccb5b9e61a39a77f16321d6f5c1035c69e27d26a3aa5257595cb1809
+INSTALL /demos/x11/Dollyfile-xorg-server 74726be95e23bbeabc009e5b7f7fcf994bebc63d040a9b2d96ea64265767fb24
+INSTALL /demos/x11/Dollyfile-xterm c6e07010c7ca7ab688e6ff00b79e0f974fc1d32e510c9cecfbbff1cb05e31f75
+INSTALL /demos/x11/Dollyfile-xeyes 85e0adbf723aca15e763f5c78d9501133e7183e758a6ebe7f655235854c37bdd
 # The X server with xterm and xeyes inside it, one command for one tile, upright as the phone is.
 FILE /usr/bin/x-terminal
     #!/bin/slop

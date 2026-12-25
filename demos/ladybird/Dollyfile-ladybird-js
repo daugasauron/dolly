@@ -7,7 +7,7 @@ REQUIRES HOST threads@0
 # with their own CMakeLists.txt under Dolly's top level, its Rust crates with Cargo, its C++
 # bytecode interpreter (upstream's path where it has no assembly interpreter for the
 # processor). The dependencies Dolly has no package of are built first by deps.mk.
-FROM /demos/rust/Dollyfile-rust-build c10d2f15edcd4600814df98699e7b0161073e01682ce762822ac9180b033405b
+FROM /demos/rust/Dollyfile-rust-build e8b91f43b87173289e0c277c399f91da23b82d9a42d37b4475795b4c53ffe52f
 USE /demos/python/Dollyfile-python 3cddffd9583c60b55c6f72ba81de0f27169085e47d0e11dafd555b3521dc19d1
 USE /demos/cmake/Dollyfile-cmake ec6858c68ce77ddd313830b48f41f4228e0a7bb56ffb25ad43ca4e9d6fa1025f
 USE /Dollyfile-ninja 578b47552d9955a6b042614d3bf3595e0371fac0cb7b11fec2d30be6760ef78e

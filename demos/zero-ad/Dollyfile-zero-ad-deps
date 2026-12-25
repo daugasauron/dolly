@@ -23,7 +23,7 @@ INSTALL /demos/zero-ad/Dollyfile-libxml2 5a413a5fec8b51bd7d87dca536ec618e2c41d71
 INSTALL /demos/zero-ad/Dollyfile-libsodium 4eaf585afee3e1c4a5f023b0a415587c0963c6bf6ddee331b4209d3a08eb7b5c
 INSTALL /demos/zero-ad/Dollyfile-boost-headers 5d9ab559f5a93801104c5fcc69da14d6f31f99fbb0cca1111b7253ef948b7aed
 INSTALL /demos/zero-ad/Dollyfile-icu fd1565a6094b5cce95fe3b42f786dd110e25fd42c707603f0506d52267fb4198
-INSTALL /demos/sdl2/Dollyfile-sdl2-x11 2f33561c0fd97241a6f05e5cd463e408ee574729370bb09825863b3dd919329d
+INSTALL /demos/sdl2/Dollyfile-sdl2-x11 91317e4f6fbfcd3eb33c0783447b91b8052bc27432506278060ca90b2be5b9d1
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES TOOL cc
@@ -50,7 +50,7 @@ FILE /usr/lib/pkgconfig/libcurl.pc
 SLOP PKG_CONFIG_PATH=/usr/lib/sdl2-x11/pkgconfig pkg-config --exists zlib libcurl icu-i18n libsodium libenet libpng freetype2 vorbisfile fmt libxml-2.0 openal sdl2
 
 # SpiderMonkey: its headers, the two archives, its pkg-config file and licences.
-INSTALL /demos/zero-ad/Dollyfile-spidermonkey c51efa94a034b8c0b8b10ccf6a4dec02b4b9a77bffb648d23fc94ba5d093fecb
+INSTALL /demos/zero-ad/Dollyfile-spidermonkey f333533aef1a58688c9c4f683a92a9e8e80576d7783f436b95b788207f7fcc63
 
 # Probes for test/0ad-enet-browser.mjs, test/0ad-openal-browser.mjs and
 # test/0ad-spidermonkey-browser.mjs.

@@ -23,7 +23,7 @@ INSTALL /Dollyfile-libdolly-touch 6f9f8422f5184057793279f406aecaa5b8f7e663ffcea0
 INSTALL /Dollyfile-libdolly-display 4c437df85e1b05422c62130ad06dbb3c751692783874c4d49d1ea1d6587fe449
 INSTALL /Dollyfile-libdolly-input f23f89e80b1d63075ca9f12628a945ee7e1dda2140446d38a0a3588a43519ac8
 INSTALL /demos/tina/Dollyfile-tina b33260565398b0776ea888aecb7f8b974ae73f501f7d40bf96672d5e5eb94f2f
-INSTALL /demos/x11/Dollyfile-x11-libs 4892c4431bdfcf98ed7cb8fc7fda57b0b80d1af9d43df1d826d8c00d0b4a7e1e
+INSTALL /demos/x11/Dollyfile-x11-libs e62f0b43d0ff9775e3027be53854515321f6a9f5492d5963ea28379e0767a5cf
 REQUIRES HEADER libc
 REQUIRES HEADER display
 REQUIRES HEADER input

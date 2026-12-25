@@ -31,15 +31,15 @@ REQUIRES HOST threads@0
 #   extension modules linked so too: Blender's NumPy (below).
 # - Brotli for FreeType, which Blender puts on the link line only with its
 #   precompiled libraries.
-FROM /demos/blender/Dollyfile-blender-deps d09e0bf5ded69a284c9c1787ea021497aaade304a8f23c6441f48cb03ac3cc30
+FROM /demos/blender/Dollyfile-blender-deps 457ef4669d93c2ac980e3fdfda77409d36def39a0c4f78cc6fdc440fdfca9059
 INSTALL /demos/python/Dollyfile-python 3cddffd9583c60b55c6f72ba81de0f27169085e47d0e11dafd555b3521dc19d1
 USE /demos/godot/Dollyfile-spirv-wgsl 93425af02fdc09425c737cb41d29bc566d5153facb54d461bd09c68937540394
 USE /Dollyfile-libdolly-gpu 251ccf6777a13084f02e69f40b85d2a75a1b96d94e4751486615abf61305221b
 USE /Dollyfile-libdolly-display 4c437df85e1b05422c62130ad06dbb3c751692783874c4d49d1ea1d6587fe449
 USE /Dollyfile-libdolly-input f23f89e80b1d63075ca9f12628a945ee7e1dda2140446d38a0a3588a43519ac8
 USE /Dollyfile-libdolly-clipboard b30a82b76fb27c3ef15fd4ed7be8f1dffbcf92a1fc4f82a2101326adb2e60379
-USE /demos/x11/Dollyfile-x11-libs 4892c4431bdfcf98ed7cb8fc7fda57b0b80d1af9d43df1d826d8c00d0b4a7e1e
-USE /demos/x11/Dollyfile-x11-window 053830aaa99e0af37acf5e1402737401c3452596b523c30338882b79591b715f
+USE /demos/x11/Dollyfile-x11-libs e62f0b43d0ff9775e3027be53854515321f6a9f5492d5963ea28379e0767a5cf
+USE /demos/x11/Dollyfile-x11-window e190b5e24f03b486177b808c32cc99368722315dd4ebe292a2a9fc1dece91a30
 REQUIRES TOOL cmake
 REQUIRES TOOL make
 REQUIRES TOOL patch
