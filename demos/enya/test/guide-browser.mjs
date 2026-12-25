@@ -2,7 +2,7 @@
 // in an empty folder, as somebody would type it. One that takes the terminal, or asks a site that is not ours, is only looked for.
 // Usage: [DOLLY_BROWSER=firefox] node demos/enya/test/guide-browser.mjs [PACKAGE...]
 import assert from "node:assert/strict";
-import { demoTest, writeCommand } from "../../browser.mjs";
+import { demoTest, installProbe, writeCommand } from "../../browser.mjs";
 import { rows } from "../guide.mjs";
 
 const wanted = process.argv.slice(2);
@@ -23,7 +23,8 @@ await demoTest("guide", { image: "default", timeout: 3_600_000, browser: process
     const command = use.startsWith("$ ") ? use.slice(2) : written(use);
     const first = command.split(" ")[0];
     const line = waits.has(first) || command.includes("https://") || first === "npm" ? `command -v ${first}` : command;
-    const { run, page } = await open();
+    // whitney's windows are aretha@0's, which a running session cannot add: it starts in an image that has them, as cher does.
+    const { run, page } = await open(name === "whitney" ? await installProbe("amy", name) : undefined);
     try {
       await run(`amy installed | grep -q '^${name} ' || amy install ${name}`);
       if (use.startsWith("#include")) await run("amy install cc");
