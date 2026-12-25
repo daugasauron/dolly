@@ -3,6 +3,7 @@
 // size as it opens. The newest window has the keys, a dialog among them; a press in another moves them
 // there; and when the one that has them goes, the one that had them before takes them, where X leaves
 // them with none. Runs until the server ends. x-focus FILE makes the file once a window has the keys.
+// The rules, with a case for each: test/x-focus.c.
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
