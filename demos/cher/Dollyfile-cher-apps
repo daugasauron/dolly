@@ -143,19 +143,23 @@ FILE /usr/share/cher/run
         # One that has ended is not in the list, though it can still be waited for.
         runs() { grep -q "^$1 " /proc/processes; }
         while runs $client && runs $server; do sleep 0.2; done
-        # Its window closed ends the server, and the client with it, at work or not: no error of the client's.
+        # Its window closed ends the server, and the client by losing it: no error of the client's.
         if runs $server; then
           wait $client
           status=$?
           kill $server
         else
-          kill $client 2> /dev/null
           status=0
+          test -n "$from" || wait $client
         fi
         kill $sizer 2> /dev/null
         if test -n "$from"; then
           sleep 0.5
           grep -q "^shown $own$" /tmp/cher/state && ! grep -q "^window [0-9]* $own " /tmp/cher/state && /usr/share/cher/run tell "workspace $from"
+          # A large one still starting doesn't notice: after five seconds it is ended.
+          tries=0
+          while runs $client && test $tries -lt 25; do tries=$((tries + 1)); sleep 0.2; done
+          runs $client && kill $client
         fi
         exit $status ;;
       tell)
