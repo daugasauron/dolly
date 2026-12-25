@@ -228,12 +228,12 @@ export const gpuFrames = page => page.evaluate(() => __dolly.gpu.stats?.frames ?
 
 // Ladybird's home page, which the desktop opens it at as it starts: the demos page of the release
 // the image is built for. A test serves it as one colour (serveDemosPage, from when
-// `served` resolves), whether or not the release is published.
+// `served` resolves), whether or not the release is published; its own icon spares it the site's.
 export const demosPage = `https://slopshare.dev/v${DOLLY_VERSION}/agents/`, demosColour = [0x20, 0xb0, 0xa0];
 export const serveDemosPage = (page, served = Promise.resolve()) => page.route(demosPage, async route => {
   await served;
   await route.fulfill({ contentType: "text/html", headers: { "access-control-allow-origin": "*" },
-    body: '<!DOCTYPE html><body style="margin: 0; background: #20b0a0">' });
+    body: '<!DOCTYPE html><link rel="icon" href="data:,"><body style="margin: 0; background: #20b0a0">' });
 });
 // Ladybird's window at the desktop's start, once IceWM has framed and focused it (in the X server's
 // frame: a phone's view of it may be zoomed): its frame, as focusedFrame gives it.
