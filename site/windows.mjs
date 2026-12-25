@@ -255,33 +255,29 @@ function cover(view) {
   }, 100);
 }
 
-// A press alone drops what visibleTerminalText selected.
-async function unselect({ inputTransport }) {
-  const { press, release } = inputTransport.pointerActions;
-  for (const action of [press, release]) await inputTransport.pushPointer(1, 1, action, { shiftKey: true });
-}
-
-// A demo's program that ends, by itself or by a fault, leaves the image's shell: its picture is gone
-// from the page and a prompt waits for keys. The window says so until a program draws again. The
-// prompt is read by selecting the screen, so no more once it is found: the selection is then the visitor's.
+// A demo's program that ends, by itself or by a fault, leaves the image's shell: the window says so
+// until a program draws again. It is known by the page's own state, for a few seconds on end: no picture,
+// nobody has the input, and the terminal is in the mode of a prompt. Nothing is read by a press or a
+// key: a program that starts slowly would take it.
+const ENDED = 4, NEVER_DREW = 15;
 function demoEnds(view) {
   const { frame } = view, page = frame.contentDocument;
-  let without = 0, said = false;
+  let prompts = 0, said = false, drew = false;
   // The frame's own timer, which ends with it.
-  frame.contentWindow.setInterval(async () => {
+  frame.contentWindow.setInterval(() => {
     const canvas = page.querySelector("#gpu-display"), status = page.documentElement.dataset.dollyStatus, dolly = frame.contentWindow.__dolly;
     if (!navigator.gpu || !dolly || page.querySelector("#gpu-status")?.dataset.gpu === "unavailable") return;
     if (canvas && !canvas.parentElement.hidden) {
       if (said) say(view);
       said = false;
-      without = 0;
+      drew = true;
+      prompts = 0;
       return;
     }
-    if (said || status !== "exited" && (status !== "ready" || dolly.terminal.foregroundInterruptible())) return;
-    if (++without % 4 !== 0) return;
-    const prompt = status === "exited" || /^dolly:.*\$\s*$/m.test(await dolly.visibleTerminalText().catch(() => ""));
-    if (status !== "exited") await unselect(dolly);
-    if (!prompt || view.frame !== frame || without === 0) return;
+    const prompt = status === "ready" && dolly.terminal.foregroundPid() > 0 && !dolly.terminal.foregroundInterruptible() &&
+      !dolly.inputTransport.leased() && !dolly.transport.graphicsActive();
+    prompts = prompt || status === "exited" ? prompts + 1 : 0;
+    if (said || prompts < (drew || status === "exited" ? ENDED : NEVER_DREW)) return;
     said = true;
     view.section.querySelector(".still")?.remove();
     say(view, "This demo has ended.", button("Start again", "Start again", () => again(view)),

@@ -197,16 +197,38 @@ await browserTest("windows", { image: "default", timeout: 400_000,
   await noWorkers(page);
   assert.deepEqual(refused, []);
 
-  // A demo's picture lies over its frame and goes: here with its shell alone, once the image has been ready a while.
+  // A demo's picture lies over its frame and takes no key.
   await page.evaluate(() => { Object.defineProperty(navigator, "gpu", { value: {}, configurable: true }); scrollTo(0, 0); document.querySelector("#one").dataset.still = ""; document.querySelector("#one").click(); });
   await page.locator(".dolly-window .still").waitFor();
   const quiet = await ready(page, 0);
   assert.equal(await typed(page, quiet, "true"), 0, "the picture takes no key");
+  // A stand-in for a program that takes the input and draws after 10 s: no pointer record comes to it, its
+  // cover stays until then and nothing is said. Then it ends: the window says so, and starts it again.
+  await quiet.evaluate(() => {
+    const { inputTransport } = __dolly, { pushPointer, leased } = inputTransport;
+    globalThis.records = [];
+    inputTransport.pushPointer = function (...record) { records.push(record.slice(0, 3)); return pushPointer.apply(this, record); };
+    inputTransport.leased = () => true;
+    globalThis.ends = () => { inputTransport.leased = leased; document.querySelector("#gpu-display").parentElement.hidden = true; };
+  });
+  await page.waitForTimeout(10_000);
+  assert.equal(await page.locator(".dolly-window .still").count(), 1);
+  await quiet.evaluate(() => {
+    const canvas = Object.assign(document.createElement("canvas"), { id: "gpu-display" });
+    document.body.appendChild(document.createElement("div")).appendChild(canvas);
+    Object.defineProperty(__dolly, "gpu", { value: { stats: { frames: 1 } } });
+  });
   await page.waitForFunction(() => !document.querySelector(".dolly-window .still"));
-  // Its program is no demo and leaves a prompt: the window says that it has ended, and starts it again.
+  await page.waitForTimeout(5000);
+  assert.equal(await page.locator(".dolly-window p[role=alert]").count(), 0);
+  assert.deepEqual(await quiet.evaluate(() => records), []);
+  await quiet.evaluate(() => ends());
+  await page.locator(".dolly-window p[role=alert]").getByText("This demo has ended.").waitFor();
+  assert.deepEqual(await quiet.evaluate(() => records), []);
   await page.locator(".dolly-window p[role=alert]").getByRole("button", { name: "Start again" }).click();
+  // A program that leaves its prompt without a picture has ended too.
   await ready(page, 0);
-  await page.locator(".dolly-window p[role=alert]").getByRole("button", { name: "Close the window" }).waitFor();
+  await page.locator(".dolly-window p[role=alert]").getByRole("button", { name: "Close the window" }).waitFor({ timeout: 60_000 });
   await windowOf(page, 0).press("Close");
   await noWorkers(page);
   // Without WebGPU the window says so at once.
