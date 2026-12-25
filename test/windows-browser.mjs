@@ -154,6 +154,10 @@ await browserTest("windows", { image: "default", timeout: 400_000,
   const quiet = await ready(page, 0);
   assert.equal(await typed(page, quiet, "true"), 0, "the picture takes no key");
   await page.waitForFunction(() => !document.querySelector(".dolly-window .still"));
+  // Its program is no demo and leaves a prompt: the window says that it has ended, and starts it again.
+  await page.locator(".dolly-window p[role=alert]").getByRole("button", { name: "Start again" }).click();
+  await ready(page, 0);
+  await page.locator(".dolly-window p[role=alert]").getByRole("button", { name: "Close the window" }).waitFor();
   await windowOf(page, 0).press("Close");
   await noWorkers(page);
   // Without WebGPU the window says so at once.

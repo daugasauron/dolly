@@ -149,6 +149,7 @@ function attach(view) {
     say(view, open.length > 1 ? "It did not start; the browser may be short of memory. Close another window, then try again." : "It did not start.",
       button("Try again", "Try again", () => { say(view); show(view); view.frame.focus(); }));
   };
+  if (view.still !== undefined) demoEnds(view);
   new MutationObserver(status).observe(page.documentElement, { attributeFilter: ["data-dolly-status"] });
   status();
 }
@@ -174,6 +175,28 @@ function cover(view) {
     still.remove();
     if (unavailable) noGpu(view);
   }, 100);
+}
+
+// A demo's program that ends, by itself or by a fault, leaves the image's shell or nothing: its
+// picture is gone from the page and the terminal shows a prompt. The window says so until it draws again.
+function demoEnds(view) {
+  const { frame } = view, page = frame.contentDocument;
+  let said = false;
+  const over = async () => {
+    const canvas = page.querySelector("#gpu-display"), status = page.documentElement.dataset.dollyStatus;
+    if (canvas && !canvas.parentElement.hidden || page.querySelector("#gpu-status")?.dataset.gpu === "unavailable") return false;
+    return status === "exited" || status === "ready" && /^dolly:[^\n]*\$\s*$/m.test(await frame.contentWindow.__dolly?.visibleTerminalText() ?? "");
+  };
+  // The frame's own timer, which ends with it.
+  frame.contentWindow.setInterval(async () => {
+    const ended = await over().catch(() => said);
+    if (ended === said || view.frame !== frame || !navigator.gpu) return;
+    said = ended;
+    if (!ended) return say(view);
+    view.section.querySelector(".still")?.remove();
+    say(view, "This demo has ended.", button("Start again", "Start again", () => { say(view); show(view); cover(view); view.frame.focus(); }),
+      button("Close", "Close the window", () => close(view)));
+  }, 1000);
 }
 
 // VIEW's page in a frame of its own, in place of the one before it.
