@@ -21,7 +21,7 @@ REQUIRES HOST upload@0
 # (~/.pi/agent/AGENTS.md), skills, packages and HTTP rows.
 INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa0004c907
 INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
-INSTALL /demos/cher/Dollyfile-cher-build aacc0752e58350e73ab17e4881dca2bf4012b463c0baac490ed8ffc0942e2731
+INSTALL /demos/cher/Dollyfile-cher-build 141b5186b81c8a43174596dbda652fd1567e427edc0aff84b73967b2ff9fa4b0
 INSTALL /demos/cher/Dollyfile-cher-apps 4411619e5d7fa93057069f6699f7ed555417ae2d873b452b974c521ceb9df453
 INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 770540d741038414dd299dd7f701159fed00db8c7d5261c05781b9fdc799946f
 INSTALL /demos/desktop/Dollyfile-amy-categories 4bb779c342ac490f201d8ce2026fc82c8179ccf97664b91e1b49269ed8ac7e69
