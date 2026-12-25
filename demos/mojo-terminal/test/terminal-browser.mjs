@@ -38,7 +38,7 @@ for (const browser of browsers) await demoTest("mojo terminal", { image: "system
   const line = async command => { await page.keyboard.type(command); await page.keyboard.press("Enter"); };
   await page.waitForFunction(() => __dolly.transport.graphicsActive(), undefined, { timeout: 60_000, polling: 50 });
   await until("the prompt drawn at the screen's size", async () => await page.evaluate(() => document.querySelector("#display").width === innerWidth) &&
-    await count(ink) > 20);
+    await count(ink) > 20 && await count(ink, { x: 0, y: 32, width: 400, height: 100 }) === 0); // The kernel's terminal has more lines.
   await line("echo $((6 * 7)) > /tmp/ws/answer");
   // Output that scrolls the screen many times, a green block its last, then the same screen painted
   // whole: the font a pixel larger and back.
