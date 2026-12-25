@@ -88,3 +88,12 @@ closing of a pack's file) or its network (a pack's head or next bytes). The Work
 **Done when** the await is named, and mended or shown to be WebKit's, with a count of at least 300 openings each way.
 
 Stacks: r1-webkit-stacks/ beside this file (`.txt`: one line per thread). Log of all openings: work/swarm/scratch-r1/stall/queue2.log.
+
+**A stopped download runs on in Firefox behind the site's service worker** (R3, 26 December; for the next version, with `steadyFetch`). `coi-serviceworker.js`
+answers a page's downloads once a session was saved, and on hosts that send no isolation headers. When the page stops such a download after its
+answer has begun, Firefox leaves the connection to the server open: in 4 of 4 starts with the worker the test's server saw no close within 30 s, in 4 of 4
+without it the start went on (`scratch-R3/late-worker.txt`). Chrome closed all three it stopped, in its one run.
+- What it means: a download that is stopped, or given up and asked for again by `steadyFetch`, still uses the visitor's network and one of the
+  browser's connections. How many bytes run on was not measured.
+- To try: whether the worker can end its own `fetch` when the page stops (the request's `signal`, or a body it passes on itself whose `cancel`
+  ends the fetch). Done when the server sees the close behind the worker in Firefox, ten of ten.
