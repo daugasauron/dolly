@@ -91,3 +91,8 @@ No release, tag, npm publish, deploy or push without the owner's word. The base 
   image is then proven by its tests on the new kernel, not by having been built on it. Prepared on a branch, not used before a yes.
 - 25 Dec 07:51: push the README's corrected npm lines (`fix/readme-npx`) to GitHub now? Register the npm name `dolly-build`?
   Not urgent for this round: the process limit, thought to be its first case, is mended on the page's side (`tasks/20261225-075634-sixteen-compilers`).
+
+**25 December, 14:37, what the version is made of (my decision).** `round/unlock`'s kernel and libc, with the front page, cher, the npm tools and the page-only fixes on top. Its wave of today
+leaves out 145 of the catalog's 361 images (Emacs, tmux, Codex, Wine, 0 A.D., Xonotic, Godot, Blender ...): they are built tonight. `round/next-core` changes libc and the kernel and would
+rebuild all 361 (about 9 hours, and the compilers' fixed point): it is the round after. The npm packages are packed again from these images and their whole test run once more before
+anything is published. Disk: 35 to 45 GB must be free for it.
