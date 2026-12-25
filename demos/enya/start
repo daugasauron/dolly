@@ -77,7 +77,8 @@ case "$1" in
     rm -rf /tmp/cher  # cher's start waits for this.
     # The files of a package may be there in part: installed anew, they are whole.
     for wants in "$cut"/.wants-*; do
-      test ! -e "$wants" || ENYA_OPENS=no /usr/share/enya/start open "${wants#*/.wants-}" : $(cat "$wants") &
+      test -e "$wants" || continue
+      ENYA_OPENS=no /usr/share/enya/start open "${wants#*/.wants-}" : $(cat "$wants") &
     done
     wait
     rm -rf "$cut" ;;
