@@ -14,7 +14,7 @@ const different = count => String.fromCodePoint(...Array.from({ length: count },
 
 for (const browser of browsers) await demoTest("text in an X window", { image: "system", browser, timeout: 300_000,
   server: { fixtures: { "late-keys.c": "demos/x11/test/late-keys.c" } } }, async ({ server, open }) => {
-  const { page, run, start } = await open({ ...await workbench(["audio", "touch"], ["x11-libs", "xorg-server"]),
+  const { page, run, start } = await open({ ...await workbench(["audio", "touch", "console"], ["x11-libs", "xorg-server"]),
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   await run(`curl -fsS ${server.origin}/fixture/late-keys.c -o /tmp/late-keys.c && cc /tmp/late-keys.c -lX11 -lxcb -lXau -o /tmp/late-keys`);
   const onServer = programs => {
@@ -28,12 +28,13 @@ for (const browser of browsers) await demoTest("text in an X window", { image: "
   const input = async text => assert.equal(await page.evaluate(text => __dolly.input(text), text), true);
 
   for (const [kind, text] of [["", different(300)], ["silent", different(60)], ["hung", different(300)]]) {
-    const session = onServer(`${kind === "hung" ? "(until test -e /tmp/hung; do sleep 0.1; done; sleep 5; touch /tmp/go) & " : ""}/tmp/late-keys 0 ${kind} > /tmp/typed`);
+    const session = onServer(`/tmp/late-keys 0 ${kind} > /tmp/typed`);
     await shows(100, white);
     await input(text);
     await page.keyboard.press("Control+KeyS");
     await page.keyboard.press("KeyX");
     await page.keyboard.press("Enter");
+    if (kind === "hung") await shell(page, "until test -e /tmp/hung; do sleep 0.1; done; sleep 2; touch /tmp/go");
     await session.ended();
     await run(`printf '%s\\n' '${text}^sx' | cmp - /tmp/typed`);
   }
@@ -60,4 +61,5 @@ for (const browser of browsers) await demoTest("text in an X window", { image: "
   assert.ok(first.length > 60 && first.length < 250, `${first.length} characters: ${output}`);
   assert.equal(first.slice(3, -1).join(""), [...different(first.length - 1)].slice(3).join(""));
   assert.equal(first.at(-1), "é");
+  console.log(`text in an X window: ${first.length - 1} spare keys`);
 });
