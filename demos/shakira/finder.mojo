@@ -42,6 +42,15 @@ struct Entry(Copyable, Movable):
     var whole: Bool  # It takes the whole screen.
 
 
+def own_icon(title: String, command: String) -> String:
+    """The picture of the image's own program that a window belongs to, by its command or its title (`terminal: a.txt`); empty: another's."""
+    for line in lines_of(OWN):
+        var said = line.split(" ", 1)
+        if len(said) == 2 and (command == said[1] or title == said[0] or title.startswith(String(said[0], ":"))):
+            return String(said[0])
+    return String()
+
+
 def rank(name: String, about: String, typed: String) -> Int:
     """How well what is TYPED names it; 0 not at all."""
     if not typed:
@@ -136,7 +145,7 @@ struct Finder(Movable):
             var i = hall.find(id)
             var here = id == hall.focused() and not hall.out  # It has the keys already.
             if i >= 0 and id < STILLS and not here and hall.windows[i].opened and hall.windows[i].title and not hall.windows[i].framed:
-                self.entries.append(Entry(WINDOW, hall.windows[i].title, String("window ", id), String("open, in ", hall.names[hall.windows[i].room]), String(), String(), False))
+                self.entries.append(Entry(WINDOW, hall.windows[i].title, String("window ", id), String("open, in ", hall.names[hall.windows[i].room]), String(), own_icon(hall.windows[i].title, hall.windows[i].wish.command), False))
         var known = List[String]()
         for line in lines_of(OWN):
             var said = line.split(" ", 1)

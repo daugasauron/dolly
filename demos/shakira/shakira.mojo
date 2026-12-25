@@ -374,6 +374,8 @@ def act(word: String, mut hall: Hall, mut front: Front):
             return
         if hall.out:
             hall.enter(hall.room)
+        if hall.doll.held and what in ["window", "run", "terminal", "files", "web", "picture", "open", "bring", "shell", "next", "left", "right", "up", "down"]:
+            hall.hold_model(False)  # To a program: the small house would cover it.
         if what == "window":
             var id = UInt64(number(rest))
             hall.focus(id, see=False)
