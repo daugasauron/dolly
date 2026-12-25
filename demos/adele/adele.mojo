@@ -28,7 +28,7 @@ are said. A folder is read again within a second of a name's coming or going.
 """
 
 from std.ffi import external_call
-from std.os import getenv, listdir
+from std.os import getenv, listdir, makedirs
 from std.os.path import exists, isfile
 from std.sys import argv, exit
 from std.time import perf_counter_ns
@@ -216,6 +216,8 @@ struct Browser(Movable):
     var fresh: Bool  # a name given to begin with: the first key replaces it.
     var taken: String  # The path that was cut or copied,
     var cut: Bool  # and which of them.
+    var poured: String  # The file that the window's ring gives (demos/shakira/apps/cable.h), and how often that changed.
+    var pours: Int
     var picking: Bool
     var multiple: Bool
     var folders: Bool
@@ -255,6 +257,8 @@ struct Browser(Movable):
         self.fresh = False
         self.taken = String()
         self.cut = False
+        self.poured = String()
+        self.pours = 0
         self.picking = picking
         self.multiple = multiple
         self.folders = folders
@@ -832,6 +836,27 @@ struct Browser(Movable):
         """The list's part of the window: beside a preview, two fifths."""
         return self.window.width() * 2 // 5 if self.preview and not self.narrow() else self.window.width()
 
+    def pour(mut self):
+        """In a house whose windows have rings, the file selected is what comes out of this one's."""
+        var number = getenv("CABLE")
+        if not number or self.picking or not self.directory.shown or self.directory.entry(self.selected).folder:
+            return
+        var path = self.current()
+        if path == self.poured:
+            return
+        self.poured = path
+        self.pours += 1
+        try:
+            var at = "/tmp/cable/" + number
+            makedirs(at, exist_ok=True)
+            with open(at + "/run.new", "w") as f:
+                f.write(self.pours, " ended 0 0 ", self.directory.entry(self.selected).size, " ", path, "\n")
+            var new = at + "/run.new\0"
+            var run = at + "/run\0"
+            _ = external_call["rename", Int32](new.unsafe_ptr(), run.unsafe_ptr())  # Whole at once: a reader never sees half of it.
+        except:
+            pass
+
     def draw(mut self) raises:
         var width = self.list_width()
         var height = self.window.height()
@@ -979,6 +1004,7 @@ def main() raises:
             dirty = browser.advance() or dirty
         if browser.running and dirty and not waiting:
             browser.draw()
+            browser.pour()
             waiting = True
             dirty = False
     var picked = browser.picked.copy()

@@ -29,6 +29,7 @@ SLOP rm -rf /tmp/apps /tmp/apps.tar /tmp/cable
 EXPORTS TOOL store
 EXPORTS TOOL view
 EXPORTS TOOL box
+EXPORTS TOOL pour
 FILE /etc/shakira/offers
     picture|Find its edges|imagemagick|magick - -colorspace Gray -canny 0x1+8%+20% -negate png:-
     picture|Draw it with charcoal|imagemagick|magick - -charcoal 2 png:-
@@ -39,6 +40,10 @@ FILE /etc/shakira/offers
     picture|Make it smaller|imagemagick|magick - -resize 25% png:-
     picture|Count its colours|imagemagick|magick - -colors 12 -format %c histogram:info:-
     picture|Read the words in it|tesseract|tesseract - -
+    film|One picture of it|ffmpeg|ffmpeg -v error -ss 6 -i "$IN" -frames:v 1 -f image2pipe -c:v png -
+    film|A sheet of its moments|ffmpeg|ffmpeg -v error -i "$IN" -vf fps=1,scale=240:-2,tile=5x5 -frames:v 1 -f image2pipe -c:v png -
+    film|Its edges, as a film|ffmpeg|ffmpeg -v error -t 4 -i "$IN" -vf scale=480:-2,edgedetect -an -f matroska -
+    film|How it is made|ffmpeg|ffprobe -v error -show_streams "$IN"
     text|Sort its lines||sort
     text|Its last lines||tail -n 10
     text|Find a word||grep -i the
@@ -51,7 +56,20 @@ FILE /etc/shakira/offers
     nothing|Numbers||seq 1 100
     nothing|The date||date
     nothing|A picture out of nothing|imagemagick|magick -size 640x420 plasma:gold-navy png:-
+# pour: what a shell's command puts out comes out of the ring of the shell's window: ls -l | pour.
+FILE /usr/bin/pour
+    #!/bin/sh
+    [ -n "$CABLE" ] || { echo "pour: this window has no ring" >&2; exit 1; }
+    at=/tmp/cable/$CABLE
+    mkdir -p $at
+    run=1
+    [ -e $at/run ] && read last rest < $at/run && run=$((last + 1))
+    cat > $at/out.$run
+    echo "$run ended 0 0 $(wc -c < $at/out.$run) $at/out.$run" > $at/run.new
+    mv $at/run.new $at/run
+FILE /usr/share/man/cat1/pour.1
+    COMMAND | pour: what the COMMAND puts out comes out of this window's ring, for a cable (man box).
 FILE /usr/share/man/cat1/box.1
     box [--from NUMBER] [LINE]: a command in a window of the house (man shakira). The ring at a window's right edge is what it puts
     out: pull a cable from it into another box, or into the air, where a new one opens. A number in the LINE is pulled to the left and
-    right, and the box, and all that hang on it, run again. "Keep as a command" makes one of all the boxes up to this one.
+    right, and the box, and all that hang on it, run again. $IN is the file that comes in, for a command that cannot read a pipe. "Keep as a command" makes one of all the boxes up to this one.

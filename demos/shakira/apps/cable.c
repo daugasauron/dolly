@@ -132,6 +132,7 @@ static void start(box *b) {
       return;  // Once it has something.
     }
     b->source = open(path, O_RDONLY | O_CLOEXEC);
+    setenv("IN", path, 1);  // For a command that has to seek in it, as a film's: it reads the file, not the pipe.
   }
   int in[2], out[2];
   if (pipe2(in, O_CLOEXEC) != 0) return;

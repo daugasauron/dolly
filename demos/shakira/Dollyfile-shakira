@@ -59,7 +59,9 @@ FILE /workspace/try-this.txt
     A number in a command's line can be pulled to the left and right. What hangs behind
     it follows. From the new window's ring the next cable can be pulled, and so on.
     
-    This text has a ring as well: pull at it, and count its words.
+    This text has a ring as well: pull at it, and count its words. So have the film and
+    the files: what comes out of theirs is the file that is chosen. In the shell,
+    ls -l | pour puts a command's output into the ring of its window.
     
     Files dropped onto the page land in this folder. The numbers in tides.csv are made up.
 FILE /usr/share/shakira/page.html
@@ -389,6 +391,9 @@ FILE /etc/shakira/film
     #!/bin/slop
     # Over and over: it plays the files it is given one after the other.
     film=/usr/share/shakira/film.mp4
+    # Its window has a ring, out of which the film comes.
+    mkdir -p /tmp/cable/$CABLE
+    echo "1 ended 0 0 $(wc -c < $film) $film" > /tmp/cable/$CABLE/run
     for doubled in 1 2 3 4 5 6 7 8; do film="$film $film"; done
     exec play $film
 FILE /etc/dolly/init.slop

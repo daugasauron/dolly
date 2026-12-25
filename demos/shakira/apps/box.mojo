@@ -23,6 +23,7 @@ comptime NOTHING = "nothing"  # Kinds: there is no input, or it is empty yet,
 comptime PICTURE = "picture"
 comptime TABLE = "table"  # a text with as many commas in each of its first lines,
 comptime WORDS = "text"
+comptime FILM = "film"
 comptime BYTES = "bytes"
 comptime TRIED = 300  # Pixels: the picture that each offer is tried on.
 comptime MOST = 400_000  # Bytes of a text that are shown.
@@ -44,6 +45,8 @@ def kind_of(path: String) -> String:
     if len(b) > 3:
         if (b[0] == 0x89 and b[1] == 0x50) or (b[0] == 0xFF and b[1] == 0xD8) or (b[0] == 0x47 and b[1] == 0x49 and b[2] == 0x46) or (b[0] == 0x42 and b[1] == 0x4D):
             return PICTURE
+    if len(b) > 7 and ((b[4] == 0x66 and b[5] == 0x74 and b[6] == 0x79 and b[7] == 0x70) or (b[0] == 0x1A and b[1] == 0x45 and b[2] == 0xDF and b[3] == 0xA3)):
+        return FILM
     var commas = List[Int]()
     var here = 0
     for c in b:
@@ -117,6 +120,11 @@ def numbers_of(letters: List[String]) -> List[Number]:
                 behind += 1
         found.append(Number(first, n - first, behind))
     return found^
+
+
+def staged(line: String) -> String:
+    """A box's line as a part of one command: the file it seeks in is made of what comes through the pipe."""
+    return String("{ IN=$(mktemp); cat > $IN; ", line, "; rm $IN; }") if "$IN" in line else line
 
 
 def is_digit(c: String) -> Bool:
@@ -470,7 +478,7 @@ struct Box(Program, Movable):
             self.writes = True
             self.write("")
         elif word == "save":
-            var end = ".png" if self.puts == PICTURE else ".txt"
+            var end = ".png" if self.puts == PICTURE else (".mkv" if self.puts == FILM else ".txt")
             shell(String("cp ", self.path_out(), " /workspace/box-", self.number, end, "; /etc/shakira/open /workspace/box-", self.number, end))
 
     def key(mut self, mut kit: Kit, key: String, control: Bool) raises:
@@ -528,7 +536,7 @@ struct Box(Program, Movable):
                 return
         if not name or exists("/usr/bin/" + name) or exists("/bin/" + name):
             return
-        var chain = self.ran
+        var chain = staged(self.ran)
         var at = self.source
         var first = self.path_in()
         for _ in range(64):
@@ -538,7 +546,7 @@ struct Box(Program, Movable):
             if len(lines) < 2:  # A program that shows a file: the command is for any other one, too.
                 chain = String("cat \"${1:-", first, "}\" | ") + chain
                 break
-            chain = lines[1] + " | " + chain
+            chain = staged(lines[1]) + " | " + chain
             at = Int(lines[0])
             var run = lines_of(String(HOME, at, "/run"))
             if at != 0 and len(run) > 0:
@@ -689,7 +697,9 @@ struct Box(Program, Movable):
             _ = kit.write(list, self.lines[n], pad, y, colour, area.width - 2 * pad)
         if len(self.lines) == 0:
             var said = String("It is at work.") if self.state.runs() else (String("Waits for what comes in.") if self.comes == NOTHING and self.source != 0 else String("It has put out nothing."))
-            if self.puts == BYTES:
+            if self.puts == FILM:
+                said = String("A film, ", sized(self.state.went()), ". Save keeps it and plays it.")
+            elif self.puts == BYTES:
                 said = sized(self.state.went()) + " that are neither a picture nor a text."
             _ = kit.write(list, said, pad, area.y + pad, QUIET, area.width - 2 * pad)
 
