@@ -227,13 +227,13 @@ export async function ghostty(page, name) {
 export const gpuFrames = page => page.evaluate(() => __dolly.gpu.stats?.frames ?? 0);
 
 // Ladybird's home page, which the desktop opens it at as it starts: the demos page of the release
-// the image is built for. A test that looks at it serves it as one colour (serveDemosPage, from
-// when `served` resolves), whether or not the release is published.
+// the image is built for. A test serves it as one colour (serveDemosPage, from when
+// `served` resolves), whether or not the release is published; its own icon spares it the site's.
 export const demosPage = `https://slopshare.dev/v${DOLLY_VERSION}/agents/`, demosColour = [0x20, 0xb0, 0xa0];
 export const serveDemosPage = (page, served = Promise.resolve()) => page.route(demosPage, async route => {
   await served;
   await route.fulfill({ contentType: "text/html", headers: { "access-control-allow-origin": "*" },
-    body: '<!DOCTYPE html><body style="margin: 0; background: #20b0a0">' });
+    body: '<!DOCTYPE html><link rel="icon" href="data:,"><body style="margin: 0; background: #20b0a0">' });
 });
 // Ladybird's window at the desktop's start, once IceWM has framed and focused it (in the X server's
 // frame: a phone's view of it may be zoomed): its frame, as focusedFrame gives it.
@@ -285,7 +285,7 @@ export async function desktop(name, test) {
     page.setDefaultTimeout(0);
     page.on("pageerror", error => errors.push(error.message));
     page.on("console", message => { if (message.text().startsWith("Dolly GPU:")) errors.push(message.text()); });
-    await page.addInitScript(policy => { globalThis.DOLLY_HTTP_POLICY = policy; }, { rules: [] });
+    await serveDemosPage(page);
     await page.goto(`${server.origin}/desktop/`);
     const status = () => page.evaluate(() => document.documentElement.dataset.dollyStatus);
     const ready = await booted(page, name, "the page's boot", async () => ["ready", "failed"].includes(await status()), 240);
