@@ -23,48 +23,53 @@ async function nameAdapter(page, abandoned) {
   } catch (error) { reason = `GPU adapter initialization failed: ${error.message}`; }
   const { vendor, architecture, description, isFallbackAdapter } = adapter?.info ?? {};
   if (abandoned ? abandoned.aborted : reason) return null;
-  indicate(page, { vendor, architecture, description, isFallbackAdapter, f16: adapter?.features.has("shader-f16") }, reason);
+  indicate(page, { vendor, architecture, description, isFallbackAdapter, f16: adapter?.features.has("shader-f16") }, reason, !abandoned);
   if (reason) page.showStatus?.(`No WebGPU adapter (${reason}): programs that need the GPU cannot open it`);
   return null;
 }
 
-// A new adapter state shows the indicators again, and so does each program that finds no adapter.
-function announce({ indicators }, element, state, borderColor) {
-  if (element.dataset.gpu !== state || state === "unavailable") indicators.show();
-  element.dataset.gpu = state;
-  element.style.borderColor = borderColor;
-}
-
-// The page's indicator names the adapter, or says why there is none, in the
-// bottom right corner. Trusted page DOM over the display: guest frames cannot
-// draw, cover or remove it, and only its link takes clicks.
-function indicate(page, info, unavailable) {
+// The page's indicator says who draws, in the top right corner, away from a finger's buttons: for a card one word,
+// three seconds from the page's start and from each program's opening it; for a software adapter, or none, a sentence
+// that stays as long as any indicator and that the person can put away. Ctrl+Shift+F shows it again with the adapter's
+// name. Trusted page DOM over the display: a guest frame cannot draw, cover, delay or remove it, and only its link and
+// button take a press.
+function indicate(page, info, unavailable, atBoot = false) {
+  const { mount, keyboard, indicators, site } = page;
   let element = document.querySelector("#gpu-status");
   if (!element) {
     // In Dolly's element; a display-less embedding has none, and the indicator shows nowhere.
-    element = (page.mount ? page.indicators.corner("bottom-right") : document.createElement("div"))
-      .appendChild(document.createElement("div"));
+    element = (mount ? indicators.corner("top-right") : document.createElement("div")).appendChild(document.createElement("div"));
     element.id = "gpu-status";
     element.className = "page-indicator";
     element.setAttribute("role", "status");
   }
-  if (unavailable) {
-    element.replaceChildren(`No GPU: ${unavailable}`);
-    // The site's docs say how to enable WebGPU; another embedding has none. The link comes first, away from
-    // the corner, where a program has its buttons: clicks go through the text.
-    if (page.site) {
-      element.prepend(Object.assign(document.createElement("a"), { textContent: "How to enable WebGPU ↗",
-        href: new URL("docs/gpu.md#enabling-webgpu", page.site).href, target: "_blank", rel: "noopener" }), " · ");
-    }
-    announce(page, element, "unavailable", "var(--dolly-ui-alert)");
-    return {};
-  }
-  const adapter = [info.vendor, info.architecture, info.description].filter(Boolean).join(" ") || "unnamed WebGPU adapter";
+  const adapter = unavailable ? undefined
+    : [info.vendor, info.architecture, info.description].filter(Boolean).join(" ") || "unnamed WebGPU adapter";
   // SwiftShader and llvmpipe are software adapters even where a browser does not flag them.
-  const software = info.isFallbackAdapter || /swiftshader|llvmpipe/i.test(adapter);
-  element.textContent = `${software ? "Software adapter, not a GPU" : "GPU"}: ${adapter} · ${info.f16 ? "" : "no "}shader-f16`;
-  announce(page, element, software ? "software" : "hardware", software ? "var(--dolly-ui-accent)" : "var(--dolly-ui-quiet)");
-  return { adapter, isFallbackAdapter: info.isFallbackAdapter };
+  const state = unavailable ? "unavailable" : info.isFallbackAdapter || /swiftshader|llvmpipe/i.test(adapter) ? "software" : "hardware";
+  const changed = element.dataset.gpu !== state;
+  if (changed) delete element.dataset.putAway;
+  element.dataset.gpu = state;
+  element.style.borderColor = `var(--dolly-ui-${{ unavailable: "alert", software: "accent", hardware: "quiet" }[state]})`;
+  element.replaceChildren({ unavailable: `No GPU: ${unavailable}`, hardware: "GPU",
+    software: "This browser draws without your graphics card: expect it to be slow" }[state]);
+  if (adapter) element.append(Object.assign(document.createElement("span"), { className: "indicator-details",
+    textContent: ` · ${adapter} · ${info.f16 ? "" : "no "}shader-f16` }));
+  // The site's docs say how to enable WebGPU; another embedding has none.
+  if (unavailable && site) element.append(" · ", Object.assign(document.createElement("a"), { textContent: "How to enable WebGPU ↗",
+    href: new URL("docs/gpu.md#enabling-webgpu", site).href, target: "_blank", rel: "noopener" }));
+  if (state !== "hardware") {
+    const putAway = Object.assign(document.createElement("button"), { type: "button", textContent: "×", ariaLabel: "Put away" });
+    element.prepend(putAway);
+    putAway.addEventListener("click", () => {
+      element.dataset.putAway = "";
+      keyboard?.focus({ preventScroll: true });
+    });
+  }
+  // The page shows its indicators once it is ready: at boot the word waits for that.
+  if (state === "hardware" ? !atBoot : changed || state === "unavailable") indicators.show();
+  if (!atBoot) for (const brief of element.getAnimations()) brief.currentTime = 0;
+  return { adapter, isFallbackAdapter: info?.isFallbackAdapter };
 }
 
 export function browser(page) {
@@ -131,7 +136,7 @@ export function browser(page) {
           if (port) port.postMessage({ type: "failed", message }); else send({ type: "gpu-failed", message });
         };
       },
-      // The provider reports the adapter of each device it creates, or why it has none.
+      // The provider reports at each program's opening the adapter it gets, or why it has none.
       "gpu-status"({ info, unavailable, ...message }) {
         if (info || unavailable) Object.assign(message, indicate(page, info, unavailable));
         status = { ...status, ...message };

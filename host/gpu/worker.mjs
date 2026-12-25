@@ -244,7 +244,7 @@ const reportedLimits = ["maxTextureDimension1D", "maxTextureDimension2D", "maxTe
   "maxComputeWorkgroupSizeY", "maxComputeWorkgroupSizeZ", "maxComputeWorkgroupsPerDimension",
   "maxStorageBuffersInVertexStage", "maxStorageBuffersInFragmentStage", "maxStorageTexturesInVertexStage",
   "maxStorageTexturesInFragmentStage"];
-let maxBuffer = 0, capabilities, limits, adapterName;
+let maxBuffer = 0, capabilities, limits, adapterName, adapterInfo;
 // Each slot's packet, kept between requests: a scope has one unanswered at a time.
 const packets = [];
 const slots = Array(A.DOLLY_GPU_SLOTS).fill(null), generations = slots.map(() => 0);
@@ -291,11 +291,13 @@ function limitBytes(created) {
 }
 // The device is made while the page boots (configure), not when the first program opens a scope:
 // the adapter and the device took 133 ms of GridCraft's start in Chrome. A program's OPEN waits
-// for it, or makes it again, and says why there is none.
+// for it, or makes it again; the page hears at each whose device it is, or why there is none.
 async function getDevice() {
-  if (device) return device;
-  try { return await makeDevice(); }
+  let opened;
+  try { opened = await (device ?? makeDevice()); }
   catch (error) { parent.postMessage({ type: "status", unavailable: String(error.message ?? error).slice(0, 2048) }); throw error; }
+  parent.postMessage({ type: "status", info: adapterInfo });
+  return opened;
 }
 function makeDevice() {
   return initializing ??= (async () => {
@@ -316,7 +318,7 @@ function makeDevice() {
     // A program is told what the browser tells every page (Chrome: vendor and architecture;
     // Firefox: neither), not the description, which a browser fills for developers.
     adapterName = [vendor, architecture].filter(Boolean).join(" ") || "WebGPU";
-    parent.postMessage({ type: "status", info: { vendor, architecture, description, isFallbackAdapter, f16: created.features.has("shader-f16") } });
+    adapterInfo = { vendor, architecture, description, isFallbackAdapter, f16: created.features.has("shader-f16") };
     queueProgress = { queued: 0, completed: 0 };
     created.lost.then(info => {
       if (device !== created) return;
