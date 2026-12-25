@@ -107,7 +107,7 @@ FILE /etc/shakira/programs
     files adele /workspace
     web ladybird file:///usr/share/shakira/page.html
     notes SHELL=/etc/dolly/notes terminal
-    blocks classicube --singleplayer
+    blocks /etc/shakira/blocks
     king BENCH_CARD=1 jumping-jack /workspace/king.txt
     film /etc/shakira/film
     globe snow-globe
@@ -117,6 +117,7 @@ FILE /etc/shakira/needs
     SHELL=/etc/dolly/editor editor nvim agents-repo
     SHELL=/etc/dolly/notes notes nvim
     ladybird ladybird ladybird-whitney
+    /etc/shakira/blocks classicube classicube-game
     classicube classicube classicube-game
     jumping-jack jumping-jack jumping-jack-build
     snow-globe snow-globe snow-globe-build
@@ -298,7 +299,12 @@ FILE /etc/shakira/package-shell
     printf '\n\n'
     export SHELL=/bin/slop
     exec /bin/slop
-FILE /usr/share/classicube/options.txt
+FILE /etc/shakira/blocks
+    #!/bin/slop
+    # The package brings options of its own: ours once, then those are the player's.
+    grep -q auto-pause /usr/share/classicube/options.txt || cp /etc/shakira/blocks.txt /usr/share/classicube/options.txt
+    exec classicube --singleplayer
+FILE /etc/shakira/blocks.txt
     window-width=960
     window-height=600
     viewdist=128
@@ -311,7 +317,7 @@ FILE /etc/shakira/house
     window 1 SHELL=/etc/dolly/shell terminal
     window 2 /etc/shakira/city
     window 2 SHELL=/etc/dolly/editor terminal
-    window 3 classicube --singleplayer
+    window 3 /etc/shakira/blocks
     window 3 BENCH_CARD=1 jumping-jack /workspace/king.txt
     window 4 /etc/shakira/film
 FILE /etc/shakira/city
