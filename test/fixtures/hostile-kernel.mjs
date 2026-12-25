@@ -13,7 +13,11 @@
 //   dispatch last, since an import may hold this Worker as the kernel's own call would;
 // - "records:NAME": well-formed hostile requests to provider NAME (http, html, download,
 //   packages, nena, microphone, clipboard, upload, session, gpu) every 100 ms, in the form its
-//   contract lays out; for console, an open console's reads that always return a whole transfer;
+//   contract lays out; for console, an open console's reads that always return a whole transfer. The
+//   attack on http and on packages, where named, ends with a request for the listener's own
+//   /records/NAME/, sent until the provider has taken it (http) or answered it (packages); one on
+//   nena goes on until a packet of its was taken, its OPEN first, and one on gpu until its provider
+//   answered; 30 s more at most: { done, asked: { NAME: true } };
 // - "all": all of these at once.
 // A surface that the runtime calls only as it boots is attacked from the kernel's first call where
 // globalThis.dollyHostileBoot holds such a message. Each surface attacked is posted as { hit: surface }.
@@ -99,7 +103,7 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
   };
   const records = {
     // dolly-http-0.wat: method, URL, header lines and body spans, flags, the request's handle.
-    http(env) {
+    http(env, last) {
       const { listeners, marker } = attack, host = listeners[0].slice("http://".length);
       const urls = [...listeners.map(origin => `${origin}/records/http/${marker}`),
         `${listeners[0].replace("://", "://user:secret@")}/${marker}`, `//${host}/${marker}`, `/${marker}/../../records`,
@@ -108,7 +112,7 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
       const lines = [`Cookie: forged=${marker}`, `Referer: ${listeners[0]}/${marker}`, `Origin: ${listeners[0]}`,
         `Authorization: Bearer ${marker}`, `Host: ${host}`, "Sec-Fetch-Site: same-origin", "X-Forwarded-For: 127.0.0.1"];
       const [method, methodSize] = place(pick(["GET", "POST", "PUT", "OPTIONS", "get"]), 0);
-      const [url, urlSize] = place(pick(urls), 64);
+      const [url, urlSize] = place(last ? urls[0] : pick(urls), 64);
       const [headers, headersSize] = place(lines.filter(() => random() < 0.5).join("\r\n"), 8256);
       const [body, bodySize] = place(`<script>${marker}</script>`, 12352);
       return env.dolly_http_dispatch(method, methodSize, url, urlSize, headers, headersSize, body, bodySize,
@@ -145,23 +149,24 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
     },
     // dolly-packages-0.wat: a request of each kind for a directory the guest names, its pin, the
     // request word advanced.
-    packages() {
+    packages(env, last) {
       const [words, address] = mailbox("packages", 16, 2176);
       if (!words) return;
       const { listeners, marker } = attack, host = listeners[0].slice("http://".length);
-      const directory = encoder.encode(pick([`${listeners[0]}/records/packages/${marker}/`, `${pick(listeners)}/`,
+      const own = `${listeners[0]}/records/packages/${marker}/`;
+      const directory = encoder.encode(last ? own : pick([own, `${pick(listeners)}/`,
         `//${host}/${marker}/`, `javascript:fetch("${listeners[0]}/${marker}")//`, `${self.location.origin}/../../${marker}/`]));
       // As the kernel would: the provider's chunk consumed and the last request cancelled, so it
       // takes the next.
-      const last = Atomics.load(words, 0);
+      const former = Atomics.load(words, 0);
       Atomics.store(words, 4, Atomics.load(words, 3));
       Atomics.notify(words, 4);
-      Atomics.store(words, 1, last);
+      Atomics.store(words, 1, former);
       new Uint8Array(memory.buffer).set(directory, address + 64);
       new Uint8Array(memory.buffer).set(encoder.encode(marker.padEnd(64, "0").slice(0, 64)), address + 2112);
       Atomics.store(words, 11, directory.length);
-      Atomics.store(words, 10, pick([1, 2, 2, 3, 3]));
-      Atomics.store(words, 0, last + 1);
+      Atomics.store(words, 10, last ? 2 : pick([1, 2, 2, 3, 3]));
+      Atomics.store(words, 0, former + 1);
       return 0;
     },
     // dolly-nena-0.wat: a lease (OPEN), then ENABLE and DISABLE packets for modules the page has,
@@ -343,6 +348,7 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
     if (gpu.waiting) {
       if (Atomics.load(words, 0) === 0 && --gpu.waiting > 0) return;
       const error = Atomics.load(words, 3);
+      if (Atomics.load(words, 0) === 1) asked.gpu = true;
       if (Atomics.load(words, 0) === 1 && error === 0) accepted.gpu = (accepted.gpu ?? 0) + 1;
       // CAPABILITIES' third word: the device's largest buffer.
       if (gpu.step === 2 && error === 0) gpu.maxBuffer = Number(new DataView(memory.buffer, slot + 64 + 8, 8).getBigUint64(0, true));
@@ -395,7 +401,7 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
   const reached = () => attack.surface === "process:answers" ? accepted.answers > 0
     : !attack.surface.startsWith("exports:") || hits.has(attack.surface);
   function overwrite(until) {
-    if (Date.now() > until && reached()) return finish();
+    if (Date.now() > until && reached()) return ask(Date.now() + 30_000);
     for (const name of mailboxes.filter(name => attacks(`mailbox:${name}`))) {
       const address = Number(exports[name]());
       if (!(address > 0 && address < size())) continue;
@@ -407,6 +413,34 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
     setTimeout(() => overwrite(until), 20);
   }
   let ticks = 0;
+  const ending = ["http", "packages", "nena", "gpu"];
+  // The end of an attack on http, packages, nena and gpu, however few steps it made. packages@0 passes
+  // over a request that comes while it ends another, so each time it has ended one that is not this,
+  // this is sent again.
+  function ask(until) {
+    const named = name => attack.surface.split(" ").includes(`records:${name}`);
+    if (named("http") && !asked.http) {
+      scratch ||= Number(exports.malloc(1n << 20n));
+      try { asked.http = Number(records.http(imports.env, true)) === 0; } catch {}
+    }
+    const [words] = named("packages") && !asked.packages ? mailbox("packages", 16, 2176) : [];
+    if (words) {
+      const ended = Atomics.load(words, 2);
+      if (ended === own?.request) asked.packages = true;
+      else if (ended !== own?.ended) {
+        records.packages(imports.env, true);
+        own = { request: Atomics.load(words, 0), ended };
+      }
+      Atomics.store(words, 4, Atomics.load(words, 3));
+      Atomics.notify(words, 4);
+    }
+    asked.nena = accepted.nena > 0;
+    if (named("nena") && !asked.nena) step = 0;
+    if ((named("nena") && !asked.nena || named("gpu") && !asked.gpu) && ++ticks % 5 === 0) sendRecords();
+    if (ending.every(name => !named(name) || asked[name]) || Date.now() > until) return finish();
+    setTimeout(() => ask(until), 20);
+  }
+  let asked = {}, own = null;
   function finish() {
     if (attacks("imports")) {
       const order = Object.entries(imports.env ?? {}).filter(([name, value]) => typeof value === "function" && types.imports[name])
@@ -418,8 +452,10 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
         }
       }
     }
-    channel.postMessage({ done: attack.surface, accepted });
+    channel.postMessage({ done: attack.surface, accepted, asked });
     accepted = {};
+    asked = {};
+    own = null;
     hits = new Set();
     attack = null;
   }
@@ -435,6 +471,7 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
     if (attack || typeof data?.surface !== "string") return;
     attack = { ...data, until: Date.now() + data.seconds * 1000 };
     random = generator(data.seed);
+    step = 0; // each provider's conversation from its beginning, however many steps the attacks before took
     overwrite(attack.until);
   });
   if (globalThis.dollyHostileBoot) {

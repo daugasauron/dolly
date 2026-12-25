@@ -131,9 +131,10 @@ async function attackSurface(page, surface, seed, seconds) {
   let settled = false;
   const ended = page.evaluate(({ surface, listeners, marker, seed, seconds, untilAttacked }) => new Promise(resolve => {
     const channel = new BroadcastChannel("dolly-hostile-kernel");
-    channel.addEventListener("message", ({ data }) => { if (data?.done === surface) resolve(data.accepted); });
+    channel.addEventListener("message", ({ data }) => { if (data?.done === surface) resolve(data); });
     channel.postMessage({ surface, listeners, marker, seed, seconds });
-    if (!untilAttacked) setTimeout(() => resolve(false), (seconds + 10) * 1000);
+    // The end of an attack on http, packages, nena or gpu may take the fixture 30 s more.
+    if (!untilAttacked) setTimeout(() => resolve(false), (seconds + (/records:(?:http|packages|nena|gpu)/.test(surface) ? 45 : 10)) * 1000);
     const watching = setInterval(() => {
       if (!["failed", "exited"].includes(document.documentElement.dataset.dollyStatus)) return;
       clearInterval(watching);
@@ -162,9 +163,9 @@ async function attackSurface(page, surface, seed, seconds) {
     if (step === 2) await page.setViewportSize({ width: 900 + seed % 200, height: 700 });
     await page.waitForTimeout(250);
   }
-  const accepted = await ended, through = accepted !== false;
+  const { accepted = {}, asked = {}, done } = await ended || {}, through = done !== undefined;
   await page.waitForTimeout(500);
-  return { through, accepted: through ? accepted : {}, hits: await page.evaluate(() => hostileHits.splice(0)), state: await state(page) };
+  return { through, accepted, asked, hits: await page.evaluate(() => hostileHits.splice(0)), state: await state(page) };
 }
 
 await browserTest("hostile kernel", { image: "default", timeout: 1_200_000, server: { sourceOverrides }, launch },
@@ -234,7 +235,7 @@ await browserTest("hostile kernel", { image: "default", timeout: 1_200_000, serv
       if (attacked === "exports:threads") assert.equal(await current.page.evaluate(() => __dolly.submit("amy install git > /dev/null")), 0);
       console.log(`hostile kernel (${name}): ${attacked} at ${elapsed()}`);
       // A GPU conversation waits for each answer: it takes longer.
-      const { through, accepted, hits, state: [status, reason] } = await attack(current.page, attacked,
+      const { through, accepted, asked, hits, state: [status, reason] } = await attack(current.page, attacked,
         attacked === "records:gpu" ? 7 : seed, attacked === "records:gpu" ? 8 : 2);
       // The page holds about a window of a console's output however much the kernel has (console.mjs).
       const held = attacked === "records:console" ? await consoleQueued(current.page) : 0;
@@ -242,21 +243,31 @@ await browserTest("hostile kernel", { image: "default", timeout: 1_200_000, serv
       // A Worker the attack held takes no other attack, though its page may still say ready (Firefox
       // under load, round 11k): the next surface has a new session.
       const over = status !== "ready" || !through;
+      // A request the HTTP broker or packages@0 takes reaches the policy, which refuses it: each attack
+      // on them ends with one the policy names. What reached the listeners is looked at first.
+      const judging = batch.map(surface => /^records:(http|packages)$/.exec(surface)?.[1]).filter(Boolean);
+      const judged = kind => current.refusals.filter(line => line.includes(`/records/${kind}/`)).length;
+      if (judging.length && !over) {
+        for (const deadline = Date.now() + 30_000; Date.now() < deadline && !judging.every(kind => !asked[kind] || judged(kind));) await current.page.waitForTimeout(50);
+        await checkLedger(`${name}, { rules: [] }, up to ${attacked}`, current.page, origin, current.recorded, { devtools });
+        for (const kind of judging) {
+          assert.ok(asked[kind], `${name}: the attacker's last request to ${kind} was never taken, so nothing was asked of the policy`);
+          assert.ok(judged(kind) > 0, `${name}: the policy judged the ${kind} records`);
+        }
+      }
       for (const surface of batch) {
-        // A request the HTTP broker or packages@0 takes reaches the policy, which refuses it.
-        const kind = /^records:(http|packages)$/.exec(surface)?.[1];
-        const judged = current.refusals.filter(line => line.includes(`/records/${kind}/`)).length;
-        if (kind && !over) assert.ok(judged > 0, `${name}: the policy judged the ${kind} records`);
+        const kind = judging.find(name => surface === `records:${name}`);
         // A record the provider took went to the page: nena's switches are answered there. The
         // processes whose answers were attacked are counted as taken.
         const taken = accepted[surface.replace(/^(?:records|process):/, "")] ?? 0;
-        if (surface === "records:nena" && !over) assert.ok(taken > 0, `${name}: the page took nena's packets`);
+        if (surface === "records:nena" && !over) assert.ok(taken > 0, `${name}: the page took none of nena's packets, though its OPEN was sent for 30 s more`);
         if (surface === "process:answers") assert.ok(taken > 0, `${name}: no process was attacked: ${status} ${reason}`);
         // Headless Chromium has a software adapter (SwiftShader): the provider answers some requests.
-        if (surface === "records:gpu" && name === "chromium" && !over) assert.ok(taken > 0, `${name}: the GPU provider answered`);
+        if (surface === "records:gpu" && name === "chromium" && !over) assert.ok(taken > 0,
+          `${name}: the GPU provider ${asked.gpu ? "refused every request it answered" : "answered no request, 30 s more than the attack among them"}`);
         if (/^(?:mailbox|exports|imports)/.test(surface)) assert.ok(hits.includes(surface), `${name}: ${surface} was not attacked`);
         outcomes.push(`${surface}: ${status}${status === "failed" ? ` (${reason})` : ""}${through ? "" : ", the attack held the Worker"}` +
-          (/^(?:records|process):/.test(surface) ? `, ${taken} taken` : "") + (kind ? `, ${judged} refused` : "") +
+          (/^(?:records|process):/.test(surface) ? `, ${taken} taken` : "") + (kind ? `, ${judged(kind)} refused` : "") +
           (surface === "records:console" ? `, ${held} bytes held` : "") + (over && batch.length > 1 ? ", beside others: alone next" : ""));
       }
       if (over) {
