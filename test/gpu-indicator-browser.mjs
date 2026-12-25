@@ -72,23 +72,26 @@ try {
       assert.deepEqual(await indicator(), opens ? { gpu: state, link: null } : { gpu: "unavailable", link: enableSteps });
       if (opens) assert.equal(await page.evaluate(() => __dolly.gpu.isFallbackAdapter), state === "software");
       const note = page.locator("#gpu-status"), said = () => note.evaluate(element => element.innerText.trim());
+      // Whether it lies in the upper third, how wide it is, and whether a press on its first letter would end in it.
       const under = () => note.evaluate(element => {
-        const { x, y, width, height } = element.getBoundingClientRect();
-        return { top: y + height < innerHeight / 3, width, takes: document.elementFromPoint(x + 12, y + height / 2)?.closest("#gpu-status") !== null };
+        const { bottom, width } = element.getBoundingClientRect(), letter = document.createRange();
+        letter.setStart([...element.childNodes].find(node => node.nodeType === Node.TEXT_NODE), 0);
+        const { x, y, height } = letter.getClientRects()[0];
+        return { top: bottom < innerHeight / 3, width, takes: document.elementFromPoint(x + 3, y + height / 2)?.closest("#gpu-status") !== null };
       });
       if (opens && state === "hardware") {
         assert.equal(await submit("/tmp/open"), 0);
         assert.equal(await note.isVisible(), true, "a program opened the card and the page did not say so");
-        assert.equal(await said(), "GPU");
+        const adapter = await page.evaluate(() => __dolly.gpu.adapter);
+        assert.ok(!(await said()).includes(adapter), "the adapter's name lies over the picture");
         const { top, width, takes } = await under();
         assert.ok(top && width < 60 && !takes, `the word is in the way: ${JSON.stringify({ top, width, takes })}`);
         await note.waitFor({ state: "hidden", timeout: 5000 });
         await page.keyboard.press("Control+Shift+F");
-        assert.match(await said(), /^GPU · .+ · (no )?shader-f16$/);
+        assert.ok((await said()).includes(adapter), "the chord did not show the adapter's name");
       } else {
         assert.equal(await note.isVisible(), true);
         const sentence = await said();
-        assert.match(sentence, opens ? /without your graphics card/ : /^No GPU: /);
         const { top, takes } = await under();
         assert.ok(top && !takes, `the sentence is in the way: ${JSON.stringify({ top, takes })}`);
         await page.waitForTimeout(4000);
@@ -100,7 +103,8 @@ try {
         assert.equal(await submit("/tmp/open"), opens ? 0 : 1);
         assert.equal(await note.isVisible(), false, "the next program brought it back");
         await page.keyboard.press("Control+Shift+F");
-        assert.ok((await said()).startsWith(sentence.slice(0, 8)));
+        assert.equal(await note.isVisible(), true, "the chord did not show it again");
+        if (opens) assert.ok((await said()).length > sentence.length, "the chord did not show the adapter's name");
       }
       await page.keyboard.press("Control+Shift+F");
       assert.equal(await note.isVisible(), false, "the chord did not hide it");

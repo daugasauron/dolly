@@ -59,7 +59,8 @@ function indicate(page, info, unavailable, atBoot = false) {
   if (unavailable && site) element.append(" · ", Object.assign(document.createElement("a"), { textContent: "How to enable WebGPU ↗",
     href: new URL("docs/gpu.md#enabling-webgpu", site).href, target: "_blank", rel: "noopener" }));
   if (state !== "hardware") {
-    const putAway = element.appendChild(Object.assign(document.createElement("button"), { type: "button", textContent: "×", ariaLabel: "Put away" }));
+    const putAway = Object.assign(document.createElement("button"), { type: "button", textContent: "×", ariaLabel: "Put away" });
+    element.prepend(putAway);
     putAway.addEventListener("click", () => {
       element.dataset.putAway = "";
       keyboard?.focus({ preventScroll: true });
