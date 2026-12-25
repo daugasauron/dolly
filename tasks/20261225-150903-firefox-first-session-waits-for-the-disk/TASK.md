@@ -43,6 +43,9 @@ waited 71 to 278 ms, and for a minute and a half of that it did 5 to 8 flushes a
 green runs' time). At 8 a second 2,242 fsyncs take 280 s. The flushes could also be few because Firefox had
 stopped for another reason; that is not excluded.
 
+With the profile in memory no start stood: five times two tabs at once (39 to 65 s, load 65 to 75) and fifteen
+alone (23 to 27 s), on edf841846, the page before the merge. On the merged page only R4's ten runs speak.
+
 Two other starts of that kind stood for 180 s this week and named no cause: `scratch-r1/r56.log` (Firefox) and
 `scratch-03/pop-two.log`. Not looked into further.
 
@@ -73,8 +76,6 @@ Two other starts of that kind stood for 180 s this week and named no cause: `scr
 
 ### Left
 
-- Queued: Firefox with its profile in memory, five times two tabs at once and fifteen times alone, on the page as
-  it is (`work/swarm/scratch-r5/open-more.log`). One that stands there is another cause.
 - A person's Firefox on a slow or busy disk still waits for 875 fsyncs, and the page says nothing meanwhile. An
   image the image cache cannot hold (no room) is now downloaded again by the next build, where its packs were
   kept before.
