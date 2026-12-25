@@ -130,11 +130,11 @@ const sinkCounts = {
   href: { ".href =": 1 },
   html: { "srcdoc": 1, "DOMParser": 1, "setAttribute(": 7, "replaceSync": 2 },
   input: { "cssText": 2 },
-  microphone: { "setAttribute(": 2, "cssText": 2 },
+  microphone: { "setAttribute(": 1 },
   packages: { "createObjectURL": 1 },
-  snapshot: { "insertAdjacentHTML": 1, ".href =": 1, "location.": 2, "replaceSync": 1 },
-  upload: { "innerHTML": 1, "replaceSync": 1 },
-  page: { "setAttribute(": 5, "location.": 1, "import(": 4, "createObjectURL": 3, "replaceSync": 1, "cssText": 3 },
+  snapshot: { "insertAdjacentHTML": 1, ".href =": 1, "location.": 2 },
+  upload: { "innerHTML": 1 },
+  page: { "setAttribute(": 5, "location.": 1, "import(": 4, "createObjectURL": 3, "replaceSync": 2, "cssText": 2 },
   site: { ".href =": 3, "setAttribute(": 1, "window.open": 1, "location.": 10, "import(": 12, "createObjectURL": 2, "replaceSync": 1 },
 };
 

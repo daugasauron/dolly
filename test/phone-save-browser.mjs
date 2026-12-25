@@ -63,7 +63,7 @@ await browserTest("phone save", { image: "system", timeout: 400_000 }, async ({ 
   await page.fill("#session-name", "by-finger");
   await touch("#session-save");
   await page.waitForFunction(() => document.documentElement.dataset.sessionStatus === "saved");
-  assert.equal(await page.evaluate(() => document.querySelector("#session-dialog").open), false);
+  await page.waitForFunction(() => !document.querySelector("#session-dialog").open);
 
   // The list of saves, and the save opened from it.
   await page.goto(`${server.origin}/sessions/`);

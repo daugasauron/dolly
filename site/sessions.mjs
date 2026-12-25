@@ -9,6 +9,9 @@ import { exportSessionFile, importSessionFile } from "./session-file.mjs";
 import { clearPackStore, packStoreSize } from "../page/pack-store.mjs";
 import { clearRuntime, keepRuntime, runtimeKept } from "../host/snapshot/offline.mjs";
 import { alphabetical } from "./alphabetical.mjs";
+import { adoptLook, ask } from "../page/look.mjs";
+
+adoptLook();
 
 const site = new URL("../", import.meta.url);
 
@@ -73,7 +76,7 @@ async function refresh() {
       }],
       // The save under its new name first, then the old one removed: an interruption leaves both.
       ["Rename", async () => {
-        const name = window.prompt(`Rename '${record.name}' to:`, record.name)?.trim();
+        const name = (await ask({ title: "Rename this save", text: record.name, label: "New name", value: record.name, yes: "Rename" }))?.trim();
         if (!name || name === record.name) return;
         if (!validSessionName(name)) throw new Error(invalidName);
         const saved = await loadStoredSession(record.name);
@@ -83,7 +86,8 @@ async function refresh() {
         await refresh();
       }],
       ["Delete", async () => {
-        if (!window.confirm(`Delete the local save '${record.name}'? This cannot be undone. Export it first if you need a backup.`)) return;
+        if (!await ask({ title: "Delete this save?", yes: "Delete",
+          text: `'${record.name}' goes from this browser. This cannot be undone. Export it first if you need a backup.` })) return;
         await deleteStoredSession(record.name);
         await refresh();
       }],
@@ -126,8 +130,8 @@ input.addEventListener("change", () => {
     const modules = record.image === "custom"
       ? (await import("./dollyfile-view.mjs")).inspectDollyfile(record.customImage.source).hostRequirements
       : DOLLY_IMAGES.find(({ image }) => image === record.image)?.hostRequirements;
-    const name = window.prompt(`Import session as (it starts ${record.image} with ` +
-      `${modules?.join(", ") ?? "host modules this release does not list"}):`, record.name);
+    const name = await ask({ title: "Import session", label: "Session name", value: record.name, yes: "Import",
+      text: `It starts ${record.image} with ${modules?.join(", ") ?? "host modules this release does not list"}.` });
     if (name === null) { await refresh(); return; }
     record.name = name.trim();
     if (!validSessionName(record.name)) throw new Error(invalidName);
