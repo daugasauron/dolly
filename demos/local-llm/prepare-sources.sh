@@ -7,7 +7,7 @@ fi
 if has_image llama; then
   node scripts/build-source-tar.mjs "${static_dir}/llama/engine.tar" demos/local-llm/main.cpp /tmp/dolly-llama/main.cpp
 fi
-if has_image pi-local; then
+if has_image pi-llm; then
   node scripts/build-source-tar.mjs "${static_dir}/llama/provider.tar" \
     demos/local-llm/client.mjs /usr/lib/dolly-llm/client.mjs \
     demos/local-llm/model.mjs /usr/lib/dolly-llm/model.mjs \
