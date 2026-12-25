@@ -44,7 +44,7 @@ and the kernel's messages:
   saved NUMBER SIZE STATUS     a csv's or png's end: the path written, else the error
   list 0 SIZE                  the installed distributions, "NAME VERSION" a line, by name
   files 0 SIZE                 the files under HOME and FILE's folder, a path a line
-  loading 0 SIZE               the package that warm loads; none: it has ended
+  loading 0 SIZE               the package that warm loads; none: it has ended, or Python is up
 
 A cell's last expression is shown, unless the cell ends with ";", and so is
 what show(value) is given. At a cell's end each open pyplot figure is shown
@@ -449,6 +449,7 @@ def interrupt(*signalled):
 
 def serve():
     signal.signal(signal.SIGINT, interrupt)
+    send("loading", 0)
     while True:
         try:
             wanted = work.get()

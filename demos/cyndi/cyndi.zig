@@ -166,6 +166,8 @@ var incoming: std.ArrayList(u8) = .empty;
 // Whether it was told to load what the file imports, and the package it loads.
 var warmed = false;
 var loading: [64:0]u8 = @splat(0);
+// Whether Python is up, which its first loading message says: a signal before that would end it.
+var up = false;
 
 fn loadingName() []const u8 {
     return std.mem.sliceTo(&loading, 0);
@@ -202,6 +204,7 @@ fn startKernel() void {
     _ = c.fcntl(output[0], c.F_SETFL, c.O_NONBLOCK);
     kernel = pid;
     warmed = false;
+    up = false;
     to_kernel = input[1];
     from_kernel = output[0];
     incoming.clearRetainingCapacity();
@@ -246,6 +249,7 @@ fn kernelEnded() void {
     dropQueue();
     installing = false;
     loading[0] = 0;
+    interrupted_at = 0;
     missing.clearRetainingCapacity();
 }
 
@@ -578,7 +582,10 @@ fn message(kind: []const u8, number: u64, arguments: [3]i64, payload: []const u8
             block.title = allocator.dupe(u8, title(payload)) catch &.{};
             block.source = fingerprint(payload);
         },
-        .loading => _ = printZ(&loading, "{s}", .{payload[0..@min(payload.len, 60)]}),
+        .loading => {
+            up = true;
+            _ = printZ(&loading, "{s}", .{payload[0..@min(payload.len, 60)]});
+        },
         .missing => {
             missing.clearRetainingCapacity();
             missing.appendSlice(allocator, payload) catch {};
@@ -701,7 +708,7 @@ fn interrupt() void {
     dropQueue();
     if (!cellRunning() or kernel == 0) return;
     if (interrupted_at != 0 and now() - interrupted_at >= 1000) {
-        if (loading[0] != 0) return request("interrupt", 0, "", &.{}); // The cells stop once the package is in, and Python lives.
+        if (!up or loading[0] != 0) return request("interrupt", 0, "", &.{}); // The cells stop once Python is up and the package in, and Python lives.
         _ = c.kill(kernel, c.SIGINT);
         note("SIGINT sent: a cell waiting in a system call stops, a kernel computing in native code ends");
     } else if (interrupted_at == 0) {

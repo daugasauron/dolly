@@ -87,10 +87,13 @@ await demoTest("cyndi in a session", { image: "cyndi", browser: process.env.DOLL
   await delay(3000);
   assert.equal((await seen(page, green)).count, 0);
   // From the first line, each Shift+Enter runs a cell and goes to the next. Stopped at once,
-  // most often while Python still starts: x and the loop that waits behind it.
+  // most often while Python still starts: x and the loop that waits behind it. Stopped again a second
+  // later, when a cell that runs would get a signal: Python, not up yet, must live.
   await click(page, code, firstLine);
   await page.keyboard.press("Shift+Enter");
   await page.keyboard.press("Shift+Enter");
+  await chord(page, ".");
+  await delay(700);
   await chord(page, ".");
   // x, then the second loop, stopped once its red square says that it runs, then x's square.
   await click(page, code, firstLine);
