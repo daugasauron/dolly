@@ -141,7 +141,7 @@ FILE /usr/share/cher/run
       files) exec adele "${2:-/home/dolly}" ;;
       fit)
         # An X client's window made its screen's size, until it has kept that for a moment: a toolkit
-        # asks for its own size as it opens. After 20 seconds it is left as it is.
+        # asks for its own size as it opens. 20 seconds after its first window it is left as it is.
         # The search leaves out a window without a class (the Craft programs'): the one under the
         # pointer then, unless that is the root.
         root=$(xdotool search --maxdepth 0 --name '')
@@ -152,10 +152,10 @@ FILE /usr/share/cher/run
         }
         kept=0 tries=0
         while test $kept -lt 3 && test $tries -lt 200; do
-          tries=$((tries + 1))
           sleep 0.1
           screen=$(xdotool getdisplaygeometry) || exit
           if ! find; then kept=0; continue; fi
+          tries=$((tries + 1))
           kept=$((kept + 1))
           size=$(xdotool getwindowgeometry --shell $window | sed -n 's/^WIDTH=//p;s/^HEIGHT=//p' | tr '\n' ' ')
           test "$size" = "$screen " || xdotool windowmove $window 0 0 windowsize $window 100% 100%
