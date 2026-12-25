@@ -96,7 +96,7 @@ await browserTest("the front page's links", { image: null, timeout: 1_800_000,
   assert.equal(await held.evaluate(() => { const { contentWindow } = document.querySelector(".dolly-window iframe"); contentWindow.first = true; return contentWindow.document.documentElement.dataset.dollyStatus; }), "loading");
   packsHeld = undefined;
   await card.getByRole("button", { name: "Try again" }).click();
-  await inside(() => { const { first, document: page } = document.querySelector(".dolly-window iframe").contentWindow; return !first && page.documentElement.dataset.dollyStatus === "ready"; });
+  await inside(() => { const { first, document: page } = document.querySelector(".dolly-window iframe").contentWindow; return !first && page.documentElement?.dataset.dollyStatus === "ready"; });
   await card.waitFor({ state: "detached" });
   release.resolve();
   await context.close();
