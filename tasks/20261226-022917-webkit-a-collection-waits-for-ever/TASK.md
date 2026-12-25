@@ -50,4 +50,5 @@ and all four stops were starts 5 and 11 of a browser. The stacks tell the kind, 
 **The browser's own pipes** (`pipeThrough`) release their reader through the same function, under the same lock. By the source they cannot stand
 there: a collection visits a reader only from its JavaScript object, and a pipe's reader has none. Measured is little: 0 of 3 turns of 15 s.
 
-**Decided 26 December, about 04:17:** the mend goes in (coordinator); R4 joins it. **Done when** it is in main and the front page's test has run whole in WebKit.
+**Decided 26 December, about 04:17:** the mend goes in (coordinator); R4 joined it (round/last-page). The front page's test then passed whole
+in Chrome, Firefox and WebKit (R4's report). **Done when** it is in main.
