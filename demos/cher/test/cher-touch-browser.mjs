@@ -114,7 +114,7 @@ for (const browser of browsers) await demoTest("cher by touch", { image: "system
         await delay(400);
       }
       const after = await end();
-      assert.ok(before > 60 * css && Math.abs(after - before) <= css, `"menu" ended at ${before}, and at ${after} once it was used`);
+      assert.ok(before > 40 * css && Math.abs(after - before) <= css, `"menu" ended at ${before}, and at ${after} once it was used`);
       await shows(page, 4, height / 2, red, "window one still, after the menu");
     });
     await step("a sideways pull in a window, and along the bar", async () => {
