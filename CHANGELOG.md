@@ -18,6 +18,7 @@
   - `forest`: every line Dolly's own source ever had. A file is a trunk, a line a ray in its wood; tap one to read it.
   - `machine`: a command typed there is shown from inside: its calls of the kernel, its files and its memory.
   - `rise`: a city of its own code, and Lua or Git as a city whose houses rise while their files are compiled.
+  - `shakira`: a house whose rooms hold your windows, with programs in them.
 - `deep-hedger` is made anew: a day's option quotes turned back into the futures of the stock under which hedging costs what
   they say.
 - The page's own dialogs (save, upload, a program's question for a device, the list of saves) share one look in Dolly's

@@ -1,0 +1,8 @@
+DOLLY 8
+PACKAGE shakira-film
+REQUIRES HOST runtime@0
+
+# The film of the house's fourth room, which the house fetches after its first picture.
+FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
+SOURCE /dist/static/shakira/film.mp4 c52f5fb1c5e9066f1c5e9a24a3c454f6df3baa90bd4fc2520bfa6f0b11015ef1 /usr/share/shakira/film.mp4
+FILE /usr/share/shakira/film.mp4

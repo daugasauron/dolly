@@ -32,6 +32,7 @@ README. Demos may use each other; the core never uses a demo.
 - [gtk](gtk/README.md): the libraries GTK is built on, GLib and PCRE2, as packages; GObject programs pass through Binaryen's cast emulation.
 - [imagemagick](imagemagick/README.md): ImageMagick, `magick` and its ImageMagick 6 commands, built inside Dolly by its own configure, as a package.
 - [javascript](javascript/README.md): QuickJS-ng, Janis and TypeScript, each a package.
+- [jumping-jack](jumping-jack/README.md): a drawing cut out and hung on strings, in a window, as a package.
 - [landing](landing/README.md): a start page drawn by Dolly, at `/landing/`: cher, a screen of tiles that fetch what they open, and the page's links through `href@0`.
 - [lean](lean/README.md): Lean 4.36, bootstrapped inside Dolly from upstream's stage0, with Lake building programs through `cc`, as a package.
 - [llvm](llvm/README.md): LLVM, Clang and LLD built inside Dolly by its own `cc`, and the resulting compiler.
@@ -45,13 +46,17 @@ README. Demos may use each other; the core never uses a demo.
 - [pi-gpui](pi-gpui/README.md): Pi GPUI, a native window for the Pi coding agent on cher, built inside Dolly by Cargo, as a package.
 - [padu](padu/README.md): Padu, projects, tasks and terminals for the Pi coding agent in a window on cher, built inside Dolly by Cargo, as a package.
 - [company](company/README.md): workspaces a company builds from the npm packages for its people (engineering, support, finance, people), with stand-in services to try them on.
+- [play](play/README.md): `play`, a video and music player in a window on cher, over FFmpeg's libraries, as a package.
 - [python](python/README.md): CPython and stock pip over the HTTP broker.
 - [rclone](rclone/README.md): rclone, which keeps a folder of the session in step with a folder a WebDAV server holds, as a package.
 - [rise](rise/README.md): Git, Lua and the city itself compiled in the tab, each a city whose houses rise as long as a compiler is busy with them.
 - [rts](rts/README.md): Seven Kingdoms, a real-time strategy game.
 - [rust](rust/README.md): rustc and Cargo built inside Dolly, ripgrep and fd.
 - [sdl2](sdl2/README.md): SDL2 over the Dolly framebuffer.
+- [shakira](shakira/README.md): a window manager whose windows hang in a room, of paper or glass, their programs running in them, in Mojo on `gpu@0`.
+- [snow-globe](snow-globe/README.md): a village behind glass to shake, in a window, as a package.
 - [speech](speech/README.md): speech to text from the microphone, and `voice`: a terminal program worked by speech and buttons a finger taps.
+- [sweep](sweep/README.md): a folder as a city of its files, in which each search and each agent's work is seen, in Mojo, as a package.
 - [tesseract](tesseract/README.md): Tesseract, OCR with English and Japanese models, and Leptonica, built inside Dolly by their CMake projects, as packages.
 - [tmux](tmux/README.md): tmux on pseudo-terminals, as a package; libevent and NetBSD's terminfo library as packages.
 - [tools](tools/README.md): SQLite, jq, the xz, zstd, bzip2, lz4 and pigz compressors, zip and unzip, tree, bc, xxd, base64, Meson, yacc, flex and gperf, wabt and Binaryen, toybox's grep and sed, a tar that writes archives, a small vi and the dte editor, and the libraries other demos build with (pkgconf, libpng, FreeType, Brotli, libjpeg-turbo, libtiff, expat, {fmt}), as packages built from their release archives.

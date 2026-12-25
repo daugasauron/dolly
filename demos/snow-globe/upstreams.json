@@ -1,0 +1,3 @@
+[
+{"name": "Snow globe", "use": "the snow-globe-build package", "licence": "MIT", "repository": "https://github.com/daugasauron/dolly", "sources": ["dist/static/snow-globe/card.hpp", "dist/static/snow-globe/globe.hpp", "dist/static/snow-globe/own.hpp", "dist/static/snow-globe/sound.hpp", "dist/static/snow-globe/main.cpp", "dist/static/snow-globe/still/wide.jpg", "dist/static/snow-globe/still/upright.jpg", "dist/static/bench/bench.hpp"]}
+]

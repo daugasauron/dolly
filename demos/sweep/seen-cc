@@ -1,0 +1,16 @@
+#!/bin/sh
+# seen-cc SOURCE.c OBJECT.o FLAGS...: compiles, and tells `sweep -f $SEEN` what was read and written, as one of cc1, cc2, ...
+# The headers are those the compiler lists itself (-MD), so they are told once it is done.
+source=$1 object=$2
+shift 2
+n=1
+while ! mkdir "$SEEN.$n" 2>/dev/null; do n=$((n + 1)); done
+echo "cc$n r $source" >> "$SEEN"
+cc "$@" -MD -MF "$SEEN.$n/d" -c "$source" -o "$object"
+status=$?
+if test $status = 0; then
+  awk -v who="cc$n" 'NR == 1 { sub(/^[^:]*:/, "") } { for (i = 2 - (NR > 1); i <= NF; i++) if ($i !~ /^[\/\\]/) { sub(/^\.\//, "", $i); print who, "r", $i } }' "$SEEN.$n/d" >> "$SEEN"
+  echo "cc$n w $object $(wc -c < "$object" | tr -d ' ')" >> "$SEEN"
+fi
+rm -r "$SEEN.$n"
+exit $status

@@ -33,18 +33,19 @@ test("every command of a use comes with the package", () => {
 
 // A package with a command or a library of its own that people may want and no row: write one, or name it here with those only others need.
 const inner = new Set(`
-  adwaita-icon-theme-legacy amy amy-categories amy-gui amy-guide anykey boost-headers cbindgen cher-apps cher-build cher-session cimgui contourpy core
-  cppy cycler desktop-file-utils desktop-wallpaper display dmenu dolly-docs dolly-window dollyfile dominoes-build enet enya et-xmlfile forest-build forest-lines fullscreen-bar
-  ghostty-gtk glib glslang gmqcc gn gnu-config godot gpu-window gravity-build gtk-runtime gtk4-check gtksourceview4 hedger icewm icu imgui-sdl2 imgui-x11 janis-install
-  kernel kiwisolver ladybird-js ladybird-whitney landing-home lean lean-meta lean-std libadwaita libdolly-aretha libdolly-audio libdolly-clipboard
-  libdolly-display libdolly-download libdolly-gpu libdolly-http libdolly-input libdolly-microphone libdolly-nena libdolly-packages libdolly-threads
-  libdolly-touch libdolly-upload libepoxy libevent libffi libhandy libmd libogg librsvg2.40 libsodium libterminfo libvorbis libxfont2 libxft
-  libxkbcommon libxkbfile llama-cpp llvm22 machine-build machine-tape markupsafe max mesa meson-python minizip-ng mojo-terminal nena noto-sans-jp openal opencolorio openexr
-  openjph opentelemetry-cpp packaging parakeet pi pi-pane pixman posix premake protox pybind11 pyparsing pyproject-metadata pystring
-  python-dateutil python-tzdata qt-check rise-build rise-git rise-projects rise-seen robin-map sdl2-x11 session-recover setuptools setuptools-scm shared-mime-info spidermonkey
-  spirv-wgsl stack-wrap tina transcribe twm tzdata urw-base35-fonts vendor-crates versioneer voice wasm-sse whitney-fonts workspace-session world-build
-  x11-clipboard x11-libs x11-locale x11-window xcb-util xclock xdotool xeyes xkbcomp xkeyboard-config xonotic-data xonotic-engine xonotic-shaders
-  xorg-server xterm zenity zero-ad-data zero-ad-engine zsh`.trim().split(/\s+/));
+  adwaita-icon-theme-legacy agents-repo amy amy-categories amy-gui amy-guide anykey boost-headers cbindgen cher-apps cher-build cher-session cimgui
+  contourpy core cppy cycler desktop-file-utils desktop-wallpaper display dmenu dolly-docs dolly-window dollyfile dominoes-build enet enya et-xmlfile
+  forest-build forest-lines fullscreen-bar ghostty-gtk glib glslang gmqcc gn gnu-config godot gpu-window gravity-build gtk-runtime gtk4-check
+  gtksourceview4 hedger icewm icu imgui-sdl2 imgui-x11 janis-install jumping-jack-build kernel kiwisolver ladybird-js ladybird-whitney landing-home
+  lean lean-meta lean-std libadwaita libdolly-aretha libdolly-audio libdolly-clipboard libdolly-display libdolly-download libdolly-gpu libdolly-http
+  libdolly-input libdolly-microphone libdolly-nena libdolly-packages libdolly-threads libdolly-touch libdolly-upload libepoxy libevent libffi libhandy
+  libmd libogg librsvg2.40 libsodium libterminfo libvorbis libxfont2 libxft libxkbcommon libxkbfile llama-cpp llvm22 machine-build machine-tape
+  markupsafe max mesa meson-python minizip-ng mojo-terminal nena noto-sans-jp openal opencolorio openexr openjph opentelemetry-cpp packaging parakeet
+  pi pi-pane pixman play posix premake protox pybind11 pyparsing pyproject-metadata pystring python-dateutil python-tzdata qt-check rise-build
+  rise-git rise-projects rise-seen robin-map sdl2-x11 session-recover setuptools setuptools-scm shakira-build shared-mime-info snow-globe-build
+  spidermonkey spirv-wgsl stack-wrap sweep-build tina transcribe twm tzdata urw-base35-fonts vendor-crates versioneer voice wasm-sse whitney-fonts
+  workspace-session world-build x11-clipboard x11-libs x11-locale x11-window xcb-util xclock xdotool xeyes xkbcomp xkeyboard-config xonotic-data
+  xonotic-engine xonotic-shaders xorg-server xterm zenity zero-ad-data zero-ad-engine zsh`.trim().split(/\s+/));
 test("a package without a row is one that others need", () => {
   const known = new Set(rows.map(({ name }) => name));
   assert.deepEqual([...packages.keys()].filter(name => !known.has(name) && !inner.has(name)), []);

@@ -1,0 +1,476 @@
+DOLLY 8
+APPLICATION shakira
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST gpu@0
+REQUIRES HOST http@0
+REQUIRES HOST dso@0
+REQUIRES HOST threads@0
+REQUIRES HOST aretha@0
+REQUIRES HOST audio@0
+REQUIRES HOST packages@0
+REQUIRES HOST nena@0
+REQUIRES HOST upload@0
+REQUIRES HOST download@0
+REQUIRES HOST snapshot@0
+
+# shakira's house (demos/shakira): six rooms, home, amy, office, pictures, demos and workshop. The image holds what the first
+# picture and the first room need; the others' pictures hang until amy has fetched them (/etc/shakira/needs), those of the
+# large ones until they are pressed (`poster`).
+INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa0004c907
+INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
+INSTALL /Dollyfile-amy b93f7e8e877ad0339bffabceb28178c677fc9ace2f6c56157f81c192c034c18f
+INSTALL /Dollyfile-nena 5ef8637929e8b7552705403c8abfab037ab4f172f1d3f0ee6cdc9e8d03163ad9
+INSTALL /Dollyfile-transfer 1a1154bcb7e6d00671fbf7b67e24b0b343769539baf1fbc33af970a0d720cc46
+INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 770540d741038414dd299dd7f701159fed00db8c7d5261c05781b9fdc799946f
+INSTALL /demos/whitney/Dollyfile-whitney-fonts 637a0d27a9434602ed335ecbc2eb48a374d648f3066b7bf9160d8bcb07fcf0d1
+INSTALL /demos/shakira/Dollyfile-shakira-build 6e5d044ff78a2e781bf0482090b9d6164e5021d7ee6b1071f32d9300336081d6
+INSTALL /demos/shakira/Dollyfile-shakira-apps 5f94fc34d46e248957e9de9ba37f8f42c880d8c7880e0bcd8c6797ec1cbad221
+INSTALL /demos/enya/Dollyfile-amy-guide 019831e59018576e05d1a120f51d187a243d8c0300894f8ff8d6bcdee24bb568
+INSTALL /demos/adele/Dollyfile-adele f7efca99fb1daad44cc1b1c3f805e952bf42ab46b93d45a1948c6c2eadcf7dc8
+INSTALL /demos/cher/Dollyfile-cher-apps 4411619e5d7fa93057069f6699f7ed555417ae2d873b452b974c521ceb9df453
+INSTALL /demos/desktop/Dollyfile-amy-categories 4bb779c342ac490f201d8ce2026fc82c8179ccf97664b91e1b49269ed8ac7e69
+# What hangs for each program until it opens: a picture of its window, by the command's name.
+SOURCE /dist/static/shakira/stills.tar ec4c2714c5095448176bb1c1adf3638926ce10324032ec06fabdfef0a96011c1 /tmp/stills.tar
+SLOP tar -xf /tmp/stills.tar -C / && rm /tmp/stills.tar
+FOLDER /usr/share/shakira/stills
+SOURCE /dist/static/shakira/great-wave.jpg c2c65f3686645f7a992b697d5715c18630f11fc9889f96a6fa1634934ac1103d /workspace/pictures/great-wave.jpg
+FOLDER /workspace/pictures
+FILE /workspace/tides.csv
+    place,hour,metres
+    Enoshima,03,1.42
+    Enoshima,09,0.31
+    Enoshima,15,1.18
+    Enoshima,21,0.52
+    Shimoda,03,1.55
+    Shimoda,09,0.28
+    Shimoda,15,1.31
+    Shimoda,21,0.47
+    Naruto,03,1.71
+    Naruto,09,0.12
+    Naruto,15,1.60
+    Naruto,21,0.20
+FILE /workspace/try-this.txt
+    Pull a cable out of the ring at the right edge of a window, and let go in the air.
+    The room asks what it should go to. Take "Find its edges" for the picture.
+    
+    A number in a command's line can be pulled to the left and right. What hangs behind
+    it follows. From the new window's ring the next cable can be pulled, and so on.
+    
+    This text has a ring as well: pull at it, and count its words. So have the film and
+    the files: what comes out of theirs is the file that is chosen. In the shell,
+    ls -l | pour puts a command's output into the ring of its window.
+    
+    Files dropped onto the page land in this folder. The numbers in tides.csv are made up.
+FILE /usr/share/shakira/page.html
+    <!DOCTYPE html><meta charset="utf-8"><title>A house of windows</title>
+    <style>
+      body { margin: 0; font: 19px/1.5 serif; color: #2b2722; background: #efe6d2 }
+      header { background: linear-gradient(#e9a35c, #d9694a 60%, #7c3f58); color: #fff; padding: 34px 44px 26px }
+      h1 { font-size: 50px; line-height: 1; margin: 0 0 8px } header p { margin: 0; font-size: 21px }
+      main { padding: 18px 44px } h2 { font-size: 24px; margin: 18px 0 4px } p { margin: 0 0 12px }
+      canvas { display: block; background: #fffdf6; border: 1px solid #a8977a; touch-action: none }
+    </style>
+    <header><h1>A house of windows</h1><p>Each of them is a program, and each still answers where it hangs.</p></header>
+    <main>
+    <h2>Draw here, however it is turned</h2>
+    <canvas id="board" width="820" height="230"></canvas>
+    <h2>What is around you</h2>
+    <p>Six rooms over the sea, and in each of them programs at work: a shell and your files, amy with what else there is, an
+    office, pictures, demos and a workshop. They run in one tab: a small kernel in WebAssembly holds their files, their
+    processes and their windows. A room nobody looks into rests.</p>
+    <p>The house is a program as well, shakira, in Mojo. For each pixel it asks the graphics card what a ray from your eye
+    meets: a window, a window in the floor or in the water, a wall or the night. The light on the walls is the windows' own.</p>
+    <h2>What to do</h2>
+    <p>Take a window by its title and hang it anywhere round you; pull at its edges; a double click on the title makes it as large
+    as the screen. Drag beside the windows to look round. <b>Programs</b>, below, opens whatever there is and fetches what is not
+    here yet; <b>House</b> takes you out before all six rooms. A right click has more, and <b>`</b> shows the keys.</p>
+    </main>
+    <script>
+      const board = document.getElementById("board"), ink = board.getContext("2d");
+      ink.lineWidth = 5; ink.lineCap = "round"; ink.strokeStyle = "#1f6feb";
+      let from = null;
+      const at = event => { const box = board.getBoundingClientRect(); return [event.clientX - box.left, event.clientY - box.top]; };
+      board.addEventListener("mousedown", event => {
+        from = at(event); ink.fillStyle = "#d62828"; ink.beginPath(); ink.arc(...from, 7, 0, 7); ink.fill();
+      });
+      addEventListener("mousemove", event => {
+        if (!from) return;
+        const to = at(event); ink.beginPath(); ink.moveTo(...from); ink.lineTo(...to); ink.stroke(); from = to;
+      });
+      addEventListener("mouseup", () => { from = null; });
+    </script>
+FILE /etc/dolly/shell
+    #!/bin/slop
+    # What the shell in the room shows first: where one is, and what can be done there.
+    cd /workspace
+    clear
+    printf '\033[33mThis is a shell, in a window like any other.\033[0m\n\n'
+    if [ -e /tmp/shakira/fingers ]; then
+        printf 'Keyboard, below, lets you type.\n\n'
+        exec /bin/slop
+    fi
+    printf '  \033[33mdrag\033[0m a title to carry a window, an edge to size it\n'
+    printf '  \033[33mdouble click\033[0m a title: as large as the screen, and back\n'
+    printf '  \033[33mright click\033[0m for a menu, on a title or beside the windows\n'
+    printf '  \033[33mdrag\033[0m beside a window to look round: the room goes all the way\n\n'
+    printf '  \033[33mPrograms\033[0m, below, finds and opens everything there is, and what is not here yet\n\n'
+    printf 'Rather keys? \033[33m`\033[0m (under Esc) shows them all, \033[33m` Space\033[0m finds a program.\n\n'
+    exec /bin/slop
+FILE /etc/dolly/editor
+    #!/bin/slop
+    cd /usr/src/dolly
+    NVIM_NOTTYFAST=1 nvim kernel/pty.c
+    exec /bin/slop
+FILE /etc/dolly/notes
+    #!/bin/slop
+    # An editor on a file of one's own.
+    cd /workspace
+    NVIM_NOTTYFAST=1 nvim notes.txt
+    exec /bin/slop
+FILE /etc/shakira/programs
+    terminal terminal
+    files adele /workspace
+    web ladybird file:///usr/share/shakira/page.html
+    notes SHELL=/etc/dolly/notes terminal
+    film /etc/shakira/film
+    globe snow-globe
+    amy store
+    picture view /workspace/pictures/great-wave.jpg
+    command box
+# What the image does not hold: a command's word, the name of its picture, and the packages it needs; the smallest first, as they are fetched.
+FILE /etc/shakira/needs
+    /etc/shakira/city city sweep-build agents-repo
+    SHELL=/etc/dolly/editor editor nvim agents-repo
+    SHELL=/etc/dolly/notes notes nvim
+    snow-globe snow-globe snow-globe-build
+    /etc/shakira/film film play shakira-film
+    ladybird ladybird ladybird-whitney
+    system-monitor system-monitor system-monitor
+    SHELL=/etc/shakira/python python python
+    sheets gridcraft gridcraft xorg-server xdotool
+    writer wordcraft wordcraft xorg-server xdotool
+    slides deckcraft deckcraft xorg-server xdotool
+    images photocraft photocraft xorg-server xdotool
+# fetch PACKAGE: brings it with amy; .said is what amy says of it, .over is there when it has ended. fetch stop PACKAGE: another one
+# is wanted first; the parts that have come are kept by the page.
+FILE /etc/shakira/fetch
+    #!/bin/slop
+    at=/tmp/shakira/coming
+    if [ "$1" = stop ]; then
+        kill $(cat $at/$2.pid)
+        exit
+    fi
+    mkdir -p $at
+    while [ -e /tmp/shakira/early/$1 ]; do sleep 0.2; done
+    amy install --progress $1 2> $at/$1.said > /dev/null &
+    echo $! > $at/$1.pid
+    wait $!
+    echo $? > $at/$1.over
+# have PACKAGE: fetches it where it is not here, and says so over the bar.
+FILE /etc/shakira/have
+    #!/bin/slop
+    [ -e /etc/dolly/files/$1 ] && exit
+    mkdir -p /tmp/shakira/doing
+    if mv /tmp/shakira/early/$1 /tmp/shakira/doing/$1 2> /dev/null; then
+        while [ -e /tmp/shakira/doing/$1 ]; do sleep 0.2; done
+        [ -e /etc/dolly/files/$1 ] && exit
+    fi
+    amy install --progress $1 2> /tmp/shakira/doing/$1 > /dev/null
+    status=$?
+    [ $status = 0 ] || { echo "$1 did not come" >> /tmp/shakira/doing/$1; sleep 5; }
+    rm -f /tmp/shakira/doing/$1
+    exit $status
+# early PACKAGE: fetches quietly what will soon be wanted, once nothing else has been fetched for some seconds. Whoever wants it
+# meanwhile (have) shows how far it is and waits for it.
+FILE /etc/shakira/early
+    #!/bin/slop
+    quiet=0
+    while [ $quiet -lt 3 ]; do
+        sleep 1
+        quiet=$((quiet + 1))
+        for one in /tmp/shakira/doing/* /tmp/shakira/coming/*.pid; do
+            [ -e "$one" ] && [ ! -e "${one%.pid}.over" ] && quiet=0
+        done
+    done
+    [ -e /etc/dolly/files/$1 ] && exit
+    mkdir -p /tmp/shakira/early
+    amy install --progress $1 2> /tmp/shakira/early/$1 > /dev/null
+    rm -f /tmp/shakira/early/$1 /tmp/shakira/doing/$1
+# Their small pictures: strokes from point to point on a square of 24.
+FILE /etc/shakira/icons
+    terminal 2 4 22 4 22 20 2 20 2 4 / 6 9 10 12 6 15 / 12 16 17 16
+    files 2 19 2 5 9 5 11 8 22 8 22 19 2 19
+    web 22.0 12.0 21.2 15.8 19.1 19.1 15.8 21.2 12.0 22.0 8.2 21.2 4.9 19.1 2.8 15.8 2.0 12.0 2.8 8.2 4.9 4.9 8.2 2.8 12.0 2.0 15.8 2.8 19.1 4.9 21.2 8.2 22.0 12.0 / 16.5 12.0 16.2 15.8 15.2 19.1 13.7 21.2 12.0 22.0 10.3 21.2 8.8 19.1 7.8 15.8 7.5 12.0 7.8 8.2 8.8 4.9 10.3 2.8 12.0 2.0 13.7 2.8 15.2 4.9 16.2 8.2 16.5 12.0 / 2 12 22 12
+    notes 5 2 15 2 19 6 19 22 5 22 5 2 / 8 10 16 10 / 8 14 16 14 / 8 18 13 18
+    film 2 5 22 5 22 19 2 19 2 5 / 10 9 15 12 10 15 10 9
+    globe 6.5 16.5 4.8 14.6 3.8 12.2 3.5 9.6 4.0 7.1 5.3 4.8 7.1 3.0 9.4 1.9 12.0 1.5 14.6 1.9 16.9 3.0 18.7 4.8 20.0 7.1 20.5 9.6 20.2 12.2 19.2 14.6 17.5 16.5 / 5 22 7 17 17 17 19 22 5 22 / 12 6 8.5 13 15.5 13 12 6
+    amy 3 8 12 3 21 8 21 17 12 22 3 17 3 8 / 3 8 12 13 21 8 / 12 13 12 22
+    picture 2 4 22 4 22 20 2 20 2 4 / 2 17 8 10 13 16 16 13 22 19
+    command 2 6 14 6 14 18 2 18 2 6 / 14 12 22 12 / 19 9 22 12 19 15
+# Megabytes that a package fetches, itself without what it needs.
+FILE /etc/shakira/sizes
+    adele 0.3 adwaita-icon-theme-legacy 2.2 agents-repo 4.9 airtime-godot 0.2 amy 0.1 amy-categories 0.2
+    amy-gui 1.3 anykey 0.0 base64 0.1 bc 0.2 binaryen 3.7 blender 82.2
+    boost-headers 15.4 box3d 0.6 brotli 0.4 bzip2 0.2 cargo 8.2 cbindgen 1.2
+    cc 30.5 cher-apps 0.2 cher-build 0.7 cher-session 0.3 cimgui 0.7 classicube-agent 1.1
+    classicube-game 1.3 clip 0.0 cmake 11.2 codex 45.1 contourpy 0.3 core 0.7
+    cppy 0.1 curl 0.1 cycler 0.1 cyndi 2.7 cython 1.3 deckcraft 26.6
+    desktop-file-utils 0.9 desktop-wallpaper 0.1 display 3.4 dmenu 1.4 dodge-the-creeps 1.7
+    dolly-docs 0.1 dollyfile 0.1 donna 12.0 draco 0.6 dte 0.4 duckdb 13.9
+    eigen 1.7 emacs 63.8 emacs-gtk 12.9 enet 0.1 enya 0.2 esbuild 5.8
+    et-xmlfile 0.1 evince 8.5 expat 0.1 fd 1.3 ffmpeg 25.5 fingers-build 0.2
+    flex 0.2 fmt 0.2 fonttools 1.2 freetype 0.6 fullscreen-bar 0.7 galculator 7.3
+    geany 8.6 ghostty-gtk 26.6 git 1.8 git-http 0.6 glib 5.4 glslang 1.4
+    gmqcc 0.2 gn 1.1 gnu-config 0.1 go 75.5 godot 15.6 godot-editor 60.6
+    gperf 0.1 gpicview 7.2 gpu-window 0.9 gridcraft 23.1 gtk-runtime 0.2 gtk3 5.4
+    gtk4-check 8.1 gtksourceview4 0.9 gzip 0.1 html 0.0 icewm 5.1 icu 15.1
+    imagemagick 2.5 imath 0.3 imgui 1.0 imgui-sdl2 0.7 imgui-whitney 0.6 imgui-x11 1.4
+    janis 0.9 janis-install 0.6 jinja2 0.2 jq 0.5 jumping-jack-build 0.4 kernel 0.1
+    kiwisolver 0.6 ladybird 56.3 ladybird-js 16.8 ladybird-whitney 49.3 landing-home 0.2 lantern-drift 0.2
+    lean 132.3 lean-meta 410.3 lean-std 232.2 leptonica 1.6 less 0.2 lfm3 1071.6
+    libadwaita 1.1 libdeflate 0.1 libdolly-aretha 0.0 libdolly-audio 0.0 libdolly-clipboard 0.0 libdolly-display 0.0
+    libdolly-download 0.0 libdolly-gpu 0.0 libdolly-http 0.0 libdolly-input 0.0 libdolly-microphone 0.0 libdolly-nena 0.0
+    libdolly-packages 0.0 libdolly-threads 0.0 libdolly-touch 0.0 libdolly-upload 0.0 libepoxy 0.7 libevent 0.2
+    libffi 0.0 libhandy 0.5 libjpeg-turbo 0.2 libmd 0.1 libogg 0.1 libpng 0.2
+    librsvg2.40 0.4 libsodium 0.2 libterminfo 0.1 libtiff 0.3 libuv 0.1 libvorbis 0.3
+    libwebp 0.3 libxfont2 0.2 libxft 0.2 libxkbcommon 0.4 libxkbfile 0.2 libxml2 0.8
+    llama 2.6 llama-cpp 5.8 llvm 93.3 llvm22 107.9 lua 1.2 lua5.5 0.5
+    lz4 0.2 make 0.2 mandoc 0.3 markupsafe 0.1 matplotlib 8.8 max 2.8
+    mesa 5.6 meson 1.0 meson-python 0.1 minizip-ng 0.1 mojo 22.1 mojo-terminal 0.6
+    mousepad 7.7 mtpaint 7.7 naga 1.8 nena 0.0 netsurf 8.2 ninja 0.1
+    noto-sans-jp 7.9 npm 0.0 numpy 5.1 nvim 8.9 ocaml 33.4 onetbb 0.5
+    openal 1.7 openblas 3.2 opencolorio 3.0 openexr 1.1 openimageio 34.6 openjph 0.2
+    openpyxl 0.2 opentelemetry-cpp 1.1 packaging 0.2 padu 16.7 pandas 8.5 parakeet 129.2
+    pcmanfm 7.5 pcre2 0.2 photocraft 53.3 pi 16.9 pi-desktop 0.8 pi-dolly 0.1
+    pi-gpui 7.5 pi-llm 0.1 pi-pane 1.5 pigz 0.1 pillow 1.2 pixman 0.2
+    pkgconf 0.1 play 6.4 poppler 15.6 posix 1.8 premake 0.3 protox 0.8
+    ps 0.0 pugixml 0.1 pybind11 0.3 pyparsing 0.2 pyproject-metadata 0.1 pystring 0.1
+    python 16.2 python-dateutil 0.2 python-lsp-server 3.2 python-tzdata 0.2 qt-check 7.5 qtbase 29.7
+    quickjs 1.2 qwen3.5-2b 1366.9 raylib 0.6 rclone 9.1 ripgrep 1.7 robin-map 0.1
+    rust 63.3 sbase 0.3 scipy 16.5 scons 3.3 sdl2 0.8 sdl2-image 0.1
+    sdl2-mixer 0.2 sdl2-ttf 0.1 sdl2-x11 1.0 seaborn 0.4 secretenv 0.0 sendmail 0.0
+    session-recover 0.0 setuptools 0.8 setuptools-scm 0.1 seven-kingdoms 46.0 shakira-build 1.1 shared-mime-info 0.8
+    slopyard-box3d 0.5 slopyard-game 1.5 shakira-film 2.8 snow-globe-build 0.5 speech-to-text 2.4 spidermonkey 9.2 spirv-wgsl 6.3
+    sqlite 2.0 stack-wrap 0.0 sweep-build 0.4 system-monitor 1.3 tabulate 0.1 tar 0.1
+    tesseract 11.6 tina 0.0 tmux 0.6 toybox 0.1 transcribe 2.4 transfer 0.1
+    tree 0.1 tree-sitter 0.1 truck-town 8.3 twm 0.9 typescript 5.2 typst 18.7
+    tzdata 0.1 unzip 0.2 urw-base35-fonts 2.6 utf8proc 0.1 vendor-crates 0.6 versioneer 0.1
+    vi 0.1 voice 1.4 voxel-flyover 0.9 wabt 0.9 wasm-sse 0.7 whitney 0.2
+    whitney-fonts 20.0 wordcraft 41.0 workspace-session 0.2 x11-clipboard 0.7 x11-libs 2.3 x11-locale 0.2
+    x11-window 0.1 xcb-util 0.3 xclock 0.9 xdotool 1.4 xeyes 0.9 xkbcomp 0.8
+    xkeyboard-config 0.6 xonotic-data 938.7 xonotic-engine 3.8 xonotic-game 0.1 xonotic-shaders 0.8 xorg-server 1.1
+    xterm 1.3 xxd 0.1 xxhash 0.2 xz 0.3 yacc 0.1 yaml-cpp 0.2
+    zenity 3.8 zero-ad-data 1881.1 zero-ad-engine 7.1 zero-ad-game 0.1 zig 8.4 zig-llvm 87.0
+    zip 0.2 zlib 0.1 zsh 1.8 zstd 0.6
+# Opens a file with the program for the end of its name: a double click in adele, and the finder's files.
+FILE /etc/shakira/open
+    #!/bin/slop
+    case "$1" in
+      *.mp4|*.webm|*.mkv|*.mov|*.mp3|*.ogg|*.opus|*.wav|*.m4a|*.flac) /etc/shakira/have play && exec play "$1"; exit ;;
+      *.html|*.htm|*.svg|*.gif|*.webp) /etc/shakira/have ladybird-whitney && exec ladybird "file://$1"; exit ;;
+      *.xlsx) exec /etc/shakira/x sheets "$1" ;;
+      *.docx) exec /etc/shakira/x writer "$1" ;;
+      *.pptx) exec /etc/shakira/x slides "$1" ;;
+    esac
+    exec view "$1"
+# Changes a text. The editor is the command after the last "exec".
+FILE /etc/shakira/edit
+    #!/bin/slop
+    /etc/shakira/have nvim || exit
+    export SHAKIRA_FILE="$1" SHELL=/etc/shakira/editor
+    exec terminal
+# x sheets|writer|slides|images [FILE]: a Craft program in a window of its own, on an X server with nobody else.
+FILE /etc/shakira/x
+    #!/bin/slop
+    case "$1" in
+      sheets) package=gridcraft CHER_NAME=GridCraft ;;
+      writer) package=wordcraft CHER_NAME=WordCraft ;;
+      slides) package=deckcraft CHER_NAME=DeckCraft ;;
+      images) package=photocraft CHER_NAME=PhotoCraft ;;
+    esac
+    export CHER_NAME
+    for one in $package xorg-server xdotool; do /etc/shakira/have $one || exit; done
+    eval "$(amy env)"
+    exec /usr/share/cher/run x /usr/share/cher/run "$@"
+FILE /etc/shakira/python
+    #!/bin/slop
+    cd /workspace
+    eval "$(amy env)"
+    python3 -i -c "import this"
+    exec /bin/slop
+# The windows of the house's own programs are drawn on the processor (apps/kit.mojo): the graphics card has eight places.
+FILE /etc/shakira/processor/.config/tina/device
+    cpu
+FILE /etc/shakira/editor
+    #!/bin/slop
+    export NVIM_NOTTYFAST=1
+    exec nvim -S /etc/shakira/editor.vim "$SHAKIRA_FILE"
+# For somebody who has never used Neovim: one types at once, and the last line says how to save.
+FILE /etc/shakira/editor.vim
+    set title titlestring=%t mouse=a linebreak laststatus=2 noshowmode
+    set statusline=\ %t%m%=Ctrl-S\ saves\ \ \ close\ the\ window\ when\ done
+    nnoremap <C-s> <Cmd>update<CR>
+    inoremap <C-s> <Cmd>update<CR>
+    startinsert
+FILE /usr/share/adele/open/shakira
+     /bin/slop /etc/shakira/open
+# bring PACKAGE: fetches the program with amy where it isn't here, then opens it. install PACKAGE: fetches it alone. shell PACKAGE: a shell that has it. remove PACKAGE.
+# list: what amy has, for the finder. What it is doing it says in a file, whose last line the room shows; why something failed stays in
+# /tmp/shakira/failed for the finder until it is tried again.
+FILE /etc/shakira/bring
+    #!/bin/slop
+    how=$1
+    package=$2
+    mkdir -p /tmp/shakira/doing /tmp/shakira/failed
+    list() { amy list 2> /dev/null | grep -v '^classicube\|^jumping-jack' > /tmp/shakira/amy.$$ && mv /tmp/shakira/amy.$$ /tmp/shakira/amy; }
+    if [ "$how" = list ]; then
+        # The guide's names at once, amy's own list as soon as it has come.
+        [ -e /tmp/shakira/amy ] || sed -n 's/^\([^#|]*\)|.*/\1/p' /usr/share/amy/guide | grep -v '^classicube$\|^jumping-jack$' | while read -r one; do
+            here=-
+            [ -e /etc/dolly/files/$one ] && here=installed
+            printf '%s %s\n' "$one" $here
+        done > /tmp/shakira/amy.first
+        [ -e /tmp/shakira/amy ] || mv /tmp/shakira/amy.first /tmp/shakira/amy
+        list
+        exit
+    fi
+    doing=/tmp/shakira/doing/$package
+    failed=/tmp/shakira/failed/$package
+    rm -f $failed
+    if [ "$how" = remove ]; then
+        amy remove $package > /tmp/shakira/remove.$$ 2>&1 || tail -n 1 /tmp/shakira/remove.$$ > $failed
+        rm -f /tmp/shakira/remove.$$
+        list
+        exit
+    fi
+    sorry() {
+        printf '%s\n' "$1" | tee -a $doing > $failed
+        sleep 9
+        rm -f $doing
+        exit 1
+    }
+    needs=$package
+    kind=
+    command=
+    if [ "$how" = bring ] || [ "$how" = install ]; then
+        line=$(grep "^$package|" /usr/share/cher/apps | head -n 1)
+        needs=$(printf '%s' "$line" | cut -d '|' -f 2)
+        kind=$(printf '%s' "$line" | cut -d '|' -f 4)
+        command=$(printf '%s' "$line" | cut -d '|' -f 5)
+        needs=${needs:-$package}
+    fi
+    : > $doing
+    for one in $needs; do
+        [ "$one" = - ] && continue
+        amy install --progress $one 2>> $doing > /dev/null || sorry "$package did not come: $(tail -n 1 $doing | tr '\r' '\n' | tail -n 1)"
+    done
+    [ "$needs" = - ] || list
+    [ "$how" = install ] && { rm -f $doing; exit; }
+    # The packages' variables; the person's own places for programs stay first.
+    path=$PATH
+    eval "$(amy env)"
+    export PATH="$path:$PATH"
+    if [ "$how" = shell ]; then
+        rm -f $doing
+        export SHAKIRA_PACKAGE=$package SHELL=/etc/shakira/package-shell
+        exec terminal
+    fi
+    case "$kind" in
+      page*) printf '%s\n' "$package takes the whole screen; quit it, and the room is back" >> $doing ;;
+      *) printf '%s\n' "$package starts" >> $doing ;;
+    esac
+    log=/tmp/shakira/$package.log
+    echo "expect /etc/shakira/bring bring $package" >> /tmp/shakira/command
+    kill -USR1 $(cat /tmp/shakira/pid)
+    $command > $log 2>&1 && { rm -f $doing; exit; }
+    if grep -qi 'gpu\|device\|adapter' $log; then
+        sorry "$package got no place on the graphics card, which has eight: close a window that draws there"
+    fi
+    sorry "$package ended: $(tail -n 1 $log)"
+FILE /etc/shakira/package-shell
+    #!/bin/slop
+    # What a package without a window brought: its commands, and a shell.
+    cd /workspace
+    printf '\033[33m%s\033[0m is here. Its commands:\n\n' $SHAKIRA_PACKAGE
+    amy files $SHAKIRA_PACKAGE | sed -n 's,.* /usr/bin/,,p' | sort | head -n 60 | tr '\n' ' '
+    printf '\n\n'
+    export SHELL=/bin/slop
+    exec /bin/slop
+# What the house has when it is first opened (`window ROOM COMMAND`, `poster` where only its picture hangs until that is pressed); after that it is as it was left, ~/.config/shakira/house.
+FILE /etc/shakira/house
+    evening
+    window 1 view /workspace/pictures/great-wave.jpg
+    window 1 SHELL=/etc/dolly/shell terminal
+    window 1 adele /workspace
+    window 2 store
+    poster 3 /etc/shakira/x sheets
+    poster 3 /etc/shakira/x writer
+    poster 3 /etc/shakira/x slides
+    window 4 /etc/shakira/film
+    poster 4 /etc/shakira/x images
+    window 5 /etc/shakira/city
+    window 5 snow-globe
+    poster 5 ladybird file:///usr/share/shakira/page.html
+    poster 6 SHELL=/etc/dolly/editor terminal
+    poster 6 system-monitor
+    poster 6 SHELL=/etc/shakira/python terminal
+FILE /etc/shakira/city
+    #!/bin/slop
+    # Ten agents at work in Dolly's repository, two hours of it in two minutes. The city hangs as a window here, not as a thing on its own.
+    sweep -f /usr/share/sweep/agents.acts -x 60 /usr/src/dolly &
+    city=$!
+    tries=0
+    until grep -l object /tmp/shakira/window/*/kind 2>/dev/null || test $tries -ge 100; do sleep 0.1; tries=$((tries + 1)); done
+    for kind in $(grep -l object /tmp/shakira/window/*/kind 2>/dev/null); do echo paper > $kind; done
+    wait $city
+FILE /etc/shakira/film
+    #!/bin/slop
+    # Over and over: it plays the files it is given one after the other.
+    film=/usr/share/shakira/film.mp4
+    # Its window has a ring, out of which the film comes.
+    mkdir -p /tmp/cable/$CABLE
+    echo "1 ended 0 0 $(wc -c < $film) $film" > /tmp/cable/$CABLE/run
+    for doubled in 1 2 3 4 5 6 7 8; do film="$film $film"; done
+    exec play $film
+FILE /etc/dolly/init.slop
+    export DOLLY_WINDOWS=/dev/win
+    # Seen until the desktop draws its first picture.
+    printf '\n  A house of windows\n\n  Six rooms, and programs in them, are starting.\n\n'
+    printf '  \033[33mpress a room to go in\033[0m; Programs, House and the rooms are at the lower edge\n'
+    mkdir -p /tmp/shakira
+    # The editor, once the house stands: the first Edit took 20 to 28 s without it.
+    /bin/slop -c 'sleep 10; exec /etc/shakira/early nvim' &
+    # As cher's session does (demos/cher/Dollyfile-cher-session): ended by itself it starts again, at most three times in a
+    # minute, since a browser may take the graphics device from the page. Why it ended is in /tmp/shakira.ends, a line each.
+    since=0
+    /bin/slop -c 'shakira > /tmp/shakira.log 2>&1' &
+    manager=$!
+    until wait $manager
+    do
+      status=$?
+      now=$(date +%s)
+      why="the house ended, status $status: $(tail -n 1 /tmp/shakira.log)"
+      echo "$(date) $why" >> /tmp/shakira.ends
+      printf '\nDolly: %s\n' "$why"
+      if test $((now - since)) -ge 60
+      then
+        since=$now
+        again=0
+      fi
+      again=$((again + 1))
+      if test $again -gt 3
+      then
+        break
+      fi
+      printf 'It starts again. Windows drawn on a lost graphics device are gone.\n'
+      /bin/slop -c 'shakira >> /tmp/shakira.log 2>&1' &
+      manager=$!
+    done
+    printf '\n  \033[33mThe house has ended.\033[0m Load the page again to start it; /tmp/shakira.ends says why.\n'
+    /bin/foreground -i /bin/slop
+
+ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop
