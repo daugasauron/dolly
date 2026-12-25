@@ -213,3 +213,8 @@ Built, natively checked (test/cables.mojo at 1280x800 and 390x844, test/cable-ch
 Decided: the house's own windows are drawn on the processor, since the graphics card has eight places (needs/01-eight-programs-on-the-card.md).
 The editor is Neovim until `mariah` stands: one line in `/etc/shakira/edit`.
 Open: Dolly has no process groups, so a box's line of several commands ends by its pipes, not by a signal.
+
+Open: **the page stands still once, soon after the first picture.** R1 measured the served house (9433, 25 December): one shader has 321,000
+letters, and Chrome reads it in one piece, 0.2 s of computing, 0.5 to 1.1 s by the clock at load 55 to 75; about 0.4 ms for each 1,000 letters.
+The others have 27,000, 102,000 and 38,000. The large one should be `behind` (room.mojo): model, windows mirrored, floor, walls, sky and haze in one
+kernel. The GPU module cannot divide a single shader. To do: several kernels of at most 50,000 letters, the haze and the sky first, since both only need a ray.
