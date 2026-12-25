@@ -30,22 +30,20 @@ for (const [tree, directory] of [["workspace", "/workspace"], ["agent", "/home/d
 // popups take too (docs/embedding.md in @daugasauron/dolly).
 const theme = await (await fetch("./theme.json", { cache: "no-cache" })).text();
 files["/home/dolly/.pi/agent/themes/dolly.json"] = theme;
-const { vars } = JSON.parse(theme), look = document.querySelector("#dolly").style;
+const { vars } = JSON.parse(theme), look = document.documentElement.style;
 look.setProperty("--dolly-background", vars.background);
 look.setProperty("--dolly-color", vars.text);
 look.setProperty("--dolly-accent", vars.accent);
 look.setProperty("--dolly-display-palette-8", vars.muted);
 
-// With REQUIRES HOST snapshot@0 in the recipe, the page's Save (Ctrl+Shift+S) keeps the sandbox's
-// state in this browser and names it in the address, ?session=NAME: the page then opens that save,
-// as it was, in place of a fresh start. A save opens only in the version of Dolly that made it: after an
-// update, ?recover=NAME starts afresh with its files in /workspace/recovered-NAME.
-const query = new URLSearchParams(location.search), session = query.get("session") ?? undefined, recover = query.get("recover") ?? undefined;
+// With REQUIRES HOST snapshot@0 in the recipe the page has a line with Save: saves.mjs. Not isolated,
+// it has none, and boot() says what is missing.
+const saves = crossOriginIsolated && modules.some(url => url.endsWith("/snapshot/module.json")) && await (await import("./saves.mjs")).openSaves(image, files);
 // The requests the sandbox may make are the HTTP rows of the recipe, which boot() applies.
 // A host without CORS headers goes through a relay of your own, boot()'s http: { relays }
 // (docs/http.md in @daugasauron/dolly). window.dolly is what dolly-build check looks through.
-window.dolly = await boot(document.querySelector("#dolly"), { images, image, modules, files, session, recover }).catch(error => {
-  if (session) document.body.append(Object.assign(document.createElement("a"), { id: "recover", href: `?recover=${encodeURIComponent(session)}`,
-    textContent: `Take the files of ${session} into a fresh start` }));
+window.dolly = await boot(document.querySelector("#dolly"), { images, image, modules, files, ...saves?.opens }).catch(error => {
+  if (saves) saves.failed(error);
   throw error;
 });
+if (saves) saves.started(window.dolly);

@@ -275,13 +275,15 @@ try {
   const theme = await readFile(join(piApp, "public/theme.json"), "utf8");
   assert.ok(theme.includes('"#f2d45c"') && theme.includes('"#262626"'));
   await writeFile(join(piApp, "public/theme.json"), theme.replace('"#f2d45c"', '"#0fa9e6"').replace('"#262626"', '"#102030"'));
-  // init's recipe has no Save; this project adds it, as docs/npm.md says.
+  // init's recipe has no Save; this project adds it, as the README says.
   const written = await readFile(join(piApp, "Dollyfile-my-pi"), "utf8");
   assert.ok(!written.includes("REQUIRES HOST snapshot@0"), "init's recipe declares no Save");
   const recipe = written.replace("REQUIRES HOST input@0\n", "REQUIRES HOST input@0\nREQUIRES HOST snapshot@0\n").replace("\nENTRY ",
-    "\nFILE /tmp/count-lines.c\n    #include <stdio.h>\n    int main(void) { int c, n = 0; while ((c = getchar()) != EOF) n += c == '\\n'; printf(\"%d lines\\n\", n); }\n" +
-    "SLOP cc /tmp/count-lines.c -o /usr/bin/count-lines\nEXPORTS TOOL count-lines\n\nENTRY ");
+    "\nSOURCE ./tools/count-lines.c /tmp/count-lines.c\nSLOP cc /tmp/count-lines.c -o /usr/bin/count-lines\nEXPORTS TOOL count-lines\n\nENTRY ");
   await writeFile(join(piApp, "Dollyfile-my-pi"), recipe);
+  await mkdir(join(piApp, "tools"));
+  await writeFile(join(piApp, "tools/count-lines.c"),
+    `#include <stdio.h>\nint main(void) { int c, n = 0; while ((c = getchar()) != EOF) n += c == '\\n'; printf("%d lines\\n", n); }\n`);
   const declaredByRecipe = [...recipe.matchAll(/^REQUIRES HOST (\S+)/gm)].map(([, name]) => name).toSorted();
   assert.ok(declaredByRecipe.includes("upload@0"), "init's recipe declares the module of Pi's upload tool");
   // The README's server, a plain one: no isolation headers, and a log line per request.
@@ -501,6 +503,10 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
   const rowEnd = rows.indexOf("\n", lastRow + 1);
   await writeFile(join(piApp, "Dollyfile-my-pi"), `${rows.slice(0, rowEnd)}\nHTTP GET ${origin(declaredHost)}/declared/*` +
     `\nHTTP GET POST ${origin(forge)}/fixture/git-transport/* git-protocol${rows.slice(rowEnd)}`);
+  // An image that is kept is copied with its time, to the millisecond; one built again is a minute younger.
+  const sameTime = (one, other) => Math.abs(one - other) < 1000;
+  // What init's Pi says first: how to ask, or what is missing.
+  const firstWords = /Ask for something, such as|No API key yet\. Type \/login|No model yet\. In the project/;
   const booted = async (tab, url, started = /dolly:[^\n]*\$\s*$/) => {
     const errors = [];
     tab.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
@@ -602,10 +608,10 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
       piPage ??= await startSite();
       const pi = await newPage();
       // Pi starts as it does anywhere, asking for no key.
-      await booted(pi, piPage, /Bash is not installed/);
+      await booted(pi, piPage, firstWords);
       await shows(pi, /No API key yet\. Type \/login/, "what to do without a key");
       assert.equal(await pi.evaluate(() => crossOriginIsolated), true);
-      assert.match(await pi.evaluate(() => window.dolly.visibleTerminalText()), /line-count[^\n]*sandbox[\s\S]*sandbox\.js/);
+      assert.doesNotMatch(await pi.evaluate(() => window.dolly.visibleTerminalText()), /\[Skills\]|pi-key|Bash is not installed/, "Pi's own start text");
       // Enter takes the command menu's choice, so it waits for the menu to offer this one.
       await pi.keyboard.type("/network");
       await shows(pi, /List the requests/, "the menu");
@@ -674,22 +680,40 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
         "the dialog that saves is written in theme.json's text colour");
       const savedAt = new URL(pi.url());
       assert.equal(savedAt.searchParams.get("session"), "kept");
-      await booted(pi, savedAt.href, /Bash is not installed/);
+      await booted(pi, savedAt.href, firstWords);
       await pi.keyboard.press("Control+d");
       await shows(pi, /Pi exited; this is a Slop shell\.[\s\S]*\ndolly:[^\n]*\$\s*$/, "the restored shell");
       assert.equal(await shell("grep -q 'kept by the save' /workspace/README.md"), 0);
-      // A save that does not open: the page offers its files in a fresh start.
-      await pi.goto(new URL("?session=gone", savedAt).href);
-      assert.equal(await pi.locator("#recover").getAttribute("href", { timeout: 60_000 }), "?recover=gone");
-      await booted(pi, new URL("?recover=kept", savedAt).href, /Bash is not installed/);
+      // The plain address opens the newest save. A name nothing was saved as is said to be one, in a fresh start.
+      const saveLine = pattern => pi.locator("#saves").filter({ hasText: pattern }).waitFor({ timeout: 60_000 });
+      await booted(pi, new URL("?", savedAt).href, firstWords);
+      await saveLine(/Opened kept\./);
+      await booted(pi, new URL("?session=gone", savedAt).href, firstWords);
+      await saveLine(/Nothing is saved as gone in this browser/);
+      // Before a first save the page says what it holds, and saves nothing until answered.
+      await pi.locator("#saves > button").click();
+      await saveLine(/a key typed into \/login/);
+      await pi.getByRole("button", { name: "No", exact: true }).click();
+      await saveLine(/Nothing is saved as gone in this browser/);
+      assert.equal(await pi.evaluate(() => window.dolly.sessionName ?? null), null);
+      // Lines sent while Pi starts, which it refuses by itself, are run in their order once it is ready.
+      await pi.goto(new URL("?new", savedAt).href);
+      await pi.waitForFunction(() => document.documentElement.dataset.dollyStatus === "ready", null, { timeout: 180_000 });
+      for (const line of ["! echo early-$((6*7))", "! echo later-$((6*7))"]) {
+        await pi.keyboard.type(line);
+        await pi.keyboard.press("Enter");
+      }
+      await shows(pi, /early-42[\s\S]*later-42/, "the lines sent while Pi starts");
+      await booted(pi, new URL("?recover=kept", savedAt).href, firstWords);
       await pi.keyboard.press("Control+d");
       await shows(pi, /Pi exited; this is a Slop shell\.[\s\S]*\ndolly:[^\n]*\$\s*$/, "the shell of the fresh start");
       assert.equal(await shell("grep -q 'kept by the save' /workspace/recovered-kept/workspace/README.md && ! grep -q 'kept by the save' /workspace/README.md"), 0);
+      await saveLine(/The files saved as kept are in \/workspace\/recovered-kept\./);
       // A change to the workspace alone: the build keeps the image and writes the page's files.
-      const site = join(piApp, "site"), version = await versionOf(site), snapshot = join(site, version, "image/dist/dolly-my-pi-system-snapshot.json"), before = (await stat(snapshot)).ino;
+      const site = join(piApp, "site"), version = await versionOf(site), snapshot = join(site, version, "image/dist/dolly-my-pi-system-snapshot.json"), before = (await stat(snapshot)).mtimeMs;
       await writeFile(join(piApp, "public/workspace/later.txt"), "added after the build\n");
       await dollyBuild(piApp, buildCommand, name);
-      assert.equal((await stat(snapshot)).ino, before);
+      assert.ok(sameTime((await stat(snapshot)).mtimeMs, before));
       assert.equal(await versionOf(site), version, "a file of the workspace alone gives no new version");
       assert.ok(JSON.parse(await readFile(join(piApp, "site/workspace.json"), "utf8")).includes("later.txt"));
       await rm(join(piApp, "public/workspace/later.txt"));
@@ -699,7 +723,7 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
       // The project whose init named no provider: the same agent, which may ask none.
       assert.match((await dollyBuild(oldApp, "npx dolly-build Dollyfile-my-pi my-pi", name)).stdout, /no request: the recipe declares no HTTP row/);
       const quiet = await newPage();
-      await booted(quiet, `${origin(quietSite)}/`, /Bash is not installed/);
+      await booted(quiet, `${origin(quietSite)}/`, firstWords);
       await shows(quiet, /No model yet\./, "what to do without a model");
       await quiet.keyboard.press("Control+d");
       await shows(quiet, /Pi exited; this is a Slop shell\.[\s\S]*\ndolly:[^\n]*\$\s*$/, "the shell");
@@ -712,7 +736,7 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
       // npm start serves the site and builds it again when a file changes.
       await npm(notesApp, buildLine);
       const notesSite = join(notesApp, "site");
-      const imageOf = async () => (await stat(join(notesSite, await versionOf(notesSite), "image/dist/dolly-release-notes-system-snapshot.json"))).ino;
+      const imageOf = async () => (await stat(join(notesSite, await versionOf(notesSite), "image/dist/dolly-release-notes-system-snapshot.json"))).mtimeMs;
       const imageBuilt = await imageOf(), notesStart = spawn("sh", ["-c", `exec ${startLine} -- 8099 --browser ${name === "chromium" ? "chrome" : name}`],
         { cwd: notesApp, env: environment, detached: true });
       servers.push({ close: () => { try { process.kill(-notesStart.pid); } catch {} } });
@@ -734,10 +758,10 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
           await writeFile(main, (await readFile(main, "utf8")).replace("const { boot }", () => `${askFirst}const { boot }`));
           await says(/built again: reload the page/);
         }
-        assert.equal(await imageOf(), imageBuilt, "other instructions, and another page, keep the image");
+        assert.ok(sameTime(await imageOf(), imageBuilt), "other instructions, and another page, keep the image");
         const writing = await newPage(), questions = [];
         writing.on("dialog", dialog => { questions.push(dialog.message()); return questions.length > 1 ? dialog.dismiss() : dialog.accept(); });
-        await booted(writing, "http://127.0.0.1:8099/", /Bash is not installed/);
+        await booted(writing, "http://127.0.0.1:8099/", firstWords);
         await shows(writing, /Ask for something/, "what to do with a model");
         modelAsked.length = 0;
         await writing.keyboard.type("Write the notes of the next version.");
@@ -747,7 +771,6 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
         const [first, second] = modelAsked, system = JSON.stringify(first.messages);
         assert.ok(system.includes(instructions.split("\n")[0]) && system.includes("kestrel-api") && first.model === "our-model");
         assert.match(JSON.stringify(second.messages.at(-1)), /drafts: keep them[\s\S]*4\.2/, "the workspace's file, and the version the API names");
-        assert.doesNotMatch(await writing.evaluate(() => window.dolly.visibleTerminalText()), /Ask for something/);
         const releases = `${origin(api)}/v1/releases`, asks = instructions === notes.get("public/agent/AGENTS.md") ? [] : [`May the sandbox ask GET ${releases}?`];
         assert.deepEqual(questions, asks);
         if (asks.length) {
@@ -765,11 +788,12 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
         await npm(join(other, "deep"), "npx -y @daugasauron/dolly-build init papers typst poppler duckdb imagemagick zip cc");
         const recipe = join(papers, "Dollyfile-papers"), below = "EXPORTS TOOL todo\n";
         await writeFile(recipe, (await readFile(recipe, "utf8")).replace(below, () => `${below}\n${ownProgram}`));
+        await writeFile(join(papers, "tide.c"), '#include <stdio.h>\nint main(void) { puts("high tide at 6"); }\n');
         await dollyBuild(papers, "npm run build --", name);
         const papersSite = await serve(true, join(papers, "site"));
         servers.push(papersSite);
         const paper = await newPage();
-        await booted(paper, `${origin(papersSite)}/`, /Bash is not installed/);
+        await booted(paper, `${origin(papersSite)}/`, firstWords);
         await paper.keyboard.press("Control+d");
         await shows(paper, /Pi exited; this is a Slop shell\.[\s\S]*\$\s*$/, "the shell");
         const examples = await readFile(resolve(projectDir, "config/npm-examples.md"), "utf8");

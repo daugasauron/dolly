@@ -19,12 +19,12 @@ __INSTALL__
 # (into /home/dolly/.pi/agent/; Pi's docs/configuration.md, in the image under
 # /usr/lib/node_modules/@earendil-works/pi-coding-agent/docs/).
 
-# A tool of your own, on the agent's PATH with EXPORTS TOOL: a FILE row writes its body, each line
-# indented four spaces, into the image: a script
-# (#!/bin/slop, or #!/usr/bin/janis for JavaScript); with the cc package, a C
-# program (FILE /tmp/NAME.c with its body, then SLOP cc /tmp/NAME.c -o /usr/bin/NAME);
-# a file of an npm package, pinned by its SHA-256 (SOURCE https://unpkg.com/PACKAGE@VERSION/FILE
-# SHA256 /usr/lib/FILE, then FILE /usr/lib/FILE to keep it; a script imports it by that path).
+# A tool of your own, on the agent's PATH with EXPORTS TOOL: a script (#!/bin/slop, #!/usr/bin/janis for
+# JavaScript, #!/usr/bin/python3), from a file of the project (SOURCE ./NAME /usr/bin/NAME) or written here, each line
+# indented four spaces (FILE, below); with the cc package, a C program (SOURCE ./NAME.c /tmp/NAME.c, then SLOP cc /tmp/NAME.c
+# -o /usr/bin/NAME); a file from elsewhere, pinned by its SHA-256 (SOURCE https://unpkg.com/PACKAGE@VERSION/FILE
+# SHA256 /usr/lib/FILE). The image keeps what a FILE or an EXPORTS row names: FILE /usr/lib/FILE, without a body,
+# keeps a file that is there.
 FILE /usr/bin/todo
     #!/bin/slop
     # todo [DIR]: lists the TODO and FIXME notes under DIR (default .).
@@ -35,9 +35,9 @@ EXPORTS TOOL todo
 # starts as it does anywhere: /login signs in to a provider, /model chooses a model
 # (Pi's docs/providers.md). --offline leaves out its update and catalog requests, which
 # the rows above do not admit. Ctrl+D leaves Pi for a shell. Another program, or tmux
-# with Pi and an editor, takes the first line's place.
+# with Pi and an editor, takes the first line's place. --continue opens a saved sandbox at its last talk.
 FILE /etc/dolly/init.slop
-    /bin/foreground -i /usr/bin/pi --offline
+    PI_IMAGE_PROTOCOL=kitty /bin/foreground -i /usr/bin/pi --offline --continue
     printf '\nPi exited; this is a Slop shell.\n'
     /bin/foreground -i /bin/slop
 

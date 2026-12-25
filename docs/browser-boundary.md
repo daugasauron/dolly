@@ -58,7 +58,7 @@ to this table.
 | `runtime@0` | memory, clocks, entropy, boot text, build inputs | Grow kernel memory to its maximum, which the page chose (`memory`); the clocks; the browser's time-zone name (`TZ`, 64 bytes); its processor count (`navigator.hardwareConcurrency`), one whole number from 1 to 18, read once by the trusted Worker, which any program sees (`nproc`) and one that may use the network can pass on; 64 KiB of entropy a call; process Workers, made by the page from `blob:` URLs only, each memory's ceiling the program's declared maximum capped by the kernel's limit for it (a kernel's larger answer changes nothing). Local sockets and pseudo-terminals stay in kernel memory, between processes only (512 sockets, 32 pseudo-terminals), and grant nothing of the browser: no network |
 | `http@0` | `dolly_http_dispatch`, 16 slots | The one network edge, under the page's policy ([network](http.md)) |
 | `download@0` | `dolly_download_dispatch` | One file at a time into a Blob; saved only on the user's click; 4 waiting |
-| `html@0` | `dolly_html_dispatch` | One document of 1 MiB in a sandboxed, scriptless popup the page rebuilds from an allowlist of elements; returns the submitted form's fields, 64 KiB |
+| `html@0` | `dolly_html_dispatch` | One document of 1 MiB in a sandboxed, scriptless popup the page rebuilds from an allowlist of elements. A document that is one PNG, 4096 pixels a side by its header, gives its bytes to the browser's decoder (`createImageBitmap`) and is drawn on a canvas of the page's: the embedding's page is offered it first, as the event `dolly-picture` with the canvas and the alternative text, and the user's click on Save keeps those bytes as `picture-N.png`, the page's name, through a blob URL the page makes. No address of the document is among them; after the user closes one, none for 2 s; returns the submitted form's fields, 64 KiB |
 | `upload@0` | mailbox | A file the user picks and its name, no path |
 | `snapshot@0` | mailbox | Save and restore the filesystem (16 GiB) on the user's action |
 | `display@0` | mailbox | Publish checked RGBA frames and a cursor; read the surface size and colours; the selection reaches the clipboard on the user's Ctrl+Shift+C. The page compiles the terminal from the `display` package of its own image directory, checked as an image is; no byte of Wasm memory names or holds it |
@@ -99,7 +99,7 @@ to this table.
   build's `SOURCE` rows (a guest names those only through `build@0`).
 - Fixed loaders only: no guest-chosen URL, path or JavaScript is ever loaded.
   Guest text reaches the page as text, pixels or `html@0`'s allowlisted
-  elements; [`test/browser-apis.test.mjs`](../test/browser-apis.test.mjs)
+  elements, and guest bytes the browser's image decoder as `html@0`'s PNGs alone; [`test/browser-apis.test.mjs`](../test/browser-apis.test.mjs)
   counts the sinks that parse markup or load code.
 - A build runs in a Worker of its own with the build's modules; the image it
   built runs with the modules its recipe declares.
