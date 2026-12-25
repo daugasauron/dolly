@@ -29,7 +29,7 @@ export const inWindows = (page, images) => page.replace(/<a href="\.\.\/([a-z0-9
   .replace("</body>", '  <script type="module" src="../site/windows.mjs"></script>\n  </body>');
 
 // The image that runs one program by its name in the address: the front page writes "./program/#python".
-export const PROGRAM_IMAGE = "landing";
+export const PROGRAM_IMAGE = "cher";
 export const frontPage = page => page.replaceAll('"./program/#', `"./${PROGRAM_IMAGE}/#`);
 
 // The release's menu (its index.html) as the domain's images/index.html.

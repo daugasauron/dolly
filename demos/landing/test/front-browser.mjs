@@ -59,7 +59,7 @@ await browserTest("the front page's links", { image: null, timeout: 1_800_000,
     assert.equal(await frame.evaluate(() => document.documentElement.dataset.dollyStatus), "ready", image);
     console.log(`${name}: ${image} in ${((Date.now() - began) / 1000).toFixed(1)} s`);
     // A press in a program that holds the lease takes no step of the history: one Back still closes the window.
-    if (image === "landing") {
+    if (image === PROGRAM_IMAGE) {
       await frame.waitForFunction(() => globalThis.__dolly?.inputTransport?.leased(), null, { timeout: 60_000 });
       const steps = await page.evaluate(() => history.length);
       await page.locator(".dolly-window iframe").click({ position: { x: 300, y: 200 } });

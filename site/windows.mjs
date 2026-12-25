@@ -117,11 +117,25 @@ addEventListener("popstate", ({ state }) => {
 // Above a phone's keyboard, where the browser does not resize the page for it.
 const viewport = () => document.documentElement.style.setProperty("--dolly-windows-height", `${visualViewport.height * visualViewport.scale}px`);
 
+const SHORT = "It did not start; the browser may be short of memory. Close another window, then try again.";
+function notStarted(view, text = open.length > 1 ? SHORT : "It did not start.") {
+  view.section.querySelector(".still")?.remove();
+  say(view, text,
+    button("Try again", "Try again", () => { say(view); show(view); view.frame.focus(); }));
+}
+
+// Its page was refused, or does not say a word. Should it come after all, the sentence goes (attach).
+function lost(view) {
+  if (view.lost) return;
+  notStarted(view, "Its page did not load.");
+  view.lost = true;
+}
+
 // What the frame's page tells: a press in it brings its window to the front, a link in it leaves by
 // a tab of its own, and an image that did not start is said in the window's own words.
 function attach(view) {
   const { frame } = view, page = frame.contentDocument;
-  if (!page) return say(view, "This page cannot be shown here.");
+  if (!page) return lost(view);
   // Which graphics card it is lies over the program's picture in a window; that there is none stays.
   const quiet = new frame.contentWindow.CSSStyleSheet();
   quiet.replaceSync('#gpu-status:not([data-gpu="unavailable"]) { display: none !important; }');
@@ -144,19 +158,44 @@ function attach(view) {
     if (link && !link.target && link.href !== frame.contentWindow.location.href) link.target = "_blank";
   }, { capture: true });
   const { dataset } = page.documentElement;
+  let silent;
   const status = () => {
-    if (dataset.dollyStatus !== "failed") return;
-    say(view, open.length > 1 ? "It did not start; the browser may be short of memory. Close another window, then try again." : "It did not start.",
-      button("Try again", "Try again", () => { say(view); show(view); view.frame.focus(); }));
+    if (!dataset.dollyStatus) return;
+    clearTimeout(silent);
+    if (dataset.dollyStatus === "failed") notStarted(view);
+    else if (view.lost) say(view);
+    view.lost = false;
   };
-  if (view.still !== undefined) demoEnds(view);
   new MutationObserver(status).observe(page.documentElement, { attributeFilter: ["data-dolly-status"] });
   status();
+  stands(view);
+  if (view.still === undefined) return;
+  demoEnds(view);
+  // Its page is here, but not even fetching its image: its own scripts did not come yet.
+  if (!dataset.dollyStatus) silent = setTimeout(() => {
+    if (view.frame === frame && view.section.isConnected) lost(view);
+  }, SILENT);
+}
+
+// WebKit now and then leaves a start standing before its kernel (tasks/20261225-075217-one-site).
+// It waits for two small files there: once they are here too, it is not the connection.
+function stands(view) {
+  const { contentWindow: inside, contentDocument: page } = view.frame;
+  let stood = 0, enough = Infinity;
+  const watch = inside.setInterval(() => {
+    if (!["loading", undefined].includes(page.documentElement.dataset.dollyStatus)) return inside.clearInterval(watch);
+    stood = page.body.innerText.trimEnd().endsWith("creating wasm64 userspace kernel...") ? stood + 1 : 0;
+    if (stood === 10) Promise.all(["../dist/dolly.wasm", "../host/runtime/grower.mjs"].map(async file => (await fetch(new URL(file, import.meta.url))).arrayBuffer()))
+      .then(() => { enough = stood + 5; }, () => {});
+    if (stood < enough || view.lost) return;
+    notStarted(view, "Its start stands still.");
+    view.lost = true;
+  }, 1000);
 }
 
 // A demo's own picture over its frame, until its program has shown a frame on the graphics card; what
 // the image says instead, an error or its shell's text, is not kept from view for long.
-const STILL_AFTER_READY = 15_000;
+const STILL_AFTER_READY = 15_000, SILENT = 15_000;
 const noGpu = view => say(view, "This demo needs WebGPU, which this browser does not offer here.", element("a", {
   textContent: "How to enable WebGPU ↗", href: new URL("../docs/gpu.md#enabling-webgpu", import.meta.url).href, target: "_blank", rel: "noopener" }));
 function cover(view) {
@@ -166,15 +205,21 @@ function cover(view) {
   view.frame.after(still);
   let ready;
   const watch = setInterval(() => {
-    const page = view.frame.contentDocument, status = page?.documentElement.dataset.dollyStatus;
+    const page = view.frame.contentDocument, status = page?.documentElement?.dataset.dollyStatus;
     const unavailable = page?.querySelector("#gpu-status")?.dataset.gpu === "unavailable";
     if (status === "ready") ready ??= performance.now();
     const drawn = view.frame.contentWindow?.__dolly?.gpu?.stats?.frames > 0;
-    if (view.section.isConnected && !drawn && !unavailable && !["failed", "exited"].includes(status) && !(performance.now() - ready > STILL_AFTER_READY)) return;
+    if (still.isConnected && !drawn && !unavailable && !["failed", "exited"].includes(status) && !(performance.now() - ready > STILL_AFTER_READY)) return;
     clearInterval(watch);
     still.remove();
     if (unavailable) noGpu(view);
   }, 100);
+}
+
+// A press alone drops what visibleTerminalText selected.
+async function unselect({ inputTransport }) {
+  const { press, release } = inputTransport.pointerActions;
+  for (const action of [press, release]) await inputTransport.pushPointer(1, 1, action, { shiftKey: true });
 }
 
 // A demo's program that ends, by itself or by a fault, leaves the image's shell: its picture is gone
@@ -196,6 +241,7 @@ function demoEnds(view) {
     if (said || status !== "exited" && (status !== "ready" || dolly.terminal.foregroundInterruptible())) return;
     if (++without % 4 !== 0) return;
     const prompt = status === "exited" || /^dolly:.*\$\s*$/m.test(await dolly.visibleTerminalText().catch(() => ""));
+    if (status !== "exited") await unselect(dolly);
     if (!prompt || view.frame !== frame || without === 0) return;
     said = true;
     view.section.querySelector(".still")?.remove();
@@ -210,6 +256,11 @@ function show(view) {
   frame.addEventListener("load", () => attach(view));
   if (view.frame) view.frame.replaceWith(frame);
   view.frame = frame;
+  view.lost = false;
+  // Not every browser tells of a frame whose page was refused, so its address is asked too. No answer yet is no refusal.
+  fetch(view.href, { method: "HEAD" }).then(({ ok }) => ok, () => false).then(ok => {
+    if (!ok && view.frame === frame && view.section.isConnected && !frame.contentDocument?.documentElement?.dataset.dollyStatus) lost(view);
+  });
 }
 
 // Opens HREF, a page of this site, in a window titled TITLE; STILL, given, is the URL of the picture

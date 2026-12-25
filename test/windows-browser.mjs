@@ -13,7 +13,23 @@ const front = `<!doctype html><html lang="en"><meta charset="utf-8">
   <title>front</title><body style="margin:0;padding-top:80px;background:#262626">
   <p><a href="./default/" data-window id="one">One</a> <a href="./default/#named-one" data-window="Second">Two</a> <a href="./default/" data-window id="three">Three</a> <a href="#low" id="within">Low</a></p>
   <div style="height:2000px"></div><p id="low">low</p><div style="height:2000px"></div><script type="module" src="./site/windows.mjs"></script></body></html>`;
+// How the server treats a page whose context names a case (x-case): what is refused, or answered so many ms after the first request.
+const cases = {
+  error: { url: /^\/default\/$/, refuse: response => response.writeHead(502, { "content-type": "text/plain" }).end("no") },
+  cut: { url: /^\/default\/$/, refuse: response => response.destroy() },
+  "late page": { url: /^\/default\/$/, after: 20_000 },
+  "late scripts": { url: /^\/site\/site\.mjs$/, after: 20_000 },
+  "late kernel": { url: /^\/dist\/dolly\.wasm$/, after: 40_000 },
+  "still kernel": { url: /^\/host\/runtime\/grower\.mjs$/, refuse: response => response.writeHead(200, { "content-type": "text/javascript", "cross-origin-embedder-policy": "require-corp" }).end() },
+  "late image": { url: /^\/dist\//, after: 60_000 },
+};
 async function handle(request, response, path, headers) {
+  const one = cases[request.headers["x-case"]];
+  if (one?.url.test(request.url)) {
+    if (one.refuse) return one.refuse(response), true;
+    one.until ??= Date.now() + one.after;
+    await new Promise(resolve => setTimeout(resolve, one.until - Date.now()));
+  }
   if (path !== "/front") return false;
   response.writeHead(200, { ...headers, "content-type": "text/html; charset=utf-8" });
   response.end(request.method === "HEAD" ? undefined : front.replaceAll('"./', '"/'));
@@ -24,8 +40,12 @@ const windowOf = (page, index) => {
   return { section, bar: section.locator("header"), title: section.locator(".title"), press: name => section.getByRole("button", { name, exact: true }).click() };
 };
 async function ready(page, index) {
+  // From outside: a wait begun in a frame that is still empty does not see the page that comes.
+  await page.waitForFunction(index => {
+    const inside = document.querySelectorAll(".dolly-window iframe")[index]?.contentWindow;
+    return ["ready", "failed"].includes(inside?.document?.documentElement?.dataset.dollyStatus) && inside.__dolly !== undefined;
+  }, index, { timeout: 60_000 });
   const frame = await (await page.locator(".dolly-window iframe").nth(index).elementHandle()).contentFrame();
-  await frame.waitForFunction(() => ["ready", "failed"].includes(document.documentElement.dataset.dollyStatus) && globalThis.__dolly, null, { timeout: 60_000 });
   await frame.evaluate(() => __dolly.waitForInteractiveTerminal(/dolly:[^\n]*\$\s*$/, "shell"));
   return frame;
 }
@@ -35,6 +55,27 @@ async function typed(page, frame, command) {
   await page.keyboard.type(`${command}\n`);
   return frame.evaluate(sequence => __dolly.terminal.waitForResult(sequence), sequence);
 }
+// A demo's window on a page of its own whose requests the server treats as cases[name].
+async function demoOf(browser, server, name) {
+  const context = await browser.newContext({ extraHTTPHeaders: { "x-case": name } }), page = await context.newPage();
+  await page.addInitScript(() => Object.defineProperty(navigator, "gpu", { value: {} }));
+  await page.goto(`${server.origin}/front`);
+  await page.waitForFunction(() => document.querySelector('link[href$="windows.css"]')?.sheet);
+  // Every sentence the window says, with its time.
+  await page.evaluate(() => {
+    const opened = performance.now();
+    globalThis.said = [];
+    new MutationObserver(records => {
+      for (const { addedNodes, removedNodes } of records) for (const [nodes, word] of [[addedNodes, "said"], [removedNodes, "gone"]]) {
+        for (const node of nodes) if (node.matches?.("p[role=alert]")) said.push([word, node.firstChild.textContent, performance.now() - opened]);
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+    document.querySelector("#one").dataset.still = "";
+    document.querySelector("#one").click();
+  });
+  return { page, said: () => page.evaluate(() => said), close: () => context.close() };
+}
+const LOST = "Its page did not load.";
 const box = locator => locator.boundingBox();
 const workers = page => page.workers().length;
 async function noWorkers(page) {
@@ -167,6 +208,32 @@ await browserTest("windows", { image: "default", timeout: 400_000,
   await windowOf(page, 0).press("Close");
   await page.evaluate(() => { delete document.querySelector("#one").dataset.still; });
   await noWorkers(page);
+
+  // A demo's page that is refused is said, and only then.
+  for (const refusal of ["error", "cut"]) {
+    const demo = await demoOf(browser, server, refusal);
+    await demo.page.locator(".dolly-window p[role=alert]").getByRole("button", { name: "Try again" }).waitFor({ timeout: 10_000 });
+    assert.deepEqual((await demo.said()).map(([word, text]) => [word, text]), [["said", LOST]], refusal);
+    await demo.close();
+  }
+  // A start that stands before its kernel, whose files are here, is said.
+  {
+    const demo = await demoOf(browser, server, "still kernel");
+    await demo.page.locator(".dolly-window p[role=alert]").getByRole("button", { name: "Try again" }).waitFor({ timeout: 40_000 });
+    assert.deepEqual((await demo.said()).map(([word, text]) => [word, text]), [["said", "Its start stands still."]]);
+    await demo.close();
+  }
+  // Waiting for any of it is no refusal: 20 s for the page, 40 s for the kernel, 60 s for the image. The page's own scripts, 20 s late, are missed after 15 s, and the sentence goes when they come.
+  if (name === "chromium") {
+    await Promise.all([["late page", []], ["late image", []], ["late kernel", []], ["late scripts", [["said", LOST], ["gone", LOST]]]].map(async ([late, expected]) => {
+      const demo = await demoOf(browser, server, late);
+      await demo.page.waitForFunction(() => document.querySelector(".dolly-window iframe").contentDocument?.documentElement?.dataset.dollyStatus === "ready", null, { timeout: 150_000 });
+      const said = await demo.said();
+      console.log(late, JSON.stringify(said));
+      assert.deepEqual(said.map(([word, text]) => [word, text]), expected, late);
+      await demo.close();
+    }));
+  }
 
   // By the keyboard alone: in, the program's own Tab, out to the bar, and closed.
   await page.locator("#one").focus();
