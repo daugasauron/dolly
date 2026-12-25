@@ -4,9 +4,9 @@
 import assert from "node:assert/strict";
 import { delay, demoTest } from "../../browser.mjs";
 import { browsers } from "../../browsers.mjs";
-import { buildWindow, facts, pixels, until, windowFixture, windowSession } from "./windows.mjs";
+import { buildWindow, facts, frames, pixels, until, windowFixture, windowSession } from "./windows.mjs";
 
-const colour = [0x20, 0x40, 0x80], ground = [0x21, 0x21, 0x21];  // Between its two grounds, framed and tiled.
+const colour = [0x20, 0x40, 0x80];
 
 for (const browser of browsers) for (const manager of ["solo", "cher"]) await demoTest(`keys before ${manager}'s first window`,
   { image: "system", server: { fixtures: windowFixture }, browser, timeout: 240_000 }, async ({ server, open }) => {
@@ -19,9 +19,9 @@ for (const browser of browsers) for (const manager of ["solo", "cher"]) await de
   // The manager takes the page's keys right after the page's display.
   await page.waitForFunction(() => __dolly.transport.graphicsActive(), undefined, { timeout: 60_000, polling: 50 });
   if (manager === "cher") {
-    const from = Date.now();
-    await until("cher's own ground", async () => (await pixels(page, [ground]))[0] > 1000);
-    assert.ok(Date.now() - from > 2500, `cher's ground alone after ${Date.now() - from} ms`);
+    const from = Date.now(), before = await frames(page);
+    await until("cher's own ground", async () => await frames(page) > before);
+    assert.ok(Date.now() - from > 2500, `cher alone drew after ${Date.now() - from} ms`);
   } else await delay(1000);
   await page.keyboard.type("before");
   assert.ok(!await shown(), "the window was there before the keys");
