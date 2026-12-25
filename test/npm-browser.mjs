@@ -419,7 +419,7 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
   // The README alone, by somebody in a folder of another project: its first command makes the project's own
   // folder and leaves the other as it was; the example's files are its blocks that name one.
   const readme = await readFile(resolve(projectDir, "README.md"), "utf8"), own = readme.slice(readme.indexOf("## A sandbox of your own"));
-  const [[firstWay, , startLine], [buildLine, checkLine], [exampleInit]] = [...own.matchAll(/```sh\n([\s\S]*?)```/g)].map(([, text]) => text.trim().split("\n"));
+  const [[firstWay, , startLine], [agentsInit], [buildLine, checkLine], [exampleInit]] = [...own.matchAll(/```sh\n([\s\S]*?)```/g)].map(([, text]) => text.trim().split("\n"));
   const other = join(work, "other"), otherManifest = '{ "name": "other" }\n';
   await mkdir(join(other, "deep"), { recursive: true });
   await writeFile(join(other, "package.json"), otherManifest);
@@ -428,6 +428,11 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
   assert.ok(JSON.parse(await readFile(join(other, "deep/my-agent/package.json"), "utf8")).scripts.start);
   assert.deepEqual(await readdir(join(other, "deep")), ["my-agent"]);
   await npm(join(other, "deep"), exampleInit);
+  // What the README tells an agent to begin with.
+  const asked = join(work, "asked");
+  await mkdir(asked);
+  await npm(asked, agentsInit);
+  assert.match(await readFile(join(asked, "my-agent/Dollyfile-my-agent"), "utf8"), /^INSTALL \S*Dollyfile-sqlite /m);
   assert.equal(await readFile(join(other, "package.json"), "utf8"), otherManifest);
   assert.deepEqual((await readdir(other)).sort(), ["deep", "package.json"]);
   // The example's model, which asks for a command and then answers, and its API.
