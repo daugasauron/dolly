@@ -50,3 +50,11 @@ top and at the bottom. A tap and a long rest on the bar do what they did. The st
 and has to change.
 
 For cher's next version, not this one.
+
+**State, 26 December.** Decided: a swipe begins only on the bar, or where there is no window. Written on `next/cher-amy`
+(a6e5c8b9c), with two things to add from `scratch-01/env/swipe-rest.patch`; a far lift presses nothing. The native desk
+test passes with the patch. No browser has played it yet, and the touch test above is still to be run.
+
+A finger walk of cher at a phone's size found the same fault with a slider, a wide table and a drawing. The bar is then what
+a thumb must hit: at 390 wide it is 44 CSS px high (88 px measured at scale 2), at the top. At the bottom it would be easier
+to reach.
