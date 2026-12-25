@@ -151,3 +151,11 @@ but two, the page never moved, no page errors, no pointer record but my own.
 | Terminal | 3.5 | 2.7 | 7.6 | seconds to its prompt |
 | Desktop | 7.2 | 5.6 | 17.0 | 9432 |
 | Workspace | 15.5 | 16.9 | 62.7 | its picture; the agent ready between 42 and 72 on the phone, before 39 on the PC |
+
+## 25 December, 19:00: the new copies, the machine's own page, Firefox
+
+- On 9425, measured as in the walk. The city that rises (9442): first picture after 11.0 s on the phone, 11.8 s on the PC, 46.5 MB. The house
+  of windows (9431): 22.9 s and 23.9 s, 105.0 MB; its card says "half a minute to open" (6daa25f94).
+- The machine opens with its own page and still: 3 of 3 plays good, 64.0 MB.
+- Firefox 162: the page scrolls evenly down and up (longest between two frames 34 ms, none against the wheel), no picture missing, × closes
+  Desktop, Terminal and Workspace with the page where it was. Workspace ready to type after 7.3 s; the agent's own buttons answer.
