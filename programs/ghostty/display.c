@@ -195,7 +195,10 @@ static GhosttySelectionGesture selection_gesture;
 static GhosttySelectionGestureEvent selection_press;
 static GhosttySelectionGestureEvent selection_drag;
 static GhosttySelectionGestureEvent selection_release;
-static int32_t scroll_remainder_milli;
+// Scrolling in thousandths of a pixel: how much of the viewport's first row lies above the
+// picture, nothing at the active screen, and what is left of a mouse program's last wheel step.
+static int64_t scroll_part_milli;
+static int64_t scroll_remainder_milli;
 // The button held as the records tell it, whether its press was reported to
 // the program, and where the pointer last was: a wheel step is reported
 // there. Motion is reported once per cell.
@@ -337,16 +340,12 @@ static void fill_rect(unsigned char *frame, int x, int y, int width, int height,
   if (x + width > (int)framebuffer_width) width = (int)framebuffer_width - x;
   if (y + height > (int)framebuffer_height) height = (int)framebuffer_height - y;
   if (width <= 0 || height <= 0) return;
-  for (int row = 0; row < height; ++row) {
-    unsigned char *pixel = frame + (size_t)(y + row) * framebuffer_stride +
-                           (size_t)x * 4;
-    for (int column = 0; column < width; ++column) {
-      pixel[0] = color.r;
-      pixel[1] = color.g;
-      pixel[2] = color.b;
-      pixel[3] = 255;
-      pixel += 4;
-    }
+  // One row pixel by pixel, the others as copies of it: most of a frame is this.
+  unsigned char *first = frame + (size_t)y * framebuffer_stride + (size_t)x * 4;
+  const uint32_t pixel = color.r | (uint32_t)color.g << 8 | (uint32_t)color.b << 16 | 0xff000000u;
+  for (int column = 0; column < width; ++column) memcpy(first + (size_t)column * 4, &pixel, 4);
+  for (int row = 1; row < height; ++row) {
+    memcpy(first + (size_t)row * framebuffer_stride, first, (size_t)width * 4);
   }
 }
 
@@ -366,6 +365,10 @@ static bool decode_png(void *userdata, const GhosttyAllocator *allocator,
   *out = (GhosttySysImage){.width = (uint32_t)width, .height = (uint32_t)height,
                            .data = copy, .data_len = size};
   return true;
+}
+
+static int scroll_part_pixels(void) {
+  return (int)(scroll_part_milli / 1000);
 }
 
 // The kitty graphics placements of the layers in a GHOSTTY_IMAGE_LAYER_MASK_*
@@ -410,7 +413,7 @@ static void draw_images(unsigned char *frame, uint32_t layers) {
         : format == GHOSTTY_KITTY_IMAGE_FORMAT_GRAY ? 1 : 0;
     if (channels == 0) continue;
     const int64_t left = (int64_t)padding_x + (int64_t)info.viewport_col * cell_width + x_offset;
-    const int64_t top = (int64_t)padding_y + (int64_t)info.viewport_row * cell_height + y_offset;
+    const int64_t top = (int64_t)padding_y + (int64_t)info.viewport_row * cell_height + y_offset - scroll_part_pixels();
     for (uint32_t dy = 0; dy < info.pixel_height; ++dy) {
       const int64_t y = top + dy;
       const uint64_t sy = info.source_y + (uint64_t)dy * info.source_height / info.pixel_height;
@@ -541,6 +544,7 @@ static void draw_codepoint(unsigned char *frame, uint32_t codepoint, bool first,
   const int baseline = fills ? cell_y + (int)(block_top * scale_y + 0.5f)
       : cell_y + ((int)cell_height + (int)(font_ascent * font_scale + 0.5f)) / 2;
   const int origin_y = baseline + y0;
+  const uint32_t opaque = color.r | (uint32_t)color.g << 8 | (uint32_t)color.b << 16 | 0xff000000u;
   for (int row = 0; row < height; ++row) {
     const int destination_y = origin_y + row;
     if (destination_y < 0 || destination_y >= (int)framebuffer_height) continue;
@@ -551,6 +555,10 @@ static void draw_codepoint(unsigned char *frame, uint32_t codepoint, bool first,
       if (alpha == 0) continue;
       unsigned char *pixel = frame + (size_t)destination_y * framebuffer_stride +
                              (size_t)destination_x * 4;
+      if (alpha == 255) {
+        memcpy(pixel, &opaque, 4);
+        continue;
+      }
       pixel[0] = (unsigned char)((pixel[0] * (255 - alpha) + color.r * alpha) / 255);
       pixel[1] = (unsigned char)((pixel[1] * (255 - alpha) + color.g * alpha) / 255);
       pixel[2] = (unsigned char)((pixel[2] * (255 - alpha) + color.b * alpha) / 255);
@@ -613,6 +621,7 @@ static int set_layout(uint32_t width_css, uint32_t height_css,
   int descent = 0;
   int line_gap = 0;
   stbtt_GetFontVMetrics(&font, &font_ascent, &descent, &line_gap);
+  scroll_part_milli = 0;
   cell_width = cell_width_of(font_pixels);
   cell_height = (uint32_t)(font_pixels * 1.32f + 0.5f);
   if (cell_height < 8) cell_height = 8;
@@ -667,6 +676,9 @@ static void render_frame(void) {
   const bool viewport_at_bottom = scrollbar.offset >= scrollbar.total ||
       scrollbar.len >= scrollbar.total - scrollbar.offset;
   cursor_visible = cursor_visible && viewport_at_bottom;
+  // Output, a resize or a program may have brought the viewport to the active screen.
+  if (viewport_at_bottom) scroll_part_milli = 0;
+  const int part_pixels = scroll_part_pixels();
   // The colours a program set (OSC 4, 10, 11 and 12) over the page's, which are the
   // terminal's defaults (set_palette) and what OSC 104 and 110 to 112 restore.
   (void)ghostty_terminal_get(terminal, GHOSTTY_TERMINAL_DATA_COLOR_FOREGROUND, &foreground);
@@ -690,12 +702,13 @@ static void render_frame(void) {
   draw_images(frame, GHOSTTY_IMAGE_LAYER_MASK_BELOW_BACKGROUND);
   draw_images(frame, GHOSTTY_IMAGE_LAYER_MASK_BELOW_TEXT);
 
-  for (uint16_t row = 0; row < rows; ++row) {
+  // Between two rows the one below the viewport shows too, as much of it as the first is cut.
+  for (uint32_t row = 0; row < rows + (part_pixels > 0 ? 1u : 0u); ++row) {
     for (uint16_t column = 0; column < cols; ++column) {
       GhosttyGridRef ref = {0};
       const GhosttyPoint point = {
-          .tag = GHOSTTY_POINT_TAG_VIEWPORT,
-          .value = {.coordinate = {.x = column, .y = row}},
+          .tag = row < rows ? GHOSTTY_POINT_TAG_VIEWPORT : GHOSTTY_POINT_TAG_SCREEN,
+          .value = {.coordinate = {.x = column, .y = row < rows ? row : (uint32_t)scrollbar.offset + row}},
       };
       if (ghostty_terminal_grid_ref(terminal, point, &ref) != GHOSTTY_SUCCESS) continue;
       GhosttyCell cell = 0;
@@ -725,7 +738,7 @@ static void render_frame(void) {
         bg = temporary;
       }
       const int x = (int)padding_x + (int)column * (int)cell_width;
-      const int y = (int)padding_y + (int)row * (int)cell_height;
+      const int y = (int)padding_y + (int)row * (int)cell_height - part_pixels;
       if (bg.r != background.r || bg.g != background.g || bg.b != background.b) {
         fill_rect(frame, x, y, (int)cell_width, (int)cell_height, bg);
       }
@@ -777,6 +790,11 @@ static void render_frame(void) {
   }
 
   draw_images(frame, GHOSTTY_IMAGE_LAYER_MASK_ABOVE_TEXT);
+  if (part_pixels > 0) {
+    const int bottom = (int)(padding_y + rows * cell_height);
+    fill_rect(frame, 0, 0, (int)framebuffer_width, (int)padding_y, background);
+    fill_rect(frame, 0, bottom, (int)framebuffer_width, (int)framebuffer_height - bottom, background);
+  }
 
   __c11_atomic_store(&mailbox->frame_width, framebuffer_width, __ATOMIC_RELAXED);
   __c11_atomic_store(&mailbox->frame_height, framebuffer_height, __ATOMIC_RELAXED);
@@ -958,6 +976,14 @@ static bool read_paste(void *userdata, GhosttyString mime,
          writer.write(writer.userdata, source->bytes, source->length);
 }
 
+// What is typed shows: the viewport returns to the active screen, as Ghostty's does at a key.
+static void show_active(void) {
+  ghostty_terminal_scroll_viewport(terminal, (GhosttyTerminalScrollViewport){
+      .tag = GHOSTTY_TERMINAL_SCROLL_VIEWPORT_BOTTOM});
+  scroll_part_milli = 0;
+  frame_dirty = true;
+}
+
 static int decode_paste(const unsigned char *bytes, size_t size,
                         unsigned char *output, size_t capacity,
                         size_t *length) {
@@ -983,6 +1009,7 @@ static int decode_paste(const unsigned char *bytes, size_t size,
   *length = 0;
   if (ghostty_terminal_paste(terminal, &paste, NULL) != GHOSTTY_SUCCESS) return -1;
   *length = read_replies(output, capacity);
+  show_active();
   return 0;
 }
 
@@ -1040,7 +1067,7 @@ static int handle_pointer(const dolly_input_event *event) {
       cols == 0 || rows == 0) return -1;
 
   uint32_t column = x > padding_x ? (x - padding_x) / cell_width : 0;
-  uint32_t row = y > padding_y ? (y - padding_y) / cell_height : 0;
+  uint32_t row = y > padding_y ? (y - padding_y + (uint32_t)scroll_part_pixels()) / cell_height : 0;
   if (column >= cols) column = cols - 1;
   if (row >= rows) row = rows - 1;
   pointer_position = (GhosttyMousePosition){.x = (float)x, .y = (float)y};
@@ -1137,45 +1164,47 @@ static int handle_pointer(const dolly_input_event *event) {
   return 0;
 }
 
-// A wheel delta in thousandths of its unit becomes thousandths of a row:
+// A wheel delta in thousandths of its unit becomes thousandths of a pixel:
 // negative toward older output, positive toward the active screen. A program
 // that asked for the mouse reads a wheel step for each row, at most a page,
-// where the pointer is; otherwise the rows scroll the terminal's viewport.
+// where the pointer is; otherwise the terminal's viewport moves by that much,
+// between its oldest row and the active screen.
 static int handle_scroll(const dolly_input_event *event) {
   uint16_t page_rows = 1;
   (void)ghostty_terminal_get(terminal, GHOSTTY_TERMINAL_DATA_ROWS, &page_rows);
-  int64_t wheel_milli = event->y;
-  if (event->action == DOLLY_SCROLL_UNIT_PIXEL) wheel_milli /= cell_height;
-  else if (event->action == DOLLY_SCROLL_UNIT_PAGE) wheel_milli *= page_rows;
-  else if (event->action != DOLLY_SCROLL_UNIT_LINE) return -1;
-  if (wheel_milli > 2000000000) wheel_milli = 2000000000;
-  if (wheel_milli < -2000000000) wheel_milli = -2000000000;
-  const int32_t delta_milli = (int32_t)wheel_milli;
-  if ((delta_milli > 0 && scroll_remainder_milli > INT32_MAX - delta_milli) ||
-      (delta_milli < 0 && scroll_remainder_milli < INT32_MIN - delta_milli)) {
-    scroll_remainder_milli = 0;
-    return -1;
-  }
-  scroll_remainder_milli += delta_milli;
-  const intptr_t rows = scroll_remainder_milli / 1000;
-  scroll_remainder_milli %= 1000;
-  if (rows == 0) return 0;
+  const int64_t row_milli = (int64_t)cell_height * 1000;
+  int64_t delta_milli = event->y;
+  if (event->action == DOLLY_SCROLL_UNIT_LINE) delta_milli *= cell_height;
+  else if (event->action == DOLLY_SCROLL_UNIT_PAGE) delta_milli *= (int64_t)cell_height * page_rows;
+  else if (event->action != DOLLY_SCROLL_UNIT_PIXEL) return -1;
   if (mouse_reporting()) {
+    scroll_remainder_milli += delta_milli;
+    const int64_t rows = scroll_remainder_milli / row_milli;
+    scroll_remainder_milli %= row_milli;
     const uint32_t column = pointer_position.x > padding_x
         ? ((uint32_t)pointer_position.x - padding_x) / cell_width : 0;
     const uint32_t row = pointer_position.y > padding_y
         ? ((uint32_t)pointer_position.y - padding_y) / cell_height : 0;
-    const intptr_t steps = rows < 0 ? -rows : rows;
-    for (intptr_t step = 0; step < steps && step < page_rows; ++step) {
+    const int64_t steps = rows < 0 ? -rows : rows;
+    for (int64_t step = 0; step < steps && step < page_rows; ++step) {
       report_mouse(GHOSTTY_MOUSE_ACTION_PRESS,
                    rows < 0 ? GHOSTTY_MOUSE_BUTTON_FOUR : GHOSTTY_MOUSE_BUTTON_FIVE,
                    event->modifiers, column, row);
     }
     return 0;
   }
+  GhosttyTerminalScrollbar scrollbar = {0};
+  if (ghostty_terminal_get(terminal, GHOSTTY_TERMINAL_DATA_SCROLLBAR,
+                           &scrollbar) != GHOSTTY_SUCCESS) return -1;
+  const int64_t last = scrollbar.total > scrollbar.len
+      ? (int64_t)(scrollbar.total - scrollbar.len) * row_milli : 0;
+  int64_t place = (int64_t)scrollbar.offset * row_milli + scroll_part_milli + delta_milli;
+  if (place < 0) place = 0;
+  if (place > last) place = last;
+  scroll_part_milli = place % row_milli;
   const GhosttyTerminalScrollViewport viewport = {
       .tag = GHOSTTY_TERMINAL_SCROLL_VIEWPORT_DELTA,
-      .value = {.delta = rows},
+      .value = {.delta = (intptr_t)(place / row_milli - (int64_t)scrollbar.offset)},
   };
   ghostty_terminal_scroll_viewport(terminal, viewport);
   frame_dirty = true;
@@ -1201,6 +1230,7 @@ static int decode_record(const dolly_input_event *event,
     if (event->text_length > output_capacity) return -1;
     memcpy(output, event->data, event->text_length);
     *output_length = event->text_length;
+    show_active();
     return 0;
   }
   if (event->type != DOLLY_INPUT_EVENT_KEY) return 0;
@@ -1251,6 +1281,7 @@ static int decode_record(const dolly_input_event *event,
       key_encoder, key_event, output, output_capacity, &written);
   if (result != GHOSTTY_SUCCESS) return -1;
   *output_length = written;
+  if (written > 0 && event->action != DOLLY_KEY_ACTION_RELEASE) show_active();
   return 0;
 }
 

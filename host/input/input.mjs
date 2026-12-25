@@ -295,6 +295,16 @@ for (const [plain, shifted, codes] of [
   if (shifted[index]) usKeys.set(shifted[index], [code, true]);
 });
 
+// How a fling runs out: its speed falls to 1/e in each flingMilliseconds, and it ends below
+// slowestFling (CSS pixels a millisecond), as slow as a finger is lifted that means to stop.
+const flingMilliseconds = 325, slowestFling = 0.05;
+// The speed the text has as the finger is lifted, from its last tenth of a second of PATH ([time,
+// y] of each move): 0 where the finger rested before.
+export function flingSpeed(path, lifted) {
+  const recent = path.filter(([time]) => time >= lifted - 100), [first, last] = [recent[0], recent.at(-1)];
+  return recent.length < 2 || lifted - last[0] > 50 || last[0] === first[0] ? 0 : (first[1] - last[1]) / (last[0] - first[0]);
+}
+
 // What a pointer record keeps of its event.
 const pointerEvent = event => ({ shiftKey: event.shiftKey, ctrlKey: event.ctrlKey, altKey: event.altKey,
   metaKey: event.metaKey, altGraph: event.getModifierState?.("AltGraph") === true, button: event.button });
@@ -406,6 +416,7 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, pageBu
     : { type: "input-key", ...keyRecord(event) });
 
   function handleKeyboardEvent(event) {
+    if (event.type === "keydown") stopFling();
     // Module UIs claim their keys first and the guest lets go of held keys.
     // A UI waiting on the foreground program claims with "interrupt": its key
     // still interrupts that program. "key" claims one key and leaves the
@@ -522,13 +533,33 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, pageBu
   // or together change the font's size as Ctrl+= and Ctrl+- do, a step for
   // each 20 CSS px.
   const fingers = new Map();
-  let touch = null, span = 0;
+  // A finger lifted in its movement leaves the text running on, slower and slower, until it is touched.
+  let touch = null, span = 0, fling = 0;
   const spread = () => { const [a, b] = fingers.values(); return Math.hypot(a.x - b.x, a.y - b.y); };
+  const scrollBy = pixels => post({ type: "input-scroll", delta: pixels * canvas.height / canvas.clientHeight, unit: A.DOLLY_SCROLL_UNIT_PIXEL });
+  function startFling(speed, began) {
+    const flung = now => {
+      if (leased()) return stopFling();
+      const slowed = speed * Math.exp((began - now) / flingMilliseconds);
+      scrollBy((speed - slowed) * flingMilliseconds);
+      [speed, began] = [slowed, now];
+      fling = Math.abs(speed) < slowestFling ? 0 : requestAnimationFrame(flung);
+    };
+    fling = requestAnimationFrame(flung);
+  }
+  function stopFling() {
+    cancelAnimationFrame(fling);
+    fling = 0;
+  }
   const lifted = (event) => {
+    if (event.type === "pointerup" && touch?.id === event.pointerId && fingers.size === 1 && !leased()) {
+      const speed = flingSpeed(touch.path, event.timeStamp);
+      if (Math.abs(speed) >= slowestFling) startFling(speed, event.timeStamp);
+    }
     fingers.delete(event.pointerId);
     // The finger that stays scrolls on from where it is.
     const [id, finger] = fingers.entries().next().value ?? [];
-    touch = finger ? { id, y: finger.y } : null;
+    touch = finger ? { id, y: finger.y, path: [] } : null;
     if (!fingers.size) pinch = null;
   };
 
@@ -603,13 +634,16 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, pageBu
   }
   function fingerDown(event) {
     fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const flung = fling !== 0;
+    stopFling();
     if (fingers.size === 1) {
-      finger = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false, button: -1,
+      // The touch that stops a fling is no tap.
+      finger = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: flung, button: -1,
         timer: leased() ? setTimeout(() => pressFinger(2), 500) : 0 };
       if (leased()) pushPointer(event, A.DOLLY_POINTER_ACTION_DRAG);
     } else if (finger) endFinger(false, Object.values(fingers.get(finger.id)));
     if (!leased()) {
-      touch ??= { id: event.pointerId, y: event.clientY };
+      touch ??= { id: event.pointerId, y: event.clientY, path: [] };
       if (fingers.size === 2) span = spread();
     } else if (fingers.size === 2) startPinch();
   }
@@ -631,9 +665,9 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, pageBu
     } else if (touch?.id === event.pointerId) {
       // The wheel is reported where the finger is, as where the mouse is.
       pushPointer(event, A.DOLLY_POINTER_ACTION_DRAG);
-      post({ type: "input-scroll", delta: (touch.y - event.clientY) * canvas.height / canvas.clientHeight,
-        unit: A.DOLLY_SCROLL_UNIT_PIXEL });
+      scrollBy(touch.y - event.clientY);
       touch.y = event.clientY;
+      touch.path.push([event.timeStamp, event.clientY]);
     }
   }
   function fingerUp(event) {
@@ -756,6 +790,7 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, pageBu
   });
   canvas.addEventListener("wheel", (event) => {
     if (!started) return;
+    stopFling();
     // The wheel is reported where the mouse is, which no move may have said yet.
     if (document.pointerLockElement !== canvas) pushPointer(event, A.DOLLY_POINTER_ACTION_DRAG);
     post({ type: "input-scroll", delta: event.deltaY, unit: event.deltaMode });
@@ -1004,13 +1039,14 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, pageBu
   };
 }
 
-export function worker({ get, send, frameSize }) {
+export function worker({ get, send, frameSize, expectFrame }) {
   let transport, stop, handled = 0, reported = 0;
   // Each record the page sends, in its order; `sequence` counts them.
   const record = write => message => {
     if (!transport) return false;
     const written = write(message);
     handled = message.sequence;
+    expectFrame();
     return written;
   };
   // The page's canvas may still have the size of a frame before: the pointer is at the same share of the one last published.
