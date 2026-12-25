@@ -173,10 +173,13 @@ def show_figure(figure):
     from matplotlib.backends.backend_agg import FigureCanvasAgg
     canvas = figure.canvas if isinstance(figure.canvas, FigureCanvasAgg) else FigureCanvasAgg(figure)
     # Wider than the transcript, it is drawn as wide as the transcript, at a
-    # lower DPI, so that the app shows Agg's pixels unscaled.
-    dpi = figure.dpi
-    fits = width / figure.get_figwidth() if width else dpi
-    figure.set_dpi(min(dpi, fits) * density)
+    # lower DPI, so that the app shows Agg's pixels unscaled. Below 70 % of
+    # its DPI its text is too small to read: there it gets fewer inches.
+    dpi, size = figure.dpi, figure.get_size_inches()
+    fits = min(dpi, width / size[0]) if width else dpi
+    readable = max(fits, 0.7 * dpi)
+    figure.set_size_inches(size * fits / readable, forward=False)
+    figure.set_dpi(readable * density)
     for axes in figure.axes:
         legend_beside(axes)
     try:
@@ -189,6 +192,7 @@ def show_figure(figure):
             file.write(pixels)
     finally:
         figure.set_dpi(dpi)
+        figure.set_size_inches(size, forward=False)
     send("figure", cell, name, pixels.shape[1], pixels.shape[0])
     pyplot = sys.modules.get("matplotlib.pyplot")
     if pyplot:
@@ -416,15 +420,18 @@ def warm():
     names = imported()
     if "pandas" in names and "matplotlib.pyplot" in names:
         names.append("pandas.plotting._matplotlib")  # What a frame's plot() imports.
-    for name in names:
-        if not work.empty():
-            break
-        send("loading", 0, name.partition(".")[0])
-        try:
-            importlib.import_module(name)
-        except Exception:
-            pass  # The cell that imports it says why.
-    send("loading", 0)
+    try:
+        for name in names:
+            # What an install is still writing is not imported: run() says why.
+            if not work.empty() or not not_installing.is_set():
+                break
+            send("loading", 0, name.partition(".")[0])
+            try:
+                importlib.import_module(name)
+            except Exception:
+                pass  # The cell that imports it says why.
+    finally:
+        send("loading", 0)
 
 
 def serve():

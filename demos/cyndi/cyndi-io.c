@@ -885,6 +885,7 @@ bool cyndi_vim_saving(void) {
 // the cell or what came of its last run; a title's line a band across, and a bar beside the
 // cursor's cell.
 #define PANEL RGB(0x30, 0x30, 0x2e)
+#define GROUND igGetColorU32_Col(ImGuiCol_WindowBg, 1)
 #define RAISED RGB(0x45, 0x45, 0x3f)
 #define QUIET RGB(0xa8, 0xa3, 0x97)
 #define TITLE RGB(0xfa, 0xf6, 0xec)
@@ -978,6 +979,14 @@ static void fold_line(ImDrawList *list, float left, float x, float y, float size
       igIsMouseHoveringRect((ImVec2_c){left, y}, (ImVec2_c){left + gutter(), y + size}, true)) unfolded = true;
 }
 
+// A line that runs on past the pane's edge fades there, under an arrow.
+static void runs_on(ImDrawList *list, float right, float y, float size, ImU32 ground) {
+  const float middle = y + size / 2;
+  ImDrawList_AddRectFilledMultiColor(list, (ImVec2_c){right - 48, y}, (ImVec2_c){right - 18, y + size}, ground & 0xffffffu, ground, ground, ground & 0xffffffu);
+  ImDrawList_AddRectFilled(list, (ImVec2_c){right - 18, y}, (ImVec2_c){right, y + size}, ground, 0, 0);
+  stroke(list, right - 10, middle, (ImVec2_c[]){{-3, -4}, {2, 0}, {-3, 4}}, 3, NUMBER);
+}
+
 // The field's visible lines, where ImGui would draw them: in the window it
 // makes for the field (named for its ID), past the frame's padding, scrolled
 // as it is, and sideways only while it is edited.
@@ -1042,6 +1051,10 @@ static void highlight(ImGuiID id, float left, const char *marks, int count, int 
     } else {
       quote = line(&pen, p, eol, quote);
     }
+    const float begins = field->Pos.x + padding.x - sideways;
+    const bool edited = editor.active && cursor >= p && cursor <= eol;
+    if (pen.list && !edited && begins + ImFont_CalcTextSizeA(pen.font, size, FLT_MAX, 0, p, eol, NULL).x > clip.Max.x)
+      runs_on(pen.list, clip.Max.x, pen.y, size, marker ? PANEL : GROUND);
     if (eol == end) break;
     p = eol + 1;
   }

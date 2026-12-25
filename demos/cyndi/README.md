@@ -24,7 +24,7 @@ flowchart LR
 - One leader key as cher's: `` ` ``, then a letter. Its panel, which the button at the bar's right end
   opens too, lists every command: the cells (`j`, `k` go to the next and the one before), code,
   results or both, packages, files, the console, restart, vim, larger and smaller text, quit. The
-  leader twice types itself.
+  leader twice types itself; in the console it is a key like any other.
 - The file's PEP 723 block shows as one line, "needs pandas, matplotlib", until a press on it or the
   cursor opens it; the file is not changed.
 - Beside each cell's title a sign says what its last run came to: ran, ran but the text has changed

@@ -330,6 +330,15 @@ fn forgetKept() void {
     }
 }
 
+// What the recipe that kept the run gave record.py for each.
+fn figureDensity() f32 {
+    return switch (kept) {
+        .none => c.cyndi_density(),
+        .wide => 1,
+        .narrow => 3,
+    };
+}
+
 fn dropKept() void {
     if (kept == .none) return;
     for (blocks.items) |*block| freeBlock(block);
@@ -340,7 +349,8 @@ fn dropKept() void {
 // The transcript.
 
 const Kind = enum { run, pip, note, out, err, value, failure, figure, table };
-const Figure = struct { texture: *c.SDL_Texture, width: c_int, height: c_int, path: [:0]u8, kept: bool };
+// Its density is how many of its pixels are one of the window's.
+const Figure = struct { texture: *c.SDL_Texture, width: c_int, height: c_int, density: f32, path: [:0]u8, kept: bool };
 const Block = struct {
     kind: Kind,
     // The run's number: what the kernel calls the cell.
@@ -508,7 +518,7 @@ fn addFigure(cell: u64, path: []const u8, width: i64, height: i64) void {
     if (read != size or texture == null) return allocator.free(name);
     _ = c.SDL_UpdateTexture(texture, null, pixels.ptr, @intCast(width * 4));
     _ = c.SDL_SetTextureScaleMode(texture, c.SDL_ScaleModeLinear);
-    _ = addBlock(.{ .kind = .figure, .cell = cell, .figure = .{ .texture = texture.?, .width = @intCast(width), .height = @intCast(height), .path = name, .kept = kept != .none } });
+    _ = addBlock(.{ .kind = .figure, .cell = cell, .figure = .{ .texture = texture.?, .width = @intCast(width), .height = @intCast(height), .density = figureDensity(), .path = name, .kept = kept != .none } });
 }
 
 // What the kernel says.
@@ -1688,7 +1698,7 @@ fn figureBlock(block: *const Block, index: usize) void {
     const figure = block.figure.?;
     const width: f32 = @floatFromInt(figure.width);
     const height: f32 = @floatFromInt(figure.height);
-    const scale = @min(1 / c.cyndi_density(), c.igGetContentRegionAvail().x / width);
+    const scale = @min(1 / figure.density, c.igGetContentRegionAvail().x / width);
     c.igImage(.{ ._TexData = null, ._TexID = @intFromPtr(figure.texture) }, xy(width * scale, height * scale), xy(0, 0), xy(1, 1));
     outdent();
     if (button("save", .save, "PNG", .small, false, "Save this figure on your computer")) {
@@ -1813,9 +1823,6 @@ fn askRows(table: *Table, offset: u64) void {
 // The quit command's, which on the page leads back to the shell.
 var quitting = false;
 
-// The transcript's furthest scroll a frame ago.
-var transcript_end: f32 = 0;
-
 // What the results say before anything ran: the one thing to press, and three ways on.
 fn welcome() void {
     const width = c.igGetWindowSize().x;
@@ -1852,28 +1859,47 @@ var settling: u32 = 0;
 var settled_in: c.ImVec2_c = .{ .x = 0, .y = 0 };
 var headings: std.ArrayList(f32) = .empty;
 
+// The first heading from which all that follows fits the view.
+fn wholeFrom(end: f32) ?f32 {
+    for (headings.items) |heading| if (end - heading + 24 <= c.igGetWindowHeight()) return heading;
+    return null;
+}
+
+// Lets a view too tall for what is left of the transcript begin at its heading all the same.
+fn roomUnder(height: f32) void {
+    c.igDummy(xy(0, @max(0, c.igGetWindowHeight() - 24 - height)));
+}
+
+// Where the transcript was put as it grew: at a heading, or at its end when the last run is taller than the view.
+var rests: f32 = 0;
+fn follow(end: f32, following: bool) void {
+    const max = c.igGetScrollMaxY();
+    if (wholeFrom(end)) |heading| if (heading > headings.items[0]) {
+        roomUnder(end - heading);
+        if (following) c.igSetScrollY_Float(heading);
+        rests = @min(heading, max);
+        return;
+    };
+    if (following and max > c.igGetScrollY()) c.igSetScrollHereY(1);
+    rests = max;
+}
+
 fn opensAt(end: f32, figure: f32) void {
-    const view_height = c.igGetWindowHeight();
     const size = c.igGetWindowSize();
     if (size.x != settled_in.x or size.y != settled_in.y) settling = 6;
     settled_in = size;
-    var at = figure;
-    for (headings.items) |heading| if (end - heading + 24 <= view_height) {
-        at = @min(at, heading);
-        break;
-    };
-    // Room under a run too short to fill the view.
-    c.igDummy(xy(0, @max(0, view_height - 24 - (end - at))));
+    const at = @min(figure, wholeFrom(end) orelse figure);
+    roomUnder(end - at);
     if (settling == 0) return;
     settling -= 1;
-    c.igSetScrollY_Float(at - 12);
+    c.igSetScrollY_Float(at);
 }
 
 fn transcript() void {
     if (blocks.items.len == 0) return welcome();
-    // At its end, it stays there as it grows (a table's rows come frames
+    // Where it was put, it follows as it grows (a table's rows come frames
     // after it); scrolled up, it stays put.
-    const following = c.igGetScrollY() >= transcript_end - 4 and kept == .none;
+    const following = c.igGetScrollY() >= rests - 4;
     headings.clearRetainingCapacity();
     var figure: f32 = std.math.floatMax(f32);
     for (blocks.items, 0..) |*block, index| {
@@ -1900,9 +1926,8 @@ fn transcript() void {
         }
     }
     c.igDummy(xy(0, 10));
-    if (kept != .none) opensAt(c.igGetCursorPosY(), figure);
-    if (following and c.igGetScrollMaxY() > c.igGetScrollY()) c.igSetScrollHereY(1);
-    transcript_end = c.igGetScrollMaxY();
+    const end = c.igGetCursorPosY();
+    if (kept != .none) opensAt(end, figure) else follow(end, following);
     grew = false;
 }
 
@@ -2080,6 +2105,8 @@ fn led(event: *const c.SDL_Event) bool {
         const typed = std.mem.sliceTo(&event.text.text, 0);
         const lead = std.mem.eql(u8, typed, "`");
         if (!leading) {
+            // The console's keys are its programs'.
+            if (c.cyndi_console_focused()) return false;
             leading = lead;
             return lead;
         }

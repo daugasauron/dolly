@@ -1,7 +1,7 @@
 // cyndi's console in cyndi-sales, as a user has it: the cursor where the
 // next character goes; Pi installed in it with `amy install pi-dolly`, whose shell tool, asked by
 // a scripted model, adds a cell that draws a square and runs it with the cyndi command; a drag and a
-// double click copying the console's text; a paste larger than the terminal's input (4 KiB) arriving whole.
+// double click copying the console's text; the leader's key typed to a program; a paste larger than the terminal's input (4 KiB) arriving whole.
 // Usage: [DOLLY_BROWSER=firefox] node demos/cyndi/test/cyndi-console-browser.mjs
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -129,12 +129,15 @@ await demoTest("cyndi's console and pi", { image: "cyndi-sales", browser: proces
   await page.keyboard.press("Control+Shift+V");
   await chord(page, "d");
 
-  // The file the paste wrote, as a cell reads it.
+  // The leader's key is the shell's here: it clears no results.
+  await type(page, "printf %s '`l`' > /tmp/typed\n");
+
+  // The files the paste and the shell wrote, as a cell reads them.
   await chord(page, "l");
   await click(page, code, firstLine);
   await chord(page, "End");
   await type(page, `\n# %%\nimport hashlib\n${square(
-    `hashlib.sha256(open("/tmp/pasted", "rb").read()).hexdigest() == "${createHash("sha256").update(large).digest("hex")}"`)}\n`);
-  await until(page, "the whole paste");
+    `hashlib.sha256(open("/tmp/pasted", "rb").read()).hexdigest() == "${createHash("sha256").update(large).digest("hex")}" and open("/tmp/typed").read() == "\`l\`"`)}\n`);
+  await until(page, "the whole paste and the leader's key");
 });
 provider.close();

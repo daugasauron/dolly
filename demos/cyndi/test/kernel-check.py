@@ -2,12 +2,12 @@
 
 Runs cells and checks each message the kernel sends: output, values, errors with
 the file's lines, tables and their rows, figures, an interrupt that keeps the
-variables, the PEP 723 block, the packages the file imports loaded ahead, the files download offers, pip installing a wheel the check makes, which
+variables, the PEP 723 block, the packages the file imports loaded ahead, an interrupt of that, the files download offers, pip installing a wheel the check makes, which
 a cell sent during the install waits for and imports with no restart, and pip refused PyPI:
 run it on a page whose HTTP policy does not admit pypi.org (cyndi-browser.mjs's). Prints
 KERNEL-CHECK-OK.
 """
-import os, subprocess, sys, time, zipfile
+import os, signal, subprocess, sys, time, zipfile
 
 kernel = sys.argv[1]
 directory = "/tmp/kernel-check"
@@ -30,7 +30,11 @@ def wheel(version, value):
 
 
 wheel("1.0", 7)
-child = subprocess.Popen([sys.executable, kernel, notebook], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+
+
+def start():
+    global child
+    child = subprocess.Popen([sys.executable, kernel, notebook], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
 
 
 def request(kind, number=0, payload=b"", *arguments):
@@ -72,6 +76,20 @@ def texts(seen, kind):
     return "".join(payload.decode() for got, _, payload in seen if got == kind)
 
 
+# An interrupt while a package loads ahead still says that nothing loads any more.
+start()
+expect("missing")
+request("warm")
+assert expect("loading")[3] == b"numpy"
+child.send_signal(signal.SIGINT)
+assert expect("loading")[3] == b""
+seen, status = run("1 + 1")
+assert status == 0 and texts(seen, "value") == "2", seen
+child.kill()
+child.wait()
+
+cells = 0
+start()
 timings = []
 started = time.monotonic()
 kind, _, _, payload = expect("missing")
