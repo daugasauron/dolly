@@ -50,3 +50,6 @@ So `setpgid` after the start is no way out in either. Beside it: `waitid(..., WE
 2. A group number on each process, inherited, set by `SETPGROUP` and `setpgid(0, 0)`, asked by `kill(-p)`. That closes all of them. It is a word in the spawn request, so it changes the kernel's contract: for a round, with other changes.
 
 **Again**: `work/swarm/scratch-04/domino/groups.c`, `playcard node groups.mjs` from that folder.
+
+**Decided 25 December, 13:01** (coordinator, on R3's design, branch `round/process-groups`, 83576b925): the second way, real groups, in the next core round. One bit in the spawn request ("begins a group"), no new word; joining an existing group is job control and stays out. 80 to 90 lines by estimate against 25 to 35 for the first way, and both rebuild every image; the first cannot reach a job whose command has ended.
+`kill(-p)` for a process that leads no group becomes `ESRCH`, as on Linux, so in the same round: Python's and Lean's new session or group must do what it says, and Slop starts each typed command as a group (else `kill 0` in a script reaches the shell). The patches that cut the calls out of Codex, Neovim and Padu can go afterwards.
