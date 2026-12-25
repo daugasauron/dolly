@@ -312,6 +312,15 @@ def state(desk: Desk, fps: Int, used: Bool) -> String:
     return text^
 
 
+def fetching() -> String:
+    """What the bar says is being fetched, `ladybird 12 of 66 MB`, or ""."""
+    try:
+        with open("/tmp/cher/fetching", "r") as f:
+            return String(f.read().strip())
+    except:
+        return String()
+
+
 def publish(text: String):
     """The state file replaced whole: a reader sees the old or the new."""
     var temporary = String(STATE) + ".new"
@@ -451,7 +460,7 @@ def main() raises:
             if desk.windows[i].relabel:
                 relabel(desk, i, font)
         _ = desk.animate()
-        ground(desk, desk.ground_says(), font)
+        ground(desk, desk.ground_says(fetching() if desk.awaits() else String()), font)
         var tell = False
         if not covered and not pace.owes() and (desk.dirty() or screen.behind()):
             var start = perf_counter_ns()

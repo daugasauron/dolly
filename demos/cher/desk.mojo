@@ -275,6 +275,7 @@ struct Desk(Movable):
     var key: String  # The leader, as it is said to a person.
     var ground: Int  # The line on an empty workspace, a mask, or -1,
     var ground_place: Rect  # where it is,
+    var ground_share: Int  # How much of what comes is there, in thousandths, a line under it; -1 none.
     var ground_said: String  # and what it says, on which screen.
     var popups: List[String]  # Titles' starts whose windows are popups.
     var desktops: List[String]  # Titles' starts whose windows are desktops.
@@ -334,6 +335,7 @@ struct Desk(Movable):
         self.key = String()
         self.ground = -1
         self.ground_place = Rect(0, 0, 0, 0)
+        self.ground_share = -1
         self.ground_said = String()
         self.popups = List[String]()
         self.desktops = List[String]()
@@ -894,6 +896,8 @@ struct Desk(Movable):
             frame = self.centre()
         elif where == "max":
             frame = self.area()
+        if frame.width < self.css(160) or frame.height < self.css(90):
+            return  # Halved again nobody could read it.
         self.frame_to(at, frame)
         self.aligned_id = self.windows[at].id
         self.aligned = frame
@@ -930,14 +934,32 @@ struct Desk(Movable):
                 self.waits[i].begun = False
                 self.waits[i].failed = True
 
-    def ground_says(self) -> String:
-        """What the shown workspace says where it has no window; "" where it has one."""
+    def awaits(self) -> Bool:
+        """Whether the shown workspace has no window yet but one that has been started."""
+        for wait in self.waits:
+            if wait.workspace == self.workspace and wait.begun:
+                return True
+        return False
+
+    def ground_says(mut self, fetching: String = "") -> String:
+        """What the shown workspace says where it has no window; "" where it has one. FETCHING is the
+        bar's: `ladybird 12 of 66 MB`."""
+        self.ground_share = -1
         for w in self.windows:
             if w.workspace != 0 and self.shown(w):
                 return String()
         for wait in self.waits:
             if wait.workspace == self.workspace:
-                return String(wait.name, " did not open. Come back here to try again.") if wait.failed else String(wait.name, " opens here in a moment.")
+                if wait.failed:
+                    return String(wait.name, " did not open. Come back here to try again.")
+                var words = fetching.split()
+                if len(words) == 5 and words[2] == "of" and words[0].lower().startswith(wait.name.lower()):
+                    try:
+                        self.ground_share = min(Int(String(words[1])) * 1000 // max(Int(String(words[3])), 1), 1000)
+                        return String(wait.name, " is fetched and opens here: ", words[1], " of ", words[3], " MB")
+                    except:
+                        pass
+                return String(wait.name, " opens here in a moment.")
         return String("Nothing is open here: ", "tap menu" if self.narrow() else String("press ", self.key, " for the menu"), ".")
 
     def everything(mut self):
@@ -1723,6 +1745,10 @@ struct Desk(Movable):
         if self.ground >= 0:
             ref at = self.ground_place
             draws.append(Draw.mask(Rect(at.x + self.slide, at.y, at.width, at.height), self.ground, TEXT))
+            if self.ground_share >= 0:
+                var line = max(1, self.css(2))
+                draws.append(Draw.fill(Rect(at.x + self.slide, at.y + at.height, at.width, line), SHADE))
+                draws.append(Draw.fill(Rect(at.x + self.slide, at.y + at.height, at.width * self.ground_share // 1000, line), ACCENT))
         var beside = self.neighbour(self.slide)
         var beside_dx = self.slide - self.width if self.slide > 0 else self.slide + self.width
         for w in self.windows:
@@ -1799,7 +1825,7 @@ struct Desk(Movable):
     def show_ground(mut self, said: String, width: Int, height: Int) raises:
         """The line on an empty workspace: a mask of that size above the middle, to write (titles.mojo, ground)."""
         if self.ground >= 0:
-            self.damage.append(self.ground_place)
+            self.damage.append(Rect(self.ground_place.x, self.ground_place.y, self.ground_place.width, self.ground_place.height + self.css(4)))
             self.compositor.release_mask(self.ground)
             self.ground = -1
         self.ground_said = said
@@ -1808,7 +1834,7 @@ struct Desk(Movable):
         var area = self.area()
         self.ground_place = Rect(area.x + (area.width - width) // 2, area.y + (area.height - height) * 2 // 5, width, height)
         self.ground = self.compositor.mask(width, height)
-        self.damage.append(self.ground_place)
+        self.damage.append(Rect(self.ground_place.x, self.ground_place.y, width, height + self.css(4)))
 
     def draw(mut self) raises -> List[Rect]:
         """What changed, drawn: the damage, given back for the display to show."""

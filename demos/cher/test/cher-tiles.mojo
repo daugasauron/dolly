@@ -169,6 +169,8 @@ def main() raises:
     desk.switch(desk.step(1))
     assert_equal(desk.starts, ["run web"])
     assert_equal(desk.ground_says(), "web opens here in a moment.")
+    assert_equal(desk.ground_says("webby 3 of 12 MB"), "web is fetched and opens here: 3 of 12 MB")
+    assert_equal(desk.ground_share, 250)
     desk.not_started("web")
     desk.switch(1)
     desk.switch(3)

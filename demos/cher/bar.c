@@ -190,6 +190,18 @@ static void read_fetching(void) {
   closedir(folder);
 }
 
+/* What is fetched, for cher to say on the workspace that waits for it: /tmp/cher/fetching. */
+static void pass_on(void) {
+  static char passed[sizeof(fetching)];
+  if (strcmp(passed, fetching) == 0) return;
+  snprintf(passed, sizeof(passed), "%s", fetching);
+  FILE *file = fopen("/tmp/cher/fetching.new", "w");
+  if (file == NULL) return;
+  fprintf(file, "%s\n", fetching);
+  fclose(file);
+  rename("/tmp/cher/fetching.new", "/tmp/cher/fetching");
+}
+
 /* What was copied since the last look, by whatever program. */
 static void read_copied(void) {
   const long length = tina_clip_read(news, sizeof(news));
@@ -232,6 +244,7 @@ static void refresh(void) {
     fclose(state);
   }
   read_fetching();
+  pass_on();
   read_copied();
   char clock[128];
   const time_t now = time(NULL);
