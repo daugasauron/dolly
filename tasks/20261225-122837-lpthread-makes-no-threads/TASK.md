@@ -35,3 +35,5 @@ All three build without an error or a warning.
 3. Leave it, and say it in the compiler's `--help` and the ports' notes.
 
 **How to know it's done.** The three lines of the table all end with "a thread ran", and `make` in Git's own source gives a git that can `git add` a folder of 1,000 files.
+
+**Decided 25 December** (R3's design): `-lpthread` at the link, without `-pthread`: cc links as today and looks whether libc's `pthread_create` came in; if so it links again as with `-pthread`. A program that starts no thread keeps its bytes. Objects need nothing: cc already compiles all of them with atomics. About 15 lines, a branch of its own, for the next core round. Neither flag given still refuses the thread at run time; the programs concerned are counted first.
