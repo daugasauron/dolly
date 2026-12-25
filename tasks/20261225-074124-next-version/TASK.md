@@ -60,12 +60,12 @@ No release, tag, npm publish, deploy or push without the owner's word. The base 
 - 25 Dec 11:32, start: a page names the 23 module descriptions ahead (`next/start-named` 235e256a7, reviewed by R3, read). The kernel and the process files are not named: a
   server that forbids caching, such as a sandbox's own, would send them twice (353 KB). cher's own first picture, released image against the second copy: 7.0 to 4.4 s here,
   14.1 to 7.1 on the emulated phone (medians of 6 and 4, load 59 to 72).
+- 25 Dec 11:45, deep hedger: a price holds the risk left over, as the owner decided on 17 August: expected shortfall with one confidence level implied by the market, no loss
+  inside bid and ask (the earlier "no additions" is of 5 August). The options the hedger trades cost what the model itself quotes, not the day's quoted spreads. Before it, none
+  of three ways within the plain average closed the gap in the spreads (AAPL, 110 contracts, three seeds; one spread for all misses by a factor of 1.78).
 
 ## Waiting for the owner
 
-- 25 Dec 10:58, deep hedger: today a price is the average hedge cost alone, as the owner set it, and the spreads come out far too narrow. Counted by hand for AAPL,
-  the cost plus one single weight times the risk carried meanwhile, on the size quoted, misses by a factor of about 1.55 in the middle; one spread for every contract
-  misses by 1.78. May the price hold that risk? Until a yes it stays out, and the agent looks for the rest inside the rule (which costs are paid, which futures).
 - 25 Dec 10:03: publish the five new npm tools with the next version (poppler, duckdb, typst, imagemagick, zip; nine new names with what they need, 61 MB of
   tarballs)? The whole browser test passed once on `next/npm-tools` 13766f437 in Chromium and Firefox, "requests beyond the machine: none"; the tools' examples ran in
   Chromium only. By the clock, on this PC with a stand-in model: empty folder to the first answer in 40 s at most.
