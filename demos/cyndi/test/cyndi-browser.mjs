@@ -101,7 +101,8 @@ await demoTest("cyndi in a session", { image: "cyndi", browser: process.env.DOLL
     await image.decode();
     const context = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height }).getContext("2d");
     context.drawImage(image, 0, 0);
-    return [image.width, image.height, ...context.getImageData(50, 50, 1, 1).data.slice(0, 3)];
+    // Beside the grid's lines, which cross in the middle.
+    return [image.width, image.height, ...context.getImageData(30, 30, 1, 1).data.slice(0, 3)];
   }, png), [100, 100, 0, 255, 0]);
 
   // The pip line: a wheel of a fixture index, then its cell, which awaits the install.
