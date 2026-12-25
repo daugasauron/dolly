@@ -98,3 +98,21 @@ The terminal's and popups' colours are the page's CSS properties on the
 element: `--dolly-background`, `--dolly-color`, `--dolly-accent`,
 `--dolly-display-palette-0` to `-15`; the popups' font `--dolly-html-font`
 and `--dolly-html-font-file`.
+
+## A picture a program shows
+
+With `html@0`, `<img alt="WORDS" src="data:image/png;base64,...">` given to the `html` command opens over the
+terminal with Save and Close. To show it in a place of your own, take the event on boot()'s element; no popup
+opens then, and the program goes on:
+
+```js
+element.addEventListener("dolly-picture", event => {
+  event.preventDefault();
+  const { canvas, alt, save, close } = event.detail;
+  document.querySelector("#chart").replaceChildren(canvas);
+});
+```
+
+`canvas` is the picture, with `alt`, the program's words, as its label: show them as text, never as markup. Call
+`save()` from a button's click: the browser keeps the PNG. Call `close()` where the visitor closes the picture: the
+program's next one is refused for two seconds.
