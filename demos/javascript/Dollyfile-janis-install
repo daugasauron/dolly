@@ -10,7 +10,7 @@ REQUIRES HOST threads@0
 # launcher for each command it names. It is one Janis script linked with the
 # runner, as tsc is, and checks and decompresses tarballs with sha512sum and gzip.
 FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
-INSTALL /demos/javascript/Dollyfile-janis 0c29cb42a8fec377fc9f3180cdcfedc9f28f0adae71e8d4a631a5cd7000bcf87
+INSTALL /demos/javascript/Dollyfile-janis 8f35ed8ce1abf5940adb964e58b987fa41b4c61ef56de2f259e412ac66518217
 INSTALL /Dollyfile-gzip 6430a174b8f72b3c9ecfd9f808bf6b795a2e124944410f40fdfa15193179c661
 INSTALL /demos/tools/Dollyfile-sbase 841bbdb38ffb637362a3a3e4f0a364675d43980bf7bfda73a183cf8d4f9b7766
 
