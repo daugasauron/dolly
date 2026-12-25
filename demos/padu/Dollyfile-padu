@@ -13,11 +13,11 @@ REQUIRES HOST upload@0
 # offline, over its dependencies (padu-deps), on GPUI's platform for whitney (demos/gpui, platform/):
 # a window of /dev/win under whatever manager runs. The daemon starts the installed `pi --mode rpc` over pipes and keeps its tasks in SQLite.
 FROM /demos/padu/Dollyfile-padu-deps b5679e71e531ced0afa91f480d30a444f71d29beec9dba5de74a55cebfb026a5
-USE /demos/whitney/Dollyfile-whitney 5ca2d4d5acdcd77a28ed195b9f1089eb7d850863e7ffc1f4dcefcc94807a9603
+USE /demos/whitney/Dollyfile-whitney cfc29d65ce1fc0817327a087eac616854f6adc52262ece5df94d9c08183f5064
 USE /demos/mojo/Dollyfile-max 84197af42989512031c0dddecb4c8523e99e5dbc77268b66e0f5b8204c58ea35
 USE /Dollyfile-libdolly-aretha beacfdbda63d0a6d0a0ac1c0b60ad6df984da0ec507283e262a7a689da0facab
-INSTALL /demos/pi/Dollyfile-pi-dolly 5ac64e7697f427e2317c32e9197565652c5e0d935f2a35417bed0f1162a19772
-INSTALL /demos/whitney/Dollyfile-whitney-fonts 6c2149e21fa06586822f5990ee9008d5cfeaa7b1dd6bc421a935ecfb32095ace
+INSTALL /demos/pi/Dollyfile-pi-dolly 5871fa2115ab6f7e5dfef2a8033484fd226c2aa5f2c853536d300f1b2ff6336b
+INSTALL /demos/whitney/Dollyfile-whitney-fonts 637a0d27a9434602ed335ecbc2eb48a374d648f3066b7bf9160d8bcb07fcf0d1
 INSTALL /Dollyfile-git 933d03731661f550d64a5e094814dc9ce0e66b98f1ee9a63daae2f0311a2fff7
 REQUIRES LIB whitney
 REQUIRES LIB mojo-rt

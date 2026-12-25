@@ -5,17 +5,17 @@ REQUIRES HOST runtime@0
 # A window for a program that draws itself (demos/dolly-window): one of cher's where it runs, else one on
 # the X server. A program links -ldolly-window -lx11-window -ltina -lX11 -lxcb -lXau, which come with it, as do
 # the input header its own includes; it records aretha@0 (tina's object).
-FROM /demos/x11/Dollyfile-x11-build 24b5153c434f7ca802e62a8d6ff0e17ef5004c77e73d60429b6da3c00cd7fefd
-INSTALL /demos/x11/Dollyfile-x11-window 0000000000000000000000000000000000000000000000000000000000000000
-INSTALL /demos/tina/Dollyfile-tina b33260565398b0776ea888aecb7f8b974ae73f501f7d40bf96672d5e5eb94f2f
+FROM /demos/x11/Dollyfile-x11-build 5d2b651214e85b990d8578e161b80b84d3d484e24da03ca7e7444a228caba86c
+INSTALL /demos/x11/Dollyfile-x11-window e190b5e24f03b486177b808c32cc99368722315dd4ebe292a2a9fc1dece91a30
+INSTALL /demos/tina/Dollyfile-tina de393839168d73e2cdae0726e5afa9ac41ce252b8db6ed790397b0466d1d1aa0
 USE /Dollyfile-libdolly-display 4c437df85e1b05422c62130ad06dbb3c751692783874c4d49d1ea1d6587fe449
 REQUIRES HEADER libc
 REQUIRES TOOL ar
 REQUIRES TOOL cc
 REQUIRES TOOL rm
 
-SOURCE /dist/static/dolly-window/dolly-window.h 0000000000000000000000000000000000000000000000000000000000000000 /usr/include/dolly-window.h
-SOURCE /dist/static/dolly-window/dolly-window.c 0000000000000000000000000000000000000000000000000000000000000000 /tmp/dolly-window/dolly-window.c
+SOURCE /dist/static/dolly-window/dolly-window.h 86d00f9a62b9cf2956ea9838d3a4d3b0a9472574e15280901266ef65e813b463 /usr/include/dolly-window.h
+SOURCE /dist/static/dolly-window/dolly-window.c 89b8932e339774ff8fff413e06af49e7c91e806d6c650417777584fdf51d91ff /tmp/dolly-window/dolly-window.c
 SLOP cc -O2 -c /tmp/dolly-window/dolly-window.c -o /tmp/dolly-window/dolly-window.o
 SLOP ar rcs /usr/lib/libdolly-window.a /tmp/dolly-window/dolly-window.o
 SLOP rm -rf /tmp/dolly-window

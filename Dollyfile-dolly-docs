@@ -10,9 +10,9 @@ SOURCE /docs/kernel.md 136cb8d068de962fb91b0bbb950c5403b41d76c271d9dd8dec8953c1c
 SOURCE /docs/process-model.md 61ecb2001426b7b5c779c1e9acec193436370aa1b7736654895da994433ccfb1 /usr/share/doc/dolly/docs/process-model.md
 SOURCE /docs/browser-stack.md 287c0df42c421a00797d32807f54bd191575d5451c5e780629ecb9e05b18053d /usr/share/doc/dolly/docs/browser-stack.md
 SOURCE /docs/host-modules.md 2b00f65b20f140994d3657d00e63c0a872a3cc53355b08019c0979ad8368ea65 /usr/share/doc/dolly/docs/host-modules.md
-SOURCE /docs/browser-boundary.md e1085a7dc2e0f0e9eaae5f7622bb00e108bc39eed66157aa997bad1945990cf8 /usr/share/doc/dolly/docs/browser-boundary.md
+SOURCE /docs/browser-boundary.md 1858aae9ebc677f9ac0e88ad745dab72ce13a2d1dba24971710bf8ed7a066c06 /usr/share/doc/dolly/docs/browser-boundary.md
 SOURCE /docs/http.md 13981f6abca1f233b8640081d71c0386874d9b27e98036b6bec5fdf2116a065e /usr/share/doc/dolly/docs/http.md
-SOURCE /docs/display.md 85c161be1a654825ad0ea4eea7ff5256cb4d888267c9c88df8d20e8a9903143f /usr/share/doc/dolly/docs/display.md
+SOURCE /docs/display.md 828b8002f2d71d28ff2c581d0aa5971d458d0f41fe40f0071e1aa6f0ad783017 /usr/share/doc/dolly/docs/display.md
 SOURCE /docs/gpu.md f360f10e612d82fa966f8be96f64b690448d6aeb83a7ae0f07bd706294deeae2 /usr/share/doc/dolly/docs/gpu.md
 SOURCE /docs/audio.md 15adb124ffc249234f1bdc62a0d8668218279ffa70a421915fbf9ea51581b450 /usr/share/doc/dolly/docs/audio.md
 SOURCE /docs/slop.md 9184ab32a27a50c4979f5c88a77bfcdffd4b7b34154e8d8ea1fef134e4646236 /usr/share/doc/dolly/docs/slop.md
@@ -20,7 +20,7 @@ SOURCE /docs/dollyfile.md 6107522ab6236d9237e5fb9e9a3f1be0cb1ee2318676cd8113e190
 SOURCE /docs/packages.md 0eeb71c81a07d126d2f117822bf9f11c2ad4bf93909bf01be72c87503e0df6ba /usr/share/doc/dolly/docs/packages.md
 SOURCE /docs/sessions.md 0b59523c0df003aa652a2488a601b2969b3bf649dddb839aafb98fc7b413724c /usr/share/doc/dolly/docs/sessions.md
 SOURCE /abi/README.md 73011f42c39eb4a3345572c6fac8de4471b9de9e5ee9c6a25a084d1aa44b6ba3 /usr/share/doc/dolly/abi/README.md
-SOURCE /host/README.md 77e7bcc5ff5977557fc0043bbc61e33b2987ddf0fa5d20a4942b67e9b9658860 /usr/share/doc/dolly/host/README.md
+SOURCE /host/README.md 38edd15ea8a229024c8b2c200572781dd2896feee4c75f75ef6d446d7a6a19e3 /usr/share/doc/dolly/host/README.md
 SOURCE /abi/dolly-process-0.wat 73d1085f8ef8b13de035bc8beeba4172915e34b51fc3f952b17b9544ad0e14ae /usr/share/doc/dolly/abi/dolly-process-0.wat
 SOURCE /abi/dolly-browser-0.wat 63fa41ef84bd1f47469d4a0a5b76c27f57f64fb84b1504ef5f2c2da81e415f70 /usr/share/doc/dolly/abi/dolly-browser-0.wat
 SOURCE /host/http/dolly-http-0.wat d50e1d28e593a80e72fcb59eb38718f60d3b6a4ef25ae776dc95288bab62cee4 /usr/share/doc/dolly/host/http/dolly-http-0.wat

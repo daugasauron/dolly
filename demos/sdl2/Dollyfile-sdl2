@@ -26,7 +26,7 @@ REQUIRES TOOL make
 REQUIRES TOOL tar
 REQUIRES TOOL rm
 
-SOURCE /dist/static/sdl2/source.tar 7e52dfc22247f2bc391d48b421186feb3870ef469f0586c457c15fa08f52399d /tmp/sdl2/source.tar
+SOURCE /dist/static/sdl2/source.tar 7704f1e9d953bcb98e1a4af227b6125ee3e20f2678c4d30a683d6b691c3b97af /tmp/sdl2/source.tar
 SLOP tar -xf /tmp/sdl2/source.tar -C /
 SLOP cmake -S /tmp/sdl2/source -B /tmp/sdl2/build \
   -DCMAKE_SYSTEM_NAME=Dolly -DCMAKE_SYSTEM_PROCESSOR=wasm64 \

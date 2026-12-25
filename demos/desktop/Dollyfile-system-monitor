@@ -11,8 +11,8 @@ REQUIRES HOST audio@0
 # tell it, read once a second. Built as amy-gui is (Dollyfile-amy-gui): zig
 # build links the program on the cimgui package.
 FROM /demos/x11/Dollyfile-x11-build 5d2b651214e85b990d8578e161b80b84d3d484e24da03ca7e7444a228caba86c
-USE /demos/sdl2/Dollyfile-sdl2-x11 410d2e7e6a8e96625187e8d58e62b3bc43a493e298b054d11d022853ceb35cd3
-USE /demos/desktop/Dollyfile-cimgui abb582f4f563136db9b91d573979b2a71ccface62c7d7991781cb6164900d1f1
+USE /demos/sdl2/Dollyfile-sdl2-x11 5a6c90c15006753c2f383f0ace22f5b8b56253b7fb5ab0b43f333ddc16eaa2f3
+USE /demos/desktop/Dollyfile-cimgui 59e642b3fcdce623780e595df8c5d375fa18c8de33b0cc21e202411845fb1c3c
 USE /demos/zig/Dollyfile-zig-llvm 58f42840b4c86697e377c77ceb193f275d39eca68a55c1c21d5a109443d35462
 REQUIRES TOOL ar
 REQUIRES TOOL c++
