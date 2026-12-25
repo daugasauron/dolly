@@ -1,0 +1,16 @@
+{
+  "image": "default",
+  "directory": "/tmp/amy-shakira",
+  "steps": [
+    {
+      "fresh": true,
+      "why": "The film arrives as an MP4 file.",
+      "script": "amy install shakira-film",
+      "status": 0
+    },
+    {
+      "script": "test \"$(head -c 8 /usr/share/shakira/film.mp4 | tail -c 4)\" = ftyp",
+      "status": 0
+    }
+  ]
+}
