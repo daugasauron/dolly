@@ -186,7 +186,7 @@ function demoEnds(view) {
   // The frame's own timer, which ends with it.
   frame.contentWindow.setInterval(async () => {
     const canvas = page.querySelector("#gpu-display"), status = page.documentElement.dataset.dollyStatus, dolly = frame.contentWindow.__dolly;
-    if (!navigator.gpu || page.querySelector("#gpu-status")?.dataset.gpu === "unavailable") return;
+    if (!navigator.gpu || !dolly || page.querySelector("#gpu-status")?.dataset.gpu === "unavailable") return;
     if (canvas && !canvas.parentElement.hidden) {
       if (said) say(view);
       said = false;
