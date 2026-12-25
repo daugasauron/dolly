@@ -54,6 +54,9 @@ No release, tag, npm publish, deploy or push without the owner's word. The base 
 
 ## Waiting for the owner
 
+- 25 Dec 10:58, deep hedger: today a price is the average hedge cost alone, as the owner set it, and the spreads come out far too narrow. Counted by hand for AAPL,
+  the cost plus one single weight times the risk carried meanwhile, on the size quoted, misses by a factor of about 1.55 in the middle; one spread for every contract
+  misses by 1.78. May the price hold that risk? Until a yes it stays out, and the agent looks for the rest inside the rule (which costs are paid, which futures).
 - 25 Dec 10:03: publish the five new npm tools with the next version (poppler, duckdb, typst, imagemagick, zip; nine new names with what they need, 61 MB of
   tarballs)? The whole browser test passed once on `next/npm-tools` 13766f437 in Chromium and Firefox, "requests beyond the machine: none"; the tools' examples ran in
   Chromium only. By the clock, on this PC with a stand-in model: empty folder to the first answer in 40 s at most.
