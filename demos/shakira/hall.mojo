@@ -2685,6 +2685,7 @@ struct Hall(Movable):
         var into = self.cables.over
         self.cables.pulled = 0
         self.cables.over = 0
+        self.cables.did_plug = True
         if self.find(from_) < 0:
             return
         if into != 0 and not pressed:

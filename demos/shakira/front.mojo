@@ -314,6 +314,10 @@ struct Front(Movable):
             self.since = hall.now
         if hall.now - self.since > 150_000:
             return []
+        if not hall.cables.did_plug:
+            for rope in hall.cables.ropes:
+                if hall.cables.loose(rope):
+                    return ["pull the cable out of a window, and let go beside it" if not hall.fingers else "pull at the cable, let go below"]
         var lines = List[String]()
         if not hall.did_look:
             lines.append("drag beside a window: look round, all the way" if not hall.fingers else "drag beside a window: look round")

@@ -168,6 +168,7 @@ struct Cables(Movable):
     var over: UInt64  # and the window it would go into there.
     var hovered: Tuple[UInt64, Bool]  # The socket the pointer is on.
     var next: Int  # The next box's number.
+    var did_plug: Bool  # Somebody has pulled one: nothing need be said of it any more.
 
     def __init__(out self):
         self.ends = List[End]()
@@ -178,6 +179,7 @@ struct Cables(Movable):
         self.over = 0
         self.hovered = (UInt64(0), False)
         self.next = 1
+        self.did_plug = False
 
     def number(mut self) -> Int:
         while exists(String(HOME, self.next)):
