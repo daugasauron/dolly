@@ -275,7 +275,7 @@ try {
   const theme = await readFile(join(piApp, "public/theme.json"), "utf8");
   assert.ok(theme.includes('"#f2d45c"') && theme.includes('"#262626"'));
   await writeFile(join(piApp, "public/theme.json"), theme.replace('"#f2d45c"', '"#0fa9e6"').replace('"#262626"', '"#102030"'));
-  // init's recipe has no Save; this project adds it, as docs/npm.md says.
+  // init's recipe has no Save; this project adds it, as the README says.
   const written = await readFile(join(piApp, "Dollyfile-my-pi"), "utf8");
   assert.ok(!written.includes("REQUIRES HOST snapshot@0"), "init's recipe declares no Save");
   const recipe = written.replace("REQUIRES HOST input@0\n", "REQUIRES HOST input@0\nREQUIRES HOST snapshot@0\n").replace("\nENTRY ",
@@ -678,13 +678,17 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
       await pi.keyboard.press("Control+d");
       await shows(pi, /Pi exited; this is a Slop shell\.[\s\S]*\ndolly:[^\n]*\$\s*$/, "the restored shell");
       assert.equal(await shell("grep -q 'kept by the save' /workspace/README.md"), 0);
-      // A save that does not open: the page offers its files in a fresh start.
-      await pi.goto(new URL("?session=gone", savedAt).href);
-      assert.equal(await pi.locator("#recover").getAttribute("href", { timeout: 60_000 }), "?recover=gone");
+      // The plain address opens the newest save. A name nothing was saved as is said to be one, in a fresh start.
+      const saveLine = pattern => pi.locator("#saves").filter({ hasText: pattern }).waitFor({ timeout: 60_000 });
+      await booted(pi, new URL("?", savedAt).href, /Bash is not installed/);
+      await saveLine(/Opened kept\./);
+      await booted(pi, new URL("?session=gone", savedAt).href, /Bash is not installed/);
+      await saveLine(/Nothing is saved as gone in this browser/);
       await booted(pi, new URL("?recover=kept", savedAt).href, /Bash is not installed/);
       await pi.keyboard.press("Control+d");
       await shows(pi, /Pi exited; this is a Slop shell\.[\s\S]*\ndolly:[^\n]*\$\s*$/, "the shell of the fresh start");
       assert.equal(await shell("grep -q 'kept by the save' /workspace/recovered-kept/workspace/README.md && ! grep -q 'kept by the save' /workspace/README.md"), 0);
+      await saveLine(/The files saved as kept are in \/workspace\/recovered-kept\./);
       // A change to the workspace alone: the build keeps the image and writes the page's files.
       const site = join(piApp, "site"), version = await versionOf(site), snapshot = join(site, version, "image/dist/dolly-my-pi-system-snapshot.json"), before = (await stat(snapshot)).ino;
       await writeFile(join(piApp, "public/workspace/later.txt"), "added after the build\n");

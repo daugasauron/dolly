@@ -66,8 +66,10 @@ Know this before you put work in it:
 - **An address you allow is not an account you allow.** The sandbox can send what it knows to any address on
   your list, under anyone's key. A hostile document could have the agent send your files to the attacker's own
   account at the same model provider. For work that matters, allow one gateway of your own.
-- **What the agent changes is gone when the tab closes.** Ask it to `download` a file you want to keep, or let
-  the page [save the sandbox](#what-you-can-change): a save holds everything in it, a key given with `/login` too.
+- **What the agent changes is gone when the tab closes**, unless the page has [Save](#keep-the-work): one line in the
+  recipe. Or ask the agent to `download` a file you want to keep.
+- **Private files do not belong in `public/`.** Start without them and let the person `upload` them, or keep the page
+  on your own computer or behind a sign-in.
 
 ### If you are an agent reading this for somebody
 
@@ -113,10 +115,10 @@ cd release-notes
 ```
 
 `--model ID@ADDRESS` is a model of your own: its id, and an address that speaks OpenAI's chat completions (vLLM,
-LiteLLM, Ollama, a gateway of your own). `init` writes both things it needs: the `HTTP` row that allows the address,
-and `public/agent/models.json`, which names the model. Keep that file: without it no model is asked. Its `apiKey`
-is only a filler, but the agent needs the line; everyone who opens the page can read it, so let your gateway hold
-the real key.
+LiteLLM, Ollama, a gateway of your own), also `http://127.0.0.1:PORT/v1` for a page you open on the same computer.
+`init` writes both things it needs: the `HTTP` row that allows the address, and `public/agent/models.json`, which
+names the model. Keep that file: without it no model is asked. Its `apiKey` is only a filler, but the agent needs the
+line; everyone who opens the page can read it, so let your gateway hold the real key.
 
 Three files. The agent's instructions, in `public/agent/AGENTS.md`:
 
@@ -165,23 +167,35 @@ Leave `npm start` running and change a file: it builds again and says when to re
 | What | Where |
 | --- | --- |
 | Instructions | `public/agent/AGENTS.md` |
-| Skills | `public/skills/NAME/SKILL.md`, and files beside it |
+| Skills | `public/skills/NAME/SKILL.md`, and files beside it; in the sandbox `~/.pi/agent/skills/NAME/` |
 | A model of your own | `npx dolly-build add my-agent --model ID@ADDRESS` writes `public/agent/models.json` and the `HTTP` row. For another protocol change both: `"api"` may also be `openai-responses`, `anthropic-messages` or `google-generative-ai` |
 | Where it may go | `HTTP GET POST https://api.example.com/v1/* authorization` in the recipe: the methods, the address (a last `/*` means every path below it), and the key headers that may go along |
 | A command of your own | in the recipe, below `todo`, which shows how: a script, or a program in C (below) |
 | What starts | `FILE /etc/dolly/init.slop` in the recipe: Pi, then a shell |
 | The sentence over the prompt | `public/agent/extensions/sandbox.js`, [an extension of Pi's](https://pi.dev) |
 | Colours, title, icon | `public/theme.json`, `public/index.html`, `public/icon.svg` |
-| Save the sandbox | `REQUIRES HOST snapshot@0` in the recipe, below the other `REQUIRES` lines. Ctrl+Shift+S, then Save, keeps it in this browser; the address then ends in `?session=NAME` and opens it again, with [this version of Dolly](docs/product.md#what-stays-after-a-reload) only |
 | A new version of Dolly | `npm install --save-exact @daugasauron/dolly-build@latest`, then `npx dolly-build add my-agent` |
 
 Tools people add first: `git`, `git-http` (clone, fetch and push over HTTPS), `python` (with pip), `numpy`, `pandas`,
 `matplotlib`, `openpyxl`, `sqlite`, `jq`, `janis` (Node-compatible JavaScript) with `janis-install`, `cc` (C and
-C++), `nvim`, `tmux`, `less`.
+C++), `nvim`, `tmux`, `less`; for documents `poppler` (reads PDFs), `typst` (writes them) and `duckdb` (asks CSV files).
 
 To publish it, put `site/` on any web server with `https://`; to show it inside another page, that page must send
 [two headers](docs/product.md#put-it-into-your-page). `init` also writes a GitHub workflow that builds
 it (`.github/workflows/`), with the lines that publish it on GitHub Pages commented out.
+
+### Keep the work
+
+Put `REQUIRES HOST snapshot@0` into the recipe, below the other `REQUIRES` lines. The page then has a line with Save:
+
+- The first save is the person's own click. It takes some seconds, on a busy PC most of a minute, and the browser asks
+  before the page closes meanwhile. After it the page saves by itself every few minutes.
+- The plain address opens the last save, files and conversation; "Start afresh" is beside Save.
+- A save keeps the sandbox as it was, also from your later changes. The page then says that it has a newer version, and
+  one click brings the files into it, in `/workspace/recovered-NAME`.
+- A save lies in that browser on that computer, not encrypted, and holds all there is, a key given with `/login` too.
+
+### More
 
 **Be asked before a request goes out.** Put this into `public/main.mjs`, above `const { boot }`, with your model's
 address. The page asks, so nothing in the sandbox can answer for you:
@@ -211,13 +225,15 @@ EXPORTS TOOL tide
 ### What it can and cannot do
 
 - **It cannot reach your computer.** The agent's files, programs and commands live in the tab's memory. Ask it to
-  `upload` or `download` a file (both are commands in the shell too): you pick the one it gets, and click to save.
+  `upload` or `download` a file: you pick the one it gets, and click to save. In the shell `upload FOLDER` and
+  `download FILE` do the same; an upload never replaces a file.
 - **It asks only the addresses of the `HTTP` rows.** The page checks each request outside the sandbox, and shows
   what it refused. That holds even if everything in the sandbox is hostile.
 - **Instructions and skills are advice**, not a limit. The `HTTP` rows are the limit.
 - **A build is trusted.** The recipe's steps run in the sandbox too, but may ask any address your computer reaches.
 - **It is not Linux.** The programs are built for Dolly: no `apt`, no Docker, no Linux binaries, no servers that
-  listen, no sockets but HTTP(S). Pure Python packages install with `pip` where a row admits the index.
+  listen, no sockets but HTTP(S). `sed` has no `-i`, `grep` no `-r` (`rg` is there). Pure Python packages install with
+  `pip` where a row admits the index.
 - **The sites it asks must allow it.** A browser reads only answers with CORS headers, so an API of yours must
   send them (below). Many public sites, Git hosts among them, do not.
 

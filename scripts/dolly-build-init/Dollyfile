@@ -35,9 +35,9 @@ EXPORTS TOOL todo
 # starts as it does anywhere: /login signs in to a provider, /model chooses a model
 # (Pi's docs/providers.md). --offline leaves out its update and catalog requests, which
 # the rows above do not admit. Ctrl+D leaves Pi for a shell. Another program, or tmux
-# with Pi and an editor, takes the first line's place.
+# with Pi and an editor, takes the first line's place. --continue opens a saved sandbox at its last talk.
 FILE /etc/dolly/init.slop
-    /bin/foreground -i /usr/bin/pi --offline
+    /bin/foreground -i /usr/bin/pi --offline --continue
     printf '\nPi exited; this is a Slop shell.\n'
     /bin/foreground -i /bin/slop
 

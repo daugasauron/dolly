@@ -2,5 +2,12 @@
    scheme of their form controls; their colours and the terminal's are theme.json's. The dialog
    that saves takes the text's colour and font from here. */
 #dolly { position: fixed; inset: 0; color: var(--dolly-color); font-family: ui-monospace, monospace; --dolly-html-font: ui-monospace, monospace; --dolly-html-color-scheme: dark; }
-/* Offered where a save does not open, as after an update of Dolly. */
-#recover { position: fixed; inset: auto 0 0; padding: 1em; background: #111; color: #fd0; font-family: ui-monospace, monospace; }
+/* The line with Save (saves.mjs), where the recipe has it: below the terminal, as high as its words. */
+body:has(> #saves:not([hidden])) { position: fixed; inset: 0; margin: 0; display: flex; flex-direction: column; }
+body:has(> #saves:not([hidden])) > #dolly { position: relative; flex: 1; min-height: 0; }
+#saves:not([hidden]) { padding: 0.3rem 0.6rem; display: flex; gap: 0.8rem; align-items: center; color: var(--dolly-color);
+  background: var(--dolly-background); border-top: 1px solid var(--dolly-display-palette-8); font: 13px/1.4 ui-monospace, monospace; }
+#saves button { padding: 0.15rem 0.6rem; font: inherit; color: inherit; background: none; border: 1px solid var(--dolly-display-palette-8); cursor: pointer; }
+#saves [role="status"] { flex: 1; }
+#saves a { color: var(--dolly-accent); }
+@media (pointer: coarse) { #saves button, #saves a { min-height: 44px; display: inline-flex; align-items: center; } }
