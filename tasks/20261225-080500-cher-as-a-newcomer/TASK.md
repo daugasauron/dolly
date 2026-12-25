@@ -8,28 +8,30 @@ The owner, 25 December 2026 (20261225-074124-next-version): "Improve cher, amy i
 is Neovim: tiles, one leader, hints, flat, quick first.
 
 ## State (25 December 2026, branch next/cher)
-Built three times on the images that were there (`swarm/cher-try`). The third (cher3, of 074c932f0) was played once at each size in
-Chrome on the card, 1600x900, 1098x650 and an emulated phone of 390x844: all checks passed; the page's address opened Python and
-Galculator, and an unknown name said so. Its browser tests ran once in Chrome and Firefox: cher, adele and terminal passed; enya
-failed in both, and cher-touch was not run (the try tree's older tina could not compile its window).
-Changed since cher3, not played yet:
-- enya's failure was `amy env` overwriting the person's PATH; the person's comes first now.
-- The first screen: the bar and a line of text come before the terminal. In cher3 the screen was empty from 3.1 to 4.1 s (one run).
-- Every workspace has the one dark ground, and a window that has not drawn is that ground too, not black.
-- A window that cannot be halved keeps its tile and the newcomer halves another.
+Built on the images that were there (`swarm/cher-try`). **cher6** (of b00a5c186) is what the owner's link shows since 13:41: the tests of
+enya, cher, cher by touch, adele and the terminal passed once each in Chrome and Firefox; played once at 1600x900, 1098x650 and
+an emulated phone of 390x844 in Chrome on the card, all checks passed. What the copies since cher3 changed:
+- A program that takes the page (Blender, the Godot editor) opens: cher starts each as its own child, and enya has cher start them.
+  `COMMAND &` had left the program without a parent, and the display lets only a descendant of the page's holder take it (EBUSY).
+  cher draws its whole screen again when the program ends.
+- After the last byte the bar and the empty workspace say "unpacking", then "starting NAME, 12 s", until the program's window is
+  there (an X program's own, not the X server's). One that ends badly before its window shows what it said, however long it took.
+- The first screen: the bar and a line of text come before the terminal. Every workspace has the one dark ground, as has a window
+  that has not drawn; a window that cannot be halved keeps its tile and the newcomer halves another; a window of one size is scaled
+  into its tile (20261225-114800-cher-scales-a-window-of-one-size).
+- enya's `amy env` no longer overwrites the person's PATH; names that opened a bare prompt from an address have something to do.
 - `fetching NAME` has no number until one moves: an install says nothing while it downloads
   (20261225-105234-install-says-nothing-while-it-downloads, for the next core round).
-- Names that opened a bare prompt from an address (go, mojo, rust, lean, netsurf, gpicview, evince) open with something to do.
-- next/cher-speed is merged, for "Invalid GPU resource handle" at each new window.
-cher4 (of d2163f987, on trial) was played once at each size, all checks passed; its touch test, rewritten, passed once in Chrome.
-A program that takes the page (Blender, the Godot editor) did not open in it from enya or a terminal, without a word; changed for
-cher5, not run in a browser yet:
-- cher starts each program as its own child, and enya has cher start them: `COMMAND &` left the program without a parent, and the
-  display lets only a descendant of the page's holder take it (EBUSY). `test/enya-browser.mjs` opens one from enya, a shell and `cherctl open`.
-- After the last byte the bar and the empty workspace say "unpacking", then "starting NAME, 12 s", until the program's window is
-  there (an X program's own, not the X server's); the bar had kept the last "129 of 129 MB". A program that ends badly before its
-  window shows what it said, however long it took.
-- A window of one size is scaled into its tile (20261225-114800-cher-scales-a-window-of-one-size).
+On the branch for cher8, not run in a browser yet:
+- Before a program takes the page: "takes the whole page until you quit it", for Blender also how long it is dark and that Ctrl+Q ends it.
+- Padu's line (it is a workspace for coding agents, not a database tool); pictures for Padu, Files and Terminal; "3d" finds Blender.
+- An X program's window has its program's name from the start.
+- Keys typed before the first window are that window's; cher had thrown them away.
+- A phone on its side: the bar says "tap menu" where a finger points, and is a finger high; a finger's drag scrolls the terminal at any
+  width, and held still first it selects.
+Open: Blender and Godot take the whole page, with no way back but to quit them. Blender in an X window of cher keeps the leader and the
+workspaces (one run); `demos/dolly-window` is to give both a window without the X server. System Monitor and ImGui's example don't take the
+screen's scale, too small to read on a phone.
 Open: an X program's window is black until it draws (donna some 20 s). Open: Ladybird cannot reach slopshare.dev on this PC, cause unknown; the page's line that names the GPU lies over the panel's
 corner for ten seconds; what cher spends its first second on.
 Decided: the first start is the terminal alone, its first two lines naming the keys. enya had opened by itself a second later,
@@ -82,6 +84,8 @@ shows them only for programs in cher's list (`needs/03-packages-dont-say-their-w
   title dragged onto another window, the edge between two, put away and shown again, another workspace.
 - `demos/cher/test/cher-desk.mojo` (native) passes unchanged.
 - `cher-tiles.mojo` also: what waits on a workspace, started once, tried again, opened elsewhere before.
+- `cher-tiles.mojo` also: keys typed before the first window.
+- `demos/enya/test/enya-browser.mjs`: a program that takes the page, from enya, a shell, `&` and `cherctl open`, and cher whole after it.
 - `demos/enya/test/face.mojo` (native): what amy's lines mean, what queries find, pictures of the window.
 
 ## Done when
