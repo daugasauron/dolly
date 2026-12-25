@@ -54,6 +54,9 @@ No release, tag, npm publish, deploy or push without the owner's word. The base 
   the compiler alone, within the spread; it starts 1,220 programs, of which only 82 fall away. The lever is a cheaper start for every program (about 30 ms at load 49
   to 70); a Worker that runs the next program instead of ending is measured next, and dropped if a configure gains less than a quarter.
 - 25 Dec 10:34, start: each pack is hashed once, by the browser (`next/start-once` febbdd53e, read): default image 953 to 833 ms, emulated phone 1805 to 1457.
+- 25 Dec 11:32, start: a page names the 23 module descriptions ahead (`next/start-named` 235e256a7, reviewed by R3, read). The kernel and the process files are not named: a
+  server that forbids caching, such as a sandbox's own, would send them twice (353 KB). cher's own first picture, released image against the second copy: 7.0 to 4.4 s here,
+  14.1 to 7.1 on the emulated phone (medians of 6 and 4, load 59 to 72).
 
 ## Waiting for the owner
 
