@@ -30,6 +30,21 @@ flowchart TB
 The page holds no view of kernel memory: only Workers do, and the page gets
 copies ([`test/boundary-browser.mjs`](../test/boundary-browser.mjs)).
 
+## Pages in windows
+
+The site's front page opens images in windows ([`site/windows.mjs`](../site/windows.mjs),
+[test](../test/windows-browser.mjs)), each a frame of that image's own page.
+
+- The front page and the frames are of one origin, so a frame has what the image's page has in a
+  tab of its own, and no `allow` or `sandbox` attribute changes that.
+- `frame-ancestors 'self'` in the site's policy
+  ([`scripts/serve.mjs`](../scripts/serve.mjs)) keeps every other origin from framing a page of the site.
+- An address's fragment that matches `#[a-z0-9-]{1,48}` reaches the userspace as the file
+  `/tmp/opened-with` ([`site/route.mjs`](../site/route.mjs)): whoever makes a link chooses it, so a
+  program matches it against a list of its own.
+- The front page asks only whether `navigator.gpu` is there, to say that a demo needs it; it requests
+  no adapter. Ctrl+Shift+X in a frame is the window's: it leads the keys to its bar.
+
 ## What each module may do
 
 [`abi/dolly-browser-0.wat`](../abi/dolly-browser-0.wat) is the exact import
@@ -46,7 +61,7 @@ to this table.
 | `upload@0` | mailbox | A file the user picks and its name, no path |
 | `snapshot@0` | mailbox | Save and restore the filesystem (16 GiB) on the user's action |
 | `display@0` | mailbox | Publish checked RGBA frames and a cursor; read the surface size and colours; the selection reaches the clipboard on the user's Ctrl+Shift+C. The page compiles the terminal from the `display` package of its own image directory, checked as an image is; no byte of Wasm memory names or holds it |
-| `input@0` | mailbox | Receive bounded records of keys, text, paste, pointer, wheel, focus; pointer lock only after a press on the canvas; the browser's Back as the key BrowserBack, through one history entry a press adds while a program holds the lease |
+| `input@0` | mailbox | Receive bounded records of keys, text, paste, pointer, wheel, focus; pointer lock only after a press on the canvas; the browser's Back as the key BrowserBack, through one history entry a press adds while a program holds the lease, not in a frame, whose history is the embedding page's |
 | `touch@0` | mailbox | Fingers on the canvas, 10 at once, while a program holds the lease; up to 12 labelled buttons |
 | `motion@0` | mailbox | How the device is held: a turn in thousandths, at most 60 a second, while a program has `/dev/motion` open and the page is seen, and only after the user's Allow in the page's own row under the canvas ([`page/question.mjs`](../page/question.mjs), its keys never the program's), asked once a page when a program first opens the file (then Safari's prompt too; Chrome and Firefox on Android have none). No listener before; a No stands for that page, also when `nena@0` switches the module off and on, and a sensor that gives nothing within three seconds of an Allow is a No. A compromised userspace can hold the file open, so an Allow lasts as long as the page. No acceleration, rate or compass heading |
 | `clipboard@0` | mailbox | Write 256 KiB of text to the clipboard, only while the page has the focus and the user's activation; read nothing |

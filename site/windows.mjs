@@ -1,0 +1,245 @@
+// The front page's windows: a link marked data-window opens the page it leads to in a window over
+// this one, a frame with a bar (title, a tab of its own, large, close). Without this script, with a
+// modifier key or the middle button it is a link as any other. Nothing is loaded before a click;
+// closing removes the frame, whose page then ends its Workers (page/browser.mjs, pagehide).
+// Several stay open side by side; on a small screen one covers the page (windows.css).
+// Each window is one step of the browser's history, whose address stays: Back closes the newest.
+import { isolated } from "./isolation.mjs";
+
+document.head.appendChild(Object.assign(document.createElement("link"),
+  { rel: "stylesheet", href: new URL("windows.css", import.meta.url).href }));
+const EDGES = ["n", "e", "s", "w", "ne", "nw", "se", "sw"];
+const SMALLEST = { width: 260, height: 160 }, BAR = 34;
+const open = []; // the oldest first
+let front, raised = 0;
+
+const element = (tag, properties, ...children) => {
+  const made = Object.assign(document.createElement(tag), properties);
+  made.append(...children);
+  return made;
+};
+const button = (textContent, title, onclick, className = "") => element("button", { type: "button", textContent, title, ariaLabel: title, onclick, className });
+const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+
+function place(view, { x, y, width, height }) {
+  width = Math.max(SMALLEST.width, width), height = Math.max(SMALLEST.height, height);
+  // The bar stays where a pointer reaches it.
+  x = clamp(x, 80 - width, innerWidth - 80), y = clamp(y, 0, innerHeight - BAR);
+  view.box = { x, y, width, height };
+  Object.assign(view.section.style, { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px` });
+}
+
+function raise(view) {
+  front = view;
+  for (const { section } of open) section.classList.toggle("front", section === view.section);
+  view.section.style.zIndex = 100 + ++raised;
+}
+
+// A drag from HANDLE: change(box, dx, dy) gives the window's box, from the one it had at the press.
+// The handle holds the pointer, so the frames under it see none of it.
+function drag(view, handle, change) {
+  // Not the browser's own drag, of a selection, which takes the pointer away.
+  handle.addEventListener("mousedown", event => event.preventDefault());
+  handle.addEventListener("pointerdown", event => {
+    if (event.button !== 0 || event.target.closest("a, button") || view.section.classList.contains("large")) return;
+    view.frame.focus();
+    const { box } = view, { clientX, clientY } = event;
+    const move = ({ clientX: x, clientY: y }) => place(view, change(box, x - clientX, y - clientY));
+    handle.setPointerCapture(event.pointerId);
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", move, { once: true });
+    handle.addEventListener("lostpointercapture", () => handle.removeEventListener("pointermove", move), { once: true });
+  });
+}
+
+function resized(edge, { x, y, width, height }, dx, dy) {
+  const west = edge.includes("w"), north = edge.includes("n");
+  const wide = Math.max(SMALLEST.width, width + (west ? -dx : edge.includes("e") ? dx : 0));
+  const high = Math.max(SMALLEST.height, height + (north ? -dy : edge.includes("s") ? dy : 0));
+  return { x: west ? x + width - wide : x, y: north ? y + height - high : y, width: wide, height: high };
+}
+
+// A line under the bar, in place of the one before it.
+function say(view, text, ...buttons) {
+  view.note?.remove();
+  view.note = text && element("p", { role: "alert" }, element("span", { textContent: text }), ...buttons);
+  if (text) view.section.querySelector("header").after(view.note);
+}
+
+// Whether the frame's page would ask before it is left: work no save holds (site/route.mjs, host/snapshot/ui.mjs).
+function unsaved({ frame }) {
+  return frame.contentWindow !== null && !frame.contentWindow.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+}
+
+function remove(view) {
+  open.splice(open.indexOf(view), 1);
+  view.section.remove();
+  const next = open.at(-1);
+  if (next) {
+    raise(next);
+    next.frame.focus();
+  } else {
+    front = undefined;
+    visualViewport?.removeEventListener("resize", viewport);
+    view.opener?.focus({ preventScroll: true });
+  }
+}
+
+// By its button. The history then goes back to as many steps as windows are left (popstate).
+function close(view) {
+  remove(view);
+  if (history.state?.dollyWindows > open.length) history.back();
+}
+
+function ask(view, closing) {
+  if (!unsaved(view)) return closing();
+  say(view, "Close without saving?", button("Close", "Close without saving", closing), button("Keep open", "Keep open", () => {
+    say(view);
+    view.frame.focus();
+  }));
+  raise(view);
+  view.note.querySelector("button:last-child").focus();
+}
+
+addEventListener("popstate", ({ state }) => {
+  while (open.length > (state?.dollyWindows ?? 0)) {
+    const view = open.at(-1);
+    if (!unsaved(view)) { remove(view); continue; }
+    // Back is asked about too, and its step is there again.
+    history.pushState({ dollyWindows: open.length }, "");
+    ask(view, () => close(view));
+    return;
+  }
+  if (!state?.dollyWindows) history.scrollRestoration = "auto";
+});
+
+// Above a phone's keyboard, where the browser does not resize the page for it.
+const viewport = () => document.documentElement.style.setProperty("--dolly-windows-height", `${visualViewport.height * visualViewport.scale}px`);
+
+// What the frame's page tells: a press in it brings its window to the front, a link in it leaves by
+// a tab of its own, and an image that did not start is said in the window's own words.
+function attach(view) {
+  const { frame } = view, page = frame.contentDocument;
+  if (!page) return say(view, "This page cannot be shown here.");
+  // Which graphics card it is lies over the program's picture in a window; that there is none stays.
+  const quiet = new frame.contentWindow.CSSStyleSheet();
+  quiet.replaceSync('#gpu-status:not([data-gpu="unavailable"]) { display: none !important; }');
+  page.adoptedStyleSheets.push(quiet);
+  frame.contentWindow.addEventListener("pointerdown", () => raise(view), { capture: true, passive: true });
+  // Every other key is the program's, Tab and Escape too: this one leads out to the bar, Tab back in.
+  frame.contentWindow.addEventListener("keydown", event => {
+    if (!event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey || event.code !== "KeyX") return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    view.section.querySelector("header .close").focus();
+  }, { capture: true });
+  // An image that becomes ready takes the keys of its page: they stay with the window in front.
+  frame.contentWindow.addEventListener("focus", () => {
+    if (front && front !== view && open.includes(front)) front.frame.focus();
+  });
+  page.addEventListener("click", ({ target }) => {
+    const link = target.closest?.("a[href]");
+    if (link && !link.target && link.href !== frame.contentWindow.location.href) link.target = "_blank";
+  }, { capture: true });
+  const { dataset } = page.documentElement;
+  const status = () => {
+    if (dataset.dollyStatus !== "failed") return;
+    say(view, open.length > 1 ? "It did not start; the browser may be short of memory. Close another window, then try again." : "It did not start.",
+      button("Try again", "Try again", () => { say(view); show(view); view.frame.focus(); }));
+  };
+  new MutationObserver(status).observe(page.documentElement, { attributeFilter: ["data-dolly-status"] });
+  status();
+}
+
+// A demo's own picture over its frame, until its program has shown a frame on the graphics card; what
+// the image says instead, an error or its shell's text, is not kept from view for long.
+const STILL_AFTER_READY = 15_000;
+const noGpu = view => say(view, "This demo needs WebGPU, which this browser does not offer here.", element("a", {
+  textContent: "How to enable WebGPU ↗", href: new URL("../docs/gpu.md#enabling-webgpu", import.meta.url).href, target: "_blank", rel: "noopener" }));
+function cover(view) {
+  if (!navigator.gpu) return noGpu(view);
+  const still = element("div", { className: "still" }, ...view.still ? [element("img", { src: view.still, alt: "" })] : [],
+    element("span", { textContent: `Starting ${view.title}` }));
+  view.frame.after(still);
+  let ready;
+  const watch = setInterval(() => {
+    const page = view.frame.contentDocument, status = page?.documentElement.dataset.dollyStatus;
+    const unavailable = page?.querySelector("#gpu-status")?.dataset.gpu === "unavailable";
+    if (status === "ready") ready ??= performance.now();
+    const drawn = view.frame.contentWindow?.__dolly?.gpu?.stats?.frames > 0;
+    if (view.section.isConnected && !drawn && !unavailable && !["failed", "exited"].includes(status) && !(performance.now() - ready > STILL_AFTER_READY)) return;
+    clearInterval(watch);
+    still.remove();
+    if (unavailable) noGpu(view);
+  }, 100);
+}
+
+// VIEW's page in a frame of its own, in place of the one before it.
+function show(view) {
+  const frame = element("iframe", { src: view.href, title: view.title });
+  frame.addEventListener("load", () => attach(view));
+  if (view.frame) view.frame.replaceWith(frame);
+  view.frame = frame;
+}
+
+// Opens HREF, a page of this site, in a window titled TITLE; STILL, given, is the URL of the picture
+// shown until its program draws, or "" for a plain field; KEYBOARD, that no pointer opened it.
+export function openWindow({ href, title, still, keyboard }, opener) {
+  const url = new URL(href, document.baseURI);
+  if (url.origin !== location.origin) throw new Error("a window holds a page of this site");
+  const view = { opener, title, still, href: url.href };
+  show(view);
+  const heading = element("span", { className: "title", textContent: title });
+  const large = button("□", "Large", () => {
+    const now = view.section.classList.toggle("large");
+    large.textContent = now ? "❐" : "□";
+    large.title = large.ariaLabel = now ? "As a window" : "Large";
+    view.frame.focus();
+  }, "size");
+  const way = "Ctrl+Shift+X leads to this bar";
+  const header = element("header", { ondblclick: event => { if (event.target === heading) large.click(); } }, heading,
+    ...keyboard ? [element("span", { className: "way", textContent: way })] : [],
+    element("a", { href: url.href, target: "_blank", rel: "noopener", textContent: "↗", title: "In a tab of its own", ariaLabel: "In a tab of its own" }),
+    large, button("✕", "Close", () => ask(view, () => close(view)), "close"));
+  const edges = EDGES.map(edge => {
+    const handle = element("i", {});
+    handle.dataset.edge = edge;
+    drag(view, handle, (box, dx, dy) => resized(edge, box, dx, dy));
+    return handle;
+  });
+  view.section = element("section", { className: "dolly-window", role: "dialog", ariaLabel: title, ariaDescription: way }, header, view.frame, ...edges);
+  view.section.addEventListener("pointerdown", () => raise(view), { capture: true, passive: true });
+  drag(view, header, (box, dx, dy) => ({ ...box, x: box.x + dx, y: box.y + dy }));
+  const width = Math.min(1100, innerWidth * 0.72), height = Math.min(760, innerHeight * 0.76), step = open.length % 6 * 34;
+  place(view, { x: (innerWidth - width) / 2 - 60 + step, y: (innerHeight - height) / 3 + step, width, height });
+  if (!open.length) visualViewport?.addEventListener("resize", viewport, { passive: true });
+  viewport();
+  open.push(view);
+  // A step back closes a window; it does not scroll the page to where it was at the step's making.
+  history.scrollRestoration = "manual";
+  history.pushState({ dollyWindows: open.length }, "");
+  document.body.append(view.section);
+  if (still !== undefined) cover(view);
+  raise(view);
+  view.frame.focus();
+  return view.section;
+}
+
+// A link within the page scrolls it and takes no step of the history, whose steps are the windows'.
+document.addEventListener("click", event => {
+  const link = event.target.closest?.('a[href^="#"]'), target = link?.hash && document.getElementById(link.hash.slice(1));
+  if (!open.length || !target || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  target.scrollIntoView();
+});
+addEventListener("resize", () => { for (const view of open) place(view, view.box); }, { passive: true });
+document.addEventListener("click", event => {
+  const link = event.target.closest?.("a[data-window]");
+  // A page that cannot have shared memory leads to the image's own page, which says why.
+  if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !crossOriginIsolated) return;
+  event.preventDefault();
+  // The picture the link shows, where it has loaded.
+  const picture = link.querySelector("img"), still = link.dataset.still === undefined ? undefined : picture?.naturalWidth ? picture.currentSrc : "";
+  openWindow({ href: link.href, title: link.dataset.window || link.textContent.trim(), still, keyboard: event.detail === 0 }, link);
+});
+await isolated().catch(error => console.warn(error.message));

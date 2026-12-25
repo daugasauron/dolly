@@ -1,15 +1,33 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtemp, mkdir, readFile, readlink, rename, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readdir, readFile, readlink, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { once } from "node:events";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import test from "node:test";
 import { fileManifest, publishRelease, siteManifest, sourceManifest, verifyRelease } from "../scripts/site-release.mjs";
+import { rootPaths } from "../scripts/release-layout.mjs";
 import { createReleaseServer } from "../scripts/serve.mjs";
 import { sha256 } from "../scripts/sha256.mjs";
-import { domainLinks, domainPages, packageDomain } from "../scripts/package-domain.mjs";
+import { pathToFileURL } from "node:url";
+import { documentsPage, frontPage, imagesPage, ownPages, packageDomain } from "../scripts/package-domain.mjs";
 import { DOLLY_VERSION } from "../page/version.mjs";
+
+test("a demo's own page stands at its image's address, and names nothing from the server's root", async t => {
+  const root = await mkdtemp(resolve(tmpdir(), "dolly-own-page-test-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  for (const folder of ["site/bell", "site/plain", "demos/bell/public"]) await mkdir(resolve(root, folder), { recursive: true });
+  for (const image of ["bell", "plain"]) await writeFile(resolve(root, `site/${image}/index.html`), "ordinary");
+  const page = resolve(root, "demos/bell/public/index.html"), demos = pathToFileURL(`${root}/demos/`);
+  await writeFile(page, '<script type="module" src="./main.mjs"></script>');
+  await writeFile(resolve(root, "demos/bell/public/main.mjs"), 'import { boot } from "../page/browser.mjs";');
+  await ownPages(resolve(root, "site"), ["bell", "plain"], demos);
+  assert.match(await readFile(resolve(root, "site/bell/index.html"), "utf8"), /main\.mjs/);
+  assert.match(await readFile(resolve(root, "site/bell/main.mjs"), "utf8"), /boot/);
+  assert.equal(await readFile(resolve(root, "site/plain/index.html"), "utf8"), "ordinary");
+  await writeFile(page, '<link rel="icon" href="/site/icon.svg">');
+  await assert.rejects(ownPages(resolve(root, "site"), ["bell"], demos), /server's root/);
+});
 
 test("domain packaging adds the showcase, with public navigation and pinned media", async t => {
   const root = await mkdtemp(resolve(tmpdir(), "dolly-domain-test-"));
@@ -17,7 +35,11 @@ test("domain packaging adds the showcase, with public navigation and pinned medi
   await mkdir(resolve(root, "domain"));
   await writeFile(resolve(root, "domain/index.html"), await readFile(new URL("../menu.html", import.meta.url), "utf8"));
   await packageDomain(resolve(root, "domain"));
-  assert.match(await readFile(resolve(root, "domain/index.html"), "utf8"), /href="\.\/agents\/"/);
+  // The front page leads to the site's other pages; every relative link of it is without a version of its own.
+  const front = await readFile(resolve(root, "domain/index.html"), "utf8");
+  for (const path of ["agents", "images", "licences", "changelog", "docs"]) assert.match(front, new RegExp(`href="\\./${path}/"`), path);
+  assert.ok(!/href="\/|https?:\/\/slopshare|"\.\/program\//.test(front));
+  assert.equal(frontPage('<a href="./program/#python">'), '<a href="./landing/#python">');
   const page = await readFile(resolve(root, "domain/agents/index.html"), "utf8");
   // Its links are relative, so they lead to this site's pages wherever it is mounted.
   const links = [...page.matchAll(/<a href="([^"]+)"/g)].map(([, link]) => new URL(link, "https://site.example/v0.1.0/agents/").pathname);
@@ -29,26 +51,59 @@ test("domain packaging adds the showcase, with public navigation and pinned medi
   });
   const media = [...page.matchAll(/(?:src|poster)="([^"]+)"/g)].map(([, path]) => path);
   assert.deepEqual(media.filter(path => path.endsWith(".mp4")).sort(), videos.sort());
-  for (const path of media.filter(path => !path.endsWith(".mp4"))) {
+  for (const path of media.filter(path => !/\.(?:mp4|mjs)$/.test(path))) {
     const bytes = await readFile(resolve(root, "domain/agents", path));
     assert.ok(bytes.length > 0 && bytes.length <= 25 * 1024 * 1024, `${path} must fit a Pages asset`);
   }
 });
 
-test("where a release has the landing, it is the domain's front page, with the site's own links, and the menu is at images/", async () => {
-  const links = { licences: { href: "licences/", text: "Licences and sources" }, images: { href: "./", text: "Every image of this release" } };
-  const route = (await readFile(new URL("../terminal.html", import.meta.url), "utf8")).replaceAll("{{DOLLY_BASE}}", "../")
-    .replaceAll("{{DOLLY_IMAGE}}", "landing").replaceAll("{{DOLLY_LINKS}}", ` data-links="${JSON.stringify(links).replaceAll('"', "&quot;")}"`)
-    .replaceAll(/\{\{DOLLY_[A-Z_]+\}\}/g, "");
-  const pages = domainPages(await readFile(new URL("../menu.html", import.meta.url), "utf8"), route, ["home-planner", "landing"]);
-  const front = pages["index.html"];
-  assert.match(front, /data-image="landing"/);
-  // Its code and styles are the site's, from the root; its line of links is ordinary HTML.
-  assert.match(front, /<script type="module" src="\.\/site\/route\.mjs">/);
-  for (const path of ["home-planner", "agents", "images", "licences", "changelog"]) assert.match(front, new RegExp(`<a href="\\./${path}/">`), path);
-  assert.ok(!front.includes("./workspace/"), "a workspace the release lacks is not named");
-  assert.deepEqual(JSON.parse(/ data-links="([^"]*)"/.exec(front)[1].replaceAll("&quot;", '"')), { ...links, ...domainLinks(true, ["home-planner"]) });
-  for (const link of ['href="../agents/"', 'href="../licences/"', 'href="../site/icon.svg"']) assert.ok(pages["images/index.html"].includes(link), link);
+// Where each address that 0.1.11's pages led to is found from here on: the link on the front page, or
+// on the page it leads to. The version's own folder stays beside the new one, and without a version
+// each leads to the newest (rootPaths).
+const before = {
+  "": "", "images/": "images/", "agents/": "agents/", "docs/": "docs/", "custom/": "custom/", "sessions/": "sessions/",
+  "changelog/": "changelog/", "licences/": "licences/", "default/": "default/", "landing/": "landing/", "desktop/": "desktop/",
+  "wine/": "wine/", "workspace/": "workspace/", "home-planner/": "home-planner/",
+  "pi-local/": "images/", "deep-hedger/": "images/", "view/default/": "images/", "amy-index.txt": "images/",
+};
+test("every page of the release before is reached from the front page, and without a version", async t => {
+  const root = await mkdtemp(resolve(tmpdir(), "dolly-reached-test-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const row = image => `<tr data-image="${image}"><th><a href="./${image}/">${image}</a></th><td><a href="./view/${image}/">Dollyfile</a></td></tr>`;
+  const images = ["default", "landing", "desktop", "wine", "workspace", "home-planner", "pi-local", "deep-hedger"];
+  await writeFile(resolve(root, "index.html"),
+    (await readFile(new URL("../menu.html", import.meta.url), "utf8")).replace("<tbody>", `<tbody>${images.map(row).join("")}`));
+  await writeFile(resolve(root, "llms.txt"), await readFile(new URL("../llms.txt", import.meta.url)));
+  for (const page of [...images, "custom", "sessions", "changelog", "licences"]) {
+    await mkdir(resolve(root, page));
+    await writeFile(resolve(root, page, "index.html"), "<body></body>");
+  }
+  await packageDomain(root);
+  const linked = async page => [...(await readFile(resolve(root, page, "index.html"), "utf8")).matchAll(/ href="([^"#]*)/g)]
+    .map(([, href]) => new URL(href, `https://site.example/${page}`)).filter(({ origin }) => origin === "https://site.example").map(({ pathname }) => pathname.slice(1));
+  const front = await linked(""), pages = rootPaths((await readdir(root, { recursive: true })));
+  for (const [address, on] of Object.entries(before)) {
+    if (address) assert.ok((on === address ? front : await linked(on)).includes(address), `${address} is not on ${on || "the front page"}`);
+    if (on) assert.ok(front.includes(on), `${on} is not on the front page`);
+    if (/^[\w-]*\/?$/.test(address)) assert.ok(pages.includes(address), `/${address} leads nowhere`);
+  }
+  // What starts there starts in a window.
+  for (const page of ["images", "agents"]) {
+    const text = await readFile(resolve(root, page, "index.html"), "utf8");
+    assert.match(text, /src="\.\.\/site\/windows\.mjs"/);
+    assert.ok(!new RegExp(`href="\\.\\./(?:${images.join("|")})/">`).test(text), page);
+  }
+  assert.match(await readFile(resolve(root, "llms.txt"), "utf8"), /\[Menu\]\(images\/\)/);
+});
+
+test("the domain's menu of images and its documents lead back to the front page, and to the files they name", async () => {
+  const read = path => readFile(new URL(`../${path}`, import.meta.url), "utf8");
+  const menu = await read("menu.html"), images = imagesPage(menu), documents = documentsPage(menu, await read("README.md"), "0.1.0");
+  for (const link of ['href="../"', 'href="../agents/"', 'href="../licences/"', 'href="../site/icon.svg"']) assert.ok(images.includes(link), link);
+  assert.ok(documents.includes('href="../"') && !documents.includes('"./'));
+  const listed = [...documents.matchAll(/blob\/v0\.1\.0\/([^"#]+)"/g)].map(([, path]) => path);
+  assert.ok(listed.includes("docs/architecture.md"));
+  for (const path of listed) assert.ok(await read(path), path);
 });
 
 test("release seal covers complete file contents, rejects changes and symlinks", async t => {
@@ -140,8 +195,9 @@ test("the release server serves the current release as deployed: its files under
   // The root speaks for the release's version, as a deployment's root does for its newest.
   assert.equal(await (await get("/robots.txt")).text(), "# Dolly\n#\n# - default /v1.2.3/default/: a shell\n\nUser-agent: *\nDisallow: /v1.2.3/dist/\n");
   assert.deepEqual(await answer("/llms.txt"), [302, "/v1.2.3/llms.txt"]);
+  assert.deepEqual(await answer("/default/"), [302, "/v1.2.3/default/"]);
   // Nothing is served outside the version or the release.
-  for (const path of ["/default/", "/page/browser.mjs", "/Dollyfile-system", "/v1.2.4/default/", "/v1.2.3/AGENTS.md", "/v1.2.3/programs/compiler.cpp",
+  for (const path of ["/desktop/", "/page/browser.mjs", "/Dollyfile-system", "/v1.2.4/default/", "/v1.2.3/AGENTS.md", "/v1.2.3/programs/compiler.cpp",
     "/v1.2.3/docs/..%2fAGENTS.md", "/v1.2.3/docs/..%2fprograms%2fcompiler.cpp", "/v1.2.3/dist/..%2fAGENTS.md", "/v1.2.3/..%2f..%2fAGENTS.md"]) {
     assert.equal((await get(path)).status, 404, path);
   }

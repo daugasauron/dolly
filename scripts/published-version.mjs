@@ -133,7 +133,8 @@ export async function checkDeployment(site, deployment, name, limit = checkLimit
   for (const version of names) await served(new URL("deployment.sha256", versionURL(site, version)), `${version}/deployment.sha256`);
 
   const newest = names.at(-1);
-  for (const [path, target] of [["", `${newest}/`], ["llms.txt", `${newest}/llms.txt`]]) {
+  const redirects = (await readFile(resolve(deployment, "_redirects"), "utf8")).trimEnd().split("\n").map(line => line.split(" "));
+  for (const [path, target] of redirects.map(([from, to]) => [from.slice(1), to.slice(1)])) {
     const { status, headers } = await ask(new URL(path, root));
     if (status !== 302 || new URL(headers.location, root).href !== new URL(target, root).href) {
       throw new Error(`${new URL(path, root)} (HTTP ${status}) does not lead to ${target}`);
@@ -142,7 +143,7 @@ export async function checkDeployment(site, deployment, name, limit = checkLimit
   // A host may add rules of its own above the site's (Cloudflare's managed robots.txt).
   const robots = (await ask(new URL("robots.txt", root), { size: 256 * 1024 })).body.toString();
   if (!robots.includes((await readFile(resolve(deployment, "robots.txt"), "utf8")).trim())) throw new Error("the site serves another robots.txt");
-  for (const url of [new URL("default/", root), new URL("missing.mjs", base)]) {
+  for (const url of [new URL("missing/", root), new URL("missing.mjs", base)]) {
     const { status } = await ask(url, { size: 256 * 1024 });
     if (status !== 404) throw new Error(`${url} is HTTP ${status}, not 404`);
   }

@@ -30,7 +30,7 @@ async function nameAdapter(page, abandoned) {
 
 // A new adapter state shows the indicators again, and so does each program that finds no adapter.
 function announce({ indicators }, element, state, borderColor) {
-  if (element.dataset.gpu !== state || state === "unavailable") indicators.show();
+  if (element.dataset.gpu !== state || state === "unavailable") indicators.show(state === "hardware");
   element.dataset.gpu = state;
   element.style.borderColor = borderColor;
 }

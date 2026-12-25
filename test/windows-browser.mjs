@@ -1,0 +1,194 @@
+// The front page's windows (site/windows.mjs), under the site's own policy: a page of links marked
+// data-window, each opening the default image in a frame. Three run at once, each with its own
+// keys; a window moves, changes its size, is large and a window again; the page keeps its address
+// and its place; Escape is the program's; work no save holds is asked about once; Back closes the
+// newest; a closed one leaves no Worker behind; on a small screen a window covers the page.
+// Usage: node test/windows-browser.mjs [chromium|firefox|webkit ...]
+import assert from "node:assert/strict";
+import { siteContentSecurityPolicy } from "../scripts/serve.mjs";
+import { browserTest } from "./browser.mjs";
+
+const front = `<!doctype html><html lang="en"><meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <title>front</title><body style="margin:0;padding-top:80px;background:#262626">
+  <p><a href="./default/" data-window id="one">One</a> <a href="./default/#named-one" data-window="Second">Two</a> <a href="./default/" data-window id="three">Three</a> <a href="#low" id="within">Low</a></p>
+  <div style="height:2000px"></div><p id="low">low</p><div style="height:2000px"></div><script type="module" src="./site/windows.mjs"></script></body></html>`;
+async function handle(request, response, path, headers) {
+  if (path !== "/front") return false;
+  response.writeHead(200, { ...headers, "content-type": "text/html; charset=utf-8" });
+  response.end(request.method === "HEAD" ? undefined : front.replaceAll('"./', '"/'));
+  return true;
+}
+const windowOf = (page, index) => {
+  const section = page.locator(".dolly-window").nth(index);
+  return { section, bar: section.locator("header"), title: section.locator(".title"), press: name => section.getByRole("button", { name, exact: true }).click() };
+};
+async function ready(page, index) {
+  const frame = await (await page.locator(".dolly-window iframe").nth(index).elementHandle()).contentFrame();
+  await frame.waitForFunction(() => ["ready", "failed"].includes(document.documentElement.dataset.dollyStatus) && globalThis.__dolly, null, { timeout: 60_000 });
+  await frame.evaluate(() => __dolly.waitForInteractiveTerminal(/dolly:[^\n]*\$\s*$/, "shell"));
+  return frame;
+}
+// A command by the keyboard, whichever window has the keys; its result in FRAME.
+async function typed(page, frame, command) {
+  const sequence = await frame.evaluate(() => __dolly.terminal.currentResultSequence());
+  await page.keyboard.type(`${command}\n`);
+  return frame.evaluate(sequence => __dolly.terminal.waitForResult(sequence), sequence);
+}
+const box = locator => locator.boundingBox();
+const workers = page => page.workers().length;
+async function noWorkers(page) {
+  for (let tries = 0; workers(page) && tries < 100; ++tries) await page.waitForTimeout(100);
+  assert.equal(workers(page), 0, "a closed window leaves no Worker");
+}
+
+await browserTest("windows", { image: "default", timeout: 400_000,
+  server: { handle, responseHeaders: { "content-security-policy": siteContentSecurityPolicy } } }, async ({ name, browser, server }) => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const refused = [];
+  // Before the image's own listeners, which end a key's way.
+  await page.addInitScript(() => addEventListener("keydown", ({ key }) => { globalThis.lastKey = key; }, { capture: true }));
+  page.on("console", message => { if (/Content.Security.Policy/i.test(message.text())) refused.push(message.text()); });
+  await page.goto(`${server.origin}/front`);
+  assert.equal(await page.evaluate(() => crossOriginIsolated), true);
+  await page.waitForFunction(() => document.querySelector('link[href$="windows.css"]')?.sheet);
+  assert.equal(await page.locator("iframe").count(), 0, "nothing starts before a click");
+  const address = page.url();
+  await page.evaluate(() => scrollTo(0, 30));
+
+  await page.locator("#one").click();
+  const first = await ready(page, 0);
+  assert.equal(await first.evaluate(() => crossOriginIsolated), true);
+  assert.equal(await typed(page, first, "echo one > /tmp/which"), 0);
+  assert.equal(await first.evaluate(() => __dolly.submit("test -e /tmp/opened-with")), 1);
+
+  await page.getByText("Two").click();
+  const second = await ready(page, 1);
+  assert.equal(await windowOf(page, 1).title.textContent(), "Second");
+  assert.equal(await second.evaluate(() => __dolly.submit("test \"$(cat /tmp/opened-with)\" = named-one")), 0);
+  // By the function's own way in: the link lies under the windows.
+  await page.evaluate(() => document.querySelector("#three").click());
+  const third = await ready(page, 2);
+  assert.equal(await typed(page, third, "echo three > /tmp/which"), 0);
+  assert.equal(await second.evaluate(() => __dolly.submit("test -e /tmp/which")), 1, "each window is a machine of its own");
+
+  // A link within the page scrolls it; the windows stay, and Back is still theirs.
+  const steps = await page.evaluate(() => history.length);
+  await page.evaluate(() => document.querySelector("#within").click());
+  await page.waitForFunction(() => scrollY > 1000);
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator(".dolly-window").count(), 3);
+  assert.equal(await page.evaluate(() => history.length), steps);
+  await page.evaluate(() => scrollTo(0, 30));
+
+  // A press in the first brings it, and the keys, to the front.
+  const at = await box(page.locator(".dolly-window iframe").first());
+  await page.mouse.click(at.x + 12, at.y + 40);
+  await page.waitForFunction(() => document.querySelector(".dolly-window.front") === document.querySelector(".dolly-window"));
+  assert.equal(await typed(page, first, "test \"$(cat /tmp/which)\" = one"), 0);
+
+  // Moved by its bar, sized by its corner; the display follows.
+  const held = windowOf(page, 0), before = await box(held.section), title = await box(held.title);
+  await page.mouse.move(title.x + 60, title.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(title.x + 20, title.y + 70, { steps: 5 });
+  await page.mouse.up();
+  const moved = await box(held.section);
+  assert.deepEqual([moved.x - before.x, moved.y - before.y, moved.width, moved.height].map(Math.round),
+    [-40, 60, before.width, before.height].map(Math.round));
+  await page.mouse.move(moved.x + moved.width + 1, moved.y + moved.height + 1);
+  await page.mouse.down();
+  await page.mouse.move(moved.x + moved.width - 199, moved.y + moved.height - 99, { steps: 5 });
+  await page.mouse.up();
+  const sized = await box(held.section);
+  assert.deepEqual([sized.width, sized.height].map(Math.round), [moved.width - 200, moved.height - 100].map(Math.round));
+
+  // Large and a window again, by its button alone. Escape is the program's.
+  await held.press("Large");
+  assert.deepEqual(await box(held.section), { x: 0, y: 0, width: 1280, height: 800 });
+  await page.keyboard.press("Escape");
+  await first.waitForFunction(() => globalThis.lastKey === "Escape");
+  assert.equal(await page.locator(".dolly-window.large").count(), 1);
+  await held.press("As a window");
+  assert.deepEqual(await box(held.section), sized);
+
+  // A wheel over a window stays in it; beside it, it moves the page.
+  await page.mouse.move(sized.x + sized.width / 2, sized.y + sized.height / 2);
+  await page.mouse.wheel(0, 200);
+  await page.waitForTimeout(300);
+  assert.equal(await page.evaluate(() => scrollY), 30);
+  await page.mouse.move(5, 790);
+  await page.mouse.wheel(0, 200);
+  await page.waitForFunction(() => scrollY > 30);
+  await page.waitForTimeout(500);
+  const place = await page.evaluate(() => scrollY);
+
+  // Work no save holds: asked about, kept, then closed.
+  await first.evaluate(() => addEventListener("beforeunload", event => event.preventDefault()));
+  await held.press("Close");
+  await held.press("Keep open");
+  assert.equal(await page.locator(".dolly-window").count(), 3);
+  await held.press("Close");
+  await held.press("Close without saving");
+  assert.equal(await page.locator(".dolly-window").count(), 2);
+  // Back closes the newest, then the other.
+  await page.waitForFunction(() => history.state?.dollyWindows === 2);
+  await page.evaluate(() => history.back());
+  await page.waitForFunction(() => document.querySelectorAll(".dolly-window").length === 1);
+  assert.equal(await windowOf(page, 0).title.textContent(), "Second");
+
+  // An image that failed is said, with what may help.
+  await second.evaluate(() => { document.documentElement.dataset.dollyStatus = "failed"; });
+  await page.locator(".dolly-window p[role=alert]").getByRole("button", { name: "Try again" }).click();
+  assert.equal(await (await ready(page, 0)).evaluate(() => __dolly.submit("true")), 0);
+  await page.evaluate(() => history.back());
+  await page.waitForFunction(() => !document.querySelector(".dolly-window"));
+  assert.equal(page.url(), address);
+  assert.equal(await page.evaluate(() => scrollY), place);
+  await noWorkers(page);
+  assert.deepEqual(refused, []);
+
+  // A demo's picture lies over its frame and goes: here with its shell alone, once the image has been ready a while.
+  await page.evaluate(() => { Object.defineProperty(navigator, "gpu", { value: {}, configurable: true }); scrollTo(0, 0); document.querySelector("#one").dataset.still = ""; document.querySelector("#one").click(); });
+  await page.locator(".dolly-window .still").waitFor();
+  const quiet = await ready(page, 0);
+  assert.equal(await typed(page, quiet, "true"), 0, "the picture takes no key");
+  await page.waitForFunction(() => !document.querySelector(".dolly-window .still"));
+  await windowOf(page, 0).press("Close");
+  await noWorkers(page);
+  // Without WebGPU the window says so at once.
+  await page.evaluate(() => { Object.defineProperty(navigator, "gpu", { value: undefined }); document.querySelector("#one").click(); });
+  assert.match(await page.locator(".dolly-window p[role=alert]").textContent(), /WebGPU/);
+  assert.equal(await page.locator(".dolly-window .still").count(), 0);
+  await windowOf(page, 0).press("Close");
+  await page.evaluate(() => { delete document.querySelector("#one").dataset.still; });
+  await noWorkers(page);
+
+  // By the keyboard alone: in, the program's own Tab, out to the bar, and closed.
+  await page.locator("#one").focus();
+  await page.keyboard.press("Enter");
+  const keyed = await ready(page, 0);
+  assert.match(await windowOf(page, 0).bar.textContent(), /Ctrl\+Shift\+X/);
+  await page.keyboard.press("Tab");
+  assert.equal(await page.evaluate(() => document.activeElement.tagName), "IFRAME", "Tab is the program's");
+  await page.keyboard.press("Control+Shift+KeyX");
+  assert.equal(await page.evaluate(() => document.activeElement.title), "Close");
+  await page.keyboard.press("Tab");
+  assert.equal(await typed(page, keyed, "true"), 0, "Tab leads back, and no modifier is held");
+  await page.keyboard.press("Control+Shift+KeyX");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => !document.querySelector(".dolly-window"));
+  await noWorkers(page);
+
+  // On a small screen a window covers the page, with its bar's way out.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.locator("#one").click();
+  await ready(page, 0);
+  assert.deepEqual(await box(windowOf(page, 0).section), { x: 0, y: 0, width: 390, height: 844 });
+  await windowOf(page, 0).press("Close");
+  await page.waitForFunction(() => !document.querySelector(".dolly-window") && !history.state?.dollyWindows);
+  await noWorkers(page);
+  await page.close();
+  console.log(`${name}: windows ok`);
+});
