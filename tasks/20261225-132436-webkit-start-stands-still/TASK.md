@@ -34,3 +34,13 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
    Ending the page inside first and removing the frame a second later is **not** a mend: 08's 20 windows had no refusal, but R2's two runs of 25 frames closed that way ended with 6 and 8 GB of about 61.
 
 2. *A start or the whole page that stands.* About 1 in 130 starts at load 100; no processor time in any WebKit thread, all of them wait for each other inside WebKit; loading the page anew in that tab gets no answer. The way of closing does not touch it. Trial: a deadline on the grower's wait (`host/runtime/grower.mjs`), several hundred starts each way, tonight.
+
+**What two standing processes have in common** (R2, 25 December, gdb's stacks of two starts on two runs; Playwright's WebKit has no symbols, so the roles are read from thread
+names and from which frames repeat): the Worker that runs Dolly's runtime is inside a garbage collection and waits there for a lock; seven `HeapHelper` threads are in the
+collection's marking and wait; the JIT's threads, and in one of the two the page's main thread, wait for a lock as well; the other Worker is in an ordinary wait. Nobody runs. That
+points to WebKit's own collection, not to a wait of ours.
+Against the deadline on the grower's wait as the mend: 08 saw the page hang once with an empty grower, which never waits. The three-way comparison tonight decides (today's
+page, `next/ask-for-memory`, that with the deadline; 800 starts each).
+
+**It does not take many starts** (08, five more browsers on the page as it is today): four ended with the refused memory (14th, 16th, 22nd and 30th window); in the fifth a start stood
+at the 3rd window, the front page still answering, and a second try in the same page started. So the two faults are apart, and "Try again" is worth offering for a standing start.
