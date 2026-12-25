@@ -12,6 +12,7 @@ from look import add
 from shakira import act, label, room_menu, signs, window_menu
 from space import length, vec
 from stage import Sheet, Stage
+from supply import AGAIN, Need, Supply
 from tina import CLOSE, NEW, POINTER, PRESS, RELEASE, RESIZE, Change, Record
 
 
@@ -280,6 +281,7 @@ def waited(mut room: Room) raises:
     room.hall.send(room.hall.wishes[0].still, Record.of(CLOSE))
     room.hall.refuse()
     expect(len(room.hall.wishes) == 0, "a still that is closed takes its program with it")
+    supplies(room)
     room.hall.gone(99, room.stage)
     room.hall.focus(focused)
     expect(len(room.hall.windows) == before and room.hall.focused() == focused, "all as before")
@@ -447,6 +449,49 @@ def modelled(mut room: Room) raises:
     room.settle()
     room.shoot()
     expect(room.hall.room == 1, "in the room pressed in the model")
+
+
+def supplies(mut room: Room) raises:
+    """What is fetched first, and that nothing starts before it is here."""
+    var here = room.hall.room
+    var supply = Supply()
+    for one in ["far far none-far", "near near none-near", "last last none-last"]:
+        supply.needs.append(Need(String(one)))
+    for one in [((here + 1) % 4, "far"), (here, "near"), ((here + 2) % 4, "last")]:
+        var wish = Wish(one[0], String(one[1]))
+        wish.waits = True
+        room.hall.wishes.append(wish^)
+    expect(supply.step(room.hall, True) == "", "somebody's own fetch has the way")
+    expect(supply.step(room.hall, False) == "/etc/shakira/fetch none-far", "in the house's order while the eye has just come")
+    expect(not room.hall.next_wish(True), "nothing starts before it is here")
+    room.hall.now += 2000
+    expect(supply.step(room.hall, False) == "/etc/shakira/fetch stop none-far", "then the room of the eye")
+    expect(supply.step(room.hall, False) == "", "and nothing beside it before it has ended")
+    supply.coming = String()
+    supply.stopped = False
+    expect(supply.step(room.hall, False) == "/etc/shakira/fetch none-near", "the room's")
+    room.hall.still_for(2, "last, not open yet", 400, 300)
+    var still = room.hall.wishes[2].still
+    room.hall.send(still, Record.of(POINTER, PRESS))
+    supply.pressed(room.hall)
+    expect(room.hall.wishes[0].command == "last" and supply.step(room.hall, False) == "/etc/shakira/fetch stop none-near", "what is pressed comes first")
+    supply.coming = "none-last"
+    supply.stopped = False
+    supply.said = "amy: fetching none-last from here: 3.0/12.0 MB"
+    var lines = List[String]()
+    supply.tell(room.hall, lines)
+    expect(room.hall.windows[room.hall.find(still)].title == "last, 25 %" and lines[0] == "last, 3 of 12 MB", "how far it is")
+    supply.coming = String()
+    supply.failed.append("none-last")
+    expect(supply.step(room.hall, False) == "/etc/shakira/fetch none-near", "what failed is not tried by itself")
+    lines.clear()
+    supply.tell(room.hall, lines)
+    expect(room.hall.windows[room.hall.find(still)].title == "last" + AGAIN, "but says so")
+    room.hall.send(still, Record.of(POINTER, PRESS))
+    supply.pressed(room.hall)
+    expect(supply.step(room.hall, False) == "/etc/shakira/fetch stop none-near", "and a press tries again")
+    room.hall.unstill(still)
+    room.hall.wishes.clear()
 
 
 def main() raises:

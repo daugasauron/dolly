@@ -18,7 +18,8 @@ REQUIRES HOST download@0
 REQUIRES HOST snapshot@0
 
 # shakira's house (demos/shakira) with programs in its four rooms: a desk (the Mojo terminal, Ladybird, adele), agents at
-# work (sweep's city of files, Neovim), play (ClassiCube, a paper king) and a film.
+# work (sweep's city of files, Neovim), play (ClassiCube, a paper king) and a film. The image holds what the first picture
+# and the first programs need; the others' pictures hang until amy has fetched them (/etc/shakira/needs).
 INSTALL /Dollyfile-core 6c130f8ff989e265e0c55be5a1bc82b1240e8af86b3c1d4d7b8e87dae1c2cb7f
 INSTALL /Dollyfile-posix 240a33ca1590ed2a593564a1a8e19be20d36cc4da7ef8dd4f021984d6b338e1b
 INSTALL /Dollyfile-amy 7cbe1d6db888d47b2bb34c93edf5127fe4cc7e61729f3fa6d04f9b9bd3d1b8a9
@@ -26,21 +27,10 @@ INSTALL /Dollyfile-nena 167724598a9d9c8d082ef9243647c15adb05f6d96f4af4a2a9716a46
 INSTALL /Dollyfile-transfer 9c4698007da3e34b434f5948e2f1483e15da8fde5127de471ca5f94f0eb38b92
 INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 0b8f78167f652331627e3f46a3413417e9312fedc7abd556f00bc0f4b92f0c49
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 99c4fd8fcd26e75b7a7cb2106e2564e64cff1528a33217a7f7ee59b59ca60cf8
-INSTALL /demos/ladybird/Dollyfile-ladybird-whitney 210e84dc14ed90a1c49ca1924dc643f3f5be3136243caa1d4b7d43328e4f3579
 INSTALL /demos/shakira/Dollyfile-shakira-build 5ae7166661a7ba70dcf5f7f046e0ce46b4d060b770c04dfc8124717100cb1d78
-INSTALL /demos/sweep/Dollyfile-sweep-build 427e56525aad47890578df297973233bd77ea6b0917b8d05f5234e62600b3fd9
-INSTALL /demos/sweep/Dollyfile-agents-repo 70f05872142588a391d10391d16bbadfd8ea39b0fe40dec4288576892c186819
-INSTALL /demos/jumping-jack/Dollyfile-jumping-jack-build 903742542dbdad70e2ff173f067767eea84479c4a8b74e4d537357e2144b1d24
-INSTALL /demos/play/Dollyfile-play a833e10f4ff2dc1913bc57a4f3840fb22e7085ff475b5e173bbfb694c3caf842
 INSTALL /demos/adele/Dollyfile-adele b9ad8ef09fde8637467caa7e0b7a66a0e6777e0b610fbf96ff28cf5fb7ff49e5
 INSTALL /demos/cher/Dollyfile-cher-apps 198bbeca1af8cc4f51eb826030e633558177f151e90a92a9b4c2bf022813cfa0
 INSTALL /demos/desktop/Dollyfile-amy-categories b659df9c2cc256640a060c88259b51238145b61e0e9e64a8d1f50d6b7e9f1e2e
-INSTALL /demos/neovim/Dollyfile-nvim 3e7e70c31df3466f4612e90df2b939cad641e3a7ea231bdc9290d4f435c905ec
-INSTALL /demos/classicube/Dollyfile-classicube-game a2c5e972b549c53dc1a9d3ef9705d7e68d7d36d4f44d5ac9724eb8d657f55d1c
-# Made by another without this house in mind, and taken as it is.
-INSTALL /demos/snow-globe/Dollyfile-snow-globe-build d3581ebd53646ed1310afe762456402038cb1b11dca4f818660df4f4c1a775e8
-SOURCE /dist/static/shakira/film.mp4 c52f5fb1c5e9066f1c5e9a24a3c454f6df3baa90bd4fc2520bfa6f0b11015ef1 /usr/share/shakira/film.mp4
-FILE /usr/share/shakira/film.mp4
 # What hangs for each program until it opens: a picture of its window, by the command's name.
 SOURCE /dist/static/shakira/stills.tar 95b233a320db7d8ebd9f8a6f14e2c6e6252dccba2254cc504e2fe6f5533d3a1a /tmp/stills.tar
 SLOP tar -xf /tmp/stills.tar -C / && rm /tmp/stills.tar
@@ -121,6 +111,41 @@ FILE /etc/shakira/programs
     king BENCH_CARD=1 jumping-jack /workspace/king.txt
     film /etc/shakira/film
     globe snow-globe
+# What the image does not hold: a command's word, the name of its picture, and the packages it needs.
+FILE /etc/shakira/needs
+    /etc/shakira/city city sweep-build agents-repo
+    SHELL=/etc/dolly/editor editor nvim agents-repo
+    SHELL=/etc/dolly/notes notes nvim
+    ladybird ladybird ladybird-whitney
+    classicube classicube classicube-game
+    jumping-jack jumping-jack jumping-jack-build
+    snow-globe snow-globe snow-globe-build
+    /etc/shakira/film film play shakira-film
+# fetch PACKAGE: brings it with amy; .said is what amy says of it, .over is there when it has ended. fetch stop PACKAGE: another one
+# is wanted first; the parts that have come are kept by the page.
+FILE /etc/shakira/fetch
+    #!/bin/slop
+    at=/tmp/shakira/coming
+    if [ "$1" = stop ]; then
+        kill $(cat $at/$2.pid)
+        exit
+    fi
+    mkdir -p $at
+    rm -f $at/$1.over
+    amy install --progress $1 2> $at/$1.said > /dev/null &
+    echo $! > $at/$1.pid
+    wait $!
+    echo $? > $at/$1.over
+# have PACKAGE: fetches it where it is not here, and says so over the bar.
+FILE /etc/shakira/have
+    #!/bin/slop
+    [ -e /etc/dolly/files/$1 ] && exit
+    mkdir -p /tmp/shakira/doing
+    amy install --progress $1 2> /tmp/shakira/doing/$1 > /dev/null
+    status=$?
+    [ $status = 0 ] || { echo "$1 did not come" >> /tmp/shakira/doing/$1; sleep 5; }
+    rm -f /tmp/shakira/doing/$1
+    exit $status
 # Their small pictures: strokes from point to point on a square of 24.
 FILE /etc/shakira/icons
     terminal 2 4 22 4 22 20 2 20 2 4 / 6 9 10 12 6 15 / 12 16 17 16
@@ -190,10 +215,11 @@ FILE /etc/shakira/sizes
 FILE /etc/shakira/open
     #!/bin/slop
     case "$1" in
-      *.mp4|*.webm|*.mkv|*.mov|*.mp3|*.ogg|*.opus|*.wav|*.m4a|*.flac) exec play "$1" ;;
+      *.mp4|*.webm|*.mkv|*.mov|*.mp3|*.ogg|*.opus|*.wav|*.m4a|*.flac) /etc/shakira/have play && exec play "$1"; exit ;;
       *.png|*.jpg|*.jpeg|*.PNG|*.JPG|*.JPEG) exec picture "$1" ;;
-      *.html|*.htm|*.svg|*.gif|*.webp|*.pdf) exec ladybird "file://$1" ;;
+      *.html|*.htm|*.svg|*.gif|*.webp|*.pdf) /etc/shakira/have ladybird-whitney && exec ladybird "file://$1"; exit ;;
     esac
+    /etc/shakira/have nvim || exit
     export SHAKIRA_FILE="$1" SHELL=/etc/shakira/editor
     exec terminal
 FILE /etc/shakira/editor

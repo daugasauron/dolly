@@ -168,6 +168,7 @@ ladybird-whitney
 adele
 play
 shakira-build
+shakira-film
 shakira
 enya
 cher-session

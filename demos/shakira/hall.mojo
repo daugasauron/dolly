@@ -124,11 +124,13 @@ struct Wish(Copyable, Movable):
     var still: UInt64  # The still that hangs for it until it opens (Hall.still_for), 0 none.
     var was: UInt64  # Its window, still open from the house before this one (`shakira.again`), 0 none.
     var waits: Bool  # Of the house as it was kept: its turn comes. What somebody asks for now does not wait.
+    var lacks: String  # The package that is still to be fetched for it (Supply.look), empty: it can start.
 
     def __init__(out self, room: Int, command: String):
         self.still = 0
         self.was = 0
         self.waits = False
+        self.lacks = String()
         self.room = room
         self.command = command
         self.began = 0
@@ -284,7 +286,8 @@ struct Hall(Movable):
     var columns: Int  # The house's rooms side by side, and over each other.
     var floors: Int
     var stilled: Int  # How many stills there were,
-    var unwanted: UInt64  # and one that was closed: its program is not to open.
+    var unwanted: UInt64  # and one that was closed: its program is not to open,
+    var pressed: UInt64  # and one that was pressed: its program is wanted now.
     var opened_at: Int  # ms, when a window last opened.
     var wishes: List[Wish]  # What is still to open, one after the other: only the first has been started.
     var out: Bool  # The eye is to be before the house,
@@ -363,6 +366,7 @@ struct Hall(Movable):
         self.floors = 2
         self.stilled = 0
         self.unwanted = 0
+        self.pressed = 0
         self.opened_at = 0
         self.wishes = List[Wish]()
         self.out = False
@@ -632,6 +636,8 @@ struct Hall(Movable):
             self.outbox.append(Sent(id, record^))
         elif record.type == CLOSE:
             self.unwanted = id
+        elif record.type == POINTER and record.action == PRESS:
+            self.pressed = id
 
     def asked(self) -> Tuple[Int, Int]:
         """The size a window that fills what it is given is asked to take."""
@@ -760,14 +766,16 @@ struct Hall(Movable):
 
     def next_wish(mut self, quiet: Bool) -> Bool:
         """The next window to open comes first in the list: one just asked for, one of the eye's room, then, where nothing else is
-        at work (QUIET), of the others. On a phone only the programs of a room one enters start. False: none now."""
-        for turn in range(2):
+        at work (QUIET), of the others. On a phone only the programs of a room one enters start; none before it is here. False: none now."""
+        for turn in range(3 if quiet and not self.held else 2):
             for n in range(len(self.wishes)):
-                if not self.wishes[n].waits or (turn == 1 and self.wishes[n].room == self.room and not (self.held and self.out)):
+                if self.wishes[n].lacks:
+                    continue
+                if turn == 2 or not self.wishes[n].waits or (turn == 1 and self.wishes[n].room == self.room and not (self.held and self.out)):
                     var wish = self.wishes.pop(n)
                     self.wishes.insert(0, wish^)
                     return True
-        return quiet and not self.held and len(self.wishes) > 0
+        return False
 
     def still_for(mut self, n: Int, title: String, width: Int, height: Int):
         """The picture of a program that will open, WIDTH by HEIGHT, hangs where it will."""
@@ -1892,6 +1900,7 @@ struct Hall(Movable):
                 self.enter(self.windows[i].room if i >= 0 else room)
                 if i >= 0:
                     self.focus(self.windows[i].id)
+                    self.pressed = self.windows[i].id if self.windows[i].id >= STILLS else self.pressed
         elif self.hands[n].does == LIFT and i >= 0:
             self.hung[i].held = False
             self.settle(i, self.pointed if self.pointed >= 0 else self.windows[i].room)

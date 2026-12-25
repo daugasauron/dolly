@@ -123,10 +123,10 @@ struct Front(Movable):
         self.menu_y = y
         self.chosen = -1
 
-    def look(mut self, now: Int, hall: Hall):
-        """What /etc/shakira/bring does: a file each, whose last line is what it says now."""
+    def look(mut self, now: Int, hall: Hall) -> Bool:
+        """What /etc/shakira/bring does: a file each, whose last line is what it says now. Whether it was looked for."""
         if now - self.looked < 300:
-            return
+            return False
         self.looked = now
         self.doing.clear()
         try:
@@ -141,6 +141,7 @@ struct Front(Movable):
                     self.doing.append(told_by_amy(self.finder.called(String("bring ", name)), String(name), self.finder.megabytes(String(name)), f.read()))
         except:
             pass
+        return True
 
     def menu_key(mut self, key: String) -> String:
         """The menu by the keys: the word of the line chosen, or one to close it."""

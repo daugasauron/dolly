@@ -20,6 +20,7 @@ from keepsake import png
 from pace import Pace
 from sheet import OBJECT
 from space import Turn, length, vec
+from supply import NOT_YET, Supply
 from stage import Eye, Sheet, Stage
 from told import HOME, WINDOWS, Folders, built, told
 from tina import (
@@ -161,16 +162,12 @@ def again(mut hall: Hall):
         pass  # The first of this session.
 
 
-def stills(mut hall: Hall):
+def stills(mut hall: Hall, supply: Supply):
     """Each program that is to open has its picture hung first, where /usr/share/shakira/stills has one of the command's name."""
     for n in range(len(hall.wishes)):
-        var name = String()
-        for word in hall.wishes[n].command.split():
-            if "=" in word and "/" not in word:
-                continue
-            var parts = word.split("/")
-            name = String(parts[len(parts) - 1])
-            break
+        if hall.wishes[n].still != 0:
+            continue
+        var name = supply.name(hall.wishes[n].command)
         var path = String(STILL, name, ".png\0")
         var size: List[Int32] = [0, 0]
         if external_call["still_size", Int32](path.unsafe_ptr(), size.unsafe_ptr()) == 0:
@@ -181,7 +178,7 @@ def stills(mut hall: Hall):
 
 
 def hang(mut stage: Stage, s: Sheet, title: String) raises:
-    var path = String(STILL, title.replace(NOT_YET, ""), ".png\0")
+    var path = String(STILL, title.split(",")[0], ".png\0")
     var pixels = List[UInt32](length=s.width * s.height, fill=0xFF1F1F1F)
     _ = external_call["still_read", Int32](path.unsafe_ptr(), pixels.unsafe_ptr(), Int32(s.width), Int32(s.height))
     stage.device.write(stage.pixels, s.place, pixels.unsafe_ptr(), len(pixels))
@@ -435,7 +432,6 @@ def window_menu(hall: Hall, i: Int) -> List[Item]:
 comptime PICTURES = "/workspace/pictures"
 comptime FIRST_WINDOWS = 1  # The first one can be used: then the room's kernel is asked for.
 comptime STILL = "/usr/share/shakira/stills/"
-comptime NOT_YET = ", not open yet"
 
 
 def mark(name: String) raises:
@@ -651,7 +647,9 @@ def main() raises:
     makedirs(own, exist_ok=True)
     built(hall, own + "/house" if exists(own + "/house") else String("/etc/shakira/house"))
     again(hall)
-    stills(hall)
+    var supply = Supply()
+    supply.read("/etc/shakira/needs")
+    stills(hall, supply)
     front.read_icons("/etc/shakira/icons")
     for name in ["/shown", "/built", "/drawn", "/fingers"]:
         if exists(HOME + name):
@@ -831,8 +829,8 @@ def main() raises:
                 stage.built = True
                 hall.changed = True
                 print("shakira: the room is built after", (asked_for - began) // 1_000_000, "ms")
-        for due in hall.due:
-            starting = hall.now if due > 0 else starting
+        if len(hall.wishes) > 0 and hall.wishes[0].began > 0:
+            starting = hall.now
         hall.still = not stage.built or hall.now - starting < 3000
         if hall.awaited and hall.now - hall.awaited_since > 20_000:
             hall.awaited = String()
@@ -841,6 +839,7 @@ def main() raises:
         # The house is seen before its programs take the processors; then one after the other, the room before the eye first.
         if len(hall.wishes) > 0 and frames > 0:
             if hall.wishes[0].began == 0:
+                supply.look(hall)
                 if hall.next_wish(stage.built and hall.now - hall.opened_at > 2000):
                     hall.wishes[0].began = hall.now
                     hall.renamed = True
@@ -885,7 +884,17 @@ def main() raises:
         if front.finder.open and hall.now - listed > 300:
             listed = hall.now
             front.finder.refresh(hall)
-        front.look(hall.now, hall)
+        if hall.pressed != 0:
+            supply.pressed(hall)
+        if front.look(hall.now, hall) and shown > 0:
+            var fetch = supply.step(hall, len(front.doing) > 0)
+            if fetch:
+                start(fetch)
+            for wish in hall.wishes:
+                if wish.lacks and not wish.waits and wish.still == 0:  # Asked for now, and not here yet.
+                    stills(hall, supply)
+                    break
+            supply.tell(hall, front.doing)
         if front.update(stage, hall, leader.begun):
             hall.changed = True
         var before_over = hall.over

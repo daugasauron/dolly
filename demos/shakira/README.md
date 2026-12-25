@@ -24,6 +24,7 @@ phone when one enters their room. Until then a picture of each hangs in its plac
 - `sheet.mojo`: the scene's words, and `hit`, where a ray meets a sheet. The kernel draws with it and the program finds
   the finger with it, so the two cannot disagree.
 - `stage.mojo`: the device's buffers. `hang.mojo`: springs and the bend's waves. `hall.mojo`: layouts, hands, the eye.
+- `supply.mojo`: what is fetched after the first picture, and in which order.
 - `shakira.mojo`: the loop. A window's surface is copied on the device; a frame file's damaged rows go up from the CPU.
 - `test/look.mojo` draws the room to a file on this machine's own device, without Dolly.
 
@@ -86,6 +87,11 @@ in `$HOME/.config/shakira/house`, are how the house was left; `/etc/shakira/hous
 
 - `shakira-build`: shakira, the window manager, as a package.
 - `shakira`: a house of four rooms with programs at work in each of them.
+- `shakira-film`: the film of the fourth room.
+
+The image holds what the first picture and the first programs need. The others are packages: while their pictures hang, the
+house fetches one after the other with amy, first what was pressed, then for the room one is in, then the rest
+(`supply.mojo`; `/etc/shakira/needs` says which command needs what). A picture's title says how far its program is.
 
 In its rooms: a shell, Ladybird and adele; a city of files and Neovim; ClassiCube and a paper king; a film
 (`film.mp4`: from the street into the reef, filmed in the demo of six worlds).
