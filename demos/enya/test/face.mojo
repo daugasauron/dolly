@@ -49,6 +49,15 @@ def main() raises:
     var face = Face(Atlas(Font(String(words[1]) + "/usr/share/fonts/IosevkaTerm-SemiBold.ttf", 16), compositor), compositor, width, height)
     face.resize(compositor, width, height, scale)
     var finder = Finder(String(words[1]))
+    finder.find()
+    finder.selected = len(finder.found) - 1  # The last one chosen: it is whole, above the foot, and what is over it scrolled away.
+    face.follow(finder)
+    assert_equal(face.row_at(finder, face.head() + face.view() - 1), len(finder.found) - 1 if len(finder.found) >= face.rows() else -1)
+    face.scroll_to(finder, face.row // 2)
+    assert_equal(face.row_at(finder, face.head()), 0)
+    assert_equal(face.row_at(finder, face.head() - 1), -1)
+    if len(finder.found) > face.rows() + 1:
+        assert_equal(face.row_at(finder, face.head() + face.row // 2 + 1), 1)
     var pixels = List[UInt32](length=width * height, fill=0)
     with open(String(words[5]), "w") as out:
         for n in range(6, len(words)):
@@ -68,7 +77,7 @@ def main() raises:
             for at in range(min(len(finder.found), 8)):
                 ref entry = finder.entries[finder.found[at].entry]
                 print("  ", entry.name, "|", entry.kind, "|", finder.found[at].score, "|", entry.command, "|", entry.install)
-            face.top = 0
+            face.scroll_to(finder, face.row // 2 if not query else 0)
             var list = face.draw(finder, busy, False, compositor)
             compositor.draw(list.draws, [Rect(0, 0, width, height)])
             compositor.read(Rect(0, 0, width, height), pixels.unsafe_ptr(), width)
