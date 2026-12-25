@@ -166,3 +166,4 @@ pi-gpui
 padu
 godot-editor
 nvim
+stack-wrap
