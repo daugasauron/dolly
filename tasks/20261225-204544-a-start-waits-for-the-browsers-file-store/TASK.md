@@ -142,7 +142,7 @@ page's opening and listing of the store together gave no answer in 4 s; every ru
 start text stood still for 30 s at most. So no store that stays shut was seen; the red of 07:21 (not ready in 300 s) stays unexplained.
 
 **Ten first openings of a small page in Firefox** (R2, 26 December before 07:47, record `scratch-R2/demos/played/slow-first.txt`; packed site 9453,
-dominoes, a new profile in memory (`/dev/shm`) each time, load 48 to 66; unforced). "Store" is the time of a `getDirectory()` which the front page
+dominoes, a new profile on the busy disk each time, load 48 to 66; unforced). "Store" is the time of a `getDirectory()` which the front page
 made in the same opening, not the start's own.
 
 | Opening | First picture | Store |
@@ -160,4 +160,5 @@ made in the same opening, not the start's own.
 
 Opening 2 stood at "loading precompiled userspace snapshot..." from 2.2 to 52.4 s, before the first byte of a pack; opening 4 from 2.1 to 11.3 s,
 although `getDirectory()` had answered quickly. The steps inside the start's own opening of the store (directories, lock, records) were not timed,
-so which of them waited isn't known. All ten started. A busy disk isn't needed for it: these profiles were in memory.
+so which of them waited isn't known. All ten started. (An earlier wording said the profiles were in
+memory; R2 corrected that. Whether a profile in memory can be late too isn't known; he repeats the ten that way.)
