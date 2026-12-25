@@ -8,9 +8,12 @@ The owner, 25 December 2026 (20261225-074124-next-version): "Improve cher, amy i
 is Neovim: tiles, one leader, hints, flat, quick first.
 
 ## State (25 December 2026, branch next/cher)
-Written, compiled and tested natively; no image built of it yet, no browser has run it. What is left: the
-images `enya`, `cher-apps`, `cher-build`, `cher-session`, `cher`, `landing-home`; plays on a PC and an emulated
-phone; `enya-browser.mjs` for what is new; the first tap and the second finger.
+Built once, on the images that were there (`swarm/cher-try`, 09:19), and played on the card at 1600x900 and as an emulated
+phone of 390x844. Seen working: the first screen, the bar and its hint, the panel of keys, tiles, whole screen, workspaces, Files.
+Not working in that build: everything that amy fetches, Ladybird and imgui among it, because enya's `start` was copied by the
+recipe and not exported. Mended (391c6a2d5), with enya's test running it; not built since. No browser test has a result yet.
+Decided after that play: the first start is the terminal alone, its first two lines naming the keys, and enya comes when it is
+asked for. It had opened by itself a second after the terminal, over whatever was being typed.
 
 ## What somebody new meets
 The image `cher` as released, Chrome on the card, 1600x900 and an emulated phone of 390x844, 25 December, 07:48
@@ -18,7 +21,7 @@ to 08:06, pictures looked at one by one.
 
 | | what happens | now on the branch |
 | --- | --- | --- |
-| First screen | a dark page with a prompt and, small, `1 2 3`. Nothing says that there is a key, a menu or a program | the bar says `` press ` for the menu`` (a phone's: `tap menu`) until the leader has been used once, and a press on it opens the menu; enya is open over the terminal with what there is. An empty workspace says the same in its middle |
+| First screen | a dark page with a prompt and, small, `1 2 3`. Nothing says that there is a key, a menu or a program | the bar says `` press ` for the menu`` (a phone's: `tap menu`) until the leader has been used once, and a press on it opens the menu; the terminal's first two lines name the keys. An empty workspace says the same in its middle |
 | Finding the keys | only by the README. The panel, once open, covers the top left of the terminal, where the prompt is | in the bar; the panel is a band at the bottom |
 | Starting a program | the launcher knows five: "calc" and Enter close it without a word, though amy has a calculator | everything amy has is found, by name or by what it is, with its size; Enter fetches and opens it |
 | Packages | a second window of another kind: typing a name there presses its one-letter keys (a, c, u) and changes the list; 316 rows, libraries among them; no size | one place for both, typing only searches, programs before libraries |
