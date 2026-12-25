@@ -4,6 +4,7 @@ Applications built on the core runtime and userspace. Each directory keeps its
 `Dollyfile-*` recipes, sources, `prepare-sources.sh` hook, tests and
 README. Demos may use each other; the core never uses a demo.
 
+- [bench](bench/README.md): the header the drawn demos in C++ share.
 - [chromium](chromium/README.md): an attempt at Chromium, a component at a time: GN so far.
 - [classicube](classicube/README.md): ClassiCube, a block world.
 - [closed-source-agent](closed-source-agent/README.md): Claude Code, downloaded from npm into the session after a notice.
@@ -19,6 +20,7 @@ README. Demos may use each other; the core never uses a demo.
 - [duckdb](duckdb/README.md): DuckDB, `duckdb`, SQL straight over CSV, JSON and Parquet files, built inside Dolly by its own CMake project, as a package.
 - [emacs](emacs/README.md): GNU Emacs for the terminal, as a package.
 - [ffmpeg](ffmpeg/README.md): FFmpeg, `ffmpeg` and `ffprobe` with its libraries, built inside Dolly by its own configure, as a package.
+- [forest](forest/README.md): every line a repository ever had, as a forest, in C++ on tina.
 - [gamedev](gamedev/README.md): raylib, Box3D and Lua 5.5, as packages.
 - [ghostty-gtk](ghostty-gtk/README.md): Ghostty's GTK application on Dolly's X server: its window, its OpenGL renderer on Mesa and a shell.
 - [go](go/README.md): Go's toolchain, ported as `GOOS=dolly GOARCH=wasm64`, rebuilt inside Dolly from its seed; gofmt and esbuild.

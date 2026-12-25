@@ -56,6 +56,7 @@ const display = new Map([
   ["dominoes/test/dominoes-browser.mjs", chrome],
   ["dominoes/test/emptied-browser.mjs", chrome],
   ["dominoes/test/typed-browser.mjs", chrome],
+  ["forest/test/forest-browser.mjs", chrome],
   ["gravity/test/gravity-browser.mjs", both],
   ["world/test/sizes-browser.mjs", chrome],
   ["world/test/world-browser.mjs", chrome],
