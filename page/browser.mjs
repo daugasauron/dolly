@@ -1,6 +1,7 @@
 import { buildLog } from "./build-log.mjs";
 import { question } from "./question.mjs";
 import { adoptLook, asking } from "./look.mjs";
+import { refuseDrops } from "./file-drops.mjs";
 import { holdIndicators, indicatorCorner, showIndicators } from "./page-indicators.mjs";
 import { hostRegistry } from "../host/modules.mjs";
 import { hostRequirement } from "../host/requirements.mjs";
@@ -133,6 +134,7 @@ export async function run(mount, { images, records, modules, site, http, imageBu
   const bootstrapOutput = buildLog(bootstrapLog);
   const appendBootstrap = text => bootstrapOutput.append(text);
   pageChords(mount, keyboard);
+  refuseDrops(mount);
   const bootstrapDecoder = new TextDecoder();
 
   let runtimeWorker;
