@@ -20,7 +20,6 @@ comptime APPS = "/usr/share/cher/apps"
 comptime NAMES = "/usr/share/amy-categories/categories"
 comptime ICONS = "/usr/share/amy-categories/icons/"
 comptime GUIDE = "/usr/share/amy/guide"
-comptime LEFT_OUT = "/etc/shakira/left-out"
 comptime SIZES = "/etc/shakira/sizes"
 comptime IMAGE = "/etc/dolly/image.manifest"
 comptime DOING = "/tmp/shakira/doing/"
@@ -112,10 +111,9 @@ struct Store(Program, Movable):
         for p in self.packages:
             images.append((p.package, p.icon))
         self.packages.clear()
-        var left_out = lines_of(LEFT_OUT)
         for line in lines:
             var parts = line.split(" ", 1)
-            if len(parts) < 2 or String(parts[0]) in left_out:
+            if len(parts) < 2:
                 continue
             var rest = String(parts[1].strip())
             var here = rest.startswith("installed")

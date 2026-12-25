@@ -31,6 +31,16 @@ void box_look(const box *b, box_state *into);
 const char *box_out(const box *b);
 void box_end(box *b);
 
+// A live box has no file and reads no other box: whoever shows it carries the bytes himself. LINE runs anew, whatever ran before.
+void box_live(box *b, const char *line);
+// What it has put out, MOST bytes at most: how many, 0 none yet, -1 nothing will come any more.
+long box_take(box *b, void *into, long most);
+// How many bytes it took, 0 none now, -1 it reads no more.
+long box_put(box *b, const void *from, long size);
+// Its input ends there, or nobody reads its output any more: SIGPIPE when it next writes.
+void box_no_input(box *b);
+void box_no_reader(box *b);
+
 // NUMBER puts out the file at PATH.
 void box_pours(int number, const char *path);
 

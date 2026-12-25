@@ -70,12 +70,16 @@ def main() raises:
     shoot(room)
     room.release(air)
     expect(len(room.hall.wishes) == 1 and room.hall.wishes[0].command == String("box --from ", PHOTO), "let go in the air, a box is wished for")
-    room.hall.wishes.clear()
+    room.hall.wishes[0].began = 1
     room.open(0, 2, pictures[1], "edges")
+    room.hall.wishes.clear()  # The one the test itself added.
     room.hall.cables.open(EDGES, 2)
     room.settle()
     shoot(room)
-    room.settle(60)
+    room.settle(200)
+    if width > height:  # Beside each other, the source left, and both seen.
+        expect(plug(room, 1, True)[0] < plug(room, 2, False)[0], "the box hangs on its source's right")
+        expect(plug(room, 1, False)[0] > 0 and plug(room, 2, True)[0] < Float32(width), "and both are seen")
     listened(room)
     expect(len(room.hall.cables.ropes) == 0, "nothing is plugged into it yet")
     # From the one into the other.

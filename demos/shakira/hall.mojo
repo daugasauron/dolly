@@ -131,11 +131,13 @@ struct Wish(Copyable, Movable):
     var hung: Bool  # Its picture hung at ANGLE and RISE, where the window comes.
     var poster: Bool  # Only its picture hangs, until that is pressed; and it was one (POSTED): it is again when its window is closed.
     var posted: Bool
+    var source: UInt64  # The window whose cable it was let go from, 0: none.
     var cable: Int  # The number its box has among the cables, 0 none.
 
     def __init__(out self, room: Int, command: String):
         self.still = 0
         self.cable = 0
+        self.source = 0
         self.poster = False
         self.posted = False
         self.was = 0
@@ -783,7 +785,8 @@ struct Hall(Movable):
             elif self.windows[i].room == self.room:
                 self.focus(id, see=False)
                 if not self.out and self.due[there] == 0 and not all:
-                    self.look_at(i, straight=True)
+                    if wish.source == 0 or not self.look_at_both(self.find(wish.source), i):
+                        self.look_at(i, straight=True)
             else:
                 self.settle(i, self.windows[i].room)
             self.arrange()
@@ -2278,6 +2281,22 @@ struct Hall(Movable):
             self.to_yaw -= (abs(there[0]) + there[1] - most) * (Float32(1) if there[0] > 0 else Float32(-1))
         self.moving = True
 
+    def look_at_both(mut self, i: Int, j: Int) -> Bool:
+        """The eye between two windows, where both can be seen at once."""
+        if i < 0 or self.tall() or self.windows[i].room != self.room or self.windows[i].walled or self.windows[i].placed:
+            return False
+        var a = self.seen_of(i)
+        var b = self.seen_of(j)
+        var left = min(a[0] - a[1], b[0] - b[1])
+        var right = max(a[0] + a[1], b[0] + b[1])
+        if right - left > 2.1 * atan2(Float32(self.width) / 2, self.far()):
+            return False
+        self.to_yaw -= (left + right) / 2
+        self.to_pitch = 0
+        self.to_near = 1
+        self.moving = True
+        return True
+
     def looked_past(self, i: Int) -> Bool:
         """Whether so much of the window is out of sight that a press on it is a wish to see it."""
         var there = self.seen_of(i)
@@ -2677,14 +2696,24 @@ struct Hall(Movable):
         if end < 0 or not self.cables.ends[end].pours:
             return
         var wish = Wish(self.room, String("box --from ", self.cables.ends[end].number))
-        if there:
-            var ray = self.ray(x, y)
+        wish.source = from_
+        ref source = self.windows[self.find(from_)]
+        if there or not (self.tall() or source.walled or source.placed or source.large):
             var h = Float32(self.height)
             wish.given = True
             wish.wide = min(Float32(0.62), Float32(self.width) / h * 0.92)
             wish.high = 0.52
-            wish.angle = atan2(ray[0], -ray[2]) + (wish.wide * h / 2 / self.far() if not self.tall() else Float32(0))
-            wish.rise = (ray[1] / max(sqrt(ray[0] * ray[0] + ray[2] * ray[2]), Float32(0.01)) * self.far() / h).clamp(-0.2, 0.3)
+            # On its source's right, so that the cable does not cross a window; where it was let go farther off, there.
+            var half = atan2(wish.wide * h / 2, self.far())
+            var beside = self.seen_of(self.find(from_))[1] + half + 0.07
+            wish.angle = source.angle + beside
+            wish.rise = source.rise / h
+            if there:
+                var ray = self.ray(x, y)
+                var let_go = wrapped(atan2(ray[0], -ray[2]) - source.angle)
+                if let_go < 0 or let_go + half > beside + 0.25 or self.tall():
+                    wish.angle = source.angle + let_go + (half if not self.tall() else Float32(0))
+                wish.rise = (ray[1] / max(sqrt(ray[0] * ray[0] + ray[2] * ray[2]), Float32(0.01)) * self.far() / h).clamp(-0.2, 0.3)
         self.wishes.insert(1 if len(self.wishes) > 0 and self.wishes[0].began > 0 else 0, wish^)
 
     def step_cables(mut self, dt: Float32) -> Bool:

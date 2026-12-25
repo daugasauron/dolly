@@ -25,7 +25,7 @@ struct box {
   pid_t child;
   int feeds, drains, source, keeps;  // Its input's pipe, its output's, the file that is read and the one that is written; -1 none.
   long source_run, began, ended;
-  int source_ended, wanted, told;
+  int source_ended, wanted, told, live;
   char piece[PIECE];
   size_t piece_at, piece_size;
   box_state state;
@@ -94,7 +94,8 @@ static void stop(box *b) {
   shut(&b->source);
   shut(&b->keeps);
   if (b->child > 0) {
-    if (kill(-b->child, SIGTERM) != 0) kill(b->child, SIGTERM);
+    const int how = b->live ? SIGKILL : SIGTERM;  // A live one may stand still: it would never end otherwise.
+    if (kill(-b->child, how) != 0) kill(b->child, how);
     waitpid(b->child, NULL, 0);
   }
   b->child = b->state.pid = 0;
@@ -118,8 +119,10 @@ static void start(box *b) {
   b->state.code = 0;
   b->state.run++;
   b->began = now();
-  snprintf(b->out, sizeof b->out, CABLES "/%d/out.%ld", b->number, b->state.run);
-  b->keeps = open(b->out, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0666);
+  if (!b->live) {
+    snprintf(b->out, sizeof b->out, CABLES "/%d/out.%ld", b->number, b->state.run);
+    b->keeps = open(b->out, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0666);
+  }
   if (b->line[0] == 0) return;
   if (b->from) {
     char path[4096];
@@ -155,7 +158,11 @@ static void start(box *b) {
   char *line = NULL;
   if (asprintf(&line, "%s%s", single(b->line) ? "exec " : "", b->line) < 0) return;
   char *arguments[] = {"sh", "-c", line, NULL};
-  const int failed = posix_spawn(&b->child, "/bin/sh", &actions, &how, arguments, environ);
+  int failed = posix_spawn(&b->child, "/bin/sh", &actions, &how, arguments, environ);
+  if (failed == ENOTSUP) {  // Dolly has no process groups: the shell alone is ended, its commands by their pipes.
+    posix_spawnattr_setflags(&how, POSIX_SPAWN_SETSIGDEF);
+    failed = posix_spawn(&b->child, "/bin/sh", &actions, &how, arguments, environ);
+  }
   posix_spawn_file_actions_destroy(&actions);
   posix_spawnattr_destroy(&how);
   free(line);
@@ -174,7 +181,55 @@ static void start(box *b) {
   }
   b->state.runs = 1;
   b->state.pid = b->child;
-  if (b->source < 0) shut(&b->feeds);
+  if (b->source < 0 && !b->live) shut(&b->feeds);
+}
+
+void box_live(box *b, const char *line) {
+  free(b->line);
+  b->line = strdup(line);
+  b->from = 0;
+  b->live = 1;
+  start(b);
+}
+
+long box_take(box *b, void *into, long most) {
+  if (b->drains < 0) return -1;
+  const ssize_t got = read(b->drains, into, (size_t)most);
+  if (got < 0) return errno == EAGAIN || errno == EINTR ? 0 : -1;
+  if (got == 0) {
+    shut(&b->drains);
+    return -1;
+  }
+  b->state.out += got;
+  return got;
+}
+
+long box_put(box *b, const void *from, long size) {
+  if (b->feeds < 0) return -1;
+  const ssize_t put = write(b->feeds, from, (size_t)size);
+  if (put < 0 && (errno == EAGAIN || errno == EINTR)) return 0;
+  if (put < 0) {
+    shut(&b->feeds);
+    return -1;
+  }
+  b->state.in += put;
+  return put;
+}
+
+void box_no_input(box *b) { shut(&b->feeds); }
+
+void box_no_reader(box *b) { shut(&b->drains); }
+
+// Whether it has ended since; what it put out before can still be taken.
+static int live_turn(box *b) {
+  int status;
+  if (!b->state.runs) return 0;
+  b->state.took = now() - b->began;
+  if (waitpid(b->child, &status, WNOHANG) != b->child) return 0;
+  b->state.code = WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
+  b->child = b->state.pid = b->state.runs = 0;
+  shut(&b->feeds);
+  return 1;
 }
 
 void box_set(box *b, const char *line, int from) {
@@ -241,6 +296,7 @@ static int drain(box *b) {
 }
 
 int box_turn(box *b) {
+  if (b->live) return live_turn(b);
   if (b->from) {
     char path[4096];
     long run;

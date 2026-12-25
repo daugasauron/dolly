@@ -3,6 +3,7 @@ that say a word, one view that scrolls, and the loop that hands a program its wo
 
 from std.ffi import external_call
 from std.memory import Pointer
+from std.os import getenv, setenv
 from std.time import perf_counter_ns
 
 from aretha import Rect
@@ -66,7 +67,11 @@ struct Kit(Movable):
     var dirty: Bool
 
     def __init__(out self, title: String, width: Int, height: Int) raises:
+        # Drawn on the processor, which tina's file of that home asks for.
+        var home = getenv("HOME")
+        _ = setenv("HOME", "/etc/shakira/processor")
         self.window = Window(title, width, height)
+        _ = setenv("HOME", home)
         self.atlas = default_atlas(self.window.compositor, LETTERS)
         self.heads = default_atlas(self.window.compositor, TITLES)
         self.scale = 1000
