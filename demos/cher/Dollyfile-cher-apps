@@ -127,21 +127,25 @@ FILE /usr/share/cher/run
         test -n "$CHER_SIZE" || CHER_SIZE=$(sed -n 's/^next \([0-9]*\) \([0-9]*\)$/\1x\2/p' /tmp/cher/state 2> /dev/null)
         Xsdl :$display -title "${CHER_NAME:-X}" -screen ${CHER_SIZE:-1024x700} -nolock -noreset -dumbSched -s 0 2> /tmp/cher/x$display.log &
         server=$!
-        tries=0
+        # One that has ended is not in the list, though it can still be waited for.
+        runs() { grep -q "^$1 " /proc/processes; }
+        client= sizer= tries=0
         # Its socket's file is there before it listens. -noreset: the server else starts over, with a
         # new window, as the last client goes, and each xdotool here is one.
         until DISPLAY=:$display xdotool getdisplaygeometry > /dev/null 2>&1; do
           tries=$((tries + 1))
-          if test $tries = 400; then echo "the X server did not start: $(tail -n 1 /tmp/cher/x$display.log)"; kill $server; exit 1; fi
+          # Closed before its program is there.
+          if ! runs $server && wait $server; then break; fi
+          if test $tries = 400 || ! runs $server; then echo "the X server did not start: $(tail -n 1 /tmp/cher/x$display.log)"; kill $server 2> /dev/null; exit 1; fi
           sleep 0.05
         done
         export DISPLAY=:$display
-        "$@" &
-        client=$!
-        x-focus $CHER_READY > /dev/null 2>&1 &
-        sizer=$!
-        # One that has ended is not in the list, though it can still be waited for.
-        runs() { grep -q "^$1 " /proc/processes; }
+        if runs $server; then
+          "$@" &
+          client=$!
+          x-focus $CHER_READY > /dev/null 2>&1 &
+          sizer=$!
+        fi
         while runs $client && runs $server; do sleep 0.2; done
         # Its window closed ends the server, and the client by losing it: no error of the client's.
         if runs $server; then
@@ -150,7 +154,7 @@ FILE /usr/share/cher/run
           kill $server
         else
           status=0
-          test -n "$from" || wait $client
+          if test -n "$client" && test -z "$from"; then wait $client; fi
         fi
         kill $sizer 2> /dev/null
         if test -n "$from"; then

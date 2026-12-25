@@ -76,11 +76,15 @@ for (const browser of browsers) await demoTest("an X program's dialog under cher
   await page.keyboard.press("F10");
   await until("the first one's workspace", async () => await shown() === "1");
   assert.doesNotMatch(await output("cat /proc/processes"), /Xsdl :2/, "its server ended");
-  // At work, deaf to its server's end, it ends with its window all the same.
-  await output("export DOLLY_WINDOWS=/dev/win; HOME=/tmp/home /usr/share/cher/run x alone sleep 3000 > /tmp/alone.log 2>&1 &");
-  await until("a window without a program's own", async () => await shown() === "2" && /^window \d+ 2 /m.test(await output("cat /tmp/cher/state")));
-  await page.keyboard.press("F10");
-  await until("the first one's workspace again", async () => await shown() === "1");
+  // Closed at once, before its server listens; then at work and deaf to its server's end: it ends with its window all the same.
+  const sleeps = "export DOLLY_WINDOWS=/dev/win; HOME=/tmp/home /usr/share/cher/run x alone sleep 3000 > /tmp/alone.log 2>&1 &";
+  for (const begun of [false, true]) {
+    await output(sleeps);
+    await until("a window without a program's own", async () => await shown() === "2" && /^window \d+ 2 /m.test(await output("cat /tmp/cher/state")) &&
+      (!begun || / running sleep 3000$/m.test(await output("cat /proc/processes"))));
+    await page.keyboard.press("F10");
+    await until("the first one's workspace again", async () => await shown() === "1");
+  }
   await until("its program ended", async () => !(await output("cat /proc/processes")).includes("sleep 3000"));
   await keys("the first again", /kept\.txt/);
   await page.keyboard.type(" six");
