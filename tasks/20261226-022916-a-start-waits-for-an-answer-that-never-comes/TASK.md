@@ -20,6 +20,8 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 | behind the WebGPU notice (`needs-webgpu.mjs`) | 225 | 9 | 6 | 2 | 1 | 5 |
 | without it | 150 | 7 | 5 | 2 | 0 | 3 |
 
+A third turn without the notice was stopped at 02:31 on the coordinator's word, not counted above: at least 22 openings, none late, 2 refused their memory (the loop writes only misses, so the exact number is not known).
+
 It comes with and without the notice, at the same place, and with it only after the notice was gone. Each time the other frame of the same page was ready and the page answered.
 
 **Not the known stop.** In tasks/20261225-132436-webkit-start-stands-still a heap of the process collects garbage and waits for a lock for good, mostly two or three heaps at once
