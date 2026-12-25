@@ -24,6 +24,7 @@ comptime PICTURE = "picture"
 comptime TABLE = "table"  # a text with as many commas in each of its first lines,
 comptime WORDS = "text"
 comptime BYTES = "bytes"
+comptime TRIED = 300  # Pixels: the picture that each offer is tried on.
 comptime MOST = 400_000  # Bytes of a text that are shown.
 
 
@@ -160,8 +161,12 @@ struct Offer(Copyable, Movable):
     var name: String
     var package: String
     var line: String
+    var image: Int  # What it makes of a small one of the picture; -1 not there (yet).
+    var size: Tuple[Int, Int]
 
     def __init__(out self, name: String, package: String, line: String):
+        self.image = -1
+        self.size = (0, 0)
         self.name = name
         self.package = package
         self.line = line
@@ -188,6 +193,8 @@ struct Box(Program, Movable):
     var lines: List[String]
     var offers: List[Offer]
     var chosen: Int
+    var tried: String  # The picture the offers were tried on.
+    var columns: Int  # They hang side by side: 1 for those without pictures.
     var pulled: Tuple[Int, String]  # The number that is being pulled, and the line as it was.
 
     def __init__(out self, number: Int, source: Int, line: String):
@@ -211,6 +218,8 @@ struct Box(Program, Movable):
         self.lines = List[String]()
         self.offers = List[Offer]()
         self.chosen = 0
+        self.tried = String()
+        self.columns = 1
         self.pulled = (-1, String())
         self.write(line)
 
@@ -286,7 +295,10 @@ struct Box(Program, Movable):
         if comes != self.comes or (len(self.offers) == 0 and not self.ran):
             self.comes = comes
             self.offer()
+            self.tried = String()
             kit.dirty = True
+        if self.comes == PICTURE and not self.ran:
+            self.try_out(kit)
         var changed = external_call["box_turn", Int32](self.box) != 0
         self.state.ask(self.box)
         kit.often = 8 if self.state.runs() else 60
@@ -328,6 +340,35 @@ struct Box(Program, Movable):
             var parts = line.split("|", 3)
             if len(parts) == 4 and (String(parts[0]) == self.comes or (self.comes == TABLE and parts[0] == WORDS)):
                 self.offers.append(Offer(String(parts[1]), String(parts[2]), String(parts[3])))
+
+    def try_out(mut self, mut kit: Kit) raises:
+        """Each thing that can be done is done, one after the other, with a small one of the picture: one chooses by what it makes."""
+        var path = self.path_in()
+        var small = String(HOME, self.number, "/small.png")
+        if path != self.tried:
+            self.tried = path
+            var all = String("/etc/shakira/have imagemagick && magick '", path, "' -resize ", TRIED, "x", TRIED, " ", small)
+            for n in range(len(self.offers)):
+                if self.offers[n].image >= 0:
+                    kit.window.compositor.release_image(self.offers[n].image)
+                    self.offers[n].image = -1
+                if self.shows(n):
+                    var at = String(HOME, self.number, "/try.", n)
+                    all += String("; rm -f ", at, "; ", self.offers[n].line, " < ", small, " > ", at, ".part && mv ", at, ".part ", at)
+            shell(all)
+        for n in range(len(self.offers)):
+            var at = String(HOME, self.number, "/try.", n)
+            if self.shows(n) and self.offers[n].image < 0 and exists(at) and exists(small):
+                var size = picture_size(at)
+                if size[0] > 0:
+                    self.offers[n].image = picture(kit, at, size[0], size[1], 0xFF2A2A2A)
+                    self.offers[n].size = size
+                    kit.dirty = True
+                    return  # One a look: the window answers in between.
+
+    def shows(self, n: Int) -> Bool:
+        """Whether what the offer makes is a picture that can be tried."""
+        return self.offers[n].package == "imagemagick" and self.offers[n].line.endswith("png:-")
 
     # Its numbers.
 
@@ -434,8 +475,11 @@ struct Box(Program, Movable):
 
     def key(mut self, mut kit: Kit, key: String, control: Bool) raises:
         if not self.writes:
-            if not self.ran and len(self.offers) > 0 and (key == "ArrowDown" or key == "ArrowUp"):
-                self.chosen = (self.chosen + (1 if key == "ArrowDown" else -1)).clamp(0, len(self.offers) - 1)
+            if not self.ran and len(self.offers) > 0 and key.startswith("Arrow"):
+                var by = self.columns if key == "ArrowDown" or key == "ArrowUp" else 1
+                self.chosen = (self.chosen + (by if key == "ArrowDown" or key == "ArrowRight" else -by)).clamp(0, len(self.offers) - 1)
+                var top = self.chosen // self.columns * self.high_of(kit)  # It is seen.
+                kit.show(min(max(kit.scrolled, top + self.high_of(kit) + kit.css(44) - kit.view.height), top), kit.view.height)
                 return
             if not self.ran and len(self.offers) > 0 and key == "Enter" and len(self.letters) == 0:
                 self.say(kit, String("offer ", self.chosen))
@@ -512,7 +556,7 @@ struct Box(Program, Movable):
         var height = kit.window.height()
         list.rect(Rect(0, 0, width, height), GROUND)
         var top = self.draw_line(kit, list, width)
-        var low = kit.touched() + kit.css(12)
+        var low = kit.touched() + kit.css(12) if self.ran or self.kept else 0
         var area = Rect(0, top, width, max(height - top - low, 1))
         list.clip(area)
         if self.lacks:
@@ -527,7 +571,8 @@ struct Box(Program, Movable):
             self.draw_words(kit, list, area)
         list.unclip()
         kit.bar(list)
-        self.draw_foot(kit, list, width, height - low, low)
+        if low > 0:
+            self.draw_foot(kit, list, width, height - low, low)
         kit.present(list)
 
     def draw_line(mut self, mut kit: Kit, mut list: DrawList, width: Int) raises -> Int:
@@ -562,9 +607,52 @@ struct Box(Program, Movable):
             list.rect(Rect(left + self.caret % across * kit.cell, y + self.caret // across * each + (each - kit.line) // 2, max(kit.css(2), 1), kit.line), ACCENT)
         return high
 
+    def high_of(self, kit: Kit) -> Int:
+        """An offer's height."""
+        return kit.css(150) if self.columns > 1 else max(kit.touched() + kit.css(4), kit.line * 2 + kit.css(12))
+
+    def draw_tries(mut self, mut kit: Kit, mut list: DrawList, area: Rect) raises:
+        """The offers as what they make of the picture."""
+        var pad = kit.css(10)
+        var wide = (area.width - pad) // self.columns
+        var each = self.high_of(kit)
+        var head = kit.css(38)
+        var rows = (len(self.offers) + self.columns - 1) // self.columns
+        kit.scrolls(area, head + rows * each + pad)
+        var y = area.y - kit.scrolled
+        _ = kit.write(list, "What shall be made of it?", pad + kit.css(4), y + kit.css(10), TEXT, area.width - 2 * pad)
+        for n in range(len(self.offers)):
+            var says = String("offer ", n)
+            var x = pad + n % self.columns * wide
+            var top = y + head + n // self.columns * each
+            var box = Rect(x, top, wide - pad, each - pad)
+            if box.y + box.height <= area.y or box.y >= area.y + area.height:
+                continue
+            var lit = kit.pointed == says or (n == self.chosen and not kit.fingers)
+            list.rect(box, RAISED if lit else SIDE)
+            if lit:
+                list.rect(Rect(box.x, box.y + box.height - kit.css(3), box.width, kit.css(3)), ACCENT)
+            var into = Rect(box.x + kit.css(4), box.y + kit.css(4), box.width - kit.css(8), box.height - kit.line - kit.css(14))
+            if self.offers[n].image >= 0:
+                var size = self.offers[n].size
+                var by = min(Float64(into.width) / Float64(size[0]), Float64(into.height) / Float64(size[1]))
+                var w = max(Int(Float64(size[0]) * by), 1)
+                var h = max(Int(Float64(size[1]) * by), 1)
+                list.image(Rect(into.x + (into.width - w) // 2, into.y + (into.height - h) // 2, w, h), self.offers[n].image)
+            else:
+                var says_it = String("is being tried") if self.shows(n) else String("as a text")
+                _ = kit.write(list, says_it, into.x + kit.css(6), into.y + (into.height - kit.line) // 2, QUIET, into.width - kit.css(12))
+            _ = kit.write(list, self.offers[n].name, box.x + kit.css(8), box.y + box.height - kit.line - kit.css(6), ACCENT if lit else TEXT, box.width - kit.css(12))
+            var seen = max(box.y, area.y)
+            kit.spot(Rect(box.x, seen, box.width, min(box.y + box.height, area.y + area.height) - seen), says)
+
     def draw_offers(mut self, mut kit: Kit, mut list: DrawList, area: Rect) raises:
+        self.columns = max(area.width // kit.css(176), 2) if self.comes == PICTURE else 1
+        if self.columns > 1:
+            self.draw_tries(kit, list, area)
+            return
         var pad = kit.css(14)
-        var each = max(kit.touched() + kit.css(4), kit.line * 2 + kit.css(12))
+        var each = self.high_of(kit)
         var head = kit.css(44)
         kit.scrolls(area, head + len(self.offers) * each + pad)
         var y = area.y - kit.scrolled
