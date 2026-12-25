@@ -24,6 +24,11 @@ next letter replaced it (`scratch-01/env/cher6/f-ctl/`, pictures "quicka" and "j
   So a key that is sometimes not taken is known to the tests and was never looked into. That is worth a look in the same build.
   The Edit button opened the project at the first click.
 
+**Two tests hide a lost key.** `godot-gpu-browser.mjs` presses Ctrl+E every two seconds until the editor opens, and `godot-editor-browser.mjs`
+Ctrl+Q every three seconds until the editor ends ("One pressed at once after the click is not taken, so it repeats"). They pass however many
+presses Godot drops, so nobody has seen how many. Whoever takes the build: press once, find where the key goes (the driver's queue between its
+reader thread and Godot's frame, the focus after a click, or a shortcut Godot ignores while something loads), and let the tests press once.
+
 **"function signature mismatch" when its X window is closed.** What it writes, the last lines:
 
     WARNING: A Thread object is being destroyed without its completion having been realized.
