@@ -1043,7 +1043,7 @@ def models(folder):
 def names_one(body, names):
     """Whether a body names one of these models, and no second one that a service could read in its place."""
     try:
-        pairs = json.loads(body or b"", object_pairs_hook=tuple)
+        pairs = json.loads((body or b"").decode(), object_pairs_hook=tuple)  # UTF-8 alone: the bytes could be UTF-16 or 32
     except (ValueError, RecursionError):
         return False
     return isinstance(pairs, tuple) and [text for name, text in pairs if name.lower() == "model"] in [[name] for name in names]
@@ -1072,8 +1072,9 @@ def ask(method, path, body, headers):
     names = {name for at, name, _ in config["models"] if at.startswith(service["at"])}
     if names and method != "GET" and not names_one(body, names):
         raise PermissionError(f"this workspace may ask {' or '.join(sorted(names))} and no other model")
-    if names and body:  # as it was read here: in another charset a service could find another model in it
+    if names and body:  # as it was read here: in another charset, or unpacked, a service could find another model in it
         headers = {**headers, "content-type": "application/json"}
+        headers.pop("content-encoding", None)
     url = address(service) + asked
     if query and "aws" not in service:  # a model's needs none, and it would have to be signed
         url += "?" + query

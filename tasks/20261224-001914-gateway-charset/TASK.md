@@ -4,11 +4,11 @@
 - PRIORITY: 90
 - TAGS: gateway,security,npm
 
-## State (24 December 2026)
+## State (26 December 2026)
 
-Mended on this branch, `fix/gateway-charset`, for the model's name, in the guide's `gateway.py` (`docs/company.md`), with a host test.
-For MCP's tools the same mend is on `swarm/workspace-next-mcp` (75201cb10); `swarm/company-mcp` (e75fb93cf) lacks it.
-Left: merge this one with the guide; merge MCP only from the branch that has the mend.
+Mended on `fix/gateway-one-reading` for the model's name, in the guide's `gateway.py` (`docs/company.md`), with host tests.
+For MCP's tools the charset is mended on `swarm/workspace-next-mcp` (75201cb10), not on `swarm/company-mcp` (e75fb93cf); both still
+pass on `Content-Encoding` and read UTF-16. Left: give MCP the two further mends below before it is merged.
 
 ## The fault
 
@@ -46,5 +46,15 @@ model and the content type itself, so it is not reached.
 ## The mend
 
 A body the gateway checked goes on with `content-type: application/json`, which is UTF-8 by its standard, whatever the sender said.
-Refusing other charsets would do as well, with more code. Test: "the company's key answers for the models of models.json alone" in
-`test/company-guide.test.mjs`, which failed before.
+Test: "the company's key answers for the models of models.json alone" in `test/company-guide.test.mjs`, which failed before.
+
+26 December, by reading: two more ways to be read differently, closed in the same place.
+
+- `Content-Encoding` went on with a body that the gateway reads unpacked. Bytes that are JSON and also a valid packed stream
+  would be another request to a service that unpacks. Zstandard and gzip cannot begin as JSON; for brotli and bare deflate
+  no such body was built, and none was shown to be impossible. A checked body is now sent without the header.
+- Python reads JSON's bytes also as UTF-16 or UTF-32, by their first bytes. Only UTF-8 is taken now, without a mark at its start.
+
+No difference found, by reading: a second `Content-Type` line (the first alone went on, now none does), repeated or escaped names
+of `model` at the top (one is wanted), a chunked body and so its trailers (refused). A field with further models, such as LiteLLM's `fallbacks`, is
+passed on: the guide says that the key must bound those.
