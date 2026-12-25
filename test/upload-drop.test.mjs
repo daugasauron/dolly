@@ -108,6 +108,26 @@ test("Cancel ends what waits: a program that asks afterwards gets nothing, and n
   assert.deepEqual(ended().map(({ count }) => count), [3]);
 });
 
+test("a file the browser cannot read is said once, and no other name is tried", async () => {
+  const { drops, commands, ended } = fixture(async guest => { assert.ok((await guest.take()).error > 0); return 1; });
+  const [gone] = files("gone");
+  gone.stream = () => new ReadableStream({ type: "bytes", pull() { throw new Error("NotFoundError"); } });
+  await drops.add([gone]);
+  assert.equal(commands.length, 1);
+  assert.match(ended()[0].outcome, /could not read/);
+});
+
+test("files dropped during a transfer are counted by its Cancel", async () => {
+  const { drops, ended } = fixture(async guest => {
+    void drops.add(files("three", "four"));
+    drops.cancel();
+    await guest.take();
+    return 1;
+  });
+  await drops.add(files("one", "two"));
+  assert.equal(ended().reduce((sum, { count }) => sum + count, 0), 4);
+});
+
 test("a command that cannot start is said, and nothing rejects", async () => {
   const { drops, ended } = fixture(() => { throw new Error("Dolly process limit reached"); });
   await drops.add(files("a", "b"));

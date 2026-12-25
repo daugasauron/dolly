@@ -125,13 +125,13 @@ export function pageDrops({ mount, keyboard, indicators, send }) {
 
 // The Worker's side: one file after the other. `transport.offered` is the file the next request takes, once.
 export function workerDrops({ transport, spawn, send }) {
-  let queue = [], working = false, cancelled = false;
+  let queue = [], working = false, cancelled = false, emptied = 0;
   // Resolves to what the page says of it: outcome "in" or "cancelled" and its name, or a sentence.
   async function put(file) {
     for (let count = 0, unasked = 0; count < 100;) {
       const name = numbered(file.name, count);
       const progress = sent => send({ type: "upload-dropping", name, sent, size: file.size, waiting: queue.length });
-      const offer = { file: count ? new File([file], name) : file, taken: false, named: false, sent: undefined, progress };
+      const offer = { file: count ? new File([file], name) : file, taken: false, refused: false, unreadable: false, sent: undefined, progress };
       // Another program's transfer first: the kernel has one mailbox.
       await transport.idle();
       if (cancelled) break;
@@ -148,7 +148,8 @@ export function workerDrops({ transport, spawn, send }) {
         // Another program's request was in the way.
         if (++unasked === 5) return { outcome: `${name} was not taken: the upload command ended with status ${status}` };
         await new Promise(resolve => setTimeout(resolve, 200));
-      } else if (offer.named && offer.sent === undefined) count++; // A file there has that name.
+      } else if (offer.unreadable) return { outcome: `${name} was not taken: the browser could not read it` };
+      else if (offer.refused) count++; // A file there has that name.
       else return { outcome: `${name} was not put into ${DROP_DIRECTORY}: ${offer.sent < file.size
         ? `writing stopped after ${mebibytes(offer.sent)} of ${mebibytes(file.size)} MiB` : "it could not be written there"}` };
     }
@@ -161,15 +162,17 @@ export function workerDrops({ transport, spawn, send }) {
       working = true;
       for (let file; (file = queue.shift());) {
         cancelled = false;
-        const waiting = queue.length, ended = await put(file);
-        // A cancel ends those that waited too.
-        send({ type: "upload-drop-ended", ...ended, count: cancelled ? 1 + waiting : 1 });
+        emptied = 0;
+        const ended = await put(file);
+        // A cancel ends those that waited too, also those dropped meanwhile.
+        send({ type: "upload-drop-ended", ...ended, count: 1 + emptied });
       }
       working = false;
     },
     // Ends everything dropped and not yet in. A program that was started and has not asked yet is refused once.
     cancel() {
       if (!working) return;
+      emptied += queue.length;
       queue = [];
       cancelled = true;
       if (transport.offered) transport.offered.file = null;

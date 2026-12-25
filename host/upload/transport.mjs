@@ -90,7 +90,6 @@ export class UploadTransport {
         const name = new TextEncoder().encode(file.name);
         if (name.length > chunkCapacity) throw new Error("the file's name is too long");
         const named = await publish(name, false, 0, true);
-        if (offer) offer.named = named;
         do {
           const length = Math.min(chunkCapacity, size - sent);
           for (let filled = 0; filled < length;) {
@@ -108,9 +107,12 @@ export class UploadTransport {
           if (!offer) this.showProgress(sent, size);
           else if (published) offer.progress(offer.sent = sent);
         } while (sent < size);
+        // Ended by the kernel at the name, before any byte: a file there has it.
+        if (offer) offer.refused = named && offer.sent === undefined && retired();
         if (sent < size) await cancel();
       }
     } catch {
+      if (offer) offer.unreadable = true;
       await publish(new Uint8Array(), true, errno.EIO);
     } finally {
       controller.abort();
