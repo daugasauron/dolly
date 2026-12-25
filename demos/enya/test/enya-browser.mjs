@@ -4,7 +4,9 @@
 // that; "mark walk", an application's whole name, runs it, not a command "mark"; "mark" finds both,
 // the down arrow then Enter runs the second, as a click on its row does; the program without an entry is not offered; Escape runs
 // nothing. "bc", a package that is not here: Enter fetches it, a file of amy's words there meanwhile, and
-// opens a terminal that has it; Control and x, twice, removes it.
+// opens a terminal that has it; Control and x, twice, removes it. Control and x while mousepad is fetched stops it, and
+// `start stop` at any moment of an install leaves whole packages alone: every record's files are there, and nothing else.
+// "mousepda" finds Mousepad; "echo said > FILE" runs as a line.
 // Under cher, a program that takes the page (page.c) opens from enya, from a shell, from a shell with `&` and by
 // `cherctl open`, which has ended by then;
 // one that ends at once with an error has its words shown in a terminal (a stand-in here).
@@ -24,6 +26,14 @@ const chosen = page => page.evaluate(async () => {
   while (bottom < height && raised(bottom)) bottom++;
   return { top, bottom };
 });
+
+// Whether each package's record has its row and its files, and nothing is left of one without.
+const wholePackages = ["bad=0", "for record in /etc/dolly/files/*; do name=${record##*/}",
+  "  sed \"s/^[0-9]* //\" $record > /tmp/paths", "  while read -r path; do test -e \"$path\" || { echo LACKS $name $path; bad=1; }; done < /tmp/paths", "done",
+  "test -e /etc/dolly/files/mousepad || test ! -e /usr/bin/mousepad || { echo HALF mousepad; bad=1; }",
+  "test $(ls /etc/dolly/files | wc -l) = $(amy installed | wc -l) || { echo ROWS; bad=1; }",
+  "for left in /etc/dolly/artifacts /tmp/dolly-package-* /tmp/enya/mousepad /tmp/enya/.stop-mousepad /tmp/enya/.amy-mousepad; do test ! -e $left || { echo LEFT $left; bad=1; }; done",
+  "echo WHOLE $(ls /etc/dolly/files | wc -l)", "exit $bad"];
 
 async function overThePage(server, page, submit, text) {
   const scripts = { "zz-page-typed": "zz-mark-page", "zz-page-behind": "zz-mark-page &\\nwait", "zz-page-late": "sleep 2\\nzz-mark-page", "zz-page-asked": "cherctl open zz-late > /tmp/asked 2>&1",
@@ -107,5 +117,17 @@ await demoTest("enya", { image: "system", server: { fixtures: { "page.c": "demos
   await until("bc installed", async () => await here() === "1", 60_000);
   await launch(["bc", "Control+x", "Control+x", "Escape"]);
   await until("bc removed", async () => await here() === "0", 60_000);
+  assert.equal(await launch(["echo typed > /tmp/ran", "Enter"]), "typed");
+  // A letter wrong and it is found; stopped while it is fetched, it is not opened, and enya stays.
+  await launch(["mousepda", "Enter", "Control+x", async () => {
+    await until("the install stopped", async () => (await chosen(page)).bottom > 0);
+  }, "Escape"]);
+  assert.equal(await submit(`printf '%s\\n' ${wholePackages.map(line => `'${line}'`).join(" ")} > /tmp/whole`), 0);
+  await until("the stop done", async () => await submit("test ! -e /tmp/enya/mousepad") === 0, 60_000);
+  for (const seconds of [0, 0.2, 0.5, 1, 2, 3, 5]) {
+    assert.equal(await submit(`clear; /usr/share/enya/start open mousepad true mousepad & open=$!; sleep ${seconds}; ` +
+      "/usr/share/enya/start stop mousepad; wait $open; ls /tmp/enya; sh /tmp/whole"), 0, `stopped after ${seconds} s: ${await text()}`);
+    console.log(`enya: stopped after ${seconds} s, ${(await text()).match(/WHOLE \d+/)?.[0]} packages`);
+  }
   await overThePage(server, page, submit, text);
 });

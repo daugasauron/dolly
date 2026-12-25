@@ -7,6 +7,7 @@ REQUIRES HOST aretha@0
 # enya: cher's launcher, a whitney window in Mojo that goes to an open window, opens an application
 # and fetches with amy what is not here (demos/enya). It draws with whitney's font (whitney-fonts), which an image installs with it.
 FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
+INSTALL /demos/enya/Dollyfile-amy-guide 019831e59018576e05d1a120f51d187a243d8c0300894f8ff8d6bcdee24bb568
 USE /demos/mojo/Dollyfile-max 84197af42989512031c0dddecb4c8523e99e5dbc77268b66e0f5b8204c58ea35
 USE /demos/tina/Dollyfile-tina de393839168d73e2cdae0726e5afa9ac41ce252b8db6ed790397b0466d1d1aa0
 REQUIRES HEADER libc
@@ -36,51 +37,6 @@ FOLDER /usr/share/enya/icons
 FILE /usr/share/licenses/enya/NOTICE
     padu.svg                 Padu, its logo.svg in Dolly's colours; GPL-3.0-only
     terminal.svg, adele.svg  Drawn by Dolly; MIT
-# What a program is for, in the words of one who looks for it: PACKAGE|WORDS.
-FILE /usr/share/enya/about
-    terminal|A shell in a window
-    adele|The files here: look, find, open
-    pi-dolly|A coding agent in the terminal, with the model you choose
-    pi-gpui|The Pi agent in a window of its own
-    pi-desktop|The Pi agent, with tools to see and use the windows here
-    padu|A workspace for coding agents: projects, tasks, changes, terminals
-    codex|OpenAI's coding agent in the terminal
-    classicube-game|Build with blocks, in a world of your own
-    seven-kingdoms|Strategy: seven peoples, trade, spies and war
-    xonotic-game|A fast shooter, against bots
-    zero-ad-game|Strategy: build an ancient civilisation and lead its army
-    ladybird|A web browser
-    netsurf|A small, quick web browser
-    nvim|The text editor for the keyboard: Neovim, a vi
-    emacs-gtk|A text editor that is a world of its own
-    mousepad|A simple text editor
-    geany|A text editor for programs, with their outline
-    tmux|Several shells in one terminal
-    python|The Python language, with pip
-    cyndi|Python in cells, for data and charts
-    go|The Go language and its tools
-    mojo|The Mojo language, for the processor and the graphics card
-    rust|The Rust language, with cargo
-    zig-llvm|The Zig language, with its LLVM back end
-    lean|A language to write proofs and programs in
-    ocaml|The OCaml language
-    godot-editor|Make games: the Godot editor
-    blender|3D: model, animate, render
-    photocraft|Edit photos, with layers
-    mtpaint|Paint, and pixel art
-    gpicview|Look at pictures
-    gridcraft|Spreadsheets: xlsx and csv
-    wordcraft|Documents, letters: a word processor for docx
-    deckcraft|Slides for a presentation: pptx
-    evince|Read a PDF
-    galculator|A calculator
-    system-monitor|What runs, and what it takes of processor and memory
-    imgui-whitney|Dear ImGui's example, drawn on the graphics card
-    bc|A calculator in the terminal, to any number of digits
-    ffmpeg|Convert and cut video and sound
-    sqlite|A database in a file, with SQL
-    donna|Dolly inside Dolly: its programs on wasmtime
-    pcmanfm|A file manager with folders as icons
 # What adele, the file browser, opens a file with (man adele): the program is fetched first where it is not here.
 FILE /usr/share/adele/open/enya
     .txt /usr/share/enya/start file nvim
@@ -112,7 +68,9 @@ FILE /usr/share/man/cat1/enya.1
     what amy can fetch, by name or by what they are, and the files in /workspace and the home folder; what is here comes first, with nothing typed the
     windows. The arrows or Control with n and p choose, and Enter does what the last line says: goes to
     the window, opens the application, or fetches the package first, whose line shows how far it is.
-    An install goes on when enya is closed. A tool without a window opens a terminal that has it. Tab
-    puts the command in the line for its arguments, and a line with a space runs as typed where it names
-    nothing. Control with x, twice, removes a package that the session installed; Escape leaves.
+    An install goes on when enya is closed; Control with x, or the word stop, ends it, and leaves
+    nothing half installed. One at a time is fetched: another waits. A tool without a window opens a
+    terminal that has it. Tab puts the command in the line for its arguments, and a line of several words
+    that begins with a command runs as typed. A name typed nearly right finds what it is near.
+    Control with x, twice, removes a package that the session installed; Escape leaves.
     What amy says of a package is in /tmp/enya/NAME meanwhile, in NAME.failed once it failed.

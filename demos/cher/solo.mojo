@@ -6,9 +6,12 @@ the window is presented by the kernel with no copy through solo. A window drawn 
 the device (its surface) is presented from that buffer instead, imported, with no copy at all. The
 window is told FRAME at once, or once the page shows what was on its way (pace.mojo). Keys, text,
 the pointer and scrolls go to it meanwhile, the pointer's shape is its own, and a window gone shows the one before.
-Keys typed before the first window are that one's.
+Keys typed before the first window are that one's. What was on the page before stays until that window
+has drawn, 3 s at most.
 Usage: solo, until SIGTERM ends it.
 """
+
+from std.time import perf_counter_ns
 
 from held import Leases
 from pace import Pace
@@ -20,6 +23,7 @@ from tina import TEXT as TEXT_RECORD
 from tina.device import Buffer, Device
 from tina.leases import Display
 
+comptime UNDRAWN_NS = 3_000_000_000  # So long at most the first window's first frame is waited for.
 comptime EARLY = 256  # Records of keys kept for the first window.
 
 
@@ -54,6 +58,7 @@ def main() raises:
     var records = List[Record]()
     var held = False  # The page holds the pointer for the window.
     var begun = False  # There has been a window.
+    var undrawn_until = 0  # The first window has drawn nothing: until then the page keeps its picture. 0: it is over.
     var early = List[Record]()  # Keys typed before it: the first window's.
     print("solo:", width, "x", height)
     while True:
@@ -62,7 +67,10 @@ def main() raises:
             PollFd(leases.ending.descriptor(), POLL_IN, 0),
         ]
         # While a present awaits the page's frame, input still goes through.
-        _ = poll(Span(ready), pace.timeout())
+        var timeout = pace.timeout()
+        if undrawn_until != 0:
+            timeout = max(0, (undrawn_until - Int(perf_counter_ns())) // 1_000_000 + 1)
+        _ = poll(Span(ready), timeout)
         if ready[2].revents & POLL_IN:
             break
         var front = windows[len(windows) - 1].id if windows else UInt64(0)
@@ -93,6 +101,7 @@ def main() raises:
                 _ = manager.send(change.id, Record.of(FOCUS, 1))
                 if not begun:
                     begun = True
+                    undrawn_until = Int(perf_counter_ns()) + UNDRAWN_NS
                     for record in early:
                         _ = manager.send(change.id, record.copy())
                     early.clear()
@@ -105,7 +114,8 @@ def main() raises:
                     _ = manager.send(windows[len(windows) - 1].id, Record.of(SHOWN, 1))
                     _ = manager.send(windows[len(windows) - 1].id, Record.of(FOCUS, 1))
             elif change.kind == DAMAGE:
-                damaged = damaged or change.id == scanned
+                damaged = damaged or change.id == scanned or undrawn_until != 0
+                undrawn_until = 0
             else:
                 for i in range(len(windows)):
                     if windows[i].id == change.id:
@@ -113,6 +123,8 @@ def main() raises:
         # The newest window: from its surface, imported (again when it is another), or at its size
         # scanned out (again after it resized); the pointer held for it while its cursor is `captured`.
         front = windows[len(windows) - 1].id if windows else UInt64(0)
+        if undrawn_until != 0 and Int(perf_counter_ns()) >= undrawn_until:
+            undrawn_until = 0
         var wants = front != 0 and windows[len(windows) - 1].cursor == CAPTURED
         if wants != held:
             try:
@@ -120,7 +132,9 @@ def main() raises:
                 held = wants
             except e:
                 print("solo: the pointer not held:", e)
-        if front != 0 and windows[len(windows) - 1].surface != 0:
+        if undrawn_until != 0:
+            pass  # Nothing to show yet.
+        elif front != 0 and windows[len(windows) - 1].surface != 0:
             ref shown = windows[len(windows) - 1]
             # Asked for once, as it is named: a size with the surface before is on its way to a new one,
             # and the picture shown stays until then.
@@ -167,7 +181,7 @@ def main() raises:
             except:
                 pass  # Not shown; the window still draws its next.
         var tell = False
-        if damaged:
+        if damaged and scanned != 0:
             damaged = False
             tell = pace.presented(display)
         if pace.ready(display) or tell:

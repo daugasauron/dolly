@@ -155,6 +155,7 @@ dolly-window
 imgui-whitney
 ladybird-whitney
 adele
+amy-guide
 enya
 cher-session
 cher-phone
