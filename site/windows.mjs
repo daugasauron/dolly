@@ -6,6 +6,7 @@
 // Each window is one step of the browser's history, whose address stays: Back closes the newest.
 import { isolated } from "./isolation.mjs";
 import { refuseDrops } from "../page/file-drops.mjs";
+import { webgpuBrowsers } from "./webgpu-browsers.mjs";
 
 // Beside a window a dropped file would replace this page, and end what runs in its windows.
 refuseDrops(window);
@@ -374,8 +375,7 @@ function conceal(view) {
 // A demo's own picture over its frame, until its program has shown a frame on the graphics card or the
 // image fails or ends (demoEnds). Time alone never uncovers it: the picture's line says that it still starts.
 const SILENT = 15_000, LONG = 15_000, TOO_LONG = 120_000;
-const noGpu = view => say(view, "This demo needs WebGPU, which this browser does not offer here.", element("a", {
-  textContent: "How to enable WebGPU ↗", href: new URL("../docs/gpu.md#enabling-webgpu", import.meta.url).href, target: "_blank", rel: "noopener" }));
+const noGpu = view => say(view, `This demo needs WebGPU, which this browser does not offer here. ${webgpuBrowsers}`);
 function cover(view) {
   // A page that says it itself: needs-webgpu.mjs.
   if (!navigator.gpu && !view.asks) return noGpu(view);

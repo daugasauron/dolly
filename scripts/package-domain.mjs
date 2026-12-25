@@ -6,6 +6,7 @@ import { cp, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { DOLLY_VERSION } from "../page/version.mjs";
+import { webgpuBrowsers } from "../site/webgpu-browsers.mjs";
 
 const attribute = text => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 const text = attribute_ => attribute_.replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
@@ -116,8 +117,8 @@ export function needsWebgpu(page, picture) {
   <body>
     <template id="demo">${demo}</template>
     <main class="no-webgpu"><img src="../${picture}" alt="">
-      <p hidden><span>This demo needs WebGPU, and this browser gives none here.</span>
-        <a href="../docs/gpu.md#enabling-webgpu" target="_blank" rel="noopener">How to enable WebGPU ↗</a> <a href="../" data-back>Back to all demos</a></p></main>
+      <p hidden><span>This demo needs WebGPU, and this browser gives none here. ${webgpuBrowsers}</span>
+        <a href="../" data-back>Back to all demos</a></p></main>
     <script type="module" src="../site/needs-webgpu.mjs"></script>
   </body>
 </html>
