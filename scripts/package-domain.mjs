@@ -24,7 +24,7 @@ export const domainLinks = (images = []) => ({ ...workspaceLinks(images), videos
   images: { href: "images/", text: "Every image of this release" } });
 
 // PAGE, one folder below the site's root, with its links to IMAGES opened in windows (site/windows.mjs).
-const inWindows = (page, images) => page.replace(/<a href="\.\.\/([a-z0-9-]+)\/">/g, (link, name) =>
+export const inWindows = (page, images) => page.replace(/<a href="\.\.\/([a-z0-9-]+)\/">/g, (link, name) =>
   images.includes(name) ? `<a href="../${name}/" data-window="${name}">` : link)
   .replace("</body>", '  <script type="module" src="../site/windows.mjs"></script>\n  </body>');
 
