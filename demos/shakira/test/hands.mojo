@@ -304,6 +304,16 @@ def waited(mut room: Room) raises:
     room.hall.open(Change(NEW, 97, 400, 300, 0, 0, False, "text", 0, "play"))
     expect(room.hall.windows[room.hall.find(97)].room != here and room.hall.focused() == 98, "and the film's in its own room")
     room.hall.wishes.clear()
+    room.hall.awaits("The editor")
+    room.hall.ask(Wish(here, "/etc/shakira/edit 'a.txt'"))
+    room.hall.wishes[0].began = 3
+    room.hall.wishes[0].pid = 41
+    room.hall.exited(40, 256)
+    room.hall.exited(41, 0)
+    expect(len(room.hall.wishes) == 1 and not room.hall.missed, "one that left its window to another process is waited for")
+    room.hall.exited(41, 256)
+    expect(len(room.hall.wishes) == 0 and "did not open" in room.hall.missed, "one that failed is not, and that is said at once")
+    room.hall.awaits(String())
     room.hall.gone(98, room.stage)
     room.hall.gone(97, room.stage)
     supplies(room)

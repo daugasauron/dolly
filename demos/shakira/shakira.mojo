@@ -201,12 +201,13 @@ def late(what: String, since: Int):
         print("shakira:", what, "took", ms, "ms")
 
 
-def start(command: String):
-    """The command as a child of this program: only one of those may take the whole screen from it (docs/display.md)."""
+def start(command: String) -> Int32:
+    """The command as a child of this program, its pid: only one of those may take the whole screen from it (docs/display.md)."""
     var line = command + " > /dev/null 2>&1\0"
     var asked = Int(perf_counter_ns())
-    _ = external_call["manager_start", Int32](line.unsafe_ptr())
+    var pid = external_call["manager_start", Int32](line.unsafe_ptr())
     late("starting " + command, asked)
+    return pid
 
 
 def escape(action: UInt32, mut hall: Hall, mut front: Front, mut leader: Leader):
@@ -311,7 +312,7 @@ def act(word: String, mut hall: Hall, mut front: Front):
     var rest = String(parts[1]) if len(parts) > 1 else String()
     if what == "remove":  # The finder stays, and asks once more.
         if front.finder.remove(rest):
-            start("/etc/shakira/bring remove " + rest)
+            _ = start("/etc/shakira/bring remove " + rest)
         return
     if front.finder.open and front.finder.asks(word):
         return
@@ -340,7 +341,7 @@ def act(word: String, mut hall: Hall, mut front: Front):
                 makedirs(HOME + "/doing", exist_ok=True)
             except:
                 pass
-        start("/etc/shakira/bring list")
+        _ = start("/etc/shakira/bring list")
         front.finder.begin(hall, words(hall))
     elif what == "menu":
         front.open_menu(room_menu(hall), hall.width, hall.height)
@@ -387,13 +388,13 @@ def act(word: String, mut hall: Hall, mut front: Front):
                 command = what
             hall.awaits(String() if what == "picture" else (called if what == "run" else what))
             if what == "picture":  # The browser asks for a file first.
-                start(command)
+                _ = start(command)
             else:
                 hall.ask(Wish(hall.room, command))
         elif what == "open":
             hall.ask(Wish(hall.room, String("/etc/shakira/open '", rest, "'")))
         elif what == "bring" or what == "shell":
-            start(String("/etc/shakira/bring ", what, " ", rest))
+            _ = start(String("/etc/shakira/bring ", what, " ", rest))
         elif what == "pipe":
             if hall.focused() != 0:
                 hall.box_for(hall.focused(), False, 0, 0)
@@ -900,6 +901,12 @@ def main() raises:
                 mark("/rests")
             else:
                 remove(HOME + "/rests")
+        var status = Int32(0)
+        while True:
+            var pid = external_call["waitpid", Int32](Int32(-1), UnsafePointer(to=status), Int32(1))
+            if pid <= 0:
+                break
+            hall.exited(pid, status)
         # The house is seen before its programs take the processors; then one after the other, the room before the eye first.
         if len(hall.wishes) > 0 and frames > 0:
             for n in reversed(range(hall.under_way())):
@@ -914,7 +921,7 @@ def main() raises:
                 hall.renamed = True
                 if hall.wishes[0].cable == 0:
                     hall.wishes[0].cable = hall.cables.number()
-                start(String("CABLE=", hall.wishes[0].cable, " ", hall.wishes[0].command))
+                hall.wishes[0].pid = start(String("CABLE=", hall.wishes[0].cable, " ", hall.wishes[0].command))
         if shown > 0 and hall.now - housekept > 400 and len(hall.hands) == 0:
             housekept = hall.now
             var text = hall.kept()
@@ -959,7 +966,7 @@ def main() raises:
         if front.look(hall.now, hall) and shown > 0:
             var fetch = supply.step(hall, len(front.doing) > 0)
             if fetch:
-                start(fetch)
+                _ = start(fetch)
             for wish in hall.wishes:
                 if wish.still == 0 and (wish.poster or (wish.lacks and not wish.waits)):  # Asked for now, and not here yet; or its window was closed.
                     stills(hall, supply)
@@ -1094,8 +1101,6 @@ def main() raises:
                     "KiB up from the CPU,", pictures.copied // 1024, "KiB copied on the device;", len(hall.windows), "windows",
                 )
             covered = False  # Tried again, for a program that gave the screen back without a word.
-            while external_call["waitpid", Int32](Int32(-1), Int(0), Int32(1)) > 0:
-                pass  # What was started from here and has ended.
             took.clear()
             pictures.uploaded = 0
             pictures.copied = 0

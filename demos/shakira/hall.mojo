@@ -143,6 +143,7 @@ struct Wish(Copyable, Movable):
     var room: Int
     var command: String
     var began: Int  # ms, when the command was started; 0: not yet.
+    var pid: Int32  # The process of that command.
     var titled: String  # What its window is called when it opens, where that is known: by this the window is told from another's.
     var given: Bool  # It has a place:
     var angle: Float32
@@ -178,6 +179,7 @@ struct Wish(Copyable, Movable):
         self.command = command
         self.titled = title_of(command)
         self.began = 0
+        self.pid = 0
         self.given = False
         self.angle = 0
         self.rise = 0
@@ -1087,6 +1089,16 @@ struct Hall(Movable):
             self.not_due(wish.room)
         if wish.posted:
             self.post(wish)
+
+    def exited(mut self, pid: Int32, status: Int32):
+        """A command of the house's has ended. One that failed before its window came is not waited for."""
+        for n in range(self.under_way()):
+            if self.wishes[n].pid == pid and status != 0:
+                var asked = not self.wishes[n].waits
+                self.waive(n)
+                if asked and self.awaited:
+                    self.misses()
+                return
 
     def post(mut self, was: Wish):
         """The picture of a program that is closed, or did not open, hangs where that was."""
