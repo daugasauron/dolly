@@ -53,9 +53,10 @@ No release, tag, npm publish, deploy or push without the owner's word. The base 
 - 25 Dec 11:28, build workflow, corrected: that helps `make` on many small files, not a configure. libffi's configure in Chrome: 43.6 s with today's cc, 40.3 with
   the compiler alone, within the spread; it starts 1,220 programs, of which only 82 fall away. The lever is a cheaper start for every program (about 30 ms at load 49
   to 70); a Worker that runs the next program instead of ending is measured next, and dropped if a configure gains less than a quarter.
-- 25 Dec 11:42, a cheaper start for every program: most of it is the Worker's thread and script. A trial that keeps the Worker of a program that ended by itself for the next one
-  starts `sed` in 1.5 ms instead of 22 in Chrome, 2.8 instead of 37 in Firefox (100 one after another, medians of 3, load 69 to 86; the best case). It is carried through for
-  the next core round whatever a configure gains, since every command typed gains; to be shown: nothing passes to the next program, a hostile kernel, memory held on a phone.
+- 25 Dec 11:42, corrected 11:52, a cheaper start for every program: a trial that keeps the Worker of a program that ended by itself for the next one starts `sed` in 1.5 ms
+  instead of 22 in Chrome, 2.8 instead of 37 in Firefox, at load 69 to 86. On a quiet PC a start took 3.5 and 5.0 ms on 1 December (`tasks/20261201-101705-mod-runtime`), so
+  there is little to gain at a prompt; a build on a busy PC may gain. The owner turned a spare Worker down then: "No, I prefer simplicity." The draft
+  (`round/kept-workers`) is measured on a configure and on a quiet PC, then the owner is asked; it is in no round before.
 - 25 Dec 10:34, start: each pack is hashed once, by the browser (`next/start-once` febbdd53e, read): default image 953 to 833 ms, emulated phone 1805 to 1457.
 - 25 Dec 11:32, start: a page names the 23 module descriptions ahead (`next/start-named` 235e256a7, reviewed by R3, read). The kernel and the process files are not named: a
   server that forbids caching, such as a sandbox's own, would send them twice (353 KB). cher's own first picture, released image against the second copy: 7.0 to 4.4 s here,
