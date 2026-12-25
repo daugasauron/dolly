@@ -362,7 +362,7 @@ async function build(recipePath, outArgument) {
   const previous = ["image", ...earlier.filter(name => versionFolder.test(name)).map(name => `${name}/image`)].map(path => join(outArgument, path))
     .find(path => existsSync(join(path, "dist/dolly-images.json")));
   if (existsSync(outArgument) && !previous) {
-    fail(`${outArgument} exists and is not a site dolly-build wrote: remove it, or name another`);
+    fail(`${relative(process.cwd(), outArgument)}/ exists, and the build did not make it: remove it, or name another. The build makes the whole folder`);
   }
   const { providers: configured = {} } = await readModels().catch(error => fail(`${modelsFile}: ${error.message}`));
   await refuseKeys([recipePath, ...(await readdir("public", { recursive: true, withFileTypes: true })).filter(entry => entry.isFile())
@@ -646,7 +646,7 @@ async function offer(directory, image) {
 // The site, on this machine alone; any static host serves the same files. Port 0 is a free one. Resolves to its address.
 async function serve(out, port) {
   const directory = resolve(out);
-  if (!existsSync(join(directory, "index.html"))) fail(`${out}: no site here (dolly-build Dollyfile-NAME ${out} builds one)`);
+  if (!existsSync(join(directory, "index.html"))) fail(`${out}/ is not built yet: run npm run build first, then this again. The build makes ${out}/, nothing in it is written by hand`);
   const server = createServer((request, response) => {
     let path;
     try { path = decodeURIComponent(new URL(request.url, "http://127.0.0.1").pathname); } catch { return response.writeHead(400).end(); }
