@@ -55,3 +55,8 @@ machine, furor, forest, shakira, rise, world, gravity. A new card that needs Web
 | plain words, no picture | snow globe, paper-world, shadow-stage, universe 3 |
 | a still picture | Every line 9441 |
 | run, drawn by the processor | the rest, some coarser (candle-pyramid) |
+
+### Before anybody takes up the wish (R3)
+
+The note of this version (`b47952040`) goes away after ten seconds or at the first press on purpose: it may not cover a program's buttons (adele lost a
+click that way). So: stay only while no program has drawn, or stand where it covers nothing.
