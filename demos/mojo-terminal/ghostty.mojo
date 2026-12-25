@@ -35,6 +35,7 @@ comptime _OPT_CURSOR: Int32 = 14
 comptime _OPT_PALETTE: Int32 = 15
 comptime _OPT_SCROLLBACK_BYTES: Int32 = 28
 comptime _OPT_MODE: Int32 = 35
+comptime _DATA_SCROLLBAR: Int32 = 9
 comptime _DATA_TITLE: Int32 = 12
 comptime _DATA_MODE: Int32 = 37
 # Synchronized output, DEC private mode 2026: GhosttyTerminalModeConfig is the mode (a uint16, ANSI in its
@@ -91,6 +92,11 @@ struct Terminal(Movable):
     var state: Int  # GhosttyRenderState.
     var rows: Int  # GhosttyRenderStateRowIterator.
     var cells: Int  # GhosttyRenderStateRowCells.
+    var tall: Int  # The viewport's rows.
+    var offset: Int  # Pixels of the viewport's first row that are above the window: a view scrolled between two rows.
+    var moved: Int  # Rows the viewport went toward newer output since the caller last set it to 0.
+    var fresh: Bool  # Output or a selection came since the last frame.
+    var below: Bool  # The last frame gave the row below the viewport.
 
     def __init__(out self, columns: Int, rows: Int, pty: Int32) raises:
         var handles = List[Int](length=4, fill=0)
@@ -105,6 +111,11 @@ struct Terminal(Movable):
         self.state = handles[1]
         self.rows = handles[2]
         self.cells = handles[3]
+        self.tall = rows
+        self.offset = 0
+        self.moved = 0
+        self.fresh = True
+        self.below = False
         _ = external_call["ghostty_terminal_set", Int32](self.handle, _OPT_USERDATA, Int(pty))
         _ = external_call["ghostty_terminal_set", Int32](self.handle, _OPT_WRITE_PTY, _address(_reply))
         var scrollback = SCROLLBACK
@@ -139,16 +150,35 @@ struct Terminal(Movable):
         _ = cur^
         _ = palette^
 
-    def write(self, bytes: Span[UInt8, _]):
+    def write(mut self, bytes: Span[UInt8, _]):
         """The program's output."""
+        self.fresh = True
         external_call["ghostty_terminal_vt_write", NoneType](self.handle, bytes.unsafe_ptr(), len(bytes))
 
-    def scroll(self, rows: Int):
-        """The viewport `rows` rows toward older output where negative, toward the newest where not."""
-        external_call["terminal_scroll", NoneType](self.handle, Int32(0), rows)
+    def place(self) -> Tuple[Int, Int]:
+        """The viewport's first row, counted from the oldest, and what it is on the active screen."""
+        var bar = List[UInt64](length=3, fill=0)  # GhosttyTerminalScrollbar: total, offset and length.
+        _ = external_call["ghostty_terminal_get", Int32](self.handle, _DATA_SCROLLBAR, bar.unsafe_ptr())
+        return (Int(bar[1]), max(Int(bar[0]) - Int(bar[2]), 0))
 
-    def bottom(self):
-        """The viewport on the active screen again."""
+    def scroll(mut self, pixels: Int, cell_height: Int) -> Bool:
+        """The view so far toward older output where negative, toward the newest where not; False
+        where it came to an end."""
+        var place = self.place()
+        var wanted = place[0] * cell_height + self.offset + pixels
+        var at = max(0, min(wanted, place[1] * cell_height))
+        var rows = at // cell_height - place[0]
+        if rows != 0:
+            external_call["terminal_scroll", NoneType](self.handle, Int32(0), rows)
+        self.moved += rows
+        self.offset = at % cell_height
+        return at == wanted
+
+    def bottom(mut self):
+        """The view on the active screen again."""
+        var place = self.place()
+        self.moved += place[1] - place[0]
+        self.offset = 0
         external_call["terminal_scroll", NoneType](self.handle, Int32(1), 0)
 
     def paste(self, text: Span[UInt8, _]):
@@ -184,7 +214,9 @@ struct Terminal(Movable):
         var config: List[UInt8] = [UInt8(_SYNCHRONIZED_OUTPUT & 0xFF), UInt8(_SYNCHRONIZED_OUTPUT >> 8), 0, 0]
         _ = external_call["ghostty_terminal_set", Int32](self.handle, _OPT_MODE, Int(config.unsafe_ptr()))
 
-    def resize(self, columns: Int, rows: Int, cell_width: Int, cell_height: Int):
+    def resize(mut self, columns: Int, rows: Int, cell_width: Int, cell_height: Int):
+        self.tall = rows
+        self.offset = 0
         _ = external_call["ghostty_terminal_resize", Int32](
             self.handle, UInt16(columns), UInt16(rows), UInt32(cell_width), UInt32(cell_height)
         )
@@ -195,8 +227,28 @@ struct Terminal(Movable):
     ) raises -> Bool:
         """The rows changed since the last frame (`every`: all of them, for a window painted whole,
         whether the terminal counts them changed or not), their cells, and the cursor; False where
-        nothing changed. A cursor that only moved (Neovim's past a space it typed, no cell written) is
+        nothing changed. Between two rows (`offset`) the row below the viewport too, as row `tall`. A cursor that only moved (Neovim's past a space it typed, no cell written) is
         a change with no rows. The render state is then clean."""
+        if self.offset != 0:
+            var place = self.place()
+            if place[0] >= place[1]:  # On the active screen after all: another screen, or the history cleared.
+                self.offset = 0
+        var under = Cursor(0, -1, 0, cursor_colour)
+        if self.offset != 0:
+            if self.below and not self.fresh and self.moved == 0 and not every:
+                return False
+            # The viewport a row on, for its last row: libghostty-vt reads what is in the viewport. Moved, it counts every row changed.
+            external_call["terminal_scroll", NoneType](self.handle, Int32(0), 1)
+            _ = external_call["ghostty_render_state_update", Int32](self.state, self.handle)
+            _ = external_call["ghostty_render_state_get", Int32](self.state, _STATE_ROW_ITERATOR, Pointer(to=self.rows))
+            for _ in range(self.tall):
+                _ = external_call["ghostty_render_state_row_iterator_next", Bool](self.rows)
+            dirty.append(self.tall)
+            lines.append(self.line(foreground, background, cursor_colour))
+            under = self.cursor(cursor_colour)
+            external_call["terminal_scroll", NoneType](self.handle, Int32(0), -1)
+        self.below = self.offset != 0
+        self.fresh = False
         _ = external_call["ghostty_render_state_update", Int32](self.state, self.handle)
         var word = Int32(0)
         _ = external_call["ghostty_render_state_get", Int32](self.state, _STATE_DIRTY, Pointer(to=word))
@@ -208,11 +260,6 @@ struct Terminal(Movable):
             _ = external_call["ghostty_render_state_clean", Int32](self.state)
             return True
         _ = external_call["ghostty_render_state_get", Int32](self.state, _STATE_ROW_ITERATOR, Pointer(to=self.rows))
-        var colour = List[UInt8](length=4, fill=0)
-        var style = List[UInt8](length=16, fill=0)
-        var codepoint = List[UInt32](length=2, fill=0)  # A cell's first two: a letter and its accent.
-        var graphemes: List[Int] = [Int(codepoint.unsafe_ptr()), 2, 0]  # GhosttyCodepointBuffer.
-        var raw = UInt64(0)
         var y = UInt16(0)
         var row_at = 0  # Each row in viewport order, where every row is read.
         while True:
@@ -223,54 +270,66 @@ struct Terminal(Movable):
                 row_at += 1
             elif not external_call["ghostty_render_state_row_iterator_next_dirty", Bool](self.rows, Pointer(to=y)):
                 break
-            _ = external_call["ghostty_render_state_row_get", Int32](self.rows, _ROW_CELLS, Pointer(to=self.cells))
-            var row = List[Cell]()
-            while external_call["ghostty_render_state_row_cells_next", Bool](self.cells):
-                var bg = background
-                if external_call["ghostty_render_state_row_cells_get", Int32](self.cells, _CELL_BACKGROUND, colour.unsafe_ptr()) == 0:
-                    bg = _rgba(colour)
-                var fg = foreground
-                if external_call["ghostty_render_state_row_cells_get", Int32](self.cells, _CELL_FOREGROUND, colour.unsafe_ptr()) == 0:
-                    fg = _rgba(colour)
-                _ = external_call["ghostty_render_state_row_cells_get", Int32](self.cells, _CELL_STYLE, style.unsafe_ptr())
-                var flags = UInt16(style[12]) | UInt16(style[13]) << 8
-                _ = external_call["ghostty_render_state_row_cells_get", Int32](self.cells, _CELL_GRAPHEMES, graphemes.unsafe_ptr())
-                _ = external_call["ghostty_render_state_row_cells_get", Int32](self.cells, _CELL_RAW, Pointer(to=raw))
-                var wide = Int32(0)
-                _ = external_call["ghostty_cell_get", Int32](raw, _CELL_WIDE, Pointer(to=wide))
-                if flags & _INVERSE:
-                    var swapped = fg
-                    fg = bg
-                    bg = swapped
-                var selected = False
-                _ = external_call["ghostty_render_state_row_cells_get", Int32](self.cells, _CELL_SELECTED, Pointer(to=selected))
-                if selected:
-                    bg = cursor_colour
-                    fg = background
-                if flags & _FAINT:
-                    fg = _faint(fg, bg)
-                var marks = UInt8(0)
-                if flags & _BOLD:
-                    marks |= BOLD
-                if flags & _ITALIC:
-                    marks |= ITALIC
-                if flags & _UNDERLINE_STYLE:
-                    marks |= UNDERLINE
-                if flags & _STRIKE:
-                    marks |= STRIKETHROUGH
-                if wide == 1:
-                    marks |= WIDE
-                elif wide == 2:
-                    marks |= TAIL
-                var shown = graphemes[2] > 0 and not (flags & _INVISIBLE)
-                var text = codepoint[0] if shown else UInt32(0)
-                var mark = codepoint[1] if shown and graphemes[2] > 1 else UInt32(0)
-                row.append(Cell(text, fg, bg, marks, mark))
             dirty.append(Int(y))
-            lines.append(row^)
+            lines.append(self.line(foreground, background, cursor_colour))
         cursor = self.cursor(cursor_colour)
+        if cursor.row < 0 and under.row == self.tall - 1:
+            cursor = under
+            cursor.row = self.tall
         _ = external_call["ghostty_render_state_clean", Int32](self.state)
         return True
+
+    def line(self, foreground: UInt32, background: UInt32, cursor_colour: UInt32) -> List[Cell]:
+        """The cells of the row the iterator is at."""
+        var colour = List[UInt8](length=4, fill=0)
+        var style = List[UInt8](length=16, fill=0)
+        var codepoint = List[UInt32](length=2, fill=0)  # A cell's first two: a letter and its accent.
+        var graphemes: List[Int] = [Int(codepoint.unsafe_ptr()), 2, 0]  # GhosttyCodepointBuffer.
+        var raw = UInt64(0)
+        _ = external_call["ghostty_render_state_row_get", Int32](self.rows, _ROW_CELLS, Pointer(to=self.cells))
+        var row = List[Cell]()
+        while external_call["ghostty_render_state_row_cells_next", Bool](self.cells):
+            var bg = background
+            if external_call["ghostty_render_state_row_cells_get", Int32](self.cells, _CELL_BACKGROUND, colour.unsafe_ptr()) == 0:
+                bg = _rgba(colour)
+            var fg = foreground
+            if external_call["ghostty_render_state_row_cells_get", Int32](self.cells, _CELL_FOREGROUND, colour.unsafe_ptr()) == 0:
+                fg = _rgba(colour)
+            _ = external_call["ghostty_render_state_row_cells_get", Int32](self.cells, _CELL_STYLE, style.unsafe_ptr())
+            var flags = UInt16(style[12]) | UInt16(style[13]) << 8
+            _ = external_call["ghostty_render_state_row_cells_get", Int32](self.cells, _CELL_GRAPHEMES, graphemes.unsafe_ptr())
+            _ = external_call["ghostty_render_state_row_cells_get", Int32](self.cells, _CELL_RAW, Pointer(to=raw))
+            var wide = Int32(0)
+            _ = external_call["ghostty_cell_get", Int32](raw, _CELL_WIDE, Pointer(to=wide))
+            if flags & _INVERSE:
+                var swapped = fg
+                fg = bg
+                bg = swapped
+            var selected = False
+            _ = external_call["ghostty_render_state_row_cells_get", Int32](self.cells, _CELL_SELECTED, Pointer(to=selected))
+            if selected:
+                bg = cursor_colour
+                fg = background
+            if flags & _FAINT:
+                fg = _faint(fg, bg)
+            var marks = UInt8(0)
+            if flags & _BOLD:
+                marks |= BOLD
+            if flags & _ITALIC:
+                marks |= ITALIC
+            if flags & _UNDERLINE_STYLE:
+                marks |= UNDERLINE
+            if flags & _STRIKE:
+                marks |= STRIKETHROUGH
+            if wide == 1:
+                marks |= WIDE
+            elif wide == 2:
+                marks |= TAIL
+            var shown = graphemes[2] > 0 and not (flags & _INVISIBLE)
+            var text = codepoint[0] if shown else UInt32(0)
+            var mark = codepoint[1] if shown and graphemes[2] > 1 else UInt32(0)
+            row.append(Cell(text, fg, bg, marks, mark))
+        return row^
 
     def cursor(self, colour: UInt32) -> Cursor:
         """Where the render state has the cursor: its row -1 where it is hidden or out of view."""
