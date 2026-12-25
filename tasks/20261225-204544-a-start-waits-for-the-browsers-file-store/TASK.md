@@ -129,3 +129,9 @@ delayed, in the runtime's Worker. Seconds to ready, runs 1, 2, 3.
 So a late store costs only its waiting, nothing is downloaded twice, and a store that never opens holds the start for ever, as in 0.1.11.
 Loading again helps if the store opens then; whether a real browser's does, nobody has seen: a store that never opens was only ever forced.
 Not run in Chrome here (R1's "never / never" above is both browsers).
+
+**A late store seen without forcing, 26 December, Firefox, profile on the disk, PC loaded** (R4's look at Godot's GPU test,
+`tree-record/build/look-godot-gpu-browser.log`): asked by the page between 15 and 20 s after it opened, `getDirectory()` had not answered
+in 5 s; at 30 s it answered. Longer than the 4.9 s known before. The page asked, not the runtime's Worker. The start text moved only between
+45 and 61 s, so the store alone does not explain that wait. Ready between 120 and 135 s.
+The run before it (07:21, load 76) was not ready in 300 s and kept neither text nor picture: whether its store never opened is not known.
