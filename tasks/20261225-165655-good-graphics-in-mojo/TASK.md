@@ -35,7 +35,8 @@ source cost next to nothing. The lantern's room, 75,000 characters as Mojo print
 | the compiler's checks of itself off | how the compiler is built | not measured in Dolly for these programs; about a third of a compile is the estimate |
 
 **What I would do next, and why.** First the waiting compiler build: it brings `let`, real ifs and loops, and the compiler without its checks of itself. A picture's time is
-fine on this PC (about 6 ms a frame), waiting for the compiler is not. Then the 24% of a compile that goes into working through `max` and `tina` again for each change: whether that can be kept. And a
+fine on this PC (about 6 ms a frame), waiting for the compiler is not. Then `tina`'s stage as a finished object file: tried this evening, it
+takes 10 s of a processor off every compile (28 to 17 for the lantern) and needs no change of the compiler. And a
 measurement on a real phone, whose card is much slower: there the pixels may matter more than all of this.
 
 ### The task
@@ -113,8 +114,7 @@ Printing WGSL is 0.05%. The main program's own LLVM does not show: next to nothi
 
 - **The first two rows, 41%, are what `MODULAR_PRODUCTION` leaves out**, or most of it: it keeps two runs of the second. Before, on the smaller `kernels.mojo`, a later compile was 32% shorter
   without them. That would make the lantern's 37 s about 25 s: an estimate until the build.
-- **The next place** is the 24%: `max` and `tina` are gone through again for each changed colour. Not looked into: whether their functions can be kept
-  instantiated in the package or the cache.
+- **The next place** is the 24%: `max` and `tina` are gone through again for each changed colour. Since looked into: "Waiting less for the compiler" at the end.
 - **No compile at all** for a colour: a number the program reads while it runs, as `live` does for C. Outside the compiler, and the
   only way to under a second. Not tried for Mojo.
 
@@ -283,3 +283,63 @@ and the picture then has 12 to 14 frames a second. Why is not looked into. So th
 On the page, one start in Chrome, load 64 to 70: the first compile 63 s, the next two 46 and 41 s. In the full plays, three at a time, load 66 to 68, the first compile
 took 110 s (Chrome, PC), 98 s (Chrome, phone's page) and 79 s (Firefox). With the lantern running on it had been 158 s and 181 s (Chrome, PC and phone's page, load 68 and 70).
 On a PC with nothing else to do it is not measured.
+
+### Waiting less for the compiler (25 December, 20:30 to 21:15; Chrome, compiler as it is; `scratch-17/t20/`)
+
+**Tina's stage, compiled once into an object file, takes about 10 s off every compile.** The lantern then needs 17 s of a processor, not 28.
+
+Where a compile's time goes, each with a changed number, seconds of a processor, two rounds, load 47 to 66:
+
+| program | seconds |
+|---|---|
+| prints a word | 9.2, 8.8 |
+| opens the device | 14.1, 13.4 |
+| tina's stage, nothing drawn | 25.2, 23.1 |
+| triangle | 25.8, 23.9 |
+| knot | 27.4, 26.7 |
+| lantern | 29.8, 28.0 |
+| lantern, unchanged: from the cache | 3.1 |
+
+So most of it is the stage: windows, input, the picture's buffers, the glow. It is the same in every program, and the compiler goes through it again for every changed letter.
+
+**What can be kept:**
+
+| way | wins | why |
+|---|---|---|
+| a precompiled package | nothing more | `tina`, `max` and `std` are that already. A package holds the parsed source only; the compiler's cache holds a program as a whole, so one letter misses it |
+| a compiler that stays loaded | at most 3 s of 28 | the unchanged program's 3.0 s are all of its start, reading the packages and the link. And it has no such mode: that would be a change of the compiler |
+| **the stage as an object file** | **10 s of 28** | tried, below |
+| `-O1`, `-g0` | nothing (25.6 to 27.6 s) | |
+| `-O0` | does not compile the lantern | not looked into |
+
+**The trial.** `tina.stage` is a thin caller of twelve C functions; the stage itself is behind them in an object file (238 KB, made once in 36 s), which `mojo build` links. The three examples are
+unchanged. By turns, each time with another number, load 55 to 94:
+
+| | today, processor | kept, processor | today, by the clock | kept, by the clock |
+|---|---|---|---|---|
+| triangle | 24.2, 22.7 | 14.9, 15.3 | 26.5, 26.0 | 15.8, 15.3 |
+| knot | 25.0, 25.4 | 14.7, 15.9 | 25.7, 27.9 | 14.5, 19.0 |
+| lantern | 27.8, 28.6 | 17.0, 17.9 | 29.0, 33.1 | 18.5, 19.3 |
+| lantern, compiler's cache empty | 28.9, 26.3 | 17.9, 18.1 | 32.6, 27.7 | 18.8, 19.1 |
+
+Pictures the same to the eye; a key, dragging and Ctrl+C work; frames a second 33/37/23 today, 32/33/27 kept.
+Not tried: in a window of cher or whitney, Firefox, and an error's own text, which the trial only prints.
+`tune` gives the same picture in both.
+
+**What it needs:** tina's package only (`tina-mojo`, and what stands on it); not the compiler, `max` or the core. It should act beside `MODULAR_PRODUCTION`, which shortens another part; both together are not measured.
+**What is left** is 6 to 8 s above the 9 s of a program that prints a word.
+
+The first compile of a session was 47 s where later ones took 28 to 30. The compiler's empty cache is not the reason (last row). The browser translating the compiler as it first runs would explain it; not shown.
+
+**Why a compile takes twice as long beside the running lantern: processors, on this full PC.** What the compiler's own thread did, in seconds, by turns, load 50 to 63:
+
+| beside it | by the clock | it ran | it waited for a processor | it slept |
+|---|---|---|---|---|
+| nothing | 35.0, 34.0 | 28.1, 27.0 | 7.0, 6.9 | 0.0, 0.1 |
+| the lantern | 72.2, 50.5 | 31.5, 28.4 | 40.1, 21.7 | 0.6, 0.4 |
+| a program that only reckons, no picture, no files | 51.9, 50.1 | 28.3, 28.1 | 22.8, 20.8 | 0.8, 1.1 |
+
+- It hardly ever sleeps, so it does not wait for the kernel or the card's thread. It runs about as long as alone, so memory is a small part at most (0 to 12% more).
+- A program without any picture slows it about as much. Linux shares a full PC between sessions, not threads (`autogroup` is on), so a second busy thread in the same
+  browser takes from the compiler's share. On a PC with free processors the compile should hardly slow down; that is a conclusion, not measured, as this PC was never free.
+- The page's rest during a compile helps on a full machine or one of few processors, and costs nothing else. It can stay.
