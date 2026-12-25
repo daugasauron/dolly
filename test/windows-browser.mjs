@@ -149,13 +149,35 @@ await browserTest("windows", { image: "default", timeout: 400_000,
   assert.deepEqual(refused, []);
 
   // A demo's picture lies over its frame and goes: here with its shell alone, once the image has been ready a while.
-  await page.evaluate(() => { scrollTo(0, 0); document.querySelector("#one").dataset.still = ""; document.querySelector("#one").click(); });
+  await page.evaluate(() => { Object.defineProperty(navigator, "gpu", { value: {}, configurable: true }); scrollTo(0, 0); document.querySelector("#one").dataset.still = ""; document.querySelector("#one").click(); });
   await page.locator(".dolly-window .still").waitFor();
   const quiet = await ready(page, 0);
   assert.equal(await typed(page, quiet, "true"), 0, "the picture takes no key");
   await page.waitForFunction(() => !document.querySelector(".dolly-window .still"));
   await windowOf(page, 0).press("Close");
+  await noWorkers(page);
+  // Without WebGPU the window says so at once.
+  await page.evaluate(() => { Object.defineProperty(navigator, "gpu", { value: undefined }); document.querySelector("#one").click(); });
+  assert.match(await page.locator(".dolly-window p[role=alert]").textContent(), /WebGPU/);
+  assert.equal(await page.locator(".dolly-window .still").count(), 0);
+  await windowOf(page, 0).press("Close");
   await page.evaluate(() => { delete document.querySelector("#one").dataset.still; });
+  await noWorkers(page);
+
+  // By the keyboard alone: in, the program's own Tab, out to the bar, and closed.
+  await page.locator("#one").focus();
+  await page.keyboard.press("Enter");
+  const keyed = await ready(page, 0);
+  assert.match(await windowOf(page, 0).bar.textContent(), /Ctrl\+Shift\+X/);
+  await page.keyboard.press("Tab");
+  assert.equal(await page.evaluate(() => document.activeElement.tagName), "IFRAME", "Tab is the program's");
+  await page.keyboard.press("Control+Shift+KeyX");
+  assert.equal(await page.evaluate(() => document.activeElement.title), "Close");
+  await page.keyboard.press("Tab");
+  assert.equal(await typed(page, keyed, "true"), 0, "Tab leads back, and no modifier is held");
+  await page.keyboard.press("Control+Shift+KeyX");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => !document.querySelector(".dolly-window"));
   await noWorkers(page);
 
   // On a small screen a window covers the page, with its bar's way out.

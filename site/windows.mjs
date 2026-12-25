@@ -122,6 +122,13 @@ function attach(view) {
   const { frame } = view, page = frame.contentDocument;
   if (!page) return say(view, "This page cannot be shown here.");
   frame.contentWindow.addEventListener("pointerdown", () => raise(view), { capture: true, passive: true });
+  // Every other key is the program's, Tab and Escape too: this one leads out to the bar, Tab back in.
+  frame.contentWindow.addEventListener("keydown", event => {
+    if (!event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey || event.code !== "KeyX") return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    view.section.querySelector("header .close").focus();
+  }, { capture: true });
   // An image that becomes ready takes the keys of its page: they stay with the window in front.
   frame.contentWindow.addEventListener("focus", () => {
     if (front && front !== view && open.includes(front)) front.frame.focus();
@@ -143,18 +150,23 @@ function attach(view) {
 // A demo's own picture over its frame, until its program has shown a frame on the graphics card; what
 // the image says instead, an error or its shell's text, is not kept from view for long.
 const STILL_AFTER_READY = 15_000;
+const noGpu = view => say(view, "This demo needs WebGPU, which this browser does not offer here.", element("a", {
+  textContent: "How to enable WebGPU ↗", href: new URL("../docs/gpu.md#enabling-webgpu", import.meta.url).href, target: "_blank", rel: "noopener" }));
 function cover(view) {
+  if (!navigator.gpu) return noGpu(view);
   const still = element("div", { className: "still" }, ...view.still ? [element("img", { src: view.still, alt: "" })] : [],
     element("span", { textContent: `Starting ${view.title}` }));
   view.frame.after(still);
   let ready;
   const watch = setInterval(() => {
-    const status = view.frame.contentDocument?.documentElement.dataset.dollyStatus;
+    const page = view.frame.contentDocument, status = page?.documentElement.dataset.dollyStatus;
+    const unavailable = page?.querySelector("#gpu-status")?.dataset.gpu === "unavailable";
     if (status === "ready") ready ??= performance.now();
     const drawn = view.frame.contentWindow?.__dolly?.gpu?.stats?.frames > 0;
-    if (view.section.isConnected && !drawn && !["failed", "exited"].includes(status) && !(performance.now() - ready > STILL_AFTER_READY)) return;
+    if (view.section.isConnected && !drawn && !unavailable && !["failed", "exited"].includes(status) && !(performance.now() - ready > STILL_AFTER_READY)) return;
     clearInterval(watch);
     still.remove();
+    if (unavailable) noGpu(view);
   }, 100);
 }
 
@@ -167,8 +179,8 @@ function show(view) {
 }
 
 // Opens HREF, a page of this site, in a window titled TITLE; STILL, given, is the URL of the picture
-// shown until its program draws, or "" for a plain field.
-export function openWindow({ href, title, still }, opener) {
+// shown until its program draws, or "" for a plain field; KEYBOARD, that no pointer opened it.
+export function openWindow({ href, title, still, keyboard }, opener) {
   const url = new URL(href, document.baseURI);
   if (url.origin !== location.origin) throw new Error("a window holds a page of this site");
   const view = { opener, title, still, href: url.href };
@@ -180,16 +192,18 @@ export function openWindow({ href, title, still }, opener) {
     large.title = large.ariaLabel = now ? "As a window" : "Large";
     view.frame.focus();
   }, "size");
+  const way = "Ctrl+Shift+X leads to this bar";
   const header = element("header", { ondblclick: event => { if (event.target === heading) large.click(); } }, heading,
+    ...keyboard ? [element("span", { className: "way", textContent: way })] : [],
     element("a", { href: url.href, target: "_blank", rel: "noopener", textContent: "↗", title: "In a tab of its own", ariaLabel: "In a tab of its own" }),
-    large, button("✕", "Close", () => ask(view, () => close(view))));
+    large, button("✕", "Close", () => ask(view, () => close(view)), "close"));
   const edges = EDGES.map(edge => {
     const handle = element("i", {});
     handle.dataset.edge = edge;
     drag(view, handle, (box, dx, dy) => resized(edge, box, dx, dy));
     return handle;
   });
-  view.section = element("section", { className: "dolly-window", role: "dialog", ariaLabel: title }, header, view.frame, ...edges);
+  view.section = element("section", { className: "dolly-window", role: "dialog", ariaLabel: title, ariaDescription: way }, header, view.frame, ...edges);
   view.section.addEventListener("pointerdown", () => raise(view), { capture: true, passive: true });
   drag(view, header, (box, dx, dy) => ({ ...box, x: box.x + dx, y: box.y + dy }));
   const width = Math.min(1100, innerWidth * 0.72), height = Math.min(760, innerHeight * 0.76), step = open.length % 6 * 34;
@@ -222,6 +236,6 @@ document.addEventListener("click", event => {
   event.preventDefault();
   // The picture the link shows, where it has loaded.
   const picture = link.querySelector("img"), still = link.dataset.still === undefined ? undefined : picture?.naturalWidth ? picture.currentSrc : "";
-  openWindow({ href: link.href, title: link.dataset.window || link.textContent.trim(), still }, link);
+  openWindow({ href: link.href, title: link.dataset.window || link.textContent.trim(), still, keyboard: event.detail === 0 }, link);
 });
 await isolated().catch(error => console.warn(error.message));

@@ -42,6 +42,8 @@ The site's front page opens images in windows ([`site/windows.mjs`](../site/wind
 - An address's fragment that matches `#[a-z0-9-]{1,48}` reaches the userspace as the file
   `/tmp/opened-with` ([`site/route.mjs`](../site/route.mjs)): whoever makes a link chooses it, so a
   program matches it against a list of its own.
+- The front page asks only whether `navigator.gpu` is there, to say that a demo needs it; it requests
+  no adapter. Ctrl+Shift+X in a frame is the window's: it leads the keys to its bar.
 
 ## What each module may do
 
