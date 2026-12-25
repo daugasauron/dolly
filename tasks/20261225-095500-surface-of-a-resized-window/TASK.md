@@ -19,3 +19,18 @@ showed the empty frame file, black, until the window had drawn. Agent 02 saw a s
 ## Seen
 
 `demos/cher/test/solo-resize-browser.mjs`: a page dragged through 80 sizes in steps of 0, 16, 60 and 120 ms, over a window that stands still and one that draws all the time.
+
+The same steps with solo, whitney's library and the window compiled in the page from this branch, on the card, 25 December (Chrome load 27 to 47):
+
+| | asked for a surface that was gone | picture right a second after each of the 8 drags |
+| --- | --- | --- |
+| before, solo, Chrome | 348 | 8 of 8 (the lasting black was not seen here) |
+| after, solo, Chrome, 2 runs | 0 | 16 of 16 |
+| after, solo, Firefox, 1 run | 0 | 8 of 8 |
+| after, cher (its program unchanged), Chrome, 1 run | 0 | 8 of 8 |
+
+## Left
+
+- The test as it stands in the tree, on built images, both browsers: the images of cher-build, whitney and every program on whitney.
+- `demos/sweep/sweep.mojo` and agent 10's demos on other branches call `show_in_window`: `InWindow` in its place.
+- rise under a drag, where the black was seen.
