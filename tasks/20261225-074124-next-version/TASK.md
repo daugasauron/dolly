@@ -53,6 +53,10 @@ No release, tag, npm publish, deploy or push without the owner's word. The base 
 - 25 Dec 11:28, build workflow, corrected: that helps `make` on many small files, not a configure. libffi's configure in Chrome: 43.6 s with today's cc, 40.3 with
 - 25 Dec 12:08, one README is enough, as far as shown: an agent on a small local model (Qwen 3.5 4B, no internet), given only the README, made a working sandbox in two of
   its last four runs, in one of them by itself to the end. The whole npm test on the exact state to publish has not run yet.
+- 25 Dec 12:22, the deep hedger's price is the expected shortfall of the hedge bill, the owner's rule of 17 August. AAPL, 110 quotes of one day: the start of the spreads no
+  longer decides them (a quarter to four times ends within some 15 %), and three seeds settle at one level, 0.70 to 0.76 %. Hedging then explains the tight quotes at 2 and 4
+  days, and gives 11 to 15c where 7, 9 and 30 days are quoted at 48 to 62c. By the same rule a price inside bid and ask is no error, so no addition closes that gap; what comes
+  next is the level each expiry implies by itself, and three more stocks. Gaps in the price and the limit by volume did not help.
   the compiler alone, within the spread; it starts 1,220 programs, of which only 82 fall away. The lever is a cheaper start for every program (about 30 ms at load 49
   to 70); a Worker that runs the next program instead of ending is measured next, and dropped if a configure gains less than a quarter.
 - 25 Dec 11:42, corrected 11:52, a cheaper start for every program: a trial that keeps the Worker of a program that ended by itself for the next one starts `sed` in 1.5 ms
