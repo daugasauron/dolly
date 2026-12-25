@@ -313,6 +313,8 @@ await browserTest("windows", { image: "default", timeout: 400_000,
     if (late === "own picture late") { while (!cases[late].until) await demo.page.waitForTimeout(20); await demo.page.waitForTimeout(300); }
     // Seen in the turn of the tap: before the page behind it can have come.
     assert.equal(await demo.page.evaluate(() => {
+      globalThis.thrown = [];
+      addEventListener("error", ({ message }) => thrown.push(message));
       document.querySelector(".dolly-window header .close").click();
       document.querySelector("#own").click();
       const window = document.querySelector(".dolly-window"), still = window.querySelector(".still");
@@ -322,6 +324,8 @@ await browserTest("windows", { image: "default", timeout: 400_000,
     if (late === "own page cut") {
       await demo.page.locator(".dolly-window p[role=alert]").getByRole("button", { name: "Try again" }).waitFor({ timeout: 10_000 });
       assert.equal(await still.count(), 0);
+      await demo.page.waitForTimeout(500);
+      assert.deepEqual(await demo.page.evaluate(() => thrown), [], late);
     } else {
       await still.waitFor({ state: "detached", timeout: 20_000 });
       assert.deepEqual(await demo.said(), [], late);

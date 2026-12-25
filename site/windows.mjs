@@ -282,7 +282,8 @@ function bridge(view) {
   const still = layer(view, view.card), began = performance.now();
   let seen = 0, resting, asking = false, frame = false;
   const watch = setInterval(() => {
-    const page = view.frame.contentDocument, dolly = view.frame.contentWindow?.__dolly;
+    // The window of a page that was refused may not be touched.
+    const page = view.frame.contentDocument, dolly = page && view.frame.contentWindow.__dolly;
     const ready = page?.documentElement?.dataset.dollyStatus === "ready" && dolly, onDisplay = ready && dolly.transport.graphicsActive();
     if (onDisplay && !asking) {
       asking = true;
