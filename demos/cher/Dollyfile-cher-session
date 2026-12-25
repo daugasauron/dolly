@@ -18,7 +18,7 @@ REQUIRES HOST aretha@0
 # programs it offers (adele, the file browser; how the others are fetched and opened, cher-apps),
 # installed with it. cher runs it on the GPU, cher-cpu on the CPU.
 FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
-INSTALL /demos/cher/Dollyfile-cher-build 1b39f38040d6387f6713ecff82eb8f1868fda1def3c196bc431a7a178f11cc5d
+INSTALL /demos/cher/Dollyfile-cher-build e4db1fe4f29a37b1572a3bef0ea37c941dc5c159c33f979307648cbc5091eecd
 INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 6421e0d2cabe6a86817b013d61a8faa938b09ae44b27120f5bbf66a37e325fbb
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 637a0d27a9434602ed335ecbc2eb48a374d648f3066b7bf9160d8bcb07fcf0d1
 INSTALL /demos/adele/Dollyfile-adele 618375a0ff144a421f08f3b97fc0255e424d9a3000f5389f6b4140eb266cefce
