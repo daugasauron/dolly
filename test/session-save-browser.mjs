@@ -72,7 +72,7 @@ await browserTest("session save", { image: "system", timeout: 240_000 }, async (
     dispatchEvent(leaving);
     return leaving.defaultPrevented;
   }), true);
-  answers[0] = "";
+  first.once("dialog", dialog => void dialog.accept());
   await shell(first);
   assert.equal(await submit(first, "test -e /workspace/second && test ! -e /workspace/third"), 0);
 

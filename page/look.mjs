@@ -3,17 +3,17 @@
 
 // Dolly's three colours, the terminal's bright black for lines, and mixes of them. The words on a button or in
 // a field are always the text's colour or, on the accent, the background's.
-const look = new CSSStyleSheet();
-look.replaceSync(`
+const rules = `
   .dolly-terminal, .dolly-ui {
     --dolly-ui-background: var(--dolly-background, #262626); --dolly-ui-color: var(--dolly-color, #e8e3d7);
     --dolly-ui-accent: var(--dolly-accent, #f2d45c); --dolly-ui-quiet: var(--dolly-display-palette-8, #77736c);
     --dolly-ui-raised: color-mix(in srgb, var(--dolly-ui-color) 7%, var(--dolly-ui-background));
-    --dolly-ui-sunken: color-mix(in srgb, var(--dolly-ui-background) 66%, black);
-    --dolly-ui-alert: #e98773; }
+    --dolly-ui-sunken: color-mix(in srgb, var(--dolly-ui-background) 82%, black);
+    --dolly-ui-alert: color-mix(in srgb, #e94a30 60%, var(--dolly-ui-color)); }
   .dolly-ui { box-sizing: border-box; color: var(--dolly-ui-color); background: var(--dolly-ui-background); accent-color: var(--dolly-ui-accent);
     font: 600 15px/1.5 var(--dolly-html-font, "Dolly IosevkaTerm SemiBold", Iosevka, ui-monospace, monospace); }
   .dolly-ui [hidden] { display: none !important; }
+  .dolly-ui ::selection { color: var(--dolly-ui-background); background: var(--dolly-ui-accent); }
   .dolly-ui a { color: var(--dolly-ui-accent); text-underline-offset: 0.2em; }
   .dolly-ui input { width: 100%; }
   .dolly-ui :is(button, input) { box-sizing: border-box; min-height: 36px; margin: 0; border-radius: 0; font: inherit; }
@@ -40,7 +40,7 @@ look.replaceSync(`
 
   dialog.dolly-ui { width: min(30rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); padding: 0; overflow: auto; border: 1px solid var(--dolly-ui-accent); }
   dialog.dolly-ui::backdrop { background: rgb(0 0 0 / 0.6); }
-  dialog.dolly-ui h2 { margin: 0; padding: 0.5rem 1rem; color: var(--dolly-ui-accent); background: var(--dolly-ui-sunken);
+  dialog.dolly-ui h2 { margin: 0; padding: 0.5rem 1rem; color: var(--dolly-ui-accent); background: var(--dolly-ui-raised);
     border-bottom: 1px solid var(--dolly-ui-quiet); font: inherit; overflow-wrap: anywhere; }
   dialog.dolly-ui form { margin: 0; }
   dialog.dolly-ui form > div { display: grid; gap: 0.7rem; padding: 0.9rem 1rem 1rem; }
@@ -58,11 +58,16 @@ look.replaceSync(`
     dialog.dolly-ui { margin-top: 0.5rem; max-height: calc(100dvh - 1rem); }
     dialog.dolly-ui nav a { line-height: 44px; }
   }
-`);
+`;
 
-// Adopted once, which a page's style-src without 'unsafe-inline' allows.
+// Adopted once, which a page's style-src without 'unsafe-inline' allows. Made here, for the Worker loads this file
+// too, with the modules that ask, and has no style sheets.
+let look;
 export function adoptLook() {
-  if (!document.adoptedStyleSheets.includes(look)) document.adoptedStyleSheets = [look, ...document.adoptedStyleSheets];
+  if (look) return;
+  look = new CSSStyleSheet();
+  look.replaceSync(rules);
+  document.adoptedStyleSheets = [look, ...document.adoptedStyleSheets];
 }
 
 const element = (tag, properties = {}, ...children) => {
