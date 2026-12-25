@@ -175,8 +175,8 @@ FILE /usr/share/cher/run
         exec netsurf-gtk "${2:-file:///tmp/cher/netsurf.html}" ;;
       picture)
         test -n "$2" && exec gpicview "$2"
-        test -e Pictures/blender.png || cp /usr/share/amy-categories/icons/blender.png Pictures/
-        exec gpicview Pictures/blender.png ;;
+        test -e Pictures/classicube.png || cp /usr/share/amy-categories/icons/classicube-game.png Pictures/classicube.png
+        exec gpicview Pictures/classicube.png ;;
       pdf) exec evince "${2:-/usr/share/cher/first.pdf}" ;;
       sheets)
         test -n "$2" && exec gridcraft "$2"
