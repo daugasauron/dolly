@@ -375,7 +375,9 @@ struct Face(Movable):
             elif entry.removable:
                 quiet = String("A reload forgets what is not saved")
                 var saves = lines_of("/usr/share/cher/saves")  # The page's key, where the image can be saved.
-                if saves and not self.fingers:
+                if saves and self.fingers:
+                    quiet = String("Save, in the row below the picture, keeps it")
+                elif saves:
                     quiet += String(": ", saves[0], " keeps files and programs, not open windows")
         if quiet:
             _ = self.words(list, compositor, quiet, self.css(PAD), top - self.under() + self.css(6), TEXT, self.width - 2 * self.css(PAD))
