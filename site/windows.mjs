@@ -69,8 +69,8 @@ function moveByBar(view, bar) {
   const show = to => {
     side = to;
     target.className = `dolly-window-target ${to}`;
-    target.style.zIndex = 101 + raised;
-    if (side) document.body.append(target); else target.remove();
+    // In its window, with which it goes: Back may close that while the bar is held.
+    if (side) view.section.append(target); else target.remove();
   };
   drag(view, bar, (box, dx, dy, event) => {
     if (Math.hypot(dx, dy) < NEAR && view.side) return;

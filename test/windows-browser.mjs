@@ -217,6 +217,19 @@ await browserTest("windows", { image: "default", timeout: 400_000,
   await page.waitForTimeout(500);
   const place = await page.evaluate(() => scrollY);
 
+  // Back while a bar is held at the edge: the place shown goes with its window.
+  await page.evaluate(() => document.querySelector("#three").click());
+  await ready(page, 3);
+  const last = await box(windowOf(page, 3).title);
+  await page.mouse.move(last.x + 60, last.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(2, 300, { steps: 5 });
+  await page.locator(".dolly-window-target").waitFor();
+  await page.evaluate(() => history.back());
+  await page.waitForFunction(() => document.querySelectorAll(".dolly-window").length === 3);
+  assert.equal(await page.locator(".dolly-window-target").count(), 0);
+  await page.mouse.up();
+
   // Work no save holds: asked about, kept, then closed.
   await first.evaluate(() => addEventListener("beforeunload", event => event.preventDefault()));
   await held.press("Close");

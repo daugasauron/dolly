@@ -38,7 +38,7 @@
   .dolly-window.right { inset: 0 0 0 50% !important; }
 }
 /* Where the window goes if its bar is let go here. */
-.dolly-window-target { position: fixed; inset: 0; box-sizing: border-box; border: 2px solid #f2d45c; background: #f2d45c1f; pointer-events: none; }
+.dolly-window-target { position: fixed; z-index: 1; inset: 0; box-sizing: border-box; border: 2px solid #f2d45c; background: #f2d45c1f; pointer-events: none; }
 .dolly-window-target.left { right: 50%; }
 .dolly-window-target.right { left: 50%; }
 @media (max-width: 700px), (max-height: 500px) {
