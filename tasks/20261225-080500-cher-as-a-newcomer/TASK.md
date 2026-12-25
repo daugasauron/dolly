@@ -22,14 +22,23 @@ an emulated phone of 390x844 in Chrome on the card, all checks passed. What the 
 - enya's `amy env` no longer overwrites the person's PATH; names that opened a bare prompt from an address have something to do.
 - `fetching NAME` has no number until one moves: an install says nothing while it downloads
   (20261225-105234-install-says-nothing-while-it-downloads, for the next core round).
-On the branch for cher8, not run in a browser yet:
+**cher11** (of 84a2dcfed) is the copy after it: x-dialog, the tests of cher, cher by touch, enya, adele and the terminal passed once each in both
+browsers; Godot's editor, Mousepad's question and Blender's words were seen in Chrome at 1600x900. Godot's project window comes 15 to 50 s after
+Enter, the editor 51 to 76 s after Edit. What it has that cher6 has not:
 - Before a program takes the page: "takes the whole page until you quit it", for Blender also how long it is dark and that Ctrl+Q ends it.
 - Padu's line (it is a workspace for coding agents, not a database tool); pictures for Padu, Files and Terminal; "3d" finds Blender.
 - An X program's window has its program's name from the start.
 - Keys typed before the first window are that window's; cher had thrown them away.
 - A phone on its side: the bar says "tap menu" where a finger points, and is a finger high; a finger's drag scrolls the terminal at any
   width, and held still first it selects.
-Open: Blender and Godot take the whole page, with no way back but to quit them. Blender in an X window of cher keeps the leader and the
+- Closing an X program's window asks the program first (WM_DELETE_WINDOW): Mousepad's question about unsaved text appears, Escape goes back.
+  A second close, a second or more after the first and with nothing pressed between, ends the program all the same. Whole desktops and terminals with an editor inside do not ask yet
+  (`demos/x11/xsdl/sdl.c`; `demos/cher/test/x-dialog-browser.mjs`).
+- `demos/x11/x-focus.c` decides who has the keys among an X server's windows, by a table of rules with a native case each
+  (`demos/x11/test/x-focus.c`): a window that opens alone gets the whole screen, a closed one's keys go back to who had them.
+- Godot is an X window of cher's: finder, project manager, editor, and back. A window closed before its X server listens ends with it.
+Open: a program that hangs in a window of cher's own has no end by closing: cher only asks again.
+Open: Blender takes the whole page, with no way back but to quit it (Escape, then Ctrl+Q). Blender in an X window of cher keeps the leader and the
 workspaces (one run); `demos/dolly-window` is to give both a window without the X server. System Monitor and ImGui's example were too
 small to read on a phone: written, they take the scale cher tells with a window's size (whitney's ImGui backend, checked natively; SDL's
 `SDL_GetDisplayDPI` in a window of cher's and System Monitor's lengths, never compiled). SDL's part rebuilds what is built on `sdl2-x11`.
