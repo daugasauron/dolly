@@ -1,0 +1,40 @@
+/* The windows of the front page (windows.mjs): flat, in the terminal's colours. */
+.dolly-window { --bar: 34px; position: fixed; z-index: 100; display: grid; grid-template: var(--bar) auto minmax(0, 1fr) / minmax(0, 1fr);
+  color: #e8e3d7; background: #262626; border: 1px solid #77736c; font: 600 15px/1.4 "Dolly IosevkaTerm SemiBold", Iosevka, monospace; }
+.dolly-window.front { border-color: #f2d45c; }
+.dolly-window header { display: flex; min-width: 0; background: #1c1c1c; touch-action: none; user-select: none; -webkit-user-select: none; cursor: move; }
+.dolly-window .title { flex: 1; min-width: 0; margin: 0; padding: 0 .8rem; overflow: hidden; color: #b7b1a6;
+  line-height: var(--bar); text-overflow: ellipsis; white-space: nowrap; }
+.dolly-window.front .title { color: #f2d45c; }
+.dolly-window .way { overflow: hidden; color: #b7b1a6; line-height: var(--bar); text-overflow: ellipsis; white-space: nowrap; }
+.dolly-window :is(header a, button) { display: grid; place-items: center; min-width: 40px; padding: 0 .6rem; border: 0;
+  color: inherit; background: none; font: inherit; text-decoration: none; cursor: pointer; }
+.dolly-window :is(header a, button):is(:hover, :focus-visible) { color: #262626; background: #f2d45c; outline: 0; }
+.dolly-window p { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; margin: 0; padding: .4rem .8rem; border-bottom: 1px solid #f2d45c; touch-action: none; }
+.dolly-window p a { color: #f2d45c; }
+.dolly-window p button { min-height: 30px; border: 1px solid #77736c; }
+.dolly-window iframe { grid-row: 3; grid-column: 1; display: block; width: 100%; height: 100%; border: 0; background: #262626; }
+.dolly-window .still { grid-row: 3; grid-column: 1; position: relative; overflow: hidden; background: #1c1c1c; pointer-events: none; }
+.dolly-window .still img { width: 100%; height: 100%; object-fit: cover; }
+.dolly-window .still span { position: absolute; left: 0; bottom: 0; padding: .5rem .8rem; background: #1c1c1c; }
+.dolly-window i { position: absolute; touch-action: none; }
+.dolly-window i[data-edge="n"], .dolly-window i[data-edge="s"] { left: 0; right: 0; height: 8px; cursor: ns-resize; }
+.dolly-window i[data-edge="e"], .dolly-window i[data-edge="w"] { top: 0; bottom: 0; width: 8px; cursor: ew-resize; }
+.dolly-window i[data-edge*="n"] { top: -5px; }
+.dolly-window i[data-edge*="s"] { bottom: -5px; }
+.dolly-window i[data-edge*="e"] { right: -5px; }
+.dolly-window i[data-edge*="w"] { left: -5px; }
+.dolly-window i:is([data-edge="ne"], [data-edge="nw"], [data-edge="se"], [data-edge="sw"]) { width: 16px; height: 16px; }
+.dolly-window i:is([data-edge="nw"], [data-edge="se"]) { cursor: nwse-resize; }
+.dolly-window i:is([data-edge="ne"], [data-edge="sw"]) { cursor: nesw-resize; }
+/* Large by the visitor's button, and always on a small screen, a phone upright or lying. */
+.dolly-window.large { inset: 0 !important; width: auto !important; height: auto !important; border: 0; }
+.dolly-window.large i { display: none; }
+@media (max-width: 700px), (max-height: 500px) {
+  /* The page behind stands still; Safari before 26.4 heeds overflow only while its own bar is out (webkit.org/b/240859). */
+  :root:has(.dolly-window) { overflow: hidden; }
+  .dolly-window { --bar: 44px; inset: 0 !important; width: auto !important; height: var(--dolly-windows-height, 100dvh) !important; border: 0; }
+  .dolly-window :is(header a, button) { min-width: 44px; }
+  .dolly-window i, .dolly-window .size { display: none; }
+  .dolly-window header { cursor: default; }
+}

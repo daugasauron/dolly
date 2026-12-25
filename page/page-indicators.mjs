@@ -1,15 +1,18 @@
 // The page's own elements over the display's corners (class page-indicator:
 // the GPU adapter, download offers, the microphone, the HTTP policy's
 // refusals). They show when the page is ready and when one changes state, hide
-// ten seconds later unless a state the user must not miss holds them, and
-// Ctrl+Shift+F hides them or, when none is seen, shows them all, with their
-// details (page-chords.mjs). Only page code calls this; a guest reaches none of it.
+// ten seconds later unless a state the user must not miss holds them, or at
+// the first press (page-chords.mjs) where all that shows is passing, such as a
+// graphics card's word; Ctrl+Shift+F hides them or, when none is seen, shows them
+// all, with their details. Only page code calls this; a guest reaches none of it.
 const holders = new Set();
-let timer;
+let timer, passes = true;
+const isShown = () => ["shown", "asked"].includes(document.documentElement.dataset.indicators);
 const set = state => { document.documentElement.dataset.indicators = state; };
 
-export function showIndicators() {
+export function showIndicators(passing = false) {
   clearTimeout(timer);
+  passes = passing && (passes || !isShown());
   set("shown");
   timer = setTimeout(() => { if (!holders.size) set("hidden"); }, 10_000);
 }
@@ -21,8 +24,15 @@ export function holdIndicators(holder, held) {
   showIndicators();
 }
 
+export function pressed() {
+  if (!passes || holders.size || !isShown()) return;
+  clearTimeout(timer);
+  set("hidden");
+}
+
 export function toggleIndicators() {
   clearTimeout(timer);
+  passes = false; // What the user asks for stays.
   const seen = [...document.querySelectorAll(".page-indicator")].some(element => element.checkVisibility({ visibilityProperty: true }));
   set(seen ? "hidden" : "asked");
 }

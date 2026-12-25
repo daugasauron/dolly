@@ -67,7 +67,7 @@ function indicate(page, info, unavailable, atBoot = false) {
     });
   }
   // The page shows its indicators once it is ready: at boot the word waits for that.
-  if (state === "hardware" ? !atBoot : changed || state === "unavailable") indicators.show();
+  if (state === "hardware" ? !atBoot : changed || state === "unavailable") indicators.show(state === "hardware");
   if (!atBoot) for (const brief of element.getAnimations()) brief.currentTime = 0;
   return { adapter, isFallbackAdapter: info?.isFallbackAdapter };
 }

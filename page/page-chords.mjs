@@ -1,4 +1,4 @@
-import { toggleIndicators } from "./page-indicators.mjs";
+import { pressed, toggleIndicators } from "./page-indicators.mjs";
 
 // The page's own keys, taken before any host module or the guest reads them:
 // F11 toggles fullscreen and Ctrl+Shift+F the page's indicators. Listening
@@ -30,13 +30,18 @@ export function pageChords(mount, keyboard) {
   function take(event) {
     if (event.target !== document.body && !mount.contains(event.target)) return;
     const fullscreen = event.key === "F11";
-    if (!fullscreen && !indicatorsChord(event)) return;
+    if (!fullscreen && !indicatorsChord(event)) {
+      // A modifier may begin the chord.
+      if (event.type === "keydown" && !["Control", "Shift", "Alt", "Meta"].includes(event.key)) pressed();
+      return;
+    }
     event.preventDefault();
     event.stopImmediatePropagation();
     if (event.type === "keydown" && !event.repeat) fullscreen ? void toggleFullscreen() : toggleIndicators();
   }
   window.addEventListener("keydown", take, { capture: true });
   window.addEventListener("keyup", take, { capture: true });
+  mount.addEventListener("pointerdown", pressed, { capture: true, passive: true });
   document.addEventListener("fullscreenchange", () => {
     document.documentElement.dataset.fullscreen = document.fullscreenElement ? "on" : "off";
     // Firefox lets focus leave a modal dialog once the page is fullscreen.
