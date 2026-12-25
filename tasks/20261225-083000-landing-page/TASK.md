@@ -103,3 +103,17 @@ fixed), Safari on a device; in Playwright's WebKit wheel and keys scroll and the
   (webkit.org/blog/7929). By the book; no emulator here has a notch.
 - If the owner reports a window's bar pushed off the screen after the keyboard closed: iOS 26.0 leaves fixed layers shifted then
   (webkit.org/b/297779, b/300523; an engineer of WebKit expected the mend in 26.1). No lines for it here.
+
+## 25 December, afternoon: every demo opened in its window (Chrome, 50 Mbit/s, phone slowed 4x, PC at load 50-70, one play each)
+
+- First picture of its own, seconds after the tap, on site-6. Phone: Terminal ready 3.6, bell ~2, dominoes 7.8, Desktop 9.1, wind 15.2,
+  forest 16.5, six worlds 17.9, every byte 22.4, Workspace ~28, rising city 30.4, machine 30.9, office 34.7, city of its own code 35.5,
+  house 36-43, twenty lines of C 42.8. PC: bell at once, six worlds 4.0, Terminal 4.0, wind 5.2, Desktop 5.8, dominoes 7.7, office 8.4,
+  forest 9.3, city of its own code 15.5, every byte 16.1, rising city 16-30, machine 18-19, house 27.4, twenty lines of C 37.5.
+  × left the page in the same place in every play; no page errors.
+- The window looked for a demo's end by selecting the screen's text: a press, a drag and a release inside the image. On a slow start they
+  moved the machine's camera (28 records in one phone play, 14 in one slowed PC play). Mended in the window (68fd5fb13).
+- Site-8: four plays of the machine slowed 6x without a pointer record. No play touched it, so a tap that must show in the log is still due.
+- The house of windows ended by itself in 4 of 7 phone plays: a shader of 676,470 letters holds Chrome's graphics process until its
+  watchdog ends it. It goes into the release only with that shader made small, or with a restart.
+- Six worlds takes no gesture for 59 s after its first picture on the slowed phone (two shaders compile); mended in its source, not built.
