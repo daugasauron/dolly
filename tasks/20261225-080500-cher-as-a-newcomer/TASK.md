@@ -139,6 +139,8 @@ the mend of that one, and the guide's mended examples (`fix/amy-guide-list` a4d5
 
 ## A sideways pull belongs to the program (26 December, `next/cher-amy`)
 
+Task on main: `tasks/20261226-030435-a-sideways-pull-is-taken-for-a-swipe`. The change is commit a6e5c8b9c.
+
 On a phone's narrow screen with two workspaces cher took a program's quick sideways pull (a slider, a marked text)
 for the swipe between workspaces, and held every press in a window back until it had moved 8 CSS pixels, lifted or
 rested half a second. Found by agents R2 (in rise) and 01 (in the source).
