@@ -113,6 +113,13 @@ State 2026-12-25 12:00:
   address; WebKit and, for a cut connection, Firefox tell nothing of such a frame. No answer yet is never said. A page whose scripts have not
   come 15 s after it loaded gets the sentence too, and it goes when they come. Tested: 502 and a cut connection in three browsers, a page after
   20 s, scripts after 20 s and an image after 60 s in Chrome.
-- The 30 program names through the page with cher3: godot-editor, padu, pi-gpui and blender do not open; the other 26 do, some with an
-  empty window or a bare prompt. The mends are in cher4. `PROGRAM_IMAGE` and "Desktop" change when all 30 have run there.
+- A start that stands before its kernel is said ("Its start stands still.", with "Try again"), once the two files it waits for have
+  arrived for the front page as well. Tested with a grower that never answers and a kernel 40 s late, Chrome and Firefox. Where WebKit
+  leaves the whole front page without an answer, no script of ours runs and nothing can be said.
+- WebKit, 25 December, one browser for as many starts as it took: of 80 windows 75 started, of 40 plain pages 39. Four of the six were refused
+  their shared memory (at the 11th to 18th start), one stood, one took the front page with it. So windows are not the cause: task
+  webkit-start-stands-still. The windows test in WebKit: open until that task's mend is in, 5 of the first 6 runs passed.
+- The programs of the front page open in `cher` (`PROGRAM_IMAGE`). By address with cher4 29 of 30 opened, padu did not; from the finder of
+  cher6, on the card: galculator, classicube-game, pi-gpui, gpicview, donna, padu, blender and godot-editor open. At a load of 90 Blender took
+  nearly two minutes, 50 s of them dark. Godot's project window has no key back to cher: Ctrl+Q writes a q into its search field.
 - bell3 fetches its abbey as the package `bell-abbey` from the page's own origin: a release that has bell must publish that package.
