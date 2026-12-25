@@ -240,7 +240,7 @@ try {
   await npm(piApp, piInstall);
   // The command says how it is used and what packages there are, each in a message of its own.
   const refused = command => npm(piApp, command).then(() => assert.fail(`${command} succeeded`), error => error.stderr);
-  assert.match((await npm(piApp, "npx dolly-build --help")).stdout, /^usage: (?:[^\n]+\n){4}$/);
+  assert.match((await npm(piApp, "npx dolly-build --help")).stdout, /^usage: (?:[^\n]+\n){7}$/);
   assert.match(await refused("npx dolly-build"), /^dolly-build: usage: /);
   assert.match((await npm(piApp, "npx dolly-build init")).stdout, /^nvim +\S.*$/m);
   for (const name of ["dolly", "dolly-build"]) {
