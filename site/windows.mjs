@@ -132,6 +132,7 @@ function attach(view) {
     if (!event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey || event.code !== "KeyX") return;
     event.preventDefault();
     event.stopImmediatePropagation();
+    frame.blur(); // In Firefox Close is still the focused element after Tab led from it into the frame.
     view.section.querySelector("header .close").focus();
   }, { capture: true });
   // An image that becomes ready takes the keys of its page: they stay with the window in front.
