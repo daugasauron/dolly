@@ -33,6 +33,7 @@ from tina.pixels import Rect
 from tina.shown import OnDisplay
 
 comptime ALT: UInt32 = 4
+comptime OPEN = "/tmp/shakira/open"  # The window of each `window` line of the kept house, 0 where none is open yet.
 comptime TYPING = 1_200_000_000  # Nanoseconds after a key in which somebody still types.
 comptime STRIP_GROUND: UInt32 = 0xFF1F1F1F
 comptime STRIP_LIT: UInt32 = 0xFF303030  # The front window's,
@@ -81,7 +82,10 @@ struct Pictures(Movable):
             if self.ids[n] == w.id:
                 at = n
         if at < 0:
-            self.files.append(File.open(manager.file(w.id, "frame"), READ))
+            try:
+                self.files.append(File.open(manager.file(w.id, "frame"), READ))
+            except:
+                return False  # The window is gone already; the kernel's word of it comes next.
             self.ids.append(w.id)
             self.handles.append(0)
             self.surfaces.append(None)
@@ -144,6 +148,17 @@ def label(mut stage: Stage, hall: Hall, i: Int) raises:
                     dot(pixels, left + a, top + side - 1 - b)
     stage.device.write(stage.pixels, s.place + s.mark, pixels.unsafe_ptr(), len(pixels))
     stage.strip_halves(s)
+
+
+def again(mut hall: Hall):
+    """Where the session starts the house again, each program that still has its window is that window's, not started twice."""
+    try:
+        with open(OPEN, "r") as f:
+            var ids = f.read().splitlines()
+            for n in range(min(len(ids), len(hall.wishes))):
+                hall.wishes[n].was = UInt64(Int(ids[n]))
+    except:
+        pass  # The first of this session.
 
 
 def stills(mut hall: Hall):
@@ -438,17 +453,13 @@ def waits_for(name: String, tenths: Int) -> Bool:
 
 def compile_room() raises:
     """`shakira --compile`: the room's kernels drawn once in a process of its own, for a compiling program waits. The
-    browser keeps what it compiled while this one lives; it ends once the window manager has drawn with it. The page stands
-    still while the card's compiler works, so the kernel for a slow device is made only once the device is known to be one."""
+    browser keeps what it compiled while this one lives; it ends once the window manager has drawn with it."""
     var stage = Stage(16, 16)
     stage.set(List[Sheet](), Eye(vec(0, 0, 100), Turn.none(), 0, 0, 100, 0, 1), 0, 0)
-    for step in range(2):
-        stage.spare(step)
-        stage.draw()
-        stage.device.synchronize()
-        mark("/built" if step == 0 else "/built-coarse")
-        if not waits_for("/judged" if step == 0 else "/drawn", 6000) or (step == 0 and not exists(HOME + "/slow")):
-            return
+    stage.draw()
+    stage.device.synchronize()
+    mark("/built")
+    _ = waits_for("/drawn", 6000)
 
 
 def keep(mut stage: Stage, mut hall: Hall) raises:
@@ -629,6 +640,7 @@ def main() raises:
     var pulled = -1  # The finger's contact that moves the finder's list,
     var pulled_y: Float32 = 0  # from where, and the line that was first then.
     var pulled_top = 0
+    var first = -1  # The finger that was the first down: the primary pointer, for programs that know only one.
     makedirs(WINDOWS, exist_ok=True)
     with open(HOME + "/pid", "w") as f:
         f.write(String(external_call["getpid", Int32]()), "\n")
@@ -639,9 +651,10 @@ def main() raises:
     var kept_house = String()  # As it was last written there.
     makedirs(own, exist_ok=True)
     built(hall, own + "/house" if exists(own + "/house") else String("/etc/shakira/house"))
+    again(hall)
     stills(hall)
     front.read_icons("/etc/shakira/icons")
-    for name in ["/shown", "/built", "/built-coarse", "/slow", "/judged", "/drawn", "/fingers"]:
+    for name in ["/shown", "/built", "/drawn", "/fingers"]:
         if exists(HOME + name):
             remove(HOME + name)
     var shown = 0  # When the first picture was seen.
@@ -702,7 +715,11 @@ def main() raises:
                 var y = Float32(Int(touch.y))
                 var over = touch.phase == UP or touch.phase == CANCEL
                 var record = Record.of(POINTER, PRESS if touch.phase == DOWN else (RELEASE if over else UInt32(2)))
-                record.flags = PRIMARY
+                if touch.phase == DOWN and first < 0:
+                    first = Int(touch.id)
+                record.flags = PRIMARY if first == Int(touch.id) else 0
+                if over and first == Int(touch.id):
+                    first = -1
                 record.a = touch.id + 1
                 record.b = touch.pressure
                 var contact = Int(touch.id) + 1
@@ -841,6 +858,8 @@ def main() raises:
                 kept_house = text
                 with open(own + "/house", "w") as f:
                     f.write(text)
+                with open(OPEN, "w") as f:
+                    f.write(hall.opened())
         if hall.now - kept > 500:  # What came too soon after a window's last moment is its next, though nothing follows.
             kept = hall.now
             for i in range(len(hall.windows)):
@@ -962,20 +981,14 @@ def main() raises:
                 if len(timed) == 5:
                     timed.clear()
                 timed.append(measure(stage))
-                if len(timed) == 1 and stage.thrift > 0 and not exists(HOME + "/drawn"):
+                if len(timed) == 1 and not exists(HOME + "/drawn"):
                     mark("/drawn")
                 if len(timed) == 5:
                     var ms = timed[0]
                     for one in timed:
                         ms = min(ms, one)
                     print("shakira: a frame takes", ms, "ms on the device at", stage.width, "x", stage.height, "thrift", stage.thrift, "of", timed)
-                    if not exists(HOME + "/judged"):
-                        if ms > 9:
-                            mark("/slow")
-                        mark("/judged")
-                    if ms > 9 and not exists(HOME + "/built-coarse"):
-                        timed.clear()  # Looked at again soon: it is being compiled.
-                    elif (ms > 9 and stage.thrift < 2) or (ms < 1.5 and stage.thrift > 0):
+                    if (ms > 9 and stage.thrift < 2) or (ms < 1.5 and stage.thrift > 0):
                         stage.spare(stage.thrift + (1 if ms > 9 else -1))
                         timed.clear()
         elif not hall.moving:

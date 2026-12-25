@@ -6,11 +6,14 @@
 // gone to; one with several stands after the ifs that lead there; a loop's exits stand after the loop. A way that must
 // pass over a block that stands in between says so in `skip`. (Ramsey's "Beyond Relooper", ICFP 2022, with `skip` for the
 // breaks out of several levels that WGSL does not have.)
+// Every value stands there as a `var` at the kernel's top. One written once, and read only after that in the same braces,
+// becomes a `let` where it is written: a quarter less text, and hundreds of variables for the browser to follow, not thousands.
 //
 // Usage, in a recipe after the program is linked:   SLOP cc -O2 plain.c -o plain && ./plain /usr/bin/PROGRAM
 // It rewrites every kernel's text inside the program in place, a file of WGSL alone too, and prints a line for each. One
 // it can't handle (a barrier, a switch of its own, a loop entered in two places, a text that would be longer) it leaves
 // as it was and says "stays as it is"; it ends with 0 then, and with another number only where the file can't be used.
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -233,6 +236,66 @@ static int rewrite(const char *text) {
   return !failed;
 }
 
+typedef struct { const char *type, *line, *written; size_t typed; int block, kept; } Value;
+
+// The number of the value at P, -1 where none stands there.
+static int valueAt(const char *text, const char *p, int values) {
+  if (*p != 'v' || p[1] < '0' || p[1] > '9' || (p > text && (isalnum((unsigned char)p[-1]) || p[-1] == '_'))) return -1;
+  char *after;
+  long number = strtol(p + 1, &after, 10);
+  return number < values && !isalnum((unsigned char)*after) && *after != '_' ? number : -1;
+}
+
+// OUT with each `var` that is written once, and read only after it in the same braces, as a `let` in that place.
+static void settle(void) {
+  static const char declared[] = "\n  var v";
+  char *text = out.text;
+  int values = 0, deep = 0, blockCount = 1, open[1024] = { 0 };
+  for (const char *p = text; (p = strstr(p, declared)); p++) if (atoi(p + sizeof declared - 1) >= values) values = atoi(p + sizeof declared - 1) + 1;
+  if (!values) return;
+  Value *all = calloc(values, sizeof(Value));
+  for (const char *p = text; *p; p++) {
+    if (*p == '{') { if (++deep == 1024) { free(all); return; } open[deep] = blockCount++; continue; }
+    if (*p == '}') { deep--; continue; }
+    int number = valueAt(text, p, values);
+    if (number < 0) continue;
+    Value *v = &all[number];
+    const char *after = p + 1 + strspn(p + 1, "0123456789");
+    int writes = !strncmp(after, " = ", 3), begins = p[-1] == ' ' && p - text > 7 && !strncmp(p - 7, "\n  var ", 7);
+    if (begins && !v->type && after[0] == ':') { v->line = p - 7; v->type = after; v->typed = strchr(after, ';') - after; }
+    else if (writes && !v->written) { v->written = p; v->block = open[deep]; }
+    else {
+      int seen = 0;
+      for (int i = 1; i <= deep; i++) seen |= open[i] == v->block;
+      if (writes || !v->written || !seen || *after == '[' || *after == '.' || p[-1] == '&') v->kept = 1;
+    }
+  }
+  Text old = out;
+  out = (Text){ 0 };
+  const char *from = text;
+  for (const char *p = text; *p; p++) {
+    int number = valueAt(text, p, values);
+    if (number < 0 || all[number].kept || !all[number].type || !all[number].written) continue;
+    Value *v = &all[number];
+    if (p == v->type - (strspn(p + 1, "0123456789") + 1)) {
+      put(from, v->line + 1 - from);
+      from = v->type + v->typed + 2;  // The line's end too.
+    } else if (p == v->written) {
+      const char *after = p + 1 + strspn(p + 1, "0123456789"), *end = strchr(after, ';');
+      int told = 0;  // Whether what is written has a type of its own; a bare number may have none.
+      for (const char *q = after; q < end; q++) told |= isalpha((unsigned char)*q) != 0;
+      put(from, p - from);
+      say("let ");
+      put(p, after - p);
+      if (!told) put(v->type, v->typed);
+      from = after;
+    }
+  }
+  say(from);
+  free(all);
+  free(old.text);
+}
+
 int main(int argc, char **argv) {
   FILE *file = argc == 2 ? fopen(argv[1], "r+b") : NULL;
   if (!file) { fprintf(stderr, "usage: plain FILE\n"); return 2; }
@@ -249,7 +312,10 @@ int main(int argc, char **argv) {
     char *from = p;
     while (from > all && from[-1]) from--;
     size_t old = strlen(from);
-    if (rewrite(from) && out.size <= old) {
+    int anew = rewrite(from);
+    if (!anew) { out.size = reached = 0; put(from, old); }
+    settle();
+    if (out.size < old) {
       printf("plain: %d blocks, %zu bytes, now %zu\n", reached, old, out.size);
       memset(from, '\n', old);
       memcpy(from, out.text, out.size);

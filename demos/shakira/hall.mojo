@@ -122,10 +122,12 @@ struct Wish(Copyable, Movable):
     var high: Float32
     var how: String  # `large`, `shelf`, `left`, `right`, `terrace`, or `free`.
     var still: UInt64  # The still that hangs for it until it opens (Hall.still_for), 0 none.
+    var was: UInt64  # Its window, still open from the house before this one (`shakira.again`), 0 none.
     var waits: Bool  # Of the house as it was kept: its turn comes. What somebody asks for now does not wait.
 
     def __init__(out self, room: Int, command: String):
         self.still = 0
+        self.was = 0
         self.waits = False
         self.room = room
         self.command = command
@@ -644,8 +646,12 @@ struct Hall(Movable):
     def open(mut self, change: Change):
         var there = self.room
         var wish = Wish(there, String())
-        if len(self.wishes) > 0 and self.wishes[0].began > 0:
-            wish = self.wishes.pop(0)
+        var of = 0 if len(self.wishes) > 0 and self.wishes[0].began > 0 else -1
+        for n in range(len(self.wishes)):
+            if self.wishes[n].was == change.id:  # It outlived the house before this one.
+                of = n
+        if of >= 0:
+            wish = self.wishes.pop(of)
             there = wish.room
         var w = Window(change.id, there)
         if wish.given:
@@ -866,6 +872,15 @@ struct Hall(Movable):
             var high = Float32(w.kept_h) * w.kept_size if w.large else Float32(s.height) * w.size
             text += String("window ", w.room + 1, " ", angle, " ", rise / h, " ", wide / h, " ", high / h, " ", how, " ", w.wish.command, "\n")
         return text + ("house\n" if self.out else String("room ", self.room + 1, "\n"))
+
+    def opened(self) -> String:
+        """The windows of kept()'s `window` lines, a number a line."""
+        var text = String("0\n") * len(self.wishes)
+        for id in reversed(self.order):
+            ref w = self.windows[self.find(id)]
+            if w.wish.command and w.opened:
+                text += String(id, "\n")
+        return text
 
     def gone(mut self, id: UInt64, mut stage: Stage):
         var i = self.find(id)

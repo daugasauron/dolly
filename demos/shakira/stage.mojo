@@ -107,7 +107,7 @@ struct Stage(Movable):
     var height: Int
     var thrift: Int  # What a slow device leaves out, never of a window's own pixels: see `spare`.
     var screen: Buffer
-    var back: Buffer  # The floor and the air alone, drawn coarser where the device is slow.
+    var back: Buffer  # The room without its windows, and the air alone, drawn coarser where the device is slow.
     var pixels: Buffer
     var capacity: Int
     var scene: Buffer
@@ -120,7 +120,7 @@ struct Stage(Movable):
     var housed: Bool  # The eye is before the house.
     var pointed: Int  # The room marked there.
     var day: Float32  # 0 the night, 1 the evening.
-    var built: Bool  # The room's kernel is compiled; until then the windows are drawn before the sketch.
+    var built: Bool  # The room's kernels are compiled; until then the windows are drawn before the sketch.
     var sketched: Int  # The step of the sketch the device has, 0 none.
     var sketch_of: List[UInt32]  # The scene's head that the sketch is of,
     var sketch_step: Int  # its step under way, 0 where there is no finer one to do,
@@ -135,7 +135,7 @@ struct Stage(Movable):
         self.device = Device(cpu)
         self.width = width
         self.height = height
-        self.thrift = 0
+        self.thrift = 1
         self.screen = self.device.buffer(width * height)
         self.back = self.device.buffer(1)
         self.layers = List[Layer]()
@@ -173,11 +173,14 @@ struct Stage(Movable):
         self.spare(self.thrift)
 
     def spare(mut self, thrift: Int) raises:
-        """0: all of it. 1: no window is seen in another's face, and the floor with what it mirrors is drawn
-        for every fourth pixel. 2: for every sixteenth."""
+        """0: all of it. 1: the room behind the windows is drawn for every fourth pixel. 2: for every sixteenth."""
         self.thrift = thrift
-        if thrift > 0 and len(self.back) == 1:
-            self.back = self.device.buffer((self.width // 2 + 2) * (self.height // 2 + 2) * 2)
+        self.back_for(1 << min(thrift, 1))
+
+    def back_for(mut self, step: Int) raises:
+        var need = (self.width // step + 2) * (self.height // step + 2) * 2
+        if len(self.back) < need:
+            self.back = self.device.buffer(need)
 
     def coarse(self) -> Int:
         return 1 << self.thrift if self.built else self.sketched
@@ -218,8 +221,7 @@ struct Stage(Movable):
         _ = head^
         if self.sketch_row < h:
             return False
-        if len(self.back) == 1:
-            self.back = self.device.buffer((self.width // 2 + 2) * (self.height // 2 + 2) * 2)
+        self.back_for(2)
         self.device.write(self.back, 0, self.sketch_words.unsafe_ptr(), w * h * 2)
         self.sketched = step
         self.sketch_step = step // 2 if step > 2 else 0
@@ -393,10 +395,9 @@ struct Stage(Movable):
         self.device.write(self.scene, 0, self.written.unsafe_ptr(), len(self.written))
 
     def draw(self) raises:
-        if self.built and self.thrift > 0:
+        if self.built:
             var step = self.coarse()
             self.device.submit[behind](self.width // step + 2, self.height // step + 2, words(self.back), read_words(self.scene), read_words(self.pixels))
-        if self.built:
             self.device.submit[draw](
                 self.width, self.height, words(self.screen), read_words(self.scene), read_words(self.pixels), read_words(self.back)
             )

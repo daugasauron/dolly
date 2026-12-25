@@ -133,7 +133,7 @@ FILE /etc/shakira/icons
     globe 6.5 16.5 4.8 14.6 3.8 12.2 3.5 9.6 4.0 7.1 5.3 4.8 7.1 3.0 9.4 1.9 12.0 1.5 14.6 1.9 16.9 3.0 18.7 4.8 20.0 7.1 20.5 9.6 20.2 12.2 19.2 14.6 17.5 16.5 / 5 22 7 17 17 17 19 22 5 22 / 12 6 8.5 13 15.5 13 12 6
 # Megabytes that a package fetches, itself without what it needs.
 FILE /etc/shakira/sizes
-    adele 0.3 adwaita-icon-theme-legacy 2.2 agents-repo 15.6 airtime-godot 0.2 amy 0.1 amy-categories 0.2
+    adele 0.3 adwaita-icon-theme-legacy 2.2 agents-repo 4.9 airtime-godot 0.2 amy 0.1 amy-categories 0.2
     amy-gui 1.3 anykey 0.0 base64 0.1 bc 0.2 binaryen 3.7 blender 82.2
     boost-headers 15.4 box3d 0.6 brotli 0.4 bzip2 0.2 cargo 8.2 cbindgen 1.2
     cc 30.5 cher-apps 0.2 cher-build 0.7 cher-session 0.3 cimgui 0.7 classicube-agent 1.1
@@ -309,10 +309,33 @@ FILE /etc/dolly/init.slop
     printf '\n  A house of windows\n\n  Four rooms, and programs in each of them, are starting.\n\n'
     printf '  \033[33mpress a room to go in\033[0m; Programs, House and the rooms are at the lower edge\n'
     mkdir -p /tmp/shakira
+    # As cher's session does (demos/cher/Dollyfile-cher-session): ended by itself it starts again, at most three times in a
+    # minute, since a browser may take the graphics device from the page. Why it ended is in /tmp/shakira.ends, a line each.
+    since=0
     /bin/slop -c 'shakira > /tmp/shakira.log 2>&1' &
     manager=$!
-    wait $manager
-    printf '\n  \033[33mThe house has ended.\033[0m Load the page again to start it; /tmp/shakira.log says why.\n'
+    until wait $manager
+    do
+      status=$?
+      now=$(date +%s)
+      why="the house ended, status $status: $(tail -n 1 /tmp/shakira.log)"
+      echo "$(date) $why" >> /tmp/shakira.ends
+      printf '\nDolly: %s\n' "$why"
+      if test $((now - since)) -ge 60
+      then
+        since=$now
+        again=0
+      fi
+      again=$((again + 1))
+      if test $again -gt 3
+      then
+        break
+      fi
+      printf 'It starts again. Windows drawn on a lost graphics device are gone.\n'
+      /bin/slop -c 'shakira >> /tmp/shakira.log 2>&1' &
+      manager=$!
+    done
+    printf '\n  \033[33mThe house has ended.\033[0m Load the page again to start it; /tmp/shakira.ends says why.\n'
     /bin/foreground -i /bin/slop
 
 ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop

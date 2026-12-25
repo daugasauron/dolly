@@ -2,6 +2,7 @@
 the screen where a window hangs at rest, so that a window there is shown pixel for pixel."""
 
 from std.math import acos, cos, sin, sqrt
+from std.sys.intrinsics import llvm_intrinsic
 
 
 @fieldwise_init
@@ -53,6 +54,29 @@ struct Vec(Copyable, ImplicitlyCopyable, Movable, TrivialRegisterPassable):
     @always_inline
     def __isub__(mut self, o: Self):
         self = self - o
+
+
+@always_inline
+def exp(x: Float32) -> Float32:
+    """The card's own: the library's writes a polynomial into the kernel at each place."""
+    return llvm_intrinsic["llvm.exp", Float32](x)
+
+
+@always_inline
+def log2(x: Float32) -> Float32:
+    return llvm_intrinsic["llvm.log2", Float32](x)
+
+
+@always_inline
+def atan(x: Float32) -> Float32:
+    """To 0.001, short for the same reason."""
+    var a = abs(x)
+    var t = min(a, 1 / max(a, Float32(1e-6)))
+    var s = t * t
+    var angle = ((-0.0464964749 * s + 0.15931422) * s - 0.327622764) * s * t + t
+    if a > 1:
+        angle = 1.57079637 - angle
+    return angle if x >= 0 else -angle
 
 
 @always_inline

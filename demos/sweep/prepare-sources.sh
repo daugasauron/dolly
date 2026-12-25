@@ -8,7 +8,8 @@ if has_image sweep-build; then
 fi
 if has_image agents-repo; then
   mkdir -p "${static_dir}/sweep"
-  git archive --format=tar --prefix=usr/src/dolly/ edf8418461f71e88d8ab90ee2785e11343e07170 -- . ':!tasks' ':!demos/home-planner' | gzip -n9 > "${static_dir}/sweep/repo.tar.gz"
+  git archive --format=tar --prefix=usr/src/dolly/ edf8418461f71e88d8ab90ee2785e11343e07170 -- . ':!tasks' ':!demos/home-planner' \
+    ':!*.jpg' ':!*.png' ':!*.gz' ':!*.pdf' | gzip -n9 > "${static_dir}/sweep/repo.tar.gz"
   copy_static demos/sweep/agents.acts sweep/agents.acts
 fi
 if has_image sweep-tree; then

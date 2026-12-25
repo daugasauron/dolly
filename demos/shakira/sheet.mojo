@@ -36,7 +36,7 @@ comptime TIME = 23  # Seconds.
 comptime LAMP = 24  # The lamp's place across.
 comptime HERE = 27  # The room the eye's place is told from, its number in the house (integers to HOUSED).
 comptime DEPTH = 26  # 0 a flat desktop, 1 the room.
-comptime COARSE = 25  # Pixels a side of the screen for one of what is behind the windows; 1: they are seen in each other too.
+comptime COARSE = 25  # Pixels a side of the screen for one of what is behind the windows.
 
 comptime SIDES = 28  # The room's walls, from its middle: how far to the left and right,
 comptime FRONT = 29  # its far wall's z, open to the night,
@@ -227,11 +227,15 @@ def border(scene: ReadWords, sheet: Int, shard: Int, x: Float32, y: Float32) -> 
 
 
 @always_inline
-def hit(scene: ReadWords, sheet: Int, eye: Vec, ray: Vec, margin: Float32) -> Hit:
-    """Where the ray from EYE meets the sheet or the MARGIN around it."""
+def hit[close: Bool = True](scene: ReadWords, sheet: Int, eye: Vec, ray: Vec, margin: Float32) -> Hit:
+    """Where the ray from EYE meets the sheet or the MARGIN around it. Not CLOSE: in the floor, where a bent sheet is as good as
+    a flat one and a broken one's pieces are not missed."""
     var none = Hit(NOWHERE, 0, 0, 0)
     if whole(scene, sheet + MATERIAL) == SHARDED:
-        return _pieces(scene, sheet, eye, ray)
+        comptime if close:
+            return _pieces(scene, sheet, eye, ray)
+        else:
+            return none
     var from_centre = eye - vector(scene, sheet + CENTRE)
     var axis_x = vector(scene, sheet + CENTRE + 4)
     var axis_y = vector(scene, sheet + CENTRE + 8)
@@ -244,7 +248,7 @@ def hit(scene: ReadWords, sheet: Int, eye: Vec, ray: Vec, margin: Float32) -> Hi
     if abs(d[2]) < 1e-5:
         d[2] = 1e-5
     var far: Float32
-    if whole(scene, sheet + HEIGHTS) == 0:
+    if not close or whole(scene, sheet + HEIGHTS) == 0:
         far = -o[2] / d[2]
     else:
         # Between the lowest and the highest of its heights, and within its sides, the ray is walked.
