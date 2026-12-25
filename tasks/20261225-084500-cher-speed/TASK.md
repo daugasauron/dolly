@@ -27,3 +27,18 @@ reach. 58.8 to 13.6 MB, the archive 20.0 to 7.0. whitney's own code (`glyphs.c`)
 instead of 14.4.
 
 Open: pi-gpui and padu, which use the same package, have not been started with the new fonts, and the recipe has not been built in Dolly yet.
+
+## Keys and dragging (the released cher, load 50 to 71, ms from the key's own time to the frame's report; the phone at a quarter of the processor time)
+
+| | PC | phone |
+| --- | --- | --- |
+| a letter in the terminal, median of 15 | 15 to 17 | 43 |
+| the leader's panel, of 8 | 11 to 12 | 38 |
+| a letter in enya, of 6 | 15 | 43 |
+| a title bar dragged, 5 s | a frame for each the page gets, 32 a second on this display | - |
+
+## A window opened
+
+A second terminal in the released cher: its first frame 189 ms after the key in a traced run, all of it there after 256 (one run). In that trace the terminal spends about 100 ms
+reading its font: the 14.4 MB file into a list that doubles and is copied each time, 33.5 MB of memory at the end. whitney now reads a font at its size. Natively, median of three: 13.8 ms
+before and 2.6 after for the old file, 1.7 and 0.4 for the new one, 3.4 MB of memory a program instead of 33.5. In Dolly not measured yet.
