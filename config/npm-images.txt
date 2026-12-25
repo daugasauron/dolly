@@ -103,6 +103,7 @@ gpicview
 ladybird-whitney
 mojo-terminal
 mousepad
+trash
 pi-gpui
 urw-base35-fonts
 whitney-fonts

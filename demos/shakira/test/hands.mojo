@@ -1,0 +1,593 @@
+"""What a hand does to a window, natively: click, drag, edge, double click, the marks, the menu, the finder. Checks where windows
+come to be and writes a frame of each step, RGBA, to the file named
+(built with -D LOGIC: only checks, and compiles in a minute).  Usage: hands WIDTH HEIGHT FILE SCALE"""
+
+from std.ffi import external_call
+from std.sys import argv, is_defined
+
+from finder import PACKAGE, Entry
+from front import Front, told_by_amy
+from hall import HOLD, LIFT, ROOM, Hall, Wish
+from look import add
+from shakira import act, label, room_menu, signs, window_menu
+from space import length, vec
+from stage import Sheet, Stage
+from supply import AGAIN, Need, Supply
+from tina import CLOSE, NEW, POINTER, PRESS, RELEASE, RESIZE, Change, Record
+
+
+def expect(met: Bool, what: String) raises:
+    if not met:
+        raise Error(what)
+
+
+comptime Point = Tuple[Float32, Float32]
+
+
+def there(x: Float32, y: Float32) -> Point:
+    return (x, y)
+
+
+struct Room(Movable):
+    var hall: Hall
+    var stage: Stage
+    var front: Front
+    var out: FileHandle
+    var frames: Int
+    var pictures: List[Sheet]  # What each window shows as long as it has its first size.
+
+    def __init__(out self, width: Int, height: Int, scale: Int, path: String) raises:
+        self.hall = Hall(width, height)
+        self.stage = Stage(width, height)
+        self.front = Front()
+        self.out = open(path, "w")
+        self.frames = 0
+        self.pictures = List[Sheet]()
+        self.hall.resized(width, height, UInt32(scale))
+
+    @inline(.never)
+    def settle(mut self, steps: Int = 300) raises:
+        for _ in range(steps):
+            self.hall.now += 16
+            _ = self.hall.step(1.0 / 60)
+            self.answer()
+        self.set()
+
+    @inline(.never)
+    def set(mut self) raises:
+        self.stage.floor = self.hall.floor()
+        self.stage.here = self.hall.room
+        self.stage.columns = self.hall.columns
+        self.stage.floors = self.hall.floors
+        self.stage.housed = self.hall.housed
+        self.stage.pointed = self.hall.pointed if self.hall.out or self.hall.doll.held else self.hall.room
+        self.stage.model = self.hall.doll.pose.copy()
+        self.stage.nested = self.hall.doll.rest.copy()
+        self.stage.lights = self.hall.lights()
+        self.stage.day = self.hall.day
+        self.stage.set(self.hall.shown(), self.hall.eye, 0, 0.1)
+
+    @inline(.never)
+    def open(mut self, there: Int, id: UInt64, sheet: Sheet, name: String) raises:
+        """A program's window in the room THERE, with the picture of the SHEET; the second takes no size but its own."""
+        var wish = Wish(there, name)
+        wish.began = 1
+        self.hall.wishes.append(wish^)
+        self.hall.open(Change(NEW, id, sheet.width, sheet.height, 0, 0, id != 2, "text", 0, name))
+        self.hall.sheets[Int(id) - 1].strip = self.hall.strip()
+        self.hall.sheets[Int(id) - 1].stale = True
+        self.pictures.append(sheet.copy())
+
+    @inline(.never)
+    def answer(mut self) raises:
+        """The programs do what they are told: a RESIZE is a new size."""
+        var sent = self.hall.outbox.copy()
+        self.hall.outbox.clear()
+        for one in sent:
+            var i = self.hall.find(one.id)
+            if one.record.type != RESIZE or i < 0 or not self.hall.windows[i].fill:
+                continue
+            self.hall.state(i, Change(NEW, one.id, Int(one.record.x), Int(one.record.y), 0, 0, True, "text", 0, self.hall.windows[i].title))
+
+    @inline(.never)
+    def shoot(mut self, begun: Bool = False) raises:
+        for i in range(len(self.hall.windows)):
+            if self.hall.sheets[i].stale:
+                self.stage.room_for(self.hall.sheets[i])
+                if self.pictures[i].width == self.hall.sheets[i].width and self.pictures[i].height == self.hall.sheets[i].height:
+                    self.stage.device.copy(self.stage.pixels, self.hall.sheets[i].place, self.stage.pixels, self.pictures[i].place, self.pictures[i].width * self.pictures[i].height)
+                else:
+                    var plain = List[UInt32](length=self.hall.sheets[i].width * self.hall.sheets[i].height, fill=0xFF8090A0)
+                    self.stage.device.write(self.stage.pixels, self.hall.sheets[i].place, plain.unsafe_ptr(), len(plain))
+                self.stage.halves(self.hall.sheets[i])
+                self.hall.windows[i].relabel = True
+            if self.hall.windows[i].relabel:
+                label(self.stage, self.hall, i)
+                self.hall.windows[i].relabel = False
+        _ = self.front.update(self.stage, self.hall, begun)
+        self.set()
+        self.frames += 1
+        comptime if is_defined["LOGIC"]():
+            return
+        self.stage.draw()
+        self.stage.device.synchronize()
+        var row = List[UInt32](length=self.hall.width * self.hall.height, fill=0)
+        self.stage.device.read(self.stage.screen, 0, row.unsafe_ptr(), len(row))
+        self.out.write_bytes(Span(unsafe_ptr=row.unsafe_ptr().unsafe_bitcast[UInt8](), length=len(row) * 4))
+
+    @inline(.never)
+    def film(mut self, pictures: Int) raises:
+        for _ in range(pictures):
+            self.settle(15)
+            self.shoot()
+
+    @inline(.never)
+    def point(self, id: UInt64, u: Float32, v: Float32) -> Point:
+        """Where the window's point is on the screen: U, V from its middle in halves of its picture, y up; past 1 in V its strip."""
+        var i = self.hall.find(id)
+        ref s = self.hall.sheets[i]
+        var y = v * Float32(s.height) / 2 if v <= 1 else Float32(s.height) / 2 + (v - 1) * Float32(s.strip)
+        var at = s.at + s.turn.of_vec(vec(u * Float32(s.width) / 2, y, 0) * s.scale)
+        var to = self.hall.eye.turn.back().of_vec(at - self.hall.eye.at)
+        var part = self.stage.focal() / -to[2]
+        return (Float32(self.hall.width) / 2 + to[0] * part, Float32(self.hall.height) / 2 - to[1] * part)
+
+    @inline(.never)
+    def press(mut self, at: Point, button: UInt32 = 0) raises:
+        var record = Record.of(POINTER, PRESS)
+        record.flags = 1 | button << 8
+        self.set()
+        self.hall.down(self.stage, 0, at[0], at[1], record^, False)
+
+    @inline(.never)
+    def move(mut self, at: Point) raises:
+        self.set()
+        self.hall.drag(self.stage, 0, at[0], at[1], Record.of(POINTER, 2))
+
+    @inline(.never)
+    def release(mut self, at: Point) raises:
+        self.set()
+        self.hall.up(self.stage, 0, at[0], at[1], Record.of(POINTER, RELEASE))
+
+    @inline(.never)
+    def click(mut self, at: Point) raises:
+        self.press(at)
+        self.release(at)
+
+    @inline(.never)
+    def pull(mut self, from_: Point, to: Point) raises:
+        self.press(from_)
+        for n in range(1, 11):
+            var part = Float32(n) / 10
+            self.move(there(from_[0] + (to[0] - from_[0]) * part, from_[1] + (to[1] - from_[1]) * part))
+            self.settle(2)
+
+    @inline(.never)
+    def near(self, a: Point, b: Point, most: Float32, what: String) raises:
+        expect(abs(a[0] - b[0]) <= most and abs(a[1] - b[1]) <= most, String(what, ": ", a[0], ",", a[1], " not ", b[0], ",", b[1]))
+
+
+def title_at(room: Room) -> Float32:
+    """Where a title is held: left of its marks, which are wider for a finger."""
+    return Float32(-0.8) if room.hall.fingers else -0.3
+
+
+@inline(.never)
+def clicked(mut room: Room) raises:
+    # A click on what is seen of a window at the side: it has the keys, and most of it is seen.
+    var other = room.hall.mine()[1]
+    var side: Float32 = -0.8 if room.point(other, 0, 0)[0] > Float32(room.hall.width) / 2 else 0.8
+    room.click(room.point(other, side, 0.2))
+    room.settle()
+    expect(room.hall.focused() == other, "clicked, it has the keys")
+    var middle = room.point(other, 0, 0)[0]
+    expect(middle > 0 and middle < Float32(room.hall.width), "clicked, most of it is seen")
+    room.shoot()
+
+
+@inline(.never)
+def carried(mut room: Room) raises:
+    var other = room.hall.focused()
+    # Dragged by its title it goes with the hand and stays where it is let go.
+    var at = title_at(room)
+    var hold = room.point(other, at, 1.5)
+    var to = there(hold[0] + 160, hold[1] + 90)
+    room.pull(hold, to)
+    room.settle(30)
+    room.near(room.point(other, at, 1.5), to, 6, "carried, it is under the hand")
+    room.shoot()
+    room.release(to)
+    room.settle()
+    room.near(room.point(other, at, 1.5), to, 6, "let go, it stays")
+
+
+@inline(.never)
+def pulled_at(mut room: Room) raises:
+    room.hall.focus(3)
+    room.hall.tidy(0)
+    room.settle()
+    var other = room.hall.focused()
+    # Its lower right edge pulled: the corner goes with the hand, the opposite one stays.
+    var i = room.hall.find(other)
+    var corner = room.point(other, 1, -1)
+    var kept = room.point(other, -1, 1)
+    print("shape at the corner:", room.hall.pointer_shape(room.stage, corner[0], corner[1]))
+    expect(room.hall.pointer_shape(room.stage, corner[0], corner[1]) == "nwse-resize", "the corner's cursor")
+    print("corner", corner[0], corner[1], "size", room.hall.sheets[i].width, room.hall.sheets[i].height, room.hall.windows[i].size, "fixed", room.hall.windows[i].fixed, "large", room.hall.windows[i].large)
+    var pulled = there(corner[0] - 130, corner[1] - 70)
+    room.pull(corner, pulled)
+    room.settle(80)
+    print("now", room.hall.sheets[i].width, room.hall.sheets[i].height, room.hall.windows[i].size, room.hall.windows[i].sent_w, room.hall.windows[i].fixed)
+    room.near(room.point(other, 1, -1), pulled, 14, "the corner goes with the hand")
+    room.near(room.point(other, -1, 1), kept, 14, "the opposite one stays")
+    room.release(pulled)
+    room.shoot()
+
+
+@inline(.never)
+def doubled(mut room: Room) raises:
+    var other = room.hall.focused()
+    var i: Int
+    var width = room.hall.width
+    # A second press on its title soon after the first: as large as the screen, sharp; again: as it was.
+    var before = room.point(other, 0, 0)
+    room.click(room.point(other, title_at(room), 1.5))
+    room.click(room.point(other, title_at(room), 1.5))
+    room.settle()
+    i = room.hall.find(other)
+    expect(room.hall.windows[i].large, "a double click makes it large")
+    var left = room.point(other, -1, 1)
+    var right = room.point(other, 1, -1)
+    print("large from", left[0], left[1], "to", right[0], right[1], "size", room.hall.sheets[i].width, room.hall.sheets[i].height)
+    expect(not room.hall.windows[i].fill or (left[0] < 12 and right[0] > Float32(width) - 12), "it fills the screen's width")
+    room.shoot()
+    room.click(room.point(other, title_at(room), 1.5))
+    room.click(room.point(other, title_at(room), 1.5))
+    room.settle()
+    print("as it was", room.point(other, 0, 0)[0], before[0], "large", room.hall.windows[room.hall.find(other)].large)
+    room.shoot()
+
+
+@inline(.never)
+def waited(mut room: Room) raises:
+    # The house as it was kept: the eye's room first, the others when nothing else is at work, and what is asked for now before all.
+    var here = room.hall.room
+    var before = len(room.hall.windows)
+    var focused = room.hall.focused()
+    for n in [(here + 1) % 4, here]:
+        var wish = Wish(n, String("later ", n))
+        wish.waits = True
+        room.hall.wishing(wish^)
+    room.hall.still_for(1, "later, not open yet", 400, 300)
+    var still = room.hall.wishes[1].still
+    expect(room.hall.find(still) >= 0 and room.hall.focused() == focused, "a still hangs and has no keys")
+    expect("later" in room.hall.kept(), "what has not opened is kept")
+    expect(room.hall.next_wish(False) and room.hall.wishes[0].room == here, "the eye's room first")
+    room.hall.windows[room.hall.find(still)].room = here
+    room.hall.wishes[0].began = 1
+    room.hall.open(Change(NEW, 99, 400, 300, 0, 0, True, "text", 0, "later"))
+    expect(room.hall.find(still) < 0 and room.hall.find(99) >= 0, "the program hangs, its still doesn't")
+    expect(not room.hall.next_wish(False), "another room's waits while something is at work")
+    var held = room.hall.held
+    room.hall.held = False
+    expect(room.hall.next_wish(True), "and comes then")
+    room.hall.held = True
+    expect(not room.hall.next_wish(True), "on a phone it waits until one enters")
+    room.hall.held = held
+    room.hall.wishes.append(Wish((here + 1) % 4, "now"))
+    expect(room.hall.next_wish(False) and room.hall.wishes[0].command == "now", "what is asked for does not wait")
+    _ = room.hall.wishes.pop(0)
+    room.hall.still_for(0, "other, not open yet", 400, 300)
+    room.hall.send(room.hall.wishes[0].still, Record.of(CLOSE))
+    room.hall.refuse()
+    expect(len(room.hall.wishes) == 0, "a still that is closed takes its program with it")
+    supplies(room)
+    room.hall.gone(99, room.stage)
+    room.hall.focus(focused)
+    expect(len(room.hall.windows) == before and room.hall.focused() == focused, "all as before")
+    room.settle()
+
+
+@inline(.never)
+def looked(mut room: Room) raises:
+    var width = room.hall.width
+    # Beside the windows the room turns with the hand.
+    var x = Float32(width) * 0.5
+    var free = there(x, Float32(12))
+    var yaw = room.hall.to_yaw
+    room.pull(free, there(x + 300, 12))
+    room.shoot()
+    room.release(there(x + 300, 12))
+    expect(room.hall.to_yaw > yaw + 0.1, "the room turns")
+    room.settle()
+
+
+@inline(.never)
+def scrolls(mut room: Room) raises:
+    # Of a house taller than the screen a finger's drag from a window scrolls, however long a picture took meanwhile; one that has rested lifts it.
+    expect(room.hall.above > 0, "a phone's house is taller than its screen")
+    var x = Float32(0)
+    var y = Float32(0)
+    for id in range(1, 6):  # The first window that is seen from outside, by its middle.
+        var there = room.point(UInt64(id), 0, 0)
+        room.hall.sheets[room.hall.find(UInt64(id))].seen = 1
+        if room.stage.under(room.hall.eye, there[0], there[1], room.hall.sheets)[0] >= 0 and there[1] > 0 and there[1] < Float32(room.hall.height) * 0.8:
+            x = there[0]
+            y = there[1]
+            break
+    expect(y > 0, "a window is seen from outside")
+    for rest in [40, HOLD + 50]:
+        room.hall.touched_at = 5000
+        room.hall.down(room.stage, 1, x, y, Record.of(POINTER, PRESS), False)
+        room.hall.now += 2000
+        room.hall.touched_at += rest
+        room.hall.drag(room.stage, 1, x, y + 60 * Float32(room.hall.scale) / 1000, Record.of(POINTER, UInt32(2)))
+        expect(room.hall.hands[0].does == (ROOM if rest < HOLD else LIFT), "a drag scrolls, a hold lifts")
+        room.hall.up(room.stage, 1, x, y, Record.of(POINTER, RELEASE))
+        room.settle()
+
+
+@inline(.never)
+def two_fingers(mut room: Room) raises:
+    # One finger on a window is its program's; with a second one both are the room's, and the first was no click.
+    var id = room.hall.focused()
+    var i = room.hall.find(id)
+    var to = room.point(id, 0, 0)
+    var near = room.hall.to_near
+    room.hall.outbox.clear()
+    for contact in [1, 2]:
+        var at = Record.of(POINTER, PRESS)
+        room.hall.down(room.stage, contact, to[0] + Float32(contact) * 40, to[1], at^, False)
+    ref last = room.hall.outbox[len(room.hall.outbox) - 1].record
+    expect(last.action == RELEASE and last.x < 0, "let go beside it")
+    for step in range(1, 5):
+        for contact in [1, 2]:
+            var by = Float32(step) * (Float32(-20) if contact == 1 else Float32(20))
+            room.hall.drag(room.stage, contact, to[0] + Float32(contact) * 40 + by, to[1], Record.of(POINTER, UInt32(2)))
+    expect(room.hall.to_near < near, "two fingers apart: nearer")
+    for contact in [1, 2]:
+        room.hall.up(room.stage, contact, to[0], to[1], Record.of(POINTER, RELEASE))
+    expect(len(room.hall.hands) == 0 and room.hall.windows[i].opened, "and all is let go")
+    # Of two fingers that come one after the other only the first is the primary pointer, and the next one down after it.
+    expect(room.hall.leads(1, True, False) and not room.hall.leads(2, True, False), "the first finger leads, not the second")
+    expect(room.hall.leads(1, False, True) and not room.hall.leads(2, False, False), "nor once the first has lifted")
+    expect(room.hall.leads(3, True, False) and not room.hall.leads(2, False, True) and room.hall.leads(3, False, True), "but the next that comes down")
+    room.hall.home()
+    room.settle()
+
+
+@inline(.never)
+def boards(mut room: Room) raises:
+    # What lies on the screen: the leader's keys, a window's menu, the room's, the finder.
+    room.shoot(True)
+    room.front.open_menu(window_menu(room.hall, 0), 500, 200)
+    room.shoot()
+    room.front.shut()
+    act("programs", room.hall, room.front)
+    room.shoot()
+    _ = room.front.finder.key("b", False)
+    _ = room.front.finder.key("l", False)
+    room.shoot()
+    # A package that was installed goes when it is asked twice, by the keys and by its line's end; the line itself still opens it.
+    for name in ["blue-tree", "blue-own"]:
+        room.front.finder.entries.append(Entry(PACKAGE, String(name), String("shell ", name), String(), String(), String("here"), False))
+    room.front.finder.removable.append("blue-tree")
+    _ = room.front.finder.key("u", True)
+    for c in "blue-":
+        _ = room.front.finder.key(String(c), False)
+    room.shoot()
+    var tree = 0 if room.front.finder.package(0) == "blue-tree" else 1
+    room.front.finder.move(1 - 2 * tree)
+    expect(room.front.finder.key("x", True) == "", "what is the image's own stays")
+    room.front.finder.move(2 * tree - 1)
+    act(room.front.finder.key("x", True), room.hall, room.front)
+    expect(room.front.finder.open and room.front.finder.sure == "blue-tree", "it asks once more")
+    room.shoot()
+    room.front.finder.move(0)
+    expect(room.front.finder.sure == "", "moving on forgets it")
+    var c = room.front.finder.corner
+    var row = room.front.finder.row
+    var y = Float32(c[1] + room.front.finder.spots[tree].y + row // 2)
+    var end = room.front.at(Float32(c[0] + c[2] - 6), y)
+    expect(room.front.spots[end[0]][end[1]].says == "remove blue-tree", "its end removes")
+    var line = room.front.at(Float32(c[0] + 60), y)
+    expect(room.front.spots[line[0]][line[1]].says == "shell blue-tree", "the line opens")
+    expect(not room.front.finder.remove("blue-tree") and room.front.finder.remove("blue-tree"), "twice removes")
+    expect(room.front.finder.going[0] == "blue-tree" and not room.front.finder.goes(tree), "and not a third time")
+    room.front.shut()
+    # A fetch: no number before one moves, then a share of the size that the finder shows.
+    expect(told_by_amy("Python", "python", (47.0, 174.0), "") == "Python is fetched: 47 MB", "nothing said yet")
+    expect(told_by_amy("Python", "python", (47.0, 174.0), "amy: fetching zlib 4/4 MB\ramy: fetching python 83/170 MB\r") == "Python, 24 of 47 MB", "half of it")
+    expect(told_by_amy("", "tree", (0.0, 0.0), "amy: no route") == "tree is asked for", "of unknown size")
+    # Put away by its mark, and closed by another.
+    room.hall.home()
+    room.settle()
+    print("frames", room.frames)
+
+
+@inline(.never)
+def in_model(room: Room, id: UInt64) -> Point:
+    """Where the middle of a window's picture in the model is on the screen."""
+    var i = room.hall.find(id)
+    var at = room.hall.doll.of_house(room.hall.cell(room.hall.windows[i].room) + room.hall.sheets[i].at)
+    var to = room.hall.eye.turn.back().of_vec(at - room.hall.eye.at)
+    var part = room.stage.focal() / -to[2]
+    return (Float32(room.hall.width) / 2 + to[0] * part, Float32(room.hall.height) / 2 - to[1] * part)
+
+
+@inline(.never)
+def modelled(mut room: Room) raises:
+    # The house before the eye; a window carried in it into the room over this one, then out of it into this one; then into a room of it.
+    room.hall.tidy(0)
+    room.settle()
+    act("house", room.hall, room.front)
+    room.settle(12)
+    room.shoot()
+    room.settle()
+    room.shoot()
+    var id = room.hall.mine()[1]
+    var from_ = in_model(room, id)
+    var up = there(from_[0], from_[1] - Float32(room.hall.height) * 0.33)
+    room.pull(from_, up)
+    room.settle(60)
+    room.shoot()
+    room.release(up)
+    room.settle()
+    print("in the model carried to room", room.hall.windows[room.hall.find(id)].room + 1)
+    expect(room.hall.windows[room.hall.find(id)].room == 2, "carried in the model into the room above")
+    from_ = in_model(room, id)
+    var beside = there(Float32(room.hall.width) * 0.04, Float32(room.hall.height) * 0.5)
+    room.pull(from_, beside)
+    room.settle(60)
+    room.shoot()
+    room.release(beside)
+    room.settle()
+    expect(room.hall.windows[room.hall.find(id)].room == 0, "taken out of the model it is in this room")
+    from_ = in_model(room, 4)
+    room.click(from_)
+    room.film(6)
+    room.settle()
+    room.shoot()
+    expect(room.hall.room == 1, "in the room pressed in the model")
+
+
+def supplies(mut room: Room) raises:
+    """What is fetched first, and that nothing starts before it is here."""
+    var here = room.hall.room
+    var supply = Supply()
+    for one in ["far far none-far", "near near none-near", "last last none-last"]:
+        supply.needs.append(Need(String(one)))
+    for one in [((here + 1) % 4, "far"), (here, "near"), ((here + 2) % 4, "last")]:
+        var wish = Wish(one[0], String(one[1]))
+        wish.waits = True
+        room.hall.wishes.append(wish^)
+    expect(supply.step(room.hall, True) == "", "somebody's own fetch has the way")
+    expect(supply.step(room.hall, False) == "", "nothing while the eye has just come")
+    expect(not room.hall.next_wish(True), "nothing starts before it is here")
+    supply.sizes["none-near"] = 49.3
+    expect(supply.megabytes("none-near") == ", 49 MB" and supply.megabytes("none-far") == "", "its size, where that is known")
+    room.hall.now += 2000
+    expect(supply.step(room.hall, False) == "/etc/shakira/fetch none-near", "then the room of the eye")
+    room.hall.still_for(2, "last, not open yet", 400, 300)
+    var still = room.hall.wishes[2].still
+    room.hall.send(still, Record.of(POINTER, PRESS))
+    supply.pressed(room.hall)
+    expect(room.hall.wishes[0].command == "last" and supply.step(room.hall, False) == "/etc/shakira/fetch stop none-near", "what is pressed comes first")
+    supply.coming = "none-last"
+    supply.stopped = False
+    supply.said = "amy: fetching none-last from here: 3.0/12.0 MB"
+    var lines = List[String]()
+    supply.tell(room.hall, lines)
+    expect(room.hall.windows[room.hall.find(still)].title == "last, 25 %" and lines[0] == "last, 3 of 12 MB", "how far it is")
+    supply.coming = String()
+    supply.failed.append("none-last")
+    expect(supply.step(room.hall, False) == "/etc/shakira/fetch none-near", "what failed is not tried by itself")
+    lines.clear()
+    supply.tell(room.hall, lines)
+    expect(room.hall.windows[room.hall.find(still)].title == "last" + AGAIN, "but says so")
+    room.hall.send(still, Record.of(POINTER, PRESS))
+    supply.pressed(room.hall)
+    expect(supply.step(room.hall, False) == "/etc/shakira/fetch stop none-near", "and a press tries again")
+    supply.coming = String()
+    supply.stopped = False
+    room.hall.out = True
+    expect(supply.step(room.hall, False) == "/etc/shakira/fetch none-last", "what was pressed also from outside")
+    room.hall.wishes[0].waits = True
+    supply.coming = String()
+    room.hall.now += 2000
+    expect(supply.step(room.hall, False) == "/etc/shakira/fetch none-far", "and there the rest in the order of the needs")
+    room.hall.out = False
+    room.hall.unstill(still)
+    room.hall.wishes.clear()
+
+
+@inline(.never)
+def in_turn(width: Int, height: Int, scale: Int) raises:
+    """A room whose second program is still to be fetched is laid out without it, and it comes where its picture was."""
+    var hall = Hall(width, height)
+    hall.resized(width, height, UInt32(scale))
+    hall.begin()
+    var most = hall.asked()
+    for name in ["shell", "web", "files"]:
+        var wish = Wish(0, String(name))
+        wish.waits = True
+        wish.lacks = String("web") if name == "web" else String()
+        hall.wishing(wish^)
+        hall.still_for(len(hall.wishes) - 1, String(name), most[0], most[1])
+    hall.enter(0)
+    for one in [(901, "shell"), (903, "files"), (902, "web")]:
+        if one[0] == 902:
+            hall.wishes[0].lacks = String()
+        hall.now += 1000
+        expect(hall.next_wish(True) and hall.wishes[0].command == one[1], "what is here starts, in the house's order")
+        hall.wishes[0].began = hall.now
+        hall.open(Change(NEW, UInt64(one[0]), most[0], most[1], 0, 0, True, "text", 0, "program"))
+        for _ in range(200):
+            hall.now += 16
+            _ = hall.step(1.0 / 60)
+        if one[0] == 901:
+            continue
+        ref shell = hall.windows[hall.find(901)]
+        expect(hall.focused() == 901, "the shell has the keys")
+        expect(abs(shell.angle + hall.yaw) < 0.02, String("and is before the eye, not ", shell.angle + hall.yaw, " beside it"))
+        var web = hall.find(902)
+        if web < 0:
+            for i in range(len(hall.windows)):
+                web = i if hall.windows[i].title == "web" else web
+        expect(abs(hall.windows[web].angle + hall.yaw) < (Float32(0.02) if hall.tall() else Float32(1.2)), "what is still fetched, or came, is in sight")
+
+
+def main() raises:
+    var width = Int(argv()[1])
+    var height = Int(argv()[2])
+    _ = external_call["text_open", Int32]()
+    var room = Room(width, height, Int(argv()[4]), String(argv()[3]))
+    room.front.read_icons("/tmp/shakira-icons")
+    in_turn(width, height, Int(argv()[4]))
+    var sheets = List[Sheet]()
+    add(room.stage, sheets, "term", 960, 600, "terminal")
+    add(room.stage, sheets, "web", 640, 720, "Ladybird")
+    add(room.stage, sheets, "blocks", 900, 660, "ClassiCube")
+    add(room.stage, sheets, "ocean", 960, 540, "sailing.mp4")
+    add(room.stage, sheets, "grid", 960, 540, "a table")
+    var rooms: List[Int] = [0, 0, 0, 1, 2]
+    var names: List[String] = ["terminal", "Ladybird", "ClassiCube", "sailing.mp4", "a table"]
+    room.hall.begin()
+    for i in range(len(sheets)):
+        room.open(rooms[i], UInt64(i + 1), sheets[i], names[i])
+    signs(room.stage, room.hall)
+    room.settle()
+    room.shoot()
+    if width < height:
+        scrolls(room)
+    room.hall.enter(0)
+    room.settle()
+    room.hall.tidy(0)
+    room.settle()
+    two_fingers(room)
+    room.shoot()
+    if width < height:
+        act("programs", room.hall, room.front)
+        room.shoot()
+        act("menu", room.hall, room.front)
+        room.shoot()
+        room.front.shut()
+        act("house", room.hall, room.front)
+        room.settle()
+        room.shoot()
+        act("room 3", room.hall, room.front)
+        room.film(3)
+        room.settle()
+        room.shoot()
+        expect(room.hall.room == 2, "by its button into the room of the held house")
+        print("frames", room.frames)
+        return
+    clicked(room)
+    carried(room)
+    if not room.hall.fingers:  # A finger has no edges to pull.
+        pulled_at(room)
+    doubled(room)
+    looked(room)
+    waited(room)
+    boards(room)
+    modelled(room)

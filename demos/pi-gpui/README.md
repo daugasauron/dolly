@@ -18,6 +18,9 @@ a window of `/dev/win` under `cher`, with no X, Wayland or WebGPU library in the
 - [`prepare-pi-gpui-sources.py`](prepare-pi-gpui-sources.py) stages upstream's archive, every crate
   its lock names and gpui 0.2.2 with its whitney platform, for an offline build.
 - [`config/pi-gpui.patch`](config/pi-gpui.patch) is what Dolly changes in the app; each change says why.
+- The projects' + takes a folder's name, makes the folder if it is new and starts a session in it. Without a
+  leading / or ~ the name is one in the folder the program was started in.
+- A deleted session goes to `~/.local/share/Trash/files` ([`trash`](../tools/README.md)).
 - `~/.config/pi-gpui/welcome.json`, `{"text": "...", "examples": ["...", "..."]}`, is what an empty
   session shows in place of upstream's words: a click puts an example in the message field.
 - Which project and session are shown is in `~/.config/pi-gpui/state.json`, written as it changes, so
@@ -28,4 +31,5 @@ a window of `/dev/win` under `cher`, with no X, Wayland or WebGPU library in the
 ## Limits
 
 - No updates from the app: it is no bundle its updater knows, and `amy` brings Pi and its extensions.
-- Dolly has no trash and no file manager: deleting a session and showing a file in one say so.
+- No file manager and no system editor: the buttons for them are absent, and a file opens in the app's own view.
+- A link opens in a browser that is installed (`amy install ladybird-whitney`); without one it is copied.

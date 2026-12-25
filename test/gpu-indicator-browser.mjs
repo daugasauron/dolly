@@ -13,8 +13,9 @@ import { gpuAdapterMocks, startBrowserServer } from "./browser-server.mjs";
 //   firefox   Firefox as it ships, without navigator.gpu: the same
 //   hardware  Chrome with Vulkan WebGPU, needs a display and a GPU: hardware
 // Unavailable, the image boots without a word of it, a program's OPEN fails, and the note says why. For a card the
-// page has one word, for three seconds at each program's opening it, and no touch ends in it. The sentence for a
-// software adapter, or none, stays longer, and a tap puts it away for good. Ctrl+Shift+F shows each with its details.
+// page has one word, for three seconds at each program's opening it. The sentence for a software adapter, or none,
+// stays longer, and a tap anywhere puts it away for good. No tap ends in either: a program's button lies below.
+// Ctrl+Shift+F shows each with its details.
 const names = process.argv.slice(2);
 if (!names.length) names.push("chromium", "firefox");
 assert.ok(names.every(name => ["chromium", "firefox", "hardware"].includes(name)),
@@ -62,6 +63,30 @@ try {
       if (!unavailable) await page.waitForFunction(() => document.querySelector("#gpu-status")?.dataset.gpu, null, { timeout: 30_000 });
       assert.deepEqual(await indicator(), { gpu: unavailable ? undefined : state, link: null });
       if (unavailable) assert.doesNotMatch(await page.locator("#session-status").textContent(), /GPU/);
+      const note = page.locator("#gpu-status"), said = () => note.evaluate(element => element.innerText.trim());
+      // What it says, whether it lies in the upper third, how wide it is, and whether a press on any part of it would end in it.
+      await page.evaluate(() => { globalThis.lies = () => {
+        const element = document.querySelector("#gpu-status"), { left, top, bottom, width, height } = element.getBoundingClientRect(), takes = [];
+        for (let x = 1; x < width; x += 4) for (let y = 1; y < height; y += 4) {
+          if (document.elementFromPoint(left + x, top + y)?.closest("#gpu-status")) takes.push([x, y]);
+        }
+        return { text: element.innerText, top: bottom < innerHeight / 3, width, takes: takes.length > 0 };
+      }; });
+      // Read as soon as it shows: it stays ten seconds, and a compile may take longer.
+      const readAndPutAway = async () => {
+        assert.equal(await note.isVisible(), true);
+        const sentence = await said(), { top, takes } = await page.evaluate(() => lies());
+        assert.ok(top && !takes, `the sentence is in the way: ${JSON.stringify({ top, takes })}`);
+        await page.waitForTimeout(4000);
+        assert.equal(await note.isVisible(), true, "the sentence went within four seconds");
+        const { x, y, width, height } = await note.boundingBox();
+        await page.evaluate(() => document.querySelector("#display").addEventListener("pointerdown", () => { globalThis.reached = true; }, { once: true }));
+        await page.touchscreen.tap(x + width / 2, y + height / 2);
+        assert.equal(await page.evaluate(() => globalThis.reached), true, "the tap did not reach the picture below the note");
+        assert.equal(await note.isVisible(), false, "a tap did not put the sentence away");
+        return sentence;
+      };
+      let sentence = state === "software" ? await readAndPutAway() : "";
       await page.evaluate(() => __dolly.waitForInteractiveTerminal(/dolly:[^\n]*\$\s*$/, "shell"));
       const submit = command => page.evaluate(command => __dolly.submit(command), command);
       assert.equal(await submit(program), 0);
@@ -71,14 +96,6 @@ try {
       assert.equal(await submit("/tmp/open"), opens ? 0 : 1);
       assert.deepEqual(await indicator(), opens ? { gpu: state, link: null } : { gpu: "unavailable", link: enableSteps });
       if (opens) assert.equal(await page.evaluate(() => __dolly.gpu.isFallbackAdapter), state === "software");
-      const note = page.locator("#gpu-status"), said = () => note.evaluate(element => element.innerText.trim());
-      // What it says, whether it lies in the upper third, how wide it is, and whether a press on its first letter would end in it.
-      await note.evaluate(element => { globalThis.lies = () => {
-        const { bottom, width } = element.getBoundingClientRect(), letter = document.createRange();
-        letter.setStart([...element.childNodes].find(node => node.nodeType === Node.TEXT_NODE), 0);
-        const { x, y, height } = letter.getClientRects()[0];
-        return { text: element.innerText, top: bottom < innerHeight / 3, width, takes: document.elementFromPoint(x + 3, y + height / 2)?.closest("#gpu-status") !== null };
-      }; });
       if (opens && state === "hardware") {
         // Watched in the page: on a slow machine the command may return after the word has gone.
         await note.evaluate(async element => {
@@ -98,16 +115,15 @@ try {
         await page.keyboard.press("Control+Shift+F");
         assert.ok((await said()).includes(adapter), "the chord did not show the adapter's name");
       } else {
-        assert.equal(await note.isVisible(), true);
-        const sentence = await said();
-        const { top, takes } = await page.evaluate(() => lies());
-        assert.ok(top && !takes, `the sentence is in the way: ${JSON.stringify({ top, takes })}`);
-        await page.waitForTimeout(4000);
-        assert.equal(await note.isVisible(), true, "the sentence went within four seconds");
-        const button = note.getByRole("button"), { width, height } = await button.boundingBox();
-        assert.ok(width >= 44 && height >= 44, `a finger's button: ${width}x${height}`);
-        await button.tap();
-        assert.equal(await note.isVisible(), false, "a tap did not put the sentence away");
+        if (!opens) {
+          // The chord the sentence names shows the link at once.
+          await page.keyboard.press("Control+Shift+F");
+          assert.equal(await note.getByRole("link").isVisible(), true, "the chord did not show the link");
+          await page.keyboard.press("Control+Shift+F");
+          assert.equal(await note.isVisible(), false, "the chord did not hide the note");
+          assert.equal(await submit("/tmp/open"), 1);
+          sentence = await readAndPutAway();
+        }
         assert.equal(await submit("/tmp/open"), opens ? 0 : 1);
         assert.equal(await note.isVisible(), false, "the next program brought it back");
         await page.keyboard.press("Control+Shift+F");

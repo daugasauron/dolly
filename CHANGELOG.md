@@ -11,9 +11,21 @@
   and `/workspace` are then in `/workspace/recovered-NAME`.
 - The front page is a web page of pictures, one per demo. A demo or a program opens in a window of the page, which can be
   moved, resized and closed; `Desktop` opens cher. The start page drawn by Dolly itself is still at `/landing/`.
+- New demos, their programs built inside Dolly; each needs WebGPU:
+  - `world`: a land that is twenty lines of C, to change and to fly over.
+  - `gravity`: a city made of the source of the physics engine that holds it up: a change is compiled, and the city answers.
+  - `dominoes`: a hall of 6,952 dominoes and one push; or your own chain, or your name.
+  - `forest`: every line Dolly's own source ever had. A file is a trunk, a line a ray in its wood; tap one to read it.
+  - `machine`: a command typed there is shown from inside: its calls of the kernel, its files and its memory.
+  - `rise`: a city of its own code, and Lua or Git as a city whose houses rise while their files are compiled.
+  - `shakira`: a house whose rooms hold your windows, with programs in them.
+- `deep-hedger` is made anew: a day's option quotes turned back into the futures of the stock under which hedging costs what
+  they say.
 - The page's own dialogs (save, upload, a program's question for a device, the list of saves) share one look in Dolly's
   colours or your page's, and ask in place of the browser's prompts. The save dialog was black on dark in a page that
   set no text colour.
+- A file dropped on Dolly goes into the sandbox: into `/workspace`, or to the program that waits for one in the upload
+  dialog. Several at once too; a name that is taken gets a number. The image needs `upload@0` and the `upload` command.
 - Lean is not in this version. It still opens at `/v0.1.11/lean/`.
 - On a phone, `Save` in the row of buttons below an image keeps the session, as `Ctrl+Shift+S` does.
 - `README.md` alone leads to a sandbox of your own: "A sandbox of your own" has every step, a complete example, and what
@@ -55,6 +67,17 @@
 - Chrome: a program could fail to start, "could not allocate memory", when many were started at once. It now waits
   up to 5 seconds for the memory of programs that have just ended.
 - A browser without a GPU is reported to the program that asks for one, no longer at every start.
+  The note goes at the first press anywhere, and the press reaches the program below it. `Ctrl+Shift+F` shows it
+  again, with the way to enable WebGPU.
+- WebKit: one cause of a start that stands still for ever is gone. Another is known and rare: where a demo keeps
+  loading, load the page again. Both were measured in Playwright's WebKit on one PC, not in Safari.
+- If the browser never opens its file storage, a start stands still. We have only seen this when we forced it. Loading the
+  page again helps if the storage opens then. In Firefox on a busy computer a start can stand still for up to a minute
+  before it goes on.
+- cyndi: known: two Stops pressed while Python still starts, just after the page opens, end Python. The next run starts it
+  again, without what it held.
+- The house over the sea: known: what is typed right after `Edit`, before the editor has opened, works the viewer
+  instead: it can open the file manager and a second editor on the same file. Wait until the editor shows the text.
 - Programs behave more as on Linux, which can surprise one that relied on the difference: a name in `/dev`
   cannot be created (`EACCES`); a signal interrupts `accept`, `connect`, `send` and `receive` that wait (`EINTR`);
   a pipe is ready for writing only with 4096 bytes of room. `/proc/processes` says `waiting` of a process that waits.

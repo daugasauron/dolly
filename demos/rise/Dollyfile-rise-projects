@@ -1,0 +1,23 @@
+DOLLY 8
+PACKAGE rise-projects
+REQUIRES HOST runtime@0
+
+# What rise builds beside Git: Lua's sources as they came and a small program in C++; and the list of it all.
+FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
+REQUIRES TOOL tar
+REQUIRES TOOL gzip
+REQUIRES TOOL mkdir
+REQUIRES TOOL mv
+REQUIRES TOOL rm
+SOURCE /dist/static/rise/projects.tar 6dccf7a4087d94423b9a41837b331d09ecd3debae88bcbfe19fbe9eed05e614f /tmp/projects.tar
+SLOP mkdir -p /home/dolly && tar -xf /tmp/projects.tar -C /home/dolly
+SOURCE /dist/static/rise/lua.tar.gz 1c4b4068d67061f2a2231ad2b5422e77acea1487ea9890f6320af614f4373dce /tmp/lua.tar.gz
+SLOP gzip -dc /tmp/lua.tar.gz | tar -xf - -C /home/dolly && mv /home/dolly/lua-5.5.1/src /home/dolly/lua
+SLOP rm -rf /home/dolly/lua-5.5.1 /tmp/projects.tar /tmp/lua.tar.gz
+FOLDER /home/dolly/lua
+FOLDER /home/dolly/yours
+FILE /usr/share/rise/list
+    This city	/home/dolly/city	self	
+    Lua	/home/dolly/lua	CC=cc 'CFLAGS=-O2 -std=gnu99 -DLUA_USE_POSIX' 'AR=ar rcs' RANLIB=: lua luac	./lua -i
+    Git	/home/dolly/git		. /usr/share/rise/git-itself
+    Yours	/home/dolly/yours		./program

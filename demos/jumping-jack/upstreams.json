@@ -1,0 +1,3 @@
+[
+{"name": "Jumping jack", "use": "the jumping jack's desk: the jumping-jack-build package", "licence": "MIT", "repository": "https://github.com/daugasauron/dolly", "sources": ["dist/static/jumping-jack/main.cpp", "dist/static/jumping-jack/cut.hpp", "dist/static/jumping-jack/puppet.hpp", "dist/static/jumping-jack/stage.hpp", "dist/static/jumping-jack/king.hpp", "dist/static/jumping-jack/sheet.hpp", "dist/static/bench/bench.hpp", "dist/static/bench/compute.hpp", "dist/static/bench/picture.hpp"]}
+]

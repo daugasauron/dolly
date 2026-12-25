@@ -160,6 +160,12 @@ function build(frame, { body, theme, font }, answer) {
     else answer.tooLarge();
   });
   page.addEventListener("keydown", event => { if (event.key === "Escape") answer(null); });
+  // A file let go here would open in place of the form; a field still takes text.
+  for (const type of ["dragover", "drop"]) page.addEventListener(type, event => {
+    if (!event.dataTransfer?.types.includes("Files") && event.target.matches?.("input, textarea")) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = "none";
+  });
   page.querySelector("input:not([type=hidden]), select, textarea, button")?.focus();
 }
 

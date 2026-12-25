@@ -5,13 +5,14 @@
 // newest; a closed one leaves no Worker behind; on a small screen a window covers the page.
 // Usage: node test/windows-browser.mjs [chromium|firefox|webkit ...]
 import assert from "node:assert/strict";
+import { needsWebgpu } from "../scripts/package-domain.mjs";
 import { siteContentSecurityPolicy } from "../scripts/serve.mjs";
 import { browserTest } from "./browser.mjs";
 
 const front = `<!doctype html><html lang="en"><meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <title>front</title><body style="margin:0;padding-top:80px;background:#262626">
-  <p><a href="./default/" data-window id="one">One</a> <a href="./default/#named-one" data-window="Second">Two</a> <a href="./default/" data-window id="three">Three</a> <a href="#low" id="within">Low</a></p>
+  <p><a href="./default/" data-window id="one">One</a> <a href="./default/#named-one" data-window="Second">Two</a> <a href="./default/" data-window id="three">Three</a> <a href="./marked/" data-window data-still data-needs-webgpu id="marked">Marked</a> <a href="#low" id="within">Low</a></p>
   <div style="height:2000px"></div><p id="low">low</p><a href="./own/" data-window id="own"><img src="./site/icon.svg" width="400" height="250" alt=""></a><a href="./default/" data-window data-prompt id="card"><img src="./site/icon.svg" width="400" height="250" alt=""></a><div style="height:2000px"></div><script type="module" src="./site/windows.mjs"></script></body></html>`;
 // How the server treats a page whose context names a case (x-case): what is refused, or answered so many ms after the first request.
 const cases = {
@@ -36,6 +37,11 @@ async function handle(request, response, path, headers) {
   }
   if (request.url === "/own/picture.svg") {
     response.writeHead(200, { ...headers, "content-type": "image/svg+xml" }).end('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="50"><rect width="80" height="50" fill="#a87d66"/></svg>');
+    return true;
+  }
+  if (request.url === "/marked/") {
+    const page = await (await fetch(`http://${request.headers.host}/default/`)).text();
+    response.writeHead(200, { ...headers, "content-type": "text/html; charset=utf-8" }).end(request.method === "HEAD" ? undefined : needsWebgpu(page, "site/icon.svg"));
     return true;
   }
   if (request.url === "/own/") {
@@ -69,10 +75,11 @@ async function typed(page, frame, command) {
   return frame.evaluate(sequence => __dolly.terminal.waitForResult(sequence), sequence);
 }
 // A demo's window on a page of its own whose requests the server treats as cases[name].
-async function demoOf(browser, server, name, id = "one") {
+async function demoOf(browser, server, name, id = "one", gpu = {}) {
   delete cases[name]?.until;
   const context = await browser.newContext({ extraHTTPHeaders: { "x-case": name } }), page = await context.newPage();
-  await page.addInitScript(() => Object.defineProperty(navigator, "gpu", { value: {} }));
+  await page.addInitScript(tellWorkers);
+  await page.addInitScript(gpu => Object.defineProperty(navigator, "gpu", { value: gpu }), gpu);
   await page.goto(`${server.origin}/front`);
   await page.waitForFunction(() => document.querySelector('link[href$="windows.css"]')?.sheet);
   // Every sentence the window says, with its time.
@@ -92,7 +99,27 @@ async function demoOf(browser, server, name, id = "one") {
 const LOST = "Its page did not load.";
 const box = locator => locator.boundingBox();
 const workers = page => page.workers().length;
+// In every page of a context: the Workers a window's page has made and not ended, told to the page around it, which stays.
+function tellWorkers() {
+  if (top === globalThis.window) { Object.assign(globalThis, { made: 0, unended: new Set() }); return; }
+  const around = top;
+  globalThis.Worker = class extends Worker {
+    #told;
+    constructor(url, options) { super(url, options); this.#told = { url: String(url) }; around.made++; around.unended.add(this.#told); }
+    terminate() { super.terminate(); around.unended.delete(this.#told); }
+  };
+}
+// The closed windows' pages have ended every Worker they made, and make none afterwards.
+async function endedWorkers(page) {
+  await page.waitForFunction(() => !document.querySelector(".dolly-window"));
+  await page.waitForTimeout(500);
+  assert.deepEqual(await page.evaluate(() => [...unended]), [], "a closed window's page has ended its Workers");
+}
+// And the browser has none left, where each window closed after its image was ready: a Worker ended
+// within milliseconds of its making Firefox may keep for as long as the page around the window lives.
 async function noWorkers(page) {
+  await endedWorkers(page);
+  assert.ok(await page.evaluate(() => made > 0));
   for (let tries = 0; workers(page) && tries < 100; ++tries) await page.waitForTimeout(100);
   assert.equal(workers(page), 0, "a closed window leaves no Worker");
 }
@@ -103,6 +130,7 @@ await browserTest("windows", { image: "default", timeout: 400_000,
   const refused = [];
   // Before the image's own listeners, which end a key's way.
   await page.addInitScript(() => addEventListener("keydown", ({ key }) => { globalThis.lastKey = key; }, { capture: true }));
+  await page.addInitScript(tellWorkers);
   page.on("console", message => { if (/Content.Security.Policy/i.test(message.text())) refused.push(message.text()); });
   await page.goto(`${server.origin}/front`);
   assert.equal(await page.evaluate(() => crossOriginIsolated), true);
@@ -296,14 +324,54 @@ await browserTest("windows", { image: "default", timeout: 400_000,
   await ready(page, 0);
   await page.locator(".dolly-window p[role=alert]").getByRole("button", { name: "Close the window" }).waitFor({ timeout: 60_000 });
   await windowOf(page, 0).press("Close");
-  await noWorkers(page);
-  // Without WebGPU the window says so at once.
-  await page.evaluate(() => { Object.defineProperty(navigator, "gpu", { value: undefined }); document.querySelector("#one").click(); });
-  assert.match(await page.locator(".dolly-window p[role=alert]").textContent(), /WebGPU/);
-  assert.equal(await page.locator(".dolly-window .still").count(), 0);
-  await windowOf(page, 0).press("Close");
   await page.evaluate(() => { delete document.querySelector("#one").dataset.still; });
   await noWorkers(page);
+  // Without WebGPU the window says so at once; closed as soon as its page has made a Worker.
+  {
+    const demo = await demoOf(browser, server, "none", "one", null);
+    assert.match(await demo.page.locator(".dolly-window p[role=alert]").textContent(), /WebGPU/);
+    assert.equal(await demo.page.locator(".dolly-window .still").count(), 0);
+    await demo.page.waitForFunction(() => made > 0);
+    await windowOf(demo.page, 0).press("Close");
+    await endedWorkers(demo.page);
+    await demo.close();
+  }
+
+  // A demo that needs WebGPU, in a window and at its own address: without an adapter its picture, a sentence and
+  // the way back, for longer than a page may be silent, and nothing of it asked for; with one it runs as any other.
+  for (const [gpu, provider] of Object.entries({ "no WebGPU": undefined, "no adapter": null, "an adapter": {} })) {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } }), page = await context.newPage(), asked = [];
+    await page.addInitScript(provider => Object.defineProperty(navigator, "gpu", { value: provider === undefined ? undefined : { requestAdapter: async () => provider } }), provider);
+    page.on("request", request => asked.push(new URL(request.url()).pathname));
+    await page.goto(`${server.origin}/front`);
+    await page.waitForFunction(() => document.querySelector('link[href$="windows.css"]')?.sheet);
+    asked.length = 0;
+    await page.evaluate(() => document.querySelector("#marked").click());
+    if (provider) assert.equal(await typed(page, await ready(page, 0), "true"), 0);
+    else {
+      const inside = page.frameLocator(".dolly-window iframe");
+      await inside.getByText("needs WebGPU").waitFor();
+      await page.waitForFunction(() => !document.querySelector(".dolly-window .still"));
+      await page.waitForTimeout(16_000);
+      assert.equal(await page.locator(".dolly-window p[role=alert]").count(), 0, gpu);
+      assert.deepEqual(asked.filter(path => !/^\/(?:marked\/|site\/|dist\/IosevkaTerm-SemiBold-page\.woff$)/.test(path)), [], gpu);
+      assert.equal(await inside.locator("img").evaluate(({ complete, naturalWidth }) => complete && naturalWidth > 0), true);
+      await inside.getByRole("link", { name: "Back" }).click();
+      await page.locator(".dolly-window").waitFor({ state: "detached" });
+      assert.equal(new URL(page.url()).pathname, "/front");
+    }
+    await page.goto(`${server.origin}/marked/`);
+    if (provider) {
+      await page.waitForFunction(() => globalThis.__dolly !== undefined, undefined, { timeout: 60_000 });
+      assert.equal(await page.evaluate(() => document.documentElement.dataset.dollyStatus), "ready");
+    } else {
+      await page.getByText("needs WebGPU").waitFor();
+      assert.equal(workers(page), 0, gpu);
+      await page.getByRole("link", { name: "Back" }).click();
+      await page.waitForURL(`${server.origin}/`);
+    }
+    await context.close();
+  }
 
   // A demo's picture stays however long its program draws nothing, says so and offers another try. The
   // page's clock is put on; the program is a sleeping one, its first frame the count it is known by.
@@ -480,7 +548,7 @@ await browserTest("windows", { image: "default", timeout: 400_000,
   await page.evaluate(() => history.back());
   await page.locator(".dolly-window").waitFor({ state: "detached" });
   assert.equal(page.url(), address);
-  await noWorkers(page);
+  await endedWorkers(page);
   await page.close();
   console.log(`${name}: windows ok`);
 });

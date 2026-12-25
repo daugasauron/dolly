@@ -74,4 +74,13 @@ a simulation with four images at once, not a run; padu has no time and Lean's fo
 | The whole catalog, those 39 in it | 358 | 5 h 00 | 11 h 45 |
 
 So 5 hours of building if the seeds hold at the first try, 7 if they do not, and the full pass of tests after it. If only
-Rust's seed had changed, the images over Rust would be enough; the C compiler decides that, and it is compared when llvm-cc stands.
+Rust's seed had changed, the images over Rust would be enough; the C compiler decides that.
+
+26 December 2026, 04:37: the C compiler is not a fixed point either. Of its seed's 300 files (c712635d) two differ from
+what llvm-cc's image holds: `compiler` (96,042,274 bytes, now 96,043,112) and `bootstrap` (84,721, now 87,311). The 298
+resource headers are the same. So the whole table applies, not only the images over Rust.
+
+26 December 2026, 05:14: Go's seed would change too, in its build IDs only. Of its seed's 22 files (ee1c9071) the ten
+programs differ, 20 to 120 bytes each at the same length, and the ones looked at (gofmt, compile, link) differ only in the
+ID that Go writes into a binary: its last part, and in link also the first two, a digest of the tools it was built with.
+The code is the same byte for byte, so Go alone would settle with one more build of `go`.

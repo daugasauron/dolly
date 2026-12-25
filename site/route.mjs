@@ -18,6 +18,7 @@ const failed = text => {
   terminal.firstElementChild.textContent = `FATAL\n${text}\n`;
   document.documentElement.dataset.dollyStatus = "failed";
 };
+void import("../page/file-drops.mjs").then(({ refuseDrops }) => refuseDrops(window), () => {});
 let ready = false;
 try {
   await isolated();

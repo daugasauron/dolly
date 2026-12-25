@@ -1,0 +1,39 @@
+DOLLY 8
+PACKAGE rise-git
+REQUIRES HOST runtime@0
+REQUIRES HOST threads@0
+
+# Git, built from its sources under seen's eyes, so that its city stands at once and shows how it went up.
+FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
+USE /Dollyfile-zlib 7d9d20071a5f57276cac944616e7901267d9bc415fe4425beedf42ff7edf3085
+USE /demos/rise/Dollyfile-rise-seen efb434c55a351e1564bc8d296f9f54091e2f5e4ed33c44625327bc03e216bc5c
+REQUIRES HEADER libc
+REQUIRES HEADER zlib
+REQUIRES LIB z
+REQUIRES TOOL cc
+REQUIRES TOOL make
+REQUIRES TOOL seen
+REQUIRES TOOL tar
+REQUIRES TOOL mkdir
+REQUIRES TOOL rm
+SOURCE /dist/static/rise/git.tar 9e7afe7628daac7a65057a222ce77211087c67ec0d59b80fe001aee46c33cfd6 /tmp/git.tar
+SLOP mkdir -p /home/dolly /usr/share/rise && tar -xf /tmp/git.tar -C /home/dolly && rm /tmp/git.tar
+SLOP cd /home/dolly/git && export SEEN=/usr/share/rise/Git.seen && seen make -j6 && make -q
+FILE /usr/share/rise/Git.seen
+FOLDER /home/dolly/git
+# What "Run it" does with Git: the one just built takes its own source in and tells its log.
+FILE /usr/share/rise/git-itself
+    export PATH=/home/dolly/git:$PATH
+    if ! test -d .git; then
+        printf 'The git just compiled takes its own source in.\n\n'
+        git init -q -b main . 2> /dev/null
+        mkdir -p .git/info
+        printf '/objects/\n/git\n/libgit.a\n' > .git/info/exclude
+        git config user.name Dolly
+        git config user.email dolly@localhost
+        git config maintenance.auto false
+        git add .
+        git commit -q -m 'The source of Git, committed by the git built from it in this tab'
+    fi
+    git --no-pager log --shortstat
+    printf '\nChange a file of the city, let it be built, and ask: git diff\n\n'

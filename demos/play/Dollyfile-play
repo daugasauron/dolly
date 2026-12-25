@@ -1,0 +1,49 @@
+DOLLY 8
+PACKAGE play
+REQUIRES HOST runtime@0
+REQUIRES HOST gpu@0
+REQUIRES HOST aretha@0
+REQUIRES HOST audio@0
+REQUIRES HOST threads@0
+
+# play: a video and music player in a window (play.c), FFmpeg's libraries drawn by whitney and heard
+# through audio@0. It draws with whitney's font (whitney-fonts), which an image installs with it.
+FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
+USE /demos/mojo/Dollyfile-max 84197af42989512031c0dddecb4c8523e99e5dbc77268b66e0f5b8204c58ea35
+USE /demos/whitney/Dollyfile-whitney a0e6112b99ec5d6d1097d1e75876ec328be4bdb5e8c23936988f90126d8fa463
+USE /Dollyfile-libdolly-aretha beacfdbda63d0a6d0a0ac1c0b60ad6df984da0ec507283e262a7a689da0facab
+USE /Dollyfile-libdolly-audio f09f9f30a42453a940a0649f36e87310657f5e6766f98b23d9514afb56cab8b9
+USE /demos/ffmpeg/Dollyfile-ffmpeg db9840b46ef4082e249bde0b38c513a767ada9a9e427eb01204869030e031c7e
+REQUIRES HEADER libc
+REQUIRES HEADER whitney
+REQUIRES HEADER audio
+REQUIRES HEADER libavcodec
+REQUIRES LIB whitney
+REQUIRES LIB avcodec
+REQUIRES LIB avformat
+REQUIRES TOOL cc
+
+SOURCE /dist/static/play/play.c 2dbe469c82b50c505cade9399b7da6ab1460d48bd51fe82e789a384748e29ece /tmp/play.c
+SLOP cc -O2 -pthread /tmp/play.c -o /usr/bin/play -lwhitney -ltina -lmojo-rt -lmojo-gpu \
+  -lavformat -lavcodec -lswscale -lswresample -lavutil -lz -lm -Wl,--strip-all && rm /tmp/play.c
+EXPORTS TOOL play
+COPY /demos/ffmpeg/Dollyfile-ffmpeg db9840b46ef4082e249bde0b38c513a767ada9a9e427eb01204869030e031c7e /usr/share/licenses/ffmpeg /usr/share/licenses/ffmpeg
+FILE /usr/share/man/cat1/play.1
+    play FILE...: plays video and music in a window, one file after the other: what FFmpeg decodes
+    itself (H.264, HEVC, VP9, MPEG-4, AAC, Opus, MP3, FLAC among them; not AV1).
+    
+      Space, a click     pause, and go on        . (a full stop)    the next picture
+      h l, the arrows    5 seconds back, on      H L                a minute back, on
+      0 to 9             to that tenth           a click on the bar to that point
+      j k, the arrows    volume                  m                  mute
+      n p                next, previous file     q                  quit
+    
+    adele opens a file with it by a line in ~/.config/adele/open: .mp4 play
+FILE /usr/share/applications/play.desktop
+    [Desktop Entry]
+    Type=Application
+    Name=Player
+    Comment=Play video and music
+    Exec=play %F
+    MimeType=video/mp4;video/x-matroska;video/webm;audio/mpeg;audio/flac;audio/ogg;audio/x-wav;
+    Categories=AudioVideo;Player;

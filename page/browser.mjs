@@ -1,6 +1,7 @@
 import { buildLog } from "./build-log.mjs";
 import { question } from "./question.mjs";
 import { adoptLook, asking } from "./look.mjs";
+import { refuseDrops } from "./file-drops.mjs";
 import { holdIndicators, indicatorCorner, showIndicators } from "./page-indicators.mjs";
 import { hostRegistry } from "../host/modules.mjs";
 import { hostRequirement } from "../host/requirements.mjs";
@@ -53,7 +54,6 @@ pageStyle.replaceSync(`
   .dolly-terminal .page-corner button { cursor: pointer; pointer-events: auto; }
   .dolly-terminal .page-corner > * button { padding: 0 0.4rem; color: inherit; background: var(--dolly-ui-raised);
     border: 1px solid var(--dolly-ui-quiet); font: inherit; }
-  .dolly-terminal #gpu-status button { min-width: 44px; min-height: 44px; margin-left: 0.6rem; float: right; font-size: 20px; }
   @media (max-width: 640px) { .dolly-terminal #bootstrap-log { padding: 0.65rem 0.75rem; } }
 `);
 
@@ -133,6 +133,7 @@ export async function run(mount, { images, records, modules, site, http, imageBu
   const bootstrapOutput = buildLog(bootstrapLog);
   const appendBootstrap = text => bootstrapOutput.append(text);
   pageChords(mount, keyboard);
+  refuseDrops(mount);
   const bootstrapDecoder = new TextDecoder();
 
   let runtimeWorker;

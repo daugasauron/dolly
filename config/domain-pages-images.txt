@@ -168,5 +168,15 @@ padu
 godot-editor
 nvim
 dominoes
+machine
+forest
+shakira
+shakira-film
+sweep-build
+agents-repo
+snow-globe-build
+jumping-jack-build
+play
+rise
 gravity
 world

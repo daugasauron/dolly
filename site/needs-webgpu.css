@@ -1,0 +1,9 @@
+/* A demo's page before it is known whether it can run, and where it cannot (needs-webgpu.mjs). */
+@font-face { font-family: "Dolly IosevkaTerm SemiBold"; src: url("../dist/IosevkaTerm-SemiBold-page.woff") format("woff"); font-weight: 600; font-display: swap; }
+html { background: #262626; }
+.no-webgpu { position: fixed; inset: 0; display: flex; flex-direction: column; color: #e8e3d7; font: 600 17px/1.5 "Dolly IosevkaTerm SemiBold", monospace; }
+.no-webgpu img { flex: 1; min-height: 0; width: 100%; object-fit: cover; }
+.no-webgpu p:not([hidden]) { display: flex; flex-wrap: wrap; gap: 0 1.6rem; margin: 0; padding: .5rem 1rem; }
+.no-webgpu span { flex: 1 1 20rem; padding: .6rem 0; }
+.no-webgpu a { padding: .6rem 0; color: #f2d45c; text-underline-offset: .22em; }
+.no-webgpu a:focus-visible { outline: 2px solid #f2d45c; }

@@ -1,0 +1,13 @@
+DOLLY 8
+PACKAGE forest-lines
+REQUIRES HOST runtime@0
+
+# Each line Dolly's repository ever had, with the commits that wrote it and took it away (demos/forest/weave.py); made on Linux.
+FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
+REQUIRES TOOL gzip
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+
+SOURCE /dist/static/forest/dolly-lines.tar.gz 9329508899b3007271c2233ae8134c9383440168b975df1b393cfcaa3e127366 /tmp/dolly-lines.tar.gz
+SLOP gzip -dc /tmp/dolly-lines.tar.gz | tar -xf - -C / && rm /tmp/dolly-lines.tar.gz
+FOLDER /usr/share/sheet

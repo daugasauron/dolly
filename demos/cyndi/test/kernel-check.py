@@ -2,19 +2,19 @@
 
 Runs cells and checks each message the kernel sends: output, values, errors with
 the file's lines, tables and their rows, figures, an interrupt that keeps the
-variables, the PEP 723 block, the files download offers, pip installing a wheel the check makes, which
+variables, the PEP 723 block, the packages the file imports loaded ahead, whole through an interrupt, the files download offers, pip installing a wheel the check makes, which
 a cell sent during the install waits for and imports with no restart, and pip refused PyPI:
 run it on a page whose HTTP policy does not admit pypi.org (cyndi-browser.mjs's). Prints
 KERNEL-CHECK-OK.
 """
-import os, subprocess, sys, time, zipfile
+import os, signal, subprocess, sys, time, zipfile
 
 kernel = sys.argv[1]
 directory = "/tmp/kernel-check"
 os.makedirs(f"{directory}/wheels", exist_ok=True)
 notebook = f"{directory}/explore.py"
 with open(notebook, "w") as file:
-    file.write("# /// script\n# dependencies = [\n#   \"numpy\",\n#   \"numpy>=99\",\n#   \"no-such-package-anywhere\",\n# ]\n# ///\n")
+    file.write("# /// script\n# dependencies = [\n#   \"numpy\",\n#   \"numpy>=99\",\n#   \"no-such-package-anywhere\",\n# ]\n# ///\nimport os, numpy.linalg\n")
 
 
 def wheel(version, value):
@@ -30,7 +30,11 @@ def wheel(version, value):
 
 
 wheel("1.0", 7)
-child = subprocess.Popen([sys.executable, kernel, notebook], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+
+
+def start(path=notebook):
+    global child
+    child = subprocess.Popen([sys.executable, kernel, path], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
 
 
 def request(kind, number=0, payload=b"", *arguments):
@@ -72,12 +76,65 @@ def texts(seen, kind):
     return "".join(payload.decode() for got, _, payload in seen if got == kind)
 
 
+# An interrupt stops the cells sent before it, those that wait too, also while Python starts; not the next one.
+def stopped(sources, pause):
+    global cells
+    first = cells + 1
+    for source in sources:
+        cells += 1
+        request("run", cells, source, 1)
+    time.sleep(pause)
+    request("interrupt")
+    ends = {}
+    while cells not in ends:
+        kind, number, arguments, _ = message()
+        if kind == "done":
+            ends[number] = arguments[0]
+    assert list(ends) == list(range(first, cells + 1)) and list(ends.values())[1:] == ["2"] * (len(sources) - 1), ends
+    seen, status = run("1 + 1")
+    assert status == 0 and texts(seen, "value") == "2", seen
+
+
+# While a package loads, an interrupt waits for its end: broken off, pandas and Matplotlib stay half imported.
+charts = f"{directory}/charts.py"
+with open(charts, "w") as file:
+    file.write("import pandas, matplotlib.pyplot\n")
+for name, pause in ((b"pandas", 0), (b"pandas", 0.1), (b"matplotlib", 0), (b"matplotlib", 0.05)):
+    cells = 1
+    start(charts)
+    request("warm")
+    while (got := message())[0] != "loading" or got[3] != name:
+        pass
+    request("run", 1, "while True: pass", 1)
+    time.sleep(pause)
+    request("interrupt")
+    child.send_signal(signal.SIGINT)
+    while (got := message())[0] != "done":
+        pass
+    assert got[1:3] == (1, got[2]) and got[2][0] == "2", got
+    seen, status = run("import pandas, matplotlib.pyplot\npandas.DataFrame({'a': [1, 2]}).plot();")
+    assert status == 0 and [kind for kind, _, _ in seen] == ["figure"], (name, pause, seen)
+    child.kill()
+    child.wait()
+
+cells = 0
+start()
+stopped(["x = 41", "while True: pass", "while True: pass"], 0)
+stopped(["x = 41", "while True: pass", "while True: pass"], 1)
+child.kill()
+child.wait()
+
+cells = 0
+start()
 timings = []
 started = time.monotonic()
 kind, _, _, payload = expect("missing")
 assert payload.decode().splitlines() == ["numpy>=99", "no-such-package-anywhere"], payload
+assert expect("loading")[3] == b""  # Python is up.
 timings.append(f"start {time.monotonic() - started:.2f}")
 
+request("warm")
+assert [expect("loading")[3], expect("loading")[3]] == [b"numpy", b""]
 seen, status = run('x = 41\nprint("hello")\nx + 1')
 assert status == 0 and texts(seen, "out") == "hello\n" and texts(seen, "value") == "42", seen
 seen, status = run("x + 1;")
@@ -133,9 +190,20 @@ with open(f"{directory}/frame.csv") as file:
     assert file.read() == ",a,b\n0,3,x\n1,1,y\tz\n2,2,\n", got
 seen, status = run("import matplotlib.pyplot as plt\nplt.get_backend()")
 assert status == 0 and "kernel_figures" in texts(seen, "value"), seen
+# A legend with no place of its own stands beside the plot; one with a place stays there.
+run("beside, (one, two) = plt.subplots(1, 2)\nfor axes in one, two: axes.plot([1, 2], label='a')\none.legend(); two.legend(loc='lower left');")
+seen, status = run("[bool(axes.get_legend().get_window_extent().x0 > axes.get_window_extent().x1) for axes in (one, two)]")
+assert texts(seen, "value") == "[True, False]", seen
 # A figure wider than the transcript is drawn as wide as it, its shape kept.
 seen, status = run("plt.plot([1, 2])", width=320)
 assert [arguments for kind, arguments, _ in seen if kind == "figure"] == [["320", "240"]], seen
+# The style lays a figure out: axes placed by hand stay where they are, and it says nothing of them; the cell's warnings show.
+for source in ("plt.figure(figsize=(1, 1)).add_axes((0, 0, 1, 1));", "plt.colorbar(plt.imshow([[1, 2]]), cax=plt.gcf().add_axes((0.9, 0.1, 0.03, 0.8)));",
+               "plt.subplots(2, 2);", "plt.figure(figsize=(0.4, 0.4)).add_subplot().set_title('a long title');"):
+    seen, status = run(source)
+    assert status == 0 and [kind for kind, _, _ in seen] == ["figure"], (source, seen)
+seen, status = run("import warnings\nwarnings.warn('mine')")
+assert "UserWarning: mine" in texts(seen, "err"), seen
 request("list")
 assert any(line.startswith("numpy ") for line in expect("list")[3].decode().splitlines())
 # The files download offers: beside the file (frame.csv, saved above), hidden ones aside.
@@ -157,7 +225,7 @@ time.sleep(0.5)
 started = time.monotonic()
 request("interrupt")
 while (got := message())[0] != "done":
-    pass
+    assert got[0] == "error" and b"explore.py" in got[3] and b"kernel.py" not in got[3], got
 assert got[2][0] == "2", got
 timings.append(f"interrupt {time.monotonic() - started:.3f}")
 seen, status = run("x")

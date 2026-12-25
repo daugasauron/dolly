@@ -481,13 +481,16 @@ int words_paint(void) {
       if (under) i++;
     }
   }
-  int x = left, y = height - px(lies() ? 48 : low() ? 36 : small ? 52 : 56);
+  const float size = (float)px(low() ? 14 : small ? 15 : 18);
+  const int h = px(lies() ? 44 : low() ? 28 : small ? 44 : 38);
+  int x = left, y = height - px(lies() ? 48 : low() ? 36 : small ? 52 : 56), row = left - px(small ? 5 : 8);
+  for (int i = 0; i <= READIES; i++) row += glyphs_of(size)->w * (int)strlen(i == FLY ? "Fly" : readies[i].name) + px(small ? 15 : 22) + px(small ? 5 : 8);
+  if (row > width - px(8)) y -= h + px(6);                  /* Two lines of buttons, both above the lower edge. */
   for (int i = 0; i <= READIES; i++) {
     const char *const name = i == FLY ? "Fly" : readies[i].name;
     const int on = i == FLY ? alone : chosen == i;
-    const float size = (float)px(low() ? 14 : small ? 15 : 18);
-    const int w = glyphs_of(size)->w * (int)strlen(name) + px(small ? 15 : 22), h = px(lies() ? 44 : low() ? 28 : small ? 44 : 38);
-    if (x + w > width - px(8)) x = px(10), y += h + px(6);
+    const int w = glyphs_of(size)->w * (int)strlen(name) + px(small ? 15 : 22);
+    if (x + w > width - px(8)) x = left, y += h + px(6);
     box(x, y, w, h, on ? YELLOW : RAISED, on ? 255 : 190);
     letters(x + px(small ? 7 : 11), y + (h - (int)size) / 2, size, name, 99, on ? DARK : WHITE);
     areas[i] = (struct area){x, y, w, h, i};

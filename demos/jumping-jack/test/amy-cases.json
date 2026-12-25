@@ -1,0 +1,16 @@
+{
+  "image": "shakira",
+  "directory": "/tmp/amy-jumping-jack",
+  "steps": [
+    {
+      "fresh": true,
+      "why": "Without a window the king is cut out of his drawing at five pins, and comes out as a sheet to print.",
+      "script": "amy install jumping-jack-build",
+      "status": 0
+    },
+    {
+      "script": "printf '%s\\n' 'picture king' 'pin 251.25 480' 'pin 498.75 480' 'pin 306.25 710' 'pin 443.75 710' 'pin 375 410' 'step 1 0 0.5 0' > king.txt && jumping-jack check king.txt > parts && cat parts && test \"$(grep -c '^limb ' parts)\" = 5 && jumping-jack sheet king.txt king.pdf && test \"$(head -c 5 king.pdf)\" = '%PDF-'",
+      "status": 0
+    }
+  ]
+}

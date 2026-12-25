@@ -1,0 +1,48 @@
+DOLLY 8
+PACKAGE hedger
+REQUIRES HOST runtime@0
+REQUIRES HOST gpu@0
+REQUIRES HOST aretha@0
+
+# hedger: a chain's bids and asks turned back into the stock's futures (demos/deep-hedger): Mojo on
+# whitney and tina, its learning a program of its own.
+FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
+USE /demos/mojo/Dollyfile-max 84197af42989512031c0dddecb4c8523e99e5dbc77268b66e0f5b8204c58ea35
+USE /demos/tina/Dollyfile-tina de393839168d73e2cdae0726e5afa9ac41ce252b8db6ed790397b0466d1d1aa0
+REQUIRES HEADER libc
+REQUIRES TOOL cc
+REQUIRES TOOL mojo
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+
+SOURCE /dist/static/hedger/source.tar aacc18ef0479e3b11f465b119dddc0645a4e2389a0b95005f689e6a307f89b41 /tmp/hedger.tar
+SLOP tar -xf /tmp/hedger.tar -C /
+SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/hedger/stb_truetype.h
+SLOP CWD /tmp/hedger cc -O2 -c -I . glyphs.c -o glyphs.o
+SLOP CWD /tmp/hedger mojo build -I tina -I . hedger-fit.mojo -Xlinker -ltina -Xlinker --strip-all -o /usr/bin/hedger-fit
+SLOP CWD /tmp/hedger mojo build -I aretha -I tina -I whitney -I . hedger.mojo -Xlinker glyphs.o -Xlinker -ltina \
+  -Xlinker --strip-all -o /usr/bin/hedger
+SLOP rm -rf /tmp/hedger /tmp/hedger.tar
+EXPORTS TOOL hedger
+EXPORTS TOOL hedger-fit
+EXPORTS FILE hedger-nets /usr/share/hedger/SCHOOL.nets
+FILE /usr/share/man/cat1/hedger.1
+    hedger [NAME]: a day's option quotes turned back into the futures they speak of. What days would
+    the stock have to have, for hedging each option to cost its bid and its ask? It starts from an
+    ordinary bell and learns while you look; the hedger learns with it, on its own.
+    
+    A click on an option shows how it is hedged, day by day along one future; a click on the
+    futures takes another one. Space stops and goes on, Tab is the next name, Escape goes back, ?
+    explains, q leaves.
+    
+    /tmp/hedger/state: the step, frames a second and what is chosen.
+    hedger --shot FILE.ppm WIDTH HEIGHT STEPS CHAIN [CONTRACT|?]: one picture, with no window.
+    hedger-fit CHAIN ASKED [STEPS [SEED [FUTURES BOOKS [NETS [KEPT]]]]]: the learning alone, a report a step.
+    KEPT holds the last step, and with one there it goes on from it: a graphics card can be lost.
+FILE /usr/share/applications/hedger.desktop
+    [Desktop Entry]
+    Type=Application
+    Name=Hedger
+    Comment=The futures an option chain speaks of
+    Exec=hedger
+    Categories=Office;
