@@ -6,7 +6,7 @@ import { delay, demoTest } from "../../browser.mjs";
 import { browsers } from "../../browsers.mjs";
 import { buildWindow, facts, pixels, until, windowFixture, windowSession } from "./windows.mjs";
 
-const colour = [0x20, 0x40, 0x80], ground = [0x26, 0x26, 0x26];
+const colour = [0x20, 0x40, 0x80], ground = [0x21, 0x21, 0x21];  // Between its two grounds, framed and tiled.
 
 for (const browser of browsers) for (const manager of ["solo", "cher"]) await demoTest(`keys before ${manager}'s first window`,
   { image: "system", server: { fixtures: windowFixture }, browser, timeout: 240_000 }, async ({ server, open }) => {
