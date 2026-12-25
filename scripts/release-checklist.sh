@@ -67,42 +67,10 @@ else
   done
 fi
 
-step "2 no token-shaped string in the unpushed commits or the image snapshots"
-# An AWS access key ID is AKIA and 16 base32 characters; Pillow's ImageFont.py has AKIA in base64.
-tokens='sk-ant-[A-Za-z0-9_-]{20,}|sk-or-v1-[0-9a-f]{32,}|sk-proj-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}|AKIA[A-Z2-7]{16}|xox[baprs]-[A-Za-z0-9-]{20,}'
-# A key's PEM header ends its line; GLib's parser keeps one as a string that ends in NUL.
-pem='-----BEGIN [A-Z ]*PRIVATE KEY-----[[:cntrl:]]?$'
+step "2 no credential in the unpushed commits or the images"
 git rev-parse -q --verify origin/main > /dev/null || stop "origin/main is unknown, so nothing says which commits a push would publish"
-compgen -G "dist/dolly-*-system.snapshot" > /dev/null || stop "dist/ holds no image snapshot"
-# Test fixtures say what they are: not-a-real-key.
-found="$({ git log -p origin/main..HEAD | { /usr/bin/grep -a -o -E "${tokens}|${pem}" || true; }
-  cat dist/dolly-*-system.snapshot | { /usr/bin/grep -a -o -E "${tokens}" || true; }; } |
-  { /usr/bin/grep -v not-a-real-key || true; } | cut -c1-12 | sort -u)"
-[[ -z "${found}" ]] || stop "token-shaped strings begin: ${found//$'\n'/ }"
-# An image may ship an upstream's public test key, which config/public-test-keys.txt
-# lists by the SHA-256 of its PEM block.
-for snapshot in dist/dolly-*-system.snapshot; do
-  while IFS=: read -r offset _; do
-    # A header no END line follows within 16 KiB is a pattern, not a key: shared-mime-info's magic
-    # names PKCS#8 files by it.
-    ends="$(dd if="${snapshot}" iflag=skip_bytes skip="${offset}" bs=16384 count=1 status=none |
-      /usr/bin/grep -a -c -E -- '-----END [A-Z ]*PRIVATE KEY-----' || true)"
-    [[ "${ends}" != 0 ]] || continue
-    # One write of 16 KiB, which the pipe holds whole: awk may stop reading before its end.
-    block() {
-      dd if="${snapshot}" iflag=skip_bytes skip="${offset}" bs=16384 count=1 status=none |
-        awk '{ print } /-----END [A-Z ]*PRIVATE KEY-----/ { exit }' | sed -E '$ s/(-----END [A-Z ]*PRIVATE KEY-----).*/\1/'
-    }
-    # A key has a body of base64 between its lines (after an encrypted one's "Name: value" headers);
-    # a PEM parser's string table holds the two lines with nothing between (Ladybird's LibCrypto,
-    # mbedtls's pk_internal.h).
-    body="$(block | sed '1d;$d' | tr -d '\000' | sed '/:/d; /^[[:space:]]*$/d' | tr -d '\n\r')"
-    [[ "${body}" =~ ^[A-Za-z0-9+/=]{64,}$ ]] || continue
-    digest="$(block | sha256sum | cut -c1-64)"
-    /usr/bin/grep -q "^${digest} " config/public-test-keys.txt ||
-      stop "${snapshot} holds a private key at byte ${offset} that config/public-test-keys.txt does not list"
-  done < <(/usr/bin/grep -a -b -o -E -- "${pem}" "${snapshot}" || true)
-done
+node scripts/secrets.mjs commits origin/main..HEAD || stop "a commit that a push would publish holds a credential, or its search failed"
+node scripts/secrets.mjs images dist || stop "an image holds a credential, or can't be read whole"
 
 step "3 the site is sealed from ${commit:0:8}, accepted, and is ${version}, with the domain's pages"
 node scripts/site-release.mjs verify "${domain}" . ||

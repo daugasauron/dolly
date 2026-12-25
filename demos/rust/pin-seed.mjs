@@ -4,13 +4,13 @@
 // object, rustdoc's links), and the cargo package's Cargo, pinned as DOLLY_RUST_SEED
 // (scripts/seed-archive.mjs). Run it after building cargo: a digest it leaves unchanged is the
 // fixed point. Usage: node demos/rust/pin-seed.mjs
-import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { readSnapshot } from "../../scripts/image-snapshot.mjs";
 import { decodeSystemSnapshot } from "../../scripts/system-snapshot-format.mjs";
 import { pinSeedArchive } from "../../scripts/seed-archive.mjs";
 
 const project = resolve(import.meta.dirname, "../..");
-const snapshot = async image => decodeSystemSnapshot(await readFile(join(project, `dist/dolly-${image}-system.snapshot`))).files;
+const snapshot = async image => decodeSystemSnapshot(await readSnapshot(join(project, "dist"), image)).files;
 
 const sdkOwn = new Set(["/opt/rust-sdk/bin/rustc", "/opt/rust-sdk/bin/dolly-rust-link"]);
 const files = new Map([...await snapshot("rust-build")].filter(([path]) => path.startsWith("/opt/rust-sdk/") && !sdkOwn.has(path)));
