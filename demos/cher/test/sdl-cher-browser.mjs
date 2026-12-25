@@ -59,8 +59,16 @@ for (const browser of browsers) await demoTest("SDL programs under cher", { imag
     const before = await frames(touched.page), ended = touched.submit(`unset DOLLY_WINDOWS; ${command}`);
     ended.catch(() => {});
     await drawing(touched.page, before);
-    // Its 320 columns become the page's.
-    await touched.page.waitForFunction(() => document.querySelector("#display").width > 320);
+    // Its 320 columns become the page's, and the page's row of buttons goes as it takes the fingers. A finger that
+    // rests while the picture grows moves the held pointer (task a-finger-in-a-resize), so wait for the program's blue at full size.
+    await touched.page.waitForFunction(() => {
+      const canvas = document.querySelector("#display"), { width, height, clientWidth, clientHeight } = canvas;
+      if (clientHeight !== canvas.parentElement.clientHeight || width !== Math.round(clientWidth * devicePixelRatio) ||
+        height !== Math.round(clientHeight * devicePixelRatio)) return false;
+      const context = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d");
+      context.drawImage(canvas, width / 2, height / 2, 1, 1, 0, 0, 1, 1);
+      return [...context.getImageData(0, 0, 1, 1).data].join() === "64,96,255,255";
+    });
     return { ended };
   };
   const size = () => touched.page.evaluate(() => { const { width, height } = document.querySelector("#display"); return [width, height]; });
