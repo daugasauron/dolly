@@ -21,11 +21,11 @@ SLOP CWD /tmp/apps cc -O2 -c -I . glyphs.c -o glyphs.o
 SLOP CWD /tmp/apps cc -O2 -c -I . icon.c -o icon.o
 SLOP CWD /tmp/apps cc -O2 -c cable.c -o cable.o
 # Boxes and cables with this kernel's processes and pipes, before anything is built on them.
-SLOP CWD /tmp/apps/test cc -O2 cable-check.c ../cable.o -o cable-check && ./cable-check
+SLOP CWD /tmp/test cc -O2 cable-check.c ../apps/cable.o -o cable-check && ./cable-check
 SLOP CWD /tmp/apps mojo build -I aretha -I tina -I whitney -I . store.mojo -Xlinker glyphs.o -Xlinker icon.o -Xlinker cable.o -Xlinker -ltina -Xlinker --strip-all -o /usr/bin/store
 SLOP CWD /tmp/apps mojo build -I aretha -I tina -I whitney -I . view.mojo -Xlinker glyphs.o -Xlinker icon.o -Xlinker cable.o -Xlinker -ltina -Xlinker --strip-all -o /usr/bin/view
 SLOP CWD /tmp/apps mojo build -I aretha -I tina -I whitney -I . box.mojo -Xlinker glyphs.o -Xlinker icon.o -Xlinker cable.o -Xlinker -ltina -Xlinker --strip-all -o /usr/bin/box
-SLOP rm -rf /tmp/apps /tmp/apps.tar /tmp/cable
+SLOP rm -rf /tmp/apps /tmp/test /tmp/apps.tar /tmp/cable
 EXPORTS TOOL store
 EXPORTS TOOL view
 EXPORTS TOOL box

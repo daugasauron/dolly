@@ -10,7 +10,7 @@ fi
 if has_image shakira-apps; then
   files=()
   for name in box.mojo kit.mojo store.mojo view.mojo cable.c cable.h icon.c; do files+=("demos/shakira/apps/${name}" "/tmp/apps/${name}"); done
-  files+=("demos/shakira/test/cable-check.c" "/tmp/apps/test/cable-check.c" "demos/whitney/glyphs.c" "/tmp/apps/glyphs.c")
+  files+=("demos/shakira/test/cable-check.c" "/tmp/test/cable-check.c" "demos/whitney/glyphs.c" "/tmp/apps/glyphs.c")
   for name in stb_image stb_truetype; do files+=("${static_dir}/default/${name}.h" "/tmp/apps/${name}.h"); done
   for name in nanosvg nanosvgrast; do files+=("${static_dir}/desktop/amy-gui/${name}.h" "/tmp/apps/${name}.h"); done
   for name in __init__ draw scroll text window; do files+=("demos/whitney/whitney/${name}.mojo" "/tmp/apps/whitney/whitney/${name}.mojo"); done
