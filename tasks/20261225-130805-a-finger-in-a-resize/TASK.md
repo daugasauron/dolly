@@ -45,13 +45,31 @@ pointer, or a click just after a resize, can be wrong in rows 3 to 5. Read, not 
 **gpu@0.** A program that closes and opens its surface to resize it has none until its first new frame; the Worker then takes the display's last frame, the terminal's
 (R1, by reading). It was wrong in that gap before as well, by another factor.
 
+**A finger that rests while the picture grows.** Its place in the picture really changes though nobody moved, and SDL makes a movement of it: a program that holds
+the pointer and turns by the finger jumps once. Seen in sdl-cher without cher (`/tmp/fingers captured`): the page's row of buttons goes as the program takes the
+fingers, and the picture grows from 2113 to 2202 pixels. The mouse then moves 44 or 45 pixels up or down where it should move sideways only.
+
+Twelve rounds each in Chrome, 25 December, 13:19 to 13:28, load 73 to 95 (rounds in which the mouse jumped):
+
+| The probe's fingers | Old page | With the page's mend |
+|---|---|---|
+| height worked out anew after the picture grew, as the test did (its finger really moves) | 1 | 8 |
+| height fixed on the screen | 10 | 3, and one finger first read at 0.12 instead of 0.40 |
+| go down once the canvas shows the program's frame at full size | 0 | 0 |
+
+The first row is the test's own fault: the old page happened to hide its movement. The second is the one that counts. sdl-cher now waits as in the third, so no test
+shows the jump any more. To see it again: put the fingers down as soon as the canvas is wider than 320, at a fixed height, and read the mouse's movement across and down.
+
+A mouse the browser holds should not have this: its movement comes from the device, and input@0 passes that on (read, not measured). For a finger the movement has to be
+the difference of two places in one and the same size, so it needs the size with each place as well.
+
 **Not the answer:** SDL dividing by the size of the frame it set. It helps only programs that draw through SDL's window surface; Xonotic and 0 A.D. draw on gpu@0,
 where SDL knows no frame.
 
-**The answer to weigh:** the record carries the size it was measured in, so that a program divides by that. It is touch@0's contract (`host/touch/touch.h`,
+**The answer to weigh:** the record carries the size it was measured in, so that a program divides by that, and takes a movement from two places in one size. It is touch@0's contract (`host/touch/touch.h`,
 `dolly-touch-0.wat`), and input@0's if the pointer gets the same.
 
 **What it rebuilds:** touch.h is part of the kernel's and libdolly-touch's sources, so the kernel and with it every image; then SDL2, Godot and tina have to use it.
 A round of its own size: only together with other core changes.
 
-**Done when** the two last rows read 0.400, in Chrome and Firefox. `demos/sdl2/test/sdl2-turn-browser.mjs` prints the fourth ("late") without checking it; it is checked then.
+**Done when** the two last rows read 0.400 and a resting finger moves no held pointer while the picture grows, in Chrome and Firefox. `demos/sdl2/test/sdl2-turn-browser.mjs` prints the fourth ("late") without checking it; it is checked then.
