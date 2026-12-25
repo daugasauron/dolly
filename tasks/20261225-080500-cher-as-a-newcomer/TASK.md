@@ -184,3 +184,8 @@ server's opaque black for a picture, so the words "mousepad starts" ended when t
   starts, `cher-desk.mojo` and `cher-tiles.mojo` have the native cases.
 
 State: written; the two native tests pass. No image built yet with it, no browser run.
+
+Played before the change (26 December, 06:07, Chrome, the copy with the first mend only): the word moves, by mouse from x 95 to 23 with the
+numbers 87 pixels to the left, by finger 13 pixels to the left. Mousepad's window was not black in any picture, one each 0.2 to 0.3 s: by mouse,
+two starts, "mousepad starts" stood until its text field was there; by finger the pictures ended before it had drawn. So the first
+mend was enough for Mousepad started by enya; the second is for programs that draw long after their window opens, which nobody has played yet.
