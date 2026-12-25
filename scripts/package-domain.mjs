@@ -64,7 +64,8 @@ ${rows.map(row => row.split("|").slice(1, 3)).map(([name, about]) => `        <d
 }
 
 // A demo's own page (demos/IMAGE/public/) stands at its image's address, in place of the ordinary
-// page. It names the runtime and the images from there ("../host/..."): a version has a folder of its own.
+// page. It names the runtime and the images from there ("../host/..."): a version has a folder of its own. Its
+// <main id="dolly"> gets the ordinary page's records of the image, so that the release's check is one for all pages.
 export async function ownPages(site, images, demos = new URL("../demos/", import.meta.url)) {
   for (const image of images) {
     const folder = new URL(`${image}/public/`, demos), files = await readdir(folder).catch(() => []);
@@ -73,7 +74,13 @@ export async function ownPages(site, images, demos = new URL("../demos/", import
       const rooted = /(?:(?:src|href)=|from |import |import\(|url\()["']?\/(?!\/)[^\s"')]*/.exec(await readFile(new URL(file, folder), "utf8"));
       if (rooted) throw Error(`demos/${image}/public/${file}: ${rooted[0]} is found from the server's root, not the site's: write it from "../"`);
     }
+    const address = resolve(site, image, "index.html"), own = await readFile(new URL("index.html", folder), "utf8");
+    const records = / data-image-records="[^"]*"/.exec(await readFile(address, "utf8"))?.[0], place = '<main id="dolly"';
+    if (!records || own.split(place).length !== 2 || own.includes("data-image-records")) {
+      throw Error(`demos/${image}/public/index.html: needs one ${place}> for the image's records, which packaging writes`);
+    }
     await cp(folder, resolve(site, image), { recursive: true });
+    await writeFile(address, own.replace(place, () => place + records));
   }
 }
 
