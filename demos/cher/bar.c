@@ -38,7 +38,7 @@ static struct { int space; char name[40]; } waits[8];
 static int wait_count, unused, fingers, handheld;
 /* What amy fetches: the package, and how much of it. */
 static char fetching[320]; /* NAME N of M MB, NAME unpacking 3 s or NAME starting 3 s NOTE, for cher; and as the bar says it. */
-static char fetching_said[160];
+static char fetching_said[320];
 /* The clipboard as it was, that a copy is said for a while: a drag over text copies without a word. */
 enum { COPIED_SECONDS = 3, CLIP_BYTES = 262144 };
 static char clip[CLIP_BYTES], news[CLIP_BYTES];
@@ -103,6 +103,9 @@ static void draw(void) {
   }
   x += gap;
   if (fetching[0]) {
+    /* What there is to know before it is there (;), where there is room for it. */
+    char *note = strchr(fetching_said, ';');
+    if (note != NULL && right - text_width((float)size, fetching_said) - 2 * gap <= x) *note = 0;
     right -= text_width((float)size, fetching_said) + 2 * gap;
     if (right > x) put(right, fetching_said, ACCENT, "run enya");
   }
@@ -202,6 +205,8 @@ static void read_fetching(void) {
       snprintf(fetching, sizeof(fetching), "%.60s %s %ld s%s", entry->d_name, step, since, note);
       if (since < 3) snprintf(fetching_said, sizeof(fetching_said), "%s %.60s", step, entry->d_name);
       else snprintf(fetching_said, sizeof(fetching_said), "%s %.60s, %ld s", step, entry->d_name, since);
+      const size_t said = strlen(fetching_said);
+      if (note[0]) snprintf(fetching_said + said, sizeof(fetching_said) - said, ";%s", note);
       continue;
     }
     double unpacked = 0;

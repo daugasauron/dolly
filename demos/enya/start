@@ -142,6 +142,8 @@ case "$1" in
         *) echo "note takes the whole page until you quit it" ;;
       esac >> "$said"
     fi
+    # Its window comes at once and is empty for long.
+    test "$name" != godot-editor || echo "note black for up to a minute" >> "$said"
     case "$command" in
       "/usr/share/cher/run x "*) ready=/tmp/enya/.ready-$name; rm -f "$ready"; export CHER_READY=$ready CHER_NAME=$name ;;
       *) ready= ;;
