@@ -80,6 +80,10 @@ node scripts/site-release.mjs verify "${domain}" . ||
 [[ -f "${domain}/agents/index.html" ]] || stop "${domain} has not the domain's pages: bash scripts/package-pages.sh RELEASES slopshare.dev"
 grep -q 'src="./site/windows.mjs"' "${domain}/index.html" && [[ -f "${domain}/images/index.html" ]] ||
   stop "${domain}'s front page is not sites/slopshare.dev/index.html, with the menu of images at images/"
+# The demos with a card there to which no recording links.
+cards="$(sed -n '/id="demos"/,/<\/nav>/p' "${domain}/index.html" | grep -o 'href="\./[^/"]*/' | cut -d/ -f2 | sort -u)" ||
+  stop "${domain}'s front page has no demos' cards"
+unfilmed="$({ grep -o 'href="\.\./[^/"]*/' "${domain}/agents/index.html" || true; } | cut -d/ -f2 | sort -u | comm -23 <(echo "${cards}") - | paste -sd' ')"
 
 npm_dir="build/npm-${version}"
 if [[ -z "${showcase}" ]]; then
@@ -134,6 +138,7 @@ cat <<COMMANDS
    Nothing was tagged, pushed, published or deployed. In ${project_dir}, the candidate:
    npm run serve ${releases}    its site as it will be deployed (DOLLY_PORT, 8080 by default)
    node scripts/npm-registry.mjs ${npm_dir}    its npm packages, for npm_config_registry
+   Demos without a recording: ${unfilmed:-none}. Film them now, or name them as missing in the release's notes.
    A release candidate ends here. The owner runs:
 4  git tag -a ${version} -m "Dolly ${version#v}" ${commit}
    git push origin main ${version}
@@ -151,7 +156,7 @@ ${digests}   bash scripts/publish-npm.sh ${npm_dir}    (in a terminal: npm signs
    node scripts/published-version.mjs check https://daugasauron.com ${deployment} ${version}
    node scripts/published-version.mjs boot ${site} ${version} chromium
 8  mv ${deployment}/${version} ${archive}/ && rm -rf ${deployment}
-   Videos recorded on ${site}/${version}/ may be added later: the page, posters and videos.sha256 committed to
+   The missing recordings (${unfilmed:-none}) are made on ${site}/${version}/: the page, posters and videos.sha256 committed to
    sites/slopshare.dev/agents/, the videos uploaded (scripts/fetch-showcase-videos.sh):
    bash scripts/package-pages.sh ${releases} slopshare.dev && bash scripts/release-checklist.sh --showcase ${releases} ${archive}
    After it, the next version: DOLLY_VERSION in page/version.mjs.
