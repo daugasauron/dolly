@@ -54,7 +54,6 @@ pageStyle.replaceSync(`
   .dolly-terminal .page-corner button { cursor: pointer; pointer-events: auto; }
   .dolly-terminal .page-corner > * button { padding: 0 0.4rem; color: inherit; background: var(--dolly-ui-raised);
     border: 1px solid var(--dolly-ui-quiet); font: inherit; }
-  .dolly-terminal #gpu-status button { min-width: 44px; min-height: 44px; margin-left: 0.6rem; float: right; font-size: 20px; }
   @media (max-width: 640px) { .dolly-terminal #bootstrap-log { padding: 0.65rem 0.75rem; } }
 `);
 
