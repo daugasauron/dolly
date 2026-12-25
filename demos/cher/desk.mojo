@@ -1054,6 +1054,11 @@ struct Desk(Movable):
                     return String(wait.name, " did not open. Come back here to try again.")
                 var words = fetching.split()
                 if len(words) == 5 and words[2] == "of" and words[0].lower().startswith(wait.name.lower()):
+                    # amy counts what it was given, and is given nothing before the download is whole.
+                    if words[1] == "0":
+                        return String(wait.name, " is fetched and opens here: ", words[3], " MB")
+                    if words[1] == words[3]:
+                        return String(wait.name, " has come, and opens here once it is unpacked.")
                     try:
                         self.ground_share = min(Int(String(words[1])) * 1000 // max(Int(String(words[3])), 1), 1000)
                         return String(wait.name, " is fetched and opens here: ", words[1], " of ", words[3], " MB")
