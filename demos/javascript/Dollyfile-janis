@@ -12,7 +12,7 @@ REQUIRES HOST threads@0
 # and a third, node:test, when it is asked for.
 # WebAssembly modules run in WAMR's fast interpreter, compiled into the runner.
 FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
-INSTALL /demos/javascript/Dollyfile-quickjs 09d572cbe46708980dccfd5441db89077b107820d1b86cbe831586efcf272745
+INSTALL /demos/javascript/Dollyfile-quickjs 884e2fe6ee09a6634b0dfa9422d1f4d50db30081408bd407dd654f62cd0c798c
 INSTALL /Dollyfile-libdolly-download 008ea9f50e413dd3d8babaae4ce93f396881cbfb67e01d8b6196327d039df3db
 INSTALL /Dollyfile-libdolly-http 300082668a12e9dbee8f8213c0294d92059c702f8f9c068542fd54e7b1ccb3c5
 
