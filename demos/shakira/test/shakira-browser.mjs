@@ -70,7 +70,8 @@ for (const browser of browsers) await demoTest(`shakira${phone ? " on a phone's 
     await page.keyboard.type("term", { delay: 40 }); await delay(500);
     await shot("5-programs");
     await page.keyboard.press("Enter"); await delay(6000);
-    await type("printf '\\033[42m\\033[2J\\033[H'");
+    // A green by its number: of the sixteen names the terminal shows only yellow and grey in colour.
+    await type("printf '\\033[48;5;34m\\033[2J\\033[H'");
     const green = "g > 90 && r < 90 && b < 120";
     await until("what is typed reaches the new shell", async () => (await found(green))?.count > 30_000, 15_000);
     await shot("6-typed");
