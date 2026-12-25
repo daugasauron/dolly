@@ -1,6 +1,6 @@
 # A sandbox in your product
 
-You have a sandbox from [the README](../README.md#a-sandbox-of-your-own), and people are to use it inside a
+You have a sandbox from [the README](https://github.com/daugasauron/dolly#a-sandbox-of-your-own), and people are to use it inside a
 product of yours. This page says who decides what, where a key may stand, what is kept, and how you update.
 
 ## Put it into your page

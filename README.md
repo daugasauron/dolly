@@ -80,18 +80,22 @@ Ask the person four things, and take the default where they have no wish:
 Never ask for a key, and never write one into a file, not even an example's: the person types it into the page, or
 their gateway holds it. Never add an address they did not name.
 
-Then follow the example below, in its order: **`init` first, with the tools in its command**. It makes the folder and
-every file in it, the recipe with its pinned rows and `package.json` among them. Do not make the folder, the recipe
-or `package.json` yourself: change the files `init` wrote.
+Then run these, with their name and tools:
 
-Check your work. Both commands end by themselves, with 0 if all is well and
-otherwise with a message that says what is not:
+```sh
+npx -y @daugasauron/dolly-build init my-agent git sqlite
+cd my-agent
+```
+
+`init` comes first: it makes the folder and every file in it, the recipe and `package.json` among them. Do not write
+those yourself. Change the files it wrote, as the example below does, and check your work:
 
 ```sh
 npm run build
 npm run check
 ```
 
+Both end by themselves, with 0 if all is well and otherwise with a message that says what is not.
 `npm run check` opens the finished page in a browser without a window and prints its first screen. With a model
 that needs no key in the page, `npm run check -- --ask "Which files are in your workspace?"` has the agent answer,
 and fails if it does not. Read the answer: the command knows that there was one, not that it is right. `npm start`
