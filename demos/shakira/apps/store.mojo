@@ -4,8 +4,8 @@ A press on one says what it is, how much it fetches and what it brings; Get fetc
   store [GROUP]
 
 It asks amy through /etc/shakira/bring, which writes how far it is to /tmp/shakira/doing/PACKAGE and why it failed to
-/tmp/shakira/failed/PACKAGE. The groups are /etc/shakira/groups' (`NAME: PACKAGE ...` a line); a package in none of them is a part of
-others, found by its name alone."""
+/tmp/shakira/failed/PACKAGE. What a package is for, its group and how it is used are the guide's (demos/enya/Dollyfile-amy-guide);
+one that is not in it is a part of others, found by its name alone."""
 
 from std.os.path import exists
 from std.sys import argv
@@ -19,7 +19,8 @@ comptime LISTED = "/tmp/shakira/amy"
 comptime APPS = "/usr/share/cher/apps"
 comptime NAMES = "/usr/share/amy-categories/categories"
 comptime ICONS = "/usr/share/amy-categories/icons/"
-comptime GROUPS = "/etc/shakira/groups"
+comptime GUIDE = "/usr/share/amy/guide"
+comptime LEFT_OUT = "/etc/shakira/left-out"
 comptime SIZES = "/etc/shakira/sizes"
 comptime IMAGE = "/etc/dolly/image.manifest"
 comptime DOING = "/tmp/shakira/doing/"
@@ -32,6 +33,8 @@ struct Package(Copyable, Movable):
     var package: String  # What amy calls it.
     var name: String
     var about: String
+    var other: String  # Words that find it.
+    var use: String  # A line that runs as it stands.
     var group: Int
     var megabytes: Float64
     var opens: Bool  # It has a window; else a shell shows its commands.
@@ -45,6 +48,8 @@ struct Package(Copyable, Movable):
         self.package = package
         self.name = package
         self.about = about
+        self.other = String()
+        self.use = String()
         self.group = -1
         self.megabytes = 0
         self.opens = False
@@ -82,8 +87,10 @@ struct Store(Program, Movable):
         self.asked = False
         self.word = List[Tuple[String, String]]()
         self.icon_side = 0
-        for line in lines_of(GROUPS):
-            self.groups.append(String(line.split(":")[0]))
+        for line in lines_of(GUIDE):
+            var name = group_of(line)
+            if name and name not in self.groups:
+                self.groups.append(name)
         for n in range(len(self.groups)):
             if self.groups[n] == group:
                 self.group = n
@@ -105,9 +112,10 @@ struct Store(Program, Movable):
         for p in self.packages:
             images.append((p.package, p.icon))
         self.packages.clear()
+        var left_out = lines_of(LEFT_OUT)
         for line in lines:
             var parts = line.split(" ", 1)
-            if len(parts) < 2:
+            if len(parts) < 2 or String(parts[0]) in left_out:
                 continue
             var rest = String(parts[1].strip())
             var here = rest.startswith("installed")
@@ -154,16 +162,23 @@ struct Store(Program, Movable):
             var i = self.at(String(parts[0].strip()))
             if i >= 0 and len(parts) > 1:
                 self.packages[i].name = String(parts[1].strip())
-        var group = ALL
-        for line in lines_of(GROUPS):
-            group += 1
-            var order = 0
-            for word in line.split(":", 1)[1].split():
-                var i = self.at(String(word))
-                order += 1
-                if i >= 0 and self.packages[i].group < 0:
-                    self.packages[i].group = group
-                    self.packages[i].order = order
+        var order = 0
+        for line in lines_of(GUIDE):
+            var parts = line.split("|", 5)
+            var i = self.at(String(parts[0]))
+            if len(parts) != 6 or i < 0:
+                continue
+            order += 1
+            ref p = self.packages[i]
+            p.order = order
+            p.about = String(parts[2])
+            p.other = String(parts[3])
+            p.megabytes = max(p.megabytes, number(String(parts[4])))
+            p.use = String(parts[5])
+            var name = group_of(line)
+            for n in range(len(self.groups)):
+                if self.groups[n] == name:
+                    p.group = n
         self.find()
 
     def find(mut self):
@@ -180,7 +195,7 @@ struct Store(Program, Movable):
                     rank = 3000
                 elif name.find(typed) >= 0 or p.package.find(typed) >= 0:
                     rank = 2000
-                elif (" " + p.about.lower()).find(" " + typed) >= 0:
+                elif String(" ", p.about.lower(), " ", p.other).find(" " + typed) >= 0:
                     rank = 1000
                 else:
                     continue
@@ -538,6 +553,14 @@ struct Store(Program, Movable):
             for line in folded("It did not come: " + why[len(why) - 1], wide // max(kit.cell, 1), 5):
                 _ = kit.write(list, line, x, y, BAD)
                 y += kit.line
+        if self.packages[n].use:
+            var use = String(self.packages[n].use)
+            _ = kit.write(list, "for example" if use.startswith("$") else "in C, with", x, y, QUIET)
+            y += kit.line
+            for line in folded(use, wide // max(kit.cell, 1), 4):
+                _ = kit.write(list, line, x, y, ACCENT)
+                y += kit.line
+            y += kit.css(10)
         # The commands it brought.
         if self.packages[n].here:
             var tools = String()
@@ -554,6 +577,14 @@ struct Store(Program, Movable):
 
 
 comptime TOUCH_ROW = 44
+
+
+def group_of(line: String) -> String:
+    """The guide's group as a list's name: `tool: Pack and check files` without its kind."""
+    var parts = line.split("|", 5)
+    if len(parts) != 6 or line.startswith("#"):
+        return String()
+    return String("Programs") if parts[1] == "app" else String(parts[1][byte = parts[1].find(": ") + 2 :])
 
 
 def megabytes(p: Package) -> String:

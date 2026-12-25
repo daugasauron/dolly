@@ -171,7 +171,9 @@ def stills(mut hall: Hall, supply: Supply):
         var path = String(STILL, name, ".png\0")
         var size: List[Int32] = [0, 0]
         if external_call["still_size", Int32](path.unsafe_ptr(), size.unsafe_ptr()) == 0:
-            continue
+            if not hall.wishes[n].poster:
+                continue
+            size = [960, 600]
         var most = hall.asked()
         var by = min(Float32(most[0]) / Float32(size[0]), Float32(most[1]) / Float32(size[1]))
         hall.still_for(n, name + NOT_YET, max(Int(Float32(size[0]) * by), 1), max(Int(Float32(size[1]) * by), 1))
@@ -180,7 +182,10 @@ def stills(mut hall: Hall, supply: Supply):
 def hang(mut stage: Stage, s: Sheet, title: String) raises:
     var path = String(STILL, title.split(",")[0], ".png\0")
     var pixels = List[UInt32](length=s.width * s.height, fill=0xFF1F1F1F)
-    _ = external_call["still_read", Int32](path.unsafe_ptr(), pixels.unsafe_ptr(), Int32(s.width), Int32(s.height))
+    if external_call["still_read", Int32](path.unsafe_ptr(), pixels.unsafe_ptr(), Int32(s.width), Int32(s.height)) == 0:
+        var size = Float32(s.height) * 0.12
+        var name = String(title.split(",")[0])
+        write_text(pixels, s.width, s.height, (s.width - text_width(size, name)) // 2, Int(Float32(s.height) * 0.42), size, name, YELLOW)
     stage.device.write(stage.pixels, s.place, pixels.unsafe_ptr(), len(pixels))
     stage.halves(s)
 
@@ -266,7 +271,7 @@ struct Leader(Movable):
 
     def key(mut self, key: String, mut hall: Hall, mut front: Front):
         """What the KEY after the leader does; one that means nothing ends it."""
-        if key.byte_length() == 1 and "1" <= key <= "4":
+        if key.byte_length() == 1 and "1" <= key <= "6":
             act(String("room ", key), hall, front)
         elif key == "," or key == "." or key == "<" or key == ">":
             hall.beside(-1 if key == "," or key == "<" else 1, key == "<" or key == ">")
@@ -372,6 +377,9 @@ def act(word: String, mut hall: Hall, mut front: Front):
             hall.wishes.insert(1 if len(hall.wishes) > 0 and hall.wishes[0].began > 0 else 0, Wish(hall.room, String("/etc/shakira/open '", rest, "'")))
         elif what == "bring" or what == "shell":
             start(String("/etc/shakira/bring ", what, " ", rest))
+        elif what == "pipe":
+            if hall.focused() != 0:
+                hall.box_for(hall.focused(), False, 0, 0)
         elif what == "straight":
             hall.straight()
         elif what == "next":
@@ -421,6 +429,8 @@ def window_menu(hall: Hall, i: Int) -> List[Item]:
     var items: List[Item] = [Item("as it was" if w.large else "large", "large", "f"), Item("put away", "away", "d"), Item("straight before you", "straight", "c")]
     items.append(Item("onto a wall", "wall", "u"))
     items.append(Item("in from the terrace" if w.outside else "onto the terrace", "terrace", "x"))
+    if hall.cables.end(w.id) >= 0 and hall.cables.ends[hall.cables.end(w.id)].pours:
+        items.append(Item("into another program", "pipe", "|"))
     items.append(Item("its past", "past", "p"))
     for room in range(ROOMS):
         if room != hall.room:
@@ -452,6 +462,9 @@ def compile_room() raises:
     browser keeps what it compiled while this one lives; it ends once the window manager has drawn with it."""
     var stage = Stage(16, 16)
     stage.set(List[Sheet](), Eye(vec(0, 0, 100), Turn.none(), 0, 0, 100, 0, 1), 0, 0)
+    stage.strands.append(Strand(1, True))
+    for n in range(2):
+        stage.strands[0].points.append(vec(0, 0, Float32(n)))
     stage.draw()
     stage.device.synchronize()
     mark("/built")
@@ -674,7 +687,7 @@ def main() raises:
         if hall.tilt.file:
             ready.append(PollFd(hall.tilt.file.value().fd, POLL_IN, 0))
         var busy = (hall.moving or hall.changed or (not stage.built and stage.sketch_step > 0)) and not covered
-        _ = poll(Span(ready), 1 if pace.flying else (0 if busy else max(pace.timeout(), -1) if pace.timeout() > 0 else (4 if framed else 8 if folders.folders or waiting else 100)))
+        _ = poll(Span(ready), 1 if pace.flying else (0 if busy else max(pace.timeout(), -1) if pace.timeout() > 0 else (4 if framed else 8 if folders.folders or waiting else 50 if hall.cables.ends else 100)))
         if ready[2].revents & POLL_IN:
             break
         hall.now = Int(perf_counter_ns()) // 1_000_000
@@ -682,6 +695,8 @@ def main() raises:
             tell_me.taken()
             told(hall)
         folders.look(hall)
+        if hall.cables.look(hall.now):
+            hall.moving = True
         if hall.keeps:
             hall.keeps = False
             keep(stage, hall)
@@ -844,7 +859,8 @@ def main() raises:
                 if hall.next_wish(stage.built and hall.now - hall.opened_at > 2000):
                     hall.wishes[0].began = hall.now
                     hall.renamed = True
-                    start(hall.wishes[0].command)
+                    hall.wishes[0].cable = hall.cables.number()
+                    start(String("CABLE=", hall.wishes[0].cable, " ", hall.wishes[0].command))
             elif hall.now - hall.wishes[0].began > 15_000:
                 hall.waive()
         if shown > 0 and hall.now - housekept > 2000 and len(hall.hands) == 0:
@@ -892,7 +908,7 @@ def main() raises:
             if fetch:
                 start(fetch)
             for wish in hall.wishes:
-                if wish.lacks and not wish.waits and wish.still == 0:  # Asked for now, and not here yet.
+                if wish.still == 0 and (wish.poster or (wish.lacks and not wish.waits)):  # Asked for now, and not here yet; or its window was closed.
                     stills(hall, supply)
                     break
             supply.tell(hall, front.doing)
@@ -956,6 +972,7 @@ def main() raises:
             stage.nested = hall.doll.rest.copy()
             stage.lights = hall.lights()
             stage.day = hall.day * hall.day * (3 - 2 * hall.day)
+            stage.strands = hall.strands()
             stage.set(hall.shown(), hall.eye, seconds, hall.yaw * 0.6 + 0.1)
             if not stage.built and stage.sketch():
                 if frames == 0:

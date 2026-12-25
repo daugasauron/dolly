@@ -4,6 +4,7 @@ found by the ray that drew it."""
 
 from std.math import atan2, cos, exp, floor, pi, sin, sqrt
 
+from cable import Cables, Rope, leaves, socket
 from hang import Hung
 from doll import Doll
 from past import Past
@@ -11,7 +12,7 @@ from shards import Broken
 from tilt import Tilt
 from sheet import CUT, GLASS, OBJECT, OUTSIDE, PAPER, PLINTH, SHARDED, TO_ROOM, TO_SKY, WALL, walls_of
 from space import Turn, Vec, dot, length, unit, vec
-from stage import Eye, Sheet, Stage
+from stage import Eye, Sheet, Stage, Strand
 from tina import (
     CAPTURE, CAPTURED, CLOSE, FOCUS, KEY, MOTION, POINTER, PRESS, PRIMARY, RELEASE, RESIZE, SCROLL, SHOWN, Change, Record, Sent,
 )
@@ -29,8 +30,9 @@ comptime TITLE = 8  # On a title and not moved yet.
 comptime RESIZES = 9  # Pulls a window's edge.
 comptime MODEL = 10  # In the model of the house: goes into the room there, or carries its window,
 comptime SPIN = 11  # or turns the model.
+comptime PLUG = 12  # Has a cable's end.
 comptime HOLD = 350  # ms a finger rests on a window before it lifts it, where a drag scrolls the house.
-comptime ROOMS = 4
+comptime ROOMS = 6
 comptime NONE = -1
 
 comptime IN_CONTENT = 0  # Of a window: its program's picture, its title, and the title's three marks from the right.
@@ -127,9 +129,15 @@ struct Wish(Copyable, Movable):
     var lacks: String  # The package that is still to be fetched for it (Supply.look), empty: it can start.
     var typed: Bool  # Somebody has typed into another window since it was asked for.
     var hung: Bool  # Its picture hung at ANGLE and RISE, where the window comes.
+    var poster: Bool  # Only its picture hangs, until that is pressed; and it was one (POSTED): it is again when its window is closed.
+    var posted: Bool
+    var cable: Int  # The number its box has among the cables, 0 none.
 
     def __init__(out self, room: Int, command: String):
         self.still = 0
+        self.cable = 0
+        self.poster = False
+        self.posted = False
         self.was = 0
         self.waits = False
         self.typed = False
@@ -285,6 +293,7 @@ struct Hall(Movable):
     var tilt: Tilt
     var doll: Doll
     var broken: List[Broken]
+    var cables: Cables
     var ended: List[Sheet]  # Those that have faded: their pixels are to be given back.
     var room: Int  # The one the eye is in, or was in last.
     var columns: Int  # The house's rooms side by side, and over each other.
@@ -364,10 +373,11 @@ struct Hall(Movable):
         self.tilt = Tilt()
         self.doll = Doll()
         self.broken = List[Broken]()
+        self.cables = Cables()
         self.ended = List[Sheet]()
         self.room = 0
-        self.columns = 2
-        self.floors = 2
+        self.columns = 2 if height > width else 3
+        self.floors = ROOMS // self.columns
         self.stilled = 0
         self.unwanted = 0
         self.pressed = 0
@@ -381,7 +391,7 @@ struct Hall(Movable):
         self.housed = False
         self.leader = -1
         self.pointed = 0
-        self.names = [String("desk"), String("agents"), String("play"), String("film")]
+        self.names = [String("home"), String("amy"), String("office"), String("pictures"), String("demos"), String("workshop")]
         self.signs = List[Sheet]()
         self.renamed = True
         self.still = False
@@ -420,7 +430,7 @@ struct Hall(Movable):
         """How many of the room's programs are still to be fetched."""
         var count = 0
         for wish in self.wishes:
-            count += 1 if wish.room == room and wish.lacks else 0
+            count += 1 if wish.room == room and wish.lacks and not wish.poster else 0
         return count
 
     def begins(self, room: Int) -> Bool:
@@ -699,6 +709,7 @@ struct Hall(Movable):
         self.unstill(wish.still)
         before = min(before, len(self.order))
         self.opened_at = self.now
+        self.cables.open(wish.cable, change.id)
         w.wish = wish^
         self.windows.append(w^)
         var sheet = Sheet(max(change.width, 1), max(change.height, 1), self.strip())
@@ -793,7 +804,8 @@ struct Hall(Movable):
 
     def wishing(mut self, var wish: Wish):
         """A window that will open, after those before it. The room's sign says so until it is there."""
-        self.one_due(wish.room)
+        if not wish.poster:
+            self.one_due(wish.room)
         self.wishes.append(wish^)
 
     def next_wish(mut self, quiet: Bool) -> Bool:
@@ -801,7 +813,7 @@ struct Hall(Movable):
         at work (QUIET), of the others. On a phone only the programs of a room one enters start; none before it is here. False: none now."""
         for turn in range(3 if quiet and not self.held else 2):
             for n in range(len(self.wishes)):
-                if self.wishes[n].lacks:
+                if self.wishes[n].lacks or self.wishes[n].poster:
                     continue
                 if turn == 2 or not self.wishes[n].waits or (turn == 1 and self.wishes[n].room == self.room and not (self.held and self.out)):
                     var wish = self.wishes.pop(n)
@@ -857,9 +869,10 @@ struct Hall(Movable):
         """A still hung into another ROOM, its program with it."""
         for n in range(len(self.wishes)):
             if self.wishes[n].still == id and self.wishes[n].room != room:
-                self.not_due(self.wishes[n].room)
+                if not self.wishes[n].poster:
+                    self.not_due(self.wishes[n].room)
+                    self.one_due(room)
                 self.wishes[n].room = room
-                self.one_due(room)
                 return
 
     def one_due(mut self, room: Int):
@@ -876,12 +889,28 @@ struct Hall(Movable):
         """The Nth of them does not open."""
         var wish = self.wishes.pop(n)
         self.unstill(wish.still)
-        self.not_due(wish.room)
+        if not wish.poster:
+            self.not_due(wish.room)
+        if wish.posted:
+            self.post(wish)
+
+    def post(mut self, was: Wish):
+        """The picture of a program that is closed, or did not open, hangs where that was."""
+        var wish = Wish(was.room, String(was.command))
+        wish.poster = True
+        wish.waits = True
+        wish.given = was.given
+        wish.angle = was.angle
+        wish.rise = was.rise
+        wish.wide = was.wide
+        wish.high = was.high
+        self.wishes.append(wish^)
 
     def refuse(mut self):
         """The still that was closed goes, and its program does not come."""
         for n in range(len(self.wishes)):
             if self.wishes[n].still == self.unwanted:
+                self.wishes[n].posted = False
                 self.waive(n)
                 break
         self.unwanted = 0
@@ -893,7 +922,7 @@ struct Hall(Movable):
         var text = String("evening\n" if self.to_day > 0.5 else "night\n", "letters ", self.text, "\n")
         text += "glass\n" if self.glass else ""
         for wish in self.wishes:  # What has not opened yet.
-            text += String("window ", wish.room + 1, " ")
+            text += String("poster " if wish.poster or wish.posted else "window ", wish.room + 1, " ")
             if wish.given:
                 text += String(wish.angle, " ", wish.rise, " ", wish.wide, " ", wish.high, " ", wish.how, " ")
             text += wish.command + "\n"
@@ -914,7 +943,7 @@ struct Hall(Movable):
             var rise = w.kept_rise if w.large else (self.hung[i].home[1] if how == "left" or how == "right" else w.rise)
             var wide = Float32(w.kept_w) * w.kept_size if w.large else Float32(s.width) * w.size
             var high = Float32(w.kept_h) * w.kept_size if w.large else Float32(s.height) * w.size
-            text += String("window ", w.room + 1, " ", angle, " ", rise / h, " ", wide / h, " ", high / h, " ", how, " ", w.wish.command, "\n")
+            text += String("poster " if w.wish.posted else "window ", w.room + 1, " ", angle, " ", rise / h, " ", wide / h, " ", high / h, " ", how, " ", w.wish.command, "\n")
         return text + ("house\n" if self.out else String("room ", self.room + 1, "\n"))
 
     def opened(self) -> String:
@@ -940,6 +969,7 @@ struct Hall(Movable):
         if i < 0:
             return
         self.past.forget(stage, id)
+        self.cables.gone(id)
         var struck_x: Float32 = 0
         var struck_y: Float32 = 0
         var broken = self.sheets[i].material < OBJECT and self.sheets[i].seen > 0.5
@@ -949,6 +979,8 @@ struct Hall(Movable):
             if under[0] == i:
                 struck_x = under[1].x
                 struck_y = under[1].y
+        if self.windows[i].wish.posted:
+            self.post(self.windows[i].wish.copy())
         _ = self.windows.pop(i)
         var last = self.sheets.pop(i)
         if broken:
@@ -1104,7 +1136,7 @@ struct Hall(Movable):
                 return "move"
             if hand.does == RESIZES:
                 return edge_shape(hand.edge_x, hand.edge_y)
-            if hand.does == ROOM or hand.does == SPIN or (hand.does == MODEL and hand.id != 0):
+            if hand.does == ROOM or hand.does == PLUG or hand.does == SPIN or (hand.does == MODEL and hand.id != 0):
                 return "move"
         if self.gone_out > 0:
             return "pointer" if self.out and stage.room_at(self.eye, x, y) >= 0 else "default"
@@ -1116,6 +1148,9 @@ struct Hall(Movable):
             return "ew-resize"
         if self.fingers:
             return "default"
+        self.cables.hovered = self.plug_at(stage, x, y)
+        if self.cables.hovered[0] != 0:
+            return "pointer"
         var grip = self.grip(stage, x, y)
         if grip.id != 0:
             return edge_shape(grip.x, grip.y)
@@ -1281,6 +1316,7 @@ struct Hall(Movable):
                 self.sheets[n].scale = w.tall * metre / Float32(self.sheets[n].height)
                 self.sheets[n].seen = 1 if self.sheets[n].place >= 0 else 0
                 self.sheets[n].heights.clear()
+        moves = self.step_cables(dt) or moves
         self.moving = moves
         return moves
 
@@ -1546,6 +1582,11 @@ struct Hall(Movable):
             self.hands.append(Hand(contact, LEAF, 0, x, y, Float32(self.past.pulled), self.now))
             self.moving = True
             return
+        if not turns and not second:
+            var plug = self.plug_at(stage, x, y)
+            if plug[0] != 0:
+                self.pull_cable(plug[0], plug[1], contact, x, y)
+                return
         if contact == 0 and not self.fingers and not turns and not second:
             var grip = self.grip(stage, x, y)
             if grip.id != 0:
@@ -1808,6 +1849,8 @@ struct Hall(Movable):
             self.past.pull(Int(self.hands[n].far - (x - self.hands[n].began_x) / Float32(self.css(26))))
         elif does == CONTENT and i >= 0:
             self.forward(stage, i, record^, x, y)
+        elif does == PLUG:
+            self.lead_cable(stage, n)
         elif does == RESIZES and i >= 0:
             var from_ = self.onto(self.hands[n].sheet, self.hands[n].began_x, self.hands[n].began_y)
             var to = self.onto(self.hands[n].sheet, x, y)
@@ -1954,6 +1997,8 @@ struct Hall(Movable):
                 else:
                     self.past.open = 0
                     self.arrange()
+        elif self.hands[n].does == PLUG:
+            self.drop_cable(n, off < Float32(self.css(9)))
         elif self.hands[n].does == ROOM and self.out:
             self.to_climb = (self.to_climb + (y - self.hands[n].last_y) * 5 * self.out_scale / max(self.above, Float32(1))).clamp(0, 1)
         else:
@@ -2118,7 +2163,7 @@ struct Hall(Movable):
         self.width = width
         self.height = height
         self.scale = scale
-        self.columns = 1 if self.tall() else 2
+        self.columns = 2 if self.tall() else 3
         self.floors = ROOMS // self.columns
         self.fingers = self.held or small
         var size = self.asked()
@@ -2537,6 +2582,167 @@ struct Hall(Movable):
             return IN_CONTENT
         var from_right = Int((Float32(s.width) / 2 - at[0]) / (Float32(s.strip) * MARK))
         return IN_CLOSE if from_right == 0 else (IN_LARGE if from_right == 1 else (IN_SMALL if from_right == 2 else IN_TITLE))
+
+    def plug_at(self, stage: Stage, x: Float32, y: Float32) -> Tuple[UInt64, Bool]:
+        """The window whose socket is there, and whether it is the one its output comes out of; 0 none."""
+        var found = UInt64(0)
+        var out = False
+        var near = Float32(self.css(Float32(26) if self.held else Float32(14)))
+        var hit = stage.under(self.eye, x, y, self.sheets)
+        for end in self.cables.ends:
+            var i = self.find(end.id)
+            if i < 0 or not self.plugged(i):
+                continue
+            for side in range(2):
+                if not (end.pours if side == 0 else end.takes):
+                    continue
+                var there = stage.on_screen(socket(self.sheets[i], side == 0))
+                var away = sqrt((there[0] - x) * (there[0] - x) + (there[1] - y) * (there[1] - y))
+                if there[2] > 0 and away < near and (hit[0] < 0 or hit[0] == i or hit[1].far > there[2] * 0.99):
+                    near = away
+                    found = end.id
+                    out = side == 0
+        return (found, out)
+
+    def plugged(self, i: Int) -> Bool:
+        """Whether the window hangs so that its sockets are seen."""
+        ref w = self.windows[i]
+        return w.room == self.room and w.opened and not w.shelved and not w.framed and not self.out and self.gone_out == 0 and self.sheets[i].seen > 0.4
+
+    def pull_cable(mut self, id: UInt64, pours: Bool, contact: Int, x: Float32, y: Float32):
+        """A hand takes the cable that comes out of the window, or the one that is in it: that is pulled out."""
+        var from_ = id
+        var moved: UInt64 = 0
+        if not pours:
+            var n = self.cables.of(self.cables.ends[self.cables.end(id)].source)
+            if n < 0:
+                return
+            from_ = self.cables.ends[n].id
+            moved = id
+            try:
+                self.cables.plug(0, id)
+            except:
+                pass
+            for n in reversed(range(len(self.cables.ropes))):
+                if self.cables.ropes[n].to == id:
+                    self.cables.ropes[n].to = 0
+        self.cables.pulled = from_
+        var hand = Hand(contact, PLUG, from_, x, y, 0, self.now)
+        hand.wide = 0 if moved == 0 else 1  # It was plugged somewhere: let go in the air it is only pulled out.
+        var i = self.find(from_)
+        hand.far = length(socket(self.sheets[i], True) - self.eye.at)
+        self.cables.hand = self.eye.at + self.ray(x, y) * hand.far
+        self.hands.append(hand^)
+        self.moving = True
+
+    def lead_cable(mut self, stage: Stage, n: Int):
+        """The cable's end follows the hand; near a window that reads it jumps to where it goes in."""
+        var x = self.hands[n].x
+        var y = self.hands[n].y
+        self.cables.hand = self.eye.at + self.ray(x, y) * self.hands[n].far
+        var under = stage.under(self.eye, x, y, self.sheets)
+        self.cables.over = 0
+        var i = under[0]
+        if i >= 0 and self.windows[i].id != 0:
+            var end = self.cables.end(self.windows[i].id)
+            if end >= 0 and self.cables.ends[end].takes and not self.cables.feeds(self.windows[i].id, self.cables.pulled):
+                self.cables.over = self.windows[i].id
+                self.cables.hand = socket(self.sheets[i], False)
+            elif self.windows[i].id != self.cables.pulled:
+                self.cables.hand = self.eye.at + self.ray(x, y) * (under[1].far * 0.94)
+
+    def drop_cable(mut self, n: Int, pressed: Bool):
+        """The end is let go: in a window that reads, or in the air, where a box opens for it."""
+        var from_ = self.cables.pulled
+        var into = self.cables.over
+        self.cables.pulled = 0
+        self.cables.over = 0
+        if self.find(from_) < 0:
+            return
+        if into != 0 and not pressed:
+            try:
+                self.cables.plug(from_, into)
+                var r = self.cables.rope(from_, 0)
+                if r >= 0:
+                    self.cables.ropes[r].to = into
+                    self.cables.ropes[r].flow = 1
+            except:
+                pass
+        elif self.hands[n].wide == 0:
+            self.box_for(from_, not pressed, self.hands[n].x, self.hands[n].y)
+
+    def box_for(mut self, from_: UInt64, there: Bool, x: Float32, y: Float32):
+        """A box for what comes out of the window, THERE where the hand let go, else beside the others."""
+        var end = self.cables.end(from_)
+        if end < 0 or not self.cables.ends[end].pours:
+            return
+        var wish = Wish(self.room, String("box --from ", self.cables.ends[end].number))
+        if there:
+            var ray = self.ray(x, y)
+            var h = Float32(self.height)
+            wish.given = True
+            wish.wide = min(Float32(0.62), Float32(self.width) / h * 0.92)
+            wish.high = 0.52
+            wish.angle = atan2(ray[0], -ray[2]) + (wish.wide * h / 2 / self.far() if not self.tall() else Float32(0))
+            wish.rise = (ray[1] / max(sqrt(ray[0] * ray[0] + ray[2] * ray[2]), Float32(0.01)) * self.far() / h).clamp(-0.2, 0.3)
+        self.wishes.insert(1 if len(self.wishes) > 0 and self.wishes[0].began > 0 else 0, wish^)
+
+    def step_cables(mut self, dt: Float32) -> Bool:
+        """The ropes there are to be, and a step of each."""
+        var moves = False
+        ref all = self.cables
+        for n in reversed(range(len(all.ropes))):
+            var to = all.end(all.ropes[n].to)
+            var held = all.ropes[n].to == 0 and all.pulled == all.ropes[n].from_
+            if not held and (to < 0 or all.of(all.ends[to].source) != all.end(all.ropes[n].from_)):
+                if to < 0 or self.now - all.looked > 0 and all.ropes[n].flow < 0.1:
+                    _ = all.ropes.pop(n)
+        for n in range(len(all.ends)):
+            var source = all.of(all.ends[n].source)
+            if source >= 0 and all.rope(all.ends[source].id, all.ends[n].id) < 0:
+                var a = self.find(all.ends[source].id)
+                var b = self.find(all.ends[n].id)
+                if a >= 0 and b >= 0 and self.sheets[b].seen > 0.4:
+                    all.ropes.append(Rope(all.ends[source].id, all.ends[n].id, socket(self.sheets[a], True), socket(self.sheets[b], False)))
+        if all.pulled != 0 and all.rope(all.pulled, 0) < 0:
+            var a = self.find(all.pulled)
+            all.ropes.append(Rope(all.pulled, 0, socket(self.sheets[a], True), all.hand))
+        var h = Float32(self.height)
+        for n in range(len(all.ropes)):
+            var a = self.find(all.ropes[n].from_)
+            var b = self.find(all.ropes[n].to) if all.ropes[n].to != 0 else (self.find(all.over) if all.over != 0 else -1)
+            if a < 0 or self.windows[a].room != self.room or (all.ropes[n].to != 0 and b < 0):
+                continue
+            var to = socket(self.sheets[b], False) if b >= 0 else all.hand
+            var way = leaves(self.sheets[b], False) if b >= 0 else vec(0, 0, 0)
+            moves = all.ropes[n].step(socket(self.sheets[a], True), leaves(self.sheets[a], True), to, way, h, self.floor(), dt) or moves
+        return moves
+
+    def strands(self) -> List[Strand]:
+        """The cables and the sockets as they are drawn."""
+        var into = List[Strand]()
+        if self.out or self.gone_out > 0 or self.trip > 0:
+            return into^
+        var h = Float32(self.height)
+        for rope in self.cables.ropes:
+            var a = self.find(rope.from_)
+            if a >= 0 and self.windows[a].room == self.room and self.plugged(a) and (rope.to == 0 or (self.find(rope.to) >= 0 and self.plugged(self.find(rope.to)))):
+                rope.strands(into, h, self.cables.hovered[0] == rope.from_ or rope.to == 0)
+        for end in self.cables.ends:
+            var i = self.find(end.id)
+            if i < 0 or not self.plugged(i):
+                continue
+            for side in range(2):
+                if not (end.pours if side == 0 else end.takes):
+                    continue
+                var one = Strand(h * (Float32(0.017) if self.held else Float32(0.0115)), True)
+                var at = socket(self.sheets[i], side == 0)
+                one.points.append(at)
+                one.points.append(at + self.sheets[i].turn.of_vec(vec(0, 0, 1)))
+                var wanted = side == 1 and self.cables.pulled != 0 and not self.cables.feeds(end.id, self.cables.pulled)
+                one.lit = 1 if (self.cables.hovered[0] == end.id and self.cables.hovered[1] == (side == 0)) or self.cables.over == end.id else (Float32(0.45) if wanted else Float32(0))
+                into.append(one^)
+        return into^
 
     def carry(mut self, n: Int):
         """The window a hand carries, under it: always turned to the eye, at the distance it was taken at."""

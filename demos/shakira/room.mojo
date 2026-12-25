@@ -1192,3 +1192,89 @@ def noted[width: Int](x: Int, y: Int, screen: Words, note: ReadWords, across: In
             comptime shift = UInt32(part * 8)
             sum |= ((over >> shift) & 0xFF if over >= 0xFF000000 else max(((under >> shift) & 0xFF) / 5, (over >> shift) & 0xFF)) << shift
         screen.unsafe_offset(at)[] = sum
+
+
+comptime STRAND = 36  # Words of a cable's piece: how many points, half its thickness, how fast something runs through it and how far that
+comptime STRAND_POINTS = 9  # has come, its length before this piece, how lit it is and whether it is a socket; then its points from STRAND_AT.
+comptime STRAND_AT = 8
+
+
+@always_inline
+def _hidden(scene: ReadWords, eye: Vec, ray: Vec, until: Float32) -> Bool:
+    """Whether a window hangs before that point."""
+    for i in range(whole(scene, COUNT)):
+        var sheet = HEAD + i * SHEET
+        var made = whole(scene, sheet + MATERIAL)
+        if whole(scene, sheet + ROOM) != whole(scene, HERE) or made == SHARDED or made == OBJECT or number(scene, sheet + SEEN) < 0.5:
+            continue
+        if hit[False](scene, sheet, eye, ray, 0).far < until:
+            return True
+    return False
+
+
+def cabled[width: Int](x: Int, y: Int, screen: Words, scene: ReadWords, strands: ReadWords, first: Int32, left: Int32, top: Int32):
+    """A piece of a cable over the picture, in the rectangle from LEFT and TOP on that it is seen in: round, and light runs through it
+    as the bytes do. FIRST: its words."""
+    var strand = Int(first)
+    var w = Int(number(scene, WIDTH))
+    comptime for lane in range(width):
+        var px = Int(left) + x + lane
+        var py = Int(top) + y
+        var eye = vector(scene, EYE)
+        var ray = _ray(scene, Float32(px) + 0.5, Float32(py) + 0.5)
+        var thick = number(strands, strand + 1)
+        var best: Float32 = 0  # How much of the pixel it covers,
+        var far = NOWHERE  # and there: how far, how far along the cable, and from the axis to the ray.
+        var along: Float32 = 0
+        var aside = vec(0, 0, 0)
+        var run = number(strands, strand + 4)
+        for n in range(whole(strands, strand) - 1):
+            var a = vector(strands, strand + STRAND_AT + n * 3)
+            var b = vector(strands, strand + STRAND_AT + n * 3 + 3)
+            var way = b - a
+            var size = max(length(way), Float32(0.001))
+            var axis = way * (1 / size)
+            var from_ = eye - a
+            # Where the ray and the axis are nearest.
+            var both = dot(ray, axis)
+            var on_ray = dot(ray, from_)
+            var on_axis = dot(axis, from_)
+            var part = ((on_axis - both * on_ray) / max(1 - both * both, Float32(1e-4))).clamp(0, size)
+            var t = part * both - on_ray
+            var gap = from_ + ray * t - axis * part
+            var pixel = max(t, Float32(1)) / number(scene, FOCAL)
+            var cover = ((thick - length(gap)) / pixel + 0.5).clamp(0, 1)
+            if t > 1 and cover > 0.01 and (cover > best + 0.05 or (cover > best - 0.05 and t < far)):
+                best = cover
+                far = t
+                along = run + part
+                aside = gap
+            run += size
+        if best > 0.01 and not _hidden(scene, eye, ray, far - thick * 1.5):
+            var out = aside * (1 / thick)
+            var toward = sqrt(max(1 - dot(out, out), Float32(0)))
+            var normal = out - ray * toward
+            var sun = max(dot(normal, vec(-0.36, 0.80, 0.48)), Float32(0))
+            var shine = max(dot(normal, unit(vec(-0.36, 0.80, 0.48) - ray)), Float32(0))
+            shine = shine * shine
+            shine = shine * shine
+            shine = shine * shine
+            shine = shine * shine
+            var lit = number(strands, strand + 5)
+            var c = vec(0, 0, 0)
+            if whole(strands, strand + 6) == 1:  # A socket: a ring, its middle dark until something can be plugged there.
+                var rim = _smooth(0.52, 0.66, sqrt(dot(out, out)))
+                c = ACCENT * ((0.10 + 0.55 * sun + 0.35 * lit) * rim) + (GLOOM * 1.5 + ACCENT * lit) * (1 - rim)
+            else:
+                # Woven: a thread's shade goes round it and along.
+                var weave = along / (thick * 1.9)
+                var thread = abs(weave - floor(weave) - 0.5) * 2
+                c = ACCENT * ((0.035 + 0.30 * sun) * (0.72 + 0.28 * thread)) + ACCENT * (0.30 * lit)
+                var beat = along / (thick * 26) - number(strands, strand + 3)
+                beat = (beat - floor(beat) - 0.5) * 7
+                c += vec(1.25, 1.0, 0.48) * (exp(-beat * beat) * number(strands, strand + 2) * (0.35 + 0.65 * toward))
+            c += vec(1, 1, 1) * (shine * 0.22)
+            var at = py * w + px
+            var was = screen.unsafe_offset(at)[]
+            var under = vec(Float32(Int(was & 0xFF)), Float32(Int((was >> 8) & 0xFF)), Float32(Int((was >> 16) & 0xFF))) * (1.0 / 255.0)
+            screen.unsafe_offset(at)[] = _word(under * under * (1 - best) + c * best)

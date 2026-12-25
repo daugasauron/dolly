@@ -7,7 +7,7 @@ from std.memory import bitcast
 
 from std.time import perf_counter_ns
 
-from room import behind, draw, halve, noted, plainly
+from room import STRAND, STRAND_AT, behind, cabled, draw, halve, noted, plainly
 from sheet import (
     LIGHTS, MODEL, NESTED, SMALL, TURNED, Entry, entered,
     APERTURE, CENTRE, COUNT, DEPTH, COARSE, HERE, COLUMNS, FLOORS, HOUSED, POINTED, ROOM, OUTSIDE, TO_ROOM, CUT, EYE, FLOOR, FOCAL, FOCUS, GLOW, REACH, ACROSS, RISE, SHARDED, GRID_X, GRID_Y, HALF_H, HALF_W, HEAD, HEIGHT, HEIGHTS, HIGH,
@@ -81,6 +81,30 @@ struct Eye(Copyable, Movable):
     var depth: Float32  # 0 a flat desktop, 1 the room.
 
 
+struct Strand(Copyable, Movable):
+    """A piece of a cable, or (SOCKET) what it is plugged into."""
+
+    var points: List[Vec]  # STRAND_POINTS at most.
+    var thick: Float32  # Half of it.
+    var socket: Bool
+    var flow: Float32
+    var phase: Float32
+    var run: Float32  # The cable's length before it.
+    var lit: Float32
+
+    def __init__(out self, thick: Float32, socket: Bool):
+        self.points = List[Vec]()
+        self.thick = thick
+        self.socket = socket
+        self.flow = 0
+        self.phase = 0
+        self.run = 0
+        self.lit = 0
+
+
+comptime STRANDS = 160  # Drawn at once at most.
+
+
 struct Layer(Movable):
     """A board on the screen itself, over the room; none where its height is 0."""
 
@@ -127,6 +151,9 @@ struct Stage(Movable):
     var sketch_row: Int  # the next row of it,
     var sketch_words: List[UInt32]  # and what is done of it.
     var layers: List[Layer]
+    var strands: List[Strand]  # The cables, all in the eye's room.
+    var strung: Buffer
+    var view: Eye  # As last set.
     var model: Pose  # The house as a model of itself, and that one in the model's own rooms,
     var nested: Pose
     var lights: List[Tuple[Vec, Float32]]  # and the two lights that go with it (sheet.mojo).
@@ -139,6 +166,9 @@ struct Stage(Movable):
         self.screen = self.device.buffer(width * height)
         self.back = self.device.buffer(1)
         self.layers = List[Layer]()
+        self.strands = List[Strand]()
+        self.strung = self.device.buffer(STRANDS * STRAND)
+        self.view = Eye(vec(0, 0, 0), Turn.none(), 0, 0, 1, 0, 1)
         for _ in range(4):
             self.layers.append(Layer(self.device.buffer(1)))
         self.capacity = SLACK
@@ -312,6 +342,7 @@ struct Stage(Movable):
 
     def set(mut self, sheets: List[Sheet], eye: Eye, time: Float32, lamp: Float32) raises:
         """The room as it is now: what `draw` draws and `under` looks in."""
+        self.view = eye.copy()
         var count = min(len(sheets), SHEETS)
         self.written.resize(HEAD + count * SHEET, 0)
         self._put(EYE, eye.at)
@@ -405,6 +436,7 @@ struct Stage(Movable):
             self.device.submit[plainly](
                 self.width, self.height, words(self.screen), read_words(self.scene), read_words(self.pixels), read_words(self.back)
             )
+        self.cables()
         for n in range(len(self.layers)):
             ref layer = self.layers[n]
             if layer.height > 0 and layer.x >= 0 and layer.y >= 0 and layer.x + layer.width <= self.width and layer.y + layer.height <= self.height:
@@ -412,6 +444,56 @@ struct Stage(Movable):
                     layer.width, layer.height, words(self.screen), read_words(layer.pixels), Int32(self.width), Int32(layer.x), Int32(layer.y),
                     Int32(layer.width)
                 )
+
+    def on_screen(self, at: Vec) -> Tuple[Float32, Float32, Float32]:
+        """Where a point of the eye's room is seen, and how far before the eye; that is not over 0 behind it."""
+        var there = self.view.turn.back().of_vec(at - self.view.at)
+        var by = self.focal() / max(-there[2], Float32(0.001))
+        return (Float32(self.width) / 2 + self.view.across + there[0] * by, Float32(self.height) / 2 - self.view.rise - there[1] * by, -there[2])
+
+    def cables(self) raises:
+        """The strands over the picture, each where it is seen."""
+        var count = min(len(self.strands), STRANDS)
+        if count == 0 or self.housed:
+            return
+        var words_ = List[UInt32](length=count * STRAND, fill=0)
+        for n in range(count):
+            ref s = self.strands[n]
+            var at = n * STRAND
+            var numbers: List[Float32] = [s.thick, s.flow, s.phase, s.run, s.lit]
+            words_[at] = UInt32(len(s.points))
+            for i in range(len(numbers)):
+                words_[at + 1 + i] = bitcast[DType.uint32](numbers[i])
+            words_[at + 6] = 1 if s.socket else 0
+            for i in range(len(s.points)):
+                for part in range(3):
+                    words_[at + STRAND_AT + i * 3 + part] = bitcast[DType.uint32](s.points[i][part])
+        self.device.write(self.strung, 0, words_.unsafe_ptr(), len(words_))
+        for n in range(count):
+            ref s = self.strands[n]
+            var left = Float32(self.width)
+            var top = Float32(self.height)
+            var right: Float32 = 0
+            var low: Float32 = 0
+            for point in s.points:
+                var there = self.on_screen(point)
+                if there[2] < s.thick * 4:
+                    left = 0  # Beside the eye or behind it: anywhere.
+                    top = 0
+                    right = Float32(self.width)
+                    low = Float32(self.height)
+                    break
+                var margin = s.thick * self.focal() / there[2] + 2
+                left = min(left, there[0] - margin)
+                right = max(right, there[0] + margin)
+                top = min(top, there[1] - margin)
+                low = max(low, there[1] + margin)
+            var x = Int(max(left, Float32(0)))
+            var y = Int(max(top, Float32(0)))
+            self.device.submit[cabled](
+                min(Int(right) + 1, self.width) - x, min(Int(low) + 1, self.height) - y, words(self.screen), read_words(self.scene),
+                read_words(self.strung), Int32(n * STRAND), Int32(x), Int32(y)
+            )
 
     def lay(mut self, n: Int, board: Board, x: Int, y: Int) raises:
         """The board of the Nth layer from now on, its upper left corner at X, Y of the screen."""

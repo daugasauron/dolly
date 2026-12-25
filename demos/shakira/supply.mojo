@@ -108,7 +108,7 @@ struct Supply(Movable):
         """Who waits for it."""
         var best = NOBODY
         for wish in hall.wishes:
-            if wish.lacks == package:
+            if wish.lacks == package and not wish.poster:
                 best = min(best, PRESSED if not wish.waits else (ROOM_OF_EYE if wish.room == self.room else REST))
         return best
 
@@ -117,7 +117,7 @@ struct Supply(Movable):
         var next = String()
         var best = (PRESSED + 1 if hall.now - self.since < STAYS else NOBODY, 0)
         for wish in hall.wishes:
-            if wish.lacks and wish.lacks not in self.failed:
+            if wish.lacks and not wish.poster and wish.lacks not in self.failed:
                 var rank = (self.rank(hall, wish.lacks), self.need(wish.command))
                 if rank[0] < best[0] or (rank[0] == best[0] and rank[1] < best[1]):
                     best = rank
@@ -131,6 +131,10 @@ struct Supply(Movable):
                 var wish = hall.wishes.pop(n)
                 wish.waits = False
                 wish.typed = False
+                if wish.poster:
+                    wish.poster = False
+                    wish.posted = True
+                    hall.one_due(wish.room)
                 self.again(wish.lacks)
                 hall.wishes.insert(1 if len(hall.wishes) > 0 and hall.wishes[0].began > 0 else 0, wish^)
                 break
@@ -188,6 +192,15 @@ struct Supply(Movable):
         var size = self.sizes.get(package, 0.0)
         return String(", ", max(Int(size + 0.5), 1), " MB") if size > 0 else String()
 
+    def whole(self, command: String) -> String:
+        """What the command still needs, together."""
+        var n = self.need(command)
+        var size = 0.0
+        for package in self.needs[n].packages if n >= 0 else List[String]():
+            if package not in self.here:
+                size += self.sizes.get(package, 0.0)
+        return String(", ", Int(size + 0.5), " MB") if size >= 1 else String()
+
     def name(self, command: String) -> String:
         """What the command's program is called: by /etc/shakira/needs, else by its first word that sets no variable."""
         var n = self.need(command)
@@ -205,7 +218,9 @@ struct Supply(Movable):
         for wish in hall.wishes:
             var name = self.name(wish.command)
             var title = name + NOT_YET
-            if wish.lacks in self.failed:
+            if wish.poster:
+                title = String(name, self.whole(wish.command), ", press to open")
+            elif wish.lacks in self.failed:
                 title = name + AGAIN
             elif wish.lacks and wish.lacks == self.coming:
                 var part = Int(self.part() * 100)  # amy counts from when all of it is down.

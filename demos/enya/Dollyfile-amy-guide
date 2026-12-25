@@ -1,0 +1,209 @@
+DOLLY 8
+PACKAGE amy-guide
+REQUIRES HOST runtime@0
+
+# What the packages are for, for people: amy-guide lists them by what one does with them and finds
+# one by its use ("convert a picture"); enya, cher's launcher, shows the same rows. amy itself knows only names and pins.
+#
+# A row: PACKAGE|GROUP|WHAT IT IS FOR|OTHER WORDS THAT FIND IT|MEGABYTES|HOW IT IS USED.
+# GROUP is "app" (opened, not typed), or KIND: NAME, whose kind is tool, language or library. The megabytes are what amy fetches
+# beside cher (demos/enya/guide.mjs writes them; an app's are in cher's apps). The use is a line that runs as it stands in an
+# empty folder, "$ COMMAND", or how a program is compiled with a library, "#include <HEADER>; cc a.c FLAGS".
+# guide.test.mjs holds the rows against the recipes, guide-browser.mjs runs every use. A package that only others need has no row.
+FILE /usr/share/amy/guide
+    terminal|app|A shell in a window|shell command line console prompt bash sh||
+    adele|app|The files here: look, find, open|files folders directory explorer finder||
+    pi-dolly|app|A coding agent in the terminal, with the model you choose|ai assistant chat code||
+    pi-gpui|app|The Pi agent in a window of its own|ai assistant chat code||
+    pi-desktop|app|The Pi agent, with tools to see and use the windows here|ai assistant chat code||
+    padu|app|A workspace for coding agents: projects, tasks, changes, terminals|||
+    codex|app|OpenAI's coding agent in the terminal|ai assistant chat code||
+    classicube-game|app|Build with blocks, in a world of your own|game minecraft voxel||
+    seven-kingdoms|app|Strategy: seven peoples, trade, spies and war|game||
+    xonotic-game|app|A fast shooter, against bots|game quake fps||
+    zero-ad-game|app|Strategy: build an ancient civilisation and lead its army|game||
+    ladybird|app|A web browser|internet www chrome firefox safari||
+    netsurf|app|A small, quick web browser|internet www chrome firefox safari||
+    emacs-gtk|app|A text editor that is a world of its own|write notes||
+    mousepad|app|A simple text editor|notepad write notes||
+    geany|app|A text editor for programs, with their outline|ide code||
+    cyndi|app|Python in cells, for data and charts|jupyter notebook||
+    godot-editor|app|Make games: the Godot editor|game engine unity||
+    blender|app|3D: model, animate, render|modeling animation maya||
+    photocraft|app|Edit photos, with layers|image picture editor photoshop gimp||
+    mtpaint|app|Paint, and pixel art|image picture editor drawing draw||
+    gpicview|app|Look at pictures|image photo viewer||
+    gridcraft|app|Spreadsheets: xlsx and csv|excel calc table sheet||
+    wordcraft|app|Documents, letters: a word processor for docx|word write text office||
+    deckcraft|app|Slides for a presentation: pptx|powerpoint presentation office||
+    evince|app|Read a PDF|viewer document reader||
+    galculator|app|A calculator|math calc||
+    system-monitor|app|What runs, and what it takes of processor and memory|task manager htop top cpu||
+    imgui-whitney|app|Dear ImGui's example, drawn on the graphics card|||
+    donna|app|Dolly inside Dolly: its programs on wasmtime|||
+    pcmanfm|app|A file manager with folders as icons|||
+    imagemagick|tool: Pictures, video, sound|Convert, resize and join pictures: png, jpg, webp, svg|image photo convert a picture resize crop thumbnail magick gif png jpg|6|$ magick rose: -resize 300% rose.png
+    ffmpeg|tool: Pictures, video, sound|Convert, cut and join video and sound|movie film audio music mp4 mp3 wav gif convert trim editor|26|$ ffmpeg -f lavfi -i testsrc=d=2 -y test.mp4
+    openimageio|tool: Pictures, video, sound|Look into and change the pictures of film and 3D: exr, tiff, hdr|image exr hdr texture|41|$ oiiotool --pattern checker 256x256 3 -o checker.png
+    speech-to-text|tool: Pictures, video, sound|Write down what is said into the microphone|voice dictation microphone transcribe speech recognition|132|
+    draco|tool: Pictures, video, sound|Unpack the squeezed meshes of a 3D file, glTF|3d mesh model|3|
+    typst|tool: Documents|Write a document as text, get a PDF|latex tex markdown pdf paper report letter typesetting|27|$ echo '= Hello' > a.typ; typst compile a.typ
+    poppler|tool: Documents|Take the text, the pictures or the pages out of a PDF|pdftotext pdf extract split merge convert|22|$ pdfinfo -v
+    tesseract|tool: Documents|Read the text in a picture or a scan: English, Japanese|ocr scan recognize text image|12|$ tesseract --list-langs
+    mandoc|tool: Documents|Show a manual page|man manual help|1|
+    duckdb|tool: Data|Ask csv, json, Parquet and Excel files with SQL|database csv parquet excel query analytics table|15|$ duckdb -c "select sum(range) from range(100)"
+    sqlite|tool: Data|A database in a file, with SQL|db database sql query|3|$ sqlite3 :memory: "select date('now')"
+    jq|tool: Data|Pick and change what is in JSON|json query filter|1|$ echo '{"a":[1,2]}' | jq '.a | add'
+    bc|tool: Data|A calculator in the terminal, to any number of digits|math calculate arithmetic|1|$ echo 'scale=40; 4*a(1)' | bc -l
+    ripgrep|tool: Find and look|Search for words in all files under a folder|rg grep search find text code|2|$ rg dolly /etc/dolly/Dollyfile
+    fd|tool: Find and look|Find files by name|find file search|2|$ fd dolly /etc
+    toybox|tool: Find and look|grep and sed with the options scripts expect: grep -r, sed -i|gnu replace text|1|$ grep -rl dolly /etc/dolly
+    tree|tool: Find and look|A folder and all in it, drawn as a tree|directory folder list|1|$ tree /usr/share/man
+    less|tool: Find and look|Read a long text page by page|pager more|1|$ less /etc/dolly/Dollyfile
+    xxd|tool: Find and look|A file's bytes as hex, and back|hexdump binary hex editor|1|$ xxd /bin/ls | head
+    ps|tool: Find and look|What runs|process task list|1|$ ps
+    zip|tool: Pack and check files|Pack files into a .zip|compress archive|1|$ zip -r etc.zip /etc/dolly/Dollyfile
+    unzip|tool: Pack and check files|Unpack a .zip|extract archive decompress|1|$ unzip -v
+    tar|tool: Pack and check files|Pack and unpack .tar, .tar.gz, .tar.bz2, .tar.xz|archive compress extract|1|$ tar -cf etc.tar /etc/dolly
+    gzip|tool: Pack and check files|Pack and unpack .gz|compress decompress gunzip|1|$ echo hello | gzip | gzip -d
+    zstd|tool: Pack and check files|Pack fast and small: .zst; also a C library|compress decompress|1|$ echo hello | zstd | zstd -d
+    xz|tool: Pack and check files|Pack as small as it gets: .xz; also a C library|compress lzma decompress|1|$ echo hello | xz | xz -d
+    bzip2|tool: Pack and check files|Pack and unpack .bz2; also a C library|compress decompress|1|$ echo hello | bzip2 | bzip2 -d
+    lz4|tool: Pack and check files|Pack as fast as it gets: .lz4; also a C library|compress decompress|1|$ echo hello | lz4 | lz4 -d
+    pigz|tool: Pack and check files|gzip that packs smaller, if you wait|compress zopfli|1|$ echo hello | pigz -9 | pigz -d
+    xxhash|tool: Pack and check files|A file's fingerprint, quickly; also a C library|checksum hash|1|$ echo hello | xxhsum
+    base64|tool: Pack and check files|Bytes as letters, and back|encode decode|1|$ echo hello | base64
+    sbase|tool: Pack and check files|Small commands: cal, sha1sum, sha512sum, sponge, uuencode|calendar checksum hash yes|1|$ cal
+    curl|tool: Web|Fetch from an address, or send to it|http download request api wget|1|$ curl -s https://api.github.com/zen
+    git|tool: Web|Keep every version of a project's files|version control github commit diff|2|$ git init project
+    git-http|tool: Web|git clone and push over https|github clone push remote|1|$ git ls-remote https://github.com/octocat/Hello-World
+    rclone|tool: Web|Copy folders to and from a WebDAV server|sync cloud backup nextcloud|10|$ rclone ls /etc/dolly/recipes
+    sendmail|tool: Web|Send a mail from a script|email|1|
+    html|tool: Web|Show a page or a form, and get what was filled in|form dialog popup|1|
+    transfer|tool: Web|Give a file to your computer, take one from it|download upload file save|0|
+    clip|tool: Web|Copy a command's output to your clipboard|copy paste clipboard|1|$ echo hello | clip
+    secretenv|tool: Web|Ask for a key without showing it, for one command alone|password token secret api|1|$ secretenv KEY "Your key: " env
+    nvim|tool: Write|The text editor for the keyboard: Neovim, a vi|vim edit text code|9|$ nvim notes.txt
+    dte|tool: Write|A small editor with the usual keys: Ctrl+S saves, Ctrl+Q quits|edit text nano notepad|1|$ dte notes.txt
+    vi|tool: Write|A very small vi|vim edit text|1|$ vi notes.txt
+    emacs|tool: Write|GNU Emacs in the terminal|edit text org|64|$ emacs --batch --eval '(print (* 6 7))'
+    tmux|tool: Write|Several shells in one terminal|terminal split session screen|1|$ tmux
+    pi-llm|tool: Models on your graphics card|Pi with models that run here: /local fetches one|ai llm chat local model gpu|26|$ pi
+    qwen3.5-2b|tool: Models on your graphics card|Qwen3.5-2B, a language model|ai llm chat local weights|1367|
+    lfm3|tool: Models on your graphics card|LFM3-1.7B, a small, quick language model|ai llm chat local weights|1072|
+    llama|tool: Models on your graphics card|llama.cpp, which answers with a GGUF model's words|ai llm chat local inference gguf|3|
+    python|language: Languages|The Python language, with pip|code programming script|47|$ python3 -c "print(sum(range(101)))"
+    janis|language: Languages|JavaScript in the terminal, with much of Node|javascript js node code programming script|3|$ echo 'console.log([1,2,3].map(x => x*x))' > a.js; janis a.js
+    npm|language: Languages|npm, npx and node: JavaScript packages|javascript js nodejs packages|4|$ npm install is-odd
+    typescript|language: Languages|TypeScript's compiler, tsc|ts javascript code programming|8|$ echo 'let x: number = 1' > a.ts; tsc a.ts; cat a.js
+    quickjs|language: Languages|qjs, a small JavaScript engine; also a C library|javascript js|2|$ qjs -e "console.log(6*7)"
+    go|language: Languages|The Go language and its tools|golang code programming|76|$ echo 'package main; func main() { println("hello") }' > a.go; go run a.go
+    rust|language: Languages|The Rust language|rustc code programming|94|$ echo 'fn main() { println!("hello"); }' > a.rs; rustc a.rs; ./a
+    cargo|language: Languages|Rust's projects and their crates|rust crates build|103|$ cargo new hello
+    mojo|language: Languages|The Mojo language, for the processor and the graphics card|gpu code programming|53|$ echo 'def main(): print("hello")' > a.mojo; mojo run a.mojo
+    cc|language: Languages|C and C++: clang as cc and c++, with make|c c++ compiler clang gcc code programming|31|$ echo 'int main(void) { return 0; }' > a.c; cc a.c
+    zig|language: Languages|The Zig language, through C|code programming|40|$ zig version
+    zig-llvm|language: Languages|The Zig language, with its LLVM back end|code programming|118|$ echo 'pub fn main() void { @import("std").debug.print("hello\n", .{}); }' > a.zig; zig run a.zig
+    lua|language: Languages|Lua 5.1, small and quick|script code programming|2|$ lua -e "print(6*7)"
+    lua5.5|language: Languages|Lua 5.5, the newest; also a C library|script code programming|1|$ lua5.5 -e "print(6*7)"
+    ocaml|language: Languages|The OCaml language|ml functional code programming|64|$ echo 'print_endline "hello"' > a.ml; ocaml a.ml
+    lean|language: Languages|A language to write proofs and programs in|theorem prover math proof|806|$ echo '#eval 6 * 7' > a.lean; lean a.lean
+    make|language: Build and inspect programs|Do the steps that a Makefile lists|build|1|$ printf 'hello:\n\techo hello\n' > Makefile; make
+    cmake|language: Build and inspect programs|Build C and C++ projects that have a CMakeLists.txt|build c++|42|$ echo 'int main(void) { return 0; }' > a.c; printf 'project(a C)\nadd_executable(a a.c)\n' > CMakeLists.txt; cmake -B build; cmake --build build
+    meson|language: Build and inspect programs|Build projects that have a meson.build|build c|48|$ echo 'int main(void) { return 0; }' > a.c; printf "project('a', 'c')\nexecutable('a', 'a.c')\n" > meson.build; meson setup build; ninja -C build
+    ninja|language: Build and inspect programs|Runs the steps that CMake and Meson write|build|1|$ printf 'rule hi\n command = echo hello\nbuild x: hi\n' > build.ninja; ninja
+    scons|language: Build and inspect programs|Build projects that have a SConstruct|build|51|$ echo 'int main(void) { return 0; }' > a.c; echo "Program('a.c')" > SConstruct; scons
+    esbuild|language: Build and inspect programs|Pack JavaScript and TypeScript into one file, at once|bundle javascript webpack|6|$ echo 'let x: number = 1' | esbuild --loader=ts
+    pkgconf|language: Build and inspect programs|pkg-config: what to tell cc to use a library|build c|1|$ pkg-config --list-all
+    flex|language: Build and inspect programs|Write a scanner: flex and lex|lexer parser|1|$ printf '%%%%\n[0-9]+ puts("number");\n' | flex -t | head
+    yacc|language: Build and inspect programs|Write a parser: Berkeley Yacc|parser bison grammar|1|$ printf '%%%%\ns: ;\n' > a.y; yacc a.y
+    gperf|language: Build and inspect programs|A perfect hash function for a list of words|hash|1|$ printf 'red\ngreen\n' | gperf
+    llvm|language: Build and inspect programs|LLVM's tools and libraries: llvm-objdump, opt, llc|compiler clang|124|$ llvm-objdump -h /bin/ls
+    wabt|language: Build and inspect programs|WebAssembly as text, and back; what a program holds|wasm wat|1|$ echo '(module)' > a.wat; wat2wasm a.wat; wasm-objdump -h a.wasm
+    binaryen|language: Build and inspect programs|wasm-opt, which makes WebAssembly smaller and quicker|wasm optimizer|4|$ echo '(module)' > a.wat; wasm-opt a.wat -S -o -
+    naga|language: Build and inspect programs|Check shaders, and turn one language into another|wgsl glsl spirv gpu shader|2|$ echo 'fn f() {}' > a.wgsl; naga a.wgsl
+    cython|language: Build and inspect programs|Python that compiles to C|python c extension|49|$ echo 'print(6*7)' > a.pyx; cython a.pyx
+    python-lsp-server|language: Build and inspect programs|Tells an editor about Python code: pylsp|lsp autocomplete editor python|51|
+    numpy|library: Python|Arrays and the mathematics on them|matrix linear algebra science array|52|$ python3 -c "import numpy as np; print(np.arange(5) ** 2)"
+    pandas|library: Python|Tables: read, group, join, count|dataframe csv excel statistics data|62|$ python3 -c "import pandas as pd; print(pd.DataFrame({'a': [1, 2]}).describe())"
+    matplotlib|library: Python|Charts as png, svg and pdf|plot graph chart figure|65|$ python3 -c "import matplotlib.pyplot as p; p.plot([1, 4, 9]); p.savefig('a.png')"
+    seaborn|library: Python|Charts of statistics, in few lines|plot graph chart statistics|75|$ python3 -c "import seaborn as s; s.kdeplot([1, 2, 2, 4]).figure.savefig('a.png')"
+    scipy|library: Python|Fit, optimize, integrate, test: the methods of science|statistics optimize math science|69|$ python3 -c "from scipy.optimize import brentq; print(brentq(lambda x: x*x - 2, 0, 2))"
+    pillow|library: Python|Open, change and save pictures|image picture photo pil|49|$ python3 -c "from PIL import Image; Image.new('RGB', (64, 64), 'gold').save('a.png')"
+    openpyxl|library: Python|Read and write Excel files|xlsx spreadsheet excel|48|$ python3 -c "import openpyxl; w = openpyxl.Workbook(); w.active['A1'] = 1; w.save('a.xlsx')"
+    jinja2|library: Python|Fill in templates|template html text|48|$ python3 -c "import jinja2; print(jinja2.Template('Hello {{ n }}').render(n='you'))"
+    tabulate|library: Python|A table as text|table text markdown|47|$ python3 -c "from tabulate import tabulate; print(tabulate([[1, 2], [3, 4]]))"
+    fonttools|library: Python|Look into fonts and cut them down|font ttf woff|49|$ python3 -c "import fontTools; print(fontTools.version)"
+    sdl2|library: C and C++, windows and games|A window, its keys and its sound|game graphics window sdl|1|#include <SDL2/SDL.h>; cc a.c -lSDL2
+    sdl2-image|library: C and C++, windows and games|SDL: load png, jpeg, gif, svg|game picture|2|#include <SDL2/SDL_image.h>; cc a.c -lSDL2_image
+    sdl2-ttf|library: C and C++, windows and games|SDL: write text|game font|3|#include <SDL2/SDL_ttf.h>; cc a.c -lSDL2_ttf
+    sdl2-mixer|library: C and C++, windows and games|SDL: music and sounds|game audio sound|2|#include <SDL2/SDL_mixer.h>; cc a.c -lSDL2_mixer
+    raylib|library: C and C++, windows and games|Make a game in a page of C|game graphics 3d 2d|1|#include <raylib.h>; cc a.c -lraylib
+    box3d|library: C and C++, windows and games|Bodies that fall, roll and collide|physics game 3d|1|#include <box3d/box3d.h>; cc a.c -lbox3d
+    imgui|library: C and C++, windows and games|Buttons, sliders and plots in a few lines: Dear ImGui|gui interface window|2|#include <imgui/imgui.h>; c++ a.cc -limgui
+    whitney|library: C and C++, windows and games|Windows of cher, drawn on the graphics card|gui window text|1|#include <whitney.h>; cc a.c -lwhitney
+    gtk3|library: C and C++, windows and games|GTK 3, the widgets of GNOME programs|gui interface window gnome|7|
+    qtbase|library: C and C++, windows and games|Qt 6: Core, Gui and Widgets|gui interface window kde|33|
+    zlib|library: C and C++, data and files|Pack and unpack, as gzip and png do|compress deflate|1|#include <zlib.h>; cc a.c -lz
+    libdeflate|library: C and C++, data and files|zlib's format, in one go and quicker|compress|1|#include <libdeflate.h>; cc a.c -ldeflate
+    brotli|library: C and C++, data and files|Pack for the web: br|compress web|1|#include <brotli/decode.h>; cc a.c -lbrotlidec -lbrotlicommon
+    libpng|library: C and C++, data and files|Read and write png|picture image|1|#include <png.h>; cc a.c -lpng -lz
+    libjpeg-turbo|library: C and C++, data and files|Read and write jpeg|picture image photo|1|#include <stdio.h> #include <jpeglib.h>; cc a.c -ljpeg
+    libtiff|library: C and C++, data and files|Read and write tiff|picture image|1|#include <tiffio.h>; cc a.c -ltiff -ljpeg -lz
+    libwebp|library: C and C++, data and files|Read and write webp|picture image|1|#include <webp/decode.h>; cc a.c -lwebp
+    freetype|library: C and C++, data and files|Letters of a font as pictures|font text ttf|2|
+    expat|library: C and C++, data and files|Read XML, piece by piece|xml parser|1|#include <expat.h>; cc a.c -lexpat
+    libxml2|library: C and C++, data and files|Read and write XML and HTML|xml html parser|1|
+    pugixml|library: C and C++, data and files|XML for C++, small and quick|xml parser|1|#include <pugixml.hpp>; c++ a.cc -lpugixml
+    yaml-cpp|library: C and C++, data and files|YAML for C++|yaml config parser|1|#include <yaml-cpp/yaml.h>; c++ a.cc -lyaml-cpp
+    fmt|library: C and C++, data and files|Text with values in it, for C++|format print|1|#include <fmt/core.h>; c++ a.cc -lfmt
+    pcre2|library: C and C++, data and files|Regular expressions, as Perl has them|regex|1|
+    utf8proc|library: C and C++, data and files|Unicode: compare, fold and measure text|utf8 text unicode|1|#include <utf8proc.h>; cc a.c -lutf8proc
+    tree-sitter|library: C and C++, data and files|Read source code as a tree, while it is typed|parser syntax highlight|1|#include <tree_sitter/api.h>; cc a.c -ltree-sitter
+    leptonica|library: C and C++, data and files|Work on scans and pictures|image picture ocr|3|
+    eigen|library: C and C++, mathematics|Vectors and matrices for C++, headers only|matrix linear algebra|2|#include <Eigen/Dense>; c++ a.cc -I/usr/include/eigen3
+    openblas|library: C and C++, mathematics|BLAS and LAPACK: large matrices, quickly|matrix linear algebra|4|
+    imath|library: C and C++, mathematics|Vectors, matrices and half floats of film|vector matrix|1|
+    onetbb|library: C and C++, mathematics|Spread work over the processor's cores|threads parallel|1|
+    libuv|library: C and C++, mathematics|One loop for files, timers and processes, as Node has it|event loop async|1|#include <uv.h>; cc a.c -luv
+FILE /usr/bin/amy-guide
+    #!/bin/slop
+    guide=/usr/share/amy/guide
+    case "$1" in
+    "")
+      echo "What amy install NAME brings. amy-guide WORDS finds one; amy-guide NAME shows how it is used."
+      awk -F '|' '
+        $2 == "app" { next }
+        $2 != group { group = $2; name = group; sub(/^[a-z]*: /, "", name); kind = group; sub(/: .*/, "", kind)
+          printf "\n\033[33m%s\033[0m%s\n", name, kind == "library" ? ", libraries" : "" }
+        { printf "  %-18s %s\n", $1, $3 }' "$guide" ;;
+    *)
+      awk -F '|' -v wanted="$*" -v here="$(amy installed 2> /dev/null | sed 's/ .*//' | tr '\n' ' ')" '
+        BEGIN { many = split(tolower(wanted), words, " ") }
+        {
+          text = " " tolower($1 " " $3 " " $4); gsub(/[^a-z0-9+.-]+/, " ", text); held = 0; meant = 0
+          for (n = 1; n <= many; n++) {
+            if (index(" a an and any for i in me my of on the to with ", " " words[n] " ")) continue
+            meant++; if (index(text, " " words[n])) held++
+          }
+          if (tolower($1) == tolower(wanted)) { chosen = $0; next }
+          if (meant && held == meant) found = found sprintf("  %-18s %s\n", $1, $3)
+        }
+        END {
+          if (chosen) {
+            found = ""
+            split(chosen, row, "|"); use = chosen; for (n = 0; n < 5; n++) sub(/^[^|]*[|]/, "", use)
+            printf "\033[33m%s\033[0m  %s\n", row[1], row[3]
+            if (row[5] && !index(" " here, " " row[1] " ")) printf "  amy install %s   %s MB\n", row[1], row[5]
+            if (use) print "  " use
+            if (use ~ /^#include/ && !index(" " here, " cc ")) print "  The compiler: amy install cc"
+          }
+          printf "%s", found
+          if (!chosen && !found) { print "Nothing here is for that. amy which WORD looks through every package."; exit 1 }
+        }' "$guide" ;;
+    esac
+EXPORTS TOOL amy-guide /usr/bin/amy-guide
+FILE /usr/share/man/cat1/amy-guide.1
+    amy-guide lists what amy can bring by what one does with it: tools, languages, libraries.
+    amy-guide WORDS finds what is for that, as in "amy-guide convert a picture"; amy-guide NAME
+    says how it is used, and how many megabytes amy install NAME fetches.

@@ -5,7 +5,7 @@ from std.math import atan2, isfinite
 from std.os import listdir
 from std.os.path import exists
 
-from hall import STILLS, Hall, Wish
+from hall import ROOMS, STILLS, Hall, Wish
 from sheet import GRID_X, GRID_Y
 from space import Turn, vec
 from tina import CLOSE, CREATE, READ, WRITE, File, Record
@@ -257,10 +257,10 @@ def command(mut hall: Hall, line: String) raises:
     elif word == "room" and len(words) == 2:  # room N, 1 the first
         hall.enter(Int(words[1]) - 1)
     elif word == "name" and len(words) > 2:  # name N TEXT
-        hall.names[(Int(words[1]) - 1).clamp(0, 3)] = String(" ").join(words[2:])
+        hall.names[(Int(words[1]) - 1).clamp(0, ROOMS - 1)] = String(" ").join(words[2:])
         hall.renamed = True
-    elif word == "window" and len(words) > 2:  # window ROOM COMMAND, or window ROOM ANGLE RISE WIDTH HEIGHT HOW COMMAND (Hall.kept)
-        var wish = Wish((Int(words[1]) - 1).clamp(0, 3), String(" ").join(words[2:]))
+    elif (word == "window" or word == "poster") and len(words) > 2:  # window ROOM COMMAND, poster: only once its picture is pressed, or window ROOM ANGLE RISE WIDTH HEIGHT HOW COMMAND (Hall.kept)
+        var wish = Wish((Int(words[1]) - 1).clamp(0, ROOMS - 1), String(" ").join(words[2:]))
         if len(words) > 7 and is_number(String(words[2])):
             wish.given = True
             wish.angle = Float32(Float64(words[2]))
@@ -270,6 +270,7 @@ def command(mut hall: Hall, line: String) raises:
             wish.how = String(words[6])
             wish.command = String(" ").join(words[7:])
         wish.waits = True
+        wish.poster = word == "poster"
         hall.wishing(wish^)
     elif word == "expect" and len(words) > 1:  # expect COMMAND: the next window is that command's, started by whoever says so
         var wish = Wish(hall.room, String(" ").join(words[1:]))

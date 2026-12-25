@@ -7,7 +7,7 @@ folder. A picture larger than the window follows the pointer; a wheel with Contr
 Poppler's pdftoppm, which /etc/shakira/have fetches the first time. A file that changes is read again."""
 
 from std.ffi import external_call
-from std.os import listdir, makedirs, stat
+from std.os import getenv, listdir, makedirs, stat
 from std.os.path import exists, isdir, isfile
 from std.sys import argv
 
@@ -136,6 +136,7 @@ struct View(Program, Movable):
         self.drop(kit)
         kit.window.command("title " + name_of(path))
         kit.dirty = True
+        self.pour()
         if not isfile(path):
             self.kind = OTHER
             self.why = "There is no such file (any more)."
@@ -175,6 +176,16 @@ struct View(Program, Movable):
         except:
             self.kind = OTHER
             self.why = "It cannot be read."
+
+    def pour(self):
+        """What is looked at can be pulled into another program (cable.h)."""
+        try:
+            var number = Int(getenv("CABLE", "0"))
+            var name = self.path + "\0"
+            if number != 0:
+                external_call["box_pours", NoneType](Int32(number), name.unsafe_ptr())
+        except:
+            pass
 
     def count(mut self):
         """A PDF's pages, once Poppler is here."""

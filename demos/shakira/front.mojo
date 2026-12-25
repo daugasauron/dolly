@@ -6,7 +6,7 @@ from std.ffi import external_call
 from std.os import listdir, remove
 
 from board import CLEAR, DARK, GREY, GROUND, INK, LETTERS, LINE, RAISED, YELLOW, Board, Spot, short, strokes_of, text_width
-from hall import MODEL, CARRY, ROOMS, STILLS, Hall
+from hall import MODEL, PLUG, CARRY, ROOMS, STILLS, Hall
 from finder import Finder
 from stage import Stage
 
@@ -237,7 +237,7 @@ struct Front(Movable):
             return x + w
 
         var phone = hall.tall() and hall.fingers
-        var each = stage.width // 8 if phone else 0
+        var each = stage.width // 10 if phone else 0
         x = button(board, spots, x, self.icon("programs"), String() if phone else String("Programs"), "programs", self.finder.open, each, INK)
         x = button(board, spots, x, self.icon("house"), String() if phone else String("House"), "house", hall.out or hall.doll.held, each, INK)
         for room in range(ROOMS):
@@ -289,6 +289,10 @@ struct Front(Movable):
         for hand in hall.hands:
             if hand.does == CARRY:
                 return ["let go", "on a room in the bar: it goes there", "at the upper edge: as large as the screen"]
+            if hand.does == PLUG:
+                return ["let go beside the windows: what comes out goes into a new one", "in a window with a ring: into that one"]
+        if hall.cables.hovered[0] != 0:
+            return ["pull: what comes out here goes into another program"] if hall.cables.hovered[1] else ["what comes in here; pull it out"]
         if hall.doll.held:
             for hand in hall.hands:
                 if hand.does == MODEL and hand.id != 0:
@@ -429,10 +433,11 @@ def leader_keys() -> List[Item]:
     return [
         Item("programs, files, all", "programs", "Space"), Item("a terminal", "terminal", "t"), Item("files", "files", "o"),
         Item("the web", "web", "w"), Item("a picture of yours", "picture", "i"), Item("the house, live and small", "house", "v"),
-        Item("a room", "", "1-4"), Item("the next room", "", ", ."), Item("with this window", "", "< >"),
+        Item("a room", "", "1-6"), Item("the next room", "", ", ."), Item("with this window", "", "< >"),
         Item("the window beside", "", "hjkl"), Item("the window before", "next", "Tab"), Item("straight before you", "straight", "c"),
         Item("large, or as it was", "large", "f"), Item("put away", "away", "d"), Item("close", "close", "q"),
         Item("tidy the room", "tidy", "r"), Item("onto a wall", "wall", "u"), Item("onto the terrace", "terrace", "x"), Item("its past", "past", "p"),
+        Item("into another program", "pipe", "|"),
         Item("glass or paper", "glass", "g"), Item("evening or night", "day", "e"), Item("larger letters", "larger", "+"),
         Item("smaller letters", "smaller", "-"), Item("types `", "", "'"),
     ]

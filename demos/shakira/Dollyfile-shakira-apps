@@ -1,0 +1,57 @@
+DOLLY 8
+PACKAGE shakira-apps
+REQUIRES HOST runtime@0
+REQUIRES HOST gpu@0
+REQUIRES HOST aretha@0
+
+# What the house of windows has of its own to work with (demos/shakira/apps), whitney windows in Mojo: store, amy with pictures; view, which
+# looks at a file; and box, a command that cables are plugged into. They draw with whitney's font (whitney-fonts).
+FROM /Dollyfile-system-tools 2175dc9e240c228c0ccbd65790b58c2aba542a7d1cef7d8a6425030af49fac0e
+USE /demos/mojo/Dollyfile-max 6a7a4b2b7af166d761646c1e4026c5331ca0f552fabbdb77844cae33ab87fc44
+USE /demos/tina/Dollyfile-tina c2d14228941aa39e76a4cd8842c0f903b802c25558712c0cc436c98ece434c13
+REQUIRES HEADER libc
+REQUIRES TOOL cc
+REQUIRES TOOL mojo
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+
+SOURCE /dist/static/shakira/apps.tar 0000000000000000000000000000000000000000000000000000000000000000 /tmp/apps.tar
+SLOP tar -xf /tmp/apps.tar -C /
+SLOP CWD /tmp/apps cc -O2 -c -I . glyphs.c -o glyphs.o
+SLOP CWD /tmp/apps cc -O2 -c -I . icon.c -o icon.o
+SLOP CWD /tmp/apps cc -O2 -c cable.c -o cable.o
+# Boxes and cables with this kernel's processes and pipes, before anything is built on them.
+SLOP CWD /tmp/apps/test cc -O2 cable-check.c ../cable.o -o cable-check && ./cable-check
+SLOP CWD /tmp/apps mojo build -I aretha -I tina -I whitney -I . store.mojo -Xlinker glyphs.o -Xlinker icon.o -Xlinker cable.o -Xlinker -ltina -Xlinker --strip-all -o /usr/bin/store
+SLOP CWD /tmp/apps mojo build -I aretha -I tina -I whitney -I . view.mojo -Xlinker glyphs.o -Xlinker icon.o -Xlinker cable.o -Xlinker -ltina -Xlinker --strip-all -o /usr/bin/view
+SLOP CWD /tmp/apps mojo build -I aretha -I tina -I whitney -I . box.mojo -Xlinker glyphs.o -Xlinker icon.o -Xlinker cable.o -Xlinker -ltina -Xlinker --strip-all -o /usr/bin/box
+SLOP rm -rf /tmp/apps /tmp/apps.tar /tmp/cable
+EXPORTS TOOL store
+EXPORTS TOOL view
+EXPORTS TOOL box
+FILE /etc/shakira/offers
+    picture|Find its edges|imagemagick|magick - -colorspace Gray -canny 0x1+8%+20% -negate png:-
+    picture|Draw it with charcoal|imagemagick|magick - -charcoal 2 png:-
+    picture|Paint it in oil|imagemagick|magick - -paint 5 png:-
+    picture|Leave it a few colours|imagemagick|magick - -colors 6 png:-
+    picture|Make it black and white|imagemagick|magick - -colorspace Gray -contrast-stretch 2%x2% png:-
+    picture|Turn it|imagemagick|magick - -background black -rotate 20 png:-
+    picture|Make it smaller|imagemagick|magick - -resize 25% png:-
+    picture|Count its colours|imagemagick|magick - -colors 12 -format %c histogram:info:-
+    picture|Read the words in it|tesseract|tesseract - -
+    text|Sort its lines||sort
+    text|Its last lines||tail -n 10
+    text|Find a word||grep -i the
+    text|Count its words||tr -cs A-Za-z '\n' | sort | uniq -c | sort -rn | head -n 20
+    text|How long is it||wc
+    text|Make a picture of it|imagemagick|magick -background '#1c1c1c' -fill '#f2d45c' -pointsize 24 label:@- png:-
+    table|Ask it with SQL|duckdb|duckdb -c "select * from read_csv('/dev/stdin') limit 20"
+    bytes|Look at its bytes||od -A d -t x1 | head -n 40
+    nothing|All programs here||ls /usr/bin
+    nothing|Numbers||seq 1 100
+    nothing|The date||date
+    nothing|A picture out of nothing|imagemagick|magick -size 640x420 plasma:gold-navy png:-
+FILE /usr/share/man/cat1/box.1
+    box [--from NUMBER] [LINE]: a command in a window of the house (man shakira). The ring at a window's right edge is what it puts
+    out: pull a cable from it into another box, or into the air, where a new one opens. A number in the LINE is pulled to the left and
+    right, and the box, and all that hang on it, run again. "Keep as a command" makes one of all the boxes up to this one.
