@@ -12,6 +12,10 @@ About 21:35:
 
 > Also, the save session screen styling is garbage, it's like blakc text on dark background. Fix it. Make it dolly like with the yellow theme.
 
+On 06's first idea for the game (a lighthouse whose beam one steers from one place):
+
+> I saw your game idea, I don't like it, I don't want it to be static you should be able to walk around and explore.
+
 ## Who does what
 
 | | What | Who |
@@ -27,7 +31,7 @@ About 21:35:
 | 9 | A modern text editor (highlighting, buttons), also in the workspace | 10 |
 | 10 | pi-durable (`@earendil-works/pi-durable`) and pi-roam (`pi-roam`, w-winter) as packages | 02 |
 | 11 | A showcase of the local models, reached from the landing page | 03 |
-| 12 | A simple, striking game for phone and PC: Godot, models made in Blender | 06 |
+| 12 | A simple, striking game for phone and PC: Godot, models made in Blender; one walks around and explores | 06 |
 | 13 | Demo films that were made and never uploaded, and what else was missed: ready for the release | 09 |
 | 14 | cher and the others show the libraries and command-line tools that can be installed, not only the apps | dh |
 | 15 | The save dialog (`host/snapshot/ui.mjs`) in Dolly's yellow look; its text takes the page's colour (`color: inherit`), which is black where the page sets none | 08 |
